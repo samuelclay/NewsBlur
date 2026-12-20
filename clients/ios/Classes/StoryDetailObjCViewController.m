@@ -349,7 +349,10 @@
             [self fetchTextView];
         } else if (markUnread) {
             [appDelegate.storiesCollection toggleStoryUnread];
-            [appDelegate.feedDetailViewController reloadWithSizing];
+            NSString *storyHash = appDelegate.activeStory[@"story_hash"];
+            if (![appDelegate.feedDetailViewController refreshVisibleReadStateForStoryHash:storyHash]) {
+                [appDelegate.feedDetailViewController reloadWithSizing];
+            }
         } else if (saveStory) {
             [appDelegate.storiesCollection toggleStorySaved];
             [appDelegate.feedDetailViewController reloadWithSizing];
@@ -1184,6 +1187,7 @@
     }
     NSString *changedKey = [notification.object isKindOfClass:[NSString class]] ? (NSString *)notification.object : nil;
     if (changedKey != nil &&
+        ![changedKey isEqualToString:ReaderAppearance.scopeChangeKey] &&
         ![changedKey isEqualToString:@"sd_header"] &&
         ![changedKey isEqualToString:@"sd_variant"] &&
         ![changedKey isEqualToString:@"sd_date"] &&

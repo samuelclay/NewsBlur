@@ -301,7 +301,8 @@ struct FeedDetailGridView: View {
                 switch run {
                 case .cluster(let story):
                     StoryCardInteractiveShell(story: story, cache: cache, interaction: feedDetailInteraction,
-                                              reader: reader, clipRadius: 8, allowSwipe: false) {
+                                              reader: reader, clipRadius: 8, palette: palette,
+                                              readStyle: config.readStyle, allowSwipe: false) {
                         StoryCardClusterRow(story: story, palette: palette, cache: cache,
                                             isCompact: isCompactCard, readStyle: config.readStyle)
                     }
@@ -316,6 +317,7 @@ struct FeedDetailGridView: View {
                                                       clipRadius: clipRadius,
                                                       shadowStyle: shadow,
                                                       palette: palette,
+                                                      readStyle: config.readStyle,
                                                       fillHeight: fixedHeight == nil) {
                                 StyledGridStoryCard(story: entry.story,
                                                     cache: cache,

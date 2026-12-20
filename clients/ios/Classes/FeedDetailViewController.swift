@@ -790,10 +790,32 @@ class FeedDetailViewController: FeedDetailObjCViewController {
         activeStorySwipeCell = nil
         swipingIndexPath = nil
         swipingStoryHash = nil
+        (cell as? FeedDetailTableCell)?.setupGestures()
         if reloadDeferredForStorySwipe {
             reloadDeferredForStorySwipe = false
             deferredReload()
         }
+    }
+
+    @objc override func refreshVisibleReadState(forStoryLocations locations: IndexSet) {
+        if isLegacyTable {
+            super.refreshVisibleReadState(forStoryLocations: locations)
+            return
+        }
+        guard !isDailyBriefingView, !isDashboard else {
+            return
+        }
+        _ = storyCache.refreshReadState(forStoryLocations: locations)
+    }
+
+    @objc override func refreshVisibleReadState(forStoryHash storyHash: String?) -> Bool {
+        if isLegacyTable {
+            return super.refreshVisibleReadState(forStoryHash: storyHash)
+        }
+        guard let storyHash, !storyHash.isEmpty, !isDailyBriefingView, !isDashboard else {
+            return false
+        }
+        return storyCache.refreshReadState(forStoryHash: storyHash)
     }
     
     @objc override func reload() {
@@ -1181,7 +1203,8 @@ extension FeedDetailViewController: FeedDetailInteraction {
         if isSwiftUI, appDelegate.feedDetailViewController.markStoryReadIfNeeded(dict, isScrolling: false) {
             NSLog("🪿 Marking as read \(story.debugTitle)")
             
-            deferredReload(story: story)
+            // FeedDetailViewController.swift updates the cached Story in place so the read fade starts immediately.
+            storyCache.reload(story: story)
         }
     }
     
@@ -1198,7 +1221,7 @@ extension FeedDetailViewController: FeedDetailInteraction {
             storiesCollection.markStoryUnread(dict)
             storiesCollection.syncStory(asRead: dict)
             
-            deferredReload(story: story)
+            storyCache.reload(story: story)
         }
     }
     
@@ -2751,6 +2774,7 @@ private struct DailyBriefingStoryRowView: View {
     let isSummary: Bool
 
     @ObservedObject var store: DailyBriefingStore
+    @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
 
     let feedDetailInteraction: FeedDetailInteraction
 
@@ -2814,6 +2838,7 @@ private struct DailyBriefingStoryRowView: View {
                         .stroke(Color.themed([0xD1D1D6, 0xD4C8B8, 0x4C4C4E, 0x3A3A3A]), lineWidth: 1)
                 )
                 .opacity(story.isRead ? 0.78 : 1.0)
+                .animation(StoryReadFade.animation(reduceMotion: accessibilityReduceMotion), value: story.isRead)
             }
             .buttonStyle(.plain)
         }

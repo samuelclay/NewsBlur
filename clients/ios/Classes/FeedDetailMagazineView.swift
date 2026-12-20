@@ -412,6 +412,7 @@ struct FeedDetailMagazineContentView<StoryHeader: View, NewStoriesHeader: View, 
                                   clipRadius: clipRadius,
                                   shadowStyle: shadow,
                                   palette: palette,
+                                  readStyle: config.readStyle,
                                   allowSwipe: allowSwipe,
                                   fillHeight: fillHeight,
                                   content: content)
@@ -447,6 +448,11 @@ private struct MagazineStoryRenderer: View {
     let role: MagazineStoryRole
     let isFirst: Bool
     let isLast: Bool
+    @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
+
+    private var readFadeAnimation: Animation? {
+        StoryReadFade.animation(reduceMotion: accessibilityReduceMotion)
+    }
 
     private var colors: (primary: UIColor, secondary: UIColor) { palette.siteColors(for: story) }
     private var ink: Color { text.site(colors.primary) }
@@ -469,7 +475,7 @@ private struct MagazineStoryRenderer: View {
         default:
             surface = palette.canvasUI
         }
-        return StoryCardText(palette: palette, background: surface, opacity: fadeOpacity)
+        return StoryCardText(palette: palette, background: surface, opacity: 1.0)
     }
 
     private var titleColor: Color { text.tone(config.titleColor) }
@@ -514,38 +520,151 @@ private struct MagazineStoryRenderer: View {
         }
     }
 
-    var body: some View {
-        Group {
-            switch config.layout {
-            case .standard:
-                if config.variant == "top-hero" { m4Showcase } else { m1Standard }
-            case .lead: role == .hero ? AnyView(m2Hero) : AnyView(m2Stream)
-            case .alternating: m3Alternating
-            case .quiet: m5Quiet
-            case .digest: m6Digest
-            case .broadsheet:
-                if config.variant == "sunday" { m9Sunday } else { m7Broadsheet }
-            case .review: m8Review
-            case .index: m10Index
-            case .swiss: mSwiss
-            case .masthead: m11Masthead
-            case .tinted: role == .hero ? AnyView(m12Hero) : AnyView(m12PairOrSingle)
-            case .pullcard: m13PullCard
-            case .cover: m14Cover
-            case .mosaic: m15Mosaic
-            case .overlap: m16Overlap
-            case .lookbook: mLookbook
+    private var selectionRingRadius: CGFloat? {
+        switch config.layout {
+        case .lead where role == .hero: return 16
+        case .digest: return isWide ? 16 : 14
+        case .masthead: return 13
+        case .tinted: return 16
+        case .pullcard: return 14
+        case .cover: return role == .hero && isWide ? 18 : 15
+        case .mosaic:
+            switch role {
+            case .mosaicHero, .mosaicTriple: return 14
+            case .mosaicPair: return isWide ? 14 : 12
+            default: return 12
             }
+        case .overlap where previewImage == nil:
+            return isWide ? 14 : 12
+        default:
+            return nil
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .storySiteBar(outerBar, colors: colors)
+    }
+
+    @ViewBuilder
+    private var storyContent: some View {
+        switch config.layout {
+        case .standard:
+            if config.variant == "top-hero" { m4Showcase } else { m1Standard }
+        case .lead: role == .hero ? AnyView(m2Hero) : AnyView(m2Stream)
+        case .alternating: m3Alternating
+        case .quiet: m5Quiet
+        case .digest: m6Digest
+        case .broadsheet:
+            if config.variant == "sunday" { m9Sunday } else { m7Broadsheet }
+        case .review: m8Review
+        case .index: m10Index
+        case .swiss: mSwiss
+        case .masthead: m11Masthead
+        case .tinted: role == .hero ? AnyView(m12Hero) : AnyView(m12PairOrSingle)
+        case .pullcard: m13PullCard
+        case .cover: m14Cover
+        case .mosaic: m15Mosaic
+        case .overlap: m16Overlap
+        case .lookbook: mLookbook
+        }
+    }
+
+    @ViewBuilder
+    private var bottomDivider: some View {
+        switch config.layout {
+        case .standard:
+            if config.variant == "top-hero" {
+                if !isLast {
+                    palette.rule.frame(height: 1)
+                        .padding(.top, ((isWide ? 24 : 16) * compactFactor).rounded())
+                }
+            } else if !isLast {
+                palette.rule.frame(height: 1)
+                    .padding(.top, ((isWide ? 20 : 14) * compactFactor).rounded())
+            }
+        case .lead where role != .hero:
+            if !isLast {
+                palette.rule.frame(height: 1)
+                    .padding(.top, ((isWide ? 14 : 11) * compactFactor).rounded())
+            }
+        case .alternating:
+            if previewImage != nil && !isLast {
+                palette.rule.frame(height: 1)
+                    .padding(.top, ((isWide ? 22 : 14) * compactFactor).rounded())
+            }
+        case .broadsheet where config.variant == "sunday":
+            let isFeature = role == .sundayFeature || role == .sundayFlipped
+            if isFeature && isWide {
+                if previewImage != nil && !isLast {
+                    palette.ruleStrong.frame(height: 1)
+                        .padding(.top, (22 * compactFactor).rounded())
+                }
+            } else if !isWide && !isLast {
+                palette.ruleStrong.frame(height: 1)
+                    .padding(.top, (9 * compactFactor).rounded() + 8)
+            }
+        case .broadsheet:
+            let isLead = role == .broadsheetLead || role == .hero
+            if !isWide && !isLast {
+                (isLead ? palette.ruleStrong : palette.rule).frame(height: 1)
+                    .padding(.top, (12 * compactFactor).rounded())
+            }
+        case .review:
+            if !isLast {
+                palette.rule.frame(height: 1)
+                    .padding(.top, ((isWide ? 26 : 18) * compactFactor).rounded())
+            }
+        case .index:
+            if !isLast {
+                palette.ruleStrong.frame(height: 1)
+            }
+        case .lookbook:
+            if config.variant != "dark-mat" && !isLast {
+                palette.rule.frame(height: 1)
+                    .padding(.top, ((isWide ? 26 : 18) * compactFactor).rounded())
+            }
+        default:
+            EmptyView()
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            storyContent
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .storySiteBar(outerBar, colors: colors)
+                .compositingGroup()
+                .opacity(fadeOpacity)
+                .animation(readFadeAnimation, value: fadeOpacity)
+                .animation(readFadeAnimation, value: story.isRead)
+                .if(config.layout == .swiss && role != .pair) { view in
+                    // Keep Swiss editorial grid borders crisp outside the faded story.
+                    view
+                        .overlay(alignment: .top) { if isFirst { palette.text.frame(height: 1.5) } }
+                        .overlay(alignment: .leading) { palette.text.frame(width: 1.5) }
+                        .overlay(alignment: .trailing) { palette.text.frame(width: 1.5) }
+                        .overlay(alignment: .bottom) { palette.text.frame(height: 1.5) }
+                }
+                .if(selectionRingRadius != nil) { view in
+                    view.storySelectionRing(selected: story.isSelected, color: colors.primary,
+                                            cornerRadius: selectionRingRadius ?? 0)
+                }
+                .overlayPreferenceValue(MagazineOverlapSheetBoundsKey.self) { anchor in
+                    if story.isSelected, let anchor {
+                        GeometryReader { proxy in
+                            let rect = proxy[anchor]
+                            let sheetRadius: CGFloat = isWide ? 14 : 12
+                            RoundedRectangle(cornerRadius: sheetRadius, style: .continuous)
+                                .strokeBorder(Color(StoryRowLayout.selectionRing(siteColor: colors.primary)), lineWidth: 2)
+                                .frame(width: rect.width, height: rect.height)
+                                .offset(x: rect.minX, y: rect.minY)
+                        }
+                    }
+                }
+            bottomDivider
+        }
     }
 
     // MARK: - Shared sub-bars & metadata
 
     private var insetBar: some View {
         Capsule().fill(Color(colors.primary)).frame(width: 3)
-            .opacity(fadeOpacity)
     }
 
     private var spineBar: some View {
@@ -553,7 +672,6 @@ private struct MagazineStoryRenderer: View {
             .fill(LinearGradient(colors: [Color(colors.primary), Color(colors.secondary)],
                                  startPoint: .top, endPoint: .bottom))
             .frame(width: 5)
-            .opacity(fadeOpacity)
     }
 
     private func accentTick(width: CGFloat = 28, height: CGFloat = 3, rounded: Bool = true) -> some View {
@@ -565,7 +683,6 @@ private struct MagazineStoryRenderer: View {
             }
         }
         .frame(width: width, height: height)
-        .opacity(fadeOpacity)
     }
 
     @ViewBuilder
@@ -588,7 +705,7 @@ private struct MagazineStoryRenderer: View {
                 }
                 if !tag.isEmpty {
                     if pillTag {
-                        StoryCardTagPill(text: tag, background: palette.pillBg.opacity(fadeOpacity), foreground: text.secondary,
+                        StoryCardTagPill(text: tag, background: palette.pillBg, foreground: text.secondary,
                                          fontSize: mSize(9.5))
                     } else {
                         Text(tag)
@@ -648,12 +765,13 @@ private struct MagazineStoryRenderer: View {
         }
         .fixedSize(horizontal: false, vertical: true)
 
-        return VStack(alignment: .leading, spacing: 0) {
+        return Group {
             if topImage {
                 VStack(alignment: .leading, spacing: 10) {
                     if let img {
                         StoryCardImagePlate(image: img, aspectRatio: 16.0 / 9.0, cornerRadius: 10,
-                                            palette: palette, primaryColor: colors.primary, isRead: story.isRead)
+                                            palette: palette, primaryColor: colors.primary,
+                                            isRead: false, readOpacity: 1.0)
                     }
                     copy
                 }
@@ -661,20 +779,18 @@ private struct MagazineStoryRenderer: View {
                 HStack(alignment: .top, spacing: 22) {
                     if leftImage, let img {
                         StoryCardImagePlate(image: img, aspectRatio: 16.0 / 10.0, cornerRadius: 10,
-                                            palette: palette, primaryColor: colors.primary, isRead: story.isRead)
+                                            palette: palette, primaryColor: colors.primary,
+                                            isRead: false, readOpacity: 1.0)
                             .frame(width: min(244, columnWidth * 0.34))
                     }
                     copy
                     if !leftImage, let img {
                         StoryCardImagePlate(image: img, aspectRatio: 16.0 / 10.0, cornerRadius: 10,
-                                            palette: palette, primaryColor: colors.primary, isRead: story.isRead)
+                                            palette: palette, primaryColor: colors.primary,
+                                            isRead: false, readOpacity: 1.0)
                             .frame(width: min(244, columnWidth * 0.34))
                     }
                 }
-            }
-            if !isLast {
-                palette.rule.frame(height: 1)
-                    .padding(.top, ((isWide ? 20 : 14) * compactFactor).rounded())
             }
         }
         .padding(.top, isFirst ? 4 : ((isWide ? 20 : 14) * compactFactor).rounded())
@@ -690,7 +806,7 @@ private struct MagazineStoryRenderer: View {
             if let img {
                 StoryCardImagePlate(image: img, aspectRatio: isWide ? 16.0 / 7.6 : 16.0 / 10.0,
                                     cornerRadius: 0, palette: palette, primaryColor: colors.primary,
-                                    isRead: story.isRead)
+                                    isRead: false, readOpacity: 1.0)
             }
             HStack(alignment: .top, spacing: 12) {
                 if config.bar == "inset" { insetBar }
@@ -728,7 +844,6 @@ private struct MagazineStoryRenderer: View {
         .background(palette.card)
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(palette.border, lineWidth: 1))
-        .storySelectionRing(selected: story.isSelected, color: colors.primary, cornerRadius: 16)
     }
 
     private var m2Stream: some View {
@@ -763,23 +878,19 @@ private struct MagazineStoryRenderer: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
 
-        return VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: isWide ? .center : .top, spacing: isWide ? 18 : 11) {
-                if leftImage, let img {
-                    StoryCardImagePlate(image: img, aspectRatio: imgRatio, cornerRadius: 9,
-                                        palette: palette, primaryColor: colors.primary, isRead: story.isRead)
-                        .frame(width: imgWidth)
-                }
-                copy
-                if !leftImage, let img {
-                    StoryCardImagePlate(image: img, aspectRatio: imgRatio, cornerRadius: 9,
-                                        palette: palette, primaryColor: colors.primary, isRead: story.isRead)
-                        .frame(width: imgWidth)
-                }
+        return HStack(alignment: isWide ? .center : .top, spacing: isWide ? 18 : 11) {
+            if leftImage, let img {
+                StoryCardImagePlate(image: img, aspectRatio: imgRatio, cornerRadius: 9,
+                                    palette: palette, primaryColor: colors.primary,
+                                    isRead: false, readOpacity: 1.0)
+                    .frame(width: imgWidth)
             }
-            if !isLast {
-                palette.rule.frame(height: 1)
-                    .padding(.top, ((isWide ? 14 : 11) * compactFactor).rounded())
+            copy
+            if !leftImage, let img {
+                StoryCardImagePlate(image: img, aspectRatio: imgRatio, cornerRadius: 9,
+                                    palette: palette, primaryColor: colors.primary,
+                                    isRead: false, readOpacity: 1.0)
+                    .frame(width: imgWidth)
             }
         }
     }
@@ -818,31 +929,28 @@ private struct MagazineStoryRenderer: View {
 
         return Group {
             if let img {
-                VStack(alignment: .leading, spacing: 0) {
-                    if isWide && config.imagePlacement != "top" {
-                        HStack(alignment: .center, spacing: 24) {
-                            if !flip {
-                                StoryCardImagePlate(image: img, aspectRatio: 16.0 / 10.5, cornerRadius: 12,
-                                                    palette: palette, primaryColor: colors.primary, isRead: story.isRead)
-                                    .frame(maxWidth: .infinity)
-                            }
-                            copy.frame(maxWidth: .infinity)
-                            if flip {
-                                StoryCardImagePlate(image: img, aspectRatio: 16.0 / 10.5, cornerRadius: 12,
-                                                    palette: palette, primaryColor: colors.primary, isRead: story.isRead)
-                                    .frame(maxWidth: .infinity)
-                            }
+                if isWide && config.imagePlacement != "top" {
+                    HStack(alignment: .center, spacing: 24) {
+                        if !flip {
+                            StoryCardImagePlate(image: img, aspectRatio: 16.0 / 10.5, cornerRadius: 12,
+                                                palette: palette, primaryColor: colors.primary,
+                                                isRead: false, readOpacity: 1.0)
+                                .frame(maxWidth: .infinity)
                         }
-                    } else {
-                        VStack(alignment: .leading, spacing: 10) {
-                            StoryCardImagePlate(image: img, aspectRatio: 16.0 / 10.0, cornerRadius: 12,
-                                                palette: palette, primaryColor: colors.primary, isRead: story.isRead)
-                            copy
+                        copy.frame(maxWidth: .infinity)
+                        if flip {
+                            StoryCardImagePlate(image: img, aspectRatio: 16.0 / 10.5, cornerRadius: 12,
+                                                palette: palette, primaryColor: colors.primary,
+                                                isRead: false, readOpacity: 1.0)
+                                .frame(maxWidth: .infinity)
                         }
                     }
-                    if !isLast {
-                        palette.rule.frame(height: 1)
-                            .padding(.top, ((isWide ? 22 : 14) * compactFactor).rounded())
+                } else {
+                    VStack(alignment: .leading, spacing: 10) {
+                        StoryCardImagePlate(image: img, aspectRatio: 16.0 / 10.0, cornerRadius: 12,
+                                            palette: palette, primaryColor: colors.primary,
+                                            isRead: false, readOpacity: 1.0)
+                        copy
                     }
                 }
             } else {
@@ -861,42 +969,37 @@ private struct MagazineStoryRenderer: View {
     private var m4Showcase: some View {
         let img = previewImage
         let pLines = config.previewLineLimit(defaultLines: 3)
-        return VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: (isWide ? 11 : 8) * compactFactor) {
-                if let img {
-                    StoryCardImagePlate(image: img, aspectRatio: 16.0 / 9.0, cornerRadius: 13,
-                                        palette: palette, primaryColor: colors.primary, isRead: story.isRead)
-                }
-                VStack(alignment: .leading, spacing: (7 * compactFactor).rounded()) {
-                    if config.bar == "rule" { accentTick() }
-                    StoryCardSiteRow(story: story, text: text, primaryColor: colors.primary,
-                                     isRiver: isRiver, showSite: config.showSite,
-                                     showDot: config.showDot, showTime: config.showTime,
-                                     showSiteIcon: config.showSiteIcon,
-                                     faviconSize: 13, siteFontSize: mSize(10.5),
-                                     siteColor: metaColor, uppercaseSite: true,
-                                     timeFontSize: mSize(10.5), timeColor: metaColor)
-                    Text(story.title)
-                        .font(StoryCardFonts.sans(weight: effectiveWeight, size: tSize(isWide ? 22 : 17.5)))
-                        .kerning(-0.25)
-                        .foregroundColor(titleColor)
-                        .lineSpacing(2)
-                        .lineLimit(3)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if pLines > 0, !previewText.isEmpty {
-                        Text(previewText)
-                            .font(StoryCardFonts.sans(weight: "regular", size: pSize(isWide ? 14.2 : 12.8)))
-                            .foregroundColor(previewColor)
-                            .lineSpacing(3.2)
-                            .lineLimit(pLines)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    authorAndTagLine(pillTag: false)
-                }
+        return VStack(alignment: .leading, spacing: (isWide ? 11 : 8) * compactFactor) {
+            if let img {
+                StoryCardImagePlate(image: img, aspectRatio: 16.0 / 9.0, cornerRadius: 13,
+                                    palette: palette, primaryColor: colors.primary,
+                                    isRead: false, readOpacity: 1.0)
             }
-            if !isLast {
-                palette.rule.frame(height: 1)
-                    .padding(.top, ((isWide ? 24 : 16) * compactFactor).rounded())
+            VStack(alignment: .leading, spacing: (7 * compactFactor).rounded()) {
+                if config.bar == "rule" { accentTick() }
+                StoryCardSiteRow(story: story, text: text, primaryColor: colors.primary,
+                                 isRiver: isRiver, showSite: config.showSite,
+                                 showDot: config.showDot, showTime: config.showTime,
+                                 showSiteIcon: config.showSiteIcon,
+                                 faviconSize: 13, siteFontSize: mSize(10.5),
+                                 siteColor: metaColor, uppercaseSite: true,
+                                 timeFontSize: mSize(10.5), timeColor: metaColor)
+                Text(story.title)
+                    .font(StoryCardFonts.sans(weight: effectiveWeight, size: tSize(isWide ? 22 : 17.5)))
+                    .kerning(-0.25)
+                    .foregroundColor(titleColor)
+                    .lineSpacing(2)
+                    .lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
+                if pLines > 0, !previewText.isEmpty {
+                    Text(previewText)
+                        .font(StoryCardFonts.sans(weight: "regular", size: pSize(isWide ? 14.2 : 12.8)))
+                        .foregroundColor(previewColor)
+                        .lineSpacing(3.2)
+                        .lineLimit(pLines)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                authorAndTagLine(pillTag: false)
             }
         }
     }
@@ -993,7 +1096,6 @@ private struct MagazineStoryRenderer: View {
                     if config.showDot { StoryCardUnreadDot(story: story, palette: palette, size: 6) }
                     if showIcon {
                         StoryCardFavicon(story: story, primaryColor: colors.primary, size: 13)
-                            .opacity(fadeOpacity)
                     }
                     if !metaParts.isEmpty {
                         ViewThatFits(in: .horizontal) {
@@ -1014,7 +1116,6 @@ private struct MagazineStoryRenderer: View {
                         .truncationMode(.tail)
                     }
                     StoryCardSavedBadges(story: story, palette: palette, size: 9.5)
-                        .opacity(fadeOpacity)
                 }
             }
             if pLines > 0, !previewText.isEmpty {
@@ -1034,14 +1135,16 @@ private struct MagazineStoryRenderer: View {
                 HStack(alignment: .top, spacing: 26) {
                     if left, let img {
                         StoryCardImagePlate(image: img, aspectRatio: 4.0 / 3.0, cornerRadius: 10,
-                                            palette: palette, primaryColor: colors.primary, isRead: story.isRead)
+                                            palette: palette, primaryColor: colors.primary,
+                                            isRead: false, readOpacity: 1.0)
                             .frame(width: 172)
                             .padding(.top, 4)
                     }
                     copy
                     if !left, let img {
                         StoryCardImagePlate(image: img, aspectRatio: 4.0 / 3.0, cornerRadius: 10,
-                                            palette: palette, primaryColor: colors.primary, isRead: story.isRead)
+                                            palette: palette, primaryColor: colors.primary,
+                                            isRead: false, readOpacity: 1.0)
                             .frame(width: 172)
                             .padding(.top, 4)
                     }
@@ -1051,7 +1154,8 @@ private struct MagazineStoryRenderer: View {
                     copy
                     if let img {
                         StoryCardImagePlate(image: img, aspectRatio: 16.0 / 9.5, cornerRadius: 10,
-                                            palette: palette, primaryColor: colors.primary, isRead: story.isRead)
+                                            palette: palette, primaryColor: colors.primary,
+                                            isRead: false, readOpacity: 1.0)
                     }
                 }
             }
@@ -1082,7 +1186,7 @@ private struct MagazineStoryRenderer: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             if !tagText.isEmpty {
-                StoryCardTagPill(text: tagText, background: palette.pillBg.opacity(fadeOpacity), foreground: text.secondary,
+                StoryCardTagPill(text: tagText, background: palette.pillBg, foreground: text.secondary,
                                  fontSize: mSize(9.5))
             }
         }
@@ -1101,7 +1205,6 @@ private struct MagazineStoryRenderer: View {
                     if config.showDot { StoryCardUnreadDot(story: story, palette: palette, size: 7) }
                     if showDigestIcon {
                         StoryCardFavicon(story: story, primaryColor: colors.primary, size: 14)
-                            .opacity(fadeOpacity)
                     }
                     if showDigestSite {
                         Text(story.feed?.name ?? "")
@@ -1118,7 +1221,6 @@ private struct MagazineStoryRenderer: View {
                     }
                     Spacer(minLength: 4)
                     StoryCardSavedBadges(story: story, palette: palette, size: 10)
-                        .opacity(fadeOpacity)
                     if config.showTime && !story.dateString.isEmpty {
                         Text(story.dateString)
                             .font(StoryCardFonts.sans(weight: "regular", size: mSize(11)))
@@ -1129,7 +1231,7 @@ private struct MagazineStoryRenderer: View {
                     }
                 }
                 .padding(.bottom, 8)
-                .overlay(alignment: .bottom) { palette.border.opacity(fadeOpacity).frame(height: 1) }
+                .overlay(alignment: .bottom) { palette.border.frame(height: 1) }
             }
 
             if isWide && config.imagePlacement != "top" {
@@ -1137,15 +1239,15 @@ private struct MagazineStoryRenderer: View {
                 HStack(alignment: .top, spacing: 18) {
                     if left, let img {
                         StoryCardImagePlate(image: img, aspectRatio: 16.0 / 10.5, cornerRadius: innerR,
-                                            palette: palette, primaryColor: colors.primary, isRead: story.isRead)
-                            .opacity(fadeOpacity)
+                                            palette: palette, primaryColor: colors.primary,
+                                            isRead: false, readOpacity: 1.0)
                             .frame(width: min(200, columnWidth * 0.29))
                     }
                     copy
                     if !left, let img {
                         StoryCardImagePlate(image: img, aspectRatio: 16.0 / 10.5, cornerRadius: innerR,
-                                            palette: palette, primaryColor: colors.primary, isRead: story.isRead)
-                            .opacity(fadeOpacity)
+                                            palette: palette, primaryColor: colors.primary,
+                                            isRead: false, readOpacity: 1.0)
                             .frame(width: min(200, columnWidth * 0.29))
                     }
                 }
@@ -1153,8 +1255,8 @@ private struct MagazineStoryRenderer: View {
                 VStack(alignment: .leading, spacing: 9) {
                     if let img {
                         StoryCardImagePlate(image: img, aspectRatio: 16.0 / 9.0, cornerRadius: innerR,
-                                            palette: palette, primaryColor: colors.primary, isRead: story.isRead)
-                            .opacity(fadeOpacity)
+                                            palette: palette, primaryColor: colors.primary,
+                                            isRead: false, readOpacity: 1.0)
                     }
                     copy
                 }
@@ -1165,7 +1267,6 @@ private struct MagazineStoryRenderer: View {
         .background(palette.card)
         .clipShape(RoundedRectangle(cornerRadius: outerR, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: outerR, style: .continuous).strokeBorder(palette.border, lineWidth: 1))
-        .storySelectionRing(selected: story.isSelected, color: colors.primary, cornerRadius: outerR)
     }
 
     // MARK: - M7 Broadsheet (Print · newspaper front page)
@@ -1189,7 +1290,6 @@ private struct MagazineStoryRenderer: View {
                 HStack(spacing: 6) {
                     if showIcon {
                         StoryCardFavicon(story: story, primaryColor: colors.primary, size: 13)
-                            .opacity(fadeOpacity)
                     }
                     if !kickerLeft.isEmpty {
                         Text(kickerLeft.uppercased())
@@ -1221,8 +1321,8 @@ private struct MagazineStoryRenderer: View {
                 .fixedSize(horizontal: false, vertical: true)
             if let img {
                 StoryCardImagePlate(image: img, aspectRatio: ratio, cornerRadius: 2,
-                                    palette: palette, primaryColor: colors.primary, isRead: story.isRead)
-                    .opacity(fadeOpacity)
+                                    palette: palette, primaryColor: colors.primary,
+                                    isRead: false, readOpacity: 1.0)
             }
             if pLines > 0, !previewText.isEmpty {
                 Text(previewText)
@@ -1244,13 +1344,8 @@ private struct MagazineStoryRenderer: View {
                     }
                     if isLead && config.showDot { StoryCardUnreadDot(story: story, palette: palette, size: 6.5) }
                     StoryCardSavedBadges(story: story, palette: palette, size: 9.5)
-                        .opacity(fadeOpacity)
                 }
                 .padding(.top, 1)
-            }
-            if !isWide && !isLast {
-                (isLead ? palette.ruleStrong : palette.rule.opacity(fadeOpacity)).frame(height: 1)
-                    .padding(.top, (12 * compactFactor).rounded())
             }
         }
         .padding(.top, !isWide && !isFirst ? (12 * compactFactor).rounded() : 0)
@@ -1272,7 +1367,6 @@ private struct MagazineStoryRenderer: View {
                     HStack(spacing: 6) {
                         if showIcon {
                             StoryCardFavicon(story: story, primaryColor: colors.primary, size: 13)
-                                .opacity(fadeOpacity)
                         }
                         if !kicker.isEmpty {
                             Text(kicker.uppercased())
@@ -1292,12 +1386,12 @@ private struct MagazineStoryRenderer: View {
                     .lineSpacing(2.6)
                     .frame(maxWidth: 520)
                     .fixedSize(horizontal: false, vertical: true)
-                palette.ruleStrong.opacity(fadeOpacity).frame(width: 34, height: 1)
+                palette.ruleStrong.frame(width: 34, height: 1)
                     .padding(.vertical, 2)
                 if let img {
                     StoryCardImagePlate(image: img, aspectRatio: 3.0 / 1.85, cornerRadius: 2,
-                                        palette: palette, primaryColor: colors.primary, isRead: story.isRead)
-                        .opacity(fadeOpacity)
+                                        palette: palette, primaryColor: colors.primary,
+                                        isRead: false, readOpacity: 1.0)
                         .frame(maxWidth: isWide ? columnWidth * 0.88 : .infinity)
                         .padding(.vertical, 3)
                 }
@@ -1323,15 +1417,10 @@ private struct MagazineStoryRenderer: View {
                                 .lineLimit(1)
                         }
                         StoryCardSavedBadges(story: story, palette: palette, size: 9.5)
-                            .opacity(fadeOpacity)
                     }
                 }
             }
             .frame(maxWidth: .infinity)
-            if !isLast {
-                palette.rule.frame(height: 1)
-                    .padding(.top, ((isWide ? 26 : 18) * compactFactor).rounded())
-            }
         }
     }
 
@@ -1372,23 +1461,19 @@ private struct MagazineStoryRenderer: View {
             return AnyView(Group {
                 if let img {
                     let imgW = ((columnWidth - 24) * (1.25 / 2.25)).rounded()
-                    VStack(spacing: 0) {
-                        HStack(alignment: .center, spacing: 24) {
-                            if !isFlipped {
-                                StoryCardImagePlate(image: img, aspectRatio: 16.0 / 10.5, cornerRadius: 4,
-                                                    palette: palette, primaryColor: colors.primary, isRead: story.isRead)
-                                    .frame(width: imgW)
-                            }
-                            copy
-                            if isFlipped {
-                                StoryCardImagePlate(image: img, aspectRatio: 16.0 / 10.5, cornerRadius: 4,
-                                                    palette: palette, primaryColor: colors.primary, isRead: story.isRead)
-                                    .frame(width: imgW)
-                            }
+                    HStack(alignment: .center, spacing: 24) {
+                        if !isFlipped {
+                            StoryCardImagePlate(image: img, aspectRatio: 16.0 / 10.5, cornerRadius: 4,
+                                                palette: palette, primaryColor: colors.primary,
+                                                isRead: false, readOpacity: 1.0)
+                                .frame(width: imgW)
                         }
-                        if !isLast {
-                            palette.ruleStrong.frame(height: 1)
-                                .padding(.top, (22 * compactFactor).rounded())
+                        copy
+                        if isFlipped {
+                            StoryCardImagePlate(image: img, aspectRatio: 16.0 / 10.5, cornerRadius: 4,
+                                                palette: palette, primaryColor: colors.primary,
+                                                isRead: false, readOpacity: 1.0)
+                                .frame(width: imgW)
                         }
                     }
                 } else {
@@ -1404,7 +1489,8 @@ private struct MagazineStoryRenderer: View {
             return AnyView(VStack(alignment: .leading, spacing: (9 * compactFactor).rounded()) {
                 if let img {
                     StoryCardImagePlate(image: img, aspectRatio: 16.0 / 9.5, cornerRadius: 4,
-                                        palette: palette, primaryColor: colors.primary, isRead: story.isRead)
+                                        palette: palette, primaryColor: colors.primary,
+                                        isRead: false, readOpacity: 1.0)
                 }
                 StoryCardSiteRow(story: story, text: text, primaryColor: colors.primary,
                                  isRiver: isRiver, showSite: config.showSite,
@@ -1428,9 +1514,6 @@ private struct MagazineStoryRenderer: View {
                 }
                 authorAndTagLine(prefixBy: true, pillTag: false)
                 Spacer(minLength: 0)
-                if !isWide && !isLast {
-                    palette.ruleStrong.frame(height: 1).padding(.top, 8)
-                }
             }
             .frame(maxHeight: role == .sundayPair ? .infinity : nil, alignment: .topLeading))
         }
@@ -1449,7 +1532,6 @@ private struct MagazineStoryRenderer: View {
                 if config.showDot { StoryCardUnreadDot(story: story, palette: palette, size: 6.5) }
                 if showIndexIcon {
                     StoryCardFavicon(story: story, primaryColor: colors.primary, size: isWide ? 13 : 11)
-                        .opacity(fadeOpacity)
                 }
                 if showIndexSite {
                     Text((story.feed?.name ?? "").uppercased())
@@ -1497,38 +1579,33 @@ private struct MagazineStoryRenderer: View {
                             .lineLimit(1)
                     }
                     StoryCardSavedBadges(story: story, palette: palette, size: 9.5)
-                        .opacity(fadeOpacity)
                 }
             }
             if !isWide, let img {
                 StoryCardImagePlate(image: img, aspectRatio: 16.0 / 9.0, cornerRadius: 4,
-                                    palette: palette, primaryColor: colors.primary, isRead: story.isRead)
+                                    palette: palette, primaryColor: colors.primary,
+                                    isRead: false, readOpacity: 1.0)
                     .padding(.top, 4)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
 
-        return VStack(spacing: 0) {
-            HStack(alignment: .top, spacing: isWide ? 18 : 10) {
-                Text(String(format: "%02d", ordinal))
-                    .font(StoryCardFonts.mono(bold: true, size: isWide ? 26 : 16))
-                    .monospacedDigit()
-                    .foregroundColor(config.variant == "tinted-idx" ? ink : text.tone("lighter"))
-                    .frame(width: gutterW, alignment: .leading)
-                    .padding(.top, 1)
-                copy
-                if isWide, let img {
-                    StoryCardImagePlate(image: img, aspectRatio: 16.0 / 10.0, cornerRadius: 4,
-                                        palette: palette, primaryColor: colors.primary, isRead: story.isRead)
-                        .opacity(fadeOpacity)
-                        .frame(width: min(210, columnWidth * 0.27))
-                }
-            }
-            .padding(.vertical, ((isWide ? 18 : 13) * compactFactor).rounded())
-            if !isLast {
-                palette.ruleStrong.frame(height: 1)
+        return HStack(alignment: .top, spacing: isWide ? 18 : 10) {
+            Text(String(format: "%02d", ordinal))
+                .font(StoryCardFonts.mono(bold: true, size: isWide ? 26 : 16))
+                .monospacedDigit()
+                .foregroundColor(config.variant == "tinted-idx" ? ink : text.tone("lighter"))
+                .frame(width: gutterW, alignment: .leading)
+                .padding(.top, 1)
+            copy
+            if isWide, let img {
+                StoryCardImagePlate(image: img, aspectRatio: 16.0 / 10.0, cornerRadius: 4,
+                                    palette: palette, primaryColor: colors.primary,
+                                    isRead: false, readOpacity: 1.0)
+                    .frame(width: min(210, columnWidth * 0.27))
             }
         }
+        .padding(.vertical, ((isWide ? 18 : 13) * compactFactor).rounded())
     }
 
     // MARK: - M11 Masthead (Site color · pushed full-width saturated colored header band card)
@@ -1566,7 +1643,6 @@ private struct MagazineStoryRenderer: View {
                         StoryCardFavicon(story: story, primaryColor: colors.primary, size: 16)
                             .padding(1)
                             .background(RoundedRectangle(cornerRadius: 4, style: .continuous).fill(Color.white))
-                            .opacity(fadeOpacity)
                     }
                     if !wordmark.isEmpty {
                         Text(wordmark.uppercased())
@@ -1600,13 +1676,15 @@ private struct MagazineStoryRenderer: View {
                     HStack(alignment: .center, spacing: 18) {
                         if left, let img {
                             StoryCardImagePlate(image: img, aspectRatio: 4.0 / 2.8, cornerRadius: 8,
-                                                palette: palette, primaryColor: colors.primary, isRead: story.isRead)
+                                                palette: palette, primaryColor: colors.primary,
+                                                isRead: false, readOpacity: 1.0)
                                 .frame(width: min(210, columnWidth * 0.30))
                         }
                         copy
                         if !left, let img {
                             StoryCardImagePlate(image: img, aspectRatio: 4.0 / 2.8, cornerRadius: 8,
-                                                palette: palette, primaryColor: colors.primary, isRead: story.isRead)
+                                                palette: palette, primaryColor: colors.primary,
+                                                isRead: false, readOpacity: 1.0)
                                 .frame(width: min(210, columnWidth * 0.30))
                         }
                     }
@@ -1614,7 +1692,8 @@ private struct MagazineStoryRenderer: View {
                     VStack(alignment: .leading, spacing: 10) {
                         if let img {
                             StoryCardImagePlate(image: img, aspectRatio: 16.0 / 9.0, cornerRadius: 8,
-                                                palette: palette, primaryColor: colors.primary, isRead: story.isRead)
+                                                palette: palette, primaryColor: colors.primary,
+                                                isRead: false, readOpacity: 1.0)
                         }
                         copy
                     }
@@ -1626,7 +1705,6 @@ private struct MagazineStoryRenderer: View {
         .background(palette.card)
         .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).strokeBorder(palette.border, lineWidth: 1))
-        .storySelectionRing(selected: story.isSelected, color: colors.primary, cornerRadius: 13)
     }
 
     // MARK: - Swiss Issue (Print · 1.5pt solid editorial grid + inverted high-contrast badge)
@@ -1643,7 +1721,6 @@ private struct MagazineStoryRenderer: View {
             HStack(spacing: 6) {
                 if showSwissIcon {
                     StoryCardFavicon(story: story, primaryColor: colors.primary, size: 14)
-                        .opacity(fadeOpacity)
                 }
                 if !site.isEmpty {
                     Text(site.uppercased())
@@ -1689,7 +1766,8 @@ private struct MagazineStoryRenderer: View {
                 HStack(alignment: .top, spacing: 22) {
                     copy
                     StoryCardImagePlate(image: img, aspectRatio: 4.0 / 3.0, cornerRadius: 0,
-                                        palette: palette, primaryColor: colors.primary, isRead: story.isRead)
+                                        palette: palette, primaryColor: colors.primary,
+                                        isRead: false, readOpacity: 1.0)
                         .frame(width: (columnWidth * 0.42).rounded())
                 }
             } else {
@@ -1697,7 +1775,8 @@ private struct MagazineStoryRenderer: View {
                     copy
                     if let img {
                         StoryCardImagePlate(image: img, aspectRatio: 16.0 / 10.0, cornerRadius: 0,
-                                            palette: palette, primaryColor: colors.primary, isRead: story.isRead)
+                                            palette: palette, primaryColor: colors.primary,
+                                            isRead: false, readOpacity: 1.0)
                     }
                     Spacer(minLength: 0)
                 }
@@ -1706,13 +1785,6 @@ private struct MagazineStoryRenderer: View {
         .padding(isWide ? 18 : 13)
         .frame(maxWidth: .infinity, maxHeight: role == .pair ? .infinity : nil, alignment: .topLeading)
         .background(palette.canvas)
-        .if(role != .pair) { view in
-            view
-                .overlay(alignment: .top) { if isFirst { palette.text.frame(height: 1.5) } }
-                .overlay(alignment: .leading) { palette.text.frame(width: 1.5) }
-                .overlay(alignment: .trailing) { palette.text.frame(width: 1.5) }
-                .overlay(alignment: .bottom) { palette.text.frame(height: 1.5) }
-        }
     }
 
     // MARK: - Lookbook (Picture · Kinfolk 60/40 tall portrait editorial spread)
@@ -1731,7 +1803,6 @@ private struct MagazineStoryRenderer: View {
                 if config.showDot { StoryCardUnreadDot(story: story, palette: palette, size: 6, lightOnColor: darkMat) }
                 if showLookbookIcon {
                     StoryCardFavicon(story: story, primaryColor: colors.primary, size: 13)
-                        .opacity(fadeOpacity)
                 }
                 if isRiver && config.showSite && !(story.feed?.name ?? "").isEmpty {
                     Text((story.feed?.name ?? "").uppercased())
@@ -1766,33 +1837,29 @@ private struct MagazineStoryRenderer: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
 
-        return VStack(alignment: .leading, spacing: 0) {
-            Group {
-                if isWide, let img {
-                    HStack(alignment: .center, spacing: 28) {
-                        copy
-                        StoryCardImagePlate(image: img, aspectRatio: 4.0 / 3.4, cornerRadius: 3,
-                                            palette: palette, primaryColor: colors.primary, isRead: story.isRead)
-                            .frame(width: (columnWidth * 0.54).rounded())
+        return Group {
+            if isWide, let img {
+                HStack(alignment: .center, spacing: 28) {
+                    copy
+                    StoryCardImagePlate(image: img, aspectRatio: 4.0 / 3.4, cornerRadius: 3,
+                                        palette: palette, primaryColor: colors.primary,
+                                        isRead: false, readOpacity: 1.0)
+                        .frame(width: (columnWidth * 0.54).rounded())
+                }
+            } else {
+                VStack(alignment: .leading, spacing: 12) {
+                    if let img {
+                        StoryCardImagePlate(image: img, aspectRatio: 4.0 / 3.2, cornerRadius: 3,
+                                            palette: palette, primaryColor: colors.primary,
+                                            isRead: false, readOpacity: 1.0)
                     }
-                } else {
-                    VStack(alignment: .leading, spacing: 12) {
-                        if let img {
-                            StoryCardImagePlate(image: img, aspectRatio: 4.0 / 3.2, cornerRadius: 3,
-                                                palette: palette, primaryColor: colors.primary, isRead: story.isRead)
-                        }
-                        copy
-                    }
+                    copy
                 }
             }
-            .padding(darkMat ? (isWide ? 24 : 16) : 0)
-            .background(bg)
-            .clipShape(RoundedRectangle(cornerRadius: darkMat ? 8 : 0, style: .continuous))
-            if !darkMat && !isLast {
-                palette.rule.frame(height: 1)
-                    .padding(.top, ((isWide ? 26 : 18) * compactFactor).rounded())
-            }
         }
+        .padding(darkMat ? (isWide ? 24 : 16) : 0)
+        .background(bg)
+        .clipShape(RoundedRectangle(cornerRadius: darkMat ? 8 : 0, style: .continuous))
     }
 
     // MARK: - M12 Tinted Spread (Site color · adaptive hero split + 2-up tinted cards)
@@ -1833,7 +1900,8 @@ private struct MagazineStoryRenderer: View {
                 let imgW = ((columnWidth - 38) * (1.25 / 2.25)).rounded()
                 HStack(alignment: .center, spacing: 18) {
                     StoryCardImagePlate(image: img, aspectRatio: 16.0 / 10.0, cornerRadius: 9,
-                                        palette: palette, primaryColor: colors.primary, isRead: story.isRead)
+                                        palette: palette, primaryColor: colors.primary,
+                                        isRead: false, readOpacity: 1.0)
                         .frame(width: imgW)
                     copy
                 }
@@ -1841,7 +1909,8 @@ private struct MagazineStoryRenderer: View {
                 VStack(alignment: .leading, spacing: 10) {
                     if let img {
                         StoryCardImagePlate(image: img, aspectRatio: 16.0 / 9.5, cornerRadius: 9,
-                                            palette: palette, primaryColor: colors.primary, isRead: story.isRead)
+                                            palette: palette, primaryColor: colors.primary,
+                                            isRead: false, readOpacity: 1.0)
                     }
                     copy
                 }
@@ -1851,7 +1920,6 @@ private struct MagazineStoryRenderer: View {
         .background(palette.siteTint(colors.primary))
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(palette.siteTintBorder(colors.primary), lineWidth: 1))
-        .storySelectionRing(selected: story.isSelected, color: colors.primary, cornerRadius: 16)
     }
 
     private var m12PairOrSingle: some View {
@@ -1860,7 +1928,8 @@ private struct MagazineStoryRenderer: View {
         return VStack(alignment: .leading, spacing: 10) {
             if let img {
                 StoryCardImagePlate(image: img, aspectRatio: 16.0 / 9.2, cornerRadius: 9,
-                                    palette: palette, primaryColor: colors.primary, isRead: story.isRead)
+                                    palette: palette, primaryColor: colors.primary,
+                                    isRead: false, readOpacity: 1.0)
             }
             VStack(alignment: .leading, spacing: (6 * compactFactor).rounded()) {
                 StoryCardSiteRow(story: story, text: text, primaryColor: colors.primary,
@@ -1895,7 +1964,6 @@ private struct MagazineStoryRenderer: View {
         .background(palette.siteTint(colors.primary))
         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(palette.siteTintBorder(colors.primary), lineWidth: 1))
-        .storySelectionRing(selected: story.isSelected, color: colors.primary, cornerRadius: 16)
     }
 
     // MARK: - M13 Color Pull-Card (Site color · flush full-height photo OR site-hue pull-quote panel)
@@ -1914,7 +1982,6 @@ private struct MagazineStoryRenderer: View {
                     HStack(spacing: 6) {
                         if showPullIcon {
                             StoryCardFavicon(story: story, primaryColor: colors.primary, size: 14)
-                                .opacity(fadeOpacity)
                         }
                         if !badge.isEmpty {
                             Text(badge)
@@ -1964,7 +2031,6 @@ private struct MagazineStoryRenderer: View {
                             .lineLimit(1)
                     }
                     StoryCardSavedBadges(story: story, palette: palette, size: 9.5)
-                        .opacity(fadeOpacity)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -1990,7 +2056,6 @@ private struct MagazineStoryRenderer: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .background {
             palette.posterGradient(primary: colors.primary, secondary: colors.secondary)
-                .overlay(Color(palette.coverReadShade(style: config.readStyle, isRead: story.isRead)))
         }
 
         return Group {
@@ -2000,7 +2065,7 @@ private struct MagazineStoryRenderer: View {
                 HStack(alignment: .top, spacing: 0) {
                     if photoLeft {
                         if let img {
-                            StoryCardFillImage(image: img, isRead: story.isRead)
+                            StoryCardFillImage(image: img, isRead: false, readOpacity: 1.0)
                                 .frame(width: rightW)
                                 .frame(minHeight: 184, maxHeight: .infinity)
                                 .clipped()
@@ -2012,7 +2077,7 @@ private struct MagazineStoryRenderer: View {
                         .frame(maxWidth: .infinity, minHeight: 184, maxHeight: .infinity, alignment: .topLeading)
                     if !photoLeft {
                         if let img {
-                            StoryCardFillImage(image: img, isRead: story.isRead)
+                            StoryCardFillImage(image: img, isRead: false, readOpacity: 1.0)
                                 .frame(width: rightW)
                                 .frame(minHeight: 184, maxHeight: .infinity)
                                 .clipped()
@@ -2026,7 +2091,8 @@ private struct MagazineStoryRenderer: View {
                 VStack(alignment: .leading, spacing: 0) {
                     if let img {
                         StoryCardImagePlate(image: img, aspectRatio: 16.0 / 9.0, cornerRadius: 0,
-                                            palette: palette, primaryColor: colors.primary, isRead: story.isRead)
+                                            palette: palette, primaryColor: colors.primary,
+                                            isRead: false, readOpacity: 1.0)
                     }
                     leftPanel
                     if showQuote {
@@ -2038,7 +2104,6 @@ private struct MagazineStoryRenderer: View {
         .background(palette.card)
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(palette.border, lineWidth: 1))
-        .storySelectionRing(selected: story.isSelected, color: colors.primary, cornerRadius: 14)
     }
 
     // MARK: - M14 Cover Story (Picture · adaptive full-bleed Apple News+ spread)
@@ -2058,9 +2123,8 @@ private struct MagazineStoryRenderer: View {
             ZStack {
                 palette.coverGradient(primary: colors.primary)
                 if let img {
-                    StoryCardFillImage(image: img, isRead: story.isRead)
+                    StoryCardFillImage(image: img, isRead: false, readOpacity: 1.0)
                 }
-                Color(palette.coverReadShade(style: config.readStyle, isRead: story.isRead))
                 LinearGradient(
                     stops: [
                         .init(color: Color.black.opacity(0.24), location: 0.0),
@@ -2160,8 +2224,7 @@ private struct MagazineStoryRenderer: View {
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
-            .storySelectionRing(selected: story.isSelected, color: colors.primary, cornerRadius: radius)
+        .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(Color.white.opacity(0.14), lineWidth: 1))
     }
 
     // MARK: - M15 Flipboard Mosaic (Picture · adaptive 1-2-3 bento signature)
@@ -2204,7 +2267,8 @@ private struct MagazineStoryRenderer: View {
                     let imgW = (columnWidth * (1.45 / 2.45)).rounded()
                     HStack(alignment: .center, spacing: 0) {
                         StoryCardImagePlate(image: img, aspectRatio: 16.0 / 10.0, cornerRadius: 0,
-                                            palette: palette, primaryColor: colors.primary, isRead: story.isRead)
+                                            palette: palette, primaryColor: colors.primary,
+                                            isRead: false, readOpacity: 1.0)
                             .frame(width: imgW)
                         copy
                     }
@@ -2212,7 +2276,8 @@ private struct MagazineStoryRenderer: View {
                     VStack(alignment: .leading, spacing: 0) {
                         if let img {
                             StoryCardImagePlate(image: img, aspectRatio: 16.0 / 9.5, cornerRadius: 0,
-                                                palette: palette, primaryColor: colors.primary, isRead: story.isRead)
+                                                palette: palette, primaryColor: colors.primary,
+                                                isRead: false, readOpacity: 1.0)
                         }
                         copy
                     }
@@ -2221,14 +2286,14 @@ private struct MagazineStoryRenderer: View {
             .background(palette.card)
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(palette.border, lineWidth: 1))
-            .storySelectionRing(selected: story.isSelected, color: colors.primary, cornerRadius: 14)
 
         case .mosaicPair:
             let pLines = config.previewLineLimit(defaultLines: 2)
             VStack(alignment: .leading, spacing: 0) {
                 if let img {
                     StoryCardImagePlate(image: img, aspectRatio: 16.0 / 9.0, cornerRadius: 0,
-                                        palette: palette, primaryColor: colors.primary, isRead: story.isRead)
+                                        palette: palette, primaryColor: colors.primary,
+                                        isRead: false, readOpacity: 1.0)
                 }
                 VStack(alignment: .leading, spacing: isWide ? 6 : 4) {
                     StoryCardSiteRow(story: story, text: text, primaryColor: colors.primary,
@@ -2262,14 +2327,14 @@ private struct MagazineStoryRenderer: View {
             .background(palette.card)
             .clipShape(RoundedRectangle(cornerRadius: isWide ? 14 : 12, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: isWide ? 14 : 12, style: .continuous).strokeBorder(palette.border, lineWidth: 1))
-            .storySelectionRing(selected: story.isSelected, color: colors.primary, cornerRadius: isWide ? 14 : 12)
 
         case .mosaicTriple:
             let pLines = config.previewLineLimit(defaultLines: img == nil ? 5 : 2)
             VStack(alignment: .leading, spacing: 0) {
                 if let img {
                     StoryCardImagePlate(image: img, aspectRatio: 16.0 / 10.0, cornerRadius: 0,
-                                        palette: palette, primaryColor: colors.primary, isRead: story.isRead)
+                                        palette: palette, primaryColor: colors.primary,
+                                        isRead: false, readOpacity: 1.0)
                 }
                 VStack(alignment: .leading, spacing: 5) {
                     StoryCardSiteRow(story: story, text: text, primaryColor: colors.primary,
@@ -2302,14 +2367,13 @@ private struct MagazineStoryRenderer: View {
             .background(palette.card)
             .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(palette.border, lineWidth: 1))
-            .storySelectionRing(selected: story.isSelected, color: colors.primary, cornerRadius: 14)
 
         default:
             // Phone compact horizontal row for stories 4..6 of each 6-story mosaic cycle
             let pLines = config.previewLineLimit(defaultLines: 1)
             HStack(alignment: .top, spacing: 0) {
                 if let img {
-                    StoryCardFillImage(image: img, isRead: story.isRead)
+                    StoryCardFillImage(image: img, isRead: false, readOpacity: 1.0)
                         .frame(width: 96)
                         .frame(minHeight: 86, maxHeight: .infinity)
                         .clipped()
@@ -2423,15 +2487,16 @@ private struct MagazineStoryRenderer: View {
                     .offset(x: isWide ? 18 : 14, y: -11)
             }
         }
-        .storySelectionRing(selected: story.isSelected, color: colors.primary, cornerRadius: sheetRadius)
         .storyCardShadow(palette, floating: true)
 
         return VStack(alignment: .leading, spacing: 0) {
             if let img {
                 StoryCardImagePlate(image: img, aspectRatio: isWide ? 16.0 / 8.2 : 16.0 / 9.5,
                                     cornerRadius: isWide ? 16 : 13,
-                                    palette: palette, primaryColor: colors.primary, isRead: story.isRead)
+                                    palette: palette, primaryColor: colors.primary,
+                                    isRead: false, readOpacity: 1.0)
                 sheet
+                    .anchorPreference(key: MagazineOverlapSheetBoundsKey.self, value: .bounds) { $0 }
                     .padding(.horizontal, sheetInset)
                     .padding(.top, overlapOffset)
                     .zIndex(2)
@@ -2440,5 +2505,12 @@ private struct MagazineStoryRenderer: View {
                 sheet
             }
         }
+    }
+}
+
+private struct MagazineOverlapSheetBoundsKey: PreferenceKey {
+    static var defaultValue: Anchor<CGRect>? = nil
+    static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
+        value = nextValue() ?? value
     }
 }

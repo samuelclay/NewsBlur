@@ -3744,7 +3744,10 @@
 
 - (IBAction)toggleStoryUnread:(id)sender {
     [appDelegate.storiesCollection toggleStoryUnread];
-    [appDelegate.feedDetailViewController reload]; // XXX only if successful?
+    NSString *storyHash = appDelegate.activeStory[@"story_hash"];
+    if (![appDelegate.feedDetailViewController refreshVisibleReadStateForStoryHash:storyHash]) {
+        [appDelegate.feedDetailViewController reload]; // XXX only if successful?
+    }
 }
 
 - (void)scrollPageDown:(id)sender {

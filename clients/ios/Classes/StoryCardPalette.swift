@@ -283,20 +283,7 @@ struct StoryCardPalette {
 
     func readOpacity(style: String, isRead: Bool) -> Double {
         guard isRead else { return 1 }
-        switch style {
-        case "weight": return 0.88
-        case "soft": return 0.70
-        case "fade": return 0.52
-        case "dim": return 0.35
-        case "ghost": return 0.18
-        default: return 0.35
-        }
-    }
-
-    /// FeedDetailTableCell.m, FeedDetailGridCardStyles.swift and FeedDetailMagazineView.swift fade a read
-    /// Cover's background toward charcoal so the text above it keeps its contrast in every theme.
-    func coverReadShade(style: String, isRead: Bool) -> UIColor {
-        Self.rgb(0x101012, alpha: CGFloat(1 - readOpacity(style: style, isRead: isRead)))
+        return Double(ReaderAppearance.readOpacity(forStyle: style))
     }
 
     // MARK: - Site color mixing (`color-mix(in srgb, ...)` parity with build_grid_magazine_gallery.py)
@@ -599,12 +586,13 @@ extension View {
         }
     }
 
-    func storyCardShadow(_ palette: StoryCardPalette, floating: Bool = false) -> some View {
+    func storyCardShadow(_ palette: StoryCardPalette, floating: Bool = false, opacity: Double = 1.0) -> some View {
+        let scale = max(0, min(1, opacity))
         let p = palette.cardShadowPrimary
         let a = floating ? palette.floatShadowAmbient : palette.cardShadowAmbient
         return self
-            .shadow(color: p.color, radius: p.radius, x: 0, y: p.y)
-            .shadow(color: a.color, radius: a.radius, x: 0, y: a.y)
+            .shadow(color: p.color.opacity(scale), radius: p.radius, x: 0, y: p.y)
+            .shadow(color: a.color.opacity(scale), radius: a.radius, x: 0, y: a.y)
     }
 
     func storySelectionRing(selected: Bool, color: UIColor, cornerRadius: CGFloat) -> some View {
@@ -623,6 +611,7 @@ struct StoryCardFavicon: View {
     let story: Story
     let primaryColor: UIColor
     var size: CGFloat = 14
+    var readOpacity: Double = 1.0
 
     var body: some View {
         let radius = max(2.5, size * 0.25)
@@ -647,11 +636,12 @@ struct StoryCardFavicon: View {
             RoundedRectangle(cornerRadius: radius, style: .continuous)
                 .strokeBorder(Color.black.opacity(0.18), lineWidth: 0.5)
         )
+        .opacity(readOpacity)
     }
 }
 
 struct StoryCardUnreadDot: View {
-    let story: Story
+    @ObservedObject var story: Story
     let palette: StoryCardPalette
     var size: CGFloat = 10
     var lightOnColor: Bool = false
@@ -666,29 +656,32 @@ struct StoryCardUnreadDot: View {
 
     var body: some View {
         if story.isReadAvailable, !story.isRead {
-            if lightOnColor && story.score == 0 {
-                Image(indicatorName)
-                    .renderingMode(.template)
-                    .resizable()
-                    .interpolation(.high)
-                    .aspectRatio(contentMode: .fit)
-                    .foregroundColor(.white.opacity(0.88))
-                    .frame(width: iconSize, height: iconSize)
-            } else {
-                Image(indicatorName)
-                    .renderingMode(.original)
-                    .resizable()
-                    .interpolation(.high)
-                    .aspectRatio(contentMode: .fit)
-                    .brightness(lightOnColor ? 0.08 : 0)
-                    .frame(width: iconSize, height: iconSize)
+            Group {
+                if lightOnColor && story.score == 0 {
+                    Image(indicatorName)
+                        .renderingMode(.template)
+                        .resizable()
+                        .interpolation(.high)
+                        .aspectRatio(contentMode: .fit)
+                        .foregroundColor(.white.opacity(0.88))
+                        .frame(width: iconSize, height: iconSize)
+                } else {
+                    Image(indicatorName)
+                        .renderingMode(.original)
+                        .resizable()
+                        .interpolation(.high)
+                        .aspectRatio(contentMode: .fit)
+                        .brightness(lightOnColor ? 0.08 : 0)
+                        .frame(width: iconSize, height: iconSize)
+                }
             }
+            .transition(.opacity)
         }
     }
 }
 
 struct StoryCardSavedBadges: View {
-    let story: Story
+    @ObservedObject var story: Story
     let palette: StoryCardPalette
     var size: CGFloat = 10
     var lightOnDark: Bool = false
@@ -785,7 +778,7 @@ struct StoryCardDate: View {
 }
 
 struct StoryCardSiteRow: View {
-    let story: Story
+    @ObservedObject var story: Story
     let text: StoryCardText
     let primaryColor: UIColor
     let isRiver: Bool
@@ -801,6 +794,7 @@ struct StoryCardSiteRow: View {
     var timeFontSize: CGFloat = 11
     var timeColor: Color?
     var lightOnColor: Bool = false
+    var faviconOpacity: Double? = nil
 
     private var hasSiteIcon: Bool { showSiteIcon && story.feed != nil }
     private var hasSiteName: Bool { isRiver && showSite && !(story.feed?.name ?? "").isEmpty }
@@ -814,8 +808,8 @@ struct StoryCardSiteRow: View {
             StoryCardUnreadDot(story: story, palette: text.palette, size: 10, lightOnColor: lightOnColor)
         }
         if hasSiteIcon {
-            StoryCardFavicon(story: story, primaryColor: primaryColor, size: faviconSize)
-                .opacity(text.opacity)
+            StoryCardFavicon(story: story, primaryColor: primaryColor, size: faviconSize,
+                             readOpacity: faviconOpacity ?? text.opacity)
         }
         if hasSiteName {
             let rawName = story.feed?.name ?? ""
@@ -932,7 +926,8 @@ struct StoryCardImagePlate: View {
     let cornerRadius: CGFloat
     let palette: StoryCardPalette
     let primaryColor: UIColor
-    let isRead: Bool
+    var isRead: Bool = false
+    var readOpacity: Double = 1.0
     var mutedWireStyle: Bool = false
     var topBorderOnly: Bool = false
     var maxHeight: CGFloat? = nil
@@ -948,7 +943,7 @@ struct StoryCardImagePlate: View {
                         .resizable()
                         .scaledToFill()
                         .frame(width: proxy.size.width, height: proxy.size.height)
-                        .saturation(isRead ? 0.72 : (mutedWireStyle ? 0.84 : 1.0))
+                        .saturation(mutedWireStyle ? 0.84 : 1.0)
                         .contrast(mutedWireStyle ? 1.04 : 1.0)
                         .clipped()
                 }
@@ -988,8 +983,9 @@ struct StoryCardCoverFade: View {
 /// Full-bleed filling image (used inside Cover, Split Glass, and full-height Pull-Card side panels).
 struct StoryCardFillImage: View {
     let image: UIImage
-    let isRead: Bool
-    var readSaturation: Double = 0.75
+    var isRead: Bool = false
+    var readSaturation: Double = 1.0
+    var readOpacity: Double = 1.0
 
     var body: some View {
         GeometryReader { proxy in
@@ -997,7 +993,6 @@ struct StoryCardFillImage: View {
                 .resizable()
                 .scaledToFill()
                 .frame(width: proxy.size.width, height: proxy.size.height)
-                .saturation(isRead ? readSaturation : 1.0)
                 .clipped()
         }
     }
@@ -1010,11 +1005,16 @@ struct StoryCardClusterRow: View {
     let cache: StoryCache
     let isCompact: Bool
     let readStyle: String
+    @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
+
+    private var readFadeAnimation: Animation? {
+        StoryReadFade.animation(reduceMotion: accessibilityReduceMotion)
+    }
 
     var body: some View {
         let colors = palette.siteColors(for: story)
-        let text = StoryCardText(palette: palette, background: palette.softUI,
-                                 opacity: palette.readOpacity(style: readStyle, isRead: story.isRead))
+        let readOpacity = palette.readOpacity(style: readStyle, isRead: story.isRead)
+        let text = StoryCardText(palette: palette, background: palette.softUI, opacity: 1.0)
         let weight = StoryCardFonts.effectiveTitleWeight("medium", isRead: story.isRead, readStyle: readStyle)
         HStack(spacing: 8) {
             RoundedRectangle(cornerRadius: 2, style: .continuous)
@@ -1045,7 +1045,6 @@ struct StoryCardClusterRow: View {
                     .scaledToFill()
                     .frame(width: 22, height: 22)
                     .clipShape(RoundedRectangle(cornerRadius: 4, style: .continuous))
-                    .opacity(story.isRead ? 0.55 : 1)
             }
             Text(story.dateString)
                 .font(StoryCardFonts.sans(weight: "medium", size: 10))
@@ -1064,6 +1063,10 @@ struct StoryCardClusterRow: View {
             RoundedRectangle(cornerRadius: isCompact ? 7 : 9, style: .continuous)
                 .strokeBorder(palette.border, lineWidth: 1)
         )
+        .compositingGroup()
+        .opacity(readOpacity)
+        .animation(readFadeAnimation, value: readOpacity)
+        .animation(readFadeAnimation, value: story.isRead)
     }
 }
 
@@ -1073,20 +1076,45 @@ enum StoryCardShadowStyle {
     case floating
 }
 
+/// StoryCardPalette.swift scopes read-state shadow fading so it never interferes with swipe drag offsets.
+private struct StoryCardAnimatedShadowModifier: ViewModifier {
+    let palette: StoryCardPalette
+    let style: StoryCardShadowStyle
+    let opacity: Double
+    let animation: Animation?
+
+    func body(content: Content) -> some View {
+        switch style {
+        case .none:
+            content
+        case .card:
+            content.animation(animation) { view in
+                view.storyCardShadow(palette, floating: false, opacity: opacity)
+            }
+        case .floating:
+            content.animation(animation) { view in
+                view.storyCardShadow(palette, floating: true, opacity: opacity)
+            }
+        }
+    }
+}
+
 /// Wraps any styled Grid or Magazine story card with tap, swipe actions, context menu, long-press shortcut,
 /// VoiceOver actions, `story-row-<hash>` identifier, mark-read-on-scroll preference, pagination, and entrance motion.
 struct StoryCardInteractiveShell<Content: View>: View {
-    let story: Story
+    @ObservedObject var story: Story
     let cache: StoryCache
     let interaction: FeedDetailInteraction
     let reader: GeometryProxy
     var clipRadius: CGFloat = 0
     var shadowStyle: StoryCardShadowStyle = .none
     var palette: StoryCardPalette = .current
+    var readStyle: String = "dim"
     var allowSwipe: Bool = true
     var fillHeight: Bool = false
     @ViewBuilder let content: () -> Content
 
+    @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
     @AppStorage("story_title_swipe_right") private var rightSwipe = "back"
     @AppStorage("story_title_swipe_left") private var leftSwipe = "read"
     @AppStorage("enable_story_swipes") private var swipeActionsEnabled = true
@@ -1096,6 +1124,8 @@ struct StoryCardInteractiveShell<Content: View>: View {
     private var leftAction: StoryTitleSwipeAction { StoryTitleSwipePreference.action(leftSwipe, fallback: .read) }
     private var usesCustomSwipes: Bool { allowSwipe && swipeActionsEnabled && (rightAction != .back || leftAction != .menu) }
     private var accessibilityId: String { "story-row-\(story.hash.isEmpty ? story.id : story.hash)" }
+    private var shadowOpacity: Double { story.isRead ? palette.readOpacity(style: readStyle, isRead: true) : 1.0 }
+    private var readFadeAnimation: Animation? { StoryReadFade.animation(reduceMotion: accessibilityReduceMotion) }
 
     var body: some View {
         Group {
@@ -1126,12 +1156,10 @@ struct StoryCardInteractiveShell<Content: View>: View {
                     .onTapGesture { interaction.tapped(story: story, in: nil) }
             }
         }
-        .if(shadowStyle == .card) { view in
-            view.storyCardShadow(palette, floating: false)
-        }
-        .if(shadowStyle == .floating) { view in
-            view.storyCardShadow(palette, floating: true)
-        }
+        .modifier(StoryCardAnimatedShadowModifier(palette: palette,
+                                                  style: shadowStyle,
+                                                  opacity: shadowOpacity,
+                                                  animation: readFadeAnimation))
         .if(fillHeight) { view in
             view.frame(maxHeight: .infinity, alignment: .top)
         }
@@ -1147,10 +1175,12 @@ struct StoryCardInteractiveShell<Content: View>: View {
         .modifier(ReaderEntrance(session: cache.motionSession, key: story.hash))
         .if(!story.isClusterStory && (longPressAction == "show_actions" || cache.appDelegate.isMac)) { view in
             view.contextMenu {
-                RowMenuContent(groups: RowActionMenus.story(story,
-                                                            controller: cache.appDelegate.feedDetailViewController,
-                                                            source: cache.appDelegate.feedDetailViewController.view,
-                                                            dashboard: cache.isDashboard))
+                if let controller = cache.appDelegate.feedDetailViewController {
+                    RowMenuContent(groups: RowActionMenus.story(story,
+                                                                controller: controller,
+                                                                source: controller.view,
+                                                                dashboard: cache.isDashboard))
+                }
             }
         }
         .if(!story.isClusterStory && longPressAction != "show_actions" && !cache.appDelegate.isMac) { view in
@@ -1190,7 +1220,13 @@ struct StoryCardInteractiveShell<Content: View>: View {
 
     private func toggleReadState() {
         cache.appDelegate.storiesCollection.toggleStoryUnread(story.dictionary)
-        cache.appDelegate.feedDetailViewController.reload()
+        let hash = story.hash.isEmpty ? story.id : story.hash
+        // StoryCardPalette.swift refreshes the existing Story in place so the read fade starts immediately.
+        let refreshed = cache.appDelegate.feedDetailViewController?.refreshVisibleReadState(forStoryHash: hash)
+            ?? cache.refreshReadState(forStoryHash: hash)
+        if !refreshed {
+            cache.appDelegate.feedDetailViewController?.reload()
+        }
     }
 
     private func toggleSavedState() {

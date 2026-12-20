@@ -933,6 +933,7 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
     if (![self.url isEqualToString:previousURL]) {
         // NewsBlurAppDelegate.m cancels old-server requests before login accepts credentials again.
         [ListenStoryBridge stopForAccountChange];
+        [ReaderAppearance resetForAccountChange];
         [self clearNetworkManager];
     }
 }
@@ -1667,6 +1668,7 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
     [RealtimeUpdates.shared stop];
     // NewsBlurAppDelegate.m stops a story being read aloud so it can't carry over to the next account.
     [ListenStoryBridge stopForAccountChange];
+    [ReaderAppearance resetForAccountChange];
     [self.detailViewController resetDiscoveryForAccountChange];
     if (self.loginViewController.view.window != nil) {
         return;
@@ -2426,6 +2428,7 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
     self.dictSocialProfile = nil;
     self.dictUserProfile = nil;
     [NBLocalization resetForAccountChange];
+    [ReaderAppearance resetForAccountChange];
     self.dictSocialServices = nil;
     self.dictSavedStoryTags = @{};
     self.dictSavedStoryFeedCounts = @{};
@@ -2480,6 +2483,7 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
 
     [self.feedDetailViewController resetFeedDetail];
     self.feedDetailViewController.storiesCollection = storiesCollection;
+    [ReaderAppearance refreshActiveScope];
     [self updateFeedDetailTitleView];
     
     if (transition) {
@@ -3208,6 +3212,7 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
         [self.folderCountCache removeObjectForKey:feedDetailView.storiesCollection.activeFolder];
     }
     
+    [ReaderAppearance refreshActiveScope];
     [self updateFeedDetailTitleView];
     
     if (self.isCompactWidth && feedDetailView == self.feedDetailViewController && feedDetailView.view.window == nil) {

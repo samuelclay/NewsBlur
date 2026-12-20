@@ -103,30 +103,37 @@ struct StoryTitleSwipeView<Content: View>: View {
     var body: some View {
         ZStack {
             if offset != 0 {
-                if action == .menu {
-                    HStack(spacing: 0) {
-                        if offset < 0 { Spacer(minLength: 0) }
+                // StoryTitleSwipePreference.swift masks the swipe tray to the exposed gap so translucent
+                // read cards never bleed the swipe tray color through while sliding.
+                Group {
+                    if action == .menu {
                         HStack(spacing: 0) {
-                            if canMarkRead { menuButton(.read) }
-                            menuButton(.save)
-                            menuButton(.share)
+                            if offset < 0 { Spacer(minLength: 0) }
+                            HStack(spacing: 0) {
+                                if canMarkRead { menuButton(.read) }
+                                menuButton(.save)
+                                menuButton(.share)
+                            }
+                            .frame(width: menuWidth)
+                            if offset > 0 { Spacer(minLength: 0) }
                         }
-                        .frame(width: menuWidth)
-                        if offset > 0 { Spacer(minLength: 0) }
+                    } else {
+                        ZStack(alignment: offset > 0 ? .leading : .trailing) {
+                            Color(StoryTitleSwipePreference.color(for: action, isSaved: isSaved, isRead: isRead))
+                            Image(StoryTitleSwipePreference.iconName(for: action, isRead: isRead, score: 0))
+                                .renderingMode(.template)
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: 18, height: 18)
+                                .foregroundColor(Color.themed([0x404040, 0x4C4435, 0xFFFFFF, 0xFFFFFF]))
+                                .padding(.horizontal, 24)
+                        }
+                        .opacity(abs(offset) >= width * 0.2 ? 1 : 0.4)
+                        .accessibilityHidden(true)
                     }
-                } else {
-                    ZStack(alignment: offset > 0 ? .leading : .trailing) {
-                        Color(StoryTitleSwipePreference.color(for: action, isSaved: isSaved, isRead: isRead))
-                        Image(StoryTitleSwipePreference.iconName(for: action, isRead: isRead, score: 0))
-                            .renderingMode(.template)
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 18, height: 18)
-                            .foregroundColor(Color.themed([0x404040, 0x4C4435, 0xFFFFFF, 0xFFFFFF]))
-                            .padding(.horizontal, 24)
-                    }
-                    .opacity(abs(offset) >= width * 0.2 ? 1 : 0.4)
-                    .accessibilityHidden(true)
+                }
+                .mask(alignment: offset > 0 ? .leading : .trailing) {
+                    Rectangle().frame(width: abs(offset))
                 }
             }
             content()

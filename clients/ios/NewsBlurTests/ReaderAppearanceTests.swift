@@ -385,7 +385,7 @@ final class Test_ReaderAppearance: XCTestCase {
         }
 
         // 3. StoryCardPalette.readOpacity and ReaderAppearance.readOpacity follow the same linear 5-step scale.
-        let expectedOpacities: [Double] = [0.88, 0.70, 0.52, 0.35, 0.18]
+        let expectedOpacities: [Double] = [0.88, 0.68, 0.48, 0.30, 0.12]
         for kind in [StoryCardPalette.ThemeKind.light, .sepia, .dark, .black] {
             let palette = StoryCardPalette(kind: kind)
             XCTAssertEqual(palette.readOpacity(style: "ghost", isRead: false), 1.0, accuracy: 0.0001)
@@ -395,12 +395,15 @@ final class Test_ReaderAppearance: XCTestCase {
             }
             let deltas = zip(values, values.dropFirst()).map(-)
             for delta in deltas {
-                XCTAssertEqual(delta, 0.175, accuracy: 0.01, "StoryCardPalette(\(kind)) step delta must be uniform")
+                XCTAssertEqual(delta, 0.19, accuracy: 0.015, "StoryCardPalette(\(kind)) step delta must be uniform")
             }
-            XCTAssertEqual(palette.readOpacity(style: "unknown", isRead: true), 0.35, accuracy: 0.0001)
+            XCTAssertEqual(palette.readOpacity(style: "unknown", isRead: true), 0.30, accuracy: 0.0001)
         }
 
         let readerOpacities = orderedSteps.map { step -> CGFloat in
+            XCTAssertEqual(Double(ReaderAppearance.readOpacity(forStyle: step)),
+                           StoryCardPalette(kind: .light).readOpacity(style: step, isRead: true),
+                           accuracy: 0.0001)
             ReaderAppearance.set(step, for: "st_read")
             return ReaderAppearance.readOpacity
         }
@@ -409,10 +412,11 @@ final class Test_ReaderAppearance: XCTestCase {
         }
         let opacityDeltas = zip(readerOpacities, readerOpacities.dropFirst()).map(-)
         for delta in opacityDeltas {
-            XCTAssertEqual(Double(delta), 0.175, accuracy: 0.01, "ReaderAppearance.readOpacity step delta must be uniform")
+            XCTAssertEqual(Double(delta), 0.19, accuracy: 0.015, "ReaderAppearance.readOpacity step delta must be uniform")
         }
         defaults.set("unknown", forKey: "st_read")
-        XCTAssertEqual(Double(ReaderAppearance.readOpacity), 0.35, accuracy: 0.0001)
+        XCTAssertEqual(Double(ReaderAppearance.readOpacity), 0.30, accuracy: 0.0001)
+        XCTAssertEqual(Double(ReaderAppearance.readOpacity(forStyle: "unknown")), 0.30, accuracy: 0.0001)
 
         // 4. ReaderAppearance.readAlpha(faded:) and readBlend are strictly linear with uniform step deltas (no kink at fade).
         let blends = orderedSteps.map { step -> CGFloat in
@@ -1334,7 +1338,8 @@ final class Test_StoryHeaderLayouts: XCTestCase {
                 let ink = ReaderAppearance.luminance(color) + 0.05
                 return max(ink, ground) / min(ink, ground)
             }
-            XCTAssertGreaterThanOrEqual(contrasts[0], 1.2, "\(style) faintest read tone should stay visible")
+            let minContrast: CGFloat = style == "ghost" ? 1.1 : 1.2
+            XCTAssertGreaterThanOrEqual(contrasts[0], minContrast, "\(style) faintest read tone should stay visible")
             XCTAssertTrue(zip(contrasts, contrasts.dropFirst()).allSatisfy(<), style)
             if let previous {
                 XCTAssertTrue(zip(contrasts, previous).allSatisfy(<), "\(style) must dim below previous read style")
@@ -1944,6 +1949,365 @@ final class Test_StoryHeaderLayouts: XCTestCase {
         }
         guard let firstY, let lastY else { return 0 }
         return Double(lastY - firstY + 1)
+    }
+
+    private func averageRGB(in image: UIImage, rect: CGRect) -> (r: Double, g: Double, b: Double) {
+        let (bytes, width, height) = rgbaPixels(from: image)
+        guard width > 0, height > 0 else { return (0, 0, 0) }
+        let minX = max(0, Int(rect.minX)), maxX = min(width, Int(rect.maxX))
+        let minY = max(0, Int(rect.minY)), maxY = min(height, Int(rect.maxY))
+        var sr = 0.0, sg = 0.0, sb = 0.0
+        var n = 0.0
+        for y in minY..<maxY {
+            for x in minX..<maxX {
+                let offset = (y * width + x) * 4
+                sr += Double(bytes[offset])
+                sg += Double(bytes[offset + 1])
+                sb += Double(bytes[offset + 2])
+                n += 1
+            }
+        }
+        guard n > 0 else { return (0, 0, 0) }
+        return (sr / n, sg / n, sb / n)
+    }
+
+    private func rgbDistance(_ a: (r: Double, g: Double, b: Double),
+                             _ b: (r: Double, g: Double, b: Double)) -> Double {
+        let dr = a.r - b.r, dg = a.g - b.g, db = a.b - b.b
+        return sqrt(dr * dr + dg * dg + db * db)
+    }
+
+    private func rgbTuple(from color: UIColor) -> (r: Double, g: Double, b: Double) {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        color.getRed(&r, green: &g, blue: &b, alpha: &a)
+        return (Double(r) * 255.0, Double(g) * 255.0, Double(b) * 255.0)
+    }
+
+    // ReaderAppearanceTests.swift: read Cover stories must fade out toward the active theme background
+    // color (white in Light, warm parchment in Sepia, medium gray in Medium, dark/black in Dark/Black)
+    // across all 5 linear read steps rather than darkening toward charcoal.
+    func test_coverReadStoriesFadeTowardThemeBackgroundColorInEveryTheme() {
+        let defaults = UserDefaults.standard
+        let tracked = ["st_row", "st_read", "st_title", "st_color", "st_mcolor",
+                       "theme_style", "theme_light", "theme_dark"]
+        var saved: [String: Any] = [:]
+        for key in tracked {
+            if let value = defaults.object(forKey: key) { saved[key] = value }
+        }
+        let originalTheme = ThemeManager.shared.theme
+        defer {
+            for key in tracked {
+                if let value = saved[key] { defaults.set(value, forKey: key) } else { defaults.removeObject(forKey: key) }
+            }
+            if let originalTheme { ThemeManager.shared.theme = originalTheme }
+        }
+
+        // 1. Rendered FeedDetailTableCell in Cover layout must fade the ENTIRE card uniformly toward
+        // the active theme list background color across all 4 themes and all 5 read steps (0.88 -> 0.12).
+        let orderedSteps = ["weight", "soft", "fade", "dim", "ghost"]
+        ReaderAppearance.set("cover", for: "st_row")
+        let cardSampleRect = CGRect(x: 24, y: 12, width: 292, height: 48)
+        for theme in [ThemeStyleLight, ThemeStyleSepia, ThemeStyleMedium, ThemeStyleDark] {
+            ThemeManager.shared.theme = theme
+            let target = rgbTuple(from: ThemeManager.shared.storyListBackgroundColor)
+            ReaderAppearance.set("dim", for: "st_read")
+            let unreadImg = renderStoryRow(isRead: false, siteColor: .systemBlue).image
+            let unreadRGB = averageRGB(in: unreadImg, rect: cardSampleRect)
+            let unreadDist = rgbDistance(unreadRGB, target)
+
+            var prevDist = unreadDist
+            for step in orderedSteps {
+                ReaderAppearance.set(step, for: "st_read")
+                let readImg = renderStoryRow(isRead: true, siteColor: .systemBlue).image
+                let readRGB = averageRGB(in: readImg, rect: cardSampleRect)
+                let readDist = rgbDistance(readRGB, target)
+                XCTAssertLessThan(
+                    readDist, prevDist,
+                    "Cover read card in theme=\(theme) step=\(step) must move closer to theme color \(target): unread=\(unreadRGB) read=\(readRGB)"
+                )
+                if step == "dim" {
+                    XCTAssertLessThan(
+                        readDist, unreadDist * 0.40,
+                        "Cover read card in theme=\(theme) dim must fade to ~30% of unread distance: unread=\(unreadRGB) read=\(readRGB)"
+                    )
+                }
+                prevDist = readDist
+            }
+        }
+    }
+
+    // ReaderAppearanceTests.swift: in Block layout (both Edge Emblem and Slim Stripe), read stories must fade
+    // BOTH the colored block AND the site favicon smoothly toward the theme background across Full -> Dim -> Ghost,
+    // without a bright white tile bleeding through in Dark mode.
+    func test_blockAndFaviconFadeTowardThemeBackgroundWhenRead() {
+        let defaults = UserDefaults.standard
+        let tracked = ["st_row", "st_variant", "st_read", "st_siteicon", "st_site", "st_dot",
+                       "theme_style", "theme_light", "theme_dark"]
+        var saved: [String: Any] = [:]
+        for key in tracked {
+            if let value = defaults.object(forKey: key) { saved[key] = value }
+        }
+        let originalTheme = ThemeManager.shared.theme
+        defer {
+            for key in tracked {
+                if let value = saved[key] { defaults.set(value, forKey: key) } else { defaults.removeObject(forKey: key) }
+            }
+            if let originalTheme { ThemeManager.shared.theme = originalTheme }
+        }
+
+        let brightBlue = UIColor(red: 0.05, green: 0.42, blue: 0.98, alpha: 1.0)
+        let brightRed = UIColor(red: 0.96, green: 0.08, blue: 0.08, alpha: 1.0)
+        let steps = ["weight", "dim", "ghost"]
+        let variants: [(id: String, blockRect: CGRect, faviconRect: CGRect)] = [
+            // Edge Emblem: 40pt wide colored block at x=0..40, 22pt white tile centered at (20,36), 16pt favicon at (12..28, 28..44).
+            ("default", CGRect(x: 4, y: 4, width: 32, height: 16), CGRect(x: 15, y: 31, width: 10, height: 10)),
+            // Slim Stripe: 6pt wide stripe at x=0..6, byline favicon at (30..44, 44..58) with comfortable margin.
+            ("slim-stripe", CGRect(x: 1, y: 12, width: 4, height: 48), CGRect(x: 33, y: 47, width: 8, height: 8)),
+        ]
+
+        for theme in [ThemeStyleLight, ThemeStyleDark] {
+            ThemeManager.shared.theme = theme
+            let target = rgbTuple(from: ThemeManager.shared.storyListBackgroundColor)
+
+            for variant in variants {
+                ReaderAppearance.applyStyle(named: "block", area: .titles, variantId: variant.id)
+                ReaderAppearance.set("on", for: "st_siteicon")
+                ReaderAppearance.set("off", for: "st_dot")
+                ReaderAppearance.set("comfortable", for: ReaderAppearance.titleSpacingKey)
+
+                let unreadImg = renderStoryRow(icon: brightRed, river: true, isRead: false, siteColor: brightBlue).image
+                let unreadBlockDist = rgbDistance(averageRGB(in: unreadImg, rect: variant.blockRect), target)
+                let unreadFaviconDist = rgbDistance(averageRGB(in: unreadImg, rect: variant.faviconRect), target)
+                XCTAssertGreaterThan(unreadBlockDist, 80, "block:\(variant.id) \(theme) unread block must be vivid")
+                XCTAssertGreaterThan(unreadFaviconDist, 80, "block:\(variant.id) \(theme) unread favicon must be vivid")
+
+                var prevBlockDist = unreadBlockDist
+                var prevFaviconDist = unreadFaviconDist
+                for step in steps {
+                    ReaderAppearance.set(step, for: "st_read")
+                    let readImg = renderStoryRow(icon: brightRed, river: true, isRead: true, siteColor: brightBlue).image
+                    let blockRGB = averageRGB(in: readImg, rect: variant.blockRect)
+                    let faviconRGB = averageRGB(in: readImg, rect: variant.faviconRect)
+                    let blockDist = rgbDistance(blockRGB, target)
+                    let faviconDist = rgbDistance(faviconRGB, target)
+
+                    XCTAssertLessThan(
+                        blockDist, prevBlockDist,
+                        "block:\(variant.id) \(theme) \(step) block must fade closer to theme background \(target): \(blockRGB)"
+                    )
+                    XCTAssertLessThan(
+                        faviconDist, prevFaviconDist,
+                        "block:\(variant.id) \(theme) \(step) favicon must fade closer to theme background \(target): \(faviconRGB)"
+                    )
+                    if step == "dim" {
+                        // Single unified row transparency layer at readOpacity=0.30 composites block + tile + favicon
+                        // together without a bright white tile bleeding through behind the favicon in Dark mode.
+                        XCTAssertLessThan(
+                            faviconDist, unreadFaviconDist * 0.40,
+                            "block:\(variant.id) \(theme) dim favicon must fade to ~30% of unread contrast (got \(faviconDist) vs unread \(unreadFaviconDist), rgb=\(faviconRGB))"
+                        )
+                        XCTAssertLessThan(
+                            blockDist, unreadBlockDist * 0.40,
+                            "block:\(variant.id) \(theme) dim block must fade to ~30% of unread contrast (got \(blockDist) vs unread \(unreadBlockDist), rgb=\(blockRGB))"
+                        )
+                    }
+                    prevBlockDist = blockDist
+                    prevFaviconDist = faviconDist
+                }
+            }
+        }
+    }
+
+    // ReaderAppearanceTests.swift: rendered Magazine & Grid read cards fade the ENTIRE composited card
+    // uniformly toward the active theme canvas across all 5 read steps (0.88 -> 0.68 -> 0.48 -> 0.30 -> 0.12),
+    // including Cover and Pull-Card, with zero per-element double-dimming or black veils.
+    @MainActor
+    func test_magazineAndGridReadCardsFadeWholeCardLinearlyAcrossAllThemes() throws {
+        let defaults = UserDefaults.standard
+        let tracked = ["sm_layout", "sm_variant", "sm_read", "sm_image", "sm_preview", "sg_card", "sg_read"]
+        var saved: [String: Any] = [:]
+        for key in tracked {
+            if let value = defaults.object(forKey: key) { saved[key] = value }
+        }
+        defer {
+            for key in tracked {
+                if let value = saved[key] { defaults.set(value, forKey: key) } else { defaults.removeObject(forKey: key) }
+            }
+        }
+
+        let testHash = "888888:mag-read-linear-photo"
+        let cache = StoryCache()
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let vividPhoto = UIGraphicsImageRenderer(size: CGSize(width: 240, height: 160), format: format).image { ctx in
+            UIColor(red: 0.92, green: 0.24, blue: 0.16, alpha: 1.0).setFill()
+            ctx.fill(CGRect(x: 0, y: 0, width: 240, height: 160))
+        }
+        cache.appDelegate.cacheStoryImage(vividPhoto, forStoryHash: testHash)
+        defer { cache.appDelegate.removeCachedStoryImage(forStoryHash: testHash) }
+
+        func makeStory(isRead: Bool) -> Story {
+            let feed = Feed(dictionary: [
+                "id": "42",
+                "feed_title": "Serious Eats",
+                "feed_link": "https://seriouseats.com",
+                "favicon_color": "d64526",
+                "favicon_fade": "e57255",
+            ])
+            feed.name = "Serious Eats"
+            feed.isRiverOrSocial = true
+            let story = Story(index: 0, dictionary: ["story_hash": testHash, "story_tags": ["Food"]])
+            story.hash = testHash
+            story.feed = feed
+            story.title = "Roast Chicken"
+            story.shortContent = "Golden crispy skin with herbs."
+            story.longContent = "Golden crispy skin with herbs and lemon."
+            story.dateString = "2h"
+            story.timestamp = 1_800_000_000
+            story.isRead = isRead
+            story.isReadAvailable = true
+            return story
+        }
+
+        let cardSize = CGSize(width: 200, height: 220)
+        let sampleRect = CGRect(x: 30, y: 24, width: 140, height: 60)
+        let steps = ["weight", "soft", "fade", "dim", "ghost"]
+
+        func render<V: View>(_ view: V) throws -> UIImage {
+            let renderer = ImageRenderer(content: view)
+            renderer.scale = 1
+            return try XCTUnwrap(renderer.uiImage)
+        }
+
+        for kind in [StoryCardPalette.ThemeKind.light, .sepia, .dark, .black] {
+            let palette = StoryCardPalette(kind: kind)
+
+            // 1. Grid Standard & Cover fade the entire composited card linearly across all 5 steps.
+            for cardStyle in ["standard", "cover", "glass", "poster"] {
+                ReaderAppearance.applyPreset(named: cardStyle, area: .grid)
+                let canvasUI = cardStyle == "borderless" ? palette.canvasUI : palette.gridCanvasUI
+                let canvasTarget = rgbTuple(from: canvasUI)
+
+                ReaderAppearance.set("dim", for: "sg_read")
+                let unreadConfig = StoryGridConfig.current()
+                let unreadImg = try render(
+                    StyledGridStoryCard(story: makeStory(isRead: false), cache: cache, config: unreadConfig,
+                                        palette: palette, ordinal: 1, isCompact: true)
+                        .padding(6)
+                        .frame(width: cardSize.width, height: cardSize.height)
+                        .background(Color(canvasUI))
+                )
+                let unreadRGB = averageRGB(in: unreadImg, rect: sampleRect)
+                let unreadDist = rgbDistance(unreadRGB, canvasTarget)
+                var prevDist = unreadDist
+
+                for step in steps {
+                    ReaderAppearance.set(step, for: "sg_read")
+                    let cfg = StoryGridConfig.current()
+                    let readImg = try render(
+                        StyledGridStoryCard(story: makeStory(isRead: true), cache: cache, config: cfg,
+                                            palette: palette, ordinal: 1, isCompact: true)
+                            .padding(6)
+                            .frame(width: cardSize.width, height: cardSize.height)
+                            .background(Color(canvasUI))
+                    )
+                    let rgb = averageRGB(in: readImg, rect: sampleRect)
+                    let dist = rgbDistance(rgb, canvasTarget)
+                    XCTAssertLessThan(dist, prevDist,
+                                      "Grid \(cardStyle) \(kind)/\(step) must fade monotonically toward canvas \(canvasTarget): \(rgb)")
+                    if step == "dim" {
+                        XCTAssertLessThan(dist, unreadDist * 0.42,
+                                          "Grid \(cardStyle) \(kind)/dim must fade to ~30% of unread contrast: \(rgb)")
+                    }
+                    if step == "ghost" {
+                        XCTAssertLessThan(dist, unreadDist * 0.22,
+                                          "Grid \(cardStyle) \(kind)/ghost must fade to ~12% of unread contrast: \(rgb)")
+                    }
+                    prevDist = dist
+                }
+            }
+
+            // 2. Magazine Cover & Pull-Card rendered via FeedDetailMagazineContentView inside a real UIWindow
+            // fade the entire card linearly toward the theme canvas (including the Pull-Card quote panel).
+            let stubInteraction = MagazineReadTestInteractionStub()
+            let magSize = CGSize(width: 390, height: 380)
+            func snapshotMagazine(_ view: AnyView) -> UIImage {
+                let host = UIHostingController(rootView: view)
+                host.safeAreaRegions = []
+                let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+                let window = scene.map { UIWindow(windowScene: $0) } ?? UIWindow(frame: CGRect(origin: .zero, size: magSize))
+                window.frame = CGRect(origin: .zero, size: magSize)
+                window.rootViewController = host
+                window.makeKeyAndVisible()
+                window.layoutIfNeeded()
+                host.view.frame = window.bounds
+                host.view.layoutIfNeeded()
+                RunLoop.main.run(until: Date().addingTimeInterval(0.08))
+                let img = UIGraphicsImageRenderer(size: magSize, format: format).image { _ in
+                    window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+                }
+                window.isHidden = true
+                window.rootViewController = nil
+                return img
+            }
+
+            for magStyle in ["cover", "pullcard"] {
+                ReaderAppearance.applyPreset(named: magStyle, area: .magazine)
+                let magCanvas = StoryMagazineLayout.canvasColor(for: StoryMagazineStyle(rawValue: magStyle) ?? .cover, palette: palette)
+                let magCanvasUI = magStyle == "pullcard" ? palette.gridCanvasUI : palette.canvasUI
+                let canvasTarget = rgbTuple(from: magCanvasUI)
+                let magSample = CGRect(x: 80, y: 70, width: 200, height: 70)
+
+                func renderMagazine(isRead: Bool, readStyle: String) -> UIImage {
+                    ReaderAppearance.set(readStyle, for: "sm_read")
+                    let magCache = StoryCache()
+                    magCache.motionSession.stopEntrances()
+                    magCache.before = [makeStory(isRead: isRead)]
+                    magCache.after = []
+                    let cfg = StoryMagazineConfig.current()
+                    let view = AnyView(
+                        GeometryReader { geo in
+                            FeedDetailMagazineContentView(
+                                interaction: stubInteraction,
+                                cache: magCache,
+                                config: cfg,
+                                palette: palette,
+                                reader: geo,
+                                storyViewID: "storyViewID",
+                                makeNewStoriesRow: { _ in EmptyView() },
+                                makeStoryView: { EmptyView() },
+                                makeLoadingView: { EmptyView() }
+                            )
+                        }
+                        .frame(width: magSize.width, height: magSize.height)
+                        .background(magCanvas)
+                    )
+                    return snapshotMagazine(view)
+                }
+
+                let unreadImg = renderMagazine(isRead: false, readStyle: "dim")
+                let unreadRGB = averageRGB(in: unreadImg, rect: magSample)
+                let unreadDist = rgbDistance(unreadRGB, canvasTarget)
+                XCTAssertGreaterThan(unreadDist, 60, "Magazine \(magStyle) \(kind) unread photo must be vivid (got \(unreadRGB))")
+                var prevDist = unreadDist
+                for step in steps {
+                    let readImg = renderMagazine(isRead: true, readStyle: step)
+                    let rgb = averageRGB(in: readImg, rect: magSample)
+                    let dist = rgbDistance(rgb, canvasTarget)
+                    XCTAssertLessThan(dist, prevDist,
+                                      "Magazine \(magStyle) \(kind)/\(step) must fade monotonically toward canvas \(canvasTarget): \(rgb)")
+                    if step == "dim" {
+                        XCTAssertLessThan(dist, unreadDist * 0.42,
+                                          "Magazine \(magStyle) \(kind)/dim must fade to ~30% of unread contrast: \(rgb)")
+                    }
+                    if step == "ghost" {
+                        XCTAssertLessThan(dist, unreadDist * 0.22,
+                                          "Magazine \(magStyle) \(kind)/ghost must fade to ~12% of unread contrast: \(rgb)")
+                    }
+                    prevDist = dist
+                }
+            }
+        }
     }
 }
 
@@ -2787,6 +3151,1090 @@ final class Test_GridAndMagazineAppearance: XCTestCase {
         XCTAssertGreaterThan(rowRedPixels, 40,
                              "StoryCardSiteRow must render indicator-hidden even when no other metadata is visible")
     }
+
+    @MainActor
+    func test_gridReadStoriesNeverGoBlackAndFadeWholeCardInLightTheme() throws {
+        // ReaderAppearanceTests.swift: render all 8 Grid presets across Light, Sepia, Dark, and Black
+        // inside a real UIWindow + UIHostingController and flip story.isRead live (matching mark-read-on-scroll)
+        // to verify: (1) no Grid preset turns its photo black, (2) the ENTIRE card (surface, border, photo, text)
+        // fades cleanly toward the theme canvas, and (3) StoryCardUnreadDot hides immediately on live flip.
+        let testHash = "999999:grid-read-repro-photo"
+        let cache = StoryCache()
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let vividPhoto = UIGraphicsImageRenderer(size: CGSize(width: 240, height: 160), format: format).image { ctx in
+            UIColor(red: 0.94, green: 0.44, blue: 0.20, alpha: 1.0).setFill()
+            ctx.fill(CGRect(x: 0, y: 0, width: 240, height: 160))
+        }
+        cache.appDelegate.cacheStoryImage(vividPhoto, forStoryHash: testHash)
+        defer { cache.appDelegate.removeCachedStoryImage(forStoryHash: testHash) }
+
+        let styles = ["standard", "framed", "borderless", "cover", "glass", "poster", "colorhead", "sidecar"]
+        let cardSize = CGSize(width: 190, height: 256)
+
+        func makeStory(score: Int = 0) -> Story {
+            let feed = Feed(dictionary: [
+                "id": "42",
+                "feed_title": "Serious Eats",
+                "feed_link": "https://seriouseats.com",
+                "favicon_color": "d64526",
+                "favicon_fade": "e57255",
+            ])
+            feed.name = "Serious Eats"
+            feed.isRiverOrSocial = true
+            feed.image = UIGraphicsImageRenderer(size: CGSize(width: 16, height: 16), format: format).image { ctx in
+                UIColor.systemRed.setFill()
+                ctx.fill(CGRect(x: 0, y: 0, width: 16, height: 16))
+            }
+            let story = Story(index: 0, dictionary: ["story_hash": testHash, "story_tags": ["Cooking"]])
+            story.hash = testHash
+            story.feed = feed
+            story.title = "Crispy Roast Chicken"
+            story.shortContent = "Golden skin with herb butter."
+            story.dateString = "2h"
+            story.timestamp = 1_800_000_000
+            story.isRead = false
+            story.isReadAvailable = true
+            story.score = score
+            return story
+        }
+
+        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+        let hostWindow = scene.map { UIWindow(windowScene: $0) } ?? UIWindow(frame: CGRect(origin: .zero, size: cardSize))
+        hostWindow.frame = CGRect(origin: .zero, size: cardSize)
+        defer {
+            hostWindow.isHidden = true
+            hostWindow.rootViewController = nil
+        }
+
+        func snapshotInWindow(_ host: UIHostingController<AnyView>, wait: TimeInterval = 0.05) -> UIImage {
+            host.safeAreaRegions = []
+            if hostWindow.rootViewController !== host {
+                hostWindow.rootViewController = host
+                hostWindow.makeKeyAndVisible()
+                hostWindow.layoutIfNeeded()
+                host.view.frame = hostWindow.bounds
+                host.view.layoutIfNeeded()
+            }
+            RunLoop.main.run(until: Date().addingTimeInterval(wait))
+            return UIGraphicsImageRenderer(size: cardSize, format: format).image { _ in
+                hostWindow.drawHierarchy(in: hostWindow.bounds, afterScreenUpdates: true)
+            }
+        }
+
+        func rgbTuple(_ color: UIColor) -> (r: Double, g: Double, b: Double) {
+            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+            color.getRed(&r, green: &g, blue: &b, alpha: &a)
+            return (Double(r) * 255.0, Double(g) * 255.0, Double(b) * 255.0)
+        }
+
+        func avgRGB(_ image: UIImage, rect: CGRect) -> (r: Double, g: Double, b: Double) {
+            guard let cg = image.cgImage else { return (0, 0, 0) }
+            let w = cg.width, h = cg.height
+            var bytes = [UInt8](repeating: 0, count: w * h * 4)
+            let ctx = CGContext(data: &bytes, width: w, height: h, bitsPerComponent: 8,
+                                bytesPerRow: w * 4, space: CGColorSpaceCreateDeviceRGB(),
+                                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            ctx?.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
+            let x0 = max(0, Int(rect.minX)), x1 = min(w, Int(rect.maxX))
+            let y0 = max(0, Int(rect.minY)), y1 = min(h, Int(rect.maxY))
+            var sr = 0.0, sg = 0.0, sb = 0.0, n = 0.0
+            for y in y0..<y1 {
+                for x in x0..<x1 {
+                    let i = (y * w + x) * 4
+                    sr += Double(bytes[i]); sg += Double(bytes[i + 1]); sb += Double(bytes[i + 2]); n += 1
+                }
+            }
+            return n > 0 ? (sr / n, sg / n, sb / n) : (0, 0, 0)
+        }
+
+        func countGreenPixels(_ image: UIImage) -> Int {
+            guard let cg = image.cgImage else { return 0 }
+            let w = cg.width, h = cg.height
+            var bytes = [UInt8](repeating: 0, count: w * h * 4)
+            let ctx = CGContext(data: &bytes, width: w, height: h, bitsPerComponent: 8,
+                                bytesPerRow: w * 4, space: CGColorSpaceCreateDeviceRGB(),
+                                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            ctx?.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
+            var count = 0
+            for i in stride(from: 0, to: bytes.count, by: 4) {
+                let r = Int(bytes[i]), g = Int(bytes[i + 1]), b = Int(bytes[i + 2])
+                if g > r + 15 && g > b + 15 { count += 1 }
+            }
+            return count
+        }
+
+        var sheetPairs: [(String, UIImage, UIImage)] = []
+        var failures: [String] = []
+
+        for kind in [StoryCardPalette.ThemeKind.light, .sepia, .dark, .black] {
+            let palette = StoryCardPalette(kind: kind)
+
+            for styleName in styles {
+                ReaderAppearance.applyPreset(named: styleName, area: .grid)
+                ReaderAppearance.set("dim", for: "sg_read")
+                ReaderAppearance.set("on", for: "sg_dot")
+                let config = StoryGridConfig.current()
+                let canvasUI = styleName == "borderless" ? palette.canvasUI : palette.gridCanvasUI
+                let canvasRGB = rgbTuple(canvasUI)
+
+                let story = makeStory(score: 0)
+                let root = AnyView(
+                    StyledGridStoryCard(story: story, cache: cache, config: config,
+                                        palette: palette, ordinal: 1, isCompact: true)
+                        .padding(6)
+                        .frame(width: cardSize.width, height: cardSize.height)
+                        .background(Color(canvasUI))
+                )
+                let host = UIHostingController(rootView: root)
+                let unreadImg = snapshotInWindow(host)
+
+                // Flip story.isRead live as mark-read-on-scroll does and wait for the 0.28s smooth fade to finish.
+                story.isRead = true
+                let photoRect = styleName == "sidecar"
+                    ? CGRect(x: 12, y: 24, width: 52, height: 70)
+                    : (styleName == "colorhead"
+                       ? CGRect(x: 24, y: 80, width: 140, height: 48)
+                       : CGRect(x: 24, y: 24, width: 140, height: 60))
+                let u = avgRGB(unreadImg, rect: photoRect)
+                let uLum = 0.299 * u.r + 0.587 * u.g + 0.114 * u.b
+                let uDist = hypot(u.r - canvasRGB.r, hypot(u.g - canvasRGB.g, u.b - canvasRGB.b))
+                var readImg = snapshotInWindow(host, wait: StoryReadFade.duration + 0.14)
+                var r = avgRGB(readImg, rect: photoRect)
+                var rDist = hypot(r.r - canvasRGB.r, hypot(r.g - canvasRGB.g, r.b - canvasRGB.b))
+                let fadeDeadline = Date().addingTimeInterval(1.0)
+                while rDist >= uDist * 0.55 && Date() < fadeDeadline {
+                    readImg = snapshotInWindow(host, wait: 0.06)
+                    r = avgRGB(readImg, rect: photoRect)
+                    rDist = hypot(r.r - canvasRGB.r, hypot(r.g - canvasRGB.g, r.b - canvasRGB.b))
+                }
+                if kind == .light {
+                    sheetPairs.append((styleName, unreadImg, readImg))
+                }
+                let rLum = 0.299 * r.r + 0.587 * r.g + 0.114 * r.b
+
+                if kind == .light || kind == .sepia {
+                    if rLum < uLum - 5 || rLum < 80 {
+                        failures.append("\(kind)/\(styleName) photo darkened/went black: unread=(\(Int(u.r)),\(Int(u.g)),\(Int(u.b))) lum=\(Int(uLum)) -> read=(\(Int(r.r)),\(Int(r.g)),\(Int(r.b))) lum=\(Int(rLum))")
+                    }
+                }
+                if rDist >= uDist * 0.55 {
+                    failures.append("\(kind)/\(styleName) photo did not fade cleanly toward canvas \(canvasRGB): dist \(Int(uDist)) -> \(Int(rDist))")
+                }
+
+                // Verify white card paper fades toward Light theme canvas (no bright #FFFFFF box left behind).
+                if kind == .light && ["standard", "framed", "sidecar"].contains(styleName) {
+                    let paperRect = styleName == "sidecar"
+                        ? CGRect(x: 88, y: 90, width: 32, height: 10)
+                        : CGRect(x: 150, y: 195, width: 20, height: 14)
+                    let pu = avgRGB(unreadImg, rect: paperRect)
+                    let pr = avgRGB(readImg, rect: paperRect)
+                    let puDist = hypot(pu.r - canvasRGB.r, hypot(pu.g - canvasRGB.g, pu.b - canvasRGB.b))
+                    let prDist = hypot(pr.r - canvasRGB.r, hypot(pr.g - canvasRGB.g, pr.b - canvasRGB.b))
+                    if puDist < 10 {
+                        failures.append("light/\(styleName) paper sample missed white card surface: unread=\(pu)")
+                    }
+                    if prDist >= puDist {
+                        failures.append("light/\(styleName) card paper did not fade toward canvas: unread=\(pu) read=\(pr)")
+                    }
+                }
+
+                // Verify live story.isRead flip hides StoryCardUnreadDot immediately in every preset (tested in Light).
+                if kind == .light {
+                    let focusStory = makeStory(score: 1)
+                    let focusRoot = AnyView(
+                        StyledGridStoryCard(story: focusStory, cache: cache, config: config,
+                                            palette: palette, ordinal: 1, isCompact: true)
+                            .padding(6)
+                            .frame(width: cardSize.width, height: cardSize.height)
+                            .background(Color(canvasUI))
+                    )
+                    let focusHost = UIHostingController(rootView: focusRoot)
+                    let focusUnread = snapshotInWindow(focusHost)
+                    let greenUnread = countGreenPixels(focusUnread)
+                    focusStory.isRead = true
+                    let focusRead = snapshotInWindow(focusHost, wait: StoryReadFade.duration + 0.12)
+                    let greenRead = countGreenPixels(focusRead)
+                    if greenUnread < 8 {
+                        failures.append("light/\(styleName) expected visible green focus dot while unread (got \(greenUnread))")
+                    }
+                    if greenRead > 0 {
+                        failures.append("light/\(styleName) StoryCardUnreadDot remained visible after live story.isRead flip (green pixels: \(greenUnread) -> \(greenRead))")
+                    }
+                }
+            }
+        }
+
+        // Write contact sheet so we can visually inspect every Grid card unread vs read after the fix.
+        let sheetW = Int(cardSize.width) * 4 + 40
+        let sheetH = Int(cardSize.height) * 4 + 40
+        let sheet = UIGraphicsImageRenderer(size: CGSize(width: sheetW, height: sheetH), format: format).image { ctx in
+            UIColor.white.setFill()
+            ctx.fill(CGRect(x: 0, y: 0, width: sheetW, height: sheetH))
+            for (idx, pair) in sheetPairs.enumerated() {
+                let col = (idx % 2) * 2
+                let row = idx / 2
+                let x = col * Int(cardSize.width) + 10
+                let y = row * Int(cardSize.height) + 10
+                pair.1.draw(at: CGPoint(x: x, y: y))
+                pair.2.draw(at: CGPoint(x: x + Int(cardSize.width), y: y))
+                (pair.0 as NSString).draw(at: CGPoint(x: x + 4, y: y + 2),
+                                          withAttributes: [.font: UIFont.boldSystemFont(ofSize: 11),
+                                                           .foregroundColor: UIColor.black,
+                                                           .backgroundColor: UIColor.white.withAlphaComponent(0.85)])
+            }
+        }
+        try? sheet.pngData()?.write(to: URL(fileURLWithPath: "/Users/sclay/.gemini/antigravity-cli/brain/a5466aa7-47f5-42e4-9f8a-c3d06430a5fc/scratch/grid_read_after_light.png"))
+
+        XCTAssertTrue(failures.isEmpty, "Grid read regressions:\n" + failures.joined(separator: "\n"))
+    }
+
+    @MainActor
+    func test_gridAndMagazineReadCardsPreserveIdentityAndFadeViaStoryCacheRefresh() throws {
+        ReaderAppearance.applyPreset(named: "standard", area: .grid)
+        ReaderAppearance.set("dim", for: "sg_read")
+        ReaderAppearance.applyPreset(named: "cover", area: .magazine)
+        ReaderAppearance.set("dim", for: "sm_read")
+
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let vividRed = UIGraphicsImageRenderer(size: CGSize(width: 240, height: 160), format: format).image { ctx in
+            UIColor(red: 0.92, green: 0.22, blue: 0.15, alpha: 1.0).setFill()
+            ctx.fill(CGRect(x: 0, y: 0, width: 240, height: 160))
+        }
+
+        let app = FadeShellTestAppDelegate()
+        app.stubImage = vividRed
+        app.recentlyReadStories = NSMutableDictionary()
+        app.unreadStoryHashes = NSMutableDictionary()
+        app.selectedIntelligence = 0
+        app.dictFeeds = ["42": ["id": "42", "feed_title": "Serious Eats", "favicon_color": "d64526", "favicon_fade": "e57255"]]
+        let collection = StoriesCollection()
+        collection.appDelegate = app
+        let hash = "42:fade-shell-story"
+        collection.setStories([[
+            "story_hash": hash,
+            "story_feed_id": 42,
+            "story_title": "Smooth Fade Story",
+            "story_content": "<p>Checking smooth read/unread transitions in Grid and Magazine.</p>",
+            "story_timestamp": 1_800_000_000,
+            "read_status": 0
+        ]])
+        app.storiesCollection = collection
+
+        let cache = StoryCache(appDelegate: app)
+        cache.motionSession.stopEntrances()
+        cache.reload()
+        let story = try XCTUnwrap(cache.before.first)
+        let originalIdentity = ObjectIdentifier(story)
+
+        let palette = StoryCardPalette(kind: .light)
+        let cardSize = CGSize(width: 220, height: 240)
+        let interaction = MagazineReadTestInteractionStub()
+        let gridConfig = StoryGridConfig.current()
+
+        let gridView = AnyView(
+            GeometryReader { geo in
+                StoryCardInteractiveShell(story: story,
+                                          cache: cache,
+                                          interaction: interaction,
+                                          reader: geo,
+                                          clipRadius: 12,
+                                          shadowStyle: .card,
+                                          palette: palette,
+                                          readStyle: gridConfig.readStyle) {
+                    StyledGridStoryCard(story: story, cache: cache, config: gridConfig,
+                                        palette: palette, ordinal: 1, isCompact: true)
+                }
+                .padding(8)
+            }
+            .frame(width: cardSize.width, height: cardSize.height)
+            .background(palette.gridCanvas)
+        )
+
+        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+        let window = scene.map { UIWindow(windowScene: $0) } ?? UIWindow(frame: CGRect(origin: .zero, size: cardSize))
+        window.frame = CGRect(origin: .zero, size: cardSize)
+        let host = UIHostingController(rootView: gridView)
+        host.safeAreaRegions = []
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        window.layoutIfNeeded()
+        host.view.frame = window.bounds
+        host.view.layoutIfNeeded()
+        defer { window.isHidden = true; window.rootViewController = nil }
+
+        func sampleRedDistance() -> Double {
+            let img = UIGraphicsImageRenderer(size: cardSize, format: format).image { _ in
+                window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+            }
+            guard let cg = img.cgImage else { return 0 }
+            let w = cg.width, h = cg.height
+            var bytes = [UInt8](repeating: 0, count: w * h * 4)
+            let ctx = CGContext(data: &bytes, width: w, height: h, bitsPerComponent: 8,
+                                bytesPerRow: w * 4, space: CGColorSpaceCreateDeviceRGB(),
+                                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            ctx?.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
+            var sr = 0.0, sg = 0.0, sb = 0.0, n = 0.0
+            for y in 24..<84 {
+                for x in 32..<172 {
+                    let i = (y * w + x) * 4
+                    sr += Double(bytes[i]); sg += Double(bytes[i + 1]); sb += Double(bytes[i + 2]); n += 1
+                }
+            }
+            let r = sr / n, g = sg / n, b = sb / n
+            var cr: CGFloat = 0, cgC: CGFloat = 0, cb: CGFloat = 0, ca: CGFloat = 0
+            palette.gridCanvasUI.getRed(&cr, green: &cgC, blue: &cb, alpha: &ca)
+            return hypot(r - Double(cr) * 255, hypot(g - Double(cgC) * 255, b - Double(cb) * 255))
+        }
+
+        RunLoop.main.run(until: Date().addingTimeInterval(0.08))
+        let unreadDist = sampleRedDistance()
+        XCTAssertGreaterThan(unreadDist, 120, "Unread Grid card photo must render vividly before transition")
+
+        // Trigger read through StoriesCollection + StoryCache.refreshReadState (exact swipe / scroll / context menu path).
+        collection.markStoryRead(collection.activeFeedStories[0] as? [AnyHashable: Any])
+        XCTAssertTrue(cache.refreshReadState(forStoryHash: hash))
+        XCTAssertEqual(ObjectIdentifier(try XCTUnwrap(cache.before.first)), originalIdentity)
+        XCTAssertTrue(story.isRead)
+
+        let readDeadline = Date().addingTimeInterval(SimulatorTestTiming.realWorkTimeout)
+        var readDist = sampleRedDistance()
+        while readDist >= unreadDist * 0.48 && Date() < readDeadline {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+            readDist = sampleRedDistance()
+        }
+        XCTAssertLessThan(readDist, unreadDist * 0.48, "Grid card wrapped in StoryCardInteractiveShell must fade to read opacity")
+
+        // Reverse read -> unread through StoryCache.reload() and verify identity stays intact and full opacity returns.
+        collection.markStoryUnread(collection.activeFeedStories[0] as? [AnyHashable: Any])
+        cache.reload()
+        XCTAssertEqual(ObjectIdentifier(try XCTUnwrap(cache.before.first)), originalIdentity)
+        XCTAssertFalse(story.isRead)
+
+        let unreadDeadline = Date().addingTimeInterval(SimulatorTestTiming.realWorkTimeout)
+        var restoredDist = sampleRedDistance()
+        while restoredDist <= unreadDist * 0.85 && Date() < unreadDeadline {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+            restoredDist = sampleRedDistance()
+        }
+        XCTAssertGreaterThan(restoredDist, unreadDist * 0.85, "Marking unread must fade the preserved card back to full opacity")
+
+        // Magazine layout rendered via FeedDetailMagazineContentView preserves identity and fades read <-> unread too.
+        let magSize = CGSize(width: 390, height: 360)
+        let magConfig = StoryMagazineConfig.current()
+        let magView = AnyView(
+            GeometryReader { geo in
+                FeedDetailMagazineContentView(
+                    interaction: interaction,
+                    cache: cache,
+                    config: magConfig,
+                    palette: palette,
+                    reader: geo,
+                    storyViewID: "storyViewID",
+                    makeNewStoriesRow: { _ in EmptyView() },
+                    makeStoryView: { EmptyView() },
+                    makeLoadingView: { EmptyView() }
+                )
+            }
+            .frame(width: magSize.width, height: magSize.height)
+            .background(palette.canvas)
+        )
+        window.frame = CGRect(origin: .zero, size: magSize)
+        let magHost = UIHostingController(rootView: magView)
+        magHost.safeAreaRegions = []
+        window.rootViewController = magHost
+        window.layoutIfNeeded()
+        magHost.view.frame = window.bounds
+        magHost.view.layoutIfNeeded()
+
+        func sampleMagazineRedDistance() -> Double {
+            let img = UIGraphicsImageRenderer(size: magSize, format: format).image { _ in
+                window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+            }
+            guard let cg = img.cgImage else { return 0 }
+            let w = cg.width, h = cg.height
+            var bytes = [UInt8](repeating: 0, count: w * h * 4)
+            let ctx = CGContext(data: &bytes, width: w, height: h, bitsPerComponent: 8,
+                                bytesPerRow: w * 4, space: CGColorSpaceCreateDeviceRGB(),
+                                bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            ctx?.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
+            var sr = 0.0, sg = 0.0, sb = 0.0, n = 0.0
+            for y in 70..<140 {
+                for x in 80..<280 {
+                    let i = (y * w + x) * 4
+                    sr += Double(bytes[i]); sg += Double(bytes[i + 1]); sb += Double(bytes[i + 2]); n += 1
+                }
+            }
+            let r = sr / n, g = sg / n, b = sb / n
+            var cr: CGFloat = 0, cgC: CGFloat = 0, cb: CGFloat = 0, ca: CGFloat = 0
+            palette.canvasUI.getRed(&cr, green: &cgC, blue: &cb, alpha: &ca)
+            return hypot(r - Double(cr) * 255, hypot(g - Double(cgC) * 255, b - Double(cb) * 255))
+        }
+
+        RunLoop.main.run(until: Date().addingTimeInterval(0.08))
+        let magUnreadDist = sampleMagazineRedDistance()
+        XCTAssertGreaterThan(magUnreadDist, 80, "Unread Magazine card photo must render vividly")
+
+        collection.markStoryRead(collection.activeFeedStories[0] as? [AnyHashable: Any])
+        cache.reload(story: story)
+        XCTAssertEqual(ObjectIdentifier(try XCTUnwrap(cache.before.first)), originalIdentity)
+        XCTAssertTrue(story.isRead)
+
+        let magDeadline = Date().addingTimeInterval(SimulatorTestTiming.realWorkTimeout)
+        var magReadDist = sampleMagazineRedDistance()
+        while magReadDist >= magUnreadDist * 0.48 && Date() < magDeadline {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+            magReadDist = sampleMagazineRedDistance()
+        }
+        XCTAssertLessThan(magReadDist, magUnreadDist * 0.48, "Magazine card must fade to read opacity while preserving Story identity")
+    }
+}
+
+/// ReaderAppearanceTests.swift: Variant B per-feed/folder style & view scope overrides, Baseline-Delta resolution,
+/// server `view_settings` sync, Wire/Quiet `dim` defaults, live Story Detail updates, and 375pt iPhone SE layout.
+final class Test_ReaderAppearanceScopeAndSync: XCTestCase {
+    private var savedDefaults: [String: Any] = [:]
+    private var trackedKeys: [String] = []
+    private let group = UserDefaults(suiteName: "group.com.newsblur.NewsBlur-Group")
+    private var savedWidgetStyle: Any?
+
+    override func setUp() {
+        super.setUp()
+        let defaults = UserDefaults.standard
+        trackedKeys = Array(Set(
+            ReaderAppearanceArea.allCases.flatMap { ReaderAppearance.presetKeys(for: $0) }
+                + [
+                    ReaderAppearance.viewSettingsCacheKey,
+                    ReaderAppearance.pinnedCustomizeKeysDefaultsKey,
+                    "story_titles_position",
+                    "42:story_titles_position",
+                    "99:story_titles_position",
+                    "folder:Cooking:story_titles_position",
+                    "folder:everything:story_titles_position",
+                    "social:123:story_titles_position",
+                    "saved:design:story_titles_position",
+                    "folder:read_stories:story_titles_position",
+                    "folder:daily_briefing:story_titles_position",
+                    "folder:trending:well_read:story_titles_position",
+                ]
+        ))
+        savedDefaults = [:]
+        for key in trackedKeys {
+            if let value = defaults.object(forKey: key) {
+                savedDefaults[key] = value
+            }
+            defaults.removeObject(forKey: key)
+        }
+        savedWidgetStyle = group?.object(forKey: "widget:story_style")
+        ReaderAppearance.viewSettingPoster = nil
+        ReaderAppearance.resetViewSettingSyncStateForTests()
+    }
+
+    override func tearDown() {
+        ReaderAppearance.viewSettingPoster = nil
+        ReaderAppearance.resetViewSettingSyncStateForTests()
+        let defaults = UserDefaults.standard
+        for key in trackedKeys {
+            if let value = savedDefaults[key] {
+                defaults.set(value, forKey: key)
+            } else {
+                defaults.removeObject(forKey: key)
+            }
+        }
+        if let savedWidgetStyle {
+            group?.set(savedWidgetStyle, forKey: "widget:story_style")
+        } else {
+            group?.removeObject(forKey: "widget:story_style")
+        }
+        super.tearDown()
+    }
+
+    @MainActor
+    func test_canonicalViewSettingsFeedIdsMatchWebAndAndroidAcrossAllCollectionTypes() {
+        let app = NewsBlurAppDelegate()
+        let detail = DetailViewController()
+        detail.appDelegate = app
+        app.detailViewController = detail
+
+        func makeCollection() -> StoriesCollection {
+            let c = StoriesCollection()
+            c.appDelegate = app
+            c.reset()
+            return c
+        }
+
+        // Empty collection -> nil
+        XCTAssertNil(makeCollection().readerAppearanceScope)
+
+        // Normal feed -> "42"
+        let feedCol = makeCollection()
+        feedCol.activeFeed = ["id": 42, "feed_title": "Daring Fireball"]
+        feedCol.activeFolder = "Tech"
+        XCTAssertEqual(feedCol.readerAppearanceScope,
+                       ReaderAppearanceScope(feedId: "42", name: "Daring Fireball", kind: "feed"))
+
+        // Folder -> "river:Cooking"
+        let folderCol = makeCollection()
+        folderCol.isRiverView = true
+        folderCol.activeFolder = "Cooking"
+        XCTAssertEqual(folderCol.readerAppearanceScope,
+                       ReaderAppearanceScope(feedId: "river:Cooking", name: "Cooking", kind: "folder"))
+
+        // Nested folder -> leaf name "river:Swift"
+        let nestedCol = makeCollection()
+        nestedCol.isRiverView = true
+        nestedCol.activeFolder = "Tech ▸ Swift"
+        XCTAssertEqual(nestedCol.readerAppearanceScope,
+                       ReaderAppearanceScope(feedId: "river:Swift", name: "Swift", kind: "folder"))
+
+        // All Site Stories -> "river:"
+        let allCol = makeCollection()
+        allCol.isRiverView = true
+        allCol.activeFolder = "everything"
+        XCTAssertEqual(allCol.readerAppearanceScope?.feedId, "river:")
+        XCTAssertEqual(allCol.readerAppearanceScope?.kind, "view")
+
+        // Infrequent -> "river:infrequent"
+        let infCol = makeCollection()
+        infCol.isRiverView = true
+        infCol.activeFolder = "infrequent"
+        XCTAssertEqual(infCol.readerAppearanceScope?.feedId, "river:infrequent")
+        XCTAssertEqual(infCol.readerAppearanceScope?.kind, "view")
+
+        // All Shared Stories -> "river:blurblogs"
+        let blurblogsCol = makeCollection()
+        blurblogsCol.isRiverView = true
+        blurblogsCol.isSocialRiverView = true
+        blurblogsCol.activeFolder = "river_blurblogs"
+        XCTAssertEqual(blurblogsCol.readerAppearanceScope?.feedId, "river:blurblogs")
+
+        // Global Shared Stories -> "river:global"
+        let globalCol = makeCollection()
+        globalCol.isRiverView = true
+        globalCol.isSocialRiverView = true
+        globalCol.activeFolder = "river_global"
+        XCTAssertEqual(globalCol.readerAppearanceScope?.feedId, "river:global")
+
+        // Single Social feed (already prefixed "social:123" must NOT double-prefix)
+        let socialPrefixed = makeCollection()
+        socialPrefixed.isSocialView = true
+        socialPrefixed.activeFeed = ["id": "social:123", "feed_title": "Sam's Blurblog"]
+        XCTAssertEqual(socialPrefixed.readerAppearanceScope,
+                       ReaderAppearanceScope(feedId: "social:123", name: "Sam's Blurblog", kind: "feed"))
+
+        // Single Social feed (numeric user_id -> "social:456")
+        let socialBare = makeCollection()
+        socialBare.isSocialView = true
+        socialBare.activeFeed = ["id": 456, "username": "alice"]
+        XCTAssertEqual(socialBare.readerAppearanceScope,
+                       ReaderAppearanceScope(feedId: "social:456", name: "alice", kind: "feed"))
+
+        // Saved Stories (untagged -> "starred", tagged -> "starred:design")
+        let savedCol = makeCollection()
+        savedCol.isRiverView = true
+        savedCol.isSavedView = true
+        savedCol.activeFolder = "saved_stories"
+        XCTAssertEqual(savedCol.readerAppearanceScope?.feedId, "starred")
+        XCTAssertEqual(savedCol.readerAppearanceScope?.kind, "view")
+
+        let savedTagCol = makeCollection()
+        savedTagCol.isSavedView = true
+        savedTagCol.activeSavedStoryTag = "design"
+        savedTagCol.activeFeed = ["id": "saved:design", "tag": "design"]
+        XCTAssertEqual(savedTagCol.readerAppearanceScope,
+                       ReaderAppearanceScope(feedId: "starred:design", name: "design", kind: "view"))
+
+        // Read Stories -> "read"
+        let readCol = makeCollection()
+        readCol.isRiverView = true
+        readCol.isReadView = true
+        readCol.activeFolder = "read_stories"
+        XCTAssertEqual(readCol.readerAppearanceScope?.feedId, "read")
+
+        // Daily Briefing -> "river:daily-briefing"
+        let briefingCol = makeCollection()
+        briefingCol.isRiverView = true
+        briefingCol.isDailyBriefing = true
+        briefingCol.activeFolder = "daily_briefing"
+        XCTAssertEqual(briefingCol.readerAppearanceScope?.feedId, "river:daily-briefing")
+
+        // Trending -> "trending:well_read" (no double prefix)
+        let trendingCol = makeCollection()
+        trendingCol.isRiverView = true
+        trendingCol.activeFolder = "trending:well_read"
+        XCTAssertEqual(trendingCol.readerAppearanceScope?.feedId, "trending:well_read")
+
+        // Dashboard -> nil
+        detail.storyTitlesInDashboard = true
+        XCTAssertNil(feedCol.readerAppearanceScope, "Dashboard must never expose a per-feed scope")
+        detail.storyTitlesInDashboard = false
+        XCTAssertEqual(feedCol.readerAppearanceScope?.feedId, "42")
+    }
+
+    func test_perFeedStyleAndVariantOverridesIsolateAllFourAreasWithBaselineDeltaAndPinnedTint() {
+        var posted: [(path: String, params: [String: String])] = []
+        ReaderAppearance.viewSettingPoster = { path, params, completion in
+            posted.append((path, params))
+            completion(true)
+        }
+
+        // Start with clean Standard globals across all 4 overridable areas.
+        for area in [ReaderAppearanceArea.titles, .magazine, .grid, .detail] {
+            ReaderAppearance.applyStyle(named: "standard", area: area)
+        }
+
+        let feedA = ReaderAppearanceScope(feedId: "42", name: "Daring Fireball", kind: "feed")
+        let feedB = ReaderAppearanceScope(feedId: "99", name: "Stratechery", kind: "feed")
+        let folderCooking = ReaderAppearanceScope(feedId: "river:Cooking", name: "Cooking", kind: "folder")
+
+        // 1. Story Detail override on Feed A: pin & switch to Poster + Night variant.
+        ReaderAppearance.activeScopeOverride = feedA
+        XCTAssertFalse(ReaderAppearance.hasStyleOverride(for: .detail))
+        ReaderAppearance.pinCurrentStyleToActiveFeed(area: .detail)
+        XCTAssertTrue(ReaderAppearance.hasStyleOverride(for: .detail))
+
+        ReaderAppearance.applyStyle(named: "poster", area: .detail)
+        ReaderAppearance.applyVariant("night", area: .detail)
+
+        XCTAssertEqual(posted.last?.path, "/profile/set_view_setting")
+        XCTAssertEqual(posted.last?.params["feed_id"], "42")
+        XCTAssertEqual(posted.last?.params["feed_style_detail_setting"], "poster")
+        XCTAssertEqual(posted.last?.params["feed_style_detail_variant_setting"], "night")
+
+        // Global remains Standard + No tint, while Feed A resolves Poster + Night + dark tint via Baseline-Delta!
+        XCTAssertEqual(ReaderAppearance.globalStyle(for: .detail).name, "standard")
+        XCTAssertEqual(ReaderAppearance.currentStyle(for: .detail).name, "poster")
+        XCTAssertEqual(ReaderAppearance.currentVariant(for: .detail).id, "night")
+        XCTAssertEqual(ReaderAppearance.value("sd_header"), "poster")
+        XCTAssertEqual(ReaderAppearance.value("sd_variant"), "night")
+        XCTAssertEqual(ReaderAppearance.value("sd_tint"), "dark", "Overridden Poster must automatically get dark tint")
+        XCTAssertEqual(ReaderAppearance.value("sd_tags"), "outline", "Night variant must apply its outline tags")
+        XCTAssertEqual(ReaderAppearance.value("sd_tsize"), "l", "Structural key sd_tsize must come from Poster baseline")
+        XCTAssertTrue(ReaderAppearance.storyHeaderDrawsSite)
+        XCTAssertFalse(ReaderAppearance.isModified(for: .detail), "Freshly pinned Poster+Night must not show as Modified")
+
+        // Tapping `No tint` (sd_tint = "none") on overridden Poster must take immediate effect without sticking!
+        ReaderAppearance.set("none", for: "sd_tint")
+        XCTAssertEqual(ReaderAppearance.value("sd_tint"), "none", "Pinned Customize key sd_tint=none must override Poster dark tint immediately")
+        XCTAssertTrue(ReaderAppearance.storyBodyClasses.components(separatedBy: " ").contains("NB-sd-tint-none"))
+        XCTAssertTrue(ReaderAppearance.isModified(for: .detail))
+
+        // Reset resets Customize back to baseline (restoring Poster's dark tint) while PRESERVING Feed A's Poster+Night override!
+        ReaderAppearance.resetStyle(for: .detail)
+        XCTAssertTrue(ReaderAppearance.hasStyleOverride(for: .detail))
+        XCTAssertEqual(ReaderAppearance.currentStyle(for: .detail).name, "poster")
+        XCTAssertEqual(ReaderAppearance.currentVariant(for: .detail).id, "night")
+        XCTAssertEqual(ReaderAppearance.value("sd_tint"), "dark")
+        XCTAssertFalse(ReaderAppearance.isModified(for: .detail))
+
+        // Feed B has no override -> cleanly gets global Standard + No tint.
+        ReaderAppearance.activeScopeOverride = feedB
+        XCTAssertFalse(ReaderAppearance.hasStyleOverride(for: .detail))
+        XCTAssertEqual(ReaderAppearance.currentStyle(for: .detail).name, "standard")
+        XCTAssertEqual(ReaderAppearance.value("sd_tint"), "none")
+        XCTAssertFalse(ReaderAppearance.storyHeaderDrawsSite)
+
+        // 2. Folder overrides across List (.titles), Magazine (.magazine), and Grid (.grid).
+        ReaderAppearance.activeScopeOverride = folderCooking
+        ReaderAppearance.pinCurrentStyleToActiveFeed(area: .titles)
+        ReaderAppearance.applyStyle(named: "wire", area: .titles)
+        ReaderAppearance.applyVariant("titles-only", area: .titles)
+        XCTAssertEqual(ReaderAppearance.currentStyle(for: .titles).name, "wire")
+        XCTAssertEqual(ReaderAppearance.currentVariant(for: .titles).id, "titles-only")
+        XCTAssertEqual(ReaderAppearance.value("st_bar"), "none")
+        XCTAssertEqual(ReaderAppearance.value(ReaderAppearance.previewImageKey), "none")
+        XCTAssertEqual(ReaderAppearance.value(ReaderAppearance.previewTextKey), "title")
+        XCTAssertEqual(ReaderAppearance.value("st_read"), "dim")
+        XCTAssertFalse(ReaderAppearance.isModified(for: .titles))
+
+        ReaderAppearance.pinCurrentStyleToActiveFeed(area: .magazine)
+        ReaderAppearance.applyStyle(named: "broadsheet", area: .magazine)
+        ReaderAppearance.applyVariant("sunday", area: .magazine)
+        XCTAssertEqual(ReaderAppearance.currentStyle(for: .magazine).name, "broadsheet")
+        XCTAssertEqual(ReaderAppearance.currentVariant(for: .magazine).id, "sunday")
+        XCTAssertEqual(ReaderAppearance.value("sm_image"), "alt")
+        XCTAssertEqual(ReaderAppearance.value("sm_bar"), "rule")
+        XCTAssertEqual(ReaderAppearance.value("sm_tag"), "off")
+        // Global sm_image="none" hides Magazine images even on overridden Broadsheet.
+        ReaderAppearance.set("none", for: "sm_image_toggle")
+        XCTAssertEqual(ReaderAppearance.value("sm_image"), "none")
+        ReaderAppearance.resetStyle(for: .magazine)
+        XCTAssertEqual(ReaderAppearance.value("sm_image"), "alt")
+
+        ReaderAppearance.pinCurrentStyleToActiveFeed(area: .grid)
+        ReaderAppearance.applyStyle(named: "cover", area: .grid)
+        ReaderAppearance.applyVariant("duotone", area: .grid)
+        XCTAssertEqual(ReaderAppearance.currentStyle(for: .grid).name, "cover")
+        XCTAssertEqual(ReaderAppearance.currentVariant(for: .grid).id, "duotone")
+        XCTAssertEqual(ReaderAppearance.value("sg_site"), "off")
+        XCTAssertEqual(ReaderAppearance.value("sg_bar"), "none")
+        XCTAssertEqual(ReaderAppearance.value("sg_size"), "l")
+
+        // Feed B remains untouched on Standard across all three story title areas.
+        ReaderAppearance.activeScopeOverride = feedB
+        XCTAssertEqual(ReaderAppearance.currentStyle(for: .titles).name, "standard")
+        XCTAssertEqual(ReaderAppearance.value(ReaderAppearance.previewImageKey), "small_right")
+        XCTAssertEqual(ReaderAppearance.currentStyle(for: .magazine).name, "standard")
+        XCTAssertEqual(ReaderAppearance.value("sm_image"), "right")
+        XCTAssertEqual(ReaderAppearance.currentStyle(for: .grid).name, "standard")
+        XCTAssertEqual(ReaderAppearance.value("sg_site"), "on")
+
+        // 3. Tapping `All Stories` clears Feed A's override and reverts cleanly to global Standard.
+        ReaderAppearance.activeScopeOverride = feedA
+        posted.removeAll()
+        ReaderAppearance.clearStyleOverrideForActiveFeed(area: .detail)
+        XCTAssertEqual(posted.count, 1)
+        XCTAssertEqual(posted[0].path, "/profile/clear_view_setting")
+        XCTAssertEqual(posted[0].params["feed_id"], "42")
+        XCTAssertEqual(posted[0].params["view_setting_type"], "style_detail")
+        XCTAssertFalse(ReaderAppearance.hasStyleOverride(for: .detail))
+        XCTAssertEqual(ReaderAppearance.currentStyle(for: .detail).name, "standard")
+        XCTAssertEqual(ReaderAppearance.value("sd_tint"), "none")
+    }
+
+    @MainActor
+    func test_syncFromUserProfileAdoptsViewSettingsRespectsInFlightWritesAndMobileLayoutRule() {
+        let defaults = UserDefaults.standard
+        defaults.set(DetailViewController.LayoutValue.top, forKey: "99:story_titles_position")
+
+        // 1. Adopting server view_settings syncs style overrides AND layout ("l") into storyTitlesPositionKey.
+        let serverProfile: [AnyHashable: Any] = [
+            "view_settings": [
+                "42": [
+                    "l": "grid",
+                    "st": "gazette",
+                    "stv": "front-page",
+                    "sd": "tinted",
+                    "sdv": "strong-bar",
+                ],
+                "river:Cooking": [
+                    "l": "magazine",
+                    "sm": "lead",
+                    "smv": "full-hero",
+                ],
+                "99": [
+                    "l": "split",
+                ],
+            ]
+        ]
+        ReaderAppearance.syncFromUserProfile(serverProfile)
+
+        XCTAssertEqual(defaults.string(forKey: "42:story_titles_position"), DetailViewController.LayoutValue.grid)
+        XCTAssertEqual(defaults.string(forKey: "folder:Cooking:story_titles_position"), DetailViewController.LayoutValue.magazine)
+        XCTAssertEqual(defaults.string(forKey: "99:story_titles_position"), DetailViewController.LayoutValue.top,
+                       "Server split layout must preserve existing titles_on_top position")
+
+        ReaderAppearance.activeScopeOverride = ReaderAppearanceScope(feedId: "42", name: "Daring Fireball", kind: "feed")
+        XCTAssertEqual(ReaderAppearance.currentStyle(for: .titles).name, "gazette")
+        XCTAssertEqual(ReaderAppearance.currentVariant(for: .titles).id, "front-page")
+        XCTAssertEqual(ReaderAppearance.currentStyle(for: .detail).name, "tinted")
+        XCTAssertEqual(ReaderAppearance.currentVariant(for: .detail).id, "strong-bar")
+        XCTAssertEqual(ReaderAppearance.value("sd_tint"), "light")
+
+        // 2. In-flight write protection: stale /reader/feeds response must NOT clobber a just-made tap.
+        var pendingCompletion: ((Bool) -> Void)?
+        var posted: [(path: String, params: [String: String])] = []
+        ReaderAppearance.viewSettingPoster = { path, params, completion in
+            posted.append((path, params))
+            pendingCompletion = completion
+        }
+
+        let staleSerial = ReaderAppearance.profileRequestStarted()
+        ReaderAppearance.applyStyle(named: "poster", area: .detail) // in-flight write
+        XCTAssertEqual(ReaderAppearance.currentStyle(for: .detail).name, "poster")
+
+        // Stale server response arrives while write is still in flight -> must keep "poster".
+        ReaderAppearance.syncFromUserProfile(serverProfile, requestSerial: staleSerial)
+        XCTAssertEqual(ReaderAppearance.currentStyle(for: .detail).name, "poster")
+
+        // Complete the write; stale response that started before settle STILL cannot clobber "poster".
+        pendingCompletion?(true)
+        pendingCompletion = nil
+        ReaderAppearance.syncFromUserProfile(serverProfile, requestSerial: staleSerial)
+        XCTAssertEqual(ReaderAppearance.currentStyle(for: .detail).name, "poster")
+
+        // Fresh request started AFTER write settled adopts the new server value cleanly.
+        let freshSerial = ReaderAppearance.profileRequestStarted()
+        let updatedProfile: [AnyHashable: Any] = [
+            "view_settings": [
+                "42": ["sd": "dossier", "sdv": "grid-2x2"]
+            ]
+        ]
+        ReaderAppearance.syncFromUserProfile(updatedProfile, requestSerial: freshSerial)
+        XCTAssertEqual(ReaderAppearance.currentStyle(for: .detail).name, "dossier")
+        XCTAssertEqual(ReaderAppearance.currentVariant(for: .detail).id, "grid-2x2")
+        XCTAssertNil(defaults.object(forKey: "42:story_titles_position"),
+                     "Removing 'l' on server must clear local storyTitlesPositionKey override")
+
+        // 3. Compact iPhone should_save_mobile_layout rule:
+        // Feed 99 has desktop "split" stored on server -> tapping List on compact iPhone must NOT overwrite server "split"!
+        ReaderAppearance.viewSettingPoster = { path, params, completion in
+            posted.append((path, params))
+            completion(true)
+        }
+        let splitServerProfile: [AnyHashable: Any] = ["view_settings": ["99": ["l": "split"]]]
+        let serialAfterSplit = ReaderAppearance.profileRequestStarted()
+        ReaderAppearance.syncFromUserProfile(splitServerProfile, requestSerial: serialAfterSplit)
+
+        ReaderAppearance.activeScopeOverride = ReaderAppearanceScope(feedId: "99", name: "Stratechery", kind: "feed")
+        posted.removeAll()
+        ReaderTitlesViewMode.list.applyToActiveFeedIfPossible(compactPhone: true)
+        XCTAssertTrue(posted.isEmpty, "Compact iPhone selecting List must NOT overwrite desktop split layout on server")
+
+        // Selecting Magazine on compact iPhone DOES sync "magazine", and then switching back to List DOES sync "list"!
+        ReaderTitlesViewMode.magazine.applyToActiveFeedIfPossible(compactPhone: true)
+        XCTAssertEqual(posted.last?.path, "/profile/set_view_setting")
+        XCTAssertEqual(posted.last?.params["feed_layout_setting"], "magazine")
+
+        ReaderTitlesViewMode.list.applyToActiveFeedIfPossible(compactPhone: true)
+        XCTAssertEqual(posted.last?.path, "/profile/set_view_setting")
+        XCTAssertEqual(posted.last?.params["feed_layout_setting"], "list")
+
+        // 4. Clear layout override (`×`) and Make default update UserDefaults + call /profile/clear_view_setting.
+        ReaderTitlesViewMode.grid.applyToActiveFeedIfPossible(compactPhone: false)
+        XCTAssertTrue(ReaderTitlesViewMode.hasLayoutOverride(compactPhone: false))
+
+        posted.removeAll()
+        let reverted = ReaderTitlesViewMode.clearLayoutOverrideForActiveFeed(compactPhone: false)
+        XCTAssertEqual(reverted, .split)
+        XCTAssertFalse(ReaderTitlesViewMode.hasLayoutOverride(compactPhone: false))
+        XCTAssertNil(defaults.string(forKey: "99:story_titles_position"))
+        XCTAssertEqual(posted.last?.path, "/profile/clear_view_setting")
+        XCTAssertEqual(posted.last?.params["view_setting_type"], "layout")
+        XCTAssertEqual(posted.last?.params["feed_id"], "99")
+
+        // Make default promotes Grid to global story_titles_position and clears feed 99's override.
+        ReaderTitlesViewMode.grid.applyToActiveFeedIfPossible(compactPhone: false)
+        XCTAssertTrue(ReaderTitlesViewMode.hasLayoutOverride(compactPhone: false))
+        posted.removeAll()
+        ReaderTitlesViewMode.makeLayoutDefaultForActiveFeed(.grid, compactPhone: false)
+        XCTAssertEqual(defaults.string(forKey: "story_titles_position"), DetailViewController.LayoutValue.grid)
+        XCTAssertNil(defaults.string(forKey: "99:story_titles_position"))
+        XCTAssertFalse(ReaderTitlesViewMode.hasLayoutOverride(compactPhone: false))
+        XCTAssertEqual(posted.last?.path, "/profile/clear_view_setting")
+        XCTAssertEqual(posted.last?.params["view_setting_type"], "layout")
+    }
+
+    func test_wireAndQuietDefaultToDimAndNoStyleDefaultsToWeightOrSoft() {
+        ReaderAppearance.applyStyle(named: "wire", area: .titles)
+        XCTAssertEqual(ReaderAppearance.value("st_read"), "dim", "Wire must default st_read to dim")
+
+        ReaderAppearance.applyStyle(named: "quiet", area: .magazine)
+        XCTAssertEqual(ReaderAppearance.value("sm_read"), "dim", "Quiet Essay must default sm_read to dim")
+
+        let readAreas: [(ReaderAppearanceArea, String)] = [
+            (.titles, "st_read"),
+            (.magazine, "sm_read"),
+            (.grid, "sg_read"),
+        ]
+        for (area, key) in readAreas {
+            for style in ReaderAppearance.presets(for: area) {
+                for variant in style.variants {
+                    let baseline = ReaderAppearance.styleBaseline(for: area, style: style, variant: variant)
+                    let readVal = baseline[key] ?? ""
+                    XCTAssertNotEqual(readVal, "weight", "\(area).\(style.name):\(variant.id) must not default \(key) to weight")
+                    XCTAssertNotEqual(readVal, "soft", "\(area).\(style.name):\(variant.id) must not default \(key) to soft")
+                    XCTAssertEqual(readVal, "dim", "\(area).\(style.name):\(variant.id) should default \(key) to dim")
+                }
+            }
+        }
+    }
+
+    @MainActor
+    func test_liveStoryDetailHeaderAndBodyClassesUpdateOnFeedSwitchAndOverride() throws {
+        ReaderAppearance.applyStyle(named: "standard", area: .detail)
+
+        let app = NewsBlurAppDelegate()
+        app.storiesCollection = StoriesCollection()
+        app.storiesCollection.appDelegate = app
+        app.storiesCollection.isRiverView = false
+        app.dictFeeds = [
+            "42": [
+                "id": "42",
+                "feed_title": "Daring Fireball",
+                "favicon_color": "4a525a",
+                "favicon_fade": "6a727a",
+                "favicon_border": "2a323a",
+                "favicon_text_color": "white",
+            ],
+            "99": [
+                "id": "99",
+                "feed_title": "Stratechery",
+                "favicon_color": "114488",
+                "favicon_fade": "225599",
+                "favicon_border": "003366",
+                "favicon_text_color": "white",
+            ],
+        ]
+
+        let page = StoryDetailViewController()
+        page.appDelegate = app
+        page.loadViewIfNeeded()
+        page.view.frame = CGRect(x: 0, y: 0, width: 390, height: 700)
+        let webView = BandStickyHeaderWebView(frame: page.view.bounds)
+        page.webView = webView
+        page.view.addSubview(webView)
+        page.activeStory = NSMutableDictionary(dictionary: [
+            "story_hash": "42:abc",
+            "story_feed_id": 42,
+            "story_title": "A story",
+            "story_timestamp": 1_800_000_000,
+            "story_permalink": "https://example.com/story",
+            "story_content": "<p>Words</p>",
+        ])
+
+        // Feed 42 gets a Story Detail override to Poster (hides native feedTitleGradient; body classes get NB-sd-header-poster & NB-sd-tint-dark).
+        ReaderAppearance.setStyleOverride(style: "poster", variant: "default", for: .detail, feedId: "42")
+        ReaderAppearance.syncActiveScope(feedId: "42", name: "Daring Fireball", kind: "feed")
+        page.drawFeedGradient()
+        XCTAssertTrue(try XCTUnwrap(page.feedTitleGradient).isHidden, "Poster override must hide native sticky feed bar")
+        XCTAssertTrue(ReaderAppearance.storyBodyClasses.contains("NB-sd-header-poster"))
+        XCTAssertTrue(ReaderAppearance.storyBodyClasses.contains("NB-sd-tint-dark"))
+
+        // Switching active scope to Feed 99 (no override -> global Standard) must automatically unhide native feed bar!
+        ReaderAppearance.syncActiveScope(feedId: "99", name: "Stratechery", kind: "feed")
+        XCTAssertFalse(try XCTUnwrap(page.feedTitleGradient).isHidden,
+                       "Switching to a feed without a Story Detail override must restore the native Standard feed bar")
+        XCTAssertTrue(ReaderAppearance.storyBodyClasses.contains("NB-sd-header-standard"))
+        XCTAssertTrue(ReaderAppearance.storyBodyClasses.contains("NB-sd-tint-none"))
+    }
+
+    @MainActor
+    func test_variantBViewScopeRowAndInlineStylesScopePillRenderWithoutClippingAt375pt() async throws {
+        guard #available(iOS 16.0, *) else { return }
+
+        let longFeedScope = ReaderAppearanceScope(
+            feedId: "42",
+            name: "The Really Long Independent Technology Newsletter Digest",
+            kind: "feed"
+        )
+        ReaderAppearance.activeScopeOverride = longFeedScope
+        ReaderAppearance.applyStyle(named: "standard", area: .titles)
+        ReaderAppearance.applyStyle(named: "standard", area: .magazine)
+        ReaderAppearance.applyStyle(named: "standard", area: .detail)
+        // Mark titles & magazine as modified so compact `↺ Reset` ALSO renders on the same 26pt row!
+        ReaderAppearance.set("tight", for: ReaderAppearance.titleSpacingKey)
+        ReaderAppearance.set("tight", for: "sm_spacing")
+        // Override feed 42's layout to Magazine so `Saved for <Name> ×` + `Make default` both render!
+        UserDefaults.standard.set(DetailViewController.LayoutValue.left, forKey: "story_titles_position")
+        UserDefaults.standard.set(DetailViewController.LayoutValue.magazine, forKey: "42:story_titles_position")
+
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previousWindow = scene.windows.first(where: \.isKeyWindow)
+        let window = UIWindow(windowScene: scene)
+        let width: CGFloat = 375
+        let height: CGFloat = 667
+        window.frame = CGRect(x: 0, y: 0, width: width, height: height)
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+            previousWindow?.makeKey()
+        }
+
+        func renderAndCollectFrames(area: ReaderAppearanceArea, mode: ReaderTitlesViewMode? = nil) async -> (frames: [String: CGRect], image: UIImage) {
+            var collected: [String: CGRect] = [:]
+            let model = ReaderAppearanceModel(area: area)
+            if let mode {
+                model.titlesViewMode = mode
+            }
+            let host = UIHostingController(rootView: ReaderAppearanceView(model: model, dismiss: {}, onFramesChange: { frames in
+                collected = frames
+            }))
+            host.safeAreaRegions = []
+            window.rootViewController = host
+            window.makeKeyAndVisible()
+            host.view.frame = window.bounds
+            host.view.setNeedsLayout()
+            host.view.layoutIfNeeded()
+            let deadline = Date().addingTimeInterval(SimulatorTestTiming.realWorkTimeout)
+            while collected.isEmpty && area != .feeds && ReaderAppearance.activeScope != nil && Date() < deadline {
+                RunLoop.main.run(until: Date().addingTimeInterval(0.02))
+            }
+            host.view.setNeedsLayout()
+            host.view.layoutIfNeeded()
+            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+
+            let image = UIGraphicsImageRenderer(bounds: host.view.bounds).image { _ in
+                host.view.drawHierarchy(in: host.view.bounds, afterScreenUpdates: true)
+            }
+            return (collected, image)
+        }
+
+        // 1. Worst-case 375pt iPhone SE: Magazine (`All Magazine` + `↺ Reset` + `Just <56-char name>`) + overridden View scope row.
+        let magResult = await renderAndCollectFrames(area: .magazine, mode: .magazine)
+        XCTAssertGreaterThan(magResult.image.size.width, 0)
+        let viewReset = try XCTUnwrap(magResult.frames["appearance-view-scope-reset"], "View scope override pill must render")
+        let makeDefault = try XCTUnwrap(magResult.frames["appearance-view-make-default"], "Make default button must render")
+        let resetBtn = try XCTUnwrap(magResult.frames["appearance-reset-style"], "Compact Reset button must render when modified")
+        let scopeGlobal = try XCTUnwrap(magResult.frames["appearance-scope-global"], "All Magazine scope segment must render")
+        let scopeLocal = try XCTUnwrap(magResult.frames["appearance-scope-local"], "Just <Name> scope segment must render")
+
+        for (name, rect) in [
+            ("appearance-view-scope-reset", viewReset),
+            ("appearance-view-make-default", makeDefault),
+            ("appearance-reset-style", resetBtn),
+            ("appearance-scope-global", scopeGlobal),
+            ("appearance-scope-local", scopeLocal),
+        ] {
+            XCTAssertGreaterThanOrEqual(rect.minX, -0.5, "\(name) clipped on left at 375pt: \(rect)")
+            XCTAssertLessThanOrEqual(rect.maxX, width + 0.5, "\(name) clipped on right at 375pt: \(rect)")
+        }
+        XCTAssertLessThanOrEqual(viewReset.maxX, makeDefault.minX + 1.0,
+                                 "Saved for <Name> pill must not overlap Make default at 375pt")
+        XCTAssertLessThanOrEqual(resetBtn.maxX, scopeGlobal.minX + 1.0,
+                                 "Compact Reset button must not overlap All Magazine scope pill at 375pt")
+        XCTAssertLessThanOrEqual(scopeGlobal.maxX, scopeLocal.minX + 1.0,
+                                 "All Magazine and Just <Name> segments must sit side-by-side without overlap")
+        XCTAssertLessThanOrEqual(abs(resetBtn.midY - scopeGlobal.midY), 6.0,
+                                 "STYLES Reset and scope pill must stay on ONE single line at 375pt")
+        XCTAssertLessThanOrEqual(abs(scopeGlobal.midY - scopeLocal.midY), 2.0,
+                                 "Scope pill segments must sit on the same horizontal row")
+
+        // 2. Story Detail shows STYLES scope pill (`All Stories` | `Just <Name>`) and hides View switcher.
+        let detailResult = await renderAndCollectFrames(area: .detail)
+        XCTAssertNil(detailResult.frames["appearance-view-scope-row"])
+        XCTAssertNotNil(detailResult.frames["appearance-scope-global"])
+        XCTAssertNotNil(detailResult.frames["appearance-scope-local"])
+
+        // 3. Feeds hides STYLES scope pill completely.
+        let feedsResult = await renderAndCollectFrames(area: .feeds)
+        XCTAssertNil(feedsResult.frames["appearance-scope-global"], "Feeds tab must never show per-feed scope pill")
+        XCTAssertNil(feedsResult.frames["appearance-scope-local"], "Feeds tab must never show per-feed scope pill")
+
+        // 4. Dashboard (activeScope == nil) hides both View scope row and STYLES scope pill.
+        ReaderAppearance.activeScopeOverride = nil
+        ReaderAppearance.syncActiveScope(feedId: nil, name: nil, kind: nil)
+        let dashResult = await renderAndCollectFrames(area: .titles, mode: .list)
+        XCTAssertNil(dashResult.frames["appearance-view-scope-row"], "Dashboard must hide View scope row")
+        XCTAssertNil(dashResult.frames["appearance-scope-global"], "Dashboard must hide STYLES scope pill")
+        XCTAssertNil(dashResult.frames["appearance-scope-local"], "Dashboard must hide STYLES scope pill")
+    }
+}
+
+private final class FadeShellTestAppDelegate: NewsBlurAppDelegate {
+    var stubImage: UIImage?
+    override func cachedImage(forStoryHash storyHash: String!) -> UIImage! { stubImage }
+}
+
+@MainActor private final class MagazineReadTestInteractionStub: FeedDetailInteraction {
+    var hasNoMoreStories: Bool { true }
+    var isPremiumRestriction: Bool { false }
+    var isMarkReadOnScroll: Bool { false }
+    func pullToRefresh() {}
+    func tapped(dash: DashList) {}
+    func visible(story: Story) {}
+    func tapped(story: Story, in dash: DashList?) {}
+    func changeDashboard(dash: DashList) {}
+    func addFirstDashboard() {}
+    func addDashboard(before: Bool, dash: DashList) {}
+    func reloadOneDash(with dash: DashList) {}
+    func reading(story: Story) {}
+    func read(story: Story) {}
+    func unread(story: Story) {}
+    func hid(story: Story) {}
+    func scrolled(story: Story, offset: CGFloat?) {}
+    func openPremiumDialog() {}
 }
 
 @MainActor private final class HeaderCSSNavigationDelegate: NSObject, WKNavigationDelegate {

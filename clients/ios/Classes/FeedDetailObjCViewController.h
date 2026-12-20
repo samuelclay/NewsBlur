@@ -133,6 +133,7 @@
 - (void)scrollViewDidEndDragging:(UIScrollView *)scroll willDecelerate:(BOOL)decelerate;
 - (void)scrollViewDidEndDecelerating:(UIScrollView *)scroll;
 - (void)changeIntelligence:(NSInteger)newLevel;
+- (void)refreshVisibleReadStateForStoryLocations:(NSIndexSet *)locations;
 - (BOOL)refreshVisibleReadStateForStoryHash:(NSString *)storyHash;
 - (NSDictionary *)getStoryAtLocation:(NSInteger)storyLocation;
 - (NSInteger)storyLocationForIndexPath:(NSIndexPath *)indexPath;

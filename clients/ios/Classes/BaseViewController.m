@@ -633,8 +633,12 @@ static UISplitViewControllerSplitBehavior NBSplitBehaviorFromDecision(StorySplit
     UICommand *command = sender;
     NSString *string = command.propertyList;
     NSString *key = self.appDelegate.storiesCollection.storyTitlesPositionKey;
+    NSString *previous = [[NSUserDefaults standardUserDefaults] stringForKey:key];
     
     [[NSUserDefaults standardUserDefaults] setObject:string forKey:key];
+    [ReaderAppearance syncLayoutOverrideForActiveFeedPosition:string
+                                                 compactPhone:(self.appDelegate.detailViewController.isPhone && self.appDelegate.detailViewController.isPhoneOrCompact)
+                                             previousPosition:previous];
     
     [self.appDelegate.detailViewController updateLayoutWithReload:YES fetchFeeds:YES];
 }

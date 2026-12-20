@@ -28,7 +28,6 @@ private enum AppearanceColors {
     static var rule: Color { WindowLightSheetPalette.separator }
     static var tabTrack: Color { WindowLightSheetPalette.recessed }
     static var tabActive: Color { WindowLightSheetPalette.surface }
-    static var amberDot: Color { Color(red: 0.96, green: 0.62, blue: 0.04) }
     static var amberText: Color {
         WindowLightSheetPalette.isDark
             ? Color(red: 0.98, green: 0.75, blue: 0.14)
@@ -197,36 +196,112 @@ enum ReaderTitlesViewMode: String, CaseIterable, Identifiable {
         return true
     }
 
-    /// Writes the selected view to the active feed/folder's sticky `storyTitlesPositionKey` and updates the live layout
-    /// without reloading offline feeds or closing the Style sheet.
-    @MainActor func applyToActiveFeedIfPossible(compactPhone: Bool) {
-        guard Self.canSwitchActiveFeedLayout,
-              let app = NewsBlurAppDelegate.shared,
-              let detail = app.detailViewController,
-              let collection = app.storiesCollection,
-              let key = collection.storyTitlesPositionKey else {
-            return
+    static func mode(forPositionValue value: String, compactPhone: Bool) -> ReaderTitlesViewMode {
+        switch value {
+        case DetailViewController.LayoutValue.grid: return .grid
+        case DetailViewController.LayoutValue.magazine: return .magazine
+        case DetailViewController.LayoutValue.list: return .list
+        default: return compactPhone ? .list : .split
         }
-        let targetValue: String
+    }
+
+    static func defaultMode(compactPhone: Bool) -> ReaderTitlesViewMode {
+        let raw = UserDefaults.standard.string(forKey: "story_titles_position") ?? DetailViewController.LayoutValue.left
+        return mode(forPositionValue: raw, compactPhone: compactPhone)
+    }
+
+    static func hasLayoutOverride(compactPhone: Bool) -> Bool {
+        guard ReaderAppearance.activeScope != nil,
+              let key = ReaderAppearance.activeStoryTitlesPositionKey(),
+              let explicit = UserDefaults.standard.string(forKey: key),
+              !explicit.isEmpty else {
+            return false
+        }
+        return mode(forPositionValue: explicit, compactPhone: compactPhone) != defaultMode(compactPhone: compactPhone)
+    }
+
+    func positionValue(existing: String?, compactPhone: Bool) -> String {
         switch self {
         case .split:
-            let existing = collection.activeStoryTitlesPosition ?? DetailViewController.LayoutValue.left
             if existing == DetailViewController.LayoutValue.top || existing == DetailViewController.LayoutValue.bottom {
-                targetValue = existing
-            } else {
-                targetValue = DetailViewController.LayoutValue.left
+                return existing ?? DetailViewController.LayoutValue.left
             }
+            return DetailViewController.LayoutValue.left
         case .list:
-            targetValue = compactPhone ? DetailViewController.LayoutValue.left : DetailViewController.LayoutValue.list
+            return compactPhone ? DetailViewController.LayoutValue.left : DetailViewController.LayoutValue.list
         case .magazine:
-            targetValue = DetailViewController.LayoutValue.magazine
+            return DetailViewController.LayoutValue.magazine
         case .grid:
-            targetValue = DetailViewController.LayoutValue.grid
+            return DetailViewController.LayoutValue.grid
         }
+    }
+
+    func serverLayoutValue() -> String {
+        switch self {
+        case .split: return "split"
+        case .list: return "list"
+        case .magazine: return "magazine"
+        case .grid: return "grid"
+        }
+    }
+
+    /// Writes the selected view to the active feed/folder's sticky `storyTitlesPositionKey`, syncs `"l"`
+    /// to `/profile/set_view_setting` (respecting compact iPhone's `should_save_mobile_layout` rule), and
+    /// updates the live layout without reloading offline feeds or closing the Style sheet.
+    @MainActor func applyToActiveFeedIfPossible(compactPhone: Bool) {
+        let canLiveSwitch = Self.canSwitchActiveFeedLayout
+        guard canLiveSwitch || ReaderAppearance.activeScopeOverride != nil,
+              let key = ReaderAppearance.activeStoryTitlesPositionKey() else {
+            return
+        }
+        let previousValue = UserDefaults.standard.string(forKey: key)
+        let existing = canLiveSwitch
+            ? (NewsBlurAppDelegate.shared?.storiesCollection?.activeStoryTitlesPosition ?? previousValue)
+            : previousValue
+        let targetValue = positionValue(existing: existing, compactPhone: compactPhone)
         if UserDefaults.standard.string(forKey: key) != targetValue {
             UserDefaults.standard.set(targetValue, forKey: key)
         }
-        detail.updateLayout(reload: true, fetchFeeds: false)
+        if let feedId = ReaderAppearance.activeScope?.feedId {
+            ReaderAppearance.saveLayoutOverride(serverLayout: serverLayoutValue(),
+                                                feedId: feedId,
+                                                compactPhone: compactPhone,
+                                                previousPositionValue: previousValue)
+        }
+        if canLiveSwitch {
+            NewsBlurAppDelegate.shared?.detailViewController?.updateLayout(reload: true, fetchFeeds: false)
+        }
+    }
+
+    /// Clears the active feed/folder's per-feed layout override locally and on the server, returning the global default mode.
+    @MainActor @discardableResult
+    static func clearLayoutOverrideForActiveFeed(compactPhone: Bool) -> ReaderTitlesViewMode {
+        if let key = ReaderAppearance.activeStoryTitlesPositionKey() {
+            UserDefaults.standard.removeObject(forKey: key)
+        }
+        if let feedId = ReaderAppearance.activeScope?.feedId {
+            ReaderAppearance.clearLayoutOverride(feedId: feedId)
+        }
+        if Self.canSwitchActiveFeedLayout {
+            NewsBlurAppDelegate.shared?.detailViewController?.updateLayout(reload: true, fetchFeeds: false)
+        }
+        return defaultMode(compactPhone: compactPhone)
+    }
+
+    /// Promotes `mode` to the global `story_titles_position` default and clears the active feed/folder's override locally and on the server.
+    @MainActor static func makeLayoutDefaultForActiveFeed(_ mode: ReaderTitlesViewMode, compactPhone: Bool) {
+        let existingGlobal = UserDefaults.standard.string(forKey: "story_titles_position")
+        let targetGlobal = mode.positionValue(existing: existingGlobal, compactPhone: compactPhone)
+        UserDefaults.standard.set(targetGlobal, forKey: "story_titles_position")
+        if let key = ReaderAppearance.activeStoryTitlesPositionKey() {
+            UserDefaults.standard.removeObject(forKey: key)
+        }
+        if let feedId = ReaderAppearance.activeScope?.feedId {
+            ReaderAppearance.clearLayoutOverride(feedId: feedId)
+        }
+        if Self.canSwitchActiveFeedLayout {
+            NewsBlurAppDelegate.shared?.detailViewController?.updateLayout(reload: true, fetchFeeds: false)
+        }
     }
 }
 
@@ -246,6 +321,7 @@ enum ReaderTitlesViewMode: String, CaseIterable, Identifiable {
     private var observer: NSObjectProtocol?
     private var accountObserver: NSObjectProtocol?
     private var layoutObserver: NSObjectProtocol?
+    private var scopeObserver: NSObjectProtocol?
 
     init(area: ReaderAppearanceArea) {
         let resolved = area.isStoryTitles ? area : area
@@ -277,12 +353,42 @@ enum ReaderTitlesViewMode: String, CaseIterable, Identifiable {
                 self.revision += 1
             }
         }
+        scopeObserver = NotificationCenter.default.addObserver(forName: ReaderAppearance.scopeDidChangeNotification,
+                                                               object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                let active = ReaderAppearance.activeTitlesArea
+                let compact = ReaderTitlesViewMode.isCompactPhone
+                self.titlesViewMode = ReaderTitlesViewMode.current(for: active, compactPhone: compact)
+                self.lastTitlesArea = active
+                if self.area.isStoryTitles, self.area != active {
+                    self.area = active
+                }
+                self.revision += 1
+            }
+        }
     }
 
     func selectTitlesView(_ mode: ReaderTitlesViewMode, compactPhone: Bool) {
         titlesViewMode = mode
         area = mode.area
         mode.applyToActiveFeedIfPossible(compactPhone: compactPhone)
+        ReaderStyleButton.refreshValues()
+        revision += 1
+    }
+
+    func clearLayoutOverride(compactPhone: Bool) {
+        let fallback = ReaderTitlesViewMode.clearLayoutOverrideForActiveFeed(compactPhone: compactPhone)
+        titlesViewMode = fallback
+        if area.isStoryTitles {
+            area = fallback.area
+        }
+        ReaderStyleButton.refreshValues()
+        revision += 1
+    }
+
+    func makeCurrentLayoutDefault(compactPhone: Bool) {
+        ReaderTitlesViewMode.makeLayoutDefaultForActiveFeed(titlesViewMode, compactPhone: compactPhone)
         ReaderStyleButton.refreshValues()
         revision += 1
     }
@@ -296,6 +402,9 @@ enum ReaderTitlesViewMode: String, CaseIterable, Identifiable {
         }
         if let layoutObserver {
             NotificationCenter.default.removeObserver(layoutObserver)
+        }
+        if let scopeObserver {
+            NotificationCenter.default.removeObserver(scopeObserver)
         }
     }
 }
@@ -355,7 +464,6 @@ private struct AppearanceChip: View {
     let isSelected: Bool
     var dimsWhenOff = false
     var strikeWhenOff = false
-    var showModifiedDot = false
     let action: () -> Void
 
     var body: some View {
@@ -381,12 +489,6 @@ private struct AppearanceChip: View {
                         .strikethrough(strikeWhenOff && !isSelected, color: AppearanceColors.secondaryText.opacity(0.65))
                         .lineLimit(1)
                         .fixedSize()
-                }
-                if showModifiedDot {
-                    Circle()
-                        .fill(AppearanceColors.amberDot)
-                        .frame(width: 5.5, height: 5.5)
-                        .accessibilityHidden(true)
                 }
             }
             .padding(.horizontal, 8)
@@ -644,14 +746,46 @@ private struct AppearanceRowView: View {
 }
 
 @available(iOS 16.0, *)
+private struct ReaderAppearanceFramesKey: PreferenceKey {
+    static var defaultValue: [String: CGRect] = [:]
+    static func reduce(value: inout [String: CGRect], nextValue: () -> [String: CGRect]) {
+        value.merge(nextValue()) { _, new in new }
+    }
+}
+
+@available(iOS 16.0, *)
+private extension View {
+    @ViewBuilder
+    func reportAppearanceFrame(_ id: String, enabled: Bool) -> some View {
+        if enabled {
+            background(GeometryReader { geo in
+                Color.clear.preference(
+                    key: ReaderAppearanceFramesKey.self,
+                    value: [id: geo.frame(in: .named("ReaderAppearanceRoot"))]
+                )
+            })
+        } else {
+            self
+        }
+    }
+}
+
+@available(iOS 16.0, *)
 struct ReaderAppearanceView: View {
     @ObservedObject var model: ReaderAppearanceModel
     let dismiss: () -> Void
+    var onFramesChange: (([String: CGRect]) -> Void)? = nil
+
+    private var reportsFrames: Bool { onFramesChange != nil }
 
     var body: some View {
         let _ = model.revision
         GeometryReader { geometry in
             content(screenWidth: geometry.size.width)
+                .coordinateSpace(name: "ReaderAppearanceRoot")
+                .onPreferenceChange(ReaderAppearanceFramesKey.self) { frames in
+                    onFramesChange?(frames)
+                }
         }
     }
 
@@ -675,7 +809,7 @@ struct ReaderAppearanceView: View {
                     if model.area.isStoryTitles {
                         viewSwitcher(compactPhone: compactPhone)
                     }
-                    presets(labelWidth: labelWidth)
+                    presets(labelWidth: labelWidth, screenWidth: screenWidth)
                     ForEach(groups, id: \.group.id) { entry in
                         Rectangle().fill(AppearanceColors.rule).frame(height: 1)
                             .padding(.top, 9)
@@ -743,12 +877,90 @@ struct ReaderAppearanceView: View {
             .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(AppearanceColors.tabTrack))
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("appearance-view-switcher")
+            if let scope = ReaderAppearance.activeScope {
+                viewScopeRow(scope: scope, compactPhone: compactPhone)
+            }
             Rectangle().fill(AppearanceColors.rule).frame(height: 1)
                 .padding(.top, 7)
         }
         .padding(.horizontal, AppearanceMetrics.margin)
         .padding(.top, 2)
         .padding(.bottom, 4)
+    }
+
+    /// Variant B scope row beneath the View segmented control: shows either `Saved for <Name> ×` + `Make default`,
+    /// or `Using default (<DefaultLabel>) · per <feed|folder|view>`.
+    @ViewBuilder
+    private func viewScopeRow(scope: ReaderAppearanceScope, compactPhone: Bool) -> some View {
+        let hasOverride = ReaderTitlesViewMode.hasLayoutOverride(compactPhone: compactPhone)
+        if hasOverride {
+            HStack(spacing: 8) {
+                Button {
+                    model.clearLayoutOverride(compactPhone: compactPhone)
+                } label: {
+                    HStack(spacing: 5) {
+                        Text(String(format: NBLocalization.text("Saved for %@"), scope.name))
+                            .font(.system(size: 11.5, weight: .semibold))
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                        Image(systemName: "xmark")
+                            .font(.system(size: 9.5, weight: .bold))
+                            .opacity(0.85)
+                    }
+                    .padding(.horizontal, 8)
+                    .frame(height: 22)
+                    .foregroundColor(AppearanceColors.variantActiveText)
+                    .background(Capsule().fill(AppearanceColors.variantActiveBg))
+                    .overlay(Capsule().strokeBorder(AppearanceColors.variantActiveBorder.opacity(0.75), lineWidth: 0.75))
+                }
+                .buttonStyle(.plain)
+                .layoutPriority(0)
+                .accessibilityLabel(String(format: NBLocalization.text("Saved for %@"), scope.name))
+                .accessibilityHint(NBLocalization.text("Revert to default layout"))
+                .accessibilityIdentifier("appearance-view-scope-reset")
+                .reportAppearanceFrame("appearance-view-scope-reset", enabled: reportsFrames)
+
+                Spacer(minLength: 4)
+
+                Button {
+                    model.makeCurrentLayoutDefault(compactPhone: compactPhone)
+                } label: {
+                    Text(NBLocalization.text("Make default"))
+                        .font(.system(size: 11.5, weight: .semibold))
+                        .foregroundColor(AppearanceColors.variantActiveText)
+                        .lineLimit(1)
+                        .fixedSize()
+                }
+                .buttonStyle(.plain)
+                .layoutPriority(1)
+                .accessibilityIdentifier("appearance-view-make-default")
+                .reportAppearanceFrame("appearance-view-make-default", enabled: reportsFrames)
+            }
+            .padding(.top, 3)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("appearance-view-scope-row")
+            .reportAppearanceFrame("appearance-view-scope-row", enabled: reportsFrames)
+        } else {
+            let defaultMode = ReaderTitlesViewMode.defaultMode(compactPhone: compactPhone)
+            let kindLabel: String = {
+                switch scope.kind {
+                case "folder": return NBLocalization.text("folder")
+                case "feed": return NBLocalization.text("feed")
+                default: return NBLocalization.text("view")
+                }
+            }()
+            HStack(spacing: 4) {
+                Text(String(format: NBLocalization.text("Using default (%@) · per %@"), defaultMode.title, kindLabel))
+                    .font(.system(size: 11.5, weight: .medium))
+                    .foregroundColor(AppearanceColors.secondaryText)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                Spacer(minLength: 0)
+            }
+            .padding(.top, 3)
+            .accessibilityIdentifier("appearance-view-scope-row")
+            .reportAppearanceFrame("appearance-view-scope-row", enabled: reportsFrames)
+        }
     }
 
     // ReaderAppearanceView.swift: the tab's own name sits left of the tabs where there is room for it (an
@@ -834,59 +1046,76 @@ struct ReaderAppearanceView: View {
     }
 
     @ViewBuilder
-    private func presets(labelWidth: CGFloat) -> some View {
+    private func presets(labelWidth: CGFloat, screenWidth: CGFloat) -> some View {
         let families = ReaderAppearance.presetFamilies(for: model.area)
         if families.isEmpty {
             presetRow(labelWidth: labelWidth)
         } else {
-            presetFamilies(families, labelWidth: labelWidth)
+            presetFamilies(families, labelWidth: labelWidth, screenWidth: screenWidth)
         }
     }
 
-    /// The styles of all five areas in families, with fixed-height inline Reset next to STYLES and a
-    /// 1-line Per-Style Variant bar directly underneath.
+    private func globalScopeTitle(for area: ReaderAppearanceArea) -> String {
+        switch area {
+        case .titles: return NBLocalization.text("All List")
+        case .magazine: return NBLocalization.text("All Magazine")
+        case .grid: return NBLocalization.text("All Grid")
+        case .detail: return NBLocalization.text("All Stories")
+        case .feeds: return NBLocalization.text("All Feeds")
+        }
+    }
+
+    /// The styles of all five areas in families, with a single compact 26pt STYLES header row containing
+    /// compact inline `↺ Reset` and the Variant B 2-segment scope pill (`All <Scope>` | `Just <Name>`),
+    /// followed by the 1-line Per-Style Variant bar directly underneath.
     private func presetFamilies(_ families: [(title: String, presets: [ReaderAppearancePreset])],
-                                labelWidth: CGFloat) -> some View {
+                                labelWidth: CGFloat,
+                                screenWidth: CGFloat) -> some View {
         // ReaderAppearanceView.swift: reading the revision makes the style & variant rows follow every change.
         _ = model.revision
         let activeStyle = ReaderAppearance.currentStyle(for: model.area)
         let activeVariant = ReaderAppearance.currentVariant(for: model.area)
         let modified = ReaderAppearance.isModified(for: model.area)
+        let activeScope = model.area == .feeds ? nil : ReaderAppearance.activeScope
+        let hasStyleOverride = activeScope != nil && ReaderAppearance.hasStyleOverride(for: model.area)
         return VStack(alignment: .leading, spacing: 0) {
-            // Fixed-height STYLES header row: inline Reset fades in/out with zero vertical layout shift.
+            // Single compact 26pt STYLES header row: STYLES + compact Reset on left, inline scope pill on right.
             HStack(alignment: .center, spacing: 6) {
                 Text(NBLocalization.text("Styles").uppercased())
                     .font(.system(size: 10.5, weight: .bold))
                     .kerning(0.9)
                     .foregroundColor(AppearanceColors.secondaryText)
-                Text("· \(NBLocalization.text("Modified"))")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundColor(AppearanceColors.amberText)
-                    .opacity(modified ? 1 : 0)
-                    .accessibilityHidden(!modified)
-                Spacer(minLength: 4)
-                Button {
-                    ReaderAppearance.resetStyle(for: model.area)
-                } label: {
-                    HStack(spacing: 4) {
-                        Image(systemName: "arrow.counterclockwise")
-                            .font(.system(size: 10, weight: .bold))
-                        Text(String(format: NBLocalization.text("Reset to %@"), activeStyle.title))
-                            .font(.system(size: 11, weight: .semibold))
-                            .lineLimit(1)
+                    .lineLimit(1)
+                    .fixedSize()
+                if modified {
+                    Button {
+                        ReaderAppearance.resetStyle(for: model.area)
+                    } label: {
+                        HStack(spacing: 3) {
+                            Image(systemName: "arrow.counterclockwise")
+                                .font(.system(size: 9.5, weight: .bold))
+                            Text(NBLocalization.text("Reset"))
+                                .font(.system(size: 11, weight: .semibold))
+                                .lineLimit(1)
+                                .fixedSize()
+                        }
+                        .padding(.horizontal, 7)
+                        .frame(height: 21)
+                        .foregroundColor(AppearanceColors.variantActiveText)
+                        .background(Capsule().fill(AppearanceColors.variantActiveBg))
                     }
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 3.5)
-                    .foregroundColor(AppearanceColors.variantActiveText)
-                    .background(Capsule().fill(AppearanceColors.variantActiveBg))
+                    .buttonStyle(.plain)
+                    .fixedSize()
+                    .accessibilityLabel(String(format: NBLocalization.text("Reset to %@"), activeStyle.title))
+                    .accessibilityIdentifier("appearance-reset-style")
+                    .reportAppearanceFrame("appearance-reset-style", enabled: reportsFrames)
                 }
-                .buttonStyle(.plain)
-                .opacity(modified ? 1 : 0)
-                .allowsHitTesting(modified)
-                .accessibilityHidden(!modified)
-                .accessibilityIdentifier("appearance-reset-style")
+                Spacer(minLength: 4)
+                if let scope = activeScope {
+                    styleScopePill(scope: scope, area: model.area, hasOverride: hasStyleOverride, screenWidth: screenWidth)
+                }
             }
-            .frame(height: 24)
+            .frame(height: 26)
             .padding(.top, 4)
             .padding(.bottom, 3)
 
@@ -897,8 +1126,7 @@ struct ReaderAppearanceView: View {
                     AppearanceFlow() {
                         ForEach(family.presets) { preset in
                             let isSelected = preset.name == activeStyle.name
-                            AppearanceChip(title: preset.title, isSelected: isSelected,
-                                           showModifiedDot: isSelected && modified) {
+                            AppearanceChip(title: preset.title, isSelected: isSelected) {
                                 ReaderAppearance.applyPreset(named: preset.name, area: model.area)
                             }
                             .accessibilityIdentifier("appearance-preset-\(preset.name)")
@@ -958,6 +1186,73 @@ struct ReaderAppearanceView: View {
             }
         }
         .padding(.horizontal, AppearanceMetrics.margin)
+    }
+
+    /// Compact 2-segment inline scope pill on the STYLES header row (`All <Scope>` | `Just <Name>`).
+    private func styleScopePill(scope: ReaderAppearanceScope,
+                                area: ReaderAppearanceArea,
+                                hasOverride: Bool,
+                                screenWidth: CGFloat) -> some View {
+        let globalTitle = globalScopeTitle(for: area)
+        let localTitle = String(format: NBLocalization.text("Just %@"), scope.name)
+        let maxLocalTextWidth: CGFloat = screenWidth < 400 ? 101 : 135
+        let naturalLocalWidth = ceil((localTitle as NSString).size(withAttributes: [
+            .font: UIFont.systemFont(ofSize: 11, weight: .semibold),
+        ]).width)
+        let clampedLocalTextWidth = min(naturalLocalWidth + 2, maxLocalTextWidth)
+
+        return HStack(spacing: 2) {
+            Button {
+                ReaderAppearance.clearStyleOverrideForActiveFeed(area: area)
+            } label: {
+                Text(globalTitle)
+                    .font(.system(size: 11, weight: hasOverride ? .medium : .semibold))
+                    .lineLimit(1)
+                    .fixedSize()
+                    .padding(.horizontal, 7)
+                    .frame(height: 22)
+                    .foregroundColor(hasOverride ? AppearanceColors.secondaryText : AppearanceColors.text)
+                    .background(
+                        RoundedRectangle(cornerRadius: 5.5, style: .continuous)
+                            .fill(hasOverride ? Color.clear : AppearanceColors.tabActive)
+                            .shadow(color: Color.black.opacity(hasOverride ? 0 : 0.12), radius: 0.75, y: 0.75)
+                    )
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(globalTitle)
+            .accessibilityAddTraits(hasOverride ? [] : .isSelected)
+            .accessibilityIdentifier("appearance-scope-global")
+            .reportAppearanceFrame("appearance-scope-global", enabled: reportsFrames)
+
+            Button {
+                ReaderAppearance.pinCurrentStyleToActiveFeed(area: area)
+            } label: {
+                Text(localTitle)
+                    .font(.system(size: 11, weight: hasOverride ? .semibold : .medium))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                    .frame(width: clampedLocalTextWidth, alignment: .center)
+                    .padding(.horizontal, 7)
+                    .frame(height: 22)
+                    .foregroundColor(hasOverride ? .white : AppearanceColors.secondaryText)
+                    .background(
+                        RoundedRectangle(cornerRadius: 5.5, style: .continuous)
+                            .fill(hasOverride ? AppearanceColors.selectedChip : Color.clear)
+                    )
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(localTitle)
+            .accessibilityAddTraits(hasOverride ? .isSelected : [])
+            .accessibilityIdentifier("appearance-scope-local")
+            .reportAppearanceFrame("appearance-scope-local", enabled: reportsFrames)
+        }
+        .padding(2)
+        .background(RoundedRectangle(cornerRadius: 7.5, style: .continuous).fill(AppearanceColors.tabTrack))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("appearance-scope-pill")
+        .reportAppearanceFrame("appearance-scope-pill", enabled: reportsFrames)
     }
 
     private func presetRow(labelWidth: CGFloat) -> some View {
@@ -1137,6 +1432,7 @@ class ReaderAppearanceRefresher: NSObject {
         guard let appDelegate = NewsBlurAppDelegate.shared else { return }
         let key = changedKey ?? ""
         let all = changedKey == nil
+        let isScopeChange = key == ReaderAppearance.scopeChangeKey
         let isStoryFont = key == ReaderAppearance.storyFontKey
         let isStory = key.hasPrefix("sd_") || isStoryFont
         let isFeeds = key.hasPrefix("fl_") || key == ReaderAppearance.feedFontSizeKey || key == ReaderAppearance.feedSpacingKey
@@ -1145,12 +1441,12 @@ class ReaderAppearanceRefresher: NSObject {
             // FeedsObjCViewController.m resizeFontSize clears the cached fonts and row heights, then reloads.
             appDelegate.resizeFontSize()
         }
-        if all || !isStory {
+        if all || isScopeChange || !isStory {
             appDelegate.feedDetailViewController?.reloadWithSizing()
         }
         if isStoryFont {
             appDelegate.storyPagesViewController?.setFontStyle(ReaderAppearance.value(ReaderAppearance.storyFontKey))
-        } else if all || isStory {
+        } else if all || isScopeChange || isStory {
             appDelegate.storyPagesViewController?.applyReaderAppearance()
         }
     }

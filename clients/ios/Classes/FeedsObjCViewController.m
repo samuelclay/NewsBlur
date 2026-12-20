@@ -37,10 +37,13 @@ static const CGFloat kTableViewRowHeight = 8.0f;
 static const CGFloat kBlurblogTableViewRowHeight = 9.0f;
 static const CGFloat kPhoneBlurblogTableViewRowHeight = 9.0f;
 static const CGFloat kFolderTitleHeight = 12.0f;
+static const CGFloat kFeedHeaderStyleButtonGap = 8.0f;
 #if TARGET_OS_MACCATALYST
 static const CGFloat kMacFeedHeaderHorizontalInset = 12.0f;
 static const CGFloat kMacFeedHeaderStyleButtonSize = 30.0f;
-static const CGFloat kMacFeedHeaderStyleButtonGap = 8.0f;
+#else
+static const CGFloat kScrollingFeedHeaderHorizontalInset = 16.0f;
+static const CGFloat kScrollingFeedHeaderStyleButtonSize = 36.0f;
 #endif
 static UIFont *userLabelFont;
 
@@ -147,6 +150,7 @@ static BOOL NBBoolPreferenceValue(id value) {
 // choices made after it was sent are not undone by it (Listen/ListenPreferences.swift). Zero when the profile
 // did not come from a request.
 @property (nonatomic) NSInteger feedListProfileRequestSerial;
+@property (nonatomic) NSInteger feedListAppearanceRequestSerial;
 @property (nonatomic) BOOL loadingFeedList;
 @property (nonatomic) BOOL networkReturnedDuringFeedListRequest;
 @property (nonatomic) BOOL feedListFailedWithoutNetwork;
@@ -164,13 +168,10 @@ static BOOL NBBoolPreferenceValue(id value) {
 @property (nonatomic) NSInteger lastSection;
 @property (nonatomic, strong) NSArray<UIBarButtonItem *> *defaultFeedToolbarItems;
 @property (nonatomic, strong) NSArray<UIBarButtonItem *> *verticalFeedToolbarItems;
-// FeedsObjCViewController.m: the feed list's Style button (ReaderStyleButton.swift), beside the settings gear in
-// the bottom toolbar, its twin in the vertical toolbar, and its Mac counterpart in the top account header.
+// FeedsObjCViewController.m: the feed list's Style button (ReaderStyleButton.swift) in the top bar:
+// a navigation bar button on iPhone/iPad, and an account-header button when Mac Catalyst or Duo hides the nav bar.
 @property (nonatomic, strong) UIBarButtonItem *styleBarButton;
-@property (nonatomic, strong) UIBarButtonItem *verticalStyleItem;
-#if TARGET_OS_MACCATALYST
-@property (nonatomic, strong) UIButton *macHeaderStyleButton;
-#endif
+@property (nonatomic, strong) UIButton *headerStyleButton;
 @property (nonatomic, strong) NSArray<UIBarButtonItem *> *verticalIntelligenceItems;
 @property (nonatomic, strong) UIView *feedSearchContainerView;
 @property (nonatomic, strong) UIView *scrollingFeedHeaderView;
@@ -546,8 +547,7 @@ static BOOL NBBoolPreferenceValue(id value) {
     return toolbarWidth;
 }
 
-// FeedsObjCViewController.m: shared localized/English "All" segment metrics so Style visibility and
-// updateIntelligenceControlForOrientation: always agree on the compact filter width.
+// FeedsObjCViewController.m: shared localized/English "All" segment metrics for updateIntelligenceControlForOrientation:.
 - (CGFloat)compactIntelligenceBaseWidth:(BOOL *)localizedOut
                                allTitle:(NSString * _Nullable *)allTitleOut
                       firstSegmentWidth:(CGFloat *)firstSegmentWidthOut {
@@ -558,27 +558,6 @@ static BOOL NBBoolPreferenceValue(id value) {
     if (allTitleOut) *allTitleOut = allTitle;
     if (firstSegmentWidthOut) *firstSegmentWidthOut = firstSegmentWidth;
     return localizedToolbar ? firstSegmentWidth + 120 : 165;
-}
-
-// FeedsObjCViewController.m: require each 40-weight icon segment to stay >= 34pt before adding Style to the
-// bottom bar; narrower sidebars (or wider localized "All" titles) still reach Style via the gear menu.
-- (BOOL)shouldShowFeedToolbarStyleButtonForWidth:(CGFloat)toolbarWidth {
-#if TARGET_OS_MACCATALYST
-    return NO;
-#else
-    if (toolbarWidth <= 0) return YES;
-    BOOL localizedToolbar = NO;
-    CGFloat baseWidth = [self compactIntelligenceBaseWidth:&localizedToolbar allTitle:NULL firstSegmentWidth:NULL];
-    CGFloat minCompactControlWidth = ceil(34.0 * baseWidth / 40.0);
-    if (@available(iOS 27.0, *)) {
-        const CGFloat threeButtonChrome = 2 * 16 + 3 * 48 + 3 * 8;
-        return toolbarWidth - threeButtonChrome >= minCompactControlWidth;
-    }
-    if (@available(iOS 26.0, *)) {
-        return toolbarWidth - 217 >= minCompactControlWidth;
-    }
-    return localizedToolbar ? (toolbarWidth - 176 >= minCompactControlWidth) : YES;
-#endif
 }
 
 - (void)configureFeedToolbarItemsForOrientation:(UIInterfaceOrientation)orientation {
@@ -609,15 +588,6 @@ static BOOL NBBoolPreferenceValue(id value) {
         intelligenceItem = [[UIBarButtonItem alloc] initWithCustomView:self.intelligenceControl];
     }
 
-    if (!self.styleBarButton) {
-        // FeedsObjCViewController.m: Style sits left of the gear on every screen that has one.
-        self.styleBarButton = [ReaderStyleButton barButtonItemForArea:ReaderAppearanceAreaFeeds
-                                                               target:self action:@selector(showFeedListStyle:)];
-        self.styleBarButton.title = nil;
-        self.styleBarButton.image = [ReaderStyleButton imageWithPointSize:20];
-        self.styleBarButton.tintColor = self.settingsBarButton.tintColor;
-    }
-
     self.feedViewToolbar.accessibilityIdentifier = @"feed-list-toolbar";
     self.addBarButton.accessibilityIdentifier = @"feed-list-add";
     self.settingsBarButton.accessibilityIdentifier = @"feed-list-settings";
@@ -630,8 +600,6 @@ static BOOL NBBoolPreferenceValue(id value) {
         self.addBarButton.paddingRemoved = YES;
         intelligenceItem.paddingRemoved = YES;
         self.settingsBarButton.paddingRemoved = YES;
-        self.styleBarButton.paddingRemoved = YES;
-        self.styleBarButton.visibilityPriority = UIBarButtonItemVisibilityPriorityHigh;
         self.addBarButton.visibilityPriority = UIBarButtonItemVisibilityPriorityHigh;
         intelligenceItem.visibilityPriority = UIBarButtonItemVisibilityPriorityHigh;
         self.settingsBarButton.visibilityPriority = UIBarButtonItemVisibilityPriorityHigh;
@@ -652,46 +620,23 @@ static BOOL NBBoolPreferenceValue(id value) {
         intelligenceItem.sharesBackground = NO;
         self.settingsBarButton.sharesBackground = NO;
     }
-    // FeedsObjCViewController.m: the Mac's sidebar can be 250pt wide, too narrow to add a button beside the filter,
-    // so the feed list's Style button lives on the trailing side of the top account header (userInfoView).
+    // FeedsObjCViewController.m keeps the feed list's Style button in the top account header (userInfoView),
+    // leaving the bottom toolbar cleanly to Add, the filter control, and Settings.
     self.feedViewToolbar.items = @[self.addBarButton, intelligenceItem, self.settingsBarButton];
 #else
-    BOOL showStyleButton = [self shouldShowFeedToolbarStyleButtonForWidth:[self resolvedFeedToolbarWidth]];
     if (@available(iOS 27.0, *)) {
         // FeedsObjCViewController.m keeps toolbar controls in one native group on both iPhone and iPad.
         // Spacer items split them into separate glass groups whose gaps can overflow full filter labels.
-        self.feedViewToolbar.items = showStyleButton
-            ? @[self.addBarButton, intelligenceItem, self.styleBarButton, self.settingsBarButton]
-            : @[self.addBarButton, intelligenceItem, self.settingsBarButton];
+        self.feedViewToolbar.items = @[self.addBarButton, intelligenceItem, self.settingsBarButton];
         return;
     }
-    if (@available(iOS 26.0, *)) {
-        if (showStyleButton) {
-            // Fixed spaces give Style and settings a glass circle each, like the add button. Sharing one pill, or set
-            // off from the filter by a flexible space, iOS 26 fuses their glass with the filter's.
-            self.feedViewToolbar.items = @[
-                self.addBarButton,
-                makeFlexSpace(),
-                intelligenceItem,
-                [UIBarButtonItem fixedSpaceItemOfWidth:0],
-                self.styleBarButton,
-                [UIBarButtonItem fixedSpaceItemOfWidth:0],
-                self.settingsBarButton
-            ];
-        } else {
-            self.feedViewToolbar.items = @[
-                self.addBarButton,
-                makeFlexSpace(),
-                intelligenceItem,
-                makeFlexSpace(),
-                self.settingsBarButton
-            ];
-        }
-        return;
-    }
-    self.feedViewToolbar.items = showStyleButton
-        ? @[self.addBarButton, makeFlexSpace(), intelligenceItem, makeFlexSpace(), self.styleBarButton, self.settingsBarButton]
-        : @[self.addBarButton, makeFlexSpace(), intelligenceItem, makeFlexSpace(), self.settingsBarButton];
+    self.feedViewToolbar.items = @[
+        self.addBarButton,
+        makeFlexSpace(),
+        intelligenceItem,
+        makeFlexSpace(),
+        self.settingsBarButton
+    ];
 #endif
 }
 
@@ -720,8 +665,6 @@ static BOOL NBBoolPreferenceValue(id value) {
                                                                      target:self action:@selector(showSettingsPopover:)];
             settings.title = [NBLocalization text:@"Settings"];
             settings.accessibilityIdentifier = @"feed-list-settings";
-            self.verticalStyleItem = [ReaderStyleButton barButtonItemForArea:ReaderAppearanceAreaFeeds
-                                                                      target:self action:@selector(showFeedListStyle:)];
 
             NSArray<NSString *> *titles = @[[NBLocalization text:@"All"], [NBLocalization text:@"Unread"], [NBLocalization text:@"Focus"], [NBLocalization text:@"Saved"]];
             // FeedsObjCViewController.m keeps UI test identifiers in English whatever the interface language.
@@ -745,7 +688,7 @@ static BOOL NBBoolPreferenceValue(id value) {
             }
             self.verticalIntelligenceItems = filters;
             self.verticalFeedToolbarItems = @[
-                add, filters[0], filters[1], filters[2], filters[3], self.verticalStyleItem, settings
+                add, filters[0], filters[1], filters[2], filters[3], settings
             ];
             for (UIBarButtonItem *item in self.verticalFeedToolbarItems) {
                 // FeedsObjCViewController.m groups the four intelligence filters between separate Add and Settings controls.
@@ -753,7 +696,6 @@ static BOOL NBBoolPreferenceValue(id value) {
                 item.sharesBackground = [self.verticalIntelligenceItems containsObject:item];
                 item.accessibilityLabel = item.title;
             }
-            self.verticalStyleItem.visibilityPriority = UIBarButtonItemVisibilityPriorityHigh;
             add.visibilityPriority = UIBarButtonItemVisibilityPriorityHigh;
             settings.visibilityPriority = UIBarButtonItemVisibilityPriorityHigh;
         }
@@ -923,8 +865,10 @@ static BOOL NBBoolPreferenceValue(id value) {
         searchFrame.size.width = MAX(0, CGRectGetWidth(sidebarBounds) - 2 * kMacFeedHeaderHorizontalInset);
         self.searchField.frame = searchFrame;
     }
-    [self layoutMacHeaderStyleButton];
 #endif
+    if (self.headerStyleButton.superview == self.userInfoView) {
+        [self layoutHeaderStyleButton];
+    }
     [self.syncNotifier updateFrameInSuperview];
 
     BOOL usesVerticalToolbar = [self usesVerticalFeedToolbar];
@@ -1079,18 +1023,41 @@ static BOOL NBBoolPreferenceValue(id value) {
     }
 }
 
+- (UIBarButtonItem *)ensureStyleBarButton {
+    if (!self.styleBarButton) {
+        // FeedsObjCViewController.m: match Story Titles and Story Detail's top navigation bar Style button.
+        self.styleBarButton = [ReaderStyleButton buttonBarButtonItemForArea:ReaderAppearanceAreaFeeds
+                                                                       side:30
+                                                                     target:self
+                                                                     action:@selector(showFeedListStyle:)];
+    }
+    UIColor *toolbarButtonTint = UIColorFromLightSepiaMediumDarkRGB(0x8F918B, 0x8B7B6B, 0xAEAFAF, 0xAEAFAF);
+    self.styleBarButton.tintColor = toolbarButtonTint;
+    self.styleBarButton.customView.tintColor = toolbarButtonTint;
+    return self.styleBarButton;
+}
+
 - (void)updateSidebarButton {
     [self updateSidebarButtonForDisplayMode:self.appDelegate.splitViewController.displayMode];
 }
 
 - (void)updateSidebarButtonForDisplayMode:(UISplitViewControllerDisplayMode)displayMode {
-    if (!self.isPhone && !self.isMac) {
-        // In 3-column mode, feed detail toolbar has its own sidebar button
-        if (displayMode == UISplitViewControllerDisplayModeTwoBesideSecondary) {
-            self.navigationItem.rightBarButtonItem = nil;
-            return;
+#if TARGET_OS_MACCATALYST
+    return;
+#else
+    if (self.awaitingAuthenticatedFeedList || [self usesVerticalFeedToolbar]) {
+        if (self.navigationItem.rightBarButtonItems.count > 0) {
+            self.navigationItem.rightBarButtonItems = nil;
         }
+        return;
+    }
 
+    UIBarButtonItem *styleItem = [self ensureStyleBarButton];
+    NSMutableArray<UIBarButtonItem *> *rightItems = [NSMutableArray arrayWithCapacity:2];
+
+    // FeedsObjCViewController.m keeps Sidebar on the outermost trailing edge on iPad when shown, with Style beside it.
+    // In 3-column mode, feed detail toolbar has its own sidebar button.
+    if (!self.isPhone && !self.isMac && displayMode != UISplitViewControllerDisplayModeTwoBesideSecondary) {
         if (!self.sidebarBarButton) {
             UIImage *sidebarImage = [UIImage systemImageNamed:@"sidebar.leading"];
             if (!sidebarImage) {
@@ -1107,8 +1074,14 @@ static BOOL NBBoolPreferenceValue(id value) {
                                                                     action:@selector(toggleFeeds:)];
             self.sidebarBarButton.accessibilityLabel = [NBLocalization text:@"Sidebar"];
         }
-        self.navigationItem.rightBarButtonItem = self.sidebarBarButton;
+        [rightItems addObject:self.sidebarBarButton];
     }
+
+    [rightItems addObject:styleItem];
+    if (![self.navigationItem.rightBarButtonItems isEqualToArray:rightItems]) {
+        self.navigationItem.rightBarButtonItems = rightItems;
+    }
+#endif
 }
 
 - (void)viewWillDisappear:(BOOL)animated {
@@ -1279,45 +1252,29 @@ static BOOL NBBoolPreferenceValue(id value) {
     [self updateMacIntelligenceControlForWidth:toolbarWidth];
     return;
 #endif
-    BOOL showStyleButton = [self shouldShowFeedToolbarStyleButtonForWidth:toolbarWidth];
-    if (self.feedViewToolbar.items.count > 0 && self.styleBarButton) {
-        BOOL hasStyleButton = [self.feedViewToolbar.items containsObject:self.styleBarButton];
-        if (hasStyleButton != showStyleButton) {
-            [self configureFeedToolbarItemsForOrientation:orientation];
-        }
-    }
     BOOL localizedToolbar = NO;
     NSString *allTitle = nil;
     CGFloat firstSegmentWidth = 55;
     CGFloat compactBaseWidth = [self compactIntelligenceBaseWidth:&localizedToolbar
                                                          allTitle:&allTitle
                                                 firstSegmentWidth:&firstSegmentWidth];
-    // FeedsObjCViewController.m reserves three buttons (add, Style and settings) when Style fits beside
-    // >= 34pt filter segments, otherwise drops Style to the gear menu and uses the two-button flex layout.
-    CGFloat labelThreshold = showStyleButton ? 396 : 352;
-    BOOL useCompactIcons = localizedToolbar || (toolbarWidth > 0 ? toolbarWidth < labelThreshold :
+    // FeedsObjCViewController.m reserves two buttons (add and settings) plus toolbar margins before choosing labels,
+    // since the feed list's Style button lives in the top bar.
+    BOOL useCompactIcons = localizedToolbar || (toolbarWidth > 0 ? toolbarWidth < 352 :
         (!self.appDelegate.detailViewController.isPhoneOrCompact && !UIInterfaceOrientationIsLandscape(orientation)));
     CGFloat controlWidth = useCompactIcons ? compactBaseWidth : 232;
     if (localizedToolbar && toolbarWidth > 0) {
         // FeedsObjCViewController.m avoids English words baked into the wide filter images.
-        CGFloat localizedChrome = showStyleButton ? 176 : 128;
-        controlWidth = MIN(compactBaseWidth, MAX(0, toolbarWidth - localizedChrome));
-    }
-    if (@available(iOS 26.0, *)) {
-        // FeedsObjCViewController.m: iOS 26 glass draws the add, Style and settings buttons as 48pt circles 13pt
-        // apart inside 14pt margins (217pt total) when Style is shown; when hidden, the two-button flex layout matches main.
-        if (showStyleButton && useCompactIcons && toolbarWidth > 0) {
-            controlWidth = MIN(compactBaseWidth, MAX(0, toolbarWidth - 217));
-        }
+        controlWidth = MIN(compactBaseWidth, MAX(0, toolbarWidth - 128));
     }
 #if !TARGET_OS_MACCATALYST
     if (@available(iOS 27.0, *)) {
         // FeedsObjCViewController.m reserves the measured iOS 27 toolbar geometry so filters
-        // remain visible: 16pt inner margins, 48pt buttons, and 8pt gaps inside the shared group.
-        const CGFloat buttonCount = showStyleButton ? 3 : 2;
+        // remain visible: 16pt inner margins, two 48pt buttons (add and settings), and two 8pt gaps
+        // inside the shared group.
         const CGFloat toolbarInnerMargins = 2 * 16;
-        const CGFloat toolbarButtonGroups = buttonCount * 48;
-        const CGFloat toolbarItemSpacing = buttonCount * 8;
+        const CGFloat toolbarButtonGroups = 2 * 48;
+        const CGFloat toolbarItemSpacing = 2 * 8;
         CGFloat availableWidth = MAX(0, toolbarWidth - toolbarInnerMargins - toolbarButtonGroups - toolbarItemSpacing);
         useCompactIcons = localizedToolbar || availableWidth < 230;
         controlWidth = useCompactIcons ? MIN(compactBaseWidth, availableWidth) : 230;
@@ -1490,6 +1447,7 @@ static BOOL NBBoolPreferenceValue(id value) {
     self.feedListFailedWithoutNetwork = NO;
     [[OnboardingFeedLoading shared] reset];
     self.awaitingAuthenticatedFeedList = YES;
+    self.navigationItem.rightBarButtonItems = nil;
     [(FeedsViewController *)self cancelPendingFeedListWorkForAccountChange];
     [NSObject cancelPreviousPerformRequestsWithTarget:self];
     [self cancelFaviconPrefetch];
@@ -1537,6 +1495,7 @@ static BOOL NBBoolPreferenceValue(id value) {
     NSUInteger accountGeneration = self.feedListAccountGeneration;
     NSUInteger requestGeneration = ++self.feedListRequestGeneration;
     NSInteger profileRequestSerial = [ListenStoryBridge profileRequestStarted];
+    NSInteger appearanceRequestSerial = [ReaderAppearance profileRequestStarted];
     self.loadingFeedList = YES;
     self.networkReturnedDuringFeedListRequest = NO;
     NSString *urlFeedList;
@@ -1562,6 +1521,7 @@ static BOOL NBBoolPreferenceValue(id value) {
         self.loadingFeedList = NO;
         self.feedListFailedWithoutNetwork = NO;
         self.feedListProfileRequestSerial = profileRequestSerial;
+        self.feedListAppearanceRequestSerial = appearanceRequestSerial;
         [self finishLoadingFeedList:responseObject];
     } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
         NSHTTPURLResponse *httpResponse = (NSHTTPURLResponse *)task.response;
@@ -1780,6 +1740,13 @@ static BOOL NBBoolPreferenceValue(id value) {
         self.feedListProfileRequestSerial = 0;
     } else {
         [ListenStoryBridge syncFromUserProfile:appDelegate.dictUserProfile];
+    }
+    // ReaderAppearance.swift adopts synced per-feed/folder style and layout overrides from user_profile.view_settings.
+    if (self.feedListAppearanceRequestSerial > 0) {
+        [ReaderAppearance syncFromUserProfile:appDelegate.dictUserProfile requestSerial:self.feedListAppearanceRequestSerial];
+        self.feedListAppearanceRequestSerial = 0;
+    } else {
+        [ReaderAppearance syncFromUserProfile:appDelegate.dictUserProfile];
     }
     appDelegate.dictSocialServices = [results objectForKey:@"social_services"];
     appDelegate.userActivitiesArray = [results objectForKey:@"activities"];
@@ -2307,34 +2274,20 @@ static BOOL NBBoolPreferenceValue(id value) {
     [viewController showFromNavigationController:navController barButtonItem:self.settingsBarButton permittedArrowDirections:UIPopoverArrowDirectionDown];
 }
 
-// FeedsObjCViewController.m: the toolbar's Style button opens the Style screen (ReaderAppearanceView.swift) on the
-// feed list: a sheet on iPhone, a popover pointing at the button on iPad and in the top account header on Mac.
+// FeedsObjCViewController.m: the top bar's Style button opens the Style screen (ReaderAppearanceView.swift) on the
+// feed list: a sheet on iPhone, a popover pointing at the top button on iPad and Mac.
 - (IBAction)showFeedListStyle:(id)sender {
-#if TARGET_OS_MACCATALYST
-    if (self.macHeaderStyleButton.window) {
+    if (self.headerStyleButton.window) {
         // FeedsObjCViewController.m converts the header button's rect into self.view so theme changes that
         // rebuild userInfoView keep the open Style popover anchored cleanly.
-        CGRect sourceRect = [self.macHeaderStyleButton convertRect:self.macHeaderStyleButton.bounds toView:self.view];
+        CGRect sourceRect = [self.headerStyleButton convertRect:self.headerStyleButton.bounds toView:self.view];
         [ReaderStyleButton openArea:ReaderAppearanceAreaFeeds fromViewController:self
                          sourceView:self.view sourceRect:sourceRect barButtonItem:nil];
         return;
     }
-#endif
-    if (sender == self.verticalStyleItem) {
-        [ReaderStyleButton openArea:ReaderAppearanceAreaFeeds fromViewController:self sourceView:nil
-                         sourceRect:CGRectNull barButtonItem:self.verticalStyleItem];
-        return;
-    }
-    CGRect sourceRect = CGRectNull;
-    if (@available(iOS 17.0, *)) {
-        [self.feedViewToolbar layoutIfNeeded];
-        CGRect styleFrame = [self.styleBarButton frameInView:self.view];
-        // A view anchor, like the settings menu's above, keeps UIKit from morphing the glass toolbar into the popover.
-        if (!CGRectIsNull(styleFrame) && !CGRectIsEmpty(styleFrame)) sourceRect = styleFrame;
-    }
+    UIView *sourceView = self.styleBarButton.customView.window ? self.styleBarButton.customView : self.view;
     [ReaderStyleButton openArea:ReaderAppearanceAreaFeeds fromViewController:self
-                     sourceView:CGRectIsNull(sourceRect) ? self.feedViewToolbar : self.view
-                     sourceRect:sourceRect barButtonItem:nil];
+                     sourceView:sourceView sourceRect:CGRectNull barButtonItem:nil];
 }
 
 - (void)showLoginAsDialog {
@@ -2559,9 +2512,8 @@ static BOOL NBBoolPreferenceValue(id value) {
     self.addBarButton.tintColor = toolbarButtonTint;
     self.settingsBarButton.tintColor = toolbarButtonTint;
     self.styleBarButton.tintColor = toolbarButtonTint;
-#if TARGET_OS_MACCATALYST
-    self.macHeaderStyleButton.tintColor = toolbarButtonTint;
-#endif
+    self.styleBarButton.customView.tintColor = toolbarButtonTint;
+    self.headerStyleButton.tintColor = toolbarButtonTint;
     [self updateVerticalFeedToolbarSelection];
     if (self.sidebarBarButton) {
         self.sidebarBarButton.tintColor = tintColor;
@@ -4447,6 +4399,10 @@ heightForHeaderInSection:(NSInteger)section {
 
 - (void)markVisibleStoriesRead {
     NSDictionary *feedsStories = [appDelegate markVisibleStoriesRead];
+    if (appDelegate.storiesCollection.storyLocationsCount > 0) {
+        NSIndexSet *allLocations = [NSIndexSet indexSetWithIndexesInRange:NSMakeRange(0, (NSUInteger)appDelegate.storiesCollection.storyLocationsCount)];
+        [appDelegate.feedDetailViewController refreshVisibleReadStateForStoryLocations:allLocations];
+    }
     NSString *urlString = [NSString stringWithFormat:@"%@/reader/mark_feed_stories_as_read",
                            self.appDelegate.url];
     NSMutableDictionary *params = [NSMutableDictionary dictionary];
@@ -5379,7 +5335,7 @@ heightForHeaderInSection:(NSInteger)section {
 - (void)resetToolbar {
 //    self.navigationItem.leftBarButtonItem = nil;
     self.navigationItem.titleView = nil;
-    self.navigationItem.rightBarButtonItem = nil;
+    self.navigationItem.rightBarButtonItems = nil;
 }
 
 - (void)layoutHeaderCounts:(UIInterfaceOrientation)orientation {
@@ -5489,11 +5445,29 @@ heightForHeaderInSection:(NSInteger)section {
     userLabel.accessibilityLabel = [NSString stringWithFormat:[NBLocalization text:@"Logged in as %@"], appDelegate.activeUsername];
     [userLabel sizeToFit];
 #if TARGET_OS_MACCATALYST
-    CGFloat maxUserLabelWidth = MAX(0, CGRectGetWidth(self.userInfoView.bounds) - avatarXOffset - kMacFeedHeaderHorizontalInset - kMacFeedHeaderStyleButtonSize - kMacFeedHeaderStyleButtonGap);
-    if (CGRectGetWidth(userLabel.frame) > maxUserLabelWidth) {
-        CGRect clampedFrame = userLabel.frame;
-        clampedFrame.size.width = maxUserLabelWidth;
-        userLabel.frame = clampedFrame;
+    if (CGRectGetWidth(self.userInfoView.bounds) > 0) {
+        CGFloat maxUserLabelWidth = MAX(0, CGRectGetWidth(self.userInfoView.bounds) - avatarXOffset - kMacFeedHeaderHorizontalInset - kMacFeedHeaderStyleButtonSize - kFeedHeaderStyleButtonGap);
+        if (CGRectGetWidth(userLabel.frame) > maxUserLabelWidth) {
+            CGRect clampedFrame = userLabel.frame;
+            clampedFrame.size.width = maxUserLabelWidth;
+            userLabel.frame = clampedFrame;
+        }
+    }
+#else
+    if (scrollingHeader && CGRectGetWidth(self.userInfoView.bounds) > 0) {
+        CGFloat maxUserLabelWidth = MAX(0, CGRectGetWidth(self.userInfoView.bounds) - avatarXOffset - kScrollingFeedHeaderHorizontalInset - kScrollingFeedHeaderStyleButtonSize - kFeedHeaderStyleButtonGap);
+        if (CGRectGetWidth(userLabel.frame) > maxUserLabelWidth) {
+            CGRect clampedFrame = userLabel.frame;
+            clampedFrame.size.width = maxUserLabelWidth;
+            userLabel.frame = clampedFrame;
+        }
+    } else if (self.isPhone && CGRectGetWidth(self.userInfoView.bounds) > avatarXOffset + 68.0) {
+        CGFloat maxUserLabelWidth = CGRectGetWidth(self.userInfoView.bounds) - avatarXOffset - 68.0;
+        if (CGRectGetWidth(userLabel.frame) > maxUserLabelWidth) {
+            CGRect clampedFrame = userLabel.frame;
+            clampedFrame.size.width = maxUserLabelWidth;
+            userLabel.frame = clampedFrame;
+        }
     }
 #endif
     [self placeHeaderView:userAvatarButton frame:userAvatarButton.frame];
@@ -5541,9 +5515,11 @@ heightForHeaderInSection:(NSInteger)section {
 //    self.userInfoView.backgroundColor = UIColor.blueColor;
 
 #if TARGET_OS_MACCATALYST
-    UIButton *styleButton = [self ensureMacHeaderStyleButton];
+    UIButton *styleButton = [self ensureHeaderStyleButton];
     [self.userInfoView addSubview:styleButton];
-    [self layoutMacHeaderStyleButton];
+    [self layoutHeaderStyleButton];
+    self.syncNotifier.trailingAccessoryView = styleButton;
+    self.syncNotifier.trailingReservedWidth = kMacFeedHeaderHorizontalInset + kMacFeedHeaderStyleButtonSize + kFeedHeaderStyleButtonGap;
 
     [self.innerView addSubview:self.userInfoView];
 
@@ -5554,6 +5530,12 @@ heightForHeaderInSection:(NSInteger)section {
     if (scrollingHeader) {
         // FeedsObjCViewController.m puts account details and search in the table so both scroll away together on Duo.
         self.navigationItem.titleView = nil;
+        [self updateSidebarButton];
+        UIButton *styleButton = [self ensureHeaderStyleButton];
+        [self.userInfoView addSubview:styleButton];
+        [self layoutHeaderStyleButton];
+        self.syncNotifier.trailingAccessoryView = styleButton;
+        self.syncNotifier.trailingReservedWidth = kScrollingFeedHeaderHorizontalInset + kScrollingFeedHeaderStyleButtonSize + kFeedHeaderStyleButtonGap;
         if (!self.scrollingFeedHeaderView) {
             self.scrollingFeedHeaderView = [[UIView alloc] init];
             self.scrollingFeedHeaderView.autoresizingMask = UIViewAutoresizingFlexibleWidth;
@@ -5573,6 +5555,10 @@ heightForHeaderInSection:(NSInteger)section {
             self.feedSearchContainerView.frame = CGRectMake(0, 0, CGRectGetWidth(self.feedTitlesTable.bounds), 28);
             self.feedTitlesTable.tableHeaderView = self.feedSearchContainerView;
         }
+        [self.headerStyleButton removeFromSuperview];
+        [self updateSidebarButton];
+        self.syncNotifier.trailingAccessoryView = self.styleBarButton.customView;
+        self.syncNotifier.trailingReservedWidth = self.isPhone ? 56.0 : 0.0;
         [self.userInfoView sizeToFit];
         self.navigationItem.titleView = self.userInfoView;
     }
@@ -5590,66 +5576,77 @@ heightForHeaderInSection:(NSInteger)section {
     }
 }
 
-#if TARGET_OS_MACCATALYST
-- (UIButton *)ensureMacHeaderStyleButton {
-    if (!self.macHeaderStyleButton) {
+- (UIButton *)ensureHeaderStyleButton {
+    if (!self.headerStyleButton) {
         // FeedsObjCViewController.m places the feed list's Style button opposite the user avatar and counts
-        // in the Mac sidebar header so it does not duplicate the Story Titles Style icon in the window toolbar.
+        // inside userInfoView when the navigation bar is hidden (Mac Catalyst sidebar and Duo scrolling header).
         UIButton *button = [UIButton buttonWithType:UIButtonTypeCustom];
+#if TARGET_OS_MACCATALYST
         [button setImage:[ReaderStyleButton imageWithPointSize:16] forState:UIControlStateNormal];
-        [button addTarget:self action:@selector(showFeedListStyle:) forControlEvents:UIControlEventTouchUpInside];
-        [button addTarget:self action:@selector(macHeaderStyleButtonTouchDown:) forControlEvents:UIControlEventTouchDown];
-        [button addTarget:self action:@selector(macHeaderStyleButtonTouchUp:)
-         forControlEvents:UIControlEventTouchUpInside | UIControlEventTouchUpOutside | UIControlEventTouchCancel];
-        button.layer.cornerRadius = 7.0;
-        button.pointerInteractionEnabled = YES;
         UIHoverGestureRecognizer *hover = [[UIHoverGestureRecognizer alloc] initWithTarget:self
-                                                                                    action:@selector(handleMacHeaderStyleButtonHover:)];
+                                                                                    action:@selector(handleHeaderStyleButtonHover:)];
         [button addGestureRecognizer:hover];
         if (@available(macCatalyst 15.0, *)) {
             [button addInteraction:[[UIToolTipInteraction alloc] initWithDefaultToolTip:[NBLocalization text:@"Feeds Style"]]];
         }
+#else
+        [button setImage:[ReaderStyleButton imageWithPointSize:20] forState:UIControlStateNormal];
+#endif
+        [button addTarget:self action:@selector(showFeedListStyle:) forControlEvents:UIControlEventTouchUpInside];
+        [button addTarget:self action:@selector(headerStyleButtonTouchDown:) forControlEvents:UIControlEventTouchDown];
+        [button addTarget:self action:@selector(headerStyleButtonTouchUp:)
+         forControlEvents:UIControlEventTouchUpInside | UIControlEventTouchUpOutside | UIControlEventTouchCancel];
+        button.layer.cornerRadius = 7.0;
+        button.pointerInteractionEnabled = YES;
         [ReaderStyleButton describe:button area:ReaderAppearanceAreaFeeds];
-        self.macHeaderStyleButton = button;
+        self.headerStyleButton = button;
     }
-    self.macHeaderStyleButton.tintColor = UIColorFromLightSepiaMediumDarkRGB(0x8F918B, 0x8B7B6B, 0xAEAFAF, 0xAEAFAF);
-    return self.macHeaderStyleButton;
+    self.headerStyleButton.tintColor = UIColorFromLightSepiaMediumDarkRGB(0x8F918B, 0x8B7B6B, 0xAEAFAF, 0xAEAFAF);
+    return self.headerStyleButton;
 }
 
-- (void)layoutMacHeaderStyleButton {
-    if (!self.macHeaderStyleButton || !self.userInfoView) return;
+- (void)layoutHeaderStyleButton {
+    if (!self.headerStyleButton || !self.userInfoView) return;
     BOOL rightToLeft = NBLocalization.isRightToLeft;
-    CGRect styleFrame = CGRectMake(CGRectGetWidth(self.userInfoView.bounds) - kMacFeedHeaderHorizontalInset - kMacFeedHeaderStyleButtonSize,
-                                   round((CGRectGetHeight(self.userInfoView.bounds) - kMacFeedHeaderStyleButtonSize) / 2.0),
-                                   kMacFeedHeaderStyleButtonSize,
-                                   kMacFeedHeaderStyleButtonSize);
-    self.macHeaderStyleButton.frame = [NBLocalization directionalRect:styleFrame
-                                                               within:self.userInfoView.bounds
-                                                          rightToLeft:rightToLeft];
-    self.macHeaderStyleButton.autoresizingMask = rightToLeft ? UIViewAutoresizingFlexibleRightMargin : UIViewAutoresizingFlexibleLeftMargin;
+#if TARGET_OS_MACCATALYST
+    CGFloat horizontalInset = kMacFeedHeaderHorizontalInset;
+    CGFloat buttonSize = kMacFeedHeaderStyleButtonSize;
+#else
+    CGFloat horizontalInset = kScrollingFeedHeaderHorizontalInset;
+    CGFloat buttonSize = kScrollingFeedHeaderStyleButtonSize;
+#endif
+    CGRect styleFrame = CGRectMake(CGRectGetWidth(self.userInfoView.bounds) - horizontalInset - buttonSize,
+                                   round((CGRectGetHeight(self.userInfoView.bounds) - buttonSize) / 2.0),
+                                   buttonSize,
+                                   buttonSize);
+    self.headerStyleButton.frame = [NBLocalization directionalRect:styleFrame
+                                                            within:self.userInfoView.bounds
+                                                       rightToLeft:rightToLeft];
+    self.headerStyleButton.autoresizingMask = rightToLeft ? UIViewAutoresizingFlexibleRightMargin : UIViewAutoresizingFlexibleLeftMargin;
 }
 
-- (void)handleMacHeaderStyleButtonHover:(UIHoverGestureRecognizer *)recognizer {
+#if TARGET_OS_MACCATALYST
+- (void)handleHeaderStyleButtonHover:(UIHoverGestureRecognizer *)recognizer {
     if (recognizer.state == UIGestureRecognizerStateBegan || recognizer.state == UIGestureRecognizerStateChanged) {
         UIColor *hoverBase = UIColorFromLightSepiaMediumDarkRGB(0x000000, 0x5C4B37, 0xFFFFFF, 0xFFFFFF);
-        self.macHeaderStyleButton.backgroundColor = [hoverBase colorWithAlphaComponent:0.08];
+        self.headerStyleButton.backgroundColor = [hoverBase colorWithAlphaComponent:0.08];
     } else {
-        self.macHeaderStyleButton.backgroundColor = UIColor.clearColor;
+        self.headerStyleButton.backgroundColor = UIColor.clearColor;
     }
 }
+#endif
 
-- (void)macHeaderStyleButtonTouchDown:(UIButton *)sender {
+- (void)headerStyleButtonTouchDown:(UIButton *)sender {
     [UIView animateWithDuration:0.08 animations:^{
         sender.alpha = 0.5;
     }];
 }
 
-- (void)macHeaderStyleButtonTouchUp:(UIButton *)sender {
+- (void)headerStyleButtonTouchUp:(UIButton *)sender {
     [UIView animateWithDuration:0.2 animations:^{
         sender.alpha = 1.0;
     }];
 }
-#endif
 
 - (void)refreshHeaderCounts {
     if (self.awaitingAuthenticatedFeedList || !appDelegate.activeUsername) {

@@ -280,9 +280,9 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
     if (shouldAnimate) {
         CATransition *fade = [CATransition animation];
         fade.type = kCATransitionFade;
-        fade.duration = 0.2;
+        fade.duration = StoryReadFade.duration;
         fade.beginTime = [cellContent.layer convertTime:CACurrentMediaTime() fromLayer:nil];
-        fade.timingFunction = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseInEaseOut];
+        fade.timingFunction = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseOut];
         [cellContent.layer addAnimation:fade forKey:kCATransition];
     }
     [self setNeedsDisplay];
@@ -457,6 +457,13 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
         [backgroundColor set];
         CGContextFillRect(context, r);
 
+        BOOL dimReadRow = cell.isRead && ReaderAppearance.readOpacity < 0.999;
+        if (dimReadRow) {
+            CGContextSaveGState(context);
+            CGContextSetAlpha(context, ReaderAppearance.readOpacity);
+            CGContextBeginTransparencyLayer(context, NULL);
+        }
+
         CGFloat clusterIndent = 18.0 + (isHighlighted ? 2.0 : 0);
         CGFloat trailingInset = 10.0;
         CGFloat verticalInset = 0.0;
@@ -477,8 +484,8 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
         UIFontDescriptor *fontDescriptor = [cell fontDescriptorUsingPreferredSize:UIFontTextStyleCaption1];
         UIFont *titleFont = [UIFont fontWithName:@"WhitneySSm-Medium" size:MAX(fontDescriptor.pointSize - 1, 11)];
         UIFont *dateFont = [UIFont fontWithName:@"WhitneySSm-Medium" size:10];
-        UIColor *titleColor = [ReaderAppearance storyColorForKey:@"st_color" read:cell.isRead background:clusterBackgroundColor];
-        UIColor *metaColor = [ReaderAppearance storyColorForKey:@"st_mcolor" read:cell.isRead background:clusterBackgroundColor];
+        UIColor *titleColor = [ReaderAppearance storyColorForKey:@"st_color" read:NO background:clusterBackgroundColor];
+        UIColor *metaColor = [ReaderAppearance storyColorForKey:@"st_mcolor" read:NO background:clusterBackgroundColor];
 
         NSMutableParagraphStyle *paragraphStyle = [[NSMutableParagraphStyle defaultParagraphStyle] mutableCopy];
         paragraphStyle.lineBreakMode = NSLineBreakByTruncatingTail;
@@ -491,7 +498,6 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
         CGFloat feedBarDirection = rightToLeft ? -1.0 : 1.0;
         feedBarOffset = [self nb_directionalX:feedBarOffset within:r];
         CGContextSetStrokeColorWithColor(context, cell.feedColorBarTopBorder.CGColor);
-        CGContextSetAlpha(context, cell.isRead ? 0.15 : 1.0);
         CGContextSetLineWidth(context, 4.0f);
         CGContextBeginPath(context);
         CGContextMoveToPoint(context, feedBarOffset, CGRectGetMinY(clusterRect));
@@ -503,7 +509,6 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
         CGContextMoveToPoint(context, feedBarOffset + 4.0f * feedBarDirection, CGRectGetMinY(clusterRect));
         CGContextAddLineToPoint(context, feedBarOffset + 4.0f * feedBarDirection, CGRectGetMaxY(clusterRect));
         CGContextStrokePath(context);
-        CGContextSetAlpha(context, 1.0);
 
         CGFloat contentY = CGRectGetMinY(clusterRect) + comfortMargin;
         CGFloat contentHeight = CGRectGetHeight(clusterRect) - comfortMargin * 2;
@@ -514,13 +519,13 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
         CGFloat indicatorY = contentY + (contentHeight - indicatorSize) / 2.0;
         [indicatorImage drawInRect:[self nb_directionalRect:CGRectMake(indicatorX, indicatorY, indicatorSize, indicatorSize) within:r]
                          blendMode:0
-                             alpha:(cell.isRead ? 0.15 : 1.0)];
+                             alpha:1.0];
 
         UIImage *favicon = [cell roundedSiteFaviconImage];
         CGFloat faviconY = contentY + (contentHeight - 16.0) / 2.0;
         [favicon drawInRect:[self nb_directionalRect:CGRectMake(CGRectGetMinX(clusterRect) + 26.0, faviconY, 16.0, 16.0) within:r]
                   blendMode:0
-                      alpha:(cell.isRead ? 0.4f : 1.0f)];
+                      alpha:1.0f];
 
         NSString *dateText = cell.storyDate ?: @"";
         CGSize dateSize = [dateText sizeWithAttributes:@{NSFontAttributeName: dateFont}];
@@ -560,7 +565,7 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
             }
 
             CGContextClipToRect(context, drawnImageFrame);
-            [cachedStoryImage drawInRect:[self nb_directionalRect:drawingFrame within:r] blendMode:kCGBlendModeNormal alpha:(cell.isRead ? 0.55 : 1.0)];
+            [cachedStoryImage drawInRect:[self nb_directionalRect:drawingFrame within:r] blendMode:kCGBlendModeNormal alpha:1.0f];
             CGContextRestoreGState(context);
         }
 
@@ -603,8 +608,7 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
                               context:nil];
 
         if (!CGRectIsEmpty(badgeFrame)) {
-            UIColor *badgeColor = [[self clusterTierBadgeColorForTier:cell.clusterTier]
-                                   colorWithAlphaComponent:(cell.isRead ? 0.45 : 1.0)];
+            UIColor *badgeColor = [self clusterTierBadgeColorForTier:cell.clusterTier];
             badgeFrame = [self nb_directionalRect:badgeFrame within:r];
             UIBezierPath *badgePath = [UIBezierPath bezierPathWithRoundedRect:badgeFrame
                                                                  cornerRadius:(CGRectGetHeight(badgeFrame) / 2.0)];
@@ -620,7 +624,7 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
             NSDictionary *badgeAttributes = @{
                 NSFontAttributeName: badgeFont,
                 NSForegroundColorAttributeName: [ReaderAppearance rowInkForColor:[badgeColor colorWithAlphaComponent:1]
-                                                                           tone:@"gray" read:cell.isRead
+                                                                           tone:@"gray" read:NO
                                                                      background:clusterBackgroundColor],
                 NSKernAttributeName: @0.45
             };
@@ -642,6 +646,10 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
                                NSForegroundColorAttributeName: metaColor}];
 
         CGContextRestoreGState(context);
+        if (dimReadRow) {
+            CGContextEndTransparencyLayer(context);
+            CGContextRestoreGState(context);
+        }
 
         return;
     }
@@ -677,6 +685,13 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
         [bg setFill];
         CGContextFillRect(context, r);
 
+        BOOL dimReadRow = cell.isRead && ReaderAppearance.readOpacity < 0.999;
+        if (dimReadRow) {
+            CGContextSaveGState(context);
+            CGContextSetAlpha(context, ReaderAppearance.readOpacity);
+            CGContextBeginTransparencyLayer(context, NULL);
+        }
+
         CGFloat midY = CGRectGetMidY(r);
         CGFloat x = 12;
         if ([ReaderAppearance isOn:@"st_dot"]) {
@@ -687,10 +702,9 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
                 CGRect iconRect = [self nb_directionalRect:CGRectMake(x - 2.0, midY - iconSize / 2.0, iconSize, iconSize) within:r];
                 [indicator drawInRect:iconRect
                             blendMode:0
-                                alpha:(cell.isRead ? [ReaderAppearance readAlphaFromFaded:0.15] : 1.0)];
+                                alpha:1.0];
             } else {
-                UIColor *dotColor = cell.isRead ? [StoryRowLayout.readMarkColor colorWithAlphaComponent:0.45] : siteColor;
-                [dotColor setFill];
+                [siteColor setFill];
                 CGRect dot = [self nb_directionalRect:CGRectMake(x, midY - 3.5, 7, 7) within:r];
                 [[UIBezierPath bezierPathWithOvalInRect:dot] fill];
             }
@@ -699,9 +713,9 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
 
         UIFont *metaFont = [ReaderAppearance bylineFontStrong:NO];
         UIFont *siteFont = [ReaderAppearance bylineFontStrong:YES];
-        UIColor *metaColor = [ReaderAppearance storyColorForKey:@"st_mcolor" read:cell.isRead background:bg];
+        UIColor *metaColor = [ReaderAppearance storyColorForKey:@"st_mcolor" read:NO background:bg];
         UIColor *siteInk = [ReaderAppearance rowInkForColor:[StoryRowLayout siteInkForColor:siteColor]
-                                                     tone:@"gray" read:cell.isRead background:bg];
+                                                     tone:@"gray" read:NO background:bg];
         CGFloat rightEdge = r.size.width - 12;
 
         if ([ReaderAppearance isOn:@"st_time"]) {
@@ -732,7 +746,7 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
                 CGRect iconRect = [self nb_directionalRect:CGRectMake(rightEdge - iconGap - iconSize, midY - iconSize / 2.0, iconSize, iconSize) within:r];
                 [siteIcon drawInRect:iconRect
                            blendMode:0
-                               alpha:(cell.isRead ? [ReaderAppearance readAlphaFromFaded:0.25f] : 1.0f)];
+                               alpha:1.0f];
                 rightEdge -= iconGap + iconSize;
             }
             rightEdge -= 10;
@@ -740,7 +754,7 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
 
         CGFloat availW = MAX(20, rightEdge - x);
         UIFont *titleFont = [ReaderAppearance titleFontWithSize:fontDescriptor.pointSize read:cell.isRead];
-        UIColor *titleColor = [ReaderAppearance storyColorForKey:@"st_color" read:cell.isRead background:bg];
+        UIColor *titleColor = [ReaderAppearance storyColorForKey:@"st_color" read:NO background:bg];
         NSMutableParagraphStyle *singleLine = [[NSMutableParagraphStyle defaultParagraphStyle] mutableCopy];
         singleLine.lineBreakMode = NSLineBreakByTruncatingTail;
         singleLine.alignment = self.nb_leadingTextAlignment;
@@ -758,10 +772,14 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
             CGRect snipRect = [self nb_directionalRect:CGRectMake(snipX, midY - ceil(snipFont.lineHeight) / 2, snipW, ceil(snipFont.lineHeight)) within:r];
             [snippet drawInRect:snipRect withAttributes:@{NSFontAttributeName: snipFont, NSForegroundColorAttributeName: metaColor, NSParagraphStyleAttributeName: singleLine}];
         }
+        if (dimReadRow) {
+            CGContextEndTransparencyLayer(context);
+            CGContextRestoreGState(context);
+        }
         return;
     }
 
-    NSString *preview = [[NSUserDefaults standardUserDefaults] stringForKey:@"story_list_preview_images_size"];
+    NSString *preview = [ReaderAppearance choiceForKey:ReaderAppearance.previewImageKey];
     BOOL prefersImages = preview.length && ![preview isEqualToString:@"none"];
     NSString *imageMode = @"side";
     if (layoutActive) {
@@ -776,18 +794,46 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
     CGFloat comfortMargin = [ReaderAppearance titleComfortMargin];
     BOOL isComfortable = ![ReaderAppearance titleSpacingIsCompact];
     
+    // FeedDetailTableCell.m: paint the cell's normal ground (or selected cell background) FIRST at 100% opacity,
+    // then composite the entire read story row in ONE unified transparency layer at ReaderAppearance.readOpacity
+    // so every element dims uniformly toward the theme surface without double-dimming or black veils.
     UIColor *baseSurface = cell.rowBackgroundColor ?: ThemeManager.shared.storyListBackgroundColor;
-    if (!rowStandard) {
-        // FeedDetailTableCell.m: a layout draws its ground, then its block, then stands the standard row inside the
-        // block's margins and beside its leading column. From here on `r` is that inner row, with its origin at
-        // zero as the rest of this method expects, and `rowBounds` is the whole cell.
-        UIColor *defaultGround = cell.rowBackgroundColor ?
+    UIColor *defaultGround = nil;
+    if (rowStandard) {
+        UIColor *backgroundColor;
+        if (cell.isDailyBriefingSummary) {
+            backgroundColor = isHighlighted ?
+                UIColorFromLightSepiaMediumDarkRGB(0xDCEAF8, 0xE9DCCB, 0x38414A, 0x30363E) :
+                UIColorFromLightSepiaMediumDarkRGB(0xEAF3FC, 0xF1E6D7, 0x30363E, 0x232830);
+        } else {
+            backgroundColor = isHighlighted ?
+                UIColorFromLightSepiaMediumDarkRGB(0xFFFDEF, 0xEEE0CE, 0x303A40, 0x303030) :
+                baseSurface;
+        }
+        textSurface = backgroundColor;
+        [backgroundColor set];
+        CGContextFillRect(context, r);
+    } else {
+        defaultGround = cell.rowBackgroundColor ?
             [StoryRowLayout groundColorForSurface:cell.rowBackgroundColor] : [StoryRowLayout groundColor];
         UIColor *ground = (isHighlighted && !cell.isDailyBriefingSummary) ?
             UIColorFromLightSepiaMediumDarkRGB(0xFFFDEF, 0xEEE0CE, 0x303A40, 0x303030) : defaultGround;
         textSurface = ground;
         [ground set];
         CGContextFillRect(context, r);
+    }
+
+    BOOL dimReadRow = cell.isRead && ReaderAppearance.readOpacity < 0.999;
+    if (dimReadRow) {
+        CGContextSaveGState(context);
+        CGContextSetAlpha(context, ReaderAppearance.readOpacity);
+        CGContextBeginTransparencyLayer(context, NULL);
+    }
+
+    if (!rowStandard) {
+        // FeedDetailTableCell.m: a layout draws its block, then stands the standard row inside the block's
+        // margins and beside its leading column. From here on `r` is that inner row, with its origin at
+        // zero as the rest of this method expects, and `rowBounds` is the whole cell.
         CGContextSaveGState(context);
         savedRowState = YES;
         blockRect = UIEdgeInsetsInsetRect(r, [StoryRowLayout outerInsets]);
@@ -796,7 +842,7 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
         CGFloat duplexRightTrim = 0;
         if (drawsBlock) {
             UIBezierPath *blockPath = [UIBezierPath bezierPathWithRoundedRect:blockRect cornerRadius:[StoryRowLayout blockRadius]];
-            textSurface = [StoryRowLayout blockColorForSiteColor:siteColor read:cell.isRead selected:isSelectedRow surface:baseSurface];
+            textSurface = [StoryRowLayout blockColorForSiteColor:siteColor read:NO selected:isSelectedRow surface:baseSurface];
             [textSurface setFill];
             [blockPath fill];
             [blockPath addClip];
@@ -816,8 +862,7 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
                     CGRect photoRect = photoRight
                         ? CGRectMake(CGRectGetMaxX(blockRect) - photoW, blockRect.origin.y, photoW, blockRect.size.height)
                         : CGRectMake(blockRect.origin.x, blockRect.origin.y, photoW, blockRect.size.height);
-                    [self drawImage:blockImage covering:photoRect radius:0
-                              alpha:(cell.isRead ? [ReaderAppearance readAlphaFromFaded:0.38f] : 1.0f)];
+                    [self drawImage:blockImage covering:photoRect radius:0 alpha:1.0f];
                     if (photoRight) {
                         duplexRightTrim = photoW;
                     } else {
@@ -829,7 +874,7 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
                     CGRect barRect = rightToLeftRow
                         ? CGRectMake(CGRectGetMaxX(blockRect) - barW, blockRect.origin.y, barW, blockRect.size.height)
                         : CGRectMake(blockRect.origin.x, blockRect.origin.y, barW, blockRect.size.height);
-                    [[siteColor colorWithAlphaComponent:(cell.isRead ? [ReaderAppearance readAlphaFromFaded:0.35f] : 1.0f)] setFill];
+                    [siteColor setFill];
                     CGContextFillRect(context, barRect);
                     duplexLeftOffset = 8.0;
                 }
@@ -837,10 +882,11 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
                 // Card: Banner variant — wide picture across the top of the card.
                 topBand = [StoryRowLayout topBandHeightForWidth:blockRect.size.width];
                 CGRect bandRect = CGRectMake(blockRect.origin.x, blockRect.origin.y, blockRect.size.width, topBand);
-                [[StoryRowLayout fillColor] setFill];
-                CGContextFillRect(context, bandRect);
-                [self drawImage:blockImage covering:bandRect radius:0
-                          alpha:(cell.isRead ? [ReaderAppearance readAlphaFromFaded:0.34f] : 1.0f)];
+                if (!blockImage) {
+                    [[StoryRowLayout fillColor] setFill];
+                    CGContextFillRect(context, bandRect);
+                }
+                [self drawImage:blockImage covering:bandRect radius:0 alpha:1.0f];
             }
         }
         leading = [StoryRowLayout leadingWidthForFontSize:fontDescriptor.pointSize];
@@ -900,22 +946,6 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
     rect.size.width -= 18; // Scrollbar padding
     CGRect dateRect = rect;
     
-    UIColor *backgroundColor;
-    if (cell.isDailyBriefingSummary) {
-        backgroundColor = isHighlighted ?
-            UIColorFromLightSepiaMediumDarkRGB(0xDCEAF8, 0xE9DCCB, 0x38414A, 0x30363E) :
-            UIColorFromLightSepiaMediumDarkRGB(0xEAF3FC, 0xF1E6D7, 0x30363E, 0x232830);
-    } else {
-        backgroundColor = isHighlighted ?
-            UIColorFromLightSepiaMediumDarkRGB(0xFFFDEF, 0xEEE0CE, 0x303A40, 0x303030) :
-            baseSurface;
-    }
-    if (rowStandard) {
-        textSurface = backgroundColor;
-        [backgroundColor set];
-        CGContextFillRect(context, r);
-    }
-    
     // FeedDetailTableCell.m lays out story rows with left-to-right coordinates and mirrors each frame within the
     // row when the story list is right to left, so the feed bar, indicator and favicon lead and the thumbnail trails.
     BOOL hasCachedImageForLayout = NO;
@@ -950,12 +980,7 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
                 [[UIBezierPath bezierPathWithRoundedRect:drawnImageFrame cornerRadius:imageRadius] addClip];
             }
             
-            CGFloat alpha = 1.0f;
-            if (isHighlighted) {
-                alpha = cell.isRead ? 0.5f : 0.85f;
-            } else if (cell.isRead) {
-                alpha = [ReaderAppearance readAlphaFromFaded:0.34f];
-            }
+            CGFloat alpha = isHighlighted ? 0.85f : 1.0f;
             
             CGFloat aspect = cachedImage.size.width / cachedImage.size.height;
             CGRect drawingFrame;
@@ -1005,11 +1030,11 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
     
     // FeedDetailTableCell.m uses the same surface for the headline, preview, timestamp and byline.
     font = [ReaderAppearance titleFontWithSize:fontDescriptor.pointSize + 1 read:cell.isRead layoutActive:layoutActive];
-    textColor = [ReaderAppearance storyColorForKey:@"st_color" read:cell.isRead background:textSurface];
-    UIColor *metaColor = [ReaderAppearance storyColorForKey:@"st_mcolor" read:cell.isRead background:textSurface];
+    textColor = [ReaderAppearance storyColorForKey:@"st_color" read:NO background:textSurface];
+    UIColor *metaColor = [ReaderAppearance storyColorForKey:@"st_mcolor" read:NO background:textSurface];
     UIColor *siteInk = [ReaderAppearance rowInkForColor:[StoryRowLayout siteInkForColor:siteColor]
-                                                 tone:@"gray" read:cell.isRead background:textSurface];
-    if (isCover) textColor = [ReaderAppearance overlayColorForTone:[ReaderAppearance choiceForKey:@"st_color"] read:cell.isRead];
+                                                 tone:@"gray" read:NO background:textSurface];
+    if (isCover) textColor = [ReaderAppearance overlayColorForTone:[ReaderAppearance choiceForKey:@"st_color"] read:NO];
     CGFloat bottomReserve = [ReaderAppearance storyRowBottomReserveForPlace:metaPlace];
     CGFloat betweenReserve = [ReaderAppearance storyRowBetweenReserveForPlace:metaPlace];
     // FeedDetailTableCell.m: what a row layout adds around the text (StoryRowLayout.swift): a line over the title
@@ -1049,10 +1074,6 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
     if (isCover) {
         if (self.cachedRegularLayout) {
             storyTitleY += (int)MAX(0, textHeight - self.cachedRegularLayout.fittedHeight);
-        }
-        if (cell.isRead) {
-            [StoryRowLayout.coverReadShade setFill];
-            CGContextFillRect(context, r);
         }
         // FeedDetailTableCell.m shades the photo down to the first line measured by StoryTextLayoutCache.swift.
         CGFloat firstLine = MIN(1, MAX(0, storyTitleY / MAX(1.0, textHeight)));
@@ -1104,7 +1125,7 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
 //    CGContextStrokeRect(context, storyTitleFrame);
     
     // FeedDetailTableCell.m: the preview has its own size, color and weight (ReaderAppearance.swift).
-    textColor = [ReaderAppearance storyColorForKey:@"st_pcolor" read:cell.isRead background:textSurface];
+    textColor = [ReaderAppearance storyColorForKey:@"st_pcolor" read:NO background:textSurface];
     font = [ReaderAppearance previewFontWithSize:fontDescriptor.pointSize - 1 layoutActive:layoutActive];
 
     if (cell.storyContent) {
@@ -1122,11 +1143,11 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
             CGRect quoteBox = CGRectMake(storyTitleX, storyContentY - 2, contentDrawW, contentSize.height + 10);
             CGRect dirBox = [self nb_directionalRect:quoteBox within:r];
             if (![StoryRowLayout pullquoteIsClean]) {
-                [[siteColor colorWithAlphaComponent:(cell.isRead ? 0.04 : 0.09)] setFill];
+                [[siteColor colorWithAlphaComponent:0.09] setFill];
                 [[UIBezierPath bezierPathWithRoundedRect:dirBox cornerRadius:5] fill];
             }
             CGRect rail = [self nb_directionalRect:CGRectMake(storyTitleX, storyContentY - 2, 3, contentSize.height + 10) within:r];
-            [[siteColor colorWithAlphaComponent:(cell.isRead ? 0.35 : 0.92)] setFill];
+            [[siteColor colorWithAlphaComponent:0.92] setFill];
             CGContextFillRect(context, rail);
             contentDrawX += 11;
             contentDrawW = MAX(40, contentDrawW - 18);
@@ -1158,8 +1179,7 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
             [[StoryRowLayout fillColor] setFill];
             [[UIBezierPath bezierPathWithRoundedRect:bandRect cornerRadius:StoryRowLayout.bandRadius] fill];
         }
-        [self drawImage:bandImage covering:bandRect radius:StoryRowLayout.bandRadius
-                  alpha:(cell.isRead ? [ReaderAppearance readAlphaFromFaded:0.34f] : 1.0f)];
+        [self drawImage:bandImage covering:bandRect radius:StoryRowLayout.bandRadius alpha:1.0f];
     }
 
     // FeedDetailTableCell.m: one byline carries the site, author and time, wherever the Story titles choices
@@ -1167,7 +1187,7 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
     CGFloat bylineY = -1;
     if (metaPlace.length) {
         UIColor *siteNameColor = [ReaderAppearance bylineColorIsStrong] ? metaColor :
-            [ReaderAppearance rowInkForColor:nil tone:@"dark" read:cell.isRead background:textSurface];
+            [ReaderAppearance rowInkForColor:nil tone:@"dark" read:NO background:textSurface];
         if ([rowLayout isEqualToString:@"terminal"] || [rowLayout isEqualToString:@"tinted"]) {
             siteNameColor = siteInk;
         }
@@ -1200,7 +1220,6 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
     NSString *barStyle = [ReaderAppearance choiceForKey:@"st_bar"];
     // Dateline's rail and Block's block are this bar, redrawn (StoryRowLayout.swift).
     if (drawsOwnColorBar) barStyle = @"none";
-    CGContextSetAlpha(context, cell.isRead ? [ReaderAppearance readAlphaFromFaded:0.15] : 1.0);
     if ([barStyle isEqualToString:@"two-tone"]) {
         // Classic NewsBlur two-tone feed bar: outer primary + inner fade full-height stripes.
         CGFloat outerFeedBarX = [self nb_directionalX:2.0f + feedBarOffset within:r];
@@ -1234,8 +1253,6 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
         [[UIBezierPath bezierPathWithRoundedRect:[self nb_directionalRect:markRect within:r] cornerRadius:1.5] fill];
     }
     
-    CGContextSetAlpha(context, 1.0);
-
     // story indicator
     if (dotShift <= 0) {
         CGFloat storyIndicatorBase = isLeft ? rect.origin.x + 2 : 15;
@@ -1257,31 +1274,34 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
             unreadIcon = NBPreparedCellIcon(@"indicator-unread", CGSizeMake(size, size), self.traitCollection);
         }
 
-        [unreadIcon drawInRect:[self nb_directionalRect:CGRectMake(storyIndicatorX, storyIndicatorY - (size / 2) + 1, size, size) within:r] blendMode:0 alpha:(cell.isRead ? [ReaderAppearance readAlphaFromFaded:0.15] : 1)];
+        [unreadIcon drawInRect:[self nb_directionalRect:CGRectMake(storyIndicatorX, storyIndicatorY - (size / 2) + 1, size, size) within:r] blendMode:0 alpha:1.0];
         if (indicatorDrawStarted > 0) [ReaderPerformance finish:@"story.indicator.draw" since:indicatorDrawStarted];
     }
 
-    // FeedDetailTableCell.m: back in the whole cell's coordinates, a layout finishes its block and its rule
-    // (StoryRowLayout.swift).
+    // FeedDetailTableCell.m: back in the whole cell's coordinates, finish the unselected card border inside
+    // the read transparency layer, then end the layer BEFORE drawing the outer selection ring and row rules.
     if (savedRowState) CGContextRestoreGState(context);
-    if (drawsBlock) {
-        UIBezierPath *blockPath = [UIBezierPath bezierPathWithRoundedRect:blockRect cornerRadius:[StoryRowLayout blockRadius]];
-        if (isSelectedRow) {
-            UIBezierPath *ring = [UIBezierPath bezierPathWithRoundedRect:CGRectInset(blockRect, 1, 1)
-                                                            cornerRadius:MAX([StoryRowLayout blockRadius] - 1, 0)];
-            ring.lineWidth = 2;
-            [[StoryRowLayout selectionRingForSiteColor:siteColor] setStroke];
-            [ring stroke];
-        } else if ([rowLayout isEqualToString:@"card"] || isDuplex || ([rowLayout isEqualToString:@"tinted"] && [StoryRowLayout tintedIsFramed])) {
-            UIBezierPath *edge = [UIBezierPath bezierPathWithRoundedRect:CGRectInset(blockRect, 0.5, 0.5)
-                                                            cornerRadius:MAX([StoryRowLayout blockRadius] - 0.5, 0)];
-            edge.lineWidth = 1;
-            UIColor *strokeColor = [rowLayout isEqualToString:@"tinted"]
-                ? [siteColor colorWithAlphaComponent:0.35]
-                : [StoryRowLayout.strongRuleColor colorWithAlphaComponent:0.55];
-            [strokeColor setStroke];
-            [edge stroke];
-        }
+    if (drawsBlock && !isSelectedRow &&
+        ([rowLayout isEqualToString:@"card"] || isDuplex || ([rowLayout isEqualToString:@"tinted"] && [StoryRowLayout tintedIsFramed]))) {
+        UIBezierPath *edge = [UIBezierPath bezierPathWithRoundedRect:CGRectInset(blockRect, 0.5, 0.5)
+                                                        cornerRadius:MAX([StoryRowLayout blockRadius] - 0.5, 0)];
+        edge.lineWidth = 1;
+        UIColor *strokeColor = [rowLayout isEqualToString:@"tinted"]
+            ? [siteColor colorWithAlphaComponent:0.35]
+            : [StoryRowLayout.strongRuleColor colorWithAlphaComponent:0.55];
+        [strokeColor setStroke];
+        [edge stroke];
+    }
+    if (dimReadRow) {
+        CGContextEndTransparencyLayer(context);
+        CGContextRestoreGState(context);
+    }
+    if (drawsBlock && isSelectedRow) {
+        UIBezierPath *ring = [UIBezierPath bezierPathWithRoundedRect:CGRectInset(blockRect, 1, 1)
+                                                        cornerRadius:MAX([StoryRowLayout blockRadius] - 1, 0)];
+        ring.lineWidth = 2;
+        [[StoryRowLayout selectionRingForSiteColor:siteColor] setStroke];
+        [ring stroke];
     }
     NSString *separator = layoutActive ? [StoryRowLayout separator] : @"rule";
     if (!cell.hidesRowSeparator && ([separator isEqualToString:@"dashed"] || [separator isEqualToString:@"double"])) {
@@ -1382,7 +1402,7 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
             CGRect pillRect = [self nb_directionalRect:CGRectMake(x, pillY, pillWidth, pillHeight) within:r];
             CGContextRef context = UIGraphicsGetCurrentContext();
             CGContextSaveGState(context);
-            UIColor *pillFill = [siteColor colorWithAlphaComponent:0.14f * (cell.isRead ? [ReaderAppearance readOpacity] : 1.0f)];
+            UIColor *pillFill = [siteColor colorWithAlphaComponent:0.14f];
             [pillFill setFill];
             [[UIBezierPath bezierPathWithRoundedRect:pillRect cornerRadius:pillHeight / 2.0f] fill];
             CGContextRestoreGState(context);
@@ -1390,8 +1410,7 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
             CGFloat innerX = x + padH;
             if (siteIcon) {
                 CGRect iconRect = [self nb_directionalRect:CGRectMake(innerX, pillY + floor((pillHeight - iconSize) / 2.0f), iconSize, iconSize) within:r];
-                [siteIcon drawInRect:iconRect blendMode:0
-                               alpha:(cell.isRead ? [ReaderAppearance readAlphaFromFaded:0.25f] : 1.0f)];
+                [siteIcon drawInRect:iconRect blendMode:0 alpha:1.0f];
                 innerX += iconSpace;
             }
             CGRect textFrame = CGRectMake(innerX, pillY + floor((pillHeight - font.lineHeight) / 2.0f), textWidth, ceil(font.lineHeight));
@@ -1402,15 +1421,13 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
         }
         if (siteIcon) {
             CGRect iconRect = [self nb_directionalRect:CGRectMake(x, origin.y + 1, 13, 13) within:r];
-            [siteIcon drawInRect:iconRect blendMode:0
-                           alpha:(cell.isRead ? [ReaderAppearance readAlphaFromFaded:0.25f] : 1.0f)];
+            [siteIcon drawInRect:iconRect blendMode:0 alpha:1.0f];
             x += 18;
             width -= 18;
         } else {
             CGRect square = CGRectMake(x, origin.y + 3, 7, 7);
             CGContextRef context = UIGraphicsGetCurrentContext();
             CGContextSaveGState(context);
-            CGContextSetAlpha(context, cell.isRead ? [ReaderAppearance readAlphaFromFaded:0.4] : 1);
             [siteColor setFill];
             CGContextFillRect(context, [self nb_directionalRect:square within:r]);
             CGContextRestoreGState(context);
@@ -1424,8 +1441,7 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
             UIImage *siteIcon = [cell roundedSiteFaviconImage];
             if (siteIcon) {
                 CGRect iconRect = [self nb_directionalRect:CGRectMake(x, origin.y + floor((lineHeight - 4 - 14) / 2), 14, 14) within:r];
-                [siteIcon drawInRect:iconRect blendMode:0
-                               alpha:(cell.isRead ? [ReaderAppearance readAlphaFromFaded:0.25f] : 1.0f)];
+                [siteIcon drawInRect:iconRect blendMode:0 alpha:1.0f];
                 x += 19;
                 width -= 19;
             }
@@ -1451,12 +1467,10 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
     CGFloat fontSize = [cell fontDescriptorUsingPreferredSize:UIFontTextStyleCaption1].pointSize;
     CGFloat leading = [StoryRowLayout leadingWidthForFontSize:fontSize];
     CGFloat titleMiddle = titleY + titleFont.lineHeight * 0.95 / 2;
-    UIColor *readColor = StoryRowLayout.readMarkColor;
     CGContextSaveGState(context);
     if ([rowLayout isEqualToString:@"timeline"]) {
         CGFloat side = 32;
         CGFloat top = MIN(MAX(titleY - 22, 8), MAX(height - side - 6, 4));
-        CGContextSetAlpha(context, cell.isRead ? [ReaderAppearance readAlphaFromFaded:0.6] : 1);
         UIColor *avatarSurface = cell.rowBackgroundColor ?: ThemeManager.shared.storyListBackgroundColor;
         [[StoryRowLayout avatarColorForSiteColor:siteColor surface:avatarSurface] setFill];
         CGRect circle = leadingRect(12, top, side, side);
@@ -1466,12 +1480,10 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
         BOOL slim = [StoryRowLayout blockIsSlim];
         BOOL showEmblem = !slim && [ReaderAppearance isOn:@"st_siteicon"];
         CGFloat blockWidth = slim ? 6 : (showEmblem ? 40 : leading);
-        CGContextSetAlpha(context, cell.isRead ? [ReaderAppearance readAlphaFromFaded:0.3] : 1);
         [siteColor setFill];
         CGRect block = leadingRect(0, 0, blockWidth, height);
         CGContextFillRect(context, block);
         if (showEmblem) {
-            CGContextSetAlpha(context, cell.isRead ? [ReaderAppearance readAlphaFromFaded:0.6] : 1);
             CGRect tile = CGRectMake(CGRectGetMidX(block) - 11, CGRectGetMidY(block) - 11, 22, 22);
             [UIColor.whiteColor setFill];
             [[UIBezierPath bezierPathWithRoundedRect:tile cornerRadius:6] fill];
@@ -1496,7 +1508,7 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
             [StoryRowLayout.strongRuleColor setFill];
             CGContextFillRect(context, leadingRect(railX - 1, 0, 2, height));
         }
-        [(cell.isRead ? readColor : siteColor) setFill];
+        [siteColor setFill];
         [[UIBezierPath bezierPathWithOvalInRect:leadingRect(railX - 4.5, titleMiddle - 4.5, 9, 9)] fill];
 
         // FeedDetailTableCell.m: honor st_time for Dateline's clock while keeping the rail and bead visible,
@@ -1588,7 +1600,7 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
         CFTimeInterval faviconDrawStarted = [ReaderPerformance start];
         [siteIcon drawInRect:[self nb_directionalRect:CGRectMake(x, origin.y, 14.0, 14.0) within:r]
                    blendMode:0
-                       alpha:(cell.isRead ? [ReaderAppearance readAlphaFromFaded:0.25f] : 1.0f)];
+                       alpha:1.0f];
         if (faviconDrawStarted > 0) [ReaderPerformance finish:@"story.favicon.draw" since:faviconDrawStarted];
         x += 20;
         remaining -= 20;
@@ -1640,17 +1652,17 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
     if (showSite && showAuthor) namesWidth -= isChip ? 8 : gap;
     CGFloat siteLimit = showAuthor ? MAX(floor(namesWidth / 2), namesWidth - ceil(authorText.size.width)) : namesWidth;
     if (showSite && isChip) {
-        // Chip: the site is a filled pill in its own color, pale once the story is read.
+        // Chip: the site is a filled pill in its own color, dimmed uniformly with the whole read row.
         UIFont *chipFont = [UIFont fontWithName:@"WhitneySSm-Bold" size:round(regularFont.pointSize * 0.92 * 2) / 2] ?: strongFont;
         NSMutableParagraphStyle *chipStyle = [lineStyle mutableCopy];
         chipStyle.alignment = NSTextAlignmentCenter;
         UIColor *fill = [StoryRowLayout chipIsOutline]
-            ? [chipColor colorWithAlphaComponent:(cell.isRead ? 0.06 : 0.12)]
-            : [StoryRowLayout chipColorForSiteColor:chipColor read:cell.isRead];
+            ? [chipColor colorWithAlphaComponent:0.12]
+            : [StoryRowLayout chipColorForSiteColor:chipColor read:NO];
         UIColor *label = [StoryRowLayout chipIsOutline]
             ? chipInk
-            : [ReaderAppearance rowInkForColor:(cell.isRead ? chipInk : UIColor.whiteColor)
-                                          tone:@"black" read:cell.isRead background:fill];
+            : [ReaderAppearance rowInkForColor:UIColor.whiteColor
+                                          tone:@"black" read:NO background:fill];
         NSDictionary *chipAttributes = @{NSFontAttributeName: chipFont,
                                          NSForegroundColorAttributeName: label,
                                          NSParagraphStyleAttributeName: chipStyle};
@@ -1661,7 +1673,7 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
         [fill setFill];
         [chipPath fill];
         if ([StoryRowLayout chipIsOutline]) {
-            [[chipColor colorWithAlphaComponent:(cell.isRead ? 0.25 : 0.5)] setStroke];
+            [[chipColor colorWithAlphaComponent:0.5] setStroke];
             chipPath.lineWidth = 1;
             [chipPath stroke];
         }

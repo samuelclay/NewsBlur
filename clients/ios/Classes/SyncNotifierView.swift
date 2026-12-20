@@ -135,8 +135,20 @@ class SyncNotifierView: UIView {
     private var visibilityGeneration = 0
     
     private var lastSuperviewBounds: CGRect = .zero
+    private var lastTrailingAccessoryFrame: CGRect = .null
     // FeedsObjCViewController.m supplies the column because its navigation title view can be narrower.
     weak var horizontalLayoutView: UIView?
+    // SyncNotifierView.swift keeps the sync pill clear of a trailing top-bar control such as the Style button.
+    weak var trailingAccessoryView: UIView? {
+        didSet {
+            lastTrailingAccessoryFrame = .null
+            updateFrameInSuperview()
+        }
+    }
+    // SyncNotifierView.swift reserves this trailing space while a navigation bar control is not yet laid out.
+    var trailingReservedWidth: CGFloat = 0 {
+        didSet { updateFrameInSuperview() }
+    }
     // FeedsObjCViewController.m uses the navigation title's actual available space on iPad.
     weak var accountNameLabel: UILabel? {
         didSet {
@@ -406,18 +418,63 @@ class SyncNotifierView: UIView {
         return CGAffineTransform(translationX: nbIsRightToLeft ? -distance : distance, y: 0)
     }
 
+    private func measuredTrailingAccessoryFrame(in superview: UIView) -> CGRect? {
+        guard let accessory = trailingAccessoryView, !accessory.isHidden, accessory.alpha > 0,
+              !accessory.bounds.isEmpty else {
+            return nil
+        }
+        guard accessory.superview === superview ||
+              (accessory.window != nil && accessory.window === superview.window) else {
+            return nil
+        }
+        return superview.convert(accessory.bounds, from: accessory)
+    }
+
+    private func trailingAccessoryClearance(for accessoryFrame: CGRect, in superview: UIView) -> CGFloat {
+        let gap: CGFloat = 8
+        #if !targetEnvironment(macCatalyst)
+        if #available(iOS 26.0, *), trailingAccessoryView?.superview !== superview {
+            // SyncNotifierView.swift accounts for iOS 26/27 Liquid Glass's circular bezel around a 30pt nav bar button.
+            return gap + max(0, (44 - accessoryFrame.width) / 2)
+        }
+        #endif
+        return gap
+    }
+
     private func frameInSuperview(for size: CGSize) -> CGRect? {
         guard let superview = superview else { return nil }
 
+        let measuredAccessoryFrame = measuredTrailingAccessoryFrame(in: superview)
+        lastTrailingAccessoryFrame = measuredAccessoryFrame ?? .null
+
         if let accountNameLabel = accountNameLabel, accountNameLabel.superview === superview {
             // SyncNotifierView.swift shares only the account-name row, leaving unread counts below untouched.
-            // UIKit has already excluded the sidebar button from this title view's bounds.
+            // UIKit has already excluded navigation bar items from this title view's bounds; header subviews
+            // such as the Mac Style button are excluded explicitly via trailingAccessoryView.
             // SyncNotifierView.swift places the pill after the name in reading order, so it sits to the left of
             // the name in a right-to-left header.
             let rightToLeft = superview.nbIsRightToLeft
             let nameFrame = accountNameLabel.frame
-            let availableWidth = rightToLeft ? max(0, nameFrame.maxX - superview.bounds.minX - 4)
-                : max(0, superview.bounds.maxX - nameFrame.minX - 4)
+            var trailingLimit = rightToLeft ? superview.bounds.minX + 4 : superview.bounds.maxX - 4
+            if let accessoryFrame = measuredAccessoryFrame {
+                let clearance = trailingAccessoryClearance(for: accessoryFrame, in: superview)
+                if rightToLeft {
+                    if accessoryFrame.maxX < nameFrame.maxX {
+                        trailingLimit = max(trailingLimit, accessoryFrame.maxX + clearance)
+                    }
+                } else if accessoryFrame.minX > nameFrame.minX {
+                    trailingLimit = min(trailingLimit, accessoryFrame.minX - clearance)
+                }
+            } else if trailingReservedWidth > 0,
+                      trailingAccessoryView == nil || trailingAccessoryView?.superview === superview {
+                if rightToLeft {
+                    trailingLimit = max(trailingLimit, superview.bounds.minX + trailingReservedWidth)
+                } else {
+                    trailingLimit = min(trailingLimit, superview.bounds.maxX - trailingReservedWidth)
+                }
+            }
+            let availableWidth = rightToLeft ? max(0, nameFrame.maxX - trailingLimit)
+                : max(0, trailingLimit - nameFrame.minX)
             let nameWidth = accountNameLabel.intrinsicContentSize.width
             let gap: CGFloat = 8
             let showing = (isShowing || pendingShow) && !isPresentationSuppressed
@@ -440,11 +497,43 @@ class SyncNotifierView: UIView {
         }
 
         titleLabel.isHidden = false
-        let visibleFrame = visibleContentFrame(in: superview)
+        var visibleFrame = visibleContentFrame(in: superview)
+        let rightToLeft = superview.nbIsRightToLeft
+        var appliedAccessory = false
+        if let accessoryFrame = measuredAccessoryFrame {
+            let isOnTrailingSide = rightToLeft
+                ? (accessoryFrame.midX < visibleFrame.midX)
+                : (accessoryFrame.midX > visibleFrame.midX)
+            if isOnTrailingSide {
+                let clearance = trailingAccessoryClearance(for: accessoryFrame, in: superview)
+                if rightToLeft {
+                    let minTrailingX = accessoryFrame.maxX + clearance
+                    if minTrailingX > visibleFrame.minX {
+                        let delta = minTrailingX - visibleFrame.minX
+                        visibleFrame.origin.x = minTrailingX
+                        visibleFrame.size.width = max(0, visibleFrame.size.width - delta)
+                    }
+                } else {
+                    let maxTrailingX = accessoryFrame.minX - clearance
+                    if maxTrailingX < visibleFrame.maxX {
+                        visibleFrame.size.width = max(0, maxTrailingX - visibleFrame.minX)
+                    }
+                }
+                appliedAccessory = true
+            }
+        }
+        if !appliedAccessory && trailingReservedWidth > 0 {
+            if rightToLeft {
+                visibleFrame.origin.x += trailingReservedWidth
+                visibleFrame.size.width = max(0, visibleFrame.size.width - trailingReservedWidth)
+            } else {
+                visibleFrame.size.width = max(0, visibleFrame.size.width - trailingReservedWidth)
+            }
+        }
         let safeBounds = superview.bounds.inset(by: superview.safeAreaInsets)
         let width = min(size.width, visibleFrame.width)
         // SyncNotifierView.swift pins the overlay to the trailing edge, which is the left edge right to left.
-        let x = superview.nbIsRightToLeft ? visibleFrame.minX : max(visibleFrame.minX, visibleFrame.maxX - width)
+        let x = rightToLeft ? visibleFrame.minX : max(visibleFrame.minX, visibleFrame.maxX - width)
         let y = safeBounds.minY + (safeBounds.height - size.height) / 2
 
         return CGRect(x: x, y: y, width: width, height: size.height)
@@ -612,7 +701,8 @@ class SyncNotifierView: UIView {
 
         guard let superview = superview else { return }
 
-        if superview.bounds != lastSuperviewBounds {
+        let currentAccessoryFrame = measuredTrailingAccessoryFrame(in: superview) ?? .null
+        if superview.bounds != lastSuperviewBounds || currentAccessoryFrame != lastTrailingAccessoryFrame {
             lastSuperviewBounds = superview.bounds
             updateFrameInSuperview()
         }
@@ -623,6 +713,11 @@ class SyncNotifierView: UIView {
         if window != nil {
             updateFrameInSuperview()
             superview?.bringSubviewToFront(self)
+            if trailingAccessoryView != nil {
+                DispatchQueue.main.async { [weak self] in
+                    self?.updateFrameInSuperview()
+                }
+            }
             if pendingShow {
                 let duration = pendingShowDuration
                 pendingShow = false

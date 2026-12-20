@@ -116,10 +116,131 @@ struct ReaderAppearancePreset: Identifiable {
 
 typealias ReaderAppearanceStyle = ReaderAppearancePreset
 
+/// Active feed, folder, or special view scope for per-feed/folder style and layout overrides.
+struct ReaderAppearanceScope: Equatable {
+    let feedId: String
+    let name: String
+    let kind: String // "feed", "folder", or "view"
+}
+
+extension StoriesCollection {
+    /// Canonical `view_settings` feed_id, crisp display name, and kind ("feed", "folder", or "view"),
+    /// matching Web & Android identically. Returns `nil` for Dashboard or when no feed/folder is active.
+    var readerAppearanceScope: ReaderAppearanceScope? {
+        if isDashboard || activeFolder == "dashboard" || appDelegate?.detailViewController?.storyTitlesInDashboard == true {
+            return nil
+        }
+
+        let folder = activeFolder?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        if folder == "saved_searches" {
+            return nil
+        }
+
+        if isSavedView || folder == "saved_stories" {
+            let tag = activeSavedStoryTag?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            if !tag.isEmpty {
+                return ReaderAppearanceScope(feedId: "starred:\(tag)", name: tag, kind: "view")
+            }
+            if let feedDict = activeFeed {
+                let feedTag = (feedDict["tag"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                if !feedTag.isEmpty {
+                    return ReaderAppearanceScope(feedId: "starred:\(feedTag)", name: feedTag, kind: "view")
+                }
+                if let rawId = feedDict["id"].map({ "\($0)" }), rawId.hasPrefix("saved:") {
+                    let stripped = String(rawId.dropFirst("saved:".count)).trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !stripped.isEmpty {
+                        return ReaderAppearanceScope(feedId: "starred:\(stripped)", name: stripped, kind: "view")
+                    }
+                }
+            }
+            return ReaderAppearanceScope(feedId: "starred", name: NBLocalization.text("Saved"), kind: "view")
+        }
+
+        if isReadView || folder == "read_stories" {
+            return ReaderAppearanceScope(feedId: "read", name: NBLocalization.text("Read"), kind: "view")
+        }
+
+        if isDailyBriefing || folder == "daily_briefing" {
+            return ReaderAppearanceScope(feedId: "river:daily-briefing", name: NBLocalization.text("Briefing"), kind: "view")
+        }
+
+        if isTrending || folder.hasPrefix("trending:") {
+            let canonical = folder.hasPrefix("trending:") ? folder : "trending:\(folder)"
+            return ReaderAppearanceScope(feedId: canonical, name: NBLocalization.text("Trending"), kind: "view")
+        }
+
+        if isRiverView || isSocialRiverView || (activeFeed == nil && !folder.isEmpty) {
+            switch folder {
+            case "everything":
+                return ReaderAppearanceScope(feedId: "river:", name: NBLocalization.text("All Stories"), kind: "view")
+            case "infrequent":
+                return ReaderAppearanceScope(feedId: "river:infrequent", name: NBLocalization.text("Infrequent"), kind: "view")
+            case "river_blurblogs":
+                return ReaderAppearanceScope(feedId: "river:blurblogs", name: NBLocalization.text("Shared"), kind: "view")
+            case "river_global":
+                return ReaderAppearanceScope(feedId: "river:global", name: NBLocalization.text("Global"), kind: "view")
+            case "widget_stories":
+                return ReaderAppearanceScope(feedId: "river:widget_stories", name: NBLocalization.text("Widget Stories"), kind: "view")
+            case "notifications":
+                return ReaderAppearanceScope(feedId: "river:notifications", name: NBLocalization.text("Notifications"), kind: "view")
+            case "":
+                return nil
+            default:
+                let leaf = folder.components(separatedBy: " ▸ ").last?.trimmingCharacters(in: .whitespacesAndNewlines) ?? folder
+                guard !leaf.isEmpty else { return nil }
+                return ReaderAppearanceScope(feedId: "river:\(leaf)", name: leaf, kind: "folder")
+            }
+        }
+
+        if isSocialView, let feedDict = activeFeed {
+            let rawId = (feedDict["id"] ?? feedDict["user_id"]).map { "\($0)" }?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            let cleanedId = rawId.components(separatedBy: "?").first ?? rawId
+            guard !cleanedId.isEmpty, cleanedId != "(null)" else { return nil }
+            let canonical = cleanedId.hasPrefix("social:") ? cleanedId : "social:\(cleanedId)"
+            let rawName = (feedDict["feed_title"] as? String) ?? (feedDict["username"] as? String) ?? ""
+            let name = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
+            return ReaderAppearanceScope(feedId: canonical, name: name.isEmpty ? NBLocalization.text("Shared") : name, kind: "feed")
+        }
+
+        if let feedDict = activeFeed {
+            let rawId = feedDict["id"].map { "\($0)" }?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            let cleanedId = rawId.components(separatedBy: "?").first ?? rawId
+            guard !cleanedId.isEmpty, cleanedId != "(null)" else { return nil }
+            if cleanedId.hasPrefix("saved:") {
+                let tag = ((feedDict["tag"] as? String) ?? String(cleanedId.dropFirst("saved:".count))).trimmingCharacters(in: .whitespacesAndNewlines)
+                if !tag.isEmpty {
+                    return ReaderAppearanceScope(feedId: "starred:\(tag)", name: tag, kind: "view")
+                }
+                return ReaderAppearanceScope(feedId: "starred", name: NBLocalization.text("Saved"), kind: "view")
+            }
+            if cleanedId.hasPrefix("social:") {
+                let rawName = (feedDict["feed_title"] as? String) ?? (feedDict["username"] as? String) ?? ""
+                let name = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
+                return ReaderAppearanceScope(feedId: cleanedId, name: name.isEmpty ? NBLocalization.text("Shared") : name, kind: "feed")
+            }
+            let rawName = (feedDict["feed_title"] as? String) ?? ""
+            let name = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
+            return ReaderAppearanceScope(feedId: cleanedId, name: name.isEmpty ? NBLocalization.text("Feed") : name, kind: "feed")
+        }
+
+        return nil
+    }
+
+    @objc var viewSettingsFeedId: String? {
+        readerAppearanceScope?.feedId
+    }
+}
+
 @objcMembers
 class ReaderAppearance: NSObject {
     /// Posted after any style choice changes. The object is the changed key, or nil for a style/variant/reset.
     static let didChangeNotification = Notification.Name("ReaderAppearanceDidChange")
+    /// Posted whenever the active feed/folder/view scope changes (even if the effective style did not change).
+    static let scopeDidChangeNotification = Notification.Name("ReaderAppearanceScopeDidChange")
+    /// Notification object key posted on `didChangeNotification` when switching feeds changes the effective style.
+    static let scopeChangeKey = "__nb_scope_change__"
+    static let viewSettingsCacheKey = "nb_view_settings_cache"
+    static let pinnedCustomizeKeysDefaultsKey = "nb_pinned_customize_keys"
 
     // MARK: - Keys shared with older settings
 
@@ -263,6 +384,24 @@ class ReaderAppearance: NSObject {
     private static var cacheGeneration: UInt64 = 0
     private static var cachedValues: [String: String] = [:]
     private static var cachedFonts: [String: UIFont] = [:]
+    private static var cachedViewSettingsMap: [String: [String: String]]?
+    private static var cachedPinnedKeysMap: [String: Set<String>]?
+    private static var _activeScopeOverride: ReaderAppearanceScope?
+    private static var _cachedActiveScope: ReaderAppearanceScope?
+    private static var _lastNotifiedScope: ReaderAppearanceScope?
+    private static var _lastNotifiedEffectiveStyleSignature: String?
+    private static var _scopeNotificationScheduled = false
+
+    private static let viewSettingsSyncLock = NSLock()
+    private static var pendingViewSettingWrites: [String: Int] = [:]
+    private static var settledViewSettingAt: [String: Int] = [:]
+    private static var viewSettingProfileSerial = 0
+    private static var viewSettingSession = UUID()
+
+    /// Test hook to intercept `/profile/set_view_setting` and `/profile/clear_view_setting` POSTs.
+    /// In XCTest runs when nil, network writes gracefully no-op so unit tests never hit live servers.
+    static var viewSettingPoster: ((_ path: String, _ params: [String: String], _ completion: @escaping (Bool) -> Void) -> Void)?
+
     private static let defaultsObserver: NSObjectProtocol = NotificationCenter.default.addObserver(
         forName: UserDefaults.didChangeNotification,
         object: UserDefaults.standard,
@@ -276,7 +415,857 @@ class ReaderAppearance: NSObject {
         cacheGeneration &+= 1
         cachedValues.removeAll(keepingCapacity: true)
         cachedFonts.removeAll(keepingCapacity: true)
+        cachedViewSettingsMap = nil
+        cachedPinnedKeysMap = nil
         cacheLock.unlock()
+    }
+
+    // MARK: - Active Feed/Folder Scope & `view_settings` Sync
+
+    /// Optional test override for the active feed/folder/view scope (avoids needing full UIKit appDelegate).
+    static var activeScopeOverride: ReaderAppearanceScope? {
+        get {
+            cacheLock.lock()
+            defer { cacheLock.unlock() }
+            return _activeScopeOverride
+        }
+        set {
+            cacheLock.lock()
+            _activeScopeOverride = newValue
+            cacheGeneration &+= 1
+            cachedValues.removeAll(keepingCapacity: true)
+            cachedFonts.removeAll(keepingCapacity: true)
+            cacheLock.unlock()
+        }
+    }
+
+    /// Thread-safe active feed/folder/view scope used for per-feed/folder style & layout overrides.
+    static var activeScope: ReaderAppearanceScope? {
+        cacheLock.lock()
+        let overrideScope = _activeScopeOverride
+        let cached = _cachedActiveScope
+        cacheLock.unlock()
+        return overrideScope ?? cached
+    }
+
+    private static func effectiveStyleSignature() -> String {
+        let areas: [ReaderAppearanceArea] = [.titles, .magazine, .grid, .detail]
+        return areas.map { area in
+            if let ov = styleOverride(for: area) {
+                return "\(area.rawValue):\(ov.style.name):\(ov.variant.id)"
+            }
+            return "\(area.rawValue):global"
+        }.joined(separator: "|")
+    }
+
+    /// Updates the cached active scope directly, invalidating appearance caches and notifying observers when changed.
+    @objc(syncActiveScopeWithFeedId:name:kind:)
+    static func syncActiveScope(feedId: String?, name: String?, kind: String?) {
+        let newScope: ReaderAppearanceScope?
+        if let feedId = feedId?.trimmingCharacters(in: .whitespacesAndNewlines), !feedId.isEmpty {
+            let cleanName = name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            let cleanKind = kind?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "view"
+            newScope = ReaderAppearanceScope(
+                feedId: feedId,
+                name: cleanName.isEmpty ? feedId : cleanName,
+                kind: cleanKind.isEmpty ? "view" : cleanKind
+            )
+        } else {
+            newScope = nil
+        }
+
+        cacheLock.lock()
+        let scopeChanged = _cachedActiveScope != newScope
+        if scopeChanged {
+            _cachedActiveScope = newScope
+            cacheGeneration &+= 1
+            cachedValues.removeAll(keepingCapacity: true)
+            cachedFonts.removeAll(keepingCapacity: true)
+        }
+        cacheLock.unlock()
+
+        flushPendingScopeNotifications()
+    }
+
+    /// Reads the live `NewsBlurAppDelegate.shared.storiesCollection` scope and syncs it thread-safely.
+    @objc static func refreshActiveScope() {
+        let work = {
+            let scope = NewsBlurAppDelegate.shared()?.storiesCollection?.readerAppearanceScope
+            syncActiveScope(feedId: scope?.feedId, name: scope?.name, kind: scope?.kind)
+        }
+        if Thread.isMainThread {
+            work()
+        } else {
+            DispatchQueue.main.async(execute: work)
+        }
+    }
+
+    /// Called from `StoriesCollection` setters to keep `_cachedActiveScope` synchronously accurate without
+    /// firing intermediate UI reloads mid-transition; schedules a coalesced flush on the next runloop turn.
+    @objc(updateActiveScopeQuietlyFromCollection:)
+    static func updateActiveScopeQuietly(from collection: StoriesCollection) {
+        guard let mainCollection = collection.appDelegate?.storiesCollection ?? NewsBlurAppDelegate.shared()?.storiesCollection,
+              collection === mainCollection else {
+            return
+        }
+        let newScope = collection.readerAppearanceScope
+        var shouldSchedule = false
+        cacheLock.lock()
+        if _cachedActiveScope != newScope {
+            _cachedActiveScope = newScope
+            cacheGeneration &+= 1
+            cachedValues.removeAll(keepingCapacity: true)
+            cachedFonts.removeAll(keepingCapacity: true)
+            if !_scopeNotificationScheduled {
+                _scopeNotificationScheduled = true
+                shouldSchedule = true
+            }
+        }
+        cacheLock.unlock()
+
+        if shouldSchedule {
+            DispatchQueue.main.async {
+                flushPendingScopeNotifications()
+            }
+        }
+    }
+
+    private static func flushPendingScopeNotifications() {
+        let newSignature = effectiveStyleSignature()
+        cacheLock.lock()
+        _scopeNotificationScheduled = false
+        let currentScope = _activeScopeOverride ?? _cachedActiveScope
+        let scopeChanged = _lastNotifiedScope != currentScope
+        let styleChanged = (_lastNotifiedEffectiveStyleSignature != nil) && (_lastNotifiedEffectiveStyleSignature != newSignature)
+        _lastNotifiedScope = currentScope
+        _lastNotifiedEffectiveStyleSignature = newSignature
+        cacheLock.unlock()
+
+        guard scopeChanged || styleChanged else { return }
+        let postNotifications = {
+            if scopeChanged {
+                NotificationCenter.default.post(name: scopeDidChangeNotification, object: nil)
+            }
+            if styleChanged {
+                NotificationCenter.default.post(name: didChangeNotification, object: scopeChangeKey)
+            }
+            if Thread.isMainThread {
+                MainActor.assumeIsolated {
+                    ReaderStyleButton.refreshValues()
+                }
+            }
+        }
+        if Thread.isMainThread {
+            postNotifications()
+        } else {
+            DispatchQueue.main.async(execute: postNotifications)
+        }
+    }
+
+    /// Returns a monotonically increasing request serial before `/reader/feeds` starts (FeedsObjCViewController.m).
+    @objc static func profileRequestStarted() -> Int {
+        viewSettingsSyncLock.lock()
+        defer { viewSettingsSyncLock.unlock() }
+        viewSettingProfileSerial += 1
+        return viewSettingProfileSerial
+    }
+
+    /// Clears synced account view_settings and in-flight write serials on logout or account switch.
+    @objc static func resetForAccountChange() {
+        viewSettingsSyncLock.lock()
+        viewSettingSession = UUID()
+        pendingViewSettingWrites.removeAll()
+        settledViewSettingAt.removeAll()
+        viewSettingsSyncLock.unlock()
+
+        defaults.removeObject(forKey: viewSettingsCacheKey)
+        cacheLock.lock()
+        _cachedActiveScope = nil
+        _lastNotifiedScope = nil
+        _lastNotifiedEffectiveStyleSignature = nil
+        cacheGeneration &+= 1
+        cachedValues.removeAll(keepingCapacity: true)
+        cachedFonts.removeAll(keepingCapacity: true)
+        cachedViewSettingsMap = nil
+        cacheLock.unlock()
+    }
+
+    /// Resets in-memory view_settings sync tracking for isolated unit tests.
+    static func resetViewSettingSyncStateForTests() {
+        viewSettingsSyncLock.lock()
+        viewSettingSession = UUID()
+        pendingViewSettingWrites.removeAll()
+        settledViewSettingAt.removeAll()
+        viewSettingProfileSerial = 0
+        viewSettingsSyncLock.unlock()
+
+        cacheLock.lock()
+        _activeScopeOverride = nil
+        _cachedActiveScope = nil
+        _lastNotifiedScope = nil
+        _lastNotifiedEffectiveStyleSignature = nil
+        _scopeNotificationScheduled = false
+        cacheGeneration &+= 1
+        cachedValues.removeAll(keepingCapacity: true)
+        cachedFonts.removeAll(keepingCapacity: true)
+        cachedViewSettingsMap = nil
+        cachedPinnedKeysMap = nil
+        cacheLock.unlock()
+    }
+
+    private static func holdsViewSetting(feedId: String, group: String, againstRequest serial: Int?) -> Bool {
+        let token = "\(feedId)|\(group)"
+        viewSettingsSyncLock.lock()
+        defer { viewSettingsSyncLock.unlock() }
+        if pendingViewSettingWrites[token] != nil { return true }
+        guard let settled = settledViewSettingAt[token] else { return false }
+        guard let serial else { return true }
+        return serial <= settled
+    }
+
+    private static func beginViewSettingWrite(feedId: String, group: String) -> UUID {
+        let token = "\(feedId)|\(group)"
+        viewSettingsSyncLock.lock()
+        defer { viewSettingsSyncLock.unlock() }
+        pendingViewSettingWrites[token, default: 0] += 1
+        return viewSettingSession
+    }
+
+    private static func finishViewSettingWrite(feedId: String, group: String, session: UUID) {
+        let token = "\(feedId)|\(group)"
+        viewSettingsSyncLock.lock()
+        defer { viewSettingsSyncLock.unlock() }
+        guard viewSettingSession == session else { return }
+        if let count = pendingViewSettingWrites[token], count > 1 {
+            pendingViewSettingWrites[token] = count - 1
+        } else {
+            pendingViewSettingWrites.removeValue(forKey: token)
+        }
+        settledViewSettingAt[token] = viewSettingProfileSerial
+    }
+
+    private static func normalizeViewSettings(_ raw: Any?) -> [String: [String: String]]? {
+        guard let raw, !(raw is NSNull) else { return nil }
+        let dict: [AnyHashable: Any]?
+        if let existing = raw as? [AnyHashable: Any] {
+            dict = existing
+        } else if let str = raw as? String,
+                  let data = str.data(using: .utf8),
+                  let parsed = try? JSONSerialization.jsonObject(with: data) as? [AnyHashable: Any] {
+            dict = parsed
+        } else {
+            return nil
+        }
+        guard let dict else { return nil }
+        var result: [String: [String: String]] = [:]
+        for (rawFeedId, rawValue) in dict {
+            let feedId = "\(rawFeedId)"
+            if let str = rawValue as? String {
+                result[feedId] = ["v": str]
+            } else if let entry = rawValue as? [AnyHashable: Any] {
+                var cleanEntry: [String: String] = [:]
+                for (k, v) in entry where !(v is NSNull) {
+                    let strVal = "\(v)".trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !strVal.isEmpty {
+                        cleanEntry["\(k)"] = strVal
+                    }
+                }
+                if !cleanEntry.isEmpty {
+                    result[feedId] = cleanEntry
+                }
+            }
+        }
+        return result
+    }
+
+    static func cachedViewSettings() -> [String: [String: String]] {
+        _ = defaultsObserver
+        cacheLock.lock()
+        if let cached = cachedViewSettingsMap {
+            cacheLock.unlock()
+            return cached
+        }
+        let generation = cacheGeneration
+        cacheLock.unlock()
+
+        var parsed: [String: [String: String]] = [:]
+        if let data = defaults.data(forKey: viewSettingsCacheKey),
+           let json = try? JSONSerialization.jsonObject(with: data),
+           let normalized = normalizeViewSettings(json) {
+            parsed = normalized
+        } else if let raw = defaults.object(forKey: viewSettingsCacheKey),
+                  let normalized = normalizeViewSettings(raw) {
+            parsed = normalized
+        }
+
+        cacheLock.lock()
+        if cacheGeneration == generation {
+            cachedViewSettingsMap = parsed
+        }
+        cacheLock.unlock()
+        return parsed
+    }
+
+    private static func persistViewSettings(_ map: [String: [String: String]]) {
+        if map.isEmpty {
+            defaults.removeObject(forKey: viewSettingsCacheKey)
+        } else if let data = try? JSONSerialization.data(withJSONObject: map, options: [.sortedKeys]) {
+            defaults.set(data, forKey: viewSettingsCacheKey)
+        }
+        cacheLock.lock()
+        cacheGeneration &+= 1
+        cachedValues.removeAll(keepingCapacity: true)
+        cachedFonts.removeAll(keepingCapacity: true)
+        cachedViewSettingsMap = map
+        cacheLock.unlock()
+
+        if let appDelegate = NewsBlurAppDelegate.shared(),
+           var profile = appDelegate.dictUserProfile, !profile.isEmpty {
+            profile["view_settings"] = map
+            appDelegate.dictUserProfile = profile
+        }
+    }
+
+    private static func postViewSetting(path: String, params: [String: String], completion: @escaping (Bool) -> Void) {
+        if let poster = viewSettingPoster {
+            poster(path, params, completion)
+            return
+        }
+        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil {
+            completion(true)
+            return
+        }
+        guard let appDelegate = NewsBlurAppDelegate.shared() else {
+            completion(false)
+            return
+        }
+        let rawBase = appDelegate.url ?? ""
+        let baseURL = rawBase.isEmpty ? "https://www.newsblur.com" : rawBase
+        let url = "\(baseURL)\(path)"
+        appDelegate.post(url, parameters: params, success: { _, _ in
+            completion(true)
+        }, failure: { _, error in
+            NSLog("ReaderAppearance: failed %@ (%@): %@", path, params["feed_id"] ?? "",
+                  (error as NSError?) ?? NSError(domain: NSURLErrorDomain, code: NSURLErrorUnknown))
+            completion(false)
+        })
+    }
+
+    /// Maps a canonical `view_settings` `feed_id` back to its primary iOS `storyTitlesPositionKey`.
+    static func primaryStoryTitlesPositionKey(forFeedId feedId: String) -> String {
+        if feedId == "river:" { return "folder:everything:story_titles_position" }
+        if feedId == "river:infrequent" { return "folder:infrequent:story_titles_position" }
+        if feedId == "river:blurblogs" { return "folder:river_blurblogs:story_titles_position" }
+        if feedId == "river:global" { return "folder:river_global:story_titles_position" }
+        if feedId == "river:daily-briefing" { return "folder:daily_briefing:story_titles_position" }
+        if feedId == "river:widget_stories" { return "folder:widget_stories:story_titles_position" }
+        if feedId == "river:notifications" { return "folder:notifications:story_titles_position" }
+        if feedId.hasPrefix("river:") {
+            let folderName = String(feedId.dropFirst("river:".count))
+            return "folder:\(folderName):story_titles_position"
+        }
+        if feedId == "starred" { return "folder:saved_stories:story_titles_position" }
+        if feedId.hasPrefix("starred:") {
+            let tag = String(feedId.dropFirst("starred:".count))
+            return "saved:\(tag):story_titles_position"
+        }
+        if feedId == "read" { return "folder:read_stories:story_titles_position" }
+        if feedId.hasPrefix("trending:") { return "folder:\(feedId):story_titles_position" }
+        return "\(feedId):story_titles_position"
+    }
+
+    private static func allStoryTitlesPositionKeys(forFeedId feedId: String) -> [String] {
+        var keys = [primaryStoryTitlesPositionKey(forFeedId: feedId)]
+        if feedId.hasPrefix("river:") {
+            let leaf = String(feedId.dropFirst("river:".count))
+            if !leaf.isEmpty,
+               let folders = NewsBlurAppDelegate.shared()?.dictFoldersArray as? [String] {
+                for folder in folders where folder.contains(" ▸ ") {
+                    if folder.components(separatedBy: " ▸ ").last == leaf {
+                        let nestedKey = "folder:\(folder):story_titles_position"
+                        if !keys.contains(nestedKey) {
+                            keys.append(nestedKey)
+                        }
+                    }
+                }
+            }
+        }
+        return keys
+    }
+
+    /// Returns the `storyTitlesPositionKey` for the currently active feed/folder scope.
+    static func activeStoryTitlesPositionKey() -> String? {
+        if let overrideScope = activeScopeOverride {
+            return primaryStoryTitlesPositionKey(forFeedId: overrideScope.feedId)
+        }
+        if Thread.isMainThread,
+           let collection = NewsBlurAppDelegate.shared()?.storiesCollection,
+           collection.readerAppearanceScope != nil,
+           let key = collection.storyTitlesPositionKey,
+           !key.isEmpty, !key.contains("(null)") {
+            return key
+        }
+        guard let scope = activeScope else { return nil }
+        return primaryStoryTitlesPositionKey(forFeedId: scope.feedId)
+    }
+
+    static func storedServerLayout(forFeedId feedId: String) -> String? {
+        cachedViewSettings()[feedId]?["l"]
+    }
+
+    /// Maps a server `"l"` layout override (`"full"`, `"split"`, `"list"`, `"magazine"`, `"grid"`)
+    /// to an iOS `storyTitlesPositionKey` value while preserving existing `"titles_on_top"`/`"titles_on_bottom"`.
+    static func positionValue(forServerLayout serverLayout: String, existingPosition: String?, compactPhone: Bool) -> String? {
+        switch serverLayout {
+        case "grid":
+            return DetailViewController.LayoutValue.grid
+        case "magazine":
+            return DetailViewController.LayoutValue.magazine
+        case "list":
+            return compactPhone ? DetailViewController.LayoutValue.left : DetailViewController.LayoutValue.list
+        case "split", "full":
+            if existingPosition == DetailViewController.LayoutValue.top ||
+               existingPosition == DetailViewController.LayoutValue.bottom {
+                return existingPosition
+            }
+            return DetailViewController.LayoutValue.left
+        default:
+            return nil
+        }
+    }
+
+    /// Maps an iOS `storyTitlesPositionKey` value to a server `"l"` layout string.
+    static func serverLayout(forPositionValue positionValue: String, compactPhone: Bool) -> String {
+        switch positionValue {
+        case DetailViewController.LayoutValue.grid: return "grid"
+        case DetailViewController.LayoutValue.magazine: return "magazine"
+        case DetailViewController.LayoutValue.list: return "list"
+        default: return compactPhone ? "list" : "split"
+        }
+    }
+
+    /// Adopts `user_profile.view_settings` from `/reader/feeds` (FeedsObjCViewController.m),
+    /// respecting in-flight write serials so stale responses never clobber recent taps.
+    @objc(syncFromUserProfile:)
+    static func syncFromUserProfile(_ userProfile: [AnyHashable: Any]?) {
+        syncFromUserProfile(userProfile, requestSerialValue: nil)
+    }
+
+    @objc(syncFromUserProfile:requestSerial:)
+    static func syncFromUserProfile(_ userProfile: [AnyHashable: Any]?, requestSerial: Int) {
+        syncFromUserProfile(userProfile, requestSerialValue: requestSerial)
+    }
+
+    static func syncFromUserProfile(_ userProfile: [AnyHashable: Any]?, requestSerialValue requestSerial: Int?) {
+        guard let userProfile,
+              let rawViewSettings = userProfile["view_settings"],
+              let serverMap = normalizeViewSettings(rawViewSettings) else {
+            return
+        }
+
+        let previous = cachedViewSettings()
+        let groups: [(group: String, keys: [String])] = [
+            ("layout", ["l"]),
+            ("style_titles", ["st", "stv"]),
+            ("style_magazine", ["sm", "smv"]),
+            ("style_grid", ["sg", "sgv"]),
+            ("style_detail", ["sd", "sdv"]),
+        ]
+
+        var merged = serverMap
+        let allFeedIds = Set(previous.keys).union(serverMap.keys)
+        for feedId in allFeedIds {
+            var entry = merged[feedId] ?? [:]
+            let localEntry = previous[feedId] ?? [:]
+            for item in groups {
+                if holdsViewSetting(feedId: feedId, group: item.group, againstRequest: requestSerial) {
+                    for k in item.keys {
+                        if let localVal = localEntry[k] {
+                            entry[k] = localVal
+                        } else {
+                            entry.removeValue(forKey: k)
+                        }
+                    }
+                }
+            }
+            if entry.isEmpty {
+                merged.removeValue(forKey: feedId)
+            } else {
+                merged[feedId] = entry
+            }
+        }
+
+        let beforeSig = effectiveStyleSignature()
+        persistViewSettings(merged)
+
+        // Adopt server `"l"` layout overrides into each feed/folder's `storyTitlesPositionKey`.
+        let compactPhone: Bool
+        if Thread.isMainThread {
+            if #available(iOS 16.0, *) {
+                compactPhone = MainActor.assumeIsolated { ReaderTitlesViewMode.isCompactPhone }
+            } else {
+                compactPhone = UIDevice.current.userInterfaceIdiom == .phone
+            }
+        } else {
+            compactPhone = UIDevice.current.userInterfaceIdiom == .phone
+        }
+
+        for feedId in allFeedIds {
+            if holdsViewSetting(feedId: feedId, group: "layout", againstRequest: requestSerial) {
+                continue
+            }
+            let newLayout = merged[feedId]?["l"]
+            let oldLayout = previous[feedId]?["l"]
+            let posKeys = allStoryTitlesPositionKeys(forFeedId: feedId)
+            if let newLayout {
+                for posKey in posKeys {
+                    let existing = defaults.string(forKey: posKey)
+                    if let target = positionValue(forServerLayout: newLayout, existingPosition: existing, compactPhone: compactPhone),
+                       existing != target {
+                        defaults.set(target, forKey: posKey)
+                    }
+                }
+            } else if oldLayout != nil {
+                for posKey in posKeys where defaults.object(forKey: posKey) != nil {
+                    defaults.removeObject(forKey: posKey)
+                }
+            }
+        }
+
+        let afterSig = effectiveStyleSignature()
+        if beforeSig != afterSig {
+            let postChange = {
+                NotificationCenter.default.post(name: didChangeNotification, object: scopeChangeKey)
+                if Thread.isMainThread {
+                    MainActor.assumeIsolated { ReaderStyleButton.refreshValues() }
+                }
+            }
+            if Thread.isMainThread {
+                postChange()
+            } else {
+                DispatchQueue.main.async(execute: postChange)
+            }
+        }
+    }
+
+    /// Saves a layout override for `feedId` locally in `nb_view_settings_cache` and posts `/profile/set_view_setting`.
+    /// On compact iPhone when choosing `"list"`, follows Web's `should_save_mobile_layout` rule: only sends `"list"`
+    /// if the stored server layout (or previous local layout) was `"magazine"` or `"grid"`, preserving desktop `"split"`.
+    static func saveLayoutOverride(serverLayout: String, feedId: String, compactPhone: Bool, previousPositionValue: String? = nil) {
+        guard !feedId.isEmpty else { return }
+        if compactPhone && serverLayout == "list" {
+            let stored = storedServerLayout(forFeedId: feedId)
+            let wasMagOrGrid: Bool
+            if let stored {
+                wasMagOrGrid = (stored == "magazine" || stored == "grid")
+            } else {
+                let globalPos = defaults.string(forKey: "story_titles_position") ?? DetailViewController.LayoutValue.left
+                let prev = previousPositionValue ?? globalPos
+                wasMagOrGrid = (prev == DetailViewController.LayoutValue.magazine || prev == DetailViewController.LayoutValue.grid)
+            }
+            guard wasMagOrGrid else { return }
+        }
+
+        var map = cachedViewSettings()
+        var entry = map[feedId] ?? [:]
+        entry["l"] = serverLayout
+        map[feedId] = entry
+        persistViewSettings(map)
+
+        let session = beginViewSettingWrite(feedId: feedId, group: "layout")
+        postViewSetting(
+            path: "/profile/set_view_setting",
+            params: ["feed_id": feedId, "feed_layout_setting": serverLayout]
+        ) { _ in
+            finishViewSettingWrite(feedId: feedId, group: "layout", session: session)
+        }
+    }
+
+    /// Convenience helper for ObjC/Swift layout pickers that write `storyTitlesPositionKey`.
+    @objc(syncLayoutOverrideForActiveFeedPosition:compactPhone:previousPosition:)
+    static func syncLayoutOverrideForActiveFeed(positionValue: String, compactPhone: Bool, previousPositionValue: String?) {
+        guard let feedId = activeScope?.feedId else { return }
+        let layout = serverLayout(forPositionValue: positionValue, compactPhone: compactPhone)
+        saveLayoutOverride(serverLayout: layout, feedId: feedId, compactPhone: compactPhone, previousPositionValue: previousPositionValue)
+    }
+
+    /// Clears the layout override for `feedId` locally in `nb_view_settings_cache` and posts `/profile/clear_view_setting`.
+    static func clearLayoutOverride(feedId: String) {
+        guard !feedId.isEmpty else { return }
+        var map = cachedViewSettings()
+        if var entry = map[feedId] {
+            entry.removeValue(forKey: "l")
+            if entry.isEmpty {
+                map.removeValue(forKey: feedId)
+            } else {
+                map[feedId] = entry
+            }
+            persistViewSettings(map)
+        }
+
+        let session = beginViewSettingWrite(feedId: feedId, group: "layout")
+        postViewSetting(
+            path: "/profile/clear_view_setting",
+            params: ["feed_id": feedId, "view_setting_type": "layout"]
+        ) { _ in
+            finishViewSettingWrite(feedId: feedId, group: "layout", session: session)
+        }
+    }
+
+    // MARK: - Per-Feed/Folder Style Overrides & Baseline-Delta Resolution
+
+    private struct StyleViewSettingSpec {
+        let styleShortKey: String
+        let variantShortKey: String
+        let postStyleKey: String
+        let postVariantKey: String
+        let clearType: String
+    }
+
+    private static func styleViewSettingSpec(for area: ReaderAppearanceArea) -> StyleViewSettingSpec? {
+        switch area {
+        case .feeds:
+            return nil
+        case .titles:
+            return StyleViewSettingSpec(styleShortKey: "st", variantShortKey: "stv",
+                                        postStyleKey: "feed_style_titles_setting",
+                                        postVariantKey: "feed_style_titles_variant_setting",
+                                        clearType: "style_titles")
+        case .magazine:
+            return StyleViewSettingSpec(styleShortKey: "sm", variantShortKey: "smv",
+                                        postStyleKey: "feed_style_magazine_setting",
+                                        postVariantKey: "feed_style_magazine_variant_setting",
+                                        clearType: "style_magazine")
+        case .grid:
+            return StyleViewSettingSpec(styleShortKey: "sg", variantShortKey: "sgv",
+                                        postStyleKey: "feed_style_grid_setting",
+                                        postVariantKey: "feed_style_grid_variant_setting",
+                                        clearType: "style_grid")
+        case .detail:
+            return StyleViewSettingSpec(styleShortKey: "sd", variantShortKey: "sdv",
+                                        postStyleKey: "feed_style_detail_setting",
+                                        postVariantKey: "feed_style_detail_variant_setting",
+                                        clearType: "style_detail")
+        }
+    }
+
+    private static func areaStorageKey(_ area: ReaderAppearanceArea) -> String {
+        switch area {
+        case .feeds: return "feeds"
+        case .titles: return "titles"
+        case .magazine: return "magazine"
+        case .grid: return "grid"
+        case .detail: return "detail"
+        }
+    }
+
+    /// Style-internal keys not exposed in the Customize UI. When a per-feed style override is active,
+    /// these always come from the overridden Style + Variant baseline.
+    static func structuralKeys(for area: ReaderAppearanceArea) -> Set<String> {
+        switch area {
+        case .feeds:
+            return []
+        case .titles:
+            return ["st_bar", "st_place", "st_meta", "st_size", "st_color",
+                    "st_mcolor", "st_msize", "st_mweight", "st_psize", "st_pcolor", "st_pweight"]
+        case .magazine:
+            return ["sm_bar", "sm_size", "sm_color", "sm_mcolor", "sm_msize", "sm_pcolor", "sm_psize"]
+        case .grid:
+            return ["sg_bar", "sg_size", "sg_color", "sg_mcolor", "sg_msize", "sg_pcolor", "sg_psize"]
+        case .detail:
+            return ["sd_meta", "sd_tsize", "sd_tcolor", "sd_msize", "sd_mcolor", "sd_mweight",
+                    "sd_gsize", "sd_gcolor", "sd_gweight", "sd_tagsat"]
+        }
+    }
+
+    private static func overridableArea(forKey key: String) -> ReaderAppearanceArea? {
+        if presetExcludedKeys.contains(key) { return nil }
+        if key.hasPrefix("st_") || key == previewTextKey || key == previewImageKey || key == titleSpacingKey {
+            return .titles
+        }
+        if key.hasPrefix("sm_") { return .magazine }
+        if key.hasPrefix("sg_") { return .grid }
+        if key.hasPrefix("sd_") { return .detail }
+        return nil
+    }
+
+    private static func loadPinnedCustomizeKeys() -> [String: Set<String>] {
+        _ = defaultsObserver
+        cacheLock.lock()
+        if let cached = cachedPinnedKeysMap {
+            cacheLock.unlock()
+            return cached
+        }
+        let generation = cacheGeneration
+        cacheLock.unlock()
+
+        var map: [String: Set<String>] = [:]
+        if let stored = defaults.dictionary(forKey: pinnedCustomizeKeysDefaultsKey) {
+            for (areaKey, rawList) in stored {
+                if let list = rawList as? [String], !list.isEmpty {
+                    map[areaKey] = Set(list)
+                }
+            }
+        }
+
+        cacheLock.lock()
+        if cacheGeneration == generation {
+            cachedPinnedKeysMap = map
+        }
+        cacheLock.unlock()
+        return map
+    }
+
+    private static func savePinnedCustomizeKeys(_ map: [String: Set<String>]) {
+        if map.isEmpty {
+            defaults.removeObject(forKey: pinnedCustomizeKeysDefaultsKey)
+        } else {
+            let encoded = map.mapValues { Array($0).sorted() }
+            defaults.set(encoded, forKey: pinnedCustomizeKeysDefaultsKey)
+        }
+        cacheLock.lock()
+        cachedPinnedKeysMap = map
+        cacheLock.unlock()
+    }
+
+    private static func isPinnedCustomizeKey(_ key: String, area: ReaderAppearanceArea) -> Bool {
+        loadPinnedCustomizeKeys()[areaStorageKey(area)]?.contains(key) == true
+    }
+
+    private static func pinCustomizeKey(_ key: String, area: ReaderAppearanceArea) {
+        guard area != .feeds,
+              key != styleKey(for: area),
+              key != variantKey(for: area),
+              !structuralKeys(for: area).contains(key),
+              !presetExcludedKeys.contains(key) else { return }
+        var map = loadPinnedCustomizeKeys()
+        let areaKey = areaStorageKey(area)
+        var set = map[areaKey] ?? []
+        if set.insert(key).inserted {
+            map[areaKey] = set
+            savePinnedCustomizeKeys(map)
+        }
+    }
+
+    private static func clearPinnedCustomizeKeys(for area: ReaderAppearanceArea) {
+        var map = loadPinnedCustomizeKeys()
+        let areaKey = areaStorageKey(area)
+        if map.removeValue(forKey: areaKey) != nil {
+            savePinnedCustomizeKeys(map)
+        }
+    }
+
+    /// Global Style stored in `UserDefaults`, ignoring any per-feed/folder override.
+    static func globalStyle(for area: ReaderAppearanceArea) -> ReaderAppearancePreset {
+        resolveStyleAndVariant(area: area,
+                               rawStyle: defaults.string(forKey: styleKey(for: area)),
+                               rawVariant: defaults.string(forKey: variantKey(for: area))).style
+    }
+
+    /// Global Variant stored in `UserDefaults`, ignoring any per-feed/folder override.
+    static func globalVariant(for area: ReaderAppearanceArea) -> ReaderStyleVariant {
+        resolveStyleAndVariant(area: area,
+                               rawStyle: defaults.string(forKey: styleKey(for: area)),
+                               rawVariant: defaults.string(forKey: variantKey(for: area))).variant
+    }
+
+    /// Active style + variant override for `area` and `feedId` (defaults to `activeScope?.feedId`), or `nil`.
+    static func styleOverride(for area: ReaderAppearanceArea, feedId: String? = activeScope?.feedId) -> (style: ReaderAppearancePreset, variant: ReaderStyleVariant)? {
+        guard let spec = styleViewSettingSpec(for: area),
+              let feedId = feedId?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !feedId.isEmpty,
+              let entry = cachedViewSettings()[feedId],
+              let rawStyle = entry[spec.styleShortKey]?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !rawStyle.isEmpty else {
+            return nil
+        }
+        return resolveStyleAndVariant(area: area, rawStyle: rawStyle, rawVariant: entry[spec.variantShortKey])
+    }
+
+    /// True when `area` has a per-feed/folder style override for `feedId` (defaults to `activeScope?.feedId`).
+    static func hasStyleOverride(for area: ReaderAppearanceArea, feedId: String? = activeScope?.feedId) -> Bool {
+        styleOverride(for: area, feedId: feedId) != nil
+    }
+
+    static func setStyleOverride(style styleName: String, variant variantId: String, for area: ReaderAppearanceArea, feedId: String) {
+        guard let spec = styleViewSettingSpec(for: area), !feedId.isEmpty else { return }
+        let resolved = resolveStyleAndVariant(area: area, rawStyle: styleName, rawVariant: variantId)
+        var map = cachedViewSettings()
+        var entry = map[feedId] ?? [:]
+        entry[spec.styleShortKey] = resolved.style.name
+        entry[spec.variantShortKey] = resolved.variant.id
+        map[feedId] = entry
+        persistViewSettings(map)
+
+        let session = beginViewSettingWrite(feedId: feedId, group: spec.clearType)
+        postViewSetting(
+            path: "/profile/set_view_setting",
+            params: [
+                "feed_id": feedId,
+                spec.postStyleKey: resolved.style.name,
+                spec.postVariantKey: resolved.variant.id,
+            ]
+        ) { _ in
+            finishViewSettingWrite(feedId: feedId, group: spec.clearType, session: session)
+        }
+
+        let updatedSig = effectiveStyleSignature()
+        cacheLock.lock()
+        _lastNotifiedEffectiveStyleSignature = updatedSig
+        cacheLock.unlock()
+
+        NotificationCenter.default.post(name: didChangeNotification, object: styleKey(for: area))
+        shareWithWidget()
+    }
+
+    static func clearStyleOverride(for area: ReaderAppearanceArea, feedId: String) {
+        guard let spec = styleViewSettingSpec(for: area), !feedId.isEmpty else { return }
+        var map = cachedViewSettings()
+        if var entry = map[feedId] {
+            entry.removeValue(forKey: spec.styleShortKey)
+            entry.removeValue(forKey: spec.variantShortKey)
+            if entry.isEmpty {
+                map.removeValue(forKey: feedId)
+            } else {
+                map[feedId] = entry
+            }
+            persistViewSettings(map)
+        }
+
+        let session = beginViewSettingWrite(feedId: feedId, group: spec.clearType)
+        postViewSetting(
+            path: "/profile/clear_view_setting",
+            params: [
+                "feed_id": feedId,
+                "view_setting_type": spec.clearType,
+            ]
+        ) { _ in
+            finishViewSettingWrite(feedId: feedId, group: spec.clearType, session: session)
+        }
+
+        let updatedSig = effectiveStyleSignature()
+        cacheLock.lock()
+        _lastNotifiedEffectiveStyleSignature = updatedSig
+        cacheLock.unlock()
+
+        NotificationCenter.default.post(name: didChangeNotification, object: styleKey(for: area))
+        shareWithWidget()
+    }
+
+    /// Pins the currently active Style + Variant of `area` to `activeScope` (`Just <Name>`).
+    static func pinCurrentStyleToActiveFeed(area: ReaderAppearanceArea) {
+        guard area != .feeds, let feedId = activeScope?.feedId else { return }
+        if hasStyleOverride(for: area, feedId: feedId) { return }
+        let style = currentStyle(for: area)
+        let variant = currentVariant(for: area)
+        setStyleOverride(style: style.name, variant: variant.id, for: area, feedId: feedId)
+    }
+
+    /// Clears `activeScope`'s style override for `area` (`All <Scope>`), reverting to global style.
+    static func clearStyleOverrideForActiveFeed(area: ReaderAppearanceArea) {
+        guard area != .feeds, let feedId = activeScope?.feedId else { return }
+        guard hasStyleOverride(for: area, feedId: feedId) else { return }
+        clearStyleOverride(for: area, feedId: feedId)
     }
 
     private static func cachedFont(named name: String, size: CGFloat, fallbackWeight: UIFont.Weight) -> UIFont {
@@ -382,7 +1371,7 @@ class ReaderAppearance: NSObject {
         return resolved
     }
 
-    private static func uncachedValue(_ key: String) -> String {
+    private static func uncachedGlobalValue(_ key: String) -> String {
         if let area = areaForStyleKey(key) {
             return resolveStyleAndVariant(area: area,
                                           rawStyle: defaults.string(forKey: key),
@@ -412,9 +1401,41 @@ class ReaderAppearance: NSObject {
             return legacy
         }
         if let parent = inherited[key] {
-            return value(parent)
+            return uncachedGlobalValue(parent)
         }
         return defaultValues[key] ?? ""
+    }
+
+    private static func uncachedValue(_ key: String) -> String {
+        let globalVal = uncachedGlobalValue(key)
+        guard let area = overridableArea(forKey: key),
+              let override = styleOverride(for: area) else {
+            return globalVal
+        }
+        if key == styleKey(for: area) {
+            return override.style.name
+        }
+        if key == variantKey(for: area) {
+            return override.variant.id
+        }
+        let overrideBaseline = styleBaseline(for: area, style: override.style, variant: override.variant)
+        if key == "sm_image" {
+            if globalVal == "none" { return "none" }
+            if overrideBaseline["sm_image"] == "none", isPinnedCustomizeKey("sm_image", area: .magazine) {
+                return globalVal
+            }
+            return overrideBaseline["sm_image"] ?? globalVal
+        }
+        if structuralKeys(for: area).contains(key) {
+            return overrideBaseline[key] ?? globalVal
+        }
+        let globalBaseline = styleBaseline(for: area, style: globalStyle(for: area), variant: globalVariant(for: area))
+        let matchesGlobalBaseline = (globalVal == (globalBaseline[key] ?? ""))
+            || (globalVal.isEmpty && (defaults.string(forKey: key) ?? "").isEmpty)
+        if matchesGlobalBaseline && !isPinnedCustomizeKey(key, area: area) {
+            return overrideBaseline[key] ?? globalVal
+        }
+        return globalVal
     }
 
     private static func pinLegacy(before key: String) {
@@ -498,6 +1519,10 @@ class ReaderAppearance: NSObject {
         pinLegacy(before: key)
         if let area = areaForStyleKey(key) {
             let resolved = resolveStyleAndVariant(area: area, rawStyle: newValue, rawVariant: nil)
+            if area != .feeds, hasStyleOverride(for: area), let feedId = activeScope?.feedId {
+                setStyleOverride(style: resolved.style.name, variant: resolved.variant.id, for: area, feedId: feedId)
+                return
+            }
             if key == "fl_list" {
                 let needsBadge = countsStyle == "hidden" &&
                     (FeedListLayout.isLarge || resolved.style.name == "ledger" || resolved.style.name == "tintcounts")
@@ -516,6 +1541,9 @@ class ReaderAppearance: NSObject {
             return
         }
         defaults.set(newValue, forKey: key)
+        if let area = overridableArea(forKey: key) {
+            pinCustomizeKey(key, area: area)
+        }
         invalidateCache()
         NotificationCenter.default.post(name: didChangeNotification, object: key)
         shareWithWidget()
@@ -572,19 +1600,27 @@ class ReaderAppearance: NSObject {
             let side = curIp.hasSuffix("_left") ? "left" : "right"
             if newValue == "none" {
                 defaults.set("none", forKey: previewImageKey)
+                pinCustomizeKey(previewImageKey, area: .titles)
             } else if newValue == "show" {
                 let base = styleBaseline(for: .titles, style: style, variant: variant)
                 let natural = base[previewImageKey] ?? "large_\(side)"
                 defaults.set(natural == "none" ? "large_\(side)" : natural, forKey: previewImageKey)
+                pinCustomizeKey(previewImageKey, area: .titles)
             } else if newValue == "small" {
                 defaults.set("small_\(side)", forKey: previewImageKey)
                 defaults.set("square", forKey: "st_image")
+                pinCustomizeKey(previewImageKey, area: .titles)
+                pinCustomizeKey("st_image", area: .titles)
             } else if newValue == "medium" {
                 defaults.set("small_\(side)", forKey: previewImageKey)
                 defaults.set("tall", forKey: "st_image")
+                pinCustomizeKey(previewImageKey, area: .titles)
+                pinCustomizeKey("st_image", area: .titles)
             } else if newValue == "large" {
                 defaults.set("large_\(side)", forKey: previewImageKey)
                 defaults.set("tall", forKey: "st_image")
+                pinCustomizeKey(previewImageKey, area: .titles)
+                pinCustomizeKey("st_image", area: .titles)
             }
             invalidateCache()
             NotificationCenter.default.post(name: didChangeNotification, object: previewImageKey)
@@ -600,6 +1636,7 @@ class ReaderAppearance: NSObject {
                 let natural = base["sm_image"] ?? "right"
                 defaults.set(natural == "none" ? "right" : natural, forKey: "sm_image")
             }
+            pinCustomizeKey("sm_image", area: .magazine)
             invalidateCache()
             NotificationCenter.default.post(name: didChangeNotification, object: "sm_image")
             shareWithWidget()
@@ -607,9 +1644,12 @@ class ReaderAppearance: NSObject {
         case "sd_tags_tier":
             if newValue == "off" {
                 defaults.set("off", forKey: "sd_showtags")
+                pinCustomizeKey("sd_showtags", area: .detail)
             } else {
                 defaults.set("on", forKey: "sd_showtags")
                 defaults.set(newValue, forKey: "sd_tags")
+                pinCustomizeKey("sd_showtags", area: .detail)
+                pinCustomizeKey("sd_tags", area: .detail)
             }
             invalidateCache()
             NotificationCenter.default.post(name: didChangeNotification, object: "sd_tags")
@@ -628,7 +1668,7 @@ class ReaderAppearance: NSObject {
         guard let group = UserDefaults(suiteName: "group.com.newsblur.NewsBlur-Group") else { return }
         var style = [String: String]()
         for key in widgetStyleKeys {
-            style[key] = value(key)
+            style[key] = uncachedGlobalValue(key)
         }
         if let shared = group.dictionary(forKey: "widget:story_style") as? [String: String], shared == style { return }
         group.set(style, forKey: "widget:story_style")
@@ -776,7 +1816,7 @@ class ReaderAppearance: NSObject {
 
     @objc(rowInkForColor:tone:read:background:)
     static func rowInk(_ color: UIColor?, tone: String, read: Bool, background: UIColor) -> UIColor {
-        let opacity = StoryCardPalette.current.readOpacity(style: value("st_read"), isRead: read)
+        let opacity = read ? Double(readOpacity(forStyle: value("st_read"))) : 1.0
         return storyInk(color ?? storyTone(tone), tone: tone, opacity: opacity, background: background)
     }
 
@@ -797,7 +1837,7 @@ class ReaderAppearance: NSObject {
         guard opacity < 0.999 else { return unreadInk }
         // Read story text blends smoothly toward the row surface across Full / Muted / Faded / Dim / Ghost
         // so read headlines and metadata dim alongside photos while keeping all five tones ordered.
-        let keep = max(0.18, min(1.0, CGFloat(opacity)))
+        let keep = max(0.12, min(1.0, CGFloat(opacity)))
         return mix(background, unreadInk, amount: keep)
     }
 
@@ -817,7 +1857,7 @@ class ReaderAppearance: NSObject {
         default: baseAlpha = 1.0
         }
         guard read else { return .white.withAlphaComponent(baseAlpha) }
-        let readOpacity = CGFloat(StoryCardPalette.current.readOpacity(style: value("st_read"), isRead: true))
+        let readOpacity = readOpacity(forStyle: value("st_read"))
         return .white.withAlphaComponent(baseAlpha * (0.40 + 0.60 * readOpacity))
     }
 
@@ -883,15 +1923,21 @@ class ReaderAppearance: NSObject {
 
     static var barIsInset: Bool { value("st_bar") == "inset" }
 
-    @objc static var readOpacity: CGFloat {
-        switch value("st_read") {
+    /// Exact 5-step linear read alpha scale shared across List/Split, Grid, and Magazine.
+    @objc(readOpacityForStyle:)
+    static func readOpacity(forStyle style: String) -> CGFloat {
+        switch style {
         case "weight": return 0.88
-        case "soft": return 0.70
-        case "fade": return 0.52
-        case "dim": return 0.35
-        case "ghost": return 0.18
-        default: return 0.35
+        case "soft": return 0.68
+        case "fade": return 0.48
+        case "dim": return 0.30
+        case "ghost": return 0.12
+        default: return 0.30
         }
+    }
+
+    @objc static var readOpacity: CGFloat {
+        readOpacity(forStyle: value("st_read"))
     }
 
     // MARK: - Story rows
@@ -1293,7 +2339,7 @@ class ReaderAppearance: NSObject {
             ),
             ReaderAppearancePreset(
                 name: "wire", title: NBLocalization.text("Wire"),
-                values: ["st_row": "wire", "st_title": "bold", "st_bar": "none", "st_site": "off", "st_author": "off", "st_read": "weight",
+                values: ["st_row": "wire", "st_title": "bold", "st_bar": "none", "st_site": "off", "st_author": "off", "st_read": "dim",
                          previewTextKey: "short", previewImageKey: "none", titleSpacingKey: "comfortable"],
                 group: "newsblur",
                 variants: [
@@ -1479,7 +2525,7 @@ class ReaderAppearance: NSObject {
             ReaderAppearancePreset(
                 name: "quiet", title: NBLocalization.text("Quiet Essay"),
                 values: ["sm_layout": "quiet", "sm_bar": "none", "sm_title": "medium", "sm_pcolor": "light",
-                         "sm_mcolor": "lighter", "sm_dot": "off", "sm_tag": "off", "sm_read": "weight"],
+                         "sm_mcolor": "lighter", "sm_dot": "off", "sm_tag": "off", "sm_read": "dim"],
                 group: "plain",
                 variants: [
                     ReaderStyleVariant(id: "default", title: NBLocalization.text("Side thumb"), values: ["sm_image": "right"]),
@@ -1972,18 +3018,20 @@ class ReaderAppearance: NSObject {
         return baseline
     }
 
-    /// Sticky active Style — ALWAYS returns a Style (never nil).
+    /// Sticky active Style — resolves per-feed/folder override when active, else global Style (never nil).
     static func currentStyle(for area: ReaderAppearanceArea) -> ReaderAppearancePreset {
-        resolveStyleAndVariant(area: area,
-                               rawStyle: defaults.string(forKey: styleKey(for: area)),
-                               rawVariant: defaults.string(forKey: variantKey(for: area))).style
+        if let override = styleOverride(for: area) {
+            return override.style
+        }
+        return globalStyle(for: area)
     }
 
-    /// Active Variant for the current sticky Style.
+    /// Active Variant for the current sticky Style (resolving per-feed/folder override when active).
     static func currentVariant(for area: ReaderAppearanceArea) -> ReaderStyleVariant {
-        resolveStyleAndVariant(area: area,
-                               rawStyle: defaults.string(forKey: styleKey(for: area)),
-                               rawVariant: defaults.string(forKey: variantKey(for: area))).variant
+        if let override = styleOverride(for: area) {
+            return override.variant
+        }
+        return globalVariant(for: area)
     }
 
     /// True when any Customize control for this area differs from the active Style + Variant baseline.
@@ -2025,6 +3073,11 @@ class ReaderAppearance: NSObject {
 
     static func applyStyle(named name: String, area: ReaderAppearanceArea, variantId: String? = nil) {
         let resolved = resolveStyleAndVariant(area: area, rawStyle: name, rawVariant: variantId)
+        if area != .feeds, hasStyleOverride(for: area), let feedId = activeScope?.feedId {
+            setStyleOverride(style: resolved.style.name, variant: resolved.variant.id, for: area, feedId: feedId)
+            return
+        }
+        clearPinnedCustomizeKeys(for: area)
         let baseline = styleBaseline(for: area, style: resolved.style, variant: resolved.variant)
         if area == .feeds { pinInherited(for: feedSpacingKey) }
         for key in presetKeys(for: area) {
@@ -2043,6 +3096,10 @@ class ReaderAppearance: NSObject {
         let oldVariant = currentVariant(for: area)
         guard let newVariant = style.variants.first(where: { $0.id == variantId }),
               newVariant.id != oldVariant.id else { return }
+        if area != .feeds, hasStyleOverride(for: area), let feedId = activeScope?.feedId {
+            setStyleOverride(style: style.name, variant: newVariant.id, for: area, feedId: feedId)
+            return
+        }
         let oldBaseline = styleBaseline(for: area, style: style, variant: oldVariant)
         let newBaseline = styleBaseline(for: area, style: style, variant: newVariant)
         defaults.set(style.name, forKey: styleKey(for: area))
@@ -2061,7 +3118,26 @@ class ReaderAppearance: NSObject {
     }
 
     /// Inline Reset restores all Customize controls to the active Style + active Variant defaults.
+    /// When a per-feed/folder style override is active, resets global Customize keys back to global baseline
+    /// while preserving the feed's style + variant override intact.
     static func resetStyle(for area: ReaderAppearanceArea) {
+        clearPinnedCustomizeKeys(for: area)
+        if area != .feeds, hasStyleOverride(for: area) {
+            let gStyle = globalStyle(for: area)
+            let gVariant = globalVariant(for: area)
+            let gBaseline = styleBaseline(for: area, style: gStyle, variant: gVariant)
+            let sKey = styleKey(for: area)
+            let vKey = variantKey(for: area)
+            for key in presetKeys(for: area) where key != sKey && key != vKey {
+                if let val = gBaseline[key] {
+                    defaults.set(val, forKey: key)
+                }
+            }
+            invalidateCache()
+            NotificationCenter.default.post(name: didChangeNotification, object: nil)
+            shareWithWidget()
+            return
+        }
         let style = currentStyle(for: area)
         let variant = currentVariant(for: area)
         applyStyle(named: style.name, area: area, variantId: variant.id)

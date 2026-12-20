@@ -89,6 +89,37 @@ static void NBRegisterStoriesDefaultsObserver(void) {
     return self;
 }
 
+- (NSDictionary *)activeFeed {
+    @synchronized (self) {
+        return activeFeed;
+    }
+}
+
+- (void)setActiveFeed:(NSDictionary *)newActiveFeed {
+    @synchronized (self) {
+        activeFeed = newActiveFeed;
+    }
+    [ReaderAppearance updateActiveScopeQuietlyFromCollection:self];
+}
+
+- (NSString *)activeFolder {
+    @synchronized (self) {
+        return activeFolder;
+    }
+}
+
+- (void)setActiveFolder:(NSString *)newActiveFolder {
+    @synchronized (self) {
+        activeFolder = newActiveFolder;
+    }
+    [ReaderAppearance updateActiveScopeQuietlyFromCollection:self];
+}
+
+- (void)setActiveSavedStoryTag:(NSString *)newActiveSavedStoryTag {
+    activeSavedStoryTag = newActiveSavedStoryTag;
+    [ReaderAppearance updateActiveScopeQuietlyFromCollection:self];
+}
+
 - (void)reset {
     self.notificationStoryHash = nil;
     self.notificationStory = nil;
@@ -110,6 +141,7 @@ static void NBRegisterStoriesDefaultsObserver(void) {
     self.isSavedView = NO;
     self.isReadView = NO;
     self.isWidgetView = NO;
+    [ReaderAppearance updateActiveScopeQuietlyFromCollection:self];
 }
 
 - (void)transferStoriesFromCollection:(StoriesCollection *)fromCollection {
@@ -121,6 +153,7 @@ static void NBRegisterStoriesDefaultsObserver(void) {
     self.inSearch = fromCollection.inSearch;
     self.searchQuery = fromCollection.searchQuery;
     self.savedSearchQuery = fromCollection.savedSearchQuery;
+    [ReaderAppearance updateActiveScopeQuietlyFromCollection:self];
 }
 
 - (BOOL)isDashboard {

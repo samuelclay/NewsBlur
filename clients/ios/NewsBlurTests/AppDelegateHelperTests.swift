@@ -598,6 +598,16 @@ private final class SubscriptionUnauthorizedTask: URLSessionDataTask, @unchecked
 
 }
 
+#if !targetEnvironment(macCatalyst)
+@MainActor private final class DuoScrollingStyleFeeds: FeedsViewController {
+    @objc func usesVerticalFeedToolbar() -> Bool { true }
+}
+
+@MainActor private final class PadStyleFeeds: FeedsViewController {
+    override var isPhone: Bool { false }
+}
+#endif
+
 @MainActor final class Test_FeedFilterAccessibility: XCTestCase {
     func test_iPhoneSEWidthKeepsTheLabeledIntelligenceFilters() throws {
         let storyboard = UIStoryboard(name: "MainInterface", bundle: Bundle(for: FeedsViewController.self))
@@ -611,20 +621,15 @@ private final class SubscriptionUnauthorizedTask: URLSessionDataTask, @unchecked
         controller.feedViewToolbar.frame = CGRect(x: leading, y: 0, width: 375 - leading - trailing, height: 48)
         controller.layout(for: .portrait)
         let control = try XCTUnwrap(controller.intelligenceControl)
-        // AppDelegateHelperTests.swift: with the three-button toolbar (add, Style, settings), iPhone SE uses
-        // compact accessible icons sized inside the remaining width, while a wide toolbar restores full labels.
-        let toolbarWidth = controller.feedViewToolbar.bounds.width
-        let expectedCompactWidth: CGFloat
-        if #available(iOS 27.0, *) {
-            expectedCompactWidth = 40 * (min(165, max(0, toolbarWidth - 200)) / 165)
-        } else if #available(iOS 26.0, *) {
-            expectedCompactWidth = 40 * (max(120, min(165, toolbarWidth - 217)) / 165)
-        } else {
-            expectedCompactWidth = 40
-        }
+        // AppDelegateHelperTests.swift: with Style in the top bar, the two-button bottom toolbar (add, settings)
+        // keeps the full labeled intelligence filters even at iPhone SE width.
+        XCTAssertFalse((controller.feedViewToolbar.items ?? []).contains {
+            $0.accessibilityIdentifier == "feed-list-style" || $0.action == NSSelectorFromString("showFeedListStyle:")
+        }, "Feed list Style lives in the top bar, not the bottom toolbar")
+        XCTAssertEqual(control.widthForSegment(at: 1), 68)
+        XCTAssertEqual(control.widthForSegment(at: 2), 62)
+        XCTAssertEqual(control.widthForSegment(at: 3), 60)
         for (index, label) in [(1, "Unread"), (2, "Focus"), (3, "Saved")] {
-            XCTAssertEqual(control.widthForSegment(at: index), expectedCompactWidth, accuracy: 0.01)
-            XCTAssertGreaterThanOrEqual(control.widthForSegment(at: index), 34)
             XCTAssertEqual(control.imageForSegment(at: index)?.accessibilityLabel, label)
         }
         controller.feedViewToolbar.frame = CGRect(x: 0, y: 0, width: 430, height: 48)
@@ -633,6 +638,121 @@ private final class SubscriptionUnauthorizedTask: URLSessionDataTask, @unchecked
         XCTAssertEqual(control.widthForSegment(at: 2), 62)
         XCTAssertEqual(control.widthForSegment(at: 3), 60)
     }
+
+    #if !targetEnvironment(macCatalyst)
+    func test_feedListStyleLivesInTopBarAndClearsSyncNotifier() throws {
+        let storyboard = UIStoryboard(name: "MainInterface", bundle: Bundle(for: FeedsViewController.self))
+        let controller = try XCTUnwrap(storyboard.instantiateViewController(withIdentifier: "FeedsViewController") as? FeedsViewController)
+        let app = NewsBlurAppDelegate()
+        app.activeUsername = "samuel"
+        controller.appDelegate = app
+
+        let navigation = UINavigationController(rootViewController: controller)
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.rootViewController = navigation
+        window.isHidden = false
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+
+        controller.loadViewIfNeeded()
+        controller.appDelegate = app
+        controller.layoutHeaderCounts(.portrait)
+        controller.layout(for: .portrait)
+        window.layoutIfNeeded()
+
+        let bottomItems = controller.feedViewToolbar.items ?? []
+        XCTAssertFalse(bottomItems.contains {
+            $0.accessibilityIdentifier == "feed-list-style" || $0.action == NSSelectorFromString("showFeedListStyle:")
+        }, "Feed list Style must not appear in the bottom toolbar")
+
+        let rightItems = controller.navigationItem.rightBarButtonItems ?? []
+        let styleItem = try XCTUnwrap(rightItems.first { $0.accessibilityIdentifier == "feed-list-style" },
+                                      "Feed list Style must appear in the top navigation bar")
+        let styleView = try XCTUnwrap(styleItem.customView, "Top Style item must host its button view")
+        XCTAssertEqual(styleView.accessibilityIdentifier, "feed-list-style")
+        XCTAssertNil(styleView.viewWithTag(9412), "Style button must not render an orange modified dot")
+
+        let notifier = try XCTUnwrap(controller.syncNotifier)
+        notifier.title = "On its way..."
+        notifier.showIn(0)
+        window.layoutIfNeeded()
+        notifier.updateFrameInSuperview()
+
+        let syncFrame = notifier.convert(notifier.bounds, to: window)
+        let styleFrame = styleView.convert(styleView.bounds, to: window)
+        XCTAssertFalse(syncFrame.isEmpty)
+        XCTAssertFalse(styleFrame.isEmpty)
+        XCTAssertFalse(syncFrame.intersects(styleFrame),
+                       "Sync notifier (\(syncFrame)) must not overlap the top Style button (\(styleFrame))")
+        if NBLocalization.isRightToLeft {
+            XCTAssertGreaterThanOrEqual(syncFrame.minX, styleFrame.maxX,
+                                        "In RTL, sync notifier must sit to the right of the top Style button")
+        } else {
+            XCTAssertLessThanOrEqual(syncFrame.maxX, styleFrame.minX,
+                                     "Sync notifier must sit to the left of the top Style button")
+        }
+    }
+
+    func test_duoScrollingHeaderPlacesStyleButtonInHeaderAndClearsSyncNotifier() throws {
+        let storyboard = UIStoryboard(name: "MainInterface", bundle: Bundle(for: FeedsViewController.self))
+        let controller = storyboard.instantiateViewController(identifier: "FeedsViewController") { DuoScrollingStyleFeeds(coder: $0) }
+        let app = NewsBlurAppDelegate()
+        app.activeUsername = "samuel"
+        controller.appDelegate = app
+
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
+        window.rootViewController = controller
+        window.isHidden = false
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+
+        controller.loadViewIfNeeded()
+        controller.appDelegate = app
+        controller.feedTitlesTable.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        controller.layoutHeaderCounts(.portrait)
+        window.layoutIfNeeded()
+
+        XCTAssertTrue((controller.navigationItem.rightBarButtonItems ?? []).isEmpty)
+        let header = try XCTUnwrap(controller.userInfoView)
+        let subviewIds = header.subviews.map { "\(type(of: $0)):\($0.accessibilityIdentifier ?? "nil")" }
+        let styleButton = try XCTUnwrap(header.subviews.first { $0.accessibilityIdentifier == "feed-list-style" } as? UIButton,
+                                        "Duo scrolling header must place the Style button inside userInfoView (got \(subviewIds))")
+        let notifier = try XCTUnwrap(controller.syncNotifier)
+        notifier.title = "On its way..."
+        notifier.showIn(0)
+        window.layoutIfNeeded()
+        notifier.updateFrameInSuperview()
+
+        let syncFrame = notifier.convert(notifier.bounds, to: header)
+        let styleFrame = styleButton.frame
+        XCTAssertFalse(syncFrame.intersects(styleFrame),
+                       "Duo header sync notifier (\(syncFrame)) must not overlap header Style button (\(styleFrame))")
+    }
+
+    func test_iPadTopBarKeepsStyleWithAndWithoutSidebarButton() throws {
+        let storyboard = UIStoryboard(name: "MainInterface", bundle: Bundle(for: FeedsViewController.self))
+        let controller = storyboard.instantiateViewController(identifier: "FeedsViewController") { PadStyleFeeds(coder: $0) }
+        controller.loadViewIfNeeded()
+
+        controller.updateSidebarButton(for: .twoBesideSecondary)
+        let threeColumnIds = (controller.navigationItem.rightBarButtonItems ?? []).compactMap(\.accessibilityIdentifier)
+        XCTAssertEqual(threeColumnIds, ["feed-list-style"],
+                       "In 3-column mode, top bar shows only Style on the trailing edge")
+
+        controller.updateSidebarButton(for: .oneBesideSecondary)
+        let twoColumnItems = controller.navigationItem.rightBarButtonItems ?? []
+        XCTAssertEqual(twoColumnItems.count, 2,
+                       "In 2-column mode, top bar shows Sidebar and Style without either overwriting the other")
+        XCTAssertEqual(twoColumnItems.first?.action, NSSelectorFromString("toggleFeeds:"),
+                       "Sidebar stays on the outermost trailing edge")
+        XCTAssertEqual(twoColumnItems.last?.accessibilityIdentifier, "feed-list-style",
+                       "Style sits immediately beside the Sidebar button")
+    }
+    #endif
 
     func test_loadingSidebarKeepsImageFiltersAccessible() throws {
         let storyboard = UIStoryboard(name: "MainInterface", bundle: Bundle(for: FeedsViewController.self))
@@ -762,33 +882,24 @@ final class AppDelegateHelperTests: XCTestCase {
         controller.addBarButton = UIBarButtonItem(barButtonSystemItem: .add, target: nil, action: nil)
         controller.settingsBarButton = UIBarButtonItem(title: "Settings", style: .plain, target: nil, action: nil)
 
-        // AppDelegateHelperTests.swift covers ClayPad's 288pt sidebar (where Style folds into the gear menu on
-        // iOS 26/27 so every filter stays >= 34pt), ClayPhone SE (359pt), 374pt, and a full-label 430pt bar.
+        // AppDelegateHelperTests.swift covers ClayPad's 288pt sidebar, ClayPhone SE (359pt), 374pt, and a 430pt bar.
+        // Feed list Style lives in the top bar, so the bottom toolbar keeps only Add, the filter, and Settings.
         let isStyleButton: (UIBarButtonItem) -> Bool = { item in
-            item.action == NSSelectorFromString("showFeedListStyle:")
+            item.accessibilityIdentifier == "feed-list-style" || item.action == NSSelectorFromString("showFeedListStyle:")
         }
         for width: CGFloat in [288, 352, 359, 374, 430, 288] {
             toolbar.frame = CGRect(x: 0, y: 0, width: width, height: 48)
             controller.layout(for: .portrait)
             let segmentWidth = (0..<4).reduce(CGFloat.zero) { $0 + intelligence.widthForSegment(at: $1) }
             let hasStyle = (toolbar.items ?? []).contains(where: isStyleButton)
+            XCTAssertFalse(hasStyle, "Style must live in the top bar, not feedViewToolbar (width=\(width))")
             if #available(iOS 27.0, *) {
-                let expectStyle = width >= 341
-                XCTAssertEqual(hasStyle, expectStyle, "width=\(width)")
-                let reserved: CGFloat = expectStyle ? 200 : 144
-                XCTAssertLessThanOrEqual(segmentWidth, width - reserved + 0.01)
-                XCTAssertEqual(segmentWidth, width >= 430 ? 230 : min(165, width - reserved), accuracy: 0.01)
-            } else if #available(iOS 26.0, *) {
-                let expectStyle = width >= 358
-                XCTAssertEqual(hasStyle, expectStyle, "width=\(width)")
-                let labelThreshold: CGFloat = expectStyle ? 396 : 352
-                let expected: CGFloat = width >= labelThreshold ? 230 : (expectStyle ? min(165, width - 217) : 165)
-                XCTAssertEqual(segmentWidth, expected, accuracy: 0.01)
+                XCTAssertLessThanOrEqual(segmentWidth, width - 144 + 0.01)
+                XCTAssertEqual(segmentWidth, width >= 374 ? 230 : min(165, width - 144), accuracy: 0.01)
             } else {
-                XCTAssertTrue(hasStyle)
-                XCTAssertEqual(segmentWidth, width < 396 ? 165 : 230, accuracy: 0.01)
+                XCTAssertEqual(segmentWidth, width < 352 ? 165 : 230, accuracy: 0.01)
             }
-            if width >= 430 {
+            if width >= 374 {
                 XCTAssertEqual(intelligence.widthForSegment(at: 1), 68, accuracy: 0.01)
                 XCTAssertEqual(intelligence.widthForSegment(at: 2), 62, accuracy: 0.01)
                 XCTAssertEqual(intelligence.widthForSegment(at: 3), 60, accuracy: 0.01)
@@ -825,52 +936,26 @@ final class AppDelegateHelperTests: XCTestCase {
         let firstWidth = max(55, (allTitle as NSString).size(withAttributes: [.font: UIFont.systemFont(ofSize: 13)]).width + 24)
         XCTAssertGreaterThan(firstWidth, 55, "Polish \"All\" (\(allTitle)) must exceed the 55pt minimum segment width")
         let baseWidth = firstWidth + 120
-        let minControlWidth = ceil(34 * baseWidth / 40)
-        // Width where a 55pt floor (base 175 -> min 149) would keep Style, while the measured title hides it.
-        let floorThresholdWidth: CGFloat
-        if #available(iOS 27.0, *) {
-            floorThresholdWidth = 200 + 149
-        } else if #available(iOS 26.0, *) {
-            floorThresholdWidth = 217 + 149
-        } else {
-            floorThresholdWidth = 176 + 149
+        let isStyleButton: (UIBarButtonItem) -> Bool = {
+            $0.accessibilityIdentifier == "feed-list-style" || $0.action == NSSelectorFromString("showFeedListStyle:")
         }
-        let isStyleButton: (UIBarButtonItem) -> Bool = { $0.action == NSSelectorFromString("showFeedListStyle:") }
 
-        // AppDelegateHelperTests.swift checks narrow 288pt (where hiding Style frees the 2-button width instead of
-        // subtracting 176pt for the absent Style button), the 55pt-floor threshold width, and a wide 430pt bar.
-        for width: CGFloat in [288, 359, floorThresholdWidth, 430, 288] {
+        // AppDelegateHelperTests.swift verifies the localized filter always gets the full two-button budget
+        // now that Style lives in the top bar.
+        for width: CGFloat in [288, 359, 374, 430, 288] {
             toolbar.frame = CGRect(x: 0, y: 0, width: width, height: 48)
             controller.layout(for: .portrait)
             let segmentWidth = (0..<4).reduce(CGFloat.zero) { $0 + intelligence.widthForSegment(at: $1) }
-            let hasStyle = (toolbar.items ?? []).contains(where: isStyleButton)
-            if width == floorThresholdWidth {
-                XCTAssertFalse(hasStyle, "Longer localized title (\(allTitle)) must fold Style into the gear menu at \(width)pt")
-            }
+            XCTAssertFalse((toolbar.items ?? []).contains(where: isStyleButton), "pl width=\(width)")
             if #available(iOS 27.0, *) {
-                let expectStyle = width - 200 >= minControlWidth
-                XCTAssertEqual(hasStyle, expectStyle, "pl width=\(width)")
-                let available = width - (expectStyle ? 200 : 144)
-                XCTAssertEqual(segmentWidth, min(baseWidth, available), accuracy: 0.01)
-            } else if #available(iOS 26.0, *) {
-                let expectStyle = width - 217 >= minControlWidth
-                XCTAssertEqual(hasStyle, expectStyle, "pl width=\(width)")
-                let available = width - (expectStyle ? 217 : 128)
+                let available = width - 144
                 XCTAssertEqual(segmentWidth, min(baseWidth, available), accuracy: 0.01)
             } else {
-                let expectStyle = width - 176 >= minControlWidth
-                XCTAssertEqual(hasStyle, expectStyle, "pl width=\(width)")
-                let available = width - (expectStyle ? 176 : 128)
+                let available = width - 128
                 XCTAssertEqual(segmentWidth, min(baseWidth, available), accuracy: 0.01)
             }
-            if hasStyle {
-                for index in 1..<4 {
-                    XCTAssertGreaterThanOrEqual(intelligence.widthForSegment(at: index), 34,
-                                                "Localized icon segment \(index) at width \(width) must stay >= 34pt when Style is shown")
-                }
-            }
         }
-        // At 288pt, hiding Style gives > 112pt (288 - 176) to the localized filter.
+        // At 288pt, the two-button budget gives > 140pt to the localized filter.
         let narrowTotal = (0..<4).reduce(CGFloat.zero) { $0 + intelligence.widthForSegment(at: $1) }
         XCTAssertGreaterThan(narrowTotal, 140)
     }

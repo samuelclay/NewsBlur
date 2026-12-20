@@ -525,11 +525,6 @@ final class StoryRowLayout: NSObject {
         }
     }
 
-    /// FeedDetailTableCell.m shades the Cover photo or its site-color fallback before drawing any text.
-    static var coverReadShade: UIColor {
-        StoryCardPalette.current.coverReadShade(style: ReaderAppearance.value("st_read"), isRead: true)
-    }
-
     /// The ring around an open story's block, in its site's color.
     @objc(selectionRingForSiteColor:)
     static func selectionRing(siteColor: UIColor) -> UIColor {

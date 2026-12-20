@@ -87,6 +87,25 @@ import SwiftUI
     }
 }
 
+/// StoryReadFade defines the shared unread <-> read fade timing across UIKit and SwiftUI story views.
+/// Matches FeedDetailTableCell.m's accessibility policy: system Reduce Motion disables read fades,
+/// while the in-app movement-only `reduce_motion` preference keeps opacity fades intact.
+@objcMembers final class StoryReadFade: NSObject {
+    static let duration: TimeInterval = 0.28
+
+    static var isEnabled: Bool {
+        !UIAccessibility.isReduceMotionEnabled
+    }
+
+    static var animation: Animation? {
+        animation(reduceMotion: UIAccessibility.isReduceMotionEnabled)
+    }
+
+    static func animation(reduceMotion: Bool) -> Animation? {
+        reduceMotion ? nil : .easeOut(duration: duration)
+    }
+}
+
 @objcMembers final class ReaderMotion: NSObject {
     static var reduceMotion: Bool {
         UserDefaults.standard.bool(forKey: "reduce_motion") || UIAccessibility.isReduceMotionEnabled

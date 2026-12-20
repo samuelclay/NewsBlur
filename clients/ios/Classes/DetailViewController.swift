@@ -278,20 +278,26 @@ class DetailViewController: BaseViewController {
                 return
             }
             
+            let previousPosition = UserDefaults.standard.string(forKey: key)
+            let targetValue: String
             switch newValue {
                 case .top:
-                    UserDefaults.standard.set(LayoutValue.top, forKey: key)
+                    targetValue = LayoutValue.top
                 case .bottom:
-                    UserDefaults.standard.set(LayoutValue.bottom, forKey: key)
+                    targetValue = LayoutValue.bottom
                 case .list:
-                    UserDefaults.standard.set(LayoutValue.list, forKey: key)
+                    targetValue = LayoutValue.list
                 case .magazine:
-                    UserDefaults.standard.set(LayoutValue.magazine, forKey: key)
+                    targetValue = LayoutValue.magazine
                 case .grid:
-                    UserDefaults.standard.set(LayoutValue.grid, forKey: key)
+                    targetValue = LayoutValue.grid
                 default:
-                    UserDefaults.standard.set(LayoutValue.left, forKey: key)
+                    targetValue = LayoutValue.left
             }
+            UserDefaults.standard.set(targetValue, forKey: key)
+            ReaderAppearance.syncLayoutOverrideForActiveFeed(positionValue: targetValue,
+                                                             compactPhone: isPhone && isPhoneOrCompact,
+                                                             previousPositionValue: previousPosition)
             
             updateLayout(reload: true, fetchFeeds: true)
         }
@@ -333,7 +339,13 @@ class DetailViewController: BaseViewController {
     }
     
     /// Whether or not showing the dashboard.
-    @objc var storyTitlesInDashboard = false
+    @objc var storyTitlesInDashboard = false {
+        didSet {
+            if oldValue != storyTitlesInDashboard {
+                ReaderAppearance.refreshActiveScope()
+            }
+        }
+    }
     
     /// Whether or not showing the feed list when tapped a story in the dashboard.
     @objc var storyTitlesFromDashboardStory = false

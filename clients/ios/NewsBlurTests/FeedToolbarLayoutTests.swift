@@ -2487,19 +2487,9 @@ import WebKit
             controller.viewDidLayoutSubviews()
             parent.layoutIfNeeded()
             let expectedWidth: CGFloat
-            let expectedUnreadSegment: CGFloat
-            if #available(iOS 27.0, *) {
-                expectedWidth = 375
-                expectedUnreadSegment = 40 * (min(165, max(0, expectedWidth - 200)) / 165)
-            } else if #available(iOS 26.0, *) {
-                expectedWidth = 359
-                expectedUnreadSegment = 40 * (max(120, min(165, expectedWidth - 217)) / 165)
-            } else {
-                expectedWidth = 359
-                expectedUnreadSegment = 40
-            }
+            if #available(iOS 27.0, *) { expectedWidth = 375 } else { expectedWidth = 359 }
             XCTAssertEqual(toolbar.bounds.width, expectedWidth, accuracy: 0.5)
-            XCTAssertEqual(controller.intelligenceControl.widthForSegment(at: 1), expectedUnreadSegment, accuracy: 0.01,
+            XCTAssertEqual(controller.intelligenceControl.widthForSegment(at: 1), 68, accuracy: 0.01,
                            "Changing child margins must not change the toolbar's available width")
         }
         // FeedToolbarLayoutTests.swift: a wide bar also preserves the full labeled 68pt Unread segment across back margins.

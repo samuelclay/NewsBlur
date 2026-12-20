@@ -403,7 +403,8 @@ struct StoryTitleRowConfiguration {
         return max(ceil(height), minHeight)
     }
 
-    func apply(to cell: FeedDetailTableCell) {
+    @discardableResult
+    func apply(to cell: FeedDetailTableCell, animatedReadState: Bool = false) -> Bool {
         let colors = Self.feedColors(from: rawFeedDict)
         let previewText = effectivePreview
         let storyDict = storyDictionaryForKicker
@@ -433,7 +434,6 @@ struct StoryTitleRowConfiguration {
         cell.storyScore = score
         cell.isSaved = isSaved
         cell.isShared = isShared
-        cell.isRead = isRead
         cell.isReadAvailable = isReadAvailable
         cell.isShort = false
         cell.isRiverOrSocial = isRiver
@@ -450,7 +450,15 @@ struct StoryTitleRowConfiguration {
         if cell.isSelected != isSelected {
             cell.setSelected(isSelected, animated: false)
         }
+        if animatedReadState && cell.isRead != isRead {
+            cell.setRead(isRead, animated: true)
+            return true
+        }
+        if cell.isRead != isRead {
+            cell.isRead = isRead
+        }
         cell.setNeedsDisplay()
+        return false
     }
 }
 
@@ -700,14 +708,19 @@ private struct DiscoverStoryRowRepresentable: UIViewRepresentable {
     func makeUIView(context: Context) -> DiscoverStoryRowHostView {
         let host = DiscoverStoryRowHostView()
         host.measuredHeight = measuredHeight
-        configuration.apply(to: host.cell)
+        host.renderedStoryID = configuration.storyID
+        configuration.apply(to: host.cell, animatedReadState: false)
         return host
     }
 
     func updateUIView(_ uiView: DiscoverStoryRowHostView, context: Context) {
+        let sameStory = uiView.renderedStoryID != nil && uiView.renderedStoryID == configuration.storyID
+        uiView.renderedStoryID = configuration.storyID
         uiView.measuredHeight = measuredHeight
-        configuration.apply(to: uiView.cell)
-        uiView.redrawCell()
+        let didAnimateRead = configuration.apply(to: uiView.cell, animatedReadState: sameStory)
+        if !didAnimateRead {
+            uiView.redrawCell()
+        }
     }
 }
 
@@ -715,6 +728,7 @@ private struct DiscoverStoryRowRepresentable: UIViewRepresentable {
 // FeedDetailTableCell previews never steal touches from vertical scrolls or Discover tab paging.
 final class DiscoverStoryRowHostView: UIView {
     let cell = FeedDetailTableCell(style: .default, reuseIdentifier: "DiscoverStoryRow")
+    var renderedStoryID: String?
     var measuredHeight: CGFloat = 44 {
         didSet {
             if abs(oldValue - measuredHeight) > 0.5 {

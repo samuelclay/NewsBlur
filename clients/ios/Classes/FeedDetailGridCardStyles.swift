@@ -17,6 +17,11 @@ struct StyledGridStoryCard: View {
     let palette: StoryCardPalette
     let ordinal: Int
     let isCompact: Bool
+    @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
+
+    private var readFadeAnimation: Animation? {
+        StoryReadFade.animation(reduceMotion: accessibilityReduceMotion)
+    }
 
     private var colors: (primary: UIColor, secondary: UIColor) {
         palette.siteColors(for: story)
@@ -51,7 +56,7 @@ struct StyledGridStoryCard: View {
         case .tinted: surface = palette.siteTintUI(colors.primary)
         default: surface = palette.cardUI
         }
-        return StoryCardText(palette: palette, background: surface, opacity: config.card == .glass ? 1 : fadeOpacity)
+        return StoryCardText(palette: palette, background: surface, opacity: 1.0)
     }
 
     private var titleColor: Color { text.tone(config.titleColor) }
@@ -116,8 +121,18 @@ struct StyledGridStoryCard: View {
         } else {
             cardContent
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                .storySelectionRing(selected: story.isSelected, color: colors.primary, cornerRadius: cardRadius)
                 .storySiteBar(outerBar, colors: colors)
+                .compositingGroup()
+                .opacity(fadeOpacity)
+                .animation(readFadeAnimation, value: fadeOpacity)
+                .animation(readFadeAnimation, value: story.isRead)
+                .if(config.card == .folio) { view in
+                    // Keep Folio's shared Swiss hairline grid crisp outside the faded card.
+                    view
+                        .overlay(alignment: .trailing) { palette.ruleStrong.frame(width: 1) }
+                        .overlay(alignment: .bottom) { palette.ruleStrong.frame(height: 1) }
+                }
+                .storySelectionRing(selected: story.isSelected, color: colors.primary, cornerRadius: cardRadius)
         }
     }
 
@@ -161,7 +176,6 @@ struct StyledGridStoryCard: View {
         Capsule()
             .fill(Color(colors.primary))
             .frame(width: 3)
-            .opacity(fadeOpacity)
     }
 
     private var spineBar: some View {
@@ -169,7 +183,6 @@ struct StyledGridStoryCard: View {
             .fill(LinearGradient(colors: [Color(colors.primary), Color(colors.secondary)],
                                  startPoint: .top, endPoint: .bottom))
             .frame(width: isCompact ? 3.5 : 4.5)
-            .opacity(fadeOpacity)
     }
 
     @ViewBuilder
@@ -187,7 +200,7 @@ struct StyledGridStoryCard: View {
         if !author.isEmpty || !time.isEmpty || !tag.isEmpty {
             VStack(spacing: 0) {
                 if showRule {
-                    palette.border.opacity(fadeOpacity).frame(height: 1)
+                    palette.border.frame(height: 1)
                         .padding(.bottom, (isCompact ? 6 : 8) * compactFactor)
                 }
                 GridCreditRow(minimumWidth: baseMetaSize * 8 + 12, spacing: 6) {
@@ -200,7 +213,7 @@ struct StyledGridStoryCard: View {
                     }
                 } trailing: {
                     if !tag.isEmpty {
-                        StoryCardTagPill(text: tag, background: palette.pillBg.opacity(text.opacity), foreground: text.secondary,
+                        StoryCardTagPill(text: tag, background: palette.pillBg, foreground: text.secondary,
                                          fontSize: isCompact ? 8.5 : 9.5)
                     } else if !time.isEmpty {
                         StoryCardDate(story: story)
@@ -227,7 +240,7 @@ struct StyledGridStoryCard: View {
                 StoryCardImagePlate(image: img,
                                     aspectRatio: config.imageAspectRatio(presetDefault: 16.0 / 10.0),
                                     cornerRadius: 0, palette: palette, primaryColor: colors.primary,
-                                    isRead: story.isRead, maxHeight: imageMaxHeight)
+                                    isRead: false, readOpacity: 1.0, maxHeight: imageMaxHeight)
             } else if config.bar != "none" {
                 LinearGradient(colors: [Color(colors.primary), Color(colors.secondary)],
                                startPoint: .leading, endPoint: .trailing)
@@ -272,7 +285,7 @@ struct StyledGridStoryCard: View {
                     }
 
                     if !tagText.isEmpty {
-                        StoryCardTagPill(text: tagText, background: palette.pillBg.opacity(fadeOpacity), foreground: text.secondary,
+                        StoryCardTagPill(text: tagText, background: palette.pillBg, foreground: text.secondary,
                                          fontSize: isCompact ? 8.5 : 9.5)
                     }
 
@@ -305,7 +318,7 @@ struct StyledGridStoryCard: View {
                 StoryCardImagePlate(image: img,
                                     aspectRatio: config.imageAspectRatio(presetDefault: 16.0 / 9.0),
                                     cornerRadius: 0, palette: palette, primaryColor: colors.primary,
-                                    isRead: story.isRead, maxHeight: imageMaxHeight)
+                                    isRead: false, readOpacity: 1.0, maxHeight: imageMaxHeight)
             }
             HStack(alignment: .top, spacing: 8) {
                 if config.bar == "inset" { insetBar }
@@ -355,14 +368,13 @@ struct StyledGridStoryCard: View {
         let padV: CGFloat = (isCompact ? 8 : 11) * min(1.3, compactFactor)
         return HStack(alignment: .top, spacing: 0) {
             if let img {
-                StoryCardFillImage(image: img, isRead: story.isRead)
+                StoryCardFillImage(image: img, isRead: false, readOpacity: 1.0)
                     .frame(width: isCompact ? 68 : 108)
                     .frame(minHeight: isCompact ? 98 : 126, maxHeight: .infinity)
                     .clipped()
             } else {
                 // Straight vertical site bar clipped cleanly on the outer rounded corners only (zero inner curve).
                 Color(colors.primary)
-                    .opacity(fadeOpacity)
                     .frame(width: 4.5)
                     .frame(maxHeight: .infinity)
             }
@@ -441,7 +453,7 @@ struct StyledGridStoryCard: View {
                 StoryCardImagePlate(image: img,
                                     aspectRatio: config.imageAspectRatio(presetDefault: 16.0 / 10.0),
                                     cornerRadius: 0, palette: palette, primaryColor: colors.primary,
-                                    isRead: story.isRead, maxHeight: imageMaxHeight)
+                                    isRead: false, readOpacity: 1.0, maxHeight: imageMaxHeight)
             }
 
             VStack(alignment: .leading, spacing: 6) {
@@ -475,8 +487,8 @@ struct StyledGridStoryCard: View {
         return VStack(alignment: .leading, spacing: 0) {
             if let img {
                 StoryCardImagePlate(image: img, aspectRatio: ratio, cornerRadius: 2,
-                                    palette: palette, primaryColor: colors.primary, isRead: story.isRead,
-                                    maxHeight: galleryPlateMaxHeight)
+                                    palette: palette, primaryColor: colors.primary, isRead: false,
+                                    readOpacity: 1.0, maxHeight: galleryPlateMaxHeight)
             }
             VStack(alignment: .leading, spacing: 8) {
                 Text(story.title)
@@ -526,7 +538,7 @@ struct StyledGridStoryCard: View {
                 StoryCardImagePlate(image: img,
                                     aspectRatio: config.imageAspectRatio(presetDefault: 16.0 / 10.0),
                                     cornerRadius: innerR, palette: palette, primaryColor: colors.primary,
-                                    isRead: story.isRead, maxHeight: imageMaxHeight)
+                                    isRead: false, readOpacity: 1.0, maxHeight: imageMaxHeight)
             }
             HStack(alignment: .top, spacing: 7) {
                 if config.bar == "inset" { insetBar }
@@ -553,7 +565,7 @@ struct StyledGridStoryCard: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     if !tagText.isEmpty {
-                        StoryCardTagPill(text: tagText, background: palette.pillBg.opacity(fadeOpacity),
+                        StoryCardTagPill(text: tagText, background: palette.pillBg,
                                          foreground: text.secondary, fontSize: 8.5)
                     }
                     Spacer(minLength: 0)
@@ -582,8 +594,8 @@ struct StyledGridStoryCard: View {
         return VStack(alignment: .leading, spacing: isCompact ? 6 : 8) {
             if let img {
                 StoryCardImagePlate(image: img, aspectRatio: ratio, cornerRadius: config.variant == "square" ? 0 : 10,
-                                    palette: palette, primaryColor: colors.primary, isRead: story.isRead,
-                                    maxHeight: imageMaxHeight)
+                                    palette: palette, primaryColor: colors.primary, isRead: false,
+                                    readOpacity: 1.0, maxHeight: imageMaxHeight)
             } else if config.showsImages, pLines > 0, !previewText.isEmpty {
                 StoryCardAspectBox(aspectRatio: ratio, maxHeight: imageMaxHeight) {
                     VStack(alignment: .leading, spacing: 6) {
@@ -596,17 +608,17 @@ struct StyledGridStoryCard: View {
                     }
                     .padding(isCompact ? 9 : 14)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                    .background(palette.soft.opacity(fadeOpacity))
+                    .background(palette.soft)
                 }
                 .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(palette.border.opacity(fadeOpacity), lineWidth: 1))
+                .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(palette.border, lineWidth: 1))
             }
             HStack(alignment: .top, spacing: 6) {
                 if config.bar == "inset" { insetBar }
                 if config.bar == "spine" { spineBar }
                 VStack(alignment: .leading, spacing: 4) {
                     if config.bar == "rail" {
-                        topRailBar.opacity(fadeOpacity).clipShape(Capsule()).padding(.bottom, 2)
+                        topRailBar.clipShape(Capsule()).padding(.bottom, 2)
                     }
                     StoryCardSiteRow(story: story, text: text, primaryColor: colors.primary,
                                      isRiver: isRiver, showSite: config.showSite,
@@ -647,7 +659,7 @@ struct StyledGridStoryCard: View {
         let radius: CGFloat = isCompact ? 12 : 14
         return VStack(alignment: .leading, spacing: (isCompact ? 7 : 10) * compactFactor) {
             if config.bar == "rail" {
-                topRailBar.opacity(fadeOpacity).clipShape(Capsule())
+                topRailBar.clipShape(Capsule())
             }
             HStack(alignment: .top, spacing: isCompact ? 7 : 10) {
                 if config.bar == "inset" { insetBar }
@@ -673,11 +685,9 @@ struct StyledGridStoryCard: View {
                         .resizable()
                         .scaledToFill()
                         .frame(width: thumbSide, height: thumbSide)
-                        .saturation(story.isRead ? 0.72 : 1.0)
                         .clipped()
                         .clipShape(RoundedRectangle(cornerRadius: thumbRadius, style: .continuous))
                         .overlay(RoundedRectangle(cornerRadius: thumbRadius, style: .continuous).strokeBorder(palette.imgOutline, lineWidth: 1))
-                        .opacity(fadeOpacity)
                     ViewThatFits(in: .horizontal) {
                         HStack(alignment: .top, spacing: isCompact ? 7 : 10) {
                             if config.variant == "left-thumb" { thumbnail }
@@ -703,7 +713,7 @@ struct StyledGridStoryCard: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             if !tagText.isEmpty {
-                StoryCardTagPill(text: tagText, background: palette.pillBg.opacity(fadeOpacity),
+                StoryCardTagPill(text: tagText, background: palette.pillBg,
                                  foreground: text.secondary, fontSize: 8.5)
             }
             Spacer(minLength: 0)
@@ -733,7 +743,6 @@ struct StyledGridStoryCard: View {
         return HStack(spacing: isCompact ? 3 : 5) {
             if showIcon {
                 StoryCardFavicon(story: story, primaryColor: colors.primary, size: isCompact ? 11 : 13)
-                    .opacity(fadeOpacity)
             }
             if !label.isEmpty {
                 gazetteLabel(label)
@@ -793,9 +802,8 @@ struct StyledGridStoryCard: View {
                     StoryCardImagePlate(image: img,
                                         aspectRatio: config.imageAspectRatio(presetDefault: 16.0 / 10.0),
                                         cornerRadius: 2, palette: palette, primaryColor: colors.primary,
-                                        isRead: story.isRead, maxHeight: imageMaxHeight,
+                                        isRead: false, readOpacity: 1.0, maxHeight: imageMaxHeight,
                                         fitsAvailableHeight: fixedHeight)
-                        .opacity(fadeOpacity)
                 }
                 if pLines > 0, !previewText.isEmpty {
                     Text(previewText)
@@ -820,7 +828,6 @@ struct StyledGridStoryCard: View {
                         }
                         Spacer(minLength: 4)
                         StoryCardSavedBadges(story: story, palette: palette, size: 9.5)
-                            .opacity(fadeOpacity)
                     }
                 }
             }
@@ -858,7 +865,6 @@ struct StyledGridStoryCard: View {
                         HStack(spacing: isCompact ? 3 : 5) {
                             if showIcon {
                                 StoryCardFavicon(story: story, primaryColor: colors.primary, size: isCompact ? 11 : 13)
-                                    .opacity(fadeOpacity)
                             }
                             if !kicker.isEmpty {
                                 Text(kicker.uppercased())
@@ -872,14 +878,13 @@ struct StyledGridStoryCard: View {
                     }
                 }
                 .padding(.bottom, 5)
-                palette.rule.opacity(fadeOpacity).frame(height: 1)
+                palette.rule.frame(height: 1)
             }
             if let img {
                 StoryCardImagePlate(image: img,
                                     aspectRatio: config.imageAspectRatio(presetDefault: 4.0 / 2.7),
                                     cornerRadius: 0, palette: palette, primaryColor: colors.primary,
-                                    isRead: story.isRead, maxHeight: imageMaxHeight)
-                    .opacity(fadeOpacity)
+                                    isRead: false, readOpacity: 1.0, maxHeight: imageMaxHeight)
             }
             Text(story.title)
                 .font(StoryCardFonts.sans(weight: effectiveWeight, size: baseTitleSize))
@@ -914,7 +919,6 @@ struct StyledGridStoryCard: View {
                         .truncationMode(.tail)
                 }
                 StoryCardSavedBadges(story: story, palette: palette, size: 9)
-                    .opacity(fadeOpacity)
             } trailing: {
                 if config.showDot {
                     StoryCardUnreadDot(story: story, palette: palette, size: 6)
@@ -932,8 +936,6 @@ struct StyledGridStoryCard: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(isCompact ? 9 : 14)
         .background(palette.card)
-        .overlay(alignment: .trailing) { palette.ruleStrong.frame(width: 1) }
-        .overlay(alignment: .bottom) { palette.ruleStrong.frame(height: 1) }
     }
 
     // MARK: - G9 Ledger (Print · ruled bands, bottom-anchored photo so headlines align horizontally)
@@ -958,8 +960,8 @@ struct StyledGridStoryCard: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, isCompact ? 8 : 12)
                     .padding(.vertical, isCompact ? 6 : 8)
-                    .background((config.variant == "tinted-band" ? palette.siteTint(colors.primary) : palette.soft).opacity(fadeOpacity))
-                    .overlay(alignment: .bottom) { palette.border.opacity(fadeOpacity).frame(height: 1) }
+                    .background(config.variant == "tinted-band" ? palette.siteTint(colors.primary) : palette.soft)
+                    .overlay(alignment: .bottom) { palette.border.frame(height: 1) }
             }
 
             HStack(alignment: .top, spacing: 7) {
@@ -987,7 +989,7 @@ struct StyledGridStoryCard: View {
                             .lineLimit(1)
                     }
                     if !tagText.isEmpty {
-                        StoryCardTagPill(text: tagText, background: palette.pillBg.opacity(fadeOpacity),
+                        StoryCardTagPill(text: tagText, background: palette.pillBg,
                                          foreground: text.secondary, fontSize: 8.5)
                     }
                 }
@@ -1003,7 +1005,8 @@ struct StyledGridStoryCard: View {
                 StoryCardImagePlate(image: img,
                                     aspectRatio: config.imageAspectRatio(presetDefault: 16.0 / 9.0),
                                     cornerRadius: 0, palette: palette, primaryColor: colors.primary,
-                                    isRead: story.isRead, topBorderOnly: true, maxHeight: imageMaxHeight)
+                                    isRead: false, readOpacity: 1.0,
+                                    topBorderOnly: true, maxHeight: imageMaxHeight)
             }
         }
         .background(palette.card)
@@ -1024,7 +1027,6 @@ struct StyledGridStoryCard: View {
             GridCreditRow(minimumWidth: metadataSize(10) * 7 + 32, spacing: 4) {
                 if showIcon {
                     StoryCardFavicon(story: story, primaryColor: colors.primary, size: isCompact ? 11 : 12)
-                        .opacity(fadeOpacity)
                 }
                 if !termTag.isEmpty {
                     Text("[\(termTag.uppercased())]")
@@ -1034,7 +1036,6 @@ struct StyledGridStoryCard: View {
                         .truncationMode(.tail)
                 }
                 StoryCardSavedBadges(story: story, palette: palette, size: 8.8)
-                    .opacity(fadeOpacity)
             } trailing: {
                 if config.showDot {
                     StoryCardUnreadDot(story: story, palette: palette, size: 6)
@@ -1059,8 +1060,8 @@ struct StyledGridStoryCard: View {
                 StoryCardImagePlate(image: img,
                                     aspectRatio: config.imageAspectRatio(presetDefault: 16.0 / 9.0),
                                     cornerRadius: 2, palette: palette, primaryColor: colors.primary,
-                                    isRead: story.isRead, mutedWireStyle: true, maxHeight: imageMaxHeight)
-                    .opacity(fadeOpacity)
+                                    isRead: false, readOpacity: 1.0,
+                                    mutedWireStyle: true, maxHeight: imageMaxHeight)
             }
             if pLines > 0, !previewText.isEmpty {
                 Text(previewText)
@@ -1073,7 +1074,7 @@ struct StyledGridStoryCard: View {
             Spacer(minLength: 0)
             if !domainText.isEmpty || !authorText.isEmpty {
                 VStack(spacing: 5) {
-                    DashedRuleLine(color: palette.rule.opacity(fadeOpacity))
+                    DashedRuleLine(color: palette.rule)
                     HStack(spacing: 6) {
                         if !domainText.isEmpty {
                             Text(domainText)
@@ -1121,7 +1122,7 @@ struct StyledGridStoryCard: View {
                 StoryCardImagePlate(image: img,
                                     aspectRatio: config.imageAspectRatio(presetDefault: 16.0 / 10.0),
                                     cornerRadius: innerR, palette: palette, primaryColor: colors.primary,
-                                    isRead: story.isRead, maxHeight: imageMaxHeight)
+                                    isRead: false, readOpacity: 1.0, maxHeight: imageMaxHeight)
             }
             HStack(alignment: .top, spacing: 7) {
                 if config.bar == "inset" { insetBar }
@@ -1201,7 +1202,7 @@ struct StyledGridStoryCard: View {
                 StoryCardImagePlate(image: img,
                                     aspectRatio: config.imageAspectRatio(presetDefault: 16.0 / 9.5),
                                     cornerRadius: 0, palette: palette, primaryColor: colors.primary,
-                                    isRead: story.isRead, maxHeight: imageMaxHeight)
+                                    isRead: false, readOpacity: 1.0, maxHeight: imageMaxHeight)
             }
             HStack(alignment: .top, spacing: isCompact ? 7 : 10) {
                 if config.bar == "inset" { insetBar }
@@ -1213,7 +1214,6 @@ struct StyledGridStoryCard: View {
                         HStack(spacing: 5) {
                             if showSpineIcon {
                                 StoryCardFavicon(story: story, primaryColor: colors.primary, size: faviconSize)
-                                    .opacity(fadeOpacity)
                             }
                             if showSpineName {
                                 Text(story.feed?.name ?? "")
@@ -1226,8 +1226,8 @@ struct StyledGridStoryCard: View {
                         .padding(.leading, showSpineName ? (showSpineIcon ? 4 : 7) : 3)
                         .padding(.trailing, showSpineName ? 7 : 3)
                         .padding(.vertical, 2)
-                        .background(Capsule().fill(palette.siteTint(colors.primary).opacity(fadeOpacity)))
-                        .overlay(Capsule().strokeBorder(palette.siteTintBorder(colors.primary).opacity(fadeOpacity), lineWidth: 1))
+                        .background(Capsule().fill(palette.siteTint(colors.primary)))
+                        .overlay(Capsule().strokeBorder(palette.siteTintBorder(colors.primary), lineWidth: 1))
                     }
                     Text(story.title)
                         .font(StoryCardFonts.sans(weight: effectiveWeight, size: headlineSize))
@@ -1253,7 +1253,6 @@ struct StyledGridStoryCard: View {
                             StoryCardUnreadDot(story: story, palette: palette, size: 6.5)
                         }
                         StoryCardSavedBadges(story: story, palette: palette, size: 9.5)
-                            .opacity(fadeOpacity)
                         if config.showAuthor && !story.author.isEmpty {
                             Text(story.author)
                                 .font(StoryCardFonts.sans(weight: "regular", size: baseMetaSize))
@@ -1302,7 +1301,7 @@ struct StyledGridStoryCard: View {
                 StoryCardImagePlate(image: img,
                                     aspectRatio: config.imageAspectRatio(presetDefault: 16.0 / 9.5),
                                     cornerRadius: 0, palette: palette, primaryColor: colors.primary,
-                                    isRead: story.isRead, maxHeight: imageMaxHeight)
+                                    isRead: false, readOpacity: 1.0, maxHeight: imageMaxHeight)
             }
             VStack(alignment: .leading, spacing: (isCompact ? 4 : 6) * compactFactor) {
                 if !tagText.isEmpty {
@@ -1344,7 +1343,6 @@ struct StyledGridStoryCard: View {
                 }
                 if config.showSiteIcon && story.feed != nil {
                     StoryCardFavicon(story: story, primaryColor: colors.primary, size: isCompact ? 12 : 14)
-                        .opacity(fadeOpacity)
                 }
                 if !mastLabel.isEmpty {
                     Text(mastLabel)
@@ -1368,7 +1366,6 @@ struct StyledGridStoryCard: View {
         .background {
             if isColorPoster {
                 palette.posterGradient(primary: colors.primary, secondary: colors.secondary)
-                    .overlay(Color(palette.coverReadShade(style: config.readStyle, isRead: story.isRead)))
             } else {
                 palette.card
             }
@@ -1390,12 +1387,11 @@ struct StyledGridStoryCard: View {
         let cardSurface = ZStack {
             palette.coverGradient(primary: colors.primary)
             if let img {
-                StoryCardFillImage(image: img, isRead: story.isRead)
+                StoryCardFillImage(image: img, isRead: false, readOpacity: 1.0)
                 if config.variant == "duotone" {
                     Color(colors.primary).opacity(0.45)
                 }
             }
-            Color(palette.coverReadShade(style: config.readStyle, isRead: story.isRead))
             LinearGradient(
                 stops: [
                     .init(color: Color.black.opacity(0.30), location: 0.0),
@@ -1514,9 +1510,8 @@ struct StyledGridStoryCard: View {
         let cardSurface = ZStack(alignment: .bottom) {
             palette.glassNoImageGradient(primary: colors.primary, secondary: colors.secondary)
             if let img {
-                StoryCardFillImage(image: img, isRead: story.isRead, readSaturation: 0.5)
+                StoryCardFillImage(image: img, isRead: false, readOpacity: 1.0)
             }
-            Color(palette.coverReadShade(style: config.readStyle, isRead: story.isRead))
             VStack(alignment: .leading, spacing: 0) {
                 if img == nil, pLines > 0, !previewText.isEmpty {
                     Text("“\(quote)”")
@@ -1601,11 +1596,10 @@ struct StyledGridStoryCard: View {
         return VStack(alignment: .leading, spacing: isCompact ? 6 : 9) {
             if let img {
                 StoryCardImagePlate(image: img, aspectRatio: ratio, cornerRadius: innerR,
-                                    palette: palette, primaryColor: colors.primary, isRead: story.isRead,
-                                    maxHeight: galleryPlateMaxHeight)
+                                    palette: palette, primaryColor: colors.primary, isRead: false,
+                                    readOpacity: 1.0, maxHeight: galleryPlateMaxHeight)
             } else if config.showsImages, lines > 0, !previewText.isEmpty {
-                let tint = palette.siteTintUI(colors.primary)
-                let background = ReaderAppearance.mix(palette.cardUI, tint, amount: CGFloat(fadeOpacity))
+                let background = palette.siteTintUI(colors.primary)
                 StoryCardAspectBox(aspectRatio: ratio, maxHeight: galleryPlateMaxHeight) {
                     Text(previewText)
                         .font(StoryCardFonts.serif(weight: "regular", size: (isCompact ? 10.0 : 12.4) * config.previewScale))
@@ -1619,7 +1613,7 @@ struct StyledGridStoryCard: View {
                 .clipShape(RoundedRectangle(cornerRadius: innerR, style: .continuous))
                 .overlay(
                     RoundedRectangle(cornerRadius: innerR, style: .continuous)
-                        .strokeBorder(palette.siteTintBorder(colors.primary).opacity(fadeOpacity), lineWidth: 1)
+                        .strokeBorder(palette.siteTintBorder(colors.primary), lineWidth: 1)
                 )
             }
             VStack(alignment: .leading, spacing: 4) {

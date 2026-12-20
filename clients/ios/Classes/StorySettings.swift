@@ -36,7 +36,8 @@ import Foundation
     }
     
     var content: Content {
-        if let string = defaults.string(forKey: "story_list_preview_text_size"), let value = Content(rawValue: string) {
+        let string = ReaderAppearance.value(ReaderAppearance.previewTextKey)
+        if let value = Content(rawValue: string) {
             return value
         } else {
             return .short
@@ -60,7 +61,8 @@ import Foundation
     }
     
     var preview: Preview {
-        if let string = defaults.string(forKey: "story_list_preview_images_size"), let value = Preview(rawValue: string) {
+        let string = ReaderAppearance.value(ReaderAppearance.previewImageKey)
+        if let value = Preview(rawValue: string) {
             return value
         } else {
             return .smallRight

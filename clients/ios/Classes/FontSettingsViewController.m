@@ -544,7 +544,10 @@
         [self.appDelegate.storyPagesViewController refreshHeaders];
     } else if (adjustedRow == 1) {
         [self.appDelegate.storiesCollection toggleStoryUnread];
-        [self.appDelegate.feedDetailViewController reloadWithSizing];
+        NSString *storyHash = self.appDelegate.activeStory[@"story_hash"];
+        if (![self.appDelegate.feedDetailViewController refreshVisibleReadStateForStoryHash:storyHash]) {
+            [self.appDelegate.feedDetailViewController reloadWithSizing];
+        }
         [self.appDelegate.storyPagesViewController refreshHeaders];
     } else if (adjustedRow == 2) {
         [self.appDelegate.storyPagesViewController openSendToDialog:self.appDelegate.storyPagesViewController.settingsPresentationBarButton];

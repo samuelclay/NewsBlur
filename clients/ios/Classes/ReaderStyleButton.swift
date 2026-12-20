@@ -48,19 +48,6 @@ class ReaderStyleButton: NSObject {
             button.widthAnchor.constraint(equalToConstant: side),
             button.heightAnchor.constraint(equalToConstant: side)
         ])
-        let dot = UIView()
-        dot.tag = modifiedDotTag
-        dot.isUserInteractionEnabled = false
-        dot.backgroundColor = UIColor(red: 0.96, green: 0.62, blue: 0.04, alpha: 1)
-        dot.layer.cornerRadius = 3
-        dot.translatesAutoresizingMaskIntoConstraints = false
-        button.addSubview(dot)
-        NSLayoutConstraint.activate([
-            dot.widthAnchor.constraint(equalToConstant: 6),
-            dot.heightAnchor.constraint(equalToConstant: 6),
-            dot.topAnchor.constraint(equalTo: button.topAnchor, constant: 2),
-            dot.trailingAnchor.constraint(equalTo: button.trailingAnchor, constant: -2),
-        ])
         button.isPointerInteractionEnabled = true
         describe(button, area: area)
         let item = UIBarButtonItem(customView: button)
@@ -100,7 +87,14 @@ class ReaderStyleButton: NSObject {
         let resolved = ReaderAppearance.resolvedArea(for: area)
         control.accessibilityLabel = NBLocalization.text("Style")
         applyControlState(control, area: resolved)
-        (control as? UIAccessibilityIdentification)?.accessibilityIdentifier = identifier(for: area)
+        let id = identifier(for: area)
+        if let view = control as? UIView {
+            view.accessibilityIdentifier = id
+        } else if let barItem = control as? UIBarItem {
+            barItem.accessibilityIdentifier = id
+        } else {
+            (control as? UIAccessibilityIdentification)?.accessibilityIdentifier = id
+        }
         described.setObject(NSNumber(value: area.rawValue), forKey: control)
         if observer == nil {
             observer = NotificationCenter.default.addObserver(forName: ReaderAppearance.didChangeNotification,
@@ -111,6 +105,12 @@ class ReaderStyleButton: NSObject {
         if layoutObserver == nil {
             layoutObserver = NotificationCenter.default.addObserver(forName: DetailViewController.layoutDidChangeNotification,
                                                                     object: nil, queue: .main) { _ in
+                MainActor.assumeIsolated { refreshValues() }
+            }
+        }
+        if scopeObserver == nil {
+            scopeObserver = NotificationCenter.default.addObserver(forName: ReaderAppearance.scopeDidChangeNotification,
+                                                                   object: nil, queue: .main) { _ in
                 MainActor.assumeIsolated { refreshValues() }
             }
         }
@@ -129,18 +129,12 @@ class ReaderStyleButton: NSObject {
     private static let described = NSMapTable<NSObject, NSNumber>.weakToStrongObjects()
     private static var observer: NSObjectProtocol?
     private static var layoutObserver: NSObjectProtocol?
-
-    private static let modifiedDotTag = 9412
+    private static var scopeObserver: NSObjectProtocol?
 
     @MainActor private static func applyControlState(_ control: NSObject, area: ReaderAppearanceArea) {
         let title = ReaderAppearance.currentPresetTitle(for: area)
         let modified = ReaderAppearance.isModified(for: area)
         control.accessibilityValue = modified ? "\(title) (\(NBLocalization.text("Modified")))" : title
-        if let view = control as? UIView, let dot = view.viewWithTag(modifiedDotTag) {
-            dot.isHidden = !modified
-        } else if let item = control as? UIBarButtonItem, let dot = item.customView?.viewWithTag(modifiedDotTag) {
-            dot.isHidden = !modified
-        }
     }
 
     @MainActor @objc static func refreshValues() {

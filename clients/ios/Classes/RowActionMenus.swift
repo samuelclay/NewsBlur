@@ -43,7 +43,10 @@ import UIKit
         switch UserDefaults.standard.string(forKey: "long_press_story_title") {
         case "mark_unread":
             controller.storiesCollection.toggleStoryUnread(story.dictionary)
-            controller.reload()
+            let hash = story.hash.isEmpty ? story.id : story.hash
+            if !controller.refreshVisibleReadState(forStoryHash: hash) {
+                controller.reload()
+            }
         case "save_story":
             controller.storiesCollection.toggleStorySaved(story.dictionary)
             controller.reload()
@@ -57,7 +60,12 @@ import UIKit
             app.activeStory = story.dictionary
             app.showMarkOlderNewerReadMenu(with: controller.storiesCollection, story: story.dictionary,
                                          sourceView: controller.view, sourceRect: controller.view.bounds,
-                                         extraItems: []) { _ in controller.reload() }
+                                         extraItems: []) { marked in
+                let hash = story.hash.isEmpty ? story.id : story.hash
+                if marked, !controller.refreshVisibleReadState(forStoryHash: hash) {
+                    controller.reload()
+                }
+            }
         default: break
         }
     }
@@ -80,7 +88,10 @@ import UIKit
         if !dashboard && !controller.isDashboard && story.isReadAvailable {
             reading.append(action("read", story.isRead ? NBLocalization.text("Mark as unread") : NBLocalization.text("Mark as read"), story.isRead ? "circle" : "checkmark.circle") {
                 collection.toggleStoryUnread(dictionary)
-                controller.reload()
+                let hash = story.hash.isEmpty ? story.id : story.hash
+                if !controller.refreshVisibleReadState(forStoryHash: hash) {
+                    controller.reload()
+                }
             })
             if !collection.isSavedView && !collection.isReadView && !collection.isSocialView && !collection.isDailyBriefing && !collection.isTrending && !collection.isInfrequent {
                 reading += [

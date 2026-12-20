@@ -13,7 +13,11 @@ import SwiftUI
 
 /// A cache of stories for the feed detail grid-based view.
 @MainActor class StoryCache: ObservableObject {
-    let appDelegate = NewsBlurAppDelegate.shared!
+    let appDelegate: NewsBlurAppDelegate
+
+    init(appDelegate: NewsBlurAppDelegate? = nil) {
+        self.appDelegate = appDelegate ?? NewsBlurAppDelegate.shared!
+    }
     
     let settings = StorySettings()
     let motionSession = ReaderMotionSession()
@@ -26,27 +30,27 @@ import SwiftUI
     
     /// Using a list-style grid view layout for the story titles and story pages.
     var isList: Bool {
-        return appDelegate.detailViewController.layout == .list || isDashboard
+        return appDelegate.detailViewController?.layout == .list || isDashboard
     }
     
     /// Using a magazine-style grid view layout for the story titles and story pages.
     var isMagazine: Bool {
-        return appDelegate.detailViewController.layout == .magazine && !isDashboard
+        return appDelegate.detailViewController?.layout == .magazine && !isDashboard
     }
     
     /// Using a grid-style grid view layout for the story titles and story pages.
     var isGrid: Bool {
-        return appDelegate.detailViewController.layout == .grid && !isDashboard
+        return appDelegate.detailViewController?.layout == .grid && !isDashboard
     }
     
     /// Using the list, magazine, or grid layout based on the grid view.
     var isGridView: Bool {
-        return appDelegate.detailViewController.storyTitlesInGridView
+        return appDelegate.detailViewController?.storyTitlesInGridView ?? false
     }
     
     /// Using the dashboard layout based on the grid view.
     var isDashboard: Bool {
-        return appDelegate.detailViewController.storyTitlesInDashboard
+        return appDelegate.detailViewController?.storyTitlesInDashboard ?? false
     }
 
     /// Using the experimental replacement for the classic story titles pane.
@@ -55,19 +59,19 @@ import SwiftUI
     }
     
     var isPhone: Bool {
-        return appDelegate.detailViewController.isPhone
+        return appDelegate.detailViewController?.isPhone ?? false
     }
     
     var isCompact: Bool {
-        return appDelegate.detailViewController.isCompact
+        return appDelegate.detailViewController?.isCompact ?? false
     }
     
     var isPhoneOrCompact: Bool {
-        return appDelegate.detailViewController.isPhoneOrCompact
+        return appDelegate.detailViewController?.isPhoneOrCompact ?? false
     }
     
     var canPullToRefresh: Bool {
-        return appDelegate.feedDetailViewController.canPullToRefresh
+        return appDelegate.feedDetailViewController?.canPullToRefresh ?? false
     }
     
     @Published var before = [Story]()
@@ -135,14 +139,87 @@ import SwiftUI
         dashboardRight.removeAll()
     }
 
+    private struct StoryIdentityKey: Hashable {
+        let id: String
+        let isClusterStory: Bool
+    }
+
+    private static func storyIdentifier(for dictionary: AnyDictionary?, index: Int) -> String {
+        if let storyHash = dictionary?["story_hash"] as? String, !storyHash.isEmpty {
+            return storyHash
+        }
+        return "story-\(index)"
+    }
+
+    private static func clusterIdentifier(for clusterDictionary: AnyDictionary, parentIndex: Int) -> String {
+        if let storyHash = clusterDictionary["story_hash"] as? String, !storyHash.isEmpty {
+            return storyHash
+        }
+        return "cluster-\(parentIndex)"
+    }
+
+    private static func sameStoryIdentities(_ lhs: [Story], _ rhs: [Story]) -> Bool {
+        guard lhs.count == rhs.count else { return false }
+        for (left, right) in zip(lhs, rhs) where left !== right {
+            return false
+        }
+        return true
+    }
+
+    private func buildReusableMap() -> [StoryIdentityKey: [Story]] {
+        var reusable = [StoryIdentityKey: [Story]]()
+        for existing in all {
+            reusable[StoryIdentityKey(id: existing.id, isClusterStory: existing.isClusterStory), default: []].append(existing)
+        }
+        return reusable
+    }
+
+    private func takeReusable(id: String,
+                              isClusterStory: Bool,
+                              from reusable: inout [StoryIdentityKey: [Story]]) -> Story? {
+        let key = StoryIdentityKey(id: id, isClusterStory: isClusterStory)
+        guard var bucket = reusable[key], !bucket.isEmpty else {
+            return nil
+        }
+        let match = bucket.removeFirst()
+        reusable[key] = bucket.isEmpty ? nil : bucket
+        return match
+    }
+
+    private func storyModel(forLocation location: Int,
+                            selectedIndex: Int,
+                            storiesCollection: StoriesCollection,
+                            reusable: inout [StoryIdentityKey: [Story]]) -> Story {
+        let dictionary = storyDictionary(at: location)
+        let id = Self.storyIdentifier(for: dictionary, index: location)
+        if let existing = takeReusable(id: id, isClusterStory: false, from: &reusable) {
+            if let dictionary {
+                existing.update(index: location,
+                                dictionary: dictionary,
+                                storiesCollection: storiesCollection,
+                                appDelegate: appDelegate,
+                                isSelected: location == selectedIndex)
+            }
+            return existing
+        }
+        if let dictionary {
+            return Story(index: location,
+                         dictionary: dictionary,
+                         storiesCollection: storiesCollection,
+                         appDelegate: appDelegate)
+        }
+        return Story(index: location)
+    }
+
     func reload() {
         guard let storiesCollection = appDelegate.storiesCollection else {
             return
         }
 
-        openSwipeStoryID = nil
+        if openSwipeStoryID != nil {
+            openSwipeStoryID = nil
+        }
         
-        let debug = Date()
         let storyCount = Int(storiesCollection.storyLocationsCount)
         var beforeSelection = [Int]()
         var selectedIndex = -999
@@ -177,34 +254,49 @@ import SwiftUI
         } else {
             currentFeed = nil
         }
+
+        // StoryCache.swift reuses existing Story instances by ID so SwiftUI preserves view identity
+        // (`ObjectIdentifier(story)`) across read-state changes and animates opacity fades smoothly.
+        var reusable = buildReusableMap()
+        let newBefore: [Story]
+        let newSelected: Story?
+        var newAfter: [Story]
         
         if isNonGridStoryTitlesLayout {
-            before = beforeSelection.flatMap { visibleRows(for: $0, selectedIndex: selectedIndex) }
-            selected = selectedIndex >= 0 ? Story(index: selectedIndex) : nil
-            after = afterSelection.flatMap { visibleRows(for: $0, selectedIndex: selectedIndex) }
+            newBefore = beforeSelection.flatMap {
+                visibleRows(for: $0, selectedIndex: selectedIndex, storiesCollection: storiesCollection, reusable: &reusable)
+            }
+            newSelected = selectedIndex >= 0
+                ? storyModel(forLocation: selectedIndex, selectedIndex: selectedIndex, storiesCollection: storiesCollection, reusable: &reusable)
+                : nil
+            newAfter = afterSelection.flatMap {
+                visibleRows(for: $0, selectedIndex: selectedIndex, storiesCollection: storiesCollection, reusable: &reusable)
+            }
 
-            if let selected {
-                after = visibleClusterRows(for: selected.index) + after
+            if let newSelected {
+                newAfter = visibleClusterRows(for: newSelected.index, reusable: &reusable) + newAfter
             }
         } else {
-            before = beforeSelection.map { Story(index: $0) }
-            selected = selectedIndex >= 0 ? Story(index: selectedIndex) : nil
-            after = afterSelection.map { Story(index: $0) }
+            newBefore = beforeSelection.map {
+                storyModel(forLocation: $0, selectedIndex: selectedIndex, storiesCollection: storiesCollection, reusable: &reusable)
+            }
+            newSelected = selectedIndex >= 0
+                ? storyModel(forLocation: selectedIndex, selectedIndex: selectedIndex, storiesCollection: storiesCollection, reusable: &reusable)
+                : nil
+            newAfter = afterSelection.map {
+                storyModel(forLocation: $0, selectedIndex: selectedIndex, storiesCollection: storiesCollection, reusable: &reusable)
+            }
         }
-        
-        // NSLog("🪿🎛️ ...reload: \(before.count) before, \(selected == nil ? "none" : selected!.debugTitle) selected, \(after.count) after, took \(-debug.timeIntervalSinceNow) seconds")
-        
-        
-        //
-        //        #warning("hack")
-        //
-        //        print("🪿 ... count: \(storyCount), index: \(selectedIndex)")
-        //        print("🪿 ... before: \(before)")
-        //        print("🪿 ... selection: \(selected == nil ? "none" : selected!.debugTitle)")
-        //        print("🪿 ... after: \(after)")
-        
-        
-        
+
+        if !Self.sameStoryIdentities(before, newBefore) {
+            before = newBefore
+        }
+        if selected !== newSelected {
+            selected = newSelected
+        }
+        if !Self.sameStoryIdentities(after, newAfter) {
+            after = newAfter
+        }
     }
     
     func reload(story: Story) {
@@ -213,12 +305,110 @@ import SwiftUI
             return
         }
 
-        if story == selected {
-            selected = Story(index: story.index)
-        } else if let index = before.firstIndex(of: story) {
-            before[index] = Story(index: story.index)
-        } else if let index = after.firstIndex(of: story) {
-            after[index] = Story(index: story.index)
+        guard let storiesCollection = appDelegate.storiesCollection else {
+            return
+        }
+
+        let resolvedLocation: Int?
+        if let dict = storyDictionary(at: story.index),
+           Self.storyIdentifier(for: dict, index: story.index) == story.id {
+            resolvedLocation = story.index
+        } else {
+            let hash = story.hash.isEmpty ? story.id : story.hash
+            let found = storiesCollection.location(ofStoryId: hash)
+            resolvedLocation = found >= 0 ? found : nil
+        }
+
+        guard let location = resolvedLocation, let dict = storyDictionary(at: location) else {
+            reload()
+            return
+        }
+
+        let selectedIndex = storiesCollection.locationOfActiveStory()
+        story.update(index: location,
+                     dictionary: dict,
+                     storiesCollection: storiesCollection,
+                     appDelegate: appDelegate,
+                     isSelected: location == selectedIndex)
+        refreshClusterRowsInPlace(forParentLocation: location, parentStory: dict)
+    }
+
+    /// Updates cached SwiftUI `Story` instances (and any attached cluster rows) in place for `locations`
+    /// without replacing `Story` identities, letting Grid, Magazine, and CardView fade smoothly.
+    @discardableResult
+    func refreshReadState(forStoryLocations locations: IndexSet) -> Bool {
+        guard !locations.isEmpty, let storiesCollection = appDelegate.storiesCollection else {
+            return false
+        }
+        let selectedIndex = storiesCollection.locationOfActiveStory()
+        var updatedAny = false
+        for story in all where !story.isClusterStory && locations.contains(story.index) {
+            guard let dict = storyDictionary(at: story.index),
+                  Self.storyIdentifier(for: dict, index: story.index) == story.id else {
+                continue
+            }
+            story.update(index: story.index,
+                         dictionary: dict,
+                         storiesCollection: storiesCollection,
+                         appDelegate: appDelegate,
+                         isSelected: story.index == selectedIndex)
+            refreshClusterRowsInPlace(forParentLocation: story.index, parentStory: dict)
+            updatedAny = true
+        }
+        return updatedAny
+    }
+
+    /// Updates a single cached SwiftUI `Story` (or cluster child) matching `storyHash` in place.
+    @discardableResult
+    func refreshReadState(forStoryHash storyHash: String) -> Bool {
+        guard !storyHash.isEmpty, let storiesCollection = appDelegate.storiesCollection else {
+            return false
+        }
+        let location = storiesCollection.location(ofStoryId: storyHash)
+        if location >= 0, let dict = storyDictionary(at: location) {
+            if let existing = all.first(where: { !$0.isClusterStory && ($0.hash == storyHash || $0.id == storyHash) }) {
+                let selectedIndex = storiesCollection.locationOfActiveStory()
+                existing.update(index: location,
+                                dictionary: dict,
+                                storiesCollection: storiesCollection,
+                                appDelegate: appDelegate,
+                                isSelected: location == selectedIndex)
+                refreshClusterRowsInPlace(forParentLocation: location, parentStory: dict)
+                return true
+            }
+        }
+        if let clusterStory = all.first(where: { $0.isClusterStory && ($0.hash == storyHash || $0.id == storyHash) }),
+           let parentLocation = clusterStory.parentStoryIndex,
+           let parentDict = storyDictionary(at: parentLocation),
+           let clusterList = parentDict["cluster_stories"] as? [AnyDictionary],
+           let matchingCluster = clusterList.first(where: { ($0["story_hash"] as? String) == storyHash }) {
+            clusterStory.updateCluster(parentIndex: parentLocation,
+                                       clusterDictionary: matchingCluster,
+                                       parentStory: parentDict,
+                                       appDelegate: appDelegate)
+            return true
+        }
+        return false
+    }
+
+    private func refreshClusterRowsInPlace(forParentLocation location: Int, parentStory: AnyDictionary) {
+        let clusterRows = all.filter { $0.isClusterStory && $0.parentStoryIndex == location }
+        guard !clusterRows.isEmpty,
+              let rawClusters = parentStory["cluster_stories"] as? [AnyDictionary] else {
+            return
+        }
+        var byHash = [String: AnyDictionary]()
+        for item in rawClusters {
+            if let hash = item["story_hash"] as? String, !hash.isEmpty {
+                byHash[hash] = item
+            }
+        }
+        for clusterRow in clusterRows {
+            let clusterDict = byHash[clusterRow.hash] ?? byHash[clusterRow.id] ?? clusterRow.dictionary
+            clusterRow.updateCluster(parentIndex: location,
+                                     clusterDictionary: clusterDict,
+                                     parentStory: parentStory,
+                                     appDelegate: appDelegate)
         }
     }
     
@@ -292,29 +482,38 @@ import SwiftUI
         return dashes
     }
 
-    private func visibleRows(for location: Int, selectedIndex: Int) -> [Story] {
+    private func visibleRows(for location: Int,
+                             selectedIndex: Int,
+                             storiesCollection: StoriesCollection,
+                             reusable: inout [StoryIdentityKey: [Story]]) -> [Story] {
         guard let storyDictionary = storyDictionary(at: location) else {
             return []
         }
 
-        var rows = [Story(index: location, dictionary: storyDictionary)]
+        var rows = [storyModel(forLocation: location,
+                               selectedIndex: selectedIndex,
+                               storiesCollection: storiesCollection,
+                               reusable: &reusable)]
 
         if selectedIndex < 0 || location != selectedIndex {
-            rows.append(contentsOf: visibleClusterRows(for: location, parentStory: storyDictionary))
+            rows.append(contentsOf: visibleClusterRows(for: location, parentStory: storyDictionary, reusable: &reusable))
         }
 
         return rows
     }
 
-    private func visibleClusterRows(for location: Int) -> [Story] {
+    private func visibleClusterRows(for location: Int,
+                                    reusable: inout [StoryIdentityKey: [Story]]) -> [Story] {
         guard let storyDictionary = storyDictionary(at: location) else {
             return []
         }
 
-        return visibleClusterRows(for: location, parentStory: storyDictionary)
+        return visibleClusterRows(for: location, parentStory: storyDictionary, reusable: &reusable)
     }
 
-    private func visibleClusterRows(for location: Int, parentStory: AnyDictionary) -> [Story] {
+    private func visibleClusterRows(for location: Int,
+                                    parentStory: AnyDictionary,
+                                    reusable: inout [StoryIdentityKey: [Story]]) -> [Story] {
         guard isNonGridStoryTitlesLayout else {
             return []
         }
@@ -338,7 +537,18 @@ import SwiftUI
                 return nil
             }
 
-            return Story(parentIndex: location, clusterDictionary: clusterDictionary, parentStory: parentStory)
+            let id = Self.clusterIdentifier(for: clusterDictionary, parentIndex: location)
+            if let existing = takeReusable(id: id, isClusterStory: true, from: &reusable) {
+                existing.updateCluster(parentIndex: location,
+                                       clusterDictionary: clusterDictionary,
+                                       parentStory: parentStory,
+                                       appDelegate: appDelegate)
+                return existing
+            }
+            return Story(parentIndex: location,
+                         clusterDictionary: clusterDictionary,
+                         parentStory: parentStory,
+                         appDelegate: appDelegate)
         }
     }
 

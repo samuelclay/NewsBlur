@@ -23,6 +23,7 @@ struct CardView: View {
 
     @State private var swipeDragOffset: CGFloat = 0
     @State private var settledSwipeOffset: CGFloat = 0
+    @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
     @AppStorage("story_title_swipe_right") private var rightSwipe = "back"
     @AppStorage("story_title_swipe_left") private var leftSwipe = "read"
     @AppStorage("enable_story_swipes") private var swipeActionsEnabled = true
@@ -103,9 +104,11 @@ struct CardView: View {
         }
         .if(!story.isClusterStory && (longPressAction == "show_actions" || cache.appDelegate.isMac)) { view in
             view.contextMenu {
-                RowMenuContent(groups: RowActionMenus.story(story, controller: cache.appDelegate.feedDetailViewController,
-                                                            source: cache.appDelegate.feedDetailViewController.view,
-                                                            dashboard: cache.isDashboard))
+                if let controller = cache.appDelegate.feedDetailViewController {
+                    RowMenuContent(groups: RowActionMenus.story(story, controller: controller,
+                                                                source: controller.view,
+                                                                dashboard: cache.isDashboard))
+                }
             }
         }
         .if(!story.isClusterStory && longPressAction != "show_actions" && !cache.appDelegate.isMac) { view in
@@ -130,45 +133,60 @@ struct CardView: View {
         }
     }
 
+    private var cardReadOpacity: Double {
+        story.isRead ? Double(ReaderAppearance.readOpacity) : 1.0
+    }
+
+    private var readFadeAnimation: Animation? {
+        StoryReadFade.animation(reduceMotion: accessibilityReduceMotion)
+    }
+
     private var cardContent: some View {
-        ZStack(alignment: .leading) {
-            if story.isSelected || cache.isGrid || cache.isDashboard {
-                if cache.isNonGridStoryTitlesLayout || cache.isDashboard {
-                    Rectangle().foregroundColor(highlightColor)
-                } else {
-                    RoundedRectangle(cornerRadius: 10).foregroundColor(highlightColor)
-                }
-                
-                CardFeedBarView(cache: cache, story: story)
-                    .padding(.leading, 2)
-            } else {
-                CardFeedBarView(cache: cache, story: story)
-                    .padding(.leading, 2)
+        let keepsSelectionBackground = cache.isNonGridStoryTitlesLayout && !cache.isDashboard && story.isSelected
+        return ZStack(alignment: .leading) {
+            if keepsSelectionBackground {
+                Rectangle().foregroundColor(highlightColor)
             }
-            
-            VStack(spacing: 0) {
-                if cache.isGrid, let previewImage {
-                    gridPreview(image: previewImage)
-                }
-                
-                HStack {
-                    if !cache.isGrid, cache.settings.preview.isLeft, let previewImage {
-                        listPreview(image: previewImage)
-                    }
-                    
-                    CardContentView(cache: cache, story: story)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                        .padding(.leading, cache.isNonGridStoryTitlesLayout ? 8 : (cache.settings.spacing == .compact ? 8 : 14))
-                        .padding(.trailing, cache.isNonGridStoryTitlesLayout ? 6 : (cache.settings.spacing == .compact ? 6 : 8))
-                        .padding([.top, .bottom], cache.isNonGridStoryTitlesLayout ? (cache.settings.spacing == .compact ? 8 : 10) : (cache.settings.spacing == .compact ? 10 : 15))
-                    
-                    if !cache.isGrid, !cache.settings.preview.isLeft, let previewImage {
-                        listPreview(image: previewImage)
+
+            ZStack(alignment: .leading) {
+                if !keepsSelectionBackground && (story.isSelected || cache.isGrid || cache.isDashboard) {
+                    if cache.isNonGridStoryTitlesLayout || cache.isDashboard {
+                        Rectangle().foregroundColor(highlightColor)
+                    } else {
+                        RoundedRectangle(cornerRadius: 10).foregroundColor(highlightColor)
                     }
                 }
+
+                CardFeedBarView(cache: cache, story: story)
+                    .padding(.leading, 2)
+
+                VStack(spacing: 0) {
+                    if cache.isGrid, let previewImage {
+                        gridPreview(image: previewImage)
+                    }
+
+                    HStack {
+                        if !cache.isGrid, cache.settings.preview.isLeft, let previewImage {
+                            listPreview(image: previewImage)
+                        }
+
+                        CardContentView(cache: cache, story: story)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                            .padding(.leading, cache.isNonGridStoryTitlesLayout ? 8 : (cache.settings.spacing == .compact ? 8 : 14))
+                            .padding(.trailing, cache.isNonGridStoryTitlesLayout ? 6 : (cache.settings.spacing == .compact ? 6 : 8))
+                            .padding([.top, .bottom], cache.isNonGridStoryTitlesLayout ? (cache.settings.spacing == .compact ? 8 : 10) : (cache.settings.spacing == .compact ? 10 : 15))
+
+                        if !cache.isGrid, !cache.settings.preview.isLeft, let previewImage {
+                            listPreview(image: previewImage)
+                        }
+                    }
+                }
             }
+            .compositingGroup()
+            .opacity(cardReadOpacity)
+            .animation(readFadeAnimation, value: cardReadOpacity)
+            .animation(readFadeAnimation, value: story.isRead)
         }
-        .opacity(cache.isNonGridStoryTitlesLayout ? 1 : (story.isRead ? 0.7 : 1))
         .if(cache.isGrid || cache.isDashboard) { view in
             view.clipShape(RoundedRectangle(cornerRadius: 10))
         }
@@ -229,9 +247,7 @@ struct CardView: View {
 
     private var clusterCardBody: some View {
         let palette = StoryCardPalette.current
-        let readStyle = ReaderAppearance.value("st_read")
-        let text = StoryCardText(palette: palette, background: UIColor(clusterBackgroundColor),
-                                 opacity: palette.readOpacity(style: readStyle, isRead: story.isRead))
+        let text = StoryCardText(palette: palette, background: UIColor(clusterBackgroundColor), opacity: 1.0)
         let tightLayout = dash == nil && (listWidth ?? .infinity) < 320
         return ZStack(alignment: .leading) {
             Rectangle()
@@ -249,14 +265,12 @@ struct CardView: View {
                         Image(uiImage: indicatorImage)
                             .resizable()
                             .frame(width: story.score == 0 ? 10 : 12, height: story.score == 0 ? 10 : 12)
-                            .opacity(story.isRead ? 0.15 : 1)
                     }
 
                     if let favicon = story.feed?.image {
                         Image(uiImage: favicon)
                             .resizable()
                             .frame(width: 16, height: 16)
-                            .opacity(story.isRead ? 0.4 : 1)
                     }
 
                     Text(story.title)
@@ -288,7 +302,6 @@ struct CardView: View {
                             .scaledToFill()
                             .frame(width: 24, height: 24)
                             .clipShape(RoundedRectangle(cornerRadius: 4))
-                            .opacity(story.isRead ? 0.55 : 1)
                     }
 
                     Text(story.dateString)
@@ -300,6 +313,10 @@ struct CardView: View {
                 .padding(.leading, tightLayout ? 11 : 13)
                 .padding(.trailing, tightLayout ? 6 : 12)
             }
+            .compositingGroup()
+            .opacity(cardReadOpacity)
+            .animation(readFadeAnimation, value: cardReadOpacity)
+            .animation(readFadeAnimation, value: story.isRead)
             .padding(.leading, tightLayout ? 9 : 18)
             .padding(.trailing, tightLayout ? 5 : 10)
         }
@@ -347,19 +364,11 @@ struct CardView: View {
     }
 
     var clusterTitleColor: Color {
-        if story.isRead {
-            return Color.themed([0x8A8A8A, 0x8A8A8A, 0x8E8E8E, 0x7A7A7A])
-        } else {
-            return Color.themed([0x202020, 0x333333, 0xD8D8D8, 0xD0D0D0])
-        }
+        Color.themed([0x202020, 0x333333, 0xD8D8D8, 0xD0D0D0])
     }
 
     var clusterMetaColor: Color {
-        if story.isRead {
-            return Color.themed([0x9A9A9A, 0x8B7B6B, 0x7F7F7F, 0x707070])
-        } else {
-            return Color.themed([0x808080, 0x8B7B6B, 0xA0A0A0, 0x8F8F8F])
-        }
+        Color.themed([0x808080, 0x8B7B6B, 0xA0A0A0, 0x8F8F8F])
     }
 
     var clusterBadgeColor: Color {
@@ -549,7 +558,13 @@ struct CardView: View {
 
     private func toggleReadState() {
         cache.appDelegate.storiesCollection.toggleStoryUnread(story.dictionary)
-        cache.appDelegate.feedDetailViewController.reload()
+        let hash = story.hash.isEmpty ? story.id : story.hash
+        // FeedDetailCardView.swift refreshes the existing Story in place so the read fade starts immediately.
+        let refreshed = cache.appDelegate.feedDetailViewController?.refreshVisibleReadState(forStoryHash: hash)
+            ?? cache.refreshReadState(forStoryHash: hash)
+        if !refreshed {
+            cache.appDelegate.feedDetailViewController?.reload()
+        }
     }
 
     private func toggleSavedState() {
@@ -588,7 +603,6 @@ struct CardView: View {
                     .padding(.vertical, 14)
                     .padding(.leading, isLeft ? 14 : 0)
                     .padding(.trailing, isLeft ? 0 : 14)
-                    .opacity(story.isRead ? 0.34 : 1)
             } else {
                 Image(uiImage: image)
                     .resizable()
@@ -597,7 +611,6 @@ struct CardView: View {
                     .frame(maxHeight: .infinity)
                     .clipped()
                     .padding(.leading, isLeft ? 2 : 0)
-                    .opacity(story.isRead ? 0.34 : 1)
             }
         } else if cache.settings.preview.isSmall {
             Image(uiImage: image)
@@ -720,7 +733,6 @@ struct CardContentView: View {
                 if let unreadImage, ReaderAppearance.isOn("st_dot") {
                     Image(uiImage: unreadImage)
                         .resizable()
-                        .opacity(story.isRead ? ReaderAppearance.readAlpha(faded: 0.15) : 1)
                         .frame(width: 10, height: 10)
                         .padding(.top, 4)
                         .padding(.leading, 5)
@@ -731,7 +743,6 @@ struct CardContentView: View {
                         if story.isSaved, let image = UIImage(named: "saved-stories") {
                             Image(uiImage: image)
                                 .resizable()
-                                .opacity(story.isRead ? 0.15 : 1)
                                 .frame(width: 16, height: 16)
                                 .padding(.top, 3)
                         }
@@ -739,7 +750,6 @@ struct CardContentView: View {
                         if story.isShared, let image = UIImage(named: "share") {
                             Image(uiImage: image)
                                 .resizable()
-                                .opacity(story.isRead ? 0.15 : 1)
                                 .frame(width: 16, height: 16)
                                 .padding(.top, 3)
                         }
@@ -857,10 +867,9 @@ struct CardContentView: View {
     var titleColor: Color {
         if story.isSelected {
             return Color.themed([0x686868, 0xA0A0A0])
-        } else if story.isRead {
-            return Color.themed([0x8A8A8A, 0x8A8A8A, 0x8E8E8E, 0x7A7A7A])
         } else {
-            // FeedDetailCardView.swift: an unread card's title takes the Story titles color (ReaderAppearance.swift).
+            // FeedDetailCardView.swift: card titles take the Story titles color (ReaderAppearance.swift),
+            // and read dimming fades the whole card uniformly via ReaderAppearance.readOpacity.
             return Color(ReaderAppearance.storyColor("st_color", read: false))
         }
     }
@@ -868,26 +877,18 @@ struct CardContentView: View {
     /// FeedDetailCardView.swift: the card's site name and its date and author. They keep the colors they have
     /// always had, whatever color the preview is given.
     var bylineColor: Color {
-        if story.isSelected, story.isRead {
-            return Color.themed([0xB8B8B8, 0xB8B8B8, 0xA0A0A0, 0x707070])
-        } else if story.isSelected {
+        if story.isSelected {
             return Color.themed([0x888785, 0x686868, 0xA9A9A9, 0x989898])
-        } else if story.isRead {
-            return Color.themed([0xB8B8B8, 0xB8B8B8, 0xA0A0A0, 0x707070])
         } else {
             return Color.themed([0x404040, 0x404040, 0xC0C0C0, 0xB0B0B0])
         }
     }
 
     var contentColor: Color {
-        if story.isSelected, story.isRead {
-            return Color.themed([0xB8B8B8, 0xB8B8B8, 0xA0A0A0, 0x707070])
-        } else if story.isSelected {
+        if story.isSelected {
             return Color.themed([0x888785, 0x686868, 0xA9A9A9, 0x989898])
-        } else if story.isRead {
-            return Color.themed([0xB8B8B8, 0xB8B8B8, 0xA0A0A0, 0x707070])
         } else {
-            // FeedDetailCardView.swift: an unread card's preview takes the Story titles preview color.
+            // FeedDetailCardView.swift: card previews take the Story titles preview color.
             return Color(ReaderAppearance.storyColor("st_pcolor", read: false))
         }
     }
@@ -931,11 +932,7 @@ struct CardFeedBarView: View {
         guard let feed = story.feed, let left = feed.colorBarLeft, let right = feed.colorBarRight else {
             return nil
         }
-        
-        if story.isRead {
-            return (left: left.withAlphaComponent(0.4), right: right.withAlphaComponent(0.4))
-        } else {
-            return (left: left, right: right)
-        }
+
+        return (left: left, right: right)
     }
 }
