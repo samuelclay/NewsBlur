@@ -1006,7 +1006,7 @@ class Feed(models.Model):
                     except IntegrityError:
                         feed = by_url(feed_finder_url)
                         feed = feed[offset] if feed and len(feed) > offset else None
-            elif without_rss:
+            elif without_rss and create:
                 logging.debug(" ---> Found without_rss feed: %s / %s" % (url, original_url))
                 try:
                     feed = cls.objects.create(
@@ -1016,7 +1016,7 @@ class Feed(models.Model):
                     if not feed.pk:
                         feed = by_url(url)
                         feed = feed[offset] if feed and len(feed) > offset else None
-                    else:
+                    elif fetch:
                         feed = feed.update(
                             requesting_user_id=user.pk if user else None,
                             reader_requested=bool(user and (x_username or reddit_feed_url)),

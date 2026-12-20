@@ -723,6 +723,50 @@ class Test_RedditGetFeedFromUrl(TestCase):
         mock_requests_get.assert_not_called()
         mock_scrapingbee.assert_not_called()
 
+    @patch("apps.rss_feeds.models.Feed.update")
+    @patch("utils.feed_fetcher.fetch_url_with_scrapingbee")
+    @patch("apps.rss_feeds.models.safe_requests_get")
+    @patch("apps.rss_feeds.models.feedfinder_pilgrim.feeds")
+    @patch("apps.rss_feeds.models.feedfinder_forman.find_feeds")
+    @patch("apps.rss_feeds.models.validate_public_url")
+    def test_respects_create_and_fetch_flags_for_reddit_urls(
+        self,
+        _mock_validate,
+        mock_forman,
+        mock_pilgrim,
+        mock_requests_get,
+        mock_scrapingbee,
+        mock_update,
+    ):
+        existing = Feed.objects.create(
+            feed_address="https://www.reddit.com/r/python/.rss",
+            feed_link="https://www.reddit.com/r/python/",
+            feed_title="r/python",
+        )
+        comment_url = "https://www.reddit.com/r/python/comments/xyz789/some_story/"
+
+        # Lookup-only callers (e.g. check_share_on_site) must return existing feeds
+        # and return None for missing ones without creating rows or fetching.
+        self.assertEqual(
+            Feed.get_feed_from_url("https://www.reddit.com/r/python", create=False, fetch=False).pk,
+            existing.pk,
+        )
+        self.assertIsNone(Feed.get_feed_from_url(comment_url, create=False, fetch=False))
+        self.assertIsNone(Feed.get_feed_from_url(comment_url, create=False, fetch=True))
+        self.assertFalse(Feed.objects.filter(feed_address=comment_url).exists())
+        mock_update.assert_not_called()
+
+        # create=True, fetch=False creates the row without spending quota on feed.update().
+        created = Feed.get_feed_from_url(comment_url, create=True, fetch=False)
+        self.assertIsNotNone(created)
+        self.assertEqual(created.feed_address, comment_url)
+        mock_update.assert_not_called()
+
+        mock_forman.assert_not_called()
+        mock_pilgrim.assert_not_called()
+        mock_requests_get.assert_not_called()
+        mock_scrapingbee.assert_not_called()
+
 
 class TestFeedKindsAndScheduling(SimpleTestCase):
     def test_kinds_and_floors(self):
