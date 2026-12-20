@@ -85,6 +85,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
             row_pieces: this.row_pieces_template(row_pieces),
             row: row_pieces
         }));
+        this.$wrap = this.$(".NB-story-title-wrap");
         this.$st = this.$(".NB-story-title");
         this.render_cluster_sources();
         this.render_cluster_detail_badge();
@@ -234,6 +235,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
     // dates, so mixed scripts keep their punctuation and truncate at the end of their own text
     // in both LTR and RTL interfaces (see media/css/reader/reader_rtl.css).
     template: _.template('\
+        <div class="NB-story-title-wrap" <%= row_style %>>\
         <div class="NB-story-title NB-story-title-<%= row_layout %> <% if (feed) { %>NB-is-river<% } else { %>NB-is-single-feed<% } %> <% if (!show_content_preview) { %>NB-story-title-hide-preview<% } %> <% if (show_image_preview) { %>NB-has-image<% } %> " <%= row_style %>>\
             <div class="NB-storytitles-feed-border-inner"></div>\
             <div class="NB-storytitles-feed-border-outer"></div>\
@@ -281,6 +283,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                 </div>\
             </a>\
         </div>\
+        </div>\
         <div class="NB-story-detail"></div>\
     '),
 
@@ -289,6 +292,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
     // grid box (no display: contents) so the entire card including its photo is a native link.
     grid_template: _.template('\
         <% var img_url = story.image_url(); %>\
+        <div class="NB-story-title-wrap" <%= row_style %>>\
         <div class="NB-story-title NB-story-title-grid <% if (img_url) { %>NB-has-image<% } else { %>NB-no-image<% } %> <% if (feed) { %>NB-is-river<% } else { %>NB-is-single-feed<% } %> <% if (row.tag) { %>NB-has-tag<% } %> <% if (!show_content_preview) { %>NB-story-title-hide-preview<% } %>" <%= row_style %>>\
             <div class="NB-storytitles-feed-border-inner"></div>\
             <div class="NB-storytitles-feed-border-outer"></div>\
@@ -349,6 +353,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                 </div>\
             <% } %>\
         </div>\
+        </div>\
         <div class="NB-story-detail"></div>\
     '),
 
@@ -357,6 +362,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
     // boxes on a.story_title and .NB-sm-body (never display: contents).
     magazine_template: _.template('\
         <% var img_url = story.image_url(); %>\
+        <div class="NB-story-title-wrap" <%= row_style %>>\
         <div class="NB-story-title NB-story-title-magazine <% if (img_url) { %>NB-has-image<% } else { %>NB-no-image<% } %> <% if (feed) { %>NB-is-river<% } else { %>NB-is-single-feed<% } %> <% if (row.tag) { %>NB-has-tag<% } %> <% if (!show_content_preview) { %>NB-story-title-hide-preview<% } %>" <%= row_style %>>\
             <div class="NB-storytitles-feed-border-inner"></div>\
             <div class="NB-storytitles-feed-border-outer"></div>\
@@ -417,6 +423,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                     <% }) %>\
                 </div>\
             <% } %>\
+        </div>\
         </div>\
         <div class="NB-story-detail"></div>\
     '),
@@ -544,7 +551,8 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
             return card_preview;
         }
 
-        var preference = NEWSBLUR.assets.preference('show_content_preview');
+        var preference = (NEWSBLUR.Appearance && NEWSBLUR.Appearance.effective_pref('show_content_preview', 'titles')) ||
+            NEWSBLUR.assets.preference('show_content_preview');
         if (!preference || preference === 'title') return false;
 
         // For add site view, return full content - CSS will handle line clamping
@@ -573,7 +581,8 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
     },
 
     show_image_preview: function () {
-        var show_image_preview = NEWSBLUR.assets.preference('image_preview');
+        var show_image_preview = (NEWSBLUR.Appearance && NEWSBLUR.Appearance.effective_pref('image_preview', 'titles')) ||
+            NEWSBLUR.assets.preference('image_preview');
         if (!show_image_preview || show_image_preview == "none") {
             return false;
         }
@@ -755,6 +764,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
             NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout');
         if ((this.options.is_grid || this.options.is_magazine) && !this.opens_mobile_story_page()) this.render();
 
+        if (this.$wrap) this.$wrap.toggleClass('NB-selected', !!this.model.get('selected'));
         this.$st.toggleClass('NB-selected', !!this.model.get('selected'));
         this.$el.toggleClass('NB-selected', !!this.model.get('selected'));
 
@@ -1021,7 +1031,8 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
 
         var preview_style = NEWSBLUR.assets.preference('cluster_preview_style') || 'single_line';
         var is_expanded = preview_style === 'expanded';
-        var image_pref = NEWSBLUR.assets.preference('image_preview') || 'none';
+        var image_pref = (NEWSBLUR.Appearance && NEWSBLUR.Appearance.effective_pref('image_preview', 'titles')) ||
+            NEWSBLUR.assets.preference('image_preview') || 'none';
         var show_image = image_pref && image_pref !== 'none';
 
         var $container = $('<div class="NB-story-cluster-sources"></div>');
@@ -1141,7 +1152,10 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                 $container.append($source);
             }
         });
-        this.$('.NB-story-title').after($container);
+        // story_title_view.js: keep cluster sources outside .NB-story-title-wrap so the wrapper
+        // only frames the primary row/card for crisp dividers and selection rings.
+        var $anchor = this.$('.NB-story-title-wrap').first();
+        ($anchor.length ? $anchor : this.$('.NB-story-title')).after($container);
     },
 
     // render_cluster_sources() early-returns for cluster-detail views

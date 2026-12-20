@@ -18,6 +18,46 @@
  * Colors come from the --st-* tokens, which the dark, gray and warm themes replace below.
  */
 
+/* story_titles.css: .NB-story-title-wrap (views/story_title_view.js) owns row dividers and
+ * selection highlights/rings so they stay 100% crisp while read .NB-story-title rows fade as
+ * a single unified opacity group. Keep position: static so jQuery .position() on .NB-story-title
+ * keeps #story_titles as offsetParent. */
+:is(#story_titles, .NB-story-titles) .NB-story-title-wrap {
+    --st-ink: #1b1a18;
+    --st-site: #6f6e68;
+    --st-rule: #eeede8;
+    --st-rule-strong: #d3d0c6;
+    --st-card: #ffffff;
+    --st-card-rule: #e9e8e2;
+}
+
+:is(#story_titles, .NB-story-titles) :where(.NB-story-title-container:not(.NB-briefing-summary-story)) > .NB-story-title-wrap:where(:has(> :is(.NB-story-title-split, .NB-story-title-list):not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item))) {
+    border-bottom: 1px solid var(--st-rule);
+}
+
+body :is(#story_titles, .NB-story-titles) :where(.NB-story-title-container:not(.NB-briefing-summary-story)) > .NB-story-title-wrap:where(:has(> :is(.NB-story-title-split, .NB-story-title-list).NB-selected:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item))) {
+    background-color: #FFFEE2;
+    border-radius: 8px;
+    border-bottom-color: rgb(249 248 222);
+
+    body.NB-dark & {
+        background-color: var(--nb-dark-selected);
+        border-bottom-color: transparent;
+    }
+
+    body.NB-sepia & {
+        background-color: var(--nb-sepia-selected-story);
+        border-bottom-color: var(--nb-sepia-selected-story-edge);
+    }
+
+    & > .NB-story-title.NB-selected {
+        background-color: transparent;
+        border-top: none;
+        border-bottom: none;
+        border-radius: inherit;
+    }
+}
+
 /* story_titles.css: scoped to Split and List rows (Grid owns story_titles_grid.css and
  * Magazine owns story_titles_magazine.css; inline-expanded stories use List rows). */
 :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) {
@@ -63,7 +103,6 @@
     min-height: 0;
     font-weight: 400;
     color: var(--st-ink-now);
-    transition: none;
 
     /* Let the link and date wrappers pass their children through to the grid. */
     & a.story_title,
@@ -98,7 +137,13 @@
         height: calc(var(--st-title-size) * var(--st-title-scale) * var(--st-title-leading) * 1em) !important;
         margin: 0 !important;
         background-position: center !important;
+        opacity: 1;
         transition: none;
+    }
+
+    /* Keep all favicons (byline, emblem, kicker) at full contrast inside the unified alpha group. */
+    & .feed_favicon {
+        opacity: 1;
     }
 
     & .NB-story-feed {
@@ -146,10 +191,6 @@
             white-space: nowrap;
             text-shadow: none;
         }
-    }
-
-    &.read .NB-story-feed .feed_favicon {
-        opacity: 0.55;
     }
 
     & .NB-storytitles-title {
@@ -253,10 +294,6 @@
         display: none !important;
     }
 
-    &.read .NB-storytitles-story-image {
-        opacity: 0.6;
-    }
-
     &:not(.NB-story-starred) .NB-storytitles-star,
     &:not(.NB-story-shared) .NB-storytitles-share {
         display: none;
@@ -328,11 +365,12 @@ body.NB-density-airy :is(#story_titles, .NB-story-titles) .NB-story-title:not(.N
     --st-image-radius: 10px;
     --st-image-gap: 18px;
     border-top: none;
-    border-bottom: 1px solid var(--st-rule);
+    border-bottom: none;
 
     /* One full-height bar in the site's color. */
     & .NB-storytitles-feed-border-inner {
         display: none;
+        opacity: 1;
     }
 
     /* Inset: rounded, inside the row's padding. */
@@ -342,20 +380,13 @@ body.NB-density-airy :is(#story_titles, .NB-story-titles) .NB-story-title:not(.N
         width: 3px;
         height: calc(100% - 2 * var(--st-pad-y));
         border-radius: 2px;
-    }
-
-    &.read .NB-storytitles-feed-border-outer {
-        opacity: 0.25;
+        opacity: 1;
     }
 
     /* Site · Author · 3:03am */
     & .NB-story-feed {
         color: var(--st-ink-now);
         font-weight: 700;
-    }
-
-    &.read .NB-story-feed {
-        color: var(--st-meta-now);
     }
 
     & .NB-storytitles-author:not(:empty)::before {
@@ -647,17 +678,21 @@ body.NB-list-style-single.NB-density-compact:not(.NB-mobile) :is(#story_titles, 
 }
 
 /* Themes. */
+.NB-dark :is(#story_titles, .NB-story-titles) .NB-story-title-wrap,
 .NB-dark :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) {
     --st-ink: #e9e7e0;
     --st-rule: rgba(255, 255, 255, 0.07);
-    --st-card: #2b2b29;
+    --st-rule-strong: rgba(255, 255, 255, 0.17);
+    --st-card: var(--nb-dark-surface, #2b2b29);
     --st-card-rule: rgba(255, 255, 255, 0.09);
 }
 
+.NB-sepia :is(#story_titles, .NB-story-titles) .NB-story-title-wrap,
 .NB-sepia :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) {
     --st-ink: #2b2318;
     --st-rule: rgba(90, 70, 40, 0.12);
-    --st-card: #fbf5e9;
+    --st-rule-strong: rgba(90, 70, 40, 0.26);
+    --st-card: var(--nb-sepia-0, #fbf5e9);
     --st-card-rule: rgba(90, 70, 40, 0.16);
 }
 

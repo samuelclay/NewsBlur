@@ -10,82 +10,110 @@
 
 /* Weight choices (Regular 400, Medium 500, Bold 700) use each font's native faces cleanly without synthetic stroke. */
 
-/* Each story in story_titles.css, story_titles_grid.css and story_titles_magazine.css
- * keeps unread tones crisp across themes, then fades read story text smoothly toward the
- * row surface (--st-paper) across all 5 read strengths (weight -> soft -> fade -> dim -> ghost). */
+/* story_titles_options.css: every story in story_titles.css, story_titles_grid.css and
+ * story_titles_magazine.css keeps crisp unread tones internally, then dims read rows/cards
+ * with a single unified whole-story opacity (--st-read-opacity) across all 5 read steps
+ * (weight -> soft -> fade -> dim -> ghost). */
 :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-cluster-detail-item),
 #story_titles .NB-story-cluster-source {
     --st-faint: #66645e;
-    --st-paper: #ffffff;
+    --st-read-strength: 100%;
+    --st-read-shade: 0;
     --st-unread-black: var(--st-ink);
     --st-unread-dark: color-mix(in srgb, var(--st-ink) 86%, var(--st-faint));
     --st-unread-gray: color-mix(in srgb, var(--st-ink) 68%, var(--st-faint));
     --st-unread-light: color-mix(in srgb, var(--st-ink) 48%, var(--st-faint));
     --st-unread-lighter: color-mix(in srgb, var(--st-ink) 28%, var(--st-faint));
     --st-accent-unread: color-mix(in srgb, var(--st-site) 24%, var(--st-ink));
-    --st-accent: color-mix(in srgb, var(--st-accent-unread) var(--st-read-strength, 100%), var(--st-paper));
-    --st-tone-black: color-mix(in srgb, var(--st-unread-black) var(--st-read-strength, 100%), var(--st-paper));
-    --st-tone-dark: color-mix(in srgb, var(--st-unread-dark) var(--st-read-strength, 100%), var(--st-paper));
-    --st-tone-gray: color-mix(in srgb, var(--st-unread-gray) var(--st-read-strength, 100%), var(--st-paper));
-    --st-tone-light: color-mix(in srgb, var(--st-unread-light) var(--st-read-strength, 100%), var(--st-paper));
-    --st-tone-lighter: color-mix(in srgb, var(--st-unread-lighter) var(--st-read-strength, 100%), var(--st-paper));
+    --st-accent: var(--st-accent-unread);
+    --st-tone-black: var(--st-unread-black);
+    --st-tone-dark: var(--st-unread-dark);
+    --st-tone-gray: var(--st-unread-gray);
+    --st-tone-light: var(--st-unread-light);
+    --st-tone-lighter: var(--st-unread-lighter);
     --st-tag-ink: color-mix(in srgb, var(--st-tone-gray) 75%, var(--st-tone-black));
 
-    body.NB-dark & { --st-faint: #a4aab1; --st-paper: #1e1e1e; }
-    body.NB-gray & { --st-faint: #b0b2ba; --st-paper: #2e2f31; }
-    body.NB-sepia & { --st-faint: #635443; --st-paper: #f3e2cb; }
+    body.NB-dark & { --st-faint: #a4aab1; }
+    body.NB-gray & { --st-faint: #b0b2ba; }
+    body.NB-sepia & { --st-faint: #635443; }
 }
 
-/* story_title_view.js puts related rows next to their parent. Each can be read
- * independently, using the fade chosen for the parent's layout. */
+/* story_titles_options.css: unified 5-step linear read alpha scale across List/Split, Grid,
+ * Magazine, and cluster sources (story_title_view.js places related rows after .NB-story-title-wrap). */
 :is(.NB-story-title-split, .NB-story-title-list, .NB-story-title-grid, .NB-story-title-magazine).read,
 .NB-story-cluster-sources > .read {
-    --st-read-strength: 35%;
-    --st-read-shade: 0.65;
+    --st-read-opacity: 0.30;
+    --st-read-strength: 100%;
+    --st-read-shade: 0;
 }
 
-body.NB-st-read-weight :is(.NB-story-title-split, .NB-story-title-list),
-body.NB-sg-read-weight .NB-story-title-grid,
-body.NB-sm-read-weight .NB-story-title-magazine {
-    &.read, & + .NB-story-cluster-sources > .read {
-        --st-read-strength: 88%;
-        --st-read-shade: 0.12;
-    }
+body.NB-st-read-weight :is(.NB-story-title-split, .NB-story-title-list).read,
+body.NB-st-read-weight .NB-story-title-wrap:has(> :is(.NB-story-title-split, .NB-story-title-list)) + .NB-story-cluster-sources > .read,
+body.NB-sg-read-weight .NB-story-title-grid.read,
+body.NB-sg-read-weight .NB-story-title-wrap:has(> .NB-story-title-grid) + .NB-story-cluster-sources > .read,
+body.NB-sm-read-weight .NB-story-title-magazine.read,
+body.NB-sm-read-weight .NB-story-title-wrap:has(> .NB-story-title-magazine) + .NB-story-cluster-sources > .read {
+    --st-read-opacity: 0.88;
 }
 
-body.NB-st-read-soft :is(.NB-story-title-split, .NB-story-title-list),
-body.NB-sg-read-soft .NB-story-title-grid,
-body.NB-sm-read-soft .NB-story-title-magazine {
-    &.read, & + .NB-story-cluster-sources > .read {
-        --st-read-strength: 70%;
-        --st-read-shade: 0.30;
-    }
+body.NB-st-read-soft :is(.NB-story-title-split, .NB-story-title-list).read,
+body.NB-st-read-soft .NB-story-title-wrap:has(> :is(.NB-story-title-split, .NB-story-title-list)) + .NB-story-cluster-sources > .read,
+body.NB-sg-read-soft .NB-story-title-grid.read,
+body.NB-sg-read-soft .NB-story-title-wrap:has(> .NB-story-title-grid) + .NB-story-cluster-sources > .read,
+body.NB-sm-read-soft .NB-story-title-magazine.read,
+body.NB-sm-read-soft .NB-story-title-wrap:has(> .NB-story-title-magazine) + .NB-story-cluster-sources > .read {
+    --st-read-opacity: 0.68;
 }
 
-body.NB-st-read-fade :is(.NB-story-title-split, .NB-story-title-list),
-body.NB-sg-read-fade .NB-story-title-grid,
-body.NB-sm-read-fade .NB-story-title-magazine {
-    &.read, & + .NB-story-cluster-sources > .read {
-        --st-read-strength: 52%;
-        --st-read-shade: 0.48;
-    }
+body.NB-st-read-fade :is(.NB-story-title-split, .NB-story-title-list).read,
+body.NB-st-read-fade .NB-story-title-wrap:has(> :is(.NB-story-title-split, .NB-story-title-list)) + .NB-story-cluster-sources > .read,
+body.NB-sg-read-fade .NB-story-title-grid.read,
+body.NB-sg-read-fade .NB-story-title-wrap:has(> .NB-story-title-grid) + .NB-story-cluster-sources > .read,
+body.NB-sm-read-fade .NB-story-title-magazine.read,
+body.NB-sm-read-fade .NB-story-title-wrap:has(> .NB-story-title-magazine) + .NB-story-cluster-sources > .read {
+    --st-read-opacity: 0.48;
 }
 
-body.NB-st-read-dim :is(.NB-story-title-split, .NB-story-title-list),
-body.NB-sg-read-dim .NB-story-title-grid,
-body.NB-sm-read-dim .NB-story-title-magazine {
-    &.read, & + .NB-story-cluster-sources > .read {
-        --st-read-strength: 35%;
-        --st-read-shade: 0.65;
-    }
+body.NB-st-read-dim :is(.NB-story-title-split, .NB-story-title-list).read,
+body.NB-st-read-dim .NB-story-title-wrap:has(> :is(.NB-story-title-split, .NB-story-title-list)) + .NB-story-cluster-sources > .read,
+body.NB-sg-read-dim .NB-story-title-grid.read,
+body.NB-sg-read-dim .NB-story-title-wrap:has(> .NB-story-title-grid) + .NB-story-cluster-sources > .read,
+body.NB-sm-read-dim .NB-story-title-magazine.read,
+body.NB-sm-read-dim .NB-story-title-wrap:has(> .NB-story-title-magazine) + .NB-story-cluster-sources > .read {
+    --st-read-opacity: 0.30;
 }
 
-body.NB-st-read-ghost :is(.NB-story-title-split, .NB-story-title-list),
-body.NB-sg-read-ghost .NB-story-title-grid,
-body.NB-sm-read-ghost .NB-story-title-magazine {
-    &.read, & + .NB-story-cluster-sources > .read {
-        --st-read-strength: 18%;
-        --st-read-shade: 0.82;
+body.NB-st-read-ghost :is(.NB-story-title-split, .NB-story-title-list).read,
+body.NB-st-read-ghost .NB-story-title-wrap:has(> :is(.NB-story-title-split, .NB-story-title-list)) + .NB-story-cluster-sources > .read,
+body.NB-sg-read-ghost .NB-story-title-grid.read,
+body.NB-sg-read-ghost .NB-story-title-wrap:has(> .NB-story-title-grid) + .NB-story-cluster-sources > .read,
+body.NB-sm-read-ghost .NB-story-title-magazine.read,
+body.NB-sm-read-ghost .NB-story-title-wrap:has(> .NB-story-title-magazine) + .NB-story-cluster-sources > .read {
+    --st-read-opacity: 0.12;
+}
+
+:is(#story_titles, .NB-story-titles) :is(.NB-story-title-split, .NB-story-title-list, .NB-story-title-grid, .NB-story-title-magazine):not(.NB-story-cluster-detail-item).read,
+:is(#story_titles, .NB-story-titles) .NB-story-cluster-sources > .read {
+    opacity: var(--st-read-opacity, 0.30);
+}
+
+/* story_titles_options.css: smooth opacity fade for unread <-> read toggles across List/Split,
+ * Grid, Magazine, and cluster rows. Grid combines this with its card hover transitions in
+ * story_titles_grid.css, and mobile.css combines it with touch press transform on phones. */
+:is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-cluster-detail-item),
+:is(#story_titles, .NB-story-titles) .NB-story-cluster-sources > * {
+    transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body:is(.NB-reduce-motion, .NB-no-animations) :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-cluster-detail-item),
+body:is(.NB-reduce-motion, .NB-no-animations) :is(#story_titles, .NB-story-titles) .NB-story-cluster-sources > * {
+    transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-cluster-detail-item),
+    :is(#story_titles, .NB-story-titles) .NB-story-cluster-sources > * {
+        transition: none;
     }
 }
 
@@ -96,7 +124,8 @@ body #story_titles .NB-story-cluster-sources > :is(.NB-story-title.NB-story-titl
     body.NB-dark & { --st-ink: #e9e7e0; }
     body.NB-sepia & { --st-ink: #2b2318; }
 
-    &:not(:hover) { background-color: transparent; }
+    &:not(:hover),
+    &.read:not(.NB-selected):hover { background-color: transparent; }
 
     & :is(.NB-cluster-story-title, .NB-storytitles-title) {
         color: var(--st-tone-black);
@@ -119,6 +148,11 @@ body #story_titles .NB-story-cluster-sources > :is(.NB-story-title.NB-story-titl
     &.NB-cluster-tier-title .NB-cluster-tier-badge {
         color: color-mix(in srgb, var(--st-tone-black) 76%, #30944d);
     }
+
+    /* story_titles_options.css: prevent legacy reader.css per-element read opacities from double-dimming cluster rows. */
+    &.read :is(.NB-cluster-tier-badge, .NB-cluster-sentiment, .NB-storytitles-sentiment, .NB-storytitles-feed-border-inner, .NB-storytitles-feed-border-outer, .NB-cluster-story-image, .NB-storytitles-story-image, img, .feed_favicon) {
+        opacity: 1;
+    }
 }
 
 body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):not(.NB-story-title-grid):not(.NB-story-title-magazine) {
@@ -127,15 +161,6 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
     --st-ink-now: var(--st-tone-black);
     --st-body-now: var(--st-tone-gray);
     --st-meta-now: var(--st-tone-light);
-
-    /* darkmode.css gives read rows a darker canvas. Match --st-paper so read fades blend cleanly. */
-    body.NB-dark &.read:where(:not(:hover, .NB-selected)) {
-        --st-paper: #171717;
-    }
-
-    body.NB-gray &.read:where(:not(:hover, .NB-selected)) {
-        --st-paper: #2a2b2d;
-    }
 
     body.NB-st-title-regular & { --st-title-weight: 400; }
     body.NB-st-title-medium & { --st-title-weight: 500; }
@@ -245,70 +270,6 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
 
     body.NB-st-bar-none & :is(.NB-storytitles-feed-border-outer, .NB-storytitles-feed-border-inner) {
         display: none;
-    }
-
-    /* ---- Read stories ---- */
-
-    body.NB-st-read-weight &.read {
-        & .NB-storytitles-story-image,
-        & .NB-story-feed .feed_favicon {
-            opacity: 0.88;
-        }
-
-        & .NB-storytitles-feed-border-outer,
-        & .NB-storytitles-feed-border-inner {
-            opacity: 0.78;
-        }
-    }
-
-    body.NB-st-read-soft &.read {
-        & .NB-storytitles-story-image,
-        & .NB-story-feed .feed_favicon {
-            opacity: 0.70;
-        }
-
-        & .NB-storytitles-feed-border-outer,
-        & .NB-storytitles-feed-border-inner {
-            opacity: 0.60;
-        }
-    }
-
-    body.NB-st-read-fade &.read {
-        & .NB-storytitles-story-image,
-        & .NB-story-feed .feed_favicon {
-            opacity: 0.52;
-        }
-
-        & .NB-storytitles-feed-border-outer,
-        & .NB-storytitles-feed-border-inner {
-            opacity: 0.42;
-        }
-    }
-
-    /* The image and color bar can fade further than the text. */
-    body.NB-st-read-dim &.read,
-    body:not([class*="NB-st-read-"]) &.read {
-        & .NB-storytitles-story-image,
-        & .NB-story-feed .feed_favicon {
-            opacity: 0.35;
-        }
-
-        & .NB-storytitles-feed-border-outer,
-        & .NB-storytitles-feed-border-inner {
-            opacity: 0.26;
-        }
-    }
-
-    body.NB-st-read-ghost &.read {
-        & .NB-storytitles-story-image,
-        & .NB-story-feed .feed_favicon {
-            opacity: 0.18;
-        }
-
-        & .NB-storytitles-feed-border-outer,
-        & .NB-storytitles-feed-border-inner {
-            opacity: 0.12;
-        }
     }
 
     /* Match the row selector in story_titles.css so the shape wins over stretch and

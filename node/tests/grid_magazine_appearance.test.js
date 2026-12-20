@@ -315,8 +315,22 @@ function load_appearance_env(overrides = {}) {
         overrides.reader || {}
     );
 
+    const local_storage_map = new Map();
+    const STYLE_KEY_MAP = {
+        titles: ['st', 'stv', 'style_titles'],
+        magazine: ['sm', 'smv', 'style_magazine'],
+        grid: ['sg', 'sgv', 'style_grid'],
+        detail: ['sd', 'sdv', 'style_detail'],
+    };
+
     const context = {
-        window: {},
+        window: {
+            localStorage: {
+                getItem: (k) => (local_storage_map.has(k) ? local_storage_map.get(k) : null),
+                setItem: (k, v) => local_storage_map.set(k, String(v)),
+                removeItem: (k) => local_storage_map.delete(k),
+            },
+        },
         document: {},
         $,
         gettext: (s) => s,
@@ -338,10 +352,39 @@ function load_appearance_env(overrides = {}) {
                     const entry = preferences.view_settings[String(feed_id)];
                     return !!(entry && entry.l && entry.l !== preferences.story_layout);
                 },
+                style_override(feed_id, area_name) {
+                    const spec = STYLE_KEY_MAP[area_name];
+                    const entry = feed_id && spec && preferences.view_settings[String(feed_id)];
+                    if (!entry || typeof entry === 'string' || !entry[spec[0]]) return null;
+                    return { style: entry[spec[0]], variant: entry[spec[1]] || 'default' };
+                },
+                set_style_override(feed_id, area_name, style_name, variant_id) {
+                    const spec = STYLE_KEY_MAP[area_name];
+                    if (!feed_id || !spec) return;
+                    const key = String(feed_id);
+                    const cur = Object.assign({}, typeof preferences.view_settings[key] === 'string'
+                        ? { v: preferences.view_settings[key] }
+                        : (preferences.view_settings[key] || {}));
+                    cur[spec[0]] = style_name;
+                    cur[spec[1]] = variant_id || 'default';
+                    preferences.view_settings[key] = cur;
+                },
+                clear_style_override(feed_id, area_name) {
+                    const spec = STYLE_KEY_MAP[area_name];
+                    if (!feed_id || !spec) return;
+                    context.NEWSBLUR.assets.clear_view_settings(spec[2], null, feed_id);
+                },
                 clear_view_settings(type, cb, feed_id) {
                     cleared_overrides.push({ type, feed_id });
                     if (feed_id && preferences.view_settings[String(feed_id)]) {
-                        delete preferences.view_settings[String(feed_id)].l;
+                        const entry = preferences.view_settings[String(feed_id)];
+                        if (type === 'layout') delete entry.l;
+                        for (const [, spec] of Object.entries(STYLE_KEY_MAP)) {
+                            if (type === spec[2] || type === 'style') {
+                                delete entry[spec[0]];
+                                delete entry[spec[1]];
+                            }
+                        }
                     }
                     if (cb) cb({ removed: 1, view_settings: preferences.view_settings });
                 },
@@ -522,12 +565,14 @@ test('desktop View switcher includes Full with NewsBlur layout icons, override r
     const active = options.filter((n) => n.className.includes('NB-active')).map((n) => n.attr('data-view'));
     assert.deepEqual(active, ['magazine']);
 
-    // Overridden folder displays "Saved for this folder" with an X reset button and Default layout link.
+    // Overridden folder displays "Saved for Apple News" with an X reset button and 1-tap Make default action.
     const override_spans = $switcher.find_all((n) => n.className.includes('NB-appearance-view-override'));
     assert.equal(override_spans.length, 1);
-    assert.equal(override_spans[0].children[0].text, 'Saved for this folder');
+    assert.equal(override_spans[0].children[0].text, 'Saved for Apple News');
     const reset_btns = $switcher.find_all((n) => n.className.includes('NB-appearance-view-reset'));
     assert.equal(reset_btns.length, 1);
+    const make_default_btns = $switcher.find_all((n) => n.className.includes('NB-appearance-view-make-default'));
+    assert.equal(make_default_btns.length, 1);
 
     // Clicking X clears this folder's override and reverts to the global default without re-saving an override.
     $switcher.trigger_delegated('click', '.NB-appearance-view-reset', reset_btns[0]);
@@ -542,18 +587,79 @@ test('desktop View switcher includes Full with NewsBlur layout icons, override r
     assert.equal(env.layout_switches[1].layout, 'full');
     assert.deepEqual(switched[1], { area: 'detail', layout: 'full' });
 
-    // Clicking Default layout closes the popover and opens Preferences > Feeds > Default layout.
-    const default_links = $switcher.find_all((n) => n.className.includes('NB-appearance-view-default-link'));
-    assert.equal(default_links.length, 1);
-    $switcher.trigger_delegated('click', '.NB-appearance-view-default-link', default_links[0]);
-    assert.ok(closed_cb);
-    assert.deepEqual(JSON.parse(JSON.stringify(env.prefs_opens)), [{ tab: 'feeds', scroll_to: 'layout' }]);
-
-    // After override is cleared, caption switches to "Using default (Split)" with no X reset button.
+    // After override is cleared, caption switches to "Using default (Split) · per folder" with Default layout link.
     const $default_switcher = env.Appearance.make_view_switcher('detail', popover_stub);
     assert.equal($default_switcher.find_all((n) => n.className.includes('NB-appearance-view-reset')).length, 0);
     const scope = $default_switcher.find_all((n) => n.className.includes('NB-appearance-view-scope'))[0];
-    assert.equal(scope.text, 'Using default (Split)');
+    assert.equal(scope.text, 'Using default (Split) \u00b7 per folder');
+    const default_links = $default_switcher.find_all((n) => n.className.includes('NB-appearance-view-default-link'));
+    assert.equal(default_links.length, 1);
+    $default_switcher.trigger_delegated('click', '.NB-appearance-view-default-link', default_links[0]);
+    assert.ok(closed_cb);
+    assert.deepEqual(JSON.parse(JSON.stringify(env.prefs_opens)), [{ tab: 'feeds', scroll_to: 'layout' }]);
+});
+
+test('per-feed style overrides isolate Style + Variant, honor global Customize tweaks, and revert on All <Scope>', () => {
+    const env = load_appearance_env({
+        preferences: {
+            story_layout: 'split',
+            view_settings: {},
+            sd_header: 'standard',
+            sd_variant: 'default',
+            sd_tint: 'none',
+            sg_card: 'standard',
+            sg_variant: 'default',
+            sg_read: 'dim',
+        },
+        reader: {
+            story_layout: 'split',
+            active_feed: 'river:Cooking',
+        },
+    });
+
+    // Global Detail is Standard (No tint). Click Just Cooking -> Poster -> gets Dark tint automatically.
+    env.Appearance.choose_style('detail', 'standard');
+    const detail_tint = env.Appearance.settings('detail').find((s) => s.pref === 'sd_tint');
+    assert.equal(env.Appearance.value(detail_tint), 'none');
+
+    const menu = env.Appearance.attach({ append() {} }, 'detail');
+    const local_btn = menu.find_all((n) => n.attr('data-scope') === 'local')[0];
+    const global_btn = menu.find_all((n) => n.attr('data-scope') === 'global')[0];
+    assert.ok(local_btn && global_btn, 'STYLES header must include All Stories and Just Cooking scope buttons');
+    menu.trigger_delegated('click', '.NB-appearance-scope-btn', local_btn);
+    env.Appearance.choose_style('detail', 'poster');
+    assert.equal(env.Appearance.current_style('detail').name, 'poster');
+    assert.equal(env.preferences.sd_header, 'standard', 'per-feed override must not overwrite global sd_header');
+    assert.equal(env.Appearance.value(detail_tint), 'dark', 'overridden Poster must inherit Poster Dark tint baseline');
+    assert.equal(env.Appearance.is_modified('detail'), false);
+
+    // Tapping No tint (equals global Standard default) pins Customize so it takes immediate effect and never sticks.
+    env.Appearance.change('detail', 'sd_tint', 'none');
+    assert.equal(env.Appearance.value(detail_tint), 'none');
+    assert.equal(env.Appearance.is_modified('detail'), true);
+
+    // Inline Reset restores Poster's Dark tint while preserving the Cooking Poster override.
+    env.Appearance.reset_style('detail');
+    assert.equal(env.Appearance.current_style('detail').name, 'poster');
+    assert.equal(env.Appearance.value(detail_tint), 'dark');
+    assert.equal(env.Appearance.is_modified('detail'), false);
+
+    // Switching to another feed sees Global Standard untouched.
+    env.reader.active_feed = '42';
+    assert.equal(env.Appearance.current_style('detail').name, 'standard');
+    assert.equal(env.Appearance.value(detail_tint), 'none');
+
+    // Back on Cooking, tapping All Stories clears the override and snaps back to Global Standard.
+    env.reader.active_feed = 'river:Cooking';
+    menu.trigger_delegated('click', '.NB-appearance-scope-btn', global_btn);
+    assert.equal(env.Appearance.current_style('detail').name, 'standard');
+    assert.equal(env.Appearance.value(detail_tint), 'none');
+
+    // Wire and Quiet styles default read stories dimming to 'dim' (never 'weight'/Full).
+    env.Appearance.choose_style('titles', 'wire');
+    assert.equal(env.preferences.st_read, 'dim');
+    env.Appearance.choose_style('magazine', 'quiet');
+    assert.equal(env.preferences.sm_read, 'dim');
 });
 
 test('magazine Column setting offers left, center, right, wide and survives preset switches', () => {

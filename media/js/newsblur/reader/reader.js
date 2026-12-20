@@ -831,6 +831,9 @@
             if (NEWSBLUR.Globals.is_staff) {
                 $('.NB-feeds-header-archive-container').removeClass('NB-hidden');
             }
+            if (NEWSBLUR.Appearance) {
+                NEWSBLUR.Appearance.apply();
+            }
         },
 
         load_delayed_stylesheets: function () {
@@ -1906,7 +1909,7 @@
             this.active_feed = null;
             this.active_story = null;
             if (NEWSBLUR.Appearance) {
-                NEWSBLUR.Appearance.label_triggers();
+                NEWSBLUR.Appearance.apply();
             }
 
             NEWSBLUR.assets.stories.reset();
@@ -2542,7 +2545,7 @@
             // console.log(['switch_story_layout', active_layout, feed_layout, story_layout, this.active_feed, story_layout == active_layout]);
             if (story_layout == active_layout && !force) {
                 if (NEWSBLUR.Appearance) {
-                    NEWSBLUR.Appearance.label_triggers();
+                    NEWSBLUR.Appearance.apply();
                 }
                 return;
             }
@@ -2550,6 +2553,11 @@
             this.story_layout = story_layout;
 
             if (!this.active_feed) return;
+
+            // reader.js: apply effective per-feed/folder style classes before story_titles renders.
+            if (NEWSBLUR.Appearance) {
+                NEWSBLUR.Appearance.apply();
+            }
 
             // reader.js: only persist a per-feed/folder layout override when the reader explicitly
             // picks a layout (not when opening a feed). Picking the global default clears any
@@ -4876,8 +4884,10 @@
             // (and the dashboard) use the NB-theme-feed-size-* and NB-density-* classes; the feed
             // list has its own NB-feedlist-size-* and NB-feedlist-density-*. An account that has
             // never set the story titles' own values keeps using the feed list's.
-            var title_size = NEWSBLUR.Preferences['story_title_size'] || NEWSBLUR.Preferences['feed_size'];
-            var title_density = NEWSBLUR.Preferences['story_title_density'] || NEWSBLUR.Preferences['density'];
+            var title_size = (NEWSBLUR.Appearance && NEWSBLUR.Appearance.effective_pref('story_title_size', 'titles')) ||
+                NEWSBLUR.Preferences['story_title_size'] || NEWSBLUR.Preferences['feed_size'];
+            var title_density = (NEWSBLUR.Appearance && NEWSBLUR.Appearance.effective_pref('story_title_density', 'titles')) ||
+                NEWSBLUR.Preferences['story_title_density'] || NEWSBLUR.Preferences['density'];
             $body.addClass('NB-theme-feed-size-' + title_size);
             _.each(['xs', 's', 'm', 'l', 'xl'], function (size) {
                 $body.toggleClass('NB-feedlist-size-' + size, size == NEWSBLUR.Preferences['feed_size']);
@@ -4902,20 +4912,26 @@
             });
 
             // reader.js: List style (Stacked or Single line), drawn by css/reader/story_titles.css.
-            $body.toggleClass('NB-list-style-single', NEWSBLUR.Preferences['list_style'] == 'single');
+            var list_style = (NEWSBLUR.Appearance && NEWSBLUR.Appearance.effective_pref('list_style', 'titles')) ||
+                NEWSBLUR.Preferences['list_style'];
+            $body.toggleClass('NB-list-style-single', list_style == 'single');
 
+            var content_preview = (NEWSBLUR.Appearance && NEWSBLUR.Appearance.effective_pref('show_content_preview', 'titles')) ||
+                NEWSBLUR.Preferences['show_content_preview'];
             $body.removeClass('NB-content-preview-title')
                 .removeClass('NB-content-preview-small')
                 .removeClass('NB-content-preview-medium')
                 .removeClass('NB-content-preview-large');
-            $body.addClass('NB-content-preview-' + NEWSBLUR.Preferences['show_content_preview']);
+            $body.addClass('NB-content-preview-' + content_preview);
 
+            var image_preview = (NEWSBLUR.Appearance && NEWSBLUR.Appearance.effective_pref('image_preview', 'titles')) ||
+                NEWSBLUR.Preferences['image_preview'];
             $body.removeClass('NB-image-preview-none')
                 .removeClass('NB-image-preview-small-left')
                 .removeClass('NB-image-preview-small-right')
                 .removeClass('NB-image-preview-large-left')
                 .removeClass('NB-image-preview-large-right');
-            $body.addClass('NB-image-preview-' + NEWSBLUR.Preferences['image_preview']);
+            $body.addClass('NB-image-preview-' + image_preview);
 
             // reader.js: the newer appearance settings of the Feeds, Story titles and Style menus.
             NEWSBLUR.Appearance.apply();

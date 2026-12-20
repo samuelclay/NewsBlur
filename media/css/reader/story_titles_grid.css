@@ -234,6 +234,34 @@ body.NB-sg-spacing-airy #story_titles.NB-layout-grid {
     display: block;
 }
 
+/* story_titles_grid.css: .NB-story-title-wrap carries mobile selection rings outside the card's
+ * unified read-opacity layer while stretching each card cleanly inside the grid cell. */
+#story_titles.NB-layout-grid > .NB-story-titles > .NB-story-title-container > .NB-story-title-wrap {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-width: 0;
+    border-radius: 12px;
+}
+
+body #story_titles.NB-layout-grid > .NB-story-titles > .NB-story-title-container > .NB-story-title-wrap:has(> .NB-story-title-list) {
+    display: block;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+
+body:is(.NB-sg-card-top_rail, .NB-sg-card-standard.NB-sg-variant-top-rail) #story_titles.NB-layout-grid .NB-story-title-wrap { border-radius: 11px; }
+body.NB-sg-card-compact #story_titles.NB-layout-grid .NB-story-title-wrap { border-radius: 9px; }
+body:is(.NB-sg-card-framed, .NB-sg-card-glass) #story_titles.NB-layout-grid .NB-story-title-wrap { border-radius: 16px; }
+body:is(.NB-sg-card-borderless, .NB-sg-card-gazette, .NB-sg-card-folio) #story_titles.NB-layout-grid .NB-story-title-wrap { border-radius: 0; }
+body:is(.NB-sg-card-bento, .NB-sg-card-tinted, .NB-sg-card-gallery, .NB-sg-card-framed.NB-sg-variant-gallery-mat) #story_titles.NB-layout-grid .NB-story-title-wrap { border-radius: 14px; }
+body.NB-sg-card-ledger #story_titles.NB-layout-grid .NB-story-title-wrap { border-radius: 10px; }
+body.NB-sg-card-terminal #story_titles.NB-layout-grid .NB-story-title-wrap { border-radius: 4px; }
+body.NB-sg-card-cover #story_titles.NB-layout-grid .NB-story-title-wrap { border-radius: 15px; }
+body.NB-sg-card-colorhead #story_titles.NB-layout-grid .NB-story-title-wrap { border-radius: 13px; }
+body.NB-sg-card-polaroid #story_titles.NB-layout-grid .NB-story-title-wrap { border-radius: 5px; }
+
 #story_titles.NB-layout-grid .NB-end-line,
 #story_titles.NB-layout-grid .NB-story-titles-explainer,
 #story_titles.NB-layout-grid .NB-classifier-filter-empty,
@@ -354,11 +382,10 @@ body #story_titles.NB-layout-grid .NB-story-title.NB-story-title-grid:where(:not
     box-sizing: border-box;
     outline: none !important;
     text-shadow: none !important;
-    transition: box-shadow 150ms ease, border-color 150ms ease, transform 150ms ease;
+    transition: box-shadow 150ms ease, border-color 150ms ease, transform 150ms ease, opacity 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-body #story_titles.NB-layout-grid .NB-story-title.NB-story-title-grid:where(:not(.NB-story-title-cluster)):hover:not(.NB-selected),
-body #story_titles.NB-layout-grid .NB-story-title.NB-story-title-grid.read:where(:not(.NB-story-title-cluster)):hover:not(.NB-selected) {
+body #story_titles.NB-layout-grid .NB-story-title.NB-story-title-grid:where(:not(.NB-story-title-cluster)):not(.read):hover:not(.NB-selected) {
     border-color: var(--sg-border-strong) !important;
     background-color: var(--sg-surface);
     outline: none !important;
@@ -658,10 +685,6 @@ body:not(.NB-mobile) #story_titles.NB-layout-grid .NB-story-title-grid .NB-sg-to
     box-sizing: content-box;
 }
 
-body:not(.NB-mobile) #story_titles.NB-layout-grid .NB-story-title-grid.read:hover .NB-sg-top {
-    opacity: 1;
-}
-
 /* story_title_view.js puts Terminal's site in the footer. On other cards the top row can
  * get much narrower than the card when it shares a line with a tag or date. */
 body:not(.NB-sg-card-terminal, .NB-sg-card-gazette) #story_titles.NB-layout-grid .NB-story-title-grid .NB-sg-top {
@@ -725,6 +748,7 @@ body #story_titles.NB-layout-grid .NB-story-title-grid .NB-storytitles-sentiment
     background-size: 10px 10px !important;
     cursor: pointer;
     opacity: 1;
+    transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 body #story_titles.NB-layout-grid .NB-story-title-grid.NB-story-positive .NB-storytitles-sentiment {
@@ -751,9 +775,27 @@ body:is(.NB-sg-card-poster, .NB-sg-card-cover, .NB-sg-card-colorhead.NB-sg-varia
     filter: brightness(1.15) contrast(1.08);
 }
 
-body #story_titles.NB-layout-grid .NB-story-title-grid.read .NB-storytitles-sentiment,
+/* story_titles_grid.css: fade the unread dot out on read cards in place so the feed row
+ * never shifts horizontally during unread <-> read transitions. */
+body #story_titles.NB-layout-grid .NB-story-title-grid.read .NB-storytitles-sentiment {
+    opacity: 0;
+    pointer-events: none;
+}
+
 body.NB-sg-dot-off #story_titles.NB-layout-grid .NB-story-title-grid .NB-storytitles-sentiment {
     display: none !important;
+}
+
+body:is(.NB-reduce-motion, .NB-no-animations) #story_titles.NB-layout-grid .NB-story-title.NB-story-title-grid:where(:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item)),
+body:is(.NB-reduce-motion, .NB-no-animations) #story_titles.NB-layout-grid .NB-story-title-grid .NB-storytitles-sentiment {
+    transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body #story_titles.NB-layout-grid .NB-story-title.NB-story-title-grid:where(:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item)),
+    body #story_titles.NB-layout-grid .NB-story-title-grid .NB-storytitles-sentiment {
+        transition: none;
+    }
 }
 
 body #story_titles.NB-layout-grid .NB-story-title-grid .NB-story-manage-icon {
@@ -803,6 +845,7 @@ body #story_titles.NB-layout-grid .NB-story-title-grid .NB-story-feed .feed_favi
     border-radius: 3.5px;
     flex: 0 0 14px;
     box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.16);
+    opacity: 1;
 }
 
 body #story_titles.NB-layout-grid .NB-story-title-grid .NB-story-feed .feed_title {
@@ -1098,55 +1141,10 @@ body #story_titles.NB-layout-grid .NB-story-title-grid > .NB-storytitles-shares 
 /* = Read States     = */
 /* =================== */
 
+/* story_titles_grid.css: read Grid cards keep crisp unread interior tones and fade as a single
+ * unified alpha group via --st-read-opacity in story_titles_options.css. */
 body #story_titles.NB-layout-grid .NB-story-title.NB-story-title-grid.read:where(:not(.NB-story-title-cluster)) {
     background-color: var(--sg-surface);
-}
-
-body.NB-sg-read-weight #story_titles.NB-layout-grid .NB-story-title-grid.read :is(.NB-sg-rail, .NB-sg-head-bar, .NB-sg-spine) {
-    opacity: 0.88;
-}
-
-body.NB-sg-read-weight #story_titles.NB-layout-grid .NB-story-title-grid.read .NB-sg-media .NB-storytitles-story-image {
-    filter: saturate(0.95);
-    opacity: 0.92;
-}
-
-body.NB-sg-read-soft #story_titles.NB-layout-grid .NB-story-title-grid.read :is(.NB-sg-rail, .NB-sg-head-bar, .NB-sg-spine) {
-    opacity: 0.70;
-}
-
-body.NB-sg-read-soft #story_titles.NB-layout-grid .NB-story-title-grid.read .NB-sg-media .NB-storytitles-story-image {
-    filter: saturate(0.80);
-    opacity: 0.76;
-}
-
-body.NB-sg-read-fade #story_titles.NB-layout-grid .NB-story-title-grid.read :is(.NB-sg-rail, .NB-sg-head-bar, .NB-sg-spine) {
-    opacity: 0.52;
-}
-
-body.NB-sg-read-fade #story_titles.NB-layout-grid .NB-story-title-grid.read .NB-sg-media .NB-storytitles-story-image {
-    filter: saturate(0.65);
-    opacity: 0.60;
-}
-
-body.NB-sg-read-dim #story_titles.NB-layout-grid .NB-story-title-grid.read :is(.NB-sg-rail, .NB-sg-head-bar, .NB-sg-spine),
-body:not([class*="NB-sg-read-"]) #story_titles.NB-layout-grid .NB-story-title-grid.read :is(.NB-sg-rail, .NB-sg-head-bar, .NB-sg-spine) {
-    opacity: 0.35;
-}
-
-body.NB-sg-read-dim #story_titles.NB-layout-grid .NB-story-title-grid.read .NB-sg-media .NB-storytitles-story-image,
-body:not([class*="NB-sg-read-"]) #story_titles.NB-layout-grid .NB-story-title-grid.read .NB-sg-media .NB-storytitles-story-image {
-    filter: saturate(0.50);
-    opacity: 0.44;
-}
-
-body.NB-sg-read-ghost #story_titles.NB-layout-grid .NB-story-title-grid.read :is(.NB-sg-rail, .NB-sg-head-bar, .NB-sg-spine) {
-    opacity: 0.18;
-}
-
-body.NB-sg-read-ghost #story_titles.NB-layout-grid .NB-story-title-grid.read .NB-sg-media .NB-storytitles-story-image {
-    filter: saturate(0.35);
-    opacity: 0.28;
 }
 
 /* ================================================================ */
@@ -1285,9 +1283,8 @@ body.NB-sg-card-borderless #story_titles.NB-layout-grid {
 }
 
 body.NB-sg-card-borderless #story_titles.NB-layout-grid .NB-story-title-grid,
-body.NB-sg-card-borderless #story_titles.NB-layout-grid .NB-story-title-grid:hover:not(.NB-selected),
-body.NB-sg-card-borderless #story_titles.NB-layout-grid .NB-story-title-grid.read,
-body.NB-sg-card-borderless #story_titles.NB-layout-grid .NB-story-title-grid.read:hover:not(.NB-selected) {
+body.NB-sg-card-borderless #story_titles.NB-layout-grid .NB-story-title-grid:not(.read):hover:not(.NB-selected),
+body.NB-sg-card-borderless #story_titles.NB-layout-grid .NB-story-title-grid.read {
     --sg-px: 1px;
     --sg-title-lines: 2;
     background-color: transparent !important;
@@ -1433,9 +1430,8 @@ body.NB-sg-card-gazette #story_titles.NB-layout-grid {
 }
 
 body.NB-sg-card-gazette #story_titles.NB-layout-grid .NB-story-title-grid,
-body.NB-sg-card-gazette #story_titles.NB-layout-grid .NB-story-title-grid:hover:not(.NB-selected),
-body.NB-sg-card-gazette #story_titles.NB-layout-grid .NB-story-title-grid.read,
-body.NB-sg-card-gazette #story_titles.NB-layout-grid .NB-story-title-grid.read:hover:not(.NB-selected) {
+body.NB-sg-card-gazette #story_titles.NB-layout-grid .NB-story-title-grid:not(.read):hover:not(.NB-selected),
+body.NB-sg-card-gazette #story_titles.NB-layout-grid .NB-story-title-grid.read {
     --sg-px: 0px;
     background-color: transparent !important;
     border: none !important;
@@ -1565,8 +1561,6 @@ body.NB-sg-card-folio #story_titles.NB-layout-grid > .NB-story-titles::before {
 body.NB-sg-card-folio #story_titles.NB-layout-grid .NB-story-title-grid {
     border-radius: 0;
     border: none !important;
-    border-right: 1px solid var(--sg-rule-strong) !important;
-    border-bottom: 1px solid var(--sg-rule-strong) !important;
     box-shadow: none !important;
 }
 
@@ -1583,8 +1577,18 @@ body.NB-sg-card-folio #story_titles.NB-layout-grid .NB-story-title-grid > a.stor
         "tag     date";
 }
 
+/* story_titles_grid.css: Folio's shared Swiss hairline grid lives on .NB-story-title-container
+ * so grid lines stay 100% crisp while read cards fade cleanly inside each cell. */
 body.NB-sg-card-folio #story_titles.NB-layout-grid .NB-story-title-container {
     box-shadow: -1px -1px 0 0 var(--sg-rule-strong);
+    border-right: 1px solid var(--sg-rule-strong);
+    border-bottom: 1px solid var(--sg-rule-strong);
+}
+
+body.NB-sg-card-folio #story_titles.NB-layout-grid .NB-story-title-container:has(> .NB-story-title-wrap > .NB-story-title-list) {
+    box-shadow: none;
+    border-right: none;
+    border-bottom: none;
 }
 
 body.NB-sg-card-folio #story_titles.NB-layout-grid .NB-story-title-grid .NB-sg-top {
@@ -1731,7 +1735,7 @@ body.NB-sg-card-terminal #story_titles.NB-layout-grid {
 
 body.NB-sg-card-terminal #story_titles.NB-layout-grid .NB-story-title-grid,
 body.NB-sg-card-terminal #story_titles.NB-layout-grid .NB-story-title-grid.read,
-body.NB-sg-card-terminal #story_titles.NB-layout-grid .NB-story-title-grid:hover:not(.NB-selected) {
+body.NB-sg-card-terminal #story_titles.NB-layout-grid .NB-story-title-grid:not(.read):hover:not(.NB-selected) {
     background-color: var(--sg-surface-soft);
     border: 1px dashed var(--sg-rule-strong) !important;
     border-radius: 4px;
@@ -1849,8 +1853,7 @@ body.NB-sg-card-terminal #story_titles.NB-layout-grid .NB-story-title-grid .NB-s
 /* G11 — Tinted (Site color · serene low-saturation favicon hue wash, concentric 14/8/7) */
 body.NB-sg-card-tinted #story_titles.NB-layout-grid .NB-story-title-grid,
 body.NB-sg-card-tinted #story_titles.NB-layout-grid .NB-story-title-grid.read,
-body.NB-sg-card-tinted #story_titles.NB-layout-grid .NB-story-title-grid:hover:not(.NB-selected),
-body.NB-sg-card-tinted #story_titles.NB-layout-grid .NB-story-title-grid.read:hover:not(.NB-selected) {
+body.NB-sg-card-tinted #story_titles.NB-layout-grid .NB-story-title-grid:not(.read):hover:not(.NB-selected) {
     --sg-px: 6px;
     background-color: var(--sg-site-tint) !important;
     border: 1px solid var(--sg-site-tint-border) !important;
@@ -1948,14 +1951,12 @@ body.NB-sg-card-spine #story_titles.NB-layout-grid .NB-story-title-grid.NB-no-im
 /* As in story_titles_magazine.css, lower chroma with lightness to keep saturated
  * site colors in gamut. Dark colors keep their original lightness and chroma. */
 body:is(.NB-sg-card-poster, .NB-sg-card-glass) #story_titles.NB-layout-grid .NB-story-title-grid {
-    --sg-panel: color-mix(in srgb, var(--sg-panel-source), #101012 calc(var(--st-read-shade, 0) * 100%));
-    --sg-panel-fade: color-mix(in srgb, var(--sg-panel-source-fade), #101012 calc(var(--st-read-shade, 0) * 100%));
-    --sg-panel-source: color-mix(in srgb, var(--st-site) 30%, #000);
-    --sg-panel-source-fade: color-mix(in srgb, var(--st-site-fade) 30%, #000);
+    --sg-panel: color-mix(in srgb, var(--st-site) 30%, #000);
+    --sg-panel-fade: color-mix(in srgb, var(--st-site-fade) 30%, #000);
 
     @supports (color: oklch(from red l c h)) {
-        --sg-panel-source: oklch(from var(--st-site) min(l, 0.42) calc(c * 0.42 / max(l, 0.42)) h);
-        --sg-panel-source-fade: oklch(from var(--st-site-fade) min(l, 0.42) calc(c * 0.42 / max(l, 0.42)) h);
+        --sg-panel: oklch(from var(--st-site) min(l, 0.42) calc(c * 0.42 / max(l, 0.42)) h);
+        --sg-panel-fade: oklch(from var(--st-site-fade) min(l, 0.42) calc(c * 0.42 / max(l, 0.42)) h);
     }
 }
 
@@ -2122,16 +2123,6 @@ body.NB-sg-card-cover #story_titles.NB-layout-grid .NB-story-title-grid > a.stor
 
 body.NB-sg-card-cover #story_titles.NB-layout-grid .NB-story-title-grid > a.story_title::after {
     background: linear-gradient(rgba(0, 0, 0, 0.6) 32px, transparent 96px);
-}
-
-body.NB-sg-card-cover #story_titles.NB-layout-grid .NB-story-title-grid.read {
-    & .NB-sg-media .NB-storytitles-story-image {
-        opacity: 1;
-    }
-
-    & > a.story_title::after {
-        background-color: rgba(16, 16, 18, var(--st-read-shade));
-    }
 }
 
 body.NB-sg-card-cover #story_titles.NB-layout-grid .NB-story-title-grid .NB-sg-media {
@@ -2361,20 +2352,6 @@ body.NB-sg-card-glass #story_titles.NB-layout-grid .NB-story-title-grid > .NB-st
     padding: 0 !important;
     margin: 0 !important;
     z-index: 4;
-}
-
-body.NB-sg-card-glass #story_titles.NB-layout-grid .NB-story-title-grid.read .NB-sg-media {
-    & .NB-storytitles-story-image {
-        opacity: 1;
-    }
-
-    &::after {
-        content: "";
-        position: absolute;
-        inset: 0;
-        pointer-events: none;
-        background-color: rgba(16, 16, 18, var(--st-read-shade));
-    }
 }
 
 /* G16 — Framed: Gallery Mat variant (photo-first exhibition mat, 14px/7px/8px concentric) */
@@ -2834,7 +2811,7 @@ body.NB-sg-card-polaroid.NB-sg-variant-tilted #story_titles.NB-layout-grid > .NB
     transform: rotate(0.8deg);
 }
 
-body.NB-sg-card-polaroid.NB-sg-variant-tilted #story_titles.NB-layout-grid .NB-story-title-grid:hover {
+body.NB-sg-card-polaroid.NB-sg-variant-tilted #story_titles.NB-layout-grid .NB-story-title-grid:not(.read):hover {
     transform: rotate(0deg) translateY(-1px);
 }
 

@@ -226,6 +226,23 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         var is_auto = theme == 'auto';
 
         if (is_auto) {
+            // assetmodel.js: on unauthenticated pages (welcome/demo), honor the 6-hour theme_toggle.js
+            // override in localStorage so reader.load_theme() does not clobber a visitor's toggle back
+            // to OS dark mode (and keep welcome variant previews light by default).
+            if (!NEWSBLUR.Globals.is_authenticated) {
+                try {
+                    var raw = localStorage.getItem('newsblur:theme');
+                    if (raw) {
+                        var obj = JSON.parse(raw);
+                        if (obj && (obj.theme == 'light' || obj.theme == 'dark') && obj.ts && (Date.now() - obj.ts < 6 * 60 * 60 * 1000)) {
+                            return obj.theme;
+                        }
+                    }
+                } catch (e) {}
+                if (document.body && document.body.classList.contains('NB-welcome-v')) {
+                    return 'light';
+                }
+            }
             if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
                 theme = this.preference('theme_dark') == 'gray' ? "gray" : "dark";
             } else {
@@ -2334,22 +2351,100 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         }, null, null);
     },
 
+    // assetmodel.js: per-feed/folder style + variant override keys stored inside Profile.view_settings.
+    STYLE_VIEW_SETTING_MAP: {
+        titles: { style: 'st', variant: 'stv', post_style: 'feed_style_titles_setting', post_variant: 'feed_style_titles_variant_setting', clear_type: 'style_titles' },
+        magazine: { style: 'sm', variant: 'smv', post_style: 'feed_style_magazine_setting', post_variant: 'feed_style_magazine_variant_setting', clear_type: 'style_magazine' },
+        grid: { style: 'sg', variant: 'sgv', post_style: 'feed_style_grid_setting', post_variant: 'feed_style_grid_variant_setting', clear_type: 'style_grid' },
+        detail: { style: 'sd', variant: 'sdv', post_style: 'feed_style_detail_setting', post_variant: 'feed_style_detail_variant_setting', clear_type: 'style_detail' }
+    },
+
+    // assetmodel.js: returns { style, variant } when feed_id overrides area_name's style, else null.
+    style_override: function (feed_id, area_name) {
+        if (!feed_id && feed_id !== 0) return null;
+        var map = this.STYLE_VIEW_SETTING_MAP[area_name];
+        if (!map) return null;
+        var entry = NEWSBLUR.Preferences.view_settings && NEWSBLUR.Preferences.view_settings[feed_id + ''];
+        if (!entry || _.isString(entry) || !entry[map.style]) return null;
+        return {
+            style: entry[map.style],
+            variant: entry[map.variant] || 'default'
+        };
+    },
+
+    // assetmodel.js: saves a per-feed/folder style + variant override into Profile.view_settings.
+    set_style_override: function (feed_id, area_name, style_name, variant_id, callback) {
+        if ((!feed_id && feed_id !== 0) || !style_name) return;
+        var map = this.STYLE_VIEW_SETTING_MAP[area_name];
+        if (!map) return;
+        NEWSBLUR.Preferences.view_settings = NEWSBLUR.Preferences.view_settings || {};
+        var key = feed_id + '';
+        var current = NEWSBLUR.Preferences.view_settings[key];
+        var view_settings = _.isString(current) ? { 'v': current } : (_.clone(current) || {});
+        var resolved_variant = variant_id || 'default';
+        view_settings[map.style] = style_name;
+        view_settings[map.variant] = resolved_variant;
+        NEWSBLUR.Preferences.view_settings[key] = view_settings;
+
+        if (!NEWSBLUR.Globals.is_authenticated) {
+            if (callback) callback({ code: 1, view_settings: NEWSBLUR.Preferences.view_settings });
+            return;
+        }
+        var params = { 'feed_id': key };
+        params[map.post_style] = style_name;
+        params[map.post_variant] = resolved_variant;
+        this.make_request('/profile/set_view_setting', params, callback, null);
+    },
+
+    // assetmodel.js: clears a per-feed/folder style + variant override for one area.
+    clear_style_override: function (feed_id, area_name, callback) {
+        var map = this.STYLE_VIEW_SETTING_MAP[area_name];
+        if (!map) return;
+        this.clear_view_settings(map.clear_type, callback, feed_id);
+    },
+
     // assetmodel.js: true when this feed/folder has an explicit layout override differing from
     // the account's global story_layout default (shown under View in views/appearance_popover.js).
     has_layout_override: function (feed_id) {
         if (!feed_id) return false;
         var feed = NEWSBLUR.Preferences.view_settings && NEWSBLUR.Preferences.view_settings[feed_id + ''];
         if (!feed || _.isString(feed) || !feed['l']) return false;
-        return feed['l'] != NEWSBLUR.Preferences['story_layout'];
+        var default_layout = NEWSBLUR.Preferences['story_layout'] || 'split';
+        var is_mobile = (NEWSBLUR.reader && NEWSBLUR.reader.flags && NEWSBLUR.reader.flags.mobile) ||
+            (typeof $ !== 'undefined' && $('body').hasClass('NB-mobile'));
+        if (is_mobile && NEWSBLUR.mobile_utils) {
+            return NEWSBLUR.mobile_utils.mobile_story_layout(feed['l']) !=
+                NEWSBLUR.mobile_utils.mobile_story_layout(default_layout);
+        }
+        return feed['l'] != default_layout;
     },
 
     clear_view_settings: function (view_setting_type, callback, feed_id) {
-        var key = view_setting_type ? view_setting_type.substr(0, 1) : null;
-        if (feed_id && key && NEWSBLUR.Preferences.view_settings) {
-            var current = NEWSBLUR.Preferences.view_settings[feed_id + ''];
-            if (current && !_.isString(current)) {
-                delete current[key];
-                if (view_setting_type == 'order') delete current['r'];
+        var style_clear_keys = {
+            style_titles: ['st', 'stv'],
+            style_magazine: ['sm', 'smv'],
+            style_grid: ['sg', 'sgv'],
+            style_detail: ['sd', 'sdv']
+        };
+        var delete_from_entry = function (entry) {
+            if (!entry || _.isString(entry)) return;
+            if (view_setting_type in style_clear_keys) {
+                _.each(style_clear_keys[view_setting_type], function (k) { delete entry[k]; });
+            } else if (view_setting_type == 'style') {
+                _.each(style_clear_keys, function (keys) {
+                    _.each(keys, function (k) { delete entry[k]; });
+                });
+            } else {
+                var key = view_setting_type ? view_setting_type.substr(0, 1) : null;
+                if (key) delete entry[key];
+                if (view_setting_type == 'order') delete entry['r'];
+            }
+        };
+        if (NEWSBLUR.Preferences.view_settings) {
+            if (feed_id || feed_id === 0) {
+                delete_from_entry(NEWSBLUR.Preferences.view_settings[feed_id + '']);
+            } else if (view_setting_type) {
+                _.each(NEWSBLUR.Preferences.view_settings, delete_from_entry);
             }
         }
         if (!NEWSBLUR.Globals.is_authenticated) {
@@ -2366,7 +2461,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         var params = {
             view_setting_type: view_setting_type
         };
-        if (feed_id) {
+        if (feed_id || feed_id === 0) {
             params.feed_id = feed_id + '';
         }
         this.make_request('/profile/clear_view_setting', params, pre_callback, null);

@@ -3733,7 +3733,7 @@ body.NB-reduce-motion .NB-new-stories-indicator {
 }
 
 /* Hover state - subtle, no transform */
-.NB-story-title.NB-story-title-cluster:hover {
+.NB-story-title.NB-story-title-cluster:not(.read):hover {
     background-color: rgba(0, 0, 0, 0.03);
     transform: none;
     border-radius: 0;
@@ -3748,8 +3748,8 @@ body.NB-reduce-motion .NB-new-stories-indicator {
     border-bottom: none;
 }
 
-.NB-dark .NB-story-title.NB-story-title-cluster:hover,
-.NB-dark .NB-story-title.NB-story-title-cluster:hover:not(.NB-selected) {
+.NB-dark .NB-story-title.NB-story-title-cluster:not(.read):hover,
+.NB-dark .NB-story-title.NB-story-title-cluster:not(.read):hover:not(.NB-selected) {
     background-color: rgba(255, 255, 255, 0.06);
     border-top: none;
     border-bottom: none;
@@ -3757,10 +3757,6 @@ body.NB-reduce-motion .NB-new-stories-indicator {
 
 .NB-dark .NB-story-title.NB-story-title-cluster .NB-storytitles-sentiment {
     filter: brightness(1.4);
-}
-
-.NB-dark .NB-story-title.NB-story-title-cluster.read:hover:not(.NB-selected) {
-    background-color: rgba(255, 255, 255, 0.04);
 }
 
 /* story_titles_options.css applies the chosen read style to both row formats. */
@@ -4281,15 +4277,11 @@ body.NB-reduce-motion .NB-new-stories-indicator {
     border-radius: 8px;
 }
 
-.NB-story-title:hover:not(.NB-selected) {
+.NB-story-title:not(.read):hover:not(.NB-selected) {
     background-color: #F7F7F6;
 
     transition: border-radius 0.12s ease-out, height 0.36s ease-out, background-color 0s ease-out;
 
-}
-
-.NB-story-title.read:hover:not(.NB-selected) {
-    background-color: #FDFCFA;
 }
 
 .NB-interaction:active:not(.NB-disabled) {
@@ -4564,7 +4556,7 @@ body.NB-reduce-motion .NB-new-stories-indicator {
 }
 
 .NB-story-title-grid,
-.NB-story-title.NB-story-title-grid:hover {
+.NB-story-title.NB-story-title-grid:not(.read):hover {
     border: none;
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
 }
@@ -5577,6 +5569,17 @@ body {
     left: -22px;
     width: 16px;
     height: 16px;
+    transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body:is(.NB-reduce-motion, .NB-no-animations) .NB-feed-story .NB-feed-story-sentiment {
+    transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .NB-feed-story .NB-feed-story-sentiment {
+        transition: none;
+    }
 }
 
 .NB-feed-story.NB-river-story .NB-feed-story-sentiment {
@@ -8295,8 +8298,9 @@ body {
 }
 
 .NB-feeds-header-user {
+    position: relative;
     font-size: 12px;
-    padding: 0 64px 0 32px;
+    padding: 0 98px 0 32px;
     height: 36px;
 }
 
@@ -8323,10 +8327,13 @@ body {
 }
 
 .NB-feeds-header-collapse-sidebar,
-.NB-feeds-header-user-interactions {
+.NB-feeds-header-user-interactions,
+.NB-feeds-header-user .NB-appearance-trigger-feeds {
     cursor: pointer;
     padding: 10px 0 10px;
-    width: 36px;
+    width: 32px;
+    height: 36px;
+    box-sizing: border-box;
     position: absolute;
     top: 0;
     right: 0;
@@ -8334,9 +8341,17 @@ body {
     text-align: center;
 }
 
+.NB-feeds-header-user .NB-appearance-trigger-feeds {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    right: 32px;
+}
+
 .NB-feeds-header-user-interactions {
     padding: 8px 0;
-    right: 32px;
+    right: 64px;
 }
 
 .NB-feeds-header-collapse-sidebar img,
@@ -8389,11 +8404,15 @@ body {
     padding: 4px 0 0 6px;
     font-weight: bold;
     overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
     height: 16px;
 }
 
 .NB-feeds-header-dashboard {
     font-size: 10px;
+    overflow: hidden;
+    white-space: nowrap;
 }
 
 .NB-feeds-header-dashboard .NB-feeds-header-count {
@@ -47564,7 +47583,7 @@ span.NB-briefing-inline-favicon {
     box-shadow: 0 1px 4px rgba(60, 100, 160, 0.1);
 }
 
-.NB-briefing-summary-story .NB-story-title:hover {
+.NB-briefing-summary-story .NB-story-title:not(.read):hover {
     background: linear-gradient(135deg, #DEE6F4 0%, #E8EEF8 40%, #E4EAF4 100%);
 }
 

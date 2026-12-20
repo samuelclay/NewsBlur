@@ -297,7 +297,7 @@ NEWSBLUR.Appearance = {
                     { id: 'default', label: gettext('Inline snippet'), set: { show_content_preview: 'small' } },
                     { id: 'titles-only', label: gettext('Titles only'), set: { show_content_preview: 'title' } }
                 ],
-                set: { st_row: 'wire', st_title: 'bold', st_bar: 'none', st_site: 'off', st_author: 'off', st_read: 'weight', show_content_preview: 'small', image_preview: 'none', list_style: 'stacked', story_title_density: 'comfortable' }
+                set: { st_row: 'wire', st_title: 'bold', st_bar: 'none', st_site: 'off', st_author: 'off', st_read: 'dim', show_content_preview: 'small', image_preview: 'none', list_style: 'stacked', story_title_density: 'comfortable' }
             },
             {
                 name: 'inbox', label: gettext('Inbox'), group: 'plain',
@@ -446,7 +446,7 @@ NEWSBLUR.Appearance = {
                     { id: 'default', label: gettext('Calm serif'), set: { sm_image: 'right' } },
                     { id: 'text-only', label: gettext('Text only'), set: { sm_image: 'none' } }
                 ],
-                set: { sm_layout: 'quiet', sm_bar: 'none', sm_title: 'medium', sm_pcolor: 'light', sm_mcolor: 'lighter', sm_dot: 'off', sm_tag: 'off', sm_read: 'weight' }
+                set: { sm_layout: 'quiet', sm_bar: 'none', sm_title: 'medium', sm_pcolor: 'light', sm_mcolor: 'lighter', sm_dot: 'off', sm_tag: 'off', sm_read: 'dim' }
             },
             {
                 name: 'digest', label: gettext('Digest Stack'), group: 'plain',
@@ -928,7 +928,12 @@ NEWSBLUR.Appearance = {
                         { key: 'read', def: 'dim', spectrum: true, label: gettext('Read stories'), icon: 'read', options: read_styles },
                         title_density,
                         title_size,
-                        feed_font
+                        feed_font,
+                        { pref: 'story_pane_anchor', keep_on_preset: true, update: 'update_story_titles_pane', spectrum: true, label: gettext('Position'), icon: 'pane', options: [
+                            ['west', start_label, rtl ? 'pane-east' : 'pane-west'],
+                            ['north', gettext('Top'), 'pane-north'],
+                            ['south', gettext('Bottom'), 'pane-south']
+                        ] }
                     ] }
                 ]
             },
@@ -1158,6 +1163,7 @@ NEWSBLUR.Appearance = {
         var push = function (entry) {
             if (seen[entry.pref]) return;
             seen[entry.pref] = true;
+            entry.area = area_name;
             settings.push(entry);
         };
         _.each(area.internal_settings || [], function (item) {
@@ -1273,18 +1279,167 @@ NEWSBLUR.Appearance = {
         return { style: style, variant: variant };
     },
 
-    current_style: function (area_name) {
+    // appearance_popover.js: style-internal settings that are not user Customize controls, so
+    // per-feed/folder style overrides always render with their authentic layout and typography.
+    STRUCTURAL_PREFS: {
+        titles: ['st_bar', 'st_place', 'st_meta', 'st_size', 'st_color', 'st_mcolor', 'st_msize', 'st_mweight', 'st_psize', 'st_pcolor', 'st_pweight'],
+        magazine: ['sm_bar', 'sm_size', 'sm_color', 'sm_mcolor', 'sm_msize', 'sm_pcolor', 'sm_psize'],
+        grid: ['sg_bar', 'sg_size', 'sg_color', 'sg_mcolor', 'sg_msize', 'sg_pcolor', 'sg_psize'],
+        detail: ['sd_meta', 'sd_tsize', 'sd_tcolor', 'sd_msize', 'sd_mcolor', 'sd_mweight', 'sd_gsize', 'sd_gcolor', 'sd_gweight', 'sd_tagsat']
+    },
+
+    PINNED_CUSTOMIZE_STORAGE_KEY: 'nb_pinned_customize_keys',
+
+    // appearance_popover.js: tracks Customize prefs explicitly chosen by the reader per area so
+    // tapping a global default value (e.g. No tint on an overridden Poster feed) takes effect.
+    load_pinned_customize_keys: function () {
+        if (this._pinned_customize_keys) return this._pinned_customize_keys;
+        var parsed = {};
+        try {
+            var raw = window.localStorage && window.localStorage.getItem(this.PINNED_CUSTOMIZE_STORAGE_KEY);
+            if (raw) {
+                var obj = JSON.parse(raw);
+                if (obj && typeof obj === 'object') parsed = obj;
+            }
+        } catch (e) {}
+        this._pinned_customize_keys = parsed;
+        return this._pinned_customize_keys;
+    },
+
+    save_pinned_customize_keys: function () {
+        try {
+            if (window.localStorage) {
+                window.localStorage.setItem(this.PINNED_CUSTOMIZE_STORAGE_KEY, JSON.stringify(this._pinned_customize_keys || {}));
+            }
+        } catch (e) {}
+    },
+
+    is_customize_key_pinned: function (area_name, pref) {
+        var map = this.load_pinned_customize_keys();
+        return _.isArray(map[area_name]) && _.contains(map[area_name], pref);
+    },
+
+    pin_customize_key: function (area_name, pref) {
+        if (!area_name || !pref || area_name == 'feeds') return;
+        var map = this.load_pinned_customize_keys();
+        var list = _.isArray(map[area_name]) ? map[area_name] : [];
+        if (!_.contains(list, pref)) {
+            list.push(pref);
+            map[area_name] = list;
+            this.save_pinned_customize_keys();
+        }
+    },
+
+    clear_pinned_customize_keys: function (area_name) {
+        var map = this.load_pinned_customize_keys();
+        if (area_name) {
+            if (map[area_name]) {
+                delete map[area_name];
+                this.save_pinned_customize_keys();
+            }
+        } else {
+            this._pinned_customize_keys = {};
+            this.save_pinned_customize_keys();
+        }
+    },
+
+    // appearance_popover.js: resolves the active feed, folder, or special view for per-feed/folder
+    // style and layout scope controls. Returns null when no feed/folder is active or for feeds area.
+    active_scope: function (area_name) {
+        if (area_name == 'feeds') return null;
+        var raw_feed = NEWSBLUR.reader && NEWSBLUR.reader.active_feed;
+        if (raw_feed === null || raw_feed === undefined || raw_feed === '') return null;
+        var feed_id = String(raw_feed);
+        if (feed_id == 'add-site' || feed_id == 'archive' || feed_id == 'river:briefing-admin') return null;
+
+        if (/^\d+$/.test(feed_id)) {
+            var feed = NEWSBLUR.assets && NEWSBLUR.assets.get_feed &&
+                (NEWSBLUR.assets.get_feed(parseInt(feed_id, 10)) || NEWSBLUR.assets.get_feed(feed_id));
+            var feed_name = (feed && feed.get && feed.get('feed_title')) || gettext('this feed');
+            return { feed_id: feed_id, name: feed_name, kind: 'feed' };
+        }
+        if (/^social:\d+$/.test(feed_id)) {
+            var social = NEWSBLUR.assets && NEWSBLUR.assets.social_feeds && NEWSBLUR.assets.social_feeds.get(feed_id);
+            var social_name = (social && social.get && (social.get('feed_title') || social.get('username'))) || gettext('this feed');
+            return { feed_id: feed_id, name: social_name, kind: 'feed' };
+        }
+        var specials = {
+            'river:': gettext('All Stories'),
+            'river:all': gettext('All Stories'),
+            'river:infrequent': gettext('Infrequent'),
+            'river:blurblogs': gettext('Shared'),
+            'river:global': gettext('Global'),
+            'river:daily-briefing': gettext('Briefing'),
+            'starred': gettext('Saved'),
+            'read': gettext('Read')
+        };
+        if (feed_id in specials) {
+            return { feed_id: feed_id, name: specials[feed_id], kind: 'view' };
+        }
+        if (feed_id.indexOf('starred:') === 0) {
+            var raw_tag = feed_id.slice('starred:'.length);
+            var tag_model = NEWSBLUR.assets && NEWSBLUR.assets.starred_feeds && NEWSBLUR.assets.starred_feeds.get(feed_id);
+            var tag_name = (tag_model && tag_model.get && tag_model.get('tag')) || raw_tag || gettext('Saved');
+            return { feed_id: feed_id, name: tag_name, kind: 'view' };
+        }
+        if (feed_id.indexOf('trending:') === 0) {
+            return { feed_id: feed_id, name: gettext('Trending'), kind: 'view' };
+        }
+        if (feed_id.indexOf('river:') === 0) {
+            var folder_raw = feed_id.slice('river:'.length);
+            var parts = folder_raw.split(' - ');
+            var leaf = parts[parts.length - 1] || folder_raw;
+            return { feed_id: feed_id, name: leaf, kind: 'folder' };
+        }
+        return null;
+    },
+
+    scope_global_label: function (area_name) {
+        var labels = {
+            titles: gettext('All List'),
+            magazine: gettext('All Magazine'),
+            grid: gettext('All Grid'),
+            detail: gettext('All Stories')
+        };
+        return labels[area_name] || gettext('All');
+    },
+
+    global_style: function (area_name) {
         var area = this.areas()[area_name];
         var raw_style = NEWSBLUR.Preferences[area.style_pref];
         var raw_variant = NEWSBLUR.Preferences[area.variant_pref];
         return this.resolve_style_and_variant(area_name, raw_style, raw_variant).style;
     },
 
-    current_variant: function (area_name) {
+    global_variant: function (area_name) {
         var area = this.areas()[area_name];
         var raw_style = NEWSBLUR.Preferences[area.style_pref];
         var raw_variant = NEWSBLUR.Preferences[area.variant_pref];
         return this.resolve_style_and_variant(area_name, raw_style, raw_variant).variant;
+    },
+
+    // appearance_popover.js: resolved { style, variant, scope } when the active feed/folder
+    // overrides area_name's style; null when inheriting the global style.
+    active_style_override: function (area_name) {
+        if (area_name == 'feeds') return null;
+        var scope = this.active_scope(area_name);
+        if (!scope || !NEWSBLUR.assets || !NEWSBLUR.assets.style_override) return null;
+        var raw = NEWSBLUR.assets.style_override(scope.feed_id, area_name);
+        if (!raw || !raw.style) return null;
+        var resolved = this.resolve_style_and_variant(area_name, raw.style, raw.variant);
+        return { style: resolved.style, variant: resolved.variant, scope: scope };
+    },
+
+    current_style: function (area_name) {
+        var override = this.active_style_override(area_name);
+        if (override) return override.style;
+        return this.global_style(area_name);
+    },
+
+    current_variant: function (area_name) {
+        var override = this.active_style_override(area_name);
+        if (override) return override.variant;
+        return this.global_variant(area_name);
     },
 
     // appearance_popover.js: merged expected preference map for a given style + variant.
@@ -1320,7 +1475,7 @@ NEWSBLUR.Appearance = {
         return this.current_style(area_name);
     },
 
-    value: function (setting) {
+    global_value: function (setting) {
         var value = NEWSBLUR.Preferences[setting.pref];
         if (setting.switched) return (setting.pref == 'show_sideoption_listen' ? value !== false : !!value) ? 'on' : 'off';
         if (setting.inherit && !value) value = NEWSBLUR.Preferences[setting.inherit];
@@ -1359,14 +1514,14 @@ NEWSBLUR.Appearance = {
         if (!value && old_title && setting.pref == 'sd_tweight') return old_title[1];
         if (!value && setting.pref == 'fl_fweight' && NEWSBLUR.Preferences.fl_folders == 'quiet') return 'medium';
         if (!value && setting.pref == 'fl_foldericons') {
-            var feed_style = this.current_style('feeds');
-            var feed_variant = this.current_variant('feeds');
+            var feed_style = this.global_style('feeds');
+            var feed_variant = this.global_variant('feeds');
             return this.style_baseline('feeds', feed_style, feed_variant).fl_foldericons || setting.def;
         }
         if (!value && _.contains(['st_site', 'sm_site', 'sg_site'], setting.pref)) {
             var site_area = setting.pref == 'sg_site' ? 'grid' : setting.pref == 'sm_site' ? 'magazine' : 'titles';
-            var site_style = this.current_style(site_area);
-            var site_variant = this.current_variant(site_area);
+            var site_style = this.global_style(site_area);
+            var site_variant = this.global_variant(site_area);
             return this.style_baseline(site_area, site_style, site_variant)[setting.pref] || setting.def;
         }
         if (!value && _.contains(['st_siteicon', 'sm_siteicon', 'sg_siteicon'], setting.pref)) {
@@ -1374,8 +1529,8 @@ NEWSBLUR.Appearance = {
             if (NEWSBLUR.Preferences[matching_site_pref] == 'off') return 'off';
         }
         if (!value && setting.pref == 'sd_tint') {
-            var detail_style = this.current_style('detail');
-            var detail_variant = this.current_variant('detail');
+            var detail_style = this.global_style('detail');
+            var detail_variant = this.global_variant('detail');
             return this.style_baseline('detail', detail_style, detail_variant).sd_tint || setting.def;
         }
         if (value == 'semibold' && setting.values && _.contains(setting.values, 'bold') && !_.contains(setting.values, 'semibold')) return 'bold';
@@ -1391,7 +1546,59 @@ NEWSBLUR.Appearance = {
         return value;
     },
 
-    // appearance_popover.js: called by reader.js apply_story_styling. One body class per setting.
+    // appearance_popover.js: resolves effective setting value using baseline-delta override resolution
+    // so per-feed Style + Variant overrides adopt their own defaults while global Customize tweaks layer on top.
+    value: function (setting) {
+        var global_val = this.global_value(setting);
+        var area_name = setting.area;
+        if (!area_name || setting.keep_on_preset || setting.switched) return global_val;
+        var override = this.active_style_override(area_name);
+        if (!override) return global_val;
+
+        var area = this.areas()[area_name];
+        if (setting.pref == area.style_pref) return override.style.name;
+        if (setting.pref == area.variant_pref) return override.variant.id;
+
+        var override_baseline = this.style_baseline(area_name, override.style, override.variant);
+        var pinned = this.is_customize_key_pinned(area_name, setting.pref);
+
+        if (setting.pref == 'sm_image') {
+            if (global_val == 'none') return 'none';
+            if (pinned && override_baseline.sm_image == 'none') return global_val;
+            return 'sm_image' in override_baseline ? override_baseline.sm_image : setting.def;
+        }
+
+        var structural = this.STRUCTURAL_PREFS[area_name] || [];
+        if (_.contains(structural, setting.pref) && !pinned) {
+            return setting.pref in override_baseline ? override_baseline[setting.pref] : setting.def;
+        }
+
+        var g_style = this.global_style(area_name);
+        var g_variant = this.global_variant(area_name);
+        var global_baseline = this.style_baseline(area_name, g_style, g_variant);
+        var expected_global = setting.pref in global_baseline ? global_baseline[setting.pref] : setting.def;
+        if (expected_global !== undefined && String(global_val) == String(expected_global) && !pinned) {
+            return setting.pref in override_baseline ? override_baseline[setting.pref] : setting.def;
+        }
+        return global_val;
+    },
+
+    // appearance_popover.js: reads the effective value for a named pref (respecting active overrides).
+    effective_pref: function (pref, area_name) {
+        var area_list = area_name ? [area_name] : ['titles', 'magazine', 'grid', 'detail', 'feeds'];
+        for (var i = 0; i < area_list.length; i++) {
+            var settings = this.settings(area_list[i]);
+            for (var j = 0; j < settings.length; j++) {
+                if (settings[j].pref == pref) {
+                    return this.value(settings[j]);
+                }
+            }
+        }
+        return NEWSBLUR.Preferences[pref];
+    },
+
+    // appearance_popover.js: called by reader.js apply_story_styling and feed switches.
+    // Applies one body class per setting plus effective titles-area preview/image/density/size classes.
     apply: function () {
         var self = this;
         var $body = $('body');
@@ -1403,6 +1610,24 @@ NEWSBLUR.Appearance = {
                     $body.toggleClass('NB-' + setting.prefix + '-' + setting.key + '-' + value, value == current);
                 });
             });
+        });
+        var title_size = this.effective_pref('story_title_size', 'titles');
+        var title_density = this.effective_pref('story_title_density', 'titles');
+        var list_style = this.effective_pref('list_style', 'titles');
+        var content_preview = this.effective_pref('show_content_preview', 'titles');
+        var image_preview = this.effective_pref('image_preview', 'titles');
+        _.each(['xs', 's', 'm', 'l', 'xl'], function (size) {
+            $body.toggleClass('NB-theme-feed-size-' + size, size == title_size);
+        });
+        _.each(['tight', 'compact', 'comfortable', 'roomy', 'airy'], function (density) {
+            $body.toggleClass('NB-density-' + density, density == title_density);
+        });
+        $body.toggleClass('NB-list-style-single', list_style == 'single');
+        _.each(['title', 'small', 'medium', 'large'], function (preview) {
+            $body.toggleClass('NB-content-preview-' + preview, preview == content_preview);
+        });
+        _.each(['none', 'small-left', 'small-right', 'large-left', 'large-right'], function (img) {
+            $body.toggleClass('NB-image-preview-' + img, img == image_preview);
         });
         this.label_triggers();
     },
@@ -1416,6 +1641,9 @@ NEWSBLUR.Appearance = {
                 if (this.nb_story_detail_view) this.nb_story_detail_view.refresh_sideoptions();
             });
             return;
+        }
+        if (!setting.keep_on_preset) {
+            this.pin_customize_key(area_name, pref);
         }
         if (!setting.own && (/^\d+$/).test(value)) value = parseInt(value, 10);
         if (setting.update) {
@@ -1447,11 +1675,30 @@ NEWSBLUR.Appearance = {
         this.save_changes(changed);
     },
 
-    // appearance_popover.js: select a Style (and optional Variant), resetting area customizations
-    // to that Style's defaults while preserving persistent layout/font choices (`keep_on_preset`).
+    // appearance_popover.js: snapshots effective values of settings that require a story list redraw.
+    reset_setting_snapshot: function (area_name) {
+        var self = this;
+        var snap = {};
+        _.each(this.settings(area_name), function (setting) {
+            if (setting.reset) snap[setting.pref] = String(self.value(setting));
+        });
+        return snap;
+    },
+
+    // appearance_popover.js: select a Style (and optional Variant). When an active per-feed/folder
+    // override exists, updates only that feed/folder's override without touching global preferences.
     choose_style: function (area_name, style_name, variant_name) {
-        var area = this.areas()[area_name];
         var resolved = this.resolve_style_and_variant(area_name, style_name, variant_name || 'default');
+        var override = this.active_style_override(area_name);
+        if (override) {
+            var before = this.reset_setting_snapshot(area_name);
+            NEWSBLUR.assets.set_style_override(override.scope.feed_id, area_name, resolved.style.name, resolved.variant.id);
+            var after = this.reset_setting_snapshot(area_name);
+            var needs_reset = !_.isEqual(before, after);
+            NEWSBLUR.reader.apply_story_styling(needs_reset);
+            return;
+        }
+        this.clear_pinned_customize_keys(area_name);
         var baseline = this.style_baseline(area_name, resolved.style, resolved.variant);
         var reset = false;
         var changed = {};
@@ -1493,6 +1740,16 @@ NEWSBLUR.Appearance = {
         var new_variant = _.find(style.variants || [], function (v) { return v.id == variant_id; });
         if (!new_variant || new_variant.id == old_variant.id) return;
 
+        var override = this.active_style_override(area_name);
+        if (override) {
+            var before = this.reset_setting_snapshot(area_name);
+            NEWSBLUR.assets.set_style_override(override.scope.feed_id, area_name, style.name, new_variant.id);
+            var after = this.reset_setting_snapshot(area_name);
+            var needs_reset = !_.isEqual(before, after);
+            NEWSBLUR.reader.apply_story_styling(needs_reset);
+            return;
+        }
+
         var old_baseline = this.style_baseline(area_name, style, old_variant);
         var new_baseline = this.style_baseline(area_name, style, new_variant);
         var changed = {};
@@ -1519,8 +1776,31 @@ NEWSBLUR.Appearance = {
         NEWSBLUR.reader.apply_story_styling(reset);
     },
 
-    // appearance_popover.js: inline Reset restores the active Style + active Variant defaults.
+    // appearance_popover.js: inline Reset restores Customize controls to defaults while preserving
+    // any active per-feed/folder style + variant override.
     reset_style: function (area_name) {
+        this.clear_pinned_customize_keys(area_name);
+        var override = this.active_style_override(area_name);
+        if (override) {
+            var area = this.areas()[area_name];
+            var g_style = this.global_style(area_name);
+            var g_variant = this.global_variant(area_name);
+            var global_baseline = this.style_baseline(area_name, g_style, g_variant);
+            var changed = {};
+            var self = this;
+            _.each(this.settings(area_name), function (setting) {
+                if (setting.keep_on_preset || setting.switched) return;
+                if (setting.pref == area.style_pref || setting.pref == area.variant_pref) return;
+                var target = setting.pref in global_baseline ? global_baseline[setting.pref] : setting.def;
+                if (target === undefined) return;
+                if (String(self.global_value(setting)) != String(target) || NEWSBLUR.Preferences[setting.pref] != target) {
+                    changed[setting.pref] = target;
+                }
+            });
+            this.save_changes(changed);
+            NEWSBLUR.reader.apply_story_styling(true);
+            return;
+        }
         var style = this.current_style(area_name);
         var variant = this.current_variant(area_name);
         this.choose_style(area_name, style.name, variant.id);
@@ -1569,7 +1849,7 @@ NEWSBLUR.Appearance = {
         if (virtual_key == 'st_image_tier') {
             var style = this.current_style('titles');
             var variant = this.current_variant('titles');
-            var cur_ip = String(NEWSBLUR.Preferences.image_preview || 'small-right');
+            var cur_ip = String(this.effective_pref('image_preview', 'titles') || 'small-right');
             var side = cur_ip.indexOf('-left') !== -1 ? 'left' : 'right';
             if (value == 'none') {
                 changed.image_preview = 'none';
@@ -1604,6 +1884,10 @@ NEWSBLUR.Appearance = {
                 changed.sd_tags = value;
             }
         }
+        var self = this;
+        _.each(_.keys(changed), function (pref) {
+            self.pin_customize_key(area_name, pref);
+        });
         this.save_changes(changed);
         NEWSBLUR.reader.apply_story_styling(reset);
     },
@@ -1625,17 +1909,6 @@ NEWSBLUR.Appearance = {
             grid: { key: 'grid', label: gettext('Grid'), icon_class: 'NB-appearance-layout-icon-grid' }
         };
         return map[layout] || map.split;
-    },
-
-    layout_scope_caption: function (feed_id) {
-        var id = String(feed_id || '');
-        if (/^river:(?!$|all$|infrequent$|global$|blurblogs$)/.test(id)) {
-            return gettext('Saved for this folder');
-        }
-        if (/^\d+$/.test(id) || /^social:\d+$/.test(id)) {
-            return gettext('Saved for this feed');
-        }
-        return gettext('Saved for this view');
     },
 
     make_view_switcher: function (area_name, popover) {
@@ -1677,32 +1950,49 @@ NEWSBLUR.Appearance = {
         ]);
         var children = [$row];
         var active_feed = NEWSBLUR.reader && NEWSBLUR.reader.active_feed;
-        if (!is_mobile && active_feed) {
+        var scope = this.active_scope(area_name);
+        if (active_feed && scope) {
             var default_layout = NEWSBLUR.Preferences['story_layout'] || 'split';
-            var default_label = this.layout_meta(default_layout).label;
+            var display_default = is_mobile && NEWSBLUR.mobile_utils ?
+                NEWSBLUR.mobile_utils.mobile_story_layout(default_layout) :
+                default_layout;
+            var default_label = this.layout_meta(display_default).label;
             var has_override = !!(NEWSBLUR.assets && NEWSBLUR.assets.has_layout_override && NEWSBLUR.assets.has_layout_override(active_feed));
-            var $scope;
+            var meta_children = [];
             if (has_override) {
+                var saved_text = interpolate(gettext('Saved for %(name)s'), { name: scope.name }, true);
                 var revert_title = interpolate(gettext('Revert to default (%(layout)s)'), { layout: default_label }, true);
                 var $reset = $.make('button', {
                     type: 'button',
                     className: 'NB-appearance-view-reset',
                     title: revert_title
                 }, '\u00d7').attr('aria-label', revert_title);
-                $scope = $.make('span', { className: 'NB-appearance-view-scope NB-appearance-view-override' }, [
-                    $.make('span', this.layout_scope_caption(active_feed)),
+                meta_children.push($.make('span', { className: 'NB-appearance-view-scope NB-appearance-view-override' }, [
+                    $.make('span', { className: 'NB-appearance-view-scope-text', title: saved_text }, saved_text),
                     $reset
-                ]);
+                ]));
+                meta_children.push($.make('button', {
+                    type: 'button',
+                    className: 'NB-appearance-view-make-default'
+                }, gettext('Make default')));
             } else {
-                $scope = $.make('span', { className: 'NB-appearance-view-scope' },
-                    interpolate(gettext('Using default (%(layout)s)'), { layout: default_label }, true));
+                var kind_labels = {
+                    feed: gettext('feed'),
+                    folder: gettext('folder'),
+                    view: gettext('view')
+                };
+                var kind_label = kind_labels[scope.kind] || gettext('feed');
+                meta_children.push($.make('span', { className: 'NB-appearance-view-scope' },
+                    interpolate(gettext('Using default (%(layout)s) \u00b7 per %(kind)s'), { layout: default_label, kind: kind_label }, true)));
+                if (!is_mobile) {
+                    meta_children.push($.make('span', {
+                        className: 'NB-appearance-view-default-link',
+                        role: 'button',
+                        tabindex: 0
+                    }, gettext('Default layout')));
+                }
             }
-            var $prefs_link = $.make('span', {
-                className: 'NB-appearance-view-default-link',
-                role: 'button',
-                tabindex: 0
-            }, gettext('Default layout'));
-            children.push($.make('div', { className: 'NB-appearance-view-meta' }, [$scope, $prefs_link]));
+            children.push($.make('div', { className: 'NB-appearance-view-meta' }, meta_children));
         }
         var $switcher = $.make('div', { className: 'NB-appearance-view-switcher' }, children);
         var apply_layout_choice = function (target_layout, skip_save) {
@@ -1715,11 +2005,25 @@ NEWSBLUR.Appearance = {
             try {
                 if (NEWSBLUR.reader && NEWSBLUR.reader.active_feed) {
                     if (NEWSBLUR.app.mobile && NEWSBLUR.app.mobile.is_active()) {
-                        if (target_layout == 'list') {
-                            var current_phone = NEWSBLUR.app.mobile.layout();
-                            if (current_phone == 'grid' || current_phone == 'magazine') {
-                                NEWSBLUR.app.mobile.set_layout('list');
+                        var feed_id = NEWSBLUR.reader.active_feed;
+                        var mobile_default = NEWSBLUR.mobile_utils ?
+                            NEWSBLUR.mobile_utils.mobile_story_layout(NEWSBLUR.Preferences['story_layout'] || 'split') :
+                            'list';
+                        if (skip_save) {
+                            if (NEWSBLUR.reader.active_story) {
+                                NEWSBLUR.reader.active_story.set('selected', false);
                             }
+                            NEWSBLUR.reader.switch_story_layout(NEWSBLUR.assets.view_setting(feed_id, 'layout'), true, { skip_save: true });
+                            NEWSBLUR.app.mobile.update_titles_bar();
+                        } else if (target_layout == mobile_default) {
+                            if (NEWSBLUR.assets && NEWSBLUR.assets.clear_view_settings) {
+                                NEWSBLUR.assets.clear_view_settings('layout', null, feed_id);
+                            }
+                            if (NEWSBLUR.reader.active_story) {
+                                NEWSBLUR.reader.active_story.set('selected', false);
+                            }
+                            NEWSBLUR.reader.switch_story_layout(NEWSBLUR.assets.view_setting(feed_id, 'layout'), true, { skip_save: true });
+                            NEWSBLUR.app.mobile.update_titles_bar();
                         } else {
                             NEWSBLUR.app.mobile.set_layout(target_layout);
                         }
@@ -1735,7 +2039,7 @@ NEWSBLUR.Appearance = {
                 popover.switch_area(target_area, target_layout, focus_view);
             }
         };
-        $switcher.on('keydown', '.NB-appearance-view-option, .NB-appearance-view-reset, .NB-appearance-view-default-link', this.press_on_key);
+        $switcher.on('keydown', '.NB-appearance-view-option, .NB-appearance-view-reset, .NB-appearance-view-default-link, .NB-appearance-view-make-default', this.press_on_key);
         $switcher.on('click', '.NB-appearance-view-option', function (e) {
             e.preventDefault();
             e.stopPropagation();
@@ -1747,10 +2051,34 @@ NEWSBLUR.Appearance = {
             var feed_id = NEWSBLUR.reader && NEWSBLUR.reader.active_feed;
             if (!feed_id) return;
             var fallback_layout = NEWSBLUR.Preferences['story_layout'] || 'split';
+            if (is_mobile && NEWSBLUR.mobile_utils) {
+                fallback_layout = NEWSBLUR.mobile_utils.mobile_story_layout(fallback_layout);
+            }
             if (NEWSBLUR.assets && NEWSBLUR.assets.clear_view_settings) {
                 NEWSBLUR.assets.clear_view_settings('layout', null, feed_id);
             }
             apply_layout_choice(fallback_layout, true);
+        });
+        $switcher.on('click', '.NB-appearance-view-make-default', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            var feed_id = NEWSBLUR.reader && NEWSBLUR.reader.active_feed;
+            if (!feed_id) return;
+            var cur_default = NEWSBLUR.Preferences['story_layout'] || 'split';
+            var target_default_layout = active_view;
+            if (is_mobile && target_default_layout == 'list') {
+                target_default_layout = _.contains(['split', 'list'], cur_default) ? cur_default : 'list';
+            }
+            if (NEWSBLUR.assets && NEWSBLUR.assets.preference) {
+                NEWSBLUR.assets.preference('story_layout', target_default_layout);
+            } else {
+                NEWSBLUR.Preferences['story_layout'] = target_default_layout;
+            }
+            if (NEWSBLUR.assets && NEWSBLUR.assets.clear_view_settings) {
+                NEWSBLUR.assets.clear_view_settings('layout', null, feed_id);
+            }
+            var $fresh = self.make_view_switcher(area_name, popover);
+            $switcher.replaceWith($fresh);
         });
         $switcher.on('click', '.NB-appearance-view-default-link', function (e) {
             e.preventDefault();
@@ -1821,19 +2149,39 @@ NEWSBLUR.Appearance = {
             $root.append(this.make_view_switcher(area_name, popover));
         }
 
-        // Fixed-height Styles heading row with inline Reset button (zero height shift).
-        var $mod_tag = $.make('span', { className: 'NB-appearance-mod-tag' }, gettext('· Modified'));
+        // Fixed-height Styles heading row: left holds STYLES + inline Reset, right holds Variant B scope toggle.
         var $reset_btn = $.make('button', {
             type: 'button',
             className: 'NB-appearance-inline-reset NB-hidden'
         }, [$(this.icon('reset')), $.make('span', { className: 'NB-appearance-reset-text' }, gettext('Reset'))]);
-        var $styles_head = $.make('div', { className: 'NB-appearance-group-title NB-appearance-styles-head' }, [
+        var head_children = [
             $.make('span', { className: 'NB-appearance-styles-title' }, [
                 $.make('span', gettext('Styles')),
-                $mod_tag
-            ]),
-            $reset_btn
-        ]);
+                $reset_btn
+            ])
+        ];
+        var scope = this.active_scope(area_name);
+        if (scope) {
+            var local_label = interpolate(gettext('Just %(name)s'), { name: scope.name }, true);
+            var $scope_toggle = $.make('div', {
+                className: 'NB-appearance-scope-toggle',
+                role: 'group'
+            }, [
+                $.make('button', {
+                    type: 'button',
+                    className: 'NB-appearance-scope-btn NB-appearance-scope-global',
+                    'data-scope': 'global'
+                }, this.scope_global_label(area_name)),
+                $.make('button', {
+                    type: 'button',
+                    className: 'NB-appearance-scope-btn NB-appearance-scope-local',
+                    'data-scope': 'local',
+                    title: local_label
+                }, local_label)
+            ]);
+            head_children.push($scope_toggle);
+        }
+        var $styles_head = $.make('div', { className: 'NB-appearance-group-title NB-appearance-styles-head' }, head_children);
 
         var $families = $.make('div', { className: 'NB-appearance-preset-groups' }, [$styles_head]);
         _.each(area.style_groups, function (group) {
@@ -1843,8 +2191,7 @@ NEWSBLUR.Appearance = {
                     className: 'NB-appearance-option NB-appearance-preset',
                     role: 'button'
                 }, [
-                    $.make('span', style.label),
-                    $.make('span', { className: 'NB-appearance-mod-dot', 'aria-hidden': 'true' })
+                    $.make('span', style.label)
                 ]);
                 return $chip.attr({ 'data-style': style.name, 'data-preset': style.name, 'tabindex': 0 });
             }));
@@ -1917,14 +2264,33 @@ NEWSBLUR.Appearance = {
                 } else if (control.toggles) {
                     $row.addClass('NB-appearance-control-show');
                 }
-                if (control.switches || control.wraps || control.toggles) $row.addClass('NB-appearance-control-wraps');
+                if (control.switches || control.wraps) $row.addClass('NB-appearance-control-wraps');
                 $group.append($row);
             });
             $root.append($group);
         });
         if (area.note) $root.append($.make('div', { className: 'NB-appearance-note' }).append(area.note));
 
-        $root.on('keydown', '.NB-appearance-option, .NB-appearance-variant-pill, .NB-appearance-inline-reset', this.press_on_key);
+        $root.on('keydown', '.NB-appearance-option, .NB-appearance-variant-pill, .NB-appearance-inline-reset, .NB-appearance-scope-btn', this.press_on_key);
+        $root.on('click', '.NB-appearance-scope-btn', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            var mode = $(this).attr('data-scope');
+            var active_scope = self.active_scope(area_name);
+            if (!active_scope) return;
+            var has_override = !!self.active_style_override(area_name);
+            if (mode == 'global' && has_override) {
+                NEWSBLUR.assets.clear_style_override(active_scope.feed_id, area_name);
+                NEWSBLUR.reader.apply_story_styling(true);
+                self.mark($root, area_name);
+            } else if (mode == 'local' && !has_override) {
+                var style = self.current_style(area_name);
+                var variant = self.current_variant(area_name);
+                NEWSBLUR.assets.set_style_override(active_scope.feed_id, area_name, style.name, variant.id);
+                NEWSBLUR.reader.apply_story_styling(false);
+                self.mark($root, area_name);
+            }
+        });
         $root.on('click', '.NB-appearance-preset', function (e) {
             e.stopPropagation();
             self.choose_style(area_name, $(this).attr('data-style') || $(this).attr('data-preset'));
@@ -2014,14 +2380,20 @@ NEWSBLUR.Appearance = {
                 .attr('aria-pressed', chosen ? 'true' : 'false');
         });
 
-        // Update inline Reset button + Modified tag in fixed-height Styles heading row.
-        $root.find('.NB-appearance-mod-tag').toggleClass('NB-visible', modified);
+        // Update inline Reset button and Variant B scope toggle in fixed-height Styles heading row.
         $root.find('.NB-appearance-inline-reset').each(function () {
             var $btn = $(this);
-            var text = interpolate(gettext('Reset to %(style)s'), { style: style.label }, true);
+            var title = interpolate(gettext('Reset to %(style)s'), { style: style.label }, true);
             $btn.toggleClass('NB-hidden', !modified)
-                .attr({ 'aria-hidden': modified ? 'false' : 'true', 'tabindex': modified ? 0 : -1 });
-            $btn.find('.NB-appearance-reset-text').each(function () { this.textContent = text; });
+                .attr({ 'aria-hidden': modified ? 'false' : 'true', 'tabindex': modified ? 0 : -1, 'title': title, 'aria-label': title });
+        });
+        var has_style_override = !!this.active_style_override(area_name);
+        $root.find('.NB-appearance-scope-btn').each(function () {
+            var $btn = $(this);
+            var is_local = $btn.attr('data-scope') == 'local';
+            var active = is_local ? has_style_override : !has_style_override;
+            $btn.toggleClass('NB-active', active)
+                .attr('aria-pressed', active ? 'true' : 'false');
         });
 
         // Update Per-Style Variant pills.
@@ -2096,6 +2468,7 @@ NEWSBLUR.Appearance = {
             $root.find('.NB-appearance-control-st_image_tier').toggle(style.name != 'wire');
             $root.find('.NB-appearance-control-show_content_preview').toggle(style.name != 'cover');
             $root.find('.NB-appearance-control-feed_font').toggle(style.name != 'terminal');
+            $root.find('.NB-appearance-control-story_pane_anchor').toggle(layout == 'split' && !$('body').hasClass('NB-mobile'));
         } else if (area_name == 'magazine') {
             var pane = $('#story_titles.NB-layout-magazine')[0];
             if (pane) {
@@ -2161,7 +2534,6 @@ NEWSBLUR.Appearance = {
         if (!$trigger.hasClass('NB-appearance-trigger-icon')) {
             $trigger.append($.make('span', { className: 'NB-appearance-trigger-label' }, gettext('Style')));
             var $val = $.make('span', { className: 'NB-appearance-trigger-value' }, style.label);
-            if (modified) $val.append($.make('span', { className: 'NB-appearance-mod-dot', 'aria-hidden': 'true' }));
             $trigger.append($val);
         }
     },
@@ -2208,7 +2580,6 @@ NEWSBLUR.Appearance = {
         $style.append($.make('span', { className: 'NB-appearance-layout-icon ' + meta.icon_class, 'aria-hidden': 'true' }));
         $style.append($.make('span', { className: 'NB-taskbar-style-layout' }, meta.label));
         var $val = $.make('span', { className: 'NB-appearance-trigger-value' }, style_label);
-        if (modified) $val.append($.make('span', { className: 'NB-appearance-mod-dot', 'aria-hidden': 'true' }));
         $style.append($val);
         $style.append($.make('div', { className: 'NB-icon' }));
     },
@@ -2266,10 +2637,17 @@ NEWSBLUR.Appearance = {
             var height = popover.$popover.outerHeight();
             var top = button.top + popover.options.offset.top;
             popover.$popover.css('top', Math.max(8, Math.min(document.documentElement.clientHeight - height - 8, top)));
+        } else if ($anchor.is('.NB-appearance-trigger-feeds')) {
+            position -= 16;
+            var height = popover.$popover.outerHeight();
+            var margin_top = parseFloat(popover.$popover.css('margin-top')) || 0;
+            var top = button.bottom;
+            popover.$popover.css('top', Math.max(8, Math.min(document.documentElement.clientHeight - height - margin_top - 8, top)));
         }
         var inset = Math.max(8, Math.min(viewport - width - 8, position));
         popover.$popover.css(rtl ? { right: inset, left: 'auto' } : { left: inset, right: 'auto' });
-        popover.$popover.children('.arrow').css(rtl ? 'right' : 'left', start + button.width / 2 - inset);
+        var arrow = start + button.width / 2 - inset;
+        popover.$popover.children('.arrow').css(rtl ? 'right' : 'left', Math.max(20, Math.min(width - 20, arrow)));
     },
 
     heading: function (area_name, popover) {
@@ -2314,7 +2692,7 @@ NEWSBLUR.Appearance = {
         var where;
         if ($button.length) {
             where = {
-                feeds: { placement: 'top -left', offset: { top: 10, left: 0 }, overlay_top: false, overlay_bottom: false },
+                feeds: { placement: '-bottom', offset: { top: $button.outerHeight(), left: 0 }, overlay_top: true, overlay_bottom: false },
                 titles: { placement: '-bottom right', offset: { top: $button.outerHeight() + 14, left: -140 }, overlay_top: true, overlay_bottom: false },
                 detail: this.taskbar_popover_options($button)
             }[trigger_key];

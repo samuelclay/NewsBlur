@@ -300,10 +300,6 @@ body.NB-dark .NB-modal-submit-button:is(:disabled, .NB-disabled):hover {
     color: #c0c0c0;
 }
 
-.NB-dark .read .NB-storytitles-title {
-    color: #797b7c;
-}
-
 .NB-dark .NB-feeds-header-user-interactions img,
 .NB-dark .NB-feeds-header-collapse-sidebar img {
     opacity: 0.9;
@@ -2531,34 +2527,9 @@ border-bottom-color: #303739;
     border-top-color: var(--nb-dark-raised);
 }
 
-.NB-dark .NB-story-title:hover:not(.NB-selected),
-.NB-dark .NB-story-title:hover:not(.NB-selected) .NB-storytitles-grid-bottom {
+.NB-dark .NB-story-title:not(.read):hover:not(.NB-selected),
+.NB-dark .NB-story-title:not(.read):hover:not(.NB-selected) .NB-storytitles-grid-bottom {
     background-color: var(--nb-dark-raised);
-}
-
-.NB-dark .NB-story-title.read .NB-storytitles-author {
-    color: var(--nb-dark-muted);
-}
-
-/* darkmode.css keeps read metadata quieter than unread previews while preserving contrast. */
-.NB-dark #story_titles .NB-story-title.read .NB-storytitles-content-preview,
-.NB-dark #story_titles .NB-story-title.read .story_date {
-    color: #7f8388;
-}
-
-.NB-dark #story_titles .NB-story-title.read {
-    --nb-read-row-background: var(--nb-dark-canvas);
-    background-color: var(--nb-read-row-background);
-}
-
-.NB-dark #story_titles .NB-story-title.read .NB-storytitles-grid-bottom {
-    background-color: var(--nb-read-row-background);
-}
-
-.NB-dark #story_titles .NB-story-title.read:is(:hover, .NB-selected) {
-    --nb-read-row-background: #101c28;
-    outline: 1px solid var(--nb-dark-border);
-    outline-offset: -1px;
 }
 
 /* Feed title text */
@@ -2569,10 +2540,6 @@ border-bottom-color: #303739;
 }
 
 /* Stories title text */
-.NB-dark #story_titles .NB-story-title.read a.story_title {
-    color: var(--nb-dark-muted);
-}
-
 .NB-dark #story_titles .NB-story-title.NB-selected a.story_title,
 .NB-dark #story_titles .NB-story-title a.story_title {
     color: var(--nb-dark-text);
@@ -6424,7 +6391,7 @@ a.mention, a.mention-group {
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
 }
 
-.NB-dark .NB-briefing-summary-story .NB-story-title:hover {
+.NB-dark .NB-briefing-summary-story .NB-story-title:not(.read):hover {
     background: linear-gradient(135deg, #222840 0%, #283040 40%, #242A3E 100%);
 }
 

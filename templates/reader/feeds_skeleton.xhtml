@@ -25,12 +25,14 @@ NEWSBLUR.Globals.ask_ai_models = {{ ask_ai_models_json|safe }};
                 </div>
                 {# feeds_skeleton.xhtml: dir="auto" isolates the username for RTL and LTR interfaces. #}
                 <div class="NB-feeds-header-user-name" dir="auto">{{ social_profile.username }}</div>
-                <div class="NB-feeds-header-collapse-sidebar" role="button">
-                    <img src="{{ MEDIA_URL }}/img/icons/nouns/nav-left.svg">
-                </div>
                 <div class="NB-feeds-header-user-interactions" role="button">
                     <div class="NB-feeds-header-user-interactions-badge NB-hidden"></div>
                     <img src="{{ MEDIA_URL }}/img/icons/nouns/pulse.svg">
+                </div>
+                {# feeds_skeleton.xhtml: opens the Feeds appearance menu; views/appearance_popover.js fills and handles it. #}
+                <div class="NB-appearance-trigger NB-appearance-trigger-feeds NB-appearance-trigger-icon" data-area="feeds" role="button" tabindex="0"></div>
+                <div class="NB-feeds-header-collapse-sidebar" role="button">
+                    <img src="{{ MEDIA_URL }}/img/icons/nouns/nav-left.svg">
                 </div>
                 <div class="NB-feeds-header-dashboard"></div>
             </div>
@@ -261,8 +263,6 @@ NEWSBLUR.Globals.ask_ai_models = {{ ask_ai_models_json|safe }};
                     <div class="NB-task-button NB-task-manage NB-disabled" role="button">
                         <div class="NB-task-image"></div>
                     </div>
-                    {# feeds_skeleton.xhtml: opens the Feeds appearance menu; views/appearance_popover.js fills and handles it. #}
-                    <div class="NB-task-button NB-appearance-trigger NB-appearance-trigger-feeds NB-appearance-trigger-icon" data-area="feeds" role="button" tabindex="0"></div>
                     <div class="NB-taskbar-intelligence">
                         <div class="NB-intelligence-slider">
                             <ul class="segmented-control">

@@ -109,6 +109,7 @@ NEWSBLUR.StoryOptionsPopover = NEWSBLUR.ReaderPopover.extend({
 
     update_story_titles_pane: function (setting) {
         var old_anchor = NEWSBLUR.assets.preference('story_pane_anchor');
+        if (setting == old_anchor) return;
         var pane_size = NEWSBLUR.assets.preference('story_titles_pane_size');
 
         if (setting == 'west' && _.contains(['north', 'south'], old_anchor)) {
@@ -122,6 +123,17 @@ NEWSBLUR.StoryOptionsPopover = NEWSBLUR.ReaderPopover.extend({
         NEWSBLUR.assets.preference('story_titles_pane_size', pane_size);
         NEWSBLUR.reader.apply_resizable_layout({ right_side: true });
         NEWSBLUR.app.story_titles.render();
+        // story_options_popover.js: keep any open appearance popover marked and aligned after moving the titles pane.
+        var popover = NEWSBLUR.Appearance && NEWSBLUR.Appearance.active_popover;
+        if (popover && popover._open && popover.$el) {
+            NEWSBLUR.Appearance.mark(popover.$el, popover.options.area);
+            NEWSBLUR.Appearance.align_menu(popover);
+            _.defer(function () {
+                if (popover._open && popover.$popover && popover.$popover.is(':visible')) {
+                    NEWSBLUR.Appearance.align_menu(popover);
+                }
+            });
+        }
     },
 
     update_story_position: function (setting) {

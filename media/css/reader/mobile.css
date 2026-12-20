@@ -656,6 +656,84 @@ body.NB-mobile .left-pane > .left-north {
     z-index: 2 !important;
 }
 
+/* mobile.css: the feed list account header keeps the Style and Activity icons as easy-to-tap
+   40x44 buttons flush to the trailing edge (the desktop collapse button is hidden on phones). */
+body.NB-mobile .NB-feeds-header-user {
+    height: 44px;
+    padding: 0 96px 0 40px;
+    box-sizing: border-box;
+}
+
+body.NB-mobile .NB-feeds-header-user .NB-feeds-header-user-image {
+    left: 10px;
+    top: 8px;
+    padding: 0;
+}
+
+body.NB-mobile .NB-feeds-header-user .NB-feeds-header-user-name {
+    padding: 6px 0 0 6px;
+    font-size: 13px;
+    line-height: 16px;
+    height: 16px;
+}
+
+body.NB-mobile .NB-feeds-header-dashboard {
+    font-size: 10px;
+    line-height: 14px;
+}
+
+body.NB-mobile .NB-feeds-header-user .NB-appearance-trigger-feeds,
+body.NB-mobile .NB-feeds-header-user-interactions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 44px;
+    padding: 0;
+    top: 0;
+}
+
+body.NB-mobile .NB-feeds-header-user .NB-appearance-trigger-feeds {
+    right: 6px;
+    color: var(--nb-mobile-pill-icon);
+    opacity: 0.9;
+}
+
+body.NB-mobile .NB-feeds-header-user .NB-appearance-trigger-feeds::before {
+    inset: 4px 2px;
+    border-radius: 10px;
+}
+
+body.NB-mobile .NB-feeds-header-user .NB-appearance-trigger-feeds .NB-appearance-icon {
+    width: 19px;
+    height: 19px;
+}
+
+body.NB-mobile .NB-feeds-header-user .NB-appearance-trigger-feeds:active,
+body.NB-mobile .NB-feeds-header-user .NB-appearance-trigger-feeds.NB-active {
+    color: var(--nb-mobile-tint);
+    opacity: 1;
+}
+
+body.NB-mobile .NB-feeds-header-user .NB-appearance-trigger-feeds:active::before,
+body.NB-mobile .NB-feeds-header-user .NB-appearance-trigger-feeds.NB-active::before {
+    background-color: var(--nb-mobile-tint-active);
+}
+
+body.NB-mobile .NB-feeds-header-user-interactions {
+    right: 48px;
+}
+
+body.NB-mobile .NB-feeds-header-user-interactions img {
+    width: 21px;
+    height: 21px;
+}
+
+body.NB-mobile .NB-feeds-header-user-interactions .NB-feeds-header-user-interactions-badge {
+    top: 6px;
+    right: 4px;
+}
+
 body.NB-mobile .left-pane > .left-center {
     position: relative !important;
     inset: auto !important;
@@ -1721,7 +1799,19 @@ body.NB-mobile #story_titles.NB-layout-grid .NB-story-title-container.NB-selecte
 
 body.NB-mobile #story_titles.NB-layout-grid .NB-story-title-grid,
 body.NB-mobile #story_titles.NB-layout-magazine .NB-story-title-magazine {
-    transition: transform calc(160ms * var(--nb-mobile-motion-factor)) ease;
+    transition: transform calc(160ms * var(--nb-mobile-motion-factor)) ease, opacity 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body.NB-mobile:is(.NB-reduce-motion, .NB-no-animations) #story_titles.NB-layout-grid .NB-story-title-grid,
+body.NB-mobile:is(.NB-reduce-motion, .NB-no-animations) #story_titles.NB-layout-magazine .NB-story-title-magazine {
+    transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.NB-mobile #story_titles.NB-layout-grid .NB-story-title-grid,
+    body.NB-mobile #story_titles.NB-layout-magazine .NB-story-title-magazine {
+        transition: none;
+    }
 }
 
 body.NB-mobile #story_titles.NB-layout-grid .NB-story-title-grid.NB-mobile-pressed,
@@ -1729,8 +1819,10 @@ body.NB-mobile #story_titles.NB-layout-magazine .NB-story-title-magazine.NB-mobi
     transform: scale(0.985);
 }
 
-body.NB-mobile #story_titles.NB-layout-grid .NB-story-title-grid.NB-selected,
-body.NB-mobile #story_titles.NB-layout-magazine .NB-story-title-magazine.NB-selected {
+/* mobile.css: keep the phone Grid/Magazine selection ring on .NB-story-title-wrap so it stays
+ * 100% crisp even when the read card inside fades via --st-read-opacity. */
+body.NB-mobile #story_titles.NB-layout-grid .NB-story-title-wrap:has(> .NB-story-title-grid.NB-selected),
+body.NB-mobile #story_titles.NB-layout-magazine .NB-story-title-wrap:has(> .NB-story-title-magazine.NB-selected) {
     box-shadow: 0 0 0 2px var(--nb-mobile-tint), 0 4px 14px rgba(0, 0, 0, 0.08);
 }
 

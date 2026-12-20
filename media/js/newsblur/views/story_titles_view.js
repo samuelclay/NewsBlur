@@ -52,6 +52,7 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
         this.collection.bind('no_more_stories', this.check_premium_river, this);
         this.collection.bind('no_more_stories', this.check_premium_search, this);
         this.collection.bind('change:selected', this.scroll_to_selected_story, this);
+        this.collection.bind('change:read_status', this.sync_cluster_source_read_status, this);
         // story_titles_view.js: defer past StoryTitleView.render_intelligence so NB-hidden is final.
         this.collection.bind('render:intelligence', function () {
             _.defer(_.bind(this.update_magazine_slots, this));
@@ -795,6 +796,32 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
     // = Bindings =
     // ============
 
+    // story_titles_view.js: toggle .read in place on any rendered cluster source row whose
+    // story changed read_status so CSS opacity fades smoothly without re-rendering.
+    sync_cluster_source_read_status: function (story) {
+        if (!story) return;
+        var story_hash = story.get('story_hash');
+        if (!story_hash) return;
+        var $cluster_rows = this.$('.NB-story-cluster-source, .NB-story-title-cluster');
+        if (!$cluster_rows.length) return;
+
+        var read = !!story.get('read_status');
+        $cluster_rows.each(function () {
+            if (this.getAttribute('data-story-hash') === story_hash) {
+                $(this).toggleClass('read', read);
+            }
+        });
+        _.each(this.stories, function (view) {
+            var cluster_stories = view.model && view.model.get('cluster_stories');
+            if (!cluster_stories) return;
+            _.each(cluster_stories, function (cs) {
+                if (cs.story_hash === story_hash) {
+                    cs.read_status = read ? 1 : 0;
+                }
+            });
+        });
+    },
+
     is_mobile_inline_list: function () {
         return !this.options.override_layout && !!NEWSBLUR.app.mobile &&
             NEWSBLUR.app.mobile.layout() === 'list';
@@ -815,7 +842,7 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
 
         var $selected_story = options.scroll_to_comments
             ? story_title_view.$el.find('.NB-feed-story-comments').first()
-            : story_title_view.$el.children('.NB-story-title:not(.NB-story-title-cluster)').first();
+            : story_title_view.$el.children('.NB-story-title-wrap').children('.NB-story-title:not(.NB-story-title-cluster)').first();
 
         if (!$selected_story.length) {
             $selected_story = options.scroll_to_comments

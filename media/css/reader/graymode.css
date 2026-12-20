@@ -92,18 +92,6 @@ body.NB-dark.NB-gray {
 
 
 
-/* ================ */
-/* = Stories Pane = */
-/* ================ */
-
-/* graymode.css: darkmode.css darkens a read row under the pointer to a blue black. */
-.NB-dark.NB-gray #story_titles .NB-story-title.read:is(:hover, .NB-selected) {
-    --nb-read-row-background: #222222;
-}
-
-
-
-
 /* =========== */
 /* = Dialogs = */
 /* =========== */
@@ -560,10 +548,6 @@ body.NB-dark:where(.NB-gray) {
 
 .NB-dark:where(.NB-gray) input.NB-search-input[type="text"] {
     background-color: #353535;
-}
-
-.NB-dark:where(.NB-gray) #story_titles .NB-story-title.read:is(:hover, .NB-selected) {
-    --nb-read-row-background: #1a1a1a;
 }
 
 .NB-dark:where(.NB-gray) .NB-end-line,
@@ -1085,7 +1069,7 @@ body.NB-dark:where(.NB-gray) {
     background-image: linear-gradient(135deg, #222222 0%, #282828 40%, #252525 100%);
 }
 
-.NB-dark:where(.NB-gray) .NB-briefing-summary-story .NB-story-title:hover {
+.NB-dark:where(.NB-gray) .NB-briefing-summary-story .NB-story-title:not(.read):hover {
     background-image: linear-gradient(135deg, #222840 0%, #2f2f2f 40%, #2a2a2a 100%);
 }
 

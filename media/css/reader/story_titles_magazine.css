@@ -302,6 +302,54 @@ body.NB-sm-column-wide.NB-sm-layout-review:not(.NB-mobile) #story_titles.NB-layo
     box-shadow: var(--sm-shadow-card);
 }
 
+/* story_titles_magazine.css: .NB-story-title-wrap owns row dividers and mobile selection rings
+ * outside the card's unified read-opacity layer so dividers and rings stay 100% crisp. */
+#story_titles.NB-layout-magazine > .NB-story-titles > .NB-story-title-container > .NB-story-title-wrap {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+#story_titles.NB-layout-magazine > .NB-story-titles > .NB-story-title-container > .NB-story-title-wrap:has(> .NB-story-title-magazine) {
+    border-bottom: 1px solid var(--sm-rule);
+}
+
+body #story_titles.NB-layout-magazine > .NB-story-titles > .NB-story-title-container > .NB-story-title-wrap:has(> .NB-story-title-list) {
+    display: block;
+    margin: 0 !important;
+    border-bottom: none;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+}
+
+body:is(.NB-sm-layout-sunday, .NB-sm-layout-index) #story_titles.NB-layout-magazine > .NB-story-titles > .NB-story-title-container > .NB-story-title-wrap:has(> .NB-story-title-magazine) {
+    border-bottom-color: var(--sm-rule-strong);
+}
+
+body:is(.NB-sm-layout-quiet, .NB-sm-layout-digest, .NB-sm-layout-broadsheet, .NB-sm-layout-masthead, .NB-sm-layout-tinted, .NB-sm-layout-pullcard, .NB-sm-layout-cover, .NB-sm-layout-mosaic, .NB-sm-layout-overlap, .NB-sm-layout-swiss) #story_titles.NB-layout-magazine > .NB-story-titles > .NB-story-title-container > .NB-story-title-wrap,
+body.NB-sm-layout-lead #story_titles.NB-layout-magazine .NB-mag-first > .NB-story-title-wrap,
+body.NB-sm-layout-alternating #story_titles.NB-layout-magazine .NB-story-title-wrap:has(> .NB-story-title-magazine.NB-no-image),
+body.NB-sm-layout-alternating.NB-sm-image-none #story_titles.NB-layout-magazine .NB-story-title-wrap,
+body.NB-sm-layout-sunday #story_titles.NB-layout-magazine :is(.NB-mag-mod6-0, .NB-mag-mod6-3) > .NB-story-title-wrap:has(> .NB-story-title-magazine.NB-no-image),
+body.NB-sm-layout-sunday.NB-sm-image-none #story_titles.NB-layout-magazine :is(.NB-mag-mod6-0, .NB-mag-mod6-3) > .NB-story-title-wrap {
+    border-bottom: none;
+}
+
+body.NB-sm-layout-lead #story_titles.NB-layout-magazine .NB-mag-first > .NB-story-title-wrap {
+    margin-bottom: calc(14px * var(--sm-row-scale));
+    border-radius: 16px;
+}
+
+body:is(.NB-sm-layout-digest, .NB-sm-layout-tinted, .NB-sm-layout-overlap) #story_titles.NB-layout-magazine .NB-story-title-wrap { border-radius: 16px; }
+body.NB-sm-layout-digest.NB-sm-variant-flat #story_titles.NB-layout-magazine .NB-story-title-wrap { border-radius: 8px; }
+body.NB-sm-layout-masthead #story_titles.NB-layout-magazine .NB-story-title-wrap { border-radius: 13px; }
+body:is(.NB-sm-layout-pullcard, .NB-sm-layout-mosaic) #story_titles.NB-layout-magazine .NB-story-title-wrap { border-radius: 14px; }
+body.NB-sm-layout-cover #story_titles.NB-layout-magazine .NB-story-title-wrap { border-radius: 15px; }
+body.NB-sm-layout-cover #story_titles.NB-layout-magazine .NB-mag-mod5-0 > .NB-story-title-wrap { border-radius: 18px; }
+body.NB-sm-layout-alternating #story_titles.NB-layout-magazine .NB-story-title-wrap:has(> .NB-story-title-magazine.NB-no-image),
+body.NB-sm-layout-alternating.NB-sm-image-none #story_titles.NB-layout-magazine .NB-story-title-wrap { border-radius: 12px; }
+
 #story_titles.NB-layout-magazine .NB-end-line,
 #story_titles.NB-layout-magazine .NB-story-titles-explainer,
 #story_titles.NB-layout-magazine .NB-classifier-filter-empty,
@@ -347,7 +395,7 @@ body #story_titles.NB-layout-magazine .NB-story-title.NB-story-title-magazine:wh
     background-image: none;
     color: var(--sm-text);
     border: none !important;
-    border-bottom: 1px solid var(--sm-rule) !important;
+    border-bottom: none !important;
     border-radius: 0;
     box-shadow: none !important;
     cursor: pointer;
@@ -356,9 +404,8 @@ body #story_titles.NB-layout-magazine .NB-story-title.NB-story-title-magazine:wh
     text-shadow: none !important;
 }
 
-body #story_titles.NB-layout-magazine .NB-story-title.NB-story-title-magazine:where(:not(.NB-story-title-cluster)):hover:not(.NB-selected),
-body #story_titles.NB-layout-magazine .NB-story-title.NB-story-title-magazine.read:where(:not(.NB-story-title-cluster)),
-body #story_titles.NB-layout-magazine .NB-story-title.NB-story-title-magazine.read:where(:not(.NB-story-title-cluster)):hover:not(.NB-selected) {
+body #story_titles.NB-layout-magazine .NB-story-title.NB-story-title-magazine:where(:not(.NB-story-title-cluster)):not(.read):hover:not(.NB-selected),
+body #story_titles.NB-layout-magazine .NB-story-title.NB-story-title-magazine.read:where(:not(.NB-story-title-cluster)) {
     background-color: transparent;
     outline: none !important;
 }
@@ -603,10 +650,6 @@ body:not(.NB-mobile) #story_titles.NB-layout-magazine .NB-story-title-magazine .
     min-height: 14px;
 }
 
-body:not(.NB-mobile) #story_titles.NB-layout-magazine .NB-story-title-magazine.read:hover .NB-sm-top {
-    opacity: 1;
-}
-
 body #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-storytitles-sentiment {
     position: static !important;
     top: auto !important;
@@ -630,6 +673,7 @@ body #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-storytitles-s
     background-size: 10px 10px !important;
     cursor: pointer;
     opacity: 1;
+    transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 body #story_titles.NB-layout-magazine .NB-story-title-magazine.NB-story-positive .NB-storytitles-sentiment {
@@ -659,9 +703,25 @@ body.NB-sm-layout-lead.NB-sm-variant-full-hero #story_titles.NB-layout-magazine 
     filter: brightness(1.15) contrast(1.08);
 }
 
-body #story_titles.NB-layout-magazine .NB-story-title-magazine.read .NB-storytitles-sentiment,
+/* story_titles_magazine.css: fade the unread dot out on read articles in place so the feed
+ * row never shifts horizontally during unread <-> read transitions. */
+body #story_titles.NB-layout-magazine .NB-story-title-magazine.read .NB-storytitles-sentiment {
+    opacity: 0;
+    pointer-events: none;
+}
+
 body.NB-sm-dot-off #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-storytitles-sentiment {
     display: none !important;
+}
+
+body:is(.NB-reduce-motion, .NB-no-animations) #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-storytitles-sentiment {
+    transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-storytitles-sentiment {
+        transition: none;
+    }
 }
 
 body #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-story-manage-icon {
@@ -714,6 +774,7 @@ body #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-story-feed .f
     border-radius: 3.5px;
     flex: 0 0 14px;
     box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.16);
+    opacity: 1;
 }
 
 body #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-story-feed .feed_title {
@@ -987,7 +1048,7 @@ body #story_titles.NB-layout-magazine .NB-story-title-magazine > .NB-storytitles
 }
 
 /* Hover cue without heavy background washes. */
-body #story_titles.NB-layout-magazine .NB-story-title-magazine:hover:not(.NB-selected) .NB-storytitles-title {
+body #story_titles.NB-layout-magazine .NB-story-title-magazine:not(.read):hover:not(.NB-selected) .NB-storytitles-title {
     color: color-mix(in srgb, var(--sm-title-color) 82%, var(--sm-site-ink, var(--st-accent))) !important;
 }
 
@@ -995,53 +1056,8 @@ body #story_titles.NB-layout-magazine .NB-story-title-magazine:hover:not(.NB-sel
 /* = Read States     = */
 /* =================== */
 
-/* Fade ornaments and artwork separately. story_titles_options.css sets the text colors. */
-body.NB-sm-read-weight #story_titles.NB-layout-magazine .NB-story-title-magazine.read :is(.NB-sm-orn, .NB-sm-rule-tick, .NB-sm-bar) {
-    opacity: 0.88;
-}
-
-body.NB-sm-read-weight #story_titles.NB-layout-magazine .NB-story-title-magazine.read .NB-sm-media .NB-storytitles-story-image {
-    filter: saturate(0.95);
-    opacity: 0.92;
-}
-
-body.NB-sm-read-soft #story_titles.NB-layout-magazine .NB-story-title-magazine.read :is(.NB-sm-orn, .NB-sm-rule-tick, .NB-sm-bar) {
-    opacity: 0.70;
-}
-
-body.NB-sm-read-soft #story_titles.NB-layout-magazine .NB-story-title-magazine.read .NB-sm-media .NB-storytitles-story-image {
-    filter: saturate(0.80);
-    opacity: 0.76;
-}
-
-body.NB-sm-read-fade #story_titles.NB-layout-magazine .NB-story-title-magazine.read :is(.NB-sm-orn, .NB-sm-rule-tick, .NB-sm-bar) {
-    opacity: 0.52;
-}
-
-body.NB-sm-read-fade #story_titles.NB-layout-magazine .NB-story-title-magazine.read .NB-sm-media .NB-storytitles-story-image {
-    filter: saturate(0.65);
-    opacity: 0.60;
-}
-
-body.NB-sm-read-dim #story_titles.NB-layout-magazine .NB-story-title-magazine.read :is(.NB-sm-orn, .NB-sm-rule-tick, .NB-sm-bar),
-body:not([class*="NB-sm-read-"]) #story_titles.NB-layout-magazine .NB-story-title-magazine.read :is(.NB-sm-orn, .NB-sm-rule-tick, .NB-sm-bar) {
-    opacity: 0.35;
-}
-
-body.NB-sm-read-dim #story_titles.NB-layout-magazine .NB-story-title-magazine.read .NB-sm-media .NB-storytitles-story-image,
-body:not([class*="NB-sm-read-"]) #story_titles.NB-layout-magazine .NB-story-title-magazine.read .NB-sm-media .NB-storytitles-story-image {
-    filter: saturate(0.50);
-    opacity: 0.44;
-}
-
-body.NB-sm-read-ghost #story_titles.NB-layout-magazine .NB-story-title-magazine.read :is(.NB-sm-orn, .NB-sm-rule-tick, .NB-sm-bar) {
-    opacity: 0.18;
-}
-
-body.NB-sm-read-ghost #story_titles.NB-layout-magazine .NB-story-title-magazine.read .NB-sm-media .NB-storytitles-story-image {
-    filter: saturate(0.35);
-    opacity: 0.28;
-}
+/* story_titles_magazine.css: read Magazine articles keep crisp unread interior tones and fade
+ * as a single unified alpha group via --st-read-opacity in story_titles_options.css. */
 
 /* ================================================================ */
 /* = 16 Magazine Presets (M1 .. M16)                              = */
@@ -1051,7 +1067,6 @@ body.NB-sm-read-ghost #story_titles.NB-layout-magazine .NB-story-title-magazine.
 
 /* M2 — Lead + Stream (NewsBlur · adaptive spread: hero #1 + compact stream rows below) */
 body.NB-sm-layout-lead #story_titles.NB-layout-magazine .NB-mag-first .NB-story-title-magazine {
-    margin-bottom: calc(14px * var(--sm-row-scale)) !important;
     background-color: var(--sm-surface) !important;
     border: 1px solid var(--sm-border) !important;
     border-radius: 16px;
@@ -1333,7 +1348,7 @@ body.NB-sm-layout-digest #story_titles.NB-layout-magazine > .NB-story-titles {
 
 body.NB-sm-layout-digest #story_titles.NB-layout-magazine .NB-story-title-magazine,
 body.NB-sm-layout-digest #story_titles.NB-layout-magazine .NB-story-title-magazine.read,
-body.NB-sm-layout-digest #story_titles.NB-layout-magazine .NB-story-title-magazine:hover:not(.NB-selected) {
+body.NB-sm-layout-digest #story_titles.NB-layout-magazine .NB-story-title-magazine:not(.read):hover:not(.NB-selected) {
     --sm-img-w: 200px;
     --sm-img-ratio: 16 / 10.5;
     --sm-img-radius: 10px;
@@ -1735,7 +1750,6 @@ body.NB-sm-layout-sunday #story_titles.NB-layout-magazine > .NB-story-titles {
 }
 
 body.NB-sm-layout-sunday #story_titles.NB-layout-magazine .NB-story-title-magazine {
-    border-bottom: 1px solid var(--sm-rule-strong) !important;
     height: 100% !important;
 }
 
@@ -1852,7 +1866,6 @@ body.NB-sm-layout-index #story_titles.NB-layout-magazine .NB-story-title-magazin
     --sm-img-radius: 4px;
     --sm-title-base: 19px;
     --sm-media-gap: 18px;
-    border-bottom: 1px solid var(--sm-rule-strong) !important;
 }
 
 body.NB-sm-layout-index #story_titles.NB-layout-magazine .NB-story-title-magazine > a.story_title {
@@ -1906,8 +1919,7 @@ body.NB-sm-layout-masthead #story_titles.NB-layout-magazine > .NB-story-titles {
 
 body.NB-sm-layout-masthead #story_titles.NB-layout-magazine .NB-story-title-magazine,
 body.NB-sm-layout-masthead #story_titles.NB-layout-magazine .NB-story-title-magazine.read,
-body.NB-sm-layout-masthead #story_titles.NB-layout-magazine .NB-story-title-magazine:hover:not(.NB-selected),
-body.NB-sm-layout-masthead #story_titles.NB-layout-magazine .NB-story-title-magazine.read:hover:not(.NB-selected) {
+body.NB-sm-layout-masthead #story_titles.NB-layout-magazine .NB-story-title-magazine:not(.read):hover:not(.NB-selected) {
     --sm-img-w: 210px;
     --sm-img-ratio: 4 / 2.8;
     --sm-img-radius: 8px;
@@ -2050,8 +2062,7 @@ body.NB-sm-layout-tinted #story_titles.NB-layout-magazine > .NB-story-titles {
 
 body.NB-sm-layout-tinted #story_titles.NB-layout-magazine .NB-story-title-magazine,
 body.NB-sm-layout-tinted #story_titles.NB-layout-magazine .NB-story-title-magazine.read,
-body.NB-sm-layout-tinted #story_titles.NB-layout-magazine .NB-story-title-magazine:hover:not(.NB-selected),
-body.NB-sm-layout-tinted #story_titles.NB-layout-magazine .NB-story-title-magazine.read:hover:not(.NB-selected) {
+body.NB-sm-layout-tinted #story_titles.NB-layout-magazine .NB-story-title-magazine:not(.read):hover:not(.NB-selected) {
     background-color: var(--sm-site-tint) !important;
     border: 1px solid var(--sm-site-tint-border) !important;
     border-radius: 16px;
@@ -2143,20 +2154,18 @@ body.NB-sm-layout-pullcard #story_titles.NB-layout-magazine > .NB-story-titles {
 
 /* Match the site-color limit in story_titles_grid.css for white text on Pull Card and Overlap. */
 body:is(.NB-sm-layout-pullcard, .NB-sm-layout-overlap) #story_titles.NB-layout-magazine .NB-story-title-magazine {
-    --sm-panel: color-mix(in srgb, var(--sm-panel-source), #101012 calc(var(--st-read-shade, 0) * 100%));
-    --sm-panel-fade: color-mix(in srgb, var(--sm-panel-source-fade), #101012 calc(var(--st-read-shade, 0) * 100%));
-    --sm-panel-source: color-mix(in srgb, var(--st-site) 30%, #000);
-    --sm-panel-source-fade: color-mix(in srgb, var(--st-site-fade) 30%, #000);
+    --sm-panel: color-mix(in srgb, var(--st-site) 30%, #000);
+    --sm-panel-fade: color-mix(in srgb, var(--st-site-fade) 30%, #000);
 
     @supports (color: oklch(from red l c h)) {
-        --sm-panel-source: oklch(from var(--st-site) min(l, 0.42) calc(c * 0.42 / max(l, 0.42)) h);
-        --sm-panel-source-fade: oklch(from var(--st-site-fade) min(l, 0.42) calc(c * 0.42 / max(l, 0.42)) h);
+        --sm-panel: oklch(from var(--st-site) min(l, 0.42) calc(c * 0.42 / max(l, 0.42)) h);
+        --sm-panel-fade: oklch(from var(--st-site-fade) min(l, 0.42) calc(c * 0.42 / max(l, 0.42)) h);
     }
 }
 
 body.NB-sm-layout-pullcard #story_titles.NB-layout-magazine .NB-story-title-magazine,
 body.NB-sm-layout-pullcard #story_titles.NB-layout-magazine .NB-story-title-magazine.read,
-body.NB-sm-layout-pullcard #story_titles.NB-layout-magazine .NB-story-title-magazine:hover:not(.NB-selected) {
+body.NB-sm-layout-pullcard #story_titles.NB-layout-magazine .NB-story-title-magazine:not(.read):hover:not(.NB-selected) {
     --sm-title-base: 19px;
     background-color: var(--sm-surface) !important;
     border: 1px solid var(--sm-border) !important;
@@ -2359,17 +2368,6 @@ body.NB-sm-layout-cover #story_titles.NB-layout-magazine .NB-story-title-magazin
     background: linear-gradient(rgba(0, 0, 0, 0.8) 42px, transparent 112px);
 }
 
-body.NB-sm-layout-cover #story_titles.NB-layout-magazine .NB-story-title-magazine.read {
-    & .NB-sm-media .NB-storytitles-story-image,
-    & :is(.NB-sm-bar, .NB-sm-rule-tick, .NB-sm-seam-pill, .NB-sm-index) {
-        opacity: 1;
-    }
-
-    & > a.story_title::before {
-        background-color: rgba(16, 16, 18, var(--st-read-shade));
-    }
-}
-
 body.NB-sm-layout-cover #story_titles.NB-layout-magazine .NB-story-title-magazine .NB-sm-media {
     background-color: #101012;
     position: absolute !important;
@@ -2497,7 +2495,7 @@ body.NB-sm-layout-mosaic #story_titles.NB-layout-magazine > .NB-story-titles {
 
 body.NB-sm-layout-mosaic #story_titles.NB-layout-magazine .NB-story-title-magazine,
 body.NB-sm-layout-mosaic #story_titles.NB-layout-magazine .NB-story-title-magazine.read,
-body.NB-sm-layout-mosaic #story_titles.NB-layout-magazine .NB-story-title-magazine:hover:not(.NB-selected) {
+body.NB-sm-layout-mosaic #story_titles.NB-layout-magazine .NB-story-title-magazine:not(.read):hover:not(.NB-selected) {
     background-color: var(--sm-surface) !important;
     border: 1px solid var(--sm-border) !important;
     box-shadow: var(--sm-shadow-card) !important;
@@ -3216,7 +3214,6 @@ body.NB-sm-layout-lookbook.NB-sm-variant-dark-mat #story_titles.NB-layout-magazi
     --sm-surface-soft: #1c1c20;
     --st-ink: #f3f2ee;
     --st-faint: #a7a6a1;
-    --st-paper: #141416;
 }
 
 body.NB-sm-layout-lookbook #story_titles.NB-layout-magazine .NB-story-title-magazine > a.story_title {

@@ -221,6 +221,25 @@ body:not(.NB-mobile) .NB-appearance-popover-container.NB-popover-scroll .popover
     text-decoration-color: color-mix(in srgb, var(--ap-meta) 55%, transparent);
 }
 
+/* appearance_popover.css: keep every area's Show toggle chips on one crisp line on desktop while wrapping on phones. */
+body:not(.NB-mobile) .NB-appearance-control-show .NB-appearance-options {
+    flex-wrap: nowrap;
+    gap: 4px;
+}
+
+body:not(.NB-mobile) .NB-appearance-show-chip {
+    padding: 0 7px;
+    gap: 4px;
+    font-size: 11px;
+    white-space: nowrap;
+    flex: 0 0 auto;
+}
+
+body:not(.NB-mobile) .NB-appearance-show-chip .NB-appearance-icon {
+    width: 12px;
+    height: 12px;
+}
+
 .NB-appearance-toggle:not(.NB-active):is(:hover, :focus-visible) {
     color: var(--ap-ink);
 }
@@ -239,33 +258,21 @@ body:not(.NB-mobile) .NB-appearance-popover-container.NB-popover-scroll .popover
     display: inline-flex;
     align-items: center;
     gap: 6px;
-}
-
-.NB-appearance-mod-tag {
-    display: none;
-    letter-spacing: 0;
-    text-transform: none;
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--ap-amber);
-}
-
-.NB-appearance-mod-tag.NB-visible {
-    display: inline;
+    min-width: 0;
 }
 
 .NB-appearance-inline-reset {
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    height: 22px;
-    padding: 0 9px;
+    height: 20px;
+    padding: 0 8px;
     margin: 0;
     border: 0;
     border-radius: 999px;
     background: var(--ap-active-soft);
     color: var(--ap-active);
-    font: 600 11px/1 inherit;
+    font: 600 10.5px/1 inherit;
     letter-spacing: 0;
     text-transform: none;
     white-space: nowrap;
@@ -293,29 +300,71 @@ body:not(.NB-mobile) .NB-appearance-popover-container.NB-popover-scroll .popover
     height: 11px;
 }
 
-/* Sticky active Style chip + trigger pill modified amber dot. */
-.NB-appearance-preset .NB-appearance-mod-dot {
-    display: none;
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: #ffd166;
-    box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.22);
-    flex: none;
+/* appearance_popover.css: Variant B inline scope toggle right on the STYLES header row
+ * (views/appearance_popover.js attach). */
+.NB-appearance-scope-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 999px;
+    background: var(--ap-chip);
+    letter-spacing: 0;
+    text-transform: none;
+    flex-shrink: 0;
 }
 
-.NB-appearance-preset.NB-modified .NB-appearance-mod-dot {
+.NB-appearance-scope-btn {
     display: inline-block;
+    height: 20px;
+    padding: 0 8px;
+    margin: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ap-meta);
+    font: 600 10.5px/20px inherit;
+    letter-spacing: 0;
+    text-transform: none;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.12s ease-out, color 0.12s ease-out, box-shadow 0.12s ease-out;
 }
 
-.NB-appearance-trigger-value .NB-appearance-mod-dot {
-    display: inline-block;
-    width: 5px;
-    height: 5px;
-    margin-inline-start: 5px;
-    border-radius: 50%;
-    background: #d98e2b;
-    vertical-align: middle;
+.NB-appearance-scope-local {
+    max-width: 130px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.NB-appearance-scope-btn:not(.NB-active):hover {
+    color: var(--ap-ink);
+}
+
+.NB-appearance-scope-btn:focus-visible {
+    outline: 2px solid var(--ap-active);
+    outline-offset: 1px;
+}
+
+.NB-appearance-scope-global.NB-active {
+    background: var(--ap-surface);
+    color: var(--ap-ink);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+    cursor: default;
+}
+
+.NB-appearance-scope-local.NB-active {
+    background: var(--ap-active-fill);
+    color: var(--ap-active-ink);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
+    cursor: default;
+}
+
+.NB-dark .NB-appearance-scope-global.NB-active {
+    background: rgba(255, 255, 255, 0.16);
+    color: #f0f0ee;
+    box-shadow: none;
 }
 
 .NB-appearance-preset-group + .NB-appearance-preset-group {
@@ -556,17 +605,52 @@ body:not(.NB-mobile) .NB-story-titles-header .NB-feedbar-options {
     opacity: 0.75;
 }
 
-/* The feed list's footer floats its buttons around the All / Unread / Focus / Saved slider
- * (reader.css .NB-task-add), so this one floats beside the add button. */
-.NB-task-button.NB-appearance-trigger {
-    float: left;
-    display: flex;
-    color: #6b6c66;
+/* appearance_popover.css: the feed list's Style button sits in .NB-feeds-header-user beside the
+ * pulse and collapse icons (reader.css .NB-feeds-header-user). */
+.NB-feeds-header-user .NB-appearance-trigger-feeds {
+    transition: opacity 0.12s ease-out, color 0.12s ease-out;
 }
 
-.NB-task-button.NB-appearance-trigger .NB-appearance-icon {
+.NB-feeds-header-user .NB-appearance-trigger-feeds::before {
+    content: "";
+    position: absolute;
+    inset: 4px 2px;
+    border-radius: 6px;
+    background-color: transparent;
+    transition: background-color 0.12s ease-out;
+}
+
+.NB-feeds-header-user .NB-appearance-trigger-feeds .NB-appearance-icon {
+    position: relative;
     width: 16px;
     height: 16px;
+}
+
+.NB-feeds-header-user .NB-appearance-trigger-feeds:focus-visible {
+    outline: none;
+}
+
+.NB-feeds-header-user .NB-appearance-trigger-feeds:focus-visible::before {
+    box-shadow: inset 0 0 0 2px var(--ap-active, #3f6fbf);
+}
+
+body:not(.NB-mobile) .NB-feeds-header-user .NB-appearance-trigger-feeds {
+    color: #7b7c75;
+    opacity: 0.76;
+}
+
+body:not(.NB-mobile) .NB-feeds-header-user .NB-appearance-trigger-feeds:hover,
+body:not(.NB-mobile) .NB-feeds-header-user .NB-appearance-trigger-feeds.NB-active {
+    color: #3f403b;
+    opacity: 1;
+}
+
+body:not(.NB-mobile) .NB-feeds-header-user .NB-appearance-trigger-feeds:hover::before {
+    background-color: rgba(0, 0, 0, 0.06);
+}
+
+body:not(.NB-mobile) .NB-feeds-header-user .NB-appearance-trigger-feeds.NB-active::before {
+    background-color: rgba(0, 0, 0, 0.1);
 }
 
 /* Dark and gray themes. */
@@ -643,8 +727,42 @@ body:not(.NB-mobile) .NB-story-titles-header .NB-feedbar-options {
     background-color: #636363;
 }
 
-.NB-dark .NB-task-button.NB-appearance-trigger {
+body:not(.NB-mobile).NB-sepia .NB-feeds-header-user .NB-appearance-trigger-feeds {
+    color: var(--nb-sepia-600, #8b7b6b);
+    opacity: 0.85;
+}
+
+body:not(.NB-mobile).NB-sepia .NB-feeds-header-user .NB-appearance-trigger-feeds:hover,
+body:not(.NB-mobile).NB-sepia .NB-feeds-header-user .NB-appearance-trigger-feeds.NB-active {
+    color: var(--nb-sepia-800, #554437);
+    opacity: 1;
+}
+
+body:not(.NB-mobile).NB-sepia .NB-feeds-header-user .NB-appearance-trigger-feeds:hover::before {
+    background-color: rgba(74, 54, 28, 0.08);
+}
+
+body:not(.NB-mobile).NB-sepia .NB-feeds-header-user .NB-appearance-trigger-feeds.NB-active::before {
+    background-color: rgba(74, 54, 28, 0.14);
+}
+
+body:not(.NB-mobile).NB-dark .NB-feeds-header-user .NB-appearance-trigger-feeds {
     color: #a5a39c;
+    opacity: 0.88;
+}
+
+body:not(.NB-mobile).NB-dark .NB-feeds-header-user .NB-appearance-trigger-feeds:hover,
+body:not(.NB-mobile).NB-dark .NB-feeds-header-user .NB-appearance-trigger-feeds.NB-active {
+    color: #eceae3;
+    opacity: 1;
+}
+
+body:not(.NB-mobile).NB-dark .NB-feeds-header-user .NB-appearance-trigger-feeds:hover::before {
+    background-color: rgba(255, 255, 255, 0.09);
+}
+
+body:not(.NB-mobile).NB-dark .NB-feeds-header-user .NB-appearance-trigger-feeds.NB-active::before {
+    background-color: rgba(255, 255, 255, 0.16);
 }
 
 /* appearance_popover.css: bottom taskbar Style pill shows the active layout icon, layout name,
@@ -1060,12 +1178,45 @@ body:not(.NB-mobile) .NB-story-titles-header .NB-feedbar-options {
     min-width: 0;
 }
 
+.NB-appearance-view-scope-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 240px;
+}
+
 .NB-appearance-view-override {
     padding: 1px 3px 1px 7px;
     border-radius: 999px;
     background: rgba(63, 111, 191, 0.11);
     color: #2f5ca8;
     font-weight: 600;
+}
+
+.NB-appearance-view-make-default {
+    flex: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ap-active, #3f6fbf);
+    font: 600 11px/16px inherit;
+    white-space: nowrap;
+    cursor: pointer;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--ap-active, #3f6fbf) 38%, transparent);
+    text-underline-offset: 2px;
+    transition: color 0.12s ease-out, text-decoration-color 0.12s ease-out;
+}
+
+.NB-appearance-view-make-default:hover {
+    text-decoration-color: currentColor;
+}
+
+.NB-appearance-view-make-default:focus-visible {
+    outline: 2px solid var(--ap-active, #3f6fbf);
+    outline-offset: 2px;
+    border-radius: 3px;
 }
 
 .NB-appearance-view-reset {
@@ -1207,6 +1358,22 @@ body.NB-mobile .NB-appearance-view-option {
     min-height: 32px;
     padding: 0 8px;
     font-size: 12px;
+}
+
+body.NB-mobile .NB-appearance-view-scope-text {
+    max-width: 190px;
+}
+
+body.NB-mobile .NB-appearance-styles-head {
+    flex-wrap: wrap;
+    row-gap: 4px;
+}
+
+body.NB-mobile .NB-appearance-scope-btn {
+    height: 24px;
+    line-height: 24px;
+    padding: 0 9px;
+    font-size: 11px;
 }
 
 body.NB-mobile .NB-appearance-control {
