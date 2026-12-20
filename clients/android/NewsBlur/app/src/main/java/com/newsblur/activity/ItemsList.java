@@ -440,24 +440,50 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
     }
 
     private void updateActiveAppearanceScope(@Nullable String explicitFallbackName) {
+        updateActiveAppearanceScope(explicitFallbackName, null, null);
+    }
+
+    private void updateActiveAppearanceScope(
+            @Nullable String explicitFallbackName,
+            @Nullable String explicitFallbackColorHex,
+            @Nullable String explicitFallbackFaviconUrl) {
         if (fs == null) return;
         String fallbackName = explicitFallbackName;
-        if (fallbackName == null || fallbackName.isEmpty()) {
-            if (fs.getSingleFeed() != null) {
-                com.newsblur.domain.Feed intentFeed =
-                        (com.newsblur.domain.Feed) getIntent().getSerializableExtra(FeedItemsList.EXTRA_FEED);
-                if (intentFeed != null && intentFeed.title != null && !intentFeed.title.isEmpty()) {
+        String fallbackColorHex = explicitFallbackColorHex;
+        String fallbackFaviconUrl = explicitFallbackFaviconUrl;
+        if (fs.getSingleFeed() != null) {
+            com.newsblur.domain.Feed intentFeed =
+                    (com.newsblur.domain.Feed) getIntent().getSerializableExtra(FeedItemsList.EXTRA_FEED);
+            if (intentFeed != null && (intentFeed.feedId == null || intentFeed.feedId.equals(fs.getSingleFeed()))) {
+                if ((fallbackName == null || fallbackName.isEmpty()) && intentFeed.title != null && !intentFeed.title.isEmpty()) {
                     fallbackName = intentFeed.title;
                 }
-            } else if (fs.getSingleSocialFeed() != null) {
-                com.newsblur.domain.SocialFeed intentSocial =
-                        (com.newsblur.domain.SocialFeed) getIntent().getSerializableExtra(SocialFeedItemsList.EXTRA_SOCIAL_FEED);
-                if (intentSocial != null && intentSocial.feedTitle != null && !intentSocial.feedTitle.isEmpty()) {
+                if ((fallbackColorHex == null || fallbackColorHex.isEmpty()) && intentFeed.faviconColor != null && !intentFeed.faviconColor.isEmpty()) {
+                    fallbackColorHex = intentFeed.faviconColor;
+                }
+                if ((fallbackFaviconUrl == null || fallbackFaviconUrl.isEmpty()) && intentFeed.faviconUrl != null && !intentFeed.faviconUrl.isEmpty()) {
+                    fallbackFaviconUrl = intentFeed.faviconUrl;
+                }
+            }
+        } else if (fs.getSingleSocialFeed() != null) {
+            com.newsblur.domain.SocialFeed intentSocial =
+                    (com.newsblur.domain.SocialFeed) getIntent().getSerializableExtra(SocialFeedItemsList.EXTRA_SOCIAL_FEED);
+            if (intentSocial != null && (intentSocial.userId == null || intentSocial.userId.equals(fs.getSingleSocialFeed().getKey()))) {
+                if ((fallbackName == null || fallbackName.isEmpty()) && intentSocial.feedTitle != null && !intentSocial.feedTitle.isEmpty()) {
                     fallbackName = intentSocial.feedTitle;
+                }
+                if ((fallbackFaviconUrl == null || fallbackFaviconUrl.isEmpty()) && intentSocial.photoUrl != null && !intentSocial.photoUrl.isEmpty()) {
+                    fallbackFaviconUrl = intentSocial.photoUrl;
                 }
             }
         }
-        ReaderAppearanceScope scope = ReaderAppearanceScope.fromFeedSet(this, fs, dbHelper, fallbackName);
+        ReaderAppearanceScope scope = ReaderAppearanceScope.fromFeedSet(
+                this,
+                fs,
+                dbHelper,
+                fallbackName,
+                fallbackColorHex,
+                fallbackFaviconUrl);
         ReaderAppearance.setActiveScope(scope);
     }
 
@@ -686,8 +712,11 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
         closeSplitReader();
         // set the next session on the parent activity
         fs = session.getFeedSet();
-        String nextFallbackName = session.getFeed() != null ? session.getFeed().title : null;
-        updateActiveAppearanceScope(nextFallbackName);
+        com.newsblur.domain.Feed nextFeed = session.getFeed();
+        String nextFallbackName = nextFeed != null ? nextFeed.title : null;
+        String nextFallbackColorHex = nextFeed != null ? nextFeed.faviconColor : null;
+        String nextFallbackFaviconUrl = nextFeed != null ? nextFeed.faviconUrl : null;
+        updateActiveAppearanceScope(nextFallbackName, nextFallbackColorHex, nextFallbackFaviconUrl);
         feedUtils.prepareReadingSession(fs, false);
         LastStoryList.remember(this, this, fs, session.getFolderName() != null ? session.getFolderName() : fs.getFolderName());
         triggerSync();

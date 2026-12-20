@@ -3667,33 +3667,50 @@ final class Test_ReaderAppearanceScopeAndSync: XCTestCase {
         // Empty collection -> nil
         XCTAssertNil(makeCollection().readerAppearanceScope)
 
-        // Normal feed -> "42"
+        // Normal feed -> "42" with default accentHex #4C73D6 and rawFeedId "42"
         let feedCol = makeCollection()
         feedCol.activeFeed = ["id": 42, "feed_title": "Daring Fireball"]
         feedCol.activeFolder = "Tech"
         XCTAssertEqual(feedCol.readerAppearanceScope,
-                       ReaderAppearanceScope(feedId: "42", name: "Daring Fireball", kind: "feed"))
+                       ReaderAppearanceScope(feedId: "42", name: "Daring Fireball", kind: "feed",
+                                             accentHex: "#4C73D6", rawFeedId: "42"))
 
-        // Folder -> "river:Cooking"
+        // Normal feed with favicon_color -> normalized #RRGGBB accentHex + rawFeedId
+        let coloredFeedCol = makeCollection()
+        coloredFeedCol.activeFeed = ["id": 77, "feed_title": "Kitchn | Inspiring cooks, nourishing homes", "favicon_color": "d64526"]
+        XCTAssertEqual(coloredFeedCol.readerAppearanceScope,
+                       ReaderAppearanceScope(feedId: "77",
+                                             name: "Kitchn | Inspiring cooks, nourishing homes",
+                                             kind: "feed",
+                                             accentHex: "#D64526",
+                                             rawFeedId: "77"))
+        XCTAssertFalse(coloredFeedCol.readerAppearanceScope?.name.hasPrefix("Just ") ?? true)
+        XCTAssertFalse(coloredFeedCol.readerAppearanceScope?.name.hasPrefix("Only ") ?? true)
+
+        // Folder -> "river:Cooking" with #4C73D6 accentHex and nil rawFeedId
         let folderCol = makeCollection()
         folderCol.isRiverView = true
         folderCol.activeFolder = "Cooking"
         XCTAssertEqual(folderCol.readerAppearanceScope,
-                       ReaderAppearanceScope(feedId: "river:Cooking", name: "Cooking", kind: "folder"))
+                       ReaderAppearanceScope(feedId: "river:Cooking", name: "Cooking", kind: "folder",
+                                             accentHex: "#4C73D6", rawFeedId: nil))
 
         // Nested folder -> leaf name "river:Swift"
         let nestedCol = makeCollection()
         nestedCol.isRiverView = true
         nestedCol.activeFolder = "Tech ▸ Swift"
         XCTAssertEqual(nestedCol.readerAppearanceScope,
-                       ReaderAppearanceScope(feedId: "river:Swift", name: "Swift", kind: "folder"))
+                       ReaderAppearanceScope(feedId: "river:Swift", name: "Swift", kind: "folder",
+                                             accentHex: "#4C73D6", rawFeedId: nil))
 
-        // All Site Stories -> "river:"
+        // All Site Stories -> "river:" with #3B8A66 view accentHex
         let allCol = makeCollection()
         allCol.isRiverView = true
         allCol.activeFolder = "everything"
         XCTAssertEqual(allCol.readerAppearanceScope?.feedId, "river:")
         XCTAssertEqual(allCol.readerAppearanceScope?.kind, "view")
+        XCTAssertEqual(allCol.readerAppearanceScope?.accentHex, "#3B8A66")
+        XCTAssertNil(allCol.readerAppearanceScope?.rawFeedId)
 
         // Infrequent -> "river:infrequent"
         let infCol = makeCollection()
@@ -3701,6 +3718,7 @@ final class Test_ReaderAppearanceScopeAndSync: XCTestCase {
         infCol.activeFolder = "infrequent"
         XCTAssertEqual(infCol.readerAppearanceScope?.feedId, "river:infrequent")
         XCTAssertEqual(infCol.readerAppearanceScope?.kind, "view")
+        XCTAssertEqual(infCol.readerAppearanceScope?.accentHex, "#3B8A66")
 
         // All Shared Stories -> "river:blurblogs"
         let blurblogsCol = makeCollection()
@@ -3708,6 +3726,7 @@ final class Test_ReaderAppearanceScopeAndSync: XCTestCase {
         blurblogsCol.isSocialRiverView = true
         blurblogsCol.activeFolder = "river_blurblogs"
         XCTAssertEqual(blurblogsCol.readerAppearanceScope?.feedId, "river:blurblogs")
+        XCTAssertEqual(blurblogsCol.readerAppearanceScope?.accentHex, "#3B8A66")
 
         // Global Shared Stories -> "river:global"
         let globalCol = makeCollection()
@@ -3721,14 +3740,16 @@ final class Test_ReaderAppearanceScopeAndSync: XCTestCase {
         socialPrefixed.isSocialView = true
         socialPrefixed.activeFeed = ["id": "social:123", "feed_title": "Sam's Blurblog"]
         XCTAssertEqual(socialPrefixed.readerAppearanceScope,
-                       ReaderAppearanceScope(feedId: "social:123", name: "Sam's Blurblog", kind: "feed"))
+                       ReaderAppearanceScope(feedId: "social:123", name: "Sam's Blurblog", kind: "feed",
+                                             accentHex: "#4C73D6", rawFeedId: nil))
 
         // Single Social feed (numeric user_id -> "social:456")
         let socialBare = makeCollection()
         socialBare.isSocialView = true
         socialBare.activeFeed = ["id": 456, "username": "alice"]
         XCTAssertEqual(socialBare.readerAppearanceScope,
-                       ReaderAppearanceScope(feedId: "social:456", name: "alice", kind: "feed"))
+                       ReaderAppearanceScope(feedId: "social:456", name: "alice", kind: "feed",
+                                             accentHex: "#4C73D6", rawFeedId: nil))
 
         // Saved Stories (untagged -> "starred", tagged -> "starred:design")
         let savedCol = makeCollection()
@@ -3737,13 +3758,15 @@ final class Test_ReaderAppearanceScopeAndSync: XCTestCase {
         savedCol.activeFolder = "saved_stories"
         XCTAssertEqual(savedCol.readerAppearanceScope?.feedId, "starred")
         XCTAssertEqual(savedCol.readerAppearanceScope?.kind, "view")
+        XCTAssertEqual(savedCol.readerAppearanceScope?.accentHex, "#3B8A66")
 
         let savedTagCol = makeCollection()
         savedTagCol.isSavedView = true
         savedTagCol.activeSavedStoryTag = "design"
         savedTagCol.activeFeed = ["id": "saved:design", "tag": "design"]
         XCTAssertEqual(savedTagCol.readerAppearanceScope,
-                       ReaderAppearanceScope(feedId: "starred:design", name: "design", kind: "view"))
+                       ReaderAppearanceScope(feedId: "starred:design", name: "design", kind: "view",
+                                             accentHex: "#3B8A66", rawFeedId: nil))
 
         // Read Stories -> "read"
         let readCol = makeCollection()
@@ -3751,6 +3774,7 @@ final class Test_ReaderAppearanceScopeAndSync: XCTestCase {
         readCol.isReadView = true
         readCol.activeFolder = "read_stories"
         XCTAssertEqual(readCol.readerAppearanceScope?.feedId, "read")
+        XCTAssertEqual(readCol.readerAppearanceScope?.accentHex, "#3B8A66")
 
         // Daily Briefing -> "river:daily-briefing"
         let briefingCol = makeCollection()
@@ -3758,12 +3782,14 @@ final class Test_ReaderAppearanceScopeAndSync: XCTestCase {
         briefingCol.isDailyBriefing = true
         briefingCol.activeFolder = "daily_briefing"
         XCTAssertEqual(briefingCol.readerAppearanceScope?.feedId, "river:daily-briefing")
+        XCTAssertEqual(briefingCol.readerAppearanceScope?.accentHex, "#3B8A66")
 
         // Trending -> "trending:well_read" (no double prefix)
         let trendingCol = makeCollection()
         trendingCol.isRiverView = true
         trendingCol.activeFolder = "trending:well_read"
         XCTAssertEqual(trendingCol.readerAppearanceScope?.feedId, "trending:well_read")
+        XCTAssertEqual(trendingCol.readerAppearanceScope?.accentHex, "#3B8A66")
 
         // Dashboard -> nil
         detail.storyTitlesInDashboard = true
@@ -3772,29 +3798,48 @@ final class Test_ReaderAppearanceScopeAndSync: XCTestCase {
         XCTAssertEqual(feedCol.readerAppearanceScope?.feedId, "42")
     }
 
-    func test_perFeedStyleAndVariantOverridesIsolateAllFourAreasWithBaselineDeltaAndPinnedTint() {
+    func test_autoOverrideStyleAndVariantPromotionAndBaselineDeltaAcrossAllFourAreas() {
         var posted: [(path: String, params: [String: String])] = []
         ReaderAppearance.viewSettingPoster = { path, params, completion in
             posted.append((path, params))
             completion(true)
         }
 
-        // Start with clean Standard globals across all 4 overridable areas.
+        // Start with clean Standard globals across all 4 overridable areas while unscoped.
         for area in [ReaderAppearanceArea.titles, .magazine, .grid, .detail] {
-            ReaderAppearance.applyStyle(named: "standard", area: area)
+            ReaderAppearance.applyGlobalStyle(named: "standard", area: area)
         }
 
-        let feedA = ReaderAppearanceScope(feedId: "42", name: "Daring Fireball", kind: "feed")
-        let feedB = ReaderAppearanceScope(feedId: "99", name: "Stratechery", kind: "feed")
-        let folderCooking = ReaderAppearanceScope(feedId: "river:Cooking", name: "Cooking", kind: "folder")
+        let feedA = ReaderAppearanceScope(feedId: "42", name: "Daring Fireball", kind: "feed", accentHex: "#4A525A", rawFeedId: "42")
+        let feedB = ReaderAppearanceScope(feedId: "99", name: "Stratechery", kind: "feed", accentHex: "#114488", rawFeedId: "99")
+        let folderCooking = ReaderAppearanceScope(feedId: "river:Cooking", name: "Cooking", kind: "folder", accentHex: "#4C73D6")
 
-        // 1. Story Detail override on Feed A: pin & switch to Poster + Night variant.
+        // 1. Auto-override on Story Detail for Feed A (no separate "pin" step required!).
         ReaderAppearance.activeScopeOverride = feedA
         XCTAssertFalse(ReaderAppearance.hasStyleOverride(for: .detail))
-        ReaderAppearance.pinCurrentStyleToActiveFeed(area: .detail)
-        XCTAssertTrue(ReaderAppearance.hasStyleOverride(for: .detail))
 
+        // Picking a variant on the global style (Standard -> Band) automatically creates an override without mutating global!
+        ReaderAppearance.applyVariant("band", area: .detail)
+        XCTAssertTrue(ReaderAppearance.hasStyleOverride(for: .detail), "Picking non-global variant while scoped must auto-override")
+        XCTAssertEqual(ReaderAppearance.globalStyle(for: .detail).name, "standard")
+        XCTAssertEqual(ReaderAppearance.globalVariant(for: .detail).id, "default")
+        XCTAssertEqual(ReaderAppearance.currentStyle(for: .detail).name, "standard")
+        XCTAssertEqual(ReaderAppearance.currentVariant(for: .detail).id, "band")
+        XCTAssertEqual(posted.last?.path, "/profile/set_view_setting")
+        XCTAssertEqual(posted.last?.params["feed_style_detail_setting"], "standard")
+        XCTAssertEqual(posted.last?.params["feed_style_detail_variant_setting"], "band")
+
+        // Picking back the global variant (Classic strip / "default") automatically clears the override!
+        posted.removeAll()
+        ReaderAppearance.applyVariant("default", area: .detail)
+        XCTAssertFalse(ReaderAppearance.hasStyleOverride(for: .detail), "Picking back global (style, variant) via applyVariant must auto-clear")
+        XCTAssertEqual(posted.last?.path, "/profile/clear_view_setting")
+        XCTAssertEqual(posted.last?.params["view_setting_type"], "style_detail")
+
+        // Picking Poster + Night automatically creates & updates Feed A's override without mutating global UserDefaults!
+        posted.removeAll()
         ReaderAppearance.applyStyle(named: "poster", area: .detail)
+        XCTAssertTrue(ReaderAppearance.hasStyleOverride(for: .detail))
         ReaderAppearance.applyVariant("night", area: .detail)
 
         XCTAssertEqual(posted.last?.path, "/profile/set_view_setting")
@@ -3804,6 +3849,7 @@ final class Test_ReaderAppearanceScopeAndSync: XCTestCase {
 
         // Global remains Standard + No tint, while Feed A resolves Poster + Night + dark tint via Baseline-Delta!
         XCTAssertEqual(ReaderAppearance.globalStyle(for: .detail).name, "standard")
+        XCTAssertEqual(ReaderAppearance.globalVariant(for: .detail).id, "default")
         XCTAssertEqual(ReaderAppearance.currentStyle(for: .detail).name, "poster")
         XCTAssertEqual(ReaderAppearance.currentVariant(for: .detail).id, "night")
         XCTAssertEqual(ReaderAppearance.value("sd_header"), "poster")
@@ -3812,7 +3858,7 @@ final class Test_ReaderAppearanceScopeAndSync: XCTestCase {
         XCTAssertEqual(ReaderAppearance.value("sd_tags"), "outline", "Night variant must apply its outline tags")
         XCTAssertEqual(ReaderAppearance.value("sd_tsize"), "l", "Structural key sd_tsize must come from Poster baseline")
         XCTAssertTrue(ReaderAppearance.storyHeaderDrawsSite)
-        XCTAssertFalse(ReaderAppearance.isModified(for: .detail), "Freshly pinned Poster+Night must not show as Modified")
+        XCTAssertFalse(ReaderAppearance.isModified(for: .detail), "Freshly overridden Poster+Night must not show as Modified")
 
         // Tapping `No tint` (sd_tint = "none") on overridden Poster must take immediate effect without sticking!
         ReaderAppearance.set("none", for: "sd_tint")
@@ -3835,11 +3881,55 @@ final class Test_ReaderAppearanceScopeAndSync: XCTestCase {
         XCTAssertEqual(ReaderAppearance.value("sd_tint"), "none")
         XCTAssertFalse(ReaderAppearance.storyHeaderDrawsSite)
 
-        // 2. Folder overrides across List (.titles), Magazine (.magazine), and Grid (.grid).
+        // Give Feed B its own Story Detail override (Gazette) so we can prove promoting Feed A keeps Feed B intact!
+        ReaderAppearance.applyStyle(named: "gazette", area: .detail)
+        XCTAssertTrue(ReaderAppearance.hasStyleOverride(for: .detail))
+        XCTAssertEqual(ReaderAppearance.currentStyle(for: .detail).name, "gazette")
+
+        // Promote Feed A's Poster + Night to global default (`Use as default for Stories`):
+        // - Global UserDefaults becomes Poster + Night (with dark tint)
+        // - Feed A's override is cleared locally & via /profile/clear_view_setting
+        // - Feed B's Gazette override stays 100% intact!
+        ReaderAppearance.activeScopeOverride = feedA
+        posted.removeAll()
+        ReaderAppearance.promoteStyleToGlobalDefault(for: .detail)
+        XCTAssertFalse(ReaderAppearance.hasStyleOverride(for: .detail), "Promote must clear active feed's override")
+        XCTAssertEqual(ReaderAppearance.globalStyle(for: .detail).name, "poster")
+        XCTAssertEqual(ReaderAppearance.globalVariant(for: .detail).id, "night")
+        XCTAssertEqual(ReaderAppearance.currentStyle(for: .detail).name, "poster")
+        XCTAssertEqual(ReaderAppearance.currentVariant(for: .detail).id, "night")
+        XCTAssertEqual(ReaderAppearance.value("sd_tint"), "dark")
+        XCTAssertFalse(ReaderAppearance.isModified(for: .detail))
+        XCTAssertEqual(posted.count, 1)
+        XCTAssertEqual(posted[0].path, "/profile/clear_view_setting")
+        XCTAssertEqual(posted[0].params["feed_id"], "42")
+        XCTAssertEqual(posted[0].params["view_setting_type"], "style_detail")
+
+        // Feed B still keeps its Gazette override!
+        ReaderAppearance.activeScopeOverride = feedB
+        XCTAssertTrue(ReaderAppearance.hasStyleOverride(for: .detail))
+        XCTAssertEqual(ReaderAppearance.currentStyle(for: .detail).name, "gazette")
+
+        // Reset global back to Standard using applyGlobalStyle while scoped (must NOT touch Feed B's override!).
+        ReaderAppearance.applyGlobalStyle(named: "standard", area: .detail)
+        XCTAssertEqual(ReaderAppearance.globalStyle(for: .detail).name, "standard")
+        XCTAssertTrue(ReaderAppearance.hasStyleOverride(for: .detail))
+        XCTAssertEqual(ReaderAppearance.currentStyle(for: .detail).name, "gazette")
+
+        // Picking back global Standard + default via applyStyle automatically clears Feed B's override!
+        posted.removeAll()
+        ReaderAppearance.applyStyle(named: "standard", area: .detail)
+        XCTAssertFalse(ReaderAppearance.hasStyleOverride(for: .detail), "Picking global style while scoped must auto-clear override")
+        XCTAssertEqual(posted.last?.path, "/profile/clear_view_setting")
+        XCTAssertEqual(posted.last?.params["feed_id"], "99")
+        XCTAssertEqual(posted.last?.params["view_setting_type"], "style_detail")
+
+        // 2. Folder auto-overrides across List (.titles), Magazine (.magazine), and Grid (.grid).
         ReaderAppearance.activeScopeOverride = folderCooking
-        ReaderAppearance.pinCurrentStyleToActiveFeed(area: .titles)
         ReaderAppearance.applyStyle(named: "wire", area: .titles)
         ReaderAppearance.applyVariant("titles-only", area: .titles)
+        XCTAssertTrue(ReaderAppearance.hasStyleOverride(for: .titles))
+        XCTAssertEqual(ReaderAppearance.globalStyle(for: .titles).name, "standard")
         XCTAssertEqual(ReaderAppearance.currentStyle(for: .titles).name, "wire")
         XCTAssertEqual(ReaderAppearance.currentVariant(for: .titles).id, "titles-only")
         XCTAssertEqual(ReaderAppearance.value("st_bar"), "none")
@@ -3848,9 +3938,10 @@ final class Test_ReaderAppearanceScopeAndSync: XCTestCase {
         XCTAssertEqual(ReaderAppearance.value("st_read"), "dim")
         XCTAssertFalse(ReaderAppearance.isModified(for: .titles))
 
-        ReaderAppearance.pinCurrentStyleToActiveFeed(area: .magazine)
         ReaderAppearance.applyStyle(named: "broadsheet", area: .magazine)
         ReaderAppearance.applyVariant("sunday", area: .magazine)
+        XCTAssertTrue(ReaderAppearance.hasStyleOverride(for: .magazine))
+        XCTAssertEqual(ReaderAppearance.globalStyle(for: .magazine).name, "standard")
         XCTAssertEqual(ReaderAppearance.currentStyle(for: .magazine).name, "broadsheet")
         XCTAssertEqual(ReaderAppearance.currentVariant(for: .magazine).id, "sunday")
         XCTAssertEqual(ReaderAppearance.value("sm_image"), "alt")
@@ -3862,9 +3953,10 @@ final class Test_ReaderAppearanceScopeAndSync: XCTestCase {
         ReaderAppearance.resetStyle(for: .magazine)
         XCTAssertEqual(ReaderAppearance.value("sm_image"), "alt")
 
-        ReaderAppearance.pinCurrentStyleToActiveFeed(area: .grid)
         ReaderAppearance.applyStyle(named: "cover", area: .grid)
         ReaderAppearance.applyVariant("duotone", area: .grid)
+        XCTAssertTrue(ReaderAppearance.hasStyleOverride(for: .grid))
+        XCTAssertEqual(ReaderAppearance.globalStyle(for: .grid).name, "standard")
         XCTAssertEqual(ReaderAppearance.currentStyle(for: .grid).name, "cover")
         XCTAssertEqual(ReaderAppearance.currentVariant(for: .grid).id, "duotone")
         XCTAssertEqual(ReaderAppearance.value("sg_site"), "off")
@@ -3880,17 +3972,17 @@ final class Test_ReaderAppearanceScopeAndSync: XCTestCase {
         XCTAssertEqual(ReaderAppearance.currentStyle(for: .grid).name, "standard")
         XCTAssertEqual(ReaderAppearance.value("sg_site"), "on")
 
-        // 3. Tapping `All Stories` clears Feed A's override and reverts cleanly to global Standard.
-        ReaderAppearance.activeScopeOverride = feedA
+        // 3. Feeds (.feeds) and unscoped (activeScope == nil) continue editing global UserDefaults directly!
         posted.removeAll()
-        ReaderAppearance.clearStyleOverrideForActiveFeed(area: .detail)
-        XCTAssertEqual(posted.count, 1)
-        XCTAssertEqual(posted[0].path, "/profile/clear_view_setting")
-        XCTAssertEqual(posted[0].params["feed_id"], "42")
-        XCTAssertEqual(posted[0].params["view_setting_type"], "style_detail")
-        XCTAssertFalse(ReaderAppearance.hasStyleOverride(for: .detail))
-        XCTAssertEqual(ReaderAppearance.currentStyle(for: .detail).name, "standard")
-        XCTAssertEqual(ReaderAppearance.value("sd_tint"), "none")
+        ReaderAppearance.applyStyle(named: "ledger", area: .feeds)
+        XCTAssertEqual(ReaderAppearance.globalStyle(for: .feeds).name, "ledger")
+        XCTAssertFalse(ReaderAppearance.hasStyleOverride(for: .feeds))
+        XCTAssertTrue(posted.isEmpty, ".feeds must edit global UserDefaults directly without posting view_settings")
+
+        ReaderAppearance.activeScopeOverride = nil
+        ReaderAppearance.applyStyle(named: "gazette", area: .titles)
+        XCTAssertEqual(ReaderAppearance.globalStyle(for: .titles).name, "gazette")
+        XCTAssertTrue(posted.isEmpty, "Unscoped applyStyle must edit global UserDefaults directly")
     }
 
     @MainActor
@@ -4101,22 +4193,33 @@ final class Test_ReaderAppearanceScopeAndSync: XCTestCase {
     }
 
     @MainActor
-    func test_variantBViewScopeRowAndInlineStylesScopePillRenderWithoutClippingAt375pt() async throws {
+    func test_parallelH4ScopeBarsAndAccentSpineRenderWithoutClippingAt375pt() async throws {
         guard #available(iOS 16.0, *) else { return }
 
         let longFeedScope = ReaderAppearanceScope(
             feedId: "42",
-            name: "The Really Long Independent Technology Newsletter Digest",
-            kind: "feed"
+            name: "Kitchn | Inspiring cooks, nourishing homes",
+            kind: "feed",
+            accentHex: "#D64526",
+            rawFeedId: "42"
         )
+        let shortFeedScope = ReaderAppearanceScope(
+            feedId: "99",
+            name: "Daring Fireball",
+            kind: "feed",
+            accentHex: "#4A525A",
+            rawFeedId: "99"
+        )
+        ReaderAppearance.applyGlobalStyle(named: "standard", area: .titles)
+        ReaderAppearance.applyGlobalStyle(named: "standard", area: .magazine)
+        ReaderAppearance.applyGlobalStyle(named: "standard", area: .detail)
+
         ReaderAppearance.activeScopeOverride = longFeedScope
-        ReaderAppearance.applyStyle(named: "standard", area: .titles)
-        ReaderAppearance.applyStyle(named: "standard", area: .magazine)
-        ReaderAppearance.applyStyle(named: "standard", area: .detail)
-        // Mark titles & magazine as modified so compact `↺ Reset` ALSO renders on the same 26pt row!
-        ReaderAppearance.set("tight", for: ReaderAppearance.titleSpacingKey)
+        // Auto-override Magazine style to Broadsheet & Detail style to Poster, and mark Magazine modified so `↺ Reset` renders too!
+        ReaderAppearance.applyStyle(named: "broadsheet", area: .magazine)
+        ReaderAppearance.applyStyle(named: "poster", area: .detail)
         ReaderAppearance.set("tight", for: "sm_spacing")
-        // Override feed 42's layout to Magazine so `Saved for <Name> ×` + `Make default` both render!
+        // Override feed 42's layout to Magazine so BOTH View and Styles H4 bars render in overridden state!
         UserDefaults.standard.set(DetailViewController.LayoutValue.left, forKey: "story_titles_position")
         UserDefaults.standard.set(DetailViewController.LayoutValue.magazine, forKey: "42:story_titles_position")
 
@@ -4161,54 +4264,107 @@ final class Test_ReaderAppearanceScopeAndSync: XCTestCase {
             return (collected, image)
         }
 
-        // 1. Worst-case 375pt iPhone SE: Magazine (`All Magazine` + `↺ Reset` + `Just <56-char name>`) + overridden View scope row.
+        // 1. Worst-case 375pt iPhone SE with long feed title ("Kitchn | Inspiring cooks, nourishing homes"):
+        //    Overridden Magazine View + Overridden Magazine Styles ("Use as default for Magazine") + `↺ Reset`.
         let magResult = await renderAndCollectFrames(area: .magazine, mode: .magazine)
         XCTAssertGreaterThan(magResult.image.size.width, 0)
-        let viewReset = try XCTUnwrap(magResult.frames["appearance-view-scope-reset"], "View scope override pill must render")
-        let makeDefault = try XCTUnwrap(magResult.frames["appearance-view-make-default"], "Make default button must render")
+
+        let viewBar = try XCTUnwrap(magResult.frames["appearance-view-scope-bar"], "View H4 scope bar must render")
+        let viewName = try XCTUnwrap(magResult.frames["appearance-view-scope-name"], "View H4 feed name must render")
+        let viewPromote = try XCTUnwrap(magResult.frames["appearance-promote-view"], "View promote button must render")
+        let viewClear = try XCTUnwrap(magResult.frames["appearance-clear-view-override"], "View clear button must render")
+        let viewSpine = try XCTUnwrap(magResult.frames["appearance-view-accent-spine"], "View accent spine must render when overridden")
+
+        let styleBar = try XCTUnwrap(magResult.frames["appearance-style-scope-bar"], "Styles H4 scope bar must render")
+        let styleName = try XCTUnwrap(magResult.frames["appearance-style-scope-name"], "Styles H4 feed name must render")
+        let stylePromote = try XCTUnwrap(magResult.frames["appearance-promote-style"], "Styles promote button must render")
+        let styleClear = try XCTUnwrap(magResult.frames["appearance-clear-style-override"], "Styles clear button must render")
+        let styleSpine = try XCTUnwrap(magResult.frames["appearance-style-accent-spine"], "Styles accent spine must render when overridden")
         let resetBtn = try XCTUnwrap(magResult.frames["appearance-reset-style"], "Compact Reset button must render when modified")
-        let scopeGlobal = try XCTUnwrap(magResult.frames["appearance-scope-global"], "All Magazine scope segment must render")
-        let scopeLocal = try XCTUnwrap(magResult.frames["appearance-scope-local"], "Just <Name> scope segment must render")
+
+        // Old 2-segment scope pill IDs must be completely gone.
+        XCTAssertNil(magResult.frames["appearance-scope-global"])
+        XCTAssertNil(magResult.frames["appearance-scope-local"])
+        XCTAssertNil(magResult.frames["appearance-scope-pill"])
 
         for (name, rect) in [
-            ("appearance-view-scope-reset", viewReset),
-            ("appearance-view-make-default", makeDefault),
+            ("appearance-view-scope-bar", viewBar),
+            ("appearance-view-scope-name", viewName),
+            ("appearance-promote-view", viewPromote),
+            ("appearance-clear-view-override", viewClear),
+            ("appearance-view-accent-spine", viewSpine),
+            ("appearance-style-scope-bar", styleBar),
+            ("appearance-style-scope-name", styleName),
+            ("appearance-promote-style", stylePromote),
+            ("appearance-clear-style-override", styleClear),
+            ("appearance-style-accent-spine", styleSpine),
             ("appearance-reset-style", resetBtn),
-            ("appearance-scope-global", scopeGlobal),
-            ("appearance-scope-local", scopeLocal),
         ] {
             XCTAssertGreaterThanOrEqual(rect.minX, -0.5, "\(name) clipped on left at 375pt: \(rect)")
             XCTAssertLessThanOrEqual(rect.maxX, width + 0.5, "\(name) clipped on right at 375pt: \(rect)")
         }
-        XCTAssertLessThanOrEqual(viewReset.maxX, makeDefault.minX + 1.0,
-                                 "Saved for <Name> pill must not overlap Make default at 375pt")
-        XCTAssertLessThanOrEqual(resetBtn.maxX, scopeGlobal.minX + 1.0,
-                                 "Compact Reset button must not overlap All Magazine scope pill at 375pt")
-        XCTAssertLessThanOrEqual(scopeGlobal.maxX, scopeLocal.minX + 1.0,
-                                 "All Magazine and Just <Name> segments must sit side-by-side without overlap")
-        XCTAssertLessThanOrEqual(abs(resetBtn.midY - scopeGlobal.midY), 6.0,
-                                 "STYLES Reset and scope pill must stay on ONE single line at 375pt")
-        XCTAssertLessThanOrEqual(abs(scopeGlobal.midY - scopeLocal.midY), 2.0,
-                                 "Scope pill segments must sit on the same horizontal row")
 
-        // 2. Story Detail shows STYLES scope pill (`All Stories` | `Just <Name>`) and hides View switcher.
+        // Long 42-char title triggers the clean 2-row H4 fallback: name + clear on row 1, promote on row 2, zero overlap & generous name width!
+        XCTAssertGreaterThanOrEqual(styleName.width, 150, "Long feed title must not be crushed in H4 bar: \(styleName)")
+        XCTAssertLessThanOrEqual(styleName.maxX, styleClear.minX + 1.0, "Styles feed name must not overlap × button")
+        XCTAssertLessThanOrEqual(abs(styleName.midY - styleClear.midY), 6.0, "Styles feed name and × button share line 1 in 2-row H4 fallback")
+        XCTAssertGreaterThan(stylePromote.minY, styleName.maxY - 1.0, "Styles Promote pill cleanly moves to line 2 when 42-char name won't fit on 1 line")
+        XCTAssertGreaterThanOrEqual(viewName.width, 150, "Long feed title must not be crushed in View H4 bar: \(viewName)")
+        XCTAssertLessThanOrEqual(viewName.maxX, viewClear.minX + 1.0, "View feed name must not overlap × button")
+        XCTAssertGreaterThan(viewPromote.minY, viewName.maxY - 1.0, "View Promote pill cleanly moves to line 2 for 42-char name at 375pt")
+        XCTAssertEqual(styleSpine.width, 2.5, accuracy: 0.5, "Left accent spine must be 2.5pt wide")
+
+        // 2. Short feed title ("Daring Fireball") at 375pt stays on ONE crisp ~30pt horizontal row!
+        ReaderAppearance.activeScopeOverride = shortFeedScope
+        ReaderAppearance.applyStyle(named: "gazette", area: .titles)
+        UserDefaults.standard.set(DetailViewController.LayoutValue.grid, forKey: "99:story_titles_position")
+        let shortResult = await renderAndCollectFrames(area: .titles, mode: .grid)
+        let shortStyleBar = try XCTUnwrap(shortResult.frames["appearance-style-scope-bar"])
+        let shortStyleName = try XCTUnwrap(shortResult.frames["appearance-style-scope-name"])
+        let shortStylePromote = try XCTUnwrap(shortResult.frames["appearance-promote-style"])
+        let shortStyleClear = try XCTUnwrap(shortResult.frames["appearance-clear-style-override"])
+        XCTAssertEqual(shortStyleBar.height, 30, accuracy: 2.0, "Short feed title should fit in single-row 30pt H4 bar at 375pt")
+        XCTAssertLessThanOrEqual(abs(shortStyleName.midY - shortStylePromote.midY), 3.0, "Name and Promote share one row for short feed title")
+        XCTAssertLessThanOrEqual(abs(shortStylePromote.midY - shortStyleClear.midY), 3.0, "Promote and × share one row for short feed title")
+        XCTAssertLessThanOrEqual(shortStyleName.maxX, shortStylePromote.minX + 1.0)
+        XCTAssertLessThanOrEqual(shortStylePromote.maxX, shortStyleClear.minX + 1.0)
+        XCTAssertLessThanOrEqual(shortStyleClear.maxX, width + 0.5)
+
+        // 3. Default (non-overridden) state renders neutral 30pt H4 bars without Promote/Clear buttons or accent spines.
+        ReaderAppearance.clearStyleOverrideForActiveFeed(area: .titles)
+        UserDefaults.standard.removeObject(forKey: "99:story_titles_position")
+        let defaultResult = await renderAndCollectFrames(area: .titles, mode: .list)
+        let defaultViewBar = try XCTUnwrap(defaultResult.frames["appearance-view-scope-bar"])
+        let defaultStyleBar = try XCTUnwrap(defaultResult.frames["appearance-style-scope-bar"])
+        XCTAssertEqual(defaultViewBar.height, 30, accuracy: 2.0)
+        XCTAssertEqual(defaultStyleBar.height, 30, accuracy: 2.0)
+        XCTAssertNil(defaultResult.frames["appearance-promote-view"])
+        XCTAssertNil(defaultResult.frames["appearance-clear-view-override"])
+        XCTAssertNil(defaultResult.frames["appearance-promote-style"])
+        XCTAssertNil(defaultResult.frames["appearance-clear-style-override"])
+        XCTAssertNil(defaultResult.frames["appearance-view-accent-spine"])
+        XCTAssertNil(defaultResult.frames["appearance-style-accent-spine"])
+
+        // 4. Story Detail shows Styles H4 scope bar and hides View H4 scope bar.
+        ReaderAppearance.activeScopeOverride = longFeedScope
         let detailResult = await renderAndCollectFrames(area: .detail)
-        XCTAssertNil(detailResult.frames["appearance-view-scope-row"])
-        XCTAssertNotNil(detailResult.frames["appearance-scope-global"])
-        XCTAssertNotNil(detailResult.frames["appearance-scope-local"])
+        XCTAssertNil(detailResult.frames["appearance-view-scope-bar"])
+        XCTAssertNotNil(detailResult.frames["appearance-style-scope-bar"])
+        XCTAssertNotNil(detailResult.frames["appearance-promote-style"])
+        XCTAssertNotNil(detailResult.frames["appearance-clear-style-override"])
+        XCTAssertNotNil(detailResult.frames["appearance-style-accent-spine"])
 
-        // 3. Feeds hides STYLES scope pill completely.
+        // 5. Feeds hides Styles H4 scope bar completely.
         let feedsResult = await renderAndCollectFrames(area: .feeds)
-        XCTAssertNil(feedsResult.frames["appearance-scope-global"], "Feeds tab must never show per-feed scope pill")
-        XCTAssertNil(feedsResult.frames["appearance-scope-local"], "Feeds tab must never show per-feed scope pill")
+        XCTAssertNil(feedsResult.frames["appearance-style-scope-bar"], "Feeds tab must never show per-feed H4 scope bar")
+        XCTAssertNil(feedsResult.frames["appearance-view-scope-bar"])
 
-        // 4. Dashboard (activeScope == nil) hides both View scope row and STYLES scope pill.
+        // 6. Dashboard (activeScope == nil) hides both View and Styles H4 scope bars.
         ReaderAppearance.activeScopeOverride = nil
         ReaderAppearance.syncActiveScope(feedId: nil, name: nil, kind: nil)
         let dashResult = await renderAndCollectFrames(area: .titles, mode: .list)
-        XCTAssertNil(dashResult.frames["appearance-view-scope-row"], "Dashboard must hide View scope row")
-        XCTAssertNil(dashResult.frames["appearance-scope-global"], "Dashboard must hide STYLES scope pill")
-        XCTAssertNil(dashResult.frames["appearance-scope-local"], "Dashboard must hide STYLES scope pill")
+        XCTAssertNil(dashResult.frames["appearance-view-scope-bar"], "Dashboard must hide View H4 scope bar")
+        XCTAssertNil(dashResult.frames["appearance-style-scope-bar"], "Dashboard must hide Styles H4 scope bar")
     }
 }
 

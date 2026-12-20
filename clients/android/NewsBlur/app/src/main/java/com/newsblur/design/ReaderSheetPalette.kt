@@ -128,12 +128,76 @@ object ReaderSheetPalette {
         val spectrumTrack: Color = chip,
         val spectrumPill: Color = cardBackground,
         val spectrumDefaultDot: Color = if (isDark) Color(0x70FFFFFF) else Color(0x4D000000),
-        // ReaderSheetPalette.kt: Variant B per-feed/folder scope pill and View scope badge tokens.
-        val scopeNeutralActive: Color = cardBackground,
-        val scopeBadgeBackground: Color = if (isDark) Color(0x334F86D4) else Color(0x1E3B6FB8),
-        val scopeBadgeBorder: Color = if (isDark) Color(0x5C6E9FE6) else Color(0x403B6FB8),
-        val scopeBadgeForeground: Color = action,
+        // ReaderSheetPalette.kt: H4 parallel View & Style scope bar tokens across Light, Sepia, Dark, and Black.
+        val scopeNeutralBarBackground: Color = if (isDark) Color(0x12FFFFFF) else Color(0x0A2A2C29),
+        val scopeOverriddenFillAlpha: Float = if (isDark) 0.16f else 0.11f,
+        val scopeOverriddenBorderAlpha: Float = 0.36f,
+        val scopePromotePillBackground: Color = if (isDark) cardBackground.copy(alpha = 0.88f) else cardBackground.copy(alpha = 0.94f),
     )
+
+    private const val DEFAULT_SCOPE_ACCENT_RGB = 0x4C73D6
+
+    /**
+     * Parses a feed/folder/view accent hex into a Compose [Color] tuned for crisp legibility on
+     * [isDark] (DARK/BLACK) vs light (LIGHT/SEPIA) sheets while keeping feed brand hues recognizable.
+     */
+    fun scopeAccentColor(
+        hex: String?,
+        isDark: Boolean,
+    ): Color {
+        val cleaned = hex?.trim()?.removePrefix("#")
+        val rgb =
+            cleaned
+                ?.takeIf { it.length == 6 && !it.equals("null", ignoreCase = true) }
+                ?.toIntOrNull(16)
+                ?.takeIf { it >= 0 }
+                ?: DEFAULT_SCOPE_ACCENT_RGB
+        val r = ((rgb shr 16) and 0xFF) / 255f
+        val g = ((rgb shr 8) and 0xFF) / 255f
+        val b = (rgb and 0xFF) / 255f
+        val max = maxOf(r, g, b)
+        val min = minOf(r, g, b)
+        val delta = max - min
+        val l = (max + min) / 2f
+        val s =
+            if (delta == 0f) {
+                0f
+            } else {
+                delta / (1f - kotlin.math.abs(2f * l - 1f))
+            }
+        val h =
+            when {
+                delta == 0f -> 0f
+                max == r -> ((g - b) / delta + (if (g < b) 6f else 0f)) / 6f
+                max == g -> ((b - r) / delta + 2f) / 6f
+                else -> ((r - g) / delta + 4f) / 6f
+            }
+        val adjustedL =
+            if (isDark) {
+                l.coerceIn(0.60f, 0.78f)
+            } else {
+                l.coerceIn(0.28f, 0.50f)
+            }
+        val c = (1f - kotlin.math.abs(2f * adjustedL - 1f)) * s
+        val h6 = h * 6f
+        val x = c * (1f - kotlin.math.abs(h6 % 2f - 1f))
+        val m = adjustedL - c / 2f
+        val (r1, g1, b1) =
+            when {
+                h6 < 1f -> Triple(c, x, 0f)
+                h6 < 2f -> Triple(x, c, 0f)
+                h6 < 3f -> Triple(0f, c, x)
+                h6 < 4f -> Triple(0f, x, c)
+                h6 < 5f -> Triple(x, 0f, c)
+                else -> Triple(c, 0f, x)
+            }
+        return Color(
+            red = (r1 + m).coerceIn(0f, 1f),
+            green = (g1 + m).coerceIn(0f, 1f),
+            blue = (b1 + m).coerceIn(0f, 1f),
+            alpha = 1f,
+        )
+    }
 
     fun semanticTints(theme: ThemeValue): ShortcutTints =
         when (theme) {
@@ -175,10 +239,10 @@ object ReaderSheetPalette {
                     resetBorder = Color(0x293F3124),
                     variantBarBackground = Color(0x0F3F3124),
                     spectrumDefaultDot = Color(0x5A3F3124),
-                    scopeNeutralActive = Color(0xFFFBF6EE),
-                    scopeBadgeBackground = Color(0x213F629A),
-                    scopeBadgeBorder = Color(0x453F629A),
-                    scopeBadgeForeground = Color(0xFF3F629A),
+                    scopeNeutralBarBackground = Color(0x0F3F3124),
+                    scopeOverriddenFillAlpha = 0.11f,
+                    scopeOverriddenBorderAlpha = 0.36f,
+                    scopePromotePillBackground = Color(0xF0FBF6EE),
                 )
 
             ThemeValue.DARK ->
@@ -213,10 +277,10 @@ object ReaderSheetPalette {
                     resetBorder = Color(0x2EFFFFFF),
                     variantBarBackground = Color(0x12FFFFFF),
                     spectrumDefaultDot = Color(0x75FFFFFF),
-                    scopeNeutralActive = Color(0xFF4B4D54),
-                    scopeBadgeBackground = Color(0x334F86D4),
-                    scopeBadgeBorder = Color(0x5C6E9FE6),
-                    scopeBadgeForeground = Color(0xFF6E9FE6),
+                    scopeNeutralBarBackground = Color(0x12FFFFFF),
+                    scopeOverriddenFillAlpha = 0.16f,
+                    scopeOverriddenBorderAlpha = 0.36f,
+                    scopePromotePillBackground = Color(0xE03B3C40),
                 )
 
             ThemeValue.BLACK ->
@@ -251,10 +315,10 @@ object ReaderSheetPalette {
                     resetBorder = Color(0x33FFFFFF),
                     variantBarBackground = Color(0x14FFFFFF),
                     spectrumDefaultDot = Color(0x80FFFFFF),
-                    scopeNeutralActive = Color(0xFF383840),
-                    scopeBadgeBackground = Color(0x3D4F86D4),
-                    scopeBadgeBorder = Color(0x666E9FE6),
-                    scopeBadgeForeground = Color(0xFF7CABF0),
+                    scopeNeutralBarBackground = Color(0x14FFFFFF),
+                    scopeOverriddenFillAlpha = 0.16f,
+                    scopeOverriddenBorderAlpha = 0.36f,
+                    scopePromotePillBackground = Color(0xE6222226),
                 )
 
             else ->
@@ -288,10 +352,10 @@ object ReaderSheetPalette {
                     resetBorder = Color(0x242A2C29),
                     variantBarBackground = Color(0x0A2A2C29),
                     spectrumDefaultDot = Color(0x522A2C29),
-                    scopeNeutralActive = Color(0xFFFFFFFF),
-                    scopeBadgeBackground = Color(0x1E3B6FB8),
-                    scopeBadgeBorder = Color(0x403B6FB8),
-                    scopeBadgeForeground = Color(0xFF3B6FB8),
+                    scopeNeutralBarBackground = Color(0x0A2A2C29),
+                    scopeOverriddenFillAlpha = 0.11f,
+                    scopeOverriddenBorderAlpha = 0.36f,
+                    scopePromotePillBackground = Color(0xF0FFFFFF),
                 )
         }
 

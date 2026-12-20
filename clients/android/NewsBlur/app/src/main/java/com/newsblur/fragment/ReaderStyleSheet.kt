@@ -6,6 +6,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import android.widget.ImageView
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -46,9 +47,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -63,6 +71,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.os.bundleOf
 import androidx.fragment.app.FragmentManager
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -71,15 +80,20 @@ import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.newsblur.R
 import com.newsblur.activity.ItemsList
 import com.newsblur.activity.Reading
+import com.newsblur.database.BlurDatabaseHelper
 import com.newsblur.design.NewsBlurTheme
 import com.newsblur.design.ReaderSheetPalette
 import com.newsblur.design.WindowLightCloseButton
 import com.newsblur.design.WindowLightSheetHandle
 import com.newsblur.design.WindowLightSheetMetrics
 import com.newsblur.design.toVariant
+import com.newsblur.di.IconLoader
+import com.newsblur.network.APIConstants
 import com.newsblur.preference.ListenPreferences
 import com.newsblur.preference.PrefsRepo
 import com.newsblur.preference.ViewSettingsSync
+import com.newsblur.util.CustomIconRenderer
+import com.newsblur.util.ImageLoader
 import com.newsblur.util.NewsBlurBottomSheet
 import com.newsblur.util.ReaderAppearance
 import com.newsblur.util.ReaderAppearanceArea
@@ -112,6 +126,11 @@ class ReaderStyleSheet : BottomSheetDialogFragment() {
     // ReaderStyleSheet.kt syncs per-feed/folder layout and style overrides to /profile/{set,clear}_view_setting.
     @Inject
     lateinit var viewSettingsSync: ViewSettingsSync
+
+    // ReaderStyleSheet.kt loads crisp site favicons for the H4 per-feed scope bars.
+    @Inject
+    @IconLoader
+    lateinit var iconLoader: ImageLoader
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog =
         NewsBlurBottomSheet.createDialog(this).also { dialog ->
@@ -202,6 +221,7 @@ class ReaderStyleSheet : BottomSheetDialogFragment() {
                         singleFeed = singleFeed,
                         hasActiveFeedSet = feedSet != null,
                         hasWidget = hasWidget,
+                        iconLoader = iconLoader,
                         colors = colors,
                         hasLayoutOverride = { feedSet != null && prefsRepo.hasStoryListStyleOverride(feedSet) },
                         defaultStoryListStyle = { prefsRepo.getDefaultStoryListStyle() },
@@ -328,6 +348,7 @@ private fun ReaderStyleScreen(
     singleFeed: Boolean?,
     hasActiveFeedSet: Boolean,
     hasWidget: Boolean,
+    iconLoader: ImageLoader?,
     colors: ReaderSheetPalette.Colors,
     hasLayoutOverride: () -> Boolean,
     defaultStoryListStyle: () -> StoryListStyle,
@@ -351,6 +372,10 @@ private fun ReaderStyleScreen(
         onDispose { ReaderAppearance.removeListener(listener) }
     }
     val scope = remember(revision) { ReaderAppearance.activeScope }
+    val scopeAccentColor =
+        remember(scope, colors.isDark) {
+            ReaderSheetPalette.scopeAccentColor(scope?.resolvedAccentColorHex(), colors.isDark)
+        }
 
     val sheetShape =
         RoundedCornerShape(
@@ -370,7 +395,8 @@ private fun ReaderStyleScreen(
     ) {
         // ReaderStyleSheet.kt: a phone has no room for the area's name beside its tabs, and the selected tab
         // already says it. Its label column is narrower too, so five choices still fit on one line.
-        val isWide = maxWidth >= 480.dp
+        val sheetWidth = maxWidth
+        val isWide = sheetWidth >= 480.dp
         val labelWidth = if (isWide) 116.dp else 100.dp
         Column(modifier = Modifier.fillMaxWidth()) {
             WindowLightSheetHandle(colors)
@@ -404,15 +430,21 @@ private fun ReaderStyleScreen(
                 )
             }
 
-            // ReaderStyleSheet.kt keeps the per-feed/folder View switcher sticky above Presets inside Story titles.
+            // ReaderStyleSheet.kt keeps the per-feed/folder View switcher and parallel H4 scope bar sticky above Styles.
             if (area.isStoryTitlesMode) {
                 val showViewScopeRow = scope != null && hasActiveFeedSet
                 val layoutOverridden = remember(viewScopeRevision, revision) { hasLayoutOverride() }
                 val defaultLayout = remember(viewScopeRevision, revision) { defaultStoryListStyle() }
+                val defaultLayoutLabel =
+                    when (defaultLayout.canonical()) {
+                        StoryListStyle.MAGAZINE -> stringResource(R.string.list_style_magazine)
+                        StoryListStyle.GRID -> stringResource(R.string.list_style_grid)
+                        else -> stringResource(R.string.list_style_list)
+                    }
                 StoryViewModeBar(
                     activeArea = area,
                     labelWidth = if (isWide) labelWidth else null,
-                    bottomPadding = if (showViewScopeRow) 3.dp else 6.dp,
+                    bottomPadding = if (showViewScopeRow) 5.dp else 6.dp,
                     colors = colors,
                     onSelect = { nextArea ->
                         area = nextArea
@@ -421,21 +453,30 @@ private fun ReaderStyleScreen(
                         viewScopeRevision++
                     },
                 )
-                if (showViewScopeRow && scope != null) {
-                    StoryViewScopeRow(
+                if (showViewScopeRow) {
+                    H4ScopeBar(
                         scope = scope,
-                        hasLayoutOverride = layoutOverridden,
-                        defaultStoryListStyle = defaultLayout,
+                        isOverridden = layoutOverridden,
+                        globalSummary = stringResource(R.string.reader_style_scope_all_feeds, defaultLayoutLabel),
+                        globalShortValue = defaultLayoutLabel,
+                        promoteLabel = stringResource(R.string.reader_style_use_as_default),
+                        promoteTestTag = "appearance-promote-view",
+                        clearTestTag = "appearance-clear-view-override",
+                        defaultBarTestTag = "appearance-view-scope-default",
+                        accentColor = scopeAccentColor,
+                        iconLoader = iconLoader,
                         colors = colors,
-                        onClearOverride = {
+                        availableWidth = sheetWidth,
+                        modifier = Modifier.padding(start = SIDE_PADDING, end = SIDE_PADDING, bottom = 7.dp),
+                        onPromote = {
+                            onMakeDefaultLayout(area.toStoryListStyle())
+                            viewScopeRevision++
+                        },
+                        onClear = {
                             val revertedStyle = onClearLayoutOverride()
                             val nextArea = ReaderAppearanceArea.forStoryListStyle(revertedStyle)
                             area = nextArea
                             lastTitlesArea = nextArea
-                            viewScopeRevision++
-                        },
-                        onMakeDefault = {
-                            onMakeDefaultLayout(area.toStoryListStyle())
                             viewScopeRevision++
                         },
                     )
@@ -455,12 +496,22 @@ private fun ReaderStyleScreen(
             Column(modifier = Modifier.fillMaxWidth().verticalScroll(scroll).padding(top = 4.dp, bottom = 12.dp)) {
                 val activeStyle = remember(area, revision) { appearance.currentStyle(area) }
                 val activeVariant = remember(area, revision) { appearance.currentVariant(area) }
+                val globalStyle = remember(area, revision) { appearance.globalStyle(area) }
                 val isModified = remember(area, revision) { appearance.isModified(area) }
                 val hasStyleOverride = remember(area, revision) { appearance.hasStyleOverride(area) }
                 val activeStyleTitle = stringResource(activeStyle.title)
+                val globalStyleTitle = stringResource(globalStyle.title)
                 val resetContentDesc = stringResource(R.string.reader_style_reset_to, activeStyleTitle)
+                val stylesHeading =
+                    when (area) {
+                        ReaderAppearanceArea.TITLES -> stringResource(R.string.reader_style_list_styles)
+                        ReaderAppearanceArea.MAGAZINE -> stringResource(R.string.reader_style_magazine_styles)
+                        ReaderAppearanceArea.GRID -> stringResource(R.string.reader_style_grid_styles)
+                        ReaderAppearanceArea.DETAIL -> stringResource(R.string.reader_style_story_styles)
+                        ReaderAppearanceArea.FEEDS -> stringResource(R.string.reader_style_styles)
+                    }
 
-                // ReaderStyleSheet.kt: clean fixed-height STYLES row with compact Reset (when modified) and Variant B inline scope pill.
+                // ReaderStyleSheet.kt: fixed-height section header with compact Reset on the right when modified.
                 Row(
                     modifier =
                         Modifier
@@ -469,9 +520,9 @@ private fun ReaderStyleScreen(
                             .padding(horizontal = SIDE_PADDING),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    GroupTitle(stringResource(R.string.reader_style_styles), colors)
+                    GroupTitle(stylesHeading, colors)
+                    Spacer(Modifier.weight(1f))
                     if (isModified) {
-                        Spacer(Modifier.width(7.dp))
                         Row(
                             modifier =
                                 Modifier
@@ -494,65 +545,115 @@ private fun ReaderStyleScreen(
                             )
                         }
                     }
-                    Spacer(Modifier.weight(1f))
-                    if (area != ReaderAppearanceArea.FEEDS && scope != null) {
-                        StyleScopePill(
-                            area = area,
-                            scope = scope,
-                            hasStyleOverride = hasStyleOverride,
-                            colors = colors,
-                            onSelectGlobal = {
-                                if (hasStyleOverride) {
-                                    appearance.clearStyleOverrideForActiveFeed(area)
-                                }
-                            },
-                            onSelectLocal = {
-                                if (!hasStyleOverride) {
-                                    appearance.pinCurrentStyleToActiveFeed(area)
-                                }
-                            },
-                        )
-                    }
                 }
-                Spacer(Modifier.height(4.dp))
-                Column(verticalArrangement = Arrangement.spacedBy(ROW_GAP)) {
-                    ReaderAppearance.presetFamilies(area).forEachIndexed { index, family ->
-                        if (index > 0) {
-                            Box(
-                                Modifier
-                                    .padding(horizontal = SIDE_PADDING)
-                                    .fillMaxWidth()
-                                    .height(1.dp)
-                                    .background(colors.rule.copy(alpha = colors.rule.alpha * 0.6f)),
-                            )
+
+                // ReaderStyleSheet.kt: parallel H4 scope bar directly below Styles header for overridable areas.
+                if (area != ReaderAppearanceArea.FEEDS && scope != null) {
+                    val styleGlobalSummary =
+                        when (area) {
+                            ReaderAppearanceArea.MAGAZINE ->
+                                stringResource(R.string.reader_style_scope_all_magazine_views, globalStyleTitle)
+                            ReaderAppearanceArea.GRID ->
+                                stringResource(R.string.reader_style_scope_all_grid_views, globalStyleTitle)
+                            ReaderAppearanceArea.DETAIL ->
+                                stringResource(R.string.reader_style_scope_all_stories_views, globalStyleTitle)
+                            else ->
+                                stringResource(R.string.reader_style_scope_all_list_views, globalStyleTitle)
                         }
-                        StyleRowLayout(
-                            labelWidth = labelWidth,
-                            label = {
-                                RowLabel(ReaderStyleIcons.preset, family.label ?: stringResource(family.title), colors, isQuiet = true)
-                            },
-                        ) {
-                            ReaderAppearance.presets(area, family.name).forEach { style ->
-                                StylePill(
-                                    appearance = appearance,
-                                    area = area,
-                                    style = style,
-                                    isSelected = style.name == activeStyle.name,
-                                    colors = colors,
+                    val stylePromoteLabel =
+                        when (area) {
+                            ReaderAppearanceArea.MAGAZINE -> stringResource(R.string.reader_style_use_as_default_magazine)
+                            ReaderAppearanceArea.GRID -> stringResource(R.string.reader_style_use_as_default_grid)
+                            ReaderAppearanceArea.DETAIL -> stringResource(R.string.reader_style_use_as_default_stories)
+                            else -> stringResource(R.string.reader_style_use_as_default_list)
+                        }
+                    H4ScopeBar(
+                        scope = scope,
+                        isOverridden = hasStyleOverride,
+                        globalSummary = styleGlobalSummary,
+                        globalShortValue = globalStyleTitle,
+                        promoteLabel = stylePromoteLabel,
+                        promoteTestTag = "appearance-promote-style",
+                        clearTestTag = "appearance-clear-style-override",
+                        defaultBarTestTag = "appearance-style-scope-default",
+                        accentColor = scopeAccentColor,
+                        iconLoader = iconLoader,
+                        colors = colors,
+                        availableWidth = sheetWidth,
+                        modifier = Modifier.padding(start = SIDE_PADDING, end = SIDE_PADDING, top = 4.dp, bottom = 8.dp),
+                        onPromote = { appearance.promoteStyleToGlobalDefault(area) },
+                        onClear = { appearance.clearStyleOverrideForActiveFeed(area) },
+                    )
+                } else {
+                    Spacer(Modifier.height(4.dp))
+                }
+
+                // ReaderStyleSheet.kt: V2 2.5dp colored left accent spine wraps Style families + VariantBar (never Customize).
+                val showAccentSpine = area != ReaderAppearanceArea.FEEDS && hasStyleOverride
+                val styleBlockModifier =
+                    if (showAccentSpine) {
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(start = SIDE_PADDING)
+                            .drawBehind {
+                                val strokePx = 2.5.dp.toPx()
+                                val radiusPx = strokePx / 2f
+                                drawRoundRect(
+                                    color = scopeAccentColor,
+                                    topLeft = Offset.Zero,
+                                    size = Size(strokePx, size.height),
+                                    cornerRadius = CornerRadius(radiusPx, radiusPx),
                                 )
+                            }.padding(start = 12.5.dp)
+                    } else {
+                        Modifier.fillMaxWidth()
+                    }
+                val styleStartPadding = if (showAccentSpine) 0.dp else SIDE_PADDING
+                val styleLabelWidth = if (showAccentSpine) (labelWidth - 10.dp).coerceAtLeast(86.dp) else labelWidth
+
+                Column(modifier = styleBlockModifier) {
+                    Column(verticalArrangement = Arrangement.spacedBy(ROW_GAP)) {
+                        ReaderAppearance.presetFamilies(area).forEachIndexed { index, family ->
+                            if (index > 0) {
+                                Box(
+                                    Modifier
+                                        .padding(start = styleStartPadding, end = SIDE_PADDING)
+                                        .fillMaxWidth()
+                                        .height(1.dp)
+                                        .background(colors.rule.copy(alpha = colors.rule.alpha * 0.6f)),
+                                )
+                            }
+                            StyleRowLayout(
+                                labelWidth = styleLabelWidth,
+                                startPadding = styleStartPadding,
+                                label = {
+                                    RowLabel(ReaderStyleIcons.preset, family.label ?: stringResource(family.title), colors, isQuiet = true)
+                                },
+                            ) {
+                                ReaderAppearance.presets(area, family.name).forEach { style ->
+                                    StylePill(
+                                        appearance = appearance,
+                                        area = area,
+                                        style = style,
+                                        isSelected = style.name == activeStyle.name,
+                                        isGlobalDefault = hasStyleOverride && style.name == globalStyle.name,
+                                        colors = colors,
+                                    )
+                                }
                             }
                         }
                     }
-                }
 
-                // ReaderStyleSheet.kt: 1-line Per-Style Variant bar directly under Styles (never marks modified).
-                if (activeStyle.variants.size > 1) {
-                    VariantBar(
-                        variants = activeStyle.variants,
-                        activeVariantId = activeVariant.id,
-                        colors = colors,
-                        onSelect = { variantId -> appearance.applyVariant(variantId, area) },
-                    )
+                    // ReaderStyleSheet.kt: 1-line Per-Style Variant bar directly under Styles (never marks modified).
+                    if (activeStyle.variants.size > 1) {
+                        VariantBar(
+                            variants = activeStyle.variants,
+                            activeVariantId = activeVariant.id,
+                            startPadding = styleStartPadding,
+                            colors = colors,
+                            onSelect = { variantId -> appearance.applyVariant(variantId, area) },
+                        )
+                    }
                 }
 
                 val groups =
@@ -613,17 +714,20 @@ private fun GroupTitle(
     )
 }
 
-/** One Style pill, always sticky while active. */
+/** One Style pill, always sticky while active, with a subtle bottom marker on the global default when overridden. */
 @Composable
 private fun StylePill(
     appearance: ReaderAppearance,
     area: ReaderAppearanceArea,
     style: ReaderAppearancePreset,
     isSelected: Boolean,
+    isGlobalDefault: Boolean,
     colors: ReaderSheetPalette.Colors,
 ) {
     val ink = if (isSelected) colors.onChipSelected else colors.textPrimary
-    Row(
+    val markerColor =
+        if (isSelected) colors.onChipSelected.copy(alpha = 0.78f) else colors.spectrumDefaultDot
+    Box(
         modifier =
             Modifier
                 .clip(PILL_SHAPE)
@@ -634,8 +738,7 @@ private fun StylePill(
                 .height(PILL_HEIGHT)
                 .widthIn(min = PILL_HEIGHT)
                 .padding(horizontal = 9.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
+        contentAlignment = Alignment.Center,
     ) {
         Text(
             text = stringResource(style.title),
@@ -643,7 +746,19 @@ private fun StylePill(
             fontSize = 13.sp,
             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
             maxLines = 1,
+            modifier = Modifier.padding(bottom = if (isGlobalDefault) 2.dp else 0.dp),
         )
+        if (isGlobalDefault) {
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 2.5.dp)
+                    .width(10.dp)
+                    .height(2.dp)
+                    .clip(CircleShape)
+                    .background(markerColor),
+            )
+        }
     }
 }
 
@@ -652,13 +767,14 @@ private fun StylePill(
 private fun VariantBar(
     variants: List<ReaderStyleVariant>,
     activeVariantId: String,
+    startPadding: Dp = SIDE_PADDING,
     colors: ReaderSheetPalette.Colors,
     onSelect: (String) -> Unit,
 ) {
     Row(
         modifier =
             Modifier
-                .padding(start = SIDE_PADDING, end = SIDE_PADDING, top = 8.dp)
+                .padding(start = startPadding, end = SIDE_PADDING, top = 8.dp)
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(10.dp))
                 .background(colors.variantBarBackground)
@@ -978,174 +1094,331 @@ private fun StoryViewModeBar(
 }
 
 /**
- * ReaderStyleSheet.kt: Variant B per-feed/folder View scope row pinned below StoryViewModeBar.
- * Shows "Saved for <Name>  ×" + "Make default" when overridden, or "Using default (<Layout>) · per <kind>" otherwise.
+ * ReaderStyleSheet.kt: shared S4/S5 parallel H4 scope bar used identically for both View and Styles
+ * across Light, Sepia, Dark, and Black. Shows a calm neutral global summary bar when inheriting,
+ * and shifts to a feed-accented tinted bar with self-contained identity, promote pill, and circular
+ * revert button when overridden (wrapping cleanly into 2 rows on narrow screens or long titles).
  */
 @Composable
-private fun StoryViewScopeRow(
+private fun H4ScopeBar(
     scope: ReaderAppearanceScope,
-    hasLayoutOverride: Boolean,
-    defaultStoryListStyle: StoryListStyle,
+    isOverridden: Boolean,
+    globalSummary: String,
+    globalShortValue: String,
+    promoteLabel: String,
+    promoteTestTag: String,
+    clearTestTag: String,
+    defaultBarTestTag: String,
+    accentColor: Color,
+    iconLoader: ImageLoader?,
     colors: ReaderSheetPalette.Colors,
-    onClearOverride: () -> Unit,
-    onMakeDefault: () -> Unit,
+    availableWidth: Dp,
+    modifier: Modifier = Modifier,
+    onPromote: () -> Unit,
+    onClear: () -> Unit,
 ) {
-    if (hasLayoutOverride) {
+    val barShape = RoundedCornerShape(9.dp)
+    if (!isOverridden) {
+        val savesPerLabel =
+            when (scope.kind) {
+                ReaderAppearanceScope.KIND_FOLDER -> stringResource(R.string.reader_style_saves_per_folder)
+                ReaderAppearanceScope.KIND_VIEW -> stringResource(R.string.reader_style_saves_per_view)
+                else -> stringResource(R.string.reader_style_saves_per_feed)
+            }
         Row(
             modifier =
-                Modifier
+                modifier
                     .fillMaxWidth()
-                    .padding(start = SIDE_PADDING, end = SIDE_PADDING, top = 1.dp, bottom = 6.dp),
+                    .heightIn(min = 34.dp)
+                    .clip(barShape)
+                    .background(colors.scopeNeutralBarBackground)
+                    .border(0.75.dp, colors.rule, barShape)
+                    .testTag(defaultBarTestTag)
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_world),
+                contentDescription = null,
+                tint = colors.textSecondary,
+                modifier = Modifier.size(14.dp),
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = globalSummary,
+                color = colors.textPrimary,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = savesPerLabel,
+                color = colors.textSecondary,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Normal,
+                maxLines = 1,
+            )
+        }
+        return
+    }
+
+    val fillColor = accentColor.copy(alpha = colors.scopeOverriddenFillAlpha)
+    val borderColor = accentColor.copy(alpha = colors.scopeOverriddenBorderAlpha)
+    val revertContentDesc = stringResource(R.string.reader_style_scope_revert_override)
+    val isLongPromote = promoteLabel.length > 16
+    val useTwoRows =
+        when {
+            isLongPromote && availableWidth < 440.dp && scope.name.length > 10 -> true
+            isLongPromote && availableWidth < 360.dp -> true
+            isLongPromote && scope.name.length > 18 -> true
+            !isLongPromote && availableWidth < 440.dp && scope.name.length > 18 -> true
+            else -> false
+        }
+
+    val promotePill: @Composable () -> Unit = {
+        Box(
+            modifier =
+                Modifier
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(colors.scopePromotePillBackground)
+                    .border(
+                        0.75.dp,
+                        accentColor.copy(alpha = if (colors.isDark) 0.45f else 0.36f),
+                        RoundedCornerShape(6.dp),
+                    ).clickable(role = Role.Button, onClick = onPromote)
+                    .testTag(promoteTestTag)
+                    .padding(horizontal = 8.dp, vertical = 3.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = promoteLabel,
+                color = accentColor,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+            )
+        }
+    }
+
+    val revertButton: @Composable () -> Unit = {
+        Box(
+            modifier =
+                Modifier
+                    .size(22.dp)
+                    .clip(CircleShape)
+                    .background(accentColor.copy(alpha = if (colors.isDark) 0.24f else 0.16f))
+                    .clickable(role = Role.Button, onClick = onClear)
+                    .semantics { contentDescription = revertContentDesc }
+                    .testTag(clearTestTag),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_window_light_close),
+                contentDescription = null,
+                tint = accentColor,
+                modifier = Modifier.size(11.dp),
+            )
+        }
+    }
+
+    if (useTwoRows) {
+        Column(
+            modifier =
+                modifier
+                    .fillMaxWidth()
+                    .clip(barShape)
+                    .background(fillColor)
+                    .border(0.75.dp, borderColor, barShape)
+                    .padding(horizontal = 10.dp, vertical = 7.dp),
         ) {
             Row(
-                modifier =
-                    Modifier
-                        .weight(1f, fill = false)
-                        .padding(end = 8.dp)
-                        .clip(RoundedCornerShape(7.dp))
-                        .background(colors.scopeBadgeBackground)
-                        .border(0.75.dp, colors.scopeBadgeBorder, RoundedCornerShape(7.dp))
-                        .clickable(role = Role.Button, onClick = onClearOverride)
-                        .testTag("appearance-view-scope-clear")
-                        .padding(horizontal = 8.dp, vertical = 3.dp),
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                ScopeSourceIcon(
+                    scope = scope,
+                    accentColor = accentColor,
+                    iconLoader = iconLoader,
+                    size = 14.dp,
+                )
+                Spacer(Modifier.width(6.dp))
                 Text(
-                    text = stringResource(R.string.reader_style_saved_for, scope.name),
-                    color = colors.scopeBadgeForeground,
-                    fontSize = 11.5.sp,
+                    text = scope.name,
+                    color = colors.textPrimary,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
+                    modifier = Modifier.weight(1f),
                 )
-                Text(
-                    text = "  ×",
-                    color = colors.scopeBadgeForeground.copy(alpha = 0.85f),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                )
+                Spacer(Modifier.width(8.dp))
+                revertButton()
             }
-            Text(
-                text = stringResource(R.string.reader_style_make_default),
-                color = colors.action,
-                fontSize = 11.5.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                modifier =
-                    Modifier
-                        .clip(RoundedCornerShape(6.dp))
-                        .clickable(role = Role.Button, onClick = onMakeDefault)
-                        .testTag("appearance-view-make-default")
-                        .padding(horizontal = 6.dp, vertical = 3.dp),
+            Box(
+                Modifier
+                    .padding(vertical = 6.dp)
+                    .fillMaxWidth()
+                    .height(0.75.dp)
+                    .background(accentColor.copy(alpha = 0.22f)),
             )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.reader_style_scope_global_value, globalShortValue),
+                    color = colors.textSecondary,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Spacer(Modifier.width(8.dp))
+                promotePill()
+            }
         }
     } else {
-        val defaultLabel =
-            when (defaultStoryListStyle.canonical()) {
-                StoryListStyle.MAGAZINE -> stringResource(R.string.list_style_magazine)
-                StoryListStyle.GRID -> stringResource(R.string.list_style_grid)
-                else -> stringResource(R.string.list_style_list)
-            }
-        val kindLabel =
-            when (scope.kind) {
-                ReaderAppearanceScope.KIND_FOLDER -> stringResource(R.string.reader_style_scope_kind_folder)
-                ReaderAppearanceScope.KIND_VIEW -> stringResource(R.string.reader_style_scope_kind_view)
-                else -> stringResource(R.string.reader_style_scope_kind_feed)
-            }
         Row(
             modifier =
-                Modifier
+                modifier
                     .fillMaxWidth()
-                    .padding(start = SIDE_PADDING, end = SIDE_PADDING, top = 1.dp, bottom = 6.dp),
+                    .heightIn(min = 34.dp)
+                    .clip(barShape)
+                    .background(fillColor)
+                    .border(0.75.dp, borderColor, barShape)
+                    .padding(horizontal = 10.dp, vertical = 5.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            ScopeSourceIcon(
+                scope = scope,
+                accentColor = accentColor,
+                iconLoader = iconLoader,
+                size = 14.dp,
+            )
+            Spacer(Modifier.width(6.dp))
             Text(
-                text = stringResource(R.string.reader_style_using_default, defaultLabel, kindLabel),
-                color = colors.textSecondary,
-                fontSize = 11.5.sp,
+                text = scope.name,
+                color = colors.textPrimary,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.testTag("appearance-view-scope-default"),
+                modifier = Modifier.weight(1f),
             )
+            Spacer(Modifier.width(8.dp))
+            promotePill()
+            Spacer(Modifier.width(6.dp))
+            revertButton()
         }
     }
 }
 
-/**
- * ReaderStyleSheet.kt: Variant B inline 2-segment recessed scope pill on the right side of the STYLES header row.
- * Toggles between the global style (All List / All Magazine / All Grid / All Stories) and "Just <Name>".
- */
+/** ReaderStyleSheet.kt renders the active feed's favicon/custom icon, folder glyph, or special view glyph for H4ScopeBar. */
 @Composable
-private fun StyleScopePill(
-    area: ReaderAppearanceArea,
+private fun ScopeSourceIcon(
     scope: ReaderAppearanceScope,
-    hasStyleOverride: Boolean,
-    colors: ReaderSheetPalette.Colors,
-    onSelectGlobal: () -> Unit,
-    onSelectLocal: () -> Unit,
+    accentColor: Color,
+    iconLoader: ImageLoader?,
+    size: Dp = 14.dp,
 ) {
-    val globalLabel =
-        when (area) {
-            ReaderAppearanceArea.MAGAZINE -> stringResource(R.string.reader_style_scope_all_magazine)
-            ReaderAppearanceArea.GRID -> stringResource(R.string.reader_style_scope_all_grid)
-            ReaderAppearanceArea.DETAIL -> stringResource(R.string.reader_style_scope_all_stories)
-            else -> stringResource(R.string.reader_style_scope_all_list)
+    val context = LocalContext.current
+    val sizePx = with(LocalDensity.current) { size.roundToPx() }
+    when (scope.kind) {
+        ReaderAppearanceScope.KIND_FEED -> {
+            val isSocial = scope.feedId.startsWith("social:")
+            val customBitmap =
+                remember(scope.feedId, sizePx) {
+                    if (isSocial) {
+                        null
+                    } else {
+                        BlurDatabaseHelper.getFeedIcon(scope.feedId)?.let { icon ->
+                            CustomIconRenderer.renderIcon(context, icon, sizePx)
+                        }
+                    }
+                }
+            if (customBitmap != null) {
+                Image(
+                    bitmap = customBitmap.asImageBitmap(),
+                    contentDescription = null,
+                    modifier = Modifier.size(size).clip(RoundedCornerShape(3.dp)),
+                )
+                return
+            }
+            val faviconUrl =
+                scope.faviconUrl?.takeIf { it.isNotBlank() }
+                    ?: if (!isSocial && scope.feedId.isNotEmpty() && scope.feedId.all(Char::isDigit)) {
+                        APIConstants.buildUrl(APIConstants.PATH_FEED_FAVICON_URL) + scope.feedId
+                    } else {
+                        null
+                    }
+            if (iconLoader != null && !faviconUrl.isNullOrBlank()) {
+                AndroidView(
+                    modifier = Modifier.size(size).clip(RoundedCornerShape(3.dp)),
+                    factory = { ImageView(it).apply { scaleType = ImageView.ScaleType.FIT_CENTER } },
+                    update = { view ->
+                        if (view.tag != faviconUrl) {
+                            view.tag = faviconUrl
+                            view.setImageResource(R.drawable.ic_rss)
+                            iconLoader.displayImage(faviconUrl, view, sizePx, false)
+                        }
+                    },
+                )
+            } else {
+                Icon(
+                    painter = painterResource(R.drawable.ic_rss),
+                    contentDescription = null,
+                    tint = accentColor,
+                    modifier = Modifier.size(size),
+                )
+            }
         }
-    val localLabel = stringResource(R.string.reader_style_scope_just, scope.name)
-    Row(
-        modifier =
-            Modifier
-                .clip(RoundedCornerShape(8.dp))
-                .background(colors.spectrumTrack)
-                .padding(2.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        val globalSelected = !hasStyleOverride
-        Box(
-            modifier =
-                Modifier
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(if (globalSelected) colors.scopeNeutralActive else Color.Transparent)
-                    .clickable(role = Role.RadioButton, onClick = onSelectGlobal)
-                    .semantics { selected = globalSelected }
-                    .testTag("appearance-scope-global")
-                    .height(22.dp)
-                    .padding(horizontal = 7.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = globalLabel,
-                color = if (globalSelected) colors.textPrimary else colors.textSecondary,
-                fontSize = 11.sp,
-                fontWeight = if (globalSelected) FontWeight.SemiBold else FontWeight.Medium,
-                maxLines = 1,
-            )
+
+        ReaderAppearanceScope.KIND_FOLDER -> {
+            val customBitmap =
+                remember(scope.feedId, sizePx) {
+                    BlurDatabaseHelper.getFolderIcon(scope.feedId.removePrefix("river:"))?.let { icon ->
+                        CustomIconRenderer.renderIcon(context, icon, sizePx)
+                    }
+                }
+            if (customBitmap != null) {
+                Image(
+                    bitmap = customBitmap.asImageBitmap(),
+                    contentDescription = null,
+                    modifier = Modifier.size(size),
+                )
+            } else {
+                Icon(
+                    painter = painterResource(R.drawable.ic_reader_style_folder),
+                    contentDescription = null,
+                    tint = accentColor,
+                    modifier = Modifier.size(size),
+                )
+            }
         }
-        Box(
-            modifier =
-                Modifier
-                    .widthIn(max = 120.dp)
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(if (hasStyleOverride) colors.chipSelected else Color.Transparent)
-                    .clickable(role = Role.RadioButton, onClick = onSelectLocal)
-                    .semantics { selected = hasStyleOverride }
-                    .testTag("appearance-scope-local")
-                    .height(22.dp)
-                    .padding(horizontal = 7.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(
-                text = localLabel,
-                color = if (hasStyleOverride) colors.onChipSelected else colors.textSecondary,
-                fontSize = 11.sp,
-                fontWeight = if (hasStyleOverride) FontWeight.SemiBold else FontWeight.Medium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+
+        else -> {
+            val iconRes =
+                when {
+                    scope.feedId == "starred" || scope.feedId.startsWith("starred:") -> R.drawable.ic_star_active
+                    scope.feedId == "read" -> R.drawable.ic_read_check
+                    scope.feedId == "river:daily-briefing" -> R.drawable.ic_briefing_cutout
+                    scope.feedId == "river:blurblogs" -> R.drawable.ic_all_shares
+                    scope.feedId == "river:global" -> R.drawable.ic_global_shares
+                    scope.feedId == "river:infrequent" -> R.drawable.ic_reader_style_clock
+                    scope.feedId == "trending:long_reads" -> R.drawable.ic_trending_long_reads
+                    scope.feedId == "trending:good_reads" -> R.drawable.ic_good_reads
+                    scope.feedId.startsWith("trending:") -> R.drawable.ic_trending_well_read
+                    else -> R.drawable.ic_reader_style_list_stacked
+                }
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = null,
+                tint = accentColor,
+                modifier = Modifier.size(size),
             )
         }
     }
@@ -1160,10 +1433,14 @@ private fun StyleScopePill(
 @Composable
 private fun StyleRowLayout(
     labelWidth: Dp,
+    startPadding: Dp = SIDE_PADDING,
     label: @Composable () -> Unit,
     pills: @Composable () -> Unit,
 ) {
-    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = SIDE_PADDING), verticalAlignment = Alignment.Top) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(start = startPadding, end = SIDE_PADDING),
+        verticalAlignment = Alignment.Top,
+    ) {
         Column(modifier = Modifier.width(labelWidth).padding(end = 6.dp)) { label() }
         FlowRow(
             modifier = Modifier.weight(1f),

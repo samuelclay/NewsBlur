@@ -4,6 +4,7 @@ import android.content.SharedPreferences
 import com.google.gson.Gson
 import com.google.gson.JsonParser
 import com.newsblur.R
+import com.newsblur.design.ReaderSheetPalette
 import com.newsblur.fragment.ReaderStyleIcons
 import com.newsblur.network.domain.FeedFolderResponse
 import com.newsblur.service.SyncServiceState
@@ -11,6 +12,7 @@ import com.newsblur.util.FeedListLayout
 import com.newsblur.util.FeedSet
 import com.newsblur.util.ListTextSize
 import com.newsblur.util.MarkStoryReadBehavior
+import com.newsblur.util.PrefConstants.ThemeValue
 import com.newsblur.util.ReaderAppearance
 import com.newsblur.util.ReaderAppearanceArea
 import com.newsblur.util.ReaderAppearanceScope
@@ -906,7 +908,7 @@ class Test_ReaderAppearance {
     }
 
     @Test
-    fun test_per_feed_style_overrides_isolate_across_areas_and_preserve_global_prefs() {
+    fun test_auto_override_on_style_and_variant_picks_and_auto_clear_back_to_global() {
         val savedCalls = mutableListOf<List<String>>()
         val clearedCalls = mutableListOf<Pair<String, ReaderAppearanceArea>>()
         val sync =
@@ -928,33 +930,34 @@ class Test_ReaderAppearance {
                 }
             }
         val scoped = ReaderAppearance(preferences, sync)
-        val feed42 = ReaderAppearanceScope("42", "The Verge", ReaderAppearanceScope.KIND_FEED)
+        val feed42 = ReaderAppearanceScope("42", "The Verge", ReaderAppearanceScope.KIND_FEED, "#E2127A")
         val cooking = ReaderAppearanceScope("river:Cooking", "Cooking", ReaderAppearanceScope.KIND_FOLDER)
         val feed99 = ReaderAppearanceScope("99", "Daring Fireball", ReaderAppearanceScope.KIND_FEED)
 
-        // Start globally on Standard across all areas.
+        // Start globally on Standard across all areas (unscoped edits global prefs directly).
         ReaderAppearanceArea.entries.forEach { scoped.applyStyle("standard", it) }
 
-        // Pin and override all 4 overridable areas on Feed 42.
+        // Scoped on Feed 42: picking any non-global Style or Variant automatically saves an override
+        // across all 4 overridable areas without mutating global prefs, while FEEDS stays global.
         ReaderAppearance.setActiveScope(feed42)
-        assertFalse("FEEDS must never allow per-feed override", scoped.pinCurrentStyleToActiveFeed(ReaderAppearanceArea.FEEDS))
 
-        assertTrue(scoped.pinCurrentStyleToActiveFeed(ReaderAppearanceArea.TITLES))
+        scoped.applyStyle("mail", ReaderAppearanceArea.FEEDS)
+        assertFalse("FEEDS must never create a per-feed override", scoped.hasStyleOverride(ReaderAppearanceArea.FEEDS))
+        assertEquals("mail", scoped.globalStyle(ReaderAppearanceArea.FEEDS).name)
+
         scoped.applyStyle("wire", ReaderAppearanceArea.TITLES, "titles-only")
-
-        assertTrue(scoped.pinCurrentStyleToActiveFeed(ReaderAppearanceArea.MAGAZINE))
         scoped.applyStyle("broadsheet", ReaderAppearanceArea.MAGAZINE)
         scoped.applyVariant("sunday", ReaderAppearanceArea.MAGAZINE)
-
-        assertTrue(scoped.pinCurrentStyleToActiveFeed(ReaderAppearanceArea.GRID))
         scoped.applyStyle("cover", ReaderAppearanceArea.GRID)
         scoped.applyVariant("duotone", ReaderAppearanceArea.GRID)
-
-        assertTrue(scoped.pinCurrentStyleToActiveFeed(ReaderAppearanceArea.DETAIL))
         scoped.applyStyle("poster", ReaderAppearanceArea.DETAIL)
         scoped.applyVariant("night", ReaderAppearanceArea.DETAIL)
 
         // Feed 42 sees all 4 overrides and their variants, while global stays Standard.
+        assertTrue(scoped.hasStyleOverride(ReaderAppearanceArea.TITLES))
+        assertTrue(scoped.hasStyleOverride(ReaderAppearanceArea.MAGAZINE))
+        assertTrue(scoped.hasStyleOverride(ReaderAppearanceArea.GRID))
+        assertTrue(scoped.hasStyleOverride(ReaderAppearanceArea.DETAIL))
         assertEquals("wire", scoped.currentStyle(ReaderAppearanceArea.TITLES).name)
         assertEquals("titles-only", scoped.currentVariant(ReaderAppearanceArea.TITLES).id)
         assertEquals("broadsheet", scoped.currentStyle(ReaderAppearanceArea.MAGAZINE).name)
@@ -972,11 +975,24 @@ class Test_ReaderAppearance {
         assertEquals("poster", scoped.value("sd_header"))
         assertEquals("night", scoped.value("sd_variant"))
 
-        // Folder Cooking gets its own independent overrides without touching Feed 42 or global.
+        // Folder Cooking gets its own independent override via applyVariant alone without touching Feed 42 or global.
         ReaderAppearance.setActiveScope(cooking)
-        assertFalse(scoped.hasStyleOverride(ReaderAppearanceArea.DETAIL))
-        assertEquals("standard", scoped.currentStyle(ReaderAppearanceArea.DETAIL).name)
-        assertTrue(scoped.pinCurrentStyleToActiveFeed(ReaderAppearanceArea.DETAIL))
+        assertFalse(scoped.hasStyleOverride(ReaderAppearanceArea.TITLES))
+        scoped.applyVariant("full-bar", ReaderAppearanceArea.TITLES)
+        assertTrue("Picking a non-global variant must auto-override", scoped.hasStyleOverride(ReaderAppearanceArea.TITLES))
+        assertEquals("standard", scoped.currentStyle(ReaderAppearanceArea.TITLES).name)
+        assertEquals("full-bar", scoped.currentVariant(ReaderAppearanceArea.TITLES).id)
+        assertEquals("default", scoped.globalVariant(ReaderAppearanceArea.TITLES).id)
+
+        // Switching the variant back to global ("default") automatically clears the override!
+        scoped.applyVariant("default", ReaderAppearanceArea.TITLES)
+        assertFalse(
+            "Returning to global (style, variant) via applyVariant must auto-clear override",
+            scoped.hasStyleOverride(ReaderAppearanceArea.TITLES),
+        )
+        assertTrue(clearedCalls.contains("river:Cooking" to ReaderAppearanceArea.TITLES))
+
+        // Cooking Detail override stays isolated from Feed 42 and global.
         scoped.applyStyle("tinted", ReaderAppearanceArea.DETAIL)
         assertEquals("tinted", scoped.currentStyle(ReaderAppearanceArea.DETAIL).name)
         assertEquals("light", scoped.value("sd_tint"))
@@ -991,22 +1007,150 @@ class Test_ReaderAppearance {
         }
         assertEquals("none", scoped.value("sd_tint"))
 
-        // Sync callback fired for each pin/style/variant change while overridden.
+        // Sync callback fired for each auto-override style/variant change.
         assertTrue(savedCalls.contains(listOf("42", "TITLES", "wire", "titles-only")))
         assertTrue(savedCalls.contains(listOf("42", "MAGAZINE", "broadsheet", "sunday")))
         assertTrue(savedCalls.contains(listOf("42", "GRID", "cover", "duotone")))
         assertTrue(savedCalls.contains(listOf("42", "DETAIL", "poster", "night")))
+        assertTrue(savedCalls.contains(listOf("river:Cooking", "TITLES", "standard", "full-bar")))
         assertTrue(savedCalls.contains(listOf("river:Cooking", "DETAIL", "tinted", "default")))
 
-        // Clearing DETAIL override on Feed 42 reverts DETAIL to global immediately while keeping GRID intact.
+        // Picking back the global (style, variant) on Feed 42 via applyStyle auto-clears the override!
         ReaderAppearance.setActiveScope(feed42)
-        assertTrue(scoped.clearStyleOverrideForActiveFeed(ReaderAppearanceArea.DETAIL))
-        assertFalse(scoped.hasStyleOverride(ReaderAppearanceArea.DETAIL))
+        scoped.applyStyle("standard", ReaderAppearanceArea.DETAIL)
+        assertFalse(
+            "Returning to global style+variant via applyStyle must auto-clear",
+            scoped.hasStyleOverride(ReaderAppearanceArea.DETAIL),
+        )
         assertEquals("standard", scoped.currentStyle(ReaderAppearanceArea.DETAIL).name)
         assertEquals("none", scoped.value("sd_tint"))
         assertTrue(scoped.hasStyleOverride(ReaderAppearanceArea.GRID))
         assertEquals("cover", scoped.currentStyle(ReaderAppearanceArea.GRID).name)
+        assertTrue(clearedCalls.contains("42" to ReaderAppearanceArea.DETAIL))
+
+        // When global uses a non-default variant, applyStyle with default variant overrides, and applyVariant matching global clears.
+        scoped.applyGlobalStyle("standard", ReaderAppearanceArea.TITLES, "full-bar")
+        assertEquals("standard", scoped.globalStyle(ReaderAppearanceArea.TITLES).name)
+        assertEquals("full-bar", scoped.globalVariant(ReaderAppearanceArea.TITLES).id)
+        scoped.applyStyle("standard", ReaderAppearanceArea.TITLES)
+        assertTrue("default variant differs from global full-bar", scoped.hasStyleOverride(ReaderAppearanceArea.TITLES))
+        assertEquals("default", scoped.currentVariant(ReaderAppearanceArea.TITLES).id)
+        scoped.applyVariant("full-bar", ReaderAppearanceArea.TITLES)
+        assertFalse("Matching global full-bar must auto-clear", scoped.hasStyleOverride(ReaderAppearanceArea.TITLES))
+    }
+
+    @Test
+    fun test_promote_style_to_global_default_updates_global_clears_active_override_and_keeps_other_feeds() {
+        val clearedCalls = mutableListOf<Pair<String, ReaderAppearanceArea>>()
+        val sync =
+            object : ReaderAppearance.StyleOverrideSync {
+                override fun onSaveStyleOverride(
+                    feedId: String,
+                    area: ReaderAppearanceArea,
+                    styleName: String,
+                    variantId: String,
+                ) = Unit
+
+                override fun onClearStyleOverride(
+                    feedId: String,
+                    area: ReaderAppearanceArea,
+                ) {
+                    clearedCalls += feedId to area
+                }
+            }
+        val scoped = ReaderAppearance(preferences, sync)
+        val feed42 = ReaderAppearanceScope("42", "The Verge", ReaderAppearanceScope.KIND_FEED, "#E2127A")
+        val cooking = ReaderAppearanceScope("river:Cooking", "Cooking", ReaderAppearanceScope.KIND_FOLDER)
+        val feed99 = ReaderAppearanceScope("99", "Daring Fireball", ReaderAppearanceScope.KIND_FEED)
+
+        scoped.applyGlobalStyle("standard", ReaderAppearanceArea.DETAIL)
+        scoped.applyGlobalStyle("standard", ReaderAppearanceArea.TITLES)
+
+        // Feed 42 overrides both DETAIL (poster/night + pinned No tint) and TITLES (wire).
+        ReaderAppearance.setActiveScope(feed42)
+        scoped.applyStyle("poster", ReaderAppearanceArea.DETAIL, "night")
+        scoped.set("sd_tint", "none")
+        assertEquals("none", scoped.value("sd_tint"))
+        scoped.applyStyle("wire", ReaderAppearanceArea.TITLES)
+
+        // Folder Cooking has its own DETAIL override (tinted).
+        ReaderAppearance.setActiveScope(cooking)
+        scoped.applyStyle("tinted", ReaderAppearanceArea.DETAIL)
+
+        // Promote Feed 42's DETAIL override ("poster" / "night") to global default.
+        ReaderAppearance.setActiveScope(feed42)
+        val listenerEvents = mutableListOf<String?>()
+        val listener = ReaderAppearance.Listener { listenerEvents += it }
+        ReaderAppearance.addListener(listener)
+        try {
+            scoped.promoteStyleToGlobalDefault(ReaderAppearanceArea.DETAIL)
+        } finally {
+            ReaderAppearance.removeListener(listener)
+        }
+
+        // Listener fired once; global DETAIL is now poster/night with its baseline dark tint (pinned keys cleared).
+        assertEquals(listOf<String?>(null), listenerEvents)
+        assertEquals("poster", scoped.globalStyle(ReaderAppearanceArea.DETAIL).name)
+        assertEquals("night", scoped.globalVariant(ReaderAppearanceArea.DETAIL).id)
+        assertEquals("dark", scoped.value("sd_tint"))
+        assertFalse(scoped.isModified(ReaderAppearanceArea.DETAIL))
+
+        // Feed 42's DETAIL override is cleared locally and synced, while its TITLES override stays intact.
+        assertFalse(scoped.hasStyleOverride(ReaderAppearanceArea.DETAIL))
+        assertTrue(scoped.hasStyleOverride(ReaderAppearanceArea.TITLES))
+        assertEquals("wire", scoped.currentStyle(ReaderAppearanceArea.TITLES).name)
         assertEquals(listOf("42" to ReaderAppearanceArea.DETAIL), clearedCalls)
+
+        // Untouched Feed 99 now inherits the newly promoted Poster/Night default!
+        ReaderAppearance.setActiveScope(feed99)
+        assertFalse(scoped.hasStyleOverride(ReaderAppearanceArea.DETAIL))
+        assertEquals("poster", scoped.currentStyle(ReaderAppearanceArea.DETAIL).name)
+        assertEquals("night", scoped.currentVariant(ReaderAppearanceArea.DETAIL).id)
+        assertEquals("dark", scoped.value("sd_tint"))
+
+        // Folder Cooking's independent DETAIL override ("tinted") remains untouched!
+        ReaderAppearance.setActiveScope(cooking)
+        assertTrue(scoped.hasStyleOverride(ReaderAppearanceArea.DETAIL))
+        assertEquals("tinted", scoped.currentStyle(ReaderAppearanceArea.DETAIL).name)
+        assertEquals("light", scoped.value("sd_tint"))
+    }
+
+    @Test
+    fun test_scope_accent_color_normalization_and_palette_theme_tokens() {
+        assertEquals("#4C73D6", ReaderAppearanceScope("42", "Feed", ReaderAppearanceScope.KIND_FEED).resolvedAccentColorHex())
+        assertEquals("#4C73D6", ReaderAppearanceScope("river:Tech", "Tech", ReaderAppearanceScope.KIND_FOLDER).resolvedAccentColorHex())
+        assertEquals(
+            "#3B8A66",
+            ReaderAppearanceScope("river:", "All Site Stories", ReaderAppearanceScope.KIND_VIEW).resolvedAccentColorHex(),
+        )
+        assertEquals(
+            "#E2127A",
+            ReaderAppearanceScope("42", "The Verge", ReaderAppearanceScope.KIND_FEED, "e2127a").resolvedAccentColorHex(),
+        )
+        assertEquals(
+            "#E2127A",
+            ReaderAppearanceScope("42", "The Verge", ReaderAppearanceScope.KIND_FEED, "#e2127a").resolvedAccentColorHex(),
+        )
+        assertEquals("#4C73D6", ReaderAppearanceScope("42", "Bad", ReaderAppearanceScope.KIND_FEED, "null").resolvedAccentColorHex())
+        assertEquals(
+            "#3B8A66",
+            ReaderAppearanceScope("starred", "Saved", ReaderAppearanceScope.KIND_VIEW, "nothex").resolvedAccentColorHex(),
+        )
+
+        // All 4 themes supply distinct neutral scope bar tokens and legible accent colors even for extreme hexes.
+        for (theme in listOf(ThemeValue.LIGHT, ThemeValue.SEPIA, ThemeValue.DARK, ThemeValue.BLACK)) {
+            val palette = ReaderSheetPalette.colors(theme)
+            assertTrue("theme $theme neutral bar must have non-zero alpha", palette.scopeNeutralBarBackground.alpha > 0f)
+            assertEquals(if (palette.isDark) 0.16f else 0.11f, palette.scopeOverriddenFillAlpha, 0.001f)
+            assertEquals(0.36f, palette.scopeOverriddenBorderAlpha, 0.001f)
+            val fromDarkHex = ReaderSheetPalette.scopeAccentColor("#101010", palette.isDark)
+            val fromLightHex = ReaderSheetPalette.scopeAccentColor("#F5F5F5", palette.isDark)
+            if (palette.isDark) {
+                assertTrue("Dark theme must lift near-black feed accent", fromDarkHex.red >= 0.55f)
+            } else {
+                assertTrue("Light theme must darken near-white feed accent", fromLightHex.red <= 0.55f)
+            }
+        }
     }
 
     @Test
@@ -1015,13 +1159,13 @@ class Test_ReaderAppearance {
         val feed99 = ReaderAppearanceScope("99", "Daring Fireball", ReaderAppearanceScope.KIND_FEED)
 
         // Global DETAIL is Standard (sd_tint = "none").
-        appearance.applyStyle("standard", ReaderAppearanceArea.DETAIL)
+        appearance.applyGlobalStyle("standard", ReaderAppearanceArea.DETAIL)
         assertEquals("none", appearance.value("sd_tint"))
 
-        // Override Feed 42 DETAIL to Poster -> automatically inherits Poster's dark tint while global stays none.
+        // Auto-override Feed 42 DETAIL to Poster -> automatically inherits Poster's dark tint while global stays none.
         ReaderAppearance.setActiveScope(feed42)
-        appearance.pinCurrentStyleToActiveFeed(ReaderAppearanceArea.DETAIL)
         appearance.applyStyle("poster", ReaderAppearanceArea.DETAIL)
+        assertTrue(appearance.hasStyleOverride(ReaderAppearanceArea.DETAIL))
         assertEquals("dark", appearance.value("sd_tint"))
         assertTrue("NB-sd-tint-dark" in appearance.storyBodyClasses().split(" "))
         assertFalse("Fresh overridden Poster must not look Modified", appearance.isModified(ReaderAppearanceArea.DETAIL))
@@ -1050,12 +1194,12 @@ class Test_ReaderAppearance {
         assertEquals("standard", appearance.currentStyle(ReaderAppearanceArea.DETAIL).name)
         assertEquals("none", appearance.value("sd_tint"))
 
-        // Magazine sm_image: overridden Broadsheet uses "top" when global Standard shows image ("right"),
+        // Magazine sm_image: auto-overridden Broadsheet uses "top" when global Standard shows image ("right"),
         // hides image when global sm_image_toggle is set to "none", and Quiet: Text only hides image until explicitly shown.
         ReaderAppearance.setActiveScope(feed42)
-        appearance.applyStyle("standard", ReaderAppearanceArea.MAGAZINE)
-        appearance.pinCurrentStyleToActiveFeed(ReaderAppearanceArea.MAGAZINE)
+        appearance.applyGlobalStyle("standard", ReaderAppearanceArea.MAGAZINE)
         appearance.applyStyle("broadsheet", ReaderAppearanceArea.MAGAZINE)
+        assertTrue(appearance.hasStyleOverride(ReaderAppearanceArea.MAGAZINE))
         assertEquals("top", appearance.value("sm_image"))
         appearance.set("sm_image_toggle", "none")
         assertEquals("none", appearance.value("sm_image"))

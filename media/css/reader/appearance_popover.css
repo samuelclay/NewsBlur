@@ -300,71 +300,239 @@ body:not(.NB-mobile) .NB-appearance-show-chip .NB-appearance-icon {
     height: 11px;
 }
 
-/* appearance_popover.css: Variant B inline scope toggle right on the STYLES header row
- * (views/appearance_popover.js attach). */
-.NB-appearance-scope-toggle {
-    display: inline-flex;
+/* appearance_popover.css: parallel fixed-height H4 scope bar (shared by View and Styles)
+ * and colored left accent spine wrapping Styles + Variant when overridden
+ * (views/appearance_popover.js fill_h4_bar, make_view_switcher, attach). */
+.NB-appearance-h4-bar {
+    display: flex;
     align-items: center;
-    gap: 2px;
-    padding: 2px;
-    border-radius: 999px;
-    background: var(--ap-chip);
-    letter-spacing: 0;
-    text-transform: none;
-    flex-shrink: 0;
+    justify-content: space-between;
+    gap: 5px 8px;
+    box-sizing: border-box;
+    min-height: 32px;
+    padding: 4px 8px 4px 9px;
+    border-radius: 8px;
+    border: 1px solid var(--ap-rule);
+    background: var(--ap-surface-soft);
+    color: var(--ap-meta);
+    font-size: 11.5px;
+    line-height: 1.25;
+    min-width: 0;
+    transition: background-color 0.14s ease-out, border-color 0.14s ease-out, color 0.14s ease-out;
 }
 
-.NB-appearance-scope-btn {
-    display: inline-block;
-    height: 20px;
+.NB-appearance-style-scope-bar {
+    margin-bottom: 7px;
+}
+
+.NB-appearance-h4-bar.NB-is-override {
+    flex-wrap: wrap;
+    background: color-mix(in srgb, var(--ap-scope-color, var(--ap-active)) 12%, var(--ap-surface));
+    border-color: color-mix(in srgb, var(--ap-scope-color, var(--ap-active)) 36%, transparent);
+    color: var(--ap-ink);
+}
+
+.NB-appearance-h4-source {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    max-width: 100%;
+    flex: 1 1 auto;
+    font-weight: 600;
+    color: var(--ap-ink);
+}
+
+.NB-appearance-h4-source-global {
+    font-weight: 500;
+    color: var(--ap-meta);
+}
+
+.NB-appearance-h4-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+}
+
+.NB-appearance-h4-favicon {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    object-fit: cover;
+    display: block;
+}
+
+.NB-appearance-h4-badge {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    background: var(--ap-scope-color, var(--ap-active));
+    color: #fff;
+    font-size: 9.5px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.NB-appearance-h4-icon {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
+}
+
+.NB-appearance-h4-icon .NB-appearance-icon {
+    width: 14px;
+    height: 14px;
+}
+
+.NB-appearance-h4-icon-folder,
+.NB-appearance-h4-icon-view {
+    color: var(--ap-scope-color, var(--ap-active));
+}
+
+.NB-appearance-h4-icon-globe {
+    color: var(--ap-meta);
+    opacity: 0.85;
+}
+
+.NB-appearance-h4-hint {
+    flex: none;
+    font-size: 10.5px;
+    font-weight: 500;
+    color: var(--ap-meta);
+    white-space: nowrap;
+}
+
+.NB-appearance-h4-actions {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-left: auto;
+}
+
+.NB-appearance-h4-promote {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
     padding: 0 8px;
     margin: 0;
-    border: 0;
-    border-radius: 999px;
-    background: transparent;
-    color: var(--ap-meta);
-    font: 600 10.5px/20px inherit;
+    border-radius: 6px;
+    border: 1px solid color-mix(in srgb, var(--ap-scope-color, var(--ap-active)) 36%, transparent);
+    background: var(--ap-surface);
+    color: var(--ap-ink);
+    font: 600 10.5px/1 inherit;
     letter-spacing: 0;
     text-transform: none;
     white-space: nowrap;
     cursor: pointer;
     user-select: none;
-    transition: background-color 0.12s ease-out, color 0.12s ease-out, box-shadow 0.12s ease-out;
+    transition: border-color 0.12s ease-out, color 0.12s ease-out, background-color 0.12s ease-out;
 }
 
-.NB-appearance-scope-local {
-    max-width: 130px;
-    overflow: hidden;
-    text-overflow: ellipsis;
+.NB-appearance-h4-promote:hover {
+    border-color: var(--ap-scope-color, var(--ap-active));
+    color: var(--ap-scope-color, var(--ap-active));
 }
 
-.NB-appearance-scope-btn:not(.NB-active):hover {
-    color: var(--ap-ink);
-}
-
-.NB-appearance-scope-btn:focus-visible {
+.NB-appearance-h4-promote:focus-visible {
     outline: 2px solid var(--ap-active);
     outline-offset: 1px;
 }
 
-.NB-appearance-scope-global.NB-active {
-    background: var(--ap-surface);
+.NB-appearance-h4-clear {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--ap-ink) 8%, transparent);
     color: var(--ap-ink);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
-    cursor: default;
+    font: 700 13px/1 inherit;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.12s ease-out, color 0.12s ease-out;
 }
 
-.NB-appearance-scope-local.NB-active {
-    background: var(--ap-active-fill);
-    color: var(--ap-active-ink);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
-    cursor: default;
+.NB-appearance-h4-clear:hover {
+    background: color-mix(in srgb, var(--ap-ink) 16%, transparent);
 }
 
-.NB-dark .NB-appearance-scope-global.NB-active {
+.NB-appearance-h4-clear:focus-visible {
+    outline: 2px solid var(--ap-active);
+    outline-offset: 1px;
+}
+
+/* Colored left accent spine wrapping ONLY Styles + Per-Style Variant when overridden. */
+.NB-appearance-styles-body {
+    border-left: 2.5px solid transparent;
+    padding-left: 0;
+    transition: padding-left 0.15s ease-out, border-color 0.15s ease-out;
+}
+
+.NB-appearance-styles-body.NB-is-override {
+    border-left-color: var(--ap-scope-color, var(--ap-active));
+    padding-left: 10px;
+}
+
+/* Subtle bottom indicator tick on the global default style chip (and variant pill) while overridden. */
+.NB-appearance-preset.NB-appearance-global-default:not(.NB-active),
+.NB-appearance-variant-pill.NB-appearance-global-default:not(.NB-active) {
+    box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--ap-ink) 32%, transparent);
+}
+
+.NB-dark .NB-appearance-h4-bar.NB-is-override {
+    background: color-mix(in srgb, var(--ap-scope-color, var(--ap-active)) 18%, rgba(255, 255, 255, 0.04));
+    border-color: color-mix(in srgb, var(--ap-scope-color, var(--ap-active)) 46%, transparent);
+}
+
+.NB-dark .NB-appearance-h4-icon-folder,
+.NB-dark .NB-appearance-h4-icon-view {
+    color: color-mix(in srgb, var(--ap-scope-color, var(--ap-active)) 82%, #ffffff);
+}
+
+.NB-dark .NB-appearance-styles-body.NB-is-override {
+    border-left-color: color-mix(in srgb, var(--ap-scope-color, var(--ap-active)) 82%, #ffffff);
+}
+
+.NB-dark .NB-appearance-h4-promote {
+    background: rgba(255, 255, 255, 0.09);
+    border-color: color-mix(in srgb, var(--ap-scope-color, var(--ap-active)) 44%, rgba(255, 255, 255, 0.14));
+    color: #eef0f4;
+}
+
+.NB-dark .NB-appearance-h4-promote:hover {
     background: rgba(255, 255, 255, 0.16);
-    color: #f0f0ee;
-    box-shadow: none;
+    border-color: color-mix(in srgb, var(--ap-scope-color, var(--ap-active)) 72%, #ffffff);
+    color: #ffffff;
+}
+
+.NB-dark .NB-appearance-h4-clear {
+    background: rgba(255, 255, 255, 0.12);
+    color: #eceae3;
+}
+
+.NB-dark .NB-appearance-h4-clear:hover {
+    background: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+}
+
+.NB-dark .NB-appearance-preset.NB-appearance-global-default:not(.NB-active),
+.NB-dark .NB-appearance-variant-pill.NB-appearance-global-default:not(.NB-active) {
+    box-shadow: inset 0 -2px 0 rgba(255, 255, 255, 0.36);
 }
 
 .NB-appearance-preset-group + .NB-appearance-preset-group {
@@ -1055,9 +1223,10 @@ body:not(.NB-mobile).NB-dark .NB-feeds-header-user .NB-appearance-trigger-feeds.
     max-height: none;
 }
 
-/* A row meant to wrap (the presets, the story's fonts, Buttons and Sharing chips) takes no part in that
- * measuring, apart from its name, which still counts toward the column of names. */
-.NB-appearance-measure .NB-appearance-control-wraps .NB-appearance-options {
+/* A row meant to wrap (the presets, the story's fonts, Buttons and Sharing chips) and the H4 scope
+ * bars take no part in fit_width measuring, so long feed titles never widen the popover. */
+.NB-appearance-measure .NB-appearance-control-wraps .NB-appearance-options,
+.NB-appearance-measure .NB-appearance-h4-bar {
     display: none;
 }
 
@@ -1160,116 +1329,6 @@ body:not(.NB-mobile).NB-dark .NB-feeds-header-user .NB-appearance-trigger-feeds.
     opacity: 1;
 }
 
-/* Per-feed/folder override caption and Preferences > Default layout link beneath View. */
-.NB-appearance-view-meta {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    font-size: 11px;
-    line-height: 16px;
-    color: var(--ap-meta);
-}
-
-.NB-appearance-view-scope {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    min-width: 0;
-}
-
-.NB-appearance-view-scope-text {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    max-width: 240px;
-}
-
-.NB-appearance-view-override {
-    padding: 1px 3px 1px 7px;
-    border-radius: 999px;
-    background: rgba(63, 111, 191, 0.11);
-    color: #2f5ca8;
-    font-weight: 600;
-}
-
-.NB-appearance-view-make-default {
-    flex: none;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: var(--ap-active, #3f6fbf);
-    font: 600 11px/16px inherit;
-    white-space: nowrap;
-    cursor: pointer;
-    text-decoration: underline;
-    text-decoration-color: color-mix(in srgb, var(--ap-active, #3f6fbf) 38%, transparent);
-    text-underline-offset: 2px;
-    transition: color 0.12s ease-out, text-decoration-color 0.12s ease-out;
-}
-
-.NB-appearance-view-make-default:hover {
-    text-decoration-color: currentColor;
-}
-
-.NB-appearance-view-make-default:focus-visible {
-    outline: 2px solid var(--ap-active, #3f6fbf);
-    outline-offset: 2px;
-    border-radius: 3px;
-}
-
-.NB-appearance-view-reset {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 16px;
-    height: 16px;
-    margin: 0;
-    padding: 0;
-    border: none;
-    border-radius: 50%;
-    background: transparent;
-    color: inherit;
-    font-size: 13px;
-    line-height: 1;
-    cursor: pointer;
-    opacity: 0.75;
-    transition: background-color 0.12s ease-out, opacity 0.12s ease-out;
-}
-
-.NB-appearance-view-reset:hover {
-    background: rgba(63, 111, 191, 0.18);
-    opacity: 1;
-}
-
-.NB-appearance-view-reset:focus-visible {
-    outline: 2px solid var(--ap-active, #3f6fbf);
-    outline-offset: 1px;
-}
-
-.NB-appearance-view-default-link {
-    flex: none;
-    color: var(--ap-meta);
-    font-weight: 500;
-    cursor: pointer;
-    text-decoration: underline;
-    text-decoration-color: rgba(128, 128, 128, 0.35);
-    text-underline-offset: 2px;
-    transition: color 0.12s ease-out, text-decoration-color 0.12s ease-out;
-}
-
-.NB-appearance-view-default-link:hover {
-    color: var(--ap-active, #3f6fbf);
-    text-decoration-color: currentColor;
-}
-
-.NB-appearance-view-default-link:focus-visible {
-    outline: 2px solid var(--ap-active, #3f6fbf);
-    outline-offset: 2px;
-    border-radius: 3px;
-}
-
 .NB-sepia .NB-appearance-view-switcher {
     background: var(--nb-sepia-0, #FAF5ED);
 }
@@ -1286,15 +1345,6 @@ body:not(.NB-mobile).NB-dark .NB-feeds-header-user .NB-appearance-trigger-feeds.
     background: #FFFAF2;
     color: #2D2318;
     box-shadow: 0 1px 2px rgba(60, 42, 18, 0.16);
-}
-
-.NB-sepia .NB-appearance-view-override {
-    background: rgba(139, 98, 42, 0.13);
-    color: #6e4a18;
-}
-
-.NB-sepia .NB-appearance-view-reset:hover {
-    background: rgba(139, 98, 42, 0.22);
 }
 
 .NB-dark .NB-appearance-view-switcher {
@@ -1323,19 +1373,6 @@ body:not(.NB-mobile).NB-dark .NB-feeds-header-user .NB-appearance-trigger-feeds.
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
 }
 
-.NB-dark .NB-appearance-view-override {
-    background: rgba(79, 134, 214, 0.22);
-    color: #9dc2f5;
-}
-
-.NB-dark .NB-appearance-view-reset:hover {
-    background: rgba(79, 134, 214, 0.34);
-}
-
-.NB-dark .NB-appearance-view-default-link:hover {
-    color: #9dc2f5;
-}
-
 /* appearance_popover.css: mobile web bottom sheet fit and phone-appropriate Grid columns. */
 body.NB-mobile .NB-appearance-popover {
     max-height: none;
@@ -1360,20 +1397,22 @@ body.NB-mobile .NB-appearance-view-option {
     font-size: 12px;
 }
 
-body.NB-mobile .NB-appearance-view-scope-text {
-    max-width: 190px;
+body.NB-mobile .NB-appearance-h4-bar {
+    min-height: 36px;
+    padding: 5px 9px;
+    font-size: 12px;
 }
 
-body.NB-mobile .NB-appearance-styles-head {
-    flex-wrap: wrap;
-    row-gap: 4px;
-}
-
-body.NB-mobile .NB-appearance-scope-btn {
-    height: 24px;
-    line-height: 24px;
+body.NB-mobile .NB-appearance-h4-promote {
+    height: 26px;
     padding: 0 9px;
     font-size: 11px;
+}
+
+body.NB-mobile .NB-appearance-h4-clear {
+    width: 24px;
+    height: 24px;
+    font-size: 14px;
 }
 
 body.NB-mobile .NB-appearance-control {

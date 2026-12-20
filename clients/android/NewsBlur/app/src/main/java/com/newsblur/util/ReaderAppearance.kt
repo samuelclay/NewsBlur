@@ -137,68 +137,125 @@ data class ReaderAppearancePresetFamily(
 )
 
 /** Active feed, folder, or meta-view scope for per-feed/folder style & view overrides. */
-data class ReaderAppearanceScope(
-    val feedId: String,
-    val name: String,
-    val kind: String,
-) {
-    companion object {
-        @JvmStatic
-        @JvmOverloads
-        fun fromFeedSet(
-            context: Context,
-            fs: FeedSet?,
-            dbHelper: BlurDatabaseHelper? = null,
-            fallbackName: String? = null,
-        ): ReaderAppearanceScope? {
-            if (fs == null) return null
-            val feedId = PrefsRepo.viewSettingsKey(fs) ?: return null
-            return when {
-                fs.singleFeed != null -> {
-                    val title =
-                        dbHelper?.getFeed(fs.singleFeed)?.title?.takeIf { it.isNotBlank() }
-                            ?: fallbackName?.takeIf { it.isNotBlank() }
-                            ?: fs.singleFeed
-                    ReaderAppearanceScope(feedId, title, KIND_FEED)
-                }
-                fs.multipleFeeds != null && fs.folderName != null -> {
-                    val name = FolderPath.leaf(fs.folderName).ifEmpty { fs.folderName }
-                    ReaderAppearanceScope(feedId, name, KIND_FOLDER)
-                }
-                fs.singleSocialFeed != null -> {
-                    val title =
-                        dbHelper?.getSocialFeed(fs.singleSocialFeed.key)?.feedTitle?.takeIf { it.isNotBlank() }
-                            ?: fs.singleSocialFeed.value?.takeIf { it.isNotBlank() }
-                            ?: fallbackName?.takeIf { it.isNotBlank() }
-                            ?: context.getString(R.string.all_shared_stories_title)
-                    ReaderAppearanceScope(feedId, title, KIND_FEED)
-                }
-                fs.isAllNormal -> ReaderAppearanceScope(feedId, context.getString(R.string.all_stories_title), KIND_VIEW)
-                fs.isInfrequent -> ReaderAppearanceScope(feedId, context.getString(R.string.infrequent_title), KIND_VIEW)
-                fs.isAllSocial -> ReaderAppearanceScope(feedId, context.getString(R.string.all_shared_stories_title), KIND_VIEW)
-                fs.isGlobalShared -> ReaderAppearanceScope(feedId, context.getString(R.string.global_shared_stories_title), KIND_VIEW)
-                fs.isAllRead -> ReaderAppearanceScope(feedId, context.getString(R.string.read_stories_title), KIND_VIEW)
-                fs.isAllSaved -> ReaderAppearanceScope(feedId, context.getString(R.string.saved_stories_title), KIND_VIEW)
-                fs.singleSavedTag != null -> ReaderAppearanceScope(feedId, fs.singleSavedTag, KIND_VIEW)
-                fs.isDailyBriefing -> ReaderAppearanceScope(feedId, context.getString(R.string.daily_briefing_title), KIND_VIEW)
-                fs.isTrending -> {
-                    val titleRes =
-                        when {
-                            fs.isLongReads -> R.string.long_reads_title
-                            fs.isGoodReads -> R.string.good_reads_title
-                            else -> R.string.widely_read_stories_title
-                        }
-                    ReaderAppearanceScope(feedId, context.getString(titleRes), KIND_VIEW)
-                }
-                else -> null
-            }
-        }
+data class ReaderAppearanceScope
+    @JvmOverloads
+    constructor(
+        val feedId: String,
+        val name: String,
+        val kind: String,
+        val accentColorHex: String? = null,
+        val faviconUrl: String? = null,
+    ) {
+        /** Resolved "#RRGGBB" accent color: feed's own color when valid, green for special views, else NewsBlur blue. */
+        fun resolvedAccentColorHex(): String =
+            normalizeAccentColorHex(accentColorHex)
+                ?: if (kind == KIND_VIEW) DEFAULT_VIEW_ACCENT_HEX else DEFAULT_FEED_ACCENT_HEX
 
-        const val KIND_FEED = "feed"
-        const val KIND_FOLDER = "folder"
-        const val KIND_VIEW = "view"
+        companion object {
+            /** Normalizes a hex color (with or without leading '#') to "#RRGGBB", or null when blank/invalid. */
+            @JvmStatic
+            fun normalizeAccentColorHex(raw: String?): String? {
+                val cleaned =
+                    raw
+                        ?.trim()
+                        ?.removePrefix("#")
+                        ?.takeIf { it.length == 6 && !it.equals("null", ignoreCase = true) }
+                        ?: return null
+                val parsed = cleaned.toIntOrNull(16) ?: return null
+                if (parsed < 0) return null
+                return "#${cleaned.uppercase()}"
+            }
+
+            @JvmStatic
+            @JvmOverloads
+            fun fromFeedSet(
+                context: Context,
+                fs: FeedSet?,
+                dbHelper: BlurDatabaseHelper? = null,
+                fallbackName: String? = null,
+                fallbackAccentColorHex: String? = null,
+                fallbackFaviconUrl: String? = null,
+            ): ReaderAppearanceScope? {
+                if (fs == null) return null
+                val feedId = PrefsRepo.viewSettingsKey(fs) ?: return null
+                return when {
+                    fs.singleFeed != null -> {
+                        val feed = dbHelper?.getFeed(fs.singleFeed)
+                        val title =
+                            feed?.title?.takeIf { it.isNotBlank() }
+                                ?: fallbackName?.takeIf { it.isNotBlank() }
+                                ?: fs.singleFeed
+                        val accent =
+                            normalizeAccentColorHex(feed?.faviconColor)
+                                ?: normalizeAccentColorHex(fallbackAccentColorHex)
+                                ?: DEFAULT_FEED_ACCENT_HEX
+                        val favicon =
+                            feed?.faviconUrl?.takeIf { it.isNotBlank() }
+                                ?: fallbackFaviconUrl?.takeIf { it.isNotBlank() }
+                        ReaderAppearanceScope(feedId, title, KIND_FEED, accent, favicon)
+                    }
+                    fs.multipleFeeds != null && fs.folderName != null -> {
+                        val name = FolderPath.leaf(fs.folderName).ifEmpty { fs.folderName }
+                        ReaderAppearanceScope(feedId, name, KIND_FOLDER, DEFAULT_FEED_ACCENT_HEX, null)
+                    }
+                    fs.singleSocialFeed != null -> {
+                        val socialFeed = dbHelper?.getSocialFeed(fs.singleSocialFeed.key)
+                        val title =
+                            socialFeed?.feedTitle?.takeIf { it.isNotBlank() }
+                                ?: fs.singleSocialFeed.value?.takeIf { it.isNotBlank() }
+                                ?: fallbackName?.takeIf { it.isNotBlank() }
+                                ?: context.getString(R.string.all_shared_stories_title)
+                        val photo =
+                            socialFeed?.photoUrl?.takeIf { it.isNotBlank() }
+                                ?: fallbackFaviconUrl?.takeIf { it.isNotBlank() }
+                        ReaderAppearanceScope(feedId, title, KIND_FEED, DEFAULT_FEED_ACCENT_HEX, photo)
+                    }
+                    fs.isAllNormal ->
+                        ReaderAppearanceScope(feedId, context.getString(R.string.all_stories_title), KIND_VIEW, DEFAULT_VIEW_ACCENT_HEX)
+                    fs.isInfrequent ->
+                        ReaderAppearanceScope(feedId, context.getString(R.string.infrequent_title), KIND_VIEW, DEFAULT_VIEW_ACCENT_HEX)
+                    fs.isAllSocial ->
+                        ReaderAppearanceScope(
+                            feedId,
+                            context.getString(R.string.all_shared_stories_title),
+                            KIND_VIEW,
+                            DEFAULT_VIEW_ACCENT_HEX,
+                        )
+                    fs.isGlobalShared ->
+                        ReaderAppearanceScope(
+                            feedId,
+                            context.getString(R.string.global_shared_stories_title),
+                            KIND_VIEW,
+                            DEFAULT_VIEW_ACCENT_HEX,
+                        )
+                    fs.isAllRead ->
+                        ReaderAppearanceScope(feedId, context.getString(R.string.read_stories_title), KIND_VIEW, DEFAULT_VIEW_ACCENT_HEX)
+                    fs.isAllSaved ->
+                        ReaderAppearanceScope(feedId, context.getString(R.string.saved_stories_title), KIND_VIEW, DEFAULT_VIEW_ACCENT_HEX)
+                    fs.singleSavedTag != null ->
+                        ReaderAppearanceScope(feedId, fs.singleSavedTag, KIND_VIEW, DEFAULT_VIEW_ACCENT_HEX)
+                    fs.isDailyBriefing ->
+                        ReaderAppearanceScope(feedId, context.getString(R.string.daily_briefing_title), KIND_VIEW, DEFAULT_VIEW_ACCENT_HEX)
+                    fs.isTrending -> {
+                        val titleRes =
+                            when {
+                                fs.isLongReads -> R.string.long_reads_title
+                                fs.isGoodReads -> R.string.good_reads_title
+                                else -> R.string.widely_read_stories_title
+                            }
+                        ReaderAppearanceScope(feedId, context.getString(titleRes), KIND_VIEW, DEFAULT_VIEW_ACCENT_HEX)
+                    }
+                    else -> null
+                }
+            }
+
+            const val KIND_FEED = "feed"
+            const val KIND_FOLDER = "folder"
+            const val KIND_VIEW = "view"
+            const val DEFAULT_FEED_ACCENT_HEX = "#4C73D6"
+            const val DEFAULT_VIEW_ACCENT_HEX = "#3B8A66"
+        }
     }
-}
 
 /** Resolved per-feed/folder style and variant override stored in view_settings. */
 data class ReaderStyleOverride(
@@ -839,19 +896,6 @@ class ReaderAppearance(
         feedId: String? = activeScope?.feedId,
     ): Boolean = styleOverride(area, feedId) != null
 
-    /** Pins the current resolved Style + Variant for [area] to [activeScope] without altering global prefs. */
-    fun pinCurrentStyleToActiveFeed(area: ReaderAppearanceArea): Boolean {
-        if (area == ReaderAppearanceArea.FEEDS) return false
-        val feedId = activeScope?.feedId ?: return false
-        val style = currentStyle(area)
-        val variant = currentVariant(area)
-        writeStyleOverride(feedId, area, style.name, variant.id)
-        PrefsRepo.markViewSettingsWrite()
-        styleOverrideSync?.onSaveStyleOverride(feedId, area, style.name, variant.id)
-        notifyChanged(null)
-        return true
-    }
-
     /** Removes the per-feed/folder style override for [area] on [activeScope] so it inherits global again. */
     fun clearStyleOverrideForActiveFeed(area: ReaderAppearanceArea): Boolean {
         if (area == ReaderAppearanceArea.FEEDS) return false
@@ -861,6 +905,44 @@ class ReaderAppearance(
         styleOverrideSync?.onClearStyleOverride(feedId, area)
         notifyChanged(null)
         return true
+    }
+
+    /**
+     * Promotes the active resolved Style + Variant for [area] to the global default and clears the
+     * active feed/folder's override (locally + server sync) without disturbing other feeds' overrides.
+     */
+    fun promoteStyleToGlobalDefault(area: ReaderAppearanceArea) {
+        val style = currentStyle(area)
+        val variant = currentVariant(area)
+        writeGlobalStyleBaseline(area, style, variant)
+        val feedId = activeScope?.feedId
+        if (area != ReaderAppearanceArea.FEEDS && feedId != null && hasStyleOverride(area, feedId)) {
+            removeStyleOverride(feedId, area)
+            PrefsRepo.markViewSettingsWrite()
+            styleOverrideSync?.onClearStyleOverride(feedId, area)
+        }
+        notifyChanged(null)
+    }
+
+    /** Writes [name] + [variantId] directly to global prefs for [area], even when [activeScope] is set. */
+    fun applyGlobalStyle(
+        name: String,
+        area: ReaderAppearanceArea,
+        variantId: String? = null,
+    ) {
+        val (style, variant) = resolveStyleAndVariant(area, name, variantId)
+        writeGlobalStyleBaseline(area, style, variant)
+        notifyChanged(null)
+    }
+
+    private fun writeGlobalStyleBaseline(
+        area: ReaderAppearanceArea,
+        style: ReaderAppearancePreset,
+        variant: ReaderStyleVariant,
+    ) {
+        clearPinnedCustomizeKeys(area)
+        val baseline = styleBaseline(area, style, variant)
+        baseline.forEach { (k, v) -> write(k, v) }
     }
 
     /** The active Style for [area] (override if active for this feed/folder, else global). Always non-null. */
@@ -908,7 +990,11 @@ class ReaderAppearance(
         return context.getString(R.string.reader_style_menu_row, styleTitle)
     }
 
-    /** Applies a Style (including legacy aliases) to the active feed override when scoped, or globally otherwise. */
+    /**
+     * Applies a Style (including legacy aliases). When [activeScope] is set on TITLES, MAGAZINE,
+     * GRID, or DETAIL, automatically saves a per-feed/folder override — or clears it when returning
+     * to the global Style + Variant — without mutating global prefs.
+     */
     fun applyStyle(
         name: String,
         area: ReaderAppearanceArea,
@@ -916,16 +1002,22 @@ class ReaderAppearance(
     ) {
         val (style, variant) = resolveStyleAndVariant(area, name, variantId)
         val feedId = activeScope?.feedId
-        if (area != ReaderAppearanceArea.FEEDS && feedId != null && hasStyleOverride(area, feedId)) {
-            writeStyleOverride(feedId, area, style.name, variant.id)
-            PrefsRepo.markViewSettingsWrite()
-            styleOverrideSync?.onSaveStyleOverride(feedId, area, style.name, variant.id)
-            notifyChanged(null)
+        if (area != ReaderAppearanceArea.FEEDS && feedId != null) {
+            val gStyle = globalStyle(area)
+            val gVariant = globalVariant(area)
+            if (style.name == gStyle.name && variant.id == gVariant.id) {
+                if (hasStyleOverride(area, feedId)) {
+                    clearStyleOverrideForActiveFeed(area)
+                }
+            } else {
+                writeStyleOverride(feedId, area, style.name, variant.id)
+                PrefsRepo.markViewSettingsWrite()
+                styleOverrideSync?.onSaveStyleOverride(feedId, area, style.name, variant.id)
+                notifyChanged(null)
+            }
             return
         }
-        clearPinnedCustomizeKeys(area)
-        val baseline = styleBaseline(area, style, variant)
-        baseline.forEach { (k, v) -> write(k, v) }
+        writeGlobalStyleBaseline(area, style, variant)
         notifyChanged(null)
     }
 
@@ -934,7 +1026,11 @@ class ReaderAppearance(
         area: ReaderAppearanceArea,
     ) = applyStyle(name, area)
 
-    /** Switches the active Style's Variant without marking the Style as modified (scoped when overridden). */
+    /**
+     * Switches the active Style's Variant without marking the Style as modified. When [activeScope]
+     * is set on TITLES, MAGAZINE, GRID, or DETAIL, automatically saves a per-feed/folder override
+     * — or clears it when returning to the global Style + Variant — without mutating global prefs.
+     */
     fun applyVariant(
         variantId: String,
         area: ReaderAppearanceArea,
@@ -942,11 +1038,19 @@ class ReaderAppearance(
         val style = currentStyle(area)
         val target = style.variants.firstOrNull { it.id == variantId } ?: style.variants.first()
         val feedId = activeScope?.feedId
-        if (area != ReaderAppearanceArea.FEEDS && feedId != null && hasStyleOverride(area, feedId)) {
-            writeStyleOverride(feedId, area, style.name, target.id)
-            PrefsRepo.markViewSettingsWrite()
-            styleOverrideSync?.onSaveStyleOverride(feedId, area, style.name, target.id)
-            notifyChanged(null)
+        if (area != ReaderAppearanceArea.FEEDS && feedId != null) {
+            val gStyle = globalStyle(area)
+            val gVariant = globalVariant(area)
+            if (style.name == gStyle.name && target.id == gVariant.id) {
+                if (hasStyleOverride(area, feedId)) {
+                    clearStyleOverrideForActiveFeed(area)
+                }
+            } else {
+                writeStyleOverride(feedId, area, style.name, target.id)
+                PrefsRepo.markViewSettingsWrite()
+                styleOverrideSync?.onSaveStyleOverride(feedId, area, style.name, target.id)
+                notifyChanged(null)
+            }
             return
         }
         val prev = globalVariant(area)

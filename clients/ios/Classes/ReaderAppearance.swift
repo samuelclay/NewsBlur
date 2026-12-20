@@ -118,14 +118,56 @@ typealias ReaderAppearanceStyle = ReaderAppearancePreset
 
 /// Active feed, folder, or special view scope for per-feed/folder style and layout overrides.
 struct ReaderAppearanceScope: Equatable {
+    static let defaultFeedAccentHex = "#4C73D6"
+    static let defaultFolderAccentHex = "#4C73D6"
+    static let defaultViewAccentHex = "#3B8A66"
+
     let feedId: String
     let name: String
     let kind: String // "feed", "folder", or "view"
+    let accentHex: String?
+    let rawFeedId: String?
+
+    init(feedId: String,
+         name: String,
+         kind: String,
+         accentHex: String? = nil,
+         rawFeedId: String? = nil) {
+        self.feedId = feedId
+        self.name = name
+        self.kind = kind
+        self.accentHex = accentHex
+        self.rawFeedId = rawFeedId
+    }
+
+    /// Normalizes a 6-digit hex color string (with or without leading `#`) to `#RRGGBB`, or `nil` if invalid.
+    static func normalizedHex(_ raw: Any?) -> String? {
+        guard let str = raw as? String else { return nil }
+        var trimmed = str.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.hasPrefix("#") {
+            trimmed.removeFirst()
+        }
+        guard trimmed.count == 6, UInt32(trimmed, radix: 16) != nil else { return nil }
+        return "#\(trimmed.uppercased())"
+    }
+
+    static func defaultAccentHex(forKind kind: String) -> String {
+        switch kind {
+        case "view": return defaultViewAccentHex
+        case "folder": return defaultFolderAccentHex
+        default: return defaultFeedAccentHex
+        }
+    }
+
+    var resolvedAccentHex: String {
+        Self.normalizedHex(accentHex) ?? Self.defaultAccentHex(forKind: kind)
+    }
 }
 
 extension StoriesCollection {
-    /// Canonical `view_settings` feed_id, crisp display name, and kind ("feed", "folder", or "view"),
-    /// matching Web & Android identically. Returns `nil` for Dashboard or when no feed/folder is active.
+    /// Canonical `view_settings` feed_id, crisp display name, kind ("feed", "folder", or "view"),
+    /// accent color hex, and raw feed ID (for favicon lookup), matching Web & Android identically.
+    /// Returns `nil` for Dashboard or when no feed/folder is active.
     var readerAppearanceScope: ReaderAppearanceScope? {
         if isDashboard || activeFolder == "dashboard" || appDelegate?.detailViewController?.storyTitlesInDashboard == true {
             return nil
@@ -139,56 +181,70 @@ extension StoriesCollection {
         if isSavedView || folder == "saved_stories" {
             let tag = activeSavedStoryTag?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
             if !tag.isEmpty {
-                return ReaderAppearanceScope(feedId: "starred:\(tag)", name: tag, kind: "view")
+                return ReaderAppearanceScope(feedId: "starred:\(tag)", name: tag, kind: "view",
+                                             accentHex: ReaderAppearanceScope.defaultViewAccentHex)
             }
             if let feedDict = activeFeed {
                 let feedTag = (feedDict["tag"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
                 if !feedTag.isEmpty {
-                    return ReaderAppearanceScope(feedId: "starred:\(feedTag)", name: feedTag, kind: "view")
+                    return ReaderAppearanceScope(feedId: "starred:\(feedTag)", name: feedTag, kind: "view",
+                                                 accentHex: ReaderAppearanceScope.defaultViewAccentHex)
                 }
                 if let rawId = feedDict["id"].map({ "\($0)" }), rawId.hasPrefix("saved:") {
                     let stripped = String(rawId.dropFirst("saved:".count)).trimmingCharacters(in: .whitespacesAndNewlines)
                     if !stripped.isEmpty {
-                        return ReaderAppearanceScope(feedId: "starred:\(stripped)", name: stripped, kind: "view")
+                        return ReaderAppearanceScope(feedId: "starred:\(stripped)", name: stripped, kind: "view",
+                                                     accentHex: ReaderAppearanceScope.defaultViewAccentHex)
                     }
                 }
             }
-            return ReaderAppearanceScope(feedId: "starred", name: NBLocalization.text("Saved"), kind: "view")
+            return ReaderAppearanceScope(feedId: "starred", name: NBLocalization.text("Saved"), kind: "view",
+                                         accentHex: ReaderAppearanceScope.defaultViewAccentHex)
         }
 
         if isReadView || folder == "read_stories" {
-            return ReaderAppearanceScope(feedId: "read", name: NBLocalization.text("Read"), kind: "view")
+            return ReaderAppearanceScope(feedId: "read", name: NBLocalization.text("Read"), kind: "view",
+                                         accentHex: ReaderAppearanceScope.defaultViewAccentHex)
         }
 
         if isDailyBriefing || folder == "daily_briefing" {
-            return ReaderAppearanceScope(feedId: "river:daily-briefing", name: NBLocalization.text("Briefing"), kind: "view")
+            return ReaderAppearanceScope(feedId: "river:daily-briefing", name: NBLocalization.text("Briefing"), kind: "view",
+                                         accentHex: ReaderAppearanceScope.defaultViewAccentHex)
         }
 
         if isTrending || folder.hasPrefix("trending:") {
             let canonical = folder.hasPrefix("trending:") ? folder : "trending:\(folder)"
-            return ReaderAppearanceScope(feedId: canonical, name: NBLocalization.text("Trending"), kind: "view")
+            return ReaderAppearanceScope(feedId: canonical, name: NBLocalization.text("Trending"), kind: "view",
+                                         accentHex: ReaderAppearanceScope.defaultViewAccentHex)
         }
 
         if isRiverView || isSocialRiverView || (activeFeed == nil && !folder.isEmpty) {
             switch folder {
             case "everything":
-                return ReaderAppearanceScope(feedId: "river:", name: NBLocalization.text("All Stories"), kind: "view")
+                return ReaderAppearanceScope(feedId: "river:", name: NBLocalization.text("All Stories"), kind: "view",
+                                             accentHex: ReaderAppearanceScope.defaultViewAccentHex)
             case "infrequent":
-                return ReaderAppearanceScope(feedId: "river:infrequent", name: NBLocalization.text("Infrequent"), kind: "view")
+                return ReaderAppearanceScope(feedId: "river:infrequent", name: NBLocalization.text("Infrequent"), kind: "view",
+                                             accentHex: ReaderAppearanceScope.defaultViewAccentHex)
             case "river_blurblogs":
-                return ReaderAppearanceScope(feedId: "river:blurblogs", name: NBLocalization.text("Shared"), kind: "view")
+                return ReaderAppearanceScope(feedId: "river:blurblogs", name: NBLocalization.text("Shared"), kind: "view",
+                                             accentHex: ReaderAppearanceScope.defaultViewAccentHex)
             case "river_global":
-                return ReaderAppearanceScope(feedId: "river:global", name: NBLocalization.text("Global"), kind: "view")
+                return ReaderAppearanceScope(feedId: "river:global", name: NBLocalization.text("Global"), kind: "view",
+                                             accentHex: ReaderAppearanceScope.defaultViewAccentHex)
             case "widget_stories":
-                return ReaderAppearanceScope(feedId: "river:widget_stories", name: NBLocalization.text("Widget Stories"), kind: "view")
+                return ReaderAppearanceScope(feedId: "river:widget_stories", name: NBLocalization.text("Widget Stories"), kind: "view",
+                                             accentHex: ReaderAppearanceScope.defaultViewAccentHex)
             case "notifications":
-                return ReaderAppearanceScope(feedId: "river:notifications", name: NBLocalization.text("Notifications"), kind: "view")
+                return ReaderAppearanceScope(feedId: "river:notifications", name: NBLocalization.text("Notifications"), kind: "view",
+                                             accentHex: ReaderAppearanceScope.defaultViewAccentHex)
             case "":
                 return nil
             default:
                 let leaf = folder.components(separatedBy: " ▸ ").last?.trimmingCharacters(in: .whitespacesAndNewlines) ?? folder
                 guard !leaf.isEmpty else { return nil }
-                return ReaderAppearanceScope(feedId: "river:\(leaf)", name: leaf, kind: "folder")
+                return ReaderAppearanceScope(feedId: "river:\(leaf)", name: leaf, kind: "folder",
+                                             accentHex: ReaderAppearanceScope.defaultFolderAccentHex)
             }
         }
 
@@ -199,7 +255,9 @@ extension StoriesCollection {
             let canonical = cleanedId.hasPrefix("social:") ? cleanedId : "social:\(cleanedId)"
             let rawName = (feedDict["feed_title"] as? String) ?? (feedDict["username"] as? String) ?? ""
             let name = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
-            return ReaderAppearanceScope(feedId: canonical, name: name.isEmpty ? NBLocalization.text("Shared") : name, kind: "feed")
+            let accent = ReaderAppearanceScope.normalizedHex(feedDict["favicon_color"]) ?? ReaderAppearanceScope.defaultFeedAccentHex
+            return ReaderAppearanceScope(feedId: canonical, name: name.isEmpty ? NBLocalization.text("Shared") : name, kind: "feed",
+                                         accentHex: accent)
         }
 
         if let feedDict = activeFeed {
@@ -209,18 +267,30 @@ extension StoriesCollection {
             if cleanedId.hasPrefix("saved:") {
                 let tag = ((feedDict["tag"] as? String) ?? String(cleanedId.dropFirst("saved:".count))).trimmingCharacters(in: .whitespacesAndNewlines)
                 if !tag.isEmpty {
-                    return ReaderAppearanceScope(feedId: "starred:\(tag)", name: tag, kind: "view")
+                    return ReaderAppearanceScope(feedId: "starred:\(tag)", name: tag, kind: "view",
+                                                 accentHex: ReaderAppearanceScope.defaultViewAccentHex)
                 }
-                return ReaderAppearanceScope(feedId: "starred", name: NBLocalization.text("Saved"), kind: "view")
+                return ReaderAppearanceScope(feedId: "starred", name: NBLocalization.text("Saved"), kind: "view",
+                                             accentHex: ReaderAppearanceScope.defaultViewAccentHex)
             }
             if cleanedId.hasPrefix("social:") {
                 let rawName = (feedDict["feed_title"] as? String) ?? (feedDict["username"] as? String) ?? ""
                 let name = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
-                return ReaderAppearanceScope(feedId: cleanedId, name: name.isEmpty ? NBLocalization.text("Shared") : name, kind: "feed")
+                let accent = ReaderAppearanceScope.normalizedHex(feedDict["favicon_color"]) ?? ReaderAppearanceScope.defaultFeedAccentHex
+                return ReaderAppearanceScope(feedId: cleanedId, name: name.isEmpty ? NBLocalization.text("Shared") : name, kind: "feed",
+                                             accentHex: accent)
             }
             let rawName = (feedDict["feed_title"] as? String) ?? ""
             let name = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
-            return ReaderAppearanceScope(feedId: cleanedId, name: name.isEmpty ? NBLocalization.text("Feed") : name, kind: "feed")
+            let fallbackFeedColor = (appDelegate?.dictFeeds?[cleanedId] as? [AnyHashable: Any])?["favicon_color"]
+            let accent = ReaderAppearanceScope.normalizedHex(feedDict["favicon_color"])
+                ?? ReaderAppearanceScope.normalizedHex(fallbackFeedColor)
+                ?? ReaderAppearanceScope.defaultFeedAccentHex
+            return ReaderAppearanceScope(feedId: cleanedId,
+                                         name: name.isEmpty ? NBLocalization.text("Feed") : name,
+                                         kind: "feed",
+                                         accentHex: accent,
+                                         rawFeedId: cleanedId)
         }
 
         return nil
@@ -459,21 +529,7 @@ class ReaderAppearance: NSObject {
     }
 
     /// Updates the cached active scope directly, invalidating appearance caches and notifying observers when changed.
-    @objc(syncActiveScopeWithFeedId:name:kind:)
-    static func syncActiveScope(feedId: String?, name: String?, kind: String?) {
-        let newScope: ReaderAppearanceScope?
-        if let feedId = feedId?.trimmingCharacters(in: .whitespacesAndNewlines), !feedId.isEmpty {
-            let cleanName = name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            let cleanKind = kind?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "view"
-            newScope = ReaderAppearanceScope(
-                feedId: feedId,
-                name: cleanName.isEmpty ? feedId : cleanName,
-                kind: cleanKind.isEmpty ? "view" : cleanKind
-            )
-        } else {
-            newScope = nil
-        }
-
+    static func syncActiveScope(_ newScope: ReaderAppearanceScope?) {
         cacheLock.lock()
         let scopeChanged = _cachedActiveScope != newScope
         if scopeChanged {
@@ -487,11 +543,33 @@ class ReaderAppearance: NSObject {
         flushPendingScopeNotifications()
     }
 
+    @objc(syncActiveScopeWithFeedId:name:kind:)
+    static func syncActiveScope(feedId: String?, name: String?, kind: String?) {
+        let newScope: ReaderAppearanceScope?
+        if let feedId = feedId?.trimmingCharacters(in: .whitespacesAndNewlines), !feedId.isEmpty {
+            let cleanName = name?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            let cleanKind = kind?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "view"
+            let resolvedKind = cleanKind.isEmpty ? "view" : cleanKind
+            let isNormalFeed = resolvedKind == "feed" && !feedId.hasPrefix("social:")
+            newScope = ReaderAppearanceScope(
+                feedId: feedId,
+                name: cleanName.isEmpty ? feedId : cleanName,
+                kind: resolvedKind,
+                accentHex: ReaderAppearanceScope.defaultAccentHex(forKind: resolvedKind),
+                rawFeedId: isNormalFeed ? feedId : nil
+            )
+        } else {
+            newScope = nil
+        }
+
+        syncActiveScope(newScope)
+    }
+
     /// Reads the live `NewsBlurAppDelegate.shared.storiesCollection` scope and syncs it thread-safely.
     @objc static func refreshActiveScope() {
         let work = {
             let scope = NewsBlurAppDelegate.shared()?.storiesCollection?.readerAppearanceScope
-            syncActiveScope(feedId: scope?.feedId, name: scope?.name, kind: scope?.kind)
+            syncActiveScope(scope)
         }
         if Thread.isMainThread {
             work()
@@ -1216,6 +1294,7 @@ class ReaderAppearance: NSObject {
 
         NotificationCenter.default.post(name: didChangeNotification, object: styleKey(for: area))
         shareWithWidget()
+        refreshTriggersIfMainThread()
     }
 
     static func clearStyleOverride(for area: ReaderAppearanceArea, feedId: String) {
@@ -1230,6 +1309,8 @@ class ReaderAppearance: NSObject {
                 map[feedId] = entry
             }
             persistViewSettings(map)
+        } else {
+            invalidateCache()
         }
 
         let session = beginViewSettingWrite(feedId: feedId, group: spec.clearType)
@@ -1250,22 +1331,22 @@ class ReaderAppearance: NSObject {
 
         NotificationCenter.default.post(name: didChangeNotification, object: styleKey(for: area))
         shareWithWidget()
+        refreshTriggersIfMainThread()
     }
 
-    /// Pins the currently active Style + Variant of `area` to `activeScope` (`Just <Name>`).
-    static func pinCurrentStyleToActiveFeed(area: ReaderAppearanceArea) {
-        guard area != .feeds, let feedId = activeScope?.feedId else { return }
-        if hasStyleOverride(for: area, feedId: feedId) { return }
-        let style = currentStyle(for: area)
-        let variant = currentVariant(for: area)
-        setStyleOverride(style: style.name, variant: variant.id, for: area, feedId: feedId)
-    }
-
-    /// Clears `activeScope`'s style override for `area` (`All <Scope>`), reverting to global style.
+    /// Clears `activeScope`'s style override for `area`, reverting to global style.
     static func clearStyleOverrideForActiveFeed(area: ReaderAppearanceArea) {
         guard area != .feeds, let feedId = activeScope?.feedId else { return }
         guard hasStyleOverride(for: area, feedId: feedId) else { return }
         clearStyleOverride(for: area, feedId: feedId)
+    }
+
+    private static func refreshTriggersIfMainThread() {
+        if Thread.isMainThread {
+            MainActor.assumeIsolated {
+                ReaderStyleButton.refreshValues()
+            }
+        }
     }
 
     private static func cachedFont(named name: String, size: CGFloat, fallbackWeight: UIFont.Weight) -> UIFont {
@@ -1520,7 +1601,13 @@ class ReaderAppearance: NSObject {
         if let area = areaForStyleKey(key) {
             let resolved = resolveStyleAndVariant(area: area, rawStyle: newValue, rawVariant: nil)
             if area != .feeds, hasStyleOverride(for: area), let feedId = activeScope?.feedId {
-                setStyleOverride(style: resolved.style.name, variant: resolved.variant.id, for: area, feedId: feedId)
+                let gStyle = globalStyle(for: area)
+                let gVariant = globalVariant(for: area)
+                if resolved.style.name == gStyle.name && resolved.variant.id == gVariant.id {
+                    clearStyleOverrideForActiveFeed(area: area)
+                } else {
+                    setStyleOverride(style: resolved.style.name, variant: resolved.variant.id, for: area, feedId: feedId)
+                }
                 return
             }
             if key == "fl_list" {
@@ -3066,38 +3153,68 @@ class ReaderAppearance: NSObject {
         currentStyle(for: area).title
     }
 
-    @objc(applyPresetNamed:area:)
-    static func applyPreset(named name: String, area: ReaderAppearanceArea) {
-        applyStyle(named: name, area: area, variantId: nil)
-    }
-
-    static func applyStyle(named name: String, area: ReaderAppearanceArea, variantId: String? = nil) {
-        let resolved = resolveStyleAndVariant(area: area, rawStyle: name, rawVariant: variantId)
-        if area != .feeds, hasStyleOverride(for: area), let feedId = activeScope?.feedId {
-            setStyleOverride(style: resolved.style.name, variant: resolved.variant.id, for: area, feedId: feedId)
-            return
-        }
+    private static func writeGlobalStyleBaseline(style: ReaderAppearancePreset,
+                                                 variant: ReaderStyleVariant,
+                                                 area: ReaderAppearanceArea) {
         clearPinnedCustomizeKeys(for: area)
-        let baseline = styleBaseline(for: area, style: resolved.style, variant: resolved.variant)
+        let baseline = styleBaseline(for: area, style: style, variant: variant)
         if area == .feeds { pinInherited(for: feedSpacingKey) }
         for key in presetKeys(for: area) {
             if let val = baseline[key] {
                 defaults.set(val, forKey: key)
             }
         }
+    }
+
+    /// Writes a Style + Variant directly to global `UserDefaults` without creating or mutating per-feed overrides.
+    static func applyGlobalStyle(named name: String, area: ReaderAppearanceArea, variantId: String? = nil) {
+        let resolved = resolveStyleAndVariant(area: area, rawStyle: name, rawVariant: variantId)
+        writeGlobalStyleBaseline(style: resolved.style, variant: resolved.variant, area: area)
         invalidateCache()
         NotificationCenter.default.post(name: didChangeNotification, object: nil)
         shareWithWidget()
+        refreshTriggersIfMainThread()
     }
 
-    /// Switches per-style Variant without marking the Style as modified (updates variant-owned keys cleanly).
+    @objc(applyPresetNamed:area:)
+    static func applyPreset(named name: String, area: ReaderAppearanceArea) {
+        applyStyle(named: name, area: area, variantId: nil)
+    }
+
+    /// Applies a Style (and optional Variant). When viewing a feed/folder/view (`activeScope != nil`) on an
+    /// overridable area (`.titles`, `.magazine`, `.grid`, `.detail`), automatically saves a per-feed/folder
+    /// override when differing from global, or clears the override when returning to global — never mutating
+    /// global `UserDefaults`. When unscoped or on `.feeds`, edits global `UserDefaults` directly.
+    static func applyStyle(named name: String, area: ReaderAppearanceArea, variantId: String? = nil) {
+        let resolved = resolveStyleAndVariant(area: area, rawStyle: name, rawVariant: variantId)
+        if area != .feeds, let feedId = activeScope?.feedId {
+            let gStyle = globalStyle(for: area)
+            let gVariant = globalVariant(for: area)
+            if resolved.style.name == gStyle.name && resolved.variant.id == gVariant.id {
+                clearStyleOverrideForActiveFeed(area: area)
+            } else {
+                setStyleOverride(style: resolved.style.name, variant: resolved.variant.id, for: area, feedId: feedId)
+            }
+            return
+        }
+        applyGlobalStyle(named: resolved.style.name, area: area, variantId: resolved.variant.id)
+    }
+
+    /// Switches per-style Variant without marking the Style as modified. When scoped on an overridable area,
+    /// automatically saves or clears the active feed/folder's override without mutating global `UserDefaults`.
     static func applyVariant(_ variantId: String, area: ReaderAppearanceArea) {
         let style = currentStyle(for: area)
         let oldVariant = currentVariant(for: area)
         guard let newVariant = style.variants.first(where: { $0.id == variantId }),
               newVariant.id != oldVariant.id else { return }
-        if area != .feeds, hasStyleOverride(for: area), let feedId = activeScope?.feedId {
-            setStyleOverride(style: style.name, variant: newVariant.id, for: area, feedId: feedId)
+        if area != .feeds, let feedId = activeScope?.feedId {
+            let gStyle = globalStyle(for: area)
+            let gVariant = globalVariant(for: area)
+            if style.name == gStyle.name && newVariant.id == gVariant.id {
+                clearStyleOverrideForActiveFeed(area: area)
+            } else {
+                setStyleOverride(style: style.name, variant: newVariant.id, for: area, feedId: feedId)
+            }
             return
         }
         let oldBaseline = styleBaseline(for: area, style: style, variant: oldVariant)
@@ -3115,6 +3232,23 @@ class ReaderAppearance: NSObject {
         invalidateCache()
         NotificationCenter.default.post(name: didChangeNotification, object: nil)
         shareWithWidget()
+        refreshTriggersIfMainThread()
+    }
+
+    /// Promotes the active resolved `(style, variant)` for `area` to global `UserDefaults`, clears
+    /// `pinnedCustomizeKeys`, and clears the active feed/folder's override locally and on the server.
+    static func promoteStyleToGlobalDefault(for area: ReaderAppearanceArea) {
+        let style = currentStyle(for: area)
+        let variant = currentVariant(for: area)
+        writeGlobalStyleBaseline(style: style, variant: variant, area: area)
+        if area != .feeds, hasStyleOverride(for: area) {
+            clearStyleOverrideForActiveFeed(area: area)
+        } else {
+            invalidateCache()
+            NotificationCenter.default.post(name: didChangeNotification, object: styleKey(for: area))
+            shareWithWidget()
+            refreshTriggersIfMainThread()
+        }
     }
 
     /// Inline Reset restores all Customize controls to the active Style + active Variant defaults.
@@ -3136,11 +3270,12 @@ class ReaderAppearance: NSObject {
             invalidateCache()
             NotificationCenter.default.post(name: didChangeNotification, object: nil)
             shareWithWidget()
+            refreshTriggersIfMainThread()
             return
         }
         let style = currentStyle(for: area)
         let variant = currentVariant(for: area)
-        applyStyle(named: style.name, area: area, variantId: variant.id)
+        applyGlobalStyle(named: style.name, area: area, variantId: variant.id)
     }
 
     // MARK: - Streamlined Customize controls (6-8 rows per area, zero duplicate Layout row)

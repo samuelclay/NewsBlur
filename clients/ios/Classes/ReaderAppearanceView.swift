@@ -464,35 +464,47 @@ private struct AppearanceChip: View {
     let isSelected: Bool
     var dimsWhenOff = false
     var strikeWhenOff = false
+    /// Shows a subtle bottom marker when a per-feed override is active and this chip is the global default style.
+    var marksGlobalDefault = false
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 5) {
-                if let image {
-                    Image(uiImage: image.image)
-                        .renderingMode(image.isTemplate ? .template : .original)
-                        .resizable()
-                        .interpolation(.high)
-                        .scaledToFit()
-                        .frame(width: AppearanceMetrics.iconSize, height: AppearanceMetrics.iconSize)
-                        .clipShape(RoundedRectangle(cornerRadius: image.isTemplate ? 0 : 3, style: .continuous))
-                        .accessibilityHidden(true)
-                } else if let icon {
-                    ReaderAppearanceGlyph(name: icon)
-                        .opacity(isSelected ? 1 : (dimsWhenOff ? 0.55 : 0.8))
+            ZStack(alignment: .bottom) {
+                HStack(spacing: 5) {
+                    if let image {
+                        Image(uiImage: image.image)
+                            .renderingMode(image.isTemplate ? .template : .original)
+                            .resizable()
+                            .interpolation(.high)
+                            .scaledToFit()
+                            .frame(width: AppearanceMetrics.iconSize, height: AppearanceMetrics.iconSize)
+                            .clipShape(RoundedRectangle(cornerRadius: image.isTemplate ? 0 : 3, style: .continuous))
+                            .accessibilityHidden(true)
+                    } else if let icon {
+                        ReaderAppearanceGlyph(name: icon)
+                            .opacity(isSelected ? 1 : (dimsWhenOff ? 0.55 : 0.8))
+                    }
+                    if showsTitle {
+                        Text(title)
+                            .font(.system(size: AppearanceMetrics.sizeChipFontSizes[title] ?? 13,
+                                          weight: AppearanceMetrics.sizeChipFontSizes[title] == nil ? .medium : .semibold))
+                            .strikethrough(strikeWhenOff && !isSelected, color: AppearanceColors.secondaryText.opacity(0.65))
+                            .lineLimit(1)
+                            .fixedSize()
+                    }
                 }
-                if showsTitle {
-                    Text(title)
-                        .font(.system(size: AppearanceMetrics.sizeChipFontSizes[title] ?? 13,
-                                      weight: AppearanceMetrics.sizeChipFontSizes[title] == nil ? .medium : .semibold))
-                        .strikethrough(strikeWhenOff && !isSelected, color: AppearanceColors.secondaryText.opacity(0.65))
-                        .lineLimit(1)
-                        .fixedSize()
+                .padding(.horizontal, 8)
+                .frame(height: AppearanceMetrics.pillHeight)
+
+                if marksGlobalDefault {
+                    Capsule(style: .continuous)
+                        .fill(isSelected ? Color.white.opacity(0.72) : AppearanceColors.defaultDot)
+                        .frame(width: 10, height: 2)
+                        .padding(.bottom, 2.5)
+                        .accessibilityHidden(true)
                 }
             }
-            .padding(.horizontal, 8)
-            .frame(height: AppearanceMetrics.pillHeight)
             .foregroundColor(isSelected ? .white : (dimsWhenOff ? AppearanceColors.secondaryText : AppearanceColors.text))
             .background(RoundedRectangle(cornerRadius: 7, style: .continuous)
                 .fill(isSelected ? AppearanceColors.selectedChip : AppearanceColors.chip))
@@ -501,6 +513,338 @@ private struct AppearanceChip: View {
         .buttonStyle(.plain)
         .accessibilityLabel(title)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+/// Theme-adapted accent palette derived from a scope's hex color (`favicon_color`, `#4C73D6`, or `#3B8A66`).
+@available(iOS 16.0, *)
+private struct AppearanceScopeColors {
+    let base: Color
+    let ink: Color
+    let monogramInk: Color
+    let barFill: Color
+    let barBorder: Color
+    let hairline: Color
+    let pillFill: Color
+    let pillBorder: Color
+    let clearFill: Color
+
+    static func make(for scope: ReaderAppearanceScope) -> AppearanceScopeColors {
+        let isDark = WindowLightSheetPalette.isDark
+        let rawUI = uiColor(fromHex: scope.resolvedAccentHex)
+            ?? WindowLightSheetPalette.uiColor(hex: scope.kind == "view" ? 0x3B8A66 : 0x4C73D6)
+        let lum = ReaderAppearance.luminance(rawUI)
+
+        // Keep extreme black/white feed colors clearly visible across Light, Sepia, Medium, and Dark themes.
+        let adaptedUI: UIColor
+        if isDark {
+            if lum < 0.14 {
+                adaptedUI = ReaderAppearance.mix(rawUI, .white, amount: 0.48)
+            } else if lum < 0.24 {
+                adaptedUI = ReaderAppearance.mix(rawUI, .white, amount: 0.24)
+            } else {
+                adaptedUI = rawUI
+            }
+        } else {
+            if lum > 0.65 {
+                adaptedUI = ReaderAppearance.mix(rawUI, .black, amount: 0.42)
+            } else {
+                adaptedUI = rawUI
+            }
+        }
+
+        let adaptedLum = ReaderAppearance.luminance(adaptedUI)
+        let inkUI: UIColor
+        if isDark {
+            inkUI = adaptedLum < 0.35 ? ReaderAppearance.mix(adaptedUI, .white, amount: 0.35) : adaptedUI
+        } else {
+            inkUI = adaptedLum > 0.30 ? ReaderAppearance.mix(adaptedUI, .black, amount: 0.28) : adaptedUI
+        }
+
+        let base = Color(uiColor: adaptedUI)
+        let monogramInk: Color = adaptedLum > 0.45 ? Color.black.opacity(0.82) : .white
+        return AppearanceScopeColors(
+            base: base,
+            ink: Color(uiColor: inkUI),
+            monogramInk: monogramInk,
+            barFill: base.opacity(isDark ? 0.16 : 0.11),
+            barBorder: base.opacity(0.38),
+            hairline: base.opacity(isDark ? 0.26 : 0.20),
+            pillFill: AppearanceColors.chip.opacity(isDark ? 0.88 : 0.94),
+            pillBorder: base.opacity(isDark ? 0.42 : 0.32),
+            clearFill: base.opacity(isDark ? 0.22 : 0.14)
+        )
+    }
+
+    static func uiColor(fromHex hex: String?) -> UIColor? {
+        guard let normalized = ReaderAppearanceScope.normalizedHex(hex) else { return nil }
+        let digits = String(normalized.dropFirst())
+        guard digits.count == 6, let value = UInt32(digits, radix: 16) else { return nil }
+        return UIColor(
+            red: CGFloat((value >> 16) & 0xFF) / 255.0,
+            green: CGFloat((value >> 8) & 0xFF) / 255.0,
+            blue: CGFloat(value & 0xFF) / 255.0,
+            alpha: 1.0
+        )
+    }
+}
+
+/// Shared S4/S5 parallel H4 scope bar used identically by View and Styles across Light, Sepia, Medium, and Dark themes.
+@available(iOS 16.0, *)
+private struct AppearanceH4ScopeBar: View {
+    let scope: ReaderAppearanceScope
+    let isOverridden: Bool
+    let defaultSummary: String
+    let globalFallbackLabel: String
+    let promoteTitle: String
+    let barAccessibilityId: String
+    let nameAccessibilityId: String
+    let promoteAccessibilityId: String
+    let clearAccessibilityId: String
+    let reportsFrames: Bool
+    let onPromote: () -> Void
+    let onClear: () -> Void
+
+    private var savesPerHint: String {
+        switch scope.kind {
+        case "folder": return NBLocalization.text("Saves per folder")
+        case "feed": return NBLocalization.text("Saves per feed")
+        default: return NBLocalization.text("Saves per view")
+        }
+    }
+
+    var body: some View {
+        if isOverridden {
+            overriddenBar
+        } else {
+            defaultBar
+        }
+    }
+
+    private var defaultBar: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "globe")
+                .font(.system(size: 11.5, weight: .medium))
+                .foregroundColor(AppearanceColors.secondaryText)
+                .accessibilityHidden(true)
+            Text(defaultSummary)
+                .font(.system(size: 11.5, weight: .medium))
+                .foregroundColor(AppearanceColors.text.opacity(0.84))
+                .lineLimit(1)
+                .truncationMode(.tail)
+                .layoutPriority(0)
+            Spacer(minLength: 6)
+            Text(savesPerHint)
+                .font(.system(size: 11, weight: .regular))
+                .foregroundColor(AppearanceColors.secondaryText)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
+                .layoutPriority(1)
+        }
+        .padding(.horizontal, 9)
+        .frame(maxWidth: .infinity)
+        .frame(height: 30)
+        .background(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(AppearanceColors.tabTrack.opacity(0.65))
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .strokeBorder(AppearanceColors.rule, lineWidth: 0.75)
+        )
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(barAccessibilityId)
+        .reportAppearanceFrame(barAccessibilityId, enabled: reportsFrames)
+    }
+
+    private var overriddenBar: some View {
+        let colors = AppearanceScopeColors.make(for: scope)
+        return ViewThatFits(in: .horizontal) {
+            // Single-row H4 bar (fixed 30pt height matching the neutral default bar).
+            // Name refuses to crush here so ViewThatFits smoothly moves to the 2-row fallback when tight.
+            HStack(spacing: 6) {
+                HStack(spacing: 5) {
+                    sourceIcon(colors: colors)
+                    Text(scope.name)
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(AppearanceColors.text)
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                        .reportAppearanceFrame(nameAccessibilityId, enabled: reportsFrames)
+                }
+                Spacer(minLength: 6)
+                promoteButton(colors: colors)
+                clearButton(colors: colors)
+            }
+            .padding(.horizontal, 9)
+            .frame(height: 30)
+
+            // Narrow-screen / long-feed-title 2-row H4 bar: full-width name + revert on line 1,
+            // hairline + Global fallback + Promote pill on line 2 (zero clipping on 375pt iPhone SE).
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 6) {
+                    HStack(spacing: 5) {
+                        sourceIcon(colors: colors)
+                        Text(scope.name)
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundColor(AppearanceColors.text)
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                            .reportAppearanceFrame(nameAccessibilityId, enabled: reportsFrames)
+                    }
+                    Spacer(minLength: 6)
+                    clearButton(colors: colors)
+                }
+                .padding(.horizontal, 9)
+                .frame(height: 29)
+
+                Rectangle()
+                    .fill(colors.hairline)
+                    .frame(height: 0.75)
+
+                HStack(spacing: 6) {
+                    Text(globalFallbackLabel)
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundColor(AppearanceColors.secondaryText)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .layoutPriority(0)
+                    Spacer(minLength: 6)
+                    promoteButton(colors: colors)
+                        .layoutPriority(1)
+                }
+                .padding(.horizontal, 9)
+                .frame(height: 29)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .background(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(colors.barFill)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .strokeBorder(colors.barBorder, lineWidth: 1)
+        )
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier(barAccessibilityId)
+        .reportAppearanceFrame(barAccessibilityId, enabled: reportsFrames)
+    }
+
+    @ViewBuilder
+    private func sourceIcon(colors: AppearanceScopeColors) -> some View {
+        switch scope.kind {
+        case "feed":
+            if let rawFeedId = scope.rawFeedId,
+               let favicon = NewsBlurAppDelegate.shared?.getFavicon(rawFeedId, isSocial: true) {
+                Image(uiImage: favicon)
+                    .resizable()
+                    .interpolation(.high)
+                    .scaledToFit()
+                    .frame(width: 14, height: 14)
+                    .clipShape(RoundedRectangle(cornerRadius: 3, style: .continuous))
+                    .accessibilityHidden(true)
+            } else if let initial = scope.name.first(where: { $0.isLetter || $0.isNumber }) {
+                Text(String(initial).uppercased())
+                    .font(.system(size: 8.5, weight: .bold))
+                    .foregroundColor(colors.monogramInk)
+                    .frame(width: 14, height: 14)
+                    .background(
+                        RoundedRectangle(cornerRadius: 3, style: .continuous)
+                            .fill(colors.base)
+                    )
+                    .accessibilityHidden(true)
+            } else {
+                Image(systemName: "newspaper.fill")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundColor(colors.ink)
+                    .frame(width: 14, height: 14)
+                    .accessibilityHidden(true)
+            }
+        case "folder":
+            Image(systemName: "folder.fill")
+                .font(.system(size: 11.5, weight: .semibold))
+                .foregroundColor(colors.ink)
+                .frame(width: 14, height: 14)
+                .accessibilityHidden(true)
+        default:
+            Image(systemName: viewSymbolName)
+                .font(.system(size: 11.5, weight: .semibold))
+                .foregroundColor(colors.ink)
+                .frame(width: 14, height: 14)
+                .accessibilityHidden(true)
+        }
+    }
+
+    private var viewSymbolName: String {
+        if scope.feedId == "starred" || scope.feedId.hasPrefix("starred:") {
+            return "star.fill"
+        }
+        if scope.feedId == "read" {
+            return "clock.fill"
+        }
+        return "globe"
+    }
+
+    private func promoteButton(colors: AppearanceScopeColors) -> some View {
+        Button(action: onPromote) {
+            Text(promoteTitle)
+                .font(.system(size: 11, weight: .semibold))
+                .foregroundColor(colors.ink)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
+                .padding(.horizontal, 8)
+                .frame(height: 22)
+                .background(Capsule().fill(colors.pillFill))
+                .overlay(Capsule().strokeBorder(colors.pillBorder, lineWidth: 0.75))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(promoteTitle)
+        .accessibilityIdentifier(promoteAccessibilityId)
+        .reportAppearanceFrame(promoteAccessibilityId, enabled: reportsFrames)
+    }
+
+    private func clearButton(colors: AppearanceScopeColors) -> some View {
+        Button(action: onClear) {
+            Image(systemName: "xmark")
+                .font(.system(size: 9, weight: .bold))
+                .foregroundColor(colors.ink)
+                .frame(width: 20, height: 20)
+                .background(Circle().fill(colors.clearFill))
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(NBLocalization.text("Revert to default"))
+        .accessibilityIdentifier(clearAccessibilityId)
+        .reportAppearanceFrame(clearAccessibilityId, enabled: reportsFrames)
+    }
+}
+
+/// Wraps overridden View / Style rows with V2's sleek 2.5pt colored left accent spine and 10pt leading inset.
+@available(iOS 16.0, *)
+private struct AppearanceAccentSpineContainer<Content: View>: View {
+    let isActive: Bool
+    let accentColor: Color
+    var accessibilityId: String? = nil
+    var reportsFrames: Bool = false
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        content()
+            .padding(.leading, isActive ? 10 : 0)
+            .overlay(alignment: .leading) {
+                if isActive {
+                    Capsule(style: .continuous)
+                        .fill(accentColor)
+                        .frame(width: 2.5)
+                        .padding(.vertical, 2)
+                        .transition(.opacity)
+                        .accessibilityHidden(true)
+                        .reportAppearanceFrame(accessibilityId ?? "", enabled: reportsFrames && accessibilityId != nil)
+                }
+            }
+            .animation(.easeOut(duration: 0.18), value: isActive)
     }
 }
 
@@ -761,7 +1105,9 @@ private extension View {
             background(GeometryReader { geo in
                 Color.clear.preference(
                     key: ReaderAppearanceFramesKey.self,
-                    value: [id: geo.frame(in: .named("ReaderAppearanceRoot"))]
+                    value: geo.size.width > 0 && geo.size.height > 0
+                        ? [id: geo.frame(in: .named("ReaderAppearanceRoot"))]
+                        : [:]
                 )
             })
         } else {
@@ -833,134 +1179,104 @@ struct ReaderAppearanceView: View {
         .background(AppearanceColors.background.ignoresSafeArea())
     }
 
-    /// ReaderAppearanceView.swift: sticky per-feed/folder View switcher shown at the top of `Story titles`.
+    /// ReaderAppearanceView.swift: sticky per-feed/folder View switcher shown at the top of `Story titles`,
+    /// paired with the parallel H4 scope bar and left accent spine when overridden.
     private func viewSwitcher(compactPhone: Bool) -> some View {
         let modes = ReaderTitlesViewMode.modes(compactPhone: compactPhone)
         let selectedMode = model.titlesViewMode
-        return VStack(alignment: .leading, spacing: 4) {
-            Text(NBLocalization.text("View").uppercased())
-                .font(.system(size: 10.5, weight: .bold))
-                .kerning(0.9)
-                .foregroundColor(AppearanceColors.secondaryText)
-            HStack(spacing: 2) {
-                ForEach(modes) { mode in
-                    let isSelected = selectedMode == mode
-                    Button {
-                        model.selectTitlesView(mode, compactPhone: compactPhone)
-                    } label: {
-                        HStack(spacing: 5) {
-                            Image(systemName: mode.symbolName)
-                                .font(.system(size: 11.5, weight: .semibold))
-                            Text(mode.title)
-                                .font(.system(size: 12.5, weight: .semibold))
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
+        let defaultMode = ReaderTitlesViewMode.defaultMode(compactPhone: compactPhone)
+        let activeScope = ReaderAppearance.activeScope
+        let hasOverride = activeScope != nil && ReaderTitlesViewMode.hasLayoutOverride(compactPhone: compactPhone)
+        let accentColor = activeScope.map { AppearanceScopeColors.make(for: $0).base } ?? AppearanceColors.selected
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .center, spacing: 6) {
+                Text(NBLocalization.text("View").uppercased())
+                    .font(.system(size: 10.5, weight: .bold))
+                    .kerning(0.9)
+                    .foregroundColor(AppearanceColors.secondaryText)
+                Spacer(minLength: 0)
+            }
+            .frame(height: 24)
+            .padding(.bottom, 3)
+
+            if let scope = activeScope {
+                AppearanceH4ScopeBar(
+                    scope: scope,
+                    isOverridden: hasOverride,
+                    defaultSummary: String(format: NBLocalization.text("All feeds (%@)"), defaultMode.title),
+                    globalFallbackLabel: String(format: NBLocalization.text("Global: %@"), defaultMode.title),
+                    promoteTitle: NBLocalization.text("Use as default"),
+                    barAccessibilityId: "appearance-view-scope-bar",
+                    nameAccessibilityId: "appearance-view-scope-name",
+                    promoteAccessibilityId: "appearance-promote-view",
+                    clearAccessibilityId: "appearance-clear-view-override",
+                    reportsFrames: reportsFrames,
+                    onPromote: { model.makeCurrentLayoutDefault(compactPhone: compactPhone) },
+                    onClear: { model.clearLayoutOverride(compactPhone: compactPhone) }
+                )
+                .padding(.bottom, 6)
+            }
+
+            AppearanceAccentSpineContainer(
+                isActive: hasOverride,
+                accentColor: accentColor,
+                accessibilityId: "appearance-view-accent-spine",
+                reportsFrames: reportsFrames
+            ) {
+                HStack(spacing: 2) {
+                    ForEach(modes) { mode in
+                        let isSelected = selectedMode == mode
+                        let isDefaultMarker = hasOverride && mode == defaultMode && !isSelected
+                        Button {
+                            model.selectTitlesView(mode, compactPhone: compactPhone)
+                        } label: {
+                            ZStack(alignment: .bottom) {
+                                HStack(spacing: 5) {
+                                    Image(systemName: mode.symbolName)
+                                        .font(.system(size: 11.5, weight: .semibold))
+                                    Text(mode.title)
+                                        .font(.system(size: 12.5, weight: .semibold))
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.8)
+                                }
+                                .padding(.horizontal, 6)
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 30)
+
+                                if isDefaultMarker {
+                                    Capsule(style: .continuous)
+                                        .fill(AppearanceColors.defaultDot)
+                                        .frame(width: 10, height: 2)
+                                        .padding(.bottom, 2.5)
+                                        .accessibilityHidden(true)
+                                }
+                            }
+                            .foregroundColor(isSelected ? AppearanceColors.text : AppearanceColors.secondaryText)
+                            .background(
+                                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                    .fill(isSelected ? AppearanceColors.tabActive : Color.clear)
+                                    .shadow(color: Color.black.opacity(isSelected ? 0.14 : 0), radius: 1, y: 1)
+                            )
+                            .contentShape(Rectangle())
                         }
-                        .padding(.horizontal, 6)
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 30)
-                        .foregroundColor(isSelected ? AppearanceColors.text : AppearanceColors.secondaryText)
-                        .background(
-                            RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                .fill(isSelected ? AppearanceColors.tabActive : Color.clear)
-                                .shadow(color: Color.black.opacity(isSelected ? 0.14 : 0), radius: 1, y: 1)
-                        )
-                        .contentShape(Rectangle())
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(mode.title)
+                        .accessibilityAddTraits(isSelected ? .isSelected : [])
+                        .accessibilityIdentifier("appearance-view-\(mode.rawValue)")
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(mode.title)
-                    .accessibilityAddTraits(isSelected ? .isSelected : [])
-                    .accessibilityIdentifier("appearance-view-\(mode.rawValue)")
                 }
+                .padding(2)
+                .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(AppearanceColors.tabTrack))
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("appearance-view-switcher")
             }
-            .padding(2)
-            .background(RoundedRectangle(cornerRadius: 9, style: .continuous).fill(AppearanceColors.tabTrack))
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("appearance-view-switcher")
-            if let scope = ReaderAppearance.activeScope {
-                viewScopeRow(scope: scope, compactPhone: compactPhone)
-            }
+
             Rectangle().fill(AppearanceColors.rule).frame(height: 1)
-                .padding(.top, 7)
+                .padding(.top, 9)
         }
         .padding(.horizontal, AppearanceMetrics.margin)
         .padding(.top, 2)
         .padding(.bottom, 4)
-    }
-
-    /// Variant B scope row beneath the View segmented control: shows either `Saved for <Name> ×` + `Make default`,
-    /// or `Using default (<DefaultLabel>) · per <feed|folder|view>`.
-    @ViewBuilder
-    private func viewScopeRow(scope: ReaderAppearanceScope, compactPhone: Bool) -> some View {
-        let hasOverride = ReaderTitlesViewMode.hasLayoutOverride(compactPhone: compactPhone)
-        if hasOverride {
-            HStack(spacing: 8) {
-                Button {
-                    model.clearLayoutOverride(compactPhone: compactPhone)
-                } label: {
-                    HStack(spacing: 5) {
-                        Text(String(format: NBLocalization.text("Saved for %@"), scope.name))
-                            .font(.system(size: 11.5, weight: .semibold))
-                            .lineLimit(1)
-                            .truncationMode(.tail)
-                        Image(systemName: "xmark")
-                            .font(.system(size: 9.5, weight: .bold))
-                            .opacity(0.85)
-                    }
-                    .padding(.horizontal, 8)
-                    .frame(height: 22)
-                    .foregroundColor(AppearanceColors.variantActiveText)
-                    .background(Capsule().fill(AppearanceColors.variantActiveBg))
-                    .overlay(Capsule().strokeBorder(AppearanceColors.variantActiveBorder.opacity(0.75), lineWidth: 0.75))
-                }
-                .buttonStyle(.plain)
-                .layoutPriority(0)
-                .accessibilityLabel(String(format: NBLocalization.text("Saved for %@"), scope.name))
-                .accessibilityHint(NBLocalization.text("Revert to default layout"))
-                .accessibilityIdentifier("appearance-view-scope-reset")
-                .reportAppearanceFrame("appearance-view-scope-reset", enabled: reportsFrames)
-
-                Spacer(minLength: 4)
-
-                Button {
-                    model.makeCurrentLayoutDefault(compactPhone: compactPhone)
-                } label: {
-                    Text(NBLocalization.text("Make default"))
-                        .font(.system(size: 11.5, weight: .semibold))
-                        .foregroundColor(AppearanceColors.variantActiveText)
-                        .lineLimit(1)
-                        .fixedSize()
-                }
-                .buttonStyle(.plain)
-                .layoutPriority(1)
-                .accessibilityIdentifier("appearance-view-make-default")
-                .reportAppearanceFrame("appearance-view-make-default", enabled: reportsFrames)
-            }
-            .padding(.top, 3)
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("appearance-view-scope-row")
-            .reportAppearanceFrame("appearance-view-scope-row", enabled: reportsFrames)
-        } else {
-            let defaultMode = ReaderTitlesViewMode.defaultMode(compactPhone: compactPhone)
-            let kindLabel: String = {
-                switch scope.kind {
-                case "folder": return NBLocalization.text("folder")
-                case "feed": return NBLocalization.text("feed")
-                default: return NBLocalization.text("view")
-                }
-            }()
-            HStack(spacing: 4) {
-                Text(String(format: NBLocalization.text("Using default (%@) · per %@"), defaultMode.title, kindLabel))
-                    .font(.system(size: 11.5, weight: .medium))
-                    .foregroundColor(AppearanceColors.secondaryText)
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                Spacer(minLength: 0)
-            }
-            .padding(.top, 3)
-            .accessibilityIdentifier("appearance-view-scope-row")
-            .reportAppearanceFrame("appearance-view-scope-row", enabled: reportsFrames)
-        }
     }
 
     // ReaderAppearanceView.swift: the tab's own name sits left of the tabs where there is room for it (an
@@ -1055,19 +1371,44 @@ struct ReaderAppearanceView: View {
         }
     }
 
-    private func globalScopeTitle(for area: ReaderAppearanceArea) -> String {
+    private func stylesSectionTitle(for area: ReaderAppearanceArea) -> String {
         switch area {
-        case .titles: return NBLocalization.text("All List")
-        case .magazine: return NBLocalization.text("All Magazine")
-        case .grid: return NBLocalization.text("All Grid")
-        case .detail: return NBLocalization.text("All Stories")
-        case .feeds: return NBLocalization.text("All Feeds")
+        case .titles: return NBLocalization.text("List styles")
+        case .magazine: return NBLocalization.text("Magazine styles")
+        case .grid: return NBLocalization.text("Grid styles")
+        case .detail: return NBLocalization.text("Story styles")
+        case .feeds: return NBLocalization.text("Styles")
         }
     }
 
-    /// The styles of all five areas in families, with a single compact 26pt STYLES header row containing
-    /// compact inline `↺ Reset` and the Variant B 2-segment scope pill (`All <Scope>` | `Just <Name>`),
-    /// followed by the 1-line Per-Style Variant bar directly underneath.
+    private func styleGlobalSummary(for area: ReaderAppearanceArea, globalStyleTitle: String) -> String {
+        switch area {
+        case .titles:
+            return String(format: NBLocalization.text("All List views (%@)"), globalStyleTitle)
+        case .magazine:
+            return String(format: NBLocalization.text("All Magazine views (%@)"), globalStyleTitle)
+        case .grid:
+            return String(format: NBLocalization.text("All Grid views (%@)"), globalStyleTitle)
+        case .detail:
+            return String(format: NBLocalization.text("All Stories (%@)"), globalStyleTitle)
+        case .feeds:
+            return String(format: NBLocalization.text("All Feeds (%@)"), globalStyleTitle)
+        }
+    }
+
+    private func stylePromoteTitle(for area: ReaderAppearanceArea) -> String {
+        switch area {
+        case .titles: return NBLocalization.text("Use as default for List")
+        case .magazine: return NBLocalization.text("Use as default for Magazine")
+        case .grid: return NBLocalization.text("Use as default for Grid")
+        case .detail: return NBLocalization.text("Use as default for Stories")
+        case .feeds: return NBLocalization.text("Use as default")
+        }
+    }
+
+    /// The styles of all five areas in families, with a compact 24pt `<VIEW> STYLES` header row (`↺ Reset` on the right),
+    /// the parallel fixed-height H4 scope bar directly below (when scoped on overridable areas), and V2's 2.5pt colored
+    /// left accent spine wrapping the style family rows and Per-Style Variant bar (never Customize) when overridden.
     private func presetFamilies(_ families: [(title: String, presets: [ReaderAppearancePreset])],
                                 labelWidth: CGFloat,
                                 screenWidth: CGFloat) -> some View {
@@ -1075,18 +1416,22 @@ struct ReaderAppearanceView: View {
         _ = model.revision
         let activeStyle = ReaderAppearance.currentStyle(for: model.area)
         let activeVariant = ReaderAppearance.currentVariant(for: model.area)
+        let globalStyle = ReaderAppearance.globalStyle(for: model.area)
+        let globalVariant = ReaderAppearance.globalVariant(for: model.area)
         let modified = ReaderAppearance.isModified(for: model.area)
         let activeScope = model.area == .feeds ? nil : ReaderAppearance.activeScope
         let hasStyleOverride = activeScope != nil && ReaderAppearance.hasStyleOverride(for: model.area)
+        let accentColor = activeScope.map { AppearanceScopeColors.make(for: $0).base } ?? AppearanceColors.selected
         return VStack(alignment: .leading, spacing: 0) {
-            // Single compact 26pt STYLES header row: STYLES + compact Reset on left, inline scope pill on right.
+            // Compact 24pt section header: `<VIEW> STYLES` on left, compact `↺ Reset` capsule on right when modified.
             HStack(alignment: .center, spacing: 6) {
-                Text(NBLocalization.text("Styles").uppercased())
+                Text(stylesSectionTitle(for: model.area).uppercased())
                     .font(.system(size: 10.5, weight: .bold))
                     .kerning(0.9)
                     .foregroundColor(AppearanceColors.secondaryText)
                     .lineLimit(1)
                     .fixedSize()
+                Spacer(minLength: 4)
                 if modified {
                     Button {
                         ReaderAppearance.resetStyle(for: model.area)
@@ -1110,149 +1455,122 @@ struct ReaderAppearanceView: View {
                     .accessibilityIdentifier("appearance-reset-style")
                     .reportAppearanceFrame("appearance-reset-style", enabled: reportsFrames)
                 }
-                Spacer(minLength: 4)
-                if let scope = activeScope {
-                    styleScopePill(scope: scope, area: model.area, hasOverride: hasStyleOverride, screenWidth: screenWidth)
-                }
             }
-            .frame(height: 26)
+            .frame(height: 24)
             .padding(.top, 4)
-            .padding(.bottom, 3)
+            .padding(.bottom, 4)
 
-            ForEach(families, id: \.title) { family in
-                HStack(alignment: .top, spacing: AppearanceMetrics.labelGap) {
-                    AppearanceLabel(title: family.title, icon: "preset")
-                        .frame(width: labelWidth, alignment: .leading)
-                    AppearanceFlow() {
-                        ForEach(family.presets) { preset in
-                            let isSelected = preset.name == activeStyle.name
-                            AppearanceChip(title: preset.title, isSelected: isSelected) {
-                                ReaderAppearance.applyPreset(named: preset.name, area: model.area)
-                            }
-                            .accessibilityIdentifier("appearance-preset-\(preset.name)")
-                        }
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .padding(.vertical, 2.5)
+            if let scope = activeScope {
+                AppearanceH4ScopeBar(
+                    scope: scope,
+                    isOverridden: hasStyleOverride,
+                    defaultSummary: styleGlobalSummary(for: model.area, globalStyleTitle: globalStyle.title),
+                    globalFallbackLabel: String(format: NBLocalization.text("Global: %@"), globalStyle.title),
+                    promoteTitle: stylePromoteTitle(for: model.area),
+                    barAccessibilityId: "appearance-style-scope-bar",
+                    nameAccessibilityId: "appearance-style-scope-name",
+                    promoteAccessibilityId: "appearance-promote-style",
+                    clearAccessibilityId: "appearance-clear-style-override",
+                    reportsFrames: reportsFrames,
+                    onPromote: { ReaderAppearance.promoteStyleToGlobalDefault(for: model.area) },
+                    onClear: { ReaderAppearance.clearStyleOverrideForActiveFeed(area: model.area) }
+                )
+                .padding(.bottom, 6)
             }
 
-            if activeStyle.variants.count > 1 {
-                HStack(alignment: .center, spacing: AppearanceMetrics.labelGap) {
-                    Text(NBLocalization.text("Variant"))
-                        .font(.system(size: 11.5, weight: .semibold))
-                        .foregroundColor(AppearanceColors.secondaryText)
-                        .frame(width: labelWidth, alignment: .leading)
-                    AppearanceFlow(spacing: 5) {
-                        ForEach(activeStyle.variants) { variant in
-                            let isSelected = variant.id == activeVariant.id
-                            Button {
-                                ReaderAppearance.applyVariant(variant.id, area: model.area)
-                            } label: {
-                                Text(variant.title)
-                                    .font(.system(size: 12, weight: isSelected ? .semibold : .medium))
-                                    .lineLimit(1)
-                                    .padding(.horizontal, 9)
-                                    .frame(height: 26)
-                                    .foregroundColor(isSelected ? AppearanceColors.variantActiveText : AppearanceColors.text)
-                                    .background(
-                                        RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                            .fill(isSelected ? AppearanceColors.variantActiveBg : AppearanceColors.chip)
-                                    )
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                            .strokeBorder(isSelected ? AppearanceColors.variantActiveBorder : AppearanceColors.rule, lineWidth: 1)
-                                    )
+            AppearanceAccentSpineContainer(
+                isActive: hasStyleOverride,
+                accentColor: accentColor,
+                accessibilityId: "appearance-style-accent-spine",
+                reportsFrames: reportsFrames
+            ) {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(families, id: \.title) { family in
+                        HStack(alignment: .top, spacing: AppearanceMetrics.labelGap) {
+                            AppearanceLabel(title: family.title, icon: "preset")
+                                .frame(width: labelWidth, alignment: .leading)
+                            AppearanceFlow() {
+                                ForEach(family.presets) { preset in
+                                    let isSelected = preset.name == activeStyle.name
+                                    let marksGlobal = hasStyleOverride && preset.name == globalStyle.name
+                                    AppearanceChip(title: preset.title,
+                                                   isSelected: isSelected,
+                                                   marksGlobalDefault: marksGlobal) {
+                                        ReaderAppearance.applyPreset(named: preset.name, area: model.area)
+                                    }
+                                    .accessibilityIdentifier("appearance-preset-\(preset.name)")
+                                }
                             }
-                            .buttonStyle(.plain)
-                            .accessibilityAddTraits(isSelected ? .isSelected : [])
-                            .accessibilityIdentifier("appearance-variant-\(variant.id)")
+                            .frame(maxWidth: .infinity, alignment: .leading)
                         }
+                        .padding(.vertical, 2.5)
                     }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                    if activeStyle.variants.count > 1 {
+                        HStack(alignment: .center, spacing: AppearanceMetrics.labelGap) {
+                            Text(NBLocalization.text("Variant"))
+                                .font(.system(size: 11.5, weight: .semibold))
+                                .foregroundColor(AppearanceColors.secondaryText)
+                                .frame(width: labelWidth, alignment: .leading)
+                            AppearanceFlow(spacing: 5) {
+                                ForEach(activeStyle.variants) { variant in
+                                    let isSelected = variant.id == activeVariant.id
+                                    let isGlobalVariantMarker = hasStyleOverride
+                                        && activeStyle.name == globalStyle.name
+                                        && variant.id == globalVariant.id
+                                        && !isSelected
+                                    Button {
+                                        ReaderAppearance.applyVariant(variant.id, area: model.area)
+                                    } label: {
+                                        ZStack(alignment: .bottom) {
+                                            Text(variant.title)
+                                                .font(.system(size: 12, weight: isSelected ? .semibold : .medium))
+                                                .lineLimit(1)
+                                                .padding(.horizontal, 9)
+                                                .frame(height: 26)
+
+                                            if isGlobalVariantMarker {
+                                                Capsule(style: .continuous)
+                                                    .fill(AppearanceColors.defaultDot)
+                                                    .frame(width: 10, height: 2)
+                                                    .padding(.bottom, 2)
+                                                    .accessibilityHidden(true)
+                                            }
+                                        }
+                                        .foregroundColor(isSelected ? AppearanceColors.variantActiveText : AppearanceColors.text)
+                                        .background(
+                                            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                                .fill(isSelected ? AppearanceColors.variantActiveBg : AppearanceColors.chip)
+                                        )
+                                        .overlay(
+                                            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                                .strokeBorder(isSelected ? AppearanceColors.variantActiveBorder : AppearanceColors.rule, lineWidth: 1)
+                                        )
+                                    }
+                                    .buttonStyle(.plain)
+                                    .accessibilityAddTraits(isSelected ? .isSelected : [])
+                                    .accessibilityIdentifier("appearance-variant-\(variant.id)")
+                                }
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 6)
+                        .background(
+                            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                .fill(AppearanceColors.variantBoxBg)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                .strokeBorder(AppearanceColors.rule.opacity(0.7), lineWidth: 1)
+                        )
+                        .padding(.top, 6)
+                        .accessibilityIdentifier("appearance-variant-box")
+                    }
                 }
-                .padding(.horizontal, 8)
-                .padding(.vertical, 6)
-                .background(
-                    RoundedRectangle(cornerRadius: 9, style: .continuous)
-                        .fill(AppearanceColors.variantBoxBg)
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 9, style: .continuous)
-                        .strokeBorder(AppearanceColors.rule.opacity(0.7), lineWidth: 1)
-                )
-                .padding(.top, 6)
-                .accessibilityIdentifier("appearance-variant-box")
             }
         }
         .padding(.horizontal, AppearanceMetrics.margin)
-    }
-
-    /// Compact 2-segment inline scope pill on the STYLES header row (`All <Scope>` | `Just <Name>`).
-    private func styleScopePill(scope: ReaderAppearanceScope,
-                                area: ReaderAppearanceArea,
-                                hasOverride: Bool,
-                                screenWidth: CGFloat) -> some View {
-        let globalTitle = globalScopeTitle(for: area)
-        let localTitle = String(format: NBLocalization.text("Just %@"), scope.name)
-        let maxLocalTextWidth: CGFloat = screenWidth < 400 ? 101 : 135
-        let naturalLocalWidth = ceil((localTitle as NSString).size(withAttributes: [
-            .font: UIFont.systemFont(ofSize: 11, weight: .semibold),
-        ]).width)
-        let clampedLocalTextWidth = min(naturalLocalWidth + 2, maxLocalTextWidth)
-
-        return HStack(spacing: 2) {
-            Button {
-                ReaderAppearance.clearStyleOverrideForActiveFeed(area: area)
-            } label: {
-                Text(globalTitle)
-                    .font(.system(size: 11, weight: hasOverride ? .medium : .semibold))
-                    .lineLimit(1)
-                    .fixedSize()
-                    .padding(.horizontal, 7)
-                    .frame(height: 22)
-                    .foregroundColor(hasOverride ? AppearanceColors.secondaryText : AppearanceColors.text)
-                    .background(
-                        RoundedRectangle(cornerRadius: 5.5, style: .continuous)
-                            .fill(hasOverride ? Color.clear : AppearanceColors.tabActive)
-                            .shadow(color: Color.black.opacity(hasOverride ? 0 : 0.12), radius: 0.75, y: 0.75)
-                    )
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(globalTitle)
-            .accessibilityAddTraits(hasOverride ? [] : .isSelected)
-            .accessibilityIdentifier("appearance-scope-global")
-            .reportAppearanceFrame("appearance-scope-global", enabled: reportsFrames)
-
-            Button {
-                ReaderAppearance.pinCurrentStyleToActiveFeed(area: area)
-            } label: {
-                Text(localTitle)
-                    .font(.system(size: 11, weight: hasOverride ? .semibold : .medium))
-                    .lineLimit(1)
-                    .truncationMode(.tail)
-                    .frame(width: clampedLocalTextWidth, alignment: .center)
-                    .padding(.horizontal, 7)
-                    .frame(height: 22)
-                    .foregroundColor(hasOverride ? .white : AppearanceColors.secondaryText)
-                    .background(
-                        RoundedRectangle(cornerRadius: 5.5, style: .continuous)
-                            .fill(hasOverride ? AppearanceColors.selectedChip : Color.clear)
-                    )
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(localTitle)
-            .accessibilityAddTraits(hasOverride ? .isSelected : [])
-            .accessibilityIdentifier("appearance-scope-local")
-            .reportAppearanceFrame("appearance-scope-local", enabled: reportsFrames)
-        }
-        .padding(2)
-        .background(RoundedRectangle(cornerRadius: 7.5, style: .continuous).fill(AppearanceColors.tabTrack))
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("appearance-scope-pill")
-        .reportAppearanceFrame("appearance-scope-pill", enabled: reportsFrames)
     }
 
     private func presetRow(labelWidth: CGFloat) -> some View {

@@ -720,14 +720,25 @@ abstract class Reading :
             ReaderAppearance.setActiveScope(initial)
         }
         val singleFeedId = feedSet.singleFeed
-        if (singleFeedId != null && (initial == null || initial.name == singleFeedId)) {
+        if (singleFeedId != null && (initial == null || initial.name == singleFeedId || initial.faviconUrl.isNullOrBlank())) {
             lifecycleScope.launch(Dispatchers.IO) {
                 val feed = feedUtils.getFeed(singleFeedId)
-                val title = feed?.title?.takeIf { it.isNotBlank() } ?: return@launch
+                val title = feed?.title?.takeIf { it.isNotBlank() } ?: initial?.name ?: return@launch
+                val accent =
+                    ReaderAppearanceScope.normalizeAccentColorHex(feed?.faviconColor)
+                        ?: initial?.accentColorHex
+                        ?: ReaderAppearanceScope.DEFAULT_FEED_ACCENT_HEX
+                val faviconUrl = feed?.faviconUrl?.takeIf { it.isNotBlank() } ?: initial?.faviconUrl
                 withContext(Dispatchers.Main) {
                     if (!isFinishing && !isDestroyed && !parked && fs?.singleFeed == singleFeedId) {
                         ReaderAppearance.setActiveScope(
-                            ReaderAppearanceScope(singleFeedId, title, ReaderAppearanceScope.KIND_FEED),
+                            ReaderAppearanceScope(
+                                singleFeedId,
+                                title,
+                                ReaderAppearanceScope.KIND_FEED,
+                                accent,
+                                faviconUrl,
+                            ),
                         )
                     }
                 }
