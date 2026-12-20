@@ -1,3 +1,7 @@
+/* welcome.js - Production NewsBlur homepage controller (Tryout demo, WebGL canvas,
+ * auth bottom sheet, click-to-zoom lightbox, platform switchers, styles gallery,
+ * pricing tabs/matrix, testimonial arrows, and FAQ accordions). */
+
 NEWSBLUR.Welcome = Backbone.View.extend({
 
     el: '.NB-body-inner',
@@ -6,171 +10,557 @@ NEWSBLUR.Welcome = Backbone.View.extend({
     events: {
         "click .NB-button-tryout": "show_tryout",
         "click .NB-button-login": "scroll_to_login",
-        "click .NB-segment-option": "toggle_form_mode",
-        "click .NB-testimonials-nav-prev": "testimonials_prev",
-        "click .NB-testimonials-nav-next": "testimonials_next"
+        "click .NB-segment-option": "toggle_form_mode"
     },
 
     initialize: function () {
         this.init_webgl_background();
-        this.init_testimonials();
-        this.init_header_quotes();
         this.watch_theme_changes();
+        this.init_auth_sheet();
+        this.init_zoom_lightbox();
+        this.init_platform_switchers();
+        this.init_style_showcase();
+        this.init_pricing_controls();
+        this.init_testimonial_controls();
+        this.init_faq_controls();
+        this.scroll_to_hash_section();
         NEWSBLUR.reader.$s.$layout.hide();
     },
 
     // =================
-    // = Header Quotes =
+    // = Auth Sheet    =
     // =================
 
-    init_header_quotes: function () {
-        // welcome.js: show the hero's quotes one at a time. A reader who asked for
-        // reduced motion keeps the first quote, and hovering holds the current one.
-        var $quotes = this.$('.NB-welcome-header-quote');
-        if ($quotes.length < 2) return;
-        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-        var current = 0;
-        var paused = false;
-        this.$('.NB-welcome-header-quotes').on('mouseenter focusin', function () {
-            paused = true;
-        }).on('mouseleave focusout', function () {
-            paused = false;
-        });
-
-        this.header_quotes_interval = setInterval(function () {
-            if (paused || document.hidden) return;
-            $quotes.eq(current).removeClass('NB-active');
-            current = (current + 1) % $quotes.length;
-            $quotes.eq(current).addClass('NB-active');
-        }, 7000);
+    select_form_tab: function (mode) {
+        var $card = $('.NB-welcome-header-formcard');
+        if (!$card.length) return;
+        var is_signup = mode === 'signup';
+        var $segment = $card.find('.NB-welcome-header-segment');
+        $segment.toggleClass('NB-segment-right', is_signup);
+        $card.find('.NB-segment-login').toggleClass('NB-active', !is_signup);
+        $card.find('.NB-segment-signup').toggleClass('NB-active', is_signup);
+        $card.find('.NB-formcard-login').toggleClass('NB-active', !is_signup).css({ display: is_signup ? 'none' : 'block', opacity: 1 });
+        $card.find('.NB-formcard-signup').toggleClass('NB-active', is_signup).css({ display: is_signup ? 'block' : 'none', opacity: 1 });
     },
 
-    // ================
-    // = Testimonials =
-    // ================
-
-    init_testimonials: function () {
-        var self = this;
-        this._track_data = [];
-
-        $('.NB-testimonials-track').each(function (i) {
-            var $track = $(this);
-            var isRightScroll = $track.hasClass('NB-testimonials-row-2') || $track.hasClass('NB-testimonials-row-4');
-
-            // Clone all cards and append them for seamless infinite loop.
-            // CSS animation uses translateX(-50%) which requires exactly 2 copies.
-            var $cards = $track.children('.NB-testimonial-card');
-            $cards.each(function () {
-                var $clone = $(this).clone();
-                $clone.attr('aria-hidden', 'true');
-                $track.append($clone);
-            });
-
-            var duration = parseFloat($track.css('animation-duration')) || 180;
-            var name = $track.css('animation-name') || 'nb-scroll-left';
-
-            self._track_data.push({
-                el: this,
-                $track: $track,
-                duration: duration,
-                animationName: name,
-                isRow2: isRightScroll
-            });
-
-            // Randomize start position so different cards show on each visit
-            var offset = -(Math.random() * duration);
-            $track.css('animation-delay', offset + 's');
-        });
-    },
-
-    testimonials_prev: function (e) {
-        if (e) { e.preventDefault(); e.stopPropagation(); }
-        this.advance_testimonials(-1);
-    },
-
-    testimonials_next: function (e) {
-        if (e) { e.preventDefault(); e.stopPropagation(); }
-        this.advance_testimonials(1);
-    },
-
-    advance_testimonials: function (direction) {
-        if (this.flags.testimonials_animating) return;
-        this.flags.testimonials_animating = true;
+    open_auth_sheet: function (mode) {
+        if (!this.$auth_sheet || !this.$auth_sheet.length) return;
+        this.select_form_tab(mode || 'signup');
+        this.$auth_backdrop[0].hidden = false;
+        this.$auth_sheet[0].hidden = false;
+        void this.$auth_sheet[0].offsetHeight;
+        this.$auth_backdrop.addClass('NB-open');
+        this.$auth_sheet.addClass('NB-open');
 
         var self = this;
-        var pageWidth = window.innerWidth * 0.75;
-
-        // Phase 1: Freeze each track at its current position and transition to target
-        _.each(this._track_data, function (data) {
-            var el = data.el;
-            var effectiveDir = data.isRow2 ? -direction : direction;
-
-            // Read current animated position from the transform matrix
-            var matrix = new DOMMatrixReadOnly(getComputedStyle(el).transform);
-            var currentX = matrix.m41;
-            var halfWidth = el.scrollWidth / 2;
-
-            // Target: advance by one page in the effective direction
-            var targetX = currentX - (effectiveDir * pageWidth);
-
-            // Never wrap — use the duplicate content for seamless transitions.
-            // If target goes past 0 (backward past start), shift both positions
-            // into the duplicate zone so the transition animates through real content.
-            if (targetX > 0) {
-                currentX -= halfWidth;
-                targetX -= halfWidth;
-            }
-            // If target goes past -halfWidth (forward past end), that's fine —
-            // duplicate content exists there. Phase 2 will normalize back.
-
-            // Store for phase 2
-            data._targetX = targetX;
-            data._halfWidth = halfWidth;
-
-            // Freeze: kill animation, pin at (possibly shifted) current spot
-            el.style.animation = 'none';
-            el.style.transform = 'translateX(' + currentX + 'px)';
-        });
-
-        // Force reflow so browsers register the frozen state
-        void document.body.offsetHeight;
-
-        // Apply transitions to slide to target
-        _.each(this._track_data, function (data) {
-            data.el.style.transition = 'transform 0.6s cubic-bezier(0.25, 0.1, 0.25, 1)';
-            data.el.style.transform = 'translateX(' + data._targetX + 'px)';
-        });
-
-        // Phase 2: After transition, resume CSS animation from the new position
         setTimeout(function () {
-            _.each(self._track_data, function (data) {
-                var el = data.el;
+            var $first_input = self.$auth_sheet.find('.NB-formcard-panel.NB-active input[type=text], .NB-formcard-panel.NB-active input[type=email]').first();
+            if ($first_input.length) $first_input.focus();
+        }, 280);
+    },
 
-                // Read where the transition left us
-                var matrix = new DOMMatrixReadOnly(getComputedStyle(el).transform);
-                var finalX = matrix.m41;
+    close_auth_sheet: function () {
+        if (!this.$auth_sheet || !this.$auth_sheet.length) return;
+        this.$auth_backdrop.removeClass('NB-open');
+        this.$auth_sheet.removeClass('NB-open');
+        var self = this;
+        setTimeout(function () {
+            if (!self.$auth_sheet.hasClass('NB-open')) {
+                self.$auth_backdrop[0].hidden = true;
+                self.$auth_sheet[0].hidden = true;
+            }
+        }, 280);
+    },
 
-                // Normalize back into the -halfWidth..0 range for CSS animation
-                while (finalX < -data._halfWidth) finalX += data._halfWidth;
-                while (finalX > 0) finalX -= data._halfWidth;
+    init_auth_sheet: function () {
+        var self = this;
+        this.$auth_sheet = $('.NB-wv-auth-sheet');
+        this.$auth_backdrop = $('.NB-wv-auth-backdrop');
 
-                // Calculate animation progress (0..1) from position
-                var progress = Math.abs(finalX) / data._halfWidth;
-                if (data.isRow2) progress = 1 - progress;
+        $(document).on('click', '[data-wv-auth]', function (e) {
+            e.preventDefault();
+            var mode = $(this).attr('data-wv-auth') || 'signup';
+            self.open_auth_sheet(mode);
+        });
 
-                // Use the stored original duration (not the CSS value, which is 0 while animation:none)
-                var newDelay = -(progress * data.duration);
+        if (!this.$auth_sheet.length) return;
 
-                // Clear inline overrides and restore animation at the calculated offset
-                el.style.transition = '';
-                el.style.transform = '';
-                el.style.animation = '';
-                data.$track.css('animation-delay', newDelay + 's');
+        this.$auth_backdrop.on('click', function () { self.close_auth_sheet(); });
+        this.$auth_sheet.find('.NB-wv-auth-close').on('click', function () { self.close_auth_sheet(); });
+
+        $(document).on('keydown', function (e) {
+            if (e.key === 'Escape') {
+                if (self.close_zoom_lightbox()) return;
+                self.close_auth_sheet();
+            }
+        });
+
+        if (this.$auth_sheet.attr('data-open-on-load') === '1') {
+            var initial_mode = this.$auth_sheet.find('.NB-segment-signup').hasClass('NB-active') ? 'signup' : 'login';
+            this.open_auth_sheet(initial_mode);
+        } else if (window.location.hash === '#signup') {
+            this.open_auth_sheet('signup');
+        }
+    },
+
+    // =================
+    // = Zoom Lightbox =
+    // =================
+
+    ensure_lightbox: function () {
+        if (this.$lightbox && this.$lightbox.length) return this.$lightbox;
+        var self = this;
+        this.$lightbox = $(
+            '<div class="NB-wv-lightbox" role="dialog" aria-modal="true" aria-label="Full screenshot preview" hidden>' +
+                '<div class="NB-wv-lightbox-backdrop"></div>' +
+                '<button type="button" class="NB-wv-lightbox-close" aria-label="Close preview">&times;</button>' +
+                '<div class="NB-wv-lightbox-stage">' +
+                    '<img class="NB-wv-lightbox-img" src="" alt="" />' +
+                    '<div class="NB-wv-lightbox-caption"></div>' +
+                '</div>' +
+            '</div>'
+        ).appendTo(document.body);
+
+        this.$lightbox.on('click', function () {
+            self.close_zoom_lightbox();
+        });
+        return this.$lightbox;
+    },
+
+    open_zoom_lightbox: function (src, title) {
+        if (!src) return;
+        if (document.body.classList.contains('NB-dark') && window.NB_THEMED_SCREENSHOTS) {
+            var dark_src = window.NB_THEMED_SCREENSHOTS.dark_for(src);
+            if (dark_src) src = dark_src;
+        }
+        var $lb = this.ensure_lightbox();
+        $lb.find('.NB-wv-lightbox-img').attr({ src: src, alt: title || 'NewsBlur screenshot' });
+        $lb.find('.NB-wv-lightbox-caption').text(title || '').toggle(!!title);
+        $lb[0].hidden = false;
+        void $lb[0].offsetHeight;
+        $lb.addClass('NB-open');
+    },
+
+    close_zoom_lightbox: function () {
+        if (!this.$lightbox || !this.$lightbox.length || this.$lightbox[0].hidden) return false;
+        this.$lightbox.removeClass('NB-open');
+        var self = this;
+        setTimeout(function () {
+            if (self.$lightbox && !self.$lightbox.hasClass('NB-open')) {
+                self.$lightbox[0].hidden = true;
+            }
+        }, 200);
+        return true;
+    },
+
+    init_zoom_lightbox: function () {
+        var self = this;
+        $(document).on('click', '[data-wv-zoom], [data-wv-zoom-self]', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            var $el = $(this);
+            var src = $el.attr('data-wv-zoom');
+            if (!src) {
+                src = $el.find('img').first().attr('src');
+            }
+            var title = $el.attr('data-wv-zoom-title') || $el.find('img').first().attr('alt') || '';
+            self.open_zoom_lightbox(src, title);
+        });
+
+        $(document).on('keydown', '[data-wv-zoom], [data-wv-zoom-self]', function (e) {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                $(this).trigger('click');
+            }
+        });
+    },
+
+    // ========================
+    // = Platform Switchers   =
+    // ========================
+
+    init_platform_switchers: function () {
+        $(document).on('click', '[data-wvp-switch-card] [data-wvp-tab]', function () {
+            var $btn = $(this);
+            var $card = $btn.closest('[data-wvp-switch-card]');
+            var target = $btn.attr('data-wvp-tab');
+            var $next_pane = $card.find('[data-wvp-pane="' + target + '"]');
+            if (!$next_pane.length || $next_pane.hasClass('NB-active')) return;
+
+            $card.find('[data-wvp-tab]').removeClass('NB-active').attr('aria-selected', 'false');
+            $btn.addClass('NB-active').attr('aria-selected', 'true');
+
+            var $stage = $card.find('[data-wvp-stage]').first();
+            var reduce_motion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            if (!$stage.length || reduce_motion) {
+                $card.find('[data-wvp-pane]').removeClass('NB-active');
+                $next_pane.addClass('NB-active');
+                return;
+            }
+
+            var stage_el = $stage[0];
+            if (stage_el._wvp_timer) {
+                clearTimeout(stage_el._wvp_timer);
+                stage_el._wvp_timer = null;
+            }
+            var start_h = stage_el.getBoundingClientRect().height;
+            stage_el.style.height = start_h + 'px';
+            stage_el.style.overflow = 'hidden';
+
+            $card.find('[data-wvp-pane]').removeClass('NB-active NB-wvp-entering');
+            $next_pane.addClass('NB-active NB-wvp-entering');
+
+            stage_el.style.height = 'auto';
+            var end_h = stage_el.getBoundingClientRect().height;
+            stage_el.style.height = start_h + 'px';
+            void stage_el.offsetHeight;
+
+            stage_el.style.transition = 'height 0.34s cubic-bezier(0.22, 1, 0.36, 1)';
+            stage_el.style.height = end_h + 'px';
+            window.requestAnimationFrame(function () {
+                $next_pane.removeClass('NB-wvp-entering');
             });
 
-            self.flags.testimonials_animating = false;
-        }, 650);
+            stage_el._wvp_timer = setTimeout(function () {
+                stage_el.style.transition = '';
+                stage_el.style.height = '';
+                stage_el.style.overflow = '';
+                stage_el._wvp_timer = null;
+            }, 360);
+        });
+    },
+
+    // ========================
+    // = Reader Styles (S4)   =
+    // ========================
+
+    init_style_showcase: function () {
+        var crossfade_style_img = function ($img, next_src, animate) {
+            if ($img.attr('src') === next_src) return;
+            var $frame = $img.closest('.NB-wvs-frame');
+            var reduce_motion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            var in_page_fade = document.documentElement.classList.contains('NB-theme-fading');
+            if (!animate || reduce_motion || in_page_fade || !$frame.length) {
+                $frame.children('.NB-wvs-xfade').remove();
+                $img.attr('src', next_src);
+                return;
+            }
+            var token = ($img.data('wvs-xfade-token') || 0) + 1;
+            $img.data('wvs-xfade-token', token);
+            var preloader = new Image();
+            preloader.onload = function () {
+                if ($img.data('wvs-xfade-token') !== token) return;
+                $frame.children('.NB-wvs-xfade').remove();
+                var $overlay = $('<img class="NB-wvs-xfade" alt="" aria-hidden="true" />').attr('src', next_src);
+                $frame.append($overlay);
+                void $overlay[0].offsetHeight;
+                $overlay.addClass('NB-visible');
+                setTimeout(function () {
+                    if ($img.data('wvs-xfade-token') !== token) return;
+                    $img.attr('src', next_src);
+                    $overlay.remove();
+                }, 370);
+            };
+            preloader.onerror = function () {
+                if ($img.data('wvs-xfade-token') !== token) return;
+                $img.attr('src', next_src);
+            };
+            preloader.src = next_src;
+        };
+
+        var refresh_scope_images = function ($scope, animate) {
+            var $root = $scope.closest('[data-wvs-root]');
+            if (!$root.length) $root = $scope;
+            var base = $root.attr('data-media-base') || '/media/prototypes/styles/';
+            var theme = $scope.attr('data-theme') || 'light';
+
+            $scope.find('img[data-wvs-img]').each(function () {
+                var $img = $(this);
+                var view = $img.attr('data-view');
+                var style = $img.attr('data-style');
+                if (view && style) {
+                    crossfade_style_img($img, base + view + '-' + style + '-' + theme + '.webp', animate !== false);
+                }
+            });
+        };
+
+        // Preload dark style variants on idle so toggling Light <-> Dark fades immediately.
+        var preload_style_dark = function () {
+            $('[data-wvs-root]').each(function () {
+                var base = $(this).attr('data-media-base') || '/media/prototypes/styles/';
+                $(this).find('img[data-wvs-img]').each(function () {
+                    var view = $(this).attr('data-view');
+                    var style = $(this).attr('data-style');
+                    if (view && style) {
+                        var img = new Image();
+                        img.src = base + view + '-' + style + '-dark.webp';
+                    }
+                });
+            });
+        };
+        if (window.requestIdleCallback) {
+            window.requestIdleCallback(preload_style_dark, { timeout: 2000 });
+        } else {
+            setTimeout(preload_style_dark, 800);
+        }
+
+        // Theme dot switcher
+        $(document).on('click', '[data-wvs-root] [data-wvs-theme]', function () {
+            var $btn = $(this);
+            var theme = $btn.attr('data-wvs-theme');
+            if (!theme) return;
+            var $scope = $btn.closest('[data-wvs-scope]');
+            if (!$scope.length) $scope = $btn.closest('[data-wvs-root]');
+
+            $scope.attr('data-theme', theme);
+            $scope.attr('data-wvs-user-theme', 'true');
+            $scope.find('[data-wvs-theme]').each(function () {
+                var $t = $(this);
+                var active = $t.attr('data-wvs-theme') === theme;
+                $t.toggleClass('NB-active', active).attr('aria-checked', active ? 'true' : 'false');
+            });
+
+            refresh_scope_images($scope, true);
+        });
+
+        // Follow page Light/Dark mode unless reader explicitly tapped a card dot
+        var sync_auto_themes = function (animate) {
+            var page_theme = document.body.classList.contains('NB-dark') ? 'dark' : 'light';
+            $('[data-wvs-root][data-wvs-auto-theme="true"] [data-wvs-scope]').each(function () {
+                var $scope = $(this);
+                if ($scope.attr('data-wvs-user-theme') === 'true') return;
+                if ($scope.attr('data-theme') === page_theme) return;
+                $scope.attr('data-theme', page_theme);
+                $scope.find('[data-wvs-theme]').each(function () {
+                    var $t = $(this);
+                    var active = $t.attr('data-wvs-theme') === page_theme;
+                    $t.toggleClass('NB-active', active).attr('aria-checked', active ? 'true' : 'false');
+                });
+                refresh_scope_images($scope, animate);
+            });
+        };
+        sync_auto_themes(false);
+        if (window.MutationObserver) {
+            new MutationObserver(function () { sync_auto_themes(true); }).observe(document.body, {
+                attributes: true,
+                attributeFilter: ['class']
+            });
+        }
+
+        // Sync mobile scroll-snap carousel to live header style name
+        $('[data-wvs-track]').each(function () {
+            var track = this;
+            var $track = $(track);
+            var $scope = $track.closest('[data-wvs-scope]');
+            var raf_id = 0;
+
+            var update_active = function () {
+                raf_id = 0;
+                var slides = track.querySelectorAll('[data-wvs-slide-idx]');
+                if (!slides.length) return;
+                var track_left = track.getBoundingClientRect().left;
+                var best_name = '';
+                var best_dist = Infinity;
+                for (var i = 0; i < slides.length; i++) {
+                    var dist = Math.abs(slides[i].getBoundingClientRect().left - track_left);
+                    if (dist < best_dist) {
+                        best_dist = dist;
+                        best_name = slides[i].getAttribute('data-wvs-slide-name') || '';
+                    }
+                }
+                if (best_name) {
+                    $scope.find('[data-wvs-live-name]').text(best_name);
+                }
+            };
+
+            track.addEventListener('scroll', function () {
+                if (!raf_id) raf_id = window.requestAnimationFrame(update_active);
+            }, { passive: true });
+        });
+
+        // Desktop prev/next scroll buttons
+        $(document).on('click', '[data-wvs-scope] [data-wvs-scroll]', function () {
+            var $btn = $(this);
+            var dir = parseInt($btn.attr('data-wvs-scroll'), 10) || 1;
+            var $scope = $btn.closest('[data-wvs-scope]');
+            var track = $scope.find('[data-wvs-track]').get(0);
+            if (!track) return;
+            var slide = track.querySelector('.NB-wvs-slide');
+            var step = slide ? slide.getBoundingClientRect().width + 14 : 320;
+            track.scrollBy({ left: dir * step, behavior: 'smooth' });
+        });
+    },
+
+    // ========================
+    // = Pricing (P1)         =
+    // ========================
+
+    init_pricing_controls: function () {
+        $(document).on('click', '[data-wpr-tabs-root] [data-wpr-tab]', function () {
+            var $btn = $(this);
+            var $root = $btn.closest('[data-wpr-tabs-root]');
+            var target = $btn.attr('data-wpr-tab');
+            if (!target) return;
+
+            $root.attr('data-active-tier', target);
+
+            $root.find('[data-wpr-tab]').each(function () {
+                var $t = $(this);
+                var is_match = $t.attr('data-wpr-tab') === target;
+                $t.toggleClass('NB-active', is_match);
+                if ($t.attr('role') === 'tab') {
+                    $t.attr('aria-selected', is_match ? 'true' : 'false');
+                }
+            });
+
+            $root.find('[data-wpr-pane]').removeClass('NB-active');
+            $root.find('[data-wpr-pane="' + target + '"]').addClass('NB-active');
+
+            $root.find('[data-wpr-col]').removeClass('NB-m-active');
+            $root.find('[data-wpr-col="' + target + '"]').addClass('NB-m-active');
+        });
+    },
+
+    // ========================
+    // = Testimonials (T1)    =
+    // ========================
+
+    init_testimonial_controls: function () {
+        $('[data-wvt-root] .NB-wvt-track').each(function () {
+            var $track = $(this);
+            var dur = parseFloat($track.css('animation-duration')) || ($track.hasClass('NB-wvt-row-2') ? 98 : 92);
+            $track.data('wvt-duration', dur);
+        });
+
+        $(document).on('click', '[data-wvt-root] [data-wvt-advance]', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            var $btn = $(this);
+            var direction = parseInt($btn.attr('data-wvt-advance'), 10) || 1;
+            var $root = $btn.closest('[data-wvt-root]');
+            if ($root.data('wvt-animating')) return;
+            var $tracks = $root.find('.NB-wvt-track');
+            if (!$tracks.length) return;
+
+            $root.data('wvt-animating', true);
+            var page_width = Math.max(260, window.innerWidth * 0.65);
+            var track_states = [];
+
+            $tracks.each(function () {
+                var el = this;
+                var $t = $(el);
+                var is_row2 = $t.hasClass('NB-wvt-row-2');
+                var effective_dir = is_row2 ? -direction : direction;
+                var matrix = new DOMMatrixReadOnly(getComputedStyle(el).transform);
+                var current_x = matrix.m41 || 0;
+                var half_width = el.scrollWidth / 2;
+                if (!half_width) return;
+
+                var target_x = current_x - (effective_dir * page_width);
+                if (target_x > 0) {
+                    current_x -= half_width;
+                    target_x -= half_width;
+                } else if (target_x < -half_width * 1.95) {
+                    current_x += half_width;
+                    target_x += half_width;
+                }
+
+                var duration = $t.data('wvt-duration') || (is_row2 ? 98 : 92);
+                track_states.push({
+                    el: el,
+                    $t: $t,
+                    is_row2: is_row2,
+                    half_width: half_width,
+                    target_x: target_x,
+                    duration: duration
+                });
+
+                el.style.animation = 'none';
+                el.style.transform = 'translateX(' + current_x + 'px)';
+            });
+
+            void document.body.offsetHeight;
+
+            track_states.forEach(function (st) {
+                st.el.style.transition = 'transform 0.56s cubic-bezier(0.25, 0.1, 0.25, 1)';
+                st.el.style.transform = 'translateX(' + st.target_x + 'px)';
+            });
+
+            setTimeout(function () {
+                track_states.forEach(function (st) {
+                    var el = st.el;
+                    var matrix = new DOMMatrixReadOnly(getComputedStyle(el).transform);
+                    var final_x = matrix.m41 || st.target_x;
+                    while (final_x < -st.half_width) final_x += st.half_width;
+                    while (final_x > 0) final_x -= st.half_width;
+
+                    var progress = Math.abs(final_x) / st.half_width;
+                    if (st.is_row2) progress = 1 - progress;
+                    var new_delay = -(progress * st.duration);
+
+                    el.style.transition = '';
+                    el.style.transform = '';
+                    el.style.animation = '';
+                    st.$t.css('animation-delay', new_delay + 's');
+                });
+                $root.data('wvt-animating', false);
+            }, 600);
+        });
+    },
+
+    // ========================
+    // = FAQ Accordions (Q1)  =
+    // ========================
+
+    init_faq_controls: function () {
+        $('[data-wvq-accordion] [data-wvq-acc-item]').each(function () {
+            var $item = $(this);
+            var is_open = $item.hasClass('NB-open');
+            var collapse = $item.find('.NB-wvq-acc-collapse').get(0);
+            if (collapse) {
+                collapse.setAttribute('aria-hidden', is_open ? 'false' : 'true');
+                collapse.inert = !is_open;
+            }
+        });
+
+        $(document).on('click', '[data-wvq-accordion] .NB-wvq9-q', function () {
+            var $btn = $(this);
+            var $item = $btn.closest('[data-wvq-acc-item]');
+            var will_open = !$item.hasClass('NB-open');
+            $item.toggleClass('NB-open', will_open);
+            $btn.attr('aria-expanded', will_open ? 'true' : 'false');
+            var collapse = $item.find('.NB-wvq-acc-collapse').get(0);
+            if (collapse) {
+                collapse.setAttribute('aria-hidden', will_open ? 'false' : 'true');
+                collapse.inert = !will_open;
+            }
+        });
+    },
+
+    scroll_to_hash_section: function () {
+        var hash = window.location.hash;
+        if (
+            hash !== '#styles' &&
+            hash !== '#features' &&
+            hash !== '#pricing' &&
+            hash !== '#testimonials' &&
+            hash !== '#faq' &&
+            hash !== '#activity'
+        ) {
+            return;
+        }
+        var target = document.getElementById(hash.slice(1));
+        var scroller = document.querySelector('.NB-body-inner');
+        if (!target || !scroller) return;
+
+        var align = function () {
+            var scroller_rect = scroller.getBoundingClientRect();
+            var target_rect = target.getBoundingClientRect();
+            var top_offset = 54;
+            scroller.scrollTop = Math.max(0, scroller.scrollTop + (target_rect.top - scroller_rect.top) - top_offset);
+        };
+        align();
+        setTimeout(align, 140);
     },
 
     // ==========
@@ -229,24 +619,17 @@ NEWSBLUR.Welcome = Backbone.View.extend({
 
         var start_height = $card.height();
 
-        // Stage 1: Fade out the active panel
         $active.fadeOut(150, function () {
             $active.removeClass('NB-active');
-
-            // Measure target height with next panel visible but invisible
             $next.css({ display: 'block', opacity: 0 }).addClass('NB-active');
             var end_height = $card.height();
-
-            // Lock card at start height
             $card.css({ height: start_height, overflow: 'hidden' });
 
-            // Stage 2: Animate height to make room, then fade in content
             $card.animate({ height: end_height }, {
                 duration: 200,
                 easing: 'easeInOutQuint',
                 complete: function () {
                     $card.css({ height: '', overflow: '' });
-                    // Stage 3: Fade in the new panel
                     $next.animate({ opacity: 1 }, { duration: 180 });
                 }
             });
@@ -255,10 +638,7 @@ NEWSBLUR.Welcome = Backbone.View.extend({
 
     scroll_to_login: function () {
         this.hide_tryout();
-        this.$el.scrollTo(0, 500, { queue: false, easing: 'easeInOutQuint' });
-        _.delay(_.bind(function () {
-            this.$('.NB-welcome-header-formcard input[type=text]').first().focus();
-        }, this), 520);
+        this.open_auth_sheet('signup');
     },
 
     // ==========
@@ -274,15 +654,12 @@ NEWSBLUR.Welcome = Backbone.View.extend({
         if (this.flags.mobile_active) return;
         this.flags.mobile_active = true;
 
-        // Show layout if not already visible
         if (!this.flags.loaded) {
-            // welcome.js: layout_edge is the feed list pane, east in RTL languages.
             NEWSBLUR.reader.$s.$layout.layout().hide(NEWSBLUR.utils.layout_edge('west'), true);
             NEWSBLUR.reader.$s.$layout.show();
             this.flags.loaded = true;
         }
 
-        // Size sidebar to full width BEFORE adding classes to prevent flash
         NEWSBLUR.reader.layout.outerLayout.sizePane(NEWSBLUR.utils.layout_edge('west'), window.innerWidth);
 
         $('body').addClass('NB-mobile-single-pane NB-welcome-tryout-active');
@@ -304,8 +681,6 @@ NEWSBLUR.Welcome = Backbone.View.extend({
             this.flags.loaded = true;
         }
 
-        // On mobile, set full-width classes and size the pane BEFORE toggling
-        // so the sidebar opens at full width instead of flashing at half-width
         if (is_mobile) {
             $('body').addClass('NB-mobile-single-pane NB-welcome-tryout-active');
             NEWSBLUR.reader.layout.outerLayout.sizePane(NEWSBLUR.utils.layout_edge('west'), window.innerWidth);
@@ -319,8 +694,8 @@ NEWSBLUR.Welcome = Backbone.View.extend({
         }
 
         if (!is_mobile) {
-            this.$('.NB-welcome-header-hero').animate({
-                paddingLeft: open ? 240 : 0
+            this.$('.NB-wv-hero').animate({
+                paddingLeft: open ? 240 : 28
             }, {
                 queue: false,
                 easing: 'easeInOutQuint',
@@ -356,25 +731,20 @@ NEWSBLUR.Welcome = Backbone.View.extend({
         this.hide_back_to_login_banner();
         this.hide_back_to_feeds_toolbar();
 
-        // Reset URL to welcome page
         if (NEWSBLUR.router) {
             NEWSBLUR.router.navigate('');
         }
 
-        // Show welcome content again
         NEWSBLUR.reader.$s.$body.removeClass('NB-show-reader');
         NEWSBLUR.reader.flags['splash_page_frontmost'] = true;
 
         if (is_mobile) {
-            // Remove CSS full-width override so the layout API controls width,
-            // then close sidebar with the built-in slide animation
             $('body').removeClass('NB-welcome-tryout-active NB-mobile-single-pane');
 
             if (!NEWSBLUR.reader.flags['sidebar_closed']) {
                 NEWSBLUR.reader.close_sidebar();
             }
 
-            // Clean up after the slide animation completes (560ms)
             _.delay(_.bind(function () {
                 NEWSBLUR.reader.reset_feed();
                 NEWSBLUR.reader.$s.$layout.hide();
@@ -383,14 +753,12 @@ NEWSBLUR.Welcome = Backbone.View.extend({
         } else {
             $('body').removeClass('NB-welcome-tryout-active');
 
-            // Close sidebar so toggle_sidebar will open it next time
             if (!NEWSBLUR.reader.flags['sidebar_closed']) {
                 NEWSBLUR.reader.close_sidebar();
             }
 
-            // Animate hero padding back, then hide layout after animation
-            this.$('.NB-welcome-header-hero').animate({
-                paddingLeft: 0
+            this.$('.NB-wv-hero').animate({
+                paddingLeft: 28
             }, {
                 queue: false,
                 easing: 'easeInOutQuint',
@@ -489,17 +857,14 @@ NEWSBLUR.Welcome = Backbone.View.extend({
 
         this.hide_story_pane();
 
-        // Reset feed state but stay in tryout mode
         NEWSBLUR.reader.reset_feed();
         NEWSBLUR.reader.$s.$body.removeClass('NB-show-reader');
         NEWSBLUR.reader.flags['splash_page_frontmost'] = true;
 
-        // Reset URL to root
         if (NEWSBLUR.router) {
             NEWSBLUR.router.navigate('');
         }
 
-        // Ensure sidebar is open
         if (NEWSBLUR.reader.flags['sidebar_closed']) {
             NEWSBLUR.reader.open_sidebar();
         }
@@ -511,7 +876,6 @@ NEWSBLUR.Welcome = Backbone.View.extend({
 
     watch_story_selection: function () {
         var self = this;
-        // Use capture phase because story_title_view calls stopPropagation
         this._story_click_handler = function (e) {
             if ($(e.target).closest('.NB-story-title').length) {
                 _.delay(function () {
@@ -564,7 +928,7 @@ NEWSBLUR.Welcome = Backbone.View.extend({
     },
 
     // ======================================
-    // = Story Pane Signup Banner            =
+    // = Story Pane Signup Banner           =
     // ======================================
 
     show_story_signup_banner: function () {

@@ -1,0 +1,147 @@
+{% load i18n %}
+{# _welcome_pricing.xhtml: Tier tabs (P1) + synced 4-column comparison matrix + Self-Hosted & Feed Lyric extras #}
+<section class="NB-wpr NB-wpr-merged NB-wpr-m1 NB-ico-chips" data-wpr-tabs-root data-active-tier="archive">
+    <div class="NB-wpr-inner">
+        <header class="NB-wpr-head">
+            <h2 class="NB-wpr-h2">{% trans "Simple, honest pricing." %}</h2>
+        </header>
+
+        <div class="NB-wpr-tabs" role="tablist" aria-label="{% trans "Choose a NewsBlur plan" %}">
+            {% for t in pricing_catalog.ordered_tabs %}
+            <button type="button" class="NB-wpr-tab NB-tab-{{ t.key }} {% if t.recommended %}NB-active NB-is-rec{% endif %}" role="tab" aria-selected="{% if t.recommended %}true{% else %}false{% endif %}" data-wpr-tab="{{ t.key }}">
+                <span class="NB-wpr-tab-name">{{ t.short_name }}</span>
+                <span class="NB-wpr-tab-price">{{ t.tab_price }}</span>
+            </button>
+            {% endfor %}
+        </div>
+
+        {% for t in pricing_catalog.ordered_tabs %}
+        <article class="NB-wpr-pane NB-pane-{{ t.key }} {% if t.recommended %}NB-active NB-is-rec{% endif %}" data-wpr-pane="{{ t.key }}">
+            <div class="NB-wpr-card-top">
+                <div>
+                    <div class="NB-wpr-name-row">
+                        <h3>{{ t.name }}</h3>
+                        {% if t.recommended %}<span class="NB-wpr-rec-label">{% trans "Recommended" %}</span>{% endif %}
+                    </div>
+                    <p class="NB-wpr-tagline">{{ t.tagline }}</p>
+                </div>
+                <div class="NB-wpr-price-col">
+                    <span class="NB-wpr-amount">{{ t.price }}<small class="NB-wpr-per-inline">{{ t.period }}</small></span>
+                    <span class="NB-wpr-cadence">{{ t.period_badge }}</span>
+                </div>
+            </div>
+
+            <div class="NB-wpr-submeta">
+                <span>{{ t.sites }}</span>
+                <span>&middot;</span>
+                <span>{{ t.billing_note }}</span>
+            </div>
+
+            <div class="NB-wpr-legend" aria-label="{% trans "Feature categories" %}">
+                {% for c in pricing_catalog.categories %}
+                <span class="NB-wpr-leg-item NB-cat-{{ c.key }}"><i aria-hidden="true"></i>{{ c.short_label }}</span>
+                {% endfor %}
+            </div>
+
+            <div class="NB-wpr-includes">{{ t.includes }}</div>
+            <ul class="NB-wpr-svglist">
+                {% for f in t.highlights %}
+                <li class="NB-wpr-svgrow NB-cat-{{ f.cat }}">
+                    <span class="NB-wpr-ico-box NB-cat-{{ f.cat }}" aria-hidden="true"><span class="NB-wpr-ico NB-cat-{{ f.cat }}" style="--wpr-ico: url('{{ MEDIA_URL }}{{ f.icon }}');"></span></span>
+                    <span class="NB-wpr-svgtext">{{ f.text }}</span>
+                </li>
+                {% endfor %}
+            </ul>
+
+            {% if t.more_features %}
+            <details class="NB-wpr-more">
+                <summary>+ {{ t.more_features|length }} more {{ t.short_name }} feature{{ t.more_features|length|pluralize }} <span>&rsaquo;</span></summary>
+                <ul class="NB-wpr-svglist NB-wpr-list-extra">
+                    {% for f in t.more_features %}
+                    <li class="NB-wpr-svgrow NB-cat-{{ f.cat }}">
+                        <span class="NB-wpr-ico-box NB-cat-{{ f.cat }}" aria-hidden="true"><span class="NB-wpr-ico NB-cat-{{ f.cat }}" style="--wpr-ico: url('{{ MEDIA_URL }}{{ f.icon }}');"></span></span>
+                        <span class="NB-wpr-svgtext">{{ f.text }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </details>
+            {% endif %}
+
+            <div class="NB-wpr-card-actions">
+                <button type="button" class="NB-wv-btn NB-wv-btn-primary NB-wpr-cta-full" data-wv-auth="signup">{{ t.cta }}</button>
+                <a class="NB-wpr-detail-link" href="{{ t.url }}">Full {{ t.name }} details &rarr;</a>
+            </div>
+        </article>
+        {% endfor %}
+
+        <div class="NB-wpr-matrix-wrap" data-wpr-matrix>
+            <div class="NB-wpr-matrix-bar">
+                <span class="NB-wpr-matrix-title">{% trans "Compare all 4 plans" %}</span>
+                <span class="NB-wpr-matrix-hint">{% trans "Tap a plan to inspect" %}</span>
+            </div>
+            <table class="NB-wpr-matrix" aria-label="{% trans "Compare NewsBlur plans" %}">
+                <thead>
+                    <tr>
+                        <th scope="col" class="NB-wpr-m-feat-col">{% trans "Feature" %}</th>
+                        {% for t in pricing_catalog.ordered_tabs %}
+                        <th scope="col" class="NB-wpr-m-col NB-col-{{ t.key }} {% if t.recommended %}NB-m-rec NB-m-active{% endif %}" data-wpr-col="{{ t.key }}">
+                            <button type="button" class="NB-wpr-m-headbtn" data-wpr-tab="{{ t.key }}" aria-label="Select {{ t.name }} ({{ t.tab_price }})">
+                                <span class="NB-wpr-m-tname">{% if t.key == 'premium' %}Prem{% else %}{{ t.short_name }}{% endif %}</span>
+                                <span class="NB-wpr-m-tprice">{{ t.tab_price }}</span>
+                            </button>
+                        </th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in pricing_catalog.matrix_rows %}
+                    <tr>
+                        <th scope="row">
+                            <span class="NB-wpr-m-label">
+                                <span class="NB-wpr-ico NB-wpr-mico NB-cat-{{ row.cat }}" style="--wpr-ico: url('{{ MEDIA_URL }}{{ row.icon }}');" aria-hidden="true"></span>
+                                <span>{{ row.label }}</span>
+                            </span>
+                        </th>
+                        {% for val in row.vals %}
+                        <td class="NB-wpr-m-cell {% if forloop.counter0 == 0 %}NB-col-free{% elif forloop.counter0 == 1 %}NB-col-premium{% elif forloop.counter0 == 2 %}NB-col-archive NB-m-rec NB-m-active{% else %}NB-col-pro{% endif %}" data-wpr-col="{% if forloop.counter0 == 0 %}free{% elif forloop.counter0 == 1 %}premium{% elif forloop.counter0 == 2 %}archive{% else %}pro{% endif %}">
+                            {% if val == True %}<span class="NB-wpr-m-yes" aria-label="{% trans "Included" %}">&#10003;</span>
+                            {% elif val == False %}<span class="NB-wpr-m-no" aria-label="{% trans "Not included" %}">&middot;</span>
+                            {% else %}<span class="NB-wpr-m-val">{{ val }}</span>{% endif %}
+                        </td>
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="NB-wpr-extras">
+            <div class="NB-wpr-diy-card">
+                <div class="NB-wpr-diy-copy">
+                    <span class="NB-wpr-diy-tag">{% trans "Open Source" %} &middot; DIY</span>
+                    <h3>{% trans "Self-Hosted on Docker" %}</h3>
+                    <p>{% trans "Run your own NewsBlur with complete data ownership and customize with Claude Code." %}</p>
+                </div>
+                <div class="NB-wpr-diy-actions">
+                    <a href="{{ pricing_catalog.self_hosted.github_url }}" target="_blank" rel="noopener" class="NB-wpr-gh-btn">
+                        <img src="{{ MEDIA_URL }}img/reader/github-mark.svg" alt="" width="15" height="15" />
+                        GitHub
+                    </a>
+                    <a href="{{ pricing_catalog.self_hosted.url }}" class="NB-wpr-diy-link">{% trans "Guide" %} &rarr;</a>
+                </div>
+            </div>
+
+            <div class="NB-wpr-lyric">
+                <img src="{{ MEDIA_URL }}img/reader/lyric.jpg" alt="{% trans "Lyric, NewsBlur's hungry hound" %}" width="120" height="98" loading="lazy" />
+                <div>
+                    <h4>{% trans "Feed Lyric, NewsBlur’s hungry hound" %}</h4>
+                    <p>{% trans "Subscribers help feed Lyric home-cooked meals of green beans, sweet potatoes, carrots, and brown rice." %}</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="NB-wpr-foot">
+            <a href="{{ pricing_catalog.pricing_url }}" class="NB-wvf-all-btn">{% trans "Compare all plans & FAQ" %} &rarr;</a>
+        </div>
+    </div>
+</section>

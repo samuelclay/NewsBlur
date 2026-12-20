@@ -2073,3 +2073,54 @@ body.NB-dark.NB-static code {
 .NB-dark.NB-static-oauth .controls input[type=submit].NB-modal-submit-grey:active {
     background: #383838;
 }
+
+
+/* ---- Light / Dark cross-fading screenshots (welcome & manual pages) ---- */
+
+.NB-themed-shot {
+    position: relative;
+    display: block;
+    width: 100%;
+    line-height: 0;
+}
+
+.NB-themed-shot-fill {
+    height: 100%;
+}
+
+/* Shrink-wrap inside flex figures (e.g. /faq 2x screenshots) so dark overlay matches light img width */
+body.NB-static.NB-manual .NB-manual-faq-item .NB-manual-figure > .NB-themed-shot {
+    display: inline-block;
+    width: auto;
+    max-width: 100%;
+    align-self: flex-start;
+}
+
+.NB-themed-shot > img[data-nb-themed-shot] {
+    box-sizing: border-box;
+}
+
+.NB-themed-shot > .NB-themed-shot-dark {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: opacity;
+}
+
+body.NB-dark .NB-themed-shot > .NB-themed-shot-dark {
+    opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .NB-themed-shot > .NB-themed-shot-dark {
+        transition: none;
+    }
+}

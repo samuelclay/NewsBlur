@@ -433,6 +433,14 @@ def welcome(request, **kwargs):
 
     logging.user(request, "~FBLoading welcome")
 
+    from apps.reader.welcome_content import (
+        build_bottom_catalog,
+        build_faq_catalog,
+        build_feature_catalog,
+        build_pricing_catalog,
+        build_style_catalog,
+        build_testimonial_catalog,
+    )
     from apps.static import manual
     from apps.static.acquisition import expected_signup_intent
 
@@ -448,6 +456,12 @@ def welcome(request, **kwargs):
         "signup_first": request.method == "GET" and "intent" in request.GET,
         # views.py: the feature a sign-up from here will be taken to, named under the sign-up form.
         "signup_intent_label": manual.intent_label(expected_signup_intent(request)),
+        "feature_catalog": build_feature_catalog(),
+        "style_catalog": build_style_catalog(),
+        "pricing_catalog": build_pricing_catalog(),
+        "testimonial_catalog": build_testimonial_catalog(),
+        "faq_catalog": build_faq_catalog(),
+        "bottom_catalog": build_bottom_catalog(statistics),
     }, "reader/welcome.xhtml"
 
 
