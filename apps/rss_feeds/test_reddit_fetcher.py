@@ -680,6 +680,8 @@ class Test_RedditGetFeedFromUrl(TestCase):
         )
         found = Feed.get_feed_from_url("https://www.reddit.com/r/Programming", user=user)
         self.assertEqual(found.pk, existing.pk)
+        found_rss = Feed.get_feed_from_url("https://www.reddit.com/r/Programming/.rss", user=user)
+        self.assertEqual(found_rss.pk, existing.pk)
 
         mixed_existing = Feed.objects.create(
             feed_address="https://www.reddit.com/r/DMAcademy/.rss",
@@ -688,6 +690,8 @@ class Test_RedditGetFeedFromUrl(TestCase):
         )
         found_mixed = Feed.get_feed_from_url("https://www.reddit.com/r/DMAcademy", user=user)
         self.assertEqual(found_mixed.pk, mixed_existing.pk)
+        found_mixed_rss = Feed.get_feed_from_url("https://www.reddit.com/r/DMAcademy/.rss", user=user)
+        self.assertEqual(found_mixed_rss.pk, mixed_existing.pk)
 
         for raw_url, expected_address in (
             ("https://www.reddit.com/search?q=newsblur", "https://www.reddit.com/search?q=newsblur"),

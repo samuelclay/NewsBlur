@@ -262,6 +262,17 @@ def canonical_reddit_feed_url(url):
             if len(canonical_segments) >= 2:
                 canonical_segments[1] = canonical_segments[1].lower()
             return "https://www.reddit.com/%s/.rss" % "/".join(canonical_segments)
+        # Also lowercase the subreddit/user segment on explicit .rss/.xml listing URLs so
+        # bare and .rss forms resolve to the same canonical row; Feed.get_feed_from_url
+        # checks the original-cased address via an indexed lookup to reuse legacy rows.
+        path_parts = parsed.path.split("/")
+        for idx, part in enumerate(path_parts):
+            if part in ("r", "u", "user") and idx + 1 < len(path_parts) and path_parts[idx + 1]:
+                lowered = path_parts[idx + 1].lower()
+                if lowered != path_parts[idx + 1]:
+                    path_parts[idx + 1] = lowered
+                    return urllib.parse.urlunparse(parsed._replace(path="/".join(path_parts)))
+                break
     return raw
 
 
