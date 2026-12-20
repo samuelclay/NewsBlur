@@ -93,3 +93,32 @@ class Test_BlueskyQuotes(SimpleTestCase):
         self.assertNotIn("@writer.example", story.text)
         self.assertIsNone(story.find("img"))
         self.assertIn("[contains quote post", story.text)
+
+    def test_sensitive_quoted_media_leaves_text_and_attribution(self):
+        photo = {
+            "$type": "app.bsky.embed.images#view",
+            "images": [{"fullsize": "https://cdn.bsky.app/photo"}],
+        }
+        for target, label in (("post", "graphic-media"), ("author", "porn")):
+            with self.subTest(target=target):
+                quote = self.quote("Details in the photo", [photo])
+                source = quote if target == "post" else quote["author"]
+                source["labels"] = [{"val": label}]
+                story = self.story({"$type": "app.bsky.embed.record#view", "record": quote})
+
+                self.assertIn("lost his what", story.text)
+                self.assertIn("Details in the photo", story.text)
+                self.assertIn("@writer.example", story.text)
+                self.assertIsNone(story.find("img"))
+
+    def test_self_labeled_media_only_quote_keeps_the_placeholder(self):
+        video = {"$type": "app.bsky.embed.video#view", "thumbnail": "https://video.bsky.app/still"}
+        quote = self.quote("", [video])
+        quote["value"]["labels"] = {
+            "$type": "com.atproto.label.defs#selfLabels",
+            "values": [{"val": "nudity"}],
+        }
+        story = self.story({"$type": "app.bsky.embed.record#view", "record": quote})
+
+        self.assertNotIn(video["thumbnail"], str(story))
+        self.assertIn("[contains quote post", story.text)

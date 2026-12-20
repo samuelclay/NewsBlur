@@ -104,13 +104,15 @@ def build_quote_html(embed):
     match = POST_URI_RE.fullmatch(record.get("uri") or "")
     if not match or not handle or value.get("$type") != "app.bsky.feed.post":
         return ""
-    for source in (record, author):
-        for label in source.get("labels") or []:
-            if label.get("val") in ("!hide", "!no-unauthenticated") and not label.get("neg"):
-                return ""
+    self_labels = (value.get("labels") or {}).get("values") or []
+    labels = (record.get("labels") or []) + (author.get("labels") or []) + self_labels
+    active_labels = {label.get("val") for label in labels if not label.get("neg")}
+    if active_labels & {"!hide", "!warn", "!no-unauthenticated"}:
+        return ""
 
-    parts = [escape(value.get("text") or "").replace("\n", "<br>")]
-    parts.extend(build_media_html(media, link_cards=True) for media in record.get("embeds") or [])
+    parts = [escape((value.get("text") or "").strip()).replace("\n", "<br>")]
+    if active_labels.isdisjoint({"porn", "sexual", "nudity", "graphic-media"}):
+        parts.extend(build_media_html(media, link_cards=True) for media in record.get("embeds") or [])
     content = "<br><br>".join(filter(None, parts))
     if not content:
         return ""
