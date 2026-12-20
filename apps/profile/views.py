@@ -348,6 +348,26 @@ def set_account_settings(request):
     return dict(code=code, message=message, payload=payload)
 
 
+# apps/profile/views.py: per-feed/folder style + variant override keys stored inside Profile.view_settings.
+STYLE_VIEW_SETTING_FIELDS = (
+    ("feed_style_titles_setting", "st"),
+    ("feed_style_titles_variant_setting", "stv"),
+    ("feed_style_magazine_setting", "sm"),
+    ("feed_style_magazine_variant_setting", "smv"),
+    ("feed_style_grid_setting", "sg"),
+    ("feed_style_grid_variant_setting", "sgv"),
+    ("feed_style_detail_setting", "sd"),
+    ("feed_style_detail_variant_setting", "sdv"),
+)
+
+STYLE_VIEW_SETTING_AREAS = {
+    "style_titles": ("st", "stv"),
+    "style_magazine": ("sm", "smv"),
+    "style_grid": ("sg", "sgv"),
+    "style_detail": ("sd", "sdv"),
+}
+
+
 @ajax_login_required
 @require_POST
 @json.json_view
@@ -360,7 +380,7 @@ def set_view_setting(request):
     feed_layout_setting = request.POST.get("feed_layout_setting")
     feed_dashboard_count_setting = request.POST.get("feed_dashboard_count_setting")
     feed_stories_discover_setting = request.POST.get("feed_stories_discover_setting")
-    view_settings = json.decode(request.user.profile.view_settings)
+    view_settings = json.decode(request.user.profile.view_settings or "{}")
 
     setting = view_settings.get(feed_id, {})
     if isinstance(setting, str):
@@ -377,6 +397,10 @@ def set_view_setting(request):
         setting["l"] = feed_layout_setting
     if feed_stories_discover_setting:
         setting["s"] = feed_stories_discover_setting
+    for post_key, short_key in STYLE_VIEW_SETTING_FIELDS:
+        val = request.POST.get(post_key)
+        if val:
+            setting[short_key] = val
 
     view_settings[feed_id] = setting
     request.user.profile.view_settings = json.encode(view_settings)
@@ -398,7 +422,7 @@ def clear_view_setting(request):
     code = 1
     view_setting_type = request.POST.get("view_setting_type")
     target_feed_id = request.POST.get("feed_id")
-    view_settings = json.decode(request.user.profile.view_settings)
+    view_settings = json.decode(request.user.profile.view_settings or "{}")
     new_view_settings = {}
     removed = 0
     for feed_id, view_setting in list(view_settings.items()):
@@ -419,6 +443,18 @@ def clear_view_setting(request):
         if view_setting_type == "order" and "r" in view_setting:
             del view_setting["r"]
             removed += 1
+        if view_setting_type in STYLE_VIEW_SETTING_AREAS:
+            area_keys = STYLE_VIEW_SETTING_AREAS[view_setting_type]
+            if any(k in view_setting for k in area_keys):
+                for k in area_keys:
+                    view_setting.pop(k, None)
+                removed += 1
+        elif view_setting_type == "style":
+            for area_keys in STYLE_VIEW_SETTING_AREAS.values():
+                if any(k in view_setting for k in area_keys):
+                    for k in area_keys:
+                        view_setting.pop(k, None)
+                    removed += 1
         new_view_settings[feed_id] = view_setting
 
     request.user.profile.view_settings = json.encode(new_view_settings)
@@ -438,7 +474,7 @@ def clear_view_setting(request):
 def get_view_setting(request):
     code = 1
     feed_id = request.POST["feed_id"]
-    view_settings = json.decode(request.user.profile.view_settings)
+    view_settings = json.decode(request.user.profile.view_settings or "{}")
 
     response = dict(code=code, payload=view_settings.get(feed_id))
     return response

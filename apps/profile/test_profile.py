@@ -3681,3 +3681,69 @@ class Test_ClearViewSetting(TestCase):
         self.assertNotIn("l", data["view_settings"]["42"])
         self.assertNotIn("l", data["view_settings"]["river:Apple News"])
         self.assertEqual(data["view_settings"]["99"], {"v": "feed"})
+
+    def test_set_and_clear_per_feed_style_overrides(self):
+        resp = self.client.post(
+            "/profile/set_view_setting",
+            {
+                "feed_id": "river:Cooking",
+                "feed_layout_setting": "grid",
+                "feed_style_grid_setting": "cover",
+                "feed_style_grid_variant_setting": "duotone",
+                "feed_style_detail_setting": "poster",
+                "feed_style_detail_variant_setting": "night",
+            },
+        )
+        self.assertEqual(resp.status_code, 200)
+        data = json.decode(resp.content)
+        cooking = data["view_settings"]["river:Cooking"]
+        self.assertEqual(cooking["l"], "grid")
+        self.assertEqual(cooking["sg"], "cover")
+        self.assertEqual(cooking["sgv"], "duotone")
+        self.assertEqual(cooking["sd"], "poster")
+        self.assertEqual(cooking["sdv"], "night")
+
+        # Profile.canonical() exposes view_settings to mobile clients via /reader/feeds.
+        self.profile.refresh_from_db()
+        canonical = self.profile.canonical()
+        self.assertEqual(canonical["view_settings"]["river:Cooking"]["sg"], "cover")
+        self.assertEqual(canonical["view_settings"]["river:Cooking"]["sd"], "poster")
+
+        # Clearing grid style override preserves layout and detail style overrides.
+        clear_grid = self.client.post(
+            "/profile/clear_view_setting",
+            {"view_setting_type": "style_grid", "feed_id": "river:Cooking"},
+        )
+        self.assertEqual(clear_grid.status_code, 200)
+        grid_data = json.decode(clear_grid.content)
+        self.assertEqual(grid_data["removed"], 1)
+        cooking_after = grid_data["view_settings"]["river:Cooking"]
+        self.assertEqual(cooking_after["l"], "grid")
+        self.assertNotIn("sg", cooking_after)
+        self.assertNotIn("sgv", cooking_after)
+        self.assertEqual(cooking_after["sd"], "poster")
+        self.assertEqual(cooking_after["sdv"], "night")
+
+        # Setting titles + magazine overrides and clearing all style overrides across feeds.
+        self.client.post(
+            "/profile/set_view_setting",
+            {
+                "feed_id": "42",
+                "feed_style_titles_setting": "wire",
+                "feed_style_titles_variant_setting": "titles-only",
+                "feed_style_magazine_setting": "broadsheet",
+                "feed_style_magazine_variant_setting": "sunday",
+            },
+        )
+        clear_all = self.client.post(
+            "/profile/clear_view_setting",
+            {"view_setting_type": "style"},
+        )
+        self.assertEqual(clear_all.status_code, 200)
+        all_data = json.decode(clear_all.content)
+        self.assertEqual(all_data["removed"], 3)
+        self.assertNotIn("st", all_data["view_settings"]["42"])
+        self.assertNotIn("sm", all_data["view_settings"]["42"])
+        self.assertEqual(all_data["view_settings"]["42"]["l"], "magazine")
+        self.assertNotIn("sd", all_data["view_settings"]["river:Cooking"])
+        self.assertEqual(all_data["view_settings"]["river:Cooking"]["l"], "grid")
