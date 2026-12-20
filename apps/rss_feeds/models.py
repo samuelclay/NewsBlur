@@ -87,6 +87,7 @@ from utils.reddit_fetcher import (
     canonical_reddit_feed_url,
     is_reddit_address,
     reddit_fetch_floor_minutes,
+    reddit_listing_case_variant_url,
 )
 from utils.story_functions import (
     create_imageproxy_signed_url,
@@ -945,9 +946,16 @@ class Feed(models.Model):
                     if feed:
                         break
         if not feed and reddit_feed_url and original_url and original_url != reddit_feed_url:
-            normalized_original = urlnorm.normalize(original_url)
-            if normalized_original:
-                feed = by_url(normalized_original)
+            # Check an existing mixed-case /.rss row (e.g. r/DMAcademy/.rss) and the
+            # original URL via indexed lookups before creating a new row.
+            for candidate in (
+                reddit_listing_case_variant_url(original_url),
+                urlnorm.normalize(original_url),
+            ):
+                if candidate and candidate != url:
+                    feed = by_url(candidate)
+                    if feed:
+                        break
         if not feed and unsupported_reddit:
             return None
         if not feed and openrss_preview_url:

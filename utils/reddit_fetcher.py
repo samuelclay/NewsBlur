@@ -259,8 +259,37 @@ def canonical_reddit_feed_url(url):
             canonical_segments = list(segments)
             if canonical_segments[0] == "u":
                 canonical_segments[0] = "user"
+            if len(canonical_segments) >= 2:
+                canonical_segments[1] = canonical_segments[1].lower()
             return "https://www.reddit.com/%s/.rss" % "/".join(canonical_segments)
     return raw
+
+
+def reddit_listing_case_variant_url(url):
+    """For a bare Reddit listing URL whose subreddit or user segment carried uppercase
+    letters (e.g. reddit.com/r/DMAcademy), return the mixed-case /.rss address so
+    Feed.get_feed_from_url can reuse an existing mixed-case row via an indexed lookup
+    without scanning the feeds table. See utils/reddit_fetcher.py."""
+    if not is_reddit_address(url):
+        return None
+    raw = url.strip()
+    if "://" not in raw:
+        raw = "https://" + raw.lstrip("/")
+    fetcher = RedditFetcher.for_address(raw)
+    if fetcher.feed_kind() != KIND_LISTING:
+        return None
+    segments = fetcher.normalized_listing_segments()
+    if len(segments) < 2 or segments[0] not in ("r", "u", "user"):
+        return None
+    if segments[1] == segments[1].lower():
+        return None
+    parsed = fetcher.parsed_url()
+    if parsed.path.rstrip("/").lower().endswith((".rss", ".xml")):
+        return None
+    variant_segments = list(segments)
+    if variant_segments[0] == "u":
+        variant_segments[0] = "user"
+    return "https://www.reddit.com/%s/.rss" % "/".join(variant_segments)
 
 
 def reddit_fetch_floor_minutes(address, feed_id=None):

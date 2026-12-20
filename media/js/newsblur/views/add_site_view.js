@@ -4509,6 +4509,8 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
             return (value || '').trim().toLowerCase()
                 .replace(/^https?:\/\//, '')
                 .replace(/^www\./, '')
+                .replace(/\/+$/, '')
+                .replace(/\/?(?:index)?\.(?:rss|xml)$/, '')
                 .replace(/\/+$/, '');
         };
         var target = normalize(url);

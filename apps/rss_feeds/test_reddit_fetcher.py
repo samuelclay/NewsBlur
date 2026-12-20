@@ -671,14 +671,23 @@ class Test_RedditGetFeedFromUrl(TestCase):
         user = User.objects.create_user(username="redditadd", password="pw", email="redditadd@test.com")
         mock_update.side_effect = lambda *args, **kwargs: Feed.objects.order_by("-pk").first()
 
-        # Pre-existing canonical subreddit feed should be reused when user pastes bare URL.
+        # Pre-existing canonical subreddit feed should be reused even with different casing,
+        # and an existing mixed-case feed should also be reused when pasted with matching case.
         existing = Feed.objects.create(
             feed_address="https://www.reddit.com/r/programming/.rss",
             feed_link="https://www.reddit.com/r/programming/",
             feed_title="r/programming",
         )
-        found = Feed.get_feed_from_url("https://www.reddit.com/r/programming", user=user)
+        found = Feed.get_feed_from_url("https://www.reddit.com/r/Programming", user=user)
         self.assertEqual(found.pk, existing.pk)
+
+        mixed_existing = Feed.objects.create(
+            feed_address="https://www.reddit.com/r/DMAcademy/.rss",
+            feed_link="https://www.reddit.com/r/DMAcademy/",
+            feed_title="r/DMAcademy",
+        )
+        found_mixed = Feed.get_feed_from_url("https://www.reddit.com/r/DMAcademy", user=user)
+        self.assertEqual(found_mixed.pk, mixed_existing.pk)
 
         for raw_url, expected_address in (
             ("https://www.reddit.com/search?q=newsblur", "https://www.reddit.com/search?q=newsblur"),
