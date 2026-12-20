@@ -96,7 +96,23 @@ class FakeRedis:
         return self.zrem(key, *removed) if removed else 0
 
     def zscore(self, key, member):
-        return (self.data.get(key) or {}).get(str(member))
+        val = self.data.get(key)
+        if isinstance(val, set):
+            raise TypeError("WRONGTYPE Operation against a key holding the wrong kind of value")
+        return (val or {}).get(str(member))
+
+    def sadd(self, key, *members):
+        set_ = self.data.setdefault(key, set())
+        before = len(set_)
+        for member in members:
+            set_.add(str(member))
+        return len(set_) - before
+
+    def sismember(self, key, member):
+        val = self.data.get(key)
+        if not val:
+            return False
+        return str(member) in val
 
     def pipeline(self, transaction=True):
         return FakePipeline(self)

@@ -912,3 +912,63 @@ class Test_FinishArchiveFeedsSyncRedis(TestCase):
 
         # Verify fetch_archive:done was published
         mock_r.publish.assert_called_with(self.user.username, "fetch_archive:done")
+
+
+class Test_VerifyFeedsScheduled(TestCase):
+    """UserSubscription.verify_feeds_scheduled (apps/reader/models.py) must not
+    repeatedly schedule inactive subscriptions, queued/tasked feeds, or backed-off
+    feeds whose next_scheduled_update is still in the future (forum #13966)."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="schedcheck", password="testpass", email="schedcheck@test.com"
+        )
+        self.user.profile.last_seen_on = datetime.datetime.utcnow()
+        self.user.profile.save()
+
+    def _make_feed(self, suffix, active_sub=True, next_update=None, active_subscribers=1):
+        now = datetime.datetime.utcnow()
+        feed = Feed.objects.create(
+            feed_address=f"https://www.reddit.com/r/python/comments/{suffix}/t/.rss",
+            feed_link=f"https://www.reddit.com/r/python/comments/{suffix}/t/",
+            feed_title=f"Feed {suffix}",
+            num_subscribers=1,
+            active_subscribers=active_subscribers,
+            next_scheduled_update=next_update or (now - datetime.timedelta(hours=2)),
+        )
+        UserSubscription.objects.create(user=self.user, feed=feed, active=active_sub)
+        return feed
+
+    def test_verify_feeds_scheduled_skips_inactive_queued_tasked_and_respects_future_backoff(self):
+        from apps.rss_feeds.fake_redis import FakeRedis
+
+        now = datetime.datetime.utcnow()
+        muted_feed = self._make_feed("muted1", active_sub=False, active_subscribers=0)
+        queued_feed = self._make_feed("queued1", active_sub=True)
+        tasked_feed = self._make_feed("tasked1", active_sub=True)
+        future_due = now + datetime.timedelta(days=5)
+        future_feed = self._make_feed("future1", active_sub=True, next_update=future_due)
+        overdue_feed = self._make_feed("overdue1", active_sub=True)
+
+        fake_redis = FakeRedis()
+        fake_redis.sadd("queued_feeds", queued_feed.pk)
+        fake_redis.zadd("tasked_feeds", {tasked_feed.pk: time.time()})
+
+        with patch("apps.reader.models.redis.Redis", return_value=fake_redis), patch(
+            "apps.rss_feeds.models.redis.Redis", return_value=fake_redis
+        ):
+            UserSubscription.verify_feeds_scheduled(self.user.pk)
+
+        # Inactive subscription must never be scheduled.
+        self.assertIsNone(fake_redis.zscore("scheduled_updates", muted_feed.pk))
+        # Feeds already queued (Redis SET) or tasked (Redis ZSET) must not be re-scheduled.
+        self.assertIsNone(fake_redis.zscore("scheduled_updates", queued_feed.pk))
+        self.assertIsNone(fake_redis.zscore("scheduled_updates", tasked_feed.pk))
+        # Active overdue feed is scheduled immediately.
+        overdue_score = fake_redis.zscore("scheduled_updates", overdue_feed.pk)
+        self.assertIsNotNone(overdue_score)
+        self.assertLessEqual(overdue_score, time.time() + 10)
+        # Active unscheduled feed with a future backoff keeps its future scheduled time.
+        future_score = fake_redis.zscore("scheduled_updates", future_feed.pk)
+        self.assertIsNotNone(future_score)
+        self.assertGreater(future_score, time.time() + 4 * 86400)

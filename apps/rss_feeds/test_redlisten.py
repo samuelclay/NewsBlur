@@ -358,6 +358,23 @@ class Test_BuildBatches(SimpleTestCase):
         self.assertEqual(params["sort"], "new")
         self.assertEqual(params["after"], "t3_x")
 
+    def test_drained_batches_separate_stale_targets_from_recent_ones(self):
+        """A target that missed the previous hour must not be mixed alphabetically into a
+        drained batch of 1-hour-old targets, which drags the whole batch back 2 hours
+        (forum #13966)."""
+        fresh_a = target("r:alpha", last_polled=NOW_TS - 3600)
+        stale_b = target("r:bravo", last_polled=NOW_TS - 7200)
+        fresh_c = target("r:charlie", last_polled=NOW_TS - 3600)
+        demands = {fresh_a.key: 1, stale_b.key: 1, fresh_c.key: 1}
+        shares = dict(demands)
+
+        batches = build_batches([fresh_a, stale_b, fresh_c], demands, shares, is_user=False)
+
+        self.assertEqual(len(batches), 2)
+        grouped = [sorted(t.key for t in batch.targets) for batch in batches]
+        self.assertIn(["r:bravo"], grouped)
+        self.assertIn(["r:alpha", "r:charlie"], grouped)
+
 
 class FakeClient:
     """Answers RedListenPoller's requests from a queue of payloads, recording each call."""
@@ -419,9 +436,9 @@ class Test_RedListenPoller(SimpleTestCase):
         self.assertEqual(len(client.calls), 2)
         self.assertEqual(client.calls[0][0], "/r/python+golang/new.json")
         self.assertEqual(client.calls[1][1]["after"], "t3_last")
-        # The first page posted 12 in 720 seconds, so the 3,180 seconds left back to the
-        # previous poll should hold about 53 posts: ceil(53 * 1.3) + 5.
-        self.assertEqual(client.calls[1][1]["limit"], 74)
+        # The first page posted 9 in 540 seconds, so the 3,360 seconds left back to the
+        # previous poll should hold about 56 posts: ceil(56 * 1.1) + 2.
+        self.assertEqual(client.calls[1][1]["limit"], 64)
         self.assertEqual(client.calls[0][2], POLLER)
         cache = RedditPostCache(r=self.r)
         self.assertEqual([p["id"] for p in cache.posts(["r:golang"])], ["g1"])
@@ -600,3 +617,70 @@ class Test_RedListenPoller(SimpleTestCase):
         self.assertAlmostEqual(requests, (99 - 9 - 2 * days_left) / hours_left)
         self.assertAlmostEqual(poller.set_aside[0], 2 * days_left)
         self.assertAlmostEqual(poller.set_aside[1], 15 * days_left)
+
+    def test_run_accounts_for_drained_buffer_so_all_batches_poll(self, _sleep):
+        """Drained batches ask for a small buffer above their expected posts; run() must
+        reserve that buffer in water-filling so batches are not skipped every hour
+        (forum #13966)."""
+        targets = {}
+        # Four drained batches (40 expected each -> 160 expected) plus two capped subs.
+        for idx in range(4):
+            key = "r:quiet_%d" % idx
+            targets[key] = target(
+                key, readers=200, feed_ids=[idx + 1], last_polled=NOW_TS - 3600, posts=40 * 24, window=86400
+            )
+        for idx in range(2):
+            key = "r:busy_%d" % idx
+            targets[key] = target(
+                key, readers=1, feed_ids=[idx + 10], last_polled=NOW_TS - 3600, posts=500 * 24, window=86400
+            )
+
+        # RedListen fills every requested page up to limit (reaching past poll_from with
+        # older posts), so each drained batch bills its full first_limit on page 1.
+        class FullPageClient:
+            def __init__(self):
+                self.calls = []
+
+            def get(self, path, params=None, kind=SCHEDULED, max_results=25, timeout=30):
+                self.calls.append((path, dict(params or {}), kind, max_results))
+                limit = params["limit"]
+                sub = path.split("/")[2].split("+")[0]
+                posts = [
+                    post("p%d_%d" % (len(self.calls), i), subreddit=sub, created=NOW_TS - 7200)
+                    for i in range(limit)
+                ]
+                return RedListenResult(status=200, payload=listing(posts), results=limit)
+
+        client = FullPageClient()
+        poller = RedListenPoller(budget=self.budget, client=client, r=self.r, now=NOW)
+        with patch.object(RedListenPoller, "cycle_budget", return_value=(250.0, 100.0)), patch.object(
+            RedListenPoller, "load_targets", return_value=targets
+        ):
+            summary = poller.poll()
+
+        self.assertEqual(summary["polled_batches"], summary["batches"])
+        self.assertLessEqual(summary["spent_results"], 250)
+
+    def test_skipped_target_gets_proportional_water_fill_weight(self, _sleep):
+        """A target that missed the previous hour (2h window) gets twice the water-fill
+        weight of an equal-reader target polled 1h ago so its capture ratio is not halved
+        (forum #13966)."""
+        recent = target(
+            "r:recent", readers=1, feed_ids=[1], last_polled=NOW_TS - 3600, posts=2400, window=86400
+        )
+        # Use a user target for the skipped entry so the two targets stay in separate
+        # batches and each batch's limit directly reflects its allocated share.
+        skipped = target(
+            "u:skipped", readers=1, feed_ids=[2], last_polled=NOW_TS - 7200, posts=2400, window=86400
+        )
+        targets = {recent.key: recent, skipped.key: skipped}
+        poller, client = self.poller([listing([]), listing([])])
+        with patch.object(RedListenPoller, "cycle_budget", return_value=(30.0, 100.0)), patch.object(
+            RedListenPoller, "load_targets", return_value=targets
+        ):
+            poller.poll()
+
+        limits = {call[0]: call[1]["limit"] for call in client.calls}
+        # 2h-old target gets 20 (2/3 of 30); 1h-old target gets 10 (1/3 of 30).
+        self.assertEqual(limits["/search.json"], 20)
+        self.assertEqual(limits["/r/recent/new.json"], 10)

@@ -38497,6 +38497,17 @@ button.NB-static-card-altlink {
     grid-template-columns: repeat(4, 1fr);
 }
 
+/* Direct URL subscribe card above Search results (add_site_view.js render_url_subscribe_card) */
+.NB-add-site-url-subscribe {
+    margin-bottom: 16px;
+}
+
+.NB-add-site-url-subscribe .NB-add-site-url-icon img {
+    width: 22px;
+    height: 22px;
+    object-fit: contain;
+}
+
 /* Feed Card (add_site_view.js render_feed_card and make_source_card). The same colors and spacing as the
    Search list's feed badges (.NB-trending-feed-badge), so a grid and a list read as one design. */
 .NB-add-site-card {

@@ -81,7 +81,14 @@ from utils.feed_functions import (
     timelimit,
 )
 from utils.fields import AutoOneToOneField
-from utils.reddit_fetcher import reddit_fetch_floor_minutes
+from utils.reddit_fetcher import (
+    KIND_PERSONAL_RSS,
+    RedditFetcher,
+    canonical_reddit_feed_url,
+    is_reddit_address,
+    reddit_fetch_floor_minutes,
+    reddit_listing_case_variant_url,
+)
 from utils.story_functions import (
     create_imageproxy_signed_url,
     flatten_tumblr_reblogs,
@@ -857,8 +864,19 @@ class Feed(models.Model):
                 openrss_preview_url = url
                 url = rewritten
                 without_rss = True
-        if url and "reddit.com/r/" in url and url.endswith(".rss"):
+        reddit_feed_url = canonical_reddit_feed_url(url) if url else None
+        unsupported_reddit = False
+        if reddit_feed_url:
+            url = reddit_feed_url
             without_rss = True
+            skip_feedfinder = True
+        elif (
+            url and is_reddit_address(url) and RedditFetcher.for_address(url).feed_kind() != KIND_PERSONAL_RSS
+        ):
+            # Unsupported Reddit URLs (front page, r/all, r/popular, /about, etc.) cannot
+            # be discovered because Reddit blocks feedfinder and ScrapingBee.
+            unsupported_reddit = True
+            skip_feedfinder = True
         if url and "/wp-json/wp/v2/posts" in url:
             if "_embed" not in url:
                 separator = "&" if "?" in url else "?"
@@ -927,6 +945,19 @@ class Feed(models.Model):
                     feed = by_url(candidate_url)
                     if feed:
                         break
+        if not feed and reddit_feed_url and original_url and original_url != reddit_feed_url:
+            # Check an existing mixed-case /.rss row (e.g. r/DMAcademy/.rss) and the
+            # original URL via indexed lookups before creating a new row.
+            for candidate in (
+                reddit_listing_case_variant_url(original_url),
+                urlnorm.normalize(original_url),
+            ):
+                if candidate and candidate != url:
+                    feed = by_url(candidate)
+                    if feed:
+                        break
+        if not feed and unsupported_reddit:
+            return None
         if not feed and openrss_preview_url:
             # A pre-change feed may still be stored at the preview address; reuse it
             # (it migrates to /feed/ on its next fetch) rather than create a duplicate.
@@ -975,7 +1006,7 @@ class Feed(models.Model):
                     except IntegrityError:
                         feed = by_url(feed_finder_url)
                         feed = feed[offset] if feed and len(feed) > offset else None
-            elif without_rss:
+            elif without_rss and create:
                 logging.debug(" ---> Found without_rss feed: %s / %s" % (url, original_url))
                 try:
                     feed = cls.objects.create(
@@ -985,10 +1016,10 @@ class Feed(models.Model):
                     if not feed.pk:
                         feed = by_url(url)
                         feed = feed[offset] if feed and len(feed) > offset else None
-                    else:
+                    elif fetch:
                         feed = feed.update(
                             requesting_user_id=user.pk if user else None,
-                            reader_requested=bool(user and x_username),
+                            reader_requested=bool(user and (x_username or reddit_feed_url)),
                             max_stories=max_stories,
                         )
                 except IntegrityError:

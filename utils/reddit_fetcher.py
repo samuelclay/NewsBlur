@@ -93,6 +93,11 @@ REDLISTEN_SEARCH_TIME_FILTERS = {"hour", "day", "week", "month", "year"}
 VALID_SORTS = {"hot", "new", "top", "rising", "best", "controversial"}
 DEFAULT_SORT = "hot"
 VALID_TIME_FILTERS = {"hour", "day", "week", "month", "year", "all"}
+# Public user profile tabs whose listings are submissions. Private tabs (/saved,
+# /upvoted, /liked, /downvoted, /hidden) and custom multireddits (/m/<name>) are not.
+PUBLIC_USER_SEGMENTS = VALID_SORTS | {"submitted", "overview", "posts"}
+# Explicit opt-out values for subreddit-scoped search URLs (/r/<sub>/search?q=...).
+UNRESTRICTED_SEARCH_VALUES = {"0", "false", "off", "no"}
 
 # Individual-post ("comments") feeds: /r/<sub>/comments/<id>/<slug>/.rss. Reddit serves
 # the submission plus its comment thread; we render the post and each comment as entries.
@@ -220,6 +225,84 @@ def is_reddit_address(address):
     return bool(address and REDDIT_ADDRESS_RE.match(address.strip()))
 
 
+def canonical_reddit_feed_url(url):
+    """Return the feed URL Feed.get_feed_from_url should store for a supported Reddit URL,
+    or None when the URL is not a supported Reddit feed (front page, r/all, private personal
+    RSS, or a non-Reddit URL). Bare subreddit and user URLs canonicalize to /.rss so they
+    reuse existing subscriptions instead of creating duplicates; search and comment URLs
+    keep their full path and query string. See utils/reddit_fetcher.py."""
+    if not is_reddit_address(url):
+        return None
+    raw = url.strip()
+    if "://" not in raw:
+        raw = "https://" + raw.lstrip("/")
+    fetcher = RedditFetcher.for_address(raw)
+    kind = fetcher.feed_kind()
+    if kind not in (KIND_LISTING, KIND_COMMENTS, KIND_SEARCH):
+        return None
+    if kind == KIND_LISTING:
+        segments = fetcher.normalized_listing_segments()
+        # Require explicit /r/... or /u(ser)/... when accepting a new Reddit URL so random
+        # site pages like reddit.com/about are never mistaken for subreddits.
+        if not segments or segments[0] not in ("r", "u", "user"):
+            return None
+        parsed = fetcher.parsed_url()
+        path_lower = parsed.path.rstrip("/").lower()
+        query = fetcher.query_params()
+        has_feed_suffix = path_lower.endswith((".rss", ".xml"))
+        has_listing_query = bool(
+            fetcher.first_query_value(query, "t")
+            or fetcher.first_query_value(query, "sort")
+            or fetcher.first_query_value(query, "feed")
+        )
+        if not has_feed_suffix and not has_listing_query:
+            canonical_segments = list(segments)
+            if canonical_segments[0] == "u":
+                canonical_segments[0] = "user"
+            if len(canonical_segments) >= 2:
+                canonical_segments[1] = canonical_segments[1].lower()
+            return "https://www.reddit.com/%s/.rss" % "/".join(canonical_segments)
+        # Also lowercase the subreddit/user segment on explicit .rss/.xml listing URLs so
+        # bare and .rss forms resolve to the same canonical row; Feed.get_feed_from_url
+        # checks the original-cased address via an indexed lookup to reuse legacy rows.
+        path_parts = parsed.path.split("/")
+        for idx, part in enumerate(path_parts):
+            if part in ("r", "u", "user") and idx + 1 < len(path_parts) and path_parts[idx + 1]:
+                lowered = path_parts[idx + 1].lower()
+                if lowered != path_parts[idx + 1]:
+                    path_parts[idx + 1] = lowered
+                    return urllib.parse.urlunparse(parsed._replace(path="/".join(path_parts)))
+                break
+    return raw
+
+
+def reddit_listing_case_variant_url(url):
+    """For a bare Reddit listing URL whose subreddit or user segment carried uppercase
+    letters (e.g. reddit.com/r/DMAcademy), return the mixed-case /.rss address so
+    Feed.get_feed_from_url can reuse an existing mixed-case row via an indexed lookup
+    without scanning the feeds table. See utils/reddit_fetcher.py."""
+    if not is_reddit_address(url):
+        return None
+    raw = url.strip()
+    if "://" not in raw:
+        raw = "https://" + raw.lstrip("/")
+    fetcher = RedditFetcher.for_address(raw)
+    if fetcher.feed_kind() != KIND_LISTING:
+        return None
+    segments = fetcher.normalized_listing_segments()
+    if len(segments) < 2 or segments[0] not in ("r", "u", "user"):
+        return None
+    if segments[1] == segments[1].lower():
+        return None
+    parsed = fetcher.parsed_url()
+    if parsed.path.rstrip("/").lower().endswith((".rss", ".xml")):
+        return None
+    variant_segments = list(segments)
+    if variant_segments[0] == "u":
+        variant_segments[0] = "user"
+    return "https://www.reddit.com/%s/.rss" % "/".join(variant_segments)
+
+
 def reddit_fetch_floor_minutes(address, feed_id=None):
     """The shortest interval the scheduler may fetch this Reddit feed at, or None for
     feeds that are not Reddit or that spend nothing extra. A quiet comment-thread or
@@ -310,13 +393,20 @@ class RedditFetcher:
 
     def feed_kind(self):
         """Which KIND_* this feed's address is. See utils/reddit_fetcher.py."""
-        if self.should_fetch_original_rss():
-            return KIND_PERSONAL_RSS
         if self.extract_article_id():
             return KIND_COMMENTS
         if self.extract_search_request():
             return KIND_SEARCH
         listing_path, _, _ = self.extract_listing_request()
+        if self.should_fetch_original_rss():
+            # Reddit retired personal ?feed= RSS, but many existing feeds carry ?feed= on
+            # public /r/ or /user/ listing URLs. Route those explicit public listings
+            # through RedListen while keeping private personal feeds (frontpage, inbox,
+            # saved, upvoted, custom /user/.../m/...) as personal_rss.
+            segments = self.normalized_listing_segments()
+            if segments and segments[0] in ("r", "u", "user") and listing_targets(listing_path):
+                return KIND_LISTING
+            return KIND_PERSONAL_RSS
         if listing_targets(listing_path):
             return KIND_LISTING
         return KIND_UNSUPPORTED
@@ -456,10 +546,17 @@ class RedditFetcher:
             listing_path = f"r/{subreddit}"
         elif segments[0] in ("u", "user") and len(segments) >= 2:
             user = segments[1]
+            # Private tabs (/saved, /upvoted, /liked, /downvoted, /hidden) and custom user
+            # multireddits (/m/<name>) are not public submission listings.
+            if len(segments) >= 3 and segments[2].lower() not in PUBLIC_USER_SEGMENTS:
+                return None, None, {}
             # A user's posts live under /user/<name>/submitted; default to newest first.
             sort = "new"
             if len(segments) >= 3 and segments[2] in VALID_SORTS:
                 sort = segments[2]
+                explicit_sort = True
+            elif len(segments) >= 4 and segments[3] in VALID_SORTS:
+                sort = segments[3]
                 explicit_sort = True
             listing_path = f"user/{user}/submitted"
         elif segments:
@@ -496,13 +593,14 @@ class RedditFetcher:
         if time_filter not in REDLISTEN_SEARCH_TIME_FILTERS:
             time_filter = None
         path = "/search.json"
-        restrict = self.first_query_value(query, "restrict_sr") in ("1", "on", "true")
+        restrict = (self.first_query_value(query, "restrict_sr") or "").lower()
         if (
-            restrict
+            restrict not in UNRESTRICTED_SEARCH_VALUES
             and len(segments) >= 3
             and segments[0] == "r"
             and segments[2] == "search"
             and SUBREDDIT_NAME_RE.match(segments[1])
+            and segments[1].lower() not in UNSERVED_SUBREDDITS
         ):
             path = "/r/%s/search.json" % segments[1]
         return path, q, time_filter
@@ -601,7 +699,8 @@ class RedditFetcher:
 
         posts = [child.get("data") or {} for child in children if child.get("kind") == "t3"]
         self.save_single_feed_state(limit, [post.get("created_utc") for post in posts])
-        return self.build_feed("search?%s" % urllib.parse.urlencode({"q": q}), children)
+        listing_path = path.lstrip("/").replace(".json", "")
+        return self.build_feed("%s?%s" % (listing_path, urllib.parse.urlencode({"q": q})), children)
 
     def fetch_listing_feed(self, listing_path):
         """Render a subreddit, multireddit or user feed from the poller's cache.
