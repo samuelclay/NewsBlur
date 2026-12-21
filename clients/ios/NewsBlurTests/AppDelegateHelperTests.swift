@@ -1896,13 +1896,27 @@ final class Test_StoryScoreAIPriority: XCTestCase {
 
         let webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 375, height: 600))
         final class NavigationWaiter: NSObject, WKNavigationDelegate {
-            var continuation: CheckedContinuation<Void, Never>?
+            let loaded: XCTestExpectation
+            var navigationError: Error?
+            init(loaded: XCTestExpectation) { self.loaded = loaded }
             func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-                continuation?.resume()
-                continuation = nil
+                loaded.fulfill()
+            }
+            func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+                navigationError = error
+                loaded.fulfill()
+            }
+            func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+                navigationError = error
+                loaded.fulfill()
+            }
+            func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+                navigationError = NSError(domain: "Test_HighlightsSection", code: 1, userInfo: [NSLocalizedDescriptionKey: "Web content process terminated"])
+                loaded.fulfill()
             }
         }
-        let waiter = NavigationWaiter()
+        let loaded = expectation(description: "WKWebView loaded highlight test HTML")
+        let waiter = NavigationWaiter(loaded: loaded)
         webView.navigationDelegate = waiter
         let html = """
         <!DOCTYPE html>
@@ -1913,9 +1927,11 @@ final class Test_StoryScoreAIPriority: XCTestCase {
           <script>\(storyDetailJS)</script>
         </body></html>
         """
-        await withCheckedContinuation { continuation in
-            waiter.continuation = continuation
-            webView.loadHTMLString(html, baseURL: nil)
+        webView.loadHTMLString(html, baseURL: nil)
+        await fulfillment(of: [loaded], timeout: 10)
+        if let navigationError = waiter.navigationError {
+            XCTFail("WKWebView navigation failed: \(navigationError)")
+            return
         }
 
         let result = try await webView.evaluateJavaScript(
