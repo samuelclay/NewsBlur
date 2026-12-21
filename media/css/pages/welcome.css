@@ -1445,6 +1445,10 @@ body.NB-dark .NB-welcome-hero-logo .NB-welcome-hero-logo-dark {
     height: 196px;
 }
 
+.NB-wv-dev-phone.NB-dev-iphone-native .NB-wv-dev-phone-screen {
+    height: 218px;
+}
+
 .NB-dev-iphone-viewport img {
     display: block;
     width: 100%;
@@ -1504,6 +1508,9 @@ body.NB-dark .NB-welcome-hero-logo .NB-welcome-hero-logo-dark {
     }
     .NB-wv-dev-phone-screen {
         height: 366px;
+    }
+    .NB-wv-dev-phone.NB-dev-iphone-native .NB-wv-dev-phone-screen {
+        height: 394px;
     }
 }
 

@@ -18,8 +18,8 @@
         </div>
 
         <div class="NB-wv-hero-devices NB-wv-shot-glow">
-            {# Realistic MacBook Display ("just the screen") + macOS Menu Bar + Safari Browser Toolbar #}
-            <div class="NB-dev-macbook NB-wv-dev-laptop" data-wv-zoom="{{ MEDIA_URL }}img/features/layouts.png" data-wv-zoom-title="NewsBlur Web App" role="button" tabindex="0" aria-label="{% trans "Zoom NewsBlur desktop web screenshot" %}">
+            {# Realistic MacBook Display ("just the screen") + macOS Menu Bar + Safari Chrome #}
+            <div class="NB-dev-macbook NB-wv-dev-laptop" data-wv-zoom="{{ MEDIA_URL }}img/welcome/hero-web-light.webp" data-wv-zoom-title="NewsBlur Web App" role="button" tabindex="0" aria-label="{% trans "Zoom NewsBlur desktop web screenshot" %}">
                 <div class="NB-dev-macbook-bezel">
                     <div class="NB-dev-macbook-display">
                         <div class="NB-macos-menubar" aria-hidden="true">
@@ -65,31 +65,23 @@
                             </div>
                         </div>
                         <div class="NB-dev-macbook-viewport NB-wv-dev-laptop-screen NB-themed-fill">
-                            <img src="{{ MEDIA_URL }}img/features/layouts.png" alt="{% trans "NewsBlur desktop web reader showing feeds and Magazine layout" %}" width="1500" height="1115" />
+                            <img src="{{ MEDIA_URL }}img/welcome/hero-web-light.webp" alt="{% trans "NewsBlur desktop web reader showing Blogs in Lead + Stream and Cards style" %}" width="1500" height="1115" />
                         </div>
                     </div>
                 </div>
             </div>
 
-            {# Modern iPhone 17/18 Titanium Frame + Dynamic Island + iOS Status Bar #}
-            <div class="NB-dev-iphone NB-wv-dev-phone" data-wv-zoom="{{ MEDIA_URL }}img/features/mobile-web.jpg" data-wv-zoom-title="NewsBlur Mobile Web" role="button" tabindex="0" aria-label="{% trans "Zoom NewsBlur mobile web screenshot" %}">
+            {# Modern iPhone Titanium Frame + Native iOS 27 Screenshot (includes native 9:41 status bar + Dynamic Island overlay) #}
+            <div class="NB-dev-iphone NB-wv-dev-phone NB-dev-iphone-native" data-wv-zoom="{{ MEDIA_URL }}img/welcome/hero-ios-light.webp" data-wv-zoom-title="NewsBlur for iPhone" role="button" tabindex="0" aria-label="{% trans "Zoom NewsBlur iPhone screenshot" %}">
                 <span class="NB-iphone-side-btn NB-iphone-btn-action" aria-hidden="true"></span>
                 <span class="NB-iphone-side-btn NB-iphone-btn-vol-up" aria-hidden="true"></span>
                 <span class="NB-iphone-side-btn NB-iphone-btn-vol-down" aria-hidden="true"></span>
                 <span class="NB-iphone-side-btn NB-iphone-btn-power" aria-hidden="true"></span>
                 <div class="NB-dev-iphone-bezel">
                     <div class="NB-dev-iphone-display">
-                        <div class="NB-ios-statusbar" aria-hidden="true">
-                            <span class="NB-ios-time">9:41</span>
-                            <span class="NB-iphone-island"><span class="NB-iphone-island-lens"></span></span>
-                            <span class="NB-ios-indicators">
-                                <svg viewBox="0 0 16 11" width="12" height="8" fill="currentColor"><rect x="0.5" y="7" width="2.4" height="3.5" rx="0.7"/><rect x="4.3" y="5" width="2.4" height="5.5" rx="0.7"/><rect x="8.1" y="2.8" width="2.4" height="7.7" rx="0.7"/><rect x="11.9" y="0.6" width="2.4" height="9.9" rx="0.7"/></svg>
-                                <svg viewBox="0 0 15 11" width="11" height="8" fill="currentColor"><path d="M7.5 8.5a1.3 1.3 0 110 2.5 1.3 1.3 0 010-2.5zM4.6 6.7a4.3 4.3 0 015.8 0l-.9 1a3 3 0 00-4 0l-.9-1zM2.3 4.4a7.4 7.4 0 0110.4 0l-.9 1a6.1 6.1 0 00-8.6 0l-.9-1z"/></svg>
-                                <svg viewBox="0 0 22 11" width="16" height="8" fill="none"><rect x="0.7" y="0.9" width="17.8" height="9.2" rx="2.5" stroke="currentColor" stroke-width="1.2" opacity="0.55"/><rect x="2.4" y="2.6" width="14.4" height="5.8" rx="1.2" fill="currentColor"/><path d="M20 3.7v3.6c.7-.2 1.2-.9 1.2-1.8s-.5-1.6-1.2-1.8z" fill="currentColor" opacity="0.55"/></svg>
-                            </span>
-                        </div>
+                        <span class="NB-iphone-island NB-iphone-island-overlay" aria-hidden="true"><span class="NB-iphone-island-lens"></span></span>
                         <div class="NB-dev-iphone-viewport NB-wv-dev-phone-screen NB-themed-fill">
-                            <img src="{{ MEDIA_URL }}img/features/mobile-web.jpg" alt="{% trans "NewsBlur mobile web reader showing story list" %}" width="720" height="1566" />
+                            <img src="{{ MEDIA_URL }}img/welcome/hero-ios-light.webp" alt="{% trans "NewsBlur iPhone app showing Art stories in Tinted cards style" %}" width="720" height="1566" />
                         </div>
                     </div>
                 </div>

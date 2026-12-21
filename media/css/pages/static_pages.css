@@ -3,10 +3,17 @@
  * ========================================================================== */
 
 /* Shared static page layout */
+body.NB-static-forgot-password {
+    padding: 0;
+}
+
 .NB-static-forgot-password .NB-body-inner {
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: 96px 32px 48px;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    max-width: none;
+    margin: 0;
+    padding: 0;
 }
 
 /* ---- Top header bar ---- */
@@ -1123,50 +1130,55 @@ a.NB-faq-button-secondary:hover {
 /* ---- Forgot Password Page ---- */
 
 .NB-forgot-password-container {
+    width: 100%;
     max-width: 480px;
     margin: 0 auto;
+    padding: 72px 24px 80px;
+    flex: 1 0 auto;
+    box-sizing: border-box;
 }
 
 .NB-forgot-password-hero {
     text-align: center;
-    margin: 0 0 40px;
+    margin: 0 0 32px;
 }
 
 .NB-forgot-password-title {
+    font-family: 'Chronicle Display A', 'Chronicle Display B', Georgia, serif;
     font-size: 36px;
     font-weight: 700;
-    color: #2d261a;
+    color: #1f1b13;
     letter-spacing: -0.5px;
     margin: 0 0 12px;
 }
 
 .NB-forgot-password-subtitle {
     font-size: 16px;
-    color: rgba(45, 38, 26, 0.6);
-    line-height: 1.6;
+    color: rgba(45, 38, 26, 0.68);
+    line-height: 1.55;
     margin: 0;
 }
 
 .NB-forgot-password-card {
-    background: rgba(255, 255, 255, 0.4);
-    border: 1px solid rgba(0, 0, 0, 0.08);
-    border-radius: 12px;
-    padding: 36px 40px;
-    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.06);
+    background: rgba(255, 255, 255, 0.82);
+    border: 1px solid rgba(45, 38, 26, 0.1);
+    border-radius: 14px;
+    padding: 32px 36px;
+    box-shadow: 0 6px 24px rgba(45, 38, 26, 0.07);
 }
 
 .NB-forgot-password-field {
-    margin: 0 0 24px;
+    margin: 0 0 22px;
 }
 
 .NB-forgot-password-field label {
     display: block;
     font-family: 'Gotham Narrow A', 'Gotham Narrow B', sans-serif;
-    font-size: 13px;
-    font-weight: 600;
-    color: rgba(45, 38, 26, 0.7);
+    font-size: 12px;
+    font-weight: 700;
+    color: rgba(45, 38, 26, 0.72);
     text-transform: uppercase;
-    letter-spacing: 0.5px;
+    letter-spacing: 0.6px;
     margin: 0 0 8px;
 }
 
@@ -1174,34 +1186,34 @@ a.NB-faq-button-secondary:hover {
 .NB-forgot-password-field input[type="email"],
 .NB-forgot-password-field input[type="password"] {
     width: 100%;
-    padding: 12px 16px;
+    padding: 12px 14px;
     font-size: 16px;
-    color: #2d261a;
-    background: rgba(255, 255, 255, 0.5);
-    border: 1px solid rgba(0, 0, 0, 0.12);
-    border-radius: 8px;
+    color: #1f1b13;
+    background: #fff;
+    border: 1px solid rgba(45, 38, 26, 0.16);
+    border-radius: 9px;
     outline: none;
     box-sizing: border-box;
-    transition: border-color 0.15s ease, background 0.15s ease;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .NB-forgot-password-field input:focus {
-    border-color: rgba(138, 109, 27, 0.5);
-    background: rgba(255, 255, 255, 0.7);
+    border-color: #c79316;
+    box-shadow: 0 0 0 3px rgba(217, 166, 33, 0.18);
 }
 
 .NB-forgot-password-field input::placeholder {
-    color: rgba(45, 38, 26, 0.3);
+    color: rgba(45, 38, 26, 0.35);
 }
 
 .NB-forgot-password-errors {
-    margin: 0 0 20px;
-    padding: 12px 16px;
-    background: rgba(239, 68, 68, 0.12);
-    border: 1px solid rgba(239, 68, 68, 0.25);
-    border-radius: 8px;
+    margin: 0 0 18px;
+    padding: 12px 14px;
+    background: rgba(220, 38, 38, 0.08);
+    border: 1px solid rgba(220, 38, 38, 0.24);
+    border-radius: 9px;
     font-size: 14px;
-    color: rgba(252, 165, 165, 0.9);
+    color: #b91c1c;
     line-height: 1.5;
 }
 
@@ -1214,32 +1226,34 @@ a.NB-faq-button-secondary:hover {
 .NB-forgot-password-submit {
     display: block;
     width: 100%;
-    padding: 14px 24px;
+    padding: 13px 24px;
     font-family: 'Gotham Narrow A', 'Gotham Narrow B', sans-serif;
     font-size: 16px;
-    font-weight: 600;
-    color: white;
-    background: linear-gradient(135deg, rgba(34, 197, 94, 0.8) 0%, rgba(22, 163, 74, 0.8) 100%);
-    border: none;
-    border-radius: 8px;
+    font-weight: 700;
+    color: #1c1710;
+    background: linear-gradient(180deg, #e7b93c 0%, #d5a21d 100%);
+    border: 1px solid rgba(138, 101, 10, 0.35);
+    border-radius: 10px;
     cursor: pointer;
-    transition: background-image 0.15s ease, box-shadow 0.15s ease;
-    letter-spacing: 0.2px;
+    box-shadow: 0 2px 8px rgba(176, 128, 12, 0.22);
+    transition: filter 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+    letter-spacing: 0.1px;
 }
 
 .NB-forgot-password-submit:hover {
-    background: linear-gradient(135deg, rgba(34, 197, 94, 1) 0%, rgba(22, 163, 74, 1) 100%);
-    box-shadow: 0 4px 16px rgba(34, 197, 94, 0.3);
+    filter: brightness(1.03);
+    box-shadow: 0 4px 14px rgba(176, 128, 12, 0.32);
 }
 
 .NB-forgot-password-back {
     text-align: center;
-    margin: 24px 0 0;
+    margin: 22px 0 0;
 }
 
 .NB-forgot-password-back a {
     font-size: 14px;
-    color: rgba(45, 38, 26, 0.4);
+    font-weight: 500;
+    color: rgba(45, 38, 26, 0.62);
     text-decoration: none;
     transition: color 0.15s ease;
 }
@@ -1248,11 +1262,60 @@ a.NB-faq-button-secondary:hover {
     color: #8a6d1b;
 }
 
+body.NB-dark.NB-static-forgot-password .NB-forgot-password-title {
+    color: #f5eedb;
+}
+
+body.NB-dark.NB-static-forgot-password .NB-forgot-password-subtitle {
+    color: rgba(245, 238, 219, 0.72);
+}
+
+body.NB-dark.NB-static-forgot-password .NB-forgot-password-card {
+    background: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.14);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+}
+
+body.NB-dark.NB-static-forgot-password .NB-forgot-password-field label {
+    color: rgba(245, 238, 219, 0.76);
+}
+
+body.NB-dark.NB-static-forgot-password .NB-forgot-password-field input[type="text"],
+body.NB-dark.NB-static-forgot-password .NB-forgot-password-field input[type="email"],
+body.NB-dark.NB-static-forgot-password .NB-forgot-password-field input[type="password"] {
+    color: #f5eedb;
+    background: rgba(0, 0, 0, 0.28);
+    border-color: rgba(255, 255, 255, 0.18);
+}
+
+body.NB-dark.NB-static-forgot-password .NB-forgot-password-field input:focus {
+    border-color: #e7b93c;
+    box-shadow: 0 0 0 3px rgba(231, 185, 60, 0.22);
+}
+
+body.NB-dark.NB-static-forgot-password .NB-forgot-password-field input::placeholder {
+    color: rgba(245, 238, 219, 0.36);
+}
+
+body.NB-dark.NB-static-forgot-password .NB-forgot-password-errors {
+    background: rgba(239, 68, 68, 0.14);
+    border-color: rgba(239, 68, 68, 0.32);
+    color: #fca5a5;
+}
+
+body.NB-dark.NB-static-forgot-password .NB-forgot-password-back a {
+    color: rgba(245, 238, 219, 0.72);
+}
+
+body.NB-dark.NB-static-forgot-password .NB-forgot-password-back a:hover {
+    color: #f8d882;
+}
+
 /* ---- Responsive ---- */
 
 @media (max-width: 900px) {
-    .NB-static-forgot-password .NB-body-inner {
-        padding: 70px 16px 32px;
+    .NB-forgot-password-container {
+        padding: 40px 16px 56px;
     }
 
     .NB-static .NB-splash-info.NB-splash-top,
@@ -1603,6 +1666,10 @@ body.NB-dark.NB-static h2,
 body.NB-dark.NB-static h3,
 body.NB-dark.NB-static h4 {
     color: #e0e0e0;
+}
+
+body.NB-dark.NB-static-forgot-password h1.NB-forgot-password-title {
+    color: #f5eedb;
 }
 
 body.NB-dark.NB-static a {

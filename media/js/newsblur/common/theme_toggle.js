@@ -1,7 +1,7 @@
 /* theme_toggle.js - Dark mode toggle and Light/Dark screenshot cross-fading for landing and static pages */
 
 (function () {
-    // theme_toggle.js: filename -> dark counterpart inside media/img/features/.
+    // theme_toggle.js: filename -> dark counterpart inside media/img/features/ or media/img/welcome/.
     // Every matching <img> on /welcome and /features/* manual pages upgrades to a stacked cross-fade pair.
     var DARK_FEATURE_SCREENSHOTS = {
         'android-ask-ai.webp': 'android-ask-ai-dark.webp',
@@ -33,6 +33,8 @@
         'discover-describe.webp': 'discover-describe-dark.webp',
         'discover-related.webp': 'discover-related-dark.webp',
         'discover-search.webp': 'discover-search-dark.webp',
+        'hero-ios-light.webp': 'hero-ios-dark.webp',
+        'hero-web-light.webp': 'hero-web-dark.webp',
         'import-phones.webp': 'import-phones-dark.webp',
         'import-upload.webp': 'import-upload-dark.webp',
         'ios-ask-ai.webp': 'ios-ask-ai-dark.webp',
@@ -82,7 +84,7 @@
 
     function dark_for(src) {
         if (!src || typeof src !== 'string') return null;
-        var match = src.match(/^(.*\/img\/features\/)([^/?#]+)((?:[?#].*)?)$/);
+        var match = src.match(/^(.*\/img\/(?:features|welcome)\/)([^/?#]+)((?:[?#].*)?)$/);
         if (!match) return null;
         var dark_name = DARK_FEATURE_SCREENSHOTS[match[2]];
         if (!dark_name) return null;
@@ -155,7 +157,7 @@
             preload_all_dark(upgraded_dark_imgs);
         },
         init: function () {
-            var imgs = document.querySelectorAll('img[src*="/img/features/"], img[data-dark-src]');
+            var imgs = document.querySelectorAll('img[src*="/img/features/"], img[src*="/img/welcome/"], img[data-dark-src]');
             var dark_imgs = [];
             for (var i = 0; i < imgs.length; i++) {
                 var dark_img = upgrade_screenshot(imgs[i]);
