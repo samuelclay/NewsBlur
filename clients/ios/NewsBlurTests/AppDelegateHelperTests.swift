@@ -1854,15 +1854,19 @@ final class Test_StoryScoreAIPriority: XCTestCase {
         guard let shared = NewsBlurAppDelegate.shared else { return }
         let originalTags = shared.dictSavedStoryTags
         let originalFolders = shared.dictFoldersArray
+        let originalActiveFeeds = shared.dictActiveFeeds
         defer {
             shared.dictSavedStoryTags = originalTags
             shared.dictFoldersArray = originalFolders
+            shared.dictActiveFeeds = originalActiveFeeds
         }
 
+        // Feed.swift must tolerate nil dictActiveFeeds (e.g., before refresh or after auth reset).
+        shared.dictActiveFeeds = nil
         shared.dictFoldersArray = ["saved_stories"]
         shared.dictSavedStoryTags = [
-            "saved-highlights": ["id": "saved-highlights", "is_highlights": true],
-            "saved:highlights": ["id": "highlights", "tag": "highlights"],
+            "saved-highlights": ["id": "saved-highlights", "feed_title": "Highlights", "is_highlights": true],
+            "saved:highlights": ["id": "highlights", "feed_title": "highlights", "tag": "highlights"],
         ]
 
         let highlightsList = DashList(index: 0, side: .left, order: 0, riverId: "starred-highlights", oldDash: nil)
@@ -1875,7 +1879,7 @@ final class Test_StoryScoreAIPriority: XCTestCase {
 
         // Without a literal "highlights" tag, legacy starred:highlights still opens Highlights.
         shared.dictSavedStoryTags = [
-            "saved-highlights": ["id": "saved-highlights", "is_highlights": true],
+            "saved-highlights": ["id": "saved-highlights", "feed_title": "Highlights", "is_highlights": true],
         ]
         let legacyList = DashList(index: 2, side: .left, order: 2, riverId: "starred:highlights", oldDash: nil)
         XCTAssertEqual(legacyList.feedId, "saved-highlights")
