@@ -967,7 +967,7 @@ static const CGFloat kFolderTitleHeight = 36.0;
             }
             
             if ([riverId isEqualToString:@"saved-highlights"]) {
-                riverId = @"starred:highlights";
+                riverId = @"starred-highlights";
             } else if ([riverId hasPrefix:@"saved:"]) {
                 riverId = [riverId stringByReplacingOccurrencesOfString:@"saved:" withString:@"starred:"];
             } else if ([riverId containsString:@" ▸ "]) {

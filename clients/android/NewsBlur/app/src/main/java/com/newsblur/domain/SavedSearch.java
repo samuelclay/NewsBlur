@@ -67,6 +67,8 @@ public class SavedSearch {
             feedTitle = fs.getFolderName();
         } else if (feedId.equals("read")) {
             feedTitle = "Read Stories";
+        } else if (feedId.equals("starred-highlights")) {
+            feedTitle = "Saved Stories - Highlights";
         } else if (feedId.startsWith("starred")) {
             feedTitle = "Saved Stories";
             String tag = feedId.replace("starred:", "");
@@ -76,6 +78,8 @@ public class SavedSearch {
                 if (starredFeed.tag.equals(tag) || starredFeed.tag.equals(tagSlug)) {
                     feedTitle = feedTitle + " - " + starredFeed.tag;
                 }
+            } else if (feedId.equals("starred:highlights")) {
+                feedTitle = "Saved Stories - Highlights";
             }
         } else if (feedId.startsWith("feed:")) {
             Feed feed = dbHelper.getFeed(feedId.replace("feed:", ""));
@@ -106,8 +110,14 @@ public class SavedSearch {
             url = "https://newsblur.com/media/img/icons/circular/g_icn_unread.png";
         } else if (feedId.equals("starred")) {
             url = "https://newsblur.com/media/img/icons/circular/clock.png";
+        } else if (feedId.equals("starred-highlights")) {
+            url = "https://newsblur.com/media/img/icons/nouns/highlights.svg";
         } else if (feedId.startsWith("starred:")) {
-            url = "https://newsblur.com/media/img/reader/tag.png";
+            if (feedId.equals("starred:highlights") && dbHelper.getStarredFeedByTag("highlights") == null) {
+                url = "https://newsblur.com/media/img/icons/nouns/highlights.svg";
+            } else {
+                url = "https://newsblur.com/media/img/reader/tag.png";
+            }
         } else if (feedId.startsWith("feed:")) {
             Feed feed = dbHelper.getFeed(feedId.replace("feed:", ""));
             if (feed != null) {

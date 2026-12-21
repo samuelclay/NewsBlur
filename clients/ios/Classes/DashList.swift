@@ -45,7 +45,7 @@ import Foundation
             
             if localRiverId.hasPrefix("feed:") {
                 feedId = localRiverId.deletingPrefix("feed:")
-            } else if localRiverId == "starred:highlights" {
+            } else if isHighlightsRiverId(localRiverId) {
                 feedId = "saved-highlights"
             } else if localRiverId.hasPrefix("starred:") {
                 feedId = localRiverId.replacingOccurrences(of: "starred:", with: "saved:")
@@ -71,7 +71,7 @@ import Foundation
                 folderId = "trending:good_reads"
             } else if localRiverId.hasPrefix("river:") {
                 folderId = localRiverId.deletingPrefix("river:")
-            } else if localRiverId.hasPrefix("starred:") {
+            } else if localRiverId == "starred-highlights" || localRiverId.hasPrefix("starred:") {
                 folderId = "saved_stories"
             } else if let parentFolder = appDelegate.parentFolders(forFeed: feedId).first as? String {
                 folderId = parentFolder
@@ -132,11 +132,18 @@ import Foundation
         }
     }
     
+    private func isHighlightsRiverId(_ id: String) -> Bool {
+        if id == "starred-highlights" {
+            return true
+        }
+        return id == "starred:highlights" && NewsBlurAppDelegate.shared?.dictSavedStoryTags?["saved:highlights"] == nil
+    }
+
     var name: String {
         if let searchQuery {
             // DashList.swift words the search and list names as complete translated phrases.
             return String(format: NBLocalization.text("\"%1$@\" in %2$@"), searchQuery, baseName)
-        } else if let feedId, riverId == "starred:highlights" {
+        } else if feedIdWithoutSearch == "saved-highlights" {
             return String(format: NBLocalization.text("Saved Stories — %@"), NBLocalization.text("Highlights"))
         } else if let feedId, riverId.hasPrefix("starred:") {
             return String(format: NBLocalization.text("Saved Stories — %@"), feedId.deletingPrefix("saved:"))
@@ -154,7 +161,7 @@ import Foundation
     }
     
     var image: UIImage? {
-        if riverId == "starred:highlights" {
+        if feedIdWithoutSearch == "saved-highlights" {
             return UIImage(named: "highlights")
         } else if riverId.hasPrefix("starred:") {
             return UIImage(named: "tag")

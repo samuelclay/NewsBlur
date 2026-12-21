@@ -1683,6 +1683,7 @@
                 'river_view': false,
                 'social_view': false,
                 'starred_view': false,
+                'starred_highlights': false,
                 'briefing_view': false,
                 'briefing_admin_view': false,
                 'briefing_section': null,
@@ -2129,7 +2130,11 @@
                 this.flags['classifier_filter']
             );
 
-            if (this.flags['starred_view'] && this.flags['starred_tag']) {
+            if (this.flags['starred_view'] && this.flags['starred_highlights']) {
+                options['highlights'] = true;
+                options['model'] = NEWSBLUR.assets.starred_feeds.get('starred-highlights');
+                this.open_starred_stories(options);
+            } else if (this.flags['starred_view'] && this.flags['starred_tag']) {
                 options['tag'] = this.flags['starred_tag'];
                 this.open_starred_stories(options);
             } else if (this.flags['starred_view']) {
@@ -2604,8 +2609,17 @@
                 this.open_read_stories(options);
             } else if (feed_id == 'starred') {
                 this.open_starred_stories(options);
+            } else if (feed_id == 'starred-highlights') {
+                options.highlights = true;
+                options.model = feed_model;
+                this.open_starred_stories(options);
             } else if (_.string.startsWith(feed_id, 'starred:')) {
-                options.tag = feed_model.tag_slug();
+                if (feed_model && feed_model.get('is_highlights')) {
+                    options.highlights = true;
+                    options.model = feed_model;
+                } else {
+                    options.tag = feed_model ? feed_model.tag_slug() : feed_id.replace('starred:', '');
+                }
                 this.open_starred_stories(options);
             } else if (_.string.startsWith(feed_id, 'feed:')) {
                 this.open_feed(parseInt(feed_id.replace('feed:', ''), 10), options);
@@ -2656,31 +2670,40 @@
             }
 
             this.iframe_scroll = null;
+            var is_highlights = !!options.highlights || !!(options.model && options.model.get('is_highlights'));
             if (options.tag && !options.model) {
-                if (options.tag == 'highlights') {
-                    var model = NEWSBLUR.assets.starred_feeds.detect(function (feed) {
+                var model = null;
+                if (options.highlights) {
+                    model = NEWSBLUR.assets.starred_feeds.detect(function (feed) {
                         return feed.get('is_highlights');
                     });
                 } else {
-                    var model = NEWSBLUR.assets.starred_feeds.detect(function (feed) {
-                        return feed.tag_slug() == options.tag || feed.get('tag') == options.tag;
+                    model = NEWSBLUR.assets.starred_feeds.detect(function (feed) {
+                        return !feed.get('is_highlights') && (feed.tag_slug() == options.tag || feed.get('tag') == options.tag);
                     });
+                    if (!model && options.tag == 'highlights') {
+                        model = NEWSBLUR.assets.starred_feeds.detect(function (feed) {
+                            return feed.get('is_highlights');
+                        });
+                        if (!model) is_highlights = true;
+                    }
                 }
                 if (model) {
                     options.model = model;
                     options.tag = model.get('tag');
-                    options.highlights = model.get('is_highlights');
-                    if (options.highlights) options.tag = "highlights";
+                    is_highlights = !!model.get('is_highlights');
                 }
             }
-            if (options.tag == "highlights") {
-                this.active_feed = options.model ? options.model.id : 'starred:highlights';
-                this.flags['starred_tag'] = "highlights";
+            if (is_highlights) {
+                this.active_feed = options.model ? options.model.id : 'starred-highlights';
+                this.flags['starred_highlights'] = true;
+                this.flags['starred_tag'] = null;
                 if (options.model) {
                     options.model.set('selected', true);
                 }
-            } else if (options.tag) {
+            } else if (options.tag && options.model) {
                 this.active_feed = options.model.id;
+                this.flags['starred_highlights'] = false;
                 this.flags['starred_tag'] = options.model.get('tag');
                 if (options.feed) {
                     options.feed.set('selected', true);
@@ -2694,6 +2717,7 @@
                 } else {
                     this.$s.$starred_header.addClass('NB-selected');
                 }
+                this.flags['starred_highlights'] = false;
                 this.flags['starred_tag'] = null;
             }
             this.flags['starred_view'] = true;
@@ -2730,7 +2754,7 @@
             }
             NEWSBLUR.app.taskbar_info.hide_stories_error();
 
-            this.model.fetch_starred_stories(1, this.flags['starred_tag'], this.flags['starred_tag'] == 'highlights', _.bind(this.post_open_starred_stories, this),
+            this.model.fetch_starred_stories(1, this.flags['starred_tag'], !!this.flags['starred_highlights'], _.bind(this.post_open_starred_stories, this),
                 NEWSBLUR.app.taskbar_info.show_stories_error, true);
 
 
@@ -4542,7 +4566,7 @@
             if (this.active_feed == 'river:infrequent') options.infrequent = NEWSBLUR.assets.preference('infrequent_stories_per_month');
 
             if (this.flags['starred_view']) {
-                this.model.fetch_starred_stories(this.counts['page'], this.flags['starred_tag'], this.flags['starred_tag'] == 'highlights', _.bind(this.post_open_starred_stories, this),
+                this.model.fetch_starred_stories(this.counts['page'], this.flags['starred_tag'], !!this.flags['starred_highlights'], _.bind(this.post_open_starred_stories, this),
                     NEWSBLUR.app.taskbar_info.show_stories_error, false);
             } else if (this.active_feed == 'read') {
                 this.model.fetch_read_stories(this.counts['page'], _.bind(this.post_open_read_stories, this),
@@ -4626,11 +4650,13 @@
                 feed_title = feed.get('folder_title');
             } else if (feed_id == "read") {
                 feed_title = gettext("Read Stories");
+            } else if (feed_id == 'starred-highlights') {
+                feed_title = gettext("Saved Stories") + " - " + gettext("Highlights");
             } else if (_.string.startsWith(feed_id, 'starred')) {
                 feed_title = gettext("Saved Stories");
                 var tag = feed_id.replace('starred:', '');
                 var model = NEWSBLUR.assets.starred_feeds.detect(function (feed) {
-                    return feed.tag_slug() == tag || feed.get('tag') == tag;
+                    return !feed.get('is_highlights') && (feed.tag_slug() == tag || feed.get('tag') == tag);
                 });
                 if (model && model.get('tag')) {
                     feed_title = feed_title + " - " + model.get('tag');
@@ -5747,7 +5773,7 @@
                     $('.NB-menu-manage-feed-mark-read', $manage_menu).addClass('NB-disabled');
                 }
             } else if (type == 'starred') {
-                var settings_label = feed_id == 'starred:highlights' ? gettext('Highlights settings') : gettext('Tag settings');
+                var settings_label = feed_id == 'starred-highlights' ? gettext('Highlights settings') : gettext('Tag settings');
                 $manage_menu = $.make('ul', { className: 'NB-menu-manage NB-menu-manage-feed' }, [
                     $.make('li', { className: 'NB-menu-separator-inverse' }),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-feed-settings', role: "button" }, [
@@ -9970,7 +9996,7 @@
                 if (!$t.hasClass('NB-disabled')) {
                     var feed_id = $t.parents('.NB-menu-manage').data('feed_id');
                     // Check if this is a starred tag
-                    if (_.isString(feed_id) && _.string.startsWith(feed_id, 'starred:')) {
+                    if (_.isString(feed_id) && (feed_id == 'starred-highlights' || _.string.startsWith(feed_id, 'starred:'))) {
                         self.open_tag_settings_modal(feed_id);
                     } else {
                         self.open_feed_exception_modal(feed_id);

@@ -94,7 +94,7 @@ sealed class StoryListKind {
 
         override fun saveSearchFeedId(): String =
             when {
-                isHighlights -> "starred:highlights"
+                isHighlights -> "starred-highlights"
                 savedTag != null -> "starred:$savedTag"
                 else -> "starred"
             }

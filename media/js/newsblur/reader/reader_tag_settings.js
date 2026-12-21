@@ -12,7 +12,7 @@ NEWSBLUR.ReaderTagSettings = function (feed_id, options) {
     // Extract tag name from feed_id (format: 'starred:tagname')
     this.tag_name = feed_id.replace('starred:', '');
     this.feed = this.model.get_feed(feed_id);
-    this.is_highlights = feed_id === 'starred:highlights' || !!(this.feed && this.feed.get('is_highlights'));
+    this.is_highlights = feed_id === 'starred-highlights' || !!(this.feed && this.feed.get('is_highlights'));
 
     this.runner();
 };

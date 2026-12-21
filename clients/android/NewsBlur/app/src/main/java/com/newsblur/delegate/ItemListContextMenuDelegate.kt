@@ -66,6 +66,7 @@ open class ItemListContextMenuDelegateImpl(
             fs.isAllSocial ||
             fs.isFilterSaved ||
             fs.isAllSaved ||
+            fs.isAllHighlights ||
             fs.isSingleSavedTag ||
             fs.isInfrequent ||
             fs.isTrending ||
@@ -82,7 +83,12 @@ open class ItemListContextMenuDelegateImpl(
         }
 
         val hideReadFilter =
-            fs.isGlobalShared || fs.isFilterSaved || fs.isAllSaved || fs.isSingleSavedTag || fs.isAllRead
+            fs.isGlobalShared ||
+                fs.isFilterSaved ||
+                fs.isAllSaved ||
+                fs.isAllHighlights ||
+                fs.isSingleSavedTag ||
+                fs.isAllRead
         if (hideReadFilter) {
             menu.findItem(R.id.menu_read_filter).isVisible = false
         }

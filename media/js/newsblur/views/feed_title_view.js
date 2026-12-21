@@ -400,7 +400,8 @@ NEWSBLUR.Views.FeedTitleView = Backbone.View.extend({
             NEWSBLUR.reader.open_social_stories(this.model.id, { force: true, $feed: this.$el });
         } else if (this.model.is_starred()) {
             NEWSBLUR.reader.open_starred_stories({
-                tag: this.model.tag_slug(),
+                tag: this.model.get('is_highlights') ? null : this.model.tag_slug(),
+                highlights: !!this.model.get('is_highlights'),
                 model: this.model,
                 $feed: this.$el
             });

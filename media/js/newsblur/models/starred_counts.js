@@ -47,9 +47,10 @@ NEWSBLUR.Collections.StarredFeeds = Backbone.Collection.extend({
 
     parse: function (models) {
         _.each(models, function (feed) {
-            feed.id = 'starred:' + (feed.tag || feed.feed_id);
             if (feed.is_highlights) {
-                feed.id = 'starred:highlights';
+                feed.id = 'starred-highlights';
+            } else {
+                feed.id = 'starred:' + (feed.tag || feed.feed_id);
             }
             // feed.selected = false;
             feed.ps = feed.count;

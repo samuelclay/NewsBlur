@@ -1849,4 +1849,35 @@ final class Test_StoryScoreAIPriority: XCTestCase {
         XCTAssertTrue(url.contains("highlights=true"), "Expected highlights=true in \(url)")
         XCTAssertFalse(url.contains("tag="), "Highlights URL must not pass tag=: \(url)")
     }
+
+    func test_dashList_distinguishesHighlightsFromLiteralHighlightsTag() {
+        guard let shared = NewsBlurAppDelegate.shared else { return }
+        let originalTags = shared.dictSavedStoryTags
+        let originalFolders = shared.dictFoldersArray
+        defer {
+            shared.dictSavedStoryTags = originalTags
+            shared.dictFoldersArray = originalFolders
+        }
+
+        shared.dictFoldersArray = ["saved_stories"]
+        shared.dictSavedStoryTags = [
+            "saved-highlights": ["id": "saved-highlights", "is_highlights": true],
+            "saved:highlights": ["id": "highlights", "tag": "highlights"],
+        ]
+
+        let highlightsList = DashList(index: 0, side: .left, order: 0, riverId: "starred-highlights", oldDash: nil)
+        XCTAssertEqual(highlightsList.feedId, "saved-highlights")
+        XCTAssertEqual(highlightsList.folderId, "saved_stories")
+
+        let literalTagList = DashList(index: 1, side: .left, order: 1, riverId: "starred:highlights", oldDash: nil)
+        XCTAssertEqual(literalTagList.feedId, "saved:highlights")
+        XCTAssertEqual(literalTagList.folderId, "saved_stories")
+
+        // Without a literal "highlights" tag, legacy starred:highlights still opens Highlights.
+        shared.dictSavedStoryTags = [
+            "saved-highlights": ["id": "saved-highlights", "is_highlights": true],
+        ]
+        let legacyList = DashList(index: 2, side: .left, order: 2, riverId: "starred:highlights", oldDash: nil)
+        XCTAssertEqual(legacyList.feedId, "saved-highlights")
+    }
 }

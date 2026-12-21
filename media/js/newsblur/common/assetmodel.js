@@ -1710,8 +1710,11 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
 
         if (_.string.startsWith(feed_id, 'social:')) {
             return this.social_feeds.get(feed_id);
+        } else if (feed_id == 'starred-highlights') {
+            return this.starred_feeds.get('starred-highlights');
         } else if (_.string.startsWith(feed_id, 'starred:')) {
-            return this.starred_feeds.get(feed_id);
+            return this.starred_feeds.get(feed_id) ||
+                (feed_id == 'starred:highlights' ? this.starred_feeds.get('starred-highlights') : null);
         } else if (_.string.startsWith(feed_id, 'search:')) {
             return this.searches_feeds.get(feed_id);
         } else if (_.string.startsWith(feed_id, 'river:')) {

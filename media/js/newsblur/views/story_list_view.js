@@ -426,7 +426,7 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
         var message = gettext('The full River of News is a %(link_start)spremium feature%(link_end)s.');
         var feature = 'river';
         if (NEWSBLUR.reader.flags['starred_view']) {
-            if (NEWSBLUR.reader.flags['starred_tag'] == 'highlights') {
+            if (NEWSBLUR.reader.flags['starred_highlights']) {
                 message = gettext('Reading saved story highlights is a %(link_start)spremium feature%(link_end)s.');
             } else {
                 message = gettext('Reading saved stories by tag is a %(link_start)spremium feature%(link_end)s.');
