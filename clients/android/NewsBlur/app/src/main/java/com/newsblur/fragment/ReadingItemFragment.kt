@@ -850,14 +850,19 @@ class ReadingItemFragment :
 
     private fun handleStoryHighlightsUpdate(highlights: List<String>) {
         story?.let {
-            if (storyHighlights.toList() == highlights) return@let
-            storyHighlights.clear()
-            storyHighlights.addAll(highlights)
+            // ReadingItemViewModel can mutate the shared storyHighlights set before delivering this
+            // event, so always push highlights to the WebView bridge even when contents already match.
+            if (storyHighlights.toList() != highlights) {
+                storyHighlights.clear()
+                storyHighlights.addAll(highlights)
+            }
 
             applyStoryHighlights()
-            (parentFragmentManager.findFragmentByTag(ShareDialogFragment.TAG) as? ShareDialogFragment)
-                ?.takeIf { dialog -> dialog.isForStory(it.storyHash) }
-                ?.updateHighlights(highlights)
+            if (isAdded) {
+                (parentFragmentManager.findFragmentByTag(ShareDialogFragment.TAG) as? ShareDialogFragment)
+                    ?.takeIf { dialog -> dialog.isForStory(it.storyHash) }
+                    ?.updateHighlights(highlights)
+            }
         }
     }
 

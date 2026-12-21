@@ -2475,7 +2475,10 @@ class Test_StripeWebhookOrdering(TestCase):
     def test_switching_the_subscription_between_archive_and_archive_extra(self):
         """The web toggle switches a Stripe subscription's price; the update webhook moves the tier with it."""
         self._start_patches()
-        from apps.profile.models import stripe_checkout_session_completed, stripe_subscription_updated
+        from apps.profile.models import (
+            stripe_checkout_session_completed,
+            stripe_subscription_updated,
+        )
 
         stripe_checkout_session_completed(None, self._event(self._checkout_object()))
         self._assert_archive_active()
@@ -2497,7 +2500,10 @@ class Test_StripeWebhookOrdering(TestCase):
     def test_a_late_archive_extra_event_keeps_a_downgrade_to_archive(self):
         """The mirror case: after switching back to Archive, an older Archive Extra update must not restore Extra."""
         self._start_patches()
-        from apps.profile.models import stripe_checkout_session_completed, stripe_subscription_updated
+        from apps.profile.models import (
+            stripe_checkout_session_completed,
+            stripe_subscription_updated,
+        )
 
         stripe_checkout_session_completed(None, self._event(self._checkout_object()))
         self._assert_archive_active()
@@ -2523,7 +2529,10 @@ class Test_StripeWebhookOrdering(TestCase):
     def test_a_stale_archive_snapshot_does_not_undo_a_concurrent_extra_upgrade(self):
         """An Archive webhook that read the profile before an Extra upgrade landed must not take Extra away."""
         self._start_patches()
-        from apps.profile.models import stripe_checkout_session_completed, stripe_subscription_updated
+        from apps.profile.models import (
+            stripe_checkout_session_completed,
+            stripe_subscription_updated,
+        )
 
         stripe_checkout_session_completed(None, self._event(self._checkout_object()))
         stale = Profile.objects.get(pk=self.profile.pk)
@@ -2537,7 +2546,10 @@ class Test_StripeWebhookOrdering(TestCase):
     def test_an_event_from_a_canceled_archive_subscription_keeps_archive_extra(self):
         """A late event for an old, canceled Archive subscription after a new Archive Extra one started."""
         self._start_patches()
-        from apps.profile.models import stripe_checkout_session_completed, stripe_subscription_updated
+        from apps.profile.models import (
+            stripe_checkout_session_completed,
+            stripe_subscription_updated,
+        )
 
         stripe_checkout_session_completed(None, self._event(self._checkout_object()))
         Profile.objects.filter(pk=self.profile.pk).update(is_archive_extra=True)
@@ -2550,7 +2562,10 @@ class Test_StripeWebhookOrdering(TestCase):
     def test_a_late_archive_event_keeps_archive_extra(self):
         """Stripe can deliver the Archive update from before an Extra upgrade after the upgrade itself."""
         self._start_patches()
-        from apps.profile.models import stripe_checkout_session_completed, stripe_subscription_updated
+        from apps.profile.models import (
+            stripe_checkout_session_completed,
+            stripe_subscription_updated,
+        )
 
         stripe_checkout_session_completed(None, self._event(self._checkout_object()))
         extra_price = Profile.plan_to_stripe_price("archive_extra")
@@ -2874,7 +2889,11 @@ class Test_UsageBillingWebhooks(TestCase):
     def test_turning_usage_billing_off_charges_what_is_past_the_minimum(self):
         """Turning it off charges what's past the plan now, but never under $5."""
         from apps.analyzer import ai_credits
-        from apps.analyzer.test_ai_credits import FakeStripeInvoices, isolate_ai_credits, spend_credits
+        from apps.analyzer.test_ai_credits import (
+            FakeStripeInvoices,
+            isolate_ai_credits,
+            spend_credits,
+        )
 
         isolate_ai_credits(self)
         Profile.objects.filter(pk=self.profile.pk).update(is_premium=True, is_archive=False, is_pro=False)
@@ -2893,7 +2912,11 @@ class Test_UsageBillingWebhooks(TestCase):
         """Otherwise the credits due would never be charged: the monthly charge only charges
         readers with usage billing on."""
         from apps.analyzer import ai_credits
-        from apps.analyzer.test_ai_credits import FakeStripeInvoices, isolate_ai_credits, spend_credits
+        from apps.analyzer.test_ai_credits import (
+            FakeStripeInvoices,
+            isolate_ai_credits,
+            spend_credits,
+        )
 
         isolate_ai_credits(self)
         Profile.objects.filter(pk=self.profile.pk).update(
@@ -2914,7 +2937,11 @@ class Test_UsageBillingWebhooks(TestCase):
         wait on that invoice rather than in the unbilled ones. Usage billing stays on until a
         charge settles it."""
         from apps.analyzer import ai_credits
-        from apps.analyzer.test_ai_credits import FakeStripeInvoices, isolate_ai_credits, spend_credits
+        from apps.analyzer.test_ai_credits import (
+            FakeStripeInvoices,
+            isolate_ai_credits,
+            spend_credits,
+        )
 
         isolate_ai_credits(self)
         Profile.objects.filter(pk=self.profile.pk).update(
@@ -2936,7 +2963,11 @@ class Test_UsageBillingWebhooks(TestCase):
         """Stripe saying the pending invoice doesn't exist settles it, so turning usage billing off
         charges its credits once and goes through instead of waiting on it."""
         from apps.analyzer import ai_credits
-        from apps.analyzer.test_ai_credits import FakeStripeInvoices, isolate_ai_credits, spend_credits
+        from apps.analyzer.test_ai_credits import (
+            FakeStripeInvoices,
+            isolate_ai_credits,
+            spend_credits,
+        )
 
         isolate_ai_credits(self)
         Profile.objects.filter(pk=self.profile.pk).update(

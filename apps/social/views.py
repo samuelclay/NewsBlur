@@ -14,7 +14,12 @@ from bson.objectid import ObjectId
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.contrib.sites.models import Site
-from django.http import Http404, HttpResponse, HttpResponseForbidden, HttpResponseRedirect
+from django.http import (
+    Http404,
+    HttpResponse,
+    HttpResponseForbidden,
+    HttpResponseRedirect,
+)
 from django.shortcuts import get_object_or_404, render
 from django.template.loader import render_to_string
 from django.urls import reverse
@@ -140,7 +145,10 @@ def load_social_stories(request, user_id, username=None):
     now = localtime_for_timezone(datetime.datetime.now(), user.profile.timezone)
 
     # Normalize date filters from user timezone to UTC
-    from apps.reader.views import adjust_read_filter_for_date_range, normalize_date_filters
+    from apps.reader.views import (
+        adjust_read_filter_for_date_range,
+        normalize_date_filters,
+    )
     from utils import log as logging_util
 
     date_filter_start_utc, date_filter_end_utc, date_filter_end_start_utc = normalize_date_filters(
@@ -440,7 +448,10 @@ def load_river_blurblog(request):
     limit = page * limit - 1
 
     # Normalize date filters from user timezone to UTC
-    from apps.reader.views import adjust_read_filter_for_date_range, normalize_date_filters
+    from apps.reader.views import (
+        adjust_read_filter_for_date_range,
+        normalize_date_filters,
+    )
 
     date_filter_start_utc, date_filter_end_utc, date_filter_end_start_utc = normalize_date_filters(
         date_filter_start, date_filter_end, user.profile.timezone

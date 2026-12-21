@@ -33,9 +33,7 @@ class Test_SocialSubscriptionFeeds(TestCase):
         """A social subscription pointing to a user with no MSocialProfile should be
         skipped rather than raising KeyError. (Guards apps/reader load_feeds against a
         500 when a subscribed blurblog's profile no longer exists.)"""
-        MSocialSubscription.objects.create(
-            user_id=self.user.pk, subscription_user_id=self.ghost_user.pk
-        )
+        MSocialSubscription.objects.create(user_id=self.user.pk, subscription_user_id=self.ghost_user.pk)
         # No MSocialProfile exists for ghost_user, so profile_feeds returns nothing for it.
         self.assertEqual(MSocialProfile.objects.filter(user_id=self.ghost_user.pk).count(), 0)
 
@@ -188,30 +186,51 @@ class Test_ShareStoryQuotes(TestCase):
         self.email_patcher.stop()
 
     def test_share_story_with_quote_param_stores_structured_and_inline_blockquote(self):
+        raw_quote = "Use Vec<String>, wrap in <div> & check <script>alert(1)</script>."
         response = self.client.post(
             reverse("mark-story-as-shared"),
             {
                 "feed_id": self.feed.pk,
                 "story_id": self.story.story_guid,
-                "quote": "<b>Tenting</b> traps steam & turns <script>bad()</script> soft.",
-                "comments": "Best cooking tip.",
+                "quote": raw_quote,
+                "comments": "Best <b>coding</b> tip.",
             },
         )
         data = json.decode(response.content)
 
         self.assertEqual(response.status_code, 200)
         self.assertEqual(data["code"], 1)
-        expected_quote = "Tenting traps steam & turns bad() soft."
-        self.assertEqual(data["story"]["shared_quote"], expected_quote)
+        self.assertEqual(data["story"]["shared_quote"], raw_quote)
         self.assertEqual(
             data["story"]["shared_comments"],
-            "<blockquote>Tenting traps steam &amp; turns bad() soft.</blockquote>\nBest cooking tip.",
+            "<blockquote>Use Vec&lt;String&gt;, wrap in &lt;div&gt; &amp; check &lt;script&gt;alert(1)&lt;/script&gt;.</blockquote>\nBest coding tip.",
         )
 
         shared = MSharedStory.objects.get(user_id=self.user.pk, story_hash=self.story.story_hash)
-        self.assertEqual(shared.quote, expected_quote)
+        self.assertEqual(shared.quote, raw_quote)
         self.assertTrue(shared.has_comments)
-        self.assertEqual(shared.comments_with_author()["quote"], expected_quote)
+        self.assertEqual(shared.comments_with_author()["quote"], raw_quote)
+
+    def test_share_story_preserves_literal_entity_text_in_quote_without_double_decoding(self):
+        response = self.client.post(
+            reverse("mark-story-as-shared"),
+            {
+                "feed_id": self.feed.pk,
+                "story_id": self.story.story_guid,
+                "quote": "Escape &lt;div&gt; before inserting.",
+                "comments": "",
+            },
+        )
+        data = json.decode(response.content)
+
+        self.assertEqual(data["code"], 1)
+        self.assertEqual(data["story"]["shared_quote"], "Escape &lt;div&gt; before inserting.")
+        self.assertEqual(
+            data["story"]["shared_comments"],
+            "<blockquote>Escape &amp;lt;div&amp;gt; before inserting.</blockquote>",
+        )
+        shared = MSharedStory.objects.get(user_id=self.user.pk, story_hash=self.story.story_hash)
+        self.assertEqual(shared.quote, "Escape &lt;div&gt; before inserting.")
 
     def test_share_story_with_quote_only_marks_has_comments_and_deduplicates_inline_blockquote(self):
         response = self.client.post(

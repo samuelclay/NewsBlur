@@ -26,7 +26,12 @@ from django.contrib.sites.models import Site
 from django.core.cache import cache
 from django.core.mail import mail_admins
 from django.db.models.aggregates import Sum
-from django.http import HttpResponse, HttpResponseForbidden, HttpResponseRedirect, JsonResponse
+from django.http import (
+    HttpResponse,
+    HttpResponseForbidden,
+    HttpResponseRedirect,
+    JsonResponse,
+)
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
 from django.utils.translation import gettext, gettext_lazy
@@ -71,7 +76,13 @@ from apps.profile.models import (
 from apps.reader.forms import LoginForm, SignupForm
 from apps.reader.models import RUserStory, UserSubscription, UserSubscriptionFolders
 from apps.rss_feeds.models import MStarredStory, MStarredStoryCounts
-from apps.social.models import MActivity, MSharedStory, MSocialProfile, MSocialServices, MSocialSubscription
+from apps.social.models import (
+    MActivity,
+    MSharedStory,
+    MSocialProfile,
+    MSocialServices,
+    MSocialSubscription,
+)
 from utils import json_functions as json
 from utils import log as logging
 from utils.languages import normalize_language
@@ -2191,7 +2202,10 @@ def email_optout_token(request, username, secret):
 @require_POST
 @json.json_view
 def ios_subscription_status(request):
-    from appstoreserverlibrary.signed_data_verifier import VerificationException, VerificationStatus
+    from appstoreserverlibrary.signed_data_verifier import (
+        VerificationException,
+        VerificationStatus,
+    )
 
     from apps.profile.apple_notifications import process_apple_notification
 

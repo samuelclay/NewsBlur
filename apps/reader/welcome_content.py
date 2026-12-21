@@ -914,18 +914,24 @@ def build_bottom_catalog(statistics=None):
     from django.utils.html import strip_tags
 
     blog_home_url = "https://blog.newsblur.com"
+    blog_post_anchor_re = re.compile(
+        r"\s*<a\b([^>]*)>\s*read the blog post\.?\s*</a>\.?\s*$",
+        re.IGNORECASE,
+    )
+    href_re = re.compile(r'\bhref=["\'](https?://[^"\']+)["\']', re.IGNORECASE)
 
     def _parse_feature_entry(raw_description):
         raw = (raw_description or "").strip()
-        href_match = re.search(r'<a\b[^>]*\bhref=["\'](https?://[^"\']+)["\']', raw, re.IGNORECASE)
-        url = html_module.unescape(href_match.group(1)) if href_match else blog_home_url
+        # welcome_content.py: prefer the trailing "Read the blog post" anchor href over earlier links in the summary.
+        blog_match = blog_post_anchor_re.search(raw)
+        blog_href = href_re.search(blog_match.group(1)) if blog_match else None
+        if blog_href:
+            url = html_module.unescape(blog_href.group(1))
+        else:
+            href_match = href_re.search(raw)
+            url = html_module.unescape(href_match.group(1)) if href_match else blog_home_url
         # Strip trailing "Read the blog post." link so the whole row links cleanly without nested anchors.
-        cleaned = re.sub(
-            r"\s*<a\b[^>]*>\s*read the blog post\.?\s*</a>\.?\s*$",
-            "",
-            raw,
-            flags=re.IGNORECASE,
-        )
+        cleaned = raw[: blog_match.start()] if blog_match else raw
         text = " ".join(html_module.unescape(strip_tags(cleaned)).split())
         return text, url
 

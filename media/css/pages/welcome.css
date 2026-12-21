@@ -5120,6 +5120,26 @@ body.NB-dark.NB-welcome .NB-wvb7-maker-copy a:visited {
 }
 
 @media (max-width: 500px) {
+    /* welcome.css: pull CTA organ artwork outward and soften opacity on narrow phones (320-480px)
+       so it never collides behind the centered heading or CTA buttons. */
+    .NB-welcome-bottomactions-organ {
+        opacity: 0.42;
+    }
+    .NB-dark .NB-welcome-bottomactions-organ {
+        opacity: 0.48;
+    }
+    .NB-welcome-bottomactions-organ-left {
+        height: 76%;
+        left: clamp(-96px, calc(-110px + 12vw), -54px);
+        -webkit-mask-image: linear-gradient(to right, #000 0%, #000 56%, transparent 100%);
+        mask-image: linear-gradient(to right, #000 0%, #000 56%, transparent 100%);
+    }
+    .NB-welcome-bottomactions-organ-right {
+        height: 76%;
+        right: clamp(-96px, calc(-110px + 12vw), -54px);
+        -webkit-mask-image: linear-gradient(to left, #000 0%, #000 56%, transparent 100%);
+        mask-image: linear-gradient(to left, #000 0%, #000 56%, transparent 100%);
+    }
     .NB-welcome-bottomactions-buttons {
         flex-direction: column;
         align-items: center;

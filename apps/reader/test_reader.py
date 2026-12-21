@@ -84,6 +84,7 @@ class Test_Reader(TransactionTestCase):
         post_url = "https://blog.newsblur.com/2026/12/15/customize-your-keyboard-shortcuts/"
         Feature.objects.create(
             description=(
+                'Works with <a href="https://github.com/samuelclay/NewsBlur">the CLI</a>. '
                 "Every keyboard shortcut on the web can now be customized. "
                 f'<a href="{post_url}">Read the blog post</a>.'
             )
@@ -101,8 +102,11 @@ class Test_Reader(TransactionTestCase):
         first_li = spine_html[first_li_start:first_li_end]
 
         self.assertIn(f'href="{post_url}"', first_li)
+        self.assertNotIn("github.com", first_li)
         self.assertEqual(first_li.count("<a "), 1)
-        self.assertIn("Every keyboard shortcut on the web can now be customized.", first_li)
+        self.assertIn(
+            "Works with the CLI. Every keyboard shortcut on the web can now be customized.", first_li
+        )
         self.assertNotIn("Read the blog post", first_li)
         self.assertNotIn("prototypes/styles/", html)
         self.assertIn("img/welcome/styles/titles-standard-light.webp", html)

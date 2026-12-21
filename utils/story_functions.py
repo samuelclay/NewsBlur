@@ -558,23 +558,24 @@ def extract_quote_from_comments(comments):
 
 
 def extract_shared_quote(quote=None, comments=None):
-    """utils/story_functions.py: prefer MSharedStory.quote and fall back to any leading
-    <blockquote> stored in comments for pre-existing shares."""
+    """utils/story_functions.py: prefer plain-text MSharedStory.quote and fall back to any
+    leading <blockquote> stored in comments for pre-existing shares."""
     if quote is not None:
-        return html.unescape(strip_tags_django(quote)).strip()
+        return quote.strip()
     extracted, _ = extract_quote_from_comments(comments or "")
     return extracted
 
 
 def combine_quote_and_comments(comments="", quote=None):
     """utils/story_functions.py: normalize (quote, comments) for MSharedStory storage, keeping
-    both a clean plain-text quote and a leading <blockquote> inside comments so existing
-    clients, Blurblogs, and RSS feeds render the quote without changes."""
+    both a clean plain-text quote and an HTML-escaped leading <blockquote> inside comments so
+    existing clients, Blurblogs, and RSS feeds render the quote safely without stripping
+    plain-text angle brackets such as Vec<String> or <div>."""
     extracted_quote, body = extract_quote_from_comments(comments or "")
     if quote is None:
         clean_quote = extracted_quote
     else:
-        clean_quote = html.unescape(strip_tags_django(quote)).strip()
+        clean_quote = quote.strip()
 
     clean_body = strip_tags_django(body).strip() if body else ""
     if clean_quote:

@@ -184,7 +184,16 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
     },
 
     share_editor_html: function () {
-        return this.share_view.render_html();
+        if (!this.share_view) return '';
+        if (this.share_view.render_html) return this.share_view.render_html();
+        var extracted = this.share_view.extract_quote_from_comments
+            ? this.share_view.extract_quote_from_comments(this.model.get('shared_comments') || '')
+            : { quote: '', comments: '' };
+        return this.share_view.template ? this.share_view.template({
+            story: this.model,
+            quote: extracted.quote,
+            comments_without_quote: extracted.comments
+        }) : '';
     },
 
     refresh_sideoptions: function () {
@@ -1238,8 +1247,8 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         this.$('.NB-feed-story-listen').tipsy('hide');
         this.model.unbind(null, null, this);
         if (this.collection) this.collection.unbind(null, null, this);
-        if (this.save_view) this.save_view.stopListening();
-        if (this.share_view) this.share_view.stopListening();
+        if (this.save_view && this.save_view.stopListening) this.save_view.stopListening();
+        if (this.share_view && this.share_view.stopListening) this.share_view.stopListening();
         if (this.comments_view) this.comments_view.destroy();
         if (this.model.story_view === this) delete this.model.story_view;
         if (this.model.inline_story_detail_view === this) delete this.model.inline_story_detail_view;
