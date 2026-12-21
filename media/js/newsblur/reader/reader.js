@@ -2671,22 +2671,22 @@
 
             this.iframe_scroll = null;
             var is_highlights = !!options.highlights || !!(options.model && options.model.get('is_highlights'));
-            if (options.tag && !options.model) {
-                var model = null;
-                if (options.highlights) {
+            if (is_highlights && !options.model) {
+                var highlights_model = NEWSBLUR.assets.starred_feeds.detect(function (feed) {
+                    return feed.get('is_highlights');
+                });
+                if (highlights_model) {
+                    options.model = highlights_model;
+                }
+            } else if (options.tag && !options.model) {
+                var model = NEWSBLUR.assets.starred_feeds.detect(function (feed) {
+                    return !feed.get('is_highlights') && (feed.tag_slug() == options.tag || feed.get('tag') == options.tag);
+                });
+                if (!model && options.tag == 'highlights') {
                     model = NEWSBLUR.assets.starred_feeds.detect(function (feed) {
                         return feed.get('is_highlights');
                     });
-                } else {
-                    model = NEWSBLUR.assets.starred_feeds.detect(function (feed) {
-                        return !feed.get('is_highlights') && (feed.tag_slug() == options.tag || feed.get('tag') == options.tag);
-                    });
-                    if (!model && options.tag == 'highlights') {
-                        model = NEWSBLUR.assets.starred_feeds.detect(function (feed) {
-                            return feed.get('is_highlights');
-                        });
-                        if (!model) is_highlights = true;
-                    }
+                    if (!model) is_highlights = true;
                 }
                 if (model) {
                     options.model = model;
@@ -2738,7 +2738,9 @@
 
             if (!options.silent) {
                 var url = "/saved";
-                if (options.model) {
+                if (is_highlights) {
+                    url += "/-highlights";
+                } else if (options.model) {
                     url += "/" + options.model.tag_slug();
                 }
                 if (window.location.pathname != url) {

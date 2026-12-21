@@ -34,7 +34,7 @@ NEWSBLUR.Models.StarredFeed = Backbone.Model.extend({
 
     tag_slug: function () {
         if (this.get('is_highlights')) {
-            return "highlights";
+            return "-highlights";
         }
         return Inflector.sluggify(this.get('tag') || '');
     }
