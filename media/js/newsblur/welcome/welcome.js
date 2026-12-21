@@ -271,7 +271,7 @@ NEWSBLUR.Welcome = Backbone.View.extend({
         var refresh_scope_images = function ($scope, animate) {
             var $root = $scope.closest('[data-wvs-root]');
             if (!$root.length) $root = $scope;
-            var base = $root.attr('data-media-base') || '/media/prototypes/styles/';
+            var base = $root.attr('data-media-base') || '/media/img/welcome/styles/';
             var theme = $scope.attr('data-theme') || 'light';
 
             $scope.find('img[data-wvs-img]').each(function () {
@@ -287,7 +287,7 @@ NEWSBLUR.Welcome = Backbone.View.extend({
         // Preload dark style variants on idle so toggling Light <-> Dark fades immediately.
         var preload_style_dark = function () {
             $('[data-wvs-root]').each(function () {
-                var base = $(this).attr('data-media-base') || '/media/prototypes/styles/';
+                var base = $(this).attr('data-media-base') || '/media/img/welcome/styles/';
                 $(this).find('img[data-wvs-img]').each(function () {
                     var view = $(this).attr('data-view');
                     var style = $(this).attr('data-style');

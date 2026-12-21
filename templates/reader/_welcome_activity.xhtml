@@ -41,9 +41,9 @@
                 <ul class="NB-wvb-sl-list NB-wvb-sl-spine">
                     {% for item in bottom_catalog.features|slice:":5" %}
                     <li class="NB-wvb-sl-item {% if forloop.first %}NB-is-latest{% endif %}">
-                        <a href="{{ bottom_catalog.blog_url }}" target="_blank" rel="noopener" class="NB-wvb-sl-row">
+                        <a href="{{ item.url|default:bottom_catalog.blog_url|escape }}" target="_blank" rel="noopener" class="NB-wvb-sl-row">
                             <span class="NB-wvb-sl-node" aria-hidden="true"></span>
-                            <span class="NB-wvb-sl-text">{{ item.text }}</span>
+                            <span class="NB-wvb-sl-text">{{ item.text|escape }}</span>
                             <span class="NB-wvb-sl-meta">{{ item.short_date }}</span>
                         </a>
                     </li>

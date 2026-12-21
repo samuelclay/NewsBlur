@@ -511,7 +511,7 @@ def build_style_catalog():
             {
                 "key": key,
                 "name": name,
-                "img_prefix": f"prototypes/styles/{view_key}-{key}-",
+                "img_prefix": f"img/welcome/styles/{view_key}-{key}-",
             }
             for key, name in items
         ]
@@ -908,13 +908,38 @@ def build_bottom_catalog(statistics=None):
         "question": "Question",
     }
 
+    import html as html_module
+    import re
+
+    from django.utils.html import strip_tags
+
+    blog_home_url = "https://blog.newsblur.com"
+
+    def _parse_feature_entry(raw_description):
+        raw = (raw_description or "").strip()
+        href_match = re.search(r'<a\b[^>]*\bhref=["\'](https?://[^"\']+)["\']', raw, re.IGNORECASE)
+        url = html_module.unescape(href_match.group(1)) if href_match else blog_home_url
+        # Strip trailing "Read the blog post." link so the whole row links cleanly without nested anchors.
+        cleaned = re.sub(
+            r"\s*<a\b[^>]*>\s*read the blog post\.?\s*</a>\.?\s*$",
+            "",
+            raw,
+            flags=re.IGNORECASE,
+        )
+        text = " ".join(html_module.unescape(strip_tags(cleaned)).split())
+        return text, url
+
     features = []
     try:
         for feat in Feature.objects.all()[:5]:
+            text, url = _parse_feature_entry(feat.description)
+            if not text:
+                continue
             features.append(
                 {
                     "short_date": feat.date.strftime("%b %d").replace(" 0", " ") if feat.date else "",
-                    "text": feat.description,
+                    "text": text,
+                    "url": url,
                 }
             )
     except Exception:
@@ -925,22 +950,27 @@ def build_bottom_catalog(statistics=None):
             {
                 "short_date": "Dec 19",
                 "text": "New Reader Styles for Story Titles, Story Detail, and Feed List across every theme",
+                "url": blog_home_url,
             },
             {
                 "short_date": "Nov 28",
                 "text": "Describe Feeds finds blogs and newsletters from a plain-English description",
+                "url": blog_home_url,
             },
             {
                 "short_date": "Oct 14",
                 "text": "Daily Briefing, Ask AI, and Story Clustering live on Web, iOS, Mac, and Android",
+                "url": blog_home_url,
             },
             {
                 "short_date": "Sep 22",
                 "text": "Web Feeds turn any website into a live feed even without RSS",
+                "url": blog_home_url,
             },
             {
                 "short_date": "Aug 9",
                 "text": "Listen & Podcasts with natural read-aloud and sentence highlighting",
+                "url": blog_home_url,
             },
         ]
 

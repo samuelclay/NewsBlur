@@ -11,7 +11,12 @@ from django.test.client import Client
 from django.urls import resolve, reverse
 
 from apps.profile.models import Profile
-from apps.reader.models import RUserStory, RUserUnreadStory, UserSubscription, UserSubscriptionFolders
+from apps.reader.models import (
+    RUserStory,
+    RUserUnreadStory,
+    UserSubscription,
+    UserSubscriptionFolders,
+)
 from apps.rss_feeds.models import Feed, MStory
 from apps.social.models import MSharedStory, MSocialProfile, MSocialSubscription
 from utils import json_functions as json
@@ -69,6 +74,38 @@ class Test_Reader(TransactionTestCase):
         self.assertIn("NB-feeds-list-error", skeleton)
         self.assertNotIn("NB-feeds-list-error", page)
         self.assertLess(template_end, html.index("NB-welcome-header-heading"))
+
+    def test_welcome_whats_new_strips_nested_blog_links_and_uses_tracked_styles(self):
+        # test_reader.py: Feature rows in production end with an embedded <a href="...">Read the blog post</a>.
+        # Wrapping that raw HTML in an outer <a> breaks layout with a nested anchor; extract the post URL
+        # onto the row anchor and strip the trailing link. Also guard against gitignored prototypes/ image URLs.
+        from apps.reader.models import Feature
+
+        post_url = "https://blog.newsblur.com/2026/12/15/customize-your-keyboard-shortcuts/"
+        Feature.objects.create(
+            description=(
+                "Every keyboard shortcut on the web can now be customized. "
+                f'<a href="{post_url}">Read the blog post</a>.'
+            )
+        )
+
+        response = Client().get(reverse("index"), HTTP_HOST="testserver")
+        self.assertEqual(response.status_code, 200)
+        html = response.content.decode("utf-8")
+
+        spine_start = html.index("NB-wvb-sl-spine")
+        spine_end = html.index("</ul>", spine_start)
+        spine_html = html[spine_start:spine_end]
+        first_li_start = spine_html.index("<li ")
+        first_li_end = spine_html.index("</li>", first_li_start)
+        first_li = spine_html[first_li_start:first_li_end]
+
+        self.assertIn(f'href="{post_url}"', first_li)
+        self.assertEqual(first_li.count("<a "), 1)
+        self.assertIn("Every keyboard shortcut on the web can now be customized.", first_li)
+        self.assertNotIn("Read the blog post", first_li)
+        self.assertNotIn("prototypes/styles/", html)
+        self.assertIn("img/welcome/styles/titles-standard-light.webp", html)
 
     def test_api_feeds(self):
         self.client.login(username="conesus", password="test")
