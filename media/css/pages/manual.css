@@ -1725,22 +1725,22 @@ body.NB-static.NB-manual .NB-manual-table tr.NB-manual-plans-group td {
 }
 
 /* manual.css: a plans table is wider than a phone and scrolls sideways in its card. The feature names stay
-   put on the left, over an opaque background, so a check mark never loses its row. */
+   put on the side the row starts from, over an opaque background, so a check mark never loses its row. */
 @media (max-width: 700px) {
     body.NB-static.NB-manual .NB-manual-plans tr > :first-child {
         position: sticky;
-        left: 0;
+        inset-inline-start: 0;
         z-index: 1;
         width: 116px;
         min-width: 116px;
         max-width: 116px;
         box-sizing: border-box;
-        padding-left: 12px;
-        padding-right: 10px;
+        padding-inline-start: 12px;
+        padding-inline-end: 10px;
         font-size: 14px;
         overflow-wrap: break-word;
         background: var(--nbm-table);
-        border-right: 1px solid var(--nbm-line);
+        border-inline-end: 1px solid var(--nbm-line);
     }
 
     body.NB-static.NB-manual .NB-manual-plans tr.NB-manual-plans-group > :first-child {
