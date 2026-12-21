@@ -48,7 +48,7 @@ import Foundation
             } else if isHighlightsRiverId(localRiverId) {
                 feedId = "saved-highlights"
             } else if localRiverId.hasPrefix("starred:") {
-                feedId = localRiverId.replacingOccurrences(of: "starred:", with: "saved:")
+                feedId = "saved:" + localRiverId.deletingPrefix("starred:")
             } else if appDelegate.isSocialFeed(localRiverId) || appDelegate.isSavedFeed(localRiverId) {
                 feedId = localRiverId
             } else {
@@ -71,7 +71,7 @@ import Foundation
                 folderId = "trending:good_reads"
             } else if localRiverId.hasPrefix("river:") {
                 folderId = localRiverId.deletingPrefix("river:")
-            } else if localRiverId == "starred-highlights" || localRiverId.hasPrefix("starred:") {
+            } else if localRiverId == "starred-highlights" || localRiverId == "starred" || localRiverId.hasPrefix("starred:") {
                 folderId = "saved_stories"
             } else if let parentFolder = appDelegate.parentFolders(forFeed: feedId).first as? String {
                 folderId = parentFolder
@@ -127,6 +127,8 @@ import Foundation
     var baseName: String {
         if isFolder {
             return folder?.name ?? NBLocalization.text("Loading...")
+        } else if feedIdWithoutSearch == "saved-highlights" {
+            return NBLocalization.text("Highlights")
         } else {
             return feed?.name ?? NBLocalization.text("Loading...")
         }
@@ -225,7 +227,7 @@ import Foundation
     }
     
     func load() {
-        if let feedId {
+        if let feedId = feedIdWithoutSearch ?? feedId {
             feeds = [Feed(id: feedId)]
         } else {
             folder = Folder(id: folderId)

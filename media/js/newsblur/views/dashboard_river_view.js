@@ -135,8 +135,30 @@ NEWSBLUR.Views.DashboardRiver = Backbone.View.extend({
         this.$(".NB-module-river-settings").html($options);
     },
 
+    is_starred_river: function (river_id) {
+        river_id = river_id || this.model.get('river_id');
+        if (!river_id) return false;
+        var target_id = river_id;
+        if (_.string.startsWith(river_id, 'search:')) {
+            var search_feed = NEWSBLUR.assets.get_feed(river_id);
+            if (search_feed && search_feed.get('feed_id')) {
+                target_id = search_feed.get('feed_id');
+            } else {
+                var last_colon = river_id.lastIndexOf(':');
+                if (last_colon > 'search:'.length) {
+                    target_id = river_id.substring('search:'.length, last_colon);
+                }
+            }
+        }
+        return target_id == 'starred-highlights' || target_id == 'starred' || _.string.startsWith(target_id, 'starred:');
+    },
+
     feeds: function (include_read) {
         var river_id = this.model.get('river_id');
+
+        if (this.is_starred_river(river_id)) {
+            return [];
+        }
 
         if (_.string.startsWith(river_id, 'feed:')) {
             return [parseInt(river_id.replace('feed:', ''), 10)];
@@ -255,7 +277,7 @@ NEWSBLUR.Views.DashboardRiver = Backbone.View.extend({
         if (options.feed_selector) return;
 
         var river_id = this.model.get('river_id');
-        var is_starred_river = river_id == 'starred-highlights' || river_id == 'starred' || _.string.startsWith(river_id, 'starred:');
+        var is_starred_river = this.is_starred_river(river_id);
         var feeds = is_starred_river ? [] : this.feeds();
         if (!is_starred_river && !feeds.length) return;
         if (!this.$stories.length) return;
@@ -333,7 +355,7 @@ NEWSBLUR.Views.DashboardRiver = Backbone.View.extend({
         }
 
         var river_id = this.model.get('river_id');
-        var is_starred_river = river_id == 'starred-highlights' || river_id == 'starred' || _.string.startsWith(river_id, 'starred:');
+        var is_starred_river = this.is_starred_river(river_id);
         var feeds = is_starred_river ? [] : this.feeds();
         this.page += 1;
         this.story_titles.show_loading();
@@ -427,7 +449,7 @@ NEWSBLUR.Views.DashboardRiver = Backbone.View.extend({
     complete_fill: function () {
         // console.log(['complete_fill', this.model.get('river_id')])
         var river_id = this.model.get('river_id');
-        if (river_id == 'starred-highlights' || river_id == 'starred' || _.string.startsWith(river_id, 'starred:')) {
+        if (this.is_starred_river(river_id)) {
             return;
         }
         var feeds = this.feeds();
@@ -435,6 +457,10 @@ NEWSBLUR.Views.DashboardRiver = Backbone.View.extend({
     },
 
     new_story: function (story_hash, timestamp) {
+        // dashboard_river_view.js: saved/highlights modules only show starred stories, not ordinary realtime feed inserts.
+        if (this.is_starred_river()) {
+            return;
+        }
         var current_timestamp = Math.floor(Date.now() / 1000);
         if (timestamp > (current_timestamp + 60 * 60)) {
             console.log(['New story newer than current time + 1 hour',

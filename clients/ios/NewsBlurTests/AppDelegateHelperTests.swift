@@ -2053,4 +2053,44 @@ final class Test_StoryScoreAIPriority: XCTestCase {
         }
         XCTAssertEqual(unsaveStates, [false])
     }
+
+    func test_dashboardChooserNormalizesHighlightsSavedSearchAndDashListParsesIt() throws {
+        let chooserClass = try XCTUnwrap(NSClassFromString("FeedChooserViewController") as? NSObject.Type)
+        let chooser = chooserClass.init()
+        let normalizeSelector = NSSelectorFromString("normalizedDashboardRiverId:")
+        func normalize(_ input: String) -> String? {
+            chooser.perform(normalizeSelector, with: input)?.takeUnretainedValue() as? String
+        }
+
+        XCTAssertEqual(normalize("saved-highlights"), "starred-highlights")
+        XCTAssertEqual(normalize("saved-highlights?rust"), "search:starred-highlights:rust")
+        XCTAssertEqual(normalize("saved:saved:nested?rust"), "search:starred:saved:nested:rust")
+        XCTAssertEqual(normalize("river:saved_stories?rust"), "search:starred:rust")
+        XCTAssertEqual(normalize("saved-highlights?why?"), "search:starred-highlights:why?")
+
+        guard let appDelegate = NewsBlurAppDelegate.shared else {
+            XCTFail("Expected shared app delegate")
+            return
+        }
+        let originalTags = appDelegate.dictSavedStoryTags
+        let originalFoldersArray = appDelegate.dictFoldersArray
+        defer {
+            appDelegate.dictSavedStoryTags = originalTags
+            appDelegate.dictFoldersArray = originalFoldersArray
+        }
+        appDelegate.dictSavedStoryTags = [:]
+        appDelegate.dictFoldersArray = ["saved_stories"]
+
+        let highlightsSearchDash = DashList(index: 0, side: .left, order: 0, riverId: "search:starred-highlights:rust", oldDash: nil)
+        XCTAssertEqual(highlightsSearchDash.feedIdWithoutSearch, "saved-highlights")
+        XCTAssertEqual(highlightsSearchDash.feedId, "saved-highlights?rust")
+        XCTAssertEqual(highlightsSearchDash.searchQuery, "rust")
+        XCTAssertEqual(highlightsSearchDash.folderId, "saved_stories")
+        XCTAssertEqual(highlightsSearchDash.baseName, NBLocalization.text("Highlights"))
+
+        let allSavedSearchDash = DashList(index: 1, side: .left, order: 1, riverId: "search:starred:rust", oldDash: nil)
+        XCTAssertNil(allSavedSearchDash.feedId)
+        XCTAssertEqual(allSavedSearchDash.searchQuery, "rust")
+        XCTAssertEqual(allSavedSearchDash.folderId, "saved_stories?rust")
+    }
 }
