@@ -243,8 +243,32 @@ final class StoryShareQuoteHelper: NSObject {
         return !headerLine.isEmpty ? headerLine : cleanURL
     }
 
+    /// Escapes `&`, `<`, and `>` in plain-text quotes before wrapping in `<blockquote>` so
+    /// current production servers (before the `quote` param deploys) preserve quotes safely
+    /// without treating literal angle brackets as HTML tags.
+    static func escapeQuoteHTML(_ input: String) -> String {
+        input
+            .replacingOccurrences(of: "&", with: "&amp;")
+            .replacingOccurrences(of: "<", with: "&lt;")
+            .replacingOccurrences(of: ">", with: "&gt;")
+    }
+
+    /// Combines plain-text quote and comment body into the backwards-compatible `comments`
+    /// payload (`<blockquote>escaped</blockquote>\ncomment`). New backends deduplicate the
+    /// leading `<blockquote>` via the explicit `quote` parameter while older servers preserve it.
+    static func buildCommentsWithQuote(quote: String?, comments: String?) -> String {
+        let cleanQuote = (quote ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanComments = (comments ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanQuote.isEmpty else { return cleanComments }
+
+        let blockquote = "<blockquote>\(escapeQuoteHTML(cleanQuote))</blockquote>"
+        return cleanComments.isEmpty ? blockquote : "\(blockquote)\n\(cleanComments)"
+    }
+
     /// Builds POST parameters for `POST /social/share_story`.
-    /// Always includes `quote` explicitly (sending `""` when empty or cleared so the backend clears prior quotes).
+    /// Sends both `quote` (including `""` when cleared) and a backwards-compatible `comments`
+    /// payload with leading `<blockquote>` so quotes work against both current production and
+    /// upgraded backends.
     @objc(buildShareParametersWithFeedId:storyId:comments:quote:sourceUserId:postToServices:)
     static func buildShareParameters(
         feedId: String,
@@ -254,13 +278,13 @@ final class StoryShareQuoteHelper: NSObject {
         sourceUserId: String?,
         postToServices: [String]?
     ) -> [String: Any] {
-        let cleanComments = (comments ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         let cleanQuote = (quote ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let combinedComments = buildCommentsWithQuote(quote: cleanQuote, comments: comments)
 
         var params: [String: Any] = [
             "feed_id": feedId,
             "story_id": storyId,
-            "comments": cleanComments,
+            "comments": combinedComments,
             "quote": cleanQuote,
             "post_to_services": postToServices ?? [],
         ]

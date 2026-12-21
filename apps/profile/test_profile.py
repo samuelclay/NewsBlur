@@ -3772,3 +3772,26 @@ class Test_ClearViewSetting(TestCase):
         self.assertEqual(all_data["view_settings"]["42"]["l"], "magazine")
         self.assertNotIn("sd", all_data["view_settings"]["river:Cooking"])
         self.assertEqual(all_data["view_settings"]["river:Cooking"]["l"], "grid")
+
+    def test_clear_view_setting_layout_feed_only_clears_target_feed(self):
+        # Without feed_id, layout_feed must be a safe no-op so it can never wipe all feed layouts.
+        noop = self.client.post(
+            "/profile/clear_view_setting",
+            {"view_setting_type": "layout_feed"},
+        )
+        self.assertEqual(noop.status_code, 200)
+        noop_data = json.decode(noop.content)
+        self.assertEqual(noop_data["removed"], 0)
+        self.assertEqual(noop_data["view_settings"]["42"]["l"], "magazine")
+        self.assertEqual(noop_data["view_settings"]["river:Apple News"]["l"], "grid")
+
+        # With feed_id, layout_feed clears only the targeted feed's layout override.
+        scoped = self.client.post(
+            "/profile/clear_view_setting",
+            {"view_setting_type": "layout_feed", "feed_id": "42"},
+        )
+        self.assertEqual(scoped.status_code, 200)
+        scoped_data = json.decode(scoped.content)
+        self.assertEqual(scoped_data["removed"], 1)
+        self.assertNotIn("l", scoped_data["view_settings"]["42"])
+        self.assertEqual(scoped_data["view_settings"]["river:Apple News"]["l"], "grid")

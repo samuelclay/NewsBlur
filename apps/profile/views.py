@@ -437,6 +437,11 @@ def clear_view_setting(request):
         if view_setting_type == "layout" and "l" in view_setting:
             del view_setting["l"]
             removed += 1
+        elif view_setting_type == "layout_feed" and target_feed_id and "l" in view_setting:
+            # views.py: mobile/web clients send layout_feed when clearing one feed/folder so older
+            # production servers that ignore feed_id treat it as a no-op instead of clearing all feeds.
+            del view_setting["l"]
+            removed += 1
         if view_setting_type == "view" and "v" in view_setting:
             del view_setting["v"]
             removed += 1

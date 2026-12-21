@@ -2514,10 +2514,13 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             if (callback) callback(data);
         }, this);
 
+        // assetmodel.js: use layout_feed for single-feed layout clears so older production servers
+        // that ignore feed_id do not wipe layout overrides across every feed in the account.
+        var has_feed_id = Boolean(feed_id || feed_id === 0);
         var params = {
-            view_setting_type: view_setting_type
+            view_setting_type: (view_setting_type == 'layout' && has_feed_id) ? 'layout_feed' : view_setting_type
         };
-        if (feed_id || feed_id === 0) {
+        if (has_feed_id) {
             params.feed_id = feed_id + '';
         }
         this.make_request('/profile/clear_view_setting', params, pre_callback, null);

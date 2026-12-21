@@ -43,7 +43,9 @@ class ViewSettingsSync
             val feedId = prefsRepo.viewSettingsKey(fs) ?: return
             prefsRepo.markViewSettingsLocalWrite()
             postInBackground {
-                userApi.clearViewSetting("layout", feedId)
+                // ViewSettingsSync.kt uses layout_feed for single-feed clears so older production
+                // servers that ignore feed_id do not wipe layout overrides across all feeds.
+                userApi.clearViewSetting("layout_feed", feedId)
             }
         }
 

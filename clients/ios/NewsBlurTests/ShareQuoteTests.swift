@@ -141,14 +141,14 @@ import UIKit
             feedId: "12",
             storyId: "story-1",
             comments: "   ",
-            quote: "Highlighted line",
+            quote: "Highlighted line & <note>",
             sourceUserId: nil,
             postToServices: []
         )
         XCTAssertEqual(quoteOnly["feed_id"] as? String, "12")
         XCTAssertEqual(quoteOnly["story_id"] as? String, "story-1")
-        XCTAssertEqual(quoteOnly["comments"] as? String, "")
-        XCTAssertEqual(quoteOnly["quote"] as? String, "Highlighted line")
+        XCTAssertEqual(quoteOnly["comments"] as? String, "<blockquote>Highlighted line &amp; &lt;note&gt;</blockquote>")
+        XCTAssertEqual(quoteOnly["quote"] as? String, "Highlighted line & <note>")
         XCTAssertNil(quoteOnly["source_user_id"])
 
         let quoteAndComment = StoryShareQuoteHelper.buildShareParameters(
@@ -159,7 +159,7 @@ import UIKit
             sourceUserId: "99",
             postToServices: []
         )
-        XCTAssertEqual(quoteAndComment["comments"] as? String, "Worth reading")
+        XCTAssertEqual(quoteAndComment["comments"] as? String, "<blockquote>Key sentence</blockquote>\nWorth reading")
         XCTAssertEqual(quoteAndComment["quote"] as? String, "Key sentence")
         XCTAssertEqual(quoteAndComment["source_user_id"] as? String, "99")
 

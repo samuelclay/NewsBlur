@@ -1225,9 +1225,11 @@ class ReaderAppearance: NSObject {
         }
 
         let session = beginViewSettingWrite(feedId: feedId, group: "layout")
+        // ReaderAppearance.swift sends layout_feed (not layout) for single-feed clears so older
+        // production servers that ignore feed_id do not wipe layout overrides across all feeds.
         postViewSetting(
             path: "/profile/clear_view_setting",
-            params: ["feed_id": feedId, "view_setting_type": "layout"]
+            params: ["feed_id": feedId, "view_setting_type": "layout_feed"]
         ) { _ in
             finishViewSettingWrite(feedId: feedId, group: "layout", session: session)
         }

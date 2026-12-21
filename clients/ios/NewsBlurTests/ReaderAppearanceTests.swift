@@ -4100,7 +4100,7 @@ final class Test_ReaderAppearanceScopeAndSync: XCTestCase {
         XCTAssertFalse(ReaderTitlesViewMode.hasLayoutOverride(compactPhone: false))
         XCTAssertNil(defaults.string(forKey: "99:story_titles_position"))
         XCTAssertEqual(posted.last?.path, "/profile/clear_view_setting")
-        XCTAssertEqual(posted.last?.params["view_setting_type"], "layout")
+        XCTAssertEqual(posted.last?.params["view_setting_type"], "layout_feed")
         XCTAssertEqual(posted.last?.params["feed_id"], "99")
 
         // Make default promotes Grid to global story_titles_position and clears feed 99's override.
@@ -4112,7 +4112,7 @@ final class Test_ReaderAppearanceScopeAndSync: XCTestCase {
         XCTAssertNil(defaults.string(forKey: "99:story_titles_position"))
         XCTAssertFalse(ReaderTitlesViewMode.hasLayoutOverride(compactPhone: false))
         XCTAssertEqual(posted.last?.path, "/profile/clear_view_setting")
-        XCTAssertEqual(posted.last?.params["view_setting_type"], "layout")
+        XCTAssertEqual(posted.last?.params["view_setting_type"], "layout_feed")
     }
 
     func test_wireAndQuietDefaultToDimAndNoStyleDefaultsToWeightOrSoft() {
