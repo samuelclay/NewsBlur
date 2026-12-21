@@ -43,8 +43,9 @@ import XCTest
         initialStory["highlights"] = ["Old passage"]
         fixture.cache.store(["stories": [initialStory]], request: fixture.request, revision: revision)
 
+        let longPassage = String(repeating: "a", count: 5_000)
         fixture.cache.record(
-            story: ["story_hash": "cache-story", "starred": true, "highlights": ["Updated passage"]],
+            story: ["story_hash": "cache-story", "starred": true, "highlights": ["Updated passage", longPassage]],
             fields: ["starred", "highlights"],
             account: "owner",
             host: fixture.request.host
@@ -55,7 +56,7 @@ import XCTest
         let cached = try await requireSnapshot(relaunched, request: fixture.request)
         let overlaid = try XCTUnwrap(relaunched.response(for: cached, provisional: false))
         let story = try XCTUnwrap((overlaid["stories"] as? [[String: Any]])?.first)
-        XCTAssertEqual(story["highlights"] as? [String], ["Updated passage"])
+        XCTAssertEqual(story["highlights"] as? [String], ["Updated passage", longPassage])
 
         // Removing highlights must also override the cached passage instead of restoring it.
         relaunched.record(
