@@ -917,6 +917,9 @@ public void checkOpenFolderPreferences() {
         } else if (feedId.equals("starred")) {
             intent = new Intent(getActivity(), SavedStoriesItemsList.class);
             fs = FeedSet.allSaved();
+        } else if (feedId.equals("starred:highlights")) {
+            intent = new Intent(getActivity(), SavedStoriesItemsList.class);
+            fs = FeedSet.allHighlights();
         } else if (feedId.startsWith("starred:")) {
             intent = new Intent(getActivity(), SavedStoriesItemsList.class);
             fs = FeedSet.singleSavedTag(feedId.replace("starred:", ""));

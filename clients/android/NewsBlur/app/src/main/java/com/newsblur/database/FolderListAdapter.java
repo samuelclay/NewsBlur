@@ -358,8 +358,15 @@ public class FolderListAdapter extends BaseExpandableListAdapter {
         } else if (isRowSavedStories(groupPosition)) {
             if (v == null) v = inflater.inflate(R.layout.row_saved_tag, parent, false);
             StarredCount sc = starredCountsByTag.get(childPosition);
+            ImageView iconView = v.findViewById(R.id.row_tag_icon);
             TextView nameView = v.findViewById(R.id.row_tag_name);
-            nameView.setText(sc.tag);
+            if (sc.isHighlights) {
+                iconView.setImageResource(R.drawable.ic_highlights);
+                nameView.setText(R.string.highlights_title);
+            } else {
+                iconView.setImageResource(R.drawable.ic_tag);
+                nameView.setText(sc.tag);
+            }
             nameView.setTextSize(textSize * defaultTextSize_childName);
             nameView.setAlpha(NONZERO_UNREADS_ALPHA);
             nameView.setPaddingRelative(nameView.getPaddingStart(), titleVerticalPadding, nameView.getPaddingEnd(), titleVerticalPadding);
@@ -561,7 +568,8 @@ public class FolderListAdapter extends BaseExpandableListAdapter {
             SocialFeed socialFeed = socialFeedsActive.get(childPosition);
             return FeedSet.singleSocialFeed(socialFeed.userId, socialFeed.username);
         } else if (isRowSavedStories(groupPosition)) {
-            return FeedSet.singleSavedTag(starredCountsByTag.get(childPosition).tag);
+            StarredCount sc = starredCountsByTag.get(childPosition);
+            return sc.isHighlights ? FeedSet.allHighlights() : FeedSet.singleSavedTag(sc.tag);
         } else if (isRowSavedSearches(groupPosition)) {
 		    SavedSearch savedSearch = savedSearches.get(childPosition);
 		    return FeedSet.singleSavedSearch(savedSearch.feedId, savedSearch.query);

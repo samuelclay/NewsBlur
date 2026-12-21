@@ -112,6 +112,9 @@ class StoryApiImpl(
             uri = APIConstants.buildUrl(APIConstants.PATH_READ_STORIES).toUri()
         } else if (fs.isAllSaved) {
             uri = APIConstants.buildUrl(APIConstants.PATH_STARRED_STORIES).toUri()
+        } else if (fs.isAllHighlights) {
+            uri = APIConstants.buildUrl(APIConstants.PATH_STARRED_STORIES).toUri()
+            values.put(APIConstants.PARAMETER_HIGHLIGHTS, APIConstants.VALUE_TRUE)
         } else if (fs.getSingleSavedTag() != null) {
             uri = APIConstants.buildUrl(APIConstants.PATH_STARRED_STORIES).toUri()
             values.put(APIConstants.PARAMETER_TAG, fs.getSingleSavedTag())
@@ -124,7 +127,7 @@ class StoryApiImpl(
 
         // request params common to most story sets
         values.put(APIConstants.PARAMETER_PAGE_NUMBER, pageNumber.toString())
-        if (!(fs.isAllRead || fs.isAllSaved || fs.isFilterSaved)) {
+        if (!(fs.isAllRead || fs.isAllSaved || fs.isAllHighlights || fs.isFilterSaved)) {
             values.put(APIConstants.PARAMETER_READ_FILTER, filter.parameterValue)
         }
         if (!fs.isAllRead) {

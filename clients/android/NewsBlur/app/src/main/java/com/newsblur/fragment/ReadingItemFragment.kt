@@ -1372,7 +1372,7 @@ class ReadingItemFragment :
             }
 
             // tapping tags in saved stories doesn't bring up training
-            if (!(fs!!.isAllSaved || fs!!.singleSavedTag != null)) {
+            if (!(fs!!.isAllSaved || fs!!.isAllHighlights || fs!!.singleSavedTag != null)) {
                 v.setOnClickListener {
                     if (story!!.feedId == "0") return@setOnClickListener // cannot train on feedless stories
                     val intelFrag = StoryIntelTrainerFragment.newInstance(story, fs)
@@ -1722,7 +1722,7 @@ class ReadingItemFragment :
             chip.chipIcon = ContextCompat.getDrawable(requireContext(), R.drawable.ic_thumb_down_red)
         }
         // Like the tag chips above, tapping opens the trainer, whose AI filter card holds this prompt.
-        if (!(fs!!.isAllSaved || fs!!.singleSavedTag != null)) {
+        if (!(fs!!.isAllSaved || fs!!.isAllHighlights || fs!!.singleSavedTag != null)) {
             v.setOnClickListener {
                 if (story!!.feedId == "0") return@setOnClickListener // cannot train on feedless stories
                 val intelFrag = StoryIntelTrainerFragment.newInstance(story, fs)

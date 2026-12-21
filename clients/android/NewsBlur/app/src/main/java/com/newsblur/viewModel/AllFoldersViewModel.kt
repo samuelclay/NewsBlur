@@ -163,6 +163,8 @@ class AllFoldersViewModel
                     val count = StarredCount.fromCursor(cursor)
                     if (count.isTotalCount) {
                         savedStoriesTotalCount = count.count
+                    } else if (count.isHighlights && count.count > 0) {
+                        starredCountsByTag.add(count)
                     } else if (count.tag != null) {
                         starredCountsByTag.add(count)
                     } else if (count.feedId != null) {

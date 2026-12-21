@@ -29,6 +29,7 @@ public class FeedSet implements Serializable {
     /** Mapping of social feed IDs to usernames. */
     private Map<String,String> socialFeeds;
     private Set<String> savedTags;
+    private boolean isAllHighlights;
     private boolean isAllRead;
     private boolean isGlobalShared;
     private boolean isInfrequent;
@@ -145,6 +146,15 @@ public class FeedSet implements Serializable {
     public static FeedSet allSaved() {
         FeedSet fs = new FeedSet();
         fs.savedTags = Collections.emptySet();
+        return fs;
+    }
+
+    /**
+     * Convenience constructor for saved stories with highlights.
+     */
+    public static FeedSet allHighlights() {
+        FeedSet fs = new FeedSet();
+        fs.isAllHighlights = true;
         return fs;
     }
 
@@ -307,6 +317,10 @@ public class FeedSet implements Serializable {
         return ((savedTags != null) && (savedTags.size() < 1));
     }
 
+    public boolean isAllHighlights() {
+        return this.isAllHighlights;
+    }
+
     public boolean isUnfilteredSavedList() {
         return isAllSaved() && (searchQuery == null || searchQuery.isEmpty());
     }
@@ -340,7 +354,7 @@ public class FeedSet implements Serializable {
     }
 
     public boolean canMarkStoryRead() {
-        return !isFilterSaved() && !isAllSaved() && getSingleSavedTag() == null && !isGlobalShared();
+        return !isFilterSaved() && !isAllSaved() && !isAllHighlights() && getSingleSavedTag() == null && !isGlobalShared();
     }
 
     public void setFolderName(String folderName) {
@@ -445,6 +459,7 @@ public class FeedSet implements Serializable {
         if ( (feeds != null) && (s.feeds != null) && s.feeds.equals(feeds) ) return true;
         if ( (socialFeeds != null) && (s.socialFeeds != null) && s.socialFeeds.equals(socialFeeds) ) return true;
         if ( (savedTags != null) && (s.savedTags != null) && s.savedTags.equals(savedTags) ) return true;
+        if ( isAllHighlights && s.isAllHighlights ) return true;
         if ( isAllRead && s.isAllRead ) return true;
         if ( isGlobalShared && s.isGlobalShared ) return true;
         if ( isInfrequent && s.isInfrequent ) return true;
@@ -458,6 +473,7 @@ public class FeedSet implements Serializable {
         if (isAllNormal()) result = 11;
         if (isAllSocial()) result = 12;
         if (isAllSaved()) result = 13;
+        if (isAllHighlights) result = 20;
         if (isGlobalShared) result = 14;
         if (isAllRead) result = 15;
         if (isInfrequent) result = 16;

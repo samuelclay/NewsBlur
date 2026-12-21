@@ -1052,6 +1052,8 @@ public class ItemSetFragment extends NbFragment {
         int textRes;
         if (fs.isAllNormal()) {
             textRes = R.string.premium_subscribers_allstories;
+        } else if (fs.isAllHighlights()) {
+            textRes = R.string.premium_subscribers_highlights;
         } else if (fs.isSingleSavedTag()) {
             textRes = R.string.premium_subscribers_saved_tag;
         } else {

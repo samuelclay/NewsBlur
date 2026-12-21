@@ -113,6 +113,7 @@ people together to talk about the world.</string>
     <string name="global_shared_stories_title">Global Shared Stories</string>
     <string name="read_stories_title">Read Stories</string>
     <string name="saved_stories_title">Saved Stories</string>
+    <string name="highlights_title">Highlights</string>
     <string name="saved_searches_title">Saved Searches</string>
     <string name="feed_list">Feed list</string>
     <string name="bottom_next_unread_site">Next unread site, %1$s</string>
@@ -414,6 +415,7 @@ people together to talk about the world.</string>
     <string name="premium_subscribers_folder">The full River of News is a premium feature</string>
     <string name="premium_subscribers_allstories">Reading All Site Stories is a premium feature</string>
     <string name="premium_subscribers_saved_tag">Reading saved stories by tag is a premium feature</string>
+    <string name="premium_subscribers_highlights">Reading saved story highlights is a premium feature</string>
     <string name="premium_subscribers_search">Search is a premium feature</string>
     <string name="premium_subscribers">premium subscribers</string>
     <string name="premium_upgrade_button">Upgrade to Premium</string>

@@ -11,7 +11,7 @@ import java.util.Set;
 public class BlurDatabase extends SQLiteOpenHelper {
 
 	public final static String DB_NAME = "blur.db";
-	static final int VERSION = 14;
+	static final int VERSION = 15;
 
 	public BlurDatabase(Context context) {
 		this(context, DB_NAME);
@@ -168,6 +168,13 @@ public class BlurDatabase extends SQLiteOpenHelper {
             if (existing.contains(DatabaseConstants.STORY_TEXT_TABLE)) {
                 db.execSQL("ALTER TABLE " + DatabaseConstants.STORY_TEXT_TABLE + " ADD COLUMN " +
                         DatabaseConstants.STORY_TEXT_HAS_HIDDEN_TEXT + " INTEGER");
+            }
+        }
+        if (previousVersion < 15 && nextVersion >= 15) {
+            // StarredCount.java stores the server's is_highlights flag so Highlights pins above saved tags.
+            if (existing.contains(DatabaseConstants.STARREDCOUNTS_TABLE)) {
+                db.execSQL("ALTER TABLE " + DatabaseConstants.STARREDCOUNTS_TABLE + " ADD COLUMN " +
+                        DatabaseConstants.STARREDCOUNTS_IS_HIGHLIGHTS + " INTEGER DEFAULT 0");
             }
         }
     }
