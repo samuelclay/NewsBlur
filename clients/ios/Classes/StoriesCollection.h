@@ -55,6 +55,7 @@
 @property (nonatomic, readwrite) BOOL isSocialRiverView;
 @property (nonatomic, readwrite) BOOL isDailyBriefing;
 @property (nonatomic, readwrite) BOOL isSavedView;
+@property (nonatomic, readwrite) BOOL isHighlightsView;
 @property (nonatomic, readwrite) BOOL isReadView;
 @property (nonatomic, readwrite) BOOL isWidgetView;
 @property (nonatomic, readwrite) BOOL showHiddenStories;
@@ -122,6 +123,7 @@
 
 - (NSDictionary *)markStory:(NSDictionary *)story asSaved:(BOOL)saved;
 - (NSDictionary *)markStory:(NSDictionary *)story asSaved:(BOOL)saved forceUpdate:(BOOL)forceUpdate;
+- (NSDictionary *)updateStoryHighlights:(NSArray<NSString *> *)highlights forStory:(NSDictionary *)story;
 - (void)toggleStorySaved;
 - (BOOL)toggleStorySaved:(NSDictionary *)story;
 - (void)syncStoryAsSaved:(NSDictionary *)story;

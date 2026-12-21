@@ -271,7 +271,7 @@ public class UIUtils {
 
     public static void startReadingActivity(Context context, FeedSet fs, String startingHash, @Nullable ActivityResultLauncher<Intent> readingActivityLauncher, boolean toolbarHidden) {
         Class activityClass;
-		if (fs.isAllSaved()) {
+		if (fs.isAllSaved() || fs.isAllHighlights()) {
             activityClass = SavedStoriesReading.class;
         } else if (fs.getSingleSavedTag() != null) {
             activityClass = SavedStoriesReading.class;
@@ -584,7 +584,8 @@ public class UIUtils {
 
         if ( fs.isGlobalShared() ||
              fs.isFilterSaved() ||
-             fs.isAllSaved() ) {
+             fs.isAllSaved() ||
+             fs.isAllHighlights() ) {
             menu.removeItem(R.id.menu_mark_story_as_read);
             menu.removeItem(R.id.menu_mark_story_as_unread);
         } else {
@@ -600,7 +601,8 @@ public class UIUtils {
              fs.isTrending() ||
              fs.isAllSocial() ||
              fs.isGlobalShared() ||
-             fs.isAllSaved() ) {
+             fs.isAllSaved() ||
+             fs.isAllHighlights() ) {
             menu.removeItem(R.id.menu_mark_newer_stories_as_read);
             menu.removeItem(R.id.menu_mark_older_stories_as_read);
         }
@@ -698,7 +700,8 @@ public class UIUtils {
     public static boolean needsSubscriptionAccess(FeedSet feedSet, PrefsRepo prefsRepo) {
         boolean hasSubscription = prefsRepo.hasSubscription();
         boolean requiresSubscription = feedSet.isFolder() || feedSet.isInfrequent() ||
-                feedSet.isAllNormal() || feedSet.isGlobalShared() || feedSet.isSingleSavedTag();
+                feedSet.isAllNormal() || feedSet.isGlobalShared() || feedSet.isSingleSavedTag() ||
+                feedSet.isAllHighlights();
         return !hasSubscription && requiresSubscription;
     }
 

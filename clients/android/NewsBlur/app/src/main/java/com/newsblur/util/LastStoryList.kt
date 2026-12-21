@@ -190,6 +190,7 @@ object LastStoryList {
             isAllSocial ||
             isAllRead ||
             isAllSaved ||
+            isAllHighlights ||
             isInfrequent ||
             singleSavedTag != null ||
             isGlobalShared

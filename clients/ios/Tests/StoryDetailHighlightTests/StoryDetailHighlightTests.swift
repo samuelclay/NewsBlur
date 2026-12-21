@@ -66,6 +66,39 @@ final class StoryDetailHighlightTests: XCTestCase {
         XCTAssertEqual(iconCount?.toInt32(), 1)
     }
 
+    func test_user_and_classifier_highlights_coexist_without_clobbering_each_other() throws {
+        let context = try makeContext()
+        let scriptURL = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("static/storyDetailView.js")
+        let script = try String(contentsOf: scriptURL, encoding: .utf8)
+
+        context.evaluateScript(script)
+        XCTAssertNil(context.exception)
+
+        let counts = context.evaluateScript(
+            """
+            resetMocks();
+            applyStoryHighlights(["First saved passage", "Second saved passage"]);
+            flushPendingMarks();
+            applyClassifierHighlights({
+                texts: { "Claude Code": 1 },
+                text_regex: {}
+            });
+            flushTimeouts();
+            flushPendingMarks();
+            applyStoryHighlights(["Only remaining passage"]);
+            flushPendingMarks();
+            [markCount("NB-starred-story-selection-highlight"), markCount("NB-classifier-highlight-positive")].join(",");
+            """
+        )
+
+        XCTAssertNil(context.exception)
+        XCTAssertEqual(counts?.toString(), "1,1")
+    }
+
     private func makeContext() throws -> JSContext {
         let context = try XCTUnwrap(JSContext())
         let exceptionExpectation = XCTestExpectation(description: "JavaScript exception")
@@ -103,6 +136,7 @@ final class StoryDetailHighlightTests: XCTestCase {
             function MockElement(className, owner) {
                 this.className = className || "";
                 this.html = "";
+                this.attrs = {};
                 this.owner = owner || null;
                 var self = this;
                 this.classList = {
@@ -111,6 +145,10 @@ final class StoryDetailHighlightTests: XCTestCase {
                     }
                 };
             }
+
+            MockElement.prototype.setAttribute = function(name, value) {
+                this.attrs[name] = value;
+            };
 
             MockElement.prototype.querySelector = function(selector) {
                 if (selector.indexOf("NB-score-icon") !== -1 && this.html.indexOf("NB-score-icon") !== -1) {
@@ -164,6 +202,12 @@ final class StoryDetailHighlightTests: XCTestCase {
 
             function totalIconCount() {
                 return container.iconOwners.length;
+            }
+
+            function markCount(className) {
+                return container.marks.filter(function(el) {
+                    return el.classList.contains(className);
+                }).length;
             }
 
             var document = {
@@ -226,9 +270,15 @@ final class StoryDetailHighlightTests: XCTestCase {
             }
 
             Mark.prototype.unmark = function(opt) {
-                // Mimic mark.js: unwrap <mark> elements but leave any child nodes
-                // (including score icons) in the surrounding text flow.
-                this.ctx.marks = [];
+                // Mimic mark.js: unwrap matching <mark> elements (by className when specified)
+                // while leaving child nodes (including score icons) in the surrounding text flow.
+                if (opt && opt.className) {
+                    this.ctx.marks = this.ctx.marks.filter(function(el) {
+                        return !el.classList.contains(opt.className);
+                    });
+                } else {
+                    this.ctx.marks = [];
+                }
                 if (opt && opt.done) {
                     opt.done();
                 }

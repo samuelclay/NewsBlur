@@ -946,6 +946,37 @@ static const CGFloat kFolderTitleHeight = 36.0;
     return didChange;
 }
 
+- (NSString *)normalizedDashboardRiverId:(NSString *)riverId {
+    if (!riverId.length) {
+        return riverId;
+    }
+
+    // FeedChooserViewController.m: split any saved-search query before normalizing the base river ID
+    // so saved-highlights?query serializes to search:starred-highlights:query (matching web).
+    NSString *baseId = riverId;
+    NSString *searchQuery = nil;
+    NSRange queryRange = [riverId rangeOfString:@"?"];
+    if (queryRange.location != NSNotFound) {
+        baseId = [riverId substringToIndex:queryRange.location];
+        searchQuery = [riverId substringFromIndex:queryRange.location + 1];
+    }
+
+    if ([baseId isEqualToString:@"saved-highlights"]) {
+        baseId = @"starred-highlights";
+    } else if ([baseId hasPrefix:@"saved:"]) {
+        baseId = [@"starred:" stringByAppendingString:[baseId substringFromIndex:[@"saved:" length]]];
+    } else if ([baseId isEqualToString:@"river:saved_stories"]) {
+        baseId = @"starred";
+    } else if ([baseId containsString:@" ▸ "]) {
+        baseId = [NSString stringWithFormat:@"river:%@", [appDelegate.feedsViewController folderTitleForFullFolderPath:baseId]];
+    }
+
+    if (searchQuery != nil) {
+        return [NSString stringWithFormat:@"search:%@:%@", baseId, searchQuery];
+    }
+    return baseId;
+}
+
 - (void)done {
     if (self.operation == FeedChooserOperationMuteSites && [self didChangeActiveFeeds]) {
         [self performSaveActiveFeeds];
@@ -966,16 +997,7 @@ static const CGFloat kFolderTitleHeight = 36.0;
                 }
             }
             
-            if ([riverId hasPrefix:@"saved:"]) {
-                riverId = [riverId stringByReplacingOccurrencesOfString:@"saved:" withString:@"starred:"];
-            } else if ([riverId containsString:@" ▸ "]) {
-                riverId = [NSString stringWithFormat:@"river:%@", [appDelegate.feedsViewController folderTitleForFullFolderPath:riverId]];
-            }
-            
-            if ([riverId containsString:@"?"]) {
-                riverId = [riverId stringByReplacingOccurrencesOfString:@"?" withString:@":"];
-                riverId = [NSString stringWithFormat:@"search:%@", riverId];
-            }
+            riverId = [self normalizedDashboardRiverId:riverId];
             
             [self.appDelegate.feedDetailViewController doneDashboardChooseSite:riverId];
         }

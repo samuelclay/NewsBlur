@@ -186,11 +186,15 @@ class Test_PromptClassifierStorage {
         database.execSQL("INSERT INTO storytext (story_hash, story_text, has_hidden_text) VALUES ('1:cached', 'Article text', 1)")
         assertEquals("1", value("SELECT has_hidden_text FROM stories WHERE story_hash = '1:cached'"))
         assertEquals("1", value("SELECT has_hidden_text FROM storytext WHERE story_hash = '1:cached'"))
+        // Version 15: StarredCount.java stores is_highlights on starred_counts.
+        database.execSQL("INSERT INTO starred_counts (count, tag, feed_id, is_highlights) VALUES (2, NULL, NULL, 1)")
+        assertEquals("2", value("SELECT count FROM starred_counts WHERE is_highlights = 1"))
     }
 
     private fun restoreStoryAndFeedTables(previousVersion: Int) {
         // Test_PromptClassifierStorage.kt rebuilds the tables as previousVersion shipped them, before
-        // version 12's prompt_classifiers and stories_last_month and version 14's has_hidden_text.
+        // version 12's prompt_classifiers and stories_last_month, version 14's has_hidden_text,
+        // and version 15's starred_counts.is_highlights.
         var storySql = DatabaseConstants.STORY_SQL.replace(", has_hidden_text INTEGER", "")
         var feedSql = DatabaseConstants.FEED_SQL
         if (previousVersion < 12) {
@@ -199,14 +203,18 @@ class Test_PromptClassifierStorage {
             assertNotEquals(DatabaseConstants.FEED_SQL, feedSql)
         }
         val storyTextSql = DatabaseConstants.STORY_TEXT_SQL.replace(", has_hidden_text INTEGER", "")
+        val starredCountsSql = DatabaseConstants.STARREDCOUNTS_SQL.replace(", is_highlights INTEGER DEFAULT 0", "")
         assertNotEquals(DatabaseConstants.STORY_SQL, storySql)
         assertNotEquals(DatabaseConstants.STORY_TEXT_SQL, storyTextSql)
+        assertNotEquals(DatabaseConstants.STARREDCOUNTS_SQL, starredCountsSql)
         database.execSQL("DROP TABLE stories")
         database.execSQL("DROP TABLE feeds")
         database.execSQL("DROP TABLE storytext")
+        database.execSQL("DROP TABLE starred_counts")
         database.execSQL(storySql)
         database.execSQL(feedSql)
         database.execSQL(storyTextSql)
+        database.execSQL(starredCountsSql)
     }
 
     private fun readStory(storyHash: String): Story {

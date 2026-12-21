@@ -833,7 +833,7 @@ open class SyncService :
             }
         }
 
-        if (fs.isAllSaved || fs.isAllRead) {
+        if (fs.isAllSaved || fs.isAllHighlights || fs.isAllRead) {
             // Note: for reasons relating to the impl. of the web UI, the API returns incorrect
             // intel values for stories from these two APIs.  Fix them so they don't show green
             // when they really aren't.
@@ -842,7 +842,7 @@ open class SyncService :
             }
         }
 
-        if (fs.getSingleSavedTag() != null) {
+        if (fs.getSingleSavedTag() != null || fs.isAllHighlights) {
             // Workaround: the API doesn't vend an embedded 'feeds' block with metadata for feeds
             // to which the user is not subscribed but that contain saved stories. In order to
             // prevent these stories being invisible due to failed metadata joins, insert fake

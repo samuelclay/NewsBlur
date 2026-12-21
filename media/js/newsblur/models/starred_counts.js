@@ -3,7 +3,7 @@ NEWSBLUR.Models.StarredFeed = Backbone.Model.extend({
     initialize: function () {
         this.set('feed_title', this.get('tag'));
         if (this.get('is_highlights')) {
-            this.set('feed_title', "Highlights");
+            this.set('feed_title', gettext("Highlights"));
         }
         this.views = [];
     },
@@ -34,7 +34,7 @@ NEWSBLUR.Models.StarredFeed = Backbone.Model.extend({
 
     tag_slug: function () {
         if (this.get('is_highlights')) {
-            return "highlights";
+            return "-highlights";
         }
         return Inflector.sluggify(this.get('tag') || '');
     }
@@ -47,9 +47,10 @@ NEWSBLUR.Collections.StarredFeeds = Backbone.Collection.extend({
 
     parse: function (models) {
         _.each(models, function (feed) {
-            feed.id = 'starred:' + (feed.tag || feed.feed_id);
             if (feed.is_highlights) {
-                feed.id = 'starred:highlights';
+                feed.id = 'starred-highlights';
+            } else {
+                feed.id = 'starred:' + (feed.tag || feed.feed_id);
             }
             // feed.selected = false;
             feed.ps = feed.count;
@@ -58,6 +59,11 @@ NEWSBLUR.Collections.StarredFeeds = Backbone.Collection.extend({
     },
 
     comparator: function (a, b) {
+        // starred_counts.js: Always pin Highlights first under Saved Stories.
+        var a_highlights = !!a.get('is_highlights');
+        var b_highlights = !!b.get('is_highlights');
+        if (a_highlights !== b_highlights) return a_highlights ? -1 : 1;
+
         var sort_order = NEWSBLUR.reader.model.preference('feed_order');
         var title_a = a.get('feed_title') || '';
         var title_b = b.get('feed_title') || '';

@@ -85,7 +85,14 @@ from apps.analyzer.models import (
     sort_classifiers_by_feed,
 )
 from apps.notifications.models import MUserFeedNotification
-from apps.profile.models import MCustomStyling, MDashboardRiver, MGiftCode, MRedeemedCode, MReferral, Profile
+from apps.profile.models import (
+    MCustomStyling,
+    MDashboardRiver,
+    MGiftCode,
+    MRedeemedCode,
+    MReferral,
+    Profile,
+)
 from apps.reader.forms import FeatureForm, LoginForm, SignupForm
 from apps.reader.metrics import (
     READER_LOAD_PHASE_DURATION,
@@ -113,7 +120,13 @@ from apps.statistics.rtrending import RTrendingStory
 
 # from apps.search.models import SearchStarredStory
 try:
-    from apps.rss_feeds.models import DuplicateFeed, Feed, MFeedPage, MStarredStory, MStory
+    from apps.rss_feeds.models import (
+        DuplicateFeed,
+        Feed,
+        MFeedPage,
+        MStarredStory,
+        MStory,
+    )
 except:
     pass
 import tweepy
@@ -150,9 +163,19 @@ from utils.story_functions import (
     strip_tags,
     strip_tags_preserve_blockquote,
 )
-from utils.url_safety import BLOCKED_PRIVATE_URL_MESSAGE, UnsafeUrlError, validate_public_url
+from utils.url_safety import (
+    BLOCKED_PRIVATE_URL_MESSAGE,
+    UnsafeUrlError,
+    validate_public_url,
+)
 from utils.user_functions import ajax_login_required, extract_user_agent, get_user
-from utils.view_functions import RequestDeduplicator, get_argument_or_404, is_true, render_to, required_params
+from utils.view_functions import (
+    RequestDeduplicator,
+    get_argument_or_404,
+    is_true,
+    render_to,
+    required_params,
+)
 from vendor.timezones.utilities import localtime_for_timezone
 
 ALLOWED_SUBDOMAINS = [
@@ -1938,6 +1961,7 @@ def load_starred_stories(request):
                 query,
                 user.pk,
                 tag=tag,
+                highlights=bool(highlights),
                 offset=offset,
                 limit=limit,
                 order=order,
@@ -2130,26 +2154,37 @@ def starred_stories_rss_feed_tag(request, user_id, secret_token, tag_slug):
     except User.DoesNotExist:
         raise Http404
 
-    if tag_slug:
-        try:
-            tag_counts = MStarredStoryCounts.objects.get(user_id=user_id, slug=tag_slug)
-        except MStarredStoryCounts.MultipleObjectsReturned:
-            tag_counts = MStarredStoryCounts.objects(user_id=user_id, slug=tag_slug).first()
-        except MStarredStoryCounts.DoesNotExist:
+    if tag_slug == "_highlights":
+        tag_counts = MStarredStoryCounts.objects(user_id=user_id, is_highlights=True).first()
+        if not tag_counts:
+            raise Http404
+    elif tag_slug:
+        tag_counts = MStarredStoryCounts.objects(
+            user_id=user_id, slug=tag_slug, is_highlights__ne=True
+        ).first()
+        if not tag_counts and tag_slug == "highlights":
+            tag_counts = MStarredStoryCounts.objects(user_id=user_id, is_highlights=True).first()
+        if not tag_counts:
             raise Http404
     else:
         _, starred_count = MStarredStoryCounts.user_counts(user.pk, include_total=True)
 
     data = {}
-    if tag_slug:
+    if tag_slug and tag_counts.is_highlights:
+        data["title"] = "Saved Stories - Highlights"
+    elif tag_slug:
         data["title"] = "Saved Stories - %s" % tag_counts.tag
     else:
         data["title"] = "Saved Stories"
+    # apps/reader/views.py: web routes Highlights to /saved/-highlights independently of the _highlights RSS slug.
+    link_tag = "-highlights" if (tag_slug and tag_counts.is_highlights) else tag_slug
     data["link"] = "%s%s" % (
         settings.NEWSBLUR_URL,
-        reverse("saved-stories-tag", kwargs=dict(tag_name=tag_slug)),
+        reverse("saved-stories-tag", kwargs=dict(tag_name=link_tag)),
     )
-    if tag_slug:
+    if tag_slug and tag_counts.is_highlights:
+        data["description"] = "Stories highlighted by %s on NewsBlur." % (user.username)
+    elif tag_slug:
         data["description"] = 'Stories saved by %s on NewsBlur with the tag "%s".' % (
             user.username,
             tag_counts.tag,
@@ -2169,9 +2204,7 @@ def starred_stories_rss_feed_tag(request, user_id, secret_token, tag_slug):
     )
     rss = feedgenerator.Atom1Feed(**data)
 
-    if not tag_slug or not tag_counts.tag:
-        starred_stories = MStarredStory.objects(user_id=user.pk).order_by("-starred_date").limit(25)
-    elif tag_counts.is_highlights:
+    if tag_slug and tag_counts.is_highlights:
         starred_stories = (
             MStarredStory.objects(
                 user_id=user.pk, highlights__exists=True, __raw__={"$where": "this.highlights.length > 0"}
@@ -2179,6 +2212,8 @@ def starred_stories_rss_feed_tag(request, user_id, secret_token, tag_slug):
             .order_by("-starred_date")
             .limit(25)
         )
+    elif not tag_slug or not tag_counts.tag:
+        starred_stories = MStarredStory.objects(user_id=user.pk).order_by("-starred_date").limit(25)
     else:
         starred_stories = (
             MStarredStory.objects(user_id=user.pk, user_tags__contains=tag_counts.tag)
@@ -2205,7 +2240,9 @@ def starred_stories_rss_feed_tag(request, user_id, secret_token, tag_slug):
         "~FBGenerating ~SB%s~SN's saved story RSS feed (%s, %s stories): ~FM%s"
         % (
             user.username,
-            tag_counts.tag if tag_slug else "[All stories]",
+            "Highlights"
+            if tag_slug and tag_counts.is_highlights
+            else (tag_counts.tag if tag_slug else "[All stories]"),
             tag_counts.count if tag_slug else starred_count,
             request.META.get("HTTP_USER_AGENT", "")[:24],
         ),
@@ -3804,7 +3841,10 @@ def mark_story_hashes_as_read(request):
 
             clustering_reads_disabled = MStatistics.get("clustering_reads_disabled")
             if not clustering_reads_disabled:
-                from apps.clustering.models import get_cluster_for_story, get_cluster_members
+                from apps.clustering.models import (
+                    get_cluster_for_story,
+                    get_cluster_members,
+                )
 
                 # Use the same cluster universe the user reads in the river.
                 cluster_mode = user_prefs.get("cluster_mode", "related")
@@ -5636,7 +5676,9 @@ def _mark_story_as_starred(request):
     story_id = request.POST.get("story_id", None)
     user_tags = request.POST.getlist("user_tags") or request.POST.getlist("user_tags[]")
     user_notes = request.POST.get("user_notes", None)
-    highlights = request.POST.getlist("highlights") or request.POST.getlist("highlights[]") or []
+    highlights = [
+        h for h in (request.POST.getlist("highlights") or request.POST.getlist("highlights[]") or []) if h
+    ]
     message = ""
     story_hashes = request.POST.getlist("story_hash") or request.POST.getlist("story_hash[]")
     is_list = len(story_hashes) > 1
@@ -5680,6 +5722,7 @@ def _mark_story_as_starred(request):
         changed_user_notes = False
         removed_user_tags = []
         removed_highlights = []
+        had_highlights = False
         if not starred_story:
             params.update(story_values)
             if "story_latest_content_z" in params:
@@ -5709,6 +5752,7 @@ def _mark_story_as_starred(request):
             MStarredStoryCounts.adjust_count(request.user.pk, feed_id=feed_id, amount=1)
         else:
             starred_story = starred_story[0]
+            had_highlights = bool(starred_story.highlights)
             new_user_tags = list(set(user_tags) - set(starred_story.user_tags or []))
             removed_user_tags = list(set(starred_story.user_tags or []) - set(user_tags))
             new_highlights = list(set(highlights) - set(starred_story.highlights or []))
@@ -5731,9 +5775,10 @@ def _mark_story_as_starred(request):
                 )
                 continue
 
-        if len(highlights) == 1 and len(new_highlights) == 1:
+        has_highlights = bool(highlights)
+        if not had_highlights and has_highlights:
             MStarredStoryCounts.adjust_count(request.user.pk, highlights=True, amount=1)
-        elif len(highlights) == 0 and len(removed_highlights):
+        elif had_highlights and not has_highlights:
             MStarredStoryCounts.adjust_count(request.user.pk, highlights=True, amount=-1)
 
         for tag in new_user_tags:
@@ -5839,6 +5884,7 @@ def _mark_story_as_unstarred(request):
 
         logging.user(request, "~FCUnstarring: ~SB%s" % (starred_story.story_title[:50]))
         user_tags = starred_story.user_tags
+        had_highlights = bool(starred_story.highlights)
         feed_id = starred_story.story_feed_id
         MActivity.remove_starred_story(
             user_id=request.user.pk,
@@ -5852,6 +5898,8 @@ def _mark_story_as_unstarred(request):
             starred_story.delete()
 
         MStarredStoryCounts.adjust_count(request.user.pk, feed_id=feed_id, amount=-1)
+        if had_highlights:
+            MStarredStoryCounts.adjust_count(request.user.pk, highlights=True, amount=-1)
 
         for tag in user_tags:
             try:

@@ -630,6 +630,9 @@
                        [appDelegate.storiesCollection.activeFolder isEqualToString:@"daily_briefing"]) {
                 titleImage = [UIImage imageNamed:@"briefing"];
             } else if (appDelegate.storiesCollection.isSavedView &&
+                       appDelegate.storiesCollection.isHighlightsView) {
+                titleImage = [UIImage imageNamed:@"highlights"];
+            } else if (appDelegate.storiesCollection.isSavedView &&
                        appDelegate.storiesCollection.activeSavedStoryTag) {
                 titleImage = [UIImage imageNamed:@"tag.png"];
             } else if ([appDelegate.storiesCollection.activeFolder isEqualToString:@"widget_stories"]) {
@@ -1501,6 +1504,10 @@
                    [appDelegate.storiesCollection.activeFolder isEqualToString:@"daily_briefing"]) {
             titleImage = [UIImage imageNamed:@"briefing"];
             titleText = [NBLocalization text:@"Daily Briefing"];
+        } else if (appDelegate.storiesCollection.isSavedView &&
+                   appDelegate.storiesCollection.isHighlightsView) {
+            titleImage = [UIImage imageNamed:@"highlights"];
+            titleText = [NBLocalization text:@"Highlights"];
         } else if (appDelegate.storiesCollection.isSavedView &&
                    appDelegate.storiesCollection.activeSavedStoryTag) {
             titleImage = [UIImage imageNamed:@"tag.png"];

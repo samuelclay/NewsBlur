@@ -1517,7 +1517,13 @@ static BOOL NBBoolPreferenceValue(id value) {
     [defaults setObject:[results objectForKey:@"share_ext_token"] forKey:@"share:token"];
     [defaults setObject:self.appDelegate.url forKey:@"share:host"];
     [defaults setObject:appDelegate.activeUsername forKey:@"share:username"];
-    [defaults setObject:appDelegate.dictSavedStoryTags forKey:@"share:tags"];
+    NSMutableDictionary *shareTags = [NSMutableDictionary dictionary];
+    for (NSString *tagKey in appDelegate.dictSavedStoryTags) {
+        NSDictionary *tagInfo = appDelegate.dictSavedStoryTags[tagKey];
+        if ([tagInfo[@"is_highlights"] boolValue] || [tagKey isEqualToString:@"saved-highlights"]) continue;
+        shareTags[tagKey] = tagInfo;
+    }
+    [defaults setObject:shareTags forKey:@"share:tags"];
     [defaults setObject:appDelegate.dictFoldersArray forKey:@"share:folders"];
     [defaults setObject:preview forKey:@"widget:preview_images_size"];
     [defaults setObject:[userPreferences objectForKey:@"infrequent_stories_per_month"] forKey:@"widget:infrequent_stories_per_month"];
@@ -1688,11 +1694,11 @@ static BOOL NBBoolPreferenceValue(id value) {
     [allFolders setValue:@[] forKey:@"trending:long_reads"];
     [allFolders setValue:@[] forKey:@"trending:good_reads"];
     
-    NSArray *savedSearches = [appDelegate updateSavedSearches:results];
-    [allFolders setValue:savedSearches forKey:@"saved_searches"];
-    
     NSArray *savedStories = [appDelegate updateStarredStoryCounts:results];
     [allFolders setValue:savedStories forKey:@"saved_stories"];
+
+    NSArray *savedSearches = [appDelegate updateSavedSearches:results];
+    [allFolders setValue:savedSearches forKey:@"saved_searches"];
     [allFolders setValue:@[] forKey:@"daily_briefing"];
 
     appDelegate.dictFolders = allFolders;
@@ -2893,7 +2899,10 @@ static BOOL NBBoolPreferenceValue(id value) {
     cell.feedFavicon = customFeedIcon ?: preparedFavicon ?: [appDelegate getFavicon:feedIdStr isSocial:isSocial isSaved:isSaved];
     cell.feedFaviconPrepared = preparedFavicon != nil;
 
-    cell.feedTitle     = [feed objectForKey:@"feed_title"];
+    NSString *fallbackFeedTitle = [feedIdStr isEqualToString:@"saved-highlights"]
+        ? [NBLocalization text:@"Highlights"]
+        : ([feedIdStr hasPrefix:@"saved:"] ? [feedIdStr substringFromIndex:[@"saved:" length]] : nil);
+    cell.feedTitle     = [feed objectForKey:@"feed_title"] ?: fallbackFeedTitle;
     cell.isSocial      = isSocial;
     cell.isSearch      = isSavedSearch;
     cell.isSaved       = isSaved;

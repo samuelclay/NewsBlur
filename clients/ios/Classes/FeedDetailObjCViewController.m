@@ -2612,6 +2612,11 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
                             self.appDelegate.url,
                             [storiesCollection.activeFeed objectForKey:@"user_id"],
                             page];
+    } else if (storiesCollection.isSavedView && storiesCollection.isHighlightsView) {
+        theFeedDetailURL = [NSString stringWithFormat:
+                            @"%@/reader/starred_stories/?page=%d&v=2&highlights=true",
+                            self.appDelegate.url,
+                            page];
     } else if (storiesCollection.isSavedView) {
         theFeedDetailURL = [NSString stringWithFormat:
                             @"%@/reader/starred_stories/?page=%d&v=2&tag=%@",
@@ -2661,6 +2666,11 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
                                 self.appDelegate.url,
                                 page];
         }
+    } else if (storiesCollection.isSavedView && storiesCollection.isHighlightsView) {
+        theFeedDetailURL = [NSString stringWithFormat:
+                            @"%@/reader/starred_stories/?page=%d&v=2&highlights=true",
+                            self.appDelegate.url,
+                            page];
     } else if (storiesCollection.isSavedView) {
         theFeedDetailURL = [NSString stringWithFormat:
                             @"%@/reader/starred_stories/?page=%d&v=2",
@@ -3666,19 +3676,31 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
 
     if (!storiesCollection.storyCount) {
         if ([results objectForKey:@"message"] && ![[results objectForKey:@"message"] isKindOfClass:[NSNull class]]) {
-            if (!appDelegate.isPremium && storiesCollection.searchQuery != nil) {
-                NSString *premiumText = @"Search is only available to\npremium subscribers";
+            BOOL isPremiumNotice = !appDelegate.isPremium &&
+                (storiesCollection.searchQuery != nil ||
+                 (storiesCollection.isSavedView && (storiesCollection.isHighlightsView || storiesCollection.activeSavedStoryTag != nil)));
+            if (isPremiumNotice) {
+                NSString *premiumText;
+                if (storiesCollection.searchQuery != nil) {
+                    premiumText = [NBLocalization text:@"Search is only available to\npremium subscribers"];
+                } else if (storiesCollection.isHighlightsView) {
+                    premiumText = [NBLocalization text:@"Reading saved story highlights is only available to\npremium subscribers"];
+                } else {
+                    premiumText = [NBLocalization text:@"Reading saved stories by tag is only available to\npremium subscribers"];
+                }
                 NSDictionary *attribs = @{NSForegroundColorAttributeName: UIColorFromRGB(0x808080),
                                           NSFontAttributeName: [UIFont systemFontOfSize:18],
                 };
                 NSMutableAttributedString *attributedText = [[NSMutableAttributedString alloc]
                                                              initWithString:premiumText attributes:attribs];
                 
-                NSRange blueRange = [premiumText rangeOfString:@"premium subscribers"];
-                [attributedText setAttributes:@{NSForegroundColorAttributeName: UIColorFromRGB(0x2030C0),
-                                                NSFontAttributeName: [UIFont systemFontOfSize:18],
-                                              }
-                                        range:blueRange];
+                NSRange blueRange = [premiumText rangeOfString:[NBLocalization text:@"premium subscribers"]];
+                if (blueRange.location != NSNotFound) {
+                    [attributedText setAttributes:@{NSForegroundColorAttributeName: UIColorFromRGB(0x2030C0),
+                                                    NSFontAttributeName: [UIFont systemFontOfSize:18],
+                                                  }
+                                            range:blueRange];
+                }
                 
                 self.messageLabel.attributedText = attributedText;
                 
@@ -5086,6 +5108,8 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
                 feedTitle = [NBLocalization text:@"Infrequent Site Stories"];
             } else if ([storiesCollection.activeFolder isEqualToString:@"daily_briefing"]) {
                 feedTitle = [NBLocalization text:@"Daily Briefing"];
+            } else if (storiesCollection.isSavedView && storiesCollection.isHighlightsView) {
+                feedTitle = [NBLocalization text:@"Highlights"];
             } else if (storiesCollection.isSavedView && storiesCollection.activeSavedStoryTag) {
                 feedTitle = storiesCollection.activeSavedStoryTag;
             } else if ([storiesCollection.activeFolder isEqualToString:@"widget_stories"]) {
@@ -5100,7 +5124,12 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
                 feedTitle = storiesCollection.activeFolder;
             }
         } else {
-            feedTitle = [storiesCollection.activeFeed objectForKey:@"feed_title"];
+            feedTitle = [storiesCollection.activeFeed objectForKey:@"feed_title"]
+                ?: (storiesCollection.isSavedView
+                    ? (storiesCollection.isHighlightsView
+                        ? [NBLocalization text:@"Highlights"]
+                        : storiesCollection.activeSavedStoryTag)
+                    : nil);
         }
         
         if ([feedTitle length] >= 12) {
@@ -6491,7 +6520,7 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
                     // and saved searches are not in it, and the server's infrequent filter only accepts numeric IDs.
                     NSCharacterSet *nonDigits = [[NSCharacterSet decimalDigitCharacterSet] invertedSet];
                     if (isString && infrequent && (![feedId length] || [feedId rangeOfCharacterFromSet:nonDigits].location != NSNotFound)) continue;
-                    if (!isString || ![feedId startsWith:@"saved:"]) {
+                    if (!isString || ![appDelegate isSavedFeed:feedId]) {
                         [feedIds addObject:feedId];
                     }
                 }
@@ -7161,7 +7190,15 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
 }
 
 - (NSString *)feedIdForSearch {
-    if (storiesCollection.activeFeed != nil) {
+    if (storiesCollection.isSavedView) {
+        if (storiesCollection.isHighlightsView) {
+            return @"starred-highlights";
+        } else if (storiesCollection.activeSavedStoryTag.length > 0) {
+            return [NSString stringWithFormat:@"starred:%@", storiesCollection.activeSavedStoryTag];
+        } else {
+            return @"starred";
+        }
+    } else if (storiesCollection.activeFeed != nil) {
         return [NSString stringWithFormat:@"feed:%@", [storiesCollection.activeFeed objectForKey:@"id"]];
     } else if ([storiesCollection.activeFolder isEqualToString:@"everything"]) {
         return @"river:";

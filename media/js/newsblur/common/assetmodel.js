@@ -542,7 +542,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
                 if (feed && feed.views) _.invoke(feed.views, 'render');
             }
 
-            if (selected) {
+            if (selected && self.starred_feeds.get(selected)) {
                 self.starred_feeds.get(selected).set('selected', true);
             }
 
@@ -1259,6 +1259,28 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         });
     },
 
+    dashboard_target_river_id: function (river_id) {
+        if (!_.isString(river_id) || !_.string.startsWith(river_id, 'search:')) {
+            return river_id;
+        }
+        var search_feed = this.get_feed(river_id);
+        if (search_feed && search_feed.get('feed_id')) {
+            return search_feed.get('feed_id');
+        }
+        var last_colon = river_id.lastIndexOf(':');
+        if (last_colon > 'search:'.length) {
+            return river_id.substring('search:'.length, last_colon);
+        }
+        return river_id;
+    },
+
+    is_starred_river_id: function (river_id) {
+        var target_id = this.dashboard_target_river_id(river_id);
+        return target_id == 'starred-highlights' ||
+            target_id == 'starred' ||
+            (_.isString(target_id) && _.string.startsWith(target_id, 'starred:'));
+    },
+
     fetch_dashboard_stories: function (feed_id, feeds, page, dashboard_stories, options, callback, error_callback) {
         var self = this;
         options = $.extend({
@@ -1276,9 +1298,11 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             on_dashboard: true
         }, options);
 
+        var target_feed_id = this.dashboard_target_river_id(feed_id);
+        var is_starred_river = this.is_starred_river_id(feed_id);
         dashboard_stories.comparator = function (a, b) {
-            var a_time = parseInt(a.get('story_timestamp'), 10);
-            var b_time = parseInt(b.get('story_timestamp'), 10);
+            var a_time = parseInt(is_starred_river ? (a.get('starred_timestamp') || a.get('story_timestamp')) : a.get('story_timestamp'), 10);
+            var b_time = parseInt(is_starred_river ? (b.get('starred_timestamp') || b.get('story_timestamp')) : b.get('story_timestamp'), 10);
             if (options.order == "newest")
                 return a_time < b_time ? 1 : (a_time == b_time) ? 0 : -1;
             else
@@ -1286,7 +1310,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         };
 
         var pre_callback = function (data) {
-            if (_.string.startsWith(feed_id, 'trending:')) dashboard_stories.read_context = 'explicit';
+            if (_.string.startsWith(feed_id, 'trending:') || is_starred_river) dashboard_stories.read_context = 'explicit';
             else if (feed_id === 'river:global') dashboard_stories.read_context = null;
             else if (/^social:[1-9]\d*$/.test(feed_id)) {
                 dashboard_stories.read_context = self.individual_read_context(data, feed_id, options.read_filter);
@@ -1336,6 +1360,28 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         } else if (_.string.startsWith(feed_id, 'social:')) {
             var user_id = this.get_feed(feed_id).get('user_id');
             this.make_request('/social/stories/' + user_id + '/', options, pre_callback, error_callback, {
+                'ajax_group': 'dashboard',
+                'request_type': 'GET'
+            });
+        } else if (is_starred_river) {
+            // assetmodel.js: iOS/Mac dashboards can save starred-highlights, starred:<tag>, or saved-search modules over them.
+            var starred_options = {
+                page: page,
+                v: 2,
+                order: options.order,
+                query: options.query,
+                date_filter_start: options.date_filter_start,
+                date_filter_end: options.date_filter_end
+            };
+            var is_highlights = target_feed_id == 'starred-highlights' ||
+                (target_feed_id == 'starred:highlights' && !this.starred_feeds.get('starred:highlights'));
+            if (is_highlights) {
+                starred_options.highlights = true;
+            } else if (_.string.startsWith(target_feed_id, 'starred:')) {
+                var tag_model = this.starred_feeds.get(target_feed_id);
+                starred_options.tag = tag_model ? tag_model.get('tag') : target_feed_id.substring('starred:'.length);
+            }
+            this.make_request('/reader/starred_stories', starred_options, pre_callback, error_callback, {
                 'ajax_group': 'dashboard',
                 'request_type': 'GET'
             });
@@ -1710,8 +1756,11 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
 
         if (_.string.startsWith(feed_id, 'social:')) {
             return this.social_feeds.get(feed_id);
+        } else if (feed_id == 'starred-highlights') {
+            return this.starred_feeds.get('starred-highlights');
         } else if (_.string.startsWith(feed_id, 'starred:')) {
-            return this.starred_feeds.get(feed_id);
+            return this.starred_feeds.get(feed_id) ||
+                (feed_id == 'starred:highlights' ? this.starred_feeds.get('starred-highlights') : null);
         } else if (_.string.startsWith(feed_id, 'search:')) {
             return this.searches_feeds.get(feed_id);
         } else if (_.string.startsWith(feed_id, 'river:')) {

@@ -95,6 +95,31 @@ function newsblurOpenImageAt(x, y, offset_x, offset_y, view_width, show_actions)
         (y + offset_y) * scale - window.scrollY), false, show_actions);
 }
 
+// storyDetailView.js detects taps on user-highlighted passages for StoryDetailViewController.swift.
+function newsblurHighlightAt(x, y, offset_x, offset_y, view_width) {
+    if (!view_width) return null;
+    var scale = window.innerWidth / view_width;
+    var el = document.elementFromPoint(
+        (x + offset_x) * scale - window.scrollX,
+        (y + offset_y) * scale - window.scrollY
+    );
+    if (!el || !el.closest) return null;
+    if (el.closest('a[href]')) return null;
+    var mark = el.closest('mark.NB-starred-story-selection-highlight');
+    if (!mark) return null;
+    var indexAttr = mark.getAttribute('data-highlight-index');
+    var index = indexAttr !== null ? parseInt(indexAttr, 10) : -1;
+    var rect = mark.getBoundingClientRect();
+    return {
+        index: isNaN(index) ? -1 : index,
+        text: mark.textContent || '',
+        x: (rect.left + window.scrollX) / scale - offset_x,
+        y: (rect.top + window.scrollY) / scale - offset_y,
+        width: rect.width / scale,
+        height: rect.height / scale
+    };
+}
+
 document.addEventListener('click', function(event) {
     if (newsblurIsStoryImage(event.target)) {
         event.preventDefault();
@@ -348,6 +373,37 @@ function scoreIconHtml(score) {
     return '';
 }
 
+function applyStoryHighlights(highlights) {
+    try {
+        if (typeof Mark === 'undefined') return;
+        var container = document.getElementById('NB-story');
+        if (!container) return;
+
+        var list = Array.isArray(highlights) ? highlights.filter(Boolean) : [];
+        var instance = new Mark(container);
+        instance.unmark({
+            className: 'NB-starred-story-selection-highlight',
+            done: function () {
+                list.forEach(function (highlight, index) {
+                    instance.mark(highlight, {
+                        className: 'NB-starred-story-selection-highlight',
+                        separateWordSearch: false,
+                        accuracy: 'partially',
+                        diacritics: true,
+                        acrossElements: true,
+                        ignoreJoiners: true,
+                        each: function (element) {
+                            element.setAttribute('data-highlight-index', String(index));
+                        }
+                    });
+                });
+            }
+        });
+    } catch (e) {
+        // ignore highlight errors
+    }
+}
+
 function applyClassifierHighlights(classifiers) {
     try {
         if (!classifiers) return;
@@ -370,48 +426,65 @@ function applyClassifierHighlights(classifiers) {
         }
 
         var instance = new Mark(container);
-        instance.unmark({
-            done: function () {
-                var texts = classifiers.texts || {};
-                var textRegex = classifiers.text_regex || {};
+        // Only unmark classifier highlights so saved user highlights stay intact.
+        var classifierClasses = [
+            'NB-classifier-highlight-positive',
+            'NB-classifier-highlight-negative',
+            'NB-classifier-highlight-super-negative'
+        ];
+        var remaining = classifierClasses.length;
+        function applyMarks() {
+            var texts = classifiers.texts || {};
+            var textRegex = classifiers.text_regex || {};
 
-                Object.keys(texts).forEach(function (classifierText) {
-                    var score = texts[classifierText];
+            Object.keys(texts).forEach(function (classifierText) {
+                var score = texts[classifierText];
+                var className = score > 0 ? "NB-classifier-highlight-positive" : (score <= -2 ? "NB-classifier-highlight-super-negative" : "NB-classifier-highlight-negative");
+                var iconHtml = scoreIconHtml(score);
+                instance.mark(classifierText, {
+                    className: className,
+                    separateWordSearch: false,
+                    acrossElements: true,
+                    caseSensitive: false,
+                    each: function (element) {
+                        if (iconHtml) {
+                            element.insertAdjacentHTML('beforeend', iconHtml);
+                        }
+                    }
+                });
+            });
+
+            Object.keys(textRegex).forEach(function (pattern) {
+                try {
+                    var score = textRegex[pattern];
                     var className = score > 0 ? "NB-classifier-highlight-positive" : (score <= -2 ? "NB-classifier-highlight-super-negative" : "NB-classifier-highlight-negative");
                     var iconHtml = scoreIconHtml(score);
-                    instance.mark(classifierText, {
+                    var regex = new RegExp(pattern, 'gi');
+                    instance.markRegExp(regex, {
                         className: className,
-                        separateWordSearch: false,
                         acrossElements: true,
-                        caseSensitive: false,
                         each: function (element) {
                             if (iconHtml) {
                                 element.insertAdjacentHTML('beforeend', iconHtml);
                             }
                         }
                     });
-                });
+                } catch (e) {
+                    // Invalid regex pattern, skip
+                }
+            });
+        }
 
-                Object.keys(textRegex).forEach(function (pattern) {
-                    try {
-                        var score = textRegex[pattern];
-                        var className = score > 0 ? "NB-classifier-highlight-positive" : (score <= -2 ? "NB-classifier-highlight-super-negative" : "NB-classifier-highlight-negative");
-                        var iconHtml = scoreIconHtml(score);
-                        var regex = new RegExp(pattern, 'gi');
-                        instance.markRegExp(regex, {
-                            className: className,
-                            acrossElements: true,
-                            each: function (element) {
-                                if (iconHtml) {
-                                    element.insertAdjacentHTML('beforeend', iconHtml);
-                                }
-                            }
-                        });
-                    } catch (e) {
-                        // Invalid regex pattern, skip
+        classifierClasses.forEach(function (cls) {
+            instance.unmark({
+                className: cls,
+                done: function () {
+                    remaining -= 1;
+                    if (remaining === 0) {
+                        applyMarks();
                     }
-                });
-            }
+                }
+            });
         });
     } catch (e) {
         // ignore highlight errors

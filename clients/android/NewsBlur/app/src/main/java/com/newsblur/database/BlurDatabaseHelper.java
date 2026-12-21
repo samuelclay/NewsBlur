@@ -15,6 +15,7 @@ import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 
 import com.newsblur.domain.Classifier;
 import com.newsblur.domain.Comment;
@@ -70,6 +71,7 @@ public class BlurDatabaseHelper {
     private static volatile Map<String, CustomIcon> folderIcons = Collections.emptyMap();
     private static volatile Map<String, CustomIcon> feedIcons = Collections.emptyMap();
 
+    private final Context context;
     private final BlurDatabase dbWrapper;
     private final SQLiteDatabase dbRO;
     private final SQLiteDatabase dbRW;
@@ -90,6 +92,7 @@ public class BlurDatabaseHelper {
 
     public BlurDatabaseHelper(Context context) {
         com.newsblur.util.Log.d(this.getClass().getName(), "new DB conn requested");
+        this.context = context;
         synchronized (RW_MUTEX) {
             dbWrapper = new BlurDatabase(context);
             dbRW = dbWrapper.getRW();
@@ -99,6 +102,10 @@ public class BlurDatabaseHelper {
         if (folderIcons.isEmpty() && feedIcons.isEmpty()) {
             loadCustomIconsFromDb();
         }
+    }
+
+    public String getString(@StringRes int resId) {
+        return context.getString(resId);
     }
 
     public void close() {
@@ -1205,22 +1212,28 @@ public class BlurDatabaseHelper {
             try {
                 // get a fresh copy of the story from the DB so we know if it changed
                 Cursor c = dbRW.query(DatabaseConstants.STORY_TABLE,
-                        new String[]{DatabaseConstants.STORY_STARRED},
+                        new String[]{DatabaseConstants.STORY_STARRED, DatabaseConstants.STORY_HIGHLIGHTS},
                         DatabaseConstants.STORY_HASH + " = ?",
                         new String[]{hash},
                         null, null, null);
                 if (!c.moveToFirst()) {
+                    c.close();
                     Log.w(this.getClass().getName(), "story removed before finishing mark-starred");
                     return;
                 }
                 boolean origState = (c.getInt(c.getColumnIndexOrThrow(DatabaseConstants.STORY_STARRED)) > 0);
+                boolean hadHighlights = origState && Story.decodeHighlights(c.getString(c.getColumnIndexOrThrow(DatabaseConstants.STORY_HIGHLIGHTS))).length > 0;
                 c.close();
-                // if already stared, update highlights & user tags
+                String encodedHighlights = starred ? Story.encodeHighlights(highlights) : "";
+                boolean hasHighlights = starred && !encodedHighlights.isEmpty();
+                // if already starred, update highlights & user tags
                 if (origState == starred && starred) {
                     ContentValues values = new ContentValues();
-                    values.put(DatabaseConstants.STORY_HIGHLIGHTS, TextUtils.join(",", highlights));
+                    values.put(DatabaseConstants.STORY_HIGHLIGHTS, encodedHighlights);
                     values.put(DatabaseConstants.STORY_USER_TAGS, TextUtils.join(",", userTags));
                     dbRW.update(DatabaseConstants.STORY_TABLE, values, DatabaseConstants.STORY_HASH + " = ?", new String[]{hash});
+                    adjustLocalHighlightsCount(hadHighlights, hasHighlights);
+                    dbRW.setTransactionSuccessful();
                     return;
                 }
                 // if there is nothing to be done, halt
@@ -1231,7 +1244,7 @@ public class BlurDatabaseHelper {
                 ContentValues values = new ContentValues();
                 values.put(DatabaseConstants.STORY_STARRED, starred);
                 if (starred) values.put(DatabaseConstants.STORY_STARRED_DATE, actionTime);
-                values.put(DatabaseConstants.STORY_HIGHLIGHTS, TextUtils.join(",", highlights));
+                values.put(DatabaseConstants.STORY_HIGHLIGHTS, encodedHighlights);
                 values.put(DatabaseConstants.STORY_USER_TAGS, TextUtils.join(",", userTags));
                 dbRW.update(DatabaseConstants.STORY_TABLE, values, DatabaseConstants.STORY_HASH + " = ?", new String[]{hash});
                 // adjust counts
@@ -1239,12 +1252,54 @@ public class BlurDatabaseHelper {
                 StringBuilder q = new StringBuilder("UPDATE " + DatabaseConstants.STARREDCOUNTS_TABLE);
                 q.append(" SET " + DatabaseConstants.STARREDCOUNTS_COUNT + " = " + DatabaseConstants.STARREDCOUNTS_COUNT).append(operator);
                 q.append(" WHERE " + DatabaseConstants.STARREDCOUNTS_TAG + " = '" + StarredCount.TOTAL_STARRED + "'");
-                // TODO: adjust counts per feed (and tags?)
+                // adjust counts per feed (and tags?)
                 dbRW.execSQL(q.toString());
+                adjustLocalHighlightsCount(hadHighlights, hasHighlights);
                 dbRW.setTransactionSuccessful();
             } finally {
                 dbRW.endTransaction();
             }
+        }
+    }
+
+    private void adjustLocalHighlightsCount(boolean hadHighlights, boolean hasHighlights) {
+        if (hadHighlights == hasHighlights) return;
+        String where = DatabaseConstants.STARREDCOUNTS_IS_HIGHLIGHTS + " = 1";
+        if (hasHighlights) {
+            Cursor c = dbRW.query(
+                    DatabaseConstants.STARREDCOUNTS_TABLE,
+                    new String[]{DatabaseConstants.STARREDCOUNTS_COUNT},
+                    where,
+                    null, null, null, null
+            );
+            int currentCount = 0;
+            boolean exists = false;
+            if (c.moveToFirst()) {
+                exists = true;
+                currentCount = c.getInt(0);
+            }
+            c.close();
+            if (exists) {
+                ContentValues cv = new ContentValues();
+                cv.put(DatabaseConstants.STARREDCOUNTS_COUNT, currentCount + 1);
+                dbRW.update(DatabaseConstants.STARREDCOUNTS_TABLE, cv, where, null);
+            } else {
+                StarredCount sc = new StarredCount();
+                sc.count = 1;
+                sc.isHighlights = true;
+                dbRW.insert(DatabaseConstants.STARREDCOUNTS_TABLE, null, sc.getValues());
+            }
+        } else {
+            dbRW.execSQL(
+                    "UPDATE " + DatabaseConstants.STARREDCOUNTS_TABLE +
+                    " SET " + DatabaseConstants.STARREDCOUNTS_COUNT + " = " + DatabaseConstants.STARREDCOUNTS_COUNT + " - 1" +
+                    " WHERE " + where
+            );
+            dbRW.delete(
+                    DatabaseConstants.STARREDCOUNTS_TABLE,
+                    where + " AND " + DatabaseConstants.STARREDCOUNTS_COUNT + " <= 0",
+                    null
+            );
         }
     }
 
@@ -1558,7 +1613,7 @@ public class BlurDatabaseHelper {
             q.append(" ORDER BY ").append(DatabaseConstants.READ_STORY_ORDER);
         } else if (fs.isGlobalShared()) {
             q.append(" ORDER BY ").append(DatabaseConstants.SHARED_STORY_ORDER);
-        } else if (fs.isAllSaved()) {
+        } else if (fs.isAllSaved() || fs.isAllHighlights() || fs.isSingleSavedTag()) {
             q.append(" ORDER BY ").append(DatabaseConstants.getSavedStoriesSortOrder(order));
         } else {
             q.append(" ORDER BY ");
@@ -1744,6 +1799,13 @@ public class BlurDatabaseHelper {
             sel.append(" FROM " + DatabaseConstants.STORY_TABLE);
             sel.append(" WHERE (" + DatabaseConstants.STORY_INFREQUENT + " = 1)");
             DatabaseConstants.appendStorySelection(sel, selArgs, readFilter, stateFilter, fs.getSearchQuery());
+
+        } else if (fs.isAllHighlights()) {
+
+            sel.append(" FROM " + DatabaseConstants.STORY_TABLE);
+            sel.append(" WHERE (" + DatabaseConstants.STORY_STARRED + " = 1)");
+            sel.append(" AND (" + DatabaseConstants.STORY_HIGHLIGHTS + " IS NOT NULL AND " + DatabaseConstants.STORY_HIGHLIGHTS + " != '' AND " + DatabaseConstants.STORY_HIGHLIGHTS + " != '[]')");
+            DatabaseConstants.appendStorySelection(sel, selArgs, ReadFilter.ALL, StateFilter.ALL, fs.getSearchQuery());
 
         } else if (fs.getSingleSavedTag() != null) {
 

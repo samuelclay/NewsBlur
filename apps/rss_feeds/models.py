@@ -5245,6 +5245,7 @@ class MStarredStory(mongo.DynamicDocument):
         query,
         user_id,
         tag=None,
+        highlights=False,
         offset=0,
         limit=25,
         order="newest",
@@ -5261,6 +5262,8 @@ class MStarredStory(mongo.DynamicDocument):
         )
         if tag:
             stories_db = stories_db.filter(user_tags__contains=tag)
+        if highlights:
+            stories_db = stories_db.filter(__raw__={"highlights.0": {"$exists": True}})
 
         if date_filter_start:
             stories_db = stories_db.filter(starred_date__gte=date_filter_start)
@@ -5532,6 +5535,10 @@ class MStarredStoryCounts(mongo.Document):
             slug = slugify(self.tag)
             self.slug = slug
             self.save()
+        elif self.is_highlights and self.slug != "_highlights":
+            slug = "_highlights"
+            self.slug = slug
+            self.save()
 
         return "%s/reader/starred_rss/%s/%s/%s" % (settings.NEWSBLUR_URL, self.user_id, secret_token, slug)
 
@@ -5550,7 +5557,7 @@ class MStarredStoryCounts(mongo.Document):
                 }
                 for c in counts
             ],
-            key=lambda x: (x.get("tag", "") or "").lower(),
+            key=lambda x: (0 if x.get("is_highlights") else 1, (x.get("tag", "") or "").lower()),
         )
 
         total = 0
@@ -5624,11 +5631,11 @@ class MStarredStoryCounts(mongo.Document):
             user_id=user_id, highlights__exists=True, __raw__={"$where": "this.highlights.length > 0"}
         ).count()
         if highlighted_count > 0:
-            cls.objects(user_id=user_id, is_highlights=True, slug="highlights").update_one(
-                set__count=highlighted_count, upsert=True
+            cls.objects(user_id=user_id, is_highlights=True).update_one(
+                set__count=highlighted_count, set__slug="_highlights", upsert=True
             )
         else:
-            cls.objects(user_id=user_id, is_highlights=True, slug="highlights").delete()
+            cls.objects(user_id=user_id, is_highlights=True).delete()
 
         return highlighted_count
 
@@ -5663,14 +5670,16 @@ class MStarredStoryCounts(mongo.Document):
     @classmethod
     def adjust_count(cls, user_id, feed_id=None, tag=None, highlights=None, amount=0):
         params = dict(user_id=user_id)
+        update = dict(inc__count=amount)
         if feed_id:
             params["feed_id"] = feed_id
         if tag:
             params["tag"] = tag
         if highlights:
             params["is_highlights"] = True
+            update["set__slug"] = "_highlights"
 
-        cls.objects(**params).update_one(inc__count=amount, upsert=True)
+        cls.objects(**params).update_one(upsert=True, **update)
         try:
             story_count = cls.objects.get(**params)
         except cls.MultipleObjectsReturned:

@@ -394,6 +394,12 @@ del.NB-hidden-text,
     background-color: rgba(255, 210, 90, 0.14);
     box-shadow: 0 0 0 5px rgba(255, 210, 90, 0.14);
 }
+
+#NB-story .NB-starred-story-selection-highlight {
+    background-color: rgba(255, 214, 10, 0.30);
+    color: inherit;
+    box-shadow: 0 0 0 1px rgba(255, 214, 10, 0.35);
+}
 span.NB-listen-run.NB-listen-highlight {
     box-shadow: none;
 }

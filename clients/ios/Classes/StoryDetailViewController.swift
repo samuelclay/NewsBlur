@@ -39,18 +39,47 @@ final class StoryTextWebView: WKWebView {
     override func buildMenu(with builder: UIMenuBuilder) {
         super.buildMenu(with: builder)
         guard builder.system === UIMenuSystem.context,
-              let page = storyPage, let hash = page.activeStoryId,
-              page.canHideText(in: hash) else { return }
+              let page = storyPage, let hash = page.activeStoryId else { return }
 
-        let hide = UIAction(title: NBLocalization.text("Hide this text"), image: UIImage(systemName: "eye.slash")) {
-            [weak self] _ in
-            self?.hideSelectedText(in: hash)
+        var actions: [UIAction] = []
+        if page.canHighlightText(in: hash) {
+            actions.append(UIAction(title: NBLocalization.text("Highlight"), image: UIImage(systemName: "highlighter")) {
+                [weak self] _ in
+                self?.highlightSelectedText(in: hash)
+            })
         }
-        let menu = UIMenu(options: .displayInline, children: [hide])
+        if page.canHideText(in: hash) {
+            actions.append(UIAction(title: NBLocalization.text("Hide this text"), image: UIImage(systemName: "eye.slash")) {
+                [weak self] _ in
+                self?.hideSelectedText(in: hash)
+            })
+        }
+        guard !actions.isEmpty else { return }
+
+        let menu = UIMenu(options: .displayInline, children: actions)
         if builder.menu(for: .standardEdit) != nil {
             builder.insertSibling(menu, afterMenu: .standardEdit)
         } else {
             builder.insertChild(menu, atStartOfMenu: .root)
+        }
+    }
+
+    private func highlightSelectedText(in hash: String) {
+        // StoryDetailViewController.swift reads the selected passage inside #NB-story and clears selection.
+        let script = """
+        (() => {
+            const selection = window.getSelection();
+            const story = document.getElementById('NB-story');
+            if (!story || !selection.rangeCount || !story.contains(selection.getRangeAt(0).commonAncestorContainer)) return '';
+            const text = selection.toString().trim();
+            selection.removeAllRanges();
+            return text;
+        })()
+        """
+        evaluateJavaScript(script) { [weak self] result, _ in
+            guard let self, let page = self.storyPage, page.webView === self,
+                  page.canHighlightText(in: hash), let text = result as? String, !text.isEmpty else { return }
+            page.toggleHighlight(text: text, in: hash)
         }
     }
 
@@ -114,6 +143,98 @@ class StoryDetailViewController: StoryDetailObjCViewController {
         let offset = webView.scrollView.contentOffset
         webView.evaluateJavaScript("newsblurOpenImageAt(\(point.x), \(point.y), \(offset.x), \(offset.y), \(webView.bounds.width), true)")
     }
+    fileprivate func canHighlightText(in hash: String) -> Bool {
+        guard let app = appDelegate,
+              app.storyPagesViewController?.currentPage === self,
+              activeStoryId == hash,
+              activeStory?["story_hash"] as? String == hash else { return false }
+        return !(activeStory?["is_daily_briefing_summary"] as? Bool ?? false)
+    }
+
+    fileprivate func toggleHighlight(text: String, in hash: String) {
+        guard canHighlightText(in: hash) else { return }
+        let existing = (activeStory?["highlights"] as? [String] ?? []).filter { !$0.isEmpty }
+        var updated = existing
+        if updated.contains(text) {
+            updated.removeAll { $0 == text }
+        } else {
+            updated.append(text)
+        }
+        applyUpdatedHighlights(updated, in: hash)
+    }
+
+    private func removeHighlight(at index: Int, fallbackText: String, in hash: String) {
+        guard canHighlightText(in: hash) else { return }
+        var updated = (activeStory?["highlights"] as? [String] ?? []).filter { !$0.isEmpty }
+        if index >= 0 && index < updated.count {
+            updated.remove(at: index)
+        } else if !fallbackText.isEmpty {
+            if updated.contains(fallbackText) {
+                updated.removeAll { $0 == fallbackText }
+            } else if let partialIndex = updated.firstIndex(where: { $0.contains(fallbackText) }) {
+                updated.remove(at: partialIndex)
+            } else {
+                return
+            }
+        } else {
+            return
+        }
+        applyUpdatedHighlights(updated, in: hash)
+    }
+
+    private func applyUpdatedHighlights(_ highlights: [String], in hash: String) {
+        guard let app = appDelegate,
+              let story = activeStory as? [AnyHashable: Any],
+              story["story_hash"] as? String == hash else { return }
+        let wasSaved = (story["starred"] as? Bool) ?? ((story["starred"] as? NSNumber)?.boolValue ?? false)
+        guard let saved = app.storiesCollection.updateStoryHighlights(highlights, forStory: story) else { return }
+        activeStory = (saved as NSDictionary).mutableCopy() as? NSMutableDictionary
+        applyStoryHighlights()
+        if !wasSaved {
+            refreshHeader()
+            app.feedDetailViewController?.reloadWithSizing()
+        }
+    }
+
+    @objc(handleHighlightTapAt:completion:)
+    func handleHighlightTap(at point: CGPoint, completion: @escaping (Bool) -> Void) {
+        guard let hash = activeStoryId, canHighlightText(in: hash),
+              presentedViewController == nil else {
+            completion(false)
+            return
+        }
+        let offset = webView.scrollView.contentOffset
+        let width = webView.bounds.size.width
+        let script = String(format: "newsblurHighlightAt(%f, %f, %f, %f, %f)", point.x, point.y, offset.x, offset.y, width)
+        webView.evaluateJavaScript(script) { [weak self] result, _ in
+            guard let self,
+                  self.activeStoryId == hash,
+                  self.appDelegate.storyPagesViewController?.currentPage === self,
+                  let hit = result as? [String: Any] else {
+                completion(false)
+                return
+            }
+            let index = (hit["index"] as? NSNumber)?.intValue ?? -1
+            let text = hit["text"] as? String ?? ""
+            let x = (hit["x"] as? NSNumber)?.doubleValue ?? Double(point.x)
+            let y = (hit["y"] as? NSNumber)?.doubleValue ?? Double(point.y)
+            let w = max((hit["width"] as? NSNumber)?.doubleValue ?? 1, 1)
+            let h = max((hit["height"] as? NSNumber)?.doubleValue ?? 1, 1)
+
+            let sheet = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
+            sheet.addAction(UIAlertAction(title: NBLocalization.text("Remove Highlight"), style: .destructive) { [weak self] _ in
+                self?.removeHighlight(at: index, fallbackText: text, in: hash)
+            })
+            sheet.addAction(UIAlertAction(title: NBLocalization.text("Cancel"), style: .cancel))
+            if let popover = sheet.popoverPresentationController {
+                popover.sourceView = self.webView
+                popover.sourceRect = CGRect(x: x, y: y, width: w, height: h)
+            }
+            self.present(sheet, animated: true)
+            completion(true)
+        }
+    }
+
     fileprivate func canHideText(in hash: String) -> Bool {
         guard let app = appDelegate, app.isPremiumArchive,
               app.storyPagesViewController?.currentPage === self,

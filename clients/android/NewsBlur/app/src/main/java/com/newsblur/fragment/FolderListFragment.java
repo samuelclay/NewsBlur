@@ -917,9 +917,17 @@ public void checkOpenFolderPreferences() {
         } else if (feedId.equals("starred")) {
             intent = new Intent(getActivity(), SavedStoriesItemsList.class);
             fs = FeedSet.allSaved();
+        } else if (feedId.equals("starred-highlights")) {
+            intent = new Intent(getActivity(), SavedStoriesItemsList.class);
+            fs = FeedSet.allHighlights();
         } else if (feedId.startsWith("starred:")) {
             intent = new Intent(getActivity(), SavedStoriesItemsList.class);
-            fs = FeedSet.singleSavedTag(feedId.replace("starred:", ""));
+            String tag = feedId.replace("starred:", "");
+            if (tag.equals("highlights") && dbHelper.getStarredFeedByTag("highlights") == null) {
+                fs = FeedSet.allHighlights();
+            } else {
+                fs = FeedSet.singleSavedTag(tag);
+            }
         } else if (feedId.startsWith("feed:")) {
             intent = new Intent(getActivity(), FeedItemsList.class);
             String cleanFeedId = feedId.replace("feed:", "");

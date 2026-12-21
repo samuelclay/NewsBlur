@@ -1,5 +1,6 @@
 import XCTest
 import UIKit
+import WebKit
 
 @testable import NewsBlur
 
@@ -1765,5 +1766,331 @@ final class Test_StoryScoreAIPriority: XCTestCase {
     func test_unmatchedPromptChangesNothing() {
         XCTAssertEqual(score(["author": -1, "prompt": 0]), -1)
         XCTAssertEqual(score(["feed": 1]), 1)
+    }
+}
+
+@MainActor final class Test_HighlightsSection: XCTestCase {
+    func test_updateStarredStoryCounts_pinsHighlightsFirstAndSkipsZeroCount() {
+        let app = NewsBlurAppDelegate()
+        app.dictUnreadCounts = NSMutableDictionary()
+
+        let results: [AnyHashable: Any] = [
+            "starred_count": 6,
+            "starred_counts": [
+                ["tag": "AAA", "count": 3, "is_highlights": false, "feed_id": NSNull()],
+                ["tag": NSNull(), "count": 2, "is_highlights": true, "feed_id": NSNull()],
+                ["tag": "highlights", "count": 1, "is_highlights": false, "feed_id": NSNull()],
+                ["tag": "zebra", "count": 1, "is_highlights": false, "feed_id": NSNull()],
+            ],
+        ]
+
+        let savedStories = app.updateStarredStoryCounts(results) as? [String] ?? []
+        XCTAssertEqual(savedStories, ["saved-highlights", "saved:AAA", "saved:highlights", "saved:zebra"])
+
+        let highlightsDict = app.dictSavedStoryTags["saved-highlights"] as? [String: Any]
+        XCTAssertEqual(highlightsDict?["is_highlights"] as? Bool, true)
+        XCTAssertEqual(highlightsDict?["ps"] as? Int, 2)
+
+        let literalTagDict = app.dictSavedStoryTags["saved:highlights"] as? [String: Any]
+        XCTAssertNil(literalTagDict?["is_highlights"])
+        XCTAssertEqual(literalTagDict?["tag"] as? String, "highlights")
+        XCTAssertEqual(literalTagDict?["ps"] as? Int, 1)
+
+        // Zero-count highlights row must not appear under Saved Stories.
+        let emptyHighlightsResults: [AnyHashable: Any] = [
+            "starred_count": 3,
+            "starred_counts": [
+                ["tag": "AAA", "count": 3, "is_highlights": false, "feed_id": NSNull()],
+                ["tag": NSNull(), "count": 0, "is_highlights": true, "feed_id": NSNull()],
+            ],
+        ]
+        let savedWithoutHighlights = app.updateStarredStoryCounts(emptyHighlightsResults) as? [String] ?? []
+        XCTAssertEqual(savedWithoutHighlights, ["saved:AAA"])
+        XCTAssertNil(app.dictSavedStoryTags["saved-highlights"])
+    }
+
+    func test_userTagsPicker_excludesHighlightsRow() throws {
+        let app = NewsBlurAppDelegate()
+        app.dictUnreadCounts = NSMutableDictionary()
+        _ = app.updateStarredStoryCounts([
+            "starred_count": 5,
+            "starred_counts": [
+                ["tag": NSNull(), "count": 2, "is_highlights": true, "feed_id": NSNull()],
+                ["tag": "design", "count": 2, "is_highlights": false, "feed_id": NSNull()],
+                ["tag": "highlights", "count": 1, "is_highlights": false, "feed_id": NSNull()],
+            ],
+        ])
+        app.activeStory = ["story_hash": "1:a", "user_tags": []]
+
+        let pickerClass = try XCTUnwrap(NSClassFromString("UserTagsViewController") as? NSObject.Type)
+        let picker = pickerClass.init()
+        picker.setValue(app, forKey: "appDelegate")
+        let selector = NSSelectorFromString("arrayUserTagsNotInStory")
+        let tags = picker.perform(selector)?.takeUnretainedValue() as? [String] ?? []
+        XCTAssertEqual(tags, ["design", "highlights"])
+    }
+
+    func test_highlightsFeedRequestURL_passesHighlightsTrue() {
+        let app = NewsBlurAppDelegate()
+        let collection = StoriesCollection()
+        collection.appDelegate = app
+        collection.isSavedView = true
+        collection.isHighlightsView = true
+        collection.activeFolder = "saved_stories"
+
+        let detail = FeedDetailViewController()
+        detail.appDelegate = app
+        detail.storiesCollection = collection
+
+        let selector = NSSelectorFromString("feedRequestURLForPage:")
+        typealias FeedRequestURL = @convention(c) (AnyObject, Selector, Int32) -> NSString?
+        let buildURL = unsafeBitCast(detail.method(for: selector), to: FeedRequestURL.self)
+        let url = (buildURL(detail, selector, 1) as String?) ?? ""
+        XCTAssertTrue(url.contains("/reader/starred_stories/"), "Unexpected URL: \(url)")
+        XCTAssertTrue(url.contains("highlights=true"), "Expected highlights=true in \(url)")
+        XCTAssertFalse(url.contains("tag="), "Highlights URL must not pass tag=: \(url)")
+    }
+
+    func test_dashList_distinguishesHighlightsFromLiteralHighlightsTag() {
+        guard let shared = NewsBlurAppDelegate.shared else { return }
+        let originalTags = shared.dictSavedStoryTags
+        let originalFolders = shared.dictFoldersArray
+        let originalActiveFeeds = shared.dictActiveFeeds
+        defer {
+            shared.dictSavedStoryTags = originalTags
+            shared.dictFoldersArray = originalFolders
+            shared.dictActiveFeeds = originalActiveFeeds
+        }
+
+        // Feed.swift must tolerate nil dictActiveFeeds (e.g., before refresh or after auth reset).
+        shared.dictActiveFeeds = nil
+        shared.dictFoldersArray = ["saved_stories"]
+        shared.dictSavedStoryTags = [
+            "saved-highlights": ["id": "saved-highlights", "feed_title": "Highlights", "is_highlights": true],
+            "saved:highlights": ["id": "highlights", "feed_title": "highlights", "tag": "highlights"],
+        ]
+
+        let highlightsList = DashList(index: 0, side: .left, order: 0, riverId: "starred-highlights", oldDash: nil)
+        XCTAssertEqual(highlightsList.feedId, "saved-highlights")
+        XCTAssertEqual(highlightsList.folderId, "saved_stories")
+
+        let literalTagList = DashList(index: 1, side: .left, order: 1, riverId: "starred:highlights", oldDash: nil)
+        XCTAssertEqual(literalTagList.feedId, "saved:highlights")
+        XCTAssertEqual(literalTagList.folderId, "saved_stories")
+
+        // Without a literal "highlights" tag, legacy starred:highlights still opens Highlights.
+        shared.dictSavedStoryTags = [
+            "saved-highlights": ["id": "saved-highlights", "feed_title": "Highlights", "is_highlights": true],
+        ]
+        let legacyList = DashList(index: 2, side: .left, order: 2, riverId: "starred:highlights", oldDash: nil)
+        XCTAssertEqual(legacyList.feedId, "saved-highlights")
+    }
+
+    func test_applyStoryHighlights_rendersPunctuationAdjacentAndCJKPassagesWithBundledMarkJS() async throws {
+        let zeptoPath = try XCTUnwrap(Bundle.main.path(forResource: "zepto", ofType: "js"))
+        let markPath = try XCTUnwrap(Bundle.main.path(forResource: "mark", ofType: "js"))
+        let storyDetailPath = try XCTUnwrap(Bundle.main.path(forResource: "storyDetailView", ofType: "js"))
+        let zeptoJS = try String(contentsOfFile: zeptoPath, encoding: .utf8)
+        let markJS = try String(contentsOfFile: markPath, encoding: .utf8)
+        let storyDetailJS = try String(contentsOfFile: storyDetailPath, encoding: .utf8)
+
+        let webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 375, height: 600))
+        final class NavigationWaiter: NSObject, WKNavigationDelegate {
+            let loaded: XCTestExpectation
+            var navigationError: Error?
+            private var fulfilled = false
+            init(loaded: XCTestExpectation) { self.loaded = loaded }
+            private func finish(error: Error? = nil) {
+                guard !fulfilled else { return }
+                fulfilled = true
+                navigationError = error
+                loaded.fulfill()
+            }
+            func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+                finish()
+            }
+            func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+                finish(error: error)
+            }
+            func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+                finish(error: error)
+            }
+            func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+                finish(error: NSError(domain: "Test_HighlightsSection", code: 1, userInfo: [NSLocalizedDescriptionKey: "Web content process terminated"]))
+            }
+        }
+        let loaded = expectation(description: "WKWebView loaded highlight test HTML")
+        let waiter = NavigationWaiter(loaded: loaded)
+        webView.navigationDelegate = waiter
+        let html = """
+        <!DOCTYPE html>
+        <html><body>
+          <div id="NB-story"><p>A highlighted word.</p><p>这是一个高亮测试。</p></div>
+          <script>\(zeptoJS)</script>
+          <script>\(markJS)</script>
+          <script>\(storyDetailJS)</script>
+        </body></html>
+        """
+        webView.loadHTMLString(html, baseURL: nil)
+        await fulfillment(of: [loaded], timeout: SimulatorTestTiming.realWorkTimeout)
+        if let navigationError = waiter.navigationError {
+            XCTFail("WKWebView navigation failed: \(navigationError)")
+            return
+        }
+
+        let result = try await webView.evaluateJavaScript(
+            """
+            applyStoryHighlights(["word", "高亮"]);
+            Array.from(document.querySelectorAll('#NB-story mark.NB-starred-story-selection-highlight'))
+                .map(function (el) { return el.getAttribute('data-highlight-index') + ':' + el.textContent; });
+            """
+        ) as? [String]
+        XCTAssertEqual(result, ["0:word", "1:高亮"])
+    }
+
+    func test_savedSearchSerializesAndRestoresHighlightsWithoutFeedPrefix() {
+        let app = NewsBlurAppDelegate()
+        app.dictUnreadCounts = NSMutableDictionary()
+        _ = app.updateStarredStoryCounts([
+            "starred_count": 3,
+            "starred_counts": [
+                ["tag": NSNull(), "count": 2, "is_highlights": true, "feed_id": NSNull()],
+                ["tag": "highlights", "count": 1, "is_highlights": false, "feed_id": NSNull()],
+            ],
+        ])
+
+        let collection = StoriesCollection()
+        collection.appDelegate = app
+        collection.isSavedView = true
+        collection.isHighlightsView = true
+        collection.activeFeed = app.dictSavedStoryTags["saved-highlights"] as? [AnyHashable: Any]
+
+        let detail = FeedDetailViewController()
+        detail.appDelegate = app
+        detail.storiesCollection = collection
+
+        let selector = NSSelectorFromString("feedIdForSearch")
+        let searchFeedId = detail.perform(selector)?.takeUnretainedValue() as? String
+        XCTAssertEqual(searchFeedId, "starred-highlights")
+
+        let restored = app.updateSavedSearches([
+            "saved_searches": [
+                ["feed_id": "starred-highlights", "query": "rust"],
+                ["feed_id": "starred:highlights", "query": "tagquery"],
+                ["feed_id": "starred", "query": "all"],
+                ["feed_id": "starred:starred:nested", "query": "nested"],
+            ],
+        ]) as? [String]
+        XCTAssertEqual(restored, [
+            "saved-highlights?rust",
+            "saved:highlights?tagquery",
+            "river:saved_stories?all",
+            "saved:starred:nested?nested",
+        ])
+    }
+
+    func test_queueSavedStory_replacesPayloadForSuccessiveOfflineHighlightEdits() throws {
+        let app = NewsBlurAppDelegate()
+        let dbURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("highlights-queue-\(UUID().uuidString).sqlite")
+        defer { try? FileManager.default.removeItem(at: dbURL) }
+
+        let queue = try XCTUnwrap(FMDatabaseQueue(path: dbURL.path))
+        queue.inDatabase { db in
+            db?.executeUpdate(
+                "CREATE TABLE queued_saved_hashes (story_feed_id text, story_hash text, saved integer, info_json text)",
+                withArgumentsIn: []
+            )
+        }
+        app.database = queue
+
+        let firstEdit: [AnyHashable: Any] = [
+            "story_hash": "42:abc",
+            "story_feed_id": "42",
+            "starred": true,
+            "user_tags": ["design"],
+            "highlights": ["First passage"],
+        ]
+        let secondEdit: [AnyHashable: Any] = [
+            "story_hash": "42:abc",
+            "story_feed_id": "42",
+            "starred": true,
+            "user_tags": ["design"],
+            "highlights": ["First passage", "Second passage"],
+        ]
+
+        app.queueSavedStory(firstEdit)
+        app.queueSavedStory(secondEdit)
+
+        var queuedRows: [[String: Any]] = []
+        queue.inDatabase { db in
+            if let rs = db?.executeQuery("SELECT saved, info_json FROM queued_saved_hashes WHERE story_hash = ?", withArgumentsIn: ["42:abc"]) {
+                while rs.next() {
+                    let infoJSON = rs.string(forColumn: "info_json") ?? "{}"
+                    let info = (try? JSONSerialization.jsonObject(with: Data(infoJSON.utf8)) as? [String: Any]) ?? [:]
+                    queuedRows.append(["saved": rs.bool(forColumn: "saved"), "info": info])
+                }
+                rs.close()
+            }
+        }
+        XCTAssertEqual(queuedRows.count, 1)
+        let savedInfo = queuedRows.first?["info"] as? [String: Any]
+        XCTAssertEqual(savedInfo?["highlights"] as? [String], ["First passage", "Second passage"])
+
+        // A subsequent unsave replaces the queued save with an unsave so an already-saved story
+        // that was edited then unsaved offline still unsaves on reconnect.
+        app.queueSavedStory([
+            "story_hash": "42:abc",
+            "story_feed_id": "42",
+            "starred": false,
+        ])
+        var unsaveStates: [Bool] = []
+        queue.inDatabase { db in
+            if let rs = db?.executeQuery("SELECT saved FROM queued_saved_hashes WHERE story_hash = ?", withArgumentsIn: ["42:abc"]) {
+                while rs.next() { unsaveStates.append(rs.bool(forColumn: "saved")) }
+                rs.close()
+            }
+        }
+        XCTAssertEqual(unsaveStates, [false])
+    }
+
+    func test_dashboardChooserNormalizesHighlightsSavedSearchAndDashListParsesIt() throws {
+        let chooserClass = try XCTUnwrap(NSClassFromString("FeedChooserViewController") as? NSObject.Type)
+        let chooser = chooserClass.init()
+        let normalizeSelector = NSSelectorFromString("normalizedDashboardRiverId:")
+        func normalize(_ input: String) -> String? {
+            chooser.perform(normalizeSelector, with: input)?.takeUnretainedValue() as? String
+        }
+
+        XCTAssertEqual(normalize("saved-highlights"), "starred-highlights")
+        XCTAssertEqual(normalize("saved-highlights?rust"), "search:starred-highlights:rust")
+        XCTAssertEqual(normalize("saved:saved:nested?rust"), "search:starred:saved:nested:rust")
+        XCTAssertEqual(normalize("river:saved_stories?rust"), "search:starred:rust")
+        XCTAssertEqual(normalize("saved-highlights?why?"), "search:starred-highlights:why?")
+
+        guard let appDelegate = NewsBlurAppDelegate.shared else {
+            XCTFail("Expected shared app delegate")
+            return
+        }
+        let originalTags = appDelegate.dictSavedStoryTags
+        let originalFoldersArray = appDelegate.dictFoldersArray
+        defer {
+            appDelegate.dictSavedStoryTags = originalTags
+            appDelegate.dictFoldersArray = originalFoldersArray
+        }
+        appDelegate.dictSavedStoryTags = [:]
+        appDelegate.dictFoldersArray = ["saved_stories"]
+
+        let highlightsSearchDash = DashList(index: 0, side: .left, order: 0, riverId: "search:starred-highlights:rust", oldDash: nil)
+        XCTAssertEqual(highlightsSearchDash.feedIdWithoutSearch, "saved-highlights")
+        XCTAssertEqual(highlightsSearchDash.feedId, "saved-highlights?rust")
+        XCTAssertEqual(highlightsSearchDash.searchQuery, "rust")
+        XCTAssertEqual(highlightsSearchDash.folderId, "saved_stories")
+        XCTAssertEqual(highlightsSearchDash.baseName, NBLocalization.text("Highlights"))
+
+        let allSavedSearchDash = DashList(index: 1, side: .left, order: 1, riverId: "search:starred:rust", oldDash: nil)
+        XCTAssertNil(allSavedSearchDash.feedId)
+        XCTAssertEqual(allSavedSearchDash.searchQuery, "rust")
+        XCTAssertEqual(allSavedSearchDash.folderId, "saved_stories?rust")
     }
 }

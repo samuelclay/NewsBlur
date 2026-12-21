@@ -12,6 +12,7 @@ NEWSBLUR.ReaderTagSettings = function (feed_id, options) {
     // Extract tag name from feed_id (format: 'starred:tagname')
     this.tag_name = feed_id.replace('starred:', '');
     this.feed = this.model.get_feed(feed_id);
+    this.is_highlights = feed_id === 'starred-highlights' || !!(this.feed && this.feed.get('is_highlights'));
 
     this.runner();
 };
@@ -42,13 +43,15 @@ _.extend(NEWSBLUR.ReaderTagSettings.prototype, {
     make_modal: function () {
         var self = this;
         var rss_url = this.feed ? this.feed.get('feed_address') : '';
+        var icon_path = this.is_highlights ? 'img/icons/nouns/highlights.svg' : 'img/icons/nouns/tag.svg';
+        var display_title = this.is_highlights ? gettext('Highlights') : this.tag_name;
 
         this.$modal = $.make('div', { className: 'NB-modal-tag-settings NB-modal' }, [
-            $.make('h2', { className: 'NB-modal-title' }, gettext('Tag Settings')),
+            $.make('h2', { className: 'NB-modal-title' }, this.is_highlights ? gettext('Highlights Settings') : gettext('Tag Settings')),
             $.make('h2', { className: 'NB-modal-subtitle' }, [
-                $.make('img', { className: 'NB-modal-feed-image feed_favicon', src: NEWSBLUR.Globals.MEDIA_URL + 'img/icons/nouns/tag.svg' }),
+                $.make('img', { className: 'NB-modal-feed-image feed_favicon', src: NEWSBLUR.Globals.MEDIA_URL + icon_path }),
                 $.make('div', { className: 'NB-modal-feed-heading' }, [
-                    $.make('span', { className: 'NB-modal-feed-title' }, this.tag_name)
+                    $.make('span', { className: 'NB-modal-feed-title' }, display_title)
                 ])
             ]),
             // View Settings
@@ -106,7 +109,7 @@ _.extend(NEWSBLUR.ReaderTagSettings.prototype, {
             ]),
             // RSS Feed Address
             $.make('div', { className: 'NB-fieldset NB-modal-submit' }, [
-                $.make('h5', gettext('Tag RSS Feed')),
+                $.make('h5', this.is_highlights ? gettext('Highlights RSS Feed') : gettext('Tag RSS Feed')),
                 $.make('div', { className: 'NB-fieldset-fields' }, [
                     $.make('div', { className: 'NB-tag-rss-wrapper' }, [
                         $.make('input', {
@@ -129,8 +132,8 @@ _.extend(NEWSBLUR.ReaderTagSettings.prototype, {
                     ]))
                 ])
             ]),
-            // Rename Tag
-            $.make('div', { className: 'NB-fieldset NB-modal-submit' }, [
+            // Rename Tag (not applicable to Highlights)
+            (!this.is_highlights && $.make('div', { className: 'NB-fieldset NB-modal-submit' }, [
                 $.make('h5', gettext('Rename Tag')),
                 $.make('div', { className: 'NB-fieldset-fields' }, [
                     $.make('div', { className: 'NB-tag-rename-wrapper' }, [
@@ -145,9 +148,9 @@ _.extend(NEWSBLUR.ReaderTagSettings.prototype, {
                     ]),
                     $.make('div', { className: 'NB-tag-rename-error NB-error' })
                 ])
-            ]),
-            // Delete Tag
-            $.make('div', { className: 'NB-fieldset NB-modal-submit' }, [
+            ])),
+            // Delete Tag (not applicable to Highlights)
+            (!this.is_highlights && $.make('div', { className: 'NB-fieldset NB-modal-submit' }, [
                 $.make('h5', gettext('Delete Tag')),
                 $.make('div', { className: 'NB-fieldset-fields' }, [
                     $.make('div', { className: 'NB-tag-delete-info' }, [
@@ -159,7 +162,7 @@ _.extend(NEWSBLUR.ReaderTagSettings.prototype, {
                     ]),
                     $.make('div', { className: 'NB-tag-delete-error NB-error' })
                 ])
-            ])
+            ]))
         ]);
     },
 

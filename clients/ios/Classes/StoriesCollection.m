@@ -49,6 +49,7 @@
 @synthesize isSocialRiverView;
 @synthesize isDailyBriefing;
 @synthesize isSavedView;
+@synthesize isHighlightsView;
 @synthesize isReadView;
 @synthesize inSearch;
 @synthesize searchQuery;
@@ -83,6 +84,7 @@
     self.isSocialRiverView = NO;
     self.isDailyBriefing = NO;
     self.isSavedView = NO;
+    self.isHighlightsView = NO;
     self.isReadView = NO;
     self.isWidgetView = NO;
 }
@@ -405,6 +407,8 @@
             return @"Good Reads";
         } else if ([activeFolder isEqualToString:@"daily_briefing"]) {
             return @"Daily Briefing";
+        } else if (isSavedView && isHighlightsView) {
+            return [NBLocalization text:@"Highlights"];
         } else if (isSavedView && activeSavedStoryTag) {
             return activeSavedStoryTag;
         } else if ([activeFolder isEqualToString:@"widget_stories"]) {
@@ -419,7 +423,8 @@
             return activeFolder;
         }
     } else {
-        return [activeFeed objectForKey:@"feed_title"];
+        return [activeFeed objectForKey:@"feed_title"]
+            ?: (isSavedView ? (isHighlightsView ? [NBLocalization text:@"Highlights"] : activeSavedStoryTag) : nil);
     }
 }
 
@@ -975,6 +980,7 @@
         firstSaved = YES;
     } else if (!saved) {
         [newStory removeObjectForKey:@"starred_date"];
+        [newStory removeObjectForKey:@"highlights"];
         appDelegate.savedStoriesCount -= 1;
     }
     
@@ -1001,10 +1007,25 @@
     // make the story as read in self.activeFeedStories
     NSString *newStoryIdStr = [NSString stringWithFormat:@"%@", [newStory valueForKey:@"story_hash"]];
     [self replaceStory:newStory withId:newStoryIdStr];
-    if (appDelegate.activeUsername.length) [StoryFirstPageCache.shared recordStory:newStory fields:@[@"starred", @"starred_date", @"user_tags"] account:appDelegate.activeUsername host:appDelegate.url];
+    if (appDelegate.activeUsername.length) [StoryFirstPageCache.shared recordStory:newStory fields:@[@"starred", @"starred_date", @"user_tags", @"highlights"] account:appDelegate.activeUsername host:appDelegate.url];
 
     
     return newStory;
+}
+
+- (NSDictionary *)updateStoryHighlights:(NSArray<NSString *> *)highlights forStory:(NSDictionary *)story {
+    if (!story) return nil;
+    NSMutableArray<NSString *> *cleanHighlights = [NSMutableArray array];
+    for (id item in highlights) {
+        if ([item isKindOfClass:[NSString class]] && [(NSString *)item length] > 0) {
+            [cleanHighlights addObject:item];
+        }
+    }
+    NSMutableDictionary *updated = [story mutableCopy];
+    [updated setObject:cleanHighlights forKey:@"highlights"];
+    NSDictionary *savedStory = [self markStory:updated asSaved:YES forceUpdate:YES];
+    [self syncStoryAsSaved:savedStory];
+    return savedStory;
 }
 
 - (void)syncStoryAsSaved:(NSDictionary *)story {
@@ -1017,6 +1038,15 @@
     for (NSString *userTag in [story objectForKey:@"user_tags"]) {
         [tags addObject:userTag];
     }
+    NSMutableArray *highlights = [NSMutableArray array];
+    id rawHighlights = [story objectForKey:@"highlights"];
+    if ([rawHighlights isKindOfClass:[NSArray class]]) {
+        for (id highlight in rawHighlights) {
+            if ([highlight isKindOfClass:[NSString class]] && [(NSString *)highlight length] > 0) {
+                [highlights addObject:highlight];
+            }
+        }
+    }
     
     if (storyHash == nil || storyFeedId == nil || tags == nil) {
         return;
@@ -1025,6 +1055,13 @@
     [params setObject:storyHash forKey:@"story_id"];
     [params setObject:storyFeedId forKey:@"feed_id"];
     [params setObject:tags forKey:@"user_tags"];
+    if (highlights.count > 0) {
+        [params setObject:highlights forKey:@"highlights"];
+    }
+    id userNotes = [story objectForKey:@"user_notes"];
+    if ([userNotes isKindOfClass:[NSString class]] && [(NSString *)userNotes length] > 0) {
+        [params setObject:userNotes forKey:@"user_notes"];
+    }
     
     [self.appDelegate POST:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
         [self finishMarkAsSaved:responseObject withParams:params];
@@ -1044,6 +1081,7 @@
     NSMutableDictionary *allFolders = [self.appDelegate.dictFolders mutableCopy];
     [allFolders setValue:savedStories forKey:@"saved_stories"];
     self.appDelegate.dictFolders = allFolders;
+    [self.appDelegate.feedsViewController reloadFeedTitlesTable];
 }
 
 - (void)syncStoryAsUnsaved:(NSDictionary *)story {

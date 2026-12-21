@@ -77,14 +77,27 @@ sealed class StoryListKind {
 
     class Saved(
         private val savedTag: String?,
+        private val isHighlights: Boolean = false,
     ) : StoryListKind() {
         override fun setupToolbar(list: ItemsList) {
             var title = list.getString(R.string.saved_stories_title)
-            if (savedTag != null) title = "$title - $savedTag"
-            UIUtils.setupToolbar(list, R.drawable.ic_saved, title, false)
+            val icon =
+                if (isHighlights) {
+                    title = "$title - ${list.getString(R.string.highlights_title)}"
+                    R.drawable.ic_highlights
+                } else {
+                    if (savedTag != null) title = "$title - $savedTag"
+                    R.drawable.ic_saved
+                }
+            UIUtils.setupToolbar(list, icon, title, false)
         }
 
-        override fun saveSearchFeedId(): String = if (savedTag != null) "starred:$savedTag" else "starred"
+        override fun saveSearchFeedId(): String =
+            when {
+                isHighlights -> "starred-highlights"
+                savedTag != null -> "starred:$savedTag"
+                else -> "starred"
+            }
     }
 
     object Infrequent : StoryListKind() {
@@ -402,7 +415,7 @@ sealed class StoryListKind {
                 }
 
                 SavedStoriesItemsList::class.java.name -> {
-                    Saved(feedSet.singleSavedTag)
+                    Saved(feedSet.singleSavedTag, feedSet.isAllHighlights)
                 }
 
                 InfrequentItemsList::class.java.name -> {

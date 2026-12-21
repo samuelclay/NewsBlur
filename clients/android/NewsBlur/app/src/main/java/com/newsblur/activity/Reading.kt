@@ -784,7 +784,7 @@ abstract class Reading :
      * and Read Stories hold only read stories, so skipping reads would leave nothing to continue to
      * (ListenAutoContinue.kt).
      */
-    fun listenFollowsListOrder(): Boolean = fs?.let { it.isAllSaved || it.isSingleSavedTag || it.isAllRead } == true
+    fun listenFollowsListOrder(): Boolean = fs?.let { it.isAllSaved || it.isAllHighlights || it.isSingleSavedTag || it.isAllRead } == true
 
     /** The feed or folder this reader shows, for Now Playing's "Then from …" (ListenNowPlayingSheet.kt). */
     fun listenQueueName(): String? =
@@ -1463,7 +1463,7 @@ abstract class Reading :
         // saved stories and global shared stories don't have unreads
         get() {
             // saved stories and global shared stories don't have unreads
-            if (fs!!.isAllSaved || fs!!.isGlobalShared) return 0
+            if (fs!!.isAllSaved || fs!!.isAllHighlights || fs!!.isGlobalShared) return 0
             val result = dbHelper.getUnreadCount(fs!!, intelState)
             return if (result < 0) 0 else result
         }
@@ -2412,6 +2412,7 @@ abstract class Reading :
                 feedSet.isFolder -> "folder:${feedSet.folderName}:${feedSet.multipleFeeds?.size ?: 0}"
                 feedSet.isSingleNormal -> "feed:${feedSet.singleFeed}"
                 feedSet.isAllSaved -> "saved"
+                feedSet.isAllHighlights -> "highlights"
                 feedSet.isAllRead -> "read"
                 feedSet.isGlobalShared -> "global-shared"
                 feedSet.isInfrequent -> "infrequent"

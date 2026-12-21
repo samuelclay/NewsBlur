@@ -162,6 +162,7 @@ public class DatabaseConstants {
     public static final String STARREDCOUNTS_COUNT = "count";
     public static final String STARREDCOUNTS_TAG = "tag";
     public static final String STARREDCOUNTS_FEEDID = "feed_id";
+    public static final String STARREDCOUNTS_IS_HIGHLIGHTS = "is_highlights";
 
     public static final String SAVED_SEARCH_TABLE = "saved_search";
     public static final String SAVED_SEARCH_FEED_TITLE = "saved_search_title";
@@ -339,7 +340,8 @@ public class DatabaseConstants {
 	static final String STARREDCOUNTS_SQL = CREATE_TABLE + STARREDCOUNTS_TABLE + " (" +
         STARREDCOUNTS_COUNT + INTEGER + " NOT NULL, " +
 	    STARREDCOUNTS_TAG + TEXT + ", " +
-	    STARREDCOUNTS_FEEDID + TEXT +
+	    STARREDCOUNTS_FEEDID + TEXT + ", " +
+        STARREDCOUNTS_IS_HIGHLIGHTS + INTEGER + " DEFAULT 0" +
         ")";
 
 	static final String SAVED_SEARCH_SQL = CREATE_TABLE + SAVED_SEARCH_TABLE + " (" +
