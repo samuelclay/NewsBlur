@@ -388,11 +388,10 @@ function applyStoryHighlights(highlights) {
                     instance.mark(highlight, {
                         className: 'NB-starred-story-selection-highlight',
                         separateWordSearch: false,
-                        accuracy: 'exactly',
+                        accuracy: 'partially',
                         diacritics: true,
                         acrossElements: true,
                         ignoreJoiners: true,
-                        ignorePunctuation: ['.', ',', '!', '?', ':', ';', '—', '–', '·', ')', '(', ']', '[', '}', '{', '"', "'"],
                         each: function (element) {
                             element.setAttribute('data-highlight-index', String(index));
                         }

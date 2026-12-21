@@ -1286,7 +1286,10 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         };
 
         var pre_callback = function (data) {
-            if (_.string.startsWith(feed_id, 'trending:')) dashboard_stories.read_context = 'explicit';
+            if (_.string.startsWith(feed_id, 'trending:') ||
+                feed_id === 'starred-highlights' ||
+                feed_id === 'starred' ||
+                _.string.startsWith(feed_id, 'starred:')) dashboard_stories.read_context = 'explicit';
             else if (feed_id === 'river:global') dashboard_stories.read_context = null;
             else if (/^social:[1-9]\d*$/.test(feed_id)) {
                 dashboard_stories.read_context = self.individual_read_context(data, feed_id, options.read_filter);
@@ -1336,6 +1339,28 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         } else if (_.string.startsWith(feed_id, 'social:')) {
             var user_id = this.get_feed(feed_id).get('user_id');
             this.make_request('/social/stories/' + user_id + '/', options, pre_callback, error_callback, {
+                'ajax_group': 'dashboard',
+                'request_type': 'GET'
+            });
+        } else if (feed_id == 'starred-highlights' || feed_id == 'starred' || _.string.startsWith(feed_id, 'starred:')) {
+            // assetmodel.js: iOS/Mac dashboards can save starred-highlights or starred:<tag> modules.
+            var starred_options = {
+                page: page,
+                v: 2,
+                order: options.order,
+                query: options.query,
+                date_filter_start: options.date_filter_start,
+                date_filter_end: options.date_filter_end
+            };
+            var is_highlights = feed_id == 'starred-highlights' ||
+                (feed_id == 'starred:highlights' && !this.starred_feeds.get('starred:highlights'));
+            if (is_highlights) {
+                starred_options.highlights = true;
+            } else if (_.string.startsWith(feed_id, 'starred:')) {
+                var tag_model = this.starred_feeds.get(feed_id);
+                starred_options.tag = tag_model ? tag_model.get('tag') : feed_id.replace('starred:', '');
+            }
+            this.make_request('/reader/starred_stories', starred_options, pre_callback, error_callback, {
                 'ajax_group': 'dashboard',
                 'request_type': 'GET'
             });

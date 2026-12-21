@@ -1,5 +1,6 @@
 import XCTest
 import UIKit
+import WebKit
 
 @testable import NewsBlur
 
@@ -1883,5 +1884,47 @@ final class Test_StoryScoreAIPriority: XCTestCase {
         ]
         let legacyList = DashList(index: 2, side: .left, order: 2, riverId: "starred:highlights", oldDash: nil)
         XCTAssertEqual(legacyList.feedId, "saved-highlights")
+    }
+
+    func test_applyStoryHighlights_rendersPunctuationAdjacentAndCJKPassagesWithBundledMarkJS() async throws {
+        let zeptoPath = try XCTUnwrap(Bundle.main.path(forResource: "zepto", ofType: "js"))
+        let markPath = try XCTUnwrap(Bundle.main.path(forResource: "mark", ofType: "js"))
+        let storyDetailPath = try XCTUnwrap(Bundle.main.path(forResource: "storyDetailView", ofType: "js"))
+        let zeptoJS = try String(contentsOfFile: zeptoPath, encoding: .utf8)
+        let markJS = try String(contentsOfFile: markPath, encoding: .utf8)
+        let storyDetailJS = try String(contentsOfFile: storyDetailPath, encoding: .utf8)
+
+        let webView = WKWebView(frame: CGRect(x: 0, y: 0, width: 375, height: 600))
+        final class NavigationWaiter: NSObject, WKNavigationDelegate {
+            var continuation: CheckedContinuation<Void, Never>?
+            func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+                continuation?.resume()
+                continuation = nil
+            }
+        }
+        let waiter = NavigationWaiter()
+        webView.navigationDelegate = waiter
+        let html = """
+        <!DOCTYPE html>
+        <html><body>
+          <div id="NB-story"><p>A highlighted word.</p><p>这是一个高亮测试。</p></div>
+          <script>\(zeptoJS)</script>
+          <script>\(markJS)</script>
+          <script>\(storyDetailJS)</script>
+        </body></html>
+        """
+        await withCheckedContinuation { continuation in
+            waiter.continuation = continuation
+            webView.loadHTMLString(html, baseURL: nil)
+        }
+
+        let result = try await webView.evaluateJavaScript(
+            """
+            applyStoryHighlights(["word", "高亮"]);
+            Array.from(document.querySelectorAll('#NB-story mark.NB-starred-story-selection-highlight'))
+                .map(function (el) { return el.getAttribute('data-highlight-index') + ':' + el.textContent; });
+            """
+        ) as? [String]
+        XCTAssertEqual(result, ["0:word", "1:高亮"])
     }
 }

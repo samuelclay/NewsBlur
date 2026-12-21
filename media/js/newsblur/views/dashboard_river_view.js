@@ -254,16 +254,18 @@ NEWSBLUR.Views.DashboardRiver = Backbone.View.extend({
         }, options || {});
         if (options.feed_selector) return;
 
-        var feeds = this.feeds();
-        if (!feeds.length) return;
+        var river_id = this.model.get('river_id');
+        var is_starred_river = river_id == 'starred-highlights' || river_id == 'starred' || _.string.startsWith(river_id, 'starred:');
+        var feeds = is_starred_river ? [] : this.feeds();
+        if (!is_starred_river && !feeds.length) return;
         if (!this.$stories.length) return;
-        if (this.model.get('river_id') == "river:global") feeds = [];
-        if (_.string.startsWith(this.model.get('river_id'), 'trending:')) feeds = [];
+        if (river_id == "river:global") feeds = [];
+        if (_.string.startsWith(river_id, 'trending:')) feeds = [];
 
-        // console.log(['dashboard river load_stories', this.model.get('river_id'), this.page, feeds, options, this.$stories.length]);
+        // console.log(['dashboard river load_stories', river_id, this.page, feeds, options, this.$stories.length]);
         this.page = 1;
         this.story_titles.show_loading();
-        NEWSBLUR.assets.fetch_dashboard_stories(this.model.get('river_id'), feeds, this.page, this.options.dashboard_stories, options,
+        NEWSBLUR.assets.fetch_dashboard_stories(river_id, feeds, this.page, this.options.dashboard_stories, options,
             _.bind(this.post_load_stories, this), NEWSBLUR.app.taskbar_info.show_stories_error);
 
         this.setup_dashboard_refresh();
@@ -330,10 +332,12 @@ NEWSBLUR.Views.DashboardRiver = Backbone.View.extend({
             return;
         }
 
-        var feeds = this.feeds();
+        var river_id = this.model.get('river_id');
+        var is_starred_river = river_id == 'starred-highlights' || river_id == 'starred' || _.string.startsWith(river_id, 'starred:');
+        var feeds = is_starred_river ? [] : this.feeds();
         this.page += 1;
         this.story_titles.show_loading();
-        NEWSBLUR.assets.fetch_dashboard_stories(this.model.get('river_id'), feeds, this.page, this.options.dashboard_stories, options,
+        NEWSBLUR.assets.fetch_dashboard_stories(river_id, feeds, this.page, this.options.dashboard_stories, options,
             _.bind(this.post_load_stories, this), NEWSBLUR.app.taskbar_info.show_stories_error);
     },
 
@@ -388,6 +392,26 @@ NEWSBLUR.Views.DashboardRiver = Backbone.View.extend({
             }
         } else if (river_id == "river:read") {
             NEWSBLUR.reader.open_read_stories(options);
+        } else if (river_id == "starred-highlights") {
+            NEWSBLUR.reader.open_starred_stories(_.extend({
+                highlights: true,
+                model: NEWSBLUR.assets.starred_feeds.get('starred-highlights')
+            }, options));
+        } else if (river_id == "starred") {
+            NEWSBLUR.reader.open_starred_stories(options);
+        } else if (_.string.startsWith(river_id, "starred:")) {
+            var starred_model = NEWSBLUR.assets.get_feed(river_id);
+            if (starred_model && starred_model.get('is_highlights')) {
+                NEWSBLUR.reader.open_starred_stories(_.extend({
+                    highlights: true,
+                    model: starred_model
+                }, options));
+            } else {
+                NEWSBLUR.reader.open_starred_stories(_.extend({
+                    tag: starred_model ? starred_model.tag_slug() : river_id.replace('starred:', ''),
+                    model: starred_model
+                }, options));
+            }
         } else if (_.string.startsWith(river_id, "social:")) {
             NEWSBLUR.reader.open_social_stories(river_id, options);
         } else if (_.string.startsWith(river_id, 'feed:')) {
@@ -402,8 +426,12 @@ NEWSBLUR.Views.DashboardRiver = Backbone.View.extend({
 
     complete_fill: function () {
         // console.log(['complete_fill', this.model.get('river_id')])
+        var river_id = this.model.get('river_id');
+        if (river_id == 'starred-highlights' || river_id == 'starred' || _.string.startsWith(river_id, 'starred:')) {
+            return;
+        }
         var feeds = this.feeds();
-        NEWSBLUR.assets.complete_river(this.model.get('river_id'), feeds, this.page);
+        NEWSBLUR.assets.complete_river(river_id, feeds, this.page);
     },
 
     new_story: function (story_hash, timestamp) {
