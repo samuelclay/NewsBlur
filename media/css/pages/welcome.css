@@ -4914,14 +4914,14 @@ body.NB-dark.NB-welcome .NB-wvb7-maker-copy a:visited {
 
 .NB-welcome-bottomactions-organ-left {
     left: 0;
-    -webkit-mask-image: linear-gradient(to right, #000 0%, #000 72%, transparent 100%);
-    mask-image: linear-gradient(to right, #000 0%, #000 72%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, #000 0%, #000 92%, transparent 100%);
+    mask-image: linear-gradient(to right, #000 0%, #000 92%, transparent 100%);
 }
 
 .NB-welcome-bottomactions-organ-right {
     right: 0;
-    -webkit-mask-image: linear-gradient(to left, #000 0%, #000 72%, transparent 100%);
-    mask-image: linear-gradient(to left, #000 0%, #000 72%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to left, #000 0%, #000 92%, transparent 100%);
+    mask-image: linear-gradient(to left, #000 0%, #000 92%, transparent 100%);
 }
 
 .NB-welcome-bottomactions-organ::before,
@@ -5076,20 +5076,26 @@ body.NB-dark.NB-welcome .NB-wvb7-maker-copy a:visited {
         padding: 56px 24px 60px;
     }
     .NB-welcome-bottomactions-organ {
-        opacity: 0.72;
-    }
-    .NB-dark .NB-welcome-bottomactions-organ {
         opacity: 0.78;
     }
+    .NB-dark .NB-welcome-bottomactions-organ {
+        opacity: 0.84;
+    }
     .NB-welcome-bottomactions-organ-left {
-        left: clamp(-88px, calc(-108px + 6vw), -16px);
-        -webkit-mask-image: linear-gradient(to right, #000 0%, #000 56%, transparent 94%);
-        mask-image: linear-gradient(to right, #000 0%, #000 56%, transparent 94%);
+        top: auto;
+        bottom: 0;
+        height: 86%;
+        left: clamp(-22px, calc(-34px + 3vw), 0px);
+        -webkit-mask-image: linear-gradient(to right, #000 0%, #000 84%, transparent 100%);
+        mask-image: linear-gradient(to right, #000 0%, #000 84%, transparent 100%);
     }
     .NB-welcome-bottomactions-organ-right {
-        right: clamp(-88px, calc(-108px + 6vw), -16px);
-        -webkit-mask-image: linear-gradient(to left, #000 0%, #000 56%, transparent 94%);
-        mask-image: linear-gradient(to left, #000 0%, #000 56%, transparent 94%);
+        top: auto;
+        bottom: 0;
+        height: 86%;
+        right: clamp(-22px, calc(-34px + 3vw), 0px);
+        -webkit-mask-image: linear-gradient(to left, #000 0%, #000 84%, transparent 100%);
+        mask-image: linear-gradient(to left, #000 0%, #000 84%, transparent 100%);
     }
     .NB-welcome-bottomactions-heading {
         font-size: 26px;
