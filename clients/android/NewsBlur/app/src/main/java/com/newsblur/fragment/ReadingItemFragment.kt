@@ -45,6 +45,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.webkit.WebViewAssetLoader
 import com.google.android.material.chip.Chip
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.newsblur.R
 import com.newsblur.activity.FeedItemsList
@@ -849,11 +850,14 @@ class ReadingItemFragment :
 
     private fun handleStoryHighlightsUpdate(highlights: List<String>) {
         story?.let {
-            if (storyHighlights == highlights) return@let
+            if (storyHighlights.toList() == highlights) return@let
             storyHighlights.clear()
             storyHighlights.addAll(highlights)
 
             applyStoryHighlights()
+            (parentFragmentManager.findFragmentByTag(ShareDialogFragment.TAG) as? ShareDialogFragment)
+                ?.takeIf { dialog -> dialog.isForStory(it.storyHash) }
+                ?.updateHighlights(highlights)
         }
     }
 
@@ -938,10 +942,9 @@ class ReadingItemFragment :
             }
 
             R.id.menu_reading_sharenewsblur -> {
-                var sourceUserId: String? = null
-                if (fs!!.singleSocialFeed != null) sourceUserId = fs!!.singleSocialFeed.key
-                val newFragment: DialogFragment = ShareDialogFragment.newInstance(story, sourceUserId)
-                newFragment.show(requireActivity().supportFragmentManager, "dialog")
+                var shareSourceUserId: String? = sourceUserId
+                if (fs!!.singleSocialFeed != null) shareSourceUserId = fs!!.singleSocialFeed.key
+                openShareDialog(overrideSourceUserId = shareSourceUserId)
                 true
             }
 
@@ -1607,9 +1610,25 @@ class ReadingItemFragment :
         storyStyle?.styleActionLabel(readingItemActionsBinding.saveStoryButton)
     }
 
-    fun openShareDialog() {
-        val newFragment: DialogFragment = ShareDialogFragment.newInstance(story, sourceUserId)
-        newFragment.show(parentFragmentManager, "dialog")
+    @JvmOverloads
+    fun openShareDialog(
+        initialQuote: String? = null,
+        overrideSourceUserId: String? = sourceUserId,
+    ) {
+        val currentStory = story ?: return
+        if (parentFragmentManager.isStateSaved) return
+        val highlightsList = ArrayList(storyHighlights)
+        val existing = parentFragmentManager.findFragmentByTag(ShareDialogFragment.TAG) as? ShareDialogFragment
+        if (existing != null && existing.isForStory(currentStory.storyHash)) {
+            existing.updateHighlights(highlightsList)
+            if (!initialQuote.isNullOrBlank()) {
+                existing.setQuote(initialQuote)
+            }
+            return
+        }
+        existing?.dismissAllowingStateLoss()
+        val newFragment = ShareDialogFragment.newInstance(currentStory, overrideSourceUserId, initialQuote, highlightsList)
+        newFragment.show(parentFragmentManager, ShareDialogFragment.TAG)
     }
 
     private fun updateShareButton() {
@@ -2633,7 +2652,8 @@ class ReadingItemFragment :
                 val identity = id to (child.tag ?: index)
                 val text = (child.findViewById<TextView>(R.id.comment_text)
                     ?: child.findViewById<TextView>(R.id.story_cluster_title))?.text?.toString()
-                add(child, identity, text)
+                val quote = child.findViewById<TextView>(R.id.comment_quote_text)?.text?.toString()
+                add(child, identity, if (quote.isNullOrEmpty()) text else listOf(quote, text))
             }
         }
         return controls
@@ -3034,7 +3054,19 @@ class ReadingItemFragment :
 
             WebviewActionType.HIGHLIGHT -> {
                 story?.let {
-                    viewModel.updateHighlights(selectedText, it.storyHash, storyHighlights)
+                    viewModel.updateHighlights(selectedText, it.storyHash, storyHighlights.toMutableSet())
+                }
+            }
+
+            WebviewActionType.QUOTE -> {
+                if (selectedText.isNotBlank()) {
+                    openShareDialog(initialQuote = selectedText)
+                }
+            }
+
+            WebviewActionType.SEND_TO -> {
+                if (selectedText.isNotBlank()) {
+                    feedUtils.sendStoryQuote(story, selectedText, requireContext())
                 }
             }
 
@@ -3045,6 +3077,58 @@ class ReadingItemFragment :
                     .show(parentFragmentManager, StoryIntelTrainerFragment::class.java.name)
             }
         }
+    }
+
+    /** A tap on an existing yellow highlight from storyHighlights.js, through NewsblurWebview.java. */
+    fun onHighlightMessage(
+        webview: NewsblurWebview,
+        json: String,
+    ) {
+        if (webview !== readingWebview || view == null || !isResumed) return
+        val currentStory = story ?: return
+        val highlightText =
+            try {
+                val message = JSONObject(json)
+                if (message.optString("type") != "highlight_tap") return
+                val generation = message.optString("generation")
+                if (generation.isNotEmpty() && generation != webview.documentGeneration.toString()) return
+                message.optString("text").trim()
+            } catch (_: JSONException) {
+                return
+            }
+        if (highlightText.isEmpty()) return
+        showHighlightActionsDialog(currentStory, highlightText)
+    }
+
+    private fun showHighlightActionsDialog(
+        currentStory: Story,
+        highlightText: String,
+    ) {
+        val preview =
+            highlightText.replace(Regex("\\s+"), " ").let { normalized ->
+                if (normalized.length > 80) normalized.take(79).trimEnd() + "\u2026" else normalized
+            }
+        val items =
+            arrayOf(
+                getString(R.string.highlight_action_quote_in_share),
+                getString(R.string.menu_send_to),
+                getString(R.string.highlight_action_remove),
+            )
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("\u201C$preview\u201D")
+            .setItems(items) { _, which ->
+                when (which) {
+                    0 -> openShareDialog(initialQuote = highlightText)
+                    1 -> feedUtils.sendStoryQuote(currentStory, highlightText, requireContext())
+                    2 -> {
+                        val storedKey =
+                            storyHighlights.firstOrNull { it == highlightText }
+                                ?: storyHighlights.firstOrNull { it.trim() == highlightText }
+                                ?: highlightText
+                        viewModel.updateHighlights(storedKey, currentStory.storyHash, storyHighlights.toMutableSet())
+                    }
+                }
+            }.show()
     }
 
     private fun configureReadingWebview(

@@ -85,7 +85,8 @@ function NB_is_blank_story_tap_at(x, y, native_width) {
     var selection = window.getSelection && window.getSelection();
     if (!target || !target.closest || !target.closest('.NB-story') ||
         target.closest('a,button,input,textarea,select,label,summary,img,video,audio,iframe,' +
-            '[contenteditable],[role="button"],[role="link"],.NB-media-card') ||
+            '[contenteditable],[role="button"],[role="link"],.NB-media-card,' +
+            '.NB-starred-story-selection-highlight,.NB-highlight') ||
         (selection && !selection.isCollapsed)) return false;
     return true;
 }

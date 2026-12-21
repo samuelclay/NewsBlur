@@ -159,6 +159,7 @@ public class APIConstants {
 	public static final String PARAMETER_REPLY_TEXT = "reply_comments";
 	public static final String PARAMETER_STORY_FEEDID = "story_feed_id";
 	public static final String PARAMETER_SHARE_COMMENT = "comments";
+	public static final String PARAMETER_SHARE_QUOTE = "quote";
 	public static final String PARAMETER_SHARE_SOURCEID = "source_user_id";
 	public static final String PARAMETER_MARKSOCIAL_JSON = "users_feeds_stories";
 	public static final String PARAMETER_URL = "url";

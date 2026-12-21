@@ -88,6 +88,7 @@ interface StoryApi {
         feedId: String?,
         comment: String?,
         sourceUserId: String?,
+        quote: String? = null,
     ): StoriesResponse?
 
     suspend fun unshareStory(

@@ -2052,10 +2052,13 @@ public class BlurDatabaseHelper {
             comment.isPseudo = true;
         }
         synchronized (RW_MUTEX) {
-            // in order to make this method idempotent (so it can be attempted before, during, or after
-            // the real comment is done, we have to check for a real one
-            if (getComment(storyId, userId) != null) {
-                com.newsblur.util.Log.i(this.getClass().getName(), "electing not to insert placeholder comment over live one");
+            // BlurDatabaseHelper.java updates any existing local self-comment in place so edit-share
+            // (including adding or clearing a quote) reflects immediately while preserving its real ID.
+            Comment existing = getComment(storyId, userId);
+            if (existing != null) {
+                existing.commentText = commentText;
+                existing.isPseudo = TextUtils.isEmpty(commentText);
+                dbRW.insertWithOnConflict(DatabaseConstants.COMMENT_TABLE, null, existing.getValues(), SQLiteDatabase.CONFLICT_REPLACE);
                 return;
             }
             dbRW.insertWithOnConflict(DatabaseConstants.COMMENT_TABLE, null, comment.getValues(), SQLiteDatabase.CONFLICT_REPLACE);

@@ -376,18 +376,23 @@ class StoryApiImpl(
         feedId: String?,
         comment: String?,
         sourceUserId: String?,
+        quote: String?,
     ): StoriesResponse? {
         val values =
-            ContentValues().apply {
+            ValueMultimap().apply {
                 if (!comment.isNullOrEmpty()) {
                     put(APIConstants.PARAMETER_SHARE_COMMENT, comment)
+                }
+                if (quote != null) {
+                    // StoryApiImpl.kt sends quote="" explicitly when cleared so mark_story_as_shared clears any prior quote.
+                    put(APIConstants.PARAMETER_SHARE_QUOTE, quote)
                 }
                 if (!sourceUserId.isNullOrEmpty()) {
                     put(APIConstants.PARAMETER_SHARE_SOURCEID, sourceUserId)
                 }
 
-                put(APIConstants.PARAMETER_FEEDID, feedId)
-                put(APIConstants.PARAMETER_STORYID, storyId)
+                put(APIConstants.PARAMETER_FEEDID, feedId.orEmpty())
+                put(APIConstants.PARAMETER_STORYID, storyId.orEmpty())
             }
         val urlString = APIConstants.buildUrl(APIConstants.PATH_SHARE_STORY)
         val response: APIResponse = networkClient.post(urlString, values)

@@ -468,6 +468,23 @@ class FeedUtils(
         context.startActivity(Intent.createChooser(intent, "Send using"))
     }
 
+    fun sendStoryQuote(
+        story: Story?,
+        quote: String,
+        context: Context,
+    ) {
+        val formatted = ShareQuoteHelper.formatSendQuoteText(quote, story?.title, story?.permalink)
+        if (formatted.isEmpty()) return
+        val intent = Intent(Intent.ACTION_SEND)
+        intent.type = "text/plain"
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (!story?.title.isNullOrEmpty()) {
+            intent.putExtra(Intent.EXTRA_SUBJECT, UIUtils.fromHtml(story!!.title).toString())
+        }
+        intent.putExtra(Intent.EXTRA_TEXT, formatted)
+        context.startActivity(Intent.createChooser(intent, context.getString(R.string.menu_send_to)))
+    }
+
     fun sendStoryFull(
         story: Story?,
         context: Context,

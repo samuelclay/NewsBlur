@@ -238,6 +238,8 @@ people together to talk about the world.</string>
     <string name="menu_save_search">Save Search</string>
     <string name="menu_web_search">Web search</string>
     <string name="menu_highlight">Highlight</string>
+    <string name="menu_quote">Quote</string>
+    <string name="menu_send_to">Send to…</string>
     <string name="menu_hide_text">Hide this text</string>
     <string name="list_style_list">List</string>
     <string name="list_style_magazine">Magazine</string>
@@ -2106,6 +2108,16 @@ people together to talk about the world.</string>
     <string name="trainer_title_site">Train Site</string>
     <string name="listen_now_playing_title">Now Playing</string>
     <string name="share_sheet_title">Share on NewsBlur</string>
+    <!-- ShareDialogFragment.java & ReadingItemFragment.kt: S10 non-blocking share composer and highlight actions. -->
+    <string name="share_quote_button">Quote</string>
+    <string name="share_quote_empty_hint">Select text in the story to quote</string>
+    <string name="share_remove_quote">Remove quote</string>
+    <string name="share_expand">Expand</string>
+    <string name="share_compact">Compact</string>
+    <string name="share_unshare_short">Unshare</string>
+    <string name="share_update_button">Update</string>
+    <string name="highlight_action_quote_in_share">Quote in Share</string>
+    <string name="highlight_action_remove">Remove Highlight</string>
     <!-- NewStoriesPill.kt: stories that arrived for the open story list while it was on screen. -->
     <plurals name="new_stories_pill">
         <item quantity="one">%d new story</item>

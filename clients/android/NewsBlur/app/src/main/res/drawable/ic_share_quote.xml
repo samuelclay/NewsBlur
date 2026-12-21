@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ic_share_quote.xml: crisp curly quotation mark icon for the ShareDialogFragment.java Quote button. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="18dp"
+    android:height="18dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FF000000"
+        android:pathData="M8.68,6.0C5.65,7.34 3.9,9.82 3.9,13.05C3.9,15.96 5.56,18.0 7.88,18.0C9.85,18.0 11.3,16.62 11.3,14.72C11.3,12.88 9.97,11.58 8.18,11.58C7.67,11.58 7.16,11.7 6.78,11.88C7.02,10.2 8.12,8.66 9.8,7.82L8.68,6.0ZM17.48,6.0C14.45,7.34 12.7,9.82 12.7,13.05C12.7,15.96 14.36,18.0 16.68,18.0C18.65,18.0 20.1,16.62 20.1,14.72C20.1,12.88 18.77,11.58 16.98,11.58C16.47,11.58 15.96,11.7 15.58,11.88C15.82,10.2 16.92,8.66 18.6,7.82L17.48,6.0Z" />
+</vector>

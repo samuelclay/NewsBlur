@@ -133,6 +133,10 @@ object ReaderSheetPalette {
         val scopeOverriddenFillAlpha: Float = if (isDark) 0.16f else 0.11f,
         val scopeOverriddenBorderAlpha: Float = 0.36f,
         val scopePromotePillBackground: Color = if (isDark) cardBackground.copy(alpha = 0.88f) else cardBackground.copy(alpha = 0.94f),
+        // ReaderSheetPalette.kt: shared quote block surface, straight left bar, and italic ink across all 4 themes.
+        val quoteBackground: Color = Color(0xFFE9EEE7),
+        val quoteAccent: Color = primaryAction,
+        val quoteText: Color = Color(0xFF3F443D),
     )
 
     private const val DEFAULT_SCOPE_ACCENT_RGB = 0x4C73D6
@@ -243,6 +247,9 @@ object ReaderSheetPalette {
                     scopeOverriddenFillAlpha = 0.11f,
                     scopeOverriddenBorderAlpha = 0.36f,
                     scopePromotePillBackground = Color(0xF0FBF6EE),
+                    quoteBackground = Color(0xFFE7D8C3),
+                    quoteAccent = Color(0xFF54833F),
+                    quoteText = Color(0xFF4B3B2C),
                 )
 
             ThemeValue.DARK ->
@@ -281,6 +288,9 @@ object ReaderSheetPalette {
                     scopeOverriddenFillAlpha = 0.16f,
                     scopeOverriddenBorderAlpha = 0.36f,
                     scopePromotePillBackground = Color(0xE03B3C40),
+                    quoteBackground = Color(0xFF36383C),
+                    quoteAccent = Color(0xFF6AA84F),
+                    quoteText = Color(0xFFD6D9DF),
                 )
 
             ThemeValue.BLACK ->
@@ -319,6 +329,9 @@ object ReaderSheetPalette {
                     scopeOverriddenFillAlpha = 0.16f,
                     scopeOverriddenBorderAlpha = 0.36f,
                     scopePromotePillBackground = Color(0xE6222226),
+                    quoteBackground = Color(0xFF1E2024),
+                    quoteAccent = Color(0xFF6AA84F),
+                    quoteText = Color(0xFFD8DAE0),
                 )
 
             else ->
@@ -356,6 +369,9 @@ object ReaderSheetPalette {
                     scopeOverriddenFillAlpha = 0.11f,
                     scopeOverriddenBorderAlpha = 0.36f,
                     scopePromotePillBackground = Color(0xF0FFFFFF),
+                    quoteBackground = Color(0xFFE9EEE7),
+                    quoteAccent = Color(0xFF588B43),
+                    quoteText = Color(0xFF3F443D),
                 )
         }
 
@@ -400,4 +416,16 @@ object ReaderSheetPalette {
 
     @JvmStatic
     fun accentArgb(theme: ThemeValue): Int = colors(theme).accent.toArgb()
+
+    @JvmStatic
+    fun chipArgb(theme: ThemeValue): Int = colors(theme).chip.toArgb()
+
+    @JvmStatic
+    fun quoteBackgroundArgb(theme: ThemeValue): Int = colors(theme).quoteBackground.toArgb()
+
+    @JvmStatic
+    fun quoteAccentArgb(theme: ThemeValue): Int = colors(theme).quoteAccent.toArgb()
+
+    @JvmStatic
+    fun quoteTextArgb(theme: ThemeValue): Int = colors(theme).quoteText.toArgb()
 }
