@@ -1,3 +1,4 @@
+import datetime
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
@@ -5,7 +6,13 @@ from django.test import TestCase
 from django.test.client import Client
 from django.urls import reverse
 
-from apps.social.models import MInteraction, MSocialProfile, MSocialSubscription
+from apps.rss_feeds.models import Feed, MStory
+from apps.social.models import (
+    MInteraction,
+    MSharedStory,
+    MSocialProfile,
+    MSocialSubscription,
+)
 from utils import json_functions as json
 
 
@@ -142,3 +149,135 @@ class Test_Interactions(TestCase):
 
         self.assertIn(self.other_user.pk, data["user_profile"]["following_user_ids"])
         self.assertIn(self.other_user.pk, data["user_profile"]["follower_user_ids"])
+
+
+class Test_ShareStoryQuotes(TestCase):
+    """Tests for quoted story sharing across MSharedStory and /social/share_story (apps/social/views.py)."""
+
+    def setUp(self):
+        self.email_patcher = patch("apps.profile.tasks.EmailNewPremiumTrial.delay")
+        self.email_patcher.start()
+        self.first_share_patcher = patch("apps.social.views.EmailFirstShare.apply_async")
+        self.first_share_patcher.start()
+        self.recalc_patcher = patch("apps.social.views.UpdateRecalcForSubscription.delay")
+        self.recalc_patcher.start()
+        self.client = Client(HTTP_USER_AGENT="Mozilla/5.0")
+        self.user = User.objects.create_user(username="quote-sharer", password="password")
+        self.client.force_login(self.user)
+        self.feed = Feed.objects.create(
+            feed_address="https://example.com/quote-feed.xml",
+            feed_link="https://example.com/",
+            feed_title="Quote Test Feed",
+        )
+        self.story = MStory.objects.create(
+            story_feed_id=self.feed.pk,
+            story_guid="https://example.com/post-1",
+            story_permalink="https://example.com/post-1",
+            story_title="Resting Pork Chops on a Wire Rack",
+            story_content="<p>Tenting a crisp crust traps steam & turns it soft.</p>",
+            story_date=datetime.datetime.utcnow(),
+        )
+
+    def tearDown(self):
+        MSharedStory.objects.filter(user_id=self.user.pk).delete()
+        MStory.objects.filter(story_feed_id=self.feed.pk).delete()
+        MSocialProfile.objects.filter(user_id=self.user.pk).delete()
+        MSocialSubscription.objects.filter(user_id=self.user.pk).delete()
+        self.recalc_patcher.stop()
+        self.first_share_patcher.stop()
+        self.email_patcher.stop()
+
+    def test_share_story_with_quote_param_stores_structured_and_inline_blockquote(self):
+        response = self.client.post(
+            reverse("mark-story-as-shared"),
+            {
+                "feed_id": self.feed.pk,
+                "story_id": self.story.story_guid,
+                "quote": "<b>Tenting</b> traps steam & turns <script>bad()</script> soft.",
+                "comments": "Best cooking tip.",
+            },
+        )
+        data = json.decode(response.content)
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(data["code"], 1)
+        expected_quote = "Tenting traps steam & turns bad() soft."
+        self.assertEqual(data["story"]["shared_quote"], expected_quote)
+        self.assertEqual(
+            data["story"]["shared_comments"],
+            "<blockquote>Tenting traps steam &amp; turns bad() soft.</blockquote>\nBest cooking tip.",
+        )
+
+        shared = MSharedStory.objects.get(user_id=self.user.pk, story_hash=self.story.story_hash)
+        self.assertEqual(shared.quote, expected_quote)
+        self.assertTrue(shared.has_comments)
+        self.assertEqual(shared.comments_with_author()["quote"], expected_quote)
+
+    def test_share_story_with_quote_only_marks_has_comments_and_deduplicates_inline_blockquote(self):
+        response = self.client.post(
+            reverse("mark-story-as-shared"),
+            {
+                "feed_id": self.feed.pk,
+                "story_id": self.story.story_guid,
+                "quote": "Wire rack keeps the crust crisp",
+                "comments": "<blockquote>Wire rack keeps the crust crisp</blockquote>",
+            },
+        )
+        data = json.decode(response.content)
+
+        self.assertEqual(data["code"], 1)
+        self.assertEqual(data["story"]["shared_quote"], "Wire rack keeps the crust crisp")
+        self.assertEqual(
+            data["story"]["shared_comments"],
+            "<blockquote>Wire rack keeps the crust crisp</blockquote>",
+        )
+        shared = MSharedStory.objects.get(user_id=self.user.pk, story_hash=self.story.story_hash)
+        self.assertTrue(shared.has_comments)
+
+    def test_legacy_inline_blockquote_populates_quote_and_explicit_empty_quote_clears_it(self):
+        # Legacy client sends only comments with inline <blockquote> and omits quote param.
+        res1 = self.client.post(
+            reverse("mark-story-as-shared"),
+            {
+                "feed_id": self.feed.pk,
+                "story_id": self.story.story_guid,
+                "comments": "<blockquote>Legacy &amp; quoted</blockquote>\nStill works",
+            },
+        )
+        data1 = json.decode(res1.content)
+        self.assertEqual(data1["story"]["shared_quote"], "Legacy & quoted")
+
+        # Updating with explicit empty quote removes the blockquote while keeping the comment.
+        res2 = self.client.post(
+            reverse("mark-story-as-shared"),
+            {
+                "feed_id": self.feed.pk,
+                "story_id": self.story.story_guid,
+                "quote": "",
+                "comments": "Just my comment now",
+            },
+        )
+        data2 = json.decode(res2.content)
+        self.assertEqual(data2["story"]["shared_quote"], "")
+        self.assertEqual(data2["story"]["shared_comments"], "Just my comment now")
+        shared = MSharedStory.objects.get(user_id=self.user.pk, story_hash=self.story.story_hash)
+        self.assertEqual(shared.quote, "")
+        self.assertEqual(shared.comments, "Just my comment now")
+
+    def test_preexisting_shared_story_without_quote_field_falls_back_to_blockquote(self):
+        shared = MSharedStory.objects.create(
+            user_id=self.user.pk,
+            story_guid=self.story.story_guid,
+            story_hash=self.story.story_hash,
+            story_feed_id=self.feed.pk,
+            story_title=self.story.story_title,
+            story_permalink=self.story.story_permalink,
+            comments="<blockquote>Pre-existing quote</blockquote>\nOld note",
+            has_comments=True,
+        )
+        # Simulate a legacy Mongo document saved before MSharedStory.quote existed.
+        MSharedStory.objects(id=shared.id).update(unset__quote=1)
+        reloaded = MSharedStory.objects.get(id=shared.id)
+        self.assertIsNone(reloaded.quote)
+        self.assertEqual(reloaded.extracted_quote, "Pre-existing quote")
+        self.assertEqual(reloaded.comments_with_author()["quote"], "Pre-existing quote")

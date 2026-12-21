@@ -521,17 +521,20 @@ def attach_media_scripts(content):
     return content
 
 
-def strip_tags(html):
-    if not html:
+_LEADING_BLOCKQUOTE_RE = re.compile(r"^<blockquote>(.*?)</blockquote>\s*(.*)", re.DOTALL)
+
+
+def strip_tags(text):
+    if not text:
         return ""
-    return strip_tags_django(html)
+    return strip_tags_django(text)
 
 
-def strip_tags_preserve_blockquote(html):
-    if not html:
+def strip_tags_preserve_blockquote(text):
+    if not text:
         return ""
     # Extract blockquote, strip tags from the rest, then reassemble
-    match = re.match(r"^<blockquote>(.*?)</blockquote>\s*(.*)", html, re.DOTALL)
+    match = _LEADING_BLOCKQUOTE_RE.match(text)
     if match:
         quote_text = strip_tags_django(match.group(1))
         rest = strip_tags_django(match.group(2))
@@ -539,7 +542,48 @@ def strip_tags_preserve_blockquote(html):
         if rest:
             result += "\n" + rest
         return result
-    return strip_tags_django(html)
+    return strip_tags_django(text)
+
+
+def extract_quote_from_comments(comments):
+    """utils/story_functions.py: split a leading <blockquote> from shared-story comments into
+    (plain_quote, remaining_comments)."""
+    if not comments:
+        return "", ""
+    match = _LEADING_BLOCKQUOTE_RE.match(comments)
+    if not match:
+        return "", comments
+    quote_text = html.unescape(strip_tags_django(match.group(1))).strip()
+    return quote_text, match.group(2)
+
+
+def extract_shared_quote(quote=None, comments=None):
+    """utils/story_functions.py: prefer MSharedStory.quote and fall back to any leading
+    <blockquote> stored in comments for pre-existing shares."""
+    if quote is not None:
+        return html.unescape(strip_tags_django(quote)).strip()
+    extracted, _ = extract_quote_from_comments(comments or "")
+    return extracted
+
+
+def combine_quote_and_comments(comments="", quote=None):
+    """utils/story_functions.py: normalize (quote, comments) for MSharedStory storage, keeping
+    both a clean plain-text quote and a leading <blockquote> inside comments so existing
+    clients, Blurblogs, and RSS feeds render the quote without changes."""
+    extracted_quote, body = extract_quote_from_comments(comments or "")
+    if quote is None:
+        clean_quote = extracted_quote
+    else:
+        clean_quote = html.unescape(strip_tags_django(quote)).strip()
+
+    clean_body = strip_tags_django(body).strip() if body else ""
+    if clean_quote:
+        escaped_quote = html.escape(clean_quote, quote=False)
+        combined = "<blockquote>%s</blockquote>" % escaped_quote
+        if clean_body:
+            combined += "\n" + clean_body
+        return clean_quote, combined
+    return "", clean_body
 
 
 # utils/story_functions.py: Tumblr's RSS wraps every reblog in another blockquote, each one

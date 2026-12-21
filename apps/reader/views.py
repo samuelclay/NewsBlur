@@ -157,6 +157,7 @@ from utils.folder_paths import (
 )
 from utils.ratelimit import ratelimit, ratelimit_by_url_user
 from utils.story_functions import (
+    extract_shared_quote,
     format_story_link_date__long,
     format_story_link_date__short,
     localized_date,
@@ -1552,12 +1553,15 @@ def load_single_feed(request, feed_id):
             shared_stories = (
                 MSharedStory.objects(user_id=user.pk, story_hash__in=shared_story_hashes)
                 .hint([("story_hash", 1)])
-                .only("story_hash", "shared_date", "comments")
+                .only("story_hash", "shared_date", "comments", "quote")
             )
         starred_stories = dict([(story.story_hash, story) for story in starred_stories])
         shared_stories = dict(
             [
-                (story.story_hash, dict(shared_date=story.shared_date, comments=story.comments))
+                (
+                    story.story_hash,
+                    dict(shared_date=story.shared_date, comments=story.comments, quote=story.quote),
+                )
                 for story in shared_stories
             ]
         )
@@ -1657,6 +1661,10 @@ def load_single_feed(request, feed_id):
                 story["shared_date"] = format_story_link_date__long(shared_date, now)
                 story["shared_comments"] = strip_tags_preserve_blockquote(
                     shared_stories[story["story_hash"]]["comments"]
+                )
+                story["shared_quote"] = extract_shared_quote(
+                    shared_stories[story["story_hash"]]["quote"],
+                    shared_stories[story["story_hash"]]["comments"],
                 )
         else:
             story["read_status"] = 1
@@ -2083,11 +2091,14 @@ def load_starred_stories(request):
         shared_stories = (
             MSharedStory.objects(user_id=user.pk, story_hash__in=shared_story_hashes)
             .hint([("story_hash", 1)])
-            .only("story_hash", "shared_date", "comments")
+            .only("story_hash", "shared_date", "comments", "quote")
         )
     shared_stories = dict(
         [
-            (story.story_hash, dict(shared_date=story.shared_date, comments=story.comments))
+            (
+                story.story_hash,
+                dict(shared_date=story.shared_date, comments=story.comments, quote=story.quote),
+            )
             for story in shared_stories
         ]
     )
@@ -2130,6 +2141,10 @@ def load_starred_stories(request):
             story["shared"] = True
             story["shared_comments"] = strip_tags_preserve_blockquote(
                 shared_stories[story["story_hash"]]["comments"]
+            )
+            story["shared_quote"] = extract_shared_quote(
+                shared_stories[story["story_hash"]]["quote"],
+                shared_stories[story["story_hash"]]["comments"],
             )
 
     # Hide Text patterns (apps/analyzer/hidden_text.py).
@@ -2607,11 +2622,14 @@ def load_read_stories(request):
     shared_stories = (
         MSharedStory.objects(user_id=user.pk, story_hash__in=story_hashes)
         .hint([("story_hash", 1)])
-        .only("story_hash", "shared_date", "comments")
+        .only("story_hash", "shared_date", "comments", "quote")
     )
     shared_stories = dict(
         [
-            (story.story_hash, dict(shared_date=story.shared_date, comments=story.comments))
+            (
+                story.story_hash,
+                dict(shared_date=story.shared_date, comments=story.comments, quote=story.quote),
+            )
             for story in shared_stories
         ]
     )
@@ -2647,6 +2665,10 @@ def load_read_stories(request):
             story["shared"] = True
             story["shared_comments"] = strip_tags_preserve_blockquote(
                 shared_stories[story["story_hash"]]["comments"]
+            )
+            story["shared_quote"] = extract_shared_quote(
+                shared_stories[story["story_hash"]]["quote"],
+                shared_stories[story["story_hash"]]["comments"],
             )
 
     # Hide Text patterns (apps/analyzer/hidden_text.py).
@@ -6466,10 +6488,13 @@ def load_trending_stories(request):
         )
         shared_stories = dict(
             [
-                (story.story_hash, dict(shared_date=story.shared_date, comments=story.comments))
+                (
+                    story.story_hash,
+                    dict(shared_date=story.shared_date, comments=story.comments, quote=story.quote),
+                )
                 for story in MSharedStory.objects(user_id=user.pk, story_hash__in=story_hash_list)
                 .hint([("story_hash", 1)])
-                .only("story_hash", "shared_date", "comments")
+                .only("story_hash", "shared_date", "comments", "quote")
             ]
         )
 
@@ -6488,6 +6513,10 @@ def load_trending_stories(request):
             story["shared"] = True
             story["shared_comments"] = strip_tags_preserve_blockquote(
                 shared_stories[story["story_hash"]]["comments"]
+            )
+            story["shared_quote"] = extract_shared_quote(
+                shared_stories[story["story_hash"]]["quote"],
+                shared_stories[story["story_hash"]]["comments"],
             )
         story["intelligence"] = {
             "feed": apply_classifier_feeds(classifier_feeds, story["story_feed_id"]),
