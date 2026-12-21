@@ -1898,21 +1898,25 @@ final class Test_StoryScoreAIPriority: XCTestCase {
         final class NavigationWaiter: NSObject, WKNavigationDelegate {
             let loaded: XCTestExpectation
             var navigationError: Error?
+            private var fulfilled = false
             init(loaded: XCTestExpectation) { self.loaded = loaded }
-            func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            private func finish(error: Error? = nil) {
+                guard !fulfilled else { return }
+                fulfilled = true
+                navigationError = error
                 loaded.fulfill()
+            }
+            func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+                finish()
             }
             func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
-                navigationError = error
-                loaded.fulfill()
+                finish(error: error)
             }
             func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
-                navigationError = error
-                loaded.fulfill()
+                finish(error: error)
             }
             func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-                navigationError = NSError(domain: "Test_HighlightsSection", code: 1, userInfo: [NSLocalizedDescriptionKey: "Web content process terminated"])
-                loaded.fulfill()
+                finish(error: NSError(domain: "Test_HighlightsSection", code: 1, userInfo: [NSLocalizedDescriptionKey: "Web content process terminated"]))
             }
         }
         let loaded = expectation(description: "WKWebView loaded highlight test HTML")
@@ -1928,7 +1932,7 @@ final class Test_StoryScoreAIPriority: XCTestCase {
         </body></html>
         """
         webView.loadHTMLString(html, baseURL: nil)
-        await fulfillment(of: [loaded], timeout: 10)
+        await fulfillment(of: [loaded], timeout: SimulatorTestTiming.realWorkTimeout)
         if let navigationError = waiter.navigationError {
             XCTFail("WKWebView navigation failed: \(navigationError)")
             return
