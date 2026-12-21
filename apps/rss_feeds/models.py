@@ -5532,6 +5532,10 @@ class MStarredStoryCounts(mongo.Document):
             slug = slugify(self.tag)
             self.slug = slug
             self.save()
+        elif not self.slug and self.is_highlights:
+            slug = "highlights"
+            self.slug = slug
+            self.save()
 
         return "%s/reader/starred_rss/%s/%s/%s" % (settings.NEWSBLUR_URL, self.user_id, secret_token, slug)
 
@@ -5550,7 +5554,7 @@ class MStarredStoryCounts(mongo.Document):
                 }
                 for c in counts
             ],
-            key=lambda x: (x.get("tag", "") or "").lower(),
+            key=lambda x: (0 if x.get("is_highlights") else 1, (x.get("tag", "") or "").lower()),
         )
 
         total = 0
@@ -5663,14 +5667,16 @@ class MStarredStoryCounts(mongo.Document):
     @classmethod
     def adjust_count(cls, user_id, feed_id=None, tag=None, highlights=None, amount=0):
         params = dict(user_id=user_id)
+        update = dict(inc__count=amount)
         if feed_id:
             params["feed_id"] = feed_id
         if tag:
             params["tag"] = tag
         if highlights:
             params["is_highlights"] = True
+            update["set__slug"] = "highlights"
 
-        cls.objects(**params).update_one(inc__count=amount, upsert=True)
+        cls.objects(**params).update_one(upsert=True, **update)
         try:
             story_count = cls.objects.get(**params)
         except cls.MultipleObjectsReturned:
