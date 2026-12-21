@@ -10,7 +10,7 @@
 {% block manual_title %}{% trans "NewsBlur as an Inoreader alternative: what's different and how to switch" %}{% endblock %}
 
 {% block manual_lede %}{% blocktrans trimmed %}
-NewsBlur sorts stories by what you Like, Dislike or Hide, where Inoreader relies on rules you configure. It offers four AI models, open source code and its own Mac app, and Premium Archive costs $99 a year against $99.99 for Inoreader Pro.
+NewsBlur sorts stories by what you Like, Dislike or Hide, where Inoreader relies on rules you configure. It offers four AI models, open source code and its own Mac app, and Premium costs $36 a year against $90 for Inoreader Pro.
 {% endblocktrans %}{% endblock %}
 
 {% block manual_points %}
@@ -75,20 +75,20 @@ NewsBlur sorts stories by what you Like, Dislike or Hide, where Inoreader relies
             <tbody>
                 <tr><th scope="row"><a href="{{ training_url }}">{% trans "Training" %}</a></th><td>{% trans "Like, Dislike and Hide on authors, tags, titles and sites, shown in color" %}</td><td>{% trans "Rules and filters, no visual training" %}</td></tr>
                 <tr><th scope="row">{% trans "Regex classifiers" %}</th><td>{% trans "Titles, authors, text and URLs, Premium Pro" %}</td><td>{% trans "Rules with regex, Pro" %}</td></tr>
-                <tr><th scope="row"><a href="{{ ask_ai_url }}">{% trans "AI" %}</a></th><td>{% trans "Ask AI with Claude, GPT, Gemini or Grok, 100 a day on Archive and Pro, and natural language classifiers on Premium and up" %}</td><td>{% trans "Built-in AI summaries and intelligence, Pro and Custom" %}</td></tr>
+                <tr><th scope="row"><a href="{{ ask_ai_url }}">{% trans "AI" %}</a></th><td>{% trans "Ask AI with Claude, GPT, Gemini or Grok, 100 a day on Archive and Pro, and natural language classifiers on Premium and up" %}</td><td>{% trans "Summaries, questions and suggested tags with OpenAI, Mistral AI or Anthropic, Pro" %}</td></tr>
                 <tr><th scope="row"><a href="{{ briefing_url }}">{% trans "Daily briefing" %}</a></th><td>{% trans "Your top stories and keywords on a schedule, by email too, Archive and Pro" %}</td><td>{% trans "AI topic briefs, Pro" %}</td></tr>
-                <tr><th scope="row"><a href="{{ listen_url }}">{% trans "Listen to stories" %}</a></th><td>{% trans "Read aloud in 21 languages on Archive and Pro, podcasts on every plan" %}</td><td>{% trans "Podcast feeds and basic text to speech" %}</td></tr>
+                <tr><th scope="row"><a href="{{ listen_url }}">{% trans "Listen to stories" %}</a></th><td>{% trans "Read aloud in 21 languages on Archive and Pro, podcasts on every plan" %}</td><td>{% trans "Podcasts, and text to speech, 5 stories a day on Free" %}</td></tr>
                 <tr><th scope="row"><a href="{{ clustering_url }}">{% trans "Duplicate stories" %}</a></th><td>{% trans "Story Clustering groups them and can mark the copies read" %}</td><td>{% trans "Duplicate filter, Pro" %}</td></tr>
                 <tr><th scope="row"><a href="{{ discover_url }}">{% trans "Find feeds by description" %}</a></th><td>{% trans "Describe Feeds, Archive and Pro" %}</td><td>{% trans "No" %}</td></tr>
                 <tr><th scope="row"><a href="{{ reorganize_url }}">{% trans "Reorganize folders with AI" %}</a></th><td>{% trans "With a 30-day undo, Archive and Pro" %}</td><td>{% trans "No" %}</td></tr>
-                <tr><th scope="row"><a href="{{ mcp_url }}">{% trans "MCP server and CLI" %}</a></th><td>{% trans "28 tools for AI agents, Archive and Pro" %}</td><td>{% trans "No" %}</td></tr>
-                <tr><th scope="row"><a href="{{ search_url }}">{% trans "Full-text search" %}</a></th><td>{% trans "Premium and up" %}</td><td>{% trans "Paid plans" %}</td></tr>
+                <tr><th scope="row"><a href="{{ mcp_url }}">{% trans "MCP server and CLI" %}</a></th><td>{% trans "28 tools for AI agents, Archive and Pro" %}</td><td>{% trans "Third-party MCP servers only" %}</td></tr>
+                <tr><th scope="row"><a href="{{ search_url }}">{% trans "Full-text search" %}</a></th><td>{% trans "Premium and up" %}</td><td>{% trans "Every plan" %}</td></tr>
                 <tr><th scope="row"><a href="{{ archive_url }}">{% trans "Story archive" %}</a></th><td>{% trans "Every story kept forever, with back-fill, Archive and Pro" %}</td><td>{% trans "Paid plans" %}</td></tr>
-                <tr><th scope="row"><a href="{{ features_url }}#changes">{% trans "Track changes in a story" %}</a></th><td>{% trans "Every plan" %}</td><td>{% trans "No" %}</td></tr>
+                <tr><th scope="row"><a href="{{ features_url }}#changes">{% trans "Track changes in a story" %}</a></th><td>{% trans "Every plan" %}</td><td>{% trans "Article edit history, Pro" %}</td></tr>
                 <tr><th scope="row"><a href="{{ web_feeds_url }}">{% trans "Sites without RSS" %}</a></th><td>{% trans "Web Feeds, Archive and Pro" %}</td><td>{% trans "Web feeds, Pro" %}</td></tr>
                 <tr><th scope="row"><a href="{{ reddit_url }}">{% trans "Reddit and X" %}</a></th><td>{% trans "Reddit on every plan, X with credits" %}</td><td>{% trans "Social feeds, Pro" %}</td></tr>
                 <tr><th scope="row"><a href="{{ newsletters_url }}">{% trans "Email newsletters" %}</a></th><td>{% trans "Your own address, every plan" %}</td><td>{% trans "Your own address, Pro" %}</td></tr>
-                <tr><th scope="row"><a href="{{ pro_url }}">{% trans "Every feed every 5 to 15 minutes" %}</a></th><td>{% trans "All 10,000 feeds, Premium Pro" %}</td><td>{% trans "Boosted feeds, capped by quota" %}</td></tr>
+                <tr><th scope="row"><a href="{{ pro_url }}">{% trans "Every feed every 5 to 15 minutes" %}</a></th><td>{% trans "All 10,000 feeds, Premium Pro" %}</td><td>{% trans "Up to 100 boosted feeds, Pro" %}</td></tr>
                 <tr><th scope="row"><a href="{{ apps_url }}">{% trans "Official apps" %}</a></th><td>{% trans "Web, Mobile Web, iPhone, iPad, Mac and Android" %}</td><td>{% trans "Web, iOS and Android, no native Mac app" %}</td></tr>
                 <tr><th scope="row"><a href="{{ open_source_url }}">{% trans "Open source" %}</a></th><td>{% trans "MIT license, on GitHub" %}</td><td>{% trans "Proprietary" %}</td></tr>
                 <tr><th scope="row"><a href="{{ self_hosted_url }}">{% trans "Self-hosting" %}</a></th><td>{% trans "With Docker Compose" %}</td><td>{% trans "No" %}</td></tr>
@@ -106,9 +106,9 @@ NewsBlur sorts stories by what you Like, Dislike or Hide, where Inoreader relies
             <thead><tr><th scope="col">{% trans "Plan" %}</th><th scope="col">NewsBlur</th><th scope="col">Inoreader</th></tr></thead>
             <tbody>
                 <tr><th scope="row">{% trans "Free" %}</th><td>{% trans "64 sites, and a 30 day Premium trial with no credit card" %}</td><td>{% trans "150 sources" %}</td></tr>
-                <tr><th scope="row">{% trans "Entry" %}</th><td>{% trans "Premium, $36 a year, 1,024 sites" %}</td><td>{% trans "Supporter, $30 a year, 500 sources" %}</td></tr>
-                <tr><th scope="row">{% trans "Power" %}</th><td>{% trans "Premium Archive, $99 a year, 4,096 sites" %}</td><td>{% trans "Pro, $99.99 a year" %}</td></tr>
-                <tr><th scope="row">{% trans "Monitoring" %}</th><td>{% trans "Premium Pro, $29 a month, 10,000 sites fetched every 5 to 15 minutes" %}</td><td>{% trans "Pro, with boosted feeds capped by quota" %}</td></tr>
+                <tr><th scope="row">{% trans "Entry" %}</th><td>{% trans "Premium, $36 a year, 1,024 sites" %}</td><td>{% trans "No plan between Free and Pro" %}</td></tr>
+                <tr><th scope="row">{% trans "Power" %}</th><td>{% trans "Premium Archive, $99 a year, 4,096 sites" %}</td><td>{% trans "Pro, $90 a year, 2,500 feeds" %}</td></tr>
+                <tr><th scope="row">{% trans "Monitoring" %}</th><td>{% trans "Premium Pro, $29 a month, 10,000 sites fetched every 5 to 15 minutes" %}</td><td>{% trans "Pro, with up to 100 boosted feeds, or a Custom plan" %}</td></tr>
             </tbody>
         </table>
     </div>

@@ -10,7 +10,7 @@
 {% block manual_title %}{% trans "NewsBlur vs Feedbin: two independent RSS readers compared" %}{% endblock %}
 
 {% block manual_lede %}{% blocktrans trimmed %}
-Both are independent and open source under the MIT license. NewsBlur adds training, Listen, its own apps and a free plan, and Premium costs $36 a year where Feedbin's one plan costs $50.
+Both are independent and open source under the MIT license. NewsBlur adds training, Listen, its own apps and a free plan, and Premium costs $36 a year where Feedbin's one plan costs $70.
 {% endblocktrans %}{% endblock %}
 
 {% block manual_points %}
@@ -27,7 +27,7 @@ Both are independent and open source under the MIT license. NewsBlur adds traini
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/devices-fill.svg)" aria-hidden="true"></span></span>
         <b><a href="{{ apps_url }}">{% trans "Its own apps" %}</a></b>
-        <span>{% trans "NewsBlur builds apps for iPhone, iPad, Mac and Android. Feedbin relies on third-party apps." %}</span>
+        <span>{% trans "NewsBlur builds apps for iPhone, iPad, Mac and Android. Feedbin has its own app for iPhone and iPad." %}</span>
     </li>
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/nouns/listen.svg)" aria-hidden="true"></span></span>
@@ -37,7 +37,7 @@ Both are independent and open source under the MIT license. NewsBlur adds traini
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/piggy-bank-fill.svg)" aria-hidden="true"></span></span>
         <b><a href="{{ pricing_url }}">{% trans "A free plan" %}</a></b>
-        <span>{% trans "64 sites free, and Premium at $36 a year. Feedbin has one plan at $50 a year." %}</span>
+        <span>{% trans "64 sites free, and Premium at $36 a year. Feedbin has one plan at $70 a year." %}</span>
     </li>
 </ul>
 {% endblock %}
@@ -80,7 +80,7 @@ Both are independent and open source under the MIT license. NewsBlur adds traini
                 <tr><th scope="row"><a href="{{ clustering_url }}">{% trans "Duplicate stories" %}</a></th><td>{% trans "Story Clustering groups them and can mark the copies read" %}</td><td>{% trans "No" %}</td></tr>
                 <tr><th scope="row"><a href="{{ discover_url }}">{% trans "Find and organize feeds with AI" %}</a></th><td>{% trans "Describe Feeds, and Reorganize with AI with a 30-day undo, Archive and Pro" %}</td><td>{% trans "No" %}</td></tr>
                 <tr><th scope="row"><a href="{{ search_url }}">{% trans "Full-text search" %}</a></th><td>{% trans "Premium and up" %}</td><td>{% trans "Yes" %}</td></tr>
-                <tr><th scope="row"><a href="{{ features_url }}#changes">{% trans "Track changes in a story" %}</a></th><td>{% trans "Every plan" %}</td><td>{% trans "No" %}</td></tr>
+                <tr><th scope="row"><a href="{{ features_url }}#changes">{% trans "Track changes in a story" %}</a></th><td>{% trans "Every plan" %}</td><td>{% trans "Yes" %}</td></tr>
                 <tr><th scope="row"><a href="{{ web_feeds_url }}">{% trans "Sites without RSS" %}</a></th><td>{% trans "Web Feeds, Archive and Pro" %}</td><td>{% trans "RSS and Atom only" %}</td></tr>
                 <tr><th scope="row"><a href="{{ reddit_url }}">{% trans "Reddit and X" %}</a></th><td>{% trans "Reddit on every plan, X with credits" %}</td><td>{% trans "Limited" %}</td></tr>
                 <tr><th scope="row"><a href="{{ newsletters_url }}">{% trans "Email newsletters" %}</a></th><td>{% trans "Your own address, every plan" %}</td><td>{% trans "Your own address" %}</td></tr>
@@ -89,7 +89,7 @@ Both are independent and open source under the MIT license. NewsBlur adds traini
                 <tr><th scope="row"><a href="{{ archive_url }}">{% trans "Story archive" %}</a></th><td>{% trans "Every story kept forever, with back-fill, Archive and Pro" %}</td><td>{% trans "Kept while you subscribe" %}</td></tr>
                 <tr><th scope="row"><a href="{{ open_source_url }}">{% trans "Open source" %}</a></th><td>{% trans "MIT license" %}</td><td>{% trans "MIT license" %}</td></tr>
                 <tr><th scope="row"><a href="{{ self_hosted_url }}">{% trans "Self-hosting" %}</a></th><td>{% trans "With Docker Compose" %}</td><td>{% trans "Possible but unsupported" %}</td></tr>
-                <tr><th scope="row"><a href="{{ apps_url }}">{% trans "Official apps" %}</a></th><td>{% trans "Web, Mobile Web, iPhone, iPad, Mac and Android" %}</td><td>{% trans "Web, and third-party apps" %}</td></tr>
+                <tr><th scope="row"><a href="{{ apps_url }}">{% trans "Official apps" %}</a></th><td>{% trans "Web, Mobile Web, iPhone, iPad, Mac and Android" %}</td><td>{% trans "Web, iPhone and iPad" %}</td></tr>
                 <tr><th scope="row"><a href="{{ integrations_url }}">{% trans "Third-party apps" %}</a></th><td>{% trans "Reeder, ReadKit, Unread, NetNewsWire and more" %}</td><td>{% trans "Reeder, NetNewsWire and others" %}</td></tr>
                 <tr><th scope="row"><a href="{{ features_url }}#languages">{% trans "Interface languages" %}</a></th><td>{% trans "21, with right-to-left layouts" %}</td><td>{% trans "English" %}</td></tr>
                 <tr><th scope="row"><a href="{{ import_url }}">{% trans "OPML import and export" %}</a></th><td>{% trans "Every plan" %}</td><td>{% trans "Yes" %}</td></tr>
@@ -105,7 +105,7 @@ Both are independent and open source under the MIT license. NewsBlur adds traini
             <thead><tr><th scope="col">{% trans "Plan" %}</th><th scope="col">NewsBlur</th><th scope="col">Feedbin</th></tr></thead>
             <tbody>
                 <tr><th scope="row">{% trans "Free" %}</th><td>{% trans "64 sites, and a 30 day Premium trial with no credit card" %}</td><td>{% trans "No free plan" %}</td></tr>
-                <tr><th scope="row">{% trans "Standard" %}</th><td>{% trans "Premium, $36 a year, 1,024 sites" %}</td><td>{% trans "One plan, $50 a year" %}</td></tr>
+                <tr><th scope="row">{% trans "Standard" %}</th><td>{% trans "Premium, $36 a year, 1,024 sites" %}</td><td>{% trans "One plan, $70 a year" %}</td></tr>
                 <tr><th scope="row">{% trans "AI and archive" %}</th><td>{% trans "Premium Archive, $99 a year, 4,096 sites" %}</td><td>{% trans "Not offered" %}</td></tr>
                 <tr><th scope="row">{% trans "Monitoring" %}</th><td>{% trans "Premium Pro, $29 a month, 10,000 sites fetched every 5 to 15 minutes" %}</td><td>{% trans "Not offered" %}</td></tr>
             </tbody>

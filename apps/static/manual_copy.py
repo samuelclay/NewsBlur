@@ -1747,7 +1747,7 @@ COPY = {
                     "Premium Pro is $29 a month for 10,000 sites, each fetched every 5 to 15 minutes, with "
                     "10 hours of Listen a week, 1,000 credits a month for natural language classifiers and X "
                     "feeds, regex classifiers, OAuth applications and priority support. Feedly's Enterprise "
-                    "plan follows 2,500 sources."
+                    "plan is priced on request."
                 ),
             ),
             (
@@ -1790,16 +1790,16 @@ COPY = {
                 _(
                     "NewsBlur's free plan follows 64 sites, with a 30 day Premium trial for every new "
                     "account, while Inoreader's free plan follows 150 sources. Premium is $36 a year for "
-                    "1,024 sites against $30 a year for 500 sources on Inoreader Supporter. Premium Archive "
+                    "1,024 sites against $90 a year for 2,500 feeds on Inoreader Pro. Premium Archive "
                     "is $99 a year for 4,096 sites and Premium Pro $29 a month for 10,000 sites."
                 ),
             ),
             (
                 _("How does Premium Archive compare with Inoreader Pro?"),
                 _(
-                    "Premium Archive is $99 a year, slightly less than Inoreader Pro at $99.99. It keeps "
-                    "every story forever with back-fill and includes Ask AI with a choice of models, Daily "
-                    "Briefing, an hour of Listen a month, Web Feeds and 100 credits a month. For more speed, "
+                    "Premium Archive is $99 a year for 4,096 sites, and Inoreader Pro is $90 a year for 2,500 "
+                    "feeds. Premium Archive keeps every story forever with back-fill and includes Ask AI "
+                    "with a choice of models, Daily Briefing, an hour of Listen a month, Web Feeds and 100 credits a month. For more speed, "
                     "Premium Pro fetches each of up to 10,000 feeds every 5 to 15 minutes."
                 ),
             ),
@@ -1817,9 +1817,9 @@ COPY = {
                 _(
                     "NewsBlur lets you choose Claude Sonnet 5.5, GPT-6 Luna, Gemini 3.8 Flash or Grok 4.7 "
                     "for up to 100 Ask AI questions a day, with natural language text and image classifiers, "
-                    "Daily Briefing and an MCP server with 28 tools. Inoreader offers built-in AI summaries "
-                    "and topic monitoring from a single provider, without a choice of model or an official "
-                    "MCP server."
+                    "Daily Briefing and an MCP server with 28 tools. Inoreader Pro has article "
+                    "summaries, questions and suggested tags with a choice of OpenAI, Mistral AI and "
+                    "Anthropic. Its MCP servers come from third parties."
                 ),
             ),
             (
@@ -1903,7 +1903,7 @@ COPY = {
         "title": _("Feedbin Alternative: NewsBlur vs Feedbin Compared | NewsBlur"),
         "description": _(
             "NewsBlur vs Feedbin: both are open source, and NewsBlur adds training, Listen, its own apps and a "
-            "free plan. Premium is $36 a year against $50 for Feedbin."
+            "free plan. Premium is $36 a year against $70 for Feedbin."
         ),
         "image": "logo_newsblur_512.png",
         "faq": (
@@ -1912,7 +1912,7 @@ COPY = {
                 _(
                     "NewsBlur has a free plan for 64 sites and a 30 day Premium trial, then Premium at $36 a "
                     "year for 1,024 sites, Premium Archive at $99 a year for 4,096 sites and Premium Pro at "
-                    "$29 a month for 10,000 sites. Feedbin has no free plan and one plan at $50 a year."
+                    "$29 a month for 10,000 sites. Feedbin has no free plan and one plan at $70 a year."
                 ),
             ),
             (
@@ -1924,11 +1924,11 @@ COPY = {
                 ),
             ),
             (
-                _("Does NewsBlur have official native apps while Feedbin relies on third-party apps?"),
+                _("Do NewsBlur and Feedbin have their own apps?"),
                 _(
-                    "Yes. NewsBlur builds its own apps for iPhone, iPad, Mac and Android plus Mobile Web, and also "
-                    "syncs with Reeder, NetNewsWire, Unread and ReadKit. Feedbin relies on third-party apps for "
-                    "native mobile and desktop reading."
+                    "NewsBlur builds its own apps for iPhone, iPad, Mac and Android plus Mobile Web. Feedbin has "
+                    "its own app for iPhone and iPad and relies on third-party apps for Mac and Android. Both "
+                    "sync with Reeder, NetNewsWire, Unread and ReadKit."
                 ),
             ),
             (
@@ -1976,9 +1976,9 @@ COPY = {
             (
                 _("Does The Old Reader have official mobile or Mac apps?"),
                 _(
-                    "No. The Old Reader has no official native apps and limited third-party support. NewsBlur has "
-                    "its own apps for iPhone, iPad, Mac and Android plus Mobile Web, and syncs with Reeder, "
-                    "NetNewsWire, Unread and ReadKit."
+                    "No. The Old Reader has no official native apps and works with third-party apps such as "
+                    "Reeder. NewsBlur has its own apps for iPhone, iPad, Mac and Android plus Mobile Web, and "
+                    "syncs with Reeder, NetNewsWire, Unread and ReadKit."
                 ),
             ),
             (
@@ -1986,7 +1986,8 @@ COPY = {
                 _(
                     "NewsBlur has a free plan for 64 sites and a 30 day Premium trial, then Premium at $36 a year "
                     "for 1,024 sites, Premium Archive at $99 a year for 4,096 sites and Premium Pro at $29 a month "
-                    "for 10,000 sites. The Old Reader offers 100 free feeds and a $30 a year Premium plan."
+                    "for 10,000 sites. The Old Reader's free plan follows 100 feeds, and its Premium "
+                    "plan follows 500, with no price listed on its site."
                 ),
             ),
             (

@@ -32,7 +32,7 @@ NewsBlur is an RSS reader for following many sites, with training to sort them. 
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/nouns/listen.svg)" aria-hidden="true"></span></span>
         <b><a href="{{ listen_url }}">{% trans "Listen and podcasts" %}</a></b>
-        <span>{% trans "Stories read aloud, with podcasts in the same player. Readwise Reader reads aloud but has no podcast feeds." %}</span>
+        <span>{% trans "Stories read aloud, with podcasts in the same player. Readwise Reader reads aloud, and turns podcasts into transcripts instead of playing them." %}</span>
     </li>
     <li>
         <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/piggy-bank-fill.svg)" aria-hidden="true"></span></span>
@@ -78,10 +78,10 @@ NewsBlur is an RSS reader for following many sites, with training to sort them. 
                 <tr><th scope="row"><a href="{{ ask_ai_url }}">{% trans "Ask AI about a story" %}</a></th><td>{% trans "Claude, GPT, Gemini or Grok, 100 a day on Archive and Pro" %}</td><td>{% trans "Ghostreader AI" %}</td></tr>
                 <tr><th scope="row"><a href="{{ briefing_url }}">{% trans "Daily briefing" %}</a></th><td>{% trans "Your top stories and keywords on a schedule, by email too, Archive and Pro" %}</td><td>{% trans "No" %}</td></tr>
                 <tr><th scope="row"><a href="{{ clustering_url }}">{% trans "Duplicate stories" %}</a></th><td>{% trans "Story Clustering groups them and can mark the copies read" %}</td><td>{% trans "No" %}</td></tr>
-                <tr><th scope="row"><a href="{{ listen_url }}">{% trans "Listen and podcasts" %}</a></th><td>{% trans "Read aloud in 21 languages on Archive and Pro, podcasts on every plan" %}</td><td>{% trans "Text to speech, no podcast feeds" %}</td></tr>
+                <tr><th scope="row"><a href="{{ listen_url }}">{% trans "Listen and podcasts" %}</a></th><td>{% trans "Read aloud in 21 languages on Archive and Pro, podcasts on every plan" %}</td><td>{% trans "Text to speech, and podcast transcripts without a player" %}</td></tr>
                 <tr><th scope="row"><a href="{{ web_feeds_url }}">{% trans "Sites without RSS" %}</a></th><td>{% trans "Web Feeds watches a site for new stories, Archive and Pro" %}</td><td>{% trans "Clips single pages, with no ongoing watching" %}</td></tr>
                 <tr><th scope="row"><a href="{{ discover_url }}">{% trans "Find and organize feeds with AI" %}</a></th><td>{% trans "Describe Feeds, and Reorganize with AI with a 30-day undo, Archive and Pro" %}</td><td>{% trans "No" %}</td></tr>
-                <tr><th scope="row"><a href="{{ mcp_url }}">{% trans "MCP server and CLI" %}</a></th><td>{% trans "28 tools for AI agents, Archive and Pro" %}</td><td>{% trans "No" %}</td></tr>
+                <tr><th scope="row"><a href="{{ mcp_url }}">{% trans "MCP server and CLI" %}</a></th><td>{% trans "28 tools for AI agents, Archive and Pro" %}</td><td>{% trans "Yes" %}</td></tr>
                 <tr><th scope="row"><a href="{{ search_url }}">{% trans "Full-text search" %}</a></th><td>{% trans "Premium and up" %}</td><td>{% trans "Yes" %}</td></tr>
                 <tr><th scope="row"><a href="{{ features_url }}#changes">{% trans "Track changes in a story" %}</a></th><td>{% trans "Every plan" %}</td><td>{% trans "No" %}</td></tr>
                 <tr><th scope="row"><a href="{{ newsletters_url }}">{% trans "Email newsletters" %}</a></th><td>{% trans "Your own address, every plan" %}</td><td>{% trans "Your own address" %}</td></tr>
@@ -103,7 +103,7 @@ NewsBlur is an RSS reader for following many sites, with training to sort them. 
             <thead><tr><th scope="col">{% trans "Plan" %}</th><th scope="col">NewsBlur</th><th scope="col">Readwise Reader</th></tr></thead>
             <tbody>
                 <tr><th scope="row">{% trans "Free" %}</th><td>{% trans "64 sites, and a 30 day Premium trial with no credit card" %}</td><td>{% trans "No free plan" %}</td></tr>
-                <tr><th scope="row">{% trans "Paid" %}</th><td>{% trans "Premium, $36 a year, 1,024 sites" %}</td><td>{% trans "$96 a year for full access" %}</td></tr>
+                <tr><th scope="row">{% trans "Paid" %}</th><td>{% trans "Premium, $36 a year, 1,024 sites" %}</td><td>{% trans "$96 a year, or $120 with Readwise highlights" %}</td></tr>
             </tbody>
         </table>
     </div>
