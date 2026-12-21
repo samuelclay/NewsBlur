@@ -696,16 +696,20 @@ body.NB-list-style-single.NB-density-compact:not(.NB-mobile) :is(#story_titles, 
     --st-card-rule: rgba(90, 70, 40, 0.16);
 }
 
-/* Story rows drawn inside a story (related stories) keep the story titles font, not the story's
- * own reading font, which css/reader/reader.css sets on #story_pane. */
-.NB-theme-feed-font-whitney #story_pane .NB-story-titles {
+/* story_titles.css: Story rows drawn inside a story (related stories) keep the story titles font,
+ * not the story's own reading font (css/reader/reader.css sets on #story_pane). NB-st-font-* also
+ * lets Desktop Split use its own ss_font independently of the Feed List / List feed_font. */
+.NB-theme-feed-font-whitney #story_pane .NB-story-titles,
+body.NB-st-font-whitney :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-grid):not(.NB-story-title-magazine) {
     font-family: 'Whitney SSm A', 'Whitney SSm B', "Lucida Grande", Verdana, "Helvetica Neue", Helvetica, sans-serif;
 }
 
-.NB-theme-feed-font-lucida #story_pane .NB-story-titles {
+.NB-theme-feed-font-lucida #story_pane .NB-story-titles,
+body.NB-st-font-lucida :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-grid):not(.NB-story-title-magazine) {
     font-family: "Lucida Grande", Verdana, "Helvetica Neue", Helvetica, sans-serif;
 }
 
-.NB-theme-feed-font-gotham #story_pane .NB-story-titles {
+.NB-theme-feed-font-gotham #story_pane .NB-story-titles,
+body.NB-st-font-gotham :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-grid):not(.NB-story-title-magazine) {
     font-family: 'Gotham Narrow A', 'Gotham Narrow B', "Helvetica Neue", Helvetica, sans-serif;
 }

@@ -72,6 +72,45 @@ final class Test_StoryTextLayoutCache: XCTestCase {
         XCTAssertLessThan(compact.measure().previewSize.height, twoLines.previewSize.height)
     }
 
+    func test_splitAndListAreasCacheLayoutsIndependently() {
+        let defaults = UserDefaults.standard
+        let keys = ["st_row", "st_title", "ss_row", "ss_title",
+                    ReaderAppearance.titleSpacingKey, ReaderAppearance.splitSpacingKey]
+        let saved = Dictionary(uniqueKeysWithValues: keys.compactMap { k in defaults.object(forKey: k).map { (k, $0) } })
+        defer {
+            ReaderAppearance.activeTitlesAreaOverride = nil
+            for key in keys {
+                if let value = saved[key] { defaults.set(value, forKey: key) } else { defaults.removeObject(forKey: key) }
+            }
+        }
+        keys.forEach { defaults.removeObject(forKey: $0) }
+
+        ReaderAppearance.set("standard", for: "st_row")
+        ReaderAppearance.set("comfortable", for: ReaderAppearance.titleSpacingKey)
+        ReaderAppearance.set("standard", for: "ss_row")
+        ReaderAppearance.set("comfortable", for: ReaderAppearance.splitSpacingKey)
+
+        let cache = StoryTextLayoutCache()
+        ReaderAppearance.activeTitlesAreaOverride = .titles
+        let listReq = request(textSize: 1)
+        cache.cacheLayout(listReq.measure(), for: listReq)
+
+        // Switching to Split must never hit List's cached entry even when baseline settings match.
+        ReaderAppearance.activeTitlesAreaOverride = .split
+        XCTAssertNil(cache.cachedLayout(for: request(textSize: 1)),
+                     "Split area request must not reuse a cached List entry")
+
+        // Split compact spacing shrinks Split's measured preview without affecting List's cached measurement.
+        ReaderAppearance.set("compact", for: ReaderAppearance.splitSpacingKey)
+        let splitCompact = request(textSize: 1)
+        cache.cacheLayout(splitCompact.measure(), for: splitCompact)
+        XCTAssertLessThan(splitCompact.measure().previewSize.height, listReq.measure().previewSize.height)
+
+        ReaderAppearance.activeTitlesAreaOverride = .titles
+        XCTAssertNotNil(cache.cachedLayout(for: request(textSize: 1)),
+                        "List cached layout must stay intact after Split changes")
+    }
+
     func test_mutableInputsAreSnapshottedBeforeWorkerMeasurement() {
         let title = NSMutableString(string: "A short title")
         let paragraph = NSMutableParagraphStyle()

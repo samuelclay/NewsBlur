@@ -654,7 +654,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
 }
 
 - (void)updateTextSize {
-    NSString *textSizePref = [ReaderAppearance choiceForKey:ReaderAppearance.previewTextKey];
+    NSString *textSizePref = [ReaderAppearance linearChoiceForKey:ReaderAppearance.previewTextKey];
     
     if ([textSizePref isEqualToString:@"short"]) {
         self.textSize = FeedDetailTextSizeShort;
@@ -741,7 +741,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     }
     
     [self updateTextSize];
-    self.showImagePreview = ![[ReaderAppearance choiceForKey:ReaderAppearance.previewImageKey] isEqualToString:@"none"];
+    self.showImagePreview = ![[ReaderAppearance linearChoiceForKey:ReaderAppearance.previewImageKey] isEqualToString:@"none"];
     
     appDelegate.fontDescriptorTitleSize = nil;
     [self clearStoryRenderCaches];
@@ -812,7 +812,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
 
 - (void)reloadWithSizing {
     [self updateTextSize];
-    self.showImagePreview = ![[ReaderAppearance choiceForKey:ReaderAppearance.previewImageKey] isEqualToString:@"none"];
+    self.showImagePreview = ![[ReaderAppearance linearChoiceForKey:ReaderAppearance.previewImageKey] isEqualToString:@"none"];
     
     appDelegate.fontDescriptorTitleSize = nil;
     [self clearStoryRenderCaches];
@@ -1049,10 +1049,10 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     return @{
         @"width": @(CGRectGetWidth(self.storyTitlesTable.bounds)),
         @"short_titles": @([self isShortTitles]),
-        @"text_size": [ReaderAppearance choiceForKey:ReaderAppearance.previewTextKey] ?: @"",
-        @"image_size": [ReaderAppearance choiceForKey:ReaderAppearance.previewImageKey] ?: @"",
-        @"spacing": [ReaderAppearance choiceForKey:ReaderAppearance.titleSpacingKey],
-        @"font_size": [ReaderAppearance choiceForKey:ReaderAppearance.titleFontSizeKey],
+        @"text_size": [ReaderAppearance linearChoiceForKey:ReaderAppearance.previewTextKey] ?: @"",
+        @"image_size": [ReaderAppearance linearChoiceForKey:ReaderAppearance.previewImageKey] ?: @"",
+        @"spacing": [ReaderAppearance linearChoiceForKey:ReaderAppearance.titleSpacingKey],
+        @"font_size": [ReaderAppearance linearChoiceForKey:ReaderAppearance.titleFontSizeKey],
         @"style": [ReaderAppearance storyLayoutSignature],
         @"system_font_size": @([preferences boolForKey:@"use_system_font_size"]),
         @"content_size": self.traitCollection.preferredContentSizeCategory ?: @"",
@@ -1379,7 +1379,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     [self updateTextSize];
     
     NSUserDefaults *userPreferences = [NSUserDefaults standardUserDefaults];
-    self.showImagePreview = ![[ReaderAppearance choiceForKey:ReaderAppearance.previewImageKey] isEqualToString:@"none"];
+    self.showImagePreview = ![[ReaderAppearance linearChoiceForKey:ReaderAppearance.previewImageKey] isEqualToString:@"none"];
     [self applyStoryRowLayoutToTable];
     
     if (storiesCollection.activeFeed == nil && storiesCollection.activeFolder == nil) {
@@ -4780,7 +4780,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
 }
 
 - (void)prefetchStoryImagesForRows:(NSArray<NSIndexPath *> *)indexPaths {
-    if ([[ReaderAppearance choiceForKey:ReaderAppearance.previewImageKey] isEqualToString:@"none"]) {
+    if ([[ReaderAppearance linearChoiceForKey:ReaderAppearance.previewImageKey] isEqualToString:@"none"]) {
         [self.storyThumbnailPrefetcher cancelAll];
         return;
     }
@@ -4860,7 +4860,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     // FeedDetailObjCViewController.m matches FeedDetailTableCell.m: only a byline above the title pads the top.
     CGFloat riverPadding = [ReaderAppearance storyRowTopPaddingWithRiver:river comfortMargin:comfortMargin];
     UIFontDescriptor *fontDescriptor = [self fontDescriptorUsingPreferredSize:UIFontTextStyleCaption1];
-    NSString *rawStyle = [ReaderAppearance choiceForKey:ReaderAppearance.previewImageKey] ?: @"";
+    NSString *rawStyle = [ReaderAppearance linearChoiceForKey:ReaderAppearance.previewImageKey] ?: @"";
     CGFloat boundsWidth = CGRectGetWidth(tableView.bounds);
     NSMutableParagraphStyle *paragraphStyle = [[NSMutableParagraphStyle defaultParagraphStyle] mutableCopy];
     paragraphStyle.lineBreakMode = NSLineBreakByWordWrapping;
@@ -5190,7 +5190,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     cell.siteDomain = usesRowLayout ? [StoryRowLayout domainForFeed:feed] : nil;
     cell.storyIndex = location + 1;
     // The same test fittedHeightForStory makes, so the row is drawn with the image its height allowed for.
-    NSString *rowImageStyle = [ReaderAppearance choiceForKey:ReaderAppearance.previewImageKey];
+    NSString *rowImageStyle = [ReaderAppearance linearChoiceForKey:ReaderAppearance.previewImageKey];
     cell.expectsImage = usesRowLayout && rowImageStyle.length && ![rowImageStyle isEqualToString:@"none"] &&
         [self storyIsExpectedToShowImage:story];
     
@@ -5670,6 +5670,9 @@ leadingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath {
         }
         
         [self loadStoryAtRow:location];
+        if (!self.isPhoneOrCompact && isGridView) {
+            [self changeActiveFeedDetailRow];
+        }
         BOOL shouldRefreshStoryTitlesSidebar = [StorySelectionSidebarRefreshDecision shouldRefreshStoryTitlesSidebarWithIsPhoneOrCompact:self.isPhoneOrCompact
                                                                                                              usesNativeFullscreenSidebar:appDelegate.detailViewController.isUsingNativeFullscreenSidebar
                                                                                                                                presentation:appDelegate.detailViewController.fullscreenSidebarPresentation];
@@ -5782,7 +5785,7 @@ leadingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath {
     CGFloat boundsWidth = CGRectGetWidth(tableView.bounds);
     if (boundsWidth <= 0 || storiesCollection.isDailyBriefing) return 0;
 
-    NSString *imageStyle = [ReaderAppearance choiceForKey:ReaderAppearance.previewImageKey] ?: @"";
+    NSString *imageStyle = [ReaderAppearance linearChoiceForKey:ReaderAppearance.previewImageKey] ?: @"";
     BOOL showsImages = imageStyle.length && ![imageStyle isEqualToString:@"none"];
     // FeedDetailObjCViewController.m: whether the story shows an image at all, and whether that image sits beside
     // the text. A row layout (StoryRowLayout.swift) can put it under the text, across the row's top or behind it,
@@ -5885,9 +5888,9 @@ leadingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath {
     return [NSString stringWithFormat:@"%@|%.0f|%@|%ld|%@|%@|%.1f|%d",
             layoutMode,
             CGRectGetWidth(tableView.bounds),
-            [ReaderAppearance choiceForKey:ReaderAppearance.previewImageKey] ?: @"",
+            [ReaderAppearance linearChoiceForKey:ReaderAppearance.previewImageKey] ?: @"",
             (long)self.textSize,
-            [ReaderAppearance choiceForKey:ReaderAppearance.titleSpacingKey] ?: @"default",
+            [ReaderAppearance linearChoiceForKey:ReaderAppearance.titleSpacingKey] ?: @"default",
             [ReaderAppearance storyLayoutSignature],
             fontDescriptor.pointSize,
             [self isShortTitles]];

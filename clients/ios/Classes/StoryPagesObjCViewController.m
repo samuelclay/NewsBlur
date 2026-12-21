@@ -1727,6 +1727,11 @@
     return [[[NSUserDefaults standardUserDefaults] objectForKey:@"scroll_stories_horizontally"] boolValue];
 }
 
+- (BOOL)isInlineGridStoryPager {
+    // StoryPagesObjCViewController.m identifies inline iPad List/Magazine/Grid stories hosted inside FeedDetailGridView.
+    return !self.isPhoneOrCompact && appDelegate.detailViewController.storyTitlesInGridView;
+}
+
 - (void)finishRetainingDuoSourceArticle {
     if (!self.retainsDuoSourceArticle) return;
     self.retainsDuoSourceArticle = NO;
@@ -1761,9 +1766,12 @@
     }
     appDelegate.detailViewController.navigationItem.titleView = nil;
 
-    currentPage.webView.scrollView.scrollEnabled = YES;
-    nextPage.webView.scrollView.scrollEnabled = YES;
-    previousPage.webView.scrollView.scrollEnabled = YES;
+    BOOL allowsArticleScrolling = appDelegate.detailViewController.isPhoneOrCompact ||
+        !appDelegate.detailViewController.storyTitlesInGridView;
+    currentPage.webView.scrollView.scrollEnabled = allowsArticleScrolling;
+    nextPage.webView.scrollView.scrollEnabled = allowsArticleScrolling;
+    previousPage.webView.scrollView.scrollEnabled = allowsArticleScrolling;
+    self.scrollView.scrollEnabled = allowsArticleScrolling || self.isHorizontal;
 
     currentPage.activeStory = nil;
     nextPage.activeStory = nil;
@@ -2334,7 +2342,11 @@
 	
     NSInteger storyCount = [appDelegate.storiesCollection.activeFeedStoryLocations count];
     if (storyCount == 0 || lowerNumber > storyCount) return;
-    
+
+    BOOL isInlineGrid = self.isInlineGridStoryPager;
+    BOOL holdInlineCommit = isInlineGrid &&
+        (self.isDraggingScrollview || self.scrollView.dragging || self.scrollView.decelerating || self.scrollingToPage >= 0);
+
 //    NSLog(@"Did Scroll: %@ = %@ (%@/%@/%@)", @(fractionalPage), @(lowerNumber), @(previousPage.pageIndex), @(currentPage.pageIndex), @(nextPage.pageIndex));
 	if (lowerNumber == currentPage.pageIndex) {
 		if (upperNumber != nextPage.pageIndex) {
@@ -2351,7 +2363,7 @@
 //            NSLog(@"Prev was %d, now %d (B)", previousPage.pageIndex, previousNumber);
 			[self applyNewIndex:lowerNumber pageController:previousPage];
 		}
-	} else {
+	} else if (!holdInlineCommit) {
         // Going forwards
 		if (lowerNumber == nextPage.pageIndex) {
 //            NSLog(@"Prev was %d, now %d (C1)", previousPage.pageIndex, previousNumber);
@@ -2371,7 +2383,13 @@
 			[self applyNewIndex:previousNumber pageController:previousPage];
 		}
 	}
-    
+
+    if (isInlineGrid) {
+        // StoryPagesObjCViewController.m holds inline List/Magazine/Grid commits until scroll settles so
+        // StoryCache, StoryHeaderView, and StoryView height never snap at the 50% midpoint.
+        return;
+    }
+
 //    if (self.isDraggingScrollview) {
         [self setStoryFromScroll];
 //    }
@@ -2476,19 +2494,34 @@
     [self setWebViewsScrollEnabled:YES];
     if (self.storySelectionTransitionHost) return;
     [self lockScrollViewToNearestPage];
-    if (appDelegate.feedDetailViewController.suppressMarkAsRead) {
-        return;
-    }
     CGSize size = self.scrollView.bounds.size;
     CGPoint offset = self.scrollView.contentOffset;
     CGFloat pageAmount = self.isHorizontal ? size.width : size.height;
     NSInteger nearestNumber = [self clampedPageIndexForOffset:(self.isHorizontal ? offset.x : offset.y)
                                                   pageAmount:pageAmount];
+    BOOL isInlineGrid = self.isInlineGridStoryPager;
+    BOOL inlinePageChanged = isInlineGrid && nearestNumber != currentPage.pageIndex;
+    if (appDelegate.feedDetailViewController.suppressMarkAsRead && !inlinePageChanged) {
+        return;
+    }
+    if (isInlineGrid && nearestNumber == currentPage.pageIndex) {
+        // StoryPagesObjCViewController.m cancels an inline peek that bounced back without committing.
+        self.scrollingToPage = -1;
+        [self revealTraversalControls];
+        return;
+    }
     if (self.isHorizontal && peekMoved && peekPage == currentPage &&
         peekIndex == currentPage.pageIndex && nearestNumber == peekIndex) {
         self.scrollingToPage = -1;
         [self revealTraversalControls];
         return;
+    }
+    if (inlinePageChanged) {
+        if (nearestNumber > currentPage.pageIndex && nextPage.pageIndex != nearestNumber) {
+            [self applyNewIndex:nearestNumber pageController:nextPage];
+        } else if (nearestNumber < currentPage.pageIndex && previousPage.pageIndex != nearestNumber) {
+            [self applyNewIndex:nearestNumber pageController:previousPage];
+        }
     }
     self.scrollingToPage = nearestNumber;
     [self setStoryFromScroll];
@@ -2598,7 +2631,9 @@
                       ofObject:(id)object
                         change:(NSDictionary *)change
                        context:(void *)context {
-    if (self.retainsDuoSourceArticle || self.isRepositioningFirstPage || self.storySelectionTransitionHost || [self hasPendingPagerViewportChange]) return;
+    // StoryPagesObjCViewController.m skips midpoint KVO row updates for inline List/Magazine/Grid stories
+    // so selection commits once when the swipe settles in scrollViewDidEndScrollingAnimation:.
+    if (self.isInlineGridStoryPager || self.retainsDuoSourceArticle || self.isRepositioningFirstPage || self.storySelectionTransitionHost || [self hasPendingPagerViewportChange]) return;
     if (!self.isPhoneOrCompact &&
         [keyPath isEqual:@"contentOffset"] &&
         self.isDraggingScrollview) {
@@ -2620,6 +2655,10 @@
 }
 
 - (void)animateIntoPlace:(BOOL)animated {
+    if (!self.isPhoneOrCompact && appDelegate.detailViewController.storyTitlesInGridView) {
+        self.isAnimatedIntoPlace = YES;
+        return;
+    }
     // Move view into position if no story is selected yet
     if (!self.isPhoneOrCompact &&
         !self.isAnimatedIntoPlace) {
@@ -2814,6 +2853,10 @@
 }
 
 - (BOOL)shouldOpenReaderImmediately {
+    // StoryPagesObjCViewController.m opens inline iPad List/Magazine/Grid stories in place instead of staging a split-pane slide.
+    if (!self.isPhoneOrCompact && appDelegate.detailViewController.storyTitlesInGridView) {
+        return YES;
+    }
     UIViewController *visible = appDelegate.feedsNavigationController.visibleViewController;
     return self.isPhoneOrCompact ?
         (visible != nil && visible != appDelegate.detailViewController && visible != self) :
@@ -2870,7 +2913,8 @@
         [self cancelPendingStoryPresentation];
         return;
     }
-    BOOL animateSelection = !self.retainsDuoSourceArticle && !openImmediately && animated && !redrawCover && !self.isPhoneOrCompact && !ReaderMotion.reduceMotion &&
+    BOOL isInlineGridReader = !self.isPhoneOrCompact && appDelegate.detailViewController.storyTitlesInGridView;
+    BOOL animateSelection = !isInlineGridReader && !self.retainsDuoSourceArticle && !openImmediately && animated && !redrawCover && !self.isPhoneOrCompact && !ReaderMotion.reduceMotion &&
         self.view.window && currentPage.hasStory && !currentPage.webView.hidden &&
         !self.isDraggingScrollview && !self.scrollView.dragging && !self.scrollView.decelerating &&
         currentPage.pageIndex >= 0 && ![currentPage.activeStoryId isEqualToString:hash];
@@ -3216,10 +3260,17 @@
                                         axisInset:axisInset];
     }
     
+    BOOL isInlineGrid = self.isInlineGridStoryPager;
+    BOOL isAdjacent = currentPage.pageIndex >= 0 && labs(pageIndex - currentPage.pageIndex) == 1;
+    BOOL shouldAnimateScroll = animated && self.currentPage.pageIndex > -2 && (!isInlineGrid || isAdjacent);
+
     self.scrollingToPage = pageIndex;
     BOOL shouldImmediatelyRealignPages = [StoryPageChangeDecision shouldImmediatelyRealignPagesWithCurrentPageIndex:currentPage.pageIndex
                                                                                                       targetPageIndex:pageIndex
-                                                                                                             animated:animated];
+                                                                                                             animated:(isInlineGrid ? shouldAnimateScroll : animated)];
+    if (isInlineGrid && shouldAnimateScroll) {
+        shouldImmediatelyRealignPages = NO;
+    }
     
     if (pageIndex >= 0) {
         [self.currentPage hideNoStoryMessage];
@@ -3232,14 +3283,31 @@
         [self applyNewIndex:pageIndex pageController:currentPage];
         if (shouldImmediatelyRealignPages) {
             [self immediatelyRealignPagesForPageIndex:pageIndex];
+            if (isInlineGrid) {
+                self.scrollingToPage = -1;
+            }
         } else {
             [self setStoryFromScroll];
         }
     } else {
-        [self.scrollView scrollRectToVisible:frame animated:animated && self.currentPage.pageIndex > -2];
+        if (isInlineGrid && shouldAnimateScroll) {
+            // StoryPagesObjCViewController.m ensures the adjacent inline page is loaded and notifies
+            // FeedDetailGridView to glide StoryView to the top in parallel with the horizontal slide.
+            if (pageIndex == currentPage.pageIndex + 1 && nextPage.pageIndex != pageIndex) {
+                [self applyNewIndex:pageIndex pageController:nextPage];
+            } else if (pageIndex == currentPage.pageIndex - 1 && previousPage.pageIndex != pageIndex) {
+                [self applyNewIndex:pageIndex pageController:previousPage];
+            }
+            [[NSNotificationCenter defaultCenter] postNotificationName:@"StoryDetailInlineWillAdvance"
+                                                                object:self];
+        }
+        [self.scrollView scrollRectToVisible:frame animated:shouldAnimateScroll];
         if (shouldImmediatelyRealignPages) {
             [self immediatelyRealignPagesForPageIndex:pageIndex];
-        } else if (!animated) {
+            if (isInlineGrid) {
+                self.scrollingToPage = -1;
+            }
+        } else if (!shouldAnimateScroll) {
             [self setStoryFromScroll];
         }
     }
@@ -3294,6 +3362,11 @@
         if (target != NSNotFound) [self changePage:target animated:YES];
         return;
     }
+    if (self.isInlineGridStoryPager && self.scrollingToPage >= 0) {
+        // StoryPagesObjCViewController.m advances relative to an in-flight inline slide so rapid double-taps chain N -> N+1 -> N+2.
+        [self changePage:self.scrollingToPage + 1 animated:YES];
+        return;
+    }
     if (nextPage.pageIndex < 0 && currentPage.pageIndex < 0) {
         // just displaying a placeholder - display the first story instead
         [self changePage:0 animated:YES];
@@ -3313,6 +3386,11 @@
     if ([appDelegate.feedDetailViewController hasRetainedFirstPageStory]) {
         NSInteger target = [appDelegate.feedDetailViewController consumeRetainedFirstPageStoryInDirection:-1];
         if (target != NSNotFound) [self changePage:target animated:YES];
+        return;
+    }
+    if (self.isInlineGridStoryPager && self.scrollingToPage >= 0) {
+        // StoryPagesObjCViewController.m steps back relative to an in-flight inline slide for rapid double-taps.
+        [self changePage:MAX(0, self.scrollingToPage - 1) animated:YES];
         return;
     }
     if (previousPage.pageIndex < 0) {

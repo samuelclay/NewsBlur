@@ -13,23 +13,24 @@ import WidgetKit
 import Foundation
 
 /// One of the reader screens (or story title view modes) a reader can style.
-/// Raw values 0, 1, 2 stay fixed for ObjC callers and saved identifiers; magazine and grid append at 3 and 4.
+/// Raw values 0, 1, 2 stay fixed for ObjC callers and saved identifiers; magazine, grid, and split append at 3, 4, and 5.
 @objc enum ReaderAppearanceArea: Int, CaseIterable {
     case feeds = 0
     case titles = 1
     case detail = 2
     case magazine = 3
     case grid = 4
+    case split = 5
 
     /// The three top-level tabs shown in ReaderAppearanceView.swift so narrow phone headers never overflow.
     static let topLevelAreas: [ReaderAppearanceArea] = [.feeds, .titles, .detail]
 
-    /// True for List/Split (`titles`), Magazine (`magazine`), and Grid (`grid`).
+    /// True for Split (`split`), List (`titles`), Magazine (`magazine`), and Grid (`grid`).
     var isStoryTitles: Bool {
-        self == .titles || self == .magazine || self == .grid
+        self == .titles || self == .split || self == .magazine || self == .grid
     }
 
-    /// Maps `.magazine` and `.grid` into the highlighted `Story titles` top-level tab.
+    /// Maps `.split`, `.magazine`, and `.grid` into the highlighted `Story titles` top-level tab.
     var topLevelArea: ReaderAppearanceArea {
         isStoryTitles ? .titles : self
     }
@@ -37,7 +38,7 @@ import Foundation
     var title: String {
         switch self {
         case .feeds: return NBLocalization.text("Feeds")
-        case .titles, .magazine, .grid: return NBLocalization.text("Story titles")
+        case .titles, .split, .magazine, .grid: return NBLocalization.text("Story titles")
         case .detail: return NBLocalization.text("Story")
         }
     }
@@ -318,9 +319,14 @@ class ReaderAppearance: NSObject {
     static let previewImageKey = "story_list_preview_images_size"
     static let feedFontSizeKey = "feed_list_font_size"
     static let feedSpacingKey = "feed_list_spacing"
-    /// Story titles have their own size and spacing. Until a reader sets them they follow the feed list's.
+    /// Story titles (List) have their own size and spacing. Until a reader sets them they follow the feed list's.
     static let titleFontSizeKey = "story_list_font_size"
     static let titleSpacingKey = "story_list_spacing"
+    /// Story titles (Split) have completely independent keys from List (`.titles`) on iPad & macOS Catalyst.
+    static let splitPreviewTextKey = "ss_preview_text"
+    static let splitPreviewImageKey = "ss_preview_images"
+    static let splitFontSizeKey = "ss_font_size"
+    static let splitSpacingKey = "ss_spacing"
     static let storyFontKey = "fontStyle"
     static let storyFontSizeKey = "story_font_size"
     static let storyLineSpacingKey = "story_line_spacing"
@@ -328,6 +334,7 @@ class ReaderAppearance: NSObject {
     private static let weightKeys: Set<String> = [
         "fl_sweight", "fl_fweight", "fl_cweight",
         "st_title", "st_mweight", "st_pweight",
+        "ss_title", "ss_mweight", "ss_pweight",
         "sd_tweight", "sd_mweight", "sd_gweight",
         "sg_title", "sm_title",
     ]
@@ -341,13 +348,21 @@ class ReaderAppearance: NSObject {
         "fl_fsize": "m", "fl_fcolor": "gray", "fl_fweight": "medium",
         "fl_csize": "m", "fl_ccolor": "black", "fl_cweight": "bold",
         feedSpacingKey: "comfortable",
-        // Story titles (Split/List)
+        // Story titles (List — st_*)
         "st_row": "standard", "st_variant": "default",
         "st_title": "bold", "st_size": "m", "st_color": "black",
         "st_place": "below", "st_meta": "site", "st_siteicon": "on", "st_site": "on", "st_author": "on",
         "st_time": "on", "st_dot": "on", "st_msize": "m", "st_mcolor": "light", "st_mweight": "regular",
         "st_psize": "s", "st_pcolor": "gray", "st_pweight": "regular", "st_image": "tall", "st_bar": "inset",
         "st_read": "dim",
+        // Story titles (Split — ss_*, completely independent from List)
+        "ss_row": "standard", "ss_variant": "default",
+        "ss_title": "bold", "ss_size": "m", "ss_color": "black",
+        "ss_place": "below", "ss_meta": "site", "ss_siteicon": "on", "ss_site": "on", "ss_author": "on",
+        "ss_time": "on", "ss_dot": "on", "ss_msize": "m", "ss_mcolor": "light", "ss_mweight": "regular",
+        "ss_psize": "s", "ss_pcolor": "gray", "ss_pweight": "regular", "ss_image": "tall", "ss_bar": "inset",
+        "ss_read": "dim",
+        splitPreviewTextKey: "medium", splitPreviewImageKey: "small_right", splitSpacingKey: "comfortable",
         // Story detail
         "sd_header": "standard", "sd_variant": "default", "sd_spacing": "comfortable", "sd_tint": "none",
         "sd_tsize": "m", "sd_tcolor": "black", "sd_tweight": "bold",
@@ -380,28 +395,31 @@ class ReaderAppearance: NSObject {
     private static let presetExcludedKeys: Set<String> = [
         "sg_cols", "sg_height", "sm_width", "sd_sticky",
         "sd_actions", "sd_actionsize", "sd_actionrest", "sd_labels",
-        feedFontSizeKey, titleFontSizeKey, storyFontKey, storyFontSizeKey, storyLineSpacingKey,
+        feedFontSizeKey, titleFontSizeKey, splitFontSizeKey, storyFontKey, storyFontSizeKey, storyLineSpacingKey,
     ]
 
-    /// Legacy retired style IDs mapped onto their canonical (style, variant) pair across all five areas.
+    private static let linearLegacyStyleAliases: [String: (style: String, variant: String)] = [
+        "front": ("gazette", "front-page"),
+        "banner": ("card", "banner"),
+        "minimal": ("wire", "default"),
+        "reader": ("standard", "default"),
+        "quiet": ("standard", "default"),
+        "headline": ("standard", "default"),
+        "magazine": ("standard", "default"),
+        "large": ("standard", "default"),
+        "soft": ("standard", "default"),
+        "compact": ("standard", "default"),
+    ]
+
+    /// Legacy retired style IDs mapped onto their canonical (style, variant) pair across all six areas.
     private static let legacyStyleAliases: [ReaderAppearanceArea: [String: (style: String, variant: String)]] = [
         .feeds: [
             "airy": ("standard", "default"),
             "rounded": ("standard", "round"),
             "quiet": ("standard", "plain"),
         ],
-        .titles: [
-            "front": ("gazette", "front-page"),
-            "banner": ("card", "banner"),
-            "minimal": ("wire", "default"),
-            "reader": ("standard", "default"),
-            "quiet": ("standard", "default"),
-            "headline": ("standard", "default"),
-            "magazine": ("standard", "default"),
-            "large": ("standard", "default"),
-            "soft": ("standard", "default"),
-            "compact": ("standard", "default"),
-        ],
+        .titles: linearLegacyStyleAliases,
+        .split: linearLegacyStyleAliases,
         .magazine: [
             "showcase": ("standard", "top-hero"),
             "sunday": ("broadsheet", "sunday"),
@@ -425,17 +443,136 @@ class ReaderAppearance: NSObject {
         ],
     ]
 
-    /// Resolves which story title area (`.titles`, `.magazine`, or `.grid`) matches the active feed's layout.
-    @MainActor @objc static var activeTitlesArea: ReaderAppearanceArea {
-        guard let detail = NewsBlurAppDelegate.shared?.detailViewController,
-              !detail.storyTitlesInDashboard else {
+    /// Optional test override for `activeTitlesArea` / `activeLinearArea` (avoids needing a full UIKit split stack).
+    static var activeTitlesAreaOverride: ReaderAppearanceArea? {
+        get {
+            cacheLock.lock()
+            defer { cacheLock.unlock() }
+            return _activeTitlesAreaOverride
+        }
+        set {
+            cacheLock.lock()
+            _activeTitlesAreaOverride = newValue
+            cacheGeneration &+= 1
+            cachedValues.removeAll(keepingCapacity: true)
+            cachedFonts.removeAll(keepingCapacity: true)
+            cacheLock.unlock()
+        }
+    }
+
+    @MainActor static func liveActiveTitlesArea(detail: DetailViewController?) -> ReaderAppearanceArea {
+        guard let detail, !detail.storyTitlesInDashboard else {
             return .titles
         }
         switch detail.layout {
         case .grid: return .grid
         case .magazine: return .magazine
-        default: return .titles
+        case .list: return .titles
+        case .left, .top, .bottom:
+            return (detail.isPhone && detail.isPhoneOrCompact) ? .titles : .split
         }
+    }
+
+    @MainActor private static func liveActiveTitlesArea() -> ReaderAppearanceArea {
+        liveActiveTitlesArea(detail: NewsBlurAppDelegate.shared?.detailViewController)
+    }
+
+    /// Resolves which story title area (`.split`, `.titles`, `.magazine`, or `.grid`) matches the active feed's layout.
+    /// Compact iPhone always resolves linear layouts to `.titles` (List).
+    @MainActor @objc static var activeTitlesArea: ReaderAppearanceArea {
+        cacheLock.lock()
+        let overrideArea = _activeTitlesAreaOverride
+        cacheLock.unlock()
+        if let overrideArea {
+            return overrideArea
+        }
+        let live = liveActiveTitlesArea()
+        cacheLock.lock()
+        _cachedActiveTitlesArea = live
+        cacheLock.unlock()
+        return live
+    }
+
+    /// Thread-safe active story title area for rendering and layout measurement.
+    static var activeTitlesAreaThreadSafe: ReaderAppearanceArea {
+        cacheLock.lock()
+        let overrideArea = _activeTitlesAreaOverride
+        let cached = _cachedActiveTitlesArea
+        cacheLock.unlock()
+        if let overrideArea {
+            return overrideArea
+        }
+        if Thread.isMainThread {
+            let live = MainActor.assumeIsolated { liveActiveTitlesArea() }
+            cacheLock.lock()
+            _cachedActiveTitlesArea = live
+            cacheLock.unlock()
+            return live
+        }
+        return cached
+    }
+
+    /// Refreshes the cached active titles area from `DetailViewController` (called on layout transitions).
+    @MainActor @objc static func syncActiveTitlesArea() {
+        let live = liveActiveTitlesArea()
+        cacheLock.lock()
+        _cachedActiveTitlesArea = live
+        cacheLock.unlock()
+    }
+
+    /// Active linear story-list area: `.split` for iPad / macOS Catalyst Split view (`.left`, `.top`, `.bottom`),
+    /// and `.titles` for iPad / macOS List view, Dashboard, and compact iPhone.
+    @objc static var activeLinearArea: ReaderAppearanceArea {
+        activeTitlesAreaThreadSafe == .split ? .split : .titles
+    }
+
+    /// Maps a canonical List (`.titles`) key onto the corresponding key for `area` (`.split` vs `.titles`).
+    @objc(linearKeyForKey:area:)
+    static func linearKey(_ key: String, for area: ReaderAppearanceArea) -> String {
+        guard area == .split else { return key }
+        switch key {
+        case previewTextKey: return splitPreviewTextKey
+        case previewImageKey: return splitPreviewImageKey
+        case titleSpacingKey: return splitSpacingKey
+        case titleFontSizeKey: return splitFontSizeKey
+        case "st_image_tier": return "ss_image_tier"
+        case "st_show": return "ss_show"
+        default:
+            if key.hasPrefix("st_") {
+                return "ss_" + key.dropFirst(3)
+            }
+            return key
+        }
+    }
+
+    /// Maps a canonical List (`.titles`) key onto the active linear area's key (`ss_*` in Split, `st_*` in List).
+    @objc(activeLinearKeyForKey:)
+    static func activeLinearKey(_ key: String) -> String {
+        linearKey(key, for: activeLinearArea)
+    }
+
+    /// Reads a List/Split preference for the active linear area (`.split` in Split view, `.titles` in List / compact iPhone).
+    @objc(linearChoiceForKey:)
+    static func linearValue(_ key: String) -> String {
+        value(activeLinearKey(key))
+    }
+
+    /// Reads a List/Split preference explicitly for `area` (`.split` or `.titles`).
+    @objc(choiceForKey:area:)
+    static func value(_ key: String, area: ReaderAppearanceArea) -> String {
+        value(linearKey(key, for: area))
+    }
+
+    /// Returns whether a List/Split toggle key is on (`!= "off"`) for the active linear area.
+    @objc(isLinearOn:)
+    static func isLinearOn(_ key: String) -> Bool {
+        isOn(activeLinearKey(key))
+    }
+
+    /// Returns whether a List/Split preference equals `expected` for the active linear area.
+    @objc(isLinear:equalTo:)
+    static func isLinearValue(_ key: String, _ expected: String) -> Bool {
+        isValue(activeLinearKey(key), expected)
     }
 
     /// Maps any story-titles area to `activeTitlesArea` while leaving `.feeds` and `.detail` untouched.
@@ -447,6 +584,7 @@ class ReaderAppearance: NSObject {
     private static let inherited: [String: String] = [
         titleFontSizeKey: feedFontSizeKey,
         titleSpacingKey: feedSpacingKey,
+        splitFontSizeKey: feedFontSizeKey,
     ]
 
     private static var defaults: UserDefaults { UserDefaults.standard }
@@ -458,6 +596,8 @@ class ReaderAppearance: NSObject {
     private static var cachedPinnedKeysMap: [String: Set<String>]?
     private static var _activeScopeOverride: ReaderAppearanceScope?
     private static var _cachedActiveScope: ReaderAppearanceScope?
+    private static var _activeTitlesAreaOverride: ReaderAppearanceArea?
+    private static var _cachedActiveTitlesArea: ReaderAppearanceArea = .titles
     private static var _lastNotifiedScope: ReaderAppearanceScope?
     private static var _lastNotifiedEffectiveStyleSignature: String?
     private static var _scopeNotificationScheduled = false
@@ -519,7 +659,7 @@ class ReaderAppearance: NSObject {
     }
 
     private static func effectiveStyleSignature() -> String {
-        let areas: [ReaderAppearanceArea] = [.titles, .magazine, .grid, .detail]
+        let areas: [ReaderAppearanceArea] = [.split, .titles, .magazine, .grid, .detail]
         return areas.map { area in
             if let ov = styleOverride(for: area) {
                 return "\(area.rawValue):\(ov.style.name):\(ov.variant.id)"
@@ -680,6 +820,8 @@ class ReaderAppearance: NSObject {
         cacheLock.lock()
         _activeScopeOverride = nil
         _cachedActiveScope = nil
+        _activeTitlesAreaOverride = nil
+        _cachedActiveTitlesArea = .titles
         _lastNotifiedScope = nil
         _lastNotifiedEffectiveStyleSignature = nil
         _scopeNotificationScheduled = false
@@ -944,6 +1086,7 @@ class ReaderAppearance: NSObject {
         let previous = cachedViewSettings()
         let groups: [(group: String, keys: [String])] = [
             ("layout", ["l"]),
+            ("style_split", ["sp", "spv"]),
             ("style_titles", ["st", "stv"]),
             ("style_magazine", ["sm", "smv"]),
             ("style_grid", ["sg", "sgv"]),
@@ -1104,6 +1247,11 @@ class ReaderAppearance: NSObject {
         switch area {
         case .feeds:
             return nil
+        case .split:
+            return StyleViewSettingSpec(styleShortKey: "sp", variantShortKey: "spv",
+                                        postStyleKey: "feed_style_split_setting",
+                                        postVariantKey: "feed_style_split_variant_setting",
+                                        clearType: "style_split")
         case .titles:
             return StyleViewSettingSpec(styleShortKey: "st", variantShortKey: "stv",
                                         postStyleKey: "feed_style_titles_setting",
@@ -1130,6 +1278,7 @@ class ReaderAppearance: NSObject {
     private static func areaStorageKey(_ area: ReaderAppearanceArea) -> String {
         switch area {
         case .feeds: return "feeds"
+        case .split: return "split"
         case .titles: return "titles"
         case .magazine: return "magazine"
         case .grid: return "grid"
@@ -1143,6 +1292,9 @@ class ReaderAppearance: NSObject {
         switch area {
         case .feeds:
             return []
+        case .split:
+            return ["ss_bar", "ss_place", "ss_meta", "ss_size", "ss_color",
+                    "ss_mcolor", "ss_msize", "ss_mweight", "ss_psize", "ss_pcolor", "ss_pweight"]
         case .titles:
             return ["st_bar", "st_place", "st_meta", "st_size", "st_color",
                     "st_mcolor", "st_msize", "st_mweight", "st_psize", "st_pcolor", "st_pweight"]
@@ -1158,6 +1310,7 @@ class ReaderAppearance: NSObject {
 
     private static func overridableArea(forKey key: String) -> ReaderAppearanceArea? {
         if presetExcludedKeys.contains(key) { return nil }
+        if key.hasPrefix("ss_") { return .split }
         if key.hasPrefix("st_") || key == previewTextKey || key == previewImageKey || key == titleSpacingKey {
             return .titles
         }
@@ -1373,6 +1526,7 @@ class ReaderAppearance: NSObject {
     private static func styleKey(for area: ReaderAppearanceArea) -> String {
         switch area {
         case .feeds: return "fl_list"
+        case .split: return "ss_row"
         case .titles: return "st_row"
         case .magazine: return "sm_layout"
         case .grid: return "sg_card"
@@ -1383,6 +1537,7 @@ class ReaderAppearance: NSObject {
     private static func variantKey(for area: ReaderAppearanceArea) -> String {
         switch area {
         case .feeds: return "fl_variant"
+        case .split: return "ss_variant"
         case .titles: return "st_variant"
         case .magazine: return "sm_variant"
         case .grid: return "sg_variant"
@@ -1393,6 +1548,7 @@ class ReaderAppearance: NSObject {
     private static func areaForStyleKey(_ key: String) -> ReaderAppearanceArea? {
         switch key {
         case "fl_list": return .feeds
+        case "ss_row": return .split
         case "st_row": return .titles
         case "sm_layout": return .magazine
         case "sg_card": return .grid
@@ -1404,6 +1560,7 @@ class ReaderAppearance: NSObject {
     private static func areaForVariantKey(_ key: String) -> ReaderAppearanceArea? {
         switch key {
         case "fl_variant": return .feeds
+        case "ss_variant": return .split
         case "st_variant": return .titles
         case "sm_variant": return .magazine
         case "sg_variant": return .grid
@@ -1482,7 +1639,10 @@ class ReaderAppearance: NSObject {
             return legacy
         }
         if let parent = inherited[key] {
-            return uncachedGlobalValue(parent)
+            let inheritedVal = uncachedGlobalValue(parent)
+            if !inheritedVal.isEmpty {
+                return inheritedVal
+            }
         }
         return defaultValues[key] ?? ""
     }
@@ -1559,6 +1719,11 @@ class ReaderAppearance: NSObject {
                                                   rawStyle: defaults.string(forKey: "st_row"),
                                                   rawVariant: defaults.string(forKey: "st_variant"))
             return resolved.variant.values["st_site"] ?? resolved.style.values["st_site"]
+        case "ss_site":
+            let resolved = resolveStyleAndVariant(area: .split,
+                                                  rawStyle: defaults.string(forKey: "ss_row"),
+                                                  rawVariant: defaults.string(forKey: "ss_variant"))
+            return resolved.variant.values["ss_site"] ?? resolved.style.values["ss_site"]
         case "sg_site":
             let resolved = resolveStyleAndVariant(area: .grid,
                                                   rawStyle: defaults.string(forKey: "sg_card"),
@@ -1638,15 +1803,76 @@ class ReaderAppearance: NSObject {
 
     // MARK: - Virtual streamlined spectrum controls
 
+    private static func imageTierValue(for area: ReaderAppearanceArea) -> String {
+        let ipKey = linearKey(previewImageKey, for: area)
+        let imgKey = linearKey("st_image", for: area)
+        let ip = value(ipKey)
+        if ip.isEmpty || ip == "none" { return "none" }
+        if StoryRowLayout.usesFixedImageFrame(for: area) { return "show" }
+        if ip.hasPrefix("large_") { return "large" }
+        if value(imgKey) == "square" { return "small" }
+        return "medium"
+    }
+
+    private static func imageTierDefault(for area: ReaderAppearanceArea, baseline: [String: String]) -> String {
+        let ipKey = linearKey(previewImageKey, for: area)
+        let imgKey = linearKey("st_image", for: area)
+        let ip = baseline[ipKey] ?? "small_right"
+        if ip == "none" { return "none" }
+        let rowName = baseline[styleKey(for: area)] ?? "standard"
+        let variantId = baseline[variantKey(for: area)] ?? "default"
+        if rowName == "cover" || rowName == "duplex" || (rowName == "card" && variantId == "banner") {
+            return "show"
+        }
+        if ip.hasPrefix("large_") { return "large" }
+        if baseline[imgKey] == "square" { return "small" }
+        return "medium"
+    }
+
+    private static func handleImageTierSet(_ newValue: String, area: ReaderAppearanceArea) {
+        let ipKey = linearKey(previewImageKey, for: area)
+        let imgKey = linearKey("st_image", for: area)
+        let style = currentStyle(for: area)
+        let variant = currentVariant(for: area)
+        let curIp = value(ipKey)
+        let side = curIp.hasSuffix("_left") ? "left" : "right"
+        if newValue == "none" {
+            defaults.set("none", forKey: ipKey)
+            pinCustomizeKey(ipKey, area: area)
+        } else if newValue == "show" {
+            let base = styleBaseline(for: area, style: style, variant: variant)
+            let natural = base[ipKey] ?? "large_\(side)"
+            defaults.set(natural == "none" ? "large_\(side)" : natural, forKey: ipKey)
+            pinCustomizeKey(ipKey, area: area)
+        } else if newValue == "small" {
+            defaults.set("small_\(side)", forKey: ipKey)
+            defaults.set("square", forKey: imgKey)
+            pinCustomizeKey(ipKey, area: area)
+            pinCustomizeKey(imgKey, area: area)
+        } else if newValue == "medium" {
+            defaults.set("small_\(side)", forKey: ipKey)
+            defaults.set("tall", forKey: imgKey)
+            pinCustomizeKey(ipKey, area: area)
+            pinCustomizeKey(imgKey, area: area)
+        } else if newValue == "large" {
+            defaults.set("large_\(side)", forKey: ipKey)
+            defaults.set("tall", forKey: imgKey)
+            pinCustomizeKey(ipKey, area: area)
+            pinCustomizeKey(imgKey, area: area)
+        }
+        invalidateCache()
+        NotificationCenter.default.post(name: didChangeNotification, object: ipKey)
+        if area == .titles {
+            shareWithWidget()
+        }
+    }
+
     static func virtualValue(for key: String) -> String {
         switch key {
         case "st_image_tier":
-            let ip = value(previewImageKey)
-            if ip.isEmpty || ip == "none" { return "none" }
-            if StoryRowLayout.usesFixedImageFrame { return "show" }
-            if ip.hasPrefix("large_") { return "large" }
-            if value("st_image") == "square" { return "small" }
-            return "medium"
+            return imageTierValue(for: .titles)
+        case "ss_image_tier":
+            return imageTierValue(for: .split)
         case "sm_image_toggle":
             return value("sm_image") == "none" ? "none" : "show"
         case "sd_tags_tier":
@@ -1661,12 +1887,9 @@ class ReaderAppearance: NSObject {
     private static func virtualDefault(for key: String, baseline: [String: String]) -> String? {
         switch key {
         case "st_image_tier":
-            let ip = baseline[previewImageKey] ?? "small_right"
-            if ip == "none" { return "none" }
-            if StoryRowLayout.usesFixedImageFrame { return "show" }
-            if ip.hasPrefix("large_") { return "large" }
-            if baseline["st_image"] == "square" { return "small" }
-            return "medium"
+            return imageTierDefault(for: .titles, baseline: baseline)
+        case "ss_image_tier":
+            return imageTierDefault(for: .split, baseline: baseline)
         case "sm_image_toggle":
             return baseline["sm_image"] == "none" ? "none" : "show"
         case "sd_tags_tier":
@@ -1681,37 +1904,10 @@ class ReaderAppearance: NSObject {
     private static func handleVirtualSet(_ newValue: String, for key: String) -> Bool {
         switch key {
         case "st_image_tier":
-            let style = currentStyle(for: .titles)
-            let variant = currentVariant(for: .titles)
-            let curIp = value(previewImageKey)
-            let side = curIp.hasSuffix("_left") ? "left" : "right"
-            if newValue == "none" {
-                defaults.set("none", forKey: previewImageKey)
-                pinCustomizeKey(previewImageKey, area: .titles)
-            } else if newValue == "show" {
-                let base = styleBaseline(for: .titles, style: style, variant: variant)
-                let natural = base[previewImageKey] ?? "large_\(side)"
-                defaults.set(natural == "none" ? "large_\(side)" : natural, forKey: previewImageKey)
-                pinCustomizeKey(previewImageKey, area: .titles)
-            } else if newValue == "small" {
-                defaults.set("small_\(side)", forKey: previewImageKey)
-                defaults.set("square", forKey: "st_image")
-                pinCustomizeKey(previewImageKey, area: .titles)
-                pinCustomizeKey("st_image", area: .titles)
-            } else if newValue == "medium" {
-                defaults.set("small_\(side)", forKey: previewImageKey)
-                defaults.set("tall", forKey: "st_image")
-                pinCustomizeKey(previewImageKey, area: .titles)
-                pinCustomizeKey("st_image", area: .titles)
-            } else if newValue == "large" {
-                defaults.set("large_\(side)", forKey: previewImageKey)
-                defaults.set("tall", forKey: "st_image")
-                pinCustomizeKey(previewImageKey, area: .titles)
-                pinCustomizeKey("st_image", area: .titles)
-            }
-            invalidateCache()
-            NotificationCenter.default.post(name: didChangeNotification, object: previewImageKey)
-            shareWithWidget()
+            handleImageTierSet(newValue, area: .titles)
+            return true
+        case "ss_image_tier":
+            handleImageTierSet(newValue, area: .split)
             return true
         case "sm_image_toggle":
             if newValue == "none" {
@@ -1772,7 +1968,7 @@ class ReaderAppearance: NSObject {
 
     // MARK: - Typed answers & 5-step Density helpers
 
-    static var titleFontSize: String { value(titleFontSizeKey) }
+    static var titleFontSize: String { linearValue(titleFontSizeKey) }
 
     /// 5-step balanced density multiplier (`tight` -> `airy`, `comfortable` == 1.0).
     static func densityScale(for spacing: String) -> CGFloat {
@@ -1786,7 +1982,7 @@ class ReaderAppearance: NSObject {
     }
 
     static var titleSpacingIsCompact: Bool {
-        let s = value(titleSpacingKey)
+        let s = linearValue(titleSpacingKey)
         return s == "tight" || s == "compact"
     }
 
@@ -1808,7 +2004,7 @@ class ReaderAppearance: NSObject {
 
     /// Comfort margin (pt) for FeedDetailTableCell.m & StoryTextLayoutCache.swift across the 5 story title densities.
     @objc static var titleComfortMargin: CGFloat {
-        switch value(titleSpacingKey) {
+        switch linearValue(titleSpacingKey) {
         case "tight": return 0
         case "compact": return 2
         case "roomy": return 16
@@ -1819,7 +2015,7 @@ class ReaderAppearance: NSObject {
 
     /// Estimated/base row height delta (pt) for FeedDetailObjCViewController.m across the 5 story title densities.
     @objc static var titleRowSpacingDelta: CGFloat {
-        switch value(titleSpacingKey) {
+        switch linearValue(titleSpacingKey) {
         case "tight": return -14
         case "compact": return -8
         case "roomy": return 8
@@ -1829,7 +2025,7 @@ class ReaderAppearance: NSObject {
     }
 
     static var titleWeight: CGFloat {
-        switch value("st_title") {
+        switch linearValue("st_title") {
         case "regular": return UIFont.Weight.regular.rawValue
         case "medium": return UIFont.Weight.medium.rawValue
         default: return UIFont.Weight.bold.rawValue
@@ -1837,7 +2033,7 @@ class ReaderAppearance: NSObject {
     }
 
     static var titleScale: CGFloat {
-        switch value("st_size") {
+        switch linearValue("st_size") {
         case "xs": return 0.85
         case "s": return 0.9
         case "l": return 1.0
@@ -1898,12 +2094,13 @@ class ReaderAppearance: NSObject {
     @objc(storyColorForKey:read:background:)
     static func storyColor(_ key: String, read: Bool, background: UIColor? = nil) -> UIColor {
         let surface = background ?? ThemeManager.shared?.storyListBackgroundColor ?? .systemBackground
-        return rowInk(nil, tone: value(key), read: read, background: surface)
+        let resolvedKey = key.hasPrefix("st_") ? activeLinearKey(key) : key
+        return rowInk(nil, tone: value(resolvedKey), read: read, background: surface)
     }
 
     @objc(rowInkForColor:tone:read:background:)
     static func rowInk(_ color: UIColor?, tone: String, read: Bool, background: UIColor) -> UIColor {
-        let opacity = read ? Double(readOpacity(forStyle: value("st_read"))) : 1.0
+        let opacity = read ? Double(readOpacity(forStyle: linearValue("st_read"))) : 1.0
         return storyInk(color ?? storyTone(tone), tone: tone, opacity: opacity, background: background)
     }
 
@@ -1944,18 +2141,18 @@ class ReaderAppearance: NSObject {
         default: baseAlpha = 1.0
         }
         guard read else { return .white.withAlphaComponent(baseAlpha) }
-        let readOpacity = readOpacity(forStyle: value("st_read"))
+        let readOpacity = readOpacity(forStyle: linearValue("st_read"))
         return .white.withAlphaComponent(baseAlpha * (0.40 + 0.60 * readOpacity))
     }
 
     @objc static var bylineColorIsStrong: Bool {
-        ["dark", "black"].contains(value("st_mcolor"))
+        ["dark", "black"].contains(linearValue("st_mcolor"))
     }
 
     @objc(bylineFontStrong:)
     static func bylineFont(strong: Bool) -> UIFont {
-        let size = (11 * textScale("st_msize") * 2).rounded() / 2
-        var weight = value("st_mweight")
+        let size = (11 * textScale(activeLinearKey("st_msize")) * 2).rounded() / 2
+        var weight = linearValue("st_mweight")
         if strong {
             weight = weight == "regular" ? "medium" : "bold"
         }
@@ -1999,7 +2196,7 @@ class ReaderAppearance: NSObject {
     }
 
     static var barWidth: CGFloat {
-        switch value("st_bar") {
+        switch linearValue("st_bar") {
         case "none": return 0
         case "hair": return 1.5
         case "bar": return 5
@@ -2008,9 +2205,9 @@ class ReaderAppearance: NSObject {
         }
     }
 
-    static var barIsInset: Bool { value("st_bar") == "inset" }
+    static var barIsInset: Bool { linearValue("st_bar") == "inset" }
 
-    /// Exact 5-step linear read alpha scale shared across List/Split, Grid, and Magazine.
+    /// Exact 5-step linear read alpha scale shared across Split, List, Grid, and Magazine.
     @objc(readOpacityForStyle:)
     static func readOpacity(forStyle style: String) -> CGFloat {
         switch style {
@@ -2024,7 +2221,7 @@ class ReaderAppearance: NSObject {
     }
 
     @objc static var readOpacity: CGFloat {
-        readOpacity(forStyle: value("st_read"))
+        readOpacity(forStyle: linearValue("st_read"))
     }
 
     // MARK: - Story rows
@@ -2070,7 +2267,7 @@ class ReaderAppearance: NSObject {
 
     @objc(titleFontWithSize:read:layoutActive:)
     static func titleFont(size: CGFloat, read: Bool, layoutActive: Bool) -> UIFont {
-        let weight = read && readChangesTitleFont ? "regular" : value("st_title")
+        let weight = read && readChangesTitleFont ? "regular" : linearValue("st_title")
         let scaled = (size * titleScale * 2).rounded() / 2
         return rowFont(weight, size: scaled, layoutActive: layoutActive)
     }
@@ -2086,21 +2283,21 @@ class ReaderAppearance: NSObject {
 
     @objc(previewFontWithSize:layoutActive:)
     static func previewFont(size: CGFloat, layoutActive: Bool) -> UIFont {
-        let scale = textScale("st_psize")
+        let scale = textScale(activeLinearKey("st_psize"))
         let scaled = scale == 1 ? size : (size * scale * 2).rounded() / 2
-        return rowFont(value("st_pweight"), size: scaled,
+        return rowFont(linearValue("st_pweight"), size: scaled,
                        italic: layoutActive && StoryRowLayout.usesItalicPullquotePreview,
                        layoutActive: layoutActive)
     }
 
     private static func bylineHasAuthorOrTime(layoutActive: Bool = true) -> Bool {
-        isOn("st_author") || (isOn("st_time") && (!layoutActive || !StoryRowLayout.timeLeavesByline))
+        isLinearOn("st_author") || (isLinearOn("st_time") && (!layoutActive || !StoryRowLayout.timeLeavesByline))
     }
 
     static func storyMetaVisible(river: Bool, layoutActive: Bool = true) -> Bool {
-        let frontPageHasWordmark = layoutActive && StoryRowLayout.siteLeavesByline && river && isOn("st_site")
-        let siteName = river && isOn("st_site") && !frontPageHasWordmark
-        let siteIcon = isOn("st_siteicon") && !frontPageHasWordmark && (!layoutActive || !StoryRowLayout.hidesBylineFavicon)
+        let frontPageHasWordmark = layoutActive && StoryRowLayout.siteLeavesByline && river && isLinearOn("st_site")
+        let siteName = river && isLinearOn("st_site") && !frontPageHasWordmark
+        let siteIcon = isLinearOn("st_siteicon") && !frontPageHasWordmark && (!layoutActive || !StoryRowLayout.hidesBylineFavicon)
         return siteName || siteIcon || bylineHasAuthorOrTime(layoutActive: layoutActive)
     }
 
@@ -2108,7 +2305,7 @@ class ReaderAppearance: NSObject {
     static func storyMetaPlace(river: Bool, layoutActive: Bool = true) -> String {
         guard storyMetaVisible(river: river, layoutActive: layoutActive) else { return "" }
         if layoutActive, let place = StoryRowLayout.forcedMetaPlace { return place }
-        return value("st_place")
+        return linearValue("st_place")
     }
 
     @objc(storyRowTopPaddingWithRiver:comfortMargin:)
@@ -2137,7 +2334,7 @@ class ReaderAppearance: NSObject {
     }
 
     @objc static var readBlend: CGFloat {
-        switch value("st_read") {
+        switch linearValue("st_read") {
         case "weight": return 0.28
         case "soft": return 0.64
         case "fade": return 1.0
@@ -2148,7 +2345,7 @@ class ReaderAppearance: NSObject {
     }
 
     private static var readStepPosition: CGFloat {
-        switch value("st_read") {
+        switch linearValue("st_read") {
         case "weight": return 0.0
         case "soft": return 0.25
         case "fade": return 0.50
@@ -2210,13 +2407,13 @@ class ReaderAppearance: NSObject {
     @objc(storyImageWidthForStyle:)
     static func storyImageWidth(style: String) -> CGFloat {
         let small = ["small", "small_left", "small_right"].contains(style)
-        if isValue("st_image", "wide") { return small ? 72 : 108 }
+        if isLinearValue("st_image", "wide") { return small ? 72 : 108 }
         return small ? 60 : 80
     }
 
     @objc(storyImageHeightForStyle:)
     static func storyImageHeight(style: String) -> CGFloat {
-        switch value("st_image") {
+        switch linearValue("st_image") {
         case "square": return storyImageWidth(style: style)
         case "wide": return (storyImageWidth(style: style) * 0.66).rounded()
         default: return 0
@@ -2225,7 +2422,7 @@ class ReaderAppearance: NSObject {
 
     @objc(storyImageIsInsetForStyle:)
     static func storyImageIsInset(style: String) -> Bool {
-        ["small", "small_left", "small_right"].contains(style) || !isValue("st_image", "tall")
+        ["small", "small_left", "small_right"].contains(style) || !isLinearValue("st_image", "tall")
     }
 
     @objc(storyImageHorizontalMarginForStyle:drawsOwnColorBar:)
@@ -2234,7 +2431,7 @@ class ReaderAppearance: NSObject {
         if storyImageIsInset(style: style) { return 14 }
         guard ["small_left", "large_left"].contains(style) else { return 0 }
         if drawsOwnColorBar { return 0 }
-        switch value("st_bar") {
+        switch linearValue("st_bar") {
         case "none": return 0
         case "two-tone": return 8
         case "bar", "hair": return 6
@@ -2242,22 +2439,26 @@ class ReaderAppearance: NSObject {
         }
     }
 
-    @objc static var storyDotShift: CGFloat { isOn("st_dot") ? 0 : 14 }
+    @objc static var storyDotShift: CGFloat { isLinearOn("st_dot") ? 0 : 14 }
 
     @objc static var storyLayoutSignature: String {
-        ["st_row", "st_variant", "st_title", "st_size", "st_place", "st_siteicon", "st_site", "st_author", "st_time", "st_dot",
-         "st_psize", "st_pweight", "st_image", "st_bar", "st_read",
-         titleFontSizeKey, titleSpacingKey].map { value($0) }.joined(separator: ",")
+        let area = activeLinearArea
+        let keys = ["st_row", "st_variant", "st_title", "st_size", "st_place", "st_siteicon", "st_site", "st_author", "st_time", "st_dot",
+                    "st_psize", "st_pweight", "st_image", "st_bar", "st_read",
+                    titleFontSizeKey, titleSpacingKey, previewTextKey, previewImageKey]
+        return "\(area.rawValue):" + keys.map { value($0, area: area) }.joined(separator: ",")
     }
 
     static var countsStyle: String { value("fl_counts") }
 
-    // MARK: - 79 Distinct Styles + Per-Style Variants (Parity with Web appearance_popover.js)
+    // MARK: - Distinct Styles + Per-Style Variants (Parity with Web appearance_popover.js)
 
     static func presets(for area: ReaderAppearanceArea) -> [ReaderAppearancePreset] {
         switch area {
         case .feeds:
             return feedStyles
+        case .split:
+            return splitStyles
         case .titles:
             return titleStyles
         case .magazine:
@@ -2266,6 +2467,19 @@ class ReaderAppearance: NSObject {
             return gridStyles
         case .detail:
             return detailStyles
+        }
+    }
+
+    // ---- 2b. Story Titles Split (16 Styles, independent ss_* keys) ----
+    private static var splitStyles: [ReaderAppearancePreset] {
+        titleStyles.map { preset in
+            let mappedValues = Dictionary(uniqueKeysWithValues: preset.values.map { (linearKey($0.key, for: .split), $0.value) })
+            let mappedVariants = preset.variants.map { variant in
+                let mappedVariantValues = Dictionary(uniqueKeysWithValues: variant.values.map { (linearKey($0.key, for: .split), $0.value) })
+                return ReaderStyleVariant(id: variant.id, title: variant.title, values: mappedVariantValues)
+            }
+            return ReaderAppearancePreset(name: preset.name, title: preset.title, values: mappedValues,
+                                          group: preset.group, variants: mappedVariants)
         }
     }
 
@@ -3073,6 +3287,7 @@ class ReaderAppearance: NSObject {
         let prefix: String
         switch area {
         case .feeds: prefix = "fl_"
+        case .split: prefix = "ss_"
         case .titles: prefix = "st_"
         case .magazine: prefix = "sm_"
         case .grid: prefix = "sg_"
@@ -3133,6 +3348,8 @@ class ReaderAppearance: NSObject {
         for key in presetKeys(for: area) where key != sKey && key != vKey {
             if area == .titles, key == previewTextKey, style.name == "cover" { continue }
             if area == .titles, key == previewImageKey, style.name == "wire" { continue }
+            if area == .split, key == splitPreviewTextKey, style.name == "cover" { continue }
+            if area == .split, key == splitPreviewImageKey, style.name == "wire" { continue }
             if area == .magazine, key == "sm_preview", style.name == "cover" { continue }
             if area == .grid, key == "sg_preview", (style.name == "cover" || style.name == "polaroid") { continue }
             if value(key) != baseline[key] {
@@ -3375,17 +3592,18 @@ class ReaderAppearance: NSObject {
                 ]),
             ]
 
-        case .titles:
+        case .titles, .split:
+            let key: (String) -> String = { linearKey($0, for: area) }
             var showChips: [ReaderAppearanceOption] = [
-                option("st_siteicon", NBLocalization.text("Site icon"), iconName: "favicon"),
+                option(key("st_siteicon"), NBLocalization.text("Site icon"), iconName: "favicon"),
             ]
-            if river { showChips.append(option("st_site", NBLocalization.text("Site name"), iconName: "site")) }
+            if river { showChips.append(option(key("st_site"), NBLocalization.text("Site name"), iconName: "site")) }
             showChips += [
-                option("st_author", NBLocalization.text("Author"), iconName: "author"),
-                option("st_time", NBLocalization.text("Date"), iconName: "clock"),
-                option("st_dot", NBLocalization.text("Unread dot"), iconName: "dot"),
+                option(key("st_author"), NBLocalization.text("Author"), iconName: "author"),
+                option(key("st_time"), NBLocalization.text("Date"), iconName: "clock"),
+                option(key("st_dot"), NBLocalization.text("Unread dot"), iconName: "dot"),
             ]
-            let imageOpts: [ReaderAppearanceOption] = StoryRowLayout.usesFixedImageFrame
+            let imageOpts: [ReaderAppearanceOption] = StoryRowLayout.usesFixedImageFrame(for: area)
                 ? [option("none", NBLocalization.text("Hide"), isHide: true), option("show", NBLocalization.text("Show"))]
                 : [
                     option("none", NBLocalization.text("Hide"), isHide: true),
@@ -3394,20 +3612,20 @@ class ReaderAppearance: NSObject {
                     option("large", NBLocalization.text("Large")),
                 ]
             var rows: [ReaderAppearanceSetting] = [
-                ReaderAppearanceSetting(key: "st_show", title: NBLocalization.text("Show"), options: showChips, isShowRow: true),
+                ReaderAppearanceSetting(key: key("st_show"), title: NBLocalization.text("Show"), options: showChips, isShowRow: true),
             ]
             if style.name != "cover" {
-                rows.append(spectrum(previewTextKey, title: NBLocalization.text("Preview"),
+                rows.append(spectrum(key(previewTextKey), title: NBLocalization.text("Preview"),
                                      options: previewOptions(shortValue: "short", longValue: "long")))
             }
             if style.name != "wire" {
-                rows.append(spectrum("st_image_tier", title: NBLocalization.text("Image"), options: imageOpts, isVirtual: true))
+                rows.append(spectrum(key("st_image_tier"), title: NBLocalization.text("Image"), options: imageOpts, isVirtual: true))
             }
             rows += [
-                spectrum("st_title", title: NBLocalization.text("Title"), options: weightOptions),
-                spectrum("st_read", title: NBLocalization.text("Read stories"), options: readStyleOptions),
-                spectrum(titleSpacingKey, title: NBLocalization.text("Density"), options: densityOptions),
-                spectrum(titleFontSizeKey, title: NBLocalization.text("Size"), options: sizeOptions),
+                spectrum(key("st_title"), title: NBLocalization.text("Title"), options: weightOptions),
+                spectrum(key("st_read"), title: NBLocalization.text("Read stories"), options: readStyleOptions),
+                spectrum(key(titleSpacingKey), title: NBLocalization.text("Density"), options: densityOptions),
+                spectrum(key(titleFontSizeKey), title: NBLocalization.text("Size"), options: sizeOptions),
             ]
             return [ReaderAppearanceGroup(title: NBLocalization.text("Customize"), settings: rows)]
 

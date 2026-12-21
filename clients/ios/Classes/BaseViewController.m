@@ -487,10 +487,10 @@ static UISplitViewControllerSplitBehavior NBSplitBehaviorFromDecision(StorySplit
         BOOL isSidebarVisible = !self.appDelegate.splitViewController.isFeedsListHidden;
         command.title = isSidebarVisible ? [NBLocalization text:@"Hide Sidebar"] : [NBLocalization text:@"Show Sidebar"];
     } else if (command.action == @selector(chooseTitle:)) {
-        NSString *value = [[NSUserDefaults standardUserDefaults] objectForKey:@"story_list_preview_text_size"];
+        NSString *value = [ReaderAppearance linearChoiceForKey:ReaderAppearance.previewTextKey];
         command.state = [command.propertyList isEqualToString:value];
     } else if (command.action == @selector(choosePreview:)) {
-        NSString *value = [[NSUserDefaults standardUserDefaults] objectForKey:@"story_list_preview_images_size"];
+        NSString *value = [ReaderAppearance linearChoiceForKey:ReaderAppearance.previewImageKey];
         command.state = [command.propertyList isEqualToString:value];
     } else if (command.action == @selector(chooseGridColumns:)) {
         NSString *value = [ReaderAppearance choiceForKey:@"sg_cols"];
@@ -674,7 +674,8 @@ static UISplitViewControllerSplitBehavior NBSplitBehaviorFromDecision(StorySplit
     UICommand *command = sender;
     NSString *string = command.propertyList;
     
-    [[NSUserDefaults standardUserDefaults] setObject:string forKey:@"story_list_preview_text_size"];
+    NSString *key = [ReaderAppearance activeLinearKeyForKey:ReaderAppearance.previewTextKey];
+    [ReaderAppearance setChoice:string forKey:key];
     
     [self.appDelegate resizePreviewSize];
 }
@@ -683,7 +684,8 @@ static UISplitViewControllerSplitBehavior NBSplitBehaviorFromDecision(StorySplit
     UICommand *command = sender;
     NSString *string = command.propertyList;
     
-    [[NSUserDefaults standardUserDefaults] setObject:string forKey:@"story_list_preview_images_size"];
+    NSString *key = [ReaderAppearance activeLinearKeyForKey:ReaderAppearance.previewImageKey];
+    [ReaderAppearance setChoice:string forKey:key];
     
     [self.appDelegate resizePreviewSize];
 }
@@ -707,9 +709,10 @@ static UISplitViewControllerSplitBehavior NBSplitBehaviorFromDecision(StorySplit
     NSString *string = command.propertyList;
     
     // BaseViewController.m: the menu bar's size applies to both lists; the Style screen (ReaderAppearance.swift)
-    // sets the feed list and story titles apart.
+    // sets the feed list, split story titles, and list story titles apart.
     [[NSUserDefaults standardUserDefaults] setObject:string forKey:@"feed_list_font_size"];
     [[NSUserDefaults standardUserDefaults] setObject:string forKey:ReaderAppearance.titleFontSizeKey];
+    [[NSUserDefaults standardUserDefaults] setObject:string forKey:ReaderAppearance.splitFontSizeKey];
     
     [self.appDelegate resizeFontSize];
     [self.appDelegate.feedDetailViewController reloadWithSizing];
@@ -765,6 +768,7 @@ static UISplitViewControllerSplitBehavior NBSplitBehaviorFromDecision(StorySplit
     
     [[NSUserDefaults standardUserDefaults] setObject:string forKey:@"feed_list_spacing"];
     [[NSUserDefaults standardUserDefaults] setObject:string forKey:ReaderAppearance.titleSpacingKey];
+    [[NSUserDefaults standardUserDefaults] setObject:string forKey:ReaderAppearance.splitSpacingKey];
     
     [self.appDelegate.feedsViewController reloadFeedTitlesTable];
     [self.appDelegate.feedDetailViewController reloadWithSizing];

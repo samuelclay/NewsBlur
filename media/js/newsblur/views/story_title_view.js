@@ -551,7 +551,11 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
             return card_preview;
         }
 
-        var preference = (NEWSBLUR.Appearance && NEWSBLUR.Appearance.effective_pref('show_content_preview', 'titles')) ||
+        var story_layout = this.options.override_layout ||
+            NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout');
+        var pref_layout = this.options.in_add_site_view ? 'list' : (this.options.override_layout ? null : story_layout);
+        var preference = NEWSBLUR.Appearance ?
+            NEWSBLUR.Appearance.linear_pref('show_content_preview', pref_layout) :
             NEWSBLUR.assets.preference('show_content_preview');
         if (!preference || preference === 'title') return false;
 
@@ -581,7 +585,11 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
     },
 
     show_image_preview: function () {
-        var show_image_preview = (NEWSBLUR.Appearance && NEWSBLUR.Appearance.effective_pref('image_preview', 'titles')) ||
+        var story_layout = this.options.override_layout ||
+            NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout');
+        var pref_layout = this.options.in_add_site_view ? 'list' : (this.options.override_layout ? null : story_layout);
+        var show_image_preview = NEWSBLUR.Appearance ?
+            NEWSBLUR.Appearance.linear_pref('image_preview', pref_layout) :
             NEWSBLUR.assets.preference('image_preview');
         if (!show_image_preview || show_image_preview == "none") {
             return false;
@@ -592,8 +600,6 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
             return !!this.model.image_url();
         }
 
-        var story_layout = this.options.override_layout ||
-            NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout');
         var pane_anchor = this.options.override_layout ? "west" : NEWSBLUR.assets.preference('story_pane_anchor');
         // story_title_view.js: phone list rows only make room for a thumbnail when there is one.
         if (this.options.is_list && this.is_mobile_layout()) return !!this.model.image_url();
@@ -1031,8 +1037,12 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
 
         var preview_style = NEWSBLUR.assets.preference('cluster_preview_style') || 'single_line';
         var is_expanded = preview_style === 'expanded';
-        var image_pref = (NEWSBLUR.Appearance && NEWSBLUR.Appearance.effective_pref('image_preview', 'titles')) ||
-            NEWSBLUR.assets.preference('image_preview') || 'none';
+        var story_layout = this.options.override_layout ||
+            NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout');
+        var pref_layout = this.options.in_add_site_view ? 'list' : (this.options.override_layout ? null : story_layout);
+        var image_pref = (NEWSBLUR.Appearance ?
+            NEWSBLUR.Appearance.linear_pref('image_preview', pref_layout) :
+            NEWSBLUR.assets.preference('image_preview')) || 'none';
         var show_image = image_pref && image_pref !== 'none';
 
         var $container = $('<div class="NB-story-cluster-sources"></div>');

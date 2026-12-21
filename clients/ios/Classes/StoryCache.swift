@@ -77,6 +77,12 @@ import SwiftUI
     @Published var before = [Story]()
     @Published var selected: Story?
     @Published var after = [Story]()
+    /// StoryCache.swift drives the iPad/Mac inline story accordion phase in FeedDetailStoryView.swift.
+    @Published var inlineStoryPhase: InlineStoryPresentationPhase = .expanded
+    /// Incremented on tap-to-open / tap-to-switch so InlineStoryHeightModel resets to initialHeight instead of holding an old tall story's height.
+    @Published var inlineStoryResetHeightToken: UInt64 = 0
+    /// StoryCache.swift suppresses the post-collapse scroll-to-card jump in List view so tapping a mid-screen row to close keeps it stationary.
+    var suppressNextCloseScroll = false
     /// NewStoriesPill.swift's inline "N new stories" row, standing in for a tucked-away pill.
     @Published var newStoriesRow: NewStoriesRowState?
     @Published var openSwipeStoryID: String?
@@ -122,6 +128,10 @@ import SwiftUI
         before.removeAll()
         after.removeAll()
         openSwipeStoryID = nil
+        suppressNextCloseScroll = false
+        if inlineStoryPhase != .expanded {
+            inlineStoryPhase = .expanded
+        }
         selected = dictionary.map { Story(index: -1, dictionary: $0) }
         currentFeed = selected?.feed
     }
@@ -131,6 +141,10 @@ import SwiftUI
         selected = nil
         after.removeAll()
         openSwipeStoryID = nil
+        suppressNextCloseScroll = false
+        if inlineStoryPhase != .expanded {
+            inlineStoryPhase = .expanded
+        }
         currentFeed = nil
         Self.folder = nil
         Self.feeds.removeAll()
@@ -296,6 +310,11 @@ import SwiftUI
         }
         if !Self.sameStoryIdentities(after, newAfter) {
             after = newAfter
+        }
+        // StoryCache.swift ensures StoryView never stays stuck collapsed outside inline grid mode or when no story is selected.
+        if (!isGridView || isPhoneOrCompact || isDashboard || selected == nil),
+           inlineStoryPhase != .expanded {
+            inlineStoryPhase = .expanded
         }
     }
     

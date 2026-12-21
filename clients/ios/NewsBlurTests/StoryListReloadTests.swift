@@ -1,4 +1,5 @@
 import XCTest
+import Combine
 import SwiftUI
 import WebKit
 
@@ -1277,4 +1278,1261 @@ private final class RetainedInlineClassifierAppDelegate: NewsBlurAppDelegate {
     var isStoryTrainer = false
     let aiPrompts = TrainerAIPromptModel(userProfile: { nil })
     func reloadTrainerContext() {}
+}
+
+// MARK: - iPad List View inline story height & switching stability
+
+/// StoryListReloadTests.swift reproduces iPad List view inline story bugs:
+/// wrong/stuck 1000pt heights, 0.4s reload jumps, viewDidDisappear clearing,
+/// scroll-enabled inner webViews, and leftover nav-bar insets.
+@MainActor final class Test_InlineListStoryLayout: XCTestCase {
+    func test_inlineListRevealDoesNotTriggerDelayedFeedDetailReload() async {
+        let fixture = makeInlineListFixture()
+        defer { fixture.tearDown() }
+
+        fixture.page.perform(NSSelectorFromString("revealCurrentStory"))
+        try? await Task.sleep(nanoseconds: 550_000_000)
+
+        XCTAssertEqual(fixture.feedDetail.reloadCallCount, 0,
+                       "Revealing an inline story must update its height directly without reloading the entire feed list 0.4s later")
+    }
+
+    func test_inlineListStoryViewDidDisappearPreservesActiveStory() {
+        let fixture = makeInlineListFixture()
+        defer { fixture.tearDown() }
+
+        let swiftUIHost = UIViewController()
+        swiftUIHost.addChild(fixture.pages)
+        swiftUIHost.view.addSubview(fixture.pages.view)
+        fixture.pages.didMove(toParent: swiftUIHost)
+        defer {
+            fixture.pages.willMove(toParent: nil)
+            fixture.pages.view.removeFromSuperview()
+            fixture.pages.removeFromParent()
+        }
+
+        fixture.page.viewDidDisappear(false)
+
+        XCTAssertTrue(fixture.page.hasStory, "Scrolling a tall inline story must not clear its active document")
+        XCTAssertEqual(fixture.page.activeStoryId, "501:inline-a")
+    }
+
+    func test_inlineListResetPagesKeepsArticleWebViewScrollDisabled() {
+        let fixture = makeInlineListFixture()
+        defer { fixture.tearDown() }
+
+        fixture.pages.resetPages()
+
+        XCTAssertFalse(fixture.pages.currentPage.webView.scrollView.isScrollEnabled,
+                       "resetPages must keep inner WKWebView scrolling disabled when stories render inline in List/Magazine/Grid")
+    }
+
+    func test_inlineListUpdateContentInsetClearsTopAndBottomInsets() {
+        let fixture = makeInlineListFixture()
+        defer { fixture.tearDown() }
+
+        fixture.page.webView.scrollView.contentInset = UIEdgeInsets(top: 96, left: 0, bottom: 44, right: 0)
+        fixture.page.updateContentInset(forNavigationBarAlpha: 1.0)
+
+        XCTAssertEqual(fixture.page.webView.scrollView.contentInset.top, 0, accuracy: 0.5,
+                       "Inline stories live inside FeedDetailGridView's ScrollView and must not reserve an inner top nav-bar inset")
+        XCTAssertEqual(fixture.page.webView.scrollView.contentInset.bottom, 0, accuracy: 0.5,
+                       "Inline stories must not carry stale inner bottom content insets")
+    }
+
+    func test_inlineListStoryViewSizesToShortAndTallRealHTMLWithoutStickingAt1000OrReloadingSameStory() async throws {
+        let app = try XCTUnwrap(NewsBlurAppDelegate.shared)
+        let originalDetail = app.detailViewController
+        let originalCollection = app.storiesCollection
+        let originalActiveStory = app.activeStory
+        let originalFeeds = app.dictFeeds
+        let originalActiveFeeds = app.dictActiveFeeds
+
+        let detail = InlineListTestDetailViewController()
+        let pages = InlineListTestPagesViewController()
+        let currentPage = InlineListTestStoryPage()
+        let web = WKWebView(frame: CGRect(x: 0, y: 0, width: 768, height: 1000))
+        currentPage.view = UIView(frame: CGRect(x: 0, y: 0, width: 768, height: 1000))
+        currentPage.webView = web
+        currentPage.view.addSubview(web)
+        web.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        pages.view = UIView(frame: CGRect(x: 0, y: 0, width: 768, height: 1000))
+        pages.scrollView = UIScrollView(frame: pages.view.bounds)
+        pages.scrollView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        pages.view.addSubview(pages.scrollView)
+        pages.addChild(currentPage)
+        pages.scrollView.addSubview(currentPage.view)
+        currentPage.didMove(toParent: pages)
+        pages.currentPage = currentPage
+        currentPage.appDelegate = app
+        pages.appDelegate = app
+        detail.appDelegate = app
+        detail.storyPagesViewController = pages
+
+        let storyTallDict: [AnyHashable: Any] = [
+            "story_hash": "501:tall",
+            "story_feed_id": 501,
+            "story_title": "Tall Inline Story",
+            "story_authors": "Reporter",
+            "story_content": "<p>Tall</p>",
+            "story_timestamp": 1_800_000_000,
+            "read_status": 0,
+            "story_permalink": "https://example.invalid/tall",
+            "story_tags": [],
+            "intelligence": ["feed": 0, "author": 0, "tags": 0, "title": 0],
+        ]
+        let storyShortDict: [AnyHashable: Any] = [
+            "story_hash": "501:short",
+            "story_feed_id": 501,
+            "story_title": "Short Inline Story",
+            "story_authors": "Reporter",
+            "story_content": "<p>Short</p>",
+            "story_timestamp": 1_800_000_001,
+            "read_status": 0,
+            "story_permalink": "https://example.invalid/short",
+            "story_tags": [],
+            "intelligence": ["feed": 0, "author": 0, "tags": 0, "title": 0],
+        ]
+
+        let collection = StoriesCollection()
+        collection.appDelegate = app
+        collection.setStories([storyTallDict, storyShortDict])
+        app.dictFeeds = ["501": ["id": 501, "feed_title": "Inline Feed", "active": 1]]
+        app.dictActiveFeeds = app.dictFeeds
+        app.storiesCollection = collection
+        app.detailViewController = detail
+        app.activeStory = storyTallDict
+
+        let cache = StoryCache(appDelegate: app)
+        let interaction = InlineListNoopInteraction()
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 768, height: 1024))
+        let tallStory = Story(index: 0, dictionary: storyTallDict, storiesCollection: collection, appDelegate: app)
+        let shortStory = Story(index: 1, dictionary: storyShortDict, storiesCollection: collection, appDelegate: app)
+        let host = UIHostingController(rootView: ScrollView {
+            StoryView(cache: cache, story: tallStory, interaction: interaction)
+                .frame(width: 768)
+        })
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+            currentPage.willMove(toParent: nil)
+            currentPage.view.removeFromSuperview()
+            currentPage.removeFromParent()
+            pages.willMove(toParent: nil)
+            pages.view.removeFromSuperview()
+            pages.removeFromParent()
+            web.stopLoading()
+            app.detailViewController = originalDetail
+            app.storiesCollection = originalCollection
+            app.activeStory = originalActiveStory
+            app.dictFeeds = originalFeeds
+            app.dictActiveFeeds = originalActiveFeeds
+            collection.appDelegate = nil
+        }
+
+        // Load tall 2200px article with a trailing <script> + text node (real NewsBlur DOM shape).
+        let tallHTML = """
+        <!DOCTYPE html><html><body id="story_pane" style="margin:0;padding:0 0 64px 0;">
+        <div id="NB-premium-check"><div style="height:2200px;">Tall body</div></div>
+        <script>window.__nbLoaded = true;</script>
+        </body></html>
+        """
+        currentPage.activeStory = NSMutableDictionary(dictionary: storyTallDict)
+        currentPage.activeStoryId = "501:tall"
+        currentPage.hasStory = true
+        currentPage.pageIndex = 0
+        await loadHTMLAndWait(tallHTML, in: web)
+        NotificationCenter.default.post(name: Notification.Name("StoryDetailInlineHeightDidChange"), object: currentPage)
+        host.view.setNeedsLayout()
+        host.view.layoutIfNeeded()
+        try? await Task.sleep(nanoseconds: 350_000_000)
+        host.view.layoutIfNeeded()
+
+        let tallHeight = pages.view.bounds.height
+        XCTAssertGreaterThan(tallHeight, 2200,
+                             "Tall inline story must expand past 2200pt instead of staying clipped at 1000pt (got \(tallHeight))")
+
+        // Unrelated SwiftUI update for the SAME story must neither call updatePage again nor flash height back to 1000pt.
+        let updateCountAfterTallLoad = pages.updatePageCallCount
+        host.rootView = ScrollView {
+            StoryView(cache: cache, story: tallStory, interaction: interaction)
+                .frame(width: 768)
+        }
+        host.view.setNeedsLayout()
+        host.view.layoutIfNeeded()
+        try? await Task.sleep(nanoseconds: 150_000_000)
+        XCTAssertEqual(pages.updatePageCallCount, updateCountAfterTallLoad,
+                       "Re-rendering StoryView for the same story hash must not reload StoryPagesViewController")
+        XCTAssertGreaterThan(pages.view.bounds.height, 2200,
+                             "Re-rendering the same inline story must keep its measured height instead of resetting to 1000pt")
+
+        // Switch to a short 240px article with trailing <script> + whitespace text node while WKWebView starts >2200pt tall.
+        app.activeStory = storyShortDict
+        currentPage.activeStory = NSMutableDictionary(dictionary: storyShortDict)
+        currentPage.activeStoryId = "501:short"
+        currentPage.hasStory = true
+        currentPage.pageIndex = 1
+        host.rootView = ScrollView {
+            StoryView(cache: cache, story: shortStory, interaction: interaction)
+                .frame(width: 768)
+        }
+        let shortHTML = """
+        <!DOCTYPE html><html><body id="story_pane" style="margin:0;padding:0 0 64px 0;">
+        <div id="NB-premium-check"><div style="height:240px;">Short body</div></div>
+        <script>window.__nbLoaded = true;</script>
+        </body></html>
+        """
+        await loadHTMLAndWait(shortHTML, in: web)
+        NotificationCenter.default.post(name: Notification.Name("StoryDetailInlineHeightDidChange"), object: currentPage)
+        host.view.setNeedsLayout()
+        host.view.layoutIfNeeded()
+        try? await Task.sleep(nanoseconds: 350_000_000)
+        host.view.layoutIfNeeded()
+
+        let shortHeight = pages.view.bounds.height
+        XCTAssertGreaterThan(shortHeight, 240)
+        XCTAssertLessThan(shortHeight, 520,
+                          "Short inline story must shrink to its intrinsic content height instead of sticking at 1000pt or the prior tall height (got \(shortHeight))")
+    }
+
+    func test_inlineStoryHeightModelClampsRejectsStaleCallbacksAndSuppressesSubTwoPointJitter() {
+        let model = InlineStoryHeightModel()
+        XCTAssertEqual(model.height, InlineStoryLayout.initialHeight)
+        XCTAssertNotEqual(model.height, 1000, "Initial placeholder height must never be hardcoded to 1000pt")
+
+        model.prepare(for: "501:a")
+        XCTAssertEqual(model.activeStoryHash, "501:a")
+        XCTAssertFalse(model.hasMeasuredCurrentStory)
+
+        // Rejects stale/mismatched story hash and non-positive or non-finite values.
+        XCTAssertFalse(model.applyMeasuredHeight(1500, for: "501:stale"))
+        XCTAssertFalse(model.applyMeasuredHeight(0, for: "501:a"))
+        XCTAssertFalse(model.applyMeasuredHeight(-20, for: "501:a"))
+        XCTAssertFalse(model.applyMeasuredHeight(.nan, for: "501:a"))
+        XCTAssertFalse(model.applyMeasuredHeight(.infinity, for: "501:a"))
+        XCTAssertFalse(model.hasMeasuredCurrentStory)
+
+        // Applies real measurement with bottom clearance and clamps minimum/maximum bounds.
+        XCTAssertTrue(model.applyMeasuredHeight(2200, for: "501:a"))
+        XCTAssertTrue(model.hasMeasuredCurrentStory)
+        XCTAssertEqual(model.height, 2200 + InlineStoryLayout.bottomClearance)
+
+        // Same-hash prepare preserves measured height completely.
+        model.prepare(for: "501:a")
+        XCTAssertEqual(model.height, 2200 + InlineStoryLayout.bottomClearance)
+        XCTAssertTrue(model.hasMeasuredCurrentStory)
+
+        // Sub-2pt jitter is ignored once measured, while >= 2pt changes apply.
+        XCTAssertFalse(model.applyMeasuredHeight(2201, for: "501:a"))
+        XCTAssertEqual(model.height, 2200 + InlineStoryLayout.bottomClearance)
+        XCTAssertTrue(model.applyMeasuredHeight(2210, for: "501:a"))
+        XCTAssertEqual(model.height, 2210 + InlineStoryLayout.bottomClearance)
+
+        // Extreme measurements clamp safely within [minimumHeight, maximumHeight].
+        XCTAssertTrue(model.applyMeasuredHeight(40, for: "501:a"))
+        XCTAssertEqual(model.height, InlineStoryLayout.minimumHeight)
+        XCTAssertTrue(model.applyMeasuredHeight(90_000, for: "501:a"))
+        XCTAssertEqual(model.height, InlineStoryLayout.maximumHeight)
+
+        // Switching to a new story holds the previous clamped height until the incoming story measures,
+        // never dipping to a placeholder or resetting to 1000pt, and rejects late outgoing callbacks.
+        model.prepare(for: "501:b")
+        XCTAssertEqual(model.activeStoryHash, "501:b")
+        XCTAssertFalse(model.hasMeasuredCurrentStory)
+        XCTAssertEqual(model.height, InlineStoryLayout.maximumHeight)
+        XCTAssertFalse(model.applyMeasuredHeight(2200, for: "501:a"))
+        XCTAssertTrue(model.applyMeasuredHeight(240, for: "501:b"))
+        XCTAssertEqual(model.height, 240 + InlineStoryLayout.bottomClearance)
+    }
+
+    func test_inlineStoryScrollPlanProducesSingleTargetForSwitchCloseAndCompactModes() {
+        // Same story hash never scrolls.
+        XCTAssertEqual(
+            InlineStoryScrollPlan.target(
+                oldStoryHash: "501:a",
+                newStoryHash: "501:a",
+                oldStoryCardID: "501:a",
+                newStoryCardID: "501:a",
+                isPhoneOrCompact: false,
+                isGridView: true
+            ),
+            .none
+        )
+
+        // Opening from closed defers one layout pass for newly inserted StoryView; switching between
+        // already-open inline stories scrolls synchronously in the same frame to avoid a 1-frame drop.
+        XCTAssertEqual(
+            InlineStoryScrollPlan.target(
+                oldStoryHash: nil,
+                newStoryHash: "501:a",
+                oldStoryCardID: nil,
+                newStoryCardID: "501:a",
+                isPhoneOrCompact: false,
+                isGridView: true
+            ),
+            .inlineStory(animated: false, deferLayout: true)
+        )
+        XCTAssertEqual(
+            InlineStoryScrollPlan.target(
+                oldStoryHash: "501:a",
+                newStoryHash: "501:b",
+                oldStoryCardID: "501:a",
+                newStoryCardID: "501:b",
+                isPhoneOrCompact: false,
+                isGridView: true
+            ),
+            .inlineStory(animated: false, deferLayout: false)
+        )
+
+        // Closing an inline story on iPad returns cleanly to the previously expanded card.
+        XCTAssertEqual(
+            InlineStoryScrollPlan.target(
+                oldStoryHash: "501:b",
+                newStoryHash: nil,
+                oldStoryCardID: "501:b",
+                newStoryCardID: nil,
+                isPhoneOrCompact: false,
+                isGridView: true
+            ),
+            .storyCard(id: "501:b", animated: false)
+        )
+
+        // Compact/phone mode scrolls to the selected card on open, and does nothing on close.
+        XCTAssertEqual(
+            InlineStoryScrollPlan.target(
+                oldStoryHash: nil,
+                newStoryHash: "501:b",
+                oldStoryCardID: nil,
+                newStoryCardID: "501:b",
+                isPhoneOrCompact: true,
+                isGridView: true
+            ),
+            .storyCard(id: "501:b", animated: false)
+        )
+        XCTAssertEqual(
+            InlineStoryScrollPlan.target(
+                oldStoryHash: "501:b",
+                newStoryHash: nil,
+                oldStoryCardID: "501:b",
+                newStoryCardID: nil,
+                isPhoneOrCompact: true,
+                isGridView: true
+            ),
+            .none
+        )
+
+        // Non-grid experimental iPad list scrolls animatedly to the newly selected card.
+        XCTAssertEqual(
+            InlineStoryScrollPlan.target(
+                oldStoryHash: "501:a",
+                newStoryHash: "501:b",
+                oldStoryCardID: "501:a",
+                newStoryCardID: "501:b",
+                isPhoneOrCompact: false,
+                isGridView: false
+            ),
+            .storyCard(id: "501:b", animated: true)
+        )
+    }
+
+    func test_inlineListChangeActiveFeedDetailRowSyncsOncePerStoryAndSkipsRedundantReload() {
+        let app = InlineListTestAppDelegate()
+        let collection = StoriesCollection()
+        collection.appDelegate = app
+        let storyADict: [AnyHashable: Any] = ["story_hash": "501:a", "story_feed_id": 501, "story_title": "Story A"]
+        let storyBDict: [AnyHashable: Any] = ["story_hash": "501:b", "story_feed_id": 501, "story_title": "Story B"]
+        collection.setStories([storyADict, storyBDict])
+        app.storiesCollection = collection
+
+        let controller = StoryListReloadController()
+        controller.legacyTableForTest = false
+        controller.appDelegate = app
+        controller.storiesCollection = collection
+        let cache = StoryListReloadCache(appDelegate: app)
+        controller.storyCache = cache
+
+        app.activeStory = storyADict
+        controller.changeActiveFeedDetailRow()
+        XCTAssertEqual(cache.reloadCount, 1, "Switching to Story A in SwiftUI mode must sync StoryCache immediately")
+
+        cache.selected = Story(index: 0, dictionary: storyADict, storiesCollection: collection, appDelegate: app)
+        controller.changeActiveFeedDetailRow()
+        XCTAssertEqual(cache.reloadCount, 1, "Repeat changeActiveFeedDetailRow for the already-selected hash must not trigger a redundant StoryCache reload")
+
+        app.activeStory = storyBDict
+        controller.changeActiveFeedDetailRow()
+        XCTAssertEqual(cache.reloadCount, 2, "Switching to Story B must sync StoryCache immediately without waiting on deferredReload")
+        collection.appDelegate = nil
+    }
+
+    func test_inlineListHorizontalSwipeAt50PercentHoldsCommitUntilDecelerationFinishes() {
+        let fixture = makeInlinePagingFixture()
+        defer { fixture.tearDown() }
+
+        // Begin dragging horizontally from Story 0 toward Story 1 past the 50% midpoint.
+        fixture.pages.scrollViewWillBeginDragging(fixture.pages.scrollView)
+        fixture.pages.scrollView.contentOffset = CGPoint(x: 768 * 0.65, y: 0)
+        fixture.pages.scrollViewDidScroll(fixture.pages.scrollView)
+
+        XCTAssertEqual(fixture.pages.currentPage.pageIndex, 0,
+                       "Inline horizontal swipe must hold currentPage at Story 0 past 50% instead of snapping mid-drag")
+        XCTAssertEqual(fixture.app.activeStory?["story_hash"] as? String, "501:inline-0",
+                       "Inline horizontal swipe must not mutate activeStory at 50% mid-drag")
+        XCTAssertEqual(fixture.pages.updatePageCallCount, 0,
+                       "Inline horizontal swipe must not reload the feed list mid-drag")
+
+        // Pulling back below 50% and settling back on Story 0 must cancel cleanly with zero commits.
+        fixture.pages.scrollView.contentOffset = CGPoint(x: 768 * 0.25, y: 0)
+        fixture.pages.scrollViewDidScroll(fixture.pages.scrollView)
+        fixture.pages.scrollView.contentOffset = .zero
+        fixture.pages.scrollViewDidEndDecelerating(fixture.pages.scrollView)
+
+        XCTAssertEqual(fixture.pages.currentPage.pageIndex, 0)
+        XCTAssertEqual(fixture.app.activeStory?["story_hash"] as? String, "501:inline-0")
+        XCTAssertEqual(fixture.pages.updatePageCallCount, 0)
+
+        // Swiping all the way to Story 1 and letting deceleration finish must commit Story 1 cleanly once.
+        fixture.pages.scrollViewWillBeginDragging(fixture.pages.scrollView)
+        fixture.pages.scrollView.contentOffset = CGPoint(x: 768 * 0.65, y: 0)
+        fixture.pages.scrollViewDidScroll(fixture.pages.scrollView)
+        XCTAssertEqual(fixture.pages.updatePageCallCount, 0)
+
+        fixture.pages.scrollView.contentOffset = CGPoint(x: 768, y: 0)
+        fixture.pages.scrollViewDidEndDecelerating(fixture.pages.scrollView)
+
+        XCTAssertEqual(fixture.pages.currentPage.pageIndex, 1,
+                       "Completing a horizontal swipe must advance currentPage to Story 1")
+        XCTAssertEqual(fixture.app.activeStory?["story_hash"] as? String, "501:inline-1")
+        XCTAssertEqual(fixture.pages.updatePageCallCount, 1)
+    }
+
+    func test_inlineListSwipeCommitStillRunsWhileSuppressMarkAsReadIsActive() {
+        let fixture = makeInlinePagingFixture()
+        defer { fixture.tearDown() }
+
+        // Tapping a story sets suppressMarkAsRead for 1s; swiping immediately must still commit on settle.
+        fixture.feedDetail.suppressMarkAsRead = true
+        fixture.pages.scrollViewWillBeginDragging(fixture.pages.scrollView)
+        fixture.pages.scrollView.contentOffset = CGPoint(x: 768, y: 0)
+        fixture.pages.scrollViewDidEndDecelerating(fixture.pages.scrollView)
+
+        XCTAssertEqual(fixture.pages.currentPage.pageIndex, 1,
+                       "Settling a swipe onto Story 1 must still commit even while suppressMarkAsRead is temporarily active")
+        XCTAssertEqual(fixture.app.activeStory?["story_hash"] as? String, "501:inline-1")
+        XCTAssertEqual(fixture.pages.updatePageCallCount, 1)
+    }
+
+    func test_inlineListAnimatedNextButtonHoldsCommitAt50PercentUntilScrollAnimationEnds() {
+        let fixture = makeInlinePagingFixture()
+        defer { fixture.tearDown() }
+
+        fixture.pages.changePage(1, animated: true)
+
+        // Mid-animation at 60%, the list and activeStory must still hold on Story 0.
+        fixture.pages.scrollView.contentOffset = CGPoint(x: 768 * 0.60, y: 0)
+        fixture.pages.scrollViewDidScroll(fixture.pages.scrollView)
+
+        XCTAssertEqual(fixture.pages.currentPage.pageIndex, 0,
+                       "Animated Next slide must hold currentPage at Story 0 past 50% until the horizontal slide finishes")
+        XCTAssertEqual(fixture.app.activeStory?["story_hash"] as? String, "501:inline-0")
+        XCTAssertEqual(fixture.pages.updatePageCallCount, 0)
+
+        // Once the horizontal slide completes at 100%, commit Story 1 cleanly once.
+        fixture.pages.scrollView.contentOffset = CGPoint(x: 768, y: 0)
+        fixture.pages.scrollViewDidEndScrollingAnimation(fixture.pages.scrollView)
+
+        XCTAssertEqual(fixture.pages.currentPage.pageIndex, 1)
+        XCTAssertEqual(fixture.app.activeStory?["story_hash"] as? String, "501:inline-1")
+        XCTAssertEqual(fixture.pages.updatePageCallCount, 1)
+    }
+
+    func test_inlineStoryHeightModelPreservesCurrentHeightAcrossStorySwitchUntilNewMeasurementArrives() {
+        let model = InlineStoryHeightModel(initialStoryHash: "501:a")
+        XCTAssertTrue(model.applyMeasuredHeight(820, for: "501:a"))
+        let storyAHeight = model.height
+        XCTAssertEqual(storyAHeight, 820 + InlineStoryLayout.bottomClearance)
+
+        // Switching to Story B must hold Story A's settled height until Story B measures, avoiding a mid-switch jump to 560pt.
+        model.prepare(for: "501:b")
+        XCTAssertEqual(model.height, storyAHeight,
+                       "Switching between open inline stories must hold the previous height instead of dipping to a placeholder clamp")
+
+        XCTAssertTrue(model.applyMeasuredHeight(680, for: "501:b"))
+        XCTAssertEqual(model.height, 680 + InlineStoryLayout.bottomClearance)
+    }
+
+    func test_inlineStoryAccordionLayoutReturnsZeroWhenCollapsedAndConcreteHeightWhenExpanded() {
+        XCTAssertEqual(InlineStoryLayout.headerHeight, 50)
+        XCTAssertEqual(InlineStoryLayout.collapseDuration, 0.12, accuracy: 0.0001)
+        XCTAssertEqual(InlineStoryLayout.expandDuration, 0.16, accuracy: 0.0001)
+
+        XCTAssertEqual(
+            InlineStoryLayout.presentedContainerHeight(phase: .collapsed, contentHeight: 844),
+            0
+        )
+        XCTAssertEqual(
+            InlineStoryLayout.presentedContainerHeight(phase: .collapsing, contentHeight: 2224),
+            0
+        )
+        XCTAssertEqual(
+            InlineStoryLayout.presentedContainerHeight(phase: .expanding, contentHeight: 420),
+            InlineStoryLayout.headerHeight + 420
+        )
+        XCTAssertEqual(
+            InlineStoryLayout.presentedContainerHeight(phase: .expanded, contentHeight: 1640),
+            InlineStoryLayout.headerHeight + 1640
+        )
+
+        XCTAssertEqual(InlineStoryLayout.presentedContentOpacity(phase: .collapsed), 0, accuracy: 0.0001)
+        XCTAssertEqual(InlineStoryLayout.presentedContentOpacity(phase: .collapsing), 0.12, accuracy: 0.0001)
+        XCTAssertEqual(InlineStoryLayout.presentedContentOpacity(phase: .expanding), 1.0, accuracy: 0.0001)
+        XCTAssertEqual(InlineStoryLayout.presentedContentOpacity(phase: .expanded), 1.0, accuracy: 0.0001)
+    }
+
+    func test_inlineStoryHeightModelResetsHeightOnlyForFreshTapExpandAndHoldsForSwipe() {
+        let model = InlineStoryHeightModel(initialStoryHash: "501:a")
+        XCTAssertTrue(model.applyMeasuredHeight(820, for: "501:a"))
+        let swipeHeldHeight = model.height
+        XCTAssertEqual(swipeHeldHeight, 820 + InlineStoryLayout.bottomClearance)
+
+        // Horizontal swipe / Next / Prev switch (`resetHeightForFreshExpand: false`) holds 844pt until Story B measures.
+        model.prepare(for: "501:b", resetHeightForFreshExpand: false)
+        XCTAssertEqual(model.height, swipeHeldHeight)
+        XCTAssertFalse(model.hasMeasuredCurrentStory)
+
+        XCTAssertTrue(model.applyMeasuredHeight(2200, for: "501:b"))
+        XCTAssertEqual(model.height, 2200 + InlineStoryLayout.bottomClearance)
+
+        // Tap-to-switch from collapsed (`resetHeightForFreshExpand: true`) drops a giant 2224pt Story B back to 420pt
+        // so Story C expands cleanly from a compact height before its real DOM measurement arrives.
+        model.prepare(for: "501:c", resetHeightForFreshExpand: true)
+        XCTAssertEqual(model.activeStoryHash, "501:c")
+        XCTAssertEqual(model.height, InlineStoryLayout.initialHeight)
+        XCTAssertFalse(model.hasMeasuredCurrentStory)
+
+        XCTAssertTrue(model.applyMeasuredHeight(510, for: "501:c"))
+        XCTAssertEqual(model.height, 510 + InlineStoryLayout.bottomClearance)
+    }
+
+    func test_inlineStoryAccordionTapOpenSwitchCloseAndInterruptRetargetsCleanly() async throws {
+        let fixture = makeInlineAccordionFixture()
+        defer { fixture.tearDown() }
+
+        let feedDetail = fixture.feedDetail
+        let cache = feedDetail.storyCache
+        let collection = try XCTUnwrap(feedDetail.storiesCollection)
+
+        var recordedPhases = [InlineStoryPresentationPhase]()
+        let cancellable = cache.$inlineStoryPhase
+            .dropFirst()
+            .sink { recordedPhases.append($0) }
+        defer { cancellable.cancel() }
+
+        let stories = (0..<3).compactMap { index -> Story? in
+            guard let dict = collection.activeFeedStories[index] as? [AnyHashable: Any] else {
+                return nil
+            }
+            return Story(index: index, dictionary: dict, storiesCollection: collection, appDelegate: fixture.app)
+        }
+        XCTAssertEqual(stories.count, 3)
+        let story0 = stories[0]
+        let story1 = stories[1]
+        let story2 = stories[2]
+
+        // 1. Open from closed (`nil -> Story 0`): starts collapsed, increments reset token, expands -> expanded.
+        XCTAssertNil(cache.selected)
+        XCTAssertEqual(cache.inlineStoryPhase, .expanded)
+        recordedPhases.removeAll()
+
+        feedDetail.tapped(story: story0, in: nil)
+        XCTAssertEqual(cache.inlineStoryPhase, .collapsed)
+        XCTAssertEqual(cache.selected?.hash, "501:inline-0")
+        XCTAssertEqual(cache.inlineStoryResetHeightToken, 1)
+        XCTAssertEqual(feedDetail.loadedStoryHashes, ["501:inline-0"])
+
+        let openedExpanded = await waitUntil(timeout: 5.0) {
+            cache.inlineStoryPhase == .expanded
+        }
+        XCTAssertTrue(openedExpanded, "Opening from closed must settle in .expanded")
+        XCTAssertEqual(recordedPhases, [.collapsed, .expanding, .expanded])
+        XCTAssertEqual(cache.selected?.hash, "501:inline-0")
+
+        // 2. Switch via tap (`Story 0 -> Story 1`): collapses for ~120ms before switching activeStory, then expands Story 1.
+        recordedPhases.removeAll()
+        let tokenBeforeSwitch = cache.inlineStoryResetHeightToken
+        feedDetail.tapped(story: story1, in: nil)
+        XCTAssertEqual(cache.inlineStoryPhase, .collapsing)
+        XCTAssertEqual(cache.selected?.hash, "501:inline-0",
+                       "Switching via tap must keep Story 0 mounted while collapsing")
+        XCTAssertEqual(fixture.app.activeStory?["story_hash"] as? String, "501:inline-0")
+        XCTAssertEqual(feedDetail.loadedStoryHashes, ["501:inline-0"])
+
+        let switchedExpanded = await waitUntil(timeout: 5.0) {
+            cache.selected?.hash == "501:inline-1" && cache.inlineStoryPhase == .expanded
+        }
+        XCTAssertTrue(switchedExpanded, "Tap-switch must finish collapsing and expand into Story 1")
+        XCTAssertEqual(recordedPhases, [.collapsing, .collapsed, .expanding, .expanded])
+        XCTAssertEqual(cache.inlineStoryResetHeightToken, tokenBeforeSwitch + 1)
+        XCTAssertEqual(feedDetail.loadedStoryHashes, ["501:inline-0", "501:inline-1"])
+
+        // 3. Interrupt mid-collapse (`Story 1` open -> tap `Story 0`, then 30ms later tap `Story 2`):
+        //    must collapse once and expand straight into Story 2, NEVER opening Story 0.
+        recordedPhases.removeAll()
+        let loadedBeforeInterrupt = feedDetail.loadedStoryHashes.count
+        feedDetail.inlineAccordionCollapseNanoseconds = 250_000_000
+        feedDetail.tapped(story: story0, in: nil)
+        XCTAssertEqual(cache.inlineStoryPhase, .collapsing)
+
+        try? await Task.sleep(nanoseconds: 30_000_000)
+        XCTAssertEqual(cache.inlineStoryPhase, .collapsing)
+        feedDetail.tapped(story: story2, in: nil)
+        XCTAssertEqual(cache.inlineStoryPhase, .collapsing)
+        XCTAssertEqual(feedDetail.loadedStoryHashes.count, loadedBeforeInterrupt,
+                       "Retargeting mid-collapse must not select either story until the collapse finishes")
+
+        let retargetedExpanded = await waitUntil(timeout: 5.0) {
+            cache.selected?.hash == "501:inline-2" && cache.inlineStoryPhase == .expanded
+        }
+        feedDetail.inlineAccordionCollapseNanoseconds = UInt64(InlineStoryLayout.collapseDuration * 1_000_000_000)
+        XCTAssertTrue(retargetedExpanded, "Interrupting mid-collapse must expand directly into Story 2")
+        XCTAssertEqual(recordedPhases, [.collapsing, .collapsed, .expanding, .expanded])
+        XCTAssertEqual(Array(feedDetail.loadedStoryHashes.dropFirst(loadedBeforeInterrupt)), ["501:inline-2"],
+                       "Story 0 must never be opened when retargeted to Story 2 mid-collapse")
+
+        // 4. Horizontal swipe / Next (`changeActiveFeedDetailRow`) keeps inlineStoryPhase `.expanded` without collapsing.
+        recordedPhases.removeAll()
+        let tokenBeforeSwipe = cache.inlineStoryResetHeightToken
+        fixture.app.activeStory = collection.activeFeedStories[1] as? [AnyHashable: Any]
+        feedDetail.changeActiveFeedDetailRow()
+        XCTAssertEqual(cache.selected?.hash, "501:inline-1")
+        XCTAssertEqual(cache.inlineStoryPhase, .expanded)
+        XCTAssertEqual(cache.inlineStoryResetHeightToken, tokenBeforeSwipe)
+        XCTAssertTrue(recordedPhases.isEmpty, "Swipe/Next selection changes must never collapse or alter inlineStoryPhase")
+
+        // 5. Close via `hid(story:)`: collapses for ~120ms, then clears activeStory and restores `.expanded`.
+        recordedPhases.removeAll()
+        feedDetail.hid(story: story1)
+        XCTAssertEqual(cache.inlineStoryPhase, .collapsing)
+        XCTAssertEqual(cache.selected?.hash, "501:inline-1",
+                       "Closing via header tap must keep Story 1 mounted while collapsing")
+        XCTAssertNotNil(fixture.app.activeStory)
+
+        let closedCleanly = await waitUntil(timeout: 5.0) {
+            cache.selected == nil && cache.inlineStoryPhase == .expanded
+        }
+        XCTAssertTrue(closedCleanly, "Closing via hid(story:) must clear activeStory and restore .expanded")
+        XCTAssertEqual(recordedPhases, [.collapsing, .expanded])
+        XCTAssertNil(fixture.app.activeStory)
+        XCTAssertNil(cache.selected)
+    }
+
+    func test_inlineStoryScrollPlanAnimatesExpandForTapAccordionAndStaysSynchronousForSwipe() {
+        // Tap-to-open from closed with `.collapsed` or `.expanding` glides smoothly in sync with expand.
+        XCTAssertEqual(
+            InlineStoryScrollPlan.target(
+                oldStoryHash: nil,
+                newStoryHash: "501:a",
+                oldStoryCardID: nil,
+                newStoryCardID: "501:a",
+                isPhoneOrCompact: false,
+                isGridView: true,
+                inlineStoryPhase: .collapsed
+            ),
+            .inlineStory(animated: true, deferLayout: true)
+        )
+        XCTAssertEqual(
+            InlineStoryScrollPlan.target(
+                oldStoryHash: nil,
+                newStoryHash: "501:a",
+                oldStoryCardID: nil,
+                newStoryCardID: "501:a",
+                isPhoneOrCompact: false,
+                isGridView: true,
+                inlineStoryPhase: .expanding
+            ),
+            .inlineStory(animated: true, deferLayout: true)
+        )
+
+        // Tap-to-switch (`Story A -> Story B`) arriving in `.collapsed` / `.expanding` glides smoothly with expand.
+        XCTAssertEqual(
+            InlineStoryScrollPlan.target(
+                oldStoryHash: "501:a",
+                newStoryHash: "501:b",
+                oldStoryCardID: "501:a",
+                newStoryCardID: "501:b",
+                isPhoneOrCompact: false,
+                isGridView: true,
+                inlineStoryPhase: .collapsed
+            ),
+            .inlineStory(animated: true, deferLayout: true)
+        )
+        XCTAssertEqual(
+            InlineStoryScrollPlan.target(
+                oldStoryHash: "501:a",
+                newStoryHash: "501:b",
+                oldStoryCardID: "501:a",
+                newStoryCardID: "501:b",
+                isPhoneOrCompact: false,
+                isGridView: true,
+                inlineStoryPhase: .expanding
+            ),
+            .inlineStory(animated: true, deferLayout: true)
+        )
+
+        // Horizontal swipe / Next / Prev (`Story A -> Story B` while `.expanded`) stays synchronous and zero-drop.
+        XCTAssertEqual(
+            InlineStoryScrollPlan.target(
+                oldStoryHash: "501:a",
+                newStoryHash: "501:b",
+                oldStoryCardID: "501:a",
+                newStoryCardID: "501:b",
+                isPhoneOrCompact: false,
+                isGridView: true,
+                inlineStoryPhase: .expanded
+            ),
+            .inlineStory(animated: false, deferLayout: false)
+        )
+    }
+
+    func test_detailViewControllerListAndTopLayoutsAlignTopContainerFlushWithLeadingEdge() throws {
+        let app = try XCTUnwrap(NewsBlurAppDelegate.shared)
+        let storyboard = UIStoryboard(name: "MainInterface", bundle: Bundle(for: DetailViewController.self))
+        let detail = try XCTUnwrap(storyboard.instantiateViewController(withIdentifier: "DetailViewController") as? DetailViewController)
+        detail.appDelegate = app
+        detail.loadViewIfNeeded()
+
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 768, height: 1024))
+        window.rootViewController = detail
+        window.makeKeyAndVisible()
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+            detail.feedDetailViewController?.willMove(toParent: nil)
+            detail.feedDetailViewController?.viewIfLoaded?.removeFromSuperview()
+            detail.feedDetailViewController?.removeFromParent()
+            detail.storyPagesViewController?.willMove(toParent: nil)
+            detail.storyPagesViewController?.viewIfLoaded?.removeFromSuperview()
+            detail.storyPagesViewController?.removeFromParent()
+        }
+
+        let positionKey = app.storiesCollection.storyTitlesPositionKey ?? "story_titles_position"
+        let originalLayout = UserDefaults.standard.object(forKey: positionKey)
+        defer {
+            if let originalLayout { UserDefaults.standard.set(originalLayout, forKey: positionKey) }
+            else { UserDefaults.standard.removeObject(forKey: positionKey) }
+        }
+
+        // List layout (grid-hosted): topContainerView must start flush at x = 0, never shifted -12pt off the left edge.
+        UserDefaults.standard.set(DetailViewController.LayoutValue.list, forKey: positionKey)
+        detail.updateLayout(reload: false, fetchFeeds: false)
+        detail.view.setNeedsLayout()
+        detail.view.layoutIfNeeded()
+
+        let listMinX = detail.topContainerView.convert(detail.topContainerView.bounds, to: detail.view).minX
+        XCTAssertEqual(listMinX, 0, accuracy: 0.5,
+                       "List layout topContainerView must align flush at x = 0 instead of overflowing off the left edge (got \(listMinX))")
+        XCTAssertTrue(detail.verticalDividerView.isHidden,
+                      "Vertical divider must be hidden in List/Magazine/Grid layout")
+        XCTAssertTrue(detail.leftContainerView.isHidden,
+                      "Left container must be hidden in List/Magazine/Grid layout")
+
+        // Top Split layout: topContainerView and bottomContainerView must also start flush at x = 0.
+        UserDefaults.standard.set(DetailViewController.LayoutValue.top, forKey: positionKey)
+        detail.updateLayout(reload: false, fetchFeeds: false)
+        detail.view.setNeedsLayout()
+        detail.view.layoutIfNeeded()
+
+        let topMinX = detail.topContainerView.convert(detail.topContainerView.bounds, to: detail.view).minX
+        let bottomMinX = detail.bottomContainerView.convert(detail.bottomContainerView.bounds, to: detail.view).minX
+        XCTAssertEqual(topMinX, 0, accuracy: 0.5,
+                       "Top split topContainerView must align flush at x = 0 (got \(topMinX))")
+        XCTAssertEqual(bottomMinX, 0, accuracy: 0.5,
+                       "Top split bottomContainerView must align flush at x = 0 (got \(bottomMinX))")
+
+        // Returning to Left Split must restore the left container and vertical divider visibility.
+        UserDefaults.standard.set(DetailViewController.LayoutValue.left, forKey: positionKey)
+        detail.updateLayout(reload: false, fetchFeeds: false)
+        detail.view.setNeedsLayout()
+        detail.view.layoutIfNeeded()
+
+        XCTAssertFalse(detail.leftContainerView.isHidden,
+                       "Returning to Left Split layout must restore leftContainerView visibility")
+        XCTAssertFalse(detail.verticalDividerView.isHidden,
+                       "Returning to Left Split layout must restore verticalDividerView visibility")
+    }
+
+    func test_inlineStoryAccordionLayoutOmitsHeaderBarHeightInListViewAndKeepsItInMagazineAndGrid() throws {
+        // List view (`includesHeaderBar: false`): collapses to 0 and expands to exact article content height without +50pt header.
+        XCTAssertEqual(
+            InlineStoryLayout.presentedContainerHeight(phase: .collapsed, contentHeight: 844, includesHeaderBar: false),
+            0
+        )
+        XCTAssertEqual(
+            InlineStoryLayout.presentedContainerHeight(phase: .collapsing, contentHeight: 2224, includesHeaderBar: false),
+            0
+        )
+        XCTAssertEqual(
+            InlineStoryLayout.presentedContainerHeight(phase: .expanding, contentHeight: 420, includesHeaderBar: false),
+            420
+        )
+        XCTAssertEqual(
+            InlineStoryLayout.presentedContainerHeight(phase: .expanded, contentHeight: 1640, includesHeaderBar: false),
+            1640
+        )
+
+        // Magazine & Grid (`includesHeaderBar: true`): keeps the 50pt StoryHeaderView bar in the expanded accordion height.
+        XCTAssertEqual(
+            InlineStoryLayout.presentedContainerHeight(phase: .collapsed, contentHeight: 844, includesHeaderBar: true),
+            0
+        )
+        XCTAssertEqual(
+            InlineStoryLayout.presentedContainerHeight(phase: .collapsing, contentHeight: 2224, includesHeaderBar: true),
+            0
+        )
+        XCTAssertEqual(
+            InlineStoryLayout.presentedContainerHeight(phase: .expanding, contentHeight: 420, includesHeaderBar: true),
+            InlineStoryLayout.headerHeight + 420
+        )
+        XCTAssertEqual(
+            InlineStoryLayout.presentedContainerHeight(phase: .expanded, contentHeight: 1640, includesHeaderBar: true),
+            InlineStoryLayout.headerHeight + 1640
+        )
+
+        let fixture = makeInlineAccordionFixture()
+        defer { fixture.tearDown() }
+        let story = try XCTUnwrap(fixture.feedDetail.storyCache.all.first)
+        let interaction = InlineListNoopInteraction()
+        let defaultStoryView = StoryView(cache: fixture.feedDetail.storyCache, story: story, interaction: interaction)
+        let listStoryView = StoryView(cache: fixture.feedDetail.storyCache, story: story, interaction: interaction, showsHeaderBar: false)
+        XCTAssertTrue(defaultStoryView.showsHeaderBar, "Magazine and Grid callers must default to showing StoryHeaderView")
+        XCTAssertFalse(listStoryView.showsHeaderBar, "List view inline StoryView must omit StoryHeaderView")
+    }
+
+    func test_inlineListSelectedRowMatchesReadRowHeightAcrossStyles() throws {
+        let app = try XCTUnwrap(NewsBlurAppDelegate.shared)
+        let originalCollection = app.storiesCollection
+        let originalActiveStory = app.activeStory
+        let originalFeeds = app.dictFeeds
+        let originalActiveFeeds = app.dictActiveFeeds
+
+        let savedAreaOverride = ReaderAppearance.activeTitlesAreaOverride
+        let keys = ReaderAppearance.presetKeys(for: .titles) + ["st_pinned_keys"]
+        let savedDefaults = Dictionary(uniqueKeysWithValues: keys.compactMap { key in
+            UserDefaults.standard.object(forKey: key).map { (key, $0) }
+        })
+        let group = UserDefaults(suiteName: "group.com.newsblur.NewsBlur-Group")
+        let savedWidgetStyle = group?.object(forKey: "widget:story_style")
+
+        let storyDict: [AnyHashable: Any] = [
+            "story_hash": "501:inline-header-height",
+            "story_feed_id": 501,
+            "story_title": "Inline List Selected Row Keeps Exact Read-State Height Across Styles",
+            "story_authors": "Sam Clay",
+            "story_content": "<p>Expanding an article inline in List view keeps the tapped story row unchanged at its exact read-state height while only the article body below unfolds.</p>",
+            "story_timestamp": 1_800_000_000,
+            "read_status": 1,
+            "story_permalink": "https://example.invalid/inline-header-height",
+            "story_tags": ["Design", "iPad"],
+            "intelligence": ["feed": 0, "author": 0, "tags": 0, "title": 0],
+        ]
+        let feedDict: [AnyHashable: Any] = [
+            "id": 501,
+            "feed_title": "Inline Feed",
+            "favicon_color": "2A5B84",
+            "favicon_fade": "7AA0C4",
+            "active": 1,
+        ]
+
+        let collection = StoriesCollection()
+        collection.appDelegate = app
+        collection.activeFeed = feedDict
+        collection.setStories([storyDict])
+        app.dictFeeds = ["501": feedDict]
+        app.dictActiveFeeds = app.dictFeeds
+        app.storiesCollection = collection
+        app.activeStory = storyDict
+
+        defer {
+            ReaderAppearance.activeTitlesAreaOverride = savedAreaOverride
+            for key in keys {
+                if let value = savedDefaults[key] {
+                    UserDefaults.standard.set(value, forKey: key)
+                } else {
+                    UserDefaults.standard.removeObject(forKey: key)
+                }
+            }
+            if let savedWidgetStyle {
+                group?.set(savedWidgetStyle, forKey: "widget:story_style")
+            } else {
+                group?.removeObject(forKey: "widget:story_style")
+            }
+            app.storiesCollection = originalCollection
+            app.activeStory = originalActiveStory
+            app.dictFeeds = originalFeeds
+            app.dictActiveFeeds = originalActiveFeeds
+            collection.appDelegate = nil
+        }
+
+        let story = Story(index: 0, dictionary: storyDict, storiesCollection: collection, appDelegate: app)
+        XCTAssertTrue(story.isSelected, "Fixture story must be selected so suppression is actively exercised")
+        XCTAssertTrue(story.isRead, "Fixture story must be in its read state")
+
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: 120, height: 80))
+        let thumbnail = renderer.image { context in
+            UIColor.systemTeal.setFill()
+            context.fill(CGRect(x: 0, y: 0, width: 120, height: 80))
+        }
+
+        ReaderAppearance.activeTitlesAreaOverride = .titles
+        let appearance = StoryTitleAppearanceObserver.shared
+        let width: CGFloat = 768
+
+        for style in ["wire", "standard", "timeline", "block", "cover"] {
+            ReaderAppearance.applyGlobalStyle(named: style, area: .titles)
+
+            app.activeStory = nil
+            XCTAssertFalse(story.isSelected)
+            let normalReadConfig = ListStoryRow.makeConfiguration(
+                story: story,
+                image: thumbnail,
+                appearance: appearance,
+                suppressesSelectionHighlight: false
+            )
+
+            app.activeStory = storyDict
+            XCTAssertTrue(story.isSelected)
+            let inlineHeaderConfig = ListStoryRow.makeConfiguration(
+                story: story,
+                image: thumbnail,
+                appearance: appearance,
+                suppressesSelectionHighlight: true
+            )
+
+            XCTAssertFalse(inlineHeaderConfig.isSelected,
+                           "Inline List header in \(style) must suppress selection highlight so it stays in normal read state")
+            XCTAssertTrue(inlineHeaderConfig.isRead,
+                          "Inline List header in \(style) must stay in read state")
+
+            let normalHeight = normalReadConfig.measuredHeight(forWidth: width)
+            let inlineHeaderHeight = inlineHeaderConfig.measuredHeight(forWidth: width)
+            XCTAssertEqual(inlineHeaderHeight, normalHeight, accuracy: 0.01,
+                           "Expanded inline List header in \(style) must match normal read row height (header: \(inlineHeaderHeight), normal: \(normalHeight))")
+
+            let cell = FeedDetailTableCell(style: .default, reuseIdentifier: "InlineHeaderCheck")
+            inlineHeaderConfig.apply(to: cell, animatedReadState: false)
+            XCTAssertFalse(cell.isSelected, "Applied FeedDetailTableCell in \(style) must not show yellow selection highlight")
+            XCTAssertTrue(cell.isRead, "Applied FeedDetailTableCell in \(style) must render in normal read state")
+        }
+    }
+
+    private func waitUntil(timeout: TimeInterval, condition: @escaping @MainActor () -> Bool) async -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while Date() < deadline {
+            if condition() {
+                return true
+            }
+            try? await Task.sleep(nanoseconds: 10_000_000)
+        }
+        return condition()
+    }
+
+    private struct InlineAccordionFixture {
+        let app: InlineListTestAppDelegate
+        let detail: InlineListTestDetailViewController
+        let feedDetail: InlineAccordionTestFeedDetailViewController
+        let collection: StoriesCollection
+
+        @MainActor func tearDown() {
+            feedDetail.resetPendingReloadsForFeedChange()
+            feedDetail.appDelegate = nil
+            detail.appDelegate = nil
+            collection.appDelegate = nil
+            app.testDetail = nil
+            app.testFeedDetail = nil
+            app.storiesCollection = nil
+        }
+    }
+
+    private func makeInlineAccordionFixture() -> InlineAccordionFixture {
+        let app = InlineListTestAppDelegate()
+        let detail = InlineListTestDetailViewController()
+        let feedDetail = InlineAccordionTestFeedDetailViewController()
+        let collection = StoriesCollection()
+        collection.appDelegate = app
+        let stories: [[AnyHashable: Any]] = (0..<3).map { index in
+            [
+                "story_hash": "501:inline-\(index)",
+                "story_feed_id": 501,
+                "story_title": "Inline Story \(index)",
+                "story_authors": "Reporter",
+                "story_content": "<p>Body \(index)</p>",
+                "story_timestamp": 1_800_000_000 + index,
+                "read_status": 0,
+                "story_permalink": "https://example.invalid/\(index)",
+                "story_tags": [],
+                "intelligence": ["feed": 0, "author": 0, "tags": 0, "title": 0],
+            ]
+        }
+        collection.setStories(stories)
+        app.dictFeeds = ["501": ["id": 501, "feed_title": "Inline Feed", "active": 1]]
+        app.dictActiveFeeds = app.dictFeeds
+        app.storiesCollection = collection
+        app.testDetail = detail
+        app.testFeedDetail = feedDetail
+        app.activeStory = nil
+        detail.appDelegate = app
+        detail.feedDetailViewController = feedDetail
+        feedDetail.appDelegate = app
+        feedDetail.storiesCollection = collection
+        feedDetail.storyTitlesTable = UITableView()
+        feedDetail.storyCache = StoryCache(appDelegate: app)
+        feedDetail.storyCache.reload()
+        return InlineAccordionFixture(app: app, detail: detail, feedDetail: feedDetail, collection: collection)
+    }
+
+    private func makeInlinePagingFixture() -> InlineListFixture {
+        let fixture = makeInlineListFixture()
+        let collection = StoriesCollection()
+        collection.appDelegate = fixture.app
+        let stories: [[AnyHashable: Any]] = (0..<3).map { index in
+            [
+                "story_hash": "501:inline-\(index)",
+                "story_feed_id": 501,
+                "story_title": "Inline Story \(index)",
+                "story_authors": "Reporter",
+                "story_content": "<p>Body \(index)</p>",
+                "story_timestamp": 1_800_000_000 + index,
+                "read_status": 0,
+                "story_permalink": "https://example.invalid/\(index)",
+                "story_tags": [],
+                "intelligence": ["feed": 0, "author": 0, "tags": 0, "title": 0],
+            ]
+        }
+        collection.setStories(stories)
+        fixture.app.storiesCollection = collection
+        fixture.feedDetail.storiesCollection = collection
+        fixture.feedDetail.storyTitlesTable = UITableView()
+        fixture.feedDetail.storyCache = StoryCache(appDelegate: fixture.app)
+        fixture.app.activeStory = stories[0]
+
+        fixture.pages.scrollView.bounds = CGRect(x: 0, y: 0, width: 768, height: 800)
+        fixture.pages.scrollView.contentSize = CGSize(width: 768 * 3, height: 800)
+        fixture.pages.scrollView.contentOffset = .zero
+        fixture.pages.scrollView.isPagingEnabled = true
+
+        fixture.pages.previousPage.pageIndex = -1
+        fixture.pages.currentPage.pageIndex = 0
+        fixture.pages.currentPage.activeStory = NSMutableDictionary(dictionary: stories[0])
+        fixture.pages.currentPage.activeStoryId = "501:inline-0"
+        fixture.pages.currentPage.hasStory = true
+        fixture.pages.nextPage.pageIndex = 1
+        fixture.pages.nextPage.activeStory = NSMutableDictionary(dictionary: stories[1])
+        fixture.pages.nextPage.activeStoryId = "501:inline-1"
+        fixture.pages.nextPage.hasStory = true
+        fixture.pages.updatePageCallCount = 0
+
+        return fixture
+    }
+
+    private func loadHTMLAndWait(_ html: String, in webView: WKWebView) async {
+        let delegate = InlineWebLoadDelegate()
+        let previousDelegate = webView.navigationDelegate
+        webView.navigationDelegate = delegate
+        await withCheckedContinuation { continuation in
+            delegate.onFinish = { continuation.resume() }
+            webView.loadHTMLString(html, baseURL: URL(string: "https://newsblur.com/"))
+        }
+        webView.navigationDelegate = previousDelegate
+    }
+
+    private struct InlineListFixture {
+        let app: InlineListTestAppDelegate
+        let detail: InlineListTestDetailViewController
+        let feedDetail: InlineListTestFeedDetailViewController
+        let pages: InlineListTestPagesViewController
+        let page: InlineListTestStoryPage
+
+        @MainActor func tearDown() {
+            page.willMove(toParent: nil)
+            page.view.removeFromSuperview()
+            page.removeFromParent()
+            page.webView?.stopLoading()
+            page.appDelegate = nil
+            pages.currentPage = nil
+            pages.nextPage = nil
+            pages.previousPage = nil
+            pages.appDelegate = nil
+            feedDetail.appDelegate = nil
+            detail.appDelegate = nil
+            app.testDetail = nil
+            app.testFeedDetail = nil
+            app.testPages = nil
+        }
+    }
+
+    private func makeInlineListFixture() -> InlineListFixture {
+        let app = InlineListTestAppDelegate()
+        let detail = InlineListTestDetailViewController()
+        let feedDetail = InlineListTestFeedDetailViewController()
+        let pages = InlineListTestPagesViewController()
+        let page = InlineListTestStoryPage()
+        let nextPage = InlineListTestStoryPage()
+        let prevPage = InlineListTestStoryPage()
+
+        for p in [page, nextPage, prevPage] {
+            p.view = UIView(frame: CGRect(x: 0, y: 0, width: 768, height: 800))
+            p.webView = WKWebView(frame: p.view.bounds)
+            p.view.addSubview(p.webView)
+            p.appDelegate = app
+        }
+        pages.view = UIView(frame: CGRect(x: 0, y: 0, width: 768, height: 800))
+        pages.scrollView = UIScrollView(frame: pages.view.bounds)
+        pages.view.addSubview(pages.scrollView)
+        pages.addChild(page)
+        pages.scrollView.addSubview(page.view)
+        page.didMove(toParent: pages)
+        pages.currentPage = page
+        pages.nextPage = nextPage
+        pages.previousPage = prevPage
+        pages.appDelegate = app
+        detail.appDelegate = app
+        detail.storyPagesViewController = pages
+        detail.feedDetailViewController = feedDetail
+        feedDetail.appDelegate = app
+
+        app.testDetail = detail
+        app.testFeedDetail = feedDetail
+        app.testPages = pages
+        app.feedsNavigationController = UINavigationController(rootViewController: UIViewController())
+
+        let storyDict: [AnyHashable: Any] = [
+            "story_hash": "501:inline-a",
+            "story_feed_id": 501,
+            "story_title": "Inline Story A",
+        ]
+        app.activeStory = storyDict
+        page.activeStory = NSMutableDictionary(dictionary: storyDict)
+        page.activeStoryId = "501:inline-a"
+        page.setValue("501:inline-a", forKey: "storyLoadHash")
+        page.hasStory = true
+        page.pageIndex = 0
+        page.webView.scrollView.isScrollEnabled = false
+
+        return InlineListFixture(app: app, detail: detail, feedDetail: feedDetail, pages: pages, page: page)
+    }
+}
+
+@MainActor private final class InlineListTestAppDelegate: NewsBlurAppDelegate {
+    var testDetail: DetailViewController?
+    var testFeedDetail: FeedDetailViewController?
+    var testPages: StoryPagesViewController?
+
+    override var detailViewController: DetailViewController! {
+        get { testDetail }
+        set { testDetail = newValue }
+    }
+    override var feedDetailViewController: FeedDetailViewController! { testFeedDetail }
+    override var storyPagesViewController: StoryPagesViewController! { testPages }
+}
+
+private final class InlineWebLoadDelegate: NSObject, WKNavigationDelegate {
+    var onFinish: (() -> Void)?
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        onFinish?()
+        onFinish = nil
+    }
+}
+
+@MainActor private final class InlineListTestDetailViewController: DetailViewController {
+    override var isPhoneOrCompact: Bool { false }
+    override var storyTitlesInGridView: Bool { true }
+    override var storyTitlesInLegacyTable: Bool { false }
+    override func prepareStoriesForGridView() {
+        storyPagesViewController?.currentPage?.webView?.scrollView.isScrollEnabled = false
+    }
+    override func dismissFullscreenSidebarOverlayAfterStorySelection() {}
+    override func restoreStoryKeyboardFocusIfNeeded() {}
+}
+
+@MainActor private class InlineListTestFeedDetailViewController: FeedDetailViewController {
+    var reloadCallCount = 0
+    override func loadView() {
+        let root = UIView(frame: CGRect(x: 0, y: 0, width: 768, height: 1024))
+        view = root
+    }
+    override func viewDidLoad() {}
+    override func reload() {
+        reloadCallCount += 1
+    }
+    override func markStoryReadIfNeeded(_ story: [AnyHashable : Any]!, isScrolling: Bool) -> Bool {
+        false
+    }
+    override func redrawUnreadStory() {}
+}
+
+@MainActor private final class InlineAccordionTestFeedDetailViewController: InlineListTestFeedDetailViewController {
+    var loadedStoryHashes = [String]()
+    override var isInlineAccordionReduceMotionEnabled: Bool { false }
+    override var isLegacyTable: Bool { false }
+    override var isDashboard: Bool { false }
+    override var isDailyBriefingView: Bool { false }
+
+    override func loadStory(atRow row: Int) {
+        let storyIndex = storiesCollection.index(fromLocation: row)
+        guard storyIndex >= 0,
+              storyIndex < storiesCollection.activeFeedStories.count,
+              let dict = storiesCollection.activeFeedStories[storyIndex] as? [AnyHashable: Any] else {
+            return
+        }
+        appDelegate.activeStory = dict
+        if let hash = dict["story_hash"] as? String {
+            loadedStoryHashes.append(hash)
+        }
+    }
+}
+
+@MainActor private final class InlineListTestPagesViewController: StoryPagesViewController {
+    var updatePageCallCount = 0
+    override func loadView() { view = UIView(frame: CGRect(x: 0, y: 0, width: 768, height: 1000)) }
+    override func viewDidLoad() {}
+    override func viewWillAppear(_ animated: Bool) {}
+    override func viewDidAppear(_ animated: Bool) {}
+    override func viewWillDisappear(_ animated: Bool) {}
+    override func viewDidDisappear(_ animated: Bool) {}
+    override func viewDidLayoutSubviews() {}
+    override func updateStoryTitleNavigationButtons() {}
+    override func updatePage(withActiveStory location: Int, updateFeedDetail: Bool) {
+        updatePageCallCount += 1
+    }
+}
+
+@MainActor private final class InlineListTestStoryPage: StoryDetailViewController {
+    override func loadView() { view = UIView(frame: CGRect(x: 0, y: 0, width: 768, height: 1000)) }
+    override func viewDidLoad() {}
+    override func viewWillAppear(_ animated: Bool) {}
+    override func viewDidAppear(_ animated: Bool) {}
+    override func viewWillDisappear(_ animated: Bool) {}
+}
+
+@MainActor private final class InlineListNoopInteraction: FeedDetailInteraction {
+    var hasNoMoreStories: Bool { true }
+    var isPremiumRestriction: Bool { false }
+    var isMarkReadOnScroll: Bool { false }
+    func pullToRefresh() {}
+    func tapped(dash: DashList) {}
+    func visible(story: Story) {}
+    func tapped(story: Story, in dash: DashList?) {}
+    func changeDashboard(dash: DashList) {}
+    func addFirstDashboard() {}
+    func addDashboard(before: Bool, dash: DashList) {}
+    func reloadOneDash(with dash: DashList) {}
+    func reading(story: Story) {}
+    func read(story: Story) {}
+    func unread(story: Story) {}
+    func hid(story: Story) {}
+    func scrolled(story: Story, offset: CGFloat?) {}
+    func openPremiumDialog() {}
 }

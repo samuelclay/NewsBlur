@@ -49,6 +49,8 @@ UIActionSheetDelegate, WKNavigationDelegate> {
 - (void)cancelStoryPresentationFade;
 - (void)cancelStoryPresentationFadePreservingStory;
 - (void)receiveStoryReadyMessage:(WKScriptMessage *)message;
+- (void)receiveStoryHeightMessage:(WKScriptMessage *)message;
+- (void)notifyInlineHeightDidChange;
 - (BOOL)isCurrentStoryImageLoad:(NSString *)loadID;
 - (BOOL)canOpenStoryImageForAccessibility:(BOOL)accessibility NS_SWIFT_NAME(canOpenStoryImage(accessibility:));
 @property (nonatomic) BOOL lastDragDirectionDown;

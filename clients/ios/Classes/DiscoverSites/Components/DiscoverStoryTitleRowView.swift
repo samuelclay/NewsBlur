@@ -31,6 +31,7 @@ final class StoryTitleAppearanceObserver: ObservableObject {
         let center = NotificationCenter.default
         let names: [(Notification.Name, Any?)] = [
             (ReaderAppearance.didChangeNotification, nil),
+            (DetailViewController.layoutDidChangeNotification, nil),
             (UserDefaults.didChangeNotification, UserDefaults.standard),
             (UIContentSizeCategory.didChangeNotification, nil),
         ]
@@ -58,14 +59,19 @@ final class StoryTitleAppearanceObserver: ObservableObject {
 
     static func currentSignature(defaults: UserDefaults = .standard) -> String {
         let theme = ThemeManager.shared?.effectiveTheme ?? ThemeStyleLight
+        let area = ReaderAppearance.activeLinearArea
         let visualKeys = ["st_color", "st_pcolor", "st_mcolor", "st_mweight", "st_msize", "st_meta", "st_bar"]
-            .map { ReaderAppearance.value($0) }
+            .map { ReaderAppearance.value($0, area: area) }
             .joined(separator: ",")
-        let textPref = defaults.string(forKey: ReaderAppearance.previewTextKey) ?? ""
-        let imagePref = defaults.string(forKey: ReaderAppearance.previewImageKey) ?? ""
+        let textPref = defaults === UserDefaults.standard
+            ? ReaderAppearance.value(ReaderAppearance.previewTextKey, area: area)
+            : (defaults.string(forKey: ReaderAppearance.linearKey(ReaderAppearance.previewTextKey, for: area)) ?? "")
+        let imagePref = defaults === UserDefaults.standard
+            ? ReaderAppearance.value(ReaderAppearance.previewImageKey, area: area)
+            : (defaults.string(forKey: ReaderAppearance.linearKey(ReaderAppearance.previewImageKey, for: area)) ?? "")
         let useSystemSize = defaults.bool(forKey: "use_system_font_size") ? "1" : "0"
         let contentSize = UIApplication.shared.preferredContentSizeCategory.rawValue
-        return "\(theme)|\(ReaderAppearance.storyLayoutSignature)|\(visualKeys)|\(textPref)|\(imagePref)|\(useSystemSize)|\(contentSize)"
+        return "\(theme)|\(area.rawValue)|\(ReaderAppearance.storyLayoutSignature)|\(visualKeys)|\(textPref)|\(imagePref)|\(useSystemSize)|\(contentSize)"
     }
 }
 
@@ -281,7 +287,10 @@ struct StoryTitleRowConfiguration {
     var rowBackgroundColor: UIColor? = WindowLightSheetPalette.uiSurface
 
     static func currentTextSize(defaults: UserDefaults = .standard) -> FeedDetailTextSize {
-        switch defaults.string(forKey: ReaderAppearance.previewTextKey) {
+        let raw = defaults === UserDefaults.standard
+            ? ReaderAppearance.linearValue(ReaderAppearance.previewTextKey)
+            : (defaults.string(forKey: ReaderAppearance.activeLinearKey(ReaderAppearance.previewTextKey)) ?? "")
+        switch raw {
         case "short": return .short
         case "medium": return .medium
         case "long": return .long
@@ -290,7 +299,9 @@ struct StoryTitleRowConfiguration {
     }
 
     static func prefersPreviewImages(defaults: UserDefaults = .standard) -> Bool {
-        guard let pref = defaults.string(forKey: ReaderAppearance.previewImageKey) else { return false }
+        let pref = defaults === UserDefaults.standard
+            ? ReaderAppearance.linearValue(ReaderAppearance.previewImageKey)
+            : (defaults.string(forKey: ReaderAppearance.activeLinearKey(ReaderAppearance.previewImageKey)) ?? "")
         return !pref.isEmpty && pref != "none"
     }
 
@@ -342,13 +353,15 @@ struct StoryTitleRowConfiguration {
     func measuredHeight(forWidth boundsWidth: CGFloat, defaults: UserDefaults = .standard) -> CGFloat {
         guard boundsWidth.isFinite, boundsWidth > 0 else { return minHeight }
 
-        let rawImageStyle = defaults.string(forKey: ReaderAppearance.previewImageKey) ?? ""
+        let rawImageStyle = defaults === UserDefaults.standard
+            ? ReaderAppearance.linearValue(ReaderAppearance.previewImageKey)
+            : (defaults.string(forKey: ReaderAppearance.activeLinearKey(ReaderAppearance.previewImageKey)) ?? "")
         let fontDescriptor = ReaderAppearance.titleFontDescriptor(textStyle: UIFont.TextStyle.caption1.rawValue)
         let row = StoryRowLayout(boundsWidth: boundsWidth, fontSize: fontDescriptor.pointSize,
                                  imageStyle: rawImageStyle, river: isRiver, timestamp: timestamp)
         let imageStyle = row.previewStyle
         let hasSideImage = expectsImage && !imageStyle.isEmpty && imageStyle != "none"
-        let comfortMargin: CGFloat = ReaderAppearance.titleSpacingIsCompact ? 0 : 10
+        let comfortMargin: CGFloat = ReaderAppearance.titleComfortMargin
         let riverPadding = ReaderAppearance.storyRowTopPadding(river: isRiver, comfortMargin: comfortMargin)
 
         let paragraphStyle = NSMutableParagraphStyle()

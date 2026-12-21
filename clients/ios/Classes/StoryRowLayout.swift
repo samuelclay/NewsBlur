@@ -20,11 +20,43 @@ import UIKit
 final class StoryRowLayout: NSObject {
     // MARK: - Which layout
 
-    /// The reader's row layout, by the web's name. "standard" is the row the app has always drawn.
-    static var name: String { ReaderAppearance.value("st_row") }
+    /// The reader's row layout for an explicit area (`.split` -> `ss_row`, `.titles` -> `st_row`).
+    static func name(for area: ReaderAppearanceArea) -> String {
+        ReaderAppearance.value("st_row", area: area)
+    }
 
-    /// The active per-style variant for story titles (`st_variant`).
-    static var variant: String { ReaderAppearance.value("st_variant") }
+    /// The active per-style variant for an explicit area (`.split` -> `ss_variant`, `.titles` -> `st_variant`).
+    static func variant(for area: ReaderAppearanceArea) -> String {
+        ReaderAppearance.value("st_variant", area: area)
+    }
+
+    /// True when `area`'s row layout uses a fixed image frame (Cover, Duplex, or Card: Banner).
+    static func usesFixedImageFrame(for area: ReaderAppearanceArea) -> Bool {
+        let row = name(for: area)
+        let v = variant(for: area)
+        return row == "cover" || row == "duplex" || (row == "card" && v == "banner")
+    }
+
+    /// Where the story's image goes for `area`: "side", "below", "top", "cover", "duplex", or "none".
+    static func imageMode(for area: ReaderAppearanceArea) -> String {
+        let row = name(for: area)
+        let v = variant(for: area)
+        if row == "wire" { return "none" }
+        if row == "gazette" && v == "front-page" { return "below" }
+        if row == "card" && v == "banner" { return "top" }
+        if row == "duplex" { return "duplex" }
+        switch row {
+        case "timeline": return "below"
+        case "cover": return "cover"
+        default: return "side"
+        }
+    }
+
+    /// The reader's row layout, by the web's name. "standard" is the row the app has always drawn.
+    static var name: String { name(for: ReaderAppearance.activeLinearArea) }
+
+    /// The active per-style variant for story titles (`ss_variant` in Split, `st_variant` in List).
+    static var variant: String { variant(for: ReaderAppearance.activeLinearArea) }
 
     private static func isOne(of names: String...) -> Bool {
         names.contains(name)
@@ -35,7 +67,7 @@ final class StoryRowLayout: NSObject {
     static var isDuplex: Bool { name == "duplex" }
     static var isFrontPage: Bool { name == "gazette" && variant == "front-page" }
     static var isBannerCard: Bool { name == "card" && variant == "banner" }
-    static var usesFixedImageFrame: Bool { isOne(of: "cover", "duplex") || isBannerCard }
+    static var usesFixedImageFrame: Bool { usesFixedImageFrame(for: ReaderAppearance.activeLinearArea) }
     static var usesItalicPullquotePreview: Bool { isPullquote }
     static var pullquoteIsClean: Bool { isPullquote && variant == "clean-quote" }
     static var duplexPhotoRight: Bool { isDuplex && variant == "img-right" }
@@ -48,13 +80,13 @@ final class StoryRowLayout: NSObject {
     static var indexIsMono: Bool { name == "index" && variant == "mono-bold" }
     static var timelineIsCompactMedia: Bool { name == "timeline" && variant == "compact-media" }
     static var terminalIsClean: Bool { name == "terminal" && variant == "clean-mono" }
-    static var wireTitlesOnly: Bool { isWire && (variant == "titles-only" || ReaderAppearance.value(ReaderAppearance.previewTextKey) == "title") }
+    static var wireTitlesOnly: Bool { isWire && (variant == "titles-only" || ReaderAppearance.linearValue(ReaderAppearance.previewTextKey) == "title") }
 
     /// Single-line row height for Wire across all 5 density steps.
     @objc(wireRowHeightForFontSize:)
     static func wireRowHeight(fontSize: CGFloat) -> CGFloat {
         let padV: CGFloat
-        switch ReaderAppearance.value(ReaderAppearance.titleSpacingKey) {
+        switch ReaderAppearance.linearValue(ReaderAppearance.titleSpacingKey) {
         case "tight": padV = 5
         case "compact": padV = 7
         case "roomy": padV = 13
@@ -125,15 +157,7 @@ final class StoryRowLayout: NSObject {
     /// Where the story's image goes: "side", "below" (Timeline, Gazette: Front Page), "top" (Card: Banner),
     /// "cover", "duplex" (flush 50/50 split card), or "none" (Wire).
     static var imageMode: String {
-        if isWire { return "none" }
-        if isFrontPage { return "below" }
-        if isBannerCard { return "top" }
-        if isDuplex { return "duplex" }
-        switch name {
-        case "timeline": return "below"
-        case "cover": return "cover"
-        default: return "side"
-        }
+        imageMode(for: ReaderAppearance.activeLinearArea)
     }
 
     /// The image Placement the standard row's side image is drawn with. The layouts that put the image
@@ -163,10 +187,10 @@ final class StoryRowLayout: NSObject {
             // Keep enough room for a short phrase and, in mixed feeds, more than two ellipses.
             let titleWidth = 6.5 * (fontSize + 1) * ReaderAppearance.titleScale
             var bylineWidth: CGFloat = 0
-            let site = river && ReaderAppearance.isOn("st_site")
-            let siteIcon = ReaderAppearance.isOn("st_siteicon") && !Self.hidesBylineFavicon
-            let author = ReaderAppearance.isOn("st_author")
-            let clock = ReaderAppearance.isOn("st_time") && !Self.timeLeavesByline
+            let site = river && ReaderAppearance.isLinearOn("st_site")
+            let siteIcon = ReaderAppearance.isLinearOn("st_siteicon") && !Self.hidesBylineFavicon
+            let author = ReaderAppearance.isLinearOn("st_author")
+            let clock = ReaderAppearance.isLinearOn("st_time") && !Self.timeLeavesByline
             if site || siteIcon || author {
                 // FeedDetailTableCell.m reserves an inset or a saved-story icon, then the favicon and names.
                 let font = ReaderAppearance.bylineFont(strong: false)
@@ -262,9 +286,9 @@ final class StoryRowLayout: NSObject {
     static func leadingWidth(fontSize: CGFloat) -> CGFloat {
         let scale = scale(fontSize: fontSize)
         switch name {
-        case "timeline": return ReaderAppearance.isOn("st_siteicon") ? 38 : 0
-        case "dateline": return ReaderAppearance.isOn("st_time") ? (62 * scale).rounded() : 8
-        case "block": return blockIsSlim ? 10 : (ReaderAppearance.isOn("st_siteicon") ? 34 : 6)
+        case "timeline": return ReaderAppearance.isLinearOn("st_siteicon") ? 38 : 0
+        case "dateline": return ReaderAppearance.isLinearOn("st_time") ? (62 * scale).rounded() : 8
+        case "block": return blockIsSlim ? 10 : (ReaderAppearance.isLinearOn("st_siteicon") ? 34 : 6)
         case "index": return (32 * scale).rounded()
         default: return 0
         }
@@ -276,7 +300,7 @@ final class StoryRowLayout: NSObject {
         let insets = outerInsets
         let inner = boundsWidth - insets.left - insets.right - leadingWidth(fontSize: fontSize)
         if isDuplex {
-            let preview = ReaderAppearance.value(ReaderAppearance.previewImageKey)
+            let preview = ReaderAppearance.linearValue(ReaderAppearance.previewImageKey)
             let prefersImages = !preview.isEmpty && preview != "none"
             if prefersImages {
                 return max(80, inner - duplexImageWidth(blockWidth: boundsWidth - insets.left - insets.right))
@@ -332,7 +356,7 @@ final class StoryRowLayout: NSObject {
     /// Front Page the site as a wordmark. Empty when the row has none.
     @objc(kickerForStory:siteTitle:river:)
     static func kicker(story: NSDictionary?, siteTitle: String?, river: Bool) -> String {
-        let site = river && ReaderAppearance.isOn("st_site") ? (siteTitle ?? "") : ""
+        let site = river && ReaderAppearance.isLinearOn("st_site") ? (siteTitle ?? "") : ""
         if isFrontPage { return site }
         switch name {
         case "section":

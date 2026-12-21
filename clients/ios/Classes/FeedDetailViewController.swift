@@ -223,6 +223,32 @@ class FeedDetailViewController: FeedDetailObjCViewController {
     var tryFeedRefreshPollInterval: TimeInterval { 2 }
     var tryFeedRefreshTimeout: TimeInterval { 60 }
 
+    /// Pending action queued while FeedDetailViewController.swift collapses an inline story before opening or closing.
+    private enum InlineTransitionTarget {
+        case open(Story)
+        case close
+    }
+
+    private var inlineTransitionTask: Task<Void, Never>?
+    private var inlineTransitionPendingAction: InlineTransitionTarget?
+    private var inlineTransitionGeneration: UInt64 = 0
+    private var isApplyingInlineAccordionSelection = false
+    var inlineAccordionCollapseNanoseconds: UInt64 = UInt64(InlineStoryLayout.collapseDuration * 1_000_000_000)
+    var inlineAccordionExpandNanoseconds: UInt64 = UInt64(InlineStoryLayout.expandDuration * 1_000_000_000)
+
+    var isInlineAccordionReduceMotionEnabled: Bool {
+        UIAccessibility.isReduceMotionEnabled
+    }
+
+    /// Animates inline story open, switch, and close across List, Magazine, and Grid on iPad/Mac when Reduce Motion is off.
+    var shouldAnimateInlineStoryAccordion: Bool {
+        !isPhoneOrCompactLayout &&
+        storyCache.isGridView &&
+        !isDashboard &&
+        !isDailyBriefingView &&
+        !isInlineAccordionReduceMotionEnabled
+    }
+
     @objc var isAutomaticallyRefreshingTryFeed: Bool { tryFeedRefresh != nil }
 
     private var tryFeedRefreshContext: TryFeedRefreshContext? {
@@ -240,6 +266,7 @@ class FeedDetailViewController: FeedDetailObjCViewController {
     }
 
     override func resetFeedDetail() {
+        cancelInlineAccordionTransition(resetPhase: true)
         cancelNewestStories()
         if isViewLoaded { ReaderMotion.leave(storyTitlesTable) }
         ReaderMotion.session(self).reset()
@@ -254,6 +281,7 @@ class FeedDetailViewController: FeedDetailObjCViewController {
     }
 
     override func reloadStories() {
+        cancelInlineAccordionTransition(resetPhase: true)
         cancelTryFeedRefresh()
         lastShownStoryLocation = nil
         super.reloadStories()
@@ -611,6 +639,11 @@ class FeedDetailViewController: FeedDetailObjCViewController {
         ReaderMotion.presentRows(storyTitlesTable, owner: self)
         storyCache.motionSession.didAppear()
     }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        cancelInlineAccordionTransition(resetPhase: true)
+        super.viewWillDisappear(animated)
+    }
     
     @objc override func loadingFeed() {
         // Make sure the view has loaded.
@@ -645,6 +678,7 @@ class FeedDetailViewController: FeedDetailObjCViewController {
         // Make sure the view has loaded.
         _ = view
 
+        cancelInlineAccordionTransition(resetPhase: true)
         updateContentVisibility()
 
         deferredReload()
@@ -764,6 +798,7 @@ class FeedDetailViewController: FeedDetailObjCViewController {
     }
 
     @objc func resetPendingReloadsForFeedChange() {
+        cancelInlineAccordionTransition(resetPhase: true)
         reloadWorkItem?.cancel()
         reloadWorkItem = nil
         pendingStories.removeAll()
@@ -818,6 +853,31 @@ class FeedDetailViewController: FeedDetailObjCViewController {
         return storyCache.refreshReadState(forStoryHash: storyHash)
     }
     
+    @objc override func changeActiveFeedDetailRow() {
+        if isLegacyTable {
+            super.changeActiveFeedDetailRow()
+            return
+        }
+        guard !isDailyBriefingView, !isDashboard else {
+            return
+        }
+        // FeedDetailViewController.swift cancels any pending tap accordion when selection advances
+        // via horizontal swipe, Next/Prev, or keyboard navigation so StoryView stays expanded.
+        if !isApplyingInlineAccordionSelection {
+            cancelInlineAccordionTransition(resetPhase: true)
+        }
+        // FeedDetailViewController.swift syncs StoryCache selection immediately on inline switches
+        // and skips redundant reloads when StoryCache already matches activeStory.
+        let activeHash = appDelegate.activeStory?["story_hash"] as? String
+        guard storyCache.selected?.hash != activeHash else {
+            return
+        }
+        reloadWorkItem?.cancel()
+        reloadWorkItem = nil
+        pendingStories.removeAll()
+        configureDataSource()
+    }
+
     @objc override func reload() {
 //        if appDelegate.findingStoryDictionary != nil {
 //            findingStory = Story(index: 0, dictionary: appDelegate.findingStoryDictionary)
@@ -1104,6 +1164,157 @@ extension FeedDetailViewController: FeedDetailInteraction {
         }
     }
 
+    private func cancelInlineAccordionTransition(resetPhase: Bool) {
+        inlineTransitionGeneration &+= 1
+        inlineTransitionTask?.cancel()
+        inlineTransitionTask = nil
+        inlineTransitionPendingAction = nil
+        if resetPhase, storyCache.inlineStoryPhase != .expanded {
+            storyCache.inlineStoryPhase = .expanded
+        }
+    }
+
+    private func selectStoryImmediately(at indexPath: IndexPath) {
+        suppressMarkAsRead = true
+        didSelectItem(at: indexPath)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+            self?.suppressMarkAsRead = false
+        }
+    }
+
+    private func performImmediateInlineClose() {
+        if storyCache.isList && !isDashboard && storyCache.selected != nil {
+            // FeedDetailViewController.swift suppresses post-collapse scroll in List view so tapping
+            // the expanded ListStoryRow keeps it at the exact pixel where the reader tapped it.
+            storyCache.suppressNextCloseScroll = true
+        }
+        appDelegate.activeStory = nil
+        reloadWorkItem?.cancel()
+        reloadWorkItem = nil
+        pendingStories.removeAll()
+        configureDataSource()
+    }
+
+    private func beginInlineAccordionCollapse(then target: InlineTransitionTarget) {
+        inlineTransitionGeneration &+= 1
+        let generation = inlineTransitionGeneration
+        inlineTransitionTask?.cancel()
+        inlineTransitionPendingAction = target
+
+        withAnimation(InlineStoryLayout.collapseAnimation) {
+            storyCache.inlineStoryPhase = .collapsing
+        }
+
+        let collapseNanoseconds = inlineAccordionCollapseNanoseconds
+        inlineTransitionTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: collapseNanoseconds)
+            guard let self, !Task.isCancelled, self.inlineTransitionGeneration == generation else {
+                return
+            }
+            self.finishPendingInlineCollapse()
+        }
+    }
+
+    private func finishPendingInlineCollapse() {
+        let action = inlineTransitionPendingAction
+        inlineTransitionPendingAction = nil
+        inlineTransitionTask = nil
+
+        guard let action else {
+            if storyCache.inlineStoryPhase != .expanded {
+                storyCache.inlineStoryPhase = .expanded
+            }
+            return
+        }
+
+        switch action {
+        case .open(let targetStory):
+            performInlineAccordionOpen(targetStory)
+        case .close:
+            performImmediateInlineClose()
+            if storyCache.inlineStoryPhase != .expanded {
+                storyCache.inlineStoryPhase = .expanded
+            }
+        }
+    }
+
+    private func performInlineAccordionOpen(_ targetStory: Story) {
+        inlineTransitionGeneration &+= 1
+        let generation = inlineTransitionGeneration
+        inlineTransitionTask?.cancel()
+        inlineTransitionTask = nil
+        inlineTransitionPendingAction = nil
+
+        let resolvedRow: Int
+        if !targetStory.hash.isEmpty, let collection = storiesCollection {
+            let found = collection.location(ofStoryId: targetStory.hash)
+            resolvedRow = found >= 0 ? found : targetStory.index
+        } else {
+            resolvedRow = targetStory.index
+        }
+        guard resolvedRow >= 0,
+              storiesCollection == nil || resolvedRow < storiesCollection.storyLocationsCount else {
+            if storyCache.inlineStoryPhase != .expanded {
+                storyCache.inlineStoryPhase = .expanded
+            }
+            return
+        }
+
+        if storyCache.inlineStoryPhase != .collapsed {
+            storyCache.inlineStoryPhase = .collapsed
+        }
+        storyCache.inlineStoryResetHeightToken &+= 1
+
+        isApplyingInlineAccordionSelection = true
+        selectStoryImmediately(at: IndexPath(row: resolvedRow, section: 0))
+        isApplyingInlineAccordionSelection = false
+
+        guard let selectedHash = storyCache.selected?.hash else {
+            if storyCache.inlineStoryPhase != .expanded {
+                storyCache.inlineStoryPhase = .expanded
+            }
+            return
+        }
+
+        if let gridView = gridViewController?.view, gridView.window != nil {
+            gridView.layoutIfNeeded()
+        }
+
+        let expandNanoseconds = inlineAccordionExpandNanoseconds
+        inlineTransitionTask = Task { @MainActor [weak self] in
+            // FeedDetailViewController.swift yields to the next main RunLoop turn so SwiftUI commits
+            // the height-0 collapsed state before starting the 160ms ease-out expand animation.
+            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                DispatchQueue.main.async {
+                    continuation.resume()
+                }
+            }
+            guard let self, !Task.isCancelled, self.inlineTransitionGeneration == generation else {
+                return
+            }
+            guard self.storyCache.selected?.hash == selectedHash else {
+                if self.storyCache.inlineStoryPhase != .expanded {
+                    self.storyCache.inlineStoryPhase = .expanded
+                }
+                self.inlineTransitionTask = nil
+                return
+            }
+
+            withAnimation(InlineStoryLayout.expandAnimation) {
+                self.storyCache.inlineStoryPhase = .expanding
+            }
+
+            try? await Task.sleep(nanoseconds: expandNanoseconds)
+            guard !Task.isCancelled, self.inlineTransitionGeneration == generation else {
+                return
+            }
+            if self.storyCache.inlineStoryPhase == .expanding {
+                self.storyCache.inlineStoryPhase = .expanded
+            }
+            self.inlineTransitionTask = nil
+        }
+    }
+
     func tapped(story: Story, in dash: DashList?) {
         if presentedViewController != nil || isInteractiveNavigationActive {
             return
@@ -1127,16 +1338,33 @@ extension FeedDetailViewController: FeedDetailInteraction {
             appDelegate.loadFeed(feedId, withStory: story.hash, storyTitle: story.title, animated: false)
             return
         }
-        
-        let indexPath = IndexPath(row: story.index, section: 0)
-        
-        suppressMarkAsRead = true
-        
-        didSelectItem(at: indexPath)
-        
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-            self.suppressMarkAsRead = false
+
+        guard shouldAnimateInlineStoryAccordion else {
+            cancelInlineAccordionTransition(resetPhase: true)
+            selectStoryImmediately(at: IndexPath(row: story.index, section: 0))
+            return
         }
+
+        if storyCache.inlineStoryPhase == .collapsing, inlineTransitionTask != nil {
+            inlineTransitionPendingAction = .open(story)
+            return
+        }
+
+        if let selected = storyCache.selected {
+            if selected.hash == story.hash {
+                return
+            }
+
+            if storyCache.inlineStoryPhase == .collapsed {
+                performInlineAccordionOpen(story)
+                return
+            }
+
+            beginInlineAccordionCollapse(then: .open(story))
+            return
+        }
+
+        performInlineAccordionOpen(story)
     }
     
     func tappedDashboard(story: Story, in dash: DashList?) {
@@ -1227,9 +1455,28 @@ extension FeedDetailViewController: FeedDetailInteraction {
     
     func hid(story: Story) {
         NSLog("🪿 Hiding \(story.debugTitle)")
-        
-        appDelegate.activeStory = nil
-        reload()
+
+        guard shouldAnimateInlineStoryAccordion, storyCache.selected != nil else {
+            cancelInlineAccordionTransition(resetPhase: true)
+            performImmediateInlineClose()
+            return
+        }
+
+        if storyCache.inlineStoryPhase == .collapsing, inlineTransitionTask != nil {
+            inlineTransitionPendingAction = .close
+            return
+        }
+
+        if storyCache.inlineStoryPhase == .collapsed {
+            cancelInlineAccordionTransition(resetPhase: false)
+            performImmediateInlineClose()
+            if storyCache.inlineStoryPhase != .expanded {
+                storyCache.inlineStoryPhase = .expanded
+            }
+            return
+        }
+
+        beginInlineAccordionCollapse(then: .close)
     }
     
     func scrolled(story: Story, offset: CGFloat?) {

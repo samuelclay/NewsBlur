@@ -95,7 +95,7 @@ enum ReaderAppearanceIcon {
     static func name(for area: ReaderAppearanceArea) -> String {
         switch area {
         case .feeds: return "list"
-        case .titles: return "list-stacked"
+        case .titles, .split: return "list-stacked"
         case .magazine: return "magazine"
         case .grid: return "grid"
         case .detail: return "lede"
@@ -104,7 +104,7 @@ enum ReaderAppearanceIcon {
 
     /// Choices drawn as their icon alone, as the web draws them. The name is still read out by VoiceOver.
     static func hidesTitle(forSetting key: String, option value: String) -> Bool {
-        key == ReaderAppearance.previewImageKey && value != "none"
+        (key == ReaderAppearance.previewImageKey || key == ReaderAppearance.splitPreviewImageKey) && value != "none"
     }
 
     private static let settingIcons: [String: String] = [
@@ -137,6 +137,25 @@ enum ReaderAppearanceIcon {
         "st_read": "read",
         ReaderAppearance.titleSpacingKey: "density",
         ReaderAppearance.titleFontSizeKey: "size",
+        // Story titles (Split — ss_*)
+        "ss_show": "show",
+        "ss_image_tier": "image",
+        "ss_row": "list-stacked",
+        "ss_title": "weight",
+        "ss_place": "place",
+        "ss_meta": "byline",
+        "ss_siteicon": "favicon",
+        "ss_site": "site",
+        "ss_author": "author",
+        "ss_time": "clock",
+        "ss_dot": "dot",
+        ReaderAppearance.splitPreviewTextKey: "preview",
+        ReaderAppearance.splitPreviewImageKey: "image",
+        "ss_image": "image",
+        "ss_bar": "bar",
+        "ss_read": "read",
+        ReaderAppearance.splitSpacingKey: "density",
+        ReaderAppearance.splitFontSizeKey: "size",
         // Grid (sg_*)
         "sg_show": "show",
         "sg_card": "grid",
@@ -208,6 +227,14 @@ enum ReaderAppearanceIcon {
         "st_bar": ["inset": "bar-inset", "bar": "bar-bar", "hair": "bar-hair", "none": "bar-none"],
         "st_read": ["fade": "read-fade", "soft": "read-soft", "weight": "read-weight", "dim": "read-dim", "ghost": "read-ghost"],
         ReaderAppearance.titleSpacingKey: densityIcons,
+        "ss_place": ["below": "place-below", "between": "place-between", "above": "place-above"],
+        ReaderAppearance.splitPreviewTextKey: ["title": "lines-0", "short": "lines-1", "medium": "lines-2", "long": "lines-3"],
+        ReaderAppearance.splitPreviewImageKey: ["none": "image-none", "small_left": "image-small-left", "large_left": "image-large-left",
+                                                "large_right": "image-large-right", "small_right": "image-small-right"],
+        "ss_image": ["tall": "image-tall", "square": "image-square", "wide": "image-wide"],
+        "ss_bar": ["inset": "bar-inset", "bar": "bar-bar", "hair": "bar-hair", "none": "bar-none"],
+        "ss_read": ["fade": "read-fade", "soft": "read-soft", "weight": "read-weight", "dim": "read-dim", "ghost": "read-ghost"],
+        ReaderAppearance.splitSpacingKey: densityIcons,
         "sg_spacing": densityIcons,
         "sm_spacing": densityIcons,
         "sg_preview": ["title": "lines-0", "small": "lines-1", "medium": "lines-2", "large": "lines-3"],

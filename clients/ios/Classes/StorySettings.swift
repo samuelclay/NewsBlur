@@ -36,7 +36,7 @@ import Foundation
     }
     
     var content: Content {
-        let string = ReaderAppearance.value(ReaderAppearance.previewTextKey)
+        let string = ReaderAppearance.linearValue(ReaderAppearance.previewTextKey)
         if let value = Content(rawValue: string) {
             return value
         } else {
@@ -61,7 +61,7 @@ import Foundation
     }
     
     var preview: Preview {
-        let string = ReaderAppearance.value(ReaderAppearance.previewImageKey)
+        let string = ReaderAppearance.linearValue(ReaderAppearance.previewImageKey)
         if let value = Preview(rawValue: string) {
             return value
         } else {
@@ -109,7 +109,7 @@ import Foundation
     }
     
     var spacing: Spacing {
-        if let value = Spacing(rawValue: ReaderAppearance.value(ReaderAppearance.titleSpacingKey)) {
+        if let value = Spacing(rawValue: ReaderAppearance.linearValue(ReaderAppearance.titleSpacingKey)) {
             return value
         } else {
             return .comfortable

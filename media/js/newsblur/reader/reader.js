@@ -4884,9 +4884,9 @@
             // (and the dashboard) use the NB-theme-feed-size-* and NB-density-* classes; the feed
             // list has its own NB-feedlist-size-* and NB-feedlist-density-*. An account that has
             // never set the story titles' own values keeps using the feed list's.
-            var title_size = (NEWSBLUR.Appearance && NEWSBLUR.Appearance.effective_pref('story_title_size', 'titles')) ||
+            var title_size = (NEWSBLUR.Appearance && NEWSBLUR.Appearance.linear_pref('story_title_size')) ||
                 NEWSBLUR.Preferences['story_title_size'] || NEWSBLUR.Preferences['feed_size'];
-            var title_density = (NEWSBLUR.Appearance && NEWSBLUR.Appearance.effective_pref('story_title_density', 'titles')) ||
+            var title_density = (NEWSBLUR.Appearance && NEWSBLUR.Appearance.linear_pref('story_title_density')) ||
                 NEWSBLUR.Preferences['story_title_density'] || NEWSBLUR.Preferences['density'];
             $body.addClass('NB-theme-feed-size-' + title_size);
             _.each(['xs', 's', 'm', 'l', 'xl'], function (size) {
@@ -4912,11 +4912,11 @@
             });
 
             // reader.js: List style (Stacked or Single line), drawn by css/reader/story_titles.css.
-            var list_style = (NEWSBLUR.Appearance && NEWSBLUR.Appearance.effective_pref('list_style', 'titles')) ||
+            var list_style = (NEWSBLUR.Appearance && NEWSBLUR.Appearance.linear_pref('list_style')) ||
                 NEWSBLUR.Preferences['list_style'];
             $body.toggleClass('NB-list-style-single', list_style == 'single');
 
-            var content_preview = (NEWSBLUR.Appearance && NEWSBLUR.Appearance.effective_pref('show_content_preview', 'titles')) ||
+            var content_preview = (NEWSBLUR.Appearance && NEWSBLUR.Appearance.linear_pref('show_content_preview')) ||
                 NEWSBLUR.Preferences['show_content_preview'];
             $body.removeClass('NB-content-preview-title')
                 .removeClass('NB-content-preview-small')
@@ -4924,7 +4924,7 @@
                 .removeClass('NB-content-preview-large');
             $body.addClass('NB-content-preview-' + content_preview);
 
-            var image_preview = (NEWSBLUR.Appearance && NEWSBLUR.Appearance.effective_pref('image_preview', 'titles')) ||
+            var image_preview = (NEWSBLUR.Appearance && NEWSBLUR.Appearance.linear_pref('image_preview')) ||
                 NEWSBLUR.Preferences['image_preview'];
             $body.removeClass('NB-image-preview-none')
                 .removeClass('NB-image-preview-small-left')
@@ -5341,6 +5341,7 @@
         },
 
         switch_feed_font: function (feed_font) {
+            NEWSBLUR.Appearance.pin_inherited('feed_font');
             this.model.preference('feed_font', feed_font);
             this.apply_story_styling();
         },

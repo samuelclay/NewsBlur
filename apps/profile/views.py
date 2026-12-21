@@ -350,6 +350,8 @@ def set_account_settings(request):
 
 # apps/profile/views.py: per-feed/folder style + variant override keys stored inside Profile.view_settings.
 STYLE_VIEW_SETTING_FIELDS = (
+    ("feed_style_split_setting", "sp"),
+    ("feed_style_split_variant_setting", "spv"),
     ("feed_style_titles_setting", "st"),
     ("feed_style_titles_variant_setting", "stv"),
     ("feed_style_magazine_setting", "sm"),
@@ -361,6 +363,7 @@ STYLE_VIEW_SETTING_FIELDS = (
 )
 
 STYLE_VIEW_SETTING_AREAS = {
+    "style_split": ("sp", "spv"),
     "style_titles": ("st", "stv"),
     "style_magazine": ("sm", "smv"),
     "style_grid": ("sg", "sgv"),

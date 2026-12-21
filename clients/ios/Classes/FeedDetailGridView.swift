@@ -40,6 +40,7 @@ struct FeedDetailGridView: View {
 
     @State private var scrollOffset = CGPoint()
     @State private var appearanceRevision = 0
+    @State private var pendingScrollTask: Task<Void, Never>?
 
     let storyViewID = "storyViewID"
 
@@ -74,44 +75,135 @@ struct FeedDetailGridView: View {
             ScrollView {
                 ScrollViewReader { scroller in
                     makeCardLayout(reader: reader)
-                        .onChange(of: cache.selected) { [oldSelected = cache.selected] newSelected in
-                            guard oldSelected?.hash != newSelected?.hash else {
+                        .onChange(of: cache.selected) { oldSelected, newSelected in
+                            if newSelected == nil && cache.suppressNextCloseScroll {
+                                // FeedDetailGridView.swift keeps the collapsed List row stationary where the reader tapped it.
+                                cache.suppressNextCloseScroll = false
+                                pendingScrollTask?.cancel()
+                                pendingScrollTask = nil
+                                return
+                            }
+                            if newSelected != nil && cache.suppressNextCloseScroll {
+                                cache.suppressNextCloseScroll = false
+                            }
+
+                            let oldCardID = oldSelected.flatMap { cache.story(with: $0.index)?.id ?? $0.id }
+                            let target = InlineStoryScrollPlan.target(
+                                oldStoryHash: oldSelected?.hash,
+                                newStoryHash: newSelected?.hash,
+                                oldStoryCardID: oldCardID,
+                                newStoryCardID: newSelected?.id,
+                                isPhoneOrCompact: cache.isPhoneOrCompact,
+                                isGridView: cache.isGridView,
+                                inlineStoryPhase: cache.inlineStoryPhase
+                            )
+
+                            guard target != .none else {
                                 return
                             }
 
                             NSLog("🪿 Selection: '\(oldSelected?.title ?? "none")' -> '\(newSelected?.title ?? "none")'")
 
-                            if newSelected == nil, !cache.isPhoneOrCompact, let oldSelected, let story = cache.story(with: oldSelected.index) {
-                                scroller.scrollTo(story.id, anchor: .top)
-                            } else if let newSelected, !cache.isGridView {
-                                Task {
-                                    withAnimation(Animation.spring().delay(0.5)) {
-                                        scroller.scrollTo(newSelected.id)
-                                    }
-                                }
-                            } else if !cache.isPhoneOrCompact {
-                                if cache.isGrid {
-                                    Task {
-                                        withAnimation(Animation.spring().delay(0.5)) {
-                                            scroller.scrollTo(storyViewID, anchor: .top)
-                                        }
+                            // FeedDetailGridView.swift cancels any prior pending scroll. When switching between
+                            // already-open inline stories via swipe or Next/Prev, scroll synchronously in the same
+                            // frame so the row insertion above StoryView and compensating scroll offset commit together.
+                            pendingScrollTask?.cancel()
+                            pendingScrollTask = nil
+
+                            if case .inlineStory(let animated, let deferLayout) = target, !deferLayout {
+                                if animated {
+                                    withAnimation(InlineStoryLayout.expandAnimation) {
+                                        scroller.scrollTo(storyViewID, anchor: .top)
                                     }
                                 } else {
                                     scroller.scrollTo(storyViewID, anchor: .top)
-                                    Task {
+                                }
+                                return
+                            }
+
+                            // FeedDetailGridView.swift lets the `.expanding` phase transition drive the animated
+                            // scroll once StoryView grows out of its height-0 collapsed frame, so even the final
+                            // story in a feed glides smoothly to the top as it unfurls.
+                            if case .inlineStory(animated: true, deferLayout: true) = target,
+                               cache.inlineStoryPhase == .collapsed {
+                                return
+                            }
+
+                            pendingScrollTask = Task { @MainActor in
+                                await Task.yield()
+                                guard !Task.isCancelled else { return }
+
+                                switch target {
+                                case .none:
+                                    break
+                                case .inlineStory(let animated, _):
+                                    if animated {
+                                        withAnimation(InlineStoryLayout.expandAnimation) {
+                                            scroller.scrollTo(storyViewID, anchor: .top)
+                                        }
+                                    } else {
                                         scroller.scrollTo(storyViewID, anchor: .top)
                                     }
+                                case .storyCard(let id, let animated):
+                                    if animated {
+                                        withAnimation {
+                                            scroller.scrollTo(id)
+                                        }
+                                    } else {
+                                        scroller.scrollTo(id, anchor: .top)
+                                    }
                                 }
-                            } else if let newSelected {
-                                Task {
-                                    scroller.scrollTo(newSelected.id, anchor: .top)
+                                pendingScrollTask = nil
+                            }
+                        }
+                        .onChange(of: cache.inlineStoryPhase) { _, newPhase in
+                            guard newPhase == .expanding,
+                                  cache.isGridView,
+                                  !cache.isPhoneOrCompact,
+                                  cache.selected != nil else {
+                                return
+                            }
+                            pendingScrollTask?.cancel()
+                            pendingScrollTask = Task { @MainActor in
+                                await Task.yield()
+                                guard !Task.isCancelled else { return }
+                                withAnimation(InlineStoryLayout.expandAnimation) {
+                                    scroller.scrollTo(storyViewID, anchor: .top)
                                 }
+                                pendingScrollTask = nil
+                            }
+                        }
+                        .onReceive(NotificationCenter.default.publisher(for: InlineStoryLayout.willAdvanceNotification)) { notification in
+                            // FeedDetailGridView.swift glides StoryView back to the top in parallel with an
+                            // animated Next/Previous horizontal slide if the reader was scrolled down in a tall story.
+                            if let sender = notification.object as? StoryPagesObjCViewController,
+                               let pages = cache.appDelegate.storyPagesViewController,
+                               sender !== pages {
+                                return
+                            }
+                            guard cache.isGridView, !cache.isPhoneOrCompact, cache.selected != nil else {
+                                return
+                            }
+                            pendingScrollTask?.cancel()
+                            pendingScrollTask = nil
+                            withAnimation(.easeInOut(duration: 0.24)) {
+                                scroller.scrollTo(storyViewID, anchor: .top)
                             }
                         }
                         .onAppear {
-                            if cache.isGridView {
-                                scroller.scrollTo(storyViewID, anchor: .top)
+                            if cache.isGridView, !cache.isPhoneOrCompact, cache.selected != nil {
+                                pendingScrollTask?.cancel()
+                                pendingScrollTask = Task { @MainActor in
+                                    await Task.yield()
+                                    guard !Task.isCancelled else { return }
+                                    scroller.scrollTo(storyViewID, anchor: .top)
+                                    pendingScrollTask = nil
+                                }
                             }
+                        }
+                        .onDisappear {
+                            pendingScrollTask?.cancel()
+                            pendingScrollTask = nil
                         }
                 }
             }
@@ -120,6 +212,10 @@ struct FeedDetailGridView: View {
             .contentMargins(.bottom, cache.bottomBarInset, for: .scrollIndicators)
             .accessibilityIdentifier("story-titles-scroll")
             .onScrollPhaseChange { _, phase in
+                if phase == .interacting {
+                    pendingScrollTask?.cancel()
+                    pendingScrollTask = nil
+                }
                 if phase != .idle { cache.motionSession.stopEntrances() }
             }
             .environment(\.readerMotionViewport, reader.frame(in: .global))
@@ -212,6 +308,9 @@ struct FeedDetailGridView: View {
             } else {
                 let beforeMainCount = cache.before.filter { !$0.isClusterStory }.count
                 let afterStartOrdinal = beforeMainCount + (cache.selected == nil ? 0 : 1)
+                let isStoryVisiblyOpen = cache.selected != nil &&
+                    cache.inlineStoryPhase != .collapsed &&
+                    cache.inlineStoryPhase != .collapsing
 
                 makeNewStoriesRow(atBottom: false)
                 if !cache.before.isEmpty {
@@ -225,11 +324,10 @@ struct FeedDetailGridView: View {
                         .padding(.bottom, cache.selected == nil && cache.after.isEmpty ? padding.bottom : spacing.vertical)
                 }
 
-                EmptyView().id(storyViewID)
-
                 if cache.selected != nil {
                     makeStoryView(reader: reader)
                         .frame(maxWidth: .infinity)
+                        .id(storyViewID)
                 }
 
                 if !cache.after.isEmpty {
@@ -237,7 +335,7 @@ struct FeedDetailGridView: View {
                                  rowSpacing: spacing.vertical, config: config, palette: palette,
                                  isCompactCard: isCompactCard, fixedHeight: fixedHeight,
                                  clipRadius: clipRadius, shadow: shadow, reader: reader)
-                        .padding(.top, cache.selected == nil ? 0 : spacing.vertical)
+                        .padding(.top, isStoryVisiblyOpen ? spacing.vertical : 0)
                         .padding(.leading, padding.leading)
                         .padding(.trailing, padding.trailing)
                         .padding(.bottom, padding.bottom)
@@ -381,15 +479,26 @@ struct FeedDetailGridView: View {
             }
 
             if cache.isGridView && !cache.isPhoneOrCompact {
-                EmptyView()
-                    .id(storyViewID)
+                if let story = cache.selected {
+                    if cache.isList && !cache.isDashboard {
+                        // FeedDetailGridView.swift keeps the selected List story as its exact read-state ListStoryRow
+                        // while only StoryPagesView below expands and collapses.
+                        VStack(spacing: 0) {
+                            makeCardView(for: story, reader: reader, isInlineListHeader: true)
+                            makeStoryView(reader: reader, showsHeaderBar: false)
+                        }
+                        .id(storyViewID)
+                    } else {
+                        makeStoryView(reader: reader)
+                            .id(storyViewID)
+                    }
+                }
             } else if let story = cache.selected {
                 makeCardView(for: story, reader: reader)
                     .id(story.id)
             }
 
-            Section(header: makeStoryView(reader: reader),
-                    footer: VStack(spacing: 0) { makeNewStoriesRow(atBottom: true); makeLoadingView() }) {
+            Section(footer: VStack(spacing: 0) { makeNewStoriesRow(atBottom: true); makeLoadingView() }) {
                 ForEach(cache.after, id: \.id) { story in
                     makeCardView(for: story, reader: reader)
                 }
@@ -398,15 +507,16 @@ struct FeedDetailGridView: View {
     }
 
     @ViewBuilder
-    func makeCardView(for story: Story, reader: GeometryProxy) -> some View {
+    func makeCardView(for story: Story, reader: GeometryProxy, isInlineListHeader: Bool = false) -> some View {
         CardView(feedDetailInteraction: feedDetailInteraction, cache: cache, dash: nil, story: story,
-                 listWidth: reader.size.width)
+                 listWidth: reader.size.width, isInlineListHeader: isInlineListHeader)
             .transformAnchorPreference(key: CardKey.self, value: .bounds) {
                 $0.append(CardFrame(id: "\(story.id)", frame: reader[$1]))
             }
             .onPreferenceChange(CardKey.self) {
                 // NewStoriesPill.swift slides new cards in from above the top edge, which isn't the reader scrolling.
-                if !story.isClusterStory,
+                if !isInlineListHeader,
+                   !story.isClusterStory,
                    feedDetailInteraction.isMarkReadOnScroll,
                    !cache.newStoryArrivals.isSettling,
                    StoryScrollReadDecision.shouldMarkRead(storyID: "\(story.id)", frames: $0) {
@@ -423,9 +533,14 @@ struct FeedDetailGridView: View {
     }
 
     @ViewBuilder
-    func makeStoryView(reader: GeometryProxy) -> some View {
+    func makeStoryView(reader: GeometryProxy, showsHeaderBar: Bool = true) -> some View {
         if cache.isGridView, !cache.isPhoneOrCompact, let story = cache.selected {
-            StoryView(cache: cache, story: story, interaction: feedDetailInteraction)
+            StoryView(
+                cache: cache,
+                story: story,
+                interaction: feedDetailInteraction,
+                showsHeaderBar: showsHeaderBar
+            )
                 .transformAnchorPreference(key: CardKey.self, value: .bounds) {
                     $0.append(CardFrame(id: "\(story.id)", frame: reader[$1]))
                 }
@@ -452,7 +567,6 @@ struct FeedDetailGridView: View {
     @ViewBuilder
     func makeLoadingView() -> some View {
         FeedDetailLoadingView(feedDetailInteraction: feedDetailInteraction, cache: cache)
-            .id(UUID())
     }
 }
 

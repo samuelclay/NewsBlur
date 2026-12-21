@@ -403,8 +403,12 @@
         appDelegate.feedsNavigationController.topViewController == pages;
     BOOL isOwnedExpandedReader = pages.parentViewController == appDelegate.detailViewController &&
         !appDelegate.detailViewController.isCompact;
-    // StoryDetailObjCViewController.m can receive a departing split column's disappearance after its reader has moved.
-    if (isOwnedActiveArticle && (isVisibleCompactReader || isOwnedExpandedReader)) return;
+    BOOL isOwnedInlineReader = !appDelegate.detailViewController.isPhoneOrCompact &&
+        appDelegate.detailViewController.storyTitlesInGridView &&
+        pages.parentViewController != nil;
+    // StoryDetailObjCViewController.m can receive a departing split column's disappearance after its reader has moved,
+    // or a SwiftUI inline List/Magazine/Grid host updating around a tall active story.
+    if (isOwnedActiveArticle && (isVisibleCompactReader || isOwnedExpandedReader || isOwnedInlineReader)) return;
     
     if (!appDelegate.showingSafariViewController &&
         appDelegate.feedsNavigationController.visibleViewController != (UIViewController *)appDelegate.shareViewController &&
@@ -592,6 +596,10 @@
     [contentController removeScriptMessageHandlerForName:@"newsblurStoryMedia"];
     [contentController addScriptMessageHandler:[[StoryReadyMessageHandler alloc] initWithPage:self]
                                          name:@"newsblurStoryMedia"];
+    // FeedDetailStoryView.swift observes dynamic inline content height changes through this bridge.
+    [contentController removeScriptMessageHandlerForName:@"newsblurStoryHeight"];
+    [contentController addScriptMessageHandler:[[StoryReadyMessageHandler alloc] initWithPage:self]
+                                         name:@"newsblurStoryHeight"];
     // Use HTTPS baseURL so YouTube embeds get a valid Referer header (fixes Error 153).
     // CSS/JS are inlined directly in the HTML to avoid custom scheme issues.
     static NSURL *baseURL;
@@ -1419,6 +1427,18 @@
 
 - (void)updateContentInsetForNavigationBarAlpha:(CGFloat)alpha maintainVisualPosition:(BOOL)maintainVisualPosition force:(BOOL)force {
     if ([appDelegate.storyPagesViewController hasHiddenReaderAncestor]) return;
+    // StoryDetailObjCViewController.m keeps inline List/Magazine/Grid stories inset-free inside FeedDetailGridView's ScrollView.
+    if (!self.isPhoneOrCompact && appDelegate.detailViewController.storyTitlesInGridView) {
+        UIScrollView *scrollView = self.webView.scrollView;
+        if (!UIEdgeInsetsEqualToEdgeInsets(scrollView.contentInset, UIEdgeInsetsZero)) {
+            scrollView.contentInset = UIEdgeInsetsZero;
+        }
+        if (!UIEdgeInsetsEqualToEdgeInsets(scrollView.scrollIndicatorInsets, UIEdgeInsetsZero)) {
+            scrollView.scrollIndicatorInsets = UIEdgeInsetsZero;
+        }
+        [self updateFeedTitleGradientPosition];
+        return;
+    }
     // StoryDetailObjCViewController.m clears a compact reader's old inset when unfolding into regular columns.
     if (!self.isPhoneOrCompact && !appDelegate.storyPagesViewController.usesVerticalReaderToolbar && fabs(self.webView.scrollView.contentInset.top) < 0.5) {
         [self updateFeedTitleGradientPosition];
@@ -3388,6 +3408,7 @@
         // StoryDetailObjCViewController.m may have cached a resize against the outgoing document before this navigation committed.
         self.lastWidthClassKey = nil;
         [self changeWebViewWidth];
+        [self notifyInlineHeightDidChange];
     }
 }
 
@@ -3516,13 +3537,54 @@
         }
     }
 
-    if (self == self.appDelegate.storyPagesViewController.currentPage && !self.appDelegate.detailViewController.isPhoneOrCompact && self.appDelegate.detailViewController.storyTitlesInGridView) {
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.4 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-            if (![self isCurrentStoryLoad:generation] || !self.hasStory) return;
-//                [self.appDelegate.feedDetailViewController changedStoryHeight:self.webView.scrollView.contentSize.height];
-            [self.appDelegate.feedDetailViewController reload];
-        });
+    [self notifyInlineHeightDidChange];
+}
+
+- (BOOL)isActiveInlineGridStory {
+    return self == self.appDelegate.storyPagesViewController.currentPage &&
+        !self.appDelegate.detailViewController.isPhoneOrCompact &&
+        self.appDelegate.detailViewController.storyTitlesInGridView;
+}
+
+- (void)notifyInlineHeightDidChange {
+    [self notifyInlineHeightDidChangeWithHeight:nil];
+}
+
+- (void)notifyInlineHeightDidChangeWithHeight:(NSNumber *)height {
+    if (![self isActiveInlineGridStory]) return;
+    NSMutableDictionary *userInfo = [NSMutableDictionary dictionary];
+    if (self.activeStoryId.length > 0) {
+        userInfo[@"story_hash"] = self.activeStoryId;
     }
+    if (height != nil && isfinite(height.doubleValue) && height.doubleValue > 0) {
+        userInfo[@"height"] = height;
+    }
+    // FeedDetailStoryView.swift listens for this notification to resize inline iPad stories without reloading the feed list.
+    [[NSNotificationCenter defaultCenter] postNotificationName:@"StoryDetailInlineHeightDidChange"
+                                                        object:self
+                                                      userInfo:userInfo.count > 0 ? userInfo : nil];
+}
+
+- (void)receiveStoryHeightMessage:(WKScriptMessage *)message {
+    if (message.webView != self.webView || !message.frameInfo.isMainFrame ||
+        ![message.name isEqualToString:@"newsblurStoryHeight"] || !self.hasStory ||
+        ![self isCurrentStoryLoad:self.storyLoadGeneration]) return;
+    NSNumber *heightNumber = nil;
+    if ([message.body isKindOfClass:NSDictionary.class]) {
+        NSDictionary *payload = (NSDictionary *)message.body;
+        NSString *loadId = [payload[@"loadId"] isKindOfClass:NSString.class] ? payload[@"loadId"] : nil;
+        if (loadId.length > 0) {
+            NSString *expectedLoadId = [NSString stringWithFormat:@"%lu", (unsigned long)self.storyLoadGeneration];
+            if (![loadId isEqualToString:expectedLoadId]) return;
+        }
+        if ([payload[@"height"] isKindOfClass:NSNumber.class]) {
+            heightNumber = payload[@"height"];
+        }
+    } else if ([message.body isKindOfClass:NSNumber.class]) {
+        heightNumber = (NSNumber *)message.body;
+    }
+    if (!heightNumber || !isfinite(heightNumber.doubleValue) || heightNumber.doubleValue <= 0) return;
+    [self notifyInlineHeightDidChangeWithHeight:heightNumber];
 }
 
 - (void)receiveStoryReadyMessage:(WKScriptMessage *)message {
@@ -3549,6 +3611,7 @@
     self.lastWidthClassKey = nil;
     [self revealCurrentStory];
     [self changeWebViewWidth];
+    [self notifyInlineHeightDidChange];
     [self scrollToLastPosition:YES];
     [self applyClassifierHighlights];
     if ([self isKindOfClass:StoryDetailViewController.class]) {
@@ -3731,21 +3794,30 @@
         jsString = @"document.getElementById('NB-font-style').setAttribute('style', '')";
     }
     
-    [self.webView evaluateJavaScript:jsString completionHandler:nil];
+    __weak typeof(self) weakSelf = self;
+    [self.webView evaluateJavaScript:jsString completionHandler:^(id result, NSError *error) {
+        [weakSelf notifyInlineHeightDidChange];
+    }];
 }
 
 - (void)changeFontSize:(NSString *)fontSize {
     NSString *jsString = [[NSString alloc] initWithFormat:@"document.getElementById('NB-font-size').setAttribute('class', 'NB-%@')",
                           fontSize];
     
-    [self.webView evaluateJavaScript:jsString completionHandler:nil];
+    __weak typeof(self) weakSelf = self;
+    [self.webView evaluateJavaScript:jsString completionHandler:^(id result, NSError *error) {
+        [weakSelf notifyInlineHeightDidChange];
+    }];
 }
 
 - (void)changeLineSpacing:(NSString *)lineSpacing {
     NSString *jsString = [[NSString alloc] initWithFormat:@"document.getElementById('NB-line-spacing').setAttribute('class', 'NB-line-spacing-%@')",
                           lineSpacing];
     
-    [self.webView evaluateJavaScript:jsString completionHandler:nil];
+    __weak typeof(self) weakSelf = self;
+    [self.webView evaluateJavaScript:jsString completionHandler:^(id result, NSError *error) {
+        [weakSelf notifyInlineHeightDidChange];
+    }];
 }
 
 // StoryDetailObjCViewController.m applies an account language change to stories that are already open with the
@@ -4212,15 +4284,17 @@
                     [self.webView evaluateJavaScript:jsFlashString completionHandler:^(id result, NSError * _Nullable error) {
                         [self flashCheckmarkHud:shareType];
                         [self refreshSideOptions];
+                        [self notifyInlineHeightDidChange];
                     }];
                 } else if ([replyId isEqualToString:@"like"]) {
-                    
+                    [self notifyInlineHeightDidChange];
                 } else {
                     NSString *jsFlashString = [[NSString alloc]
                                                initWithFormat:@"slideToComment('%@', true);", replyId];
                     [self.webView evaluateJavaScript:jsFlashString completionHandler:^(id result, NSError * _Nullable error) {
                         [self flashCheckmarkHud:shareType];
                         [self refreshSideOptions];
+                        [self notifyInlineHeightDidChange];
                     }];
                 }
             });
@@ -4439,7 +4513,10 @@
                           riverClass,
                           [ReaderAppearance storyBodyClasses],
                           (long)contentWidth];
-    [self.webView evaluateJavaScript:jsString completionHandler:nil];
+    __weak typeof(self) weakSelf = self;
+    [self.webView evaluateJavaScript:jsString completionHandler:^(id result, NSError *error) {
+        [weakSelf notifyInlineHeightDidChange];
+    }];
 }
 
 - (void)refreshHeader {
@@ -4450,8 +4527,10 @@
                           " if (typeof newsblurMarkLeadImage === 'function') { newsblurMarkLeadImage(); }",
                           headerString];
     
+    __weak typeof(self) weakSelf = self;
     [self.webView evaluateJavaScript:jsString completionHandler:^(id result, NSError *error) {
-        [self refreshClusterStories];
+        [weakSelf refreshClusterStories];
+        [weakSelf notifyInlineHeightDidChange];
     }];
 }
 
@@ -4461,9 +4540,12 @@
     NSString *jsString = [NSString stringWithFormat:@"var el = document.getElementById('NB-cluster-stories-container'); if (el) { el.innerHTML = '%@'; }",
                           clusterStoriesString];
 
+    __weak typeof(self) weakSelf = self;
     [self.webView evaluateJavaScript:jsString completionHandler:^(id result, NSError *error) {
-        [self.webView evaluateJavaScript:@"if (typeof attachFastClick === 'function') { attachFastClick(); } newsblurRefreshStoryMotion();" completionHandler:nil];
-        [self applyClassifierHighlights];
+        [weakSelf.webView evaluateJavaScript:@"if (typeof attachFastClick === 'function') { attachFastClick(); } newsblurRefreshStoryMotion();" completionHandler:^(id innerResult, NSError *innerError) {
+            [weakSelf notifyInlineHeightDidChange];
+        }];
+        [weakSelf applyClassifierHighlights];
     }];
 }
 
@@ -4473,8 +4555,11 @@
     NSString *jsString = [NSString stringWithFormat:@"var el = document.getElementById('NB-sideoptions-container'); if (el) { el.innerHTML = '%@'; }",
                           sideOptionsString];
     
+    __weak typeof(self) weakSelf = self;
     [self.webView evaluateJavaScript:jsString completionHandler:^(id result, NSError *error) {
-        [self.webView evaluateJavaScript:@"if (typeof attachFastClick === 'function') { attachFastClick(); } newsblurRefreshStoryMotion();" completionHandler:nil];
+        [weakSelf.webView evaluateJavaScript:@"if (typeof attachFastClick === 'function') { attachFastClick(); } newsblurRefreshStoryMotion();" completionHandler:^(id innerResult, NSError *innerError) {
+            [weakSelf notifyInlineHeightDidChange];
+        }];
     }];
 }
 

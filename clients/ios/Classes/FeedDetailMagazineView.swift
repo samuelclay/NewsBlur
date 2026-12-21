@@ -90,6 +90,9 @@ struct FeedDetailMagazineContentView<StoryHeader: View, NewStoriesHeader: View, 
                                                              variant: config.variant,
                                                              isWide: isWide,
                                                              startingOrdinal: afterStartOrdinal)
+                let isStoryVisiblyOpen = cache.selected != nil &&
+                    cache.inlineStoryPhase != .collapsed &&
+                    cache.inlineStoryPhase != .collapsing
 
                 makeNewStoriesRow(false)
 
@@ -109,11 +112,10 @@ struct FeedDetailMagazineContentView<StoryHeader: View, NewStoriesHeader: View, 
                     .frame(maxWidth: .infinity)
                 }
 
-                EmptyView().id(storyViewID)
-
                 if cache.selected != nil {
                     makeStoryView()
                         .frame(maxWidth: .infinity)
+                        .id(storyViewID)
                 }
 
                 if !afterChunks.isEmpty {
@@ -124,7 +126,7 @@ struct FeedDetailMagazineContentView<StoryHeader: View, NewStoriesHeader: View, 
                     }
                     .frame(width: columnWidth, alignment: .leading)
                     .padding(.horizontal, hPad)
-                    .padding(.top, cache.selected == nil ? 0 : 14)
+                    .padding(.top, isStoryVisiblyOpen ? 14 : 0)
                     .padding(.bottom, isWide ? 18 : 12)
                     .frame(maxWidth: .infinity)
                 }

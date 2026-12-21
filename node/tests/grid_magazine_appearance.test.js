@@ -317,6 +317,7 @@ function load_appearance_env(overrides = {}) {
 
     const local_storage_map = new Map();
     const STYLE_KEY_MAP = {
+        split: ['sp', 'spv', 'style_split'],
         titles: ['st', 'stv', 'style_titles'],
         magazine: ['sm', 'smv', 'style_magazine'],
         grid: ['sg', 'sgv', 'style_grid'],
@@ -590,7 +591,7 @@ test('desktop View switcher includes Full with NewsBlur layout icons and paralle
     assert.deepEqual(env.cleared_overrides, [{ type: 'layout', feed_id: 'river:Apple News' }]);
     assert.equal(env.layout_switches[0].layout, 'split');
     assert.equal(env.layout_switches[0].opts.skip_save, true);
-    assert.deepEqual(switched[0], { area: 'titles', layout: 'split' });
+    assert.deepEqual(switched[0], { area: 'split', layout: 'split' });
     assert.equal(view_bar.hasClass('NB-is-global'), true);
     assert.equal(view_bar.find_all((n) => n.hasClass('NB-appearance-h4-name'))[0].text, 'All feeds (Split)');
     assert.equal(view_bar.find_all((n) => n.hasClass('NB-appearance-h4-hint'))[0].text, 'Saves per folder');
@@ -727,8 +728,9 @@ test('auto-override H4 Styles bar: auto-overrides on style/variant pick, clears 
     assert.equal(style_bar.hasClass('NB-is-global'), true);
     assert.equal(style_bar.find_all((n) => n.hasClass('NB-appearance-h4-name'))[0].text, 'All Stories (Poster)');
 
-    // Verify exact promote button copy across List, Magazine, and Grid as well.
+    // Verify exact promote button copy across Split, List, Magazine, and Grid as well.
     for (const [area, style_id, expected_heading, expected_promote, expected_all] of [
+        ['split', 'wire', 'Split Styles', 'Use as default for Split', 'All Split views (Wire)'],
         ['titles', 'wire', 'List Styles', 'Use as default for List', 'All List views (Wire)'],
         ['magazine', 'quiet', 'Magazine Styles', 'Use as default for Magazine', 'All Magazine views (Quiet Essay)'],
         ['grid', 'cover', 'Grid Styles', 'Use as default for Grid', 'All Grid views (Cover)'],
@@ -747,6 +749,7 @@ test('auto-override H4 Styles bar: auto-overrides on style/variant pick, clears 
     }
 
     // Wire and Quiet styles default read stories dimming to 'dim' (never 'weight'/Full).
+    assert.equal(env.preferences.ss_read, 'dim');
     assert.equal(env.preferences.st_read, 'dim');
     assert.equal(env.preferences.sm_read, 'dim');
 });
@@ -927,8 +930,9 @@ test('sticky Style selection, Per-Style Variants, inline Reset, and 5-step Densi
         reader: { story_layout: 'split', active_feed: 'river:Tech' },
     });
 
-    // Exact approved style counts (15 + 16 + 16 + 15 + 17 = 79) and zero duplicate Layout controls.
+    // Exact approved style counts (15 feeds, 16 split, 16 list, 16 magazine, 15 grid, 17 detail).
     assert.equal(env.Appearance.areas().feeds.styles.length, 15);
+    assert.equal(env.Appearance.areas().split.styles.length, 16);
     assert.equal(env.Appearance.areas().titles.styles.length, 16);
     assert.equal(env.Appearance.areas().magazine.styles.length, 16);
     assert.equal(env.Appearance.areas().grid.styles.length, 15);
@@ -1061,4 +1065,402 @@ test('legacy st_title=larger falls back to bold + xl when st_size is unset and p
     env.Appearance.change('titles', 'st_title', 'medium');
     assert.equal(env.preferences.st_title, 'medium');
     assert.equal(env.preferences.st_size, 'xl', 'changing legacy st_title=larger must pin st_size=xl');
+});
+
+test('Split and List have completely disjoint preferences, independent global Style/Variant/Customize controls, and Position only in Split', () => {
+    const env = load_appearance_env({
+        preferences: {
+            story_layout: 'split',
+            feed_font: 'whitney',
+            feed_size: 'm',
+            density: 'comfortable',
+            st_row: 'standard',
+            st_variant: 'default',
+            st_title: 'bold',
+            st_bar: 'inset',
+            st_read: 'dim',
+            st_size: 'm',
+            st_color: 'black',
+            st_mcolor: 'light',
+            st_pcolor: 'gray',
+            show_content_preview: 'medium',
+            image_preview: 'small-right',
+            list_style: 'stacked',
+        },
+        reader: { story_layout: 'split', active_feed: null },
+    });
+
+    // Zero shared preference keys between split and titles so nothing leaks accidentally.
+    const split_prefs = new Set(env.Appearance.settings('split').map((s) => s.pref));
+    const titles_prefs = new Set(env.Appearance.settings('titles').map((s) => s.pref));
+    const overlap = [...split_prefs].filter((p) => titles_prefs.has(p));
+    assert.deepEqual(overlap, [], 'split and titles must not share any preference keys');
+
+    // Fresh Split defaults match List defaults (Standard / default / dim read / medium preview / small-right image).
+    assert.equal(env.Appearance.current_style('split').name, 'standard');
+    assert.equal(env.Appearance.current_variant('split').id, 'default');
+    assert.equal(env.Appearance.effective_pref('ss_read', 'split'), 'dim');
+    assert.equal(env.Appearance.effective_pref('ss_content_preview', 'split'), 'medium');
+    assert.equal(env.Appearance.effective_pref('ss_image_preview', 'split'), 'small-right');
+    assert.equal(env.Appearance.is_modified('split'), false);
+
+    // Position (story_pane_anchor) lives ONLY in Split Customize, never in List (titles).
+    assert.equal(split_prefs.has('story_pane_anchor'), true);
+    assert.equal(titles_prefs.has('story_pane_anchor'), false);
+    const split_menu = env.Appearance.attach({ append() {} }, 'split');
+    const list_menu = env.Appearance.attach({ append() {} }, 'titles');
+    assert.equal(split_menu.find('.NB-appearance-control-story_pane_anchor').length, 1);
+    assert.equal(split_menu.find('.NB-appearance-control-story_pane_anchor').get(0).visible, true);
+    assert.equal(list_menu.find('.NB-appearance-control-story_pane_anchor').length, 0);
+
+    // Mutate Split global Style, Variant, and every Customize control; List must stay 100% untouched.
+    env.Appearance.choose_style('split', 'gazette');
+    env.Appearance.choose_variant('split', 'front-page');
+    env.Appearance.change('split', 'ss_density', 'airy');
+    env.Appearance.change('split', 'ss_content_preview', 'large');
+    env.Appearance.change_virtual('split', 'ss_image_tier', 'none');
+    env.Appearance.change('split', 'ss_title', 'regular');
+    env.Appearance.change('split', 'ss_read', 'ghost');
+    env.Appearance.change('split', 'ss_siteicon', 'off');
+    env.Appearance.change('split', 'ss_site', 'off');
+    env.Appearance.change('split', 'ss_author', 'off');
+    env.Appearance.change('split', 'ss_time', 'off');
+    env.Appearance.change('split', 'ss_dot', 'off');
+    env.Appearance.change('split', 'ss_font_size', 'xl');
+    env.Appearance.change('split', 'ss_font', 'gotham');
+
+    assert.equal(env.Appearance.current_style('split').name, 'gazette');
+    assert.equal(env.Appearance.current_variant('split').id, 'front-page');
+    assert.equal(env.Appearance.effective_pref('ss_density', 'split'), 'airy');
+    assert.equal(env.Appearance.effective_pref('ss_content_preview', 'split'), 'large');
+    assert.equal(env.Appearance.effective_pref('ss_image_preview', 'split'), 'none');
+    assert.equal(env.Appearance.effective_pref('ss_title', 'split'), 'regular');
+    assert.equal(env.Appearance.effective_pref('ss_read', 'split'), 'ghost');
+    assert.equal(env.Appearance.effective_pref('ss_font_size', 'split'), 'xl');
+    assert.equal(env.Appearance.effective_pref('ss_font', 'split'), 'gotham');
+
+    // Verify List (titles) stayed completely untouched.
+    assert.equal(env.Appearance.current_style('titles').name, 'standard');
+    assert.equal(env.Appearance.current_variant('titles').id, 'default');
+    assert.equal(env.Appearance.effective_pref('story_title_density', 'titles'), 'comfortable');
+    assert.equal(env.Appearance.effective_pref('show_content_preview', 'titles'), 'medium');
+    assert.equal(env.Appearance.effective_pref('image_preview', 'titles'), 'small-right');
+    assert.equal(env.Appearance.effective_pref('st_title', 'titles'), 'bold');
+    assert.equal(env.Appearance.effective_pref('st_read', 'titles'), 'dim');
+    assert.equal(env.Appearance.effective_pref('st_siteicon', 'titles'), 'on');
+    assert.equal(env.Appearance.effective_pref('st_site', 'titles'), 'on');
+    assert.equal(env.Appearance.effective_pref('st_author', 'titles'), 'on');
+    assert.equal(env.Appearance.effective_pref('st_time', 'titles'), 'on');
+    assert.equal(env.Appearance.effective_pref('st_dot', 'titles'), 'on');
+    assert.equal(env.Appearance.effective_pref('story_title_size', 'titles'), 'm');
+    assert.equal(env.Appearance.effective_pref('feed_font', 'titles'), 'whitney');
+
+    // Now mutate List global Style, Variant, and Customize controls; Split must stay 100% untouched.
+    env.Appearance.choose_style('titles', 'wire');
+    env.Appearance.choose_variant('titles', 'titles-only');
+    env.Appearance.change('titles', 'story_title_density', 'tight');
+    env.Appearance.change('titles', 'show_content_preview', 'small');
+    env.Appearance.change_virtual('titles', 'st_image_tier', 'small');
+    env.Appearance.change('titles', 'st_title', 'medium');
+    env.Appearance.change('titles', 'st_read', 'soft');
+    env.Appearance.change('titles', 'story_title_size', 'xs');
+    env.Appearance.change('titles', 'feed_font', 'lucida');
+
+    assert.equal(env.Appearance.current_style('split').name, 'gazette');
+    assert.equal(env.Appearance.current_variant('split').id, 'front-page');
+    assert.equal(env.Appearance.effective_pref('ss_density', 'split'), 'airy');
+    assert.equal(env.Appearance.effective_pref('ss_content_preview', 'split'), 'large');
+    assert.equal(env.Appearance.effective_pref('ss_image_preview', 'split'), 'none');
+    assert.equal(env.Appearance.effective_pref('ss_title', 'split'), 'regular');
+    assert.equal(env.Appearance.effective_pref('ss_read', 'split'), 'ghost');
+    assert.equal(env.Appearance.effective_pref('ss_font_size', 'split'), 'xl');
+    assert.equal(env.Appearance.effective_pref('ss_font', 'split'), 'gotham');
+
+    // Pinning inherited font: when ss_font has never been set, changing List's feed_font pins ss_font first.
+    const fresh = load_appearance_env({
+        preferences: { feed_font: 'whitney', feed_size: 'm', density: 'comfortable' },
+        reader: { story_layout: 'list', active_feed: null },
+    });
+    fresh.Appearance.change('titles', 'feed_font', 'gotham');
+    assert.equal(fresh.Appearance.effective_pref('feed_font', 'titles'), 'gotham');
+    assert.equal(fresh.Appearance.effective_pref('ss_font', 'split'), 'whitney');
+});
+
+test('Split and List per-feed/folder overrides (sp/spv vs st/stv), clear, and promote are completely independent', () => {
+    const env = load_appearance_env({
+        preferences: {
+            story_layout: 'split',
+            view_settings: {},
+            ss_row: 'standard',
+            ss_variant: 'default',
+            st_row: 'standard',
+            st_variant: 'default',
+            st_bar: 'inset',
+            st_title: 'bold',
+            st_read: 'dim',
+        },
+        reader: { story_layout: 'split', active_feed: 'river:Cooking' },
+    });
+
+    // Override Split to Gazette / Front Page without touching List.
+    env.Appearance.choose_style('split', 'gazette', 'front-page');
+    assert.deepEqual(env.preferences.view_settings['river:Cooking'], { sp: 'gazette', spv: 'front-page' });
+    assert.equal(env.preferences.ss_row, 'standard');
+    assert.equal(env.Appearance.current_style('split').name, 'gazette');
+    assert.equal(env.Appearance.current_variant('split').id, 'front-page');
+    assert.equal(env.Appearance.active_style_override('titles'), null);
+    assert.equal(env.Appearance.current_style('titles').name, 'standard');
+
+    // Override List to Wire / Titles only on the same folder; both coexist independently.
+    env.Appearance.choose_style('titles', 'wire', 'titles-only');
+    assert.deepEqual(env.preferences.view_settings['river:Cooking'], {
+        sp: 'gazette',
+        spv: 'front-page',
+        st: 'wire',
+        stv: 'titles-only',
+    });
+    assert.equal(env.Appearance.current_style('split').name, 'gazette');
+    assert.equal(env.Appearance.current_style('titles').name, 'wire');
+
+    // Clearing Split override leaves List's override intact.
+    const split_menu = env.Appearance.attach({ append() {} }, 'split');
+    const split_clear = split_menu.find_all((n) => n.hasClass('NB-appearance-h4-clear'))[0];
+    split_menu.trigger_delegated('click', '.NB-appearance-h4-clear[data-action="clear-style"]', split_clear);
+    assert.equal(env.Appearance.active_style_override('split'), null);
+    assert.equal(env.Appearance.current_style('split').name, 'standard');
+    assert.equal(env.Appearance.active_style_override('titles').style.name, 'wire');
+    assert.equal(env.Appearance.active_style_override('titles').variant.id, 'titles-only');
+
+    // Promoting Split override promotes ONLY Split global prefs and leaves List override + global untouched.
+    env.Appearance.choose_style('split', 'card', 'banner');
+    env.Appearance.promote_style_to_default('split');
+    assert.equal(env.preferences.ss_row, 'card');
+    assert.equal(env.preferences.ss_variant, 'banner');
+    assert.equal(env.Appearance.active_style_override('split'), null);
+    assert.equal(env.preferences.st_row, 'standard');
+    assert.equal(env.Appearance.active_style_override('titles').style.name, 'wire');
+
+    // Promoting List override promotes ONLY List global prefs and leaves Split global untouched.
+    env.Appearance.promote_style_to_default('titles');
+    assert.equal(env.preferences.st_row, 'wire');
+    assert.equal(env.preferences.st_variant, 'titles-only');
+    assert.equal(env.Appearance.active_style_override('titles'), null);
+    assert.equal(env.preferences.ss_row, 'card');
+    assert.equal(env.preferences.ss_variant, 'banner');
+});
+
+test('area_for_layout, is_titles_area, and apply() project ss_* in desktop Split and st_* in List or Mobile with zero NB-ss-* classes', () => {
+    const env = load_appearance_env({
+        preferences: {
+            story_layout: 'split',
+            ss_row: 'gazette',
+            ss_variant: 'front-page',
+            ss_title: 'regular',
+            ss_read: 'ghost',
+            ss_content_preview: 'large',
+            ss_image_preview: 'large-left',
+            ss_density: 'airy',
+            ss_font_size: 'xl',
+            ss_font: 'gotham',
+            st_row: 'wire',
+            st_variant: 'titles-only',
+            st_title: 'bold',
+            st_read: 'soft',
+            show_content_preview: 'title',
+            image_preview: 'none',
+            story_title_density: 'tight',
+            story_title_size: 'xs',
+            feed_font: 'lucida',
+        },
+        reader: { story_layout: 'split', active_feed: '42' },
+    });
+
+    assert.equal(env.Appearance.is_titles_area('split'), true);
+    assert.equal(env.Appearance.is_titles_area('titles'), true);
+    assert.equal(env.Appearance.area_for_layout('split'), 'split');
+    assert.equal(env.Appearance.area_for_layout('list'), 'titles');
+    assert.equal(env.Appearance.area_for_layout('magazine'), 'magazine');
+    assert.equal(env.Appearance.area_for_layout('grid'), 'grid');
+    assert.equal(env.Appearance.area_for_layout('full'), 'detail');
+
+    // Desktop Split: apply() projects ss_* onto body.NB-st-* and linear classes with zero NB-ss-* classes.
+    env.reader.story_layout = 'split';
+    env.Appearance.apply();
+    assert.equal(env.body_classes.has('NB-st-row-gazette'), true);
+    assert.equal(env.body_classes.has('NB-st-variant-front-page'), true);
+    assert.equal(env.body_classes.has('NB-st-title-regular'), true);
+    assert.equal(env.body_classes.has('NB-st-read-ghost'), true);
+    assert.equal(env.body_classes.has('NB-content-preview-large'), true);
+    assert.equal(env.body_classes.has('NB-image-preview-large-left'), true);
+    assert.equal(env.body_classes.has('NB-density-airy'), true);
+    assert.equal(env.body_classes.has('NB-theme-feed-size-xl'), true);
+    assert.equal(env.body_classes.has('NB-st-font-gotham'), true);
+    assert.equal([...env.body_classes].some((c) => c.startsWith('NB-ss-')), false, 'must never emit NB-ss-* body classes');
+    assert.equal(env.Appearance.linear_pref('show_content_preview'), 'large');
+    assert.equal(env.Appearance.linear_pref('image_preview'), 'large-left');
+
+    // Desktop List: apply() projects st_* onto body.NB-st-* and clears Split's projected classes.
+    env.reader.story_layout = 'list';
+    env.Appearance.apply();
+    assert.equal(env.body_classes.has('NB-st-row-wire'), true);
+    assert.equal(env.body_classes.has('NB-st-row-gazette'), false);
+    assert.equal(env.body_classes.has('NB-st-variant-titles-only'), true);
+    assert.equal(env.body_classes.has('NB-st-title-bold'), true);
+    assert.equal(env.body_classes.has('NB-st-read-soft'), true);
+    assert.equal(env.body_classes.has('NB-content-preview-title'), true);
+    assert.equal(env.body_classes.has('NB-image-preview-none'), true);
+    assert.equal(env.body_classes.has('NB-density-tight'), true);
+    assert.equal(env.body_classes.has('NB-theme-feed-size-xs'), true);
+    assert.equal(env.body_classes.has('NB-st-font-lucida'), true);
+    assert.equal(env.Appearance.linear_pref('show_content_preview'), 'title');
+    assert.equal(env.Appearance.linear_pref('image_preview'), 'none');
+
+    // Mobile Web stays on List (titles) even when stored story_layout is 'split'.
+    env.body_classes.add('NB-mobile');
+    env.reader.story_layout = 'split';
+    assert.equal(env.Appearance.area_for_layout('split'), 'titles');
+    assert.equal(env.Appearance.active_titles_area(), 'titles');
+    env.Appearance.apply();
+    assert.equal(env.body_classes.has('NB-st-row-wire'), true);
+    assert.equal(env.body_classes.has('NB-st-row-gazette'), false);
+    assert.equal(env.body_classes.has('NB-density-tight'), true);
+});
+
+test('switching between Split and List inside the Style popover updates area, scope bar labels, and body classes immediately', () => {
+    const env = load_appearance_env({
+        preferences: {
+            story_layout: 'split',
+            view_settings: {},
+            ss_row: 'gazette',
+            ss_variant: 'default',
+            st_row: 'wire',
+            st_variant: 'default',
+        },
+        reader: { story_layout: 'split', active_feed: 'river:Tech' },
+    });
+
+    const switches = [];
+    const popover_stub = {
+        switch_area(area, layout) {
+            switches.push({ area, layout });
+        },
+        close(cb) {
+            if (cb) cb();
+        },
+    };
+
+    const split_menu = env.Appearance.attach({ append() {} }, 'split', popover_stub);
+    assert.equal(split_menu.find_all((n) => n.hasClass('NB-appearance-styles-title'))[0].text, 'Split Styles');
+    assert.equal(
+        split_menu.find_all((n) => n.hasClass('NB-appearance-style-scope-bar'))[0]
+            .find_all((n) => n.hasClass('NB-appearance-h4-name'))[0].text,
+        'All Split views (Gazette)'
+    );
+
+    // Click List inside the Split popover's View switcher -> switches to titles area and applies List body classes.
+    const list_btn = split_menu.find_all((n) => n.hasClass('NB-appearance-view-option') && n.attr('data-view') === 'list')[0];
+    const split_switcher = split_menu.find_all((n) => n.hasClass('NB-appearance-view-switcher'))[0];
+    split_switcher.trigger_delegated('click', '.NB-appearance-view-option', list_btn);
+    assert.deepEqual(switches[0], { area: 'titles', layout: 'list' });
+    assert.equal(env.body_classes.has('NB-st-row-wire'), true);
+    assert.equal(env.body_classes.has('NB-st-row-gazette'), false);
+
+    // Attach List menu, check labels, and switch back to Split -> switches to split area and restores Split body classes.
+    const list_menu = env.Appearance.attach({ append() {} }, 'titles', popover_stub);
+    assert.equal(list_menu.find_all((n) => n.hasClass('NB-appearance-styles-title'))[0].text, 'List Styles');
+    assert.equal(
+        list_menu.find_all((n) => n.hasClass('NB-appearance-style-scope-bar'))[0]
+            .find_all((n) => n.hasClass('NB-appearance-h4-name'))[0].text,
+        'All List views (Wire)'
+    );
+    const split_btn = list_menu.find_all((n) => n.hasClass('NB-appearance-view-option') && n.attr('data-view') === 'split')[0];
+    const list_switcher = list_menu.find_all((n) => n.hasClass('NB-appearance-view-switcher'))[0];
+    list_switcher.trigger_delegated('click', '.NB-appearance-view-option', split_btn);
+    assert.deepEqual(switches[1], { area: 'split', layout: 'split' });
+    assert.equal(env.body_classes.has('NB-st-row-gazette'), true);
+    assert.equal(env.body_classes.has('NB-st-row-wire'), false);
+});
+
+test('assetmodel.js style_override, set_style_override, and clear_style_override keep split (sp/spv) independent of titles (st/stv) and stories_discover (s)', () => {
+    const underscore_file = fs
+        .readdirSync(path.join(root, 'media/js/vendor'))
+        .find((name) => /^underscore-.*\.js$/.test(name) && !name.includes('string'));
+    const underscore_src = fs.readFileSync(path.join(root, 'media/js/vendor', underscore_file), 'utf8');
+    const assetmodel_src = fs.readFileSync(path.join(root, 'media/js/newsblur/common/assetmodel.js'), 'utf8');
+
+    let AssetModelProto = null;
+    const requests = [];
+    const context = {
+        window: {},
+        document: {},
+        gettext: (s) => s,
+        Backbone: {
+            Router: {
+                extend(proto) {
+                    AssetModelProto = proto;
+                    return function () {};
+                },
+            },
+            Model: { extend() { return function () {}; } },
+            Collection: { extend() { return function () {}; } },
+        },
+        NEWSBLUR: {
+            Globals: { is_authenticated: true },
+            Preferences: {
+                view_settings: {
+                    '42': { s: 'feed', st: 'wire', stv: 'titles-only' },
+                },
+            },
+            Collections: {},
+            Models: {},
+        },
+    };
+    context.window = context;
+    vm.createContext(context);
+    vm.runInContext(underscore_src, context);
+    vm.runInContext(assetmodel_src, context);
+
+    const model = Object.assign(Object.create(AssetModelProto), {
+        make_request(url, params, cb) {
+            requests.push({ url, params });
+            if (cb) cb({ code: 1 });
+        },
+    });
+
+    const plain = (v) => JSON.parse(JSON.stringify(v));
+
+    model.set_style_override('42', 'split', 'gazette', 'front-page');
+    assert.deepEqual(plain(context.NEWSBLUR.Preferences.view_settings['42']), {
+        s: 'feed',
+        st: 'wire',
+        stv: 'titles-only',
+        sp: 'gazette',
+        spv: 'front-page',
+    });
+    assert.deepEqual(plain(requests[0]), {
+        url: '/profile/set_view_setting',
+        params: {
+            feed_id: '42',
+            feed_style_split_setting: 'gazette',
+            feed_style_split_variant_setting: 'front-page',
+        },
+    });
+    assert.deepEqual(plain(model.style_override('42', 'split')), { style: 'gazette', variant: 'front-page' });
+    assert.deepEqual(plain(model.style_override('42', 'titles')), { style: 'wire', variant: 'titles-only' });
+
+    model.clear_style_override('42', 'split');
+    assert.deepEqual(plain(context.NEWSBLUR.Preferences.view_settings['42']), {
+        s: 'feed',
+        st: 'wire',
+        stv: 'titles-only',
+    });
+    assert.equal(model.style_override('42', 'split'), null);
+    assert.deepEqual(plain(model.style_override('42', 'titles')), { style: 'wire', variant: 'titles-only' });
+    assert.deepEqual(plain(requests[1]), {
+        url: '/profile/clear_view_setting',
+        params: {
+            view_setting_type: 'style_split',
+            feed_id: '42',
+        },
+    });
 });

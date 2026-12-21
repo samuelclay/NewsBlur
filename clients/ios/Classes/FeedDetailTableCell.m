@@ -694,7 +694,7 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
 
         CGFloat midY = CGRectGetMidY(r);
         CGFloat x = 12;
-        if ([ReaderAppearance isOn:@"st_dot"]) {
+        if ([ReaderAppearance isLinearOn:@"st_dot"]) {
             if (cell.storyScore != 0) {
                 CGFloat iconSize = 11.0;
                 NSString *iconName = cell.storyScore > 0 ? @"indicator-focus" : @"indicator-hidden";
@@ -718,7 +718,7 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
                                                      tone:@"gray" read:NO background:bg];
         CGFloat rightEdge = r.size.width - 12;
 
-        if ([ReaderAppearance isOn:@"st_time"]) {
+        if ([ReaderAppearance isLinearOn:@"st_time"]) {
             NSString *date = cell.storyDate ?: [Utilities formatShortDateFromTimestamp:cell.storyTimestamp];
             if (date.length) {
                 UIFont *tabFont = [UIFont monospacedDigitSystemFontOfSize:metaFont.pointSize weight:UIFontWeightRegular];
@@ -728,8 +728,8 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
                 rightEdge -= dateW + 8;
             }
         }
-        BOOL showSiteName = isRiver && [ReaderAppearance isOn:@"st_site"] && cell.siteTitle.length > 0;
-        UIImage *siteIcon = [ReaderAppearance isOn:@"st_siteicon"] ? [cell roundedSiteFaviconImage] : nil;
+        BOOL showSiteName = isRiver && [ReaderAppearance isLinearOn:@"st_site"] && cell.siteTitle.length > 0;
+        UIImage *siteIcon = [ReaderAppearance isLinearOn:@"st_siteicon"] ? [cell roundedSiteFaviconImage] : nil;
         if (showSiteName || siteIcon) {
             if (showSiteName) {
                 CGFloat maxSiteW = MIN(110, r.size.width * 0.24);
@@ -779,7 +779,7 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
         return;
     }
 
-    NSString *preview = [ReaderAppearance choiceForKey:ReaderAppearance.previewImageKey];
+    NSString *preview = [ReaderAppearance linearChoiceForKey:ReaderAppearance.previewImageKey];
     BOOL prefersImages = preview.length && ![preview isEqualToString:@"none"];
     NSString *imageMode = @"side";
     if (layoutActive) {
@@ -1034,7 +1034,7 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
     UIColor *metaColor = [ReaderAppearance storyColorForKey:@"st_mcolor" read:NO background:textSurface];
     UIColor *siteInk = [ReaderAppearance rowInkForColor:[StoryRowLayout siteInkForColor:siteColor]
                                                  tone:@"gray" read:NO background:textSurface];
-    if (isCover) textColor = [ReaderAppearance overlayColorForTone:[ReaderAppearance choiceForKey:@"st_color"] read:NO];
+    if (isCover) textColor = [ReaderAppearance overlayColorForTone:[ReaderAppearance linearChoiceForKey:@"st_color"] read:NO];
     CGFloat bottomReserve = [ReaderAppearance storyRowBottomReserveForPlace:metaPlace];
     CGFloat betweenReserve = [ReaderAppearance storyRowBetweenReserveForPlace:metaPlace];
     // FeedDetailTableCell.m: what a row layout adds around the text (StoryRowLayout.swift): a line over the title
@@ -1192,7 +1192,7 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
             siteNameColor = siteInk;
         }
         if (isCover) {
-            metaColor = [ReaderAppearance overlayColorForTone:[ReaderAppearance choiceForKey:@"st_mcolor"]];
+            metaColor = [ReaderAppearance overlayColorForTone:[ReaderAppearance linearChoiceForKey:@"st_mcolor"]];
             siteNameColor = metaColor;
         }
         CGFloat metaY = r.size.height - 18 - comfortMargin;
@@ -1217,7 +1217,7 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
     // FeedDetailTableCell.m: the site color is a short rounded mark, the full double bar, a hairline or nothing
     // (ReaderAppearance.swift).
     CGFloat feedBarOffset = isHighlighted ? 2 : 0;
-    NSString *barStyle = [ReaderAppearance choiceForKey:@"st_bar"];
+    NSString *barStyle = [ReaderAppearance linearChoiceForKey:@"st_bar"];
     // Dateline's rail and Block's block are this bar, redrawn (StoryRowLayout.swift).
     if (drawsOwnColorBar) barStyle = @"none";
     if ([barStyle isEqualToString:@"two-tone"]) {
@@ -1377,7 +1377,7 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
     CGFloat lineHeight = StoryRowLayout.kickerHeight;
     NSMutableDictionary *attributes = [@{NSForegroundColorAttributeName: color,
                                          NSParagraphStyleAttributeName: style} mutableCopy];
-    BOOL showKickerFavicon = [ReaderAppearance isOn:@"st_siteicon"] &&
+    BOOL showKickerFavicon = [ReaderAppearance isLinearOn:@"st_siteicon"] &&
         (!isSection || cell.storyKickerIsSite);
     if (isSection) {
         UIFont *font = [UIFont fontWithName:@"WhitneySSm-Bold" size:9.5] ?: [UIFont boldSystemFontOfSize:9.5];
@@ -1478,7 +1478,7 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
         [[cell roundedSiteFaviconImage] drawInRect:CGRectMake(CGRectGetMidX(circle) - 8, CGRectGetMidY(circle) - 8, 16, 16)];
     } else if ([rowLayout isEqualToString:@"block"]) {
         BOOL slim = [StoryRowLayout blockIsSlim];
-        BOOL showEmblem = !slim && [ReaderAppearance isOn:@"st_siteicon"];
+        BOOL showEmblem = !slim && [ReaderAppearance isLinearOn:@"st_siteicon"];
         CGFloat blockWidth = slim ? 6 : (showEmblem ? 40 : leading);
         [siteColor setFill];
         CGRect block = leadingRect(0, 0, blockWidth, height);
@@ -1511,9 +1511,9 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
         [siteColor setFill];
         [[UIBezierPath bezierPathWithOvalInRect:leadingRect(railX - 4.5, titleMiddle - 4.5, 9, 9)] fill];
 
-        // FeedDetailTableCell.m: honor st_time for Dateline's clock while keeping the rail and bead visible,
+        // FeedDetailTableCell.m: honor st_time / ss_time for Dateline's clock while keeping the rail and bead visible,
         // and omit the clock when an embedded row (such as an undated Describe headline) has no timestamp.
-        if ([ReaderAppearance isOn:@"st_time"] && cell.storyTimestamp > 0) {
+        if ([ReaderAppearance isLinearOn:@"st_time"] && cell.storyTimestamp > 0) {
             NSMutableParagraphStyle *style = [[NSMutableParagraphStyle defaultParagraphStyle] mutableCopy];
             style.lineBreakMode = NSLineBreakByClipping;
             style.alignment = rightToLeft ? NSTextAlignmentLeft : NSTextAlignmentRight;
@@ -1566,14 +1566,14 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
     BOOL isInbox = [rowLayout isEqualToString:@"inbox"];
     BOOL siteIsKicker = (([rowLayout isEqualToString:@"gazette"] && [StoryRowLayout isFrontPage]) ||
         ([rowLayout isEqualToString:@"section"] && cell.storyKickerIsSite)) && cell.storyKicker.length > 0;
-    NSString *style = [ReaderAppearance choiceForKey:@"st_meta"];
+    NSString *style = [ReaderAppearance linearChoiceForKey:@"st_meta"];
     BOOL capsThrough = [style isEqualToString:@"caps"] &&
         ([rowLayout isEqualToString:@"reader"] || [rowLayout isEqualToString:@"gazette"]);
-    BOOL showSite = cell.isRiverOrSocial && [ReaderAppearance isOn:@"st_site"] && cell.siteTitle.length > 0 && !siteIsKicker;
-    BOOL authorEnabled = [ReaderAppearance isOn:@"st_author"];
+    BOOL showSite = cell.isRiverOrSocial && [ReaderAppearance isLinearOn:@"st_site"] && cell.siteTitle.length > 0 && !siteIsKicker;
+    BOOL authorEnabled = [ReaderAppearance isLinearOn:@"st_author"];
     BOOL showAuthor = authorEnabled && cell.storyAuthor.length > 0;
-    BOOL showTime = [ReaderAppearance isOn:@"st_time"] && ![rowLayout isEqualToString:@"dateline"];
-    UIImage *siteIcon = (!siteIsKicker && [ReaderAppearance isOn:@"st_siteicon"] &&
+    BOOL showTime = [ReaderAppearance isLinearOn:@"st_time"] && ![rowLayout isEqualToString:@"dateline"];
+    UIImage *siteIcon = (!siteIsKicker && [ReaderAppearance isLinearOn:@"st_siteicon"] &&
                          ([rowLayout isEqualToString:@"standard"] || ![StoryRowLayout hidesBylineFavicon]))
         ? [cell roundedSiteFaviconImage] : nil;
     BOOL showIcon = siteIcon != nil;

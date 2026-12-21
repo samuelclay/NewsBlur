@@ -342,6 +342,7 @@ class DetailViewController: BaseViewController {
     @objc var storyTitlesInDashboard = false {
         didSet {
             if oldValue != storyTitlesInDashboard {
+                ReaderAppearance.syncActiveTitlesArea()
                 ReaderAppearance.refreshActiveScope()
             }
         }
@@ -354,6 +355,7 @@ class DetailViewController: BaseViewController {
     @objc var isCompact = false {
         didSet {
             hasResolvedSplitLayout = true
+            ReaderAppearance.syncActiveTitlesArea()
             if isCompact { finishDuoSourceEntrance() }
         }
     }
@@ -1143,6 +1145,8 @@ class DetailViewController: BaseViewController {
 
     /// Updates the layout; call this when the layout is changed in the preferences.
     @objc(updateLayoutWithReload:fetchFeeds:) func updateLayout(reload: Bool, fetchFeeds: Bool) {
+        ReaderAppearance.syncActiveTitlesArea()
+        appDelegate.fontDescriptorTitleSize = nil
         checkViewControllers()
         
         if fetchFeeds {
@@ -1150,7 +1154,7 @@ class DetailViewController: BaseViewController {
         }
         
         if reload {
-            feedDetailViewController?.reload()
+            feedDetailViewController?.reloadWithSizing()
         }
 
         ReaderStyleButton.refreshValues()
@@ -1189,12 +1193,21 @@ class DetailViewController: BaseViewController {
         }
 
         remove(viewController: storyPagesViewController)
-        
-        storyPagesViewController.updatePage(withActiveStory: appDelegate.storiesCollection.locationOfActiveStory(), updateFeedDetail: false)
-        
+
+        let location = appDelegate.storiesCollection.locationOfActiveStory()
+        let activeHash = appDelegate.activeStory?["story_hash"] as? String
+        let currentPage = storyPagesViewController.currentPage
+        if location >= 0,
+           currentPage?.pageIndex != location || currentPage?.activeStoryId != activeHash {
+            storyPagesViewController.updatePage(withActiveStory: location, updateFeedDetail: false)
+        }
+
         adjustForAutoscroll()
-        
-        storyPagesViewController.currentPage.webView.scrollView.isScrollEnabled = false
+
+        storyPagesViewController.currentPage?.webView?.scrollView.isScrollEnabled = false
+        storyPagesViewController.nextPage?.webView?.scrollView.isScrollEnabled = false
+        storyPagesViewController.previousPage?.webView?.scrollView.isScrollEnabled = false
+        storyPagesViewController.scrollView?.isScrollEnabled = storyPagesViewController.isHorizontal
     }
     
     /// Moves the story pages controller to the appropriate container in the detail controller (automatically removing it from the previous parent).
@@ -1211,7 +1224,10 @@ class DetailViewController: BaseViewController {
             
             adjustForAutoscroll()
             
-            storyPagesViewController.currentPage.webView.scrollView.isScrollEnabled = true
+            storyPagesViewController.currentPage?.webView?.scrollView.isScrollEnabled = true
+            storyPagesViewController.nextPage?.webView?.scrollView.isScrollEnabled = true
+            storyPagesViewController.previousPage?.webView?.scrollView.isScrollEnabled = true
+            storyPagesViewController.scrollView?.isScrollEnabled = true
         }
     }
     
@@ -2492,7 +2508,11 @@ private extension DetailViewController {
                 add(viewController: feedDetailViewController, to: topContainerView, compactPush: isFeedShown)
             }
             
-            verticalDividerViewLeadingConstraint.constant = -13
+            // DetailViewController.swift aligns topContainerView flush at x = 0 (MainInterface.storyboard
+            // constrains topContainerView.leading = verticalDividerView.trailing - 4 with a 5pt divider).
+            verticalDividerViewLeadingConstraint.constant = -1
+            leftContainerView?.isHidden = true
+            verticalDividerView?.isHidden = true
             // MainInterface.storyboard has a 5-point divider and 1-point gap; this keeps the reader at the host's bottom edge.
             horizontalDividerViewBottomConstraint.constant = -6
             horizontalDividerView?.isHidden = true
@@ -2517,6 +2537,11 @@ private extension DetailViewController {
                 leftContainerView.isHidden = true
                 verticalDividerView.alpha = 0
                 verticalDividerView.isHidden = true
+            } else {
+                leftContainerView?.alpha = 1
+                leftContainerView?.isHidden = false
+                verticalDividerView?.alpha = 1
+                verticalDividerView?.isHidden = false
             }
             horizontalDividerViewBottomConstraint.constant = -6
             horizontalDividerView?.isHidden = true
@@ -2531,7 +2556,10 @@ private extension DetailViewController {
                 add(viewController: feedDetailViewController, to: appropriateContainerView, compactPush: isFeedShown)
             }
             
-            verticalDividerViewLeadingConstraint.constant = -13
+            // DetailViewController.swift aligns topContainerView and bottomContainerView flush at x = 0.
+            verticalDividerViewLeadingConstraint.constant = -1
+            leftContainerView?.isHidden = true
+            verticalDividerView?.isHidden = true
             horizontalDividerViewBottomConstraint.constant = horizontalDividerPosition
             horizontalDividerView?.isHidden = false
             

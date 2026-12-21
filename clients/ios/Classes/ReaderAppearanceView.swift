@@ -146,7 +146,8 @@ enum ReaderTitlesViewMode: String, CaseIterable, Identifiable {
 
     var area: ReaderAppearanceArea {
         switch self {
-        case .split, .list: return .titles
+        case .split: return .split
+        case .list: return .titles
         case .magazine: return .magazine
         case .grid: return .grid
         }
@@ -167,6 +168,8 @@ enum ReaderTitlesViewMode: String, CaseIterable, Identifiable {
         switch area {
         case .magazine: return .magazine
         case .grid: return .grid
+        case .split: return compactPhone ? .list : .split
+        case .titles: return .list
         default:
             if compactPhone { return .list }
             let layout = NewsBlurAppDelegate.shared?.detailViewController?.layout ?? .left
@@ -1070,7 +1073,8 @@ private struct AppearanceRowView: View {
 
     @ViewBuilder
     private func chip(setting: ReaderAppearanceSetting, option: ReaderAppearanceOption) -> some View {
-        let fixedImage = setting.key == ReaderAppearance.previewImageKey && StoryRowLayout.imageMode != "side"
+        let fixedImage = (setting.key == ReaderAppearance.previewImageKey && StoryRowLayout.imageMode(for: .titles) != "side")
+            || (setting.key == ReaderAppearance.splitPreviewImageKey && StoryRowLayout.imageMode(for: .split) != "side")
         let icon = fixedImage ? nil : ReaderAppearanceIcon.name(forSetting: setting.key, option: option.value)
         let showsTitle = fixedImage || !ReaderAppearanceIcon.hidesTitle(forSetting: setting.key, option: option.value)
         if setting.isAccountToggles {
@@ -1371,8 +1375,9 @@ struct ReaderAppearanceView: View {
         }
     }
 
-    private func stylesSectionTitle(for area: ReaderAppearanceArea) -> String {
+    static func stylesSectionTitle(for area: ReaderAppearanceArea) -> String {
         switch area {
+        case .split: return NBLocalization.text("Split styles")
         case .titles: return NBLocalization.text("List styles")
         case .magazine: return NBLocalization.text("Magazine styles")
         case .grid: return NBLocalization.text("Grid styles")
@@ -1381,8 +1386,10 @@ struct ReaderAppearanceView: View {
         }
     }
 
-    private func styleGlobalSummary(for area: ReaderAppearanceArea, globalStyleTitle: String) -> String {
+    static func styleGlobalSummary(for area: ReaderAppearanceArea, globalStyleTitle: String) -> String {
         switch area {
+        case .split:
+            return String(format: NBLocalization.text("All Split views (%@)"), globalStyleTitle)
         case .titles:
             return String(format: NBLocalization.text("All List views (%@)"), globalStyleTitle)
         case .magazine:
@@ -1396,8 +1403,9 @@ struct ReaderAppearanceView: View {
         }
     }
 
-    private func stylePromoteTitle(for area: ReaderAppearanceArea) -> String {
+    static func stylePromoteTitle(for area: ReaderAppearanceArea) -> String {
         switch area {
+        case .split: return NBLocalization.text("Use as default for Split")
         case .titles: return NBLocalization.text("Use as default for List")
         case .magazine: return NBLocalization.text("Use as default for Magazine")
         case .grid: return NBLocalization.text("Use as default for Grid")
@@ -1425,7 +1433,7 @@ struct ReaderAppearanceView: View {
         return VStack(alignment: .leading, spacing: 0) {
             // Compact 24pt section header: `<VIEW> STYLES` on left, compact `↺ Reset` capsule on right when modified.
             HStack(alignment: .center, spacing: 6) {
-                Text(stylesSectionTitle(for: model.area).uppercased())
+                Text(Self.stylesSectionTitle(for: model.area).uppercased())
                     .font(.system(size: 10.5, weight: .bold))
                     .kerning(0.9)
                     .foregroundColor(AppearanceColors.secondaryText)
@@ -1464,9 +1472,9 @@ struct ReaderAppearanceView: View {
                 AppearanceH4ScopeBar(
                     scope: scope,
                     isOverridden: hasStyleOverride,
-                    defaultSummary: styleGlobalSummary(for: model.area, globalStyleTitle: globalStyle.title),
+                    defaultSummary: Self.styleGlobalSummary(for: model.area, globalStyleTitle: globalStyle.title),
                     globalFallbackLabel: String(format: NBLocalization.text("Global: %@"), globalStyle.title),
-                    promoteTitle: stylePromoteTitle(for: model.area),
+                    promoteTitle: Self.stylePromoteTitle(for: model.area),
                     barAccessibilityId: "appearance-style-scope-bar",
                     nameAccessibilityId: "appearance-style-scope-name",
                     promoteAccessibilityId: "appearance-promote-style",

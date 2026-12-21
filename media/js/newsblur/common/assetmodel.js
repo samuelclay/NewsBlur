@@ -2353,6 +2353,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
 
     // assetmodel.js: per-feed/folder style + variant override keys stored inside Profile.view_settings.
     STYLE_VIEW_SETTING_MAP: {
+        split: { style: 'sp', variant: 'spv', post_style: 'feed_style_split_setting', post_variant: 'feed_style_split_variant_setting', clear_type: 'style_split' },
         titles: { style: 'st', variant: 'stv', post_style: 'feed_style_titles_setting', post_variant: 'feed_style_titles_variant_setting', clear_type: 'style_titles' },
         magazine: { style: 'sm', variant: 'smv', post_style: 'feed_style_magazine_setting', post_variant: 'feed_style_magazine_variant_setting', clear_type: 'style_magazine' },
         grid: { style: 'sg', variant: 'sgv', post_style: 'feed_style_grid_setting', post_variant: 'feed_style_grid_variant_setting', clear_type: 'style_grid' },
@@ -2421,6 +2422,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
 
     clear_view_settings: function (view_setting_type, callback, feed_id) {
         var style_clear_keys = {
+            style_split: ['sp', 'spv'],
             style_titles: ['st', 'stv'],
             style_magazine: ['sm', 'smv'],
             style_grid: ['sg', 'sgv'],

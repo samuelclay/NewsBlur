@@ -25,6 +25,8 @@ final class StoryReadyMessageHandler: NSObject, WKScriptMessageHandler {
             (page as? StoryDetailViewController)?.receiveImageMessage(message)
         } else if message.name == "newsblurStoryMedia" {
             (page as? StoryDetailViewController)?.receiveMediaMessage(message)
+        } else if message.name == "newsblurStoryHeight" {
+            page?.receiveStoryHeightMessage(message)
         } else {
             page?.receiveStoryReadyMessage(message)
         }

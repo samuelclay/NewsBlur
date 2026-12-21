@@ -3724,15 +3724,38 @@ class Test_ClearViewSetting(TestCase):
         self.assertEqual(cooking_after["sd"], "poster")
         self.assertEqual(cooking_after["sdv"], "night")
 
-        # Setting titles + magazine overrides and clearing all style overrides across feeds.
+        # Setting split + titles + magazine overrides and verifying split vs titles clear independently.
         self.client.post(
             "/profile/set_view_setting",
             {
                 "feed_id": "42",
+                "feed_style_split_setting": "gazette",
+                "feed_style_split_variant_setting": "edition",
                 "feed_style_titles_setting": "wire",
                 "feed_style_titles_variant_setting": "titles-only",
                 "feed_style_magazine_setting": "broadsheet",
                 "feed_style_magazine_variant_setting": "sunday",
+            },
+        )
+        clear_split = self.client.post(
+            "/profile/clear_view_setting",
+            {"view_setting_type": "style_split", "feed_id": "42"},
+        )
+        self.assertEqual(clear_split.status_code, 200)
+        split_data = json.decode(clear_split.content)
+        self.assertEqual(split_data["removed"], 1)
+        self.assertNotIn("sp", split_data["view_settings"]["42"])
+        self.assertNotIn("spv", split_data["view_settings"]["42"])
+        self.assertEqual(split_data["view_settings"]["42"]["st"], "wire")
+        self.assertEqual(split_data["view_settings"]["42"]["stv"], "titles-only")
+
+        # Re-add split override and verify clearing all style overrides removes sp/spv too.
+        self.client.post(
+            "/profile/set_view_setting",
+            {
+                "feed_id": "42",
+                "feed_style_split_setting": "gazette",
+                "feed_style_split_variant_setting": "edition",
             },
         )
         clear_all = self.client.post(
@@ -3741,7 +3764,9 @@ class Test_ClearViewSetting(TestCase):
         )
         self.assertEqual(clear_all.status_code, 200)
         all_data = json.decode(clear_all.content)
-        self.assertEqual(all_data["removed"], 3)
+        self.assertEqual(all_data["removed"], 4)
+        self.assertNotIn("sp", all_data["view_settings"]["42"])
+        self.assertNotIn("spv", all_data["view_settings"]["42"])
         self.assertNotIn("st", all_data["view_settings"]["42"])
         self.assertNotIn("sm", all_data["view_settings"]["42"])
         self.assertEqual(all_data["view_settings"]["42"]["l"], "magazine")

@@ -120,7 +120,7 @@ class ReaderStyleButton: NSObject {
     private static func identifier(for area: ReaderAppearanceArea) -> String {
         switch area {
         case .feeds: return "feed-list-style"
-        case .titles, .magazine, .grid: return "story-list-style"
+        case .titles, .split, .magazine, .grid: return "story-list-style"
         case .detail: return "story-reader-style"
         }
     }

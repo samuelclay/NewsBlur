@@ -20,6 +20,7 @@ struct CardView: View {
     // without needing a full StoryCache rebuild. See Story.swift.
     @ObservedObject var story: Story
     var listWidth: CGFloat? = nil
+    var isInlineListHeader: Bool = false
 
     @State private var swipeDragOffset: CGFloat = 0
     @State private var settledSwipeOffset: CGFloat = 0
@@ -35,7 +36,24 @@ struct CardView: View {
     
     var body: some View {
         ZStack {
-            if story.isClusterStory {
+            if isInlineListHeader {
+                standardCardBody
+                    .background(nonGridRowBackgroundColor)
+                    // FeedDetailCardView.swift rebinds nested observers when StoryCache replaces a same-ID model.
+                    .id(ObjectIdentifier(story))
+                    // NewStoriesPill.swift animates only the cards' places when new stories arrive, not this swap.
+                    .withoutNewStoryArrivalAnimation()
+                    .overlay(alignment: .topTrailing) {
+                        InlineListCollapseChevron(cache: cache)
+                    }
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        guard cache.inlineStoryPhase != .collapsing && cache.inlineStoryPhase != .collapsed else {
+                            return
+                        }
+                        feedDetailInteraction.hid(story: story)
+                    }
+            } else if story.isClusterStory {
                 clusterCardBody
                     .contentShape(Rectangle())
                     .onTapGesture {
@@ -71,7 +89,7 @@ struct CardView: View {
             }
         }
         .modifier(ReaderEntrance(session: cache.motionSession, key: story.hash))
-        .if(!story.isClusterStory && !cache.isNonGridStoryTitlesLayout && !usesCustomSwipes && swipeActionsEnabled) { view in
+        .if(!isInlineListHeader && !story.isClusterStory && !cache.isNonGridStoryTitlesLayout && !usesCustomSwipes && swipeActionsEnabled) { view in
             view.swipeActions(edge: .trailing, allowsFullSwipe: true) {
                 Button {
                     toggleReadState()
@@ -127,7 +145,12 @@ struct CardView: View {
     @ViewBuilder
     private var standardCardBody: some View {
         if cache.isList && !cache.isDashboard && !cache.appDelegate.storiesCollection.isDailyBriefing {
-            ListStoryRow(story: story, image: previewImage, width: listWidth)
+            ListStoryRow(
+                story: story,
+                image: previewImage,
+                width: listWidth,
+                suppressesSelectionHighlight: isInlineListHeader
+            )
         } else {
             cardContent
         }
@@ -650,17 +673,51 @@ struct CardView: View {
     }
 }
 
+// FeedDetailCardView.swift renders a zero-height-overhead collapse chevron overlay on the selected
+// List row while its inline StoryPagesView is expanded underneath.
+private struct InlineListCollapseChevron: View {
+    @ObservedObject var cache: StoryCache
+
+    var body: some View {
+        let isHidden = cache.inlineStoryPhase == .collapsing || cache.inlineStoryPhase == .collapsed
+        Image(systemName: "chevron.up")
+            .font(.system(size: 10, weight: .semibold))
+            .foregroundColor(Color.themed([0x5A5A5A, 0x5C4F3E, 0xC8C8C8, 0xB8B8B8]))
+            .frame(width: 20, height: 18)
+            .background(
+                Capsule()
+                    .fill(Color.themed([0xF5F5F3, 0xEFE1CE, 0x3C4146, 0x1E1E1E]).opacity(0.84))
+            )
+            .overlay(
+                Capsule()
+                    .stroke(Color.themed([0x000000, 0x4A3A28, 0xFFFFFF, 0xFFFFFF]).opacity(0.10), lineWidth: 0.5)
+            )
+            .padding(.top, 5)
+            .padding(.trailing, 8)
+            .opacity(isHidden ? 0 : 1)
+            .animation(.easeInOut(duration: 0.14), value: cache.inlineStoryPhase)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
 // FeedDetailCardView.swift keeps the SwiftUI gestures and inline reader around the same
 // measured, themed title row as Split. The cell itself doesn't handle taps or swipes.
-private struct ListStoryRow: View {
+struct ListStoryRow: View {
     @ObservedObject var story: Story
     let image: UIImage?
     let width: CGFloat?
+    var suppressesSelectionHighlight: Bool = false
     @ObservedObject private var appearance = StoryTitleAppearanceObserver.shared
 
-    var body: some View {
+    static func makeConfiguration(
+        story: Story,
+        image: UIImage?,
+        appearance: StoryTitleAppearanceObserver,
+        suppressesSelectionHighlight: Bool = false
+    ) -> StoryTitleRowConfiguration {
         let feed = story.feed
-        let configuration = StoryTitleRowConfiguration(
+        return StoryTitleRowConfiguration(
             storyID: story.hash,
             title: story.title,
             excerpt: story.longContent,
@@ -674,7 +731,7 @@ private struct ListStoryRow: View {
             expectsImage: image != nil,
             storyImage: image,
             siteFavicon: feed?.image,
-            isSelected: story.isSelected,
+            isSelected: suppressesSelectionHighlight ? false : story.isSelected,
             isLast: false,
             minHeight: 36,
             appearanceRevision: appearance.revision,
@@ -687,11 +744,20 @@ private struct ListStoryRow: View {
             score: Int32(story.score),
             rowBackgroundColor: nil
         )
+    }
+
+    var body: some View {
+        let configuration = Self.makeConfiguration(
+            story: story,
+            image: image,
+            appearance: appearance,
+            suppressesSelectionHighlight: suppressesSelectionHighlight
+        )
         let label = [
-            configuration.isRiver && ReaderAppearance.isOn("st_site") ? configuration.siteTitle : "",
+            configuration.isRiver && ReaderAppearance.isLinearOn("st_site") ? configuration.siteTitle : "",
             story.title,
-            ReaderAppearance.isOn("st_author") ? story.author : "",
-            ReaderAppearance.isOn("st_time") ? story.dateString : "",
+            ReaderAppearance.isLinearOn("st_author") ? story.author : "",
+            ReaderAppearance.isLinearOn("st_time") ? story.dateString : "",
             configuration.effectivePreview
         ].filter { !$0.isEmpty }
         StoryTitleRow(configuration: configuration, width: width)
@@ -709,8 +775,8 @@ struct CardContentView: View {
     var body: some View {
         VStack(alignment: .leading) {
             if let feed = story.feed {
-                let showIcon = ReaderAppearance.isOn("st_siteicon") && feed.image != nil
-                let showSite = feed.isRiverOrSocial && ReaderAppearance.isOn("st_site") && !feed.name.isEmpty
+                let showIcon = ReaderAppearance.isLinearOn("st_siteicon") && feed.image != nil
+                let showSite = feed.isRiverOrSocial && ReaderAppearance.isLinearOn("st_site") && !feed.name.isEmpty
                 if showIcon || showSite {
                     HStack {
                         if showIcon, let feedImage = feed.image {
@@ -730,7 +796,7 @@ struct CardContentView: View {
             }
             
             HStack(alignment: .top) {
-                if let unreadImage, ReaderAppearance.isOn("st_dot") {
+                if let unreadImage, ReaderAppearance.isLinearOn("st_dot") {
                     Image(uiImage: unreadImage)
                         .resizable()
                         .frame(width: 10, height: 10)

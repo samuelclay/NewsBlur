@@ -119,9 +119,10 @@ final class Test_ReaderAppearance: XCTestCase {
             }
         }
 
-        // All 5 areas expose the 79 curated styles with 2-3 variants each and no duplicate layout rows.
+        // All 6 areas expose the 95 curated styles (16 each for independent Split and List) with 2-3 variants each and no duplicate layout rows.
         let expectedCounts: [(ReaderAppearanceArea, Int, String)] = [
             (.feeds, 15, "fl_list"),
+            (.split, 16, "ss_row"),
             (.titles, 16, "st_row"),
             (.magazine, 16, "sm_layout"),
             (.grid, 15, "sg_card"),
@@ -140,7 +141,7 @@ final class Test_ReaderAppearance: XCTestCase {
             let settingKeys = ReaderAppearance.groups(for: area).flatMap(\.settings).map(\.key)
             XCTAssertFalse(settingKeys.contains(layoutKey), "Duplicate layout row \(layoutKey) must not appear in Customize for \(area)")
         }
-        XCTAssertEqual(total, 79)
+        XCTAssertEqual(total, 95)
 
         // Switching variants never marks the style as modified; customizing keeps the style sticky + modified;
         // resetStyle restores the active style + variant defaults.
@@ -172,7 +173,7 @@ final class Test_ReaderAppearance: XCTestCase {
     // legacy stored "semibold" normalizes to "bold", and Story Detail includes Font without marking Modified.
     func test_semiboldRemovedAndStoryDetailFontPreservedAcrossStyles() {
         let defaults = UserDefaults.standard
-        let detailKeys = ReaderAppearance.presetKeys(for: .detail) + [ReaderAppearance.storyFontKey, "st_title", "fl_sweight", "sg_title", "sm_title"]
+        let detailKeys = ReaderAppearance.presetKeys(for: .detail) + [ReaderAppearance.storyFontKey, "st_title", "ss_title", "fl_sweight", "sg_title", "sm_title"]
         let savedState = Dictionary(uniqueKeysWithValues: detailKeys.compactMap { key in
             defaults.object(forKey: key).map { (key, $0) }
         })
@@ -185,14 +186,14 @@ final class Test_ReaderAppearance: XCTestCase {
         // No weight setting in any area offers Semibold.
         for area in ReaderAppearanceArea.allCases {
             for setting in ReaderAppearance.groups(for: area).flatMap(\.settings)
-            where ["fl_sweight", "st_title", "sm_title", "sg_title", "sd_tweight"].contains(setting.key) {
+            where ["fl_sweight", "st_title", "ss_title", "sm_title", "sg_title", "sd_tweight"].contains(setting.key) {
                 XCTAssertEqual(setting.options.map(\.value), ["regular", "medium", "bold"],
                                "\(area).\(setting.key) must only offer Regular, Medium, Bold")
             }
         }
 
         // Legacy saved "semibold" normalizes cleanly to "bold".
-        for weightKey in ["fl_sweight", "st_title", "sm_title", "sg_title", "sd_tweight"] {
+        for weightKey in ["fl_sweight", "st_title", "ss_title", "sm_title", "sg_title", "sd_tweight"] {
             defaults.set("semibold", forKey: weightKey)
             XCTAssertEqual(ReaderAppearance.value(weightKey), "bold", "\(weightKey) must normalize legacy semibold to bold")
         }
@@ -229,6 +230,7 @@ final class Test_ReaderAppearance: XCTestCase {
     func test_siteIconAndSiteNameShowRowsPresetDefaultsAndUpgradeFallbacks() throws {
         let defaults = UserDefaults.standard
         let tracked = ReaderAppearance.presetKeys(for: .feeds)
+            + ReaderAppearance.presetKeys(for: .split)
             + ReaderAppearance.presetKeys(for: .titles)
             + ReaderAppearance.presetKeys(for: .magazine)
             + ReaderAppearance.presetKeys(for: .grid)
@@ -243,6 +245,7 @@ final class Test_ReaderAppearance: XCTestCase {
 
         // 1. Show rows include Site icon in BOTH single-feed and river views, and Site name only in river views.
         let areas: [(area: ReaderAppearanceArea, showKey: String, iconKey: String, nameKey: String)] = [
+            (.split, "ss_show", "ss_siteicon", "ss_site"),
             (.titles, "st_show", "st_siteicon", "st_site"),
             (.magazine, "sm_show", "sm_siteicon", "sm_site"),
             (.grid, "sg_show", "sg_siteicon", "sg_site"),
@@ -357,7 +360,7 @@ final class Test_ReaderAppearance: XCTestCase {
     // without a piecewise kink, and leaves bold->regular read title weight strictly to Wire.
     func test_readStoriesScaleDefaultsToDimIsStrictlyLinearAndOnlyWireDropsTitleWeight() throws {
         let defaults = UserDefaults.standard
-        let tracked = ["st_read", "sm_read", "sg_read", "st_row", "st_title"]
+        let tracked = ["ss_read", "st_read", "sm_read", "sg_read", "st_row", "st_title"]
         let savedState = Dictionary(uniqueKeysWithValues: tracked.compactMap { key in
             defaults.object(forKey: key).map { (key, $0) }
         })
@@ -368,7 +371,8 @@ final class Test_ReaderAppearance: XCTestCase {
         }
         tracked.forEach { defaults.removeObject(forKey: $0) }
 
-        // 1. List, Magazine, and Grid default to Dim ("dim").
+        // 1. Split, List, Magazine, and Grid default to Dim ("dim").
+        XCTAssertEqual(ReaderAppearance.value("ss_read"), "dim")
         XCTAssertEqual(ReaderAppearance.value("st_read"), "dim")
         XCTAssertEqual(ReaderAppearance.value("sm_read"), "dim")
         XCTAssertEqual(ReaderAppearance.value("sg_read"), "dim")
@@ -376,7 +380,7 @@ final class Test_ReaderAppearance: XCTestCase {
         // 2. Options expose Full · Muted · Faded · Dim · Ghost with backward-compatible stored keys.
         let orderedSteps = ["weight", "soft", "fade", "dim", "ghost"]
         let expectedLabels = ["Full", "Muted", "Faded", "Dim", "Ghost"]
-        for (area, key) in [(ReaderAppearanceArea.titles, "st_read"), (.magazine, "sm_read"), (.grid, "sg_read")] {
+        for (area, key) in [(ReaderAppearanceArea.split, "ss_read"), (.titles, "st_read"), (.magazine, "sm_read"), (.grid, "sg_read")] {
             let setting = try XCTUnwrap(
                 ReaderAppearance.groups(for: area).flatMap(\.settings).first(where: { $0.key == key })
             )
@@ -3607,6 +3611,9 @@ final class Test_ReaderAppearanceScopeAndSync: XCTestCase {
                 + [
                     ReaderAppearance.viewSettingsCacheKey,
                     ReaderAppearance.pinnedCustomizeKeysDefaultsKey,
+                    ReaderAppearance.titleFontSizeKey,
+                    ReaderAppearance.splitFontSizeKey,
+                    ReaderAppearance.feedFontSizeKey,
                     "story_titles_position",
                     "42:story_titles_position",
                     "99:story_titles_position",
@@ -4116,6 +4123,7 @@ final class Test_ReaderAppearanceScopeAndSync: XCTestCase {
         XCTAssertEqual(ReaderAppearance.value("sm_read"), "dim", "Quiet Essay must default sm_read to dim")
 
         let readAreas: [(ReaderAppearanceArea, String)] = [
+            (.split, "ss_read"),
             (.titles, "st_read"),
             (.magazine, "sm_read"),
             (.grid, "sg_read"),
@@ -4365,6 +4373,292 @@ final class Test_ReaderAppearanceScopeAndSync: XCTestCase {
         let dashResult = await renderAndCollectFrames(area: .titles, mode: .list)
         XCTAssertNil(dashResult.frames["appearance-view-scope-bar"], "Dashboard must hide View H4 scope bar")
         XCTAssertNil(dashResult.frames["appearance-style-scope-bar"], "Dashboard must hide Styles H4 scope bar")
+    }
+
+    @MainActor
+    func test_splitAndListAreasHaveCompletelyIndependentStylesVariantsAndCustomizeSettings() throws {
+        guard #available(iOS 16.0, *) else { return }
+
+        // View modes map Split -> .split and List -> .titles independently.
+        XCTAssertEqual(ReaderTitlesViewMode.split.area, .split)
+        XCTAssertEqual(ReaderTitlesViewMode.list.area, .titles)
+        XCTAssertEqual(ReaderTitlesViewMode.magazine.area, .magazine)
+        XCTAssertEqual(ReaderTitlesViewMode.grid.area, .grid)
+        XCTAssertTrue(ReaderAppearanceArea.split.isStoryTitles)
+        XCTAssertEqual(ReaderAppearanceArea.split.topLevelArea, .titles)
+
+        // Fresh defaults match List cleanly without showing as Modified.
+        XCTAssertEqual(ReaderAppearance.value("ss_row"), "standard")
+        XCTAssertEqual(ReaderAppearance.value("ss_variant"), "default")
+        XCTAssertEqual(ReaderAppearance.value("ss_read"), "dim")
+        XCTAssertEqual(ReaderAppearance.value(ReaderAppearance.splitPreviewTextKey), "medium")
+        XCTAssertEqual(ReaderAppearance.value(ReaderAppearance.splitPreviewImageKey), "small_right")
+        XCTAssertEqual(ReaderAppearance.value(ReaderAppearance.splitSpacingKey), "comfortable")
+        XCTAssertFalse(ReaderAppearance.isModified(for: .split))
+
+        // Global Style + Variant changes in Split never touch List, and vice versa.
+        ReaderAppearance.applyGlobalStyle(named: "standard", area: .titles)
+        ReaderAppearance.applyGlobalStyle(named: "standard", area: .split)
+
+        ReaderAppearance.applyStyle(named: "duplex", area: .split)
+        ReaderAppearance.applyVariant("img-right", area: .split)
+        XCTAssertEqual(ReaderAppearance.currentStyle(for: .split).name, "duplex")
+        XCTAssertEqual(ReaderAppearance.currentVariant(for: .split).id, "img-right")
+        XCTAssertEqual(ReaderAppearance.currentStyle(for: .titles).name, "standard")
+        XCTAssertEqual(ReaderAppearance.currentVariant(for: .titles).id, "default")
+
+        ReaderAppearance.applyStyle(named: "wire", area: .titles)
+        ReaderAppearance.applyVariant("titles-only", area: .titles)
+        XCTAssertEqual(ReaderAppearance.currentStyle(for: .titles).name, "wire")
+        XCTAssertEqual(ReaderAppearance.currentVariant(for: .titles).id, "titles-only")
+        XCTAssertEqual(ReaderAppearance.currentStyle(for: .split).name, "duplex")
+        XCTAssertEqual(ReaderAppearance.currentVariant(for: .split).id, "img-right")
+
+        // Every Customize control in Split (ss_*) is completely independent of List (st_* / story_list_*).
+        ReaderAppearance.applyGlobalStyle(named: "standard", area: .titles)
+        ReaderAppearance.applyGlobalStyle(named: "standard", area: .split)
+        ReaderAppearance.set("medium", for: ReaderAppearance.titleFontSizeKey)
+        ReaderAppearance.set("medium", for: ReaderAppearance.splitFontSizeKey)
+
+        let independentPairs: [(splitKey: String, listKey: String, splitVal: String, listVal: String)] = [
+            ("ss_siteicon", "st_siteicon", "off", "on"),
+            ("ss_site", "st_site", "off", "on"),
+            ("ss_author", "st_author", "off", "on"),
+            ("ss_time", "st_time", "off", "on"),
+            ("ss_dot", "st_dot", "off", "on"),
+            (ReaderAppearance.splitPreviewTextKey, ReaderAppearance.previewTextKey, "long", "title"),
+            ("ss_title", "st_title", "regular", "bold"),
+            ("ss_read", "st_read", "ghost", "weight"),
+            (ReaderAppearance.splitSpacingKey, ReaderAppearance.titleSpacingKey, "tight", "airy"),
+            (ReaderAppearance.splitFontSizeKey, ReaderAppearance.titleFontSizeKey, "xl", "xs"),
+        ]
+        for pair in independentPairs {
+            ReaderAppearance.set(pair.listVal, for: pair.listKey)
+            ReaderAppearance.set(pair.splitVal, for: pair.splitKey)
+            XCTAssertEqual(ReaderAppearance.value(pair.splitKey), pair.splitVal, "\(pair.splitKey) must keep its Split choice")
+            XCTAssertEqual(ReaderAppearance.value(pair.listKey), pair.listVal, "\(pair.listKey) must keep its List choice")
+        }
+
+        // Virtual image tier controls operate independently on ss_preview_images/ss_image vs story_list_preview_images_size/st_image.
+        ReaderAppearance.set("none", for: "ss_image_tier")
+        ReaderAppearance.set("large", for: "st_image_tier")
+        XCTAssertEqual(ReaderAppearance.virtualValue(for: "ss_image_tier"), "none")
+        XCTAssertEqual(ReaderAppearance.value(ReaderAppearance.splitPreviewImageKey), "none")
+        XCTAssertEqual(ReaderAppearance.virtualValue(for: "st_image_tier"), "large")
+        XCTAssertEqual(ReaderAppearance.value(ReaderAppearance.previewImageKey), "large_right")
+
+        // Resetting Split restores Split defaults while preserving List's customizations intact.
+        XCTAssertTrue(ReaderAppearance.isModified(for: .split))
+        XCTAssertTrue(ReaderAppearance.isModified(for: .titles))
+        ReaderAppearance.resetStyle(for: .split)
+        XCTAssertFalse(ReaderAppearance.isModified(for: .split))
+        XCTAssertTrue(ReaderAppearance.isModified(for: .titles), "Resetting Split must not reset List")
+        XCTAssertEqual(ReaderAppearance.value(ReaderAppearance.splitSpacingKey), "comfortable")
+        XCTAssertEqual(ReaderAppearance.value(ReaderAppearance.titleSpacingKey), "airy")
+        XCTAssertEqual(ReaderAppearance.value(ReaderAppearance.splitFontSizeKey), "xl", "Reset preserves user-scoped ss_font_size")
+
+        // Every Split Customize setting resolves to a dedicated icon matching List (none falls back to generic sliders).
+        let splitSettings = ReaderAppearance.groups(for: .split, river: true).flatMap(\.settings)
+        for setting in splitSettings {
+            XCTAssertNotEqual(ReaderAppearanceIcon.name(forSetting: setting.key), "sliders",
+                              "Split setting \(setting.key) must have a dedicated icon")
+        }
+    }
+
+    func test_splitAndListPerFeedOverridesAndSyncAreIndependent() {
+        var posted: [(path: String, params: [String: String])] = []
+        ReaderAppearance.viewSettingPoster = { path, params, completion in
+            posted.append((path, params))
+            completion(true)
+        }
+
+        ReaderAppearance.applyGlobalStyle(named: "standard", area: .split)
+        ReaderAppearance.applyGlobalStyle(named: "standard", area: .titles)
+
+        let feedA = ReaderAppearanceScope(feedId: "42", name: "Daring Fireball", kind: "feed", accentHex: "#4A525A", rawFeedId: "42")
+        let feedB = ReaderAppearanceScope(feedId: "99", name: "Stratechery", kind: "feed", accentHex: "#114488", rawFeedId: "99")
+        ReaderAppearance.activeScopeOverride = feedA
+
+        // Override Split on Feed A -> posts feed_style_split_setting / feed_style_split_variant_setting (sp/spv).
+        ReaderAppearance.applyStyle(named: "gazette", area: .split)
+        ReaderAppearance.applyVariant("front-page", area: .split)
+        XCTAssertTrue(ReaderAppearance.hasStyleOverride(for: .split))
+        XCTAssertFalse(ReaderAppearance.hasStyleOverride(for: .titles), "Split override must not create a List override")
+        XCTAssertEqual(posted.last?.path, "/profile/set_view_setting")
+        XCTAssertEqual(posted.last?.params["feed_style_split_setting"], "gazette")
+        XCTAssertEqual(posted.last?.params["feed_style_split_variant_setting"], "front-page")
+        XCTAssertEqual(ReaderAppearance.currentStyle(for: .split).name, "gazette")
+        XCTAssertEqual(ReaderAppearance.currentVariant(for: .split).id, "front-page")
+        XCTAssertEqual(ReaderAppearance.currentStyle(for: .titles).name, "standard")
+        XCTAssertEqual(ReaderAppearance.value("ss_size"), "xl")
+        XCTAssertEqual(ReaderAppearance.value("st_size"), "m")
+
+        // Override List on Feed A independently -> posts feed_style_titles_setting / feed_style_titles_variant_setting (st/stv).
+        ReaderAppearance.applyStyle(named: "wire", area: .titles)
+        ReaderAppearance.applyVariant("titles-only", area: .titles)
+        XCTAssertTrue(ReaderAppearance.hasStyleOverride(for: .split))
+        XCTAssertTrue(ReaderAppearance.hasStyleOverride(for: .titles))
+        XCTAssertEqual(posted.last?.params["feed_style_titles_setting"], "wire")
+        XCTAssertEqual(posted.last?.params["feed_style_titles_variant_setting"], "titles-only")
+        XCTAssertEqual(ReaderAppearance.currentStyle(for: .split).name, "gazette")
+        XCTAssertEqual(ReaderAppearance.currentStyle(for: .titles).name, "wire")
+
+        // Feed B remains on global Standard for both Split and List.
+        ReaderAppearance.activeScopeOverride = feedB
+        XCTAssertFalse(ReaderAppearance.hasStyleOverride(for: .split))
+        XCTAssertFalse(ReaderAppearance.hasStyleOverride(for: .titles))
+        XCTAssertEqual(ReaderAppearance.currentStyle(for: .split).name, "standard")
+        XCTAssertEqual(ReaderAppearance.currentStyle(for: .titles).name, "standard")
+
+        // Promote Feed A's Split override -> updates global Split, clears style_split, keeps Feed A's List override intact!
+        ReaderAppearance.activeScopeOverride = feedA
+        posted.removeAll()
+        ReaderAppearance.promoteStyleToGlobalDefault(for: .split)
+        XCTAssertFalse(ReaderAppearance.hasStyleOverride(for: .split))
+        XCTAssertTrue(ReaderAppearance.hasStyleOverride(for: .titles), "Promoting Split must keep List override intact")
+        XCTAssertEqual(ReaderAppearance.globalStyle(for: .split).name, "gazette")
+        XCTAssertEqual(ReaderAppearance.globalVariant(for: .split).id, "front-page")
+        XCTAssertEqual(ReaderAppearance.globalStyle(for: .titles).name, "standard")
+        XCTAssertEqual(ReaderAppearance.currentStyle(for: .titles).name, "wire")
+        XCTAssertEqual(posted.last?.path, "/profile/clear_view_setting")
+        XCTAssertEqual(posted.last?.params["view_setting_type"], "style_split")
+
+        // Clearing List override posts style_titles and does not touch Split.
+        posted.removeAll()
+        ReaderAppearance.clearStyleOverrideForActiveFeed(area: .titles)
+        XCTAssertFalse(ReaderAppearance.hasStyleOverride(for: .titles))
+        XCTAssertEqual(ReaderAppearance.globalStyle(for: .split).name, "gazette")
+        XCTAssertEqual(posted.last?.path, "/profile/clear_view_setting")
+        XCTAssertEqual(posted.last?.params["view_setting_type"], "style_titles")
+
+        // Server view_settings sync adopts sp/spv independently from st/stv.
+        let serverProfile: [AnyHashable: Any] = [
+            "view_settings": [
+                "99": [
+                    "sp": "duplex",
+                    "spv": "img-right",
+                    "st": "inbox",
+                    "stv": "no-thumb",
+                ]
+            ]
+        ]
+        ReaderAppearance.syncFromUserProfile(serverProfile)
+        ReaderAppearance.activeScopeOverride = feedB
+        XCTAssertEqual(ReaderAppearance.currentStyle(for: .split).name, "duplex")
+        XCTAssertEqual(ReaderAppearance.currentVariant(for: .split).id, "img-right")
+        XCTAssertEqual(ReaderAppearance.currentStyle(for: .titles).name, "inbox")
+        XCTAssertEqual(ReaderAppearance.currentVariant(for: .titles).id, "no-thumb")
+    }
+
+    @MainActor
+    func test_activeTitlesAreaResolvesSplitOnPadAndListOnCompactPhoneAndStoryRowLayoutFollowsArea() {
+        final class TestDetailViewController: DetailViewController {
+            var stubIsPhone = false
+            override var isPhone: Bool { stubIsPhone }
+        }
+
+        let app = NewsBlurAppDelegate()
+        let collection = StoriesCollection()
+        collection.appDelegate = app
+        collection.activeFeed = ["id": 42, "feed_title": "Daring Fireball"]
+        app.storiesCollection = collection
+
+        let detail = TestDetailViewController()
+        detail.appDelegate = app
+
+        // iPad / Mac Catalyst (non-compact): left/top/bottom -> .split, list -> .titles, magazine -> .magazine, grid -> .grid, dashboard -> .titles.
+        detail.stubIsPhone = false
+        detail.isCompact = false
+        for splitPos in [DetailViewController.LayoutValue.left, DetailViewController.LayoutValue.top, DetailViewController.LayoutValue.bottom] {
+            UserDefaults.standard.set(splitPos, forKey: "42:story_titles_position")
+            XCTAssertEqual(ReaderAppearance.liveActiveTitlesArea(detail: detail), .split, "iPad \(splitPos) must resolve to .split")
+        }
+        UserDefaults.standard.set(DetailViewController.LayoutValue.list, forKey: "42:story_titles_position")
+        XCTAssertEqual(ReaderAppearance.liveActiveTitlesArea(detail: detail), .titles, "iPad list must resolve to .titles")
+        UserDefaults.standard.set(DetailViewController.LayoutValue.magazine, forKey: "42:story_titles_position")
+        XCTAssertEqual(ReaderAppearance.liveActiveTitlesArea(detail: detail), .magazine)
+        UserDefaults.standard.set(DetailViewController.LayoutValue.grid, forKey: "42:story_titles_position")
+        XCTAssertEqual(ReaderAppearance.liveActiveTitlesArea(detail: detail), .grid)
+
+        UserDefaults.standard.set(DetailViewController.LayoutValue.left, forKey: "42:story_titles_position")
+        detail.storyTitlesInDashboard = true
+        XCTAssertEqual(ReaderAppearance.liveActiveTitlesArea(detail: detail), .titles, "Dashboard must always resolve to .titles")
+        detail.storyTitlesInDashboard = false
+
+        // Compact iPhone: always keeps linear layouts on .titles (List).
+        detail.stubIsPhone = true
+        detail.isCompact = true
+        UserDefaults.standard.set(DetailViewController.LayoutValue.left, forKey: "42:story_titles_position")
+        XCTAssertEqual(ReaderAppearance.liveActiveTitlesArea(detail: detail), .titles, "Compact iPhone left must stay on .titles")
+        UserDefaults.standard.set(DetailViewController.LayoutValue.list, forKey: "42:story_titles_position")
+        XCTAssertEqual(ReaderAppearance.liveActiveTitlesArea(detail: detail), .titles)
+        UserDefaults.standard.set(DetailViewController.LayoutValue.magazine, forKey: "42:story_titles_position")
+        XCTAssertEqual(ReaderAppearance.liveActiveTitlesArea(detail: detail), .magazine)
+        UserDefaults.standard.set(DetailViewController.LayoutValue.grid, forKey: "42:story_titles_position")
+        XCTAssertEqual(ReaderAppearance.liveActiveTitlesArea(detail: detail), .grid)
+
+        // StoryRowLayout, StorySettings, and ReaderAppearance linear helpers resolve .split vs .titles cleanly.
+        ReaderAppearance.applyGlobalStyle(named: "gazette", area: .split, variantId: "front-page")
+        ReaderAppearance.set("ghost", for: "ss_read")
+        ReaderAppearance.set("tight", for: ReaderAppearance.splitSpacingKey)
+        ReaderAppearance.set("long", for: ReaderAppearance.splitPreviewTextKey)
+        ReaderAppearance.set("off", for: "ss_dot")
+
+        ReaderAppearance.applyGlobalStyle(named: "wire", area: .titles, variantId: "titles-only")
+        ReaderAppearance.set("weight", for: "st_read")
+        ReaderAppearance.set("airy", for: ReaderAppearance.titleSpacingKey)
+        ReaderAppearance.set("title", for: ReaderAppearance.previewTextKey)
+        ReaderAppearance.set("on", for: "st_dot")
+
+        let settings = StorySettings()
+        ReaderAppearance.activeTitlesAreaOverride = .split
+        XCTAssertEqual(ReaderAppearance.activeLinearArea, .split)
+        XCTAssertEqual(StoryRowLayout.name, "gazette")
+        XCTAssertEqual(StoryRowLayout.variant, "front-page")
+        XCTAssertTrue(StoryRowLayout.isFrontPage)
+        XCTAssertFalse(StoryRowLayout.isWire)
+        XCTAssertEqual(Double(ReaderAppearance.readOpacity), 0.12, accuracy: 0.0001)
+        XCTAssertEqual(ReaderAppearance.titleComfortMargin, 0)
+        XCTAssertEqual(ReaderAppearance.storyDotShift, 14)
+        XCTAssertEqual(settings.content, .long)
+        XCTAssertEqual(settings.spacing, .tight)
+
+        ReaderAppearance.activeTitlesAreaOverride = .titles
+        XCTAssertEqual(ReaderAppearance.activeLinearArea, .titles)
+        XCTAssertEqual(StoryRowLayout.name, "wire")
+        XCTAssertEqual(StoryRowLayout.variant, "titles-only")
+        XCTAssertTrue(StoryRowLayout.isWire)
+        XCTAssertFalse(StoryRowLayout.isFrontPage)
+        XCTAssertEqual(Double(ReaderAppearance.readOpacity), 0.88, accuracy: 0.0001)
+        XCTAssertEqual(ReaderAppearance.titleComfortMargin, 24)
+        XCTAssertEqual(ReaderAppearance.storyDotShift, 0)
+        XCTAssertEqual(settings.content, .title)
+        XCTAssertEqual(settings.spacing, .airy)
+    }
+
+    @MainActor
+    func test_splitAndListAppearanceViewCopyAndViewSwitcherBinding() {
+        guard #available(iOS 16.0, *) else { return }
+
+        XCTAssertEqual(ReaderAppearanceView.stylesSectionTitle(for: .split).uppercased(), "SPLIT STYLES")
+        XCTAssertEqual(ReaderAppearanceView.styleGlobalSummary(for: .split, globalStyleTitle: "Standard"), "All Split views (Standard)")
+        XCTAssertEqual(ReaderAppearanceView.stylePromoteTitle(for: .split), "Use as default for Split")
+
+        XCTAssertEqual(ReaderAppearanceView.stylesSectionTitle(for: .titles).uppercased(), "LIST STYLES")
+        XCTAssertEqual(ReaderAppearanceView.styleGlobalSummary(for: .titles, globalStyleTitle: "Standard"), "All List views (Standard)")
+        XCTAssertEqual(ReaderAppearanceView.stylePromoteTitle(for: .titles), "Use as default for List")
+
+        let model = ReaderAppearanceModel(area: .split)
+        XCTAssertEqual(model.area, .split)
+        model.selectTitlesView(.list, compactPhone: false)
+        XCTAssertEqual(model.area, .titles)
+        XCTAssertEqual(model.titlesViewMode, .list)
+        XCTAssertEqual(model.lastTitlesArea, .titles)
+
+        model.selectTitlesView(.split, compactPhone: false)
+        XCTAssertEqual(model.area, .split)
+        XCTAssertEqual(model.titlesViewMode, .split)
+        XCTAssertEqual(model.lastTitlesArea, .split)
     }
 }
 

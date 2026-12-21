@@ -42,6 +42,7 @@ import UIKit
     private let hasImage: Bool
     private let paragraphStyle: NSParagraphStyle
     // StoryTextLayoutCache.swift: the Story titles choices (ReaderAppearance.swift) that move or resize the text.
+    private let area: ReaderAppearanceArea
     private let topLine: Bool
     private let bottomReserve: CGFloat
     private let betweenReserve: CGFloat
@@ -68,6 +69,8 @@ import UIKit
         self.title = title.copy() as! NSString
         self.preview = preview.copy() as! NSString
         self.contentWidth = contentWidth
+        // StoryTextLayoutCache.swift snapshots the active linear area (Split vs List) so switching modes never serves stale heights.
+        area = ReaderAppearance.activeLinearArea
         // StoryTextLayoutCache.swift measures with the font FeedDetailTableCell.m draws: a read story can use a lighter one.
         titleFont = ReaderAppearance.titleFont(size: fontPointSize + 1, read: read, layoutActive: layoutActive)
         previewFont = ReaderAppearance.previewFont(size: fontPointSize - 1, layoutActive: layoutActive)
@@ -85,6 +88,7 @@ import UIKit
         self.paragraphStyle = paragraphStyle.copy() as! NSParagraphStyle
         byteCost = (title.length + preview.length) * 2 + 1_024
         var hasher = Hasher()
+        hasher.combine(area.rawValue)
         hasher.combine(title.hash)
         hasher.combine(preview.hash)
         hasher.combine(contentWidth)
@@ -112,7 +116,8 @@ import UIKit
 
     override func isEqual(_ object: Any?) -> Bool {
         guard let other = object as? StoryTextLayoutRequest else { return false }
-        return title.isEqual(other.title) && preview.isEqual(other.preview)
+        return area == other.area
+            && title.isEqual(other.title) && preview.isEqual(other.preview)
             && contentWidth == other.contentWidth
             && titleFont.isEqual(other.titleFont) && previewFont.isEqual(other.previewFont)
             && textSize == other.textSize && shortTitles == other.shortTitles && river == other.river
