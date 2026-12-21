@@ -1,6 +1,7 @@
 {% load i18n %}
 {% comment %}_manual_sidebar.xhtml: every public page, grouped. Built from apps/static/manual.py by manual_tags.manual_sidebar.{% endcomment %}
 <nav class="NB-manual-side" aria-label="{% trans "All pages" %}">
+    <div class="NB-manual-side-pages">
     {% for group in groups %}
         {% if group.collapsible %}
             <details class="NB-manual-side-group"{% if group.open %} open{% endif %}>
@@ -21,4 +22,5 @@
             </div>
         {% endif %}
     {% endfor %}
+    </div>
 </nav>

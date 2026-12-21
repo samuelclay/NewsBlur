@@ -111,9 +111,9 @@ NEWSBLUR.Welcome = Backbone.View.extend({
         if (this.$lightbox && this.$lightbox.length) return this.$lightbox;
         var self = this;
         this.$lightbox = $(
-            '<div class="NB-wv-lightbox" role="dialog" aria-modal="true" aria-label="Full screenshot preview" hidden>' +
+            '<div class="NB-wv-lightbox" role="dialog" aria-modal="true" hidden>' +
                 '<div class="NB-wv-lightbox-backdrop"></div>' +
-                '<button type="button" class="NB-wv-lightbox-close" aria-label="Close preview">&times;</button>' +
+                '<button type="button" class="NB-wv-lightbox-close">&times;</button>' +
                 '<div class="NB-wv-lightbox-stage">' +
                     '<img class="NB-wv-lightbox-img" src="" alt="" />' +
                     '<div class="NB-wv-lightbox-caption"></div>' +
@@ -121,6 +121,8 @@ NEWSBLUR.Welcome = Backbone.View.extend({
             '</div>'
         ).appendTo(document.body);
 
+        this.$lightbox.attr('aria-label', gettext('Full screenshot preview'));
+        this.$lightbox.find('.NB-wv-lightbox-close').attr('aria-label', gettext('Close preview'));
         this.$lightbox.on('click', function () {
             self.close_zoom_lightbox();
         });
@@ -134,7 +136,7 @@ NEWSBLUR.Welcome = Backbone.View.extend({
             if (dark_src) src = dark_src;
         }
         var $lb = this.ensure_lightbox();
-        $lb.find('.NB-wv-lightbox-img').attr({ src: src, alt: title || 'NewsBlur screenshot' });
+        $lb.find('.NB-wv-lightbox-img').attr({ src: src, alt: title || gettext('NewsBlur screenshot') });
         $lb.find('.NB-wv-lightbox-caption').text(title || '').toggle(!!title);
         $lb[0].hidden = false;
         void $lb[0].offsetHeight;

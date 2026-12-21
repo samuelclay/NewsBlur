@@ -38,8 +38,11 @@ Answers to the questions people ask most about NewsBlur, from importing your fee
     <h2>{{ section.title }}</h2>
     <div class="NB-manual-faq NB-manual-faq-single">
         {% for item in section.items %}
-        <div class="NB-manual-faq-item" id="faq-{{ item.id }}">
-            <h3>{{ item.question }}</h3>
+        <details class="NB-manual-faq-item" id="faq-{{ item.id }}">
+            <summary>
+                <h3>{{ item.question }}</h3>
+                <svg aria-hidden="true" width="14" height="14" viewBox="0 0 10 10"><path d="M3 1l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </summary>
             <div class="NB-manual-faq-answer">{{ item.answer|safe }}</div>
             {% if item.show_tier_grid and faq_data.tiers %}
             <ul class="NB-manual-hub NB-manual-hub-plain">
@@ -69,7 +72,7 @@ Answers to the questions people ask most about NewsBlur, from importing your fee
                 {% endif %}
             </div>
             {% endif %}
-        </div>
+        </details>
         {% endfor %}
     </div>
 </section>

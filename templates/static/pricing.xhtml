@@ -84,7 +84,7 @@ NewsBlur has four plans: Free, Premium at $36 a year, Premium Archive at $99 a y
 {% include "static/_manual_plans_head.xhtml" with highlight="archive" %}
             </tbody>
             <tbody>
-                <tr class="NB-manual-plans-group"><th colspan="5" scope="rowgroup">{% trans "Sites and updates" %}</th></tr>
+                <tr class="NB-manual-plans-group"><th scope="rowgroup">{% trans "Sites and updates" %}</th>{% include "static/_manual_plans_names.xhtml" %}</tr>
                 <tr>
                     <th scope="row">{% trans "How often sites are checked" %}</th>
                     <td>{% trans "Real time for sites that push updates" %}</td>
@@ -129,7 +129,7 @@ NewsBlur has four plans: Free, Premium at $36 a year, Premium Archive at $99 a y
                 </tr>
             </tbody>
             <tbody>
-                <tr class="NB-manual-plans-group"><th colspan="5" scope="rowgroup">{% trans "Reading" %}</th></tr>
+                <tr class="NB-manual-plans-group"><th scope="rowgroup">{% trans "Reading" %}</th>{% include "static/_manual_plans_names.xhtml" %}</tr>
                 <tr>
                     <th scope="row">{% trans "River of News (reading by folder)" %}</th>
                     <td>{% manual_not_included %}</td>
@@ -202,7 +202,7 @@ NewsBlur has four plans: Free, Premium at $36 a year, Premium Archive at $99 a y
                 </tr>
             </tbody>
             <tbody>
-                <tr class="NB-manual-plans-group"><th colspan="5" scope="rowgroup">{% trans "Training" %}</th></tr>
+                <tr class="NB-manual-plans-group"><th scope="rowgroup">{% trans "Training" %}</th>{% include "static/_manual_plans_names.xhtml" %}</tr>
                 <tr>
                     <th scope="row"><a href="{{ training_url }}">{% trans "Train by author, tag, title & Hide" %}</a></th>
                     <td>{% manual_included %}</td>
@@ -261,7 +261,7 @@ NewsBlur has four plans: Free, Premium at $36 a year, Premium Archive at $99 a y
                 </tr>
             </tbody>
             <tbody>
-                <tr class="NB-manual-plans-group"><th colspan="5" scope="rowgroup">{% trans "AI" %}</th></tr>
+                <tr class="NB-manual-plans-group"><th scope="rowgroup">{% trans "AI" %}</th>{% include "static/_manual_plans_names.xhtml" %}</tr>
                 <tr>
                     <th scope="row"><a href="{% url "feature-ask-ai" %}">{% trans "Ask AI questions about stories" %}</a></th>
                     <td>{% trans "1 a week" %}</td>
@@ -292,7 +292,7 @@ NewsBlur has four plans: Free, Premium at $36 a year, Premium Archive at $99 a y
                 </tr>
             </tbody>
             <tbody>
-                <tr class="NB-manual-plans-group"><th colspan="5" scope="rowgroup">{% trans "Archive and search" %}</th></tr>
+                <tr class="NB-manual-plans-group"><th scope="rowgroup">{% trans "Archive and search" %}</th>{% include "static/_manual_plans_names.xhtml" %}</tr>
                 <tr>
                     <th scope="row"><a href="{% url "feature-search" %}">{% trans "Search sites and folders" %}</a></th>
                     <td>{% manual_not_included %}</td>
@@ -337,7 +337,7 @@ NewsBlur has four plans: Free, Premium at $36 a year, Premium Archive at $99 a y
                 </tr>
             </tbody>
             <tbody>
-                <tr class="NB-manual-plans-group"><th colspan="5" scope="rowgroup">{% trans "Listen" %}</th></tr>
+                <tr class="NB-manual-plans-group"><th scope="rowgroup">{% trans "Listen" %}</th>{% include "static/_manual_plans_names.xhtml" %}</tr>
                 <tr>
                     <th scope="row"><a href="{{ listen_url }}">{% trans "Listen to stories read aloud" %}</a></th>
                     <td>{% trans "60-second previews" %}</td>
@@ -347,7 +347,7 @@ NewsBlur has four plans: Free, Premium at $36 a year, Premium Archive at $99 a y
                 </tr>
             </tbody>
             <tbody>
-                <tr class="NB-manual-plans-group"><th colspan="5" scope="rowgroup">{% trans "Build" %}</th></tr>
+                <tr class="NB-manual-plans-group"><th scope="rowgroup">{% trans "Build" %}</th>{% include "static/_manual_plans_names.xhtml" %}</tr>
                 <tr>
                     <th scope="row">{% blocktrans trimmed %}Connect AI agents with <a href="{{ mcp_url }}">MCP server</a> and <a href="{{ cli_url }}">CLI</a>{% endblocktrans %}</th>
                     <td>{% manual_not_included %}</td>

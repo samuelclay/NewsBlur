@@ -20,6 +20,8 @@ H1_RE = re.compile(r"<h1\b[^>]*>.*?</h1>", re.S | re.I)
 TITLE_RE = re.compile(r"<title>(.*?)</title>", re.S | re.I)
 TABLE_CELL_RE = re.compile(r"<td\b[^>]*>(.*?)</td>", re.S | re.I)
 CURRENT_LINK_RE = re.compile(r'<a\b[^>]*href="([^"]+)"[^>]*aria-current="page"', re.I)
+ELEMENT_ID_RE = re.compile(r'\sid="([^"]+)"')
+FRAGMENT_LINK_RE = re.compile(r'<a\b[^>]*href="(/[^"#?]*)#([^"]+)"', re.I)
 LOCAL_MEDIA_RE = re.compile(
     r'(?:src|content)="(?:https://www\.newsblur\.com)?/media/([^"?#]+)"',
     re.I,
@@ -209,6 +211,19 @@ class Test_ManualPages(TestCase):
             steps = trails[0]["itemListElement"]
             self.assertEqual([step["position"] for step in steps], list(range(1, len(steps) + 1)))
             self.assertEqual(steps[-1]["item"], manual.SITE_ROOT + page.url)
+
+    def test_links_to_a_part_of_another_page_name_a_part_that_exists(self):
+        """A menu or article link such as /faq#faq-is-newsblur-free must match an id on the page it opens, or
+        the reader lands at the top with no sign of what they asked for."""
+        pages = {page.url: self.client.get(page.url).content.decode("utf-8") for page in manual.ORDERED_PAGES}
+        ids = {url: set(ELEMENT_ID_RE.findall(page_html)) for url, page_html in pages.items()}
+        dead = {
+            (url, fragment)
+            for page_html in pages.values()
+            for url, fragment in FRAGMENT_LINK_RE.findall(page_html)
+            if url in ids and html_lib.unescape(fragment) not in ids[url]
+        }
+        self.assertEqual(dead, set())
 
     def test_a_table_cell_that_draws_something_also_says_it_in_words(self):
         """A plans table draws a check mark or a dash where a plan has or lacks a feature. The cell must keep

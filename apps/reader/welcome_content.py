@@ -1414,12 +1414,12 @@ def build_nav_catalog():
         {
             "q": "Is NewsBlur free?",
             "a": "Free forever for 64 sites, plus a 30-day Premium trial.",
-            "url": _url("faq", "is-newsblur-free"),
+            "url": _url("faq", "faq-is-newsblur-free"),
         },
         {
             "q": "Is NewsBlur open source?",
             "a": "100% MIT open source across web, apps & server.",
-            "url": _url("faq", "is-newsblur-open-source"),
+            "url": _url("faq", "faq-is-newsblur-open-source"),
         },
         {
             "q": "Can I import from Feedly or Inoreader?",

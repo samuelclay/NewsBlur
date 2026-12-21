@@ -21,6 +21,8 @@ body.NB-static.NB-manual {
     --nbm-badge: rgba(13, 138, 124, 0.14);
     --nbm-badge-ink: #075a50;
     --nbm-inset: rgba(45, 38, 26, 0.07);
+    --nbm-table: #f1ead9;
+    --nbm-nav-height: 59px;
     padding: 0;
     color: var(--nbm-ink);
     font-family: 'Gotham Narrow A', 'Gotham Narrow B', 'Helvetica Neue', Helvetica, Arial, sans-serif;
@@ -43,6 +45,7 @@ body.NB-dark.NB-static.NB-manual {
     --nbm-badge: rgba(251, 219, 155, 0.16);
     --nbm-badge-ink: #fbdb9b;
     --nbm-inset: rgba(0, 0, 0, 0.18);
+    --nbm-table: #3b6663;
     color: var(--nbm-ink);
 }
 
@@ -242,10 +245,42 @@ body.NB-static.NB-manual .NB-manual-side {
     align-self: stretch;
     background: var(--nbm-side);
     border-right: 1px solid var(--nbm-line);
+}
+
+/* manual.css: the page list stays in view beside a long article and scrolls on its own when it is taller
+   than the window. .NB-manual-side keeps drawing the column down to the end of the article. */
+body.NB-static.NB-manual .NB-manual-side-pages {
     padding: 14px 14px 32px;
     display: flex;
     flex-direction: column;
     gap: 2px;
+}
+
+@media (min-width: 821px) {
+    body.NB-static.NB-manual .NB-manual-side-pages {
+        position: sticky;
+        top: var(--nbm-nav-height);
+        max-height: calc(100vh - var(--nbm-nav-height));
+        box-sizing: border-box;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+    }
+
+    body.NB-static.NB-manual .NB-manual-side-pages > * {
+        flex: none;
+    }
+}
+
+/* manual.css: a link to part of a page stops below the sticky site header (media/css/pages/site_nav.css),
+   which is one row on a desktop and two on a phone. */
+body.NB-static.NB-manual .NB-manual-main [id] {
+    scroll-margin-top: calc(var(--nbm-nav-height) + 22px);
+}
+
+@media (max-width: 768px) {
+    body.NB-static.NB-manual {
+        --nbm-nav-height: 100px;
+    }
 }
 
 body.NB-static.NB-manual .NB-manual-side-group {
@@ -554,7 +589,6 @@ body.NB-static.NB-manual .NB-manual-step {
     flex-wrap: wrap;
     align-items: center;
     gap: 20px 44px;
-    scroll-margin-top: 96px;
 }
 
 body.NB-static.NB-manual .NB-manual-step:nth-child(even) {
@@ -1238,12 +1272,53 @@ body.NB-static.NB-manual .NB-manual-hub .NB-manual-badge {
    .NB-manual-hub cards without icons (.NB-manual-hub-plain). */
 body.NB-static.NB-manual .NB-manual-faq.NB-manual-faq-single {
     grid-template-columns: minmax(0, 1fr);
-    gap: 34px;
+    gap: 0;
     max-width: 820px;
 }
 
+/* Each question folds. manual.js opens the one an address such as /faq#faq-is-newsblur-free names. */
 body.NB-static.NB-manual .NB-manual-faq-single .NB-manual-faq-item {
-    scroll-margin-top: 20px;
+    display: block;
+    border-bottom: 1px solid var(--nbm-line);
+}
+
+body.NB-static.NB-manual .NB-manual-faq-single summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 44px;
+    padding: 12px 0;
+    cursor: pointer;
+    list-style: none;
+    color: var(--nbm-ink);
+}
+
+body.NB-static.NB-manual .NB-manual-faq-single summary::-webkit-details-marker {
+    display: none;
+}
+
+body.NB-static.NB-manual .NB-manual-faq-single summary:focus-visible {
+    outline: 3px solid var(--nbm-link);
+    outline-offset: 2px;
+}
+
+body.NB-static.NB-manual .NB-manual-faq-single summary svg {
+    flex: none;
+    transform: rotate(90deg);
+}
+
+body.NB-static.NB-manual .NB-manual-faq-single details[open] > summary svg {
+    transform: rotate(-90deg);
+}
+
+body.NB-static.NB-manual .NB-manual-faq-single details > :last-child:not(summary) {
+    margin-bottom: 22px;
+}
+
+body.NB-static.NB-manual .NB-manual-faq-single details > .NB-manual-figure,
+body.NB-static.NB-manual .NB-manual-faq-single details > .NB-manual-hub {
+    margin-top: 16px;
 }
 
 body.NB-static.NB-manual .NB-manual-faq-answer {
@@ -1375,7 +1450,6 @@ body.NB-static.NB-manual .NB-manual-api-endpoint {
     gap: 14px;
     padding: 24px 0;
     border-bottom: 1px solid var(--nbm-line);
-    scroll-margin-top: 20px;
 }
 
 body.NB-static.NB-manual .NB-manual-api-endpoint:last-child {
@@ -1638,7 +1712,8 @@ body.NB-static.NB-manual .NB-manual-layout .NB-manual-plan-cards a {
 
 /* pricing.xhtml and the plan pages: a heading row that opens each group of rows (its own tbody) in a
    plans table. The last row of a tbody has no bottom border, so the heading draws the line above it. */
-body.NB-static.NB-manual .NB-manual-table tr.NB-manual-plans-group th {
+body.NB-static.NB-manual .NB-manual-table tr.NB-manual-plans-group th,
+body.NB-static.NB-manual .NB-manual-table tr.NB-manual-plans-group td {
     padding: 20px 16px 8px;
     border-top: 1px solid var(--nbm-line);
     background: var(--nbm-inset);
@@ -1647,6 +1722,31 @@ body.NB-static.NB-manual .NB-manual-table tr.NB-manual-plans-group th {
     letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--nbm-mute);
+}
+
+/* manual.css: a plans table is wider than a phone and scrolls sideways in its card. The feature names stay
+   put on the left, over an opaque background, so a check mark never loses its row. */
+@media (max-width: 700px) {
+    body.NB-static.NB-manual .NB-manual-plans tr > :first-child {
+        position: sticky;
+        left: 0;
+        z-index: 1;
+        width: 116px;
+        min-width: 116px;
+        max-width: 116px;
+        box-sizing: border-box;
+        padding-left: 12px;
+        padding-right: 10px;
+        font-size: 14px;
+        overflow-wrap: break-word;
+        background: var(--nbm-table);
+        border-right: 1px solid var(--nbm-line);
+    }
+
+    body.NB-static.NB-manual .NB-manual-plans tr.NB-manual-plans-group > :first-child {
+        font-size: 12px;
+        background: linear-gradient(var(--nbm-inset), var(--nbm-inset)), var(--nbm-table);
+    }
 }
 
 /* alt_*.xhtml and compare_*.xhtml: the NewsBlur vs table, its NewsBlur column tinted like the highlighted

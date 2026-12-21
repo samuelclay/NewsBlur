@@ -1,7 +1,28 @@
-/* manual.js - Sidebar search filtering and click-to-zoom full-screen screenshot lightbox
+/* manual.js - Sidebar search filtering, folded questions and click-to-zoom full-screen screenshot lightbox
  * for public manual pages (templates/static/manual_base.xhtml, templates/static/features.xhtml). */
 
 $(document).ready(function () {
+    // manual.js: the sidebar scrolls on its own, so bring the current page's link into view inside it.
+    var $side = $('.NB-manual-side-pages');
+    var $current = $side.find('[aria-current="page"]');
+    if ($current.length) {
+        var current_top = $current[0].getBoundingClientRect().top - $side[0].getBoundingClientRect().top;
+        if (current_top > $side[0].clientHeight - 80) {
+            $side[0].scrollTop = current_top - $side[0].clientHeight / 2;
+        }
+    }
+
+    // manual.js: a link to a folded question (templates/static/faq.xhtml) opens it.
+    var open_linked_question = function () {
+        var question = document.getElementById(window.location.hash.slice(1));
+        if (question && question.tagName === 'DETAILS' && !question.open) {
+            question.open = true;
+            question.scrollIntoView();
+        }
+    };
+    open_linked_question();
+    $(window).on('hashchange', open_linked_question);
+
     var $input = $('.NB-manual-search-input');
     if ($input.length) {
         var $links = $('.NB-manual-side-link');
@@ -48,15 +69,17 @@ $(document).ready(function () {
     function ensure_lightbox() {
         if ($lightbox && $lightbox.length) return $lightbox;
         $lightbox = $(
-            '<div class="NB-manual-lightbox" role="dialog" aria-modal="true" aria-label="Full screenshot preview" hidden>' +
+            '<div class="NB-manual-lightbox" role="dialog" aria-modal="true" hidden>' +
                 '<div class="NB-manual-lightbox-backdrop"></div>' +
-                '<button type="button" class="NB-manual-lightbox-close" aria-label="Close preview">&times;</button>' +
+                '<button type="button" class="NB-manual-lightbox-close">&times;</button>' +
                 '<div class="NB-manual-lightbox-stage">' +
                     '<img class="NB-manual-lightbox-img" src="" alt="" />' +
                     '<div class="NB-manual-lightbox-caption"></div>' +
                 '</div>' +
             '</div>'
         ).appendTo(document.body);
+        $lightbox.attr('aria-label', gettext('Full screenshot preview'));
+        $lightbox.find('.NB-manual-lightbox-close').attr('aria-label', gettext('Close preview'));
         $lightbox.on('click', function () {
             close_lightbox();
         });
@@ -90,7 +113,7 @@ $(document).ready(function () {
         if (!info.src) return;
         last_focus = document.activeElement;
         var $lb = ensure_lightbox();
-        $lb.find('.NB-manual-lightbox-img').attr({ src: info.src, alt: info.alt || 'NewsBlur screenshot' });
+        $lb.find('.NB-manual-lightbox-img').attr({ src: info.src, alt: info.alt || gettext('NewsBlur screenshot') });
         $lb.find('.NB-manual-lightbox-caption').text(info.caption || '').toggle(!!info.caption);
         $lb[0].hidden = false;
         document.body.classList.add('NB-manual-lightbox-open');
@@ -124,7 +147,9 @@ $(document).ready(function () {
         if (!$el.attr('role')) $el.attr('role', 'button');
         var heading = $.trim($el.closest('.NB-manual-step').find('h3').first().text());
         if (!$el.attr('aria-label')) {
-            $el.attr('aria-label', heading ? ('Enlarge screenshot: ' + heading) : 'Enlarge screenshot');
+            $el.attr('aria-label', heading ?
+                interpolate(gettext('Enlarge screenshot: %(heading)s'), { heading: heading }, true) :
+                gettext('Enlarge screenshot'));
         }
     });
 
