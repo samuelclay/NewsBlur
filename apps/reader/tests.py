@@ -1035,7 +1035,7 @@ class Test_StarredHighlights(TestCase):
         highlights_rows = [c for c in data["starred_counts"] if c.get("is_highlights")]
         self.assertEqual(len(highlights_rows), 1)
         self.assertEqual(highlights_rows[0]["count"], 1)
-        self.assertTrue(highlights_rows[0]["feed_address"].endswith("/highlights"))
+        self.assertTrue(highlights_rows[0]["feed_address"].endswith("/_highlights"))
 
         # Clearing all highlights removes the Highlights count row immediately.
         clear_resp = self.client.post(
@@ -1071,12 +1071,28 @@ class Test_StarredHighlights(TestCase):
                 "highlights[]": ["First passage"],
             },
         )
+        # Also save a story with a tag literally named "Highlights" to ensure no slug collision.
         self.client.post(
             "/reader/mark_story_hash_as_starred",
-            {"story_hash": self.story_b.story_hash},
+            {"story_hash": self.story_b.story_hash, "user_tags[]": ["Highlights"]},
         )
 
-        url = reverse(
+        highlights_url = reverse(
+            "starred-stories-rss-feed-tag",
+            kwargs={
+                "user_id": self.user.pk,
+                "secret_token": self.user.profile.secret_token,
+                "tag_slug": "_highlights",
+            },
+        )
+        response = self.client.get(highlights_url)
+        self.assertEqual(response.status_code, 200)
+        body = response.content.decode("utf-8")
+        self.assertIn("Saved Stories - Highlights", body)
+        self.assertIn("First Highlighted Story", body)
+        self.assertNotIn("Plain Saved Story", body)
+
+        tag_url = reverse(
             "starred-stories-rss-feed-tag",
             kwargs={
                 "user_id": self.user.pk,
@@ -1084,12 +1100,11 @@ class Test_StarredHighlights(TestCase):
                 "tag_slug": "highlights",
             },
         )
-        response = self.client.get(url)
-        self.assertEqual(response.status_code, 200)
-        body = response.content.decode("utf-8")
-        self.assertIn("Saved Stories - Highlights", body)
-        self.assertIn("First Highlighted Story", body)
-        self.assertNotIn("Plain Saved Story", body)
+        tag_response = self.client.get(tag_url)
+        self.assertEqual(tag_response.status_code, 200)
+        tag_body = tag_response.content.decode("utf-8")
+        self.assertIn("Plain Saved Story", tag_body)
+        self.assertNotIn("First Highlighted Story", tag_body)
 
     @patch("apps.rss_feeds.models.MStarredStoryCounts.schedule_count_tags_for_user")
     def test_load_starred_stories_highlights_requires_premium_and_filters_stories(self, _mock_schedule):

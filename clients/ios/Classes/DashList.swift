@@ -45,6 +45,8 @@ import Foundation
             
             if localRiverId.hasPrefix("feed:") {
                 feedId = localRiverId.deletingPrefix("feed:")
+            } else if localRiverId == "starred:highlights" {
+                feedId = "saved-highlights"
             } else if localRiverId.hasPrefix("starred:") {
                 feedId = localRiverId.replacingOccurrences(of: "starred:", with: "saved:")
             } else if appDelegate.isSocialFeed(localRiverId) || appDelegate.isSavedFeed(localRiverId) {

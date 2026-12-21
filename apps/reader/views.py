@@ -2153,18 +2153,18 @@ def starred_stories_rss_feed_tag(request, user_id, secret_token, tag_slug):
     except User.DoesNotExist:
         raise Http404
 
-    if tag_slug:
-        try:
-            tag_counts = MStarredStoryCounts.objects.get(user_id=user_id, slug=tag_slug)
-        except MStarredStoryCounts.MultipleObjectsReturned:
-            tag_counts = MStarredStoryCounts.objects(user_id=user_id, slug=tag_slug).first()
-        except MStarredStoryCounts.DoesNotExist:
-            if tag_slug == "highlights":
-                tag_counts = MStarredStoryCounts.objects(user_id=user_id, is_highlights=True).first()
-            else:
-                tag_counts = None
-            if not tag_counts:
-                raise Http404
+    if tag_slug == "_highlights":
+        tag_counts = MStarredStoryCounts.objects(user_id=user_id, is_highlights=True).first()
+        if not tag_counts:
+            raise Http404
+    elif tag_slug:
+        tag_counts = MStarredStoryCounts.objects(
+            user_id=user_id, slug=tag_slug, is_highlights__ne=True
+        ).first()
+        if not tag_counts and tag_slug == "highlights":
+            tag_counts = MStarredStoryCounts.objects(user_id=user_id, is_highlights=True).first()
+        if not tag_counts:
+            raise Http404
     else:
         _, starred_count = MStarredStoryCounts.user_counts(user.pk, include_total=True)
 

@@ -169,7 +169,13 @@ class StoryDetailViewController: StoryDetailObjCViewController {
         if index >= 0 && index < updated.count {
             updated.remove(at: index)
         } else if !fallbackText.isEmpty {
-            updated.removeAll { $0 == fallbackText || $0.contains(fallbackText) }
+            if updated.contains(fallbackText) {
+                updated.removeAll { $0 == fallbackText }
+            } else if let partialIndex = updated.firstIndex(where: { $0.contains(fallbackText) }) {
+                updated.remove(at: partialIndex)
+            } else {
+                return
+            }
         } else {
             return
         }

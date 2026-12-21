@@ -2372,7 +2372,9 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
         feed = [dictSavedStoryTags objectForKey:feedIdStr];
         storiesCollection.isSocialView = NO;
         storiesCollection.isSavedView = YES;
-        BOOL isHighlights = [feedIdStr isEqualToString:@"saved:highlights"] || [[feed objectForKey:@"is_highlights"] boolValue];
+        BOOL isHighlights = feed
+            ? [[feed objectForKey:@"is_highlights"] boolValue]
+            : [feedIdStr isEqualToString:@"saved-highlights"];
         storiesCollection.isHighlightsView = isHighlights;
         storiesCollection.activeSavedStoryTag = isHighlights ? nil : [feed objectForKey:@"tag"];
     } else {
@@ -2896,7 +2898,7 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
 }
 
 - (BOOL)isSavedFeed:(NSString *)feedIdStr {
-    return [feedIdStr startsWith:@"saved:"];
+    return [feedIdStr startsWith:@"saved:"] || [feedIdStr isEqualToString:@"saved-highlights"];
 }
 
 - (NSInteger)savedStoriesCountForFeed:(NSString *)feedIdStr {
@@ -4031,7 +4033,7 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
         NSMutableSet *uniqueFeeds = [NSMutableSet new];
         for (NSArray *folder in [self.dictFolders allValues]) {
             for (id feedId in folder) {
-                if ([feedId isKindOfClass:[NSString class]] && [feedId startsWith:@"saved:"]) {
+                if ([feedId isKindOfClass:[NSString class]] && [self isSavedFeed:feedId]) {
                     // Skip saved feeds which have fake unread counts.
                     continue;
                 }
@@ -4481,10 +4483,10 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
         if ([[userTag objectForKey:@"is_highlights"] boolValue]) {
             NSInteger count = [[userTag objectForKey:@"count"] integerValue];
             if (count <= 0) continue;
-            NSString *savedHighlightsId = @"saved:highlights";
+            NSString *savedHighlightsId = @"saved-highlights";
             NSDictionary *highlightsEntry = @{@"ps": [userTag objectForKey:@"count"],
                                               @"feed_title": [NBLocalization text:@"Highlights"],
-                                              @"id": @"highlights",
+                                              @"id": savedHighlightsId,
                                               @"is_highlights": @YES};
             [savedStories insertObject:savedHighlightsId atIndex:0];
             [savedStoryDict setObject:highlightsEntry forKey:savedHighlightsId];
@@ -5454,7 +5456,7 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
             //            return [UIImage imageNamed:@"user_light.png"];
             return nil;
         } else if (isSaved) {
-            if ([filename isEqualToString:@"saved:highlights"]) {
+            if ([filename isEqualToString:@"saved-highlights"]) {
                 return [UIImage imageNamed:@"highlights"];
             }
             return [UIImage imageNamed:@"tag.png"];

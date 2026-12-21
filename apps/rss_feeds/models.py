@@ -5532,8 +5532,8 @@ class MStarredStoryCounts(mongo.Document):
             slug = slugify(self.tag)
             self.slug = slug
             self.save()
-        elif not self.slug and self.is_highlights:
-            slug = "highlights"
+        elif self.is_highlights and self.slug != "_highlights":
+            slug = "_highlights"
             self.slug = slug
             self.save()
 
@@ -5628,11 +5628,11 @@ class MStarredStoryCounts(mongo.Document):
             user_id=user_id, highlights__exists=True, __raw__={"$where": "this.highlights.length > 0"}
         ).count()
         if highlighted_count > 0:
-            cls.objects(user_id=user_id, is_highlights=True, slug="highlights").update_one(
-                set__count=highlighted_count, upsert=True
+            cls.objects(user_id=user_id, is_highlights=True).update_one(
+                set__count=highlighted_count, set__slug="_highlights", upsert=True
             )
         else:
-            cls.objects(user_id=user_id, is_highlights=True, slug="highlights").delete()
+            cls.objects(user_id=user_id, is_highlights=True).delete()
 
         return highlighted_count
 
@@ -5674,7 +5674,7 @@ class MStarredStoryCounts(mongo.Document):
             params["tag"] = tag
         if highlights:
             params["is_highlights"] = True
-            update["set__slug"] = "highlights"
+            update["set__slug"] = "_highlights"
 
         cls.objects(**params).update_one(upsert=True, **update)
         try:

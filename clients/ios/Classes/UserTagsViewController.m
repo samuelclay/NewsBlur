@@ -93,7 +93,7 @@ const NSInteger kHeaderHeight = 24;
 
     for (NSString *tagKey in [appDelegate.dictSavedStoryTags allKeys]) {
         NSDictionary *tagInfo = [appDelegate.dictSavedStoryTags objectForKey:tagKey];
-        if ([[tagInfo objectForKey:@"is_highlights"] boolValue] || [tagKey isEqualToString:@"saved:highlights"]) continue;
+        if ([[tagInfo objectForKey:@"is_highlights"] boolValue] || [tagKey isEqualToString:@"saved-highlights"]) continue;
         NSString *tagName = [tagInfo objectForKey:@"feed_title"];
         if (tagName && ![userTags containsObject:tagName]) {
             [tags addObject:tagName];

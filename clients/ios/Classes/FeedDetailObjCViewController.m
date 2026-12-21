@@ -6515,7 +6515,7 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
                     // and saved searches are not in it, and the server's infrequent filter only accepts numeric IDs.
                     NSCharacterSet *nonDigits = [[NSCharacterSet decimalDigitCharacterSet] invertedSet];
                     if (isString && infrequent && (![feedId length] || [feedId rangeOfCharacterFromSet:nonDigits].location != NSNotFound)) continue;
-                    if (!isString || ![feedId startsWith:@"saved:"]) {
+                    if (!isString || ![appDelegate isSavedFeed:feedId]) {
                         [feedIds addObject:feedId];
                     }
                 }

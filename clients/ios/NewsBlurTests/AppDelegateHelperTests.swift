@@ -1774,20 +1774,26 @@ final class Test_StoryScoreAIPriority: XCTestCase {
         app.dictUnreadCounts = NSMutableDictionary()
 
         let results: [AnyHashable: Any] = [
-            "starred_count": 5,
+            "starred_count": 6,
             "starred_counts": [
                 ["tag": "AAA", "count": 3, "is_highlights": false, "feed_id": NSNull()],
                 ["tag": NSNull(), "count": 2, "is_highlights": true, "feed_id": NSNull()],
+                ["tag": "highlights", "count": 1, "is_highlights": false, "feed_id": NSNull()],
                 ["tag": "zebra", "count": 1, "is_highlights": false, "feed_id": NSNull()],
             ],
         ]
 
         let savedStories = app.updateStarredStoryCounts(results) as? [String] ?? []
-        XCTAssertEqual(savedStories, ["saved:highlights", "saved:AAA", "saved:zebra"])
+        XCTAssertEqual(savedStories, ["saved-highlights", "saved:AAA", "saved:highlights", "saved:zebra"])
 
-        let highlightsDict = app.dictSavedStoryTags["saved:highlights"] as? [String: Any]
+        let highlightsDict = app.dictSavedStoryTags["saved-highlights"] as? [String: Any]
         XCTAssertEqual(highlightsDict?["is_highlights"] as? Bool, true)
         XCTAssertEqual(highlightsDict?["ps"] as? Int, 2)
+
+        let literalTagDict = app.dictSavedStoryTags["saved:highlights"] as? [String: Any]
+        XCTAssertNil(literalTagDict?["is_highlights"])
+        XCTAssertEqual(literalTagDict?["tag"] as? String, "highlights")
+        XCTAssertEqual(literalTagDict?["ps"] as? Int, 1)
 
         // Zero-count highlights row must not appear under Saved Stories.
         let emptyHighlightsResults: [AnyHashable: Any] = [
@@ -1799,17 +1805,18 @@ final class Test_StoryScoreAIPriority: XCTestCase {
         ]
         let savedWithoutHighlights = app.updateStarredStoryCounts(emptyHighlightsResults) as? [String] ?? []
         XCTAssertEqual(savedWithoutHighlights, ["saved:AAA"])
-        XCTAssertNil(app.dictSavedStoryTags["saved:highlights"])
+        XCTAssertNil(app.dictSavedStoryTags["saved-highlights"])
     }
 
     func test_userTagsPicker_excludesHighlightsRow() throws {
         let app = NewsBlurAppDelegate()
         app.dictUnreadCounts = NSMutableDictionary()
         _ = app.updateStarredStoryCounts([
-            "starred_count": 4,
+            "starred_count": 5,
             "starred_counts": [
                 ["tag": NSNull(), "count": 2, "is_highlights": true, "feed_id": NSNull()],
                 ["tag": "design", "count": 2, "is_highlights": false, "feed_id": NSNull()],
+                ["tag": "highlights", "count": 1, "is_highlights": false, "feed_id": NSNull()],
             ],
         ])
         app.activeStory = ["story_hash": "1:a", "user_tags": []]
@@ -1819,7 +1826,7 @@ final class Test_StoryScoreAIPriority: XCTestCase {
         picker.setValue(app, forKey: "appDelegate")
         let selector = NSSelectorFromString("arrayUserTagsNotInStory")
         let tags = picker.perform(selector)?.takeUnretainedValue() as? [String] ?? []
-        XCTAssertEqual(tags, ["design"])
+        XCTAssertEqual(tags, ["design", "highlights"])
     }
 
     func test_highlightsFeedRequestURL_passesHighlightsTrue() {

@@ -1520,7 +1520,7 @@ static BOOL NBBoolPreferenceValue(id value) {
     NSMutableDictionary *shareTags = [NSMutableDictionary dictionary];
     for (NSString *tagKey in appDelegate.dictSavedStoryTags) {
         NSDictionary *tagInfo = appDelegate.dictSavedStoryTags[tagKey];
-        if ([tagInfo[@"is_highlights"] boolValue] || [tagKey isEqualToString:@"saved:highlights"]) continue;
+        if ([tagInfo[@"is_highlights"] boolValue] || [tagKey isEqualToString:@"saved-highlights"]) continue;
         shareTags[tagKey] = tagInfo;
     }
     [defaults setObject:shareTags forKey:@"share:tags"];
