@@ -431,7 +431,9 @@ class Test_SeoAcquisitionFunnel(TestCase):
         )
 
 
-SIGN_UP_LINK_RE = re.compile(r'class="NB-manual-cta" href="([^"#]+)')
+# test_acquisition.py: a paid feature's page also has a button for its plan, so the sign-up button is known
+# by its intent.
+SIGN_UP_LINK_RE = re.compile(r'<a\b[^>]*href="(/\?intent=[^"#]+)')
 SIGN_UP_NOTE_RE = re.compile(r'<p class="NB-formcard-intent">(.*?)</p>', re.S)
 
 

@@ -1,6 +1,6 @@
 {% load i18n %}
 {% load manual_tags %}
-{% comment %}_manual_plans_foot.xhtml: closes the table opened by _manual_plans_head.xhtml and adds the buttons for the highlighted plan. On the plan's own page its button starts the sign-up or upgrade (manual_plan_url in apps/static/templatetags/manual_tags.py).{% endcomment %}
+{% comment %}_manual_plans_foot.xhtml: closes the table opened by _manual_plans_head.xhtml and adds the buttons for the highlighted plan, with a free sign-up beside a paid one. On the plan's own page its button starts the sign-up or upgrade (manual_plan_url in apps/static/templatetags/manual_tags.py).{% endcomment %}
             </tbody>
         </table>
     </div>
@@ -13,6 +13,9 @@
             <a class="NB-manual-cta" href="{% manual_plan_url "pricing-premium" %}">{% trans "Get Premium" %}</a>
         {% elif not user.is_authenticated %}
             <a class="NB-manual-cta" href="{% manual_signup_url %}">{% trans "Try NewsBlur free" %}</a>
+        {% endif %}
+        {% if highlight != "free" and not user.is_authenticated and request.resolver_match.url_name|slice:":8" != "pricing-" %}
+            <a class="NB-manual-button" href="{% manual_signup_url %}">{% trans "Try NewsBlur free" %}</a>
         {% endif %}
         {% if request.resolver_match.url_name != "pricing" %}
             <a class="NB-manual-button" href="{% url "pricing" %}">{% trans "Compare plans" %}</a>
