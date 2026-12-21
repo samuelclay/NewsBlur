@@ -558,6 +558,17 @@ import UIKit
             if value is NSNull { return true }
             guard let tags = value as? [String], tags.count <= 100 else { return false }
             return tags.allSatisfy { $0.utf8.count <= 256 }
+        case "highlights":
+            if value is NSNull { return true }
+            guard let highlights = value as? [String], highlights.count <= 200 else { return false }
+            var totalBytes = 0
+            for text in highlights {
+                let count = text.utf8.count
+                if count > 4_096 { return false }
+                totalBytes += count
+                if totalBytes > 32_768 { return false }
+            }
+            return true
         default: return false
         }
     }

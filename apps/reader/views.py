@@ -1961,6 +1961,7 @@ def load_starred_stories(request):
                 query,
                 user.pk,
                 tag=tag,
+                highlights=bool(highlights),
                 offset=offset,
                 limit=limit,
                 order=order,

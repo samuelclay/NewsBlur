@@ -1127,6 +1127,17 @@ class Test_StarredHighlights(TestCase):
             [self.story_a.story_hash],
         )
 
+        # Searching inside Highlights must keep the highlights filter rather than broadening to all saved stories.
+        search_resp = self.client.get(
+            reverse("load-starred-stories"),
+            {"highlights": "true", "query": "Story", "v": 2},
+        )
+        search_data = json.decode(search_resp.content)
+        self.assertEqual(
+            [s["story_hash"] for s in search_data["stories"]],
+            [self.story_a.story_hash],
+        )
+
         self.user.profile.is_premium = False
         self.user.profile.save()
         free_resp = self.client.get(reverse("load-starred-stories"), {"highlights": "true", "v": 2})

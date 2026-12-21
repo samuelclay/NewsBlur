@@ -5245,6 +5245,7 @@ class MStarredStory(mongo.DynamicDocument):
         query,
         user_id,
         tag=None,
+        highlights=False,
         offset=0,
         limit=25,
         order="newest",
@@ -5261,6 +5262,8 @@ class MStarredStory(mongo.DynamicDocument):
         )
         if tag:
             stories_db = stories_db.filter(user_tags__contains=tag)
+        if highlights:
+            stories_db = stories_db.filter(__raw__={"highlights.0": {"$exists": True}})
 
         if date_filter_start:
             stories_db = stories_db.filter(starred_date__gte=date_filter_start)
