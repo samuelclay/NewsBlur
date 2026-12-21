@@ -7,26 +7,68 @@
 //
 
 #import "NBActivityItemSource.h"
+#import "NewsBlur-Swift.h"
 
 @implementation NBActivityItemSource
 
-- (instancetype)initWithUrl:(NSURL *)_url authorName:(NSString *)_authorName text:(NSString *)_text title:(NSString *)_title feedTitle:(NSString *)_feedTitle {
+@synthesize quotedText;
+
+- (instancetype)initWithUrl:(NSURL *)_url
+                 authorName:(NSString *)_authorName
+                       text:(NSString *)_text
+                      title:(NSString *)_title
+                  feedTitle:(NSString *)_feedTitle {
+    return [self initWithUrl:_url
+                  authorName:_authorName
+                        text:_text
+                       title:_title
+                   feedTitle:_feedTitle
+                  quotedText:nil];
+}
+
+- (instancetype)initWithUrl:(NSURL *)_url
+                 authorName:(NSString *)_authorName
+                       text:(NSString *)_text
+                      title:(NSString *)_title
+                  feedTitle:(NSString *)_feedTitle
+                 quotedText:(NSString *)_quotedText {
     if (self = [super init]) {
         url = _url;
         authorName = _authorName;
         text = _text;
         title = _title;
         feedTitle = _feedTitle;
+        NSString *trimmedQuote = [_quotedText stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+        quotedText = trimmedQuote.length > 0 ? [trimmedQuote copy] : nil;
     }
 
     return self;
 }
 
+- (NSString *)formattedQuotedShareText {
+    return [StoryShareQuoteHelper formatSendToTextWithQuote:quotedText
+                                                      title:title
+                                                  urlString:url.absoluteString];
+}
+
 - (id)activityViewControllerPlaceholderItem:(UIActivityViewController *)activityViewController {
+    if (quotedText.length > 0) {
+        return [self formattedQuotedShareText];
+    }
     return @"";
 }
 
--(id)activityViewController:(UIActivityViewController *)activityViewController itemForActivityType:(NSString *)activityType {
+- (id)activityViewController:(UIActivityViewController *)activityViewController itemForActivityType:(NSString *)activityType {
+    if (quotedText.length > 0) {
+        if ([activityType isEqualToString:@"NBCopyLinkActivity"] ||
+            [activityType isEqualToString:@"TUSafariActivity"] ||
+            [activityType isEqualToString:@"ARChromeActivity"] ||
+            [activityType isEqualToString:UIActivityTypeAddToReadingList]) {
+            return url ?: [self formattedQuotedShareText];
+        }
+        return [self formattedQuotedShareText];
+    }
+
     if ([activityType isEqualToString:UIActivityTypeMail]) {
         return text;
     } else if ([activityType isEqualToString:UIActivityTypeMessage]) {
@@ -46,7 +88,7 @@
                [activityType isEqualToString:@"com.tapbots.Tweetbot4.shareextension"]) {
         return title;
     }
-    
+
     return [NSString stringWithFormat:@"%@\n%@", title, url];
 }
 

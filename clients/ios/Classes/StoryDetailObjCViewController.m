@@ -3992,33 +3992,18 @@
 }
 
 - (void)openShareDialog {
-    // test to see if the user has commented
-    // search for the comment from friends comments
-    NSArray *friendComments = [self.activeStory objectForKey:@"friend_comments"];
-    
-    NSString *currentUserId = [NSString stringWithFormat:@"%@", [appDelegate.dictSocialProfile objectForKey:@"user_id"]];
-    for (int i = 0; i < friendComments.count; i++) {
-        NSString *userId = [NSString stringWithFormat:@"%@",
-                            [[friendComments objectAtIndex:i] objectForKey:@"user_id"]];
-        if([userId isEqualToString:currentUserId]){
-            appDelegate.activeComment = [friendComments objectAtIndex:i];
-            break;
-        } else {
-            appDelegate.activeComment = nil;
-        }
-    }
-    
-    if (appDelegate.activeComment == nil) {
-        [appDelegate showShareView:@"share"
-                         setUserId:nil
-                       setUsername:nil
-                        setReplyId:nil];
-    } else {
-        [appDelegate showShareView:@"edit-share"
-                         setUserId:nil
-                       setUsername:nil
-                        setReplyId:nil];
-    }
+    NSString *currentUserId = [appDelegate.dictSocialProfile objectForKey:@"user_id"]
+        ? [NSString stringWithFormat:@"%@", [appDelegate.dictSocialProfile objectForKey:@"user_id"]]
+        : nil;
+    appDelegate.activeComment = [StoryShareQuoteHelper currentUserShareCommentInStory:self.activeStory
+                                                                               userId:currentUserId];
+    BOOL isShared = [StoryShareQuoteHelper isStorySharedByCurrentUser:self.activeStory
+                                                               userId:currentUserId];
+    NSString *type = isShared ? @"edit-share" : @"share";
+    [appDelegate showShareView:type
+                     setUserId:nil
+                   setUsername:nil
+                    setReplyId:nil];
 }
 
 - (void)openShareDialog:(int)x yCoordinate:(int)y width:(int)width height:(int)height {
@@ -4042,21 +4027,14 @@
         frame = CGRectMake(x, y, width, height);
     }
 
-    // Find the active comment (same logic as openShareDialog)
-    NSArray *friendComments = [self.activeStory objectForKey:@"friend_comments"];
-    NSString *currentUserId = [NSString stringWithFormat:@"%@", [appDelegate.dictSocialProfile objectForKey:@"user_id"]];
-    for (int i = 0; i < friendComments.count; i++) {
-        NSString *userId = [NSString stringWithFormat:@"%@",
-                            [[friendComments objectAtIndex:i] objectForKey:@"user_id"]];
-        if([userId isEqualToString:currentUserId]){
-            appDelegate.activeComment = [friendComments objectAtIndex:i];
-            break;
-        } else {
-            appDelegate.activeComment = nil;
-        }
-    }
-
-    NSString *type = (appDelegate.activeComment == nil) ? @"share" : @"edit-share";
+    NSString *currentUserId = [appDelegate.dictSocialProfile objectForKey:@"user_id"]
+        ? [NSString stringWithFormat:@"%@", [appDelegate.dictSocialProfile objectForKey:@"user_id"]]
+        : nil;
+    appDelegate.activeComment = [StoryShareQuoteHelper currentUserShareCommentInStory:self.activeStory
+                                                                               userId:currentUserId];
+    BOOL isShared = [StoryShareQuoteHelper isStorySharedByCurrentUser:self.activeStory
+                                                               userId:currentUserId];
+    NSString *type = isShared ? @"edit-share" : @"share";
     [appDelegate showShareView:type
                      setUserId:nil
                    setUsername:nil
@@ -4344,6 +4322,9 @@
     } else if ([messageType isEqualToString:@"share"]) {
         title = [NBLocalization text:@"Shared"];
         toastStyle = ReaderToastStyleSuccess;
+    } else if ([messageType isEqualToString:@"unshare"]) {
+        title = [NBLocalization text:@"Unshared"];
+        toastStyle = ReaderToastStyleInfo;
     } else if ([messageType isEqualToString:@"like-comment"]) {
         title = [NBLocalization text:@"Favorited"];
         toastStyle = ReaderToastStyleSaved;
@@ -4442,6 +4423,9 @@
 }
 
 - (NSString *)textToHtml:(NSString*)htmlString {
+    if (![htmlString isKindOfClass:NSString.class]) return @"";
+    htmlString = [htmlString stringByReplacingOccurrencesOfString:@"\r\n" withString:@"\n"];
+    htmlString = [htmlString stringByReplacingOccurrencesOfString:@"\r" withString:@""];
     htmlString = [htmlString stringByReplacingOccurrencesOfString:@"'"  withString:@"&#039;"];
     htmlString = [htmlString stringByReplacingOccurrencesOfString:@"\n"  withString:@"<br/>"];
     return htmlString;

@@ -1387,6 +1387,10 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
 }
 
 - (void)showSendTo:(UIViewController *)vc sender:(id)sender {
+    [self showSendTo:vc sender:sender quotedText:nil];
+}
+
+- (void)showSendTo:(UIViewController *)vc sender:(id)sender quotedText:(NSString *)quotedText {
     NSString *authorName = [activeStory objectForKey:@"story_authors"];
     NSString *text = [activeStory objectForKey:@"story_content"];
     NSString *title = [[activeStory objectForKey:@"story_title"] stringByDecodingHTMLEntities];
@@ -1395,11 +1399,11 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
     NSString *feedId = [NSString stringWithFormat:@"%@", [activeStory objectForKey:@"story_feed_id"]];
     NSDictionary *feed = [self getFeed:feedId];
     NSString *feedTitle = [feed objectForKey:@"feed_title"];
-    
+
     if ([activeStory objectForKey:@"original_text"]) {
         text = [activeStory objectForKey:@"original_text"];
     }
-    
+
     return [self showSendTo:vc
                      sender:sender
                     withUrl:url
@@ -1407,7 +1411,8 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
                        text:text
                       title:title
                   feedTitle:feedTitle
-                     images:images];
+                     images:images
+                 quotedText:quotedText];
 }
 
 - (void)showSendTo:(UIViewController *)vc sender:(id)sender
@@ -1417,35 +1422,63 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
              title:(NSString *)title
          feedTitle:(NSString *)feedTitle
             images:(NSArray *)images {
+    [self showSendTo:vc
+              sender:sender
+             withUrl:url
+          authorName:authorName
+                text:text
+               title:title
+           feedTitle:feedTitle
+              images:images
+          quotedText:nil];
+}
+
+- (void)showSendTo:(UIViewController *)vc sender:(id)sender
+           withUrl:(NSURL *)url
+        authorName:(NSString *)authorName
+              text:(NSString *)text
+             title:(NSString *)title
+         feedTitle:(NSString *)feedTitle
+            images:(NSArray *)images
+        quotedText:(NSString *)quotedText {
     if (url == nil) {
         return;
     }
-    
-    if (text) {
+
+    NSString *trimmedQuote = [quotedText stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    BOOL hasQuote = trimmedQuote.length > 0;
+
+    if (text && !hasQuote) {
         NSString *maybeFeedTitle = feedTitle ? [NSString stringWithFormat:[NBLocalization text:@" via %@"], feedTitle] : @"";
         text = [NSString stringWithFormat:@"<html><body><br><br><hr style=\"border: none; overflow: hidden; height: 1px;width: 100%%;background-color: #C0C0C0;\"><br><a href=\"%@\">%@</a>%@<br>%@</body></html>", [url absoluteString], title, maybeFeedTitle, text];
     }
-    
-    NBActivityItemSource *activityItemSource = [[NBActivityItemSource alloc] initWithUrl:url authorName:authorName text:text title:title feedTitle:feedTitle];
-    NSArray *activityItems = @[activityItemSource, url];
-    
+
+    NBActivityItemSource *activityItemSource = [[NBActivityItemSource alloc] initWithUrl:url
+                                                                              authorName:authorName
+                                                                                    text:text
+                                                                                   title:title
+                                                                               feedTitle:feedTitle
+                                                                              quotedText:hasQuote ? trimmedQuote : nil];
+    // NewsBlurAppDelegate.m omits the duplicate raw URL item when sharing a quote so Messages, Copy, Mail, and Notes get exact formatted text.
+    NSArray *activityItems = hasQuote ? @[activityItemSource] : @[activityItemSource, url];
+
     NSMutableArray *appActivities = [[NSMutableArray alloc] init];
-    if (url) [appActivities addObject:[[TUSafariActivity alloc] init]];
-    if (url) [appActivities addObject:[[ARChromeActivity alloc]
-                                       initWithCallbackURL:[NSURL URLWithString:@"newsblur://"]]];
-    if (url) [appActivities addObject:[[NBCopyLinkActivity alloc] init]];
-    
+    if (url && !hasQuote) [appActivities addObject:[[TUSafariActivity alloc] init]];
+    if (url && !hasQuote) [appActivities addObject:[[ARChromeActivity alloc]
+                                                    initWithCallbackURL:[NSURL URLWithString:@"newsblur://"]]];
+    if (url && !hasQuote) [appActivities addObject:[[NBCopyLinkActivity alloc] init]];
+
     UIActivityViewController *activityViewController = [[UIActivityViewController alloc]
                                                         initWithActivityItems:activityItems
                                                         applicationActivities:appActivities];
     [activityViewController setTitle:title];
     [activityViewController setCompletionWithItemsHandler:^(NSString *activityType, BOOL completed, NSArray *returnedItems, NSError *activityError) {
         self.isPresentingActivities = NO;
-        
+
         NSString *_completedString;
         NSLog(@"activityType: %@", activityType);
         if (!activityType) return;
-        
+
         if ([activityType isEqualToString:UIActivityTypePostToTwitter]) {
             _completedString = @"Posted";
         } else if ([activityType isEqualToString:UIActivityTypePostToFacebook]) {
@@ -1495,7 +1528,7 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
                                bottomOffset:bottomOffset];
         }
     }];
-    
+
     BOOL usesCompactPhonePresentation = self.isPhone && (!self.detailViewController || self.detailViewController.isPhoneOrCompact);
     if (!usesCompactPhonePresentation) {
         BOOL fromPopover = [self hidePopoverAnimated:NO];
@@ -1508,17 +1541,39 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
         if ([sender isKindOfClass:[UIBarButtonItem class]]) {
             popPC.barButtonItem = sender;
         } else if ([sender isKindOfClass:[NSValue class]]) {
-            CGPoint pt = [(NSValue *)sender CGPointValue];
-            CGRect rect = CGRectMake(pt.x, pt.y, 1, 1);
-            popPC.sourceRect = rect;
-            popPC.sourceView = self.storyPagesViewController.view;
+            NSValue *value = (NSValue *)sender;
+            if (strcmp(value.objCType, @encode(CGRect)) == 0) {
+                popPC.sourceRect = [value CGRectValue];
+                popPC.sourceView = self.storyPagesViewController.currentPage.webView ?: self.storyPagesViewController.view;
+            } else {
+                CGPoint pt = [value CGPointValue];
+                popPC.sourceRect = CGRectMake(pt.x, pt.y, 1, 1);
+                popPC.sourceView = self.storyPagesViewController.view;
+            }
+        } else if ([sender isKindOfClass:[UIView class]]) {
+            UIView *senderView = (UIView *)sender;
+            if (senderView.superview) {
+                popPC.sourceRect = senderView.frame;
+                popPC.sourceView = senderView.superview;
+            } else {
+                popPC.sourceRect = senderView.bounds;
+                popPC.sourceView = senderView;
+            }
         } else {
-            popPC.sourceRect = [sender frame];
-            popPC.sourceView = (UIView *)[sender superview];
+            popPC.sourceView = vc.view;
+            popPC.sourceRect = CGRectMake(CGRectGetMidX(vc.view.bounds), CGRectGetMidY(vc.view.bounds), 1, 1);
         }
-        [self.splitViewController presentViewController:activityViewController animated:!fromPopover completion:nil];
+        UIViewController *presenter = self.splitViewController;
+        while (presenter.presentedViewController != nil && !presenter.presentedViewController.isBeingDismissed) {
+            presenter = presenter.presentedViewController;
+        }
+        [presenter presentViewController:activityViewController animated:!fromPopover completion:nil];
     } else {
-        [self.feedsNavigationController presentViewController:activityViewController animated:YES completion:^{}];
+        UIViewController *presenter = self.feedsNavigationController;
+        while (presenter.presentedViewController != nil && !presenter.presentedViewController.isBeingDismissed) {
+            presenter = presenter.presentedViewController;
+        }
+        [presenter presentViewController:activityViewController animated:YES completion:^{}];
     }
     self.isPresentingActivities = YES;
 }
@@ -1527,7 +1582,7 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
             setUserId:(NSString *)userId
           setUsername:(NSString *)username
            setReplyId:(NSString *)replyId {
-    [self showShareView:type setUserId:userId setUsername:username setReplyId:replyId sourceRect:nil];
+    [self showShareView:type setUserId:userId setUsername:username setReplyId:replyId sourceRect:nil quotedText:nil];
 }
 
 - (void)showShareView:(NSString *)type
@@ -1535,42 +1590,37 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
           setUsername:(NSString *)username
            setReplyId:(NSString *)replyId
            sourceRect:(NSValue *)sourceRectValue {
+    [self showShareView:type setUserId:userId setUsername:username setReplyId:replyId sourceRect:sourceRectValue quotedText:nil];
+}
 
-    [self.shareViewController setCommentType:type];
-
-    if (!self.isPhone && sourceRectValue != nil) {
-        CGRect sourceRect = [sourceRectValue CGRectValue];
-        if (!CGRectIsEmpty(sourceRect)) {
-            [self.shareViewController loadViewIfNeeded];
-            [self.shareViewController setSiteInfo:type setUserId:userId setUsername:username setReplyId:replyId];
-            [self showPopoverWithViewController:self.shareViewController contentSize:CGSizeMake(380, 220) sourceView:self.storyPagesViewController.currentPage.webView sourceRect:sourceRect];
-            return;
-        }
-    }
-
-    if (self.shareNavigationController == nil) {
-        UINavigationController *shareNav = [[UINavigationController alloc]
-                                            initWithRootViewController:self.shareViewController];
-        self.shareNavigationController = shareNav;
-    }
-    self.shareNavigationController.navigationBarHidden = YES;
-    self.shareNavigationController.modalPresentationStyle = UIModalPresentationPageSheet;
-
-    UISheetPresentationController *sheet = self.shareNavigationController.sheetPresentationController;
-    [WindowLightSheetHelper configureMediumSheet:sheet];
-
-    [self.feedsNavigationController presentViewController:self.shareNavigationController animated:YES completion:^{
-        [self.shareViewController setSiteInfo:type setUserId:userId setUsername:username setReplyId:replyId];
-    }];
+- (void)showShareView:(NSString *)type
+            setUserId:(NSString *)userId
+          setUsername:(NSString *)username
+           setReplyId:(NSString *)replyId
+           sourceRect:(NSValue *)sourceRectValue
+           quotedText:(NSString *)quotedText {
+    // NewsBlurAppDelegate.m presents S10 undimmed Story Share slide-over via StoryShareSlideOverPresenter.swift.
+    [[StoryShareSlideOverPresenter shared] presentForAppDelegate:self
+                                                            type:type
+                                                          userId:userId
+                                                        username:username
+                                                         replyId:replyId
+                                                      quotedText:quotedText];
 }
 
 - (void)hideShareView:(BOOL)resetComment {
     if (resetComment) {
         self.shareViewController.commentField.text = @"";
         self.shareViewController.currentType = nil;
+        if ([self.shareViewController respondsToSelector:@selector(setQuotedText:)]) {
+            self.shareViewController.quotedText = nil;
+        }
     }
 
     if (!self.showingSafariViewController) {
+        if ([[StoryShareSlideOverPresenter shared] isFloatingOverlayVisibleFor:self.shareViewController]) {
+            [[StoryShareSlideOverPresenter shared] dismissFloatingOverlayWithAnimated:YES];
+        }
         // NewsBlurAppDelegate.m only closes the share composer; story preparation must leave other dialogs open.
         if (self.shareViewController.presentingViewController &&
             self.shareViewController.modalPresentationStyle == UIModalPresentationPopover) {

@@ -1208,6 +1208,31 @@ del.NB-hidden-text,
     float: none;
 }
 
+/* storyDetailView.css: editorial blockquote inside shared story comments — straight vertical left accent bar (never curved). */
+#story_pane .NB-story-comment .NB-story-comment-content blockquote {
+    margin: 5px 0 8px 0;
+    padding: 7px 11px 7px 12px;
+    border: none;
+    border-left: 3px solid #588B43;
+    border-radius: 0 6px 6px 0;
+    background-color: rgba(88, 139, 67, 0.08);
+    color: #4A4D47;
+    font-style: italic;
+    line-height: 1.45;
+}
+#story_pane .NB-story-comment .NB-story-comment-content blockquote:last-child {
+    margin-bottom: 2px;
+}
+#story_pane .NB-story-comment .NB-story-comment-content blockquote + br {
+    display: none;
+}
+html[dir="rtl"] #story_pane .NB-story-comment .NB-story-comment-content blockquote {
+    border-left: none;
+    border-right: 3px solid #588B43;
+    border-radius: 6px 0 0 6px;
+    padding: 7px 12px 7px 11px;
+}
+
 .NB-story-comments-label {
     float: left;
     margin-right: 2px;

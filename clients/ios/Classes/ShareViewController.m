@@ -42,6 +42,11 @@ static NSMutableDictionary *NBShareMergedStory(NSDictionary *existingStory, NSDi
     return merged;
 }
 
+@interface ShareViewController ()
+@property (nonatomic, strong, readwrite) StoryShareComposerUI *composerUI;
+@property (nonatomic, copy) NSString *activeReplyUsername;
+@end
+
 @implementation ShareViewController
 
 @synthesize commentField;
@@ -50,67 +55,51 @@ static NSMutableDictionary *NBShareMergedStory(NSDictionary *existingStory, NSDi
 @synthesize activeStoryId;
 @synthesize currentType;
 @synthesize storyTitle;
+@synthesize quotedText = _quotedText;
 
 - (id)initWithNibName:(NSString *)nibNameOrNil bundle:(NSBundle *)nibBundleOrNil {
-
     if ((self = [super initWithNibName:nibNameOrNil bundle:nibBundleOrNil])) {
-
     }
-
     return self;
 }
 
 - (void)viewDidLoad {
+    // Hide navigation bar items — S10 uses inline controls in StoryShareComposerUI.
+    self.navigationItem.leftBarButtonItem = nil;
+    self.navigationItem.rightBarButtonItem = nil;
+
+    self.composerUI = [[StoryShareComposerUI alloc] init];
+    [self.composerUI installIn:self];
+
+    // Keyboard shortcuts on iPad / macOS Catalyst (Esc closes, Cmd+Return submits).
+    UIKeyCommand *escapeCommand = [UIKeyCommand keyCommandWithInput:UIKeyInputEscape
+                                                      modifierFlags:0
+                                                             action:@selector(doCancelButton:)];
+    escapeCommand.discoverabilityTitle = [NBLocalization text:@"Close"];
+    escapeCommand.wantsPriorityOverSystemBehavior = YES;
+    [self addKeyCommand:escapeCommand];
+
+    UIKeyCommand *submitCommand = [UIKeyCommand keyCommandWithInput:@"\r"
+                                                      modifierFlags:UIKeyModifierCommand
+                                                             action:@selector(doSubmitShortcut:)];
+    submitCommand.discoverabilityTitle = [NBLocalization text:@"Share"];
+    submitCommand.wantsPriorityOverSystemBehavior = YES;
+    [self addKeyCommand:submitCommand];
+
     [[NSNotificationCenter defaultCenter]
      addObserver:self
      selector:@selector(onTextChange:)
      name:UITextViewTextDidChangeNotification
      object:self.commentField];
 
-    // Hide the navigation bar items — we use inline controls instead
-    self.navigationItem.leftBarButtonItem = nil;
-    self.navigationItem.rightBarButtonItem = nil;
-
-    // Comment field styling (Window Light continuous card)
-    commentField.layer.borderWidth = 0.75f;
-    commentField.layer.cornerRadius = 13.0f;
-    commentField.layer.cornerCurve = kCACornerCurveContinuous;
-    commentField.textContainerInset = UIEdgeInsetsMake(10, 10, 10, 10);
-    commentField.font = [UIFont systemFontOfSize:15];
-
-    // Create header label (Window Light bold 19pt)
-    UILabel *header = [[UILabel alloc] init];
-    header.text = [NBLocalization text:@"Share this story"];
-    header.font = [UIFont systemFontOfSize:19 weight:UIFontWeightBold];
-    header.textAlignment = NSTextAlignmentLeft;
-    header.adjustsFontSizeToFitWidth = YES;
-    header.minimumScaleFactor = 0.82;
-    self.headerLabel = header;
-    [self.view addSubview:header];
-
-    // Circular close button matching WindowLightSheetHeader
-    UIButton *closeBtn = [WindowLightSheetHelper makeCloseButtonWithTarget:self action:@selector(doCancelButton:)];
-    closeBtn.translatesAutoresizingMaskIntoConstraints = YES;
-    closeBtn.tag = 9201;
-    closeBtn.accessibilityIdentifier = @"share-close-button";
-    [self.view addSubview:closeBtn];
-
-    // Create inline submit button (NewsBlur green primary CTA)
-    UIButton *inlineBtn = [UIButton buttonWithType:UIButtonTypeCustom];
-    [inlineBtn setTitle:[NBLocalization text:@"Share"] forState:UIControlStateNormal];
-    inlineBtn.titleLabel.font = [UIFont systemFontOfSize:14 weight:UIFontWeightSemibold];
-    [inlineBtn setTitleColor:[UIColor whiteColor] forState:UIControlStateNormal];
-    [inlineBtn setTitleColor:WindowLightSheetHelper.disabledActionForegroundColor forState:UIControlStateDisabled];
-    inlineBtn.backgroundColor = WindowLightSheetHelper.primaryActionColor;
-    inlineBtn.layer.cornerRadius = 11.0f;
-    inlineBtn.layer.cornerCurve = kCACornerCurveContinuous;
-    inlineBtn.contentEdgeInsets = UIEdgeInsetsMake(10, 20, 10, 20);
-    [inlineBtn addTarget:self action:@selector(doShareThisStory:) forControlEvents:UIControlEventTouchUpInside];
-    self.inlineSubmitButton = inlineBtn;
-    [self.view addSubview:inlineBtn];
-
-    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(keyboardWasShown:) name:UIKeyboardWillShowNotification object:nil];
-    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(keyboardWillBeHidden:) name:UIKeyboardWillHideNotification object:nil];
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(keyboardWasShown:)
+                                                 name:UIKeyboardWillShowNotification
+                                               object:nil];
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(keyboardWillBeHidden:)
+                                                 name:UIKeyboardWillHideNotification
+                                               object:nil];
 
     [super viewDidLoad];
 }
@@ -119,8 +108,48 @@ static NSMutableDictionary *NBShareMergedStory(NSDictionary *existingStory, NSDi
     [[NSNotificationCenter defaultCenter] removeObserver:self];
 }
 
-- (bool)isHardwareKeyboardUsed:(NSNotification*)keyboardNotification {
-    NSDictionary* info = [keyboardNotification userInfo];
+- (BOOL)hasVisibleQuoteCard {
+    return self.composerUI.isQuoteCardVisible;
+}
+
+- (void)setQuotedText:(NSString *)quotedText {
+    NSString *trimmed = [quotedText stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    _quotedText = trimmed.length > 0 ? [trimmed copy] : nil;
+
+    if (self.isViewLoaded) {
+        [self.composerUI setQuoteText:_quotedText animated:self.view.window != nil];
+        [self refreshHighlightsUI];
+        [[StoryShareSlideOverPresenter shared] updateLayoutFor:self animated:self.view.window != nil];
+    }
+}
+
+- (void)setIsExpanded:(BOOL)isExpanded {
+    _isExpanded = isExpanded;
+    [self.composerUI setExpanded:isExpanded];
+}
+
+- (void)syncExpandedStateFromDetent:(BOOL)expanded {
+    _isExpanded = expanded;
+    [self.composerUI setExpanded:expanded];
+}
+
+- (IBAction)toggleExpandedDetent {
+    BOOL nextExpanded = !self.isExpanded;
+    [[StoryShareSlideOverPresenter shared] setExpanded:nextExpanded for:self animated:self.view.window != nil];
+}
+
+- (void)refreshHighlightsUI {
+    NSArray<NSString *> *highlights = [StoryShareQuoteHelper storyHighlightsFromStory:appDelegate.activeStory];
+    [self.composerUI refreshHighlights:highlights currentQuote:self.quotedText];
+}
+
+- (void)applyFloatingPresentationLayout {
+    [self.composerUI updateKeyboardOverlap:0 safeAreaBottom:0 isFloatingCard:YES];
+    [self.composerUI applyTheme];
+}
+
+- (bool)isHardwareKeyboardUsed:(NSNotification *)keyboardNotification {
+    NSDictionary *info = [keyboardNotification userInfo];
     CGRect keyboardEndFrame;
     [[info valueForKey:UIKeyboardFrameEndUserInfoKey] getValue:&keyboardEndFrame];
     float height = [[UIScreen mainScreen] bounds].size.height - keyboardEndFrame.origin.y;
@@ -128,9 +157,13 @@ static NSMutableDictionary *NBShareMergedStory(NSDictionary *existingStory, NSDi
     return height < gThresholdForHardwareKeyboardToolbar;
 }
 
-- (void)keyboardWasShown:(NSNotification*)aNotification
-{
-    NSDictionary* info = [aNotification userInfo];
+- (void)keyboardWasShown:(NSNotification *)aNotification {
+    if ([[StoryShareSlideOverPresenter shared] isFloatingOverlayVisibleFor:self]) {
+        self.lastKeyboardSize = CGSizeZero;
+        return;
+    }
+
+    NSDictionary *info = [aNotification userInfo];
     CGRect keyboardFrame = [[info objectForKey:UIKeyboardFrameEndUserInfoKey] CGRectValue];
     CGRect keyboardInView = [self.view convertRect:keyboardFrame fromView:nil];
     CGFloat overlap = CGRectGetMaxY(self.view.bounds) - keyboardInView.origin.y;
@@ -140,29 +173,25 @@ static NSMutableDictionary *NBShareMergedStory(NSDictionary *existingStory, NSDi
     self.lastKeyboardSize = kbSize;
     [UIView animateWithDuration:0.2f animations:^{
         [self adjustCommentField:kbSize];
+        [self.view layoutIfNeeded];
     }];
 }
 
+- (void)keyboardWillBeHidden:(NSNotification *)aNotification {
+    if ([[StoryShareSlideOverPresenter shared] isFloatingOverlayVisibleFor:self]) {
+        self.lastKeyboardSize = CGSizeZero;
+        return;
+    }
 
-- (void)keyboardWillBeHidden:(NSNotification*)aNotification
-{
-    NSDictionary* info = [aNotification userInfo];
-    CGRect keyboardFrame = [[info objectForKey:UIKeyboardFrameEndUserInfoKey] CGRectValue];
-    CGRect keyboardInView = [self.view convertRect:keyboardFrame fromView:nil];
-    CGFloat overlap = CGRectGetMaxY(self.view.bounds) - keyboardInView.origin.y;
-    if (overlap < 0) overlap = 0;
-    CGSize kbSize = CGSizeMake(keyboardInView.size.width, overlap);
-
-    self.lastKeyboardSize = kbSize;
+    self.lastKeyboardSize = CGSizeZero;
     [UIView animateWithDuration:0.2f animations:^{
-        [self adjustCommentField:kbSize];
+        [self adjustCommentField:CGSizeZero];
+        [self.view layoutIfNeeded];
     }];
 }
 
 - (void)viewDidLayoutSubviews {
     [super viewDidLayoutSubviews];
-    // Re-layout when the popover resizes our view (e.g. first presentation).
-    // Guard against infinite recursion: sizeToFit -> layout -> viewDidLayoutSubviews.
     CGSize currentSize = self.view.bounds.size;
     if (!CGSizeEqualToSize(currentSize, _lastLayoutSize)) {
         _lastLayoutSize = currentSize;
@@ -170,97 +199,30 @@ static NSMutableDictionary *NBShareMergedStory(NSDictionary *existingStory, NSDi
     }
 }
 
+- (void)viewSafeAreaInsetsDidChange {
+    [super viewSafeAreaInsetsDidChange];
+    [self adjustCommentField:self.lastKeyboardSize];
+}
+
 - (void)viewWillAppear:(BOOL)animated {
     [super viewWillAppear:animated];
 
-    // Hide navigation bar for compact popover look
     self.navigationController.navigationBarHidden = YES;
+    [self.composerUI applyTheme];
+    [self refreshHighlightsUI];
+    [self adjustCommentField:self.lastKeyboardSize];
 
-    [self adjustCommentField:CGSizeZero];
-
-    self.view.backgroundColor = WindowLightSheetHelper.backgroundColor;
-    self.commentField.layer.borderColor = [WindowLightSheetHelper.borderColor CGColor];
-    self.commentField.backgroundColor = WindowLightSheetHelper.surfaceColor;
-    self.commentField.textColor = WindowLightSheetHelper.textPrimaryColor;
-    self.commentField.tintColor = WindowLightSheetHelper.primaryActionColor;
-    self.headerLabel.textColor = WindowLightSheetHelper.textPrimaryColor;
-    self.storyTitle.textColor = WindowLightSheetHelper.textSecondaryColor;
-    self.storyTitle.font = [UIFont systemFontOfSize:12.5 weight:UIFontWeightRegular];
-    self.storyTitle.shadowColor = nil;
-    self.inlineSubmitButton.backgroundColor = WindowLightSheetHelper.primaryActionColor;
-    UIButton *closeBtn = [self.view viewWithTag:9201];
-    if (closeBtn.subviews.firstObject) {
-        closeBtn.subviews.firstObject.backgroundColor = WindowLightSheetHelper.closeFillColor;
-        UIImageView *img = (UIImageView *)closeBtn.subviews.firstObject.subviews.firstObject;
-        if ([img isKindOfClass:[UIImageView class]]) {
-            img.tintColor = WindowLightSheetHelper.textSecondaryColor;
-        }
-    }
-
-    if ([[UIDevice currentDevice] userInterfaceIdiom] == UIUserInterfaceIdiomPhone) {
-        self.storyTitle.text = [[appDelegate.activeStory objectForKey:@"story_title"]
-                                stringByDecodingHTMLEntities];
+    if (self.isPhone) {
         [self.commentField becomeFirstResponder];
-
-        NSString *feedIdStr = [NSString stringWithFormat:@"%@",
-                               [appDelegate.activeStory objectForKey:@"story_feed_id"]];
-        UIImage *titleImage  = [appDelegate getFavicon:feedIdStr];
-        UIImageView *titleImageView = [[UIImageView alloc] initWithImage:titleImage];
-        UIImageView *titleImageViewWrapper = [[UIImageView alloc] init];
-        titleImageView.frame = CGRectMake(0.0, 2.0, 16.0, 16.0);
-        titleImageView.hidden = YES;
-        titleImageView.contentMode = UIViewContentModeScaleAspectFit;
-        [titleImageViewWrapper addSubview:titleImageView];
-        [titleImageViewWrapper setFrame:titleImageView.frame];
-        self.navigationItem.titleView = titleImageViewWrapper;
-        titleImageView.hidden = NO;
     }
 }
 
 - (void)adjustCommentField:(CGSize)kbSize {
-    CGSize v = self.view.frame.size;
-    int k = kbSize.height;
-    CGFloat margin = 16;
-    CGFloat headerTop = 18;
-    CGFloat headerHeight = 26;
-    CGFloat btnHeight = 41;
-    CGFloat btnPadding = 10;
-    CGFloat closeSize = 44;
-
-    if (!self.isPhone) {
-        k = 0;
-    }
-
-    // Header label + trailing circular close button aligned with WindowLightSheetHeader
-    UIButton *closeBtn = [self.view viewWithTag:9201];
-    closeBtn.frame = CGRectMake(v.width - 9 - closeSize, headerTop - 9, closeSize, closeSize);
-    self.headerLabel.frame = CGRectMake(margin + 4, headerTop, v.width - (margin + 4) - closeSize - 12, headerHeight);
-
-    CGFloat fieldTop = CGRectGetMaxY(self.headerLabel.frame) + 10;
-    if ([[UIDevice currentDevice] userInterfaceIdiom] == UIUserInterfaceIdiomPhone && self.storyTitle.text.length > 0) {
-        self.storyTitle.hidden = NO;
-        self.storyTitle.frame = CGRectMake(margin + 4, CGRectGetMaxY(self.headerLabel.frame) + 2, v.width - (margin + 4) - closeSize - 12, 18);
-        fieldTop = CGRectGetMaxY(self.storyTitle.frame) + 10;
-    } else if ([[UIDevice currentDevice] userInterfaceIdiom] == UIUserInterfaceIdiomPhone) {
-        self.storyTitle.hidden = YES;
-    }
-
-    // Comment field below header
-    CGFloat bottomInset = self.view.safeAreaInsets.bottom;
-    CGFloat effectiveBottom = MAX(k, bottomInset);
-    CGFloat fieldHeight = v.height - effectiveBottom - fieldTop - btnHeight - btnPadding * 2;
-    if (fieldHeight < 64) fieldHeight = 64;
-    self.commentField.frame = CGRectMake(margin, fieldTop, v.width - margin * 2, fieldHeight);
-
-    // Position inline submit button below the comment field, right-aligned
-    [self.inlineSubmitButton sizeToFit];
-    CGFloat btnWidth = self.inlineSubmitButton.frame.size.width;
-    if (btnWidth < 100) btnWidth = 100;
-    self.inlineSubmitButton.frame = CGRectMake(v.width - margin - btnWidth,
-                                               CGRectGetMaxY(self.commentField.frame) + btnPadding,
-                                               btnWidth,
-                                               btnHeight);
-
+    BOOL isFloating = [[StoryShareSlideOverPresenter shared] isFloatingOverlayVisibleFor:self];
+    CGFloat overlap = (self.isPhone && !isFloating) ? kbSize.height : 0;
+    [self.composerUI updateKeyboardOverlap:overlap
+                            safeAreaBottom:self.view.safeAreaInsets.bottom
+                            isFloatingCard:isFloating];
     [self onTextChange:nil];
 }
 
@@ -268,105 +230,135 @@ static NSMutableDictionary *NBShareMergedStory(NSDictionary *existingStory, NSDi
     [appDelegate hideShareView:NO];
 }
 
+- (IBAction)doSubmitShortcut:(id)sender {
+    if (!self.inlineSubmitButton.enabled) return;
+    if ([self.currentType isEqualToString:@"reply"] || [self.currentType isEqualToString:@"edit-reply"]) {
+        [self doReplyToComment:sender];
+    } else {
+        [self doShareThisStory:sender];
+    }
+}
+
 - (void)setCommentType:(NSString *)type {
     self.currentType = type;
+    if (self.isViewLoaded) {
+        [self.composerUI applyMode:type replyUsername:self.activeReplyUsername];
+    }
 }
 
 - (void)setSiteInfo:(NSString *)type
           setUserId:(NSString *)userId
         setUsername:(NSString *)username
          setReplyId:(NSString *)replyId {
-    if ([type isEqualToString: @"edit-reply"]) {
-        self.headerLabel.text = [NBLocalization text:@"Edit your reply"];
-        [self.inlineSubmitButton setTitle:[NBLocalization text:@"Save reply"] forState:UIControlStateNormal];
+    [self loadViewIfNeeded];
+    NSString *previousType = self.currentType;
+    NSString *storyHash = NBShareIdentifier(appDelegate.activeStory[@"story_hash"]);
+    self.currentType = type;
+    self.activeReplyUsername = username;
+
+    if ([type isEqualToString:@"edit-reply"]) {
         [self.inlineSubmitButton removeTarget:self action:NULL forControlEvents:UIControlEventTouchUpInside];
         [self.inlineSubmitButton addTarget:self action:@selector(doReplyToComment:) forControlEvents:UIControlEventTouchUpInside];
         self.activeReplyId = replyId;
+        self.activeStoryId = storyHash;
+        _quotedText = nil;
 
-        // get existing reply
+        // Locate existing reply
         NSArray *replies = [appDelegate.activeComment objectForKey:@"replies"];
         NSDictionary *reply = nil;
         for (int i = 0; i < replies.count; i++) {
-            NSString *replyId = [NSString stringWithFormat:@"%@",
-                                 [[replies objectAtIndex:i] valueForKey:@"reply_id"]];
-            if ([replyId isEqualToString:self.activeReplyId]) {
+            NSString *existingReplyId = [NSString stringWithFormat:@"%@",
+                                         [[replies objectAtIndex:i] valueForKey:@"reply_id"]];
+            if ([existingReplyId isEqualToString:self.activeReplyId]) {
                 reply = [replies objectAtIndex:i];
+                break;
             }
         }
         if (reply) {
-            self.commentField.text = [self stringByStrippingHTML:[reply objectForKey:@"comments"]];
+            self.commentField.text = [StoryShareQuoteHelper stripHTML:[reply objectForKey:@"comments"]];
         }
-    } else if ([type isEqualToString: @"reply"]) {
+    } else if ([type isEqualToString:@"reply"]) {
         self.activeReplyId = nil;
-        self.headerLabel.text = [NSString stringWithFormat:[NBLocalization text:@"Reply to %@"], username];
-        [self.inlineSubmitButton setTitle:[NSString stringWithFormat:[NBLocalization text:@"Reply to %@"], username] forState:UIControlStateNormal];
+        _quotedText = nil;
         [self.inlineSubmitButton removeTarget:self action:NULL forControlEvents:UIControlEventTouchUpInside];
         [self.inlineSubmitButton addTarget:self action:@selector(doReplyToComment:) forControlEvents:UIControlEventTouchUpInside];
 
         if (!self.activeCommentId || ![self.activeCommentId isEqualToString:userId] ||
-            !self.activeStoryId || ![self.activeStoryId isEqualToString:[appDelegate.activeStory objectForKey:@"story_hash"]]) {
+            !self.activeStoryId || ![self.activeStoryId isEqualToString:storyHash]) {
             self.activeCommentId = userId;
-            self.activeStoryId = [appDelegate.activeStory objectForKey:@"story_hash"];
+            self.activeStoryId = storyHash;
             self.commentField.text = @"";
         }
-    } else if ([type isEqualToString: @"edit-share"]) {
-        self.headerLabel.text = [NBLocalization text:@"Edit your comment"];
-        // get old comment
-        self.commentField.text = [self stringByStrippingHTML:[appDelegate.activeComment objectForKey:@"comments"]];
+    } else if ([type isEqualToString:@"edit-share"]) {
+        self.activeReplyId = nil;
+        self.activeStoryId = storyHash;
+        // Extract structured quote and comment body separately so edit-share never loses or duplicates quotes.
+        StoryShareQuoteParts *parts = [StoryShareQuoteHelper extractQuoteAndCommentFromStory:appDelegate.activeStory
+                                                                                     comment:appDelegate.activeComment];
+        _quotedText = parts.hasQuote ? [parts.quote copy] : nil;
+        self.commentField.text = parts.comment;
 
         [self.inlineSubmitButton removeTarget:self action:NULL forControlEvents:UIControlEventTouchUpInside];
         [self.inlineSubmitButton addTarget:self action:@selector(doShareThisStory:) forControlEvents:UIControlEventTouchUpInside];
-    } else if ([type isEqualToString: @"share"]) {
-        self.headerLabel.text = [NBLocalization text:@"Share this story"];
+    } else if ([type isEqualToString:@"share"]) {
+        self.activeReplyId = nil;
+        BOOL switchedStory = (storyHash != nil && self.activeStoryId != nil && ![self.activeStoryId isEqualToString:storyHash]);
+        BOOL switchedMode = ![previousType isEqualToString:@"share"];
+        self.activeStoryId = storyHash;
+
         [self.inlineSubmitButton removeTarget:self action:NULL forControlEvents:UIControlEventTouchUpInside];
         [self.inlineSubmitButton addTarget:self action:@selector(doShareThisStory:) forControlEvents:UIControlEventTouchUpInside];
-        if (![self.currentType isEqualToString:@"share"] &&
-            ![self.currentType isEqualToString:@"reply"]) {
+
+        if (switchedStory || switchedMode) {
             self.commentField.text = @"";
+            _quotedText = nil;
         }
     }
 
+    [self.composerUI applyMode:type replyUsername:username];
+    [self.composerUI setQuoteText:_quotedText animated:NO];
+    [self refreshHighlightsUI];
     [self onTextChange:nil];
 }
 
 - (void)clearComments {
     self.commentField.text = nil;
     self.currentType = nil;
+    self.activeReplyUsername = nil;
+    self.quotedText = nil;
 }
 
-# pragma mark
-# pragma mark Share Story
+#pragma mark - Share Story
 
 - (IBAction)doShareThisStory:(id)sender {
+    BOOL isEditShare = [self.currentType isEqualToString:@"edit-share"];
+    appDelegate.activeShareType = isEditShare ? @"edit-share" : @"share";
     [appDelegate.storyPagesViewController showShareHUD:[NBLocalization text:@"Sharing"]];
+
     NSString *urlString = [NSString stringWithFormat:@"%@/social/share_story",
                            self.appDelegate.url];
-    NSMutableDictionary *params = [NSMutableDictionary dictionary];
 
     NSString *feedIdStr = [NSString stringWithFormat:@"%@", [appDelegate.activeStory objectForKey:@"story_feed_id"]];
     NSString *storyIdStr = [NSString stringWithFormat:@"%@", [appDelegate.activeStory objectForKey:@"id"]];
-
-    [params setObject:feedIdStr forKey:@"feed_id"];
-    [params setObject:storyIdStr forKey:@"story_id"];
-    [params setObject:@[] forKey:@"post_to_services"];
+    NSString *sourceUserIdStr = nil;
 
     if (appDelegate.storiesCollection.isSocialRiverView) {
         if ([[appDelegate.activeStory objectForKey:@"friend_user_ids"] count] > 0) {
-            [params setObject:[NSString stringWithFormat:@"%@", [appDelegate.activeStory objectForKey:@"friend_user_ids"][0]] forKey:@"source_user_id"];
+            sourceUserIdStr = [NSString stringWithFormat:@"%@", [appDelegate.activeStory objectForKey:@"friend_user_ids"][0]];
         } else if ([[appDelegate.activeStory objectForKey:@"public_user_ids"] count] > 0) {
-            [params setObject:[NSString stringWithFormat:@"%@", [appDelegate.activeStory objectForKey:@"public_user_ids"][0]] forKey:@"source_user_id"];
+            sourceUserIdStr = [NSString stringWithFormat:@"%@", [appDelegate.activeStory objectForKey:@"public_user_ids"][0]];
         }
-    } else {
-        if ([appDelegate.activeStory objectForKey:@"social_user_id"] != nil) {
-            NSString *sourceUserIdStr = [NSString stringWithFormat:@"%@", [appDelegate.activeStory objectForKey:@"social_user_id"]];
-            [params setObject:sourceUserIdStr forKey:@"source_user_id"];
-        }
+    } else if ([appDelegate.activeStory objectForKey:@"social_user_id"] != nil) {
+        sourceUserIdStr = [NSString stringWithFormat:@"%@", [appDelegate.activeStory objectForKey:@"social_user_id"]];
     }
 
-    NSString *comments = commentField.text;
-    if ([comments length]) {
-        [params setObject:comments forKey:@"comments"];
-    }
+    NSDictionary *params = [StoryShareQuoteHelper buildShareParametersWithFeedId:feedIdStr
+                                                                         storyId:storyIdStr
+                                                                        comments:self.commentField.text
+                                                                           quote:self.quotedText
+                                                                    sourceUserId:sourceUserIdStr
+                                                                  postToServices:@[]];
+
     [appDelegate POST:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
         [self finishShareThisStory:responseObject];
     } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
@@ -380,27 +372,86 @@ static NSMutableDictionary *NBShareMergedStory(NSDictionary *existingStory, NSDi
 - (void)finishShareThisStory:(NSDictionary *)results {
     if (![self validateSocialResponse:results payloadKey:@"story"]) return;
     NSArray *userProfiles = [results objectForKey:@"user_profiles"];
-    if ([userProfiles isKindOfClass:NSArray.class]) appDelegate.storiesCollection.activeFeedUserProfiles = [DataUtilities
-                                                            updateUserProfiles:appDelegate.storiesCollection.activeFeedUserProfiles
-                                                            withNewUserProfiles:userProfiles];
+    if ([userProfiles isKindOfClass:NSArray.class]) {
+        appDelegate.storiesCollection.activeFeedUserProfiles = [DataUtilities
+                                                                updateUserProfiles:appDelegate.storiesCollection.activeFeedUserProfiles
+                                                                withNewUserProfiles:userProfiles];
+    }
     [self replaceStory:[results objectForKey:@"story"] withReplyId:nil];
     if (NBShareStoriesMatch(appDelegate.activeStory, results[@"story"])) {
         [appDelegate.feedDetailViewController redrawUnreadStory];
+    } else {
+        UIView *host = [appDelegate.storyPagesViewController readerToastHostView];
+        if (host) {
+            [ReaderToastCardView hideLoadingInView:host animated:YES];
+        }
     }
 
     [MBProgressHUD hideHUDForView:appDelegate.storyPagesViewController.view animated:NO];
     [MBProgressHUD hideHUDForView:appDelegate.storyPagesViewController.currentPage.view animated:NO];
 }
 
-# pragma mark
-# pragma mark Reply to Story
+#pragma mark - Delete Share / Unshare
+
+- (IBAction)doDeleteShare:(id)sender {
+    id feedId = [appDelegate.activeStory objectForKey:@"story_feed_id"];
+    id storyId = [appDelegate.activeStory objectForKey:@"id"];
+    if (!feedId || !storyId) return;
+
+    appDelegate.activeShareType = @"unshare";
+    [appDelegate.storyPagesViewController showShareHUD:[NBLocalization text:@"Deleting share"]];
+
+    NSString *urlString = [NSString stringWithFormat:@"%@/social/unshare_story",
+                           self.appDelegate.url];
+    NSDictionary *params = [StoryShareQuoteHelper buildUnshareParametersWithFeedId:[NSString stringWithFormat:@"%@", feedId]
+                                                                           storyId:[NSString stringWithFormat:@"%@", storyId]];
+
+    [appDelegate POST:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
+        [self finishUnshareThisStory:responseObject];
+    } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
+        NSHTTPURLResponse *httpResponse = (NSHTTPURLResponse *)task.response;
+        [self requestFailed:error statusCode:httpResponse.statusCode];
+    }];
+
+    [appDelegate hideShareView:YES];
+}
+
+- (void)finishUnshareThisStory:(NSDictionary *)results {
+    if (![self validateSocialResponse:results payloadKey:@"story"]) return;
+    NSArray *userProfiles = [results objectForKey:@"user_profiles"];
+    if ([userProfiles isKindOfClass:NSArray.class]) {
+        appDelegate.storiesCollection.activeFeedUserProfiles = [DataUtilities
+                                                                updateUserProfiles:appDelegate.storiesCollection.activeFeedUserProfiles
+                                                                withNewUserProfiles:userProfiles];
+    }
+    NSDictionary *unsharedStory = [StoryShareQuoteHelper normalizedUnsharedStoryFromResponse:results[@"story"]];
+    if (NBShareStoriesMatch(appDelegate.activeStory, unsharedStory)) {
+        appDelegate.activeComment = nil;
+    }
+    [self replaceStory:unsharedStory withReplyId:nil];
+    if (NBShareStoriesMatch(appDelegate.activeStory, unsharedStory)) {
+        [appDelegate.feedDetailViewController redrawUnreadStory];
+    } else {
+        UIView *host = [appDelegate.storyPagesViewController readerToastHostView];
+        if (host) {
+            [ReaderToastCardView hideLoadingInView:host animated:YES];
+        }
+    }
+
+    [MBProgressHUD hideHUDForView:appDelegate.storyPagesViewController.view animated:NO];
+    [MBProgressHUD hideHUDForView:appDelegate.storyPagesViewController.currentPage.view animated:NO];
+}
+
+#pragma mark - Reply to Story
 
 - (IBAction)doReplyToComment:(id)sender {
-    [appDelegate.storyPagesViewController showShareHUD:[NBLocalization text:@"Replying"]];
-    NSString *comments = commentField.text;
+    NSString *comments = [self.commentField.text stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
     if ([comments length] == 0) {
         return;
     }
+
+    appDelegate.activeShareType = [self.currentType isEqualToString:@"edit-reply"] ? @"edit-reply" : @"reply";
+    [appDelegate.storyPagesViewController showShareHUD:[NBLocalization text:@"Replying"]];
 
     NSString *urlString = [NSString stringWithFormat:@"%@/social/save_comment_reply",
                            self.appDelegate.url];
@@ -421,7 +472,7 @@ static NSMutableDictionary *NBShareMergedStory(NSDictionary *existingStory, NSDi
     [params setObject:feedIdStr forKey:@"story_feed_id"];
     [params setObject:storyIdStr forKey:@"story_id"];
     [params setObject:commentUserId forKey:@"comment_user_id"];
-    [params setObject:commentField.text forKey:@"reply_comments"];
+    [params setObject:self.commentField.text forKey:@"reply_comments"];
 
     if (self.activeReplyId) {
         [params setObject:activeReplyId forKey:@"reply_id"];
@@ -501,6 +552,10 @@ static NSMutableDictionary *NBShareMergedStory(NSDictionary *existingStory, NSDi
 - (void)requestFailed:(NSError *)error statusCode:(NSInteger)statusCode {
     [MBProgressHUD hideHUDForView:appDelegate.storyPagesViewController.view animated:NO];
     [MBProgressHUD hideHUDForView:appDelegate.storyPagesViewController.currentPage.view animated:NO];
+    UIView *host = [appDelegate.storyPagesViewController readerToastHostView];
+    if (host) {
+        [ReaderToastCardView hideLoadingInView:host animated:NO];
+    }
 
     NSLog(@"Error: %@", error);
     [appDelegate.storyPagesViewController.currentPage informError:error statusCode:statusCode];
@@ -526,41 +581,18 @@ static NSMutableDictionary *NBShareMergedStory(NSDictionary *existingStory, NSDi
     if (updatedList || updatesActiveStory) [appDelegate.feedDetailViewController reloadWithSizing];
     if (updatesActiveStory) {
         self.commentField.text = nil;
+        self.quotedText = nil;
         [appDelegate.storyPagesViewController.currentPage refreshComments:replyId];
         [appDelegate changeActiveFeedDetailRow];
     }
 }
 
-
 - (NSString *)stringByStrippingHTML:(NSString *)s {
-    NSRange r;
-    while ((r = [s rangeOfString:@"<[^>]+>" options:NSRegularExpressionSearch]).location != NSNotFound)
-        s = [s stringByReplacingCharactersInRange:r withString:@""];
-    return s;
+    return [StoryShareQuoteHelper stripHTML:s];
 }
 
--(void)onTextChange:(NSNotification*)notification {
-    NSString *text = self.commentField.text;
-    if ([self.currentType isEqualToString: @"share"] ||
-        [self.currentType isEqualToString:@"edit-share"]) {
-        if (text.length) {
-            [self.inlineSubmitButton setTitle:[NBLocalization text:@"Share with comment"] forState:UIControlStateNormal];
-        } else {
-            [self.inlineSubmitButton setTitle:[NBLocalization text:@"Share"] forState:UIControlStateNormal];
-        }
-        self.inlineSubmitButton.enabled = YES;
-    } else if ([self.currentType isEqualToString: @"reply"] ||
-               [self.currentType isEqualToString:@"edit-reply"]) {
-        self.inlineSubmitButton.enabled = [self.commentField.text length] > 0;
-    }
-
-    // Resize button for new title text
-    [self.inlineSubmitButton sizeToFit];
-    CGFloat margin = 12;
-    CGFloat btnWidth = self.inlineSubmitButton.frame.size.width + 40; // add back content insets
-    if (btnWidth < 100) btnWidth = 100;
-    CGFloat v = self.view.frame.size.width;
-    CGRect f = self.inlineSubmitButton.frame;
-    self.inlineSubmitButton.frame = CGRectMake(v - margin - btnWidth, f.origin.y, btnWidth, f.size.height);
+- (void)onTextChange:(NSNotification *)notification {
+    [self.composerUI updateSubmitAndPlaceholderState];
 }
+
 @end

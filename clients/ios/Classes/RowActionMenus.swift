@@ -134,12 +134,9 @@ import UIKit
             // ShareViewController.m reads the active story and comment when the composer opens and submits.
             app.activeStory = dictionary
             let userID = app.dictSocialProfile?["user_id"].map { String(describing: $0) }
-            let comments = dictionary["friend_comments"] as? [[String: Any]] ?? []
-            app.activeComment = comments.first { comment in
-                guard let userID, let author = comment["user_id"] else { return false }
-                return String(describing: author) == userID
-            }
-            app.showShareView(app.activeComment == nil ? "share" : "edit-share", setUserId: nil,
+            app.activeComment = StoryShareQuoteHelper.currentUserShareComment(in: dictionary, userId: userID)
+            let isShared = story.isShared || StoryShareQuoteHelper.isStorySharedByCurrentUser(dictionary, userId: userID)
+            app.showShareView(isShared ? "edit-share" : "share", setUserId: nil,
                               setUsername: nil, setReplyId: nil)
         })
         var tools: [RowMenuAction] = []

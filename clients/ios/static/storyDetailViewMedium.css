@@ -293,6 +293,16 @@ del.NB-hidden-text,
     color: #dddddd;
 }
 
+/* storyDetailViewMedium.css: straight vertical accent bar for shared-story comment quotes. */
+#story_pane .NB-story-comment .NB-story-comment-content blockquote {
+    border-left-color: #82C268;
+    background-color: rgba(255, 255, 255, 0.11);
+    color: #EEF0EC;
+}
+html[dir="rtl"] #story_pane .NB-story-comment .NB-story-comment-content blockquote {
+    border-right-color: #82C268;
+}
+
 #story_pane .NB-story-comment-reply {
     border-top: 1px solid #888888;
 }

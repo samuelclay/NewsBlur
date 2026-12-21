@@ -30,5 +30,7 @@
 #import "ActivityCell.h"
 #import "InteractionCell.h"
 #import "ProfileBadge.h"
+#import "ShareViewController.h"
+#import "NBActivityItemSource.h"
 
 #import "LoginViewController.h"
