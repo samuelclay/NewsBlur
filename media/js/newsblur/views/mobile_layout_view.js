@@ -1567,7 +1567,11 @@ NEWSBLUR.Views.MobileLayout = Backbone.View.extend({
             if (open && open.view === view) this.dismiss_sideoption_sheet();
             return true;
         }
-        if (open && open.view === view) return true;
+        if (open && open.view === view) {
+            // mobile_layout_view.js: Keep sheet height bounded when quotes or highlight pickers toggle.
+            this.fit_sideoption_sheet();
+            return true;
+        }
         if (options.present === false || !$panel.length) return true;
         if (open) open.dismiss();
         this.present_sideoption_sheet(view, $panel, options.dismiss);

@@ -692,14 +692,19 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         }, this);
 
         if (NEWSBLUR.Globals.is_authenticated) {
-            this.make_request('/social/share_story', {
+            var request_data = {
                 story_id: params.story_id,
                 feed_id: params.story_feed_id,
                 comments: params.comments,
                 source_user_id: params.source_user_id,
                 relative_user_id: params.relative_user_id,
                 post_to_services: params.post_to_services
-            }, pre_callback, error_callback);
+            };
+            // assetmodel.js: Send quote explicitly (including "" to clear) when provided.
+            if (params.quote !== undefined) {
+                request_data.quote = params.quote;
+            }
+            this.make_request('/social/share_story', request_data, pre_callback, error_callback);
         } else {
             error_callback();
         }

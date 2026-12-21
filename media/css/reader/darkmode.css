@@ -2960,18 +2960,54 @@ color: #fff;
     color: #c0c0c0;
 }
 
-.NB-dark .NB-sideoption-share-quote blockquote {
+/* darkmode.css: Keep straight 3px left accent bar (overrides .NB-feed-story blockquote 2px bar). */
+.NB-dark .NB-sideoption-share .NB-sideoption-share-quote blockquote {
     background: #2a2d2e;
-    border-left-color: #606060;
-    color: #b0b0b0;
+    border-left: 3px solid #6a7074;
+    border-radius: 0;
+    color: #b8bcc0;
 }
 
-.NB-dark .NB-sideoption-share-quote-remove {
-    color: #707070;
+.NB-dark .NB-sideoption-share .NB-sideoption-share-quote-remove {
+    color: #787e82;
 }
 
-.NB-dark .NB-sideoption-share-quote-remove:hover {
-    color: #c0c0c0;
+.NB-dark .NB-sideoption-share .NB-sideoption-share-quote-remove:hover {
+    color: #d0d4d8;
+}
+
+.NB-dark .NB-sideoption-share .NB-sideoption-share-highlight-trigger {
+    background: #262b2d;
+    border-color: #3a4144;
+    color: #b8c0c4;
+}
+
+.NB-dark .NB-sideoption-share .NB-sideoption-share-highlight-trigger:hover,
+.NB-dark .NB-sideoption-share .NB-sideoption-share-highlight-trigger.NB-active {
+    background: #303739;
+    border-color: #50585c;
+    color: #e4e8ea;
+}
+
+.NB-dark .NB-sideoption-share .NB-sideoption-share-highlight-icon {
+    background-color: #dfb742;
+}
+
+.NB-dark .NB-sideoption-share .NB-sideoption-share-highlight-count {
+    color: #8b9498;
+}
+
+.NB-dark .NB-sideoption-share .NB-sideoption-share-highlight-option {
+    background: #2c2a21;
+    border-left-color: #a98b2d;
+    color: #c8c4b2;
+}
+
+.NB-dark .NB-sideoption-share .NB-sideoption-share-highlight-option:hover,
+.NB-dark .NB-sideoption-share .NB-sideoption-share-highlight-option.NB-selected {
+    background: #383424;
+    border-left-color: #dfb742;
+    color: #ebe6d2;
 }
 
 .NB-dark .NB-sideoption-discover .segmented-control-item a {
@@ -3095,10 +3131,11 @@ background: #191b1c;
     color: #c0c0c0;
 }
 
-.NB-dark .NB-story-comment-content blockquote {
+.NB-dark .NB-story-comment .NB-story-comment-content blockquote {
     background: #2a2d2e;
-    border-left-color: #606060;
-    color: #b0b0b0;
+    border-left: 3px solid #6a7074;
+    border-radius: 0;
+    color: #b8bcc0;
 }
 
 

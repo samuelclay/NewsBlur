@@ -56,6 +56,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         "click .NB-train-selection": "train_selected_text",
         "click .NB-hide-text-selection": "train_selected_text",
         "click .NB-quote-selection": "quote_selected_text",
+        "click .NB-send-selection": "send_selected_text",
         "click .NB-classifier-highlight-positive": "show_classifier_highlight_menu",
         "click .NB-classifier-highlight-negative": "show_classifier_highlight_menu",
         "click .NB-classifier-highlight-super-negative": "show_classifier_highlight_menu",
@@ -183,15 +184,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
     },
 
     share_editor_html: function () {
-        var extracted = this.share_view.extract_quote_from_comments(this.model.get("shared_comments") || "");
-        if (extracted.quote) this.share_view.pending_quote = extracted.quote;
-        return this.share_view.template({
-            story: this.model,
-            social_services: NEWSBLUR.assets.social_services,
-            profile: NEWSBLUR.assets.user_profile,
-            quote: extracted.quote,
-            comments_without_quote: extracted.comments
-        });
+        return this.share_view.render_html();
     },
 
     refresh_sideoptions: function () {
@@ -1246,6 +1239,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         this.model.unbind(null, null, this);
         if (this.collection) this.collection.unbind(null, null, this);
         if (this.save_view) this.save_view.stopListening();
+        if (this.share_view) this.share_view.stopListening();
         if (this.comments_view) this.comments_view.destroy();
         if (this.model.story_view === this) delete this.model.story_view;
         if (this.model.inline_story_detail_view === this) delete this.model.inline_story_detail_view;
@@ -1977,16 +1971,22 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
             menu_item('NB-highlight-selection', "<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='m9 11-6 6v3h9l3-3'/><path d='m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4'/></svg>", gettext("Highlight"));
         return first_item +
             menu_item('NB-train-selection', "<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 150 150' fill='white'><path d='M59.1 60.5V121.2c3.6 2.7 6 4.9 11.2 4.9h42.9c8.5 0 14.2-6.8 12-13.7 4.2-4.4 5.3-9.4 2.7-14.7 3.9-5.5 4.4-11.3.2-16.8 6.3-10.1.5-21.9-13.5-21.9h-17.1c0-7.2-.4-18.9-3.4-25.5-5.9-13.5-24.6-11.9-24 .4-.5 9.7-3.3 19.3-11.1 26.6M17.6 59.2V126h34.7V59.2H17.6z'/></svg>", gettext("Train")) +
-            hide_item + (can_hide ? '<br>' : '') +
+            hide_item + '<br>' +
             menu_item('NB-quote-selection', "<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 256 256' fill='white'><path d='M116,72v88a48.05,48.05,0,0,1-48,48,8,8,0,0,1,0-16,32,32,0,0,0,32-32v-8H40a16,16,0,0,1-16-16V72A16,16,0,0,1,40,56h60A16,16,0,0,1,116,72ZM216,56H156a16,16,0,0,0-16,16v64a16,16,0,0,0,16,16h60v8a32,32,0,0,1-32,32,8,8,0,0,0,0,16,48.05,48.05,0,0,0,48-48V72A16,16,0,0,0,216,56Z'/></svg>", gettext("Quote")) +
-            (can_hide ? '' : '<br>') +
+            menu_item('NB-send-selection', "<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 256 256' fill='white'><path d='M216,112v96a16,16,0,0,1-16,16H56a16,16,0,0,1-16-16V112A16,16,0,0,1,56,96h64v48a8,8,0,0,0,16,0V96h64A16,16,0,0,1,216,112ZM136,43.31l26.34,26.35a8,8,0,0,0,11.32-11.32l-40-40a8,8,0,0,0-11.32,0l-40,40A8,8,0,0,0,93.66,69.66L120,43.31V96h16Z'/></svg>", gettext("Send to…")) +
+            '<br>' +
             menu_item('NB-search-site-selection', "<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='m21 21-4.34-4.34'/><circle cx='11' cy='11' r='8'/></svg>", gettext("Search site")) +
             menu_item('NB-search-folder-selection', "<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M10.7 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v4.1'/><path d='m21 21-1.9-1.9'/><circle cx='17' cy='17' r='3'/></svg>", gettext("Search folder"));
     },
 
     show_unhighlight_tooltip: function ($highlight) {
         this.$highlight = $highlight;
-        this.serialized_highlight = _.string.trim($highlight.text());
+        var highlight_index = $highlight.attr('data-highlight-index');
+        var highlights = this.model.get('highlights');
+        var full_highlight = (highlight_index !== undefined && _.isArray(highlights))
+            ? highlights[parseInt(highlight_index, 10)]
+            : null;
+        this.serialized_highlight = _.string.trim(full_highlight || $highlight.text());
         $highlight.attr('title', this.selection_menu_html(true));
         var $t = tippy($highlight.get(0), {
             // delay: 100,
@@ -2138,15 +2138,12 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         return true;
     },
 
-    quote_selected_text: function () {
-        var quote_text = this.serialized_highlight;
-        if (!quote_text) return false;
-
+    // story_detail_view.js: Close the selection tooltip and clear any temporary selection marks.
+    clear_selection_highlight: function () {
         if (this.tooltip && this.tooltip.tooltips && this.tooltip.tooltips.length) {
             this.tooltip.tooltips[0].hide();
         }
 
-        // Clear the temporary selection highlight
         this.$(".NB-starred-story-selection-highlight").each(function () {
             $(this).contents().unwrap();
         });
@@ -2158,11 +2155,18 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         $doc.removeAttr('id');
         this.apply_starred_story_selections();
 
-        if (window.getSelection) {
+        if (typeof window !== 'undefined' && window.getSelection) {
             window.getSelection().removeAllRanges();
-        } else if (document.selection) {
+        } else if (typeof document !== 'undefined' && document.selection) {
             document.selection.empty();
         }
+    },
+
+    quote_selected_text: function () {
+        var quote_text = this.serialized_highlight;
+        if (!quote_text) return false;
+
+        this.clear_selection_highlight();
 
         // Set the quote on the share view and open it
         if (this.share_view) {
@@ -2170,6 +2174,125 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
             this.share_view.toggle_feed_story_share_dialog({ animate_scroll: true, resize_open: true });
         }
 
+        return true;
+    },
+
+    // story_detail_view.js: Format a selected or highlighted quote with decoded title and permalink for Send to….
+    format_quote_for_send: function (quote_text, story_title, story_permalink) {
+        var clean_quote = _.string.trim(quote_text || '');
+        if (!clean_quote) return null;
+
+        var raw_title = String(story_title || '').replace(/<[^>]+>/g, '');
+        var decode = NEWSBLUR.Views.StoryShareView && NEWSBLUR.Views.StoryShareView.prototype.decode_html_entities;
+        var decoded_title = decode ? decode(raw_title) : raw_title;
+        var clean_title = _.string.trim(decoded_title.replace(/\s+/g, ' '));
+        var clean_url = _.string.trim(story_permalink || '');
+
+        var share_text = clean_title
+            ? '\u201C' + clean_quote + '\u201D \u2014 ' + clean_title
+            : '\u201C' + clean_quote + '\u201D';
+        var formatted = clean_url ? share_text + '\n' + clean_url : share_text;
+
+        return {
+            quote: clean_quote,
+            story_title: clean_title,
+            story_permalink: clean_url,
+            share_text: share_text,
+            formatted: formatted
+        };
+    },
+
+    show_send_copied_feedback: function () {
+        if (NEWSBLUR.ReaderToast) {
+            // story_detail_view.js confirms Send to… clipboard copy in the unified 6F Top Band-Strip card.
+            NEWSBLUR.ReaderToast.show({
+                title: gettext('Quote copied to clipboard'),
+                style: 'success',
+                accent_color: NEWSBLUR.ReaderToast.feed_accent_color(this.model),
+                auto_dismiss_ms: 1800
+            });
+        }
+    },
+
+    copy_send_text_to_clipboard: function (text) {
+        var self = this;
+        var fallback_copy = function () {
+            if (typeof document === 'undefined' || !document.createElement || !document.body) return false;
+            var textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.setAttribute('readonly', '');
+            textarea.style.position = 'fixed';
+            textarea.style.left = '-9999px';
+            textarea.style.top = '0';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            var copied = false;
+            try {
+                copied = !!(document.execCommand && document.execCommand('copy'));
+            } catch (err) {
+                copied = false;
+            }
+            if (textarea.parentNode) textarea.parentNode.removeChild(textarea);
+            if (copied) self.show_send_copied_feedback();
+            return copied;
+        };
+
+        if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+            try {
+                var write_promise = navigator.clipboard.writeText(text);
+                if (write_promise && typeof write_promise.then === 'function') {
+                    write_promise.then(function () {
+                        self.show_send_copied_feedback();
+                    }, function () {
+                        fallback_copy();
+                    });
+                } else {
+                    self.show_send_copied_feedback();
+                }
+                return true;
+            } catch (err) {
+                return fallback_copy();
+            }
+        }
+        return fallback_copy();
+    },
+
+    send_selected_text: function () {
+        var payload = this.format_quote_for_send(
+            this.serialized_highlight,
+            this.model.get('story_title'),
+            this.model.get('story_permalink')
+        );
+        if (!payload) return false;
+
+        this.clear_selection_highlight();
+
+        if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+            var share_payload = {
+                text: payload.share_text
+            };
+            if (payload.story_title) share_payload.title = payload.story_title;
+            if (payload.story_permalink) share_payload.url = payload.story_permalink;
+
+            var self = this;
+            try {
+                var share_promise = navigator.share(share_payload);
+                if (share_promise && typeof share_promise.catch === 'function') {
+                    share_promise.catch(function (err) {
+                        if (err && err.name === 'AbortError') return;
+                        self.copy_send_text_to_clipboard(payload.formatted);
+                    });
+                }
+            } catch (err) {
+                if (!err || err.name !== 'AbortError') {
+                    this.copy_send_text_to_clipboard(payload.formatted);
+                }
+            }
+            return true;
+        }
+
+        this.copy_send_text_to_clipboard(payload.formatted);
         return true;
     },
 

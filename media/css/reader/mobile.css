@@ -3256,6 +3256,62 @@ body.NB-mobile .NB-mobile-sideoption-sheet .NB-sideoption-save-notes {
     border-radius: 10px;
 }
 
+/* mobile.css: Keep quoted passages and the highlight picker bounded and comfortable to tap
+   inside the phone share sheet so the comment box and Share button remain reachable. */
+body.NB-mobile .NB-mobile-sideoption-sheet .NB-sideoption-share-quote {
+    margin: 0 0 10px;
+}
+
+body.NB-mobile .NB-mobile-sideoption-sheet .NB-sideoption-share-quote blockquote {
+    padding: 10px 32px 10px 12px;
+    border-radius: 0;
+    font-size: 14px;
+    line-height: 1.45;
+    max-height: 140px;
+    overflow-y: auto;
+}
+
+body.NB-mobile .NB-mobile-sideoption-sheet .NB-sideoption-share-quote-remove {
+    top: 4px;
+    right: 4px;
+    min-width: 28px;
+    min-height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+}
+
+body.NB-mobile .NB-mobile-sideoption-sheet .NB-sideoption-share-highlights {
+    margin: 0 0 10px;
+}
+
+body.NB-mobile .NB-mobile-sideoption-sheet .NB-sideoption-share-highlight-trigger {
+    min-height: 36px;
+    padding: 6px 12px;
+    font-size: 13px;
+    border-radius: 8px;
+}
+
+body.NB-mobile .NB-mobile-sideoption-sheet .NB-sideoption-share-highlight-list {
+    max-height: 180px;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+body.NB-mobile .NB-mobile-sideoption-sheet .NB-sideoption-share-highlight-option {
+    padding: 8px 10px;
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+body.NB-mobile .NB-mobile-sideoption-sheet .NB-sideoption-share-save,
+body.NB-mobile .NB-mobile-sideoption-sheet .NB-sideoption-share-unshare {
+    max-width: none;
+    width: 100%;
+    text-align: center;
+}
+
 body.NB-mobile .NB-mobile-sheet-shade {
     display: none;
 }

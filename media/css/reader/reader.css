@@ -6535,6 +6535,7 @@ body:is(.NB-reduce-motion, .NB-no-animations) .NB-feed-story .NB-feed-story-sent
 .NB-train-selection,
 .NB-hide-text-selection,
 .NB-quote-selection,
+.NB-send-selection,
 .NB-search-site-selection,
 .NB-search-folder-selection {
     padding: 6px 10px;
@@ -6550,6 +6551,7 @@ body:is(.NB-reduce-motion, .NB-no-animations) .NB-feed-story .NB-feed-story-sent
 .NB-train-selection svg,
 .NB-hide-text-selection .NB-hide-text-icon,
 .NB-quote-selection svg,
+.NB-send-selection svg,
 .NB-search-site-selection svg,
 .NB-search-folder-selection svg {
     vertical-align: -2px;
@@ -6570,6 +6572,7 @@ body:is(.NB-reduce-motion, .NB-no-animations) .NB-feed-story .NB-feed-story-sent
 .NB-train-selection:hover,
 .NB-hide-text-selection:hover,
 .NB-quote-selection:hover,
+.NB-send-selection:hover,
 .NB-search-site-selection:hover,
 .NB-search-folder-selection:hover {
     cursor: pointer;
@@ -6581,6 +6584,7 @@ body:is(.NB-reduce-motion, .NB-no-animations) .NB-feed-story .NB-feed-story-sent
 .NB-train-selection:active,
 .NB-hide-text-selection:active,
 .NB-quote-selection:active,
+.NB-send-selection:active,
 .NB-search-site-selection:active,
 .NB-search-folder-selection:active {
     color: rgba(255, 255, 255, 0.8);
@@ -7197,16 +7201,18 @@ body:is(.NB-reduce-motion, .NB-no-animations) .NB-feed-story .NB-feed-story-sent
     padding: 0 0 6px 0;
 }
 
+/* reader.css: Crisp straight vertical left accent bar (no curved corners on the left border). */
 .NB-story-comment .NB-story-comment-content blockquote {
     margin: 0 0 8px 0;
-    padding: 8px 10px;
+    padding: 8px 12px;
     border-left: 3px solid #a0a0a0;
     border-radius: 0;
     background: #f0f0f0;
     font-style: italic;
     font-size: 13px;
-    line-height: 1.4;
-    color: #606060;
+    line-height: 1.45;
+    color: #585858;
+    white-space: pre-line;
 }
 
 .NB-feed-story-endbar {
@@ -7973,6 +7979,7 @@ body:is(.NB-reduce-motion, .NB-no-animations) .NB-feed-story .NB-feed-story-sent
     padding: 0;
 }
 
+/* reader.css: Crisp straight vertical left accent bar (no curved corners on the left border). */
 .NB-sideoption-share .NB-sideoption-share-quote blockquote {
     margin: 0;
     padding: 8px 24px 8px 10px;
@@ -7985,21 +7992,131 @@ body:is(.NB-reduce-motion, .NB-no-animations) .NB-feed-story .NB-feed-story-sent
     white-space: pre-line;
     font-style: italic;
     text-align: left;
+    word-break: break-word;
 }
 
 .NB-sideoption-share .NB-sideoption-share-quote-remove {
     position: absolute;
     top: 2px;
     right: 4px;
+    padding: 0 2px;
+    border: 0;
+    background: transparent;
     cursor: pointer;
+    font-family: inherit;
     font-size: 14px;
-    color: #a0a0a0;
+    color: #969696;
     line-height: 1;
     z-index: 1;
 }
 
 .NB-sideoption-share .NB-sideoption-share-quote-remove:hover {
     color: #404040;
+}
+
+.NB-sideoption-share .NB-sideoption-share-highlights {
+    margin: 0 0 8px;
+    text-align: left;
+}
+
+.NB-sideoption-share .NB-sideoption-share-highlights.NB-hidden {
+    display: none;
+}
+
+.NB-sideoption-share .NB-sideoption-share-highlight-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    max-width: 100%;
+    padding: 4px 8px;
+    border: 1px solid #d5dce0;
+    border-radius: 4px;
+    background: #f6f8f9;
+    color: #4f5961;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.25;
+    cursor: pointer;
+    text-align: left;
+    transition: background-color 0.15s ease-out, border-color 0.15s ease-out, color 0.15s ease-out;
+}
+
+.NB-sideoption-share .NB-sideoption-share-highlight-trigger:hover,
+.NB-sideoption-share .NB-sideoption-share-highlight-trigger.NB-active {
+    background: #eef2f5;
+    border-color: #bdc7ce;
+    color: #202020;
+}
+
+.NB-sideoption-share .NB-sideoption-share-highlight-icon {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    background-color: #c59b1d;
+    -webkit-mask: url('/media/img/icons/nouns/highlights.svg') center / contain no-repeat;
+    mask: url('/media/img/icons/nouns/highlights.svg') center / contain no-repeat;
+}
+
+.NB-sideoption-share .NB-sideoption-share-highlight-label {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.NB-sideoption-share .NB-sideoption-share-highlight-count {
+    flex: none;
+    color: #7c8790;
+    font-weight: 600;
+}
+
+.NB-sideoption-share .NB-sideoption-share-highlight-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 6px;
+    max-height: 160px;
+    overflow-y: auto;
+}
+
+.NB-sideoption-share .NB-sideoption-share-highlight-list.NB-hidden {
+    display: none;
+}
+
+.NB-sideoption-share .NB-sideoption-share-highlight-option {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 5px 8px;
+    border: 0;
+    border-left: 3px solid #e0be53;
+    border-radius: 0;
+    background: #fdfae8;
+    color: #46443a;
+    font-family: inherit;
+    font-size: 11px;
+    line-height: 1.35;
+    font-style: italic;
+    text-align: left;
+    cursor: pointer;
+    word-break: break-word;
+    transition: background-color 0.15s ease-out, border-left-color 0.15s ease-out;
+}
+
+.NB-sideoption-share .NB-sideoption-share-highlight-option:hover {
+    background: #faf2c9;
+    border-left-color: #c79d1e;
+    color: #26251f;
+}
+
+.NB-sideoption-share .NB-sideoption-share-highlight-option.NB-selected {
+    background: #f6ebba;
+    border-left-color: #b48a12;
+    color: #20201a;
 }
 
 .NB-sideoption-share .NB-sideoption-share-title {
