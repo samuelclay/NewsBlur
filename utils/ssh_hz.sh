@@ -39,20 +39,21 @@ if [ -z "$ALIAS" ]; then
     exit 1
 fi
 
-# Function to extract ansible_host value
-extract_host() {
+# Function to find the alias's line in hetzner.ini
+extract_line() {
     # Try exact match first (hostname at start of line followed by whitespace)
     # Skip commented lines (starting with ; or #)
-    local host=$(grep "^$1[[:space:]]" "$INI_FILE" | grep -v "^[;#]" | awk '{print $2}' | cut -d'=' -f2)
+    local line=$(grep "^$1[[:space:]]" "$INI_FILE" | grep -v "^[;#]")
     # Fall back to substring match if exact match not found
-    if [ -z "$host" ]; then
-        host=$(grep "$1" "$INI_FILE" | grep -v "^[;#]" | awk '{print $2}' | cut -d'=' -f2)
+    if [ -z "$line" ]; then
+        line=$(grep "$1" "$INI_FILE" | grep -v "^[;#]")
     fi
-    echo "$host"
+    echo "$line"
 }
 
 # Extract the host for the given alias
-HOST=$(extract_host "$ALIAS")
+HOST_LINE=$(extract_line "$ALIAS")
+HOST=$(echo "$HOST_LINE" | awk '{print $2}' | cut -d'=' -f2)
 
 # Check if a host was found
 if [ -z "$HOST" ]; then
@@ -61,7 +62,7 @@ if [ -z "$HOST" ]; then
 fi
 
 # A host's line in hetzner.ini can set ansible_user for a server that has no nb account.
-SSH_USER=$(awk -v host="$ALIAS" '$1 == host {
+SSH_USER=$(echo "$HOST_LINE" | awk '{
     for (i = 2; i <= NF && $i !~ /^[#;]/; i++) {
         if ($i ~ /^ansible_user=[a-z_][a-z0-9_-]*$/) {
             sub(/^ansible_user=/, "", $i)
@@ -69,7 +70,7 @@ SSH_USER=$(awk -v host="$ALIAS" '$1 == host {
             exit
         }
     }
-}' "$INI_FILE")
+}')
 SSH_USER=${SSH_USER:-nb}
 
 # SSH into the host
