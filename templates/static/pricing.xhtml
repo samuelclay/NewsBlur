@@ -381,24 +381,6 @@ NewsBlur has four plans: Free, Premium at $36 a year, Premium Archive at $99 a y
                 The trial needs no credit card. When it ends, the account returns to the free plan and keeps its sites (up to 64), training and saved stories.
                 {% endblocktrans %}</p>
             </div>
-            <div class="NB-manual-know-item" id="switching">
-                <h3>{% trans "Change or cancel your plan" %}</h3>
-                <p>{% blocktrans trimmed %}
-                Open <b>Manage</b>, then <b>Account</b>, to change your subscription, or the Apple App Store or Google Play if you subscribed in an app. Upgrade, downgrade or cancel any time, and upgrades are prorated. If you cancel, your account returns to the free plan and your sites and saved stories are never deleted.
-                {% endblocktrans %}</p>
-            </div>
-            <div class="NB-manual-know-item" id="downgrade">
-                <h3>{% trans "If you downgrade" %}</h3>
-                <p>{% blocktrans trimmed %}
-                Your sites and saved stories stay. Leaving Premium Archive returns your unread window to 30 days on Premium or 14 days on Free and pauses date range filtering and permanent back-fill, but archived stories stay available if you upgrade again. If you follow more sites than the new plan allows, NewsBlur asks you to mute the rest.
-                {% endblocktrans %}</p>
-            </div>
-            <div class="NB-manual-know-item" id="payment">
-                <h3>{% trans "How to pay" %}</h3>
-                <p>{% blocktrans trimmed %}
-                Pay by credit or debit card through Stripe (Visa, Mastercard, American Express and Discover), PayPal, or an in-app purchase from the Apple App Store or Google Play.
-                {% endblocktrans %}</p>
-            </div>
             <div class="NB-manual-know-item" id="archive-extra">
                 <h3>{% trans "Premium Archive Extra" %}</h3>
                 <p>{% blocktrans trimmed %}
@@ -427,18 +409,6 @@ NewsBlur has four plans: Free, Premium at $36 a year, Premium Archive at $99 a y
                 </div>
                 <p>{% blocktrans trimmed %}
                 Usage billing keeps classifiers and X feeds running past your credits at 1 cent a credit, with an optional monthly spending limit, and turns on X feeds on any plan, including Free. The first card charge runs at $5 and later ones at $10. At month's end a balance of $5 or more is billed and a smaller one rolls over. <a href="{{ reddit_url }}">Reddit &amp; X Feeds</a> and <a href="{{ training_url }}">Intelligence Training</a> have the details.
-                {% endblocktrans %}</p>
-            </div>
-            <div class="NB-manual-know-item" id="self-hosted">
-                <h3>{% trans "Self-hosted" %}</h3>
-                <p>{% blocktrans trimmed %}
-                Run your own NewsBlur and own your data. It's open source under the MIT license, installs with one command on Docker, and you can customize it with Claude Code. See <a href="{{ self_hosted_url }}">the self-hosted guide</a> or <a href="https://github.com/samuelclay/NewsBlur">the code on GitHub</a>.
-                {% endblocktrans %}</p>
-            </div>
-            <div class="NB-manual-know-item" id="import">
-                <h3>{% trans "Bring your sites with you" %}</h3>
-                <p>{% blocktrans trimmed %}
-                Every plan imports an OPML file from Feedly, Inoreader, Feedbin or any other reader, folders included. Open the <b>Manage</b> menu and choose <b>Import or upload sites</b>. <a href="{{ import_url }}">Import &amp; Export</a> has the steps.
                 {% endblocktrans %}</p>
             </div>
         </div>
