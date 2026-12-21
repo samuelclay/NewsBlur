@@ -136,21 +136,7 @@ NEWSBLUR.Views.DashboardRiver = Backbone.View.extend({
     },
 
     is_starred_river: function (river_id) {
-        river_id = river_id || this.model.get('river_id');
-        if (!river_id) return false;
-        var target_id = river_id;
-        if (_.string.startsWith(river_id, 'search:')) {
-            var search_feed = NEWSBLUR.assets.get_feed(river_id);
-            if (search_feed && search_feed.get('feed_id')) {
-                target_id = search_feed.get('feed_id');
-            } else {
-                var last_colon = river_id.lastIndexOf(':');
-                if (last_colon > 'search:'.length) {
-                    target_id = river_id.substring('search:'.length, last_colon);
-                }
-            }
-        }
-        return target_id == 'starred-highlights' || target_id == 'starred' || _.string.startsWith(target_id, 'starred:');
+        return NEWSBLUR.assets.is_starred_river_id(river_id || this.model.get('river_id'));
     },
 
     feeds: function (include_read) {
@@ -319,43 +305,55 @@ NEWSBLUR.Views.DashboardRiver = Backbone.View.extend({
             this.complete_fill();
             return;
         }
-        var dashboard_count = parseInt(NEWSBLUR.assets.view_setting(this.model.get('river_id'), 'dashboard_count'), 10);
-        // console.log(['dashboard_count', this.model.get('river_id'), visible, dashboard_count, options.new_stories == 0]);
+        var river_id = this.model.get('river_id');
+        var is_starred_river = this.is_starred_river(river_id);
+        var dashboard_count = parseInt(NEWSBLUR.assets.view_setting(river_id, 'dashboard_count'), 10);
+        // console.log(['dashboard_count', river_id, visible, dashboard_count, options.new_stories == 0]);
         if (visible >= dashboard_count) {
             this.complete_fill();
             return;
         }
 
-        var counts = NEWSBLUR.assets.folders.unread_counts();
-        var unread_view = NEWSBLUR.assets.preference('unread_view');
-        if (unread_view >= 1) {
-            // console.log(['counts', counts['ps'], visible, this.page]);
-            if (counts['ps'] <= visible) {
-                this.show_end_line();
-                return;
-            }
-            if (this.page > 60) {
-                this.complete_fill();
-                return;
-            }
-        } else {
-            if (counts['nt'] <= visible) {
-                this.show_end_line();
-                return;
-            }
+        if (is_starred_river) {
+            // dashboard_river_view.js: saved/highlights modules paginate independently of unread feed counts.
             if (this.page > 20) {
                 this.complete_fill();
                 return;
             }
+        } else {
+            var counts = NEWSBLUR.assets.folders.unread_counts();
+            var unread_view = NEWSBLUR.assets.preference('unread_view');
+            if (unread_view >= 1) {
+                // console.log(['counts', counts['ps'], visible, this.page]);
+                if (counts['ps'] <= visible) {
+                    this.show_end_line();
+                    return;
+                }
+                if (this.page > 60) {
+                    this.complete_fill();
+                    return;
+                }
+            } else {
+                if (counts['nt'] <= visible) {
+                    this.show_end_line();
+                    return;
+                }
+                if (this.page > 20) {
+                    this.complete_fill();
+                    return;
+                }
+            }
         }
 
         if (options.new_stories == 0) {
-            this.complete_fill();
+            if (is_starred_river) {
+                this.show_end_line();
+            } else {
+                this.complete_fill();
+            }
             return;
         }
 
-        var river_id = this.model.get('river_id');
-        var is_starred_river = this.is_starred_river(river_id);
         var feeds = is_starred_river ? [] : this.feeds();
         this.page += 1;
         this.story_titles.show_loading();

@@ -1089,6 +1089,8 @@ class Test_StarredHighlights(TestCase):
         self.assertEqual(response.status_code, 200)
         body = response.content.decode("utf-8")
         self.assertIn("Saved Stories - Highlights", body)
+        self.assertIn("/saved/-highlights", body)
+        self.assertNotIn("/saved/_highlights", body)
         self.assertIn("First Highlighted Story", body)
         self.assertNotIn("Plain Saved Story", body)
 

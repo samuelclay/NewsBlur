@@ -1259,6 +1259,28 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         });
     },
 
+    dashboard_target_river_id: function (river_id) {
+        if (!_.isString(river_id) || !_.string.startsWith(river_id, 'search:')) {
+            return river_id;
+        }
+        var search_feed = this.get_feed(river_id);
+        if (search_feed && search_feed.get('feed_id')) {
+            return search_feed.get('feed_id');
+        }
+        var last_colon = river_id.lastIndexOf(':');
+        if (last_colon > 'search:'.length) {
+            return river_id.substring('search:'.length, last_colon);
+        }
+        return river_id;
+    },
+
+    is_starred_river_id: function (river_id) {
+        var target_id = this.dashboard_target_river_id(river_id);
+        return target_id == 'starred-highlights' ||
+            target_id == 'starred' ||
+            (_.isString(target_id) && _.string.startsWith(target_id, 'starred:'));
+    },
+
     fetch_dashboard_stories: function (feed_id, feeds, page, dashboard_stories, options, callback, error_callback) {
         var self = this;
         options = $.extend({
@@ -1276,21 +1298,8 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             on_dashboard: true
         }, options);
 
-        var target_feed_id = feed_id;
-        if (_.isString(feed_id) && _.string.startsWith(feed_id, 'search:')) {
-            var search_feed = this.get_feed(feed_id);
-            if (search_feed && search_feed.get('feed_id')) {
-                target_feed_id = search_feed.get('feed_id');
-            } else {
-                var last_colon = feed_id.lastIndexOf(':');
-                if (last_colon > 'search:'.length) {
-                    target_feed_id = feed_id.substring('search:'.length, last_colon);
-                }
-            }
-        }
-        var is_starred_river = target_feed_id == 'starred-highlights' ||
-            target_feed_id == 'starred' ||
-            (_.isString(target_feed_id) && _.string.startsWith(target_feed_id, 'starred:'));
+        var target_feed_id = this.dashboard_target_river_id(feed_id);
+        var is_starred_river = this.is_starred_river_id(feed_id);
         dashboard_stories.comparator = function (a, b) {
             var a_time = parseInt(is_starred_river ? (a.get('starred_timestamp') || a.get('story_timestamp')) : a.get('story_timestamp'), 10);
             var b_time = parseInt(is_starred_river ? (b.get('starred_timestamp') || b.get('story_timestamp')) : b.get('story_timestamp'), 10);

@@ -2176,9 +2176,11 @@ def starred_stories_rss_feed_tag(request, user_id, secret_token, tag_slug):
         data["title"] = "Saved Stories - %s" % tag_counts.tag
     else:
         data["title"] = "Saved Stories"
+    # apps/reader/views.py: web routes Highlights to /saved/-highlights independently of the _highlights RSS slug.
+    link_tag = "-highlights" if (tag_slug and tag_counts.is_highlights) else tag_slug
     data["link"] = "%s%s" % (
         settings.NEWSBLUR_URL,
-        reverse("saved-stories-tag", kwargs=dict(tag_name=tag_slug)),
+        reverse("saved-stories-tag", kwargs=dict(tag_name=link_tag)),
     )
     if tag_slug and tag_counts.is_highlights:
         data["description"] = "Stories highlighted by %s on NewsBlur." % (user.username)
