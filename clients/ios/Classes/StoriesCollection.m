@@ -423,7 +423,8 @@
             return activeFolder;
         }
     } else {
-        return [activeFeed objectForKey:@"feed_title"];
+        return [activeFeed objectForKey:@"feed_title"]
+            ?: (isSavedView ? (isHighlightsView ? [NBLocalization text:@"Highlights"] : activeSavedStoryTag) : nil);
     }
 }
 

@@ -5124,7 +5124,12 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
                 feedTitle = storiesCollection.activeFolder;
             }
         } else {
-            feedTitle = [storiesCollection.activeFeed objectForKey:@"feed_title"];
+            feedTitle = [storiesCollection.activeFeed objectForKey:@"feed_title"]
+                ?: (storiesCollection.isSavedView
+                    ? (storiesCollection.isHighlightsView
+                        ? [NBLocalization text:@"Highlights"]
+                        : storiesCollection.activeSavedStoryTag)
+                    : nil);
         }
         
         if ([feedTitle length] >= 12) {
@@ -7185,7 +7190,15 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
 }
 
 - (NSString *)feedIdForSearch {
-    if (storiesCollection.activeFeed != nil) {
+    if (storiesCollection.isSavedView) {
+        if (storiesCollection.isHighlightsView) {
+            return @"starred-highlights";
+        } else if (storiesCollection.activeSavedStoryTag.length > 0) {
+            return [NSString stringWithFormat:@"starred:%@", storiesCollection.activeSavedStoryTag];
+        } else {
+            return @"starred";
+        }
+    } else if (storiesCollection.activeFeed != nil) {
         return [NSString stringWithFormat:@"feed:%@", [storiesCollection.activeFeed objectForKey:@"id"]];
     } else if ([storiesCollection.activeFolder isEqualToString:@"everything"]) {
         return @"river:";

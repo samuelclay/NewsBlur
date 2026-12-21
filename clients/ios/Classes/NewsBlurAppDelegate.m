@@ -2376,7 +2376,8 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
             ? [[feed objectForKey:@"is_highlights"] boolValue]
             : [feedIdStr isEqualToString:@"saved-highlights"];
         storiesCollection.isHighlightsView = isHighlights;
-        storiesCollection.activeSavedStoryTag = isHighlights ? nil : [feed objectForKey:@"tag"];
+        NSString *fallbackTag = [feedIdStr hasPrefix:@"saved:"] ? [feedIdStr substringFromIndex:[@"saved:" length]] : nil;
+        storiesCollection.activeSavedStoryTag = isHighlights ? nil : ([feed objectForKey:@"tag"] ?: fallbackTag);
     } else {
         feed = [dictFeeds objectForKey:feedIdStr];
         storiesCollection.isSocialView = NO;
@@ -4533,6 +4534,13 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
         
         if ([feedStr isEqualToString:@"river:"]) {
             feedStr = @"river:everything";
+        } else if ([feedStr isEqualToString:@"starred"]) {
+            feedStr = @"river:saved_stories";
+        } else if ([feedStr isEqualToString:@"starred-highlights"] ||
+                   ([feedStr isEqualToString:@"starred:highlights"] && ![self.dictSavedStoryTags objectForKey:@"saved:highlights"])) {
+            feedStr = @"saved-highlights";
+        } else if ([feedStr hasPrefix:@"starred:"]) {
+            feedStr = [@"saved:" stringByAppendingString:[feedStr substringFromIndex:[@"starred:" length]]];
         }
         
         NSString *feedId = [NSString stringWithFormat:@"%@?%@", feedStr, search[@"query"]];
@@ -6847,31 +6855,32 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
 - (void)queueSavedStory:(NSDictionary *)story {
     NSString *storyHash = [story objectForKey:@"story_hash"];
     NSString *storyFeedId = [story objectForKey:@"story_feed_id"];
-    
-    if ([self dequeueSavedStoryHash:storyHash inFeed:storyFeedId]) {
+    if (!storyHash || !storyFeedId) {
         return;
     }
-    
-    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT,
-                                             (unsigned long)NULL), ^(void) {
-        [self.database inTransaction:^(FMDatabase *db, BOOL *rollback) {
-            BOOL isSaved = [[story objectForKey:@"starred"] boolValue];
-            NSArray *userTags = [[story objectForKey:@"user_tags"] copy] ?: @[];
-            NSMutableDictionary *info = [NSMutableDictionary dictionaryWithObject:userTags forKey:@"user_tags"];
-            id rawHighlights = [story objectForKey:@"highlights"];
-            if ([rawHighlights isKindOfClass:[NSArray class]]) {
-                [info setObject:[rawHighlights copy] forKey:@"highlights"];
-            }
-            id userNotes = [story objectForKey:@"user_notes"];
-            if ([userNotes isKindOfClass:[NSString class]] && [(NSString *)userNotes length] > 0) {
-                [info setObject:[userNotes copy] forKey:@"user_notes"];
-            }
-            
-            [db executeUpdate:@"INSERT INTO queued_saved_hashes "
-             "(story_feed_id, story_hash, saved, info_json) VALUES "
-             "(?, ?, ?, ?)", storyFeedId, storyHash, @(isSaved), info.JSONRepresentation];
-        }];
-    });
+    BOOL isSaved = [[story objectForKey:@"starred"] boolValue];
+    NSArray *userTags = [[story objectForKey:@"user_tags"] copy] ?: @[];
+    NSMutableDictionary *info = [NSMutableDictionary dictionaryWithObject:userTags forKey:@"user_tags"];
+    id rawHighlights = [story objectForKey:@"highlights"];
+    if ([rawHighlights isKindOfClass:[NSArray class]]) {
+        [info setObject:[rawHighlights copy] forKey:@"highlights"];
+    }
+    id userNotes = [story objectForKey:@"user_notes"];
+    if ([userNotes isKindOfClass:[NSString class]] && [(NSString *)userNotes length] > 0) {
+        [info setObject:[userNotes copy] forKey:@"user_notes"];
+    }
+    NSString *infoJSON = info.JSONRepresentation;
+
+    // NewsBlurAppDelegate.m: replace any previously queued save/unsave for the same story so
+    // successive offline highlight/tag edits and later unsaves converge to the user's final state.
+    [self.database inTransaction:^(FMDatabase *db, BOOL *rollback) {
+        [db executeUpdate:@"DELETE FROM queued_saved_hashes "
+         "WHERE story_hash = ? AND story_feed_id = ?",
+         storyHash, storyFeedId];
+        [db executeUpdate:@"INSERT INTO queued_saved_hashes "
+         "(story_feed_id, story_hash, saved, info_json) VALUES "
+         "(?, ?, ?, ?)", storyFeedId, storyHash, @(isSaved), infoJSON];
+    }];
     self.hasQueuedSavedStories = YES;
 }
 

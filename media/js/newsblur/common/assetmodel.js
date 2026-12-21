@@ -1276,9 +1276,10 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             on_dashboard: true
         }, options);
 
+        var is_starred_river = feed_id == 'starred-highlights' || feed_id == 'starred' || _.string.startsWith(feed_id, 'starred:');
         dashboard_stories.comparator = function (a, b) {
-            var a_time = parseInt(a.get('story_timestamp'), 10);
-            var b_time = parseInt(b.get('story_timestamp'), 10);
+            var a_time = parseInt(is_starred_river ? (a.get('starred_timestamp') || a.get('story_timestamp')) : a.get('story_timestamp'), 10);
+            var b_time = parseInt(is_starred_river ? (b.get('starred_timestamp') || b.get('story_timestamp')) : b.get('story_timestamp'), 10);
             if (options.order == "newest")
                 return a_time < b_time ? 1 : (a_time == b_time) ? 0 : -1;
             else

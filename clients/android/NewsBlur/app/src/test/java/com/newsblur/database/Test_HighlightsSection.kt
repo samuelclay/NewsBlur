@@ -3,6 +3,8 @@ package com.newsblur.database
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import com.google.gson.Gson
+import com.newsblur.R
+import com.newsblur.domain.SavedSearch
 import com.newsblur.domain.StarredCount
 import com.newsblur.domain.Story
 import com.newsblur.util.FeedSet
@@ -109,5 +111,28 @@ class Test_HighlightsSection {
         } finally {
             connection.close()
         }
+    }
+
+    @Test
+    fun test_saved_search_localizes_highlights_title_via_resources() {
+        val dbHelper = mockk<BlurDatabaseHelper>()
+        every { dbHelper.getString(R.string.saved_stories_title) } returns "Artículos guardados"
+        every { dbHelper.getString(R.string.highlights_title) } returns "Destacados"
+        every { dbHelper.getStarredFeedByTag("highlights") } returns null
+
+        val search = SavedSearch().apply {
+            feedId = "starred-highlights"
+            query = "rust"
+        }
+        val legacySearch = SavedSearch().apply {
+            feedId = "starred:highlights"
+            query = "rust"
+        }
+
+        // Invoke private getFeedTitle via reflection on unit-test JVM (ContentValues is an Android stub).
+        val method = SavedSearch::class.java.getDeclaredMethod("getFeedTitle", BlurDatabaseHelper::class.java)
+        method.isAccessible = true
+        assertEquals("Artículos guardados - Destacados", method.invoke(search, dbHelper))
+        assertEquals("Artículos guardados - Destacados", method.invoke(legacySearch, dbHelper))
     }
 }

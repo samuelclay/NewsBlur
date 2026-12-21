@@ -1947,4 +1947,110 @@ final class Test_StoryScoreAIPriority: XCTestCase {
         ) as? [String]
         XCTAssertEqual(result, ["0:word", "1:高亮"])
     }
+
+    func test_savedSearchSerializesAndRestoresHighlightsWithoutFeedPrefix() {
+        let app = NewsBlurAppDelegate()
+        app.dictUnreadCounts = NSMutableDictionary()
+        _ = app.updateStarredStoryCounts([
+            "starred_count": 3,
+            "starred_counts": [
+                ["tag": NSNull(), "count": 2, "is_highlights": true, "feed_id": NSNull()],
+                ["tag": "highlights", "count": 1, "is_highlights": false, "feed_id": NSNull()],
+            ],
+        ])
+
+        let collection = StoriesCollection()
+        collection.appDelegate = app
+        collection.isSavedView = true
+        collection.isHighlightsView = true
+        collection.activeFeed = app.dictSavedStoryTags["saved-highlights"] as? [AnyHashable: Any]
+
+        let detail = FeedDetailViewController()
+        detail.appDelegate = app
+        detail.storiesCollection = collection
+
+        let selector = NSSelectorFromString("feedIdForSearch")
+        let searchFeedId = detail.perform(selector)?.takeUnretainedValue() as? String
+        XCTAssertEqual(searchFeedId, "starred-highlights")
+
+        let restored = app.updateSavedSearches([
+            "saved_searches": [
+                ["feed_id": "starred-highlights", "query": "rust"],
+                ["feed_id": "starred:highlights", "query": "tagquery"],
+                ["feed_id": "starred", "query": "all"],
+                ["feed_id": "starred:starred:nested", "query": "nested"],
+            ],
+        ]) as? [String]
+        XCTAssertEqual(restored, [
+            "saved-highlights?rust",
+            "saved:highlights?tagquery",
+            "river:saved_stories?all",
+            "saved:starred:nested?nested",
+        ])
+    }
+
+    func test_queueSavedStory_replacesPayloadForSuccessiveOfflineHighlightEdits() throws {
+        let app = NewsBlurAppDelegate()
+        let dbURL = FileManager.default.temporaryDirectory
+            .appendingPathComponent("highlights-queue-\(UUID().uuidString).sqlite")
+        defer { try? FileManager.default.removeItem(at: dbURL) }
+
+        let queue = try XCTUnwrap(FMDatabaseQueue(path: dbURL.path))
+        queue.inDatabase { db in
+            db?.executeUpdate(
+                "CREATE TABLE queued_saved_hashes (story_feed_id text, story_hash text, saved integer, info_json text)",
+                withArgumentsIn: []
+            )
+        }
+        app.database = queue
+
+        let firstEdit: [AnyHashable: Any] = [
+            "story_hash": "42:abc",
+            "story_feed_id": "42",
+            "starred": true,
+            "user_tags": ["design"],
+            "highlights": ["First passage"],
+        ]
+        let secondEdit: [AnyHashable: Any] = [
+            "story_hash": "42:abc",
+            "story_feed_id": "42",
+            "starred": true,
+            "user_tags": ["design"],
+            "highlights": ["First passage", "Second passage"],
+        ]
+
+        app.queueSavedStory(firstEdit)
+        app.queueSavedStory(secondEdit)
+
+        var queuedRows: [[String: Any]] = []
+        queue.inDatabase { db in
+            if let rs = db?.executeQuery("SELECT saved, info_json FROM queued_saved_hashes WHERE story_hash = ?", withArgumentsIn: ["42:abc"]) {
+                while rs.next() {
+                    let infoJSON = rs.string(forColumn: "info_json") ?? "{}"
+                    let info = (try? JSONSerialization.jsonObject(with: Data(infoJSON.utf8)) as? [String: Any]) ?? [:]
+                    queuedRows.append(["saved": rs.bool(forColumn: "saved"), "info": info])
+                }
+                rs.close()
+            }
+        }
+        XCTAssertEqual(queuedRows.count, 1)
+        let savedInfo = queuedRows.first?["info"] as? [String: Any]
+        XCTAssertEqual(savedInfo?["highlights"] as? [String], ["First passage", "Second passage"])
+
+        // A subsequent unsave replaces the queued save with an unsave so an already-saved story
+        // that was edited then unsaved offline still unsaves on reconnect.
+        app.queueSavedStory([
+            "story_hash": "42:abc",
+            "story_feed_id": "42",
+            "starred": false,
+        ])
+        var unsaveStates: [Bool] = []
+        queue.inDatabase { db in
+            if let rs = db?.executeQuery("SELECT saved FROM queued_saved_hashes WHERE story_hash = ?", withArgumentsIn: ["42:abc"]) {
+                while rs.next() { unsaveStates.append(rs.bool(forColumn: "saved")) }
+                rs.close()
+            }
+        }
+        XCTAssertEqual(unsaveStates, [false])
+    }
 }

@@ -1694,11 +1694,11 @@ static BOOL NBBoolPreferenceValue(id value) {
     [allFolders setValue:@[] forKey:@"trending:long_reads"];
     [allFolders setValue:@[] forKey:@"trending:good_reads"];
     
-    NSArray *savedSearches = [appDelegate updateSavedSearches:results];
-    [allFolders setValue:savedSearches forKey:@"saved_searches"];
-    
     NSArray *savedStories = [appDelegate updateStarredStoryCounts:results];
     [allFolders setValue:savedStories forKey:@"saved_stories"];
+
+    NSArray *savedSearches = [appDelegate updateSavedSearches:results];
+    [allFolders setValue:savedSearches forKey:@"saved_searches"];
     [allFolders setValue:@[] forKey:@"daily_briefing"];
 
     appDelegate.dictFolders = allFolders;
@@ -2899,7 +2899,10 @@ static BOOL NBBoolPreferenceValue(id value) {
     cell.feedFavicon = customFeedIcon ?: preparedFavicon ?: [appDelegate getFavicon:feedIdStr isSocial:isSocial isSaved:isSaved];
     cell.feedFaviconPrepared = preparedFavicon != nil;
 
-    cell.feedTitle     = [feed objectForKey:@"feed_title"];
+    NSString *fallbackFeedTitle = [feedIdStr isEqualToString:@"saved-highlights"]
+        ? [NBLocalization text:@"Highlights"]
+        : ([feedIdStr hasPrefix:@"saved:"] ? [feedIdStr substringFromIndex:[@"saved:" length]] : nil);
+    cell.feedTitle     = [feed objectForKey:@"feed_title"] ?: fallbackFeedTitle;
     cell.isSocial      = isSocial;
     cell.isSearch      = isSavedSearch;
     cell.isSaved       = isSaved;

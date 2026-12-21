@@ -15,6 +15,7 @@ import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 
 import com.newsblur.domain.Classifier;
 import com.newsblur.domain.Comment;
@@ -70,6 +71,7 @@ public class BlurDatabaseHelper {
     private static volatile Map<String, CustomIcon> folderIcons = Collections.emptyMap();
     private static volatile Map<String, CustomIcon> feedIcons = Collections.emptyMap();
 
+    private final Context context;
     private final BlurDatabase dbWrapper;
     private final SQLiteDatabase dbRO;
     private final SQLiteDatabase dbRW;
@@ -90,6 +92,7 @@ public class BlurDatabaseHelper {
 
     public BlurDatabaseHelper(Context context) {
         com.newsblur.util.Log.d(this.getClass().getName(), "new DB conn requested");
+        this.context = context;
         synchronized (RW_MUTEX) {
             dbWrapper = new BlurDatabase(context);
             dbRW = dbWrapper.getRW();
@@ -99,6 +102,10 @@ public class BlurDatabaseHelper {
         if (folderIcons.isEmpty() && feedIcons.isEmpty()) {
             loadCustomIconsFromDb();
         }
+    }
+
+    public String getString(@StringRes int resId) {
+        return context.getString(resId);
     }
 
     public void close() {
