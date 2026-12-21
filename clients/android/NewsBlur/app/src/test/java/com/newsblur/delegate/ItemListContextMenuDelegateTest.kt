@@ -15,20 +15,25 @@ class ItemListContextMenuDelegateTest {
     fun infrequentStoriesAllowFilteringByReadStatusButSavedStoriesDoNot() {
         val delegate = ItemListContextMenuDelegateImpl(mockk(relaxed = true), mockk(), mockk(), mockk())
 
-        fun readFilterAvailable(feeds: FeedSet): Boolean {
+        fun menuItemAvailable(
+            feeds: FeedSet,
+            itemId: Int,
+        ): Boolean {
             val menu = mockk<Menu>(relaxed = true)
-            val filter = mockk<MenuItem>()
+            val item = mockk<MenuItem>()
             var visible = true
-            every { menu.findItem(R.id.menu_read_filter) } returns filter
-            every { filter.setVisible(any()) } answers {
+            every { menu.findItem(itemId) } returns item
+            every { item.setVisible(any()) } answers {
                 visible = firstArg()
-                filter
+                item
             }
             delegate.onCreateMenuOptions(menu, mockk(relaxed = true), feeds)
             return visible
         }
 
-        assertTrue(readFilterAvailable(FeedSet.infrequentFeeds()))
-        assertFalse(readFilterAvailable(FeedSet.allSaved()))
+        assertTrue(menuItemAvailable(FeedSet.infrequentFeeds(), R.id.menu_read_filter))
+        assertFalse(menuItemAvailable(FeedSet.allSaved(), R.id.menu_read_filter))
+        assertFalse(menuItemAvailable(FeedSet.allHighlights(), R.id.menu_read_filter))
+        assertFalse(menuItemAvailable(FeedSet.allHighlights(), R.id.menu_mark_all_as_read))
     }
 }

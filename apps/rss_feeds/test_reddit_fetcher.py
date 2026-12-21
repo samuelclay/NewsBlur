@@ -567,9 +567,15 @@ class TestSearchFeeds(FetcherTestCase):
         self.assertEqual(client.get.call_args[0][0], "/r/rss/search.json")
         self.assertEqual(client.get.call_args[1]["params"]["t"], "week")
 
-    def test_unrestricted_subreddit_search_is_sitewide(self):
-        fetcher = self.fetcher("https://www.reddit.com/r/rss/search.rss?q=reader")
-        self.assertEqual(fetcher.extract_search_request(), ("/search.json", "reader", None))
+    def test_subreddit_search_defaults_to_that_subreddit_unless_opted_out(self):
+        """Modern Reddit web search URLs under /r/<sub>/search?q=... omit restrict_sr=1
+        (forum #13966); restrict to that subreddit unless restrict_sr is explicitly off."""
+        restricted = self.fetcher("https://www.reddit.com/r/rss/search?q=reader")
+        self.assertEqual(restricted.extract_search_request(), ("/r/rss/search.json", "reader", None))
+        opted_out = self.fetcher("https://www.reddit.com/r/rss/search.rss?q=reader&restrict_sr=0")
+        self.assertEqual(opted_out.extract_search_request(), ("/search.json", "reader", None))
+        unserved_sub = self.fetcher("https://www.reddit.com/r/all/search?q=reader")
+        self.assertEqual(unserved_sub.extract_search_request(), ("/search.json", "reader", None))
 
 
 class TestPersonalRSS(SimpleTestCase):
@@ -586,6 +592,180 @@ class TestPersonalRSS(SimpleTestCase):
         self.assertEqual(parsed.feed.title, "reddit front page")
         self.assertEqual(parsed.entries[0].title, "Personal post")
         self.assertEqual(mock_get.call_args[0][0], address)
+
+    def test_tokenized_public_subreddit_and_user_feeds_route_to_redlisten(self):
+        """Reddit retired personal ?feed= RSS (forum #13966); public /r/ and /user/
+        listings carrying ?feed= should route through RedListen while truly private
+        personal feeds stay personal_rss."""
+        public_cases = (
+            ("https://www.reddit.com/r/golang/top/.rss?feed=tok&user=alice", "listing", ["r:golang"], 60),
+            (
+                "https://www.reddit.com/r/C_Programming+Clibs/top/.rss?feed=tok&user=alice",
+                "listing",
+                ["r:c_programming", "r:clibs"],
+                60,
+            ),
+            ("https://www.reddit.com/user/spez/.rss?feed=tok&user=alice", "listing", ["u:spez"], 60),
+            (
+                "https://www.reddit.com/r/python/comments/abc123/t/.rss?feed=tok&user=alice",
+                "comments",
+                [],
+                720,
+            ),
+            ("https://www.reddit.com/r/rss/search.rss?q=newsblur&feed=tok&user=alice", "search", [], 720),
+        )
+        for address, kind, targets, floor in public_cases:
+            with self.subTest(address=address):
+                fetcher = RedditFetcher.for_address(address)
+                self.assertEqual(fetcher.feed_kind(), kind)
+                self.assertEqual(fetcher.poll_targets(), targets)
+                self.assertEqual(reddit_fetch_floor_minutes(address), floor)
+
+        private_cases = (
+            "https://www.reddit.com/.rss?feed=tok&user=alice",
+            "https://www.reddit.com/message/inbox/.rss?feed=tok&user=alice",
+            "https://www.reddit.com/user/alice/saved.rss?feed=tok&user=alice",
+            "https://www.reddit.com/user/alice/upvoted.rss?feed=tok&user=alice",
+            "https://www.reddit.com/user/alice/liked.rss?feed=tok&user=alice",
+            "https://www.reddit.com/user/alice/m/nix/.rss?feed=tok&user=alice",
+        )
+        for address in private_cases:
+            with self.subTest(private=address):
+                fetcher = RedditFetcher.for_address(address)
+                self.assertEqual(fetcher.feed_kind(), "personal_rss")
+                self.assertEqual(fetcher.poll_targets(), [])
+
+        # Private user tabs without ?feed= are unsupported, never user/<name>/submitted.
+        for address in (
+            "https://www.reddit.com/user/alice/saved/.rss",
+            "https://www.reddit.com/user/alice/upvoted/.rss",
+            "https://www.reddit.com/user/alice/m/nix/.rss",
+        ):
+            with self.subTest(private_no_token=address):
+                fetcher = RedditFetcher.for_address(address)
+                self.assertEqual(fetcher.feed_kind(), "unsupported")
+                self.assertEqual(fetcher.poll_targets(), [])
+
+
+class Test_RedditGetFeedFromUrl(TestCase):
+    """Feed.get_feed_from_url must accept supported Reddit URLs directly without
+    calling feedfinder or ScrapingBee, which Reddit blocks (forum #13966)."""
+
+    @patch("apps.rss_feeds.models.Feed.update")
+    @patch("utils.feed_fetcher.fetch_url_with_scrapingbee")
+    @patch("apps.rss_feeds.models.safe_requests_get")
+    @patch("apps.rss_feeds.models.feedfinder_pilgrim.feeds")
+    @patch("apps.rss_feeds.models.feedfinder_forman.find_feeds")
+    @patch("apps.rss_feeds.models.validate_public_url")
+    def test_adds_search_bare_subreddit_user_and_comments_without_feedfinder(
+        self,
+        _mock_validate,
+        mock_forman,
+        mock_pilgrim,
+        mock_requests_get,
+        mock_scrapingbee,
+        mock_update,
+    ):
+        from django.contrib.auth.models import User
+
+        user = User.objects.create_user(username="redditadd", password="pw", email="redditadd@test.com")
+        mock_update.side_effect = lambda *args, **kwargs: Feed.objects.order_by("-pk").first()
+
+        # Pre-existing canonical subreddit feed should be reused even with different casing,
+        # and an existing mixed-case feed should also be reused when pasted with matching case.
+        existing = Feed.objects.create(
+            feed_address="https://www.reddit.com/r/programming/.rss",
+            feed_link="https://www.reddit.com/r/programming/",
+            feed_title="r/programming",
+        )
+        found = Feed.get_feed_from_url("https://www.reddit.com/r/Programming", user=user)
+        self.assertEqual(found.pk, existing.pk)
+        found_rss = Feed.get_feed_from_url("https://www.reddit.com/r/Programming/.rss", user=user)
+        self.assertEqual(found_rss.pk, existing.pk)
+
+        mixed_existing = Feed.objects.create(
+            feed_address="https://www.reddit.com/r/DMAcademy/.rss",
+            feed_link="https://www.reddit.com/r/DMAcademy/",
+            feed_title="r/DMAcademy",
+        )
+        found_mixed = Feed.get_feed_from_url("https://www.reddit.com/r/DMAcademy", user=user)
+        self.assertEqual(found_mixed.pk, mixed_existing.pk)
+        found_mixed_rss = Feed.get_feed_from_url("https://www.reddit.com/r/DMAcademy/.rss", user=user)
+        self.assertEqual(found_mixed_rss.pk, mixed_existing.pk)
+
+        for raw_url, expected_address in (
+            ("https://www.reddit.com/search?q=newsblur", "https://www.reddit.com/search?q=newsblur"),
+            (
+                "https://www.reddit.com/r/python/search?q=django",
+                "https://www.reddit.com/r/python/search?q=django",
+            ),
+            ("https://www.reddit.com/r/rust", "https://www.reddit.com/r/rust/.rss"),
+            ("https://www.reddit.com/user/spez", "https://www.reddit.com/user/spez/.rss"),
+            (
+                "https://www.reddit.com/r/python/comments/abc123/some_post/",
+                "https://www.reddit.com/r/python/comments/abc123/some_post/",
+            ),
+        ):
+            with self.subTest(url=raw_url):
+                mock_update.reset_mock()
+                created = Feed.get_feed_from_url(raw_url, user=user)
+                self.assertIsNotNone(created)
+                self.assertEqual(created.feed_address, expected_address)
+                self.assertTrue(mock_update.call_args[1].get("reader_requested"))
+
+        # Unsupported Reddit URLs return None without hitting feedfinder or ScrapingBee.
+        for unsupported in ("https://www.reddit.com/", "https://www.reddit.com/r/all"):
+            with self.subTest(unsupported=unsupported):
+                self.assertIsNone(Feed.get_feed_from_url(unsupported, user=user))
+
+        mock_forman.assert_not_called()
+        mock_pilgrim.assert_not_called()
+        mock_requests_get.assert_not_called()
+        mock_scrapingbee.assert_not_called()
+
+    @patch("apps.rss_feeds.models.Feed.update")
+    @patch("utils.feed_fetcher.fetch_url_with_scrapingbee")
+    @patch("apps.rss_feeds.models.safe_requests_get")
+    @patch("apps.rss_feeds.models.feedfinder_pilgrim.feeds")
+    @patch("apps.rss_feeds.models.feedfinder_forman.find_feeds")
+    @patch("apps.rss_feeds.models.validate_public_url")
+    def test_respects_create_and_fetch_flags_for_reddit_urls(
+        self,
+        _mock_validate,
+        mock_forman,
+        mock_pilgrim,
+        mock_requests_get,
+        mock_scrapingbee,
+        mock_update,
+    ):
+        existing = Feed.objects.create(
+            feed_address="https://www.reddit.com/r/python/.rss",
+            feed_link="https://www.reddit.com/r/python/",
+            feed_title="r/python",
+        )
+        comment_url = "https://www.reddit.com/r/python/comments/xyz789/some_story/"
+
+        # Lookup-only callers (e.g. check_share_on_site) must return existing feeds
+        # and return None for missing ones without creating rows or fetching.
+        self.assertEqual(
+            Feed.get_feed_from_url("https://www.reddit.com/r/python", create=False, fetch=False).pk,
+            existing.pk,
+        )
+        self.assertIsNone(Feed.get_feed_from_url(comment_url, create=False, fetch=False))
+        self.assertIsNone(Feed.get_feed_from_url(comment_url, create=False, fetch=True))
+        self.assertFalse(Feed.objects.filter(feed_address=comment_url).exists())
+        mock_update.assert_not_called()
+
+        # create=True, fetch=False creates the row without spending quota on feed.update().
+        created = Feed.get_feed_from_url(comment_url, create=True, fetch=False)
+        self.assertIsNotNone(created)
+        self.assertEqual(created.feed_address, comment_url)
+        mock_update.assert_not_called()
+
+        mock_forman.assert_not_called()
+        mock_pilgrim.assert_not_called()
+        mock_requests_get.assert_not_called()
+        mock_scrapingbee.assert_not_called()
 
 
 class TestFeedKindsAndScheduling(SimpleTestCase):

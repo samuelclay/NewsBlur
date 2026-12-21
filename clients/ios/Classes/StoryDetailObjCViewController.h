@@ -110,6 +110,7 @@ UIActionSheetDelegate, WKNavigationDelegate> {
 - (void)showStoryView;
 - (void)fetchTextView;
 - (void)cancelActiveTextFetch;
+- (void)applyStoryHighlights;
 - (void)reloadHiddenTextAfterTraining:(BOOL)contentChanged NS_SWIFT_NAME(reloadHiddenText(contentChanged:));
 
 @end

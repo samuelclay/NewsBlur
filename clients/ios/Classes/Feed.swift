@@ -157,10 +157,14 @@ typealias AnyDictionary = [AnyHashable : Any]
             return
         }
         
-        var feed: [String : Any]? = appDelegate.dictActiveFeeds[id] as? [String : Any]
+        var feed: [String : Any]? = appDelegate.dictActiveFeeds?[id] as? [String : Any]
         
-        if feed == nil, appDelegate.dictFeeds != nil {
-            feed = appDelegate.dictFeeds[id] as? [String : Any]
+        if feed == nil {
+            feed = appDelegate.dictFeeds?[id] as? [String : Any]
+        }
+        
+        if feed == nil {
+            feed = appDelegate.dictSavedStoryTags?[id] as? [String : Any]
         }
         
         guard let feed else {

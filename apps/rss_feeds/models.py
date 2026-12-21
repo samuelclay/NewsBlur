@@ -81,7 +81,14 @@ from utils.feed_functions import (
     timelimit,
 )
 from utils.fields import AutoOneToOneField
-from utils.reddit_fetcher import reddit_fetch_floor_minutes
+from utils.reddit_fetcher import (
+    KIND_PERSONAL_RSS,
+    RedditFetcher,
+    canonical_reddit_feed_url,
+    is_reddit_address,
+    reddit_fetch_floor_minutes,
+    reddit_listing_case_variant_url,
+)
 from utils.story_functions import (
     create_imageproxy_signed_url,
     flatten_tumblr_reblogs,
@@ -857,8 +864,19 @@ class Feed(models.Model):
                 openrss_preview_url = url
                 url = rewritten
                 without_rss = True
-        if url and "reddit.com/r/" in url and url.endswith(".rss"):
+        reddit_feed_url = canonical_reddit_feed_url(url) if url else None
+        unsupported_reddit = False
+        if reddit_feed_url:
+            url = reddit_feed_url
             without_rss = True
+            skip_feedfinder = True
+        elif (
+            url and is_reddit_address(url) and RedditFetcher.for_address(url).feed_kind() != KIND_PERSONAL_RSS
+        ):
+            # Unsupported Reddit URLs (front page, r/all, r/popular, /about, etc.) cannot
+            # be discovered because Reddit blocks feedfinder and ScrapingBee.
+            unsupported_reddit = True
+            skip_feedfinder = True
         if url and "/wp-json/wp/v2/posts" in url:
             if "_embed" not in url:
                 separator = "&" if "?" in url else "?"
@@ -927,6 +945,19 @@ class Feed(models.Model):
                     feed = by_url(candidate_url)
                     if feed:
                         break
+        if not feed and reddit_feed_url and original_url and original_url != reddit_feed_url:
+            # Check an existing mixed-case /.rss row (e.g. r/DMAcademy/.rss) and the
+            # original URL via indexed lookups before creating a new row.
+            for candidate in (
+                reddit_listing_case_variant_url(original_url),
+                urlnorm.normalize(original_url),
+            ):
+                if candidate and candidate != url:
+                    feed = by_url(candidate)
+                    if feed:
+                        break
+        if not feed and unsupported_reddit:
+            return None
         if not feed and openrss_preview_url:
             # A pre-change feed may still be stored at the preview address; reuse it
             # (it migrates to /feed/ on its next fetch) rather than create a duplicate.
@@ -975,7 +1006,7 @@ class Feed(models.Model):
                     except IntegrityError:
                         feed = by_url(feed_finder_url)
                         feed = feed[offset] if feed and len(feed) > offset else None
-            elif without_rss:
+            elif without_rss and create:
                 logging.debug(" ---> Found without_rss feed: %s / %s" % (url, original_url))
                 try:
                     feed = cls.objects.create(
@@ -985,10 +1016,10 @@ class Feed(models.Model):
                     if not feed.pk:
                         feed = by_url(url)
                         feed = feed[offset] if feed and len(feed) > offset else None
-                    else:
+                    elif fetch:
                         feed = feed.update(
                             requesting_user_id=user.pk if user else None,
-                            reader_requested=bool(user and x_username),
+                            reader_requested=bool(user and (x_username or reddit_feed_url)),
                             max_stories=max_stories,
                         )
                 except IntegrityError:
@@ -5214,6 +5245,7 @@ class MStarredStory(mongo.DynamicDocument):
         query,
         user_id,
         tag=None,
+        highlights=False,
         offset=0,
         limit=25,
         order="newest",
@@ -5230,6 +5262,8 @@ class MStarredStory(mongo.DynamicDocument):
         )
         if tag:
             stories_db = stories_db.filter(user_tags__contains=tag)
+        if highlights:
+            stories_db = stories_db.filter(__raw__={"highlights.0": {"$exists": True}})
 
         if date_filter_start:
             stories_db = stories_db.filter(starred_date__gte=date_filter_start)
@@ -5501,6 +5535,10 @@ class MStarredStoryCounts(mongo.Document):
             slug = slugify(self.tag)
             self.slug = slug
             self.save()
+        elif self.is_highlights and self.slug != "_highlights":
+            slug = "_highlights"
+            self.slug = slug
+            self.save()
 
         return "%s/reader/starred_rss/%s/%s/%s" % (settings.NEWSBLUR_URL, self.user_id, secret_token, slug)
 
@@ -5519,7 +5557,7 @@ class MStarredStoryCounts(mongo.Document):
                 }
                 for c in counts
             ],
-            key=lambda x: (x.get("tag", "") or "").lower(),
+            key=lambda x: (0 if x.get("is_highlights") else 1, (x.get("tag", "") or "").lower()),
         )
 
         total = 0
@@ -5593,11 +5631,11 @@ class MStarredStoryCounts(mongo.Document):
             user_id=user_id, highlights__exists=True, __raw__={"$where": "this.highlights.length > 0"}
         ).count()
         if highlighted_count > 0:
-            cls.objects(user_id=user_id, is_highlights=True, slug="highlights").update_one(
-                set__count=highlighted_count, upsert=True
+            cls.objects(user_id=user_id, is_highlights=True).update_one(
+                set__count=highlighted_count, set__slug="_highlights", upsert=True
             )
         else:
-            cls.objects(user_id=user_id, is_highlights=True, slug="highlights").delete()
+            cls.objects(user_id=user_id, is_highlights=True).delete()
 
         return highlighted_count
 
@@ -5632,14 +5670,16 @@ class MStarredStoryCounts(mongo.Document):
     @classmethod
     def adjust_count(cls, user_id, feed_id=None, tag=None, highlights=None, amount=0):
         params = dict(user_id=user_id)
+        update = dict(inc__count=amount)
         if feed_id:
             params["feed_id"] = feed_id
         if tag:
             params["tag"] = tag
         if highlights:
             params["is_highlights"] = True
+            update["set__slug"] = "_highlights"
 
-        cls.objects(**params).update_one(inc__count=amount, upsert=True)
+        cls.objects(**params).update_one(upsert=True, **update)
         try:
             story_count = cls.objects.get(**params)
         except cls.MultipleObjectsReturned:

@@ -781,6 +781,16 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
                 }
                 $content = $results;
             }
+
+            // add_site_view.js: when the user pastes a URL that has no exact match in
+            // search results (such as a Reddit search URL), keep a direct Subscribe card
+            // at the top instead of burying it behind fallback hits.
+            if (this.is_url(this.search_query) && !this.has_exact_url_match(sorted_results, this.search_query)) {
+                $content = $.make('div', [
+                    this.render_url_subscribe_card(this.search_query),
+                    $content
+                ]);
+            }
         }
 
         if (can_update_results_only) {
@@ -4494,6 +4504,22 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
                /\.(com|org|net|io|co|me|tv|blog|news|rss|xml|feed)(\/.*)?\s*$/i.test(str);
     },
 
+    has_exact_url_match: function (results, url) {
+        var normalize = function (value) {
+            return (value || '').trim().toLowerCase()
+                .replace(/^https?:\/\//, '')
+                .replace(/^www\./, '')
+                .replace(/\/+$/, '')
+                .replace(/\/?(?:index)?\.(?:rss|xml)$/, '')
+                .replace(/\/+$/, '');
+        };
+        var target = normalize(url);
+        if (!target) return false;
+        return _.some(results, function (feed) {
+            return normalize(feed.feed_address) === target || normalize(feed.feed_link) === target;
+        });
+    },
+
     render_url_subscribe_card: function (url) {
         var normalized_url = url;
         if (!/^https?:\/\//i.test(url)) {
@@ -4504,23 +4530,27 @@ NEWSBLUR.Views.AddSiteView = Backbone.View.extend({
 
         return $.make('div', { className: 'NB-add-site-url-subscribe' }, [
             $.make('div', { className: 'NB-add-site-url-card NB-add-site-card' }, [
-                $.make('div', { className: 'NB-add-site-card-header' }, [
-                    $.make('div', { className: 'NB-add-site-card-icon NB-add-site-url-icon' }, [
-                        $.make('img', { src: '/media/img/icons/nouns/add.svg' })
+                $.make('div', { className: 'NB-add-site-card-top' }, [
+                    $.make('div', { className: 'NB-add-site-card-header' }, [
+                        $.make('div', { className: 'NB-add-site-card-icon NB-add-site-url-icon' }, [
+                            $.make('img', { src: '/media/img/icons/nouns/add.svg' })
+                        ]),
+                        $.make('div', { className: 'NB-add-site-card-info' }, [
+                            $.make('div', { className: 'NB-add-site-card-title' }, interpolate(gettext("Subscribe to %(value_1)s"), {value_1: _.escape(domain)}, true)),
+                            $.make('div', { className: 'NB-add-site-card-meta' }, normalized_url)
+                        ])
                     ]),
-                    $.make('div', { className: 'NB-add-site-card-info' }, [
-                        $.make('div', { className: 'NB-add-site-card-title' }, interpolate(gettext("Subscribe to %(value_1)s"), {value_1: _.escape(domain)}, true)),
-                        $.make('div', { className: 'NB-add-site-card-meta' }, normalized_url)
-                    ])
+                    $.make('div', { className: 'NB-add-site-card-desc' },
+                        gettext('NewsBlur will automatically find the RSS feed for this site.'))
                 ]),
-                $.make('div', { className: 'NB-add-site-card-desc' },
-                    gettext('NewsBlur will automatically find the RSS feed for this site.')),
                 $.make('div', { className: 'NB-add-site-card-actions' }, [
-                    this.make_folder_selector(),
-                    $.make('div', {
-                        className: 'NB-add-site-card-subscribe NB-add-site-subscribe-btn',
-                        'data-feed-url': normalized_url
-                    }, gettext('Subscribe'))
+                    $.make('div', { className: 'NB-add-site-card-add-group' }, [
+                        this.make_folder_selector(),
+                        $.make('div', {
+                            className: 'NB-add-site-card-subscribe NB-add-site-subscribe-btn NB-modal-submit-button NB-modal-submit-green',
+                            'data-feed-url': normalized_url
+                        }, gettext('Subscribe'))
+                    ])
                 ])
             ])
         ]);

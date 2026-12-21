@@ -5,13 +5,14 @@ import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 
-import java.util.HashSet;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Set;
 
 public class BlurDatabase extends SQLiteOpenHelper {
 
 	public final static String DB_NAME = "blur.db";
-	static final int VERSION = 15;
+	static final int VERSION = 16;
 
 	public BlurDatabase(Context context) {
 		this(context, DB_NAME);
@@ -104,11 +105,12 @@ public class BlurDatabase extends SQLiteOpenHelper {
         // Older BlurDatabase.java resets committed each DROP/CREATE independently, leaving the
         // user_version intact after an interruption. Recreate only missing schema objects. Tables
         // created here already have the latest columns, so only migrate tables that existed before.
-        Set<String> existing = new HashSet<>();
-        try (Cursor rows = db.query("sqlite_master", new String[]{"name"}, "type = 'table'",
+        Map<String, String> existingSql = new HashMap<>();
+        try (Cursor rows = db.query("sqlite_master", new String[]{"name", "sql"}, "type = 'table'",
                 null, null, null, null)) {
-            while (rows.moveToNext()) existing.add(rows.getString(0));
+            while (rows.moveToNext()) existingSql.put(rows.getString(0), rows.getString(1));
         }
+        Set<String> existing = existingSql.keySet();
         boolean repairMissingSchema = previousVersion < 13 && nextVersion >= 13;
         if (repairMissingSchema) {
             createTables(db);
@@ -171,10 +173,28 @@ public class BlurDatabase extends SQLiteOpenHelper {
                         DatabaseConstants.STORY_TEXT_HAS_HIDDEN_TEXT + " INTEGER");
             }
         }
-        if (previousVersion < 15 && nextVersion >= 15) {
-            // BlurDatabase.java indexes session_story_hash so BlurDatabaseHelper IN-batch checks avoid full scans.
+        boolean needsHighlightsColumn = existing.contains(DatabaseConstants.STARREDCOUNTS_TABLE) &&
+                !tableSqlHasColumn(existingSql.get(DatabaseConstants.STARREDCOUNTS_TABLE),
+                        DatabaseConstants.STARREDCOUNTS_IS_HIGHLIGHTS);
+        if (previousVersion < 15 && nextVersion >= 15 && needsHighlightsColumn) {
+            // StarredCount.java stores the server's is_highlights flag so Highlights pins above saved tags.
+            db.execSQL("ALTER TABLE " + DatabaseConstants.STARREDCOUNTS_TABLE + " ADD COLUMN " +
+                    DatabaseConstants.STARREDCOUNTS_IS_HIGHLIGHTS + " INTEGER DEFAULT 0");
+            needsHighlightsColumn = false;
+        }
+        if (previousVersion < 16 && nextVersion >= 16) {
+            // BlurDatabase.java ensures is_highlights exists for pre-merge v15 dev DBs and indexes session_story_hash
+            // so BlurDatabaseHelper IN-batch checks avoid full scans.
+            if (needsHighlightsColumn) {
+                db.execSQL("ALTER TABLE " + DatabaseConstants.STARREDCOUNTS_TABLE + " ADD COLUMN " +
+                        DatabaseConstants.STARREDCOUNTS_IS_HIGHLIGHTS + " INTEGER DEFAULT 0");
+            }
             db.execSQL(DatabaseConstants.READING_SESSION_INDEX_SQL);
         }
+    }
+
+    private static boolean tableSqlHasColumn(String tableSql, String column) {
+        return tableSql != null && tableSql.contains(column);
     }
 
     @Override

@@ -250,7 +250,7 @@ class StoryViewAdapter(
             ignoreIntel = true
             singleFeed = false
         }
-        if (fs.isAllSaved) {
+        if (fs.isAllSaved || fs.isAllHighlights) {
             ignoreReadStatus = true
             ignoreIntel = true
             singleFeed = false

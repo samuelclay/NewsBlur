@@ -161,6 +161,11 @@ class SessionDataSource private constructor(
     }
 
     fun peekNextSession(): Session? =
+        findNextSession()?.also { nextSession ->
+            nextSession.feedSet.isFilterSaved = stateFilter == StateFilter.SAVED || session.feedSet.isFilterSaved
+        }
+
+    private fun findNextSession(): Session? =
         if (session.feedSet.isFolder) {
             val folderName = session.feedSet.folderName
             getNextNonEmptyFolder(folderName)?.let { (nextFolderName, nextFolderFeeds) ->

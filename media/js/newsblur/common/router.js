@@ -135,9 +135,13 @@ NEWSBLUR.Router = Backbone.Router.extend({
 
     starred: function (tag) {
         var options = {
-            router: true,
-            tag: tag
+            router: true
         };
+        if (tag == '-highlights') {
+            options.highlights = true;
+        } else {
+            options.tag = tag;
+        }
         var query = this.extract_query();
         if (query) {
             NEWSBLUR.reader.flags.searching = true;

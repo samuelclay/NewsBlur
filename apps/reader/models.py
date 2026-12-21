@@ -918,8 +918,11 @@ class UserSubscription(models.Model):
                             continue
                         if len(merged_story_hashes) < merge_target:
                             merged_story_hashes.append(story_hash)
-                        if cache_key:
-                            merged_with_scores.append((story_hash, original_score))
+                        elif target_read_filter == "unread":
+                            # A mark in apps/reader/views.py can change what's unread before the
+                            # next page. Only All rechecks read status on a cache hit.
+                            break
+                        merged_with_scores.append((story_hash, original_score))
             else:
                 while heap and len(merged_story_hashes) < merge_target:
                     transformed_score, feed_id, story_hash = heapq.heappop(heap)
@@ -2530,38 +2533,47 @@ class UserSubscription(models.Model):
     def verify_feeds_scheduled(cls, user_id):
         r = redis.Redis(connection_pool=settings.REDIS_FEED_UPDATE_POOL)
         user = User.objects.get(pk=user_id)
-        subs = cls.objects.filter(user=user)
-        feed_ids = [sub.feed.pk for sub in subs]
+        # Only active subscriptions belong in the fetch scheduler: inactive/muted feeds
+        # intentionally stay out of scheduled_updates and would otherwise loop on every
+        # CleanupUser run, draining RedListen and fetcher quotas. apps/reader/models.py
+        feed_ids = list(cls.objects.filter(user=user, active=True).values_list("feed_id", flat=True))
+        if not feed_ids:
+            return
 
         p = r.pipeline()
         for feed_id in feed_ids:
             p.zscore("scheduled_updates", feed_id)
             p.zscore("error_feeds", feed_id)
+            p.zscore("tasked_feeds", feed_id)
+            p.sismember("queued_feeds", feed_id)
         results = p.execute()
-
-        p = r.pipeline()
-        for feed_id in feed_ids:
-            p.zscore("queued_feeds", feed_id)
-        try:
-            results_queued = p.execute()
-        except:
-            results_queued = [False for x in range(len(feed_ids))]
 
         safety_net = []
         for f, feed_id in enumerate(feed_ids):
-            scheduled_updates = results[f * 2]
-            error_feeds = results[f * 2 + 1]
-            queued_feeds = results_queued[f]
-            if not scheduled_updates and not queued_feeds and not error_feeds:
+            scheduled_updates = results[f * 4]
+            error_feeds = results[f * 4 + 1]
+            tasked_feeds = results[f * 4 + 2]
+            queued_feeds = results[f * 4 + 3]
+            if not scheduled_updates and not queued_feeds and not tasked_feeds and not error_feeds:
                 safety_net.append(feed_id)
 
         if not safety_net:
             return
 
-        logging.user(user, "~FBFound ~FR%s unscheduled feeds~FB, scheduling immediately..." % len(safety_net))
+        logging.user(user, "~FBFound ~FR%s unscheduled feeds~FB, scheduling..." % len(safety_net))
+        now = datetime.datetime.utcnow()
         for feed_id in safety_net:
             feed = Feed.get_by_id(feed_id)
-            feed.schedule_feed_fetch_immediately()
+            if not feed:
+                continue
+            if feed.active_subscribers <= 0:
+                feed.count_subscribers()
+            if feed.active_subscribers <= 0:
+                continue
+            if feed.next_scheduled_update and feed.next_scheduled_update > now:
+                r.zadd("scheduled_updates", {feed.pk: feed.next_scheduled_update.strftime("%s")})
+            else:
+                feed.schedule_feed_fetch_immediately()
 
     @classmethod
     def count_subscribers_to_other_subscriptions(cls, feed_id):

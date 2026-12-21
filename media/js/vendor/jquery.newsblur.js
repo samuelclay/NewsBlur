@@ -297,8 +297,14 @@ NEWSBLUR.log = function(msg) {
                     var icon = BRIEFING_SECTION_ICONS[section_key] || 'briefing.svg';
                     return NEWSBLUR.Globals.MEDIA_URL + 'img/icons/nouns/' + icon;
                 }
-                if (_.string.startsWith(feed_id, 'starred:'))
+                if (feed_id == 'starred-highlights')
+                    return NEWSBLUR.Globals.MEDIA_URL + 'img/icons/nouns/highlights.svg';
+                if (_.string.startsWith(feed_id, 'starred:')) {
+                    if (feed_id == 'starred:highlights' && NEWSBLUR.assets && !NEWSBLUR.assets.starred_feeds.get('starred:highlights')) {
+                        return NEWSBLUR.Globals.MEDIA_URL + 'img/icons/nouns/highlights.svg';
+                    }
                     return NEWSBLUR.Globals.MEDIA_URL + 'img/icons/nouns/tag.svg';
+                }
                 if (_.string.startsWith(feed_id, 'feed:'))
                     return $.favicon(parseInt(feed_id.replace('feed:', ''), 10));
                 if (_.string.startsWith(feed_id, 'social:'))
@@ -338,8 +344,11 @@ NEWSBLUR.log = function(msg) {
                 return NEWSBLUR.URLs.favicon.replace('{id}', feed.id);
             if (feed.get('favicon_url'))
                 return feed.get('favicon_url');
-            if (feed.is_starred())
+            if (feed.is_starred()) {
+                if (feed.get('is_highlights'))
+                    return NEWSBLUR.Globals.MEDIA_URL + 'img/icons/nouns/highlights.svg';
                 return NEWSBLUR.Globals.MEDIA_URL + '/img/icons/nouns/tag.svg';
+            }
             if (feed.get('is_newsletter'))
                 return NEWSBLUR.Globals.MEDIA_URL + '/img/icons/nouns/email.svg';
 

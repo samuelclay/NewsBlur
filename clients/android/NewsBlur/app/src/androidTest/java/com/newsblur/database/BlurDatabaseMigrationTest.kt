@@ -216,26 +216,31 @@ class BlurDatabaseMigrationTest {
     }
 
     // BlurDatabaseMigrationTest.kt builds older databases from today's onCreate, so the stories,
-    // feeds and story text tables are rebuilt as they were before BlurDatabase.java version 12 added
-    // prompt_classifiers and stories_last_month, and version 14 added has_hidden_text. Otherwise the
-    // upgrade's ALTER TABLE would find columns no real older install has.
+    // feeds, story text, and starred_counts tables are rebuilt as they were before BlurDatabase.java
+    // version 12 added prompt_classifiers and stories_last_month, version 14 added has_hidden_text,
+    // and version 15 added is_highlights. Otherwise the upgrade's ALTER TABLE would find columns no
+    // real older install has.
     private fun restorePreVersionTwelveTables(database: SQLiteDatabase) {
         val storySql = DatabaseConstants.STORY_SQL
             .replace(", ${DatabaseConstants.STORY_PROMPT_CLASSIFIERS} TEXT", "")
             .replace(", ${DatabaseConstants.STORY_HAS_HIDDEN_TEXT} INTEGER", "")
         val feedSql = DatabaseConstants.FEED_SQL.replace(", ${DatabaseConstants.FEED_STORIES_LAST_MONTH} INTEGER", "")
         val storyTextSql = DatabaseConstants.STORY_TEXT_SQL.replace(", ${DatabaseConstants.STORY_TEXT_HAS_HIDDEN_TEXT} INTEGER", "")
+        val starredCountsSql = DatabaseConstants.STARREDCOUNTS_SQL.replace(", ${DatabaseConstants.STARREDCOUNTS_IS_HIGHLIGHTS} INTEGER DEFAULT 0", "")
         assertFalse(storySql.contains(DatabaseConstants.STORY_HAS_HIDDEN_TEXT))
         assertFalse(storySql.contains(DatabaseConstants.STORY_PROMPT_CLASSIFIERS))
         assertNotEquals(DatabaseConstants.FEED_SQL, feedSql)
         assertNotEquals(DatabaseConstants.STORY_TEXT_SQL, storyTextSql)
+        assertNotEquals(DatabaseConstants.STARREDCOUNTS_SQL, starredCountsSql)
         ClusterReadStore.dropTables(database)
         database.execSQL("DROP TABLE ${DatabaseConstants.STORY_TABLE}")
         database.execSQL("DROP TABLE ${DatabaseConstants.FEED_TABLE}")
         database.execSQL("DROP TABLE ${DatabaseConstants.STORY_TEXT_TABLE}")
+        database.execSQL("DROP TABLE ${DatabaseConstants.STARREDCOUNTS_TABLE}")
         database.execSQL(storySql)
         database.execSQL(feedSql)
         database.execSQL(storyTextSql)
+        database.execSQL(starredCountsSql)
         ClusterReadStore.createTables(database)
     }
 

@@ -858,7 +858,7 @@ class PrefsRepo(
         } else if (fs.isAllRead) {
             // dummy value, not really used
             return StoryOrder.NEWEST
-        } else if (fs.isAllSaved) {
+        } else if (fs.isAllSaved || fs.isAllHighlights) {
             return getStoryOrderForFolder(PrefConstants.SAVED_STORIES_FOLDER_NAME)
         } else if (fs.singleSavedTag != null) {
             return getStoryOrderForFolder(PrefConstants.SAVED_STORIES_FOLDER_NAME)
@@ -893,7 +893,7 @@ class PrefsRepo(
             throw IllegalArgumentException("multiple social feeds not supported")
         } else if (fs.isAllRead) {
             throw IllegalArgumentException("AllRead FeedSet type has fixed ordering")
-        } else if (fs.isAllSaved) {
+        } else if (fs.isAllSaved || fs.isAllHighlights) {
             setStoryOrderForFolder(PrefConstants.SAVED_STORIES_FOLDER_NAME, newOrder)
         } else if (fs.singleSavedTag != null) {
             setStoryOrderForFolder(PrefConstants.SAVED_STORIES_FOLDER_NAME, newOrder)
@@ -926,7 +926,7 @@ class PrefsRepo(
         } else if (fs.isAllRead) {
             // it would make no sense to look for read stories in unread-only
             return ReadFilter.ALL
-        } else if (fs.isAllSaved) {
+        } else if (fs.isAllSaved || fs.isAllHighlights) {
             // saved stories view doesn't track read status
             return ReadFilter.ALL
         } else if (fs.singleSavedTag != null) {
@@ -962,7 +962,7 @@ class PrefsRepo(
             setReadFilterForFolder(fs.folderName, newFilter)
         } else if (fs.isAllRead) {
             throw IllegalArgumentException("read filter not applicable to this type of feedset")
-        } else if (fs.isAllSaved) {
+        } else if (fs.isAllSaved || fs.isAllHighlights) {
             throw IllegalArgumentException("read filter not applicable to this type of feedset")
         } else if (fs.getSingleSavedTag() != null) {
             throw IllegalArgumentException("read filter not applicable to this type of feedset")
@@ -994,7 +994,7 @@ class PrefsRepo(
             throw IllegalArgumentException("requests for multiple social feeds not supported")
         } else if (fs.isAllRead) {
             return getStoryListStyleForFolder(PrefConstants.READ_STORIES_FOLDER_NAME)
-        } else if (fs.isAllSaved) {
+        } else if (fs.isAllSaved || fs.isAllHighlights) {
             return getStoryListStyleForFolder(PrefConstants.SAVED_STORIES_FOLDER_NAME)
         } else if (fs.singleSavedTag != null) {
             return getStoryListStyleForFolder(PrefConstants.SAVED_STORIES_FOLDER_NAME + ":" + fs.singleSavedTag)
@@ -1029,7 +1029,7 @@ class PrefsRepo(
             throw IllegalArgumentException("multiple social feeds not supported")
         } else if (fs.isAllRead) {
             setStoryListStyleForFolder(PrefConstants.READ_STORIES_FOLDER_NAME, newListStyle)
-        } else if (fs.isAllSaved) {
+        } else if (fs.isAllSaved || fs.isAllHighlights) {
             setStoryListStyleForFolder(PrefConstants.SAVED_STORIES_FOLDER_NAME, newListStyle)
         } else if (fs.singleSavedTag != null) {
             setStoryListStyleForFolder(PrefConstants.SAVED_STORIES_FOLDER_NAME + ":" + fs.singleSavedTag, newListStyle)

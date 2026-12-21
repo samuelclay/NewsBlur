@@ -49,7 +49,7 @@ NEWSBLUR.Views.StoryTitlesHeader = Backbone.View.extend({
                         </span>\
                     </div>\
                     <div class="NB-folder-icon">\
-                        <img class="feed_favicon" src="<%= $.favicon("starred") %>">\
+                        <img class="feed_favicon" src="<%= $.favicon(NEWSBLUR.reader.flags["starred_highlights"] ? "starred-highlights" : "starred") %>">\
                     </div>\
                     <div class="NB-feedlist-manage-icon" role="button"></div>\
                     <span class="folder_title_text" dir="auto"><%= folder_title %></span>\

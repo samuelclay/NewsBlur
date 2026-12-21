@@ -202,6 +202,11 @@ class PollBatch:
         ):
             return False
         if self.drain:
+            # Keep targets from different poll cycles in separate drained batches so one
+            # stale target does not pull hundreds of recent targets back an extra hour.
+            # See utils/redlisten_poller.py.
+            if abs(target.last_polled - self.targets[0].last_polled) >= CYCLE_SECONDS / 2:
+                return False
             return self.expected + expected <= DRAIN_BATCH_EXPECTED_POSTS
         return self.share + share <= PAGE_SIZE
 
@@ -227,7 +232,10 @@ class PollBatch:
 
     def first_limit(self):
         if self.drain:
-            return max(5, min(PAGE_SIZE, math.ceil(self.expected * 1.3) + 5))
+            # Results are the tight quota on Pro while requests have plenty of headroom:
+            # keep the safety buffer small on page 1 and let a second page catch bursts
+            # rather than paying for extra already-cached posts every hour.
+            return max(5, min(PAGE_SIZE, math.ceil(self.expected * 1.05) + 3))
         return max(1, min(PAGE_SIZE, int(round(self.share))))
 
     def request(self, limit, after=None):
@@ -251,8 +259,13 @@ class PollBatch:
 
 def build_batches(targets, demands, shares, is_user):
     """Drained batches for targets that get every post, then capped batches grouped by
-    the fraction of their posts they get. See utils/redlisten_poller.py."""
-    drained = sorted((t for t in targets if shares[t.key] >= demands[t.key] * 0.999), key=lambda t: t.key)
+    the fraction of their posts they get. Drained targets sort by last_polled first so
+    targets from the same poll cycle stay together instead of mixing stale and recent
+    targets alphabetically. See utils/redlisten_poller.py."""
+    drained = sorted(
+        (t for t in targets if shares[t.key] >= demands[t.key] * 0.999),
+        key=lambda t: (t.last_polled, t.key),
+    )
     capped = sorted(
         (t for t in targets if shares[t.key] < demands[t.key] * 0.999),
         key=lambda t: shares[t.key] / demands[t.key],
@@ -353,6 +366,27 @@ class RedListenPoller:
             if self.r.get(POLL_LOCK_KEY) == self.lock_token:
                 self.r.delete(POLL_LOCK_KEY)
 
+    def plan_batches(self, polled, demands, weights, result_budget):
+        """Allocate result_budget and pack targets into batches. Drained batches ask for
+        a small safety buffer above expected posts (PollBatch.first_limit), so reserve
+        that overhead in water-filling when planned first pages would cross result_budget,
+        letting every batch run instead of skipping batches every hour.
+        See utils/redlisten_poller.py."""
+        allocation_budget = result_budget
+        shares = {}
+        batches = []
+        for _ in range(3):
+            shares = allocate(demands, weights, allocation_budget)
+            batches = []
+            for is_user in (False, True):
+                group = [t for t in polled if t.is_user == is_user]
+                batches.extend(build_batches(group, demands, shares, is_user))
+            overshoot = sum(batch.first_limit() for batch in batches) - result_budget
+            if overshoot <= 0 or allocation_budget <= 0:
+                break
+            allocation_budget = max(0.0, allocation_budget - overshoot)
+        return shares, batches
+
     def run(self):
         started = time.time()
         targets = self.load_targets()
@@ -362,14 +396,15 @@ class RedListenPoller:
         self.result_budget = result_budget
 
         demands = {t.key: max(0.01, t.expected_posts(self.now_ts)) for t in polled}
-        weights = {t.key: max(1, t.readers) for t in polled}
-        shares = allocate(demands, weights, result_budget)
+        # Scale each target's weight by its elapsed poll window so a target that missed
+        # the previous hour (2h demand) gets a proportional share instead of half its
+        # capture fraction.
+        weights = {
+            t.key: max(1, t.readers) * max(0.1, (self.now_ts - t.poll_from(self.now_ts)) / CYCLE_SECONDS)
+            for t in polled
+        }
+        shares, batches = self.plan_batches(polled, demands, weights, result_budget)
         capped = sum(1 for t in polled if shares[t.key] < demands[t.key] * 0.999)
-
-        batches = []
-        for is_user in (False, True):
-            group = [t for t in polled if t.is_user == is_user]
-            batches.extend(build_batches(group, demands, shares, is_user))
         batches.sort(key=PollBatch.priority)
 
         # The hour's results budget is a hard ceiling: a batch starts only if its first page
@@ -470,7 +505,7 @@ class RedListenPoller:
             oldest = min(post.get("created_utc") or self.now_ts for post in posts)
             observed_per_second = len(posts) / max(60, self.now_ts - oldest)
             remaining = max(expected_per_second, observed_per_second) * max(0, min(created) - poll_from)
-            limit = max(5, min(PAGE_SIZE, math.ceil(remaining * 1.3) + 5))
+            limit = max(5, min(PAGE_SIZE, math.ceil(remaining * 1.1) + 2))
         time.sleep(REQUEST_SPACING_SECONDS)
         if not posts and not complete:
             return False
