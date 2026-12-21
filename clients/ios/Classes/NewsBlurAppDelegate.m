@@ -2367,15 +2367,19 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
         feed = [dictSocialFeeds objectForKey:feedIdStr];
         storiesCollection.isSocialView = YES;
         storiesCollection.isSavedView = NO;
+        storiesCollection.isHighlightsView = NO;
     } else if ([self isSavedFeed:feedIdStr]) {
         feed = [dictSavedStoryTags objectForKey:feedIdStr];
         storiesCollection.isSocialView = NO;
         storiesCollection.isSavedView = YES;
-        storiesCollection.activeSavedStoryTag = [feed objectForKey:@"tag"];
+        BOOL isHighlights = [feedIdStr isEqualToString:@"saved:highlights"] || [[feed objectForKey:@"is_highlights"] boolValue];
+        storiesCollection.isHighlightsView = isHighlights;
+        storiesCollection.activeSavedStoryTag = isHighlights ? nil : [feed objectForKey:@"tag"];
     } else {
         feed = [dictFeeds objectForKey:feedIdStr];
         storiesCollection.isSocialView = NO;
         storiesCollection.isSavedView = NO;
+        storiesCollection.isHighlightsView = NO;
     }
     
     [storiesCollection setActiveFeed:feed];
@@ -3756,6 +3760,8 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
         activity.title = [NBLocalization text:@"Read All the Stories"];
     } else if ([folder isEqualToString:@"infrequent"]) {
         activity.title = [NBLocalization text:@"Read Infrequent Site Stories"];
+    } else if (storiesCollection.isSavedView && storiesCollection.isHighlightsView) {
+        activity.title = [NSString stringWithFormat:[NBLocalization text:@"Read %@"], [NBLocalization text:@"Highlights"]];
     } else if (storiesCollection.isSavedView && storiesCollection.activeSavedStoryTag) {
         activity.title = [NSString stringWithFormat:[NBLocalization text:@"Read %@"], storiesCollection.activeSavedStoryTag];
     } else if ([folder isEqualToString:@"widget_stories"]) {
@@ -4470,6 +4476,24 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
             
             continue;
         }
+
+        // NewsBlurAppDelegate.m pins Highlights first under Saved Stories whenever count > 0.
+        if ([[userTag objectForKey:@"is_highlights"] boolValue]) {
+            NSInteger count = [[userTag objectForKey:@"count"] integerValue];
+            if (count <= 0) continue;
+            NSString *savedHighlightsId = @"saved:highlights";
+            NSDictionary *highlightsEntry = @{@"ps": [userTag objectForKey:@"count"],
+                                              @"feed_title": [NBLocalization text:@"Highlights"],
+                                              @"id": @"highlights",
+                                              @"is_highlights": @YES};
+            [savedStories insertObject:savedHighlightsId atIndex:0];
+            [savedStoryDict setObject:highlightsEntry forKey:savedHighlightsId];
+            [self.dictUnreadCounts setObject:@{@"ps": [userTag objectForKey:@"count"],
+                                               @"nt": [NSNumber numberWithInt:0],
+                                               @"ng": [NSNumber numberWithInt:0]}
+                                      forKey:savedHighlightsId];
+            continue;
+        }
         
         if ([[userTag objectForKey:@"tag"] isKindOfClass:[NSNull class]] ||
             [[userTag objectForKey:@"tag"] isEqualToString:@""]) continue;
@@ -5100,6 +5124,12 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
     } else if (storiesCollection.isRiverView &&
                [storiesCollection.activeFolder isEqualToString:@"daily_briefing"]) {
         titleLabel.text = [@"     " stringByAppendingString:[NBLocalization text:@"Daily Briefing"]];
+    } else if (storiesCollection.isSavedView && storiesCollection.isHighlightsView) {
+        if ([[UIDevice currentDevice] userInterfaceIdiom] == UIUserInterfaceIdiomPhone) {
+            titleLabel.text = [NSString stringWithFormat:@"     %@", [NBLocalization text:@"Highlights"]];
+        } else {
+            titleLabel.text = [NSString stringWithFormat:[NBLocalization text:@"     Saved Stories - %@"], [NBLocalization text:@"Highlights"]];
+        }
     } else if (storiesCollection.isSavedView && storiesCollection.activeSavedStoryTag) {
         if ([[UIDevice currentDevice] userInterfaceIdiom] == UIUserInterfaceIdiomPhone) {
             titleLabel.text = [NSString stringWithFormat:@"     %@", storiesCollection.activeSavedStoryTag];
@@ -5166,6 +5196,8 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
         } else if (storiesCollection.isRiverView &&
                    [storiesCollection.activeFolder isEqualToString:@"daily_briefing"]) {
             titleImage = [UIImage imageNamed:@"briefing"];
+        } else if (storiesCollection.isSavedView && storiesCollection.isHighlightsView) {
+            titleImage = [UIImage imageNamed:@"highlights"];
         } else if (storiesCollection.isSavedView && storiesCollection.activeSavedStoryTag) {
             titleImage = [UIImage imageNamed:@"tag.png"];
         } else if ([storiesCollection.activeFolder isEqualToString:@"widget_stories"]) {
@@ -5422,7 +5454,10 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
             //            return [UIImage imageNamed:@"user_light.png"];
             return nil;
         } else if (isSaved) {
-            return [UIImage imageNamed:@"tag.png"];            
+            if ([filename isEqualToString:@"saved:highlights"]) {
+                return [UIImage imageNamed:@"highlights"];
+            }
+            return [UIImage imageNamed:@"tag.png"];
         } else {
             return [UIImage imageNamed:@"world.png"];
         }
@@ -6819,8 +6854,16 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
                                              (unsigned long)NULL), ^(void) {
         [self.database inTransaction:^(FMDatabase *db, BOOL *rollback) {
             BOOL isSaved = [[story objectForKey:@"starred"] boolValue];
-            NSArray *userTags = [[story objectForKey:@"user_tags"] copy];
-            NSDictionary *info = @{@"user_tags" : userTags}; // A dictionary to enable easily adding future properties (highlights?)
+            NSArray *userTags = [[story objectForKey:@"user_tags"] copy] ?: @[];
+            NSMutableDictionary *info = [NSMutableDictionary dictionaryWithObject:userTags forKey:@"user_tags"];
+            id rawHighlights = [story objectForKey:@"highlights"];
+            if ([rawHighlights isKindOfClass:[NSArray class]]) {
+                [info setObject:[rawHighlights copy] forKey:@"highlights"];
+            }
+            id userNotes = [story objectForKey:@"user_notes"];
+            if ([userNotes isKindOfClass:[NSString class]] && [(NSString *)userNotes length] > 0) {
+                [info setObject:[userNotes copy] forKey:@"user_notes"];
+            }
             
             [db executeUpdate:@"INSERT INTO queued_saved_hashes "
              "(story_feed_id, story_hash, saved, info_json) VALUES "
@@ -6876,12 +6919,20 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
                     
                     NSMutableDictionary *params = [NSMutableDictionary dictionary];
                     NSArray *userTags = info[@"user_tags"];
+                    NSArray *highlights = info[@"highlights"];
+                    NSString *userNotes = info[@"user_notes"];
                     
                     [params setObject:storyHash forKey:@"story_id"];
                     [params setObject:storyFeedId forKey:@"feed_id"];
                     
                     if (saved) {
-                        [params setObject:userTags forKey:@"user_tags"];
+                        [params setObject:(userTags ?: @[]) forKey:@"user_tags"];
+                        if ([highlights isKindOfClass:[NSArray class]] && highlights.count > 0) {
+                            [params setObject:highlights forKey:@"highlights"];
+                        }
+                        if ([userNotes isKindOfClass:[NSString class]] && userNotes.length > 0) {
+                            [params setObject:userNotes forKey:@"user_notes"];
+                        }
                     }
                     
                     [requests addObject:params];
@@ -6928,7 +6979,7 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
         self.hasQueuedSavedStories = YES;
         NSString *storyHash = params[@"story_id"];
         NSArray *storyHashes = [storyHash isKindOfClass:[NSString class]] ? @[storyHash] : @[];
-        [StoryFirstPageCache.shared reassertFields:@[@"starred", @"starred_date", @"user_tags"] storyHashes:storyHashes account:cacheAccount host:cacheHost completion:^{
+        [StoryFirstPageCache.shared reassertFields:@[@"starred", @"starred_date", @"user_tags", @"highlights"] storyHashes:storyHashes account:cacheAccount host:cacheHost completion:^{
             if (callback) callback();
         }];
     }];

@@ -328,6 +328,11 @@ html[dir="rtl"] .NB-story blockquote:dir(rtl) {
     background-color: rgba(214, 150, 40, 0.15);
     box-shadow: 0 0 0 5px rgba(214, 150, 40, 0.15);
 }
+
+#NB-story .NB-starred-story-selection-highlight {
+    background-color: rgba(229, 168, 127, 0.35);
+    box-shadow: 0 0 0 1px rgba(139, 123, 107, 0.20);
+}
 span.NB-listen-run.NB-listen-highlight {
     box-shadow: none;
 }

@@ -1517,7 +1517,13 @@ static BOOL NBBoolPreferenceValue(id value) {
     [defaults setObject:[results objectForKey:@"share_ext_token"] forKey:@"share:token"];
     [defaults setObject:self.appDelegate.url forKey:@"share:host"];
     [defaults setObject:appDelegate.activeUsername forKey:@"share:username"];
-    [defaults setObject:appDelegate.dictSavedStoryTags forKey:@"share:tags"];
+    NSMutableDictionary *shareTags = [NSMutableDictionary dictionary];
+    for (NSString *tagKey in appDelegate.dictSavedStoryTags) {
+        NSDictionary *tagInfo = appDelegate.dictSavedStoryTags[tagKey];
+        if ([tagInfo[@"is_highlights"] boolValue] || [tagKey isEqualToString:@"saved:highlights"]) continue;
+        shareTags[tagKey] = tagInfo;
+    }
+    [defaults setObject:shareTags forKey:@"share:tags"];
     [defaults setObject:appDelegate.dictFoldersArray forKey:@"share:folders"];
     [defaults setObject:preview forKey:@"widget:preview_images_size"];
     [defaults setObject:[userPreferences objectForKey:@"infrequent_stories_per_month"] forKey:@"widget:infrequent_stories_per_month"];

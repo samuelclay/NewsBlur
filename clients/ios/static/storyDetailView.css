@@ -647,6 +647,12 @@ body.NB-iphone {
     display: none;
 }
 
+#NB-story .NB-starred-story-selection-highlight {
+    background-color: rgba(255, 235, 59, 0.60);
+    padding: 0 0.06em;
+    border-radius: 0.20em;
+}
+
 #NB-story .NB-classifier-highlight-positive {
     background-color: #d6f0d5;
     padding: 2px 5px;

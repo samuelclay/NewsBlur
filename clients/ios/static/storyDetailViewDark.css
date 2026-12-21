@@ -387,6 +387,12 @@ del.NB-hidden-text,
     color: #e07070;
 }
 
+#NB-story .NB-starred-story-selection-highlight {
+    background-color: rgba(255, 214, 10, 0.35);
+    color: inherit;
+    box-shadow: 0 0 0 1px rgba(255, 214, 10, 0.40);
+}
+
 #NB-story .NB-classifier-highlight-positive {
     background-color: #2d5f2a;
     color: #f3f3f3;

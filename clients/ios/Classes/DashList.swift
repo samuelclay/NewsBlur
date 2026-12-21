@@ -134,6 +134,8 @@ import Foundation
         if let searchQuery {
             // DashList.swift words the search and list names as complete translated phrases.
             return String(format: NBLocalization.text("\"%1$@\" in %2$@"), searchQuery, baseName)
+        } else if let feedId, riverId == "starred:highlights" {
+            return String(format: NBLocalization.text("Saved Stories — %@"), NBLocalization.text("Highlights"))
         } else if let feedId, riverId.hasPrefix("starred:") {
             return String(format: NBLocalization.text("Saved Stories — %@"), feedId.deletingPrefix("saved:"))
         } else if baseName == "global" {
@@ -150,7 +152,9 @@ import Foundation
     }
     
     var image: UIImage? {
-        if riverId.hasPrefix("starred:") {
+        if riverId == "starred:highlights" {
+            return UIImage(named: "highlights")
+        } else if riverId.hasPrefix("starred:") {
             return UIImage(named: "tag")
         } else if riverId == "river:global" {
             return UIImage(named: "global-shares")

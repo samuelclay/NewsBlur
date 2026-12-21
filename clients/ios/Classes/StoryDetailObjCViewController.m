@@ -262,11 +262,15 @@
                 [self continueTapAtPoint:pt];
                 return;
             }
-            // Listen/ListenStoryBridge.swift jumps playback to a tapped paragraph of the story being read aloud.
-            [(StoryDetailViewController *)self listenHandleTapAt:pt completion:^(BOOL handled) {
-                if (!handled && generation == self.storyLoadGeneration && self.appDelegate.storyPagesViewController.currentPage == self) {
-                    [self continueTapAtPoint:pt];
-                }
+            // StoryDetailViewController.swift offers Remove Highlight when tapping a highlighted passage.
+            [(StoryDetailViewController *)self handleHighlightTapAt:pt completion:^(BOOL highlightHandled) {
+                if (highlightHandled || generation != self.storyLoadGeneration || self.appDelegate.storyPagesViewController.currentPage != self) return;
+                // Listen/ListenStoryBridge.swift jumps playback to a tapped paragraph of the story being read aloud.
+                [(StoryDetailViewController *)self listenHandleTapAt:pt completion:^(BOOL handled) {
+                    if (!handled && generation == self.storyLoadGeneration && self.appDelegate.storyPagesViewController.currentPage == self) {
+                        [self continueTapAtPoint:pt];
+                    }
+                }];
             }];
         }];
     }
@@ -3354,6 +3358,7 @@
     [self revealCurrentStory];
     [self changeWebViewWidth];
     [self scrollToLastPosition:YES];
+    [self applyStoryHighlights];
     [self applyClassifierHighlights];
     if ([self isKindOfClass:StoryDetailViewController.class]) {
         // Listen/ListenStoryBridge.swift maps the story's paragraphs for follow-along when it's being read aloud.
@@ -3458,6 +3463,24 @@
         strongSelf.readyForPresentation = YES;
         [strongSelf.appDelegate.storyPagesViewController storyDetailReadyForPresentation:(StoryDetailViewController *)strongSelf];
     }];
+}
+
+- (void)applyStoryHighlights {
+    id rawHighlights = [self.activeStory objectForKey:@"highlights"];
+    NSMutableArray<NSString *> *highlights = [NSMutableArray array];
+    if ([rawHighlights isKindOfClass:[NSArray class]]) {
+        for (id item in rawHighlights) {
+            if ([item isKindOfClass:[NSString class]] && [(NSString *)item length] > 0) {
+                [highlights addObject:item];
+            }
+        }
+    }
+
+    NSData *jsonData = [NSJSONSerialization dataWithJSONObject:highlights options:0 error:nil];
+    if (!jsonData) return;
+    NSString *jsonString = [[NSString alloc] initWithData:jsonData encoding:NSUTF8StringEncoding];
+    NSString *js = [NSString stringWithFormat:@"applyStoryHighlights(%@)", jsonString];
+    [self.webView evaluateJavaScript:js completionHandler:nil];
 }
 
 - (void)applyClassifierHighlights {
@@ -4202,6 +4225,7 @@
 
     [self.webView evaluateJavaScript:jsString completionHandler:^(id result, NSError *error) {
         [self.webView evaluateJavaScript:@"if (typeof attachFastClick === 'function') { attachFastClick(); } newsblurRefreshStoryMotion();" completionHandler:nil];
+        [self applyStoryHighlights];
         [self applyClassifierHighlights];
     }];
 }

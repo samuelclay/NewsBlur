@@ -1767,3 +1767,79 @@ final class Test_StoryScoreAIPriority: XCTestCase {
         XCTAssertEqual(score(["feed": 1]), 1)
     }
 }
+
+@MainActor final class Test_HighlightsSection: XCTestCase {
+    func test_updateStarredStoryCounts_pinsHighlightsFirstAndSkipsZeroCount() {
+        let app = NewsBlurAppDelegate()
+        app.dictUnreadCounts = NSMutableDictionary()
+
+        let results: [AnyHashable: Any] = [
+            "starred_count": 5,
+            "starred_counts": [
+                ["tag": "AAA", "count": 3, "is_highlights": false, "feed_id": NSNull()],
+                ["tag": NSNull(), "count": 2, "is_highlights": true, "feed_id": NSNull()],
+                ["tag": "zebra", "count": 1, "is_highlights": false, "feed_id": NSNull()],
+            ],
+        ]
+
+        let savedStories = app.updateStarredStoryCounts(results) as? [String] ?? []
+        XCTAssertEqual(savedStories, ["saved:highlights", "saved:AAA", "saved:zebra"])
+
+        let highlightsDict = app.dictSavedStoryTags["saved:highlights"] as? [String: Any]
+        XCTAssertEqual(highlightsDict?["is_highlights"] as? Bool, true)
+        XCTAssertEqual(highlightsDict?["ps"] as? Int, 2)
+
+        // Zero-count highlights row must not appear under Saved Stories.
+        let emptyHighlightsResults: [AnyHashable: Any] = [
+            "starred_count": 3,
+            "starred_counts": [
+                ["tag": "AAA", "count": 3, "is_highlights": false, "feed_id": NSNull()],
+                ["tag": NSNull(), "count": 0, "is_highlights": true, "feed_id": NSNull()],
+            ],
+        ]
+        let savedWithoutHighlights = app.updateStarredStoryCounts(emptyHighlightsResults) as? [String] ?? []
+        XCTAssertEqual(savedWithoutHighlights, ["saved:AAA"])
+        XCTAssertNil(app.dictSavedStoryTags["saved:highlights"])
+    }
+
+    func test_userTagsPicker_excludesHighlightsRow() throws {
+        let app = NewsBlurAppDelegate()
+        app.dictUnreadCounts = NSMutableDictionary()
+        _ = app.updateStarredStoryCounts([
+            "starred_count": 4,
+            "starred_counts": [
+                ["tag": NSNull(), "count": 2, "is_highlights": true, "feed_id": NSNull()],
+                ["tag": "design", "count": 2, "is_highlights": false, "feed_id": NSNull()],
+            ],
+        ])
+        app.activeStory = ["story_hash": "1:a", "user_tags": []]
+
+        let pickerClass = try XCTUnwrap(NSClassFromString("UserTagsViewController") as? NSObject.Type)
+        let picker = pickerClass.init()
+        picker.setValue(app, forKey: "appDelegate")
+        let selector = NSSelectorFromString("arrayUserTagsNotInStory")
+        let tags = picker.perform(selector)?.takeUnretainedValue() as? [String] ?? []
+        XCTAssertEqual(tags, ["design"])
+    }
+
+    func test_highlightsFeedRequestURL_passesHighlightsTrue() {
+        let app = NewsBlurAppDelegate()
+        let collection = StoriesCollection()
+        collection.appDelegate = app
+        collection.isSavedView = true
+        collection.isHighlightsView = true
+        collection.activeFolder = "saved_stories"
+
+        let detail = FeedDetailViewController()
+        detail.appDelegate = app
+        detail.storiesCollection = collection
+
+        let selector = NSSelectorFromString("feedRequestURLForPage:")
+        typealias FeedRequestURL = @convention(c) (AnyObject, Selector, Int32) -> NSString?
+        let buildURL = unsafeBitCast(detail.method(for: selector), to: FeedRequestURL.self)
+        let url = (buildURL(detail, selector, 1) as String?) ?? ""
+        XCTAssertTrue(url.contains("/reader/starred_stories/"), "Unexpected URL: \(url)")
+        XCTAssertTrue(url.contains("highlights=true"), "Expected highlights=true in \(url)")
+        XCTAssertFalse(url.contains("tag="), "Highlights URL must not pass tag=: \(url)")
+    }
+}
