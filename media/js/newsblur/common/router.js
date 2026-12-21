@@ -137,7 +137,7 @@ NEWSBLUR.Router = Backbone.Router.extend({
         var options = {
             router: true
         };
-        if (tag == '-highlights' || tag == '_highlights') {
+        if (tag == '-highlights') {
             options.highlights = true;
         } else {
             options.tag = tag;
