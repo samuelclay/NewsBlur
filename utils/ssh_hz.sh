@@ -60,6 +60,18 @@ if [ -z "$HOST" ]; then
     exit 1
 fi
 
+# A host's line in hetzner.ini can set ansible_user for a server that has no nb account.
+SSH_USER=$(awk -v host="$ALIAS" '$1 == host {
+    for (i = 2; i <= NF && $i !~ /^[#;]/; i++) {
+        if ($i ~ /^ansible_user=[a-z_][a-z0-9_-]*$/) {
+            sub(/^ansible_user=/, "", $i)
+            print $i
+            exit
+        }
+    }
+}' "$INI_FILE")
+SSH_USER=${SSH_USER:-nb}
+
 # SSH into the host
 if [ "$NONINTERACTIVE" = true ]; then
     # Non-interactive mode with command
@@ -67,8 +79,13 @@ if [ "$NONINTERACTIVE" = true ]; then
         echo "Error: Command required in non-interactive mode"
         exit 1
     fi
-    ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -i /srv/secrets-newsblur/keys/docker.key "nb@$HOST" "$COMMAND"
+    host_options=(-o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null)
+    # Root logins save the host key to ~/.ssh/known_hosts on first use and refuse a changed one.
+    if [ "$SSH_USER" = root ]; then
+        host_options=(-o StrictHostKeyChecking=accept-new -o IdentitiesOnly=yes)
+    fi
+    ssh "${host_options[@]}" -o LogLevel=ERROR -i /srv/secrets-newsblur/keys/docker.key "$SSH_USER@$HOST" "$COMMAND"
 else
     # Interactive mode
-    ssh -i /srv/secrets-newsblur/keys/docker.key "nb@$HOST"
+    ssh -i /srv/secrets-newsblur/keys/docker.key "$SSH_USER@$HOST"
 fi
