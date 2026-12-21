@@ -17,11 +17,11 @@ import UIKit
 
     func test_extractQuoteAndCommentPrefersStructuredQuoteAndStripsLeadingBlockquote() {
         let parts = StoryShareQuoteHelper.extractQuoteAndComment(
-            sharedQuote: "Structured &amp; clean &quot;quote&quot;",
+            sharedQuote: "  Use Vec<String>, wrap in <div> & keep &lt;div&gt; literal  ",
             commentQuote: nil,
             rawComments: "<blockquote>Old &amp; stale quote</blockquote>\nMy thoughts &lt;here&gt; &amp; &#39;now&#39;."
         )
-        XCTAssertEqual(parts.quote, "Structured & clean \"quote\"")
+        XCTAssertEqual(parts.quote, "Use Vec<String>, wrap in <div> & keep &lt;div&gt; literal")
         XCTAssertEqual(parts.comment, "My thoughts <here> & 'now'.")
         XCTAssertTrue(parts.hasQuote)
         XCTAssertTrue(parts.hasComment)
@@ -61,11 +61,11 @@ import UIKit
             "shared_comments": "<blockquote>Story level quote</blockquote>\nStory comment",
         ]
         let comment: [AnyHashable: Any] = [
-            "quote": "Comment level &amp; quote",
-            "comments": "<blockquote>Comment level &amp; quote</blockquote>\nEdited body",
+            "quote": "Comment level <code> & quote",
+            "comments": "<blockquote>Comment level &lt;code&gt; &amp; quote</blockquote>\nEdited body",
         ]
         let parts = StoryShareQuoteHelper.extractQuoteAndComment(story: story, comment: comment)
-        XCTAssertEqual(parts.quote, "Comment level & quote")
+        XCTAssertEqual(parts.quote, "Comment level <code> & quote")
         XCTAssertEqual(parts.comment, "Edited body")
     }
 
@@ -223,18 +223,18 @@ import UIKit
     func test_editSharePreservesExistingQuoteInCardAndLoadsOnlyCommentBody() {
         let (app, share) = makeFixture(highlights: [])
         app.activeStory["shared"] = true
-        app.activeStory["shared_quote"] = "Quoted &amp; saved"
-        app.activeStory["shared_comments"] = "<blockquote>Quoted &amp; saved</blockquote>\nMy actual comment"
+        app.activeStory["shared_quote"] = "Quoted <saved> & kept"
+        app.activeStory["shared_comments"] = "<blockquote>Quoted &lt;saved&gt; &amp; kept</blockquote>\nMy actual comment"
         app.activeComment = [
             "user_id": 42,
-            "quote": "Quoted &amp; saved",
-            "comments": "<blockquote>Quoted &amp; saved</blockquote>\nMy actual comment",
+            "quote": "Quoted <saved> & kept",
+            "comments": "<blockquote>Quoted &lt;saved&gt; &amp; kept</blockquote>\nMy actual comment",
         ]
 
         share.setSiteInfo("edit-share", setUserId: nil, setUsername: nil, setReplyId: nil)
 
         XCTAssertEqual(share.headerLabel.text, "Edit share")
-        XCTAssertEqual(share.quotedText, "Quoted & saved")
+        XCTAssertEqual(share.quotedText, "Quoted <saved> & kept")
         XCTAssertTrue(share.hasVisibleQuoteCard)
         XCTAssertEqual(share.commentField.text, "My actual comment")
         XCTAssertEqual(share.inlineSubmitButton.title(for: .normal), "Update")

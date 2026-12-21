@@ -185,8 +185,11 @@ final class StoryShareQuoteHelper: NSObject {
             }
         }
 
-        let cleanedCommentQuote = stripHTML(commentQuote)
-        let cleanedSharedQuote = stripHTML(sharedQuote)
+        // StoryShareQuoteHelper.swift: structured `comment["quote"]` and `shared_quote` are stored
+        // and returned as plain text (never HTML), so trim without stripping tags or decoding
+        // entities; only the legacy `<blockquote>` fallback in `rawComments` is HTML.
+        let cleanedCommentQuote = (commentQuote ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanedSharedQuote = (sharedQuote ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
 
         let resolvedQuote: String
         if !cleanedCommentQuote.isEmpty {
