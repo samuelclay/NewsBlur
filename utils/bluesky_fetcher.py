@@ -2,16 +2,19 @@
 
 Bluesky's built-in RSS feeds (bsky.app/profile/X/rss) are text-only with no
 images, video thumbnails, or titles. This module enriches parsed RSS entries
-with image/video data from the unauthenticated AT Protocol API.
+with media and quoted posts from the unauthenticated AT Protocol API.
 """
 
 import re
+from html import escape, unescape
 
 import requests
 
 from utils import log as logging
 
 BLUESKY_FEED_RE = re.compile(r"https?://bsky\.app/profile/([^/]+)/rss")
+POST_URI_RE = re.compile(r"at://(did:[\w.:%-]+)/app\.bsky\.feed\.post/([\w:~-]+)")
+EMBED_PLACEHOLDER = "[contains quote post or other embedded content]"
 BSKY_API_BASE = "https://public.api.bsky.app/xrpc"
 TITLE_MAX_LENGTH = 80
 
@@ -39,26 +42,30 @@ def fetch_bluesky_api_posts(actor, limit=30):
         return []
 
 
-def build_embed_html(post_data):
-    """Build HTML for embedded images/video from a Bluesky API post."""
-    embed = post_data.get("embed")
-    if not embed:
-        return ""
+def embed_url(url):
+    if isinstance(url, str) and url.startswith(("https://", "http://")):
+        return escape(url)
+    return ""
 
+
+def build_media_html(embed, *, link_cards=False):
+    """Render only the media, even if the quoted post itself quotes another post."""
+    if embed.get("$type") == "app.bsky.embed.recordWithMedia#view":
+        embed = embed.get("media") or {}
     embed_type = embed.get("$type", "")
     html_parts = []
 
-    if "images" in embed_type:
-        for image in embed.get("images", []):
-            fullsize = image.get("fullsize", "")
-            alt = image.get("alt", "")
+    if embed_type == "app.bsky.embed.images#view":
+        for image in embed.get("images") or []:
+            fullsize = embed_url(image.get("fullsize"))
+            alt = escape(image.get("alt") or "")
             if fullsize:
                 html_parts.append(f'<img src="{fullsize}" alt="{alt}" />')
 
-    elif "video" in embed_type:
-        thumbnail = embed.get("thumbnail", "")
+    elif embed_type == "app.bsky.embed.video#view":
+        thumbnail = embed_url(embed.get("thumbnail"))
         if thumbnail:
-            playlist = embed.get("playlist", "")
+            playlist = embed_url(embed.get("playlist"))
             html_parts.append(f'<img src="{thumbnail}" />')
             if playlist:
                 html_parts.append(
@@ -67,23 +74,52 @@ def build_embed_html(post_data):
                     f"</video>"
                 )
 
-    elif "external" in embed_type:
-        external = embed.get("external", {})
-        thumb = external.get("thumb", "")
+    elif embed_type == "app.bsky.embed.external#view":
+        external = embed.get("external") or {}
+        thumb = embed_url(external.get("thumb"))
+        url = embed_url(external.get("uri")) if link_cards else ""
+        title = escape(external.get("title") or "")
         if thumb:
-            html_parts.append(f'<img src="{thumb}" />')
-
-    elif "record" in embed_type and "media" in embed_type:
-        media = embed.get("media", {})
-        media_type = media.get("$type", "")
-        if "images" in media_type:
-            for image in media.get("images", []):
-                fullsize = image.get("fullsize", "")
-                alt = image.get("alt", "")
-                if fullsize:
-                    html_parts.append(f'<img src="{fullsize}" alt="{alt}" />')
+            image = f'<img src="{thumb}" alt="{title}" />'
+            html_parts.append(f'<a href="{url}">{image}</a>' if url else image)
+        elif url:
+            html_parts.append(f'<a href="{url}">{title or url}</a>')
 
     return "<br><br>".join(html_parts)
+
+
+def build_quote_html(embed):
+    """Render a public post from the author feed's inline record."""
+    if embed.get("$type") == "app.bsky.embed.recordWithMedia#view":
+        embed = embed.get("record") or {}
+    elif embed.get("$type") != "app.bsky.embed.record#view":
+        return ""
+
+    record = embed.get("record") or {}
+    if record.get("$type") != "app.bsky.embed.record#viewRecord":
+        return ""
+    value = record.get("value") or {}
+    author = record.get("author") or {}
+    handle = author.get("handle")
+    match = POST_URI_RE.fullmatch(record.get("uri") or "")
+    if not match or not handle or value.get("$type") != "app.bsky.feed.post":
+        return ""
+    self_labels = (value.get("labels") or {}).get("values") or []
+    labels = (record.get("labels") or []) + (author.get("labels") or []) + self_labels
+    active_labels = {label.get("val") for label in labels if not label.get("neg")}
+    if active_labels & {"!hide", "!warn", "!no-unauthenticated"}:
+        return ""
+
+    parts = [escape((value.get("text") or "").strip()).replace("\n", "<br>")]
+    if active_labels.isdisjoint({"porn", "sexual", "nudity", "graphic-media"}):
+        parts.extend(build_media_html(media, link_cards=True) for media in record.get("embeds") or [])
+    content = "<br><br>".join(filter(None, parts))
+    if not content:
+        return ""
+
+    did, post_id = match.groups()
+    url = f"https://bsky.app/profile/{did}/post/{post_id}"
+    return f'<blockquote><a href="{url}">@{escape(handle)}</a><br>{content}</blockquote>'
 
 
 def extract_title_from_text(text):
@@ -98,7 +134,7 @@ def extract_title_from_text(text):
 
 
 def enrich_bluesky_entries(feed_address, entries):
-    """Enrich feedparser entries with Bluesky API data (images, titles).
+    """Enrich feedparser entries with Bluesky API data (media, quotes, titles).
 
     Modifies entries in-place. Each entry's guid contains the AT URI
     which maps to the API response's post.uri field.
@@ -111,7 +147,6 @@ def enrich_bluesky_entries(feed_address, entries):
     if not api_posts:
         return
 
-    # Build mapping from AT URI to API post data
     post_map = {}
     for item in api_posts:
         post = item.get("post", {})
@@ -126,24 +161,39 @@ def enrich_bluesky_entries(feed_address, entries):
         if not post:
             continue
 
-        record = post.get("record", {})
-        text = record.get("text", "")
+        record = post.get("record") or {}
+        text = record.get("text") or ""
 
-        # Set title from first line of text if no title exists
         if not entry.get("title"):
             entry["title"] = extract_title_from_text(text)
 
-        # Build image/video HTML from embed data
-        embed_html = build_embed_html(post)
-        if embed_html:
-            existing = entry.get("summary", "") or ""
-            entry["summary"] = embed_html + "<br><br>" + existing if existing else embed_html
-            if "summary_detail" in entry:
-                entry["summary_detail"]["value"] = entry["summary"]
-                entry["summary_detail"]["type"] = "text/html"
-            enriched_count += 1
+        embed = post.get("embed") or {}
+        try:
+            quote = build_quote_html(embed)
+            media = build_media_html(embed, link_cards=bool(quote))
+        except (AttributeError, TypeError):
+            logging.debug(f"   ---> ~FRBluesky: invalid embed for {at_uri}")
+            continue
+        if not media and not quote:
+            continue
+
+        existing = entry.get("summary") or ""
+        if quote:
+            commentary = text
+            # In bluesky_fetcher.py, prefer RSS for shortened links. Bluesky expands
+            # them there and feedparser already escaped the query separators.
+            if "text" not in record or (record.get("facets") and existing):
+                commentary = unescape(existing.rstrip().removesuffix(EMBED_PLACEHOLDER).rstrip())
+            commentary = escape(commentary).replace("\n", "<br>")
+            entry["summary"] = "<br><br>".join(filter(None, [commentary, media])) + quote
+        else:
+            entry["summary"] = "<br><br>".join(filter(None, [media, existing]))
+        if "summary_detail" in entry:
+            entry["summary_detail"]["value"] = entry["summary"]
+            entry["summary_detail"]["type"] = "text/html"
+        enriched_count += 1
 
     if enriched_count:
         logging.debug(
-            f"   ---> ~FBBluesky: enriched ~SB{enriched_count}~SN/{len(entries)} entries with images for {actor}"
+            f"   ---> ~FBBluesky: enriched ~SB{enriched_count}~SN/{len(entries)} entries for {actor}"
         )
