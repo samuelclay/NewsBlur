@@ -1509,8 +1509,268 @@ body.NB-dark .NB-welcome-hero-logo .NB-welcome-hero-logo-dark {
     .NB-wv-dev-phone-screen {
         height: 366px;
     }
+    .NB-wv-dev-phone.NB-dev-iphone-native {
+        width: 21.8%;
+        max-width: 206px;
+    }
     .NB-wv-dev-phone.NB-dev-iphone-native .NB-wv-dev-phone-screen {
-        height: 394px;
+        height: 412px;
+    }
+}
+
+/* Synced Hero Three-Part Interactive Animation (cache-proof Light/Dark layers + iOS push/pop/pager physics) */
+.NB-hero-stack {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+}
+
+.NB-hero-slide {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    z-index: 1;
+    pointer-events: none;
+    transform: translate3d(0, 0, 0);
+}
+
+.NB-hero-slide.NB-active {
+    opacity: 1;
+    z-index: 2;
+}
+
+.NB-hero-slide.NB-hero-animating {
+    will-change: transform, opacity;
+}
+
+.NB-hero-slide.NB-hero-fade-in {
+    z-index: 3;
+    opacity: 0;
+    transition: opacity 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.NB-hero-slide.NB-hero-fade-in.NB-hero-go {
+    opacity: 1;
+}
+
+.NB-hero-slide.NB-hero-push-in {
+    z-index: 3;
+    opacity: 1;
+    transform: translate3d(100%, 0, 0);
+    box-shadow: -10px 0 24px rgba(0, 0, 0, 0.22);
+    transition: transform 0.44s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.NB-hero-slide.NB-hero-push-in.NB-hero-go {
+    transform: translate3d(0, 0, 0);
+}
+
+.NB-hero-slide.NB-hero-push-out {
+    z-index: 2;
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    filter: brightness(1);
+    transition: transform 0.44s cubic-bezier(0.22, 1, 0.36, 1), filter 0.44s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.NB-hero-slide.NB-hero-push-out.NB-hero-go {
+    transform: translate3d(-26%, 0, 0);
+    filter: brightness(0.9);
+}
+
+.NB-hero-slide.NB-hero-pop-in {
+    z-index: 2;
+    opacity: 1;
+    transform: translate3d(-26%, 0, 0);
+    filter: brightness(0.9);
+    transition: transform 0.44s cubic-bezier(0.22, 1, 0.36, 1), filter 0.44s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.NB-hero-slide.NB-hero-pop-in.NB-hero-go {
+    transform: translate3d(0, 0, 0);
+    filter: brightness(1);
+}
+
+.NB-hero-slide.NB-hero-pop-out {
+    z-index: 3;
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    box-shadow: -10px 0 24px rgba(0, 0, 0, 0.22);
+    transition: transform 0.44s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.NB-hero-slide.NB-hero-pop-out.NB-hero-go {
+    transform: translate3d(100%, 0, 0);
+}
+
+.NB-hero-slide.NB-hero-pager-in {
+    z-index: 3;
+    opacity: 1;
+    transform: translate3d(100%, 0, 0);
+    box-shadow: -4px 0 14px rgba(0, 0, 0, 0.14);
+    transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.NB-hero-slide.NB-hero-pager-in.NB-hero-go {
+    transform: translate3d(0, 0, 0);
+}
+
+.NB-hero-slide.NB-hero-pager-out {
+    z-index: 2;
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.NB-hero-slide.NB-hero-pager-out.NB-hero-go {
+    transform: translate3d(-100%, 0, 0);
+}
+
+.NB-hero-img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    pointer-events: none;
+    user-select: none;
+}
+
+.NB-dev-macbook-viewport .NB-hero-img {
+    object-position: left top;
+}
+
+.NB-dev-iphone-viewport .NB-hero-img {
+    object-position: center top;
+}
+
+.NB-hero-img-dark {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body.NB-dark .NB-hero-img-dark {
+    opacity: 1;
+}
+
+/* Subtle row highlight + concentric fingertip tap ripple synced across both devices */
+.NB-hero-tap-highlight {
+    position: absolute;
+    z-index: 4;
+    pointer-events: none;
+    border-radius: 5px;
+    background: rgba(217, 166, 33, 0.22);
+    box-shadow: inset 0 0 0 1px rgba(196, 142, 16, 0.48);
+    opacity: 0;
+    transition: opacity 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body.NB-dark .NB-hero-tap-highlight {
+    background: rgba(244, 198, 72, 0.24);
+    box-shadow: inset 0 0 0 1px rgba(244, 198, 72, 0.56);
+}
+
+.NB-hero-tap-highlight.NB-on {
+    opacity: 1;
+}
+
+.NB-hero-tap-ripple {
+    position: absolute;
+    z-index: 4;
+    width: 24px;
+    height: 24px;
+    margin-left: -12px;
+    margin-top: -12px;
+    pointer-events: none;
+    opacity: 0;
+}
+
+.NB-hero-tap-dot {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 10px;
+    height: 10px;
+    margin-left: -5px;
+    margin-top: -5px;
+    border-radius: 50%;
+    background: rgba(217, 158, 18, 0.92);
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9), 0 2px 6px rgba(0, 0, 0, 0.25);
+    transform: scale(0.4);
+    opacity: 0;
+}
+
+.NB-hero-tap-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 2px solid rgba(217, 158, 18, 0.88);
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.45);
+    transform: scale(0.35);
+    opacity: 0;
+}
+
+body.NB-dark .NB-hero-tap-dot {
+    background: rgba(248, 206, 86, 0.95);
+    box-shadow: 0 0 0 2px rgba(22, 26, 28, 0.85), 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+body.NB-dark .NB-hero-tap-ring {
+    border-color: rgba(248, 206, 86, 0.9);
+    box-shadow: 0 0 0 1px rgba(22, 26, 28, 0.55);
+}
+
+@media (max-width: 768px) {
+    .NB-hero-tap-ripple {
+        width: 18px;
+        height: 18px;
+        margin-left: -9px;
+        margin-top: -9px;
+    }
+    .NB-hero-tap-dot {
+        width: 7px;
+        height: 7px;
+        margin-left: -3.5px;
+        margin-top: -3.5px;
+    }
+}
+
+.NB-hero-tap-ripple.NB-pulse {
+    opacity: 1;
+}
+
+.NB-hero-tap-ripple.NB-pulse .NB-hero-tap-dot {
+    animation: nb-hero-dot 0.46s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.NB-hero-tap-ripple.NB-pulse .NB-hero-tap-ring {
+    animation: nb-hero-ring 0.52s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes nb-hero-dot {
+    0%   { opacity: 0; transform: scale(0.45); }
+    24%  { opacity: 1; transform: scale(1); }
+    52%  { opacity: 1; transform: scale(0.84); }
+    100% { opacity: 0; transform: scale(0.95); }
+}
+
+@keyframes nb-hero-ring {
+    0%   { opacity: 0.9; transform: scale(0.35); }
+    100% { opacity: 0; transform: scale(2.1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .NB-hero-img-dark,
+    .NB-hero-slide,
+    .NB-hero-tap-highlight {
+        transition: none !important;
+    }
+    .NB-hero-tap-ripple {
+        display: none !important;
     }
 }
 

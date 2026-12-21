@@ -17,9 +17,9 @@
             </div>
         </div>
 
-        <div class="NB-wv-hero-devices NB-wv-shot-glow">
+        <div class="NB-wv-hero-devices NB-wv-shot-glow" data-hero-anim>
             {# Realistic MacBook Display ("just the screen") + macOS Menu Bar + Safari Chrome #}
-            <div class="NB-dev-macbook NB-wv-dev-laptop" data-wv-zoom="{{ MEDIA_URL }}img/welcome/hero-web-light.webp" data-wv-zoom-title="NewsBlur Web App" role="button" tabindex="0" aria-label="{% trans "Zoom NewsBlur desktop web screenshot" %}">
+            <div class="NB-dev-macbook NB-wv-dev-laptop" data-wv-zoom="{{ MEDIA_URL }}img/welcome/hero/web-feeds-light.webp" data-wv-zoom-dark="{{ MEDIA_URL }}img/welcome/hero/web-feeds-dark.webp" data-wv-zoom-title="NewsBlur Web App" role="button" tabindex="0" aria-label="{% trans "Zoom NewsBlur desktop web screenshot" %}">
                 <div class="NB-dev-macbook-bezel">
                     <div class="NB-dev-macbook-display">
                         <div class="NB-macos-menubar" aria-hidden="true">
@@ -64,15 +64,49 @@
                                 <svg viewBox="0 0 14 14" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M7 2.5v9M2.5 7h9"/></svg>
                             </div>
                         </div>
-                        <div class="NB-dev-macbook-viewport NB-wv-dev-laptop-screen NB-themed-fill">
-                            <img src="{{ MEDIA_URL }}img/welcome/hero-web-light.webp" alt="{% trans "NewsBlur desktop web reader showing Blogs in Lead + Stream and Cards style" %}" width="1500" height="1115" />
+                        <div class="NB-dev-macbook-viewport NB-wv-dev-laptop-screen" data-hero-stage="web" data-nat-w="1500" data-nat-h="1115" data-align="left">
+                            <div class="NB-hero-stack">
+                                <div class="NB-hero-slide NB-active" data-hero-slide="feeds">
+                                    <img class="NB-hero-img NB-hero-img-light" src="{{ MEDIA_URL }}img/welcome/hero/web-feeds-light.webp" alt="{% trans "NewsBlur desktop web reader showing feed list and All Site Stories grid" %}" width="1500" height="1115" decoding="async" />
+                                    <img class="NB-hero-img NB-hero-img-dark" src="{{ MEDIA_URL }}img/welcome/hero/web-feeds-dark.webp" alt="" aria-hidden="true" width="1500" height="1115" decoding="async" />
+                                </div>
+                                <div class="NB-hero-slide" data-hero-slide="blogs-list">
+                                    <img class="NB-hero-img NB-hero-img-light" data-hero-src="{{ MEDIA_URL }}img/welcome/hero/web-blogs-list-light.webp" alt="{% trans "NewsBlur desktop web reader showing Blogs in Lead + Stream style" %}" width="1500" height="1115" decoding="async" />
+                                    <img class="NB-hero-img NB-hero-img-dark" data-hero-src="{{ MEDIA_URL }}img/welcome/hero/web-blogs-list-dark.webp" alt="" aria-hidden="true" width="1500" height="1115" decoding="async" />
+                                </div>
+                                <div class="NB-hero-slide" data-hero-slide="blogs-s1">
+                                    <img class="NB-hero-img NB-hero-img-light" data-hero-src="{{ MEDIA_URL }}img/welcome/hero/web-blogs-s1-light.webp" alt="{% trans "NewsBlur desktop web split view reading Colossal Prism-Like Pavilion story" %}" width="1500" height="1115" decoding="async" />
+                                    <img class="NB-hero-img NB-hero-img-dark" data-hero-src="{{ MEDIA_URL }}img/welcome/hero/web-blogs-s1-dark.webp" alt="" aria-hidden="true" width="1500" height="1115" decoding="async" />
+                                </div>
+                                <div class="NB-hero-slide" data-hero-slide="blogs-s2">
+                                    <img class="NB-hero-img NB-hero-img-light" data-hero-src="{{ MEDIA_URL }}img/welcome/hero/web-blogs-s2-light.webp" alt="{% trans "NewsBlur desktop web split view reading Wilson Bentley snowflake photos story" %}" width="1500" height="1115" decoding="async" />
+                                    <img class="NB-hero-img NB-hero-img-dark" data-hero-src="{{ MEDIA_URL }}img/welcome/hero/web-blogs-s2-dark.webp" alt="" aria-hidden="true" width="1500" height="1115" decoding="async" />
+                                </div>
+                                <div class="NB-hero-slide" data-hero-slide="art-list">
+                                    <img class="NB-hero-img NB-hero-img-light" data-hero-src="{{ MEDIA_URL }}img/welcome/hero/web-art-list-light.webp" alt="{% trans "NewsBlur desktop web reader showing Photoblogs in Cover Story style" %}" width="1500" height="1115" decoding="async" />
+                                    <img class="NB-hero-img NB-hero-img-dark" data-hero-src="{{ MEDIA_URL }}img/welcome/hero/web-art-list-dark.webp" alt="" aria-hidden="true" width="1500" height="1115" decoding="async" />
+                                </div>
+                                <div class="NB-hero-slide" data-hero-slide="art-s1">
+                                    <img class="NB-hero-img NB-hero-img-light" data-hero-src="{{ MEDIA_URL }}img/welcome/hero/web-art-s1-light.webp" alt="{% trans "NewsBlur desktop web split view reading Kento IIDA illustration story" %}" width="1500" height="1115" decoding="async" />
+                                    <img class="NB-hero-img NB-hero-img-dark" data-hero-src="{{ MEDIA_URL }}img/welcome/hero/web-art-s1-dark.webp" alt="" aria-hidden="true" width="1500" height="1115" decoding="async" />
+                                </div>
+                                <div class="NB-hero-slide" data-hero-slide="art-s2">
+                                    <img class="NB-hero-img NB-hero-img-light" data-hero-src="{{ MEDIA_URL }}img/welcome/hero/web-art-s2-light.webp" alt="{% trans "NewsBlur desktop web split view reading Raija Jokinen flax figures story" %}" width="1500" height="1115" decoding="async" />
+                                    <img class="NB-hero-img NB-hero-img-dark" data-hero-src="{{ MEDIA_URL }}img/welcome/hero/web-art-s2-dark.webp" alt="" aria-hidden="true" width="1500" height="1115" decoding="async" />
+                                </div>
+                            </div>
+                            <div class="NB-hero-tap-highlight" data-hero-highlight aria-hidden="true"></div>
+                            <div class="NB-hero-tap-ripple" data-hero-ripple aria-hidden="true">
+                                <span class="NB-hero-tap-ring"></span>
+                                <span class="NB-hero-tap-dot"></span>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            {# Modern iPhone Titanium Frame + Native iOS 27 Screenshot (includes native 9:41 status bar + Dynamic Island overlay) #}
-            <div class="NB-dev-iphone NB-wv-dev-phone NB-dev-iphone-native" data-wv-zoom="{{ MEDIA_URL }}img/welcome/hero-ios-light.webp" data-wv-zoom-title="NewsBlur for iPhone" role="button" tabindex="0" aria-label="{% trans "Zoom NewsBlur iPhone screenshot" %}">
+            {# Modern iPhone Titanium Frame + Native iOS 27 Screenshot Stack (includes native 9:41 status bar + Dynamic Island overlay) #}
+            <div class="NB-dev-iphone NB-wv-dev-phone NB-dev-iphone-native" data-wv-zoom="{{ MEDIA_URL }}img/welcome/hero/ios-feeds-light.webp" data-wv-zoom-dark="{{ MEDIA_URL }}img/welcome/hero/ios-feeds-dark.webp" data-wv-zoom-title="NewsBlur for iPhone" role="button" tabindex="0" aria-label="{% trans "Zoom NewsBlur iPhone screenshot" %}">
                 <span class="NB-iphone-side-btn NB-iphone-btn-action" aria-hidden="true"></span>
                 <span class="NB-iphone-side-btn NB-iphone-btn-vol-up" aria-hidden="true"></span>
                 <span class="NB-iphone-side-btn NB-iphone-btn-vol-down" aria-hidden="true"></span>
@@ -80,8 +114,42 @@
                 <div class="NB-dev-iphone-bezel">
                     <div class="NB-dev-iphone-display">
                         <span class="NB-iphone-island NB-iphone-island-overlay" aria-hidden="true"><span class="NB-iphone-island-lens"></span></span>
-                        <div class="NB-dev-iphone-viewport NB-wv-dev-phone-screen NB-themed-fill">
-                            <img src="{{ MEDIA_URL }}img/welcome/hero-ios-light.webp" alt="{% trans "NewsBlur iPhone app showing Art stories in Tinted cards style" %}" width="720" height="1566" />
+                        <div class="NB-dev-iphone-viewport NB-wv-dev-phone-screen" data-hero-stage="ios" data-nat-w="720" data-nat-h="1566" data-align="center">
+                            <div class="NB-hero-stack">
+                                <div class="NB-hero-slide NB-active" data-hero-slide="feeds">
+                                    <img class="NB-hero-img NB-hero-img-light" src="{{ MEDIA_URL }}img/welcome/hero/ios-feeds-light.webp" alt="{% trans "NewsBlur iPhone app showing feed list" %}" width="720" height="1566" decoding="async" />
+                                    <img class="NB-hero-img NB-hero-img-dark" src="{{ MEDIA_URL }}img/welcome/hero/ios-feeds-dark.webp" alt="" aria-hidden="true" width="720" height="1566" decoding="async" />
+                                </div>
+                                <div class="NB-hero-slide" data-hero-slide="blogs-list">
+                                    <img class="NB-hero-img NB-hero-img-light" data-hero-src="{{ MEDIA_URL }}img/welcome/hero/ios-blogs-list-light.webp" alt="{% trans "NewsBlur iPhone app showing Blogs story list" %}" width="720" height="1566" decoding="async" />
+                                    <img class="NB-hero-img NB-hero-img-dark" data-hero-src="{{ MEDIA_URL }}img/welcome/hero/ios-blogs-list-dark.webp" alt="" aria-hidden="true" width="720" height="1566" decoding="async" />
+                                </div>
+                                <div class="NB-hero-slide" data-hero-slide="blogs-s1">
+                                    <img class="NB-hero-img NB-hero-img-light" data-hero-src="{{ MEDIA_URL }}img/welcome/hero/ios-blogs-s1-light.webp" alt="{% trans "NewsBlur iPhone app reading sea urchins story" %}" width="720" height="1566" decoding="async" />
+                                    <img class="NB-hero-img NB-hero-img-dark" data-hero-src="{{ MEDIA_URL }}img/welcome/hero/ios-blogs-s1-dark.webp" alt="" aria-hidden="true" width="720" height="1566" decoding="async" />
+                                </div>
+                                <div class="NB-hero-slide" data-hero-slide="blogs-s2">
+                                    <img class="NB-hero-img NB-hero-img-light" data-hero-src="{{ MEDIA_URL }}img/welcome/hero/ios-blogs-s2-light.webp" alt="{% trans "NewsBlur iPhone app reading Saluki pup story" %}" width="720" height="1566" decoding="async" />
+                                    <img class="NB-hero-img NB-hero-img-dark" data-hero-src="{{ MEDIA_URL }}img/welcome/hero/ios-blogs-s2-dark.webp" alt="" aria-hidden="true" width="720" height="1566" decoding="async" />
+                                </div>
+                                <div class="NB-hero-slide" data-hero-slide="art-list">
+                                    <img class="NB-hero-img NB-hero-img-light" data-hero-src="{{ MEDIA_URL }}img/welcome/hero/ios-art-list-light.webp" alt="{% trans "NewsBlur iPhone app showing Art stories in Tinted cards style" %}" width="720" height="1566" decoding="async" />
+                                    <img class="NB-hero-img NB-hero-img-dark" data-hero-src="{{ MEDIA_URL }}img/welcome/hero/ios-art-list-dark.webp" alt="" aria-hidden="true" width="720" height="1566" decoding="async" />
+                                </div>
+                                <div class="NB-hero-slide" data-hero-slide="art-s1">
+                                    <img class="NB-hero-img NB-hero-img-light" data-hero-src="{{ MEDIA_URL }}img/welcome/hero/ios-art-s1-light.webp" alt="{% trans "NewsBlur iPhone app reading Populous stadium architecture story" %}" width="720" height="1566" decoding="async" />
+                                    <img class="NB-hero-img NB-hero-img-dark" data-hero-src="{{ MEDIA_URL }}img/welcome/hero/ios-art-s1-dark.webp" alt="" aria-hidden="true" width="720" height="1566" decoding="async" />
+                                </div>
+                                <div class="NB-hero-slide" data-hero-slide="art-s2">
+                                    <img class="NB-hero-img NB-hero-img-light" data-hero-src="{{ MEDIA_URL }}img/welcome/hero/ios-art-s2-light.webp" alt="{% trans "NewsBlur iPhone app reading best interiors of 2026 story" %}" width="720" height="1566" decoding="async" />
+                                    <img class="NB-hero-img NB-hero-img-dark" data-hero-src="{{ MEDIA_URL }}img/welcome/hero/ios-art-s2-dark.webp" alt="" aria-hidden="true" width="720" height="1566" decoding="async" />
+                                </div>
+                            </div>
+                            <div class="NB-hero-tap-highlight" data-hero-highlight aria-hidden="true"></div>
+                            <div class="NB-hero-tap-ripple" data-hero-ripple aria-hidden="true">
+                                <span class="NB-hero-tap-ring"></span>
+                                <span class="NB-hero-tap-dot"></span>
+                            </div>
                         </div>
                     </div>
                 </div>

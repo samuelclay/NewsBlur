@@ -18,6 +18,7 @@ NEWSBLUR.Welcome = Backbone.View.extend({
         this.watch_theme_changes();
         this.init_auth_sheet();
         this.init_zoom_lightbox();
+        this.init_hero_animation();
         this.init_platform_switchers();
         this.init_style_showcase();
         this.init_pricing_controls();
@@ -129,11 +130,18 @@ NEWSBLUR.Welcome = Backbone.View.extend({
         return this.$lightbox;
     },
 
-    open_zoom_lightbox: function (src, title) {
+    open_zoom_lightbox: function (src, title, dark_src_attr) {
         if (!src) return;
-        if (document.body.classList.contains('NB-dark') && window.NB_THEMED_SCREENSHOTS) {
-            var dark_src = window.NB_THEMED_SCREENSHOTS.dark_for(src);
-            if (dark_src) src = dark_src;
+        if (document.body.classList.contains('NB-dark')) {
+            if (dark_src_attr) {
+                src = dark_src_attr;
+            } else if (window.NB_THEMED_SCREENSHOTS) {
+                var dark_src = window.NB_THEMED_SCREENSHOTS.dark_for(src);
+                if (dark_src) src = dark_src;
+            }
+        }
+        if (this.hero_anim && this.hero_anim.set_lightbox_open) {
+            this.hero_anim.set_lightbox_open(true);
         }
         var $lb = this.ensure_lightbox();
         $lb.find('.NB-wv-lightbox-img').attr({ src: src, alt: title || gettext('NewsBlur screenshot') });
@@ -146,6 +154,9 @@ NEWSBLUR.Welcome = Backbone.View.extend({
     close_zoom_lightbox: function () {
         if (!this.$lightbox || !this.$lightbox.length || this.$lightbox[0].hidden) return false;
         this.$lightbox.removeClass('NB-open');
+        if (this.hero_anim && this.hero_anim.set_lightbox_open) {
+            this.hero_anim.set_lightbox_open(false);
+        }
         var self = this;
         setTimeout(function () {
             if (self.$lightbox && !self.$lightbox.hasClass('NB-open')) {
@@ -162,11 +173,12 @@ NEWSBLUR.Welcome = Backbone.View.extend({
             e.stopPropagation();
             var $el = $(this);
             var src = $el.attr('data-wv-zoom');
+            var dark_src = $el.attr('data-wv-zoom-dark');
             if (!src) {
                 src = $el.find('img').first().attr('src');
             }
             var title = $el.attr('data-wv-zoom-title') || $el.find('img').first().attr('alt') || '';
-            self.open_zoom_lightbox(src, title);
+            self.open_zoom_lightbox(src, title, dark_src);
         });
 
         $(document).on('keydown', '[data-wv-zoom], [data-wv-zoom-self]', function (e) {
@@ -175,6 +187,413 @@ NEWSBLUR.Welcome = Backbone.View.extend({
                 $(this).trigger('click');
             }
         });
+    },
+
+    // =========================================
+    // = Synced Hero Three-Part Loop Animation =
+    // =========================================
+
+    init_hero_animation: function () {
+        var container = document.querySelector('[data-hero-anim]');
+        if (!container) return;
+
+        var web_stage = container.querySelector('[data-hero-stage="web"]');
+        var ios_stage = container.querySelector('[data-hero-stage="ios"]');
+        if (!web_stage || !ios_stage) return;
+
+        var web_wrap = container.querySelector('.NB-wv-dev-laptop');
+        var ios_wrap = container.querySelector('.NB-wv-dev-phone');
+
+        // welcome.js: 10-beat synced loop covering Feed List -> Folder -> Story 1 -> Story 2 -> Story List -> Folder 2 -> repeat.
+        // Tap coordinates are normalized (0..1) against each screenshot's native dimensions and mapped onto object-fit: cover at runtime.
+        var BEATS = [
+            {
+                web: 'feeds', ios: 'feeds', hold: 1450,
+                web_tap: { x: 0.081, y: 0.207, box: [0.008, 0.193, 0.146, 0.028] },
+                ios_tap: { x: 0.48,  y: 0.489, box: [0.015, 0.467, 0.97,  0.044] },
+                next_web_fx: 'fade', next_ios_fx: 'push'
+            },
+            {
+                web: 'blogs-list', ios: 'blogs-list', hold: 1550,
+                web_tap: { x: 0.580, y: 0.127, box: [0.314, 0.049, 0.533, 0.156] },
+                ios_tap: { x: 0.48,  y: 0.272, box: [0.025, 0.205, 0.95,  0.135] },
+                next_web_fx: 'fade', next_ios_fx: 'push'
+            },
+            {
+                web: 'blogs-s1', ios: 'blogs-s1', hold: 1700,
+                web_tap: { x: 0.315, y: 0.230, box: [0.161, 0.165, 0.309, 0.131] },
+                ios_tap: { x: 0.855, y: 0.959, box: [0.75,  0.935, 0.21,  0.048] },
+                next_web_fx: 'fade', next_ios_fx: 'pager'
+            },
+            {
+                web: 'blogs-s2', ios: 'blogs-s2', hold: 1700,
+                web_tap: { x: 0.202, y: 0.018, box: [0.165, 0.005, 0.075, 0.026] },
+                ios_tap: { x: 0.14,  y: 0.094, box: [0.02,  0.072, 0.24,  0.044] },
+                next_web_fx: 'fade', next_ios_fx: 'pop'
+            },
+            {
+                web: 'blogs-list', ios: 'blogs-list', hold: 1200,
+                web_tap: { x: 0.081, y: 0.170, box: [0.008, 0.157, 0.146, 0.027] },
+                ios_tap: { x: 0.138, y: 0.096, box: [0.038, 0.072, 0.20,  0.048] },
+                next_web_fx: 'fade', next_ios_fx: 'pop'
+            },
+            {
+                web: 'feeds', ios: 'feeds', hold: 1250,
+                web_tap: { x: 0.081, y: 0.338, box: [0.008, 0.324, 0.146, 0.028] },
+                ios_tap: { x: 0.48,  y: 0.444, box: [0.015, 0.422, 0.97,  0.044] },
+                next_web_fx: 'fade', next_ios_fx: 'push'
+            },
+            {
+                web: 'art-list', ios: 'art-list', hold: 1550,
+                web_tap: { x: 0.418, y: 0.585, box: [0.260, 0.466, 0.315, 0.255] },
+                ios_tap: { x: 0.48,  y: 0.365, box: [0.025, 0.298, 0.95,  0.135] },
+                next_web_fx: 'fade', next_ios_fx: 'push'
+            },
+            {
+                web: 'art-s1', ios: 'art-s1', hold: 1700,
+                web_tap: { x: 0.315, y: 0.362, box: [0.161, 0.297, 0.309, 0.131] },
+                ios_tap: { x: 0.855, y: 0.959, box: [0.75,  0.935, 0.21,  0.048] },
+                next_web_fx: 'fade', next_ios_fx: 'pager'
+            },
+            {
+                web: 'art-s2', ios: 'art-s2', hold: 1700,
+                web_tap: { x: 0.215, y: 0.018, box: [0.165, 0.005, 0.100, 0.026] },
+                ios_tap: { x: 0.13,  y: 0.094, box: [0.02,  0.072, 0.22,  0.044] },
+                next_web_fx: 'fade', next_ios_fx: 'pop'
+            },
+            {
+                web: 'art-list', ios: 'art-list', hold: 1200,
+                web_tap: { x: 0.081, y: 0.170, box: [0.008, 0.157, 0.146, 0.027] },
+                ios_tap: { x: 0.138, y: 0.096, box: [0.038, 0.072, 0.20,  0.048] },
+                next_web_fx: 'fade', next_ios_fx: 'pop'
+            }
+        ];
+
+        var TAP_LEAD_MS = 420;
+        var TRANSITION_MS = 460;
+        var current_beat = 0;
+        var current_web = 'feeds';
+        var current_ios = 'feeds';
+        var hold_timer = null;
+        var tap_timer = null;
+        var settle_timer = null;
+        var paused_hover = false;
+        var paused_lightbox = false;
+        var paused_offscreen = false;
+        var paused_hidden = false;
+        var paused_manual = false;
+        var reduce_motion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+        function is_paused() {
+            return reduce_motion || paused_hover || paused_lightbox || paused_offscreen || paused_hidden || paused_manual;
+        }
+
+        function slide_el(stage, id) {
+            return stage.querySelector('[data-hero-slide="' + id + '"]');
+        }
+
+        function hydrate_slide(slide) {
+            if (!slide) return;
+            var imgs = slide.querySelectorAll('img[data-hero-src]');
+            for (var i = 0; i < imgs.length; i++) {
+                if (!imgs[i].getAttribute('src')) {
+                    imgs[i].setAttribute('src', imgs[i].getAttribute('data-hero-src'));
+                }
+            }
+        }
+
+        function hydrate_all() {
+            var slides = container.querySelectorAll('.NB-hero-slide');
+            for (var i = 0; i < slides.length; i++) {
+                hydrate_slide(slides[i]);
+            }
+        }
+
+        function ensure_slide_ready(slide, cb) {
+            hydrate_slide(slide);
+            if (!slide) { cb(); return; }
+            var selector = document.body.classList.contains('NB-dark') ? '.NB-hero-img-dark' : '.NB-hero-img-light';
+            var img = slide.querySelector(selector);
+            if (!img || (img.complete && img.naturalWidth > 0)) {
+                cb();
+                return;
+            }
+            var done = false;
+            var finish = function () {
+                if (done) return;
+                done = true;
+                cb();
+            };
+            img.addEventListener('load', finish, { once: true });
+            img.addEventListener('error', finish, { once: true });
+            setTimeout(finish, 1800);
+        }
+
+        function sync_zoom_attrs(stage, wrap, id) {
+            if (!wrap) return;
+            var slide = slide_el(stage, id);
+            if (!slide) return;
+            var light = slide.querySelector('.NB-hero-img-light');
+            var dark = slide.querySelector('.NB-hero-img-dark');
+            if (light) wrap.setAttribute('data-wv-zoom', light.getAttribute('src') || light.getAttribute('data-hero-src') || '');
+            if (dark) wrap.setAttribute('data-wv-zoom-dark', dark.getAttribute('src') || dark.getAttribute('data-hero-src') || '');
+        }
+
+        function clear_fx_classes(stage) {
+            var slides = stage.querySelectorAll('.NB-hero-slide');
+            for (var i = 0; i < slides.length; i++) {
+                slides[i].classList.remove(
+                    'NB-hero-animating', 'NB-hero-go',
+                    'NB-hero-fade-in',
+                    'NB-hero-push-in', 'NB-hero-push-out',
+                    'NB-hero-pop-in', 'NB-hero-pop-out',
+                    'NB-hero-pager-in', 'NB-hero-pager-out'
+                );
+            }
+        }
+
+        function set_instant_slide(stage, wrap, id) {
+            clear_fx_classes(stage);
+            var slides = stage.querySelectorAll('.NB-hero-slide');
+            for (var i = 0; i < slides.length; i++) {
+                slides[i].classList.toggle('NB-active', slides[i].getAttribute('data-hero-slide') === id);
+            }
+            hydrate_slide(slide_el(stage, id));
+            sync_zoom_attrs(stage, wrap, id);
+        }
+
+        function map_cover_rect(stage, norm_x, norm_y, box) {
+            var vw = stage.clientWidth;
+            var vh = stage.clientHeight;
+            var nat_w = parseFloat(stage.getAttribute('data-nat-w')) || 1500;
+            var nat_h = parseFloat(stage.getAttribute('data-nat-h')) || 1115;
+            var align_left = stage.getAttribute('data-align') === 'left';
+            var scale = Math.max(vw / nat_w, vh / nat_h);
+            var rw = nat_w * scale;
+            var rh = nat_h * scale;
+            var ox = align_left ? 0 : (vw - rw) / 2;
+            var res = {
+                x: Math.max(10, Math.min(vw - 10, ox + norm_x * rw)),
+                y: Math.max(10, Math.min(vh - 10, norm_y * rh))
+            };
+            if (box) {
+                res.left = Math.max(0, ox + box[0] * rw);
+                res.top = Math.max(0, box[1] * rh);
+                res.width = Math.max(8, Math.min(vw - res.left, box[2] * rw));
+                res.height = Math.max(8, Math.min(vh - res.top, box[3] * rh));
+            }
+            return res;
+        }
+
+        function fire_tap_cue(stage, tap) {
+            if (!tap) return;
+            var pos = map_cover_rect(stage, tap.x, tap.y, tap.box);
+            var hi = stage.querySelector('[data-hero-highlight]');
+            var rip = stage.querySelector('[data-hero-ripple]');
+            if (hi && tap.box) {
+                hi.style.left = pos.left.toFixed(1) + 'px';
+                hi.style.top = pos.top.toFixed(1) + 'px';
+                hi.style.width = pos.width.toFixed(1) + 'px';
+                hi.style.height = pos.height.toFixed(1) + 'px';
+                hi.classList.remove('NB-on');
+                void hi.offsetWidth;
+                hi.classList.add('NB-on');
+            }
+            if (rip) {
+                rip.style.left = pos.x.toFixed(1) + 'px';
+                rip.style.top = pos.y.toFixed(1) + 'px';
+                rip.classList.remove('NB-pulse');
+                void rip.offsetWidth;
+                rip.classList.add('NB-pulse');
+            }
+        }
+
+        function clear_tap_cues(stage) {
+            var hi = stage.querySelector('[data-hero-highlight]');
+            var rip = stage.querySelector('[data-hero-ripple]');
+            if (hi) hi.classList.remove('NB-on');
+            if (rip) rip.classList.remove('NB-pulse');
+        }
+
+        function transition_stage(stage, wrap, from_id, to_id, fx) {
+            clear_tap_cues(stage);
+            if (from_id === to_id) {
+                sync_zoom_attrs(stage, wrap, to_id);
+                return;
+            }
+            var from_el = slide_el(stage, from_id);
+            var to_el = slide_el(stage, to_id);
+            if (!from_el || !to_el) {
+                set_instant_slide(stage, wrap, to_id);
+                return;
+            }
+
+            clear_fx_classes(stage);
+            hydrate_slide(to_el);
+            sync_zoom_attrs(stage, wrap, to_id);
+
+            from_el.classList.add('NB-active', 'NB-hero-animating');
+            to_el.classList.add('NB-hero-animating');
+
+            if (fx === 'push') {
+                from_el.classList.add('NB-hero-push-out');
+                to_el.classList.add('NB-hero-push-in');
+            } else if (fx === 'pop') {
+                from_el.classList.add('NB-hero-pop-out');
+                to_el.classList.add('NB-hero-pop-in');
+            } else if (fx === 'pager') {
+                from_el.classList.add('NB-hero-pager-out');
+                to_el.classList.add('NB-hero-pager-in');
+            } else {
+                to_el.classList.add('NB-hero-fade-in');
+            }
+
+            void to_el.offsetWidth;
+            from_el.classList.add('NB-hero-go');
+            to_el.classList.add('NB-hero-go');
+        }
+
+        function clear_timers() {
+            if (hold_timer) { clearTimeout(hold_timer); hold_timer = null; }
+            if (tap_timer) { clearTimeout(tap_timer); tap_timer = null; }
+            if (settle_timer) { clearTimeout(settle_timer); settle_timer = null; }
+        }
+
+        function schedule_next() {
+            clear_timers();
+            if (is_paused()) return;
+            var beat = BEATS[current_beat];
+            var next_index = (current_beat + 1) % BEATS.length;
+            var next_beat = BEATS[next_index];
+
+            // Pre-hydrate upcoming slide cleanly during the hold window.
+            hydrate_slide(slide_el(web_stage, next_beat.web));
+            hydrate_slide(slide_el(ios_stage, next_beat.ios));
+
+            hold_timer = setTimeout(function () {
+                if (is_paused()) return;
+                fire_tap_cue(web_stage, beat.web_tap);
+                fire_tap_cue(ios_stage, beat.ios_tap);
+
+                tap_timer = setTimeout(function () {
+                    if (is_paused()) {
+                        clear_tap_cues(web_stage);
+                        clear_tap_cues(ios_stage);
+                        return;
+                    }
+                    var web_target = slide_el(web_stage, next_beat.web);
+                    var ios_target = slide_el(ios_stage, next_beat.ios);
+                    ensure_slide_ready(web_target, function () {
+                        ensure_slide_ready(ios_target, function () {
+                            if (is_paused()) return;
+                            transition_stage(web_stage, web_wrap, current_web, next_beat.web, beat.next_web_fx);
+                            transition_stage(ios_stage, ios_wrap, current_ios, next_beat.ios, beat.next_ios_fx);
+                            current_web = next_beat.web;
+                            current_ios = next_beat.ios;
+                            current_beat = next_index;
+
+                            settle_timer = setTimeout(function () {
+                                set_instant_slide(web_stage, web_wrap, current_web);
+                                set_instant_slide(ios_stage, ios_wrap, current_ios);
+                                schedule_next();
+                            }, TRANSITION_MS);
+                        });
+                    });
+                }, TAP_LEAD_MS);
+            }, beat.hold);
+        }
+
+        function sync_running_state() {
+            if (is_paused()) {
+                clear_timers();
+                clear_tap_cues(web_stage);
+                clear_tap_cues(ios_stage);
+            } else if (!hold_timer && !tap_timer && !settle_timer) {
+                schedule_next();
+            }
+        }
+
+        if (reduce_motion) {
+            current_beat = 1;
+            current_web = 'blogs-list';
+            current_ios = 'art-list';
+            set_instant_slide(web_stage, web_wrap, current_web);
+            set_instant_slide(ios_stage, ios_wrap, current_ios);
+        } else {
+            sync_zoom_attrs(web_stage, web_wrap, current_web);
+            sync_zoom_attrs(ios_stage, ios_wrap, current_ios);
+            if (window.requestIdleCallback) {
+                window.requestIdleCallback(hydrate_all, { timeout: 1200 });
+            } else {
+                setTimeout(hydrate_all, 600);
+            }
+            schedule_next();
+        }
+
+        container.addEventListener('mouseenter', function () {
+            paused_hover = true;
+            sync_running_state();
+        });
+        container.addEventListener('mouseleave', function () {
+            paused_hover = false;
+            sync_running_state();
+        });
+
+        document.addEventListener('visibilitychange', function () {
+            paused_hidden = !!document.hidden;
+            sync_running_state();
+        });
+
+        if (window.IntersectionObserver) {
+            var obs = new IntersectionObserver(function (entries) {
+                if (!entries || !entries.length) return;
+                paused_offscreen = !entries[0].isIntersecting;
+                sync_running_state();
+            }, { threshold: 0.15 });
+            obs.observe(container);
+        }
+
+        this.hero_anim = {
+            beats: BEATS,
+            get_beat: function () { return current_beat; },
+            pause: function () { paused_manual = true; sync_running_state(); },
+            resume: function () { paused_manual = false; sync_running_state(); },
+            set_lightbox_open: function (open) { paused_lightbox = !!open; sync_running_state(); },
+            go_to_beat: function (index, animate) {
+                var target = ((index % BEATS.length) + BEATS.length) % BEATS.length;
+                clear_timers();
+                clear_tap_cues(web_stage);
+                clear_tap_cues(ios_stage);
+                var prev = BEATS[current_beat];
+                var next = BEATS[target];
+                hydrate_slide(slide_el(web_stage, next.web));
+                hydrate_slide(slide_el(ios_stage, next.ios));
+                if (animate) {
+                    transition_stage(web_stage, web_wrap, current_web, next.web, prev.next_web_fx);
+                    transition_stage(ios_stage, ios_wrap, current_ios, next.ios, prev.next_ios_fx);
+                    current_web = next.web;
+                    current_ios = next.ios;
+                    current_beat = target;
+                    settle_timer = setTimeout(function () {
+                        set_instant_slide(web_stage, web_wrap, current_web);
+                        set_instant_slide(ios_stage, ios_wrap, current_ios);
+                        if (!is_paused()) schedule_next();
+                    }, TRANSITION_MS);
+                } else {
+                    current_web = next.web;
+                    current_ios = next.ios;
+                    current_beat = target;
+                    set_instant_slide(web_stage, web_wrap, current_web);
+                    set_instant_slide(ios_stage, ios_wrap, current_ios);
+                    if (!is_paused()) schedule_next();
+                }
+            },
+            trigger_tap_preview: function () {
+                var beat = BEATS[current_beat];
+                fire_tap_cue(web_stage, beat.web_tap);
+                fire_tap_cue(ios_stage, beat.ios_tap);
+            }
+        };
     },
 
     // ========================
