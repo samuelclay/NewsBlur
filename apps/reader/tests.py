@@ -15,6 +15,7 @@ from django.urls import reverse
 from apps.briefing.models import MBriefingPreferences
 from apps.reader.models import UserSubscription
 from apps.rss_feeds.models import Feed, MStarredStory, MStarredStoryCounts, MStory
+from apps.social.models import MActivity
 from utils import json_functions as json
 
 # Real time.sleep captured before any test patches apps.reader.models.time.sleep.
@@ -1014,8 +1015,10 @@ class Test_StarredHighlights(TestCase):
 
     def tearDown(self):
         MStory.objects(story_feed_id=self.feed.pk).delete()
+        MStarredStory.objects(story_feed_id=self.feed.pk).delete()
         MStarredStory.objects(user_id=self.user.pk).delete()
         MStarredStoryCounts.objects(user_id=self.user.pk).delete()
+        MActivity.objects(user_id=self.user.pk).delete()
 
     @patch("apps.rss_feeds.models.MStarredStoryCounts.schedule_count_tags_for_user")
     def test_saving_multiple_highlights_at_once_updates_count_and_slug(self, _mock_schedule):
