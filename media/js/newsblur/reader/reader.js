@@ -2674,9 +2674,11 @@
                 }
             }
             if (options.tag == "highlights") {
-                this.active_feed = options.model.id;
+                this.active_feed = options.model ? options.model.id : 'starred:highlights';
                 this.flags['starred_tag'] = "highlights";
-                options.model.set('selected', true);
+                if (options.model) {
+                    options.model.set('selected', true);
+                }
             } else if (options.tag) {
                 this.active_feed = options.model.id;
                 this.flags['starred_tag'] = options.model.get('tag');
@@ -4634,6 +4636,8 @@
                     feed_title = feed_title + " - " + model.get('tag');
                 } else if (model && model.get('feed_title')) {
                     feed_title = feed_title + " - " + model.get('feed_title');
+                } else if (feed_id == 'starred:highlights') {
+                    feed_title = feed_title + " - " + gettext("Highlights");
                 }
             } else if (_.string.startsWith(feed_id, 'feed:') || _.isNumber(feed_id)) {
                 if (!_.isNumber(feed_id)) {
@@ -5743,11 +5747,12 @@
                     $('.NB-menu-manage-feed-mark-read', $manage_menu).addClass('NB-disabled');
                 }
             } else if (type == 'starred') {
+                var settings_label = feed_id == 'starred:highlights' ? gettext('Highlights settings') : gettext('Tag settings');
                 $manage_menu = $.make('ul', { className: 'NB-menu-manage NB-menu-manage-feed' }, [
                     $.make('li', { className: 'NB-menu-separator-inverse' }),
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-feed-settings', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('div', { className: 'NB-menu-manage-title' }, gettext('Tag settings'))
+                        $.make('div', { className: 'NB-menu-manage-title' }, settings_label)
                     ])
                 ]);
                 $manage_menu.data('feed_id', feed_id);

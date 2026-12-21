@@ -542,7 +542,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
                 if (feed && feed.views) _.invoke(feed.views, 'render');
             }
 
-            if (selected) {
+            if (selected && self.starred_feeds.get(selected)) {
                 self.starred_feeds.get(selected).set('selected', true);
             }
 
