@@ -6141,3 +6141,207 @@ body.NB-dark.NB-welcome .NB-welcome-forgot:visited {
         font-size: 10px;
     }
 }
+
+/* ==========================================================================
+ * Cropped Pocket Framing for Hero & 3 Platform Showcases (~70% height, ~15% zoom)
+ * ========================================================================== */
+
+.NB-wv-hero-devices {
+    overflow: visible;
+    clip-path: inset(-60px -60px 0px -60px);
+    padding-bottom: 0;
+    margin-bottom: 20px;
+}
+
+/* Open-bottom device frames seated flush in the recessed pocket */
+.NB-wv-dev-laptop,
+.NB-wvp-stage .NB-dev-macbook,
+.NB-wvp-stage .NB-dev-tablet,
+.NB-wv-dev-phone,
+.NB-wvp-stage .NB-dev-iphone,
+.NB-wvp-stage .NB-dev-android-phone {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    padding-bottom: 0;
+}
+
+.NB-wv-dev-laptop .NB-dev-macbook-bezel,
+.NB-wvp-stage .NB-dev-macbook-bezel,
+.NB-wv-dev-phone .NB-dev-iphone-bezel,
+.NB-wvp-stage .NB-dev-iphone-bezel {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    padding-bottom: 0;
+}
+
+.NB-wv-dev-laptop .NB-dev-macbook-display,
+.NB-wvp-stage .NB-dev-macbook-display,
+.NB-wvp-stage .NB-dev-tablet-screen,
+.NB-wv-dev-phone .NB-dev-iphone-display,
+.NB-wvp-stage .NB-dev-iphone-display {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+.NB-wvp-stage .NB-dev-tablet-screen {
+    border-bottom: 0;
+}
+
+.NB-wv-hero-devices .NB-dev-iphone-display::after,
+.NB-wvp-stage .NB-dev-iphone-display::after {
+    display: none;
+}
+
+/* Keep open-bottom frames seated on hover instead of detaching above the pocket lip */
+.NB-wv-hero-devices .NB-dev-macbook:hover,
+.NB-wv-hero-devices .NB-dev-iphone:hover,
+.NB-wvp-stage .NB-dev-macbook:hover,
+.NB-wvp-stage .NB-dev-iphone:hover {
+    transform: none;
+}
+
+/* ~70% cropped heights + ~15% tighter zoom (Mobile first) */
+.NB-wv-dev-laptop-screen {
+    height: 150px;
+    --nb-hero-zoom: 1.15;
+}
+
+.NB-wv-dev-laptop-screen .NB-hero-img {
+    transform: scale(var(--nb-hero-zoom, 1.15));
+    transform-origin: left top;
+}
+
+.NB-wv-dev-phone {
+    width: 34%;
+    max-width: 146px;
+}
+
+.NB-wv-dev-phone.NB-dev-iphone-native .NB-wv-dev-phone-screen {
+    height: 162px;
+}
+
+.NB-wvp-macbook-viewport {
+    height: 162px;
+}
+
+.NB-wvp-macbook-native {
+    height: 172px;
+    aspect-ratio: auto;
+}
+
+.NB-wvp-shot-wide {
+    height: 176px;
+}
+
+.NB-wvp-macbook-viewport > .NB-themed-shot,
+.NB-wvp-macbook-viewport > img,
+.NB-wvp-shot-wide > .NB-themed-shot,
+.NB-wvp-shot-wide > img {
+    transform: scale(1.15);
+    transform-origin: left top;
+}
+
+.NB-wvp-shot-phone {
+    padding: 18px 14px 0;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+}
+
+.NB-wvp-iphone {
+    width: 274px;
+    max-width: 90%;
+}
+
+.NB-wvp-phone-viewport {
+    height: 280px;
+}
+
+.NB-wvp-phone-viewport-full {
+    height: 300px;
+}
+
+/* Pocket lip: crisp top-lit bottom seam with subtle upward contact shadow */
+.NB-wv-hero-devices::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 22px;
+    background: linear-gradient(to top, rgba(28, 22, 12, 0.14) 0%, rgba(28, 22, 12, 0.04) 45%, rgba(28, 22, 12, 0) 100%);
+    box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.72), 0 1px 0 rgba(28, 22, 12, 0.12);
+    z-index: 6;
+    pointer-events: none;
+}
+
+body.NB-dark .NB-wv-hero-devices::after {
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.42) 0%, rgba(0, 0, 0, 0.12) 48%, rgba(0, 0, 0, 0) 100%);
+    box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.16), 0 1px 0 rgba(0, 0, 0, 0.45);
+}
+
+.NB-wvp-stage {
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: inset 0 -1px 0 rgba(30, 24, 14, 0.14);
+}
+
+body.NB-dark .NB-wvp-stage {
+    box-shadow: inset 0 -1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.NB-wvp-stage::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 20px;
+    background: linear-gradient(to top, rgba(28, 22, 12, 0.13) 0%, rgba(28, 22, 12, 0.03) 45%, rgba(28, 22, 12, 0) 100%);
+    border-bottom: 1px solid rgba(30, 24, 14, 0.12);
+    z-index: 6;
+    pointer-events: none;
+}
+
+body.NB-dark .NB-wvp-stage::after {
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.38) 0%, rgba(0, 0, 0, 0.1) 48%, rgba(0, 0, 0, 0) 100%);
+    border-bottom-color: rgba(255, 255, 255, 0.14);
+}
+
+@media (min-width: 769px) {
+    .NB-wv-hero-devices {
+        margin-bottom: 24px;
+    }
+    .NB-wv-dev-laptop-screen {
+        height: 300px;
+    }
+    .NB-wv-dev-phone.NB-dev-iphone-native {
+        width: 24.5%;
+        max-width: 234px;
+    }
+    .NB-wv-dev-phone.NB-dev-iphone-native .NB-wv-dev-phone-screen {
+        height: 292px;
+    }
+    .NB-wvp-macbook-viewport {
+        height: 318px;
+    }
+    .NB-wvp-macbook-native {
+        height: 338px;
+        aspect-ratio: auto;
+    }
+    .NB-wvp-shot-wide {
+        height: 342px;
+    }
+    .NB-wvp-shot-phone {
+        padding: 24px 20px 0;
+        border-radius: 18px 18px 0 0;
+    }
+    .NB-wvp-iphone {
+        width: 318px;
+    }
+    .NB-wvp-phone-viewport {
+        height: 326px;
+    }
+    .NB-wvp-phone-viewport-full {
+        height: 348px;
+    }
+}

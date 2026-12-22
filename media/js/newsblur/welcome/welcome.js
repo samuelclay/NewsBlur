@@ -364,13 +364,19 @@ NEWSBLUR.Welcome = Backbone.View.extend({
             var nat_w = parseFloat(stage.getAttribute('data-nat-w')) || 1500;
             var nat_h = parseFloat(stage.getAttribute('data-nat-h')) || 1115;
             var align_left = stage.getAttribute('data-align') === 'left';
-            var scale = Math.max(vw / nat_w, vh / nat_h);
+            var zoom = parseFloat(window.getComputedStyle(stage).getPropertyValue('--nb-hero-zoom')) || 1;
+            var scale = Math.max(vw / nat_w, vh / nat_h) * zoom;
             var rw = nat_w * scale;
             var rh = nat_h * scale;
             var ox = align_left ? 0 : (vw - rw) / 2;
+            var raw_x = ox + norm_x * rw;
+            var raw_y = norm_y * rh;
+            if (raw_y > vh - 6 || raw_x > vw - 6 || raw_x < 6) {
+                return null;
+            }
             var res = {
-                x: Math.max(10, Math.min(vw - 10, ox + norm_x * rw)),
-                y: Math.max(10, Math.min(vh - 10, norm_y * rh))
+                x: Math.max(10, Math.min(vw - 10, raw_x)),
+                y: Math.max(10, Math.min(vh - 10, raw_y))
             };
             if (box) {
                 res.left = Math.max(0, ox + box[0] * rw);
@@ -384,6 +390,10 @@ NEWSBLUR.Welcome = Backbone.View.extend({
         function fire_tap_cue(stage, tap) {
             if (!tap) return;
             var pos = map_cover_rect(stage, tap.x, tap.y, tap.box);
+            if (!pos) {
+                clear_tap_cues(stage);
+                return;
+            }
             var hi = stage.querySelector('[data-hero-highlight]');
             var rip = stage.querySelector('[data-hero-ripple]');
             if (hi && tap.box) {
