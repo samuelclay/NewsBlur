@@ -12,6 +12,13 @@
 void drawLinearGradient(CGContextRef context, CGRect rect, CGColorRef startColor, 
                         CGColorRef  endColor);
 
+typedef NS_ENUM(NSInteger, NBDuoHingeStatus) {
+    NBDuoHingeStatusUnknown = 0,
+    NBDuoHingeStatusClosed = 1,
+    NBDuoHingeStatusPartiallyOpen = 2,
+    NBDuoHingeStatusFullyOpen = 3,
+};
+
 @interface Utilities : NSObject <NSCacheDelegate> {
     NSCache *imageCache;
 }
@@ -19,6 +26,13 @@ void drawLinearGradient(CGContextRef context, CGRect rect, CGColorRef startColor
 + (BOOL)usesSystemVerticalBar:(UITraitCollection *)traits NS_SWIFT_NAME(usesSystemVerticalBar(_:));
 + (void)keepBarButtonInHorizontalBar:(UIBarButtonItem *)item NS_SWIFT_NAME(keepBarButtonInHorizontalBar(_:));
 + (dispatch_block_t)beginNavigationBarMinimization:(UINavigationItem *)item NS_SWIFT_NAME(beginNavigationBarMinimization(_:));
++ (BOOL)divisionReservedRegionInView:(UIView *)view
+                               frame:(CGRect *)outFrame
+                            isActive:(BOOL *)outIsActive
+    NS_SWIFT_NAME(divisionReservedRegion(in:frame:isActive:));
++ (nullable id<UIInteraction>)installHingeInteractionOnView:(UIView *)view
+                                                    handler:(void (^)(NBDuoHingeStatus status, CGFloat angleRadians, BOOL available))handler
+    NS_SWIFT_NAME(installHingeInteraction(on:handler:));
 + (void)drawLinearGradientWithRect:(CGRect)rect startColor:(CGColorRef)startColor endColor:(CGColorRef)endColor;
 + (UIImage *)roundCorneredImage:(UIImage *)orig radius:(CGFloat)r;
 + (UIImage *)roundCorneredImage: (UIImage*)orig radius:(CGFloat)r convertToSize:(CGSize)size;

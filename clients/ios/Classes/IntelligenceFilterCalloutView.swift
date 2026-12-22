@@ -191,11 +191,63 @@ import UIKit
 
     // MARK: - Semantically Tinted Compact Toolbar Icons
 
+    /// Pure Liquid Glass selection tint for Duo's vertical feed toolbar (All, Unread, Focus, Saved).
+    /// Avoids solid colored or muddy dark-gray fills while keeping a clear translucent glass pill in all 4 themes.
+    @objc(verticalToolbarSelectionTint)
+    static func verticalToolbarSelectionTint() -> UIColor {
+        verticalToolbarSelectionTint(theme: nil)
+    }
+
+    static func verticalToolbarSelectionTint(theme: String?) -> UIColor {
+        let resolved = theme ?? ThemeManager.shared.effectiveTheme ?? ThemeStyleLight
+        switch resolved {
+        case ThemeStyleDark:
+            return UIColor.white.withAlphaComponent(0.22)
+        case ThemeStyleMedium:
+            return UIColor.white.withAlphaComponent(0.22)
+        case ThemeStyleSepia:
+            return hex(0x3C3226).withAlphaComponent(0.12)
+        default:
+            return UIColor.black.withAlphaComponent(0.10)
+        }
+    }
+
+    /// Draws Duo's vertical intelligence toolbar icons with `.alwaysOriginal` so the translucent
+    /// Liquid Glass selection tint never washes out All, Unread, Focus, or Saved.
+    @objc(verticalToolbarIconForSegment:selected:size:)
+    static func verticalToolbarIcon(forSegment index: Int, selected: Bool, size: CGFloat) -> UIImage? {
+        verticalToolbarIcon(forSegment: index, selected: selected, size: size, theme: nil)
+    }
+
+    static func verticalToolbarIcon(forSegment index: Int, selected: Bool, size: CGFloat, theme: String?) -> UIImage? {
+        let resolved = theme ?? ThemeManager.shared.effectiveTheme ?? ThemeStyleLight
+        if index == 0 {
+            let iconColor: UIColor
+            switch resolved {
+            case ThemeStyleDark, ThemeStyleMedium:
+                iconColor = selected ? .white : hex(0xAEAFAF)
+            case ThemeStyleSepia:
+                iconColor = selected ? hex(0x3C3226) : hex(0x8B7B6B)
+            default:
+                iconColor = selected ? hex(0x1F211E) : hex(0x8F918B)
+            }
+            return UIImage(systemName: "tray.full")?.withTintColor(iconColor, renderingMode: .alwaysOriginal)
+        }
+        let iconColor = palette(forSegment: index, theme: resolved).accent
+        return drawSemanticIcon(forSegment: index, color: iconColor, size: size)
+    }
+
     /// IntelligenceFilterCalloutView.swift draws vector filter icons with `.alwaysOriginal` so iOS 26/27
     /// Liquid Glass and Mac Catalyst keep distinct Unread, Focus, and Saved tints.
     @objc(toolbarIconForSegment:active:size:)
     static func toolbarIcon(forSegment index: Int, active: Bool, size: CGFloat) -> UIImage? {
         let palette = palette(forSegment: index)
+        let color = (index == 1 && !active) ? palette.unreadInactiveRing : palette.accent
+        return drawSemanticIcon(forSegment: index, color: color, size: size)
+    }
+
+    private static func drawSemanticIcon(forSegment index: Int, color: UIColor, size: CGFloat) -> UIImage? {
+        guard index >= 1 && index <= 3 else { return nil }
         let format = UIGraphicsImageRendererFormat.default()
         format.opaque = false
         let canvas = CGSize(width: size, height: size)
@@ -205,7 +257,6 @@ import UIKit
             switch index {
             case 1:
                 // Hollow ring matching NewsBlur's modern unread indicator.
-                let color = active ? palette.accent : palette.unreadInactiveRing
                 let lineWidth = max(2.0, size * 0.165)
                 let inset = (size - size * 0.72) / 2.0 + lineWidth / 2.0
                 let rect = CGRect(origin: .zero, size: canvas).insetBy(dx: inset, dy: inset)
@@ -216,7 +267,7 @@ import UIKit
                 // Concentric bullseye matching indicator-focus.svg.
                 let ringWidth = max(1.6, size * 0.155)
                 let ringRect = CGRect(origin: .zero, size: canvas).insetBy(dx: ringWidth / 2.0, dy: ringWidth / 2.0)
-                cg.setStrokeColor(palette.accent.cgColor)
+                cg.setStrokeColor(color.cgColor)
                 cg.setLineWidth(ringWidth)
                 cg.strokeEllipse(in: ringRect)
                 let coreDiameter = size * 0.44
@@ -226,13 +277,13 @@ import UIKit
                     width: coreDiameter,
                     height: coreDiameter
                 )
-                cg.setFillColor(palette.accent.cgColor)
+                cg.setFillColor(color.cgColor)
                 cg.fillEllipse(in: coreRect)
             case 3:
                 // Filled clock face with transparent cut-out hands at 12:25 matching ic_saved.
                 let circleInset = size * 0.08
                 let circleRect = CGRect(origin: .zero, size: canvas).insetBy(dx: circleInset, dy: circleInset)
-                cg.setFillColor(palette.accent.cgColor)
+                cg.setFillColor(color.cgColor)
                 cg.fillEllipse(in: circleRect)
                 cg.setBlendMode(.clear)
                 cg.setStrokeColor(UIColor.clear.cgColor)

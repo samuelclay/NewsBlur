@@ -167,6 +167,7 @@ class SplitViewController: UISplitViewController {
     private var duoPrimaryWidthLimits: (minimum: CGFloat, maximum: CGFloat)?
     private var hasManagedDuoSidebarWidth = false
     private var isUpdatingDuoSidebarWidth = false
+    private let foldObserver = DuoFoldPostureObserver()
 
     private var hasMacSplitReader: Bool {
         #if targetEnvironment(macCatalyst)
@@ -253,17 +254,27 @@ class SplitViewController: UISplitViewController {
         // before the system's NSSplitView (on Catalyst) can intercept it.
         let pan = FeedsSidebarResizePanGestureRecognizer(target: self, action: #selector(handleFeedsDividerPan(_:)))
         feedsDividerView.addGestureRecognizer(pan)
+
+        foldObserver.attach(to: view) { [weak self] _, animated in
+            self?.handleDuoFoldStateChange(animated: animated)
+        }
     }
 
     override func viewWillLayoutSubviews() {
         // SplitViewController.swift also observes native side-bar capability changes when a fold keeps the same size classes.
         updatePhoneWidthPolicy(for: traitCollection)
         super.viewWillLayoutSubviews()
+        if isExpandedDuoSplit {
+            foldObserver.refresh(in: view, allowAnimation: false)
+        }
         updateDuoSidebarWidthPolicy()
     }
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
+        if isExpandedDuoSplit {
+            foldObserver.refresh(in: view, allowAnimation: false)
+        }
         updateDuoSidebarWidthPolicy()
 
         // SplitViewController.swift reconciles embedded panes after UIKit resolves the actual fold-dependent display mode.
@@ -295,6 +306,33 @@ class SplitViewController: UISplitViewController {
              (traitCollection.horizontalSizeClass == .regular && traitCollection.verticalSizeClass != .compact))
     }
 
+    private var activeFeedsWidthKey: String {
+        guard isExpandedDuoSplit else { return Self.feedsWidthKey }
+        return DuoFoldLayout.feedsWidthKey(isBookFolded: foldObserver.state.isBookPosture)
+    }
+
+    private func handleDuoFoldStateChange(animated: Bool) {
+        guard isViewLoaded, isExpandedDuoSplit, !isDraggingFeedsDivider else { return }
+        let previousWidth = preferredPrimaryColumnWidth
+        let shouldAnimate = animated && !isFeedsListHidden && view.window != nil
+        let apply = {
+            self.updateDuoSidebarWidthPolicy()
+            self.view.setNeedsLayout()
+            self.view.layoutIfNeeded()
+            self.updateFeedsDividerPosition()
+        }
+        if shouldAnimate {
+            UIView.animate(withDuration: 0.28, delay: 0, options: [.beginFromCurrentState, .curveEaseInOut]) {
+                apply()
+            }
+        } else {
+            apply()
+        }
+        if abs(preferredPrimaryColumnWidth - previousWidth) > 0.5 {
+            (readerNavigationController?.viewControllers.first as? DetailViewController)?.updateResolvedFeedSidebarLayout()
+        }
+    }
+
     private func updateDuoSidebarWidthPolicy() {
         guard !isUpdatingDuoSidebarWidth else { return }
         isUpdatingDuoSidebarWidth = true
@@ -315,12 +353,18 @@ class SplitViewController: UISplitViewController {
         guard let limits = duoPrimaryWidthLimits else { return }
         let maximumWidth = min(limits.maximum, view.bounds.width - 200)
         guard maximumWidth > 0 else { return }
-        let savedWidth = CGFloat(UserDefaults.standard.float(forKey: Self.feedsWidthKey))
-        let requestedWidth = savedWidth > 0 ? savedWidth : 320
-        let width = min(max(requestedWidth, limits.minimum), maximumWidth)
+        let width = DuoFoldLayout.feedsSidebarWidth(
+            containerWidth: view.bounds.width,
+            primaryOnLeft: primaryColumnIsOnLeft,
+            isBookFolded: foldObserver.state.isBookPosture,
+            creaseFrame: foldObserver.state.creaseFrame,
+            minimumWidth: limits.minimum,
+            maximumWidth: maximumWidth,
+            defaults: .standard
+        )
 
         // SplitViewController.swift uses public bounds because Duo retains its default width when only the preferred width changes.
-        // Keep the original drag limits separately, and reread the shared preference so folds and test cleanup cannot leave a stale request.
+        // Keep the original drag limits separately, and reread the active posture preference so folds and test cleanup stay accurate.
         if preferredPrimaryColumnWidth != width { preferredPrimaryColumnWidth = width }
         setPrimaryWidthLimits(minimum: width, maximum: width)
     }
@@ -435,7 +479,7 @@ class SplitViewController: UISplitViewController {
 
         UIView.performWithoutAnimation {
             if isExpandedDuoSplit {
-                UserDefaults.standard.set(Float(newWidth), forKey: Self.feedsWidthKey)
+                UserDefaults.standard.set(Float(newWidth), forKey: activeFeedsWidthKey)
                 updateDuoSidebarWidthPolicy()
             } else {
                 preferredPrimaryColumnWidth = newWidth
@@ -451,7 +495,7 @@ class SplitViewController: UISplitViewController {
         guard let primaryFrame = primaryColumnFrame else { return }
         if hasMacSplitReader, primaryFrame.width == feedsDividerInitialWidth,
            preferredPrimaryColumnWidth != primaryFrame.width { return }
-        UserDefaults.standard.set(Float(primaryFrame.width), forKey: Self.feedsWidthKey)
+        UserDefaults.standard.set(Float(primaryFrame.width), forKey: activeFeedsWidthKey)
     }
 
     // Can do menu validation here.

@@ -1510,9 +1510,15 @@ private final class DuoSidebarResizePan: FeedsSidebarResizePanGestureRecognizer 
                                                "Intelligence artwork must retain its original colors in \(theme)")
                             }
                         }
-                        for identifier in ["feed-list-add", "feed-list-settings"] {
-                            XCTAssertFalse(try XCTUnwrap(items.first { $0.accessibilityIdentifier == identifier }).sharesBackground)
-                        }
+                        XCTAssertFalse(try XCTUnwrap(items.first { $0.accessibilityIdentifier == "feed-list-add" }).sharesBackground)
+                        let styleIndex = try XCTUnwrap(items.firstIndex { $0.accessibilityIdentifier == "feed-list-style" })
+                        let settingsIndex = try XCTUnwrap(items.firstIndex { $0.accessibilityIdentifier == "feed-list-settings" })
+                        XCTAssertEqual(settingsIndex, styleIndex + 1, "Style must sit directly above Settings")
+                        XCTAssertTrue(items[styleIndex].sharesBackground && items[settingsIndex].sharesBackground,
+                                      "Style and Settings must share a segmented glass group")
+                        let lastFilterIndex = try XCTUnwrap(items.lastIndex { $0.accessibilityIdentifier?.hasPrefix("feed-list-intelligence-") == true })
+                        XCTAssertGreaterThan(styleIndex, lastFilterIndex + 1,
+                                             "A space separator must keep [Style, Settings] separate from the intelligence group")
                     }
                     try await audit(feeds, named: "feed-\(theme)-\(name)", app: app, scroll: false)
                 }

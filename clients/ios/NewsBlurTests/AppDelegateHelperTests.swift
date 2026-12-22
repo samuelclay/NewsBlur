@@ -696,15 +696,16 @@ private final class SubscriptionUnauthorizedTask: URLSessionDataTask, @unchecked
         }
     }
 
-    func test_duoScrollingHeaderPlacesStyleButtonInHeaderAndClearsSyncNotifier() throws {
+    func test_duoVerticalToolbarPlacesStyleAboveSettingsAndOmitsHeaderDuplicate() throws {
         let storyboard = UIStoryboard(name: "MainInterface", bundle: Bundle(for: FeedsViewController.self))
         let controller = storyboard.instantiateViewController(identifier: "FeedsViewController") { DuoScrollingStyleFeeds(coder: $0) }
         let app = NewsBlurAppDelegate()
         app.activeUsername = "samuel"
         controller.appDelegate = app
 
+        let navigation = UINavigationController(rootViewController: controller)
         let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 390, height: 844))
-        window.rootViewController = controller
+        window.rootViewController = navigation
         window.isHidden = false
         defer {
             window.isHidden = true
@@ -715,23 +716,26 @@ private final class SubscriptionUnauthorizedTask: URLSessionDataTask, @unchecked
         controller.appDelegate = app
         controller.feedTitlesTable.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
         controller.layoutHeaderCounts(.portrait)
+        controller.layout(for: .portrait)
         window.layoutIfNeeded()
 
         XCTAssertTrue((controller.navigationItem.rightBarButtonItems ?? []).isEmpty)
         let header = try XCTUnwrap(controller.userInfoView)
-        let subviewIds = header.subviews.map { "\(type(of: $0)):\($0.accessibilityIdentifier ?? "nil")" }
-        let styleButton = try XCTUnwrap(header.subviews.first { $0.accessibilityIdentifier == "feed-list-style" } as? UIButton,
-                                        "Duo scrolling header must place the Style button inside userInfoView (got \(subviewIds))")
-        let notifier = try XCTUnwrap(controller.syncNotifier)
-        notifier.title = "On its way..."
-        notifier.showIn(0)
-        window.layoutIfNeeded()
-        notifier.updateFrameInSuperview()
-
-        let syncFrame = notifier.convert(notifier.bounds, to: header)
-        let styleFrame = styleButton.frame
-        XCTAssertFalse(syncFrame.intersects(styleFrame),
-                       "Duo header sync notifier (\(syncFrame)) must not overlap header Style button (\(styleFrame))")
+        XCTAssertNil(header.subviews.first { $0.accessibilityIdentifier == "feed-list-style" },
+                     "Duo scrolling header must not duplicate the Style button once it lives in the vertical toolbar")
+        if #available(iOS 27.1, *) {
+            let items = controller.toolbarItems ?? []
+            let addIndex = try XCTUnwrap(items.firstIndex { $0.accessibilityIdentifier == "feed-list-add" })
+            let lastFilterIndex = try XCTUnwrap(items.lastIndex { $0.accessibilityIdentifier == "feed-list-intelligence-saved" })
+            let styleIndex = try XCTUnwrap(items.firstIndex { $0.accessibilityIdentifier == "feed-list-style" })
+            let settingsIndex = try XCTUnwrap(items.firstIndex { $0.accessibilityIdentifier == "feed-list-settings" })
+            XCTAssertFalse(items[addIndex].sharesBackground)
+            XCTAssertEqual(settingsIndex, styleIndex + 1, "Style must sit directly above Settings")
+            XCTAssertGreaterThan(styleIndex, lastFilterIndex + 1,
+                                 "A fixed space must separate the intelligence filters from [Style, Settings]")
+            XCTAssertTrue(items[styleIndex].sharesBackground && items[settingsIndex].sharesBackground,
+                          "Style and Settings must share a segmented glass pill")
+        }
     }
 
     func test_iPadTopBarKeepsStyleWithAndWithoutSidebarButton() throws {

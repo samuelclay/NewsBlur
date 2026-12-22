@@ -574,12 +574,106 @@ class DetailViewController: BaseViewController {
     }
     #endif
 
+    private let foldObserver = DuoFoldPostureObserver()
+
+    private var isExpandedDuoLayout: Bool {
+        isPhone && !isPhoneOrCompact
+    }
+
     private var renderedVerticalDividerPosition: CGFloat {
         #if targetEnvironment(macCatalyst)
         return macTitleWidth(verticalDividerPosition)
         #else
+        if isExpandedDuoLayout, isViewLoaded, view.bounds.width > 0 {
+            let safeFrame = view.safeAreaLayoutGuide.layoutFrame
+            let safeWidth = safeFrame.width > 0 ? safeFrame.width : view.bounds.width
+            return DuoFoldLayout.verticalDividerPosition(
+                containerWidth: view.bounds.width,
+                safeAreaMinX: safeFrame.minX,
+                safeAreaWidth: safeWidth,
+                isBookFolded: foldObserver.state.isBookPosture,
+                creaseFrame: foldObserver.state.creaseFrame,
+                defaults: .standard
+            )
+        }
         return verticalDividerPosition
         #endif
+    }
+
+    private var renderedHorizontalDividerPosition: CGFloat {
+        if isExpandedDuoLayout, isViewLoaded, view.bounds.height > 0 {
+            return DuoFoldLayout.horizontalDividerPosition(
+                containerHeight: view.bounds.height,
+                isTitlesOnTop: layout == .top,
+                isTabletopFolded: foldObserver.state.isTabletopPosture,
+                creaseFrame: foldObserver.state.creaseFrame,
+                defaults: .standard
+            )
+        }
+        return horizontalDividerPosition
+    }
+
+    private func saveDuoVerticalDividerPosition(_ position: CGFloat) {
+        let safeFrame = view.safeAreaLayoutGuide.layoutFrame
+        let safeWidth = safeFrame.width > 0 ? safeFrame.width : view.bounds.width
+        let key = DuoFoldLayout.verticalDividerKey(
+            containerWidth: view.bounds.width,
+            safeAreaMinX: safeFrame.minX,
+            safeAreaWidth: safeWidth,
+            isBookFolded: foldObserver.state.isBookPosture,
+            creaseFrame: foldObserver.state.creaseFrame
+        )
+        UserDefaults.standard.set(Float(position), forKey: key)
+    }
+
+    private func saveDuoHorizontalDividerPosition(_ position: CGFloat) {
+        let key = DuoFoldLayout.horizontalDividerKey(
+            containerHeight: view.bounds.height,
+            isTabletopFolded: foldObserver.state.isTabletopPosture,
+            creaseFrame: foldObserver.state.creaseFrame
+        )
+        UserDefaults.standard.set(Float(position), forKey: key)
+    }
+
+    private func applyDuoFoldDividerLayout(animated: Bool) {
+        guard isViewLoaded, isExpandedDuoLayout, !isDiscoverSitesVisible,
+              !storyTitlesInGridView, !storyTitlesInDashboard,
+              !isDraggingVerticalDivider, !isDraggingHorizontalDivider,
+              verticalDividerViewLeadingConstraint != nil,
+              horizontalDividerViewBottomConstraint != nil else { return }
+
+        if layout == .left {
+            guard !isTemporaryFullScreen, !isDuoFullscreenReader,
+                  !areStoryTitlesCollapsed, !showsStoryTitlesBesideTiledFeeds,
+                  leftContainerView?.isHidden == false else { return }
+            let target = renderedVerticalDividerPosition
+            guard abs(verticalDividerViewLeadingConstraint.constant - target) > 0.5 else { return }
+            let apply = {
+                self.verticalDividerViewLeadingConstraint.constant = target
+                self.view.layoutIfNeeded()
+                self.storyPagesViewController?.viewIfLoaded?.layoutIfNeeded()
+            }
+            if animated && view.window != nil {
+                UIView.animate(withDuration: 0.28, delay: 0, options: [.beginFromCurrentState, .curveEaseInOut], animations: apply)
+            } else {
+                verticalDividerViewLeadingConstraint.constant = target
+                view.setNeedsLayout()
+            }
+        } else if layout == .top || layout == .bottom {
+            let target = renderedHorizontalDividerPosition
+            guard abs(horizontalDividerViewBottomConstraint.constant - target) > 0.5 else { return }
+            let apply = {
+                self.horizontalDividerViewBottomConstraint.constant = target
+                self.view.layoutIfNeeded()
+                self.storyPagesViewController?.viewIfLoaded?.layoutIfNeeded()
+            }
+            if animated && view.window != nil {
+                UIView.animate(withDuration: 0.28, delay: 0, options: [.beginFromCurrentState, .curveEaseInOut], animations: apply)
+            } else {
+                horizontalDividerViewBottomConstraint.constant = target
+                view.setNeedsLayout()
+            }
+        }
     }
 
     /// Position of the horizontal divider between the views.
@@ -2076,6 +2170,9 @@ class DetailViewController: BaseViewController {
         super.viewDidLoad()
 
         leftContainerView.clipsToBounds = true
+        foldObserver.attach(to: view) { [weak self] _, animated in
+            self?.applyDuoFoldDividerLayout(animated: animated)
+        }
         updateLayout(reload: false, fetchFeeds: false)
     }
     
@@ -2102,7 +2199,7 @@ class DetailViewController: BaseViewController {
             }
         } else if !storyTitlesInDashboard, [.top, .bottom].contains(layout) {
             coordinator.animate { context in
-                self.horizontalDividerViewBottomConstraint.constant = self.horizontalDividerPosition
+                self.horizontalDividerViewBottomConstraint.constant = self.renderedHorizontalDividerPosition
             }
         }
         
@@ -2128,7 +2225,11 @@ class DetailViewController: BaseViewController {
             return
         }
 
-        if isPhone, !isPhoneOrCompact { adjustTopConstraint() }
+        if isPhone, !isPhoneOrCompact {
+            adjustTopConstraint()
+            foldObserver.refresh(in: view, allowAnimation: false)
+            applyDuoFoldDividerLayout(animated: false)
+        }
         
         let currentFeedsWidth = splitViewController?.primaryColumnWidth ?? 320
         
@@ -2144,7 +2245,11 @@ class DetailViewController: BaseViewController {
 
     override func viewSafeAreaInsetsDidChange() {
         super.viewSafeAreaInsetsDidChange()
-        if isPhone, !isPhoneOrCompact { adjustTopConstraint() }
+        if isPhone, !isPhoneOrCompact {
+            adjustTopConstraint()
+            foldObserver.refresh(in: view, allowAnimation: false)
+            applyDuoFoldDividerLayout(animated: false)
+        }
     }
     
     private func adjustTopConstraint() {
@@ -2233,7 +2338,11 @@ class DetailViewController: BaseViewController {
 
             guard let position = verticalDividerPosition(at: point) else { return }
 
-            verticalDividerPosition = position
+            if isExpandedDuoLayout {
+                saveDuoVerticalDividerPosition(position)
+            } else {
+                verticalDividerPosition = position
+            }
             verticalDividerViewLeadingConstraint.constant = position
         } else if touch?.view == horizontalDividerView || isInsideHorizontal || isDraggingHorizontalDivider {
             isDraggingHorizontalDivider = true
@@ -2244,7 +2353,11 @@ class DetailViewController: BaseViewController {
                 return
             }
 
-            horizontalDividerPosition = position
+            if isExpandedDuoLayout {
+                saveDuoHorizontalDividerPosition(position)
+            } else {
+                horizontalDividerPosition = position
+            }
             horizontalDividerViewBottomConstraint.constant = position
         } else {
             super.touchesMoved(touches, with: event)
@@ -2560,7 +2673,7 @@ private extension DetailViewController {
             verticalDividerViewLeadingConstraint.constant = -1
             leftContainerView?.isHidden = true
             verticalDividerView?.isHidden = true
-            horizontalDividerViewBottomConstraint.constant = horizontalDividerPosition
+            horizontalDividerViewBottomConstraint.constant = renderedHorizontalDividerPosition
             horizontalDividerView?.isHidden = false
             
             appDelegate.updateSplitBehavior(true)

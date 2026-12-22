@@ -1542,7 +1542,7 @@ import WebKit
             XCTAssertTrue(navigation.topViewController === feeds)
             XCTAssertFalse(navigation.isToolbarHidden)
             let feedItems = feeds.toolbarItems ?? []
-            for identifier in ["feed-list-add", "feed-list-settings", "feed-list-intelligence-all",
+            for identifier in ["feed-list-add", "feed-list-style", "feed-list-settings", "feed-list-intelligence-all",
                                "feed-list-intelligence-unread", "feed-list-intelligence-focus", "feed-list-intelligence-saved"] {
                 XCTAssertTrue(feedItems.contains { $0.accessibilityIdentifier == identifier },
                               "Back must restore the feed list's native \(identifier) action")
@@ -1733,6 +1733,7 @@ import WebKit
         try await waitForSettledView(feeds)
         let items = feeds.toolbarItems ?? []
         XCTAssertTrue(items.contains { $0.accessibilityIdentifier == "feed-list-add" }, "Add Site must participate in the system bar")
+        XCTAssertTrue(items.contains { $0.accessibilityIdentifier == "feed-list-style" }, "Style must participate in the system bar")
         XCTAssertTrue(items.contains { $0.accessibilityIdentifier == "feed-list-settings" }, "Settings must participate in the system bar")
         XCTAssertTrue(items.contains { $0.accessibilityIdentifier?.hasPrefix("feed-list-intelligence") == true }, "Intelligence filters must participate in the system bar")
         let filters = items.filter { $0.accessibilityIdentifier?.hasPrefix("feed-list-intelligence-") == true }
@@ -1742,10 +1743,16 @@ import WebKit
             XCTAssertNil(filter.customView, "Native items must retain individual system overflow")
             XCTAssertNotNil(filter.image)
         }
-        for identifier in ["feed-list-add", "feed-list-settings"] {
-            XCTAssertFalse(try XCTUnwrap(items.first { $0.accessibilityIdentifier == identifier }).sharesBackground,
-                           "Add Site and Settings each need a separate background")
-        }
+        XCTAssertFalse(try XCTUnwrap(items.first { $0.accessibilityIdentifier == "feed-list-add" }).sharesBackground,
+                       "Add Site needs a separate background")
+        let styleIndex = try XCTUnwrap(items.firstIndex { $0.accessibilityIdentifier == "feed-list-style" })
+        let settingsIndex = try XCTUnwrap(items.firstIndex { $0.accessibilityIdentifier == "feed-list-settings" })
+        XCTAssertEqual(settingsIndex, styleIndex + 1, "Style must sit directly above Settings")
+        XCTAssertTrue(items[styleIndex].sharesBackground && items[settingsIndex].sharesBackground,
+                      "Style and Settings must share a segmented glass group")
+        let lastFilterIndex = try XCTUnwrap(items.lastIndex { $0.accessibilityIdentifier?.hasPrefix("feed-list-intelligence-") == true })
+        XCTAssertGreaterThan(styleIndex, lastFilterIndex + 1,
+                             "A separator must keep the [Style, Settings] group separate from the intelligence filters")
         XCTAssertTrue(feeds.feedViewToolbar.isHidden, "The horizontal footer must give way to the system vertical bar")
         let window = try XCTUnwrap(feeds.view.window)
         let screenshot = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in

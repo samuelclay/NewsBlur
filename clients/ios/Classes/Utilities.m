@@ -54,6 +54,75 @@ void drawLinearGradient(CGContextRef context, CGRect rect, CGColorRef startColor
 #endif
 }
 
++ (BOOL)divisionReservedRegionInView:(UIView *)view
+                               frame:(CGRect *)outFrame
+                            isActive:(BOOL *)outIsActive {
+    // Utilities.m bridges UIView.reservedRegions(ofKind: .division) so earlier SDKs and Mac Catalyst still build.
+#if !TARGET_OS_MACCATALYST && __IPHONE_OS_VERSION_MAX_ALLOWED >= 270100
+    if (@available(iOS 27.1, *)) {
+        NSArray<UIViewReservedRegion *> *regions =
+            [view reservedRegionsOfKind:[UIViewReservedRegionKind divisionRegionKind]
+                                options:UIViewReservedRegionQueryOptionsIncludeInactive];
+        UIViewReservedRegion *selected = nil;
+        for (UIViewReservedRegion *region in regions) {
+            CGRect rect = region.frame;
+            if (CGRectIsNull(rect) || CGRectIsInfinite(rect)) continue;
+            if (rect.size.width <= 0 && rect.size.height <= 0) continue;
+            if (region.isActive) {
+                selected = region;
+                break;
+            }
+            if (!selected) {
+                selected = region;
+            }
+        }
+        if (selected) {
+            if (outFrame) *outFrame = selected.frame;
+            if (outIsActive) *outIsActive = selected.isActive;
+            return YES;
+        }
+    }
+#endif
+    if (outFrame) *outFrame = CGRectNull;
+    if (outIsActive) *outIsActive = NO;
+    return NO;
+}
+
++ (nullable id<UIInteraction>)installHingeInteractionOnView:(UIView *)view
+                                                    handler:(void (^)(NBDuoHingeStatus status, CGFloat angleRadians, BOOL available))handler {
+    // Utilities.m bridges UIHingeInteraction so Duo posture logic stays in Swift while compiling cleanly on older SDKs.
+#if !TARGET_OS_MACCATALYST && __IPHONE_OS_VERSION_MAX_ALLOWED >= 270100
+    if (@available(iOS 27.1, *)) {
+        UIHingeInteraction *interaction = [[UIHingeInteraction alloc] initWithUpdateHandler:^(UIHingeInteraction * _Nonnull _, UIHingeInteractionUpdate * _Nonnull update) {
+            UIHinge *hinge = update.hinge;
+            if (!hinge) {
+                handler(NBDuoHingeStatusUnknown, 0, NO);
+                return;
+            }
+            NBDuoHingeStatus mapped = NBDuoHingeStatusUnknown;
+            switch (hinge.status) {
+                case UIHingeStatusClosed:
+                    mapped = NBDuoHingeStatusClosed;
+                    break;
+                case UIHingeStatusPartiallyOpen:
+                    mapped = NBDuoHingeStatusPartiallyOpen;
+                    break;
+                case UIHingeStatusFullyOpen:
+                    mapped = NBDuoHingeStatusFullyOpen;
+                    break;
+                default:
+                    mapped = NBDuoHingeStatusUnknown;
+                    break;
+            }
+            handler(mapped, hinge.angle, YES);
+        }];
+        [view addInteraction:interaction];
+        return interaction;
+    }
+#endif
+    return nil;
+}
+
 + (dispatch_block_t)beginNavigationBarMinimization:(UINavigationItem *)item {
     // Utilities.m returns an ownership-aware restore operation while keeping newer UIKit configuration types out of Swift.
 #if !TARGET_OS_MACCATALYST && __IPHONE_OS_VERSION_MAX_ALLOWED >= 270000

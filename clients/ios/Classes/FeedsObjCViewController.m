@@ -171,6 +171,8 @@ static BOOL NBBoolPreferenceValue(id value) {
 // FeedsObjCViewController.m: the feed list's Style button (ReaderStyleButton.swift) in the top bar:
 // a navigation bar button on iPhone/iPad, and an account-header button when Mac Catalyst or Duo hides the nav bar.
 @property (nonatomic, strong) UIBarButtonItem *styleBarButton;
+@property (nonatomic, strong) UIBarButtonItem *verticalStyleItem;
+@property (nonatomic, strong) UIBarButtonItem *verticalSettingsItem;
 @property (nonatomic, strong) UIButton *headerStyleButton;
 @property (nonatomic, strong) NSArray<UIBarButtonItem *> *verticalIntelligenceItems;
 @property (nonatomic, strong) UIView *feedSearchContainerView;
@@ -660,25 +662,26 @@ static BOOL NBBoolPreferenceValue(id value) {
                                                                 target:self action:@selector(tapAddSite:)];
             add.title = [NBLocalization text:@"Add Site"];
             add.accessibilityIdentifier = @"feed-list-add";
+            UIBarButtonItem *style = [ReaderStyleButton barButtonItemForArea:ReaderAppearanceAreaFeeds
+                                                                      target:self
+                                                                      action:@selector(showFeedListStyle:)];
             UIBarButtonItem *settings = [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"gearshape"]
                                                                       style:UIBarButtonItemStylePlain
                                                                      target:self action:@selector(showSettingsPopover:)];
             settings.title = [NBLocalization text:@"Settings"];
             settings.accessibilityIdentifier = @"feed-list-settings";
+            self.verticalStyleItem = style;
+            self.verticalSettingsItem = settings;
 
             NSArray<NSString *> *titles = @[[NBLocalization text:@"All"], [NBLocalization text:@"Unread"], [NBLocalization text:@"Focus"], [NBLocalization text:@"Saved"]];
             // FeedsObjCViewController.m keeps UI test identifiers in English whatever the interface language.
             NSArray<NSString *> *identifiers = @[@"all", @"unread", @"focus", @"saved"];
-            // FeedsObjCViewController.m preserves the existing intelligence artwork and its semantic colors.
-            NSArray<UIImage *> *images = @[
-                [UIImage systemImageNamed:@"tray.full"],
-                [[UIImage imageNamed:@"unread_yellow_icn.png"] imageWithRenderingMode:UIImageRenderingModeAlwaysOriginal],
-                [[Utilities imageNamed:@"indicator-focus" sized:14] imageWithRenderingMode:UIImageRenderingModeAlwaysOriginal],
-                [[Utilities imageNamed:@"unread_blue_icn.png" sized:14] imageWithRenderingMode:UIImageRenderingModeAlwaysOriginal]
-            ];
+            // FeedsObjCViewController.m uses IntelligenceFilterCalloutView's translucent glass selection and crisp vector icons.
             NSMutableArray<UIBarButtonItem *> *filters = [NSMutableArray array];
             for (NSInteger index = 0; index < titles.count; index++) {
-                UIBarButtonItem *item = [[UIBarButtonItem alloc] initWithImage:images[index]
+                UIImage *icon = [IntelligenceFilterCalloutView verticalToolbarIconForSegment:index selected:NO size:16]
+                    ?: [UIImage systemImageNamed:@"tray.full"];
+                UIBarButtonItem *item = [[UIBarButtonItem alloc] initWithImage:icon
                                                                        style:UIBarButtonItemStylePlain
                                                                       target:self action:@selector(selectVerticalIntelligence:)];
                 item.title = titles[index];
@@ -687,16 +690,23 @@ static BOOL NBBoolPreferenceValue(id value) {
                 [filters addObject:item];
             }
             self.verticalIntelligenceItems = filters;
+            // FeedsObjCViewController.m inserts a zero-width fixed space so the 4-filter glass pill and the
+            // bottom [Style, Settings] glass pill stay two distinct segmented groups.
+            UIBarButtonItem *groupSeparator = [UIBarButtonItem fixedSpaceItem];
+            groupSeparator.axisBehavior = UIBarButtonItemAxisBehaviorVerticalPreferred;
             self.verticalFeedToolbarItems = @[
-                add, filters[0], filters[1], filters[2], filters[3], settings
+                add, filters[0], filters[1], filters[2], filters[3], groupSeparator, style, settings
             ];
             for (UIBarButtonItem *item in self.verticalFeedToolbarItems) {
-                // FeedsObjCViewController.m groups the four intelligence filters between separate Add and Settings controls.
                 item.axisBehavior = UIBarButtonItemAxisBehaviorVerticalPreferred;
-                item.sharesBackground = [self.verticalIntelligenceItems containsObject:item];
+                if (item == groupSeparator) continue;
+                // FeedsObjCViewController.m gives Add its own pill, groups the 4 intelligence filters together,
+                // and groups Style right above Settings in a shared bottom pill.
+                item.sharesBackground = [self.verticalIntelligenceItems containsObject:item] || item == style || item == settings;
                 item.accessibilityLabel = item.title;
             }
             add.visibilityPriority = UIBarButtonItemVisibilityPriorityHigh;
+            style.visibilityPriority = UIBarButtonItemVisibilityPriorityHigh;
             settings.visibilityPriority = UIBarButtonItemVisibilityPriorityHigh;
         }
         self.feedViewToolbar.hidden = YES;
@@ -715,13 +725,23 @@ static BOOL NBBoolPreferenceValue(id value) {
 #if !TARGET_OS_MACCATALYST && __IPHONE_OS_VERSION_MAX_ALLOWED >= 270100
     if (@available(iOS 27.1, *)) {
         for (UIBarButtonItem *item in self.verticalFeedToolbarItems) {
+            if ([self.verticalIntelligenceItems containsObject:item] || (!item.image && !item.title)) continue;
             if (![item.tintColor isEqual:self.addBarButton.tintColor]) {
                 item.tintColor = self.addBarButton.tintColor;
             }
         }
+        UIColor *selectionGlassTint = [IntelligenceFilterCalloutView verticalToolbarSelectionTint];
         for (UIBarButtonItem *item in self.verticalIntelligenceItems) {
             BOOL selected = item.tag == self.intelligenceControl.selectedSegmentIndex;
             if (item.selected != selected) item.selected = selected;
+            UIColor *targetTint = selected ? selectionGlassTint : self.addBarButton.tintColor;
+            if (![item.tintColor isEqual:targetTint]) {
+                item.tintColor = targetTint;
+            }
+            UIImage *icon = [IntelligenceFilterCalloutView verticalToolbarIconForSegment:item.tag selected:selected size:16];
+            if (icon) {
+                item.image = icon;
+            }
             UIBarButtonItemVisibilityPriority priority = selected ? UIBarButtonItemVisibilityPriorityHigh : UIBarButtonItemVisibilityPriorityStandard;
             if (item.visibilityPriority != priority) item.visibilityPriority = priority;
         }
@@ -2260,7 +2280,7 @@ static BOOL NBBoolPreferenceValue(id value) {
     if ([self usesVerticalFeedToolbar]) {
         // FeedsObjCViewController.m anchors Duo settings to the visible side control after folding.
         [viewController showFromNavigationController:navController
-                                       barButtonItem:self.verticalFeedToolbarItems.lastObject
+                                       barButtonItem:self.verticalSettingsItem ?: self.verticalFeedToolbarItems.lastObject
                             permittedArrowDirections:UIPopoverArrowDirectionAny];
         return;
     }
@@ -2283,6 +2303,11 @@ static BOOL NBBoolPreferenceValue(id value) {
 // FeedsObjCViewController.m: the top bar's Style button opens the Style screen (ReaderAppearanceView.swift) on the
 // feed list: a sheet on iPhone, a popover pointing at the top button on iPad and Mac.
 - (IBAction)showFeedListStyle:(id)sender {
+    if (sender == self.verticalStyleItem && self.verticalStyleItem) {
+        [ReaderStyleButton openArea:ReaderAppearanceAreaFeeds fromViewController:self
+                         sourceView:nil sourceRect:CGRectNull barButtonItem:self.verticalStyleItem];
+        return;
+    }
     if (self.headerStyleButton.window) {
         // FeedsObjCViewController.m converts the header button's rect into self.view so theme changes that
         // rebuild userInfoView keep the open Style popover anchored cleanly.
@@ -5538,13 +5563,12 @@ heightForHeaderInSection:(NSInteger)section {
 #else
     if (scrollingHeader) {
         // FeedsObjCViewController.m puts account details and search in the table so both scroll away together on Duo.
+        // Style lives in Duo's vertical toolbar right above Settings, so no duplicate Style button is needed here.
         self.navigationItem.titleView = nil;
+        [self.headerStyleButton removeFromSuperview];
         [self updateSidebarButton];
-        UIButton *styleButton = [self ensureHeaderStyleButton];
-        [self.userInfoView addSubview:styleButton];
-        [self layoutHeaderStyleButton];
-        self.syncNotifier.trailingAccessoryView = styleButton;
-        self.syncNotifier.trailingReservedWidth = kScrollingFeedHeaderHorizontalInset + kScrollingFeedHeaderStyleButtonSize + kFeedHeaderStyleButtonGap;
+        self.syncNotifier.trailingAccessoryView = nil;
+        self.syncNotifier.trailingReservedWidth = 0.0;
         if (!self.scrollingFeedHeaderView) {
             self.scrollingFeedHeaderView = [[UIView alloc] init];
             self.scrollingFeedHeaderView.autoresizingMask = UIViewAutoresizingFlexibleWidth;
