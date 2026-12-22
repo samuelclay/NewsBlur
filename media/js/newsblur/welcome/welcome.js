@@ -983,13 +983,21 @@ NEWSBLUR.Welcome = Backbone.View.extend({
         }
         var target = document.getElementById(hash.slice(1));
         var scroller = document.querySelector('.NB-body-inner');
-        if (!target || !scroller) return;
+        if (!target) return;
 
         var align = function () {
-            var scroller_rect = scroller.getBoundingClientRect();
             var target_rect = target.getBoundingClientRect();
             var top_offset = 54;
-            scroller.scrollTop = Math.max(0, scroller.scrollTop + (target_rect.top - scroller_rect.top) - top_offset);
+            var uses_inner = scroller &&
+                window.getComputedStyle(scroller).overflowY === 'auto' &&
+                scroller.scrollHeight > scroller.clientHeight;
+            if (uses_inner) {
+                var scroller_rect = scroller.getBoundingClientRect();
+                scroller.scrollTop = Math.max(0, scroller.scrollTop + (target_rect.top - scroller_rect.top) - top_offset);
+            } else {
+                var current_y = window.pageYOffset || document.documentElement.scrollTop || 0;
+                window.scrollTo(0, Math.max(0, current_y + target_rect.top - top_offset));
+            }
         };
         align();
         setTimeout(align, 140);
@@ -1020,6 +1028,9 @@ NEWSBLUR.Welcome = Backbone.View.extend({
             for (var i = 0; i < mutations.length; i++) {
                 if (mutations[i].attributeName === 'class') {
                     var isDark = $('body').hasClass('NB-dark');
+                    var bg = isDark ? '#101e1e' : '#faf6ec';
+                    document.documentElement.style.backgroundColor = bg;
+                    document.body.style.backgroundColor = bg;
                     if (NEWSBLUR.WelcomeBackground) {
                         NEWSBLUR.WelcomeBackground.setTheme(isDark);
                     }
@@ -1098,6 +1109,7 @@ NEWSBLUR.Welcome = Backbone.View.extend({
 
         NEWSBLUR.reader.layout.outerLayout.sizePane(NEWSBLUR.utils.layout_edge('west'), window.innerWidth);
 
+        window.scrollTo(0, 0);
         $('body').addClass('NB-mobile-single-pane NB-welcome-tryout-active');
         this.$('.NB-welcome-container').addClass('NB-welcome-tryout');
 
@@ -1118,12 +1130,16 @@ NEWSBLUR.Welcome = Backbone.View.extend({
         }
 
         if (is_mobile) {
+            window.scrollTo(0, 0);
             $('body').addClass('NB-mobile-single-pane NB-welcome-tryout-active');
             NEWSBLUR.reader.layout.outerLayout.sizePane(NEWSBLUR.utils.layout_edge('west'), window.innerWidth);
         }
 
         var open = NEWSBLUR.reader.toggle_sidebar();
 
+        if (open) {
+            window.scrollTo(0, 0);
+        }
         $('body')[open ? 'addClass' : 'removeClass']('NB-welcome-tryout-active');
         if (is_mobile) {
             $('body')[open ? 'addClass' : 'removeClass']('NB-mobile-single-pane');

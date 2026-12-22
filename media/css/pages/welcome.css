@@ -3,10 +3,26 @@
  * reusable mobile single-pane reader layout, and auth bottom sheet.
  * ========================================================================== */
 
+html:has(> body.NB-welcome:not(.NB-welcome-tryout-active)) {
+    height: auto;
+    overflow: visible;
+    overflow-x: clip;
+    background-color: #faf6ec;
+}
+
+html:has(> body.NB-dark.NB-welcome:not(.NB-welcome-tryout-active)) {
+    background-color: #101e1e;
+}
+
 body.NB-welcome {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     background-color: #faf6ec;
+    /* welcome.css lets the document scroll naturally so mobile Safari extends content beneath its floating address bar. */
+    height: auto;
+    min-height: 100%;
+    overflow: visible;
+    overflow-x: clip;
 }
 
 body.NB-dark.NB-welcome {
@@ -14,12 +30,29 @@ body.NB-dark.NB-welcome {
 }
 
 .NB-welcome .NB-body-inner {
+    position: relative;
+    width: 100%;
+    height: auto;
+    min-height: 100%;
+    overflow: visible;
+    overflow-x: hidden;
+    overflow-x: clip;
+}
+
+/* welcome.css restores the viewport-locked scroll container only while the interactive Tryout reader is active. */
+body.NB-welcome.NB-welcome-tryout-active {
+    height: 100%;
+    overflow: hidden;
+}
+
+body.NB-welcome.NB-welcome-tryout-active .NB-body-inner {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
     overflow: auto;
     overflow-x: hidden;
     overflow-x: clip;
-    height: 100%;
-    width: 100%;
-    position: absolute;
 }
 
 /* Override static_pages.css legacy #c4a870/#2a524e splash backing */
@@ -5426,7 +5459,7 @@ body.NB-dark.NB-welcome .NB-wvb7-maker-copy a:visited {
 }
 
 .NB-wvft {
-    padding: 36px 16px 48px;
+    padding: 36px 16px calc(48px + env(safe-area-inset-bottom, 0px));
     box-sizing: border-box;
 }
 
@@ -5615,7 +5648,7 @@ body.NB-dark.NB-welcome .NB-wvft-sunlit .NB-wvft-col a:hover {
 
 @media (min-width: 769px) {
     .NB-wvft {
-        padding: 44px 28px 52px;
+        padding: 44px 28px calc(52px + env(safe-area-inset-bottom, 0px));
     }
     .NB-wvft-inner {
         max-width: 960px;
@@ -5628,6 +5661,15 @@ body.NB-dark.NB-welcome .NB-wvft-sunlit .NB-wvft-col a:hover {
 
 #signup {
     scroll-margin-top: 96px;
+}
+
+.NB-welcome-features-wrap,
+.NB-welcome-styles-wrap,
+.NB-welcome-pricing,
+.NB-welcome-testimonials,
+.NB-welcome-faq,
+.NB-welcome-activity {
+    scroll-margin-top: 64px;
 }
 
 .NB-welcome-header-formcard {

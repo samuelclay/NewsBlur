@@ -55,7 +55,7 @@
 {% endblock splash_top %}
 
 {% block header %}
-    <script>document.body.style.backgroundColor='#faf6ec';if(document.body.classList.contains('NB-dark'))document.body.style.backgroundColor='#101e1e';</script>
+    <script>(function(){var c=document.body.classList.contains('NB-dark')?'#101e1e':'#faf6ec';document.documentElement.style.backgroundColor=c;document.body.style.backgroundColor=c;})()</script>
     {# welcome.xhtml: the reader skeleton for Try out NewsBlur ships inside a template element, so a crawler reading the raw HTML starts at the hero instead of the reader's loading and error text. #}
     <template id="NB-welcome-feeds-skeleton">{% render_feeds_skeleton %}</template>
     {# welcome.xhtml: stamp the skeleton into the page while parsing, before NEWSBLUR.Reader looks for it, and keep it out of search snippets for crawlers that run scripts. #}
