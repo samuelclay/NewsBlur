@@ -265,18 +265,23 @@ final class Test_DuoFoldLayout: XCTestCase {
 
             // All (segment 0) uses explicit high-contrast original artwork so translucent glass tint never washes it out.
             let allSelected = IntelligenceFilterCalloutView.verticalToolbarIcon(forSegment: 0, selected: true, size: 16, theme: theme)
+            let allSelectedRepeat = IntelligenceFilterCalloutView.verticalToolbarIcon(forSegment: 0, selected: true, size: 16, theme: theme)
             let allUnselected = IntelligenceFilterCalloutView.verticalToolbarIcon(forSegment: 0, selected: false, size: 16, theme: theme)
             XCTAssertEqual(allSelected?.renderingMode, .alwaysOriginal)
             XCTAssertEqual(allUnselected?.renderingMode, .alwaysOriginal)
+            XCTAssertTrue(allSelected === allSelectedRepeat,
+                          "Repeated layout lookups must reuse the cached UIImage instance (theme=\(theme))")
             XCTAssertNotEqual(allSelected?.pngData(), allUnselected?.pngData())
 
-            // Unread, Focus, and Saved keep vibrant semantic original colors (never dark gray).
+            // Unread, Focus, and Saved keep vibrant semantic original colors (never dark gray) and cache across layouts.
             for segment in 1..<4 {
                 let selected = IntelligenceFilterCalloutView.verticalToolbarIcon(forSegment: segment, selected: true, size: 16, theme: theme)
+                let selectedRepeat = IntelligenceFilterCalloutView.verticalToolbarIcon(forSegment: segment, selected: true, size: 16, theme: theme)
                 let unselected = IntelligenceFilterCalloutView.verticalToolbarIcon(forSegment: segment, selected: false, size: 16, theme: theme)
                 XCTAssertEqual(selected?.renderingMode, .alwaysOriginal)
                 XCTAssertEqual(unselected?.renderingMode, .alwaysOriginal)
-                XCTAssertNotNil(selected)
+                XCTAssertTrue(selected === selectedRepeat,
+                              "Repeated layout lookups must reuse the cached semantic UIImage (segment=\(segment), theme=\(theme))")
                 XCTAssertNotNil(unselected)
             }
         }

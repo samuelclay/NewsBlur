@@ -212,8 +212,11 @@ import UIKit
         }
     }
 
+    private static var verticalToolbarIconCache: [String: UIImage] = [:]
+
     /// Draws Duo's vertical intelligence toolbar icons with `.alwaysOriginal` so the translucent
     /// Liquid Glass selection tint never washes out All, Unread, Focus, or Saved.
+    /// Cached by segment, selection, theme, and size so layout passes reuse the same UIImage instance.
     @objc(verticalToolbarIconForSegment:selected:size:)
     static func verticalToolbarIcon(forSegment index: Int, selected: Bool, size: CGFloat) -> UIImage? {
         verticalToolbarIcon(forSegment: index, selected: selected, size: size, theme: nil)
@@ -221,6 +224,11 @@ import UIKit
 
     static func verticalToolbarIcon(forSegment index: Int, selected: Bool, size: CGFloat, theme: String?) -> UIImage? {
         let resolved = theme ?? ThemeManager.shared.effectiveTheme ?? ThemeStyleLight
+        let cacheKey = "\(index)-\(selected ? 1 : 0)-\(resolved)-\(Int(round(size * 10)))"
+        if let cached = verticalToolbarIconCache[cacheKey] {
+            return cached
+        }
+        let image: UIImage?
         if index == 0 {
             let iconColor: UIColor
             switch resolved {
@@ -231,10 +239,15 @@ import UIKit
             default:
                 iconColor = selected ? hex(0x1F211E) : hex(0x8F918B)
             }
-            return UIImage(systemName: "tray.full")?.withTintColor(iconColor, renderingMode: .alwaysOriginal)
+            image = UIImage(systemName: "tray.full")?.withTintColor(iconColor, renderingMode: .alwaysOriginal)
+        } else {
+            let iconColor = palette(forSegment: index, theme: resolved).accent
+            image = drawSemanticIcon(forSegment: index, color: iconColor, size: size)
         }
-        let iconColor = palette(forSegment: index, theme: resolved).accent
-        return drawSemanticIcon(forSegment: index, color: iconColor, size: size)
+        if let image {
+            verticalToolbarIconCache[cacheKey] = image
+        }
+        return image
     }
 
     /// IntelligenceFilterCalloutView.swift draws vector filter icons with `.alwaysOriginal` so iOS 26/27

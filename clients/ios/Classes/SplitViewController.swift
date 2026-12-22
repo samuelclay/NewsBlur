@@ -315,18 +315,19 @@ class SplitViewController: UISplitViewController {
         guard isViewLoaded, isExpandedDuoSplit, !isDraggingFeedsDivider else { return }
         let previousWidth = preferredPrimaryColumnWidth
         let shouldAnimate = animated && !isFeedsListHidden && view.window != nil
-        let apply = {
-            self.updateDuoSidebarWidthPolicy()
-            self.view.setNeedsLayout()
-            self.view.layoutIfNeeded()
-            self.updateFeedsDividerPosition()
-        }
         if shouldAnimate {
             UIView.animate(withDuration: 0.28, delay: 0, options: [.beginFromCurrentState, .curveEaseInOut]) {
-                apply()
+                self.updateDuoSidebarWidthPolicy()
+                self.view.setNeedsLayout()
+                self.view.layoutIfNeeded()
+                self.updateFeedsDividerPosition()
             }
         } else {
-            apply()
+            // SplitViewController.swift avoids calling layoutIfNeeded() on the non-animated path because
+            // foldObserver.refresh can run inside viewWillLayoutSubviews / viewDidLayoutSubviews.
+            updateDuoSidebarWidthPolicy()
+            view.setNeedsLayout()
+            updateFeedsDividerPosition()
         }
         if abs(preferredPrimaryColumnWidth - previousWidth) > 0.5 {
             (readerNavigationController?.viewControllers.first as? DetailViewController)?.updateResolvedFeedSidebarLayout()

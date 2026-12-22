@@ -8,7 +8,7 @@ url = "https://localhost/mcp/"
 command = "npx"
 args = [
     "-y",
-    "chrome-devtools-mcp@latest",
+    "chrome-devtools-mcp@1.17.0",
     "--isolated",
     "--accept-insecure-certs",
 ]

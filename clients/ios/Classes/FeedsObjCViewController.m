@@ -739,7 +739,7 @@ static BOOL NBBoolPreferenceValue(id value) {
                 item.tintColor = targetTint;
             }
             UIImage *icon = [IntelligenceFilterCalloutView verticalToolbarIconForSegment:item.tag selected:selected size:16];
-            if (icon) {
+            if (icon && item.image != icon) {
                 item.image = icon;
             }
             UIBarButtonItemVisibilityPriority priority = selected ? UIBarButtonItemVisibilityPriorityHigh : UIBarButtonItemVisibilityPriorityStandard;
