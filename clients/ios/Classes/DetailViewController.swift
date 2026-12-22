@@ -478,6 +478,18 @@ class DetailViewController: BaseViewController {
     /// Position of the vertical divider between the views.
     var verticalDividerPosition: CGFloat {
         get {
+            #if !targetEnvironment(macCatalyst)
+            if isExpandedDuoLayout, isViewLoaded, let metrics = duoVerticalContainerMetrics() {
+                return DuoFoldLayout.verticalDividerPosition(
+                    containerWidth: metrics.width,
+                    safeAreaMinX: metrics.safeMinX,
+                    safeAreaWidth: metrics.safeWidth,
+                    isBookFolded: foldObserver.state.isBookPosture,
+                    creaseFrame: foldObserver.state.creaseFrame,
+                    defaults: .standard
+                )
+            }
+            #endif
             let key = isPortrait ? Key.verticalDividerPortraitPosition : Key.verticalDividerLandscapePosition
             let value = CGFloat(UserDefaults.standard.float(forKey: key))
             
@@ -488,6 +500,19 @@ class DetailViewController: BaseViewController {
             }
         }
         set {
+            #if !targetEnvironment(macCatalyst)
+            if isExpandedDuoLayout, isViewLoaded, let metrics = duoVerticalContainerMetrics() {
+                let key = DuoFoldLayout.verticalDividerKey(
+                    containerWidth: metrics.width,
+                    safeAreaMinX: metrics.safeMinX,
+                    safeAreaWidth: metrics.safeWidth,
+                    isBookFolded: foldObserver.state.isBookPosture,
+                    creaseFrame: foldObserver.state.creaseFrame
+                )
+                UserDefaults.standard.set(Float(newValue), forKey: key)
+                return
+            }
+            #endif
             guard newValue != verticalDividerPosition else {
                 return
             }
@@ -575,64 +600,38 @@ class DetailViewController: BaseViewController {
     #endif
 
     private let foldObserver = DuoFoldPostureObserver()
+    private var lastDuoReaderContainerWidth: CGFloat = 0
+    private var lastDuoReaderSafeArea: CGRect = .zero
 
     private var isExpandedDuoLayout: Bool {
-        isPhone && !isPhoneOrCompact
+        isPhone && !isPhoneOrCompact && splitViewController?.style != .tripleColumn
+    }
+
+    private func duoVerticalContainerMetrics() -> (width: CGFloat, safeMinX: CGFloat, safeWidth: CGFloat)? {
+        if !showsStoryTitlesBesideTiledFeeds, view.bounds.width > 0 {
+            let safeFrame = view.safeAreaLayoutGuide.layoutFrame
+            lastDuoReaderContainerWidth = view.bounds.width
+            lastDuoReaderSafeArea = safeFrame
+            let safeWidth = safeFrame.width > 0 ? safeFrame.width : view.bounds.width
+            return (view.bounds.width, safeFrame.minX, safeWidth)
+        }
+        // DetailViewController.swift preserves the full reader width while tiled Feeds temporarily narrows detail.view.
+        if lastDuoReaderContainerWidth > 0 {
+            let safeWidth = lastDuoReaderSafeArea.width > 0 ? lastDuoReaderSafeArea.width : lastDuoReaderContainerWidth
+            return (lastDuoReaderContainerWidth, lastDuoReaderSafeArea.minX, safeWidth)
+        }
+        guard view.bounds.width > 0 else { return nil }
+        let safeFrame = view.safeAreaLayoutGuide.layoutFrame
+        let safeWidth = safeFrame.width > 0 ? safeFrame.width : view.bounds.width
+        return (view.bounds.width, safeFrame.minX, safeWidth)
     }
 
     private var renderedVerticalDividerPosition: CGFloat {
         #if targetEnvironment(macCatalyst)
         return macTitleWidth(verticalDividerPosition)
         #else
-        if isExpandedDuoLayout, isViewLoaded, view.bounds.width > 0 {
-            let safeFrame = view.safeAreaLayoutGuide.layoutFrame
-            let safeWidth = safeFrame.width > 0 ? safeFrame.width : view.bounds.width
-            return DuoFoldLayout.verticalDividerPosition(
-                containerWidth: view.bounds.width,
-                safeAreaMinX: safeFrame.minX,
-                safeAreaWidth: safeWidth,
-                isBookFolded: foldObserver.state.isBookPosture,
-                creaseFrame: foldObserver.state.creaseFrame,
-                defaults: .standard
-            )
-        }
         return verticalDividerPosition
         #endif
-    }
-
-    private var renderedHorizontalDividerPosition: CGFloat {
-        if isExpandedDuoLayout, isViewLoaded, view.bounds.height > 0 {
-            return DuoFoldLayout.horizontalDividerPosition(
-                containerHeight: view.bounds.height,
-                isTitlesOnTop: layout == .top,
-                isTabletopFolded: foldObserver.state.isTabletopPosture,
-                creaseFrame: foldObserver.state.creaseFrame,
-                defaults: .standard
-            )
-        }
-        return horizontalDividerPosition
-    }
-
-    private func saveDuoVerticalDividerPosition(_ position: CGFloat) {
-        let safeFrame = view.safeAreaLayoutGuide.layoutFrame
-        let safeWidth = safeFrame.width > 0 ? safeFrame.width : view.bounds.width
-        let key = DuoFoldLayout.verticalDividerKey(
-            containerWidth: view.bounds.width,
-            safeAreaMinX: safeFrame.minX,
-            safeAreaWidth: safeWidth,
-            isBookFolded: foldObserver.state.isBookPosture,
-            creaseFrame: foldObserver.state.creaseFrame
-        )
-        UserDefaults.standard.set(Float(position), forKey: key)
-    }
-
-    private func saveDuoHorizontalDividerPosition(_ position: CGFloat) {
-        let key = DuoFoldLayout.horizontalDividerKey(
-            containerHeight: view.bounds.height,
-            isTabletopFolded: foldObserver.state.isTabletopPosture,
-            creaseFrame: foldObserver.state.creaseFrame
-        )
-        UserDefaults.standard.set(Float(position), forKey: key)
     }
 
     private func applyDuoFoldDividerLayout(animated: Bool) {
@@ -660,7 +659,7 @@ class DetailViewController: BaseViewController {
                 view.setNeedsLayout()
             }
         } else if layout == .top || layout == .bottom {
-            let target = renderedHorizontalDividerPosition
+            let target = horizontalDividerPosition
             guard abs(horizontalDividerViewBottomConstraint.constant - target) > 0.5 else { return }
             let apply = {
                 self.horizontalDividerViewBottomConstraint.constant = target
@@ -679,6 +678,17 @@ class DetailViewController: BaseViewController {
     /// Position of the horizontal divider between the views.
     var horizontalDividerPosition: CGFloat {
         get {
+            #if !targetEnvironment(macCatalyst)
+            if isExpandedDuoLayout, isViewLoaded, view.bounds.height > 0 {
+                return DuoFoldLayout.horizontalDividerPosition(
+                    containerHeight: view.bounds.height,
+                    isTitlesOnTop: layout == .top,
+                    isTabletopFolded: foldObserver.state.isTabletopPosture,
+                    creaseFrame: foldObserver.state.creaseFrame,
+                    defaults: .standard
+                )
+            }
+            #endif
             let key = isPortrait ? Key.horizontalDividerPortraitPosition : Key.horizontalDividerLandscapePosition
             let value = CGFloat(UserDefaults.standard.float(forKey: key))
             
@@ -689,6 +699,17 @@ class DetailViewController: BaseViewController {
             }
         }
         set {
+            #if !targetEnvironment(macCatalyst)
+            if isExpandedDuoLayout, isViewLoaded, view.bounds.height > 0 {
+                let key = DuoFoldLayout.horizontalDividerKey(
+                    containerHeight: view.bounds.height,
+                    isTabletopFolded: foldObserver.state.isTabletopPosture,
+                    creaseFrame: foldObserver.state.creaseFrame
+                )
+                UserDefaults.standard.set(Float(newValue), forKey: key)
+                return
+            }
+            #endif
             guard newValue != horizontalDividerPosition else {
                 return
             }
@@ -2199,7 +2220,7 @@ class DetailViewController: BaseViewController {
             }
         } else if !storyTitlesInDashboard, [.top, .bottom].contains(layout) {
             coordinator.animate { context in
-                self.horizontalDividerViewBottomConstraint.constant = self.renderedHorizontalDividerPosition
+                self.horizontalDividerViewBottomConstraint.constant = self.horizontalDividerPosition
             }
         }
         
@@ -2338,11 +2359,7 @@ class DetailViewController: BaseViewController {
 
             guard let position = verticalDividerPosition(at: point) else { return }
 
-            if isExpandedDuoLayout {
-                saveDuoVerticalDividerPosition(position)
-            } else {
-                verticalDividerPosition = position
-            }
+            verticalDividerPosition = position
             verticalDividerViewLeadingConstraint.constant = position
         } else if touch?.view == horizontalDividerView || isInsideHorizontal || isDraggingHorizontalDivider {
             isDraggingHorizontalDivider = true
@@ -2353,11 +2370,7 @@ class DetailViewController: BaseViewController {
                 return
             }
 
-            if isExpandedDuoLayout {
-                saveDuoHorizontalDividerPosition(position)
-            } else {
-                horizontalDividerPosition = position
-            }
+            horizontalDividerPosition = position
             horizontalDividerViewBottomConstraint.constant = position
         } else {
             super.touchesMoved(touches, with: event)
@@ -2673,7 +2686,7 @@ private extension DetailViewController {
             verticalDividerViewLeadingConstraint.constant = -1
             leftContainerView?.isHidden = true
             verticalDividerView?.isHidden = true
-            horizontalDividerViewBottomConstraint.constant = renderedHorizontalDividerPosition
+            horizontalDividerViewBottomConstraint.constant = horizontalDividerPosition
             horizontalDividerView?.isHidden = false
             
             appDelegate.updateSplitBehavior(true)
