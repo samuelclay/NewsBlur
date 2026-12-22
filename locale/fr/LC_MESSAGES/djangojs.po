@@ -1782,7 +1782,7 @@ msgstr "Articles de tous les sites"
 
 #, python-format
 msgid "All Split views (%(style)s)"
-msgstr "Toutes les vues Partagé (%(style)s)"
+msgstr "Toutes les vues en écran partagé (%(style)s)"
 
 msgid "All Stories"
 msgstr "Tous les articles"
@@ -7982,7 +7982,9 @@ msgstr "La lecture des articles enregistrés par tag est une fonctionnalité %(l
 
 #, python-format
 msgid "Reading saved story highlights is a %(link_start)spremium feature%(link_end)s."
-msgstr "La lecture des résumés des articles enregistrés est une %(link_start)sfonctionnalité Premium%(link_end)s."
+msgstr ""
+"La lecture des surlignages des articles enregistrés est une %(link_start)sfonctionnalité "
+"Premium%(link_end)s."
 
 msgid "Reading saved story..."
 msgstr "Lecture de l’article enregistré..."
@@ -9449,7 +9451,7 @@ msgid "Spine"
 msgstr "Tranche"
 
 msgid "Split"
-msgstr "Diviser"
+msgstr "Partagé"
 
 #, python-format
 msgid "Split \"%(category)s\" (%(count)s story) into:"

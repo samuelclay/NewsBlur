@@ -277,6 +277,7 @@ NEWSBLUR.Welcome = Backbone.View.extend({
         var hold_timer = null;
         var tap_timer = null;
         var settle_timer = null;
+        var run_id = 0;
         var paused_hover = false;
         var paused_lightbox = false;
         var paused_offscreen = false;
@@ -292,28 +293,23 @@ NEWSBLUR.Welcome = Backbone.View.extend({
             return stage.querySelector('[data-hero-slide="' + id + '"]');
         }
 
-        function hydrate_slide(slide) {
-            if (!slide) return;
-            var imgs = slide.querySelectorAll('img[data-hero-src]');
-            for (var i = 0; i < imgs.length; i++) {
-                if (!imgs[i].getAttribute('src')) {
-                    imgs[i].setAttribute('src', imgs[i].getAttribute('data-hero-src'));
-                }
-            }
+        function active_theme_img_selector() {
+            return document.body.classList.contains('NB-dark') ? '.NB-hero-img-dark' : '.NB-hero-img-light';
         }
 
-        function hydrate_all() {
-            var slides = container.querySelectorAll('.NB-hero-slide');
-            for (var i = 0; i < slides.length; i++) {
-                hydrate_slide(slides[i]);
+        // welcome.js: hydrate only the current theme variant so light-mode visitors do not download dark hero images.
+        function hydrate_slide(slide) {
+            if (!slide) return;
+            var img = slide.querySelector(active_theme_img_selector() + '[data-hero-src]');
+            if (img && !img.getAttribute('src')) {
+                img.setAttribute('src', img.getAttribute('data-hero-src'));
             }
         }
 
         function ensure_slide_ready(slide, cb) {
             hydrate_slide(slide);
             if (!slide) { cb(); return; }
-            var selector = document.body.classList.contains('NB-dark') ? '.NB-hero-img-dark' : '.NB-hero-img-light';
-            var img = slide.querySelector(selector);
+            var img = slide.querySelector(active_theme_img_selector());
             if (!img || (img.complete && img.naturalWidth > 0)) {
                 cb();
                 return;
@@ -454,6 +450,7 @@ NEWSBLUR.Welcome = Backbone.View.extend({
         }
 
         function clear_timers() {
+            run_id++;
             if (hold_timer) { clearTimeout(hold_timer); hold_timer = null; }
             if (tap_timer) { clearTimeout(tap_timer); tap_timer = null; }
             if (settle_timer) { clearTimeout(settle_timer); settle_timer = null; }
@@ -462,6 +459,7 @@ NEWSBLUR.Welcome = Backbone.View.extend({
         function schedule_next() {
             clear_timers();
             if (is_paused()) return;
+            var my_run = run_id;
             var beat = BEATS[current_beat];
             var next_index = (current_beat + 1) % BEATS.length;
             var next_beat = BEATS[next_index];
@@ -471,12 +469,12 @@ NEWSBLUR.Welcome = Backbone.View.extend({
             hydrate_slide(slide_el(ios_stage, next_beat.ios));
 
             hold_timer = setTimeout(function () {
-                if (is_paused()) return;
+                if (my_run !== run_id || is_paused()) return;
                 fire_tap_cue(web_stage, beat.web_tap);
                 fire_tap_cue(ios_stage, beat.ios_tap);
 
                 tap_timer = setTimeout(function () {
-                    if (is_paused()) {
+                    if (my_run !== run_id || is_paused()) {
                         clear_tap_cues(web_stage);
                         clear_tap_cues(ios_stage);
                         return;
@@ -484,8 +482,9 @@ NEWSBLUR.Welcome = Backbone.View.extend({
                     var web_target = slide_el(web_stage, next_beat.web);
                     var ios_target = slide_el(ios_stage, next_beat.ios);
                     ensure_slide_ready(web_target, function () {
+                        if (my_run !== run_id || is_paused()) return;
                         ensure_slide_ready(ios_target, function () {
-                            if (is_paused()) return;
+                            if (my_run !== run_id || is_paused()) return;
                             transition_stage(web_stage, web_wrap, current_web, next_beat.web, beat.next_web_fx);
                             transition_stage(ios_stage, ios_wrap, current_ios, next_beat.ios, beat.next_ios_fx);
                             current_web = next_beat.web;
@@ -493,6 +492,7 @@ NEWSBLUR.Welcome = Backbone.View.extend({
                             current_beat = next_index;
 
                             settle_timer = setTimeout(function () {
+                                if (my_run !== run_id) return;
                                 set_instant_slide(web_stage, web_wrap, current_web);
                                 set_instant_slide(ios_stage, ios_wrap, current_ios);
                                 schedule_next();
@@ -513,6 +513,18 @@ NEWSBLUR.Welcome = Backbone.View.extend({
             }
         }
 
+        function hydrate_current_theme() {
+            hydrate_slide(slide_el(web_stage, current_web));
+            hydrate_slide(slide_el(ios_stage, current_ios));
+            if (!reduce_motion) {
+                var next_beat = BEATS[(current_beat + 1) % BEATS.length];
+                if (next_beat) {
+                    hydrate_slide(slide_el(web_stage, next_beat.web));
+                    hydrate_slide(slide_el(ios_stage, next_beat.ios));
+                }
+            }
+        }
+
         if (reduce_motion) {
             current_beat = 1;
             current_web = 'blogs-list';
@@ -522,11 +534,7 @@ NEWSBLUR.Welcome = Backbone.View.extend({
         } else {
             sync_zoom_attrs(web_stage, web_wrap, current_web);
             sync_zoom_attrs(ios_stage, ios_wrap, current_ios);
-            if (window.requestIdleCallback) {
-                window.requestIdleCallback(hydrate_all, { timeout: 1200 });
-            } else {
-                setTimeout(hydrate_all, 600);
-            }
+            hydrate_current_theme();
             schedule_next();
         }
 
@@ -556,6 +564,7 @@ NEWSBLUR.Welcome = Backbone.View.extend({
         this.hero_anim = {
             beats: BEATS,
             get_beat: function () { return current_beat; },
+            hydrate_current_theme: hydrate_current_theme,
             pause: function () { paused_manual = true; sync_running_state(); },
             resume: function () { paused_manual = false; sync_running_state(); },
             set_lightbox_open: function (open) { paused_lightbox = !!open; sync_running_state(); },
@@ -569,12 +578,14 @@ NEWSBLUR.Welcome = Backbone.View.extend({
                 hydrate_slide(slide_el(web_stage, next.web));
                 hydrate_slide(slide_el(ios_stage, next.ios));
                 if (animate) {
+                    var my_run = run_id;
                     transition_stage(web_stage, web_wrap, current_web, next.web, prev.next_web_fx);
                     transition_stage(ios_stage, ios_wrap, current_ios, next.ios, prev.next_ios_fx);
                     current_web = next.web;
                     current_ios = next.ios;
                     current_beat = target;
                     settle_timer = setTimeout(function () {
+                        if (my_run !== run_id) return;
                         set_instant_slide(web_stage, web_wrap, current_web);
                         set_instant_slide(ios_stage, ios_wrap, current_ios);
                         if (!is_paused()) schedule_next();
@@ -1004,12 +1015,16 @@ NEWSBLUR.Welcome = Backbone.View.extend({
     // ==========
 
     watch_theme_changes: function () {
+        var self = this;
         var observer = new MutationObserver(function (mutations) {
             for (var i = 0; i < mutations.length; i++) {
                 if (mutations[i].attributeName === 'class') {
                     var isDark = $('body').hasClass('NB-dark');
                     if (NEWSBLUR.WelcomeBackground) {
                         NEWSBLUR.WelcomeBackground.setTheme(isDark);
+                    }
+                    if (self.hero_anim && self.hero_anim.hydrate_current_theme) {
+                        self.hero_anim.hydrate_current_theme();
                     }
                     break;
                 }

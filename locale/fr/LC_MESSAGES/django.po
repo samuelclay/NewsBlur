@@ -52,7 +52,7 @@ msgid "$36/year"
 msgstr "36 $/an"
 
 msgid "$96 a year, or $120 with Readwise highlights"
-msgstr "96 $ par an, ou 120 $ avec les résumés Readwise"
+msgstr "96 $ par an, ou 120 $ avec les surlignages Readwise"
 
 msgid "$99 a year"
 msgstr "99 $ par an"
