@@ -9453,6 +9453,10 @@ msgstr "Tranche"
 msgid "Split"
 msgstr "Partagé"
 
+msgctxt "category action"
+msgid "Split"
+msgstr "Scinder"
+
 #, python-format
 msgid "Split \"%(category)s\" (%(count)s story) into:"
 msgid_plural "Split \"%(category)s\" (%(count)s stories) into:"

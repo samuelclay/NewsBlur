@@ -9055,6 +9055,10 @@ msgstr "책등"
 msgid "Split"
 msgstr "분할"
 
+msgctxt "category action"
+msgid "Split"
+msgstr "분할"
+
 #, python-format
 msgid "Split \"%(category)s\" (%(count)s story) into:"
 msgid_plural "Split \"%(category)s\" (%(count)s stories) into:"

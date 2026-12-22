@@ -46,7 +46,7 @@ _.extend(NEWSBLUR.ReaderCategoryManager.prototype, {
             $.make('div', { className: 'NB-modal-tabs' }, [
                 $.make('div', { className: 'NB-modal-loading' }),
                 $.make('div', { className: 'NB-modal-tab NB-active NB-modal-tab-merge' }, gettext('Merge')),
-                $.make('div', { className: 'NB-modal-tab NB-modal-tab-split' }, gettext('Split')),
+                $.make('div', { className: 'NB-modal-tab NB-modal-tab-split' }, pgettext('category action', 'Split')),
                 $.make('div', { className: 'NB-modal-tab NB-modal-tab-all' }, gettext('All Categories'))
             ]),
             $.make('h2', { className: 'NB-modal-title' }, [

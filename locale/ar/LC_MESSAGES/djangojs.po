@@ -10075,6 +10075,10 @@ msgstr "كعب الكتاب"
 msgid "Split"
 msgstr "تقسيم"
 
+msgctxt "category action"
+msgid "Split"
+msgstr "تقسيم"
+
 #, python-format
 msgid "Split \"%(category)s\" (%(count)s story) into:"
 msgid_plural "Split \"%(category)s\" (%(count)s stories) into:"

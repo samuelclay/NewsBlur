@@ -9608,6 +9608,10 @@ msgstr "Grzbiet"
 msgid "Split"
 msgstr "Podziel"
 
+msgctxt "category action"
+msgid "Split"
+msgstr "Podziel"
+
 #, python-format
 msgid "Split \"%(category)s\" (%(count)s story) into:"
 msgid_plural "Split \"%(category)s\" (%(count)s stories) into:"

@@ -9396,6 +9396,10 @@ msgstr "Boekrug"
 msgid "Split"
 msgstr "Splitsen"
 
+msgctxt "category action"
+msgid "Split"
+msgstr "Splitsen"
+
 #, python-format
 msgid "Split \"%(category)s\" (%(count)s story) into:"
 msgid_plural "Split \"%(category)s\" (%(count)s stories) into:"

@@ -2722,7 +2722,7 @@ NEWSBLUR.Views.ArchiveView = Backbone.View.extend({
                 $.make('div', {
                     className: 'NB-category-manager-tab' + (this.category_manager_tab === 'split' ? ' NB-active' : ''),
                     'data-tab': 'split'
-                }, gettext('Split')),
+                }, pgettext('category action', 'Split')),
                 $.make('div', {
                     className: 'NB-category-manager-tab' + (this.category_manager_tab === 'all' ? ' NB-active' : ''),
                     'data-tab': 'all'

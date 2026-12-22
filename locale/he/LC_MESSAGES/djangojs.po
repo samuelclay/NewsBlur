@@ -9316,6 +9316,10 @@ msgstr "שדרה"
 msgid "Split"
 msgstr "פיצול"
 
+msgctxt "category action"
+msgid "Split"
+msgstr "פיצול"
+
 #, python-format
 msgid "Split \"%(category)s\" (%(count)s story) into:"
 msgid_plural "Split \"%(category)s\" (%(count)s stories) into:"

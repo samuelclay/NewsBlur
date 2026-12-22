@@ -9043,6 +9043,10 @@ msgstr "書脊"
 msgid "Split"
 msgstr "分割"
 
+msgctxt "category action"
+msgid "Split"
+msgstr "分割"
+
 #, python-format
 msgid "Split \"%(category)s\" (%(count)s story) into:"
 msgid_plural "Split \"%(category)s\" (%(count)s stories) into:"

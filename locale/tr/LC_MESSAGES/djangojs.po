@@ -9226,6 +9226,10 @@ msgstr "Sırt"
 msgid "Split"
 msgstr "Böl"
 
+msgctxt "category action"
+msgid "Split"
+msgstr "Böl"
+
 #, python-format
 msgid "Split \"%(category)s\" (%(count)s story) into:"
 msgid_plural "Split \"%(category)s\" (%(count)s stories) into:"
