@@ -189,6 +189,11 @@ SECTION_PROMPTS = {
         "Stories NewsBlur readers finished and then saved, shared, or trained up, often from "
         "smaller sites. These come from across all of NewsBlur, not the reader's subscriptions."
     ),
+    "timeless_reads": (
+        '"Timeless Reads on NewsBlur" — CATEGORY: timeless_reads. '
+        "Evergreen essays and enduring long-form writing from NewsBlur's curated archive. "
+        "These are timeless pieces rather than breaking news, chosen for lasting craft and ideas."
+    ),
     "global_shared": (
         '"Global Shared Stories" — CATEGORY: global_shared. '
         "Stories shared by NewsBlur users across the whole site, curated hourly. "
@@ -584,6 +589,7 @@ BRIEFING_SECTION_ICONS = {
     "widely_read": "blaze.svg",
     "long_reads": "moon.svg",
     "good_reads": "star.svg",
+    "timeless_reads": "compass.svg",
     "global_shared": "global-shares.svg",
     "custom_1": "prompt.svg",
     "custom_2": "prompt.svg",

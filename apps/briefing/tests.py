@@ -1739,32 +1739,39 @@ class Test_Scoring(BriefingTestCase):
 class Test_GlobalSections(BriefingTestCase):
     """Tests for apps/briefing/scoring.py:select_global_section_stories."""
 
-    def _patch_fetchers(self, well_read=None, long_reads=None, good_reads=None, global_shared=None):
-        """Patch the four global river fetchers to return fixed story hash lists."""
+    def _patch_fetchers(
+        self, well_read=None, long_reads=None, good_reads=None, timeless_reads=None, global_shared=None
+    ):
+        """Patch the five global river fetchers to return fixed story hash lists."""
         from apps.social.rglobal import RGlobalSharedStory
         from apps.statistics.rtrending import RTrendingStory
+        from apps.timeless.models import MTimelessStory
 
         return (
             patch.object(RTrendingStory, "get_well_read_story_hashes", return_value=well_read or []),
             patch.object(RTrendingStory, "get_long_read_story_hashes", return_value=long_reads or []),
             patch.object(RTrendingStory, "get_good_read_story_hashes", return_value=good_reads or []),
+            patch.object(MTimelessStory, "get_briefing_story_hashes", return_value=timeless_reads or []),
             patch.object(RGlobalSharedStory, "get_story_hashes", return_value=global_shared or []),
         )
 
     def test_selects_from_all_enabled_sections(self):
         from apps.briefing.scoring import select_global_section_stories
 
-        p1, p2, p3, p4 = self._patch_fetchers(
+        p1, p2, p3, p4, p5 = self._patch_fetchers(
             well_read=[self.stories[0].story_hash],
             long_reads=[self.stories[1].story_hash],
             good_reads=[self.stories[2].story_hash],
-            global_shared=[self.stories[3].story_hash],
+            timeless_reads=[self.stories[3].story_hash],
+            global_shared=[self.stories[4].story_hash],
         )
-        with p1, p2, p3, p4:
+        with p1, p2, p3, p4, p5:
             result = select_global_section_stories(self.user.pk)
 
         categories = {s["category"] for s in result}
-        self.assertEqual(categories, {"widely_read", "long_reads", "good_reads", "global_shared"})
+        self.assertEqual(
+            categories, {"widely_read", "long_reads", "good_reads", "timeless_reads", "global_shared"}
+        )
         for s in result:
             self.assertFalse(s["is_read"])
             self.assertEqual(s["classifier_matches"], [])
@@ -1773,8 +1780,8 @@ class Test_GlobalSections(BriefingTestCase):
     def test_respects_stories_per_section_cap(self):
         from apps.briefing.scoring import select_global_section_stories
 
-        p1, p2, p3, p4 = self._patch_fetchers(well_read=[s.story_hash for s in self.stories])
-        with p1, p2, p3, p4:
+        p1, p2, p3, p4, p5 = self._patch_fetchers(well_read=[s.story_hash for s in self.stories])
+        with p1, p2, p3, p4, p5:
             result = select_global_section_stories(self.user.pk, stories_per_section=2)
 
         self.assertEqual(len(result), 2)
@@ -1783,10 +1790,10 @@ class Test_GlobalSections(BriefingTestCase):
     def test_excludes_previous_briefing_hashes(self):
         from apps.briefing.scoring import select_global_section_stories
 
-        p1, p2, p3, p4 = self._patch_fetchers(
+        p1, p2, p3, p4, p5 = self._patch_fetchers(
             well_read=[self.stories[0].story_hash, self.stories[1].story_hash]
         )
-        with p1, p2, p3, p4:
+        with p1, p2, p3, p4, p5:
             result = select_global_section_stories(self.user.pk, exclude_hashes={self.stories[0].story_hash})
 
         hashes = [s["story_hash"] for s in result]
@@ -1799,8 +1806,8 @@ class Test_GlobalSections(BriefingTestCase):
         from apps.briefing.scoring import select_global_section_stories
 
         shared_hash = self.stories[0].story_hash
-        p1, p2, p3, p4 = self._patch_fetchers(well_read=[shared_hash], good_reads=[shared_hash])
-        with p1, p2, p3, p4:
+        p1, p2, p3, p4, p5 = self._patch_fetchers(well_read=[shared_hash], good_reads=[shared_hash])
+        with p1, p2, p3, p4, p5:
             result = select_global_section_stories(self.user.pk)
 
         matching = [s for s in result if s["story_hash"] == shared_hash]
@@ -1808,7 +1815,7 @@ class Test_GlobalSections(BriefingTestCase):
         self.assertEqual(matching[0]["category"], "widely_read")
 
         # tests.py: Reversed section order flips ownership to good_reads
-        with p1, p2, p3, p4:
+        with p1, p2, p3, p4, p5:
             result = select_global_section_stories(
                 self.user.pk,
                 section_order=["good_reads", "widely_read"],
@@ -1820,13 +1827,13 @@ class Test_GlobalSections(BriefingTestCase):
     def test_disabled_sections_skipped(self):
         from apps.briefing.scoring import select_global_section_stories
 
-        p1, p2, p3, p4 = self._patch_fetchers(
+        p1, p2, p3, p4, p5 = self._patch_fetchers(
             well_read=[self.stories[0].story_hash],
             good_reads=[self.stories[1].story_hash],
         )
         sections = dict(DEFAULT_SECTIONS)
         sections["widely_read"] = False
-        with p1, p2, p3, p4:
+        with p1, p2, p3, p4, p5:
             result = select_global_section_stories(self.user.pk, active_sections=sections)
 
         categories = {s["category"] for s in result}
@@ -1839,8 +1846,8 @@ class Test_GlobalSections(BriefingTestCase):
         from apps.briefing.scoring import select_global_section_stories
 
         legacy_sections = {"top_stories": True, "long_read": False}
-        p1, p2, p3, p4 = self._patch_fetchers(well_read=[self.stories[0].story_hash])
-        with p1, p2, p3, p4:
+        p1, p2, p3, p4, p5 = self._patch_fetchers(well_read=[self.stories[0].story_hash])
+        with p1, p2, p3, p4, p5:
             result = select_global_section_stories(self.user.pk, active_sections=legacy_sections)
 
         self.assertEqual(len(result), 1)
@@ -1849,8 +1856,8 @@ class Test_GlobalSections(BriefingTestCase):
     def test_missing_story_dropped(self):
         from apps.briefing.scoring import select_global_section_stories
 
-        p1, p2, p3, p4 = self._patch_fetchers(well_read=["999999:deadbeef", self.stories[0].story_hash])
-        with p1, p2, p3, p4:
+        p1, p2, p3, p4, p5 = self._patch_fetchers(well_read=["999999:deadbeef", self.stories[0].story_hash])
+        with p1, p2, p3, p4, p5:
             result = select_global_section_stories(self.user.pk)
 
         hashes = [s["story_hash"] for s in result]

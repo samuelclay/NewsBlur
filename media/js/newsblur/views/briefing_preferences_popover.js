@@ -8,6 +8,7 @@ NEWSBLUR.BRIEFING_SECTION_DEFINITIONS = [
     {key: "widely_read", name: gettext("Widely Read on NewsBlur"), subtitle: gettext("What the NewsBlur community is reading")},
     {key: "long_reads", name: gettext("Long Reads on NewsBlur"), subtitle: gettext("Deep reads the community gave real time to")},
     {key: "good_reads", name: gettext("Good Reads on NewsBlur"), subtitle: gettext("Stories readers finished, saved, and shared")},
+    {key: "timeless_reads", name: gettext("Timeless Reads on NewsBlur"), subtitle: gettext("Evergreen essays and enduring long-form writing")},
     {key: "global_shared", name: gettext("Global Shared Stories"), subtitle: gettext("Hand-picked shares from across NewsBlur")}
 ];
 

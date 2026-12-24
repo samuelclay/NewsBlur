@@ -518,11 +518,13 @@ def select_global_section_stories(
     # inside a method, so a top-level import would be a circular-import hazard.
     from apps.social.rglobal import RGlobalSharedStory
     from apps.statistics.rtrending import RTrendingStory
+    from apps.timeless.models import MTimelessStory
 
     fetchers = {
         "widely_read": RTrendingStory.get_well_read_story_hashes,
         "long_reads": RTrendingStory.get_long_read_story_hashes,
         "good_reads": RTrendingStory.get_good_read_story_hashes,
+        "timeless_reads": MTimelessStory.get_briefing_story_hashes,
         "global_shared": RGlobalSharedStory.get_story_hashes,
     }
 
@@ -569,10 +571,15 @@ def select_global_section_stories(
 
     # scoring.py: Batch-fetch the selected stories once for word counts, and drop
     # any hash whose story has been purged from Mongo since the Redis list was built.
+    selected_hashes = [s["story_hash"] for s in selected]
     stories_by_hash = {
         story.story_hash: story
-        for story in MStory.objects(story_hash__in=[s["story_hash"] for s in selected]).order_by()
+        for story in MStory.objects(story_hash__in=selected_hashes).order_by()
     }
+    missing_hashes = [h for h in selected_hashes if h not in stories_by_hash]
+    if missing_hashes:
+        for ts in MTimelessStory.objects(story_hash__in=missing_hashes):
+            stories_by_hash[ts.story_hash] = ts.as_mstory()
 
     results = []
     for s in selected:

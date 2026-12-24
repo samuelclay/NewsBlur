@@ -47397,7 +47397,8 @@ span.NB-briefing-inline-favicon {
 /* reader.css: Trending story feeds are revealed by feed_list_view.js */
 .NB-feeds-header-river-well-read-container,
 .NB-feeds-header-river-long-reads-container,
-.NB-feeds-header-river-good-reads-container {
+.NB-feeds-header-river-good-reads-container,
+.NB-feeds-header-river-timeless-reads-container {
     display: none;
 }
 .NB-briefing-admin-meta {

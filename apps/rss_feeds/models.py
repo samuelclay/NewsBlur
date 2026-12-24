@@ -349,6 +349,10 @@ class Feed(models.Model):
     def is_daily_briefing(self):
         return self.feed_address.startswith("daily-briefing:")
 
+    @property
+    def is_timeless(self):
+        return self.feed_address.startswith("timeless:")
+
     def canonical(self, full=False, include_favicon=True, include_similar=True):
         feed = {
             "id": self.pk,
@@ -686,6 +690,7 @@ class Feed(models.Model):
         feeds = (
             Feed.objects.filter(pk__in=feed_ids, average_stories_per_month__lte=stories_per_month)
             .exclude(feed_address__startswith="daily-briefing:")
+            .exclude(feed_address__startswith="timeless:")
             .only("pk")
         )
 
@@ -4638,6 +4643,12 @@ class MStory(mongo.Document):
                 .limit(1)
                 .first()
             )
+        if not story and not original_only:
+            from apps.timeless.models import MTimelessStory
+
+            timeless_story = MTimelessStory.objects.filter(story_hash=story_hash).limit(1).first()
+            if timeless_story:
+                story = timeless_story.as_mstory()
 
         return story, original_found
 
@@ -4674,6 +4685,14 @@ class MStory(mongo.Document):
                 MSharedStory.objects(story_feed_id__in=story_feed_ids, story_hash__in=remaining_hashes)
             )
             stories.extend(shared_stories)
+        if len(stories) < count:
+            from apps.timeless.models import MTimelessStory
+
+            hashes_found = {s.story_hash for s in stories}
+            remaining_hashes = list(set(story_hashes) - hashes_found)
+            if remaining_hashes:
+                timeless_stories = MTimelessStory.objects(story_hash__in=remaining_hashes)
+                stories.extend([ts.as_mstory() for ts in timeless_stories])
 
         if not multiple:
             stories = stories[0]

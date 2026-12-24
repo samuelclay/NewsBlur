@@ -20,6 +20,8 @@ NEWSBLUR.Router = Backbone.Router.extend({
         "briefing-admin": "briefing_admin",
         "briefing": "briefing",
         "briefing/:section": "briefing_section",
+        "timeless": "timeless",
+        "timeless/:slug": "timeless",
         "folder/:folder_name": "folder",
         "folder/:folder_name/": "folder",
         "social/:user_id/:slug": "social",
@@ -30,6 +32,16 @@ NEWSBLUR.Router = Backbone.Router.extend({
 
     welcome: function () {
         // No-op: keep URL as /welcome
+    },
+
+    timeless: function (slug) {
+        if (NEWSBLUR.welcome && NEWSBLUR.welcome.is_mobile()) {
+            NEWSBLUR.welcome.activate_mobile_layout();
+        }
+        NEWSBLUR.reader.open_timeless_stories({
+            theme: slug || '',
+            router: true
+        });
     },
 
     describe: function (prompt) {
@@ -186,6 +198,8 @@ NEWSBLUR.Router = Backbone.Router.extend({
         } else if (folder_name == "good reads") {
             options['trending_type'] = 'good_reads';
             NEWSBLUR.reader.open_trending_stories(options);
+        } else if (folder_name == "timeless reads") {
+            NEWSBLUR.reader.open_timeless_stories(options);
         } else {
             var folder = NEWSBLUR.assets.get_folder(folder_name);
             if (folder) {

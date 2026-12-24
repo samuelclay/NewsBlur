@@ -1,0 +1,735 @@
+"""apps/timeless/views.py: REST API endpoints for Timeless Reads.
+
+Endpoints:
+  GET  /timeless/stories    - Load ranked, filtered, or searched Timeless Reads stories
+  GET  /timeless/themes     - Sidebar broad themes + format shortcuts with live counts
+  POST /timeless/feedback   - Explicit More like this (+1) / Less like this (-1) / Clear (0)
+  POST /timeless/telemetry  - Dwell, scroll depth, bounce, reread, save/share session signals
+  POST /timeless/interests  - Boost/mute theme pills or add/remove custom interests
+"""
+
+import datetime
+import random
+
+import redis
+from django.conf import settings
+from django.utils.translation import gettext
+
+from apps.analyzer.hidden_text import HiddenTextFilters
+from apps.analyzer.models import (
+    MClassifierAuthor,
+    MClassifierFeed,
+    MClassifierTag,
+    MClassifierText,
+    MClassifierTitle,
+    MClassifierUrl,
+    apply_classifier_author_regex,
+    apply_classifier_authors,
+    apply_classifier_feeds,
+    apply_classifier_tags,
+    apply_classifier_text_regex,
+    apply_classifier_texts,
+    apply_classifier_title_regex,
+    apply_classifier_titles,
+    apply_classifier_url_regex,
+    apply_classifier_urls,
+    load_scoped_classifiers,
+    sort_classifiers_by_feed,
+)
+from apps.reader.models import UserSubscription, UserSubscriptionFolders
+from apps.rss_feeds.models import Feed, MStarredStory
+from apps.social.models import MSharedStory
+from apps.timeless.enrich import embed_label_to_z, embed_query_text
+from apps.timeless.models import (
+    MAX_LABELS_PER_KIND,
+    MTimelessStory,
+    MTimelessUserProfile,
+    MTimelessValueModel,
+)
+from apps.timeless.ranker import (
+    FLOW_VERSION,
+    continuous_signals,
+    dwell_credit,
+    rank_slates,
+    read_outcome,
+    update_taste_z,
+)
+from apps.timeless.search import SearchTimelessStory
+from apps.timeless.taxonomy import (
+    FORMAT_BY_SLUG,
+    READING_TIME_BUCKETS,
+    STARTER_PILLS,
+    THEME_BY_SLUG,
+    normalize_theme,
+)
+from utils import json_functions as json
+from utils import log as logging
+from utils.story_functions import (
+    format_story_link_date__long,
+    format_story_link_date__short,
+    strip_tags_preserve_blockquote,
+)
+from utils.user_functions import ajax_login_required, get_user
+from utils.view_functions import is_true
+from vendor.timezones.utilities import localtime_for_timezone
+
+VALID_SORTS = ("for_you", "top", "shuffle", "unread")
+
+
+def _clean_label(raw):
+    cleaned = " ".join(str(raw or "").split()).strip()
+    return cleaned[:48]
+
+
+def _parse_theme_or_format(raw):
+    """Interpret a sidebar selection slug as (theme_slug, format_slug)."""
+    if not raw:
+        return None, None
+    slug = str(raw).strip().lower()
+    if slug.startswith("timeless:"):
+        slug = slug[len("timeless:") :]
+    if slug in ("", "all"):
+        return None, None
+    if slug in FORMAT_BY_SLUG:
+        return None, slug
+    norm = normalize_theme(slug)
+    return norm, None
+
+
+def _enrich_stories_for_user(stories_objs, request, user, user_votes=None, widget=False):
+    """Apply NewsBlur read state, starred/shared state, feeds, and classifiers to MTimelessStory list."""
+    user_votes = user_votes or {}
+    now = localtime_for_timezone(datetime.datetime.now(), user.profile.timezone)
+    stories = [s.format_story_dict() for s in stories_objs]
+
+    # Attach per-user More/Less vote
+    for story in stories:
+        vote = int(user_votes.get(story["story_hash"], 0))
+        story["timeless"]["vote"] = vote
+        story["recommendation_feedback"] = vote
+
+    # Read state from Redis
+    r2 = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+    read_key = f"RS:{user.pk}" if user.is_authenticated else None
+    read_hashes = set()
+    if read_key and stories:
+        pipe = r2.pipeline()
+        for s in stories:
+            pipe.sismember(read_key, s["story_hash"])
+        results = pipe.execute()
+        read_hashes = {s["story_hash"] for s, is_read in zip(stories, results) if is_read}
+
+    stories, user_profiles = MSharedStory.stories_with_comments_and_profiles(
+        stories, user.pk if user.is_authenticated else 0, check_all=True
+    )
+
+    # Feed metadata
+    story_feed_ids = list({s["story_feed_id"] for s in stories})
+    usersubs = UserSubscription.subs_for_feeds(user.pk, feed_ids=story_feed_ids) if user.is_authenticated else []
+    usersub_ids = [sub.feed_id for sub in usersubs]
+    unsub_feed_ids = list(set(story_feed_ids).difference(set(usersub_ids)))
+    unsub_feeds = [feed.canonical(include_favicon=False) for feed in Feed.objects.filter(pk__in=unsub_feed_ids)]
+
+    # Classifiers (identical to load_trending_stories in apps/reader/views.py)
+    has_scoped = user.is_authenticated and user.profile.is_archive and user.profile.has_scoped_classifiers
+    folder_feed_ids = None
+    if user.is_authenticated and (story_feed_ids or has_scoped):
+        if story_feed_ids:
+            classifier_feeds = list(
+                MClassifierFeed.objects(user_id=user.pk, feed_id__in=story_feed_ids, social_user_id=0)
+            )
+            classifier_authors = list(MClassifierAuthor.objects(user_id=user.pk, feed_id__in=story_feed_ids))
+            classifier_titles = list(MClassifierTitle.objects(user_id=user.pk, feed_id__in=story_feed_ids))
+            classifier_tags = list(MClassifierTag.objects(user_id=user.pk, feed_id__in=story_feed_ids))
+            classifier_texts = list(MClassifierText.objects(user_id=user.pk, feed_id__in=story_feed_ids))
+            classifier_urls = list(MClassifierUrl.objects(user_id=user.pk, feed_id__in=story_feed_ids))
+        else:
+            classifier_feeds = []
+            classifier_authors = []
+            classifier_titles = []
+            classifier_tags = []
+            classifier_texts = []
+            classifier_urls = []
+
+        if has_scoped:
+            scoped = load_scoped_classifiers(user.pk)
+            classifier_titles.extend(scoped["titles"])
+            classifier_texts.extend(scoped["texts"])
+            classifier_urls.extend(scoped["urls"])
+            classifier_authors.extend(scoped["authors"])
+            classifier_tags.extend(scoped["tags"])
+            try:
+                usf = UserSubscriptionFolders.objects.get(user=user)
+                flat_folders = usf.flatten_folders()
+                folder_feed_ids = {name: set(fids) for name, fids in flat_folders.items()}
+            except UserSubscriptionFolders.DoesNotExist:
+                folder_feed_ids = {}
+    else:
+        classifier_feeds = []
+        classifier_authors = []
+        classifier_titles = []
+        classifier_tags = []
+        classifier_texts = []
+        classifier_urls = []
+
+    hidden_text_filters = HiddenTextFilters.for_user(user)
+    classifiers = sort_classifiers_by_feed(
+        user=user,
+        feed_ids=story_feed_ids,
+        classifier_feeds=classifier_feeds,
+        classifier_authors=classifier_authors,
+        classifier_titles=classifier_titles,
+        classifier_tags=classifier_tags,
+        classifier_texts=classifier_texts,
+        classifier_urls=classifier_urls,
+        folder_feed_ids=folder_feed_ids,
+        hidden_text_filters=hidden_text_filters,
+    )
+
+    from apps.reader.views import get_prompt_scores_or_queue
+
+    user_is_pro = user.is_authenticated and user.profile.is_pro
+    prompt_data = (
+        get_prompt_scores_or_queue(user, stories, feed_ids=story_feed_ids, folder_feed_ids=folder_feed_ids)
+        if user.is_authenticated
+        else {"scores": {}, "details": {}}
+    )
+
+    story_hash_list = [s["story_hash"] for s in stories]
+    starred_stories = {}
+    shared_stories = {}
+    if user.is_authenticated and story_hash_list:
+        starred_stories = {
+            s.story_hash: s
+            for s in MStarredStory.objects(user_id=user.pk, story_hash__in=story_hash_list).hint(
+                [("user_id", 1), ("story_hash", 1)]
+            )
+        }
+        shared_stories = {
+            s.story_hash: {"shared_date": s.shared_date, "comments": s.comments}
+            for s in MSharedStory.objects(user_id=user.pk, story_hash__in=story_hash_list)
+            .hint([("story_hash", 1)])
+            .only("story_hash", "shared_date", "comments")
+        }
+
+    for story in stories:
+        story["read_status"] = 1 if story["story_hash"] in read_hashes else 0
+        story_date = localtime_for_timezone(story["story_date"], user.profile.timezone)
+        story["short_parsed_date"] = format_story_link_date__short(story_date, now)
+        story["long_parsed_date"] = format_story_link_date__long(story_date, now)
+        if story["story_hash"] in starred_stories:
+            story["starred"] = True
+            starred_story = Feed.format_story(starred_stories[story["story_hash"]])
+            starred_date = localtime_for_timezone(starred_story["starred_date"], user.profile.timezone)
+            story["starred_date"] = format_story_link_date__long(starred_date, now)
+            story["starred_timestamp"] = int(starred_date.timestamp())
+        if story["story_hash"] in shared_stories:
+            story["shared"] = True
+            story["shared_comments"] = strip_tags_preserve_blockquote(
+                shared_stories[story["story_hash"]]["comments"]
+            )
+        story["intelligence"] = {
+            "feed": apply_classifier_feeds(classifier_feeds, story["story_feed_id"]),
+            "author": apply_classifier_authors(classifier_authors, story, folder_feed_ids=folder_feed_ids),
+            "author_regex": (
+                apply_classifier_author_regex(classifier_authors, story, folder_feed_ids=folder_feed_ids)
+                if user_is_pro
+                else 0
+            ),
+            "tags": apply_classifier_tags(classifier_tags, story, folder_feed_ids=folder_feed_ids),
+            "title": apply_classifier_titles(classifier_titles, story, folder_feed_ids=folder_feed_ids),
+            "title_regex": (
+                apply_classifier_title_regex(classifier_titles, story, folder_feed_ids=folder_feed_ids)
+                if user_is_pro
+                else 0
+            ),
+            "text": (
+                apply_classifier_texts(classifier_texts, story, folder_feed_ids=folder_feed_ids)
+                if user.is_authenticated and user.profile.premium_available_text_classifiers
+                else 0
+            ),
+            "text_regex": (
+                apply_classifier_text_regex(classifier_texts, story, folder_feed_ids=folder_feed_ids)
+                if user_is_pro and user.profile.premium_available_text_classifiers
+                else 0
+            ),
+            "url": apply_classifier_urls(
+                classifier_urls,
+                story,
+                user_is_premium=user.is_authenticated and user.profile.is_premium,
+                folder_feed_ids=folder_feed_ids,
+            ),
+            "url_regex": (
+                apply_classifier_url_regex(classifier_urls, story, folder_feed_ids=folder_feed_ids)
+                if user_is_pro
+                else 0
+            ),
+            "prompt": prompt_data["scores"].get(story["story_hash"], 0),
+        }
+        story["prompt_classifiers"] = prompt_data["details"].get(story["story_hash"], [])
+        story["score"] = UserSubscription.score_story(story["intelligence"])
+
+    hidden_text_filters.apply_to_stories(stories)
+    return stories, unsub_feeds, classifiers, user_profiles
+
+
+def load_timeless_stories_payload(request, default_sort=None):
+    """Core loader shared by GET /timeless/stories and /reader/trending_stories?trending_type=timeless_reads."""
+    user = get_user(request)
+    is_archive = bool(user.is_authenticated and user.profile.is_archive)
+
+    raw_theme = request.GET.get("theme") or ""
+    raw_format = request.GET.get("format") or ""
+    theme_slug, format_slug = _parse_theme_or_format(raw_theme)
+    if raw_format and raw_format in FORMAT_BY_SLUG:
+        format_slug = raw_format
+
+    reading_time = (request.GET.get("reading_time") or "all").lower()
+    if reading_time not in READING_TIME_BUCKETS:
+        reading_time = "all"
+
+    query_text = (request.GET.get("query") or "").strip()
+    tags = [t.strip() for t in (request.GET.getlist("tag") or request.GET.getlist("tags[]")) if t.strip()]
+    exclude_hashes = [
+        h.strip()
+        for h in (request.GET.getlist("exclude_hash") or request.GET.getlist("exclude_hashes[]"))
+        if h.strip()
+    ]
+
+    requested_sort = (request.GET.get("sort") or default_sort or ("for_you" if is_archive else "top")).lower()
+    if requested_sort not in VALID_SORTS:
+        requested_sort = "for_you" if is_archive else "top"
+
+    read_filter = (request.GET.get("read_filter") or "all").lower()
+    if requested_sort == "unread":
+        read_filter = "unread"
+
+    page = max(int(request.GET.get("page", 1)), 1)
+    limit = min(max(int(request.GET.get("limit", 12)), 1), 60)
+    widget = is_true(request.GET.get("widget", False))
+    if widget:
+        limit = min(limit, 6)
+    offset = (page - 1) * limit
+
+    # Tier gating: Free/Premium browse themes & top/shuffle/keyword; Premium Archive unlocks
+    # semantic vector search and flow-v1 adaptive personalized ranking.
+    archive_required = False
+    archive_feature = None
+    effective_sort = requested_sort
+    use_semantic = False
+
+    if requested_sort == "for_you" and not is_archive:
+        archive_required = True
+        archive_feature = "timeless_personalized"
+        effective_sort = "top"
+
+    if query_text:
+        if is_archive:
+            use_semantic = True
+        else:
+            archive_required = True
+            archive_feature = "timeless_semantic_search"
+
+    profile = MTimelessUserProfile.get_or_create(user.pk) if user.is_authenticated else None
+    muted_themes = list(profile.muted_themes or []) if (profile and is_archive) else []
+    boosted_themes = list(profile.boosted_themes or []) if (profile and is_archive) else []
+    custom_interests = list(profile.custom_interests or []) if (profile and is_archive) else []
+
+    read_hashes = set()
+    if read_filter == "unread" and user.is_authenticated:
+        r2 = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+        raw = r2.smembers(f"RS:{user.pk}")
+        read_hashes = {m.decode("utf-8") if isinstance(m, bytes) else m for m in raw}
+
+    effective_exclude = set(exclude_hashes) | read_hashes
+
+    # Retrieve candidate hashes via Elasticsearch (with MongoDB fallback)
+    query_vector = None
+    if use_semantic and query_text:
+        query_vector, _ = embed_query_text(query_text)
+
+    pool_limit = max(limit * 6, 96) if effective_sort in ("for_you", "shuffle") else limit + 1
+    query_offset = 0 if effective_sort in ("for_you", "shuffle") else offset
+
+    candidate_hashes = SearchTimelessStory.query_hashes(
+        query_text=query_text or None,
+        query_vector=query_vector,
+        theme=theme_slug,
+        format_shortcut=format_slug,
+        tags=tags,
+        reading_time=reading_time,
+        muted_themes=muted_themes,
+        exclude_hashes=effective_exclude,
+        offset=query_offset,
+        limit=pool_limit,
+    )
+    if candidate_hashes is None or not candidate_hashes:
+        candidate_hashes = SearchTimelessStory.mongo_fallback_query(
+            query_text=query_text or None,
+            theme=theme_slug,
+            format_shortcut=format_slug,
+            tags=tags,
+            reading_time=reading_time,
+            muted_themes=muted_themes,
+            exclude_hashes=effective_exclude,
+            offset=query_offset,
+            limit=pool_limit,
+        )
+
+    stories_by_hash = {
+        s.story_hash: s for s in MTimelessStory.objects(story_hash__in=candidate_hashes, is_active=True)
+    }
+    ordered_candidates = [stories_by_hash[h] for h in candidate_hashes if h in stories_by_hash]
+
+    pool_payload = []
+    if effective_sort == "for_you" and is_archive and not query_text:
+        value_model_doc = MTimelessValueModel.objects(version=FLOW_VERSION).first()
+        value_model = value_model_doc.to_dict() if value_model_doc else None
+        ranker_inputs = [s.to_ranker_dict() for s in ordered_candidates]
+        interest_vecs = list((profile.interest_vectors or {}).values()) if profile else []
+        mute_vecs = list((profile.muted_vectors or {}).values()) if profile else []
+        seen_for_rank = set(effective_exclude)
+        if profile and page > 1:
+            seen_for_rank.update((profile.seen_hashes or [])[-500:])
+
+        ranked = rank_slates(
+            ranker_inputs,
+            count=limit,
+            trace=(profile.recent_trace or []) if profile else [],
+            value_model=value_model,
+            interest_vecs=interest_vecs,
+            mute_vecs=mute_vecs,
+            boosted_labels=boosted_themes + custom_interests,
+            muted_labels=muted_themes,
+            taste_z=profile.taste_z if profile else "",
+            seen_ids=seen_for_rank,
+            serendipity=True,
+        )
+        selected_hashes = [item["id"] for item in ranked]
+        selected_objs = [stories_by_hash[h] for h in selected_hashes if h in stories_by_hash]
+        has_more = len(ordered_candidates) > len(selected_objs)
+        # Send lightweight pool shortlist for instant client-side re-ranking on Web
+        pool_payload = [s.to_ranker_dict() for s in ordered_candidates[:40]]
+    elif effective_sort == "shuffle":
+        shuffled = list(ordered_candidates)
+        random.shuffle(shuffled)
+        selected_objs = shuffled[:limit]
+        has_more = len(shuffled) > limit
+    else:
+        has_more = len(ordered_candidates) > limit
+        selected_objs = ordered_candidates[:limit]
+
+    stories, unsub_feeds, classifiers, user_profiles = _enrich_stories_for_user(
+        selected_objs,
+        request,
+        user,
+        user_votes=(profile.votes or {}) if profile else {},
+        widget=widget,
+    )
+
+    if widget:
+        from apps.reader.views import add_widget_thumbnails
+
+        visible = [story for story in stories if story["score"] >= 0]
+        add_widget_thumbnails(request, visible)
+        return {
+            "stories": visible,
+            "feeds": unsub_feeds,
+            "hidden_stories_removed": len(stories) - len(visible),
+        }
+
+    logging.user(
+        request,
+        "~FCLoading ~SB%s~SN timeless reads (theme=%s, sort=%s, p. %s)"
+        % (len(stories), theme_slug or format_slug or "all", effective_sort, page),
+    )
+
+    return {
+        "stories": stories,
+        "user_profiles": user_profiles,
+        "feeds": unsub_feeds,
+        "classifiers": classifiers,
+        "pool": pool_payload,
+        "profile": profile.to_client_dict() if profile else None,
+        "themes": MTimelessStory.get_theme_counts(),
+        "starter_pills": STARTER_PILLS,
+        "mode": effective_sort,
+        "requested_mode": requested_sort,
+        "semantic_active": bool(use_semantic and query_vector),
+        "is_archive": is_archive,
+        "archive_required": archive_required,
+        "archive_feature": archive_feature,
+        "has_more": has_more,
+        "page": page,
+    }
+
+
+@json.json_view
+def load_timeless_stories(request):
+    return load_timeless_stories_payload(request)
+
+
+@json.json_view
+def load_timeless_themes(request):
+    """Return broad themes + format shortcuts with active counts for the sidebar."""
+    user = get_user(request)
+    profile = MTimelessUserProfile.get_or_create(user.pk) if user.is_authenticated else None
+    counts = MTimelessStory.get_theme_counts()
+    return {
+        "code": 1,
+        "total": counts["total"],
+        "themes": counts["themes"],
+        "formats": counts["formats"],
+        "starter_pills": STARTER_PILLS,
+        "is_archive": bool(user.is_authenticated and user.profile.is_archive),
+        "profile": profile.to_client_dict() if profile else None,
+    }
+
+
+@ajax_login_required
+@json.json_view
+def save_timeless_feedback(request):
+    """Record explicit More like this (+1), Less like this (-1), or Clear (0) on an essay."""
+    user = request.user
+    story_hash = (request.POST.get("story_hash") or "").strip()
+    try:
+        value = int(request.POST.get("value", 0))
+    except (TypeError, ValueError):
+        value = 0
+    if value not in (-1, 0, 1):
+        return {"code": -1, "message": gettext("Invalid feedback value.")}
+    if not story_hash:
+        return {"code": -1, "message": gettext("story_hash is required.")}
+
+    story = MTimelessStory.objects(story_hash=story_hash).first()
+    if not story:
+        return {"code": -1, "message": gettext("Timeless story not found.")}
+
+    profile = MTimelessUserProfile.get_or_create(user.pk)
+    prev_vote = int((profile.votes or {}).get(story_hash, 0))
+    profile.set_vote(story_hash, value)
+
+    # Update global story counters
+    inc_liked = (1 if value == 1 else 0) - (1 if prev_vote == 1 else 0)
+    inc_disliked = (1 if value == -1 else 0) - (1 if prev_vote == -1 else 0)
+    update_doc = {}
+    if inc_liked:
+        update_doc["inc__liked_count"] = inc_liked
+    if inc_disliked:
+        update_doc["inc__disliked_count"] = inc_disliked
+    if value != 0:
+        credit = dwell_credit(1.2 if value == 1 else -1.2)
+        update_doc["inc__dwell_n"] = 1
+        update_doc["inc__dwell_sum"] = credit
+    if update_doc:
+        MTimelessStory.objects(story_hash=story_hash).update_one(**update_doc)
+
+    # Update per-user adaptive taste vector & trace
+    if value != 0:
+        profile.taste_z = update_taste_z(profile.taste_z, story.taste_z, 0.8 if value == 1 else -0.65)
+        profile.record_trace_event(
+            {
+                "story_hash": story_hash,
+                "vote": value,
+                "topic_id": story.topic_id,
+                "region_id": story.region_id,
+                "cluster_id": story.cluster_id,
+                "minutes": story.reading_minutes,
+                "site": story.site_domain,
+                "taste_z": story.taste_z,
+                "ts": int(datetime.datetime.utcnow().timestamp()),
+            }
+        )
+    profile.updated_at = datetime.datetime.utcnow()
+    profile.save()
+
+    return {
+        "code": 1,
+        "story_hash": story_hash,
+        "value": value,
+        "profile": profile.to_client_dict(),
+    }
+
+
+@ajax_login_required
+@json.json_view
+def record_timeless_telemetry(request):
+    """Record passive session signals (dwell, read depth, bounce, reread, save/share)."""
+    user = request.user
+    story_hash = (request.POST.get("story_hash") or "").strip()
+    if not story_hash:
+        return {"code": -1, "message": gettext("story_hash is required.")}
+
+    story = MTimelessStory.objects(story_hash=story_hash).first()
+    if not story:
+        return {"code": -1, "message": gettext("Timeless story not found.")}
+
+    def _int(name, default=0):
+        try:
+            return max(0, int(float(request.POST.get(name, default))))
+        except (TypeError, ValueError):
+            return default
+
+    def _float(name, default=0.0):
+        try:
+            return float(request.POST.get(name, default))
+        except (TypeError, ValueError):
+            return default
+
+    dwell_ms = _int("dwell_ms", 0)
+    read_ms = _int("read_ms", 0)
+    depth = max(0.0, min(1.0, _float("depth", 0.0)))
+    rereads = _int("rereads", 0)
+    opened = is_true(request.POST.get("opened", False))
+    saved = is_true(request.POST.get("saved", False))
+    shared = is_true(request.POST.get("shared", False))
+
+    profile = MTimelessUserProfile.get_or_create(user.pk)
+    vote = int((profile.votes or {}).get(story_hash, 0))
+    outcome = (
+        read_outcome(read_ms=read_ms or dwell_ms, depth=depth, words=story.word_count, vote=vote)
+        if opened
+        else {"bounced": False, "engaged": False, "reaction": None}
+    )
+
+    event = {
+        "story_hash": story_hash,
+        "dwell_ms": dwell_ms,
+        "read_ms": read_ms,
+        "depth": round(depth, 3),
+        "rereads": rereads,
+        "opened": opened,
+        "bounced": bool(outcome.get("bounced")),
+        "saved": saved,
+        "shared": shared,
+        "vote": vote,
+        "topic_id": story.topic_id,
+        "region_id": story.region_id,
+        "cluster_id": story.cluster_id,
+        "minutes": story.reading_minutes,
+        "site": story.site_domain,
+        "taste_z": story.taste_z,
+        "ts": int(datetime.datetime.utcnow().timestamp()),
+    }
+    profile.record_trace_event(event)
+    profile.mark_seen([story_hash])
+
+    sig = continuous_signals(profile.recent_trace)
+    y_last = sig["y"][-1] if sig["y"] else 0.0
+    credit = dwell_credit(y_last)
+
+    if abs(y_last) >= 0.25:
+        taste_weight = 0.45 * y_last if y_last > 0 else 0.25 * y_last
+        profile.taste_z = update_taste_z(profile.taste_z, story.taste_z, taste_weight)
+
+    profile.updated_at = datetime.datetime.utcnow()
+    profile.save()
+
+    MTimelessStory.objects(story_hash=story_hash).update_one(
+        inc__shown_count=1,
+        inc__dwell_n=1,
+        inc__dwell_sum=credit,
+    )
+
+    return {
+        "code": 1,
+        "story_hash": story_hash,
+        "signal": round(y_last, 4),
+        "dwell_credit": credit,
+        "bounced": bool(outcome.get("bounced")),
+        "profile": profile.to_client_dict(),
+    }
+
+
+@ajax_login_required
+@json.json_view
+def update_timeless_interests(request):
+    """Toggle a boosted or muted topic/tag pill, add a custom interest, or clear all."""
+    user = request.user
+    if not user.profile.is_archive:
+        return {
+            "code": -1,
+            "archive_required": True,
+            "archive_feature": "timeless_personalized",
+            "message": gettext("Topic steering and custom interests require Premium Archive."),
+        }
+
+    action = (request.POST.get("action") or "toggle").strip().lower()
+    mode = (request.POST.get("mode") or "boost").strip().lower()
+    label = _clean_label(request.POST.get("label") or "")
+
+    profile = MTimelessUserProfile.get_or_create(user.pk)
+    boosted = list(profile.boosted_themes or [])
+    muted = list(profile.muted_themes or [])
+    custom = list(profile.custom_interests or [])
+    interest_vecs = dict(profile.interest_vectors or {})
+    muted_vecs = dict(profile.muted_vectors or {})
+
+    if action == "clear":
+        profile.boosted_themes = []
+        profile.muted_themes = []
+        profile.custom_interests = []
+        profile.interest_vectors = {}
+        profile.muted_vectors = {}
+        profile.updated_at = datetime.datetime.utcnow()
+        profile.save()
+        return {"code": 1, "profile": profile.to_client_dict()}
+
+    if not label:
+        return {"code": -1, "message": gettext("Label is required.")}
+
+    key = label.lower()
+
+    def _remove_ci(items, target_lower):
+        return [item for item in items if item.lower() != target_lower]
+
+    if mode == "mute":
+        already_muted = any(item.lower() == key for item in muted)
+        if action == "remove" or (action == "toggle" and already_muted):
+            muted = _remove_ci(muted, key)
+            muted_vecs.pop(key, None)
+        else:
+            boosted = _remove_ci(boosted, key)
+            custom = _remove_ci(custom, key)
+            interest_vecs.pop(key, None)
+            if not already_muted and len(muted) < MAX_LABELS_PER_KIND:
+                muted.append(label)
+                z = embed_label_to_z(label)
+                if z:
+                    muted_vecs[key] = z
+    elif mode == "custom":
+        already_custom = any(item.lower() == key for item in custom)
+        if action == "remove" or (action == "toggle" and already_custom):
+            custom = _remove_ci(custom, key)
+            interest_vecs.pop(key, None)
+        else:
+            muted = _remove_ci(muted, key)
+            muted_vecs.pop(key, None)
+            if not already_custom and len(custom) < MAX_LABELS_PER_KIND:
+                custom.append(label)
+                z = embed_label_to_z(label)
+                if z:
+                    interest_vecs[key] = z
+    else:
+        already_boosted = any(item.lower() == key for item in boosted)
+        if action == "remove" or (action == "toggle" and already_boosted):
+            boosted = _remove_ci(boosted, key)
+            interest_vecs.pop(key, None)
+        else:
+            muted = _remove_ci(muted, key)
+            muted_vecs.pop(key, None)
+            if not already_boosted and len(boosted) < MAX_LABELS_PER_KIND:
+                boosted.append(label)
+                z = embed_label_to_z(label)
+                if z:
+                    interest_vecs[key] = z
+
+    profile.boosted_themes = boosted
+    profile.muted_themes = muted
+    profile.custom_interests = custom
+    profile.interest_vectors = interest_vecs
+    profile.muted_vectors = muted_vecs
+    profile.updated_at = datetime.datetime.utcnow()
+    profile.save()
+
+    return {"code": 1, "profile": profile.to_client_dict()}

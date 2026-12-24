@@ -1,0 +1,605 @@
+/* timeless_reads.css: Expandable sidebar themes, story-list filter bar, and More/Less like this controls. */
+
+/* Sidebar nested Timeless Reads themes & format shortcuts */
+.NB-timeless-folder {
+    display: none;
+    margin: 0;
+    padding: 0;
+}
+
+.NB-timeless-feeds {
+    margin: 0;
+    padding: 0 0 6px 0;
+    list-style: none;
+}
+
+.NB-timeless-theme-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 12px 4px 28px;
+    font-size: 12px;
+    line-height: 18px;
+    color: #4a4c47;
+    cursor: pointer;
+    user-select: none;
+    border-radius: 3px;
+    transition: background-color 120ms ease, color 120ms ease;
+}
+
+.NB-timeless-theme-row:hover {
+    background-color: rgba(0, 0, 0, 0.05);
+    color: #1f211e;
+}
+
+.NB-timeless-theme-row.NB-selected {
+    background-color: #d8e5c8;
+    color: #2c431f;
+    font-weight: 600;
+}
+
+.NB-timeless-theme-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    background: #8f968a;
+}
+
+.NB-timeless-theme-row[data-slug="ai"] .NB-timeless-theme-dot { background: #6b63b5; }
+.NB-timeless-theme-row[data-slug="computing"] .NB-timeless-theme-dot { background: #3b7ea1; }
+.NB-timeless-theme-row[data-slug="science"] .NB-timeless-theme-dot { background: #3f8f6b; }
+.NB-timeless-theme-row[data-slug="society"] .NB-timeless-theme-dot { background: #b56a46; }
+.NB-timeless-theme-row[data-slug="life"] .NB-timeless-theme-dot { background: #c28538; }
+.NB-timeless-theme-row[data-slug="culture"] .NB-timeless-theme-dot { background: #a85678; }
+.NB-timeless-theme-row[data-slug="design"] .NB-timeless-theme-dot { background: #3f878f; }
+.NB-timeless-theme-row[data-slug="business"] .NB-timeless-theme-dot { background: #647c45; }
+
+.NB-timeless-theme-row.NB-timeless-format-row .NB-timeless-theme-dot {
+    border-radius: 2px;
+    background: #7b8473;
+}
+
+.NB-timeless-theme-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.NB-timeless-theme-count {
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+    color: #8b8d87;
+}
+
+.NB-timeless-format-divider {
+    height: 1px;
+    margin: 5px 14px 5px 28px;
+    background: rgba(0, 0, 0, 0.08);
+}
+
+/* Story-list filter bar */
+.NB-timeless-filter-bar {
+    --tl-bg: #f6f6f2;
+    --tl-surface: #ffffff;
+    --tl-border: #d8dad2;
+    --tl-text: #383b35;
+    --tl-muted: #70746c;
+    --tl-accent: #456e36;
+    --tl-accent-bg: #e4eddb;
+    --tl-less: #bc4248;
+    --tl-less-bg: #f6e4e5;
+    padding: 10px 12px;
+    background: var(--tl-bg);
+    border-bottom: 1px solid var(--tl-border);
+    font: 12px/1.4 -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+    color: var(--tl-text);
+}
+
+.NB-timeless-search-form {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+}
+
+.NB-timeless-search-input {
+    flex: 1;
+    min-width: 0;
+    height: 28px;
+    padding: 0 10px;
+    border: 1px solid var(--tl-border);
+    border-radius: 6px;
+    background: var(--tl-surface);
+    color: var(--tl-text);
+    font: 12px/26px -apple-system, BlinkMacSystemFont, sans-serif;
+    outline: none;
+}
+
+.NB-timeless-search-input:focus {
+    border-color: var(--tl-accent);
+    box-shadow: 0 0 0 2px rgba(69, 110, 54, 0.16);
+}
+
+.NB-timeless-search-clear {
+    border: 0;
+    background: transparent;
+    color: var(--tl-muted);
+    font-size: 16px;
+    line-height: 1;
+    padding: 2px 6px;
+    cursor: pointer;
+}
+
+.NB-timeless-search-submit {
+    height: 28px;
+    padding: 0 11px;
+    border: 1px solid var(--tl-accent);
+    border-radius: 6px;
+    background: var(--tl-accent);
+    color: #ffffff;
+    font: 600 11px/1 -apple-system, BlinkMacSystemFont, sans-serif;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.NB-timeless-search-submit:hover {
+    opacity: 0.92;
+}
+
+.NB-timeless-controls-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+
+.NB-timeless-segmented {
+    display: inline-flex;
+    border: 1px solid var(--tl-border);
+    border-radius: 6px;
+    overflow: hidden;
+    background: var(--tl-surface);
+}
+
+.NB-timeless-sort-btn,
+.NB-timeless-time-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 24px;
+    padding: 0 8px;
+    border: 0;
+    background: transparent;
+    color: var(--tl-muted);
+    font: 500 11px/1 -apple-system, BlinkMacSystemFont, sans-serif;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.NB-timeless-sort-btn + .NB-timeless-sort-btn,
+.NB-timeless-time-btn + .NB-timeless-time-btn {
+    border-left: 1px solid var(--tl-border);
+}
+
+.NB-timeless-sort-btn.NB-active,
+.NB-timeless-time-btn.NB-active {
+    background: var(--tl-accent-bg);
+    color: var(--tl-accent);
+    font-weight: 600;
+}
+
+.NB-timeless-lock-badge {
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    padding: 1px 4px;
+    border-radius: 3px;
+    background: rgba(69, 110, 54, 0.14);
+    color: var(--tl-accent);
+}
+
+.NB-timeless-pills-toggle {
+    margin-left: auto;
+    height: 24px;
+    padding: 0 9px;
+    border: 1px solid var(--tl-border);
+    border-radius: 6px;
+    background: var(--tl-surface);
+    color: var(--tl-text);
+    font: 500 11px/1 -apple-system, BlinkMacSystemFont, sans-serif;
+    cursor: pointer;
+}
+
+.NB-timeless-pills-toggle.NB-has-active {
+    border-color: var(--tl-accent);
+    background: var(--tl-accent-bg);
+    color: var(--tl-accent);
+    font-weight: 600;
+}
+
+.NB-timeless-pills-drawer {
+    display: none;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid var(--tl-border);
+}
+
+.NB-timeless-pills-drawer.NB-open {
+    display: block;
+}
+
+.NB-timeless-pills-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.NB-timeless-pill-wrap {
+    display: inline-flex;
+    align-items: center;
+}
+
+.NB-timeless-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 22px;
+    padding: 0 8px;
+    border: 1px solid var(--tl-border);
+    border-radius: 11px;
+    background: var(--tl-surface);
+    color: var(--tl-text);
+    font: 500 11px/1 -apple-system, BlinkMacSystemFont, sans-serif;
+    cursor: pointer;
+}
+
+.NB-timeless-pill:hover {
+    border-color: var(--tl-accent);
+}
+
+.NB-timeless-pill.NB-boosted {
+    border-color: var(--tl-accent);
+    background: var(--tl-accent-bg);
+    color: var(--tl-accent);
+    font-weight: 600;
+}
+
+.NB-timeless-pill.NB-muted {
+    border-color: var(--tl-less);
+    background: var(--tl-less-bg);
+    color: var(--tl-less);
+    text-decoration: line-through;
+}
+
+.NB-timeless-pill-mute {
+    width: 18px;
+    height: 22px;
+    margin-left: -1px;
+    padding: 0;
+    border: 1px solid var(--tl-border);
+    border-left: 0;
+    border-radius: 0 11px 11px 0;
+    background: var(--tl-surface);
+    color: var(--tl-muted);
+    font: 700 11px/1 sans-serif;
+    cursor: pointer;
+}
+
+.NB-timeless-pill-wrap:has(.NB-timeless-pill-mute) .NB-timeless-pill {
+    border-radius: 11px 0 0 11px;
+}
+
+.NB-timeless-pill-mute:hover {
+    background: var(--tl-less-bg);
+    color: var(--tl-less);
+}
+
+.NB-timeless-pills-footer {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.NB-timeless-custom-form {
+    display: flex;
+    flex: 1;
+    gap: 5px;
+}
+
+.NB-timeless-custom-input {
+    flex: 1;
+    min-width: 0;
+    height: 24px;
+    padding: 0 8px;
+    border: 1px solid var(--tl-border);
+    border-radius: 5px;
+    background: var(--tl-surface);
+    color: var(--tl-text);
+    font: 11px/22px -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.NB-timeless-custom-add,
+.NB-timeless-pills-clear {
+    height: 24px;
+    padding: 0 9px;
+    border: 1px solid var(--tl-border);
+    border-radius: 5px;
+    background: var(--tl-surface);
+    color: var(--tl-text);
+    font: 500 11px/1 -apple-system, BlinkMacSystemFont, sans-serif;
+    cursor: pointer;
+}
+
+.NB-timeless-archive-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 8px;
+    padding: 7px 10px;
+    border: 1px solid rgba(69, 110, 54, 0.28);
+    border-radius: 6px;
+    background: var(--tl-accent-bg);
+    color: var(--tl-text);
+    font-size: 11px;
+}
+
+.NB-timeless-archive-upgrade {
+    flex-shrink: 0;
+    padding: 4px 9px;
+    border-radius: 5px;
+    background: var(--tl-accent);
+    color: #ffffff !important;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+/* Story detail Timeless Reads metadata + house-style More/Less like this control (matches jev-discover) */
+.NB-timeless-story-bar {
+    --feedback-text: #535b50;
+    --feedback-border: #c7cdbf;
+    --feedback-selected: #e4eddb;
+    --feedback-accent: #456e36;
+    --feedback-less: #bc4248;
+    --feedback-less-selected: #f6e4e5;
+    --feedback-background: #fafbf8;
+    --feedback-error: #a13f30;
+    margin: 10px 0 2px;
+    color: var(--feedback-text);
+    font: 12px/1.4 -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+.NB-timeless-story-hook {
+    margin: 0 0 8px;
+    font-size: 13px;
+    line-height: 1.45;
+    color: #5a5d56;
+}
+
+.NB-timeless-story-facts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 8px;
+    font-size: 11px;
+    color: #7c8077;
+    font-variant-numeric: tabular-nums;
+}
+
+.NB-timeless-story-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+}
+
+.NB-timeless-feedback {
+    position: relative;
+    display: flex;
+    box-sizing: border-box;
+    width: 248px;
+    height: 32px;
+    max-width: 100%;
+    overflow: hidden;
+    border: 1px solid var(--feedback-border);
+    border-radius: 7px;
+    background: var(--feedback-background);
+    isolation: isolate;
+}
+
+.NB-timeless-feedback-vote {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    position: relative;
+    width: 50%;
+    flex-shrink: 0;
+    min-width: 0;
+    overflow: hidden;
+    padding: 0;
+    white-space: nowrap;
+    border: 0;
+    font: inherit;
+    cursor: pointer;
+    color: var(--feedback-text);
+    background: transparent;
+    transition: width 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.22s, background-color 0.25s;
+}
+
+.NB-timeless-feedback-vote + .NB-timeless-feedback-vote {
+    box-shadow: inset 1px 0 var(--feedback-border);
+}
+
+.NB-timeless-feedback-symbol { font-size: 14px; }
+.NB-timeless-feedback-vote[data-value="1"] .NB-timeless-feedback-symbol { color: var(--feedback-accent); }
+.NB-timeless-feedback-vote[data-value="-1"] .NB-timeless-feedback-symbol { color: var(--feedback-less); }
+
+.NB-timeless-feedback-vote:hover,
+.NB-timeless-feedback-vote.NB-active {
+    color: var(--feedback-accent);
+    background: var(--feedback-selected);
+}
+
+.NB-timeless-feedback-vote[data-value="-1"]:hover,
+.NB-timeless-feedback-vote[data-value="-1"].NB-active {
+    color: var(--feedback-less);
+    background: var(--feedback-less-selected);
+}
+
+.NB-timeless-feedback.NB-feedback-confirmed .NB-timeless-feedback-vote.NB-active {
+    width: 100%;
+    box-shadow: none;
+}
+
+.NB-timeless-feedback.NB-feedback-confirmed .NB-timeless-feedback-vote:not(.NB-active) {
+    width: 0;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.NB-timeless-feedback-sparkles {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+.NB-timeless-feedback-sparkles i {
+    position: absolute;
+    font-style: normal;
+    opacity: 0;
+    color: var(--feedback-accent);
+}
+
+.NB-timeless-feedback-sparkles i:nth-child(1) { left: 8%; top: 9px; --spark-x: -7px; --spark-y: -9px; }
+.NB-timeless-feedback-sparkles i:nth-child(2) { left: 20%; top: 5px; --spark-x: 5px; --spark-y: -8px; }
+.NB-timeless-feedback-sparkles i:nth-child(3) { right: 10%; top: 8px; --spark-x: 8px; --spark-y: -7px; }
+.NB-timeless-feedback-sparkles i:nth-child(4) { right: 19%; top: 15px; --spark-x: -5px; --spark-y: 10px; }
+.NB-timeless-feedback-sparkles i:nth-child(5) { left: 13%; top: 17px; --spark-x: 3px; --spark-y: 9px; }
+
+.NB-timeless-feedback.NB-feedback-celebrate.NB-feedback-more .NB-timeless-feedback-sparkles i {
+    animation: NB-timeless-stars 0.8s 0.15s ease-out both;
+}
+
+.NB-timeless-feedback.NB-feedback-celebrate.NB-feedback-less .NB-timeless-feedback-sparkles i {
+    color: var(--feedback-less);
+    animation: NB-timeless-settle 0.6s 0.1s ease-in both;
+}
+
+@keyframes NB-timeless-stars {
+    0% { opacity: 0; transform: scale(0.25); }
+    30% { opacity: 0.85; }
+    100% { opacity: 0; transform: translate(var(--spark-x), var(--spark-y)) scale(0.8) rotate(35deg); }
+}
+
+@keyframes NB-timeless-settle {
+    0% { opacity: 0.7; transform: translate(var(--spark-x), var(--spark-y)) scale(0.8); }
+    100% { opacity: 0; transform: scale(0.1); }
+}
+
+.NB-timeless-story-topics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+}
+
+.NB-timeless-story-topic {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 24px;
+    padding: 0 8px;
+    border: 1px solid var(--feedback-border);
+    border-radius: 12px;
+    background: var(--feedback-background);
+    color: var(--feedback-text);
+    font: 500 11px/1 -apple-system, BlinkMacSystemFont, sans-serif;
+    cursor: pointer;
+}
+
+.NB-timeless-story-topic:hover,
+.NB-timeless-story-topic.NB-boosted {
+    border-color: var(--feedback-accent);
+    background: var(--feedback-selected);
+    color: var(--feedback-accent);
+}
+
+.NB-timeless-story-topic.NB-muted {
+    border-color: var(--feedback-less);
+    background: var(--feedback-less-selected);
+    color: var(--feedback-less);
+    text-decoration: line-through;
+}
+
+/* Dark / Gray / Sepia theme support */
+.NB-dark .NB-timeless-theme-row {
+    color: #c6c8c3;
+}
+
+.NB-dark .NB-timeless-theme-row:hover {
+    background-color: rgba(255, 255, 255, 0.06);
+    color: #f0f1ed;
+}
+
+.NB-dark .NB-timeless-theme-row.NB-selected {
+    background-color: #2d3c2a;
+    color: #b4d29e;
+}
+
+.NB-dark .NB-timeless-format-divider {
+    background: rgba(255, 255, 255, 0.09);
+}
+
+.NB-dark .NB-timeless-filter-bar {
+    --tl-bg: #1e2022;
+    --tl-surface: #272a2d;
+    --tl-border: #3d4247;
+    --tl-text: #d6dad4;
+    --tl-muted: #989e95;
+    --tl-accent: #8fbf72;
+    --tl-accent-bg: #293826;
+    --tl-less: #ee9298;
+    --tl-less-bg: #462c31;
+}
+
+.NB-dark .NB-timeless-story-bar {
+    --feedback-text: #bdc7b8;
+    --feedback-border: #556051;
+    --feedback-selected: #2d3c2a;
+    --feedback-accent: #b4d29e;
+    --feedback-less: #ee9298;
+    --feedback-less-selected: #462c31;
+    --feedback-background: #232629;
+    --feedback-error: #f39e92;
+}
+
+.NB-dark .NB-timeless-story-hook {
+    color: #adb3aa;
+}
+
+.NB-sepia .NB-timeless-filter-bar {
+    --tl-bg: #f1e9d8;
+    --tl-surface: #f9f4e8;
+    --tl-border: #d5cab3;
+    --tl-text: #463d30;
+    --tl-muted: #7a6f5d;
+    --tl-accent: #4c6f3a;
+    --tl-accent-bg: #e2e8d4;
+}
+
+.NB-gray .NB-timeless-filter-bar {
+    --tl-bg: #323437;
+    --tl-surface: #3d4044;
+    --tl-border: #52565c;
+    --tl-text: #dcdfe4;
+    --tl-muted: #a6abb4;
+    --tl-accent: #9cc683;
+    --tl-accent-bg: #364533;
+}

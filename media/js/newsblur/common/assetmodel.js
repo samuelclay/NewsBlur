@@ -1488,6 +1488,102 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         });
     },
 
+    fetch_timeless_stories: function (feed_id, page, options, callback, error_callback, first_load) {
+        var self = this;
+        options = options || {};
+
+        var pre_callback = function (data) {
+            if (data) {
+                self.timeless_meta = {
+                    pool: data.pool || [],
+                    profile: data.profile || null,
+                    themes: data.themes || null,
+                    starter_pills: data.starter_pills || [],
+                    mode: data.mode || 'top',
+                    semantic_active: !!data.semantic_active,
+                    archive_required: !!data.archive_required,
+                    archive_feature: data.archive_feature || null,
+                    has_more: !!data.has_more
+                };
+            }
+            self.load_feed_precallback(data, feed_id, callback, first_load);
+        };
+
+        this.feed_id = feed_id;
+        var params = {
+            page: page || 1,
+            theme: options.theme || '',
+            reading_time: options.reading_time || 'all',
+            query: options.query || '',
+            sort: options.sort || '',
+            read_filter: options.read_filter || this.view_setting(feed_id, 'read_filter') || 'all'
+        };
+        if (options.tags && options.tags.length) {
+            params['tags[]'] = options.tags;
+        }
+        if (options.exclude_hashes && options.exclude_hashes.length) {
+            params['exclude_hashes[]'] = options.exclude_hashes;
+        }
+
+        this.make_request('/timeless/stories', params, pre_callback, error_callback, {
+            'ajax_group': (page > 1 ? 'feed_page' : 'feed'),
+            'request_type': 'GET'
+        });
+    },
+
+    fetch_timeless_themes: function (callback, error_callback) {
+        var self = this;
+        this.make_request('/timeless/themes', {}, function (data) {
+            if (data) {
+                self.timeless_themes_data = data;
+            }
+            if (callback) callback(data);
+        }, error_callback, {
+            'request_type': 'GET'
+        });
+    },
+
+    save_timeless_feedback: function (story_hash, value, callback, error_callback) {
+        var self = this;
+        this.make_request('/timeless/feedback', {
+            story_hash: story_hash,
+            value: value
+        }, function (data) {
+            if (data && data.code > 0) {
+                if (data.profile && self.timeless_meta) {
+                    self.timeless_meta.profile = data.profile;
+                }
+                var story = self.get_story(story_hash);
+                if (story) {
+                    var tl = _.clone(story.get('timeless') || {});
+                    tl.vote = data.value;
+                    story.set({ timeless: tl, recommendation_feedback: data.value });
+                }
+            }
+            if (callback) callback(data);
+        }, error_callback);
+    },
+
+    record_timeless_telemetry: function (payload, callback) {
+        var self = this;
+        this.make_request('/timeless/telemetry', payload, function (data) {
+            if (data && data.profile && self.timeless_meta) {
+                self.timeless_meta.profile = data.profile;
+            }
+            if (callback) callback(data);
+        }, null);
+    },
+
+    update_timeless_interests: function (params, callback, error_callback) {
+        var self = this;
+        this.make_request('/timeless/interests', params, function (data) {
+            if (data && data.profile && self.timeless_meta) {
+                self.timeless_meta.profile = data.profile;
+            }
+            if (callback) callback(data);
+        }, error_callback);
+    },
+
     fetch_social_stories: function (feed_id, page, callback, error_callback, first_load) {
         var self = this;
         var filter = this.view_setting(feed_id, 'read_filter');

@@ -56,6 +56,8 @@
                 $river_well_read_header: $('.NB-feeds-header-river-well-read'),
                 $river_long_reads_header: $('.NB-feeds-header-river-long-reads'),
                 $river_good_reads_header: $('.NB-feeds-header-river-good-reads'),
+                $river_timeless_reads_header: $('.NB-feeds-header-river-timeless-reads'),
+                $timeless_feeds: $('.NB-timeless-folder'),
                 $river_briefing_header: $('.NB-feeds-header-river-briefing'),
                 $river_briefing_admin_header: $('.NB-feeds-header-river-briefing-admin'),
                 $archive_header: $('.NB-feeds-header-archive'),
@@ -1756,6 +1758,10 @@
             this.$s.$river_well_read_header.removeClass('NB-selected');
             this.$s.$river_long_reads_header.removeClass('NB-selected');
             this.$s.$river_good_reads_header.removeClass('NB-selected');
+            this.$s.$river_timeless_reads_header.removeClass('NB-selected');
+            $('.NB-timeless-theme-row').removeClass('NB-selected');
+            this.flags.timeless_view = false;
+            if (NEWSBLUR.timeless_tracker) NEWSBLUR.timeless_tracker.flush();
             this.$s.$river_briefing_header.removeClass('NB-selected');
             this.$s.$river_briefing_admin_header.removeClass('NB-selected');
             this.$s.$archive_header.removeClass('NB-selected');
@@ -3454,6 +3460,9 @@
         open_trending_stories: function (options) {
             options = options || {};
             var trending_type = options.trending_type || 'well_read';
+            if (trending_type == 'timeless_reads') {
+                return this.open_timeless_stories(options);
+            }
             var folder_titles = {
                 'well_read': gettext('Widely Read Stories'),
                 'long_reads': gettext('Long Reads'),
@@ -3540,6 +3549,163 @@
                     this.show_last_unread_story(true);
                 } else if (this.counts['select_story_in_feed'] ||
                     this.flags['select_story_in_feed']) {
+                    this.select_story_in_feed();
+                }
+                if (first_load) {
+                    this.find_story_with_action_preference_on_open_feed();
+                    this.position_mouse_indicator();
+                }
+                NEWSBLUR.app.taskbar_info.hide_stories_progress_bar();
+                if (NEWSBLUR.Globals.is_anonymous) {
+                    this.show_tryout_signup_button();
+                }
+            }
+        },
+
+        // ==========================
+        // = Timeless Reads Feature =
+        // ==========================
+
+        is_timeless_feed: function (feed_id) {
+            var id = feed_id || this.active_feed;
+            return _.isString(id) && (id === 'trending:timeless_reads' || _.string.startsWith(id, 'timeless:'));
+        },
+
+        open_timeless_stories: function (options) {
+            options = options || {};
+            var prev = this.timeless_state || {};
+            var theme = !_.isUndefined(options.theme) ? (options.theme || '') : '';
+            var sort = !_.isUndefined(options.sort) ? options.sort : (prev.sort || (NEWSBLUR.Globals.is_archive ? 'for_you' : 'top'));
+            var reading_time = !_.isUndefined(options.reading_time) ? options.reading_time : (prev.reading_time || 'all');
+            var query = !_.isUndefined(options.query) ? options.query : '';
+            var tags = !_.isUndefined(options.tags) ? options.tags : [];
+
+            var theme_label = options.theme_name || this._timeless_theme_name(theme);
+            var folder_title = theme_label ? (gettext('Timeless Reads') + ' · ' + theme_label) : gettext('Timeless Reads');
+
+            this.reset_feed(options, { entering_river: true });
+            this.hide_splash_page();
+
+            this.timeless_state = {
+                theme: theme,
+                theme_name: theme_label,
+                sort: sort,
+                reading_time: reading_time,
+                query: query,
+                tags: tags
+            };
+            this.active_feed = theme ? ('timeless:' + theme) : 'trending:timeless_reads';
+            this.active_folder = new Backbone.Model({
+                id: this.active_feed,
+                folder_title: folder_title,
+                fake: true,
+                show_options: true
+            });
+
+            if (theme) {
+                $('.NB-timeless-theme-row[data-slug="' + theme + '"]').addClass('NB-selected');
+            } else {
+                this.$s.$river_timeless_reads_header.addClass('NB-selected');
+            }
+
+            this.iframe_scroll = null;
+            this.flags['opening_feed'] = true;
+            this.$s.$layout.addClass('NB-view-river');
+            this.flags.river_view = true;
+            this.flags.timeless_view = true;
+            this.flags.trending_view = false;
+            if (options.story_id) {
+                this.flags['select_story_in_feed'] = options.story_id;
+            }
+
+            $('.task_view_page', this.$s.$taskbar).addClass('NB-disabled');
+            var explicit_view_setting = this.model.view_setting(this.active_feed, 'view');
+            if (!explicit_view_setting || explicit_view_setting == 'page') {
+                explicit_view_setting = 'feed';
+            }
+            this.set_correct_story_view_for_feed(this.active_feed, explicit_view_setting);
+            this.switch_taskbar_view(this.story_view);
+            this.switch_story_layout();
+            this.setup_mousemove_on_views();
+            this.make_feed_title_in_stories();
+            NEWSBLUR.app.feed_list.scroll_to_show_selected_folder();
+
+            if (!options.silent) {
+                var url = theme ? ('timeless/' + theme) : 'timeless';
+                if (!_.string.include(window.location.pathname, url)) {
+                    NEWSBLUR.router.navigate(url);
+                }
+            }
+
+            if (NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout') == 'full') {
+                NEWSBLUR.app.story_list.show_loading(options);
+            } else {
+                NEWSBLUR.app.story_titles.show_loading(options);
+            }
+            NEWSBLUR.app.taskbar_info.hide_stories_error();
+
+            this.counts['page'] = 1;
+            this.model.fetch_timeless_stories(
+                this.active_feed,
+                1,
+                this.timeless_state,
+                _.bind(this.post_open_timeless_stories, this),
+                NEWSBLUR.app.taskbar_info.show_stories_error,
+                true
+            );
+        },
+
+        _timeless_theme_name: function (slug) {
+            if (!slug) return '';
+            var data = NEWSBLUR.assets.timeless_themes_data || (NEWSBLUR.assets.timeless_meta && NEWSBLUR.assets.timeless_meta.themes);
+            if (data) {
+                var all = (data.themes || []).concat(data.formats || []);
+                var match = _.find(all, function (item) { return item.slug === slug; });
+                if (match) return match.name;
+            }
+            return _.string.titleize(String(slug).replace(/-/g, ' '));
+        },
+
+        update_timeless_filter: function (patch) {
+            if (!this.is_timeless_feed()) return;
+            this.timeless_state = _.extend({}, this.timeless_state, patch);
+            this.reload_timeless_stories();
+        },
+
+        reload_timeless_stories: function () {
+            if (!this.is_timeless_feed()) return;
+            this.counts['page'] = 1;
+            if (NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout') == 'full') {
+                NEWSBLUR.app.story_list.show_loading();
+            } else {
+                NEWSBLUR.app.story_titles.show_loading();
+            }
+            this.model.fetch_timeless_stories(
+                this.active_feed,
+                1,
+                this.timeless_state,
+                _.bind(this.post_open_timeless_stories, this),
+                NEWSBLUR.app.taskbar_info.show_stories_error,
+                true
+            );
+        },
+
+        post_open_timeless_stories: function (data, first_load) {
+            if (!data) {
+                return NEWSBLUR.app.taskbar_info.show_stories_error(data);
+            }
+            if (this.is_timeless_feed()) {
+                this.flags['opening_feed'] = false;
+                NEWSBLUR.app.story_titles_header.show_feed_hidden_story_title_indicator(first_load);
+                this.flags['story_titles_loaded'] = true;
+                if (data.themes && NEWSBLUR.app.feed_list) {
+                    NEWSBLUR.app.feed_list.make_timeless_themes(data.themes);
+                }
+                if (this.counts['find_next_unread_on_page_of_feed_stories_load']) {
+                    this.show_next_unread_story(true);
+                } else if (this.counts['find_last_unread_on_page_of_feed_stories_load']) {
+                    this.show_last_unread_story(true);
+                } else if (this.counts['select_story_in_feed'] || this.flags['select_story_in_feed']) {
                     this.select_story_in_feed();
                 }
                 if (first_load) {
@@ -4573,6 +4739,16 @@
             } else if (this.active_feed == 'read') {
                 this.model.fetch_read_stories(this.counts['page'], _.bind(this.post_open_read_stories, this),
                     NEWSBLUR.app.taskbar_info.show_stories_error, false);
+            } else if (this.flags['timeless_view'] && this.is_timeless_feed()) {
+                var loaded_hashes = NEWSBLUR.assets.stories.pluck('story_hash');
+                this.model.fetch_timeless_stories(
+                    this.active_feed,
+                    this.counts['page'],
+                    _.extend({}, this.timeless_state, { exclude_hashes: loaded_hashes }),
+                    _.bind(this.post_open_timeless_stories, this),
+                    NEWSBLUR.app.taskbar_info.show_stories_error,
+                    false
+                );
             } else if (this.flags['trending_view'] && this.active_feed && this.active_feed.indexOf('trending:') == 0) {
                 this.model.fetch_trending_stories(this.active_feed,
                     this.counts['page'],
@@ -4638,6 +4814,11 @@
                 feed_title = gettext("Long Reads");
             } else if (feed_id == 'trending:good_reads') {
                 feed_title = gettext("Good Reads");
+            } else if (feed_id == 'trending:timeless_reads') {
+                feed_title = gettext("Timeless Reads");
+            } else if (_.string.startsWith(feed_id, 'timeless:')) {
+                var slug = feed_id.replace('timeless:', '');
+                feed_title = gettext("Timeless Reads") + " · " + this._timeless_theme_name(slug);
             } else if (feed_id == 'river:blurblogs') {
                 feed_title = gettext("All Shared Stories");
             } else if (feed_id == 'river:infrequent') {

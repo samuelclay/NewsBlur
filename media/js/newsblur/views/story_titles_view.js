@@ -20,6 +20,10 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
         'trending:good_reads': {
             label: gettext('Good Reads'),
             explanation: gettext('Not the most read, but the best received, and tilted toward small sites over big ones.')
+        },
+        'trending:timeless_reads': {
+            label: gettext('Timeless Reads'),
+            explanation: gettext('Tens of thousands of enduring essays and blogs, tagged by theme and tuned to what holds your attention.')
         }
     },
 
@@ -139,6 +143,21 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
         }
 
         var explainer = this.explainers[NEWSBLUR.reader.active_feed];
+        if (!explainer && NEWSBLUR.reader.is_timeless_feed()) {
+            explainer = {
+                label: NEWSBLUR.reader.feed_title(NEWSBLUR.reader.active_feed),
+                explanation: gettext('Evergreen essays in this collection, ranked by lasting craft and your reading signals.')
+            };
+        }
+
+        if (NEWSBLUR.reader.is_timeless_feed()) {
+            if (!this.timeless_filter_view) {
+                this.timeless_filter_view = new NEWSBLUR.Views.TimelessFilterView();
+            }
+            this.$el.prepend(this.timeless_filter_view.render().el);
+            this.timeless_filter_view.delegateEvents();
+        }
+
         if (!explainer) return;
 
         var $explainer = $.make('div', { className: 'NB-story-titles-explainer' }, [

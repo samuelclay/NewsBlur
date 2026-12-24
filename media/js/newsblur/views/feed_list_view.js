@@ -66,6 +66,7 @@ NEWSBLUR.Views.FeedList = Backbone.View.extend({
         $('.NB-feeds-header-river-well-read .NB-feeds-header-icon').attr('src', $.favicon('trending:well_read'));
         $('.NB-feeds-header-river-long-reads .NB-feeds-header-icon').attr('src', $.favicon('trending:long_reads'));
         $('.NB-feeds-header-river-good-reads .NB-feeds-header-icon').attr('src', $.favicon('trending:good_reads'));
+        $('.NB-feeds-header-river-timeless-reads .NB-feeds-header-icon').attr('src', $.favicon('trending:timeless_reads'));
     },
 
     make_feeds: function (options) {
@@ -275,6 +276,87 @@ NEWSBLUR.Views.FeedList = Backbone.View.extend({
             $('.NB-feeds-header-river-good-reads-container').css({
                 'display': 'none',
                 'opacity': 0
+            });
+        }
+
+        if (NEWSBLUR.assets.preference('show_timeless_reads')) {
+            $('.NB-feeds-header-river-timeless-reads-container').css({
+                'display': 'block',
+                'opacity': 0
+            }).animate({ 'opacity': 1 }, { 'duration': 700 });
+            this.make_timeless_themes();
+        } else {
+            $('.NB-feeds-header-river-timeless-reads-container').css({
+                'display': 'none',
+                'opacity': 0
+            });
+            $('.NB-timeless-folder').css({
+                'display': 'none',
+                'opacity': 0
+            });
+        }
+    },
+
+    make_timeless_themes: function (themes_data) {
+        var self = this;
+        var render_rows = function (data) {
+            if (!data) return;
+            var $folder = $('.NB-timeless-folder');
+            var $list = $('.NB-timeless-feeds', $folder);
+            var themes = data.themes || [];
+            var formats = data.formats || [];
+            var active_theme = NEWSBLUR.reader.timeless_state && NEWSBLUR.reader.timeless_state.theme;
+            var rows = [];
+
+            _.each(themes, function (t) {
+                var selected = NEWSBLUR.reader.is_timeless_feed() && active_theme === t.slug;
+                rows.push($.make('li', {
+                    className: 'NB-timeless-theme-row' + (selected ? ' NB-selected' : ''),
+                    'data-slug': t.slug,
+                    'data-name': t.name,
+                    role: 'link'
+                }, [
+                    $.make('span', { className: 'NB-timeless-theme-dot' }),
+                    $.make('span', { className: 'NB-timeless-theme-name' }, t.name),
+                    t.count ? $.make('span', { className: 'NB-timeless-theme-count' }, Inflector.commas(t.count)) : null
+                ]));
+            });
+
+            if (formats.length) {
+                rows.push($.make('li', { className: 'NB-timeless-format-divider', 'aria-hidden': 'true' }));
+                _.each(formats, function (f) {
+                    var selected = NEWSBLUR.reader.is_timeless_feed() && active_theme === f.slug;
+                    rows.push($.make('li', {
+                        className: 'NB-timeless-theme-row NB-timeless-format-row' + (selected ? ' NB-selected' : ''),
+                        'data-slug': f.slug,
+                        'data-name': f.name,
+                        role: 'link'
+                    }, [
+                        $.make('span', { className: 'NB-timeless-theme-dot' }),
+                        $.make('span', { className: 'NB-timeless-theme-name' }, f.name),
+                        f.count ? $.make('span', { className: 'NB-timeless-theme-count' }, Inflector.commas(f.count)) : null
+                    ]));
+                });
+            }
+
+            $list.empty().append(rows);
+            var collapsed = NEWSBLUR.app.sidebar.check_timeless_collapsed({ skip_animation: true });
+            if (!collapsed && NEWSBLUR.assets.preference('show_timeless_reads')) {
+                $folder.css({ 'display': 'block', 'opacity': 1 });
+            }
+        };
+
+        if (themes_data) {
+            render_rows(themes_data);
+        } else if (NEWSBLUR.assets.timeless_themes_data) {
+            render_rows(NEWSBLUR.assets.timeless_themes_data);
+        } else if (!this._loading_timeless_themes) {
+            this._loading_timeless_themes = true;
+            NEWSBLUR.assets.fetch_timeless_themes(function (data) {
+                self._loading_timeless_themes = false;
+                render_rows(data);
+            }, function () {
+                self._loading_timeless_themes = false;
             });
         }
     },

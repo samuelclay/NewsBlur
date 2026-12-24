@@ -6282,7 +6282,7 @@ def load_trending_stories(request):
     Load stories from the permanent trending lists.
 
     GET Parameters:
-        trending_type: "well_read", "long_reads", or "good_reads"
+        trending_type: "well_read", "long_reads", "good_reads", or "timeless_reads"
         page: Page number (default 1)
         limit: Stories per page (default 12)
         order: "newest" or "oldest" (default "newest")
@@ -6290,6 +6290,10 @@ def load_trending_stories(request):
     """
     user = get_user(request)
     trending_type = request.GET.get("trending_type", "well_read")
+    if trending_type == "timeless_reads":
+        from apps.timeless.views import load_timeless_stories_payload
+
+        return load_timeless_stories_payload(request)
     if trending_type not in ("well_read", "long_reads", "good_reads"):
         trending_type = "well_read"
     page = max(int(request.GET.get("page", 1)), 1)

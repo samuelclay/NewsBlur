@@ -1,0 +1,598 @@
+"""apps/timeless/tests.py: Behavioral tests for Timeless Reads models, ranker, pipeline, and API."""
+
+import datetime
+import json
+from types import SimpleNamespace
+from unittest.mock import MagicMock, patch
+
+import numpy as np
+from django.contrib.auth.models import User
+from django.test import Client, TestCase
+from django.urls import reverse
+
+from apps.rss_feeds.models import Feed, MStory
+from apps.timeless.enrich import (
+    apply_tagging_result,
+    parse_tagging_json,
+    poll_haiku_batches,
+    submit_haiku_batch,
+)
+from apps.timeless.ingest import (
+    extract_readable_article,
+    fetch_story_content,
+    sync_flaneur_index,
+    upsert_timeless_candidate,
+)
+from apps.timeless.models import (
+    MTimelessBatchJob,
+    MTimelessStory,
+    MTimelessUserProfile,
+    MTimelessValueModel,
+    canonicalize_url,
+)
+from apps.timeless.ranker import (
+    continuous_signals,
+    encode_z,
+    fit_ridge_value_model,
+    length_pacing,
+    rank_slates,
+    read_outcome,
+    score_candidates,
+    score_value,
+)
+
+
+def _unit_z(seed_idx):
+    """Deterministic orthogonal-ish 64-d taste_z vector for tests."""
+    vec = np.zeros(64, dtype=np.float32)
+    start = (seed_idx * 8) % 56
+    vec[start : start + 8] = 1.0
+    return encode_z(vec)
+
+
+class TimelessTestBase(TestCase):
+    def setUp(self):
+        MTimelessStory.objects.delete()
+        MTimelessUserProfile.objects.delete()
+        MTimelessBatchJob.objects.delete()
+        MTimelessValueModel.objects.delete()
+        self.user = User.objects.create_user(username="timeless_free", email="free@example.com", password="pw")
+        self.archive_user = User.objects.create_user(
+            username="timeless_archive", email="archive@example.com", password="pw"
+        )
+        self.archive_user.profile.is_premium = True
+        self.archive_user.profile.is_archive = True
+        self.archive_user.profile.save()
+        self.feed = Feed.objects.create(
+            feed_address="https://exampleessay.org/feed.xml",
+            feed_link="https://exampleessay.org",
+            feed_title="Example Essayists",
+            active_subscribers=42,
+            num_subscribers=42,
+        )
+
+    def tearDown(self):
+        MTimelessStory.objects.delete()
+        MTimelessUserProfile.objects.delete()
+        MTimelessBatchJob.objects.delete()
+        MTimelessValueModel.objects.delete()
+
+    def make_story(
+        self,
+        slug,
+        title="An Enduring Essay",
+        theme="computing",
+        subtopics=None,
+        style_tags=None,
+        minutes=8,
+        saves=25,
+        domain="exampleessay.org",
+        taste_seed=0,
+        evergreen=0.9,
+        junk=0.05,
+        dwell_n=0,
+        dwell_sum=0.0,
+    ):
+        url = f"https://{domain}/essays/{slug}"
+        doc, _ = upsert_timeless_candidate(
+            url=url,
+            title=title,
+            source="flaneur",
+            flaneur_saves=saves,
+            words=minutes * 230,
+        )
+        doc.theme = theme
+        doc.subtopics = subtopics if subtopics is not None else ["Systems", "Software"]
+        doc.style_tags = style_tags if style_tags is not None else ["Deep Dive"]
+        doc.hook = f"Explores {title.lower()} from first principles."
+        doc.story_content = f"<p>{'Long thoughtful essay paragraph. ' * 90}</p>"
+        doc.word_count = minutes * 230
+        doc.reading_minutes = minutes
+        doc.opening_chars = 650
+        doc.evergreen_score = evergreen
+        doc.junk_score = junk
+        doc.taste_z = _unit_z(taste_seed)
+        doc.dwell_n = dwell_n
+        doc.dwell_sum = dwell_sum
+        doc.fetch_status = "fetched"
+        doc.tagged_at = datetime.datetime.utcnow()
+        doc.sync_derived_fields()
+        doc.save()
+        return doc
+
+
+class Test_TimelessIngestionAndStorage(TimelessTestBase):
+    def test_canonical_url_deduplicates_and_matches_story_hash_format(self):
+        doc1, created1 = upsert_timeless_candidate(
+            url="https://exampleessay.org/great-essay/?utm_source=hn&ref=home#top",
+            title="Great Essay",
+            flaneur_saves=10,
+            words=1800,
+        )
+        doc2, created2 = upsert_timeless_candidate(
+            url="https://exampleessay.org/great-essay",
+            title="Great Essay Duplicate",
+            newsblur_saves=7,
+            words=1800,
+        )
+        self.assertTrue(created1)
+        self.assertFalse(created2)
+        self.assertEqual(doc1.story_hash, doc2.story_hash)
+        self.assertRegex(doc1.story_hash, MStory.RE_STORY_HASH)
+        # Merged saves from both sources
+        reloaded = MTimelessStory.objects.get(story_hash=doc1.story_hash)
+        self.assertEqual(reloaded.saves_count, 17)
+        self.assertEqual(reloaded.story_feed_id, self.feed.pk)
+
+    def test_mstory_find_story_resolves_timeless_story_for_saving_and_sharing(self):
+        story = self.make_story("findable-essay", title="Findable Essay")
+        found, original_found = MStory.find_story(story_hash=story.story_hash)
+        self.assertIsNotNone(found)
+        self.assertFalse(original_found)
+        self.assertEqual(found.story_title, "Findable Essay")
+        self.assertEqual(found.story_permalink, story.story_permalink)
+        # Ensure timeless-only fields don't leak onto the MStory projection
+        self.assertNotIn("taste_z", found._data)
+        self.assertNotIn("content_vector", found._data)
+
+    def test_sync_flaneur_skips_short_and_maps_subjects(self):
+        page_payload = {
+            "items": [
+                {
+                    "id": "link_a1",
+                    "url": "https://indiewriter.blog/essays/craft-of-systems",
+                    "title": "The Craft of Systems",
+                    "category": "clean_article",
+                    "words": 2400,
+                    "saves": 42,
+                    "subject": 19,  # Computer Systems -> computing
+                },
+                {
+                    "id": "link_too_short",
+                    "url": "https://indiewriter.blog/essays/tiny-note",
+                    "title": "Tiny Note",
+                    "category": "clean_article",
+                    "words": 120,
+                    "saves": 50,
+                    "subject": 19,
+                },
+                {
+                    "id": "link_social",
+                    "url": "https://twitter.com/someone/status/12345",
+                    "title": "Tweet",
+                    "category": "clean_article",
+                    "words": 900,
+                    "saves": 20,
+                    "subject": 0,
+                },
+            ],
+            "nextCursor": None,
+        }
+        fake_session = MagicMock()
+        fake_resp = MagicMock()
+        fake_resp.json.return_value = page_payload
+        fake_resp.raise_for_status.return_value = None
+        fake_session.get.return_value = fake_resp
+
+        res = sync_flaneur_index(limit=10, min_words=350, reset_cursor=True, session=fake_session)
+        self.assertEqual(res["created"], 1)
+        saved = MTimelessStory.objects.get(external_id="link_a1")
+        self.assertEqual(saved.theme, "computing")
+        self.assertIn("Computer Systems", saved.subtopics)
+        self.assertEqual(saved.fetch_status, "pending")
+        self.assertFalse(saved.is_active)
+
+    def test_extract_readable_article_and_block_filtering(self):
+        body_words = " ".join(["thoughtful", "essay", "writing", "about", "architecture"] * 70)
+        html = f"""
+        <html><head>
+            <title>On Building Cities</title>
+            <meta name="author" content="Jane Jacobs">
+            <meta property="og:site_name" content="Urban Notebook">
+            <link rel="alternate" type="application/rss+xml" href="/rss.xml">
+        </head><body><article><h1>On Building Cities</h1><p>{body_words}</p></article></body></html>
+        """.encode("utf-8")
+
+        extracted = extract_readable_article("https://urbannotebook.org/cities", html)
+        self.assertEqual(extracted["author"], "Jane Jacobs")
+        self.assertEqual(extracted["site_name"], "Urban Notebook")
+        self.assertEqual(extracted["discovered_feed_url"], "https://urbannotebook.org/rss.xml")
+        self.assertGreaterEqual(extracted["word_count"], 300)
+
+        doc, _ = upsert_timeless_candidate(
+            url="https://urbannotebook.org/blocked-post", title="Blocked Post", words=1000
+        )
+        blocked_resp = SimpleNamespace(status_code=403, content=b"Forbidden", url=doc.story_permalink, headers={})
+        with patch("apps.timeless.ingest.safe_requests_get", return_value=blocked_resp):
+            status = fetch_story_content(doc)
+        self.assertEqual(status, "blocked")
+        doc.reload()
+        self.assertFalse(doc.is_active)
+
+
+class Test_TimelessEnrichment(TimelessTestBase):
+    def test_haiku_batch_submit_and_poll_filters_ephemeral_news(self):
+        evergreen_story = self.make_story("timeless-craft", title="Timeless Craft")
+        evergreen_story.tagged_at = None
+        evergreen_story.save()
+
+        ephemeral_story = self.make_story("breaking-release", title="v2.4.1 Patch Released Today")
+        ephemeral_story.tagged_at = None
+        ephemeral_story.save()
+
+        fake_client = MagicMock()
+        fake_client.messages.batches.create.return_value = SimpleNamespace(id="msgbatch_test_1")
+
+        job = submit_haiku_batch(limit=10, client=fake_client)
+        self.assertIsNotNone(job)
+        self.assertEqual(job.batch_id, "msgbatch_test_1")
+        self.assertEqual(len(job.story_hashes), 2)
+
+        def _entry(story_hash, payload_dict):
+            return SimpleNamespace(
+                custom_id=story_hash.replace(":", "_"),
+                result=SimpleNamespace(
+                    type="succeeded",
+                    message=SimpleNamespace(
+                        usage=SimpleNamespace(input_tokens=400, output_tokens=90),
+                        content=[SimpleNamespace(text=json.dumps(payload_dict))],
+                    ),
+                ),
+            )
+
+        fake_client.messages.batches.retrieve.return_value = SimpleNamespace(processing_status="ended")
+        fake_client.messages.batches.results.return_value = [
+            _entry(
+                evergreen_story.story_hash,
+                {
+                    "theme": "design",
+                    "subtopics": ["Typography", "Craft"],
+                    "style_tags": ["Craft", "Deep Dive"],
+                    "evergreen_score": 0.94,
+                    "junk_score": 0.02,
+                    "hook": "Why patient attention to detail makes interfaces outlast trends.",
+                },
+            ),
+            _entry(
+                ephemeral_story.story_hash,
+                {
+                    "theme": "computing",
+                    "subtopics": ["Release Notes"],
+                    "style_tags": ["Tutorial"],
+                    "evergreen_score": 0.15,
+                    "junk_score": 0.1,
+                    "hook": "Minor bugfix release notes.",
+                },
+            ),
+        ]
+
+        with patch("apps.timeless.enrich.LLMCostTracker.record_usage") as mock_cost:
+            res = poll_haiku_batches(client=fake_client)
+
+        self.assertEqual(res["processed"], 2)
+        self.assertEqual(mock_cost.call_count, 1)
+
+        evergreen_story.reload()
+        self.assertTrue(evergreen_story.is_active)
+        self.assertEqual(evergreen_story.theme, "design")
+        self.assertIn("Craft", evergreen_story.style_tags)
+        self.assertIn("Typography", evergreen_story.story_tags)
+
+        ephemeral_story.reload()
+        self.assertFalse(ephemeral_story.is_active)
+
+
+class Test_TimelessRanker(TimelessTestBase):
+    def test_speed_scroll_counts_as_bounce_and_idle_folded_is_neutral(self):
+        # 2000-word essay scrolled to 100% in 4 seconds = 30,000 WPM -> impossible reading speed -> bounce
+        fast = read_outcome(read_ms=4000, depth=1.0, words=2000, vote=0)
+        self.assertTrue(fast["bounced"])
+        self.assertFalse(fast["engaged"])
+
+        deep = read_outcome(read_ms=45000, depth=0.75, words=1200, vote=0)
+        self.assertFalse(deep["bounced"])
+        self.assertTrue(deep["engaged"])
+
+        sig = continuous_signals(
+            [
+                {"dwell_ms": 240_000, "opened": False},  # idle background tab > 180s
+                {"bounced": True, "opened": True},
+                {"opened": True, "read_ms": 45_000, "depth": 0.8},
+                {"vote": 1},
+            ]
+        )
+        self.assertEqual(sig["y"][0], 0.0)
+        self.assertEqual(sig["y"][1], -1.0)
+        self.assertGreater(sig["y"][2], 1.2)
+        self.assertEqual(sig["y"][3], 1.2)
+
+    def test_multi_interest_pull_and_mute_push_steer_ranking(self):
+        ai_vec = _unit_z(0)
+        bio_vec = _unit_z(3)
+        finance_vec = _unit_z(6)
+
+        cands = [
+            {
+                "id": "1:aaaaaa",
+                "title": "AI Interpretability",
+                "site": "a.org",
+                "theme": "ai",
+                "subtopics": ["Interpretability"],
+                "style_tags": ["Deep Dive"],
+                "minutes": 10,
+                "chars": 700,
+                "saves": 20,
+                "topic": 5,
+                "region": 0,
+                "z": ai_vec,
+                "junk": 0.0,
+                "evergreen": 0.9,
+            },
+            {
+                "id": "2:bbbbbb",
+                "title": "Cellular Biology",
+                "site": "b.org",
+                "theme": "science",
+                "subtopics": ["Biology"],
+                "style_tags": ["Research"],
+                "minutes": 10,
+                "chars": 700,
+                "saves": 20,
+                "topic": 118,
+                "region": 2,
+                "z": bio_vec,
+                "junk": 0.0,
+                "evergreen": 0.9,
+            },
+            {
+                "id": "3:cccccc",
+                "title": "Interest Rate Swaps",
+                "site": "c.org",
+                "theme": "business",
+                "subtopics": ["Investing"],
+                "style_tags": ["Deep Dive"],
+                "minutes": 10,
+                "chars": 700,
+                "saves": 20,
+                "topic": 46,
+                "region": 7,
+                "z": finance_vec,
+                "junk": 0.0,
+                "evergreen": 0.9,
+            },
+        ]
+
+        scored = score_candidates(
+            cands,
+            interest_vecs=[bio_vec],
+            mute_vecs=[finance_vec],
+            noise_scale=0.0,
+        )
+        order = [item["page"]["id"] for item in scored]
+        self.assertEqual(order[0], "2:bbbbbb")
+        self.assertEqual(order[-1], "3:cccccc")
+
+    def test_length_pacing_and_ridge_value_model(self):
+        self.assertLess(length_pacing(18, 16, 0), 1.0)
+        self.assertGreater(length_pacing(4, 16, 0), 1.0)
+
+        training_stories = []
+        for i in range(16):
+            high = i < 8
+            training_stories.append(
+                {
+                    "id": f"{i + 1}:abcde{i % 10}",
+                    "saves": 60 if high else 2,
+                    "minutes": 9,
+                    "chars": 600,
+                    "z": _unit_z(0 if high else 5),
+                    "dwell_n": 10,
+                    "dwell_sum": 8.8 if high else 1.5,
+                }
+            )
+        model = fit_ridge_value_model(training_stories)
+        self.assertIsNotNone(model)
+        self.assertEqual(model["n"], 16)
+
+        hi_pred = score_value(
+            {"saves": 50, "minutes": 9, "chars": 600, "z": _unit_z(0), "dwell_n": 0, "dwell_sum": 0}, model
+        )
+        lo_pred = score_value(
+            {"saves": 1, "minutes": 9, "chars": 600, "z": _unit_z(5), "dwell_n": 0, "dwell_sum": 0}, model
+        )
+        self.assertGreater(hi_pred["mean"], lo_pred["mean"])
+
+    def test_rank_slates_enforces_site_diversity(self):
+        cands = [
+            {
+                "id": f"1:00000{i}",
+                "title": f"Same Site Essay {i}",
+                "site": "sameblog.com",
+                "theme": "computing",
+                "subtopics": ["Systems"],
+                "style_tags": ["Deep Dive"],
+                "minutes": 7,
+                "chars": 600,
+                "saves": 500 - i,
+                "topic": 19,
+                "region": 1,
+                "z": _unit_z(1),
+                "junk": 0.0,
+                "evergreen": 0.9,
+            }
+            for i in range(4)
+        ] + [
+            {
+                "id": f"2:11111{i}",
+                "title": f"Distinct Essay {i}",
+                "site": f"blog{i}.com",
+                "theme": "science",
+                "subtopics": ["Biology"],
+                "style_tags": ["Firsthand"],
+                "minutes": 6,
+                "chars": 600,
+                "saves": 80,
+                "topic": 118 + i,
+                "region": 2,
+                "z": _unit_z(2 + i),
+                "junk": 0.0,
+                "evergreen": 0.9,
+            }
+            for i in range(3)
+        ]
+        chosen = rank_slates(cands, count=4, noise_scale=0.0)
+        self.assertEqual(len(chosen), 4)
+        # First 4-card slate should not repeat sameblog.com when other sites are available
+        self.assertEqual(len({c["site"] for c in chosen}), 4)
+
+
+class Test_TimelessAPIAndGating(TimelessTestBase):
+    def setUp(self):
+        super().setUp()
+        self.s_ai = self.make_story(
+            "ai-alignment",
+            title="Scaling Interpretability",
+            theme="ai",
+            subtopics=["AI Safety", "Interpretability"],
+            style_tags=["Deep Dive"],
+            minutes=16,
+            saves=95,
+            domain="alignment.org",
+            taste_seed=0,
+        )
+        self.s_life = self.make_story(
+            "personal-letter",
+            title="Notes on Learning Slowly",
+            theme="life",
+            subtopics=["Learning", "Personal Essays"],
+            style_tags=["Personal Essay", "Firsthand"],
+            minutes=4,
+            saves=60,
+            domain="slownotes.net",
+            taste_seed=3,
+        )
+        self.s_design = self.make_story(
+            "craft-interfaces",
+            title="Why Good Interfaces Feel Quiet",
+            theme="design",
+            subtopics=["Interface Design", "Typography"],
+            style_tags=["Craft"],
+            minutes=7,
+            saves=40,
+            domain="quietui.org",
+            taste_seed=5,
+        )
+
+    def test_free_user_browses_themes_and_formats_but_archive_gates_for_you_and_search(self):
+        client = Client()
+        client.login(username="timeless_free", password="pw")
+
+        with patch("apps.timeless.search.SearchTimelessStory.query_hashes", return_value=None):
+            # Browse a broad theme freely
+            resp = client.get(reverse("timeless-stories"), {"theme": "ai", "sort": "top"})
+            self.assertEqual(resp.status_code, 200)
+            data = resp.json()
+            self.assertFalse(data["archive_required"])
+            self.assertEqual([s["story_hash"] for s in data["stories"]], [self.s_ai.story_hash])
+
+            # Browse sidebar format shortcut "short-reads" freely
+            resp_short = client.get(reverse("timeless-stories"), {"theme": "short-reads", "sort": "top"})
+            short_hashes = [s["story_hash"] for s in resp_short.json()["stories"]]
+            self.assertEqual(short_hashes, [self.s_life.story_hash])
+
+            # Requesting personalized For You falls back to top with archive_required=True
+            resp_fy = client.get(reverse("timeless-stories"), {"sort": "for_you"})
+            fy_data = resp_fy.json()
+            self.assertTrue(fy_data["archive_required"])
+            self.assertEqual(fy_data["archive_feature"], "timeless_personalized")
+            self.assertEqual(fy_data["mode"], "top")
+
+            # Interests steering endpoint gates behind Premium Archive
+            resp_int = client.post(reverse("timeless-interests"), {"label": "AI Safety", "mode": "boost"})
+            int_data = resp_int.json()
+            self.assertEqual(int_data["code"], -1)
+            self.assertTrue(int_data["archive_required"])
+
+    def test_archive_user_personalized_feedback_telemetry_and_interests(self):
+        client = Client()
+        client.login(username="timeless_archive", password="pw")
+
+        # Explicit More like this vote updates story + profile
+        resp_vote = client.post(
+            reverse("timeless-feedback"), {"story_hash": self.s_ai.story_hash, "value": 1}
+        )
+        self.assertEqual(resp_vote.status_code, 200)
+        vote_data = resp_vote.json()
+        self.assertEqual(vote_data["code"], 1)
+        self.assertEqual(vote_data["value"], 1)
+        self.assertEqual(vote_data["profile"]["votes_summary"]["more"], 1)
+
+        # Telemetry updates dwell stats & trace
+        resp_tel = client.post(
+            reverse("timeless-telemetry"),
+            {
+                "story_hash": self.s_design.story_hash,
+                "opened": "true",
+                "read_ms": 42000,
+                "depth": 0.8,
+            },
+        )
+        tel_data = resp_tel.json()
+        self.assertEqual(tel_data["code"], 1)
+        self.assertFalse(tel_data["bounced"])
+        self.s_design.reload()
+        self.assertEqual(self.s_design.dwell_n, 1)
+
+        # Boost and mute pills are mutually exclusive
+        with patch("apps.timeless.views.embed_label_to_z", return_value=_unit_z(0)):
+            r1 = client.post(reverse("timeless-interests"), {"label": "AI Safety", "mode": "boost"}).json()
+            self.assertIn("AI Safety", r1["profile"]["boosted_themes"])
+            r2 = client.post(reverse("timeless-interests"), {"label": "AI Safety", "mode": "mute"}).json()
+            self.assertNotIn("AI Safety", r2["profile"]["boosted_themes"])
+            self.assertIn("AI Safety", r2["profile"]["muted_themes"])
+            r3 = client.post(reverse("timeless-interests"), {"action": "clear"}).json()
+            self.assertEqual(r3["profile"]["muted_themes"], [])
+
+        # Archive user gets mode=for_you and pool shortlist
+        with patch("apps.timeless.search.SearchTimelessStory.query_hashes", return_value=None):
+            resp_fy = client.get(reverse("timeless-stories"), {"sort": "for_you"})
+            fy = resp_fy.json()
+            self.assertFalse(fy["archive_required"])
+            self.assertEqual(fy["mode"], "for_you")
+            self.assertGreaterEqual(len(fy["pool"]), 3)
+            # Persisted More like this vote round-trips on the story
+            ai_payload = next(s for s in fy["stories"] if s["story_hash"] == self.s_ai.story_hash)
+            self.assertEqual(ai_payload["timeless"]["vote"], 1)
+
+    def test_dashboard_widget_via_trending_stories_endpoint(self):
+        client = Client()
+        client.login(username="timeless_free", password="pw")
+        with patch("apps.timeless.search.SearchTimelessStory.query_hashes", return_value=None):
+            resp = client.get(
+                reverse("load-trending-stories"),
+                {"trending_type": "timeless_reads", "widget": "true"},
+            )
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        self.assertGreaterEqual(len(data["stories"]), 1)
+        self.assertIn("feeds", data)

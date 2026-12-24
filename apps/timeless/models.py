@@ -1,0 +1,579 @@
+"""apps/timeless/models.py: MongoDB documents for Timeless Reads.
+
+Stores the evergreen essay corpus (MTimelessStory), per-user adaptive taste
+and session history (MTimelessUserProfile), Anthropic Batch API tracking
+(MTimelessBatchJob), and the global online ridge value model (MTimelessValueModel).
+"""
+
+import datetime
+import hashlib
+import re
+import zlib
+from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
+
+import mongoengine as mongo
+from django.utils.encoding import smart_bytes, smart_str
+
+from apps.timeless.taxonomy import (
+    FORMAT_BY_SLUG,
+    FORMAT_SHORTCUTS,
+    THEME_BY_SLUG,
+    THEMES,
+    normalize_style_tags,
+    normalize_theme,
+    theme_region_id,
+    topic_id_for_subtopics,
+)
+
+TRACKING_PARAMS = frozenset(
+    {
+        "utm_source",
+        "utm_medium",
+        "utm_campaign",
+        "utm_term",
+        "utm_content",
+        "utm_id",
+        "ref",
+        "source",
+        "s",
+        "fbclid",
+        "gclid",
+        "mc_cid",
+        "mc_eid",
+    }
+)
+
+WORDS_PER_MINUTE = 230
+MIN_EVERGREEN_SCORE = 0.45
+MAX_JUNK_SCORE = 0.65
+MAX_TRACE_LENGTH = 60
+MAX_SEEN_HASHES = 2000
+MAX_LABELS_PER_KIND = 20
+MAX_VOTES_STORED = 2000
+
+
+def canonicalize_url(raw_url):
+    """Normalize an essay URL for deduplication (strip fragments & tracking params)."""
+    if not raw_url:
+        return ""
+    raw_url = str(raw_url).strip()
+    try:
+        parsed = urlparse(raw_url)
+    except ValueError:
+        return raw_url
+    scheme = (parsed.scheme or "https").lower()
+    if scheme not in ("http", "https"):
+        return ""
+    host = (parsed.hostname or "").lower()
+    if not host:
+        return ""
+    port = parsed.port
+    netloc = host
+    if port and not ((scheme == "http" and port == 80) or (scheme == "https" and port == 443)):
+        netloc = f"{host}:{port}"
+    path = parsed.path or "/"
+    if path != "/" and path.endswith("/"):
+        path = path.rstrip("/")
+    query_pairs = [
+        (k, v) for k, v in parse_qsl(parsed.query, keep_blank_values=False) if k.lower() not in TRACKING_PARAMS
+    ]
+    query_pairs.sort()
+    query = urlencode(query_pairs)
+    return urlunparse((scheme, netloc, path, "", query, ""))
+
+
+def extract_domain(url):
+    """Return bare lowercase domain without leading www."""
+    if not url:
+        return ""
+    try:
+        host = (urlparse(url).hostname or "").lower()
+    except ValueError:
+        return ""
+    return host[4:] if host.startswith("www.") else host
+
+
+def compute_timeless_story_hash(feed_id, canonical_url):
+    """Build a valid MStory.RE_STORY_HASH (<feed_id>:<6-hex>) deterministically."""
+    digest = hashlib.sha1(canonical_url.encode("utf-8")).hexdigest()[:6]
+    return f"{int(feed_id)}:{digest}"
+
+
+def estimate_reading_minutes(word_count):
+    words = max(0, int(word_count or 0))
+    if not words:
+        return 1
+    return max(1, int(round(words / float(WORDS_PER_MINUTE))))
+
+
+def strip_html_text(html_content):
+    if not html_content:
+        return ""
+    text = re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", html_content, flags=re.IGNORECASE | re.DOTALL)
+    text = re.sub(r"<[^>]+>", " ", text)
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def resolve_feed_for_domain(domain, site_name=None, feed_url=None, create_fallback=True):
+    """Match an existing active NewsBlur Feed for `domain`, or get/create a non-polled timeless Feed.
+
+    apps/timeless/models.py: Every timeless story needs a positive integer story_feed_id so its
+    story_hash satisfies MStory.RE_STORY_HASH across web, iOS, Android, saving, and sharing.
+    """
+    from django.db.models import Q
+
+    from apps.rss_feeds.models import Feed
+
+    domain = (domain or "").strip().lower()
+    if domain.startswith("www."):
+        domain = domain[4:]
+    if not domain:
+        return None
+
+    # 1. Exact feed_address match if discovered_feed_url was supplied
+    if feed_url:
+        feed = Feed.objects.filter(feed_address=feed_url, branch_from_feed__isnull=True).first()
+        if feed:
+            return feed
+
+    # 2. Match existing real NewsBlur Feed by host on feed_link (highest subscriber count wins)
+    candidates = (
+        Feed.objects.filter(branch_from_feed__isnull=True)
+        .exclude(feed_address__startswith="daily-briefing:")
+        .exclude(feed_address__startswith="timeless:")
+        .filter(
+            Q(feed_link__icontains=f"://{domain}")
+            | Q(feed_link__icontains=f"://www.{domain}")
+            | Q(feed_address__icontains=f"://{domain}")
+            | Q(feed_address__icontains=f"://www.{domain}")
+        )
+        .order_by("-active_subscribers", "-num_subscribers")[:10]
+    )
+    for cand in candidates:
+        cand_link_domain = extract_domain(cand.feed_link)
+        cand_addr_domain = extract_domain(cand.feed_address)
+        if cand_link_domain == domain or cand_addr_domain == domain:
+            return cand
+
+    if not create_fallback:
+        return None
+
+    # 3. Lightweight non-polled timeless:<domain> Feed record (same pattern as daily-briefing:<uid>)
+    timeless_address = f"timeless:{domain}"
+    feed = Feed.objects.filter(feed_address=timeless_address).first()
+    if feed:
+        return feed
+
+    feed = Feed.objects.create(
+        feed_address=timeless_address,
+        feed_link=f"https://{domain}",
+        feed_title=(site_name or domain)[:255],
+        active=False,
+        num_subscribers=0,
+        active_subscribers=0,
+    )
+    return feed
+
+
+class MTimelessStory(mongo.Document):
+    """Evergreen essay or blog post in the Timeless Reads corpus."""
+
+    story_hash = mongo.StringField(unique=True, required=True)
+    story_feed_id = mongo.IntField(required=True)
+    story_guid = mongo.StringField()
+    story_permalink = mongo.StringField(unique=True, required=True)
+    story_title = mongo.StringField(max_length=1024, required=True)
+    story_author_name = mongo.StringField(default="")
+    story_date = mongo.DateTimeField()
+    story_content_z = mongo.BinaryField()
+    story_tags = mongo.ListField(mongo.StringField(max_length=250))
+    image_urls = mongo.ListField(mongo.StringField(max_length=1024))
+
+    # Sourcing & publisher metadata
+    source = mongo.StringField(choices=["flaneur", "newsblur", "backlink"], default="flaneur")
+    external_id = mongo.StringField()
+    site_domain = mongo.StringField(default="")
+    site_name = mongo.StringField(default="")
+    discovered_feed_url = mongo.StringField()
+    inbound_links = mongo.IntField(default=0)
+
+    # Reading & LLM enrichment metadata (body text is never rewritten)
+    word_count = mongo.IntField(default=0)
+    reading_minutes = mongo.IntField(default=1)
+    opening_chars = mongo.IntField(default=0)
+    hook = mongo.StringField(default="")
+    theme = mongo.StringField(default="society")
+    subtopics = mongo.ListField(mongo.StringField(max_length=120))
+    style_tags = mongo.ListField(mongo.StringField(max_length=64))
+    evergreen_score = mongo.FloatField(default=0.7)
+    junk_score = mongo.FloatField(default=0.0)
+
+    # Popularity & ranking signals
+    saves_count = mongo.IntField(default=0)
+    flaneur_saves = mongo.IntField(default=0)
+    newsblur_saves = mongo.IntField(default=0)
+    topic_id = mongo.IntField(default=0)
+    region_id = mongo.IntField(default=0)
+    cluster_id = mongo.IntField(default=0)
+    taste_z = mongo.StringField(default="")
+    content_vector = mongo.ListField(mongo.FloatField())
+
+    # Online engagement counters for Bayesian dwell quality & ridge V(x)
+    shown_count = mongo.IntField(default=0)
+    liked_count = mongo.IntField(default=0)
+    disliked_count = mongo.IntField(default=0)
+    dwell_n = mongo.IntField(default=0)
+    dwell_sum = mongo.FloatField(default=0.0)
+    prior_score = mongo.FloatField(default=0.08)
+
+    # Pipeline lifecycle
+    fetch_status = mongo.StringField(
+        choices=["pending", "fetched", "failed", "blocked", "non_article"], default="pending"
+    )
+    tagged_at = mongo.DateTimeField()
+    embedded_at = mongo.DateTimeField()
+    indexed_at = mongo.DateTimeField()
+    is_active = mongo.BooleanField(default=True)
+    created_at = mongo.DateTimeField(default=datetime.datetime.utcnow)
+    updated_at = mongo.DateTimeField(default=datetime.datetime.utcnow)
+
+    meta = {
+        "collection": "timeless_stories",
+        "indexes": [
+            "story_hash",
+            "story_permalink",
+            {"fields": ["external_id"], "sparse": True},
+            ("is_active", "-saves_count"),
+            ("is_active", "theme", "-saves_count"),
+            ("is_active", "style_tags", "-saves_count"),
+            ("is_active", "reading_minutes", "-saves_count"),
+            "site_domain",
+            "fetch_status",
+            "tagged_at",
+            "embedded_at",
+        ],
+        "allow_inheritance": False,
+        "strict": False,
+    }
+
+    @property
+    def story_content(self):
+        if not self.story_content_z:
+            return ""
+        try:
+            return smart_str(zlib.decompress(self.story_content_z))
+        except zlib.error:
+            return ""
+
+    @story_content.setter
+    def story_content(self, value):
+        if value:
+            self.story_content_z = zlib.compress(smart_bytes(value))
+        else:
+            self.story_content_z = None
+
+    def sync_derived_fields(self):
+        """Recompute combined story_tags, saves_count, region_id, topic_id, and active flag."""
+        norm_theme = normalize_theme(self.theme) or "society"
+        self.theme = norm_theme
+        self.region_id = theme_region_id(norm_theme)
+        self.style_tags = normalize_style_tags(self.style_tags)
+        self.subtopics = [str(s).strip() for s in (self.subtopics or []) if str(s).strip()][:5]
+        self.topic_id = topic_id_for_subtopics(self.subtopics, norm_theme)
+        self.saves_count = max(0, int(self.flaneur_saves or 0)) + max(0, int(self.newsblur_saves or 0))
+        if self.word_count:
+            self.reading_minutes = estimate_reading_minutes(self.word_count)
+        theme_label = THEME_BY_SLUG[norm_theme]["name"]
+        combined_tags = []
+        seen = set()
+        for tag in [theme_label] + list(self.subtopics) + list(self.style_tags):
+            key = tag.lower()
+            if key not in seen:
+                seen.add(key)
+                combined_tags.append(tag)
+        self.story_tags = combined_tags[:10]
+        self.is_active = bool(
+            self.fetch_status == "fetched"
+            and self.story_content_z
+            and (self.evergreen_score is None or self.evergreen_score >= MIN_EVERGREEN_SCORE)
+            and (self.junk_score is None or self.junk_score <= MAX_JUNK_SCORE)
+        )
+        self.updated_at = datetime.datetime.utcnow()
+
+    def as_mstory(self):
+        """Return an unsaved MStory projection so save/share/Ask AI/Briefing work unchanged."""
+        from apps.rss_feeds.models import MStory
+
+        story_guid = self.story_guid or self.story_permalink
+        return MStory(
+            story_feed_id=self.story_feed_id,
+            story_date=self.story_date or self.created_at or datetime.datetime.utcnow(),
+            story_title=self.story_title,
+            story_content_z=self.story_content_z,
+            story_content_type="html",
+            story_author_name=self.story_author_name or self.site_name or self.site_domain,
+            story_permalink=self.story_permalink,
+            story_guid=story_guid,
+            story_hash=self.story_hash,
+            story_tags=list(self.story_tags or []),
+            image_urls=list(self.image_urls or []),
+        )
+
+    def to_ranker_dict(self):
+        """Lightweight metadata dict consumed by apps/timeless/ranker.py and web pool reranking."""
+        return {
+            "id": self.story_hash,
+            "story_hash": self.story_hash,
+            "title": self.story_title,
+            "site": self.site_domain,
+            "theme": self.theme,
+            "subtopics": list(self.subtopics or []),
+            "style_tags": list(self.style_tags or []),
+            "minutes": int(self.reading_minutes or 1),
+            "chars": int(self.opening_chars or 600),
+            "saves": int(self.saves_count or 0),
+            "topic": int(self.topic_id or 0),
+            "region": int(self.region_id or 0),
+            "cluster": int(self.cluster_id or self.topic_id or 0),
+            "z": self.taste_z or "",
+            "junk": float(self.junk_score or 0.0),
+            "evergreen": float(self.evergreen_score or 0.7),
+            "prior": float(self.prior_score or 0.08),
+            "shown": int(self.shown_count or 0),
+            "liked": int(self.liked_count or 0),
+            "dwell_n": int(self.dwell_n or 0),
+            "dwell_sum": float(self.dwell_sum or 0.0),
+        }
+
+    def format_story_dict(self):
+        """Format into NewsBlur's standard Feed.format_story dict plus `timeless` metadata."""
+        from apps.rss_feeds.models import Feed
+
+        story = Feed.format_story(self.as_mstory())
+        theme_info = THEME_BY_SLUG.get(self.theme) or THEME_BY_SLUG["society"]
+        story["timeless"] = {
+            "theme": self.theme,
+            "theme_name": theme_info["name"],
+            "subtopics": list(self.subtopics or []),
+            "style_tags": list(self.style_tags or []),
+            "hook": self.hook or "",
+            "reading_minutes": int(self.reading_minutes or 1),
+            "word_count": int(self.word_count or 0),
+            "opening_chars": int(self.opening_chars or 600),
+            "saves_count": int(self.saves_count or 0),
+            "site_domain": self.site_domain or "",
+            "site_name": self.site_name or self.site_domain or "",
+            "discovered_feed_url": self.discovered_feed_url or "",
+            "evergreen_score": round(float(self.evergreen_score or 0.7), 3),
+            "topic_id": int(self.topic_id or 0),
+            "region_id": int(self.region_id or 0),
+            "cluster_id": int(self.cluster_id or self.topic_id or 0),
+            "taste_z": self.taste_z or "",
+            "source": self.source or "flaneur",
+        }
+        return story
+
+    @classmethod
+    def get_theme_counts(cls):
+        """Return sidebar theme and format shortcut counts for active stories."""
+        theme_counts = {}
+        pipeline = [
+            {"$match": {"is_active": True}},
+            {"$group": {"_id": "$theme", "count": {"$sum": 1}}},
+        ]
+        for row in cls._get_collection().aggregate(pipeline):
+            if row["_id"]:
+                theme_counts[row["_id"]] = int(row["count"])
+
+        total = sum(theme_counts.values())
+
+        themes_out = []
+        for t in THEMES:
+            themes_out.append(
+                {
+                    "slug": t["slug"],
+                    "name": t["name"],
+                    "description": t["description"],
+                    "count": theme_counts.get(t["slug"], 0),
+                    "kind": "theme",
+                }
+            )
+
+        formats_out = []
+        for f in FORMAT_SHORTCUTS:
+            query = cls.format_shortcut_mongo_filter(f["slug"])
+            query["is_active"] = True
+            count = cls._get_collection().count_documents(query)
+            formats_out.append(
+                {
+                    "slug": f["slug"],
+                    "name": f["name"],
+                    "description": f["description"],
+                    "count": int(count),
+                    "kind": "format",
+                }
+            )
+
+        return {"total": total, "themes": themes_out, "formats": formats_out}
+
+    @classmethod
+    def format_shortcut_mongo_filter(cls, slug):
+        spec = FORMAT_BY_SLUG.get(slug)
+        if not spec:
+            return {}
+        if slug == "deep-dives":
+            return {"$or": [{"style_tags": {"$in": ["Deep Dive", "Research"]}}, {"reading_minutes": {"$gte": 12}}]}
+        if slug == "personal-essays":
+            return {"style_tags": {"$in": ["Personal Essay", "Firsthand"]}}
+        if slug == "short-reads":
+            return {"reading_minutes": {"$lte": 5}}
+        return {}
+
+    @classmethod
+    def get_briefing_story_hashes(cls, offset=0, limit=12, order="newest", read_filter="unread", user_id=None):
+        """Fetcher matching RTrendingStory's signature for apps/briefing/scoring.py."""
+        import redis
+        from django.conf import settings
+
+        read_hashes = set()
+        if read_filter == "unread" and user_id:
+            r2 = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+            raw = r2.smembers(f"RS:{user_id}")
+            read_hashes = {m.decode("utf-8") if isinstance(m, bytes) else m for m in raw}
+
+        query = cls.objects(is_active=True).order_by("-saves_count", "-evergreen_score").only("story_hash")
+        hashes = []
+        skipped = 0
+        for story in query.limit((offset + limit) * 4):
+            if read_filter == "unread" and story.story_hash in read_hashes:
+                continue
+            if skipped < offset:
+                skipped += 1
+                continue
+            hashes.append(story.story_hash)
+            if len(hashes) >= limit:
+                break
+        return hashes
+
+
+class MTimelessUserProfile(mongo.Document):
+    """Per-user adaptive taste vector, theme boosts/mutes, votes, and session trace."""
+
+    user_id = mongo.IntField(unique=True, required=True)
+    taste_z = mongo.StringField(default="")
+    boosted_themes = mongo.ListField(mongo.StringField(max_length=80))
+    muted_themes = mongo.ListField(mongo.StringField(max_length=80))
+    custom_interests = mongo.ListField(mongo.StringField(max_length=80))
+    interest_vectors = mongo.DictField()
+    muted_vectors = mongo.DictField()
+    recent_trace = mongo.ListField(mongo.DictField())
+    votes = mongo.DictField()
+    seen_hashes = mongo.ListField(mongo.StringField(max_length=64))
+    updated_at = mongo.DateTimeField(default=datetime.datetime.utcnow)
+
+    meta = {
+        "collection": "timeless_user_profiles",
+        "indexes": ["user_id"],
+        "allow_inheritance": False,
+        "strict": False,
+    }
+
+    @classmethod
+    def get_or_create(cls, user_id):
+        if not user_id:
+            return None
+        profile = cls.objects(user_id=user_id).first()
+        if not profile:
+            profile = cls(user_id=user_id)
+            profile.save()
+        return profile
+
+    def record_trace_event(self, event):
+        trace = list(self.recent_trace or [])
+        trace.append(event)
+        self.recent_trace = trace[-MAX_TRACE_LENGTH:]
+
+    def mark_seen(self, story_hashes):
+        seen = list(self.seen_hashes or [])
+        seen_set = set(seen)
+        for h in story_hashes:
+            if h and h not in seen_set:
+                seen.append(h)
+                seen_set.add(h)
+        self.seen_hashes = seen[-MAX_SEEN_HASHES:]
+
+    def set_vote(self, story_hash, value):
+        votes = dict(self.votes or {})
+        if value in (1, -1):
+            votes[story_hash] = int(value)
+            # Keep bounded if huge
+            if len(votes) > MAX_VOTES_STORED:
+                overflow = len(votes) - MAX_VOTES_STORED
+                for old_key in list(votes.keys())[:overflow]:
+                    votes.pop(old_key, None)
+        else:
+            votes.pop(story_hash, None)
+        self.votes = votes
+
+    def to_client_dict(self):
+        votes = self.votes or {}
+        more_count = sum(1 for v in votes.values() if v == 1)
+        less_count = sum(1 for v in votes.values() if v == -1)
+        return {
+            "taste_z": self.taste_z or "",
+            "boosted_themes": list(self.boosted_themes or []),
+            "muted_themes": list(self.muted_themes or []),
+            "custom_interests": list(self.custom_interests or []),
+            "votes_summary": {"more": more_count, "less": less_count},
+            "trace_count": len(self.recent_trace or []),
+        }
+
+
+class MTimelessBatchJob(mongo.Document):
+    """Resumable tracker for Anthropic Message Batches API enrichment runs."""
+
+    batch_id = mongo.StringField(unique=True, required=True)
+    model = mongo.StringField(required=True)
+    story_hashes = mongo.ListField(mongo.StringField())
+    status = mongo.StringField(
+        choices=["submitted", "in_progress", "ended", "failed", "canceled"], default="submitted"
+    )
+    processed_count = mongo.IntField(default=0)
+    failed_count = mongo.IntField(default=0)
+    input_tokens = mongo.IntField(default=0)
+    output_tokens = mongo.IntField(default=0)
+    submitted_at = mongo.DateTimeField(default=datetime.datetime.utcnow)
+    completed_at = mongo.DateTimeField()
+    error_message = mongo.StringField(default="")
+
+    meta = {
+        "collection": "timeless_batch_jobs",
+        "indexes": ["batch_id", "status", "-submitted_at"],
+        "allow_inheritance": False,
+        "strict": False,
+    }
+
+
+class MTimelessValueModel(mongo.Document):
+    """Global online ridge value model V(x) fitted from continuous reader dwell credit."""
+
+    version = mongo.StringField(default="flow-v1", unique=True)
+    n = mongo.IntField(default=0)
+    w = mongo.ListField(mongo.FloatField())
+    se = mongo.ListField(mongo.FloatField())
+    updated_at = mongo.DateTimeField(default=datetime.datetime.utcnow)
+
+    meta = {
+        "collection": "timeless_value_models",
+        "indexes": ["version"],
+        "allow_inheritance": False,
+        "strict": False,
+    }
+
+    def to_dict(self):
+        return {
+            "version": self.version,
+            "n": int(self.n or 0),
+            "w": list(self.w or []),
+            "se": list(self.se or []),
+        }

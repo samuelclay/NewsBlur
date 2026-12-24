@@ -496,6 +496,7 @@ INSTALLED_APPS = (
     "apps.categories",
     "apps.discover",
     "apps.describe",
+    "apps.timeless",
     "apps.ask_ai",
     "apps.listen",
     "apps.webfeed",
@@ -655,6 +656,7 @@ CELERY_IMPORTS = (
     "apps.ask_ai.tasks",
     "apps.reorganize.tasks",
     "apps.describe.tasks",
+    "apps.timeless.tasks",
     "apps.archive_extension.tasks",
     "apps.archive_assistant.tasks",
     "apps.briefing.tasks",
@@ -798,6 +800,21 @@ CELERY_BEAT_SCHEDULE = {
     "generate-briefings": {
         "task": "generate-briefings",
         "schedule": datetime.timedelta(minutes=1),
+        "options": {"queue": "cron_queue"},
+    },
+    "sync-timeless-corpus": {
+        "task": "sync-timeless-corpus",
+        "schedule": datetime.timedelta(hours=24),
+        "options": {"queue": "cron_queue"},
+    },
+    "poll-timeless-batches": {
+        "task": "poll-timeless-batches",
+        "schedule": datetime.timedelta(hours=2),
+        "options": {"queue": "cron_queue"},
+    },
+    "fit-timeless-value-model": {
+        "task": "fit-timeless-value-model",
+        "schedule": datetime.timedelta(hours=6),
         "options": {"queue": "cron_queue"},
     },
     "refund-unredeemed-gifts": {
