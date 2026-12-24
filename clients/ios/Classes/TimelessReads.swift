@@ -315,7 +315,7 @@ struct TimelessThemeItem: Identifiable, Hashable {
         let subtopics = tl["subtopics"] as? [String] ?? []
         let styleTags = tl["style_tags"] as? [String] ?? []
 
-        // TimelessReads.swift: Variant 7 full-width seam band + Variant 3 compact thumbs More/Less & solid classifier tags.
+        // TimelessReads.swift: Full-width seam band with summary, metadata facts, thumbs feedback, and topic pills.
         var facts: [String] = []
         if !themeName.isEmpty { facts.append(themeName) }
         if minutes > 0 { facts.append("\(minutes) min read") }

@@ -848,7 +848,8 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
     },
 
     render_timeless_bar: function () {
-        this.$('.NB-timeless-story-bar').remove();
+        var $existing = this.$('.NB-timeless-story-bar');
+        if ($existing && $existing.remove) $existing.remove();
         var tl = this.model.get('timeless');
         this.$el.toggleClass('NB-feed-story-timeless', !!tl);
         if (!tl) return;
@@ -858,8 +859,8 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         var muted_lower = _.map(profile.muted_themes || [], function (s) { return String(s).toLowerCase(); });
         var vote = parseInt(tl.vote || this.model.get('recommendation_feedback') || 0, 10);
 
-        // story_detail_view.js: Variant 7 full-width seam band (compass + upright summary + right-aligned facts)
-        // paired with Variant 3 compact thumbs More/Less + native NewsBlur solid classifier tags.
+        // story_detail_view.js: Full-width seam band (compass + summary + right-aligned facts)
+        // with compact thumbs More/Less feedback controls and classifier topic pills.
         var facts = [];
         if (tl.theme_name) facts.push(tl.theme_name);
         if (tl.reading_minutes) facts.push(tl.reading_minutes + ' ' + gettext('min read'));

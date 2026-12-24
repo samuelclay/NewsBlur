@@ -393,7 +393,7 @@
     text-decoration: none;
 }
 
-/* timeless_reads.css: Variant 7 full-width NewsBlur seam band + Variant 3 compact thumbs More/Less & solid classifier tags. */
+/* timeless_reads.css: Full-width story seam band with thumbs More/Less feedback & classifier topic tags. */
 .NB-feed-story-timeless .NB-feed-story-header-info {
     padding-bottom: 12px;
 }
@@ -517,7 +517,7 @@
     gap: 6px;
 }
 
-/* Variant 3 compact segmented More like this / Less like this thumbs control */
+/* Compact segmented More like this / Less like this thumbs control */
 .NB-timeless-feedback {
     display: inline-flex;
     align-items: center;
@@ -588,7 +588,7 @@
     color: #ffffff;
 }
 
-/* Variant 3 native NewsBlur solid classifier tag pills */
+/* Classifier topic tag pills */
 .NB-timeless-story-topics {
     display: contents;
 }

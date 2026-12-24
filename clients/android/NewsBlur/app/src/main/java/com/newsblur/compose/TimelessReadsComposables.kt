@@ -365,8 +365,8 @@ fun TimelessStoryFeedbackBar(
             profile.mutedThemes.map { it.lowercase() }.toSet()
         }
 
-    // TimelessReadsComposables.kt: Variant 7 full-width seam band (compass + upright summary + metadata)
-    // paired with Variant 3 compact thumbs More/Less + native NewsBlur solid classifier tag pills.
+    // TimelessReadsComposables.kt: Full-width seam band (compass + summary + metadata)
+    // with compact thumbs More/Less feedback controls and classifier topic tag pills.
     Column(
         modifier =
             Modifier
@@ -429,7 +429,7 @@ fun TimelessStoryFeedbackBar(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                // Variant 3 compact segmented More like this / Less like this thumbs control
+                // Compact segmented More like this / Less like this thumbs control
                 Row(
                     modifier =
                         Modifier
@@ -495,7 +495,7 @@ fun TimelessStoryFeedbackBar(
                     }
                 }
 
-                // Variant 3 native NewsBlur solid classifier tag pills
+                // Classifier topic tag pills
                 topicLabels.forEach { label ->
                     val lower = label.lowercase()
                     val boosted = boostedLower.contains(lower)
