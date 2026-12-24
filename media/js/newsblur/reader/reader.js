@@ -1770,6 +1770,7 @@
             }
             this.$s.$add_site_header.removeClass('NB-selected');
             this.$s.$layout.removeClass('NB-view-river');
+            this.$s.$layout.removeClass('NB-view-timeless');
             this.$s.$layout.removeClass('NB-archive-active');
             $('.task_view_page', this.$s.$taskbar).removeClass('NB-disabled');
             $('.task_view_story', this.$s.$taskbar).removeClass('NB-disabled');
@@ -3611,6 +3612,7 @@
             this.iframe_scroll = null;
             this.flags['opening_feed'] = true;
             this.$s.$layout.addClass('NB-view-river');
+            this.$s.$layout.addClass('NB-view-timeless');
             this.flags.river_view = true;
             this.flags.timeless_view = true;
             this.flags.trending_view = false;

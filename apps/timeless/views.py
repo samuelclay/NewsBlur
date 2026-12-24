@@ -122,15 +122,23 @@ def _enrich_stories_for_user(stories_objs, request, user, user_votes=None, widge
         stories, user.pk if user.is_authenticated else 0, check_all=True
     )
 
-    # Feed metadata
+    # Feed metadata (sync hydrated Feed.feed_title onto story["timeless"]["site_name"] too)
     story_feed_ids = list({s["story_feed_id"] for s in stories})
+    all_feeds_by_id = {f.pk: f for f in Feed.objects.filter(pk__in=story_feed_ids)}
+    for story in stories:
+        f = all_feeds_by_id.get(story["story_feed_id"])
+        if f and f.feed_title:
+            story["timeless"]["site_name"] = f.feed_title
+            story["timeless"]["has_rss_feed"] = not f.is_timeless
     usersubs = (
         UserSubscription.subs_for_feeds(user.pk, feed_ids=story_feed_ids) if user.is_authenticated else []
     )
     usersub_ids = [sub.feed_id for sub in usersubs]
     unsub_feed_ids = list(set(story_feed_ids).difference(set(usersub_ids)))
     unsub_feeds = [
-        feed.canonical(include_favicon=False) for feed in Feed.objects.filter(pk__in=unsub_feed_ids)
+        all_feeds_by_id[fid].canonical(include_favicon=False)
+        for fid in unsub_feed_ids
+        if fid in all_feeds_by_id
     ]
 
     # Classifiers (identical to load_trending_stories in apps/reader/views.py)
@@ -470,6 +478,37 @@ def load_timeless_stories_payload(request, default_sort=None):
 @json.json_view
 def load_timeless_stories(request):
     return load_timeless_stories_payload(request)
+
+
+def load_timeless_single_feed_payload(request, feed, offset=0, limit=12):
+    """Serve Timeless Reads essays when a user opens a non-RSS timeless:<domain> Feed directly."""
+    user = get_user(request)
+    profile = MTimelessUserProfile.get_or_create(user.pk) if user.is_authenticated else None
+    qs = MTimelessStory.objects(story_feed_id=feed.pk, is_active=True).order_by("-saves_count", "-story_date")
+    objs = list(qs[offset : offset + limit + 1])
+    has_more = len(objs) > limit
+    objs = objs[:limit]
+
+    stories, unsub_feeds, classifiers, user_profiles = _enrich_stories_for_user(
+        objs,
+        request,
+        user,
+        user_votes=(profile.votes or {}) if profile else {},
+        widget=False,
+    )
+    return {
+        "stories": stories,
+        "feeds": unsub_feeds,
+        "feed_id": feed.pk,
+        "feed_title": feed.feed_title,
+        "feed_address": feed.feed_address,
+        "feed_link": feed.feed_link,
+        "fetched_once": True,
+        "not_yet_fetched": False,
+        "classifiers": classifiers.get(feed.pk, {}),
+        "user_profiles": user_profiles,
+        "has_more": has_more,
+    }
 
 
 @json.json_view

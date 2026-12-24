@@ -154,10 +154,18 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                     <div class="NB-storytitles-content-preview <%= content_preview_class %>" dir="auto"><%= show_content_preview %></div>\
                 <% } %>\
                 <div class="NB-story-title-split-bottom">\
+                    <% var tl_site = (pane_anchor == "west" && feed && story.get("timeless")) ? (feed.get("feed_title") || "") : ""; %>\
+                    <% if (tl_site) { %>\
+                        <span class="NB-timeless-split-site" dir="auto"><%= tl_site %></span>\
+                        <span class="NB-middot">&middot;</span>\
+                    <% } %>\
                     <span class="story_date NB-hidden-fade" dir="auto"><%= story.formatted_short_date() %></span>\
                     <% if (pane_anchor == "west") { %>\
-                        <% if (story.story_authors()) { %><span class="NB-middot">&middot;</span><% } %>\
-                        <span class="NB-storytitles-author" dir="auto"><%= story.story_authors() %></span>\
+                        <% var split_author = story.story_authors(); %>\
+                        <% if (split_author && split_author.toLowerCase() != tl_site.toLowerCase()) { %>\
+                            <span class="NB-middot">&middot;</span>\
+                            <span class="NB-storytitles-author" dir="auto"><%= split_author %></span>\
+                        <% } %>\
                     <% } %>\
                 </div>\
             </a>\

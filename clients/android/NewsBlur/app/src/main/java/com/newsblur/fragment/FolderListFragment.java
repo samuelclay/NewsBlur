@@ -358,6 +358,7 @@ public void checkOpenFolderPreferences() {
             if (adapter.isRowAllSharedStories(groupPosition)) break;
             if (adapter.isRowInfrequentStories(groupPosition)) break;
             if (adapter.isRowSavedSearches(groupPosition)) break;
+            if (adapter.isRowTimelessReads(groupPosition)) break;
             inflater.inflate(R.menu.context_folder, menu);
 
             if (adapter.isRowAllStories(groupPosition)) {

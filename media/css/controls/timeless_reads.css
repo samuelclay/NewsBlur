@@ -1,6 +1,31 @@
 /* timeless_reads.css: Expandable sidebar themes, story-list filter bar, and More/Less like this controls. */
 
 /* Sidebar nested Timeless Reads themes & format shortcuts */
+.NB-feeds-header-river-timeless-reads-container {
+    background-color: var(--nb-sidebar-sticky-feedlist-background, #F7F8F5);
+}
+
+.NB-feeds-header-river-timeless-reads .NB-feedlist-collapse-icon {
+    display: block;
+    opacity: 0.45;
+    cursor: pointer;
+    transition: opacity 120ms ease;
+}
+
+.NB-feeds-header-river-timeless-reads.NB-folder-collapsed .NB-feedlist-collapse-icon {
+    display: block;
+    opacity: 0.72;
+}
+
+.NB-feeds-header-river-timeless-reads:hover .NB-feedlist-collapse-icon {
+    display: block;
+    opacity: 0.85;
+}
+
+.NB-feeds-header-river-timeless-reads .NB-feedlist-collapse-icon:hover {
+    opacity: 1;
+}
+
 .NB-timeless-folder {
     display: none;
     margin: 0;
@@ -81,6 +106,15 @@
 }
 
 /* Story-list filter bar */
+.NB-timeless-split-site {
+    font-weight: 600;
+    color: #555952;
+}
+
+.NB-dark .NB-timeless-split-site {
+    color: #b8bcb3;
+}
+
 .NB-timeless-filter-bar {
     --tl-bg: #f6f6f2;
     --tl-surface: #ffffff;
@@ -539,6 +573,10 @@
 }
 
 /* Dark / Gray / Sepia theme support */
+.NB-dark .NB-feeds-header-river-timeless-reads-container {
+    background-color: var(--nb-dark-surface, #2a2c2e);
+}
+
 .NB-dark .NB-timeless-theme-row {
     color: #c6c8c3;
 }

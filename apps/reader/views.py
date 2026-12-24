@@ -1341,6 +1341,11 @@ def load_single_feed(request, feed_id):
         logging.user(request, "~BR~FK~SBOver page 400 on single feed: %s" % page)
         raise Http404
 
+    if feed.is_timeless:
+        from apps.timeless.views import load_timeless_single_feed_payload
+
+        return load_timeless_single_feed_payload(request, feed, offset=offset, limit=limit)
+
     # Synchronous insta-fetch for try-feed mode, triggered by the frontend poll.
     # First request returns fast (showing banners / "fetching" indicator), then
     # poll_for_fetch_completion sends insta_fetch=1 to trigger the actual fetch.

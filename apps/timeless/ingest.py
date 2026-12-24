@@ -10,11 +10,15 @@ Sources essays from:
      essays.
 """
 
+import base64
 import datetime
+import hashlib
 import json
+import os
 import re
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from io import BytesIO
 from urllib.parse import urljoin, urlparse
 
 import redis
@@ -22,8 +26,9 @@ import requests
 from bs4 import BeautifulSoup
 from django.conf import settings
 from django.utils.encoding import smart_str
+from PIL import Image, ImageDraw, ImageFont
 
-from apps.rss_feeds.models import Feed, MStarredStory, MStory
+from apps.rss_feeds.models import Feed, MFeedIcon, MStarredStory, MStory
 from apps.rss_feeds.text_importer import (
     is_blocked_response,
     is_google_consent_text,
@@ -445,18 +450,615 @@ def crawl_outbound_links(limit=500, min_inbound=2, seed_limit=500):
     return {"created": created, "candidates_found": len(ranked)}
 
 
-def extract_readable_article(url, html_bytes, encoding=None):
-    """Extract clean article HTML, title, author, RSS link, and images from raw publisher HTML."""
-    decoded = smart_str(html_bytes, encoding=encoding or "utf-8", errors="replace")
-    soup = BeautifulSoup(decoded, "lxml")
+_GENERIC_SITE_NAMES = frozenset(
+    {
+        "medium",
+        "substack",
+        "wordpress",
+        "wordpress.com",
+        "ghost",
+        "blogspot",
+        "blogger",
+        "tumblr",
+        "notion",
+        "github",
+        "github pages",
+        "blog",
+        "home",
+        "homepage",
+        "index",
+        "rss",
+        "feed",
+        "atom",
+        "rss feed",
+        "atom feed",
+        "posts",
+        "articles",
+        "essays",
+    }
+)
 
-    discovered_feed_url = ""
+_MONOGRAM_PALETTE = (
+    (74, 108, 146),  # slate blue
+    (68, 122, 92),  # forest green
+    (148, 88, 62),  # terracotta
+    (106, 86, 144),  # muted violet
+    (150, 114, 52),  # warm ochre
+    (62, 122, 130),  # deep teal
+    (138, 76, 102),  # plum rose
+    (96, 114, 68),  # olive moss
+)
+
+_FONT_CANDIDATES = (
+    "/srv/newsblur/media/fonts/Erbar LT Bold Condensed.ttf",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+)
+
+
+def _clean_site_name(raw, domain=""):
+    """Normalize an extracted site/publication name; return '' if unusable or bare generic."""
+    if not raw or not isinstance(raw, str):
+        return ""
+    name = re.sub(r"\s+", " ", raw).strip(" \t\r\n-|—–·:»›/")
+    if not name or len(name) < 2:
+        return ""
+    # Strip trailing feed markers from <link rel="alternate" title="...">
+    name = re.sub(
+        r"\s*(?:»|›|—|–|-|\|)?\s*(?:comments\s+)?(?:rss|atom|xml|json)?\s*feed\s*$",
+        "",
+        name,
+        flags=re.IGNORECASE,
+    ).strip(" \t\r\n-|—–·:»›/")
+    if not name or len(name) < 2 or len(name) > 80:
+        return ""
+    low = name.lower()
+    if low in _GENERIC_SITE_NAMES:
+        return ""
+    if domain and low == domain.lower():
+        return ""
+    if re.match(r"^https?://", low):
+        return ""
+    return name
+
+
+def _fallback_site_title(domain, author=""):
+    """Produce a readable site title when a page exposes no explicit site name or RSS feed."""
+    clean_author = _clean_site_name(author, domain=domain)
+    if clean_author and len(clean_author) <= 45 and "," not in clean_author:
+        return clean_author
+    host = (domain or "").strip().lower()
+    if host.startswith("www."):
+        host = host[4:]
+    if not host:
+        return "Web Essay"
+    parts = host.split(".")
+    # Use subdomain for publishing hosts like foo.substack.com / blog.example.com
+    if len(parts) >= 3 and parts[-2] in ("substack", "github", "wordpress", "blogspot", "medium", "beehiiv"):
+        stem = parts[0]
+    elif len(parts) >= 3 and parts[0] not in ("blog", "www", "m", "news", "web"):
+        stem = parts[0]
+    else:
+        stem = parts[-2] if len(parts) >= 2 else parts[0]
+    words = re.split(r"[-_]+", stem)
+    pretty = " ".join(w.capitalize() for w in words if w)
+    return pretty or host
+
+
+def _extract_rss_url_and_title(soup, url):
+    """Find the primary RSS/Atom <link rel="alternate"> URL (skipping comments feeds) and its title."""
+    candidates = []
     for link in soup.find_all("link", rel=True, href=True):
         rel_vals = [r.lower() for r in (link.get("rel") or [])]
         link_type = (link.get("type") or "").lower()
-        if "alternate" in rel_vals and ("rss" in link_type or "atom" in link_type):
-            discovered_feed_url = urljoin(url, link["href"].strip())
-            break
+        if "alternate" not in rel_vals:
+            continue
+        if not any(tok in link_type for tok in ("rss", "atom", "feed+json")):
+            continue
+        href = urljoin(url, link["href"].strip())
+        if not href.startswith(("http://", "https://")):
+            continue
+        title = (link.get("title") or "").strip()
+        lower_href = href.lower()
+        lower_title = title.lower()
+        is_comments = "comments" in lower_href or "comments" in lower_title
+        priority = 2 if is_comments else (0 if ("rss" in link_type or "atom" in link_type) else 1)
+        candidates.append((priority, href, title))
+    if not candidates:
+        return "", ""
+    candidates.sort(key=lambda item: item[0])
+    _, best_url, best_title = candidates[0]
+    return best_url, best_title
+
+
+def _extract_icon_urls(soup, url):
+    """Collect favicon/touch-icon URLs from HTML ordered raster-first (PNG/ICO/JPG/WebP before SVG)."""
+    ranked = []
+    seen = set()
+    for link in soup.find_all("link", rel=True, href=True):
+        rel_str = " ".join(r.lower() for r in (link.get("rel") or []))
+        if "icon" not in rel_str or "mask-icon" in rel_str:
+            continue
+        raw_href = (link.get("href") or "").strip()
+        if not raw_href or raw_href.startswith("data:"):
+            continue
+        abs_url = urljoin(url, raw_href)
+        if not abs_url.startswith(("http://", "https://")) or abs_url in seen:
+            continue
+        seen.add(abs_url)
+        link_type = (link.get("type") or "").lower()
+        path_low = urlparse(abs_url).path.lower()
+        is_svg = "svg" in link_type or path_low.endswith(".svg")
+        is_touch = "apple-touch-icon" in rel_str
+        is_png = "png" in link_type or path_low.endswith(".png")
+        is_ico = "icon" in link_type or path_low.endswith(".ico")
+        if is_svg:
+            prio = 5
+        elif not is_touch and is_png:
+            prio = 0
+        elif not is_touch and is_ico:
+            prio = 1
+        elif is_touch:
+            prio = 2
+        else:
+            prio = 3
+        ranked.append((prio, abs_url))
+    ranked.sort(key=lambda item: item[0])
+    return [u for _, u in ranked[:8]]
+
+
+def _extract_site_name(soup, url, domain="", article_title="", author="", rss_title="", is_homepage=False):
+    """Extract a clean human-readable site/publication title even when no RSS feed exists."""
+    # 1. og:site_name
+    og_site = soup.find("meta", attrs={"property": "og:site_name"})
+    if og_site and og_site.get("content"):
+        cleaned = _clean_site_name(og_site["content"], domain=domain)
+        if cleaned:
+            return cleaned
+
+    # 2. application-name / apple-mobile-web-app-title
+    for attrs in ({"name": "application-name"}, {"name": "apple-mobile-web-app-title"}):
+        tag = soup.find("meta", attrs=attrs)
+        if tag and tag.get("content"):
+            cleaned = _clean_site_name(tag["content"], domain=domain)
+            if cleaned:
+                return cleaned
+
+    # 3. JSON-LD WebSite / publisher / isPartOf name
+    for script in soup.find_all("script", attrs={"type": "application/ld+json"}):
+        try:
+            payload = json.loads(script.string or "")
+        except ValueError:
+            continue
+        queue = payload if isinstance(payload, list) else [payload]
+        while queue:
+            obj = queue.pop(0)
+            if not isinstance(obj, dict):
+                continue
+            if "@graph" in obj and isinstance(obj["@graph"], list):
+                queue.extend(obj["@graph"])
+            obj_type = obj.get("@type")
+            types = obj_type if isinstance(obj_type, list) else [obj_type]
+            if any(t in ("WebSite", "Blog", "Organization", "NewsMediaOrganization") for t in types):
+                cleaned = _clean_site_name(obj.get("name"), domain=domain)
+                if cleaned:
+                    return cleaned
+            for nested_key in ("publisher", "isPartOf"):
+                nested = obj.get(nested_key)
+                if isinstance(nested, dict):
+                    cleaned = _clean_site_name(nested.get("name"), domain=domain)
+                    if cleaned:
+                        return cleaned
+
+    # 4. RSS/Atom <link rel="alternate" title="...">
+    if rss_title:
+        cleaned = _clean_site_name(rss_title, domain=domain)
+        if cleaned:
+            return cleaned
+
+    # 5. Title tag: homepage full title (trimmed of tagline) or article title suffix ("Post | Site")
+    title_tag = soup.find("title")
+    raw_title = title_tag.get_text(" ", strip=True) if title_tag else ""
+    if raw_title:
+        if is_homepage:
+            parts = re.split(r"\s+(?:\||—|–|·|::)\s+|\s+-\s+", raw_title)
+            for candidate in parts:
+                cleaned = _clean_site_name(candidate, domain=domain)
+                if cleaned and len(cleaned) <= 55:
+                    return cleaned
+            cleaned = _clean_site_name(raw_title[:55], domain=domain)
+            if cleaned:
+                return cleaned
+        else:
+            parts = re.split(r"\s+(?:\||—|–|·|::)\s+|\s+-\s+", raw_title)
+            if len(parts) >= 2:
+                suffix = parts[-1].strip()
+                if suffix and (not article_title or suffix.lower() != article_title.strip().lower()):
+                    cleaned = _clean_site_name(suffix, domain=domain)
+                    if cleaned and len(cleaned) <= 45:
+                        return cleaned
+
+    # 6. Substack / personal publication header anchor
+    for selector in ("a.navbar-title-link", ".publication-name", "header .site-title", ".site-title a"):
+        el = soup.select_one(selector)
+        if el:
+            cleaned = _clean_site_name(el.get_text(" ", strip=True), domain=domain)
+            if cleaned:
+                return cleaned
+
+    return ""
+
+
+def _fetch_raster_image(icon_url, timeout=8):
+    """Fetch a favicon URL and decode as a Pillow RGBA image (returns None for SVG/HTML/errors)."""
+    if not icon_url:
+        return None
+    headers = {
+        "User-Agent": USER_AGENT,
+        "Accept": "image/png,image/x-icon,image/vnd.microsoft.icon,image/webp,image/*;q=0.8,*/*;q=0.5",
+    }
+    try:
+        resp = safe_requests_get(icon_url, headers=headers, timeout=timeout, allow_redirects=True)
+    except (UnsafeUrlError, requests.RequestException):
+        return None
+    if resp.status_code != 200 or not resp.content or len(resp.content) > 512_000:
+        return None
+    ctype = (resp.headers.get("Content-Type") or "").lower()
+    if (
+        "html" in ctype
+        or "svg" in ctype
+        or resp.content[:100].lstrip().startswith((b"<svg", b"<!DOCTYPE", b"<html"))
+    ):
+        return None
+    try:
+        img = Image.open(BytesIO(resp.content))
+        img.load()
+        if img.width < 4 or img.height < 4:
+            return None
+        img = img.convert("RGBA")
+        if max(img.size) > 64:
+            img = img.resize((64, 64), Image.LANCZOS)
+        return img
+    except Exception:
+        return None
+
+
+def _generate_monogram_icon(site_title, domain):
+    """Generate a clean 32x32 rounded-square monogram PNG when a site exposes no raster favicon."""
+    label = (site_title or domain or "W").strip()
+    letter = next((ch.upper() for ch in label if ch.isalnum()), "W")
+    digest = hashlib.md5((domain or label).lower().encode("utf-8")).digest()
+    bg_rgb = _MONOGRAM_PALETTE[digest[0] % len(_MONOGRAM_PALETTE)]
+
+    # Render at 2x (64x64) and downsample for crisp edges
+    size = 64
+    img = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    radius = 14
+    draw.rectangle([radius, 0, size - radius, size], fill=bg_rgb + (255,))
+    draw.rectangle([0, radius, size, size - radius], fill=bg_rgb + (255,))
+    draw.pieslice([0, 0, radius * 2, radius * 2], 180, 270, fill=bg_rgb + (255,))
+    draw.pieslice([size - radius * 2, 0, size, radius * 2], 270, 360, fill=bg_rgb + (255,))
+    draw.pieslice([0, size - radius * 2, radius * 2, size], 90, 180, fill=bg_rgb + (255,))
+    draw.pieslice([size - radius * 2, size - radius * 2, size, size], 0, 90, fill=bg_rgb + (255,))
+
+    font = None
+    for font_path in _FONT_CANDIDATES:
+        if os.path.exists(font_path):
+            try:
+                font = ImageFont.truetype(font_path, 38)
+                break
+            except Exception:
+                pass
+    if font is None:
+        font = ImageFont.load_default()
+
+    tw, th = draw.textsize(letter, font=font)
+    tx = (size - tw) // 2
+    ty = (size - th) // 2 - 2
+    draw.text((tx, ty), letter, fill=(255, 255, 255, 255), font=font)
+    return img.resize((32, 32), Image.LANCZOS), "{:02x}{:02x}{:02x}".format(*bg_rgb)
+
+
+def _save_feed_icon(feed, image, icon_url="", fallback_color=None):
+    """Persist a decoded Pillow favicon to MongoDB MFeedIcon and dominant color to Postgres Feed."""
+    from apps.rss_feeds.icon_importer import IconImporter
+
+    importer = IconImporter(feed)
+    color = fallback_color
+    try:
+        measured = importer.determine_dominant_color_in_image(image)
+        if measured and len(measured) == 6:
+            color = measured
+    except Exception:
+        pass
+    if not color:
+        digest = hashlib.md5((feed.feed_title or feed.feed_link or str(feed.pk)).encode("utf-8")).digest()
+        rgb = _MONOGRAM_PALETTE[digest[0] % len(_MONOGRAM_PALETTE)]
+        color = "{:02x}{:02x}{:02x}".format(*rgb)
+
+    buf = BytesIO()
+    image.save(buf, "PNG")
+    b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+
+    feed_icon = MFeedIcon.get_feed(feed_id=feed.pk) or MFeedIcon(feed_id=feed.pk)
+    feed_icon.data = b64
+    feed_icon.icon_url = icon_url or feed_icon.icon_url or ""
+    feed_icon.color = color
+    feed_icon.not_found = False
+    feed_icon.save()
+
+    feed.favicon_color = color
+    feed.favicon_not_found = False
+    feed.save(update_fields=["favicon_color", "favicon_not_found"])
+    return True
+
+
+def _feed_needs_title(feed, domain):
+    title = (feed.feed_title or "").strip()
+    if not title:
+        return True
+    low = title.lower()
+    bare = (domain or "").strip().lower()
+    if bare.startswith("www."):
+        bare = bare[4:]
+    return low == bare or low == f"www.{bare}" or low.startswith("timeless:") or low in _GENERIC_SITE_NAMES
+
+
+def hydrate_feed_metadata(
+    feed,
+    domain,
+    page_html=None,
+    site_name=None,
+    author=None,
+    discovered_feed_url=None,
+    icon_urls=None,
+    fetch_homepage=True,
+    force=False,
+    timeout=10,
+):
+    """Ensure a Timeless Reads Feed always has a real site title, favicon, brand color, and RSS URL if found.
+
+    apps/timeless/ingest.py: Works even when a site has no RSS feed at all — fetches site metadata
+    and favicon directly from the article/homepage HTML (with monogram fallback if no icon exists).
+    """
+    if not feed:
+        return {"updated_title": False, "updated_icon": False, "promoted_rss": False}
+
+    domain = (domain or extract_domain(feed.feed_link) or "").strip().lower()
+    if domain.startswith("www."):
+        domain = domain[4:]
+    base_url = f"https://{domain}/" if domain else (feed.feed_link or "")
+
+    candidates_icons = list(icon_urls or [])
+    best_site_name = _clean_site_name(site_name, domain=domain)
+    best_rss_url = (discovered_feed_url or "").strip()
+
+    existing_icon = MFeedIcon.get_feed(feed_id=feed.pk)
+    has_icon = bool(
+        existing_icon and existing_icon.data and not existing_icon.not_found and feed.favicon_color
+    )
+    needs_title = force or _feed_needs_title(feed, domain)
+    needs_rss = bool(feed.feed_address and feed.feed_address.startswith("timeless:") and not best_rss_url)
+    needs_icon = force or not has_icon
+
+    # Parse provided article HTML if supplied
+    if page_html and (needs_title or needs_rss or needs_icon):
+        try:
+            soup = BeautifulSoup(page_html, "lxml")
+            rss_url, rss_title = _extract_rss_url_and_title(soup, base_url)
+            if rss_url and not best_rss_url:
+                best_rss_url = rss_url
+            if not best_site_name:
+                best_site_name = _extract_site_name(
+                    soup, base_url, domain=domain, author=author or "", rss_title=rss_title
+                )
+            for u in _extract_icon_urls(soup, base_url):
+                if u not in candidates_icons:
+                    candidates_icons.append(u)
+        except Exception:
+            pass
+
+    # Fetch site homepage if we still need a real site title, RSS link, or favicon candidates
+    if (
+        fetch_homepage
+        and base_url
+        and (needs_title and not best_site_name or needs_rss or (needs_icon and not candidates_icons))
+    ):
+        try:
+            resp = safe_requests_get(
+                base_url,
+                headers={"User-Agent": USER_AGENT, "Accept": "text/html,application/xhtml+xml"},
+                timeout=timeout,
+                allow_redirects=True,
+            )
+            if (
+                resp.status_code == 200
+                and resp.content
+                and "html" in (resp.headers.get("Content-Type") or "html").lower()
+            ):
+                home_html = smart_str(resp.content, encoding=resp.encoding or "utf-8", errors="replace")
+                home_soup = BeautifulSoup(home_html, "lxml")
+                final_base = resp.url or base_url
+                rss_url, rss_title = _extract_rss_url_and_title(home_soup, final_base)
+                if rss_url and not best_rss_url:
+                    best_rss_url = rss_url
+                if not best_site_name:
+                    best_site_name = _extract_site_name(
+                        home_soup,
+                        final_base,
+                        domain=domain,
+                        author=author or "",
+                        rss_title=rss_title,
+                        is_homepage=True,
+                    )
+                for u in _extract_icon_urls(home_soup, final_base):
+                    if u not in candidates_icons:
+                        candidates_icons.append(u)
+        except (UnsafeUrlError, requests.RequestException, Exception):
+            pass
+
+    updated_title = False
+    promoted_rss = False
+    updated_icon = False
+    update_fields = []
+
+    # 1. Promote or match discovered RSS feed URL if feed is still synthetic timeless:<domain>
+    if best_rss_url and feed.feed_address and feed.feed_address.startswith("timeless:"):
+        existing_real = (
+            Feed.objects.filter(feed_address=best_rss_url, branch_from_feed__isnull=True)
+            .exclude(pk=feed.pk)
+            .first()
+        )
+        if existing_real:
+            # Adopt real feed's title and icon if available
+            if not best_site_name and not _feed_needs_title(existing_real, domain):
+                best_site_name = existing_real.feed_title
+            if needs_icon:
+                real_icon = MFeedIcon.get_feed(feed_id=existing_real.pk)
+                if real_icon and real_icon.data and not real_icon.not_found:
+                    feed_icon = MFeedIcon.get_feed(feed_id=feed.pk) or MFeedIcon(feed_id=feed.pk)
+                    feed_icon.data = real_icon.data
+                    feed_icon.icon_url = real_icon.icon_url
+                    feed_icon.color = real_icon.color or existing_real.favicon_color
+                    feed_icon.not_found = False
+                    feed_icon.save()
+                    feed.favicon_color = feed_icon.color
+                    feed.favicon_not_found = False
+                    update_fields.extend(["favicon_color", "favicon_not_found"])
+                    needs_icon = False
+                    updated_icon = True
+        else:
+            # No other Feed owns this RSS address — promote this Feed directly so users can subscribe
+            feed.feed_address = best_rss_url[:764]
+            update_fields.append("feed_address")
+            promoted_rss = True
+
+    # 2. Ensure a clean human-readable site title (even when no RSS feed exists)
+    final_title = best_site_name or (feed.feed_title if not _feed_needs_title(feed, domain) else "")
+    if not final_title:
+        final_title = _fallback_site_title(domain, author=author or "")
+    if final_title and final_title[:255] != feed.feed_title:
+        feed.feed_title = final_title[:255]
+        update_fields.append("feed_title")
+        updated_title = True
+
+    if not feed.fetched_once:
+        feed.fetched_once = True
+        update_fields.append("fetched_once")
+
+    if update_fields:
+        feed.save(update_fields=list(dict.fromkeys(update_fields)))
+
+    # Keep MTimelessStory.site_name synced with the hydrated Feed.feed_title
+    if feed.feed_title:
+        MTimelessStory.objects(story_feed_id=feed.pk).update(set__site_name=feed.feed_title)
+
+    # 3. Ensure a real favicon + brand color (even when no RSS feed exists)
+    if needs_icon:
+        for fallback_path in ("/favicon.ico", "/favicon.png", "/apple-touch-icon.png"):
+            if base_url:
+                u = urljoin(base_url, fallback_path)
+                if u not in candidates_icons:
+                    candidates_icons.append(u)
+
+        fetched_img = None
+        fetched_url = ""
+        for candidate in candidates_icons:
+            img = _fetch_raster_image(candidate, timeout=min(timeout, 8))
+            if img is not None:
+                fetched_img = img
+                fetched_url = candidate
+                break
+
+        if fetched_img is not None:
+            _save_feed_icon(feed, fetched_img, icon_url=fetched_url)
+            updated_icon = True
+        else:
+            mono_img, mono_color = _generate_monogram_icon(feed.feed_title, domain)
+            _save_feed_icon(feed, mono_img, icon_url=f"monogram:{domain}", fallback_color=mono_color)
+            updated_icon = True
+
+    return {
+        "updated_title": updated_title,
+        "updated_icon": updated_icon,
+        "promoted_rss": promoted_rss,
+        "feed_title": feed.feed_title,
+    }
+
+
+def hydrate_feeds_for_timeless_stories(limit=1000, workers=16, force=False, timeout=10):
+    """Hydrate site titles, RSS feed links, and favicons for all unique Feeds used by active essays."""
+    by_feed = {}
+    for story in (
+        MTimelessStory.objects(is_active=True)
+        .only("story_feed_id", "site_domain", "site_name", "story_author_name", "discovered_feed_url")
+        .order_by("-saves_count")
+    ):
+        fid = int(story.story_feed_id)
+        entry = by_feed.get(fid)
+        if entry is None:
+            by_feed[fid] = {
+                "domain": story.site_domain,
+                "site_name": story.site_name,
+                "author": story.story_author_name,
+                "discovered_feed_url": story.discovered_feed_url or "",
+            }
+        else:
+            if not entry["discovered_feed_url"] and story.discovered_feed_url:
+                entry["discovered_feed_url"] = story.discovered_feed_url
+            if _clean_site_name(story.site_name, domain=entry["domain"]) and not _clean_site_name(
+                entry["site_name"], domain=entry["domain"]
+            ):
+                entry["site_name"] = story.site_name
+            if not entry["author"] and story.story_author_name:
+                entry["author"] = story.story_author_name
+
+    feed_ids = list(by_feed.keys())[:limit]
+    feeds = list(Feed.objects.filter(pk__in=feed_ids))
+    counts = Counter()
+
+    def _work(feed):
+        meta = by_feed.get(feed.pk, {})
+        return hydrate_feed_metadata(
+            feed,
+            domain=meta.get("domain") or extract_domain(feed.feed_link),
+            site_name=meta.get("site_name"),
+            author=meta.get("author"),
+            discovered_feed_url=meta.get("discovered_feed_url"),
+            fetch_homepage=True,
+            force=force,
+            timeout=timeout,
+        )
+
+    max_workers = max(1, min(int(workers or 1), len(feeds) or 1, 24))
+    with ThreadPoolExecutor(max_workers=max_workers) as executor:
+        futures = [executor.submit(_work, f) for f in feeds]
+        for fut in as_completed(futures):
+            try:
+                res = fut.result()
+                counts["processed"] += 1
+                if res.get("updated_title"):
+                    counts["titles_updated"] += 1
+                if res.get("updated_icon"):
+                    counts["icons_saved"] += 1
+                if res.get("promoted_rss"):
+                    counts["rss_promoted"] += 1
+            except Exception as exc:
+                logging.debug(f" ---> Timeless feed hydrate error: {exc}")
+                counts["errors"] += 1
+
+    logging.debug(f" ---> Timeless feed hydration complete ({max_workers} workers): {dict(counts)}")
+    return dict(counts)
+
+
+def extract_readable_article(url, html_bytes, encoding=None):
+    """Extract clean article HTML, title, author, site name, RSS link, favicons, and images."""
+    decoded = smart_str(html_bytes, encoding=encoding or "utf-8", errors="replace")
+    soup = BeautifulSoup(decoded, "lxml")
+    domain = extract_domain(url)
+
+    discovered_feed_url, rss_title = _extract_rss_url_and_title(soup, url)
+    icon_urls = _extract_icon_urls(soup, url)
 
     author = ""
     for meta_key in (
@@ -469,11 +1071,6 @@ def extract_readable_article(url, html_bytes, encoding=None):
             author = tag["content"].strip()[:200]
             break
 
-    site_name = ""
-    og_site = soup.find("meta", attrs={"property": "og:site_name"})
-    if og_site and og_site.get("content"):
-        site_name = og_site["content"].strip()[:200]
-
     published_at = _extract_published_date(soup)
 
     doc = readability.Document(decoded, url=url, positive_keywords="post,entry,article,essay,content")
@@ -485,6 +1082,16 @@ def extract_readable_article(url, html_bytes, encoding=None):
         or (h1.get_text(" ", strip=True) if h1 else "")
         or (doc.title() or "")
     ).strip()
+
+    site_name = _extract_site_name(
+        soup,
+        url,
+        domain=domain,
+        article_title=title,
+        author=author,
+        rss_title=rss_title,
+        is_homepage=False,
+    )
 
     content_soup = BeautifulSoup(summary_html, "lxml")
     image_urls = []
@@ -504,6 +1111,7 @@ def extract_readable_article(url, html_bytes, encoding=None):
         "site_name": site_name,
         "published_at": published_at,
         "discovered_feed_url": discovered_feed_url,
+        "icon_urls": icon_urls,
         "image_urls": image_urls,
         "word_count": word_count,
         "opening_chars": min(len(plain), 900),
@@ -644,6 +1252,26 @@ def fetch_story_content(story, timeout=15):
     story.fetch_status = "fetched"
     story.sync_derived_fields()
     story.save()
+
+    # Hydrate site title, RSS discovery, and favicon on the associated Feed (even when no RSS feed exists)
+    try:
+        feed = Feed.objects.filter(pk=story.story_feed_id).first()
+        if feed and (_feed_needs_title(feed, story.site_domain) or not feed.favicon_color):
+            page_html = smart_str(resp.content, encoding=resp.encoding or "utf-8", errors="replace")
+            hydrate_feed_metadata(
+                feed,
+                domain=story.site_domain,
+                page_html=page_html,
+                site_name=extracted.get("site_name") or story.site_name,
+                author=story.story_author_name,
+                discovered_feed_url=extracted.get("discovered_feed_url") or story.discovered_feed_url,
+                icon_urls=extracted.get("icon_urls") or [],
+                fetch_homepage=not bool(extracted.get("site_name")),
+                timeout=min(timeout, 10),
+            )
+    except Exception as exc:
+        logging.debug(f" ---> Timeless inline feed hydration skipped for {story.site_domain}: {exc}")
+
     return "fetched"
 
 

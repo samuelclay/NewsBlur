@@ -10,11 +10,12 @@ from django.contrib.auth.models import User
 from django.test import Client, TestCase
 from django.urls import reverse
 
-from apps.rss_feeds.models import Feed, MStory
+from apps.rss_feeds.models import Feed, MFeedIcon, MStory
 from apps.timeless.enrich import poll_haiku_batches, submit_haiku_batch
 from apps.timeless.ingest import (
     extract_readable_article,
     fetch_story_content,
+    hydrate_feed_metadata,
     sync_flaneur_index,
     upsert_timeless_candidate,
 )
@@ -596,3 +597,91 @@ class Test_TimelessAPIAndGating(TimelessTestBase):
         data = resp.json()
         self.assertGreaterEqual(len(data["stories"]), 1)
         self.assertIn("feeds", data)
+
+    def test_hydrate_feed_metadata_without_rss_sets_site_title_favicon_and_serves_single_feed(self):
+        # Simulate a personal essay site with NO RSS feed and NO reachable favicon
+        doc, _ = upsert_timeless_candidate(
+            url="https://plainessay.example/thoughts",
+            title="Notes on Clear Thinking",
+            source="flaneur",
+            flaneur_saves=40,
+            words=1400,
+        )
+        doc.fetch_status = "fetched"
+        doc.story_content = "<p>" + ("Clear thinking compounds over decades. " * 40) + "</p>"
+        doc.sync_derived_fields()
+        doc.save()
+
+        feed = Feed.objects.get(pk=doc.story_feed_id)
+        self.assertEqual(feed.feed_address, "timeless:plainessay.example")
+
+        html = """
+        <html>
+          <head>
+            <title>Notes on Clear Thinking | Plain Essay Notebook</title>
+            <meta property="og:site_name" content="Plain Essay Notebook" />
+          </head>
+          <body><article><h1>Notes on Clear Thinking</h1><p>Body text.</p></article></body>
+        </html>
+        """
+        with patch("apps.timeless.ingest._fetch_raster_image", return_value=None):
+            res = hydrate_feed_metadata(
+                feed,
+                domain="plainessay.example",
+                page_html=html,
+                fetch_homepage=False,
+            )
+
+        feed.refresh_from_db()
+        doc.reload()
+        self.assertTrue(res["updated_title"])
+        self.assertTrue(res["updated_icon"])
+        self.assertEqual(feed.feed_title, "Plain Essay Notebook")
+        self.assertEqual(doc.site_name, "Plain Essay Notebook")
+        self.assertEqual(feed.feed_address, "timeless:plainessay.example")
+        self.assertTrue(feed.fetched_once)
+        self.assertIsNotNone(feed.favicon_color)
+        icon = MFeedIcon.get_feed(feed_id=feed.pk)
+        self.assertIsNotNone(icon)
+        self.assertTrue(bool(icon.data))
+
+        # Opening this non-RSS timeless feed directly via /reader/feed/<id> serves its essays
+        client = Client()
+        client.login(username="timeless_free", password="pw")
+        resp = client.get(f"/reader/feed/{feed.pk}")
+        self.assertEqual(resp.status_code, 200)
+        payload = resp.json()
+        self.assertEqual(payload["feed_title"], "Plain Essay Notebook")
+        self.assertEqual(len(payload["stories"]), 1)
+        self.assertEqual(payload["stories"][0]["timeless"]["site_name"], "Plain Essay Notebook")
+
+    def test_hydrate_feed_metadata_promotes_discovered_rss_feed(self):
+        doc, _ = upsert_timeless_candidate(
+            url="https://rssblog.example/post-1",
+            title="Longform Systems Essay",
+            source="flaneur",
+            flaneur_saves=30,
+            words=1200,
+        )
+        feed = Feed.objects.get(pk=doc.story_feed_id)
+        html = """
+        <html>
+          <head>
+            <title>Longform Systems Essay</title>
+            <link rel="alternate" type="application/rss+xml" title="Systems Weekly RSS Feed" href="/feed.xml" />
+          </head>
+          <body><p>Body</p></body>
+        </html>
+        """
+        with patch("apps.timeless.ingest._fetch_raster_image", return_value=None):
+            res = hydrate_feed_metadata(
+                feed,
+                domain="rssblog.example",
+                page_html=html,
+                fetch_homepage=False,
+            )
+        feed.refresh_from_db()
+        self.assertTrue(res["promoted_rss"])
+        self.assertEqual(feed.feed_address, "https://rssblog.example/feed.xml")
+        self.assertEqual(feed.feed_title, "Systems Weekly")
+        self.assertFalse(feed.is_timeless)

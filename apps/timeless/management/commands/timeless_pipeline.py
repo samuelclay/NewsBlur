@@ -26,6 +26,7 @@ from apps.timeless.enrich import (
 from apps.timeless.ingest import (
     crawl_outbound_links,
     fetch_pending_stories,
+    hydrate_feeds_for_timeless_stories,
     sync_flaneur_index,
     sync_newsblur_evergreen,
 )
@@ -49,6 +50,7 @@ class Command(BaseCommand):
                 "sync_newsblur",
                 "crawl_links",
                 "fetch_content",
+                "hydrate_feeds",
                 "tag",
                 "poll_batches",
                 "embed",
@@ -63,6 +65,7 @@ class Command(BaseCommand):
         parser.add_argument("--reset-cursor", action="store_true")
         parser.add_argument("--mode", choices=["batch", "direct"], default="batch")
         parser.add_argument("--workers", type=int, default=10)
+        parser.add_argument("--force", action="store_true")
         parser.add_argument("--reindex", action="store_true")
 
     def handle(self, *args, **options):
@@ -89,6 +92,14 @@ class Command(BaseCommand):
         elif stage == "fetch_content":
             res = fetch_pending_stories(limit=limit, workers=options["workers"])
             self.stdout.write(f"fetch_content: {res}")
+
+        elif stage == "hydrate_feeds":
+            res = hydrate_feeds_for_timeless_stories(
+                limit=limit,
+                workers=options["workers"],
+                force=options["force"],
+            )
+            self.stdout.write(f"hydrate_feeds: {res}")
 
         elif stage == "tag":
             if options["mode"] == "direct":
