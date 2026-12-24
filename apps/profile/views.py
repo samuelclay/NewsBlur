@@ -60,6 +60,7 @@ from apps.profile.keyboard_shortcuts import (
 )
 from apps.profile.models import (
     GooglePlayIds,
+    MDeletedUser,
     MGiftCode,
     MRedeemedCode,
     MReferral,
@@ -652,6 +653,7 @@ def find_google_play_user_by_order(order_id):
     payment = PaymentHistory.objects.filter(
         payment_identifier=order_id,
         payment_provider="android-subscription",
+        user__isnull=False,
     ).first()
     return payment.user if payment else None
 
@@ -1744,6 +1746,14 @@ def invoice(request, payment_id):
     else:
         payment = get_object_or_404(PaymentHistory, id=payment_id, user=request.user)
 
+    # A payment outlives its account (apps/profile/models.py), whose name and email are then in MDeletedUser.
+    if payment.user:
+        payer = payment.user
+        invoice_text = json.decode(payment.user.profile.preferences).get("invoice_text", "")
+    else:
+        payer = MDeletedUser.objects.filter(user_id=payment.deleted_user_id).first()
+        invoice_text = ""
+
     invoice_number = f"NB-{payment.id:08d}"
 
     # Calculate coverage period (1 year from payment date)
@@ -1756,8 +1766,8 @@ def invoice(request, payment_id):
         {
             "payment": payment,
             "invoice_number": invoice_number,
-            "invoice_text": json.decode(payment.user.profile.preferences).get("invoice_text", ""),
-            "user": payment.user,
+            "invoice_text": invoice_text,
+            "user": payer,
             "coverage_start": coverage_start,
             "coverage_end": coverage_end,
         },

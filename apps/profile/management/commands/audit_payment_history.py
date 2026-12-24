@@ -174,7 +174,7 @@ class Command(BaseCommand):
             for stripe_id_model in profile.user.stripe_ids.all():
                 try:
                     stripe_customer = stripe.Customer.retrieve(stripe_id_model.stripe_id)
-                    charges = stripe.Charge.list(customer=stripe_customer.id).data
+                    charges = stripe.Charge.list(customer=stripe_customer.id, limit=100).data
                     for charge in charges:
                         if charge.status == "failed":
                             continue

@@ -25,7 +25,7 @@ from django.contrib.sites.models import Site
 from django.core.mail import EmailMultiAlternatives
 from django.db import IntegrityError, models, transaction
 from django.db.models import Avg, Count, Q, Sum
-from django.db.models.signals import post_save
+from django.db.models.signals import post_save, pre_delete
 from django.db.utils import DatabaseError
 from django.template.loader import render_to_string
 from django.urls import reverse
@@ -1948,7 +1948,7 @@ class Profile(models.Model):
                 stripe_customer = stripe.Customer.retrieve(stripe_id)
                 # Each charge's invoice comes along, to leave out AI credit charges below.
                 stripe_payments = stripe.Charge.list(
-                    customer=stripe_customer.id, expand=["data.invoice"]
+                    customer=stripe_customer.id, limit=100, expand=["data.invoice"]
                 ).data
                 stripe_subscriptions = stripe.Subscription.list(customer=stripe_customer.id).data
 
@@ -2271,7 +2271,9 @@ class Profile(models.Model):
     def resync_stripe_and_paypal_history(cls, start_days=365, end_days=0, skip=0):
         start_date = datetime.datetime.now() - datetime.timedelta(days=start_days)
         end_date = datetime.datetime.now() - datetime.timedelta(days=end_days)
-        payments = PaymentHistory.objects.filter(payment_date__gte=start_date, payment_date__lte=end_date)
+        payments = PaymentHistory.objects.filter(
+            payment_date__gte=start_date, payment_date__lte=end_date, user__isnull=False
+        )
         last_seen_date = None
         for p, payment in enumerate(payments):
             if p < skip:
@@ -5809,7 +5811,11 @@ class PremiumPricingMigration(models.Model):
 
 
 class PaymentHistory(models.Model):
-    user = models.ForeignKey(User, related_name="payments", on_delete=models.CASCADE)
+    # A payment is a financial record, so it outlives the account that made it: deleting the user empties
+    # user, and keep_payments_of_deleted_user (apps/profile/models.py) notes who it was in deleted_user_id,
+    # the user_id of the account's MDeletedUser.
+    user = models.ForeignKey(User, related_name="payments", null=True, blank=True, on_delete=models.SET_NULL)
+    deleted_user_id = models.IntegerField(blank=True, null=True)
     payment_date = models.DateTimeField()
     payment_amount = models.IntegerField()
     payment_provider = models.CharField(max_length=32)
@@ -5848,7 +5854,7 @@ class PaymentHistory(models.Model):
                     payment_date__gte=start_date, payment_date__lte=end_date
                 )
                 payments = payments.aggregate(
-                    avg=Avg("payment_amount"), sum=Sum("payment_amount"), count=Count("user")
+                    avg=Avg("payment_amount"), sum=Sum("payment_amount"), count=Count("id")
                 )
             output += "%s-%02d-%02d - %s-%02d-%02d:\t$%.2f\t$%-6s\t%-4s\n" % (
                 start_date.year,
@@ -5924,8 +5930,8 @@ class PaymentHistory(models.Model):
                 _, output = _counter(start_date, end_date, output, payments=payments)
             else:
                 count, output = _counter(start_date, end_date, output)
-                last_month_avg = count["avg"]
-                last_month_sum = count["sum"]
+                last_month_avg = count["avg"] or 0
+                last_month_sum = count["sum"] or 0
                 last_month_count = count["count"]
 
         output += "\nYTD Totals:\n"
@@ -5986,6 +5992,14 @@ class PaymentHistory(models.Model):
         print(output)
 
         return {"annual": annual, "output": output}
+
+
+def keep_payments_of_deleted_user(sender, instance, **kwargs):
+    """Runs however the user is deleted, just before apps/profile/models.py PaymentHistory.user is emptied."""
+    PaymentHistory.objects.filter(user=instance).update(deleted_user_id=instance.pk)
+
+
+pre_delete.connect(keep_payments_of_deleted_user, sender=User)
 
 
 class MGiftCode(mongo.Document):

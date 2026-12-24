@@ -3631,3 +3631,47 @@ class Test_LowerPlanSwitchButton(TestCase):
         self.profile.save()
 
         self.assertFalse(self._can_switch_to_lower_plan())
+
+
+class Test_PaymentsOutliveTheAccount(TestCase):
+    """Deleting an account must never delete the record of money it paid (apps/profile/models.py)."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(username="leaver", password="password", email="leaver@test.com")
+        self.user_id = self.user.pk
+        self.payment = PaymentHistory.objects.create(
+            user=self.user,
+            payment_date=datetime.datetime(2016, 3, 14, 9, 30),
+            payment_amount=24,
+            payment_provider="stripe",
+        )
+
+    @patch.object(Profile, "cancel_premium")
+    def test_delete_user_keeps_payments_in_the_report(self, mock_cancel):
+        self.user.profile.delete_user(confirm=True)
+
+        self.assertFalse(User.objects.filter(pk=self.user_id).exists())
+        payment = PaymentHistory.objects.get(pk=self.payment.pk)
+        self.assertIsNone(payment.user_id)
+        self.assertEqual(payment.deleted_user_id, self.user_id)
+        self.assertEqual(payment.payment_amount, 24)
+        report = PaymentHistory.report()["output"]
+        yearly = report.split("Yearly Totals:")[1]
+        line = next(line for line in yearly.splitlines() if line.startswith("2016-01-01"))
+        self.assertEqual(line.split("\t")[2].strip(), "$24")
+        self.assertEqual(line.split("\t")[3].strip(), "1")
+
+    def test_any_other_way_of_deleting_the_user_keeps_payments(self):
+        User.objects.filter(pk=self.user_id).delete()
+
+        payment = PaymentHistory.objects.get(pk=self.payment.pk)
+        self.assertEqual(payment.deleted_user_id, self.user_id)
+
+    def test_staff_can_open_the_invoice_of_a_deleted_account(self):
+        User.objects.create_user(username="boss", password="password", is_staff=True)
+        self.user.delete()
+        self.client.login(username="boss", password="password")
+
+        response = self.client.get(reverse("profile-invoice", kwargs={"payment_id": self.payment.pk}))
+
+        self.assertEqual(response.status_code, 200)
