@@ -1108,8 +1108,6 @@ def extract_readable_article(url, html_bytes, encoding=None, content_type=""):
             author = tag["content"].strip()[:200]
             break
 
-    published_at = _extract_published_date(soup)
-
     doc = readability.Document(decoded, url=url, positive_keywords="post,entry,article,essay,content")
     summary_html = doc.summary(html_partial=True)
     og_title = soup.find("meta", attrs={"property": "og:title"})
@@ -1119,6 +1117,16 @@ def extract_readable_article(url, html_bytes, encoding=None, content_type=""):
         or (h1.get_text(" ", strip=True) if h1 else "")
         or (doc.title() or "")
     ).strip()
+
+    from apps.timeless.dates import extract_published_date
+
+    published_at, _, _ = extract_published_date(
+        soup,
+        url=url,
+        article_html=summary_html,
+        raw_html=decoded,
+        title=title,
+    )
 
     site_name = _extract_site_name(
         soup,
@@ -1156,57 +1164,18 @@ def extract_readable_article(url, html_bytes, encoding=None, content_type=""):
     }
 
 
-def _parse_iso_date(raw):
-    if not raw or not isinstance(raw, str):
-        return None
-    cleaned = raw.strip()
-    m = re.match(r"^(\d{4})-(\d{2})-(\d{2})", cleaned)
-    if not m:
-        return None
-    try:
-        year, month, day = int(m.group(1)), int(m.group(2)), int(m.group(3))
-        if 1990 <= year <= datetime.datetime.utcnow().year + 1:
-            return datetime.datetime(year, month, day)
-    except ValueError:
-        return None
-    return None
+def _extract_published_date(soup, url="", article_html="", raw_html="", title=""):
+    """Delegate to apps/timeless/dates.py multi-layer publication date extractor."""
+    from apps.timeless.dates import extract_published_date
 
-
-def _extract_published_date(soup):
-    """Best-effort extraction of an essay's real publication date from meta/JSON-LD/<time>."""
-    for attrs in (
-        {"property": "article:published_time"},
-        {"name": "article:published_time"},
-        {"property": "og:published_time"},
-        {"name": "date"},
-        {"name": "pubdate"},
-        {"name": "DC.date.issued"},
-    ):
-        tag = soup.find("meta", attrs=attrs)
-        if tag and tag.get("content"):
-            dt = _parse_iso_date(tag["content"])
-            if dt:
-                return dt
-
-    for script in soup.find_all("script", attrs={"type": "application/ld+json"}):
-        try:
-            payload = json.loads(script.string or "")
-        except ValueError:
-            continue
-        items = payload if isinstance(payload, list) else [payload]
-        for obj in items:
-            if isinstance(obj, dict):
-                for key in ("datePublished", "dateCreated"):
-                    dt = _parse_iso_date(obj.get(key))
-                    if dt:
-                        return dt
-
-    time_tag = soup.find("time", attrs={"datetime": True})
-    if time_tag:
-        dt = _parse_iso_date(time_tag.get("datetime"))
-        if dt:
-            return dt
-    return None
+    dt, _, _ = extract_published_date(
+        soup,
+        url=url,
+        article_html=article_html,
+        raw_html=raw_html,
+        title=title,
+    )
+    return dt
 
 
 def fetch_story_content(story, timeout=15):

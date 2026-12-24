@@ -53,6 +53,8 @@ TAGGING_SYSTEM_PROMPT = (
     "  junk_score: float 0.0-1.0 (1.0 = paywall stub, login wall, cookie notice, or broken scrape; "
     "0.0 = clean complete essay)\n"
     "  hook: one crisp sentence (max 150 chars) explaining what the essay explores, without hype.\n"
+    "  published_date: original publication date as 'YYYY-MM-DD', 'YYYY-MM', or 'YYYY' if clear from the "
+    "URL/excerpt or well-known essay history, otherwise null (never invent a fetch or copyright date).\n"
     "Never rewrite the article. Output raw JSON only, no markdown fences."
 )
 
@@ -66,6 +68,7 @@ def build_tagging_user_prompt(story):
         excerpt = plain
     hints = ", ".join(story.subtopics or [])
     lines = [
+        f"URL: {story.story_permalink}",
         f"Title: {story.story_title}",
         f"Site: {story.site_name or story.site_domain} ({story.site_domain})",
         f"Author: {story.story_author_name or 'Unknown'}",
@@ -141,6 +144,22 @@ def apply_tagging_result(story, parsed):
     hook = str(parsed.get("hook") or "").strip()
     if hook:
         story.hook = hook[:200]
+
+    # Only fill story_date from Haiku when current story_date looks like an ingestion/crawl fallback
+    raw_pub_date = parsed.get("published_date")
+    if raw_pub_date:
+        from apps.timeless.dates import parse_date_string
+
+        dt, _ = parse_date_string(str(raw_pub_date), allow_year_only=True)
+        if dt:
+            looks_like_crawl_date = story.story_date is None or (
+                story.created_at is not None
+                and abs((story.story_date - story.created_at).total_seconds()) < 86400 * 3
+            )
+            if looks_like_crawl_date and (
+                story.created_at is None or dt < story.created_at - datetime.timedelta(days=2)
+            ):
+                story.story_date = dt
 
     story.tagged_at = datetime.datetime.utcnow()
     story.sync_derived_fields()

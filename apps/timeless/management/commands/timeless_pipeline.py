@@ -5,6 +5,7 @@ Subcommands:
   sync_newsblur   Pull high-save evergreen stories from NewsBlur's archive
   crawl_links     Discover 1-hop outbound essay links from top fetched essays
   fetch_content   Fetch clean readable HTML directly from original publisher URLs
+  backfill_dates  Resolve real publication dates for stories stuck on fetch dates
   tag             Classify essays with Claude Haiku (Anthropic Batch API or direct)
   poll_batches    Apply completed Anthropic Message Batch jobs to MongoDB
   embed           Generate OpenAI text-embedding-3-small 256-d + 64-d taste_z vectors
@@ -17,6 +18,7 @@ import datetime
 
 from django.core.management.base import BaseCommand
 
+from apps.timeless.dates import backfill_timeless_dates
 from apps.timeless.enrich import (
     embed_stories,
     poll_haiku_batches,
@@ -51,6 +53,7 @@ class Command(BaseCommand):
                 "crawl_links",
                 "fetch_content",
                 "hydrate_feeds",
+                "backfill_dates",
                 "tag",
                 "poll_batches",
                 "embed",
@@ -67,6 +70,10 @@ class Command(BaseCommand):
         parser.add_argument("--workers", type=int, default=10)
         parser.add_argument("--force", action="store_true")
         parser.add_argument("--reindex", action="store_true")
+        parser.add_argument("--since", type=str, default="2026-12-20")
+        parser.add_argument("--dry-run", action="store_true")
+        parser.add_argument("--no-haiku", action="store_true")
+        parser.add_argument("--no-wayback", action="store_true")
 
     def handle(self, *args, **options):
         stage = options["stage"]
@@ -100,6 +107,18 @@ class Command(BaseCommand):
                 force=options["force"],
             )
             self.stdout.write(f"hydrate_feeds: {res}")
+
+        elif stage == "backfill_dates":
+            since_dt = datetime.datetime.strptime(options["since"], "%Y-%m-%d")
+            res = backfill_timeless_dates(
+                since=since_dt,
+                limit=limit,
+                workers=options["workers"],
+                use_haiku=not options["no_haiku"],
+                use_wayback=not options["no_wayback"],
+                dry_run=options["dry_run"],
+            )
+            self.stdout.write(f"backfill_dates: {res}")
 
         elif stage == "tag":
             if options["mode"] == "direct":

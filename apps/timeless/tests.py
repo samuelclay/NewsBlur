@@ -707,3 +707,148 @@ class Test_TimelessAPIAndGating(TimelessTestBase):
         self.assertIn("—", extracted["plain_text"])
         self.assertNotIn("â€™", extracted["plain_text"])
         self.assertNotIn("â€“", extracted["plain_text"])
+
+
+class Test_TimelessDateExtraction(TestCase):
+    def setUp(self):
+        MTimelessStory.objects.delete()
+
+    def tearDown(self):
+        MTimelessStory.objects.delete()
+
+    def test_paul_graham_month_year_and_revision_datelines(self):
+        from apps.timeless.dates import extract_date_from_article_text
+
+        html_cities = (
+            '<div><tr valign="top"><td><img src="cities.gif" alt="Cities and Ambition">'
+            '<br><br><font size="2" face="verdana">May 2008<br><br>\nGreat cities attract ambitious people.'
+        )
+        dt, prec, src = extract_date_from_article_text(html_cities, title="Cities and Ambition")
+        self.assertEqual((dt.year, dt.month, dt.day, dt.hour), (2008, 5, 1, 12))
+        self.assertEqual(prec, "month")
+        self.assertEqual(src, "body_dateline")
+
+        # Must extract original date, not the revision date
+        html_rev = "<p>November 2009, rev. April 2010</p><p>Startups are hard.</p>"
+        dt2, prec2, _ = extract_date_from_article_text(html_rev, title="Startups")
+        self.assertEqual((dt2.year, dt2.month, dt2.day), (2009, 11, 1))
+        self.assertEqual(prec2, "month")
+
+    def test_json_ld_graph_prefers_date_published_over_modified(self):
+        from bs4 import BeautifulSoup
+
+        from apps.timeless.dates import extract_published_date
+
+        html = """
+        <html><head>
+          <script type="application/ld+json">
+            {"@context":"https://schema.org","@graph":[
+              {"@type":"WebSite","name":"Example"},
+              {"@type":"BlogPosting","datePublished":"2024-03-19T14:20:00Z","dateModified":"2026-12-23T09:00:00Z"}
+            ]}
+          </script>
+        </head><body><article><p>Body</p></article></body></html>
+        """
+        dt, prec, src = extract_published_date(BeautifulSoup(html, "lxml"), url="https://example.com/post")
+        self.assertEqual((dt.year, dt.month, dt.day), (2024, 3, 19))
+        self.assertEqual(prec, "day")
+        self.assertEqual(src, "json_ld")
+
+    def test_script_state_and_gwern_range_and_footer_copyright_guard(self):
+        from bs4 import BeautifulSoup
+
+        from apps.timeless.dates import extract_published_date, parse_date_string
+
+        # Substack inline script state
+        sub_html = '<html><body><script>window._preloads = {"post":{"post_date":"2023-08-14T16:00:00.000Z"}};</script></body></html>'
+        dt, _, src = extract_published_date(BeautifulSoup(sub_html, "lxml"), raw_html=sub_html)
+        self.assertEqual((dt.year, dt.month, dt.day), (2023, 8, 14))
+        self.assertEqual(src, "script_state")
+
+        # Gwern creation-date range + footer copyright must be ignored
+        gwern_html = (
+            '<html><body><span class="page-creation-date">2018-04-12–2026-12-01</span>'
+            '<footer><span class="date">Copyright 2026</span></footer></body></html>'
+        )
+        dt_g, _, src_g = extract_published_date(BeautifulSoup(gwern_html, "lxml"))
+        self.assertEqual((dt_g.year, dt_g.month, dt_g.day), (2018, 4, 12))
+        self.assertEqual(src_g, "css_date")
+
+        # Bare footer copyright with no article date must return None
+        footer_only = '<html><body><p>In May 1998 I visited Rome and liked it.</p><footer><span class="date">© 2026 Site</span></footer></body></html>'
+        dt_none, _, _ = extract_published_date(BeautifulSoup(footer_only, "lxml"), article_html=footer_only)
+        self.assertIsNone(dt_none)
+
+        # Month+day without explicit year must never invent the current year
+        self.assertEqual(parse_date_string("May 14"), (None, None))
+
+    def test_url_and_body_dateline_combination_and_backfill_scope(self):
+        from apps.timeless.dates import backfill_timeless_dates, extract_published_date
+
+        # URL year + body month/day refines to exact day
+        body = "<p>Published March 18, 2017</p><p>Details matter.</p>"
+        dt, prec, src = extract_published_date(
+            None, url="http://johnsalvatier.org/blog/2017/reality-has-detail", article_html=body
+        )
+        self.assertEqual((dt.year, dt.month, dt.day), (2017, 3, 18))
+        self.assertEqual(prec, "day")
+        self.assertEqual(src, "body_dateline")
+
+        # Backfill only updates stories >= cutoff and preserves older MStory dates untouched
+        old_doc, _ = upsert_timeless_candidate(
+            url="https://older.example/essay",
+            title="Already Dated Essay",
+            story_date=datetime.datetime(2020, 4, 10, 12, 0),
+        )
+        old_doc.fetch_status = "fetched"
+        old_doc.story_content = "<p>May 2008</p><p>" + ("word " * 80) + "</p>"
+        old_doc.sync_derived_fields()
+        old_doc.save()
+
+        stuck_pg, _ = upsert_timeless_candidate(
+            url="https://paulgraham.example/cities.html",
+            title="Cities and Ambition",
+            story_date=datetime.datetime(2026, 12, 23, 22, 54),
+        )
+        stuck_pg.fetch_status = "fetched"
+        stuck_pg.story_content = '<div><font size="2">May 2008<br><br>' + ("word " * 80) + "</font></div>"
+        stuck_pg.sync_derived_fields()
+        stuck_pg.save()
+
+        stuck_wb, _ = upsert_timeless_candidate(
+            url="https://undated.example/classic",
+            title="Undated Classic",
+            story_date=datetime.datetime(2026, 12, 24, 3, 15),
+        )
+        stuck_wb.fetch_status = "fetched"
+        stuck_wb.story_content = "<p>" + ("Timeless ideas without any date anywhere. " * 20) + "</p>"
+        stuck_wb.sync_derived_fields()
+        stuck_wb.save()
+
+        empty_resp = SimpleNamespace(
+            status_code=200,
+            content=b"<html><body><p>No date</p></body></html>",
+            encoding="utf-8",
+            headers={"Content-Type": "text/html"},
+            url="https://undated.example/classic",
+        )
+        with (
+            patch("apps.timeless.dates.safe_requests_get", return_value=empty_resp),
+            patch("apps.timeless.dates.extract_dates_with_haiku", return_value={}),
+            patch(
+                "apps.timeless.dates.extract_date_from_wayback",
+                return_value=(datetime.datetime(2015, 7, 4, 12, 0), "day", "wayback"),
+            ),
+        ):
+            res = backfill_timeless_dates(since=datetime.datetime(2026, 12, 20), workers=1)
+
+        old_doc.reload()
+        stuck_pg.reload()
+        stuck_wb.reload()
+        self.assertEqual(res["targeted"], 2)
+        self.assertEqual(res["updated"], 2)
+        self.assertEqual(old_doc.story_date, datetime.datetime(2020, 4, 10, 12, 0))
+        self.assertEqual((stuck_pg.story_date.year, stuck_pg.story_date.month), (2008, 5))
+        self.assertEqual(
+            (stuck_wb.story_date.year, stuck_wb.story_date.month, stuck_wb.story_date.day), (2015, 7, 4)
+        )
