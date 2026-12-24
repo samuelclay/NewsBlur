@@ -363,8 +363,19 @@ def load_timeless_stories_payload(request, default_sort=None):
 
     effective_exclude = set(exclude_hashes)
     filter_unread = bool(read_filter == "unread" and user.is_authenticated)
-    target_count = max(limit * 6, 96) if effective_sort in ("for_you", "shuffle") else limit + 1
-    skip_unread = 0 if effective_sort in ("for_you", "shuffle") else offset
+    # apps/timeless/views.py: Never apply both exclude_hashes and a page offset on
+    # deterministic sorts (which would double-skip every other page). For for_you/shuffle
+    # without client exclude_hashes (e.g. stateless native page=2 calls), expand the pool
+    # and slice by offset so pages advance without duplicating page 1.
+    stateless_ranked_offset = (
+        offset if (effective_sort in ("for_you", "shuffle") and not effective_exclude) else 0
+    )
+    target_count = (
+        max((stateless_ranked_offset + limit) * 6, 96)
+        if effective_sort in ("for_you", "shuffle")
+        else limit + 1
+    )
+    skip_unread = 0 if (effective_sort in ("for_you", "shuffle") or effective_exclude) else offset
 
     def _fetch_candidate_batch(batch_offset, batch_limit):
         hashes = SearchTimelessStory.query_hashes(
@@ -433,9 +444,17 @@ def load_timeless_stories_payload(request, default_sort=None):
         if profile and page > 1:
             seen_for_rank.update((profile.seen_hashes or [])[-500:])
 
+        rank_count = stateless_ranked_offset + limit
+        rank_rng = None
+        if not effective_exclude:
+            # Deterministic daily RNG for stateless page=N clients so page 2+ slices the
+            # same ranked slate ordering without repeating page 1 while keeping serendipity.
+            day_key = datetime.datetime.utcnow().strftime("%Y-%m-%d")
+            seed = f"{user.pk if user.is_authenticated else 'anon'}:{day_key}:{theme_slug}:{format_slug}:{reading_time}"
+            rank_rng = random.Random(seed)
         ranked = rank_slates(
             ranker_inputs,
-            count=limit,
+            count=rank_count,
             trace=(profile.recent_trace or []) if profile else [],
             value_model=value_model,
             interest_vecs=interest_vecs,
@@ -445,17 +464,28 @@ def load_timeless_stories_payload(request, default_sort=None):
             taste_z=profile.taste_z if profile else "",
             seen_ids=seen_for_rank,
             serendipity=True,
+            rng=rank_rng,
         )
-        selected_hashes = [item["id"] for item in ranked]
+        page_ranked = ranked[stateless_ranked_offset : stateless_ranked_offset + limit]
+        selected_hashes = [item["id"] for item in page_ranked]
         selected_objs = [stories_by_hash[h] for h in selected_hashes if h in stories_by_hash]
-        has_more = len(ordered_candidates) > len(selected_objs)
+        has_more = len(ordered_candidates) > (stateless_ranked_offset + len(selected_objs))
         # Send lightweight pool shortlist for instant client-side re-ranking on Web
         pool_payload = [s.to_ranker_dict() for s in ordered_candidates[:40]]
     elif effective_sort == "shuffle":
         shuffled = list(ordered_candidates)
-        random.shuffle(shuffled)
-        selected_objs = shuffled[:limit]
-        has_more = len(shuffled) > limit
+        if not effective_exclude:
+            # Deterministic daily shuffle order for stateless page=N clients so page 2+
+            # advances cleanly instead of re-shuffling and repeating page 1.
+            day_key = datetime.datetime.utcnow().strftime("%Y-%m-%d")
+            seed = f"{user.pk if user.is_authenticated else 'anon'}:{day_key}:{theme_slug}:{format_slug}:{reading_time}"
+            random.Random(seed).shuffle(shuffled)
+            selected_objs = shuffled[stateless_ranked_offset : stateless_ranked_offset + limit]
+            has_more = len(shuffled) > (stateless_ranked_offset + limit)
+        else:
+            random.shuffle(shuffled)
+            selected_objs = shuffled[:limit]
+            has_more = len(shuffled) > limit
     else:
         has_more = len(ordered_candidates) > limit
         selected_objs = ordered_candidates[:limit]

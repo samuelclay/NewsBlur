@@ -1777,6 +1777,60 @@ class Test_GlobalSections(BriefingTestCase):
             self.assertEqual(s["classifier_matches"], [])
             self.assertGreater(s["content_word_count"], 0)
 
+    def test_briefing_summary_and_icons_resolve_timeless_only_stories(self):
+        from apps.briefing.summary import (
+            embed_briefing_icons,
+            generate_briefing_summary,
+        )
+        from apps.timeless.models import MTimelessStory
+
+        timeless_hash = f"{self.feed.pk}:tlonly"
+        MTimelessStory.objects(story_hash=timeless_hash).delete()
+        ts = MTimelessStory(
+            story_hash=timeless_hash,
+            story_feed_id=self.feed.pk,
+            story_permalink="https://example.com/timeless-only-essay",
+            story_title="Timeless Only Essay For Briefing",
+            story_author_name="Essayist",
+            story_date=datetime.datetime.utcnow(),
+            fetch_status="fetched",
+            is_active=True,
+        )
+        ts.story_content = "<p>" + ("Enduring craft and lasting ideas. " * 40) + "</p>"
+        ts.save()
+        self.addCleanup(lambda: MTimelessStory.objects(story_hash=timeless_hash).delete())
+
+        scored = [{"story_hash": timeless_hash, "category": "timeless_reads", "score": 0.0, "is_read": False}]
+
+        captured = {}
+
+        def fake_generate(provider, messages, model_id, max_tokens, thinking_config, user_id):
+            captured["prompt"] = messages[-1]["content"]
+            return (
+                f'<div class="NB-briefing-summary"><h3 data-section="timeless_reads">Timeless Reads</h3>'
+                f'<p><a data-story-hash="{timeless_hash}" href="https://example.com/timeless-only-essay">Timeless Only Essay For Briefing</a></p></div>'
+            )
+
+        fake_provider = MagicMock()
+        fake_provider.is_configured.return_value = True
+        fake_provider.get_last_usage.return_value = (10, 10)
+        with (
+            patch("apps.ask_ai.providers.get_briefing_provider", return_value=(fake_provider, "test-model")),
+            patch("apps.briefing.summary._generate_with_retries", side_effect=fake_generate),
+        ):
+            html, _ = generate_briefing_summary(
+                self.user.pk,
+                scored,
+                datetime.datetime.utcnow(),
+                sections={"timeless_reads": True},
+            )
+
+        self.assertIn("Timeless Only Essay For Briefing", captured["prompt"])
+        self.assertIn(timeless_hash, html)
+
+        embedded = embed_briefing_icons(html, scored)
+        self.assertIn(f'title="{self.feed.feed_title}"', embedded)
+
     def test_respects_stories_per_section_cap(self):
         from apps.briefing.scoring import select_global_section_stories
 

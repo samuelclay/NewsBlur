@@ -232,8 +232,8 @@ NEWSBLUR.Views.TimelessFilterView = Backbone.View.extend({
                             'data-label': pill.label,
                             'data-status': pill.status
                         }, [
-                            $.make('span', { className: 'NB-timeless-pill-glyph' }, glyph),
-                            $.make('span', {}, pill.label)
+                            $.make('span', { className: 'NB-timeless-pill-glyph' }).text(glyph),
+                            $.make('span', {}).text(String(pill.label || ''))
                         ]),
                         is_archive && pill.status !== 'mute' ? $.make('button', {
                             type: 'button',

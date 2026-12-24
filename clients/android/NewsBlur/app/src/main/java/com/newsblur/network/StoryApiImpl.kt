@@ -120,6 +120,13 @@ class StoryApiImpl(
             if (fs.searchQuery.isNullOrBlank() && filters.query.isNotBlank()) {
                 values.put(APIConstants.PARAMETER_QUERY, filters.query)
             }
+            if (pageNumber > 1) {
+                for (hash in TimelessReadsState.snapshotLoadedHashes()) {
+                    values.put("exclude_hashes[]", hash)
+                }
+            } else {
+                TimelessReadsState.clearLoadedHashes()
+            }
         } else if (fs.isTrending) {
             uri = APIConstants.buildUrl(APIConstants.PATH_TRENDING_STORIES).toUri()
             values.put(APIConstants.PARAMETER_TRENDING_TYPE, fs.trendingType)
@@ -158,7 +165,12 @@ class StoryApiImpl(
         }
 
         val response: APIResponse = networkClient.get(uri.toString(), values)
-        return response.getResponse<StoriesResponse?>(gson, StoriesResponse::class.java)
+        val parsed = response.getResponse<StoriesResponse?>(gson, StoriesResponse::class.java)
+        if (fs.isTimelessReads && parsed?.stories != null) {
+            val hashes = parsed.stories.mapNotNull { it?.storyHash }
+            TimelessReadsState.recordLoadedHashes(pageNumber, hashes)
+        }
+        return parsed
     }
 
     override suspend fun getStoryText(

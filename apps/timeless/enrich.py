@@ -118,7 +118,7 @@ def apply_tagging_result(story, parsed):
         clean_subs = []
         seen = set()
         for s in raw_subs:
-            val = str(s or "").strip()[:60]
+            val = strip_html_text(str(s or "")).strip()[:60]
             if val and val.lower() not in seen:
                 seen.add(val.lower())
                 clean_subs.append(val)
@@ -141,7 +141,7 @@ def apply_tagging_result(story, parsed):
         except (TypeError, ValueError):
             pass
 
-    hook = str(parsed.get("hook") or "").strip()
+    hook = strip_html_text(str(parsed.get("hook") or "")).strip()
     if hook:
         story.hook = hook[:200]
 
@@ -424,6 +424,9 @@ def embed_stories(limit=500, batch_size=100, client=None):
             story.content_vector = [round(float(v), 6) for v in vec_256]
             story.taste_z = project_embedding_to_z(vec_1536)
             story.embedded_at = now
+            # apps/timeless/enrich.py: Clear indexed_at so already-indexed stories get
+            # re-indexed into Elasticsearch once their delayed content_vector arrives.
+            story.indexed_at = None
             story.save()
             embedded += 1
 

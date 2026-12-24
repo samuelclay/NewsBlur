@@ -212,6 +212,7 @@ class Feed(models.Model):
         ordering = ["feed_title"]
         indexes = [
             models.Index(fields=["is_forbidden"], name="feeds_is_forbidden_idx"),
+            models.Index(fields=["feed_link"], name="feeds_feed_link_idx"),
         ]
         # unique_together=[('feed_address', 'feed_link')]
 

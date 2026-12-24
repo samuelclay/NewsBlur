@@ -129,7 +129,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         <div class="NB-story-title NB-story-title-split <% if (!show_content_preview) { %>NB-story-title-hide-preview<% } %> <% if (show_image_preview) { %>NB-has-image<% } %> ">\
             <div class="NB-storytitles-feed-border-inner"></div>\
             <div class="NB-storytitles-feed-border-outer"></div>\
-            <a href="<%= story.get("story_permalink") %>" class="story_title NB-hidden-fade">\
+            <a href="<%- story.get("story_permalink") %>" class="story_title NB-hidden-fade">\
                 <div class="NB-storytitles-sentiment" role="button"></div>\
                 <div class="NB-story-manage-icon" role="button"></div>\
                 <% if (show_image_preview) { %>\
@@ -186,7 +186,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         <div class="NB-story-title NB-story-title-list <% if (!show_content_preview) { %>NB-story-title-hide-preview<% } %> <% if (show_image_preview) { %>NB-has-image<% } %> ">\
             <div class="NB-storytitles-feed-border-inner"></div>\
             <div class="NB-storytitles-feed-border-outer"></div>\
-            <a href="<%= story.get("story_permalink") %>" class="story_title NB-hidden-fade">\
+            <a href="<%- story.get("story_permalink") %>" class="story_title NB-hidden-fade">\
                 <div class="NB-storytitles-sentiment" role="button"></div>\
                 <div class="NB-story-manage-icon" role="button"></div>\
                 <% if (show_image_preview) { %>\
@@ -242,7 +242,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                     </div>\
                 <% } %>\
 \
-                <a href="<%= story.get("story_permalink") %>" class="story_title NB-hidden-fade">\
+                <a href="<%- story.get("story_permalink") %>" class="story_title NB-hidden-fade">\
                     <div class="NB-storytitles-star"></div>\
                     <div class="NB-storytitles-share"></div>\
                     <div class="NB-storytitles-sentiment"></div>\
@@ -286,7 +286,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                     </div>\
                 <% } %>\
 \
-                <a href="<%= story.get("story_permalink") %>" class="story_title NB-hidden-fade">\
+                <a href="<%- story.get("story_permalink") %>" class="story_title NB-hidden-fade">\
                     <div class="NB-storytitles-star"></div>\
                     <div class="NB-storytitles-share"></div>\
                     <div class="NB-storytitles-sentiment"></div>\

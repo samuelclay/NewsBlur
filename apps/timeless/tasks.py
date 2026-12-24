@@ -67,10 +67,18 @@ def PollTimelessBatches():
 
     res = poll_haiku_batches()
     indexed = 0
+    removed = 0
     if res.get("processed"):
-        for story in (
-            MTimelessStory.objects(is_active=True, tagged_at__ne=None).order_by("-tagged_at").limit(1000)
-        ):
+        for story in MTimelessStory.objects(tagged_at__ne=None).order_by("-tagged_at").limit(1000):
+            if not story.is_active:
+                # apps/timeless/tasks.py: Remove essays deactivated by Haiku tagging from ES
+                # so stale is_active=True docs don't consume search slots.
+                if story.indexed_at:
+                    if SearchTimelessStory.delete_story(story.story_hash):
+                        story.indexed_at = None
+                        story.save()
+                        removed += 1
+                continue
             if story.indexed_at and story.tagged_at and story.indexed_at >= story.tagged_at:
                 continue
             if SearchTimelessStory.index_story(story):
@@ -79,6 +87,7 @@ def PollTimelessBatches():
                 indexed += 1
         MTimelessStory.invalidate_theme_counts_cache()
     res["indexed"] = indexed
+    res["removed"] = removed
     return res
 
 

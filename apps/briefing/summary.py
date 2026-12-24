@@ -313,11 +313,10 @@ def generate_briefing_summary(
     Returns:
         HTML string of the briefing summary, or None on failure.
     """
-    story_hashes = [s["story_hash"] for s in scored_stories]
+    from apps.briefing.scoring import fetch_stories_by_hash
 
-    stories_by_hash = {}
-    for story in MStory.objects(story_hash__in=story_hashes).order_by():
-        stories_by_hash[story.story_hash] = story
+    story_hashes = [s["story_hash"] for s in scored_stories]
+    stories_by_hash = fetch_stories_by_hash(story_hashes)
 
     feed_ids = set()
     for story in stories_by_hash.values():
@@ -668,10 +667,10 @@ def embed_briefing_icons(summary_html, scored_stories):
 
     # --- Phase 1: Build story_hash -> favicon data URI mapping ---
 
+    from apps.briefing.scoring import fetch_stories_by_hash
+
     story_hashes = [s["story_hash"] for s in scored_stories]
-    stories_by_hash = {}
-    for story in MStory.objects(story_hash__in=story_hashes).order_by():
-        stories_by_hash[story.story_hash] = story
+    stories_by_hash = fetch_stories_by_hash(story_hashes)
 
     feed_ids = set(s.story_feed_id for s in stories_by_hash.values())
 

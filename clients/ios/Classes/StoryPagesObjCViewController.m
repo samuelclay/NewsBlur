@@ -861,6 +861,7 @@
     if (self.storySelectionTransitionHost || self.storySelectionRedrawCover) [self cancelPendingStoryPresentationForNavigation];
 
     [[ReadTimeTracker shared] harvestAndFlush];
+    [[TimelessReadsStore shared] flushTelemetryWithAppDelegate:appDelegate depth:0.5];
 
     previousPage.view.hidden = YES;
     UINavigationController *navController = self.navigationController ?: appDelegate.detailViewController.parentNavigationController;
@@ -3409,6 +3410,9 @@
         if (newHash && !self.pendingPresentationOpenedEarly) {
             [[ReadTimeTracker shared] startTrackingWithStoryHash:newHash];
         }
+        // StoryPagesObjCViewController.m: Keep Timeless telemetry in sync across horizontal swipes
+        // and Next Unread transitions, flushing the previous essay even when paging into a non-Timeless story.
+        [[TimelessReadsStore shared] startReadingWithStory:appDelegate.activeStory appDelegate:appDelegate];
 
         // Reset scroll direction tracking so toolbar can respond to first scroll-up
         currentPage.lastDragDirectionDown = NO;

@@ -176,21 +176,51 @@ def upsert_timeless_candidate(
             existing.save()
         return existing, False
 
-    # Check if NewsBlur already has an MStory with this permalink
-    mstory = existing_mstory
-    if mstory is None:
-        mstory = MStory.objects(story_permalink=canon_url).order_by().first()
+    # Check if NewsBlur already has a public, non-branched MStory with this permalink.
+    # Private feed branches, newsletters, and webfeeds may carry personal tokens or
+    # subscriber-only content and must never be reused for the public Timeless corpus.
+    # apps/timeless/ingest.py: Resolve the feed first so any MStory lookup is constrained
+    # by the indexed story_feed_id key and never scans the global stories collection.
+    def _is_public_reusable_feed(feed_obj):
+        return bool(
+            feed_obj
+            and feed_obj.branch_from_feed_id is None
+            and not feed_obj.is_private_branch
+            and not feed_obj.is_newsletter
+            and not feed_obj.is_webfeed
+            and not feed_obj.is_daily_briefing
+            and not feed_obj.is_timeless
+        )
 
-    if mstory:
-        feed_id = int(mstory.story_feed_id)
-        story_hash = mstory.story_hash
-        story_guid = mstory.story_guid
-        feed = Feed.objects.filter(pk=feed_id).only("pk", "feed_title").first()
-        resolved_site_name = site_name or (feed.feed_title if feed else domain)
-    else:
+    mstory = None
+    feed = None
+    if existing_mstory is not None:
+        cand_feed = (
+            Feed.objects.filter(pk=int(existing_mstory.story_feed_id))
+            .only("pk", "feed_title", "feed_address", "branch_from_feed_id")
+            .first()
+        )
+        if _is_public_reusable_feed(cand_feed):
+            mstory = existing_mstory
+            feed = cand_feed
+
+    if not mstory:
         feed = resolve_feed_for_domain(domain, site_name=site_name, domain_cache=domain_cache)
         if not feed:
             return None, False
+        if _is_public_reusable_feed(feed):
+            mstory = (
+                MStory.objects(story_feed_id=feed.pk, story_permalink=canon_url)
+                .order_by("-story_date")
+                .first()
+            )
+
+    if mstory and feed:
+        feed_id = int(mstory.story_feed_id)
+        story_hash = mstory.story_hash
+        story_guid = mstory.story_guid
+        resolved_site_name = site_name or feed.feed_title or domain
+    else:
         feed_id = int(feed.pk)
         story_hash = compute_timeless_story_hash(feed_id, canon_url)
         # Guard against rare 6-hex collision on the same feed
@@ -268,6 +298,8 @@ def sync_flaneur_index(limit=2000, min_words=350, min_saves=0, reset_cursor=Fals
             break
 
         pages += 1
+        # apps/timeless/ingest.py: Process the whole API page atomically before advancing
+        # nextCursor so hitting `limit` mid-page never skips unprocessed items on the page.
         for item in items:
             scanned += 1
             if item.get("category") not in ("clean_article", "short_page"):
@@ -294,8 +326,6 @@ def sync_flaneur_index(limit=2000, min_words=350, min_saves=0, reset_cursor=Fals
                     created_count += 1
                 else:
                     updated_count += 1
-            if created_count + updated_count >= limit:
-                break
 
         next_cursor = payload.get("nextCursor")
         if not next_cursor or next_cursor == cursor:

@@ -143,10 +143,11 @@ def load_briefing_stories(request):
 
         curated_stories = []
         if curated_hashes:
-            stories_db = MStory.objects(story_hash__in=curated_hashes).order_by()
-            stories_by_hash = {s.story_hash: s for s in stories_db}
+            from apps.briefing.scoring import fetch_stories_by_hash
 
-            feed_ids = set(s.story_feed_id for s in stories_db)
+            stories_by_hash = fetch_stories_by_hash(curated_hashes)
+
+            feed_ids = set(s.story_feed_id for s in stories_by_hash.values())
             feeds_by_id = {}
             for feed in Feed.objects.filter(pk__in=feed_ids).only("pk", "feed_title", "favicon_color"):
                 feeds_by_id[feed.pk] = feed

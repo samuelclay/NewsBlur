@@ -2845,6 +2845,28 @@
                                                            appDelegate:appDelegate
                                                             completion:^(NSInteger savedVote) {
                     dispatch_async(dispatch_get_main_queue(), ^{
+                        // StoryDetailObjCViewController.m: Update the matching cached story in activeFeedStories
+                        // and only mutate/redraw self.activeStory if this recycled controller still shows storyHash.
+                        NSMutableArray *feedStories = [appDelegate.storiesCollection.activeFeedStories mutableCopy];
+                        for (NSUInteger idx = 0; idx < feedStories.count; idx++) {
+                            NSDictionary *entry = feedStories[idx];
+                            if ([entry[@"story_hash"] isEqualToString:storyHash]) {
+                                NSMutableDictionary *updatedEntry = [entry mutableCopy];
+                                NSMutableDictionary *entryTl = [[updatedEntry objectForKey:@"timeless"] mutableCopy];
+                                if (entryTl) {
+                                    entryTl[@"vote"] = @(savedVote);
+                                    updatedEntry[@"timeless"] = entryTl;
+                                    feedStories[idx] = updatedEntry;
+                                    appDelegate.storiesCollection.activeFeedStories = feedStories;
+                                }
+                                break;
+                            }
+                        }
+
+                        NSString *currentHash = [self.activeStory objectForKey:@"story_hash"];
+                        if (![currentHash isEqualToString:storyHash]) {
+                            return;
+                        }
                         NSMutableDictionary *mutableStory = [self.activeStory mutableCopy];
                         NSMutableDictionary *tl = [[mutableStory objectForKey:@"timeless"] mutableCopy];
                         if (tl) {
@@ -2862,6 +2884,7 @@
 
         if ([action isEqualToString:@"timeless-topic"] && urlComponents.count > 2) {
             NSString *topic = [[urlComponents objectAtIndex:2] stringByRemovingPercentEncoding];
+            NSString *storyHash = [self.activeStory objectForKey:@"story_hash"];
             if (topic.length > 0) {
                 [[TimelessReadsStore shared] toggleInterestWithLabel:topic
                                                                 mode:@"boost"
@@ -2870,7 +2893,9 @@
                                                           completion:^(BOOL updated) {
                     dispatch_async(dispatch_get_main_queue(), ^{
                         if (updated) {
-                            [self drawStory];
+                            if ([[self.activeStory objectForKey:@"story_hash"] isEqualToString:storyHash]) {
+                                [self drawStory];
+                            }
                         } else if (!TimelessReadsStore.shared.isArchive) {
                             [appDelegate showPremiumDialog];
                         }

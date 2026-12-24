@@ -10,7 +10,7 @@ import hashlib
 import json
 import re
 import zlib
-from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
+from urllib.parse import parse_qsl, quote, unquote, urlencode, urlparse, urlunparse
 
 import mongoengine as mongo
 import redis
@@ -75,6 +75,9 @@ def canonicalize_url(raw_url):
     if port and not ((scheme == "http" and port == 80) or (scheme == "https" and port == 443)):
         netloc = f"{host}:{port}"
     path = parsed.path or "/"
+    # apps/timeless/models.py: Percent-encode quotes, angle brackets, and whitespace in stored
+    # paths so canonical URLs are safe across HTML/WebView href sinks without corrupting valid paths.
+    path = quote(unquote(path), safe="/:@!$&()*+,;=-._~")
     if path != "/" and path.endswith("/"):
         path = path.rstrip("/")
     query_pairs = [
@@ -203,12 +206,38 @@ def resolve_feed_for_domain(domain, site_name=None, feed_url=None, create_fallba
             | Q(feed_address__startswith=f"http://{domain}/")
             | Q(feed_address__startswith=f"https://www.{domain}/")
             | Q(feed_address__startswith=f"http://www.{domain}/")
+            | Q(feed_address__startswith=f"https://feeds.{domain}/")
+            | Q(feed_address__startswith=f"http://feeds.{domain}/")
+            | Q(feed_address__startswith=f"https://rss.{domain}/")
+            | Q(feed_address__startswith=f"http://rss.{domain}/")
             | Q(feed_address__in=exact_roots)
         )
         .order_by("-active_subscribers", "-num_subscribers")[:10]
     )
+    allowed_hosts = {domain, f"feeds.{domain}", f"rss.{domain}"}
     for cand in candidates:
-        if extract_domain(cand.feed_address) == domain:
+        if extract_domain(cand.feed_address) in allowed_hosts or extract_domain(cand.feed_link) == domain:
+            if domain_cache is not None:
+                domain_cache[domain] = cand
+            if r_stats:
+                try:
+                    r_stats.setex(cache_key, DOMAIN_FEED_CACHE_TTL, str(cand.pk))
+                except Exception:
+                    pass
+            return cand
+
+    # 4. Indexed exact feed_link lookup (feeds_feed_link_idx) for off-host feeds such as
+    #    FeedBurner or custom-domain Substack feeds whose feed_address is on another host.
+    exact_link_roots = exact_roots + [f"{root}/" for root in exact_roots]
+    link_candidates = (
+        Feed.objects.filter(branch_from_feed__isnull=True, feed_link__in=exact_link_roots)
+        .exclude(feed_address__startswith="daily-briefing:")
+        .exclude(feed_address__startswith="timeless:")
+        .exclude(feed_address__startswith="newsletter:")
+        .order_by("-active_subscribers", "-num_subscribers")[:10]
+    )
+    for cand in link_candidates:
+        if extract_domain(cand.feed_link) == domain:
             if domain_cache is not None:
                 domain_cache[domain] = cand
             if r_stats:
@@ -223,7 +252,7 @@ def resolve_feed_for_domain(domain, site_name=None, feed_url=None, create_fallba
             domain_cache[domain] = None
         return None
 
-    # 4. Lightweight non-polled timeless:<domain> Feed record (same pattern as daily-briefing:<uid>)
+    # 5. Lightweight non-polled timeless:<domain> Feed record (same pattern as daily-briefing:<uid>)
     timeless_address = f"timeless:{domain}"
     feed = Feed.objects.filter(feed_address=timeless_address).first()
     if not feed:

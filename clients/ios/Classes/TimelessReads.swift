@@ -145,6 +145,9 @@ struct TimelessThemeItem: Identifiable, Hashable {
 
     // MARK: - Request Builder & Response Sync
 
+    private var deliveredStoryHashes: [String] = []
+    private var deliveredScopeKey: String = ""
+
     func requestURL(
         baseURL: String,
         folder: String,
@@ -155,6 +158,11 @@ struct TimelessThemeItem: Identifiable, Hashable {
     ) -> String {
         let slug = Self.themeSlug(from: folder)
         let effectiveQuery = (query?.isEmpty == false ? query! : searchQuery).trimmingCharacters(in: .whitespacesAndNewlines)
+        let scopeKey = "\(slug)|\(sortMode)|\(readingTime)|\(readFilter)|\(effectiveQuery)|\(selectedTags.joined(separator: ","))"
+        if page <= 1 || scopeKey != deliveredScopeKey {
+            deliveredScopeKey = scopeKey
+            deliveredStoryHashes.removeAll()
+        }
         var components = URLComponents(string: "\(baseURL)/timeless/stories")
         var items: [URLQueryItem] = [
             URLQueryItem(name: "page", value: "\(max(1, page))"),
@@ -171,12 +179,27 @@ struct TimelessThemeItem: Identifiable, Hashable {
         for tag in selectedTags {
             items.append(URLQueryItem(name: "tags[]", value: tag))
         }
+        if page > 1 {
+            for hash in deliveredStoryHashes.suffix(120) {
+                items.append(URLQueryItem(name: "exclude_hashes[]", value: hash))
+            }
+        }
         components?.queryItems = items
         return components?.url?.absoluteString ?? "\(baseURL)/timeless/stories?page=\(max(1, page))"
     }
 
     func updateFromResponse(_ response: NSDictionary?) {
         guard let response else { return }
+        if let stories = response["stories"] as? [[String: Any]] {
+            for story in stories {
+                if let hash = story["story_hash"] as? String, !hash.isEmpty, !deliveredStoryHashes.contains(hash) {
+                    deliveredStoryHashes.append(hash)
+                }
+            }
+            if deliveredStoryHashes.count > 400 {
+                deliveredStoryHashes.removeFirst(deliveredStoryHashes.count - 400)
+            }
+        }
         DispatchQueue.main.async {
             if let isArch = response["is_archive"] as? Bool {
                 self.isArchive = isArch
@@ -279,10 +302,13 @@ struct TimelessThemeItem: Identifiable, Hashable {
     }
 
     func startReading(story: NSDictionary?, appDelegate: NewsBlurAppDelegate) {
+        let nextHash = (story?["timeless"] != nil) ? (story?["story_hash"] as? String) : nil
+        if let nextHash, nextHash == activeReadingHash {
+            return
+        }
         flushTelemetry(appDelegate: appDelegate)
-        guard let story, story["timeless"] != nil,
-              let hash = story["story_hash"] as? String else { return }
-        activeReadingHash = hash
+        guard let nextHash else { return }
+        activeReadingHash = nextHash
         activeReadingStart = Date()
     }
 

@@ -5,6 +5,8 @@ Mirrors apps/search/models.py:SearchFeed conventions (snowball text analyzer +
 MongoDB fallback whenever Elasticsearch is unreachable or unindexed.
 """
 
+import re
+
 import elasticsearch
 import urllib3
 from django.conf import settings
@@ -133,6 +135,19 @@ class SearchTimelessStory:
             return True
         except Exception as e:
             logging.debug(f" ***> ~FRTimeless ES index error for {story.story_hash}: {e}")
+            return False
+
+    @classmethod
+    def delete_story(cls, story_hash):
+        """Remove a deactivated essay from Elasticsearch so stale docs never occupy candidate slots."""
+        kwargs = {"index": cls.index_name(), "id": story_hash, "ignore": [404]}
+        if cls.doc_type():
+            kwargs["doc_type"] = cls.doc_type()
+        try:
+            cls.ES().delete(**kwargs)
+            return True
+        except Exception as e:
+            logging.debug(f" ***> ~FRTimeless ES delete error for {story_hash}: {e}")
             return False
 
     @classmethod
@@ -366,7 +381,7 @@ class SearchTimelessStory:
             cleaned = str(tag).strip()
             if not cleaned:
                 continue
-            regex = {"$regex": cleaned, "$options": "i"}
+            regex = {"$regex": re.escape(cleaned), "$options": "i"}
             or_list = [
                 {"subtopics": regex},
                 {"style_tags": regex},
@@ -382,7 +397,7 @@ class SearchTimelessStory:
             cleaned = str(muted).strip()
             if not cleaned:
                 continue
-            regex = {"$regex": f"^{cleaned}$", "$options": "i"}
+            regex = {"$regex": f"^{re.escape(cleaned)}$", "$options": "i"}
             theme_match = normalize_theme(cleaned)
             if theme_match and cleaned.lower() == theme_match:
                 and_clauses.append({"theme": {"$ne": theme_match}})
@@ -391,7 +406,7 @@ class SearchTimelessStory:
                 and_clauses.append({"style_tags": {"$not": regex}})
 
         if query_text:
-            regex = {"$regex": query_text.strip(), "$options": "i"}
+            regex = {"$regex": re.escape(query_text.strip()), "$options": "i"}
             and_clauses.append(
                 {
                     "$or": [

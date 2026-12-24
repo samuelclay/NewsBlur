@@ -255,6 +255,8 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
             TryFeedSessionResetter.INSTANCE.reset(syncServiceState, dbHelper, fs);
         }
 
+        onBeforePrepareReadingSession();
+
         if (!storiesDeferred) {
             // this is not strictly necessary, since our first refresh with the fs will swap in
             // the correct session, but that can be delayed by sync backup, so we try here to
@@ -323,6 +325,11 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
         viewModel.getNextSession().observe(this, session -> kind.onNextSession(this, session));
         if (storiesDeferred) showDeferredContent(false);
         Trace.endSection();
+    }
+
+    protected void onBeforePrepareReadingSession() {
+        // ItemsList.java: Subclasses (e.g. TimelessReadsItemsList) override this to initialize
+        // filter state using Hilt-injected prefsRepo and `fs` right before the first fetch.
     }
 
     private void installStoryListLayout() {

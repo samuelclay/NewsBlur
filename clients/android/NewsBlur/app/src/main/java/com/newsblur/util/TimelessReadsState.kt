@@ -109,6 +109,7 @@ object TimelessReadsState {
     val profile: StateFlow<ProfileState> = _profile.asStateFlow()
 
     private val storyMetaCache = ConcurrentHashMap<String, StoryMeta>()
+    private val loadedStoryHashes = java.util.Collections.synchronizedList(mutableListOf<String>())
     private val _metaVersion = MutableStateFlow(0)
     val metaVersion: StateFlow<Int> = _metaVersion.asStateFlow()
 
@@ -130,6 +131,7 @@ object TimelessReadsState {
         val normalizedTheme = themeSlug.orEmpty()
         val current = _filters.value
         val defaultSort = if (isArchive) "for_you" else "top"
+        clearLoadedHashes()
         _filters.value =
             current.copy(
                 theme = normalizedTheme,
@@ -150,21 +152,53 @@ object TimelessReadsState {
     }
 
     fun setSort(sort: String) {
+        clearLoadedHashes()
         _filters.value = _filters.value.copy(sort = sort)
     }
 
     fun setReadingTime(bucket: String) {
+        clearLoadedHashes()
         _filters.value = _filters.value.copy(readingTime = bucket)
     }
 
     fun setQuery(query: String) {
+        clearLoadedHashes()
         _filters.value = _filters.value.copy(query = query.trim())
     }
 
     fun toggleTag(tag: String) {
+        clearLoadedHashes()
         val next = _filters.value.tags.toMutableList()
         if (next.contains(tag)) next.remove(tag) else next.add(tag)
         _filters.value = _filters.value.copy(tags = next)
+    }
+
+    fun clearLoadedHashes() {
+        loadedStoryHashes.clear()
+    }
+
+    fun snapshotLoadedHashes(limit: Int = 200): List<String> =
+        synchronized(loadedStoryHashes) {
+            loadedStoryHashes.takeLast(limit).toList()
+        }
+
+    fun recordLoadedHashes(
+        pageNumber: Int,
+        hashes: List<String>,
+    ) {
+        synchronized(loadedStoryHashes) {
+            if (pageNumber <= 1) {
+                loadedStoryHashes.clear()
+            }
+            for (hash in hashes) {
+                if (hash.isNotBlank() && !loadedStoryHashes.contains(hash)) {
+                    loadedStoryHashes.add(hash)
+                }
+            }
+            while (loadedStoryHashes.size > 400) {
+                loadedStoryHashes.removeAt(0)
+            }
+        }
     }
 
     fun getStoryMeta(storyHash: String?): StoryMeta? = storyHash?.let { storyMetaCache[it] }

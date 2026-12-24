@@ -11,6 +11,7 @@ import com.newsblur.util.TimelessReadsState
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 /**
@@ -24,13 +25,17 @@ class TimelessReadsItemsList : ItemsList() {
     lateinit var networkClient: NetworkClient
 
     override fun onCreate(bundle: Bundle?) {
-        val intentFs = intent?.getSerializableExtra(EXTRA_FEED_SET) as? com.newsblur.util.FeedSet
-        TimelessReadsState.initializeForFeedSet(
-            themeSlug = intentFs?.timelessThemeSlug,
-            isArchive = prefsRepo.getIsArchive(),
-        )
         super.onCreate(bundle)
         mountTimelessFilterBar()
+    }
+
+    override fun onBeforePrepareReadingSession() {
+        // TimelessReadsItemsList.kt: Run after super.onCreate() Hilt injection so prefsRepo is
+        // initialized before configuring filter state and starting the first Timeless fetch.
+        TimelessReadsState.initializeForFeedSet(
+            themeSlug = fs?.timelessThemeSlug,
+            isArchive = prefsRepo.getIsArchive(),
+        )
     }
 
     private fun mountTimelessFilterBar() {
@@ -62,16 +67,22 @@ class TimelessReadsItemsList : ItemsList() {
                     restartReadingSession()
                 },
                 onTopicAction = { action, label ->
-                    lifecycleScope.launch(Dispatchers.IO) {
-                        TimelessReadsState.updateInterest(networkClient, action, label)
+                    lifecycleScope.launch {
+                        // TimelessReadsItemsList.kt: Await the server profile update before restarting
+                        // the reading session so /timeless/stories does not return a stale profile.
+                        withContext(Dispatchers.IO) {
+                            TimelessReadsState.updateInterest(networkClient, action, label)
+                        }
+                        restartReadingSession()
                     }
-                    restartReadingSession()
                 },
                 onAddCustomInterest = { label ->
-                    lifecycleScope.launch(Dispatchers.IO) {
-                        TimelessReadsState.updateInterest(networkClient, "add_custom", label)
+                    lifecycleScope.launch {
+                        withContext(Dispatchers.IO) {
+                            TimelessReadsState.updateInterest(networkClient, "add_custom", label)
+                        }
+                        restartReadingSession()
                     }
-                    restartReadingSession()
                 },
             )
         }

@@ -112,4 +112,21 @@ class TimelessReadsFeedSetTest {
         assertEquals(listOf("AI"), TimelessReadsState.profile.value.boostedThemes)
         assertEquals(listOf("urbanism"), TimelessReadsState.profile.value.customInterests)
     }
+
+    @Test
+    fun paginationTracksDeliveredStoryHashesAndResetsOnPageOneOrFilterChange() {
+        TimelessReadsState.clearLoadedHashes()
+        TimelessReadsState.recordLoadedHashes(1, listOf("1:aaa", "2:bbb"))
+        assertEquals(listOf("1:aaa", "2:bbb"), TimelessReadsState.snapshotLoadedHashes())
+
+        TimelessReadsState.recordLoadedHashes(2, listOf("2:bbb", "3:ccc"))
+        assertEquals(listOf("1:aaa", "2:bbb", "3:ccc"), TimelessReadsState.snapshotLoadedHashes())
+
+        TimelessReadsState.setSort("shuffle")
+        assertTrue(TimelessReadsState.snapshotLoadedHashes().isEmpty())
+
+        TimelessReadsState.recordLoadedHashes(1, listOf("4:ddd"))
+        TimelessReadsState.recordLoadedHashes(1, listOf("5:eee"))
+        assertEquals(listOf("5:eee"), TimelessReadsState.snapshotLoadedHashes())
+    }
 }

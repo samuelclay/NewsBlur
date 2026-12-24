@@ -423,7 +423,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
                 <div class="NB-feed-story-title-container">\
                     <div class="NB-feed-story-sentiment"></div>\
                     <div class="NB-feed-story-manage-icon"></div>\
-                    <a class="NB-feed-story-title" dir="auto" href="<%= story.get("story_permalink") %>"><%= title %></a>\
+                    <a class="NB-feed-story-title" dir="auto" href="<%- story.get("story_permalink") %>"><%= title %></a>\
                 </div>\
                 <div class="NB-feed-story-date-line">\
                     <% if (story.get("has_modifications")) { %>\
@@ -884,9 +884,9 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         var $top = (tl.hook || facts.length) ? $.make('div', { className: 'NB-timeless-seam-top' }, [
             tl.hook ? $.make('div', { className: 'NB-timeless-seam-desc' }, [
                 $.make('span', { className: 'NB-timeless-ico NB-timeless-ico-compass', 'aria-hidden': 'true' }),
-                $.make('span', { className: 'NB-timeless-story-hook', dir: 'auto' }, tl.hook)
+                $.make('span', { className: 'NB-timeless-story-hook', dir: 'auto' }).text(String(tl.hook))
             ]) : null,
-            facts.length ? $.make('div', { className: 'NB-timeless-story-facts' }, facts.join(' · ')) : null
+            facts.length ? $.make('div', { className: 'NB-timeless-story-facts' }).text(facts.join(' · ')) : null
         ]) : null;
 
         var $controls = $.make('div', { className: 'NB-timeless-story-controls' }, [
@@ -933,7 +933,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
                         'aria-pressed': state === 'neutral' ? 'false' : 'true',
                         title: tooltip
                     }, [
-                        $.make('span', { dir: 'auto' }, label),
+                        $.make('span', { dir: 'auto' }).text(label),
                         $.make('span', { className: ico_cls, 'aria-hidden': 'true' })
                     ]);
                 })

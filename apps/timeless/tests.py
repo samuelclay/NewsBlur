@@ -1086,3 +1086,258 @@ class Test_TimelessReviewGuards(TimelessTestBase):
             resolved_again = resolve_feed_for_domain("exampleessay.org", domain_cache=domain_cache)
         self.assertEqual(resolved_again.pk, self.feed.pk)
         self.assertEqual(len(second_queries), 0)
+
+    def test_resolve_feed_for_domain_matches_off_host_feeds_via_feed_address_and_feed_link(self):
+        from apps.timeless.models import resolve_feed_for_domain
+
+        # Subdomain feed host (feeds.<domain>/rss)
+        sub_feed = Feed.objects.create(
+            feed_address="https://feeds.subdomainblog.org/rss",
+            feed_link="https://subdomainblog.org",
+            feed_title="Subdomain Blog",
+            active_subscribers=15,
+            num_subscribers=15,
+        )
+        resolved_sub = resolve_feed_for_domain("subdomainblog.org", domain_cache={})
+        self.assertEqual(resolved_sub.pk, sub_feed.pk)
+        self.assertFalse(resolved_sub.is_timeless)
+
+        # Completely off-host feed (e.g. FeedBurner / custom-domain Substack) matched via indexed feed_link
+        offhost_feed = Feed.objects.create(
+            feed_address="https://feeds.feedburner.com/OffHostEssays",
+            feed_link="https://offhostessays.org/",
+            feed_title="Off-Host Essays",
+            active_subscribers=25,
+            num_subscribers=25,
+        )
+        resolved_off = resolve_feed_for_domain("offhostessays.org", domain_cache={})
+        self.assertEqual(resolved_off.pk, offhost_feed.pk)
+        self.assertFalse(resolved_off.is_timeless)
+
+    def test_upsert_rejects_private_branch_and_newsletter_mstories(self):
+        private_branch = Feed.objects.create(
+            feed_address="https://exampleessay.org/feed.xml?token=secret123",
+            feed_link="https://exampleessay.org",
+            feed_title="Private Token Feed",
+            branch_from_feed=self.feed,
+            active_subscribers=1,
+            num_subscribers=1,
+        )
+        private_url = "https://exampleessay.org/essays/private-branch-test"
+        private_mstory = MStory(
+            story_feed_id=private_branch.pk,
+            story_date=datetime.datetime.utcnow(),
+            story_title="Secret Member Essay",
+            story_content="<p>Subscriber-only copy</p>",
+            story_permalink=private_url,
+            story_guid="private-guid-1",
+        )
+        private_mstory.save()
+        try:
+            doc, created = upsert_timeless_candidate(
+                url=private_url,
+                title="Public Title",
+                words=1200,
+            )
+            self.assertTrue(created)
+            self.assertNotEqual(doc.story_feed_id, private_branch.pk)
+            self.assertNotEqual(doc.story_hash, private_mstory.story_hash)
+            self.assertEqual(doc.story_feed_id, self.feed.pk)
+        finally:
+            MStory.objects(story_hash=private_mstory.story_hash).delete()
+
+    def test_pagination_avoids_double_skip_and_advances_stateless_ranked_and_shuffle_pages(self):
+        for i in range(6):
+            self.make_story(
+                f"page-essay-{i}",
+                title=f"Page Essay {i}",
+                saves=100 - i * 10,
+                taste_seed=i,
+            )
+
+        client = Client()
+        client.force_login(self.archive_user)
+        with patch("apps.timeless.views.SearchTimelessStory.query_hashes", return_value=None):
+            # Top Saved with exclude_hashes[] on page 2 must NOT double-skip stories 3-4
+            p1 = json.loads(
+                client.get(reverse("timeless-stories"), {"sort": "top", "page": 1, "limit": 2}).content
+            )
+            p1_hashes = [s["story_hash"] for s in p1["stories"]]
+            p2 = json.loads(
+                client.get(
+                    reverse("timeless-stories"),
+                    {"sort": "top", "page": 2, "limit": 2, "exclude_hashes[]": p1_hashes},
+                ).content
+            )
+            p2_hashes = [s["story_hash"] for s in p2["stories"]]
+            p3 = json.loads(
+                client.get(
+                    reverse("timeless-stories"),
+                    {"sort": "top", "page": 3, "limit": 2, "exclude_hashes[]": p1_hashes + p2_hashes},
+                ).content
+            )
+            p3_hashes = [s["story_hash"] for s in p3["stories"]]
+            self.assertEqual(len(set(p1_hashes + p2_hashes + p3_hashes)), 6)
+
+            # Stateless native pagination (page=1 then page=2, no exclude_hashes) advances for both for_you and shuffle
+            for mode in ("for_you", "shuffle"):
+                m1 = json.loads(
+                    client.get(reverse("timeless-stories"), {"sort": mode, "page": 1, "limit": 2}).content
+                )
+                m2 = json.loads(
+                    client.get(reverse("timeless-stories"), {"sort": mode, "page": 2, "limit": 2}).content
+                )
+                h1 = {s["story_hash"] for s in m1["stories"]}
+                h2 = {s["story_hash"] for s in m2["stories"]}
+                self.assertEqual(len(h1), 2)
+                self.assertEqual(len(h2), 2)
+                self.assertTrue(h1.isdisjoint(h2), f"{mode} page 2 repeated page 1 hashes")
+
+    def test_embed_stories_clears_indexed_at_and_apply_tagging_strips_html(self):
+        from apps.timeless.enrich import apply_tagging_result, embed_stories
+
+        story = self.make_story("delayed-embed-essay", title="Delayed Embed Essay")
+        story.indexed_at = datetime.datetime.utcnow()
+        story.embedded_at = None
+        story.save()
+
+        apply_tagging_result(
+            story,
+            {
+                "theme": "computing",
+                "subtopics": ["<b>Systems</b>", "<img src=x onerror=alert(1)>Compilers"],
+                "style_tags": ["Deep Dive"],
+                "evergreen_score": 0.9,
+                "junk_score": 0.05,
+                "hook": '<img src=x onerror="alert(1)">Explores why simple systems endure.',
+            },
+        )
+        story.reload()
+        self.assertNotIn("<img", story.hook)
+        self.assertNotIn("onerror", story.hook)
+        self.assertEqual(story.hook, "Explores why simple systems endure.")
+        self.assertEqual(story.subtopics, ["Systems", "Compilers"])
+
+        fake_client = MagicMock()
+        fake_client.embeddings.create.return_value = SimpleNamespace(
+            data=[SimpleNamespace(embedding=[0.05] * 1536)],
+            usage=SimpleNamespace(total_tokens=42),
+        )
+        res = embed_stories(limit=5, client=fake_client)
+        self.assertEqual(res["embedded"], 1)
+        story.reload()
+        self.assertIsNotNone(story.embedded_at)
+        self.assertIsNone(story.indexed_at)
+
+    def test_mongo_fallback_escapes_regex_metacharacters(self):
+        self.make_story("cpp-essay", title="Modern C++ Design", subtopics=["C++", "Systems"])
+        client = Client()
+        client.force_login(self.user)
+        with patch("apps.timeless.views.SearchTimelessStory.query_hashes", return_value=None):
+            # Unclosed regex bracket/paren must return 200 (never MongoDB OperationFailure 500)
+            bad_resp = client.get(
+                reverse("timeless-stories"),
+                {"sort": "top", "query": "[unclosed(", "tags[]": "c++("},
+            )
+            self.assertEqual(bad_resp.status_code, 200)
+            self.assertEqual(json.loads(bad_resp.content)["stories"], [])
+
+            # Literal regex metacharacters like C++ match literally
+            cpp_resp = client.get(
+                reverse("timeless-stories"),
+                {"sort": "top", "query": "C++"},
+            )
+            self.assertEqual(cpp_resp.status_code, 200)
+            titles = [s["story_title"] for s in json.loads(cpp_resp.content)["stories"]]
+            self.assertEqual(titles, ["Modern C++ Design"])
+
+    def test_sync_flaneur_finishes_page_before_advancing_cursor(self):
+        page_payload = {
+            "items": [
+                {
+                    "id": "link_p1",
+                    "url": "https://indiewriter.blog/essays/first-on-page",
+                    "title": "First On Page",
+                    "category": "clean_article",
+                    "words": 1500,
+                    "saves": 30,
+                    "subject": 19,
+                },
+                {
+                    "id": "link_p2",
+                    "url": "https://indiewriter.blog/essays/second-on-page",
+                    "title": "Second On Page",
+                    "category": "clean_article",
+                    "words": 1600,
+                    "saves": 25,
+                    "subject": 19,
+                },
+            ],
+            "nextCursor": "cursor_page_2",
+        }
+        fake_session = MagicMock()
+        fake_resp = MagicMock()
+        fake_resp.json.return_value = page_payload
+        fake_resp.raise_for_status.return_value = None
+        fake_session.get.return_value = fake_resp
+
+        res = sync_flaneur_index(limit=1, min_words=350, reset_cursor=True, session=fake_session)
+        self.assertEqual(res["created"], 2)
+        self.assertEqual(res["cursor"], "cursor_page_2")
+        self.assertEqual(MTimelessStory.objects(external_id__in=["link_p1", "link_p2"]).count(), 2)
+
+    def test_canonicalize_url_percent_encodes_quotes_and_unsafe_href_characters(self):
+        from apps.timeless.models import canonicalize_url
+
+        evil = 'https://exampleessay.org/essays/foo" autofocus onfocus="alert(1)/<script>'
+        canon = canonicalize_url(evil)
+        self.assertNotIn('"', canon)
+        self.assertNotIn("<", canon)
+        self.assertNotIn(">", canon)
+        self.assertNotIn(" ", canon)
+        self.assertTrue(canon.startswith("https://exampleessay.org/essays/foo%22"))
+        self.assertEqual(canonicalize_url("javascript:alert(1)"), "")
+
+    def test_upsert_constrains_mstory_lookup_by_indexed_feed_id(self):
+        captured_kwargs = []
+        orig_objects = MStory.objects
+
+        def guarded_objects(*args, **kwargs):
+            captured_kwargs.append(dict(kwargs))
+            if "story_permalink" in kwargs and "story_feed_id" not in kwargs:
+                raise AssertionError("Unindexed global MStory lookup by story_permalink")
+            return orig_objects(*args, **kwargs)
+
+        with patch.object(MStory, "objects", side_effect=guarded_objects):
+            doc, created = upsert_timeless_candidate(
+                url="https://exampleessay.org/essays/indexed-lookup-check",
+                title="Indexed Lookup Essay",
+                words=1200,
+            )
+        self.assertTrue(created)
+        self.assertEqual(doc.story_feed_id, self.feed.pk)
+        permalink_queries = [q for q in captured_kwargs if "story_permalink" in q]
+        self.assertEqual(len(permalink_queries), 1)
+        self.assertEqual(permalink_queries[0]["story_feed_id"], self.feed.pk)
+
+    def test_poll_timeless_batches_deletes_deactivated_essays_from_elasticsearch(self):
+        from apps.timeless.tasks import PollTimelessBatches
+
+        story = self.make_story("ephemeral-after-tag", title="Breaking News")
+        story.indexed_at = datetime.datetime.utcnow() - datetime.timedelta(minutes=5)
+        story.tagged_at = datetime.datetime.utcnow()
+        story.is_active = False
+        story.save()
+
+        with (
+            patch("apps.timeless.enrich.poll_haiku_batches", return_value={"checked": 1, "processed": 1}),
+            patch("apps.timeless.search.SearchTimelessStory.delete_story", return_value=True) as mock_del,
+            patch("apps.timeless.search.SearchTimelessStory.index_story", return_value=True) as mock_idx,
+        ):
+            res = PollTimelessBatches()
+
+        mock_del.assert_called_once_with(story.story_hash)
+        mock_idx.assert_not_called()
+        self.assertEqual(res["removed"], 1)
+        story.reload()
+        self.assertIsNone(story.indexed_at)
