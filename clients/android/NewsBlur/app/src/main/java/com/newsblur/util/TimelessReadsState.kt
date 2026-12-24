@@ -207,17 +207,22 @@ object TimelessReadsState {
                 val storyObj = el.asJsonObject
                 val hash = storyObj.get("story_hash")?.takeIf { !it.isJsonNull }?.asString ?: continue
                 val timelessObj = storyObj.get("timeless")?.takeIf { it.isJsonObject }?.asJsonObject ?: continue
+                val saves = timelessObj.optInt("saves_count").let { if (it > 0) it else timelessObj.optInt("save_count") }
+                val vote =
+                    timelessObj.optInt("vote").let { v ->
+                        if (v != 0) v else timelessObj.optInt("user_vote").let { uv -> if (uv != 0) uv else storyObj.optInt("recommendation_feedback") }
+                    }
                 val meta =
                     StoryMeta(
                         storyHash = hash,
                         theme = timelessObj.optString("theme"),
                         themeName = timelessObj.optString("theme_name"),
                         readingMinutes = timelessObj.optInt("reading_minutes"),
-                        saveCount = timelessObj.optInt("save_count"),
+                        saveCount = saves,
                         hook = timelessObj.optString("hook"),
                         styleTags = timelessObj.optStringList("style_tags"),
                         subtopics = timelessObj.optStringList("subtopics"),
-                        userVote = timelessObj.optInt("user_vote"),
+                        userVote = vote,
                     )
                 storyMetaCache[hash] = meta
                 updatedMeta = true
@@ -319,7 +324,26 @@ object TimelessReadsState {
 
         val params =
             ValueMultimap().apply {
-                put("action", action)
+                when (action) {
+                    "boost" -> {
+                        put("action", "toggle")
+                        put("mode", "boost")
+                    }
+                    "mute" -> {
+                        put("action", "toggle")
+                        put("mode", "mute")
+                    }
+                    "remove" -> {
+                        put("action", "remove")
+                        put("mode", "mute")
+                    }
+                    "add_custom" -> {
+                        put("action", "toggle")
+                        put("mode", "custom")
+                    }
+                    "clear" -> put("action", "clear")
+                    else -> put("action", action)
+                }
                 if (label.isNotBlank()) put("label", label)
             }
         runCatching {

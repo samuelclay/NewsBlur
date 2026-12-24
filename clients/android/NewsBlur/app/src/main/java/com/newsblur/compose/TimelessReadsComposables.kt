@@ -1,7 +1,6 @@
 package com.newsblur.compose
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -23,7 +22,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Surface
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,10 +34,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -332,90 +335,172 @@ fun TimelessStoryFeedbackBar(
 ) {
     val palette = remember(theme) { TimelessPalette.colors(theme) }
     val currentVote = meta?.userVote ?: 0
-    val topicLabels =
+    val hook = meta?.hook?.trim().orEmpty()
+    val factsText =
         remember(meta) {
             buildList {
                 if (!meta?.themeName.isNullOrBlank()) add(meta!!.themeName)
-                meta?.styleTags?.take(2)?.forEach { add(it) }
-                meta?.subtopics?.take(3)?.forEach { add(it) }
-            }.distinct()
+                val minutes = meta?.readingMinutes ?: 0
+                if (minutes > 0) add("$minutes min read")
+                val saves = meta?.saveCount ?: 0
+                if (saves > 0) add("$saves ${if (saves == 1) "save" else "saves"}")
+            }.joinToString(" · ")
+        }
+    val topicLabels =
+        remember(meta) {
+            buildList {
+                meta?.subtopics?.forEach { add(it) }
+                meta?.styleTags?.forEach { add(it) }
+            }.map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .distinctBy { it.lowercase() }
+                .take(5)
+        }
+    val boostedLower =
+        remember(profile.boostedThemes, profile.customInterests) {
+            (profile.boostedThemes + profile.customInterests).map { it.lowercase() }.toSet()
+        }
+    val mutedLower =
+        remember(profile.mutedThemes) {
+            profile.mutedThemes.map { it.lowercase() }.toSet()
         }
 
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = palette.surfaceCard,
-        border = BorderStroke(1.dp, palette.barBorder),
-        shadowElevation = 3.dp,
-        modifier = Modifier.fillMaxWidth(),
+    // TimelessReadsComposables.kt: Variant 7 full-width seam band (compass + upright summary + metadata)
+    // paired with Variant 3 compact thumbs More/Less + native NewsBlur solid classifier tag pills.
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .background(palette.seamBackground),
     ) {
-        Row(
+        HorizontalDivider(thickness = 1.dp, color = palette.seamBorder)
+        Column(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            // Segmented More like this / Less like this pill matching NewsBlur house style
-            Row(
-                modifier =
-                    Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .border(1.dp, palette.barBorder, RoundedCornerShape(999.dp)),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val moreActive = currentVote == 1
-                Box(
-                    modifier =
-                        Modifier
-                            .background(if (moreActive) palette.moreActiveBackground else palette.chipBackground)
-                            .clickable { onVote(if (moreActive) 0 else 1) }
-                            .padding(horizontal = 10.dp, vertical = 5.dp),
-                ) {
-                    Text(
-                        text = "✦ ${stringResource(R.string.timeless_more_like_this)}",
-                        color = if (moreActive) palette.moreActiveText else palette.moreTint,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-                Box(
-                    modifier =
-                        Modifier
-                            .width(1.dp)
-                            .height(20.dp)
-                            .background(palette.barBorder),
-                )
-                val lessActive = currentVote == -1
-                Box(
-                    modifier =
-                        Modifier
-                            .background(if (lessActive) palette.lessActiveBackground else palette.chipBackground)
-                            .clickable { onVote(if (lessActive) 0 else -1) }
-                            .padding(horizontal = 10.dp, vertical = 5.dp),
-                ) {
-                    Text(
-                        text = "− ${stringResource(R.string.timeless_less_like_this)}",
-                        color = if (lessActive) palette.lessActiveText else palette.lessTint,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
+            if (hook.isNotEmpty() || factsText.isNotEmpty()) {
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    if (hook.isNotEmpty()) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(7.dp),
+                            verticalAlignment = Alignment.Top,
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_timeless_reads),
+                                contentDescription = null,
+                                tint = palette.seamAccent,
+                                modifier =
+                                    Modifier
+                                        .padding(top = 2.dp)
+                                        .size(14.dp),
+                            )
+                            Text(
+                                text = hook,
+                                color = palette.seamSummary,
+                                fontSize = 13.sp,
+                                lineHeight = 18.sp,
+                                fontStyle = FontStyle.Normal,
+                                fontWeight = FontWeight.Normal,
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    if (factsText.isNotEmpty()) {
+                        Text(
+                            text = factsText,
+                            color = palette.seamMuted,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium,
+                            modifier = Modifier.padding(start = if (hook.isNotEmpty()) 21.dp else 0.dp),
+                        )
+                    }
                 }
             }
 
-            if (topicLabels.isNotEmpty()) {
-                Box(
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                // Variant 3 compact segmented More like this / Less like this thumbs control
+                Row(
                     modifier =
                         Modifier
-                            .width(1.dp)
-                            .height(16.dp)
-                            .background(palette.divider),
-                )
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(palette.controlBackground)
+                            .border(1.dp, palette.controlBorder, RoundedCornerShape(4.dp)),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    val moreActive = currentVote == 1
+                    Row(
+                        modifier =
+                            Modifier
+                                .background(if (moreActive) palette.tagUpBackground else palette.controlBackground)
+                                .clickable { onVote(if (moreActive) 0 else 1) }
+                                .padding(horizontal = 9.dp, vertical = 5.dp),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_thumb_up_green),
+                            contentDescription = null,
+                            tint = if (moreActive) palette.onSolidTag else palette.moreTint,
+                            modifier = Modifier.size(12.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.timeless_more_like_this),
+                            color = if (moreActive) palette.onSolidTag else palette.controlText,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                        )
+                    }
+                    Box(
+                        modifier =
+                            Modifier
+                                .width(1.dp)
+                                .height(22.dp)
+                                .background(palette.controlBorder),
+                    )
+                    val lessActive = currentVote == -1
+                    Row(
+                        modifier =
+                            Modifier
+                                .background(if (lessActive) palette.tagDownBackground else palette.controlBackground)
+                                .clickable { onVote(if (lessActive) 0 else -1) }
+                                .padding(horizontal = 9.dp, vertical = 5.dp),
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_thumb_down_red),
+                            contentDescription = null,
+                            tint = if (lessActive) palette.onSolidTag else palette.lessTint,
+                            modifier = Modifier.size(12.dp),
+                        )
+                        Text(
+                            text = stringResource(R.string.timeless_less_like_this),
+                            color = if (lessActive) palette.onSolidTag else palette.controlText,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                        )
+                    }
+                }
+
+                // Variant 3 native NewsBlur solid classifier tag pills
                 topicLabels.forEach { label ->
-                    val boosted = profile.boostedThemes.contains(label)
-                    val muted = profile.mutedThemes.contains(label)
-                    TopicSteerPill(
+                    val lower = label.lowercase()
+                    val boosted = boostedLower.contains(lower)
+                    val muted = mutedLower.contains(lower)
+                    SolidClassifierTagPill(
                         label = label,
                         boosted = boosted,
                         muted = muted,
@@ -433,6 +518,60 @@ fun TimelessStoryFeedbackBar(
                 }
             }
         }
+        HorizontalDivider(thickness = 1.dp, color = palette.seamBorder)
+    }
+}
+
+@Composable
+private fun SolidClassifierTagPill(
+    label: String,
+    boosted: Boolean,
+    muted: Boolean,
+    palette: TimelessPalette.Colors,
+    onClick: () -> Unit,
+) {
+    val bg =
+        when {
+            boosted -> palette.tagUpBackground
+            muted -> palette.tagDownBackground
+            else -> palette.tagNeutralBackground
+        }
+    val textColor =
+        when {
+            boosted || muted -> palette.onSolidTag
+            else -> palette.tagNeutralText
+        }
+    val iconRes = if (muted) R.drawable.ic_thumb_down_red else R.drawable.ic_thumb_up_green
+    val iconTint =
+        when {
+            boosted || muted -> palette.onSolidTag
+            else -> palette.tagNeutralText.copy(alpha = 0.45f)
+        }
+
+    Row(
+        modifier =
+            Modifier
+                .clip(RoundedCornerShape(4.dp))
+                .background(bg)
+                .clickable(onClick = onClick)
+                .padding(horizontal = 8.dp, vertical = 5.dp),
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            color = textColor,
+            fontSize = 11.5.sp,
+            fontWeight = FontWeight.Medium,
+            textDecoration = if (muted) TextDecoration.LineThrough else TextDecoration.None,
+            maxLines = 1,
+        )
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            tint = iconTint,
+            modifier = Modifier.size(11.dp),
+        )
     }
 }
 

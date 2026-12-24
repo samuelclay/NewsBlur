@@ -4,13 +4,9 @@ import android.os.Bundle
 import android.os.SystemClock
 import android.view.Gravity
 import android.view.ViewGroup
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ComposeView
-import androidx.compose.ui.unit.dp
 import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.lifecycle.lifecycleScope
 import com.newsblur.R
@@ -92,23 +88,21 @@ class TimelessReadsReading : Reading() {
                     if (!hash.isNullOrBlank()) {
                         // metaVersion triggers recomposition when local votes or story metadata arrive
                         val meta = metaVersion.let { TimelessReadsState.getStoryMeta(hash) }
-                        Box(modifier = Modifier.padding(horizontal = 12.dp)) {
-                            TimelessStoryFeedbackBar(
-                                theme = resolvedTheme,
-                                meta = meta,
-                                profile = profile,
-                                onVote = { vote ->
-                                    lifecycleScope.launch(Dispatchers.IO) {
-                                        TimelessReadsState.sendFeedback(networkClient, hash, vote)
-                                    }
-                                },
-                                onTopicAction = { action, label ->
-                                    lifecycleScope.launch(Dispatchers.IO) {
-                                        TimelessReadsState.updateInterest(networkClient, action, label)
-                                    }
-                                },
-                            )
-                        }
+                        TimelessStoryFeedbackBar(
+                            theme = resolvedTheme,
+                            meta = meta,
+                            profile = profile,
+                            onVote = { vote ->
+                                lifecycleScope.launch(Dispatchers.IO) {
+                                    TimelessReadsState.sendFeedback(networkClient, hash, vote)
+                                }
+                            },
+                            onTopicAction = { action, label ->
+                                lifecycleScope.launch(Dispatchers.IO) {
+                                    TimelessReadsState.updateInterest(networkClient, action, label)
+                                }
+                            },
+                        )
                     }
                 }
             }

@@ -59,6 +59,11 @@ class TimelessReadsFeedSetTest {
         assertNotEquals(light.barBackground, dark.barBackground)
         assertNotEquals(dark.barBackground, black.barBackground)
         assertNotEquals(light.barBackground, sepia.barBackground)
+        assertNotEquals(light.seamBackground, sepia.seamBackground)
+        assertNotEquals(light.seamBackground, dark.seamBackground)
+        assertNotEquals(dark.seamBackground, black.seamBackground)
+        assertNotEquals(light.tagUpBackground, light.tagDownBackground)
+        assertNotEquals(dark.tagUpBackground, dark.tagDownBackground)
         assertNotEquals(light.moreActiveBackground, light.lessActiveBackground)
         assertNotEquals(dark.moreActiveBackground, dark.lessActiveBackground)
     }
@@ -83,11 +88,11 @@ class TimelessReadsFeedSetTest {
                     "theme": "ai",
                     "theme_name": "AI",
                     "reading_minutes": 11,
-                    "save_count": 420,
+                    "saves_count": 420,
                     "hook": "A classic essay on intelligence.",
                     "style_tags": ["Deep Dive", "Firsthand"],
                     "subtopics": ["AI Safety"],
-                    "user_vote": 1
+                    "vote": 1
                   }
                 }
               ]
@@ -100,6 +105,7 @@ class TimelessReadsFeedSetTest {
         assertEquals("ai", meta?.theme)
         assertEquals("AI", meta?.themeName)
         assertEquals(11, meta?.readingMinutes)
+        assertEquals(420, meta?.saveCount)
         assertEquals(1, meta?.userVote)
         assertEquals(listOf("Deep Dive", "Firsthand"), meta?.styleTags)
         assertTrue(TimelessReadsState.profile.value.archiveRequired)
