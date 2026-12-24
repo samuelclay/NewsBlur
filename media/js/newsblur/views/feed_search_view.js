@@ -253,9 +253,12 @@ NEWSBLUR.Views.FeedSearchView = Backbone.View.extend({
         $search.val('');
         window.history.pushState({}, "", $.updateQueryString('search', null, window.location.pathname));
         NEWSBLUR.reader.flags.searching = false;
+        NEWSBLUR.reader.flags.search = '';
+        NEWSBLUR.reader.$s.$story_titles_header.removeClass("NB-searching");
         $('.NB-search-indexing-banner').remove();
 
-        NEWSBLUR.reader.reload_feed();
+        // feed_search_view.js: Pass explicit empty search so special views like Timeless Reads clear their filter bar query.
+        NEWSBLUR.reader.reload_feed({ search: '' });
     },
 
     mouseenter: function (e) {

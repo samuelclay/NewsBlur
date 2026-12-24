@@ -195,7 +195,10 @@ NEWSBLUR.Views.MobileStoryPager = Backbone.View.extend({
     // because promote_page runs before the arriving story becomes reader.active_story.
     story_view_feed_id: function () {
         var feed_id = NEWSBLUR.reader.active_feed;
-        if (_.string.startsWith(feed_id, 'river:') && this.story) {
+        if (_.isString(feed_id) &&
+            (_.string.startsWith(feed_id, 'river:') ||
+             _.string.startsWith(feed_id, 'trending:') ||
+             _.string.startsWith(feed_id, 'timeless:')) && this.story) {
             feed_id = this.story.get('story_feed_id') || feed_id;
         }
         return feed_id;

@@ -151,11 +151,7 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
         }
 
         if (NEWSBLUR.reader.is_timeless_feed()) {
-            if (!this.timeless_filter_view) {
-                this.timeless_filter_view = new NEWSBLUR.Views.TimelessFilterView();
-            }
-            this.$el.prepend(this.timeless_filter_view.render().el);
-            this.timeless_filter_view.delegateEvents();
+            this.render_timeless_filter_bar({ prepend: true });
         }
 
         if (!explainer) return;
@@ -173,6 +169,20 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
         ]);
 
         this.$el.prepend($explainer);
+    },
+
+    // story_titles_view.js: Re-render the Timeless Reads filter bar in place when header search
+    // or FeedOptionsPopover updates timeless_state.
+    render_timeless_filter_bar: function (options) {
+        if (!NEWSBLUR.reader.is_timeless_feed()) return;
+        if (!this.timeless_filter_view) {
+            this.timeless_filter_view = new NEWSBLUR.Views.TimelessFilterView();
+        }
+        this.timeless_filter_view.render();
+        if (options && options.prepend) {
+            this.$el.prepend(this.timeless_filter_view.el);
+        }
+        this.timeless_filter_view.delegateEvents();
     },
 
     render_briefing: function (options) {
@@ -639,9 +649,13 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
     },
 
     check_premium_river: function () {
+        var in_river = NEWSBLUR.reader.flags['river_view'] && !NEWSBLUR.reader.flags['timeless_view'];
+        var in_timeless_dashboard = this.options.on_dashboard &&
+            NEWSBLUR.reader.is_timeless_feed(this.options.on_dashboard.model && this.options.on_dashboard.model.get('river_id'));
         if (!NEWSBLUR.Globals.is_premium &&
             NEWSBLUR.Globals.is_authenticated &&
-            (this.options.on_dashboard || this.options.on_discover_feed || this.options.on_discover_story || NEWSBLUR.reader.flags['river_view'])) {
+            !in_timeless_dashboard &&
+            (this.options.on_dashboard || this.options.on_discover_feed || this.options.on_discover_story || in_river)) {
             this.show_no_more_stories();
             this.append_river_premium_only_notification();
         } else if (this.collection.no_more_stories) {
@@ -651,6 +665,7 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
 
     check_premium_search: function () {
         if (!NEWSBLUR.Globals.is_premium &&
+            !NEWSBLUR.reader.flags['timeless_view'] &&
             NEWSBLUR.reader.flags.search) {
             this.show_no_more_stories();
             this.append_search_premium_only_notification();

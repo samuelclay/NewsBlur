@@ -60,7 +60,7 @@
     // (media/js/newsblur/common/router.js). Everything else, including the bare root and
     // /welcome, lands on the feed list.
     var TITLES_ROUTES = [
-        'site', 'folder', 'social', 'saved', 'read', 'archive', 'briefing', 'briefing-admin', 'try', 'add'
+        'site', 'folder', 'social', 'saved', 'read', 'archive', 'briefing', 'briefing-admin', 'try', 'add', 'timeless'
     ];
 
     function screen_for_path(pathname) {

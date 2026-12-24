@@ -387,6 +387,7 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
     check_premium_river: function () {
         if (!NEWSBLUR.Globals.is_premium &&
             NEWSBLUR.Globals.is_authenticated &&
+            !NEWSBLUR.reader.flags['timeless_view'] &&
             NEWSBLUR.reader.flags['river_view']) {
             this.show_no_more_stories();
             this.append_river_premium_only_notification();
@@ -397,6 +398,7 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
 
     check_premium_search: function () {
         if (!NEWSBLUR.Globals.is_premium &&
+            !NEWSBLUR.reader.flags['timeless_view'] &&
             NEWSBLUR.reader.flags.search) {
             this.show_no_more_stories();
             this.append_search_premium_only_notification();

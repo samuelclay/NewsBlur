@@ -428,7 +428,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         if (story && story.collection && 'read_context' in story.collection) return story.collection.read_context;
         if (fallback !== undefined) return fallback;
         var reader = NEWSBLUR.reader, flags = reader.flags, source = String(reader.active_feed || '');
-        if (flags.starred_view || flags.briefing_view || flags.trending_view) return 'explicit';
+        if (flags.starred_view || flags.briefing_view || flags.trending_view || flags.timeless_view) return 'explicit';
         if (source === 'read' || source === 'river:blurblogs' || source === 'river:global') return null;
         if (/^social:[1-9]\d*$/.test(source)) return this.view_setting(source, 'read_filter') === 'all' ? source : null;
         if (flags.social_view) return null;
@@ -1300,6 +1300,8 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
 
         var target_feed_id = this.dashboard_target_river_id(feed_id);
         var is_starred_river = this.is_starred_river_id(feed_id);
+        var is_timeless_river = feed_id === 'trending:timeless_reads' ||
+            (_.isString(feed_id) && _.string.startsWith(feed_id, 'timeless:'));
         dashboard_stories.comparator = function (a, b) {
             var a_time = parseInt(is_starred_river ? (a.get('starred_timestamp') || a.get('story_timestamp')) : a.get('story_timestamp'), 10);
             var b_time = parseInt(is_starred_river ? (b.get('starred_timestamp') || b.get('story_timestamp')) : b.get('story_timestamp'), 10);
@@ -1310,7 +1312,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         };
 
         var pre_callback = function (data) {
-            if (_.string.startsWith(feed_id, 'trending:') || is_starred_river) dashboard_stories.read_context = 'explicit';
+            if (_.string.startsWith(feed_id, 'trending:') || is_timeless_river || is_starred_river) dashboard_stories.read_context = 'explicit';
             else if (feed_id === 'river:global') dashboard_stories.read_context = null;
             else if (/^social:[1-9]\d*$/.test(feed_id)) {
                 dashboard_stories.read_context = self.individual_read_context(data, feed_id, options.read_filter);
@@ -1336,7 +1338,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             }
 
             if (data.feeds) {
-                var river = _.any(['river:', 'social:', 'trending:'], function (prefix) {
+                var river = _.any(['river:', 'social:', 'trending:', 'timeless:'], function (prefix) {
                     return _.isString(feed_id) && _.string.startsWith(feed_id, prefix);
                 });
                 if (river) _.each(data.feeds, function (feed) { feed.temp = true; });
@@ -1346,7 +1348,19 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             callback(data);
         };
 
-        if (_.string.startsWith(feed_id, 'trending:')) {
+        if (is_timeless_river) {
+            // assetmodel.js: Route Timeless Reads dashboard modules to /timeless/stories instead of /reader/trending_stories.
+            var timeless_params = {
+                page: page,
+                limit: options.limit,
+                theme: _.string.startsWith(feed_id, 'timeless:') ? feed_id.replace('timeless:', '') : '',
+                read_filter: options.read_filter || 'all'
+            };
+            this.make_request('/timeless/stories', timeless_params, pre_callback, error_callback, {
+                'ajax_group': 'dashboard',
+                'request_type': 'GET'
+            });
+        } else if (_.string.startsWith(feed_id, 'trending:')) {
             options.trending_type = feed_id.replace('trending:', '');
             this.make_request('/reader/trending_stories', options, pre_callback, error_callback, {
                 'ajax_group': 'dashboard',

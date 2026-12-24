@@ -48,6 +48,9 @@ test('routes that open a story list land on the titles screen', function () {
     assert.equal(mobile_utils.screen_for_path('/read'), 'titles');
     assert.equal(mobile_utils.screen_for_path('/briefing'), 'titles');
     assert.equal(mobile_utils.screen_for_path('/briefing-admin'), 'titles');
+    assert.equal(mobile_utils.screen_for_path('/timeless'), 'titles');
+    assert.equal(mobile_utils.screen_for_path('/timeless/'), 'titles');
+    assert.equal(mobile_utils.screen_for_path('/timeless/ai'), 'titles');
 });
 
 test('Add + Discover and its tabs are a titles screen', function () {
