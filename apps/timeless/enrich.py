@@ -174,11 +174,16 @@ def _anthropic_client():
     return anthropic.Anthropic(api_key=api_key)
 
 
-def _openai_client():
+def _openai_client(timeout=None, max_retries=None):
     api_key = getattr(settings, "OPENAI_API_KEY", None)
     if not api_key:
         raise RuntimeError("OPENAI_API_KEY is not configured")
-    return OpenAI(api_key=api_key)
+    kwargs = {"api_key": api_key}
+    if timeout is not None:
+        kwargs["timeout"] = timeout
+    if max_retries is not None:
+        kwargs["max_retries"] = max_retries
+    return OpenAI(**kwargs)
 
 
 def submit_haiku_batch(limit=1000, model=None, client=None):
@@ -453,7 +458,9 @@ def embed_query_text(text, client=None):
             pass
 
     try:
-        client = client or _openai_client()
+        # apps/timeless/enrich.py: Tight timeout and zero retries on the synchronous web request path
+        # so an OpenAI stall cannot tie up gunicorn workers.
+        client = client or _openai_client(timeout=5, max_retries=0)
         resp = client.embeddings.create(model=EMBEDDING_MODEL, input=[cleaned[:500]])
         vec_1536 = resp.data[0].embedding
         vec_256 = [round(float(v), 6) for v in project_vector(vec_1536).tolist()]

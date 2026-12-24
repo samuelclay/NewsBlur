@@ -7,11 +7,14 @@ and session history (MTimelessUserProfile), Anthropic Batch API tracking
 
 import datetime
 import hashlib
+import json
 import re
 import zlib
 from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 
 import mongoengine as mongo
+import redis
+from django.conf import settings
 from django.utils.encoding import smart_bytes, smart_str
 
 from apps.timeless.taxonomy import (
@@ -116,7 +119,26 @@ def strip_html_text(html_content):
     return re.sub(r"\s+", " ", text).strip()
 
 
-def resolve_feed_for_domain(domain, site_name=None, feed_url=None, create_fallback=True):
+DOMAIN_FEED_CACHE_PREFIX = "tl:domain_feed:v1:"
+DOMAIN_FEED_CACHE_TTL = 86400
+THEME_COUNTS_CACHE_KEY = "tl:theme_counts:v1"
+THEME_COUNTS_CACHE_TTL = 900
+
+
+def filter_unread_story_hashes(user_id, story_hashes):
+    """Return the subset of `story_hashes` not marked read in RS:{user_id} via targeted pipeline checks."""
+    if not user_id or not story_hashes:
+        return list(story_hashes or [])
+    r2 = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+    pipe = r2.pipeline()
+    read_key = f"RS:{user_id}"
+    for h in story_hashes:
+        pipe.sismember(read_key, h)
+    flags = pipe.execute()
+    return [h for h, is_read in zip(story_hashes, flags) if not is_read]
+
+
+def resolve_feed_for_domain(domain, site_name=None, feed_url=None, create_fallback=True, domain_cache=None):
     """Match an existing active NewsBlur Feed for `domain`, or get/create a non-polled timeless Feed.
 
     apps/timeless/models.py: Every timeless story needs a positive integer story_feed_id so its
@@ -132,48 +154,94 @@ def resolve_feed_for_domain(domain, site_name=None, feed_url=None, create_fallba
     if not domain:
         return None
 
-    # 1. Exact feed_address match if discovered_feed_url was supplied
+    # 1. Exact indexed feed_address match if discovered_feed_url was supplied
     if feed_url:
         feed = Feed.objects.filter(feed_address=feed_url, branch_from_feed__isnull=True).first()
         if feed:
+            if domain_cache is not None:
+                domain_cache[domain] = feed
+            try:
+                r = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL)
+                r.setex(f"{DOMAIN_FEED_CACHE_PREFIX}{domain}", DOMAIN_FEED_CACHE_TTL, str(feed.pk))
+            except Exception:
+                pass
             return feed
 
-    # 2. Match existing real NewsBlur Feed by host on feed_link (highest subscriber count wins)
+    # 2. Check per-sync in-memory cache and Redis cache to avoid repeated Postgres lookups
+    if domain_cache is not None and domain in domain_cache:
+        cached_feed = domain_cache[domain]
+        if cached_feed is not None or not create_fallback:
+            return cached_feed
+
+    r_stats = None
+    cache_key = f"{DOMAIN_FEED_CACHE_PREFIX}{domain}"
+    try:
+        r_stats = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL)
+        cached_id = r_stats.get(cache_key)
+        if cached_id:
+            cached_pk = int(cached_id.decode("utf-8") if isinstance(cached_id, bytes) else cached_id)
+            feed = Feed.objects.filter(pk=cached_pk, branch_from_feed__isnull=True).first()
+            if feed and (create_fallback or not feed.is_timeless):
+                if domain_cache is not None:
+                    domain_cache[domain] = feed
+                return feed
+    except Exception:
+        pass
+
+    # 3. Match existing real NewsBlur Feed using indexed feed_address prefix/exact lookups
+    #    (uses feeds_feed_address_*_like varchar_pattern_ops index, never an unindexed icontains scan).
+    exact_roots = [
+        f"https://{domain}",
+        f"http://{domain}",
+        f"https://www.{domain}",
+        f"http://www.{domain}",
+    ]
     candidates = (
         Feed.objects.filter(branch_from_feed__isnull=True)
-        .exclude(feed_address__startswith="daily-briefing:")
-        .exclude(feed_address__startswith="timeless:")
         .filter(
-            Q(feed_link__icontains=f"://{domain}")
-            | Q(feed_link__icontains=f"://www.{domain}")
-            | Q(feed_address__icontains=f"://{domain}")
-            | Q(feed_address__icontains=f"://www.{domain}")
+            Q(feed_address__startswith=f"https://{domain}/")
+            | Q(feed_address__startswith=f"http://{domain}/")
+            | Q(feed_address__startswith=f"https://www.{domain}/")
+            | Q(feed_address__startswith=f"http://www.{domain}/")
+            | Q(feed_address__in=exact_roots)
         )
         .order_by("-active_subscribers", "-num_subscribers")[:10]
     )
     for cand in candidates:
-        cand_link_domain = extract_domain(cand.feed_link)
-        cand_addr_domain = extract_domain(cand.feed_address)
-        if cand_link_domain == domain or cand_addr_domain == domain:
+        if extract_domain(cand.feed_address) == domain:
+            if domain_cache is not None:
+                domain_cache[domain] = cand
+            if r_stats:
+                try:
+                    r_stats.setex(cache_key, DOMAIN_FEED_CACHE_TTL, str(cand.pk))
+                except Exception:
+                    pass
             return cand
 
     if not create_fallback:
+        if domain_cache is not None:
+            domain_cache[domain] = None
         return None
 
-    # 3. Lightweight non-polled timeless:<domain> Feed record (same pattern as daily-briefing:<uid>)
+    # 4. Lightweight non-polled timeless:<domain> Feed record (same pattern as daily-briefing:<uid>)
     timeless_address = f"timeless:{domain}"
     feed = Feed.objects.filter(feed_address=timeless_address).first()
-    if feed:
-        return feed
-
-    feed = Feed.objects.create(
-        feed_address=timeless_address,
-        feed_link=f"https://{domain}",
-        feed_title=(site_name or domain)[:255],
-        active=False,
-        num_subscribers=0,
-        active_subscribers=0,
-    )
+    if not feed:
+        feed = Feed.objects.create(
+            feed_address=timeless_address,
+            feed_link=f"https://{domain}",
+            feed_title=(site_name or domain)[:255],
+            active=False,
+            num_subscribers=0,
+            active_subscribers=0,
+        )
+    if domain_cache is not None:
+        domain_cache[domain] = feed
+    if r_stats:
+        try:
+            r_stats.setex(cache_key, DOMAIN_FEED_CACHE_TTL, str(feed.pk))
+        except Exception:
+            pass
     return feed
 
 
@@ -307,7 +375,7 @@ class MTimelessStory(mongo.Document):
         from apps.rss_feeds.models import MStory
 
         story_guid = self.story_guid or self.story_permalink
-        return MStory(
+        story = MStory(
             story_feed_id=self.story_feed_id,
             story_date=self.story_date or self.created_at or datetime.datetime.utcnow(),
             story_title=self.story_title,
@@ -320,6 +388,10 @@ class MTimelessStory(mongo.Document):
             story_tags=list(self.story_tags or []),
             image_urls=list(self.image_urls or []),
         )
+        # apps/timeless/models.py: Mark synthetic projection so MStory.save() and fetch_original_text()
+        # never persist it into the polled feed's Mongo stories collection.
+        story._timeless_projection = True
+        return story
 
     def to_ranker_dict(self):
         """Lightweight metadata dict consumed by apps/timeless/ranker.py and web pool reranking."""
@@ -376,8 +448,27 @@ class MTimelessStory(mongo.Document):
         return story
 
     @classmethod
-    def get_theme_counts(cls):
-        """Return sidebar theme and format shortcut counts for active stories."""
+    def invalidate_theme_counts_cache(cls):
+        """Clear cached sidebar theme & format counts after corpus ingestion or tagging."""
+        try:
+            r = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL)
+            r.delete(THEME_COUNTS_CACHE_KEY)
+        except Exception:
+            pass
+
+    @classmethod
+    def get_theme_counts(cls, force_refresh=False):
+        """Return sidebar theme and format shortcut counts for active stories (cached in Redis)."""
+        r = None
+        if not force_refresh:
+            try:
+                r = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL)
+                cached = r.get(THEME_COUNTS_CACHE_KEY)
+                if cached:
+                    return json.loads(cached.decode("utf-8") if isinstance(cached, bytes) else cached)
+            except Exception:
+                r = None
+
         theme_counts = {}
         pipeline = [
             {"$match": {"is_active": True}},
@@ -416,7 +507,13 @@ class MTimelessStory(mongo.Document):
                 }
             )
 
-        return {"total": total, "themes": themes_out, "formats": formats_out}
+        payload = {"total": total, "themes": themes_out, "formats": formats_out}
+        try:
+            r = r or redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL)
+            r.setex(THEME_COUNTS_CACHE_KEY, THEME_COUNTS_CACHE_TTL, json.dumps(payload))
+        except Exception:
+            pass
+        return payload
 
     @classmethod
     def format_shortcut_mongo_filter(cls, slug):
@@ -438,26 +535,35 @@ class MTimelessStory(mongo.Document):
         cls, offset=0, limit=12, order="newest", read_filter="unread", user_id=None
     ):
         """Fetcher matching RTrendingStory's signature for apps/briefing/scoring.py."""
-        import redis
-        from django.conf import settings
-
-        read_hashes = set()
-        if read_filter == "unread" and user_id:
-            r2 = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
-            raw = r2.smembers(f"RS:{user_id}")
-            read_hashes = {m.decode("utf-8") if isinstance(m, bytes) else m for m in raw}
-
-        query = cls.objects(is_active=True).order_by("-saves_count", "-evergreen_score").only("story_hash")
+        batch_size = max((offset + limit) * 4, 64)
         hashes = []
         skipped = 0
-        for story in query.limit((offset + limit) * 4):
-            if read_filter == "unread" and story.story_hash in read_hashes:
-                continue
-            if skipped < offset:
-                skipped += 1
-                continue
-            hashes.append(story.story_hash)
-            if len(hashes) >= limit:
+        cursor_skip = 0
+        max_batches = 6
+
+        for _ in range(max_batches):
+            batch = [
+                story.story_hash
+                for story in cls.objects(is_active=True)
+                .order_by("-saves_count", "-evergreen_score")
+                .only("story_hash")
+                .skip(cursor_skip)
+                .limit(batch_size)
+            ]
+            if not batch:
+                break
+            cursor_skip += len(batch)
+            filtered = (
+                filter_unread_story_hashes(user_id, batch) if (read_filter == "unread" and user_id) else batch
+            )
+            for story_hash in filtered:
+                if skipped < offset:
+                    skipped += 1
+                    continue
+                hashes.append(story_hash)
+                if len(hashes) >= limit:
+                    return hashes
+            if len(batch) < batch_size:
                 break
         return hashes
 

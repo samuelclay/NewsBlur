@@ -148,6 +148,7 @@ def upsert_timeless_candidate(
     site_name=None,
     story_date=None,
     existing_mstory=None,
+    domain_cache=None,
 ):
     """Create or merge an MTimelessStory candidate deduplicated by canonical URL."""
     canon_url = canonicalize_url(url)
@@ -187,7 +188,7 @@ def upsert_timeless_candidate(
         feed = Feed.objects.filter(pk=feed_id).only("pk", "feed_title").first()
         resolved_site_name = site_name or (feed.feed_title if feed else domain)
     else:
-        feed = resolve_feed_for_domain(domain, site_name=site_name)
+        feed = resolve_feed_for_domain(domain, site_name=site_name, domain_cache=domain_cache)
         if not feed:
             return None, False
         feed_id = int(feed.pk)
@@ -252,6 +253,7 @@ def sync_flaneur_index(limit=2000, min_words=350, min_saves=0, reset_cursor=Fals
     updated_count = 0
     scanned = 0
     pages = 0
+    domain_cache = {}
 
     while created_count + updated_count < limit:
         params = {"limit": 100}
@@ -285,6 +287,7 @@ def sync_flaneur_index(limit=2000, min_words=350, min_saves=0, reset_cursor=Fals
                 flaneur_saves=saves,
                 words=words,
                 subject_id=item.get("subject"),
+                domain_cache=domain_cache,
             )
             if doc:
                 if created:
@@ -314,6 +317,7 @@ def sync_newsblur_evergreen(limit=500, min_saves=2, min_words=450):
 
     created_count = 0
     updated_count = 0
+    domain_cache = {}
 
     # 1. Pull Good Reads and Long Reads hashes from Redis
     r_stats = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL)
@@ -344,6 +348,7 @@ def sync_newsblur_evergreen(limit=500, min_saves=2, min_words=450):
                 words=wc,
                 story_date=mstory.story_date,
                 existing_mstory=mstory,
+                domain_cache=domain_cache,
             )
             if doc:
                 if created:
@@ -383,6 +388,7 @@ def sync_newsblur_evergreen(limit=500, min_saves=2, min_words=450):
                 newsblur_saves=int(row["saves"]),
                 story_date=row.get("story_date"),
                 existing_mstory=mstory,
+                domain_cache=domain_cache,
             )
             if doc:
                 if created:
@@ -431,6 +437,7 @@ def crawl_outbound_links(limit=500, min_inbound=2, seed_limit=500):
     )
 
     created = 0
+    domain_cache = {}
     for url, inbound_count in ranked[:limit]:
         if MTimelessStory.objects(story_permalink=url).first():
             continue
@@ -438,6 +445,7 @@ def crawl_outbound_links(limit=500, min_inbound=2, seed_limit=500):
             url=url,
             title=link_titles.get(url, extract_domain(url)),
             source="backlink",
+            domain_cache=domain_cache,
         )
         if doc and was_created:
             doc.inbound_links = inbound_count

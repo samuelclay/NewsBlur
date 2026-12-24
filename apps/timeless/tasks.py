@@ -33,6 +33,8 @@ def SyncTimelessCorpus(flaneur_limit=500, newsblur_limit=200, fetch_limit=300, e
             story.save()
             indexed += 1
 
+    MTimelessStory.invalidate_theme_counts_cache()
+
     logging.debug(
         " ---> SyncTimelessCorpus finished: flaneur=%s nb=%s links=%s fetch=%s batch=%s embed=%s indexed=%s"
         % (
@@ -75,6 +77,7 @@ def PollTimelessBatches():
                 story.indexed_at = datetime.datetime.utcnow()
                 story.save()
                 indexed += 1
+        MTimelessStory.invalidate_theme_counts_cache()
     res["indexed"] = indexed
     return res
 

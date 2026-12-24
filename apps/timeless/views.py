@@ -45,6 +45,7 @@ from apps.timeless.models import (
     MTimelessStory,
     MTimelessUserProfile,
     MTimelessValueModel,
+    filter_unread_story_hashes,
 )
 from apps.timeless.ranker import (
     FLOW_VERSION,
@@ -353,46 +354,68 @@ def load_timeless_stories_payload(request, default_sort=None):
     boosted_themes = list(profile.boosted_themes or []) if (profile and is_archive) else []
     custom_interests = list(profile.custom_interests or []) if (profile and is_archive) else []
 
-    read_hashes = set()
-    if read_filter == "unread" and user.is_authenticated:
-        r2 = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
-        raw = r2.smembers(f"RS:{user.pk}")
-        read_hashes = {m.decode("utf-8") if isinstance(m, bytes) else m for m in raw}
-
-    effective_exclude = set(exclude_hashes) | read_hashes
-
-    # Retrieve candidate hashes via Elasticsearch (with MongoDB fallback)
+    # Retrieve candidate hashes via Elasticsearch (with MongoDB fallback).
+    # For read_filter=unread, fetch candidate batches first and filter with targeted Redis
+    # sismember pipeline checks instead of pulling the user's entire RS:{user_id} set.
     query_vector = None
     if use_semantic and query_text:
         query_vector, _ = embed_query_text(query_text)
 
-    pool_limit = max(limit * 6, 96) if effective_sort in ("for_you", "shuffle") else limit + 1
-    query_offset = 0 if effective_sort in ("for_you", "shuffle") else offset
+    effective_exclude = set(exclude_hashes)
+    filter_unread = bool(read_filter == "unread" and user.is_authenticated)
+    target_count = max(limit * 6, 96) if effective_sort in ("for_you", "shuffle") else limit + 1
+    skip_unread = 0 if effective_sort in ("for_you", "shuffle") else offset
 
-    candidate_hashes = SearchTimelessStory.query_hashes(
-        query_text=query_text or None,
-        query_vector=query_vector,
-        theme=theme_slug,
-        format_shortcut=format_slug,
-        tags=tags,
-        reading_time=reading_time,
-        muted_themes=muted_themes,
-        exclude_hashes=effective_exclude,
-        offset=query_offset,
-        limit=pool_limit,
-    )
-    if candidate_hashes is None or not candidate_hashes:
-        candidate_hashes = SearchTimelessStory.mongo_fallback_query(
+    def _fetch_candidate_batch(batch_offset, batch_limit):
+        hashes = SearchTimelessStory.query_hashes(
             query_text=query_text or None,
+            query_vector=query_vector,
             theme=theme_slug,
             format_shortcut=format_slug,
             tags=tags,
             reading_time=reading_time,
             muted_themes=muted_themes,
             exclude_hashes=effective_exclude,
-            offset=query_offset,
-            limit=pool_limit,
+            offset=batch_offset,
+            limit=batch_limit,
         )
+        if hashes is None or (batch_offset == 0 and not hashes):
+            hashes = SearchTimelessStory.mongo_fallback_query(
+                query_text=query_text or None,
+                theme=theme_slug,
+                format_shortcut=format_slug,
+                tags=tags,
+                reading_time=reading_time,
+                muted_themes=muted_themes,
+                exclude_hashes=effective_exclude,
+                offset=batch_offset,
+                limit=batch_limit,
+            )
+        return hashes or []
+
+    if not filter_unread:
+        candidate_hashes = _fetch_candidate_batch(skip_unread, target_count)
+    else:
+        batch_size = max(target_count, limit * 4, 60)
+        candidate_hashes = []
+        skipped = 0
+        raw_offset = 0
+        max_batches = 6
+        for _ in range(max_batches):
+            batch = _fetch_candidate_batch(raw_offset, batch_size)
+            if not batch:
+                break
+            raw_offset += len(batch)
+            unread_batch = filter_unread_story_hashes(user.pk, batch)
+            for h in unread_batch:
+                if skipped < skip_unread:
+                    skipped += 1
+                    continue
+                candidate_hashes.append(h)
+                if len(candidate_hashes) >= target_count:
+                    break
+            if len(candidate_hashes) >= target_count or len(batch) < batch_size:
+                break
 
     stories_by_hash = {
         s.story_hash: s for s in MTimelessStory.objects(story_hash__in=candidate_hashes, is_active=True)
@@ -558,18 +581,23 @@ def save_timeless_feedback(request):
     prev_vote = int((profile.votes or {}).get(story_hash, 0))
     profile.set_vote(story_hash, value)
 
-    # Update global story counters
+    # Update global story counters with exact prev_vote -> value deltas so toggling or
+    # clearing a vote cannot pump dwell_n / dwell_sum for global value model training.
     inc_liked = (1 if value == 1 else 0) - (1 if prev_vote == 1 else 0)
     inc_disliked = (1 if value == -1 else 0) - (1 if prev_vote == -1 else 0)
+    prev_credit = dwell_credit(1.2 if prev_vote == 1 else -1.2) if prev_vote != 0 else 0.0
+    new_credit = dwell_credit(1.2 if value == 1 else -1.2) if value != 0 else 0.0
+    inc_dwell_n = (1 if value != 0 else 0) - (1 if prev_vote != 0 else 0)
+    inc_dwell_sum = round(new_credit - prev_credit, 6)
     update_doc = {}
     if inc_liked:
         update_doc["inc__liked_count"] = inc_liked
     if inc_disliked:
         update_doc["inc__disliked_count"] = inc_disliked
-    if value != 0:
-        credit = dwell_credit(1.2 if value == 1 else -1.2)
-        update_doc["inc__dwell_n"] = 1
-        update_doc["inc__dwell_sum"] = credit
+    if inc_dwell_n:
+        update_doc["inc__dwell_n"] = inc_dwell_n
+    if inc_dwell_sum:
+        update_doc["inc__dwell_sum"] = inc_dwell_sum
     if update_doc:
         MTimelessStory.objects(story_hash=story_hash).update_one(**update_doc)
 
@@ -674,11 +702,22 @@ def record_timeless_telemetry(request):
     profile.updated_at = datetime.datetime.utcnow()
     profile.save()
 
-    MTimelessStory.objects(story_hash=story_hash).update_one(
-        inc__shown_count=1,
-        inc__dwell_n=1,
-        inc__dwell_sum=credit,
-    )
+    # Count at most one global ranking observation per user per story per 24h so repeated
+    # telemetry POSTs cannot skew FitTimelessValueModel for other readers.
+    should_count_global = True
+    try:
+        r_stats = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL)
+        dedupe_key = f"tl:telem:{user.pk}:{story_hash}"
+        should_count_global = bool(r_stats.set(dedupe_key, "1", nx=True, ex=86400))
+    except Exception:
+        should_count_global = False
+
+    if should_count_global:
+        MTimelessStory.objects(story_hash=story_hash).update_one(
+            inc__shown_count=1,
+            inc__dwell_n=1,
+            inc__dwell_sum=credit,
+        )
 
     return {
         "code": 1,

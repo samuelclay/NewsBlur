@@ -4418,6 +4418,10 @@ class MStory(mongo.Document):
             setattr(self, field_name, zlib.compress(smart_bytes(truncated)))
 
     def save(self, *args, **kwargs):
+        if getattr(self, "_timeless_projection", False):
+            # apps/rss_feeds/models.py: MTimelessStory.as_mstory() projections must never
+            # be persisted into the real stories collection or synced into feed Redis sets.
+            return self
         story_title_max = MStory._fields["story_title"].max_length
         story_content_type_max = MStory._fields["story_content_type"].max_length
         self.story_hash = self.feed_guid_hash
@@ -5155,6 +5159,10 @@ class MStory(mongo.Document):
                 # write this copy's empty original_text_z over a concurrent request's
                 # successful refetch, so leave the stored document alone.
                 logging.user(request, "~FRConsent wall refetch failed, leaving the stored story untouched")
+                return original_text
+            if getattr(self, "_timeless_projection", False):
+                # apps/rss_feeds/models.py: Never insert a Timeless Reads projection into
+                # the polled feed's MStory collection when Text view fetches original text.
                 return original_text
             try:
                 self.save()

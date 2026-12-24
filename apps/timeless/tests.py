@@ -51,6 +51,8 @@ class TimelessTestBase(TestCase):
         MTimelessUserProfile.objects.delete()
         MTimelessBatchJob.objects.delete()
         MTimelessValueModel.objects.delete()
+        MTimelessStory.invalidate_theme_counts_cache()
+        self._clear_timeless_redis_cache()
         self.user = User.objects.create_user(
             username="timeless_free", email="free@example.com", password="pw"
         )
@@ -68,11 +70,23 @@ class TimelessTestBase(TestCase):
             num_subscribers=42,
         )
 
+    def _clear_timeless_redis_cache(self):
+        import redis
+        from django.conf import settings
+
+        r_stats = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL)
+        for pattern in ("tl:domain_feed:v1:*", "tl:telem:*", "tl:theme_counts:*"):
+            keys = r_stats.keys(pattern)
+            if keys:
+                r_stats.delete(*keys)
+
     def tearDown(self):
         MTimelessStory.objects.delete()
         MTimelessUserProfile.objects.delete()
         MTimelessBatchJob.objects.delete()
         MTimelessValueModel.objects.delete()
+        MTimelessStory.invalidate_theme_counts_cache()
+        self._clear_timeless_redis_cache()
 
     def make_story(
         self,
@@ -900,3 +914,175 @@ class Test_TimelessDateExtraction(TestCase):
         self.assertEqual(
             (stuck_wb.story_date.year, stuck_wb.story_date.month, stuck_wb.story_date.day), (2015, 7, 4)
         )
+
+
+class Test_TimelessReviewGuards(TimelessTestBase):
+    def test_original_text_view_does_not_persist_timeless_projection_into_mstory(self):
+        story = self.make_story("text-view-essay", title="Text View Essay")
+        self.assertEqual(MStory.objects(story_hash=story.story_hash).count(), 0)
+
+        # Direct save on the find_story projection must be a no-op
+        found, _ = MStory.find_story(story_hash=story.story_hash)
+        self.assertTrue(getattr(found, "_timeless_projection", False))
+        found.save()
+        self.assertEqual(MStory.objects(story_hash=story.story_hash).count(), 0)
+
+        # Opening Text view via /rss_feeds/original_text must return fetched HTML without inserting MStory
+        client = Client()
+        client.force_login(self.user)
+        fetched_html = "<article><p>" + ("Full readable essay body text. " * 20) + "</p></article>"
+        with patch(
+            "apps.rss_feeds.text_importer.TextImporter.fetch",
+            return_value={"content": fetched_html, "image": None},
+        ):
+            resp = client.get("/rss_feeds/original_text", {"story_hash": story.story_hash})
+        self.assertEqual(resp.status_code, 200)
+        payload = json.loads(resp.content)
+        self.assertFalse(payload["failed"])
+        self.assertIn("Full readable essay body text.", payload["original_text"])
+        self.assertEqual(MStory.objects(story_hash=story.story_hash).count(), 0)
+
+    def test_embed_query_text_uses_tight_openai_timeout_and_no_retries(self):
+        import redis
+        from django.conf import settings
+
+        from apps.timeless.enrich import LABEL_EMBED_CACHE_PREFIX, embed_query_text
+
+        query = "tight timeout query test"
+        r = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL)
+        r.delete(f"{LABEL_EMBED_CACHE_PREFIX}v1:{query}")
+
+        mock_client = MagicMock()
+        mock_client.embeddings.create.return_value = SimpleNamespace(
+            data=[SimpleNamespace(embedding=[0.1] * 1536)]
+        )
+        with (
+            patch.object(settings, "OPENAI_API_KEY", "test-key"),
+            patch("apps.timeless.enrich.OpenAI", return_value=mock_client) as mock_openai,
+        ):
+            vec, taste_z = embed_query_text(query)
+
+        mock_openai.assert_called_once_with(api_key="test-key", timeout=5, max_retries=0)
+        self.assertEqual(len(vec), 256)
+        self.assertTrue(bool(taste_z))
+        r.delete(f"{LABEL_EMBED_CACHE_PREFIX}v1:{query}")
+
+    def test_feedback_toggle_and_repeated_telemetry_cannot_inflate_global_dwell(self):
+        story = self.make_story("anti-skew-essay", title="Anti Skew Essay")
+        client = Client()
+        client.force_login(self.user)
+
+        # Toggle +1 -> 0 -> +1 -> -1 -> 0 and confirm zero net dwell inflation
+        for val in (1, 0, 1, -1, 0):
+            resp = client.post(
+                reverse("timeless-feedback"),
+                {"story_hash": story.story_hash, "value": val},
+            )
+            self.assertEqual(resp.status_code, 200)
+
+        story.reload()
+        self.assertEqual(story.liked_count, 0)
+        self.assertEqual(story.disliked_count, 0)
+        self.assertEqual(story.dwell_n, 0)
+        self.assertAlmostEqual(story.dwell_sum, 0.0, places=4)
+
+        # Re-applying +1 counts once; sending +1 again is idempotent
+        client.post(reverse("timeless-feedback"), {"story_hash": story.story_hash, "value": 1})
+        client.post(reverse("timeless-feedback"), {"story_hash": story.story_hash, "value": 1})
+        story.reload()
+        self.assertEqual(story.liked_count, 1)
+        self.assertEqual(story.dwell_n, 1)
+        credit_after_vote = story.dwell_sum
+
+        # Posting telemetry twice in the same day only increments global counters once
+        telem_payload = {
+            "story_hash": story.story_hash,
+            "dwell_ms": 90000,
+            "read_ms": 90000,
+            "depth": 0.9,
+            "opened": "true",
+        }
+        client.post(reverse("timeless-telemetry"), telem_payload)
+        client.post(reverse("timeless-telemetry"), telem_payload)
+        story.reload()
+        self.assertEqual(story.shown_count, 1)
+        self.assertEqual(story.dwell_n, 2)
+        self.assertGreater(story.dwell_sum, credit_after_vote)
+
+    def test_theme_counts_are_cached_in_redis_and_invalidated(self):
+        self.make_story("cached-theme-1", theme="computing")
+        first = MTimelessStory.get_theme_counts()
+        self.assertEqual(first["total"], 1)
+
+        # Second call must serve from Redis without hitting MongoDB aggregation
+        with patch.object(MTimelessStory, "_get_collection", side_effect=AssertionError("cache miss")):
+            second = MTimelessStory.get_theme_counts()
+        self.assertEqual(second["total"], 1)
+
+        # After invalidation, new stories appear
+        self.make_story("cached-theme-2", theme="design")
+        MTimelessStory.invalidate_theme_counts_cache()
+        refreshed = MTimelessStory.get_theme_counts()
+        self.assertEqual(refreshed["total"], 2)
+
+    def test_unread_filter_uses_targeted_sismember_without_smembers(self):
+        import redis
+        from django.conf import settings
+
+        s1 = self.make_story("unread-essay-1", title="Read Essay", saves=50)
+        s2 = self.make_story("unread-essay-2", title="Unread Essay A", saves=40)
+        s3 = self.make_story("unread-essay-3", title="Unread Essay B", saves=30)
+
+        r2 = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+        read_key = f"RS:{self.user.pk}"
+        r2.delete(read_key)
+        r2.sadd(read_key, s1.story_hash)
+        orig_smembers = redis.Redis.smembers
+
+        def guarded_smembers(redis_self, name):
+            if name == read_key:
+                raise AssertionError(f"must not call SMEMBERS on {read_key}")
+            return orig_smembers(redis_self, name)
+
+        try:
+            client = Client()
+            client.force_login(self.user)
+            with (
+                patch("redis.Redis.smembers", new=guarded_smembers),
+                patch("apps.timeless.views.SearchTimelessStory.query_hashes", return_value=None),
+            ):
+                resp = client.get(
+                    reverse("timeless-stories"),
+                    {"sort": "top", "read_filter": "unread", "limit": 10},
+                )
+                briefing_hashes = MTimelessStory.get_briefing_story_hashes(
+                    offset=0, limit=10, read_filter="unread", user_id=self.user.pk
+                )
+            self.assertEqual(resp.status_code, 200)
+            returned_hashes = [s["story_hash"] for s in json.loads(resp.content)["stories"]]
+            self.assertNotIn(s1.story_hash, returned_hashes)
+            self.assertEqual(returned_hashes, [s2.story_hash, s3.story_hash])
+            self.assertNotIn(s1.story_hash, briefing_hashes)
+            self.assertEqual(briefing_hashes, [s2.story_hash, s3.story_hash])
+        finally:
+            r2.delete(read_key)
+
+    def test_resolve_feed_for_domain_uses_indexed_lookup_and_caches(self):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        from apps.timeless.models import resolve_feed_for_domain
+
+        domain_cache = {}
+        with CaptureQueriesContext(connection) as first_queries:
+            resolved = resolve_feed_for_domain("exampleessay.org", domain_cache=domain_cache)
+        self.assertEqual(resolved.pk, self.feed.pk)
+        for q in first_queries:
+            self.assertNotIn("ILIKE '%://", q["sql"].upper())
+            self.assertNotIn("UPPER(", q["sql"].upper())
+
+        # Second call with same domain_cache hits memory with zero SQL queries
+        with CaptureQueriesContext(connection) as second_queries:
+            resolved_again = resolve_feed_for_domain("exampleessay.org", domain_cache=domain_cache)
+        self.assertEqual(resolved_again.pk, self.feed.pk)
+        self.assertEqual(len(second_queries), 0)
