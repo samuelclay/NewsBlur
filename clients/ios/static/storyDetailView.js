@@ -924,7 +924,7 @@ function newsblurAnimateStoryEntrance(reduceMotion) {
         newsblurMotionMutationObserver.observe(document.body, { childList: true, subtree: true,
             attributes: true, attributeFilter: ['class', 'style'] });
     }
-    var elements = document.querySelectorAll('.NB-story-title, .NB-story-date, #NB-story-author, #NB-story, ' +
+    var elements = document.querySelectorAll('.NB-story-title, .NB-story-date, #NB-story-author, #NB-timeless-story-bar, #NB-story, ' +
         '.NB-share-button, .NB-story-shares, .NB-story-comment, .NB-story-comment-reply, ' +
         '.NB-story-comments-friends-header, .NB-story-comments-public-header, ' +
         '.NB-story-cluster-detail-header, .NB-story-cluster-detail-item');

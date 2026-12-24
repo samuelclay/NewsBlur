@@ -279,17 +279,20 @@ test('article entrance includes every visible header metadata item exactly once'
     const classes = ['NB-feed-story-header-feed', 'NB-feed-story-title-container',
         'NB-feed-story-show-changes', 'NB-feed-story-date', 'NB-feed-story-author-wrapper',
         'NB-feed-story-tags', 'NB-feed-story-url-match', 'NB-feed-story-ai-classifiers',
-        'NB-feed-story-starred-date', 'NB-feed-story-content'];
+        'NB-feed-story-starred-date', 'NB-timeless-story-bar', 'NB-feed-story-content'];
     const nodes = classes.map((name, index) => {
         const row = h.record(name + index);
         row.el.className = name;
         h.visible(row, index * 40);
         return row.el;
     });
-    const children = ['NB-feed-story-tags', 'NB-feed-story-ai-classifiers'].flatMap((group_class, group_index) => {
+    const children = [
+        ['NB-feed-story-tags', ['NB-middot', 'NB-feed-story-tag', 'NB-feed-story-tag']],
+        ['NB-feed-story-ai-classifiers', ['NB-middot', 'NB-feed-story-ai-classifier', 'NB-feed-story-ai-classifier']],
+        ['NB-timeless-story-bar', ['NB-timeless-seam-top', 'NB-timeless-story-controls', 'NB-timeless-story-topic']]
+    ].flatMap(([group_class, child_classes]) => {
         const parent = nodes.find(node => node.className === group_class);
-        const child_class = group_index === 0 ? 'NB-feed-story-tag' : 'NB-feed-story-ai-classifier';
-        return ['NB-middot', child_class, child_class].map((name, index) => {
+        return child_classes.map((name, index) => {
             const child = h.record(group_class + index);
             child.el.className = name;
             h.visible(child, parent.bounds.top);
