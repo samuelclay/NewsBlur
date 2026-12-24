@@ -876,7 +876,11 @@ def hydrate_feed_metadata(
                 and resp.content
                 and "html" in (resp.headers.get("Content-Type") or "html").lower()
             ):
-                home_html = smart_str(resp.content, encoding=resp.encoding or "utf-8", errors="replace")
+                home_html = _decode_html_bytes(
+                    resp.content,
+                    encoding=resp.encoding,
+                    content_type=resp.headers.get("Content-Type") or "",
+                )
                 home_soup = BeautifulSoup(home_html, "lxml")
                 final_base = resp.url or base_url
                 rss_url, rss_title = _extract_rss_url_and_title(home_soup, final_base)
@@ -1051,9 +1055,42 @@ def hydrate_feeds_for_timeless_stories(limit=1000, workers=16, force=False, time
     return dict(counts)
 
 
-def extract_readable_article(url, html_bytes, encoding=None):
+def _decode_html_bytes(html_bytes, encoding=None, content_type=""):
+    """Decode fetched HTML bytes without falling into requests' RFC-2616 ISO-8859-1 mojibake trap."""
+    if isinstance(html_bytes, str):
+        return html_bytes
+    if not html_bytes:
+        return ""
+
+    ct_low = (content_type or "").lower()
+    has_explicit_charset = "charset=" in ct_low
+    enc = (encoding or "").strip()
+
+    if not has_explicit_charset and (not enc or enc.lower() in ("iso-8859-1", "latin-1", "latin1")):
+        head = html_bytes[:4096]
+        meta_match = re.search(
+            rb"<meta[^>]+charset\s*=\s*['\"]?\s*([a-zA-Z0-9._-]+)",
+            head,
+            flags=re.IGNORECASE,
+        )
+        if meta_match:
+            meta_enc = meta_match.group(1).decode("ascii", errors="ignore").strip()
+            if meta_enc:
+                try:
+                    return html_bytes.decode(meta_enc)
+                except (LookupError, UnicodeDecodeError):
+                    pass
+        try:
+            return html_bytes.decode("utf-8")
+        except UnicodeDecodeError:
+            pass
+
+    return smart_str(html_bytes, encoding=enc or "utf-8", errors="replace")
+
+
+def extract_readable_article(url, html_bytes, encoding=None, content_type=""):
     """Extract clean article HTML, title, author, site name, RSS link, favicons, and images."""
-    decoded = smart_str(html_bytes, encoding=encoding or "utf-8", errors="replace")
+    decoded = _decode_html_bytes(html_bytes, encoding=encoding, content_type=content_type)
     soup = BeautifulSoup(decoded, "lxml")
     domain = extract_domain(url)
 
@@ -1214,7 +1251,12 @@ def fetch_story_content(story, timeout=15):
         return "non_article"
 
     try:
-        extracted = extract_readable_article(resp.url or url, resp.content, encoding=resp.encoding)
+        extracted = extract_readable_article(
+            resp.url or url,
+            resp.content,
+            encoding=resp.encoding,
+            content_type=resp.headers.get("Content-Type") or "",
+        )
     except (Unparseable, ValueError, TypeError):
         story.fetch_status = "non_article"
         story.is_active = False
@@ -1257,7 +1299,11 @@ def fetch_story_content(story, timeout=15):
     try:
         feed = Feed.objects.filter(pk=story.story_feed_id).first()
         if feed and (_feed_needs_title(feed, story.site_domain) or not feed.favicon_color):
-            page_html = smart_str(resp.content, encoding=resp.encoding or "utf-8", errors="replace")
+            page_html = _decode_html_bytes(
+                resp.content,
+                encoding=resp.encoding,
+                content_type=resp.headers.get("Content-Type") or "",
+            )
             hydrate_feed_metadata(
                 feed,
                 domain=story.site_domain,

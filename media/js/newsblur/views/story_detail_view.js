@@ -454,7 +454,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
                             </span>\
                         </div>\
                     <% } %>\
-                    <% if (story.get("story_tags", []).length) { %>\
+                    <% if (!story.get("timeless") && story.get("story_tags", []).length) { %>\
                         <div class="NB-feed-story-tags">\
                             <span class="NB-middot">&middot;</span>\
                             <% _.each(story.get("story_tags"), function(tag) { %>\
@@ -850,6 +850,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
     render_timeless_bar: function () {
         this.$('.NB-timeless-story-bar').remove();
         var tl = this.model.get('timeless');
+        this.$el.toggleClass('NB-feed-story-timeless', !!tl);
         if (!tl) return;
 
         var profile = (NEWSBLUR.assets.timeless_meta && NEWSBLUR.assets.timeless_meta.profile) || {};
@@ -857,83 +858,109 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         var muted_lower = _.map(profile.muted_themes || [], function (s) { return String(s).toLowerCase(); });
         var vote = parseInt(tl.vote || this.model.get('recommendation_feedback') || 0, 10);
 
+        // story_detail_view.js: Variant 7 full-width seam band (compass + upright summary + right-aligned facts)
+        // paired with Variant 3 compact thumbs More/Less + native NewsBlur solid classifier tags.
         var facts = [];
+        if (tl.theme_name) facts.push(tl.theme_name);
         if (tl.reading_minutes) facts.push(tl.reading_minutes + ' ' + gettext('min read'));
         if (tl.saves_count) facts.push(Inflector.commas(tl.saves_count) + ' ' + (tl.saves_count === 1 ? gettext('save') : gettext('saves')));
-        if (tl.theme_name) facts.push(tl.theme_name);
 
-        var topic_labels = _.uniq(_.compact((tl.subtopics || []).concat(tl.style_tags || []))).slice(0, 5);
+        var seen_topics = {};
+        var topic_labels = [];
+        _.each((tl.subtopics || []).concat(tl.style_tags || []), function (raw) {
+            if (!raw) return;
+            var label = String(raw).trim();
+            var key = label.toLowerCase();
+            if (!label || seen_topics[key] || topic_labels.length >= 5) return;
+            seen_topics[key] = true;
+            topic_labels.push(label);
+        });
+
         var feedback_cls = 'NB-timeless-feedback';
-        if (vote === 1) feedback_cls += ' NB-feedback-confirmed NB-feedback-more';
-        else if (vote === -1) feedback_cls += ' NB-feedback-confirmed NB-feedback-less';
-        if (this._timeless_celebrate) feedback_cls += ' NB-feedback-celebrate';
+        if (vote === 1) feedback_cls += ' NB-feedback-more';
+        else if (vote === -1) feedback_cls += ' NB-feedback-less';
 
-        var $bar = $.make('div', { className: 'NB-timeless-story-bar' }, [
-            tl.hook ? $.make('p', { className: 'NB-timeless-story-hook' }, tl.hook) : null,
-            facts.length ? $.make('div', { className: 'NB-timeless-story-facts' }, facts.join(' · ')) : null,
-            $.make('div', { className: 'NB-timeless-story-controls' }, [
-                NEWSBLUR.Globals.is_authenticated ? $.make('div', {
-                    className: feedback_cls,
-                    role: 'group',
-                    'aria-label': gettext('Train Timeless Reads')
+        var $top = (tl.hook || facts.length) ? $.make('div', { className: 'NB-timeless-seam-top' }, [
+            tl.hook ? $.make('div', { className: 'NB-timeless-seam-desc' }, [
+                $.make('span', { className: 'NB-timeless-ico NB-timeless-ico-compass', 'aria-hidden': 'true' }),
+                $.make('span', { className: 'NB-timeless-story-hook', dir: 'auto' }, tl.hook)
+            ]) : null,
+            facts.length ? $.make('div', { className: 'NB-timeless-story-facts' }, facts.join(' · ')) : null
+        ]) : null;
+
+        var $controls = $.make('div', { className: 'NB-timeless-story-controls' }, [
+            NEWSBLUR.Globals.is_authenticated ? $.make('div', {
+                className: feedback_cls,
+                role: 'group',
+                'aria-label': gettext('Train Timeless Reads')
+            }, [
+                $.make('button', {
+                    type: 'button',
+                    className: 'NB-timeless-feedback-vote' + (vote === 1 ? ' NB-active' : ''),
+                    'data-value': '1',
+                    'aria-pressed': vote === 1 ? 'true' : 'false'
                 }, [
-                    $.make('button', {
+                    $.make('span', { className: 'NB-timeless-ico NB-timeless-ico-up', 'aria-hidden': 'true' }),
+                    $.make('span', {}, gettext('More like this'))
+                ]),
+                $.make('button', {
+                    type: 'button',
+                    className: 'NB-timeless-feedback-vote' + (vote === -1 ? ' NB-active' : ''),
+                    'data-value': '-1',
+                    'aria-pressed': vote === -1 ? 'true' : 'false'
+                }, [
+                    $.make('span', { className: 'NB-timeless-ico NB-timeless-ico-down', 'aria-hidden': 'true' }),
+                    $.make('span', {}, gettext('Less like this'))
+                ])
+            ]) : null,
+            topic_labels.length ? $.make('div', { className: 'NB-timeless-story-topics' },
+                _.map(topic_labels, function (label) {
+                    var lower = label.toLowerCase();
+                    var is_boosted = _.contains(boosted_lower, lower);
+                    var is_muted = _.contains(muted_lower, lower);
+                    var state = is_boosted ? 'up' : (is_muted ? 'down' : 'neutral');
+                    var cls = 'NB-timeless-story-topic' + (is_boosted ? ' NB-boosted' : '') + (is_muted ? ' NB-muted' : '');
+                    var ico_cls = 'NB-timeless-ico NB-timeless-topic-ico ' + (is_muted ? 'NB-timeless-ico-down' : 'NB-timeless-ico-up');
+                    var tooltip = is_boosted
+                        ? gettext('Boosted — click to mute this topic')
+                        : (is_muted ? gettext('Muted — click to clear') : gettext('Click to boost this topic'));
+                    return $.make('button', {
                         type: 'button',
-                        className: 'NB-timeless-feedback-vote' + (vote === 1 ? ' NB-active' : ''),
-                        'data-value': '1',
-                        'aria-pressed': vote === 1 ? 'true' : 'false'
+                        className: cls,
+                        'data-label': label,
+                        'data-state': state,
+                        'aria-pressed': state === 'neutral' ? 'false' : 'true',
+                        title: tooltip
                     }, [
-                        $.make('span', { className: 'NB-timeless-feedback-symbol', 'aria-hidden': 'true' }, '✦'),
-                        $.make('span', {}, gettext('More like this'))
-                    ]),
-                    $.make('button', {
-                        type: 'button',
-                        className: 'NB-timeless-feedback-vote' + (vote === -1 ? ' NB-active' : ''),
-                        'data-value': '-1',
-                        'aria-pressed': vote === -1 ? 'true' : 'false'
-                    }, [
-                        $.make('span', { className: 'NB-timeless-feedback-symbol', 'aria-hidden': 'true' }, '−'),
-                        $.make('span', {}, gettext('Less like this'))
-                    ]),
-                    $.make('span', { className: 'NB-timeless-feedback-sparkles', 'aria-hidden': 'true' }, [
-                        $.make('i', {}, '✦'), $.make('i', {}, '·'), $.make('i', {}, '✧'), $.make('i', {}, '·'), $.make('i', {}, '✦')
-                    ])
-                ]) : null,
-                topic_labels.length ? $.make('div', { className: 'NB-timeless-story-topics' },
-                    _.map(topic_labels, function (label) {
-                        var lower = String(label).toLowerCase();
-                        var is_boosted = _.contains(boosted_lower, lower);
-                        var is_muted = _.contains(muted_lower, lower);
-                        var cls = 'NB-timeless-story-topic' + (is_boosted ? ' NB-boosted' : '') + (is_muted ? ' NB-muted' : '');
-                        var prefix = is_boosted ? '✓ ' : (is_muted ? '− ' : '+ ');
-                        return $.make('button', {
-                            type: 'button',
-                            className: cls,
-                            'data-label': label,
-                            title: is_boosted ? gettext('Click to mute or clear') : gettext('Boost this topic')
-                        }, prefix + label);
-                    })
-                ) : null
-            ])
+                        $.make('span', { dir: 'auto' }, label),
+                        $.make('span', { className: ico_cls, 'aria-hidden': 'true' })
+                    ]);
+                })
+            ) : null
         ]);
 
-        this.$('.NB-feed-story-header-info').append($bar);
+        var $bar = $.make('div', { className: 'NB-timeless-story-bar' }, [$top, $controls]);
+        var $header = this.$('.NB-feed-story-header');
+        if ($header.length) {
+            $header.after($bar);
+        } else {
+            this.$('.NB-feed-story-header-info').append($bar);
+        }
     },
 
     save_timeless_feedback: function (e) {
         e.preventDefault();
         e.stopPropagation();
-        var self = this;
         var $btn = $(e.currentTarget);
         var clicked = parseInt($btn.attr('data-value'), 10);
-        var tl = this.model.get('timeless') || {};
+        var tl = _.clone(this.model.get('timeless') || {});
         var current = parseInt(tl.vote || 0, 10);
         var next = (current === clicked) ? 0 : clicked;
 
-        this._timeless_celebrate = !!next;
-        NEWSBLUR.assets.save_timeless_feedback(this.model.get('story_hash'), next, function () {
-            setTimeout(function () { self._timeless_celebrate = false; }, 900);
-        });
+        // Optimistic update so thumbs toggle feels instant before the network round-trip finishes
+        tl.vote = next;
+        this.model.set({ timeless: tl, recommendation_feedback: next });
+        NEWSBLUR.assets.save_timeless_feedback(this.model.get('story_hash'), next);
     },
 
     toggle_timeless_story_topic: function (e) {
@@ -946,22 +973,61 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
             return;
         }
         var self = this;
-        var profile = (NEWSBLUR.assets.timeless_meta && NEWSBLUR.assets.timeless_meta.profile) || {};
+        var profile = _.clone((NEWSBLUR.assets.timeless_meta && NEWSBLUR.assets.timeless_meta.profile) || {});
         var lower = String(label).toLowerCase();
-        var is_boosted = _.any(profile.boosted_themes || [], function (s) { return String(s).toLowerCase() === lower; });
-        var is_muted = _.any(profile.muted_themes || [], function (s) { return String(s).toLowerCase() === lower; });
-        // Cycle: neutral -> boost -> mute -> clear
-        var params = is_boosted
-            ? { label: label, mode: 'mute', action: 'toggle' }
-            : (is_muted ? { label: label, mode: 'mute', action: 'remove' } : { label: label, mode: 'boost', action: 'toggle' });
+        var boosted_themes = _.clone(profile.boosted_themes || []);
+        var muted_themes = _.clone(profile.muted_themes || []);
+        var custom_interests = _.clone(profile.custom_interests || []);
+        var is_boosted = _.any(boosted_themes.concat(custom_interests), function (s) { return String(s).toLowerCase() === lower; });
+        var is_muted = _.any(muted_themes, function (s) { return String(s).toLowerCase() === lower; });
 
+        var strip_ci = function (arr) {
+            return _.reject(arr, function (s) { return String(s).toLowerCase() === lower; });
+        };
+
+        // Cycle: neutral -> boost -> mute -> clear (optimistic update for instant click feel)
+        var params;
+        if (is_boosted) {
+            params = { label: label, mode: 'mute', action: 'toggle' };
+            boosted_themes = strip_ci(boosted_themes);
+            custom_interests = strip_ci(custom_interests);
+            muted_themes = strip_ci(muted_themes).concat([label]);
+        } else if (is_muted) {
+            params = { label: label, mode: 'mute', action: 'remove' };
+            muted_themes = strip_ci(muted_themes);
+        } else {
+            params = { label: label, mode: 'boost', action: 'toggle' };
+            muted_themes = strip_ci(muted_themes);
+            boosted_themes = strip_ci(boosted_themes).concat([label]);
+        }
+
+        var apply_profile = function (next_profile) {
+            NEWSBLUR.assets.timeless_meta = _.extend({}, NEWSBLUR.assets.timeless_meta, { profile: next_profile });
+            self.render_timeless_bar();
+            if (NEWSBLUR.assets.stories) {
+                NEWSBLUR.assets.stories.each(function (story) {
+                    if (story !== self.model && story.get('timeless') && story.story_view && story.story_view.render_timeless_bar) {
+                        story.story_view.render_timeless_bar();
+                    }
+                });
+            }
+            if (NEWSBLUR.app.story_titles && NEWSBLUR.app.story_titles.timeless_filter_view) {
+                NEWSBLUR.app.story_titles.timeless_filter_view.render();
+            }
+        };
+
+        apply_profile(_.extend({}, profile, {
+            boosted_themes: boosted_themes,
+            muted_themes: muted_themes,
+            custom_interests: custom_interests
+        }));
+
+        var seq = (NEWSBLUR.assets._timeless_topic_seq || 0) + 1;
+        NEWSBLUR.assets._timeless_topic_seq = seq;
         NEWSBLUR.assets.update_timeless_interests(params, function (data) {
-            if (data && data.profile && NEWSBLUR.assets.timeless_meta) {
-                NEWSBLUR.assets.timeless_meta.profile = data.profile;
-                self.render_timeless_bar();
-                if (NEWSBLUR.app.story_titles && NEWSBLUR.app.story_titles.timeless_filter_view) {
-                    NEWSBLUR.app.story_titles.timeless_filter_view.render();
-                }
+            if (seq !== NEWSBLUR.assets._timeless_topic_seq) return;
+            if (data && data.profile) {
+                apply_profile(data.profile);
             }
         });
     },

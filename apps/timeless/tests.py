@@ -685,3 +685,25 @@ class Test_TimelessAPIAndGating(TimelessTestBase):
         self.assertEqual(feed.feed_address, "https://rssblog.example/feed.xml")
         self.assertEqual(feed.feed_title, "Systems Weekly")
         self.assertFalse(feed.is_timeless)
+
+    def test_extract_readable_article_decodes_utf8_when_requests_defaults_to_iso_8859_1(self):
+        # Servers often send "Content-Type: text/html" without "; charset=utf-8", causing requests
+        # to set resp.encoding="ISO-8859-1" and garble UTF-8 smart quotes/dashes ("youâ€™re").
+        html_bytes = (
+            "<html><head><title>Hands &amp; Keyboards</title></head><body><article>"
+            "<h1>Show your hands honor</h1>"
+            "<p>I know what you’re thinking — each finger lives in a slightly different time – "
+            "and screen interfaces should honor that craft. " + ("Typing ergonomics matters. " * 25) + "</p>"
+            "</article></body></html>"
+        ).encode("utf-8")
+
+        extracted = extract_readable_article(
+            "https://aresluna.example/hands",
+            html_bytes,
+            encoding="ISO-8859-1",
+            content_type="text/html",
+        )
+        self.assertIn("you’re", extracted["plain_text"])
+        self.assertIn("—", extracted["plain_text"])
+        self.assertNotIn("â€™", extracted["plain_text"])
+        self.assertNotIn("â€“", extracted["plain_text"])

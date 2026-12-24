@@ -1606,7 +1606,8 @@
         }
     }
     NSString *storyTags = @"";
-    if ([self.activeStory objectForKey:@"story_tags"]) {
+    BOOL hasTimelessMeta = [[self.activeStory objectForKey:@"timeless"] isKindOfClass:[NSDictionary class]];
+    if (!hasTimelessMeta && [self.activeStory objectForKey:@"story_tags"]) {
         NSArray *tagArray = [self.activeStory objectForKey:@"story_tags"];
         if ([tagArray count] > 0) {
             NSMutableArray *tagStrings = [NSMutableArray array];
@@ -1811,8 +1812,7 @@
                              "%@"
                              "%@"
                              "%@"
-                             "%@"
-                             "</div></div>",
+                             "</div></div>%@",
                              [self contentDirectionAttribute],
                              storyUnread,
                              storyPermalink,
@@ -1824,9 +1824,9 @@
                              storyTags,
                              storyUrlMatch,
                              storyAIClassifiers,
-                             storyTimelessBar,
                              storyStarred,
-                             storyUserTags];
+                             storyUserTags,
+                             storyTimelessBar];
     return storyHeader;
 }
 

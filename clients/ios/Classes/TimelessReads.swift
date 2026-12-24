@@ -315,28 +315,115 @@ struct TimelessThemeItem: Identifiable, Hashable {
         let subtopics = tl["subtopics"] as? [String] ?? []
         let styleTags = tl["style_tags"] as? [String] ?? []
 
+        // TimelessReads.swift: Variant 7 full-width seam band + Variant 3 compact thumbs More/Less & solid classifier tags.
         var facts: [String] = []
+        if !themeName.isEmpty { facts.append(themeName) }
         if minutes > 0 { facts.append("\(minutes) min read") }
         if saves > 0 { facts.append("\(saves) \(saves == 1 ? "save" : "saves")") }
-        if !themeName.isEmpty { facts.append(themeName) }
 
-        let isDark = ThemeManager.shared.isDarkTheme
-        let bg = isDark ? "#232629" : "#fafbf8"
-        let border = isDark ? "#556051" : "#c7cdbf"
-        let text = isDark ? "#bdc7b8" : "#535b50"
-        let accent = isDark ? "#b4d29e" : "#456e36"
-        let accentBg = isDark ? "#2d3c2a" : "#e4eddb"
-        let less = isDark ? "#ee9298" : "#bc4248"
-        let lessBg = isDark ? "#462c31" : "#f6e4e5"
+        let theme = ThemeManager.shared.effectiveTheme ?? ThemeStyleLight
+        let seamBg: String
+        let seamBorder: String
+        let summaryColor: String
+        let mutedColor: String
+        let accentColor: String
+        let ctrlBg: String
+        let ctrlBorder: String
+        let ctrlText: String
+        let moreColor: String
+        let lessColor: String
+        let tagNeutralBg: String
+        let tagNeutralText: String
+        let tagUpBg: String
+        let tagDownBg: String
 
-        let moreStyle = vote == 1
-            ? "background:\(accentBg);color:\(accent);font-weight:600;"
-            : "background:transparent;color:\(text);"
-        let lessStyle = vote == -1
-            ? "background:\(lessBg);color:\(less);font-weight:600;"
-            : "background:transparent;color:\(text);"
+        if theme == ThemeStyleDark {
+            seamBg = "#16181b"
+            seamBorder = "#25272b"
+            summaryColor = "#cfd3cc"
+            mutedColor = "#80857d"
+            accentColor = "#95be7c"
+            ctrlBg = "#1d2024"
+            ctrlBorder = "rgba(255,255,255,0.14)"
+            ctrlText = "#b7bcb4"
+            moreColor = "#b4d29e"
+            lessColor = "#ee9298"
+            tagNeutralBg = "rgba(255,255,255,0.085)"
+            tagNeutralText = "#9fa59b"
+            tagUpBg = "#4f753d"
+            tagDownBg = "#8c3c41"
+        } else if theme == ThemeStyleMedium {
+            seamBg = "#2b2e33"
+            seamBorder = "#3e4248"
+            summaryColor = "#cfd3cb"
+            mutedColor = "#8d9289"
+            accentColor = "#9dc584"
+            ctrlBg = "#34373d"
+            ctrlBorder = "rgba(255,255,255,0.14)"
+            ctrlText = "#c1c6be"
+            moreColor = "#b4d29e"
+            lessColor = "#ee9298"
+            tagNeutralBg = "rgba(255,255,255,0.085)"
+            tagNeutralText = "#a5aaa0"
+            tagUpBg = "#5a8146"
+            tagDownBg = "#9a454a"
+        } else if theme == ThemeStyleSepia {
+            seamBg = "#ebdec9"
+            seamBorder = "#d8c9b1"
+            summaryColor = "#4f4234"
+            mutedColor = "#847461"
+            accentColor = "#56733d"
+            ctrlBg = "#faf5ed"
+            ctrlBorder = "rgba(60,45,25,0.16)"
+            ctrlText = "#594b3b"
+            moreColor = "#436933"
+            lessColor = "#ae3d43"
+            tagNeutralBg = "rgba(60,45,25,0.10)"
+            tagNeutralText = "#746451"
+            tagUpBg = "#7ea762"
+            tagDownBg = "#c36d6f"
+        } else {
+            seamBg = "#e7eae2"
+            seamBorder = "#d5d9cf"
+            summaryColor = "#3d423b"
+            mutedColor = "#72776e"
+            accentColor = "#55763f"
+            ctrlBg = "#ffffff"
+            ctrlBorder = "rgba(0,0,0,0.14)"
+            ctrlText = "#565c52"
+            moreColor = "#456e36"
+            lessColor = "#bc4248"
+            tagNeutralBg = "rgba(0,0,0,0.085)"
+            tagNeutralText = "#656b60"
+            tagUpBg = "#8eb96e"
+            tagDownBg = "#cf797a"
+        }
 
-        let topics = Array(NSOrderedSet(array: subtopics + styleTags).compactMap { $0 as? String }.prefix(5))
+        let compassSVG = "<svg width=\"13\" height=\"13\" viewBox=\"0 0 24 24\" fill=\"\(accentColor)\" style=\"flex-shrink:0;margin-top:2px;\" aria-hidden=\"true\"><path d=\"M12 22C6.477 22 2 17.523 2 12S6.477 2 12 2s10 4.477 10 10-4.477 10-10 10zm4.5-14.5L10 10l-2.5 6.5L14 14l2.5-6.5zM12 13a1 1 0 110-2 1 1 0 010 2z\"/></svg>"
+        func thumbSVG(down: Bool, color: String, opacity: String = "1") -> String {
+            let transform = down ? " transform=\"rotate(180 12 12)\"" : ""
+            return "<svg width=\"11\" height=\"11\" viewBox=\"0 0 24 24\" fill=\"\(color)\" style=\"flex-shrink:0;opacity:\(opacity);\" aria-hidden=\"true\"><path\(transform) d=\"M2 20h2c.55 0 1-.45 1-1v-9c0-.55-.45-1-1-1H2v11zm19.83-7.12c.11-.25.17-.52.17-.8V11c0-1.1-.9-2-2-2h-5.5l.92-4.65c.05-.22.02-.46-.08-.66-.23-.45-.52-.86-.88-1.22L14 2 7.59 8.41C7.21 8.79 7 9.3 7 9.83v7.84C7 18.95 8.05 20 9.34 20h8.11c.7 0 1.36-.37 1.72-.97l2.66-6.15z\"/></svg>"
+        }
+
+        let moreActive = vote == 1
+        let lessActive = vote == -1
+        let moreStyle = moreActive
+            ? "background:\(tagUpBg);color:#ffffff;text-shadow:0 1px 0 rgba(0,0,0,0.22);"
+            : "background:transparent;color:\(ctrlText);"
+        let lessStyle = lessActive
+            ? "background:\(tagDownBg);color:#ffffff;text-shadow:0 1px 0 rgba(0,0,0,0.28);"
+            : "background:transparent;color:\(ctrlText);"
+
+        var seenTopics = Set<String>()
+        var topics: [String] = []
+        for raw in subtopics + styleTags {
+            let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            let key = trimmed.lowercased()
+            if !trimmed.isEmpty && !seenTopics.contains(key) && topics.count < 5 {
+                seenTopics.insert(key)
+                topics.append(trimmed)
+            }
+        }
         let boostedLower = Set((shared.boostedThemes + shared.customInterests).map { $0.lowercased() })
         let mutedLower = Set(shared.mutedThemes.map { $0.lowercased() })
 
@@ -345,25 +432,35 @@ struct TimelessThemeItem: Identifiable, Hashable {
             let lower = label.lowercased()
             let isBoosted = boostedLower.contains(lower)
             let isMuted = mutedLower.contains(lower)
-            let prefix = isBoosted ? "✓ " : (isMuted ? "− " : "+ ")
-            let pillStyle = isBoosted
-                ? "border-color:\(accent);background:\(accentBg);color:\(accent);"
-                : (isMuted ? "border-color:\(less);background:\(lessBg);color:\(less);text-decoration:line-through;" : "border-color:\(border);background:\(bg);color:\(text);")
-            return "<a href=\"http://ios.newsblur.com/timeless-topic/\(encoded)\" style=\"display:inline-block;padding:3px 9px;margin:0 5px 5px 0;border:1px solid;border-radius:12px;font-size:11px;text-decoration:none;\(pillStyle)\">\(prefix)\(escapeHTML(label))</a>"
+            let pillStyle: String
+            let ico: String
+            if isBoosted {
+                pillStyle = "background:\(tagUpBg);color:#ffffff;text-shadow:0 1px 0 rgba(0,0,0,0.22);text-decoration:none;"
+                ico = thumbSVG(down: false, color: "#ffffff")
+            } else if isMuted {
+                pillStyle = "background:\(tagDownBg);color:#ffffff;text-shadow:0 1px 0 rgba(0,0,0,0.32);text-decoration:line-through;"
+                ico = thumbSVG(down: true, color: "#ffffff")
+            } else {
+                pillStyle = "background:\(tagNeutralBg);color:\(tagNeutralText);text-decoration:none;"
+                ico = thumbSVG(down: false, color: tagNeutralText, opacity: "0.45")
+            }
+            return "<a href=\"http://ios.newsblur.com/timeless-topic/\(encoded)\" style=\"display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:4px;font-size:11.5px;font-weight:500;line-height:1.2;\(pillStyle)\"><span>\(escapeHTML(label))</span>\(ico)</a>"
         }.joined()
 
-        let hookHTML = hook.isEmpty ? "" : "<div style=\"margin:6px 0 4px;font-size:13px;line-height:1.45;color:\(text);\">\(escapeHTML(hook))</div>"
-        let factsHTML = facts.isEmpty ? "" : "<div style=\"margin:0 0 8px;font-size:11px;opacity:0.75;color:\(text);\">\(escapeHTML(facts.joined(separator: " · ")))</div>"
+        let descHTML = hook.isEmpty ? "" : "<div style=\"flex:1 1 260px;display:flex;align-items:flex-start;gap:7px;font-size:13px;line-height:1.45;font-style:normal;font-weight:450;color:\(summaryColor);\">\(compassSVG)<span>\(escapeHTML(hook))</span></div>"
+        let factsHTML = facts.isEmpty ? "" : "<div style=\"flex-shrink:0;font-size:11px;font-weight:500;font-variant-numeric:tabular-nums;color:\(mutedColor);\">\(escapeHTML(facts.joined(separator: " · ")))</div>"
+        let topRowHTML = (hook.isEmpty && facts.isEmpty) ? "" : "<div style=\"display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;\">\(descHTML)\(factsHTML)</div>"
 
         return """
-        <div id="NB-timeless-story-bar" style="margin:8px 0 4px;font-family:-apple-system,sans-serif;">
-            \(hookHTML)
-            \(factsHTML)
-            <div style="display:flex;width:248px;max-width:100%;height:32px;border:1px solid \(border);border-radius:7px;overflow:hidden;background:\(bg);margin-bottom:8px;">
-                <a id="NB-tl-more" href="http://ios.newsblur.com/timeless-vote/\(vote == 1 ? 0 : 1)" style="flex:1;display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px;text-decoration:none;\(moreStyle)"><span style="color:\(accent);">✦</span> More like this</a>
-                <a id="NB-tl-less" href="http://ios.newsblur.com/timeless-vote/\(vote == -1 ? 0 : -1)" style="flex:1;display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px;text-decoration:none;border-left:1px solid \(border);\(lessStyle)"><span style="color:\(less);">−</span> Less like this</a>
+        <div id="NB-timeless-story-bar" style="display:flex;flex-direction:column;gap:9px;margin:0;padding:11px 16px 12px;background:\(seamBg);border-top:1px solid \(seamBorder);border-bottom:1px solid \(seamBorder);font-family:-apple-system,sans-serif;font-style:normal;">
+            \(topRowHTML)
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
+                <div style="display:inline-flex;align-items:center;border-radius:4px;overflow:hidden;background:\(ctrlBg);box-shadow:0 0 0 1px \(ctrlBorder);margin-right:3px;">
+                    <a id="NB-tl-more" href="http://ios.newsblur.com/timeless-vote/\(moreActive ? 0 : 1)" style="display:inline-flex;align-items:center;gap:5px;padding:5px 9px;font-size:11.5px;font-weight:600;line-height:1.2;text-decoration:none;\(moreStyle)">\(thumbSVG(down: false, color: moreActive ? "#ffffff" : moreColor))<span>More like this</span></a>
+                    <a id="NB-tl-less" href="http://ios.newsblur.com/timeless-vote/\(lessActive ? 0 : -1)" style="display:inline-flex;align-items:center;gap:5px;padding:5px 9px;font-size:11.5px;font-weight:600;line-height:1.2;text-decoration:none;border-left:1px solid \(ctrlBorder);\(lessStyle)">\(thumbSVG(down: true, color: lessActive ? "#ffffff" : lessColor))<span>Less like this</span></a>
+                </div>
+                \(topicLinks)
             </div>
-            <div style="display:flex;flex-wrap:wrap;">\(topicLinks)</div>
         </div>
         """
     }

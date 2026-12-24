@@ -393,183 +393,281 @@
     text-decoration: none;
 }
 
-/* Story detail Timeless Reads metadata + house-style More/Less like this control (matches jev-discover) */
+/* timeless_reads.css: Variant 7 full-width NewsBlur seam band + Variant 3 compact thumbs More/Less & solid classifier tags. */
+.NB-feed-story-timeless .NB-feed-story-header-info {
+    padding-bottom: 12px;
+}
+
+.NB-timeless-ico {
+    display: inline-block;
+    width: 11px;
+    height: 11px;
+    flex-shrink: 0;
+    background-color: currentColor;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+    -webkit-mask-size: contain;
+    mask-size: contain;
+}
+
+.NB-timeless-ico-compass {
+    -webkit-mask-image: url('/media/img/icons/nouns/compass.svg');
+    mask-image: url('/media/img/icons/nouns/compass.svg');
+}
+
+.NB-timeless-ico-up {
+    -webkit-mask-image: url('/media/img/icons/nouns/thumbs-up.svg');
+    mask-image: url('/media/img/icons/nouns/thumbs-up.svg');
+}
+
+.NB-timeless-ico-down {
+    -webkit-mask-image: url('/media/img/icons/nouns/thumbs-down.svg');
+    mask-image: url('/media/img/icons/nouns/thumbs-down.svg');
+}
+
 .NB-timeless-story-bar {
-    --feedback-text: #535b50;
-    --feedback-border: #c7cdbf;
-    --feedback-selected: #e4eddb;
-    --feedback-accent: #456e36;
-    --feedback-less: #bc4248;
-    --feedback-less-selected: #f6e4e5;
-    --feedback-background: #fafbf8;
-    --feedback-error: #a13f30;
-    margin: 10px 0 2px;
-    color: var(--feedback-text);
-    font: 12px/1.4 -apple-system, BlinkMacSystemFont, sans-serif;
+    --tl-seam-bg: #e7eae2;
+    --tl-seam-border: #d5d9cf;
+    --tl-seam-summary: #3d423b;
+    --tl-seam-muted: #72776e;
+    --tl-seam-accent: #55763f;
+    --tl-ctrl-bg: #ffffff;
+    --tl-ctrl-border: rgba(0, 0, 0, 0.14);
+    --tl-ctrl-text: #565c52;
+    --tl-more: #456e36;
+    --tl-more-hover-bg: #e6f0df;
+    --tl-less: #bc4248;
+    --tl-less-hover-bg: #f8e5e6;
+    --tl-tag-bg: rgba(0, 0, 0, 0.085);
+    --tl-tag-hover-bg: rgba(0, 0, 0, 0.13);
+    --tl-tag-text: #656b60;
+    --tl-tag-hover-text: #2a2e28;
+    --tl-tag-up-bg: #8eb96e;
+    --tl-tag-down-bg: #cf797a;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    margin: 0;
+    padding: 11px 28px 12px 28px;
+    border-top: 1px solid var(--tl-seam-border);
+    border-bottom: 1px solid var(--tl-seam-border);
+    border-left: 3px solid transparent;
+    background-color: var(--tl-seam-bg);
+    color: var(--tl-seam-summary);
+    font: 13px/1.46 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+.NB-feed-story.NB-selected .NB-timeless-story-bar {
+    border-left-color: #EBAA74;
+}
+
+.NB-timeless-seam-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.NB-timeless-seam-desc {
+    flex: 1 1 420px;
+    max-width: 720px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    color: var(--tl-seam-summary);
+}
+
+.NB-timeless-seam-desc .NB-timeless-ico-compass {
+    width: 14px;
+    height: 14px;
+    color: var(--tl-seam-accent);
+    margin-top: 3px;
 }
 
 .NB-timeless-story-hook {
-    margin: 0 0 8px;
+    margin: 0;
     font-size: 13px;
-    line-height: 1.45;
-    color: #5a5d56;
+    line-height: 1.46;
+    font-weight: 450;
+    font-style: normal;
+    color: var(--tl-seam-summary);
+    text-wrap: pretty;
 }
 
 .NB-timeless-story-facts {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
-    margin-bottom: 8px;
+    flex-shrink: 0;
+    margin: 2px 0 0;
     font-size: 11px;
-    color: #7c8077;
+    font-weight: 500;
+    line-height: 1.35;
+    color: var(--tl-seam-muted);
     font-variant-numeric: tabular-nums;
+    white-space: nowrap;
 }
 
 .NB-timeless-story-controls {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
+    gap: 6px;
 }
 
+/* Variant 3 compact segmented More like this / Less like this thumbs control */
 .NB-timeless-feedback {
-    position: relative;
-    display: flex;
-    box-sizing: border-box;
-    width: 248px;
-    height: 32px;
-    max-width: 100%;
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    margin-right: 4px;
+    border-radius: 4px;
     overflow: hidden;
-    border: 1px solid var(--feedback-border);
-    border-radius: 7px;
-    background: var(--feedback-background);
-    isolation: isolate;
+    background: var(--tl-ctrl-bg);
+    box-shadow: 0 0 0 1px var(--tl-ctrl-border);
 }
 
 .NB-timeless-feedback-vote {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    justify-content: center;
-    gap: 6px;
-    position: relative;
-    width: 50%;
-    flex-shrink: 0;
-    min-width: 0;
-    overflow: hidden;
-    padding: 0;
-    white-space: nowrap;
+    gap: 5px;
+    padding: 4px 9px;
     border: 0;
-    font: inherit;
-    cursor: pointer;
-    color: var(--feedback-text);
     background: transparent;
-    transition: width 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.22s, background-color 0.25s;
+    color: var(--tl-ctrl-text);
+    font: 600 11.5px/1.2 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    transition-property: background-color, color, transform;
+    transition-duration: 140ms;
+    transition-timing-function: ease;
+}
+
+.NB-timeless-feedback-vote:active {
+    transform: scale(0.96);
 }
 
 .NB-timeless-feedback-vote + .NB-timeless-feedback-vote {
-    box-shadow: inset 1px 0 var(--feedback-border);
+    border-left: 1px solid var(--tl-ctrl-border);
 }
 
-.NB-timeless-feedback-symbol { font-size: 14px; }
-.NB-timeless-feedback-vote[data-value="1"] .NB-timeless-feedback-symbol { color: var(--feedback-accent); }
-.NB-timeless-feedback-vote[data-value="-1"] .NB-timeless-feedback-symbol { color: var(--feedback-less); }
-
-.NB-timeless-feedback-vote:hover,
-.NB-timeless-feedback-vote.NB-active {
-    color: var(--feedback-accent);
-    background: var(--feedback-selected);
+.NB-timeless-feedback-vote[data-value="1"] .NB-timeless-ico {
+    color: var(--tl-more);
 }
 
-.NB-timeless-feedback-vote[data-value="-1"]:hover,
+.NB-timeless-feedback-vote[data-value="-1"] .NB-timeless-ico {
+    color: var(--tl-less);
+}
+
+.NB-timeless-feedback-vote[data-value="1"]:hover {
+    background: var(--tl-more-hover-bg);
+    color: var(--tl-more);
+}
+
+.NB-timeless-feedback-vote[data-value="-1"]:hover {
+    background: var(--tl-less-hover-bg);
+    color: var(--tl-less);
+}
+
+.NB-timeless-feedback-vote[data-value="1"].NB-active {
+    background: var(--tl-tag-up-bg);
+    color: #ffffff;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.22);
+}
+
 .NB-timeless-feedback-vote[data-value="-1"].NB-active {
-    color: var(--feedback-less);
-    background: var(--feedback-less-selected);
+    background: var(--tl-tag-down-bg);
+    color: #ffffff;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.28);
 }
 
-.NB-timeless-feedback.NB-feedback-confirmed .NB-timeless-feedback-vote.NB-active {
-    width: 100%;
-    box-shadow: none;
+.NB-timeless-feedback-vote.NB-active .NB-timeless-ico {
+    color: #ffffff;
 }
 
-.NB-timeless-feedback.NB-feedback-confirmed .NB-timeless-feedback-vote:not(.NB-active) {
-    width: 0;
-    opacity: 0;
-    pointer-events: none;
-}
-
-.NB-timeless-feedback-sparkles {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    overflow: hidden;
-}
-
-.NB-timeless-feedback-sparkles i {
-    position: absolute;
-    font-style: normal;
-    opacity: 0;
-    color: var(--feedback-accent);
-}
-
-.NB-timeless-feedback-sparkles i:nth-child(1) { left: 8%; top: 9px; --spark-x: -7px; --spark-y: -9px; }
-.NB-timeless-feedback-sparkles i:nth-child(2) { left: 20%; top: 5px; --spark-x: 5px; --spark-y: -8px; }
-.NB-timeless-feedback-sparkles i:nth-child(3) { right: 10%; top: 8px; --spark-x: 8px; --spark-y: -7px; }
-.NB-timeless-feedback-sparkles i:nth-child(4) { right: 19%; top: 15px; --spark-x: -5px; --spark-y: 10px; }
-.NB-timeless-feedback-sparkles i:nth-child(5) { left: 13%; top: 17px; --spark-x: 3px; --spark-y: 9px; }
-
-.NB-timeless-feedback.NB-feedback-celebrate.NB-feedback-more .NB-timeless-feedback-sparkles i {
-    animation: NB-timeless-stars 0.8s 0.15s ease-out both;
-}
-
-.NB-timeless-feedback.NB-feedback-celebrate.NB-feedback-less .NB-timeless-feedback-sparkles i {
-    color: var(--feedback-less);
-    animation: NB-timeless-settle 0.6s 0.1s ease-in both;
-}
-
-@keyframes NB-timeless-stars {
-    0% { opacity: 0; transform: scale(0.25); }
-    30% { opacity: 0.85; }
-    100% { opacity: 0; transform: translate(var(--spark-x), var(--spark-y)) scale(0.8) rotate(35deg); }
-}
-
-@keyframes NB-timeless-settle {
-    0% { opacity: 0.7; transform: translate(var(--spark-x), var(--spark-y)) scale(0.8); }
-    100% { opacity: 0; transform: scale(0.1); }
-}
-
+/* Variant 3 native NewsBlur solid classifier tag pills */
 .NB-timeless-story-topics {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
+    display: contents;
 }
 
 .NB-timeless-story-topic {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    height: 24px;
-    padding: 0 8px;
-    border: 1px solid var(--feedback-border);
-    border-radius: 12px;
-    background: var(--feedback-background);
-    color: var(--feedback-text);
-    font: 500 11px/1 -apple-system, BlinkMacSystemFont, sans-serif;
+    gap: 5px;
+    padding: 3px 7px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    background: var(--tl-tag-bg);
+    color: var(--tl-tag-text);
+    font: 500 11.5px/1.25 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
     cursor: pointer;
+    user-select: none;
+    transition-property: background-color, color, transform, opacity;
+    transition-duration: 140ms;
+    transition-timing-function: ease;
 }
 
-.NB-timeless-story-topic:hover,
-.NB-timeless-story-topic.NB-boosted {
-    border-color: var(--feedback-accent);
-    background: var(--feedback-selected);
-    color: var(--feedback-accent);
+.NB-timeless-story-topic:active {
+    transform: scale(0.96);
 }
 
-.NB-timeless-story-topic.NB-muted {
-    border-color: var(--feedback-less);
-    background: var(--feedback-less-selected);
-    color: var(--feedback-less);
+.NB-timeless-story-topic .NB-timeless-topic-ico {
+    width: 11px;
+    height: 11px;
+    opacity: 0.42;
+    transition-property: opacity;
+    transition-duration: 140ms;
+    transition-timing-function: ease;
+}
+
+.NB-timeless-story-topic:hover {
+    background: var(--tl-tag-hover-bg);
+    color: var(--tl-tag-hover-text);
+}
+
+.NB-timeless-story-topic:hover .NB-timeless-topic-ico {
+    opacity: 0.85;
+}
+
+.NB-timeless-story-topic.NB-boosted,
+.NB-timeless-story-topic.NB-boosted:hover {
+    background: var(--tl-tag-up-bg);
+    color: #ffffff;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.22);
+}
+
+.NB-timeless-story-topic.NB-boosted .NB-timeless-topic-ico {
+    color: #ffffff;
+    opacity: 1;
+}
+
+.NB-timeless-story-topic.NB-muted,
+.NB-timeless-story-topic.NB-muted:hover {
+    background: var(--tl-tag-down-bg);
+    color: #ffffff;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.32);
     text-decoration: line-through;
+}
+
+.NB-timeless-story-topic.NB-muted .NB-timeless-topic-ico {
+    color: #ffffff;
+    opacity: 1;
+}
+
+body.NB-mobile .NB-timeless-story-bar {
+    padding: 10px 14px 11px 14px;
+    border-left-width: 0;
+}
+
+body.NB-mobile .NB-timeless-feedback-vote {
+    padding: 6px 10px;
+}
+
+body.NB-mobile .NB-timeless-story-topic {
+    padding: 5px 8px;
 }
 
 /* Dark / Gray / Sepia theme support */
@@ -608,18 +706,33 @@
 }
 
 .NB-dark .NB-timeless-story-bar {
-    --feedback-text: #bdc7b8;
-    --feedback-border: #556051;
-    --feedback-selected: #2d3c2a;
-    --feedback-accent: #b4d29e;
-    --feedback-less: #ee9298;
-    --feedback-less-selected: #462c31;
-    --feedback-background: #232629;
-    --feedback-error: #f39e92;
+    --tl-seam-bg: #1e252c;
+    --tl-seam-border: #323c47;
+    --tl-seam-summary: #cfd5ce;
+    --tl-seam-muted: #8a9298;
+    --tl-seam-accent: #9dc584;
+    --tl-ctrl-bg: #252e36;
+    --tl-ctrl-border: rgba(255, 255, 255, 0.14);
+    --tl-ctrl-text: #bcc3bc;
+    --tl-more: #b4d29e;
+    --tl-more-hover-bg: rgba(111, 158, 86, 0.22);
+    --tl-less: #ee9298;
+    --tl-less-hover-bg: rgba(210, 92, 99, 0.22);
+    --tl-tag-bg: rgba(255, 255, 255, 0.085);
+    --tl-tag-hover-bg: rgba(255, 255, 255, 0.14);
+    --tl-tag-text: #a5aea6;
+    --tl-tag-hover-text: #eceee9;
+    --tl-tag-up-bg: #5a8146;
+    --tl-tag-down-bg: #9a454a;
 }
 
-.NB-dark .NB-timeless-story-hook {
-    color: #adb3aa;
+.NB-dark.NB-gray .NB-timeless-story-bar {
+    --tl-seam-bg: #323232;
+    --tl-seam-border: #4a4a4a;
+    --tl-seam-summary: #d4d6d2;
+    --tl-seam-muted: #9a9e98;
+    --tl-ctrl-bg: #3a3a3a;
+    --tl-tag-text: #b0b3ae;
 }
 
 .NB-sepia .NB-timeless-filter-bar {
@@ -630,6 +743,27 @@
     --tl-muted: #7a6f5d;
     --tl-accent: #4c6f3a;
     --tl-accent-bg: #e2e8d4;
+}
+
+.NB-sepia .NB-timeless-story-bar {
+    --tl-seam-bg: #ebdec9;
+    --tl-seam-border: #d8c9b1;
+    --tl-seam-summary: #4f4234;
+    --tl-seam-muted: #847461;
+    --tl-seam-accent: #56733d;
+    --tl-ctrl-bg: #faf5ed;
+    --tl-ctrl-border: rgba(60, 45, 25, 0.16);
+    --tl-ctrl-text: #594b3b;
+    --tl-more: #436933;
+    --tl-more-hover-bg: #e1ebd6;
+    --tl-less: #ae3d43;
+    --tl-less-hover-bg: #f2dedd;
+    --tl-tag-bg: rgba(60, 45, 25, 0.10);
+    --tl-tag-hover-bg: rgba(60, 45, 25, 0.15);
+    --tl-tag-text: #746451;
+    --tl-tag-hover-text: #372d22;
+    --tl-tag-up-bg: #7ea762;
+    --tl-tag-down-bg: #c36d6f;
 }
 
 .NB-gray .NB-timeless-filter-bar {
