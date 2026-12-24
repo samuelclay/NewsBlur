@@ -637,11 +637,11 @@ struct TimelessFilterBarView: View {
 
             if store.archiveRequired && !store.isArchive {
                 HStack(spacing: 8) {
-                    Text("Upgrade to Premium Archive for semantic search and adaptive For You ranking.")
+                    Text(NBLocalization.text("Upgrade to Premium Archive for semantic search and adaptive For You ranking."))
                         .font(.system(size: 11))
                         .foregroundColor(.primary)
                     Spacer(minLength: 4)
-                    Button("Archive") {
+                    Button(NBLocalization.text("Archive")) {
                         NewsBlurAppDelegate.shared?.showPremiumDialog()
                     }
                     .font(.system(size: 11, weight: .semibold))

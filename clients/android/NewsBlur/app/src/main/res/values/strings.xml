@@ -111,6 +111,8 @@ people together to talk about the world.</string>
     <string name="good_reads_title">Good Reads</string>
     <string name="timeless_reads_title">Timeless Reads</string>
     <string name="timeless_search_hint">Search timeless essays or themes…</string>
+    <string name="timeless_search_go">Go</string>
+    <string name="timeless_custom_interest_hint">Add custom interest (e.g. urbanism, compilers)…</string>
     <string name="timeless_more_like_this">More like this</string>
     <string name="timeless_less_like_this">Less like this</string>
     <string name="timeless_archive_gate">Semantic search, For You ranking &amp; topic steering require Premium Archive</string>

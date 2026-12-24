@@ -1909,8 +1909,8 @@ class Test_Models(BriefingTestCase):
     # --- Constants ---
 
     def test_valid_section_keys_count(self):
-        # 6 built-in personal sections + 4 global sections + 5 custom sections = 15
-        self.assertEqual(len(VALID_SECTION_KEYS), 15)
+        # 6 built-in personal sections + 5 global sections + 5 custom sections = 16
+        self.assertEqual(len(VALID_SECTION_KEYS), 16)
 
     def test_default_sections_values(self):
         self.assertTrue(DEFAULT_SECTIONS["top_stories"])
@@ -1922,6 +1922,7 @@ class Test_Models(BriefingTestCase):
         self.assertTrue(DEFAULT_SECTIONS["widely_read"])
         self.assertTrue(DEFAULT_SECTIONS["long_reads"])
         self.assertTrue(DEFAULT_SECTIONS["good_reads"])
+        self.assertTrue(DEFAULT_SECTIONS["timeless_reads"])
         self.assertTrue(DEFAULT_SECTIONS["global_shared"])
         self.assertNotIn("quick_catchup", DEFAULT_SECTIONS)
         self.assertNotIn("contrarian_views", DEFAULT_SECTIONS)

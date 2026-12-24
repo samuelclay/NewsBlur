@@ -128,7 +128,7 @@ fun TimelessFilterBar(
             }
             Spacer(modifier = Modifier.width(6.dp))
             Text(
-                text = "Go",
+                text = stringResource(R.string.timeless_search_go),
                 color = palette.moreTint,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -259,7 +259,7 @@ fun TimelessFilterBar(
                         ) {
                             if (customDraft.isEmpty()) {
                                 Text(
-                                    text = "Add custom interest (e.g. urbanism, compilers)…",
+                                    text = stringResource(R.string.timeless_custom_interest_hint),
                                     color = palette.textSecondary,
                                     fontSize = 12.sp,
                                     maxLines = 1,
