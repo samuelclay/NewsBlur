@@ -16,6 +16,7 @@ Generates OpenAI text-embedding-3-small vectors projected to both:
 import datetime
 import json
 import re
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import anthropic
 import redis
@@ -283,8 +284,8 @@ def poll_haiku_batches(client=None):
     return {"checked": len(jobs), "processed": total_processed, "failed": total_failed}
 
 
-def tag_stories_direct(limit=50, model=None, client=None):
-    """Synchronously tag a small batch of fetched stories with Claude Haiku (ideal for incremental runs)."""
+def tag_stories_direct(limit=50, model=None, client=None, workers=10):
+    """Tag fetched stories with Claude Haiku (concurrently when workers > 1 and no mock client)."""
     model = model or ANTHROPIC_MODEL
     stories = list(
         MTimelessStory.objects(fetch_status="fetched", tagged_at=None)
@@ -294,35 +295,60 @@ def tag_stories_direct(limit=50, model=None, client=None):
     if not stories:
         return {"processed": 0, "failed": 0}
 
-    client = client or _anthropic_client()
+    shared_client = client
     processed = 0
     failed = 0
     total_in = 0
     total_out = 0
 
-    for story in stories:
-        try:
-            message = client.messages.create(
-                model=model,
-                max_tokens=1024,
-                system=TAGGING_SYSTEM_PROMPT,
-                messages=[{"role": "user", "content": build_tagging_user_prompt(story)}],
-            )
-            usage = getattr(message, "usage", None)
-            if usage:
-                total_in += int(getattr(usage, "input_tokens", 0) or 0)
-                total_out += int(getattr(usage, "output_tokens", 0) or 0)
-            text_parts = [
-                block.text for block in (getattr(message, "content", None) or []) if getattr(block, "text", None)
-            ]
-            parsed = parse_tagging_json("\n".join(text_parts))
-            if apply_tagging_result(story, parsed):
-                processed += 1
-            else:
+    def _tag_one(story):
+        c = shared_client or _anthropic_client()
+        message = c.messages.create(
+            model=model,
+            max_tokens=1024,
+            system=TAGGING_SYSTEM_PROMPT,
+            messages=[{"role": "user", "content": build_tagging_user_prompt(story)}],
+        )
+        usage = getattr(message, "usage", None)
+        in_tok = int(getattr(usage, "input_tokens", 0) or 0) if usage else 0
+        out_tok = int(getattr(usage, "output_tokens", 0) or 0) if usage else 0
+        text_parts = [
+            block.text for block in (getattr(message, "content", None) or []) if getattr(block, "text", None)
+        ]
+        parsed = parse_tagging_json("\n".join(text_parts))
+        ok = apply_tagging_result(story, parsed)
+        return ok, in_tok, out_tok
+
+    max_workers = 1 if shared_client is not None else max(1, min(int(workers or 1), len(stories), 16))
+    if max_workers == 1:
+        for story in stories:
+            try:
+                ok, in_tok, out_tok = _tag_one(story)
+                total_in += in_tok
+                total_out += out_tok
+                if ok:
+                    processed += 1
+                else:
+                    failed += 1
+            except Exception as e:
+                logging.debug(f" ***> ~FRTimeless direct Haiku tagging failed for {story.story_hash}: {e}")
                 failed += 1
-        except Exception as e:
-            logging.debug(f" ***> ~FRTimeless direct Haiku tagging failed for {story.story_hash}: {e}")
-            failed += 1
+    else:
+        with ThreadPoolExecutor(max_workers=max_workers) as executor:
+            futures = {executor.submit(_tag_one, story): story for story in stories}
+            for fut in as_completed(futures):
+                story = futures[fut]
+                try:
+                    ok, in_tok, out_tok = fut.result()
+                    total_in += in_tok
+                    total_out += out_tok
+                    if ok:
+                        processed += 1
+                    else:
+                        failed += 1
+                except Exception as e:
+                    logging.debug(f" ***> ~FRTimeless direct Haiku tagging failed for {story.story_hash}: {e}")
+                    failed += 1
 
     if total_in or total_out:
         LLMCostTracker.record_usage(

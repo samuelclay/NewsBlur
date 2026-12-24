@@ -133,6 +133,11 @@ struct FeedDetailGridView: View {
             }
         } else {
             LazyVStack(spacing: 0) {
+                if TimelessReadsStore.isTimelessFolder(cache.appDelegate.storiesCollection.activeFolder) {
+                    TimelessFilterBarView(store: TimelessReadsStore.shared) {
+                        cache.appDelegate.feedDetailViewController.reloadTimelessStories()
+                    }
+                }
                 makeCardSections(reader: reader)
             }
         }

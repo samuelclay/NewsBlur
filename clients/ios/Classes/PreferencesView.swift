@@ -757,6 +757,12 @@ class PreferencesViewModel: ObservableObject {
                         icon: "star.fill",
                         iconColor: .yellow,
                         type: .toggle(key: "show_good_reads", defaultValue: true)
+                    ),
+                    PreferenceItem(
+                        title: NBLocalization.text("Show Timeless Reads"),
+                        icon: "safari.fill",
+                        iconColor: .teal,
+                        type: .toggle(key: "show_timeless_reads", defaultValue: true)
                     )
                 ]
             ),

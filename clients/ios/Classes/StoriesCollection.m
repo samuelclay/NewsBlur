@@ -405,6 +405,8 @@
             return @"Long Reads";
         } else if ([activeFolder isEqualToString:@"trending:good_reads"]) {
             return @"Good Reads";
+        } else if ([TimelessReadsStore isTimelessFolder:activeFolder]) {
+            return [TimelessReadsStore folderTitleFor:activeFolder];
         } else if ([activeFolder isEqualToString:@"daily_briefing"]) {
             return @"Daily Briefing";
         } else if (isSavedView && isHighlightsView) {

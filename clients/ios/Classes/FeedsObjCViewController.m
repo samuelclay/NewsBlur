@@ -1693,6 +1693,7 @@ static BOOL NBBoolPreferenceValue(id value) {
     [allFolders setValue:@[] forKey:@"trending:well_read"];
     [allFolders setValue:@[] forKey:@"trending:long_reads"];
     [allFolders setValue:@[] forKey:@"trending:good_reads"];
+    [allFolders setValue:[TimelessReadsStore sidebarThemeIDs] forKey:@"trending:timeless_reads"];
     
     NSArray *savedStories = [appDelegate updateStarredStoryCounts:results];
     [allFolders setValue:savedStories forKey:@"saved_stories"];
@@ -1749,7 +1750,7 @@ static BOOL NBBoolPreferenceValue(id value) {
             NSString *feedIdStr = [NSString stringWithFormat:@"%@", feedId];
             NSDictionary *feed = nil;
             
-            if ([appDelegate isSavedSearch:feedIdStr] || [appDelegate isSavedFeed:feedIdStr]) {
+            if ([appDelegate isSavedSearch:feedIdStr] || [appDelegate isSavedFeed:feedIdStr] || [TimelessReadsStore isTimelessThemeFeedID:feedIdStr]) {
                 feed = @{@"id" : feedId};
             } else if ([appDelegate isSocialFeed:feedIdStr]) {
                 feed = appDelegate.dictSocialFeeds[feedIdStr];
@@ -1809,6 +1810,8 @@ static BOOL NBBoolPreferenceValue(id value) {
     [appDelegate.dictFoldersArray addObject:@"trending:long_reads"];
     [appDelegate.dictFoldersArray removeObject:@"trending:good_reads"];
     [appDelegate.dictFoldersArray addObject:@"trending:good_reads"];
+    [appDelegate.dictFoldersArray removeObject:@"trending:timeless_reads"];
+    [appDelegate.dictFoldersArray addObject:@"trending:timeless_reads"];
     
     // Add All Shared Stories folder to bottom
     [appDelegate.dictFoldersArray removeObject:@"river_blurblogs"];
@@ -2861,6 +2864,7 @@ static BOOL NBBoolPreferenceValue(id value) {
     feedIdStr = [appDelegate feedIdWithoutSearchQuery:feedIdStr];
     BOOL isSocial = [appDelegate isSocialFeed:feedIdStr];
     BOOL isSaved = [appDelegate isSavedFeed:feedIdStr];
+    BOOL isTimelessTheme = [TimelessReadsStore isTimelessThemeFeedID:feedIdStr];
     BOOL isInactive = appDelegate.dictInactiveFeeds[feedIdStr] != nil;
     NSString *CellIdentifier;
     
@@ -2895,13 +2899,15 @@ static BOOL NBBoolPreferenceValue(id value) {
         }
     }
     CGFloat faviconSide = isSocial ? (appDelegate.isPhone ? 26 : 28) : 16;
-    UIImage *preparedFavicon = (customFeedIcon || isSaved) ? nil : [appDelegate preparedFavicon:feedIdStr size:CGSizeMake(faviconSide, faviconSide)];
-    cell.feedFavicon = customFeedIcon ?: preparedFavicon ?: [appDelegate getFavicon:feedIdStr isSocial:isSocial isSaved:isSaved];
+    UIImage *preparedFavicon = (customFeedIcon || isSaved || isTimelessTheme) ? nil : [appDelegate preparedFavicon:feedIdStr size:CGSizeMake(faviconSide, faviconSide)];
+    cell.feedFavicon = isTimelessTheme ? [TimelessReadsStore themeDotIconFor:feedIdStr] : (customFeedIcon ?: preparedFavicon ?: [appDelegate getFavicon:feedIdStr isSocial:isSocial isSaved:isSaved]);
     cell.feedFaviconPrepared = preparedFavicon != nil;
 
-    NSString *fallbackFeedTitle = [feedIdStr isEqualToString:@"saved-highlights"]
-        ? [NBLocalization text:@"Highlights"]
-        : ([feedIdStr hasPrefix:@"saved:"] ? [feedIdStr substringFromIndex:[@"saved:" length]] : nil);
+    NSString *fallbackFeedTitle = isTimelessTheme
+        ? [TimelessReadsStore themeTitleFor:feedIdStr]
+        : ([feedIdStr isEqualToString:@"saved-highlights"]
+            ? [NBLocalization text:@"Highlights"]
+            : ([feedIdStr hasPrefix:@"saved:"] ? [feedIdStr substringFromIndex:[@"saved:" length]] : nil));
     cell.feedTitle     = [feed objectForKey:@"feed_title"] ?: fallbackFeedTitle;
     cell.isSocial      = isSocial;
     cell.isSearch      = isSavedSearch;
@@ -2910,7 +2916,7 @@ static BOOL NBBoolPreferenceValue(id value) {
     cell.searchQuery   = searchQuery;
     
     NSArray *folderComponents = [folderName componentsSeparatedByString:@" ▸ "];
-    BOOL isTopLevel = [folderName isEqualToString:@"everything"] || [folderName isEqualToString:@"widget_stories"] || [folderName isEqualToString:@"saved_searches"] || [folderName isEqualToString:@"saved_stories"];
+    BOOL isTopLevel = [folderName isEqualToString:@"everything"] || [folderName isEqualToString:@"widget_stories"] || [folderName isEqualToString:@"saved_searches"] || [folderName isEqualToString:@"saved_stories"] || [folderName isEqualToString:@"trending:timeless_reads"];
     
     cell.indentationLevel = isTopLevel ? 0 : folderComponents.count;
     cell.indentationWidth = 28;
@@ -2996,7 +3002,9 @@ static BOOL NBBoolPreferenceValue(id value) {
     
     [self clearDashboard];
     
-    if (searchFolder != nil) {
+    if ([TimelessReadsStore isTimelessThemeFeedID:feedIdStr]) {
+        [appDelegate loadRiverFeedDetailView:appDelegate.feedDetailViewController withFolder:feedIdStr];
+    } else if (searchFolder != nil) {
         [appDelegate loadRiverFeedDetailView:appDelegate.feedDetailViewController withFolder:searchFolder];
     } else {
         [appDelegate loadFolder:folderName feedID:feedIdStr];
@@ -3384,6 +3392,12 @@ heightForHeaderInSection:(NSInteger)section {
         ![prefs boolForKey:@"show_good_reads"]) {
         return 0;
     }
+
+    if ([folderName isEqualToString:@"trending:timeless_reads"] &&
+        [prefs objectForKey:@"show_timeless_reads"] != nil &&
+        ![prefs boolForKey:@"show_timeless_reads"]) {
+        return 0;
+    }
     
     for (NSString *parentName in [self parentTitlesForFolderTitle:folderName]) {
         if ([appDelegate isFolderCollapsed:parentName]) {
@@ -3681,6 +3695,8 @@ heightForHeaderInSection:(NSInteger)section {
         return @"Long Reads";
     } else if ([folderName isEqualToString:@"trending:good_reads"]) {
         return @"Good Reads";
+    } else if ([TimelessReadsStore isTimelessFolder:folderName]) {
+        return [TimelessReadsStore folderTitleFor:folderName];
     } else if ([folderName isEqualToString:@"river_blurblogs"]) {
         return @"All Shared Stories";
     } else if ([folderName isEqualToString:@"saved_stories"]) {
@@ -4266,7 +4282,7 @@ heightForHeaderInSection:(NSInteger)section {
     }
 
     // Try feeds are always visible
-    if ([feedId isEqualToString:self.appDelegate.tryFeedFeedId]) {
+    if ([feedId isEqualToString:self.appDelegate.tryFeedFeedId] || [TimelessReadsStore isTimelessThemeFeedID:feedId]) {
         return YES;
     }
 

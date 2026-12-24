@@ -1786,6 +1786,7 @@
 
     // StoryDetailObjCViewController.m shows matched natural language prompts like the web's story header (AIClassifiers.swift).
     NSString *storyAIClassifiers = [StoryAIClassifierPills headerHTMLFor:[self.activeStory objectForKey:@"prompt_classifiers"]];
+    NSString *storyTimelessBar = [TimelessReadsStore storyHeaderHTMLFor:self.activeStory];
 
     NSString *storyToggleChanges = [self.activeStory[@"has_modifications"] boolValue] ? [NSString stringWithFormat:@"<a href=\"http://ios.newsblur.com/togglechanges\" "
                                                                            "class=\"NB-story-toggle-changes\" id=\"NB-story-toggle-changes\">%@</a><span class=\"NB-middot\">&middot;</span>", [(self.activeStory[@"story_changes"] != nil ? [NBLocalization text:@"Hide Changes"] : [NBLocalization text:@"Show Changes"]) stringByEncodingHTMLEntities]] : @"";
@@ -1810,6 +1811,7 @@
                              "%@"
                              "%@"
                              "%@"
+                             "%@"
                              "</div></div>",
                              [self contentDirectionAttribute],
                              storyUnread,
@@ -1822,6 +1824,7 @@
                              storyTags,
                              storyUrlMatch,
                              storyAIClassifiers,
+                             storyTimelessBar,
                              storyStarred,
                              storyUserTags];
     return storyHeader;
@@ -2832,6 +2835,51 @@
         // reset the active comment
         appDelegate.activeComment = nil;
         appDelegate.activeShareType = action;
+
+        if ([action isEqualToString:@"timeless-vote"] && urlComponents.count > 2) {
+            NSInteger voteVal = [[urlComponents objectAtIndex:2] integerValue];
+            NSString *storyHash = [self.activeStory objectForKey:@"story_hash"];
+            if (storyHash.length > 0) {
+                [[TimelessReadsStore shared] sendFeedbackWithStoryHash:storyHash
+                                                                 value:voteVal
+                                                           appDelegate:appDelegate
+                                                            completion:^(NSInteger savedVote) {
+                    dispatch_async(dispatch_get_main_queue(), ^{
+                        NSMutableDictionary *mutableStory = [self.activeStory mutableCopy];
+                        NSMutableDictionary *tl = [[mutableStory objectForKey:@"timeless"] mutableCopy];
+                        if (tl) {
+                            tl[@"vote"] = @(savedVote);
+                            mutableStory[@"timeless"] = tl;
+                            self.activeStory = mutableStory;
+                            [self drawStory];
+                        }
+                    });
+                }];
+            }
+            decisionHandler(WKNavigationActionPolicyCancel);
+            return;
+        }
+
+        if ([action isEqualToString:@"timeless-topic"] && urlComponents.count > 2) {
+            NSString *topic = [[urlComponents objectAtIndex:2] stringByRemovingPercentEncoding];
+            if (topic.length > 0) {
+                [[TimelessReadsStore shared] toggleInterestWithLabel:topic
+                                                                mode:@"boost"
+                                                              action:@"toggle"
+                                                         appDelegate:appDelegate
+                                                          completion:^(BOOL updated) {
+                    dispatch_async(dispatch_get_main_queue(), ^{
+                        if (updated) {
+                            [self drawStory];
+                        } else if (!TimelessReadsStore.shared.isArchive) {
+                            [appDelegate showPremiumDialog];
+                        }
+                    });
+                }];
+            }
+            decisionHandler(WKNavigationActionPolicyCancel);
+            return;
+        }
         
         if ([action isEqualToString:@"reply"] || 
             [action isEqualToString:@"edit-reply"] ||

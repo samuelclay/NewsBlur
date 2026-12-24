@@ -354,6 +354,7 @@
                        @"trending:well_read",
                        @"trending:long_reads",
                        @"trending:good_reads",
+                       @"trending:timeless_reads",
                        @"dashboard",
                        @"infrequent",
                        @"everything"]);

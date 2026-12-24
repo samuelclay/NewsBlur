@@ -84,7 +84,7 @@ class Command(BaseCommand):
 
         elif stage == "tag":
             if options["mode"] == "direct":
-                res = tag_stories_direct(limit=limit)
+                res = tag_stories_direct(limit=limit, workers=options["workers"])
                 self.stdout.write(f"tag (direct): {res}")
             else:
                 job = submit_haiku_batch(limit=limit)

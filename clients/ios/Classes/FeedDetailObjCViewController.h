@@ -183,6 +183,7 @@
 - (IBAction)doOpenDiscoverFromPill:(id)sender;
 - (IBAction)doActivateSearch:(id)sender;
 - (IBAction)doDeactivateSearch:(id)sender;
+- (void)reloadTimelessStories;
 - (void)deactivateSearch;
 - (void)updateStoryTitlesHeaderPillState;
 

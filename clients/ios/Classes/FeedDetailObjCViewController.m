@@ -2681,6 +2681,13 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
                             @"%@/reader/read_stories/?page=%d&v=2",
                             self.appDelegate.url,
                             page];
+    } else if ([TimelessReadsStore isTimelessFolder:storiesCollection.activeFolder]) {
+        return [[TimelessReadsStore shared] requestURLWithBaseURL:self.appDelegate.url
+                                                           folder:storiesCollection.activeFolder
+                                                             page:page
+                                                            order:[storiesCollection activeOrder]
+                                                       readFilter:[storiesCollection activeReadFilter]
+                                                            query:(storiesCollection.inSearch ? storiesCollection.searchQuery : nil)];
     } else if ([storiesCollection.activeFolder hasPrefix:@"trending:"]) {
         NSString *trendingType = [storiesCollection.activeFolder stringByReplacingOccurrencesOfString:@"trending:" withString:@""];
         theFeedDetailURL = [NSString stringWithFormat:
@@ -3531,6 +3538,9 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
 }
 
 - (void)finishedLoadingFeed:(NSDictionary *)results feedPage:(NSInteger)feedPage feedId:(NSString *)sentFeedId {
+    if ([TimelessReadsStore isTimelessFolder:storiesCollection.activeFolder]) {
+        [[TimelessReadsStore shared] updateFromResponse:results];
+    }
     if (self.dashboardIndex >= 0 && !self.isDashboard) {
         return;
     }
@@ -5083,7 +5093,17 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     NSString *storyHash = [appDelegate.activeStory objectForKey:@"story_hash"];
     if (storyHash) {
         [[ReadTimeTracker shared] startTrackingWithStoryHash:storyHash];
+        if ([appDelegate.activeStory objectForKey:@"timeless"]) {
+            [[TimelessReadsStore shared] startReadingWithStory:appDelegate.activeStory appDelegate:appDelegate];
+        }
     }
+}
+
+- (void)reloadTimelessStories {
+    storiesCollection.feedPage = 1;
+    storiesCollection.storyCount = 0;
+    [self resetFeedDetail];
+    [self fetchFeedDetail:1 withCallback:nil];
 }
 
 - (void)setTitleForBackButton {
@@ -5100,6 +5120,8 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
                 feedTitle = [NBLocalization text:@"Long Reads"];
             } else if ([storiesCollection.activeFolder isEqualToString:@"trending:good_reads"]) {
                 feedTitle = [NBLocalization text:@"Good Reads"];
+            } else if ([TimelessReadsStore isTimelessFolder:storiesCollection.activeFolder]) {
+                feedTitle = [TimelessReadsStore folderTitleFor:storiesCollection.activeFolder];
             } else if ([storiesCollection.activeFolder isEqualToString:@"dashboard"]) {
                 feedTitle = [NBLocalization text:@"NewsBlur Dashboard"];
             } else if ([storiesCollection.activeFolder isEqualToString:@"everything"]) {
@@ -7202,6 +7224,8 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
         return [NSString stringWithFormat:@"feed:%@", [storiesCollection.activeFeed objectForKey:@"id"]];
     } else if ([storiesCollection.activeFolder isEqualToString:@"everything"]) {
         return @"river:";
+    } else if ([TimelessReadsStore isTimelessFolder:storiesCollection.activeFolder]) {
+        return storiesCollection.activeFolder;
     } else if ([storiesCollection.activeFolder hasPrefix:@"trending:"]) {
         return storiesCollection.activeFolder;
     } else {

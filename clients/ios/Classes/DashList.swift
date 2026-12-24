@@ -69,6 +69,8 @@ import Foundation
                 folderId = "trending:long_reads"
             } else if localRiverId == "trending:good_reads" {
                 folderId = "trending:good_reads"
+            } else if localRiverId == "trending:timeless_reads" {
+                folderId = "trending:timeless_reads"
             } else if localRiverId.hasPrefix("river:") {
                 folderId = localRiverId.deletingPrefix("river:")
             } else if localRiverId == "starred-highlights" || localRiverId == "starred" || localRiverId.hasPrefix("starred:") {
@@ -157,6 +159,8 @@ import Foundation
             return NBLocalization.text("Long Reads")
         } else if folderId == "trending:good_reads" {
             return NBLocalization.text("Good Reads")
+        } else if folderId == "trending:timeless_reads" {
+            return NBLocalization.text("Timeless Reads")
         } else {
             return baseName
         }
@@ -175,6 +179,8 @@ import Foundation
             return UIImage(named: "trending-long-reads")
         } else if folderId == "trending:good_reads" {
             return UIImage(systemName: "star.fill")
+        } else if folderId == "trending:timeless_reads" {
+            return TimelessReadsStore.compassIcon()
         } else if isFolder {
             return folder?.image ?? UIImage(named: "folder-open")
         } else {

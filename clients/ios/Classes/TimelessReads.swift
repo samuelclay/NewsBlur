@@ -1,0 +1,566 @@
+//
+//  TimelessReads.swift
+//  NewsBlur
+//
+//  Timeless Reads state store, SwiftUI story-list filter bar, story detail
+//  More/Less like this header HTML, and adaptive dwell/scroll telemetry.
+//
+
+import UIKit
+import SwiftUI
+import WebKit
+
+struct TimelessThemeItem: Identifiable, Hashable {
+    let slug: String
+    let name: String
+    let kind: String // "theme" or "format"
+    let count: Int
+    let accentHex: Int
+
+    var id: String { slug }
+    var feedID: String { "\(TimelessReadsStore.themePrefix)\(slug)" }
+}
+
+@objcMembers final class TimelessReadsStore: NSObject, ObservableObject {
+    static let shared = TimelessReadsStore()
+    static let rootFolderKey = "trending:timeless_reads"
+    static let themePrefix = "timeless:"
+
+    static let defaultThemes: [TimelessThemeItem] = [
+        TimelessThemeItem(slug: "ai", name: "AI", kind: "theme", count: 0, accentHex: 0x6B63B5),
+        TimelessThemeItem(slug: "computing", name: "Computing & Math", kind: "theme", count: 0, accentHex: 0x3B7EA1),
+        TimelessThemeItem(slug: "science", name: "Science & Nature", kind: "theme", count: 0, accentHex: 0x3F8F6B),
+        TimelessThemeItem(slug: "society", name: "Society & History", kind: "theme", count: 0, accentHex: 0xB56A46),
+        TimelessThemeItem(slug: "life", name: "Life & Mind", kind: "theme", count: 0, accentHex: 0xC28538),
+        TimelessThemeItem(slug: "culture", name: "Culture & Arts", kind: "theme", count: 0, accentHex: 0xA85678),
+        TimelessThemeItem(slug: "design", name: "Design & Internet", kind: "theme", count: 0, accentHex: 0x3F878F),
+        TimelessThemeItem(slug: "business", name: "Business & Economics", kind: "theme", count: 0, accentHex: 0x647C45),
+    ]
+
+    static let defaultFormats: [TimelessThemeItem] = [
+        TimelessThemeItem(slug: "deep-dives", name: "Deep Dives", kind: "format", count: 0, accentHex: 0x7B8473),
+        TimelessThemeItem(slug: "personal-essays", name: "Personal Essays", kind: "format", count: 0, accentHex: 0x7B8473),
+        TimelessThemeItem(slug: "short-reads", name: "Short Reads", kind: "format", count: 0, accentHex: 0x7B8473),
+    ]
+
+    static let defaultStarterPills: [String] = [
+        "AI", "AI Safety", "Systems", "Programming", "Math", "Biology",
+        "Startups", "Economics", "Design", "Writing", "History", "Philosophy",
+        "Psychology", "Cities", "Learning", "Deep Dive", "Personal Essay", "Craft"
+    ]
+
+    @Published var themes: [TimelessThemeItem] = TimelessReadsStore.defaultThemes
+    @Published var formats: [TimelessThemeItem] = TimelessReadsStore.defaultFormats
+    @Published var starterPills: [String] = TimelessReadsStore.defaultStarterPills
+    @Published var sortMode: String = "for_you"
+    @Published var readingTime: String = "all"
+    @Published var searchQuery: String = ""
+    @Published var selectedTags: [String] = []
+    @Published var boostedThemes: [String] = []
+    @Published var mutedThemes: [String] = []
+    @Published var customInterests: [String] = []
+    @Published var isArchive: Bool = false
+    @Published var archiveRequired: Bool = false
+    @Published var archiveFeature: String? = nil
+
+    private var activeReadingHash: String?
+    private var activeReadingStart: Date?
+
+    private override init() {
+        super.init()
+    }
+
+    // MARK: - ObjC Folder / Sidebar Helpers
+
+    static func isTimelessFolder(_ folder: String?) -> Bool {
+        guard let folder else { return false }
+        return folder == rootFolderKey || folder.hasPrefix(themePrefix)
+    }
+
+    static func isTimelessThemeFeedID(_ feedID: String?) -> Bool {
+        guard let feedID else { return false }
+        return feedID.hasPrefix(themePrefix)
+    }
+
+    static func sidebarThemeIDs() -> [String] {
+        (defaultThemes + defaultFormats).map { $0.feedID }
+    }
+
+    static func themeSlug(from folderOrFeedID: String?) -> String {
+        guard let raw = folderOrFeedID else { return "" }
+        if raw.hasPrefix(themePrefix) {
+            return String(raw.dropFirst(themePrefix.count))
+        }
+        return ""
+    }
+
+    static func themeTitle(for feedID: String?) -> String {
+        let slug = themeSlug(from: feedID)
+        let all = shared.themes + shared.formats
+        if let item = all.first(where: { $0.slug == slug }) {
+            return item.name
+        }
+        return slug.replacingOccurrences(of: "-", with: " ").capitalized
+    }
+
+    static func folderTitle(for folder: String?) -> String {
+        guard let folder else { return NBLocalization.text("Timeless Reads") }
+        if folder == rootFolderKey {
+            return NBLocalization.text("Timeless Reads")
+        }
+        if folder.hasPrefix(themePrefix) {
+            let name = themeTitle(for: folder)
+            return "\(NBLocalization.text("Timeless Reads")) · \(name)"
+        }
+        return folder
+    }
+
+    static func compassIcon() -> UIImage? {
+        UIImage(systemName: "safari.fill")
+    }
+
+    static func themeDotIcon(for feedID: String?) -> UIImage? {
+        let slug = themeSlug(from: feedID)
+        let all = defaultThemes + defaultFormats
+        let item = all.first(where: { $0.slug == slug })
+        let hex = item?.accentHex ?? 0x7B8473
+        let isFormat = item?.kind == "format"
+        let color = UIColor(
+            red: CGFloat((hex >> 16) & 0xFF) / 255.0,
+            green: CGFloat((hex >> 8) & 0xFF) / 255.0,
+            blue: CGFloat(hex & 0xFF) / 255.0,
+            alpha: 1.0
+        )
+        let size = CGSize(width: 16, height: 16)
+        let renderer = UIGraphicsImageRenderer(size: size)
+        return renderer.image { ctx in
+            color.setFill()
+            if isFormat {
+                UIBezierPath(roundedRect: CGRect(x: 4, y: 4, width: 8, height: 8), cornerRadius: 2).fill()
+            } else {
+                UIBezierPath(ovalIn: CGRect(x: 4, y: 4, width: 8, height: 8)).fill()
+            }
+        }
+    }
+
+    // MARK: - Request Builder & Response Sync
+
+    func requestURL(
+        baseURL: String,
+        folder: String,
+        page: Int,
+        order: String,
+        readFilter: String,
+        query: String?
+    ) -> String {
+        let slug = Self.themeSlug(from: folder)
+        let effectiveQuery = (query?.isEmpty == false ? query! : searchQuery).trimmingCharacters(in: .whitespacesAndNewlines)
+        var components = URLComponents(string: "\(baseURL)/timeless/stories")
+        var items: [URLQueryItem] = [
+            URLQueryItem(name: "page", value: "\(max(1, page))"),
+            URLQueryItem(name: "sort", value: sortMode),
+            URLQueryItem(name: "reading_time", value: readingTime),
+            URLQueryItem(name: "read_filter", value: readFilter),
+        ]
+        if !slug.isEmpty {
+            items.append(URLQueryItem(name: "theme", value: slug))
+        }
+        if !effectiveQuery.isEmpty {
+            items.append(URLQueryItem(name: "query", value: effectiveQuery))
+        }
+        for tag in selectedTags {
+            items.append(URLQueryItem(name: "tags[]", value: tag))
+        }
+        components?.queryItems = items
+        return components?.url?.absoluteString ?? "\(baseURL)/timeless/stories?page=\(max(1, page))"
+    }
+
+    func updateFromResponse(_ response: NSDictionary?) {
+        guard let response else { return }
+        DispatchQueue.main.async {
+            if let isArch = response["is_archive"] as? Bool {
+                self.isArchive = isArch
+            }
+            if let req = response["archive_required"] as? Bool {
+                self.archiveRequired = req
+            }
+            self.archiveFeature = response["archive_feature"] as? String
+            if let starters = response["starter_pills"] as? [String], !starters.isEmpty {
+                self.starterPills = starters
+            }
+            if let profile = response["profile"] as? NSDictionary {
+                self.applyProfile(profile)
+            }
+            if let themesDict = response["themes"] as? NSDictionary {
+                self.applyThemesDict(themesDict)
+            }
+        }
+    }
+
+    private func applyProfile(_ profile: NSDictionary) {
+        if let boosted = profile["boosted_themes"] as? [String] {
+            self.boostedThemes = boosted
+        }
+        if let muted = profile["muted_themes"] as? [String] {
+            self.mutedThemes = muted
+        }
+        if let custom = profile["custom_interests"] as? [String] {
+            self.customInterests = custom
+        }
+    }
+
+    private func applyThemesDict(_ dict: NSDictionary) {
+        if let rawThemes = dict["themes"] as? [[String: Any]] {
+            self.themes = Self.defaultThemes.map { def in
+                let count = rawThemes.first(where: { ($0["slug"] as? String) == def.slug })?["count"] as? Int ?? def.count
+                return TimelessThemeItem(slug: def.slug, name: def.name, kind: "theme", count: count, accentHex: def.accentHex)
+            }
+        }
+        if let rawFormats = dict["formats"] as? [[String: Any]] {
+            self.formats = Self.defaultFormats.map { def in
+                let count = rawFormats.first(where: { ($0["slug"] as? String) == def.slug })?["count"] as? Int ?? def.count
+                return TimelessThemeItem(slug: def.slug, name: def.name, kind: "format", count: count, accentHex: def.accentHex)
+            }
+        }
+    }
+
+    // MARK: - Network Actions (Feedback, Interests, Telemetry)
+
+    func fetchThemes(appDelegate: NewsBlurAppDelegate) {
+        let urlString = "\(appDelegate.url ?? "")/timeless/themes"
+        appDelegate.get(urlString, parameters: nil, success: { [weak self] _, responseObject in
+            if let dict = responseObject as? NSDictionary {
+                self?.updateFromResponse(dict)
+                if let themesArr = dict["themes"] as? [[String: Any]], let formatsArr = dict["formats"] as? [[String: Any]] {
+                    self?.applyThemesDict(["themes": themesArr, "formats": formatsArr])
+                }
+            }
+        }, failure: { _, _ in })
+    }
+
+    func sendFeedback(storyHash: String, value: Int, appDelegate: NewsBlurAppDelegate, completion: ((Int) -> Void)? = nil) {
+        let urlString = "\(appDelegate.url ?? "")/timeless/feedback"
+        let params: [String: Any] = ["story_hash": storyHash, "value": value]
+        appDelegate.post(urlString, parameters: params, success: { [weak self] _, responseObject in
+            if let dict = responseObject as? NSDictionary {
+                if let profile = dict["profile"] as? NSDictionary {
+                    DispatchQueue.main.async { self?.applyProfile(profile) }
+                }
+                let saved = dict["value"] as? Int ?? value
+                completion?(saved)
+            } else {
+                completion?(value)
+            }
+        }, failure: { _, _ in
+            completion?(0)
+        })
+    }
+
+    func toggleInterest(label: String, mode: String, action: String = "toggle", appDelegate: NewsBlurAppDelegate, completion: ((Bool) -> Void)? = nil) {
+        let urlString = "\(appDelegate.url ?? "")/timeless/interests"
+        let params: [String: Any] = ["label": label, "mode": mode, "action": action]
+        appDelegate.post(urlString, parameters: params, success: { [weak self] _, responseObject in
+            if let dict = responseObject as? NSDictionary {
+                if let profile = dict["profile"] as? NSDictionary {
+                    DispatchQueue.main.async { self?.applyProfile(profile) }
+                }
+                if let req = dict["archive_required"] as? Bool, req {
+                    DispatchQueue.main.async { self?.archiveRequired = true }
+                    completion?(false)
+                    return
+                }
+                completion?(true)
+            } else {
+                completion?(false)
+            }
+        }, failure: { _, _ in
+            completion?(false)
+        })
+    }
+
+    func startReading(story: NSDictionary?, appDelegate: NewsBlurAppDelegate) {
+        flushTelemetry(appDelegate: appDelegate)
+        guard let story, story["timeless"] != nil,
+              let hash = story["story_hash"] as? String else { return }
+        activeReadingHash = hash
+        activeReadingStart = Date()
+    }
+
+    func flushTelemetry(appDelegate: NewsBlurAppDelegate, depth: Double = 0.5) {
+        guard let hash = activeReadingHash, let start = activeReadingStart else { return }
+        activeReadingHash = nil
+        activeReadingStart = nil
+        let dwellMs = Int(Date().timeIntervalSince(start) * 1000)
+        guard dwellMs >= 600 else { return }
+        let urlString = "\(appDelegate.url ?? "")/timeless/telemetry"
+        let params: [String: Any] = [
+            "story_hash": hash,
+            "dwell_ms": dwellMs,
+            "read_ms": dwellMs,
+            "depth": min(1.0, max(0.0, depth)),
+            "opened": "true",
+        ]
+        appDelegate.post(urlString, parameters: params, success: nil, failure: nil)
+    }
+
+    // MARK: - Story Detail WebView Header HTML (More/Less like this + Topic Pills)
+
+    static func storyHeaderHTML(for story: NSDictionary?) -> String {
+        guard let story, let tl = story["timeless"] as? NSDictionary else { return "" }
+        let hook = (tl["hook"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let minutes = (tl["reading_minutes"] as? Int) ?? 0
+        let saves = (tl["saves_count"] as? Int) ?? 0
+        let themeName = (tl["theme_name"] as? String) ?? ""
+        let vote = (tl["vote"] as? Int) ?? (story["recommendation_feedback"] as? Int) ?? 0
+        let subtopics = tl["subtopics"] as? [String] ?? []
+        let styleTags = tl["style_tags"] as? [String] ?? []
+
+        var facts: [String] = []
+        if minutes > 0 { facts.append("\(minutes) min read") }
+        if saves > 0 { facts.append("\(saves) \(saves == 1 ? "save" : "saves")") }
+        if !themeName.isEmpty { facts.append(themeName) }
+
+        let isDark = ThemeManager.shared.isDarkTheme
+        let bg = isDark ? "#232629" : "#fafbf8"
+        let border = isDark ? "#556051" : "#c7cdbf"
+        let text = isDark ? "#bdc7b8" : "#535b50"
+        let accent = isDark ? "#b4d29e" : "#456e36"
+        let accentBg = isDark ? "#2d3c2a" : "#e4eddb"
+        let less = isDark ? "#ee9298" : "#bc4248"
+        let lessBg = isDark ? "#462c31" : "#f6e4e5"
+
+        let moreStyle = vote == 1
+            ? "background:\(accentBg);color:\(accent);font-weight:600;"
+            : "background:transparent;color:\(text);"
+        let lessStyle = vote == -1
+            ? "background:\(lessBg);color:\(less);font-weight:600;"
+            : "background:transparent;color:\(text);"
+
+        let topics = Array(NSOrderedSet(array: subtopics + styleTags).compactMap { $0 as? String }.prefix(5))
+        let boostedLower = Set((shared.boostedThemes + shared.customInterests).map { $0.lowercased() })
+        let mutedLower = Set(shared.mutedThemes.map { $0.lowercased() })
+
+        let topicLinks = topics.map { label -> String in
+            let encoded = label.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? label
+            let lower = label.lowercased()
+            let isBoosted = boostedLower.contains(lower)
+            let isMuted = mutedLower.contains(lower)
+            let prefix = isBoosted ? "✓ " : (isMuted ? "− " : "+ ")
+            let pillStyle = isBoosted
+                ? "border-color:\(accent);background:\(accentBg);color:\(accent);"
+                : (isMuted ? "border-color:\(less);background:\(lessBg);color:\(less);text-decoration:line-through;" : "border-color:\(border);background:\(bg);color:\(text);")
+            return "<a href=\"http://ios.newsblur.com/timeless-topic/\(encoded)\" style=\"display:inline-block;padding:3px 9px;margin:0 5px 5px 0;border:1px solid;border-radius:12px;font-size:11px;text-decoration:none;\(pillStyle)\">\(prefix)\(escapeHTML(label))</a>"
+        }.joined()
+
+        let hookHTML = hook.isEmpty ? "" : "<div style=\"margin:6px 0 4px;font-size:13px;line-height:1.45;color:\(text);\">\(escapeHTML(hook))</div>"
+        let factsHTML = facts.isEmpty ? "" : "<div style=\"margin:0 0 8px;font-size:11px;opacity:0.75;color:\(text);\">\(escapeHTML(facts.joined(separator: " · ")))</div>"
+
+        return """
+        <div id="NB-timeless-story-bar" style="margin:8px 0 4px;font-family:-apple-system,sans-serif;">
+            \(hookHTML)
+            \(factsHTML)
+            <div style="display:flex;width:248px;max-width:100%;height:32px;border:1px solid \(border);border-radius:7px;overflow:hidden;background:\(bg);margin-bottom:8px;">
+                <a id="NB-tl-more" href="http://ios.newsblur.com/timeless-vote/\(vote == 1 ? 0 : 1)" style="flex:1;display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px;text-decoration:none;\(moreStyle)"><span style="color:\(accent);">✦</span> More like this</a>
+                <a id="NB-tl-less" href="http://ios.newsblur.com/timeless-vote/\(vote == -1 ? 0 : -1)" style="flex:1;display:flex;align-items:center;justify-content:center;gap:5px;font-size:12px;text-decoration:none;border-left:1px solid \(border);\(lessStyle)"><span style="color:\(less);">−</span> Less like this</a>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;">\(topicLinks)</div>
+        </div>
+        """
+    }
+
+    private static func escapeHTML(_ text: String) -> String {
+        text.replacingOccurrences(of: "&", with: "&amp;")
+            .replacingOccurrences(of: "<", with: "&lt;")
+            .replacingOccurrences(of: ">", with: "&gt;")
+            .replacingOccurrences(of: "\"", with: "&quot;")
+    }
+}
+
+// MARK: - SwiftUI Story-List Filter Bar
+
+struct TimelessFilterBarView: View {
+    @ObservedObject var store: TimelessReadsStore
+    var onReload: () -> Void
+
+    @State private var showTopics = false
+
+    private let sortOptions: [(key: String, label: String, archiveOnly: Bool)] = [
+        ("for_you", "For You", true),
+        ("top", "Top Saved", false),
+        ("shuffle", "Shuffle", false),
+        ("unread", "Unread", false),
+    ]
+
+    private let timeOptions: [(key: String, label: String)] = [
+        ("all", "Any"),
+        ("short", "<5m"),
+        ("medium", "5–15m"),
+        ("long", "15m+"),
+    ]
+
+    private var surfaceColor: Color {
+        Color(ThemeManager.color(fromRGB: [0xF6F6F2, 0xF1E9D8, 0x323437, 0x1E2022]))
+    }
+
+    private var cardColor: Color {
+        Color(ThemeManager.color(fromRGB: [0xFFFFFF, 0xF9F4E8, 0x3D4044, 0x272A2D]))
+    }
+
+    private var accentColor: Color {
+        ThemeManager.shared.isDarkTheme ? Color(red: 0.56, green: 0.75, blue: 0.45) : Color(red: 0.27, green: 0.43, blue: 0.21)
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            // Search bar
+            HStack(spacing: 6) {
+                Image(systemName: "magnifyingglass")
+                    .font(.system(size: 13))
+                    .foregroundColor(.secondary)
+                TextField(
+                    store.isArchive ? "Search essays by theme, idea..." : "Filter by keyword...",
+                    text: $store.searchQuery,
+                    onCommit: { onReload() }
+                )
+                .font(.system(size: 13))
+                .textFieldStyle(.plain)
+                if !store.searchQuery.isEmpty {
+                    Button(action: {
+                        store.searchQuery = ""
+                        onReload()
+                    }) {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.system(size: 13))
+                            .foregroundColor(.secondary)
+                    }
+                }
+                Button(action: { onReload() }) {
+                    Text(store.isArchive ? "Semantic" : "Search")
+                        .font(.system(size: 11, weight: .semibold))
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
+                        .background(accentColor)
+                        .foregroundColor(.white)
+                        .cornerRadius(5)
+                }
+            }
+            .padding(.horizontal, 9)
+            .padding(.vertical, 6)
+            .background(cardColor)
+            .cornerRadius(8)
+
+            // Sort + Reading time + Topics toggle
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    ForEach(sortOptions, id: \.key) { opt in
+                        let active = store.sortMode == opt.key
+                        Button(action: {
+                            store.sortMode = opt.key
+                            onReload()
+                        }) {
+                            HStack(spacing: 3) {
+                                Text(opt.label)
+                                if opt.archiveOnly && !store.isArchive {
+                                    Image(systemName: "lock.fill").font(.system(size: 9))
+                                }
+                            }
+                            .font(.system(size: 12, weight: active ? .semibold : .regular))
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 5)
+                            .background(active ? accentColor.opacity(0.18) : cardColor)
+                            .foregroundColor(active ? accentColor : .primary)
+                            .cornerRadius(6)
+                        }
+                    }
+
+                    Divider().frame(height: 16)
+
+                    ForEach(timeOptions, id: \.key) { opt in
+                        let active = store.readingTime == opt.key
+                        Button(action: {
+                            store.readingTime = opt.key
+                            onReload()
+                        }) {
+                            Text(opt.label)
+                                .font(.system(size: 12, weight: active ? .semibold : .regular))
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 5)
+                                .background(active ? accentColor.opacity(0.18) : cardColor)
+                                .foregroundColor(active ? accentColor : .primary)
+                                .cornerRadius(6)
+                        }
+                    }
+
+                    Button(action: { showTopics.toggle() }) {
+                        Text(showTopics ? "Hide Tags" : "Themes & Tags")
+                            .font(.system(size: 12, weight: .medium))
+                            .padding(.horizontal, 9)
+                            .padding(.vertical, 5)
+                            .background(showTopics ? accentColor.opacity(0.18) : cardColor)
+                            .foregroundColor(showTopics ? accentColor : .primary)
+                            .cornerRadius(6)
+                    }
+                }
+            }
+
+            if showTopics {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 6) {
+                        ForEach(store.starterPills, id: \.self) { pill in
+                            let lower = pill.lowercased()
+                            let isBoosted = store.boostedThemes.contains(where: { $0.lowercased() == lower }) ||
+                                store.selectedTags.contains(where: { $0.lowercased() == lower })
+                            let isMuted = store.mutedThemes.contains(where: { $0.lowercased() == lower })
+                            Button(action: {
+                                if store.isArchive, let appDelegate = NewsBlurAppDelegate.shared {
+                                    store.toggleInterest(label: pill, mode: isMuted ? "mute" : "boost", appDelegate: appDelegate) { _ in
+                                        onReload()
+                                    }
+                                } else {
+                                    if let idx = store.selectedTags.firstIndex(where: { $0.lowercased() == lower }) {
+                                        store.selectedTags.remove(at: idx)
+                                    } else {
+                                        store.selectedTags.append(pill)
+                                    }
+                                    onReload()
+                                }
+                            }) {
+                                Text("\(isBoosted ? "✓ " : (isMuted ? "− " : "+ "))\(pill)")
+                                    .font(.system(size: 11, weight: isBoosted ? .semibold : .regular))
+                                    .padding(.horizontal, 9)
+                                    .padding(.vertical, 5)
+                                    .background(isBoosted ? accentColor.opacity(0.2) : (isMuted ? Color.red.opacity(0.16) : cardColor))
+                                    .foregroundColor(isBoosted ? accentColor : (isMuted ? .red : .primary))
+                                    .cornerRadius(12)
+                            }
+                        }
+                    }
+                }
+            }
+
+            if store.archiveRequired && !store.isArchive {
+                HStack(spacing: 8) {
+                    Text("Upgrade to Premium Archive for semantic search and adaptive For You ranking.")
+                        .font(.system(size: 11))
+                        .foregroundColor(.primary)
+                    Spacer(minLength: 4)
+                    Button("Archive") {
+                        NewsBlurAppDelegate.shared?.showPremiumDialog()
+                    }
+                    .font(.system(size: 11, weight: .semibold))
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 4)
+                    .background(accentColor)
+                    .foregroundColor(.white)
+                    .cornerRadius(5)
+                }
+                .padding(8)
+                .background(accentColor.opacity(0.14))
+                .cornerRadius(6)
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .background(surfaceColor)
+    }
+}

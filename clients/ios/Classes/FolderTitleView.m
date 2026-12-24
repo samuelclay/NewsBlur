@@ -196,6 +196,8 @@ static NSString *NBAccessibilitySlug(NSString *value) {
         folderTitle = [NBLocalization text:@"Long Reads"];
     } else if ([folderName isEqual:@"trending:good_reads"]) {
         folderTitle = [NBLocalization text:@"Good Reads"];
+    } else if ([TimelessReadsStore isTimelessFolder:folderName]) {
+        folderTitle = [TimelessReadsStore folderTitleFor:folderName];
     } else if ([folderName isEqual:@"river_blurblogs"]) {
         folderTitle = [NBLocalization text:@"All Shared Stories"];
     } else if ([folderName isEqual:@"saved_stories"]) {
@@ -403,6 +405,13 @@ static NSString *NBAccessibilitySlug(NSString *value) {
         }
     } else if ([folderName isEqual:@"trending:good_reads"]) {
         folderImage = [UIImage systemImageNamed:@"star.fill"];
+        if (!appDelegate.isPhone) {
+            folderImageViewX = 10;
+        } else {
+            folderImageViewX = 8;
+        }
+    } else if ([TimelessReadsStore isTimelessFolder:folderName]) {
+        folderImage = [TimelessReadsStore compassIcon];
         if (!appDelegate.isPhone) {
             folderImageViewX = 10;
         } else {

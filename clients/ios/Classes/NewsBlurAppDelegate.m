@@ -2969,6 +2969,7 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
                                           @"trending:well_read",
                                           @"trending:long_reads",
                                           @"trending:good_reads",
+                                          @"trending:timeless_reads",
                                           @"widget_stories",
                                           nil];
 
@@ -5126,6 +5127,9 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
                [storiesCollection.activeFolder isEqualToString:@"trending:good_reads"]) {
         titleLabel.text = [@"     " stringByAppendingString:[NBLocalization text:@"Good Reads"]];
     } else if (storiesCollection.isRiverView &&
+               [TimelessReadsStore isTimelessFolder:storiesCollection.activeFolder]) {
+        titleLabel.text = [@"     " stringByAppendingString:[TimelessReadsStore folderTitleFor:storiesCollection.activeFolder]];
+    } else if (storiesCollection.isRiverView &&
                [storiesCollection.activeFolder isEqualToString:@"everything"]) {
         titleLabel.text = [@"     " stringByAppendingString:[NBLocalization text:@"All Site Stories"]];
     } else if (storiesCollection.isRiverView &&
@@ -5194,6 +5198,9 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
         } else if (storiesCollection.isRiverView &&
                    [storiesCollection.activeFolder isEqualToString:@"trending:good_reads"]) {
             titleImage = [UIImage systemImageNamed:@"star.fill"];
+        } else if (storiesCollection.isRiverView &&
+                   [TimelessReadsStore isTimelessFolder:storiesCollection.activeFolder]) {
+            titleImage = [TimelessReadsStore compassIcon];
         } else if (storiesCollection.isSocialRiverView &&
                    [storiesCollection.activeFolder isEqualToString:@"river_blurblogs"]) {
             titleImage = [UIImage imageNamed:@"all-shares"];
@@ -5256,6 +5263,8 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
         return @"Long Reads";
     } else if ([folder isEqualToString:@"trending:good_reads"]) {
         return @"Good Reads";
+    } else if ([TimelessReadsStore isTimelessFolder:folder]) {
+        return [TimelessReadsStore folderTitleFor:folder];
     } else if ([folder isEqualToString:@"dashboard"]) {
         return @"NewsBlur Dashboard";
     } else if ([folder isEqualToString:@"everything"] || [folder isEqualToString:@" "]) {
@@ -5286,6 +5295,8 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
         return [UIImage imageNamed:@"trending-long-reads"];
     } else if ([folder isEqualToString:@"trending:good_reads"]) {
         return [UIImage systemImageNamed:@"star.fill"];
+    } else if ([TimelessReadsStore isTimelessFolder:folder]) {
+        return [TimelessReadsStore compassIcon];
     } else if ([folder isEqualToString:@"river_blurblogs"]) {
         return [UIImage imageNamed:@"all-shares"];
     } else if ([folder isEqualToString:@"dashboard"]) {
