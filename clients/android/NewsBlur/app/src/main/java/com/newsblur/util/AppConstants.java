@@ -107,6 +107,7 @@ public class AppConstants {
     public static final String WIDELY_READ_STORIES_GROUP_KEY = "WIDELY_READ_STORIES_GROUP_KEY";
     public static final String LONG_READS_GROUP_KEY = "LONG_READS_GROUP_KEY";
     public static final String GOOD_READS_GROUP_KEY = "GOOD_READS_GROUP_KEY";
+    public static final String TIMELESS_READS_GROUP_KEY = "TIMELESS_READS_GROUP_KEY";
     public static final String READ_STORIES_GROUP_KEY = "READ_STORIES_GROUP_KEY";
     public static final String SAVED_STORIES_GROUP_KEY = "SAVED_STORIES_GROUP_KEY";
     public static final String SAVED_SEARCHES_GROUP_KEY = "SAVED_SEARCHES_GROUP_KEY";

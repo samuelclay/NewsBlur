@@ -15,6 +15,7 @@ import com.newsblur.network.domain.UnreadStoryHashesResponse
 import com.newsblur.util.FeedSet
 import com.newsblur.util.ReadFilter
 import com.newsblur.util.StoryOrder
+import com.newsblur.util.TimelessReadsState
 import com.newsblur.widget.WidgetUtils
 import java.lang.Boolean
 import kotlin.IllegalStateException
@@ -100,6 +101,25 @@ class StoryApiImpl(
             uri = APIConstants.buildUrl(APIConstants.PATH_RIVER_STORIES).toUri()
             values.put(APIConstants.PARAMETER_INCLUDE_HIDDEN, APIConstants.VALUE_TRUE)
             values.put(APIConstants.PARAMETER_INFREQUENT, infrequentCutoff.toString())
+        } else if (fs.isTimelessReads) {
+            // StoryApiImpl.kt routes Timeless Reads directly to /timeless/stories with theme, sort, reading time, and tag filters.
+            uri = APIConstants.buildUrl(APIConstants.PATH_TIMELESS_STORIES).toUri()
+            val filters = TimelessReadsState.snapshotFilters(fs.timelessThemeSlug)
+            if (filters.theme.isNotEmpty()) {
+                values.put("theme", filters.theme)
+            }
+            if (filters.sort.isNotEmpty()) {
+                values.put("sort", filters.sort)
+            }
+            if (filters.readingTime.isNotEmpty() && filters.readingTime != "all") {
+                values.put("reading_time", filters.readingTime)
+            }
+            for (tag in filters.tags) {
+                values.put("tags[]", tag)
+            }
+            if (fs.searchQuery.isNullOrBlank() && filters.query.isNotBlank()) {
+                values.put(APIConstants.PARAMETER_QUERY, filters.query)
+            }
         } else if (fs.isTrending) {
             uri = APIConstants.buildUrl(APIConstants.PATH_TRENDING_STORIES).toUri()
             values.put(APIConstants.PARAMETER_TRENDING_TYPE, fs.trendingType)

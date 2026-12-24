@@ -1,0 +1,167 @@
+package com.newsblur.design
+
+import androidx.compose.ui.graphics.Color
+import com.newsblur.util.PrefConstants.ThemeValue
+
+/**
+ * TimelessPalette.kt centralizes all Timeless Reads UI colors across Light, Sepia (and future
+ * Sapia), Dark, and Black themes so every filter bar, pill, and feedback control adapts cleanly.
+ */
+object TimelessPalette {
+    data class Colors(
+        val barBackground: Color,
+        val barBorder: Color,
+        val surfaceCard: Color,
+        val inputBackground: Color,
+        val textPrimary: Color,
+        val textSecondary: Color,
+        val chipBackground: Color,
+        val chipBorder: Color,
+        val chipText: Color,
+        val chipSelectedBackground: Color,
+        val chipSelectedText: Color,
+        val moreTint: Color,
+        val moreActiveBackground: Color,
+        val moreActiveText: Color,
+        val lessTint: Color,
+        val lessActiveBackground: Color,
+        val lessActiveText: Color,
+        val boostedBackground: Color,
+        val boostedBorder: Color,
+        val boostedText: Color,
+        val mutedBackground: Color,
+        val mutedBorder: Color,
+        val mutedText: Color,
+        val upgradeBannerBackground: Color,
+        val upgradeBannerBorder: Color,
+        val upgradeBannerText: Color,
+        val divider: Color,
+    )
+
+    fun colors(theme: ThemeValue): Colors =
+        when (theme) {
+            ThemeValue.SEPIA ->
+                Colors(
+                    barBackground = Color(0xFFF6EFE2),
+                    barBorder = Color(0xFFD8CCB8),
+                    surfaceCard = Color(0xFFFAF5EB),
+                    inputBackground = Color(0xFFEDE4D4),
+                    textPrimary = Color(0xFF3C3226),
+                    textSecondary = Color(0xFF7D6E5C),
+                    chipBackground = Color(0xFFECE2D0),
+                    chipBorder = Color(0xFFD2C4AE),
+                    chipText = Color(0xFF4B3F31),
+                    chipSelectedBackground = Color(0xFF5D7A43),
+                    chipSelectedText = Color.White,
+                    moreTint = Color(0xFF456E36),
+                    moreActiveBackground = Color(0xFF456E36),
+                    moreActiveText = Color.White,
+                    lessTint = Color(0xFFA93C42),
+                    lessActiveBackground = Color(0xFFA93C42),
+                    lessActiveText = Color.White,
+                    boostedBackground = Color(0xFFE3ECDC),
+                    boostedBorder = Color(0xFF8AA87A),
+                    boostedText = Color(0xFF345428),
+                    mutedBackground = Color(0xFFF2DFE0),
+                    mutedBorder = Color(0xFFC98B8F),
+                    mutedText = Color(0xFF8E3136),
+                    upgradeBannerBackground = Color(0xFFF3E4C6),
+                    upgradeBannerBorder = Color(0xFFD7BC8A),
+                    upgradeBannerText = Color(0xFF6B4716),
+                    divider = Color(0xFFDDD1BE),
+                )
+
+            ThemeValue.DARK ->
+                Colors(
+                    barBackground = Color(0xFF2B2B2B),
+                    barBorder = Color(0xFF424242),
+                    surfaceCard = Color(0xFF343434),
+                    inputBackground = Color(0xFF232323),
+                    textPrimary = Color(0xFFEDEDED),
+                    textSecondary = Color(0xFFA5A5A5),
+                    chipBackground = Color(0xFF3D3D3D),
+                    chipBorder = Color(0xFF545454),
+                    chipText = Color(0xFFDFDFDF),
+                    chipSelectedBackground = Color(0xFF8DBA74),
+                    chipSelectedText = Color(0xFF192214),
+                    moreTint = Color(0xFFB4D29E),
+                    moreActiveBackground = Color(0xFF3F5E34),
+                    moreActiveText = Color(0xFFE9F4E2),
+                    lessTint = Color(0xFFEE9298),
+                    lessActiveBackground = Color(0xFF6E3035),
+                    lessActiveText = Color(0xFFFCE7E9),
+                    boostedBackground = Color(0xFF2E3F28),
+                    boostedBorder = Color(0xFF6E945B),
+                    boostedText = Color(0xFFC5E1B2),
+                    mutedBackground = Color(0xFF4A2B2E),
+                    mutedBorder = Color(0xFFA65B61),
+                    mutedText = Color(0xFFF1ADB2),
+                    upgradeBannerBackground = Color(0xFF3E3422),
+                    upgradeBannerBorder = Color(0xFF6E5934),
+                    upgradeBannerText = Color(0xFFF0D095),
+                    divider = Color(0xFF444444),
+                )
+
+            ThemeValue.BLACK ->
+                Colors(
+                    barBackground = Color(0xFF0E0E0E),
+                    barBorder = Color(0xFF262626),
+                    surfaceCard = Color(0xFF171717),
+                    inputBackground = Color(0xFF1B1B1B),
+                    textPrimary = Color(0xFFF0F0F0),
+                    textSecondary = Color(0xFF9A9A9A),
+                    chipBackground = Color(0xFF222222),
+                    chipBorder = Color(0xFF383838),
+                    chipText = Color(0xFFDDDDDD),
+                    chipSelectedBackground = Color(0xFF7FB062),
+                    chipSelectedText = Color(0xFF0D1409),
+                    moreTint = Color(0xFFB4D29E),
+                    moreActiveBackground = Color(0xFF34522A),
+                    moreActiveText = Color(0xFFEBF6E4),
+                    lessTint = Color(0xFFEE9298),
+                    lessActiveBackground = Color(0xFF5F262B),
+                    lessActiveText = Color(0xFFFCE7E9),
+                    boostedBackground = Color(0xFF21311C),
+                    boostedBorder = Color(0xFF5A7E49),
+                    boostedText = Color(0xFFC0DEA9),
+                    mutedBackground = Color(0xFF3A2022),
+                    mutedBorder = Color(0xFF8C494E),
+                    mutedText = Color(0xFFF0A6AB),
+                    upgradeBannerBackground = Color(0xFF2C2415),
+                    upgradeBannerBorder = Color(0xFF584626),
+                    upgradeBannerText = Color(0xFFEBC884),
+                    divider = Color(0xFF262626),
+                )
+
+            else ->
+                Colors(
+                    barBackground = Color(0xFFF4F5F2),
+                    barBorder = Color(0xFFD5D7D0),
+                    surfaceCard = Color.White,
+                    inputBackground = Color.White,
+                    textPrimary = Color(0xFF2B2D2F),
+                    textSecondary = Color(0xFF6E726E),
+                    chipBackground = Color(0xFFE9EBE6),
+                    chipBorder = Color(0xFFD0D3CB),
+                    chipText = Color(0xFF3F4340),
+                    chipSelectedBackground = Color(0xFF456E36),
+                    chipSelectedText = Color.White,
+                    moreTint = Color(0xFF456E36),
+                    moreActiveBackground = Color(0xFF456E36),
+                    moreActiveText = Color.White,
+                    lessTint = Color(0xFFBC4248),
+                    lessActiveBackground = Color(0xFFBC4248),
+                    lessActiveText = Color.White,
+                    boostedBackground = Color(0xFFE5F0DF),
+                    boostedBorder = Color(0xFF8AB078),
+                    boostedText = Color(0xFF335427),
+                    mutedBackground = Color(0xFFF9E5E7),
+                    mutedBorder = Color(0xFFD88D92),
+                    mutedText = Color(0xFF9C3036),
+                    upgradeBannerBackground = Color(0xFFFFF4DC),
+                    upgradeBannerBorder = Color(0xFFE2C994),
+                    upgradeBannerText = Color(0xFF7B5011),
+                    divider = Color(0xFFDCDEC8),
+                )
+        }
+}

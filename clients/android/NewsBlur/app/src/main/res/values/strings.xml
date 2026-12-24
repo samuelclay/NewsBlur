@@ -109,6 +109,11 @@ people together to talk about the world.</string>
     <string name="widely_read_stories_title">Widely Read Stories</string>
     <string name="long_reads_title">Long Reads</string>
     <string name="good_reads_title">Good Reads</string>
+    <string name="timeless_reads_title">Timeless Reads</string>
+    <string name="timeless_search_hint">Search timeless essays or themes…</string>
+    <string name="timeless_more_like_this">More like this</string>
+    <string name="timeless_less_like_this">Less like this</string>
+    <string name="timeless_archive_gate">Semantic search, For You ranking &amp; topic steering require Premium Archive</string>
     <string name="all_shared_stories_title">All Shared Stories</string>
     <string name="global_shared_stories_title">Global Shared Stories</string>
     <string name="read_stories_title">Read Stories</string>
@@ -584,6 +589,8 @@ people together to talk about the world.</string>
     <string name="settings_enable_row_long_reads_sum">Show the Long Reads folder</string>
     <string name="settings_enable_row_good_reads">Show Good Reads</string>
     <string name="settings_enable_row_good_reads_sum">Show the Good Reads folder</string>
+    <string name="settings_enable_row_timeless_reads">Show Timeless Reads</string>
+    <string name="settings_enable_row_timeless_reads_sum">Show the Timeless Reads folder</string>
 
     <string name="settings_cat_story_list">Story List</string>
     <string name="settings_cat_story_layout">Story Layout</string>

@@ -1,0 +1,340 @@
+package com.newsblur.util
+
+import com.google.gson.JsonObject
+import com.newsblur.domain.ValueMultimap
+import com.newsblur.network.APIConstants
+import com.newsblur.network.NetworkClient
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import java.util.concurrent.ConcurrentHashMap
+
+/**
+ * TimelessReadsState.kt holds the canonical Timeless Reads theme/format taxonomy, active filter bar
+ * state, cached per-story timeless metadata from /timeless/stories, and profile/feedback actions.
+ */
+object TimelessReadsState {
+    data class ThemeItem(
+        val slug: String,
+        val name: String,
+        val isFormat: Boolean,
+        val accentArgb: Int,
+    )
+
+    data class FilterState(
+        val theme: String = "",
+        val sort: String = "top",
+        val readingTime: String = "all",
+        val tags: List<String> = emptyList(),
+        val query: String = "",
+    )
+
+    data class StoryMeta(
+        val storyHash: String,
+        val theme: String,
+        val themeName: String,
+        val readingMinutes: Int,
+        val saveCount: Int,
+        val hook: String,
+        val styleTags: List<String>,
+        val subtopics: List<String>,
+        val userVote: Int, // -1, 0, +1
+    )
+
+    data class ProfileState(
+        val isArchive: Boolean = false,
+        val archiveRequired: Boolean = false,
+        val archiveFeature: String? = null,
+        val boostedThemes: List<String> = emptyList(),
+        val mutedThemes: List<String> = emptyList(),
+        val customInterests: List<String> = emptyList(),
+    )
+
+    @JvmField
+    val SIDEBAR_ITEMS: List<ThemeItem> =
+        listOf(
+            ThemeItem("ai", "AI", false, 0xFF7C5CD6.toInt()),
+            ThemeItem("computing", "Computing & Math", false, 0xFF3E7CB1.toInt()),
+            ThemeItem("science", "Science & Nature", false, 0xFF2F8F6B.toInt()),
+            ThemeItem("society", "Society & History", false, 0xFFB86B35.toInt()),
+            ThemeItem("life", "Life & Mind", false, 0xFFC25B7C.toInt()),
+            ThemeItem("culture", "Culture & Arts", false, 0xFFA252A8.toInt()),
+            ThemeItem("design", "Design & Internet", false, 0xFF2D8C9E.toInt()),
+            ThemeItem("business", "Business & Economics", false, 0xFF6E7F3B.toInt()),
+            ThemeItem("deep-dives", "Deep Dives", true, 0xFF5A6D7E.toInt()),
+            ThemeItem("personal-essays", "Personal Essays", true, 0xFF8C6D46.toInt()),
+            ThemeItem("short-reads", "Short Reads", true, 0xFF4E8064.toInt()),
+        )
+
+    val STARTER_PILLS: List<String> =
+        listOf(
+            "AI",
+            "Systems",
+            "Programming",
+            "Biology",
+            "Physics",
+            "History",
+            "Philosophy",
+            "Psychology",
+            "Design",
+            "Writing",
+            "Startups",
+            "Economics",
+            "Deep Dive",
+            "Personal Essay",
+            "Firsthand",
+            "Contrarian",
+        )
+
+    val SORT_OPTIONS: List<Pair<String, String>> =
+        listOf(
+            "for_you" to "For You",
+            "top" to "Top Saved",
+            "shuffle" to "Shuffle",
+            "unread" to "Unread",
+        )
+
+    val READING_TIME_OPTIONS: List<Pair<String, String>> =
+        listOf(
+            "all" to "Any",
+            "short" to "<5m",
+            "medium" to "5–15m",
+            "long" to "15m+",
+        )
+
+    private val _filters = MutableStateFlow(FilterState())
+    val filters: StateFlow<FilterState> = _filters.asStateFlow()
+
+    private val _profile = MutableStateFlow(ProfileState())
+    val profile: StateFlow<ProfileState> = _profile.asStateFlow()
+
+    private val storyMetaCache = ConcurrentHashMap<String, StoryMeta>()
+    private val _metaVersion = MutableStateFlow(0)
+    val metaVersion: StateFlow<Int> = _metaVersion.asStateFlow()
+
+    @JvmStatic
+    fun themeNameForSlug(slug: String?): String? {
+        if (slug.isNullOrBlank()) return null
+        return SIDEBAR_ITEMS.firstOrNull { it.slug == slug }?.name
+    }
+
+    @JvmStatic
+    fun isFirstFormatItem(position: Int): Boolean =
+        position > 0 && position < SIDEBAR_ITEMS.size &&
+            SIDEBAR_ITEMS[position].isFormat && !SIDEBAR_ITEMS[position - 1].isFormat
+
+    fun initializeForFeedSet(
+        themeSlug: String?,
+        isArchive: Boolean,
+    ) {
+        val normalizedTheme = themeSlug.orEmpty()
+        val current = _filters.value
+        val defaultSort = if (isArchive) "for_you" else "top"
+        _filters.value =
+            current.copy(
+                theme = normalizedTheme,
+                sort = if (current.sort == "top" && isArchive && current.theme != normalizedTheme) defaultSort else current.sort.ifEmpty { defaultSort },
+            )
+        if (_profile.value.isArchive != isArchive) {
+            _profile.value = _profile.value.copy(isArchive = isArchive)
+        }
+    }
+
+    fun snapshotFilters(feedSetThemeSlug: String?): FilterState {
+        val current = _filters.value
+        return if (!feedSetThemeSlug.isNullOrBlank() && current.theme.isBlank()) {
+            current.copy(theme = feedSetThemeSlug)
+        } else {
+            current
+        }
+    }
+
+    fun setSort(sort: String) {
+        _filters.value = _filters.value.copy(sort = sort)
+    }
+
+    fun setReadingTime(bucket: String) {
+        _filters.value = _filters.value.copy(readingTime = bucket)
+    }
+
+    fun setQuery(query: String) {
+        _filters.value = _filters.value.copy(query = query.trim())
+    }
+
+    fun toggleTag(tag: String) {
+        val next = _filters.value.tags.toMutableList()
+        if (next.contains(tag)) next.remove(tag) else next.add(tag)
+        _filters.value = _filters.value.copy(tags = next)
+    }
+
+    fun getStoryMeta(storyHash: String?): StoryMeta? = storyHash?.let { storyMetaCache[it] }
+
+    fun setLocalVote(
+        storyHash: String,
+        vote: Int,
+    ) {
+        val existing = storyMetaCache[storyHash]
+        if (existing != null) {
+            storyMetaCache[storyHash] = existing.copy(userVote = vote)
+        } else {
+            storyMetaCache[storyHash] =
+                StoryMeta(
+                    storyHash = storyHash,
+                    theme = "",
+                    themeName = "",
+                    readingMinutes = 0,
+                    saveCount = 0,
+                    hook = "",
+                    styleTags = emptyList(),
+                    subtopics = emptyList(),
+                    userVote = vote,
+                )
+        }
+        _metaVersion.value += 1
+    }
+
+    /**
+     * Captures per-story timeless metadata and top-level profile/tier fields directly from the raw
+     * /timeless/stories JSON response inside StoriesResponseTypeAdapter.kt.
+     */
+    fun captureFromStoriesResponse(root: JsonObject) {
+        val hasTimelessTopLevel = root.has("archive_required") || root.has("profile") || root.has("effective_sort")
+        val storiesArray = root.getAsJsonArray("stories")
+        var updatedMeta = false
+        if (storiesArray != null) {
+            for (el in storiesArray) {
+                if (!el.isJsonObject) continue
+                val storyObj = el.asJsonObject
+                val hash = storyObj.get("story_hash")?.takeIf { !it.isJsonNull }?.asString ?: continue
+                val timelessObj = storyObj.get("timeless")?.takeIf { it.isJsonObject }?.asJsonObject ?: continue
+                val meta =
+                    StoryMeta(
+                        storyHash = hash,
+                        theme = timelessObj.optString("theme"),
+                        themeName = timelessObj.optString("theme_name"),
+                        readingMinutes = timelessObj.optInt("reading_minutes"),
+                        saveCount = timelessObj.optInt("save_count"),
+                        hook = timelessObj.optString("hook"),
+                        styleTags = timelessObj.optStringList("style_tags"),
+                        subtopics = timelessObj.optStringList("subtopics"),
+                        userVote = timelessObj.optInt("user_vote"),
+                    )
+                storyMetaCache[hash] = meta
+                updatedMeta = true
+            }
+        }
+        if (updatedMeta) {
+            _metaVersion.value += 1
+        }
+        if (hasTimelessTopLevel) {
+            val profileObj = root.get("profile")?.takeIf { it.isJsonObject }?.asJsonObject
+            val isArchive = root.get("is_archive")?.takeIf { !it.isJsonNull }?.asBoolean ?: _profile.value.isArchive
+            val archiveRequired = root.get("archive_required")?.takeIf { !it.isJsonNull }?.asBoolean ?: false
+            val archiveFeature = root.get("archive_feature")?.takeIf { !it.isJsonNull }?.asString
+            _profile.value =
+                ProfileState(
+                    isArchive = isArchive,
+                    archiveRequired = archiveRequired,
+                    archiveFeature = archiveFeature,
+                    boostedThemes = profileObj?.optStringList("boosted_themes") ?: _profile.value.boostedThemes,
+                    mutedThemes = profileObj?.optStringList("muted_themes") ?: _profile.value.mutedThemes,
+                    customInterests = profileObj?.optStringList("custom_interests") ?: _profile.value.customInterests,
+                )
+        }
+    }
+
+    suspend fun sendFeedback(
+        networkClient: NetworkClient,
+        storyHash: String,
+        value: Int,
+    ) {
+        setLocalVote(storyHash, value)
+        val params =
+            ValueMultimap().apply {
+                put(APIConstants.PARAMETER_STORY_HASH, storyHash)
+                put("value", value.toString())
+            }
+        runCatching {
+            networkClient.post(APIConstants.buildUrl(APIConstants.PATH_TIMELESS_FEEDBACK), params)
+        }
+    }
+
+    suspend fun sendTelemetry(
+        networkClient: NetworkClient,
+        storyHash: String,
+        dwellMs: Long,
+        opened: Boolean = true,
+    ) {
+        if (storyHash.isBlank() || dwellMs < 500L) return
+        val params =
+            ValueMultimap().apply {
+                put(APIConstants.PARAMETER_STORY_HASH, storyHash)
+                put("dwell_ms", dwellMs.toString())
+                put("read_ms", dwellMs.toString())
+                put("opened", if (opened) APIConstants.VALUE_TRUE else APIConstants.VALUE_FALSE)
+            }
+        runCatching {
+            networkClient.post(APIConstants.buildUrl(APIConstants.PATH_TIMELESS_TELEMETRY), params)
+        }
+    }
+
+    suspend fun updateInterest(
+        networkClient: NetworkClient,
+        action: String,
+        label: String,
+    ) {
+        val current = _profile.value
+        val boosted = current.boostedThemes.toMutableList()
+        val muted = current.mutedThemes.toMutableList()
+        val custom = current.customInterests.toMutableList()
+        when (action) {
+            "boost" -> {
+                muted.remove(label)
+                if (!boosted.contains(label)) boosted.add(label)
+            }
+            "mute" -> {
+                boosted.remove(label)
+                if (!muted.contains(label)) muted.add(label)
+            }
+            "remove" -> {
+                boosted.remove(label)
+                muted.remove(label)
+                custom.remove(label)
+            }
+            "add_custom" -> {
+                if (label.isNotBlank() && !custom.contains(label)) custom.add(label)
+            }
+            "clear" -> {
+                boosted.clear()
+                muted.clear()
+                custom.clear()
+            }
+        }
+        _profile.value =
+            current.copy(
+                boostedThemes = boosted,
+                mutedThemes = muted,
+                customInterests = custom,
+            )
+
+        val params =
+            ValueMultimap().apply {
+                put("action", action)
+                if (label.isNotBlank()) put("label", label)
+            }
+        runCatching {
+            networkClient.post(APIConstants.buildUrl(APIConstants.PATH_TIMELESS_INTERESTS), params)
+        }
+    }
+
+    private fun JsonObject.optString(key: String): String =
+        get(key)?.takeIf { !it.isJsonNull }?.asString ?: ""
+
+    private fun JsonObject.optInt(key: String): Int =
+        get(key)?.takeIf { !it.isJsonNull }?.let { runCatching { it.asInt }.getOrDefault(0) } ?: 0
+
+    private fun JsonObject.optStringList(key: String): List<String> {
+        val arr = get(key)?.takeIf { it.isJsonArray }?.asJsonArray ?: return emptyList()
+        return arr.mapNotNull { el -> if (el.isJsonNull) null else runCatching { el.asString }.getOrNull() }
+    }
+}

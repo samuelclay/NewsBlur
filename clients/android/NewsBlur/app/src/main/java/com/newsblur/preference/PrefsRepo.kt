@@ -516,6 +516,8 @@ class PrefsRepo(
 
     fun isEnableRowGoodReads() = prefs.getBoolean(PrefConstants.ENABLE_ROW_GOOD_READS, true)
 
+    fun isEnableRowTimelessReads() = prefs.getBoolean(PrefConstants.ENABLE_ROW_TIMELESS_READS, true)
+
     fun showPublicComments() = prefs.getBoolean(PrefConstants.SHOW_PUBLIC_COMMENTS, true)
 
     fun isReaderControlsAlwaysVisible() = prefs.getBoolean(PrefConstants.READER_CONTROLS_ALWAYS_VISIBLE, false)
