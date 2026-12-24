@@ -21,7 +21,9 @@ NEWSBLUR.Router = Backbone.Router.extend({
         "briefing": "briefing",
         "briefing/:section": "briefing_section",
         "timeless": "timeless",
+        "timeless/": "timeless",
         "timeless/:slug": "timeless",
+        "timeless/:slug/": "timeless",
         "folder/:folder_name": "folder",
         "folder/:folder_name/": "folder",
         "social/:user_id/:slug": "social",
@@ -35,8 +37,12 @@ NEWSBLUR.Router = Backbone.Router.extend({
     },
 
     timeless: function (slug) {
-        if (NEWSBLUR.welcome && NEWSBLUR.welcome.is_mobile()) {
-            NEWSBLUR.welcome.activate_mobile_layout();
+        if (NEWSBLUR.welcome) {
+            if (NEWSBLUR.welcome.is_mobile()) {
+                NEWSBLUR.welcome.activate_mobile_layout();
+            } else if (!NEWSBLUR.welcome.flags.loaded) {
+                NEWSBLUR.welcome.show_tryout();
+            }
         }
         NEWSBLUR.reader.open_timeless_stories({
             theme: slug || '',
