@@ -66,7 +66,9 @@ def PollTimelessBatches():
     res = poll_haiku_batches()
     indexed = 0
     if res.get("processed"):
-        for story in MTimelessStory.objects(is_active=True, tagged_at__ne=None).order_by("-tagged_at").limit(1000):
+        for story in (
+            MTimelessStory.objects(is_active=True, tagged_at__ne=None).order_by("-tagged_at").limit(1000)
+        ):
             if story.indexed_at and story.tagged_at and story.indexed_at >= story.tagged_at:
                 continue
             if SearchTimelessStory.index_story(story):
@@ -83,10 +85,7 @@ def FitTimelessValueModel():
     from apps.timeless.models import MTimelessStory, MTimelessValueModel
     from apps.timeless.ranker import FLOW_VERSION, fit_ridge_value_model
 
-    stories = [
-        s.to_ranker_dict()
-        for s in MTimelessStory.objects(is_active=True, dwell_n__gt=0).limit(50000)
-    ]
+    stories = [s.to_ranker_dict() for s in MTimelessStory.objects(is_active=True, dwell_n__gt=0).limit(50000)]
     fitted = fit_ridge_value_model(stories)
     if not fitted:
         return {"fitted": False, "n": len(stories)}

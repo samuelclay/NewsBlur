@@ -549,7 +549,11 @@ def score_candidates(
         # Exact tag/theme match lift and mute penalty complement vector affinity
         page_labels = {
             str(x).lower()
-            for x in ([page.get("theme", "")] + list(page.get("subtopics") or []) + list(page.get("style_tags") or []))
+            for x in (
+                [page.get("theme", "")]
+                + list(page.get("subtopics") or [])
+                + list(page.get("style_tags") or [])
+            )
             if x
         }
         label_mult = 1.0
@@ -566,7 +570,9 @@ def score_candidates(
                 v_eff = _clamp(learned["post"] + FLOW_OPT_C * learned["std"] * u_draw, 0.05, 0.98)
             else:
                 v_eff = _clamp(learned["post"] - FLOW_PESS_C * learned["std"], 0.05, 0.95)
-            val_mult = math.exp(_clamp(FLOW_VAL_W * (v_eff - 0.5) + FLOW_OOD_W * (sat_support - 1.0), -8.0, 8.0))
+            val_mult = math.exp(
+                _clamp(FLOW_VAL_W * (v_eff - 0.5) + FLOW_OOD_W * (sat_support - 1.0), -8.0, 8.0)
+            )
         else:
             val_mult = rate * save_factor * (0.5 + dwell_quality(page))
 
@@ -700,8 +706,20 @@ def rank_slates(
 
         if is_explore:
             buckets = [
-                [p for p in ordered if p["site"] not in slate_sites and p["region"] not in slate_regions and p["topic"] != prev_topic],
-                [p for p in ordered if p["site"] not in slate_sites and p["topic"] not in slate_topics and p["topic"] != prev_topic],
+                [
+                    p
+                    for p in ordered
+                    if p["site"] not in slate_sites
+                    and p["region"] not in slate_regions
+                    and p["topic"] != prev_topic
+                ],
+                [
+                    p
+                    for p in ordered
+                    if p["site"] not in slate_sites
+                    and p["topic"] not in slate_topics
+                    and p["topic"] != prev_topic
+                ],
                 [p for p in ordered if p["site"] not in slate_sites],
                 ordered,
             ]
@@ -752,7 +770,8 @@ def rank_slates(
         remaining = [
             p
             for p in remaining
-            if p["id"] not in seen_ids and (not norm_title(p.get("title")) or norm_title(p.get("title")) not in seen_titles)
+            if p["id"] not in seen_ids
+            and (not norm_title(p.get("title")) or norm_title(p.get("title")) not in seen_titles)
         ]
 
     return chosen

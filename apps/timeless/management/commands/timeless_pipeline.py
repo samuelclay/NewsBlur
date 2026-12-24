@@ -17,16 +17,24 @@ import datetime
 
 from django.core.management.base import BaseCommand
 
-from apps.timeless.enrich import embed_stories, poll_haiku_batches, submit_haiku_batch, tag_stories_direct
+from apps.timeless.enrich import (
+    embed_stories,
+    poll_haiku_batches,
+    submit_haiku_batch,
+    tag_stories_direct,
+)
 from apps.timeless.ingest import (
     crawl_outbound_links,
     fetch_pending_stories,
     sync_flaneur_index,
     sync_newsblur_evergreen,
-    upsert_timeless_candidate,
 )
 from apps.timeless.models import MTimelessStory, MTimelessValueModel
-from apps.timeless.ranker import FLOW_VERSION, fit_ridge_value_model, project_embedding_to_z
+from apps.timeless.ranker import (
+    FLOW_VERSION,
+    fit_ridge_value_model,
+    project_embedding_to_z,
+)
 from apps.timeless.search import SearchTimelessStory
 
 

@@ -75,7 +75,9 @@ def canonicalize_url(raw_url):
     if path != "/" and path.endswith("/"):
         path = path.rstrip("/")
     query_pairs = [
-        (k, v) for k, v in parse_qsl(parsed.query, keep_blank_values=False) if k.lower() not in TRACKING_PARAMS
+        (k, v)
+        for k, v in parse_qsl(parsed.query, keep_blank_values=False)
+        if k.lower() not in TRACKING_PARAMS
     ]
     query_pairs.sort()
     query = urlencode(query_pairs)
@@ -422,7 +424,9 @@ class MTimelessStory(mongo.Document):
         if not spec:
             return {}
         if slug == "deep-dives":
-            return {"$or": [{"style_tags": {"$in": ["Deep Dive", "Research"]}}, {"reading_minutes": {"$gte": 12}}]}
+            return {
+                "$or": [{"style_tags": {"$in": ["Deep Dive", "Research"]}}, {"reading_minutes": {"$gte": 12}}]
+            }
         if slug == "personal-essays":
             return {"style_tags": {"$in": ["Personal Essay", "Firsthand"]}}
         if slug == "short-reads":
@@ -430,7 +434,9 @@ class MTimelessStory(mongo.Document):
         return {}
 
     @classmethod
-    def get_briefing_story_hashes(cls, offset=0, limit=12, order="newest", read_filter="unread", user_id=None):
+    def get_briefing_story_hashes(
+        cls, offset=0, limit=12, order="newest", read_filter="unread", user_id=None
+    ):
         """Fetcher matching RTrendingStory's signature for apps/briefing/scoring.py."""
         import redis
         from django.conf import settings

@@ -24,16 +24,11 @@ from django.conf import settings
 from openai import OpenAI
 
 from apps.search.projection_matrix import project_vector
-from apps.timeless.models import (
-    MTimelessBatchJob,
-    MTimelessStory,
-    strip_html_text,
-)
+from apps.timeless.models import MTimelessBatchJob, MTimelessStory, strip_html_text
 from apps.timeless.ranker import project_embedding_to_z
 from apps.timeless.taxonomy import (
     STYLE_TAGS,
     THEME_SLUGS,
-    THEMES,
     normalize_style_tags,
     normalize_theme,
 )
@@ -171,9 +166,7 @@ def submit_haiku_batch(limit=1000, model=None, client=None):
     """Submit untagged fetched stories to the Anthropic Message Batches API (50% cost discount)."""
     model = model or ANTHROPIC_MODEL
     stories = list(
-        MTimelessStory.objects(fetch_status="fetched", tagged_at=None)
-        .order_by("-saves_count")
-        .limit(limit)
+        MTimelessStory.objects(fetch_status="fetched", tagged_at=None).order_by("-saves_count").limit(limit)
     )
     if not stories:
         return None
@@ -249,7 +242,9 @@ def poll_haiku_batches(client=None):
                 input_tokens += int(getattr(usage, "input_tokens", 0) or 0)
                 output_tokens += int(getattr(usage, "output_tokens", 0) or 0)
             text_parts = [
-                block.text for block in (getattr(message, "content", None) or []) if getattr(block, "text", None)
+                block.text
+                for block in (getattr(message, "content", None) or [])
+                if getattr(block, "text", None)
             ]
             parsed = parse_tagging_json("\n".join(text_parts))
             if apply_tagging_result(story, parsed):
@@ -288,9 +283,7 @@ def tag_stories_direct(limit=50, model=None, client=None, workers=10):
     """Tag fetched stories with Claude Haiku (concurrently when workers > 1 and no mock client)."""
     model = model or ANTHROPIC_MODEL
     stories = list(
-        MTimelessStory.objects(fetch_status="fetched", tagged_at=None)
-        .order_by("-saves_count")
-        .limit(limit)
+        MTimelessStory.objects(fetch_status="fetched", tagged_at=None).order_by("-saves_count").limit(limit)
     )
     if not stories:
         return {"processed": 0, "failed": 0}
@@ -347,7 +340,9 @@ def tag_stories_direct(limit=50, model=None, client=None, workers=10):
                     else:
                         failed += 1
                 except Exception as e:
-                    logging.debug(f" ***> ~FRTimeless direct Haiku tagging failed for {story.story_hash}: {e}")
+                    logging.debug(
+                        f" ***> ~FRTimeless direct Haiku tagging failed for {story.story_hash}: {e}"
+                    )
                     failed += 1
 
     if total_in or total_out:
@@ -381,9 +376,7 @@ def build_embedding_text(story):
 def embed_stories(limit=500, batch_size=100, client=None):
     """Generate 256-d ES vectors and 64-d int8 taste_z vectors via OpenAI text-embedding-3-small."""
     stories = list(
-        MTimelessStory.objects(fetch_status="fetched", embedded_at=None)
-        .order_by("-saves_count")
-        .limit(limit)
+        MTimelessStory.objects(fetch_status="fetched", embedded_at=None).order_by("-saves_count").limit(limit)
     )
     if not stories:
         return {"embedded": 0}

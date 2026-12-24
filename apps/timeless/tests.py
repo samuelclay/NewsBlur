@@ -11,12 +11,7 @@ from django.test import Client, TestCase
 from django.urls import reverse
 
 from apps.rss_feeds.models import Feed, MStory
-from apps.timeless.enrich import (
-    apply_tagging_result,
-    parse_tagging_json,
-    poll_haiku_batches,
-    submit_haiku_batch,
-)
+from apps.timeless.enrich import poll_haiku_batches, submit_haiku_batch
 from apps.timeless.ingest import (
     extract_readable_article,
     fetch_story_content,
@@ -28,7 +23,6 @@ from apps.timeless.models import (
     MTimelessStory,
     MTimelessUserProfile,
     MTimelessValueModel,
-    canonicalize_url,
 )
 from apps.timeless.ranker import (
     continuous_signals,
@@ -56,7 +50,9 @@ class TimelessTestBase(TestCase):
         MTimelessUserProfile.objects.delete()
         MTimelessBatchJob.objects.delete()
         MTimelessValueModel.objects.delete()
-        self.user = User.objects.create_user(username="timeless_free", email="free@example.com", password="pw")
+        self.user = User.objects.create_user(
+            username="timeless_free", email="free@example.com", password="pw"
+        )
         self.archive_user = User.objects.create_user(
             username="timeless_archive", email="archive@example.com", password="pw"
         )
@@ -211,7 +207,9 @@ class Test_TimelessIngestionAndStorage(TimelessTestBase):
             <meta property="og:site_name" content="Urban Notebook">
             <link rel="alternate" type="application/rss+xml" href="/rss.xml">
         </head><body><article><h1>On Building Cities</h1><p>{body_words}</p></article></body></html>
-        """.encode("utf-8")
+        """.encode(
+            "utf-8"
+        )
 
         extracted = extract_readable_article("https://urbannotebook.org/cities", html)
         self.assertEqual(extracted["author"], "Jane Jacobs")
@@ -222,7 +220,9 @@ class Test_TimelessIngestionAndStorage(TimelessTestBase):
         doc, _ = upsert_timeless_candidate(
             url="https://urbannotebook.org/blocked-post", title="Blocked Post", words=1000
         )
-        blocked_resp = SimpleNamespace(status_code=403, content=b"Forbidden", url=doc.story_permalink, headers={})
+        blocked_resp = SimpleNamespace(
+            status_code=403, content=b"Forbidden", url=doc.story_permalink, headers={}
+        )
         with patch("apps.timeless.ingest.safe_requests_get", return_value=blocked_resp):
             status = fetch_story_content(doc)
         self.assertEqual(status, "blocked")

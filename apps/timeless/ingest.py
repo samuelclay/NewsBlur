@@ -439,7 +439,9 @@ def crawl_outbound_links(limit=500, min_inbound=2, seed_limit=500):
             doc.save()
             created += 1
 
-    logging.debug(f" ---> Timeless outbound crawl: {created} new backlink candidates from {len(ranked)} links")
+    logging.debug(
+        f" ---> Timeless outbound crawl: {created} new backlink candidates from {len(ranked)} links"
+    )
     return {"created": created, "candidates_found": len(ranked)}
 
 
@@ -592,7 +594,12 @@ def fetch_story_content(story, timeout=15):
         return "failed"
 
     content_type = (resp.headers.get("Content-Type") or "").lower()
-    if content_type and "html" not in content_type and "xml" not in content_type and "text/plain" not in content_type:
+    if (
+        content_type
+        and "html" not in content_type
+        and "xml" not in content_type
+        and "text/plain" not in content_type
+    ):
         story.fetch_status = "non_article"
         story.is_active = False
         story.save()
@@ -644,9 +651,7 @@ def fetch_pending_stories(limit=200, timeout=15, workers=10):
     """Fetch readable content for pending MTimelessStory documents concurrently, highest saves first."""
     counts = Counter()
     pending = list(
-        MTimelessStory.objects(fetch_status="pending")
-        .order_by("-saves_count", "-inbound_links")
-        .limit(limit)
+        MTimelessStory.objects(fetch_status="pending").order_by("-saves_count", "-inbound_links").limit(limit)
     )
     if not pending:
         return {}

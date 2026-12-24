@@ -59,7 +59,6 @@ from apps.timeless.taxonomy import (
     FORMAT_BY_SLUG,
     READING_TIME_BUCKETS,
     STARTER_PILLS,
-    THEME_BY_SLUG,
     normalize_theme,
 )
 from utils import json_functions as json
@@ -125,10 +124,14 @@ def _enrich_stories_for_user(stories_objs, request, user, user_votes=None, widge
 
     # Feed metadata
     story_feed_ids = list({s["story_feed_id"] for s in stories})
-    usersubs = UserSubscription.subs_for_feeds(user.pk, feed_ids=story_feed_ids) if user.is_authenticated else []
+    usersubs = (
+        UserSubscription.subs_for_feeds(user.pk, feed_ids=story_feed_ids) if user.is_authenticated else []
+    )
     usersub_ids = [sub.feed_id for sub in usersubs]
     unsub_feed_ids = list(set(story_feed_ids).difference(set(usersub_ids)))
-    unsub_feeds = [feed.canonical(include_favicon=False) for feed in Feed.objects.filter(pk__in=unsub_feed_ids)]
+    unsub_feeds = [
+        feed.canonical(include_favicon=False) for feed in Feed.objects.filter(pk__in=unsub_feed_ids)
+    ]
 
     # Classifiers (identical to load_trending_stories in apps/reader/views.py)
     has_scoped = user.is_authenticated and user.profile.is_archive and user.profile.has_scoped_classifiers
