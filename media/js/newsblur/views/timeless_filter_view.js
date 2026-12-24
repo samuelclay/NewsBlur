@@ -294,13 +294,20 @@ NEWSBLUR.Views.TimelessFilterView = Backbone.View.extend({
 
     click_sort: function (e) {
         e.preventDefault();
-        var sort = $(e.currentTarget).data('sort');
+        var $btn = $(e.currentTarget);
+        var sort = $btn.data('sort');
+        // timeless_filter_view.js: Reflect the active segment immediately while reload is in flight.
+        this.$('.NB-timeless-sort-btn').removeClass('NB-active').attr('aria-pressed', 'false');
+        $btn.addClass('NB-active').attr('aria-pressed', 'true');
         NEWSBLUR.reader.update_timeless_filter({ sort: sort });
     },
 
     click_reading_time: function (e) {
         e.preventDefault();
-        var reading_time = $(e.currentTarget).data('time');
+        var $btn = $(e.currentTarget);
+        var reading_time = $btn.data('time');
+        this.$('.NB-timeless-time-btn').removeClass('NB-active').attr('aria-pressed', 'false');
+        $btn.addClass('NB-active').attr('aria-pressed', 'true');
         NEWSBLUR.reader.update_timeless_filter({ reading_time: reading_time });
     },
 

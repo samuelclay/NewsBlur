@@ -1705,6 +1705,8 @@ img.feed_favicon {
     overflow-y: scroll;
     font-size: 11px;
     display: none;
+    /* reader.css: Opaque theme canvas prevents sidebar or welcome splash bleed-through behind margins. */
+    background-color: #F7F8F5;
 }
 
 #story_titles .wrapper {

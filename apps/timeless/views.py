@@ -285,39 +285,46 @@ def _enrich_stories_for_user(stories_objs, request, user, user_votes=None, widge
 
 
 def load_timeless_stories_payload(request, default_sort=None):
-    """Core loader shared by GET /timeless/stories and /reader/trending_stories?trending_type=timeless_reads."""
+    """Core loader shared by GET/POST /timeless/stories and /reader/trending_stories?trending_type=timeless_reads."""
     user = get_user(request)
     is_archive = bool(user.is_authenticated and user.profile.is_archive)
+    # apps/timeless/views.py: assetmodel.js switches GET -> POST once query params exceed 2000 bytes
+    # (e.g. paginating with exclude_hashes[]), so read from POST when present and fall back to GET.
+    params = request.POST if request.method == "POST" and request.POST else request.GET
 
-    raw_theme = request.GET.get("theme") or ""
-    raw_format = request.GET.get("format") or ""
+    raw_theme = params.get("theme") or ""
+    raw_format = params.get("format") or ""
     theme_slug, format_slug = _parse_theme_or_format(raw_theme)
     if raw_format and raw_format in FORMAT_BY_SLUG:
         format_slug = raw_format
 
-    reading_time = (request.GET.get("reading_time") or "all").lower()
+    reading_time = (params.get("reading_time") or "all").lower()
     if reading_time not in READING_TIME_BUCKETS:
         reading_time = "all"
 
-    query_text = (request.GET.get("query") or "").strip()
-    tags = [t.strip() for t in (request.GET.getlist("tag") or request.GET.getlist("tags[]")) if t.strip()]
+    query_text = (params.get("query") or "").strip()
+    tags = [t.strip() for t in (params.getlist("tag") or params.getlist("tags[]")) if t.strip()]
     exclude_hashes = [
-        h.strip()
-        for h in (request.GET.getlist("exclude_hash") or request.GET.getlist("exclude_hashes[]"))
-        if h.strip()
+        h.strip() for h in (params.getlist("exclude_hash") or params.getlist("exclude_hashes[]")) if h.strip()
     ]
 
-    requested_sort = (request.GET.get("sort") or default_sort or ("for_you" if is_archive else "top")).lower()
+    requested_sort = (params.get("sort") or default_sort or ("for_you" if is_archive else "top")).lower()
     if requested_sort not in VALID_SORTS:
         requested_sort = "for_you" if is_archive else "top"
 
-    read_filter = (request.GET.get("read_filter") or "all").lower()
+    read_filter = (params.get("read_filter") or "all").lower()
     if requested_sort == "unread":
         read_filter = "unread"
 
-    page = max(int(request.GET.get("page", 1)), 1)
-    limit = min(max(int(request.GET.get("limit", 12)), 1), 60)
-    widget = is_true(request.GET.get("widget", False))
+    try:
+        page = max(int(params.get("page", 1)), 1)
+    except (TypeError, ValueError):
+        page = 1
+    try:
+        limit = min(max(int(params.get("limit", 12)), 1), 60)
+    except (TypeError, ValueError):
+        limit = 12
+    widget = is_true(params.get("widget", False))
     if widget:
         limit = min(limit, 6)
     offset = (page - 1) * limit

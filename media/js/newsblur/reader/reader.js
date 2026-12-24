@@ -3652,7 +3652,7 @@
                 1,
                 this.timeless_state,
                 _.bind(this.post_open_timeless_stories, this),
-                NEWSBLUR.app.taskbar_info.show_stories_error,
+                _.bind(this._handle_timeless_stories_error, this),
                 true
             );
         },
@@ -3676,25 +3676,37 @@
 
         reload_timeless_stories: function () {
             if (!this.is_timeless_feed()) return;
+            // reader.js: Abort any in-flight feed_page requests before reloading page 1 so stale
+            // responses cannot race or clobber filter/sort changes like Shuffle.
+            this.model.cancel_story_pages();
+            this.flags['opening_feed'] = true;
             this.counts['page'] = 1;
+            NEWSBLUR.assets.stories.no_more_stories = false;
             if (NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout') == 'full') {
                 NEWSBLUR.app.story_list.show_loading();
             } else {
                 NEWSBLUR.app.story_titles.show_loading();
             }
+            NEWSBLUR.app.taskbar_info.hide_stories_error();
             this.model.fetch_timeless_stories(
                 this.active_feed,
                 1,
                 this.timeless_state,
                 _.bind(this.post_open_timeless_stories, this),
-                NEWSBLUR.app.taskbar_info.show_stories_error,
+                _.bind(this._handle_timeless_stories_error, this),
                 true
             );
         },
 
+        _handle_timeless_stories_error: function () {
+            // reader.js: Always release opening_feed on failure so pagination is never wedged.
+            this.flags['opening_feed'] = false;
+            NEWSBLUR.app.taskbar_info.show_stories_error.apply(NEWSBLUR.app.taskbar_info, arguments);
+        },
+
         post_open_timeless_stories: function (data, first_load) {
             if (!data) {
-                return NEWSBLUR.app.taskbar_info.show_stories_error(data);
+                return this._handle_timeless_stories_error(data);
             }
             if (this.is_timeless_feed()) {
                 this.flags['opening_feed'] = false;
@@ -4748,7 +4760,7 @@
                     this.counts['page'],
                     _.extend({}, this.timeless_state, { exclude_hashes: loaded_hashes }),
                     _.bind(this.post_open_timeless_stories, this),
-                    NEWSBLUR.app.taskbar_info.show_stories_error,
+                    _.bind(this._handle_timeless_stories_error, this),
                     false
                 );
             } else if (this.flags['trending_view'] && this.active_feed && this.active_feed.indexOf('trending:') == 0) {

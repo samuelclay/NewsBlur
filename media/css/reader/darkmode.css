@@ -2509,7 +2509,8 @@ border-bottom-color: #303739;
 /* = Stories Pane = */
 /* ================ */
 
-/* Stories background for grid view and other views */
+/* darkmode.css: Stories background for story titles, grid view and other views */
+.NB-dark #story_titles,
 .NB-dark .NB-layout-grid {
     background-color: var(--nb-dark-canvas);
 }

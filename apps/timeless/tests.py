@@ -708,6 +708,54 @@ class Test_TimelessAPIAndGating(TimelessTestBase):
         self.assertNotIn("â€™", extracted["plain_text"])
         self.assertNotIn("â€“", extracted["plain_text"])
 
+    def test_load_timeless_stories_reads_post_params_when_exclude_hashes_overflow_get(self):
+        # assetmodel.js automatically switches GET -> POST when query params exceed 2000 bytes
+        # (e.g. paginating past ~12 pages with exclude_hashes[]). load_timeless_stories_payload
+        # must honor POST params (sort, page, theme, exclude_hashes[]) instead of falling back
+        # to page=1, sort=top and causing an infinite pagination storm that breaks Shuffle.
+        s1, _ = upsert_timeless_candidate(
+            url="https://posttest.example/a",
+            title="AI Essay Alpha",
+            flaneur_saves=100,
+        )
+        s1.theme = "ai"
+        s1.fetch_status = "fetched"
+        s1.story_content = "<p>" + ("Alpha essay text. " * 40) + "</p>"
+        s1.sync_derived_fields()
+        s1.save()
+
+        s2, _ = upsert_timeless_candidate(
+            url="https://posttest.example/b",
+            title="AI Essay Beta",
+            flaneur_saves=50,
+        )
+        s2.theme = "ai"
+        s2.fetch_status = "fetched"
+        s2.story_content = "<p>" + ("Beta essay text. " * 40) + "</p>"
+        s2.sync_derived_fields()
+        s2.save()
+
+        client = Client()
+        with patch("apps.timeless.search.SearchTimelessStory.query_hashes", return_value=None):
+            resp = client.post(
+                reverse("timeless-stories"),
+                {
+                    "page": "2",
+                    "theme": "ai",
+                    "sort": "shuffle",
+                    "reading_time": "all",
+                    "read_filter": "all",
+                    "exclude_hashes[]": [s1.story_hash],
+                },
+            )
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        self.assertEqual(data["mode"], "shuffle")
+        self.assertEqual(data["page"], 2)
+        returned_hashes = [s["story_hash"] for s in data["stories"]]
+        self.assertNotIn(s1.story_hash, returned_hashes)
+        self.assertIn(s2.story_hash, returned_hashes)
+
 
 class Test_TimelessDateExtraction(TestCase):
     def setUp(self):

@@ -567,6 +567,9 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
         if (!NEWSBLUR.assets.stories.size()) return;
         if (!NEWSBLUR.reader.active_feed) return;
         if (selected === false) return;
+        // story_list_view.js: Never paginate from a hidden story pane (e.g. mobile single-pane
+        // story list), where zeroed heights would otherwise trigger an infinite pagination storm.
+        if (!NEWSBLUR.reader.$s.$feed_scroll.is(':visible')) return;
 
         var last_story = _.last(NEWSBLUR.assets.stories.visible());
         if (!last_story || last_story.get('selected')) {
@@ -578,8 +581,9 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
         if (!last_story.story_view) return;
 
         var $last_story = last_story.story_view.$el;
+        if (!$last_story.length || !$last_story.is(':visible')) return;
         var container_offset = NEWSBLUR.reader.$s.$feed_scroll.position().top;
-        var full_height = ($last_story.length && $last_story.offset().top) + $last_story.height() - container_offset;
+        var full_height = $last_story.offset().top + $last_story.height() - container_offset;
         var visible_height = NEWSBLUR.reader.$s.$feed_scroll.height() * 2;
         var scroll_y = NEWSBLUR.reader.$s.$feed_scroll.scrollTop();
 
