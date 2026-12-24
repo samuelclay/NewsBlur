@@ -62,6 +62,12 @@ public class SavedSearch {
             feedTitle = "Long Reads";
         } else if (feedId.equals("trending:good_reads")) {
             feedTitle = "Good Reads";
+        } else if (feedId.equals("trending:timeless_reads")) {
+            feedTitle = "Timeless Reads";
+        } else if (feedId.startsWith("timeless:")) {
+            String slug = feedId.replace("timeless:", "");
+            String themeName = com.newsblur.util.TimelessReadsState.themeNameForSlug(slug);
+            feedTitle = themeName != null ? "Timeless Reads — " + themeName : "Timeless Reads";
         } else if (feedId.startsWith("river:")) {
             String folderName = feedId.replace("river:", "");
             FeedSet fs = dbHelper.feedSetFromFolderName(folderName);
@@ -105,6 +111,8 @@ public class SavedSearch {
             url = "https://newsblur.com/media/img/icons/nouns/moon.svg";
         } else if (feedId.equals("trending:good_reads")) {
             url = "https://newsblur.com/media/img/icons/nouns/star.svg";
+        } else if (feedId.equals("trending:timeless_reads") || feedId.startsWith("timeless:")) {
+            url = "https://newsblur.com/media/img/icons/nouns/compass.svg";
         } else if (feedId.startsWith("river:")) {
             url = "https://newsblur.com/media/img/icons/circular/g_icn_folder.png";
         } else if (feedId.equals("read")) {

@@ -1,0 +1,109 @@
+package com.newsblur.util
+
+import com.google.gson.JsonParser
+import com.newsblur.design.TimelessPalette
+import com.newsblur.util.PrefConstants.ThemeValue
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * TimelessReadsFeedSetTest.kt protects FeedSet routing/equality for Timeless Reads and its theme
+ * sub-views, multi-theme palette coverage (Light, Sepia/Sapia, Dark, Black), and JSON metadata capture.
+ */
+class TimelessReadsFeedSetTest {
+    @Test
+    fun timelessReadsBuildsRootAndThemeFeedSetsDistinctly() {
+        val root = FeedSet.timelessReads()
+        val ai = FeedSet.timelessTheme("ai")
+        val science = FeedSet.timelessTheme("science")
+
+        assertTrue(root.isTrending)
+        assertTrue(root.isTimelessReads)
+        assertNull(root.timelessThemeSlug)
+        assertEquals("timeless_reads", root.trendingType)
+        assertEquals("trending:timeless_reads", root.trendingFeedId)
+        assertEquals(PrefConstants.TIMELESS_READS_FOLDER_NAME, root.trendingPreferenceName)
+
+        assertTrue(ai.isTimelessReads)
+        assertEquals("ai", ai.timelessThemeSlug)
+        assertEquals("timeless:ai", ai.trendingFeedId)
+        assertNotEquals(root, ai)
+        assertNotEquals(ai, science)
+        assertEquals(ai, FeedSet.timelessTheme("ai"))
+    }
+
+    @Test
+    fun sidebarTaxonomyCoversEightBroadThemesAndThreeFormatShortcuts() {
+        val themes = TimelessReadsState.SIDEBAR_ITEMS.filterNot { it.isFormat }
+        val formats = TimelessReadsState.SIDEBAR_ITEMS.filter { it.isFormat }
+
+        assertEquals(8, themes.size)
+        assertEquals(3, formats.size)
+        assertTrue(TimelessReadsState.isFirstFormatItem(8))
+        assertFalse(TimelessReadsState.isFirstFormatItem(0))
+        assertEquals("AI", TimelessReadsState.themeNameForSlug("ai"))
+        assertEquals("Deep Dives", TimelessReadsState.themeNameForSlug("deep-dives"))
+    }
+
+    @Test
+    fun paletteProvidesDistinctSurfacesAcrossLightSepiaDarkAndBlackThemes() {
+        val light = TimelessPalette.colors(ThemeValue.LIGHT)
+        val sepia = TimelessPalette.colors(ThemeValue.SEPIA)
+        val dark = TimelessPalette.colors(ThemeValue.DARK)
+        val black = TimelessPalette.colors(ThemeValue.BLACK)
+
+        assertNotEquals(light.barBackground, dark.barBackground)
+        assertNotEquals(dark.barBackground, black.barBackground)
+        assertNotEquals(light.barBackground, sepia.barBackground)
+        assertNotEquals(light.moreActiveBackground, light.lessActiveBackground)
+        assertNotEquals(dark.moreActiveBackground, dark.lessActiveBackground)
+    }
+
+    @Test
+    fun captureFromStoriesResponsePopulatesStoryMetaAndProfileState() {
+        val raw =
+            """
+            {
+              "is_archive": false,
+              "archive_required": true,
+              "archive_feature": "timeless_semantic_search",
+              "profile": {
+                "boosted_themes": ["AI"],
+                "muted_themes": ["Business"],
+                "custom_interests": ["urbanism"]
+              },
+              "stories": [
+                {
+                  "story_hash": "99999:abc123",
+                  "timeless": {
+                    "theme": "ai",
+                    "theme_name": "AI",
+                    "reading_minutes": 11,
+                    "save_count": 420,
+                    "hook": "A classic essay on intelligence.",
+                    "style_tags": ["Deep Dive", "Firsthand"],
+                    "subtopics": ["AI Safety"],
+                    "user_vote": 1
+                  }
+                }
+              ]
+            }
+            """.trimIndent()
+
+        TimelessReadsState.captureFromStoriesResponse(JsonParser.parseString(raw).asJsonObject)
+
+        val meta = TimelessReadsState.getStoryMeta("99999:abc123")
+        assertEquals("ai", meta?.theme)
+        assertEquals("AI", meta?.themeName)
+        assertEquals(11, meta?.readingMinutes)
+        assertEquals(1, meta?.userVote)
+        assertEquals(listOf("Deep Dive", "Firsthand"), meta?.styleTags)
+        assertTrue(TimelessReadsState.profile.value.archiveRequired)
+        assertEquals(listOf("AI"), TimelessReadsState.profile.value.boostedThemes)
+        assertEquals(listOf("urbanism"), TimelessReadsState.profile.value.customInterests)
+    }
+}

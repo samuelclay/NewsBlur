@@ -47,6 +47,8 @@ import com.newsblur.activity.GlobalSharedStoriesItemsList
 import com.newsblur.activity.GlobalSharedStoriesReading
 import com.newsblur.activity.GoodReadsItemsList
 import com.newsblur.activity.GoodReadsReading
+import com.newsblur.activity.TimelessReadsItemsList
+import com.newsblur.activity.TimelessReadsReading
 import com.newsblur.activity.ImportExportActivity
 import com.newsblur.activity.InfrequentItemsList
 import com.newsblur.activity.InfrequentReading
@@ -98,6 +100,7 @@ object StorySplitView {
             FolderItemsList::class.java,
             GlobalSharedStoriesItemsList::class.java,
             GoodReadsItemsList::class.java,
+            TimelessReadsItemsList::class.java,
             InfrequentItemsList::class.java,
             LongReadsItemsList::class.java,
             ReadStoriesItemsList::class.java,
@@ -115,6 +118,7 @@ object StorySplitView {
             FolderReading::class.java,
             GlobalSharedStoriesReading::class.java,
             GoodReadsReading::class.java,
+            TimelessReadsReading::class.java,
             InfrequentReading::class.java,
             LongReadsReading::class.java,
             ReadStoriesReading::class.java,

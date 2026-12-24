@@ -5,6 +5,7 @@ import static com.newsblur.util.AppConstants.ALL_STORIES_GROUP_KEY;
 import static com.newsblur.util.AppConstants.DAILY_BRIEFING_GROUP_KEY;
 import static com.newsblur.util.AppConstants.GLOBAL_SHARED_STORIES_GROUP_KEY;
 import static com.newsblur.util.AppConstants.GOOD_READS_GROUP_KEY;
+import static com.newsblur.util.AppConstants.TIMELESS_READS_GROUP_KEY;
 import static com.newsblur.util.AppConstants.INFREQUENT_SITE_STORIES_GROUP_KEY;
 import static com.newsblur.util.AppConstants.LONG_READS_GROUP_KEY;
 import static com.newsblur.util.AppConstants.READ_STORIES_GROUP_KEY;
@@ -25,6 +26,7 @@ import java.util.Set;
 
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.drawable.GradientDrawable;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -62,6 +64,7 @@ import com.newsblur.util.SpacingStyle;
 import com.newsblur.util.FeedSet;
 import com.newsblur.util.ImageLoader;
 import com.newsblur.util.StateFilter;
+import com.newsblur.util.TimelessReadsState;
 import com.newsblur.util.UIUtils;
 import com.newsblur.view.AnimatedFolderListView;
 
@@ -70,8 +73,8 @@ import com.newsblur.view.AnimatedFolderListView;
  */
 public class FolderListAdapter extends BaseExpandableListAdapter {
 
-    private enum GroupType { GLOBAL_SHARED_STORIES, ALL_SHARED_STORIES, DAILY_BRIEFING, INFREQUENT_STORIES, WIDELY_READ_STORIES, LONG_READS, GOOD_READS, ALL_STORIES, FOLDER, READ_STORIES, SAVED_SEARCHES, SAVED_STORIES }
-    private enum ChildType { SOCIAL_FEED, FEED, SAVED_BY_TAG, SAVED_SEARCH }
+    private enum GroupType { GLOBAL_SHARED_STORIES, ALL_SHARED_STORIES, DAILY_BRIEFING, INFREQUENT_STORIES, WIDELY_READ_STORIES, LONG_READS, GOOD_READS, TIMELESS_READS, ALL_STORIES, FOLDER, READ_STORIES, SAVED_SEARCHES, SAVED_STORIES }
+    private enum ChildType { SOCIAL_FEED, FEED, SAVED_BY_TAG, SAVED_SEARCH, TIMELESS_THEME }
 
     private final static float defaultTextSize_childName = 14;
     private final static float defaultTextSize_groupName = 13;
@@ -206,6 +209,8 @@ public class FolderListAdapter extends BaseExpandableListAdapter {
             if (v == null) v = inflater.inflate(R.layout.row_long_reads, null, false);
         } else if (isRowGoodReads(groupPosition)) {
             if (v == null) v = inflater.inflate(R.layout.row_good_reads, null, false);
+        } else if (isRowTimelessReads(groupPosition)) {
+            if (v == null) v = inflater.inflate(R.layout.row_timeless_reads, null, false);
         } else if (isRowReadStories(groupPosition)) {
             if (v == null) v = inflater.inflate(R.layout.row_read_stories, null, false);
         } else if (isRowSavedSearches(groupPosition)) {
@@ -373,6 +378,25 @@ public class FolderListAdapter extends BaseExpandableListAdapter {
             TextView savedCounter = v.findViewById(R.id.row_saved_tag_sum);
             savedCounter.setText(Integer.toString(checkNegativeUnreads(sc.count)));
             savedCounter.setTextSize(textSize * defaultTextSize_count);
+        } else if (isRowTimelessReads(groupPosition)) {
+            if (v == null) v = inflater.inflate(R.layout.row_timeless_theme, parent, false);
+            TimelessReadsState.ThemeItem item = TimelessReadsState.SIDEBAR_ITEMS.get(childPosition);
+            View divider = v.findViewById(R.id.row_timeless_divider);
+            if (divider != null) {
+                divider.setVisibility(TimelessReadsState.isFirstFormatItem(childPosition) ? View.VISIBLE : View.GONE);
+            }
+            View dot = v.findViewById(R.id.row_timeless_dot);
+            if (dot != null) {
+                GradientDrawable bg = new GradientDrawable();
+                bg.setShape(GradientDrawable.OVAL);
+                bg.setColor(item.getAccentArgb());
+                dot.setBackground(bg);
+            }
+            TextView nameView = v.findViewById(R.id.row_timeless_theme_name);
+            nameView.setText(item.getName());
+            nameView.setTextSize(textSize * defaultTextSize_childName);
+            nameView.setAlpha(NONZERO_UNREADS_ALPHA);
+            nameView.setPaddingRelative(nameView.getPaddingStart(), titleVerticalPadding, nameView.getPaddingEnd(), titleVerticalPadding);
 		} else if (isRowSavedSearches(groupPosition)) {
             if (v == null) v = inflater.inflate(R.layout.row_saved_search_child, parent, false);
             SavedSearch ss = savedSearches.get(childPosition);
@@ -509,6 +533,8 @@ public class FolderListAdapter extends BaseExpandableListAdapter {
             return FeedSet.longReads();
         } else if (isRowGoodReads(groupPosition)) {
             return FeedSet.goodReads();
+        } else if (isRowTimelessReads(groupPosition)) {
+            return FeedSet.timelessReads();
         } else if (isRowReadStories(groupPosition)) {
             return FeedSet.allRead();
         } else if (isRowSavedStories(groupPosition)) {
@@ -555,6 +581,8 @@ public class FolderListAdapter extends BaseExpandableListAdapter {
 			return socialFeedsActive.size();
         } else if (isRowSavedStories(groupPosition)) {
             return starredCountsByTag.size();
+        } else if (isRowTimelessReads(groupPosition)) {
+            return TimelessReadsState.SIDEBAR_ITEMS.size();
 		} else if (isRowSavedSearches(groupPosition)) {
 		    return savedSearches.size();
         } else {
@@ -570,6 +598,9 @@ public class FolderListAdapter extends BaseExpandableListAdapter {
         } else if (isRowSavedStories(groupPosition)) {
             StarredCount sc = starredCountsByTag.get(childPosition);
             return sc.isHighlights ? FeedSet.allHighlights() : FeedSet.singleSavedTag(sc.tag);
+        } else if (isRowTimelessReads(groupPosition)) {
+            TimelessReadsState.ThemeItem item = TimelessReadsState.SIDEBAR_ITEMS.get(childPosition);
+            return FeedSet.timelessTheme(item.getSlug());
         } else if (isRowSavedSearches(groupPosition)) {
 		    SavedSearch savedSearch = savedSearches.get(childPosition);
 		    return FeedSet.singleSavedSearch(savedSearch.feedId, savedSearch.query);
@@ -629,6 +660,10 @@ public class FolderListAdapter extends BaseExpandableListAdapter {
         return GOOD_READS_GROUP_KEY.equals(activeFolderNames.get(groupPosition));
     }
 
+    public boolean isRowTimelessReads(int groupPosition) {
+        return TIMELESS_READS_GROUP_KEY.equals(activeFolderNames.get(groupPosition));
+    }
+
     public boolean isRowReadStories(int groupPosition) {
         return READ_STORIES_GROUP_KEY.equals(activeFolderNames.get(groupPosition));
     }
@@ -650,6 +685,7 @@ public class FolderListAdapter extends BaseExpandableListAdapter {
                !isRowWidelyReadStories(groupPosition) &&
                !isRowLongReads(groupPosition) &&
                !isRowGoodReads(groupPosition) &&
+               !isRowTimelessReads(groupPosition) &&
                !isRowReadStories(groupPosition) &&
                !isRowSavedStories(groupPosition) &&
                !isRowSavedSearches(groupPosition);
@@ -860,6 +896,7 @@ public class FolderListAdapter extends BaseExpandableListAdapter {
         if (prefsRepo.isEnableRowWidelyReadStories() && (currentState != StateFilter.SAVED)) addSpecialRow(WIDELY_READ_STORIES_GROUP_KEY);
         if (prefsRepo.isEnableRowLongReads() && (currentState != StateFilter.SAVED)) addSpecialRow(LONG_READS_GROUP_KEY);
         if (prefsRepo.isEnableRowGoodReads() && (currentState != StateFilter.SAVED)) addSpecialRow(GOOD_READS_GROUP_KEY);
+        if (prefsRepo.isEnableRowTimelessReads() && (currentState != StateFilter.SAVED)) addSpecialRow(TIMELESS_READS_GROUP_KEY);
         if ((currentState != StateFilter.SAVED)) addSpecialRow(ALL_SHARED_STORIES_GROUP_KEY);
         addSpecialRow(SAVED_SEARCHES_GROUP_KEY);
         addSpecialRow(SAVED_STORIES_GROUP_KEY);
@@ -1033,6 +1070,8 @@ public synchronized Feed getGestureFeed(int group, int child) {
             return GroupType.LONG_READS.ordinal();
         } else if (isRowGoodReads(groupPosition)) {
             return GroupType.GOOD_READS.ordinal();
+        } else if (isRowTimelessReads(groupPosition)) {
+            return GroupType.TIMELESS_READS.ordinal();
         } else if (isRowReadStories(groupPosition)) {
             return GroupType.READ_STORIES.ordinal();
         } else if (isRowSavedSearches(groupPosition)) {
@@ -1052,6 +1091,8 @@ public synchronized Feed getGestureFeed(int group, int child) {
             return ChildType.SAVED_BY_TAG.ordinal();
 		} else if (isRowSavedSearches(groupPosition)) {
 		    return ChildType.SAVED_SEARCH.ordinal();
+        } else if (isRowTimelessReads(groupPosition)) {
+            return ChildType.TIMELESS_THEME.ordinal();
         } else {
 			return ChildType.FEED.ordinal();
 		}

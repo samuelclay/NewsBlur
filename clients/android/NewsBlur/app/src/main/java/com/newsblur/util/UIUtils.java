@@ -297,6 +297,8 @@ public class UIUtils {
             activityClass = LongReadsReading.class;
         } else if (fs.isGoodReads()) {
             activityClass = GoodReadsReading.class;
+        } else if (fs.isTimelessReads()) {
+            activityClass = TimelessReadsReading.class;
         } else if (fs.isDailyBriefing()) {
             activityClass = DailyBriefingReading.class;
         } else {

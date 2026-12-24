@@ -1526,7 +1526,9 @@ abstract class Reading :
         }
     }
 
-    fun onPageSelected(position: Int) {
+    protected fun currentStoryAt(position: Int): Story? = readingAdapter?.getStory(position)
+
+    open fun onPageSelected(position: Int) {
         if (parked || preparedPageNavigation?.isPreparing == true) return
         pagerDragStartItem = null
         if (traversalRevealFraction > 0f) {
