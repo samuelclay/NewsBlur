@@ -3000,7 +3000,7 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         profile = MTimelessUserProfile.get_or_create(self.user.pk)
         profile.set_vote(old_hash, 1)
         profile.seen_hashes = [old_hash]
-        profile.recent_trace = [{"id": old_hash, "r": 0.8}]
+        profile.recent_trace = [{"story_hash": old_hash, "r": 0.8}]
         profile.save()
 
         # Unsubscribed reader marks the Timeless essay read in Redis (RS + lRS) before merge.
@@ -3011,18 +3011,43 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         self.addCleanup(r_story.delete, f"RS:{self.user.pk}:{orig_feed.pk}")
         RUserStory.mark_story_hashes_read(self.user.pk, [old_hash])
 
-        # Second unsubscribed Timeless reader has only a vote (no seen_hashes/recent_trace)
-        # so the indexed voted_hashes branch must match it.
-        vote_reader_profile = MTimelessUserProfile.get_or_create(self.archive_user.pk)
-        vote_reader_profile.seen_hashes = []
-        vote_reader_profile.set_vote(old_hash, -1)
-        vote_reader_profile.recent_trace = []
-        vote_reader_profile.save()
+        # Second unsubscribed Timeless reader votes via the real /timeless/feedback HTTP endpoint
+        # without opening the essay (so seen_hashes stays empty and voted_hashes/recent_trace must
+        # be populated by the view itself).
+        self.client.force_login(self.archive_user)
+        vote_resp = self.client.post("/timeless/feedback", {"story_hash": old_hash, "value": -1})
+        self.assertEqual(vote_resp.status_code, 200)
+        vote_reader_profile = MTimelessUserProfile.objects(user_id=self.archive_user.pk).first()
+        self.assertIn(old_hash, vote_reader_profile.voted_hashes)
+        self.assertEqual(vote_reader_profile.seen_hashes, [])
+        self.assertEqual(vote_reader_profile.recent_trace[-1]["story_hash"], old_hash)
         self.addCleanup(r_story.delete, f"RS:{self.archive_user.pk}")
         self.addCleanup(r_story.delete, f"lRS:{self.archive_user.pk}")
         self.addCleanup(r_story.delete, f"RS:{self.archive_user.pk}:{dupe_feed.pk}")
         self.addCleanup(r_story.delete, f"RS:{self.archive_user.pk}:{orig_feed.pk}")
         RUserStory.mark_story_hashes_read(self.archive_user.pk, [old_hash])
+
+        # Also verify clearing a vote via /timeless/feedback removes it from voted_hashes.
+        other_essay = self.make_story("other-essay", title="Other Essay", domain="mergepub.example")
+        other_essay.story_feed_id = orig_feed.pk
+        other_essay.story_hash = f"{orig_feed.pk}:cc1122"
+        other_essay.save()
+        self.assertEqual(
+            self.client.post(
+                "/timeless/feedback", {"story_hash": other_essay.story_hash, "value": 1}
+            ).status_code,
+            200,
+        )
+        vote_reader_profile.reload()
+        self.assertIn(other_essay.story_hash, vote_reader_profile.voted_hashes)
+        self.assertEqual(
+            self.client.post(
+                "/timeless/feedback", {"story_hash": other_essay.story_hash, "value": 0}
+            ).status_code,
+            200,
+        )
+        vote_reader_profile.reload()
+        self.assertNotIn(other_essay.story_hash, vote_reader_profile.voted_hashes)
 
         # Third unsubscribed Timeless reader marked the essay read from the list view without
         # telemetry or votes (old_hash exists ONLY in RS:<uid>/lRS:<uid>).
@@ -3043,9 +3068,12 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         self.addCleanup(r_story.delete, f"RS:{list_only_user.pk}:{orig_feed.pk}")
         RUserStory.mark_story_hashes_read(list_only_user.pk, [old_hash])
 
+        from apps.timeless.tasks import MigrateTimelessMergeReadState
+
         with (
             patch("apps.timeless.search.SearchTimelessStory.delete_story", return_value=True) as mock_del,
             patch("apps.timeless.search.SearchTimelessStory.index_story", return_value=True) as mock_idx,
+            patch("apps.timeless.tasks.MigrateTimelessMergeReadState.apply_async") as mock_sweep_async,
         ):
             merge_feeds(orig_feed.pk, dupe_feed.pk, force=True)
 
@@ -3067,25 +3095,84 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         self.assertNotIn(old_hash, profile.votes)
         self.assertEqual(profile.voted_hashes, [essay.story_hash])
         self.assertEqual(profile.seen_hashes, [essay.story_hash])
-        self.assertEqual(profile.recent_trace[0]["id"], essay.story_hash)
+        self.assertEqual(profile.recent_trace[0]["story_hash"], essay.story_hash)
 
         vote_reader_profile.reload()
         self.assertEqual(vote_reader_profile.votes.get(essay.story_hash), -1)
         self.assertEqual(vote_reader_profile.voted_hashes, [essay.story_hash])
+        self.assertEqual(vote_reader_profile.recent_trace[0]["story_hash"], essay.story_hash)
+        self.assertNotIn(old_hash, [ev.get("story_hash") for ev in vote_reader_profile.recent_trace])
 
-        # All unsubscribed readers' Redis read state & Read Stories history migrated cleanly,
-        # including the vote-only reader and the reader whose old_hash existed only in RS:<uid>.
-        for uid in (self.user.pk, self.archive_user.pk, list_only_user.pk):
+        # Merge-scoped readers (telemetry + feedback vote) migrated synchronously under lock,
+        # while the unrelated list-view-only reader was NOT swept synchronously under lock.
+        for uid in (self.user.pk, self.archive_user.pk):
             self.assertTrue(r_story.sismember(f"RS:{uid}", essay.story_hash))
             self.assertTrue(r_story.sismember(f"RS:{uid}:{orig_feed.pk}", essay.story_hash))
             lrs_entries = r_story.lrange(f"lRS:{uid}", 0, -1)
             self.assertIn(essay.story_hash, lrs_entries)
             self.assertNotIn(old_hash, lrs_entries)
+        self.assertFalse(r_story.sismember(f"RS:{list_only_user.pk}", essay.story_hash))
+
+        # The post-merge Celery task was queued with already-migrated users excluded; running it
+        # outside the merge lock migrates the list-view-only reader via covered-index scan.
+        mock_sweep_async.assert_called_once()
+        sweep_kwargs = mock_sweep_async.call_args.kwargs["kwargs"]
+        self.assertIn(self.user.pk, sweep_kwargs["exclude_user_ids"])
+        self.assertIn(self.archive_user.pk, sweep_kwargs["exclude_user_ids"])
+        MigrateTimelessMergeReadState(**sweep_kwargs)
+        self.assertTrue(r_story.sismember(f"RS:{list_only_user.pk}", essay.story_hash))
+        self.assertTrue(r_story.sismember(f"RS:{list_only_user.pk}:{orig_feed.pk}", essay.story_hash))
+        list_lrs = r_story.lrange(f"lRS:{list_only_user.pk}", 0, -1)
+        self.assertIn(essay.story_hash, list_lrs)
+        self.assertNotIn(old_hash, list_lrs)
 
         self.client.force_login(self.user)
         read_resp = self.client.get("/reader/read_stories")
         self.assertEqual(read_resp.status_code, 200)
         self.assertIn(essay.story_hash, [s["story_hash"] for s in read_resp.json()["stories"]])
+
+    def test_fetch_story_content_replaces_provisional_backlink_title(self):
+        from apps.timeless.ingest import fetch_story_content
+
+        body_words = " ".join(["craft"] * 240)
+        html = (
+            "<html><head><meta property='og:title' content='The Craft of Writing'>"
+            "<title>The Craft of Writing</title></head>"
+            f"<body><article><h1>The Craft of Writing</h1><p>{body_words}</p></article></body></html>"
+        ).encode("utf-8")
+
+        fake_resp = MagicMock()
+        fake_resp.status_code = 200
+        fake_resp.content = html
+        fake_resp.encoding = "utf-8"
+        fake_resp.headers = {"Content-Type": "text/html; charset=utf-8"}
+        fake_resp.url = "https://craft.example/essay"
+
+        backlink_story = self.make_story(
+            "craft-backlink",
+            title="as I wrote here",
+            domain="craft.example",
+        )
+        backlink_story.source = "backlink"
+        backlink_story.fetch_status = "pending"
+        backlink_story.save()
+        flaneur_story = self.make_story(
+            "craft-curated",
+            title="Curated Flaneur Title",
+            domain="craft.example",
+        )
+        flaneur_story.source = "flaneur"
+        flaneur_story.fetch_status = "pending"
+        flaneur_story.save()
+
+        with patch("apps.timeless.ingest.safe_requests_get", return_value=fake_resp):
+            self.assertEqual(fetch_story_content(backlink_story), "fetched")
+            self.assertEqual(fetch_story_content(flaneur_story), "fetched")
+
+        backlink_story.reload()
+        flaneur_story.reload()
+        self.assertEqual(backlink_story.story_title, "The Craft of Writing")
+        self.assertEqual(flaneur_story.story_title, "Curated Flaneur Title")
 
     def test_backfill_rss_title_fallback_does_not_leak_across_publishers(self):
         from apps.timeless.dates import backfill_timeless_dates

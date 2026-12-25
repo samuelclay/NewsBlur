@@ -960,7 +960,7 @@ class MTimelessUserProfile(mongo.Document):
 
     meta = {
         "collection": "timeless_user_profiles",
-        "indexes": ["user_id", "seen_hashes", "voted_hashes", "recent_trace.id"],
+        "indexes": ["user_id", "seen_hashes", "voted_hashes", "recent_trace.story_hash"],
         "allow_inheritance": False,
         "strict": False,
     }
@@ -1005,18 +1005,19 @@ class MTimelessUserProfile(mongo.Document):
 
         old_hashes = list(hash_map.keys())
         updated_profiles = set()
+        sync_user_ids = set()
         chunk_size = 500
 
         # Query only profiles referencing migrated hashes; every branch of $or is backed by a
-        # multikey index (seen_hashes, voted_hashes, recent_trace.id) so MongoDB uses IXSCAN
-        # instead of a collection scan.
+        # multikey index (seen_hashes, voted_hashes, recent_trace.story_hash) so MongoDB uses
+        # IXSCAN instead of a collection scan.
         for start in range(0, len(old_hashes), chunk_size):
             renew_merge_feeds_locks()
             batch = old_hashes[start : start + chunk_size]
             or_clauses = [
                 {"seen_hashes": {"$in": batch}},
                 {"voted_hashes": {"$in": batch}},
-                {"recent_trace.id": {"$in": batch}},
+                {"recent_trace.story_hash": {"$in": batch}},
             ]
             for idx, profile in enumerate(
                 cls.objects(__raw__={"$or": or_clauses}).only(
@@ -1028,10 +1029,12 @@ class MTimelessUserProfile(mongo.Document):
                     renew_merge_feeds_locks()
                 if profile.pk in updated_profiles:
                     continue
+                if profile.user_id:
+                    sync_user_ids.add(profile.user_id)
                 changed = False
+                votes_changed = False
                 if profile.votes:
                     new_votes = dict(profile.votes)
-                    votes_changed = False
                     for old_h, new_h in hash_map.items():
                         if old_h in new_votes:
                             val = new_votes.pop(old_h)
@@ -1042,7 +1045,7 @@ class MTimelessUserProfile(mongo.Document):
                         profile.votes = new_votes
                         profile.voted_hashes = list(new_votes.keys())
                         changed = True
-                if profile.voted_hashes and not changed:
+                if not votes_changed and profile.voted_hashes:
                     remapped_voted = list(dict.fromkeys(hash_map.get(h, h) for h in profile.voted_hashes))
                     if remapped_voted != list(profile.voted_hashes):
                         profile.voted_hashes = remapped_voted
@@ -1065,10 +1068,17 @@ class MTimelessUserProfile(mongo.Document):
                     trace_changed = False
                     new_trace = []
                     for ev in profile.recent_trace:
-                        if isinstance(ev, dict) and ev.get("id") in hash_map:
-                            ev = dict(ev)
-                            ev["id"] = hash_map[ev["id"]]
-                            trace_changed = True
+                        if isinstance(ev, dict):
+                            ev_copy = None
+                            if ev.get("story_hash") in hash_map:
+                                ev_copy = dict(ev)
+                                ev_copy["story_hash"] = hash_map[ev["story_hash"]]
+                            if ev.get("id") in hash_map:
+                                ev_copy = dict(ev_copy or ev)
+                                ev_copy["id"] = hash_map[ev["id"]]
+                            if ev_copy is not None:
+                                ev = ev_copy
+                                trace_changed = True
                         new_trace.append(ev)
                     if trace_changed:
                         profile.recent_trace = new_trace
@@ -1079,36 +1089,74 @@ class MTimelessUserProfile(mongo.Document):
                     updated_profiles.add(profile.pk)
 
         if original_feed_id is not None:
-            # Stream Redis migration candidates from the indexed user_id cursor (plus starred
-            # users) so readers whose old hash exists only in RS:<uid> (e.g. marked read from
-            # the list view, mark-all-read, or aged out of seen_hashes) are still migrated without
-            # hitting MongoDB's 16MB distinct() response limit.
-            candidate_user_ids = set()
-            try:
-                for uid in cls.objects.only("user_id").no_cache().scalar("user_id"):
-                    if uid:
-                        candidate_user_ids.add(uid)
-            except PyMongoError as exc:
-                logging.debug(
-                    f" ***> Timeless profile user_id lookup failed on feed merge ({original_feed_id}): {exc}"
-                )
+            # Synchronously migrate Redis read state ONLY for merge-scoped users (matched profiles
+            # + starred users) so merge_feeds_locked never sweeps all Timeless profiles under lock.
             new_hashes = list(set(hash_map.values()))
             try:
                 starred_uids = MStarredStory.objects(
                     story_feed_id=original_feed_id, story_hash__in=new_hashes
                 ).distinct("user_id")
-                candidate_user_ids.update(uid for uid in starred_uids if uid)
+                sync_user_ids.update(uid for uid in starred_uids if uid)
             except PyMongoError as exc:
                 logging.debug(
                     f" ***> Timeless starred user lookup failed on feed merge ({original_feed_id}): {exc}"
                 )
-            if candidate_user_ids:
-                cls._migrate_redis_read_hashes(candidate_user_ids, hash_map, original_feed_id)
+            if sync_user_ids:
+                cls._migrate_redis_read_hashes(sync_user_ids, hash_map, original_feed_id, renew_locks=True)
+
+            # Queue a covered-index post-merge sweep outside the merge lock for any reader whose
+            # old hash exists only in Redis RS:<uid> (list-view mark-read or aged-out seen_hashes).
+            from apps.timeless.tasks import MigrateTimelessMergeReadState
+
+            try:
+                MigrateTimelessMergeReadState.apply_async(
+                    kwargs={
+                        "hash_map": hash_map,
+                        "original_feed_id": original_feed_id,
+                        "exclude_user_ids": sorted(sync_user_ids),
+                    }
+                )
+            except Exception as exc:
+                logging.debug(
+                    f" ***> Timeless async Redis read-state sweep dispatch failed ({original_feed_id}): {exc}"
+                )
 
         return len(updated_profiles)
 
     @classmethod
-    def _migrate_redis_read_hashes(cls, user_ids, hash_map, original_feed_id):
+    def sweep_redis_read_hashes_after_merge(cls, hash_map, original_feed_id, exclude_user_ids=None):
+        """Post-merge Celery sweep: covered-index user_id scan to migrate residual Redis RS/lRS keys."""
+        if not hash_map or original_feed_id is None:
+            return 0
+        from pymongo.errors import PyMongoError
+
+        exclude = set(exclude_user_ids or ())
+        coll = cls._get_collection()
+        batch = []
+        swept_users = 0
+        chunk_limit = max(1, min(200, 2000 // max(1, len(hash_map))))
+        try:
+            # apps/timeless/models.py: Project user_id with _id excluded so MongoDB answers the
+            # scan directly from the user_id index without loading profile documents.
+            cursor = coll.find({}, {"user_id": 1, "_id": 0}).batch_size(500)
+            for doc in cursor:
+                uid = doc.get("user_id")
+                if not uid or uid in exclude:
+                    continue
+                batch.append(uid)
+                if len(batch) >= chunk_limit:
+                    cls._migrate_redis_read_hashes(batch, hash_map, original_feed_id, renew_locks=False)
+                    swept_users += len(batch)
+                    batch = []
+            if batch:
+                cls._migrate_redis_read_hashes(batch, hash_map, original_feed_id, renew_locks=False)
+                swept_users += len(batch)
+        except PyMongoError as exc:
+            logging.debug(f" ***> Timeless post-merge Redis sweep failed ({original_feed_id}): {exc}")
+        return swept_users
+
+    @classmethod
+    def _migrate_redis_read_hashes(cls, user_ids, hash_map, original_feed_id, renew_locks=True):
         """Migrate RS:<uid>, RS:<uid>:<feed>, and lRS:<uid> for readers of merged Timeless feeds."""
         from apps.rss_feeds.models import Feed, renew_merge_feeds_locks
 
@@ -1137,7 +1185,8 @@ class MTimelessUserProfile(mongo.Document):
         user_list = sorted(user_ids)
         batch_size = max(1, min(100, 2000 // max(1, len(old_hashes))))
         for start in range(0, len(user_list), batch_size):
-            renew_merge_feeds_locks()
+            if renew_locks:
+                renew_merge_feeds_locks()
             uid_batch = user_list[start : start + batch_size]
             check_pipe = r.pipeline()
             for uid in uid_batch:

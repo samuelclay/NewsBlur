@@ -62,12 +62,7 @@ from apps.timeless.ranker import (
     update_taste_z,
 )
 from apps.timeless.search import SEARCH_EXCLUDE_CAP, SearchTimelessStory
-from apps.timeless.taxonomy import (
-    FORMAT_BY_SLUG,
-    READING_TIME_BUCKETS,
-    STARTER_PILLS,
-    normalize_theme,
-)
+from apps.timeless.taxonomy import FORMAT_BY_SLUG, READING_TIME_BUCKETS, STARTER_PILLS, normalize_theme
 from utils import json_functions as json
 from utils import log as logging
 from utils.story_functions import (
@@ -1133,9 +1128,16 @@ def save_timeless_feedback(request):
     # observe the same prev_vote and double-increment global ranking counters.
     vote_field = f"votes.{story_hash}"
     if value in (1, -1):
-        vote_update = {"$set": {vote_field: int(value), "updated_at": now}}
+        vote_update = {
+            "$set": {vote_field: int(value), "updated_at": now},
+            "$addToSet": {"voted_hashes": story_hash},
+        }
     else:
-        vote_update = {"$unset": {vote_field: ""}, "$set": {"updated_at": now}}
+        vote_update = {
+            "$unset": {vote_field: ""},
+            "$pull": {"voted_hashes": story_hash},
+            "$set": {"updated_at": now},
+        }
     before_doc = coll.find_one_and_update(
         {"user_id": user.pk},
         vote_update,
@@ -1196,6 +1198,7 @@ def save_timeless_feedback(request):
         trim_keys = [k for k in list(prev_votes.keys())[:overflow] if k != story_hash]
         if trim_keys:
             follow_update["$unset"] = {f"votes.{k}": "" for k in trim_keys}
+            follow_update["$pull"] = {"voted_hashes": {"$in": trim_keys}}
     if follow_update:
         coll.update_one({"user_id": user.pk}, follow_update)
 

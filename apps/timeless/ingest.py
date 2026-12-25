@@ -30,11 +30,7 @@ from django.utils.encoding import smart_str
 from PIL import Image, ImageDraw, ImageFont
 
 from apps.rss_feeds.models import Feed, MFeedIcon, MStarredStory, MStory
-from apps.rss_feeds.text_importer import (
-    is_blocked_response,
-    is_google_consent_text,
-    is_google_consent_url,
-)
+from apps.rss_feeds.text_importer import is_blocked_response, is_google_consent_text, is_google_consent_url
 from apps.timeless.models import (
     MTimelessStory,
     canonicalize_url,
@@ -1369,7 +1365,9 @@ def fetch_story_content(story, timeout=15):
         return "non_article"
 
     clean_extracted_title = sanitize_plain_text(extracted["title"])
-    if clean_extracted_title and (not story.story_title or story.story_title == story.site_domain):
+    if clean_extracted_title and (
+        not story.story_title or story.story_title == story.site_domain or story.source == "backlink"
+    ):
         story.story_title = clean_extracted_title[:1024]
     clean_extracted_author = sanitize_plain_text(extracted["author"])
     if clean_extracted_author and not story.story_author_name:
