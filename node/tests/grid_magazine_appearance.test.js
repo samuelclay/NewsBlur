@@ -1374,6 +1374,16 @@ test('story_titles.css has no hardcoded 52em list cap and story_titles_options.c
     assert.match(rows_css, /--st-column-end/);
 });
 
+test('expanded Magazine story container uses overflow: clip so sticky feed bars stick while scrolling', () => {
+    const magazine_css = fs.readFileSync(path.join(root, 'media/css/reader/story_titles_magazine.css'), 'utf8');
+    const match = magazine_css.match(
+        /#story_titles\.NB-layout-magazine\s*>\s*\.NB-story-titles\s*>\s*\.NB-story-title-container\.NB-selected\s*\{([^}]+)\}/
+    );
+    assert.ok(match, 'expanded Magazine story container rule must exist');
+    assert.match(match[1], /overflow:\s*clip\s*;/, 'expanded Magazine container must use overflow: clip to preserve position: sticky');
+    assert.doesNotMatch(match[1], /overflow:\s*hidden\s*;/, 'overflow: hidden creates a scroll container that disables sticky feed bars');
+});
+
 test('area_for_layout, is_titles_area, and apply() project ss_* in desktop Split and st_* in List or Mobile with zero NB-ss-* classes', () => {
     const env = load_appearance_env({
         preferences: {
