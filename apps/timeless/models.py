@@ -954,12 +954,13 @@ class MTimelessUserProfile(mongo.Document):
     muted_vectors = mongo.DictField()
     recent_trace = mongo.ListField(mongo.DictField())
     votes = mongo.DictField()
+    voted_hashes = mongo.ListField(mongo.StringField(max_length=64))
     seen_hashes = mongo.ListField(mongo.StringField(max_length=64))
     updated_at = mongo.DateTimeField(default=datetime.datetime.utcnow)
 
     meta = {
         "collection": "timeless_user_profiles",
-        "indexes": ["user_id"],
+        "indexes": ["user_id", "seen_hashes", "voted_hashes", "recent_trace.id"],
         "allow_inheritance": False,
         "strict": False,
     }
@@ -1004,24 +1005,22 @@ class MTimelessUserProfile(mongo.Document):
 
         old_hashes = list(hash_map.keys())
         updated_profiles = set()
-        candidate_user_ids = set()
-        chunk_size = 200
+        chunk_size = 500
 
-        # Query only profiles referencing migrated hashes (chunked at 200 hashes to keep $or
-        # bounded while running a single pass for normal publishers), so feed merges never sweep
-        # unrelated Timeless users in Mongo or Redis.
+        # Query only profiles referencing migrated hashes; every branch of $or is backed by a
+        # multikey index (seen_hashes, voted_hashes, recent_trace.id) so MongoDB uses IXSCAN
+        # instead of a collection scan.
         for start in range(0, len(old_hashes), chunk_size):
             renew_merge_feeds_locks()
             batch = old_hashes[start : start + chunk_size]
             or_clauses = [
                 {"seen_hashes": {"$in": batch}},
+                {"voted_hashes": {"$in": batch}},
                 {"recent_trace.id": {"$in": batch}},
             ]
-            for old_h in batch:
-                or_clauses.append({f"votes.{old_h}": {"$exists": True}})
             for idx, profile in enumerate(
                 cls.objects(__raw__={"$or": or_clauses}).only(
-                    "user_id", "votes", "seen_hashes", "recent_trace"
+                    "user_id", "votes", "voted_hashes", "seen_hashes", "recent_trace"
                 ),
                 1,
             ):
@@ -1029,8 +1028,6 @@ class MTimelessUserProfile(mongo.Document):
                     renew_merge_feeds_locks()
                 if profile.pk in updated_profiles:
                     continue
-                if profile.user_id:
-                    candidate_user_ids.add(profile.user_id)
                 changed = False
                 if profile.votes:
                     new_votes = dict(profile.votes)
@@ -1043,6 +1040,12 @@ class MTimelessUserProfile(mongo.Document):
                             votes_changed = True
                     if votes_changed:
                         profile.votes = new_votes
+                        profile.voted_hashes = list(new_votes.keys())
+                        changed = True
+                if profile.voted_hashes and not changed:
+                    remapped_voted = list(dict.fromkeys(hash_map.get(h, h) for h in profile.voted_hashes))
+                    if remapped_voted != list(profile.voted_hashes):
+                        profile.voted_hashes = remapped_voted
                         changed = True
                 if profile.seen_hashes:
                     remapped_seen = []
@@ -1076,6 +1079,19 @@ class MTimelessUserProfile(mongo.Document):
                     updated_profiles.add(profile.pk)
 
         if original_feed_id is not None:
+            # Stream Redis migration candidates from the indexed user_id cursor (plus starred
+            # users) so readers whose old hash exists only in RS:<uid> (e.g. marked read from
+            # the list view, mark-all-read, or aged out of seen_hashes) are still migrated without
+            # hitting MongoDB's 16MB distinct() response limit.
+            candidate_user_ids = set()
+            try:
+                for uid in cls.objects.only("user_id").no_cache().scalar("user_id"):
+                    if uid:
+                        candidate_user_ids.add(uid)
+            except PyMongoError as exc:
+                logging.debug(
+                    f" ***> Timeless profile user_id lookup failed on feed merge ({original_feed_id}): {exc}"
+                )
             new_hashes = list(set(hash_map.values()))
             try:
                 starred_uids = MStarredStory.objects(
@@ -1119,7 +1135,7 @@ class MTimelessUserProfile(mongo.Document):
         return changed
         """
         user_list = sorted(user_ids)
-        batch_size = 100
+        batch_size = max(1, min(100, 2000 // max(1, len(old_hashes))))
         for start in range(0, len(user_list), batch_size):
             renew_merge_feeds_locks()
             uid_batch = user_list[start : start + batch_size]
@@ -1166,6 +1182,7 @@ class MTimelessUserProfile(mongo.Document):
         else:
             votes.pop(story_hash, None)
         self.votes = votes
+        self.voted_hashes = list(votes.keys())
 
     def to_client_dict(self):
         votes = self.votes or {}

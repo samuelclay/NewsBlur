@@ -927,7 +927,8 @@
     if (self.storySelectionTransitionHost || self.storySelectionRedrawCover) [self cancelPendingStoryPresentationForNavigation];
 
     [[ReadTimeTracker shared] harvestAndFlush];
-    [[TimelessReadsStore shared] flushTelemetryWithAppDelegate:appDelegate depth:0.5];
+    [currentPage recordTimelessScrollDepth];
+    [[TimelessReadsStore shared] flushTelemetryWithAppDelegate:appDelegate];
 
     previousPage.view.hidden = YES;
     UINavigationController *navController = self.navigationController ?: appDelegate.detailViewController.parentNavigationController;
@@ -4169,6 +4170,9 @@
                 }
             }
         }
+        // StoryPagesObjCViewController.m: Sample outgoing Timeless essay scroll depth before
+        // updatePageWithActiveStory: reuses any page controller.
+        [previousCurrentPage recordTimelessScrollDepth];
 
         appDelegate.activeStory = [stories objectAtIndex:storyIndex];
         [self updatePageWithActiveStory:currentPage.pageIndex updateFeedDetail:YES];

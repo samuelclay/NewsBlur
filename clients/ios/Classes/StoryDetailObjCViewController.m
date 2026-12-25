@@ -281,6 +281,22 @@
     return MAX(0.0, MIN(1.0, scrollView.contentOffset.y / scrollView.contentSize.height));
 }
 
+- (void)recordTimelessScrollDepth {
+    NSString *storyHash = [self.activeStory objectForKey:@"story_hash"];
+    if (storyHash.length == 0 || [self.activeStory objectForKey:@"timeless"] == nil) return;
+    UIScrollView *scrollView = self.webView.scrollView;
+    if (!scrollView) return;
+    UIEdgeInsets insets = scrollView.adjustedContentInset;
+    CGFloat contentHeight = scrollView.contentSize.height;
+    CGFloat viewportHeight = CGRectGetHeight(scrollView.bounds);
+    if (!isfinite(contentHeight) || contentHeight <= 0 || !isfinite(viewportHeight) || viewportHeight <= 0) return;
+    CGFloat minOffset = -insets.top;
+    CGFloat maxOffset = MAX(minOffset, contentHeight + insets.bottom - viewportHeight);
+    CGFloat scrollable = MAX(1.0, maxOffset - minOffset);
+    CGFloat depth = (scrollView.contentOffset.y - minOffset) / scrollable;
+    [[TimelessReadsStore shared] recordScrollDepth:depth forStoryHash:storyHash];
+}
+
 - (void)restoreScrollFraction:(CGFloat)fraction {
     CGFloat clamped = MAX(0.0, MIN(1.0, fraction));
     scrollPct = clamped;
@@ -2974,6 +2990,9 @@
         if (!hasScrolled && topPosition != 0) {
             hasScrolled = YES;
         }
+        if ([self isActiveVisibleStoryPage]) {
+            [self recordTimelessScrollDepth];
+        }
 
         if (hasScrolled && !atTop && [appDelegate.feedDetailViewController markStoryReadIfNeeded:activeStory isScrolling:YES]) {
             [appDelegate.feedDetailViewController redrawUnreadStory];
@@ -4882,6 +4901,12 @@
     hasScrolled = YES;
     if (contentOffset.y > top) self.hasScrolledAwayFromTop = YES;
     [scrollView setContentOffset:contentOffset animated:YES];
+    NSString *timelessHash = [self.activeStory objectForKey:@"story_hash"];
+    if (timelessHash.length > 0 && [self.activeStory objectForKey:@"timeless"] != nil && [self isActiveVisibleStoryPage]) {
+        CGFloat scrollable = MAX(1.0, bottom - top);
+        CGFloat depth = (contentOffset.y - top) / scrollable;
+        [[TimelessReadsStore shared] recordScrollDepth:depth forStoryHash:timelessHash];
+    }
 }
 
 - (void)scrollPageDown:(id)sender {

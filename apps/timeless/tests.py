@@ -19,12 +19,7 @@ from apps.timeless.ingest import (
     sync_flaneur_index,
     upsert_timeless_candidate,
 )
-from apps.timeless.models import (
-    MTimelessBatchJob,
-    MTimelessStory,
-    MTimelessUserProfile,
-    MTimelessValueModel,
-)
+from apps.timeless.models import MTimelessBatchJob, MTimelessStory, MTimelessUserProfile, MTimelessValueModel
 from apps.timeless.ranker import (
     continuous_signals,
     encode_z,
@@ -3003,7 +2998,7 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         ).save()
 
         profile = MTimelessUserProfile.get_or_create(self.user.pk)
-        profile.votes = {old_hash: 1}
+        profile.set_vote(old_hash, 1)
         profile.seen_hashes = [old_hash]
         profile.recent_trace = [{"id": old_hash, "r": 0.8}]
         profile.save()
@@ -3015,6 +3010,38 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         self.addCleanup(r_story.delete, f"RS:{self.user.pk}:{dupe_feed.pk}")
         self.addCleanup(r_story.delete, f"RS:{self.user.pk}:{orig_feed.pk}")
         RUserStory.mark_story_hashes_read(self.user.pk, [old_hash])
+
+        # Second unsubscribed Timeless reader has only a vote (no seen_hashes/recent_trace)
+        # so the indexed voted_hashes branch must match it.
+        vote_reader_profile = MTimelessUserProfile.get_or_create(self.archive_user.pk)
+        vote_reader_profile.seen_hashes = []
+        vote_reader_profile.set_vote(old_hash, -1)
+        vote_reader_profile.recent_trace = []
+        vote_reader_profile.save()
+        self.addCleanup(r_story.delete, f"RS:{self.archive_user.pk}")
+        self.addCleanup(r_story.delete, f"lRS:{self.archive_user.pk}")
+        self.addCleanup(r_story.delete, f"RS:{self.archive_user.pk}:{dupe_feed.pk}")
+        self.addCleanup(r_story.delete, f"RS:{self.archive_user.pk}:{orig_feed.pk}")
+        RUserStory.mark_story_hashes_read(self.archive_user.pk, [old_hash])
+
+        # Third unsubscribed Timeless reader marked the essay read from the list view without
+        # telemetry or votes (old_hash exists ONLY in RS:<uid>/lRS:<uid>).
+        list_only_user = User.objects.create_user(
+            username="timeless_list_reader", email="tl_list@example.com", password="pw"
+        )
+        self.addCleanup(list_only_user.delete)
+        list_only_profile = MTimelessUserProfile.get_or_create(list_only_user.pk)
+        list_only_profile.seen_hashes = []
+        list_only_profile.votes = {}
+        list_only_profile.voted_hashes = []
+        list_only_profile.recent_trace = []
+        list_only_profile.save()
+        self.addCleanup(list_only_profile.delete)
+        self.addCleanup(r_story.delete, f"RS:{list_only_user.pk}")
+        self.addCleanup(r_story.delete, f"lRS:{list_only_user.pk}")
+        self.addCleanup(r_story.delete, f"RS:{list_only_user.pk}:{dupe_feed.pk}")
+        self.addCleanup(r_story.delete, f"RS:{list_only_user.pk}:{orig_feed.pk}")
+        RUserStory.mark_story_hashes_read(list_only_user.pk, [old_hash])
 
         with (
             patch("apps.timeless.search.SearchTimelessStory.delete_story", return_value=True) as mock_del,
@@ -3038,15 +3065,22 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         profile.reload()
         self.assertEqual(profile.votes.get(essay.story_hash), 1)
         self.assertNotIn(old_hash, profile.votes)
+        self.assertEqual(profile.voted_hashes, [essay.story_hash])
         self.assertEqual(profile.seen_hashes, [essay.story_hash])
         self.assertEqual(profile.recent_trace[0]["id"], essay.story_hash)
 
-        # Unsubscribed reader's Redis read state & Read Stories history also migrated cleanly.
-        self.assertTrue(r_story.sismember(f"RS:{self.user.pk}", essay.story_hash))
-        self.assertTrue(r_story.sismember(f"RS:{self.user.pk}:{orig_feed.pk}", essay.story_hash))
-        lrs_entries = r_story.lrange(f"lRS:{self.user.pk}", 0, -1)
-        self.assertIn(essay.story_hash, lrs_entries)
-        self.assertNotIn(old_hash, lrs_entries)
+        vote_reader_profile.reload()
+        self.assertEqual(vote_reader_profile.votes.get(essay.story_hash), -1)
+        self.assertEqual(vote_reader_profile.voted_hashes, [essay.story_hash])
+
+        # All unsubscribed readers' Redis read state & Read Stories history migrated cleanly,
+        # including the vote-only reader and the reader whose old_hash existed only in RS:<uid>.
+        for uid in (self.user.pk, self.archive_user.pk, list_only_user.pk):
+            self.assertTrue(r_story.sismember(f"RS:{uid}", essay.story_hash))
+            self.assertTrue(r_story.sismember(f"RS:{uid}:{orig_feed.pk}", essay.story_hash))
+            lrs_entries = r_story.lrange(f"lRS:{uid}", 0, -1)
+            self.assertIn(essay.story_hash, lrs_entries)
+            self.assertNotIn(old_hash, lrs_entries)
 
         self.client.force_login(self.user)
         read_resp = self.client.get("/reader/read_stories")

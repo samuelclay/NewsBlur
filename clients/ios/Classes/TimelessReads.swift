@@ -66,6 +66,7 @@ struct TimelessThemeItem: Identifiable, Hashable {
     private var activeReadingHash: String?
     private var activeReadingStart: Date?
     private var activeAccumulatedSeconds: TimeInterval = 0
+    private var activeMaxScrollDepth: Double = 0.0
 
     private override init() {
         super.init()
@@ -413,16 +414,33 @@ struct TimelessThemeItem: Identifiable, Hashable {
         guard let nextHash else { return }
         activeReadingHash = nextHash
         activeAccumulatedSeconds = 0
+        activeMaxScrollDepth = 0.0
         activeReadingStart = (UIApplication.shared.applicationState == .active) ? Date() : nil
     }
 
-    func flushTelemetry(appDelegate: NewsBlurAppDelegate, depth: Double = 0.5) {
+    // TimelessReads.swift: Track maximum scroll progress for the active essay only so telemetry
+    // submits measured reading depth instead of a hardcoded placeholder.
+    func recordScrollDepth(_ depth: Double, forStoryHash storyHash: String?) {
+        guard let storyHash, storyHash == activeReadingHash else { return }
+        let clamped = min(1.0, max(0.0, depth))
+        if clamped > activeMaxScrollDepth {
+            activeMaxScrollDepth = clamped
+        }
+    }
+
+    func flushTelemetry(appDelegate: NewsBlurAppDelegate) {
+        flushTelemetry(appDelegate: appDelegate, depth: activeMaxScrollDepth)
+    }
+
+    func flushTelemetry(appDelegate: NewsBlurAppDelegate, depth: Double) {
         guard let hash = activeReadingHash else { return }
         pauseReadingTimer()
         let totalSeconds = activeAccumulatedSeconds
+        let measuredDepth = max(activeMaxScrollDepth, min(1.0, max(0.0, depth)))
         activeReadingHash = nil
         activeReadingStart = nil
         activeAccumulatedSeconds = 0
+        activeMaxScrollDepth = 0.0
         let dwellMs = Int(totalSeconds * 1000)
         guard dwellMs >= 600 else { return }
         let urlString = "\(appDelegate.url ?? "")/timeless/telemetry"
@@ -430,7 +448,7 @@ struct TimelessThemeItem: Identifiable, Hashable {
             "story_hash": hash,
             "dwell_ms": dwellMs,
             "read_ms": dwellMs,
-            "depth": min(1.0, max(0.0, depth)),
+            "depth": measuredDepth,
             "opened": "true",
         ]
         appDelegate.post(urlString, parameters: params, success: nil, failure: nil)

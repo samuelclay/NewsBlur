@@ -5412,6 +5412,9 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
             }
         }
     }
+    // FeedDetailObjCViewController.m: Sample outgoing Timeless essay scroll depth before
+    // loadStoryDetailView updates currentPage with the newly selected story.
+    [appDelegate.storyPagesViewController.currentPage recordTimelessScrollDepth];
 
     NSInteger storyIndex = [storiesCollection indexFromLocation:row];
     appDelegate.activeStory = [[storiesCollection activeFeedStories] objectAtIndex:storyIndex];
@@ -5446,9 +5449,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     NSString *storyHash = [appDelegate.activeStory objectForKey:@"story_hash"];
     if (storyHash) {
         [[ReadTimeTracker shared] startTrackingWithStoryHash:storyHash];
-        if ([appDelegate.activeStory objectForKey:@"timeless"]) {
-            [[TimelessReadsStore shared] startReadingWithStory:appDelegate.activeStory appDelegate:appDelegate];
-        }
+        [[TimelessReadsStore shared] startReadingWithStory:appDelegate.activeStory appDelegate:appDelegate];
     }
 }
 
