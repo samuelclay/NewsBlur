@@ -3277,6 +3277,7 @@ final class StoryPagesViewControllerTests: XCTestCase {
     }
 
     func test_nativeReaderFeedHeaderPinsReadingAndFollowsRestoredTopOverscroll() {
+        useStoryFeedBarMode("top")
         let app = NewsBlurAppDelegate()
         let detail = DuoExpansionDetailController()
         detail.appDelegate = app
@@ -3319,10 +3320,7 @@ final class StoryPagesViewControllerTests: XCTestCase {
     }
 
     func test_nativeReaderRevealedFeedHeaderDoesNotRevealArticleText() throws {
-        let defaults = UserDefaults.standard
-        let savedSticky = defaults.object(forKey: "sd_sticky")
-        defer { defaults.set(savedSticky, forKey: "sd_sticky") }
-        ReaderAppearance.set("on", for: "sd_sticky")
+        useStoryFeedBarMode("top")
 
         let app = NewsBlurAppDelegate()
         app.storiesCollection = StoriesCollection()
@@ -3367,7 +3365,7 @@ final class StoryPagesViewControllerTests: XCTestCase {
         }
 
         // LoginViewControllerTests.swift preserves the original translucent gradient when it scrolls with the article.
-        ReaderAppearance.set("off", for: "sd_sticky")
+        useStoryFeedBarMode("off")
         for legacy in [(phone: true, compact: true), (phone: false, compact: false)] {
             pages.simulatedVerticalToolbar = false
             detail.simulatesPhone = legacy.phone
@@ -3379,6 +3377,7 @@ final class StoryPagesViewControllerTests: XCTestCase {
     }
 
     func test_duoFullscreenFeedFaviconAlignsWithTheRenderedArticleTitleOnlyInFullscreen() async throws {
+        useStoryFeedBarMode("top")
         let app = NewsBlurAppDelegate()
         app.storiesCollection = StoriesCollection()
         app.storiesCollection.isRiverView = true

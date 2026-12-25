@@ -4,6 +4,24 @@ import WebKit
 
 @testable import NewsBlur
 
+extension XCTestCase {
+    // FeedToolbarLayoutTests.swift and LoginViewControllerTests.swift exercise a specific bar mode
+    // without changing the user's per-feed overrides, customization flags or widget preferences.
+    @MainActor func useStoryFeedBarMode(_ mode: String) {
+        let defaults = UserDefaults.standard
+        let original = defaults.volatileDomain(forName: UserDefaults.argumentDomain)
+        var arguments = original
+        arguments[ReaderAppearance.viewSettingsCacheKey] = [String: String]()
+        arguments["sd_bar"] = mode
+        defaults.setVolatileDomain(arguments, forName: UserDefaults.argumentDomain)
+        NotificationCenter.default.post(name: UserDefaults.didChangeNotification, object: defaults)
+        addTeardownBlock {
+            defaults.setVolatileDomain(original, forName: UserDefaults.argumentDomain)
+            NotificationCenter.default.post(name: UserDefaults.didChangeNotification, object: defaults)
+        }
+    }
+}
+
 @MainActor final class Test_FeedToolbarLayout: XCTestCase {
     #if targetEnvironment(macCatalyst)
     func test_macSidebarKeepsAllTextAndOriginalButtonsSeparateFromSelectedFilter() throws {
@@ -451,6 +469,7 @@ import WebKit
     }
 
     func test_duoArticleScrollIndicatorExcludesListHeaderAndSideToolbarBottomGap() throws {
+        useStoryFeedBarMode("top")
         let app = NewsBlurAppDelegate()
         let detail = DuoPhoneReaderLayout()
         detail.appDelegate = app
@@ -942,6 +961,7 @@ import WebKit
     }
 
     func test_duoArticleFeedHeaderRemainsPinnedDuringScrollingInBothDirections() throws {
+        useStoryFeedBarMode("top")
         let app = NewsBlurAppDelegate()
         let detail = DuoPhoneReaderLayout()
         detail.appDelegate = app
@@ -1003,6 +1023,7 @@ import WebKit
     }
 
     func test_duoArticleFeedHeaderFollowsTopPullAndPinsDuringBottomBounce() throws {
+        useStoryFeedBarMode("top")
         let app = NewsBlurAppDelegate()
         let detail = DuoPhoneReaderLayout()
         detail.appDelegate = app
