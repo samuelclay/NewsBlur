@@ -11518,6 +11518,8 @@ msgid ""
 "The <a href=\"%(cli_url)s\">NewsBlur CLI</a> shows today's briefing with <code>newsblur briefing</code>, "
 "and <code>--json</code> gives structured output for scripts."
 msgstr ""
+"<a href=\"%(cli_url)s\">NewsBlur CLI</a>では本日のブリーフィングを表示できます。<code>newsblur "
+"briefing</code>を指定し、<code>--json</code>を指定すると、スクリプト向けの構造化出力が得られます。"
 
 #, python-format
 msgid ""

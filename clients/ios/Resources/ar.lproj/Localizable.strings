@@ -120,6 +120,9 @@
 "%@w ago" = "منذ %@ أسبوع";
 "%@¢ a credit past your plan's." = "%@¢ رصيد إضافي يتجاوز رصيد خطتك.";
 "%@×" = "%@×";
+"%ld min left" = "تبقّى %ld دقيقة";
+"%ld of %ld" = "%ld من %ld";
+"%ld unread" = "%ld غير مقروءة";
 "%ldd ago" = "قبل %ld يوم";
 "%ldh ago" = "قبل %ld ساعة";
 "%ldm ago" = "قبل %ld دقيقة";
@@ -150,6 +153,7 @@
 "50 / 50 zigzag" = "50 / 50 متعرج";
 "500 stories" = "500 قصة";
 "60 / 40 feature" = "ميزة 60 / 40";
+"< 1 min left" = "تبقّى أقل من دقيقة";
 "< 15/month" = "أقل من 15 شهريًا";
 "< 30/month" = "أقل من 30 شهريًا";
 "< 5/month" = "أقل من 5 شهريًا";
@@ -267,6 +271,7 @@
 "An image classifier on this site uses less than one credit a month." = "يستهلك مصنّف الصور على هذا الموقع أقل من رصيد واحد شهريًا.";
 "Analyze" = "تحليل";
 "Analyzing images..." = "جارٍ تحليل الصور...";
+"Animation" = "الرسوم المتحركة";
 "Another folder there already has this name." = "يوجد مجلد آخر بهذا الاسم هناك بالفعل.";
 "Anything the AI should know" = "ما الذي ينبغي أن يعرفه الذكاء الاصطناعي؟";
 "App Badge" = "شارة التطبيق";
@@ -328,12 +333,14 @@
 "Bold" = "عريض";
 "Bold tiles" = "بلاطات عريضة";
 "Bold top bar" = "شريط علوي عريض";
+"Book flip" = "تقليب الصفحات";
 "Book reviews of new science fiction and fantasy" = "مراجعات كتب لأعمال الخيال العلمي والفانتازيا الجديدة";
 "Bordered" = "ذو إطار";
 "Borderless" = "بلا حدود";
 "Both" = "كلاهما";
 "Bottom" = "الأسفل";
 "Bottom meter" = "مقياس في الأسفل";
+"Bottom of story" = "نهاية القصة";
 "Bracket counts" = "أعداد الأقواس";
 "Briefing" = "الموجز";
 "Brightness Override" = "تجاوز السطوع";
@@ -351,6 +358,7 @@
 "Caps" = "أحرف كبيرة";
 "Card" = "بطاقة";
 "Cards" = "بطاقات";
+"Center gap" = "المسافة الوسطى";
 "Centered serif" = "خط عربي مزخرف بمحاذاة الوسط";
 "Change Story List" = "تغيير قائمة القصص";
 "Change limit" = "تغيير الحد";
@@ -398,6 +406,7 @@
 "Clear filters" = "مسح عوامل التصفية";
 "Clear search" = "مسح البحث";
 "Cleared all stories and images!" = "تم مسح جميع القصص والصور!";
+"Clock" = "ساعة";
 "Close" = "إغلاق";
 "Close Original View" = "إغلاق العرض الأصلي";
 "Close image" = "إغلاق الصورة";
@@ -441,6 +450,7 @@
 "Copyright" = "حقوق النشر";
 "Coral Rose" = "وردي مرجاني";
 "Corner thumb" = "صورة مصغرة في الزاوية";
+"Cotton" = "قطن";
 "Could not completely clear the cache. Please try again." = "تعذّر مسح ذاكرة التخزين المؤقت بالكامل. يُرجى المحاولة مرة أخرى.";
 "Could not save your language. Please try again." = "تعذّر حفظ لغتك. يُرجى المحاولة مرة أخرى.";
 "Couldn't check story" = "تعذّر التحقق من القصة";
@@ -462,6 +472,7 @@
 "Create account" = "إنشاء حساب";
 "Create an account" = "إنشاء حساب";
 "Crisp edge" = "حافة واضحة";
+"Curl" = "التفاف";
 "Current plan" = "الخطة الحالية";
 "Custom" = "مخصص";
 "Custom Domain" = "نطاق مخصص";
@@ -471,6 +482,7 @@
 "Custom feed title" = "عنوان خلاصة مخصّص";
 "Custom server" = "خادم مخصص";
 "Customize" = "تخصيص";
+"Customize actions…" = "تخصيص الإجراءات…";
 "Customize auto-read by site or folder" = "تخصيص وضع علامة «مقروءة» تلقائيًا حسب الموقع أو المجلد";
 "Cycling" = "ركوب الدراجات";
 "Daily" = "يوميًا";
@@ -555,10 +567,11 @@
 "Download stories" = "تنزيل القصص";
 "Download text" = "تنزيل النص";
 "Download using" = "التنزيل باستخدام";
-"Drag to change the feed and story list width." = "اسحب لتغيير عرض قائمة الخلاصات والقصص.";
+"Drag to change the feed and story list width. Double-tap to reset." = "اسحب لتغيير عرض الخلاصة وقائمة القصص. اضغط مرتين لإعادة الضبط.";
 "Duplex" = "مزدوج";
 "Each site starts with a suggested choice." = "يبدأ كل موقع باختيار مقترح.";
 "Edge emblem" = "شعار الحافة";
+"Edge tap" = "الضغط على الحافة";
 "Edit" = "تعديل";
 "Edit NewsBlur share…" = "تعديل مشاركة NewsBlur…";
 "Edit reply" = "تعديل الرد";
@@ -574,6 +587,7 @@
 "Email" = "البريد الإلكتروني";
 "Ember Orange" = "برتقالي الجمر";
 "Enabled" = "مفعّل";
+"End of feed" = "نهاية الخلاصة";
 "Engineers writing about how large systems fail" = "مهندسون يكتبون عن أسباب تعطل الأنظمة الكبيرة";
 "Enter URL phrase..." = "أدخل عبارة URL...";
 "Enter a custom search query..." = "أدخل استعلام بحث مخصصًا...";
@@ -620,6 +634,7 @@
 "Feed and story list" = "قائمة الخلاصات والقصص";
 "Feed list" = "قائمة الخلاصات";
 "Feed list order" = "ترتيب قائمة الخلاصات";
+"Feed name" = "اسم الخلاصة";
 "Feed source" = "مصدر الخلاصة";
 "Feeds" = "الخلاصات";
 "Feeds Style" = "نمط الخلاصات";
@@ -653,6 +668,7 @@
 "Fine-tune voice" = "ضبط الصوت بدقة";
 "Finish disconnecting Apple" = "أكمل قطع الاتصال بـ Apple";
 "Finished" = "اكتمل";
+"First story" = "القصة الأولى";
 "Flat" = "مسطّح";
 "Flat Band + date" = "شريط مسطح + التاريخ";
 "Flat outlined" = "مسطّح بإطار";
@@ -686,6 +702,7 @@
 "Font" = "الخط";
 "Font..." = "الخط...";
 "Font…" = "الخط…";
+"Footer" = "التذييل";
 "Forgot Password?" = "هل نسيت كلمة المرور؟";
 "Forgot your password?" = "هل نسيت كلمة المرور؟";
 "Forward %@ seconds" = "تقديم %@ ثانية";
@@ -743,6 +760,7 @@
 "Hidden" = "مخفي";
 "Hide" = "إخفاء";
 "Hide Changes" = "إخفاء التغييرات";
+"Hide Reading Footer" = "إخفاء تذييل القراءة";
 "Hide Sidebar" = "إخفاء الشريط الجانبي";
 "Hide Story Titles" = "إخفاء عناوين القصص";
 "Hide Text" = "إخفاء النص";
@@ -760,6 +778,7 @@
 "Highlight" = "تمييز";
 "Highlight the paragraph being read" = "تمييز الفقرة التي تقرؤها";
 "Highlights" = "أبرز القصص";
+"Horizontal" = "أفقي";
 "How much emotion" = "مقدار العاطفة";
 "How much to change" = "مقدار التغيير";
 "Icon skipped" = "تم تخطي الأيقونة";
@@ -839,6 +858,7 @@
 "Keyword Sections" = "أقسام الكلمات المفتاحية";
 "Keyword section %@" = "قسم الكلمات المفتاحية %@";
 "Keywords" = "الكلمات المفتاحية";
+"L" = "L";
 "Language" = "اللغة";
 "Large" = "كبير";
 "Large Left" = "كبير إلى اليسار";
@@ -856,7 +876,9 @@
 "Ledger" = "دفتر الأستاذ";
 "Ledger line" = "خط دفتر الأستاذ";
 "Left" = "يسار";
+"Left Footer" = "التذييل الأيسر";
 "Left aligned" = "محاذاة إلى اليسار";
+"Left footer hidden. Tap to show reading progress." = "التذييل الأيسر مخفي. اضغط لإظهار تقدم القراءة.";
 "Left out. Nothing in this folder changes." = "مستبعد. لن يتغير أي شيء في هذا المجلد.";
 "Left thumb" = "الإبهام الأيسر";
 "Length" = "الطول";
@@ -869,6 +891,7 @@
 "Light tint" = "لون خفيف";
 "Like" = "إعجاب";
 "Like beats any number of dislikes:" = "الإعجاب يتغلب على أي عدد من حالات عدم الإعجاب:";
+"Linen" = "كتان";
 "List" = "قائمة";
 "List style" = "نمط القائمة";
 "List styles" = "أنماط القوائم";
@@ -878,6 +901,7 @@
 "Listen to 10 hours of stories read aloud a month" = "استمع إلى القصص مقروءةً بصوت عالٍ لمدة 10 ساعات شهريًا";
 "Listen to 10 hours of stories read aloud a week" = "استمع إلى القصص المقروءة بصوت عالٍ لمدة 10 ساعات أسبوعيًا";
 "Listen to story" = "استمع إلى القصة";
+"Listening" = "قيد الاستماع";
 "Listening isn't available right now." = "الاستماع غير متاح الآن.";
 "Listening limit reached" = "بلغت حدّ الاستماع";
 "Literary Review" = "مراجعة أدبية";
@@ -987,6 +1011,7 @@
 "Merge" = "دمج";
 "Merge %1$@ into %2$@" = "دمج %1$@ في %2$@";
 "Meter" = "مقياس";
+"Mode" = "الوضع";
 "Model" = "النموذج";
 "Modified" = "معدّل";
 "Monday" = "الاثنين";
@@ -1188,17 +1213,27 @@
 "Overlapping Card" = "بطاقة متداخلة";
 "Override system with brightness" = "تجاوز إعداد النظام باستخدام السطوع";
 "Overview" = "نظرة عامة";
+"Page" = "صفحة";
+"Page %ld" = "الصفحة %ld";
+"Page %ld of %ld" = "الصفحة %ld من %ld";
 "Page Down" = "صفحة لأسفل";
 "Page Up" = "صفحة لأعلى";
 "Page down; next unread story at the bottom" = "صفحة لأسفل؛ القصة التالية غير المقروءة عند الأسفل";
+"Page in story" = "صفحة في القصة";
 "Page up; previous story at the top" = "صفحة لأعلى؛ القصة السابقة عند الأعلى";
+"Page width" = "عرض الصفحة";
+"Paged" = "صفحات";
+"Paged Reading" = "القراءة بنظام الصفحات";
+"Paper" = "ورق";
 "Paper band" = "شريط ورقي";
+"Paper texture" = "ملمس الورق";
 "Password" = "كلمة المرور";
 "Past your plan's credits, classifiers keep running at %@¢ a credit." = "بعد استنفاد أرصدة خطتك، تواصل المصنّفات العمل بسعر %@¢ لكل رصيد.";
 "Paste a story title from the page" = "الصق عنوان قصة من الصفحة";
 "Paste any URL and NewsBlur creates a feed from the page, even without RSS." = "الصق أي رابط، وسيُنشئ NewsBlur خلاصة من الصفحة، حتى إن لم تتضمن RSS.";
 "Pause" = "إيقاف مؤقت";
 "Pause Listening" = "إيقاف الاستماع مؤقتًا";
+"Paused" = "متوقف مؤقتًا";
 "Percentage of the visible story scrolled by Space or Shift-Space" = "النسبة المئوية من القصة الظاهرة التي يمرّرها مفتاح المسافة أو مفتاح المسافة مع Shift";
 "Permanently delete account" = "حذف الحساب نهائيًا";
 "Personal blogs about restoring old houses" = "مدونات شخصية عن ترميم المنازل القديمة";
@@ -1228,6 +1263,7 @@
 "Play videos" = "تشغيل الفيديوهات";
 "Playback position" = "موضع التشغيل";
 "Playback speed" = "سرعة التشغيل";
+"Playing" = "قيد التشغيل";
 "Plays this story now" = "تشغّل هذه القصة الآن";
 "Please log in to NewsBlur" = "يُرجى تسجيل الدخول إلى NewsBlur";
 "Plum Berry" = "توت برقوقي";
@@ -1267,6 +1303,7 @@
 "Privacy Policy" = "سياسة الخصوصية";
 "Privacy options for your blurblog" = "خيارات الخصوصية لمدونتك على Blurblog";
 "Profiling..." = "جارٍ إنشاء الملف التعريفي...";
+"Progress" = "التقدم";
 "Propose a new set of folders. Locked folders still stay." = "اقترح مجموعة جديدة من المجلدات. ستبقى المجلدات المقفلة كما هي.";
 "Propose changes" = "اقتراح تغييرات";
 "Proposed [a mark in the list of folders a site can be sent to: the folder the AI proposed for it]" = "مقترح";
@@ -1282,6 +1319,7 @@
 "Quote a highlight" = "اقتباس تمييز";
 "Quote in Share" = "اقتباس في المشاركة";
 "Quoted post" = "منشور مقتبس";
+"R" = "R";
 "RECOMMENDED PEOPLE TO FOLLOW" = "أشخاص موصى بمتابعتهم";
 "RELATED SITES" = "مواقع ذات صلة";
 "Re-ask" = "إعادة السؤال";
@@ -1304,6 +1342,7 @@
 "Reader" = "القارئ";
 "Reading" = "القراءة";
 "Reading %@ sites" = "قراءة مواقع %@";
+"Reading Footer" = "تذييل القراءة";
 "Reading Stories" = "قراءة القصص";
 "Reading a story" = "قراءة قصة";
 "Reading by folder is only available to" = "القراءة حسب المجلد متاحة فقط لـ";
@@ -1330,6 +1369,9 @@
 "Related" = "ذات صلة";
 "Related Sites" = "مواقع ذات صلة";
 "Related sites" = "مواقع ذات صلة";
+"Release for next story" = "أفلت للانتقال إلى القصة التالية";
+"Release for previous story" = "ارفع إصبعك للانتقال إلى القصة السابقة";
+"Release to cancel" = "أفلت للإلغاء";
 "Reload Sites" = "إعادة تحميل المواقع";
 "Reloading..." = "جارٍ إعادة التحميل...";
 "Remove" = "إزالة";
@@ -1379,6 +1421,8 @@
 "Revise proposal" = "تعديل المقترح";
 "Revised as you asked: “%@”" = "تم التعديل حسب طلبك: «%@»";
 "Revising..." = "جارٍ التعديل...";
+"Right Footer" = "التذييل الأيمن";
+"Right footer hidden. Tap to show reading progress." = "التذييل الأيمن مخفي. اضغط لإظهار تقدم القراءة.";
 "River of News (reading by folder)" = "تدفّق الأخبار (القراءة حسب المجلد)";
 "Roomy" = "واسع";
 "Round" = "دائري";
@@ -1422,6 +1466,7 @@
 "Sci-Fi & Books" = "الخيال العلمي والكتب";
 "Science" = "العلوم";
 "Scientists explaining new research in plain language" = "علماء يشرحون أبحاثًا جديدة بلغة واضحة";
+"Scroll" = "تمرير";
 "Scroll horizontally" = "التمرير أفقيًا";
 "Scroll to Comments" = "انتقل إلى التعليقات";
 "Scroll to comments" = "انتقل إلى التعليقات";
@@ -1473,6 +1518,7 @@
 "Settings" = "الإعدادات";
 "Shape" = "الشكل";
 "Share" = "مشاركة";
+"Share & Send" = "مشاركة وإرسال";
 "Share This Story" = "مشاركة هذه القصة";
 "Share This Story…" = "مشاركة هذه القصة…";
 "Share link…" = "مشاركة الرابط…";
@@ -1498,6 +1544,7 @@
 "Show Listen" = "إظهار الاستماع";
 "Show Long Reads" = "إظهار القراءات الطويلة";
 "Show Original Story" = "عرض القصة الأصلية";
+"Show Reading Footer" = "إظهار تذييل القراءة";
 "Show Save" = "إظهار زر الحفظ";
 "Show Share" = "إظهار المشاركة";
 "Show Sidebar" = "إظهار الشريط الجانبي";
@@ -1537,6 +1584,7 @@
 "Single" = "مفرد";
 "Single Column" = "عمود واحد";
 "Single column" = "عمود واحد";
+"Single page" = "صفحة واحدة";
 "Site" = "الموقع";
 "Site Notifications" = "إشعارات المواقع";
 "Site Settings" = "إعدادات الموقع";
@@ -1644,6 +1692,9 @@
 "Storing past hour" = "جارٍ تخزين الساعة الماضية";
 "Storing yesterday" = "تخزين قصص الأمس";
 "Story" = "القصة";
+"Story #" = "رقم القصة";
+"Story %ld" = "القصة %ld";
+"Story %ld of %ld" = "القصة %ld من %ld";
 "Story Buttons" = "أزرار القصة";
 "Story Layout" = "تخطيط القصة";
 "Story List" = "قائمة القصص";
@@ -1651,6 +1702,7 @@
 "Story Settings" = "إعدادات القصة";
 "Story Style" = "نمط القصة";
 "Story Titles Style" = "نمط عناوين القصص";
+"Story actions" = "إجراءات القصة";
 "Story count" = "عدد القصص";
 "Story detail" = "تفاصيل القصة";
 "Story image" = "صورة القصة";
@@ -1658,10 +1710,13 @@
 "Story is shown (like wins)" = "تُعرض القصة (الإعجاب له الأولوية)";
 "Story language" = "لغة القصة";
 "Story list toolbar position" = "موضع شريط أدوات قائمة القصص";
+"Story number" = "رقم القصة";
 "Story options" = "خيارات القصة";
 "Story order" = "ترتيب القصص";
+"Story progress %" = "تقدم القصة %";
 "Story settings" = "إعدادات القصة";
 "Story styles" = "أنماط القصص";
+"Story title" = "عنوان القصة";
 "Story title preview" = "معاينة عنوان القصة";
 "Story titles" = "عناوين القصص";
 "Story titles layout" = "تخطيط عناوين القصص";
@@ -1691,6 +1746,7 @@
 "Sunday cadence" = "وتيرة يوم الأحد";
 "Sunrise Gold" = "ذهبي الشروق";
 "Support Forum" = "منتدى الدعم";
+"Swipe" = "السحب";
 "Swipe from left edge" = "اسحب من الحافة اليسرى";
 "Swipe from the left edge while reading" = "اسحب من الحافة اليسرى أثناء القراءة";
 "Swipe left" = "اسحب لليسار";
@@ -1715,6 +1771,7 @@
 "Tags" = "الوسوم";
 "Tall [grid height]" = "طويل";
 "Tall showcase" = "عرض طويل";
+"Tap either bottom footer while reading to cycle through options." = "أثناء القراءة، اضغط على أي من التذييلين السفليين للتبديل بين الخيارات.";
 "Teal Mint" = "نعناعي فيروزي";
 "Tell NewsBlur what you like to read and we’ll scout both our feed index and the open web." = "أخبر NewsBlur بما تحب قراءته، وسنبحث في فهرس الخلاصات لدينا وفي الويب المفتوح.";
 "Terminal" = "نهائي";
@@ -1735,6 +1792,7 @@
 "Text only" = "نص فقط";
 "Text view" = "عرض نصي";
 "Text view conveniently extracts the story" = "يستخرج عرض النص القصة كاملةً بسهولة";
+"Texture" = "الملمس";
 "That didn't change the proposal. Try saying it another way." = "لم يغيّر ذلك الاقتراح. حاول صياغة طلبك بطريقة أخرى.";
 "That search could not be loaded." = "تعذّر تحميل عملية البحث هذه.";
 "That was a %@ second preview. Premium Archive unlocks full stories." = "كانت هذه معاينة لمدة %@ ثانية. تتيح لك خطة Premium Archive قراءة القصص كاملة.";
@@ -1794,6 +1852,8 @@
 "Tidy" = "ترتيب";
 "Tight" = "مضغوط";
 "Tile cards" = "بطاقات البلاط";
+"Time left" = "الوقت المتبقي";
+"Time left in story" = "الوقت المتبقي في القصة";
 "Timeline" = "الخط الزمني";
 "Tint" = "تلوين";
 "Tinted" = "ملوّن";
@@ -1861,6 +1921,7 @@
 "Two Rows" = "صفّان";
 "Two columns" = "عمودان";
 "Two finger double tap" = "نقر مزدوج بإصبعين";
+"Two page" = "صفحتان";
 "Two rows" = "صفان";
 "Two-finger swipe to switch" = "اسحب بإصبعين للتبديل";
 "Two-line names" = "أسماء من سطرين";
@@ -1894,6 +1955,7 @@
 "Unread" = "غير مقروء";
 "Unread + Focus" = "غير المقروءة + التركيز";
 "Unread Stories" = "القصص غير المقروءة";
+"Unread count" = "عدد القصص غير المقروءة";
 "Unread dot" = "نقطة القصص غير المقروءة";
 "Unread only" = "غير المقروءة فقط";
 "Unsave" = "إلغاء الحفظ";
@@ -1955,6 +2017,7 @@
 "Verify with Google" = "تحقّق باستخدام Google";
 "Verify your identity first" = "أكّد هويتك أولًا";
 "Version" = "الإصدار";
+"Vertical" = "عمودي";
 "View" = "عرض";
 "View instructions" = "عرض التعليمات";
 "View mode" = "وضع العرض";
@@ -1965,6 +2028,7 @@
 "Volume bar" = "شريط مستوى الصوت";
 "Waiting for a verdict…" = "بانتظار النتيجة…";
 "Warm" = "دافئ";
+"Watercolor" = "ألوان مائية";
 "Web" = "الويب";
 "Web Feeds from any website, even without RSS" = "خلاصات ويب من أي موقع، حتى دون RSS";
 "Wednesday" = "الأربعاء";
@@ -1985,6 +2049,7 @@
 "Wide thumb" = "صورة مصغّرة عريضة";
 "Widely Read Stories" = "القصص الأكثر قراءة";
 "Widely covered" = "تغطية واسعة";
+"Widest" = "الأعرض";
 "Widget Site Stories" = "قصص مواقع الأداة";
 "Widget Stories" = "قصص الأداة المصغّرة";
 "Widgets" = "الأدوات";

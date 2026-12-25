@@ -120,6 +120,9 @@
 "%@w ago" = "%@ minggu yang lalu";
 "%@¢ a credit past your plan's." = "%@¢ per kredit setelah kredit paket Anda habis.";
 "%@×" = "%@×";
+"%ld min left" = "%ld menit tersisa";
+"%ld of %ld" = "%ld dari %ld";
+"%ld unread" = "%ld belum dibaca";
 "%ldd ago" = "%ld hari lalu";
 "%ldh ago" = "%ld jam yang lalu";
 "%ldm ago" = "%ld menit yang lalu";
@@ -150,6 +153,7 @@
 "50 / 50 zigzag" = "Zigzag 50 / 50";
 "500 stories" = "500 artikel";
 "60 / 40 feature" = "Fitur 60 / 40";
+"< 1 min left" = "< 1 menit tersisa";
 "< 15/month" = "< 15/bulan";
 "< 30/month" = "< 30/bulan";
 "< 5/month" = "< 5/bulan";
@@ -267,6 +271,7 @@
 "An image classifier on this site uses less than one credit a month." = "Pengklasifikasi gambar di situs ini menggunakan kurang dari satu kredit per bulan.";
 "Analyze" = "Analisis";
 "Analyzing images..." = "Menganalisis gambar...";
+"Animation" = "Animasi";
 "Another folder there already has this name." = "Folder lain di sana sudah menggunakan nama ini.";
 "Anything the AI should know" = "Hal yang perlu diketahui AI";
 "App Badge" = "Lencana Aplikasi";
@@ -328,12 +333,14 @@
 "Bold" = "Tebal";
 "Bold tiles" = "Ubin tebal";
 "Bold top bar" = "Bilah atas tebal";
+"Book flip" = "Efek membalik halaman";
 "Book reviews of new science fiction and fantasy" = "Ulasan buku fiksi ilmiah dan fantasi terbaru";
 "Bordered" = "Berbingkai";
 "Borderless" = "Tanpa batas";
 "Both" = "Keduanya";
 "Bottom" = "Bawah";
 "Bottom meter" = "Pengukur bawah";
+"Bottom of story" = "Bagian bawah artikel";
 "Bracket counts" = "Jumlah dalam tanda kurung";
 "Briefing" = "Ringkasan";
 "Brightness Override" = "Penyesuaian Kecerahan";
@@ -351,6 +358,7 @@
 "Caps" = "Batas";
 "Card" = "Kartu";
 "Cards" = "Kartu";
+"Center gap" = "Jarak tengah";
 "Centered serif" = "Serif rata tengah";
 "Change Story List" = "Ubah Daftar Artikel";
 "Change limit" = "Ubah batas";
@@ -398,6 +406,7 @@
 "Clear filters" = "Hapus filter";
 "Clear search" = "Hapus pencarian";
 "Cleared all stories and images!" = "Semua artikel dan gambar telah dihapus!";
+"Clock" = "Jam";
 "Close" = "Tutup";
 "Close Original View" = "Tutup Tampilan Asli";
 "Close image" = "Tutup gambar";
@@ -441,6 +450,7 @@
 "Copyright" = "Hak cipta";
 "Coral Rose" = "Mawar Koral";
 "Corner thumb" = "Gambar kecil sudut";
+"Cotton" = "Katun";
 "Could not completely clear the cache. Please try again." = "Tidak dapat mengosongkan cache sepenuhnya. Silakan coba lagi.";
 "Could not save your language. Please try again." = "Bahasa Anda tidak dapat disimpan. Silakan coba lagi.";
 "Couldn't check story" = "Tidak dapat memeriksa artikel";
@@ -462,6 +472,7 @@
 "Create account" = "Buat akun";
 "Create an account" = "Buat akun";
 "Crisp edge" = "Tepi tajam";
+"Curl" = "Efek lengkung";
 "Current plan" = "Paket saat ini";
 "Custom" = "Kustom";
 "Custom Domain" = "Domain Khusus";
@@ -471,6 +482,7 @@
 "Custom feed title" = "Judul feed kustom";
 "Custom server" = "Server khusus";
 "Customize" = "Sesuaikan";
+"Customize actions…" = "Sesuaikan tindakan…";
 "Customize auto-read by site or folder" = "Sesuaikan tandai otomatis sebagai telah dibaca per situs atau folder";
 "Cycling" = "Bersepeda";
 "Daily" = "Harian";
@@ -555,10 +567,11 @@
 "Download stories" = "Unduh artikel";
 "Download text" = "Unduh teks";
 "Download using" = "Unduh menggunakan";
-"Drag to change the feed and story list width." = "Seret untuk mengubah lebar daftar feed dan artikel.";
+"Drag to change the feed and story list width. Double-tap to reset." = "Seret untuk mengubah lebar feed dan daftar artikel. Ketuk dua kali untuk mengatur ulang.";
 "Duplex" = "Duplex";
 "Each site starts with a suggested choice." = "Setiap situs dimulai dengan pilihan yang disarankan.";
 "Edge emblem" = "Emblem tepi";
+"Edge tap" = "Ketukan tepi";
 "Edit" = "Edit";
 "Edit NewsBlur share…" = "Edit berbagi NewsBlur…";
 "Edit reply" = "Edit balasan";
@@ -574,6 +587,7 @@
 "Email" = "Email";
 "Ember Orange" = "Oranye Bara";
 "Enabled" = "Diaktifkan";
+"End of feed" = "Akhir feed";
 "Engineers writing about how large systems fail" = "Insinyur menulis tentang penyebab kegagalan sistem berskala besar";
 "Enter URL phrase..." = "Masukkan frasa URL...";
 "Enter a custom search query..." = "Masukkan kueri penelusuran khusus...";
@@ -620,6 +634,7 @@
 "Feed and story list" = "Feed dan daftar artikel";
 "Feed list" = "Daftar feed";
 "Feed list order" = "Urutan daftar feed";
+"Feed name" = "Nama feed";
 "Feed source" = "Sumber feed";
 "Feeds" = "Feed";
 "Feeds Style" = "Gaya Feed";
@@ -653,6 +668,7 @@
 "Fine-tune voice" = "Sesuaikan suara";
 "Finish disconnecting Apple" = "Selesaikan pemutusan koneksi Apple";
 "Finished" = "Selesai";
+"First story" = "Artikel pertama";
 "Flat" = "Datar";
 "Flat Band + date" = "Pita Datar + tanggal";
 "Flat outlined" = "Garis luar datar";
@@ -686,6 +702,7 @@
 "Font" = "Font";
 "Font..." = "Font...";
 "Font…" = "Font…";
+"Footer" = "Footer";
 "Forgot Password?" = "Lupa Kata Sandi?";
 "Forgot your password?" = "Lupa kata sandi?";
 "Forward %@ seconds" = "Maju %@ detik";
@@ -743,6 +760,7 @@
 "Hidden" = "Tersembunyi";
 "Hide" = "Sembunyikan";
 "Hide Changes" = "Sembunyikan Perubahan";
+"Hide Reading Footer" = "Sembunyikan Footer Baca";
 "Hide Sidebar" = "Sembunyikan Sidebar";
 "Hide Story Titles" = "Sembunyikan Judul Artikel";
 "Hide Text" = "Sembunyikan Teks";
@@ -760,6 +778,7 @@
 "Highlight" = "Sorot";
 "Highlight the paragraph being read" = "Sorot paragraf yang sedang dibacakan";
 "Highlights" = "Sorotan";
+"Horizontal" = "Horizontal";
 "How much emotion" = "Seberapa banyak emosi";
 "How much to change" = "Seberapa banyak yang ingin diubah";
 "Icon skipped" = "Ikon dilewati";
@@ -839,6 +858,7 @@
 "Keyword Sections" = "Bagian Kata Kunci";
 "Keyword section %@" = "Bagian kata kunci %@";
 "Keywords" = "Kata kunci";
+"L" = "L";
 "Language" = "Bahasa";
 "Large" = "Besar";
 "Large Left" = "Besar Kiri";
@@ -856,7 +876,9 @@
 "Ledger" = "Buku besar";
 "Ledger line" = "Garis buku besar";
 "Left" = "Kiri";
+"Left Footer" = "Footer kiri";
 "Left aligned" = "Rata kiri";
+"Left footer hidden. Tap to show reading progress." = "Footer kiri tersembunyi. Ketuk untuk menampilkan progres membaca.";
 "Left out. Nothing in this folder changes." = "Dikecualikan. Tidak ada perubahan pada folder ini.";
 "Left thumb" = "Gagang kiri";
 "Length" = "Panjang";
@@ -869,6 +891,7 @@
 "Light tint" = "Warna lembut";
 "Like" = "Suka";
 "Like beats any number of dislikes:" = "Satu suka mengalahkan berapa pun jumlah tidak suka:";
+"Linen" = "Linen";
 "List" = "Daftar";
 "List style" = "Gaya daftar";
 "List styles" = "Gaya daftar";
@@ -878,6 +901,7 @@
 "Listen to 10 hours of stories read aloud a month" = "Dengarkan artikel yang dibacakan selama 10 jam per bulan";
 "Listen to 10 hours of stories read aloud a week" = "Dengarkan artikel yang dibacakan hingga 10 jam per minggu";
 "Listen to story" = "Dengarkan artikel";
+"Listening" = "Mendengarkan";
 "Listening isn't available right now." = "Fitur mendengarkan sedang tidak tersedia.";
 "Listening limit reached" = "Batas waktu mendengarkan tercapai";
 "Literary Review" = "Ulasan Sastra";
@@ -987,6 +1011,7 @@
 "Merge" = "Gabungkan";
 "Merge %1$@ into %2$@" = "Gabungkan %1$@ ke dalam %2$@";
 "Meter" = "Meter";
+"Mode" = "Mode";
 "Model" = "Model";
 "Modified" = "Diubah";
 "Monday" = "Senin";
@@ -1188,17 +1213,27 @@
 "Overlapping Card" = "Kartu Bertumpuk";
 "Override system with brightness" = "Gunakan kecerahan, bukan tema sistem";
 "Overview" = "Ringkasan";
+"Page" = "Halaman";
+"Page %ld" = "Halaman %ld";
+"Page %ld of %ld" = "Halaman %ld dari %ld";
 "Page Down" = "Halaman ke Bawah";
 "Page Up" = "Halaman ke Atas";
 "Page down; next unread story at the bottom" = "Page down; artikel belum dibaca berikutnya di bagian bawah";
+"Page in story" = "Halaman dalam artikel";
 "Page up; previous story at the top" = "Page up; artikel sebelumnya di bagian atas";
+"Page width" = "Lebar halaman";
+"Paged" = "Berhalaman";
+"Paged Reading" = "Membaca Berhalaman";
+"Paper" = "Kertas";
 "Paper band" = "Pita kertas";
+"Paper texture" = "Tekstur kertas";
 "Password" = "Kata sandi";
 "Past your plan's credits, classifiers keep running at %@¢ a credit." = "Setelah kredit paket Anda habis, pengklasifikasi tetap berjalan dengan biaya %@¢ per kredit.";
 "Paste a story title from the page" = "Tempel judul artikel dari halaman";
 "Paste any URL and NewsBlur creates a feed from the page, even without RSS." = "Tempel URL apa pun dan NewsBlur akan membuat feed dari halaman tersebut, bahkan tanpa RSS.";
 "Pause" = "Jeda";
 "Pause Listening" = "Jeda mendengarkan";
+"Paused" = "Dijeda";
 "Percentage of the visible story scrolled by Space or Shift-Space" = "Persentase artikel yang terlihat yang digulir dengan Space atau Shift-Space";
 "Permanently delete account" = "Hapus akun secara permanen";
 "Personal blogs about restoring old houses" = "Blog pribadi tentang renovasi rumah tua";
@@ -1228,6 +1263,7 @@
 "Play videos" = "Putar video";
 "Playback position" = "Posisi pemutaran";
 "Playback speed" = "Kecepatan pemutaran";
+"Playing" = "Sedang diputar";
 "Plays this story now" = "Memutar artikel ini sekarang";
 "Please log in to NewsBlur" = "Silakan masuk ke NewsBlur";
 "Plum Berry" = "Plum Berry";
@@ -1267,6 +1303,7 @@
 "Privacy Policy" = "Kebijakan Privasi";
 "Privacy options for your blurblog" = "Opsi privasi untuk blurblog Anda";
 "Profiling..." = "Membuat profil...";
+"Progress" = "Progres";
 "Propose a new set of folders. Locked folders still stay." = "Usulkan susunan folder baru. Folder yang dikunci akan tetap seperti semula.";
 "Propose changes" = "Usulkan perubahan";
 "Proposed [a mark in the list of folders a site can be sent to: the folder the AI proposed for it]" = "Diusulkan";
@@ -1282,6 +1319,7 @@
 "Quote a highlight" = "Kutip sorotan";
 "Quote in Share" = "Kutipan dalam Bagikan";
 "Quoted post" = "Postingan kutipan";
+"R" = "R";
 "RECOMMENDED PEOPLE TO FOLLOW" = "ORANG YANG DIREKOMENDASIKAN UNTUK DIIKUTI";
 "RELATED SITES" = "SITUS TERKAIT";
 "Re-ask" = "Tanyakan lagi";
@@ -1304,6 +1342,7 @@
 "Reader" = "Pembaca";
 "Reading" = "Membaca";
 "Reading %@ sites" = "Membaca %@ situs";
+"Reading Footer" = "Footer Bacaan";
 "Reading Stories" = "Membaca Artikel";
 "Reading a story" = "Membaca artikel";
 "Reading by folder is only available to" = "Membaca berdasarkan folder hanya tersedia untuk";
@@ -1330,6 +1369,9 @@
 "Related" = "Terkait";
 "Related Sites" = "Situs Terkait";
 "Related sites" = "Situs terkait";
+"Release for next story" = "Lepaskan untuk membuka artikel berikutnya";
+"Release for previous story" = "Lepaskan untuk artikel sebelumnya";
+"Release to cancel" = "Lepaskan untuk membatalkan";
 "Reload Sites" = "Muat Ulang Situs";
 "Reloading..." = "Memuat ulang...";
 "Remove" = "Hapus";
@@ -1379,6 +1421,8 @@
 "Revise proposal" = "Revisi usulan";
 "Revised as you asked: “%@”" = "Direvisi sesuai permintaan Anda: “%@”";
 "Revising..." = "Merevisi...";
+"Right Footer" = "Footer kanan";
+"Right footer hidden. Tap to show reading progress." = "Footer kanan tersembunyi. Ketuk untuk menampilkan progres membaca.";
 "River of News (reading by folder)" = "Aliran Berita (membaca berdasarkan folder)";
 "Roomy" = "Lapang";
 "Round" = "Bulat";
@@ -1422,6 +1466,7 @@
 "Sci-Fi & Books" = "Fiksi Ilmiah & Buku";
 "Science" = "Sains";
 "Scientists explaining new research in plain language" = "Ilmuwan menjelaskan penelitian baru dengan bahasa sederhana";
+"Scroll" = "Gulir";
 "Scroll horizontally" = "Gulir horizontal";
 "Scroll to Comments" = "Gulir ke Komentar";
 "Scroll to comments" = "Gulir ke komentar";
@@ -1473,6 +1518,7 @@
 "Settings" = "Pengaturan";
 "Shape" = "Bentuk";
 "Share" = "Bagikan";
+"Share & Send" = "Bagikan & Kirim";
 "Share This Story" = "Bagikan Artikel Ini";
 "Share This Story…" = "Bagikan Artikel Ini…";
 "Share link…" = "Bagikan tautan…";
@@ -1498,6 +1544,7 @@
 "Show Listen" = "Tampilkan Dengarkan";
 "Show Long Reads" = "Tampilkan Bacaan Panjang";
 "Show Original Story" = "Tampilkan Artikel Asli";
+"Show Reading Footer" = "Tampilkan Footer Baca";
 "Show Save" = "Tampilkan Simpan";
 "Show Share" = "Tampilkan Bagikan";
 "Show Sidebar" = "Tampilkan Bilah Samping";
@@ -1537,6 +1584,7 @@
 "Single" = "Tunggal";
 "Single Column" = "Satu Kolom";
 "Single column" = "Satu kolom";
+"Single page" = "Satu halaman";
 "Site" = "Situs";
 "Site Notifications" = "Notifikasi Situs";
 "Site Settings" = "Pengaturan Situs";
@@ -1644,6 +1692,9 @@
 "Storing past hour" = "Menyimpan data satu jam terakhir";
 "Storing yesterday" = "Menyimpan hingga kemarin";
 "Story" = "Artikel";
+"Story #" = "Artikel #";
+"Story %ld" = "Artikel %ld";
+"Story %ld of %ld" = "Artikel %ld dari %ld";
 "Story Buttons" = "Tombol Artikel";
 "Story Layout" = "Tata Letak Artikel";
 "Story List" = "Daftar Artikel";
@@ -1651,6 +1702,7 @@
 "Story Settings" = "Pengaturan Artikel";
 "Story Style" = "Gaya Artikel";
 "Story Titles Style" = "Gaya Judul Artikel";
+"Story actions" = "Tindakan artikel";
 "Story count" = "Jumlah artikel";
 "Story detail" = "Detail artikel";
 "Story image" = "Gambar artikel";
@@ -1658,10 +1710,13 @@
 "Story is shown (like wins)" = "Artikel ditampilkan (suka menang)";
 "Story language" = "Bahasa artikel";
 "Story list toolbar position" = "Posisi bilah alat daftar artikel";
+"Story number" = "Nomor artikel";
 "Story options" = "Opsi artikel";
 "Story order" = "Urutan artikel";
+"Story progress %" = "Progres artikel %";
 "Story settings" = "Pengaturan artikel";
 "Story styles" = "Gaya artikel";
+"Story title" = "Judul artikel";
 "Story title preview" = "Pratinjau judul artikel";
 "Story titles" = "Judul artikel";
 "Story titles layout" = "Tata letak judul artikel";
@@ -1691,6 +1746,7 @@
 "Sunday cadence" = "Jadwal hari Minggu";
 "Sunrise Gold" = "Sunrise Gold";
 "Support Forum" = "Forum Bantuan";
+"Swipe" = "Usap";
 "Swipe from left edge" = "Usap dari tepi kiri";
 "Swipe from the left edge while reading" = "Geser dari tepi kiri saat membaca";
 "Swipe left" = "Geser ke kiri";
@@ -1715,6 +1771,7 @@
 "Tags" = "Tag";
 "Tall [grid height]" = "Tinggi";
 "Tall showcase" = "Tampilan unggulan tinggi";
+"Tap either bottom footer while reading to cycle through options." = "Ketuk salah satu footer di bagian bawah saat membaca untuk berganti opsi.";
 "Teal Mint" = "Mint Teal";
 "Tell NewsBlur what you like to read and we’ll scout both our feed index and the open web." = "Beri tahu NewsBlur artikel seperti apa yang Anda suka baca, lalu kami akan mencari di indeks feed kami dan web terbuka.";
 "Terminal" = "Terminal";
@@ -1735,6 +1792,7 @@
 "Text only" = "Teks saja";
 "Text view" = "Tampilan teks";
 "Text view conveniently extracts the story" = "Tampilan Teks mengekstrak isi artikel dengan praktis";
+"Texture" = "Tekstur";
 "That didn't change the proposal. Try saying it another way." = "Usulan itu tidak berubah. Coba sampaikan dengan cara lain.";
 "That search could not be loaded." = "Pencarian tersebut tidak dapat dimuat.";
 "That was a %@ second preview. Premium Archive unlocks full stories." = "Pratinjau itu berdurasi %@ detik. Premium Archive membuka akses ke artikel lengkap.";
@@ -1794,6 +1852,8 @@
 "Tidy" = "Rapikan";
 "Tight" = "Rapat";
 "Tile cards" = "Kartu ubin";
+"Time left" = "Waktu tersisa";
+"Time left in story" = "Sisa waktu artikel";
 "Timeline" = "Linimasa";
 "Tint" = "Warna";
 "Tinted" = "Berwarna";
@@ -1861,6 +1921,7 @@
 "Two Rows" = "Dua Baris";
 "Two columns" = "Dua kolom";
 "Two finger double tap" = "Ketuk dua kali dengan dua jari";
+"Two page" = "Dua halaman";
 "Two rows" = "Dua baris";
 "Two-finger swipe to switch" = "Geser dengan dua jari untuk beralih";
 "Two-line names" = "Nama dua baris";
@@ -1894,6 +1955,7 @@
 "Unread" = "Belum dibaca";
 "Unread + Focus" = "Belum Dibaca + Fokus";
 "Unread Stories" = "Artikel Belum Dibaca";
+"Unread count" = "Jumlah belum dibaca";
 "Unread dot" = "Titik belum dibaca";
 "Unread only" = "Hanya yang belum dibaca";
 "Unsave" = "Batal simpan";
@@ -1955,6 +2017,7 @@
 "Verify with Google" = "Verifikasi dengan Google";
 "Verify your identity first" = "Verifikasi identitas Anda terlebih dahulu";
 "Version" = "Versi";
+"Vertical" = "Vertikal";
 "View" = "Tampilan";
 "View instructions" = "Lihat petunjuk";
 "View mode" = "Mode tampilan";
@@ -1965,6 +2028,7 @@
 "Volume bar" = "Bilah volume";
 "Waiting for a verdict…" = "Menunggu keputusan…";
 "Warm" = "Hangat";
+"Watercolor" = "Cat air";
 "Web" = "Web";
 "Web Feeds from any website, even without RSS" = "Feed web dari situs apa pun, bahkan tanpa RSS";
 "Wednesday" = "Rabu";
@@ -1985,6 +2049,7 @@
 "Wide thumb" = "Gambar mini lebar";
 "Widely Read Stories" = "Artikel yang Banyak Dibaca";
 "Widely covered" = "Banyak diliput";
+"Widest" = "Paling lebar";
 "Widget Site Stories" = "Artikel Situs Widget";
 "Widget Stories" = "Artikel Widget";
 "Widgets" = "Widget";
