@@ -18,17 +18,17 @@
     "renderer": "CoreGraphics/CoreText offline Sage01",
     "capture_sha256": "8ee18148546fc0250a4636b7ac7808258cc1d5be9f9f4349b30002b54fc0ea90",
     "source_sha256": {
-      "native-render.swift": "451bba4e083ec0a8bf4100bcbbb88c99a07bb757ee57a96098882c7e96f5e69c",
+      "native-render.swift": "546f418adb8035be3bfbef3f91c427cacc5bc72d3c89a7adf6f9f259279abce9",
       "export-native.rb": "48c66d6c1598ac31bf6faeec3490d860e890fe6645bc678a5ecbda8ebfebbdf5",
       "copy/vi.json": "d69a9c1fd5efded4229afb182eee4550dceee4c11aecc093515905b38804f699",
-      "../selected/assets/icon.png": "0ea65f5ec112c4c67f6d302a70cf610e61ac6d4d2ccac9be86f77820f23580a7",
+      "../selected/assets/icon.png": "6c7675a06a9e6059e6648fac1839a8eaf074b7ef8fa28261a3b26fff79869efb",
       "../selected/assets/ipad-pro-m5.png": "0f995b4f4f48ea4f50f4da416eb18979ca4b0987a653158730a3b272901c2cc6",
       "captures/localized/vi/ipad-stories.png": "8ee18148546fc0250a4636b7ac7808258cc1d5be9f9f4349b30002b54fc0ea90",
       "captures/localized/vi/ipad-feeds.png": "f1461f13b07dff3d4371e820f765d52b9aa27ad2ae6a10fa62503b8d3b6c45f1",
       "captures/localized/vi/ipad-reader.png": "985b6062b051c6ba4d1a17b96dd565bb7e332d2a5e99d6319e21c7ac9e4c492e",
       "captures/localized/vi/ipad-saved.png": "6952bb42ab365ccc527487d7b58197c3c2d82c711f4ce26c8864f190b9cd8de7"
     },
-    "output_sha256": "f177fce1e07bb1500621fe46dcf3723cf32bdcced9ab9070ea3685e88c2aab3b"
+    "output_sha256": "e744ada22b1c3ad5582607d40657cb302a352bb039db3d15812036da11d4a1b0"
   },
   {
     "capture": "captures/localized/vi/ipad-feeds.png",
@@ -49,17 +49,17 @@
     "renderer": "CoreGraphics/CoreText offline Sage01",
     "capture_sha256": "f1461f13b07dff3d4371e820f765d52b9aa27ad2ae6a10fa62503b8d3b6c45f1",
     "source_sha256": {
-      "native-render.swift": "451bba4e083ec0a8bf4100bcbbb88c99a07bb757ee57a96098882c7e96f5e69c",
+      "native-render.swift": "546f418adb8035be3bfbef3f91c427cacc5bc72d3c89a7adf6f9f259279abce9",
       "export-native.rb": "48c66d6c1598ac31bf6faeec3490d860e890fe6645bc678a5ecbda8ebfebbdf5",
       "copy/vi.json": "d69a9c1fd5efded4229afb182eee4550dceee4c11aecc093515905b38804f699",
-      "../selected/assets/icon.png": "0ea65f5ec112c4c67f6d302a70cf610e61ac6d4d2ccac9be86f77820f23580a7",
+      "../selected/assets/icon.png": "6c7675a06a9e6059e6648fac1839a8eaf074b7ef8fa28261a3b26fff79869efb",
       "../selected/assets/ipad-pro-m5.png": "0f995b4f4f48ea4f50f4da416eb18979ca4b0987a653158730a3b272901c2cc6",
       "captures/localized/vi/ipad-stories.png": "8ee18148546fc0250a4636b7ac7808258cc1d5be9f9f4349b30002b54fc0ea90",
       "captures/localized/vi/ipad-feeds.png": "f1461f13b07dff3d4371e820f765d52b9aa27ad2ae6a10fa62503b8d3b6c45f1",
       "captures/localized/vi/ipad-reader.png": "985b6062b051c6ba4d1a17b96dd565bb7e332d2a5e99d6319e21c7ac9e4c492e",
       "captures/localized/vi/ipad-saved.png": "6952bb42ab365ccc527487d7b58197c3c2d82c711f4ce26c8864f190b9cd8de7"
     },
-    "output_sha256": "91da5f0c8c1c481bbebe5496feb9eac1c6e1a51d31b47ce53bf8a5ccb1b75c1b"
+    "output_sha256": "c198357e654e54485137cff0f85322040a2695eb8d1ec5258885170cd638409d"
   },
   {
     "capture": "captures/localized/vi/ipad-reader.png",
@@ -80,17 +80,17 @@
     "renderer": "CoreGraphics/CoreText offline Sage01",
     "capture_sha256": "985b6062b051c6ba4d1a17b96dd565bb7e332d2a5e99d6319e21c7ac9e4c492e",
     "source_sha256": {
-      "native-render.swift": "451bba4e083ec0a8bf4100bcbbb88c99a07bb757ee57a96098882c7e96f5e69c",
+      "native-render.swift": "546f418adb8035be3bfbef3f91c427cacc5bc72d3c89a7adf6f9f259279abce9",
       "export-native.rb": "48c66d6c1598ac31bf6faeec3490d860e890fe6645bc678a5ecbda8ebfebbdf5",
       "copy/vi.json": "d69a9c1fd5efded4229afb182eee4550dceee4c11aecc093515905b38804f699",
-      "../selected/assets/icon.png": "0ea65f5ec112c4c67f6d302a70cf610e61ac6d4d2ccac9be86f77820f23580a7",
+      "../selected/assets/icon.png": "6c7675a06a9e6059e6648fac1839a8eaf074b7ef8fa28261a3b26fff79869efb",
       "../selected/assets/ipad-pro-m5.png": "0f995b4f4f48ea4f50f4da416eb18979ca4b0987a653158730a3b272901c2cc6",
       "captures/localized/vi/ipad-stories.png": "8ee18148546fc0250a4636b7ac7808258cc1d5be9f9f4349b30002b54fc0ea90",
       "captures/localized/vi/ipad-feeds.png": "f1461f13b07dff3d4371e820f765d52b9aa27ad2ae6a10fa62503b8d3b6c45f1",
       "captures/localized/vi/ipad-reader.png": "985b6062b051c6ba4d1a17b96dd565bb7e332d2a5e99d6319e21c7ac9e4c492e",
       "captures/localized/vi/ipad-saved.png": "6952bb42ab365ccc527487d7b58197c3c2d82c711f4ce26c8864f190b9cd8de7"
     },
-    "output_sha256": "50b567ed7c1d2212fc470d2f9baf112188e716f76714365f627608b5d45b3bc7"
+    "output_sha256": "47585ecf09e89730b5aa7ec753146f9bdbb225d3e5b008e525c370f2e64da714"
   },
   {
     "capture": "captures/localized/vi/ipad-saved.png",
@@ -111,16 +111,16 @@
     "renderer": "CoreGraphics/CoreText offline Sage01",
     "capture_sha256": "6952bb42ab365ccc527487d7b58197c3c2d82c711f4ce26c8864f190b9cd8de7",
     "source_sha256": {
-      "native-render.swift": "451bba4e083ec0a8bf4100bcbbb88c99a07bb757ee57a96098882c7e96f5e69c",
+      "native-render.swift": "546f418adb8035be3bfbef3f91c427cacc5bc72d3c89a7adf6f9f259279abce9",
       "export-native.rb": "48c66d6c1598ac31bf6faeec3490d860e890fe6645bc678a5ecbda8ebfebbdf5",
       "copy/vi.json": "d69a9c1fd5efded4229afb182eee4550dceee4c11aecc093515905b38804f699",
-      "../selected/assets/icon.png": "0ea65f5ec112c4c67f6d302a70cf610e61ac6d4d2ccac9be86f77820f23580a7",
+      "../selected/assets/icon.png": "6c7675a06a9e6059e6648fac1839a8eaf074b7ef8fa28261a3b26fff79869efb",
       "../selected/assets/ipad-pro-m5.png": "0f995b4f4f48ea4f50f4da416eb18979ca4b0987a653158730a3b272901c2cc6",
       "captures/localized/vi/ipad-stories.png": "8ee18148546fc0250a4636b7ac7808258cc1d5be9f9f4349b30002b54fc0ea90",
       "captures/localized/vi/ipad-feeds.png": "f1461f13b07dff3d4371e820f765d52b9aa27ad2ae6a10fa62503b8d3b6c45f1",
       "captures/localized/vi/ipad-reader.png": "985b6062b051c6ba4d1a17b96dd565bb7e332d2a5e99d6319e21c7ac9e4c492e",
       "captures/localized/vi/ipad-saved.png": "6952bb42ab365ccc527487d7b58197c3c2d82c711f4ce26c8864f190b9cd8de7"
     },
-    "output_sha256": "5d14707ef04410d359ccb81c92f22e2fae9081d041e1ed2a25f0d8b2fd75fa39"
+    "output_sha256": "f3f7b420b85814d63d564bedc57cae83d74a09f9e809a7cd9f343d251b9481ad"
   }
 ]

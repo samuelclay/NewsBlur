@@ -882,23 +882,7 @@ final class Test_DuoPagedReader: XCTestCase {
         pagedVC.applyLayoutMode(.twoUpSpread)
         pagedVC.openStory(atLocation: 0, restoreFraction: 0, hideHUD: true)
 
-        // Wait until WebKit loads and measures >= 3 pages so spread 1 (pages 2-3, GREEN) exists.
-        let readyDeadline = Date().addingTimeInterval(6.0)
-        var measuredPageCount = 0
-        while Date() < readyDeadline {
-            RunLoop.current.run(until: Date().addingTimeInterval(0.05))
-            if let vc = pagedVC.activeStoryController, vc.hasStory, vc.webView.alpha > 0.9 {
-                let exp = expectation(description: "check measured pages")
-                vc.webView.evaluateJavaScript("typeof newsblurMeasureDuoPages === 'function' ? newsblurMeasureDuoPages().pageCount : 0") { res, _ in
-                    measuredPageCount = (res as? NSNumber)?.intValue ?? 0
-                    exp.fulfill()
-                }
-                wait(for: [exp], timeout: 2.0)
-                if measuredPageCount >= 3 {
-                    break
-                }
-            }
-        }
+        let measuredPageCount = try waitForPagination(in: pagedVC, story: 0, minimumPages: 3)
         XCTAssertGreaterThanOrEqual(measuredPageCount, 3, "Repro story must paginate across at least 3 pages")
 
         // Verify both .curl and .bookFlip capture GREEN incoming pixels for Spread 1 (NOT RED Spread 0!).
@@ -910,7 +894,7 @@ final class Test_DuoPagedReader: XCTestCase {
 
             pagedVC.turnToNextSpread(animated: true)
 
-            let captureDeadline = Date().addingTimeInterval(2.5)
+            let captureDeadline = Date().addingTimeInterval(SimulatorTestTiming.realWorkTimeout)
             while pagedVC.lastCapturedIncomingSpreadImageForTesting == nil && Date() < captureDeadline {
                 RunLoop.current.run(until: Date().addingTimeInterval(0.02))
             }
@@ -927,6 +911,30 @@ final class Test_DuoPagedReader: XCTestCase {
             )
             RunLoop.current.run(until: Date().addingTimeInterval(0.45))
         }
+    }
+
+    @MainActor
+    private func waitForPagination(in reader: DuoPagedReaderViewController, story: Int,
+                                   minimumPages: Int) throws -> Int {
+        // DuoPagedReaderTests.swift waits for WebKit in the visible story and in the preloaded neighbor.
+        // A pooled controller can already exist while its document is still blank.
+        let deadline = Date().addingTimeInterval(SimulatorTestTiming.realWorkTimeout)
+        var count = 0
+        while Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+            let pages = reader.children.compactMap { $0 as? StoryDetailViewController }
+            guard let page = pages.first(where: { $0.pageIndex == story }),
+                  page.hasStory, let web = page.webView, !web.isLoading, web.alpha > 0.9 else { continue }
+            let measured = expectation(description: "Measure pages in story \(story)")
+            web.evaluateJavaScript("typeof newsblurMeasureDuoPages === 'function' ? newsblurMeasureDuoPages().pageCount : 0") { result, _ in
+                count = (result as? NSNumber)?.intValue ?? 0
+                measured.fulfill()
+            }
+            wait(for: [measured], timeout: max(0, deadline.timeIntervalSinceNow))
+            if count >= minimumPages { break }
+        }
+        return try XCTUnwrap(count >= minimumPages ? count : nil,
+                             "Story \(story) had \(count) pages, expected at least \(minimumPages)")
     }
 
     private static func sampleRGBCounts(in image: UIImage) -> (redPixels: Int, greenPixels: Int) {
@@ -1090,25 +1098,8 @@ final class Test_DuoPagedReader: XCTestCase {
         DuoPagedReaderPreferences.setTurnAnimation(.curl)
         pagedVC.openStory(atLocation: 0, restoreFraction: 0, hideHUD: true)
 
-        // Wait until Story 0 measures 3 pages AND Story 1 is loaded in the lookahead pool.
-        let readyDeadline = Date().addingTimeInterval(6.0)
-        var story0Pages = 0
-        while Date() < readyDeadline {
-            RunLoop.current.run(until: Date().addingTimeInterval(0.05))
-            if let vc = pagedVC.activeStoryController, vc.hasStory, vc.webView.alpha > 0.9 {
-                let exp = expectation(description: "measure cross-story story 0")
-                vc.webView.evaluateJavaScript("typeof newsblurMeasureDuoPages === 'function' ? newsblurMeasureDuoPages().pageCount : 0") { res, _ in
-                    story0Pages = (res as? NSNumber)?.intValue ?? 0
-                    exp.fulfill()
-                }
-                wait(for: [exp], timeout: 2.0)
-                if story0Pages >= 3 {
-                    // Allow preloaded Story 1 a brief moment to finish painting its blue page too.
-                    RunLoop.current.run(until: Date().addingTimeInterval(0.35))
-                    break
-                }
-            }
-        }
+        let story0Pages = try waitForPagination(in: pagedVC, story: 0, minimumPages: 3)
+        _ = try waitForPagination(in: pagedVC, story: 1, minimumPages: 1)
         XCTAssertEqual(story0Pages, 3, "Story A must paginate to exactly 3 columns so Spread 1 is a cross-story boundary")
 
         // 1. Cross-story 2-up curl turn: Spread 0 [RED | RED] -> Spread 1 [Story A GREEN | Story B BLUE].
@@ -1116,7 +1107,7 @@ final class Test_DuoPagedReader: XCTestCase {
         pagedVC.lastCapturedIncomingSpreadImageForTesting = nil
         pagedVC.turnToNextSpread(animated: true)
 
-        let turn1Deadline = Date().addingTimeInterval(2.5)
+        let turn1Deadline = Date().addingTimeInterval(SimulatorTestTiming.realWorkTimeout)
         while pagedVC.lastCapturedIncomingSpreadImageForTesting == nil && Date() < turn1Deadline {
             RunLoop.current.run(until: Date().addingTimeInterval(0.02))
         }
@@ -1129,7 +1120,7 @@ final class Test_DuoPagedReader: XCTestCase {
                              "Cross-story boundary right half must show Story B's BLUE first page (right=\(rightHalf))")
 
         // Wait just until Turn 1 finishes, then immediately turn backward (rapid consecutive turn!).
-        let finishTurn1Deadline = Date().addingTimeInterval(1.5)
+        let finishTurn1Deadline = Date().addingTimeInterval(SimulatorTestTiming.realWorkTimeout)
         while pagedVC.activePageIndexInStory == 0 && Date() < finishTurn1Deadline {
             RunLoop.current.run(until: Date().addingTimeInterval(0.02))
         }
@@ -1139,7 +1130,7 @@ final class Test_DuoPagedReader: XCTestCase {
         pagedVC.lastCapturedIncomingSpreadImageForTesting = nil
         pagedVC.turnToPreviousSpread(animated: true)
 
-        let turn2Deadline = Date().addingTimeInterval(2.5)
+        let turn2Deadline = Date().addingTimeInterval(SimulatorTestTiming.realWorkTimeout)
         while pagedVC.lastCapturedIncomingSpreadImageForTesting == nil && Date() < turn2Deadline {
             RunLoop.current.run(until: Date().addingTimeInterval(0.02))
         }
@@ -1169,7 +1160,7 @@ final class Test_DuoPagedReader: XCTestCase {
         pagedVC.lastCapturedIncomingSpreadImageForTesting = nil
         pagedVC.turnToNextSpread(animated: true)
 
-        let oneUpDeadline = Date().addingTimeInterval(2.5)
+        let oneUpDeadline = Date().addingTimeInterval(SimulatorTestTiming.realWorkTimeout)
         while pagedVC.lastCapturedIncomingSpreadImageForTesting == nil && Date() < oneUpDeadline {
             RunLoop.current.run(until: Date().addingTimeInterval(0.02))
         }
@@ -5468,6 +5459,7 @@ final class Test_DuoPagedReader: XCTestCase {
     override var isDuoFullscreenReader: Bool { false }
     override var canToggleDuoFullscreenReader: Bool { !simulatedCompact }
     override var areStoryTitlesVisibleBesideStory: Bool { !simulatedCompact }
+    override var showsStoryTitlesBesideTiledFeeds: Bool { false }
     override func loadView() {
         let root = UIView(frame: CGRect(x: 0, y: 0, width: 960, height: 740))
         let left = UIView(frame: CGRect(x: 0, y: 0, width: 380, height: 740))

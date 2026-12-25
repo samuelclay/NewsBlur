@@ -1,0 +1,11 @@
+{
+  "ios": {
+    "whats_new": "Trong trình đọc mới, bạn có thể tùy chỉnh riêng danh sách nguồn cấp, tiêu đề và bài viết. Hãy thử danh sách gọn cho tiêu đề và lưới thoáng cho ảnh. Chọn kiểu mặc định cho mọi trang web rồi điều chỉnh cho từng nguồn cấp.\n\nTrên iPhone và iPad, giờ bạn có thể lật trang thay vì cuộn. Nếu đủ chỗ, hai trang sẽ hiển thị cạnh nhau.\n\nChọn một đoạn để trích dẫn khi chia sẻ bài viết. Với Premium, bạn có thể tìm tất cả bài viết có đoạn đã tô sáng trong mục Bài viết đã lưu."
+  },
+  "macos": {
+    "whats_new": "Trong trình đọc mới, bạn có thể tùy chỉnh riêng danh sách nguồn cấp, tiêu đề và bài viết. Hãy thử danh sách gọn cho tiêu đề và lưới thoáng cho ảnh. Chọn kiểu mặc định cho mọi trang web rồi điều chỉnh cho từng nguồn cấp.\n\nTrên Mac, văn bản và ảnh tự điều chỉnh khi bạn thu hẹp cửa sổ.\n\nChọn một đoạn để trích dẫn khi chia sẻ bài viết. Với Premium, bạn có thể tìm tất cả bài viết có đoạn đã tô sáng trong mục Bài viết đã lưu."
+  },
+  "android": {
+    "release_notes": "Trong trình đọc mới, bạn có thể tùy chỉnh riêng danh sách nguồn cấp, tiêu đề và bài viết. Hãy thử danh sách gọn cho tiêu đề và lưới thoáng cho ảnh. Chọn kiểu mặc định cho mọi trang web rồi điều chỉnh cho từng nguồn cấp. Chọn một đoạn để trích dẫn khi chia sẻ bài viết. Với Premium, bạn có thể tìm tất cả bài viết có đoạn đã tô sáng trong mục Bài viết đã lưu."
+  }
+}

@@ -297,7 +297,9 @@ body.NB-sm-column-wide.NB-sm-layout-review:not(.NB-mobile) #story_titles.NB-layo
     margin: 8px 0;
     padding: 0;
     border-radius: 12px;
-    overflow: hidden;
+    /* story_titles_magazine.css: overflow: clip rounds the card corners without creating a
+     * scroll container, so sticky feed bars (.NB-feed-story-header-feed) and side options stick. */
+    overflow: clip;
     border: 1px solid var(--sm-border-strong);
     box-shadow: var(--sm-shadow-card);
 }

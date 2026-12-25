@@ -104,14 +104,19 @@ body.NB-st-row-gazette :is(#story_titles, .NB-story-titles) .NB-story-title-wrap
  * read blocks fade smoothly as a single alpha group without dimming the selection ring. */
 body:is(.NB-st-row-tinted, .NB-st-row-cover, .NB-st-row-banner, .NB-st-row-card, .NB-st-row-duplex) :is(#story_titles, .NB-story-titles) .NB-story-title-container:not(.NB-briefing-summary-story) > .NB-story-title-wrap:has(> .NB-story-title-split:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item)),
 body:is(.NB-st-row-tinted, .NB-st-row-cover, .NB-st-row-banner, .NB-st-row-card, .NB-st-row-duplex):not(.NB-list-style-single) :is(#story_titles, .NB-story-titles) .NB-story-title-container:not(.NB-briefing-summary-story) > .NB-story-title-wrap:has(> .NB-story-title-list:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item)) {
+    --st-wrap-y: 8px;
+    --st-wrap-x: 10px;
     border-bottom: none;
     border-radius: 12px;
-    margin: 8px 10px;
+    margin-top: var(--st-wrap-y);
+    margin-bottom: var(--st-wrap-y);
+    margin-left: var(--st-column-start, var(--st-wrap-x));
+    margin-right: var(--st-column-end, var(--st-wrap-x));
 
     body.NB-st-row-tinted & { border-radius: 10px; }
-    body:is(.NB-st-row-banner, .NB-st-row-card.NB-st-variant-banner) & { margin: 10px; }
-    body.NB-st-row-card:not(.NB-st-variant-banner) & { margin: 10px 12px; }
-    body.NB-st-row-duplex & { margin: 9px 10px; }
+    body:is(.NB-st-row-banner, .NB-st-row-card.NB-st-variant-banner) & { --st-wrap-y: 10px; --st-wrap-x: 10px; }
+    body.NB-st-row-card:not(.NB-st-variant-banner) & { --st-wrap-y: 10px; --st-wrap-x: 12px; }
+    body.NB-st-row-duplex & { --st-wrap-y: 9px; --st-wrap-x: 10px; }
 
     &:has(> .NB-story-title.NB-selected) {
         background-color: transparent !important;

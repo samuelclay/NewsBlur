@@ -212,6 +212,15 @@ body.NB-sd-sticky-off .NB-feed-story .NB-feed-story-header-feed {
     top: auto;
 }
 
+/* headers.css: keep the bottom closing bar of an inline story (views/story_detail_view.js)
+ * non-sticky and stacked below the top sticky feed title bar so it never paints over the
+ * title or date as the story finishes scrolling out. */
+body .NB-feed-story > .NB-story-content-container ~ .NB-feed-story-header-feed {
+    position: static;
+    top: auto;
+    z-index: auto;
+}
+
 /* The header on the story's own ground instead of a panel. */
 body:is(.NB-sd-header-reader, .NB-sd-header-emblem, .NB-sd-header-front, .NB-sd-header-gazette, .NB-sd-header-ledger,
     .NB-sd-header-margin, .NB-sd-header-section, .NB-sd-header-terminal, .NB-sd-header-spine, .NB-sd-header-byline,

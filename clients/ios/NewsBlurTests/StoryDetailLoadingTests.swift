@@ -866,13 +866,14 @@ import XCTest
                 defer {
                     motion.stop()
                     fixture.pages.beforeNavigation = nil
+                    fixture.pages.selectionTransitionStarted = nil
                     fixture.pages.cancelPendingStoryPresentation()
                     window.isHidden = true
                     window.rootViewController = nil
                     previousKeyWindow?.makeKey()
                 }
-                let enteredAnimation = expectation(description: "Prepared title selection reaches the animation boundary")
-                fixture.pages.beforeNavigation = { _ in enteredAnimation.fulfill() }
+                let completed = expectation(description: "Prepared title selection finishes the animation")
+                fixture.pages.beforeNavigation = { _ in completed.fulfill() }
                 fixture.app.activeStory = stories[target] as? [AnyHashable: Any]
                 fixture.app.perform(NSSelectorFromString("deferredChangePage:"), with: ["location": target, "animated": true])
                 await drainMainQueue()
@@ -892,11 +893,36 @@ import XCTest
                         fixture.pages.currentPage === fixture.original &&
                         abs(displayedOffset.x - sourceOffset.x) < 0.5 && abs(displayedOffset.y - sourceOffset.y) < 0.5
                 }
+                // StoryDetailLoadingTests.swift holds the real slide at two points so a stalled simulator
+                // cannot miss every frame between the start and finish of the animation.
+                var pausedAnimator: UIViewPropertyAnimator?
+                var travel: CGFloat = 0
+                fixture.pages.selectionTransitionStarted = { movingPages in
+                    guard let animator = fixture.pages.value(forKey: "storySelectionAnimator") as? UIViewPropertyAnimator else { return }
+                    XCTAssertTrue(animator.isRunning)
+                    animator.pauseAnimation()
+                    pausedAnimator = animator
+                    let extent = horizontal ? viewport.width : viewport.height
+                    travel = CGFloat(movingPages.count - 1) * extent * (target > start ? -1 : 1)
+                }
                 let began = CACurrentMediaTime()
                 sendReady(to: selected, token: try tokenFromHTML(XCTUnwrap(web.loads.last).html), mainFrame: true)
-                await fulfillment(of: [enteredAnimation], timeout: 2)
-                let selectionAnimator = fixture.pages.value(forKey: "storySelectionAnimator") as? UIViewPropertyAnimator
-                print("STORY_SELECTION_DIAGNOSTIC start=\(start) target=\(target) horizontal=\(horizontal) elapsed=\(CACurrentMediaTime() - began) ready=\(selected.readyForPresentation) viewport=\(fixture.pages.scrollView.bounds) page=\(selected.view.bounds) web=\(web.bounds) pending=\(fixture.pages.value(forKey: "pendingPresentationPage") != nil) host=\(fixture.pages.value(forKey: "storySelectionTransitionHost") != nil) animator=\(String(describing: selectionAnimator?.state.rawValue)) fraction=\(String(describing: selectionAnimator?.fractionComplete))")
+                try await requireState("The selection starts its slide before navigating") {
+                    pausedAnimator != nil || !fixture.pages.pageChanges.isEmpty
+                }
+                let animator = try XCTUnwrap(pausedAnimator)
+                XCTAssertTrue(fixture.pages.pageChanges.isEmpty)
+                for fraction: CGFloat in [0.25, 0.75] {
+                    let previousCount = motion.positions.count
+                    animator.fractionComplete = fraction
+                    try await requireState("The displayed article reaches \(fraction) of its slide. start=\(start), target=\(target), horizontal=\(horizontal), positions=\(motion.positions)") {
+                        guard motion.positions.count > previousCount, let position = motion.positions.last else { return false }
+                        let progress = (position - initialPosition) / travel
+                        return abs(progress - fraction) < 0.2
+                    }
+                }
+                animator.continueAnimation(withTimingParameters: nil, durationFactor: 1)
+                await fulfillment(of: [completed], timeout: SimulatorTestTiming.realWorkTimeout)
                 motion.stop()
                 let positions = Set(motion.positions.map { Int(($0 * 10).rounded()) })
                 XCTAssertGreaterThanOrEqual(positions.count, 3,

@@ -774,7 +774,9 @@ final class DiscoverSitesUITests: XCTestCase {
         XCTAssertTrue(preview.waitForExistence(timeout: 10))
         scrollTo(preview)
         preview.tap()
-        let firstStory = app.tables["story-titles-list"].cells["story-row-ui-story-swift-1"]
+        let titles = app.tables["story-titles-list"]
+        XCTAssertTrue(titles.waitForExistence(timeout: 15), "Try must open the resolved feed's reader")
+        let firstStory = titles.cells["story-row-ui-story-swift-1"]
         XCTAssertTrue(firstStory.waitForExistence(timeout: 15))
         XCTAssertTrue(firstStory.label.contains("Swift Fixture Story One"))
         XCTAssertTrue(isOnscreen(firstStory) && firstStory.isHittable)
@@ -980,7 +982,7 @@ final class DiscoverSitesUITests: XCTestCase {
         let related = app.buttons["Related Sites"].firstMatch
         XCTAssertTrue(related.waitForExistence(timeout: 20))
         related.tap()
-        let close = app.buttons["Close Related Sites"].firstMatch
+        let close = app.buttons["related-sites-close-button"].firstMatch
         XCTAssertTrue(close.waitForExistence(timeout: 10))
         let loaded = XCTNSPredicateExpectation(predicate: NSPredicate { [self] _, _ in
             !app.staticTexts["Finding related sites..."].exists
@@ -1044,7 +1046,7 @@ final class DiscoverSitesUITests: XCTestCase {
         let related = app.buttons["Related Sites"].firstMatch
         XCTAssertTrue(related.waitForExistence(timeout: 15))
         related.tap()
-        XCTAssertTrue(app.buttons["Close Related Sites"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["related-sites-close-button"].waitForExistence(timeout: 10))
         app.buttons["discover-view-mode-list"].tap()
         XCTAssertTrue(app.staticTexts["Related Journal"].waitForExistence(timeout: 10))
     }
@@ -1062,14 +1064,14 @@ final class DiscoverSitesUITests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label ENDSWITH %@", "Swift")).firstMatch.tap()
         app.buttons["discover-add-feed-fixture-related"].tap()
         XCTAssertTrue(app.staticTexts["Site added"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["Close Related Sites"].exists)
+        XCTAssertTrue(app.buttons["related-sites-close-button"].exists)
         XCTAssertTrue(app.staticTexts["Subscribed"].exists)
     }
 
     func test_relatedStoryPreviewOpensExactStoryAndClosesPicker() {
         openFixtureRelatedSites()
         app.buttons["discover-story-ui-story-swift-2"].tap()
-        XCTAssertTrue(app.buttons["Close Related Sites"].waitForNonExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["related-sites-close-button"].waitForNonExistence(timeout: 10))
         assertExactPreviewStoryIsVisible(title: "Swift Fixture Story Two", hash: "ui-story-swift-2")
         capture("related-sites-exact-story-in-reader")
     }

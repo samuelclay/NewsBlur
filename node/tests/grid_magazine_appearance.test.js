@@ -243,6 +243,9 @@ function load_appearance_env(overrides = {}) {
     function $(sel) {
         if (sel === 'body') return body_jq;
         if (sel === '.NB-taskbar-options' || sel === taskbar_el) return taskbar_el;
+        if (overrides.pane_widths && sel in overrides.pane_widths) {
+            return { 0: { clientWidth: overrides.pane_widths[sel] }, length: 1 };
+        }
         if (sel && typeof sel === 'object' && sel.tag) return sel;
         return empty_jq;
     }
@@ -330,6 +333,19 @@ function load_appearance_env(overrides = {}) {
                 getItem: (k) => (local_storage_map.has(k) ? local_storage_map.get(k) : null),
                 setItem: (k, v) => local_storage_map.set(k, String(v)),
                 removeItem: (k) => local_storage_map.delete(k),
+            },
+            getComputedStyle() {
+                return {
+                    getPropertyValue(prop) {
+                        if (overrides.computed_props && prop in overrides.computed_props) {
+                            return overrides.computed_props[prop];
+                        }
+                        if (prop === '--st-column-width') return '800px';
+                        if (prop === '--sm-max-width') return '800px';
+                        if (prop === '--sm-pad-x') return '20px';
+                        return '';
+                    },
+                };
             },
         },
         document: {},
@@ -1247,6 +1263,135 @@ test('Split and List per-feed/folder overrides (sp/spv vs st/stv), clear, and pr
     assert.equal(env.Appearance.active_style_override('titles'), null);
     assert.equal(env.preferences.ss_row, 'card');
     assert.equal(env.preferences.ss_variant, 'banner');
+});
+
+test('List and Split Top/Bottom Column setting defaults to full, stays independent, survives style switches, and hides when narrow or Split Left', () => {
+    const env = load_appearance_env({
+        preferences: {
+            story_layout: 'split',
+            story_pane_anchor: 'south',
+            ss_row: 'standard',
+            st_row: 'standard',
+        },
+        reader: { story_layout: 'split', active_feed: null },
+        pane_widths: {
+            '#story_titles.NB-layout-split': 1200,
+            '#story_titles.NB-layout-list': 1200,
+        },
+    });
+
+    const split_col = env.Appearance.settings('split').find((s) => s.pref === 'ss_column');
+    const titles_col = env.Appearance.settings('titles').find((s) => s.pref === 'st_column');
+    assert.ok(split_col, 'split ss_column setting must exist');
+    assert.ok(titles_col, 'titles st_column setting must exist');
+    assert.equal(split_col.def, 'full');
+    assert.equal(titles_col.def, 'full');
+    assert.deepEqual(Array.from(split_col.values), ['full', 'left', 'center', 'right']);
+    assert.deepEqual(Array.from(titles_col.values), ['full', 'left', 'center', 'right']);
+    assert.equal(split_col.keep_on_preset, true);
+    assert.equal(titles_col.keep_on_preset, true);
+
+    // Changing ss_column does not affect st_column, keeps style unmodified, and survives style switches.
+    env.Appearance.change('split', 'ss_column', 'center');
+    assert.equal(env.preferences.ss_column, 'center');
+    assert.equal(env.Appearance.effective_pref('st_column', 'titles'), 'full');
+    assert.equal(env.Appearance.is_modified('split'), false);
+    env.Appearance.choose_style('split', 'gazette');
+    assert.equal(env.preferences.ss_column, 'center');
+
+    // Changing st_column does not affect ss_column, keeps style unmodified, and survives style switches.
+    env.Appearance.choose_style('titles', 'standard');
+    assert.equal(env.Appearance.is_modified('titles'), false);
+    env.Appearance.change('titles', 'st_column', 'right');
+    assert.equal(env.preferences.st_column, 'right');
+    assert.equal(env.preferences.ss_column, 'center');
+    assert.equal(env.Appearance.is_modified('titles'), false);
+    env.Appearance.choose_style('titles', 'wire');
+    assert.equal(env.preferences.st_column, 'right');
+
+    env.reader.story_layout = 'split';
+    env.Appearance.apply();
+    assert.equal(env.body_classes.has('NB-st-column-center'), true);
+    assert.equal(env.body_classes.has('NB-st-column-right'), false);
+    assert.equal([...env.body_classes].some((c) => c.startsWith('NB-ss-')), false);
+
+    env.reader.story_layout = 'list';
+    env.Appearance.apply();
+    assert.equal(env.body_classes.has('NB-st-column-right'), true);
+    assert.equal(env.body_classes.has('NB-st-column-center'), false);
+
+    // Visibility in Split: shown for Top/Bottom when wide, hidden for Split Left, narrow panes, and mobile.
+    env.reader.story_layout = 'split';
+    const split_menu = env.Appearance.attach({ append() {} }, 'split');
+    const split_row = split_menu.find('.NB-appearance-control-ss_column').get(0);
+    assert.equal(split_row.visible, true, 'Split Bottom wide pane shows Column control');
+
+    env.preferences.story_pane_anchor = 'north';
+    env.Appearance.mark(split_menu, 'split', 1200);
+    assert.equal(split_row.visible, true, 'Split Top wide pane shows Column control');
+
+    env.preferences.story_pane_anchor = 'west';
+    env.Appearance.mark(split_menu, 'split', 1200);
+    assert.equal(split_row.visible, false, 'Split Left hides Column control');
+
+    env.preferences.story_pane_anchor = 'south';
+    env.Appearance.mark(split_menu, 'split', 760);
+    assert.equal(split_row.visible, false, 'Split Bottom narrow pane hides Column control');
+
+    env.body_classes.add('NB-mobile');
+    env.Appearance.mark(split_menu, 'split', 1200);
+    assert.equal(split_row.visible, false, 'Mobile hides Split Column control');
+    env.body_classes.delete('NB-mobile');
+
+    // Visibility in List: shown when wide on desktop, hidden when narrow or mobile.
+    const list_menu = env.Appearance.attach({ append() {} }, 'titles');
+    const list_row = list_menu.find('.NB-appearance-control-st_column').get(0);
+    assert.equal(list_row.visible, true, 'List wide pane shows Column control');
+
+    env.Appearance.mark(list_menu, 'titles', 760);
+    assert.equal(list_row.visible, false, 'List narrow pane hides Column control');
+
+    env.body_classes.add('NB-mobile');
+    env.Appearance.mark(list_menu, 'titles', 1200);
+    assert.equal(list_row.visible, false, 'Mobile hides List Column control');
+});
+
+test('story_titles.css has no hardcoded 52em list cap and story_titles_options.css constrains row wrappers for Left/Center/Right', () => {
+    const titles_css = fs.readFileSync(path.join(root, 'media/css/reader/story_titles.css'), 'utf8');
+    const options_css = fs.readFileSync(path.join(root, 'media/css/reader/story_titles_options.css'), 'utf8');
+    const rows_css = fs.readFileSync(path.join(root, 'media/css/reader/story_titles_rows.css'), 'utf8');
+
+    assert.equal(
+        /max-width:\s*52em/.test(titles_css),
+        false,
+        'story_titles.css must not hardcode a 52em text-only max-width on List/Split Bottom rows'
+    );
+    assert.match(options_css, /--st-column-width:\s*800px/);
+    assert.match(options_css, /NB-st-column-left/);
+    assert.match(options_css, /NB-st-column-center/);
+    assert.match(options_css, /NB-st-column-right/);
+    assert.match(rows_css, /--st-column-start/);
+    assert.match(rows_css, /--st-column-end/);
+});
+
+test('expanded Magazine story container uses overflow: clip so sticky feed bars stick while scrolling', () => {
+    const magazine_css = fs.readFileSync(path.join(root, 'media/css/reader/story_titles_magazine.css'), 'utf8');
+    const match = magazine_css.match(
+        /#story_titles\.NB-layout-magazine\s*>\s*\.NB-story-titles\s*>\s*\.NB-story-title-container\.NB-selected\s*\{([^}]+)\}/
+    );
+    assert.ok(match, 'expanded Magazine story container rule must exist');
+    assert.match(match[1], /overflow:\s*clip\s*;/, 'expanded Magazine container must use overflow: clip to preserve position: sticky');
+    assert.doesNotMatch(match[1], /overflow:\s*hidden\s*;/, 'overflow: hidden creates a scroll container that disables sticky feed bars');
+});
+
+test('inline story bottom closing feed bar stays non-sticky below the top sticky feed title bar', () => {
+    const headers_css = fs.readFileSync(path.join(root, 'media/css/reader/story_detail/headers.css'), 'utf8');
+    const match = headers_css.match(
+        /body\s+\.NB-feed-story\s*>\s*\.NB-story-content-container\s*~\s*\.NB-feed-story-header-feed\s*\{([^}]+)\}/
+    );
+    assert.ok(match, 'bottom closing feed bar stacking rule must exist in headers.css');
+    assert.match(match[1], /position:\s*static\s*;/, 'bottom closing feed bar must be non-sticky (position: static)');
+    assert.match(match[1], /z-index:\s*auto\s*;/, 'bottom closing feed bar must not stack above the top sticky feed bar');
 });
 
 test('area_for_layout, is_titles_area, and apply() project ss_* in desktop Split and st_* in List or Mobile with zero NB-ss-* classes', () => {

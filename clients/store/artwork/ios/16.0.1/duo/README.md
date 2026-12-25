@@ -67,3 +67,13 @@ ruby clients/store/artwork/ios/16.0.1/duo/export-native.rb --all --revision v2 -
 Revision exports use unique `-v2` filenames for panels 1 and 4. Their manifests reference the unchanged original panel 2 and 3 files. Independent visual review and App Store Connect readback are required separately. `verify-revision.rb` writes `revisions/v2/draft-verification.json` only after all 21 localized sets pass capture, pixel, review, original-preservation and ordered-placement checks. The existence of capture or render files alone does not establish upload completion.
 
 Revision v2 was saved and verified in all 21 App Store Connect localizations on October 26, 2026. `revisions/v2/draft-verification.json` records all 84 ordered placements, including 42 new exports and 42 unchanged originals. All sets passed independent visual review and native-pixel comparison. The 106 new media files are stored in the repository asset bucket and referenced by `clients/store/artwork.manifest.json`. The original simulator app, standard/shared data, and shutdown state were restored and hash-verified; see `revisions/v2/simulator-restoration.json`. This screenshot-only update does not submit the iOS draft for review.
+
+## Logo refresh (v3)
+
+On December 25, 2026 all four panels were rendered again after `../../16.0/selected/assets/icon.png` changed from the striped sun to the Window Light sun. The captures are the same: panels 1 and 4 use `revisions/v2/inputs.json`, and panels 2 and 3 are the base set.
+
+```sh
+ruby clients/store/artwork/ios/16.0.1/duo/export-native.rb --all --revision v3 --revision-inputs clients/store/artwork/ios/16.0.1/duo/revisions/v2/inputs.json
+```
+
+App Store order per language: `-duo-closed-…-01-v3.png`, `-duo-inner-…-02.png`, `-duo-inner-…-03.png`, `-duo-inner-…-04-v3.png`. The same day all 84 iPhone, iPad and Duo sets of iOS 18.0 were replaced in App Store Connect and read back by checksum. The v2 records above describe the earlier striped sun images.

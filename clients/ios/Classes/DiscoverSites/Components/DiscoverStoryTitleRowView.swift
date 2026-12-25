@@ -757,6 +757,9 @@ final class DiscoverStoryRowHostView: UIView {
     override init(frame: CGRect) {
         super.init(frame: frame)
         isUserInteractionEnabled = false
+        // DiscoverStoryTitleRowView.swift provides the row's accessible text in SwiftUI.
+        // The rendering cell must not cover the enclosing button with a second accessibility target.
+        accessibilityElementsHidden = true
         clipsToBounds = true
         backgroundColor = .clear
 

@@ -1,6 +1,6 @@
 {
   "language": "he",
-  "checked_at": "2026-10-16T23:53:35Z",
+  "checked_at": "2026-12-25T18:41:25Z",
   "capture_format": "CoreGraphics/CoreText opaque PNG",
   "note": "Technical validation does not establish visual approval or store persistence.",
   "files": [
@@ -10,8 +10,8 @@
       "width": 1320,
       "height": 2868,
       "opaque": true,
-      "bytes": 1193632,
-      "sha256": "2d6eba60cae176927416fa43ae2563efa6b573adca4f9cd9103e79c4e010d093",
+      "bytes": 1193727,
+      "sha256": "1e7a7e54920e7583333431c3323ac56f9ceb8c7b8584dabd351332aca53b2d93",
       "native_pixel_check": {
         "mean_absolute_rgb_error": 0.7745,
         "largest_tile_error": 1.2044,
@@ -21,7 +21,7 @@
       },
       "visual_review": "passed",
       "store_upload": "unverified",
-      "visual_reviewed_at": "2026-10-16T23:53:58Z"
+      "visual_reviewed_at": "2026-12-25T18:45:47Z"
     },
     {
       "path": "exports/he/1320x2868/panel-2.png",
@@ -29,8 +29,8 @@
       "width": 1320,
       "height": 2868,
       "opaque": true,
-      "bytes": 530033,
-      "sha256": "3d958a0c0d261287f7451db8e527534d204ba4d1b5a0fcc2f138f37543ab8cfa",
+      "bytes": 530161,
+      "sha256": "551fba0eb5a116d0024986cd7351bfcecf378bd1db56d415bcf9ad4b2d4b2992",
       "native_pixel_check": {
         "mean_absolute_rgb_error": 0.2694,
         "largest_tile_error": 1.4271,
@@ -40,7 +40,7 @@
       },
       "visual_review": "passed",
       "store_upload": "unverified",
-      "visual_reviewed_at": "2026-10-16T23:53:58Z"
+      "visual_reviewed_at": "2026-12-25T18:45:47Z"
     },
     {
       "path": "exports/he/1320x2868/panel-3.png",
@@ -48,8 +48,8 @@
       "width": 1320,
       "height": 2868,
       "opaque": true,
-      "bytes": 2296819,
-      "sha256": "c1a3a13e7272c1de16a35ab2ad0eee7d1212754080823c257ca81a2341a7844b",
+      "bytes": 2296926,
+      "sha256": "094b214f9ed19ac33d4ec969929de37ebdfedefad1a6645efcbd825efe83893e",
       "native_pixel_check": {
         "mean_absolute_rgb_error": 1.114,
         "largest_tile_error": 2.6771,
@@ -59,7 +59,7 @@
       },
       "visual_review": "passed",
       "store_upload": "unverified",
-      "visual_reviewed_at": "2026-10-16T23:53:58Z"
+      "visual_reviewed_at": "2026-12-25T18:45:47Z"
     },
     {
       "path": "exports/he/1320x2868/panel-4.png",
@@ -67,8 +67,8 @@
       "width": 1320,
       "height": 2868,
       "opaque": true,
-      "bytes": 1002895,
-      "sha256": "a6368a685448a95ee6db96e03477b53768526219b3c11e985b40c72b98e13fc7",
+      "bytes": 1003000,
+      "sha256": "31d3971e52ae089360547765567ead42335c96efca92c09e04bb38732ad28fff",
       "native_pixel_check": {
         "mean_absolute_rgb_error": 0.5708,
         "largest_tile_error": 1.0313,
@@ -78,7 +78,7 @@
       },
       "visual_review": "passed",
       "store_upload": "unverified",
-      "visual_reviewed_at": "2026-10-16T23:53:58Z"
+      "visual_reviewed_at": "2026-12-25T18:45:47Z"
     }
   ]
 }
