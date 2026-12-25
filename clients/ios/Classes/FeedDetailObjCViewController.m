@@ -2323,7 +2323,6 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         [self.searchField setText:@""];
     }
     [self hideFetchingBanner];
-    [self beginOfflineTimer];
     [appDelegate.cacheImagesOperationQueue cancelAllOperations];
     [self resetStoryImageRequests];
 //    [self reload];
@@ -2620,10 +2619,14 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     if (self.storiesCollection.isInfrequent) {
         return;
     }
-    
+
+    // NewsBlurAppDelegate.m flushes queued reads and saves before page one. Time only the
+    // request itself so a slow sync cannot switch the reader offline before its first GET.
     NSUInteger requestId = self.fetchRequestId;
+    NSURLSessionDataTask *task = self.currentFetchTask;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 1 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
-        if (requestId != self.fetchRequestId || self.firstPageLoad.pending) return;
+        if (requestId != self.fetchRequestId || task != self.currentFetchTask ||
+            !self.pageFetching || self.firstPageLoad.pending) return;
         if ([self respondsToSelector:@selector(isAutomaticallyRefreshingTryFeed)] &&
             [(FeedDetailViewController *)self isAutomaticallyRefreshingTryFeed]) return;
         if (!self.storiesCollection.storyLocationsCount && !self.pageFinished &&
@@ -3569,7 +3572,10 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
 
         [self reload];
     }];
-    if (page == 1) [self beginNotificationStoryLookupIfNeeded];
+    if (page == 1) {
+        [self beginOfflineTimer];
+        [self beginNotificationStoryLookupIfNeeded];
+    }
 }
 
 - (void)loadOfflineStories {
@@ -3761,6 +3767,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
             [self informError:@"The server barfed."];
         }
     }];
+    if (page == 1) [self beginOfflineTimer];
 }
 
 #pragma mark -
