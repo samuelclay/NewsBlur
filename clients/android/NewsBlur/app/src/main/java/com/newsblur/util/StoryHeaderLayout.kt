@@ -54,11 +54,11 @@ enum class StoryHeaderLayout(
     MARGIN(StoryHeaderSite.ABOVE, StoryHeaderDate.SHORT, showsReadTime = true),
     SECTION(StoryHeaderSite.BYLINE, StoryHeaderDate.SHORT),
     CARD(StoryHeaderSite.ABOVE, StoryHeaderDate.AGO, lead = StoryHeaderLead.INSIDE, hasGround = true),
-    TERMINAL(StoryHeaderSite.BYLINE, StoryHeaderDate.SORTABLE, showsReadTime = true, showsSiteIcon = false),
+    TERMINAL(StoryHeaderSite.BYLINE, StoryHeaderDate.SORTABLE, showsReadTime = true),
     SPINE(StoryHeaderSite.ABOVE, isSiteCaps = true),
     BYLINE(StoryHeaderSite.BYLINE, StoryHeaderDate.SHORT, showsReadTime = true),
     DATELINE(StoryHeaderSite.BYLINE, StoryHeaderDate.TIME),
-    QUIET(StoryHeaderSite.BYLINE, StoryHeaderDate.SHORT, showsSiteIcon = false),
+    QUIET(StoryHeaderSite.BYLINE, StoryHeaderDate.SHORT),
     BAND(StoryHeaderSite.BAR, showsReadTime = true),
     LONGFORM(
         StoryHeaderSite.ABOVE,

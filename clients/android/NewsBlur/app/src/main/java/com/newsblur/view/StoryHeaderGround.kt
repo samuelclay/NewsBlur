@@ -20,8 +20,9 @@ import android.graphics.drawable.Drawable
  */
 class StoryHeaderGround : Drawable() {
     var fill: Int = Color.TRANSPARENT
-    /** Optional diagonal (TL -> BR) gradient fill used for Dark tint / Poster headers. */
+    /** Optional diagonal (TL -> BR) or vertical (top -> bottom when [isFillVertical]) gradient fill. */
     var fillGradient: IntArray? = null
+    var isFillVertical: Boolean = false
     var cornerRadius: Float = 0f
 
     var borderWidth: Float = 0f
@@ -35,6 +36,7 @@ class StoryHeaderGround : Drawable() {
     var bottomWidth: Float = 0f
     var bottomColor: Int = Color.TRANSPARENT
     var isBottomDashed: Boolean = false
+    var isBottomDouble: Boolean = false
 
     /** How long the bottom rule is, from the start edge, or 0 for the whole width. */
     var bottomLength: Float = 0f
@@ -69,7 +71,7 @@ class StoryHeaderGround : Drawable() {
                 LinearGradient(
                     bounds.left.toFloat(),
                     bounds.top.toFloat(),
-                    bounds.right.toFloat(),
+                    if (isFillVertical) bounds.left.toFloat() else bounds.right.toFloat(),
                     bounds.bottom.toFloat(),
                     grad,
                     null,
@@ -108,6 +110,10 @@ class StoryHeaderGround : Drawable() {
                 canvas.drawLine(from, y, from + length, y, paint)
                 paint.pathEffect = null
                 paint.style = Paint.Style.FILL
+            } else if (isBottomDouble) {
+                val line = bottomWidth / 3f
+                canvas.drawRect(from, bounds.bottom - bottomWidth, from + length, bounds.bottom - bottomWidth + line, paint)
+                canvas.drawRect(from, bounds.bottom - line, from + length, bounds.bottom.toFloat(), paint)
             } else {
                 canvas.drawRect(from, bounds.bottom - bottomWidth, from + length, bounds.bottom.toFloat(), paint)
             }

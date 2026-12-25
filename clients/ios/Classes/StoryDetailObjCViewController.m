@@ -97,6 +97,7 @@
 /// The page's "Show hidden text" state (HiddenTextTraining.swift), kept apart from activeStory, which
 /// refreshHeaders replaces whenever the story list changes.
 @property (nonatomic, strong) StoryHiddenTextState *hiddenText;
+@property (nonatomic, readwrite) CGFloat measuredHeaderHeight;
 
 @end
 
@@ -1223,11 +1224,12 @@
         duoSentinel = @"<span id=\"NB-duo-paged-end-sentinel\"></span>";
     }
     
+    NSString *inlineBarClass = [self usesInlineSwiftUIFeedBar] ? @" NB-inline-sticky-bar" : @"";
     NSString *htmlTop = [NSString stringWithFormat:@
                             "<!DOCTYPE html>\n"
                             "<html%@%@>"
                             "<head>%@</head>" // header string
-                            "<body id=\"story_pane\" class=\"%@ %@ %@%@\">"
+                            "<body id=\"story_pane\" class=\"%@ %@ %@%@%@\">"
                             "    <div class=\"%@\" id=\"NB-premium-check\">"
                             "    <div class=\"%@\" id=\"NB-font-style\"%@>"
                             "    <div class=\"%@\" id=\"NB-font-size\">"
@@ -1242,6 +1244,7 @@
                             riverClass,
                             [ReaderAppearance storyBodyClasses],
                             duoBodyClass,
+                            inlineBarClass,
                             premiumOnlyClass,
                             fontStyleClass,
                             customStyle,
@@ -1346,12 +1349,21 @@
             fadeHex, colorHex, borderHex, inkColor, faviconHTML, escapedTitle];
 }
 
+// StoryDetailObjCViewController.m: inline iPad/Mac Grid, Magazine, and List accordions disable inner
+// WKWebView scrolling and pin a SwiftUI feed bar section header instead (FeedDetailStoryView.swift).
+- (BOOL)usesInlineSwiftUIFeedBar {
+    return !self.duoPagedMode &&
+        !self.isPhoneOrCompact &&
+        appDelegate.detailViewController.storyTitlesInGridView;
+}
+
 - (void)drawFeedGradient {
-    if (self.duoPagedMode) {
+    if (self.duoPagedMode || self.usesInlineSwiftUIFeedBar || ![ReaderAppearance storyHeaderShowsNativeFeedBar]) {
         if (self.feedTitleGradient) {
             [self.feedTitleGradient removeFromSuperview];
             self.feedTitleGradient = nil;
         }
+        self.webView.scrollView.scrollIndicatorInsets = UIEdgeInsetsZero;
         return;
     }
     BOOL shouldHideStatusBar = appDelegate.storyPagesViewController.shouldHideStatusBar;
@@ -1367,35 +1379,31 @@
         self.feedTitleGradient = nil;
     }
     
-    if ([ReaderAppearance storyHeaderUsesBandBar]) {
-        // StoryDetailObjCViewController.m: Band pins StoryBandFeedBarView (StoryHeaderLayout.swift) over the
-        // story so the flat site-colored bar and date stay sticky while scrolling, matching Standard.
-        id rawFeedId = feed[@"id"] ?: self.activeStory[@"story_feed_id"];
-        NSString *feedIdStr = rawFeedId ? [NSString stringWithFormat:@"%@", rawFeedId] : nil;
-        UIImage *favicon = feedIdStr ? [appDelegate getFavicon:feedIdStr] : nil;
-        NSString *longDate = [Utilities formatLongDateFromTimestamp:[[self.activeStory objectForKey:@"story_timestamp"] integerValue]];
+    // StoryDetailObjCViewController.m: unified StoryBandFeedBarView (StoryHeaderLayout.swift) renders the
+    // style-matched Feed bar across all 17 presets (Classic gradient, Flat band, and the 16 other styles).
+    id rawFeedId = feed[@"id"] ?: self.activeStory[@"story_feed_id"];
+    NSString *feedIdStr = rawFeedId ? [NSString stringWithFormat:@"%@", rawFeedId] : nil;
+    UIImage *favicon = feedIdStr ? [appDelegate getFavicon:feedIdStr] : nil;
+    NSString *storyTitle = self.activeStory[@"story_title"];
+    NSTimeInterval timestamp = [[self.activeStory objectForKey:@"story_timestamp"] doubleValue];
 #if TARGET_OS_MACCATALYST
-        CGFloat horizontalPadding = 30.0;
+    CGFloat horizontalPadding = 30.0;
 #else
-        CGFloat horizontalPadding = (self.isPhoneOrCompact && !UIInterfaceOrientationIsLandscape(_orientation)) ? 12.0 : 30.0;
+    CGFloat horizontalPadding = (self.isPhoneOrCompact && !UIInterfaceOrientationIsLandscape(_orientation)) ? 12.0 : 30.0;
 #endif
-        self.feedTitleGradient = [[StoryBandFeedBarView alloc] initWithFrame:CGRectMake(0, yOffset, width, isRiver ? 36.0 : 10.0)
-                                                                        feed:feed
-                                                                     favicon:favicon
-                                                                    dateText:longDate
-                                                                   showsDate:[ReaderAppearance storyHeaderShowsDate]
-                                                                       river:isRiver
-                                                           horizontalPadding:horizontalPadding];
-    } else {
-        self.feedTitleGradient = [appDelegate
-                                  makeFeedTitleGradient:feed
-                                  withRect:CGRectMake(0, yOffset, width, 25)]; // 1024 hack for self.webView.frame.size.width
-    }
+    StoryBandFeedBarView *barView = [[StoryBandFeedBarView alloc] initWithFrame:CGRectMake(0, yOffset, width, 34.0)
+                                                                           feed:feed
+                                                                        favicon:favicon
+                                                                     storyTitle:storyTitle
+                                                                      timestamp:timestamp
+                                                                          river:isRiver
+                                                              horizontalPadding:horizontalPadding];
+    self.feedTitleGradient = barView;
     self.feedTitleGradient.autoresizingMask = UIViewAutoresizingFlexibleWidth;
     self.feedTitleGradient.tag = FEED_TITLE_GRADIENT_TAG; // Not attached yet. Remove old gradients, first.
 
-    if (isRiver) {
-        self.feedTitleGradient.userInteractionEnabled = YES;
+    if (isRiver || [ReaderAppearance.storyHeaderFeedBarMode isEqualToString:@"scroll"]) {
+        self.feedTitleGradient.userInteractionEnabled = !barView.isOnScrollMode;
         UITapGestureRecognizer *tap = [[UITapGestureRecognizer alloc]
                                        initWithTarget:self
                                        action:@selector(openFeedFromGradient:)];
@@ -1409,7 +1417,7 @@
     }
     
     BOOL stickyFeedHeader = [ReaderAppearance storyHeaderFeedBarIsSticky];
-    CGFloat scrollIndicatorTop = (![ReaderAppearance storyHeaderDrawsSite] && stickyFeedHeader)
+    CGFloat scrollIndicatorTop = (!barView.isOnScrollMode && stickyFeedHeader)
         ? MAX(0, CGRectGetHeight(self.feedTitleGradient.bounds) - 1)
         : 0;
     self.webView.scrollView.scrollIndicatorInsets = UIEdgeInsetsMake(scrollIndicatorTop, 0, 0, 0);
@@ -1418,7 +1426,7 @@
     }
     [self updateFeedTitleGradientForHeaderLayout];
     
-    if (appDelegate.storyPagesViewController.view.safeAreaInsets.top > 0.0 && [[UIDevice currentDevice] userInterfaceIdiom] == UIUserInterfaceIdiomPhone && shouldHideStatusBar) {
+    if (!barView.isOnScrollMode && appDelegate.storyPagesViewController.view.safeAreaInsets.top > 0.0 && [[UIDevice currentDevice] userInterfaceIdiom] == UIUserInterfaceIdiomPhone && shouldHideStatusBar) {
         feedTitleGradient.alpha = appDelegate.storyPagesViewController.isNavigationBarHidden ? 1 : 0;
         
         [UIView animateWithDuration:0.3 animations:^{
@@ -1429,13 +1437,35 @@
     [self updateFeedTitleGradientPosition];
 }
 
-// StoryDetailObjCViewController.m: every Header layout except Standard and Band draws the site inside the
-// story's own header (StoryHeaderLayout.swift), so the sticky native bar over the story is hidden for them.
+// StoryDetailObjCViewController.m: hides the native bar when Feed bar is Off on non-Standard styles,
+// in Duo paged mode, or when inline iPad/Mac SwiftUI pins its own section header bar.
 - (void)updateFeedTitleGradientForHeaderLayout {
-    self.feedTitleGradient.hidden = [ReaderAppearance storyHeaderDrawsSite];
+    BOOL shouldHide = self.duoPagedMode || self.usesInlineSwiftUIFeedBar || ![ReaderAppearance storyHeaderShowsNativeFeedBar];
+    if (shouldHide) {
+        self.feedTitleGradient.hidden = YES;
+    } else if (![self.feedTitleGradient isKindOfClass:[StoryBandFeedBarView class]] ||
+               !((StoryBandFeedBarView *)self.feedTitleGradient).isOnScrollMode) {
+        self.feedTitleGradient.hidden = NO;
+    }
 }
 
-// StoryDetailObjCViewController.m: redraws the sticky feed bar live when Style changes affect Standard, Band, Sticky, or Date.
+// StoryDetailObjCViewController.m: measures #NB-header-container in the loaded WebView so On scroll
+// curtain-reveal and Top-bar story titles stay locked pixel-for-pixel to the real header height.
+- (void)measureStoryHeaderHeight {
+    if (!self.webView || self.duoPagedMode) return;
+    __weak typeof(self) weakSelf = self;
+    [self.webView evaluateJavaScript:@"(function(){ var el = document.getElementById('NB-header-container'); return el ? el.getBoundingClientRect().height : 0; })()"
+                   completionHandler:^(id result, NSError *error) {
+        if (!weakSelf) return;
+        CGFloat height = [result isKindOfClass:[NSNumber class]] ? [result doubleValue] : 0;
+        if (height > 0) {
+            weakSelf.measuredHeaderHeight = height;
+            [weakSelf updateFeedTitleGradientPosition];
+        }
+    }];
+}
+
+// StoryDetailObjCViewController.m: redraws the sticky feed bar live when Style or Feed bar choices change.
 - (void)readerAppearanceDidChange:(NSNotification *)notification {
     if (![NSThread isMainThread]) {
         dispatch_async(dispatch_get_main_queue(), ^{
@@ -1449,11 +1479,14 @@
         ![changedKey isEqualToString:@"sd_header"] &&
         ![changedKey isEqualToString:@"sd_variant"] &&
         ![changedKey isEqualToString:@"sd_date"] &&
-        ![changedKey isEqualToString:@"sd_sticky"]) {
+        ![ReaderAppearance.feedBarPreferenceKeys containsObject:changedKey]) {
         return;
     }
     if (self.activeStory && self.webView) {
         [self drawFeedGradient];
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [self measureStoryHeaderHeight];
+        });
     } else {
         [self updateFeedTitleGradientForHeaderLayout];
         [self updateFeedTitleGradientPosition];
@@ -1528,6 +1561,21 @@
     BOOL pinsFeedHeader = pagesVC.usesVerticalReaderToolbar ||
         (appDelegate.detailViewController.isPhone && !self.isPhoneOrCompact);
 
+    // Update 1:1 physical curtain-reveal and Top-bar story title state before positioning.
+    CGFloat contentInsetTop = self.webView.scrollView.contentInset.top;
+    CGFloat contentOffset = self.webView.scrollView.contentOffset.y;
+    CGFloat scrolledAmount = contentOffset + contentInsetTop;
+    if ([self.feedTitleGradient isKindOfClass:[StoryBandFeedBarView class]]) {
+        StoryBandFeedBarView *barView = (StoryBandFeedBarView *)self.feedTitleGradient;
+        [barView updateScrollRevealWithHeaderHeight:self.measuredHeaderHeight scrolledAmount:scrolledAmount];
+        CGFloat targetH = barView.currentBarHeight;
+        if (fabs(barView.frame.size.height - targetH) > 0.5) {
+            CGRect frame = barView.frame;
+            frame.size.height = targetH;
+            barView.frame = frame;
+        }
+    }
+
     // NewsBlurAppDelegate.m draws the gradient with translucent layers. Back a sticky gradient
     // with the theme color so article text cannot show through. StoryHeaderLayout.swift fills Band.
     if (![self.feedTitleGradient isKindOfClass:[StoryBandFeedBarView class]]) {
@@ -1536,8 +1584,8 @@
     [self updateReaderScrollIndicatorInsets:pinsFeedHeader];
 
     if (!stickyFeedHeader) {
-        // StoryDetailObjCViewController.m: when sd_sticky is off, keep the native feed bar locked to the
-        // top of the HTML document (-contentOffset.y) so Standard and Band scroll smoothly offscreen with the story.
+        // StoryDetailObjCViewController.m: when sd_bar is off, keep the native feed bar locked to the
+        // top of the HTML document (-contentOffset.y) so Standard scrolls smoothly offscreen with the story.
         CGFloat scale = self.webView.window.screen.scale ?: UIScreen.mainScreen.scale;
         CGFloat targetY = floor((-self.webView.scrollView.contentOffset.y) * scale) / scale;
         if (self.feedTitleGradient.frame.origin.y != targetY) {
@@ -1557,11 +1605,6 @@
         self.feedTitleGradient.frame = frame;
         return;
     }
-
-    // Get current scroll state
-    CGFloat contentInsetTop = self.webView.scrollView.contentInset.top;
-    CGFloat contentOffset = self.webView.scrollView.contentOffset.y;
-    CGFloat scrolledAmount = contentOffset + contentInsetTop;
 
     CGPoint webViewOriginInWindow = [self.webView convertPoint:CGPointZero toView:nil];
     BOOL isEdgeToEdge = webViewOriginInWindow.y < 1;
@@ -3799,6 +3842,7 @@
             [self.webView.scrollView setContentOffset:CGPointZero animated:NO];
         }
         [self changeWebViewWidth];
+        [self measureStoryHeaderHeight];
         [self notifyInlineHeightDidChange];
     }
 }
@@ -5001,10 +5045,12 @@
                             appDelegate.storiesCollection.isReadView) ?
                             @"NB-river" : @"NB-non-river";
 
-    NSString *widthClassKey = [NSString stringWithFormat:@"%@|%@|%@|%ld",
+    NSString *inlineBarClass = [self usesInlineSwiftUIFeedBar] ? @"NB-inline-sticky-bar" : @"";
+    NSString *widthClassKey = [NSString stringWithFormat:@"%@|%@|%@|%@|%ld",
                                baseWidthClass,
                                alternateViewClass,
                                riverClass,
+                               inlineBarClass,
                                (long)contentWidth];
     if ([widthClassKey isEqualToString:self.lastWidthClassKey]) {
         return;
@@ -5014,7 +5060,7 @@
     // StoryDetailObjCViewController.m refreshes lead image state whenever body layout classes are rewritten.
     NSString *jsString = [[NSString alloc] initWithFormat:
                           @"var w = %li;"
-                          "if (document.body) { document.body.className = '%@ %@ %@ %@ NB-width-' + w; }"
+                          "if (document.body) { document.body.className = '%@ %@ %@ %@ %@ NB-width-' + w; }"
                           "if (typeof newsblurMarkLeadImage === 'function') { newsblurMarkLeadImage(); }"
                           "var viewport = document.getElementById('viewport');"
                           "if (viewport) { viewport.setAttribute('content', 'width=%li, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no'); }",
@@ -5023,9 +5069,11 @@
                           alternateViewClass,
                           riverClass,
                           [ReaderAppearance storyBodyClasses],
+                          inlineBarClass,
                           (long)contentWidth];
     __weak typeof(self) weakSelf = self;
     [self.webView evaluateJavaScript:jsString completionHandler:^(id result, NSError *error) {
+        [weakSelf measureStoryHeaderHeight];
         [weakSelf notifyInlineHeightDidChange];
     }];
 }
@@ -5041,6 +5089,7 @@
     __weak typeof(self) weakSelf = self;
     [self.webView evaluateJavaScript:jsString completionHandler:^(id result, NSError *error) {
         [weakSelf refreshClusterStories];
+        [weakSelf measureStoryHeaderHeight];
         [weakSelf notifyInlineHeightDidChange];
     }];
 }

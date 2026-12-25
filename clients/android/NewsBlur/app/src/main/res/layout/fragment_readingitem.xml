@@ -12,43 +12,62 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent">
 
-        <com.newsblur.view.StoryBylineLayout
+        <LinearLayout
             android:id="@+id/row_item_feed_header"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:gravity="center_vertical"
             android:minHeight="6dp"
+            android:orientation="horizontal"
             android:paddingStart="16dp"
             android:paddingTop="4dp"
+            android:paddingEnd="16dp"
             android:paddingBottom="4dp">
 
             <com.google.android.material.imageview.ShapeableImageView
                 android:id="@+id/reading_feed_icon"
-                android:layout_width="17dp"
-                android:layout_height="17dp"
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:layout_marginEnd="7dp"
                 android:contentDescription="@string/description_row_folder_icon"
                 app:shapeAppearanceOverlay="@style/smallRoundImageShapeAppearance" />
 
             <TextView
                 android:id="@+id/reading_feed_title"
-                android:textDirection="firstStrong"
-                android:textAlignment="viewStart"
-                android:layout_width="match_parent"
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
-                android:lines="1"
+                android:maxLines="1"
+                android:textAlignment="viewStart"
+                android:textDirection="firstStrong"
                 android:textSize="12sp"
                 android:textStyle="bold" />
 
-            <!-- The story's date at the end of the site bar (the Band header layout, ReadingStoryHeader.kt). -->
+            <TextView
+                android:id="@+id/reading_feed_story_title"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textAlignment="viewStart"
+                android:textDirection="firstStrong"
+                android:textSize="12sp"
+                android:visibility="gone" />
+
+            <!-- The story's date at the end of the Feed bar (ReadingStoryHeader.kt). -->
             <TextView
                 android:id="@+id/reading_feed_date"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:alpha="0.9"
+                android:layout_marginStart="10dp"
+                android:ellipsize="end"
+                android:maxLines="1"
                 android:textSize="12sp"
                 android:visibility="gone" />
 
-        </com.newsblur.view.StoryBylineLayout>
+        </LinearLayout>
 
         <com.newsblur.view.ReadingScrollView
             android:id="@+id/reading_scrollview"

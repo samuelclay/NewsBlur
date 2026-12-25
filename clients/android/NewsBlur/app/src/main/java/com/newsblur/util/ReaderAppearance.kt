@@ -298,8 +298,22 @@ class ReaderAppearance(
     /** The reader's choice for a setting, with active per-feed/folder Baseline-Delta Override Resolution. */
     fun value(key: String): String {
         val globalVal = globalValue(key)
-        val area = overridableAreaForKey(key) ?: return globalVal
-        val override = styleOverride(area) ?: return globalVal
+        val area = overridableAreaForKey(key)
+        if (area == null) {
+            return if (key == "sd_bar" && globalVal == "scroll" && globalStyle(ReaderAppearanceArea.DETAIL).name == "standard") {
+                "top"
+            } else {
+                globalVal
+            }
+        }
+        val override = styleOverride(area)
+        if (override == null) {
+            return if (key == "sd_bar" && globalVal == "scroll" && globalStyle(ReaderAppearanceArea.DETAIL).name == "standard") {
+                "top"
+            } else {
+                globalVal
+            }
+        }
         if (key == styleKey(area)) return override.style.name
         if (key == variantKey(area)) return override.variant.id
         val overrideBaseline = styleBaseline(area, override.style, override.variant)
@@ -312,12 +326,18 @@ class ReaderAppearance(
         if (STRUCTURAL_KEYS[area]?.contains(key) == true) {
             return overrideBaseline[key] ?: globalVal
         }
-        val globalBaseline = styleBaseline(area, globalStyle(area), globalVariant(area))
-        return if (globalVal == globalBaseline[key] && !isPinnedCustomizeKey(key, area)) {
-            overrideBaseline[key] ?: globalVal
-        } else {
-            globalVal
+        if (area == ReaderAppearanceArea.DETAIL && key in FEED_BAR_KEYS && !isPinnedCustomizeKey(key, area)) {
+            val resolvedBar = overrideBaseline[key] ?: globalVal
+            return if (key == "sd_bar" && resolvedBar == "scroll" && override.style.name == "standard") "top" else resolvedBar
         }
+        val globalBaseline = styleBaseline(area, globalStyle(area), globalVariant(area))
+        val resolved =
+            if (globalVal == globalBaseline[key] && !isPinnedCustomizeKey(key, area)) {
+                overrideBaseline[key] ?: globalVal
+            } else {
+                globalVal
+            }
+        return if (key == "sd_bar" && resolved == "scroll" && override.style.name == "standard") "top" else resolved
     }
 
     /** The global (un-overridden) setting value from SharedPreferences. */
@@ -432,6 +452,12 @@ class ReaderAppearance(
             "sd_tsize" -> LEGACY_STORY_TITLES[prefs.getString("sd_title", null)]?.first
             "sd_tweight" -> LEGACY_STORY_TITLES[prefs.getString("sd_title", null)]?.second
             "sd_tint" -> unsetStyleDefault(ReaderAppearanceArea.DETAIL, key)
+            "sd_bar", "sd_bar_color", "sd_bar_size", "sd_bar_icon", "sd_bar_site", "sd_bar_title", "sd_bar_date" ->
+                if (key == "sd_bar" && prefs.getString("sd_sticky", null) == "off") {
+                    "off"
+                } else {
+                    unsetStyleDefault(ReaderAppearanceArea.DETAIL, key)
+                }
             "fl_foldericons" -> unsetStyleDefault(ReaderAppearanceArea.FEEDS, key)
             "st_site" -> unsetStyleDefault(ReaderAppearanceArea.TITLES, key)
             "sg_site" -> unsetStyleDefault(ReaderAppearanceArea.GRID, key)
@@ -482,6 +508,14 @@ class ReaderAppearance(
             return
         }
         write(key, newValue)
+        if (key == "sd_bar") {
+            write("sd_sticky", if (newValue == "off") "off" else "on")
+        } else if (key == "sd_sticky") {
+            val base = styleBaseline(ReaderAppearanceArea.DETAIL, currentStyle(ReaderAppearanceArea.DETAIL), currentVariant(ReaderAppearanceArea.DETAIL))
+            val targetBar = if (newValue == "off") "off" else (base["sd_bar"] ?: "top")
+            write("sd_bar", targetBar)
+            recordPinnedCustomizeKey("sd_bar", ReaderAppearanceArea.DETAIL)
+        }
         val overridableArea = overridableAreaForKey(key)
         if (overridableArea != null && key != styleKey(overridableArea) && key != variantKey(overridableArea)) {
             recordPinnedCustomizeKey(key, overridableArea)
@@ -847,6 +881,24 @@ class ReaderAppearance(
         savePinnedCustomizeKeys(updated)
     }
 
+    private fun unpinCustomizeKeys(
+        keys: Set<String>,
+        area: ReaderAppearanceArea,
+    ) {
+        val current = pinnedCustomizeKeysMap()
+        val areaKey = area.name.lowercase()
+        val existing = current[areaKey] ?: return
+        val remaining = existing - keys
+        if (remaining.size == existing.size) return
+        val updated = current.toMutableMap()
+        if (remaining.isEmpty()) {
+            updated.remove(areaKey)
+        } else {
+            updated[areaKey] = remaining
+        }
+        savePinnedCustomizeKeys(updated)
+    }
+
     private fun savePinnedCustomizeKeys(map: Map<String, Set<String>>) {
         val root = JsonObject()
         map.forEach { (areaKey, keys) ->
@@ -943,6 +995,10 @@ class ReaderAppearance(
         clearPinnedCustomizeKeys(area)
         val baseline = styleBaseline(area, style, variant)
         baseline.forEach { (k, v) -> write(k, v) }
+        if (area == ReaderAppearanceArea.DETAIL) {
+            val barVal = baseline["sd_bar"] ?: "top"
+            write("sd_sticky", if (barVal == "off") "off" else "on")
+        }
     }
 
     /** The active Style for [area] (override if active for this feed/folder, else global). Always non-null. */
@@ -1003,11 +1059,21 @@ class ReaderAppearance(
         val (style, variant) = resolveStyleAndVariant(area, name, variantId)
         val feedId = activeScope?.feedId
         if (area != ReaderAppearanceArea.FEEDS && feedId != null) {
+            if (area == ReaderAppearanceArea.DETAIL) {
+                unpinCustomizeKeys(FEED_BAR_KEYS, ReaderAppearanceArea.DETAIL)
+            }
             val gStyle = globalStyle(area)
             val gVariant = globalVariant(area)
             if (style.name == gStyle.name && variant.id == gVariant.id) {
+                if (area == ReaderAppearanceArea.DETAIL) {
+                    val gBase = styleBaseline(ReaderAppearanceArea.DETAIL, gStyle, gVariant)
+                    FEED_BAR_KEYS.forEach { k -> gBase[k]?.let { write(k, it) } }
+                    write("sd_sticky", if (gBase["sd_bar"] == "off") "off" else "on")
+                }
                 if (hasStyleOverride(area, feedId)) {
                     clearStyleOverrideForActiveFeed(area)
+                } else {
+                    notifyChanged(null)
                 }
             } else {
                 writeStyleOverride(feedId, area, style.name, variant.id)
@@ -1039,11 +1105,21 @@ class ReaderAppearance(
         val target = style.variants.firstOrNull { it.id == variantId } ?: style.variants.first()
         val feedId = activeScope?.feedId
         if (area != ReaderAppearanceArea.FEEDS && feedId != null) {
+            if (area == ReaderAppearanceArea.DETAIL) {
+                unpinCustomizeKeys(FEED_BAR_KEYS, ReaderAppearanceArea.DETAIL)
+            }
             val gStyle = globalStyle(area)
             val gVariant = globalVariant(area)
             if (style.name == gStyle.name && target.id == gVariant.id) {
+                if (area == ReaderAppearanceArea.DETAIL) {
+                    val gBase = styleBaseline(ReaderAppearanceArea.DETAIL, gStyle, gVariant)
+                    FEED_BAR_KEYS.forEach { k -> gBase[k]?.let { write(k, it) } }
+                    write("sd_sticky", if (gBase["sd_bar"] == "off") "off" else "on")
+                }
                 if (hasStyleOverride(area, feedId)) {
                     clearStyleOverrideForActiveFeed(area)
+                } else {
+                    notifyChanged(null)
                 }
             } else {
                 writeStyleOverride(feedId, area, style.name, target.id)
@@ -1063,7 +1139,12 @@ class ReaderAppearance(
             val prevExpected = prevBase[key]
             val nextExpected = nextBase[key]
             if (prevExpected != nextExpected && (globalValue(key) == prevExpected || key in target.values || key in prev.values)) {
-                if (nextExpected != null) write(key, nextExpected)
+                if (nextExpected != null) {
+                    write(key, nextExpected)
+                    if (area == ReaderAppearanceArea.DETAIL && key == "sd_bar") {
+                        write("sd_sticky", if (nextExpected == "off") "off" else "on")
+                    }
+                }
             }
         }
         notifyChanged(null)
@@ -1084,11 +1165,26 @@ class ReaderAppearance(
         } else {
             gBaseline.forEach { (k, v) -> write(k, v) }
         }
+        if (area == ReaderAppearanceArea.DETAIL) {
+            write("sd_sticky", if (gBaseline["sd_bar"] == "off") "off" else "on")
+        }
         notifyChanged(null)
     }
 
-    /** Whether Standard (including Standard: Band) pins the feed title bar above the story while scrolling (`sd_sticky`). */
-    val isFeedBarSticky: Boolean get() = isOn("sd_sticky")
+    /** Feed bar settings across all 17 Story Detail styles. */
+    val feedBarMode: String get() = value("sd_bar")
+    val feedBarColor: String get() = value("sd_bar_color")
+    val feedBarSize: String get() = value("sd_bar_size")
+    val feedBarShowsIcon: Boolean get() = isOn("sd_bar_icon")
+    val feedBarShowsSite: Boolean get() = isOn("sd_bar_site")
+    val feedBarShowsTitle: Boolean get() = isOn("sd_bar_title")
+    val feedBarShowsDate: Boolean get() = isOn("sd_bar_date")
+
+    /** Whether the story Feed bar pins while scrolling (`sd_bar != "off"`). */
+    val isFeedBarSticky: Boolean get() = feedBarMode != "off"
+
+    /** Whether any Feed bar is rendered (`Top` / `On scroll` on any style, or `Off` non-sticky on Standard). */
+    val showsFeedBar: Boolean get() = isFeedBarSticky || !storyHeaderDrawsSite
 
     /**
      * Streamlined Customize groups for [area]: one Show chip row + evenly-weighted spectrum tracks
@@ -1307,14 +1403,12 @@ class ReaderAppearance(
             }
 
             ReaderAppearanceArea.DETAIL -> {
-                val showChips = buildList {
-                    add(option("sd_date", R.string.reader_style_date))
-                    add(option("sd_author", R.string.reader_style_author))
-                    add(option("sd_lede", R.string.reader_style_larger_lede))
-                    if (!storyHeaderDrawsSite) {
-                        add(option("sd_sticky", R.string.reader_style_sticky_bar))
-                    }
-                }
+                val showChips =
+                    listOf(
+                        option("sd_date", R.string.reader_style_date),
+                        option("sd_author", R.string.reader_style_author),
+                        option("sd_lede", R.string.reader_style_larger_lede),
+                    )
                 val customizeRows =
                     listOf(
                         ReaderAppearanceSetting("sd_show", R.string.reader_style_show, showChips, isShowRow = true),
@@ -1343,6 +1437,56 @@ class ReaderAppearance(
                         ),
                         ReaderAppearanceSetting(READING_FONT, R.string.menu_font, readingFontOptions),
                     )
+                val barMode = feedBarMode
+                val isStandardHeader = !storyHeaderDrawsSite
+                val showBarDetails = barMode != "off" || isStandardHeader
+                val stickyOptions =
+                    buildList {
+                        add(ReaderAppearanceOption("off", R.string.reader_style_off, isHide = true))
+                        if (!isStandardHeader) {
+                            add(option("scroll", R.string.reader_style_on_scroll))
+                        }
+                        add(option("top", R.string.reader_style_top))
+                    }
+                val feedBarRows =
+                    buildList {
+                        add(spectrum("sd_bar", R.string.reader_style_sticky, stickyOptions))
+                        if (showBarDetails) {
+                            add(
+                                spectrum(
+                                    "sd_bar_color",
+                                    R.string.reader_style_color,
+                                    listOf(
+                                        option("soft", R.string.reader_style_preset_soft),
+                                        option("medium", R.string.reader_style_medium),
+                                        option("rich", R.string.reader_style_rich),
+                                        option("dark", R.string.reader_style_dark),
+                                    ),
+                                ),
+                            )
+                            add(
+                                spectrum(
+                                    "sd_bar_size",
+                                    R.string.reader_style_height,
+                                    listOf(
+                                        option("slim", R.string.reader_style_slim),
+                                        option("regular", R.string.reader_style_regular),
+                                        option("tall", R.string.reader_style_tall),
+                                    ),
+                                ),
+                            )
+                            val barShowChips =
+                                buildList {
+                                    add(option("sd_bar_icon", R.string.reader_style_site_icon))
+                                    add(option("sd_bar_site", R.string.reader_style_site_name))
+                                    if (barMode != "off") {
+                                        add(option("sd_bar_title", R.string.reader_style_story_title))
+                                    }
+                                    add(option("sd_bar_date", R.string.reader_style_date))
+                                }
+                            add(ReaderAppearanceSetting("sd_bar_show", R.string.reader_style_show, barShowChips, isShowRow = true))
+                        }
+                    }
                 val actionRows = buildList {
                     if (hasStoryActions) {
                         add(
@@ -1400,6 +1544,7 @@ class ReaderAppearance(
                 }
                 listOf(
                     ReaderAppearanceGroup(R.string.reader_style_customize, customizeRows),
+                    ReaderAppearanceGroup(R.string.reader_style_group_feed_bar, feedBarRows),
                     ReaderAppearanceGroup(R.string.reader_style_group_actions, actionRows),
                 )
             }
@@ -1415,11 +1560,16 @@ class ReaderAppearance(
     }
 
     /** Classes for the story page's body, one per choice, named as the web names them (NB-sd-tsize-m, NB-sd-variant-band, NB-sd-spacing-airy). */
-    fun storyBodyClasses(): String =
-        DEFAULTS.keys
-            .filter { it.startsWith(ReaderAppearanceArea.DETAIL.prefix) }
-            .sorted()
-            .joinToString(" ") { "NB-" + it.replace('_', '-') + "-" + value(it) }
+    fun storyBodyClasses(): String {
+        val classes =
+            DEFAULTS.keys
+                .filter { it.startsWith(ReaderAppearanceArea.DETAIL.prefix) && it != "sd_sticky" }
+                .sorted()
+                .map { "NB-" + it.replace('_', '-') + "-" + value(it) }
+                .toMutableList()
+        classes.add(if (isFeedBarSticky) "NB-sd-sticky-on" else "NB-sd-sticky-off")
+        return classes.joinToString(" ")
+    }
 
     fun interface Listener {
         /** [key] is the changed setting, or null when a style/variant/reset/scope changed several at once. */
@@ -1475,6 +1625,9 @@ class ReaderAppearance(
         fun notifyViewSettingsSynced() {
             notifyChanged(null)
         }
+
+        val FEED_BAR_KEYS: Set<String> =
+            setOf("sd_bar", "sd_bar_color", "sd_bar_size", "sd_bar_icon", "sd_bar_site", "sd_bar_title", "sd_bar_date")
 
         // User-scoped settings never controlled by a Style preset or per-feed style override.
         private val PRESET_EXCLUDED_KEYS =
@@ -1676,6 +1829,8 @@ class ReaderAppearance(
                 "st_image" to "tall", "st_bar" to "inset", "st_read" to "dim",
                 // Story detail
                 "sd_header" to "standard", "sd_variant" to "default", "sd_spacing" to "comfortable", "sd_tint" to "none",
+                "sd_bar" to "top", "sd_bar_color" to "rich", "sd_bar_size" to "slim",
+                "sd_bar_icon" to "on", "sd_bar_site" to "on", "sd_bar_title" to "off", "sd_bar_date" to "off",
                 "sd_sticky" to "on", "sd_meta" to "inline", "sd_date" to "on", "sd_author" to "on",
                 "sd_showtags" to "on", "sd_tags" to "pill", "sd_tagsat" to "line",
                 "sd_actions" to "soft", "sd_actionsize" to "small", "sd_actionrest" to "faded",
@@ -2325,12 +2480,16 @@ class ReaderAppearance(
                 ReaderAppearancePreset(
                     "standard",
                     R.string.reader_style_preset_standard,
-                    mapOf("sd_header" to "standard", "sd_spacing" to "comfortable", "sd_tint" to "none"),
+                    mapOf(
+                        "sd_header" to "standard", "sd_spacing" to "comfortable", "sd_tint" to "none",
+                        "sd_bar" to "top", "sd_bar_color" to "rich", "sd_bar_size" to "slim",
+                        "sd_bar_icon" to "on", "sd_bar_site" to "on", "sd_bar_title" to "off", "sd_bar_date" to "off",
+                    ),
                     family = "newsblur",
                     variants =
                         listOf(
-                            v("default", "Classic strip"),
-                            v("band", "Band", mapOf("sd_tsize" to "l", "sd_meta" to "author")),
+                            v("default", "Classic gradient", mapOf("sd_tsize" to "m", "sd_meta" to "inline", "sd_bar_size" to "slim", "sd_bar_date" to "off")),
+                            v("band", "Flat band", mapOf("sd_tsize" to "l", "sd_meta" to "author", "sd_bar_size" to "tall", "sd_bar_date" to "on")),
                         ),
                 ),
                 ReaderAppearancePreset(
@@ -2339,12 +2498,21 @@ class ReaderAppearance(
                     mapOf(
                         "sd_header" to "reader", "sd_tsize" to "xl", "sd_tweight" to "bold",
                         "sd_meta" to "author", "sd_tags" to "hash", "sd_spacing" to "comfortable", "sd_tint" to "none",
+                        "sd_bar" to "scroll", "sd_bar_color" to "soft", "sd_bar_size" to "regular",
+                        "sd_bar_icon" to "on", "sd_bar_site" to "on", "sd_bar_title" to "on", "sd_bar_date" to "off",
                     ),
                     family = "plain",
                     variants =
                         listOf(
-                            v("default", "Clean hairline"),
-                            v("ledger", "Ledger", mapOf("sd_tsize" to "s", "sd_msize" to "s", "sd_tags" to "hash", "sd_tagsat" to "inline")),
+                            v("default", "Clean hairline", mapOf("sd_bar" to "scroll", "sd_bar_size" to "regular", "sd_bar_title" to "on", "sd_bar_date" to "off")),
+                            v(
+                                "ledger",
+                                "Ledger",
+                                mapOf(
+                                    "sd_tsize" to "s", "sd_msize" to "s", "sd_tags" to "hash", "sd_tagsat" to "inline",
+                                    "sd_bar" to "top", "sd_bar_size" to "slim", "sd_bar_title" to "off", "sd_bar_date" to "on",
+                                ),
+                            ),
                         ),
                 ),
                 ReaderAppearancePreset(
@@ -2353,6 +2521,8 @@ class ReaderAppearance(
                     mapOf(
                         "sd_header" to "byline", "sd_tsize" to "l", "sd_tweight" to "bold",
                         "sd_tags" to "outline", "sd_spacing" to "comfortable", "sd_tint" to "none",
+                        "sd_bar" to "scroll", "sd_bar_color" to "medium", "sd_bar_size" to "regular",
+                        "sd_bar_icon" to "on", "sd_bar_site" to "on", "sd_bar_title" to "on", "sd_bar_date" to "off",
                     ),
                     family = "plain",
                     variants =
@@ -2368,6 +2538,8 @@ class ReaderAppearance(
                         "sd_header" to "quiet", "sd_tsize" to "xl", "sd_tweight" to "regular",
                         "sd_tcolor" to "dark", "sd_msize" to "s", "sd_mcolor" to "lighter",
                         "sd_showtags" to "off", "sd_spacing" to "comfortable", "sd_tint" to "none",
+                        "sd_bar" to "scroll", "sd_bar_color" to "soft", "sd_bar_size" to "regular",
+                        "sd_bar_icon" to "on", "sd_bar_site" to "on", "sd_bar_title" to "on", "sd_bar_date" to "off",
                     ),
                     family = "plain",
                     variants = listOf(v("default", "Centered serif"), v("left-aligned", "Left aligned")),
@@ -2378,6 +2550,8 @@ class ReaderAppearance(
                     mapOf(
                         "sd_header" to "terminal", "sd_tweight" to "medium", "sd_msize" to "s",
                         "sd_tags" to "hash", "sd_spacing" to "comfortable", "sd_tint" to "dark",
+                        "sd_bar" to "top", "sd_bar_color" to "dark", "sd_bar_size" to "slim",
+                        "sd_bar_icon" to "on", "sd_bar_site" to "on", "sd_bar_title" to "on", "sd_bar_date" to "on",
                     ),
                     family = "plain",
                     variants = listOf(v("default", "Dashed rule"), v("boxed", "Boxed")),
@@ -2388,6 +2562,8 @@ class ReaderAppearance(
                     mapOf(
                         "sd_header" to "gazette", "sd_tsize" to "xl", "sd_tweight" to "bold",
                         "sd_meta" to "caps", "sd_tags" to "caps", "sd_spacing" to "comfortable", "sd_tint" to "none",
+                        "sd_bar" to "scroll", "sd_bar_color" to "soft", "sd_bar_size" to "regular",
+                        "sd_bar_icon" to "on", "sd_bar_site" to "on", "sd_bar_title" to "on", "sd_bar_date" to "on",
                     ),
                     family = "print",
                     variants = listOf(v("default", "Double rule"), v("single-rule", "Single rule")),
@@ -2398,6 +2574,8 @@ class ReaderAppearance(
                     mapOf(
                         "sd_header" to "section", "sd_tsize" to "l", "sd_tweight" to "bold",
                         "sd_tags" to "link", "sd_spacing" to "comfortable", "sd_tint" to "none",
+                        "sd_bar" to "top", "sd_bar_color" to "medium", "sd_bar_size" to "regular",
+                        "sd_bar_icon" to "on", "sd_bar_site" to "on", "sd_bar_title" to "on", "sd_bar_date" to "off",
                     ),
                     family = "print",
                     variants = listOf(v("default", "Tag square"), v("pill", "Pill kicker")),
@@ -2408,6 +2586,8 @@ class ReaderAppearance(
                     mapOf(
                         "sd_header" to "margin", "sd_tsize" to "l", "sd_tweight" to "bold",
                         "sd_msize" to "s", "sd_tags" to "caps", "sd_spacing" to "comfortable", "sd_tint" to "none",
+                        "sd_bar" to "scroll", "sd_bar_color" to "soft", "sd_bar_size" to "regular",
+                        "sd_bar_icon" to "on", "sd_bar_site" to "on", "sd_bar_title" to "on", "sd_bar_date" to "on",
                     ),
                     family = "print",
                     variants = listOf(v("default", "Ruled"), v("no-rule", "No rule")),
@@ -2418,6 +2598,8 @@ class ReaderAppearance(
                     mapOf(
                         "sd_header" to "dateline", "sd_tsize" to "l", "sd_tweight" to "bold",
                         "sd_tags" to "hash", "sd_spacing" to "comfortable", "sd_tint" to "none",
+                        "sd_bar" to "top", "sd_bar_color" to "soft", "sd_bar_size" to "regular",
+                        "sd_bar_icon" to "on", "sd_bar_site" to "on", "sd_bar_title" to "off", "sd_bar_date" to "on",
                     ),
                     family = "print",
                     variants = listOf(v("default", "Outlined leaf"), v("filled-leaf", "Filled leaf")),
@@ -2428,6 +2610,8 @@ class ReaderAppearance(
                     mapOf(
                         "sd_header" to "dossier", "sd_tsize" to "l", "sd_tweight" to "bold",
                         "sd_msize" to "s", "sd_tags" to "caps", "sd_spacing" to "comfortable", "sd_tint" to "none",
+                        "sd_bar" to "scroll", "sd_bar_color" to "soft", "sd_bar_size" to "slim",
+                        "sd_bar_icon" to "on", "sd_bar_site" to "on", "sd_bar_title" to "on", "sd_bar_date" to "on",
                     ),
                     family = "print",
                     variants = listOf(v("default", "Spec bar"), v("grid-2x2", "2x2 grid")),
@@ -2435,7 +2619,11 @@ class ReaderAppearance(
                 ReaderAppearancePreset(
                     "tinted",
                     R.string.reader_style_header_tinted,
-                    mapOf("sd_header" to "tinted", "sd_tsize" to "l", "sd_tags" to "outline", "sd_spacing" to "comfortable", "sd_tint" to "light"),
+                    mapOf(
+                        "sd_header" to "tinted", "sd_tsize" to "l", "sd_tags" to "outline", "sd_spacing" to "comfortable", "sd_tint" to "light",
+                        "sd_bar" to "top", "sd_bar_color" to "soft", "sd_bar_size" to "regular",
+                        "sd_bar_icon" to "on", "sd_bar_site" to "on", "sd_bar_title" to "on", "sd_bar_date" to "off",
+                    ),
                     family = "color",
                     variants = listOf(v("default", "Thin top bar"), v("strong-bar", "Bold top bar")),
                 ),
@@ -2445,6 +2633,8 @@ class ReaderAppearance(
                     mapOf(
                         "sd_header" to "poster", "sd_tsize" to "l", "sd_tweight" to "bold",
                         "sd_meta" to "author", "sd_spacing" to "comfortable", "sd_tint" to "dark",
+                        "sd_bar" to "scroll", "sd_bar_color" to "dark", "sd_bar_size" to "tall",
+                        "sd_bar_icon" to "on", "sd_bar_site" to "on", "sd_bar_title" to "on", "sd_bar_date" to "off",
                     ),
                     family = "color",
                     variants = listOf(v("default", "Site gradient"), v("night", "Night", mapOf("sd_tags" to "outline"))),
@@ -2455,6 +2645,8 @@ class ReaderAppearance(
                     mapOf(
                         "sd_header" to "spine", "sd_tsize" to "l", "sd_tweight" to "bold",
                         "sd_tags" to "outline", "sd_spacing" to "comfortable", "sd_tint" to "light",
+                        "sd_bar" to "top", "sd_bar_color" to "soft", "sd_bar_size" to "regular",
+                        "sd_bar_icon" to "on", "sd_bar_site" to "on", "sd_bar_title" to "on", "sd_bar_date" to "off",
                     ),
                     family = "color",
                     variants = listOf(v("default", "Full edge bar"), v("inset", "Inset bar")),
@@ -2465,6 +2657,8 @@ class ReaderAppearance(
                     mapOf(
                         "sd_header" to "cover", "sd_tsize" to "l", "sd_tweight" to "bold",
                         "sd_meta" to "author", "sd_spacing" to "comfortable", "sd_tint" to "none",
+                        "sd_bar" to "scroll", "sd_bar_color" to "dark", "sd_bar_size" to "tall",
+                        "sd_bar_icon" to "on", "sd_bar_site" to "on", "sd_bar_title" to "on", "sd_bar_date" to "off",
                     ),
                     family = "picture",
                     variants = listOf(v("default", "Cinema hero"), v("tall", "Tall hero")),
@@ -2472,7 +2666,11 @@ class ReaderAppearance(
                 ReaderAppearancePreset(
                     "card",
                     R.string.reader_style_header_card,
-                    mapOf("sd_header" to "card", "sd_spacing" to "comfortable", "sd_tint" to "none"),
+                    mapOf(
+                        "sd_header" to "card", "sd_spacing" to "comfortable", "sd_tint" to "none",
+                        "sd_bar" to "top", "sd_bar_color" to "medium", "sd_bar_size" to "regular",
+                        "sd_bar_icon" to "on", "sd_bar_site" to "on", "sd_bar_title" to "on", "sd_bar_date" to "off",
+                    ),
                     family = "picture",
                     variants = listOf(v("default", "Square thumb"), v("wide-thumb", "Wide thumb")),
                 ),
@@ -2482,6 +2680,8 @@ class ReaderAppearance(
                     mapOf(
                         "sd_header" to "splithero", "sd_tsize" to "xl", "sd_tweight" to "bold",
                         "sd_meta" to "author", "sd_tags" to "caps", "sd_spacing" to "comfortable", "sd_tint" to "none",
+                        "sd_bar" to "scroll", "sd_bar_color" to "medium", "sd_bar_size" to "regular",
+                        "sd_bar_icon" to "on", "sd_bar_site" to "on", "sd_bar_title" to "on", "sd_bar_date" to "on",
                     ),
                     family = "picture",
                     variants = listOf(v("default", "Photo right"), v("photo-left", "Photo left")),
@@ -2492,6 +2692,8 @@ class ReaderAppearance(
                     mapOf(
                         "sd_header" to "overlap", "sd_tsize" to "xl", "sd_tweight" to "bold",
                         "sd_meta" to "author", "sd_tags" to "pill", "sd_spacing" to "comfortable", "sd_tint" to "none",
+                        "sd_bar" to "scroll", "sd_bar_color" to "rich", "sd_bar_size" to "regular",
+                        "sd_bar_icon" to "on", "sd_bar_site" to "on", "sd_bar_title" to "on", "sd_bar_date" to "off",
                     ),
                     family = "picture",
                     variants = listOf(v("default", "Seam pill"), v("no-pill", "No pill", mapOf("sd_showtags" to "off"))),
@@ -2814,7 +3016,6 @@ class ReaderAppearance(
                                         option("sd_date", R.string.reader_style_date),
                                         option("sd_author", R.string.reader_style_author),
                                         option("sd_lede", R.string.reader_style_larger_lede),
-                                        option("sd_sticky", R.string.reader_style_sticky_bar),
                                     ),
                                     isShowRow = true,
                                 ),

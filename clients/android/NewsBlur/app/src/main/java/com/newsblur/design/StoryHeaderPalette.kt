@@ -23,6 +23,47 @@ object StoryHeaderPalette {
         val line: Int,
     )
 
+    enum class FeedBarBottomRule { NONE, HAIRLINE, THICK, DOUBLE, DASHED }
+
+    enum class FeedBarLeadingAccent { NONE, BAR_3DP, BAR_6DP, INSET_PILL }
+
+    enum class FeedBarDateStyle { PLAIN, UPPERCASE, OUTLINED_PILL, FILLED_PILL }
+
+    /**
+     * Resolved style-matched specification for the Story Detail Feed bar (`ReadingStoryHeader.kt`),
+     * centralized across all 4 Android themes (LIGHT, SEPIA, DARK, BLACK) with WCAG >= 4.5:1 contrast.
+     */
+    data class FeedBarSpec(
+        val backgroundColor: Int,
+        val gradientColors: IntArray?,
+        val isVerticalGradient: Boolean,
+        val siteInk: Int,
+        val titleInk: Int,
+        val textShadowColor: Int?,
+        val ruleColor: Int,
+        val siteAccentColor: Int,
+        val slimStripColor: Int,
+        val minHeightDp: Int,
+        val verticalPadDp: Int,
+        val iconSizeDp: Int,
+        val iconCornerFraction: Float,
+        val siteSizeSp: Float,
+        val titleSizeSp: Float,
+        val dateSizeSp: Float,
+        val uppercaseSite: Boolean,
+        val centered: Boolean,
+        val isMonospace: Boolean,
+        val isSerifSite: Boolean,
+        val isSerifTitle: Boolean,
+        val isItalicTitle: Boolean,
+        val titleSeparator: String,
+        val topAccentDp: Float,
+        val bottomRule: FeedBarBottomRule,
+        val leadingAccent: FeedBarLeadingAccent,
+        val dateStyle: FeedBarDateStyle,
+        val pillSiteBackground: Int?,
+    )
+
     class Colors(
         /** A hairline under or between parts of a header. */
         val rule: Int,
@@ -94,6 +135,257 @@ object StoryHeaderPalette {
             val ground = if (style == "pill") ColorUtils.compositeColors(fill, wash) else wash
             return TagTint(siteInk(site, ground), fill, ReaderTextStyle.fade(site, 0.40f))
         }
+
+        /**
+         * Resolves the Feed bar appearance across all 17 Story Detail styles, 4 intensities (soft/medium/rich/dark),
+         * 3 heights (slim/regular/tall), and all 4 Android themes (LIGHT, SEPIA, DARK, BLACK).
+         */
+        fun feedBarSpec(
+            layout: StoryHeaderLayout,
+            variant: String,
+            colorIntensity: String,
+            barSize: String,
+            site: Int,
+            fade: Int?,
+            border: Int?,
+            prefersBlackRichText: Boolean,
+        ): FeedBarSpec {
+            val isDarkTheme = ColorUtils.calculateContrast(Color.WHITE, paper) > ColorUtils.calculateContrast(Color.BLACK, paper)
+            val themeInk = if (isDarkTheme) 0xFFECEAE3.toInt() else 0xFF1B1A18.toInt()
+            val siteAccent = readable(site, paper, minimumContrast = 3.2)
+            val isClassicStandard = layout == StoryHeaderLayout.STANDARD && variant == "default"
+            val resolvedFade = fade ?: ColorUtils.blendARGB(site, Color.WHITE, 0.24f)
+
+            var bg = site
+            var gradient: IntArray? = null
+            var verticalGrad = isClassicStandard
+            var textShadow: Int? = null
+            val resolvedSiteInk: Int
+            val resolvedTitleInk: Int
+            val resolvedRule: Int
+
+            when (colorIntensity) {
+                "soft" -> {
+                    val wash = if (isDarkTheme) 0.20f else 0.14f
+                    bg = ColorUtils.blendARGB(paper, ColorUtils.compositeColors(site, paper), wash)
+                    resolvedSiteInk = siteInk(site, bg)
+                    resolvedTitleInk = readable(ColorUtils.blendARGB(bg, themeInk, 0.72f), bg, minimumContrast = 4.5)
+                    resolvedRule = ColorUtils.blendARGB(rule, siteAccent, 0.45f)
+                    if (isClassicStandard) {
+                        gradient = intArrayOf(ColorUtils.blendARGB(bg, Color.WHITE, 0.14f), bg)
+                    }
+                }
+                "medium" -> {
+                    val raw = ColorUtils.blendARGB(paper, ColorUtils.compositeColors(site, paper), if (isDarkTheme) 0.38f else 0.32f)
+                    if (isDarkTheme) {
+                        bg =
+                            ReaderTextStyle.blendForContrast(raw, Color.BLACK) {
+                                ColorUtils.calculateContrast(Color.WHITE, it) >= 6.5
+                            }
+                        resolvedSiteInk = 0xFFF5F4EF.toInt()
+                        resolvedTitleInk = ColorUtils.setAlphaComponent(resolvedSiteInk, 0xC8)
+                    } else {
+                        bg =
+                            ReaderTextStyle.blendForContrast(raw, Color.WHITE) {
+                                ColorUtils.calculateContrast(0xFF181715.toInt(), it) >= 8.0
+                            }
+                        resolvedSiteInk = 0xFF181715.toInt()
+                        resolvedTitleInk = ColorUtils.setAlphaComponent(resolvedSiteInk, 0xB8)
+                    }
+                    resolvedRule = ColorUtils.blendARGB(bg, siteAccent, 0.50f)
+                    if (isClassicStandard) {
+                        gradient = intArrayOf(ColorUtils.blendARGB(bg, Color.WHITE, 0.14f), bg)
+                    }
+                }
+                "dark" -> {
+                    if (layout == StoryHeaderLayout.NIGHT) {
+                        val grad = nightAmbientGradient(night, site)
+                        bg = night
+                        gradient = intArrayOf(night, grad[0])
+                        verticalGrad = false
+                    } else {
+                        val grad = darkTintGradient(site)
+                        bg = grad[0]
+                        gradient =
+                            if (isClassicStandard) {
+                                intArrayOf(ColorUtils.blendARGB(grad[0], Color.WHITE, 0.18f), grad[1])
+                            } else {
+                                grad
+                            }
+                    }
+                    resolvedSiteInk = Color.WHITE
+                    resolvedTitleInk = ColorUtils.setAlphaComponent(Color.WHITE, 0xC8)
+                    resolvedRule = ColorUtils.blendARGB(0x38FFFFFF, site, 0.45f)
+                }
+                else -> { // "rich"
+                    bg = site
+                    val ink = legibleBarInk(site, prefersBlackRichText)
+                    resolvedSiteInk = ink
+                    val muted = ColorUtils.blendARGB(site, ink, 0.88f)
+                    resolvedTitleInk =
+                        if (ColorUtils.calculateContrast(muted, site) >= 4.5) {
+                            ColorUtils.setAlphaComponent(ink, 0xD6)
+                        } else {
+                            ink
+                        }
+                    if (isClassicStandard) {
+                        gradient = intArrayOf(resolvedFade, site)
+                        verticalGrad = true
+                        resolvedRule = border ?: if (ink == Color.WHITE) 0x2E000000 else 0x29000000
+                        textShadow =
+                            if (ink == Color.WHITE) {
+                                border ?: 0x48000000
+                            } else {
+                                ColorUtils.setAlphaComponent(resolvedFade, 0x8C)
+                            }
+                    } else {
+                        resolvedRule = if (ink == Color.WHITE) 0x29000000 else 0x2E000000
+                    }
+                }
+            }
+
+            val (minHeightDp, padDp, baseSp, iconDp) =
+                when (barSize) {
+                    "slim" -> Quad(28, 4, 12f, 14)
+                    "tall" -> Quad(44, 11, 14f, 17)
+                    else -> Quad(36, 7, 13f, 16)
+                }
+
+            var iconCorner = 0.2f
+            var siteSp = baseSp
+            var titleSp = (baseSp - 0.5f).coerceAtLeast(11.5f)
+            var dateSp = (baseSp - 1.5f).coerceAtLeast(11f)
+            var uppercaseSite = false
+            var centered = false
+            var isMono = false
+            var isSerifSite = false
+            var isSerifTitle = false
+            var isItalicTitle = false
+            var separator = "·"
+            var topAccent = 0f
+            var bottomRule = if (colorIntensity == "rich" && !isClassicStandard) FeedBarBottomRule.NONE else FeedBarBottomRule.HAIRLINE
+            var leadingAccent = FeedBarLeadingAccent.NONE
+            var dateStyle = FeedBarDateStyle.PLAIN
+            var pillSiteBg: Int? = null
+
+            when (layout) {
+                StoryHeaderLayout.READER, StoryHeaderLayout.LEDGER -> {
+                    uppercaseSite = true
+                    siteSp = (baseSp - 1.5f).coerceAtLeast(11f)
+                }
+                StoryHeaderLayout.BYLINE -> iconCorner = 0.5f
+                StoryHeaderLayout.EMBLEM -> iconCorner = 0.28f
+                StoryHeaderLayout.QUIET -> {
+                    centered = variant != "left-aligned"
+                    isSerifTitle = true
+                    isItalicTitle = true
+                }
+                StoryHeaderLayout.TERMINAL -> {
+                    isMono = true
+                    siteSp = (baseSp - 0.5f).coerceAtLeast(11f)
+                    titleSp = (baseSp - 1f).coerceAtLeast(11f)
+                    dateSp = (baseSp - 1.5f).coerceAtLeast(10.5f)
+                    separator = "/"
+                    bottomRule = FeedBarBottomRule.DASHED
+                }
+                StoryHeaderLayout.GAZETTE -> {
+                    uppercaseSite = true
+                    siteSp = (baseSp - 1.5f).coerceAtLeast(11f)
+                    isSerifSite = true
+                    isSerifTitle = true
+                    dateStyle = FeedBarDateStyle.UPPERCASE
+                    bottomRule = if (variant == "single-rule") FeedBarBottomRule.THICK else FeedBarBottomRule.DOUBLE
+                }
+                StoryHeaderLayout.SECTION -> {
+                    uppercaseSite = true
+                    siteSp = (baseSp - 1.5f).coerceAtLeast(11f)
+                    if (variant == "pill") {
+                        pillSiteBg = ColorUtils.setAlphaComponent(resolvedSiteInk, 0x1E)
+                    }
+                }
+                StoryHeaderLayout.MARGIN -> {
+                    uppercaseSite = true
+                    siteSp = (baseSp - 1.5f).coerceAtLeast(11f)
+                    if (variant != "no-rule") leadingAccent = FeedBarLeadingAccent.BAR_3DP
+                }
+                StoryHeaderLayout.DATELINE -> {
+                    dateStyle = if (variant == "filled-leaf") FeedBarDateStyle.FILLED_PILL else FeedBarDateStyle.OUTLINED_PILL
+                }
+                StoryHeaderLayout.DOSSIER -> {
+                    uppercaseSite = true
+                    isMono = true
+                    siteSp = (baseSp - 2f).coerceAtLeast(10.5f)
+                    dateSp = (baseSp - 2f).coerceAtLeast(10.5f)
+                    separator = "|"
+                    bottomRule = FeedBarBottomRule.THICK
+                }
+                StoryHeaderLayout.TINTED -> {
+                    topAccent = if (variant == "strong-bar") 5f else 3f
+                }
+                StoryHeaderLayout.SPINE -> {
+                    leadingAccent = if (variant == "inset") FeedBarLeadingAccent.INSET_PILL else FeedBarLeadingAccent.BAR_6DP
+                }
+                StoryHeaderLayout.CARD, StoryHeaderLayout.OVERLAP -> iconCorner = 0.25f
+                StoryHeaderLayout.SPLITHERO -> {
+                    uppercaseSite = true
+                    siteSp = (baseSp - 1.5f).coerceAtLeast(11f)
+                    isSerifTitle = true
+                }
+                else -> Unit
+            }
+
+            val slimColor = if (colorIntensity == "soft" || colorIntensity == "medium") siteAccent else bg
+            return FeedBarSpec(
+                backgroundColor = bg,
+                gradientColors = gradient,
+                isVerticalGradient = verticalGrad,
+                siteInk = resolvedSiteInk,
+                titleInk = resolvedTitleInk,
+                textShadowColor = textShadow,
+                ruleColor = resolvedRule,
+                siteAccentColor = siteAccent,
+                slimStripColor = slimColor,
+                minHeightDp = minHeightDp,
+                verticalPadDp = padDp,
+                iconSizeDp = iconDp,
+                iconCornerFraction = iconCorner,
+                siteSizeSp = siteSp,
+                titleSizeSp = titleSp,
+                dateSizeSp = dateSp,
+                uppercaseSite = uppercaseSite,
+                centered = centered,
+                isMonospace = isMono,
+                isSerifSite = isSerifSite,
+                isSerifTitle = isSerifTitle,
+                isItalicTitle = isItalicTitle,
+                titleSeparator = separator,
+                topAccentDp = topAccent,
+                bottomRule = bottomRule,
+                leadingAccent = leadingAccent,
+                dateStyle = dateStyle,
+                pillSiteBackground = pillSiteBg,
+            )
+        }
+    }
+
+    private data class Quad(
+        val a: Int,
+        val b: Int,
+        val c: Float,
+        val d: Int,
+    )
+
+    /** Guaranteed WCAG >= 4.5:1 ink on a site-colored bar (fixes Dark/Black theme white-on-yellow bug). */
+    fun legibleBarInk(
+        background: Int,
+        prefersBlack: Boolean,
+    ): Int {
+        val darkInk = 0xFF111111.toInt()
+        val blackContrast = ColorUtils.calculateContrast(darkInk, background)
+        val whiteContrast = ColorUtils.calculateContrast(Color.WHITE, background)
+        if (prefersBlack && blackContrast >= 4.5) return darkInk
+        if (!prefersBlack && whiteContrast >= 4.5) return Color.WHITE
+        return if (blackContrast >= whiteContrast) darkInk else Color.WHITE
     }
 
     /** The site color a header uses for a site that has none of its own. */

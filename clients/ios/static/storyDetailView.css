@@ -3151,7 +3151,9 @@ body:is(.NB-sd-header-section, .NB-sd-header-overlap) .NB-feed-story-kicker {
 
 /* The site named without its icon: only the two plainest bylines. Everywhere else the site's icon leads
  * its name. */
-body:is(.NB-sd-header-terminal, .NB-sd-header-quiet) .NB-feed-story-site-inline .feed_favicon {
+/* All Story Detail presets keep the site favicon visible in their header.
+ * Kicker favicons only appear on Overlap's site seam pill, never inside Section's tag kicker. */
+.NB-feed-story-kicker .feed_favicon {
     display: none;
 }
 
@@ -3641,8 +3643,14 @@ body.NB-sd-header-terminal .NB-feed-story-date-line {
 }
 body.NB-sd-header-terminal .NB-feed-story-site-inline {
     display: inline-flex;
+    align-items: center;
+    gap: 5px;
     color: var(--sd-site-ink);
     font-weight: 600;
+}
+body.NB-sd-header-terminal .NB-feed-story-site-inline .feed_favicon {
+    width: 14px;
+    height: 14px;
 }
 body.NB-sd-header-terminal .NB-feed-story-site-inline .NB-feed-story-site-name,
 body.NB-sd-header-terminal .NB-feed-story-date-long {
@@ -3826,9 +3834,6 @@ body.NB-sd-header-quiet .NB-feed-story-site {
 body.NB-sd-header-quiet.NB-sd-variant-left-aligned .NB-feed-story-site {
     justify-content: flex-start;
 }
-body.NB-sd-header-quiet .NB-feed-story-site .feed_favicon {
-    display: none;
-}
 body.NB-sd-header-quiet .NB-story-title {
     font-family: var(--sd-serif);
     font-weight: 400;
@@ -3870,14 +3875,86 @@ body:is(.NB-sd-header-band, .NB-sd-header-standard.NB-sd-variant-band) .NB-feed-
     --sd-sticky-offset: 36px;
     --sd-pad-top: 15px;
 }
+body:is(.NB-sd-header-band, .NB-sd-header-standard.NB-sd-variant-band).NB-sd-bar-size-slim .NB-feed-story-header-feed + .NB-header-inner {
+    --sd-sticky-offset: 26px;
+}
+body:is(.NB-sd-header-band, .NB-sd-header-standard.NB-sd-variant-band).NB-sd-bar-size-regular .NB-feed-story-header-feed + .NB-header-inner {
+    --sd-sticky-offset: 34px;
+}
+body.NB-sd-header-standard.NB-sd-variant-default.NB-river.NB-sd-bar-size-regular:not(.NB-sd-bar-scroll):not(.NB-duo-paged):not(.NB-inline-sticky-bar) .NB-story-title {
+    padding-top: 34px;
+}
+body.NB-sd-header-standard.NB-sd-variant-default.NB-river.NB-sd-bar-size-tall:not(.NB-sd-bar-scroll):not(.NB-duo-paged):not(.NB-inline-sticky-bar) .NB-story-title {
+    padding-top: 36px;
+}
+body:is(.NB-sd-bar-scroll, .NB-inline-sticky-bar).NB-sd-header-standard .NB-story-title {
+    padding-top: 0 !important;
+}
+body:is(.NB-sd-bar-scroll, .NB-inline-sticky-bar):is(.NB-sd-header-band, .NB-sd-header-standard.NB-sd-variant-band) .NB-header-inner,
+body:is(.NB-sd-bar-scroll, .NB-inline-sticky-bar):is(.NB-sd-header-band, .NB-sd-header-standard.NB-sd-variant-band) .NB-feed-story-header-feed + .NB-header-inner {
+    --sd-sticky-offset: 0px;
+}
+
+/* storyDetailView.css: Top-mode clearance for the 16 non-Standard styles sits on #NB-header-container so
+ * full-bleed photos (Cover, Overlap, Split Hero) and Dossier spec bars never collide with the native bar. */
+body.NB-sd-bar-top:not(.NB-sd-header-standard):not(.NB-sd-header-band):not(.NB-duo-paged):not(.NB-inline-sticky-bar) #NB-header-container {
+    padding-top: 10px;
+}
+body.NB-sd-bar-top.NB-river.NB-sd-bar-size-slim:not(.NB-sd-header-standard):not(.NB-sd-header-band):not(.NB-duo-paged):not(.NB-inline-sticky-bar) #NB-header-container {
+    padding-top: 26px;
+}
+body.NB-sd-bar-top.NB-river.NB-sd-bar-size-regular:not(.NB-sd-header-standard):not(.NB-sd-header-band):not(.NB-duo-paged):not(.NB-inline-sticky-bar) #NB-header-container {
+    padding-top: 34px;
+}
+body.NB-sd-bar-top.NB-river.NB-sd-bar-size-tall:not(.NB-sd-header-standard):not(.NB-sd-header-band):not(.NB-duo-paged):not(.NB-inline-sticky-bar) #NB-header-container {
+    padding-top: 36px;
+}
+
+/* storyDetailView.css: Top-mode header deduplication for non-Standard styles (never runs in Off or On scroll).
+ * Byline keeps its signature round/emblem favicon avatar and only omits the duplicate site name. */
+body.NB-sd-header-tinted.NB-sd-bar-top:not(.NB-duo-paged) .NB-header-inner {
+    border-top-width: 0;
+}
+body.NB-sd-bar-top.NB-sd-bar-site-on.NB-river:not(.NB-sd-header-standard):not(.NB-sd-header-band):not(.NB-sd-header-byline):not(.NB-duo-paged) .NB-feed-story-site,
+body.NB-sd-bar-top.NB-sd-bar-site-on.NB-river:not(.NB-sd-header-standard):not(.NB-sd-header-band):not(.NB-sd-header-byline):not(.NB-duo-paged) .NB-feed-story-site-inline {
+    display: none;
+}
+body.NB-sd-header-byline.NB-sd-bar-top.NB-sd-bar-site-on.NB-river:not(.NB-duo-paged) .NB-feed-story-date-line:has(.NB-feed-story-author-wrapper):not(.NB-sd-author-off *) .NB-feed-story-site-name {
+    display: none;
+}
+body.NB-sd-header-gazette.NB-sd-bar-top.NB-sd-bar-site-on.NB-river:not(.NB-duo-paged) .NB-feed-story-preface {
+    padding-top: 0;
+}
+body.NB-sd-header-dossier.NB-sd-bar-top.NB-sd-bar-site-on.NB-river:not(.NB-duo-paged) .NB-feed-story-dossier {
+    grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+    border-top: 0;
+}
+body.NB-sd-header-dossier.NB-sd-bar-top.NB-sd-bar-site-on.NB-river:not(.NB-duo-paged) .NB-feed-story-dossier-source {
+    display: none;
+}
+body.NB-sd-header-margin.NB-sd-bar-top.NB-sd-bar-site-on.NB-river:not(.NB-duo-paged) .NB-feed-story-preface,
+body:is(.NB-sd-header-reader:not(.NB-sd-variant-ledger), .NB-sd-header-cover, .NB-sd-header-tinted,
+    .NB-sd-header-poster, .NB-sd-header-card, .NB-sd-header-spine).NB-sd-bar-top.NB-sd-bar-site-on.NB-river:not(.NB-duo-paged) .NB-feed-story-preface {
+    display: none;
+}
+body.NB-sd-header-byline.NB-sd-variant-emblem.NB-sd-bar-top.NB-sd-bar-site-on.NB-river:not(.NB-duo-paged) .NB-feed-story-preface {
+    display: none;
+}
+body.NB-sd-header-splithero.NB-sd-bar-top.NB-sd-bar-site-on.NB-river:not(.NB-duo-paged) .NB-has-lead .NB-feed-story-preface {
+    display: none;
+}
+body.NB-sd-header-splithero.NB-sd-bar-top.NB-sd-bar-site-on.NB-river:not(.NB-duo-paged) .NB-has-lead .NB-story-title {
+    margin-top: calc(20px * var(--sd-pad-scale));
+}
+
 body:is(.NB-sd-header-band, .NB-sd-header-standard.NB-sd-variant-band) .NB-story-author {
     color: var(--sd-ink);
     font-weight: 600;
 }
-body:is(.NB-sd-header-band, .NB-sd-header-standard.NB-sd-variant-band):not(.NB-sd-date-off) .NB-feed-story-header-feed + .NB-header-inner .NB-story-date,
-body:is(.NB-sd-header-band, .NB-sd-header-standard.NB-sd-variant-band):not(.NB-sd-date-off) .NB-feed-story-header-feed + .NB-header-inner .NB-feed-story-author-wrapper .NB-middot,
-body:is(.NB-sd-header-band, .NB-sd-header-standard.NB-sd-variant-band).NB-sd-author-off .NB-feed-story-header-feed + .NB-header-inner .NB-feed-story-readtime::before,
-body:is(.NB-sd-header-band, .NB-sd-header-standard.NB-sd-variant-band):not(.NB-sd-date-off) .NB-feed-story-header-feed + .NB-header-inner .NB-feed-story-date-line:not(:has(.NB-feed-story-author-wrapper)) .NB-feed-story-readtime::before {
+body:is(.NB-sd-header-band, .NB-sd-header-standard.NB-sd-variant-band).NB-sd-bar-date-on:not(.NB-sd-bar-scroll) .NB-feed-story-header-feed + .NB-header-inner .NB-story-date,
+body:is(.NB-sd-header-band, .NB-sd-header-standard.NB-sd-variant-band).NB-sd-bar-date-on:not(.NB-sd-bar-scroll) .NB-feed-story-header-feed + .NB-header-inner .NB-feed-story-author-wrapper .NB-middot,
+body:is(.NB-sd-header-band, .NB-sd-header-standard.NB-sd-variant-band).NB-sd-bar-date-on.NB-sd-author-off:not(.NB-sd-bar-scroll) .NB-feed-story-header-feed + .NB-header-inner .NB-feed-story-readtime::before,
+body:is(.NB-sd-header-band, .NB-sd-header-standard.NB-sd-variant-band).NB-sd-bar-date-on:not(.NB-sd-bar-scroll) .NB-feed-story-header-feed + .NB-header-inner .NB-feed-story-date-line:not(:has(.NB-feed-story-author-wrapper)) .NB-feed-story-readtime::before {
     display: none;
 }
 
@@ -3978,6 +4055,24 @@ body.NB-sd-header-dossier .NB-feed-story-dossier-v {
     overflow: hidden;
     text-overflow: ellipsis;
 }
+body.NB-sd-header-dossier .NB-feed-story-dossier-source .NB-feed-story-dossier-v {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    color: var(--sd-site-accent);
+}
+body.NB-sd-header-dossier .NB-feed-story-dossier-source .feed_favicon {
+    width: 13px;
+    height: 13px;
+    flex: none;
+}
+body.NB-sd-header-dossier .NB-feed-story-dossier-source-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
 body.NB-sd-header-dossier.NB-sd-date-off .NB-feed-story-dossier-date,
 body.NB-sd-header-dossier.NB-sd-author-off .NB-feed-story-dossier-author {
     display: none;
@@ -4076,7 +4171,9 @@ body.NB-sd-header-overlap .NB-feed-story-preface {
     --sd-preface-gap: 8px;
 }
 body.NB-sd-header-overlap .NB-has-lead .NB-feed-story-kicker {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
     position: absolute;
     top: -12px;
     inset-inline-start: 20px;
@@ -4089,7 +4186,24 @@ body.NB-sd-header-overlap .NB-has-lead .NB-feed-story-kicker {
     letter-spacing: 0.08em;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.24);
 }
-body.NB-sd-header-overlap.NB-sd-variant-no-pill .NB-feed-story-kicker {
+body.NB-sd-header-overlap .NB-has-lead .NB-feed-story-kicker.NB-kicker-is-site .feed_favicon {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    padding: 1px;
+    border-radius: 3px;
+    background: #fff;
+    box-sizing: content-box;
+    flex: none;
+}
+body.NB-sd-header-overlap:not(.NB-sd-variant-no-pill):not(.NB-sd-showtags-off) .NB-has-lead .NB-feed-story-preface:has(.NB-feed-story-kicker.NB-kicker-is-site) .NB-feed-story-site {
+    display: none;
+}
+body.NB-sd-header-overlap .NB-header:not(.NB-has-lead) .NB-feed-story-kicker.NB-kicker-is-site {
+    display: none;
+}
+body.NB-sd-header-overlap.NB-sd-variant-no-pill .NB-feed-story-kicker,
+body.NB-sd-header-overlap.NB-sd-showtags-off .NB-feed-story-kicker {
     display: none !important;
 }
 

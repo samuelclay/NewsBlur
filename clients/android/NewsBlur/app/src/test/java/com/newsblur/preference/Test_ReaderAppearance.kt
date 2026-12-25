@@ -494,37 +494,84 @@ class Test_ReaderAppearance {
     }
 
     @Test
-    fun test_sticky_feed_bar_survives_story_styles_and_only_shows_for_bar_headers() {
-        assertEquals("on", appearance.value("sd_sticky"))
+    fun test_feed_bar_is_preset_owned_hides_on_scroll_for_standard_and_keeps_header_favicons() {
+        assertEquals("top", appearance.feedBarMode)
         assertTrue(appearance.isFeedBarSticky)
 
-        appearance.applyStyle("standard", ReaderAppearanceArea.DETAIL, "band")
-        appearance.set("sd_sticky", "off")
-        assertEquals("standard", appearance.currentStyle(ReaderAppearanceArea.DETAIL).name)
-        assertEquals("band", appearance.currentVariant(ReaderAppearanceArea.DETAIL).id)
-        assertFalse(appearance.isModified(ReaderAppearanceArea.DETAIL))
+        // Legacy sd_sticky=off migrates cleanly to sd_bar=off when sd_bar is unset.
+        values.clear()
+        values["sd_sticky"] = "off"
+        assertEquals("off", appearance.feedBarMode)
         assertFalse(appearance.isFeedBarSticky)
         assertTrue("NB-sd-sticky-off" in appearance.storyBodyClasses().split(" "))
+        values.clear()
 
+        val expectedModes =
+            mapOf(
+                "standard" to "top", "reader" to "scroll", "byline" to "scroll", "quiet" to "scroll",
+                "terminal" to "top", "gazette" to "scroll", "section" to "top", "margin" to "scroll",
+                "dateline" to "top", "dossier" to "scroll", "tinted" to "top", "poster" to "scroll",
+                "spine" to "top", "cover" to "scroll", "card" to "top", "splithero" to "scroll", "overlap" to "scroll",
+            )
         ReaderAppearance.presets(ReaderAppearanceArea.DETAIL).forEach { style ->
             appearance.applyStyle(style.name, ReaderAppearanceArea.DETAIL)
-            assertEquals("sd_sticky must survive ${style.name}", "off", appearance.value("sd_sticky"))
-            assertEquals(style.name, appearance.currentStyle(ReaderAppearanceArea.DETAIL).name)
+            assertEquals("style ${style.name} default sd_bar", expectedModes[style.name], appearance.feedBarMode)
+            assertTrue("style ${style.name} must enable sd_bar_icon", appearance.feedBarShowsIcon)
+            assertFalse("selecting ${style.name} must not mark modified", appearance.isModified(ReaderAppearanceArea.DETAIL))
         }
 
-        ReaderAppearance.presets(ReaderAppearanceArea.DETAIL).forEach { style ->
-            appearance.applyStyle(style.name, ReaderAppearanceArea.DETAIL)
-            val showChipKeys =
-                appearance
-                    .groups(ReaderAppearanceArea.DETAIL)
-                    .first()
-                    .settings
-                    .first { it.isShowRow }
-                    .options
-                    .map { it.value }
-            val hasSticky = "sd_sticky" in showChipKeys
-            val expected = style.name == "standard"
-            assertEquals("sd_sticky visibility mismatch for ${style.name}", expected, hasSticky)
+        // Every StoryHeaderLayout keeps its site favicon visible in the header.
+        StoryHeaderLayout.entries.forEach { layout ->
+            assertTrue("layout ${layout.name} must show site icon", layout.showsSiteIcon)
+        }
+
+        // Standard: Classic gradient vs Flat band variants.
+        appearance.applyStyle("standard", ReaderAppearanceArea.DETAIL, "band")
+        assertEquals("tall", appearance.feedBarSize)
+        assertTrue(appearance.feedBarShowsDate)
+        appearance.applyVariant("default", ReaderAppearanceArea.DETAIL)
+        assertEquals("slim", appearance.feedBarSize)
+        assertFalse(appearance.feedBarShowsDate)
+
+        // Standard coerces On scroll -> Top and omits On scroll from the Sticky track.
+        appearance.set("sd_bar", "scroll")
+        assertEquals("top", appearance.feedBarMode)
+        val standardBarGroup = appearance.groups(ReaderAppearanceArea.DETAIL).first { it.title == R.string.reader_style_group_feed_bar }
+        val standardStickyOptions = standardBarGroup.settings.first { it.key == "sd_bar" }.options.map { it.value }
+        assertEquals(listOf("off", "top"), standardStickyOptions)
+
+        // Non-Standard styles collapse Color/Height/Show when Sticky is Off; Standard keeps them (hiding Story title).
+        appearance.applyStyle("gazette", ReaderAppearanceArea.DETAIL)
+        appearance.set("sd_bar", "off")
+        val gazetteOffBar = appearance.groups(ReaderAppearanceArea.DETAIL).first { it.title == R.string.reader_style_group_feed_bar }
+        assertEquals(listOf("sd_bar"), gazetteOffBar.settings.map { it.key })
+
+        appearance.applyStyle("standard", ReaderAppearanceArea.DETAIL, "default")
+        appearance.set("sd_bar", "off")
+        val standardOffBar = appearance.groups(ReaderAppearanceArea.DETAIL).first { it.title == R.string.reader_style_group_feed_bar }
+        assertEquals(listOf("sd_bar", "sd_bar_color", "sd_bar_size", "sd_bar_show"), standardOffBar.settings.map { it.key })
+        val showKeys = standardOffBar.settings.first { it.key == "sd_bar_show" }.options.map { it.value }
+        assertFalse("sd_bar_title" in showKeys)
+
+        // Scoped preset switching unpins sd_bar* so every preset adopts its own Feed bar options.
+        ReaderAppearance.setActiveScope(
+            ReaderAppearanceScope("river:Hardware", "Hardware", ReaderAppearanceScope.KIND_FOLDER, "#4C73D6"),
+        )
+        try {
+            appearance.applyStyle("gazette", ReaderAppearanceArea.DETAIL)
+            assertEquals("scroll", appearance.feedBarMode)
+            assertEquals("soft", appearance.feedBarColor)
+            appearance.set("sd_bar_color", "dark")
+            assertEquals("dark", appearance.feedBarColor)
+            appearance.applyStyle("overlap", ReaderAppearanceArea.DETAIL)
+            assertEquals("rich", appearance.feedBarColor)
+            assertEquals("scroll", appearance.feedBarMode)
+            appearance.applyStyle("standard", ReaderAppearanceArea.DETAIL)
+            assertEquals("top", appearance.feedBarMode)
+            assertEquals("rich", appearance.feedBarColor)
+            assertEquals("slim", appearance.feedBarSize)
+        } finally {
+            ReaderAppearance.setActiveScope(null)
         }
     }
 

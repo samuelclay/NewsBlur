@@ -465,14 +465,18 @@ final class Test_ReaderAppearance: XCTestCase {
 /// (ReaderAppearance.swift `headerLayouts`, StoryHeaderLayout.swift).
 final class Test_StoryHeaderLayouts: XCTestCase {
     private var saved: [String: Any] = [:]
+    private var savedScope: ReaderAppearanceScope?
     private let group = UserDefaults(suiteName: "group.com.newsblur.NewsBlur-Group")
     private var savedWidgetStyle: Any?
 
     override func setUp() {
         super.setUp()
+        savedScope = ReaderAppearance.activeScope
+        ReaderAppearance.activeScopeOverride = nil
+        ReaderAppearance.syncActiveScope(nil)
         let defaults = UserDefaults.standard
         saved = [:]
-        let detailKeys = ReaderAppearance.presetKeys(for: .detail) + ["sd_sticky"]
+        let detailKeys = ReaderAppearance.presetKeys(for: .detail) + ["sd_sticky", ReaderAppearance.pinnedCustomizeKeysDefaultsKey]
         for key in detailKeys {
             if let value = defaults.object(forKey: key) { saved[key] = value }
             defaults.removeObject(forKey: key)
@@ -482,11 +486,13 @@ final class Test_StoryHeaderLayouts: XCTestCase {
 
     override func tearDown() {
         let defaults = UserDefaults.standard
-        let detailKeys = ReaderAppearance.presetKeys(for: .detail) + ["sd_sticky"]
+        let detailKeys = ReaderAppearance.presetKeys(for: .detail) + ["sd_sticky", ReaderAppearance.pinnedCustomizeKeysDefaultsKey]
         for key in detailKeys {
             if let value = saved[key] { defaults.set(value, forKey: key) } else { defaults.removeObject(forKey: key) }
         }
         if let savedWidgetStyle { group?.set(savedWidgetStyle, forKey: "widget:story_style") } else { group?.removeObject(forKey: "widget:story_style") }
+        ReaderAppearance.activeScopeOverride = nil
+        ReaderAppearance.syncActiveScope(savedScope)
         super.tearDown()
     }
 
@@ -642,15 +648,14 @@ final class Test_StoryHeaderLayouts: XCTestCase {
             "story_content": "<p>Words</p>",
         ])
 
-        ReaderAppearance.set("band", for: "sd_header")
-        ReaderAppearance.set("on", for: "sd_date")
+        ReaderAppearance.applyStyle(named: "standard", area: .detail, variantId: "band")
         page.drawFeedGradient()
 
         let riverBand = try XCTUnwrap(page.feedTitleGradient)
         XCTAssertFalse(riverBand.isHidden, "Band must keep the native sticky feed header visible")
         XCTAssertTrue(riverBand.superview === webView)
         XCTAssertEqual(riverBand.bounds.height, 36, accuracy: 0.5,
-                       "Band river bar should use the taller flat band height instead of Standard's 25pt gradient")
+                       "Flat band river bar should use the tall 36pt height")
         XCTAssertEqual(riverBand.accessibilityIdentifier, "story-band-feed-bar")
         let titleLabel = try XCTUnwrap(findLabel(in: riverBand, id: "story-band-feed-title"))
         let dateLabel = try XCTUnwrap(findLabel(in: riverBand, id: "story-band-feed-date"))
@@ -664,67 +669,109 @@ final class Test_StoryHeaderLayouts: XCTestCase {
         XCTAssertLessThanOrEqual(abs(riverBand.frame.minY), 1.0,
                                  "Band feed bar must remain pinned at the top while scrolling")
 
-        // Turning Date off updates the live Band bar without reloading the story.
-        ReaderAppearance.set("off", for: "sd_date")
+        // Turning Feed bar Date off updates the live Band bar without reloading the story.
+        ReaderAppearance.set("off", for: "sd_bar_date")
         let bandWithoutDate = try XCTUnwrap(page.feedTitleGradient)
         XCTAssertFalse(bandWithoutDate.isHidden)
         XCTAssertTrue(findLabel(in: bandWithoutDate, id: "story-band-feed-date")?.isHidden ?? true,
-                      "Turning off sd_date must hide the date inside the sticky Band bar")
+                      "Turning off sd_bar_date must hide the date inside the sticky Band bar")
 
-        // Switching live to Cover hides the native bar, and switching to Standard restores the 25pt gradient bar.
-        ReaderAppearance.set("cover", for: "sd_header")
-        XCTAssertTrue(try XCTUnwrap(page.feedTitleGradient).isHidden)
+        // Switching live to Cover uses On scroll (hidden at top, revealed when scrolled past header);
+        // turning Feed bar Off hides/removes it; switching to Standard: Classic gradient restores the 26pt slim bar.
+        webView.scrollView.contentOffset = .zero
+        ReaderAppearance.applyStyle(named: "cover", area: .detail)
+        let coverBar = try XCTUnwrap(page.feedTitleGradient as? StoryBandFeedBarView)
+        XCTAssertTrue(coverBar.isOnScrollMode)
+        XCTAssertTrue(coverBar.isHidden, "On scroll feed bar starts covered by the story header at scroll 0")
+        coverBar.updateScrollReveal(headerHeight: 200, scrolledAmount: 185)
+        XCTAssertFalse(coverBar.isHidden, "On scroll feed bar must uncover 1:1 as the story header lifts off it")
+        XCTAssertNotNil(coverBar.layer.mask, "Mid-curtain reveal must mask only the header-covered top slice")
+        coverBar.updateScrollReveal(headerHeight: 200, scrolledAmount: 220)
+        XCTAssertFalse(coverBar.isHidden)
+        XCTAssertNil(coverBar.layer.mask, "Once past the header, the full feed bar is uncovered with no mask")
 
-        ReaderAppearance.set("standard", for: "sd_header")
+        ReaderAppearance.set("off", for: "sd_bar")
+        XCTAssertNil(page.feedTitleGradient, "Turning Feed bar Off on non-Standard styles removes the native bar")
+
+        ReaderAppearance.applyStyle(named: "standard", area: .detail, variantId: "default")
         let standardBar = try XCTUnwrap(page.feedTitleGradient)
         XCTAssertFalse(standardBar.isHidden)
-        XCTAssertEqual(standardBar.bounds.height, 25, accuracy: 0.5)
-        XCTAssertNotEqual(standardBar.accessibilityIdentifier, "story-band-feed-bar")
+        XCTAssertEqual(standardBar.bounds.height, 26, accuracy: 0.5)
+        XCTAssertEqual(standardBar.accessibilityIdentifier, "story-band-feed-bar")
 
-        // In a single feed (non-river), Band keeps a thin 10pt flat site-colored strip like Standard.
+        // In a single feed (non-river), Flat band keeps a thin 10pt flat site-colored strip at rest.
         app.storiesCollection.isRiverView = false
-        ReaderAppearance.set("band", for: "sd_header")
+        ReaderAppearance.applyStyle(named: "standard", area: .detail, variantId: "band")
         let singleFeedBand = try XCTUnwrap(page.feedTitleGradient)
         XCTAssertFalse(singleFeedBand.isHidden)
         XCTAssertEqual(singleFeedBand.accessibilityIdentifier, "story-band-feed-bar")
         XCTAssertEqual(singleFeedBand.bounds.height, 10, accuracy: 0.5)
     }
 
-    // Sticky feed bar stays out of Story presets (so switching presets keeps the reader's choice),
-    // shows under Header only for Standard and Band, and scrolls the native bar offscreen when off.
+    // Feed bar options live in their own Style group, are preset-owned across all 17 Story styles,
+    // honor legacy sd_sticky=off, hide On scroll on Standard, and scroll Standard offscreen when Off.
     @MainActor
     func test_stickyFeedBarOptionPersistsAcrossPresetsHidesForOtherHeadersAndScrollsWhenOff() throws {
         XCTAssertTrue(ReaderAppearance.storyHeaderFeedBarIsSticky)
-        XCTAssertEqual(ReaderAppearance.value("sd_sticky"), "on")
+        XCTAssertEqual(ReaderAppearance.storyHeaderFeedBarMode, "top")
 
-        // Turning Sticky feed bar off keeps the active Style unmodified and survives switching to any Story style.
-        ReaderAppearance.applyPreset(named: "band", area: .detail)
-        ReaderAppearance.set("off", for: "sd_sticky")
-        XCTAssertEqual(ReaderAppearance.currentPreset(for: .detail)?.name, "standard",
-                       "Legacy band resolves to standard style + band variant")
-        XCTAssertEqual(ReaderAppearance.currentVariant(for: .detail).id, "band")
-        XCTAssertFalse(ReaderAppearance.isModified(for: .detail),
-                       "Toggling user-scoped sd_sticky must not mark the active Story style as modified")
-        XCTAssertTrue(ReaderAppearance.storyBodyClasses.components(separatedBy: " ").contains("NB-sd-sticky-off"))
-
+        // Every one of the 17 Story styles owns valid Feed bar defaults (all with favicon on) and stays unmodified.
+        let expectedModes: [String: String] = [
+            "standard": "top", "reader": "scroll", "byline": "scroll", "quiet": "scroll",
+            "terminal": "top", "gazette": "scroll", "section": "top", "margin": "scroll",
+            "dateline": "top", "dossier": "scroll", "tinted": "top", "poster": "scroll",
+            "spine": "top", "cover": "scroll", "card": "top", "splithero": "scroll", "overlap": "scroll",
+        ]
         for preset in ReaderAppearance.presets(for: .detail) {
             ReaderAppearance.applyPreset(named: preset.name, area: .detail)
-            XCTAssertEqual(ReaderAppearance.value("sd_sticky"), "off",
-                           "Applying Story style \(preset.name) must preserve sd_sticky")
-            XCTAssertEqual(ReaderAppearance.currentPreset(for: .detail)?.name, preset.name)
+            XCTAssertEqual(ReaderAppearance.storyHeaderFeedBarMode, expectedModes[preset.name],
+                           "Story style \(preset.name) default sd_bar mismatch")
+            XCTAssertTrue(ReaderAppearance.storyHeaderFeedBarShowsIcon,
+                          "Story style \(preset.name) must default sd_bar_icon to on")
+            XCTAssertFalse(ReaderAppearance.isModified(for: .detail),
+                           "Selecting \(preset.name) must not mark the style modified")
         }
 
-        // Only Standard (including its Band variant) exposes the Sticky bar chip in Show.
-        for layout in ReaderAppearance.headerLayouts {
-            ReaderAppearance.set(layout.value, for: "sd_header")
-            let customizeGroup = try XCTUnwrap(ReaderAppearance.groups(for: .detail).first)
-            let showSetting = try XCTUnwrap(customizeGroup.settings.first(where: { $0.key == "sd_show" }))
-            let hasSticky = showSetting.options.contains { $0.value == "sd_sticky" }
-            XCTAssertEqual(hasSticky, layout.value == "standard",
-                           "sd_sticky visibility mismatch for header layout \(layout.value)")
-        }
+        // Standard hides On scroll in the Feed bar group and coerces scroll -> top.
+        ReaderAppearance.applyStyle(named: "standard", area: .detail, variantId: "default")
+        ReaderAppearance.set("scroll", for: "sd_bar")
+        XCTAssertEqual(ReaderAppearance.storyHeaderFeedBarMode, "top",
+                       "Standard must coerce On scroll to Top")
+        let standardGroups = ReaderAppearance.groups(for: .detail)
+        let standardBarGroup = try XCTUnwrap(standardGroups.first(where: { $0.title == NBLocalization.text("Feed bar") }))
+        let standardStickySetting = try XCTUnwrap(standardBarGroup.settings.first(where: { $0.key == "sd_bar" }))
+        XCTAssertFalse(standardStickySetting.options.contains(where: { $0.value == "scroll" }),
+                       "Standard must not offer On scroll")
 
-        // Verify live scroll positioning for both Band and Standard when sd_sticky is off vs on.
+        // Non-Standard styles collapse Color/Height/Show when Sticky is Off; Standard keeps them (hiding Story title).
+        ReaderAppearance.applyStyle(named: "gazette", area: .detail)
+        ReaderAppearance.set("off", for: "sd_bar")
+        let gazetteOffGroup = try XCTUnwrap(ReaderAppearance.groups(for: .detail).first(where: { $0.title == NBLocalization.text("Feed bar") }))
+        XCTAssertEqual(gazetteOffGroup.settings.map(\.key), ["sd_bar"],
+                       "Non-Standard styles must collapse Color/Height/Show when Sticky is Off")
+
+        ReaderAppearance.applyStyle(named: "standard", area: .detail, variantId: "default")
+        ReaderAppearance.set("off", for: "sd_bar")
+        let standardOffGroup = try XCTUnwrap(ReaderAppearance.groups(for: .detail).first(where: { $0.title == NBLocalization.text("Feed bar") }))
+        XCTAssertEqual(standardOffGroup.settings.map(\.key), ["sd_bar", "sd_bar_color", "sd_bar_size", "sd_bar_show"])
+        let standardOffShow = try XCTUnwrap(standardOffGroup.settings.first(where: { $0.key == "sd_bar_show" }))
+        XCTAssertFalse(standardOffShow.options.contains(where: { $0.value == "sd_bar_title" }),
+                       "Story title chip must hide when Sticky is Off on Standard")
+
+        // Dossier Source cell and untagged Overlap kicker both include the site favicon.
+        let layout = StoryHeaderLayout(
+            story: ["story_title": "Test", "story_timestamp": 1_800_000_000, "story_content": "<p>Words</p>"],
+            feed: ["feed_title": "Daring Fireball", "favicon_color": "4a525a"],
+            favicon: "data:image/png;base64,AAAA",
+            longDate: "Today",
+            river: true
+        )
+        XCTAssertTrue(layout.preface.contains("NB-feed-story-dossier-source-name") && layout.preface.contains("feed_favicon"),
+                      "Dossier Source cell must include the site favicon")
+        XCTAssertTrue(layout.preface.contains("NB-kicker-is-site") && layout.preface.contains("NB-feed-story-kicker-text"),
+                      "Untagged kicker must include NB-kicker-is-site and site favicon markup")
+
+        // Verify live scroll positioning for both Flat band and Classic gradient when sd_bar is off vs on.
         let app = NewsBlurAppDelegate()
         app.storiesCollection = StoriesCollection()
         app.storiesCollection.isRiverView = true
@@ -766,9 +813,9 @@ final class Test_StoryHeaderLayouts: XCTestCase {
         let toolbar = StoryToolbar(frame: CGRect(x: 0, y: 0, width: webView.bounds.width, height: StoryToolbar.toolbarHeight))
         pages.storyToolbar = toolbar
 
-        for layout in ["band", "standard"] {
-            ReaderAppearance.set(layout, for: "sd_header")
-            ReaderAppearance.set("off", for: "sd_sticky")
+        for variant in ["band", "default"] {
+            ReaderAppearance.applyStyle(named: "standard", area: .detail, variantId: variant)
+            ReaderAppearance.set("off", for: "sd_bar")
             webView.scrollView.contentInset = UIEdgeInsets(top: 64, left: 0, bottom: 0, right: 0)
             webView.scrollView.contentOffset = CGPoint(x: 0, y: -64)
             page.drawFeedGradient()
@@ -776,19 +823,19 @@ final class Test_StoryHeaderLayouts: XCTestCase {
             let bar = try XCTUnwrap(page.feedTitleGradient)
             XCTAssertFalse(bar.isHidden)
             XCTAssertEqual(bar.frame.minY, 64, accuracy: 1.0,
-                           "At the top of the story, non-sticky \(layout) bar should align with contentInset.top")
+                           "At the top of the story, non-sticky standard:\(variant) bar should align with contentInset.top")
 
             // Scrolling down 200pt from top moves the bar smoothly offscreen (-136pt).
             webView.scrollView.contentOffset = CGPoint(x: 0, y: 136)
             page.updateFeedTitleGradientPosition()
             XCTAssertEqual(bar.frame.minY, -136, accuracy: 1.0,
-                           "Scrolling down with sd_sticky off must scroll \(layout) feed bar off the top")
+                           "Scrolling down with sd_bar off must scroll standard:\(variant) feed bar off the top")
 
             // Toggling sticky back on mid-scroll re-pins the bar at the top immediately.
-            ReaderAppearance.set("on", for: "sd_sticky")
+            ReaderAppearance.set("top", for: "sd_bar")
             let pinnedBar = try XCTUnwrap(page.feedTitleGradient)
             XCTAssertGreaterThanOrEqual(pinnedBar.frame.minY, -1.0,
-                                        "Re-enabling sd_sticky mid-scroll must pin \(layout) feed bar back at the top")
+                                        "Re-enabling sd_bar mid-scroll must pin standard:\(variant) feed bar back at the top")
 
             // StoryDetailObjCViewController.m must keep the site visible when the toolbar slides back
             // over a story that is already scrolled, even in landscape with no top safe area.
@@ -797,7 +844,7 @@ final class Test_StoryHeaderLayouts: XCTestCase {
             for offset in [toolbar.bounds.height, toolbar.bounds.height / 2, 0] {
                 pages.setToolbarOffset(offset)
                 XCTAssertEqual(pinnedBar.frame.minY, toolbar.frame.maxY, accuracy: 0.5,
-                               "The sticky \(layout) bar must follow the visible toolbar edge")
+                               "The sticky standard:\(variant) bar must follow the visible toolbar edge")
             }
         }
     }
@@ -890,8 +937,16 @@ final class Test_StoryHeaderLayouts: XCTestCase {
     func test_datelineSingleSiteMarginRightAlignedAndCommonTintedHeaderWash() async throws {
         let webView = try await loadHeader(width: 700, siteColor: "2d7a4f")
 
-        // 1. Dateline must display the site ONLY in the byline (.NB-feed-story-site-inline), never duplicated above.
+        // 1. Dateline deduplicates the site in river Top mode (shown in the Top bar) and displays it
+        // ONLY in the byline (.NB-feed-story-site-inline) when Feed bar is Off, never duplicated above.
         ReaderAppearance.applyPreset(named: "dateline", area: .detail)
+        _ = try await webView.evaluateJavaScript(ReaderAppearance.storyBodyClassScript)
+        let topBarInlineDisplay = try await webView.evaluateJavaScript(
+            "getComputedStyle(document.querySelector('.NB-feed-story-site-inline')).display"
+        ) as? String
+        XCTAssertEqual(topBarInlineDisplay, "none", "Dateline in River Top mode must omit duplicate inline site")
+
+        ReaderAppearance.set("off", for: "sd_bar")
         _ = try await webView.evaluateJavaScript(ReaderAppearance.storyBodyClassScript)
         let topSiteDisplay = try await webView.evaluateJavaScript(
             "getComputedStyle(document.querySelector('.NB-feed-story-site')).display"
@@ -900,7 +955,7 @@ final class Test_StoryHeaderLayouts: XCTestCase {
             "getComputedStyle(document.querySelector('.NB-feed-story-site-inline')).display"
         ) as? String
         XCTAssertEqual(topSiteDisplay, "none", "Dateline must not repeat the feed title above the headline")
-        XCTAssertNotEqual(inlineSiteDisplay, "none", "Dateline must show the feed title inside the byline")
+        XCTAssertNotEqual(inlineSiteDisplay, "none", "Dateline must show the feed title inside the byline when Feed bar is Off")
 
         // 2. Dateline defaults to No tint, and Customize -> Tint switches cleanly between None, Light wash, and Dark gradient.
         XCTAssertEqual(ReaderAppearance.value("sd_tint"), "none")

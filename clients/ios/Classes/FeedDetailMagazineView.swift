@@ -11,7 +11,7 @@ import SwiftUI
 import UIKit
 
 /// Renders the centered Magazine sections (`before`, optional inline `StoryView`, and `after`) inside `FeedDetailGridView`.
-struct FeedDetailMagazineContentView<StoryHeader: View, NewStoriesHeader: View, LoadingFooter: View>: View {
+struct FeedDetailMagazineContentView<StoryHeader: View, InlineBarHeader: View, NewStoriesHeader: View, LoadingFooter: View>: View {
     let interaction: FeedDetailInteraction
     @ObservedObject var cache: StoryCache
     let config: StoryMagazineConfig
@@ -20,7 +20,32 @@ struct FeedDetailMagazineContentView<StoryHeader: View, NewStoriesHeader: View, 
     let storyViewID: String
     @ViewBuilder let makeNewStoriesRow: (Bool) -> NewStoriesHeader
     @ViewBuilder let makeStoryView: () -> StoryHeader
+    @ViewBuilder let makeInlineFeedBarHeader: () -> InlineBarHeader
     @ViewBuilder let makeLoadingView: () -> LoadingFooter
+
+    init(
+        interaction: FeedDetailInteraction,
+        cache: StoryCache,
+        config: StoryMagazineConfig,
+        palette: StoryCardPalette,
+        reader: GeometryProxy,
+        storyViewID: String,
+        @ViewBuilder makeNewStoriesRow: @escaping (Bool) -> NewStoriesHeader,
+        @ViewBuilder makeStoryView: @escaping () -> StoryHeader,
+        @ViewBuilder makeInlineFeedBarHeader: @escaping () -> InlineBarHeader,
+        @ViewBuilder makeLoadingView: @escaping () -> LoadingFooter
+    ) {
+        self.interaction = interaction
+        self.cache = cache
+        self.config = config
+        self.palette = palette
+        self.reader = reader
+        self.storyViewID = storyViewID
+        self.makeNewStoriesRow = makeNewStoriesRow
+        self.makeStoryView = makeStoryView
+        self.makeInlineFeedBarHeader = makeInlineFeedBarHeader
+        self.makeLoadingView = makeLoadingView
+    }
 
     private var availableWidth: CGFloat { reader.size.width }
     private var isWide: Bool { availableWidth >= StoryMagazineLayout.wideBreakpoint }
@@ -51,7 +76,7 @@ struct FeedDetailMagazineContentView<StoryHeader: View, NewStoriesHeader: View, 
     }
 
     var body: some View {
-        VStack(spacing: 0) {
+        LazyVStack(spacing: 0, pinnedViews: [.sectionHeaders]) {
             if cache.isPhoneOrCompact {
                 let allStories = combinedCompactStories
                 let chunks = StoryMagazineLayout.chunks(for: allStories,
@@ -113,9 +138,13 @@ struct FeedDetailMagazineContentView<StoryHeader: View, NewStoriesHeader: View, 
                 }
 
                 if cache.selected != nil {
-                    makeStoryView()
-                        .frame(maxWidth: .infinity)
-                        .id(storyViewID)
+                    Section {
+                        makeStoryView()
+                            .frame(maxWidth: .infinity)
+                            .id(storyViewID)
+                    } header: {
+                        makeInlineFeedBarHeader()
+                    }
                 }
 
                 if !afterChunks.isEmpty {
@@ -2514,5 +2543,32 @@ private struct MagazineOverlapSheetBoundsKey: PreferenceKey {
     static var defaultValue: Anchor<CGRect>? = nil
     static func reduce(value: inout Anchor<CGRect>?, nextValue: () -> Anchor<CGRect>?) {
         value = nextValue() ?? value
+    }
+}
+
+extension FeedDetailMagazineContentView where InlineBarHeader == EmptyView {
+    init(
+        interaction: FeedDetailInteraction,
+        cache: StoryCache,
+        config: StoryMagazineConfig,
+        palette: StoryCardPalette,
+        reader: GeometryProxy,
+        storyViewID: String,
+        @ViewBuilder makeNewStoriesRow: @escaping (Bool) -> NewStoriesHeader,
+        @ViewBuilder makeStoryView: @escaping () -> StoryHeader,
+        @ViewBuilder makeLoadingView: @escaping () -> LoadingFooter
+    ) {
+        self.init(
+            interaction: interaction,
+            cache: cache,
+            config: config,
+            palette: palette,
+            reader: reader,
+            storyViewID: storyViewID,
+            makeNewStoriesRow: makeNewStoriesRow,
+            makeStoryView: makeStoryView,
+            makeInlineFeedBarHeader: { EmptyView() },
+            makeLoadingView: makeLoadingView
+        )
     }
 }

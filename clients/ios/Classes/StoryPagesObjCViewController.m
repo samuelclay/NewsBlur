@@ -4719,7 +4719,10 @@
                         [ReaderAppearance storyBodyClassScript]];
     for (StoryDetailViewController *page in @[self.currentPage ?: (id)NSNull.null, self.nextPage ?: (id)NSNull.null, self.previousPage ?: (id)NSNull.null]) {
         if (![page isKindOfClass:[StoryDetailObjCViewController class]]) continue;
-        [page.webView evaluateJavaScript:script completionHandler:nil];
+        __weak StoryDetailObjCViewController *weakPage = page;
+        [page.webView evaluateJavaScript:script completionHandler:^(id result, NSError *error) {
+            [weakPage measureStoryHeaderHeight];
+        }];
     }
     [self.duoPagedReaderViewController applyReaderAppearance];
 }
