@@ -568,6 +568,78 @@ import UIKit
         return (response["stories"] as? [[String: Any]])?.first?["read_status"] as? Int
     }
 
+    func test_collapsingAndExpandingFolderUpdatesRowsWithoutReloadingSectionHeadersOrPoppingButton() throws {
+        // FeedUnreadCountRefreshTests.swift guards against reloadSections: recreating FolderTitleView headers
+        // during folder collapse/expand (which causes Mac Catalyst sidebar headers to stretch and jump) and
+        // against scaling the collapse button.
+        let fixture = try makeFixture()
+        let app = fixture.app
+        let controller = fixture.controller
+        let table = fixture.table
+        let defaults = UserDefaults.standard
+        let keys = ["folderCollapsed:Tech", "folderCollapsed:Tech ▸ Apple"]
+        var saved: [String: Any] = [:]
+        for key in keys {
+            if let value = defaults.object(forKey: key) { saved[key] = value }
+            defaults.set(false, forKey: key)
+        }
+        defer {
+            for key in keys {
+                if let value = saved[key] { defaults.set(value, forKey: key) } else { defaults.removeObject(forKey: key) }
+            }
+        }
+
+        app.dictFoldersArray = ["dashboard", "discover_sites", "daily_briefing", "infrequent", "everything", "Tech", "Tech ▸ Apple"]
+        app.dictFolders = [
+            "dashboard": [],
+            "discover_sites": [],
+            "daily_briefing": [],
+            "infrequent": [],
+            "everything": [],
+            "Tech": [1, "2"],
+            "Tech ▸ Apple": ["4"],
+        ]
+        controller.suppliesFolderHeaders = false
+        table.reloadData()
+        table.layoutIfNeeded()
+
+        let allStoriesHeader = FolderTitleView(frame: CGRect(x: 0, y: 0, width: 320, height: 38))
+        allStoriesHeader.section = 4
+        let techHeader = FolderTitleView(frame: CGRect(x: 0, y: 0, width: 320, height: 38))
+        techHeader.section = 5
+        let headerMap = NSMutableDictionary(dictionary: [NSNumber(value: 4): allStoriesHeader, NSNumber(value: 5): techHeader])
+        controller.setValue(headerMap, forKey: "folderTitleViews")
+
+        table.sectionReloads = 0
+        table.reloadedRowIndexPaths = []
+
+        let collapseButton = UIButton(type: .custom)
+        collapseButton.tag = 5
+        controller.perform(NSSelectorFromString("didCollapseFolder:"), with: collapseButton)
+
+        XCTAssertNil(collapseButton.layer.animation(forKey: "readerPop"),
+                     "Collapsing a folder should not scale/pop the disclosure button")
+        XCTAssertEqual(table.sectionReloads, 0,
+                       "Collapsing a folder must not reload section headers (including All Site Stories)")
+        XCTAssertTrue(table.reloadedRowIndexPaths.contains(IndexPath(row: 0, section: 5)),
+                      "Collapsing a folder must still fade/reload the folder's own rows")
+        XCTAssertTrue(table.reloadedRowIndexPaths.contains(IndexPath(row: 0, section: 6)),
+                      "Collapsing a parent folder must also update rows in nested child folders")
+        XCTAssertTrue(headerMap[NSNumber(value: 4)] as? FolderTitleView === allStoriesHeader)
+        XCTAssertTrue(headerMap[NSNumber(value: 5)] as? FolderTitleView === techHeader)
+
+        table.sectionReloads = 0
+        table.reloadedRowIndexPaths = []
+        let toggleAllButton = UIButton(type: .custom)
+        toggleAllButton.tag = 4
+        controller.perform(NSSelectorFromString("didToggleAllFolders:"), with: toggleAllButton)
+
+        XCTAssertEqual(table.sectionReloads, 0,
+                       "Toggling all folders must update headers in place instead of calling reloadSections:")
+        XCTAssertTrue(headerMap[NSNumber(value: 4)] as? FolderTitleView === allStoriesHeader)
+        XCTAssertTrue(headerMap[NSNumber(value: 5)] as? FolderTitleView === techHeader)
+    }
+
     private func makeFixture(savedMode: Bool = false) throws -> CountFixture {
         let app = CountAppDelegate()
         app.selectedIntelligence = savedMode ? 2 : 0
@@ -707,9 +779,16 @@ private final class CountAppDelegate: NewsBlurAppDelegate {
 @MainActor private final class CountTable: UITableView {
     var reloads = 0
     var rowReloads = 0
+    var sectionReloads = 0
+    var reloadedRowIndexPaths: [IndexPath] = []
     override func reloadData() { reloads += 1; super.reloadData() }
     override func reloadRows(at indexPaths: [IndexPath], with animation: UITableView.RowAnimation) {
         rowReloads += 1
+        reloadedRowIndexPaths.append(contentsOf: indexPaths)
         super.reloadRows(at: indexPaths, with: animation)
+    }
+    override func reloadSections(_ sections: IndexSet, with animation: UITableView.RowAnimation) {
+        sectionReloads += sections.count
+        super.reloadSections(sections, with: animation)
     }
 }

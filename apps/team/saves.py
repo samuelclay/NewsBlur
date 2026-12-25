@@ -467,9 +467,12 @@ class SavedStories:
                 ("highlights",),
                 team["highlights"],
                 is_highlights=True,
-                feed_address=self._feed_address("highlights"),
+                feed_address=self._feed_address("_highlights"),
             )
-        counts = sorted(merged.values(), key=lambda count: (count.get("tag", "") or "").lower())
+        counts = sorted(
+            merged.values(),
+            key=lambda count: (0 if count.get("is_highlights") else 1, (count.get("tag", "") or "").lower()),
+        )
         return counts, (own_total or 0) + team["total"]
 
     def team_counts(self, own_counts):
@@ -801,13 +804,24 @@ class SavedStories:
         """The count among starred_counts (counts) whose feed address names this tag slug, a tag's or the
         Highlights', as the MStarredStoryCounts row the saved stories feed reads (apps/reader/views.py
         starred_stories_rss_feed_tag), or None when nothing the person sees has that address."""
+        if tag_slug == "_highlights":
+            for count in starred_counts:
+                if count["is_highlights"]:
+                    return MStarredStoryCounts(
+                        user_id=self.user_id,
+                        tag=count["tag"],
+                        is_highlights=True,
+                        slug="_highlights",
+                        count=count["count"],
+                    )
+            return None
+        highlights_fallback = None
         for count in starred_counts:
             address = count["feed_address"]
-            if (
-                (count["tag"] or count["is_highlights"])
-                and address
-                and address.rsplit("/", 1)[-1] == tag_slug
-            ):
+            if count["is_highlights"]:
+                highlights_fallback = count
+                continue
+            if count["tag"] and address and address.rsplit("/", 1)[-1] == tag_slug:
                 return MStarredStoryCounts(
                     user_id=self.user_id,
                     tag=count["tag"],
@@ -815,6 +829,14 @@ class SavedStories:
                     slug=tag_slug,
                     count=count["count"],
                 )
+        if tag_slug == "highlights" and highlights_fallback is not None:
+            return MStarredStoryCounts(
+                user_id=self.user_id,
+                tag=highlights_fallback["tag"],
+                is_highlights=True,
+                slug="_highlights",
+                count=highlights_fallback["count"],
+            )
         return None
 
     def account_saves_changed(self):

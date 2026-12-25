@@ -3,6 +3,7 @@ layout: post
 title: Full-text filtering lets you train on any phrase
 description: "Train NewsBlur on any phrase inside the full text of articles, not just titles. Select text in a story to highlight topics you want or hide what you don't."
 tags: ["web"]
+feature_pages: [intelligence-training]
 ---
 
 Today we're launching text-based intelligence classifiers, a powerful new way to train NewsBlur to show you exactly what you want to read. You've always been able to train NewsBlur's intelligence using story titles, authors, tags, and publishers. Now you can train on any phrase that appears in the full text of a story. This feature is available exclusively to NewsBlur Premium Archive subscribers.

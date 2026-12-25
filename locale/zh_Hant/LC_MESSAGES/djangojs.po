@@ -1628,6 +1628,11 @@ msgid_plural "%(count)s min"
 msgstr[0] "%(count)s 分鐘"
 
 #, python-format
+msgid "%(count)s min read"
+msgid_plural "%(count)s min read"
+msgstr[0] "%(count)s 分鐘閱讀時間"
+
+#, python-format
 msgid "%(count)s minute"
 msgid_plural "%(count)s minutes"
 msgstr[0] "%(count)s 分鐘"
@@ -1826,6 +1831,11 @@ msgstr[0] "%(count)s 個要求"
 msgid "%(count)s save or share"
 msgid_plural "%(count)s saves and shares"
 msgstr[0] "%(count)s 次儲存或分享"
+
+#, python-format
+msgid "%(count)s saved"
+msgid_plural "%(count)s saved"
+msgstr[0] "%(count)s 篇已儲存文章"
 
 #, python-format
 msgid "%(count)s schedule"
@@ -2141,6 +2151,11 @@ msgstr[0] "%(count)s 位隊友將不再收到這些通知。每個人自己的�
 msgid "%(count)s teammate won't get some team notifications"
 msgid_plural "%(count)s teammates won't get some team notifications"
 msgstr[0] "%(count)s 位隊友將不會收到部分團隊通知"
+
+#, python-format
+msgid "%(count)s unread"
+msgid_plural "%(count)s unread"
+msgstr[0] "%(count)s 篇未讀文章"
 
 #, python-format
 msgid "%(count)s unread in a collapsed group"
@@ -3504,6 +3519,12 @@ msgstr "1 年"
 msgid "1 year (365 days)"
 msgstr "1 年（365 天）"
 
+msgid "1-2-2 cinema"
+msgstr "1-2-2 電影院"
+
+msgid "1-2-2 wash"
+msgstr "1-2-2 漸層"
+
 msgid "10 hours"
 msgstr "10 小時"
 
@@ -3528,11 +3549,17 @@ msgstr "14 天"
 msgid "15 min"
 msgstr "15 分鐘"
 
+msgid "16:10 floating"
+msgstr "16:10 浮動"
+
 msgid "180 days"
 msgstr "180 天"
 
 msgid "2 years (730 days)"
 msgstr "2 年（730 天）"
+
+msgid "2-column tiles"
+msgstr "雙欄方塊"
 
 msgid "2-key sequence"
 msgstr "雙鍵序列"
@@ -3552,6 +3579,12 @@ msgstr "必須啟用雙重驗證"
 msgid "2x daily"
 msgstr "每日 2 次"
 
+msgid "2×2 grid"
+msgstr "2×2 格狀排列"
+
+msgid "3-column mini"
+msgstr "三欄精簡版"
+
 msgid "30 days"
 msgstr "30 天"
 
@@ -3564,6 +3597,9 @@ msgstr "每日 3 次"
 msgid "4 hours"
 msgstr "4 小時"
 
+msgid "4-cell spec bar"
+msgstr "4 格規格列"
+
 msgid "48 hours"
 msgstr "48 小時"
 
@@ -3572,6 +3608,9 @@ msgstr "5 分鐘"
 
 msgid "5 years"
 msgstr "5 年"
+
+msgid "50/50 zigzag"
+msgstr "50/50 鋸齒形"
 
 msgid "5× faster feed updates"
 msgstr "訂閱來源更新速度快 5 倍"
@@ -3997,6 +4036,9 @@ msgctxt "voice filter"
 msgid "Accent"
 msgstr "口音"
 
+msgid "Accent border"
+msgstr "強調色外框"
+
 msgid "Accent color"
 msgstr "強調色"
 
@@ -4407,6 +4449,9 @@ msgctxt "voice filter"
 msgid "Age"
 msgstr "年齡"
 
+msgid "Airy"
+msgstr "寬鬆"
+
 msgid "Alert"
 msgstr "提醒"
 
@@ -4450,6 +4495,18 @@ msgstr "全部完成 "
 msgid "All Folders & Sites"
 msgstr "所有資料夾與網站"
 
+#, python-format
+msgid "All Grid views (%(style)s)"
+msgstr "所有網格檢視（%(style)s）"
+
+#, python-format
+msgid "All List views (%(style)s)"
+msgstr "所有清單檢視（%(style)s）"
+
+#, python-format
+msgid "All Magazine views (%(style)s)"
+msgstr "所有雜誌檢視（%(style)s）"
+
 msgid "All Notifications"
 msgstr "所有通知"
 
@@ -4459,8 +4516,16 @@ msgstr "所有分享的文章"
 msgid "All Site Stories"
 msgstr "所有網站文章"
 
+#, python-format
+msgid "All Split views (%(style)s)"
+msgstr "所有分割檢視（%(style)s）"
+
 msgid "All Stories"
 msgstr "所有文章"
+
+#, python-format
+msgid "All Stories (%(style)s)"
+msgstr "所有文章（%(style)s）"
 
 msgid "All categories"
 msgstr "所有類別"
@@ -4474,8 +4539,15 @@ msgstr "全部完成！"
 msgid "All external surfaces are currently off. Configure a public page, RSS/JSON feed, or intranet widget."
 msgstr "目前所有外部介面都已關閉。請設定公開頁面、RSS/JSON 訂閱來源或內部網路小工具。"
 
+#, python-format
+msgid "All feeds (%(layout)s)"
+msgstr "所有訂閱來源（%(layout)s）"
+
 msgid "All feeds fetched every 5-15 minutes"
 msgstr "每 5 至 15 分鐘擷取所有訂閱來源"
+
+msgid "All full-color"
+msgstr "全彩"
 
 msgid "All history (up to 10 years)"
 msgstr "所有記錄（最多 10 年）"
@@ -4492,6 +4564,9 @@ msgstr "所有移動"
 #, python-format
 msgid "All patterns are case-insensitive by default. Use %(code)s for word boundaries to avoid partial matches."
 msgstr "所有模式預設都不區分大小寫。使用 %(code)s 表示字詞邊界，避免部分比對。"
+
+msgid "All read"
+msgstr "全部已讀"
 
 msgid "All sites"
 msgstr "所有網站"
@@ -4518,6 +4593,10 @@ msgid ""
 "All users see clustered stories on popular feeds. Premium Archive unlocks full control: toggles, display "
 "styles, and auto mark-as-read."
 msgstr "所有使用者在熱門訂閱來源中都會看到已分群的文章。Premium Archive 可解鎖完整控制功能：切換選項、顯示樣式，以及自動標記為已讀。"
+
+#, python-format
+msgid "All views (%(style)s)"
+msgstr "所有檢視（%(style)s）"
 
 msgid "All visible team folders"
 msgstr "所有可見的團隊資料夾"
@@ -4613,6 +4692,9 @@ msgstr[0] "也由 %(value_1)s 個網站發布"
 
 msgid "Also works with Edge"
 msgstr "也支援 Edge"
+
+msgid "Alternating"
+msgstr "交替"
 
 msgid "Always show Train/Save/Share buttons below stories"
 msgstr "一律在文章下方顯示訓練／儲存／分享按鈕"
@@ -5047,6 +5129,9 @@ msgstr "已指派給你"
 msgid "Assigned to yourself."
 msgstr "已指派給你自己。"
 
+msgid "Asymmetric 60/40"
+msgstr "非對稱 60/40"
+
 #, python-format
 msgid "At a maximum size of %(count)s person, the team costs at most %(amount)s a month."
 msgid_plural "At a maximum size of %(count)s people, the team costs at most %(amount)s a month."
@@ -5056,6 +5141,9 @@ msgstr[0] "團隊人數上限為 %(count)s 人，每月費用最高為 %(amount)
 msgid "At its maximum size of %(count)s person, the team costs at most %(amount)s a month."
 msgid_plural "At its maximum size of %(count)s people, the team costs at most %(amount)s a month."
 msgstr[0] "團隊人數達上限 %(count)s 人時，每月費用最高為 %(amount)s。"
+
+msgid "At rest"
+msgstr "靜止時"
 
 #, python-format
 msgid "At this pace you'll use about %(count)s credit this month."
@@ -5259,6 +5347,9 @@ msgstr "背景顏色"
 msgid "Backup your sites"
 msgstr "備份你的網站"
 
+msgid "Bare digits"
+msgstr "純數字"
+
 msgid "Base32 secret key"
 msgstr "Base32 密鑰"
 
@@ -5284,6 +5375,9 @@ msgstr "行為"
 
 msgid "Below the story"
 msgstr "文章下方"
+
+msgid "Bento Tile"
+msgstr "Bento 磚塊"
 
 msgid "Beside the story"
 msgstr "在文章旁"
@@ -5322,6 +5416,12 @@ msgstr "綁定 Esc"
 
 msgid "Bio"
 msgstr "個人簡介"
+
+msgid "Black ink badge"
+msgstr "黑墨徽章"
+
+msgid "Block"
+msgstr "區塊"
 
 #, python-format
 msgid "Block %(value_1)s?"
@@ -5381,11 +5481,20 @@ msgstr "看板"
 msgid "Board look"
 msgstr "看板外觀"
 
+msgid "Bold"
+msgstr "粗體"
+
+msgid "Bold top bar"
+msgstr "醒目頂端列"
+
 msgid "Book reviews of new science fiction and fantasy"
 msgstr "新科幻與奇幻小說書評"
 
 msgid "Bookmarklet"
 msgstr "書籤小工具"
+
+msgid "Borderless"
+msgstr "無邊框"
 
 msgid "Bot token"
 msgstr "機器人權杖"
@@ -5395,6 +5504,15 @@ msgstr "兩者"
 
 msgid "Bottom"
 msgstr "底部"
+
+msgid "Bottom bar"
+msgstr "底部列"
+
+msgid "Bottom masthead"
+msgstr "底部刊頭"
+
+msgid "Bracket [14]"
+msgstr "括號 [14]"
 
 msgid "Brazil CNPJ"
 msgstr "巴西 CNPJ"
@@ -5441,6 +5559,9 @@ msgstr "復原"
 
 msgid "Bring your own AI key (BYOK)"
 msgstr "使用你自己的 AI 金鑰（BYOK）"
+
+msgid "Broadsheet"
+msgstr "大報版面"
 
 msgid "Broken feed"
 msgstr "訂閱來源故障"
@@ -5552,6 +5673,9 @@ msgstr "依資料夾"
 msgid "By person"
 msgstr "依人物"
 
+msgid "Byline"
+msgstr "作者署名"
+
 msgid "Bypasses quiet hours"
 msgstr "略過靜音時段"
 
@@ -5597,6 +5721,9 @@ msgstr "在多久之後提示資料夾"
 
 msgid "Calling out"
 msgstr "點名"
+
+msgid "Calm serif"
+msgstr "沉靜襯線"
 
 msgid "Can I search saved stories?"
 msgstr "可以搜尋已儲存的文章嗎？"
@@ -5664,11 +5791,23 @@ msgstr "請求已取消"
 msgid "Cancelling..."
 msgstr "正在取消…"
 
+msgid "Caps"
+msgstr "上限"
+
+msgid "Card"
+msgstr "卡片"
+
 msgid "Card (automatic)"
 msgstr "卡片（自動）"
 
+msgid "Card hero"
+msgstr "卡片主圖"
+
 msgid "Card, through Stripe"
 msgstr "透過 Stripe 使用信用卡"
+
+msgid "Cards"
+msgstr "卡片"
 
 msgid "Categories"
 msgstr "分類"
@@ -5699,6 +5838,15 @@ msgstr "分類：%(value_1)s"
 
 msgid "Caught up"
 msgstr "已全部讀完"
+
+msgid "Center"
+msgstr "置中"
+
+msgid "Centered essay"
+msgstr "置中散文"
+
+msgid "Centered italic"
+msgstr "置中斜體"
 
 msgid "Change"
 msgstr "變更"
@@ -5878,6 +6026,9 @@ msgstr "檢查"
 
 msgid "Chinese"
 msgstr "中文"
+
+msgid "Chip"
+msgstr "標籤"
 
 #, python-format
 msgid "Choose %(count)s site"
@@ -6101,6 +6252,12 @@ msgid ""
 "preferences (,)."
 msgstr "經典 NewsBlur 快速鍵，另含檢視（1–4）、資料夾（[ / ]）、文字檢視（w）、佈景主題（d）和偏好設定（,）的預設快速鍵。"
 
+msgid "Classic strip"
+msgstr "經典橫條"
+
+msgid "Classic upright"
+msgstr "經典直立"
+
 msgid "Classifier filter scope"
 msgstr "分類器篩選範圍"
 
@@ -6119,6 +6276,18 @@ msgstr "Claude（Anthropic）、GPT（OpenAI）、Gemini（Google）和 Grok（S
 
 msgid "Claude MCP agent or Zapier bot"
 msgstr "Claude MCP 代理程式或 Zapier 機器人"
+
+msgid "Clean card"
+msgstr "簡潔卡片"
+
+msgid "Clean hairline"
+msgstr "俐落細線"
+
+msgid "Clean mono"
+msgstr "簡潔單色"
+
+msgid "Clean sheet"
+msgstr "乾淨畫面"
 
 msgid "Cleanup and rearrange feeds"
 msgstr "整理並重新排列訂閱來源"
@@ -6204,6 +6373,9 @@ msgstr "在已分群的文章上點選任一來源卡片，即可改讀該版本
 
 msgid "Click any source to read that version instead, or mark all duplicates as read at once"
 msgstr "點選任一來源即可改讀該版本，或一次將所有重複文章標記為已讀"
+
+msgid "Click the magnifying glass above your stories, or press /, to search their titles, text, authors and tags."
+msgstr "點選文章上方的放大鏡，或按 /，即可搜尋文章標題、內文、作者和標籤。"
 
 msgid "Click to block"
 msgstr "點擊以封鎖"
@@ -6310,6 +6482,18 @@ msgstr "已收合的資料夾"
 msgid "Color"
 msgstr "顏色"
 
+msgid "Color Header"
+msgstr "彩色標題"
+
+msgid "Color Pull-Card"
+msgstr "色彩拉卡"
+
+msgid "Color dots"
+msgstr "彩色圓點"
+
+msgid "Column"
+msgstr "欄"
+
 msgid "Columns"
 msgstr "欄"
 
@@ -6353,6 +6537,15 @@ msgstr "提供此團隊補償"
 msgid "Compact"
 msgstr "精簡"
 
+msgid "Compact 2-up"
+msgstr "緊湊雙欄"
+
+msgid "Compact ledger"
+msgstr "精簡帳本"
+
+msgid "Compact media"
+msgstr "精簡媒體"
+
 msgid "Compact spacing: more dense"
 msgstr "緊湊間距：更密集"
 
@@ -6380,6 +6573,9 @@ msgstr "完整掌控資料"
 
 msgid "Compliance & audit suite is part of Premium Team Enterprise"
 msgstr "合規與稽核套件是 Premium Team Enterprise 的一部分"
+
+msgid "Concentric card"
+msgstr "同心卡片"
 
 msgid "Concise bullet points highlighting key takeaways from each story"
 msgstr "以精簡條列方式整理每篇文章的重點"
@@ -6442,6 +6638,11 @@ msgstr "將 NewsBlur 連結至數百種服務。將文章儲存至 Pocket、Inst
 
 msgid "Connect Teams channel"
 msgstr "連結 Teams 頻道"
+
+msgid ""
+"Connect an AI agent to your account through NewsBlur's hosted MCP server. The command to add it and what "
+"your agent can do are listed here."
+msgstr "透過 NewsBlur代管的 MCP 伺服器，將 AI 代理連接至你的帳戶。新增伺服器的指令，以及代理可執行的操作，請參閱此處。"
 
 msgid "Connect channel"
 msgstr "連接頻道"
@@ -6514,6 +6715,9 @@ msgstr "內容"
 
 msgid "Content Classifier"
 msgstr "內容分類器"
+
+msgid "Continue setting up"
+msgstr "繼續設定"
 
 msgid "Continue to payment"
 msgstr "繼續付款"
@@ -6612,6 +6816,12 @@ msgstr "複製 webcal://"
 msgid "Copy your client secret now. You will only see it once."
 msgstr "請立即複製用戶端密鑰。你只有一次機會查看。"
 
+msgid "Corner left"
+msgstr "左側角落"
+
+msgid "Corner right"
+msgstr "右上角"
+
 msgid "Cost"
 msgstr "費用"
 
@@ -6695,6 +6905,15 @@ msgstr "正在計算過去 30 天的文章…"
 
 msgid "Counting..."
 msgstr "正在計算…"
+
+msgid "Counts"
+msgstr "計數"
+
+msgid "Cover"
+msgstr "封面"
+
+msgid "Cover Story"
+msgstr "封面文章"
 
 msgid "Coverage"
 msgstr "報導範圍"
@@ -6882,6 +7101,9 @@ msgstr "自訂排程"
 msgid "Custom sender name"
 msgstr "自訂寄件者名稱"
 
+msgid "Customize"
+msgstr "自訂"
+
 msgid "Customize auto-read by site or folder"
 msgstr "依網站或資料夾自訂自動標記為已讀"
 
@@ -6921,6 +7143,11 @@ msgstr "每日 AI 團隊簡報"
 msgid "Daily Briefing"
 msgstr "每日簡報"
 
+msgid ""
+"Daily Briefing picks the stories that matter to you from your sites and writes a summary in sections you "
+"choose. Click Generate Briefing for your first one."
+msgstr "每日簡報會從你的網站中挑選重要文章，並依你選擇的區段撰寫摘要。點選「產生簡報」來建立你的第一份簡報。"
+
 msgid "Daily Briefing with story summaries"
 msgstr "含文章摘要的每日簡報"
 
@@ -6951,11 +7178,32 @@ msgstr "深色"
 msgid "Dark appearance"
 msgstr "深色外觀"
 
+msgid "Dark gallery"
+msgstr "深色圖庫"
+
 msgid "Dark mode and reading customization"
 msgstr "深色模式與閱讀自訂設定"
 
+msgid "Dark scrim"
+msgstr "深色遮罩"
+
+msgid "Dark tint"
+msgstr "深色調"
+
 msgid "Dashboard"
 msgstr "儀表板"
+
+msgid "Dashed log"
+msgstr "虛線記錄"
+
+msgid "Dashed rail"
+msgstr "虛線軌道"
+
+msgid "Dashed rule"
+msgstr "虛線"
+
+msgid "Dashed wire"
+msgstr "虛線線框"
 
 msgid "Data retention and full export"
 msgstr "資料保留與完整匯出"
@@ -6985,6 +7233,9 @@ msgstr "日期覆寫"
 #, python-format
 msgid "Date: %(value_1)s → %(value_2)s"
 msgstr "日期：%(value_1)s → %(value_2)s"
+
+msgid "Dateline"
+msgstr "日期行"
 
 msgid "Day of week"
 msgstr "星期幾"
@@ -7036,6 +7287,9 @@ msgstr "預設版面配置"
 
 msgid "Default story order"
 msgstr "預設文章順序"
+
+msgid "Default style (tap to revert)"
+msgstr "預設樣式（點一下即可還原）"
 
 msgid "Default team newsletter address"
 msgstr "團隊預設電子報地址"
@@ -7158,6 +7412,9 @@ msgstr "傳送記錄"
 msgid "Delivery log for %(name)s"
 msgstr "%(name)s 的傳送記錄"
 
+msgid "Density"
+msgstr "密度"
+
 msgid "Department, vendor number, or special invoice instructions"
 msgstr "部門、廠商編號或發票特別說明"
 
@@ -7212,6 +7469,9 @@ msgstr "在 %(date)s 上未能完成。"
 msgid "Didn't work on %(date)s: %(message)s"
 msgstr "%(date)s 未成功：%(message)s"
 
+msgid "Digest Stack"
+msgstr "摘要堆疊"
+
 msgid "Digest email preview"
 msgstr "簡報電子郵件預覽"
 
@@ -7235,6 +7495,9 @@ msgstr "摘要"
 
 msgid "Digests & reports"
 msgstr "摘要與報告"
+
+msgid "Dim"
+msgstr "變暗"
 
 msgid "Disable"
 msgstr "停用"
@@ -7280,6 +7543,9 @@ msgstr "Discord webhook URL"
 
 msgid "Discover"
 msgstr "探索"
+
+msgid "Discover & Describe"
+msgstr "探索與描述"
 
 msgid "Discover Channels"
 msgstr "探索頻道"
@@ -7410,6 +7676,21 @@ msgstr "由 %(name)s 完成"
 msgid "Done!"
 msgstr "完成！"
 
+msgid "Dossier"
+msgstr "檔案"
+
+msgid "Dossier cards"
+msgstr "檔案卡片"
+
+msgid "Dots"
+msgstr "圓點"
+
+msgid "Dotted guides"
+msgstr "點狀導引線"
+
+msgid "Double rule"
+msgstr "雙線"
+
 msgid "Double-clicking a site"
 msgstr "按兩下網站"
 
@@ -7498,6 +7779,9 @@ msgstr "到期日：%(date)s"
 
 msgid "Due date"
 msgstr "到期日"
+
+msgid "Duplex"
+msgstr "雙面"
 
 msgid "Duplicate story collapsing"
 msgstr "合併重複文章"
@@ -7603,6 +7887,12 @@ msgid ""
 "what they pick — no cap."
 msgstr "每位註冊並訂閱的推薦對象，都能為你的訂閱增加免費使用時間。回饋時長依對方選擇的方案而定，沒有上限。"
 
+msgid "Edge emblem"
+msgstr "Edge 標誌"
+
+msgid "Edge spine"
+msgstr "邊緣脊線"
+
 msgid "Edit"
 msgstr "編輯"
 
@@ -7652,6 +7942,12 @@ msgstr "敘事"
 
 msgid "Editorial / General"
 msgstr "編輯／一般"
+
+msgid "Editorial Index"
+msgstr "編輯索引"
+
+msgid "Editorial stories open on their own screen"
+msgstr "敘事風格的文章會在獨立畫面中開啟"
 
 msgid "Education"
 msgstr "教育"
@@ -7831,6 +8127,13 @@ msgstr "工程師撰寫的大型系統失效分析"
 
 msgid "English"
 msgstr "英文"
+
+msgid "Enlarge screenshot"
+msgstr "放大螢幕截圖"
+
+#, python-format
+msgid "Enlarge screenshot: %(heading)s"
+msgstr "放大螢幕截圖：%(heading)s"
 
 msgid "Enrolled"
 msgstr "已註冊"
@@ -8037,6 +8340,9 @@ msgstr "只有即時傳送的文章才會啟動升級流程。"
 
 msgid "Estimated invoice total"
 msgstr "預估發票總額"
+
+msgid "Even 2-up"
+msgstr "平均分成兩欄"
 
 msgid "Even geekier"
 msgstr "更極客風"
@@ -8387,6 +8693,12 @@ msgstr "表情"
 msgid "Fact check this story"
 msgstr "查證這篇文章"
 
+msgid "Fade caught-up"
+msgstr "淡化已讀文章"
+
+msgid "Faded"
+msgstr "淡化"
+
 msgid "Failed"
 msgstr "失敗"
 
@@ -8619,8 +8931,20 @@ msgstr "檔案"
 msgid "Fill in %(section)s:"
 msgstr "請填寫 %(section)s："
 
+msgid "Filled"
+msgstr "填滿"
+
 msgid "Filled Icons"
 msgstr "實心圖示"
+
+msgid "Filled dots"
+msgstr "實心圓點"
+
+msgid "Filled leaf"
+msgstr "實心葉片"
+
+msgid "Filled pills + ★"
+msgstr "實心膠囊＋★"
 
 msgid "Film photography with notes on cameras and film stocks"
 msgstr "底片攝影，以及相機與底片種類的筆記"
@@ -8788,14 +9112,29 @@ msgstr "由 %(name)s 標記"
 msgid "Flat"
 msgstr "扁平"
 
+msgid "Flat Band + date"
+msgstr "純色橫幅＋日期"
+
+msgid "Flat cards"
+msgstr "平面卡片"
+
+msgid "Flat outlined"
+msgstr "平面外框"
+
 msgid "Flip story sort order between newest first and oldest first"
 msgstr "切換文章排序，依最新或最舊排列"
+
+msgid "Flipboard Mosaic"
+msgstr "Flipboard 馬賽克"
 
 msgid "Flowing narrative that connects stories into a readable digest"
 msgstr "串聯文章、易於閱讀的流暢摘要"
 
 msgid "Focus"
 msgstr "焦點"
+
+msgid "Focus Stories"
+msgstr "焦點文章"
 
 msgid "Focus only"
 msgstr "僅限焦點"
@@ -8833,6 +9172,9 @@ msgstr "資料夾已刪除"
 
 msgid "Folder for approved site"
 msgstr "已核准網站的資料夾"
+
+msgid "Folder icons"
+msgstr "資料夾圖示"
 
 msgid "Folder made"
 msgstr "資料夾已建立"
@@ -8884,6 +9226,9 @@ msgstr "資料夾、訂閱來源和文章標題"
 #, python-format
 msgid "Folders: %(folders)s"
 msgstr "資料夾：%(folders)s"
+
+msgid "Folio"
+msgstr "作品集"
 
 msgid "Follow"
 msgstr "追蹤"
@@ -8947,6 +9292,9 @@ msgstr "正在追蹤…"
 
 msgid "Follows you"
 msgstr "追蹤你"
+
+msgid "Font"
+msgstr "字型"
 
 msgid "Food"
 msgstr "美食"
@@ -9056,6 +9404,9 @@ msgstr "可在「帳戶」對話方塊中找到"
 
 msgid "Found on the web by this search. NewsBlur adds it when you try or subscribe."
 msgstr "透過這項搜尋在網路上找到。你嘗試或訂閱時，NewsBlur 會將它新增。"
+
+msgid "Framed"
+msgstr "框架"
 
 msgid "Free"
 msgstr "免費"
@@ -9182,6 +9533,12 @@ msgstr "從你付款當天起，團隊就由你擁有，每月費用為 %(base)s
 msgid "From your team"
 msgstr "來自你的團隊"
 
+msgid "Front Page photo"
+msgstr "首頁照片"
+
+msgid "Front page 2/3+1/3"
+msgstr "首頁 2/3＋1/3"
+
 msgid "Full"
 msgstr "完整"
 
@@ -9195,6 +9552,12 @@ msgstr "全額退款"
 msgid "Full articles extracted from the original site"
 msgstr "從原始網站擷取的完整文章"
 
+msgid "Full bar"
+msgstr "完整長條"
+
+msgid "Full edge bar"
+msgstr "全邊框列"
+
 msgid "Full layout"
 msgstr "完整版面配置"
 
@@ -9204,14 +9567,20 @@ msgstr "完整段落"
 msgid "Full screen"
 msgstr "全螢幕"
 
+msgid "Full screenshot preview"
+msgstr "完整螢幕截圖預覽"
+
 msgid "Full team export (.zip)"
 msgstr "完整團隊匯出檔（.zip）"
 
-msgid "Full width"
-msgstr "全寬"
-
 msgid "Full-Text Search"
 msgstr "全文搜尋"
+
+msgid "Full-bleed hero"
+msgstr "滿版主視覺"
+
+msgid "Full-bleed photo"
+msgstr "滿版相片"
 
 msgid "Full-screen list"
 msgstr "全螢幕清單"
@@ -9225,8 +9594,17 @@ msgstr "全文搜尋僅限 Premium 或更高級方案使用。"
 msgid "Full-text training on the Archive plan"
 msgstr "Archive 方案的全文訓練"
 
+msgid "Full-width hero"
+msgstr "全寬主視覺"
+
 msgid "Fullscreen"
 msgstr "全螢幕"
+
+msgid "Gallery Mat"
+msgstr "圖庫墊"
+
+msgid "Gallery paper"
+msgstr "畫廊紙"
 
 msgid "Games"
 msgstr "遊戲"
@@ -9240,6 +9618,9 @@ msgstr "排程有空檔 — 改由已指派的成員處理"
 #, python-format
 msgid "Gap: %(range)s"
 msgstr "間隔：%(range)s"
+
+msgid "Gazette"
+msgstr "公報"
 
 msgctxt "voice filter"
 msgid "Gender"
@@ -9298,6 +9679,11 @@ msgid "Get a proposed set of folders for your %(count)s site, then approve or re
 msgid_plural "Get a proposed set of folders for your %(count)s sites, then approve or reject each change."
 msgstr[0] "取得為 %(count)s 個網站建議的資料夾，然後核准或拒絕每項變更。"
 
+msgid ""
+"Get a proposed set of folders for your sites, then approve or reject each change. Nothing changes until you"
+" press Apply."
+msgstr "取得為網站建議的資料夾組合，然後逐一核准或拒絕變更。按下「套用」之前，不會有任何變更。"
+
 msgid "Get a summary of your top stories, delivered on your schedule."
 msgstr "依照你的時間安排，接收熱門文章摘要。"
 
@@ -9340,6 +9726,9 @@ msgstr "正在取得「%(category)s」的 AI 建議……"
 
 msgid "Getting AI suggestions..."
 msgstr "正在取得 AI 建議…"
+
+msgid "Ghost"
+msgstr "幽靈"
 
 msgid "Gift"
 msgstr "贈送"
@@ -9510,6 +9899,9 @@ msgstr "綠色標示新增內容，紅色標示刪除內容。"
 msgid "Grid"
 msgstr "格狀"
 
+msgid "Grid Styles"
+msgstr "格狀樣式"
+
 msgid "Grid View"
 msgstr "格狀檢視"
 
@@ -9561,6 +9953,15 @@ msgstr "HTTP %(status)s"
 msgid "HTTPS endpoint URL"
 msgstr "HTTPS 端點 URL"
 
+msgid "Hairline guides"
+msgstr "細線輔助線"
+
+msgid "Hairline quote"
+msgstr "細線引號"
+
+msgid "Hairline rule"
+msgstr "細線分隔線"
+
 msgid "Hand it on"
 msgstr "轉交"
 
@@ -9595,6 +9996,9 @@ msgstr "Harbor Media LLC"
 
 msgid "Has it now"
 msgstr "現在有了"
+
+msgid "Header pad"
+msgstr "標頭留白"
 
 msgid "Headlines"
 msgstr "標題"
@@ -9718,9 +10122,21 @@ msgstr "由 %(name)s 標示"
 msgid "Highlighter"
 msgstr "螢光標示"
 
+msgid "Highlights"
+msgstr "標註"
+
+msgid "Highlights RSS Feed"
+msgstr "精選內容 RSS 訂閱來源"
+
+msgid "Highlights Settings"
+msgstr "重點標示設定"
+
 #, python-format
 msgid "Highlights by %(names)s. Point at one to see whose it is."
 msgstr "%(names)s 的重點摘要。將游標移到項目上即可查看歸屬對象。"
+
+msgid "Highlights settings"
+msgstr "重點標示設定"
 
 msgid "Highly relevant"
 msgstr "高度相關"
@@ -9732,6 +10148,9 @@ msgid ""
 "Hold non-critical team alerts during these hours and send a summary when they end. Unread escalations still"
 " come through."
 msgstr "在這些時段暫停非緊急的團隊警示，並於時段結束時傳送摘要。未讀升級通知仍會送達。"
+
+msgid "Hollow rings"
+msgstr "空心圓環"
 
 msgid "Home"
 msgstr "居家"
@@ -9804,6 +10223,9 @@ msgstr "如何在 %(provider)s 中設定"
 
 msgid "HubSpot"
 msgstr "HubSpot"
+
+msgid "Hue wash"
+msgstr "色調暈染"
 
 msgid "I'm Following"
 msgstr "我追蹤的人"
@@ -9915,6 +10337,9 @@ msgstr "立即"
 
 msgid "Immediately re-fetch the active site from its server"
 msgstr "立即從伺服器重新擷取目前網站"
+
+msgid "Import & Export"
+msgstr "匯入與匯出"
 
 msgid "Import / Export"
 msgstr "匯入／匯出"
@@ -10037,6 +10462,9 @@ msgstr "位於兩個資料夾"
 msgid "Inactive"
 msgstr "未啟用"
 
+msgid "Inbox"
+msgstr "收件匣"
+
 msgid "Include AI executive summary"
 msgstr "包含 AI 執行摘要"
 
@@ -10076,6 +10504,9 @@ msgstr "提高焦點等級"
 msgid "Independent"
 msgstr "獨立"
 
+msgid "Index"
+msgstr "索引"
+
 msgid "Index feeds for discovery"
 msgstr "為探索功能建立訂閱來源索引"
 
@@ -10097,6 +10528,9 @@ msgstr "撰寫開發進度的獨立遊戲開發者"
 msgid "Info"
 msgstr "資訊"
 
+msgid "Infrequent"
+msgstr "不常更新"
+
 msgid "Infrequent Site Stories"
 msgstr "不常更新的網站文章"
 
@@ -10109,6 +10543,9 @@ msgstr "繼承"
 msgid "Inline list"
 msgstr "行內清單"
 
+msgid "Inline snippet"
+msgstr "內嵌摘要"
+
 msgid "Inoreader"
 msgstr "Inoreader"
 
@@ -10119,6 +10556,15 @@ msgstr "Inoreader 進階配置：w 顯示完整內容，b 在背景分頁開啟�
 
 msgid "Insert example JSON"
 msgstr "插入範例 JSON"
+
+msgid "Inset bar"
+msgstr "內嵌橫條"
+
+msgid "Inset pill"
+msgstr "內嵌膠囊"
+
+msgid "Inset spec box"
+msgstr "內嵌規格方框"
 
 msgid "Inside"
 msgstr "內部"
@@ -10173,7 +10619,7 @@ msgid "Integration routing key"
 msgstr "整合路由金鑰"
 
 msgid "Integrations"
-msgstr "整合"
+msgstr "整合服務"
 
 msgid "Intel Board"
 msgstr "Intel 看板"
@@ -10726,11 +11172,17 @@ msgstr "標籤"
 msgid "Label (optional)"
 msgstr "標籤（選填）"
 
+msgid "Landscape thumb"
+msgstr "橫向縮圖"
+
 msgid "Language"
 msgstr "語言"
 
 msgid "Language and time"
 msgstr "語言與時間"
+
+msgid "Large"
+msgstr "大"
 
 msgid "Large image thumbnail on the left"
 msgstr "左側顯示大型圖片縮圖"
@@ -10743,6 +11195,9 @@ msgstr "大型，靠左"
 
 msgid "Large, right"
 msgstr "大，靠右"
+
+msgid "Larger lede"
+msgstr "較大的導讀文字"
 
 msgid "Last 30 Days"
 msgstr "最近 30 天"
@@ -10842,6 +11297,9 @@ msgstr "版面：雜誌"
 msgid "Layout: Split"
 msgstr "版面配置：分割"
 
+msgid "Lead + Stream"
+msgstr "主文＋串流"
+
 #, python-format
 msgid "Learned from %(read)s, %(saves)s, and %(presses)s."
 msgstr "從 %(read)s、%(saves)s 和 %(presses)s 學習。"
@@ -10894,6 +11352,9 @@ msgid "Leaving %(count)s"
 msgid_plural "Leaving %(count)s"
 msgstr[0] "移出 %(count)s"
 
+msgid "Ledger"
+msgstr "帳冊"
+
 msgid "Left"
 msgstr "左側"
 
@@ -10903,11 +11364,17 @@ msgstr "向左與向右鍵"
 msgid "Left out. Nothing in this folder changes."
 msgstr "略過。此資料夾中的內容不會變更。"
 
+msgid "Left-aligned"
+msgstr "靠左對齊"
+
 msgid "Legal company details, standing PO number, and payment terms appear on all team invoices and sync to Stripe."
 msgstr "法定公司資料、固定採購單號和付款條款會顯示在所有團隊發票上，並同步至 Stripe。"
 
 msgid "Legal company name"
 msgstr "公司法定名稱"
+
+msgid "Length"
+msgstr "長度"
 
 msgid "Less"
 msgstr "較少"
@@ -10950,6 +11417,12 @@ msgstr "淺色"
 msgid "Light appearance"
 msgstr "淺色外觀"
 
+msgid "Light editorial"
+msgstr "淺色編輯風格"
+
+msgid "Light tint"
+msgstr "淡色調"
+
 msgid ""
 "Light, dark, and auto themes across web, iOS, and Android. Fonts, text sizes, line spacing, density, and "
 "image previews, all customizable per-feed."
@@ -10963,6 +11436,11 @@ msgstr "喜歡 "
 
 msgid "Like matching stories"
 msgstr "喜歡符合條件的文章"
+
+msgid ""
+"Like, Dislike or Hide authors, tags, title words and sites, and NewsBlur sorts every new story for you. "
+"Liked stories turn green and show in Focus."
+msgstr "對作者、標籤、標題文字和網站按「喜歡」、「不喜歡」或「隱藏」，NewsBlur 就會為你排序每篇新文章。標記為喜歡的文章會變成綠色，並顯示在「焦點」中。"
 
 #, python-format
 msgid "Liked here: %(rules)s, and one more."
@@ -10985,6 +11463,9 @@ msgstr "喜歡"
 
 msgid "Limits"
 msgstr "限制"
+
+msgid "Line space"
+msgstr "行距"
 
 msgid "Linear"
 msgstr "線性"
@@ -11019,6 +11500,9 @@ msgstr "清單"
 msgid "List ID"
 msgstr "清單 ID"
 
+msgid "List Styles"
+msgstr "清單樣式"
+
 msgid "List View"
 msgstr "清單檢視"
 
@@ -11037,6 +11521,9 @@ msgstr "清單檢視"
 msgid "Listen"
 msgstr "聆聽"
 
+msgid "Listen & Podcasts"
+msgstr "聆聽與 Podcast"
+
 msgid "Listen timed out. Try again in a moment."
 msgstr "聆聽逾時。請稍後再試。"
 
@@ -11054,6 +11541,9 @@ msgstr "聆聽文章"
 
 msgid "Listen to this story"
 msgstr "聆聽這篇文章"
+
+msgid "Literary Review"
+msgstr "文學評論"
 
 msgid "Load file…"
 msgstr "載入檔案…"
@@ -11180,6 +11670,9 @@ msgstr "標誌必須是 PNG、JPEG、WebP 或 GIF 圖片。"
 msgid "Logout"
 msgstr "登出"
 
+msgid "Long"
+msgstr "長"
+
 msgid "Long Reads"
 msgstr "長篇閱讀"
 
@@ -11194,6 +11687,12 @@ msgstr "稍後閱讀長篇文章"
 
 msgid "Longer articles worth setting time aside for"
 msgstr "值得撥出時間閱讀的長篇文章"
+
+msgid "Lookbook"
+msgstr "造型集"
+
+msgid "Loose"
+msgstr "寬鬆"
 
 msgctxt "day of week letter"
 msgid "M"
@@ -11251,8 +11750,17 @@ msgstr "你剛剛將其設為選用。"
 msgid "Magazine"
 msgstr "雜誌"
 
+msgid "Magazine Styles"
+msgstr "雜誌樣式"
+
 msgid "Magazine layout"
 msgstr "雜誌版面"
+
+msgid "Mail"
+msgstr "郵件"
+
+msgid "Mail row"
+msgstr "郵件列"
 
 msgid "Make a join link"
 msgstr "建立加入連結"
@@ -11347,6 +11855,9 @@ msgstr "許多訂閱來源只提供摘要。文字檢視會從原始網站擷取
 
 msgid "March"
 msgstr "三月"
+
+msgid "Margin"
+msgstr "邊界"
 
 #, python-format
 msgid "Mark %(count)s story as read?"
@@ -11556,6 +12067,9 @@ msgstr "將文章標記為已讀"
 msgid "Marks unread on change"
 msgstr "變更時標記為未讀"
 
+msgid "Masthead"
+msgstr "報頭"
+
 msgid "Match"
 msgstr "符合"
 
@@ -11634,7 +12148,6 @@ msgstr "媒體類型"
 msgid "Median time to first read over the past week"
 msgstr "過去一週首次閱讀的中位時間"
 
-msgctxt "card height"
 msgid "Medium"
 msgstr "中"
 
@@ -11710,6 +12223,9 @@ msgstr "中繼資料 URL"
 msgid "Metadata file"
 msgstr "中繼資料檔案"
 
+msgid "Meter"
+msgstr "儀表"
+
 msgid "Microphone blocked - click the lock icon in your browser's address bar to enable"
 msgstr "麥克風遭到封鎖——請點擊瀏覽器網址列中的鎖頭圖示以啟用"
 
@@ -11752,6 +12268,12 @@ msgstr "星期一"
 
 msgid "Monitoring"
 msgstr "監控"
+
+msgid "Mono bold"
+msgstr "等寬粗體"
+
+msgid "Monocle 01–06"
+msgstr "Monocle 01–06"
 
 msgid "Monthly limit"
 msgstr "每月上限"
@@ -11995,6 +12517,9 @@ msgstr "靜音此網站"
 msgid "Muted"
 msgstr "已靜音"
 
+msgid "Muted digits"
+msgstr "靜音數字"
+
 msgid "Muted for the team"
 msgstr "已為團隊靜音"
 
@@ -12111,6 +12636,9 @@ msgstr "淨額 %(days)s"
 
 msgid "Neutral"
 msgstr "中立"
+
+msgid "Neutral header"
+msgstr "中性頁首"
 
 msgid "Never"
 msgstr "永不"
@@ -12347,6 +12875,9 @@ msgid ""
 "can take a minute."
 msgstr "NewsBlur 會讀取你的描述，搜尋訂閱來源索引和開放網路，接著評估每個符合項目。這可能需要一分鐘。"
 
+msgid "NewsBlur screenshot"
+msgstr "NewsBlur 螢幕截圖"
+
 msgid "NewsBlur staff ended the team's free plan"
 msgstr "NewsBlur 的員工已終止團隊的免費方案"
 
@@ -12464,6 +12995,9 @@ msgstr "接著，建立一個包含所有電子報的篩選器，讓它們轉寄
 #, python-format
 msgid "Next: %(names)s at %(when)s"
 msgstr "下一個：%(names)s，時間為 %(when)s"
+
+msgid "Night"
+msgstr "夜間"
 
 msgid "No"
 msgstr "否"
@@ -12647,9 +13181,6 @@ msgstr "目前沒有群組。請在「群組與工作區」中建立群組。"
 #, python-format
 msgid "No icons match \"%(value_1)s\""
 msgstr "找不到符合「%(value_1)s」的圖示"
-
-msgid "No image"
-msgstr "沒有圖片"
 
 #, python-format
 msgid ""
@@ -12866,6 +13397,9 @@ msgstr "找不到結果，但如果你知道 subreddit 名稱，可以直接訂�
 msgid "No rule sends here."
 msgstr "沒有規則會將內容傳送至此處。"
 
+msgid "No saved stories"
+msgstr "沒有已儲存的文章"
+
 msgid ""
 "No scheduled email digests yet. Send curated updates from any team folder to stakeholders or teammates on a"
 " daily or weekly schedule."
@@ -13025,6 +13559,9 @@ msgstr "尚無隊友。"
 msgid "No thanks"
 msgstr "不用了"
 
+msgid "No tint"
+msgstr "無色調"
+
 msgid "No trackers of this type yet."
 msgstr "目前沒有這種類型的追蹤器。"
 
@@ -13124,6 +13661,9 @@ msgstr "目前團隊的資料夾都沒有超過 %(size)s。"
 msgctxt "under the folder size slider: no folder holds more sites than the size, a number of sites"
 msgid "None of your folders is over %(size)s now."
 msgstr "現在沒有任何資料夾超過 %(size)s。"
+
+msgid "Normal"
+msgstr "一般"
 
 msgid "Norway VAT"
 msgstr "挪威增值稅"
@@ -13929,14 +14469,35 @@ msgstr "開啟 NewsBlur 中廣受閱讀的文章"
 msgid "Open a clean printable version of the story"
 msgstr "開啟文章的精簡列印版本"
 
+msgid ""
+"Open a story and click Ask AI in the row of buttons at the end of it to get a summary or ask your own "
+"question."
+msgstr "開啟一篇文章，然後點選文章末端按鈕列中的「詢問 AI」，即可取得摘要或提出自己的問題。"
+
+msgid ""
+"Open a story and click Listen in the row of buttons at the end of it, or press y, and NewsBlur reads it to "
+"you."
+msgstr "開啟文章後，點選文章末端按鈕列中的「聆聽」，或按 y，NewsBlur 就會為你朗讀。"
+
+msgid ""
+"Open a story and click Save in the row of buttons at the end of it, or press s, to keep it in Saved Stories"
+" with your own tags."
+msgstr "開啟一篇文章，點選文章末端按鈕列中的「儲存」，或按下 s，將文章連同你自訂的標籤儲存至「已儲存的文章」。"
+
 msgid "Open any folder title to read all of its feeds at once. All Site Stories is the river of everything."
 msgstr "開啟任一資料夾標題，即可一次閱讀其中所有訂閱來源。「所有網站文章」是涵蓋一切的新聞流。"
+
+msgid "Open broadsheet"
+msgstr "開啟大報紙版面"
 
 msgid "Open clustering preferences"
 msgstr "開啟分群偏好設定"
 
 msgid "Open folder"
 msgstr "開啟資料夾"
+
+msgid "Open image"
+msgstr "開啟圖片"
 
 msgid "Open in NewsBlur"
 msgstr "在 NewsBlur 中開啟"
@@ -13962,11 +14523,17 @@ msgstr "開啟項目"
 msgid "Open keyboard shortcuts"
 msgstr "開啟鍵盤快速鍵"
 
+msgid "Open lead image"
+msgstr "開啟主圖"
+
 msgid "Open links"
 msgstr "開啟連結"
 
 msgid "Open links in a background tab"
 msgstr "在背景分頁中開啟連結"
+
+msgid "Open margin"
+msgstr "開放邊界"
 
 msgid "Open next unread story when bottom of story is visible"
 msgstr "文章底部顯示時，開啟下一篇未讀文章"
@@ -14006,6 +14573,12 @@ msgstr "開啟文章訓練器"
 
 msgid "Open test item"
 msgstr "開啟測試項目"
+
+#, python-format
+msgid ""
+"Open the %(menu)s menu above your stories and use Filter by date range to read the stories from any stretch"
+" of time."
+msgstr "開啟文章上方的 %(menu)s 選單，使用「依日期範圍篩選」，即可閱讀任意時間區間的文章。"
 
 msgid "Open the Add Site dialog"
 msgstr "開啟新增網站對話框"
@@ -14215,6 +14788,18 @@ msgstr "其他稅籍編號"
 msgid "Outline Icons"
 msgstr "線框圖示"
 
+msgid "Outlined"
+msgstr "外框"
+
+msgid "Outlined leaf"
+msgstr "葉片外框"
+
+msgid "Overlap"
+msgstr "重疊"
+
+msgid "Overlapping Card"
+msgstr "重疊卡片"
+
 msgid "Override date"
 msgstr "覆寫日期"
 
@@ -14380,6 +14965,11 @@ msgstr "在「新增網站」對話框中貼上任何網址"
 
 msgid "Paste any website URL..."
 msgstr "貼上任何網站網址…"
+
+msgid ""
+"Paste any website's address and NewsBlur finds the stories on the page, even when the site has no RSS feed."
+" Pick the list you want and subscribe."
+msgstr "貼上任何網站的網址，NewsBlur 就會找出頁面上的文章，即使該網站沒有 RSS 訂閱來源也沒問題。選擇你想要的清單並訂閱。"
 
 msgid "Paste bearer token"
 msgstr "貼上 Bearer 權杖"
@@ -14548,6 +15138,15 @@ msgstr "電話"
 msgid "Phone is off for %(places)s, at %(username)s's choice."
 msgstr "%(username)s 選擇關閉了 %(places)s 的電話。"
 
+msgid "Photo left"
+msgstr "左側照片"
+
+msgid "Photo preview"
+msgstr "相片預覽"
+
+msgid "Photo right"
+msgstr "照片靠右"
+
 msgid "Phrase to match in story text"
 msgstr "要在文章內文中比對的詞組"
 
@@ -14596,6 +15195,12 @@ msgstr "從最近的結果中選取"
 msgid "Pick the language you'd like NewsBlur to use. You can change this anytime in Preferences."
 msgstr "選擇你希望 NewsBlur 使用的語言。你隨時可以在偏好設定中更改。"
 
+msgid "Picture"
+msgstr "圖片"
+
+msgid "Pill kicker"
+msgstr "標籤前綴"
+
 msgid "Pin"
 msgstr "釘選"
 
@@ -14613,6 +15218,12 @@ msgstr "位置"
 
 msgid "Places"
 msgstr "地點"
+
+msgid "Plain"
+msgstr "純文字"
+
+msgid "Plain digits"
+msgstr "純數字"
 
 msgid "Plan"
 msgstr "方案"
@@ -14702,6 +15313,9 @@ msgstr "Podcast"
 msgid "Point it at a self-hosted instance with --server or the NEWSBLUR_SERVER environment variable."
 msgstr "使用 --server 或 NEWSBLUR_SERVER 環境變數，將其指向自行託管的執行個體。"
 
+msgid "Polaroid"
+msgstr "拍立得"
+
 msgid "Polling trigger URL (authenticate with a Team API key)"
 msgstr "輪詢觸發網址（使用團隊 API 金鑰驗證）"
 
@@ -14725,6 +15339,9 @@ msgstr "熱門分享文章"
 
 msgid "Portuguese"
 msgstr "葡萄牙文"
+
+msgid "Position"
+msgstr "位置"
 
 msgid "Position & Greedy"
 msgstr "位置與貪婪"
@@ -14768,6 +15385,12 @@ msgstr "發布到 %(service)s"
 msgid "Posted only to the channel %(channels)s, and sent to no teammate."
 msgid_plural "Posted only to the channels %(channels)s, and sent to no teammate."
 msgstr[0] "僅發布至頻道 %(channels)s，未傳送給任何隊友。"
+
+msgid "Poster"
+msgstr "海報"
+
+msgid "Poster Block"
+msgstr "海報區塊"
 
 msgid "Posting..."
 msgstr "正在發布……"
@@ -14911,7 +15534,7 @@ msgid "Preselected: %(summary)s"
 msgstr "預先選取：%(summary)s"
 
 msgid "Preset"
-msgstr "預設集"
+msgstr "預設組合"
 
 #, python-format
 msgid "Preset default: %(keys)s"
@@ -15152,6 +15775,9 @@ msgstr "發布者"
 msgid "Publishing & sharing"
 msgstr "發布與分享"
 
+msgid "Pullquote"
+msgstr "引言"
+
 msgid "Purchase orders & invoices"
 msgstr "採購訂單與發票"
 
@@ -15216,6 +15842,12 @@ msgstr "快速回應"
 msgid "Quick search for a site"
 msgstr "快速搜尋網站"
 
+msgid "Quiet"
+msgstr "低調"
+
+msgid "Quiet Essay"
+msgstr "清新散文"
+
 msgid "Quiet hours & delivery"
 msgstr "安靜時段與傳送方式"
 
@@ -15241,6 +15873,12 @@ msgstr "已超出配額"
 
 msgid "Quote"
 msgstr "引用"
+
+msgid "Quote copied to clipboard"
+msgstr "引言已複製到剪貼簿"
+
+msgid "Quote highlight"
+msgstr "引言醒目顯示"
 
 msgid "Quoted post"
 msgstr "引用的貼文"
@@ -15269,6 +15907,9 @@ msgstr "已儲存文章標籤的 RSS 訂閱來源是 %(link_start)sPremium 功�
 
 msgid "RSS/XML URL: "
 msgstr "RSS/XML 網址："
+
+msgid "Raised paper"
+msgstr "凸起紙張"
 
 msgid "Ranked by your taste"
 msgstr "依據你的喜好排序"
@@ -15464,6 +16105,9 @@ msgstr "已讀回條："
 msgid "Read status"
 msgstr "閱讀狀態"
 
+msgid "Read stories"
+msgstr "已讀文章"
+
 msgid "Read stories by folder"
 msgstr "依資料夾閱讀文章"
 
@@ -15487,6 +16131,9 @@ msgstr "閱讀你的訂閱來源：未讀文章、資料夾、搜尋，以及依
 
 msgid "Read, Triage & Write"
 msgstr "閱讀、分類與撰寫"
+
+msgid "Reader"
+msgstr "閱讀器"
 
 msgid "Reading"
 msgstr "閱讀中"
@@ -15520,6 +16167,10 @@ msgstr "正在閱讀"
 #, python-format
 msgid "Reading saved stories by tag is a %(link_start)spremium feature%(link_end)s."
 msgstr "依標籤閱讀已儲存文章是 %(link_start)sPremium 功能%(link_end)s。"
+
+#, python-format
+msgid "Reading saved story highlights is a %(link_start)spremium feature%(link_end)s."
+msgstr "閱讀已儲存文章的重點摘要是 %(link_start)s進階功能%(link_end)s。"
 
 msgid "Reading saved story..."
 msgstr "正在讀取已儲存的文章…"
@@ -15669,6 +16320,9 @@ msgstr "復原碼"
 msgid "Reddit"
 msgstr "Reddit"
 
+msgid "Reddit & X Feeds"
+msgstr "Reddit 和 X 訂閱來源"
+
 msgid "Reddit Subreddits"
 msgstr "Reddit Subreddit"
 
@@ -15742,6 +16396,9 @@ msgstr "區域"
 
 msgid "Registration number"
 msgstr "註冊號碼"
+
+msgid "Regular"
+msgstr "一般"
 
 msgid "Reject"
 msgstr "拒絕"
@@ -15907,6 +16564,9 @@ msgstr "移除金鑰"
 
 msgid "Remove logo"
 msgstr "移除標誌"
+
+msgid "Remove quote"
+msgstr "移除引用"
 
 msgid "Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph."
 msgstr "移除文章內文中的重複文字，但不隱藏文章。使用 * 比對段落中的任意文字。"
@@ -16181,6 +16841,10 @@ msgstr "要重設 %(team)s 上所有人的相關性嗎？"
 msgid "Reset the team's relevance"
 msgstr "重設團隊關聯性"
 
+#, python-format
+msgid "Reset to %(style)s"
+msgstr "重設為 %(style)s"
+
 msgid "Reset to original favicon"
 msgstr "還原為原始網站圖示"
 
@@ -16250,6 +16914,14 @@ msgstr "重新嘗試擷取並解析"
 msgid "Return to the NewsBlur dashboard"
 msgstr "返回 NewsBlur 儀表板"
 
+#, python-format
+msgid "Revert to default (%(layout)s)"
+msgstr "還原為預設值（%(layout)s）"
+
+#, python-format
+msgid "Revert to default (%(style)s)"
+msgstr "還原為預設值（%(style)s）"
+
 msgid "Review"
 msgstr "檢視"
 
@@ -16307,11 +16979,17 @@ msgstr "正在倒帶……"
 msgid "Rich cards for alternative sources"
 msgstr "替代來源的豐富卡片"
 
+msgid "Right"
+msgstr "右側"
+
 msgid "Right now"
 msgstr "現在"
 
 msgid "Right-clicking"
 msgstr "按右鍵"
+
+msgid "Ring for neutral"
+msgstr "中性使用圓環"
 
 msgid "Rising"
 msgstr "人氣竄升"
@@ -16327,6 +17005,9 @@ msgstr "角色："
 
 msgid "Roll the secret"
 msgstr "輪替密鑰"
+
+msgid "Roomy"
+msgstr "寬鬆"
 
 msgid "Roomy rows with a picture and a preview"
 msgstr "寬敞的列，附圖片與預覽"
@@ -16381,8 +17062,23 @@ msgstr "輪替"
 msgid "Rotation order"
 msgstr "輪替順序"
 
+msgid "Round"
+msgstr "圓角"
+
+msgid "Round avatar"
+msgstr "圓形頭像"
+
+msgid "Round pills"
+msgstr "圓角膠囊"
+
+msgid "Row wash"
+msgstr "列底色"
+
 msgid "Rows in the sidebar and the story list"
 msgstr "側邊欄和文章列表中的列"
+
+msgid "Ruled card"
+msgstr "線框卡片"
 
 msgid "Rules"
 msgstr "規則"
@@ -16455,6 +17151,9 @@ msgstr "週六"
 msgctxt "day of week short"
 msgid "Sat"
 msgstr "週六"
+
+msgid "Saturated top"
+msgstr "頂部飽和度"
 
 msgid "Saturday"
 msgstr "星期六"
@@ -16768,6 +17467,15 @@ msgstr "已儲存："
 msgid "Saves and shares"
 msgstr "儲存與分享"
 
+msgid "Saves per feed"
+msgstr "每個訂閱來源的儲存數"
+
+msgid "Saves per folder"
+msgstr "每個資料夾的儲存數量"
+
+msgid "Saves per view"
+msgstr "每次檢視的儲存次數"
+
 msgid "Saving stories is available on all plans. Tags and tag RSS feeds require Premium or higher."
 msgstr "所有方案皆可儲存文章。標籤與標籤 RSS 訂閱來源需使用 Premium 或更高級方案。"
 
@@ -16929,8 +17637,18 @@ msgstr "搜尋資料夾"
 msgid "Search folders and sites"
 msgstr "搜尋資料夾和網站"
 
+msgid ""
+"Search for a channel or browse by category, and click Try to see its latest videos before you subscribe. To"
+" follow a channel you already know, click the + at the bottom of the sidebar and paste its address."
+msgstr "搜尋頻道或依類別瀏覽，並點選「試看」預覽最新影片，再決定是否訂閱。若要追蹤你已知道的頻道，請點選側邊欄底部的「＋」，然後貼上頻道網址。"
+
 msgid "Search for friends"
 msgstr "搜尋朋友"
+
+msgid ""
+"Search for sites by name or topic, or open a tab to browse popular sites, YouTube, Reddit, newsletters and "
+"podcasts. In the Describe tab, write what you want to read and NewsBlur finds the feeds."
+msgstr "依名稱或主題搜尋網站，或開啟分頁瀏覽熱門網站、YouTube、Reddit、電子報和 Podcast。在「描述」分頁中寫下你想閱讀的內容，NewsBlur 就會找出符合的訂閱來源。"
 
 #, python-format
 msgid "Search is a %(link_start)spremium feature%(link_end)s."
@@ -16941,6 +17659,11 @@ msgstr "搜尋關鍵字"
 
 msgid "Search newsletters or paste URL..."
 msgstr "搜尋電子報或貼上網址…"
+
+msgid ""
+"Search or browse subreddits here, or click the + at the bottom of the sidebar and paste any Reddit address."
+" X profiles work the same way once usage billing is on in Account, under Usage credits."
+msgstr "你可以在這裡搜尋或瀏覽 subreddit，也可以點選側邊欄底部的 +，貼上任何 Reddit 網址。只要在帳戶的使用點數中啟用用量計費，X 個人檔案也能以相同方式使用。"
 
 msgid "Search podcast & video transcripts..."
 msgstr "搜尋 Podcast 和影片逐字稿…"
@@ -17051,6 +17774,9 @@ msgstr "快轉秒數"
 
 msgid "Secret copied"
 msgstr "密鑰已複製"
+
+msgid "Section"
+msgstr "區塊"
 
 msgid "Sections"
 msgstr "區段"
@@ -17506,6 +18232,9 @@ msgstr "設定說明"
 msgid "Severity"
 msgstr "嚴重程度"
 
+msgid "Shaded quote"
+msgstr "底色引言"
+
 msgid "Share"
 msgstr "分享"
 
@@ -17558,6 +18287,9 @@ msgstr "附上留言分享"
 
 msgid "Share with comments"
 msgstr "分享並附上留言"
+
+msgid "Share with quote"
+msgstr "引用分享"
 
 msgid "Shared"
 msgstr "已分享"
@@ -17641,6 +18373,9 @@ msgstr "工作表名稱"
 msgid "Sheet1"
 msgstr "工作表 1"
 
+msgid "Shelf"
+msgstr "架子"
+
 #, python-format
 msgid "Shift ends %(when)s"
 msgstr "班次於 %(when)s 結束"
@@ -17651,7 +18386,6 @@ msgstr "按 Shift+u 隱藏側邊欄，專心閱讀。"
 msgid "Shopping"
 msgstr "購物"
 
-msgctxt "card height"
 msgid "Short"
 msgstr "矮"
 
@@ -17814,8 +18548,14 @@ msgstr "顯示於電子郵件摘要、公開資料夾頁面及內部網路小工
 msgid "Shows a toolbar button with your unread count"
 msgstr "顯示含未讀數量的工具列按鈕"
 
+msgid "Side thumb"
+msgstr "側邊縮圖"
+
 msgid "Sidebar"
 msgstr "側邊欄"
+
+msgid "Sidecar"
+msgstr "側邊面板"
 
 msgid "Sign in URL"
 msgstr "登入 URL"
@@ -17961,9 +18701,6 @@ msgstr "相似度"
 msgid "Singapore GST"
 msgstr "新加坡商品及服務稅"
 
-msgid "Single Story"
-msgstr "單篇文章"
-
 msgid "Single key"
 msgstr "單一按鍵"
 
@@ -17978,6 +18715,9 @@ msgstr "單一登入包含於 Premium Team Enterprise"
 
 msgid "Single sign-on with SAML or OIDC"
 msgstr "使用 SAML 或 OIDC 單一登入"
+
+msgid "Single story"
+msgstr "單篇文章"
 
 msgid "Site"
 msgstr "網站"
@@ -17999,6 +18739,21 @@ msgstr "網站網址，或要搜尋的名稱"
 
 msgid "Site by Site"
 msgstr "逐個網站"
+
+msgid "Site color"
+msgstr "網站顏色"
+
+msgid "Site duotone"
+msgstr "網站雙色調"
+
+msgid "Site gradient"
+msgstr "網站漸層"
+
+msgid "Site icon"
+msgstr "網站圖示"
+
+msgid "Site icons"
+msgstr "網站圖示"
 
 msgid "Site moved"
 msgstr "網站已移動"
@@ -18045,6 +18800,15 @@ msgstr "已將網站訓練為喜歡"
 msgid "Site, feed, Reddit, YouTube, or podcast URL"
 msgstr "網站、訂閱來源、Reddit、YouTube 或 Podcast 網址"
 
+msgid "Site-color badge"
+msgstr "網站色彩徽章"
+
+msgid "Site-tinted digits"
+msgstr "依網站著色的數字"
+
+msgid "Site-tinted header"
+msgstr "網站色調標題列"
+
 msgid "Sites"
 msgstr "網站"
 
@@ -18073,6 +18837,9 @@ msgstr "網站更新頻率最高可提升 5 倍"
 
 msgid "Sites you've subscribed to since then stay."
 msgstr "之後訂閱的網站會保留。"
+
+msgid "Size"
+msgstr "大小"
 
 msgid "Sketching folders"
 msgstr "規劃資料夾"
@@ -18178,6 +18945,12 @@ msgstr "Slack 已取得。"
 msgid "Slack wasn't connected. You pressed Cancel in Slack."
 msgstr "未連結 Slack。你在 Slack 中按了「取消」。"
 
+msgid "Slim stripe"
+msgstr "窄條"
+
+msgid "Small"
+msgstr "小"
+
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "訂閱者人數成長最快的小型訂閱來源"
 
@@ -18193,6 +18966,12 @@ msgstr "小，靠左"
 msgid "Small, right"
 msgstr "小型，右側"
 
+msgid "Smoked glass"
+msgstr "煙燻玻璃"
+
+msgid "Snug"
+msgstr "緊湊"
+
 msgid "So far"
 msgstr "目前為止"
 
@@ -18207,6 +18986,39 @@ msgstr "社群連結"
 
 msgid "Social features"
 msgstr "社交功能"
+
+msgid "Soft tinted"
+msgstr "柔和色調"
+
+msgid "Soft tinted band"
+msgstr "柔和色調色帶"
+
+msgid "Soft tinted top"
+msgstr "柔和色調頂部"
+
+msgid "Soft wash"
+msgstr "柔和暈染"
+
+msgid "Solid accent"
+msgstr "實心強調色"
+
+msgid "Solid color band"
+msgstr "純色橫條"
+
+msgid "Solid dots"
+msgstr "實心圓點"
+
+msgid "Solid hairline"
+msgstr "實線細邊框"
+
+msgid "Solid icons"
+msgstr "實心圖示"
+
+msgid "Solid pill"
+msgstr "實心膠囊"
+
+msgid "Solid rail"
+msgstr "實心導覽列"
 
 msgid "Some"
 msgstr "部分"
@@ -18333,6 +19145,9 @@ msgstr "排序、篩選和顯示選項"
 msgid "Sorting sites into folders"
 msgstr "將網站分類到資料夾"
 
+msgid "Source"
+msgstr "來源"
+
 msgid "Source feeds"
 msgstr "訂閱來源"
 
@@ -18402,6 +19217,13 @@ msgstr "尖峰：%(minutes)s 分鐘內 %(count)s+"
 msgid "Spike: %(count)s+ stories in %(window)s min"
 msgstr "突增：%(window)s 分鐘內有 %(count)s+ 篇文章"
 
+msgid "Spine"
+msgstr "書脊"
+
+msgid "Split"
+msgstr "分割"
+
+msgctxt "category action"
 msgid "Split"
 msgstr "分割"
 
@@ -18413,6 +19235,15 @@ msgstr[0] "將「%(category)s」（%(count)s 篇文章）拆分為："
 #, python-format
 msgid "Split \"%(value_1)s\" into:"
 msgstr "將「%(value_1)s」拆分為："
+
+msgid "Split Glass"
+msgstr "分割玻璃"
+
+msgid "Split Hero"
+msgstr "分割主視覺"
+
+msgid "Split Styles"
+msgstr "分割樣式"
 
 #, python-format
 msgid "Split complete: %(count)s story recategorized"
@@ -18432,6 +19263,9 @@ msgstr[0] "拆分超過 %(count)s 個網站的資料夾"
 
 msgid "Split functionality coming soon"
 msgstr "分割功能即將推出"
+
+msgid "Split hero 1-2-3"
+msgstr "分割式主視覺 1-2-3"
 
 msgid "Split layout"
 msgstr "分割版面"
@@ -18453,6 +19287,24 @@ msgstr "試算表 ID（使用 webhook 時可選填）"
 msgid "Spruce up the site's tagline. If chosen, this site will enjoy a week on the NewsBlur dashboard."
 msgstr "美化網站標語。若獲選，該網站將在 NewsBlur 儀表板上展示一週。"
 
+msgid "Square"
+msgstr "正方形"
+
+msgid "Square counts"
+msgstr "方形計數"
+
+msgid "Square crop"
+msgstr "正方形裁切"
+
+msgid "Square kicker"
+msgstr "方形眉題"
+
+msgid "Square thumb"
+msgstr "方形縮圖"
+
+msgid "Squircle emblem"
+msgstr "圓角方形徽章"
+
 msgid "Stability"
 msgstr "穩定度"
 
@@ -18469,6 +19321,9 @@ msgstr "已停更 — 最後一篇文章發布於 %(date)s"
 
 msgid "Standalone webpage at a private unguessable URL."
 msgstr "透過私人且難以猜測的 URL 存取的獨立網頁。"
+
+msgid "Standard"
+msgstr "標準"
 
 msgid "Standing PO number (optional)"
 msgstr "固定採購單號（選填）"
@@ -18510,6 +19365,10 @@ msgstr "開始時間"
 
 msgid "Start time and end time can't be the same."
 msgstr "開始時間和結束時間不能相同。"
+
+#, python-format
+msgid "Start with %(feature)s"
+msgstr "從 %(feature)s 開始"
 
 msgid "Starter"
 msgstr "入門版"
@@ -18607,6 +19466,9 @@ msgstr "在原始網站、訂閱來源、文字和文章檢視之間向左切換
 
 msgid "Step right across Original, Feed, Text, and Story views"
 msgstr "向右依序切換原始網站、訂閱來源、文字和文章檢視"
+
+msgid "Sticky bar"
+msgstr "固定工具列"
 
 msgid "Still to read"
 msgstr "尚未閱讀"
@@ -18769,20 +19631,14 @@ msgstr "文章分類 &amp; 標籤"
 msgid "Story Clustering"
 msgstr "文章分群"
 
-msgid "Story Layout - Grid Columns"
-msgstr "文章版面配置－網格欄數"
-
-msgid "Story Layout - Split"
-msgstr "文章版面配置 - 分割"
+msgid "Story Styles"
+msgstr "文章樣式"
 
 msgid "Story Text"
 msgstr "文章文字"
 
 msgid "Story Title"
 msgstr "文章標題"
-
-msgid "Story Typography"
-msgstr "文章字體樣式"
 
 msgid "Story URL"
 msgstr "文章網址"
@@ -18817,6 +19673,9 @@ msgstr "文章雜湊值（例如：101:abcdef），或點選任何結果上的�
 msgid "Story hash to translate"
 msgstr "要翻譯的文章雜湊值"
 
+msgid "Story highlights"
+msgstr "文章重點"
+
 msgid "Story is always hidden"
 msgstr "文章永遠隱藏"
 
@@ -18838,8 +19697,8 @@ msgstr "文章已儲存"
 msgid "Story shows in Focus view"
 msgstr "文章會顯示在焦點檢視中"
 
-msgid "Story title styling"
-msgstr "文章標題樣式"
+msgid "Story titles"
+msgstr "文章標題"
 
 msgid "Story titles beside the open story"
 msgstr "文章標題顯示在開啟的文章旁"
@@ -18852,6 +19711,9 @@ msgstr "文章檢視"
 
 msgid "Story views"
 msgstr "文章檢視"
+
+msgid "Straight mat"
+msgstr "直邊襯墊"
 
 msgid "Stream audit events automatically"
 msgstr "自動串流稽核事件"
@@ -18883,12 +19745,18 @@ msgstr "Stripe 會依你選擇的付款期限，透過電子郵件寄送待付�
 msgid "Strong match"
 msgstr "高度相符"
 
+msgid "Structure"
+msgstr "結構"
+
 msgid "Style"
 msgstr "風格"
 
 msgctxt "voice filter"
 msgid "Style"
 msgstr "風格"
+
+msgid "Styles"
+msgstr "樣式"
 
 msgid "Subject"
 msgstr "主旨"
@@ -19008,6 +19876,12 @@ msgstr "正在訂閱…"
 msgid "Subscription tiers"
 msgstr "訂閱方案等級"
 
+msgid "Subtitle"
+msgstr "副標題"
+
+msgid "Subtle tilt"
+msgstr "輕微傾斜"
+
 msgid "Suggest a site"
 msgstr "推薦網站"
 
@@ -19081,9 +19955,15 @@ msgstr "週日"
 msgid "Sunday"
 msgstr "星期日"
 
+msgid "Sunday 1-2-1-2"
+msgstr "星期日 1-2-1-2"
+
 #, python-format
 msgid "Supplemented by checks every %(value_1)s"
 msgstr "每隔 %(value_1)s 檢查一次作為補充"
+
+msgid "Swiss Issue"
+msgstr "瑞士議題"
 
 msgid "Switch"
 msgstr "切換"
@@ -19302,6 +20182,9 @@ msgstr "標籤名稱不得超過 128 個字元。"
 msgid "Tag settings"
 msgstr "標籤設定"
 
+msgid "Tag square"
+msgstr "標籤方塊"
+
 msgid "Tag: "
 msgstr "標籤："
 
@@ -19338,9 +20221,8 @@ msgstr "接管團隊後會保留人數上限。團隊歸你所有後，可以在
 msgid "Taking you to the team's folders..."
 msgstr "正在帶你前往團隊資料夾…"
 
-msgctxt "card height"
-msgid "Tall"
-msgstr "高"
+msgid "Tall cinema"
+msgstr "直向電影"
 
 msgid "Tall stories"
 msgstr "高聳文章"
@@ -19642,6 +20524,9 @@ msgstr "告訴團隊你有這個項目"
 msgid "Temporarily turn off feeds"
 msgstr "暫時關閉訂閱來源"
 
+msgid "Terminal"
+msgstr "終端機"
+
 msgid "Test connection"
 msgstr "測試連線"
 
@@ -19739,6 +20624,12 @@ msgstr "文字篩選器在 %(context)s 中找不到文章。"
 
 msgid "Text filters found no stories in this view."
 msgstr "文字篩選器在此檢視中找不到任何文章。"
+
+msgid "Text only"
+msgstr "僅文字"
+
+msgid "Text size"
+msgstr "文字大小"
 
 msgid "Text view"
 msgstr "文字檢視"
@@ -19875,6 +20766,11 @@ msgid ""
 msgstr "CLI 是可直接執行的獨立終端機工具。MCP 伺服器則讓 AI 代理代表你連線。兩者使用相同的 API，功能也相同。"
 
 msgid ""
+"The CLI reads, searches and manages your feeds from the terminal. The steps to install it and sign in are "
+"listed here."
+msgstr "CLI 可在終端機讀取、搜尋及管理你的訂閱來源。安裝和登入步驟列於此處。"
+
+msgid ""
 "The Daily Briefing appears at the top of your sidebar, with sections for top stories, long reads, and "
 "custom sections you define."
 msgstr "每日簡報會顯示在側邊欄頂端，包含熱門文章、長篇閱讀，以及你自訂的區塊。"
@@ -19897,6 +20793,11 @@ msgstr "NewsBlur 部落格"
 
 msgid "The NewsBlur app hasn't asked for permission to send notifications yet."
 msgstr "NewsBlur 應用程式尚未要求傳送通知的權限。"
+
+msgid ""
+"The NewsBlur apps for iPhone, iPad, Mac and Android are on these tabs, with other apps that sync with "
+"NewsBlur. Sign in to any of them with this account and your sites stay in sync."
+msgstr "這些分頁列出適用於 iPhone、iPad、Mac 和 Android 的 NewsBlur 應用程式，以及其他可與 NewsBlur 同步的應用程式。使用這個帳戶登入任何一個應用程式，你的網站就會保持同步。"
 
 msgid "The account has no email address."
 msgstr "此帳戶沒有電子郵件地址。"
@@ -19991,6 +20892,9 @@ msgid ""
 "The folders and sites it changed go back to how they were before it, also where teammates changed them "
 "since."
 msgstr "它變更的資料夾和網站會還原為原本狀態，也會還原隊友之後對它們所做的變更。"
+
+msgid "The font is shared with story titles."
+msgstr "字型會與文章標題共用。"
 
 #, python-format
 msgid "The full %(icon)s Text view is a %(link_start)spremium feature%(link_end)s."
@@ -20457,6 +21361,9 @@ msgstr "整個團隊"
 msgid "Theme"
 msgstr "佈景主題"
 
+msgid "Theme glass"
+msgstr "玻璃質感主題"
+
 msgid "Theme: Dark"
 msgstr "佈景主題：深色"
 
@@ -20618,6 +21525,9 @@ msgstr "之後由他們支付團隊方案費用，而你仍會保留為成員。
 msgid "They redeem it."
 msgstr "對方進行兌換。"
 
+msgid "Thin top bar"
+msgstr "精簡頂端列"
+
 msgid "Thinking"
 msgstr "思考中"
 
@@ -20687,6 +21597,11 @@ msgstr "此邀請已寄至其他電子郵件地址"
 
 msgid "This is just the demo."
 msgstr "這只是示範。"
+
+msgid ""
+"This is your own NewsBlur email address. Subscribe to newsletters with it or forward them to it, and each "
+"sender shows up as a feed."
+msgstr "這是你專用的 NewsBlur 電子郵件地址。你可以用它訂閱電子報，或將電子報轉寄到這裡；每位寄件者都會顯示為一個訂閱來源。"
 
 msgid "This list didn't load. Check your connection and try again."
 msgstr "無法載入此清單。請檢查網路連線後再試一次。"
@@ -20866,6 +21781,9 @@ msgstr "這會清除所有現有的訂閱來源和資料夾。"
 msgid "This will prevent the browser extension from archiving pages from this domain in the future."
 msgstr "這會阻止瀏覽器擴充功能日後封存此網域的網頁。"
 
+msgid "This works on the stories from your sites, so add a few sites first."
+msgstr "這項功能適用於你訂閱的網站文章，所以請先新增幾個網站。"
+
 msgid "Threshold (stories)"
 msgstr "門檻（文章數）"
 
@@ -20900,6 +21818,9 @@ msgstr "整理"
 msgid "Tier"
 msgstr "方案"
 
+msgid "Tight"
+msgstr "緊湊"
+
 msgid "Time Period"
 msgstr "時間範圍"
 
@@ -20928,6 +21849,9 @@ msgstr "時間範圍"
 msgid "Time: %(value_1)s"
 msgstr "時間：%(value_1)s"
 
+msgid "Timeline"
+msgstr "時間軸"
+
 msgid "Timestamp segments must be a JSON array."
 msgstr "時間戳記區段必須是 JSON 陣列。"
 
@@ -20942,6 +21866,27 @@ msgstr "時區"
 
 msgid "Timezone:"
 msgstr "時區："
+
+msgid "Tint"
+msgstr "色調"
+
+msgid "Tinted"
+msgstr "染色"
+
+msgid "Tinted Spread"
+msgstr "色調暈染"
+
+msgid "Tinted counts"
+msgstr "彩色計數"
+
+msgid "Tinted icon tile"
+msgstr "染色圖示方塊"
+
+msgid "Tinted outline"
+msgstr "有色外框"
+
+msgid "Tinted text"
+msgstr "著色文字"
 
 msgid "Tips"
 msgstr "提示"
@@ -20987,6 +21932,9 @@ msgstr "標題："
 
 msgid "Titles"
 msgstr "標題"
+
+msgid "Titles only"
+msgstr "僅標題"
 
 msgid "To"
 msgstr "收件者"
@@ -21099,11 +22047,20 @@ msgstr "熱門網域"
 msgid "Top Level"
 msgstr "頂層"
 
+msgid "Top banner"
+msgstr "頂端橫幅"
+
+msgid "Top hero"
+msgstr "頂部主視覺"
+
 msgid "Top level"
 msgstr "最上層"
 
 msgid "Top level folder"
 msgstr "最上層資料夾"
+
+msgid "Top rail"
+msgstr "頂部導覽列"
 
 msgid "Top stories"
 msgstr "熱門文章"
@@ -21335,6 +22292,9 @@ msgstr "交通"
 msgid "Travel"
 msgstr "旅遊"
 
+msgid "Tree"
+msgstr "樹狀"
+
 msgid "Trello"
 msgstr "Trello"
 
@@ -21491,6 +22451,12 @@ msgstr "你的帳戶已啟用雙重驗證。"
 msgid "Two-factor authentication is unavailable on this server right now."
 msgstr "此伺服器目前無法使用雙重驗證。"
 
+msgid "Two-line names"
+msgstr "名稱分兩行"
+
+msgid "Two-tone"
+msgstr "雙色"
+
 msgid "Type"
 msgstr "類型"
 
@@ -21520,6 +22486,9 @@ msgstr "輸入關鍵字、詞組或組合"
 
 msgid "Type the name of the attribute that says who each person is."
 msgstr "輸入用來識別每位使用者的屬性名稱。"
+
+msgid "Typographic"
+msgstr "印刷風格"
 
 msgid "UK VAT"
 msgstr "英國 VAT"
@@ -21701,12 +22670,18 @@ msgstr "無法連線"
 msgid "Unread"
 msgstr "未讀"
 
+msgid "Unread Stories"
+msgstr "未讀文章"
+
 #, python-format
 msgid "Unread alert sent for %(folder)s (%(days)s days)"
 msgstr "已為 %(folder)s 傳送未讀提醒（%(days)s 天）"
 
 msgid "Unread count"
 msgstr "未讀數量"
+
+msgid "Unread dot"
+msgstr "未讀圓點"
 
 #, python-format
 msgid "Unread in %(folder)s"
@@ -21733,11 +22708,19 @@ msgstr "未讀文章已升級"
 msgid "Unread+Focus:"
 msgstr "未讀＋焦點："
 
+msgid ""
+"Unread, NetNewsWire, ReadKit and the other apps that sync with NewsBlur are listed on these tabs. The MCP "
+"Server and the CLI Tool are in Features & Tips, under the gear at the bottom of the sidebar."
+msgstr "這些分頁會列出 Unread、NetNewsWire、ReadKit 和其他與 NewsBlur 同步的 App。MCP 伺服器和 CLI 工具位於側邊欄底部齒輪選單中的「功能與秘訣」。"
+
 msgid "Unread, one count for the whole team"
 msgstr "未讀，整個團隊共用一個計數"
 
 msgid "Unsave this story"
 msgstr "取消儲存這篇文章"
+
+msgid "Unsaved"
+msgstr "未儲存"
 
 msgid "Unshared"
 msgstr "已取消分享"
@@ -21990,6 +22973,24 @@ msgstr "使用 24 小時制"
 msgid "Use a different address"
 msgstr "使用其他地址"
 
+msgid "Use as default"
+msgstr "設為預設"
+
+msgid "Use as default for Grid"
+msgstr "設為格狀檢視的預設值"
+
+msgid "Use as default for List"
+msgstr "設為清單的預設值"
+
+msgid "Use as default for Magazine"
+msgstr "設為雜誌的預設值"
+
+msgid "Use as default for Split"
+msgstr "設為「拆分」的預設值"
+
+msgid "Use as default for Stories"
+msgstr "設為文章的預設值"
+
 msgid "Use as default team provider"
 msgstr "設為團隊預設提供者"
 
@@ -22067,6 +23068,9 @@ msgstr "快速鍵對應有效：%(preset)s 預設集，%(count)s 個自訂覆寫
 msgid "Value"
 msgstr "值"
 
+msgid "Variant"
+msgstr "變體"
+
 #, python-format
 msgid "Variant %(number)s"
 msgstr "變體 %(number)s"
@@ -22099,8 +23103,14 @@ msgstr "驗證你的網域，讓同事註冊時加入"
 msgid "Verifying..."
 msgstr "正在驗證…"
 
+msgid "Vertical divider"
+msgstr "垂直分隔線"
+
 msgid "Video"
 msgstr "影片"
+
+msgid "View"
+msgstr "檢視"
 
 msgid ""
 "View all keyboard shortcuts and configure spacebar scrolling. Upgrade to Premium to customize shortcuts, "
@@ -22317,6 +23327,9 @@ msgstr "每週輪班"
 msgid "Weeknight vegetarian recipes with step-by-step photos"
 msgstr "平日晚餐的素食食譜，附逐步照片"
 
+msgid "Weight"
+msgstr "字重"
+
 msgid "Welcome back."
 msgstr "歡迎回來。"
 
@@ -22449,6 +23462,12 @@ msgstr "開啟網站時"
 msgid "When reading a clustered story:"
 msgstr "閱讀群組文章時："
 
+#, python-format
+msgid ""
+"When several of your sites publish the same story, it shows once with the other versions listed under it. "
+"Story clustering in the %(menu)s menu above your stories changes that."
+msgstr "當你的多個網站刊登同一篇文章時，只會顯示一次，其他版本則列在下方。你可以透過文章上方的 %(menu)s 選單中的文章分群設定來變更此行為。"
+
 msgid "When story content changes"
 msgstr "文章內容變更時"
 
@@ -22575,6 +23594,15 @@ msgstr "此訂閱來源的用途"
 msgid "Why this story is here couldn't be worked out."
 msgstr "無法判斷這篇文章為何會出現在這裡。"
 
+msgid "Wide"
+msgstr "寬版"
+
+msgid "Wide photo"
+msgstr "橫幅照片"
+
+msgid "Wide split"
+msgstr "寬版分割"
+
 msgid "Widely Read / Trending"
 msgstr "廣受閱讀的文章／熱門趨勢"
 
@@ -22604,6 +23632,18 @@ msgstr "視窗標題"
 
 msgid "Windows &amp; Linux"
 msgstr "Windows &amp; Linux"
+
+msgid "Wire"
+msgstr "線框"
+
+msgid "With favicons"
+msgstr "顯示網站圖示"
+
+msgid "With icons"
+msgstr "顯示圖示"
+
+msgid "With seam pill"
+msgstr "帶接縫膠囊"
 
 msgid "With the keyboard"
 msgstr "使用鍵盤"
@@ -23990,6 +25030,9 @@ msgstr "開放原始碼"
 msgid "optional, appears above the story"
 msgstr "選填，顯示於文章上方"
 
+msgid "options"
+msgstr "選項"
+
 #, python-format
 msgid "or subscribe with %(paypal_button)s"
 msgstr "或使用 %(paypal_button)s 訂閱"
@@ -24055,11 +25098,17 @@ msgstr "已設定，但過去 7 天內沒有傳送或確認任何內容。"
 msgid "show hidden stories"
 msgstr "顯示隱藏的文章"
 
+msgid "site"
+msgstr "網站"
+
 msgid "site-wide"
 msgstr "全站"
 
 msgid "site-wide preference"
 msgstr "全站偏好設定"
+
+msgid "sites"
+msgstr "網站"
 
 msgid "soil health"
 msgstr "土壤健康"
@@ -24174,6 +25223,9 @@ msgstr "他們自行選擇，完全沒有問題。"
 
 msgid "then"
 msgstr "然後"
+
+msgid "this feed"
+msgstr "此訂閱來源"
 
 msgid "this folder"
 msgstr "此資料夾"

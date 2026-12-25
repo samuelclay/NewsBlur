@@ -87,6 +87,7 @@ class Test_Describe {
         assertEquals(120, judged.feed.subscribers)
         assertEquals(8, judged.feed.storiesPerMonth)
         assertEquals("https://example.com/favicon.png", judged.feed.image)
+        assertEquals("ffffff", judged.feed.faviconColor)
         assertEquals(9, judged.score)
         assertTrue(judged.judged)
         assertFalse(judged.fromWeb)

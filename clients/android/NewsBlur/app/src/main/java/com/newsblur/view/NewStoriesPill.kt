@@ -20,6 +20,8 @@ import com.newsblur.realtime.RealtimeUpdates
 import com.newsblur.realtime.RealtimeUpdates.NewStories.Placement
 import com.newsblur.util.FeedSet
 import com.newsblur.util.UIUtils
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -45,20 +47,32 @@ class NewStoriesPill(
     // Past the cap on a newest-first list: the list now holds only these, its newest stories.
     private val onReplacedWithNewest: (List<String>) -> Unit,
     // A list in relevance order: these joined their groups at their places (RealtimeUpdates.kt placeNewStoriesForTap).
-    private val onStoriesPlaced: (List<String>) -> Unit,
+    private val onStoriesPlaced: (List<String>) -> Unit = {},
     // ItemSetFragment.java shows an "N new stories" row at the list's edge while this hides; 0 removes it.
     private val onInlineRowChanged: (Int, Placement) -> Unit,
+    // ItemSetFragment.java captures the on-screen top inline row right before tap() clears RealtimeUpdates.
+    private val onBeforeTapInlineRow: (() -> Unit)? = null,
 ) {
+    internal var ioDispatcher: CoroutineDispatcher = Dispatchers.IO
+    internal var tapScope: CoroutineScope? = null
+
     private var placement = Placement.TOP
     private var storiesWaiting = false
     private var waitingCount = 0
+
     // ItemSetFragment.java reports whether any part of the "N new stories" row is on screen.
     private var rowOnScreen = false
+
+    // Keeps a tapped top inline row in place until the added stories commit (or the tap aborts) so existing
+    // stories never snap up to y = 0 while takeNewStoriesForTap / DiffUtil are in flight.
+    private var deferInlineRowRemoval = false
+    private var deferredFeedSet: FeedSet? = null
     private var shown = false
     private var slide: ValueAnimator? = null
     private val scrollAway = PillScrollAway(android.os.SystemClock::uptimeMillis)
     private val returnCheck = Runnable { returnAfterIdle() }
     private val hideCheck = Runnable { hideAfterScrollingAway() }
+    private val deferredInlineRowTimeout = Runnable { finishDeferredInlineRowRemoval() }
 
     fun start() {
         applyTheme()
@@ -110,7 +124,27 @@ class NewStoriesPill(
     fun stop() {
         pill.removeCallbacks(returnCheck)
         pill.removeCallbacks(hideCheck)
+        pill.removeCallbacks(deferredInlineRowTimeout)
+        deferInlineRowRemoval = false
+        deferredFeedSet = null
         slide?.cancel()
+    }
+
+    /**
+     * Releases a deferred inline-row removal once ItemSetFragment.java commits the added stories (or aborts
+     * the handoff) so the inline row leaves on the same frame the arriving stories enter.
+     *
+     * @return true if deferral was still active (the inline row was still held in place until now), or false
+     * if it had already been released (e.g. by the 1.5s timeout or a feed switch).
+     */
+    fun finishDeferredInlineRowRemoval(): Boolean {
+        pill.removeCallbacks(deferredInlineRowTimeout)
+        if (!deferInlineRowRemoval) return false
+        deferInlineRowRemoval = false
+        deferredFeedSet = null
+        updateInlineRow()
+        setShown(scrollAway.pillShows(storiesWaiting, rowOnScreen))
+        return true
     }
 
     /** ItemSetFragment.java's "N new stories" row came into view or left it; the pill makes way for it. */
@@ -154,15 +188,22 @@ class NewStoriesPill(
 
     // While stories wait the list carries the row; the pill makes way whenever the row is on screen.
     private fun updateInlineRow() {
+        if (deferInlineRowRemoval) return
         onInlineRowChanged(if (scrollAway.showsInlineRow(storiesWaiting)) waitingCount else 0, placement)
     }
 
-    private fun render(state: RealtimeUpdates.NewStories) {
+    internal fun render(state: RealtimeUpdates.NewStories) {
         val current = feedSet()
+        if (deferInlineRowRemoval && current != deferredFeedSet) {
+            pill.removeCallbacks(deferredInlineRowTimeout)
+            deferInlineRowRemoval = false
+            deferredFeedSet = null
+        }
         if (current == null || state.feedSet != current || state.count == 0) {
             // Another list, a reload, a tap, or every waiting story read elsewhere: start over.
             storiesWaiting = false
             waitingCount = 0
+            rowOnScreen = false
             scrollAway.reset()
             pill.removeCallbacks(returnCheck)
             pill.removeCallbacks(hideCheck)
@@ -178,9 +219,11 @@ class NewStoriesPill(
         pill.contentDescription = pill.text
         applyTheme()
         refreshPosition()
-        // A pill the reader scrolled away from keeps counting while hidden and returns after an idle wait.
-        setShown(scrollAway.pillShows(storiesWaiting, rowOnScreen))
+        // NewStoriesPill.kt updates the inline row before showing the pill so ItemSetFragment.java can mark a newly
+        // grown top row on screen and keep the floating pill from flashing for a frame.
         updateInlineRow()
+        // A pill the reader scrolled away from keeps counting while hidden and returns after an idle wait.
+        setShown(!deferInlineRowRemoval && scrollAway.pillShows(storiesWaiting, rowOnScreen))
     }
 
     private fun setShown(show: Boolean) {
@@ -262,43 +305,61 @@ class NewStoriesPill(
 
     /** A tap on the pill, or on ItemSetFragment.java's row standing in for it. */
     fun tap() {
+        if (deferInlineRowRemoval) return
         val fs = feedSet() ?: return
+        val shouldDeferInlineRow = rowOnScreen && placement == Placement.TOP
+        if (shouldDeferInlineRow) {
+            onBeforeTapInlineRow?.invoke()
+            deferInlineRowRemoval = true
+            deferredFeedSet = fs
+            pill.removeCallbacks(deferredInlineRowTimeout)
+            pill.postDelayed(deferredInlineRowTimeout, DEFERRED_INLINE_ROW_TIMEOUT_MS)
+        }
         scrollAway.reset()
         pill.removeCallbacks(returnCheck)
         pill.removeCallbacks(hideCheck)
         // NewStoriesPill.kt's fetch can outlast this list (a tablet switches feeds in place, a reload restarts it);
         // the stories only go into the session they were tapped for.
         val session = realtimeUpdates.readingSession()
-        if (realtimeUpdates.placesByRank(fs)) {
-            // NewStoriesPill.kt: in relevance order each story joins its group at its place; past the cap the list
-            // opens afresh instead, which sorts every waiting story in.
-            fragment.viewLifecycleOwner.lifecycleScope.launch {
-                val placed = withContext(Dispatchers.IO) { realtimeUpdates.placeNewStoriesForTap(fs, session) }
-                when {
-                    placed == null -> (fragment.activity as? com.newsblur.activity.ItemsList)?.restartReadingSession()
-                    placed.isNotEmpty() -> onStoriesPlaced(placed)
-                }
-            }
-            return
-        }
-        fragment.viewLifecycleOwner.lifecycleScope.launch {
-            when (val result = withContext(Dispatchers.IO) { realtimeUpdates.takeNewStoriesForTap(fs) }) {
-                RealtimeUpdates.TapResult.None -> Unit
-                is RealtimeUpdates.TapResult.Insert -> {
-                    if (withContext(Dispatchers.IO) { realtimeUpdates.addToOpenList(result.storyHashes, session) }) {
-                        onStoriesAdded(result.storyHashes, result.placement)
+        val scope = tapScope ?: fragment.viewLifecycleOwner.lifecycleScope
+        scope.launch {
+            var handoffStarted = false
+            try {
+                if (realtimeUpdates.placesByRank(fs)) {
+                    // NewStoriesPill.kt: in relevance order each story joins its group at its place; past the cap the
+                    // list opens afresh instead, which sorts every waiting story in.
+                    val placed = withContext(ioDispatcher) { realtimeUpdates.placeNewStoriesForTap(fs, session) }
+                    when {
+                        placed == null -> (fragment.activity as? com.newsblur.activity.ItemsList)?.restartReadingSession()
+                        placed.isNotEmpty() -> onStoriesPlaced(placed)
+                    }
+                } else {
+                    when (val result = withContext(ioDispatcher) { realtimeUpdates.takeNewStoriesForTap(fs) }) {
+                        RealtimeUpdates.TapResult.None -> Unit
+                        is RealtimeUpdates.TapResult.Insert -> {
+                            if (withContext(ioDispatcher) { realtimeUpdates.addToOpenList(result.storyHashes, session) }) {
+                                onStoriesAdded(result.storyHashes, result.placement)
+                                handoffStarted = shouldDeferInlineRow && result.placement == Placement.TOP
+                            }
+                        }
+                        is RealtimeUpdates.TapResult.Replace -> {
+                            if (withContext(ioDispatcher) { realtimeUpdates.showOnly(fs, result.storyHashes, session) }) {
+                                onReplacedWithNewest(result.storyHashes)
+                            }
+                        }
                     }
                 }
-                is RealtimeUpdates.TapResult.Replace -> {
-                    if (withContext(Dispatchers.IO) { realtimeUpdates.showOnly(fs, result.storyHashes, session) }) {
-                        onReplacedWithNewest(result.storyHashes)
-                    }
+            } finally {
+                if (shouldDeferInlineRow && !handoffStarted) {
+                    finishDeferredInlineRowRemoval()
                 }
             }
         }
     }
 
     companion object {
+        private const val DEFERRED_INLINE_ROW_TIMEOUT_MS = 1_500L
+
         /** The pill's look, shared by ItemSetFragment.java's inline row so both read as the same button. */
         @JvmStatic
         fun style(view: TextView) {

@@ -3,6 +3,7 @@ layout: post
 title: "The NewsBlur CLI Tool, AI Skill, and MCP Server"
 description: "Read feeds, search stories, and train classifiers from your terminal with the NewsBlur CLI, AI agent skill, and hosted MCP server for Claude and Codex."
 tags: ["web"]
+feature_pages: [mcp, cli]
 ---
 
 NewsBlur has always had an API. Every feature in the web app, the iOS app, and the Android app runs through it. But APIs are for developers. Today I'm shipping three new ways to interact with your NewsBlur: a command-line tool that puts your entire NewsBlur in your terminal, an AI skill that teaches your agent every CLI command without eating your context window, and an MCP server that connects any MCP-compatible agent directly to your account.

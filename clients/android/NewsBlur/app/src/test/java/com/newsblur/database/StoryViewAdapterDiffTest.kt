@@ -27,7 +27,38 @@ class StoryViewAdapterDiffTest {
 
         assertEquals(0, changes.structuralUpdates)
         assertEquals(listOf(0), changes.changedPositions)
-        assertNotNull("Read status must not reload an unchanged title or thumbnail", changes.payloads.single())
+        assertEquals(StoryViewAdapter.ReadStatePayload, changes.payloads.single())
+    }
+
+    @Test
+    fun togglingReadBackToUnreadAlsoDispatchesReadStatePayloadForStoryAndClusterRows() {
+        val unreadStory = story(read = false)
+        val readStory = story(read = true)
+        val storyDiff = DisplayItemDiffer(listOf(row(readStory)), listOf(row(unreadStory)))
+        assertFalse(storyDiff.areContentsTheSame(0, 0))
+        assertEquals(StoryViewAdapter.ReadStatePayload, storyDiff.getChangePayload(0, 0))
+
+        val readCluster =
+            Story.ClusterStory().apply {
+                storyHash = "2:matched"
+                feedId = "2"
+                title = "A matched title"
+                read = true
+            }
+        val unreadCluster =
+            Story.ClusterStory().apply {
+                storyHash = "2:matched"
+                feedId = "2"
+                title = "A matched title"
+                read = false
+            }
+        val clusterDiff =
+            DisplayItemDiffer(
+                listOf(DisplayItem.ClusterRow(readCluster, 0, "1:story")),
+                listOf(DisplayItem.ClusterRow(unreadCluster, 0, "1:story")),
+            )
+        assertFalse(clusterDiff.areContentsTheSame(0, 0))
+        assertEquals(StoryViewAdapter.ReadStatePayload, clusterDiff.getChangePayload(0, 0))
     }
 
     @Test

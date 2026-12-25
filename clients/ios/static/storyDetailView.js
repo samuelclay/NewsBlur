@@ -14,11 +14,13 @@ if (document.readyState === 'loading') {
 var loadImages = function() {
     
     $('.NB-story img, .NB-story video').each(function () {
+        if (this.classList && this.classList.contains('NB-score-icon')) return;
         if ($(this).closest('.NB-twitter-rss-author,.NB-twitter-rss-retweet').length) return;
         setImage(this);
     });
 
     $('.NB-story img, .NB-story video').bind('load', function () {
+        if (this.classList && this.classList.contains('NB-score-icon')) return;
         if ($(this).closest('.NB-twitter-rss-author,.NB-twitter-rss-retweet').length) return;
         setImage(this);
     });
@@ -44,9 +46,13 @@ function newsblur_is_blank_story_tap_at(x, y, offset_x, offset_y, view_width) {
     var scale = window.innerWidth / view_width;
     var target = document.elementFromPoint((x + offset_x) * scale - window.scrollX,
                                            (y + offset_y) * scale - window.scrollY);
-    return !!(target && target.closest('.NB-story') &&
-        !target.closest('a,button,input,textarea,select,label,summary,img,video,audio,iframe,' +
-                        '[contenteditable],[role="button"],[role="link"],.NB-media-card'));
+    var interactive = 'a,button,input,textarea,select,label,summary,img,video,audio,iframe,' +
+                      '[contenteditable],[role="button"],[role="link"],.NB-media-card,' +
+                      '.NB-story-tag,.NB-feed-story-tag,.NB-story-ai-classifier,.NB-button,.NB-duo-page-feed-bar';
+    if (document.body && document.body.classList.contains('NB-duo-paged')) {
+        return !(target && target.closest(interactive));
+    }
+    return !!(target && target.closest('.NB-story') && !target.closest(interactive));
 }
 
 // StoryImageViewerController.swift converts document coordinates through the native scroll offset.
@@ -56,20 +62,88 @@ function newsblurImageRect(token, load_id) {
     if (!load || load.content !== load_id) return null;
     var image = document.querySelector('img[data-newsblur-image-token="' + token + '"]');
     if (!image) return null;
-    var rect = image.getBoundingClientRect();
+    // An image opened from the header's lead is hidden in the text, so it grows from where the header drew it.
+    var rect = (image.newsblur_lead_area || image).getBoundingClientRect();
     return {x: rect.left + window.scrollX, y: rect.top + window.scrollY, width: rect.width, height: rect.height,
             viewportWidth: window.innerWidth};
 }
 
 function newsblurIsStoryImage(image) {
-    return image && image.tagName === 'IMG' && image.closest('.NB-story') &&
+    if (!image || (image.classList && image.classList.contains('NB-score-icon'))) return false;
+    return image.tagName === 'IMG' && image.closest('.NB-story') &&
         image.complete && image.naturalWidth > 1 && image.naturalHeight > 1;
 }
 
-function newsblurOpenImage(image, accessibility_activation, show_actions) {
+// storyDetailView.js: Cover, Front Page, Card, Split Hero, Overlap and Longform draw the header's lead image (storyDetailView.css).
+function newsblurLayoutShowsLeadImage() {
+    var body = document.body;
+    if (!body || !body.classList) return false;
+    return body.classList.contains('NB-sd-header-front') ||
+        body.classList.contains('NB-sd-header-cover') ||
+        body.classList.contains('NB-sd-header-card') ||
+        body.classList.contains('NB-sd-header-splithero') ||
+        body.classList.contains('NB-sd-header-overlap') ||
+        body.classList.contains('NB-sd-header-longform');
+}
+
+function newsblurVisibleLeadControl(header) {
+    if (!header || !header.classList.contains('NB-has-lead') || !newsblurLayoutShowsLeadImage()) return null;
+    var body = document.body;
+    var selector = (body.classList.contains('NB-sd-header-front') ||
+        body.classList.contains('NB-sd-header-splithero') ||
+        body.classList.contains('NB-sd-header-overlap') ||
+        body.classList.contains('NB-sd-header-longform'))
+        ? '.NB-feed-story-lead-below'
+        : '.NB-feed-story-lead-inside';
+    return header.querySelector(selector);
+}
+
+// storyDetailView.js: detect an enclosing link whose only content is the hidden inline lead image so
+// activating the header control can still follow the link when the image viewer cannot open it.
+function newsblurImageOnlyLink(image) {
+    if (!image || !image.closest) return null;
+    var link = image.closest('a[href]');
+    if (!link) return null;
+    if ((link.textContent || '').replace(/\s+/g, '').length > 0) return null;
+    var other = link.querySelectorAll('img:not([data-nb-lead-copy]),video,audio,iframe,svg,canvas');
+    return other.length === 0 ? link : null;
+}
+
+// storyDetailView.js: a Header layout that draws the story's lead image (Cover, Front Page, Card, Split Hero,
+// Overlap, Longform in storyDetailView.css) hides the story's own copy of it, so a tap on the header's image
+// opens that copy. In Cover the image is the header's whole ground; a tap on a link or tag there is still that
+// link's or tag's.
+function newsblurLeadImageAt(target) {
+    if (!target || !target.closest || !newsblurLayoutShowsLeadImage()) return null;
+    var header = target.closest('.NB-header[data-lead]');
+    if (!header) return null;
+    var area = target.closest('.NB-feed-story-lead');
+    if (!area) {
+        if (!document.body.classList.contains('NB-sd-header-cover')) return null;
+        if (target.closest('a,button,[role="button"],[role="link"],.NB-story-tag,.NB-feed-story-tag,.NB-story-url,.NB-story-ai-classifier')) return null;
+        area = header.querySelector('.NB-header-inner') || header;
+    }
+    var copy = document.querySelector('.NB-story img[data-nb-lead-copy]');
+    return copy ? {image: copy, area: area} : null;
+}
+
+function newsblurActivateLeadImage(image, area, accessibility_activation, show_actions) {
+    if (!image) return false;
+    if (newsblurOpenImage(image, accessibility_activation, show_actions, area)) return true;
+    if (show_actions) return false;
+    var link = newsblurImageOnlyLink(image);
+    if (link) {
+        link.click();
+        return true;
+    }
+    return false;
+}
+
+function newsblurOpenImage(image, accessibility_activation, show_actions, lead_area) {
     var bridge = window.webkit && window.webkit.messageHandlers.newsblurStoryImage;
     var load = document.querySelector('meta[name="newsblur-story-load"]');
     if (!bridge || !load || !newsblurIsStoryImage(image)) return false;
+    image.newsblur_lead_area = lead_area || null;
     var token = image.getAttribute('data-newsblur-image-token');
     if (!token) {
         token = String(++newsblur_image_sequence);
@@ -90,9 +164,84 @@ function newsblurOpenImage(image, accessibility_activation, show_actions) {
 
 function newsblurOpenImageAt(x, y, offset_x, offset_y, view_width, show_actions) {
     var scale = window.innerWidth / view_width;
-    return newsblurOpenImage(document.elementFromPoint(
+    var target = document.elementFromPoint((x + offset_x) * scale - window.scrollX,
+                                           (y + offset_y) * scale - window.scrollY);
+    var lead = newsblurLeadImageAt(target);
+    if (lead) return newsblurActivateLeadImage(lead.image, lead.area, false, show_actions);
+    return newsblurOpenImage(target, false, show_actions);
+}
+
+// storyDetailView.js detects taps on user-highlighted passages for StoryDetailViewController.swift.
+function newsblurHighlightAt(x, y, offset_x, offset_y, view_width) {
+    if (!view_width) return null;
+    var scale = window.innerWidth / view_width;
+    var el = document.elementFromPoint(
         (x + offset_x) * scale - window.scrollX,
-        (y + offset_y) * scale - window.scrollY), false, show_actions);
+        (y + offset_y) * scale - window.scrollY
+    );
+    if (!el || !el.closest) return null;
+    if (el.closest('a[href]')) return null;
+    var mark = el.closest('mark.NB-starred-story-selection-highlight');
+    if (!mark) return null;
+    var indexAttr = mark.getAttribute('data-highlight-index');
+    var index = indexAttr !== null ? parseInt(indexAttr, 10) : -1;
+    var rect = mark.getBoundingClientRect();
+    return {
+        index: isNaN(index) ? -1 : index,
+        text: mark.textContent || '',
+        x: (rect.left + window.scrollX) / scale - offset_x,
+        y: (rect.top + window.scrollY) / scale - offset_y,
+        width: rect.width / scale,
+        height: rect.height / scale
+    };
+}
+
+// storyDetailView.js collapses Duo paged-mode image, highlight, and blank-tap hit-testing into a
+// single WKWebView IPC round-trip so edge taps turn pages with minimal latency.
+function newsblurClassifyDuoTapAt(x, y, offset_x, offset_y, view_width, check_highlight) {
+    if (view_width <= 0) return { type: 'none' };
+    var scale = window.innerWidth / view_width;
+    var clientX = (x + offset_x) * scale - window.scrollX;
+    var clientY = (y + offset_y) * scale - window.scrollY;
+    var target = document.elementFromPoint(clientX, clientY);
+
+    var lead = newsblurLeadImageAt(target);
+    if (lead && newsblurActivateLeadImage(lead.image, lead.area, false, false)) {
+        return { type: 'image' };
+    }
+    if (newsblurOpenImage(target, false, false)) {
+        return { type: 'image' };
+    }
+
+    if (check_highlight && target && target.closest && !target.closest('a[href]')) {
+        var mark = target.closest('mark.NB-starred-story-selection-highlight');
+        if (mark) {
+            var indexAttr = mark.getAttribute('data-highlight-index');
+            var index = indexAttr !== null ? parseInt(indexAttr, 10) : -1;
+            var rect = mark.getBoundingClientRect();
+            return {
+                type: 'highlight',
+                highlight: {
+                    index: isNaN(index) ? -1 : index,
+                    text: mark.textContent || '',
+                    x: (rect.left + window.scrollX) / scale - offset_x,
+                    y: (rect.top + window.scrollY) / scale - offset_y,
+                    width: rect.width / scale,
+                    height: rect.height / scale
+                }
+            };
+        }
+    }
+
+    var selection = window.getSelection();
+    if (selection && !selection.isCollapsed) return { type: 'selection' };
+    var interactive = 'a,button,input,textarea,select,label,summary,img,video,audio,iframe,' +
+                      '[contenteditable],[role="button"],[role="link"],.NB-media-card,' +
+                      '.NB-story-tag,.NB-feed-story-tag,.NB-story-ai-classifier,.NB-button,.NB-duo-page-feed-bar';
+    if (!(target && target.closest && target.closest(interactive))) {
+        return { type: 'blank' };
+    }
+    return { type: 'interactive' };
 }
 
 document.addEventListener('click', function(event) {
@@ -101,7 +250,28 @@ document.addEventListener('click', function(event) {
         event.stopImmediatePropagation();
         // StoryDetailObjCViewController.m owns pointer taps after scroll and double-tap recognition.
         if (event.detail === 0) newsblurOpenImage(event.target, true);
+        return;
     }
+    // storyDetailView.js: VoiceOver activates the visible header lead control via a synthetic click (detail === 0).
+    var leadControl = event.target && event.target.closest ? event.target.closest('.NB-feed-story-lead[role="button"]') : null;
+    if (leadControl) {
+        var lead = newsblurLeadImageAt(leadControl);
+        if (!lead) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        if (event.detail === 0) newsblurActivateLeadImage(lead.image, lead.area, true, false);
+    }
+}, true);
+
+document.addEventListener('keydown', function(event) {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    var leadControl = event.target && event.target.closest ? event.target.closest('.NB-feed-story-lead[role="button"]') : null;
+    if (!leadControl) return;
+    var lead = newsblurLeadImageAt(leadControl);
+    if (!lead) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    newsblurActivateLeadImage(lead.image, lead.area, true, false);
 }, true);
 
 $('a.NB-show-profile').live('click', function () {
@@ -158,6 +328,15 @@ $('.NB-ask-ai-button').live('click', function () {
     return false;
 });
 
+// storyDetailView.js sends the tapped Email or sharing button's frame so StoryDetailObjCViewController.m can point a
+// sheet or popover at it (StoryActions.swift).
+$('.NB-email-button, .NB-service-button').live('click', function () {
+    var offset = $('a', this).offset();
+    var url = $('a', this).attr('href') + "/" + offset.left + "/" + (offset.top - window.pageYOffset) + "/" + offset.width + "/" + offset.height;
+    window.location = url;
+    return false;
+});
+
 // storyDetailView.js: the Listen button holds Listen itself and, while another story plays, the + for Up Next.
 $('.NB-listen-button').live('click', function (e) {
     var link = $(e.target).closest('a');
@@ -174,7 +353,118 @@ $('.NB-button').live('touchend', function (e) {
     $(this).removeClass('active');
 });
 
+// storyDetailView.js: a Header layout can draw the story's first image as its lead (StoryHeaderLayout.swift
+// puts the address it draws on the header as data-lead and the one the story names as data-lead-source). The
+// story's own copy of that image is marked, so
+// storyDetailView.css can leave it out of the text instead of showing it twice, and when the copy was swapped
+// for a downloaded one the header draws that same downloaded image. The mark is an attribute because setImage
+// rewrites an image's class.
+// storyDetailView.js: expose the visible header lead area as an accessible control carrying the original
+// image's alt/title text (or localized fallback from StoryHeaderLayout.swift) and enclosing link reference.
+function newsblurSyncLeadControls(header, copy) {
+    if (!header || !header.querySelectorAll) return;
+    if (copy) {
+        copy.addEventListener('load', newsblurLeadImageChanged);
+        copy.addEventListener('error', newsblurLeadImageChanged);
+        var source = copy.getAttribute('src') || '';
+        var local = /^(data|file):/.test(source);
+        if (local) {
+            header.style.setProperty('--sd-lead', 'url("' + source.replace(/["\\\n\r]/g, '') + '")');
+        }
+        // The header may be drawing a secure proxy URL even when the story's own image failed.
+        var lead = header.getAttribute('data-lead');
+        if (local || source === lead || copy.src === lead) {
+            header.classList.toggle('NB-has-lead', !copy.complete || copy.naturalWidth > 0);
+        }
+    }
+    var controls = header.querySelectorAll('.NB-feed-story-lead');
+    var active = copy ? newsblurVisibleLeadControl(header) : null;
+    var alt = copy ? (copy.getAttribute('alt') || copy.getAttribute('title') || '').trim() : '';
+    var fallback = (header.getAttribute('data-lead-label') || 'Open lead image').trim();
+    var label = alt || fallback;
+    var title = copy ? (copy.getAttribute('title') || '').trim() : '';
+    var link = copy && copy.closest ? copy.closest('a[href]') : null;
+    var imageOnlyLink = newsblurImageOnlyLink(copy);
+    for (var i = 0; i < controls.length; i++) {
+        var control = controls[i];
+        if (control === active) {
+            control.setAttribute('role', 'button');
+            control.setAttribute('tabindex', '0');
+            control.setAttribute('aria-label', label);
+            control.removeAttribute('aria-hidden');
+            if (title) {
+                control.setAttribute('title', title);
+            } else {
+                control.removeAttribute('title');
+            }
+            if (link && link.getAttribute('href')) {
+                control.setAttribute('data-lead-href', link.getAttribute('href'));
+            } else {
+                control.removeAttribute('data-lead-href');
+            }
+            if (imageOnlyLink && imageOnlyLink.getAttribute('href')) {
+                control.setAttribute('data-lead-image-only-link', '1');
+            } else {
+                control.removeAttribute('data-lead-image-only-link');
+            }
+        } else {
+            control.removeAttribute('role');
+            control.removeAttribute('tabindex');
+            control.removeAttribute('aria-label');
+            control.removeAttribute('title');
+            control.removeAttribute('data-lead-href');
+            control.removeAttribute('data-lead-image-only-link');
+            control.setAttribute('aria-hidden', 'true');
+        }
+    }
+}
+
+// storyDetailView.css reserves space for a lead only while its image is available. Recheck on a retry
+// and when a downloaded copy replaces a remote image, including after the header has been rebuilt.
+function newsblurLeadImageChanged(event) {
+    var header = document.querySelector('.NB-header[data-lead]');
+    if (header && event.target.isConnected) newsblurSyncLeadControls(header, event.target);
+}
+
+function newsblurMarkLeadImage() {
+    var header = document.querySelector('.NB-header[data-lead]');
+    if (!header) return;
+    var lead = header.getAttribute('data-lead');
+    var named = header.getAttribute('data-lead-source') || lead;
+    var images = document.querySelectorAll('#NB-story img');
+    for (var i = 0; i < images.length; i++) {
+        var image = images[i];
+        var source = image.getAttribute('src') || '';
+        var original = image.getAttribute('data-newsblur-original-src') || '';
+        var addresses = [source, original, image.src];
+        if (addresses.indexOf(lead) == -1 && addresses.indexOf(named) == -1) continue;
+        image.setAttribute('data-nb-lead-copy', '1');
+        newsblurSyncLeadControls(header, image);
+        return;
+    }
+    // The lead is not among the story's own images (it came from the feed's list of them), so a copy is
+    // kept out of sight for a tap on the header's image to open — only when the active layout shows the lead.
+    var story = document.querySelector('#NB-story');
+    var existing = story ? story.querySelector('img[data-nb-lead-copy]') : null;
+    if (existing) {
+        newsblurSyncLeadControls(header, existing);
+        return;
+    }
+    if (!story || !newsblurLayoutShowsLeadImage()) {
+        newsblurSyncLeadControls(header, null);
+        return;
+    }
+    var copy = document.createElement('img');
+    copy.setAttribute('data-nb-lead-copy', '1');
+    copy.setAttribute('alt', '');
+    copy.style.display = 'none';
+    copy.src = lead;
+    story.appendChild(copy);
+    newsblurSyncLeadControls(header, copy);
+}
+
 function setImage(img) {
+    if (img && img.classList && img.classList.contains('NB-score-icon')) return;
     var $img = $(img);
     var width = img.naturalWidth || $(img).width();
     var height = img.naturalHeight || $(img).height();
@@ -195,6 +485,9 @@ function setImage(img) {
         }
     } else {
         $img.attr('class', 'NB-small-image');
+    }
+    if (document.body && document.body.classList.contains('NB-duo-paged') && typeof newsblurScheduleDuoPaginationMeasure === 'function') {
+        newsblurScheduleDuoPaginationMeasure(40);
     }
 }
 
@@ -348,6 +641,37 @@ function scoreIconHtml(score) {
     return '';
 }
 
+function applyStoryHighlights(highlights) {
+    try {
+        if (typeof Mark === 'undefined') return;
+        var container = document.getElementById('NB-story');
+        if (!container) return;
+
+        var list = Array.isArray(highlights) ? highlights.filter(Boolean) : [];
+        var instance = new Mark(container);
+        instance.unmark({
+            className: 'NB-starred-story-selection-highlight',
+            done: function () {
+                list.forEach(function (highlight, index) {
+                    instance.mark(highlight, {
+                        className: 'NB-starred-story-selection-highlight',
+                        separateWordSearch: false,
+                        accuracy: 'partially',
+                        diacritics: true,
+                        acrossElements: true,
+                        ignoreJoiners: true,
+                        each: function (element) {
+                            element.setAttribute('data-highlight-index', String(index));
+                        }
+                    });
+                });
+            }
+        });
+    } catch (e) {
+        // ignore highlight errors
+    }
+}
+
 function applyClassifierHighlights(classifiers) {
     try {
         if (!classifiers) return;
@@ -370,48 +694,65 @@ function applyClassifierHighlights(classifiers) {
         }
 
         var instance = new Mark(container);
-        instance.unmark({
-            done: function () {
-                var texts = classifiers.texts || {};
-                var textRegex = classifiers.text_regex || {};
+        // Only unmark classifier highlights so saved user highlights stay intact.
+        var classifierClasses = [
+            'NB-classifier-highlight-positive',
+            'NB-classifier-highlight-negative',
+            'NB-classifier-highlight-super-negative'
+        ];
+        var remaining = classifierClasses.length;
+        function applyMarks() {
+            var texts = classifiers.texts || {};
+            var textRegex = classifiers.text_regex || {};
 
-                Object.keys(texts).forEach(function (classifierText) {
-                    var score = texts[classifierText];
+            Object.keys(texts).forEach(function (classifierText) {
+                var score = texts[classifierText];
+                var className = score > 0 ? "NB-classifier-highlight-positive" : (score <= -2 ? "NB-classifier-highlight-super-negative" : "NB-classifier-highlight-negative");
+                var iconHtml = scoreIconHtml(score);
+                instance.mark(classifierText, {
+                    className: className,
+                    separateWordSearch: false,
+                    acrossElements: true,
+                    caseSensitive: false,
+                    each: function (element) {
+                        if (iconHtml) {
+                            element.insertAdjacentHTML('beforeend', iconHtml);
+                        }
+                    }
+                });
+            });
+
+            Object.keys(textRegex).forEach(function (pattern) {
+                try {
+                    var score = textRegex[pattern];
                     var className = score > 0 ? "NB-classifier-highlight-positive" : (score <= -2 ? "NB-classifier-highlight-super-negative" : "NB-classifier-highlight-negative");
                     var iconHtml = scoreIconHtml(score);
-                    instance.mark(classifierText, {
+                    var regex = new RegExp(pattern, 'gi');
+                    instance.markRegExp(regex, {
                         className: className,
-                        separateWordSearch: false,
                         acrossElements: true,
-                        caseSensitive: false,
                         each: function (element) {
                             if (iconHtml) {
                                 element.insertAdjacentHTML('beforeend', iconHtml);
                             }
                         }
                     });
-                });
+                } catch (e) {
+                    // Invalid regex pattern, skip
+                }
+            });
+        }
 
-                Object.keys(textRegex).forEach(function (pattern) {
-                    try {
-                        var score = textRegex[pattern];
-                        var className = score > 0 ? "NB-classifier-highlight-positive" : (score <= -2 ? "NB-classifier-highlight-super-negative" : "NB-classifier-highlight-negative");
-                        var iconHtml = scoreIconHtml(score);
-                        var regex = new RegExp(pattern, 'gi');
-                        instance.markRegExp(regex, {
-                            className: className,
-                            acrossElements: true,
-                            each: function (element) {
-                                if (iconHtml) {
-                                    element.insertAdjacentHTML('beforeend', iconHtml);
-                                }
-                            }
-                        });
-                    } catch (e) {
-                        // Invalid regex pattern, skip
+        classifierClasses.forEach(function (cls) {
+            instance.unmark({
+                className: cls,
+                done: function () {
+                    remaining -= 1;
+                    if (remaining === 0) {
+                        applyMarks();
                     }
-                });
-            }
+                }
+            });
         });
     } catch (e) {
         // ignore highlight errors
@@ -793,6 +1134,7 @@ try {
 }
 
 loadImages();
+newsblurMarkLeadImage();
 fitVideos();
 
 Zepto(function($) {
@@ -811,6 +1153,7 @@ function newsblurRefreshStoryMotion() {
     if (newsblurMotionReady) newsblurAnimateStoryEntrance();
 }
 function newsblurAnimateStoryEntrance(reduceMotion) {
+    if (document.body && document.body.classList.contains('NB-duo-paged')) return;
     if (typeof reduceMotion === 'boolean') newsblurReduceMotion = reduceMotion;
     newsblurMotionReady = true;
     function animate(element, index) {
@@ -905,3 +1248,650 @@ $('.NB-save-button, .NB-button').live('click', function () {
     this.animate([{ transform: 'scale(.86)' }, { transform: 'scale(1.12)', offset: .65 }, { transform: 'scale(1)' }],
         { duration: 320, easing: 'ease-out' });
 });
+
+// ============================================================================
+// iPhone Duo 2-up Paginated Book Mode (DuoPagedReaderViewController.swift)
+// ============================================================================
+
+var newsblurDuoPaginationConfig = null;
+var newsblurDuoPaginationTimer = null;
+var newsblurDuoPaginationObserved = false;
+var newsblurDuoCurrentOffsetX = 0;
+
+// storyDetailView.js keeps Duo pagination constants in a hoisted lazy accessor so
+// pagination helpers remain callable even if an optional upstream script fails to load.
+function newsblurDuoConsts() {
+    if (!window._newsblurDuoConsts) {
+        window._newsblurDuoConsts = {
+            nonWhitespaceRe: /[^\s\u00a0\u200b\ufeff]/,
+            mediaSelector: 'img, video, iframe, svg, canvas, hr, table, .NB-button, .NB-media-card, .NB-duo-page-feed-bar, .NB-story-audio-player',
+            blockSelector: 'p, h1, h2, h3, h4, h5, h6, li, blockquote, pre, figure, div, section, article, aside, header, footer, dl, dt, dd, ul, ol',
+            skipTextTags: { SCRIPT: true, STYLE: true, NOSCRIPT: true, TEMPLATE: true },
+            blockOrMediaTags: {
+                ADDRESS: true, ARTICLE: true, ASIDE: true, BLOCKQUOTE: true, CANVAS: true,
+                DD: true, DIV: true, DL: true, DT: true, FIELDSET: true, FIGCAPTION: true,
+                FIGURE: true, FOOTER: true, FORM: true, H1: true, H2: true, H3: true,
+                H4: true, H5: true, H6: true, HEADER: true, HR: true, IFRAME: true,
+                IMG: true, LI: true, MAIN: true, NAV: true, NOSCRIPT: true, OL: true,
+                P: true, PICTURE: true, PRE: true, SECTION: true, TABLE: true, UL: true,
+                VIDEO: true
+            }
+        };
+    }
+    return window._newsblurDuoConsts;
+}
+
+function newsblurSetDuoPageOffset(offsetX) {
+    var clamped = (typeof offsetX === 'number' && isFinite(offsetX) && offsetX > 0) ? offsetX : 0;
+    newsblurDuoCurrentOffsetX = clamped;
+    document.documentElement.style.setProperty('--nb-page-offset-x', (-clamped) + 'px');
+    if (window.scrollX !== 0 || window.scrollY !== 0) {
+        window.scrollTo(0, 0);
+    }
+}
+
+function newsblurDuoMeasureWordCount() {
+    var story = document.getElementById('NB-story');
+    if (!story) return 0;
+    var text = (story.textContent || '').trim();
+    if (!text) return 0;
+    return text.split(/\s+/).length;
+}
+
+function newsblurDuoIsElementVisible(el, stopAt, cache) {
+    if (!el || el.nodeType !== 1) return false;
+    if (cache && cache.has(el)) return cache.get(el);
+    var trail = [];
+    var cur = el;
+    var visible = true;
+    while (cur && cur.nodeType === 1) {
+        if (cache && cache.has(cur)) {
+            visible = cache.get(cur);
+            break;
+        }
+        trail.push(cur);
+        if (newsblurDuoConsts().skipTextTags[cur.tagName] || cur.id === 'NB-duo-paged-end-sentinel') {
+            visible = false;
+            break;
+        }
+        var cs = window.getComputedStyle(cur);
+        if (!cs || cs.display === 'none' || cs.visibility === 'hidden' || cs.visibility === 'collapse' || parseFloat(cs.opacity) === 0) {
+            visible = false;
+            break;
+        }
+        if (cur === stopAt) break;
+        cur = cur.parentElement;
+    }
+    if (cache) {
+        for (var i = 0; i < trail.length; i++) {
+            cache.set(trail[i], visible);
+        }
+    }
+    return visible;
+}
+
+function newsblurDuoIsStrictlyBefore(node, stopBeforeNode) {
+    if (!stopBeforeNode) return true;
+    if (!node || node === stopBeforeNode) return false;
+    var pos = node.compareDocumentPosition(stopBeforeNode);
+    return !!(pos & Node.DOCUMENT_POSITION_FOLLOWING) && !(pos & Node.DOCUMENT_POSITION_CONTAINED_BY);
+}
+
+function newsblurDuoRectColumn(rect, colRectLeft, stride) {
+    var x = (rect.left - colRectLeft) + Math.min(4, rect.width * 0.5);
+    return Math.floor(x / stride);
+}
+
+function newsblurDuoIsBlockOrMediaNode(node) {
+    if (!node || node.nodeType !== 1) return false;
+    if (newsblurDuoConsts().blockOrMediaTags[node.tagName]) return true;
+    if (node.tagName === 'A' && (node.classList.contains('NB-contains-image') || node.querySelector('img, video, figure, picture'))) {
+        return true;
+    }
+    return false;
+}
+
+function newsblurDuoFindMeaningfulSibling(node, direction) {
+    var cur = direction < 0 ? node.previousSibling : node.nextSibling;
+    while (cur) {
+        if (cur.nodeType === 8) {
+            cur = direction < 0 ? cur.previousSibling : cur.nextSibling;
+            continue;
+        }
+        if (cur.nodeType === 3) {
+            if (!newsblurDuoConsts().nonWhitespaceRe.test(cur.nodeValue || '')) {
+                cur = direction < 0 ? cur.previousSibling : cur.nextSibling;
+                continue;
+            }
+            return cur;
+        }
+        if (cur.nodeType === 1) {
+            if (cur.tagName === 'BR' ||
+                cur.classList.contains('NB-duo-collapsed-br') ||
+                cur.classList.contains('NB-duo-collapsed-spacer') ||
+                cur.hasAttribute('data-nb-lead-copy')) {
+                cur = direction < 0 ? cur.previousSibling : cur.nextSibling;
+                continue;
+            }
+            return cur;
+        }
+        cur = direction < 0 ? cur.previousSibling : cur.nextSibling;
+    }
+    return null;
+}
+
+// storyDetailView.js collapses redundant <br> runs, <br> adjacent to block/media boundaries,
+// and whitespace-only spacer blocks in Duo 2-up mode so empty markup never creates gaps or blank pages.
+function newsblurCompactDuoWhitespace(columns) {
+    if (!columns) return;
+    var prevCollapsed = columns.querySelectorAll('.NB-duo-collapsed-br, .NB-duo-collapsed-spacer');
+    for (var i = 0; i < prevCollapsed.length; i++) {
+        prevCollapsed[i].classList.remove('NB-duo-collapsed-br');
+        prevCollapsed[i].classList.remove('NB-duo-collapsed-spacer');
+    }
+
+    var story = document.getElementById('NB-story');
+    if (story) {
+        // 1. Collapse empty spacer <p> and <div> elements that hold only whitespace / &nbsp; / <br>.
+        var blocks = story.querySelectorAll('p, div');
+        for (var b = 0; b < blocks.length; b++) {
+            var block = blocks[b];
+            if (block.classList.contains('NB-media-card') || block.getAttribute('role') === 'img') continue;
+            if (newsblurDuoConsts().nonWhitespaceRe.test(block.textContent || '')) continue;
+            if (block.querySelector('img:not([data-nb-lead-copy]), video, iframe, svg, canvas, hr, input, button, table, audio, object, embed')) continue;
+            var blockCS = window.getComputedStyle(block);
+            if (blockCS && blockCS.backgroundImage && blockCS.backgroundImage !== 'none') continue;
+            block.classList.add('NB-duo-collapsed-spacer');
+        }
+
+        // 2. Collapse consecutive <br> runs and any <br> run adjacent to block/media boundaries or container edges.
+        var brs = story.querySelectorAll('br');
+        var visited = new WeakSet();
+        for (var k = 0; k < brs.length; k++) {
+            var br = brs[k];
+            if (visited.has(br)) continue;
+            if (br.closest && br.closest('pre')) continue;
+            if (br.closest && br.closest('.NB-duo-collapsed-spacer')) continue;
+
+            var run = [br];
+            visited.add(br);
+            var next = br.nextSibling;
+            while (next) {
+                if (next.nodeType === 8 || (next.nodeType === 3 && !newsblurDuoConsts().nonWhitespaceRe.test(next.nodeValue || ''))) {
+                    next = next.nextSibling;
+                    continue;
+                }
+                if (next.nodeType === 1 && next.tagName === 'BR') {
+                    run.push(next);
+                    visited.add(next);
+                    next = next.nextSibling;
+                    continue;
+                }
+                if (next.nodeType === 1 && (next.classList.contains('NB-duo-collapsed-spacer') || next.hasAttribute('data-nb-lead-copy'))) {
+                    next = next.nextSibling;
+                    continue;
+                }
+                break;
+            }
+
+            var beforeRun = newsblurDuoFindMeaningfulSibling(run[0], -1);
+            var afterRun = newsblurDuoFindMeaningfulSibling(run[run.length - 1], 1);
+            var parentTag = br.parentElement ? br.parentElement.tagName : '';
+            var atBlockEdge = (!beforeRun || !afterRun) && !!newsblurDuoConsts().blockOrMediaTags[parentTag];
+            var adjacentBlockOrMedia = newsblurDuoIsBlockOrMediaNode(beforeRun) || newsblurDuoIsBlockOrMediaNode(afterRun);
+
+            if (atBlockEdge || adjacentBlockOrMedia) {
+                for (var r = 0; r < run.length; r++) {
+                    run[r].classList.add('NB-duo-collapsed-br');
+                }
+            } else if (run.length > 1) {
+                for (var r2 = 1; r2 < run.length; r2++) {
+                    run[r2].classList.add('NB-duo-collapsed-br');
+                }
+            }
+        }
+    }
+
+    // 3. Collapse whitespace-only trailing wrappers (e.g. #NB-comments-wrapper containing template indentation).
+    var trailingWrappers = columns.querySelectorAll('.NB-share-wrapper, #NB-sideoptions-container, #NB-cluster-stories-container, #NB-comments-wrapper');
+    for (var w = 0; w < trailingWrappers.length; w++) {
+        var wrapper = trailingWrappers[w];
+        if (newsblurDuoConsts().nonWhitespaceRe.test(wrapper.textContent || '')) continue;
+        if (wrapper.querySelector('img, video, iframe, svg, canvas, hr, input, button, table, a, .NB-button, .NB-story-comment')) continue;
+        wrapper.classList.add('NB-duo-collapsed-spacer');
+    }
+}
+
+// storyDetailView.js computes the bottom-most visible painted coordinate in targetCol
+// (optionally restricted to content strictly before stopBeforeNode) for adaptive image packing.
+function newsblurDuoColumnContentBottom(columns, colRect, stride, targetCol, stopBeforeNode) {
+    var visCache = new WeakMap();
+    var maxBottom = colRect.top;
+    var trailingMargin = 0;
+
+    function recordBottom(bottom, marginBottom) {
+        if (bottom > maxBottom + 0.5) {
+            maxBottom = bottom;
+            trailingMargin = marginBottom || 0;
+        } else if (Math.abs(bottom - maxBottom) <= 0.5 && (marginBottom || 0) > trailingMargin) {
+            trailingMargin = marginBottom || 0;
+        }
+    }
+
+    var range = document.createRange();
+    var walker = document.createTreeWalker(columns, NodeFilter.SHOW_TEXT, null, false);
+    var textNode;
+    while ((textNode = walker.nextNode())) {
+        if (!newsblurDuoConsts().nonWhitespaceRe.test(textNode.nodeValue || '')) continue;
+        if (!newsblurDuoIsStrictlyBefore(textNode, stopBeforeNode)) continue;
+        var parentEl = textNode.parentElement;
+        if (!parentEl || !newsblurDuoIsElementVisible(parentEl, columns, visCache)) continue;
+        range.selectNodeContents(textNode);
+        var textRects = range.getClientRects();
+        for (var i = 0; i < textRects.length; i++) {
+            var tr = textRects[i];
+            if (tr.width <= 0.5 || tr.height <= 0.5) continue;
+            if (newsblurDuoRectColumn(tr, colRect.left, stride) === targetCol) {
+                recordBottom(tr.bottom, 0);
+            }
+        }
+    }
+
+    var mediaNodes = columns.querySelectorAll(newsblurDuoConsts().mediaSelector);
+    for (var m = 0; m < mediaNodes.length; m++) {
+        var media = mediaNodes[m];
+        if (!newsblurDuoIsStrictlyBefore(media, stopBeforeNode)) continue;
+        if (!newsblurDuoIsElementVisible(media, columns, visCache)) continue;
+        if (media.tagName === 'IMG' && media.naturalWidth > 0 && media.naturalWidth <= 2 && media.naturalHeight > 0 && media.naturalHeight <= 2) continue;
+        var mRects = media.getClientRects();
+        if (!mRects || !mRects.length) {
+            var mrFallback = media.getBoundingClientRect();
+            mRects = [mrFallback];
+        }
+        var mCS = window.getComputedStyle(media);
+        var mMB = mCS ? (parseFloat(mCS.marginBottom) || 0) : 0;
+        for (var j = 0; j < mRects.length; j++) {
+            var mr = mRects[j];
+            if (mr.width <= 2 || mr.height <= 2) continue;
+            if (newsblurDuoRectColumn(mr, colRect.left, stride) === targetCol) {
+                recordBottom(mr.bottom, mMB);
+            }
+        }
+    }
+
+    var blockNodes = columns.querySelectorAll(newsblurDuoConsts().blockSelector);
+    for (var b = 0; b < blockNodes.length; b++) {
+        var blk = blockNodes[b];
+        if (blk === columns || blk.id === 'NB-story' || blk.id === 'NB-duo-paged-end-sentinel') continue;
+        if (!newsblurDuoIsStrictlyBefore(blk, stopBeforeNode)) continue;
+        if (!newsblurDuoIsElementVisible(blk, columns, visCache)) continue;
+        var bRects = blk.getClientRects();
+        if (!bRects || !bRects.length) continue;
+        var spillsPast = false;
+        var targetBottom = -1;
+        for (var k = 0; k < bRects.length; k++) {
+            var br = bRects[k];
+            if (br.width <= 0.5 || br.height <= 0.5) continue;
+            var bCol = newsblurDuoRectColumn(br, colRect.left, stride);
+            if (bCol > targetCol) {
+                spillsPast = true;
+                break;
+            }
+            if (bCol === targetCol && br.bottom > targetBottom) {
+                targetBottom = br.bottom;
+            }
+        }
+        if (!spillsPast && targetBottom > colRect.top) {
+            var bCS = window.getComputedStyle(blk);
+            var bMB = bCS ? (parseFloat(bCS.marginBottom) || 0) : 0;
+            recordBottom(targetBottom, bMB);
+        }
+    }
+
+    return { bottom: maxBottom, trailingMargin: trailingMargin };
+}
+
+function newsblurDuoImageWrapper(img, story) {
+    if (!img || !story) return img;
+    var figure = img.closest ? img.closest('figure') : null;
+    if (figure && story.contains(figure) && figure !== story) {
+        return figure;
+    }
+    var para = img.closest ? img.closest('p') : null;
+    if (para && story.contains(para) && para !== story) {
+        if (!newsblurDuoConsts().nonWhitespaceRe.test(para.textContent || '') && para.querySelectorAll('img:not([data-nb-lead-copy])').length === 1) {
+            return para;
+        }
+    }
+    return img;
+}
+
+function newsblurDuoOuterVerticalMargins(img, imgRect, wrapper, wrapperRect) {
+    var imgCS = window.getComputedStyle(img);
+    var imgMT = imgCS ? (parseFloat(imgCS.marginTop) || 0) : 0;
+    var imgMB = imgCS ? (parseFloat(imgCS.marginBottom) || 0) : 0;
+    if (wrapper === img) {
+        return { top: imgMT, bottom: imgMB };
+    }
+    var wrapCS = window.getComputedStyle(wrapper);
+    var wrapMT = wrapCS ? (parseFloat(wrapCS.marginTop) || 0) : 0;
+    var wrapMB = wrapCS ? (parseFloat(wrapCS.marginBottom) || 0) : 0;
+    var topInside = Math.max(0, imgRect.top - wrapperRect.top);
+    var bottomInside = Math.max(0, wrapperRect.bottom - imgRect.bottom);
+    return {
+        top: topInside > 0.5 ? wrapMT : Math.max(wrapMT, imgMT),
+        bottom: bottomInside > 0.5 ? wrapMB : Math.max(wrapMB, imgMB)
+    };
+}
+
+function newsblurResetDuoPackedImages(root) {
+    var scope = root || document;
+    var packed = scope.querySelectorAll('img[data-nb-duo-packed]');
+    for (var i = 0; i < packed.length; i++) {
+        packed[i].style.removeProperty('max-height');
+        packed[i].removeAttribute('data-nb-duo-packed');
+    }
+}
+
+// storyDetailView.js adaptively shrinks images modestly (preserving exact aspect ratio)
+// when doing so pulls an image up from the top of the next column into generous remaining
+// space at the bottom of the previous column, or fits a consecutive pair together cleanly.
+function newsblurPackDuoImages(columns, pageWidth, pageHeight, stride) {
+    if (!columns || stride <= 0) return;
+    newsblurResetDuoPackedImages(columns);
+
+    var story = document.getElementById('NB-story');
+    if (!story) return;
+
+    var colRect = columns.getBoundingClientRect();
+    if (!colRect || colRect.height <= 0) return;
+
+    var visCache = new WeakMap();
+    var imgs = story.querySelectorAll('img');
+    var prevEntry = null;
+
+    for (var i = 0; i < imgs.length; i++) {
+        var img = imgs[i];
+        if (img.hasAttribute('data-nb-lead-copy')) continue;
+        if (img.classList && img.classList.contains('NB-score-icon')) continue;
+        if (!newsblurDuoIsElementVisible(img, columns, visCache)) continue;
+        if (img.naturalWidth > 0 && img.naturalWidth <= 2 && img.naturalHeight > 0 && img.naturalHeight <= 2) continue;
+
+        var imgRect = img.getBoundingClientRect();
+        var origH = imgRect.height;
+        if (origH < 110 || imgRect.width < 40) continue;
+
+        var wrapper = newsblurDuoImageWrapper(img, story);
+        var wrapperRect = wrapper === img ? imgRect : wrapper.getBoundingClientRect();
+        var extraChrome = Math.max(0, wrapperRect.height - imgRect.height);
+        var outerMargins = newsblurDuoOuterVerticalMargins(img, imgRect, wrapper, wrapperRect);
+        var colIdx = newsblurDuoRectColumn(imgRect, colRect.left, stride);
+
+        var curEntry = { img: img, wrapper: wrapper, origH: origH };
+
+        if (colIdx >= 1) {
+            var nearTop = (imgRect.top - colRect.top <= 64) || (wrapperRect.top - colRect.top <= 64);
+            if (!nearTop) {
+                var curColAbove = newsblurDuoColumnContentBottom(columns, colRect, stride, colIdx, wrapper);
+                nearTop = curColAbove.bottom <= colRect.top + 1;
+            }
+
+            if (nearTop) {
+                var prevColInfo = newsblurDuoColumnContentBottom(columns, colRect, stride, colIdx - 1, wrapper);
+                var prevBottom = prevColInfo.bottom;
+                if (prevBottom > colRect.top) {
+                    var singleMarginChrome = Math.max(prevColInfo.trailingMargin, outerMargins.top) + outerMargins.bottom;
+                    var available = (colRect.bottom - prevBottom) - extraChrome - singleMarginChrome - 6;
+                    var pulledUp = false;
+
+                    // Single-image pull-up: shrink at most ~38% (keeping >= 110px tall) and verify it actually moves up.
+                    if (available >= 110 && available < origH && available >= origH * 0.62) {
+                        var tryHeight = Math.floor(available);
+                        img.style.setProperty('max-height', tryHeight + 'px', 'important');
+                        img.setAttribute('data-nb-duo-packed', '1');
+                        var newCol = newsblurDuoRectColumn(img.getBoundingClientRect(), colRect.left, stride);
+
+                        if (newCol >= colIdx && (available - 16) >= Math.max(110, origH * 0.60)) {
+                            img.style.setProperty('max-height', Math.floor(available - 16) + 'px', 'important');
+                            newCol = newsblurDuoRectColumn(img.getBoundingClientRect(), colRect.left, stride);
+                        }
+
+                        if (newCol < colIdx) {
+                            pulledUp = true;
+                        } else {
+                            img.style.removeProperty('max-height');
+                            img.removeAttribute('data-nb-duo-packed');
+                        }
+                    }
+
+                    // Consecutive pair-fit: if single-image pull-up did not fit and the previous image sits
+                    // at the bottom of colIdx - 1, scale both uniformly (>= 68% of original) to share colIdx - 1.
+                    if (!pulledUp && prevEntry) {
+                        var prevImg = prevEntry.img;
+                        var prevWrapper = prevEntry.wrapper;
+                        var prevOrigH = prevEntry.origH;
+                        var prevRect = prevImg.getBoundingClientRect();
+                        var prevWrapperRect = prevWrapper === prevImg ? prevRect : prevWrapper.getBoundingClientRect();
+                        var prevCol = newsblurDuoRectColumn(prevRect, colRect.left, stride);
+
+                        if (prevCol === colIdx - 1 && prevRect.bottom >= prevBottom - 40 && prevOrigH >= 130) {
+                            var beforePrevInfo = newsblurDuoColumnContentBottom(columns, colRect, stride, colIdx - 1, prevWrapper);
+                            var contentBottomBeforePrev = beforePrevInfo.bottom > colRect.top ? beforePrevInfo.bottom : colRect.top;
+                            var prevExtraChrome = Math.max(0, prevWrapperRect.height - prevRect.height);
+                            var prevOuterMargins = newsblurDuoOuterVerticalMargins(prevImg, prevRect, prevWrapper, prevWrapperRect);
+                            var betweenHeight = Math.max(0, prevBottom - prevWrapperRect.bottom);
+                            var pairTopGap = Math.max(beforePrevInfo.trailingMargin, prevOuterMargins.top);
+                            var pairMidGap = Math.max(prevOuterMargins.bottom, outerMargins.top);
+                            var pairChrome = prevExtraChrome + extraChrome + betweenHeight + pairTopGap + pairMidGap + outerMargins.bottom;
+                            var spaceForPair = (colRect.bottom - contentBottomBeforePrev) - pairChrome - 8;
+                            var scale = spaceForPair / (prevOrigH + origH);
+
+                            if (scale >= 0.68 && scale < 0.99 && (prevOrigH * scale) >= 110 && (origH * scale) >= 110) {
+                                var prevPriorMaxH = prevImg.style.getPropertyValue('max-height');
+                                var prevPriorPriority = prevImg.style.getPropertyPriority('max-height');
+                                var prevPriorPacked = prevImg.getAttribute('data-nb-duo-packed');
+
+                                prevImg.style.setProperty('max-height', Math.floor(prevOrigH * scale) + 'px', 'important');
+                                prevImg.setAttribute('data-nb-duo-packed', '1');
+                                img.style.setProperty('max-height', Math.floor(origH * scale) + 'px', 'important');
+                                img.setAttribute('data-nb-duo-packed', '1');
+
+                                var packedPrevCol = newsblurDuoRectColumn(prevImg.getBoundingClientRect(), colRect.left, stride);
+                                var packedCurCol = newsblurDuoRectColumn(img.getBoundingClientRect(), colRect.left, stride);
+
+                                if (packedPrevCol !== colIdx - 1 || packedCurCol !== colIdx - 1) {
+                                    if (prevPriorMaxH) {
+                                        prevImg.style.setProperty('max-height', prevPriorMaxH, prevPriorPriority);
+                                    } else {
+                                        prevImg.style.removeProperty('max-height');
+                                    }
+                                    if (prevPriorPacked !== null) {
+                                        prevImg.setAttribute('data-nb-duo-packed', prevPriorPacked);
+                                    } else {
+                                        prevImg.removeAttribute('data-nb-duo-packed');
+                                    }
+                                    img.style.removeProperty('max-height');
+                                    img.removeAttribute('data-nb-duo-packed');
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        prevEntry = curEntry;
+    }
+}
+
+// storyDetailView.js measures exact CSS multi-column page count strictly from visible painted
+// text and media rects relative to #NB-line-spacing's own left edge (transform-invariant).
+function newsblurMeasureDuoPages() {
+    if (!document.body || !document.body.classList.contains('NB-duo-paged')) {
+        return { pageCount: 1, wordCount: newsblurDuoMeasureWordCount() };
+    }
+    if (window.scrollX !== 0 || window.scrollY !== 0) {
+        window.scrollTo(0, 0);
+    }
+    if (document.documentElement.scrollTop !== 0) document.documentElement.scrollTop = 0;
+    if (document.body.scrollTop !== 0) document.body.scrollTop = 0;
+    var columns = document.getElementById('NB-line-spacing');
+    if (!columns) {
+        return { pageCount: 1, wordCount: newsblurDuoMeasureWordCount() };
+    }
+
+    var cs = window.getComputedStyle(document.documentElement);
+    var pageWidth = (newsblurDuoPaginationConfig && newsblurDuoPaginationConfig.pageWidth) ||
+        parseFloat(cs.getPropertyValue('--nb-page-width')) || 360;
+    var pageHeight = (newsblurDuoPaginationConfig && newsblurDuoPaginationConfig.pageHeight) ||
+        parseFloat(cs.getPropertyValue('--nb-page-height')) || 640;
+    var pageGap = (newsblurDuoPaginationConfig && newsblurDuoPaginationConfig.pageGap) ||
+        parseFloat(cs.getPropertyValue('--nb-page-gap')) || 48;
+    var stride = pageWidth + pageGap;
+    if (stride <= 0) {
+        return { pageCount: 1, wordCount: newsblurDuoMeasureWordCount() };
+    }
+
+    newsblurCompactDuoWhitespace(columns);
+    newsblurPackDuoImages(columns, pageWidth, pageHeight, stride);
+
+    var colRect = columns.getBoundingClientRect();
+    var visCache = new WeakMap();
+    var maxRight = 0;
+
+    // 1. Walk all visible non-whitespace text nodes inside #NB-line-spacing.
+    var range = document.createRange();
+    var walker = document.createTreeWalker(columns, NodeFilter.SHOW_TEXT, null, false);
+    var textNode;
+    while ((textNode = walker.nextNode())) {
+        if (!newsblurDuoConsts().nonWhitespaceRe.test(textNode.nodeValue || '')) continue;
+        var parentEl = textNode.parentElement;
+        if (!parentEl || !newsblurDuoIsElementVisible(parentEl, columns, visCache)) continue;
+        range.selectNodeContents(textNode);
+        var textRects = range.getClientRects();
+        for (var i = 0; i < textRects.length; i++) {
+            var tr = textRects[i];
+            if (tr.width > 0.5 && tr.height > 0.5) {
+                maxRight = Math.max(maxRight, tr.right - colRect.left);
+            }
+        }
+    }
+
+    // 2. Walk visible replaced / non-text visual elements inside #NB-line-spacing.
+    var visualNodes = columns.querySelectorAll(newsblurDuoConsts().mediaSelector);
+    for (var v = 0; v < visualNodes.length; v++) {
+        var el = visualNodes[v];
+        if (!newsblurDuoIsElementVisible(el, columns, visCache)) continue;
+        if (el.tagName === 'IMG' && el.naturalWidth > 0 && el.naturalWidth <= 2 && el.naturalHeight > 0 && el.naturalHeight <= 2) continue;
+        var rects = el.getClientRects();
+        if (!rects || !rects.length) {
+            rects = [el.getBoundingClientRect()];
+        }
+        for (var r = 0; r < rects.length; r++) {
+            var vr = rects[r];
+            if (vr.width > 2 && vr.height > 2) {
+                maxRight = Math.max(maxRight, vr.right - colRect.left);
+            }
+        }
+    }
+
+    // Subtract a 2px epsilon to avoid subpixel rounding creating a ghost empty trailing page.
+    var pageCount = maxRight > 0 ? Math.max(1, Math.ceil((maxRight - 2) / stride)) : 1;
+
+    var payload = {
+        pageCount: pageCount,
+        wordCount: newsblurDuoMeasureWordCount(),
+        loadID: (document.querySelector('meta[name="newsblur-story-load"]') || {}).content || ''
+    };
+    var bridge = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.newsblurDuoPagination;
+    if (bridge) {
+        try { bridge.postMessage(payload); } catch (e) {}
+    }
+    return payload;
+}
+
+function newsblurScheduleDuoPaginationMeasure(delayMs) {
+    if (newsblurDuoPaginationTimer) {
+        clearTimeout(newsblurDuoPaginationTimer);
+    }
+    newsblurDuoPaginationTimer = setTimeout(function() {
+        newsblurDuoPaginationTimer = null;
+        requestAnimationFrame(function() {
+            newsblurMeasureDuoPages();
+        });
+    }, typeof delayMs === 'number' ? delayMs : 40);
+}
+
+function newsblurApplyDuoPagination(pageWidth, pageHeight, pageGap) {
+    if (!pageWidth || !pageHeight) return { pageCount: 1, wordCount: 0 };
+    newsblurDuoPaginationConfig = { pageWidth: pageWidth, pageHeight: pageHeight, pageGap: pageGap };
+    var root = document.documentElement;
+    root.classList.add('NB-duo-paged-root');
+    root.style.setProperty('--nb-page-width', pageWidth + 'px');
+    root.style.setProperty('--nb-page-height', pageHeight + 'px');
+    root.style.setProperty('--nb-page-gap', pageGap + 'px');
+    if (document.body) {
+        document.body.classList.add('NB-duo-paged');
+    }
+    var columns = document.getElementById('NB-line-spacing');
+    if (columns && !document.getElementById('NB-duo-paged-end-sentinel')) {
+        var sentinel = document.createElement('span');
+        sentinel.id = 'NB-duo-paged-end-sentinel';
+        columns.appendChild(sentinel);
+    }
+    if (!newsblurDuoPaginationObserved) {
+        newsblurDuoPaginationObserved = true;
+        var imgs = document.querySelectorAll('.NB-story img');
+        for (var i = 0; i < imgs.length; i++) {
+            if (!imgs[i].complete) {
+                imgs[i].addEventListener('load', function() { newsblurScheduleDuoPaginationMeasure(60); }, { once: true });
+                imgs[i].addEventListener('error', function() { newsblurScheduleDuoPaginationMeasure(60); }, { once: true });
+            }
+        }
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(function() { newsblurScheduleDuoPaginationMeasure(20); });
+        }
+    }
+    newsblurSetDuoPageOffset(newsblurDuoCurrentOffsetX);
+    var measured = newsblurMeasureDuoPages();
+    newsblurScheduleDuoPaginationMeasure(80);
+    return measured;
+}
+
+function newsblurClearDuoPagination() {
+    newsblurDuoPaginationConfig = null;
+    newsblurDuoCurrentOffsetX = 0;
+    if (newsblurDuoPaginationTimer) {
+        clearTimeout(newsblurDuoPaginationTimer);
+        newsblurDuoPaginationTimer = null;
+    }
+    var columns = document.getElementById('NB-line-spacing');
+    if (columns) {
+        var collapsed = columns.querySelectorAll('.NB-duo-collapsed-br, .NB-duo-collapsed-spacer');
+        for (var i = 0; i < collapsed.length; i++) {
+            collapsed[i].classList.remove('NB-duo-collapsed-br');
+            collapsed[i].classList.remove('NB-duo-collapsed-spacer');
+        }
+        newsblurResetDuoPackedImages(columns);
+    }
+    var root = document.documentElement;
+    root.classList.remove('NB-duo-paged-root');
+    root.style.removeProperty('--nb-page-width');
+    root.style.removeProperty('--nb-page-height');
+    root.style.removeProperty('--nb-page-gap');
+    root.style.removeProperty('--nb-page-offset-x');
+    if (document.body) {
+        document.body.classList.remove('NB-duo-paged');
+        document.body.style.width = '';
+    }
+}
+
+if (document.body && document.body.classList.contains('NB-duo-paged')) {
+    var initCS = window.getComputedStyle(document.documentElement);
+    var initW = parseFloat(initCS.getPropertyValue('--nb-page-width'));
+    var initH = parseFloat(initCS.getPropertyValue('--nb-page-height'));
+    var initG = parseFloat(initCS.getPropertyValue('--nb-page-gap'));
+    if (initW > 0 && initH > 0) {
+        newsblurApplyDuoPagination(initW, initH, initG || 48);
+    }
+}

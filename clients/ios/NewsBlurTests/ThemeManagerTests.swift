@@ -55,6 +55,34 @@ final class ThemeManagerTests: XCTestCase {
         XCTAssertEqual(manager.themeCSSSuffix, "Dark")
     }
 
+    @MainActor func test_autoThemeClearsWindowOverrideAndDoesNotStayStuckInGray() throws {
+        let manager = try XCTUnwrap(ThemeManager.shared)
+        let previousTheme = manager.theme
+        defer { manager.theme = previousTheme }
+
+        defaults.set("light", forKey: "theme_light")
+        defaults.set("medium", forKey: "theme_dark")
+
+        // Entering Gray pins the window to dark; switching back to Auto must clear the override and
+        // consult the real system appearance rather than staying stuck on the pinned dark window.
+        let window = try XCTUnwrap(NewsBlurAppDelegate.shared?.window)
+        manager.theme = "medium"
+        XCTAssertEqual(manager.effectiveTheme, "medium")
+        XCTAssertEqual(window.overrideUserInterfaceStyle, .dark)
+
+        manager.theme = "auto"
+        XCTAssertEqual(window.overrideUserInterfaceStyle, .unspecified,
+                       "Auto theme must not keep a fixed UIWindow override that blocks system appearance changes")
+
+#if targetEnvironment(macCatalyst)
+        let macSystemIsDark = UserDefaults.standard.string(forKey: "AppleInterfaceStyle") == "Dark"
+        XCTAssertEqual(manager.isSystemDark, macSystemIsDark,
+                       "Mac Catalyst isSystemDark must reflect macOS appearance, not a previously pinned NSWindow.appearance")
+        XCTAssertEqual(manager.effectiveTheme, macSystemIsDark ? "medium" : "light",
+                       "Switching from Gray to Auto on Mac must immediately match macOS's current Light/Dark appearance")
+#endif
+    }
+
     @MainActor func test_storyListSurfaceDoesNotFlashWhileRowsEnter() throws {
         // ThemeManagerTests.swift protects the exposed loading/entrance surface, not a particular palette value.
         // Leaving UIKit's default background under the fading story artwork produces a black flash in Gray.

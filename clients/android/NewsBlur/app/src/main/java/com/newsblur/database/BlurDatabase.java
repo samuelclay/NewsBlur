@@ -11,7 +11,7 @@ import java.util.Set;
 public class BlurDatabase extends SQLiteOpenHelper {
 
 	public final static String DB_NAME = "blur.db";
-	static final int VERSION = 20;
+	static final int VERSION = 21;
 
 	public BlurDatabase(Context context) {
 		this(context, DB_NAME);
@@ -176,10 +176,11 @@ public class BlurDatabase extends SQLiteOpenHelper {
             db.execSQL("ALTER TABLE " + DatabaseConstants.READING_SESSION_TABLE + " ADD COLUMN " +
                     DatabaseConstants.READING_SESSION_RELEVANCE_RANK + " INTEGER");
         }
-        if (previousVersion < 16 && nextVersion >= 16 && hasTable(db, DatabaseConstants.READING_SESSION_TABLE)) {
+        if (previousVersion < 16 && nextVersion >= 16 && hasTable(db, DatabaseConstants.READING_SESSION_TABLE) &&
+                hasColumn(db, DatabaseConstants.READING_SESSION_TABLE, DatabaseConstants.READING_SESSION_RELEVANCE_RANK)) {
             // BlurDatabase.java: the session's index on hash and rank, which the relevance order reads per story, on the
-            // table as it is now: one that was there, or one the repair above made. The column is there by now: added
-            // above, or made with the table.
+            // table as it is now: one that was there, or one the repair above made. An origin/main v15 DB does not have
+            // the rank column yet and receives both column and index in version 21 below.
             db.execSQL(DatabaseConstants.READING_SESSION_INDEX_SQL);
         }
         if (previousVersion < 17 && nextVersion >= 17 && existing.contains(DatabaseConstants.FEED_TABLE) &&
@@ -224,6 +225,25 @@ public class BlurDatabase extends SQLiteOpenHelper {
                 if (!hasColumn(db, DatabaseConstants.STORY_TABLE, column)) {
                     db.execSQL("ALTER TABLE " + DatabaseConstants.STORY_TABLE + " ADD COLUMN " + column + " TEXT");
                 }
+            }
+        }
+        if (previousVersion < 21 && nextVersion >= 21) {
+            // BlurDatabase.java: reconcile main versions 15-16 (starred_counts.is_highlights and
+            // reading_session_story_hash_idx) with team branch versions 15-20 (session_relevance_rank and
+            // reading_session_story_rank) so upgrades from either main v15-16 or team v15-20 land on the same schema.
+            if (existing.contains(DatabaseConstants.STARREDCOUNTS_TABLE) &&
+                    !hasColumn(db, DatabaseConstants.STARREDCOUNTS_TABLE, DatabaseConstants.STARREDCOUNTS_IS_HIGHLIGHTS)) {
+                db.execSQL("ALTER TABLE " + DatabaseConstants.STARREDCOUNTS_TABLE + " ADD COLUMN " +
+                        DatabaseConstants.STARREDCOUNTS_IS_HIGHLIGHTS + " INTEGER DEFAULT 0");
+            }
+            if (existing.contains(DatabaseConstants.READING_SESSION_TABLE) &&
+                    !hasColumn(db, DatabaseConstants.READING_SESSION_TABLE, DatabaseConstants.READING_SESSION_RELEVANCE_RANK)) {
+                db.execSQL("ALTER TABLE " + DatabaseConstants.READING_SESSION_TABLE + " ADD COLUMN " +
+                        DatabaseConstants.READING_SESSION_RELEVANCE_RANK + " INTEGER");
+            }
+            if (hasTable(db, DatabaseConstants.READING_SESSION_TABLE)) {
+                db.execSQL("DROP INDEX IF EXISTS reading_session_story_hash_idx");
+                db.execSQL(DatabaseConstants.READING_SESSION_INDEX_SQL);
             }
         }
     }

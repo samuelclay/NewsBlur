@@ -1,21 +1,9 @@
-{% extends 'base.html' %}
+{% extends 'static/manual_base.xhtml' %}
 {% load i18n %}
-{% load utils_tags %}
-{% block bodyclass %}NB-static NB-static-about{% endblock %}
-{% block title %}{% trans "About NewsBlur" %}{% endblock %}
-{% block nav_title %}{% trans "About" %}{% endblock %}
-{% block head %}
-    <meta name="description" content="NewsBlur is a personal news reader that brings people together to talk about the world. Built by Samuel Clay since 2009.">
-    <meta property="og:title" content="About NewsBlur">
-    <meta property="og:description" content="A personal news reader built on the A train in New York City. Open source, independent, and loved since 2009.">
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
-    <meta property="og:image" content="https://www.newsblur.com/media/img/logo_newsblur_512.png">
-    <meta name="twitter:card" content="summary">
-    <meta name="twitter:site" content="@newsblur">
-    <meta name="twitter:title" content="About NewsBlur">
-    <meta name="twitter:description" content="A personal news reader built on the A train in New York City. Open source, independent, and loved since 2009.">
-    <meta name="twitter:image" content="https://www.newsblur.com/media/img/logo_newsblur_512.png">
+{% comment %}about.xhtml: who makes NewsBlur, its story since 2009 and what it's built with. Its search title, description and questions are in apps/static/manual_copy.py. The team cards (.NB-manual-people) and the Moondog record (.NB-manual-tagline) are styled in media/css/pages/manual.css. features.xhtml lists everything NewsBlur does.{% endcomment %}
+{% block manual_bodyclass %}NB-manual-about{% endblock %}
+
+{% block manual_head %}
     <script type="application/ld+json">
     {
         "@context": "https://schema.org",
@@ -40,218 +28,189 @@
     </script>
 {% endblock %}
 
-{% block content %}
+{% block manual_eyebrow %}
+<div class="NB-manual-eyebrow"><span>{% trans "About" %}</span><span class="NB-manual-badge">{% trans "Since 2009" %}</span></div>
+{% endblock %}
 
-<div class="NB-about-container">
+{% block manual_title %}{% trans "About NewsBlur" %}{% endblock %}
 
-    <div class="NB-about-hero">
-        <h1 class="NB-about-hero-title">{% trans "A personal news reader that brings people together to talk about the world." %}</h1>
+{% block manual_lede %}{% blocktrans trimmed %}
+NewsBlur is a personal news reader that brings people together to talk about the world. Samuel Clay started building it in 2009, and it's still independent, open source and paid for by its readers.
+{% endblocktrans %}{% endblock %}
+
+{% block manual_points %}
+<ul class="NB-manual-points">
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/calendar-check-fill.svg)" aria-hidden="true"></span></span>
+        <b>{% trans "Independent since 2009" %}</b>
+        <span>{% trans "Built and run independently by its founder, Samuel Clay." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/code-fill.svg)" aria-hidden="true"></span></span>
+        <b>{% trans "Open source" %}</b>
+        <span>{% trans "The server, the web reader and every app are on GitHub under the MIT license." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/hand-heart-fill.svg)" aria-hidden="true"></span></span>
+        <b>{% trans "Paid for by readers" %}</b>
+        <span>{% trans "Premium plans pay for the servers. There are no ads." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/globe-hemisphere-west-fill.svg)" aria-hidden="true"></span></span>
+        <b>{% trans "Everywhere you read" %}</b>
+        <span>{% trans "The web, iPhone, iPad, Mac and Android, in 21 languages." %}</span>
+    </li>
+</ul>
+{% endblock %}
+
+{% block manual_body %}
+{% url "features" as features_url %}
+{% url "alt-open-source" as open_source_url %}
+{% url "alt-self-hosted" as self_hosted_url %}
+{% url "alt-google-reader" as google_reader_url %}
+<section class="NB-manual-section" id="what-it-does">
+    <h2>{% trans "What NewsBlur does" %}</h2>
+    <p>{% blocktrans trimmed %}
+    NewsBlur follows the sites you read, from RSS feeds and newsletters to YouTube channels and websites with no feed at all. Train it to show the stories you like and hide the ones you don't, search everything you've read, and read on the web or in the native apps. Premium Archive and Premium Pro add Listen, Ask AI and a Daily Briefing. See <a href="{{ features_url }}">everything NewsBlur does</a>.
+    {% endblocktrans %}</p>
+</section>
+
+<section class="NB-manual-section" id="the-team">
+    <h2>{% trans "The team" %}</h2>
+    <ul class="NB-manual-people">
+        <li>
+            <img src="{{ MEDIA_URL }}img/static/Samuel Clay.jpg" width="600" height="491" alt="Samuel Clay">
+            <b>Samuel Clay</b>
+            <span class="NB-manual-people-role">{% trans "Founder" %}</span>
+            <div class="NB-manual-people-links">
+                <a href="https://x.com/samuelclay">@samuelclay</a>
+                <a href="https://www.samuelclay.com">samuelclay.com</a>
+                <a href="mailto:samuel@newsblur.com">samuel@newsblur.com</a>
+            </div>
+        </li>
+        <li>
+            <img src="{{ MEDIA_URL }}img/static/Lyric.jpg" width="1000" height="819" loading="lazy" alt="Lyric">
+            <b>Lyric</b>
+            <span class="NB-manual-people-role">{% trans "Chief Morale Officer" %}</span>
+            <div class="NB-manual-people-links">
+                <a href="https://x.com/newsblur">@newsblur</a>
+                <a href="mailto:lyric@newsblur.com">lyric@newsblur.com</a>
+            </div>
+        </li>
+    </ul>
+</section>
+
+<section class="NB-manual-section" id="the-story">
+    <h2>{% trans "The story" %}</h2>
+    <div class="NB-manual-card">
+        <table class="NB-manual-table">
+            <thead><tr><th scope="col">{% trans "Year" %}</th><th scope="col">{% trans "What happened" %}</th></tr></thead>
+            <tbody>
+                <tr><th scope="row">2009</th><td>{% trans "Samuel wanted a better way to read the news. So he built the first version of NewsBlur almost entirely underground on the A train in New York City." %}</td></tr>
+                <tr><th scope="row">2010</th><td>{% trans "NewsBlur launched to the public and to favorable reviews. Premium accounts launched in October, paying for NewsBlur's increasing server costs." %}</td></tr>
+                <tr><th scope="row">2012</th><td>{% trans "After entering Y Combinator, Samuel launched Blurblogs, the iPad and Android apps, and better intelligence training. Samuel and his dog Shiloh celebrated with champagne and biscuits." %}</td></tr>
+                <tr><th scope="row">2013</th><td>{% blocktrans trimmed %}Google shut down Reader and thousands of its readers went looking for a new home. NewsBlur became one of the top contenders to <a href="{{ google_reader_url }}">succeed Google Reader</a>, offering sustainability and longevity by charging cash American dollar for premium accounts.{% endblocktrans %}</td></tr>
+                <tr><th scope="row">{% trans "2024 to 2026" %}</th><td>{% trans "NewsBlur shipped a native Mac app, a rewritten mobile web reader and 21 languages with right to left layouts, alongside Ask AI, Daily Briefing, Listen, Story Clustering, natural language classifiers, Web Feeds, Describe Feeds, Reorganize with AI, an MCP server and a command line tool." %}</td></tr>
+                <tr><th scope="row">{% trans "Today" %}</th><td>{% trans "Still independent, still open source, still built for readers who care about the news." %}</td></tr>
+            </tbody>
+        </table>
     </div>
+    <figure class="NB-manual-figure NB-manual-tagline">
+        <a href="https://www.youtube.com/watch?v=Lks51ELeUB4"><img src="{{ MEDIA_URL }}img/static/Moondog.jpg" width="600" height="600" loading="lazy" alt="Moondog"></a>
+        <figcaption>{% trans "A new sound of an old instrument." %}</figcaption>
+    </figure>
+</section>
 
-    <div class="NB-about-section">
-        <h2 class="NB-about-section-title">{% trans "What makes NewsBlur different" %}</h2>
-        <div class="NB-about-cards">
-            <a href="{% url "feature-intelligence-training" %}" class="NB-about-card" style="display: block; font-weight: normal;">
-                <div class="NB-about-card-header">
-                    <img src="{{ MEDIA_URL }}embed/icons/nouns/train.svg" class="NB-about-card-icon" alt="">
-                    <h3 class="NB-about-card-title">{% trans "Intelligence Training" %}</h3>
-                </div>
-                <p class="NB-about-card-text">{% trans "Train stories by author, tag, title, full text, regular expressions, or natural-language AI classifiers. Focus on what matters, hide what you don't want to see, and NewsBlur learns your taste." %}</p>
-            </a>
-            <a href="{% url "feature-native-apps" %}" class="NB-about-card" style="display: block; font-weight: normal;">
-                <div class="NB-about-card-header">
-                    <svg class="NB-about-card-icon NB-about-card-icon-inline" viewBox="0 0 256 256" fill="currentColor"><path d="M176,16H80A24,24,0,0,0,56,40V216a24,24,0,0,0,24,24h96a24,24,0,0,0,24-24V40A24,24,0,0,0,176,16ZM80,32h96a8,8,0,0,1,8,8v8H72V40A8,8,0,0,1,80,32Zm96,192H80a8,8,0,0,1-8-8v-8H184v8A8,8,0,0,1,176,224Z"/></svg>
-                    <h3 class="NB-about-card-title">{% trans "iOS, Mac, Android & Mobile Web" %}</h3>
-                </div>
-                <p class="NB-about-card-text">{% trans "First-class native apps for iPhone, iPad, macOS, and Android plus a rewritten mobile web reader — in 21 languages with RTL support, full training, and offline reading." %}</p>
-            </a>
-            <a href="{% url "feature-web-feeds" %}" class="NB-about-card" style="display: block; font-weight: normal;">
-                <div class="NB-about-card-header">
-                    <img src="{{ MEDIA_URL }}embed/icons/nouns/web-feed.svg" class="NB-about-card-icon" alt="">
-                    <h3 class="NB-about-card-title">{% trans "Web Feeds" %}</h3>
-                </div>
-                <p class="NB-about-card-text">{% trans "Follow any website, even without RSS. NewsBlur generates a feed from any page, monitors it for changes, and delivers new content to you." %}</p>
-            </a>
-            <a href="{% url "feature-ask-ai" %}" class="NB-about-card" style="display: block; font-weight: normal;">
-                <div class="NB-about-card-header">
-                    <img src="{{ MEDIA_URL }}embed/icons/nouns/ai-brain.svg" class="NB-about-card-icon" alt="">
-                    <h3 class="NB-about-card-title">{% trans "Ask AI" %}</h3>
-                </div>
-                <p class="NB-about-card-text">{% trans "Ask questions about any story using Claude, GPT, Gemini, or Grok. Summarize, translate, analyze, or dig deeper into what you're reading." %}</p>
-            </a>
-            <a href="{% url "feature-search" %}" class="NB-about-card" style="display: block; font-weight: normal;">
-                <div class="NB-about-card-header">
-                    <img src="{{ MEDIA_URL }}embed/icons/nouns/search.svg" class="NB-about-card-icon" alt="">
-                    <h3 class="NB-about-card-title">{% trans "Full-Text Search" %}</h3>
-                </div>
-                <p class="NB-about-card-text">{% trans "Search across all your subscriptions and saved stories. Find anything you've ever read with Elasticsearch-powered full-text search." %}</p>
-            </a>
-            <a href="{% url "features" %}#speed" class="NB-about-card" style="display: block; font-weight: normal;">
-                <div class="NB-about-card-header">
-                    <img src="{{ MEDIA_URL }}embed/icons/nouns/lightning-bolt.svg" class="NB-about-card-icon" alt="">
-                    <h3 class="NB-about-card-title">{% trans "Real-Time Updates" %}</h3>
-                </div>
-                <p class="NB-about-card-text">{% trans "Stories pushed as they publish with real-time notifications. Pro users get all feeds fetched every 5-15 minutes for breaking news." %}</p>
-            </a>
-            <a href="{% url "feature-archive" %}" class="NB-about-card" style="display: block; font-weight: normal;">
-                <div class="NB-about-card-header">
-                    <img src="{{ MEDIA_URL }}embed/icons/nouns/archive.svg" class="NB-about-card-icon" alt="">
-                    <h3 class="NB-about-card-title">{% trans "Story Archive" %}</h3>
-                </div>
-                <p class="NB-about-card-text">{% trans "Every story archived and searchable forever. Feeds are back-filled for a complete history. Your reading archive grows with you." %}</p>
-            </a>
-            <a href="{% url "feature-daily-briefing" %}" class="NB-about-card" style="display: block; font-weight: normal;">
-                <div class="NB-about-card-header">
-                    <img src="{{ MEDIA_URL }}embed/icons/nouns/briefing.svg" class="NB-about-card-icon" alt="">
-                    <h3 class="NB-about-card-title">{% trans "Daily Briefing" %}</h3>
-                </div>
-                <p class="NB-about-card-text">{% trans "An AI-generated summary of your top stories, delivered daily. Clusters related stories and highlights what you'd find most interesting." %}</p>
-            </a>
-            <a href="{% url "feature-listen" %}" class="NB-about-card" style="display: block; font-weight: normal;">
-                <div class="NB-about-card-header">
-                    <img src="{{ MEDIA_URL }}embed/icons/nouns/listen.svg" class="NB-about-card-icon" style="filter: brightness(1.4) sepia(1) saturate(3) hue-rotate(155deg);" alt="">
-                    <h3 class="NB-about-card-title">{% trans "Listen & Podcasts" %}</h3>
-                </div>
-                <p class="NB-about-card-text">{% trans "Have any story read aloud with natural voices and follow-along highlighting, or play podcast episodes right inside NewsBlur." %}</p>
-            </a>
-            <a href="{% url "feature-discover" %}" class="NB-about-card" style="display: block; font-weight: normal;">
-                <div class="NB-about-card-header">
-                    <img src="{{ MEDIA_URL }}embed/icons/nouns/discover.svg" class="NB-about-card-icon" style="filter: brightness(1.4) sepia(1) saturate(3) hue-rotate(30deg);" alt="">
-                    <h3 class="NB-about-card-title">{% trans "Describe & Reorganize" %}</h3>
-                </div>
-                <p class="NB-about-card-text">{% trans "Find new feeds by describing what you want to read in plain English with Describe Feeds, and tidy messy folders automatically with Reorganize with AI." %}</p>
-            </a>
+<section class="NB-manual-section" id="built-with">
+    <h2>{% trans "Built with" %}</h2>
+    <div class="NB-manual-know">
+        <div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Server" context "technology stack group" %}</h3>
+                <ul class="NB-manual-tech-links">
+                    <li><a href="https://www.djangoproject.com">Django</a></li>
+                    <li><a href="https://docs.celeryq.dev/">Celery</a></li>
+                    <li><a href="https://www.elastic.co">Elasticsearch</a></li>
+                    <li><a href="https://www.mongodb.com">MongoDB</a></li>
+                    <li><a href="https://www.postgresql.org">PostgreSQL</a></li>
+                    <li><a href="https://redis.io">Redis</a></li>
+                    <li><a href="https://nodejs.org">Node.js</a></li>
+                    <li><a href="{% url "feature-mcp" %}">FastMCP</a></li>
+                    <li><a href="{% url "feature-cli" %}">Python CLI</a></li>
+                </ul>
+            </div>
         </div>
-    </div>
-
-    <div class="NB-about-section">
-        <h2 class="NB-about-section-title">{% trans "The team" %}</h2>
-        <div class="NB-about-team">
-            <div class="NB-about-person">
-                <img src="{{ MEDIA_URL }}img/static/Samuel Clay.jpg" class="NB-about-person-photo" alt="Samuel Clay">
-                <div class="NB-about-person-name">Samuel Clay</div>
-                <div class="NB-about-person-role">{% trans "Founder" %}</div>
-                <div class="NB-about-person-links">
-                    <a href="https://x.com/samuelclay">@samuelclay</a>
-                    <a href="https://www.samuelclay.com">samuelclay.com</a>
-                    <a href="mailto:samuel@newsblur.com">samuel@newsblur.com</a>
-                </div>
-            </div>
-            <div class="NB-about-person">
-                <img src="{{ MEDIA_URL }}img/static/Lyric.jpg" class="NB-about-person-photo" alt="Lyric">
-                <div class="NB-about-person-name">Lyric</div>
-                <div class="NB-about-person-role">{% trans "Chief Morale Officer" %}</div>
-                <div class="NB-about-person-links">
-                    <a href="https://x.com/newsblur">@newsblur</a>
-                    <a href="mailto:lyric@newsblur.com">lyric@newsblur.com</a>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="NB-about-section">
-        <h2 class="NB-about-section-title">{% trans "The story" %}</h2>
-        <div class="NB-about-timeline">
-            <div class="NB-about-timeline-item">
-                <div class="NB-about-timeline-year">2009</div>
-                <div class="NB-about-timeline-content">
-                    <p>{% trans "Samuel wanted a better way to read the news. So he built the first version of NewsBlur almost entirely underground on the A train in New York City." %}</p>
-                </div>
-            </div>
-            <div class="NB-about-timeline-item">
-                <div class="NB-about-timeline-year">2010</div>
-                <div class="NB-about-timeline-content">
-                    <p>{% trans "NewsBlur launched to the public and to favorable reviews. Premium accounts launched in October, paying for NewsBlur's increasing server costs." %}</p>
-                </div>
-            </div>
-            <div class="NB-about-timeline-item">
-                <div class="NB-about-timeline-year">2012</div>
-                <div class="NB-about-timeline-content">
-                    <p>{% trans "After entering Y Combinator, Samuel launched Blurblogs, the iPad and Android apps, and better intelligence training. Samuel and his dog Shiloh celebrated with champagne and biscuits." %}</p>
-                </div>
-            </div>
-            <div class="NB-about-timeline-item">
-                <div class="NB-about-timeline-year">2013</div>
-                <div class="NB-about-timeline-content">
-                    <p>{% trans "Google sunsets Reader and thousands of users flee the dying giant. NewsBlur becomes one of the top contenders for the successor to the RSS throne, offering sustainability and longevity by charging cash American dollar for premium accounts." %}</p>
-                </div>
-            </div>
-            <div class="NB-about-timeline-item">
-                <div class="NB-about-timeline-year" style="font-size: 11px; width: 52px; left: -88px; white-space: nowrap;">2024&ndash;2026</div>
-                <div class="NB-about-timeline-content">
-                    <p>{% trans "NewsBlur ships a native macOS app, rewritten mobile web reader, and 21 UI languages with RTL support alongside Ask AI, Daily Briefing, Listen, Story Clustering, natural-language classifiers, Web Feeds, Describe Feeds, Reorganize with AI, MCP server, and CLI." %}</p>
-                </div>
-            </div>
-            <div class="NB-about-timeline-item">
-                <div class="NB-about-timeline-year">{% now "Y" %}</div>
-                <div class="NB-about-timeline-content">
-                    <p>{% trans "Still independent, still open source, still built for readers who care about the news." %}</p>
-                </div>
+        <div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Client" context "technology stack group" %}</h3>
+                <ul class="NB-manual-tech-links">
+                    <li><a href="https://jquery.com">jQuery</a></li>
+                    <li><a href="https://backbonejs.org">Backbone.js</a></li>
+                    <li><a href="https://underscorejs.org">Underscore.js</a></li>
+                    <li><a href="https://www.swift.org">Swift (iOS/macOS)</a></li>
+                    <li><a href="https://kotlinlang.org">Kotlin (Android)</a></li>
+                </ul>
             </div>
         </div>
     </div>
+</section>
 
-    <div class="NB-about-section">
-        <h2 class="NB-about-section-title">{% trans "Built with" %}</h2>
-        <div class="NB-about-tech">
-            <div class="NB-about-tech-group">
-                <h3 class="NB-about-tech-group-title">{% trans "Server" context "technology stack group" %}</h3>
-                <div class="NB-about-tech-pills">
-                    <a href="https://www.djangoproject.com" class="NB-about-tech-pill">Django</a>
-                    <a href="https://docs.celeryq.dev/" class="NB-about-tech-pill">Celery</a>
-                    <a href="https://www.elastic.co" class="NB-about-tech-pill">Elasticsearch</a>
-                    <a href="https://www.mongodb.com" class="NB-about-tech-pill">MongoDB</a>
-                    <a href="https://www.postgresql.org" class="NB-about-tech-pill">PostgreSQL</a>
-                    <a href="https://redis.io" class="NB-about-tech-pill">Redis</a>
-                    <a href="https://nodejs.org" class="NB-about-tech-pill">Node.js</a>
-                    <a href="{% url "feature-mcp" %}" class="NB-about-tech-pill">FastMCP</a>
-                    <a href="{% url "feature-cli" %}" class="NB-about-tech-pill">Python CLI</a>
-                </div>
-            </div>
-            <div class="NB-about-tech-group">
-                <h3 class="NB-about-tech-group-title">{% trans "Client" context "technology stack group" %}</h3>
-                <div class="NB-about-tech-pills">
-                    <a href="https://jquery.com" class="NB-about-tech-pill">jQuery</a>
-                    <a href="https://backbonejs.org" class="NB-about-tech-pill">Backbone.js</a>
-                    <a href="https://underscorejs.org" class="NB-about-tech-pill">Underscore.js</a>
-                    <a href="https://www.swift.org" class="NB-about-tech-pill">Swift (iOS/macOS)</a>
-                    <a href="https://kotlinlang.org" class="NB-about-tech-pill">Kotlin (Android)</a>
-                </div>
-            </div>
-            <div class="NB-about-tech-group">
-                <h3 class="NB-about-tech-group-title">{% trans "Open Source" %}</h3>
-                <div class="NB-about-tech-pills">
-                    <a href="https://github.com/samuelclay/NewsBlur" class="NB-about-tech-pill NB-about-tech-pill-github">
-                        <img src="{{ MEDIA_URL }}img/reader/github-mark.svg" class="NB-about-github-icon" alt="">
-                        {% trans "View on GitHub" %}
-                    </a>
-                </div>
-            </div>
-        </div>
+<section class="NB-manual-section" id="open-source">
+    <h2>{% trans "Open source" %}</h2>
+    <p>{% blocktrans trimmed %}
+    All of NewsBlur is open source under the MIT license, from the server to every app. Read the code, report a bug or send a pull request on GitHub, or <a href="{{ self_hosted_url }}">run your own copy with Docker</a>. See <a href="{{ open_source_url }}">how NewsBlur compares with other open source readers</a>.
+    {% endblocktrans %}</p>
+    <div class="NB-manual-actions">
+        <a class="NB-manual-button" href="https://github.com/samuelclay/NewsBlur">{% trans "View on GitHub" %}</a>
     </div>
+</section>
 
-    <div class="NB-about-section NB-about-section-legal">
-        <a href="{% url "integrations" %}" class="NB-about-legal-link">{% trans "Integrations" %}</a>
-        <span class="NB-about-legal-sep">&middot;</span>
-        <a href="{% url "press" %}" class="NB-about-legal-link">{% trans "Press" %}</a>
-        <span class="NB-about-legal-sep">&middot;</span>
-        <a href="{% url "contact" %}" class="NB-about-legal-link">{% trans "Contact us" %}</a>
-        <span class="NB-about-legal-sep">&middot;</span>
-        <a href="{% url "privacy" %}" class="NB-about-legal-link">{% trans "Privacy Policy" %}</a>
-        <span class="NB-about-legal-sep">&middot;</span>
-        <a href="{% url "tos" %}" class="NB-about-legal-link">{% trans "Terms of Service" %}</a>
-    </div>
+<section class="NB-manual-section" id="more">
+    <h2>{% trans "More about NewsBlur" %}</h2>
+    <ul class="NB-manual-hub NB-manual-hub-plain">
+        <li>
+            <a href="{% url "press" %}">
+                <b>{% trans "Press" %}</b>
+                <span class="NB-manual-hub-text">{% trans "Logos, screenshots, fast facts and coverage." %}</span>
+            </a>
+        </li>
+        <li>
+            <a href="{% url "contact" %}">
+                <b>{% trans "Contact us" %}</b>
+                <span class="NB-manual-hub-text">{% trans "Support by email, and the forum for questions and ideas." %}</span>
+            </a>
+        </li>
+        <li>
+            <a href="{% url "integrations" %}">
+                <b>{% trans "Integrations" %}</b>
+                <span class="NB-manual-hub-text">{% trans "Other apps and services that work with your NewsBlur account." %}</span>
+            </a>
+        </li>
+        <li>
+            <a href="{% url "privacy" %}">
+                <b>{% trans "Privacy Policy" %}</b>
+                <span class="NB-manual-hub-text">{% trans "What NewsBlur collects and what it does with it." %}</span>
+            </a>
+        </li>
+        <li>
+            <a href="{% url "tos" %}">
+                <b>{% trans "Terms of Service" %}</b>
+                <span class="NB-manual-hub-text">{% trans "The terms for using NewsBlur." %}</span>
+            </a>
+        </li>
+    </ul>
+</section>
+{% endblock %}
 
-    <div class="NB-about-tagline">
-        <p class="NB-about-tagline-text">{% trans "A new sound of an old instrument." %}</p>
-        <a href="https://www.youtube.com/watch?v=Lks51ELeUB4">
-            <img src="{{ MEDIA_URL }}img/static/Moondog.jpg" class="NB-about-tagline-img" alt="Moondog">
-        </a>
-    </div>
-
-</div>
-
-{% endblock content %}
-{% block footer %}
-    {% render_footer "about" %}
-{% endblock footer %}
+{% block manual_related %}
+<section class="NB-manual-section" id="keep-reading">
+    <h2>{% trans "Keep reading" %}</h2>
+    <ul class="NB-manual-related">
+        <li><a href="https://blog.newsblur.com/2021/07/01/refreshing-newsblur-design/">{% trans "From the blog: Redesigning NewsBlur on the web, iOS, and Android" %}</a></li>
+        <li><a href="https://blog.newsblur.com/2026/11/22/newsblur-17-motion/">{% trans "From the blog: Everything moves into place" %}</a></li>
+        <li><a href="{% url "features" %}">{% trans "Everything NewsBlur does" %}</a></li>
+        <li><a href="{% url "alt-google-reader" %}">{% trans "A Google Reader alternative since 2013" %}</a></li>
+        <li><a href="{% url "pricing" %}">{% trans "Plans and pricing" %}</a></li>
+    </ul>
+</section>
+{% endblock %}

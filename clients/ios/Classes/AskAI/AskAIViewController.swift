@@ -100,20 +100,7 @@ import Combine
     }
 
     private func updateBackgroundColor() {
-        // Get background color based on current effective theme (resolves auto to actual variant)
-        let theme = ThemeManager.shared.effectiveTheme ?? ThemeStyleLight
-        let backgroundColor: UIColor
-        switch theme {
-        case ThemeStyleSepia:
-            backgroundColor = UIColor(red: 0.96, green: 0.90, blue: 0.83, alpha: 1.0) // #F5E6D3
-        case ThemeStyleMedium:
-            backgroundColor = UIColor(red: 0.24, green: 0.24, blue: 0.24, alpha: 1.0) // #3D3D3D
-        case ThemeStyleDark:
-            backgroundColor = UIColor(red: 0.10, green: 0.10, blue: 0.10, alpha: 1.0) // #1A1A1A
-        default:
-            backgroundColor = UIColor(red: 0.92, green: 0.93, blue: 0.90, alpha: 1.0) // #EAECE6
-        }
-        view.backgroundColor = backgroundColor
+        view.backgroundColor = WindowLightSheetPalette.uiBackground
     }
 
     private func enableLargeDetent() {
@@ -124,6 +111,7 @@ import Combine
         sheet.largestUndimmedDetentIdentifier = .large
         // Enable scroll-to-expand when answer is visible
         sheet.prefersScrollingExpandsWhenScrolledToEdge = true
+        sheet.preferredCornerRadius = nil
     }
 
     override func viewWillAppear(_ animated: Bool) {

@@ -1,0 +1,61 @@
+{% load i18n social_auth_tags %}
+{# _welcome_formcard.xhtml: shared Login/Sign Up card used by templates/reader/welcome.xhtml and the mobile homepage variants #}
+<div class="NB-welcome-header-formcard" id="signup">
+    <div class="NB-welcome-header-segment {% if signup_first or post_request and signup_form.errors %}NB-segment-right{% endif %}">
+        <div class="NB-segment-option NB-segment-login {% if signup_first %}{% elif not post_request or login_form.errors %}NB-active{% endif %}">{% trans "Log In" %}</div>
+        <div class="NB-segment-option NB-segment-signup {% if signup_first or post_request and signup_form.errors %}NB-active{% endif %}">{% trans "Sign Up" %}</div>
+    </div>
+
+    <div class="NB-formcard-panel NB-formcard-login {% if signup_first %}{% elif not post_request or login_form.errors %}NB-active{% endif %}">
+        {% social_signin_buttons %}
+        <form method="post" action="{% url "welcome-login" %}">
+            {% csrf_token %}
+            <div class="NB-formcard-field">
+                {{ login_form.username }}
+            </div>
+            <div class="NB-formcard-field">
+                {{ login_form.password }}
+            </div>
+            {{ login_form.add }}
+            <input name="submit" type="submit" class="NB-welcome-submit-button" value="{% trans "Log In" %}" />
+            <input type="hidden" name="next" value="/" />
+        </form>
+        {% if login_form.errors %}
+            <div class="NB-formcard-errors">
+                {% for field, error in login_form.errors.items %}
+                    {{ error|safe }}
+                {% endfor %}
+            </div>
+        {% endif %}
+        <a href="{% url "profile-forgot-password" %}" class="NB-welcome-forgot">{% trans "Forgot password?" %}</a>
+    </div>
+
+    <div class="NB-formcard-panel NB-formcard-signup {% if signup_first or post_request and signup_form.errors %}NB-active{% endif %}">
+        {% social_signin_buttons %}
+        <form method="post" action="{% url "welcome-signup" %}">
+            {% csrf_token %}
+            <div class="NB-formcard-field">
+                {{ signup_form.username }}
+            </div>
+            <div class="NB-formcard-field">
+                {{ signup_form.password }}
+            </div>
+            <div class="NB-formcard-field">
+                {{ signup_form.email }}
+            </div>
+            <input name="submit" type="submit" class="NB-welcome-submit-button" value="{% trans "Create Account" %}" />
+            <input type="hidden" name="next" value="/" />
+        </form>
+        {% if signup_form.errors %}
+            <div class="NB-formcard-errors">
+                {% for field, error in signup_form.errors.items %}
+                    {{ error|safe }}
+                {% endfor %}
+            </div>
+        {% endif %}
+        {# _welcome_formcard.xhtml: what this visitor came for, carried from a public page by apps/static/acquisition.py #}
+        {% if signup_intent_label %}
+            <p class="NB-formcard-intent">{% blocktrans trimmed with feature=signup_intent_label|force_escape %}Once you're signed up, NewsBlur takes you to <b>{{ feature }}</b>.{% endblocktrans %}</p>
+        {% endif %}
+    </div>
+</div>

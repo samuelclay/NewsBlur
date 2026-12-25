@@ -59,7 +59,7 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
     // = Render =
     // ==========
 
-    render: function () {
+    render: function (options) {
         // story_list_view.js: When triggered by a collection reset event in
         // briefing view, skip re-rendering to avoid resetting scroll position.
         // Backbone passes the collection as the first arg on reset events.
@@ -70,9 +70,14 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
         // console.log(["Rendering story list", NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout')]);
         if (!_.contains(['split', 'full'], NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout'))) return;
 
+        // story_options_popover.js switches between one and all stories around the open article.
+        var keep = options && options.keep_view;
+        if (keep) this.stories = _.without(this.stories, keep);
+        // reader.js can redraw the current layout without resetting the collection or its paging state.
+        this.destroy_story_views();
         var collection = this.collection;
         var stories = _.compact(this.collection.map(function (story) {
-            // if (story.story_view) return story;
+            if (keep && keep.model === story) return keep;
             var view = new NEWSBLUR.Views.StoryDetailView({
                 model: story,
                 collection: collection
@@ -86,11 +91,22 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
 
         if (NEWSBLUR.assets.preference('feed_view_single_story')) {
             this.show_correct_explainer();
+            if (keep && keep._truncated) keep.expand_story({ instant: true });
+        } else if (keep) {
+            var elements = _.pluck(stories, 'el');
+            var index = _.indexOf(elements, keep.el);
+            keep.$el.before(elements.slice(0, index)).after(elements.slice(index + 1));
+            _.invoke(_.without(stories, keep), 'attach_handlers');
         } else {
             this.$el.html(_.pluck(stories, 'el'));
             _.invoke(stories, 'attach_handlers');
         }
         this.stories = stories;
+        if (NEWSBLUR.assets.preference('feed_view_single_story') && !keep &&
+            NEWSBLUR.reader.active_story && NEWSBLUR.reader.active_story.get('selected')) {
+            this.show_only_selected_story(NEWSBLUR.reader.active_story);
+        }
+        if (keep) this.show_no_more_stories();
         _.defer(this.check_feed_view_scrolled_to_bottom);
         this.end_loading();
     },
@@ -193,8 +209,13 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
         NEWSBLUR.motion.depart(this.el, { snapshot_layout: true });
     },
 
-    clear: function () {
+    destroy_story_views: function () {
         _.invoke(this.stories, 'destroy');
+        this.stories = [];
+    },
+
+    clear: function () {
+        this.destroy_story_views();
         this.$el.empty();
         this.collection.page_fill_outs = 0;
         this.collection.no_more_stories = false;
@@ -457,7 +478,11 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
         var message = gettext('The full River of News is a %(link_start)spremium feature%(link_end)s.');
         var feature = 'river';
         if (NEWSBLUR.reader.flags['starred_view']) {
-            message = gettext('Reading saved stories by tag is a %(link_start)spremium feature%(link_end)s.');
+            if (NEWSBLUR.reader.flags['starred_highlights']) {
+                message = gettext('Reading saved story highlights is a %(link_start)spremium feature%(link_end)s.');
+            } else {
+                message = gettext('Reading saved stories by tag is a %(link_start)spremium feature%(link_end)s.');
+            }
             feature = 'saved-tags';
         }
         if (NEWSBLUR.reader.active_feed == "read") {
@@ -678,13 +703,17 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
 
     switch_story_view: function (story, selected, options) {
         // console.log(['switch_story_view list', story, selected, options]);
+        options = options || {};
         if (selected && !options.selected_by_scrolling) {
             var story_view = NEWSBLUR.assets.view_setting(story.get('story_feed_id'), 'view');
             if (story_view != NEWSBLUR.reader.story_view) {
+                var slide = !options.selected_automatically;
                 console.log(['story list, switch story view', NEWSBLUR.reader.story_view]);
                 NEWSBLUR.reader.set_correct_story_view_for_feed();
-                NEWSBLUR.reader.switch_to_correct_view();
-                NEWSBLUR.reader.switch_taskbar_view();
+                // story_list_view.js: a story picked by hand whose site keeps another view slides the story pane
+                // across to it (reader.js position_story_pane), as the view buttons do; automatic open selection jumps.
+                NEWSBLUR.reader.switch_to_correct_view({ slide: slide });
+                NEWSBLUR.reader.switch_taskbar_view(null, { slide: slide });
             }
         }
     },
@@ -750,6 +779,7 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
         this.flags['maintaining_scroll'] = {
             raf_handle: null,
             correcting: false,
+            expired: false,
             cancel_timeout: null
         };
         var state = this.flags['maintaining_scroll'];
@@ -767,20 +797,22 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
         });
 
         state.cancel_timeout = setTimeout(function () {
-            self.stop_maintaining_scroll();
+            if (self.flags['maintaining_scroll'] !== state) return;
+            // Let jquery.scrollTo.js finish the last correction. User input can still interrupt it.
+            state.expired = true;
+            if (!state.correcting) self.stop_maintaining_scroll();
         }, MONITORING_DURATION);
 
         console.log(['maintain_scroll: started', story.get('story_title')]);
 
         var check = function () {
-            var current_state = self.flags['maintaining_scroll'];
-            if (!current_state) return;
+            if (self.flags['maintaining_scroll'] !== state || state.expired) return;
             if (!$target.closest($feed_scroll).length) {
                 self.stop_maintaining_scroll();
                 return;
             }
-            if (current_state.correcting) {
-                current_state.raf_handle = requestAnimationFrame(check);
+            if (state.correcting) {
+                state.raf_handle = requestAnimationFrame(check);
                 return;
             }
 
@@ -790,7 +822,7 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
 
             if (Math.abs(drift) > DRIFT_THRESHOLD) {
                 console.log(['maintain_scroll: correcting drift', drift, story.get('story_title')]);
-                current_state.correcting = true;
+                state.correcting = true;
 
                 clearTimeout(NEWSBLUR.reader.locks.scrolling);
                 NEWSBLUR.reader.flags.scrolling_by_selecting_story_title = true;
@@ -802,8 +834,9 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
                     offset: scroll_offset,
                     queue: false,
                     onAfter: function () {
-                        if (!self.flags['maintaining_scroll']) return;
-                        self.flags['maintaining_scroll'].correcting = false;
+                        if (self.flags['maintaining_scroll'] !== state) return;
+                        state.correcting = false;
+                        if (state.expired) self.stop_maintaining_scroll();
                         NEWSBLUR.reader.locks.scrolling = setTimeout(function () {
                             NEWSBLUR.reader.flags.scrolling_by_selecting_story_title = false;
                         }, 100);
@@ -811,7 +844,7 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
                 });
             }
 
-            current_state.raf_handle = requestAnimationFrame(check);
+            state.raf_handle = requestAnimationFrame(check);
         };
 
         state.raf_handle = requestAnimationFrame(check);
@@ -828,6 +861,12 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
             clearTimeout(state.cancel_timeout);
         }
 
+        // jquery.scrollTo.js won't run onAfter when interrupted. A wheel or touch
+        // during a correction must take over scrolling and release the selection lock.
+        if (state.correcting) {
+            NEWSBLUR.reader.$s.$feed_scroll.stop();
+            NEWSBLUR.reader.flags.scrolling_by_selecting_story_title = false;
+        }
         NEWSBLUR.reader.$s.$feed_scroll.off('.maintain_scroll');
         $(document).off('.maintain_scroll');
         this.flags['maintaining_scroll'] = null;

@@ -11,7 +11,7 @@ class Migration(migrations.Migration):
     migration gives up after five seconds rather than hold payments up behind a long query."""
 
     dependencies = [
-        ("profile", "0038_paymenthistory_identifier_index"),
+        ("profile", "0039_paymenthistory_identifier_index"),
         ("team", "0028_team_billing_month_lookups"),
     ]
 

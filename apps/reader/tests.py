@@ -15,6 +15,7 @@ from django.urls import reverse
 from apps.briefing.models import MBriefingPreferences
 from apps.reader.models import UserSubscription
 from apps.rss_feeds.models import Feed, MStarredStory, MStarredStoryCounts, MStory
+from apps.social.models import MActivity
 from utils import json_functions as json
 
 # Real time.sleep captured before any test patches apps.reader.models.time.sleep.
@@ -912,3 +913,236 @@ class Test_FinishArchiveFeedsSyncRedis(TestCase):
 
         # Verify fetch_archive:done was published
         mock_r.publish.assert_called_with(self.user.username, "fetch_archive:done")
+
+
+class Test_VerifyFeedsScheduled(TestCase):
+    """UserSubscription.verify_feeds_scheduled (apps/reader/models.py) must not
+    repeatedly schedule inactive subscriptions, queued/tasked feeds, or backed-off
+    feeds whose next_scheduled_update is still in the future (forum #13966)."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="schedcheck", password="testpass", email="schedcheck@test.com"
+        )
+        self.user.profile.last_seen_on = datetime.datetime.utcnow()
+        self.user.profile.save()
+
+    def _make_feed(self, suffix, active_sub=True, next_update=None, active_subscribers=1):
+        now = datetime.datetime.utcnow()
+        feed = Feed.objects.create(
+            feed_address=f"https://www.reddit.com/r/python/comments/{suffix}/t/.rss",
+            feed_link=f"https://www.reddit.com/r/python/comments/{suffix}/t/",
+            feed_title=f"Feed {suffix}",
+            num_subscribers=1,
+            active_subscribers=active_subscribers,
+            next_scheduled_update=next_update or (now - datetime.timedelta(hours=2)),
+        )
+        UserSubscription.objects.create(user=self.user, feed=feed, active=active_sub)
+        return feed
+
+    def test_verify_feeds_scheduled_skips_inactive_queued_tasked_and_respects_future_backoff(self):
+        from apps.rss_feeds.fake_redis import FakeRedis
+
+        now = datetime.datetime.utcnow()
+        muted_feed = self._make_feed("muted1", active_sub=False, active_subscribers=0)
+        queued_feed = self._make_feed("queued1", active_sub=True)
+        tasked_feed = self._make_feed("tasked1", active_sub=True)
+        future_due = now + datetime.timedelta(days=5)
+        future_feed = self._make_feed("future1", active_sub=True, next_update=future_due)
+        overdue_feed = self._make_feed("overdue1", active_sub=True)
+
+        fake_redis = FakeRedis()
+        fake_redis.sadd("queued_feeds", queued_feed.pk)
+        fake_redis.zadd("tasked_feeds", {tasked_feed.pk: time.time()})
+
+        with patch("apps.reader.models.redis.Redis", return_value=fake_redis), patch(
+            "apps.rss_feeds.models.redis.Redis", return_value=fake_redis
+        ):
+            UserSubscription.verify_feeds_scheduled(self.user.pk)
+
+        # Inactive subscription must never be scheduled.
+        self.assertIsNone(fake_redis.zscore("scheduled_updates", muted_feed.pk))
+        # Feeds already queued (Redis SET) or tasked (Redis ZSET) must not be re-scheduled.
+        self.assertIsNone(fake_redis.zscore("scheduled_updates", queued_feed.pk))
+        self.assertIsNone(fake_redis.zscore("scheduled_updates", tasked_feed.pk))
+        # Active overdue feed is scheduled immediately.
+        overdue_score = fake_redis.zscore("scheduled_updates", overdue_feed.pk)
+        self.assertIsNotNone(overdue_score)
+        self.assertLessEqual(overdue_score, time.time() + 10)
+        # Active unscheduled feed with a future backoff keeps its future scheduled time.
+        future_score = fake_redis.zscore("scheduled_updates", future_feed.pk)
+        self.assertIsNotNone(future_score)
+        self.assertGreater(future_score, time.time() + 4 * 86400)
+
+
+class Test_StarredHighlights(TestCase):
+    """Highlights counts, RSS feed, and starred_stories filtering across platforms
+    (apps/reader/views.py, apps/rss_feeds/models.py, forum #14019)."""
+
+    def setUp(self):
+        self.client = Client()
+        self.user = User.objects.create_user(
+            username="highlightuser", password="password", email="highlight@test.com"
+        )
+        self.user.profile.is_premium = True
+        self.user.profile.save()
+        self.client.login(username="highlightuser", password="password")
+
+        self.feed = Feed.objects.create(
+            feed_address="http://example.com/highlights.xml",
+            feed_link="http://example.com/highlights",
+            feed_title="Highlights Feed",
+        )
+        now = datetime.datetime.utcnow()
+        self.story_a = MStory(
+            story_feed_id=self.feed.pk,
+            story_date=now,
+            story_title="First Highlighted Story",
+            story_guid="hl-guid-1",
+            story_permalink="http://example.com/1",
+            story_content="First passage to highlight. Second passage to highlight.",
+        )
+        self.story_a.save()
+        self.story_b = MStory(
+            story_feed_id=self.feed.pk,
+            story_date=now - datetime.timedelta(minutes=5),
+            story_title="Plain Saved Story",
+            story_guid="hl-guid-2",
+            story_permalink="http://example.com/2",
+            story_content="No highlights in this story.",
+        )
+        self.story_b.save()
+
+    def tearDown(self):
+        MStory.objects(story_feed_id=self.feed.pk).delete()
+        MStarredStory.objects(story_feed_id=self.feed.pk).delete()
+        MStarredStory.objects(user_id=self.user.pk).delete()
+        MStarredStoryCounts.objects(user_id=self.user.pk).delete()
+        MActivity.objects(user_id=self.user.pk).delete()
+
+    @patch("apps.rss_feeds.models.MStarredStoryCounts.schedule_count_tags_for_user")
+    def test_saving_multiple_highlights_at_once_updates_count_and_slug(self, _mock_schedule):
+        response = self.client.post(
+            "/reader/mark_story_hash_as_starred",
+            {
+                "story_hash": self.story_a.story_hash,
+                "highlights[]": ["First passage", "Second passage"],
+            },
+        )
+        data = json.decode(response.content)
+        self.assertEqual(data["code"], 1)
+
+        highlights_rows = [c for c in data["starred_counts"] if c.get("is_highlights")]
+        self.assertEqual(len(highlights_rows), 1)
+        self.assertEqual(highlights_rows[0]["count"], 1)
+        self.assertTrue(highlights_rows[0]["feed_address"].endswith("/_highlights"))
+
+        # Clearing all highlights removes the Highlights count row immediately.
+        clear_resp = self.client.post(
+            "/reader/mark_story_hash_as_starred",
+            {"story_hash": self.story_a.story_hash},
+        )
+        clear_data = json.decode(clear_resp.content)
+        self.assertEqual([c for c in clear_data["starred_counts"] if c.get("is_highlights")], [])
+
+    @patch("apps.rss_feeds.models.MStarredStoryCounts.schedule_count_tags_for_user")
+    def test_unstarring_highlighted_story_immediately_decrements_highlights_count(self, _mock_schedule):
+        self.client.post(
+            "/reader/mark_story_hash_as_starred",
+            {
+                "story_hash": self.story_a.story_hash,
+                "highlights[]": ["First passage"],
+            },
+        )
+        unstar_resp = self.client.post(
+            "/reader/mark_story_hash_as_unstarred",
+            {"story_hash": self.story_a.story_hash},
+        )
+        unstar_data = json.decode(unstar_resp.content)
+        self.assertEqual(unstar_data["code"], 1)
+        self.assertEqual([c for c in unstar_data["starred_counts"] if c.get("is_highlights")], [])
+
+    @patch("apps.rss_feeds.models.MStarredStoryCounts.schedule_count_tags_for_user")
+    def test_highlights_rss_feed_only_returns_highlighted_stories(self, _mock_schedule):
+        self.client.post(
+            "/reader/mark_story_hash_as_starred",
+            {
+                "story_hash": self.story_a.story_hash,
+                "highlights[]": ["First passage"],
+            },
+        )
+        # Also save a story with a tag literally named "Highlights" to ensure no slug collision.
+        self.client.post(
+            "/reader/mark_story_hash_as_starred",
+            {"story_hash": self.story_b.story_hash, "user_tags[]": ["Highlights"]},
+        )
+
+        highlights_url = reverse(
+            "starred-stories-rss-feed-tag",
+            kwargs={
+                "user_id": self.user.pk,
+                "secret_token": self.user.profile.secret_token,
+                "tag_slug": "_highlights",
+            },
+        )
+        response = self.client.get(highlights_url)
+        self.assertEqual(response.status_code, 200)
+        body = response.content.decode("utf-8")
+        self.assertIn("Saved Stories - Highlights", body)
+        self.assertIn("/saved/-highlights", body)
+        self.assertNotIn("/saved/_highlights", body)
+        self.assertIn("First Highlighted Story", body)
+        self.assertNotIn("Plain Saved Story", body)
+
+        tag_url = reverse(
+            "starred-stories-rss-feed-tag",
+            kwargs={
+                "user_id": self.user.pk,
+                "secret_token": self.user.profile.secret_token,
+                "tag_slug": "highlights",
+            },
+        )
+        tag_response = self.client.get(tag_url)
+        self.assertEqual(tag_response.status_code, 200)
+        tag_body = tag_response.content.decode("utf-8")
+        self.assertIn("Plain Saved Story", tag_body)
+        self.assertNotIn("First Highlighted Story", tag_body)
+
+    @patch("apps.rss_feeds.models.MStarredStoryCounts.schedule_count_tags_for_user")
+    def test_load_starred_stories_highlights_requires_premium_and_filters_stories(self, _mock_schedule):
+        self.client.post(
+            "/reader/mark_story_hash_as_starred",
+            {
+                "story_hash": self.story_a.story_hash,
+                "highlights[]": ["First passage"],
+            },
+        )
+        self.client.post(
+            "/reader/mark_story_hash_as_starred",
+            {"story_hash": self.story_b.story_hash},
+        )
+
+        premium_resp = self.client.get(reverse("load-starred-stories"), {"highlights": "true", "v": 2})
+        premium_data = json.decode(premium_resp.content)
+        self.assertEqual(
+            [s["story_hash"] for s in premium_data["stories"]],
+            [self.story_a.story_hash],
+        )
+
+        # Searching inside Highlights must keep the highlights filter rather than broadening to all saved stories.
+        search_resp = self.client.get(
+            reverse("load-starred-stories"),
+            {"highlights": "true", "query": "Story", "v": 2},
+        )
+        search_data = json.decode(search_resp.content)
+        self.assertEqual(
+            [s["story_hash"] for s in search_data["stories"]],
+            [self.story_a.story_hash],
+        )
+
+        self.user.profile.is_premium = False
+        self.user.profile.save()
+        free_resp = self.client.get(reverse("load-starred-stories"), {"highlights": "true", "v": 2})
+        free_data = json.decode(free_resp.content)
+        self.assertEqual(free_data["stories"], [])
+        self.assertIn("premium", free_data["message"].lower())

@@ -8,42 +8,45 @@
 
 import SwiftUI
 
+// DiscoverColors.swift maps Add + Discover Sites tokens onto WindowLightSheetPalette so Light,
+// Sepia, Dark, and Black stay aligned with the shared Window Light dialog language.
 @available(iOS 15.0, *)
 struct DiscoverColors {
-    static var background: Color {
-        themedColor(light: 0xEAECE6, sepia: 0xF3E2CB, medium: 0x3D3D3D, dark: 0x1A1A1A)
+    static var background: Color { WindowLightSheetPalette.background }
+    static var cardBackground: Color { WindowLightSheetPalette.surface }
+    static var recessed: Color { WindowLightSheetPalette.recessed }
+    static var border: Color { WindowLightSheetPalette.border }
+    static var borderStrong: Color { WindowLightSheetPalette.borderStrong }
+    static var separator: Color { WindowLightSheetPalette.separator }
+    static var textPrimary: Color { WindowLightSheetPalette.textPrimary }
+    static var textSecondary: Color { WindowLightSheetPalette.textSecondary }
+    static var textTertiary: Color { WindowLightSheetPalette.textTertiary }
+    static var textFieldBackground: Color { WindowLightSheetPalette.surface }
+    static var errorText: Color { WindowLightSheetPalette.errorForeground }
+    static var accent: Color { WindowLightSheetPalette.primaryAction }
+    static var shadow: Color { WindowLightSheetPalette.shadow }
+    static var primaryActionShadow: Color { WindowLightSheetPalette.primaryActionShadow }
+    static var disabledActionBackground: Color { WindowLightSheetPalette.disabledActionBackground }
+    static var disabledActionForeground: Color { WindowLightSheetPalette.disabledActionForeground }
+
+    // Softly tinted inner prompt well sitting inside a raised Window Light card (Variation C).
+    static var promptWellBackground: Color {
+        themedColor(light: 0xF5F6F2, sepia: 0xF1E5D3, medium: 0x2F3034, dark: 0x18181B)
     }
 
-    static var cardBackground: Color {
-        themedColor(light: 0xFFFFFF, sepia: 0xFAF5ED, medium: 0x4A4A4A, dark: 0x2A2A2A)
+    // Solid pre-blended surface colors so drop shadows never bleed through an active history card.
+    static var activeHistoryBackground: Color {
+        themedColor(light: 0xEFF4EC, sepia: 0xEFEBE0, medium: 0x424D42, dark: 0x2D362D)
     }
 
-    static var border: Color {
-        themedColor(light: 0xD0D2CC, sepia: 0xD4C8B8, medium: 0x5A5A5A, dark: 0x404040)
+    static var accentSoftBackground: Color {
+        WindowLightSheetPalette.primaryAction.opacity(WindowLightSheetPalette.isDark ? 0.18 : 0.12)
     }
-
-    static var textPrimary: Color {
-        themedColor(light: 0x5E6267, sepia: 0x5C4A3D, medium: 0xE0E0E0, dark: 0xE8E8E8)
-    }
-
-    static var textSecondary: Color {
-        themedColor(light: 0x697168, sepia: 0x8B7B6B, medium: 0xA0A0A0, dark: 0xB0B0B0)
-    }
-
-    static var textFieldBackground: Color {
-        themedColor(light: 0xFFFFFF, sepia: 0xFAF5ED, medium: 0x555555, dark: 0x333333)
-    }
-
-    static var errorText: Color {
-        themedColor(light: 0xCC0000, sepia: 0xCC0000, medium: 0xFF4444, dark: 0xFF4444)
-    }
-
-    static let accent = Color(red: 0.26, green: 0.46, blue: 0.18)
 
     static func freshnessDot(_ status: DiscoverFeedFreshness.Status) -> Color {
         switch status {
-        case .active: return colorFromHex(0x4CAF50)
-        case .stale: return colorFromHex(0xF9A825)
+        case .active: return WindowLightSheetPalette.fresh
+        case .stale: return WindowLightSheetPalette.stale
         case .noStories: return colorFromHex(0x90A4AE)
         }
     }
@@ -51,27 +54,20 @@ struct DiscoverColors {
     static func freshnessText(_ status: DiscoverFeedFreshness.Status) -> Color {
         // DiscoverColors.swift follows reader.css and darkmode.css freshness labels in every iOS theme.
         switch status {
-        case .active: return themedColor(light: 0x4CAF50, sepia: 0x4CAF50, medium: 0x66BB6A, dark: 0x66BB6A)
-        case .stale: return themedColor(light: 0xB8860B, sepia: 0xB8860B, medium: 0xFFB74D, dark: 0xFFB74D)
+        case .active: return WindowLightSheetPalette.fresh
+        case .stale: return WindowLightSheetPalette.stale
         case .noStories: return themedColor(light: 0x90A4AE, sepia: 0x90A4AE, medium: 0x78909C, dark: 0x78909C)
         }
     }
 
-    static var tryButtonBackground: Color {
-        themedColor(light: 0xF0F1ED, sepia: 0xF0E8DC, medium: 0x555555, dark: 0x3A3A3A)
-    }
-
-    static var tryButtonText: Color {
-        themedColor(light: 0x5E6267, sepia: 0x5C4A3D, medium: 0xD0D0D0, dark: 0xD8D8D8)
-    }
+    static var tryButtonBackground: Color { WindowLightSheetPalette.recessed }
+    static var tryButtonText: Color { WindowLightSheetPalette.textPrimary }
 
     static var addButtonBackground: Color {
         themedColor(light: 0x6F8299, sepia: 0x6F8299, medium: 0x5A7090, dark: 0x4A6080)
     }
 
-    static var subcategoryBackground: Color {
-        themedColor(light: 0xDFE2DA, sepia: 0xE8D9C4, medium: 0x434343, dark: 0x232323)
-    }
+    static var subcategoryBackground: Color { WindowLightSheetPalette.recessed }
 
     static var bannerBackground: Color {
         themedColor(light: 0xF0F0FA, sepia: 0xF0EAFA, medium: 0x3A3A4A, dark: 0x242430)
@@ -89,52 +85,62 @@ struct DiscoverColors {
         themedColor(light: 0x8B8B8B, sepia: 0x8B7B6B, medium: 0x707070, dark: 0x707070)
     }
 
-    static var linkColor: Color {
-        themedColor(light: 0x405BA8, sepia: 0x405BA8, medium: 0x3B7CC5, dark: 0x3B7CC5)
-    }
+    static var linkColor: Color { WindowLightSheetPalette.selectionAccent }
 
     // DiscoverColors.swift follows the .NB-describe-score pills in reader.css and darkmode.css.
     static func scoreBackground(_ tone: DescribeResult.ScoreTone) -> Color {
         switch tone {
-        case .high: return themedColor(light: 0xE3F3DB, sepia: 0xE3F3DB, medium: 0x2F4A25, dark: 0x2F4A25)
-        case .medium: return themedColor(light: 0xFFF1D6, sepia: 0xFFF1D6, medium: 0x4A3A1A, dark: 0x4A3A1A)
-        case .low: return themedColor(light: 0xF2F2F2, sepia: 0xF0E8DC, medium: 0x333333, dark: 0x333333)
-        case .pending: return themedColor(light: 0xEEF2F8, sepia: 0xEEF2F8, medium: 0x2A3443, dark: 0x2A3443)
+        case .high: return themedColor(light: 0xE3F3DB, sepia: 0xDCEBD0, medium: 0x2B4A31, dark: 0x203A26)
+        case .medium: return themedColor(light: 0xFFF1D6, sepia: 0xF6E3B8, medium: 0x4E3F16, dark: 0x3F3212)
+        case .low: return WindowLightSheetPalette.recessed
+        case .pending: return themedColor(light: 0xEEF2F8, sepia: 0xE8E1D5, medium: 0x2A3443, dark: 0x242D3B)
         }
     }
 
     static func scoreText(_ tone: DescribeResult.ScoreTone) -> Color {
         switch tone {
-        case .high: return themedColor(light: 0x2F6B17, sepia: 0x2F6B17, medium: 0x9FD67F, dark: 0x9FD67F)
-        case .medium: return themedColor(light: 0x8A5A00, sepia: 0x8A5A00, medium: 0xF0C56B, dark: 0xF0C56B)
-        case .low: return themedColor(light: 0x777777, sepia: 0x8B7B6B, medium: 0x999999, dark: 0x999999)
-        case .pending: return themedColor(light: 0x5C89C9, sepia: 0x5C89C9, medium: 0x8FB4EA, dark: 0x8FB4EA)
+        case .high: return themedColor(light: 0x2F6B17, sepia: 0x2E6B2A, medium: 0x9FD67F, dark: 0x9FD67F)
+        case .medium: return themedColor(light: 0x8A5A00, sepia: 0x8A5A10, medium: 0xF0C56B, dark: 0xF0C56B)
+        case .low: return WindowLightSheetPalette.textSecondary
+        case .pending: return themedColor(light: 0x4B77B8, sepia: 0x4B6A9C, medium: 0x8FB4EA, dark: 0x8FB4EA)
         }
     }
 
-    // DiscoverColors.swift follows the .NB-describe-source badges: blue for the web, grey for the index.
+    // DiscoverColors.swift follows the .NB-describe-source badges: blue for the web, warm neutral for the index.
     static func sourceBackground(fromWeb: Bool) -> Color {
-        fromWeb ? themedColor(light: 0xEAF0FB, sepia: 0xEAF0FB, medium: 0x27354A, dark: 0x27354A)
-                : themedColor(light: 0xF2F4F6, sepia: 0xF0E8DC, medium: 0x333333, dark: 0x333333)
+        fromWeb ? themedColor(light: 0xEAF0FB, sepia: 0xE0E6EE, medium: 0x27354A, dark: 0x1F2C40)
+                : WindowLightSheetPalette.recessed
     }
 
     static func sourceText(fromWeb: Bool) -> Color {
-        fromWeb ? themedColor(light: 0x2F5F9E, sepia: 0x2F5F9E, medium: 0x8FB4EA, dark: 0x8FB4EA)
-                : themedColor(light: 0x777777, sepia: 0x8B7B6B, medium: 0x999999, dark: 0x999999)
+        fromWeb ? themedColor(light: 0x2F5F9E, sepia: 0x3F5E86, medium: 0x8FB4EA, dark: 0x8FB4EA)
+                : WindowLightSheetPalette.textSecondary
     }
 
-    // DiscoverColors.swift follows the .NB-describe-step states: green once done, blue while current, grey ahead.
-    static var stepDone: Color {
-        themedColor(light: 0x5BA03A, sepia: 0x5BA03A, medium: 0x7CC45A, dark: 0x7CC45A)
+    // DiscoverColors.swift centralizes semantic icon badge tints for the Describe starter card grid.
+    static func topicTint(_ tone: DescribeExamplePrompt.Tint) -> WindowLightTint {
+        let isDark = WindowLightSheetPalette.isDark
+        switch tone {
+        case .blue: return WindowLightSheetPalette.newslettersTint
+        case .indigo: return WindowLightSheetPalette.describeTint
+        case .purple: return WindowLightSheetPalette.podcastsTint
+        case .green: return WindowLightSheetPalette.webFeedTint
+        case .teal: return WindowLightSheetPalette.googleNewsTint
+        case .amber: return WindowLightTint(lightHex: 0xB45D0E, lightAlpha: 0.12, darkHex: 0xF5A64B, darkAlpha: 0.15, isDark: isDark)
+        case .slate: return WindowLightTint(lightHex: 0x4F5D6B, lightAlpha: 0.11, darkHex: 0xB3BECB, darkAlpha: 0.14, isDark: isDark)
+        case .red: return WindowLightSheetPalette.youtubeTint
+        case .orange: return WindowLightSheetPalette.popularTint
+        }
     }
 
-    static var stepCurrent: Color {
-        themedColor(light: 0x5C89C9, sepia: 0x5C89C9, medium: 0x8FB4EA, dark: 0x8FB4EA)
-    }
+    // DiscoverColors.swift follows the .NB-describe-step states: green once done, indigo/blue while current, hairline ahead.
+    static var stepDone: Color { WindowLightSheetPalette.primaryAction }
 
-    static var stepUpcoming: Color {
-        themedColor(light: 0xD0D4D8, sepia: 0xD4C8B8, medium: 0x5A5A5A, dark: 0x404040)
-    }
+    static var stepCurrent: Color { WindowLightSheetPalette.describeTint.foreground }
+
+    static var stepCurrentHalo: Color { WindowLightSheetPalette.describeTint.background }
+
+    static var stepUpcoming: Color { WindowLightSheetPalette.borderStrong }
 
     static func themedColor(light: Int, sepia: Int, medium: Int, dark: Int) -> Color {
         guard let themeManager = ThemeManager.shared else {

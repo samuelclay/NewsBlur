@@ -56,7 +56,7 @@
     "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"user_id\": \"user:solo-archive\", \"user_tags\": {\"$exists\": true}}}, {\"$unwind\": \"$user_tags\"}, {\"$group\": {\"_count\": {\"$sum\": 1}, \"_id\": \"$user_tags\"}}]}]",
     "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"$where\": \"this.highlights.length > 0\", \"highlights\": {\"$exists\": true}, \"user_id\": \"user:solo-archive\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
     "[\"count\", {\"count\": \"starred_stories\", \"query\": {\"$where\": \"this.highlights.length > 0\", \"highlights\": {\"$exists\": true}, \"user_id\": \"user:solo-archive\"}}]",
-    "[\"delete\", {\"delete\": \"starred_stories_counts\", \"deletes\": [{\"limit\": 0, \"q\": {\"is_highlights\": true, \"slug\": \"highlights\", \"user_id\": \"user:solo-archive\"}}], \"ordered\": true}]",
+    "[\"delete\", {\"delete\": \"starred_stories_counts\", \"deletes\": [{\"limit\": 0, \"q\": {\"is_highlights\": true, \"user_id\": \"user:solo-archive\"}}], \"ordered\": true}]",
     "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"user_id\": \"user:solo-archive\"}}, {\"$group\": {\"_count\": {\"$sum\": 1}, \"_id\": \"$story_feed_id\"}}]}]",
     "[\"update\", {\"ordered\": true, \"update\": \"starred_stories_counts\", \"updates\": [{\"multi\": false, \"q\": {\"feed_id\": \"feed:far-archive\", \"slug\": \"feed:feed:far-archive\", \"user_id\": \"user:solo-archive\"}, \"u\": {\"$set\": {\"count\": 1}}, \"upsert\": true}]}]",
     "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"user_id\": \"user:solo-archive\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
@@ -78,11 +78,11 @@
     "[\"aggregate\", {\"aggregate\": \"shared_stories\", \"pipeline\": [{\"$match\": {\"user_id\": \"user:solo-archive\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"social_services\", \"limit\": 2}]",
     "[\"insert\", {\"documents\": [{\"_id\": \"<oid>\", \"autofollow\": true, \"facebook_friend_ids\": [], \"syncing_facebook\": false, \"syncing_twitter\": false, \"twitter_friend_ids\": [], \"user_id\": \"user:solo-archive\"}], \"insert\": \"social_services\", \"ordered\": true}]",
-    "[\"find\", {\"filter\": {\"key\": \"reorganize_prompt_rollout_start\"}, \"find\": \"statistics\", \"limit\": 1, \"singleBatch\": true}]",
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"folder_icons\"}]",
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"custom_feed_icons\"}]",
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"folder_auto_mark_read\"}]",
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"media_playback_state\", \"limit\": 2}]",
+    "[\"find\", {\"filter\": {\"key\": \"reorganize_prompt_rollout_start\"}, \"find\": \"statistics\", \"limit\": 1, \"singleBatch\": true}]",
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"dashboard_river\", \"sort\": {\"river_order\": 1}}]"
    ],
    [
@@ -232,7 +232,7 @@
     "[\"insert\", {\"documents\": [{\"_id\": \"<oid>\", \"category\": \"star\", \"content\": \"Ferry delays\", \"content_id\": \"993000003-Ferry delays\", \"date\": \"<date>\", \"story_feed_id\": \"feed:near-archive\", \"user_id\": \"user:solo-archive\"}], \"insert\": \"activities\", \"ordered\": true}]",
     "[\"update\", {\"ordered\": true, \"update\": \"starred_stories_counts\", \"updates\": [{\"multi\": false, \"q\": {\"feed_id\": \"feed:near-archive\", \"user_id\": \"user:solo-archive\"}, \"u\": {\"$inc\": {\"count\": 1}}, \"upsert\": true}]}]",
     "[\"find\", {\"filter\": {\"feed_id\": \"feed:near-archive\", \"user_id\": \"user:solo-archive\"}, \"find\": \"starred_stories_counts\", \"limit\": 2}]",
-    "[\"update\", {\"ordered\": true, \"update\": \"starred_stories_counts\", \"updates\": [{\"multi\": false, \"q\": {\"is_highlights\": true, \"user_id\": \"user:solo-archive\"}, \"u\": {\"$inc\": {\"count\": 1}}, \"upsert\": true}]}]",
+    "[\"update\", {\"ordered\": true, \"update\": \"starred_stories_counts\", \"updates\": [{\"multi\": false, \"q\": {\"is_highlights\": true, \"user_id\": \"user:solo-archive\"}, \"u\": {\"$inc\": {\"count\": 1}, \"$set\": {\"slug\": \"_highlights\"}}, \"upsert\": true}]}]",
     "[\"find\", {\"filter\": {\"is_highlights\": true, \"user_id\": \"user:solo-archive\"}, \"find\": \"starred_stories_counts\", \"limit\": 2}]",
     "[\"update\", {\"ordered\": true, \"update\": \"starred_stories_counts\", \"updates\": [{\"multi\": false, \"q\": {\"tag\": \"harbor\", \"user_id\": \"user:solo-archive\"}, \"u\": {\"$inc\": {\"count\": 1}}, \"upsert\": true}]}]",
     "[\"find\", {\"filter\": {\"tag\": \"harbor\", \"user_id\": \"user:solo-archive\"}, \"find\": \"starred_stories_counts\", \"limit\": 2}]",
@@ -278,7 +278,7 @@
     "[\"find\", {\"filter\": {\"story_guid\": \"993000003-Ferry delays\", \"user_id\": \"user:solo-archive\"}, \"find\": \"starred_stories\", \"limit\": 1, \"singleBatch\": true}]",
     "[\"find\", {\"filter\": {\"story_guid\": \"993000003-Ferry delays\", \"user_id\": \"user:solo-archive\"}, \"find\": \"starred_stories\", \"limit\": 1, \"singleBatch\": true, \"sort\": {\"starred_date\": -1}}]",
     "[\"update\", {\"ordered\": true, \"update\": \"starred_stories\", \"updates\": [{\"multi\": false, \"q\": {\"_id\": \"<oid>\"}, \"u\": {\"$set\": {\"starred_updated\": \"<date>\", \"user_tags\": [\"harbor\", \"boats\"]}, \"$unset\": {\"highlights\": 1}}, \"upsert\": true}]}]",
-    "[\"update\", {\"ordered\": true, \"update\": \"starred_stories_counts\", \"updates\": [{\"multi\": false, \"q\": {\"is_highlights\": true, \"user_id\": \"user:solo-archive\"}, \"u\": {\"$inc\": {\"count\": -1}}, \"upsert\": true}]}]",
+    "[\"update\", {\"ordered\": true, \"update\": \"starred_stories_counts\", \"updates\": [{\"multi\": false, \"q\": {\"is_highlights\": true, \"user_id\": \"user:solo-archive\"}, \"u\": {\"$inc\": {\"count\": -1}, \"$set\": {\"slug\": \"_highlights\"}}, \"upsert\": true}]}]",
     "[\"find\", {\"filter\": {\"is_highlights\": true, \"user_id\": \"user:solo-archive\"}, \"find\": \"starred_stories_counts\", \"limit\": 2}]",
     "[\"delete\", {\"delete\": \"starred_stories_counts\", \"deletes\": [{\"limit\": 0, \"q\": {\"_id\": \"<oid>\"}}], \"ordered\": true}]",
     "[\"update\", {\"ordered\": true, \"update\": \"starred_stories_counts\", \"updates\": [{\"multi\": false, \"q\": {\"tag\": \"boats\", \"user_id\": \"user:solo-archive\"}, \"u\": {\"$inc\": {\"count\": 1}}, \"upsert\": true}]}]",
@@ -900,12 +900,12 @@
    [
     "[\"find\", {\"filter\": {\"story_feed_id\": {\"$in\": [\"feed:near-archive\", \"feed:far-archive\"]}, \"user_id\": \"user:solo-archive\"}, \"find\": \"starred_stories\", \"limit\": 12, \"sort\": {\"starred_date\": -1}}]",
     "[\"find\", {\"filter\": {\"user_id\": {\"$in\": []}}, \"find\": \"social_profile\"}]",
+    "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"classifier_hidden_text\"}]",
     "[\"find\", {\"filter\": {\"feed_id\": {\"$in\": [\"feed:near-archive\", 0]}, \"user_id\": \"user:solo-archive\"}, \"find\": \"prompt_classifier\"}]",
     "[\"find\", {\"filter\": {\"feed_id\": {\"$in\": [\"feed:far-archive\", 0]}, \"user_id\": \"user:solo-archive\"}, \"find\": \"prompt_classifier\"}]",
     "[\"aggregate\", {\"aggregate\": \"prompt_classifier\", \"pipeline\": [{\"$match\": {\"user_id\": \"user:solo-archive\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
     "[\"find\", {\"filter\": {\"key\": \"clustering_reads_disabled\"}, \"find\": \"statistics\", \"limit\": 1, \"singleBatch\": true}]",
-    "[\"insert\", {\"documents\": [{\"_id\": \"<oid>\", \"date\": \"<date>\", \"page_load\": \"<n>\", \"server\": \"test_newsblur\"}], \"insert\": \"page_loads\", \"ordered\": true}]",
-    "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"classifier_hidden_text\"}]"
+    "[\"insert\", {\"documents\": [{\"_id\": \"<oid>\", \"date\": \"<date>\", \"page_load\": \"<n>\", \"server\": \"test_newsblur\"}], \"insert\": \"page_loads\", \"ordered\": true}]"
    ],
    [
     "authenticated",
@@ -1290,12 +1290,12 @@
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"folder_auto_mark_read\"}]",
     "[\"find\", {\"filter\": {\"user_id\": {\"$in\": []}}, \"find\": \"social_profile\"}]",
     "[\"find\", {\"filter\": {\"story_hash\": {\"$in\": [\"feed:near-archive:c91468\", \"feed:far-archive:8dd3c7\", \"feed:near-archive:13a841\"]}, \"user_id\": \"user:solo-archive\"}, \"find\": \"starred_stories\", \"sort\": {\"starred_date\": -1}}]",
+    "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"classifier_hidden_text\"}]",
     "[\"find\", {\"filter\": {\"feed_id\": {\"$in\": [\"feed:near-archive\", 0]}, \"user_id\": \"user:solo-archive\"}, \"find\": \"prompt_classifier\"}]",
     "[\"find\", {\"filter\": {\"feed_id\": {\"$in\": [\"feed:far-archive\", 0]}, \"user_id\": \"user:solo-archive\"}, \"find\": \"prompt_classifier\"}]",
     "[\"aggregate\", {\"aggregate\": \"prompt_classifier\", \"pipeline\": [{\"$match\": {\"user_id\": \"user:solo-archive\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
     "[\"find\", {\"filter\": {\"key\": \"clustering_reads_disabled\"}, \"find\": \"statistics\", \"limit\": 1, \"singleBatch\": true}]",
-    "[\"insert\", {\"documents\": [{\"_id\": \"<oid>\", \"date\": \"<date>\", \"page_load\": \"<n>\", \"server\": \"test_newsblur\"}], \"insert\": \"page_loads\", \"ordered\": true}]",
-    "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"classifier_hidden_text\"}]"
+    "[\"insert\", {\"documents\": [{\"_id\": \"<oid>\", \"date\": \"<date>\", \"page_load\": \"<n>\", \"server\": \"test_newsblur\"}], \"insert\": \"page_loads\", \"ordered\": true}]"
    ],
    [
     "authenticated",
@@ -1399,12 +1399,12 @@
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"folder_auto_mark_read\"}]",
     "[\"find\", {\"filter\": {\"story_feed_id\": \"feed:near-archive\", \"user_id\": \"user:solo-archive\"}, \"find\": \"starred_stories\", \"limit\": 6, \"sort\": {\"starred_date\": -1}}]",
     "[\"find\", {\"filter\": {\"user_id\": {\"$in\": []}}, \"find\": \"social_profile\"}]",
+    "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"classifier_hidden_text\"}]",
     "[\"find\", {\"filter\": {\"feed_id\": {\"$in\": [\"feed:near-archive\", 0]}, \"user_id\": \"user:solo-archive\"}, \"find\": \"prompt_classifier\"}]",
     "[\"find\", {\"filter\": {\"story_feed_id\": \"feed:near-archive\", \"story_hash\": {\"$in\": [\"feed:near-archive:13a841\", \"feed:near-archive:c91468\"]}, \"user_id\": \"user:solo-archive\"}, \"find\": \"starred_stories\", \"hint\": {\"story_hash\": 1, \"user_id\": 1}, \"sort\": {\"starred_date\": -1}}]",
     "[\"aggregate\", {\"aggregate\": \"prompt_classifier\", \"pipeline\": [{\"$match\": {\"user_id\": \"user:solo-archive\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
     "[\"insert\", {\"documents\": [{\"_id\": \"<oid>\", \"date\": \"<date>\", \"page_load\": \"<n>\", \"server\": \"test_newsblur\"}], \"insert\": \"page_loads\", \"ordered\": true}]",
-    "[\"find\", {\"filter\": {\"key\": \"clustering_reads_disabled\"}, \"find\": \"statistics\", \"limit\": 1, \"singleBatch\": true}]",
-    "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"classifier_hidden_text\"}]"
+    "[\"find\", {\"filter\": {\"key\": \"clustering_reads_disabled\"}, \"find\": \"statistics\", \"limit\": 1, \"singleBatch\": true}]"
    ],
    [
     "authenticated",
@@ -1560,14 +1560,14 @@
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"folder_auto_mark_read\"}]",
     "[\"find\", {\"filter\": {\"story_feed_id\": \"feed:near-archive\"}, \"find\": \"stories\", \"limit\": 6, \"sort\": {\"story_date\": -1}}]",
     "[\"find\", {\"filter\": {\"user_id\": {\"$in\": []}}, \"find\": \"social_profile\"}]",
+    "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"classifier_hidden_text\"}]",
     "[\"find\", {\"filter\": {\"feed_id\": {\"$in\": [\"feed:near-archive\", 0]}, \"user_id\": \"user:solo-archive\"}, \"find\": \"prompt_classifier\"}]",
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"folder_auto_mark_read\"}]",
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"folder_auto_mark_read\"}]",
     "[\"find\", {\"filter\": {\"story_feed_id\": \"feed:near-archive\", \"story_hash\": {\"$in\": [\"feed:near-archive:c91468\", \"feed:near-archive:13a841\"]}, \"user_id\": \"user:solo-archive\"}, \"find\": \"starred_stories\", \"hint\": {\"story_hash\": 1, \"user_id\": 1}, \"sort\": {\"starred_date\": -1}}]",
     "[\"aggregate\", {\"aggregate\": \"prompt_classifier\", \"pipeline\": [{\"$match\": {\"user_id\": \"user:solo-archive\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
     "[\"insert\", {\"documents\": [{\"_id\": \"<oid>\", \"date\": \"<date>\", \"page_load\": \"<n>\", \"server\": \"test_newsblur\"}], \"insert\": \"page_loads\", \"ordered\": true}]",
-    "[\"find\", {\"filter\": {\"key\": \"clustering_reads_disabled\"}, \"find\": \"statistics\", \"limit\": 1, \"singleBatch\": true}]",
-    "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"classifier_hidden_text\"}]"
+    "[\"find\", {\"filter\": {\"key\": \"clustering_reads_disabled\"}, \"find\": \"statistics\", \"limit\": 1, \"singleBatch\": true}]"
    ],
    [
     "authenticated",
@@ -1611,7 +1611,7 @@
    [
     "[\"find\", {\"filter\": {\"story_hash\": {\"$in\": []}}, \"find\": \"stories\"}]",
     "[\"find\", {\"filter\": {\"user_id\": {\"$in\": []}}, \"find\": \"social_profile\"}]",
-    "[\"find\", {\"filter\": {\"story_hash\": {\"$in\": []}, \"user_id\": \"user:solo-archive\"}, \"find\": \"shared_stories\", \"hint\": {\"story_hash\": 1}, \"projection\": {\"comments\": 1, \"shared_date\": 1, \"story_hash\": 1}, \"sort\": {\"shared_date\": -1}}]",
+    "[\"find\", {\"filter\": {\"story_hash\": {\"$in\": []}, \"user_id\": \"user:solo-archive\"}, \"find\": \"shared_stories\", \"hint\": {\"story_hash\": 1}, \"projection\": {\"comments\": 1, \"quote\": 1, \"shared_date\": 1, \"story_hash\": 1}, \"sort\": {\"shared_date\": -1}}]",
     "[\"find\", {\"filter\": {\"story_hash\": {\"$in\": []}, \"user_id\": \"user:solo-archive\"}, \"find\": \"starred_stories\", \"hint\": {\"story_hash\": 1, \"user_id\": 1}, \"sort\": {\"starred_date\": -1}}]",
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"classifier_hidden_text\"}]"
    ],
@@ -2275,7 +2275,7 @@
     "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"user_id\": \"user:solo-pro\", \"user_tags\": {\"$exists\": true}}}, {\"$unwind\": \"$user_tags\"}, {\"$group\": {\"_count\": {\"$sum\": 1}, \"_id\": \"$user_tags\"}}]}]",
     "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"$where\": \"this.highlights.length > 0\", \"highlights\": {\"$exists\": true}, \"user_id\": \"user:solo-pro\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
     "[\"count\", {\"count\": \"starred_stories\", \"query\": {\"$where\": \"this.highlights.length > 0\", \"highlights\": {\"$exists\": true}, \"user_id\": \"user:solo-pro\"}}]",
-    "[\"delete\", {\"delete\": \"starred_stories_counts\", \"deletes\": [{\"limit\": 0, \"q\": {\"is_highlights\": true, \"slug\": \"highlights\", \"user_id\": \"user:solo-pro\"}}], \"ordered\": true}]",
+    "[\"delete\", {\"delete\": \"starred_stories_counts\", \"deletes\": [{\"limit\": 0, \"q\": {\"is_highlights\": true, \"user_id\": \"user:solo-pro\"}}], \"ordered\": true}]",
     "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"user_id\": \"user:solo-pro\"}}, {\"$group\": {\"_count\": {\"$sum\": 1}, \"_id\": \"$story_feed_id\"}}]}]",
     "[\"update\", {\"ordered\": true, \"update\": \"starred_stories_counts\", \"updates\": [{\"multi\": false, \"q\": {\"feed_id\": \"feed:far-pro\", \"slug\": \"feed:feed:far-pro\", \"user_id\": \"user:solo-pro\"}, \"u\": {\"$set\": {\"count\": 1}}, \"upsert\": true}]}]",
     "[\"aggregate\", {\"aggregate\": \"starred_stories\", \"pipeline\": [{\"$match\": {\"user_id\": \"user:solo-pro\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
@@ -2454,7 +2454,7 @@
     "[\"insert\", {\"documents\": [{\"_id\": \"<oid>\", \"category\": \"star\", \"content\": \"Ferry delays\", \"content_id\": \"993000005-Ferry delays\", \"date\": \"<date>\", \"story_feed_id\": \"feed:near-pro\", \"user_id\": \"user:solo-pro\"}], \"insert\": \"activities\", \"ordered\": true}]",
     "[\"update\", {\"ordered\": true, \"update\": \"starred_stories_counts\", \"updates\": [{\"multi\": false, \"q\": {\"feed_id\": \"feed:near-pro\", \"user_id\": \"user:solo-pro\"}, \"u\": {\"$inc\": {\"count\": 1}}, \"upsert\": true}]}]",
     "[\"find\", {\"filter\": {\"feed_id\": \"feed:near-pro\", \"user_id\": \"user:solo-pro\"}, \"find\": \"starred_stories_counts\", \"limit\": 2}]",
-    "[\"update\", {\"ordered\": true, \"update\": \"starred_stories_counts\", \"updates\": [{\"multi\": false, \"q\": {\"is_highlights\": true, \"user_id\": \"user:solo-pro\"}, \"u\": {\"$inc\": {\"count\": 1}}, \"upsert\": true}]}]",
+    "[\"update\", {\"ordered\": true, \"update\": \"starred_stories_counts\", \"updates\": [{\"multi\": false, \"q\": {\"is_highlights\": true, \"user_id\": \"user:solo-pro\"}, \"u\": {\"$inc\": {\"count\": 1}, \"$set\": {\"slug\": \"_highlights\"}}, \"upsert\": true}]}]",
     "[\"find\", {\"filter\": {\"is_highlights\": true, \"user_id\": \"user:solo-pro\"}, \"find\": \"starred_stories_counts\", \"limit\": 2}]",
     "[\"update\", {\"ordered\": true, \"update\": \"starred_stories_counts\", \"updates\": [{\"multi\": false, \"q\": {\"tag\": \"harbor\", \"user_id\": \"user:solo-pro\"}, \"u\": {\"$inc\": {\"count\": 1}}, \"upsert\": true}]}]",
     "[\"find\", {\"filter\": {\"tag\": \"harbor\", \"user_id\": \"user:solo-pro\"}, \"find\": \"starred_stories_counts\", \"limit\": 2}]",
@@ -2501,7 +2501,7 @@
     "[\"find\", {\"filter\": {\"story_guid\": \"993000005-Ferry delays\", \"user_id\": \"user:solo-pro\"}, \"find\": \"starred_stories\", \"limit\": 1, \"singleBatch\": true}]",
     "[\"find\", {\"filter\": {\"story_guid\": \"993000005-Ferry delays\", \"user_id\": \"user:solo-pro\"}, \"find\": \"starred_stories\", \"limit\": 1, \"singleBatch\": true, \"sort\": {\"starred_date\": -1}}]",
     "[\"update\", {\"ordered\": true, \"update\": \"starred_stories\", \"updates\": [{\"multi\": false, \"q\": {\"_id\": \"<oid>\"}, \"u\": {\"$set\": {\"starred_updated\": \"<date>\", \"user_tags\": [\"harbor\", \"boats\"]}, \"$unset\": {\"highlights\": 1}}, \"upsert\": true}]}]",
-    "[\"update\", {\"ordered\": true, \"update\": \"starred_stories_counts\", \"updates\": [{\"multi\": false, \"q\": {\"is_highlights\": true, \"user_id\": \"user:solo-pro\"}, \"u\": {\"$inc\": {\"count\": -1}}, \"upsert\": true}]}]",
+    "[\"update\", {\"ordered\": true, \"update\": \"starred_stories_counts\", \"updates\": [{\"multi\": false, \"q\": {\"is_highlights\": true, \"user_id\": \"user:solo-pro\"}, \"u\": {\"$inc\": {\"count\": -1}, \"$set\": {\"slug\": \"_highlights\"}}, \"upsert\": true}]}]",
     "[\"find\", {\"filter\": {\"is_highlights\": true, \"user_id\": \"user:solo-pro\"}, \"find\": \"starred_stories_counts\", \"limit\": 2}]",
     "[\"delete\", {\"delete\": \"starred_stories_counts\", \"deletes\": [{\"limit\": 0, \"q\": {\"_id\": \"<oid>\"}}], \"ordered\": true}]",
     "[\"update\", {\"ordered\": true, \"update\": \"starred_stories_counts\", \"updates\": [{\"multi\": false, \"q\": {\"tag\": \"boats\", \"user_id\": \"user:solo-pro\"}, \"u\": {\"$inc\": {\"count\": 1}}, \"upsert\": true}]}]",
@@ -3133,12 +3133,12 @@
    [
     "[\"find\", {\"filter\": {\"story_feed_id\": {\"$in\": [\"feed:near-pro\", \"feed:far-pro\"]}, \"user_id\": \"user:solo-pro\"}, \"find\": \"starred_stories\", \"limit\": 12, \"sort\": {\"starred_date\": -1}}]",
     "[\"find\", {\"filter\": {\"user_id\": {\"$in\": []}}, \"find\": \"social_profile\"}]",
+    "[\"find\", {\"filter\": {\"user_id\": \"user:solo-pro\"}, \"find\": \"classifier_hidden_text\"}]",
     "[\"find\", {\"filter\": {\"feed_id\": {\"$in\": [\"feed:near-pro\", 0]}, \"user_id\": \"user:solo-pro\"}, \"find\": \"prompt_classifier\"}]",
     "[\"find\", {\"filter\": {\"feed_id\": {\"$in\": [\"feed:far-pro\", 0]}, \"user_id\": \"user:solo-pro\"}, \"find\": \"prompt_classifier\"}]",
     "[\"aggregate\", {\"aggregate\": \"prompt_classifier\", \"pipeline\": [{\"$match\": {\"user_id\": \"user:solo-pro\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
     "[\"find\", {\"filter\": {\"key\": \"clustering_reads_disabled\"}, \"find\": \"statistics\", \"limit\": 1, \"singleBatch\": true}]",
-    "[\"insert\", {\"documents\": [{\"_id\": \"<oid>\", \"date\": \"<date>\", \"page_load\": \"<n>\", \"server\": \"test_newsblur\"}], \"insert\": \"page_loads\", \"ordered\": true}]",
-    "[\"find\", {\"filter\": {\"user_id\": \"user:solo-pro\"}, \"find\": \"classifier_hidden_text\"}]"
+    "[\"insert\", {\"documents\": [{\"_id\": \"<oid>\", \"date\": \"<date>\", \"page_load\": \"<n>\", \"server\": \"test_newsblur\"}], \"insert\": \"page_loads\", \"ordered\": true}]"
    ],
    [
     "authenticated",
@@ -3525,12 +3525,12 @@
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-pro\"}, \"find\": \"folder_auto_mark_read\"}]",
     "[\"find\", {\"filter\": {\"user_id\": {\"$in\": []}}, \"find\": \"social_profile\"}]",
     "[\"find\", {\"filter\": {\"story_hash\": {\"$in\": [\"feed:near-pro:ccbd37\", \"feed:far-pro:cfea6c\", \"feed:near-pro:ef6179\"]}, \"user_id\": \"user:solo-pro\"}, \"find\": \"starred_stories\", \"sort\": {\"starred_date\": -1}}]",
+    "[\"find\", {\"filter\": {\"user_id\": \"user:solo-pro\"}, \"find\": \"classifier_hidden_text\"}]",
     "[\"find\", {\"filter\": {\"feed_id\": {\"$in\": [\"feed:near-pro\", 0]}, \"user_id\": \"user:solo-pro\"}, \"find\": \"prompt_classifier\"}]",
     "[\"find\", {\"filter\": {\"feed_id\": {\"$in\": [\"feed:far-pro\", 0]}, \"user_id\": \"user:solo-pro\"}, \"find\": \"prompt_classifier\"}]",
     "[\"aggregate\", {\"aggregate\": \"prompt_classifier\", \"pipeline\": [{\"$match\": {\"user_id\": \"user:solo-pro\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
     "[\"find\", {\"filter\": {\"key\": \"clustering_reads_disabled\"}, \"find\": \"statistics\", \"limit\": 1, \"singleBatch\": true}]",
-    "[\"insert\", {\"documents\": [{\"_id\": \"<oid>\", \"date\": \"<date>\", \"page_load\": \"<n>\", \"server\": \"test_newsblur\"}], \"insert\": \"page_loads\", \"ordered\": true}]",
-    "[\"find\", {\"filter\": {\"user_id\": \"user:solo-pro\"}, \"find\": \"classifier_hidden_text\"}]"
+    "[\"insert\", {\"documents\": [{\"_id\": \"<oid>\", \"date\": \"<date>\", \"page_load\": \"<n>\", \"server\": \"test_newsblur\"}], \"insert\": \"page_loads\", \"ordered\": true}]"
    ],
    [
     "authenticated",
@@ -3636,12 +3636,12 @@
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-pro\"}, \"find\": \"folder_auto_mark_read\"}]",
     "[\"find\", {\"filter\": {\"story_feed_id\": \"feed:near-pro\", \"user_id\": \"user:solo-pro\"}, \"find\": \"starred_stories\", \"limit\": 6, \"sort\": {\"starred_date\": -1}}]",
     "[\"find\", {\"filter\": {\"user_id\": {\"$in\": []}}, \"find\": \"social_profile\"}]",
+    "[\"find\", {\"filter\": {\"user_id\": \"user:solo-pro\"}, \"find\": \"classifier_hidden_text\"}]",
     "[\"find\", {\"filter\": {\"feed_id\": {\"$in\": [\"feed:near-pro\", 0]}, \"user_id\": \"user:solo-pro\"}, \"find\": \"prompt_classifier\"}]",
     "[\"find\", {\"filter\": {\"story_feed_id\": \"feed:near-pro\", \"story_hash\": {\"$in\": [\"feed:near-pro:ef6179\", \"feed:near-pro:ccbd37\"]}, \"user_id\": \"user:solo-pro\"}, \"find\": \"starred_stories\", \"hint\": {\"story_hash\": 1, \"user_id\": 1}, \"sort\": {\"starred_date\": -1}}]",
     "[\"aggregate\", {\"aggregate\": \"prompt_classifier\", \"pipeline\": [{\"$match\": {\"user_id\": \"user:solo-pro\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
     "[\"insert\", {\"documents\": [{\"_id\": \"<oid>\", \"date\": \"<date>\", \"page_load\": \"<n>\", \"server\": \"test_newsblur\"}], \"insert\": \"page_loads\", \"ordered\": true}]",
-    "[\"find\", {\"filter\": {\"key\": \"clustering_reads_disabled\"}, \"find\": \"statistics\", \"limit\": 1, \"singleBatch\": true}]",
-    "[\"find\", {\"filter\": {\"user_id\": \"user:solo-pro\"}, \"find\": \"classifier_hidden_text\"}]"
+    "[\"find\", {\"filter\": {\"key\": \"clustering_reads_disabled\"}, \"find\": \"statistics\", \"limit\": 1, \"singleBatch\": true}]"
    ],
    [
     "authenticated",
@@ -3799,14 +3799,14 @@
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-pro\"}, \"find\": \"folder_auto_mark_read\"}]",
     "[\"find\", {\"filter\": {\"story_feed_id\": \"feed:near-pro\"}, \"find\": \"stories\", \"limit\": 6, \"sort\": {\"story_date\": -1}}]",
     "[\"find\", {\"filter\": {\"user_id\": {\"$in\": []}}, \"find\": \"social_profile\"}]",
+    "[\"find\", {\"filter\": {\"user_id\": \"user:solo-pro\"}, \"find\": \"classifier_hidden_text\"}]",
     "[\"find\", {\"filter\": {\"feed_id\": {\"$in\": [\"feed:near-pro\", 0]}, \"user_id\": \"user:solo-pro\"}, \"find\": \"prompt_classifier\"}]",
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-pro\"}, \"find\": \"folder_auto_mark_read\"}]",
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-pro\"}, \"find\": \"folder_auto_mark_read\"}]",
     "[\"find\", {\"filter\": {\"story_feed_id\": \"feed:near-pro\", \"story_hash\": {\"$in\": [\"feed:near-pro:ccbd37\", \"feed:near-pro:ef6179\"]}, \"user_id\": \"user:solo-pro\"}, \"find\": \"starred_stories\", \"hint\": {\"story_hash\": 1, \"user_id\": 1}, \"sort\": {\"starred_date\": -1}}]",
     "[\"aggregate\", {\"aggregate\": \"prompt_classifier\", \"pipeline\": [{\"$match\": {\"user_id\": \"user:solo-pro\"}}, {\"$group\": {\"_id\": 1, \"n\": {\"$sum\": 1}}}]}]",
     "[\"insert\", {\"documents\": [{\"_id\": \"<oid>\", \"date\": \"<date>\", \"page_load\": \"<n>\", \"server\": \"test_newsblur\"}], \"insert\": \"page_loads\", \"ordered\": true}]",
-    "[\"find\", {\"filter\": {\"key\": \"clustering_reads_disabled\"}, \"find\": \"statistics\", \"limit\": 1, \"singleBatch\": true}]",
-    "[\"find\", {\"filter\": {\"user_id\": \"user:solo-pro\"}, \"find\": \"classifier_hidden_text\"}]"
+    "[\"find\", {\"filter\": {\"key\": \"clustering_reads_disabled\"}, \"find\": \"statistics\", \"limit\": 1, \"singleBatch\": true}]"
    ],
    [
     "authenticated",
@@ -3851,7 +3851,7 @@
    [
     "[\"find\", {\"filter\": {\"story_hash\": {\"$in\": []}}, \"find\": \"stories\"}]",
     "[\"find\", {\"filter\": {\"user_id\": {\"$in\": []}}, \"find\": \"social_profile\"}]",
-    "[\"find\", {\"filter\": {\"story_hash\": {\"$in\": []}, \"user_id\": \"user:solo-pro\"}, \"find\": \"shared_stories\", \"hint\": {\"story_hash\": 1}, \"projection\": {\"comments\": 1, \"shared_date\": 1, \"story_hash\": 1}, \"sort\": {\"shared_date\": -1}}]",
+    "[\"find\", {\"filter\": {\"story_hash\": {\"$in\": []}, \"user_id\": \"user:solo-pro\"}, \"find\": \"shared_stories\", \"hint\": {\"story_hash\": 1}, \"projection\": {\"comments\": 1, \"quote\": 1, \"shared_date\": 1, \"story_hash\": 1}, \"sort\": {\"shared_date\": -1}}]",
     "[\"find\", {\"filter\": {\"story_hash\": {\"$in\": []}, \"user_id\": \"user:solo-pro\"}, \"find\": \"starred_stories\", \"hint\": {\"story_hash\": 1, \"user_id\": 1}, \"sort\": {\"starred_date\": -1}}]",
     "[\"find\", {\"filter\": {\"user_id\": \"user:solo-pro\"}, \"find\": \"classifier_hidden_text\"}]"
    ],
@@ -4172,7 +4172,7 @@
     "SELECT \"feeds\".\"id\", \"feeds\".\"feed_address\", \"feeds\".\"feed_address_locked\", \"feeds\".\"feed_link\", \"feeds\".\"feed_link_locked\", \"feeds\".\"hash_address_and_link\", \"feeds\".\"feed_title\", \"feeds\".\"is_push\", \"feeds\".\"active\", \"feeds\".\"num_subscribers\", \"feeds\".\"active_subscribers\", \"feeds\".\"premium_subscribers\", \"feeds\".\"archive_subscribers\", \"feeds\".\"pro_subscribers\", \"feeds\".\"active_premium_subscribers\", \"feeds\".\"branch_from_feed_id\", \"feeds\".\"last_update\", \"feeds\".\"next_scheduled_update\", \"feeds\".\"last_story_date\", \"feeds\".\"fetched_once\", \"feeds\".\"known_good\", \"feeds\".\"has_feed_exception\", \"feeds\".\"has_page_exception\", \"feeds\".\"has_page\", \"feeds\".\"page_last_read_date\", \"feeds\".\"exception_code\", \"feeds\".\"errors_since_good\", \"feeds\".\"min_to_decay\", \"feeds\".\"days_to_trim\", \"feeds\".\"creation\", \"feeds\".\"etag\", \"feeds\".\"last_modified\", \"feeds\".\"stories_last_month\", \"feeds\".\"average_stories_per_month\", \"feeds\".\"last_load_time\", \"feeds\".\"favicon_color\", \"feeds\".\"favicon_not_found\", \"feeds\".\"s3_page\", \"feeds\".\"s3_icon\", \"feeds\".\"search_indexed\", \"feeds\".\"discover_indexed\", \"feeds\".\"fs_size_bytes\", \"feeds\".\"archive_count\", \"feeds\".\"is_forbidden\", \"feeds\".\"date_forbidden\" FROM \"feeds\" WHERE \"feeds\".\"id\" = feed:near-pro LIMIT <n>",
     "SELECT \"auth_user\".\"id\", \"auth_user\".\"password\", \"auth_user\".\"last_login\", \"auth_user\".\"is_superuser\", \"auth_user\".\"username\", \"auth_user\".\"first_name\", \"auth_user\".\"last_name\", \"auth_user\".\"email\", \"auth_user\".\"is_staff\", \"auth_user\".\"is_active\", \"auth_user\".\"date_joined\" FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
     "SELECT \"profile_profile\".\"id\", \"profile_profile\".\"user_id\", \"profile_profile\".\"is_premium\", \"profile_profile\".\"is_archive\", \"profile_profile\".\"is_archive_extra\", \"profile_profile\".\"is_pro\", \"profile_profile\".\"premium_expire\", \"profile_profile\".\"send_emails\", \"profile_profile\".\"preferences\", \"profile_profile\".\"signup_language\", \"profile_profile\".\"last_read_language\", \"profile_profile\".\"view_settings\", \"profile_profile\".\"collapsed_folders\", \"profile_profile\".\"feed_pane_size\", \"profile_profile\".\"days_of_unread\", \"profile_profile\".\"tutorial_finished\", \"profile_profile\".\"hide_getting_started\", \"profile_profile\".\"hide_trial_module\", \"profile_profile\".\"has_setup_feeds\", \"profile_profile\".\"has_found_friends\", \"profile_profile\".\"has_trained_intelligence\", \"profile_profile\".\"last_seen_on\", \"profile_profile\".\"last_seen_ip\", \"profile_profile\".\"last_seen_language\", \"profile_profile\".\"dashboard_date\", \"profile_profile\".\"timezone\", \"profile_profile\".\"secret_token\", \"profile_profile\".\"stripe_4_digits\", \"profile_profile\".\"stripe_id\", \"profile_profile\".\"paypal_sub_id\", \"profile_profile\".\"premium_renewal\", \"profile_profile\".\"active_provider\", \"profile_profile\".\"is_premium_trial\", \"profile_profile\".\"is_grandfathered\", \"profile_profile\".\"grandfather_expires\", \"profile_profile\".\"has_scoped_classifiers\", \"profile_profile\".\"is_usage_billing\", \"profile_profile\".\"usage_billing_limit\" FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>",
-    "SELECT \"team_teammember\".\"id\", \"team_teammember\".\"team_id\", \"team_teammember\".\"user_id\", \"team_teammember\".\"role\", \"team_teammember\".\"status\", \"team_teammember\".\"invited_by_id\", \"team_teammember\".\"removed_by_id\", \"team_teammember\".\"departure\", \"team_teammember\".\"joined_date\", \"team_teammember\".\"removed_date\", \"team_teammember\".\"folder_title\", \"team_team\".\"id\", \"team_team\".\"name\", \"team_team\".\"slug\", \"team_team\".\"owner_id\", \"team_team\".\"plan\", \"team_team\".\"seat_limit\", \"team_team\".\"status\", \"team_team\".\"paid_through\", \"team_team\".\"billing_provider\", \"team_team\".\"billing_reference\", \"team_team\".\"last_payment_date\", \"team_team\".\"pending_plan\", \"team_team\".\"pending_owner_id\", \"team_team\".\"transfer_requested_date\", \"team_team\".\"name_confirmed_date\", \"team_team\".\"folders_version\", \"team_team\".\"created_date\", \"team_team\".\"updated_date\", \"team_team\".\"coverage_stale_days\", \"team_team\".\"state_user_id\", \"team_team\".\"members_edit_folders\", \"team_team\".\"keeps_taught_since\", \"auth_user\".\"id\", \"auth_user\".\"password\", \"auth_user\".\"last_login\", \"auth_user\".\"is_superuser\", \"auth_user\".\"username\", \"auth_user\".\"first_name\", \"auth_user\".\"last_name\", \"auth_user\".\"email\", \"auth_user\".\"is_staff\", \"auth_user\".\"is_active\", \"auth_user\".\"date_joined\", \"profile_profile\".\"id\", \"profile_profile\".\"user_id\", \"profile_profile\".\"is_premium\", \"profile_profile\".\"is_archive\", \"profile_profile\".\"is_archive_extra\", \"profile_profile\".\"is_pro\", \"profile_profile\".\"premium_expire\", \"profile_profile\".\"send_emails\", \"profile_profile\".\"signup_language\", \"profile_profile\".\"last_read_language\", \"profile_profile\".\"feed_pane_size\", \"profile_profile\".\"days_of_unread\", \"profile_profile\".\"tutorial_finished\", \"profile_profile\".\"hide_getting_started\", \"profile_profile\".\"hide_trial_module\", \"profile_profile\".\"has_setup_feeds\", \"profile_profile\".\"has_found_friends\", \"profile_profile\".\"has_trained_intelligence\", \"profile_profile\".\"last_seen_on\", \"profile_profile\".\"last_seen_ip\", \"profile_profile\".\"last_seen_language\", \"profile_profile\".\"dashboard_date\", \"profile_profile\".\"timezone\", \"profile_profile\".\"secret_token\", \"profile_profile\".\"stripe_4_digits\", \"profile_profile\".\"stripe_id\", \"profile_profile\".\"paypal_sub_id\", \"profile_profile\".\"premium_renewal\", \"profile_profile\".\"active_provider\", \"profile_profile\".\"is_premium_trial\", \"profile_profile\".\"is_grandfathered\", \"profile_profile\".\"grandfather_expires\", \"profile_profile\".\"has_scoped_classifiers\", \"profile_profile\".\"is_usage_billing\", \"profile_profile\".\"usage_billing_limit\" FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") INNER JOIN \"auth_user\" ON (\"team_team\".\"owner_id\" = \"auth_user\".\"id\") LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_team\".\"owner_id\" IS NOT NULL AND \"team_team\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:solo-pro) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>",
+    "SELECT \"team_teammember\".\"id\", \"team_teammember\".\"team_id\", \"team_teammember\".\"user_id\", \"team_teammember\".\"role\", \"team_teammember\".\"status\", \"team_teammember\".\"invited_by_id\", \"team_teammember\".\"removed_by_id\", \"team_teammember\".\"departure\", \"team_teammember\".\"joined_date\", \"team_teammember\".\"removed_date\", \"team_teammember\".\"folder_title\", \"team_teammember\".\"active_month\", \"team_teammember\".\"notices_seen_date\", \"team_teammember\".\"presence_hidden\", \"team_teammember\".\"away_since\", \"team_teammember\".\"away_hours\", \"team_teammember\".\"coverage_report\", \"team_teammember\".\"quiet_hours_start\", \"team_teammember\".\"quiet_hours_end\", \"team_teammember\".\"quiet_hours_timezone\", \"team_team\".\"id\", \"team_team\".\"name\", \"team_team\".\"slug\", \"team_team\".\"owner_id\", \"team_team\".\"plan\", \"team_team\".\"seat_limit\", \"team_team\".\"status\", \"team_team\".\"paid_through\", \"team_team\".\"billing_provider\", \"team_team\".\"billing_reference\", \"team_team\".\"last_payment_date\", \"team_team\".\"pending_plan\", \"team_team\".\"pending_owner_id\", \"team_team\".\"transfer_requested_date\", \"team_team\".\"name_confirmed_date\", \"team_team\".\"folders_version\", \"team_team\".\"created_date\", \"team_team\".\"updated_date\", \"team_team\".\"coverage_stale_days\", \"team_team\".\"state_user_id\", \"team_team\".\"members_edit_folders\", \"team_team\".\"keeps_taught_since\", \"team_team\".\"rate_agreement_id\", \"team_team\".\"billed_since\", \"team_team\".\"rate_version\", \"team_team\".\"rate_notice_version\", \"team_team\".\"rate_notice_date\", \"team_team\".\"rate_change_month\", \"team_team\".\"rate_price_moved_date\", \"team_team\".\"notifications_version\", \"team_team\".\"story_state_since\", \"team_team\".\"folder_days_through\", \"team_team\".\"schedules_since\", \"team_team\".\"quiet_hours_start\", \"team_team\".\"quiet_hours_end\", \"team_team\".\"quiet_hours_timezone\", \"team_team\".\"dedup_alerts\", \"team_team\".\"broken_feed_alerts\", \"team_team\".\"broken_feed_channel_ids\", \"team_team\".\"alerts_since\", \"team_team\".\"brand_logo_url\", \"team_team\".\"brand_accent_color\", \"team_team\".\"brand_sender_name\", \"team_team\".\"white_label\", \"team_team\".\"briefing_enabled\", \"team_team\".\"briefing_folder_ids\", \"team_team\".\"briefing_hour\", \"team_team\".\"briefing_timezone\", \"team_team\".\"briefing_email_teammates\", \"team_team\".\"require_two_factor\", \"team_team\".\"social_oidc_provider\", \"team_team\".\"social_oidc_domain\", \"team_team\".\"social_oidc_tenant_id\", \"team_team\".\"ip_allowlist\", \"team_team\".\"retention_days\", \"team_team\".\"billing_company_name\", \"team_team\".\"billing_email\", \"team_team\".\"billing_address\", \"team_team\".\"billing_po_number\", \"team_team\".\"billing_method\", \"team_team\".\"billing_net_days\", \"team_team\".\"billing_notes\", \"team_team\".\"calendar_token\", \"team_team\".\"notify_hourly_limit\", \"team_team\".\"notify_fetch_limit\", \"team_team\".\"channel_hourly_limit\", \"team_team\".\"channel_fetch_limit\", \"team_team\".\"source_hourly_limit\", \"auth_user\".\"id\", \"auth_user\".\"password\", \"auth_user\".\"last_login\", \"auth_user\".\"is_superuser\", \"auth_user\".\"username\", \"auth_user\".\"first_name\", \"auth_user\".\"last_name\", \"auth_user\".\"email\", \"auth_user\".\"is_staff\", \"auth_user\".\"is_active\", \"auth_user\".\"date_joined\", \"profile_profile\".\"id\", \"profile_profile\".\"user_id\", \"profile_profile\".\"is_premium\", \"profile_profile\".\"is_archive\", \"profile_profile\".\"is_archive_extra\", \"profile_profile\".\"is_pro\", \"profile_profile\".\"premium_expire\", \"profile_profile\".\"send_emails\", \"profile_profile\".\"signup_language\", \"profile_profile\".\"last_read_language\", \"profile_profile\".\"feed_pane_size\", \"profile_profile\".\"days_of_unread\", \"profile_profile\".\"tutorial_finished\", \"profile_profile\".\"hide_getting_started\", \"profile_profile\".\"hide_trial_module\", \"profile_profile\".\"has_setup_feeds\", \"profile_profile\".\"has_found_friends\", \"profile_profile\".\"has_trained_intelligence\", \"profile_profile\".\"last_seen_on\", \"profile_profile\".\"last_seen_ip\", \"profile_profile\".\"last_seen_language\", \"profile_profile\".\"dashboard_date\", \"profile_profile\".\"timezone\", \"profile_profile\".\"secret_token\", \"profile_profile\".\"stripe_4_digits\", \"profile_profile\".\"stripe_id\", \"profile_profile\".\"paypal_sub_id\", \"profile_profile\".\"premium_renewal\", \"profile_profile\".\"active_provider\", \"profile_profile\".\"is_premium_trial\", \"profile_profile\".\"is_grandfathered\", \"profile_profile\".\"grandfather_expires\", \"profile_profile\".\"has_scoped_classifiers\", \"profile_profile\".\"is_usage_billing\", \"profile_profile\".\"usage_billing_limit\" FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") INNER JOIN \"auth_user\" ON (\"team_team\".\"owner_id\" = \"auth_user\".\"id\") LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_team\".\"owner_id\" IS NOT NULL AND \"team_team\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:solo-pro) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>",
     "SELECT \"reader_usersubscription\".\"id\", \"reader_usersubscription\".\"user_id\", \"reader_usersubscription\".\"feed_id\", \"reader_usersubscription\".\"user_title\", \"reader_usersubscription\".\"active\", \"reader_usersubscription\".\"last_read_date\", \"reader_usersubscription\".\"mark_read_date\", \"reader_usersubscription\".\"unread_count_neutral\", \"reader_usersubscription\".\"unread_count_positive\", \"reader_usersubscription\".\"unread_count_negative\", \"reader_usersubscription\".\"unread_count_updated\", \"reader_usersubscription\".\"oldest_unread_story_date\", \"reader_usersubscription\".\"needs_unread_recalc\", \"reader_usersubscription\".\"feed_opens\", \"reader_usersubscription\".\"is_trained\", \"reader_usersubscription\".\"auto_mark_read_days\", \"reader_usersubscription\".\"mute_expires_at\" FROM \"reader_usersubscription\" WHERE (\"reader_usersubscription\".\"feed_id\" = feed:near-pro AND \"reader_usersubscription\".\"user_id\" = user:solo-pro) LIMIT <n>",
     "SELECT \"auth_user\".\"id\", \"auth_user\".\"password\", \"auth_user\".\"last_login\", \"auth_user\".\"is_superuser\", \"auth_user\".\"username\", \"auth_user\".\"first_name\", \"auth_user\".\"last_name\", \"auth_user\".\"email\", \"auth_user\".\"is_staff\", \"auth_user\".\"is_active\", \"auth_user\".\"date_joined\" FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
     "SELECT \"profile_profile\".\"id\", \"profile_profile\".\"user_id\", \"profile_profile\".\"is_premium\", \"profile_profile\".\"is_archive\", \"profile_profile\".\"is_archive_extra\", \"profile_profile\".\"is_pro\", \"profile_profile\".\"premium_expire\", \"profile_profile\".\"send_emails\", \"profile_profile\".\"preferences\", \"profile_profile\".\"signup_language\", \"profile_profile\".\"last_read_language\", \"profile_profile\".\"view_settings\", \"profile_profile\".\"collapsed_folders\", \"profile_profile\".\"feed_pane_size\", \"profile_profile\".\"days_of_unread\", \"profile_profile\".\"tutorial_finished\", \"profile_profile\".\"hide_getting_started\", \"profile_profile\".\"hide_trial_module\", \"profile_profile\".\"has_setup_feeds\", \"profile_profile\".\"has_found_friends\", \"profile_profile\".\"has_trained_intelligence\", \"profile_profile\".\"last_seen_on\", \"profile_profile\".\"last_seen_ip\", \"profile_profile\".\"last_seen_language\", \"profile_profile\".\"dashboard_date\", \"profile_profile\".\"timezone\", \"profile_profile\".\"secret_token\", \"profile_profile\".\"stripe_4_digits\", \"profile_profile\".\"stripe_id\", \"profile_profile\".\"paypal_sub_id\", \"profile_profile\".\"premium_renewal\", \"profile_profile\".\"active_provider\", \"profile_profile\".\"is_premium_trial\", \"profile_profile\".\"is_grandfathered\", \"profile_profile\".\"grandfather_expires\", \"profile_profile\".\"has_scoped_classifiers\", \"profile_profile\".\"is_usage_billing\", \"profile_profile\".\"usage_billing_limit\" FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>",

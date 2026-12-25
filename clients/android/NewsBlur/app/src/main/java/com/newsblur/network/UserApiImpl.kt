@@ -142,6 +142,38 @@ class UserApiImpl(
         return !response.isError
     }
 
+    override suspend fun setViewSetting(
+        feedId: String,
+        values: Map<String, String>,
+    ): Boolean {
+        if (feedId.isEmpty() || values.isEmpty()) return true
+        val contentValues =
+            ContentValues().apply {
+                put(APIConstants.PARAMETER_FEEDID, feedId)
+                values.forEach { (key, value) -> put(key, value) }
+            }
+        val urlString = APIConstants.buildUrl(APIConstants.PATH_SET_VIEW_SETTING)
+        val response: APIResponse = networkClient.post(urlString, contentValues)
+        return !response.isError
+    }
+
+    override suspend fun clearViewSetting(
+        viewSettingType: String,
+        feedId: String?,
+    ): Boolean {
+        if (viewSettingType.isEmpty()) return true
+        val contentValues =
+            ContentValues().apply {
+                put(APIConstants.PARAMETER_VIEW_SETTING_TYPE, viewSettingType)
+                if (!feedId.isNullOrEmpty()) {
+                    put(APIConstants.PARAMETER_FEEDID, feedId)
+                }
+            }
+        val urlString = APIConstants.buildUrl(APIConstants.PATH_CLEAR_VIEW_SETTING)
+        val response: APIResponse = networkClient.post(urlString, contentValues)
+        return !response.isError
+    }
+
     override suspend fun importOpml(requestBody: RequestBody): NewsBlurResponse? {
         val urlString = APIConstants.buildUrl(APIConstants.PATH_IMPORT_OPML)
         val response: APIResponse = networkClient.post(urlString, requestBody)

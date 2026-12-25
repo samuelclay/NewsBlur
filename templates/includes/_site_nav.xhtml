@@ -1,0 +1,352 @@
+{% load i18n %}
+{# _site_nav.xhtml: Site-wide N2 Full-Width Curtain top navigation header and mobile drawer (media/css/pages/site_nav.css, media/js/newsblur/common/site_nav.js) #}
+<header class="NB-site-nav NB-site-nav-{{ variant }}" data-nb-site-nav>
+    <div class="NB-site-nav-inner">
+        <a class="NB-site-nav-brand" href="{% url "index" %}" aria-label="NewsBlur" data-nb-nav-brand>
+            <img src="{{ MEDIA_URL }}img/brand/horizontal-light.svg" class="NB-site-nav-brand-light" alt="NewsBlur" width="136" height="33" />
+            <img src="{{ MEDIA_URL }}img/brand/horizontal-dark.svg" class="NB-site-nav-brand-dark" alt="NewsBlur" width="136" height="33" />
+        </a>
+
+        {% if variant == "manual" %}
+        <label class="NB-manual-search">
+            <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
+            <input type="search" class="NB-manual-search-input" aria-label="{% trans "Search features" %}" placeholder="{% trans "Search features" %}" autocomplete="off">
+        </label>
+        {% endif %}
+
+        <nav class="NB-site-nav-links" aria-label="{% trans "Site" %}" data-nb-nav-links>
+            <div class="NB-site-nav-item{% if active_section == 'features' %} NB-is-current-section{% endif %}" data-nb-nav-trigger="features">
+                <a class="NB-site-nav-trigger" href="{% url "features" %}" aria-haspopup="true" aria-expanded="false">
+                    <span>{% trans "Features" %}</span>
+                    <svg class="NB-site-nav-caret" width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </a>
+            </div>
+            <div class="NB-site-nav-item{% if active_section == 'pricing' %} NB-is-current-section{% endif %}" data-nb-nav-trigger="pricing">
+                <a class="NB-site-nav-trigger" href="{% url "pricing" %}" aria-haspopup="true" aria-expanded="false">
+                    <span>{% trans "Pricing" %}</span>
+                    <svg class="NB-site-nav-caret" width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </a>
+            </div>
+            <div class="NB-site-nav-item{% if active_section == 'faq' %} NB-is-current-section{% endif %}" data-nb-nav-trigger="faq">
+                <a class="NB-site-nav-trigger" href="{% url "faq" %}" aria-haspopup="true" aria-expanded="false">
+                    <span>{% trans "FAQ" %}</span>
+                    <svg class="NB-site-nav-caret" width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </a>
+            </div>
+            <div class="NB-site-nav-item{% if active_section == 'about' %} NB-is-current-section{% endif %}" data-nb-nav-trigger="about">
+                <a class="NB-site-nav-trigger" href="{% url "about" %}" aria-haspopup="true" aria-expanded="false">
+                    <span>{% trans "About" %}</span>
+                    <svg class="NB-site-nav-caret" width="10" height="10" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </a>
+            </div>
+        </nav>
+
+        <div class="NB-site-nav-right">
+            {% if variant == "welcome" %}
+                <button type="button" class="NB-site-nav-login-pill" data-wv-auth="login">{% trans "Log in" %}</button>
+            {% elif variant == "manual" %}
+                {% if is_authenticated %}
+                    <a class="NB-manual-cta NB-site-nav-cta" href="{% url "index" %}">{% trans "Open NewsBlur" %}</a>
+                {% else %}
+                    <a class="NB-manual-cta NB-site-nav-cta" href="{{ signup_url }}">{% trans "Try NewsBlur free" %}</a>
+                {% endif %}
+            {% else %}
+                {% if is_authenticated %}
+                    <a class="NB-site-nav-login-pill" href="{% url "index" %}">{% trans "Open NewsBlur" %}</a>
+                {% else %}
+                    <a class="NB-site-nav-login-pill" href="{% url "login" %}">{% trans "Log in" %}</a>
+                {% endif %}
+            {% endif %}
+
+            <div class="NB-theme-toggle" title="{% trans 'Toggle theme' %}">
+                <svg class="NB-theme-toggle-sun" viewBox="0 0 24 24" width="13" height="13" fill="none" aria-hidden="true">
+                    <circle cx="12" cy="12" r="4" fill="currentColor"/>
+                    <path d="M12 2v3M12 19v3M4.22 4.22l2.12 2.12M17.66 17.66l2.12 2.12M2 12h3M19 12h3M4.22 19.78l2.12-2.12M17.66 6.34l2.12-2.12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+                <button class="NB-theme-toggle-track" aria-label="{% trans 'Toggle dark mode' %}" type="button">
+                    <span class="NB-theme-toggle-thumb"></span>
+                </button>
+                <svg class="NB-theme-toggle-moon" viewBox="0 0 24 24" width="13" height="13" fill="none" aria-hidden="true">
+                    <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" fill="currentColor"/>
+                </svg>
+            </div>
+
+            <button type="button" class="NB-site-nav-burger" data-nb-mmenu-burger aria-label="{% trans "Open menu" %}" aria-expanded="false" aria-controls="NB-site-mmenu">
+                <span class="NB-site-nav-burger-line NB-site-nav-burger-top" aria-hidden="true"></span>
+                <span class="NB-site-nav-burger-line NB-site-nav-burger-mid" aria-hidden="true"></span>
+                <span class="NB-site-nav-burger-line NB-site-nav-burger-bot" aria-hidden="true"></span>
+            </button>
+        </div>
+    </div>
+</header>
+
+{# N2 Full-Width Editorial Curtain Hover Menus (portaled to <body> by site_nav.js) #}
+<div class="NB-site-nav-portals" data-nb-nav-portals>
+    <div class="NB-site-nav-curtain" data-nb-nav-panel="features" role="region" aria-label="{% trans "Features menu" %}">
+        <div class="NB-site-nav-curtain-inner">
+            <div class="NB-site-nav-curtain-head">
+                <span class="NB-site-nav-eyebrow">{% trans "Everything NewsBlur does" %}</span>
+                <a class="NB-site-nav-all-link" href="{{ nav_catalog.features_url }}">{% trans "Explore all 28 features" %} &rarr;</a>
+            </div>
+            <div class="NB-site-nav-curtain-cols NB-site-nav-cols-4">
+                {% for cat in nav_catalog.features_categories %}
+                <div class="NB-site-nav-col">
+                    <div class="NB-site-nav-col-title">{{ cat.label }}</div>
+                    <ul class="NB-site-nav-list">
+                        {% for item in cat.items %}
+                        <li>
+                            <a href="{{ item.url }}" class="NB-site-nav-link NB-site-nav-accent-{{ item.accent }}">
+                                <span class="NB-site-nav-ico" style="--nb-ico: url('{{ MEDIA_URL }}{{ item.icon }}')" aria-hidden="true"></span>
+                                <span class="NB-site-nav-copy">
+                                    <span class="NB-site-nav-name">{{ item.name }}</span>
+                                    <span class="NB-site-nav-desc">{{ item.desc }}</span>
+                                </span>
+                            </a>
+                        </li>
+                        {% endfor %}
+                    </ul>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="NB-site-nav-curtain" data-nb-nav-panel="pricing" role="region" aria-label="{% trans "Pricing menu" %}">
+        <div class="NB-site-nav-curtain-inner">
+            <div class="NB-site-nav-curtain-head">
+                <span class="NB-site-nav-eyebrow">{% trans "Simple, reader-funded plans" %}</span>
+                <a class="NB-site-nav-all-link" href="{{ nav_catalog.pricing_url }}">{% trans "Compare all plans side by side" %} &rarr;</a>
+            </div>
+            <div class="NB-site-nav-curtain-cols NB-site-nav-cols-4">
+                {% for tier in nav_catalog.pricing_tiers %}
+                <a href="{{ tier.url }}" class="NB-site-nav-plan-card NB-site-nav-plan-{{ tier.key }}{% if tier.featured %} NB-is-featured{% endif %}">
+                    <div class="NB-site-nav-plan-top">
+                        <span class="NB-site-nav-plan-name">{{ tier.name }}</span>
+                        <span class="NB-site-nav-plan-price">{{ tier.price }}<small>{{ tier.cadence }}</small></span>
+                    </div>
+                    <p class="NB-site-nav-plan-desc">{{ tier.desc }}</p>
+                    <span class="NB-site-nav-plan-foot">{{ tier.highlight }} &rarr;</span>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="NB-site-nav-curtain" data-nb-nav-panel="faq" role="region" aria-label="{% trans "FAQ menu" %}">
+        <div class="NB-site-nav-curtain-inner">
+            <div class="NB-site-nav-curtain-head">
+                <span class="NB-site-nav-eyebrow">{% trans "Answers &amp; reader guides" %}</span>
+                <a class="NB-site-nav-all-link" href="{{ nav_catalog.faq_url }}">{% trans "Read the complete FAQ" %} &rarr;</a>
+            </div>
+            <div class="NB-site-nav-curtain-split">
+                <div class="NB-site-nav-faq-topics">
+                    {% for sec in nav_catalog.faq_sections %}
+                    <a href="{{ sec.url }}" class="NB-site-nav-link NB-site-nav-accent-{{ sec.accent }}">
+                        <span class="NB-site-nav-ico" style="--nb-ico: url('{{ MEDIA_URL }}{{ sec.icon }}')" aria-hidden="true"></span>
+                        <span class="NB-site-nav-copy">
+                            <span class="NB-site-nav-name">{{ sec.name }}</span>
+                            <span class="NB-site-nav-desc">{{ sec.desc }}</span>
+                        </span>
+                    </a>
+                    {% endfor %}
+                </div>
+                <div class="NB-site-nav-quick-col">
+                    <div class="NB-site-nav-col-title">{% trans "Quick answers" %}</div>
+                    {% for qa in nav_catalog.faq_quick %}
+                    <a href="{{ qa.url }}" class="NB-site-nav-qa-row">
+                        <span class="NB-site-nav-qa-q">{{ qa.q }}</span>
+                        <span class="NB-site-nav-qa-a">{{ qa.a }}</span>
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="NB-site-nav-curtain" data-nb-nav-panel="about" role="region" aria-label="{% trans "About menu" %}">
+        <div class="NB-site-nav-curtain-inner">
+            <div class="NB-site-nav-curtain-head">
+                <span class="NB-site-nav-eyebrow">{% trans "Independent since 2009" %}</span>
+                <a class="NB-site-nav-all-link" href="{{ nav_catalog.about_url }}">{% trans "Read our story" %} &rarr;</a>
+            </div>
+            <div class="NB-site-nav-curtain-about">
+                <a href="{{ nav_catalog.about_url }}" class="NB-site-nav-maker-plate">
+                    <img src="{{ MEDIA_URL }}img/static/Samuel Clay.jpg" alt="Samuel Clay" width="52" height="52" class="NB-site-nav-avatar" />
+                    <div>
+                        <div class="NB-site-nav-maker-title">{% trans "Built by Samuel Clay" %}</div>
+                        <p class="NB-site-nav-maker-sub">{% trans "No VC lock-in, no ads, and 100% open source under the MIT license. Paid for directly by readers since 2009." %}</p>
+                        <span class="NB-site-nav-maker-tagline">{% trans "A new sound of an old instrument." %}</span>
+                    </div>
+                </a>
+                <div class="NB-site-nav-about-grid">
+                    {% for item in nav_catalog.about_company %}
+                    <a href="{{ item.url }}" class="NB-site-nav-link NB-site-nav-accent-{{ item.accent }}">
+                        <span class="NB-site-nav-ico" style="--nb-ico: url('{{ MEDIA_URL }}{{ item.icon }}')" aria-hidden="true"></span>
+                        <span class="NB-site-nav-copy">
+                            <span class="NB-site-nav-name">{{ item.name }}</span>
+                            <span class="NB-site-nav-desc">{{ item.desc }}</span>
+                        </span>
+                    </a>
+                    {% endfor %}
+                </div>
+                <div class="NB-site-nav-comm-col">
+                    <div class="NB-site-nav-col-title">{% trans "Community &amp; Links" %}</div>
+                    {% for c in nav_catalog.about_community %}
+                    <a href="{{ c.url }}"{% if c.external %} target="_blank" rel="noopener"{% endif %} class="NB-site-nav-compact-link">
+                        <span>{{ c.name }}</span>
+                        <span class="NB-site-nav-compact-arrow" aria-hidden="true">{% if c.external %}&nearr;{% else %}&rarr;{% endif %}</span>
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{# Mobile Hamburger Slide-Down Drawer (<= 768px, portaled to <body> by site_nav.js) #}
+<div class="NB-site-mmenu-backdrop" data-nb-mmenu-backdrop hidden></div>
+<div class="NB-site-mmenu" id="NB-site-mmenu" data-nb-mmenu-drawer role="dialog" aria-modal="true" aria-label="{% trans "Site navigation" %}" hidden>
+    <div class="NB-site-mmenu-scroll">
+        <div class="NB-site-mmenu-group" data-nb-mmenu-group="features">
+            <button type="button" class="NB-site-mmenu-head" data-nb-mmenu-toggle aria-expanded="false">
+                <span>{% trans "Features" %}</span>
+                <svg class="NB-site-mmenu-chev" width="14" height="14" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <div class="NB-site-mmenu-body" aria-hidden="true">
+                <div class="NB-site-mmenu-body-inner">
+                    <div class="NB-site-mmenu-items">
+                        {% for item in nav_catalog.features_core|slice:":8" %}
+                        <a href="{{ item.url }}" class="NB-site-nav-link NB-site-nav-accent-{{ item.accent }}">
+                            <span class="NB-site-nav-ico" style="--nb-ico: url('{{ MEDIA_URL }}{{ item.icon }}')" aria-hidden="true"></span>
+                            <span class="NB-site-nav-copy">
+                                <span class="NB-site-nav-name">{{ item.name }}</span>
+                                <span class="NB-site-nav-desc">{{ item.desc }}</span>
+                            </span>
+                        </a>
+                        {% endfor %}
+                    </div>
+                    <div class="NB-site-mmenu-sublinks">
+                        <a href="{{ nav_catalog.features_url }}" class="NB-site-mmenu-all">{% trans "Explore all 28 features" %} &rarr;</a>
+                        <div class="NB-site-mmenu-mini-row">
+                            {% for cmp in nav_catalog.features_compare|slice:":4" %}
+                            <a href="{{ cmp.url }}">{{ cmp.name }}</a>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="NB-site-mmenu-group" data-nb-mmenu-group="pricing">
+            <button type="button" class="NB-site-mmenu-head" data-nb-mmenu-toggle aria-expanded="false">
+                <span>{% trans "Pricing" %}</span>
+                <svg class="NB-site-mmenu-chev" width="14" height="14" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <div class="NB-site-mmenu-body" aria-hidden="true">
+                <div class="NB-site-mmenu-body-inner">
+                    <div class="NB-site-mmenu-items">
+                        {% for tier in nav_catalog.pricing_tiers %}
+                        <a href="{{ tier.url }}" class="NB-site-nav-tier-row NB-site-nav-tier-{{ tier.key }}{% if tier.featured %} NB-is-featured{% endif %}">
+                            <div class="NB-site-nav-tier-body">
+                                <div class="NB-site-nav-tier-head">
+                                    <span class="NB-site-nav-name">{{ tier.name }}</span>
+                                    <span class="NB-site-nav-price">{{ tier.price }}<small>{{ tier.cadence }}</small></span>
+                                </div>
+                                <span class="NB-site-nav-desc">{{ tier.desc }}</span>
+                            </div>
+                        </a>
+                        {% endfor %}
+                    </div>
+                    <div class="NB-site-mmenu-sublinks">
+                        <a href="{{ nav_catalog.pricing_url }}" class="NB-site-mmenu-all">{% trans "Compare all plans side by side" %} &rarr;</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="NB-site-mmenu-group" data-nb-mmenu-group="faq">
+            <button type="button" class="NB-site-mmenu-head" data-nb-mmenu-toggle aria-expanded="false">
+                <span>{% trans "FAQ" %}</span>
+                <svg class="NB-site-mmenu-chev" width="14" height="14" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <div class="NB-site-mmenu-body" aria-hidden="true">
+                <div class="NB-site-mmenu-body-inner">
+                    <div class="NB-site-mmenu-items">
+                        {% for sec in nav_catalog.faq_sections %}
+                        <a href="{{ sec.url }}" class="NB-site-nav-link NB-site-nav-accent-{{ sec.accent }}">
+                            <span class="NB-site-nav-ico" style="--nb-ico: url('{{ MEDIA_URL }}{{ sec.icon }}')" aria-hidden="true"></span>
+                            <span class="NB-site-nav-copy">
+                                <span class="NB-site-nav-name">{{ sec.name }}</span>
+                                <span class="NB-site-nav-desc">{{ sec.desc }}</span>
+                            </span>
+                        </a>
+                        {% endfor %}
+                    </div>
+                    <div class="NB-site-mmenu-sublinks">
+                        <a href="{{ nav_catalog.faq_url }}" class="NB-site-mmenu-all">{% trans "Read the complete FAQ" %} &rarr;</a>
+                        <div class="NB-site-mmenu-mini-row">
+                            <a href="{{ nav_catalog.what_is_rss_url }}">{% trans "What is RSS?" %}</a>
+                            <a href="{{ nav_catalog.import_url }}">{% trans "Import OPML" %}</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="NB-site-mmenu-group" data-nb-mmenu-group="about">
+            <button type="button" class="NB-site-mmenu-head" data-nb-mmenu-toggle aria-expanded="false">
+                <span>{% trans "About" %}</span>
+                <svg class="NB-site-mmenu-chev" width="14" height="14" viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M3 4.5L6 7.5L9 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <div class="NB-site-mmenu-body" aria-hidden="true">
+                <div class="NB-site-mmenu-body-inner">
+                    <a href="{{ nav_catalog.about_url }}" class="NB-site-nav-maker-mini">
+                        <img src="{{ MEDIA_URL }}img/static/Samuel Clay.jpg" alt="Samuel Clay" width="40" height="40" class="NB-site-nav-avatar" />
+                        <div class="NB-site-nav-copy">
+                            <span class="NB-site-nav-name">{% trans "Independent since 2009" %}</span>
+                            <span class="NB-site-nav-desc">{% trans "Built by Samuel Clay" %} &middot; {% trans "Open source" %}</span>
+                        </div>
+                    </a>
+                    <div class="NB-site-mmenu-items">
+                        {% for item in nav_catalog.about_company %}
+                        <a href="{{ item.url }}" class="NB-site-nav-link NB-site-nav-accent-{{ item.accent }}">
+                            <span class="NB-site-nav-ico" style="--nb-ico: url('{{ MEDIA_URL }}{{ item.icon }}')" aria-hidden="true"></span>
+                            <span class="NB-site-nav-copy">
+                                <span class="NB-site-nav-name">{{ item.name }}</span>
+                                <span class="NB-site-nav-desc">{{ item.desc }}</span>
+                            </span>
+                        </a>
+                        {% endfor %}
+                    </div>
+                    <div class="NB-site-mmenu-sublinks">
+                        <div class="NB-site-mmenu-mini-row">
+                            {% for c in nav_catalog.about_community|slice:":4" %}
+                            <a href="{{ c.url }}"{% if c.external %} target="_blank" rel="noopener"{% endif %}>{{ c.name }}</a>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="NB-site-mmenu-theme-row">
+            <span class="NB-site-mmenu-theme-label">{% trans "Appearance" %}</span>
+            <button type="button" class="NB-site-mmenu-theme-btn" data-nb-mmenu-theme>
+                <span class="NB-site-mmenu-theme-light">{% trans "Switch to Dark" %}</span>
+                <span class="NB-site-mmenu-theme-dark">{% trans "Switch to Light" %}</span>
+            </button>
+        </div>
+
+        <div class="NB-site-mmenu-actions">
+            {% if variant == "welcome" %}
+                <button type="button" class="NB-site-mmenu-cta-primary" data-nb-mmenu-action="signup">{% trans "Start free" %}</button>
+                <button type="button" class="NB-site-mmenu-cta-secondary" data-nb-mmenu-action="tryout">{% trans "Try live demo" %}</button>
+            {% elif is_authenticated %}
+                <a href="{% url "index" %}" class="NB-site-mmenu-cta-primary NB-site-mmenu-cta-span">{% trans "Open NewsBlur" %}</a>
+            {% else %}
+                <a href="{{ signup_url }}" class="NB-site-mmenu-cta-primary">{% trans "Try NewsBlur free" %}</a>
+                <a href="{% url "login" %}" class="NB-site-mmenu-cta-secondary">{% trans "Log in" %}</a>
+            {% endif %}
+        </div>
+    </div>
+</div>

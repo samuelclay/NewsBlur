@@ -36,6 +36,41 @@ import XCTest
         _ = try await requireSnapshot(fixture.cache, request: fixture.request)
     }
 
+    func test_highlightMutationsPersistAndOverlayAcrossCacheLookups() async throws {
+        let fixture = makeCache()
+        let revision = fixture.cache.newRevision()
+        var initialStory = makeStory()
+        initialStory["highlights"] = ["Old passage"]
+        fixture.cache.store(["stories": [initialStory]], request: fixture.request, revision: revision)
+
+        let longPassage = String(repeating: "a", count: 5_000)
+        fixture.cache.record(
+            story: ["story_hash": "cache-story", "starred": true, "highlights": ["Updated passage", longPassage]],
+            fields: ["starred", "highlights"],
+            account: "owner",
+            host: fixture.request.host
+        )
+        await flush(fixture.cache)
+
+        let relaunched = StoryFirstPageCache(directory: fixture.directory)
+        let cached = try await requireSnapshot(relaunched, request: fixture.request)
+        let overlaid = try XCTUnwrap(relaunched.response(for: cached, provisional: false))
+        let story = try XCTUnwrap((overlaid["stories"] as? [[String: Any]])?.first)
+        XCTAssertEqual(story["highlights"] as? [String], ["Updated passage", longPassage])
+
+        // Removing highlights must also override the cached passage instead of restoring it.
+        relaunched.record(
+            story: ["story_hash": "cache-story", "starred": true],
+            fields: ["starred", "highlights"],
+            account: "owner",
+            host: fixture.request.host
+        )
+        await flush(relaunched)
+        let clearedOverlay = relaunched.overlay(["stories": [initialStory]], request: fixture.request, revision: 0)
+        let clearedStory = try XCTUnwrap((clearedOverlay["stories"] as? [[String: Any]])?.first)
+        XCTAssertNil(clearedStory["highlights"])
+    }
+
     func test_bulkReadInvalidationRejectsFeedAndRiverSnapshotsWithoutDroppingOtherAccountsOrEdits() async throws {
         let fixture = makeCache()
         let river = try XCTUnwrap(StoryFirstPageRequest(account: "owner", host: fixture.request.host,

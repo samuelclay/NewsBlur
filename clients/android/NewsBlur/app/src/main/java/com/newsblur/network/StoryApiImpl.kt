@@ -114,6 +114,9 @@ class StoryApiImpl(
             uri = APIConstants.buildUrl(APIConstants.PATH_READ_STORIES).toUri()
         } else if (fs.isAllSaved) {
             uri = APIConstants.buildUrl(APIConstants.PATH_STARRED_STORIES).toUri()
+        } else if (fs.isAllHighlights) {
+            uri = APIConstants.buildUrl(APIConstants.PATH_STARRED_STORIES).toUri()
+            values.put(APIConstants.PARAMETER_HIGHLIGHTS, APIConstants.VALUE_TRUE)
         } else if (fs.getSingleSavedTag() != null) {
             uri = APIConstants.buildUrl(APIConstants.PATH_STARRED_STORIES).toUri()
             values.put(APIConstants.PARAMETER_TAG, fs.getSingleSavedTag())
@@ -126,7 +129,7 @@ class StoryApiImpl(
 
         // request params common to most story sets
         values.put(APIConstants.PARAMETER_PAGE_NUMBER, pageNumber.toString())
-        if (!(fs.isAllRead || fs.isAllSaved || fs.isFilterSaved)) {
+        if (!(fs.isAllRead || fs.isAllSaved || fs.isAllHighlights || fs.isFilterSaved)) {
             values.put(APIConstants.PARAMETER_READ_FILTER, filter.parameterValue)
         }
         if (!fs.isAllRead) {
@@ -143,6 +146,60 @@ class StoryApiImpl(
         for ((name, value) in relevance) values.put(name, value)
 
         val response: APIResponse = networkClient.get(uri.toString(), values)
+        return response.getResponse<StoriesResponse?>(gson, StoriesResponse::class.java)
+    }
+
+    override suspend fun getLatestStoriesForCatchUp(
+        fs: FeedSet,
+        filter: ReadFilter,
+        infrequentCutoff: Int,
+        limit: Int,
+    ): StoriesResponse? {
+        if (fs.searchQuery != null || fs.isFilterSaved || fs.isForWidget) return null
+        val values =
+            ValueMultimap().apply {
+                put(APIConstants.PARAMETER_PAGE_NUMBER, "1")
+                put(APIConstants.PARAMETER_ORDER, StoryOrder.NEWEST.parameterValue)
+                put(APIConstants.PARAMETER_READ_FILTER, filter.parameterValue)
+                put(APIConstants.PARAMETER_INCLUDE_HIDDEN, APIConstants.VALUE_TRUE)
+                put(APIConstants.PARAMETER_LIMIT, limit.toString())
+            }
+        val singleFeed = fs.getSingleFeed()
+        val multipleFeeds = fs.multipleFeeds
+        val response: APIResponse =
+            when {
+                singleFeed != null -> {
+                    // StoryApiImpl.kt uses /reader/feed/<id> for single feeds so both free and premium accounts work.
+                    val url =
+                        APIConstants
+                            .buildUrl(APIConstants.PATH_FEED_STORIES)
+                            .toUri()
+                            .buildUpon()
+                            .appendPath(singleFeed)
+                            .build()
+                            .toString()
+                    networkClient.get(url, values)
+                }
+
+                multipleFeeds != null -> {
+                    if (multipleFeeds.isEmpty()) return null
+                    for (feedId in multipleFeeds) values.put(APIConstants.PARAMETER_FEEDS, feedId)
+                    // StoryApiImpl.kt sets dashboard=true so apps/reader/views.py uses the dashboard cache prefix
+                    // instead of overwriting the open river's Redis pagination state.
+                    values.put("dashboard", APIConstants.VALUE_TRUE)
+                    val url = APIConstants.buildUrl(APIConstants.PATH_RIVER_STORIES)
+                    if (multipleFeeds.size > 100) networkClient.post(url, values) else networkClient.get(url, values)
+                }
+
+                fs.isAllNormal -> {
+                    // StoryApiImpl.kt omits f so apps/reader/views.py resolves all active subscriptions server-side.
+                    values.put("dashboard", APIConstants.VALUE_TRUE)
+                    val url = APIConstants.buildUrl(APIConstants.PATH_RIVER_STORIES)
+                    networkClient.get(url, values)
+                }
+
+                else -> return null
+            }
         return response.getResponse<StoriesResponse?>(gson, StoriesResponse::class.java)
     }
 
@@ -331,18 +388,23 @@ class StoryApiImpl(
         feedId: String?,
         comment: String?,
         sourceUserId: String?,
+        quote: String?,
     ): StoriesResponse? {
         val values =
-            ContentValues().apply {
+            ValueMultimap().apply {
                 if (!comment.isNullOrEmpty()) {
                     put(APIConstants.PARAMETER_SHARE_COMMENT, comment)
+                }
+                if (quote != null) {
+                    // StoryApiImpl.kt sends quote="" explicitly when cleared so mark_story_as_shared clears any prior quote.
+                    put(APIConstants.PARAMETER_SHARE_QUOTE, quote)
                 }
                 if (!sourceUserId.isNullOrEmpty()) {
                     put(APIConstants.PARAMETER_SHARE_SOURCEID, sourceUserId)
                 }
 
-                put(APIConstants.PARAMETER_FEEDID, feedId)
-                put(APIConstants.PARAMETER_STORYID, storyId)
+                put(APIConstants.PARAMETER_FEEDID, feedId.orEmpty())
+                put(APIConstants.PARAMETER_STORYID, storyId.orEmpty())
             }
         val urlString = APIConstants.buildUrl(APIConstants.PATH_SHARE_STORY)
         val response: APIResponse = networkClient.post(urlString, values)

@@ -31,9 +31,13 @@ object ListMenuSegments {
         R.id.menu_theme_black to ThemeValue.BLACK,
     )
 
-    fun fontSize(activity: NbActivity, selected: (Int) -> Unit): LinearLayout =
+    fun fontSize(
+        activity: NbActivity,
+        current: Float = activity.prefsRepo.getListTextSize(),
+        selected: (Int) -> Unit,
+    ): LinearLayout =
         create(activity, fontSizes.map { (id, size) -> Option(id, size.name) },
-            fontSizes.entries.firstOrNull { it.value.size == activity.prefsRepo.getListTextSize() }?.key,
+            fontSizes.entries.firstOrNull { it.value.size == current }?.key,
             activity.getString(R.string.story_title_list_font_size), selected)
 
     fun theme(activity: NbActivity, selected: (Int) -> Unit): LinearLayout =

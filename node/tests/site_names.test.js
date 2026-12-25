@@ -78,6 +78,8 @@ function site(id, feed_title, kind) {
     return {
         id: id,
         get: name => ({ feed_title: feed_title, num_subscribers: 12, notification_types: [], average_stories_per_month: 40 })[name],
+        unread_counts: () => ({ ps: 0, nt: 0, ng: 0 }),
+        is_feed: () => kind != 'search',
         is_search: () => kind == 'search',
         is_social: () => false,
         is_starred: () => false,
@@ -153,17 +155,26 @@ test('the story list and the story header draw a site\'s name the same way, and 
         formatted_long_date: () => 'Today, 9:00am',
     };
     const params = {
-        story, feed, options: {}, show_content_preview: false, content_preview_class: '', show_image_preview: false,
-        show_inline_author: false, pane_anchor: 'west',
+        story, feed, story_feed: feed, options: {}, show_content_preview: false, content_preview_class: '',
+        show_image_preview: false, show_inline_author: false, pane_anchor: 'west',
+        row_style: '', row_layout: 'split', row_pieces: '', row: {},
     };
     const titles = page.views.StoryTitleView;
-    for (const template of ['template', 'list_template', 'grid_template', 'magazine_template']) {
-        const markup = titles[template](params).match(/<span class="feed_title" dir="auto">([\s\S]*?)<\/span>/)[1];
+    for (const [template, extra] of [
+        ['template', { row_layout: 'split' }],
+        ['template', { row_layout: 'list' }],
+        ['grid_template', {}],
+        ['magazine_template', {}],
+    ]) {
+        const markup = titles[template](Object.assign({}, params, extra)).match(/<span class="feed_title" dir="auto">([\s\S]*?)<\/span>/)[1];
         assert.equal(shown(markup), 'Tom &amp; <i>Jerry</i>', template);
     }
     const header = page.views.StoryDetailView.story_header_template(Object.assign({}, params, {
         title: 'Dredging resumes', authors_score: null, tags_score: null, url_match: null, prompt_classifiers: [],
         score_icon_html: () => '', classifier_filter_button_html: () => '',
+        site_feed: feed, site_color: '', site_domain: '', lead_image: null, tag: '',
+        header_dates: { relative: 'Today', month: 'Dec', day: '25', weekday: 'Fri', short_date: 'Dec 25' },
+        reading_minutes: 3,
     }));
     assert.equal(shown(header.match(/<span class="NB-feed-story-header-title" dir="auto">([\s\S]*?)<\/span>/)[1]), 'Tom &amp; <i>Jerry</i>');
 

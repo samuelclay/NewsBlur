@@ -1,134 +1,211 @@
-{% extends 'base.html' %}
+{% extends 'static/manual_base.xhtml' %}
 {% load i18n %}
-{% load utils_tags %}
-{% block bodyclass %}NB-static NB-static-compare NB-static-alt-feedly{% endblock %}
-{% block title %}{% trans "Best Feedly Alternative (2026): Open Source, Half the Price — NewsBlur" %}{% endblock %}
-{% block nav_title %}{% trans "Feedly Alternative" %}{% endblock %}
-{% block head %}
-    <meta name="description" content="Looking for the best Feedly alternative in 2026? NewsBlur is MIT open source, costs half as much ($36/yr vs $72/yr), adds Listen, Ask AI, Describe Feeds, AI Reorganize &amp; native iOS/Mac/Android apps, and imports your Feedly OPML in 60 seconds.">
-    <meta property="og:title" content="Best Feedly Alternative (2026): Open Source, Half the Price — NewsBlur">
-    <meta property="og:description" content="NewsBlur is open source, costs half as much as Feedly ($36/yr vs $72/yr), and imports your Feedly OPML in seconds. Free 30-day trial.">
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
-    <meta property="og:image" content="https://www.newsblur.com/media/img/logo_newsblur_512.png">
-    <meta name="twitter:card" content="summary">
-    <meta name="twitter:site" content="@newsblur">
-    <meta name="twitter:title" content="Best Feedly Alternative (2026): Open Source, Half the Price — NewsBlur">
-    <meta name="twitter:description" content="Open source, half the price of Feedly ($36/yr vs $72/yr), visual intelligence training, Listen, Ask AI, native Mac/iOS/Android apps, and 60-second OPML import.">
-    <meta name="twitter:image" content="https://www.newsblur.com/media/img/logo_newsblur_512.png">
-    <script type="application/ld+json">
-    {
-        "@context": "https://schema.org",
-        "@type": "FAQPage",
-        "mainEntity": [
-            {
-                "@type": "Question",
-                "name": "What is the best Feedly alternative?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "If you want full user-controlled filtering, native iOS, iPad, macOS, and Android apps plus Mobile Web, Listen audio & podcasts, multi-model AI, and MIT open-source transparency at half the price ($36/year vs $72/year), NewsBlur is the strongest Feedly alternative. See our full NewsBlur vs Feedly comparison for a feature-by-feature breakdown."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "How do I export my OPML file from Feedly and import it into NewsBlur?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "In Feedly, open Settings -> Organize Sources and click Export OPML to download your .opml file. In NewsBlur, open Manage -> Import or upload sites (or Add Site (+) -> Import feeds) and upload that file. Every feed and folder transfers in seconds."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "How does NewsBlur pricing compare to Feedly?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "NewsBlur starts free (64 sites + 30-day Premium trial). NewsBlur Premium is $36/year (half Feedly Pro at $72/year), Premium Archive is $99/year (less than Feedly Pro+ at $144/year, with forever archive, Ask AI, Daily Briefing, Listen, Web Feeds, Describe & Reorganize with AI, and MCP/CLI), and Premium Pro is $29/month (10,000 sites fetched every 5-15 minutes, 10 hrs/week Listen, 1,000 monthly credits, regex classifiers, and Self-Serve OAuth)."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "Is Feedly open source?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "No. Feedly is proprietary and closed source. NewsBlur is 100% open source under the MIT license and can be used hosted at newsblur.com or self-hosted with Docker Compose."
-                }
-            }
-        ]
-    }
-    </script>
+{% comment %}alt_feedly.xhtml: NewsBlur as a Feedly alternative, with the NewsBlur vs Feedly table that /compare/feedly used to hold (that address now redirects here). Its search title, description and questions are in apps/static/manual_copy.py. The vs table is styled in media/css/pages/manual.css.{% endcomment %}
+{% block manual_bodyclass %}NB-manual-alt-feedly{% endblock %}
+
+{% block manual_eyebrow %}
+<div class="NB-manual-eyebrow"><span>{% trans "Compare" %}</span><span>Feedly</span></div>
 {% endblock %}
 
-{% block content %}
+{% block manual_title %}{% trans "NewsBlur as a Feedly alternative: what's different and how to switch" %}{% endblock %}
 
-<div class="NB-static-compare-container">
+{% block manual_lede %}{% blocktrans trimmed %}
+With NewsBlur you decide what to read, not an algorithm. It costs $36 a year where Feedly Pro costs $72, and it's open source with its own apps for iPhone, iPad, Mac and Android. Your Feedly sites come over in one OPML file.
+{% endblocktrans %}{% endblock %}
 
-    <div class="NB-static-compare-hero">
-        <h1 class="NB-static-compare-title">{% trans "Looking for a Feedly alternative?" %}</h1>
-        <p class="NB-static-compare-subtitle">{% trans "NewsBlur gives you more control over your reading, costs half as much, runs natively on Mac, iOS, Android, and Mobile Web, and is fully open source. Switching takes under a minute." %}</p>
+{% block manual_points %}
+{% url "feature-intelligence-training" as training_url %}
+{% url "pricing" as pricing_url %}
+{% url "feature-native-apps" as apps_url %}
+{% url "alt-open-source" as open_source_url %}
+<ul class="NB-manual-points">
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/nouns/train.svg)" aria-hidden="true"></span></span>
+        <b><a href="{{ training_url }}">{% trans "You decide what to read" %}</a></b>
+        <span>{% trans "Like, Dislike or Hide stories by author, tag, title or site. Feedly's algorithm decides what's important." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/piggy-bank-fill.svg)" aria-hidden="true"></span></span>
+        <b><a href="{{ pricing_url }}">{% trans "Half the price" %}</a></b>
+        <span>{% trans "Premium is $36 a year for 1,024 sites. Feedly Pro is $72 a year." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/devices-fill.svg)" aria-hidden="true"></span></span>
+        <b><a href="{{ apps_url }}">{% trans "A native Mac app" %}</a></b>
+        <span>{% trans "NewsBlur has its own apps for iPhone, iPad, Mac and Android. Feedly has no native Mac app." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/github-logo-fill.svg)" aria-hidden="true"></span></span>
+        <b><a href="{{ open_source_url }}">{% trans "Open source" %}</a></b>
+        <span>{% trans "All of NewsBlur is on GitHub under the MIT license. Feedly is proprietary." %}</span>
+    </li>
+</ul>
+{% endblock %}
+
+{% block manual_body %}
+{% url "feature-intelligence-training" as training_url %}
+{% url "feature-ask-ai" as ask_ai_url %}
+{% url "feature-daily-briefing" as briefing_url %}
+{% url "feature-listen" as listen_url %}
+{% url "feature-story-clustering" as clustering_url %}
+{% url "feature-discover" as discover_url %}
+{% url "feature-reorganize" as reorganize_url %}
+{% url "feature-mcp" as mcp_url %}
+{% url "feature-search" as search_url %}
+{% url "feature-archive" as archive_url %}
+{% url "feature-web-feeds" as web_feeds_url %}
+{% url "feature-reddit-and-x" as reddit_url %}
+{% url "feature-newsletters" as newsletters_url %}
+{% url "feature-native-apps" as apps_url %}
+{% url "feature-import" as import_url %}
+{% url "integrations" as integrations_url %}
+{% url "pricing" as pricing_url %}
+{% url "alt-self-hosted" as self_hosted_url %}
+{% url "alt-open-source" as open_source_url %}
+{% url "features" as features_url %}
+<section class="NB-manual-section" id="vs">
+    <h2>{% trans "NewsBlur vs Feedly" %}</h2>
+    <p>{% blocktrans trimmed %}
+    Feature by feature, with the paid plan named where a NewsBlur feature needs one.
+    {% endblocktrans %}</p>
+    <div class="NB-manual-card">
+        <table class="NB-manual-table NB-manual-vs">
+            <thead><tr><th scope="col">{% trans "Feature" %}</th><th scope="col">NewsBlur</th><th scope="col">Feedly</th></tr></thead>
+            <tbody>
+                <tr><th scope="row"><a href="{{ training_url }}">{% trans "Who decides what you see" %}</a></th><td>{% trans "You, with Like, Dislike and Hide on authors, tags, titles and sites" %}</td><td>{% trans "An algorithm, with AI-based topic prioritization" %}</td></tr>
+                <tr><th scope="row"><a href="{{ training_url }}">{% trans "Natural language classifiers" %}</a></th><td>{% trans "Text and image classifiers, Premium and up" %}</td><td>{% trans "Feedly AI Feeds, Pro+ and Enterprise" %}</td></tr>
+                <tr><th scope="row">{% trans "Regex classifiers" %}</th><td>{% trans "Titles, authors, text and URLs, Premium Pro" %}</td><td>{% trans "No" %}</td></tr>
+                <tr><th scope="row"><a href="{{ ask_ai_url }}">{% trans "Ask AI about a story" %}</a></th><td>{% trans "Claude, GPT, Gemini or Grok, 100 a day on Archive and Pro" %}</td><td>{% trans "AI Assistant, Pro+ and Enterprise" %}</td></tr>
+                <tr><th scope="row"><a href="{{ briefing_url }}">{% trans "Daily briefing" %}</a></th><td>{% trans "Your top stories and keywords on a schedule, by email too, Archive and Pro" %}</td><td>{% trans "Enterprise market reports only" %}</td></tr>
+                <tr><th scope="row"><a href="{{ listen_url }}">{% trans "Listen to stories" %}</a></th><td>{% trans "Read aloud in 21 languages on Archive and Pro, podcasts on every plan" %}</td><td>{% trans "No" %}</td></tr>
+                <tr><th scope="row"><a href="{{ clustering_url }}">{% trans "Duplicate stories" %}</a></th><td>{% trans "Story Clustering groups them and can mark the copies read" %}</td><td>{% trans "Deduplication, Pro+" %}</td></tr>
+                <tr><th scope="row"><a href="{{ discover_url }}">{% trans "Find feeds by description" %}</a></th><td>{% trans "Describe Feeds, Archive and Pro" %}</td><td>{% trans "No" %}</td></tr>
+                <tr><th scope="row"><a href="{{ reorganize_url }}">{% trans "Reorganize folders with AI" %}</a></th><td>{% trans "With a 30-day undo, Archive and Pro" %}</td><td>{% trans "No" %}</td></tr>
+                <tr><th scope="row"><a href="{{ mcp_url }}">{% trans "MCP server and CLI" %}</a></th><td>{% trans "28 tools for AI agents, Archive and Pro" %}</td><td>{% trans "An MCP server for threat intelligence, Enterprise" %}</td></tr>
+                <tr><th scope="row"><a href="{{ search_url }}">{% trans "Full-text search" %}</a></th><td>{% trans "Premium and up, from $36 a year" %}</td><td>{% trans "Pro, $72 a year" %}</td></tr>
+                <tr><th scope="row"><a href="{{ archive_url }}">{% trans "Story archive" %}</a></th><td>{% trans "Every story kept forever, with back-fill, Archive and Pro" %}</td><td>{% trans "Stories expire" %}</td></tr>
+                <tr><th scope="row"><a href="{{ features_url }}#changes">{% trans "Track changes in a story" %}</a></th><td>{% trans "Every plan" %}</td><td>{% trans "No" %}</td></tr>
+                <tr><th scope="row"><a href="{{ web_feeds_url }}">{% trans "Sites without RSS" %}</a></th><td>{% trans "Web Feeds, Archive and Pro" %}</td><td>{% trans "RSS Builder, Pro+" %}</td></tr>
+                <tr><th scope="row"><a href="{{ reddit_url }}">{% trans "Reddit and X" %}</a></th><td>{% trans "Reddit on every plan, X with credits" %}</td><td>{% trans "Reddit and X on paid plans" %}</td></tr>
+                <tr><th scope="row"><a href="{{ newsletters_url }}">{% trans "Email newsletters" %}</a></th><td>{% trans "Your own address, every plan" %}</td><td>{% trans "Your own address, Pro+" %}</td></tr>
+                <tr><th scope="row"><a href="{{ features_url }}#blurblog">{% trans "Sharing" %}</a></th><td>{% trans "A blurblog with comments, private on Premium" %}</td><td>{% trans "Team boards, paid plans" %}</td></tr>
+                <tr><th scope="row"><a href="{{ open_source_url }}">{% trans "Open source" %}</a></th><td>{% trans "MIT license, and you can self-host with Docker" %}</td><td>{% trans "Proprietary" %}</td></tr>
+                <tr><th scope="row"><a href="{{ apps_url }}">{% trans "Official apps" %}</a></th><td>{% trans "Web, Mobile Web, iPhone, iPad, Mac and Android" %}</td><td>{% trans "Web, iOS and Android, no native Mac app" %}</td></tr>
+                <tr><th scope="row"><a href="{{ integrations_url }}">{% trans "Third-party apps" %}</a></th><td>{% trans "Reeder, ReadKit, Unread, NetNewsWire and more" %}</td><td>{% trans "Reeder, ReadKit and others" %}</td></tr>
+                <tr><th scope="row"><a href="{{ features_url }}#languages">{% trans "Interface languages" %}</a></th><td>{% trans "21, with right-to-left layouts" %}</td><td>{% trans "English" %}</td></tr>
+                <tr><th scope="row"><a href="{{ import_url }}">{% trans "OPML import and export" %}</a></th><td>{% trans "Every plan" %}</td><td>{% trans "Yes" %}</td></tr>
+            </tbody>
+        </table>
     </div>
+</section>
 
-    <div class="NB-compare-section">
-        <h2 class="NB-compare-section-title">{% trans "Switch from Feedly in under a minute" %}</h2>
-        <p class="NB-compare-section-text">
-            {% blocktrans trimmed %}Export your OPML file from Feedly (<strong>Settings &rarr; Organize Sources &rarr; Export OPML</strong>), then open NewsBlur and go to <strong>Manage &rarr; Import or upload sites</strong> (or <strong>Add Site (+) &rarr; Import feeds</strong>). All your feeds and folders come over instantly. Every new account starts with a free 30-day Premium trial, so you can evaluate the full experience before committing.{% endblocktrans %}
-        </p>
+<section class="NB-manual-section" id="prices">
+    <h2>{% trans "Prices" %}</h2>
+    <div class="NB-manual-card">
+        <table class="NB-manual-table NB-manual-vs">
+            <thead><tr><th scope="col">{% trans "Plan" %}</th><th scope="col">NewsBlur</th><th scope="col">Feedly</th></tr></thead>
+            <tbody>
+                <tr><th scope="row">{% trans "Free" %}</th><td>{% trans "64 sites, and a 30 day Premium trial with no credit card" %}</td><td>{% trans "100 sources, 3 folders" %}</td></tr>
+                <tr><th scope="row">{% trans "Standard" %}</th><td>{% trans "Premium, $36 a year, 1,024 sites" %}</td><td>{% trans "Pro, $72 a year" %}</td></tr>
+                <tr><th scope="row">{% trans "AI and archive" %}</th><td>{% trans "Premium Archive, $99 a year, 4,096 sites" %}</td><td>{% trans "Pro+, $144 a year" %}</td></tr>
+                <tr><th scope="row">{% trans "Monitoring" %}</th><td>{% trans "Premium Pro, $29 a month, 10,000 sites fetched every 5 to 15 minutes" %}</td><td>{% trans "Enterprise, price on request" %}</td></tr>
+            </tbody>
+        </table>
     </div>
+    <p>{% blocktrans trimmed %}
+    Premium includes full-text search, the River of News, saved story tags with their own RSS feeds, Text view and 10 credits a month. Premium Archive adds every story kept forever, Ask AI, Daily Briefing, Web Feeds, an hour of <a href="{{ listen_url }}">Listen</a> a month and 100 credits a month, plus the rest marked Archive and Pro above. Premium Archive Extra is $159 a year with 10 hours of Listen a month. Premium Pro adds 10 hours of Listen a week, 1,000 credits a month, regex classifiers and OAuth applications. <a href="{{ pricing_url }}">Pricing</a> has every plan side by side.
+    {% endblocktrans %}</p>
+</section>
 
-    <div class="NB-compare-section">
-        <h2 class="NB-compare-section-title">{% trans "You train the reader, not the other way around" %}</h2>
-        <p class="NB-compare-section-text">
-            {% trans "Feedly uses an algorithm to decide what's important for you. NewsBlur's intelligence training puts you in control. Thumbs up on an author, tag, title, URL, or full-text keyword to highlight stories green (focus); thumbs down to fade them red; or use Hide classifiers to suppress clutter completely. Need plain-language rules? Natural language text and image classifiers (Jev 1.14) and regex classifiers across titles, authors, text, and URLs (Pro) keep you in charge with zero black-box surprises." %}
-        </p>
-    </div>
-
-    <div class="NB-compare-section">
-        <h2 class="NB-compare-section-title">{% trans "Half the price, more power at every tier" %}</h2>
-        <p class="NB-compare-section-text">
-            {% blocktrans trimmed %}NewsBlur Premium costs $36/year for up to 1,024 sites &mdash; half the price of Feedly Pro ($72/year) &mdash; and already includes Elasticsearch full-text search, River of News, saved story tags with RSS feeds, Text view, Discover related sites, and 10 monthly usage credits. <a href="/pricing/archive">Premium Archive</a> at $99/year undercuts Feedly Pro+ ($144/year) while adding 4,096 sites, forever story archiving with backfill, Ask AI (100/day across Claude, GPT, Gemini, and Grok), Daily Briefing, Listen (1 hr/month, or 10 hrs/month with Archive Extra at $159/yr), Web Feeds, Describe Feeds, Reorganize with AI (with 30-day undo), Story Clustering, MCP Server &amp; CLI, and 100 monthly credits. And <a href="/pricing/pro">Premium Pro</a> ($29/month) scales to 10,000 sites fetched every 5&ndash;15 minutes, 10 hrs/week Listen, 1,000 monthly credits, regex classifiers, and Self-Serve OAuth apps.{% endblocktrans %}
-        </p>
-    </div>
-
-    <div class="NB-compare-section">
-        <h2 class="NB-compare-section-title">{% trans "Open source, native Mac & mobile apps, and no lock-in" %}</h2>
-        <p class="NB-compare-section-text">
-            {% blocktrans trimmed %}NewsBlur is 100% open source under the MIT license &mdash; Web, Mobile Web, native iOS, iPad, macOS, and Android apps, plus all backend services on <a href="https://github.com/samuelclay/NewsBlur">GitHub</a> &mdash; in 21 UI languages with 4 web themes. You can self-host with Docker Compose or export your OPML anytime via <strong>Account &rarr; Download OPML</strong>. Feedly is proprietary with no native Mac app and no self-hosted option.{% endblocktrans %}
-        </p>
-    </div>
-
-    <div class="NB-compare-section">
-        <h2 class="NB-compare-section-title">{% trans "Features Feedly doesn't have" %}</h2>
-        <p class="NB-compare-section-text">
-            {% blocktrans trimmed %}Beyond visual intelligence training, NewsBlur offers <a href="/features/listen">Listen</a> (read stories aloud in 21 languages, built-in podcast playback, voice rotation, and listen over music), <a href="/features/discover">Describe Feeds</a> (find feeds from a plain-English description), <a href="/features/reorganize">Reorganize with AI</a> (clean up cluttered folders with 30-day undo), <a href="/features/web-feeds">Web Feeds</a> for sites without RSS, Track Changes diffs, <a href="/features/mcp">MCP Server</a> (28 tools) &amp; <a href="/features/cli">CLI</a>, unique <code>@newsletters.newsblur.com</code> email addresses on all plans, native Reddit &amp; X feeds, Original Site view, and full sync with Reeder, ReadKit, Unread, and NetNewsWire.{% endblocktrans %}
-        </p>
-    </div>
-
-    <div class="NB-feature-detail-faq">
-        <h2>{% trans "Frequently Asked Questions" %}</h2>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "What is the best Feedly alternative?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% blocktrans trimmed %}If you want full user-controlled filtering, native iOS, iPad, macOS, and Android apps plus Mobile Web, Listen audio &amp; podcasts, multi-model AI, and MIT open-source transparency at half the price ($36/year vs $72/year), NewsBlur is the strongest Feedly alternative. See our full <a href="/compare/feedly">NewsBlur vs Feedly comparison</a> for a feature-by-feature breakdown.{% endblocktrans %}</p>
+<section class="NB-manual-section" id="how-to-switch">
+    <h2>{% trans "How to switch from Feedly" %}</h2>
+    <div class="NB-manual-steps">
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">1</span>
+                <h3>{% trans "Export your OPML file from Feedly" %}</h3>
+                <p>{% blocktrans trimmed %}
+                In Feedly, open <b>Settings</b>, then <b>Organize Sources</b>, and click <b>Export OPML</b>. You get one .opml file with your sources and folders.
+                {% endblocktrans %}</p>
+            </div>
         </div>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "How do I export my OPML file from Feedly and import it into NewsBlur?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% blocktrans trimmed %}In Feedly, open Settings &rarr; Organize Sources and click Export OPML to download your .opml file. In NewsBlur, open Manage &rarr; Import or upload sites (or Add Site (+) &rarr; Import feeds) and upload that file. Every feed and folder transfers in seconds.{% endblocktrans %}</p>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">2</span>
+                <h3>{% trans "Upload it to NewsBlur" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Open the <b>Manage</b> menu, choose <b>Import or upload sites</b>, click <b>Upload OPML File</b> and pick the file. NewsBlur imports your sites in the background and emails you when it finishes.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/import-upload.webp" width="1480" height="878" alt="{% trans "The Upload panel with an Upload OPML File button" %}">
+            </div>
         </div>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "How does NewsBlur pricing compare to Feedly?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "NewsBlur starts free (64 sites + 30-day Premium trial). NewsBlur Premium is $36/year (half Feedly Pro at $72/year), Premium Archive is $99/year (less than Feedly Pro+ at $144/year, with forever archive, Ask AI, Daily Briefing, Listen, Web Feeds, Describe & Reorganize with AI, and MCP/CLI), and Premium Pro is $29/month (10,000 sites fetched every 5-15 minutes, 10 hrs/week Listen, 1,000 monthly credits, regex classifiers, and Self-Serve OAuth)." %}</p>
-        </div>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Is Feedly open source?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "No. Feedly is proprietary and closed source. NewsBlur is 100% open source under the MIT license and can be used hosted at newsblur.com or self-hosted with Docker Compose." %}</p>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">3</span>
+                <h3>{% trans "What comes across" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Your sites, folders, nested folders and the names you gave your sites. New accounts start with a 30 day Premium trial, so up to 1,024 imported sites update while you decide. The <a href="{{ import_url }}">import guide</a> has details.
+                {% endblocktrans %}</p>
+            </div>
         </div>
     </div>
+    <p>{% blocktrans trimmed %}
+    If you know Feedly's keys, press <b>?</b> in NewsBlur and pick the Feedly preset, which matches Feedly as closely as NewsBlur's features allow. Changing keys and presets comes with Premium.
+    {% endblocktrans %}</p>
+</section>
 
-    {% include "static/_compare_links.xhtml" %}
+<section class="NB-manual-section" id="good-to-know">
+    <h2>{% trans "Good to know" %}</h2>
+    <div class="NB-manual-know">
+        <div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Open source, and yours to run" %}</h3>
+                <p>{% blocktrans trimmed %}
+                NewsBlur's web reader, its apps and every backend service are on <a href="https://github.com/samuelclay/NewsBlur">GitHub</a> under the MIT license, and you can <a href="{{ self_hosted_url }}">run your own copy with Docker</a>. Feedly is proprietary and has no self-hosted option.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "No lock-in" %}</h3>
+                <p>{% blocktrans trimmed %}
+                On every plan, click <b>Download OPML</b> in <b>Account</b> or <b>Preferences</b> to get every site and folder in one file, ready for any other reader.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Independent since 2009" %}</h3>
+                <p>{% blocktrans trimmed %}
+                NewsBlur has been independent since 2009, paid for directly by its subscribers.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
+        <div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Read in other apps" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Reeder, ReadKit, Unread, NetNewsWire and other apps sync with NewsBlur on every plan, including Free. See <a href="{{ integrations_url }}">Integrations</a>.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "21 languages and four themes" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Use NewsBlur in 21 languages, with right-to-left layouts for Arabic and Hebrew, in a Light, Warm, Gray or Dark theme.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
 
-    {% include "static/_feature_crosslinks.xhtml" %}
-
-</div>
-
-{% endblock content %}
-{% block footer %}
-    {% render_footer "compare" %}
-{% endblock footer %}
+{% block manual_related %}
+<section class="NB-manual-section" id="keep-reading">
+    <h2>{% trans "Keep reading" %}</h2>
+    <ul class="NB-manual-related">
+        <li><a href="https://blog.newsblur.com/2026/12/15/customize-your-keyboard-shortcuts/">{% trans "From the blog: Customize your keyboard shortcuts, or bring them from Google Reader" %}</a></li>
+        <li><a href="{% url "alt-inoreader" %}">{% trans "NewsBlur as an Inoreader alternative" %}</a></li>
+        <li><a href="{% url "compare-feedbin" %}">{% trans "NewsBlur vs Feedbin" %}</a></li>
+        <li><a href="{% url "pricing" %}">{% trans "NewsBlur pricing and plans" %}</a></li>
+        <li><a href="{% url "feature-import" %}">{% trans "Import OPML from any RSS reader" %}</a></li>
+    </ul>
+</section>
+{% endblock %}

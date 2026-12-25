@@ -7,6 +7,7 @@ import android.view.View;
 import android.view.ViewGroup;
 
 import com.newsblur.R;
+import com.newsblur.util.PrefConstants.ThemeValue;
 import com.newsblur.view.StateToggleButton;
 import com.newsblur.view.StateToggleButton.StateChangedListener;
 import com.newsblur.util.StateFilter;
@@ -30,5 +31,15 @@ public class FeedSelectorFragment extends Fragment implements StateChangedListen
 
     public void setState(StateFilter state) {
         button.setState(state);
+    }
+
+    public void applyTheme(ThemeValue theme) {
+        if (button != null && theme != null) {
+            button.setTheme(theme);
+        }
+    }
+
+    public View getAnchorView(StateFilter state) {
+        return button != null && state != null ? button.buttonForState(state) : button;
     }
 }

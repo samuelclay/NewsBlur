@@ -100,7 +100,7 @@ import SwiftUI
     
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .clear
+        view.backgroundColor = WindowLightSheetPalette.uiBackground
 
         addChild(hostingController)
         view.addSubview(hostingController.view)
@@ -162,5 +162,7 @@ import SwiftUI
 }
 
 extension TrainerViewController: TrainerInteraction {
-    //TODO: 🚧
+    func dismissTrainer() {
+        dismiss(animated: true)
+    }
 }

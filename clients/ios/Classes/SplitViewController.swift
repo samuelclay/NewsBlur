@@ -22,13 +22,29 @@ private final class DuoEmptyReaderInteractionShield: UIControl {
 class FeedsSidebarResizePanGestureRecognizer: UIPanGestureRecognizer {
     private weak var touchCoordinateView: UIView?
     private var initialTouchLocation: CGPoint?
+    var onTouchActiveChanged: ((Bool) -> Void)?
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
         if initialTouchLocation == nil, let touch = touches.first, let coordinates = view?.superview {
             touchCoordinateView = coordinates
             initialTouchLocation = touch.location(in: coordinates)
+            onTouchActiveChanged?(true)
         }
         super.touchesBegan(touches, with: event)
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
+        super.touchesEnded(touches, with: event)
+        if state == .possible || state == .failed || state == .cancelled {
+            onTouchActiveChanged?(false)
+        }
+    }
+
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
+        super.touchesCancelled(touches, with: event)
+        if state == .possible || state == .failed || state == .cancelled {
+            onTouchActiveChanged?(false)
+        }
     }
 
     func touchDownLocation(in view: UIView) -> CGPoint? {
@@ -40,6 +56,7 @@ class FeedsSidebarResizePanGestureRecognizer: UIPanGestureRecognizer {
         super.reset()
         touchCoordinateView = nil
         initialTouchLocation = nil
+        onTouchActiveChanged?(false)
     }
 }
 
@@ -167,10 +184,19 @@ class SplitViewController: UISplitViewController {
     private var duoPrimaryWidthLimits: (minimum: CGFloat, maximum: CGFloat)?
     private var hasManagedDuoSidebarWidth = false
     private var isUpdatingDuoSidebarWidth = false
+    private let foldObserver = DuoFoldPostureObserver()
 
-    /// A folded Duo must retain the user's width instead of persisting a transient native column width.
-    var preservesDuoSidebarWidth: Bool {
-        hasManagedDuoSidebarWidth && traitCollection.userInterfaceIdiom == .phone
+    private var hasMacSplitReader: Bool {
+        #if targetEnvironment(macCatalyst)
+        (readerNavigationController?.viewControllers.first as? DetailViewController)?.hasMacSplitReader == true
+        #else
+        false
+        #endif
+    }
+
+    /// SplitViewController.swift saves explicit divider drags even when window or fold changes cap the rendered width.
+    var preservesPreferredSidebarWidth: Bool {
+        hasMacSplitReader || (hasManagedDuoSidebarWidth && traitCollection.userInterfaceIdiom == .phone)
     }
 
     /// Preference key for the feeds column width.
@@ -187,9 +213,28 @@ class SplitViewController: UISplitViewController {
         headerView.backgroundColor = ThemeManager.color(fromRGB: [0xE3E6E0, 0xF3E2CB, 0x333333, 0x222222])
 #endif
         feedsDividerView.updateTheme()
+        updateDuoFullBleedChrome()
         setNeedsStatusBarAppearanceUpdate()
         // SplitViewController.swift carries theme changes to the Listen mini player and sheets.
         ListenStoryBridge.themeDidChange()
+    }
+
+    @objc func updateDuoFullBleedChrome() {
+        guard isViewLoaded else { return }
+        let detail = readerNavigationController?.viewControllers.first as? DetailViewController
+        let compactPages = (NewsBlurAppDelegate.shared()?.feedsNavigationController?.topViewController as? StoryPagesObjCViewController)
+        let isImmersivePaged = (detail?.storyPagesViewController?.isPagedChromeImmersive == true) ||
+            (compactPages?.isPagedChromeImmersive == true)
+        if isImmersivePaged {
+            headerView.isHidden = true
+            view.backgroundColor = DuoPagedReaderPreferences.paperColor()
+        } else {
+            headerView.isHidden = false
+            #if !targetEnvironment(macCatalyst)
+            headerView.backgroundColor = ThemeManager.color(fromRGB: [0xE3E6E0, 0xF3E2CB, 0x333333, 0x222222])
+            view.backgroundColor = headerView.backgroundColor
+            #endif
+        }
     }
 
     override var preferredStatusBarStyle: UIStatusBarStyle {
@@ -197,6 +242,57 @@ class SplitViewController: UISplitViewController {
     }
 
     override var childForStatusBarStyle: UIViewController? {
+        return nil
+    }
+
+    override var childForStatusBarHidden: UIViewController? {
+        return nil
+    }
+
+    override var prefersStatusBarHidden: Bool {
+        if let compactPages = NewsBlurAppDelegate.shared()?.feedsNavigationController?.topViewController as? StoryPagesObjCViewController,
+           compactPages.prefersDuoStatusBarHidden {
+            return true
+        }
+        if let detail = readerNavigationController?.viewControllers.first as? DetailViewController,
+           let pages = detail.storyPagesViewController,
+           pages.prefersDuoStatusBarHidden {
+            return true
+        }
+        return super.prefersStatusBarHidden
+    }
+
+    /// Returns true while reading chrome-free in expanded Duo immersive paged mode (HUD hidden),
+    /// allowing `Utilities.m` to disable Duo's vertical bar on iOS 27.1+ without hiding the HUD toolbar.
+    @objc var prefersDuoVerticalBarDisabled: Bool {
+        guard !isCollapsed else { return false }
+        guard let detail = readerNavigationController?.viewControllers.first as? DetailViewController,
+              let pages = detail.storyPagesViewController else {
+            return false
+        }
+        return pages.prefersDuoStatusBarHidden &&
+            (pages.duoPagedReaderViewController?.isHUDVisible == false)
+    }
+
+    override var preferredStatusBarUpdateAnimation: UIStatusBarAnimation {
+        return .fade
+    }
+
+    // SplitViewController.swift never defers screen-edge system gestures or auto-hides the Home Indicator
+    // so bottom Home Bar swipes always succeed on the first attempt.
+    override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge {
+        return []
+    }
+
+    override var prefersHomeIndicatorAutoHidden: Bool {
+        return false
+    }
+
+    override var childForScreenEdgesDeferringSystemGestures: UIViewController? {
+        return nil
+    }
+
+    override var childForHomeIndicatorAutoHidden: UIViewController? {
         return nil
     }
 
@@ -235,28 +331,49 @@ class SplitViewController: UISplitViewController {
         // Add draggable divider between feeds and detail columns.
         // Hide the drawn line since UISplitViewController already draws a column separator.
         feedsDividerView.showsLine = false
-        feedsDividerView.handleOffset = 8
+        feedsDividerView.backdropStyle = primaryColumnIsOnLeft ? .feedsSidebar : .feedsSidebarReversed
         feedsDividerView.isAccessibilityElement = true
         feedsDividerView.accessibilityIdentifier = "feeds-sidebar-resize-handle"
         feedsDividerView.accessibilityLabel = NBLocalization.text("Resize sidebar")
-        feedsDividerView.accessibilityHint = NBLocalization.text("Drag to change the feed and story list width.")
+        feedsDividerView.accessibilityHint = NBLocalization.text("Drag to change the feed and story list width. Double-tap to reset.")
+        feedsDividerView.onDoubleTapReset = { [weak self] in
+            self?.resetFeedsDividerWidthToDefault()
+        }
         view.addSubview(feedsDividerView)
 
         // Use a pan gesture on the divider view itself so it captures the drag
         // before the system's NSSplitView (on Catalyst) can intercept it.
         let pan = FeedsSidebarResizePanGestureRecognizer(target: self, action: #selector(handleFeedsDividerPan(_:)))
+        pan.onTouchActiveChanged = { [weak self] active in
+            guard let self else { return }
+            if active {
+                self.feedsDividerView.isHighlighted = true
+            } else if !self.isDraggingFeedsDivider {
+                self.feedsDividerView.isHighlighted = false
+            }
+        }
         feedsDividerView.addGestureRecognizer(pan)
+
+        foldObserver.attach(to: view) { [weak self] _, animated in
+            self?.handleDuoFoldStateChange(animated: animated)
+        }
     }
 
     override func viewWillLayoutSubviews() {
         // SplitViewController.swift also observes native side-bar capability changes when a fold keeps the same size classes.
         updatePhoneWidthPolicy(for: traitCollection)
         super.viewWillLayoutSubviews()
+        if isExpandedDuoSplit {
+            foldObserver.refresh(in: view, allowAnimation: false)
+        }
         updateDuoSidebarWidthPolicy()
     }
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
+        if isExpandedDuoSplit {
+            foldObserver.refresh(in: view, allowAnimation: false)
+        }
         updateDuoSidebarWidthPolicy()
 
         // SplitViewController.swift reconciles embedded panes after UIKit resolves the actual fold-dependent display mode.
@@ -264,18 +381,25 @@ class SplitViewController: UISplitViewController {
         (detailNavigation?.viewControllers.first as? DetailViewController)?.updateResolvedFeedSidebarLayout()
         updateFeedsDividerPosition()
         updateDuoEmptyReaderProtection()
+        updateDuoFullBleedChrome()
     }
 
     override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
         super.viewWillTransition(to: size, with: coordinator)
 
         coordinator.animate(alongsideTransition: { _ in
+            // StoryAutoCollapseDecision.swift leaves Mac pane selection to the reader, including a hidden sidebar.
+            guard !self.hasMacSplitReader else { return }
             NewsBlurAppDelegate.shared?.updateSplitBehavior(false)
         })
 
-        coordinator.animate { _ in
+        coordinator.animate(alongsideTransition: { _ in
             self.updateFeedsDividerPosition()
-        }
+        }, completion: { _ in
+            // SplitViewController.swift reasserts full-screen Duo reading if UIKit settled the fold-open transition with Feeds visible.
+            (self.readerNavigationController?.viewControllers.first as? DetailViewController)?
+                .finishDuoFullscreenExpansionIfNeeded(in: self)
+        })
     }
 
     // MARK: - Feeds divider
@@ -284,6 +408,34 @@ class SplitViewController: UISplitViewController {
         !isCollapsed && style == .doubleColumn && traitCollection.userInterfaceIdiom == .phone &&
             (Utilities.usesSystemVerticalBar(traitCollection) ||
              (traitCollection.horizontalSizeClass == .regular && traitCollection.verticalSizeClass != .compact))
+    }
+
+    private var activeFeedsWidthKey: String {
+        guard isExpandedDuoSplit else { return Self.feedsWidthKey }
+        return DuoFoldLayout.feedsWidthKey(isBookFolded: foldObserver.state.isBookPosture)
+    }
+
+    private func handleDuoFoldStateChange(animated: Bool) {
+        guard isViewLoaded, isExpandedDuoSplit, !isDraggingFeedsDivider else { return }
+        let previousWidth = preferredPrimaryColumnWidth
+        let shouldAnimate = animated && !isFeedsListHidden && view.window != nil
+        if shouldAnimate {
+            UIView.animate(withDuration: 0.28, delay: 0, options: [.beginFromCurrentState, .curveEaseInOut]) {
+                self.updateDuoSidebarWidthPolicy()
+                self.view.setNeedsLayout()
+                self.view.layoutIfNeeded()
+                self.updateFeedsDividerPosition()
+            }
+        } else {
+            // SplitViewController.swift avoids calling layoutIfNeeded() on the non-animated path because
+            // foldObserver.refresh can run inside viewWillLayoutSubviews / viewDidLayoutSubviews.
+            updateDuoSidebarWidthPolicy()
+            view.setNeedsLayout()
+            updateFeedsDividerPosition()
+        }
+        if abs(preferredPrimaryColumnWidth - previousWidth) > 0.5 {
+            (readerNavigationController?.viewControllers.first as? DetailViewController)?.updateResolvedFeedSidebarLayout()
+        }
     }
 
     private func updateDuoSidebarWidthPolicy() {
@@ -306,12 +458,18 @@ class SplitViewController: UISplitViewController {
         guard let limits = duoPrimaryWidthLimits else { return }
         let maximumWidth = min(limits.maximum, view.bounds.width - 200)
         guard maximumWidth > 0 else { return }
-        let savedWidth = CGFloat(UserDefaults.standard.float(forKey: Self.feedsWidthKey))
-        let requestedWidth = savedWidth > 0 ? savedWidth : 320
-        let width = min(max(requestedWidth, limits.minimum), maximumWidth)
+        let width = DuoFoldLayout.feedsSidebarWidth(
+            containerWidth: view.bounds.width,
+            primaryOnLeft: primaryColumnIsOnLeft,
+            isBookFolded: foldObserver.state.isBookPosture,
+            creaseFrame: foldObserver.state.creaseFrame,
+            minimumWidth: limits.minimum,
+            maximumWidth: maximumWidth,
+            defaults: .standard
+        )
 
         // SplitViewController.swift uses public bounds because Duo retains its default width when only the preferred width changes.
-        // Keep the original drag limits separately, and reread the shared preference so folds and test cleanup cannot leave a stale request.
+        // Keep the original drag limits separately, and reread the active posture preference so folds and test cleanup stay accurate.
         if preferredPrimaryColumnWidth != width { preferredPrimaryColumnWidth = width }
         setPrimaryWidthLimits(minimum: width, maximum: width)
     }
@@ -365,13 +523,13 @@ class SplitViewController: UISplitViewController {
         let edge = primaryColumnIsOnLeft ? primaryFrame.maxX : primaryFrame.minX
 
         // SplitViewController.swift follows UIKit's rendered column, including during a drag that UIKit clamps.
+        feedsDividerView.backdropStyle = primaryColumnIsOnLeft ? .feedsSidebar : .feedsSidebarReversed
         feedsDividerView.frame = CGRect(
             x: edge - dividerWidth / 2,
             y: safeTop,
             width: dividerWidth,
             height: max(0, min(view.bounds.maxY, primaryFrame.maxY) - safeTop)
         )
-        feedsDividerView.handleOffset = resizesDuoPrimaryOverlay ? 0 : 8
         feedsDividerView.setNeedsLayout()
 
         view.bringSubviewToFront(feedsDividerView)
@@ -416,13 +574,18 @@ class SplitViewController: UISplitViewController {
         let direction: CGFloat = primaryColumnIsOnLeft ? 1 : -1
         let requestedWidth = feedsDividerInitialWidth + (point.x - feedsDividerDragStart.x) * direction
         let limits = duoPrimaryWidthLimits ?? (minimum: minimumPrimaryColumnWidth, maximum: maximumPrimaryColumnWidth)
-        let maximumWidth = min(limits.maximum, view.bounds.width - 200)
+        var secondary: CGFloat = 200
+        #if targetEnvironment(macCatalyst)
+        if hasMacSplitReader { secondary = max(secondary, minimumSecondaryColumnWidth) }
+        #endif
+        let maximumWidth = min(limits.maximum, view.bounds.width - secondary)
         guard maximumWidth >= limits.minimum else { return }
         let newWidth = min(max(requestedWidth, limits.minimum), maximumWidth)
+        if hasMacSplitReader && newWidth == primaryColumnFrame?.width { return }
 
         UIView.performWithoutAnimation {
             if isExpandedDuoSplit {
-                UserDefaults.standard.set(Float(newWidth), forKey: Self.feedsWidthKey)
+                UserDefaults.standard.set(Float(newWidth), forKey: activeFeedsWidthKey)
                 updateDuoSidebarWidthPolicy()
             } else {
                 preferredPrimaryColumnWidth = newWidth
@@ -436,7 +599,28 @@ class SplitViewController: UISplitViewController {
 
     private func persistRenderedPrimaryWidth() {
         guard let primaryFrame = primaryColumnFrame else { return }
-        UserDefaults.standard.set(Float(primaryFrame.width), forKey: Self.feedsWidthKey)
+        if hasMacSplitReader, primaryFrame.width == feedsDividerInitialWidth,
+           preferredPrimaryColumnWidth != primaryFrame.width { return }
+        UserDefaults.standard.set(Float(primaryFrame.width), forKey: activeFeedsWidthKey)
+    }
+
+    private func resetFeedsDividerWidthToDefault() {
+        UserDefaults.standard.removeObject(forKey: activeFeedsWidthKey)
+        let animate = {
+            if self.isExpandedDuoSplit {
+                self.updateDuoSidebarWidthPolicy()
+            } else {
+                self.preferredPrimaryColumnWidth = UISplitViewController.automaticDimension
+            }
+            self.view.setNeedsLayout()
+            self.view.layoutIfNeeded()
+            self.updateFeedsDividerPosition()
+        }
+        if ReaderMotion.reduceMotion {
+            animate()
+        } else {
+            UIView.animate(withDuration: 0.24, delay: 0, usingSpringWithDamping: 0.88, initialSpringVelocity: 0.2, options: [.beginFromCurrentState, .allowUserInteraction], animations: animate)
+        }
     }
 
     // Can do menu validation here.

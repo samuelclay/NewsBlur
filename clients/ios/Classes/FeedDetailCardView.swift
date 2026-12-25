@@ -19,9 +19,12 @@ struct CardView: View {
     // @ObservedObject so grid/list cards re-dim when `story.isRead` flips
     // without needing a full StoryCache rebuild. See Story.swift.
     @ObservedObject var story: Story
+    var listWidth: CGFloat? = nil
+    var isInlineListHeader: Bool = false
 
     @State private var swipeDragOffset: CGFloat = 0
     @State private var settledSwipeOffset: CGFloat = 0
+    @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
     @AppStorage("story_title_swipe_right") private var rightSwipe = "back"
     @AppStorage("story_title_swipe_left") private var leftSwipe = "read"
     @AppStorage("enable_story_swipes") private var swipeActionsEnabled = true
@@ -33,7 +36,24 @@ struct CardView: View {
     
     var body: some View {
         ZStack {
-            if story.isClusterStory {
+            if isInlineListHeader {
+                standardCardBody
+                    .background(nonGridRowBackgroundColor)
+                    // FeedDetailCardView.swift rebinds nested observers when StoryCache replaces a same-ID model.
+                    .id(ObjectIdentifier(story))
+                    // NewStoriesPill.swift animates only the cards' places when new stories arrive, not this swap.
+                    .withoutNewStoryArrivalAnimation()
+                    .overlay(alignment: .topTrailing) {
+                        InlineListCollapseChevron(cache: cache)
+                    }
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        guard cache.inlineStoryPhase != .collapsing && cache.inlineStoryPhase != .collapsed else {
+                            return
+                        }
+                        feedDetailInteraction.hid(story: story)
+                    }
+            } else if story.isClusterStory {
                 clusterCardBody
                     .contentShape(Rectangle())
                     .onTapGesture {
@@ -69,7 +89,7 @@ struct CardView: View {
             }
         }
         .modifier(ReaderEntrance(session: cache.motionSession, key: story.hash))
-        .if(!story.isClusterStory && !cache.isNonGridStoryTitlesLayout && !usesCustomSwipes && swipeActionsEnabled) { view in
+        .if(!isInlineListHeader && !story.isClusterStory && !cache.isNonGridStoryTitlesLayout && !usesCustomSwipes && swipeActionsEnabled) { view in
             view.swipeActions(edge: .trailing, allowsFullSwipe: true) {
                 Button {
                     toggleReadState()
@@ -102,9 +122,11 @@ struct CardView: View {
         }
         .if(!story.isClusterStory && (longPressAction == "show_actions" || cache.appDelegate.isMac)) { view in
             view.contextMenu {
-                RowMenuContent(groups: RowActionMenus.story(story, controller: cache.appDelegate.feedDetailViewController,
-                                                            source: cache.appDelegate.feedDetailViewController.view,
-                                                            dashboard: cache.isDashboard))
+                if let controller = cache.appDelegate.feedDetailViewController {
+                    RowMenuContent(groups: RowActionMenus.story(story, controller: controller,
+                                                                source: controller.view,
+                                                                dashboard: cache.isDashboard))
+                }
             }
         }
         .if(!story.isClusterStory && longPressAction != "show_actions" && !cache.appDelegate.isMac) { view in
@@ -120,45 +142,74 @@ struct CardView: View {
         "story-row-\(story.hash.isEmpty ? story.id : story.hash)"
     }
 
+    @ViewBuilder
     private var standardCardBody: some View {
-        ZStack(alignment: .leading) {
-            if story.isSelected || cache.isGrid || cache.isDashboard {
-                if cache.isNonGridStoryTitlesLayout || cache.isDashboard {
-                    Rectangle().foregroundColor(highlightColor)
-                } else {
-                    RoundedRectangle(cornerRadius: 10).foregroundColor(highlightColor)
-                }
-                
-                CardFeedBarView(cache: cache, story: story)
-                    .padding(.leading, 2)
-            } else {
-                CardFeedBarView(cache: cache, story: story)
-                    .padding(.leading, 2)
-            }
-            
-            VStack(spacing: 0) {
-                if cache.isGrid, let previewImage {
-                    gridPreview(image: previewImage)
-                }
-                
-                HStack {
-                    if !cache.isGrid, cache.settings.preview.isLeft, let previewImage {
-                        listPreview(image: previewImage)
-                    }
-                    
-                    CardContentView(cache: cache, story: story)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                        .padding(.leading, cache.isNonGridStoryTitlesLayout ? 8 : (cache.settings.spacing == .compact ? 8 : 14))
-                        .padding(.trailing, cache.isNonGridStoryTitlesLayout ? 6 : (cache.settings.spacing == .compact ? 6 : 8))
-                        .padding([.top, .bottom], cache.isNonGridStoryTitlesLayout ? (cache.settings.spacing == .compact ? 8 : 10) : (cache.settings.spacing == .compact ? 10 : 15))
-                    
-                    if !cache.isGrid, !cache.settings.preview.isLeft, let previewImage {
-                        listPreview(image: previewImage)
-                    }
-                }
-            }
+        if cache.isList && !cache.isDashboard && !cache.appDelegate.storiesCollection.isDailyBriefing {
+            ListStoryRow(
+                story: story,
+                image: previewImage,
+                width: listWidth,
+                suppressesSelectionHighlight: isInlineListHeader
+            )
+        } else {
+            cardContent
         }
-        .opacity(cache.isNonGridStoryTitlesLayout ? 1 : (story.isRead ? 0.7 : 1))
+    }
+
+    private var cardReadOpacity: Double {
+        story.isRead ? Double(ReaderAppearance.readOpacity) : 1.0
+    }
+
+    private var readFadeAnimation: Animation? {
+        StoryReadFade.animation(reduceMotion: accessibilityReduceMotion)
+    }
+
+    private var cardContent: some View {
+        let keepsSelectionBackground = cache.isNonGridStoryTitlesLayout && !cache.isDashboard && story.isSelected
+        return ZStack(alignment: .leading) {
+            if keepsSelectionBackground {
+                Rectangle().foregroundColor(highlightColor)
+            }
+
+            ZStack(alignment: .leading) {
+                if !keepsSelectionBackground && (story.isSelected || cache.isGrid || cache.isDashboard) {
+                    if cache.isNonGridStoryTitlesLayout || cache.isDashboard {
+                        Rectangle().foregroundColor(highlightColor)
+                    } else {
+                        RoundedRectangle(cornerRadius: 10).foregroundColor(highlightColor)
+                    }
+                }
+
+                CardFeedBarView(cache: cache, story: story)
+                    .padding(.leading, 2)
+
+                VStack(spacing: 0) {
+                    if cache.isGrid, let previewImage {
+                        gridPreview(image: previewImage)
+                    }
+
+                    HStack {
+                        if !cache.isGrid, cache.settings.preview.isLeft, let previewImage {
+                            listPreview(image: previewImage)
+                        }
+
+                        CardContentView(cache: cache, story: story)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                            .padding(.leading, cache.isNonGridStoryTitlesLayout ? 8 : (cache.settings.spacing == .compact ? 8 : 14))
+                            .padding(.trailing, cache.isNonGridStoryTitlesLayout ? 6 : (cache.settings.spacing == .compact ? 6 : 8))
+                            .padding([.top, .bottom], cache.isNonGridStoryTitlesLayout ? (cache.settings.spacing == .compact ? 8 : 10) : (cache.settings.spacing == .compact ? 10 : 15))
+
+                        if !cache.isGrid, !cache.settings.preview.isLeft, let previewImage {
+                            listPreview(image: previewImage)
+                        }
+                    }
+                }
+            }
+            .compositingGroup()
+            .opacity(cardReadOpacity)
+            .animation(readFadeAnimation, value: cardReadOpacity)
+            .animation(readFadeAnimation, value: story.isRead)
+        }
         .if(cache.isGrid || cache.isDashboard) { view in
             view.clipShape(RoundedRectangle(cornerRadius: 10))
         }
@@ -218,7 +269,10 @@ struct CardView: View {
     }
 
     private var clusterCardBody: some View {
-        ZStack(alignment: .leading) {
+        let palette = StoryCardPalette.current
+        let text = StoryCardText(palette: palette, background: UIColor(clusterBackgroundColor), opacity: 1.0)
+        let tightLayout = dash == nil && (listWidth ?? .infinity) < 320
+        return ZStack(alignment: .leading) {
             Rectangle()
                 .foregroundColor(clusterListBackgroundColor)
 
@@ -229,38 +283,38 @@ struct CardView: View {
                 CardFeedBarView(cache: cache, story: story)
                     .padding(.leading, 2)
 
-                HStack(spacing: 8) {
+                HStack(spacing: tightLayout ? 4 : 8) {
                     if let indicatorImage = clusterIndicatorImage {
                         Image(uiImage: indicatorImage)
                             .resizable()
                             .frame(width: story.score == 0 ? 10 : 12, height: story.score == 0 ? 10 : 12)
-                            .opacity(story.isRead ? 0.15 : 1)
                     }
 
                     if let favicon = story.feed?.image {
                         Image(uiImage: favicon)
                             .resizable()
                             .frame(width: 16, height: 16)
-                            .opacity(story.isRead ? 0.4 : 1)
                     }
 
                     Text(story.title)
                         .font(Font.custom("WhitneySSm-Medium", size: 13, relativeTo: .caption))
-                        .foregroundColor(clusterTitleColor)
+                        .foregroundColor(dash == nil ? text.tone("dark") : clusterTitleColor)
                         .lineLimit(1)
                         .truncationMode(.tail)
 
                     if !clusterBadgeText.isEmpty {
                         Text(clusterBadgeText)
                             .font(Font.custom("WhitneySSm-Medium", size: 9, relativeTo: .caption2))
-                            .foregroundColor(clusterBadgeColor)
+                            .foregroundColor(dash == nil ? text.badge(clusterBadgeColor) : clusterBadgeColor)
                             .kerning(0.45)
-                            .padding(.horizontal, 7)
+                            .lineLimit(1)
+                            .padding(.horizontal, tightLayout ? 4 : 7)
                             .frame(height: 16)
                             .overlay(
                                 Capsule()
                                     .stroke(clusterBadgeColor, lineWidth: 1)
                             )
+                            .layoutPriority(dash == nil ? 1 : 0)
                     }
 
                     Spacer(minLength: 4)
@@ -271,19 +325,23 @@ struct CardView: View {
                             .scaledToFill()
                             .frame(width: 24, height: 24)
                             .clipShape(RoundedRectangle(cornerRadius: 4))
-                            .opacity(story.isRead ? 0.55 : 1)
                     }
 
                     Text(story.dateString)
                         .font(Font.custom("WhitneySSm-Medium", size: 10, relativeTo: .caption2))
-                        .foregroundColor(clusterMetaColor)
+                        .foregroundColor(dash == nil ? text.tone("light") : clusterMetaColor)
                         .lineLimit(1)
+                        .layoutPriority(dash == nil ? 1 : 0)
                 }
-                .padding(.leading, 13)
-                .padding(.trailing, 12)
+                .padding(.leading, tightLayout ? 11 : 13)
+                .padding(.trailing, tightLayout ? 6 : 12)
             }
-            .padding(.leading, 18)
-            .padding(.trailing, 10)
+            .compositingGroup()
+            .opacity(cardReadOpacity)
+            .animation(readFadeAnimation, value: cardReadOpacity)
+            .animation(readFadeAnimation, value: story.isRead)
+            .padding(.leading, tightLayout ? 9 : 18)
+            .padding(.trailing, tightLayout ? 5 : 10)
         }
         .frame(height: cache.settings.spacing == .compact ? 36 : 42)
     }
@@ -329,19 +387,11 @@ struct CardView: View {
     }
 
     var clusterTitleColor: Color {
-        if story.isRead {
-            return Color.themed([0x585858, 0x585858, 0x989898, 0x888888])
-        } else {
-            return Color.themed([0x202020, 0x333333, 0xD8D8D8, 0xD0D0D0])
-        }
+        Color.themed([0x202020, 0x333333, 0xD8D8D8, 0xD0D0D0])
     }
 
     var clusterMetaColor: Color {
-        if story.isRead {
-            return Color.themed([0x9A9A9A, 0x8B7B6B, 0x7F7F7F, 0x707070])
-        } else {
-            return Color.themed([0x808080, 0x8B7B6B, 0xA0A0A0, 0x8F8F8F])
-        }
+        Color.themed([0x808080, 0x8B7B6B, 0xA0A0A0, 0x8F8F8F])
     }
 
     var clusterBadgeColor: Color {
@@ -531,7 +581,13 @@ struct CardView: View {
 
     private func toggleReadState() {
         cache.appDelegate.storiesCollection.toggleStoryUnread(story.dictionary)
-        cache.appDelegate.feedDetailViewController.reload()
+        let hash = story.hash.isEmpty ? story.id : story.hash
+        // FeedDetailCardView.swift refreshes the existing Story in place so the read fade starts immediately.
+        let refreshed = cache.appDelegate.feedDetailViewController?.refreshVisibleReadState(forStoryHash: hash)
+            ?? cache.refreshReadState(forStoryHash: hash)
+        if !refreshed {
+            cache.appDelegate.feedDetailViewController?.reload()
+        }
     }
 
     private func toggleSavedState() {
@@ -550,7 +606,7 @@ struct CardView: View {
         Image(uiImage: image)
             .resizable()
             .scaledToFill()
-            .frame(height: cache.settings.gridHeight / 3)
+            .frame(height: (cache.settings.gridHeight ?? 300) / 3)
             .cornerRadius(10, corners: .topRight)
             .padding(0)
             .padding(.leading, 8)
@@ -570,7 +626,6 @@ struct CardView: View {
                     .padding(.vertical, 14)
                     .padding(.leading, isLeft ? 14 : 0)
                     .padding(.trailing, isLeft ? 0 : 14)
-                    .opacity(story.isRead ? 0.34 : 1)
             } else {
                 Image(uiImage: image)
                     .resizable()
@@ -579,7 +634,6 @@ struct CardView: View {
                     .frame(maxHeight: .infinity)
                     .clipped()
                     .padding(.leading, isLeft ? 2 : 0)
-                    .opacity(story.isRead ? 0.34 : 1)
             }
         } else if cache.settings.preview.isSmall {
             Image(uiImage: image)
@@ -619,33 +673,132 @@ struct CardView: View {
     }
 }
 
+// FeedDetailCardView.swift renders a zero-height-overhead collapse chevron overlay on the selected
+// List row while its inline StoryPagesView is expanded underneath.
+private struct InlineListCollapseChevron: View {
+    @ObservedObject var cache: StoryCache
+
+    var body: some View {
+        let isHidden = cache.inlineStoryPhase == .collapsing || cache.inlineStoryPhase == .collapsed
+        Image(systemName: "chevron.up")
+            .font(.system(size: 10, weight: .semibold))
+            .foregroundColor(Color.themed([0x5A5A5A, 0x5C4F3E, 0xC8C8C8, 0xB8B8B8]))
+            .frame(width: 20, height: 18)
+            .background(
+                Capsule()
+                    .fill(Color.themed([0xF5F5F3, 0xEFE1CE, 0x3C4146, 0x1E1E1E]).opacity(0.84))
+            )
+            .overlay(
+                Capsule()
+                    .stroke(Color.themed([0x000000, 0x4A3A28, 0xFFFFFF, 0xFFFFFF]).opacity(0.10), lineWidth: 0.5)
+            )
+            .padding(.top, 5)
+            .padding(.trailing, 8)
+            .opacity(isHidden ? 0 : 1)
+            .animation(.easeInOut(duration: 0.14), value: cache.inlineStoryPhase)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
+// FeedDetailCardView.swift keeps the SwiftUI gestures and inline reader around the same
+// measured, themed title row as Split. The cell itself doesn't handle taps or swipes.
+struct ListStoryRow: View {
+    @ObservedObject var story: Story
+    let image: UIImage?
+    let width: CGFloat?
+    var suppressesSelectionHighlight: Bool = false
+    @ObservedObject private var appearance = StoryTitleAppearanceObserver.shared
+
+    static func makeConfiguration(
+        story: Story,
+        image: UIImage?,
+        appearance: StoryTitleAppearanceObserver,
+        suppressesSelectionHighlight: Bool = false
+    ) -> StoryTitleRowConfiguration {
+        let feed = story.feed
+        return StoryTitleRowConfiguration(
+            storyID: story.hash,
+            title: story.title,
+            excerpt: story.longContent,
+            authors: story.author,
+            timestamp: story.timestamp,
+            tags: story.dictionary["story_tags"] as? [String] ?? [],
+            siteTitle: feed?.name ?? "",
+            rawFeedDict: feed?.dictionary as? [String: Any] ?? [:],
+            storyIndex: story.index + 1,
+            textSizeOverride: nil,
+            expectsImage: image != nil,
+            storyImage: image,
+            siteFavicon: feed?.image,
+            isSelected: suppressesSelectionHighlight ? false : story.isSelected,
+            isLast: false,
+            minHeight: 36,
+            appearanceRevision: appearance.revision,
+            layoutCache: appearance.layoutCache,
+            isRiver: feed?.isRiverOrSocial ?? false,
+            isRead: story.isRead,
+            isReadAvailable: story.isReadAvailable,
+            isSaved: story.isSaved,
+            isShared: story.isShared,
+            score: Int32(story.score),
+            rowBackgroundColor: nil
+        )
+    }
+
+    var body: some View {
+        let configuration = Self.makeConfiguration(
+            story: story,
+            image: image,
+            appearance: appearance,
+            suppressesSelectionHighlight: suppressesSelectionHighlight
+        )
+        let label = [
+            configuration.isRiver && ReaderAppearance.isLinearOn("st_site") ? configuration.siteTitle : "",
+            story.title,
+            ReaderAppearance.isLinearOn("st_author") ? story.author : "",
+            ReaderAppearance.isLinearOn("st_time") ? story.dateString : "",
+            configuration.effectivePreview
+        ].filter { !$0.isEmpty }
+        StoryTitleRow(configuration: configuration, width: width)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(label.joined(separator: ", "))
+    }
+}
+
 struct CardContentView: View {
     let cache: StoryCache
 
     @ObservedObject var story: Story
-
+    @ScaledMetric(relativeTo: .caption) private var captionScale: CGFloat = 1
 
     var body: some View {
         VStack(alignment: .leading) {
-            if let feed = story.feed, feed.isRiverOrSocial, let feedImage = feed.image {
-                HStack {
-                    Image(uiImage: feedImage)
-                        .resizable()
-                        .frame(width: 16, height: 16)
-                        .padding(.leading, cache.settings.spacing == .compact ? 20 : 24)
-                    
-                    Text(feed.name)
-                        .font(font(named: "WhitneySSm-Medium", size: 12))
-                        .lineLimit(1)
-                        .foregroundColor(feedColor)
+            if let feed = story.feed {
+                let showIcon = ReaderAppearance.isLinearOn("st_siteicon") && feed.image != nil
+                let showSite = feed.isRiverOrSocial && ReaderAppearance.isLinearOn("st_site") && !feed.name.isEmpty
+                if showIcon || showSite {
+                    HStack {
+                        if showIcon, let feedImage = feed.image {
+                            Image(uiImage: feedImage)
+                                .resizable()
+                                .frame(width: 16, height: 16)
+                        }
+                        if showSite {
+                            Text(feed.name)
+                                .font(font(named: bylineFontName, size: 12))
+                                .lineLimit(1)
+                                .foregroundColor(feedColor)
+                        }
+                    }
+                    .padding(.leading, cache.settings.spacing == .compact ? 20 : 24)
                 }
             }
             
             HStack(alignment: .top) {
-                if let unreadImage {
+                if let unreadImage, ReaderAppearance.isLinearOn("st_dot") {
                     Image(uiImage: unreadImage)
                         .resizable()
-                        .opacity(story.isRead ? 0.15 : 1)
                         .frame(width: 10, height: 10)
                         .padding(.top, 4)
                         .padding(.leading, 5)
@@ -656,7 +809,6 @@ struct CardContentView: View {
                         if story.isSaved, let image = UIImage(named: "saved-stories") {
                             Image(uiImage: image)
                                 .resizable()
-                                .opacity(story.isRead ? 0.15 : 1)
                                 .frame(width: 16, height: 16)
                                 .padding(.top, 3)
                         }
@@ -664,13 +816,14 @@ struct CardContentView: View {
                         if story.isShared, let image = UIImage(named: "share") {
                             Image(uiImage: image)
                                 .resizable()
-                                .opacity(story.isRead ? 0.15 : 1)
                                 .frame(width: 16, height: 16)
                                 .padding(.top, 3)
                         }
                         
                         Text(story.title)
-                            .font(font(named: "WhitneySSm-Medium", size: 16).bold())
+                            // FeedDetailCardView.swift: cards take the title weight and size chosen for story
+                            // titles (ReaderAppearance.swift), as the list rows in FeedDetailTableCell.m do.
+                            .font(font(ReaderAppearance.titleFont(size: 16, read: story.isRead)))
                             .foregroundColor(titleColor)
                             .lineLimit(titleLimit)
                             .truncationMode(.tail)
@@ -679,7 +832,7 @@ struct CardContentView: View {
                             Spacer()
                             
                             story.dateAndAuthorText
-                                .font(font(named: "WhitneySSm-Medium", size: 12))
+                                .font(font(named: bylineFontName, size: 12))
                                 .foregroundColor(dateAndAuthorColor)
                                 .padding([.top, .leading, .trailing], 5)
                         }
@@ -688,7 +841,9 @@ struct CardContentView: View {
                     
                     if cache.isGrid || cache.settings.content != .title {
                         Text(content)
-                            .font(font(named: "WhitneySSm-Book", size: 14))
+                            // FeedDetailCardView.swift: the preview's own size and weight (ReaderAppearance.swift).
+                            // Gazette's serif carries to the cards (StoryRowLayout.swift).
+                            .font(font(ReaderAppearance.previewFont(size: 14)))
                             .foregroundColor(contentColor)
                             .lineLimit(contentLimit)
                             .truncationMode(.tail)
@@ -700,7 +855,7 @@ struct CardContentView: View {
                         Spacer()
                         
                         story.dateAndAuthorText
-                            .font(font(named: "WhitneySSm-Medium", size: 12))
+                            .font(font(named: bylineFontName, size: 12))
                             .foregroundColor(dateAndAuthorColor)
                             .padding(.top, 5)
                     }
@@ -724,6 +879,13 @@ struct CardContentView: View {
         }
     }
     
+    // Keep the descriptor chosen by ReaderAppearance.swift. Gazette's system serif cannot be
+    // reconstructed by passing its private font name to Font.custom.
+    private func font(_ base: UIFont) -> Font {
+        let size = (base.pointSize + cache.settings.fontSize.offset) * captionScale
+        return Font(base.withSize(size))
+    }
+
     func font(named: String, size: CGFloat) -> Font {
         return Font.custom(named, size: size + cache.settings.fontSize.offset, relativeTo: .caption)
     }
@@ -765,33 +927,46 @@ struct CardContentView: View {
     }
     
     var feedColor: Color {
-        return contentColor
+        return bylineColor
     }
     
     var titleColor: Color {
         if story.isSelected {
             return Color.themed([0x686868, 0xA0A0A0])
-        } else if story.isRead {
-            return Color.themed([0x585858, 0x585858, 0x989898, 0x888888])
         } else {
-            return Color.themed([0x111111, 0x333333, 0xD0D0D0, 0xCCCCCC])
+            // FeedDetailCardView.swift: card titles take the Story titles color (ReaderAppearance.swift),
+            // and read dimming fades the whole card uniformly via ReaderAppearance.readOpacity.
+            return Color(ReaderAppearance.storyColor("st_color", read: false))
         }
     }
     
-    var contentColor: Color {
-        if story.isSelected, story.isRead {
-            return Color.themed([0xB8B8B8, 0xB8B8B8, 0xA0A0A0, 0x707070])
-        } else if story.isSelected {
+    /// FeedDetailCardView.swift: the card's site name and its date and author. They keep the colors they have
+    /// always had, whatever color the preview is given.
+    var bylineColor: Color {
+        if story.isSelected {
             return Color.themed([0x888785, 0x686868, 0xA9A9A9, 0x989898])
-        } else if story.isRead {
-            return Color.themed([0xB8B8B8, 0xB8B8B8, 0xA0A0A0, 0x707070])
         } else {
             return Color.themed([0x404040, 0x404040, 0xC0C0C0, 0xB0B0B0])
         }
     }
+
+    var contentColor: Color {
+        if story.isSelected {
+            return Color.themed([0x888785, 0x686868, 0xA9A9A9, 0x989898])
+        } else {
+            // FeedDetailCardView.swift: card previews take the Story titles preview color.
+            return Color(ReaderAppearance.storyColor("st_pcolor", read: false))
+        }
+    }
     
+    /// FeedDetailCardView.swift: a card keeps its own shape under every row layout and takes only the layout's
+    /// type (StoryRowLayout.swift): Terminal's fixed width byline here, Gazette's serif in the title and preview.
+    var bylineFontName: String {
+        StoryRowLayout.usesMonoByline ? "Menlo-Regular" : "WhitneySSm-Medium"
+    }
+
     var dateAndAuthorColor: Color {
-        return contentColor
+        return bylineColor
     }
 }
 
@@ -823,11 +998,7 @@ struct CardFeedBarView: View {
         guard let feed = story.feed, let left = feed.colorBarLeft, let right = feed.colorBarRight else {
             return nil
         }
-        
-        if story.isRead {
-            return (left: left.withAlphaComponent(0.4), right: right.withAlphaComponent(0.4))
-        } else {
-            return (left: left, right: right)
-        }
+
+        return (left: left, right: right)
     }
 }

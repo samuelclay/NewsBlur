@@ -60,6 +60,7 @@ from apps.profile.forms import (
 from apps.profile.keyboard_shortcuts import normalize_keyboard_shortcuts, normalize_preset
 from apps.profile.models import (
     GooglePlayIds,
+    MDeletedUser,
     MGiftCode,
     MRedeemedCode,
     MReferral,
@@ -74,7 +75,7 @@ from apps.reader.forms import LoginForm, SignupForm
 from apps.reader.models import RUserStory, UserSubscription, UserSubscriptionFolders
 from apps.relevance import forgetting
 from apps.relevance.signals import note_saves_and_shares
-from apps.rss_feeds.models import MStarredStoryCounts
+from apps.rss_feeds.models import MStarredStory, MStarredStoryCounts
 from apps.social.models import MActivity, MSharedStory, MSocialProfile, MSocialServices, MSocialSubscription
 from apps.team import sso_policy, sso_recovery
 from apps.team.client_billing import next_invoice_terms
@@ -385,6 +386,29 @@ def relevance_collapsed_setting(value):
     return ",".join(tier for tier in RELEVANCE_TIERS if tier in parts)
 
 
+# apps/profile/views.py: per-feed/folder style + variant override keys stored inside Profile.view_settings.
+STYLE_VIEW_SETTING_FIELDS = (
+    ("feed_style_split_setting", "sp"),
+    ("feed_style_split_variant_setting", "spv"),
+    ("feed_style_titles_setting", "st"),
+    ("feed_style_titles_variant_setting", "stv"),
+    ("feed_style_magazine_setting", "sm"),
+    ("feed_style_magazine_variant_setting", "smv"),
+    ("feed_style_grid_setting", "sg"),
+    ("feed_style_grid_variant_setting", "sgv"),
+    ("feed_style_detail_setting", "sd"),
+    ("feed_style_detail_variant_setting", "sdv"),
+)
+
+STYLE_VIEW_SETTING_AREAS = {
+    "style_split": ("sp", "spv"),
+    "style_titles": ("st", "stv"),
+    "style_magazine": ("sm", "smv"),
+    "style_grid": ("sg", "sgv"),
+    "style_detail": ("sd", "sdv"),
+}
+
+
 @ajax_login_required
 @require_POST
 @json.json_view
@@ -406,7 +430,7 @@ def set_view_setting(request):
                 code=-1,
                 message=gettext("Choose which relevance groups to collapse, from 2 to -2, or none."),
             )
-    view_settings = json.decode(request.user.profile.view_settings)
+    view_settings = json.decode(request.user.profile.view_settings or "{}")
     # views.py: a team site's or team folder's setting is the team's, kept for the team and changed by anyone who sees
     # it (apps/team/view_settings.py), so only the kinds of setting asked for are set on it.
     team_views = team_view_settings(request.user)
@@ -427,6 +451,10 @@ def set_view_setting(request):
         setting["l"] = feed_layout_setting
     if feed_stories_discover_setting:
         setting["s"] = feed_stories_discover_setting
+    for post_key, short_key in STYLE_VIEW_SETTING_FIELDS:
+        val = request.POST.get(post_key)
+        if val:
+            setting[short_key] = val
 
     if team_key:
         # views.py: which relevance groups a person keeps collapsed is theirs, on a team site or team folder too, so
@@ -462,11 +490,22 @@ def set_view_setting(request):
 def clear_view_setting(request):
     code = 1
     view_setting_type = request.POST.get("view_setting_type")
-    view_settings = json.decode(request.user.profile.view_settings)
+    target_feed_id = request.POST.get("feed_id")
+    view_settings = json.decode(request.user.profile.view_settings or "{}")
     new_view_settings = {}
     removed = 0
     for feed_id, view_setting in list(view_settings.items()):
+        if isinstance(view_setting, str):
+            view_setting = {"v": view_setting}
+        if target_feed_id and feed_id != target_feed_id:
+            new_view_settings[feed_id] = view_setting
+            continue
         if view_setting_type == "layout" and "l" in view_setting:
+            del view_setting["l"]
+            removed += 1
+        elif view_setting_type == "layout_feed" and target_feed_id and "l" in view_setting:
+            # views.py: mobile/web clients send layout_feed when clearing one feed/folder so older
+            # production servers that ignore feed_id treat it as a no-op instead of clearing all feeds.
             del view_setting["l"]
             removed += 1
         if view_setting_type == "view" and "v" in view_setting:
@@ -478,16 +517,32 @@ def clear_view_setting(request):
         if view_setting_type == "order" and "r" in view_setting:
             del view_setting["r"]
             removed += 1
+        if view_setting_type in STYLE_VIEW_SETTING_AREAS:
+            area_keys = STYLE_VIEW_SETTING_AREAS[view_setting_type]
+            if any(k in view_setting for k in area_keys):
+                for k in area_keys:
+                    view_setting.pop(k, None)
+                removed += 1
+        elif view_setting_type == "style":
+            for area_keys in STYLE_VIEW_SETTING_AREAS.values():
+                if any(k in view_setting for k in area_keys):
+                    for k in area_keys:
+                        view_setting.pop(k, None)
+                    removed += 1
         new_view_settings[feed_id] = view_setting
 
     request.user.profile.view_settings = json.encode(new_view_settings)
     request.user.profile.save()
 
-    logging.user(request, "~FMClearing view settings: %s (found %s)" % (view_setting_type, removed))
+    logging.user(
+        request,
+        "~FMClearing view settings: %s%s (found %s)"
+        % (view_setting_type, f" for {target_feed_id}" if target_feed_id else "", removed),
+    )
     # views.py: only the person's own are cleared; the team's for its sites and folders stay
     # (apps/team/view_settings.py).
     response = dict(
-        code=code, view_settings=team_view_settings(request.user).merged(view_settings), removed=removed
+        code=code, view_settings=team_view_settings(request.user).merged(new_view_settings), removed=removed
     )
     return response
 
@@ -497,7 +552,7 @@ def clear_view_setting(request):
 def get_view_setting(request):
     code = 1
     feed_id = request.POST["feed_id"]
-    view_settings = json.decode(request.user.profile.view_settings)
+    view_settings = json.decode(request.user.profile.view_settings or "{}")
     # views.py: a team site's or team folder's is the team's over the person's own (apps/team/view_settings.py).
     view_settings = team_view_settings(request.user).merged(view_settings)
 
@@ -783,7 +838,9 @@ def google_play_order_accounts(order_id):
     if not order_id:
         return []
     purchase_order_id = order_id.split("..")[0]
-    payments = PaymentHistory.objects.filter(payment_provider__startswith="android-").filter(
+    payments = PaymentHistory.objects.filter(
+        payment_provider__startswith="android-", user__isnull=False
+    ).filter(
         Q(payment_identifier=order_id)
         | Q(payment_identifier=purchase_order_id)
         | Q(payment_identifier__startswith=purchase_order_id + "..")
@@ -797,7 +854,7 @@ def find_google_play_user_by_order(order_id):
     user_ids = google_play_order_accounts(order_id)
     if len(user_ids) != 1:
         return None
-    return User.objects.get(pk=user_ids[0])
+    return User.objects.filter(pk=user_ids[0]).first()
 
 
 def get_google_play_subscription(purchase_token):
@@ -2130,6 +2187,14 @@ def invoice(request, payment_id):
         if payment.user_id != request.user.pk and not team:
             raise Http404
 
+    # A payment outlives its account (apps/profile/models.py), whose name and email are then in MDeletedUser.
+    if payment.user:
+        payer = payment.user
+        invoice_text = json.decode(payment.user.profile.preferences).get("invoice_text", "")
+    else:
+        payer = MDeletedUser.objects.filter(user_id=payment.deleted_user_id).first()
+        invoice_text = ""
+
     invoice_number = f"NB-{payment.id:08d}"
 
     # Calculate coverage period (1 year from payment date)
@@ -2176,8 +2241,8 @@ def invoice(request, payment_id):
         {
             "payment": payment,
             "invoice_number": invoice_number,
-            "invoice_text": json.decode(payment.user.profile.preferences).get("invoice_text", ""),
-            "user": payment.user,
+            "invoice_text": invoice_text,
+            "user": payer,
             "coverage_start": coverage_start,
             "coverage_end": coverage_end,
             "plan_name": plan_name,

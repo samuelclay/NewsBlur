@@ -27,11 +27,21 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, NEWSBLUR.SettingsDialog, {
                 self.switch_tab(self.options.tab);
             }
             this.resize_modal();
+            if (self.options.tab) {
+                self.switch_tab(self.options.tab);
+            }
             if (self.options.scroll_to === 'briefing') {
                 _.defer(function () {
                     var $target = self.$modal.find('.NB-preference-briefing-enabled');
                     if ($target.length) {
                         $target[0].scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }
+                });
+            } else if (self.options.scroll_to === 'layout') {
+                _.defer(function () {
+                    var $target = self.$modal.find('.NB-preference-layout');
+                    if ($target.length) {
+                        $target[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
                     }
                 });
             }
@@ -165,6 +175,8 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, NEWSBLUR.SettingsDialog, {
     },
 
     make_feeds_tab: function () {
+        // rtl_css.py mirrors the saved thumbnail side. The pictures and captions use physical sides.
+        var rtl = NEWSBLUR.utils.is_rtl();
         return this.make_tab('feeds', [
             this.make_group(gettext('Sidebar'), [
                 this.make_row('NB-preference-feedorder', gettext('Site order'), null, this.make_cards('feed_order', [
@@ -235,10 +247,10 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, NEWSBLUR.SettingsDialog, {
                     { value: 0, caption: gettext('Title only'), art: 'preview-off', tip: gettext('Don\'t show a preview, only show the story title') }
                 ])),
                 this.make_row('NB-preference-showimagepreview', gettext('Image preview'), null, this.make_cards('image_preview', [
-                    { value: 'small-left', caption: gettext('Small, left'), art: 'image-small-left', tip: gettext('Small image thumbnail on the left') },
-                    { value: 'small-right', caption: gettext('Small, right'), art: 'image-small-right', tip: gettext('Small image thumbnail on the right') },
-                    { value: 'large-left', caption: gettext('Large, left'), art: 'image-large-left', tip: gettext('Large image thumbnail on the left') },
-                    { value: 'large-right', caption: gettext('Large, right'), art: 'image-large-right', tip: gettext('Large image thumbnail on the right') },
+                    { value: rtl ? 'small-right' : 'small-left', caption: gettext('Small, left'), art: 'image-small-left', tip: gettext('Small image thumbnail on the left') },
+                    { value: rtl ? 'small-left' : 'small-right', caption: gettext('Small, right'), art: 'image-small-right', tip: gettext('Small image thumbnail on the right') },
+                    { value: rtl ? 'large-right' : 'large-left', caption: gettext('Large, left'), art: 'image-large-left', tip: gettext('Large image thumbnail on the left') },
+                    { value: rtl ? 'large-left' : 'large-right', caption: gettext('Large, right'), art: 'image-large-right', tip: gettext('Large image thumbnail on the right') },
                     { value: 'none', caption: gettext('None'), art: 'image-none', tip: gettext('Don\'t show a thumbnail') }
                 ])),
                 this.make_row('NB-preference-realtimenewstories', gettext('New stories'), gettext('Show new stories as they arrive'), this.make_cards('realtime_new_stories', [
@@ -1266,6 +1278,13 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, NEWSBLUR.SettingsDialog, {
         $('.NB-preference-error', this.$modal).text('');
         this.set_status('saving');
         this.saving = true;
+
+        // reader_preferences.js: story titles follow the feed list's font, size and spacing until
+        // they have their own (views/appearance_popover.js pin_inherited), so a change made here
+        // to the feed list's leaves the story titles as they were.
+        _.each(['feed_size', 'density', 'feed_font'], function (pref) {
+            if (pref in changed) NEWSBLUR.Appearance.pin_inherited(pref);
+        });
 
         this.model.save_preferences(changed, function (data) {
             self.saving = false;

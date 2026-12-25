@@ -222,6 +222,11 @@ final class Test_Localization: XCTestCase {
         // LocalizationTests.swift catches UnreadCountView.m drawing an Arabic feed list's counts on the right.
         let counts = UnreadCountView(frame: CGRect(x: 0, y: 0, width: 300, height: 40))
         counts.appDelegate = NewsBlurAppDelegate.shared
+        // The pill this samples is the square count style; a simulator left on another style (ReaderAppearance.swift)
+        // draws no pill to find.
+        let previousStyle = UserDefaults.standard.object(forKey: "fl_counts")
+        UserDefaults.standard.set("square", forKey: "fl_counts")
+        defer { UserDefaults.standard.set(previousStyle, forKey: "fl_counts") }
         func render(rightToLeft: Bool) -> UIImage {
             let format = UIGraphicsImageRendererFormat()
             format.scale = 1
@@ -277,6 +282,21 @@ final class Test_Localization: XCTestCase {
         XCTAssertTrue(english.contains("\"><p>English body</p>"))
         XCTAssertFalse(english.contains("<html dir"))
         XCTAssertFalse(english.contains(" dir=\"auto\">"), "Left-to-right markup must not gain direction attributes")
+
+        // LocalizationTests.swift: an RTL feed title or tag in an English UI stays bidi-isolated via <bdi>
+        // so trailing punctuation keeps its RTL order without adding dir="auto" to LTR markup.
+        let rtlHeader = StoryHeaderLayout(
+            story: ["story_timestamp": 1_700_000_000, "story_tags": ["חדשות!"]],
+            feed: ["feed_title": "أخبار اليوم!", "feed_link": "https://example.com"],
+            favicon: nil,
+            longDate: "November 14, 2023",
+            river: true
+        )
+        XCTAssertTrue(rtlHeader.band.contains("<bdi>أخبار اليوم!</bdi>"))
+        XCTAssertTrue(rtlHeader.preface.contains("<bdi>أخبار اليوم!</bdi>"))
+        XCTAssertTrue(rtlHeader.preface.contains("<bdi>חדשות!</bdi>"))
+        XCTAssertFalse(rtlHeader.preface.contains(" dir=\"auto\">"))
+        XCTAssertFalse(rtlHeader.band.contains(" dir=\"auto\">"))
     }
 
     func test_searchIconStaysOnTheLeadingEdgeWhenTheLanguageChanges() throws {

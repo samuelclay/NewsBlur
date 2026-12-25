@@ -5,6 +5,7 @@ description: "NewsBlur 15 for Android brings smoother scrolling, floating contro
 tags: ["android"]
 image: /assets/android-15-story-list.png
 mobile_release: true
+feature_pages: [android]
 ---
 
 I spent a lot of this release optimizing speed in the Android app. I measured scrolling across the feed list, the story list, and long articles, then fixed whatever the numbers pointed at. Then I kept going.

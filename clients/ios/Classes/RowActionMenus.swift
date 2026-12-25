@@ -51,7 +51,10 @@ import UIKit
         switch UserDefaults.standard.string(forKey: "long_press_story_title") {
         case "mark_unread":
             controller.storiesCollection.toggleStoryUnread(story.dictionary)
-            controller.reload()
+            let hash = story.hash.isEmpty ? story.id : story.hash
+            if !controller.refreshVisibleReadState(forStoryHash: hash) {
+                controller.reload()
+            }
         case "save_story":
             controller.storiesCollection.toggleStorySaved(story.dictionary)
             controller.reload()
@@ -65,7 +68,12 @@ import UIKit
             app.activeStory = story.dictionary
             app.showMarkOlderNewerReadMenu(with: controller.storiesCollection, story: story.dictionary,
                                          sourceView: controller.view, sourceRect: controller.view.bounds,
-                                         extraItems: []) { _ in controller.reload() }
+                                         extraItems: []) { marked in
+                let hash = story.hash.isEmpty ? story.id : story.hash
+                if marked, !controller.refreshVisibleReadState(forStoryHash: hash) {
+                    controller.reload()
+                }
+            }
         default: break
         }
     }
@@ -88,7 +96,10 @@ import UIKit
         if !dashboard && !controller.isDashboard && story.isReadAvailable {
             reading.append(action("read", story.isRead ? NBLocalization.text("Mark as unread") : NBLocalization.text("Mark as read"), story.isRead ? "circle" : "checkmark.circle") {
                 collection.toggleStoryUnread(dictionary)
-                controller.reload()
+                let hash = story.hash.isEmpty ? story.id : story.hash
+                if !controller.refreshVisibleReadState(forStoryHash: hash) {
+                    controller.reload()
+                }
             })
             if !collection.isSavedView && !collection.isReadView && !collection.isSocialView && !collection.isDailyBriefing && !collection.isTrending && !collection.isInfrequent {
                 reading += [
@@ -131,12 +142,9 @@ import UIKit
             // ShareViewController.m reads the active story and comment when the composer opens and submits.
             app.activeStory = dictionary
             let userID = app.dictSocialProfile?["user_id"].map { String(describing: $0) }
-            let comments = dictionary["friend_comments"] as? [[String: Any]] ?? []
-            app.activeComment = comments.first { comment in
-                guard let userID, let author = comment["user_id"] else { return false }
-                return String(describing: author) == userID
-            }
-            app.showShareView(app.activeComment == nil ? "share" : "edit-share", setUserId: nil,
+            app.activeComment = StoryShareQuoteHelper.currentUserShareComment(in: dictionary, userId: userID)
+            let isShared = story.isShared || StoryShareQuoteHelper.isStorySharedByCurrentUser(dictionary, userId: userID)
+            app.showShareView(isShared ? "edit-share" : "share", setUserId: nil,
                               setUsername: nil, setReplyId: nil)
         })
         var tools: [RowMenuAction] = []

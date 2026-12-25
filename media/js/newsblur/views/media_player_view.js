@@ -2252,7 +2252,7 @@ NEWSBLUR.Views.MediaPlayerView = Backbone.View.extend({
             NEWSBLUR.assets.remove_from_media_queue(item.story_hash, item.media_url, _.bind(function (response) {
                 this.queue = (response.playback_state && response.playback_state.queue) || [];
                 this.render_queue();
-                this.show_toast(gettext('Removed from Up Next'));
+                this.show_toast(gettext('Removed from Up Next'), { style: 'info' });
             }, this));
             return;
         }
@@ -2263,7 +2263,7 @@ NEWSBLUR.Views.MediaPlayerView = Backbone.View.extend({
             var position = _.indexOf(this.queue, this.listen_queue_item_for(item.story_hash)) + 1;
             this.show_toast(interpolate(gettext('Added to Up Next · %(position)s'), {
                 position: this.ordinal(position || this.queue.length)
-            }, true));
+            }, true), { style: 'success' });
         }, this));
     },
 
@@ -2278,7 +2278,17 @@ NEWSBLUR.Views.MediaPlayerView = Backbone.View.extend({
         return interpolate(pgettext('position in the Up Next queue', '#%(position)s'), { position: number }, true);
     },
 
-    show_toast: function (message) {
+    show_toast: function (message, options) {
+        options = options || {};
+        // media_player_view.js routes Listen Up Next confirmations into the unified 6F Top Band-Strip card.
+        if (NEWSBLUR.ReaderToast) {
+            NEWSBLUR.ReaderToast.show({
+                title: message,
+                style: options.style || 'success',
+                auto_dismiss_ms: 2000
+            });
+            return;
+        }
         var $toast = this.$('.NB-media-player-toast');
         if (!$toast.length) {
             $toast = $('<div class="NB-media-player-toast" role="status"></div>');

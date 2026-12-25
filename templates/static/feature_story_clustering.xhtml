@@ -1,132 +1,204 @@
-{% extends 'base.html' %}
+{% extends 'static/manual_base.xhtml' %}
 {% load i18n %}
-{% load utils_tags %}
-{% block bodyclass %}NB-static NB-static-features NB-static-feature-story-clustering{% endblock %}
-{% block title %}{% trans "Story Clustering - NewsBlur" %}{% endblock %}
-{% block nav_title %}{% trans "Story Clustering" %}{% endblock %}
-{% block head %}
-    <meta name="description" content="When multiple feeds cover the same story, NewsBlur groups them together so you only see it once. Choose Title only or Title + related semantic matching powered by Elasticsearch more_like_this.">
-    <meta property="og:title" content="Story Clustering - NewsBlur">
-    <meta property="og:description" content="Group duplicate stories across feeds automatically with Title only or Title + related semantic matching.">
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
-    <meta property="og:image" content="https://www.newsblur.com/media/img/features/clustering.png">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:site" content="@newsblur">
-    <meta name="twitter:title" content="Story Clustering - NewsBlur">
-    <meta name="twitter:description" content="Group duplicate stories across feeds automatically with Title only or Title + related semantic matching.">
-    <meta name="twitter:image" content="https://www.newsblur.com/media/img/features/clustering.png">
-    <script type="application/ld+json">
-    {
-        "@context": "https://schema.org",
-        "@type": "FAQPage",
-        "mainEntity": [
-            {
-                "@type": "Question",
-                "name": "What is the difference between \"Title only\" and \"Title + related\" modes?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "\"Title only\" normalizes headlines and groups exact and fuzzy title duplicates. \"Title + related\" adds semantic matching via Elasticsearch's more_like_this query to catch stories about the same event even when outlets write completely different headlines."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "Can I automatically mark duplicates as read?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Yes. Enable \"Mark all as read\" in the feed options popover under Story Clustering, or in Manage > Preferences > Stories. When you read the representative story, all other stories in the cluster are marked as read."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "Can I turn clustering off?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Yes. Toggle \"Keep stories separate\" in the feed options popover or in Preferences. Every story will appear individually as before."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "What plan do I need?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Free and Premium users see clustered stories on popular feeds. Premium Archive ($99/year) and Premium Pro ($29/month) unlock story clustering across all feeds, mode and preview style controls, and automatically marking duplicates as read."
-                }
-            }
-        ]
-    }
-    </script>
+{% load manual_tags %}
+{% comment %}feature_story_clustering.xhtml: the Story Clustering manual page. Its search title, description and questions are in apps/static/manual_copy.py.{% endcomment %}
+{% block manual_bodyclass %}NB-manual-feature-story-clustering{% endblock %}
+
+{% block manual_eyebrow %}
+<div class="NB-manual-eyebrow"><span>{% trans "Story Clustering" %}</span><span class="NB-manual-badge">{% trans "Archive & Pro" %}</span></div>
 {% endblock %}
 
-{% block content %}
+{% block manual_title %}{% trans "Group duplicate stories across your RSS feeds" %}{% endblock %}
 
-<div class="NB-feature-detail-container">
+{% block manual_lede %}{% blocktrans trimmed %}
+When several of your feeds publish the same story, NewsBlur shows it once and folds the other versions underneath, each still a click away.
+{% endblocktrans %}{% endblock %}
 
-    <div class="NB-feature-detail-hero">
-        <div class="NB-feature-section-badge NB-feature-badge-archive">{% trans "Archive" %}</div>
-        <h1 class="NB-feature-detail-title">{% trans "Story Clustering" %}</h1>
-        <p class="NB-feature-detail-subtitle">{% trans "When multiple feeds cover the same story, NewsBlur groups them together so you only see it once." %}</p>
-    </div>
+{% block manual_points %}
+<ul class="NB-manual-points">
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/stack-fill.svg)" aria-hidden="true"></span></span>
+        <b>{% trans "One story, once" %}</b>
+        <span>{% trans "The highest-scoring version leads and the rest fold under it." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/newspaper-clipping-fill.svg)" aria-hidden="true"></span></span>
+        <b>{% trans "Every source kept" %}</b>
+        <span>{% trans "See which sites ran it and switch to their version." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/arrows-merge-fill.svg)" aria-hidden="true"></span></span>
+        <b>{% trans "Catches rewritten headlines" %}</b>
+        <span>{% trans "Fuzzy title and related story matching catch the same event under new titles." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/checks-fill.svg)" aria-hidden="true"></span></span>
+        <b>{% trans "Read one, clear the rest" %}</b>
+        <span>{% trans "Optionally mark duplicates read when you read one." %}</span>
+    </li>
+</ul>
+{% endblock %}
 
-    <div class="NB-feature-detail-screenshots NB-feature-detail-screenshots-clustering">
-        <div class="NB-feature-detail-screenshots-left">
-            <div class="NB-feature-detail-screenshot">
-                <img src="{{ MEDIA_URL }}img/features/story-clustering-titles.png" alt="{% trans 'Story titles view showing clustered stories with sources listed underneath' %}">
-                <div class="NB-feature-detail-caption">{% trans "Clustered stories in the titles view" %}</div>
+{% block manual_body %}
+{% url "feature-daily-briefing" as briefing_url %}
+{% url "feature-discover" as discover_url %}
+<section class="NB-manual-section" id="how-it-works">
+    <h2>{% trans "How it works" %}</h2>
+    <div class="NB-manual-steps">
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">1</span>
+                <h3>{% trans "Duplicates fold under one story" %}</h3>
+                <p>{% blocktrans trimmed %}
+                In the story titles list, a story's other sources sit below it, each with its site icon, title and age. Click one to read that version.
+                {% endblocktrans %}</p>
             </div>
-            <div class="NB-feature-detail-screenshot">
-                <img src="{{ MEDIA_URL }}img/features/story-clustering-popover.png" alt="{% trans 'Feed options popover showing Story Clustering modes and controls' %}">
-                <div class="NB-feature-detail-caption">{% trans "Clustering controls in the feed options popover" %}</div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/story-clustering-titles.webp" width="868" height="610" alt="{% trans "A Slashdot story about Samsung ending Galaxy Z TriFold sales, with four other sites' versions of the same story listed underneath" %}">
             </div>
         </div>
-        <div class="NB-feature-detail-screenshot NB-feature-detail-screenshot-tall">
-            <img src="{{ MEDIA_URL }}img/features/story-clustering-detail.png" alt="{% trans 'Story detail view showing cluster cards for alternative sources' %}">
-            <div class="NB-feature-detail-caption">{% trans "Rich cards for alternative sources in the detail view" %}</div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">2</span>
+                <h3>{% trans "See who else published it" %}</h3>
+                <p>{% blocktrans trimmed %}
+                A clustered story ends with a card for every other site that published it: icon, title, text preview, image, author and date. Click one to jump to that version.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/story-clustering-sources.webp" width="1342" height="1170" loading="lazy" alt="{% trans "Also published by 10 sites, with cards for four other versions of a story about the AirPods Max 2, each with a title, author, preview, image and time" %}">
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">3</span>
+                <h3>{% trans "Choose how clusters look" %}</h3>
+                <p>{% blocktrans trimmed %}
+                In the feed options popover's Story clustering section, choose <b>Cluster related stories</b> or <b>Keep stories separate</b>, a <b>Single line</b> or <b>Expanded</b> preview, and whether reading one version marks the others read.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot NB-manual-step-compact">
+                <img src="{{ MEDIA_URL }}img/features/story-clustering-options.webp" width="644" height="500" loading="lazy" alt="{% trans "The Story clustering options with Cluster related stories, a Single line cluster preview and Keep others unread selected" %}">
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">4</span>
+                <h3>{% trans "Or change it in Preferences" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Clustering is on by default. In <b>Preferences</b>, pick <b>Disable story clustering</b> to turn it off, or tick <b>Mark duplicates as read</b>.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/story-clustering-preferences.webp" width="1356" height="566" loading="lazy" alt="{% trans "Story Clustering in Preferences, with Enable story clustering selected, a Mark duplicates as read checkbox, and Disable story clustering below" %}">
+            </div>
         </div>
     </div>
+</section>
 
-    <div class="NB-feature-detail-screenshots NB-feature-detail-screenshots-single">
-        <div class="NB-feature-detail-screenshot">
-            <img src="{{ MEDIA_URL }}img/features/story-clustering-preferences.png" alt="{% trans 'Story Clustering preferences showing Title only and Title + related modes' %}">
-            <div class="NB-feature-detail-caption">{% trans "Choose between Title only and Title + related modes in Preferences" %}</div>
+<section class="NB-manual-section" id="ideas">
+    <h2>{% trans "Ideas" %}</h2>
+    <ul class="NB-manual-ideas">
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/newspaper-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "Follow lots of news sites" %}</b>
+            <span>{% trans "A story breaking across twenty of your feeds is read once." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/scales-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "Compare the coverage" %}</b>
+            <span>{% trans "Jump to another outlet's version for a different take." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/checks-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "Clear a story everywhere" %}</b>
+            <span>{% trans "With Mark all as read on, reading one copy clears the rest." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/rows-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "A shorter river" %}</b>
+            <span>{% trans "Unread stories stop getting buried under the same headline." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/trend-up-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "See how big a story is" %}</b>
+            <span>{% trans "Its count of other sites shows how widely it's covered." %}</span>
+        </li>
+    </ul>
+    <p>{% blocktrans trimmed %}
+    <a href="{{ briefing_url }}">Daily Briefing</a>'s Widely covered section uses clustering for stories in 3 or more of your feeds. For other stories on a topic, see <a href="{{ discover_url }}">related stories in Discover</a>.
+    {% endblocktrans %}</p>
+</section>
+
+<section class="NB-manual-section" id="good-to-know">
+    <h2>{% trans "Good to know" %}</h2>
+    <div class="NB-manual-know">
+        <div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "How duplicates are found" %}</h3>
+                <div class="NB-manual-card">
+                    <table class="NB-manual-table">
+                        <thead><tr><th scope="col">{% trans "Matching" %}</th><th scope="col">{% trans "What it catches" %}</th></tr></thead>
+                        <tbody>
+                            <tr><th scope="row">{% trans "Title only" %}</th><td>{% trans "Titles that match once they're lowercased and stripped of punctuation, plus fuzzy matches on overlapping significant words" %}</td></tr>
+                            <tr><th scope="row">{% trans "Title + related" %}</th><td>{% trans "Also stories about the same event with completely different headlines, found by searching your feeds for similar stories" %}</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p>{% blocktrans trimmed %}
+                Fuzzy matching is why <i>Apple Announces New iPhone</i> and <i>Apple Reveals the New iPhone at WWDC</i> end up together. Title and related matches merge into one cluster.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
+        <div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "When it runs" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Clustering runs in the background whenever a feed updates and keeps results for 14 days, so clusters are ready when you load.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Nothing gets deleted" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Duplicates fold underneath rather than disappear, one click away, and <b>Keep stories separate</b> shows each story separately again.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Free and Premium" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Free and Premium show clusters on popular feeds with existing cluster data, mostly widely subscribed news. Premium Archive and Premium Pro cluster all your feeds and unlock the matching, preview and mark as read settings. Clustering is on the web.
+                {% endblocktrans %}</p>
+            </div>
         </div>
     </div>
+</section>
 
-    <div class="NB-feature-detail-how">
-        <h2>{% trans "How it works" %}</h2>
-        <ol class="NB-feature-detail-steps">
-            <li class="NB-feature-detail-step">{% trans "When a feed updates, NewsBlur checks for duplicate stories across your subscriptions" %}</li>
-            <li class="NB-feature-detail-step">{% blocktrans trimmed %}In "Title only" mode, normalized headline matching catches exact and fuzzy duplicates{% endblocktrans %}</li>
-            <li class="NB-feature-detail-step">{% blocktrans trimmed %}In "Title + related" mode, Elasticsearch's semantic <code>more_like_this</code> query also groups stories covering the same event with different headlines{% endblocktrans %}</li>
-            <li class="NB-feature-detail-step">{% trans "Duplicates fold underneath the highest-scoring version in your river view" %}</li>
-            <li class="NB-feature-detail-step">{% trans "Click any source to read that version instead, pick your preview style, or auto-mark duplicates read (Archive & Pro)" %}</li>
-        </ol>
-    </div>
+{% include "static/_manual_plans_head.xhtml" with highlight="archive" %}
+                <tr>
+                    <th scope="row">{% trans "Story Clustering" %}</th>
+                    <td>{% trans "On popular feeds" %}</td>
+                    <td>{% trans "On popular feeds" %}</td>
+                    <td>{% trans "Across all your feeds, with every setting" %}</td>
+                    <td>{% trans "Across all your feeds, with every setting" %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "Mark duplicates as read" %}</th>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+{% include "static/_manual_plans_foot.xhtml" with highlight="archive" %}
+{% endblock %}
 
-    <div class="NB-feature-detail-faq">
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% blocktrans trimmed %}What is the difference between "Title only" and "Title + related" modes?{% endblocktrans %}</h3>
-            <p class="NB-feature-detail-faq-a">{% blocktrans trimmed %}"Title only" normalizes headlines and groups exact and fuzzy title duplicates. "Title + related" adds semantic matching via Elasticsearch's <code>more_like_this</code> query to catch stories about the same event even when outlets write completely different headlines.{% endblocktrans %}</p>
-        </div>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Can I automatically mark duplicates as read?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% blocktrans trimmed %}Yes. Enable "Mark all as read" in the feed options popover under Story Clustering, or in Manage &gt; Preferences &gt; Stories. When you read the representative story, all other stories in the cluster are marked as read.{% endblocktrans %}</p>
-        </div>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Can I turn clustering off?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% blocktrans trimmed %}Yes. Toggle "Keep stories separate" in the feed options popover or in Preferences. Every story will appear individually as before.{% endblocktrans %}</p>
-        </div>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "What plan do I need?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Free and Premium users see clustered stories on popular feeds. Premium Archive ($99/year) and Premium Pro ($29/month) unlock story clustering across all feeds, mode and preview style controls, and automatically marking duplicates as read." %}</p>
-        </div>
-    </div>
-
-    {% include "static/_feature_crosslinks.xhtml" %}
-
-</div>
-
-{% endblock content %}
-{% block footer %}
-    {% render_footer "features" %}
-{% endblock footer %}
+{% block manual_related %}
+<section class="NB-manual-section" id="keep-reading">
+    <h2>{% trans "Keep reading" %}</h2>
+    <ul class="NB-manual-related">
+        <li><a href="https://blog.newsblur.com/2026/03/18/story-clustering/">{% trans "From the blog: Story clustering: automatically group duplicate stories across your feeds" %}</a></li>
+        <li><a href="{% url "feature-daily-briefing" %}">{% trans "A daily AI news briefing from your own RSS feeds" %}</a></li>
+        <li><a href="{% url "feature-intelligence-training" %}">{% trans "Filter your RSS feeds by keyword, author, tag or topic" %}</a></li>
+        <li><a href="{% url "feature-discover" %}">{% trans "Find RSS feeds by topic, or describe what you want to read" %}</a></li>
+    </ul>
+</section>
+{% endblock %}

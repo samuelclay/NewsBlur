@@ -114,6 +114,7 @@ import WebKit
     /// lock screen (NewsBlurAppDelegate.m).
     static func stopForAccountChange() {
         ListenPreferences.resetRotationWrites()
+        ListenPreferences.resetActionWrites()
         if ListenPlayer.shared.isActive {
             ListenPlayer.shared.stop(saving: false)
         }
@@ -142,6 +143,18 @@ import WebKit
     }
 
     /// FeedsObjCViewController.m hands over the profile from /reader/feeds, which is also when Up Next loads.
+    /// `requestSerial` is the number profileRequestStarted gave the /reader/feeds request this profile answers.
+    @objc(syncFromUserProfile:requestSerial:)
+    static func syncFromUserProfile(_ userProfile: [AnyHashable: Any]?, requestSerial: Int) {
+        ListenPreferences.syncFromUserProfile(userProfile, requestSerial: requestSerial)
+        ListenQueue.shared.refresh()
+    }
+
+    /// FeedsObjCViewController.m calls this as it sends /reader/feeds (ListenPreferences.swift).
+    static func profileRequestStarted() -> Int {
+        ListenPreferences.profileRequestStarted()
+    }
+
     static func syncFromUserProfile(_ userProfile: [AnyHashable: Any]?) {
         ListenPreferences.syncFromUserProfile(userProfile)
         ListenQueue.shared.refresh()
@@ -179,6 +192,7 @@ import WebKit
         for page in [pages.previousPage, pages.currentPage, pages.nextPage] {
             page?.refreshSideOptions()
         }
+        pages.duoPagedReaderViewController?.refreshSideOptionsAndRemeasure()
     }
 
     /// Switches the loaded pages showing this story to Text view, just for this story: the feed's own Story/Text
@@ -260,7 +274,7 @@ extension StoryDetailViewController {
                 webView.evaluateJavaScript("typeof newsblurListenPrepare === 'function' && newsblurListenPrepare(\(json))")
                 listenMappedManifestId = manifest.manifestId
             }
-            let isCurrentPage = appDelegate?.storyPagesViewController?.currentPage === self
+            let isCurrentPage = isCurrentVisibleStoryPage
             let indices = player.currentParagraphs.map(String.init).joined(separator: ",")
             webView.evaluateJavaScript("typeof newsblurListenHighlight === 'function' && newsblurListenHighlight([\(indices)], \(scroll && isCurrentPage && player.wantsToPlay))")
         } else if listenMappedManifestId != nil {

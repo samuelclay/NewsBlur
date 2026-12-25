@@ -52,7 +52,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext, gettext_lazy, ngettext
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import ensure_csrf_cookie
-from django.views.decorators.http import require_GET
+from django.views.decorators.http import require_GET, require_POST
 from mongoengine.queryset import NotUniqueError, OperationError
 from pymongo.errors import PyMongoError
 
@@ -82,6 +82,7 @@ from apps.analyzer.models import (
     sort_classifiers_by_feed,
 )
 from apps.notifications.devices import forget_at_sign_out
+from apps.notifications.models import MUserFeedNotification
 from apps.profile.models import MCustomStyling, MDashboardRiver, MGiftCode, MRedeemedCode, MReferral, Profile
 from apps.profile.session_index import sign_in
 from apps.reader.folders import (
@@ -167,6 +168,7 @@ from utils.folder_paths import (
 )
 from utils.ratelimit import ratelimit, ratelimit_by_url_user
 from utils.story_functions import (
+    extract_shared_quote,
     format_story_link_date__long,
     format_story_link_date__short,
     localized_date,
@@ -457,6 +459,16 @@ def welcome(request, **kwargs):
 
     logging.user(request, "~FBLoading welcome")
 
+    from apps.reader.welcome_content import (
+        build_bottom_catalog,
+        build_faq_catalog,
+        build_feature_catalog,
+        build_pricing_catalog,
+        build_style_catalog,
+        build_testimonial_catalog,
+    )
+    from apps.static import manual
+    from apps.static.acquisition import expected_signup_intent
     from apps.static.views import _team_pricing_context
 
     return {
@@ -467,6 +479,17 @@ def welcome(request, **kwargs):
         "social_profile": social_profile,
         "post_request": request.method == "POST",
         **_team_pricing_context(),
+        # views.py: a sign-up button on a public page (templates/static/manual_base.xhtml) arrives with
+        # ?intent=, so the form card opens on Sign Up for that visitor.
+        "signup_first": request.method == "GET" and "intent" in request.GET,
+        # views.py: the feature a sign-up from here will be taken to, named under the sign-up form.
+        "signup_intent_label": manual.intent_label(expected_signup_intent(request)),
+        "feature_catalog": build_feature_catalog(),
+        "style_catalog": build_style_catalog(),
+        "pricing_catalog": build_pricing_catalog(),
+        "testimonial_catalog": build_testimonial_catalog(),
+        "faq_catalog": build_faq_catalog(),
+        "bottom_catalog": build_bottom_catalog(statistics),
     }, "reader/welcome.xhtml"
 
 
@@ -1535,6 +1558,11 @@ def load_single_feed(request, feed_id):
     include_story_content = is_true(request.GET.get("include_story_content", True))
     include_hidden = is_true(request.GET.get("include_hidden", False))
     include_feeds = is_true(request.GET.get("include_feeds", False))
+    # apps/reader/views.py: background catch-up and dashboard calls pass dashboard=true so they
+    # don't inflate usersub.feed_opens, trigger unread recalcs, or skew page_load metrics.
+    on_dashboard = is_true(request.GET.get("dashboard", False)) or is_true(
+        request.GET.get("on_dashboard", False)
+    )
     message = None
     user_search = None
 
@@ -1753,12 +1781,15 @@ def load_single_feed(request, feed_id):
             shared_stories = (
                 MSharedStory.objects(user_id=user.pk, story_hash__in=shared_story_hashes)
                 .hint([("story_hash", 1)])
-                .only("story_hash", "shared_date", "comments")
+                .only("story_hash", "shared_date", "comments", "quote")
             )
         starred_stories = saved_stories(user).by_hash(starred_stories)
         shared_stories = dict(
             [
-                (story.story_hash, dict(shared_date=story.shared_date, comments=story.comments))
+                (
+                    story.story_hash,
+                    dict(shared_date=story.shared_date, comments=story.comments, quote=story.quote),
+                )
                 for story in shared_stories
             ]
         )
@@ -1830,6 +1861,10 @@ def load_single_feed(request, feed_id):
                 story["shared_comments"] = strip_tags_preserve_blockquote(
                     shared_stories[story["story_hash"]]["comments"]
                 )
+                story["shared_quote"] = extract_shared_quote(
+                    shared_stories[story["story_hash"]]["quote"],
+                    shared_stories[story["story_hash"]]["comments"],
+                )
         else:
             story["read_status"] = 1
 
@@ -1856,7 +1891,7 @@ def load_single_feed(request, feed_id):
         feeds = Feed.objects.filter(pk__in=set([story["story_feed_id"] for story in stories]))
         feeds = [f.canonical(include_favicon=False) for f in feeds]
 
-    if usersub:
+    if usersub and not on_dashboard:
         usersub.feed_opens += 1
         usersub.needs_unread_recalc = True
         try:
@@ -1932,10 +1967,11 @@ def load_single_feed(request, feed_id):
             f"story_meta_ms={int(phase_story_meta * 1000)}"
         )
 
-    MAnalyticsLoader.add(page_load=timediff)
-    if hasattr(request, "start_time"):
-        seconds = time.time() - request.start_time
-        RStats.add("page_load", duration=seconds)
+    if not on_dashboard:
+        MAnalyticsLoader.add(page_load=timediff)
+        if hasattr(request, "start_time"):
+            seconds = time.time() - request.start_time
+            RStats.add("page_load", duration=seconds)
 
     if not include_hidden:
         hidden_stories_removed = 0
@@ -2185,6 +2221,7 @@ def load_starred_stories(request):
                 query,
                 user.pk,
                 tag=tag,
+                highlights=bool(highlights),
                 offset=offset,
                 limit=limit,
                 order=order,
@@ -2300,11 +2337,14 @@ def load_starred_stories(request):
         shared_stories = (
             MSharedStory.objects(user_id=user.pk, story_hash__in=shared_story_hashes)
             .hint([("story_hash", 1)])
-            .only("story_hash", "shared_date", "comments")
+            .only("story_hash", "shared_date", "comments", "quote")
         )
     shared_stories = dict(
         [
-            (story.story_hash, dict(shared_date=story.shared_date, comments=story.comments))
+            (
+                story.story_hash,
+                dict(shared_date=story.shared_date, comments=story.comments, quote=story.quote),
+            )
             for story in shared_stories
         ]
     )
@@ -2346,6 +2386,10 @@ def load_starred_stories(request):
             story["shared"] = True
             story["shared_comments"] = strip_tags_preserve_blockquote(
                 shared_stories[story["story_hash"]]["comments"]
+            )
+            story["shared_quote"] = extract_shared_quote(
+                shared_stories[story["story_hash"]]["quote"],
+                shared_stories[story["story_hash"]]["comments"],
             )
 
     # Hide Text patterns (apps/analyzer/hidden_text.py).
@@ -2427,26 +2471,37 @@ def starred_stories_rss_feed_tag(request, user_id, secret_token, tag_slug):
             tag_counts = saves.feed_count(starred_counts, tag_slug)
             if tag_counts is None:
                 raise Http404
+    elif tag_slug == "_highlights":
+        tag_counts = MStarredStoryCounts.objects(user_id=user_id, is_highlights=True).first()
+        if not tag_counts:
+            raise Http404
     elif tag_slug:
-        try:
-            tag_counts = MStarredStoryCounts.objects.get(user_id=user_id, slug=tag_slug)
-        except MStarredStoryCounts.MultipleObjectsReturned:
-            tag_counts = MStarredStoryCounts.objects(user_id=user_id, slug=tag_slug).first()
-        except MStarredStoryCounts.DoesNotExist:
+        tag_counts = MStarredStoryCounts.objects(
+            user_id=user_id, slug=tag_slug, is_highlights__ne=True
+        ).first()
+        if not tag_counts and tag_slug == "highlights":
+            tag_counts = MStarredStoryCounts.objects(user_id=user_id, is_highlights=True).first()
+        if not tag_counts:
             raise Http404
     else:
         _, starred_count = MStarredStoryCounts.user_counts(user.pk, include_total=True)
 
     data = {}
-    if tag_slug:
+    if tag_slug and tag_counts.is_highlights:
+        data["title"] = "Saved Stories - Highlights"
+    elif tag_slug:
         data["title"] = "Saved Stories - %s" % tag_counts.tag
     else:
         data["title"] = "Saved Stories"
+    # apps/reader/views.py: web routes Highlights to /saved/-highlights independently of the _highlights RSS slug.
+    link_tag = "-highlights" if (tag_slug and tag_counts.is_highlights) else tag_slug
     data["link"] = "%s%s" % (
         settings.NEWSBLUR_URL,
-        reverse("saved-stories-tag", kwargs=dict(tag_name=tag_slug)),
+        reverse("saved-stories-tag", kwargs=dict(tag_name=link_tag)),
     )
-    if tag_slug:
+    if tag_slug and tag_counts.is_highlights:
+        data["description"] = "Stories highlighted by %s on NewsBlur." % (user.username)
+    elif tag_slug:
         data["description"] = 'Stories saved by %s on NewsBlur with the tag "%s".' % (
             user.username,
             tag_counts.tag,
@@ -2474,9 +2529,7 @@ def starred_stories_rss_feed_tag(request, user_id, secret_token, tag_slug):
         else:
             filters = {}
         starred_stories = saves.objects(distinct=True, **filters).order_by("-starred_date").limit(25)
-    elif not tag_slug or not tag_counts.tag:
-        starred_stories = MStarredStory.objects(user_id=user.pk).order_by("-starred_date").limit(25)
-    elif tag_counts.is_highlights:
+    elif tag_slug and tag_counts.is_highlights:
         starred_stories = (
             MStarredStory.objects(
                 user_id=user.pk, highlights__exists=True, __raw__={"$where": "this.highlights.length > 0"}
@@ -2484,6 +2537,8 @@ def starred_stories_rss_feed_tag(request, user_id, secret_token, tag_slug):
             .order_by("-starred_date")
             .limit(25)
         )
+    elif not tag_slug or not tag_counts.tag:
+        starred_stories = MStarredStory.objects(user_id=user.pk).order_by("-starred_date").limit(25)
     else:
         starred_stories = (
             MStarredStory.objects(user_id=user.pk, user_tags__contains=tag_counts.tag)
@@ -2510,7 +2565,9 @@ def starred_stories_rss_feed_tag(request, user_id, secret_token, tag_slug):
         "~FBGenerating ~SB%s~SN's saved story RSS feed (%s, %s stories): ~FM%s"
         % (
             user.username,
-            tag_counts.tag if tag_slug else "[All stories]",
+            "Highlights"
+            if tag_slug and tag_counts.is_highlights
+            else (tag_counts.tag if tag_slug else "[All stories]"),
             tag_counts.count if tag_slug else starred_count,
             request.META.get("HTTP_USER_AGENT", "")[:24],
         ),
@@ -2757,11 +2814,14 @@ def load_read_stories(request):
     shared_stories = (
         MSharedStory.objects(user_id=user.pk, story_hash__in=story_hashes)
         .hint([("story_hash", 1)])
-        .only("story_hash", "shared_date", "comments")
+        .only("story_hash", "shared_date", "comments", "quote")
     )
     shared_stories = dict(
         [
-            (story.story_hash, dict(shared_date=story.shared_date, comments=story.comments))
+            (
+                story.story_hash,
+                dict(shared_date=story.shared_date, comments=story.comments, quote=story.quote),
+            )
             for story in shared_stories
         ]
     )
@@ -2797,6 +2857,10 @@ def load_read_stories(request):
             story["shared"] = True
             story["shared_comments"] = strip_tags_preserve_blockquote(
                 shared_stories[story["story_hash"]]["comments"]
+            )
+            story["shared_quote"] = extract_shared_quote(
+                shared_stories[story["story_hash"]]["quote"],
+                shared_stories[story["story_hash"]]["comments"],
             )
 
     # Hide Text patterns (apps/analyzer/hidden_text.py).
@@ -6133,44 +6197,38 @@ def all_classifiers(request):
 
 
 @ajax_login_required
+@require_POST
 @json.json_view
 def save_feed_chooser(request):
     """
     Batch update feed mute status. Used by the feed chooser dialog.
 
-    WARNING: This endpoint can accidentally mute feeds if the client sends an
-    incomplete approved_feeds list. For individual feed mute/unmute operations,
-    use the safer /reader/set_feed_mute endpoint instead.
+    Muting every site requires mute_all=true and no approved feed IDs.
+    For individual changes use /reader/set_feed_mute instead.
     """
-    max_feed_limit = request.user.profile.max_feed_limit
-    is_premium = request.user.profile.is_premium
-    approve_all = request.POST.get("approve_all", "").lower() in ("true", "1", "yes")
-    approved_feeds = request.POST.getlist("approved_feeds") or request.POST.getlist("approved_feeds[]")
-    approved_feeds = [int(feed_id) for feed_id in approved_feeds if feed_id]
-    approved_feeds = approved_feeds[:max_feed_limit]
-    activated = 0
-    muted = 0
-    usersubs = UserSubscription.objects.filter(user=request.user)
-    total_subs = usersubs.count()
-    currently_active = usersubs.filter(active=True).count()
-
-    # Safety check: warn if this would mute many feeds unexpectedly
-    approved_set = set(approved_feeds)
-    if not approve_all and is_premium and total_subs > 10:
-        would_mute = currently_active - len(
-            approved_set & set(usersubs.filter(active=True).values_list("feed_id", flat=True))
-        )
-        if would_mute > 10 and len(approved_feeds) < total_subs * 0.5:
-            logging.user(
-                request,
-                "~BR~FW~SB[SAFETY WARNING]~SN Feed chooser would mute ~FC%s~SN feeds "
-                "(approved: ~FC%s~SN, total: ~FC%s~SN, currently active: ~FC%s~SN)"
-                % (would_mute, len(approved_feeds), total_subs, currently_active),
-            )
-
-    from django.db import transaction
-
     from utils.twitter_fetcher import is_x_user_address, user_can_use_x
+
+    approve_all = request.POST.get("approve_all", "").lower() in ("true", "1", "yes")
+    mute_all = request.POST.getlist("mute_all") == ["true"]
+    feed_ids = request.POST.getlist("approved_feeds") + request.POST.getlist("approved_feeds[]")
+    usersubs = UserSubscription.objects.filter(user=request.user)
+
+    def reject_selection(message=None):
+        response = {"code": -1, "activated": usersubs.filter(active=True).count(), "muted": 0}
+        if message:
+            response["message"] = message
+        return response
+
+    try:
+        approved_feeds = [int(feed_id) for feed_id in feed_ids if feed_id]
+    except ValueError:
+        return reject_selection()
+
+    # Older reader.js sent approved_feeds= automatically when a cached list had no active sites.
+    if mute_all and (approved_feeds or approve_all):
+        return reject_selection()
+    if not mute_all and (not approved_feeds or any(feed_id <= 0 for feed_id in approved_feeds)):
+        return reject_selection()
 
     with transaction.atomic():
         # views.py: a teammate's choice replaces all of their active sites, so it has to fit beside everyone
@@ -6180,6 +6238,7 @@ def save_feed_chooser(request):
         left_muted = []
         team_unmuted = []
         team_x_refusal = None
+        activated = 0
         if team_sites:
             accounts = site_accounts(request.user)
             active_by_feed = dict(usersubs.values_list("feed_id", "active"))
@@ -6226,19 +6285,21 @@ def save_feed_chooser(request):
             team_unmuted = [
                 muted_team_subs[feed_id] for feed_id in approved_feeds if feed_id in muted_team_subs
             ]
-            if team_unmuted:
-                unmute_team_sites(accounts, team_unmuted, request.user)
-                activated += len([sub for sub in team_unmuted if sub.user_id != request.user.pk])
+            approved_set = set(approved_feeds)
+        else:
+            approved_set = set(approved_feeds[: request.user.profile.max_feed_limit])
+
         team_unmuted_rows = {sub.pk for sub in team_unmuted}
-        approved_set = set(approved_feeds)
         # views.py: the sites of a team this person owns stay as they are after the team has lapsed too, once the team
         # is gone from team_sites (apps/team/sites.py owned_team_site).
         locked_subs = list(
-            UserSubscription.objects.select_related("feed")
-            .filter(user=request.user)
-            .annotate(owned_team_site=owned_team_site(request.user.pk))
+            usersubs.select_related("feed").annotate(owned_team_site=owned_team_site(request.user.pk))
+        )
+        x_allowed = bool(getattr(settings, "X_API_BEARER_TOKEN", None)) and user_can_use_x(
+            request.user, refresh_profile=True
         )
         to_activate = []
+        to_mute = []
         for sub in locked_subs:
             try:
                 is_x_user = is_x_user_address(sub.feed.feed_address)
@@ -6247,19 +6308,37 @@ def save_feed_chooser(request):
             if sub.feed_id in approved_set:
                 if sub.active or sub.pk in team_unmuted_rows:
                     activated += 1
-                else:
-                    to_activate.append((sub, is_x_user))
+                elif x_allowed or not is_x_user:
+                    to_activate.append(sub)
             elif sub.active and not sub.owned_team_site:
-                sub.active = False
-                sub.save()
-                muted += 1
+                to_mute.append(sub)
 
-        x_allowed = bool(getattr(settings, "X_API_BEARER_TOKEN", None)) and user_can_use_x(
-            request.user, refresh_profile=True
-        )
-        for sub, is_x_user in to_activate:
-            if is_x_user and not x_allowed:
-                continue
+        if team_unmuted:
+            activated += len([sub for sub in team_unmuted if sub.user_id != request.user.pk])
+
+        # apps/reader/views.py: stale IDs or unavailable X feeds can leave no eligible selection.
+        if not mute_all and not activated and not to_activate and not team_unmuted:
+            refusal = team_sites.refusal_message() if left_muted else team_x_refusal
+            return reject_selection(refusal)
+
+        if team_unmuted:
+            unmute_team_sites(accounts, team_unmuted, request.user)
+
+        total_subs = len(locked_subs)
+        muted = len(to_mute)
+        if not mute_all and not approve_all and request.user.profile.is_premium:
+            if muted > 10 and len(approved_set) < total_subs * 0.5:
+                logging.user(
+                    request,
+                    "~BR~FW~SB[SAFETY WARNING]~SN Feed chooser would mute ~FC%s~SN feeds "
+                    "(approved: ~FC%s~SN, total: ~FC%s~SN, currently active: ~FC%s~SN)"
+                    % (muted, len(approved_set), total_subs, activated + muted),
+                )
+
+        for sub in to_mute:
+            sub.active = False
+            sub.save()
+        for sub in to_activate:
             sub.active = True
             sub.mute_expires_at = None
             sub.save()
@@ -6458,7 +6537,9 @@ def _mark_story_as_starred(request):
     story_id = request.POST.get("story_id", None)
     user_tags = request.POST.getlist("user_tags") or request.POST.getlist("user_tags[]")
     user_notes = request.POST.get("user_notes", None)
-    highlights = request.POST.getlist("highlights") or request.POST.getlist("highlights[]") or []
+    highlights = [
+        h for h in (request.POST.getlist("highlights") or request.POST.getlist("highlights[]") or []) if h
+    ]
     # views.py: a save may name the highlights and tags it adds and removes in place of whole lists, so teammates
     # changing one save of the team's at the same moment keep each other's changes (apps/team/saves.py SaveChanges).
     # The changes are made to whichever save the story's is, the team's or the person's own.
@@ -6707,6 +6788,7 @@ def _mark_story_as_unstarred(request):
 
         logging.user(request, "~FCUnstarring: ~SB%s" % (starred_story.story_title[:50]))
         user_tags = starred_story.user_tags
+        had_highlights = bool(starred_story.highlights)
         feed_id = starred_story.story_feed_id
         MActivity.remove_starred_story(
             user_id=request.user.pk,
@@ -6720,6 +6802,8 @@ def _mark_story_as_unstarred(request):
             starred_story.delete()
 
         MStarredStoryCounts.adjust_count(request.user.pk, feed_id=feed_id, amount=-1)
+        if had_highlights:
+            MStarredStoryCounts.adjust_count(request.user.pk, highlights=True, amount=-1)
 
         for tag in user_tags:
             try:
@@ -7227,10 +7311,13 @@ def load_trending_stories(request):
         saves.attach_saved_by(stories, saves.saved_by(starred_stories.values()))
         shared_stories = dict(
             [
-                (story.story_hash, dict(shared_date=story.shared_date, comments=story.comments))
+                (
+                    story.story_hash,
+                    dict(shared_date=story.shared_date, comments=story.comments, quote=story.quote),
+                )
                 for story in MSharedStory.objects(user_id=user.pk, story_hash__in=story_hash_list)
                 .hint([("story_hash", 1)])
-                .only("story_hash", "shared_date", "comments")
+                .only("story_hash", "shared_date", "comments", "quote")
             ]
         )
 
@@ -7249,6 +7336,10 @@ def load_trending_stories(request):
             story["shared"] = True
             story["shared_comments"] = strip_tags_preserve_blockquote(
                 shared_stories[story["story_hash"]]["comments"]
+            )
+            story["shared_quote"] = extract_shared_quote(
+                shared_stories[story["story_hash"]]["quote"],
+                shared_stories[story["story_hash"]]["comments"],
             )
         story["intelligence"] = contexts.for_feed(story["story_feed_id"]).intelligence(
             story, prompt_score=prompt_data["scores"].get(story["story_hash"], 0)

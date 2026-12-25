@@ -3,6 +3,7 @@ layout: post
 title: "Daily Briefing: A personalized summary of your news, delivered on your schedule"
 description: "NewsBlur Daily Briefing turns your feeds into a personalized summary with customizable sections and keyword topics, delivered in your sidebar or by email."
 tags: ["web"]
+feature_pages: [daily-briefing]
 ---
 
 Every morning I open NewsBlur and scroll through hundreds of unread stories. Most days I can keep up. But some days I just want someone to tell me what matters. What's the big story across my feeds? What are the long reads I should save for later? What matches the topics I've trained as interesting?

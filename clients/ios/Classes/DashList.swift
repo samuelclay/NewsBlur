@@ -45,8 +45,10 @@ import Foundation
             
             if localRiverId.hasPrefix("feed:") {
                 feedId = localRiverId.deletingPrefix("feed:")
+            } else if isHighlightsRiverId(localRiverId) {
+                feedId = "saved-highlights"
             } else if localRiverId.hasPrefix("starred:") {
-                feedId = localRiverId.replacingOccurrences(of: "starred:", with: "saved:")
+                feedId = "saved:" + localRiverId.deletingPrefix("starred:")
             } else if appDelegate.isSocialFeed(localRiverId) || appDelegate.isSavedFeed(localRiverId) {
                 feedId = localRiverId
             } else {
@@ -69,7 +71,7 @@ import Foundation
                 folderId = "trending:good_reads"
             } else if localRiverId.hasPrefix("river:") {
                 folderId = localRiverId.deletingPrefix("river:")
-            } else if localRiverId.hasPrefix("starred:") {
+            } else if localRiverId == "starred-highlights" || localRiverId == "starred" || localRiverId.hasPrefix("starred:") {
                 folderId = "saved_stories"
             } else if let parentFolder = appDelegate.parentFolders(forFeed: feedId).first as? String {
                 folderId = parentFolder
@@ -125,15 +127,26 @@ import Foundation
     var baseName: String {
         if isFolder {
             return folder?.name ?? NBLocalization.text("Loading...")
+        } else if feedIdWithoutSearch == "saved-highlights" {
+            return NBLocalization.text("Highlights")
         } else {
             return feed?.name ?? NBLocalization.text("Loading...")
         }
     }
     
+    private func isHighlightsRiverId(_ id: String) -> Bool {
+        if id == "starred-highlights" {
+            return true
+        }
+        return id == "starred:highlights" && NewsBlurAppDelegate.shared?.dictSavedStoryTags?["saved:highlights"] == nil
+    }
+
     var name: String {
         if let searchQuery {
             // DashList.swift words the search and list names as complete translated phrases.
             return String(format: NBLocalization.text("\"%1$@\" in %2$@"), searchQuery, baseName)
+        } else if feedIdWithoutSearch == "saved-highlights" {
+            return String(format: NBLocalization.text("Saved Stories — %@"), NBLocalization.text("Highlights"))
         } else if let feedId, riverId.hasPrefix("starred:") {
             return String(format: NBLocalization.text("Saved Stories — %@"), feedId.deletingPrefix("saved:"))
         } else if baseName == "global" {
@@ -150,7 +163,9 @@ import Foundation
     }
     
     var image: UIImage? {
-        if riverId.hasPrefix("starred:") {
+        if feedIdWithoutSearch == "saved-highlights" {
+            return UIImage(named: "highlights")
+        } else if riverId.hasPrefix("starred:") {
             return UIImage(named: "tag")
         } else if riverId == "river:global" {
             return UIImage(named: "global-shares")
@@ -212,7 +227,7 @@ import Foundation
     }
     
     func load() {
-        if let feedId {
+        if let feedId = feedIdWithoutSearch ?? feedId {
             feeds = [Feed(id: feedId)]
         } else {
             folder = Folder(id: folderId)

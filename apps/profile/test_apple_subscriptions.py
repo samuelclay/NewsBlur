@@ -119,6 +119,27 @@ class Test_AppleSubscriptions(TestCase):
         self.assertEqual(self.user.payments.count(), 1)
         self.assertFalse(Profile.objects.get(user=self.user).is_premium)
 
+    def test_renewal_for_a_new_account_ignores_payments_kept_from_a_deleted_one(self):
+        """Payments outlive a deleted account (apps/profile/models.py). They aren't a competing owner of
+        the Apple subscription when its reader comes back with a new account."""
+        former = User.objects.create_user(username="former-account")
+        former.payments.create(
+            payment_date=self.now - datetime.timedelta(days=740),
+            payment_amount=36,
+            payment_provider="ios-subscription",
+            payment_identifier=self.original.payment_identifier,
+        )
+        former.delete()
+
+        self.apply()
+
+        self.assertTrue(self.user.payments.filter(payment_identifier=self.payload["transactionId"]).exists())
+
+    def test_renewal_of_a_deleted_account_matches_nobody(self):
+        self.user.delete()
+
+        self.assertEqual(self.apply()["status"], "unmatched")
+
     def test_ios_restore_links_renewal_after_legacy_receipt_activated_premium(self):
         old_transaction = self.replay_old_purchase()
         Profile.objects.filter(user=self.user).update(

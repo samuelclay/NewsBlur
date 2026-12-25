@@ -1413,8 +1413,9 @@ function drawn_press_page(stories, answer) {
     return Object.assign(page, {
         titles, pane,
         rows: () => order(titles), shown: () => order(pane),
-        // relevance_order.test.js: the views the list calls when it asks its stories to draw their training again.
-        listening: () => (collection._events['render:intelligence'] || []).map(event => event.context),
+        // relevance_order.test.js: the story views the list calls when it asks its stories to draw their training
+        // again, excluding the list container's own layout listener.
+        listening: () => (collection._events['render:intelligence'] || []).map(event => event.context).filter(view => view !== titles),
         presses: () => page.requests.filter(request => request.url == '/relevance/feedback'),
     });
 }

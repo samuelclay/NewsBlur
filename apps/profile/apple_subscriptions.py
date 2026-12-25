@@ -182,9 +182,10 @@ def apply_verified_apple_transaction(
 
     def owners():
         user_ids = set(
-            PaymentHistory.objects.filter(ownership, payment_provider__in=APPLE_PROVIDERS).values_list(
-                "user_id", flat=True
-            )
+            # Payments kept from a deleted account (apps/profile/models.py) have no user to renew.
+            PaymentHistory.objects.filter(
+                ownership, payment_provider__in=APPLE_PROVIDERS, user__isnull=False
+            ).values_list("user_id", flat=True)
         )
         if account:
             user_ids.add(account.pk)

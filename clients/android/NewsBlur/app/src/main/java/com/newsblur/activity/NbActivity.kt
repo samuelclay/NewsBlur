@@ -281,8 +281,42 @@ open class NbActivity : AppCompatActivity(), SharedPreferences.OnSharedPreferenc
         Log.w(this, "activity doesn't implement handleUpdate")
     }
 
+    @JvmOverloads
+    fun showActivityToast(
+        msg: String,
+        style: com.newsblur.view.ReaderToastCardView.Style = com.newsblur.view.ReaderToastCardView.Style.INFO,
+        autoDismissMs: Long = if (style == com.newsblur.view.ReaderToastCardView.Style.ERROR) 3200L else 1800L,
+    ) {
+        if (isFinishing || isDestroyed) return
+        if (this is Reading) {
+            showReaderToast(
+                title = msg,
+                style = style,
+                showsDismissButton = style == com.newsblur.view.ReaderToastCardView.Style.ERROR,
+                autoDismissMs = autoDismissMs,
+            )
+            return
+        }
+        val root = findViewById<android.widget.FrameLayout>(android.R.id.content)
+        if (root != null) {
+            val bottomDp = if (this is Main || this is ItemsList) 76 else 24
+            com.newsblur.view.ReaderToastCardView.showInContainer(
+                container = root,
+                title = msg,
+                style = style,
+                showsDismissButton = style == com.newsblur.view.ReaderToastCardView.Style.ERROR,
+                autoDismissMs = autoDismissMs,
+                theme = prefsRepo.getResolvedTheme(this),
+                bottomMarginDp = bottomDp,
+            )
+        } else {
+            Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+        }
+    }
+
     private fun handleErrorMsg(msg: String) {
-        Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+        // NbActivity.kt routes sync and API error notifications into the unified 6F Top Band-Strip card.
+        showActivityToast(msg, com.newsblur.view.ReaderToastCardView.Style.ERROR, 3400L)
     }
 }
 

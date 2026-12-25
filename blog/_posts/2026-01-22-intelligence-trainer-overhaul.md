@@ -3,6 +3,7 @@ layout: post
 title: "Intelligence Trainer Overhaul: URL classifiers, regex mode, and manage all training in one place"
 description: "NewsBlur's Intelligence Trainer adds URL classifiers, regex matching for titles, text, and URLs, and a redesigned Manage Training tab for bulk editing."
 tags: ["web"]
+feature_pages: [intelligence-training]
 ---
 
 The Intelligence Trainer is one of NewsBlur's most powerful features. It lets you train on authors, tags, titles, and text to automatically sort stories into Focus, Unread, or Hidden. But until now, there were limits—you couldn't train on URLs, regex support was something power users had been requesting for years, and managing hundreds of classifiers meant clicking through feeds one by one.

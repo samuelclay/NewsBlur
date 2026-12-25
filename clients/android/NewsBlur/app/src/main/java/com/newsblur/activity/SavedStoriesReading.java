@@ -12,10 +12,14 @@ public class SavedStoriesReading extends Reading {
         super.onCreate(savedInstanceBundle);
 
         String title = getResources().getString(R.string.saved_stories_title);
-        if (fs.getSingleSavedTag() != null) {
+        int iconRes = R.drawable.ic_saved;
+        if (fs.isAllHighlights()) {
+            title = title + " - " + getResources().getString(R.string.highlights_title);
+            iconRes = R.drawable.ic_highlights;
+        } else if (fs.getSingleSavedTag() != null) {
             title = title + " - " + fs.getSingleSavedTag();
         }
-        UIUtils.setupToolbar(this, R.drawable.ic_saved, title, false);
+        UIUtils.setupToolbar(this, iconRes, title, false);
     }
 
 }

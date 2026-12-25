@@ -64,14 +64,18 @@
     self.profileTable.frame = vb;
     self.profileBadge.frame = CGRectMake(0, 0, vb.size.width, 140);
 
-    self.view.backgroundColor = UIColorFromLightSepiaMediumDarkRGB(0xd7dadf, 0xE8DED0, 0x333333, 0x111111);
-    self.profileTable.backgroundColor = UIColorFromLightSepiaMediumDarkRGB(0xd7dadf, 0xE8DED0, 0x333333, 0x111111);
+    self.view.backgroundColor = WindowLightSheetHelper.backgroundColor;
+    self.profileTable.backgroundColor = WindowLightSheetHelper.backgroundColor;
+    self.profileTable.separatorColor = WindowLightSheetHelper.separatorColor;
+    [WindowLightSheetHelper styleNavigationBar:self.navigationController.navigationBar];
 
-    // Fix white bar above navigation bar (same fix as DetailViewController.tidyNavigationController)
-    UIView *navBarFirstSubview = self.navigationController.navigationBar.subviews.firstObject;
-    if (navBarFirstSubview) {
-        navBarFirstSubview.backgroundColor = [UINavigationBar appearance].backgroundColor;
+    if (self.navigationController.presentingViewController != nil && self.navigationController.viewControllers.firstObject == self) {
+        self.navigationItem.rightBarButtonItem = [WindowLightSheetHelper makeCloseBarButtonItemWithTarget:self action:@selector(dismissProfileSheet)];
     }
+}
+
+- (void)dismissProfileSheet {
+    [self dismissViewControllerAnimated:YES completion:nil];
 }
 
 //- (BOOL)shouldAutorotateToInterfaceOrientation:(UIInterfaceOrientation)interfaceOrientation {
@@ -96,8 +100,15 @@
     self.preferredContentSize = CGSizeMake(320, 454);
 
     [MBProgressHUD hideHUDForView:self.view animated:YES];
-    MBProgressHUD *HUD = [MBProgressHUD showHUDAddedTo:self.view animated:YES];
-    HUD.labelText = [NBLocalization text:@"Profiling..."];
+    [ReaderToastCardView showInView:self.view
+                              title:[NBLocalization text:@"Profiling..."]
+                           subtitle:nil
+                              style:ReaderToastStyleLoading
+                        accentColor:nil
+                      cancelHandler:nil
+                 showsDismissButton:NO
+                   autoDismissAfter:0
+                       bottomOffset:18.0];
     [self.profileBadge initProfile];
     NSString *urlString = [NSString stringWithFormat:@
                            "%@/social/profile?user_id=%@"
@@ -110,6 +121,7 @@
 
 - (void)requestFinished:(NSDictionary *)results {
     [MBProgressHUD hideHUDForView:self.view animated:YES];
+    [ReaderToastCardView hideInView:self.view animated:YES];
 
     int code = [[results valueForKey:@"code"] intValue];
     if (code == -1) {

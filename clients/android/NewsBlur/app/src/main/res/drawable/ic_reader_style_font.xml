@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ic_reader_style_font.xml: the "font" (Aa) glyph for the Story Font row on the Style screen
+     (ReaderStyleSheet.kt), drawn on the same 16 unit grid as ic_reader_style_size.xml. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="16dp"
+    android:height="16dp"
+    android:viewportWidth="16"
+    android:viewportHeight="16">
+    <path
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M1.6,12.5L4.8,3.6L8.0,12.5M2.7,9.7H6.9" />
+    <path
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M10.2,7.2C10.8,6.6 11.7,6.3 12.6,6.5C13.6,6.7 14.2,7.4 14.2,8.5V12.5M14.2,9.2C13.4,8.9 11.8,8.9 10.9,9.5C10.1,10.0 9.9,11.2 10.5,11.9C11.1,12.6 12.8,12.6 14.2,11.4" />
+</vector>

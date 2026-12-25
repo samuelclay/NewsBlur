@@ -10,6 +10,7 @@
     <attr name="actionbarBackground" format="string" />
     <attr name="feedListToolbarBackground" format="string" />
     <attr name="listBackground" format="string" />
+    <attr name="newsblurWordmark" format="reference" />
     <attr name="layoutBackground" format="string" />
     <attr name="layoutRoundedBackground" format="string" />
     <attr name="readingBackground" format="string" />
@@ -67,6 +68,7 @@
     <attr name="teamBandColor" format="reference|color" />
     <attr name="teamPillBackgroundColor" format="reference|color" />
     <attr name="teamBannerBackgroundColor" format="reference|color" />
+    <attr name="windowLightDialogBorder" format="reference|color" />
 
     <attr name="flow" format="string" />
     <attr name="imageViewSize" format="integer" />

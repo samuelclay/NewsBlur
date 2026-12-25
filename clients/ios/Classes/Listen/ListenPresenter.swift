@@ -66,7 +66,7 @@ enum ListenPresenter {
             if let sheet = controller.sheetPresentationController {
                 sheet.detents = [.large()]
                 sheet.prefersGrabberVisible = true
-                sheet.preferredCornerRadius = 16
+                sheet.preferredCornerRadius = nil
             }
         } else {
             controller.modalPresentationStyle = .formSheet

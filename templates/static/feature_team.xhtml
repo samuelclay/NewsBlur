@@ -1,381 +1,336 @@
-{% extends 'base.html' %}
+{% extends 'static/manual_base.xhtml' %}
 {% load i18n %}
-{% load utils_tags %}
-{% block bodyclass %}NB-static NB-static-features NB-static-feature-team{% endblock %}
-{% block title %}{% trans "NewsBlur Premium Team - Shared RSS Reader, Alerts & Intelligence for Teams" %}{% endblock %}
-{% block nav_title %}{% trans "Premium Team" %}{% endblock %}
-{% block head %}
-    <meta name="description" content="NewsBlur Premium Team brings shared folders, live story triage, verified notifications to Slack and Microsoft Teams, branded digests, AI folder Q&A, team archive search, integrations, and enterprise SSO/SCIM to your whole team.">
-    <meta property="og:title" content="NewsBlur Premium Team - Shared News Reader for Teams">
-    <meta property="og:description" content="Shared folders, live story triage, coverage schedules, Slack and Microsoft Teams alerts, branded digests, AI search, and Enterprise SSO. Every teammate works as an equal; pay only for active readers.">
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
-    <meta property="og:image" content="https://www.newsblur.com/media/img/features/team/team-reader-folder.png">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:site" content="@newsblur">
-    <meta name="twitter:title" content="NewsBlur Premium Team - Shared News Reader for Teams">
-    <meta name="twitter:description" content="Shared folders, live triage, verified Slack and Microsoft Teams notifications, branded digests, AI search, and Enterprise SSO.">
-    <meta name="twitter:image" content="https://www.newsblur.com/media/img/features/team/team-reader-folder.png">
-    <script type="application/ld+json">
-    {
-        "@context": "https://schema.org",
-        "@type": "FAQPage",
-        "mainEntity": [
-            {
-                "@type": "Question",
-                "name": "How does usage-based team pricing work?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Premium Team is ${{ team_base }}/month plus ${{ team_per_member }} for each additional teammate who actually reads at least one story that month. Premium Team Enterprise is ${{ enterprise_base }}/month plus ${{ enterprise_per_member }} per active teammate. The team owner is included in the monthly base, and teammates who read nothing in a month cost nothing. You also set a maximum team size so your monthly spend always has a predictable ceiling."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "Are my personal feeds kept private when I join a team?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Yes. Team folders appear in their own pinned section above your personal folders. Your private subscriptions, reading history, personal training, and saved stories are never visible to teammates, never appear in the team library or team search, and are never included in team exports."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "What can team members do compared to the team owner?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "NewsBlur uses a flat team model: every active teammate can organize team folders, invite teammates, configure notifications, digests, integrations, and security, and manage billing and purchase orders. Only transferring team ownership to another teammate stays tied to the owner account."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "What does every teammate's account include?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Every active teammate receives full Premium Pro features across Web, Mobile Web, iPhone, iPad, Mac, and Android: 5-15 minute feed fetching, permanent story archive, regex and AI classifiers, Ask AI, Daily Briefing, Web Feeds, and native widgets. The team shares up to 10,000 distinct sites, 10 hours/week of Listen, and at least 1,000 monthly AI credits (growing by 100 per active teammate)."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "Can we pay by invoice or purchase order with our Tax ID?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Yes. You can pay monthly by card through Stripe or generate Purchase Order invoices with Net 15, 30, 45, or 60 terms directly from the Team Billing tab. Add EU VAT, US EIN, GST, ABN, or other regional Tax IDs once and they appear automatically on every invoice and receipt."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "What is included in Premium Team Enterprise?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Premium Team Enterprise adds SAML 2.0 and OIDC single sign-on, SCIM directory provisioning and IdP group sync, White Label branding on email digests, PDF/Excel reports, public pages, and intranet widgets, audit log CSV export, real-time SIEM JSON/CEF streaming, sign-in history, IP allowlists, configurable data retention, and full ZIP exports."
-                }
-            }
-        ]
-    }
-    </script>
+{% load manual_tags %}
+{% comment %}feature_team.xhtml: the NewsBlur Premium Team & Enterprise manual page. Its search title, description and questions are in apps/static/manual_copy.py, with live offered rates filled by apps/static/manual.py and apps/static/views.py.{% endcomment %}
+{% block manual_bodyclass %}NB-manual-feature-team{% endblock %}
+
+{% block manual_eyebrow %}
+<div class="NB-manual-eyebrow"><span>{% trans "Premium Team & Enterprise" %}</span><span class="NB-manual-badge">{% blocktrans with base=team_base seat=team_per_member %}From ${{ base }}/mo + ${{ seat }}/active teammate{% endblocktrans %}</span></div>
 {% endblock %}
 
-{% block content %}
+{% block manual_title %}{% trans "NewsBlur for Teams" %}{% endblock %}
 
-<div class="NB-feature-detail-container NB-team-page-container">
+{% block manual_lede %}{% blocktrans trimmed %}
+Monitor the news together without burying your team in chat links. Shared folders, live story triage, verified alerts, branded digests, team AI search, integrations and enterprise security on every platform.
+{% endblocktrans %}{% endblock %}
 
-    <!-- Hero -->
-    <div class="NB-feature-detail-hero NB-team-hero">
-        <div class="NB-feature-section-badge NB-feature-badge-team">{% trans "Premium Team & Enterprise" %}</div>
-        <h1 class="NB-feature-detail-title">{% trans "NewsBlur for Teams" %}</h1>
-        <p class="NB-feature-detail-subtitle">
-            {% trans "Monitor the news together without burying your team in chat links. Shared folders, live story triage, verified alerts, branded digests, team AI search, integrations, and enterprise security on every platform." %}
-        </p>
-        <div class="NB-team-hero-actions">
-            <a href="{% url "index" %}?next=premium" class="NB-team-cta-primary">{% trans "Start a team" %}</a>
-            <a href="#team-pricing" class="NB-team-cta-secondary">{% blocktrans with base=team_base seat=team_per_member %}From ${{ base }}/mo + ${{ seat }}/active teammate{% endblocktrans %} &darr;</a>
-        </div>
-        <p class="NB-team-hero-note">
-            {% trans "Flat permissions: every teammate can organize folders, rules, digests, integrations, and billing. Pay only for teammates who read a story that month." %}
-        </p>
-    </div>
-
-    <!-- Hero Screenshot -->
-    <div class="NB-team-hero-shot">
-        <img src="{{ MEDIA_URL }}img/features/team/team-reader-folder.png" alt="{% trans 'NewsBlur Premium Team reader showing pinned team folders, coverage banners, must-read acknowledgements, story claims, and private team comments' %}">
-        <div class="NB-feature-detail-caption">{% trans "Pinned team folders sit above your personal feeds, with live claims, status, must-read acknowledgements, read receipts, and private team comments right inside every story." %}</div>
-    </div>
-
-    <!-- Section 1: Shared Folders & Read Modes -->
-    <section class="NB-team-pillar" id="team-folders">
-        <div class="NB-team-pillar-header">
-            <div class="NB-team-pillar-eyebrow">{% trans "Shared Folders & Reading" %}</div>
-            <h2>{% trans "One shared feed tree, three read modes, private feeds stay private" %}</h2>
-            <p>
-                {% trans "Push team folders directly to everyone on the team or to chosen teammates and groups. Every folder picks its own read mode so a shared security inbox works differently from an optional research beat." %}
-            </p>
-        </div>
-        <ul class="NB-team-highlights">
-            <li><strong>{% trans "Shared read status" %}</strong> &mdash; {% trans "One unread count for the team; when a teammate reads a story, it clears for everyone. Any bulk mark-as-read can be undone for 7 days." %}</li>
-            <li><strong>{% trans "Read receipts" %}</strong> &mdash; {% trans "Everyone keeps their own unread count and sees exactly which teammates have already read each story." %}</li>
-            <li><strong>{% trans "Personal mode & strict privacy" %}</strong> &mdash; {% trans "Shared subscriptions with independent read status. Personal folders, private training, and private reading history never mix with the team." %}</li>
-            <li><strong>{% trans "Live triage right in the story" %}</strong> &mdash; {% trans "Claim a story, set status (New, In review, Done), assign with a due date, flag Must read with acknowledgement tracking, add private team comments with @mentions, react with emoji, or send to a teammate." %}</li>
-        </ul>
-        <div class="NB-feature-detail-screenshots">
-            <div class="NB-feature-detail-screenshot">
-                <img src="{{ MEDIA_URL }}img/features/team/team-dialog-folders.png" alt="{% trans 'Team Folders tab showing folder audiences, assigned teammates, and notification badges' %}">
-                <div class="NB-feature-detail-caption">{% trans "Manage audiences, assignees, read modes, and notifications per folder in one view" %}</div>
-            </div>
-            <div class="NB-feature-detail-screenshot">
-                <img src="{{ MEDIA_URL }}img/features/team/team-dialog-members.png" alt="{% trans 'Team Members tab showing team size ceiling, live folder presence, and While You Were Out settings' %}">
-                <div class="NB-feature-detail-caption">{% trans "Set a maximum team size, see who is reading a folder now, and catch up with While You Were Out" %}</div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Section 2: Coverage, Schedules & Verified Notifications -->
-    <section class="NB-team-pillar" id="team-coverage-alerts">
-        <div class="NB-team-pillar-header">
-            <div class="NB-team-pillar-eyebrow">{% trans "Coverage & Verified Alerts" %}</div>
-            <h2>{% trans "Know who is on duty and verify every alert actually lands" %}</h2>
-            <p>
-                {% trans "Assign beats, run on-call rotations, and deliver critical stories to phones, browsers, email, Slack, Microsoft Teams, Discord, Telegram, Google Chat, PagerDuty, Opsgenie, or webhooks — with a live Checkup grid that confirms delivery." %}
-            </p>
-        </div>
-        <ul class="NB-team-highlights">
-            <li><strong>{% trans "Timetables, rotations & handoffs" %}</strong> &mdash; {% trans "Build weekly shifts or automatic rotations, schedule time off with cover, leave handoff notes, subscribe to an .ics on-duty calendar feed, and escalate stories left unread past your deadline." %}</li>
-            <li><strong>{% trans "Notification Checkup" %}</strong> &mdash; {% trans "See at a glance whether every teammate can actually receive push, browser, and email alerts, and send a live test alert to verify." %}</li>
-            <li><strong>{% trans "Smart batching & noise control" %}</strong> &mdash; {% trans "Send immediately, every 15 minutes, hourly, or daily; configure team and personal quiet hours; cluster duplicate stories; trigger keyword and spike alerts; and catch broken or silent feeds automatically." %}</li>
-            <li><strong>{% trans "Interactive chat & incident channels" %}</strong> &mdash; {% trans "Mark read, Claim, or Save stories directly from Slack buttons, post rich Adaptive Cards to Microsoft Teams, and inspect or replay the 14-day channel delivery log." %}</li>
-        </ul>
-        <div class="NB-feature-detail-screenshots">
-            <div class="NB-feature-detail-screenshot">
-                <img src="{{ MEDIA_URL }}img/features/team/team-dialog-coverage.png" alt="{% trans 'Team Coverage grid mapping teammates against folders with unread counts and unassigned warnings' %}">
-                <div class="NB-feature-detail-caption">{% trans "Coverage grid flags unassigned folders and shows unread counts and last-read status across beats" %}</div>
-            </div>
-            <div class="NB-feature-detail-screenshot">
-                <img src="{{ MEDIA_URL }}img/features/team/team-dialog-notifications.png" alt="{% trans 'Team Notifications Checkup showing verified phone, browser, and email reachability per teammate' %}">
-                <div class="NB-feature-detail-caption">{% trans "Notification Checkup verifies reachability for every teammate before a critical story arrives" %}</div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Section 3: Branded Digests, Briefings & Publishing -->
-    <section class="NB-team-pillar" id="team-digests">
-        <div class="NB-team-pillar-header">
-            <div class="NB-team-pillar-eyebrow">{% trans "Digests, Reports & Publishing" %}</div>
-            <h2>{% trans "Turn team monitoring into executive digests, reports, and public feeds" %}</h2>
-            <p>
-                {% trans "Share the signal with leadership, clients, or your company intranet without giving everyone a feed reader seat. Customize your logo, accent color, and sender name — or go fully White Label on Enterprise." %}
-            </p>
-        </div>
-        <ul class="NB-team-highlights">
-            <li><strong>{% trans "Scheduled email digests" %}</strong> &mdash; {% trans "Send Magazine, Compact, or Executive (AI-summarized) email newsletters to internal or external recipients with open and click stats and one-click unsubscribe." %}</li>
-            <li><strong>{% trans "AI Daily Team Briefing & weekly exports" %}</strong> &mdash; {% trans "Generate a shared daily summary of your team's top stories and download weekly coverage reports as PDF, Excel (.xlsx), or CSV." %}</li>
-            <li><strong>{% trans "Public pages, RSS/JSON feeds & intranet widgets" %}</strong> &mdash; {% trans "Publish any team folder as a clean read-only web page, RSS 2.0 or JSON Feed 1.1 stream, or auto-themed embeddable widget with rotatable tokens — strictly excluding private team comments and claims." %}</li>
-        </ul>
-        <div class="NB-feature-detail-screenshots">
-            <div class="NB-feature-detail-screenshot">
-                <img src="{{ MEDIA_URL }}img/features/team/team-dialog-digests.png" alt="{% trans 'Team Digests and Reports tab showing logo, accent color, custom sender name, and Enterprise White Label branding' %}">
-                <div class="NB-feature-detail-caption">{% trans "Brand digests, briefings, reports, and published pages with your team's logo and colors" %}</div>
-            </div>
-            <div class="NB-feature-detail-screenshot">
-                <img src="{{ MEDIA_URL }}img/features/team/team-public-folder.png" alt="{% trans 'White-labeled public read-only team folder web page showing curated security advisories' %}">
-                <div class="NB-feature-detail-caption">{% trans "White-labeled public folder page ready to share with clients or embed on an intranet" %}</div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Section 4: Sources, Team Search & AI -->
-    <section class="NB-team-pillar" id="team-sources-ai">
-        <div class="NB-team-pillar-header">
-            <div class="NB-team-pillar-eyebrow">{% trans "Sources, Archive Search & AI" %}</div>
-            <h2>{% trans "Every source in one library, searchable and ready for AI" %}</h2>
-            <p>
-                {% trans "Collect RSS, newsletters, websites without RSS, page changes, Reddit, YouTube, and podcasts in a shared team library — then search stories and transcripts or ask AI across any folder." %}
-            </p>
-        </div>
-        <ul class="NB-team-highlights">
-            <li><strong>{% trans "Team library, newsletters & page watchers" %}</strong> &mdash; {% trans "Suggest and approve sites in one queue, route team and per-folder newsletter addresses straight into folders, follow sites without RSS via Shared Web Feeds, monitor pricing or policy pages with CSS-selector Page Watchers, and import Google Alerts or OPML in seconds." %}</li>
-            <li><strong>{% trans "Unified team archive search & trackers" %}</strong> &mdash; {% trans "Search every story and podcast/video transcript your team has ever received, pin shared saved searches, and track companies, people, or topics with alias matching." %}</li>
-            <li><strong>{% trans "Shared AI filters, folder Q&A & translation" %}</strong> &mdash; {% trans "Run shared natural language prompt filters, ask AI questions across 7, 14, or 30 days of any folder with grounded citations, translate stories in 20 languages (cached once for the team), or plug in your own Anthropic, OpenAI, Google Gemini, or xAI API key." %}</li>
-        </ul>
-        <div class="NB-feature-detail-screenshots">
-            <div class="NB-feature-detail-screenshot">
-                <img src="{{ MEDIA_URL }}img/features/team/team-dialog-sources.png" alt="{% trans 'Team Sources tab showing searchable team library, RSS badges, and privacy banner' %}">
-                <div class="NB-feature-detail-caption">{% trans "Searchable Team Library with newsletter addresses, page watchers, OPML, and curated starter folders" %}</div>
-            </div>
-            <div class="NB-feature-detail-screenshot">
-                <img src="{{ MEDIA_URL }}img/features/team/team-dialog-search-ai.png" alt="{% trans 'Team Search and AI tab showing team archive search, shared saved searches, and Ask AI across a folder with cited stories' %}">
-                <div class="NB-feature-detail-caption">{% trans "Search stories and transcripts, share saved searches, and Ask AI across any folder with story citations" %}</div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Section 5: Groups, Workspaces, Usage & Enterprise Security -->
-    <section class="NB-team-pillar" id="team-admin-security">
-        <div class="NB-team-pillar-header">
-            <div class="NB-team-pillar-eyebrow">{% trans "Groups, Usage & Enterprise Security" %}</div>
-            <h2>{% trans "Built for real organizations, from 3-person desks to enterprise security teams" %}</h2>
-            <p>
-                {% trans "Organize beats with Groups and Client Workspaces, see which feeds your team actually reads, require two-factor authentication, and connect your identity provider and SIEM when compliance requires it." %}
-            </p>
-        </div>
-        <ul class="NB-team-highlights">
-            <li><strong>{% trans "Groups, Workspaces & Usage Dashboard" %}</strong> &mdash; {% trans "Bundle teammates into groups synced to folder audiences, group client folders and channels into color-coded workspaces, preselect folders at invite time, and spot dead feeds nobody reads." %}</li>
-            <li><strong>{% trans "Google Workspace, Microsoft Entra ID & TOTP 2FA" %}</strong> &mdash; {% trans "Let teammates sign in with Google or Microsoft on any team plan and enforce built-in authenticator-app two-factor authentication with recovery codes." %}</li>
-            <li><strong>{% trans "Enterprise SSO, SCIM & Compliance" %}</strong> &mdash; {% trans "Add SAML 2.0 and OIDC SSO with verified domains, SCIM automated provisioning and IdP group sync, audit log CSV export, real-time SIEM JSON/CEF webhooks, sign-in history, IP allowlists, data retention policies, and full ZIP exports." %}</li>
-        </ul>
-        <div class="NB-feature-detail-screenshots">
-            <div class="NB-feature-detail-screenshot">
-                <img src="{{ MEDIA_URL }}img/features/team/team-dialog-groups.png" alt="{% trans 'Team Groups and Client Workspaces tab with IdP synced badge and color-coded workspace' %}">
-                <div class="NB-feature-detail-caption">{% trans "Team Groups with IdP/SCIM sync and color-coded Client Workspaces" %}</div>
-            </div>
-            <div class="NB-feature-detail-screenshot">
-                <img src="{{ MEDIA_URL }}img/features/team/team-dialog-usage.png" alt="{% trans 'Team Usage Dashboard showing active teammates, most-read sites, and sites nobody reads' %}">
-                <div class="NB-feature-detail-caption">{% trans "Usage Dashboard surfaces active readers, most-read sites, and dead feeds to prune" %}</div>
-            </div>
-            <div class="NB-feature-detail-screenshot">
-                <img src="{{ MEDIA_URL }}img/features/team/team-dialog-security.png" alt="{% trans 'Team Security tab showing Google Workspace and Microsoft Entra ID sign-in and TOTP 2FA compliance' %}">
-                <div class="NB-feature-detail-caption">{% trans "Google Workspace & Microsoft Entra ID sign-in, built-in TOTP 2FA, SAML/OIDC SSO, SCIM, and SIEM" %}</div>
-            </div>
-            <div class="NB-feature-detail-screenshot">
-                <img src="{{ MEDIA_URL }}img/features/team/team-dialog-activity.png" alt="{% trans 'Team Activity log listing folder publishing updates, API keys, workspaces, and group changes' %}">
-                <div class="NB-feature-detail-caption">{% trans "Full team Activity timeline with 7-day undo on bulk marks and Enterprise CSV/SIEM export" %}</div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Section 6: Integrations & Billing -->
-    <section class="NB-team-pillar" id="team-integrations-billing">
-        <div class="NB-team-pillar-header">
-            <div class="NB-team-pillar-eyebrow">{% trans "Integrations & Transparent Billing" %}</div>
-            <h2>{% trans "Push stories into your tools and keep finance happy" %}</h2>
-            <p>
-                {% trans "Connect AI agents, scripts, issue trackers, and CRMs with team-owned API keys that keep working even when teammates change — and handle cards, Purchase Orders, and Tax IDs without a sales call." %}
-            </p>
-        </div>
-        <ul class="NB-team-highlights">
-            <li><strong>{% trans "Team API keys, MCP Server & CLI" %}</strong> &mdash; {% trans "Generate scoped team-owned API keys for read, triage, and write workflows across NewsBlur's REST API, hosted MCP server (Claude, Codex, Cursor, Windsurf), and terminal CLI." %}</li>
-            <li><strong>{% trans "1-click Send to… & automation hooks" %}</strong> &mdash; {% trans "Push any story straight to Jira, Linear, Asana, Trello, Notion, Google Sheets, Salesforce, or HubSpot right from the story bar, and subscribe Zapier, IFTTT, or n8n workflows to team events." %}</li>
-            <li><strong>{% trans "Usage billing, Purchase Orders & Tax IDs" %}</strong> &mdash; {% trans "Pay by card via Stripe or issue Net 15/30/45/60 Purchase Order invoices from the Billing tab, with EU VAT, US EIN, GST, and 15 global Tax ID formats printed on every invoice." %}</li>
-            <li><strong>{% trans "Native apps, Widgets & Mac Menu Bar" %}</strong> &mdash; {% trans "Every team workflow ships natively on Web, Mobile Web, iPhone, iPad, Mac (including Team menu bar quick-jump and optional menu bar popover), and Android, plus Home Screen team folder widgets." %}</li>
-        </ul>
-        <div class="NB-feature-detail-screenshots">
-            <div class="NB-feature-detail-screenshot">
-                <img src="{{ MEDIA_URL }}img/features/team/team-dialog-integrations.png" alt="{% trans 'Team Integrations tab showing scoped Team API keys and hosted MCP server quickstart JSON config' %}">
-                <div class="NB-feature-detail-caption">{% trans "Team-owned API keys, hosted MCP server config, 1-click issue/CRM connectors, and Zapier/n8n hooks" %}</div>
-            </div>
-            <div class="NB-feature-detail-screenshot">
-                <img src="{{ MEDIA_URL }}img/features/team/team-invoice-tax-id.png" alt="{% trans 'Printable NewsBlur Purchase Order invoice showing EU VAT, US EIN Tax IDs, Net 30 terms, and itemized rates' %}">
-                <div class="NB-feature-detail-caption">{% trans "Self-serve Purchase Order invoices with EU VAT, US EIN, Net 30 terms, and itemized rate breakdowns" %}</div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Pricing Comparison -->
-    <section class="NB-team-pricing-section" id="team-pricing">
-        <div class="NB-team-pillar-header">
-            <div class="NB-team-pillar-eyebrow">{% trans "Usage-Based Pricing" %}</div>
-            <h2>{% trans "Only pay for teammates who read" %}</h2>
-            <p>
-                {% trans "No seat packs, no sales calls, and no charges for quiet accounts. Set a maximum team size so you always know your exact monthly ceiling." %}
-            </p>
-        </div>
-
-        <div class="NB-team-pricing-grid">
-            <div class="NB-team-plan-card NB-team-plan-standard">
-                <div class="NB-team-plan-header">
-                    <div class="NB-team-plan-name">{% trans "Premium Team" %}</div>
-                    <div class="NB-team-plan-price">
-                        <span class="NB-team-plan-amount">${{ team_base }}</span>
-                        <span class="NB-team-plan-period">{% trans "/month" %}</span>
-                    </div>
-                    <div class="NB-team-plan-seat">
-                        {% blocktrans with seat=team_per_member %}+ ${{ seat }} / month per active teammate{% endblocktrans %}
-                    </div>
-                </div>
-                <ul class="NB-team-plan-list">
-                    <li>{% trans "Full Premium Pro for every active teammate (5-15 min fetch, permanent archive, regex & AI classifiers, Ask AI, Web Feeds)" %}</li>
-                    <li>{% trans "Shared pool of 10,000 distinct sites, 10 hrs/week Listen, and 1,000+ monthly AI credits (100/active teammate)" %}</li>
-                    <li>{% trans "Unlimited shared folders with Shared, Read receipts, and Personal modes — private feeds stay private" %}</li>
-                    <li>{% trans "Story claims, assignments, statuses, Must read acknowledgements, comments, @mentions, and shared story board" %}</li>
-                    <li>{% trans "Coverage grid, on-duty timetables, rotations, time off, handoffs, escalations, and .ics calendar feed" %}</li>
-                    <li>{% trans "Notification Checkup, quiet hours, keyword & spike alerts, broken feed alerts, Slack, Microsoft Teams, Discord, Telegram, PagerDuty, Opsgenie, and Webhooks" %}</li>
-                    <li>{% trans "Branded email digests, Daily AI Team Briefing, weekly PDF/Excel/CSV reports, public pages, RSS/JSON feeds, and widgets" %}</li>
-                    <li>{% trans "Team Library, newsletter addresses, Page Watchers, unified archive search, Ask AI across folders, translation, entity trackers, and BYOK" %}</li>
-                    <li>{% trans "Groups, Client Workspaces, Usage Dashboard, Google Workspace & Microsoft Entra ID sign-in, and built-in TOTP 2FA" %}</li>
-                    <li>{% trans "Team API keys, MCP Server, CLI, Jira/Linear/Asana/Trello/Notion/Sheets/Salesforce/HubSpot push, Zapier/IFTTT/n8n, Purchase Orders & Tax IDs" %}</li>
-                    <li>{% trans "Web, Mobile Web, iPhone, iPad, Mac (with Menu Bar), Android, and Home Screen widgets" %}</li>
-                </ul>
-                <div class="NB-team-plan-cta">
-                    <a href="{% url "index" %}?next=premium" class="NB-team-cta-primary">{% trans "Start Premium Team" %}</a>
-                </div>
-            </div>
-
-            <div class="NB-team-plan-card NB-team-plan-enterprise">
-                <div class="NB-team-plan-header">
-                    <div class="NB-team-plan-badge">{% trans "Security & White Label" %}</div>
-                    <div class="NB-team-plan-name">{% trans "Premium Team Enterprise" %}</div>
-                    <div class="NB-team-plan-price">
-                        <span class="NB-team-plan-amount">${{ enterprise_base }}</span>
-                        <span class="NB-team-plan-period">{% trans "/month" %}</span>
-                    </div>
-                    <div class="NB-team-plan-seat">
-                        {% blocktrans with seat=enterprise_per_member %}+ ${{ seat }} / month per active teammate{% endblocktrans %}
-                    </div>
-                </div>
-                <ul class="NB-team-plan-list">
-                    <li class="NB-team-plan-includes">{% trans "Everything in Premium Team, plus:" %}</li>
-                    <li>{% trans "SAML 2.0 (with encrypted assertions) and OIDC Single Sign-On with verified domains and Require SSO" %}</li>
-                    <li>{% trans "SCIM automated directory provisioning, instant sign-out on removal, and IdP group sync" %}</li>
-                    <li>{% trans "White Label branding removing NewsBlur logos and links from digests, reports, public pages, RSS/JSON feeds, and widgets" %}</li>
-                    <li>{% trans "Audit log CSV export with full actor and action history" %}</li>
-                    <li>{% trans "Real-time SIEM webhook streaming in JSON or CEF format" %}</li>
-                    <li>{% trans "Sign-in history, session length limits, and IPv4/IPv6 CIDR IP allowlist" %}</li>
-                    <li>{% trans "Configurable data retention policy with automatic enforcement and one-click full team ZIP export" %}</li>
-                </ul>
-                <div class="NB-team-plan-cta">
-                    <a href="{% url "index" %}?next=premium" class="NB-team-cta-primary">{% trans "Start Team Enterprise" %}</a>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- FAQ -->
-    <div class="NB-feature-detail-faq">
-        <h2>{% trans "Frequently Asked Questions" %}</h2>
-
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "How does usage-based team pricing work?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% blocktrans with tb=team_base ts=team_per_member eb=enterprise_base es=enterprise_per_member trimmed %}Premium Team is ${{ tb }}/month plus ${{ ts }} for each additional teammate who actually reads at least one story that month. Premium Team Enterprise is ${{ eb }}/month plus ${{ es }} per active teammate. The team owner is included in the monthly base, and teammates who read nothing in a month cost nothing. You also set a maximum team size so your monthly spend always has a predictable ceiling.{% endblocktrans %}</p>
-        </div>
-
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Are my personal feeds kept private when I join a team?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Yes. Team folders appear in their own pinned section above your personal folders. Your private subscriptions, reading history, personal training, and saved stories are never visible to teammates, never appear in the team library or team search, and are never included in team exports." %}</p>
-        </div>
-
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "What can team members do compared to the team owner?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "NewsBlur uses a flat team model: every active teammate can organize team folders, invite teammates, configure notifications, digests, integrations, and security, and manage billing and purchase orders. Only transferring team ownership to another teammate stays tied to the owner account." %}</p>
-        </div>
-
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "What does every teammate's account include?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Every active teammate receives full Premium Pro features across Web, Mobile Web, iPhone, iPad, Mac, and Android: 5-15 minute feed fetching, permanent story archive, regex and AI classifiers, Ask AI, Daily Briefing, Web Feeds, and native widgets. The team shares up to 10,000 distinct sites, 10 hours/week of Listen, and at least 1,000 monthly AI credits (growing by 100 per active teammate)." %}</p>
-        </div>
-
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Can we pay by invoice or purchase order with our Tax ID?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Yes. You can pay monthly by card through Stripe or generate Purchase Order invoices with Net 15, 30, 45, or 60 terms directly from the Team Billing tab. Add EU VAT, US EIN, GST, ABN, or other regional Tax IDs once and they appear automatically on every invoice and receipt." %}</p>
-        </div>
-
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "What is included in Premium Team Enterprise?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Premium Team Enterprise adds SAML 2.0 and OIDC single sign-on, SCIM directory provisioning and IdP group sync, White Label branding on email digests, PDF/Excel reports, public pages, and intranet widgets, audit log CSV export, real-time SIEM JSON/CEF streaming, sign-in history, IP allowlists, configurable data retention, and full ZIP exports." %}</p>
-        </div>
-    </div>
-
-    {% include "static/_feature_crosslinks.xhtml" %}
-
+{% block manual_lede_wrap %}{{ block.super }}
+<div class="NB-manual-actions">
+    {% if user.is_authenticated %}
+        <a class="NB-manual-cta" href="{% url "index" %}?next=premium">{% trans "Start a team" %}</a>
+    {% else %}
+        <a class="NB-manual-cta" href="{% manual_signup_url %}">{% trans "Start a team" %}</a>
+    {% endif %}
+    <a class="NB-manual-button" href="#team-pricing">{% trans "See team pricing" %}</a>
 </div>
+{% endblock %}
 
-{% endblock content %}
-{% block footer %}
-    {% render_footer "features" %}
-{% endblock footer %}
+{% block manual_points %}
+<ul class="NB-manual-points">
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/nouns/team.svg)" aria-hidden="true"></span></span>
+        <b>{% trans "Flat permissions" %}</b>
+        <span>{% trans "Every teammate can organize folders, rules, digests, integrations and billing." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/folder-lock-fill.svg)" aria-hidden="true"></span></span>
+        <b>{% trans "Private feeds stay private" %}</b>
+        <span>{% trans "Team folders sit above your personal feeds; private reading never mixes." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/bell-ringing-fill.svg)" aria-hidden="true"></span></span>
+        <b>{% trans "Verified alerts" %}</b>
+        <span>{% trans "Notification Checkup verifies push, email, Slack, Microsoft Teams, PagerDuty and webhooks." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/receipt-fill.svg)" aria-hidden="true"></span></span>
+        <b>{% trans "Pay only for active readers" %}</b>
+        <span>{% trans "Quiet teammates cost $0, with a team size cap and self-serve Purchase Orders." %}</span>
+    </li>
+</ul>
+{% endblock %}
+
+{% block manual_body %}
+<figure class="NB-manual-figure">
+    <img class="NB-manual-shot" src="{{ MEDIA_URL }}img/features/team/team-reader-folder.png" width="2880" height="1880" alt="{% trans 'NewsBlur Premium Team reader showing pinned team folders, coverage banners, must-read acknowledgements, story claims, and private team comments' %}">
+    <figcaption>{% trans "Pinned team folders sit above your personal feeds, with live claims, status, must-read acknowledgements, read receipts and private team comments right inside every story." %}</figcaption>
+</figure>
+
+<section class="NB-manual-section" id="team-folders">
+    <h2>{% trans "Shared folders, read modes and live triage" %}</h2>
+    <p>{% blocktrans trimmed %}
+    Push team folders directly to everyone on the team or to chosen teammates and groups. Every folder picks its own read mode so a shared security inbox works differently from an optional research beat.
+    {% endblocktrans %}</p>
+    <div class="NB-manual-steps">
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <h3>{% trans "One shared feed tree, three read modes" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Choose <b>Shared read status</b> for one team unread count with 7-day undo on any bulk mark, <b>Read receipts</b> so everyone keeps their own unread count while seeing who read each story, or <b>Personal mode</b> for shared subscriptions with independent read state. Your personal folders, training and reading history stay strictly private.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/team/team-dialog-folders.png" width="1984" height="1504" loading="lazy" alt="{% trans 'Team Folders tab showing folder audiences, assigned teammates, and notification badges' %}">
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <h3>{% trans "Live triage, presence and While You Were Out" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Claim a story, set status (New, In review, Done), assign with a due date, flag <b>Must read</b> with acknowledgement tracking, add private team comments with @mentions, react with emoji or send directly to a teammate. See who is reading a folder now, set a maximum team size ceiling and catch up fast with <b>While You Were Out</b>.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/team/team-dialog-members.png" width="1984" height="1504" loading="lazy" alt="{% trans 'Team Members tab showing team size ceiling, live folder presence, and While You Were Out settings' %}">
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="NB-manual-section" id="team-coverage-alerts">
+    <h2>{% trans "Coverage schedules and verified alerts" %}</h2>
+    <p>{% blocktrans trimmed %}
+    Assign beats, run on-call rotations and deliver critical stories to phones, browsers, email, Slack, Microsoft Teams, Discord, Telegram, Google Chat, PagerDuty, Opsgenie or webhooks &mdash; with a live Checkup grid that confirms delivery.
+    {% endblocktrans %}</p>
+    <div class="NB-manual-steps">
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <h3>{% trans "Timetables, rotations, handoffs and escalations" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Map teammates to beats in the Coverage grid so unassigned folders stand out immediately. Build weekly shifts or automatic rotations, schedule time off with cover, leave handoff notes, subscribe to an <code>.ics</code> on-duty calendar feed and escalate stories left unread past your deadline.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/team/team-dialog-coverage.png" width="1984" height="1504" loading="lazy" alt="{% trans 'Team Coverage grid mapping teammates against folders with unread counts and unassigned warnings' %}">
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <h3>{% trans "Notification Checkup and interactive channels" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Verify whether every teammate can actually receive push, browser and email alerts, and send a live test alert. Batch immediately, every 15 minutes, hourly or daily with quiet hours, duplicate clustering, keyword and spike alerts, broken-feed alerts, interactive Slack buttons, Microsoft Teams Adaptive Cards and a 14-day replayable delivery log.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/team/team-dialog-notifications.png" width="1984" height="1504" loading="lazy" alt="{% trans 'Team Notifications Checkup showing verified phone, browser, and email reachability per teammate' %}">
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="NB-manual-section" id="team-digests">
+    <h2>{% trans "Branded digests, briefings and publishing" %}</h2>
+    <p>{% blocktrans trimmed %}
+    Share the signal with leadership, clients or your company intranet without giving everyone a feed reader seat. Customize your logo, accent color and sender name &mdash; or go fully White Label on Enterprise.
+    {% endblocktrans %}</p>
+    <div class="NB-manual-steps">
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <h3>{% trans "Scheduled email digests, AI Daily Team Briefing and reports" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Send Magazine, Compact or Executive (AI-summarized) email digests to internal or external recipients with open and click stats and one-click unsubscribe. Generate a shared Daily AI Team Briefing and export weekly coverage reports as PDF, Excel (<code>.xlsx</code>) or CSV.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/team/team-dialog-digests.png" width="1984" height="1504" loading="lazy" alt="{% trans 'Team Digests and Reports tab showing logo, accent color, custom sender name, and Enterprise White Label branding' %}">
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <h3>{% trans "Public pages, RSS/JSON feeds and intranet widgets" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Publish any team folder as a clean read-only web page, RSS 2.0 or JSON Feed 1.1 stream, or auto-themed embeddable widget with rotatable tokens &mdash; strictly excluding private team comments and claims.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/team/team-public-folder.png" width="1920" height="1720" loading="lazy" alt="{% trans 'White-labeled public read-only team folder web page showing curated security advisories' %}">
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="NB-manual-section" id="team-sources-ai">
+    <h2>{% trans "Sources, team archive search and AI" %}</h2>
+    <p>{% blocktrans trimmed %}
+    Collect RSS, newsletters, websites without RSS, page changes, Reddit, YouTube and podcasts in a shared team library &mdash; then search stories and transcripts or ask AI across any folder.
+    {% endblocktrans %}</p>
+    <div class="NB-manual-steps">
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <h3>{% trans "Team library, newsletters and Page Watchers" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Suggest and approve sites in one queue, route team and per-folder newsletter addresses straight into folders, follow sites without RSS via Shared Web Feeds, monitor pricing or policy pages with CSS-selector Page Watchers, and import Google Alerts or OPML in seconds.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/team/team-dialog-sources.png" width="1984" height="1504" loading="lazy" alt="{% trans 'Team Sources tab showing searchable team library, RSS badges, and privacy banner' %}">
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <h3>{% trans "Unified archive search, trackers and Ask AI across folders" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Search every story and podcast or video transcript your team has ever received, pin shared saved searches and track companies, people or topics with alias matching. Run shared natural language filters, ask AI across 7, 14 or 30 days of any folder with grounded citations, translate stories in 20 languages (cached once for the team) or bring your own Anthropic, OpenAI, Google Gemini or xAI key.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/team/team-dialog-search-ai.png" width="1984" height="1504" loading="lazy" alt="{% trans 'Team Search and AI tab showing team archive search, shared saved searches, and Ask AI across a folder with cited stories' %}">
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="NB-manual-section" id="team-admin-security">
+    <h2>{% trans "Groups, usage and enterprise security" %}</h2>
+    <p>{% blocktrans trimmed %}
+    Organize beats with Groups and Client Workspaces, see which feeds your team actually reads, require two-factor authentication and connect your identity provider and SIEM when compliance requires it.
+    {% endblocktrans %}</p>
+    <div class="NB-manual-steps">
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <h3>{% trans "Groups and Client Workspaces" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Bundle teammates into groups synced to folder audiences, organize client folders and alert channels into color-coded workspaces and preselect folders at invite time.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/team/team-dialog-groups.png" width="1984" height="1504" loading="lazy" alt="{% trans 'Team Groups and Client Workspaces tab with IdP synced badge and color-coded workspace' %}">
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <h3>{% trans "Usage Dashboard" %}</h3>
+                <p>{% blocktrans trimmed %}
+                See active readers, most-read sites and dead feeds nobody opens so your team library stays sharp.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/team/team-dialog-usage.png" width="1984" height="1504" loading="lazy" alt="{% trans 'Team Usage Dashboard showing active teammates, most-read sites, and sites nobody reads' %}">
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <h3>{% trans "Google Workspace, Microsoft Entra ID, 2FA and Enterprise SSO" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Let teammates sign in with Google or Microsoft on any team plan and enforce built-in authenticator-app TOTP 2FA with recovery codes. Premium Team Enterprise adds SAML 2.0 (with encrypted assertions) and OIDC SSO with verified domains, SCIM provisioning, instant sign-out, IdP group sync, IPv4/IPv6 IP allowlists and data retention policies.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/team/team-dialog-security.png" width="1984" height="1504" loading="lazy" alt="{% trans 'Team Security tab showing Google Workspace and Microsoft Entra ID sign-in and TOTP 2FA compliance' %}">
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <h3>{% trans "Activity timeline, 7-day undo and SIEM streaming" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Review every team change in one timeline with 7-day undo on bulk marks. Enterprise adds full audit log CSV export, real-time SIEM webhook streaming in JSON or CEF format, sign-in history and one-click full team ZIP exports.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/team/team-dialog-activity.png" width="1984" height="1504" loading="lazy" alt="{% trans 'Team Activity log listing folder publishing updates, API keys, workspaces, and group changes' %}">
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="NB-manual-section" id="team-integrations-billing">
+    <h2>{% trans "Integrations, native apps and transparent billing" %}</h2>
+    <p>{% blocktrans trimmed %}
+    Connect AI agents, scripts, issue trackers and CRMs with team-owned API keys that keep working when teammates change &mdash; and handle cards, Purchase Orders and Tax IDs without a sales call.
+    {% endblocktrans %}</p>
+    <div class="NB-manual-steps">
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <h3>{% trans "Team API keys, MCP Server, CLI and 1-click connectors" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Generate scoped team-owned API keys for read, triage and write workflows across NewsBlur's REST API, hosted MCP server (Claude, Codex, Cursor, Windsurf) and CLI. Push any story straight to Jira, Linear, Asana, Trello, Notion, Google Sheets, Salesforce or HubSpot, connect Zapier, IFTTT or n8n, and use every team workflow natively on Web, Mobile Web, iPhone, iPad, Mac (with Menu Bar quick-jump) and Android, plus Home Screen widgets.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/team/team-dialog-integrations.png" width="1984" height="1504" loading="lazy" alt="{% trans 'Team Integrations tab showing scoped Team API keys and hosted MCP server quickstart JSON config' %}">
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <h3>{% trans "Usage billing, Purchase Orders and Tax IDs" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Pay monthly by card through Stripe or issue self-serve Net 15, 30, 45 or 60 Purchase Order invoices right from the Team Billing tab, with EU VAT, US EIN, GST, ABN and 15 global Tax ID formats printed on every invoice and receipt.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot NB-manual-step-compact">
+                <img src="{{ MEDIA_URL }}img/features/team/team-invoice-tax-id.png" width="1840" height="1840" loading="lazy" alt="{% trans 'Printable NewsBlur Purchase Order invoice showing EU VAT, US EIN Tax IDs, Net 30 terms, and itemized rates' %}">
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="NB-manual-section" id="team-pricing">
+    <h2>{% trans "Only pay for teammates who read" %}</h2>
+    <p>{% blocktrans trimmed %}
+    No seat packs, no sales calls and no charges for quiet accounts. Set a maximum team size so you always know your exact monthly ceiling.
+    {% endblocktrans %}</p>
+
+    <ul class="NB-manual-plan-cards NB-manual-plan-cards-2">
+        <li>
+            <b class="NB-manual-plan-name">{% trans "Premium Team" %}</b>
+            <span class="NB-manual-plan-price"><b>${{ team_base }}</b> {% trans "a month" %}</span>
+            <span class="NB-manual-plan-sites">{% blocktrans with seat=team_per_member %}+ ${{ seat }}/month per active teammate{% endblocktrans %}</span>
+            <ul>
+                <li>{% trans "Full Premium Pro for every active teammate (5 to 15 min fetch, permanent archive, regex & AI classifiers, Ask AI, Web Feeds)" %}</li>
+                <li>{% trans "Shared pool of 10,000 distinct sites, 10 hrs/week Listen and 1,000+ monthly AI credits (100/active teammate)" %}</li>
+                <li>{% trans "Unlimited shared folders with Shared, Read receipts and Personal modes — private feeds stay private" %}</li>
+                <li>{% trans "Story claims, assignments, statuses, Must read acknowledgements, comments, @mentions and shared story board" %}</li>
+                <li>{% trans "Coverage grid, on-duty timetables, rotations, time off, handoffs, escalations and .ics calendar feed" %}</li>
+                <li>{% trans "Notification Checkup, quiet hours, keyword & spike alerts, Slack, Microsoft Teams, Discord, Telegram, PagerDuty, Opsgenie and webhooks" %}</li>
+                <li>{% trans "Branded email digests, Daily AI Team Briefing, weekly PDF/Excel/CSV reports, public pages, RSS/JSON feeds and widgets" %}</li>
+                <li>{% trans "Team Library, newsletter addresses, Page Watchers, unified archive search, Ask AI across folders, translation, trackers and BYOK" %}</li>
+                <li>{% trans "Groups, Client Workspaces, Usage Dashboard, Google Workspace & Microsoft Entra ID sign-in and built-in TOTP 2FA" %}</li>
+                <li>{% trans "Team API keys, MCP Server, CLI, Jira/Linear/Asana/Trello/Notion/Sheets/Salesforce/HubSpot push, Zapier/IFTTT/n8n, Purchase Orders & Tax IDs" %}</li>
+                <li>{% trans "Web, Mobile Web, iPhone, iPad, Mac (with Menu Bar), Android and Home Screen widgets" %}</li>
+            </ul>
+            {% if user.is_authenticated %}
+                <a class="NB-manual-cta" href="{% url "index" %}?next=premium">{% trans "Start Premium Team" %}</a>
+            {% else %}
+                <a class="NB-manual-cta" href="{% manual_signup_url %}">{% trans "Start Premium Team" %}</a>
+            {% endif %}
+        </li>
+        <li class="NB-manual-plan-on">
+            <b class="NB-manual-plan-name">{% trans "Premium Team Enterprise" %}</b>
+            <span class="NB-manual-plan-price"><b>${{ enterprise_base }}</b> {% trans "a month" %}</span>
+            <span class="NB-manual-plan-sites">{% blocktrans with seat=enterprise_per_member %}+ ${{ seat }}/month per active teammate{% endblocktrans %}</span>
+            <span class="NB-manual-plan-includes">{% trans "Everything in Premium Team, plus:" %}</span>
+            <ul>
+                <li>{% trans "SAML 2.0 (with encrypted assertions) and OIDC Single Sign-On with verified domains and Require SSO" %}</li>
+                <li>{% trans "SCIM automated directory provisioning, instant sign-out on removal and IdP group sync" %}</li>
+                <li>{% trans "White Label branding removing NewsBlur logos and links from digests, reports, public pages, RSS/JSON feeds and widgets" %}</li>
+                <li>{% trans "Audit log CSV export with full actor and action history" %}</li>
+                <li>{% trans "Real-time SIEM webhook streaming in JSON or CEF format" %}</li>
+                <li>{% trans "Sign-in history, session length limits and IPv4/IPv6 CIDR IP allowlist" %}</li>
+                <li>{% trans "Configurable data retention policy with automatic enforcement and one-click full team ZIP export" %}</li>
+            </ul>
+            {% if user.is_authenticated %}
+                <a class="NB-manual-cta" href="{% url "index" %}?next=premium">{% trans "Start Team Enterprise" %}</a>
+            {% else %}
+                <a class="NB-manual-cta" href="{% manual_signup_url %}">{% trans "Start Team Enterprise" %}</a>
+            {% endif %}
+        </li>
+    </ul>
+
+    <div class="NB-manual-actions">
+        <a class="NB-manual-button" href="{% url "pricing" %}">{% trans "Compare personal plans" %}</a>
+    </div>
+</section>
+{% endblock %}
+
+{% block manual_related %}
+<section class="NB-manual-section" id="keep-reading">
+    <h2>{% trans "Keep reading" %}</h2>
+    <ul class="NB-manual-related">
+        <li><a href="{% url "pricing" %}">{% trans "Compare all NewsBlur plans" %}</a></li>
+        <li><a href="{% url "pricing-pro" %}">{% trans "NewsBlur Premium Pro" %}</a></li>
+        <li><a href="{% url "features" %}">{% trans "Every NewsBlur feature" %}</a></li>
+        <li><a href="{% url "feature-mcp" %}">{% trans "Connect AI agents with the MCP server" %}</a></li>
+        <li><a href="{% url "integrations" %}">{% trans "NewsBlur integrations and API" %}</a></li>
+    </ul>
+</section>
+{% endblock %}

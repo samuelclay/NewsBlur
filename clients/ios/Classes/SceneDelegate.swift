@@ -112,9 +112,25 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func sceneDidBecomeActive(_ scene: UIScene) {
         appDelegate.resumeFeedSubscription()
+        appDelegate.detailViewController?.restoreDuoPagedReaderAfterActivation()
 #if targetEnvironment(macCatalyst)
         if let windowScene = scene as? UIWindowScene { restoreWindowFrame(in: windowScene) }
         MacReaderChrome.updateTheme()
+#endif
+    }
+
+    func sceneWillResignActive(_ scene: UIScene) {
+        // SceneDelegate.swift captures Duo fullscreen state before deactivation or background snapshotting.
+        appDelegate.detailViewController?.captureDuoStateBeforeDeactivation()
+#if targetEnvironment(macCatalyst)
+        saveWindowFrame(for: scene)
+#endif
+    }
+
+    func sceneDidEnterBackground(_ scene: UIScene) {
+        appDelegate.detailViewController?.captureDuoStateBeforeDeactivation()
+#if targetEnvironment(macCatalyst)
+        saveWindowFrame(for: scene)
 #endif
     }
 
@@ -229,14 +245,6 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     func windowScene(_ windowScene: UIWindowScene, didUpdateEffectiveGeometry previousEffectiveGeometry: UIWindowScene.Geometry) {
         reconcileNativeWindowRestoration(in: windowScene)
         saveWindowFrame(for: windowScene)
-    }
-
-    func sceneWillResignActive(_ scene: UIScene) {
-        saveWindowFrame(for: scene)
-    }
-
-    func sceneDidEnterBackground(_ scene: UIScene) {
-        saveWindowFrame(for: scene)
     }
 
     func sceneDidDisconnect(_ scene: UIScene) {

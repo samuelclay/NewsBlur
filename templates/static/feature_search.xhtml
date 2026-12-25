@@ -1,115 +1,225 @@
-{% extends 'base.html' %}
+{% extends 'static/manual_base.xhtml' %}
 {% load i18n %}
-{% load utils_tags %}
-{% block bodyclass %}NB-static NB-static-features NB-static-feature-search{% endblock %}
-{% block title %}{% trans "Full-Text Search - NewsBlur" %}{% endblock %}
-{% block nav_title %}{% trans "Full-Text Search" %}{% endblock %}
-{% block head %}
-    <meta name="description" content="Search across all your subscriptions with Elasticsearch-powered full-text search. Find stories by keyword, phrase, or combination. Save searches as feeds for ongoing monitoring.">
-    <meta property="og:title" content="Full-Text Search - NewsBlur">
-    <meta property="og:description" content="Search across all your subscriptions with Elasticsearch-powered full-text search.">
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
-    <meta property="og:image" content="https://www.newsblur.com/media/img/features/search.jpg">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:site" content="@newsblur">
-    <meta name="twitter:title" content="Full-Text Search - NewsBlur">
-    <meta name="twitter:description" content="Search across all your subscriptions with Elasticsearch-powered full-text search.">
-    <meta name="twitter:image" content="https://www.newsblur.com/media/img/features/search.jpg">
-    <script type="application/ld+json">
-    {
-        "@context": "https://schema.org",
-        "@type": "FAQPage",
-        "mainEntity": [
-            {
-                "@type": "Question",
-                "name": "What plan do I need for search?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Full-text search requires Premium ($36/year) or higher."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "Can I search saved stories?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Yes, saved stories and their tags are fully searchable."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "How far back does search go?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "On Premium ($36/year), search covers your recent stories. On Premium Archive ($99/year) and Premium Pro ($29/month), every story ever archived is searchable with date-range filters."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "Can I save a search as a feed?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Yes, save any search as a feed to get ongoing results."
-                }
-            }
-        ]
-    }
-    </script>
+{% load manual_tags %}
+{% comment %}feature_search.xhtml: the Full-Text Search manual page. Its search title, description and questions are in apps/static/manual_copy.py.{% endcomment %}
+{% block manual_bodyclass %}NB-manual-feature-search{% endblock %}
+
+{% block manual_eyebrow %}
+<div class="NB-manual-eyebrow"><span>{% trans "Full-Text Search" %}</span><span class="NB-manual-badge">{% trans "Premium & up" %}</span></div>
 {% endblock %}
 
-{% block content %}
+{% block manual_title %}{% trans "Full-text search across all your RSS feeds" %}{% endblock %}
 
-<div class="NB-feature-detail-container">
+{% block manual_lede %}{% blocktrans trimmed %}
+Search the titles, full text, authors and tags of every story in a site, a folder or everything you follow, and save any search as a feed. Search comes with Premium and up.
+{% endblocktrans %}{% endblock %}
 
-    <div class="NB-feature-detail-hero">
-        <div class="NB-feature-section-badge NB-feature-badge-premium">{% trans "Premium" %}</div>
-        <h1 class="NB-feature-detail-title">{% trans "Full-Text Search" %}</h1>
-        <p class="NB-feature-detail-subtitle">{% trans "Search across all your subscriptions with Elasticsearch-powered full-text search." %}</p>
-    </div>
+{% block manual_points %}
+<ul class="NB-manual-points">
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/text-aa-fill.svg)" aria-hidden="true"></span></span>
+        <b>{% trans "The whole story" %}</b>
+        <span>{% trans "Titles, full text, authors and tags, by keyword or phrase." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/folders-fill.svg)" aria-hidden="true"></span></span>
+        <b>{% trans "One site or all of them" %}</b>
+        <span>{% trans "A single site, a folder or every site at once." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/star-fill.svg)" aria-hidden="true"></span></span>
+        <b>{% trans "Saved stories too" %}</b>
+        <span>{% trans "Your saved stories and their tags are searchable." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/floppy-disk-fill.svg)" aria-hidden="true"></span></span>
+        <b>{% trans "Saved searches" %}</b>
+        <span>{% trans "Keep a search as a feed that fills with new matches." %}</span>
+    </li>
+</ul>
+{% endblock %}
 
-    <div class="NB-feature-detail-screenshots NB-feature-detail-screenshots-single">
-        <div class="NB-feature-detail-screenshot">
-            <img src="{{ MEDIA_URL }}img/features/search.jpg" alt="{% trans 'Search results across subscriptions with highlighted terms' %}">
-            <div class="NB-feature-detail-caption">{% trans "Search results across subscriptions" %}</div>
+{% block manual_body %}
+{% url "feature-archive" as archive_url %}
+{% url "feature-saved-stories" as saved_url %}
+{% url "feature-cli" as cli_url %}
+{% url "feature-mcp" as mcp_url %}
+{% url "feature-newsletters" as newsletters_url %}
+<section class="NB-manual-section" id="how-it-works">
+    <h2>{% trans "How it works" %}</h2>
+    <p>{% blocktrans trimmed %}
+    Search reaches as far back as NewsBlur keeps stories: recent ones on Premium, and every story forever on Premium Archive and Premium Pro with <a href="{{ archive_url }}">Story Archive</a>.
+    {% endblocktrans %}</p>
+    <div class="NB-manual-steps">
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">1</span>
+                <h3>{% trans "Search a site, a folder or everything" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Open All Site Stories, a folder or a site and type in the search bar at the top, or press <b>/</b>. Each match shows with a preview.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/search.jpg" width="1200" height="806" alt="{% trans "All Site Stories searched for game of thrones, with matching stories from Boing Boing, Gothamist, Vulture, io9 and other sites" %}">
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">2</span>
+                <h3>{% trans "Or search for words you select" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Select words in any story and choose <b>Search site</b> or <b>Search folder</b> to search for them there.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/saved-stories-highlight.webp" width="1304" height="590" loading="lazy" alt="{% trans "Selected text in a story with a menu offering Highlight, Train, Quote, Search site and Search folder" %}">
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">3</span>
+                <h3>{% trans "Narrow it to a stretch of time" %}</h3>
+                <p>{% blocktrans trimmed %}
+                On Premium Archive and Premium Pro, set <b>Filter by date range</b> in the feed options popover to limit a search to stories between two dates, or newer or older than one.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/archive-date-filter.webp" width="1300" height="600" loading="lazy" alt="{% trans "All Site Stories showing stories on Saturday, October 10th 2020, with the Filter by date range section open and both dates set to 10/10/2020" %}">
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">4</span>
+                <h3>{% trans "Save the search as a feed" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Click <b>Save Search</b> above the results. It becomes a feed under <b>Saved Searches</b> in your feed list, where new matches from every site it covers arrive.
+                {% endblocktrans %}</p>
+            </div>
         </div>
     </div>
+</section>
 
-    <div class="NB-feature-detail-how">
-        <h2>{% trans "How it works" %}</h2>
-        <ol class="NB-feature-detail-steps">
-            <li class="NB-feature-detail-step">{% trans "Press the search icon or use the keyboard shortcut" %}</li>
-            <li class="NB-feature-detail-step">{% trans "Type keywords, phrases, or combinations" %}</li>
-            <li class="NB-feature-detail-step">{% trans "Search within a single feed, a folder, saved stories, or across everything" %}</li>
-            <li class="NB-feature-detail-step">{% trans "Results show matching stories with highlighted terms" %}</li>
-            <li class="NB-feature-detail-step">{% trans "Save searches as feeds for ongoing monitoring" %}</li>
-        </ol>
+<section class="NB-manual-section" id="ideas">
+    <h2>{% trans "Ideas" %}</h2>
+    <ul class="NB-manual-ideas">
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/binoculars-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "Follow a topic across every site" %}</b>
+            <span>{% trans "Save a search for a company, person or project and every new mention collects there." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/quotes-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "Find the article you half remember" %}</b>
+            <span>{% trans "Search a phrase you remember, then narrow to the month you read it." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/squares-four-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "A topic on your dashboard" %}</b>
+            <span>{% trans "Point a dashboard river at a saved search to see its newest stories." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/bookmark-simple-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "Dig through your research" %}</b>
+            <span>{% trans "Search saved stories and tags for everything you kept on a subject." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/envelope-simple-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "Newsletters and Reddit too" %}</b>
+            <span>{% trans "Email newsletters, subreddits and X accounts are feeds, so search covers them." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/terminal-window-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "Search from the terminal" %}</b>
+            <span>{% trans "On Premium Archive and Premium Pro, the CLI and MCP server search your stories for you or your AI assistant." %}</span>
+        </li>
+    </ul>
+    <p>{% blocktrans trimmed %}
+    See <a href="{{ saved_url }}">saved stories</a> for tagging finds, <a href="{{ newsletters_url }}">newsletters</a> for email in NewsBlur, and the <a href="{{ cli_url }}">CLI</a> and <a href="{{ mcp_url }}">MCP server</a> for searching outside the reader.
+    {% endblocktrans %}</p>
+</section>
+
+<section class="NB-manual-section" id="good-to-know">
+    <h2>{% trans "Good to know" %}</h2>
+    <div class="NB-manual-know">
+        <div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "What each plan can search" %}</h3>
+                <div class="NB-manual-card">
+                    <table class="NB-manual-table">
+                        <thead><tr><th scope="col">{% trans "Plan" %}</th><th scope="col">{% trans "Search covers" %}</th></tr></thead>
+                        <tbody>
+                            <tr><th scope="row">{% trans "Free" %}</th><td>{% manual_not_included %}</td></tr>
+                            <tr><th scope="row">{% trans "Premium" %}</th><td>{% trans "Your recent stories, plus saved stories and their tags" %}</td></tr>
+                            <tr><th scope="row">{% trans "Premium Archive" %}</th><td>{% trans "Every story ever archived, with date range filters" %}</td></tr>
+                            <tr><th scope="row">{% trans "Premium Pro" %}</th><td>{% trans "Every story ever archived, with date range filters" %}</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "What you can type" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Search by a keyword, a phrase or a combination of words. It runs on Elasticsearch and reads each story's full text, not just its title.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
+        <div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Saved searches" %}</h3>
+                <p>{% blocktrans trimmed %}
+                A saved search keeps your words and the site or folder you searched, and updates on its own with new matches, good for watching a topic everywhere.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Search in the apps" %}</h3>
+                <p>{% blocktrans trimmed %}
+                The iPhone, iPad, Mac and Android apps have search, and so does NewsBlur in a phone's browser.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
     </div>
+</section>
 
-    <div class="NB-feature-detail-faq">
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "What plan do I need for search?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Full-text search requires Premium ($36/year) or higher." %}</p>
-        </div>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Can I search saved stories?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Yes, saved stories and their tags are fully searchable." %}</p>
-        </div>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "How far back does search go?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "On Premium ($36/year), search covers your recent stories. On Premium Archive ($99/year) and Premium Pro ($29/month), every story ever archived is searchable with date-range filters." %}</p>
-        </div>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Can I save a search as a feed?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Yes, save any search as a feed to get ongoing results." %}</p>
-        </div>
-    </div>
+{% include "static/_manual_plans_head.xhtml" with highlight="premium" %}
+                <tr>
+                    <th scope="row">{% trans "Search sites and folders" %}</th>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% trans "Recent stories" %}</td>
+                    <td>{% trans "Every story" %}</td>
+                    <td>{% trans "Every story" %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "Search saved stories and tags" %}</th>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "Saved searches" %}</th>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "Search with a date range" %}</th>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+{% include "static/_manual_plans_foot.xhtml" with highlight="premium" %}
+{% endblock %}
 
-    {% include "static/_feature_crosslinks.xhtml" %}
-
-</div>
-
-{% endblock content %}
-{% block footer %}
-    {% render_footer "features" %}
-{% endblock footer %}
+{% block manual_related %}
+<section class="NB-manual-section" id="keep-reading">
+    <h2>{% trans "Keep reading" %}</h2>
+    <ul class="NB-manual-related">
+        <li><a href="https://blog.newsblur.com/2014/04/29/full-text-search-across-all-of-your-subscriptions-and/">{% trans "From the blog: Full text search across all of your subscriptions and folders" %}</a></li>
+        <li><a href="https://blog.newsblur.com/2025/10/15/filter-stories-by-date/">{% trans "From the blog: Filter stories by date range" %}</a></li>
+        <li><a href="{% url "feature-archive" %}">{% trans "An RSS reader that keeps every story, forever" %}</a></li>
+        <li><a href="{% url "feature-saved-stories" %}">{% trans "Save, tag and highlight articles from your RSS feeds" %}</a></li>
+    </ul>
+</section>
+{% endblock %}

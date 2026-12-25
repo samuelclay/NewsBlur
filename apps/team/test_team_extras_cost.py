@@ -19,11 +19,7 @@ from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 from pymongo import monitoring
 
-from apps.notifications.models import (
-    MUserAndroidTokens,
-    MUserFeedNotification,
-    MUserNotificationTokens,
-)
+from apps.notifications.models import MUserAndroidTokens, MUserFeedNotification, MUserNotificationTokens
 from apps.profile.models import Profile
 from apps.reader.models import UserSubscription
 from apps.reorganize import rollout
@@ -101,6 +97,11 @@ class ExtrasIdsMixin:
         # apps/team/test_team_extras_cost.py: an Android push looks up the person's devices only once the Firebase
         # key is set (apps/notifications/models.py send_android), so every machine runs these tests with one.
         self.patch(settings, "FCM_SERVICE_ACCOUNT_INFO", new={"project_id": "newsblur-test"})
+        # apps/team/test_team_extras_cost.py: usage-credit Redis reads run only when Stripe usage billing is
+        # configured in local_settings.py (apps/analyzer/ai_credits.py is_unlimited), so every machine runs
+        # these cost baselines in the same unlimited mode as CI.
+        self.patch(settings, "AI_CREDITS_USAGE_BILLING", new=False)
+        self.patch(settings, "STRIPE_PRICE_TEXT_CLASSIFICATION", new="")
 
     def delete_extras_state(self):
         user_ids = list(User.objects.filter(pk__gte=FIRST_USER_ID).values_list("pk", flat=True))

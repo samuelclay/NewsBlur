@@ -1,6 +1,7 @@
 {% load i18n %}
 {% load utils_tags %}
 {% load team_tags %}
+{% load site_nav_tags %}
 {% load static %}
 {% load pipeline %}
 {% autoescape off %}
@@ -12,9 +13,10 @@
       </title>
       <link rel="shortcut icon"
             href="{{ MEDIA_URL }}img/favicon.ico"
-            type="image/png" />
+            type="image/x-icon" />
       <link rel="icon" href="{{ MEDIA_URL }}img/favicon_32.png" sizes="32x32" />
       <link rel="icon" href="{{ MEDIA_URL }}img/favicon_64.png" sizes="64x64" />
+      <link rel="icon" href="{{ MEDIA_URL }}img/brand/mark.svg" type="image/svg+xml" sizes="any" />
       <link rel="apple-touch-icon"
             href="/media/img/mobile/apple-touch-icon-precomposed.png" />
       <meta http-equiv="Content-type" content="text/html; charset=utf-8">
@@ -167,6 +169,34 @@
       'mark_read_on_scroll_titles' : false,
       'realtime_new_stories'    : true,
       'density'                 : 'comfortable',
+      'list_style'              : 'stacked',
+      'fl_counts'               : 'square',
+      'fl_lines'                : 'one',
+      'fl_favicons'             : 'on',
+      'fl_folders'              : 'regular',
+      'st_title'                : 'semibold',
+      'st_place'                : 'below',
+      'st_meta'                 : 'site',
+      'st_site'                 : 'on',
+      'st_author'               : 'on',
+      'st_time'                 : 'on',
+      'st_dot'                  : 'on',
+      'st_image'                : 'tall',
+      'st_bar'                  : 'inset',
+      'st_read'                 : 'dim',
+      'sd_meta'                 : 'inline',
+      'sd_sticky'               : 'on',
+      'sd_date'                 : 'on',
+      'sd_author'               : 'on',
+      'sd_showtags'             : 'on',
+      'sd_tags'                 : 'pill',
+      'sd_tagsat'               : 'line',
+      'sd_related'              : 'hover',
+      'sd_lede'                 : 'off',
+      'sd_actions'              : 'soft',
+      'sd_actionsize'             : 'small',
+      'sd_actionrest'             : 'ghost',
+      'sd_labels'               : 'on',
       'doubleclick_feed'        : 'open',
       'doubleclick_unread'      : 'markread',
       'mark_read_river_confirm' : 'folders_only',
@@ -232,165 +262,9 @@
       {% endif %}
       {% block header %}{% endblock %}
       <div class="NB-body-inner">
-        <div class="NB-splash-info NB-splash-top">
-          <div class="NB-splash-top-nav">
-            {% block nav_language %}{% endblock %}
-            <span class="NB-splash-top-title">{% block nav_title %}{% endblock %}</span>
-            <ul class="NB-splash-top-links">
-              <li class="NB-splash-top-link NB-splash-top-link-home"><a href="{% url "index" %}">{% trans "Home" %}</a></li>
-              <li class="NB-splash-top-link NB-splash-top-link-features NB-splash-nav-has-dropdown">
-                <a href="{% url "features" %}">{% trans "Features" %}</a>
-                <div class="NB-splash-dropdown NB-splash-dropdown-features">
-                  <div class="NB-splash-dropdown-inner">
-                    <div class="NB-splash-dropdown-col NB-splash-dropdown-col-hero">
-                      <div class="NB-splash-dropdown-heading">
-                        <a href="{% url "features" %}" class="NB-splash-dropdown-heading-link">{% trans "All Features" %} &rarr;</a>
-                      </div>
-                      <a href="{% url "feature-intelligence-training" %}" class="NB-splash-dropdown-item NB-splash-dropdown-item-training">
-                        <div class="NB-splash-dropdown-item-name"><img src="{{ MEDIA_URL }}embed/icons/nouns/train.svg" class="NB-splash-dropdown-icon NB-splash-dropdown-icon-blue">{% trans "Intelligence Training" %}</div>
-                        <div class="NB-splash-dropdown-item-desc">{% trans "Train by author, tag, title, full text & AI" %}</div>
-                      </a>
-                      <a href="{% url "feature-ask-ai" %}" class="NB-splash-dropdown-item NB-splash-dropdown-item-ask-ai">
-                        <div class="NB-splash-dropdown-item-name"><img src="{{ MEDIA_URL }}embed/icons/nouns/prompt.svg" class="NB-splash-dropdown-icon NB-splash-dropdown-icon-coral">{% trans "Ask AI & Daily Briefing" %}</div>
-                        <div class="NB-splash-dropdown-item-desc">{% trans "AI-powered story analysis and daily summaries" %}</div>
-                      </a>
-                      <a href="{% url "feature-listen" %}" class="NB-splash-dropdown-item NB-splash-dropdown-item-listen">
-                        <div class="NB-splash-dropdown-item-name"><img src="{{ MEDIA_URL }}embed/icons/nouns/listen.svg" class="NB-splash-dropdown-icon NB-splash-dropdown-icon-purple">{% trans "Listen" %}</div>
-                        <div class="NB-splash-dropdown-item-desc">{% trans "Read stories aloud & play podcasts" %}</div>
-                      </a>
-                      <a href="{% url "feature-web-feeds" %}" class="NB-splash-dropdown-item NB-splash-dropdown-item-web-feeds">
-                        <div class="NB-splash-dropdown-item-name"><img src="{{ MEDIA_URL }}embed/icons/nouns/web-feed.svg" class="NB-splash-dropdown-icon NB-splash-dropdown-icon-purple">{% trans "Web Feeds" %}</div>
-                        <div class="NB-splash-dropdown-item-desc">{% trans "Follow any website, even without RSS" %}</div>
-                      </a>
-                      <a href="{% url "feature-newsletters" %}" class="NB-splash-dropdown-item NB-splash-dropdown-item-newsletters">
-                        <div class="NB-splash-dropdown-item-name"><img src="{{ MEDIA_URL }}embed/icons/nouns/email.svg" class="NB-splash-dropdown-icon NB-splash-dropdown-icon-pink">{% trans "Email Newsletters" %}</div>
-                        <div class="NB-splash-dropdown-item-desc">{% trans "Read newsletters in your news reader" %}</div>
-                      </a>
-                      <a href="{% url "feature-search" %}" class="NB-splash-dropdown-item NB-splash-dropdown-item-search">
-                        <div class="NB-splash-dropdown-item-name"><img src="{{ MEDIA_URL }}embed/icons/nouns/search.svg" class="NB-splash-dropdown-icon NB-splash-dropdown-icon-teal">{% trans "Full-Text Search" %}</div>
-                        <div class="NB-splash-dropdown-item-desc">{% trans "Search across all your subscriptions" %}</div>
-                      </a>
-                      <a href="{% url "feature-archive" %}" class="NB-splash-dropdown-item NB-splash-dropdown-item-archive">
-                        <div class="NB-splash-dropdown-item-name"><img src="{{ MEDIA_URL }}embed/icons/nouns/archive.svg" class="NB-splash-dropdown-icon NB-splash-dropdown-icon-orange">{% trans "Story Archive" %}</div>
-                        <div class="NB-splash-dropdown-item-desc">{% trans "Every story kept and searchable forever" %}</div>
-                      </a>
-                      <a href="{% url "feature-saved-stories" %}" class="NB-splash-dropdown-item NB-splash-dropdown-item-saved">
-                        <div class="NB-splash-dropdown-item-name"><img src="{{ MEDIA_URL }}embed/icons/nouns/tag.svg" class="NB-splash-dropdown-icon NB-splash-dropdown-icon-green">{% trans "Saved Stories & Tags" %}</div>
-                        <div class="NB-splash-dropdown-item-desc">{% trans "Save stories and organize with custom tags" %}</div>
-                      </a>
-                      <a href="{% url "feature-native-apps" %}" class="NB-splash-dropdown-item NB-splash-dropdown-item-native-apps">
-                        <div class="NB-splash-dropdown-item-name"><img src="{{ MEDIA_URL }}embed/icons/nouns/dialog-goodies.svg" class="NB-splash-dropdown-icon NB-splash-dropdown-icon-gold">{% trans "Native Apps" %}</div>
-                        <div class="NB-splash-dropdown-item-desc">{% trans "Native iOS, iPad, Mac & Android apps + mobile web" %}</div>
-                      </a>
-                      <a href="{% url "feature-story-clustering" %}" class="NB-splash-dropdown-item NB-splash-dropdown-item-clustering">
-                        <div class="NB-splash-dropdown-item-name"><img src="{{ MEDIA_URL }}embed/icons/nouns/stack.svg" class="NB-splash-dropdown-icon NB-splash-dropdown-icon-indigo">{% trans "Story Clustering" %}</div>
-                        <div class="NB-splash-dropdown-item-desc">{% trans "Group duplicate stories across your feeds" %}</div>
-                      </a>
-                    </div>
-                    <div class="NB-splash-dropdown-col NB-splash-dropdown-col-more">
-                      <div class="NB-splash-dropdown-heading">{% trans "More Features" %}</div>
-                      <div class="NB-splash-dropdown-grid">
-                        <a href="{% url "feature-team" %}" class="NB-splash-dropdown-grid-item">{% trans "Premium Team" %}</a>
-                        <a href="{% url "feature-daily-briefing" %}" class="NB-splash-dropdown-grid-item">{% trans "Daily Briefing" %}</a>
-                        <a href="{% url "feature-discover" %}" class="NB-splash-dropdown-grid-item">{% trans "Discover & Describe" %}</a>
-                        <a href="{% url "feature-reorganize" %}" class="NB-splash-dropdown-grid-item">{% trans "Reorganize with AI" %}</a>
-                        <a href="{% url "feature-reddit-and-x" %}" class="NB-splash-dropdown-grid-item">{% trans "Reddit & X Feeds" %}</a>
-                        <a href="{% url "feature-mcp" %}" class="NB-splash-dropdown-grid-item">{% trans "MCP Server" %}</a>
-                        <a href="{% url "feature-cli" %}" class="NB-splash-dropdown-grid-item">{% trans "CLI Tool" %}</a>
-                        <a href="{% url "integrations" %}" class="NB-splash-dropdown-grid-item">{% trans "Integrations & API" %}</a>
-                        <a href="{% url "what-is-rss" %}" class="NB-splash-dropdown-grid-item">{% trans "What Is RSS" %}</a>
-                        <a href="{% url "features" %}#river" class="NB-splash-dropdown-grid-item">{% trans "River of News" %}</a>
-                        <a href="{% url "features" %}#notifications" class="NB-splash-dropdown-grid-item">{% trans "Notifications" %}</a>
-                        <a href="{% url "features" %}#text-view" class="NB-splash-dropdown-grid-item">{% trans "Text View" %}</a>
-                        <a href="{% url "features" %}#changes" class="NB-splash-dropdown-grid-item">{% trans "Track Changes" %}</a>
-                        <a href="{% url "features" %}#themes" class="NB-splash-dropdown-grid-item">{% trans "Themes" %}</a>
-                        <a href="{% url "features" %}#shortcuts" class="NB-splash-dropdown-grid-item">{% trans "Keyboard Shortcuts" %}</a>
-                        <a href="{% url "features" %}#integrations" class="NB-splash-dropdown-grid-item">{% trans "IFTTT & Zapier" %}</a>
-                        <a href="{% url "features" %}#blurblog" class="NB-splash-dropdown-grid-item">{% trans "Shared Stories" %}</a>
-                      </div>
-                      <div class="NB-splash-dropdown-divider"></div>
-                      <div class="NB-splash-dropdown-heading">{% trans "Compare" %}</div>
-                      <div class="NB-splash-dropdown-grid">
-                        <a href="{% url "compare-feedly" %}" class="NB-splash-dropdown-grid-item NB-splash-dropdown-grid-item-compare-feedly">{% trans "vs Feedly" %}</a>
-                        <a href="{% url "compare-inoreader" %}" class="NB-splash-dropdown-grid-item NB-splash-dropdown-grid-item-compare-inoreader">{% trans "vs Inoreader" %}</a>
-                        <a href="{% url "compare-readwise" %}" class="NB-splash-dropdown-grid-item NB-splash-dropdown-grid-item-compare-readwise">{% trans "vs Readwise" %}</a>
-                        <a href="{% url "compare-the-old-reader" %}" class="NB-splash-dropdown-grid-item NB-splash-dropdown-grid-item-compare-old-reader">{% trans "vs Old Reader" %}</a>
-                        <a href="{% url "compare-feedbin" %}" class="NB-splash-dropdown-grid-item NB-splash-dropdown-grid-item-compare-feedbin">{% trans "vs Feedbin" %}</a>
-                      </div>
-                      <div class="NB-splash-dropdown-divider"></div>
-                      <div class="NB-splash-dropdown-heading">{% trans "Alternatives" %}</div>
-                      <div class="NB-splash-dropdown-grid">
-                        <a href="{% url "alt-feedly" %}" class="NB-splash-dropdown-grid-item NB-splash-dropdown-grid-item-alt-feedly">{% trans "Feedly Alternative" %}</a>
-                        <a href="{% url "alt-google-reader" %}" class="NB-splash-dropdown-grid-item NB-splash-dropdown-grid-item-alt-google-reader">{% trans "Google Reader Alt" %}</a>
-                        <a href="{% url "alt-open-source" %}" class="NB-splash-dropdown-grid-item NB-splash-dropdown-grid-item-alt-open-source">{% trans "Open Source" %}</a>
-                        <a href="{% url "alt-inoreader" %}" class="NB-splash-dropdown-grid-item NB-splash-dropdown-grid-item-alt-inoreader">{% trans "Inoreader Alternative" %}</a>
-                        <a href="{% url "alt-self-hosted" %}" class="NB-splash-dropdown-grid-item NB-splash-dropdown-grid-item-alt-self-hosted">{% trans "Self-Hosted" %}</a>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </li>
-              <li class="NB-splash-top-link NB-splash-top-link-pricing NB-splash-nav-has-dropdown">
-                <a href="{% url "pricing" %}">{% trans "Pricing" %}</a>
-                <div class="NB-splash-dropdown NB-splash-dropdown-pricing">
-                  <div class="NB-splash-dropdown-inner">
-                    <a href="{% url "pricing" %}" class="NB-splash-dropdown-item NB-splash-dropdown-item-allplans">
-                      <div class="NB-splash-dropdown-item-name">{% trans "All Plans" %}</div>
-                      <div class="NB-splash-dropdown-item-desc">{% trans "Compare every tier side by side" %}</div>
-                    </a>
-                    <div class="NB-splash-dropdown-divider"></div>
-                    <a href="{% url "pricing-premium" %}" class="NB-splash-dropdown-item NB-splash-dropdown-tier NB-splash-dropdown-tier-premium">
-                      <div class="NB-splash-dropdown-item-name">{% trans "Premium" %} <span class="NB-splash-dropdown-price">{% trans "$36/yr" %}</span></div>
-                      <div class="NB-splash-dropdown-item-desc">{% trans "1,024 sites, search, text view, river of news" %}</div>
-                    </a>
-                    <a href="{% url "pricing-archive" %}" class="NB-splash-dropdown-item NB-splash-dropdown-tier NB-splash-dropdown-tier-archive">
-                      <div class="NB-splash-dropdown-item-name">{% trans "Premium Archive" %} <span class="NB-splash-dropdown-price">{% trans "$99/yr" %}</span></div>
-                      <div class="NB-splash-dropdown-item-desc">{% trans "Full archive, Ask AI, daily briefing, 4,096 sites" %}</div>
-                    </a>
-                    <a href="{% url "pricing-pro" %}" class="NB-splash-dropdown-item NB-splash-dropdown-tier NB-splash-dropdown-tier-pro">
-                      <div class="NB-splash-dropdown-item-name">{% trans "Premium Pro" %} <span class="NB-splash-dropdown-price">{% trans "$29/mo" %}</span></div>
-                      <div class="NB-splash-dropdown-item-desc">{% trans "5-15 min fetching, regex, 10 hrs/wk Listen, 10,000 sites" %}</div>
-                    </a>
-                    <a href="{% url "feature-team" %}" class="NB-splash-dropdown-item NB-splash-dropdown-tier NB-splash-dropdown-tier-team">
-                      <div class="NB-splash-dropdown-item-name">{% trans "Premium Team" %} <span class="NB-splash-dropdown-price">{% trans "From $49/mo" %}</span></div>
-                      <div class="NB-splash-dropdown-item-desc">{% trans "Shared folders, live triage, Slack/Teams alerts, Enterprise SSO" %}</div>
-                    </a>
-                    <div class="NB-splash-dropdown-divider"></div>
-                    <a href="{% url "faq" %}" class="NB-splash-dropdown-item NB-splash-dropdown-item-faq">
-                      <div class="NB-splash-dropdown-item-name">{% trans "FAQ" %}</div>
-                      <div class="NB-splash-dropdown-item-desc">{% trans "Common questions about plans and billing" %}</div>
-                    </a>
-                  </div>
-                </div>
-              </li>
-              <li class="NB-splash-top-link NB-splash-top-link-faq"><a href="{% url "faq" %}">{% trans "FAQ" %}</a></li>
-              <li class="NB-splash-top-link NB-splash-top-link-about"><a href="{% url "about" %}">{% trans "About" %}</a></li>
-            </ul>
-            <div class="NB-splash-top-logo">
-              <div class="NB-theme-toggle" title="{% trans 'Toggle theme' %}">
-                <svg class="NB-theme-toggle-sun" viewBox="0 0 24 24" width="14" height="14" fill="none">
-                  <circle cx="12" cy="12" r="4" fill="currentColor"/>
-                  <path d="M12 2v3M12 19v3M4.22 4.22l2.12 2.12M17.66 17.66l2.12 2.12M2 12h3M19 12h3M4.22 19.78l2.12-2.12M17.66 6.34l2.12-2.12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                </svg>
-                <button class="NB-theme-toggle-track" aria-label="{% trans 'Toggle dark mode' %}" type="button">
-                  <span class="NB-theme-toggle-thumb"></span>
-                </button>
-                <svg class="NB-theme-toggle-moon" viewBox="0 0 24 24" width="14" height="14" fill="none">
-                  <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" fill="currentColor"/>
-                </svg>
-              </div>
-              <a href="{% url "index" %}">
-                <div class="NB-splash-blurred-logo"></div>
-              </a>
-            </div>
-          </div>
-          <a href="{% url "index" %}" class="NB-splash-top-logo-fallback">
-            <div class="NB-splash-title NB-splash-blurred-logo"></div>
-          </a>
-        </div>
-        <a href="{% url "index" %}" class="NB-mobile-logo-link">
-          <div class="NB-mobile-logo"></div>
-        </a>
+        {% block splash_top %}{# base.html: shared site-wide N2 Full-Width Curtain header; templates/static/manual_base.xhtml and templates/reader/welcome.xhtml pass their own variant. #}
+          {% render_site_nav "default" %}
+        {% endblock splash_top %}
         {% block content %}{% endblock %}
         {% block footer %}
           {% render_footer "welcome" %}

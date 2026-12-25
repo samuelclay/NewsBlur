@@ -2222,7 +2222,22 @@
         // = Action Toast =
         // ================
 
-        show_action_toast: function (message) {
+        show_action_toast: function (message, options) {
+            options = options || {};
+            // keyboard_shortcuts.js routes action toasts into the unified 6F Top Band-Strip card (common/reader_toast.js).
+            if (NEWSBLUR.ReaderToast) {
+                var active_story = NEWSBLUR.reader && NEWSBLUR.reader.active_story;
+                var accent = options.accent_color ||
+                    NEWSBLUR.ReaderToast.feed_accent_color(active_story || (NEWSBLUR.reader && NEWSBLUR.reader.active_feed));
+                NEWSBLUR.ReaderToast.show({
+                    title: message,
+                    subtitle: options.subtitle || null,
+                    style: options.style || 'info',
+                    accent_color: accent,
+                    auto_dismiss_ms: options.auto_dismiss_ms || 1700
+                });
+                return;
+            }
             var self = this;
             if (this.toast_timer) {
                 clearTimeout(this.toast_timer);

@@ -14,11 +14,21 @@
     NSString *text;
     NSString *title;
     NSString *feedTitle;
+    NSString *quotedText;
 }
 
+@property (nonatomic, copy, readonly, nullable) NSString *quotedText;
+
 - (instancetype)initWithUrl:(NSURL *)url
-                 authorName:(NSString *)authorName
-                       text:(NSString *)text
-                      title:(NSString *)title
-                  feedTitle:(NSString *)feedTitle;
+                 authorName:(nullable NSString *)authorName
+                       text:(nullable NSString *)text
+                      title:(nullable NSString *)title
+                  feedTitle:(nullable NSString *)feedTitle;
+
+- (instancetype)initWithUrl:(NSURL *)url
+                 authorName:(nullable NSString *)authorName
+                       text:(nullable NSString *)text
+                      title:(nullable NSString *)title
+                  feedTitle:(nullable NSString *)feedTitle
+                 quotedText:(nullable NSString *)quotedText;
 @end

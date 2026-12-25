@@ -4,6 +4,7 @@ import com.newsblur.database.BlurDatabaseHelper
 import com.newsblur.domain.Story
 import com.newsblur.preference.PrefsRepo
 import com.newsblur.util.ReadingAction
+import com.newsblur.util.ShareQuoteHelper
 import com.newsblur.util.doLocal
 import javax.inject.Inject
 
@@ -35,9 +36,11 @@ class StoryRepositoryImpl
             story: Story,
             comment: String,
             sourceUserIdString: String?,
+            quote: String,
         ) {
             val sourceUserId = story.sourceUserId ?: sourceUserIdString
-            val ra = ReadingAction.ShareStory(story.storyHash, story.id, story.feedId, sourceUserId, comment)
+            val combinedComment = ShareQuoteHelper.buildCommentsWithQuote(quote, comment)
+            val ra = ReadingAction.ShareStory(story.storyHash, story.id, story.feedId, sourceUserId, combinedComment)
             dbHelper.enqueueAction(ra)
             ra.doLocal(dbHelper, prefsRepo)
         }

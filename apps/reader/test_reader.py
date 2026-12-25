@@ -11,7 +11,12 @@ from django.test.client import Client
 from django.urls import resolve, reverse
 
 from apps.profile.models import Profile
-from apps.reader.models import RUserStory, RUserUnreadStory, UserSubscription, UserSubscriptionFolders
+from apps.reader.models import (
+    RUserStory,
+    RUserUnreadStory,
+    UserSubscription,
+    UserSubscriptionFolders,
+)
 from apps.rss_feeds.models import Feed, MStory
 from apps.social.models import MSharedStory, MSocialProfile, MSocialSubscription
 from utils import json_functions as json
@@ -51,6 +56,60 @@ class Test_Reader(TransactionTestCase):
     def tearDown(self):
         # Database cleanup is handled by the test runner
         pass
+
+    def test_welcome_keeps_reader_skeleton_out_of_crawled_text(self):
+        # test_reader.py: templates/reader/welcome.xhtml carries the reader skeleton for Try out
+        # NewsBlur. Rendered straight into the page it put the feed list's loading and error states
+        # ahead of the hero, and a site audit read the homepage as broken. It has to stay inside a
+        # template element, which a crawler reading the raw HTML skips.
+        response = Client().get(reverse("index"), HTTP_HOST="testserver")
+        self.assertEqual(response.status_code, 200)
+        html = response.content.decode("utf-8")
+
+        template_start = html.index('<template id="NB-welcome-feeds-skeleton">')
+        template_end = html.index("</template>", template_start)
+        skeleton = html[template_start:template_end]
+        page = html[:template_start] + html[template_end:]
+
+        self.assertIn("NB-feeds-list-error", skeleton)
+        self.assertNotIn("NB-feeds-list-error", page)
+        self.assertLess(template_end, html.index("NB-welcome-header-heading"))
+
+    def test_welcome_whats_new_strips_nested_blog_links_and_uses_tracked_styles(self):
+        # test_reader.py: Feature rows in production end with an embedded <a href="...">Read the blog post</a>.
+        # Wrapping that raw HTML in an outer <a> breaks layout with a nested anchor; extract the post URL
+        # onto the row anchor and strip the trailing link. Also guard against gitignored prototypes/ image URLs.
+        from apps.reader.models import Feature
+
+        post_url = "https://blog.newsblur.com/2026/12/15/customize-your-keyboard-shortcuts/"
+        Feature.objects.create(
+            description=(
+                'Works with <a href="https://github.com/samuelclay/NewsBlur">the CLI</a>. '
+                "Every keyboard shortcut on the web can now be customized. "
+                f'<a href="{post_url}">Read the blog post</a>.'
+            )
+        )
+
+        response = Client().get(reverse("index"), HTTP_HOST="testserver")
+        self.assertEqual(response.status_code, 200)
+        html = response.content.decode("utf-8")
+
+        spine_start = html.index("NB-wvb-sl-spine")
+        spine_end = html.index("</ul>", spine_start)
+        spine_html = html[spine_start:spine_end]
+        first_li_start = spine_html.index("<li ")
+        first_li_end = spine_html.index("</li>", first_li_start)
+        first_li = spine_html[first_li_start:first_li_end]
+
+        self.assertIn(f'href="{post_url}"', first_li)
+        self.assertNotIn("github.com", first_li)
+        self.assertEqual(first_li.count("<a "), 1)
+        self.assertIn(
+            "Works with the CLI. Every keyboard shortcut on the web can now be customized.", first_li
+        )
+        self.assertNotIn("Read the blog post", first_li)
+        self.assertNotIn("prototypes/styles/", html)
+        self.assertIn("img/welcome/styles/titles-standard-light.webp", html)
 
     def test_api_feeds(self):
         self.client.login(username="conesus", password="test")
@@ -222,6 +281,38 @@ class Test_Reader(TransactionTestCase):
 
         # settings.DEBUG = False
 
+    def test_load_single_feed_dashboard_skips_feed_opens_and_analytics(self):
+        # test_reader.py: reconnect catch-up sends dashboard=true so background refreshes
+        # do not inflate feed_opens, trigger unread recalcs, or log page_load analytics.
+        from unittest.mock import patch
+
+        self.client.login(username="conesus", password="test")
+        user = User.objects.get(username="conesus")
+        usersub, _ = UserSubscription.objects.get_or_create(user=user, feed_id=1)
+        usersub.feed_opens = 3
+        usersub.needs_unread_recalc = False
+        usersub.save(update_fields=["feed_opens", "needs_unread_recalc"])
+
+        url = reverse("load-single-feed", kwargs=dict(feed_id=1))
+        with patch("apps.reader.views.MAnalyticsLoader.add") as mock_loader_add, patch(
+            "apps.reader.views.RStats.add"
+        ) as mock_rstats_add:
+            response = self.client.get(url, {"dashboard": "true"})
+            self.assertEqual(response.status_code, 200)
+            usersub.refresh_from_db()
+            self.assertEqual(usersub.feed_opens, 3)
+            self.assertFalse(usersub.needs_unread_recalc)
+            mock_loader_add.assert_not_called()
+            mock_rstats_add.assert_not_called()
+
+            # A normal user-initiated load still counts as a feed open and logs page_load.
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 200)
+            usersub.refresh_from_db()
+            self.assertEqual(usersub.feed_opens, 4)
+            self.assertTrue(usersub.needs_unread_recalc)
+            mock_loader_add.assert_called_once()
+
     def test_compact_user_subscription_folders(self):
         user = User.objects.all()[0]
         usf, _ = UserSubscriptionFolders.objects.get_or_create(user=user)
@@ -256,6 +347,42 @@ class Test_Reader(TransactionTestCase):
         content = json.decode(response.content)
         self.assertIn("activated", content)
         self.assertIn("muted", content)
+        active = UserSubscription.objects.filter(user__username="conesus", active=True)
+        self.assertCountEqual(active.values_list("feed_id", flat=True), [1, 2, 3])
+
+        self.client.post(reverse("save-feed-chooser"), {"mute_all": "true"})
+        self.assertFalse(active.exists())
+
+    def test_blank_feed_chooser_after_renewal_preserves_active_sites(self):
+        user = User.objects.get(username="conesus")
+        self.client.force_login(user)
+        Profile.objects.filter(user=user).update(is_premium=True)
+        subs = UserSubscription.objects.filter(user=user)
+        subs.filter(feed_id__in=[1, 2]).update(active=True)
+
+        # reader.js used to send a null selection when the cached list still showed every site muted.
+        self.client.post(
+            reverse("save-feed-chooser"), "approved_feeds=", content_type="application/x-www-form-urlencoded"
+        )
+
+        self.assertCountEqual(subs.filter(active=True).values_list("feed_id", flat=True), [1, 2])
+
+    def test_feed_chooser_requires_explicit_mute_all_when_no_selected_sites_remain(self):
+        user = User.objects.get(username="conesus")
+        self.client.force_login(user)
+        subs = UserSubscription.objects.filter(user=user)
+        subs.filter(feed_id=1).update(active=True)
+        for data in (
+            {},
+            {"mute_all": "false"},
+            {"approved_feeds": ["999999"]},
+            {"approved_feeds": ["invalid"]},
+            {"mute_all": "true", "approved_feeds[]": ["2"]},
+        ):
+            with self.subTest(data=data):
+                response = self.client.post(reverse("save-feed-chooser"), data)
+                self.assertTrue(subs.filter(feed_id=1, active=True).exists())
+                self.assertEqual(response.json()["code"], -1)
 
     def test_save_feed_chooser_approve_all(self):
         """Test save_feed_chooser with approve_all parameter."""

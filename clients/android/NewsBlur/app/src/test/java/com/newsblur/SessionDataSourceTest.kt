@@ -157,6 +157,7 @@ class SessionDataSourceTest {
             Assert.assertNull(it.feed)
             Assert.assertEquals("F5", it.folderName)
             Assert.assertEquals(setOf("50", "51"), it.feedSet.flatFeedIds)
+            Assert.assertFalse(it.feedSet.isFilterSaved)
         } ?: Assert.fail("Next unread folder session was null")
     }
 
@@ -278,6 +279,39 @@ class SessionDataSourceTest {
             Assert.assertEquals("F2", it.folderName)
             Assert.assertEquals("21", it.feed?.feedId)
         } ?: Assert.fail("Next unread feed session was null")
+    }
+
+    @Test
+    fun test_next_saved_folder_keeps_saved_filter_across_hops() {
+        val start = FeedSet.folder("F2", setOf("20")).apply { isFilterSaved = true }
+        val sessions =
+            SessionDataSource(Session(start, "F2"), folders, folderChildren, StateFilter.SAVED, setOf("20", "30", "50"))
+
+        val next = requireNotNull(sessions.getNextSession())
+        Assert.assertEquals("F3", next.folderName)
+        Assert.assertFalse("A folder with one saved site must still show the site name", next.feedSet.isSingleNormal)
+        Assert.assertTrue(next.feedSet.isFilterSaved)
+
+        val after = requireNotNull(sessions.getNextSession())
+        Assert.assertEquals("F5", after.folderName)
+        Assert.assertTrue(after.feedSet.isFilterSaved)
+    }
+
+    @Test
+    fun test_next_saved_feed_and_fallback_folder_keep_saved_filter() {
+        val start = FeedSet.singleFeed("20").apply { isFilterSaved = true }
+        val session = Session(start, "F2", createFeed("20"))
+        val sessions = SessionDataSource(session, folders, folderChildren, StateFilter.SAVED, setOf("20", "22", "30"))
+
+        val next = requireNotNull(sessions.getNextSession())
+        Assert.assertEquals("22", next.feed?.feedId)
+        Assert.assertTrue(next.feedSet.isSingleNormal)
+        Assert.assertTrue(next.feedSet.isFilterSaved)
+
+        val loneFeed = SessionDataSource(session, folders, folderChildren, StateFilter.SAVED, setOf("20", "30"))
+        val folder = requireNotNull(loneFeed.getNextSession())
+        Assert.assertEquals("F3", folder.folderName)
+        Assert.assertTrue(folder.feedSet.isFilterSaved)
     }
 
     @Test

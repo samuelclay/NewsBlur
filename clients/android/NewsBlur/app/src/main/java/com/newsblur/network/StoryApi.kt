@@ -22,6 +22,15 @@ interface StoryApi {
         relevance: List<Pair<String, String>> = emptyList(),
     ): StoriesResponse?
 
+    // StoryApi.kt fetches page-1 stories for RealtimeUpdates.kt reconnect catch-up without
+    // clobbering the open river's Redis pagination cache (dashboard=true on river_stories).
+    suspend fun getLatestStoriesForCatchUp(
+        fs: FeedSet,
+        filter: ReadFilter,
+        infrequentCutoff: Int,
+        limit: Int,
+    ): StoriesResponse?
+
     suspend fun getTryFeedStories(
         feedId: String,
         order: StoryOrder,
@@ -84,6 +93,7 @@ interface StoryApi {
         feedId: String?,
         comment: String?,
         sourceUserId: String?,
+        quote: String? = null,
     ): StoriesResponse?
 
     suspend fun unshareStory(

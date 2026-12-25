@@ -18,6 +18,7 @@ import com.newsblur.team.TeamStateStore
 import com.newsblur.preference.PrefsRepo
 import com.newsblur.service.SyncServiceState
 import com.newsblur.util.FeedSet
+import com.newsblur.util.ReaderAppearance
 import com.newsblur.util.FeedUtils
 import com.newsblur.util.FeedUtils.Companion.triggerSync
 import com.newsblur.util.ListTextSize
@@ -73,6 +74,7 @@ open class ItemListContextMenuDelegateImpl(
             fs.isAllSocial ||
             fs.isFilterSaved ||
             fs.isAllSaved ||
+            fs.isAllHighlights ||
             fs.isSingleSavedTag ||
             fs.isInfrequent ||
             fs.isTrending ||
@@ -89,7 +91,12 @@ open class ItemListContextMenuDelegateImpl(
         }
 
         val hideReadFilter =
-            fs.isGlobalShared || fs.isFilterSaved || fs.isAllSaved || fs.isSingleSavedTag || fs.isAllRead
+            fs.isGlobalShared ||
+                fs.isFilterSaved ||
+                fs.isAllSaved ||
+                fs.isAllHighlights ||
+                fs.isSingleSavedTag ||
+                fs.isAllRead
         if (hideReadFilter) {
             menu.findItem(R.id.menu_read_filter).isVisible = false
         }
@@ -169,10 +176,10 @@ open class ItemListContextMenuDelegateImpl(
             menu.findItem(R.id.menu_read_filter_unread_only).isChecked = true
         }
 
-        when (prefsRepo.getStoryListStyle(fs)) {
-            StoryListStyle.GRID_F -> menu.findItem(R.id.menu_list_style_grid_f).isChecked = true
-            StoryListStyle.GRID_M -> menu.findItem(R.id.menu_list_style_grid_m).isChecked = true
-            StoryListStyle.GRID_C -> menu.findItem(R.id.menu_list_style_grid_c).isChecked = true
+        val listStyle = prefsRepo.getStoryListStyle(fs)
+        when {
+            listStyle.isMagazine() -> menu.findItem(R.id.menu_list_style_magazine).isChecked = true
+            listStyle.isGrid() -> menu.findItem(R.id.menu_list_style_grid).isChecked = true
             else -> menu.findItem(R.id.menu_list_style_list).isChecked = true
         }
 
@@ -203,14 +210,16 @@ open class ItemListContextMenuDelegateImpl(
             ThumbnailStyle.OFF -> menu.findItem(R.id.menu_story_thumbnail_no_preview).isChecked = true
         }
 
-        val spacingStyle = prefsRepo.getSpacingStyle()
-        if (spacingStyle === SpacingStyle.COMFORTABLE) {
-            menu.findItem(R.id.menu_spacing_comfortable).isChecked = true
-        } else if (spacingStyle == SpacingStyle.COMPACT) {
+        // ItemListContextMenuDelegate.kt: the story list has its own size and spacing (ReaderAppearance.kt).
+        val appearance = ReaderAppearance(activity)
+        val spacingStyle = appearance.titleSpacingStyle
+        if (spacingStyle.isCompactOrTighter) {
             menu.findItem(R.id.menu_spacing_compact).isChecked = true
+        } else {
+            menu.findItem(R.id.menu_spacing_comfortable).isChecked = true
         }
 
-        when (fromSize(prefsRepo.getListTextSize())) {
+        when (fromSize(appearance.titleTextSize)) {
             ListTextSize.XS -> menu.findItem(R.id.menu_text_size_xs).isChecked = true
             ListTextSize.S -> menu.findItem(R.id.menu_text_size_s).isChecked = true
             ListTextSize.M -> menu.findItem(R.id.menu_text_size_m).isChecked = true
@@ -323,17 +332,14 @@ open class ItemListContextMenuDelegateImpl(
         } else if (item.itemId == R.id.menu_spacing_compact) {
             updateSpacingStyle(fragment, SpacingStyle.COMPACT)
         } else if (item.itemId == R.id.menu_list_style_list) {
-            prefsRepo.updateStoryListStyle(fs, StoryListStyle.LIST)
-            fragment.updateListStyle()
-        } else if (item.itemId == R.id.menu_list_style_grid_f) {
-            prefsRepo.updateStoryListStyle(fs, StoryListStyle.GRID_F)
-            fragment.updateListStyle()
-        } else if (item.itemId == R.id.menu_list_style_grid_m) {
-            prefsRepo.updateStoryListStyle(fs, StoryListStyle.GRID_M)
-            fragment.updateListStyle()
-        } else if (item.itemId == R.id.menu_list_style_grid_c) {
-            prefsRepo.updateStoryListStyle(fs, StoryListStyle.GRID_C)
-            fragment.updateListStyle()
+            activity.applyStoryListStyle(StoryListStyle.LIST)
+            return true
+        } else if (item.itemId == R.id.menu_list_style_magazine) {
+            activity.applyStoryListStyle(StoryListStyle.MAGAZINE)
+            return true
+        } else if (item.itemId == R.id.menu_list_style_grid) {
+            activity.applyStoryListStyle(StoryListStyle.GRID)
+            return true
         } else if (item.itemId == R.id.menu_save_search) {
             saveSearchFeedId?.let {
                 val query: String = searchInputView.text.toString()
@@ -376,7 +382,7 @@ open class ItemListContextMenuDelegateImpl(
         fragment: ItemSetFragment,
         listTextSize: ListTextSize,
     ) {
-        prefsRepo.setListTextSize(listTextSize.size)
+        ReaderAppearance(fragment.requireContext()).setTitleTextSize(listTextSize.size)
         fragment.updateTextSize()
     }
 
@@ -384,7 +390,7 @@ open class ItemListContextMenuDelegateImpl(
         fragment: ItemSetFragment,
         spacingStyle: SpacingStyle,
     ) {
-        prefsRepo.setSpacingStyle(spacingStyle)
+        ReaderAppearance(fragment.requireContext()).setTitleSpacingStyle(spacingStyle)
         fragment.updateSpacingStyle()
     }
 

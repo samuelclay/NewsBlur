@@ -180,6 +180,7 @@ public class DatabaseConstants {
     public static final String STARREDCOUNTS_COUNT = "count";
     public static final String STARREDCOUNTS_TAG = "tag";
     public static final String STARREDCOUNTS_FEEDID = "feed_id";
+    public static final String STARREDCOUNTS_IS_HIGHLIGHTS = "is_highlights";
 
     public static final String SAVED_SEARCH_TABLE = "saved_search";
     public static final String SAVED_SEARCH_FEED_TITLE = "saved_search_title";
@@ -336,9 +337,12 @@ public class DatabaseConstants {
         ")";
 
     // DatabaseConstants.java: the relevance order reads each story's rank from the session by its hash
-    // (getStorySortOrder), and every list reads the session's hashes; this index answers both without a scan.
-    static final String READING_SESSION_INDEX_SQL = "CREATE INDEX IF NOT EXISTS reading_session_story_rank ON " +
-        READING_SESSION_TABLE + " (" + READING_SESSION_STORY_HASH + ", " + READING_SESSION_RELEVANCE_RANK + ")";
+    // (getStorySortOrder), and BlurDatabaseHelper.getReadingSessionStoryHashes reads IN-batches by hash;
+    // this composite covering index answers both without a scan.
+    static final String READING_SESSION_STORY_HASH_INDEX = "reading_session_story_rank";
+    static final String READING_SESSION_INDEX_SQL = "CREATE INDEX IF NOT EXISTS " +
+        READING_SESSION_STORY_HASH_INDEX + " ON " + READING_SESSION_TABLE + " (" +
+        READING_SESSION_STORY_HASH + ", " + READING_SESSION_RELEVANCE_RANK + ")";
 
     static final String STORY_TEXT_SQL = CREATE_TABLE + STORY_TEXT_TABLE + " (" +
         STORY_TEXT_STORY_HASH + TEXT + ", " +
@@ -369,7 +373,8 @@ public class DatabaseConstants {
 	static final String STARREDCOUNTS_SQL = CREATE_TABLE + STARREDCOUNTS_TABLE + " (" +
         STARREDCOUNTS_COUNT + INTEGER + " NOT NULL, " +
 	    STARREDCOUNTS_TAG + TEXT + ", " +
-	    STARREDCOUNTS_FEEDID + TEXT +
+	    STARREDCOUNTS_FEEDID + TEXT + ", " +
+        STARREDCOUNTS_IS_HIGHLIGHTS + INTEGER + " DEFAULT 0" +
         ")";
 
 	static final String SAVED_SEARCH_SQL = CREATE_TABLE + SAVED_SEARCH_TABLE + " (" +

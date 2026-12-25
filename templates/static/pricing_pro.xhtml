@@ -1,187 +1,253 @@
-{% extends 'base.html' %}
+{% extends 'static/manual_base.xhtml' %}
 {% load i18n %}
-{% load utils_tags %}
-{% block bodyclass %}NB-static NB-static-pricing{% endblock %}
-{% block title %}{% trans "NewsBlur Premium Pro ($29/mo, 2026): 10,000 Sites, 5-Min Fetching & Regex" %}{% endblock %}
-{% block nav_title %}{% trans "Premium Pro" %}{% endblock %}
-{% block head %}
-    <meta name="description" content="NewsBlur Premium Pro ($29/month, 2026): 10,000 sites fetched every 5-15 minutes, 10 hours/week Listen, 1,000 monthly usage credits, regex classifiers (title, author, text, URL), Self-Serve OAuth apps, and priority support.">
-    <meta property="og:title" content="NewsBlur Premium Pro ($29/mo, 2026): 10,000 Sites, 5-Min Fetching &amp; Regex">
-    <meta property="og:description" content="Professional-grade news intelligence at $29/month: 10,000 sites fetched every 5-15 minutes, 10 hrs/week Listen, 1,000 monthly credits, regex training, and Self-Serve OAuth.">
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
-    <meta property="og:image" content="https://www.newsblur.com/media/img/features/speed.png">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:site" content="@newsblur">
-    <meta name="twitter:title" content="NewsBlur Premium Pro ($29/mo, 2026): 10,000 Sites, 5-Min Fetching &amp; Regex">
-    <meta name="twitter:description" content="10,000 sites fetched every 5-15 min, 10 hrs/wk Listen, 1,000 monthly credits, regex classifiers, Self-Serve OAuth apps, and priority support. $29/month.">
-    <meta name="twitter:image" content="https://www.newsblur.com/media/img/features/speed.png">
-    <script type="application/ld+json">
-    {
-        "@context": "https://schema.org",
-        "@type": "FAQPage",
-        "mainEntity": [
-            {
-                "@type": "Question",
-                "name": "Does Pro include everything in Archive?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Yes. Premium Pro includes every Premium and Premium Archive feature plus up to 10,000 sites, 5-15 minute fetching for every feed, 10 hours/week of Listen, 1,000 monthly usage credits, regex classifiers (title, author, text, URL), Self-Serve OAuth application registration, and priority support."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "Why is Pro monthly instead of yearly?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Pro's real-time fetching infrastructure, 10 hours/week of Listen audio, and 1,000 monthly usage credits carry ongoing operating costs, so Pro is billed monthly at $29/month."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "What does 5-15 minute fetching mean?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Every feed in your account is checked at minimum every 15 minutes, with most feeds checked every 5 minutes, independent of how often the feed publishes."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "Do users connecting to my OAuth app need Premium Pro?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "No. Only registering and managing OAuth applications requires Premium Pro. End users connecting their NewsBlur accounts to your OAuth app can be on any plan, including Free."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "Can I downgrade from Pro?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Yes, you can switch to Premium Archive, Premium, or Free at any time. Your feeds and saved stories are never deleted."
-                }
-            }
-        ]
-    }
-    </script>
+{% load manual_tags %}
+{% comment %}pricing_pro.xhtml: the Premium Pro plan page. Its search title, description and questions are in apps/static/manual_copy.py. Each feature Premium Pro adds links to its own manual page for the details.{% endcomment %}
+{% block manual_bodyclass %}NB-manual-pricing-pro{% endblock %}
+
+{% block manual_eyebrow %}
+<div class="NB-manual-eyebrow"><span>{% trans "Premium Pro" %}</span><span class="NB-manual-badge">{% trans "$29 a month" %}</span></div>
 {% endblock %}
 
-{% block content %}
+{% block manual_title %}{% trans "NewsBlur Premium Pro: 10,000 sites fetched every 5 to 15 minutes for $29 a month" %}{% endblock %}
 
-<div class="NB-pricing-tier-detail-container">
+{% block manual_lede %}{% blocktrans trimmed %}
+Premium Pro has everything in Premium Archive, plus 10,000 sites fetched every 5 to 15 minutes, regex training, 10 hours of Listen a week, 1,000 credits a month and OAuth apps.
+{% endblocktrans %}{% endblock %}
 
-    <div class="NB-pricing-tier-detail-hero">
-        <h1 class="NB-pricing-tier-detail-name">{% trans "Premium Pro" %}</h1>
-        <div class="NB-pricing-tier-detail-price">{% trans "$29/month" %}</div>
-        <p class="NB-pricing-tier-detail-subtitle">{% trans "Professional-grade news intelligence. 10,000 sites fetched every 5-15 minutes, 10 hours/week of Listen, 1,000 monthly usage credits, regex classifiers, and Self-Serve OAuth." %}</p>
-        <a href="{% url "index" %}" class="NB-pricing-tier-detail-cta-button NB-pricing-tier-detail-cta-pro">{% trans "Get Premium Pro" %}</a>
-    </div>
-
-    <div class="NB-pricing-tier-detail-features">
-        <h2>{% trans "Everything in Archive, plus" %}</h2>
-
-        <div class="NB-pricing-tier-detail-feature">
-            <div class="NB-pricing-tier-detail-feature-text">
-                <h3 class="NB-pricing-tier-detail-feature-name">{% trans "Follow up to 10,000 sites" %}</h3>
-                <p class="NB-pricing-tier-detail-feature-desc">{% trans "The highest limit available. Monitor every newsroom, regulatory feed, industry blog, and niche source in one place." %}</p>
-            </div>
-        </div>
-
-        <div class="NB-pricing-tier-detail-feature">
-            <div class="NB-pricing-tier-detail-feature-text">
-                <h3 class="NB-pricing-tier-detail-feature-name">{% trans "All feeds fetched every 5-15 minutes" %}</h3>
-                <p class="NB-pricing-tier-detail-feature-desc">{% trans "Every single feed in your account is checked at least every 15 minutes, most every 5 minutes. Monitoring-grade frequency." %}</p>
-            </div>
-            <div class="NB-pricing-tier-detail-feature-img">
-                <img src="{{ MEDIA_URL }}img/features/speed.png" alt="{% trans 'All feeds fetched every 5-15 minutes' %}">
-            </div>
-        </div>
-
-        <div class="NB-pricing-tier-detail-feature">
-            <div class="NB-pricing-tier-detail-feature-text">
-                <h3 class="NB-pricing-tier-detail-feature-name">{% trans "Listen: 10 hours/week" %}</h3>
-                <p class="NB-pricing-tier-detail-feature-desc">{% blocktrans trimmed %}Listen to 10 hours of stories read aloud every week across Web, Mobile Web, iPhone, iPad, Mac, and Android &mdash; complete with podcast playback, voice rotation, listen over music, and voices in 21 languages. See <a href="/features/listen">Listen</a>.{% endblocktrans %}</p>
-            </div>
-            <div class="NB-pricing-tier-detail-feature-img">
-                <img src="{{ MEDIA_URL }}img/features/listen-follow-along.jpg" alt="{% trans 'Listen to 10 hours of stories per week' %}">
-            </div>
-        </div>
-
-        <div class="NB-pricing-tier-detail-feature">
-            <div class="NB-pricing-tier-detail-feature-text">
-                <h3 class="NB-pricing-tier-detail-feature-name">{% trans "1,000 monthly usage credits for natural language classifiers & X feeds" %}</h3>
-                <p class="NB-pricing-tier-detail-feature-desc">{% trans "Run high-volume natural language classifiers and X profile feeds. A credit is 1 cent, and it covers 50 stories through a text classifier or 10 stories through an image classifier. X posts cost 1 credit per text post, 2 credits with photos or video, and +1 credit for a quoted post; profile lookups and empty checks are free. Your 1,000 monthly credits are spent first, and usage billing keeps your classifiers and X feeds running past your credits at 1 cent a credit (100 credits = $1) with an optional monthly spending limit." %}</p>
-            </div>
-            <div class="NB-pricing-tier-detail-feature-img">
-                <img src="{{ MEDIA_URL }}img/features/nl-classifiers.png" alt="{% trans '1,000 monthly credits for natural language classifiers' %}">
-            </div>
-        </div>
-
-        <div class="NB-pricing-tier-detail-feature">
-            <div class="NB-pricing-tier-detail-feature-text">
-                <h3 class="NB-pricing-tier-detail-feature-name">{% trans "Train stories with regular expressions" %}</h3>
-                <p class="NB-pricing-tier-detail-feature-desc">{% blocktrans trimmed %}Write regex patterns that match against titles, authors, story text, and URLs. Precise, powerful filtering for professionals &mdash; from CVE IDs to ticker symbols. See <a href="/features/intelligence-training">Intelligence Training</a>.{% endblocktrans %}</p>
-            </div>
-            <div class="NB-pricing-tier-detail-feature-img">
-                <img src="{{ MEDIA_URL }}img/features/regex.png" alt="{% trans 'Train stories with regular expressions' %}">
-            </div>
-        </div>
-
-        <div class="NB-pricing-tier-detail-feature">
-            <div class="NB-pricing-tier-detail-feature-text">
-                <h3 class="NB-pricing-tier-detail-feature-name">{% trans "Self-Serve OAuth application registration" %}</h3>
-                <p class="NB-pricing-tier-detail-feature-desc">{% blocktrans trimmed %}Register and manage OAuth 2.0 applications directly on the web so people can connect their NewsBlur accounts to your app or integration. End users connecting to your OAuth app can be on any plan, including Free. See <a href="/integrations">Integrations &amp; API</a>.{% endblocktrans %}</p>
-            </div>
-            <div class="NB-pricing-tier-detail-feature-img">
-                <img src="{{ MEDIA_URL }}img/features/oauth-consent.png" alt="{% trans 'Self-Serve OAuth application registration' %}">
-            </div>
-        </div>
-
-        <div class="NB-pricing-tier-detail-feature">
-            <div class="NB-pricing-tier-detail-feature-text">
-                <h3 class="NB-pricing-tier-detail-feature-name">{% trans "Priority support" %}</h3>
-                <p class="NB-pricing-tier-detail-feature-desc">{% trans "Get faster responses from the NewsBlur team when you need help." %}</p>
-            </div>
-        </div>
-
-    </div>
-
-    <div class="NB-pricing-tier-detail-faq">
-        <h2>{% trans "Frequently Asked Questions" %}</h2>
-
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Does Pro include everything in Archive?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Yes. Premium Pro includes every Premium and Premium Archive feature plus up to 10,000 sites, 5-15 minute fetching for every feed, 10 hours/week of Listen, 1,000 monthly usage credits, regex classifiers (title, author, text, URL), Self-Serve OAuth application registration, and priority support." %}</p>
-        </div>
-
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Why is Pro monthly instead of yearly?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Pro's real-time fetching infrastructure, 10 hours/week of Listen audio, and 1,000 monthly usage credits carry ongoing operating costs, so Pro is billed monthly at $29/month." %}</p>
-        </div>
-
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "What does 5-15 minute fetching mean?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Every feed in your account is checked at minimum every 15 minutes, with most feeds checked every 5 minutes, independent of how often the feed publishes." %}</p>
-        </div>
-
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Do users connecting to my OAuth app need Premium Pro?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "No. Only registering and managing OAuth applications requires Premium Pro. End users connecting their NewsBlur accounts to your OAuth app can be on any plan, including Free." %}</p>
-        </div>
-
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Can I downgrade from Pro?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Yes, you can switch to Premium Archive, Premium, or Free at any time. Your feeds and saved stories are never deleted." %}</p>
-        </div>
-    </div>
-
-    {% include "static/_pricing_crosslinks.xhtml" %}
-
-    {% include "static/_compare_links.xhtml" %}
-
+{% block manual_lede_wrap %}{{ block.super }}
+<div class="NB-manual-actions">
+    {% if user.is_authenticated %}
+        <a class="NB-manual-cta" href="{% url "index" %}?next=premium">{% trans "Get Premium Pro" %}</a>
+    {% else %}
+        <a class="NB-manual-cta" href="{% manual_signup_url %}">{% trans "Get Premium Pro" %}</a>
+    {% endif %}
+    <a class="NB-manual-button" href="{% url "pricing" %}">{% trans "Compare plans" %}</a>
 </div>
+{% endblock %}
 
-{% endblock content %}
-{% block footer %}
-    {% render_footer "pricing" %}
-{% endblock footer %}
+{% block manual_points %}
+<ul class="NB-manual-points">
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/nouns/frequency.svg)" aria-hidden="true"></span></span>
+        <b>{% trans "Every feed every 5 to 15 minutes" %}</b>
+        <span>{% trans "At least every 15 minutes and most every 5, however often a feed publishes." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/nouns/subscribers.svg)" aria-hidden="true"></span></span>
+        <b>{% trans "Follow up to 10,000 sites" %}</b>
+        <span>{% trans "The highest limit available, for every newsroom, industry blog and niche source." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/nouns/train.svg)" aria-hidden="true"></span></span>
+        <b>{% trans "Regex training" %}</b>
+        <span>{% trans "Match titles, authors, story text and URLs with regular expressions." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/nouns/listen.svg)" aria-hidden="true"></span></span>
+        <b>{% trans "10 hours of Listen a week" %}</b>
+        <span>{% trans "Stories read aloud on the web and in every app." %}</span>
+    </li>
+</ul>
+{% endblock %}
+
+{% block manual_body %}
+{% url "feature-intelligence-training" as training_url %}
+{% url "feature-listen" as listen_url %}
+{% url "feature-reddit-and-x" as reddit_url %}
+{% url "api" as api_url %}
+{% url "feature-mcp" as mcp_url %}
+{% url "feature-cli" as cli_url %}
+{% url "pricing-archive" as archive_plan_url %}
+<section class="NB-manual-section" id="what-you-get">
+    <h2>{% trans "What you get" %}</h2>
+    <p>{% blocktrans trimmed %}
+    Everything in <a href="{{ archive_plan_url }}">Premium Archive</a>, plus these features.
+    {% endblocktrans %}</p>
+    <div class="NB-manual-steps">
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <h3>{% trans "All feeds fetched every 5 to 15 minutes" %}</h3>
+                <p>{% blocktrans trimmed %}
+                On other plans, how often NewsBlur checks a site depends on how often it publishes and how many people follow it. On Premium Pro, every feed is checked at least every 15 minutes and most every 5, so a quiet blog stays as fresh as a busy newsroom.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/pro-fetch-frequency.webp" width="1374" height="420" alt="{% trans "A site's Statistics and History on Premium Pro: last updated 2 minutes ago, updated every 5 to 6.25 minutes, next update in 3 minutes" %}">
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <h3>{% trans "Train stories with regular expressions" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Write regex patterns for titles, authors, story text and URLs, from CVE IDs to ticker symbols or a sponsor line. The trainer checks each pattern and shows whether it matches the story. See <a href="{{ training_url }}">Intelligence Training</a>.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/pro-regex.webp" width="1345" height="686" loading="lazy" alt="{% trans "The trainer's Story Text section with a regular expression for a sponsor line, marked Valid and Matches story" %}">
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <h3>{% trans "Listen to 10 hours of stories a week" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Hear stories read aloud on the web, iPhone, iPad, Mac and Android, with an Up Next queue, podcasts in the same player, voice rotation, listening over your music and voices in 21 languages. See <a href="{{ listen_url }}">Listen</a>.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/listen-up-next.webp" width="1400" height="1000" loading="lazy" alt="{% trans "Adding a story to Up Next on an iPhone, Now Playing with the Up Next list on Android, and the web's player with two stories in Up Next" %}">
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <h3>{% trans "1,000 credits a month for natural language classifiers and X feeds" %}</h3>
+                <p>{% blocktrans trimmed %}
+                A credit covers 50 stories through a text classifier or 10 through an image classifier. An X post costs 1 credit, 2 with photos or video and 1 more for a quoted post. See <a href="{{ reddit_url }}">Reddit &amp; X Feeds</a>.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/reddit-x-reader.webp" width="1480" height="825" loading="lazy" alt="{% trans "The @NewsBlur on X feed in NewsBlur, with recent posts in the story list and an open post showing its text, link, tags and attached image" %}">
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <h3>{% trans "Create OAuth applications" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Register and manage OAuth 2.0 applications on the web, so people can connect their NewsBlur accounts to your app. People who connect can be on any plan, including Free. See <a href="{{ api_url }}">the API</a>.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/api-oauth-consent.webp" width="1480" height="713" loading="lazy" alt="{% trans "Consent screen preview for an example app called Book Club Reader, asking to view new unread stories, saved stories and shared stories, with Authorize and Deny buttons" %}">
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="NB-manual-section" id="also-in-pro">
+    <h2>{% trans "Also in Premium Pro" %}</h2>
+    <ul class="NB-manual-points">
+        <li>
+            <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/lifebuoy-fill.svg)" aria-hidden="true"></span></span>
+            <b>{% trans "Priority support" %}</b>
+            <span>{% trans "Faster answers from the NewsBlur team when you need help." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/nouns/archive.svg)" aria-hidden="true"></span></span>
+            <b>{% trans "Everything in Premium Archive" %}</b>
+            <span>{% blocktrans trimmed %}Every story archived forever, Ask AI, Daily Briefing, Web Feeds, the MCP server and CLI, and the rest of <a href="{{ archive_plan_url }}">Premium Archive</a>.{% endblocktrans %}</span>
+        </li>
+    </ul>
+</section>
+
+{% include "static/_manual_plans_head.xhtml" with highlight="pro" %}
+                <tr>
+                    <th scope="row">{% trans "How often sites are checked" %}</th>
+                    <td>{% trans "Real time for sites that push updates" %}</td>
+                    <td>{% trans "Up to 5 times more often" %}</td>
+                    <td>{% trans "Up to 5 times more often" %}</td>
+                    <td>{% trans "Every feed every 5 to 15 minutes" %}</td>
+                </tr>
+                <tr>
+                    <th scope="row"><a href="{{ training_url }}">{% trans "Train stories with regular expressions" %}</a></th>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+                <tr>
+                    <th scope="row"><a href="{{ listen_url }}">{% trans "Listen" %}</a></th>
+                    <td>{% trans "60-second previews" %}</td>
+                    <td>{% trans "60-second previews" %}</td>
+                    <td>{% trans "1 hour a month, or 10 hours a month with Archive Extra" %}</td>
+                    <td>{% trans "10 hours a week" %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "Natural language classifier credits" %}</th>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% trans "10 a month" %}</td>
+                    <td>{% trans "100 a month" %}</td>
+                    <td>{% trans "1,000 a month" %}</td>
+                </tr>
+                <tr>
+                    <th scope="row"><a href="{{ api_url }}">{% trans "Create OAuth applications" %}</a></th>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "Priority support" %}</th>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+                <tr>
+                    <th scope="row"><a href="{% url "feature-archive" %}">{% trans "Every story archived forever" %}</a></th>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+                <tr>
+                    <th scope="row"><a href="{% url "feature-ask-ai" %}">{% trans "Ask AI questions" %}</a></th>
+                    <td>{% trans "1 a week" %}</td>
+                    <td>{% trans "1 a week" %}</td>
+                    <td>{% trans "100 a day" %}</td>
+                    <td>{% trans "100 a day" %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% blocktrans trimmed %}<a href="{{ mcp_url }}">MCP server</a> and <a href="{{ cli_url }}">CLI</a>{% endblocktrans %}</th>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+{% include "static/_manual_plans_foot.xhtml" with highlight="pro" %}
+
+<section class="NB-manual-section" id="good-to-know">
+    <h2>{% trans "Good to know" %}</h2>
+    <div class="NB-manual-know">
+        <div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Billed monthly" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Premium Pro is $29 a month, billed monthly because its fetching, 10 hours a week of Listen and 1,000 credits a month carry ongoing operating costs.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "What 5 to 15 minutes means" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Every feed is checked at least every 15 minutes and most every 5, however often it publishes. A site's statistics show when it was last fetched and when the next fetch is due.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
+        <div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Credits past 1,000" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Your 1,000 credits a month are spent first. Usage billing keeps natural language classifiers and X feeds running past them at 1 cent a credit, with an optional monthly spending limit.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Moving down" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Switch to Premium Archive, Premium or Free any time, and your feeds and saved stories are never deleted. Apps you registered need Premium Pro to manage, but people who connect to them can be on any plan.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block manual_related %}
+<section class="NB-manual-section" id="keep-reading">
+    <h2>{% trans "Keep reading" %}</h2>
+    <ul class="NB-manual-related">
+        <li><a href="https://blog.newsblur.com/2026/04/06/premium-pro/">{% trans "From the blog: Introducing Premium Pro, high-frequency fetching for instant notifications" %}</a></li>
+        <li><a href="https://blog.newsblur.com/2026/11/25/connect-your-app-to-newsblur-with-self-serve-oauth/">{% trans "From the blog: Connect your app to NewsBlur with self-serve OAuth" %}</a></li>
+        <li><a href="{% url "pricing" %}">{% trans "Compare all NewsBlur plans" %}</a></li>
+        <li><a href="{% url "pricing-premium" %}">{% trans "NewsBlur Premium" %}</a></li>
+        <li><a href="{% url "pricing-archive" %}">{% trans "NewsBlur Premium Archive" %}</a></li>
+    </ul>
+</section>
+{% endblock %}

@@ -13,7 +13,7 @@ NEWSBLUR.Views.StorySaveView = Backbone.View.extend({
         _.bindAll(this, 'toggle_feed_story_save_dialog', 'save_user_notes', 'autosize', 'debounced_save_user_notes');
         this.sideoptions_view = this.options.sideoptions_view;
         this.model.story_save_view = this;
-        this.model.bind('change:starred', this.toggle_feed_story_save_dialog);
+        this.listenTo(this.model, 'change:starred', this.toggle_feed_story_save_dialog);
     },
 
     render: function () {

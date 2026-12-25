@@ -49,6 +49,7 @@ import com.newsblur.util.Log
 import com.newsblur.util.NetworkUtils
 import com.newsblur.util.NotificationUtils
 import com.newsblur.util.PrefConstants
+import com.newsblur.util.ReaderAppearance
 import com.newsblur.util.ReadingAction
 import com.newsblur.util.StateFilter
 import com.newsblur.util.TryFeedStore
@@ -69,6 +70,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.supervisorScope
+import kotlinx.coroutines.withContext
 import java.util.Date
 import javax.inject.Inject
 import kotlin.coroutines.CoroutineContext
@@ -503,6 +505,7 @@ open class SyncService :
             val teamGeneration = TeamStateStore.generation()
             // SyncService.kt: this request's number, so its answer can't undo a first run card put away meanwhile.
             val introAsked = RelevanceIntroPreference.feedListAsked()
+            val viewSettingsGeneration = prefsRepo.currentViewSettingsGeneration()
             val feedResponse = feedApi.getFolderFeedMapping(true)
             currentCoroutineContext().ensureActive()
 
@@ -557,6 +560,12 @@ open class SyncService :
             // SyncService.kt: whether the relevance first run card was put away, on the web or another device; one put
             // away only on this device is saved to the account first.
             RelevanceIntroPreference.accountLoaded(prefsRepo, feedResponse.preferences, introAsked) { key, value -> userApi.setPreference(key, value) }
+            // SyncService.kt brings in per-feed/folder layout and style overrides saved on web, iOS, or Android.
+            if (prefsRepo.syncViewSettings(feedResponse.viewSettings, expectedGeneration = viewSettingsGeneration)) {
+                withContext(Dispatchers.Main) {
+                    ReaderAppearance.notifyViewSettingsSynced()
+                }
+            }
             // SyncService.kt saves a language chosen on this device first; otherwise the account's language wins.
             val localLanguage = LanguageSettings.selected(this)
             if (LanguageSettings.pending(this)) {
@@ -875,7 +884,7 @@ open class SyncService :
             }
         }
 
-        if (fs.isAllSaved || fs.isAllRead) {
+        if (fs.isAllSaved || fs.isAllHighlights || fs.isAllRead) {
             // Note: for reasons relating to the impl. of the web UI, the API returns incorrect
             // intel values for stories from these two APIs.  Fix them so they don't show green
             // when they really aren't.
@@ -884,7 +893,7 @@ open class SyncService :
             }
         }
 
-        if (fs.getSingleSavedTag() != null) {
+        if (fs.getSingleSavedTag() != null || fs.isAllHighlights) {
             // Workaround: the API doesn't vend an embedded 'feeds' block with metadata for feeds
             // to which the user is not subscribed but that contain saved stories. In order to
             // prevent these stories being invisible due to failed metadata joins, insert fake

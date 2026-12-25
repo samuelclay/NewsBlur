@@ -1,6 +1,7 @@
 import XCTest
 import UIKit
 import SwiftUI
+import Combine
 
 @testable import NewsBlur
 
@@ -427,9 +428,9 @@ import SwiftUI
         let drawsAfterStateChange = canvases.map(\.drawCount)
         XCTAssertFalse(activeAnimations(in: fixture.table.parent.canvas.layer).isEmpty)
         let finished = expectation(description: "The short layer fade has elapsed")
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { finished.fulfill() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + StoryReadFade.duration + 0.08) { finished.fulfill() }
 
-        wait(for: [finished], timeout: 1)
+        wait(for: [finished], timeout: 1.5)
 
         for (index, canvas) in canvases.enumerated() {
             XCTAssertLessThanOrEqual(canvas.drawCount - drawsAfterStateChange[index], 1,
@@ -482,6 +483,280 @@ import SwiftUI
             app.storyPagesViewController = nil
             app.detailViewController = nil
         }
+    }
+
+    func test_readFadeDurationAndEaseOutApplyAcrossTriggersWithoutReloadingTable() throws {
+        let fixture = makeFixture(markRelated: true)
+        defer { fixture.window.isHidden = true }
+        let stories = fixture.controller.storiesCollection!
+        fixture.app.storiesCollection = stories
+
+        // Context menu toggle and hash-based refresh must fade the existing cell at 0.28s ease-out without reloading.
+        stories.markStoryRead(stories.activeFeedStories[0] as? [AnyHashable: Any])
+        XCTAssertTrue(fixture.controller.refreshVisibleReadState(forStoryHash: "read-fade-parent"))
+        let transition = try XCTUnwrap(activeAnimations(in: fixture.table.parent.canvas.layer).first as? CATransition)
+        XCTAssertEqual(transition.type, .fade)
+        XCTAssertEqual(transition.duration, StoryReadFade.duration, accuracy: 0.001)
+        XCTAssertEqual(fixture.table.reloadCount, 0)
+
+        // Marking unread reverses smoothly through the same path without reloading the table.
+        fixture.table.parent.canvas.layer.removeAllAnimations()
+        fixture.table.related.canvas.layer.removeAllAnimations()
+        stories.markStoryUnread(stories.activeFeedStories[0] as? [AnyHashable: Any])
+        XCTAssertTrue(fixture.controller.refreshVisibleReadState(forStoryHash: "read-fade-parent"))
+        XCTAssertFalse(fixture.table.parent.isRead)
+        XCTAssertFalse(activeAnimations(in: fixture.table.parent.canvas.layer).isEmpty)
+        XCTAssertEqual(fixture.table.reloadCount, 0)
+
+        // Bulk read-above/below refresh fades every affected visible row simultaneously.
+        fixture.table.parent.canvas.layer.removeAllAnimations()
+        fixture.table.other.canvas.layer.removeAllAnimations()
+        stories.markStoryRead(stories.activeFeedStories[0] as? [AnyHashable: Any])
+        stories.markStoryRead(stories.activeFeedStories[1] as? [AnyHashable: Any])
+        fixture.controller.refreshVisibleReadState(forStoryLocations: IndexSet([0, 1]))
+        XCTAssertTrue(fixture.table.parent.isRead)
+        XCTAssertTrue(fixture.table.other.isRead)
+        XCTAssertFalse(activeAnimations(in: fixture.table.parent.canvas.layer).isEmpty)
+        XCTAssertFalse(activeAnimations(in: fixture.table.other.canvas.layer).isEmpty)
+        XCTAssertEqual(fixture.table.reloadCount, 0)
+    }
+
+    func test_storyReadFadePolicyMatchesSystemReduceMotionAndIgnoresMovementPreference() {
+        let previous = defaults.object(forKey: "reduce_motion")
+        defer {
+            if let previous { defaults.set(previous, forKey: "reduce_motion") }
+            else { defaults.removeObject(forKey: "reduce_motion") }
+        }
+        defaults.set(true, forKey: "reduce_motion")
+        XCTAssertEqual(StoryReadFade.isEnabled, !UIAccessibility.isReduceMotionEnabled,
+                       "In-app reduce_motion is movement-only and must not disable read opacity fades.")
+        XCTAssertEqual(StoryReadFade.animation(reduceMotion: false), .easeOut(duration: StoryReadFade.duration))
+        XCTAssertNil(StoryReadFade.animation(reduceMotion: true))
+    }
+
+    func test_storyCachePreservesStoryIdentityAcrossReloadScrollReadSwipeAndSelection() throws {
+        let savedCluster = defaults.object(forKey: "story_clustering")
+        defer {
+            if let savedCluster { defaults.set(savedCluster, forKey: "story_clustering") }
+            else { defaults.removeObject(forKey: "story_clustering") }
+        }
+        defaults.set(true, forKey: "story_clustering")
+
+        let app = NewsBlurAppDelegate()
+        app.recentlyReadStories = NSMutableDictionary()
+        app.unreadStoryHashes = NSMutableDictionary()
+        app.selectedIntelligence = 0
+        app.isPremiumArchive = true
+        app.dictUserProfile = ["preferences": ["cluster_mark_read": true]]
+        app.dictFeeds = [
+            "1": ["id": "1", "feed_title": "Primary Feed", "active": 1],
+            "2": ["id": "2", "feed_title": "Related Feed", "active": 1]
+        ]
+        let collection = StoriesCollection()
+        collection.appDelegate = app
+        collection.setStories([
+            [
+                "story_hash": "1:alpha",
+                "story_feed_id": 1,
+                "story_title": "Alpha",
+                "story_content": "<p>Alpha content</p>",
+                "story_timestamp": 1_800_000_030,
+                "read_status": 0,
+                "cluster_stories": [
+                    ["story_hash": "2:alpha-child", "story_feed_id": 2, "story_title": "Related Alpha",
+                     "story_timestamp": 1_800_000_029, "cluster_tier": "title", "read_status": 0]
+                ]
+            ],
+            [
+                "story_hash": "1:beta",
+                "story_feed_id": 1,
+                "story_title": "Beta",
+                "story_content": "<p>Beta content</p>",
+                "story_timestamp": 1_800_000_020,
+                "read_status": 0
+            ],
+            [
+                "story_hash": "1:gamma",
+                "story_feed_id": 1,
+                "story_title": "Gamma",
+                "story_content": "<p>Gamma content</p>",
+                "story_timestamp": 1_800_000_010,
+                "read_status": 0
+            ]
+        ])
+        app.storiesCollection = collection
+
+        let cache = StoryCache(appDelegate: app)
+        cache.reload()
+        XCTAssertEqual(cache.before.map(\.id), ["1:alpha", "2:alpha-child", "1:beta", "1:gamma"])
+
+        let alpha = cache.before[0]
+        let alphaChild = cache.before[1]
+        let beta = cache.before[2]
+        let gamma = cache.before[3]
+        let alphaID = ObjectIdentifier(alpha)
+        let alphaChildID = ObjectIdentifier(alphaChild)
+        let betaID = ObjectIdentifier(beta)
+        let gammaID = ObjectIdentifier(gamma)
+
+        var alphaNotifications = 0
+        var gammaNotifications = 0
+        var cancellables = Set<AnyCancellable>()
+        alpha.objectWillChange.sink { alphaNotifications += 1 }.store(in: &cancellables)
+        gamma.objectWillChange.sink { gammaNotifications += 1 }.store(in: &cancellables)
+
+        // 1. Scroll-mark-read (`reload(story:)`) updates parent + cluster child in place without replacing instances.
+        collection.markStoryRead(collection.activeFeedStories[0] as? [AnyHashable: Any])
+        cache.reload(story: alpha)
+        XCTAssertEqual(ObjectIdentifier(cache.before[0]), alphaID)
+        XCTAssertEqual(ObjectIdentifier(cache.before[1]), alphaChildID)
+        XCTAssertTrue(alpha.isRead)
+        XCTAssertTrue(alphaChild.isRead)
+        XCTAssertGreaterThan(alphaNotifications, 0)
+        XCTAssertEqual(gammaNotifications, 0, "Unchanged stories must not publish spurious updates")
+
+        // 2. Swipe / full `cache.reload()` keeps every Story's ObjectIdentifier intact so `.id(ObjectIdentifier(story))` never snaps.
+        collection.toggleStoryUnread(collection.activeFeedStories[1] as? [AnyHashable: Any])
+        cache.reload()
+        XCTAssertEqual(ObjectIdentifier(cache.before[0]), alphaID)
+        XCTAssertEqual(ObjectIdentifier(cache.before[1]), alphaChildID)
+        XCTAssertEqual(ObjectIdentifier(cache.before[2]), betaID)
+        XCTAssertEqual(ObjectIdentifier(cache.before[3]), gammaID)
+        XCTAssertTrue(beta.isRead)
+        XCTAssertEqual(gammaNotifications, 0)
+
+        // 3. Direct hash refresh (swipe/context-menu/keyboard/remote) toggles back to unread in place.
+        collection.toggleStoryUnread(collection.activeFeedStories[1] as? [AnyHashable: Any])
+        XCTAssertTrue(cache.refreshReadState(forStoryHash: "1:beta"))
+        XCTAssertEqual(ObjectIdentifier(cache.before[2]), betaID)
+        XCTAssertFalse(beta.isRead)
+
+        // 4. Selecting a story moves the exact same Story instance from `before` into `selected`.
+        app.activeStory = collection.activeFeedStories[1] as? [AnyHashable: Any]
+        cache.reload()
+        XCTAssertEqual(cache.selected.map(ObjectIdentifier.init), betaID)
+        XCTAssertEqual(ObjectIdentifier(cache.before[0]), alphaID)
+        XCTAssertEqual(ObjectIdentifier(cache.after[0]), gammaID)
+    }
+
+    func test_withoutNewStoryArrivalAnimationPreservesReadFadeTransaction() async throws {
+        final class ProbeState: ObservableObject {
+            @Published var isRead = false
+            @Published var arrivalTick = 0
+        }
+        struct TransactionProbe: View {
+            @ObservedObject var state: ProbeState
+            let onTransaction: (SwiftUI.Transaction) -> Void
+
+            var body: some View {
+                Color.blue
+                    .frame(width: 40 + CGFloat(state.arrivalTick), height: 40)
+                    .opacity(state.isRead ? 0.3 : 1.0)
+                    .transaction { onTransaction($0) }
+                    .animation(StoryReadFade.animation(reduceMotion: false), value: state.isRead)
+                    .withoutNewStoryArrivalAnimation()
+            }
+        }
+
+        let state = ProbeState()
+        var recordedReadAnimations = [Animation?]()
+        var recordedArrivalAnimations = [Animation?]()
+        var expectingArrival = false
+        let host = UIHostingController(rootView: TransactionProbe(state: state) { transaction in
+            if expectingArrival {
+                recordedArrivalAnimations.append(transaction.animation)
+            } else {
+                recordedReadAnimations.append(transaction.animation)
+            }
+        })
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 120, height: 120))
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        defer { window.isHidden = true; window.rootViewController = nil }
+        host.view.layoutIfNeeded()
+        try await Task.sleep(nanoseconds: 50_000_000)
+
+        // Normal read toggle must keep the 0.28s easeOut fade animation intact inside `.withoutNewStoryArrivalAnimation()`.
+        recordedReadAnimations.removeAll()
+        state.isRead = true
+        let readDeadline = Date().addingTimeInterval(SimulatorTestTiming.realWorkTimeout)
+        while !recordedReadAnimations.contains(where: { $0 == .easeOut(duration: StoryReadFade.duration) }),
+              Date() < readDeadline {
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
+        XCTAssertTrue(recordedReadAnimations.contains(.easeOut(duration: StoryReadFade.duration)),
+                      "withoutNewStoryArrivalAnimation() must never cancel read-state fade animations: \(recordedReadAnimations)")
+
+        // New-story arrival transaction must still have its arrival animation stripped by `.withoutNewStoryArrivalAnimation()`.
+        expectingArrival = true
+        recordedArrivalAnimations.removeAll()
+        var arrivalTx = SwiftUI.Transaction(animation: .easeOut(duration: 0.4))
+        arrivalTx.isNewStoryArrival = true
+        withTransaction(arrivalTx) {
+            state.arrivalTick += 1
+        }
+        let arrivalDeadline = Date().addingTimeInterval(SimulatorTestTiming.realWorkTimeout)
+        while recordedArrivalAnimations.isEmpty, Date() < arrivalDeadline {
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
+        XCTAssertTrue(recordedArrivalAnimations.allSatisfy { $0 == nil },
+                      "New-story arrival transactions must still suppress internal card animations: \(recordedArrivalAnimations)")
+    }
+
+    func test_discoverStoryRowAnimatesReadChangeOnlyForSameStory() throws {
+        let host = DiscoverStoryRowHostView(frame: CGRect(x: 0, y: 0, width: 360, height: 96))
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 360, height: 96))
+        window.rootViewController = UIViewController()
+        window.rootViewController?.view.addSubview(host)
+        window.isHidden = false
+        defer { window.isHidden = true }
+        host.layoutIfNeeded()
+        let cache = StoryTextLayoutCache()
+
+        func makeConfig(id: String, isRead: Bool) -> StoryTitleRowConfiguration {
+            StoryTitleRowConfiguration(
+                storyID: id,
+                title: "Headline for ListStoryRow",
+                excerpt: "Preview text for fade test.",
+                authors: "Reporter",
+                timestamp: 1_800_000_000,
+                tags: [],
+                siteTitle: "Feed",
+                rawFeedDict: ["favicon_color": "548940"],
+                storyIndex: 1,
+                textSizeOverride: .short,
+                expectsImage: false,
+                storyImage: nil,
+                siteFavicon: nil,
+                isSelected: false,
+                isLast: false,
+                minHeight: 44,
+                appearanceRevision: 1,
+                layoutCache: cache,
+                isRiver: true,
+                isRead: isRead,
+                isReadAvailable: true,
+                isSaved: false,
+                isShared: false,
+                score: 0,
+                rowBackgroundColor: nil
+            )
+        }
+
+        // Initial render does not animate.
+        XCTAssertFalse(makeConfig(id: "row-1", isRead: false).apply(to: host.cell, animatedReadState: false))
+        display(host.cell)
+        XCTAssertTrue(activeAnimations(in: host.cell.layer).isEmpty)
+
+        // Same-story read transition animates smoothly with StoryReadFade.duration.
+        XCTAssertTrue(makeConfig(id: "row-1", isRead: true).apply(to: host.cell, animatedReadState: true))
+        let fade = try XCTUnwrap(activeAnimations(in: host.cell.layer).first as? CATransition)
+        XCTAssertEqual(fade.type, .fade)
+        XCTAssertEqual(fade.duration, StoryReadFade.duration, accuracy: 0.001)
+
+        // Reapplying the same read state keeps the active transition intact.
+        XCTAssertFalse(makeConfig(id: "row-1", isRead: true).apply(to: host.cell, animatedReadState: true))
+        XCTAssertFalse(activeAnimations(in: host.cell.layer).isEmpty)
     }
 
     private func display(_ cell: FeedDetailTableCell) {
@@ -935,6 +1210,130 @@ private final class ReadFadeAppDelegate: NewsBlurAppDelegate {
         for index in 1..<starts.count {
             XCTAssertLessThan(starts[index - 1], starts[index], "Each folder and site must enter after the item above it")
         }
+    }
+
+    func test_scrollingFeedListStopsEntrancesWhileFolderCascadeAndFilterSwitchStillAnimate() throws {
+        // StoryReadStateAnimationTests.swift keeps scrolled feed rows opaque on both touch drag and offset-only wheel scrolling,
+        // while preserving folder-expand cascades and intelligence filter resets.
+        let defaults = UserDefaults.standard
+        let oldIntelligence = defaults.object(forKey: "selectedIntelligence")
+        defer {
+            if let oldIntelligence { defaults.set(oldIntelligence, forKey: "selectedIntelligence") }
+            else { defaults.removeObject(forKey: "selectedIntelligence") }
+        }
+        let controller = ReaderMotionFeedsController()
+        controller.appDelegate = NewsBlurAppDelegate()
+        controller.appDelegate.selectedIntelligence = 0
+        let table = ReaderMotionFeedOrderTable(frame: CGRect(x: 0, y: 0, width: 320, height: 500))
+        let header = UIView(frame: CGRect(x: 0, y: 0, width: 320, height: 45))
+        let initialCell = feedMotionCell(frame: CGRect(x: 0, y: 45, width: 320, height: 45))
+        initialCell.accessibilityIdentifier = "feed-initial"
+        let scrolledCell = feedMotionCell(frame: CGRect(x: 0, y: 300, width: 320, height: 45))
+        scrolledCell.accessibilityIdentifier = "feed-scrolled"
+        table.displayedCells = [initialCell, scrolledCell]
+        controller.view = UIView(frame: table.frame)
+        controller.view.addSubview(table)
+        [header, initialCell, scrolledCell].forEach(table.addSubview)
+        controller.feedTitlesTable = table
+        controller.intelligenceControl = UISegmentedControl(items: ["All", "Unread", "Focus", "Saved"])
+        controller.intelligenceControl.selectedSegmentIndex = 1
+        let window = motionWindow(containing: [controller.view])
+        defer { window.isHidden = true }
+        let delegate: UITableViewDelegate = controller
+
+        delegate.tableView?(table, willDisplayHeaderView: header, forSection: 1)
+        delegate.tableView?(table, willDisplay: initialCell, forRowAt: IndexPath(row: 0, section: 1))
+        ReaderMotion.presentFeedRows(table, owner: controller)
+        XCTAssertNotNil(header.layer.animation(forKey: "readerEntrance"))
+        XCTAssertNotNil(initialCell.layer.animation(forKey: "readerEntrance"))
+
+        // Safe-area / nav-bar top inset adjustment keeping scrollTop == 0 must not stop the opening cascade.
+        table.contentInset = UIEdgeInsets(top: 64, left: 0, bottom: 0, right: 0)
+        table.contentOffset = CGPoint(x: 0, y: -64)
+        let settledCell = feedMotionCell(frame: CGRect(x: 0, y: 90, width: 320, height: 45))
+        settledCell.accessibilityIdentifier = "feed-settled"
+        table.addSubview(settledCell)
+        delegate.tableView?(table, willDisplay: settledCell, forRowAt: IndexPath(row: 1, section: 1))
+        ReaderMotion.presentFeedRows(table, owner: controller)
+        XCTAssertNotNil(settledCell.layer.animation(forKey: "readerEntrance"),
+                        "Top inset settlement with unchanged scrollTop must keep the opening cascade")
+
+        // Touch drag cancels active opening entrances and suppresses newly exposed rows.
+        delegate.scrollViewWillBeginDragging?(table)
+        XCTAssertNil(header.layer.animation(forKey: "readerEntrance"))
+        XCTAssertNil(initialCell.layer.animation(forKey: "readerEntrance"))
+        delegate.tableView?(table, willDisplay: scrolledCell, forRowAt: IndexPath(row: 1, section: 1))
+        ReaderMotion.presentFeedRows(table, owner: controller)
+        XCTAssertNil(scrolledCell.layer.animation(forKey: "readerEntrance"),
+                     "Rows exposed after dragging the feed list must not fade in")
+        XCTAssertTrue(ReaderMotion.session(controller).hasSeen("feed-scrolled"))
+
+        // Folder expand cascade directly targets cell.contentView and still plays after scrolling.
+        ReaderMotion.cascade([scrolledCell.contentView])
+        XCTAssertNotNil(scrolledCell.contentView.layer.animation(forKey: "readerEntrance"),
+                        "Expanding a folder must still cascade after scrolling")
+        scrolledCell.contentView.layer.removeAnimation(forKey: "readerEntrance")
+
+        // Switching intelligence filter resets the session and restores the cascade.
+        controller.intelligenceControl.selectedSegmentIndex = 2
+        controller.selectIntelligence()
+        XCTAssertNotNil(header.layer.animation(forKey: "readerEntrance"),
+                        "Switching intelligence filter must restore the feed list cascade")
+        XCTAssertNotNil(scrolledCell.layer.animation(forKey: "readerEntrance"))
+
+        // Offset-only scrolling (e.g. Mac Catalyst mouse wheel/scrollbar without dragging or decelerating) stops entrances too.
+        table.contentOffset = CGPoint(x: 0, y: 180)
+        let wheelCell = feedMotionCell(frame: CGRect(x: 0, y: 345, width: 320, height: 45))
+        wheelCell.accessibilityIdentifier = "feed-wheel-scrolled"
+        table.addSubview(wheelCell)
+        delegate.tableView?(table, willDisplay: wheelCell, forRowAt: IndexPath(row: 1, section: 1))
+        ReaderMotion.presentFeedRows(table, owner: controller)
+        XCTAssertNil(header.layer.animation(forKey: "readerEntrance"),
+                     "Offset-only scrolling must cancel active opening entrances")
+        XCTAssertNil(wheelCell.layer.animation(forKey: "readerEntrance"),
+                     "Offset-only scrolling must not fade in newly visible feed rows")
+    }
+
+    func test_intelligenceFilterCalloutReusesOneNonBlockingStampWithLiveCountsAndOriginalIcons() throws {
+        // StoryReadStateAnimationTests.swift protects rapid filter switching against stacked callouts, blocking hits,
+        // edge clipping, and monochrome Liquid Glass icon flattening.
+        let host = UIView(frame: CGRect(x: 0, y: 0, width: 320, height: 568))
+        let control = UISegmentedControl(items: ["All", "Unread", "Focus", "Saved"])
+        control.frame = CGRect(x: 48, y: 500, width: 168, height: 36)
+        control.selectedSegmentIndex = 2
+        host.addSubview(control)
+        let window = motionWindow(containing: [host])
+        defer { window.isHidden = true }
+
+        IntelligenceFilterCalloutView.present(
+            segment: 2, previousSegment: 1, title: "Focus Stories", countText: "1,942",
+            in: host, anchorControl: control, toolbar: nil
+        )
+        let first = try XCTUnwrap(IntelligenceFilterCalloutView.existing(in: host))
+        XCTAssertFalse(first.isHidden)
+        XCTAssertFalse(first.isUserInteractionEnabled, "Callout must never block table or toolbar touches")
+        XCTAssertEqual(first.displayedTitle, "Focus Stories")
+        XCTAssertEqual(first.displayedCount, "1,942")
+
+        // Rapid switches morph the same callout instance in place without stacking overlays.
+        IntelligenceFilterCalloutView.present(
+            segment: 0, previousSegment: 2, title: "All Site Stories", countText: "248 sites",
+            in: host, anchorControl: control, toolbar: nil
+        )
+        let second = try XCTUnwrap(IntelligenceFilterCalloutView.existing(in: host))
+        XCTAssertTrue(first === second, "Rapid filter switching must reuse one live callout view")
+        XCTAssertEqual(host.subviews.filter { $0 is IntelligenceFilterCalloutView }.count, 1)
+        XCTAssertEqual(second.displayedTitle, "All Site Stories")
+        XCTAssertEqual(second.displayedCount, "248 sites")
+
+        // Compact bar icons must stay .alwaysOriginal so iOS 26/27 Liquid Glass preserves semantic colors.
+        for segment in [1, 2, 3] {
+            let icon = try XCTUnwrap(IntelligenceFilterCalloutView.toolbarIcon(forSegment: segment, active: true, size: 14))
+            XCTAssertEqual(icon.renderingMode, .alwaysOriginal)
+        }
+
+        IntelligenceFilterCalloutView.dismiss(in: host)
+        XCTAssertTrue(second.isHidden)
     }
 
     func test_returningToPreviouslyPresentedListDoesNotHideNewlyPreparedRows() {

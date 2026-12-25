@@ -72,6 +72,21 @@ class Test_StoryEntranceItemAnimator {
         assertEquals(1f, row.alpha, 0f)
     }
 
+    @Test
+    fun test_non_payload_item_changes_reuse_the_same_view_holder_without_crossfade() {
+        val animator = StoryEntranceItemAnimator()
+        val row = Row()
+
+        assertFalse(
+            "StoryEntranceItemAnimator must disable change crossfades so StoryReadStateAnimator fades in place",
+            animator.supportsChangeAnimations,
+        )
+        assertTrue(animator.canReuseUpdatedViewHolder(row.holder))
+        assertTrue(animator.canReuseUpdatedViewHolder(row.holder, emptyList()))
+        assertFalse(animator.animateChange(row.holder, row.holder, 0, 0, 0, 0))
+        assertEquals(1f, row.alpha, 0f)
+    }
+
     private class Row {
         var alpha = 1f
         var translationX = 0f

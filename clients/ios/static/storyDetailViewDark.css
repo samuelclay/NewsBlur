@@ -6,9 +6,15 @@
  * Universal Style
  */
 
+/* storyDetailViewDark.css paints both html and body dark with color-scheme: dark so WebKit's root viewport canvas never flashes white during layout. */
+html,
+body {
+    background-color: #000000;
+    color-scheme: dark;
+}
+
 body {
     color: #aaaaaa;
-    background-color: #000000;
 }
 
 /* ========== */
@@ -266,6 +272,16 @@ del.NB-hidden-text,
     color: #aaaaaa;
 }
 
+/* storyDetailViewDark.css: straight vertical accent bar for shared-story comment quotes. */
+#story_pane .NB-story-comment .NB-story-comment-content blockquote {
+    border-left-color: #6AA84F;
+    background-color: rgba(106, 168, 79, 0.13);
+    color: #C8CBCF;
+}
+html[dir="rtl"] #story_pane .NB-story-comment .NB-story-comment-content blockquote {
+    border-right-color: #6AA84F;
+}
+
 #story_pane .NB-story-comment-reply {
     border-top: 1px solid #222222;
 }
@@ -385,6 +401,12 @@ del.NB-hidden-text,
 
 .NB-story-url.NB-score--1 .NB-story-url-matched {
     color: #e07070;
+}
+
+#NB-story .NB-starred-story-selection-highlight {
+    background-color: rgba(255, 214, 10, 0.35);
+    color: inherit;
+    box-shadow: 0 0 0 1px rgba(255, 214, 10, 0.40);
 }
 
 #NB-story .NB-classifier-highlight-positive {
@@ -525,4 +547,43 @@ span.NB-listen-run.NB-listen-highlight {
 .NB-team-comment-quote {
     background-color: rgba(230, 184, 0, 0.14);
     color: #D8D8D8;
+}
+
+/* storyDetailViewDark.css: colors for the Story style choices (storyDetailView.css, ReaderAppearance.swift). */
+body {
+    --sd-ink: #e6e6e6;
+    --sd-score-on-paper: var(--sd-score-on-dark);
+    --sd-tone-lighter: #aab0a1;
+    --sd-meta: #b6bbaf;
+    --sd-fill: rgba(255, 255, 255, 0.09);
+    --sd-fill-active: rgba(255, 255, 255, 0.18);
+    --sd-rule: rgba(255, 255, 255, 0.2);
+    --sd-action-ink: rgba(220, 220, 220, 0.7);
+    --sd-tag-fill: #33322f;
+    --sd-tag-line: #4a4945;
+    --sd-tag-link: #e4c974;
+    --sd-tag-positive-ink: #90d486;
+    --sd-tag-positive-fill: #24391f;
+    --sd-tag-positive-line: #3d6a36;
+    --sd-tag-negative-ink: #f5a4a0;
+    --sd-tag-negative-fill: #432220;
+    --sd-tag-negative-line: #7a3a38;
+}
+
+/* storyDetailViewDark.css: the dark glyphs of Copy URL, Copy Text, Print and the darker service icons
+ * (StoryActions.swift) are lifted so they show on a dark story. */
+.NB-button.NB-service-button .NB-icon {
+    filter: brightness(1.5);
+}
+
+/* storyDetailViewDark.css: the colors the Header layouts (storyDetailView.css, "Header layouts") draw differently
+ * in this theme: the story's ground, a header panel, a strong rule, the site's color as text, and Night's ground. */
+body {
+    --sd-paper: #000000;
+    --sd-panel: #1f1f1e;
+    --sd-rule-strong: rgba(255, 255, 255, 0.36);
+}
+.NB-header {
+    --sd-site-ink: color-mix(in srgb, var(--sd-site) 35%, #fff);
+    --sd-night: #0f0f0e;
 }

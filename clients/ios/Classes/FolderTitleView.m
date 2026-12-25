@@ -70,6 +70,14 @@ static NSString *NBAccessibilitySlug(NSString *value) {
 }
 
 - (void) drawRect:(CGRect)rect {
+    // FolderTitleView.m disables implicit UIView animations during drawRect: so recreating
+    // subviews during sidebar resizes or row updates never animates their frames or scale.
+    [UIView performWithoutAnimation:^{
+        [self drawHeaderInRect:rect];
+    }];
+}
+
+- (void)drawHeaderInRect:(CGRect)rect {
 #if TARGET_OS_MACCATALYST
     // FolderTitleView.m keeps the complete folder layout and click targets when activation redraws only a dirty region.
     rect = self.bounds;
@@ -112,9 +120,21 @@ static NSString *NBAccessibilitySlug(NSString *value) {
     // FolderTitleView.m completes the outer margin already supplied by UIKit's sidebar layout.
     rect = [MacSidebarLayout contentRectForView:self bounds:headerBounds];
 #endif
-    CGFloat indentationOffset = (folderComponents.count - 1) * 28;
+    // FolderTitleView.m: the feed list layouts (FeedListLayout.swift) change the reader's own folders: how far
+    // a nested one is indented, whether it has an icon, and in Cards, that it is the top of a card. The rows
+    // above the folders (All Site Stories, Saved Stories and the rest) keep their own look.
+    BOOL isUserFolder = section > NewsBlurTopSectionAllStories && [FeedListLayout isUserFolder:folderName];
+    NSInteger folderDepth = folderComponents.count - 1;
+    BOOL isCardFolder = isUserFolder && [FeedListLayout isCards];
+    BOOL countsLead = isUserFolder && [FeedListLayout countsLead];
+    CGRect outerRect = rect;
+    CGFloat indentationOffset = isUserFolder ? [FeedListLayout folderIndentForDepth:folderDepth] : folderDepth * 28;
     rect.origin.x += indentationOffset;
     rect.size.width -= indentationOffset;
+    if (isCardFolder) {
+        rect.origin.x += FeedListLayout.cardMargin;
+        rect.size.width -= FeedListLayout.cardMargin * 2;
+    }
     
     if ([folderName isEqual:@"saved_stories"]) {
         unreadCount = [[UnreadCountView alloc] initWithFrame:[self nb_directionalRect:CGRectInset(rect, 0, 2) within:headerBounds]];
@@ -143,14 +163,24 @@ static NSString *NBAccessibilitySlug(NSString *value) {
         accessibilityCount = [NBLocalization plural:@"%@ searches" count:@(count)];
     } else if (isFolderCollapsed && !isSavedStoriesFeed) {
         UnreadCounts *counts = [appDelegate splitUnreadCountForFolder:folderName];
-        unreadCount = [[UnreadCountView alloc] initWithFrame:[self nb_directionalRect:CGRectMake(rect.origin.x, 0, CGRectGetWidth(rect), CGRectGetHeight(rect)) within:headerBounds]];
+        NSInteger folderPs = counts.ps;
+        NSInteger folderNt = counts.nt;
+        CGRect countFrame = CGRectMake(rect.origin.x, 0, CGRectGetWidth(rect), CGRectGetHeight(rect));
+        if (countsLead) {
+            // Ledger: a collapsed folder's count joins the column before the names, one number as for a site.
+            BOOL focusOnly = appDelegate.selectedIntelligence > 0 || folderNt == 0;
+            folderPs = focusOnly ? folderPs : 0;
+            folderNt = focusOnly ? 0 : folderNt;
+            countFrame.size.width = MIN(74, countFrame.size.width);
+        }
+        unreadCount = [[UnreadCountView alloc] initWithFrame:[self nb_directionalRect:countFrame within:headerBounds]];
         unreadCount.appDelegate = appDelegate;
         unreadCount.opaque = NO;
-        unreadCount.psCount = counts.ps;
-        unreadCount.ntCount = counts.nt;
+        unreadCount.psCount = folderPs;
+        unreadCount.ntCount = folderNt;
         
-        [unreadCount calculateOffsets:counts.ps nt:counts.nt];
-        countWidth = [unreadCount offsetWidth];
+        [unreadCount calculateOffsets:folderPs nt:folderNt];
+        countWidth = countsLead ? 0 : [unreadCount offsetWidth];
         [self addSubview:unreadCount];
         
         accessibilityCount = [NBLocalization plural:@"%@ unread stories" count:@(counts.nt)];
@@ -168,9 +198,26 @@ static NSString *NBAccessibilitySlug(NSString *value) {
 #if !TARGET_OS_MACCATALYST
     UIColor *backgroundColor = UIColorFromLightSepiaMediumDarkRGB(0xEAECE6, 0xEBDDCC, 0x3A3A3C, 0x2C2C2E);
 #endif
-    UIColor *textColor = UIColorFromLightSepiaMediumDarkRGB(0x4C4D4A, 0x5C4A3D, 0xE0E0E0, 0xE8E8E8);
+    // FolderTitleView.m: a folder name has its own size, color and weight (ReaderAppearance.swift).
+    UIColor *textColor = [ReaderAppearance feedColorForKey:@"fl_fcolor"
+                                                      base:UIColorFromLightSepiaMediumDarkRGB(0x4C4D4A, 0x5C4A3D, 0xE0E0E0, 0xE8E8E8)
+                                                 strongest:UIColorFromLightSepiaMediumDarkRGB(0x000000, 0x2B2118, 0xFFFFFF, 0xFFFFFF)];
     UIFontDescriptor *boldFontDescriptor = [self fontDescriptorUsingPreferredSize:UIFontTextStyleCaption1];
-    UIFont *font = [UIFont fontWithName:@"WhitneySSm-Medium" size:boldFontDescriptor.pointSize];
+    UIFont *font = [UIFont fontWithName:[ReaderAppearance fontNameForKey:@"fl_fweight"]
+                                   size:round(boldFontDescriptor.pointSize * [ReaderAppearance textScaleForKey:@"fl_fsize"] * 2) / 2];
+    if ([FeedListLayout usesMono]) {
+        // Terminal: folders in the same fixed width face as the sites (FeedListLayout.swift).
+        NSDictionary *weights = @{@"medium": @(UIFontWeightMedium), @"semibold": @(UIFontWeightBold), @"bold": @(UIFontWeightBold)};
+        NSNumber *weight = weights[[ReaderAppearance choiceForKey:@"fl_fweight"]];
+        font = [UIFont monospacedSystemFontOfSize:round(font.pointSize * 0.94 * 2) / 2
+                                           weight:(weight ? weight.doubleValue : UIFontWeightRegular)];
+    } else if ([FeedListLayout isIndex] && isUserFolder) {
+        // Index: italic serif folder headings with double top rule (FeedListLayout.swift).
+        UIFont *base = [UIFont systemFontOfSize:font.pointSize + 1 weight:UIFontWeightSemibold];
+        UIFontDescriptor *serif = [base.fontDescriptor fontDescriptorWithDesign:UIFontDescriptorSystemDesignSerif] ?: base.fontDescriptor;
+        UIFontDescriptor *italic = [serif fontDescriptorWithSymbolicTraits:(serif.symbolicTraits | UIFontDescriptorTraitItalic)] ?: serif;
+        font = [UIFont fontWithDescriptor:italic size:font.pointSize + 1];
+    }
     NSInteger titleOffsetY = ((rect.size.height - font.pointSize) / 2) - 1;
     NSString *folderTitle;
     BOOL isUserFolderName = NO;
@@ -216,18 +263,77 @@ static NSString *NBAccessibilitySlug(NSString *value) {
     // band with its rows (TeamFeedList.swift).
     BOOL isTeamFolder = isUserFolderName && [TeamFeedList.shared isTeamFolder:folderName];
     BOOL isTeamRoot = isTeamFolder && [TeamFeedList.shared isTeamRootFolder:folderName];
-#if !TARGET_OS_MACCATALYST
-    [backgroundColor set];
-    CGContextFillRect(context, isTeamFolder ? headerBounds : [self nb_directionalRect:rect within:headerBounds]);
+#if TARGET_OS_MACCATALYST
+    unreadCount.countBackgroundColor = FeedListLayout.sidebarCountBackgroundColor;
+#else
+    unreadCount.countBackgroundColor = backgroundColor;
+    if (isCardFolder) {
+        // FolderTitleView.m: a card stands on the same ground the sites outside folders do (FeedTableCell.m).
+        [UIColorFromLightSepiaMediumDarkRGB(0xF7F8F5, 0xF8ECD8, 0x48484A, 0x000000) set];
+        CGContextFillRect(context, headerBounds);
+    } else {
+        [backgroundColor set];
+        CGContextFillRect(context, isTeamFolder ? headerBounds : [self nb_directionalRect:rect within:headerBounds]);
+    }
 #endif
     UIColor *teamRingColor = nil;
     if (isTeamFolder) {
-        [TeamFeedListLook drawBandIn:headerBounds stripe:YES rightToLeft:self.nb_isRightToLeft];
+        if (!isCardFolder) {
+            [TeamFeedListLook drawBandIn:headerBounds stripe:YES rightToLeft:self.nb_isRightToLeft];
+        }
 #if TARGET_OS_MACCATALYST
-        teamRingColor = [TeamFeedListLook bandOver:UIColorFromLightSepiaMediumDarkRGB(0xF0F2ED, 0xF3E2CB, 0x414143, 0x323234)];
+        teamRingColor = isCardFolder ? FeedListLayout.paperColor : [TeamFeedListLook bandOver:UIColorFromLightSepiaMediumDarkRGB(0xF0F2ED, 0xF3E2CB, 0x414143, 0x323234)];
 #else
-        teamRingColor = [TeamFeedListLook bandOver:backgroundColor];
+        teamRingColor = isCardFolder ? FeedListLayout.paperColor : [TeamFeedListLook bandOver:backgroundColor];
+        if (!isCardFolder) {
+            unreadCount.countBackgroundColor = teamRingColor;
+        }
 #endif
+    }
+    if (isCardFolder) {
+        // FolderTitleView.m: Cards (FeedListLayout.swift). A top folder's heading is the rounded top of its card,
+        // and a folder inside it carries the card's edges down. FeedTableCell.m draws the edges beside each
+        // site and FeedsObjCViewController.m closes the card under the last one.
+        unreadCount.countBackgroundColor = FeedListLayout.paperColor;
+        CGFloat margin = FeedListLayout.cardMargin;
+        CGRect card = CGRectMake(outerRect.origin.x + margin + 0.5, (folderDepth == 0 ? 0.5 : -FeedListLayout.cardRadius),
+                                 outerRect.size.width - margin * 2 - 1, outerRect.size.height + FeedListLayout.cardRadius * 2);
+        // With no site showing under it (a collapsed folder, or one the filter has emptied) the heading is
+        // also the card's foot, so the card ends where the heading does.
+        if ([self.appDelegate.feedsViewController headingClosesCardInSection:section]) {
+            card.size.height = CGRectGetMaxY(headerBounds) - 0.5 - card.origin.y;
+        }
+        UIBezierPath *cardPath = [UIBezierPath bezierPathWithRoundedRect:card cornerRadius:FeedListLayout.cardRadius];
+        CGContextSaveGState(context);
+        CGContextClipToRect(context, headerBounds);
+        [FeedListLayout.paperColor setFill];
+        [cardPath fill];
+        [FeedListLayout.ruleColor setStroke];
+        cardPath.lineWidth = 1;
+        [cardPath stroke];
+        if (folderDepth == 0 && !isFolderCollapsed) {
+            // A rule under the heading sets it off from the sites inside.
+            [FeedListLayout.ruleColor setFill];
+            CGContextFillRect(context, CGRectMake(card.origin.x, CGRectGetMaxY(headerBounds) - 1, card.size.width, 1));
+        }
+        CGContextRestoreGState(context);
+    }
+    if (isUserFolder && [FeedListLayout isIndex]) {
+        // Index: editorial double top rule above each folder heading.
+        [[FeedListLayout.ruleColor colorWithAlphaComponent:0.9] setFill];
+        CGContextFillRect(context, CGRectMake(12, 1.5, MAX(0, outerRect.size.width - 24), 1));
+        CGContextFillRect(context, CGRectMake(12, 3.5, MAX(0, outerRect.size.width - 24), 1));
+    }
+    if (isUserFolder && [FeedListLayout isTree] && folderDepth > 0) {
+        // FolderTitleView.m: Tree (FeedListLayout.swift). The guide lines of the folders this one is inside run
+        // through its heading, with a tick out to it, as FeedTableCell.m draws them beside each site.
+        [FeedListLayout.ruleColor setFill];
+        for (NSInteger level = 0; level < folderDepth; level++) {
+            CGRect guide = CGRectMake(outerRect.origin.x + level * 28 + 19, 0, 1, CGRectGetHeight(headerBounds));
+            CGContextFillRect(context, [self nb_directionalRect:guide within:headerBounds]);
+        }
+        CGRect tick = CGRectMake(outerRect.origin.x + (folderDepth - 1) * 28 + 19, CGRectGetMidY(headerBounds), 14, 1);
+        CGContextFillRect(context, [self nb_directionalRect:tick within:headerBounds]);
     }
 
     UIColor *shadowColor = UIColorFromLightSepiaMediumDarkRGB(0xF0F2E9, 0xEBDDCC, 0x2C2C2E, 0x1C1C1E);
@@ -240,7 +346,30 @@ static NSString *NBAccessibilitySlug(NSString *value) {
     if (!isUserFolderName) {
         paragraphStyle.baseWritingDirection = self.nb_interfaceWritingDirection;
     }
-    CGFloat titleWidth = rect.size.width - 36 - 36 - countWidth;
+    // FolderTitleView.m: the Feeds style choices (ReaderAppearance.swift) can set folder names in small spaced
+    // capitals.
+    NSString *folderStyle = [ReaderAppearance choiceForKey:@"fl_folders"];
+    UIFont *titleFont = font;
+    NSMutableDictionary *titleAttributes = [@{NSFontAttributeName: font,
+                                              NSForegroundColorAttributeName: textColor,
+                                              NSParagraphStyleAttributeName: paragraphStyle} mutableCopy];
+    if ([folderStyle isEqualToString:@"caps"]) {
+        folderTitle = [folderTitle localizedUppercaseString];
+        titleFont = [font fontWithSize:round(font.pointSize * 0.86)];
+        titleAttributes[NSFontAttributeName] = titleFont;
+        titleAttributes[NSKernAttributeName] = @(font.pointSize * 0.08);
+    }
+    // FolderTitleView.m: where the name starts (FeedListLayout.swift). Folders keep their icon unless
+    // fl_foldericons is off; Ledger places the icon after its leading count column, and Terminal draws
+    // a disclosure arrow when fl_foldericons is off so the title still clears the leading glyph.
+    BOOL hidesFolderIcon = isUserFolder && [FeedListLayout hidesFolderIcon];
+    BOOL usesDisclosure = isUserFolder && [FeedListLayout foldersUseDisclosure];
+    BOOL hidesLeadingGlyph = hidesFolderIcon && !usesDisclosure;
+    CGFloat titleX = countsLead ? (hidesLeadingGlyph ? 50.0 : 72.0) : (hidesLeadingGlyph ? 14.0 : 36.0);
+    if (isUserFolder && [FeedListLayout usesMono]) {
+        folderTitle = [folderTitle stringByAppendingString:@"/"];
+    }
+    CGFloat titleWidth = rect.size.width - titleX - 36 - countWidth;
     if (isTeamFolder) {
         // FolderTitleView.m: faces of who is assigned sit just before the folder's count, and the name gives way to them.
         CGFloat faceSize = MAX(14.0, round(font.pointSize * 1.3));
@@ -259,16 +388,14 @@ static NSString *NBAccessibilitySlug(NSString *value) {
         NSAttributedString *teamTitle = [TeamFeedListLook folderTitle:folderTitle
                                                          nativeName:folderName
                                                          ownFeedIds:ownFeedIds
-                                                               font:font
+                                                               font:titleFont
                                                           textColor:textColor
                                                      paragraphStyle:paragraphStyle];
-        [teamTitle drawInRect:[self nb_directionalRect:CGRectMake(rect.origin.x + 36.0, titleOffsetY, titleWidth, font.pointSize + 5) within:headerBounds]];
+        [teamTitle drawInRect:[self nb_directionalRect:CGRectMake(rect.origin.x + titleX, titleOffsetY, titleWidth, font.pointSize + 5) within:headerBounds]];
     } else {
         [folderTitle
-         drawInRect:[self nb_directionalRect:CGRectMake(rect.origin.x + 36.0, titleOffsetY, titleWidth, font.pointSize + 5) within:headerBounds]
-         withAttributes:@{NSFontAttributeName: font,
-                          NSForegroundColorAttributeName: textColor,
-                          NSParagraphStyleAttributeName: paragraphStyle}];
+         drawInRect:[self nb_directionalRect:CGRectMake(rect.origin.x + titleX, titleOffsetY, titleWidth, font.pointSize + 5) within:headerBounds]
+         withAttributes:titleAttributes];
     }
         
     invisibleHeaderButton = [UIButton buttonWithType:UIButtonTypeCustom];
@@ -518,6 +645,10 @@ static NSString *NBAccessibilitySlug(NSString *value) {
         allowLongPress = YES;
     }
 
+    if (isUserFolder && countsLead) {
+        folderImageViewX = 50;
+    }
+
     // Only tint default icons, not custom icons (custom icons already have their color applied)
     if (isTeamRoot && !hasCustomIcon) {
         // FolderTitleView.m marks the team's top level folder with the team glyph in the team's blue.
@@ -528,15 +659,41 @@ static NSString *NBAccessibilitySlug(NSString *value) {
         folderImage = [folderImage imageWithTintColor:UIColorFromLightDarkRGB(0x95968F, 0x95968F)];
     }
     
-    CGRect folderImageRect = CGRectMake(rect.origin.x + folderImageViewX, CGRectGetMidY(rect)-height/2, width, height);
-    if (isTeamRoot && folderImage.size.width > 0 && folderImage.size.height > 0) {
-        // FolderTitleView.m keeps the wide team glyph's proportions inside the folder icon's square.
-        CGFloat scale = MIN(width / folderImage.size.width, height / folderImage.size.height);
-        CGSize fitted = CGSizeMake(folderImage.size.width * scale, folderImage.size.height * scale);
-        folderImageRect = CGRectMake(CGRectGetMidX(folderImageRect) - fitted.width / 2, CGRectGetMidY(folderImageRect) - fitted.height / 2,
-                                     fitted.width, fitted.height);
+    CGRect rawFolderImageRect = CGRectMake(rect.origin.x + folderImageViewX, CGRectGetMidY(rect)-height/2, width, height);
+    CGRect folderImageRect = [self nb_directionalRect:rawFolderImageRect within:headerBounds];
+    if (isUserFolder && [FeedListLayout foldersUseDisclosure]) {
+        // FolderTitleView.m: Terminal puts a disclosure arrow where the folder's icon was when fl_foldericons
+        // is off (FeedListLayout.swift): down for an open folder, toward the reading direction for a closed one.
+        CGFloat middleX = CGRectGetMidX(folderImageRect);
+        CGFloat middleY = CGRectGetMidY(folderImageRect);
+        UIBezierPath *arrow = [UIBezierPath bezierPath];
+        if (isFolderCollapsed) {
+            CGFloat direction = self.nb_isRightToLeft ? -1 : 1;
+            [arrow moveToPoint:CGPointMake(middleX - 3 * direction, middleY - 5)];
+            [arrow addLineToPoint:CGPointMake(middleX + 4 * direction, middleY)];
+            [arrow addLineToPoint:CGPointMake(middleX - 3 * direction, middleY + 5)];
+        } else {
+            [arrow moveToPoint:CGPointMake(middleX - 5, middleY - 3)];
+            [arrow addLineToPoint:CGPointMake(middleX + 5, middleY - 3)];
+            [arrow addLineToPoint:CGPointMake(middleX, middleY + 4)];
+        }
+        [arrow closePath];
+        CGContextSaveGState(context);
+        CGContextSetShadowWithColor(context, CGSizeZero, 0, NULL);
+        [[UIColorFromLightDarkRGB(0x95968F, 0x95968F) colorWithAlphaComponent:0.8] setFill];
+        [arrow fill];
+        CGContextRestoreGState(context);
+    } else if (!hidesFolderIcon) {
+        CGRect drawRect = rawFolderImageRect;
+        if (isTeamRoot && folderImage.size.width > 0 && folderImage.size.height > 0) {
+            // FolderTitleView.m keeps the wide team glyph's proportions inside the folder icon's square.
+            CGFloat scale = MIN(width / folderImage.size.width, height / folderImage.size.height);
+            CGSize fitted = CGSizeMake(folderImage.size.width * scale, folderImage.size.height * scale);
+            drawRect = CGRectMake(CGRectGetMidX(drawRect) - fitted.width / 2, CGRectGetMidY(drawRect) - fitted.height / 2,
+                                  fitted.width, fitted.height);
+        }
+        [folderImage drawInRect:[self nb_directionalRect:drawRect within:headerBounds]];
     }
-    [folderImage drawInRect:[self nb_directionalRect:folderImageRect within:headerBounds]];
     
     [customView setAutoresizingMask:UIViewAutoresizingNone];
     

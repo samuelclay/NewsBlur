@@ -10,8 +10,13 @@
     "theme_color": "#F6F8F0",
     "icons": [
         {
-            "src": "/media/img/logo_144.png",
-            "sizes": "144x144",
+            "src": "/media/img/brand/mark.svg",
+            "sizes": "any",
+            "type": "image/svg+xml"
+        },
+        {
+            "src": "/media/img/brand/icon-192.png",
+            "sizes": "192x192",
             "type": "image/png"
         },
         {
@@ -20,7 +25,7 @@
             "type": "image/png"
         },
         {
-            "src": "/media/img/logo_black_512.png",
+            "src": "/media/img/brand/maskable-512.png",
             "sizes": "512x512",
             "type": "image/png",
             "purpose": "maskable"

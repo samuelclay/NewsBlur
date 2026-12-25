@@ -28,6 +28,7 @@ function theme_fixture(options) {
     if (options.view_transitions) {
         document.startViewTransition = update => {
             const transition = { body_when_asked: [...body.classes].sort(), html_when_asked: [...html.classes].sort() };
+            transition.ready = options.ready || Promise.resolve();
             transition.finished = new Promise((resolve, reject) => {
                 transition.finish = resolve;
                 transition.skip = reject;
@@ -47,11 +48,12 @@ function theme_fixture(options) {
         },
         gettext: text => text,
         document,
+        window: { innerWidth: 1440, innerHeight: 900 },
         setTimeout: fn => { delayed.push(fn); },
     };
     vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../media/js/newsblur/reader/reader_utils.js'), 'utf8'), context);
     return {
-        utils: context.NEWSBLUR.utils, transitions, delayed,
+        utils: context.NEWSBLUR.utils, transitions, delayed, viewport: context.window,
         body: () => [...body.classes].sort(),
         html: () => [...html.classes].sort(),
     };
@@ -81,6 +83,21 @@ test('a fade cut short still gives the page back', async () => {
 
     assert.deepEqual(page.html(), []);
     assert.deepEqual(page.body(), ['NB-body-main', 'NB-dark', 'NB-gray']);
+});
+
+test('a resize between theme snapshots can skip the fade without losing the theme', async () => {
+    let skip;
+    const ready = new Promise((resolve, reject) => { skip = reject; });
+    const page = theme_fixture({ view_transitions: true, ready });
+
+    page.utils.switch_theme_classes(GRAY, true);
+    page.viewport.innerWidth = 900;
+    skip(new DOMException('Viewport changed', 'InvalidStateError'));
+    page.transitions[0].finish();
+    await new Promise(resolve => setImmediate(resolve));
+
+    assert.deepEqual(page.html(), []);
+    assert.deepEqual(page.body(), ['NB-dark', 'NB-gray']);
 });
 
 test('a browser without view transitions still changes theme', () => {

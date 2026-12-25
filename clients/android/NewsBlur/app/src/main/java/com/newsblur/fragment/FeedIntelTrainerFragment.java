@@ -109,6 +109,7 @@ public class FeedIntelTrainerFragment extends BottomSheetDialogFragment {
                 prefsRepo, dbHelper, classifierApi, storyApi, thumbnailLoader, iconLoader);
         sections.bind();
 
+        binding.sheetCloseButton.setOnClickListener(v -> dismiss());
         binding.cancelButton.setOnClickListener(v -> dismiss());
         binding.saveButton.setOnClickListener(v -> saveAndDismiss());
     }

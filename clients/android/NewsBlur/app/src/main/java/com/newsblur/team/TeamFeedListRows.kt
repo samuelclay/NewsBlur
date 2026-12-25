@@ -61,8 +61,10 @@ class TeamFeedListRows(
         val label = SpannableStringBuilder(folder.name)
         val description = StringBuilder(folder.name)
         if (teamFolder.root) {
-            icon?.setImageResource(R.drawable.ic_team_people)
-            icon?.imageTintList = ColorStateList.valueOf(MaterialColors.getColor(context, R.attr.teamAccentColor, accentText))
+            if (icon != null && icon.visibility == View.VISIBLE && icon.colorFilter == null) {
+                icon.setImageResource(R.drawable.ic_team_people)
+                icon.imageTintList = ColorStateList.valueOf(MaterialColors.getColor(context, R.attr.teamAccentColor, accentText))
+            }
             val count = text.memberCount(team.members.size)
             val start = label.length + 2
             label.append("  ").append(count)
@@ -135,23 +137,41 @@ class TeamFeedListRows(
         }
     }
 
-    // TeamFeedListRows.kt: the band is drawn over the row's own background, which keeps its pressed and selected
-    // states, and the row's own background comes back when the row is recycled for a folder of the person's own.
-    private fun setBand(
-        row: View,
-        on: Boolean,
-    ) {
-        val own = (row.getTag(R.id.team_row_background) as? Drawable) ?: row.background?.also { row.setTag(R.id.team_row_background, it) }
+    /**
+     * TeamFeedListRows.kt: unwraps any team band layer before FeedListLayoutStyle.kt inspects or updates the row's
+     * background, so layout switches and view recycling never trap the team band inside FeedRowDecor.
+     */
+    fun clearBand(row: View) {
+        val base = row.getTag(R.id.team_row_background) ?: return
         val paddingStart = row.paddingStart
         val paddingTop = row.paddingTop
         val paddingEnd = row.paddingEnd
         val paddingBottom = row.paddingBottom
-        if (on) {
-            val band = ColorDrawable(MaterialColors.getColor(context, R.attr.teamBandColor, 0))
-            row.background = if (own == null) band else LayerDrawable(arrayOf(own, band))
-        } else if (row.getTag(R.id.team_row_background) != null && row.background !== own) {
-            row.background = own
-        }
+        row.background = base as? Drawable
+        row.setTag(R.id.team_row_background, null)
         row.setPaddingRelative(paddingStart, paddingTop, paddingEnd, paddingBottom)
+    }
+
+    // TeamFeedListRows.kt: the band is drawn over the row's current background (default selector or FeedRowDecor),
+    // keeping pressed and selected states, and unwrapped cleanly via clearBand before the next layout pass.
+    private fun setBand(
+        row: View,
+        on: Boolean,
+    ) {
+        clearBand(row)
+        if (!on) return
+        val own = row.background
+        row.setTag(R.id.team_row_background, own ?: NO_BACKGROUND)
+        val paddingStart = row.paddingStart
+        val paddingTop = row.paddingTop
+        val paddingEnd = row.paddingEnd
+        val paddingBottom = row.paddingBottom
+        val band = ColorDrawable(MaterialColors.getColor(context, R.attr.teamBandColor, 0))
+        row.background = if (own == null) band else LayerDrawable(arrayOf(own, band))
+        row.setPaddingRelative(paddingStart, paddingTop, paddingEnd, paddingBottom)
+    }
+
+    private companion object {
+        val NO_BACKGROUND = Any()
     }
 }

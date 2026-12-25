@@ -70,6 +70,7 @@ import com.newsblur.util.Session;
 import com.newsblur.util.AppConstants;
 import com.newsblur.util.FeedExt;
 import com.newsblur.util.SessionDataSource;
+import com.newsblur.util.ReaderAppearance;
 import com.newsblur.util.SpacingStyle;
 import com.newsblur.util.FeedSet;
 import com.newsblur.util.FeedUtils;
@@ -158,9 +159,18 @@ public class FolderListFragment extends NbFragment implements OnCreateContextMen
         hasRestoredListState = false;
     }
 
+    // FolderListFragment.java redraws the feed list as choices are made on the Style screen (ReaderStyleSheet.kt).
+    private final ReaderAppearance.Listener appearanceListener = key -> {
+        if (adapter == null) return;
+        adapter.setTextSize(prefsRepo.getListTextSize());
+        adapter.setSpacingStyle(prefsRepo.getSpacingStyle());
+        adapter.notifyDataSetChanged();
+    };
+
     @Override
     public void onResume() {
         super.onResume();
+        ReaderAppearance.Companion.addListener(appearanceListener);
         if (adapter != null) {
             float textSize = prefsRepo.getListTextSize();
             SpacingStyle spacingStyle = prefsRepo.getSpacingStyle();
@@ -623,6 +633,7 @@ public void checkOpenFolderPreferences() {
         feedMenuPopup = null;
         lastMenuFeed = null;
         searchHeaderBinding = null;
+        ReaderAppearance.Companion.removeListener(appearanceListener);
         super.onDestroyView();
     }
 
@@ -755,6 +766,24 @@ public void checkOpenFolderPreferences() {
         ((Main) getActivity()).updateUnreadCounts((adapter.totalNeutCount+adapter.totalSocialNeutCount), (adapter.totalPosCount+adapter.totalSocialPosiCount));
         ((Main) getActivity()).updateFeedCount(adapter.lastFeedCount);
         com.newsblur.util.Log.d(this, "showing " + adapter.lastFeedCount + " feeds");
+    }
+
+    public int getTotalActiveFeedCount() {
+        return adapter != null && firstCursorSeenYet ? Math.max(0, adapter.totalActiveFeedCount) : -1;
+    }
+
+    public int getTotalUnreadCount() {
+        if (adapter == null || !firstCursorSeenYet) return -1;
+        return Math.max(0, adapter.totalNeutCount + adapter.totalSocialNeutCount) +
+                Math.max(0, adapter.totalPosCount + adapter.totalSocialPosiCount);
+    }
+
+    public int getTotalFocusCount() {
+        return adapter != null && firstCursorSeenYet ? Math.max(0, adapter.totalPosCount + adapter.totalSocialPosiCount) : -1;
+    }
+
+    public int getSavedStoriesTotalCount() {
+        return adapter != null ? adapter.getSavedStoriesTotalCount() : -1;
     }
 
     private void restoreListStateIfReady() {
@@ -948,9 +977,17 @@ public void checkOpenFolderPreferences() {
         } else if (feedId.equals("starred")) {
             intent = new Intent(getActivity(), SavedStoriesItemsList.class);
             fs = FeedSet.allSaved();
+        } else if (feedId.equals("starred-highlights")) {
+            intent = new Intent(getActivity(), SavedStoriesItemsList.class);
+            fs = FeedSet.allHighlights();
         } else if (feedId.startsWith("starred:")) {
             intent = new Intent(getActivity(), SavedStoriesItemsList.class);
-            fs = FeedSet.singleSavedTag(feedId.replace("starred:", ""));
+            String tag = feedId.replace("starred:", "");
+            if (tag.equals("highlights") && dbHelper.getStarredFeedByTag("highlights") == null) {
+                fs = FeedSet.allHighlights();
+            } else {
+                fs = FeedSet.singleSavedTag(tag);
+            }
         } else if (feedId.startsWith("feed:")) {
             intent = new Intent(getActivity(), FeedItemsList.class);
             String cleanFeedId = feedId.replace("feed:", "");
@@ -973,7 +1010,8 @@ public void checkOpenFolderPreferences() {
     }
 
     public void setListTextSize(ListTextSize listTextSize) {
-        prefsRepo.setListTextSize(listTextSize.getSize());
+        // FolderListFragment.java goes through ReaderAppearance.kt so the story list keeps its own size.
+        new ReaderAppearance(requireContext()).setFeedTextSize(listTextSize.getSize());
         if (adapter != null) {
             adapter.setTextSize(listTextSize.getSize());
             adapter.notifyDataSetChanged();
@@ -981,7 +1019,7 @@ public void checkOpenFolderPreferences() {
     }
 
     public void setSpacingStyle(SpacingStyle spacingStyle) {
-        prefsRepo.setSpacingStyle(spacingStyle);
+        new ReaderAppearance(requireContext()).setFeedSpacingStyle(spacingStyle);
         if (adapter != null) {
             adapter.setSpacingStyle(spacingStyle);
             adapter.notifyDataSetChanged();

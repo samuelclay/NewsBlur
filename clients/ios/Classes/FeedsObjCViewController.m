@@ -37,8 +37,13 @@ static const CGFloat kTableViewRowHeight = 8.0f;
 static const CGFloat kBlurblogTableViewRowHeight = 9.0f;
 static const CGFloat kPhoneBlurblogTableViewRowHeight = 9.0f;
 static const CGFloat kFolderTitleHeight = 12.0f;
+static const CGFloat kFeedHeaderStyleButtonGap = 8.0f;
 #if TARGET_OS_MACCATALYST
 static const CGFloat kMacFeedHeaderHorizontalInset = 12.0f;
+static const CGFloat kMacFeedHeaderStyleButtonSize = 30.0f;
+#else
+static const CGFloat kScrollingFeedHeaderHorizontalInset = 16.0f;
+static const CGFloat kScrollingFeedHeaderStyleButtonSize = 36.0f;
 #endif
 static UIFont *userLabelFont;
 
@@ -141,6 +146,11 @@ static BOOL NBBoolPreferenceValue(id value) {
 
 @property (atomic) NSUInteger feedListAccountGeneration;
 @property (atomic) NSUInteger feedListRequestGeneration;
+// FeedsObjCViewController.m: which /reader/feeds request the profile being applied answers, so story button
+// choices made after it was sent are not undone by it (Listen/ListenPreferences.swift). Zero when the profile
+// did not come from a request.
+@property (nonatomic) NSInteger feedListProfileRequestSerial;
+@property (nonatomic) NSInteger feedListAppearanceRequestSerial;
 @property (nonatomic) BOOL loadingFeedList;
 @property (nonatomic) BOOL networkReturnedDuringFeedListRequest;
 @property (nonatomic) BOOL feedListFailedWithoutNetwork;
@@ -150,11 +160,20 @@ static BOOL NBBoolPreferenceValue(id value) {
 @property (readwrite) BOOL inPullToRefresh_;
 @property (nonatomic) NSDate *leftAppDate;
 @property (nonatomic, strong) NSMutableDictionary<NSIndexPath *, NSNumber *> *rowHeights;
+// FeedsObjCViewController.m caches per-card closing index paths (NSNull when hidden) and leading card gaps.
+@property (nonatomic, strong) NSMutableDictionary<NSString *, id> *cardClosers;
+@property (nonatomic, strong) NSMutableDictionary<NSNumber *, NSNumber *> *cardLeadingGaps;
 @property (nonatomic, strong) NSMutableDictionary<NSNumber *, FolderTitleView *> *folderTitleViews;
 @property (nonatomic, strong) NSIndexPath *lastRowAtIndexPath;
 @property (nonatomic) NSInteger lastSection;
 @property (nonatomic, strong) NSArray<UIBarButtonItem *> *defaultFeedToolbarItems;
 @property (nonatomic, strong) NSArray<UIBarButtonItem *> *verticalFeedToolbarItems;
+// FeedsObjCViewController.m: the feed list's Style button (ReaderStyleButton.swift) in the top bar:
+// a navigation bar button on iPhone/iPad, and an account-header button when Mac Catalyst or Duo hides the nav bar.
+@property (nonatomic, strong) UIBarButtonItem *styleBarButton;
+@property (nonatomic, strong) UIBarButtonItem *verticalStyleItem;
+@property (nonatomic, strong) UIBarButtonItem *verticalSettingsItem;
+@property (nonatomic, strong) UIButton *headerStyleButton;
 @property (nonatomic, strong) NSArray<UIBarButtonItem *> *verticalIntelligenceItems;
 @property (nonatomic, strong) UIView *feedSearchContainerView;
 @property (nonatomic, strong) UIView *scrollingFeedHeaderView;
@@ -282,6 +301,8 @@ static BOOL NBBoolPreferenceValue(id value) {
     self.appDelegate = [NewsBlurAppDelegate sharedAppDelegate];
     
     self.rowHeights = [NSMutableDictionary dictionary];
+    self.cardClosers = [NSMutableDictionary dictionary];
+    self.cardLeadingGaps = [NSMutableDictionary dictionary];
     self.folderTitleViews = [NSMutableDictionary dictionary];
     self.faviconPrefetchQueue = [[NSOperationQueue alloc] init];
     self.faviconPrefetchQueue.maxConcurrentOperationCount = 2;
@@ -519,6 +540,28 @@ static BOOL NBBoolPreferenceValue(id value) {
 }
 #endif
 
+- (CGFloat)resolvedFeedToolbarWidth {
+    CGFloat toolbarWidth = CGRectGetWidth(self.feedViewToolbar.bounds);
+    if (toolbarWidth <= 0) {
+        toolbarWidth = CGRectGetWidth(self.view.bounds);
+        if (self.appDelegate.detailViewController.isPhoneOrCompact) toolbarWidth -= 16;
+    }
+    return toolbarWidth;
+}
+
+// FeedsObjCViewController.m: shared localized/English "All" segment metrics for updateIntelligenceControlForOrientation:.
+- (CGFloat)compactIntelligenceBaseWidth:(BOOL *)localizedOut
+                               allTitle:(NSString * _Nullable *)allTitleOut
+                      firstSegmentWidth:(CGFloat *)firstSegmentWidthOut {
+    BOOL localizedToolbar = ![[NBLocalization resolvedLanguage] isEqualToString:@"en"];
+    NSString *allTitle = [NBLocalization text:@"All"];
+    CGFloat firstSegmentWidth = MAX(55, [allTitle sizeWithAttributes:@{NSFontAttributeName: [UIFont systemFontOfSize:13]}].width + 24);
+    if (localizedOut) *localizedOut = localizedToolbar;
+    if (allTitleOut) *allTitleOut = allTitle;
+    if (firstSegmentWidthOut) *firstSegmentWidthOut = firstSegmentWidth;
+    return localizedToolbar ? firstSegmentWidth + 120 : 165;
+}
+
 - (void)configureFeedToolbarItemsForOrientation:(UIInterfaceOrientation)orientation {
     if (!self.feedViewToolbar || !self.intelligenceControl || !self.addBarButton || !self.settingsBarButton) {
         return;
@@ -579,6 +622,8 @@ static BOOL NBBoolPreferenceValue(id value) {
         intelligenceItem.sharesBackground = NO;
         self.settingsBarButton.sharesBackground = NO;
     }
+    // FeedsObjCViewController.m keeps the feed list's Style button in the top account header (userInfoView),
+    // leaving the bottom toolbar cleanly to Add, the filter control, and Settings.
     self.feedViewToolbar.items = @[self.addBarButton, intelligenceItem, self.settingsBarButton];
 #else
     if (@available(iOS 27.0, *)) {
@@ -617,25 +662,26 @@ static BOOL NBBoolPreferenceValue(id value) {
                                                                 target:self action:@selector(tapAddSite:)];
             add.title = [NBLocalization text:@"Add Site"];
             add.accessibilityIdentifier = @"feed-list-add";
+            UIBarButtonItem *style = [ReaderStyleButton barButtonItemForArea:ReaderAppearanceAreaFeeds
+                                                                      target:self
+                                                                      action:@selector(showFeedListStyle:)];
             UIBarButtonItem *settings = [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"gearshape"]
                                                                       style:UIBarButtonItemStylePlain
                                                                      target:self action:@selector(showSettingsPopover:)];
             settings.title = [NBLocalization text:@"Settings"];
             settings.accessibilityIdentifier = @"feed-list-settings";
+            self.verticalStyleItem = style;
+            self.verticalSettingsItem = settings;
 
             NSArray<NSString *> *titles = @[[NBLocalization text:@"All"], [NBLocalization text:@"Unread"], [NBLocalization text:@"Focus"], [NBLocalization text:@"Saved"]];
             // FeedsObjCViewController.m keeps UI test identifiers in English whatever the interface language.
             NSArray<NSString *> *identifiers = @[@"all", @"unread", @"focus", @"saved"];
-            // FeedsObjCViewController.m preserves the existing intelligence artwork and its semantic colors.
-            NSArray<UIImage *> *images = @[
-                [UIImage systemImageNamed:@"tray.full"],
-                [[UIImage imageNamed:@"unread_yellow_icn.png"] imageWithRenderingMode:UIImageRenderingModeAlwaysOriginal],
-                [[Utilities imageNamed:@"indicator-focus" sized:14] imageWithRenderingMode:UIImageRenderingModeAlwaysOriginal],
-                [[Utilities imageNamed:@"unread_blue_icn.png" sized:14] imageWithRenderingMode:UIImageRenderingModeAlwaysOriginal]
-            ];
+            // FeedsObjCViewController.m uses IntelligenceFilterCalloutView's translucent glass selection and crisp vector icons.
             NSMutableArray<UIBarButtonItem *> *filters = [NSMutableArray array];
             for (NSInteger index = 0; index < titles.count; index++) {
-                UIBarButtonItem *item = [[UIBarButtonItem alloc] initWithImage:images[index]
+                UIImage *icon = [IntelligenceFilterCalloutView verticalToolbarIconForSegment:index selected:NO size:16]
+                    ?: [UIImage systemImageNamed:@"tray.full"];
+                UIBarButtonItem *item = [[UIBarButtonItem alloc] initWithImage:icon
                                                                        style:UIBarButtonItemStylePlain
                                                                       target:self action:@selector(selectVerticalIntelligence:)];
                 item.title = titles[index];
@@ -644,16 +690,23 @@ static BOOL NBBoolPreferenceValue(id value) {
                 [filters addObject:item];
             }
             self.verticalIntelligenceItems = filters;
+            // FeedsObjCViewController.m inserts a zero-width fixed space so the 4-filter glass pill and the
+            // bottom [Style, Settings] glass pill stay two distinct segmented groups.
+            UIBarButtonItem *groupSeparator = [UIBarButtonItem fixedSpaceItem];
+            groupSeparator.axisBehavior = UIBarButtonItemAxisBehaviorVerticalPreferred;
             self.verticalFeedToolbarItems = @[
-                add, filters[0], filters[1], filters[2], filters[3], settings
+                add, filters[0], filters[1], filters[2], filters[3], groupSeparator, style, settings
             ];
             for (UIBarButtonItem *item in self.verticalFeedToolbarItems) {
-                // FeedsObjCViewController.m groups the four intelligence filters between separate Add and Settings controls.
                 item.axisBehavior = UIBarButtonItemAxisBehaviorVerticalPreferred;
-                item.sharesBackground = [self.verticalIntelligenceItems containsObject:item];
+                if (item == groupSeparator) continue;
+                // FeedsObjCViewController.m gives Add its own pill, groups the 4 intelligence filters together,
+                // and groups Style right above Settings in a shared bottom pill.
+                item.sharesBackground = [self.verticalIntelligenceItems containsObject:item] || item == style || item == settings;
                 item.accessibilityLabel = item.title;
             }
             add.visibilityPriority = UIBarButtonItemVisibilityPriorityHigh;
+            style.visibilityPriority = UIBarButtonItemVisibilityPriorityHigh;
             settings.visibilityPriority = UIBarButtonItemVisibilityPriorityHigh;
         }
         self.feedViewToolbar.hidden = YES;
@@ -672,13 +725,23 @@ static BOOL NBBoolPreferenceValue(id value) {
 #if !TARGET_OS_MACCATALYST && __IPHONE_OS_VERSION_MAX_ALLOWED >= 270100
     if (@available(iOS 27.1, *)) {
         for (UIBarButtonItem *item in self.verticalFeedToolbarItems) {
+            if ([self.verticalIntelligenceItems containsObject:item] || (!item.image && !item.title)) continue;
             if (![item.tintColor isEqual:self.addBarButton.tintColor]) {
                 item.tintColor = self.addBarButton.tintColor;
             }
         }
+        UIColor *selectionGlassTint = [IntelligenceFilterCalloutView verticalToolbarSelectionTint];
         for (UIBarButtonItem *item in self.verticalIntelligenceItems) {
             BOOL selected = item.tag == self.intelligenceControl.selectedSegmentIndex;
             if (item.selected != selected) item.selected = selected;
+            UIColor *targetTint = selected ? selectionGlassTint : self.addBarButton.tintColor;
+            if (![item.tintColor isEqual:targetTint]) {
+                item.tintColor = targetTint;
+            }
+            UIImage *icon = [IntelligenceFilterCalloutView verticalToolbarIconForSegment:item.tag selected:selected size:16];
+            if (icon && item.image != icon) {
+                item.image = icon;
+            }
             UIBarButtonItemVisibilityPriority priority = selected ? UIBarButtonItemVisibilityPriorityHigh : UIBarButtonItemVisibilityPriorityStandard;
             if (item.visibilityPriority != priority) item.visibilityPriority = priority;
         }
@@ -778,6 +841,8 @@ static BOOL NBBoolPreferenceValue(id value) {
     // perform these only if coming from the feed detail view
     if (appDelegate.inFeedDetail) {
         appDelegate.inFeedDetail = NO;
+        self.needsDeferredFeedTitlesReload = NO;
+        self.needsDeferredFeedCountRefresh = NO;
         // Pull-up next unread navigation can mark several feeds read before returning here.
         [self calculateFeedLocations];
         [self reloadFeedTitlesTable];
@@ -789,6 +854,8 @@ static BOOL NBBoolPreferenceValue(id value) {
         if (self.notifier.pendingHide) {
             [self hideNotifier];
         }
+    } else {
+        [self flushDeferredFeedListUpdatesIfNeeded];
     }
     
     if (self.searchFeedIds) {
@@ -819,6 +886,9 @@ static BOOL NBBoolPreferenceValue(id value) {
         self.searchField.frame = searchFrame;
     }
 #endif
+    if (self.headerStyleButton.superview == self.userInfoView) {
+        [self layoutHeaderStyleButton];
+    }
     [self.syncNotifier updateFrameInSuperview];
 
     BOOL usesVerticalToolbar = [self usesVerticalFeedToolbar];
@@ -949,6 +1019,7 @@ static BOOL NBBoolPreferenceValue(id value) {
             // FeedsObjCViewController.m recomputes visibility only for rows deliberately hidden on deselection.
             [self.stillVisibleFeeds removeAllObjects];
             [self.rowHeights removeObjectsForKeys:paths];
+            [self resetCardLayoutCache];
         }
         [self.feedTitlesTable reloadRowsAtIndexPaths:paths
                                     withRowAnimation:UITableViewRowAnimationFade];
@@ -972,18 +1043,41 @@ static BOOL NBBoolPreferenceValue(id value) {
     }
 }
 
+- (UIBarButtonItem *)ensureStyleBarButton {
+    if (!self.styleBarButton) {
+        // FeedsObjCViewController.m: match Story Titles and Story Detail's top navigation bar Style button.
+        self.styleBarButton = [ReaderStyleButton buttonBarButtonItemForArea:ReaderAppearanceAreaFeeds
+                                                                       side:30
+                                                                     target:self
+                                                                     action:@selector(showFeedListStyle:)];
+    }
+    UIColor *toolbarButtonTint = UIColorFromLightSepiaMediumDarkRGB(0x8F918B, 0x8B7B6B, 0xAEAFAF, 0xAEAFAF);
+    self.styleBarButton.tintColor = toolbarButtonTint;
+    self.styleBarButton.customView.tintColor = toolbarButtonTint;
+    return self.styleBarButton;
+}
+
 - (void)updateSidebarButton {
     [self updateSidebarButtonForDisplayMode:self.appDelegate.splitViewController.displayMode];
 }
 
 - (void)updateSidebarButtonForDisplayMode:(UISplitViewControllerDisplayMode)displayMode {
-    if (!self.isPhone && !self.isMac) {
-        // In 3-column mode, feed detail toolbar has its own sidebar button
-        if (displayMode == UISplitViewControllerDisplayModeTwoBesideSecondary) {
-            self.navigationItem.rightBarButtonItem = nil;
-            return;
+#if TARGET_OS_MACCATALYST
+    return;
+#else
+    if (self.awaitingAuthenticatedFeedList || [self usesVerticalFeedToolbar]) {
+        if (self.navigationItem.rightBarButtonItems.count > 0) {
+            self.navigationItem.rightBarButtonItems = nil;
         }
+        return;
+    }
 
+    UIBarButtonItem *styleItem = [self ensureStyleBarButton];
+    NSMutableArray<UIBarButtonItem *> *rightItems = [NSMutableArray arrayWithCapacity:2];
+
+    // FeedsObjCViewController.m keeps Sidebar on the outermost trailing edge on iPad when shown, with Style beside it.
+    // In 3-column mode, feed detail toolbar has its own sidebar button.
+    if (!self.isPhone && !self.isMac && displayMode != UISplitViewControllerDisplayModeTwoBesideSecondary) {
         if (!self.sidebarBarButton) {
             UIImage *sidebarImage = [UIImage systemImageNamed:@"sidebar.leading"];
             if (!sidebarImage) {
@@ -1000,8 +1094,14 @@ static BOOL NBBoolPreferenceValue(id value) {
                                                                     action:@selector(toggleFeeds:)];
             self.sidebarBarButton.accessibilityLabel = [NBLocalization text:@"Sidebar"];
         }
-        self.navigationItem.rightBarButtonItem = self.sidebarBarButton;
+        [rightItems addObject:self.sidebarBarButton];
     }
+
+    [rightItems addObject:styleItem];
+    if (![self.navigationItem.rightBarButtonItems isEqualToArray:rightItems]) {
+        self.navigationItem.rightBarButtonItems = rightItems;
+    }
+#endif
 }
 
 - (void)viewWillDisappear:(BOOL)animated {
@@ -1093,11 +1193,14 @@ static BOOL NBBoolPreferenceValue(id value) {
 - (void)updateMacIntelligenceControlForWidth:(CGFloat)toolbarWidth {
     NSArray<NSString *> *titles = @[[NBLocalization text:@"All"], [NBLocalization text:@"Unread"],
                                     [NBLocalization text:@"Focus"], [NBLocalization text:@"Saved"]];
-    NSArray<UIImage *> *icons = @[[UIImage imageNamed:@"unread_yellow_icn.png"],
-                                  [Utilities imageNamed:@"indicator-focus" sized:14],
-                                  [Utilities imageNamed:@"unread_blue_icn.png" sized:14]];
     NSInteger selected = self.intelligenceControl.selectedSegmentIndex;
     if (selected < 0 || selected >= titles.count) selected = 1;
+    // FeedsObjCViewController.m uses semantically tinted vector icons from IntelligenceFilterCalloutView.swift.
+    NSArray<UIImage *> *icons = @[
+        [IntelligenceFilterCalloutView toolbarIconForSegment:1 active:(selected == 1) size:14] ?: [UIImage imageNamed:@"unread_yellow_icn.png"],
+        [IntelligenceFilterCalloutView toolbarIconForSegment:2 active:(selected == 2) size:14] ?: [Utilities imageNamed:@"indicator-focus" sized:14],
+        [IntelligenceFilterCalloutView toolbarIconForSegment:3 active:(selected == 3) size:14] ?: [Utilities imageNamed:@"unread_blue_icn.png" sized:14]
+    ];
     UIFont *font = [UIFont systemFontOfSize:13];
     UIColor *textColor = UIColorFromLightSepiaMediumDarkRGB(0x555555, 0x6A5A4A, 0xAAAAAA, 0xAAAAAA);
     CGFloat allTextWidth = ceil([titles[0] sizeWithAttributes:@{NSFontAttributeName: font}].width);
@@ -1164,49 +1267,51 @@ static BOOL NBBoolPreferenceValue(id value) {
         orientation = self.view.window.windowScene.interfaceOrientation;
     }
 
-    CGFloat toolbarWidth = CGRectGetWidth(self.feedViewToolbar.bounds);
-    if (toolbarWidth <= 0) {
-        toolbarWidth = CGRectGetWidth(self.view.bounds);
-        if (self.appDelegate.detailViewController.isPhoneOrCompact) toolbarWidth -= 16;
-    }
+    CGFloat toolbarWidth = [self resolvedFeedToolbarWidth];
 #if TARGET_OS_MACCATALYST
     [self updateMacIntelligenceControlForWidth:toolbarWidth];
     return;
 #endif
-    // FeedsObjCViewController.m reserves two buttons plus toolbar margins before choosing labels.
-    BOOL useCompactIcons = toolbarWidth > 0 ? toolbarWidth < 352 :
-        (!self.appDelegate.detailViewController.isPhoneOrCompact && !UIInterfaceOrientationIsLandscape(orientation));
-    CGFloat controlWidth = useCompactIcons ? 165 : 232;
+    BOOL localizedToolbar = NO;
+    NSString *allTitle = nil;
+    CGFloat firstSegmentWidth = 55;
+    CGFloat compactBaseWidth = [self compactIntelligenceBaseWidth:&localizedToolbar
+                                                         allTitle:&allTitle
+                                                firstSegmentWidth:&firstSegmentWidth];
+    // FeedsObjCViewController.m reserves two buttons (add and settings) plus toolbar margins before choosing labels,
+    // since the feed list's Style button lives in the top bar.
+    BOOL useCompactIcons = localizedToolbar || (toolbarWidth > 0 ? toolbarWidth < 352 :
+        (!self.appDelegate.detailViewController.isPhoneOrCompact && !UIInterfaceOrientationIsLandscape(orientation)));
+    CGFloat controlWidth = useCompactIcons ? compactBaseWidth : 232;
+    if (localizedToolbar && toolbarWidth > 0) {
+        // FeedsObjCViewController.m avoids English words baked into the wide filter images.
+        controlWidth = MIN(compactBaseWidth, MAX(0, toolbarWidth - 128));
+    }
 #if !TARGET_OS_MACCATALYST
     if (@available(iOS 27.0, *)) {
         // FeedsObjCViewController.m reserves the measured iOS 27 toolbar geometry so filters
-        // remain visible: 16pt inner margins, 48pt buttons, and two 8pt gaps inside the shared group.
+        // remain visible: 16pt inner margins, two 48pt buttons (add and settings), and two 8pt gaps
+        // inside the shared group.
         const CGFloat toolbarInnerMargins = 2 * 16;
         const CGFloat toolbarButtonGroups = 2 * 48;
         const CGFloat toolbarItemSpacing = 2 * 8;
         CGFloat availableWidth = MAX(0, toolbarWidth - toolbarInnerMargins - toolbarButtonGroups - toolbarItemSpacing);
-        useCompactIcons = availableWidth < 230;
-        controlWidth = useCompactIcons ? MIN(165, availableWidth) : 230;
+        useCompactIcons = localizedToolbar || availableWidth < 230;
+        controlWidth = useCompactIcons ? MIN(compactBaseWidth, availableWidth) : 230;
     }
 #endif
-    // FeedsObjCViewController.m avoids English words baked into the wide filter images.
-    BOOL localizedToolbar = ![[NBLocalization resolvedLanguage] isEqualToString:@"en"];
-    NSString *allTitle = [NBLocalization text:@"All"];
-    CGFloat firstSegmentWidth = MAX(55, [allTitle sizeWithAttributes:@{NSFontAttributeName: [UIFont systemFontOfSize:13]}].width + 24);
-    if (localizedToolbar) {
-        useCompactIcons = YES;
-        controlWidth = MIN(firstSegmentWidth + 120, MAX(0, toolbarWidth - 128));
-    }
     [self.intelligenceControl setTitle:allTitle forSegmentAtIndex:0];
     self.intelligenceControlWidthConstraint.constant = controlWidth;
 
+    NSInteger selectedSegment = self.intelligenceControl.selectedSegmentIndex;
     UIImage *unreadImage;
     UIImage *focusImage;
     UIImage *savedImage;
     if (useCompactIcons) {
-        unreadImage = [UIImage imageNamed:@"unread_yellow_icn.png"];
-        focusImage = [Utilities imageNamed:@"indicator-focus" sized:14];
-        savedImage = [Utilities imageNamed:@"unread_blue_icn.png" sized:14];
+        // FeedsObjCViewController.m renders semantic tints as original artwork so iOS 26/27 Liquid Glass keeps dots distinct.
+        unreadImage = [IntelligenceFilterCalloutView toolbarIconForSegment:1 active:(selectedSegment == 1) size:14] ?: [UIImage imageNamed:@"unread_yellow_icn.png"];
+        focusImage = [IntelligenceFilterCalloutView toolbarIconForSegment:2 active:(selectedSegment == 2) size:14] ?: [Utilities imageNamed:@"indicator-focus" sized:14];
+        savedImage = [IntelligenceFilterCalloutView toolbarIconForSegment:3 active:(selectedSegment == 3) size:14] ?: [Utilities imageNamed:@"unread_blue_icn.png" sized:14];
 
         CGFloat segmentScale = controlWidth / (localizedToolbar ? firstSegmentWidth + 120 : 165);
         [self.intelligenceControl setWidth:(localizedToolbar ? firstSegmentWidth : 45) * segmentScale forSegmentAtIndex:0];
@@ -1365,6 +1470,7 @@ static BOOL NBBoolPreferenceValue(id value) {
     self.feedListFailedWithoutNetwork = NO;
     [[OnboardingFeedLoading shared] reset];
     self.awaitingAuthenticatedFeedList = YES;
+    self.navigationItem.rightBarButtonItems = nil;
     [(FeedsViewController *)self cancelPendingFeedListWorkForAccountChange];
     [NSObject cancelPreviousPerformRequestsWithTarget:self];
     [self cancelFaviconPrefetch];
@@ -1389,6 +1495,7 @@ static BOOL NBBoolPreferenceValue(id value) {
     self.stillVisibleFeeds = [NSMutableDictionary dictionary];
     self.activeFeedLocations = [NSMutableDictionary dictionary];
     [self.rowHeights removeAllObjects];
+    [self resetCardLayoutCache];
     [self.folderTitleViews removeAllObjects];
     [self.imageCache removeAllObjects];
     self.updatedDictFeeds_ = nil;
@@ -1410,6 +1517,8 @@ static BOOL NBBoolPreferenceValue(id value) {
 -(void)fetchFeedList:(BOOL)showLoader {
     NSUInteger accountGeneration = self.feedListAccountGeneration;
     NSUInteger requestGeneration = ++self.feedListRequestGeneration;
+    NSInteger profileRequestSerial = [ListenStoryBridge profileRequestStarted];
+    NSInteger appearanceRequestSerial = [ReaderAppearance profileRequestStarted];
     self.loadingFeedList = YES;
     self.networkReturnedDuringFeedListRequest = NO;
     NSString *urlFeedList;
@@ -1434,6 +1543,8 @@ static BOOL NBBoolPreferenceValue(id value) {
         if (accountGeneration != self.feedListAccountGeneration || requestGeneration != self.feedListRequestGeneration) return;
         self.loadingFeedList = NO;
         self.feedListFailedWithoutNetwork = NO;
+        self.feedListProfileRequestSerial = profileRequestSerial;
+        self.feedListAppearanceRequestSerial = appearanceRequestSerial;
         [self finishLoadingFeedList:responseObject];
     } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
         NSHTTPURLResponse *httpResponse = (NSHTTPURLResponse *)task.response;
@@ -1520,7 +1631,13 @@ static BOOL NBBoolPreferenceValue(id value) {
     [defaults setObject:[results objectForKey:@"share_ext_token"] forKey:@"share:token"];
     [defaults setObject:self.appDelegate.url forKey:@"share:host"];
     [defaults setObject:appDelegate.activeUsername forKey:@"share:username"];
-    [defaults setObject:appDelegate.dictSavedStoryTags forKey:@"share:tags"];
+    NSMutableDictionary *shareTags = [NSMutableDictionary dictionary];
+    for (NSString *tagKey in appDelegate.dictSavedStoryTags) {
+        NSDictionary *tagInfo = appDelegate.dictSavedStoryTags[tagKey];
+        if ([tagInfo[@"is_highlights"] boolValue] || [tagKey isEqualToString:@"saved-highlights"]) continue;
+        shareTags[tagKey] = tagInfo;
+    }
+    [defaults setObject:shareTags forKey:@"share:tags"];
     [defaults setObject:appDelegate.dictFoldersArray forKey:@"share:folders"];
     [defaults setObject:preview forKey:@"widget:preview_images_size"];
     [defaults setObject:[userPreferences objectForKey:@"infrequent_stories_per_month"] forKey:@"widget:infrequent_stories_per_month"];
@@ -1655,7 +1772,19 @@ static BOOL NBBoolPreferenceValue(id value) {
     appDelegate.dictUserProfile = [results objectForKey:@"user_profile"];
     [self syncStoryClusteringDefaultsFromUserProfile:appDelegate.dictUserProfile];
     // Listen/ListenPreferences.swift adopts the synced Listen and story button preferences.
-    [ListenStoryBridge syncFromUserProfile:appDelegate.dictUserProfile];
+    if (self.feedListProfileRequestSerial > 0) {
+        [ListenStoryBridge syncFromUserProfile:appDelegate.dictUserProfile requestSerial:self.feedListProfileRequestSerial];
+        self.feedListProfileRequestSerial = 0;
+    } else {
+        [ListenStoryBridge syncFromUserProfile:appDelegate.dictUserProfile];
+    }
+    // ReaderAppearance.swift adopts synced per-feed/folder style and layout overrides from user_profile.view_settings.
+    if (self.feedListAppearanceRequestSerial > 0) {
+        [ReaderAppearance syncFromUserProfile:appDelegate.dictUserProfile requestSerial:self.feedListAppearanceRequestSerial];
+        self.feedListAppearanceRequestSerial = 0;
+    } else {
+        [ReaderAppearance syncFromUserProfile:appDelegate.dictUserProfile];
+    }
     appDelegate.dictSocialServices = [results objectForKey:@"social_services"];
     appDelegate.userActivitiesArray = [results objectForKey:@"activities"];
     
@@ -1699,11 +1828,11 @@ static BOOL NBBoolPreferenceValue(id value) {
     [allFolders setValue:@[] forKey:@"trending:long_reads"];
     [allFolders setValue:@[] forKey:@"trending:good_reads"];
     
-    NSArray *savedSearches = [appDelegate updateSavedSearches:results];
-    [allFolders setValue:savedSearches forKey:@"saved_searches"];
-    
     NSArray *savedStories = [appDelegate updateStarredStoryCounts:results];
     [allFolders setValue:savedStories forKey:@"saved_stories"];
+
+    NSArray *savedSearches = [appDelegate updateSavedSearches:results];
+    [allFolders setValue:savedSearches forKey:@"saved_searches"];
     [allFolders setValue:@[] forKey:@"daily_briefing"];
 
     appDelegate.dictFolders = allFolders;
@@ -2091,10 +2220,6 @@ static BOOL NBBoolPreferenceValue(id value) {
         [self.appDelegate showOrganizeSites];
     }];
     
-    [viewController addFeedListTitle:[NBLocalization text:@"Widgets"] iconName:@"feed-menu-widget" selectionShouldDismiss:YES handler:^{
-        [self.appDelegate showWidgetSites];
-    }];
-    
     [viewController addFeedListTitle:[NBLocalization text:@"Notifications"] iconName:@"feed-menu-notifications" selectionShouldDismiss:YES handler:^{
         [self.appDelegate openNotificationsWithFeed:nil];
     }];
@@ -2172,24 +2297,15 @@ static BOOL NBBoolPreferenceValue(id value) {
         [appDelegate addSplitControlToMenuController:viewController];
     }
     
-    NSString *preferenceKey = @"feed_list_font_size";
-    // FeedsObjCViewController.m keeps the size abbreviations language-neutral, like clothing sizes.
-    NSArray *titles = @[@"XS", @"S", @"M", @"L", @"XL"];
-    NSArray *values = @[@"xs", @"small", @"medium", @"large", @"xl"];
-    
-    [viewController addSegmentedControlWithTitles:titles values:values preferenceKey:preferenceKey selectionShouldDismiss:NO handler:^(NSUInteger selectedIndex) {
-        [self.appDelegate resizeFontSize];
+    // FeedsObjCViewController.m: size, spacing and every other look of the feed list are on the Style screen
+    // (ReaderAppearanceView.swift). The row names the preset in use.
+    NSString *styleTitle = [NSString stringWithFormat:@"%@ · %@", [NBLocalization text:@"Style"],
+                            [ReaderAppearance currentPresetTitleForArea:ReaderAppearanceAreaFeeds]];
+    [viewController addFeedListTitle:styleTitle systemIconName:@"slider.horizontal.3" selectionShouldDismiss:YES handler:^{
+        [ReaderAppearancePresenter presentArea:ReaderAppearanceAreaFeeds fromViewController:self
+                                    sourceView:self.isPhone ? nil : self.feedViewToolbar barButtonItem:nil];
     }];
-    
-    preferenceKey = @"feed_list_spacing";
-    titles = @[[NBLocalization text:@"Compact"], [NBLocalization text:@"Comfortable"]];
-    values = @[@"compact", @"comfortable"];
-    
-    [viewController addSegmentedControlWithTitles:titles values:values defaultValue:@"comfortable" preferenceKey:preferenceKey selectionShouldDismiss:NO handler:^(NSUInteger selectedIndex) {
-        [self reloadFeedTitlesTable];
-        [self.appDelegate.feedDetailViewController reloadWithSizing];
-    }];
-    
+
     [viewController addThemeSegmentedControl];
     
     UINavigationController *navController = self.navigationController;
@@ -2198,7 +2314,7 @@ static BOOL NBBoolPreferenceValue(id value) {
     if ([self usesVerticalFeedToolbar]) {
         // FeedsObjCViewController.m anchors Duo settings to the visible side control after folding.
         [viewController showFromNavigationController:navController
-                                       barButtonItem:self.verticalFeedToolbarItems.lastObject
+                                       barButtonItem:self.verticalSettingsItem ?: self.verticalFeedToolbarItems.lastObject
                             permittedArrowDirections:UIPopoverArrowDirectionAny];
         return;
     }
@@ -2218,6 +2334,27 @@ static BOOL NBBoolPreferenceValue(id value) {
     [viewController showFromNavigationController:navController barButtonItem:self.settingsBarButton permittedArrowDirections:UIPopoverArrowDirectionDown];
 }
 
+// FeedsObjCViewController.m: the top bar's Style button opens the Style screen (ReaderAppearanceView.swift) on the
+// feed list: a sheet on iPhone, a popover pointing at the top button on iPad and Mac.
+- (IBAction)showFeedListStyle:(id)sender {
+    if (sender == self.verticalStyleItem && self.verticalStyleItem) {
+        [ReaderStyleButton openArea:ReaderAppearanceAreaFeeds fromViewController:self
+                         sourceView:nil sourceRect:CGRectNull barButtonItem:self.verticalStyleItem];
+        return;
+    }
+    if (self.headerStyleButton.window) {
+        // FeedsObjCViewController.m converts the header button's rect into self.view so theme changes that
+        // rebuild userInfoView keep the open Style popover anchored cleanly.
+        CGRect sourceRect = [self.headerStyleButton convertRect:self.headerStyleButton.bounds toView:self.view];
+        [ReaderStyleButton openArea:ReaderAppearanceAreaFeeds fromViewController:self
+                         sourceView:self.view sourceRect:sourceRect barButtonItem:nil];
+        return;
+    }
+    UIView *sourceView = self.styleBarButton.customView.window ? self.styleBarButton.customView : self.view;
+    [ReaderStyleButton openArea:ReaderAppearanceAreaFeeds fromViewController:self
+                     sourceView:sourceView sourceRect:CGRectNull barButtonItem:nil];
+}
+
 - (void)showLoginAsDialog {
     UIAlertController *alertController = [UIAlertController alertControllerWithTitle:[NBLocalization text:@"Login as..."] message:nil preferredStyle:UIAlertControllerStyleAlert];
     [alertController addTextFieldWithConfigurationHandler:nil];
@@ -2230,16 +2367,25 @@ static BOOL NBBoolPreferenceValue(id value) {
         [self.appDelegate GET:urlString parameters:nil success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
             NSLog(@"Login as %@ successful", username);
             [MBProgressHUD hideHUDForView:self.appDelegate.feedsViewController.view animated:YES];
+            [ReaderToastCardView hideInView:self.appDelegate.feedsViewController.view animated:YES];
             [self.appDelegate reloadFeedsView:YES];
         } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
             NSLog(@"Login as %@ gave error, but probably worked: %@", username, error);
             [MBProgressHUD hideHUDForView:self.appDelegate.feedsViewController.view animated:YES];
+            [ReaderToastCardView hideInView:self.appDelegate.feedsViewController.view animated:YES];
             [self.appDelegate reloadFeedsView:YES];
         }];
         
         [MBProgressHUD hideHUDForView:self.view animated:YES];
-        MBProgressHUD *HUD = [MBProgressHUD showHUDAddedTo:self.appDelegate.feedsViewController.view animated:YES];
-        HUD.labelText = [NSString stringWithFormat:[NBLocalization text:@"Login: %@"], username];
+        [ReaderToastCardView showInView:self.appDelegate.feedsViewController.view
+                                  title:[NSString stringWithFormat:[NBLocalization text:@"Login: %@"], username]
+                               subtitle:nil
+                                  style:ReaderToastStyleLoading
+                            accentColor:nil
+                          cancelHandler:nil
+                     showsDismissButton:NO
+                       autoDismissAfter:0
+                           bottomOffset:74.0];
     }]];
     [alertController addAction:[UIAlertAction actionWithTitle:[NBLocalization text:@"Cancel"]
                                                         style:UIAlertActionStyleCancel handler:nil]];
@@ -2263,9 +2409,7 @@ static BOOL NBBoolPreferenceValue(id value) {
         navController.navigationBarHidden = YES;
         navController.modalPresentationStyle = UIModalPresentationPageSheet;
         if (navController.sheetPresentationController) {
-            navController.sheetPresentationController.detents = @[UISheetPresentationControllerDetent.largeDetent];
-            navController.sheetPresentationController.prefersGrabberVisible = YES;
-            navController.sheetPresentationController.preferredCornerRadius = 12.0;
+            [WindowLightSheetHelper configureLargeSheet:navController.sheetPresentationController];
         }
         [self.appDelegate.feedsNavigationController presentViewController:navController animated:YES completion:nil];
     }
@@ -2432,6 +2576,9 @@ static BOOL NBBoolPreferenceValue(id value) {
     UIColor *toolbarButtonTint = UIColorFromLightSepiaMediumDarkRGB(0x8F918B, 0x8B7B6B, 0xAEAFAF, 0xAEAFAF);
     self.addBarButton.tintColor = toolbarButtonTint;
     self.settingsBarButton.tintColor = toolbarButtonTint;
+    self.styleBarButton.tintColor = toolbarButtonTint;
+    self.styleBarButton.customView.tintColor = toolbarButtonTint;
+    self.headerStyleButton.tintColor = toolbarButtonTint;
     [self updateVerticalFeedToolbarSelection];
     if (self.sidebarBarButton) {
         self.sidebarBarButton.tintColor = tintColor;
@@ -2448,6 +2595,7 @@ static BOOL NBBoolPreferenceValue(id value) {
     
     [[ThemeManager themeManager] updateSegmentedControl:self.intelligenceControl];
     [self updateIntelligenceControlAppearance];
+    [self updateIntelligenceControlForOrientation:UIInterfaceOrientationUnknown];
     
 #if TARGET_OS_MACCATALYST
     UIImage *addImage = [self macFeedToolbarImageNamed:@"nav_icn_add.png"];
@@ -2927,7 +3075,10 @@ static BOOL NBBoolPreferenceValue(id value) {
     cell.feedFavicon = customFeedIcon ?: preparedFavicon ?: [appDelegate getFavicon:feedIdStr isSocial:isSocial isSaved:isSaved];
     cell.feedFaviconPrepared = preparedFavicon != nil;
 
-    cell.feedTitle     = [feed objectForKey:@"feed_title"];
+    NSString *fallbackFeedTitle = [feedIdStr isEqualToString:@"saved-highlights"]
+        ? [NBLocalization text:@"Highlights"]
+        : ([feedIdStr hasPrefix:@"saved:"] ? [feedIdStr substringFromIndex:[@"saved:" length]] : nil);
+    cell.feedTitle     = [feed objectForKey:@"feed_title"] ?: fallbackFeedTitle;
     cell.isSocial      = isSocial;
     cell.isSearch      = isSavedSearch;
     cell.isSaved       = isSaved;
@@ -2939,7 +3090,6 @@ static BOOL NBBoolPreferenceValue(id value) {
     
     cell.indentationLevel = isTopLevel ? 0 : folderComponents.count;
     cell.indentationWidth = 28;
-
     // FeedsObjCViewController.m draws the team's tree on the team's band, the team badge on a private copy of a team
     // site, and who muted a team site for the team (TeamFeedList.swift). On no team all three stay off.
     TeamFeedList *team = TeamFeedList.shared;
@@ -2947,6 +3097,11 @@ static BOOL NBBoolPreferenceValue(id value) {
     cell.isTeamPrivateCopy = !isSocial && !isSaved && !cell.inTeamBand && searchQuery == nil && [team isTeamSite:feedIdStr];
     cell.teamMutedText = (!isSocial && !isSaved && isInactive) ? [team mutedTextForFeed:feed] : nil;
 
+    // FeedsObjCViewController.m: what the feed list layouts (FeedListLayout.swift) draw a site with: its own
+    // color, and whether it is inside one of Cards' cards, which only the reader's own folders are.
+    cell.siteColor = (isSocial || isSaved) ? nil : [FeedListLayout siteColorForHex:[feed[@"favicon_color"] isKindOfClass:[NSString class]] ? feed[@"favicon_color"] : nil];
+    cell.inCard = !isTopLevel && indexPath.section > NewsBlurTopSectionAllStories && [FeedListLayout isUserFolder:folderName];
+    cell.closesCard = cell.inCard && [[self cardCloserForSection:indexPath.section] isEqual:indexPath];
     [cell setupGestures];
     
     if (searchQuery != nil) {
@@ -3043,7 +3198,8 @@ static BOOL NBBoolPreferenceValue(id value) {
         appDelegate.storiesCollection.savedSearchQuery = searchQuery;
     }
     
-    if (!appDelegate.detailViewController.isPhoneOrCompact) {
+    if (!appDelegate.detailViewController.isPhoneOrCompact &&
+        !appDelegate.detailViewController.isDuoFullscreenReader) {
         [appDelegate.feedDetailViewController viewWillAppear:NO];
         [appDelegate.feedDetailViewController viewDidAppear:NO];
     }
@@ -3128,31 +3284,208 @@ static BOOL NBBoolPreferenceValue(id value) {
     }
     
     UIFontDescriptor *fontDescriptor = [self fontDescriptorUsingPreferredSize:UIFontTextStyleCaption1];
-    UIFont *font = [UIFont fontWithName:@"WhitneySSm-Medium" size:fontDescriptor.pointSize];
-    NSString *spacing = [[NSUserDefaults standardUserDefaults] objectForKey:@"feed_list_spacing"];
-    NSInteger offset = [spacing isEqualToString:@"compact"] ? 6 : 0;
+    // FeedsObjCViewController.m: a row grows and shrinks with the site names' own size (ReaderAppearance.swift),
+    // as FeedTableCell.m draws them.
+    UIFont *font = [UIFont fontWithName:@"WhitneySSm-Medium"
+                                   size:round(fontDescriptor.pointSize * [ReaderAppearance textScaleForKey:@"fl_ssize"] * 2) / 2];
+    CGFloat spacingDelta = [ReaderAppearance feedSpacingAdjustment];
+    
+    // FeedsObjCViewController.m: with two-line site names (ReaderAppearance.swift) a row whose name does not fit on
+    // one line gets room for the second. The width allows for the icon and a typical pair of counts.
+    CGFloat secondLine = 0;
+    if ([ReaderAppearance is:@"fl_lines" equalTo:@"two"]) {
+        NSString *title = [[appDelegate getFeed:feedIdStr] objectForKey:@"feed_title"];
+        CGFloat available = CGRectGetWidth(self.feedTitlesTable.bounds) - 36 - 10 - 46;
+        if ([title isKindOfClass:[NSString class]] && available > 0 &&
+            [title sizeWithAttributes:@{NSFontAttributeName: font}].width > available) {
+            secondLine = ceil(font.lineHeight);
+        }
+    }
+    
+    // FeedsObjCViewController.m: Shelf tiles and Large's second line add extra row height (FeedListLayout.swift).
+    // The friends rows above the folders have a height of their own.
+    CGFloat layoutExtra = 0;
+    if (![folderName isEqualToString:@"river_blurblogs"] && ![folderName isEqualToString:@"river_global"]) {
+        layoutExtra = [FeedListLayout extraRowHeightForFontSize:font.pointSize compact:[ReaderAppearance feedSpacingIsCompact]];
+    }
 
     // FeedsObjCViewController.m makes room for FeedTableCell.m's second line on a site a teammate muted for the team.
     CGFloat teamNoteHeight = 0;
     if (appDelegate.dictInactiveFeeds[feedIdStr] != nil &&
-        [TeamFeedList.shared mutedTextForFeed:appDelegate.dictFeeds[feedIdStr]] != nil) {
+        [TeamFeedList.shared mutedTextForFeed:appDelegate.dictFeeds[feedIdStr]] != nil &&
+        !([FeedListLayout isLarge] && [FeedListLayout showsUnreadLine])) {
         teamNoteHeight = ceil(MAX(9.0, font.pointSize * 0.85) * 1.3);
     }
+    
+    return MAX(26, height + (font.pointSize * 2) + spacingDelta + secondLine + layoutExtra + teamNoteHeight);
+}
 
-    return height + (font.pointSize * 2) - offset + teamNoteHeight;
+// FeedsObjCViewController.m: Cards (FeedListLayout.swift). A top folder and the folders inside it are one card,
+// which FolderTitleView.m opens and FeedTableCell.m carries down beside each site. The card is closed in the
+// last section that belongs to the top folder, by its last showing site or else its heading; that section's
+// footer is the gap before the next card.
+- (BOOL)sectionClosesCard:(NSInteger)section {
+    NSArray *folders = appDelegate.dictFoldersArray;
+    if (![FeedListLayout isCards] || appDelegate.hasNoSites ||
+        section <= NewsBlurTopSectionAllStories || section >= (NSInteger)folders.count) return NO;
+    NSString *folderName = folders[section];
+    if (![FeedListLayout isUserFolder:folderName]) return NO;
+    NSString *topFolder = [FeedListLayout topFolderOf:folderName];
+    if (section + 1 < (NSInteger)folders.count &&
+        [[FeedListLayout topFolderOf:folders[section + 1]] isEqualToString:topFolder]) return NO;
+    return [self cardCloserForSection:section] != nil;
+}
+
+// FeedsObjCViewController.m: the last row of a section that has any height (a collapsed folder's and a
+// filtered site's rows have none), or -1.
+- (NSInteger)lastShowingRowInSection:(NSInteger)section {
+    NSInteger rowCount = [self tableView:self.feedTitlesTable numberOfRowsInSection:section];
+    for (NSInteger row = rowCount - 1; row >= 0; row--) {
+        NSIndexPath *indexPath = [NSIndexPath indexPathForRow:row inSection:section];
+        if ([self tableView:self.feedTitlesTable heightForRowAtIndexPath:indexPath] > 0.01f) return row;
+    }
+    return -1;
+}
+
+// FeedsObjCViewController.m: Cards. What draws the rounded foot of the card that `section` belongs to: the last
+// thing showing in it. That is the last showing site of its last folder (FeedTableCell.m), or, when that folder
+// shows no sites, its heading (FolderTitleView.m; the row is NSNotFound), or, when the filter hides that folder
+// altogether, whatever shows last in the folder before it. Nil when nothing in the card is showing. Cached once
+// per top-level folder until resetCardLayoutCache clears it on folder, filter, row-height, or collapse changes.
+- (NSIndexPath *)cardCloserForSection:(NSInteger)section {
+    NSArray *folders = appDelegate.dictFoldersArray;
+    if (![FeedListLayout isCards] || appDelegate.hasNoSites ||
+        section <= NewsBlurTopSectionAllStories || section >= (NSInteger)folders.count) return nil;
+    if (![FeedListLayout isUserFolder:folders[section]]) return nil;
+    NSString *topFolder = [FeedListLayout topFolderOf:folders[section]];
+    id cached = self.cardClosers[topFolder];
+    if (cached != nil) {
+        return cached == [NSNull null] ? nil : (NSIndexPath *)cached;
+    }
+    NSInteger last = section;
+    while (last + 1 < (NSInteger)folders.count &&
+           [[FeedListLayout topFolderOf:folders[last + 1]] isEqualToString:topFolder]) last++;
+    NSIndexPath *closer = nil;
+    for (NSInteger member = last; member > NewsBlurTopSectionAllStories; member--) {
+        if (![[FeedListLayout topFolderOf:folders[member]] isEqualToString:topFolder]) break;
+        NSInteger row = [self lastShowingRowInSection:member];
+        if (row >= 0) {
+            closer = [NSIndexPath indexPathForRow:row inSection:member];
+            break;
+        }
+        if ([self tableView:self.feedTitlesTable heightForHeaderInSection:member] > 0.01f) {
+            closer = [NSIndexPath indexPathForRow:NSNotFound inSection:member];
+            break;
+        }
+    }
+    if (!self.cardClosers) {
+        self.cardClosers = [NSMutableDictionary dictionary];
+    }
+    self.cardClosers[topFolder] = closer ?: (id)[NSNull null];
+    return closer;
+}
+
+- (BOOL)headingClosesCardInSection:(NSInteger)section {
+    NSIndexPath *closer = [self cardCloserForSection:section];
+    return closer != nil && closer.section == section && closer.row == NSNotFound;
+}
+
+// FeedsObjCViewController.m: Cards. True when at least one user folder card in the contiguous block starting at
+// `startSection` is visible, avoiding an empty leading gap when filters hide every folder card.
+- (BOOL)hasVisibleFolderCardStartingAtSection:(NSInteger)startSection {
+    NSNumber *key = @(startSection);
+    NSNumber *cached = self.cardLeadingGaps[key];
+    if (cached != nil) {
+        return cached.boolValue;
+    }
+    NSArray *folders = appDelegate.dictFoldersArray;
+    BOOL visible = NO;
+    NSString *previousTop = nil;
+    for (NSInteger idx = startSection; idx < (NSInteger)folders.count; idx++) {
+        NSString *folderName = folders[idx];
+        if (![FeedListLayout isUserFolder:folderName]) break;
+        if (idx <= NewsBlurTopSectionAllStories) continue;
+        NSString *topFolder = [FeedListLayout topFolderOf:folderName];
+        if ([topFolder isEqualToString:previousTop]) continue;
+        previousTop = topFolder;
+        if ([self cardCloserForSection:idx] != nil) {
+            visible = YES;
+            break;
+        }
+    }
+    if (!self.cardLeadingGaps) {
+        self.cardLeadingGaps = [NSMutableDictionary dictionary];
+    }
+    self.cardLeadingGaps[key] = @(visible);
+    return visible;
+}
+
+// FeedsObjCViewController.m: Cards. The gap under a card, and the same gap over the first visible card, between
+// it and the rows above the folders.
+- (BOOL)sectionEndsWithCardGap:(NSInteger)section {
+    if ([self sectionClosesCard:section]) return YES;
+    NSArray *folders = appDelegate.dictFoldersArray;
+    if (![FeedListLayout isCards] || appDelegate.hasNoSites || section + 1 >= (NSInteger)folders.count) return NO;
+    if ([FeedListLayout isUserFolder:folders[section]] || ![FeedListLayout isUserFolder:folders[section + 1]]) {
+        return NO;
+    }
+    return [self hasVisibleFolderCardStartingAtSection:section + 1];
+}
+
+- (CGFloat)tableView:(UITableView *)tableView heightForFooterInSection:(NSInteger)section {
+    return [self sectionEndsWithCardGap:section] ? FeedListLayout.cardFootHeight : 0;
+}
+
+- (UIView *)tableView:(UITableView *)tableView viewForFooterInSection:(NSInteger)section {
+    if (![self sectionEndsWithCardGap:section]) return nil;
+    return [[FeedListCardFootView alloc] initWithFrame:CGRectMake(0, 0, CGRectGetWidth(tableView.bounds), FeedListLayout.cardFootHeight)];
+}
+
+- (void)resetCardLayoutCache {
+    [self.cardClosers removeAllObjects];
+    [self.cardLeadingGaps removeAllObjects];
 }
 
 - (void)resetRowHeights {
     [self.rowHeights removeAllObjects];
+    [self resetCardLayoutCache];
 }
 
 - (void)reloadFeedTitlesTable {
+    self.needsDeferredFeedTitlesReload = NO;
+    self.needsDeferredFeedCountRefresh = NO;
     [self cancelFaviconPrefetch];
     [self resetRowHeights];
     [appDelegate.folderCountCache removeAllObjects];
     [self.feedTitlesTable reloadData];
     [self highlightSelection];
     [self prepareVisibleFeedFavicons];
+    // FeedsObjCViewController.m: repaint visible feed rows and folder headers immediately when
+    // feed style options change without altering row heights.
+    for (UITableViewCell *cell in self.feedTitlesTable.visibleCells) {
+        [cell setNeedsDisplay];
+    }
+    for (FolderTitleView *header in self.folderTitleViews.allValues) {
+        [header setNeedsDisplay];
+    }
+}
+
+// FeedsObjCViewController.m flushes realtime reloads or count updates deferred while off-screen or while scrolling story titles.
+- (void)flushDeferredFeedListUpdatesIfNeeded {
+    if (self.feedTitlesTable.window == nil) {
+        return;
+    }
+    if (self.needsDeferredFeedTitlesReload) {
+        self.needsDeferredFeedTitlesReload = NO;
+        self.needsDeferredFeedCountRefresh = NO;
+        [self reloadFeedTitlesTable];
+        [self refreshHeaderCounts];
+    } else if (self.needsDeferredFeedCountRefresh) {
+        self.needsDeferredFeedCountRefresh = NO;
+        [self refreshVisibleFeedCounts];
+        [self refreshFolderCounts];
+        [self refreshHeaderCounts];
+    }
 }
 
 // FeedsObjCViewController.m keys entrances by feed identity so count refreshes never replay them.
@@ -3185,6 +3518,26 @@ static BOOL NBBoolPreferenceValue(id value) {
         [ReaderMotion presentFeedRows:self.feedTitlesTable owner:self];
         self.feedMotionPresentationScheduled = NO;
     });
+}
+
+// FeedsObjCViewController.m stops feed-list row entrances once the reader scrolls, matching FeedDetailObjCViewController.m.
+- (void)scrollViewWillBeginDragging:(UIScrollView *)scrollView {
+    if (scrollView == self.feedTitlesTable) {
+        [[ReaderMotion session:self] stopEntrances];
+    }
+}
+
+- (void)scrollViewDidScroll:(UIScrollView *)scrollView {
+    if (scrollView == self.feedTitlesTable && (scrollView.dragging || scrollView.decelerating)) {
+        [[ReaderMotion session:self] stopEntrances];
+    }
+}
+
+- (BOOL)scrollViewShouldScrollToTop:(UIScrollView *)scrollView {
+    if (scrollView == self.feedTitlesTable) {
+        [[ReaderMotion session:self] stopEntrances];
+    }
+    return YES;
 }
 
 - (void)refreshFolderCounts {
@@ -3244,8 +3597,9 @@ static BOOL NBBoolPreferenceValue(id value) {
 }
 
 - (UIFontDescriptor *)fontDescriptorUsingPreferredSize:(NSString *)textStyle {
-    UIFontDescriptor *fontDescriptor = appDelegate.fontDescriptorTitleSize;
-    if (fontDescriptor) return fontDescriptor;
+    // FeedsObjCViewController.m: the feed list sizes itself; appDelegate.fontDescriptorTitleSize belongs to story titles
+    // (ReaderAppearance.swift), which can be set apart.
+    UIFontDescriptor *fontDescriptor;
     
     fontDescriptor = [UIFontDescriptor preferredFontDescriptorWithTextStyle:textStyle];
     NSUserDefaults *userPreferences = [NSUserDefaults standardUserDefaults];
@@ -3487,7 +3841,8 @@ heightForHeaderInSection:(NSInteger)section {
     }
 
     if (![folder isEqualToString:@"discover_sites"]) {
-        if (!appDelegate.detailViewController.isPhoneOrCompact) {
+        if (!appDelegate.detailViewController.isPhoneOrCompact &&
+            !appDelegate.detailViewController.isDuoFullscreenReader) {
             [appDelegate.feedDetailViewController viewWillAppear:NO];
             [appDelegate.feedDetailViewController viewDidAppear:NO];
         }
@@ -4163,6 +4518,10 @@ heightForHeaderInSection:(NSInteger)section {
 
 - (void)markVisibleStoriesReadWithoutAsking {
     NSDictionary *feedsStories = [appDelegate markVisibleStoriesRead];
+    if (appDelegate.storiesCollection.storyLocationsCount > 0) {
+        NSIndexSet *allLocations = [NSIndexSet indexSetWithIndexesInRange:NSMakeRange(0, (NSUInteger)appDelegate.storiesCollection.storyLocationsCount)];
+        [appDelegate.feedDetailViewController refreshVisibleReadStateForStoryLocations:allLocations];
+    }
     NSString *urlString = [NSString stringWithFormat:@"%@/reader/mark_feed_stories_as_read",
                            self.appDelegate.url];
     NSMutableDictionary *params = [NSMutableDictionary dictionary];
@@ -4203,8 +4562,45 @@ heightForHeaderInSection:(NSInteger)section {
 
 #pragma mark - Table Actions
 
+// FeedsObjCViewController.m redraws an existing folder header in place so toggling collapse
+// never tears down or stretches Mac Catalyst sidebar section headers.
+- (void)crossfadeFolderHeaderInSection:(NSInteger)section {
+    FolderTitleView *header = self.folderTitleViews[@(section)];
+    if (!header) {
+        return;
+    }
+    if (ReaderMotion.reduceMotion || header.window == nil) {
+        [header setNeedsDisplay];
+        return;
+    }
+    [UIView transitionWithView:header
+                      duration:0.18
+                       options:UIViewAnimationOptionTransitionCrossDissolve | UIViewAnimationOptionAllowUserInteraction
+                    animations:^{
+                        [header setNeedsDisplay];
+                        [header.layer displayIfNeeded];
+                    }
+                    completion:nil];
+}
+
+// FeedsObjCViewController.m collects row index paths for affected sections so folder collapse
+// and expand can update rows without calling reloadSections: on headers.
+- (NSArray<NSIndexPath *> *)rowIndexPathsInSections:(NSIndexSet *)sections {
+    NSMutableArray<NSIndexPath *> *indexPaths = [NSMutableArray array];
+    NSInteger sectionCount = [self.feedTitlesTable numberOfSections];
+    [sections enumerateIndexesUsingBlock:^(NSUInteger section, BOOL *stop) {
+        if ((NSInteger)section >= sectionCount) {
+            return;
+        }
+        NSInteger rowCount = [self.feedTitlesTable numberOfRowsInSection:(NSInteger)section];
+        for (NSInteger row = 0; row < rowCount; row++) {
+            [indexPaths addObject:[NSIndexPath indexPathForRow:row inSection:(NSInteger)section]];
+        }
+    }];
+    return indexPaths;
+}
+
 - (void)didCollapseFolder:(UIButton *)button {
-    [ReaderMotion pop:button];
     NSUserDefaults *userPreferences = [NSUserDefaults standardUserDefaults];
 
     NSString *folderName = appDelegate.dictFoldersArray[button.tag];
@@ -4222,16 +4618,42 @@ heightForHeaderInSection:(NSInteger)section {
     appDelegate.collapsedFolders = nil;
     
     [self resetRowHeights];
+    NSMutableIndexSet *affectedSections = [NSMutableIndexSet indexSetWithIndex:button.tag];
+    for (NSInteger i = 0; i < (NSInteger)appDelegate.dictFoldersArray.count; i++) {
+        NSString *candidate = appDelegate.dictFoldersArray[i];
+        if ([[self parentTitlesForFolderTitle:candidate] containsObject:folderName]) {
+            [affectedSections addIndex:i];
+        }
+    }
+    NSArray<NSIndexPath *> *rowPaths = [self rowIndexPathsInSections:affectedSections];
     [self.feedTitlesTable beginUpdates];
-    [self.feedTitlesTable reloadSections:[NSIndexSet indexSetWithIndex:button.tag]
-                        withRowAnimation:UITableViewRowAnimationFade];
+    if (rowPaths.count > 0) {
+        [self.feedTitlesTable reloadRowsAtIndexPaths:rowPaths
+                                    withRowAnimation:UITableViewRowAnimationFade];
+    }
     [self.feedTitlesTable endUpdates];
+
+    [self crossfadeFolderHeaderInSection:button.tag];
+    if ([FeedListLayout isCards] && [FeedListLayout isUserFolder:folderName]) {
+        // FeedsObjCViewController.m redraws sibling and parent headers in the same card so
+        // rounded card foot corners stay accurate without calling reloadSections:.
+        NSString *topFolder = [FeedListLayout topFolderOf:folderName];
+        for (NSInteger i = 0; i < (NSInteger)appDelegate.dictFoldersArray.count; i++) {
+            if (i == button.tag) continue;
+            NSString *candidate = appDelegate.dictFoldersArray[i];
+            if ([FeedListLayout isUserFolder:candidate] &&
+                [[FeedListLayout topFolderOf:candidate] isEqualToString:topFolder]) {
+                [self crossfadeFolderHeaderInSection:i];
+            }
+        }
+    }
 
     if (isFolderCollapsed) {
         dispatch_async(dispatch_get_main_queue(), ^{
             NSMutableArray *rows = [NSMutableArray array];
             for (UITableViewCell *cell in self.feedTitlesTable.visibleCells) {
-                if ([self.feedTitlesTable indexPathForCell:cell].section == button.tag) [rows addObject:cell.contentView];
+                NSIndexPath *path = [self.feedTitlesTable indexPathForCell:cell];
+                if (path && [affectedSections containsIndex:path.section]) [rows addObject:cell.contentView];
             }
             [ReaderMotion cascade:rows];
         });
@@ -4299,16 +4721,33 @@ heightForHeaderInSection:(NSInteger)section {
     appDelegate.collapsedFolders = nil;
 
     [self resetRowHeights];
+    NSArray<NSIndexPath *> *rowPaths = [self rowIndexPathsInSections:sectionsToReload];
     [self.feedTitlesTable beginUpdates];
-    [self.feedTitlesTable reloadSections:sectionsToReload withRowAnimation:UITableViewRowAnimationFade];
-    [self.feedTitlesTable reloadSections:[NSIndexSet indexSetWithIndex:NewsBlurTopSectionAllStories]
-                        withRowAnimation:UITableViewRowAnimationNone];
+    if (rowPaths.count > 0) {
+        [self.feedTitlesTable reloadRowsAtIndexPaths:rowPaths
+                                    withRowAnimation:UITableViewRowAnimationFade];
+    }
     [self.feedTitlesTable endUpdates];
+
+    [sectionsToReload enumerateIndexesUsingBlock:^(NSUInteger section, BOOL *stop) {
+        [self crossfadeFolderHeaderInSection:(NSInteger)section];
+    }];
+    [self crossfadeFolderHeaderInSection:NewsBlurTopSectionAllStories];
+
+    if (!shouldCollapse) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            NSMutableArray *rows = [NSMutableArray array];
+            for (UITableViewCell *cell in self.feedTitlesTable.visibleCells) {
+                NSIndexPath *path = [self.feedTitlesTable indexPathForCell:cell];
+                if (path && [sectionsToReload containsIndex:path.section]) [rows addObject:cell.contentView];
+            }
+            [ReaderMotion cascade:rows];
+        });
+    }
 }
 
 - (void)updateAllStoriesCollapseButton {
-    [self.feedTitlesTable reloadSections:[NSIndexSet indexSetWithIndex:NewsBlurTopSectionAllStories]
-                        withRowAnimation:UITableViewRowAnimationNone];
+    [self crossfadeFolderHeaderInSection:NewsBlurTopSectionAllStories];
 }
 
 - (void)expandFolderIfNecessary:(NSString *)folderName {
@@ -4326,11 +4765,40 @@ heightForHeaderInSection:(NSInteger)section {
         [self resetRowHeights];
         
         NSInteger tag = [appDelegate.dictFoldersArray indexOfObject:folderName];
+        if (tag == NSNotFound) {
+            [self updateAllStoriesCollapseButton];
+            return;
+        }
+
+        NSMutableIndexSet *affectedSections = [NSMutableIndexSet indexSetWithIndex:tag];
+        for (NSInteger i = 0; i < (NSInteger)appDelegate.dictFoldersArray.count; i++) {
+            NSString *candidate = appDelegate.dictFoldersArray[i];
+            if ([[self parentTitlesForFolderTitle:candidate] containsObject:folderName]) {
+                [affectedSections addIndex:i];
+            }
+        }
+        NSArray<NSIndexPath *> *rowPaths = [self rowIndexPathsInSections:affectedSections];
         
         [self.feedTitlesTable beginUpdates];
-        [self.feedTitlesTable reloadSections:[NSIndexSet indexSetWithIndex:tag]
-                            withRowAnimation:UITableViewRowAnimationFade];
+        if (rowPaths.count > 0) {
+            [self.feedTitlesTable reloadRowsAtIndexPaths:rowPaths
+                                        withRowAnimation:UITableViewRowAnimationFade];
+        }
         [self.feedTitlesTable endUpdates];
+
+        [self crossfadeFolderHeaderInSection:tag];
+        if ([FeedListLayout isCards] && [FeedListLayout isUserFolder:folderName]) {
+            NSString *topFolder = [FeedListLayout topFolderOf:folderName];
+            for (NSInteger i = 0; i < (NSInteger)appDelegate.dictFoldersArray.count; i++) {
+                if (i == tag) continue;
+                NSString *candidate = appDelegate.dictFoldersArray[i];
+                if ([FeedListLayout isUserFolder:candidate] &&
+                    [[FeedListLayout topFolderOf:candidate] isEqualToString:topFolder]) {
+                    [self crossfadeFolderHeaderInSection:i];
+                }
+            }
+        }
+        [self updateAllStoriesCollapseButton];
     }
 }
 
@@ -4396,9 +4864,7 @@ heightForHeaderInSection:(NSInteger)section {
     NSInteger previousSegmentIndex = self.viewShowingAllFeeds ? 0 : appDelegate.selectedIntelligence + 1;
     if (selectedSegmentIndex == previousSegmentIndex) return;
     [self updateVerticalFeedToolbarSelection];
-#if TARGET_OS_MACCATALYST
     [self updateIntelligenceControlForOrientation:UIInterfaceOrientationUnknown];
-#endif
     NSIndexPath *topRow = self.feedTitlesTable.indexPathsForVisibleRows.firstObject;
     self.stillVisibleFeeds = [NSMutableDictionary dictionary];
     
@@ -4429,6 +4895,10 @@ heightForHeaderInSection:(NSInteger)section {
         [appDelegate setSelectedIntelligence:2];
     }
     
+    if (self.feedTitlesTable.decelerating) {
+        // FeedsObjCViewController.m halts residual scroll momentum so an explicit filter switch still cascades.
+        [self.feedTitlesTable setContentOffset:self.feedTitlesTable.contentOffset animated:NO];
+    }
     [[ReaderMotion session:self] reset];
     [self calculateFeedLocations];
     [self reloadFeedTitlesTable];
@@ -4450,6 +4920,7 @@ heightForHeaderInSection:(NSInteger)section {
         [cell setNeedsDisplay];
     }
     [ReaderMotion presentFeedRows:self.feedTitlesTable owner:self];
+    [self presentIntelligenceFilterCalloutForSegment:selectedSegmentIndex previousSegment:previousSegmentIndex];
     [self showExplainerOnEmptyFeedlist];
     
 //    if (!self.isPhone) {
@@ -4461,6 +4932,50 @@ heightForHeaderInSection:(NSInteger)section {
 //        [storiesModule.storiesCollection calculateStoryLocations];
 //        [storiesModule reloadData];
 //    }
+}
+
+- (void)presentIntelligenceFilterCalloutForSegment:(NSInteger)segment previousSegment:(NSInteger)previousSegment {
+    // FeedsObjCViewController.m announces the active filter with IntelligenceFilterCalloutView.swift (Liquid Ink Stamp + live count).
+    NSString *title;
+    NSString *countText = nil;
+    if (segment == 0) {
+        title = [NBLocalization text:@"All Site Stories"];
+        if (appDelegate.dictFeeds != nil) {
+            NSInteger siteCount = 0;
+            for (id feedId in appDelegate.dictFeeds) {
+                if (appDelegate.dictInactiveFeeds[feedId] == nil) {
+                    siteCount += 1;
+                }
+            }
+            NSString *word = [[NBLocalization text:(siteCount == 1 ? @"Site" : @"Sites")] localizedLowercaseString];
+            countText = [NSString stringWithFormat:@"%@ %@", [NBLocalization formattedCount:siteCount], word];
+        }
+    } else if (segment == 1) {
+        title = [NBLocalization text:@"Unread Stories"];
+        if (appDelegate.dictUnreadCounts != nil) {
+            UnreadCounts *counts = [appDelegate splitUnreadCountForFolder:@"everything"];
+            NSInteger totalUnread = MAX(0, counts.nt) + MAX(0, counts.ps);
+            countText = [NBLocalization formattedCount:totalUnread];
+        }
+    } else if (segment == 2) {
+        title = [NBLocalization text:@"Focus Stories"];
+        if (appDelegate.dictUnreadCounts != nil) {
+            UnreadCounts *counts = [appDelegate splitUnreadCountForFolder:@"everything"];
+            countText = [NBLocalization formattedCount:MAX(0, counts.ps)];
+        }
+    } else {
+        title = [NBLocalization text:@"Saved Stories"];
+        if (appDelegate.savedStoriesCount > 0 || appDelegate.dictSavedStoryTags != nil) {
+            countText = [NBLocalization formattedCount:MAX(0, appDelegate.savedStoriesCount)];
+        }
+    }
+    [IntelligenceFilterCalloutView presentSegment:segment
+                                  previousSegment:previousSegment
+                                            title:title
+                                        countText:countText
+                                           inView:self.view
+                                    anchorControl:self.intelligenceControl
+                                          toolbar:self.feedViewToolbar];
 }
 
 - (void)showExplainerOnEmptyFeedlist {
@@ -4520,6 +5035,7 @@ heightForHeaderInSection:(NSInteger)section {
 - (void)calculateFeedLocations {
     self.activeFeedLocations = [NSMutableDictionary dictionary];
     self.visibleFolders = [NSMutableDictionary dictionary];
+    [self resetCardLayoutCache];
     
     for (NSString *folderName in appDelegate.dictFoldersArray) {
         if ([folderName isEqualToString:@"river_global"]) continue;
@@ -4783,12 +5299,54 @@ heightForHeaderInSection:(NSInteger)section {
 - (void)finishRefreshingFeedList:(NSDictionary *)results feedId:(NSString *)feedId loadFavicons:(BOOL)loadFavicons {
     NSUInteger accountGeneration = self.feedListAccountGeneration;
     NSInteger intelligenceLevel = self.appDelegate.selectedIntelligence;
+    BOOL isRealtimeUpdate = [feedId isKindOfClass:[NSString class]] && [feedId isEqualToString:@"realtime"];
     // FeedsObjCViewController.m computes visibility on snapshots, then publishes on main
     // only if authentication has not replaced the account while this work was queued.
-    NSDictionary *previousCounts = [[NSDictionary alloc] initWithDictionary:self.appDelegate.dictUnreadCounts ?: @{} copyItems:YES];
-    NSArray *folderNames = [self.appDelegate.dictFoldersArray copy];
-    NSDictionary *folderFeeds = [[NSDictionary alloc] initWithDictionary:self.appDelegate.dictFolders ?: @{} copyItems:YES];
-    NSDictionary *activeLocations = [[NSDictionary alloc] initWithDictionary:self.activeFeedLocations ?: @{} copyItems:YES];
+    NSDictionary *previousCounts;
+    NSArray *folderNames = nil;
+    NSDictionary *folderFeeds = nil;
+    NSDictionary *activeLocations = nil;
+    if (isRealtimeUpdate) {
+        // Realtime updates typically carry a few changed feeds; snapshot only those keys instead of deep-copying every subscription.
+        NSMutableDictionary *subset = [NSMutableDictionary dictionary];
+        NSDictionary *allCounts = self.appDelegate.dictUnreadCounts;
+        BOOL needsFolderSnapshot = NO;
+        NSDictionary *incomingFeeds = [results[@"feeds"] isKindOfClass:[NSDictionary class]] ? results[@"feeds"] : nil;
+        for (id key in incomingFeeds) {
+            NSString *feedIdStr = [key isKindOfClass:[NSString class]] ? key : [NSString stringWithFormat:@"%@", key];
+            NSDictionary *existing = allCounts[feedIdStr];
+            if (![existing isKindOfClass:[NSDictionary class]]) continue;
+            subset[feedIdStr] = [existing copy];
+            if (!needsFolderSnapshot) {
+                NSDictionary *incoming = incomingFeeds[key];
+                if ([incoming isKindOfClass:[NSDictionary class]] &&
+                    ((intelligenceLevel > 0 && [existing[@"ps"] intValue] > 0 && [incoming[@"ps"] intValue] == 0) ||
+                     (intelligenceLevel == 0 && ([existing[@"ps"] intValue] > 0 || [existing[@"nt"] intValue] > 0) &&
+                      [incoming[@"ps"] intValue] == 0 && [incoming[@"nt"] intValue] == 0))) {
+                    needsFolderSnapshot = YES;
+                }
+            }
+        }
+        NSDictionary *incomingSocial = [results[@"social_feeds"] isKindOfClass:[NSDictionary class]] ? results[@"social_feeds"] : nil;
+        for (id key in incomingSocial) {
+            NSString *feedIdStr = [key isKindOfClass:[NSString class]] ? key : [NSString stringWithFormat:@"%@", key];
+            NSDictionary *existing = allCounts[feedIdStr];
+            if ([existing isKindOfClass:[NSDictionary class]]) {
+                subset[feedIdStr] = [existing copy];
+            }
+        }
+        previousCounts = subset;
+        if (needsFolderSnapshot) {
+            folderNames = [self.appDelegate.dictFoldersArray copy];
+            folderFeeds = [[NSDictionary alloc] initWithDictionary:self.appDelegate.dictFolders ?: @{} copyItems:YES];
+            activeLocations = [[NSDictionary alloc] initWithDictionary:self.activeFeedLocations ?: @{} copyItems:YES];
+        }
+    } else {
+        previousCounts = [[NSDictionary alloc] initWithDictionary:self.appDelegate.dictUnreadCounts ?: @{} copyItems:YES];
+        folderNames = [self.appDelegate.dictFoldersArray copy];
+        folderFeeds = [[NSDictionary alloc] initWithDictionary:self.appDelegate.dictFolders ?: @{} copyItems:YES];
+        activeLocations = [[NSDictionary alloc] initWithDictionary:self.activeFeedLocations ?: @{} copyItems:YES];
+    }
     dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT,
                                              (unsigned long)NULL), ^(void) {
         if (accountGeneration != self.feedListAccountGeneration) return;
@@ -4862,8 +5420,18 @@ heightForHeaderInSection:(NSInteger)section {
             }
             [self.stillVisibleFeeds addEntriesFromDictionary:visibleUpdates];
             [self.appDelegate.folderCountCache removeAllObjects];
-            [self reloadFeedTitlesTable];
-            [self refreshHeaderCounts];
+            UITableView *titlesTable = self.appDelegate.feedDetailViewController.storyTitlesTable;
+            BOOL titlesOnScreen = titlesTable.window != nil;
+            BOOL readerOnScreen = titlesOnScreen || self.appDelegate.storyPagesViewController.viewIfLoaded.window != nil;
+            BOOL hiddenBehindReader = readerOnScreen && self.feedTitlesTable.window == nil;
+            BOOL storyTitlesScrolling = titlesOnScreen && (titlesTable.dragging || titlesTable.decelerating);
+            if (isRealtimeUpdate && (hiddenBehindReader || storyTitlesScrolling)) {
+                // FeedsObjCViewController.m avoids full off-screen or mid-scroll sidebar reloads during realtime count bursts.
+                self.needsDeferredFeedTitlesReload = YES;
+            } else {
+                [self reloadFeedTitlesTable];
+                [self refreshHeaderCounts];
+            }
             if (!feedId) {
                 [self.appDelegate startOfflineQueue];
             }
@@ -4886,7 +5454,7 @@ heightForHeaderInSection:(NSInteger)section {
 - (void)resetToolbar {
 //    self.navigationItem.leftBarButtonItem = nil;
     self.navigationItem.titleView = nil;
-    self.navigationItem.rightBarButtonItem = nil;
+    self.navigationItem.rightBarButtonItems = nil;
 }
 
 - (void)layoutHeaderCounts:(UIInterfaceOrientation)orientation {
@@ -4995,6 +5563,32 @@ heightForHeaderInSection:(NSInteger)section {
     userLabel.backgroundColor = [UIColor clearColor];
     userLabel.accessibilityLabel = [NSString stringWithFormat:[NBLocalization text:@"Logged in as %@"], appDelegate.activeUsername];
     [userLabel sizeToFit];
+#if TARGET_OS_MACCATALYST
+    if (CGRectGetWidth(self.userInfoView.bounds) > 0) {
+        CGFloat maxUserLabelWidth = MAX(0, CGRectGetWidth(self.userInfoView.bounds) - avatarXOffset - kMacFeedHeaderHorizontalInset - kMacFeedHeaderStyleButtonSize - kFeedHeaderStyleButtonGap);
+        if (CGRectGetWidth(userLabel.frame) > maxUserLabelWidth) {
+            CGRect clampedFrame = userLabel.frame;
+            clampedFrame.size.width = maxUserLabelWidth;
+            userLabel.frame = clampedFrame;
+        }
+    }
+#else
+    if (scrollingHeader && CGRectGetWidth(self.userInfoView.bounds) > 0) {
+        CGFloat maxUserLabelWidth = MAX(0, CGRectGetWidth(self.userInfoView.bounds) - avatarXOffset - kScrollingFeedHeaderHorizontalInset - kScrollingFeedHeaderStyleButtonSize - kFeedHeaderStyleButtonGap);
+        if (CGRectGetWidth(userLabel.frame) > maxUserLabelWidth) {
+            CGRect clampedFrame = userLabel.frame;
+            clampedFrame.size.width = maxUserLabelWidth;
+            userLabel.frame = clampedFrame;
+        }
+    } else if (self.isPhone && CGRectGetWidth(self.userInfoView.bounds) > avatarXOffset + 68.0) {
+        CGFloat maxUserLabelWidth = CGRectGetWidth(self.userInfoView.bounds) - avatarXOffset - 68.0;
+        if (CGRectGetWidth(userLabel.frame) > maxUserLabelWidth) {
+            CGRect clampedFrame = userLabel.frame;
+            clampedFrame.size.width = maxUserLabelWidth;
+            userLabel.frame = clampedFrame;
+        }
+    }
+#endif
     [self placeHeaderView:userAvatarButton frame:userAvatarButton.frame];
     [self placeHeaderView:userLabel frame:userLabel.frame];
     [self.userInfoView addSubview:userLabel];
@@ -5040,20 +5634,26 @@ heightForHeaderInSection:(NSInteger)section {
 //    self.userInfoView.backgroundColor = UIColor.blueColor;
 
 #if TARGET_OS_MACCATALYST
-    self.activityButton.frame = CGRectMake(self.innerView.bounds.size.width - 36, 10, 32, 32);
-    
-    [self.userInfoView addSubview:self.activityButton];
-    
+    UIButton *styleButton = [self ensureHeaderStyleButton];
+    [self.userInfoView addSubview:styleButton];
+    [self layoutHeaderStyleButton];
+    self.syncNotifier.trailingAccessoryView = styleButton;
+    self.syncNotifier.trailingReservedWidth = kMacFeedHeaderHorizontalInset + kMacFeedHeaderStyleButtonSize + kFeedHeaderStyleButtonGap;
+
     [self.innerView addSubview:self.userInfoView];
-    
-    self.activityButton.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin;
+
     self.userInfoView.autoresizingMask = UIViewAutoresizingFlexibleWidth;
-    
+
     self.feedTitlesTopConstraint.constant = 50;
 #else
     if (scrollingHeader) {
         // FeedsObjCViewController.m puts account details and search in the table so both scroll away together on Duo.
+        // Style lives in Duo's vertical toolbar right above Settings, so no duplicate Style button is needed here.
         self.navigationItem.titleView = nil;
+        [self.headerStyleButton removeFromSuperview];
+        [self updateSidebarButton];
+        self.syncNotifier.trailingAccessoryView = nil;
+        self.syncNotifier.trailingReservedWidth = 0.0;
         if (!self.scrollingFeedHeaderView) {
             self.scrollingFeedHeaderView = [[UIView alloc] init];
             self.scrollingFeedHeaderView.autoresizingMask = UIViewAutoresizingFlexibleWidth;
@@ -5073,6 +5673,10 @@ heightForHeaderInSection:(NSInteger)section {
             self.feedSearchContainerView.frame = CGRectMake(0, 0, CGRectGetWidth(self.feedTitlesTable.bounds), 28);
             self.feedTitlesTable.tableHeaderView = self.feedSearchContainerView;
         }
+        [self.headerStyleButton removeFromSuperview];
+        [self updateSidebarButton];
+        self.syncNotifier.trailingAccessoryView = self.styleBarButton.customView;
+        self.syncNotifier.trailingReservedWidth = self.isPhone ? 56.0 : 0.0;
         [self.userInfoView sizeToFit];
         self.navigationItem.titleView = self.userInfoView;
     }
@@ -5088,6 +5692,78 @@ heightForHeaderInSection:(NSInteger)section {
     if (rightToLeft) {
         headerView.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin;
     }
+}
+
+- (UIButton *)ensureHeaderStyleButton {
+    if (!self.headerStyleButton) {
+        // FeedsObjCViewController.m places the feed list's Style button opposite the user avatar and counts
+        // inside userInfoView when the navigation bar is hidden (Mac Catalyst sidebar and Duo scrolling header).
+        UIButton *button = [UIButton buttonWithType:UIButtonTypeCustom];
+#if TARGET_OS_MACCATALYST
+        [button setImage:[ReaderStyleButton imageWithPointSize:16] forState:UIControlStateNormal];
+        UIHoverGestureRecognizer *hover = [[UIHoverGestureRecognizer alloc] initWithTarget:self
+                                                                                    action:@selector(handleHeaderStyleButtonHover:)];
+        [button addGestureRecognizer:hover];
+        if (@available(macCatalyst 15.0, *)) {
+            [button addInteraction:[[UIToolTipInteraction alloc] initWithDefaultToolTip:[NBLocalization text:@"Feeds Style"]]];
+        }
+#else
+        [button setImage:[ReaderStyleButton imageWithPointSize:20] forState:UIControlStateNormal];
+#endif
+        [button addTarget:self action:@selector(showFeedListStyle:) forControlEvents:UIControlEventTouchUpInside];
+        [button addTarget:self action:@selector(headerStyleButtonTouchDown:) forControlEvents:UIControlEventTouchDown];
+        [button addTarget:self action:@selector(headerStyleButtonTouchUp:)
+         forControlEvents:UIControlEventTouchUpInside | UIControlEventTouchUpOutside | UIControlEventTouchCancel];
+        button.layer.cornerRadius = 7.0;
+        button.pointerInteractionEnabled = YES;
+        [ReaderStyleButton describe:button area:ReaderAppearanceAreaFeeds];
+        self.headerStyleButton = button;
+    }
+    self.headerStyleButton.tintColor = UIColorFromLightSepiaMediumDarkRGB(0x8F918B, 0x8B7B6B, 0xAEAFAF, 0xAEAFAF);
+    return self.headerStyleButton;
+}
+
+- (void)layoutHeaderStyleButton {
+    if (!self.headerStyleButton || !self.userInfoView) return;
+    BOOL rightToLeft = NBLocalization.isRightToLeft;
+#if TARGET_OS_MACCATALYST
+    CGFloat horizontalInset = kMacFeedHeaderHorizontalInset;
+    CGFloat buttonSize = kMacFeedHeaderStyleButtonSize;
+#else
+    CGFloat horizontalInset = kScrollingFeedHeaderHorizontalInset;
+    CGFloat buttonSize = kScrollingFeedHeaderStyleButtonSize;
+#endif
+    CGRect styleFrame = CGRectMake(CGRectGetWidth(self.userInfoView.bounds) - horizontalInset - buttonSize,
+                                   round((CGRectGetHeight(self.userInfoView.bounds) - buttonSize) / 2.0),
+                                   buttonSize,
+                                   buttonSize);
+    self.headerStyleButton.frame = [NBLocalization directionalRect:styleFrame
+                                                            within:self.userInfoView.bounds
+                                                       rightToLeft:rightToLeft];
+    self.headerStyleButton.autoresizingMask = rightToLeft ? UIViewAutoresizingFlexibleRightMargin : UIViewAutoresizingFlexibleLeftMargin;
+}
+
+#if TARGET_OS_MACCATALYST
+- (void)handleHeaderStyleButtonHover:(UIHoverGestureRecognizer *)recognizer {
+    if (recognizer.state == UIGestureRecognizerStateBegan || recognizer.state == UIGestureRecognizerStateChanged) {
+        UIColor *hoverBase = UIColorFromLightSepiaMediumDarkRGB(0x000000, 0x5C4B37, 0xFFFFFF, 0xFFFFFF);
+        self.headerStyleButton.backgroundColor = [hoverBase colorWithAlphaComponent:0.08];
+    } else {
+        self.headerStyleButton.backgroundColor = UIColor.clearColor;
+    }
+}
+#endif
+
+- (void)headerStyleButtonTouchDown:(UIButton *)sender {
+    [UIView animateWithDuration:0.08 animations:^{
+        sender.alpha = 0.5;
+    }];
+}
+
+- (void)headerStyleButtonTouchUp:(UIButton *)sender {
+    [UIView animateWithDuration:0.2 animations:^{
+        sender.alpha = 1.0;
+    }];
 }
 
 - (void)refreshHeaderCounts {

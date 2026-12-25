@@ -63,6 +63,8 @@ from utils.image_functions import ImageOps
 from utils.languages import account_translation
 from utils.scrubber import SelectiveScriptScrubber
 from utils.story_functions import (
+    extract_quote_from_comments,
+    extract_shared_quote,
     linkify,
     strip_tags,
     strip_tags_preserve_blockquote,
@@ -1843,6 +1845,7 @@ class MSharedStory(mongo.DynamicDocument):
     user_id = mongo.IntField()
     shared_date = mongo.DateTimeField()
     comments = mongo.StringField()
+    quote = mongo.StringField()
     has_comments = mongo.BooleanField(default=False)
     has_replies = mongo.BooleanField(default=False)
     replies = mongo.ListField(mongo.EmbeddedDocumentField(MCommentReply))
@@ -1944,6 +1947,10 @@ class MSharedStory(mongo.DynamicDocument):
         self.story_hash = self.feed_guid_hash
 
         self.comments = linkify(strip_tags_preserve_blockquote(self.comments))
+        if self.quote is None:
+            self.quote = extract_quote_from_comments(self.comments)[0]
+        else:
+            self.quote = extract_shared_quote(self.quote)
         for reply in self.replies:
             reply.comments = linkify(strip_tags(reply.comments))
 
@@ -2368,11 +2375,16 @@ class MSharedStory(mongo.DynamicDocument):
         except redis.ConnectionError:
             logging.debug("   ***> ~BMRedis is unavailable for real-time.")
 
+    @property
+    def extracted_quote(self):
+        return extract_shared_quote(self.quote, self.comments)
+
     def comments_with_author(self):
         comments = {
             "id": self.id,
             "user_id": self.user_id,
             "comments": self.comments,
+            "quote": self.extracted_quote,
             "shared_date": relative_timesince(self.shared_date),
             "date": self.shared_date,
             "replies": [reply.canonical() for reply in self.replies],

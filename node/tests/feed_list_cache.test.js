@@ -1,5 +1,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
 
 const cache = require('../../media/js/newsblur/common/feed_list_cache.js');
 
@@ -28,6 +31,65 @@ test('the stored feed list leaves out secrets, the account and Listen state', fu
     });
     assert.equal(stored.feeds.length, 3);
     assert.deepEqual(stored.folders, [1, { Tech: [2, 3] }]);
+});
+
+function chooser_reader(cached) {
+    const NEWSBLUR = {
+        Globals: { is_authenticated: true, is_premium: true, max_feed_limit: 1024 },
+        Models: {}, Collections: {}, Modal: function () {},
+        ReaderLanguage: { should_show_dialog: () => false },
+        SignupIntent: { handle_load: () => false }
+    };
+    const jquery = () => ({ addClass() { return this; }, removeClass() { return this; }, val() {} });
+    jquery.getQueryString = () => null;
+    const context = vm.createContext({
+        NEWSBLUR, window: { addEventListener() {} }, jQuery: jquery, $: jquery, gettext: text => text
+    });
+    for (const file of ['vendor/underscore-1.4.3.js', 'vendor/backbone-1.0.0.js',
+        'newsblur/models/feeds.js', 'newsblur/common/assetmodel.js', 'newsblur/reader/reader.js',
+        'newsblur/reader/reader_feedchooser.js']) {
+        vm.runInContext(fs.readFileSync(path.join(__dirname, '../../media/js', file), 'utf8'), context);
+    }
+    const feeds = new NEWSBLUR.Collections.Feeds(cached.feeds);
+    const requests = [];
+    NEWSBLUR.assets = Object.assign(Object.create(NEWSBLUR.AssetModel.prototype), {
+        feeds, folders: cached.folders, flags: { has_chosen_feeds: feeds.has_chosen_feeds() },
+        preference: key => key === 'has_setup_feeds',
+        make_request: (url, data) => requests.push(data)
+    });
+    NEWSBLUR.reader = Object.assign(Object.create(NEWSBLUR.Reader.prototype), { flags: {}, model: NEWSBLUR.assets });
+    const chooser = Object.assign(Object.create(NEWSBLUR.ReaderFeedchooser.prototype), {
+        model: NEWSBLUR.assets, feed_count: feeds.length
+    });
+    return { reader: NEWSBLUR.reader, chooser, feeds, requests };
+}
+
+test('loading a cached list with no active sites after renewal never saves a feed selection', () => {
+    const cached = response();
+    cached.feeds.forEach(feed => { feed.active = false; });
+    const { reader, requests } = chooser_reader(cached);
+    reader.open_dialog_after_feeds_loaded();
+    assert.deepEqual(requests, []);
+});
+
+test('only saving a chooser with every site deselected requests mute all', () => {
+    const { chooser, feeds, requests } = chooser_reader(response());
+    feeds.each(feed => feed.highlight_in_folder('Tech', feed.id === 1, feed.id !== 1));
+    chooser.save();
+    assert.deepEqual(Array.from(requests[0].approved_feeds), [1]);
+    assert.ok(!requests[0].mute_all);
+
+    feeds.get(1).highlight_in_folder('Tech', false, true);
+    chooser.save();
+    assert.equal(requests[1].mute_all, true);
+});
+
+test('replacing the feeds while the chooser is open does not turn lost selections into mute all', () => {
+    const { chooser, feeds, requests } = chooser_reader(response());
+    feeds.get(1).highlight_in_folder('Tech', true, false);
+    feeds.reset(response().feeds);
+    chooser.save();
+    assert.ok(!requests.some(data => data.mute_all));
 });
 
 test('lists that differ only in counts, timestamps or saved tags draw the same', function () {

@@ -55,6 +55,7 @@
 @property (nonatomic, readwrite) BOOL isSocialRiverView;
 @property (nonatomic, readwrite) BOOL isDailyBriefing;
 @property (nonatomic, readwrite) BOOL isSavedView;
+@property (nonatomic, readwrite) BOOL isHighlightsView;
 @property (nonatomic, readwrite) BOOL isReadView;
 @property (nonatomic, readwrite) BOOL isWidgetView;
 @property (nonatomic, readwrite) BOOL showHiddenStories;
@@ -88,6 +89,9 @@
 - (void)transferStoriesFromCollection:(StoriesCollection *)fromCollection;
 
 - (BOOL)isStoryUnread:(NSDictionary *)story;
+- (NSInteger)loadedStoryUnreadStateForHash:(NSString *)storyHash;
+- (NSDictionary *)activeFeedStoryWithHash:(NSString *)storyHash;
++ (dispatch_queue_t)readStateDatabaseQueue;
 - (void)calculateStoryLocations;
 - (NSInteger)indexOfNextUnreadStory;
 - (NSInteger)locationOfNextUnreadStory;
@@ -125,6 +129,7 @@
 
 - (NSDictionary *)markStory:(NSDictionary *)story asSaved:(BOOL)saved;
 - (NSDictionary *)markStory:(NSDictionary *)story asSaved:(BOOL)saved forceUpdate:(BOOL)forceUpdate;
+- (NSDictionary *)updateStoryHighlights:(NSArray<NSString *> *)highlights forStory:(NSDictionary *)story;
 - (void)toggleStorySaved;
 - (BOOL)toggleStorySaved:(NSDictionary *)story;
 - (void)syncStoryAsSaved:(NSDictionary *)story;

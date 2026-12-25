@@ -22,6 +22,7 @@ import com.newsblur.util.LanguageSettings
 import com.newsblur.util.ImageLoader
 import com.newsblur.util.Log
 import com.newsblur.util.ReadFilter
+import com.newsblur.util.ReaderAppearance
 import com.newsblur.util.StoryOrder
 import com.newsblur.util.StoryUtils
 import com.newsblur.util.ThumbnailStyle
@@ -91,22 +92,27 @@ class WidgetRemoteViewsFactory(
             }
             val story = storyItems[position]
             val rv = WidgetRemoteViews(context.packageName, R.layout.view_widget_story_item)
-            rv.setTextViewText(R.id.story_item_title, story.title)
-            rv.setTextViewText(R.id.story_item_content, story.shortContent)
-            rv.setTextViewText(R.id.story_item_author, story.authors)
-            rv.setTextViewText(R.id.story_item_feedtitle, story.extern_feedTitle)
             val time: CharSequence = StoryUtils.formatShortDate(LanguageSettings.localizedContext(context), story.timestamp)
-            rv.setTextViewText(R.id.story_item_date, time)
+            // WidgetRemoteViewsFactory.kt: the row is drawn from the Story titles style choices (WidgetStoryRow.kt).
+            val byline =
+                WidgetStoryRow(context, ReaderAppearance(context)).bind(
+                    row = rv,
+                    title = story.title,
+                    preview = story.shortContent,
+                    parts = WidgetStoryRow.Byline(story.extern_feedTitle, story.authors, time.toString()),
+                    feedColor = UIUtils.decodeColourValue(story.extern_feedColor, Color.GRAY),
+                    feedFade = UIUtils.decodeColourValue(story.extern_feedFade, Color.LTGRAY),
+                )
 
-            // image dimensions same as R.layout.view_widget_story_item
-            iconLoader.displayWidgetImage(story.extern_faviconUrl, R.id.story_item_feedicon, UIUtils.dp2px(context, 19), rv)
+            // image dimensions same as R.layout.view_widget_story_byline and R.layout.view_widget_story_item
+            if (byline != null) {
+                iconLoader.displayWidgetImage(story.extern_faviconUrl, R.id.story_item_feedicon, UIUtils.dp2px(context, 14), byline)
+            }
             if (prefsRepo.getThumbnailStyle() != ThumbnailStyle.OFF && !TextUtils.isEmpty(story.thumbnailUrl)) {
                 thumbnailLoader.displayWidgetImage(story.thumbnailUrl, R.id.story_item_thumbnail, UIUtils.dp2px(context, 64), rv)
             } else {
                 rv.setViewVisibility(R.id.story_item_thumbnail, View.GONE)
             }
-            rv.setViewBackgroundColor(R.id.story_item_favicon_borderbar_1, UIUtils.decodeColourValue(story.extern_feedColor, Color.GRAY))
-            rv.setViewBackgroundColor(R.id.story_item_favicon_borderbar_2, UIUtils.decodeColourValue(story.extern_feedFade, Color.LTGRAY))
 
             // set fill-intent which is used to fill in the pending intent template
             // set on the collection view in WidgetProvider

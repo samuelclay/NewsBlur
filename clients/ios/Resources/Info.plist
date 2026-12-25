@@ -529,10 +529,14 @@
 		<string>GothamNarrow-Medium.otf</string>
 		<string>GothamNarrow-Book.otf</string>
 		<string>GothamNarrow-BookItalic.otf</string>
+		<string>GothamNarrow-Bold.otf</string>
+		<string>GothamNarrow-BoldItalic.otf</string>
 		<string>ChronicleSSm-Medium.otf</string>
 		<string>ChronicleSSm-Book.otf</string>
 		<string>ChronicleSSm-MediumItalic.otf</string>
 		<string>ChronicleSSm-BookItalic.otf</string>
+		<string>ChronicleSSm-Bold.otf</string>
+		<string>ChronicleSSm-BoldItalic.otf</string>
 	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>

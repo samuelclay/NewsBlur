@@ -1104,7 +1104,7 @@
             "uid": "U1-fPO3Mk"
           },
           "exemplar": true,
-          "expr": "topk(15, seo_gsc_page{page=~\"faq|what_is_rss|integrations|mac|ios|android|api|about|press|feature_daily_briefing|feature_discover|feature_reorganize|feature_reddit_and_x|feature_mcp|feature_cli|feature_story_clustering|feature_intelligence_training|feature_ask_ai|feature_listen|feature_web_feeds|feature_newsletters\",metric=\"clicks\"} > 0)",
+          "expr": "topk(15, seo_gsc_page{page=~\"faq|what_is_rss|integrations|mac|ios|android|api|about|press|feature_.*\",metric=\"clicks\"} > 0)",
           "interval": "",
           "legendFormat": "{{page}}",
           "refId": "A",
@@ -1195,7 +1195,7 @@
             "uid": "U1-fPO3Mk"
           },
           "exemplar": true,
-          "expr": "topk(15, seo_gsc_page{page=~\"faq|what_is_rss|integrations|mac|ios|android|api|about|press|feature_daily_briefing|feature_discover|feature_reorganize|feature_reddit_and_x|feature_mcp|feature_cli|feature_story_clustering|feature_intelligence_training|feature_ask_ai|feature_listen|feature_web_feeds|feature_newsletters\",metric=\"impressions\"} > 0)",
+          "expr": "topk(15, seo_gsc_page{page=~\"faq|what_is_rss|integrations|mac|ios|android|api|about|press|feature_.*\",metric=\"impressions\"} > 0)",
           "interval": "",
           "legendFormat": "{{page}}",
           "refId": "A",

@@ -1,0 +1,46 @@
+{% load i18n %}
+{# _welcome_styles.xhtml: Interactive Reader Styles showcase (S4) with Standard first on each pane and 4-theme dots #}
+<section class="NB-wvs NB-wvs-s4 NB-wvs-s4-4" data-wvs-root data-wvs-auto-theme="true" data-media-base="{{ MEDIA_URL }}img/welcome/styles/">
+    <div class="NB-wvs-inner">
+        <header class="NB-wvs-head">
+            <h2 class="NB-wvs-h2">{% trans "Style every pane your way." %}</h2>
+        </header>
+
+        <div class="NB-wvs-stack">
+            {% for v in style_catalog.views %}
+            <article class="NB-wvs-card NB-wvs4-card" data-wvs-scope data-theme="light">
+                <div class="NB-wvs4-head">
+                    <div class="NB-wvs4-title-live">
+                        <h3 class="NB-wvs-card-title">{{ v.label }}</h3>
+                        <span class="NB-wvs4-live-name" data-wvs-live-name>{{ v.styles.0.name }}</span>
+                    </div>
+                    <div class="NB-wvs4-head-right">
+                        <div class="NB-wvs-dots-row" role="radiogroup" aria-label="{{ v.label }} theme">
+                            {% for th in style_catalog.themes %}
+                            <button type="button" class="NB-wvs-dot-btn {% if forloop.first %}NB-active{% endif %}" role="radio" aria-checked="{% if forloop.first %}true{% else %}false{% endif %}" data-wvs-theme="{{ th.key }}" aria-label="{{ th.name }} theme" title="{{ th.name }}">
+                                <span style="background:{{ th.swatch }}; box-shadow: inset 0 0 0 1px {{ th.ring }};"></span>
+                            </button>
+                            {% endfor %}
+                        </div>
+                        <div class="NB-wvs4-scroll-nav" aria-label="Scroll {{ v.label }} styles">
+                            <button type="button" class="NB-wvs4-scroll-btn" data-wvs-scroll="-1" aria-label="Previous {{ v.label }} styles">&lsaquo;</button>
+                            <button type="button" class="NB-wvs4-scroll-btn" data-wvs-scroll="1" aria-label="Next {{ v.label }} styles">&rsaquo;</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="NB-wvs-carousel NB-wvs4-carousel NB-wvs-view-{{ v.key }}" data-wvs-track aria-label="{{ v.label }} styles">
+                    {% for st in v.styles %}
+                    <figure class="NB-wvs-slide NB-wvs4-slide" data-wvs-slide-idx="{{ forloop.counter0 }}" data-wvs-slide-name="{{ st.name }}">
+                        <div class="NB-wvs-frame NB-aspect-{{ v.aspect }}" data-wv-zoom-self data-wv-zoom-title="{{ v.label }} &middot; {{ st.name }}" role="button" tabindex="0" aria-label="Zoom {{ v.label }} {{ st.name }} style">
+                            <img data-wvs-img data-view="{{ v.key }}" data-style="{{ st.key }}" src="{{ MEDIA_URL }}{{ st.img_prefix }}light.webp" alt="{{ v.label }} in {{ st.name }} style" loading="lazy" />
+                        </div>
+                        <figcaption class="NB-wvs4-desk-word">{{ st.name }}</figcaption>
+                    </figure>
+                    {% endfor %}
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+    </div>
+</section>

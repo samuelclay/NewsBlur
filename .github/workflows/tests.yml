@@ -25,6 +25,9 @@ jobs:
       - name: Test account settings request ordering
         run: node --test node/tests/account_settings_save.test.js
 
+      - name: Test the feed list cache and site chooser
+        run: node --test node/tests/feed_list_cache.test.js
+
       - name: Test reader folder moves and RSS access
         run: node --test node/tests/folder_move.test.js node/tests/folder_rss.test.js
 
@@ -162,6 +165,12 @@ jobs:
 
       - name: Test add-feed popover hand-off to Add + Discover Sites
         run: node --test node/tests/add_site_describe.test.js
+
+      - name: Test reader appearance popover and presets
+        run: node --test node/tests/grid_magazine_appearance.test.js
+
+      - name: Test Margin story detail header layout
+        run: node --test node/tests/story_detail_margin_header.test.js
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3

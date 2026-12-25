@@ -3,6 +3,7 @@ layout: post
 title: Discover related stories and sites
 description: "Discover Stories finds related articles in your archive, and Discover Sites recommends similar RSS feeds with story previews based on feed content alone."
 tags: ["web"]
+feature_pages: [discover]
 ---
 
 I want to introduce you to the new Discover Stories and Discover Sites features. Sometimes you’re reading a story and want to know everything there is to know about that topic. You want other stories, but depending on the topic, you might want them from the same site, from similar sites, or from all of your subscriptions. That’s the new Discover Stories feature, and it’s only for NewsBlur Premium Archive subscribers. The Premium Archive subscription is meant for this use case of being able to peer deeply into your story archive and not just what’s been published in the last month.

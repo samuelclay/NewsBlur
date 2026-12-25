@@ -1,8 +1,11 @@
 package com.newsblur.activity
 
+import android.appwidget.AppWidgetManager
+import android.content.Intent
 import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.os.Bundle
 import android.view.Gravity
 import android.view.Menu
 import android.view.MenuItem
@@ -43,6 +46,18 @@ class WidgetConfig : FeedChooser() {
     private lateinit var binding: ActivityWidgetConfigBinding
     private var teamFolderOptions: List<TeamWidgetFolderOption> = emptyList()
     private var activeTeamSelection: TeamWidgetSelection? = null
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // WidgetConfig.kt saves feed toggles live without a separate Save button, so report RESULT_OK
+        // with the widget ID whenever the launcher opens this activity via APPWIDGET_CONFIGURE.
+        val appWidgetId =
+            intent?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+                ?: AppWidgetManager.INVALID_APPWIDGET_ID
+        if (appWidgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
+            setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId))
+        }
+    }
 
     override fun onPause() {
         super.onPause()

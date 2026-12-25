@@ -15,6 +15,7 @@ import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.StringRes;
 
 import com.newsblur.domain.Classifier;
 import com.newsblur.domain.Comment;
@@ -70,6 +71,7 @@ public class BlurDatabaseHelper {
     private static volatile Map<String, CustomIcon> folderIcons = Collections.emptyMap();
     private static volatile Map<String, CustomIcon> feedIcons = Collections.emptyMap();
 
+    private final Context context;
     private final BlurDatabase dbWrapper;
     private final SQLiteDatabase dbRO;
     private final SQLiteDatabase dbRW;
@@ -90,6 +92,7 @@ public class BlurDatabaseHelper {
 
     public BlurDatabaseHelper(Context context) {
         com.newsblur.util.Log.d(this.getClass().getName(), "new DB conn requested");
+        this.context = context;
         synchronized (RW_MUTEX) {
             dbWrapper = new BlurDatabase(context);
             dbRW = dbWrapper.getRW();
@@ -99,6 +102,10 @@ public class BlurDatabaseHelper {
         if (folderIcons.isEmpty() && feedIcons.isEmpty()) {
             loadCustomIconsFromDb();
         }
+    }
+
+    public String getString(@StringRes int resId) {
+        return context.getString(resId);
     }
 
     public void close() {
@@ -375,6 +382,8 @@ public class BlurDatabaseHelper {
         vacuum();
     }
 
+    private static final int FEED_QUERY_BATCH_SIZE = 500;
+
     @Nullable
     public Feed getFeed(@Nullable String feedId) {
         if (feedId == null) return null;
@@ -384,6 +393,54 @@ public class BlurDatabaseHelper {
             result = Feed.fromCursor(c);
         }
         c.close();
+        return result;
+    }
+
+    /**
+     * BlurDatabaseHelper.java fetches each requested feed's link (or address fallback) in batched
+     * parameterized IN queries so StoryViewAdapter.kt avoids one lookup per distinct site in Terminal.
+     */
+    @NonNull
+    public Map<String, String> getFeedLinks(@NonNull Collection<String> feedIds) {
+        if (feedIds.isEmpty()) return Collections.emptyMap();
+        List<String> ids = new ArrayList<>(feedIds.size());
+        for (String feedId : feedIds) {
+            if (feedId != null && !feedId.isEmpty()) {
+                ids.add(feedId);
+            }
+        }
+        if (ids.isEmpty()) return Collections.emptyMap();
+        Map<String, String> result = new HashMap<>(ids.size());
+        String[] columns = new String[]{
+                DatabaseConstants.FEED_ID,
+                DatabaseConstants.FEED_LINK,
+                DatabaseConstants.FEED_ADDRESS
+        };
+        for (int start = 0; start < ids.size(); start += FEED_QUERY_BATCH_SIZE) {
+            int end = Math.min(start + FEED_QUERY_BATCH_SIZE, ids.size());
+            int count = end - start;
+            String[] args = new String[count];
+            StringBuilder placeholders = new StringBuilder(count * 2 - 1);
+            for (int i = 0; i < count; i++) {
+                if (i > 0) placeholders.append(',');
+                placeholders.append('?');
+                args[i] = ids.get(start + i);
+            }
+            String selection = DatabaseConstants.FEED_ID + " IN (" + placeholders + ")";
+            Cursor c = dbRO.query(DatabaseConstants.FEED_TABLE, columns, selection, args, null, null, null);
+            try {
+                while (c.moveToNext()) {
+                    String id = c.getString(0);
+                    String link = c.getString(1);
+                    String address = c.getString(2);
+                    if (id != null) {
+                        result.put(id, (link != null && !link.isEmpty()) ? link : (address != null ? address : ""));
+                    }
+                }
+            } finally {
+                closeQuietly(c);
+            }
+        }
         return result;
     }
 
@@ -1300,22 +1357,28 @@ public class BlurDatabaseHelper {
             try {
                 // get a fresh copy of the story from the DB so we know if it changed
                 Cursor c = dbRW.query(DatabaseConstants.STORY_TABLE,
-                        new String[]{DatabaseConstants.STORY_STARRED},
+                        new String[]{DatabaseConstants.STORY_STARRED, DatabaseConstants.STORY_HIGHLIGHTS},
                         DatabaseConstants.STORY_HASH + " = ?",
                         new String[]{hash},
                         null, null, null);
                 if (!c.moveToFirst()) {
+                    c.close();
                     Log.w(this.getClass().getName(), "story removed before finishing mark-starred");
                     return;
                 }
                 boolean origState = (c.getInt(c.getColumnIndexOrThrow(DatabaseConstants.STORY_STARRED)) > 0);
+                boolean hadHighlights = origState && Story.decodeHighlights(c.getString(c.getColumnIndexOrThrow(DatabaseConstants.STORY_HIGHLIGHTS))).length > 0;
                 c.close();
-                // if already stared, update highlights & user tags
+                String encodedHighlights = starred ? Story.encodeHighlights(highlights) : "";
+                boolean hasHighlights = starred && !encodedHighlights.isEmpty();
+                // if already starred, update highlights & user tags
                 if (origState == starred && starred) {
                     ContentValues values = new ContentValues();
-                    values.put(DatabaseConstants.STORY_HIGHLIGHTS, TextUtils.join(",", highlights));
+                    values.put(DatabaseConstants.STORY_HIGHLIGHTS, encodedHighlights);
                     values.put(DatabaseConstants.STORY_USER_TAGS, TextUtils.join(",", userTags));
                     dbRW.update(DatabaseConstants.STORY_TABLE, values, DatabaseConstants.STORY_HASH + " = ?", new String[]{hash});
+                    adjustLocalHighlightsCount(hadHighlights, hasHighlights);
+                    dbRW.setTransactionSuccessful();
                     return;
                 }
                 // if there is nothing to be done, halt
@@ -1326,7 +1389,7 @@ public class BlurDatabaseHelper {
                 ContentValues values = new ContentValues();
                 values.put(DatabaseConstants.STORY_STARRED, starred);
                 if (starred) values.put(DatabaseConstants.STORY_STARRED_DATE, actionTime);
-                values.put(DatabaseConstants.STORY_HIGHLIGHTS, TextUtils.join(",", highlights));
+                values.put(DatabaseConstants.STORY_HIGHLIGHTS, encodedHighlights);
                 values.put(DatabaseConstants.STORY_USER_TAGS, TextUtils.join(",", userTags));
                 dbRW.update(DatabaseConstants.STORY_TABLE, values, DatabaseConstants.STORY_HASH + " = ?", new String[]{hash});
                 // adjust counts
@@ -1334,12 +1397,54 @@ public class BlurDatabaseHelper {
                 StringBuilder q = new StringBuilder("UPDATE " + DatabaseConstants.STARREDCOUNTS_TABLE);
                 q.append(" SET " + DatabaseConstants.STARREDCOUNTS_COUNT + " = " + DatabaseConstants.STARREDCOUNTS_COUNT).append(operator);
                 q.append(" WHERE " + DatabaseConstants.STARREDCOUNTS_TAG + " = '" + StarredCount.TOTAL_STARRED + "'");
-                // TODO: adjust counts per feed (and tags?)
+                // adjust counts per feed (and tags?)
                 dbRW.execSQL(q.toString());
+                adjustLocalHighlightsCount(hadHighlights, hasHighlights);
                 dbRW.setTransactionSuccessful();
             } finally {
                 dbRW.endTransaction();
             }
+        }
+    }
+
+    private void adjustLocalHighlightsCount(boolean hadHighlights, boolean hasHighlights) {
+        if (hadHighlights == hasHighlights) return;
+        String where = DatabaseConstants.STARREDCOUNTS_IS_HIGHLIGHTS + " = 1";
+        if (hasHighlights) {
+            Cursor c = dbRW.query(
+                    DatabaseConstants.STARREDCOUNTS_TABLE,
+                    new String[]{DatabaseConstants.STARREDCOUNTS_COUNT},
+                    where,
+                    null, null, null, null
+            );
+            int currentCount = 0;
+            boolean exists = false;
+            if (c.moveToFirst()) {
+                exists = true;
+                currentCount = c.getInt(0);
+            }
+            c.close();
+            if (exists) {
+                ContentValues cv = new ContentValues();
+                cv.put(DatabaseConstants.STARREDCOUNTS_COUNT, currentCount + 1);
+                dbRW.update(DatabaseConstants.STARREDCOUNTS_TABLE, cv, where, null);
+            } else {
+                StarredCount sc = new StarredCount();
+                sc.count = 1;
+                sc.isHighlights = true;
+                dbRW.insert(DatabaseConstants.STARREDCOUNTS_TABLE, null, sc.getValues());
+            }
+        } else {
+            dbRW.execSQL(
+                    "UPDATE " + DatabaseConstants.STARREDCOUNTS_TABLE +
+                    " SET " + DatabaseConstants.STARREDCOUNTS_COUNT + " = " + DatabaseConstants.STARREDCOUNTS_COUNT + " - 1" +
+                    " WHERE " + where
+            );
+            dbRW.delete(
+                    DatabaseConstants.STARREDCOUNTS_TABLE,
+                    where + " AND " + DatabaseConstants.STARREDCOUNTS_COUNT + " <= 0",
+                    null
+            );
         }
     }
 
@@ -1653,7 +1758,7 @@ public class BlurDatabaseHelper {
             q.append(" ORDER BY ").append(DatabaseConstants.READ_STORY_ORDER);
         } else if (fs.isGlobalShared()) {
             q.append(" ORDER BY ").append(DatabaseConstants.SHARED_STORY_ORDER);
-        } else if (fs.isAllSaved()) {
+        } else if (fs.isAllSaved() || fs.isAllHighlights() || fs.isSingleSavedTag()) {
             q.append(" ORDER BY ").append(DatabaseConstants.getSavedStoriesSortOrder(order));
         } else {
             q.append(" ORDER BY ");
@@ -1725,6 +1830,77 @@ public class BlurDatabaseHelper {
                 null, null, null, "1");
         try {
             return c.moveToFirst();
+        } finally {
+            closeQuietly(c);
+        }
+    }
+
+    private static final int READING_SESSION_QUERY_BATCH_SIZE = 500;
+
+    /** RealtimeUpdates.kt checks open-session membership for candidate hashes in bounded IN batches. */
+    @NonNull
+    public Set<String> getReadingSessionStoryHashes(@NonNull Collection<String> storyHashes) {
+        if (storyHashes.isEmpty()) {
+            return Collections.emptySet();
+        }
+        LinkedHashSet<String> deduped = new LinkedHashSet<>(storyHashes.size());
+        for (String hash : storyHashes) {
+            if (hash != null && !hash.isEmpty()) {
+                deduped.add(hash);
+            }
+        }
+        if (deduped.isEmpty()) {
+            return Collections.emptySet();
+        }
+        List<String> unique = new ArrayList<>(deduped);
+        Set<String> matches = new HashSet<>();
+        for (int start = 0; start < unique.size(); start += READING_SESSION_QUERY_BATCH_SIZE) {
+            int end = Math.min(start + READING_SESSION_QUERY_BATCH_SIZE, unique.size());
+            int count = end - start;
+            StringBuilder placeholders = new StringBuilder(count * 2 - 1);
+            String[] args = new String[count];
+            for (int i = 0; i < count; i++) {
+                if (i > 0) placeholders.append(',');
+                placeholders.append('?');
+                args[i] = unique.get(start + i);
+            }
+            Cursor c = dbRO.query(
+                    DatabaseConstants.READING_SESSION_TABLE,
+                    new String[]{DatabaseConstants.READING_SESSION_STORY_HASH},
+                    DatabaseConstants.READING_SESSION_STORY_HASH + " IN (" + placeholders + ")",
+                    args,
+                    null,
+                    null,
+                    null);
+            try {
+                if (c != null) {
+                    while (c.moveToNext()) {
+                        String hash = c.getString(0);
+                        if (hash != null && !hash.isEmpty()) {
+                            matches.add(hash);
+                        }
+                    }
+                }
+            } finally {
+                closeQuietly(c);
+            }
+        }
+        return matches;
+    }
+
+    /** RealtimeUpdates.kt uses the open reading session's [oldestMs, newestMs] bounds during reconnect catch-up. */
+    @Nullable
+    public long[] getReadingSessionTimestampBounds() {
+        String sql = "SELECT MIN(s." + DatabaseConstants.STORY_TIMESTAMP + "), MAX(s." + DatabaseConstants.STORY_TIMESTAMP + ")"
+                + " FROM " + DatabaseConstants.READING_SESSION_TABLE + " rs"
+                + " INNER JOIN " + DatabaseConstants.STORY_TABLE + " s"
+                + " ON rs." + DatabaseConstants.READING_SESSION_STORY_HASH + " = s." + DatabaseConstants.STORY_HASH;
+        Cursor c = dbRO.rawQuery(sql, null);
+        try {
+            if (c == null || !c.moveToFirst() || c.isNull(0) || c.isNull(1)) {
+                return null;
+            }
+            return new long[]{c.getLong(0), c.getLong(1)};
         } finally {
             closeQuietly(c);
         }
@@ -1884,6 +2060,13 @@ public class BlurDatabaseHelper {
             sel.append(" WHERE (" + DatabaseConstants.STORY_INFREQUENT + " = 1)");
             DatabaseConstants.appendStorySelection(sel, selArgs, readFilter, stateFilter, fs.getSearchQuery());
 
+        } else if (fs.isAllHighlights()) {
+
+            sel.append(" FROM " + DatabaseConstants.STORY_TABLE);
+            sel.append(" WHERE (" + DatabaseConstants.STORY_STARRED + " = 1)");
+            sel.append(" AND (" + DatabaseConstants.STORY_HIGHLIGHTS + " IS NOT NULL AND " + DatabaseConstants.STORY_HIGHLIGHTS + " != '' AND " + DatabaseConstants.STORY_HIGHLIGHTS + " != '[]')");
+            DatabaseConstants.appendStorySelection(sel, selArgs, ReadFilter.ALL, StateFilter.ALL, fs.getSearchQuery());
+
         } else if (fs.getSingleSavedTag() != null) {
 
             sel.append(" FROM " + DatabaseConstants.STORY_TABLE);
@@ -2008,10 +2191,13 @@ public class BlurDatabaseHelper {
             comment.isPseudo = true;
         }
         synchronized (RW_MUTEX) {
-            // in order to make this method idempotent (so it can be attempted before, during, or after
-            // the real comment is done, we have to check for a real one
-            if (getComment(storyId, userId) != null) {
-                com.newsblur.util.Log.i(this.getClass().getName(), "electing not to insert placeholder comment over live one");
+            // BlurDatabaseHelper.java updates any existing local self-comment in place so edit-share
+            // (including adding or clearing a quote) reflects immediately while preserving its real ID.
+            Comment existing = getComment(storyId, userId);
+            if (existing != null) {
+                existing.commentText = commentText;
+                existing.isPseudo = TextUtils.isEmpty(commentText);
+                dbRW.insertWithOnConflict(DatabaseConstants.COMMENT_TABLE, null, existing.getValues(), SQLiteDatabase.CONFLICT_REPLACE);
                 return;
             }
             dbRW.insertWithOnConflict(DatabaseConstants.COMMENT_TABLE, null, comment.getValues(), SQLiteDatabase.CONFLICT_REPLACE);

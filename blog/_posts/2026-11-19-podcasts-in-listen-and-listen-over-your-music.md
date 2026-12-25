@@ -5,6 +5,7 @@ description: "Podcast episodes now play in NewsBlur's Listen player with cross-d
 date: 2026-11-19 00:00:00 -0800
 tags: ["ios", "android", "macos"]
 image: /assets/listen-hero.jpg
+feature_pages: [listen]
 ---
 
 When a story has a podcast episode in it, the iPhone, iPad, Mac, and Android apps used to play it with the plain audio control built into the story. It had no skip buttons and no lock screen controls, and it started from the beginning every time you came back to it. Now episodes play in the same player as <a href="{% post_url 2026-10-30-listen-to-your-stories %}">Listen</a>, with everything that comes with it. Listen itself can now read over your music, and take turns between voices from one story to the next.

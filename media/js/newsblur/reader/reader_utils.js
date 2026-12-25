@@ -358,7 +358,14 @@ NEWSBLUR.utils = {
             // this view transition. A newer fade ends the one before it early, so only the newest
             // fade takes the class off again.
             html.add('NB-theme-fading');
+            var width = window.innerWidth, height = window.innerHeight;
             var fade = document.startViewTransition(apply);
+            // reader_utils.js: resizing between snapshots can reject ready even
+            // though the theme change succeeds and finished still resolves.
+            fade.ready.catch(function (error) {
+                var resized = width != window.innerWidth || height != window.innerHeight;
+                if (!resized || !error || error.name != 'InvalidStateError') throw error;
+            });
             var done = function () {
                 if (self.theme_fade !== fade) return;
                 self.theme_fade = null;

@@ -1618,6 +1618,22 @@
 			<string>%@ dk</string>
 		</dict>
 	</dict>
+	<key>%@ min read</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reading_minutes@</string>
+		<key>reading_minutes</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ dk okuma</string>
+			<key>other</key>
+			<string>%@ dk. okuma</string>
+		</dict>
+	</dict>
 	<key>%@ minutes ago</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

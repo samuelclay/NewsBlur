@@ -2,6 +2,7 @@
 
 package com.newsblur.database
 
+import android.animation.ValueAnimator
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
@@ -35,6 +36,7 @@ import android.widget.RelativeLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.view.doOnLayout
+import androidx.core.view.updatePaddingRelative
 import androidx.core.content.res.ResourcesCompat
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.GridLayoutManager
@@ -49,7 +51,8 @@ import com.newsblur.activity.ItemsList
 import com.newsblur.activity.NbActivity
 import androidx.lifecycle.lifecycleScope
 import com.newsblur.design.AiClassifierPalette
-import com.newsblur.design.StoryRowPalette
+import com.newsblur.design.StoryCardPalette
+import com.newsblur.design.StoryRowLayoutPalette
 import com.newsblur.delegate.StoryMenuPopover
 import com.newsblur.domain.CustomIcon
 import com.newsblur.domain.Story
@@ -87,8 +90,12 @@ import com.newsblur.util.ImageLoader
 import com.newsblur.util.ImageLoader.PhotoToLoad
 import com.newsblur.util.Log
 import com.newsblur.util.PrefConstants.ThemeValue
+import com.newsblur.util.ReaderAppearance
 import com.newsblur.util.SpacingStyle
 import com.newsblur.util.StoryClusterBadgeViewBinder
+import com.newsblur.util.StoryHeaderFacts
+import com.newsblur.util.StoryRowImage
+import com.newsblur.util.StoryRowLayout
 import com.newsblur.util.StoryRowThumbnailVerticalMode
 import com.newsblur.util.StoryRowTypography
 import com.newsblur.util.StoryContentPreviewStyle
@@ -96,14 +103,18 @@ import com.newsblur.util.StoryClusterDisplayDecision
 import com.newsblur.util.StoryClusterNavigationDecision
 import com.newsblur.util.StoryClusterNavigationTarget
 import com.newsblur.util.StoryClusterThemeStyle
+import com.newsblur.util.StoryGridCardLayout
 import com.newsblur.util.StoryListStyle
+import com.newsblur.util.StoryMagazineLayout
 import com.newsblur.util.StoryOrder
+import com.newsblur.util.StoryRowFacts
 import com.newsblur.util.StoryUtil.getNewestStoryTimestamp
 import com.newsblur.util.StoryUtil.getOldestStoryTimestamp
 import com.newsblur.util.StoryUtil.getStoryHashes
 import com.newsblur.util.StoryUtils
 import com.newsblur.util.ThumbnailStyle
 import com.newsblur.util.UIUtils
+import com.newsblur.util.ViewUtils
 import com.newsblur.util.storyRowLayout
 import com.newsblur.view.StoryThumbnailView
 import com.newsblur.viewModel.LatestStoryLoadRunner
@@ -160,12 +171,27 @@ class StoryViewAdapter(
     private val feedUtils: FeedUtils
     private val listener: OnStoryClickListener
     private var fs: FeedSet?
+    @Volatile
     private var listStyle: StoryListStyle
     private var ignoreReadStatus = false
     private var ignoreIntel = false
+    @Volatile
     private var singleFeed = false
     private var textSize: Float
     private val storyMediumTypeface by lazy { ResourcesCompat.getFont(context, R.font.whitney_ssm_medium_bas) }
+    private val appearance = ReaderAppearance(context)
+    private val rowStyle = StoryRowStyle(context, appearance)
+    private val rowLayouts = rowStyle.layouts
+    private val cardTypefaces by lazy { StoryCardTypefaces(context) }
+    private val gridCardBinder by lazy { StoryGridCardBinder(context, appearance, cardTypefaces) }
+    private val magazineCardBinder by lazy { StoryMagazineCardBinder(context, appearance, cardTypefaces) }
+    private val failedCardThumbnailUrls = java.util.Collections.synchronizedSet(HashSet<String>())
+
+    // StoryViewAdapter.kt: what the row layouts draw of a story (StoryRowLayoutStyle.kt). One is filled for every
+    // row, and each site's address is looked up once, so binding a row neither makes one nor asks the database.
+    private val rowPieces = StoryRowPieces()
+    private val siteDomains = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private var attachedList: RecyclerView? = null
     private val storyBookTypeface by lazy { ResourcesCompat.getFont(context, R.font.whitney_ssm_book_bas) }
     private var thumbnailStyle: ThumbnailStyle
     private var spacingStyle: SpacingStyle
@@ -200,10 +226,11 @@ class StoryViewAdapter(
 
         applyFeedSetFlags(fs)
 
-        textSize = prefsRepo.getListTextSize()
+        // StoryViewAdapter.kt: story titles have their own size and spacing (ReaderAppearance.kt), apart from the feed list's.
+        textSize = appearance.titleTextSize
         userId = prefsRepo.getUserDetails().id
         thumbnailStyle = prefsRepo.getThumbnailStyle()
-        spacingStyle = prefsRepo.getSpacingStyle()
+        spacingStyle = appearance.titleSpacingStyle
 
         setHasStableIds(true)
     }
@@ -259,7 +286,7 @@ class StoryViewAdapter(
             ignoreIntel = true
             singleFeed = false
         }
-        if (fs.isAllSaved) {
+        if (fs.isAllSaved || fs.isAllHighlights) {
             ignoreReadStatus = true
             ignoreIntel = true
             singleFeed = false
@@ -319,6 +346,7 @@ class StoryViewAdapter(
         returnHighlight = null
         activeFeedIds = null
         clusterThumbnailUrls.clear()
+        failedCardThumbnailUrls.clear()
         titleCache.clear()
         stories.clear()
         displayItems.clear()
@@ -362,10 +390,10 @@ class StoryViewAdapter(
             is DisplayItem.RelevanceEnd -> VIEW_TYPE_RELEVANCE_END
             is DisplayItem.RelevanceIntro -> VIEW_TYPE_RELEVANCE_INTRO
             else ->
-                if (listStyle == StoryListStyle.LIST) {
-                    VIEW_TYPE_STORY_ROW
-                } else {
-                    VIEW_TYPE_STORY_TILE
+                when {
+                    listStyle == StoryListStyle.LIST -> VIEW_TYPE_STORY_ROW
+                    listStyle.isMagazine() -> VIEW_TYPE_STORY_MAGAZINE
+                    else -> VIEW_TYPE_STORY_TILE
                 }
         }
     }
@@ -422,6 +450,7 @@ class StoryViewAdapter(
         if (BuildConfig.DEBUG) android.util.Log.d("NB.StoryDiff", "start id=${submission.loadId} rows=${submission.stories.size}")
         activeFeedIds = null
         val filtered = applySkipBackfill(submission.stories, submission.skipBackfill, submission.pinnedStoryHashes)
+        prefetchSiteDomains(filtered)
         val relevance = RelevanceLists.peek(fs).takeIf { storyOrder == StoryOrder.RELEVANCE }
         val grouped = withRelevanceHeaders(buildDisplayItems(filtered), relevance, relevanceIntroDismissed(relevance))
         val newItems =
@@ -455,6 +484,7 @@ class StoryViewAdapter(
             committedLoadId = submission.loadId
             motionAwaitingFeedCommit = false
             result.diff.dispatchUpdatesTo(this)
+            renumberRows()
             val lm = rv.layoutManager
             if (startAtFirstStory) {
                 // StoryViewAdapter.kt initially contains only the footer. Preserving that anchor would
@@ -663,6 +693,11 @@ class StoryViewAdapter(
 
     fun getDisplayPositionForStoryIndex(storyIndex: Int): Int =
         storyDisplayPositions.getOrNull(storyIndex) ?: storyIndex
+
+    /** Returns the 0-based non-cluster story index for [position], or -1 for non-story display rows. */
+    @Synchronized
+    fun storyIndexAtDisplayPosition(position: Int): Int =
+        (displayItems.getOrNull(position) as? DisplayItem.StoryRow)?.storyIndex ?: -1
 
     /** The story a row shows, or the story a cluster row sits under, for NewStoriesEntrance.kt. */
     @Synchronized
@@ -888,6 +923,8 @@ class StoryViewAdapter(
     override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {
         super.onAttachedToRecyclerView(recyclerView)
         TeamNotifySummary.listen(::teamNotifyChanged)
+        attachedList = recyclerView
+        applyListGround()
         fun finishOpeningEntrances() = finishOpeningEntrances(recyclerView)
         motionScrollListener = object : RecyclerView.OnScrollListener() {
             override fun onScrollStateChanged(view: RecyclerView, newState: Int) {
@@ -943,11 +980,11 @@ class StoryViewAdapter(
         viewGroup: ViewGroup,
         viewType: Int,
     ): RecyclerView.ViewHolder {
-        // StoryViewAdapter.kt retains the existing layer choice; debug builds allow a profiling A/B.
+        // StoryViewAdapter.kt retains the existing layer choice for list rows; Grid and Magazine use native card views.
         if (viewType == VIEW_TYPE_STORY_TILE) {
-            val v = LayoutInflater.from(viewGroup.context).inflate(R.layout.view_story_tile, viewGroup, false)
-            if (useHardwareRowLayers) v.setLayerType(View.LAYER_TYPE_HARDWARE, null)
-            return StoryTileViewHolder(v)
+            return StoryTileViewHolder(StoryGridCardView(viewGroup.context))
+        } else if (viewType == VIEW_TYPE_STORY_MAGAZINE) {
+            return StoryMagazineViewHolder(StoryMagazineCardView(viewGroup.context))
         } else if (viewType == VIEW_TYPE_CLUSTER_ROW) {
             val v = LayoutInflater.from(viewGroup.context).inflate(R.layout.view_story_cluster_row, viewGroup, false)
             return ClusterRowViewHolder(v)
@@ -974,6 +1011,7 @@ class StoryViewAdapter(
     override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
         super.onDetachedFromRecyclerView(recyclerView)
         TeamNotifySummary.unlisten(::teamNotifyChanged)
+        attachedList = null
         motionScrollListener?.let(recyclerView::removeOnScrollListener)
         motionScrollListener = null
         isFollowingReadingStory = false
@@ -998,22 +1036,24 @@ class StoryViewAdapter(
         OnCreateContextMenuListener,
         MenuItem.OnMenuItemClickListener,
         OnTouchListener {
-        val leftBarOne: View = view.findViewById(R.id.story_item_favicon_borderbar_1)
-        val leftBarTwo: View = view.findViewById(R.id.story_item_favicon_borderbar_2)
-        val intelDot: ImageView = view.findViewById(R.id.story_item_inteldot)
+        val leftBarOne: View? = view.findViewById(R.id.story_item_favicon_borderbar_1)
+        val leftBarTwo: View? = view.findViewById(R.id.story_item_favicon_borderbar_2)
+        val intelDot: ImageView? = view.findViewById(R.id.story_item_inteldot)
         val thumbViewRight: StoryThumbnailView? = view.findViewById(R.id.story_item_thumbnail_right)
         val thumbViewLeft: StoryThumbnailView? = view.findViewById(R.id.story_item_thumbnail_left)
         val thumbTileView: ImageView? = view.findViewById(R.id.story_item_thumbnail)
-        val feedIconView: ImageView = view.findViewById(R.id.story_item_feedicon)
-        val feedTitleView: TextView = view.findViewById(R.id.story_item_feedtitle)
-        val storyTitleView: TextView = view.findViewById(R.id.story_item_title)
-        val storyDate: TextView = view.findViewById(R.id.story_item_date)
-        val savedView: View = view.findViewById(R.id.story_item_saved_icon)
-        val sharedView: View = view.findViewById(R.id.story_item_shared_icon)
+        val feedIconView: ImageView? = view.findViewById(R.id.story_item_feedicon)
+        val feedTitleView: TextView? = view.findViewById(R.id.story_item_feedtitle)
+        val storyTitleView: TextView? = view.findViewById(R.id.story_item_title)
+        val storyDate: TextView? = view.findViewById(R.id.story_item_date)
+        val savedView: View? = view.findViewById(R.id.story_item_saved_icon)
+        val sharedView: View? = view.findViewById(R.id.story_item_shared_icon)
         val teamRead: TextView? = view.findViewById(R.id.story_item_team_read)
         val teamSummary: TextView? = view.findViewById(R.id.story_item_team_summary)
 
         var story: Story? = null
+        internal var boundStoryHash: String? = null
+        internal var boundReadState: Boolean? = null
         private var storyMenu: PopupWindow? = null
 
         fun dismissStoryMenu() {
@@ -1024,7 +1064,7 @@ class StoryViewAdapter(
         var thumbLoader: PhotoToLoad? = null
         var lastThumbUrl: String? = null
         var lastThumbView: ImageView? = null
-        internal val readStateAnimator = StoryReadStateAnimator()
+        internal val readStateAnimator = createReadStateAnimator()
         var gestureR2L: Boolean = false
         var gestureL2R: Boolean = false
         var gestureDebounce: Boolean = false
@@ -1267,8 +1307,12 @@ class StoryViewAdapter(
     }
 
     inner class StoryTileViewHolder(
-        view: View,
-    ) : StoryViewHolder(view)
+        val cardView: StoryGridCardView,
+    ) : StoryViewHolder(cardView)
+
+    inner class StoryMagazineViewHolder(
+        val cardView: StoryMagazineCardView,
+    ) : StoryViewHolder(cardView)
 
     inner class StoryRowViewHolder(
         view: View,
@@ -1276,6 +1320,41 @@ class StoryViewAdapter(
         var storyAuthor: TextView = view.findViewById(R.id.story_item_author)
         var storySnippet: TextView = view.findViewById(R.id.story_item_content)
         val storyMetadata: View = view.findViewById(R.id.story_item_metadata)
+        val rowViews =
+            StoryRowViews(
+                row = itemView,
+                canvas = view.findViewById(R.id.story_item_canvas),
+                borderTop = view.findViewById(R.id.story_item_border_top),
+                borderBottom = view.findViewById(R.id.story_item_border_bottom),
+                thumbLeft = thumbViewLeft,
+                thumbRight = thumbViewRight,
+                barOne = leftBarOne!!,
+                barTwo = leftBarTwo!!,
+                dot = intelDot!!,
+                bylineIcon = feedIconView!!,
+                byline = view.findViewById(R.id.story_item_feedtitle),
+                bylineTime = view.findViewById(R.id.story_item_byline_time),
+                title = storyTitleView!!,
+                preview = storySnippet,
+                oldMetadata = storyMetadata,
+                saved = savedView!!,
+                shared = sharedView!!,
+                teamRead = teamRead,
+                teamSummary = teamSummary,
+            )
+
+        init {
+            // ImageLoader.java can hide the thumbnail after the text has already been laid out.
+            thumbViewRight?.onCollapsed = { updateTextPadding(ThumbnailStyle.OFF) }
+        }
+
+        fun updateTextPadding(image: ThumbnailStyle) {
+            val end = spacingStyle.getStoryContentRightPadding(context, image)
+            val vertical = spacingStyle.getStoryTitleVerticalPadding(context)
+            rowViews.title.updatePaddingRelative(top = vertical, end = end, bottom = vertical)
+            storySnippet.updatePaddingRelative(end = end, bottom = spacingStyle.getStoryContentVerticalPadding(context))
+            storyMetadata.setPaddingRelative(0, 0, end, 0)
+        }
     }
 
     inner class ClusterRowViewHolder(
@@ -1294,8 +1373,18 @@ class StoryViewAdapter(
         val date: TextView = view.findViewById(R.id.story_cluster_row_date)
 
         var clusterStory: Story.ClusterStory? = null
+        internal var boundStoryHash: String? = null
+        internal var boundReadState: Boolean? = null
         var previewLoader: PhotoToLoad? = null
-        internal val readStateAnimator = StoryReadStateAnimator()
+        internal val readStateAnimator = createReadStateAnimator()
+
+        /** Whole-row read opacity in [0f, 1f]; fades the cluster card surface while keeping itemView highlight crisp. */
+        internal var readAlpha: Float = 1f
+            set(value) {
+                val clamped = value.coerceIn(0f, 1f)
+                field = clamped
+                if (card.alpha != clamped) card.alpha = clamped
+            }
 
         init {
             view.setOnClickListener(this)
@@ -1347,16 +1436,22 @@ class StoryViewAdapter(
         position: Int,
         payloads: MutableList<Any>,
     ) {
-        if (payloads.isNotEmpty() && payloads.all { it === ReadStatePayload }) {
+        if (payloads.isNotEmpty() && payloads.all { it === ReadStatePayload || it === RowNumberPayload }) {
             when (val item = displayItems.getOrNull(position)) {
-                is DisplayItem.StoryRow -> if (viewHolder is StoryViewHolder && viewHolder.story?.storyHash == item.story.storyHash) {
+                is DisplayItem.StoryRow -> if (viewHolder is StoryViewHolder && viewHolder.boundStoryHash == item.story.storyHash) {
                     viewHolder.story = item.story
-                    bindReadState(viewHolder, item.story, animated = true)
+                    // StoryViewAdapter.kt: Index rows, Folio grid tiles, and Editorial Index magazine rows follow story order.
+                    when (viewHolder) {
+                        is StoryRowViewHolder -> rowLayouts.renumber(viewHolder.rowViews, item.storyIndex + 1)
+                        is StoryTileViewHolder -> gridCardBinder.renumber(viewHolder.cardView, StoryRowFacts.number(item.storyIndex + 1))
+                        is StoryMagazineViewHolder -> magazineCardBinder.renumber(viewHolder.cardView, StoryRowFacts.number(item.storyIndex + 1))
+                    }
+                    if (payloads.any { it === ReadStatePayload }) bindReadState(viewHolder, item.story, animated = true)
                     return
                 }
-                is DisplayItem.ClusterRow -> if (viewHolder is ClusterRowViewHolder && viewHolder.clusterStory?.storyHash == item.clusterStory.storyHash) {
+                is DisplayItem.ClusterRow -> if (viewHolder is ClusterRowViewHolder && viewHolder.boundStoryHash == item.clusterStory.storyHash) {
                     viewHolder.clusterStory = item.clusterStory
-                    bindClusterReadState(viewHolder, item.clusterStory, animated = true)
+                    if (payloads.any { it === ReadStatePayload }) bindClusterReadState(viewHolder, item.clusterStory, animated = true)
                     return
                 }
                 is DisplayItem.NewStoriesRow, is DisplayItem.TeamBanner, is DisplayItem.RelevanceHeader, is DisplayItem.RelevanceEnd, is DisplayItem.RelevanceIntro, null,
@@ -1399,20 +1494,72 @@ class StoryViewAdapter(
             is DisplayItem.StoryRow -> {
                 val story = item.story
                 val storyHolder = viewHolder as StoryViewHolder
-                if (storyHolder.story?.storyHash != story.storyHash) {
+                val isRead = !ignoreReadStatus && story.read
+                if (storyHolder.boundStoryHash != story.storyHash) {
                     storyHolder.itemView.clearAnimation()
                     storyHolder.dismissStoryMenu()
                     storyHolder.cancelRowSwipe()
                 }
                 storyHolder.story = story
-                bindCommon(storyHolder, story)
-
-                if (storyHolder is StoryRowViewHolder) {
-                    bindRow(storyHolder, story)
-                } else {
-                    bindTile(storyHolder as StoryTileViewHolder, story)
+                when (storyHolder) {
+                    is StoryRowViewHolder -> {
+                        val targetAlpha = rowStyle.readOpacity(isRead)
+                        val plan =
+                            planFullBindReadTransition(
+                                previousStoryHash = storyHolder.boundStoryHash,
+                                previousReadState = storyHolder.boundReadState,
+                                incomingStoryHash = story.storyHash,
+                                incomingReadState = isRead,
+                                currentAlpha = storyHolder.rowViews.canvas.readAlpha,
+                                targetAlpha = targetAlpha,
+                                animator = storyHolder.readStateAnimator,
+                            )
+                        storyHolder.readStateAnimator.cancel()
+                        bindCommon(storyHolder, story)
+                        bindRow(storyHolder, story, item.storyIndex)
+                        bindReadState(
+                            vh = storyHolder,
+                            story = story,
+                            animated = plan.animated,
+                            fromAlpha = plan.fromAlpha,
+                            durationMs = plan.durationMs,
+                        )
+                    }
+                    is StoryTileViewHolder -> {
+                        val targetAlpha = StoryGridCardBinder.readCardAlpha(appearance.value("sg_read"), isRead)
+                        val plan =
+                            planFullBindReadTransition(
+                                previousStoryHash = storyHolder.boundStoryHash,
+                                previousReadState = storyHolder.boundReadState,
+                                incomingStoryHash = story.storyHash,
+                                incomingReadState = isRead,
+                                currentAlpha = storyHolder.cardView.readAlpha,
+                                targetAlpha = targetAlpha,
+                                animator = storyHolder.readStateAnimator,
+                            )
+                        storyHolder.readStateAnimator.cancel()
+                        bindGridCard(storyHolder, story, item.storyIndex, plan)
+                        storyHolder.boundStoryHash = story.storyHash
+                        storyHolder.boundReadState = isRead
+                    }
+                    is StoryMagazineViewHolder -> {
+                        val targetAlpha = StoryMagazineCardBinder.readCardAlpha(appearance.value("sm_read"), isRead)
+                        val plan =
+                            planFullBindReadTransition(
+                                previousStoryHash = storyHolder.boundStoryHash,
+                                previousReadState = storyHolder.boundReadState,
+                                incomingStoryHash = story.storyHash,
+                                incomingReadState = isRead,
+                                currentAlpha = storyHolder.cardView.readAlpha,
+                                targetAlpha = targetAlpha,
+                                animator = storyHolder.readStateAnimator,
+                            )
+                        storyHolder.readStateAnimator.cancel()
+                        bindMagazineCard(storyHolder, story, item.storyIndex, plan)
+                        storyHolder.boundStoryHash = story.storyHash
+                        storyHolder.boundReadState = isRead
+                    }
                 }
-                bindReadState(storyHolder, story, animated = false)
             }
             is DisplayItem.ClusterRow -> {
                 bindClusterRow(viewHolder as ClusterRowViewHolder, item)
@@ -1459,161 +1606,482 @@ class StoryViewAdapter(
         vh: StoryViewHolder,
         story: Story,
     ) {
-        vh.readStateAnimator.cancel()
-        vh.itemView.setBackgroundResource(backgroundResourceFor(story))
-        vh.leftBarOne.setBackgroundColor(UIUtils.decodeColourValue(story.extern_feedColor, Color.GRAY))
-        vh.leftBarTwo.setBackgroundColor(UIUtils.decodeColourValue(story.extern_feedFade, Color.LTGRAY))
+        // StoryViewAdapter.kt: a row layout that draws the row as a block gives it a ground of its own (StoryRowLayoutStyle.kt).
+        val rowLayout = if (vh is StoryRowViewHolder) rowLayoutFor(story) else StoryRowLayout.STANDARD
+        if (!rowLayout.isBlock) vh.itemView.setBackgroundResource(backgroundResourceFor(story))
+        vh.leftBarOne?.setBackgroundColor(UIUtils.decodeColourValue(story.extern_feedColor, Color.GRAY))
+        vh.leftBarTwo?.setBackgroundColor(UIUtils.decodeColourValue(story.extern_feedFade, Color.LTGRAY))
 
         if (!ignoreIntel) {
-            val score = story.extern_intelTotalScore
-            if (score > 0) {
-                vh.intelDot.setImageResource(R.drawable.ic_indicator_focus)
-            } else if (score == 0) {
-                vh.intelDot.setImageResource(R.drawable.ic_indicator_unread)
-            } else {
-                vh.intelDot.setImageResource(R.drawable.ic_indicator_hidden)
-            }
+            vh.intelDot?.setImageResource(StoryCardChrome.indicatorDrawableRes(story.extern_intelTotalScore))
         } else {
-            vh.intelDot.setImageResource(android.R.color.transparent)
+            vh.intelDot?.setImageResource(android.R.color.transparent)
         }
 
-        vh.storyTitleView.text =
-            if (RelevanceRules.hasPlan(prefsRepo) && RelevanceRules.offers(fs)) {
-                RelevanceViews.markTitle(context, titleCache.get(story.title), RelevanceLists.shownVote(story.storyHash))
-            } else {
-                titleCache.get(story.title)
-            }
-        vh.storyDate.text = StoryUtils.formatShortDate(context, story.timestamp)
+        vh.storyTitleView?.text = storyTitleText(story)
+        vh.storyDate?.text = StoryUtils.formatShortDate(context, story.timestamp)
         bindTeamPill(vh, story)
         bindTeamSummary(vh, story)
 
-        // lists with mixed feeds get added info, but single feeds do not
-        if (!singleFeed) {
-            // Check for custom feed icon
-            val customFeedIcon: CustomIcon? = BlurDatabaseHelper.getFeedIcon(story.feedId)
-            if (customFeedIcon != null) {
-                val iconSize = UIUtils.dp2px(context, 16)
-                val iconBitmap = CustomIconRenderer.renderIcon(context, customFeedIcon, iconSize)
-                if (iconBitmap != null) {
-                    vh.feedIconView.setImageBitmap(iconBitmap)
-                } else {
-                    iconLoader.displayImage(story.extern_faviconUrl, vh.feedIconView)
-                }
-            } else {
-                iconLoader.displayImage(story.extern_faviconUrl, vh.feedIconView)
-            }
-            vh.feedTitleView.text = story.extern_feedTitle
-            vh.feedIconView.visibility = View.VISIBLE
-            vh.feedTitleView.visibility = View.VISIBLE
+        // lists with mixed feeds get site names, while site icons follow st_siteicon in both single-feed and river views
+        val rowVariant = appearance.value("st_variant")
+        if (appearance.isOn("st_siteicon") && rowLayout.effectiveShowsSiteIcon(rowVariant)) {
+            vh.feedIconView?.let { bindSiteIcon(story, it) }
         } else {
-            vh.feedIconView.visibility = View.GONE
-            vh.feedTitleView.visibility = View.GONE
+            vh.feedIconView?.let {
+                iconLoader.cancel(it)
+                it.setImageDrawable(null)
+                it.visibility = View.GONE
+            }
+        }
+        if (!singleFeed) {
+            vh.feedTitleView?.text = story.extern_feedTitle
+            vh.feedTitleView?.visibility = View.VISIBLE
+        } else {
+            vh.feedTitleView?.visibility = View.GONE
         }
 
         if (story.starred) {
-            vh.savedView.visibility = View.VISIBLE
+            vh.savedView?.visibility = View.VISIBLE
         } else {
-            vh.savedView.visibility = View.GONE
+            vh.savedView?.visibility = View.GONE
         }
 
         var shared = false
-        findShareLoop@ for (userId in story.sharedUserIds) {
-            if (userId == this.userId) {
-                shared = true
-                break@findShareLoop
+        val sharedIds = story.sharedUserIds
+        if (sharedIds != null) {
+            findShareLoop@ for (userId in sharedIds) {
+                if (userId == this.userId) {
+                    shared = true
+                    break@findShareLoop
+                }
             }
         }
         if (shared) {
-            vh.sharedView.visibility = View.VISIBLE
+            vh.sharedView?.visibility = View.VISIBLE
         } else {
-            vh.sharedView.visibility = View.GONE
+            vh.sharedView?.visibility = View.GONE
         }
 
         // dynamic text sizing
         val typography = StoryRowTypography.forScale(textSize)
-        vh.feedTitleView.textSize = typography.feedSp
-        vh.storyTitleView.textSize = typography.titleSp
-        vh.storyDate.textSize = typography.metadataSp
-        vh.storyTitleView.typeface = storyMediumTypeface
-        vh.storyDate.typeface = storyMediumTypeface
+        vh.feedTitleView?.textSize = typography.feedSp
+        vh.storyTitleView?.textSize = typography.titleSp
+        vh.storyDate?.textSize = typography.metadataSp
+        vh.storyTitleView?.typeface = storyMediumTypeface
+        vh.storyDate?.typeface = storyMediumTypeface
 
         // dynamic spacing
         val verticalTitlePadding = spacingStyle.getStoryTitleVerticalPadding(context)
         val endTitlePadding = spacingStyle.getStoryContentRightPadding(context, thumbnailStyle)
-        vh.storyTitleView.setPaddingRelative(
-            vh.storyTitleView.paddingStart,
-            verticalTitlePadding,
-            endTitlePadding,
-            verticalTitlePadding,
-        )
-
-    }
-
-    private fun bindReadState(vh: StoryViewHolder, story: Story, animated: Boolean) {
-        val isRead = !ignoreReadStatus && story.read
-        val theme = prefsRepo.getResolvedTheme(context)
-        val feedColor = StoryRowPalette.feedTitleArgb(theme, isRead)
-        val headingColor = StoryRowPalette.storyTitleArgb(theme, isRead)
-        val metadataColor = StoryRowPalette.metadataArgb(theme, isRead)
-        vh.feedTitleView.typeface = if (isRead) storyBookTypeface else storyMediumTypeface
-        val textColors = mutableListOf(vh.feedTitleView to feedColor, vh.storyTitleView to headingColor, vh.storyDate to metadataColor)
-        if (vh is StoryRowViewHolder) {
-            textColors += vh.storyAuthor to metadataColor
-            textColors += vh.storySnippet to metadataColor
+        vh.storyTitleView?.let { titleView ->
+            titleView.setPaddingRelative(
+                titleView.paddingStart,
+                verticalTitlePadding,
+                endTitlePadding,
+                verticalTitlePadding,
+            )
         }
-        textColors.forEach { it.first.alpha = 1f }
-        // StoryViewAdapter.kt: a read story's "Read by" pill steps back as the web's does.
-        vh.teamRead?.alpha = if (isRead) TEAM_PILL_READ_ALPHA else 1f
-        val imageAlpha = if (isRead) READ_STORY_ALPHA_B255 else 255
-        val images = listOfNotNull(vh.intelDot, vh.feedIconView, vh.thumbViewLeft, vh.thumbViewRight, vh.thumbTileView)
-        vh.readStateAnimator.update(
-            textColors = textColors,
-            imageAlphas = images.map { it to imageAlpha },
-            drawableAlphas = listOfNotNull(vh.leftBarOne.background, vh.leftBarTwo.background).map { it to imageAlpha },
-            animated = animated,
+    }
+
+    private fun storyTitleText(story: Story): CharSequence {
+        val base = titleCache.get(story.title)
+        return if (RelevanceRules.hasPlan(prefsRepo) && RelevanceRules.offers(fs)) {
+            RelevanceViews.markTitle(context, base, RelevanceLists.shownVote(story.storyHash)) ?: base
+        } else {
+            base
+        }
+    }
+
+    // StoryViewAdapter.kt: the site's icon, or the one the reader chose for it.
+    private fun bindSiteIcon(
+        story: Story,
+        target: ImageView,
+    ) {
+        val customFeedIcon: CustomIcon? = BlurDatabaseHelper.getFeedIcon(story.feedId)
+        val iconBitmap = customFeedIcon?.let { CustomIconRenderer.renderIcon(context, it, UIUtils.dp2px(context, 16)) }
+        if (iconBitmap != null) {
+            target.setImageBitmap(iconBitmap)
+        } else {
+            iconLoader.displayImage(story.extern_faviconUrl, target)
+        }
+    }
+
+    /** The row layout a story's row is drawn in. The daily briefing's summary keeps its own row. */
+    private fun rowLayoutFor(story: Story): StoryRowLayout = if (story.isBriefingSummary) StoryRowLayout.STANDARD else rowLayouts.current()
+
+    /** The site's address for Terminal's rows, looked up once for each site. */
+    private fun siteDomain(feedId: String?): String? {
+        feedId ?: return null
+        return siteDomains.getOrPut(feedId) {
+            val feed = feedUtils.getFeed(feedId)
+            StoryHeaderFacts.siteDomain(feed?.feedLink?.takeIf { it.isNotEmpty() } ?: feed?.address)
+        }
+    }
+
+    // StoryViewAdapter.kt: Terminal's mixed-feed rows and Terminal Grid cards show each site's address;
+    // batch-fetch uncached feed IDs off the main thread.
+    private fun prefetchSiteDomains(stories: List<Story>) {
+        val uncached =
+            if (listStyle.isGrid() && !singleFeed && appearance.value("sg_card") == "terminal") {
+                stories.mapNotNullTo(LinkedHashSet()) { story ->
+                    story.feedId?.takeIf { it.isNotEmpty() && !siteDomains.containsKey(it) }
+                }
+            } else {
+                uncachedTerminalFeedIds(
+                    listStyle = listStyle,
+                    singleFeed = singleFeed,
+                    layout = StoryRowLayout.of(appearance.value("st_row")),
+                    stories = stories,
+                    cachedFeedIds = siteDomains.keys,
+                )
+            }
+        if (uncached.isEmpty()) return
+        val links = feedUtils.getFeedLinks(uncached)
+        for (feedId in uncached) {
+            siteDomains[feedId] = StoryHeaderFacts.siteDomain(links[feedId])
+        }
+    }
+
+    // StoryViewAdapter.kt: a story that comes or goes moves every numeral after it, on rows the diff leaves alone.
+    private fun renumberRows() {
+        val needsNumbers =
+            (listStyle == StoryListStyle.LIST && rowLayouts.current() == StoryRowLayout.INDEX) ||
+                (listStyle.isGrid() && gridCardBinder.currentLayout() == StoryGridCardLayout.FOLIO) ||
+                (listStyle.isMagazine() && magazineCardBinder.currentLayout() == StoryMagazineLayout.INDEX)
+        if (needsNumbers && displayItems.isNotEmpty()) {
+            notifyItemRangeChanged(0, displayItems.size, RowNumberPayload)
+        }
+    }
+
+    // StoryViewAdapter.kt paints the RecyclerView ground to match the active List / Grid / Magazine preset.
+    private fun applyListGround() {
+        val list = attachedList ?: return
+        val theme = prefsRepo.getResolvedTheme(context)
+        val ground =
+            when {
+                listStyle == StoryListStyle.LIST -> rowLayouts.listGround(rowLayouts.current(), theme)
+                listStyle.isGrid() -> StoryCardPalette.colors(theme).groundColor(gridCardBinder.currentLayout().ground)
+                listStyle.isMagazine() -> StoryCardPalette.colors(theme).groundColor(magazineCardBinder.currentLayout().ground)
+                else -> null
+            }
+        if (ground != null) {
+            list.setBackgroundColor(ground)
+        } else if (list.background != null) {
+            list.background = null
+        }
+    }
+
+    private fun createReadStateAnimator(): StoryReadStateAnimator =
+        StoryReadStateAnimator(
+            animationsEnabled = {
+                ValueAnimator.areAnimatorsEnabled() && !ViewUtils.isPowerSaveMode(context)
+            },
+        )
+
+    private fun bindReadState(
+        vh: StoryViewHolder,
+        story: Story,
+        animated: Boolean,
+        fromAlpha: Float? = null,
+        durationMs: Long = StoryReadStateAnimator.DURATION_MS,
+    ) {
+        val isRead = !ignoreReadStatus && story.read
+        vh.boundStoryHash = story.storyHash
+        vh.boundReadState = isRead
+        if (vh is StoryTileViewHolder) {
+            val prev = vh.cardView.lastBindData
+            if (prev != null && prev.story.storyHash == story.storyHash) {
+                val updated = prev.copy(story = story, isRead = isRead)
+                vh.cardView.lastBindData = updated
+                gridCardBinder.applyReadState(
+                    cardView = vh.cardView,
+                    data = updated,
+                    animator = vh.readStateAnimator,
+                    animated = animated,
+                    fromReadAlpha = fromAlpha ?: vh.cardView.readAlpha,
+                    durationMs = durationMs,
+                )
+            }
+            return
+        }
+        if (vh is StoryMagazineViewHolder) {
+            val prev = vh.cardView.lastBindData
+            if (prev != null && prev.story.storyHash == story.storyHash) {
+                val updated = prev.copy(story = story, isRead = isRead)
+                vh.cardView.lastBindData = updated
+                magazineCardBinder.applyReadState(
+                    cardView = vh.cardView,
+                    data = updated,
+                    animator = vh.readStateAnimator,
+                    animated = animated,
+                    fromReadAlpha = fromAlpha ?: vh.cardView.readAlpha,
+                    durationMs = durationMs,
+                )
+            }
+            return
+        }
+        val theme = prefsRepo.getResolvedTheme(context)
+        if (vh is StoryRowViewHolder) {
+            val rowLayout = vh.rowViews.layout
+            val isCover = rowLayout == StoryRowLayout.COVER
+            val tint = if (rowLayout == StoryRowLayout.TINTED) vh.rowViews.siteColor else null
+            // StoryViewAdapter.kt renders every element inside a story row at full unread contrast/opacity;
+            // StoryRowCanvas.kt applies the single unified readAlpha over the theme background.
+            val byline = rowStyle.textColor("st_mcolor", theme, isCover = isCover, tint = tint)
+            val title = rowStyle.textColor("st_color", theme, isCover = isCover, tint = tint)
+            val preview = rowStyle.textColor("st_pcolor", theme, tint = tint)
+            vh.storyTitleView?.typeface = rowStyle.titleTypeface(isRead, rowLayout)
+            vh.feedTitleView?.apply {
+                setTextColor(byline)
+                alpha = 1f
+            }
+            vh.rowViews.bylineTime.apply {
+                setTextColor(byline)
+                alpha = 1f
+            }
+            vh.storyTitleView?.apply {
+                setTextColor(title)
+                alpha = 1f
+            }
+            vh.storySnippet.apply {
+                setTextColor(preview)
+                alpha = 1f
+            }
+            // StoryViewAdapter.kt: a read story's "Read by" pill steps back as the web's does.
+            vh.teamRead?.alpha = if (isRead) TEAM_PILL_READ_ALPHA else 1f
+            if (!ignoreIntel && story.extern_intelTotalScore == 0) {
+                vh.intelDot?.setImageResource(StoryCardChrome.indicatorDrawableRes(0))
+            }
+            listOfNotNull(
+                vh.intelDot,
+                vh.feedIconView,
+                vh.thumbViewLeft,
+                vh.thumbViewRight,
+                vh.thumbTileView,
+                vh.rowViews.image,
+            ).forEach { image ->
+                image.imageAlpha = 255
+                image.alpha = 1f
+            }
+            vh.leftBarOne?.background?.alpha = 255
+            vh.leftBarTwo?.background?.alpha = 255
+            rowLayouts.applyReadState(vh.rowViews, theme, isRead, title, byline, rowStyle.siteTypeface())
+            val targetAlpha = rowStyle.readOpacity(isRead)
+            vh.readStateAnimator.animateFloat(
+                from = fromAlpha ?: vh.rowViews.canvas.readAlpha,
+                to = targetAlpha,
+                animated = animated,
+                durationMs = durationMs,
+            ) { alpha ->
+                rowLayouts.applyReadAlpha(vh.rowViews, alpha)
+            }
+        }
+    }
+
+    private fun containerWidthDp(): Int {
+        val widthPx = attachedList?.width?.takeIf { it > 0 } ?: context.resources.displayMetrics.widthPixels
+        return UIUtils.px2dp(context, widthPx).roundToInt()
+    }
+
+    private fun buildCardBindData(
+        story: Story,
+        storyIndex: Int,
+        includeDomain: Boolean,
+    ): StoryCardBindData {
+        val theme = prefsRepo.getResolvedTheme(context)
+        val palette = StoryCardPalette.colors(theme)
+        val (siteColor, siteColor2) = StoryCardPalette.decodeSiteColors(story.extern_feedColor, story.extern_feedFade)
+        val isShared = story.sharedUserIds?.any { it == this.userId } == true
+        val relTime = StoryUtils.formatRelativeShortDate(context, story.timestamp).takeIf { it.isNotBlank() }
+            ?: StoryUtils.formatShortDate(context, story.timestamp)
+        return StoryCardBindData(
+            story = story,
+            storyIndex = storyIndex,
+            indexLabel = StoryRowFacts.number(storyIndex + 1),
+            title = storyTitleText(story),
+            preview = story.shortContent?.trim().orEmpty(),
+            siteTitle = story.extern_feedTitle?.trim().orEmpty(),
+            siteDomain = if (includeDomain && !singleFeed) siteDomain(story.feedId).orEmpty() else "",
+            author = story.authors?.trim().orEmpty(),
+            shortTime = relTime,
+            clockTime = rowLayouts.facts.stamp(story.timestamp, System.currentTimeMillis()),
+            tag = story.tags?.firstOrNull { !it.isNullOrBlank() }?.trim().orEmpty(),
+            siteColor = siteColor,
+            siteColor2 = siteColor2,
+            thumbnailUrl = story.thumbnailUrl?.takeIf { it.isNotBlank() },
+            isRead = !ignoreReadStatus && story.read,
+            intelScore = story.extern_intelTotalScore,
+            ignoreIntel = ignoreIntel,
+            isSaved = story.starred,
+            isShared = isShared,
+            singleFeed = singleFeed,
+            theme = theme,
+            palette = palette,
+            textScale = textSize,
         )
     }
 
-    private fun bindTile(
+    private fun bindGridCard(
         vh: StoryTileViewHolder,
         story: Story,
+        storyIndex: Int,
+        plan: ReadTransitionPlan,
     ) {
-        // when first created, tiles' views tend to not yet have their dimensions calculated, but
-        // upon being recycled they will often have a known size, which lets us give a max size to
-        // the image loader, which in turn can massively optimise loading.  the image loader will
-        // reject nonsene values
+        vh.cardView.background = null
+        val isPhone = containerWidthDp() < StoryGridCardLayout.WIDE_SCREEN_MIN_DP
+        val needsDomain = gridCardBinder.currentLayout() == StoryGridCardLayout.TERMINAL
+        val data = buildCardBindData(story, storyIndex, includeDomain = needsDomain)
+        val url = data.thumbnailUrl
+        val failed = url != null && url in failedCardThumbnailUrls
+        gridCardBinder.bind(
+            cardView = vh.cardView,
+            data = data,
+            isPhone = isPhone,
+            imageFailed = failed,
+            bindThumbnail = { target, thumbUrl ->
+                val sizeGuess = target.measuredWidth.takeIf { it > 0 } ?: target.measuredHeight
+                bindThumbnail(vh, target, thumbUrl, sizeGuess)
+            },
+            clearThumbnail = { target ->
+                vh.thumbLoader?.cancel = true
+                target?.let {
+                    thumbnailLoader.cancel(it)
+                    it.setImageDrawable(null)
+                }
+                vh.lastThumbView = null
+                vh.lastThumbUrl = null
+            },
+            bindFavicon = { target -> bindSiteIcon(story, target) },
+            clearFavicon = { target ->
+                iconLoader.cancel(target)
+                target.setImageDrawable(null)
+            },
+            onThumbnailFailed = { failedUrl ->
+                if (failedCardThumbnailUrls.add(failedUrl)) {
+                    scheduleCardRebind(vh)
+                }
+            },
+            animator = vh.readStateAnimator,
+            animated = plan.animated,
+            fromReadAlpha = plan.fromAlpha,
+            durationMs = plan.durationMs,
+        )
+    }
 
-        if (!thumbnailStyle.isOff() && vh.thumbTileView != null) {
-            // the view will display a stale, recycled thumb before the new one loads if the old is not cleared
-            val thumbSizeGuess = vh.thumbTileView.measuredHeight
-            bindThumbnail(vh, vh.thumbTileView, story.thumbnailUrl, thumbSizeGuess)
+    private fun bindMagazineCard(
+        vh: StoryMagazineViewHolder,
+        story: Story,
+        storyIndex: Int,
+        plan: ReadTransitionPlan,
+    ) {
+        vh.cardView.background = null
+        val isWide = containerWidthDp() >= StoryMagazineLayout.WIDE_SPREAD_MIN_DP
+        val data = buildCardBindData(story, storyIndex, includeDomain = false)
+        val url = data.thumbnailUrl
+        val failed = url != null && url in failedCardThumbnailUrls
+        magazineCardBinder.bind(
+            cardView = vh.cardView,
+            data = data,
+            isWide = isWide,
+            imageFailed = failed,
+            bindThumbnail = { target, thumbUrl ->
+                val sizeGuess = target.measuredWidth.takeIf { it > 0 } ?: target.measuredHeight
+                bindThumbnail(vh, target, thumbUrl, sizeGuess)
+            },
+            clearThumbnail = { target ->
+                vh.thumbLoader?.cancel = true
+                target?.let {
+                    thumbnailLoader.cancel(it)
+                    it.setImageDrawable(null)
+                }
+                vh.lastThumbView = null
+                vh.lastThumbUrl = null
+            },
+            bindFavicon = { target -> bindSiteIcon(story, target) },
+            clearFavicon = { target ->
+                iconLoader.cancel(target)
+                target.setImageDrawable(null)
+            },
+            onThumbnailFailed = { failedUrl ->
+                if (failedCardThumbnailUrls.add(failedUrl)) {
+                    scheduleCardRebind(vh)
+                }
+            },
+            animator = vh.readStateAnimator,
+            animated = plan.animated,
+            fromReadAlpha = plan.fromAlpha,
+            durationMs = plan.durationMs,
+        )
+    }
+
+    private fun scheduleCardRebind(vh: RecyclerView.ViewHolder) {
+        val list = attachedList ?: return
+        list.post {
+            val pos = vh.bindingAdapterPosition
+            if (pos != RecyclerView.NO_POSITION && pos < itemCount && list.adapter === this) {
+                notifyItemChanged(pos)
+            }
         }
     }
 
-    private fun bindThumbnail(vh: StoryViewHolder, target: ImageView, url: String?, size: Int) {
-        if (vh.lastThumbView === target && vh.lastThumbUrl == url && vh.thumbLoader?.cancel == false) return
+    private fun bindThumbnail(vh: StoryViewHolder, target: ImageView, url: String?, size: Int): Boolean {
+        if (vh.lastThumbView === target && vh.lastThumbUrl == url && vh.thumbLoader?.cancel == false) return false
         vh.thumbLoader?.cancel = true
         target.setImageBitmap(null)
         vh.thumbLoader = thumbnailLoader.displayImage(url, target, size, true)
         vh.lastThumbView = target
         vh.lastThumbUrl = url
+        return true
     }
 
     private fun bindRow(
         vh: StoryRowViewHolder,
         story: Story,
+        storyIndex: Int,
     ) {
         val storyContentPreviewStyle = prefsRepo.getStoryContentPreviewStyle()
-        val showRightThumbnail = thumbnailStyle.isRight() && !TextUtils.isEmpty(story.thumbnailUrl)
+        // StoryViewAdapter.kt: a row layout may draw the image wide instead of at the side, where no side image
+        // is shown, and Dateline and Block keep their leading edge for themselves, so their image stands at the end.
+        val rowLayout = rowLayoutFor(story)
+        val rowVariant = appearance.value("st_variant")
+        val effectiveImage = rowLayout.effectiveImage(rowVariant)
+        val thumbnailStyle =
+            when {
+                effectiveImage != StoryRowImage.SIDE || story.thumbnailUrl.isNullOrEmpty() || rowLayout == StoryRowLayout.WIRE -> ThumbnailStyle.OFF
+                rowLayout == StoryRowLayout.DUPLEX ->
+                    if (this.thumbnailStyle.isOff()) {
+                        ThumbnailStyle.OFF
+                    } else if (rowVariant == "img-right") {
+                        ThumbnailStyle.RIGHT_LARGE
+                    } else {
+                        ThumbnailStyle.LEFT_LARGE
+                    }
+                rowLayout != StoryRowLayout.DATELINE && rowLayout != StoryRowLayout.BLOCK -> this.thumbnailStyle
+                this.thumbnailStyle == ThumbnailStyle.LEFT_SMALL -> ThumbnailStyle.RIGHT_SMALL
+                this.thumbnailStyle == ThumbnailStyle.LEFT_LARGE -> ThumbnailStyle.RIGHT_LARGE
+                else -> this.thumbnailStyle
+            }
 
-        if (storyContentPreviewStyle != StoryContentPreviewStyle.NONE) {
-            vh.storyTitleView.maxLines = 3
+        if (rowLayout == StoryRowLayout.WIRE) {
+            vh.rowViews.title.maxLines = 1
+            val showWireSnippet = storyContentPreviewStyle != StoryContentPreviewStyle.NONE && rowVariant != "titles-only" && !TextUtils.isEmpty(story.shortContent)
+            if (showWireSnippet) {
+                vh.storySnippet.maxLines = 1
+                vh.storySnippet.visibility = View.VISIBLE
+                vh.storySnippet.text = story.shortContent
+            } else {
+                vh.storySnippet.visibility = View.GONE
+            }
+        } else if (storyContentPreviewStyle != StoryContentPreviewStyle.NONE) {
+            vh.rowViews.title.maxLines = 3
             if (storyContentPreviewStyle == StoryContentPreviewStyle.LARGE) {
                 vh.storySnippet.maxLines = 6
             } else if (storyContentPreviewStyle == StoryContentPreviewStyle.MEDIUM) {
                 vh.storySnippet.maxLines = 4
             } else if (storyContentPreviewStyle == StoryContentPreviewStyle.SMALL) {
-                vh.storySnippet.maxLines = 2
+                // StoryViewAdapter.kt: a short preview in a compact or tight list is a single line.
+                vh.storySnippet.maxLines = if (spacingStyle.isCompactOrTighter) 1 else 2
             }
             if (!TextUtils.isEmpty(story.shortContent)) {
                 vh.storySnippet.visibility = View.VISIBLE
@@ -1622,7 +2090,7 @@ class StoryViewAdapter(
                 vh.storySnippet.visibility = View.GONE
             }
         } else {
-            vh.storyTitleView.maxLines = 6
+            vh.rowViews.title.maxLines = 6
             vh.storySnippet.visibility = View.GONE
         }
 
@@ -1639,61 +2107,35 @@ class StoryViewAdapter(
         vh.storyAuthor.typeface = storyMediumTypeface
         vh.storySnippet.typeface = storyBookTypeface
 
-        val contentEndPadding =
-            spacingStyle.getStoryContentRightPadding(
-                context,
-                if (showRightThumbnail) thumbnailStyle else ThumbnailStyle.OFF,
-            )
-        val titleVerticalPadding = spacingStyle.getStoryTitleVerticalPadding(context)
-        vh.storyTitleView.setPaddingRelative(
-            vh.storyTitleView.paddingStart,
-            titleVerticalPadding,
-            contentEndPadding,
-            titleVerticalPadding,
-        )
-        val contentVerticalPadding = spacingStyle.getStoryContentVerticalPadding(context)
-        vh.storySnippet.setPaddingRelative(
-            vh.storySnippet.paddingStart,
-            vh.storySnippet.paddingTop,
-            contentEndPadding,
-            contentVerticalPadding,
-        )
-        vh.storyMetadata.setPaddingRelative(0, 0, contentEndPadding, 0)
-
         val verticalContainerMargin = spacingStyle.getStoryContainerMargin(context)
-        val feedIconLp = vh.feedIconView.layoutParams as RelativeLayout.LayoutParams
+        val feedIconLp = vh.rowViews.bylineIcon.layoutParams as RelativeLayout.LayoutParams
         feedIconLp.topMargin = verticalContainerMargin
-        val feedTitleLp = vh.feedTitleView.layoutParams as RelativeLayout.LayoutParams
+        val feedTitleLp = vh.rowViews.byline.layoutParams as RelativeLayout.LayoutParams
         feedTitleLp.topMargin = verticalContainerMargin
         val metadataLp = vh.storyMetadata.layoutParams as RelativeLayout.LayoutParams
         metadataLp.bottomMargin = verticalContainerMargin
 
         if (!thumbnailStyle.isOff() && vh.thumbViewRight != null && vh.thumbViewLeft != null) {
-            // the view will display a stale, recycled thumb before the new one loads if the old is not cleared
-            if (thumbnailStyle.isLeft()) {
-                val thumbSizeGuess = vh.thumbViewLeft.measuredHeight
-                bindThumbnail(vh, vh.thumbViewLeft, story.thumbnailUrl, thumbSizeGuess)
-                vh.thumbViewRight.visibility = View.GONE
-                vh.thumbViewLeft.visibility = View.VISIBLE
-            } else if (thumbnailStyle.isRight()) {
-                val thumbSizeGuess = vh.thumbViewRight.measuredHeight
-                vh.thumbViewLeft.visibility = View.GONE
-                if (showRightThumbnail) {
-                    bindThumbnail(vh, vh.thumbViewRight, story.thumbnailUrl, thumbSizeGuess)
-                    vh.thumbViewRight.visibility = View.VISIBLE
-                } else {
-                    vh.thumbLoader?.cancel = true
-                    vh.lastThumbView = null
-                    vh.thumbViewRight.visibility = View.GONE
-                }
+            val target = if (thumbnailStyle.isLeft()) vh.thumbViewLeft else vh.thumbViewRight
+            val other = if (thumbnailStyle.isLeft()) vh.thumbViewRight else vh.thumbViewLeft
+            other.visibility = View.GONE
+            // ImageLoader.java collapses a failed thumbnail. Only a new load should reveal it again.
+            if (bindThumbnail(vh, target, story.thumbnailUrl, target.measuredHeight)) {
+                target.visibility = View.VISIBLE
             }
         } else if (vh.thumbViewRight != null && vh.thumbViewLeft != null) {
-            vh.thumbLoader?.cancel = true
-            vh.lastThumbView = null
+            // StoryViewAdapter.kt: a layout that draws the image wide keeps its load running, below.
+            if (effectiveImage == StoryRowImage.SIDE) {
+                vh.thumbLoader?.cancel = true
+                vh.rowViews.image?.let(thumbnailLoader::cancel)
+                vh.lastThumbView = null
+                vh.lastThumbUrl = null
+            }
             // if in row mode and thumbnail is disabled or missing, don't just hide but collapse
             vh.thumbViewRight.visibility = View.GONE
             vh.thumbViewLeft.visibility = View.GONE
         }
+        vh.updateTextPadding(if (vh.thumbViewRight?.visibility == View.VISIBLE) thumbnailStyle else ThumbnailStyle.OFF)
 
         val largeWidthPx = context.resources.getDimensionPixelSize(R.dimen.thumbnails_size)
         val smallWidthPx = context.resources.getDimensionPixelSize(R.dimen.thumbnails_small_width)
@@ -1720,13 +2162,22 @@ class StoryViewAdapter(
             params.removeRule(RelativeLayout.ALIGN_PARENT_TOP)
             params.removeRule(RelativeLayout.ALIGN_PARENT_BOTTOM)
 
-            when (layout.verticalMode) {
+            val isDuplexFlush = rowLayout == StoryRowLayout.DUPLEX
+            val hasSetShape =
+                !isDuplexFlush && thumbView != null && rowStyle.applyImageShape(thumbView, params, thumbnailStyle.isSmall(), layout.widthPx)
+            if (isDuplexFlush) {
+                // Duplex: flush-cropped full-height photo panel clipped cleanly by outer rounded card outline.
+                params.addRule(RelativeLayout.ALIGN_PARENT_TOP)
+                params.addRule(RelativeLayout.ALIGN_PARENT_BOTTOM)
+                val duplexWidth = UIUtils.dp2px(context, 128)
+                thumbView?.setExpandedLayout(duplexWidth, 0, 0, 0, 0, 0)
+            } else if (!hasSetShape) when (layout.verticalMode) {
                 StoryRowThumbnailVerticalMode.CENTERED -> {
                     params.addRule(RelativeLayout.CENTER_VERTICAL)
                     val targetThumbView = thumbView
                     if (targetThumbView != null) {
                         val boundStoryHash = story.storyHash
-                        val boundThumbnailStyle = thumbnailStyle
+                        val boundThumbnailStyle = this.thumbnailStyle
                         val verticalInsetPx = UIUtils.dp2px(context, 8)
 
                         // For recycled views that already have a measured height, compute the
@@ -1756,7 +2207,7 @@ class StoryViewAdapter(
                         )
                         vh.itemView.doOnLayout { itemView ->
                             if (vh.story?.storyHash != boundStoryHash) return@doOnLayout
-                            if (thumbnailStyle != boundThumbnailStyle) return@doOnLayout
+                            if (this.thumbnailStyle != boundThumbnailStyle) return@doOnLayout
                             val maxAllowedHeight = (itemView.height - verticalInsetPx).coerceAtLeast(1)
                             val scaledHeight = (itemView.height * layout.rowHeightFraction).roundToInt()
                             val targetHeight =
@@ -1808,6 +2259,71 @@ class StoryViewAdapter(
             }
         }
 
+        // StoryViewAdapter.kt: the image drawn wide, for the layouts that draw it under the text, across the top
+        // of the row or behind it. It follows the Image choice: with None there is no picture at all.
+        val wideImage = rowLayouts.wideImage(vh.rowViews, rowLayout, typography)
+        if (wideImage != null) {
+            if (!this.thumbnailStyle.isOff() && !TextUtils.isEmpty(story.thumbnailUrl)) {
+                // StoryViewAdapter.kt only reveals wideImage when starting a new load so rebinding a story
+                // whose previous image load failed preserves its collapsed missingVisibility state.
+                if (bindThumbnail(vh, wideImage, story.thumbnailUrl, wideImage.measuredWidth)) {
+                    wideImage.visibility = View.VISIBLE
+                } else if (wideImage.visibility != View.VISIBLE) {
+                    wideImage.visibility = wideImage.missingVisibility
+                }
+            } else {
+                vh.thumbLoader?.cancel = true
+                thumbnailLoader.cancel(wideImage)
+                vh.lastThumbView = null
+                vh.lastThumbUrl = null
+                wideImage.setImageDrawable(null)
+                wideImage.visibility = wideImage.missingVisibility
+            }
+        }
+        // StoryViewAdapter.kt: the site's icon on its own, which a row shows even in a single site's list.
+        val emblem = rowLayouts.emblem(vh.rowViews, rowLayout, typography, verticalContainerMargin)
+        if (emblem != null) {
+            bindSiteIcon(story, emblem)
+        } else {
+            vh.rowViews.emblem?.let {
+                iconLoader.cancel(it)
+                it.setImageDrawable(null)
+            }
+        }
+
+        // StoryViewAdapter.kt: the Story titles style choices arrange the byline, title and preview last (StoryRowStyle.kt).
+        val siteTitle = if (singleFeed) null else story.extern_feedTitle
+        rowPieces.siteColor = UIUtils.decodeColourValue(story.extern_feedColor, StoryRowLayoutPalette.SITE_FALLBACK)
+        rowPieces.siteTitle = siteTitle
+        rowPieces.singleFeed = singleFeed
+        rowPieces.siteDomain = if (rowLayout == StoryRowLayout.TERMINAL && !singleFeed) siteDomain(story.feedId) else null
+        rowPieces.tags = story.tags
+        rowPieces.timestamp = story.timestamp
+        rowPieces.number = storyIndex + 1
+        val rowWidth = vh.itemView.width.takeIf { it > 0 } ?: attachedList?.width?.takeIf { it > 0 } ?: context.resources.displayMetrics.widthPixels
+        val sideImageWidth = if (thumbView?.visibility == View.VISIBLE) (if (thumbnailStyle.isSmall()) smallWidthPx else largeWidthPx) else 0
+        rowPieces.textWidth = rowWidth - sideImageWidth - UIUtils.dp2px(context, 48)
+        rowStyle.apply(
+            vh.rowViews,
+            StoryRowByline(
+                site = siteTitle,
+                author = story.authors,
+                time =
+                    when (rowLayout) {
+                        // StoryViewAdapter.kt: Terminal writes the time to sort, and Dateline has it in a column of its own.
+                        StoryRowLayout.TERMINAL -> rowLayouts.facts.stamp(story.timestamp, System.currentTimeMillis())
+                        StoryRowLayout.DATELINE -> null
+                        else -> StoryUtils.formatShortDate(context, story.timestamp)
+                    },
+            ),
+            typography,
+            spacingStyle,
+            isRead = !ignoreReadStatus && story.read,
+            feedColor = UIUtils.decodeColourValue(story.extern_feedColor, Color.GRAY),
+            layout = rowLayout,
+            pieces = rowPieces,
+            theme = prefsRepo.getResolvedTheme(context),
+        )
     }
 
     // StoryViewAdapter.kt: the person's team (TeamState.kt) as the list's last batch read it, for the rows' "Read by"
@@ -2504,12 +3020,29 @@ class StoryViewAdapter(
             viewHolder.dismissStoryMenu()
             if (viewHolder.thumbLoader != null) viewHolder.thumbLoader?.cancel = true
             viewHolder.lastThumbView = null
+            viewHolder.lastThumbUrl = null
+            viewHolder.boundStoryHash = null
+            viewHolder.boundReadState = null
+            if (viewHolder is StoryTileViewHolder) {
+                viewHolder.cardView.imageView?.onImageFailed = null
+                viewHolder.cardView.lastImageFailedHash = null
+                viewHolder.cardView.readAlpha = 1f
+            } else if (viewHolder is StoryMagazineViewHolder) {
+                viewHolder.cardView.imageView?.onImageFailed = null
+                viewHolder.cardView.lastImageFailedHash = null
+                viewHolder.cardView.readAlpha = 1f
+            } else if (viewHolder is StoryRowViewHolder) {
+                viewHolder.rowViews.canvas.readAlpha = 1f
+            }
             viewHolder.readStateAnimator.cancel()
             viewHolder.cancelRowSwipe()
         }
         if (viewHolder is ClusterRowViewHolder) {
             viewHolder.previewLoader?.cancel = true
             viewHolder.readStateAnimator.cancel()
+            viewHolder.boundStoryHash = null
+            viewHolder.boundReadState = null
+            viewHolder.readAlpha = 1f
         }
         if (viewHolder is FooterViewHolder) {
             viewHolder.innerView.removeAllViews()
@@ -2521,14 +3054,25 @@ class StoryViewAdapter(
         item: DisplayItem.ClusterRow,
     ) {
         val clusterStory = item.clusterStory
-        if (vh.clusterStory?.storyHash != clusterStory.storyHash) vh.itemView.clearAnimation()
+        val isRead = !ignoreReadStatus && clusterStory.read
+        val targetAlpha = rowStyle.readOpacity(isRead)
+        val plan =
+            planFullBindReadTransition(
+                previousStoryHash = vh.boundStoryHash,
+                previousReadState = vh.boundReadState,
+                incomingStoryHash = clusterStory.storyHash,
+                incomingReadState = isRead,
+                currentAlpha = vh.readAlpha,
+                targetAlpha = targetAlpha,
+                animator = vh.readStateAnimator,
+            )
+        if (vh.boundStoryHash != clusterStory.storyHash) vh.itemView.clearAnimation()
         vh.clusterStory = clusterStory
         vh.readStateAnimator.cancel()
 
         val theme = prefsRepo.getResolvedTheme(context)
         val palette = StoryClusterThemeStyle.palette(theme)
-        val isComfortable = spacingStyle == SpacingStyle.COMFORTABLE
-        val isRead = clusterStory.read
+        val isComfortable = !spacingStyle.isCompactOrTighter
         val feed = feedUtils.getFeed(clusterStory.feedId)
         val rowHeight = UIUtils.dp2px(context, if (isComfortable) 42 else 36)
         val verticalInset = 0
@@ -2566,39 +3110,54 @@ class StoryViewAdapter(
         StoryClusterBadgeViewBinder.bind(vh.badge, context, clusterStory.clusterTier, palette, false)
 
         bindFeedIcon(feed, vh.feedIcon, 16)
-        bindClusterPreview(vh, clusterStory.thumbnailUrl ?: clusterThumbnailUrl(clusterStory.storyHash), isRead)
+        bindClusterPreview(vh, clusterStory.thumbnailUrl ?: clusterThumbnailUrl(clusterStory.storyHash))
 
-        vh.title.alpha = 1.0f
-        vh.date.alpha = 1.0f
-        bindClusterReadState(vh, clusterStory, animated = false)
+        bindClusterReadState(
+            vh = vh,
+            story = clusterStory,
+            animated = plan.animated,
+            fromAlpha = plan.fromAlpha,
+            durationMs = plan.durationMs,
+        )
     }
 
-    private fun bindClusterReadState(vh: ClusterRowViewHolder, story: Story.ClusterStory, animated: Boolean) {
+    private fun bindClusterReadState(
+        vh: ClusterRowViewHolder,
+        story: Story.ClusterStory,
+        animated: Boolean,
+        fromAlpha: Float = vh.readAlpha,
+        durationMs: Long = StoryReadStateAnimator.DURATION_MS,
+    ) {
         val palette = StoryClusterThemeStyle.palette(prefsRepo.getResolvedTheme(context))
-        val isRead = story.read
-        vh.readStateAnimator.update(
-            textColors = listOf(
-                vh.title to if (isRead) palette.readTitleColor else palette.titleColor,
-                vh.date to if (isRead) palette.readMetaColor else palette.metaColor,
-            ),
-            imageAlphas = listOf(
-                vh.sentiment to if (isRead) CLUSTER_READ_SENTIMENT_ALPHA_B255 else 255,
-                vh.feedIcon to if (isRead) CLUSTER_READ_FEED_ICON_ALPHA_B255 else 255,
-                vh.preview to if (isRead) CLUSTER_READ_PREVIEW_ALPHA_B255 else 255,
-            ),
-            viewAlphas = listOf(
-                vh.outerBar to if (isRead) CLUSTER_READ_BAR_ALPHA else 1f,
-                vh.innerBar to if (isRead) CLUSTER_READ_BAR_ALPHA else 1f,
-                vh.badge to if (isRead) 0.4f else 1f,
-            ),
+        val isRead = !ignoreReadStatus && story.read
+        vh.boundStoryHash = story.storyHash
+        vh.boundReadState = isRead
+        // StoryViewAdapter.kt renders cluster row elements at full unread contrast/opacity and
+        // fades the whole cluster card via vh.readAlpha using the unified five-step readOpacity scale.
+        vh.title.setTextColor(palette.titleColor)
+        vh.date.setTextColor(palette.metaColor)
+        vh.title.alpha = 1f
+        vh.date.alpha = 1f
+        vh.sentiment.imageAlpha = 255
+        vh.feedIcon.imageAlpha = 255
+        vh.preview.imageAlpha = 255
+        vh.outerBar.alpha = 1f
+        vh.innerBar.alpha = 1f
+        vh.badge.alpha = 1f
+        val targetAlpha = rowStyle.readOpacity(isRead)
+        vh.readStateAnimator.animateFloat(
+            from = fromAlpha,
+            to = targetAlpha,
             animated = animated,
-        )
+            durationMs = durationMs,
+        ) { alpha ->
+            vh.readAlpha = alpha
+        }
     }
 
     private fun bindClusterPreview(
         vh: ClusterRowViewHolder,
         thumbnailUrl: String?,
-        isRead: Boolean,
     ) {
         vh.previewLoader?.cancel = true
         if (thumbnailUrl.isNullOrBlank()) {
@@ -2611,7 +3170,7 @@ class StoryViewAdapter(
 
         updateClusterEndAnchors(vh.title, vh.badge, hasPreview = true, previewId = vh.preview.id, dateId = vh.date.id)
         vh.preview.visibility = View.VISIBLE
-        vh.preview.imageAlpha = if (isRead) CLUSTER_READ_PREVIEW_ALPHA_B255 else 255
+        vh.preview.imageAlpha = 255
         vh.preview.setImageDrawable(null)
         vh.previewLoader =
             thumbnailLoader.displayImage(
@@ -2717,6 +3276,7 @@ class StoryViewAdapter(
         val pending = latestSubmission
         invalidateStoryDiffs()
         rebuildDisplayItemsFromCurrentStories()
+        applyListGround()
         notifyDataSetChanged()
         pending?.let {
             submitStories(it.stories, it.loadId, it.grid, null, it.skipBackfill, it.onCommitted, it.pinnedStoryHashes)
@@ -2845,7 +3405,10 @@ class StoryViewAdapter(
         }
     }
 
-    private object ReadStatePayload
+    internal object ReadStatePayload
+
+    /** Rebinds only an Index row's numeral, when the stories before it have changed. */
+    internal object RowNumberPayload
 
     companion object {
         const val VIEW_TYPE_STORY_TILE: Int = 1
@@ -2853,10 +3416,11 @@ class StoryViewAdapter(
         const val VIEW_TYPE_FOOTER: Int = 3
         const val VIEW_TYPE_CLUSTER_ROW: Int = 4
         const val VIEW_TYPE_NEW_STORIES_ROW: Int = 6
-        const val VIEW_TYPE_TEAM_BANNER: Int = 7
-        const val VIEW_TYPE_RELEVANCE_HEADER: Int = 8
-        const val VIEW_TYPE_RELEVANCE_END: Int = 9
-        const val VIEW_TYPE_RELEVANCE_INTRO: Int = 10
+        const val VIEW_TYPE_STORY_MAGAZINE: Int = 7
+        const val VIEW_TYPE_TEAM_BANNER: Int = 8
+        const val VIEW_TYPE_RELEVANCE_HEADER: Int = 9
+        const val VIEW_TYPE_RELEVANCE_END: Int = 10
+        const val VIEW_TYPE_RELEVANCE_INTRO: Int = 11
         private const val TEAM_PILL_READ_ALPHA = 0.75f
 
         /**
@@ -2929,12 +3493,25 @@ class StoryViewAdapter(
         }
 
         private const val DEFAULT_TEXT_SIZE_STORY_SNIP = 13f
-
-        private const val READ_STORY_ALPHA = 0.35f
-        private const val READ_STORY_ALPHA_B255 = (255f * READ_STORY_ALPHA).toInt()
-        private const val CLUSTER_READ_BAR_ALPHA = 0.15f
-        private const val CLUSTER_READ_PREVIEW_ALPHA_B255 = (255f * 0.55f).toInt()
-        private const val CLUSTER_READ_SENTIMENT_ALPHA_B255 = (255f * 0.15f).toInt()
-        private const val CLUSTER_READ_FEED_ICON_ALPHA_B255 = (255f * 0.4f).toInt()
     }
+}
+
+// StoryViewAdapter.kt collects distinct uncached feed IDs only for mixed-feed Terminal row lists.
+internal fun uncachedTerminalFeedIds(
+    listStyle: StoryListStyle,
+    singleFeed: Boolean,
+    layout: StoryRowLayout,
+    stories: List<Story>,
+    cachedFeedIds: Set<String>,
+): Set<String> {
+    if (listStyle != StoryListStyle.LIST || singleFeed || layout != StoryRowLayout.TERMINAL) return emptySet()
+    val missing = LinkedHashSet<String>()
+    for (story in stories) {
+        if (story.isBriefingSummary) continue
+        val feedId = story.feedId
+        if (!feedId.isNullOrEmpty() && feedId !in cachedFeedIds) {
+            missing.add(feedId)
+        }
+    }
+    return missing
 }

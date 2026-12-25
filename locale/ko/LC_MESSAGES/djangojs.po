@@ -1630,6 +1630,11 @@ msgid_plural "%(count)s min"
 msgstr[0] "%(count)s분"
 
 #, python-format
+msgid "%(count)s min read"
+msgid_plural "%(count)s min read"
+msgstr[0] "%(count)s분 읽기"
+
+#, python-format
 msgid "%(count)s minute"
 msgid_plural "%(count)s minutes"
 msgstr[0] "%(count)s분"
@@ -1828,6 +1833,11 @@ msgstr[0] "%(count)s건의 요청"
 msgid "%(count)s save or share"
 msgid_plural "%(count)s saves and shares"
 msgstr[0] "%(count)s회 저장 또는 공유"
+
+#, python-format
+msgid "%(count)s saved"
+msgid_plural "%(count)s saved"
+msgstr[0] "%(count)s개 저장됨"
 
 #, python-format
 msgid "%(count)s schedule"
@@ -2143,6 +2153,11 @@ msgstr[0] "%(count)s명의 팀원이 알림을 받지 않게 됩니다. 각자�
 msgid "%(count)s teammate won't get some team notifications"
 msgid_plural "%(count)s teammates won't get some team notifications"
 msgstr[0] "%(count)s명의 팀원은 일부 팀 알림을 받지 못합니다"
+
+#, python-format
+msgid "%(count)s unread"
+msgid_plural "%(count)s unread"
+msgstr[0] "%(count)s개 읽지 않음"
 
 #, python-format
 msgid "%(count)s unread in a collapsed group"
@@ -3506,6 +3521,12 @@ msgstr "1년"
 msgid "1 year (365 days)"
 msgstr "1년(365일)"
 
+msgid "1-2-2 cinema"
+msgstr "1-2-2 시네마"
+
+msgid "1-2-2 wash"
+msgstr "1-2-2 워시"
+
 msgid "10 hours"
 msgstr "10시간"
 
@@ -3530,11 +3551,17 @@ msgstr "14일"
 msgid "15 min"
 msgstr "15분"
 
+msgid "16:10 floating"
+msgstr "16:10 플로팅"
+
 msgid "180 days"
 msgstr "180일"
 
 msgid "2 years (730 days)"
 msgstr "2년(730일)"
+
+msgid "2-column tiles"
+msgstr "2열 타일"
 
 msgid "2-key sequence"
 msgstr "2키 조합"
@@ -3554,6 +3581,12 @@ msgstr "2단계 인증 필요"
 msgid "2x daily"
 msgstr "하루 2회"
 
+msgid "2×2 grid"
+msgstr "2×2 그리드"
+
+msgid "3-column mini"
+msgstr "3열 미니"
+
 msgid "30 days"
 msgstr "30일"
 
@@ -3566,6 +3599,9 @@ msgstr "하루 3회"
 msgid "4 hours"
 msgstr "4시간"
 
+msgid "4-cell spec bar"
+msgstr "4칸 사양 막대"
+
 msgid "48 hours"
 msgstr "48시간"
 
@@ -3574,6 +3610,9 @@ msgstr "5분"
 
 msgid "5 years"
 msgstr "5년"
+
+msgid "50/50 zigzag"
+msgstr "50/50 지그재그"
 
 msgid "5× faster feed updates"
 msgstr "피드 업데이트 5배 빠르게"
@@ -4001,6 +4040,9 @@ msgctxt "voice filter"
 msgid "Accent"
 msgstr "억양"
 
+msgid "Accent border"
+msgstr "강조 테두리"
+
 msgid "Accent color"
 msgstr "강조 색상"
 
@@ -4411,6 +4453,9 @@ msgctxt "voice filter"
 msgid "Age"
 msgstr "나이"
 
+msgid "Airy"
+msgstr "여유로운"
+
 msgid "Alert"
 msgstr "알림"
 
@@ -4454,6 +4499,18 @@ msgstr "모두 완료 "
 msgid "All Folders & Sites"
 msgstr "모든 폴더 및 사이트"
 
+#, python-format
+msgid "All Grid views (%(style)s)"
+msgstr "모든 그리드 보기 (%(style)s)"
+
+#, python-format
+msgid "All List views (%(style)s)"
+msgstr "모든 목록 보기 (%(style)s)"
+
+#, python-format
+msgid "All Magazine views (%(style)s)"
+msgstr "모든 매거진 보기 (%(style)s)"
+
 msgid "All Notifications"
 msgstr "모든 알림"
 
@@ -4463,8 +4520,16 @@ msgstr "공유된 모든 스토리"
 msgid "All Site Stories"
 msgstr "모든 사이트 스토리"
 
+#, python-format
+msgid "All Split views (%(style)s)"
+msgstr "모든 분할 보기 (%(style)s)"
+
 msgid "All Stories"
 msgstr "모든 스토리"
+
+#, python-format
+msgid "All Stories (%(style)s)"
+msgstr "모든 스토리 (%(style)s)"
 
 msgid "All categories"
 msgstr "모든 카테고리"
@@ -4478,8 +4543,15 @@ msgstr "완료!"
 msgid "All external surfaces are currently off. Configure a public page, RSS/JSON feed, or intranet widget."
 msgstr "현재 모든 외부 공개 기능이 꺼져 있습니다. 공개 페이지, RSS/JSON 피드 또는 인트라넷 위젯을 설정하세요."
 
+#, python-format
+msgid "All feeds (%(layout)s)"
+msgstr "모든 피드 (%(layout)s)"
+
 msgid "All feeds fetched every 5-15 minutes"
 msgstr "모든 피드를 5~15분마다 가져옵니다"
+
+msgid "All full-color"
+msgstr "모두 풀 컬러"
 
 msgid "All history (up to 10 years)"
 msgstr "전체 기록(최대 10년)"
@@ -4496,6 +4568,9 @@ msgstr "모든 이동"
 #, python-format
 msgid "All patterns are case-insensitive by default. Use %(code)s for word boundaries to avoid partial matches."
 msgstr "기본적으로 모든 패턴은 대소문자를 구분하지 않습니다. 부분 일치를 피하려면 단어 경계에 %(code)s을(를) 사용하세요."
+
+msgid "All read"
+msgstr "모두 읽음"
 
 msgid "All sites"
 msgstr "모든 사이트"
@@ -4522,6 +4597,10 @@ msgid ""
 "All users see clustered stories on popular feeds. Premium Archive unlocks full control: toggles, display "
 "styles, and auto mark-as-read."
 msgstr "모든 사용자는 인기 피드에서 그룹화된 스토리를 볼 수 있습니다. 프리미엄 아카이브에서는 설정 전환, 표시 스타일, 읽음 자동 표시 등 모든 기능을 제어할 수 있습니다."
+
+#, python-format
+msgid "All views (%(style)s)"
+msgstr "모든 보기 (%(style)s)"
 
 msgid "All visible team folders"
 msgstr "표시 가능한 모든 팀 폴더"
@@ -4617,6 +4696,9 @@ msgstr[0] "%(value_1)s개 사이트에서도 게시"
 
 msgid "Also works with Edge"
 msgstr "Edge에서도 작동합니다"
+
+msgid "Alternating"
+msgstr "교차"
 
 msgid "Always show Train/Save/Share buttons below stories"
 msgstr "스토리 아래에 학습/저장/공유 버튼 항상 표시"
@@ -5051,6 +5133,9 @@ msgstr "회원님에게 할당됨"
 msgid "Assigned to yourself."
 msgstr "본인에게 할당했습니다."
 
+msgid "Asymmetric 60/40"
+msgstr "비대칭 60/40"
+
 #, python-format
 msgid "At a maximum size of %(count)s person, the team costs at most %(amount)s a month."
 msgid_plural "At a maximum size of %(count)s people, the team costs at most %(amount)s a month."
@@ -5060,6 +5145,9 @@ msgstr[0] "최대 인원 %(count)s명일 때 팀 비용은 월 %(amount)s을 넘
 msgid "At its maximum size of %(count)s person, the team costs at most %(amount)s a month."
 msgid_plural "At its maximum size of %(count)s people, the team costs at most %(amount)s a month."
 msgstr[0] "팀원 수가 최대 %(count)s명일 때, 팀 비용은 월 최대 %(amount)s입니다."
+
+msgid "At rest"
+msgstr "기본 상태"
 
 #, python-format
 msgid "At this pace you'll use about %(count)s credit this month."
@@ -5263,6 +5351,9 @@ msgstr "배경색"
 msgid "Backup your sites"
 msgstr "사이트 백업"
 
+msgid "Bare digits"
+msgstr "숫자만"
+
 msgid "Base32 secret key"
 msgstr "Base32 비밀 키"
 
@@ -5288,6 +5379,9 @@ msgstr "동작"
 
 msgid "Below the story"
 msgstr "스토리 아래"
+
+msgid "Bento Tile"
+msgstr "벤토 타일"
 
 msgid "Beside the story"
 msgstr "스토리 옆"
@@ -5326,6 +5420,12 @@ msgstr "Esc 키 지정"
 
 msgid "Bio"
 msgstr "소개"
+
+msgid "Black ink badge"
+msgstr "검은 잉크 배지"
+
+msgid "Block"
+msgstr "블록"
 
 #, python-format
 msgid "Block %(value_1)s?"
@@ -5385,11 +5485,20 @@ msgstr "보드"
 msgid "Board look"
 msgstr "보드 모양"
 
+msgid "Bold"
+msgstr "굵게"
+
+msgid "Bold top bar"
+msgstr "강조된 상단 바"
+
 msgid "Book reviews of new science fiction and fantasy"
 msgstr "새로운 SF와 판타지 도서 리뷰"
 
 msgid "Bookmarklet"
 msgstr "북마클릿"
+
+msgid "Borderless"
+msgstr "테두리 없음"
 
 msgid "Bot token"
 msgstr "봇 토큰"
@@ -5399,6 +5508,15 @@ msgstr "둘 다"
 
 msgid "Bottom"
 msgstr "하단"
+
+msgid "Bottom bar"
+msgstr "하단 바"
+
+msgid "Bottom masthead"
+msgstr "하단 마스트헤드"
+
+msgid "Bracket [14]"
+msgstr "대괄호 [14]"
 
 msgid "Brazil CNPJ"
 msgstr "브라질 CNPJ"
@@ -5445,6 +5563,9 @@ msgstr "다시 표시"
 
 msgid "Bring your own AI key (BYOK)"
 msgstr "자체 AI 키 사용(BYOK)"
+
+msgid "Broadsheet"
+msgstr "신문형"
 
 msgid "Broken feed"
 msgstr "피드 오류"
@@ -5556,6 +5677,9 @@ msgstr "폴더별"
 msgid "By person"
 msgstr "사람별"
 
+msgid "Byline"
+msgstr "작성자 정보"
+
 msgid "Bypasses quiet hours"
 msgstr "방해 금지 시간을 건너뜁니다"
 
@@ -5601,6 +5725,9 @@ msgstr "다음 시간 이후 폴더 알림"
 
 msgid "Calling out"
 msgstr "지적하기"
+
+msgid "Calm serif"
+msgstr "차분한 세리프체"
 
 msgid "Can I search saved stories?"
 msgstr "저장한 스토리를 검색할 수 있나요?"
@@ -5668,11 +5795,23 @@ msgstr "요청 취소됨"
 msgid "Cancelling..."
 msgstr "취소 중..."
 
+msgid "Caps"
+msgstr "대문자"
+
+msgid "Card"
+msgstr "카드"
+
 msgid "Card (automatic)"
 msgstr "카드(자동)"
 
+msgid "Card hero"
+msgstr "카드 대표 이미지"
+
 msgid "Card, through Stripe"
 msgstr "카드(Stripe 결제)"
+
+msgid "Cards"
+msgstr "카드"
 
 msgid "Categories"
 msgstr "카테고리"
@@ -5703,6 +5842,15 @@ msgstr "카테고리: %(value_1)s"
 
 msgid "Caught up"
 msgstr "모두 확인했습니다"
+
+msgid "Center"
+msgstr "가운데"
+
+msgid "Centered essay"
+msgstr "가운데 정렬된 에세이"
+
+msgid "Centered italic"
+msgstr "가운데 정렬 및 기울임꼴"
 
 msgid "Change"
 msgstr "변경"
@@ -5884,6 +6032,9 @@ msgstr "상태 확인"
 
 msgid "Chinese"
 msgstr "중국어"
+
+msgid "Chip"
+msgstr "칩"
 
 #, python-format
 msgid "Choose %(count)s site"
@@ -6107,6 +6258,12 @@ msgid ""
 "preferences (,)."
 msgstr "기본 설정이 적용된 클래식 NewsBlur 키: 보기(1–4), 폴더([ / ]), 텍스트 보기(w), 테마(d), 환경설정(,)"
 
+msgid "Classic strip"
+msgstr "클래식 스트립"
+
+msgid "Classic upright"
+msgstr "클래식 세로형"
+
 msgid "Classifier filter scope"
 msgstr "분류 필터 적용 범위"
 
@@ -6125,6 +6282,18 @@ msgstr "Claude (Anthropic), GPT (OpenAI), Gemini (Google), Grok (SpaceXSI) 중�
 
 msgid "Claude MCP agent or Zapier bot"
 msgstr "Claude MCP 에이전트 또는 Zapier 봇"
+
+msgid "Clean card"
+msgstr "깔끔한 카드"
+
+msgid "Clean hairline"
+msgstr "깔끔한 가는 선"
+
+msgid "Clean mono"
+msgstr "깔끔한 모노"
+
+msgid "Clean sheet"
+msgstr "빈 시트"
 
 msgid "Cleanup and rearrange feeds"
 msgstr "피드 정리 및 재배치"
@@ -6210,6 +6379,9 @@ msgstr "묶인 스토리의 소스 카드를 클릭하면 해당 버전으로 �
 
 msgid "Click any source to read that version instead, or mark all duplicates as read at once"
 msgstr "원하는 출처를 클릭해 해당 버전을 읽거나, 중복 항목을 한꺼번에 읽음으로 표시하세요."
+
+msgid "Click the magnifying glass above your stories, or press /, to search their titles, text, authors and tags."
+msgstr "스토리 위의 돋보기 아이콘을 클릭하거나 /를 눌러 제목, 본문, 작성자 및 태그를 검색하세요."
 
 msgid "Click to block"
 msgstr "클릭하여 차단"
@@ -6316,6 +6488,18 @@ msgstr "접힌 폴더"
 msgid "Color"
 msgstr "색상"
 
+msgid "Color Header"
+msgstr "색상 헤더"
+
+msgid "Color Pull-Card"
+msgstr "컬러 풀카드"
+
+msgid "Color dots"
+msgstr "색상 점"
+
+msgid "Column"
+msgstr "열"
+
 msgid "Columns"
 msgstr "열"
 
@@ -6359,6 +6543,15 @@ msgstr "이 팀 보상하기"
 msgid "Compact"
 msgstr "간결하게"
 
+msgid "Compact 2-up"
+msgstr "컴팩트 2열"
+
+msgid "Compact ledger"
+msgstr "간결한 원장"
+
+msgid "Compact media"
+msgstr "간결한 미디어"
+
 msgid "Compact spacing: more dense"
 msgstr "간격 좁게: 더 촘촘하게"
 
@@ -6386,6 +6579,9 @@ msgstr "완전한 데이터 소유권"
 
 msgid "Compliance & audit suite is part of Premium Team Enterprise"
 msgstr "규정 준수 및 감사 제품군은 프리미엄 팀 엔터프라이즈에 포함됩니다"
+
+msgid "Concentric card"
+msgstr "동심원 카드"
 
 msgid "Concise bullet points highlighting key takeaways from each story"
 msgstr "각 스토리의 핵심 내용을 간결한 글머리표로 정리"
@@ -6454,6 +6650,11 @@ msgstr ""
 
 msgid "Connect Teams channel"
 msgstr "Teams 채널 연결"
+
+msgid ""
+"Connect an AI agent to your account through NewsBlur's hosted MCP server. The command to add it and what "
+"your agent can do are listed here."
+msgstr "NewsBlur의 호스팅 MCP 서버를 통해 AI 에이전트를 계정에 연결하세요. 에이전트 추가 명령과 에이전트가 수행할 수 있는 작업이 여기에 나와 있습니다."
 
 msgid "Connect channel"
 msgstr "채널 연결"
@@ -6526,6 +6727,9 @@ msgstr "콘텐츠"
 
 msgid "Content Classifier"
 msgstr "콘텐츠 분류기"
+
+msgid "Continue setting up"
+msgstr "설정 계속하기"
 
 msgid "Continue to payment"
 msgstr "결제 계속하기"
@@ -6624,6 +6828,12 @@ msgstr "webcal:// 복사"
 msgid "Copy your client secret now. You will only see it once."
 msgstr "클라이언트 시크릿을 지금 복사하세요. 이 값은 한 번만 볼 수 있습니다."
 
+msgid "Corner left"
+msgstr "왼쪽 모서리"
+
+msgid "Corner right"
+msgstr "오른쪽 모서리"
+
 msgid "Cost"
 msgstr "비용"
 
@@ -6707,6 +6917,15 @@ msgstr "지난 30일간의 스토리를 계산하는 중..."
 
 msgid "Counting..."
 msgstr "계산 중..."
+
+msgid "Counts"
+msgstr "개수"
+
+msgid "Cover"
+msgstr "표지"
+
+msgid "Cover Story"
+msgstr "대표 스토리"
 
 msgid "Coverage"
 msgstr "범위"
@@ -6843,7 +7062,7 @@ msgid "Cursors"
 msgstr "커서"
 
 msgid "Custom"
-msgstr "맞춤 설정"
+msgstr "맞춤"
 
 msgctxt "listen delivery"
 msgid "Custom"
@@ -6894,6 +7113,9 @@ msgstr "맞춤 일정"
 msgid "Custom sender name"
 msgstr "사용자 지정 발신자 이름"
 
+msgid "Customize"
+msgstr "맞춤 설정"
+
 msgid "Customize auto-read by site or folder"
 msgstr "사이트 또는 폴더별 자동 읽기 설정"
 
@@ -6933,6 +7155,11 @@ msgstr "데일리 AI 팀 브리핑"
 msgid "Daily Briefing"
 msgstr "데일리 브리핑"
 
+msgid ""
+"Daily Briefing picks the stories that matter to you from your sites and writes a summary in sections you "
+"choose. Click Generate Briefing for your first one."
+msgstr "데일리 브리핑은 사이트에서 관심을 가질 만한 스토리를 골라 선택한 섹션별로 요약합니다. 첫 브리핑을 만들려면 브리핑 생성 을 클릭하세요."
+
 msgid "Daily Briefing with story summaries"
 msgstr "스토리 요약이 포함된 데일리 브리핑"
 
@@ -6963,11 +7190,32 @@ msgstr "어둡게"
 msgid "Dark appearance"
 msgstr "어두운 화면"
 
+msgid "Dark gallery"
+msgstr "다크 갤러리"
+
 msgid "Dark mode and reading customization"
 msgstr "다크 모드 및 읽기 설정"
 
+msgid "Dark scrim"
+msgstr "어두운 스크림"
+
+msgid "Dark tint"
+msgstr "어두운 색조"
+
 msgid "Dashboard"
 msgstr "대시보드"
+
+msgid "Dashed log"
+msgstr "점선 로그"
+
+msgid "Dashed rail"
+msgstr "점선 레일"
+
+msgid "Dashed rule"
+msgstr "파선"
+
+msgid "Dashed wire"
+msgstr "점선 와이어"
 
 msgid "Data retention and full export"
 msgstr "데이터 보존 및 전체 내보내기"
@@ -6997,6 +7245,9 @@ msgstr "날짜 재정의"
 #, python-format
 msgid "Date: %(value_1)s → %(value_2)s"
 msgstr "날짜: %(value_1)s → %(value_2)s"
+
+msgid "Dateline"
+msgstr "날짜"
 
 msgid "Day of week"
 msgstr "요일"
@@ -7048,6 +7299,9 @@ msgstr "기본 레이아웃"
 
 msgid "Default story order"
 msgstr "기본 스토리 순서"
+
+msgid "Default style (tap to revert)"
+msgstr "기본 스타일 (탭하여 되돌리기)"
 
 msgid "Default team newsletter address"
 msgstr "기본 팀 뉴스레터 주소"
@@ -7170,6 +7424,9 @@ msgstr "전송 로그"
 msgid "Delivery log for %(name)s"
 msgstr "%(name)s의 전송 기록"
 
+msgid "Density"
+msgstr "밀도"
+
 msgid "Department, vendor number, or special invoice instructions"
 msgstr "부서, 공급업체 번호 또는 청구서 관련 특별 지침"
 
@@ -7224,6 +7481,9 @@ msgstr "%(date)s에서 작동하지 않았습니다."
 msgid "Didn't work on %(date)s: %(message)s"
 msgstr "%(date)s에서 작동하지 않았습니다: %(message)s"
 
+msgid "Digest Stack"
+msgstr "다이제스트 스택"
+
 msgid "Digest email preview"
 msgstr "다이제스트 이메일 미리보기"
 
@@ -7247,6 +7507,9 @@ msgstr "요약"
 
 msgid "Digests & reports"
 msgstr "요약 및 보고서"
+
+msgid "Dim"
+msgstr "어둡게"
 
 msgid "Disable"
 msgstr "사용 안 함"
@@ -7292,6 +7555,9 @@ msgstr "Discord 웹훅 URL"
 
 msgid "Discover"
 msgstr "탐색"
+
+msgid "Discover & Describe"
+msgstr "찾기 및 설명하기"
 
 msgid "Discover Channels"
 msgstr "채널 탐색"
@@ -7422,6 +7688,21 @@ msgstr "%(name)s님이 완료했습니다"
 msgid "Done!"
 msgstr "완료!"
 
+msgid "Dossier"
+msgstr "자료철"
+
+msgid "Dossier cards"
+msgstr "도시에 카드"
+
+msgid "Dots"
+msgstr "점"
+
+msgid "Dotted guides"
+msgstr "점선 안내선"
+
+msgid "Double rule"
+msgstr "이중 선"
+
 msgid "Double-clicking a site"
 msgstr "사이트를 두 번 클릭"
 
@@ -7512,6 +7793,9 @@ msgstr "마감일 %(date)s"
 
 msgid "Due date"
 msgstr "마감일"
+
+msgid "Duplex"
+msgstr "양면"
 
 msgid "Duplicate story collapsing"
 msgstr "중복 스토리 접기"
@@ -7617,6 +7901,12 @@ msgid ""
 "what they pick — no cap."
 msgstr "가입하고 구독하는 사람마다 구독 기간을 무료로 추가로 받으세요. 추가 기간은 선택한 구독에 따라 달라지며 한도는 없습니다."
 
+msgid "Edge emblem"
+msgstr "가장자리 엠블럼"
+
+msgid "Edge spine"
+msgstr "가장자리 선"
+
 msgid "Edit"
 msgstr "수정"
 
@@ -7666,6 +7956,12 @@ msgstr "서술형"
 
 msgid "Editorial / General"
 msgstr "편집 / 일반"
+
+msgid "Editorial Index"
+msgstr "편집자 색인"
+
+msgid "Editorial stories open on their own screen"
+msgstr "편집 스토리는 별도 화면에서 열립니다"
 
 msgid "Education"
 msgstr "교육"
@@ -7845,6 +8141,13 @@ msgstr "대규모 시스템이 어떻게 실패하는지 다루는 엔지니어�
 
 msgid "English"
 msgstr "영어"
+
+msgid "Enlarge screenshot"
+msgstr "스크린샷 확대"
+
+#, python-format
+msgid "Enlarge screenshot: %(heading)s"
+msgstr "스크린샷 확대: %(heading)s"
 
 msgid "Enrolled"
 msgstr "등록됨"
@@ -8051,6 +8354,9 @@ msgstr "에스컬레이션은 스토리가 도착하는 대로 전송될 때만 
 
 msgid "Estimated invoice total"
 msgstr "예상 청구 총액"
+
+msgid "Even 2-up"
+msgstr "2단 보기"
 
 msgid "Even geekier"
 msgstr "더 전문적인 설정"
@@ -8407,6 +8713,12 @@ msgstr "얼굴"
 msgid "Fact check this story"
 msgstr "이 스토리 팩트체크하기"
 
+msgid "Fade caught-up"
+msgstr "읽은 스토리 흐리게 표시"
+
+msgid "Faded"
+msgstr "흐리게"
+
 msgid "Failed"
 msgstr "실패"
 
@@ -8639,8 +8951,20 @@ msgstr "파일"
 msgid "Fill in %(section)s:"
 msgstr "다음을 입력하세요: %(section)s"
 
+msgid "Filled"
+msgstr "채움"
+
 msgid "Filled Icons"
 msgstr "채워진 아이콘"
+
+msgid "Filled dots"
+msgstr "채워진 점"
+
+msgid "Filled leaf"
+msgstr "채워진 잎사귀"
+
+msgid "Filled pills + ★"
+msgstr "채워진 알약형 + ★"
 
 msgid "Film photography with notes on cameras and film stocks"
 msgstr "카메라와 필름 종류에 관한 메모가 담긴 필름 사진"
@@ -8808,14 +9132,29 @@ msgstr "%(name)s님이 표시함"
 msgid "Flat"
 msgstr "평면"
 
+msgid "Flat Band + date"
+msgstr "단색 밴드 + 날짜"
+
+msgid "Flat cards"
+msgstr "평면 카드"
+
+msgid "Flat outlined"
+msgstr "평면 윤곽선"
+
 msgid "Flip story sort order between newest first and oldest first"
 msgstr "스토리 정렬 순서를 최신순과 오래된순으로 전환"
+
+msgid "Flipboard Mosaic"
+msgstr "Flipboard 모자이크"
 
 msgid "Flowing narrative that connects stories into a readable digest"
 msgstr "스토리를 읽기 쉬운 요약으로 엮어 주는 자연스러운 서술"
 
 msgid "Focus"
 msgstr "집중"
+
+msgid "Focus Stories"
+msgstr "집중 스토리"
 
 msgid "Focus only"
 msgstr "집중만"
@@ -8843,7 +9182,7 @@ msgstr "폴더 RSS 피드 주소"
 
 #, python-format
 msgid "Folder RSS feeds require %(link_start)sPremium Archive%(link_end)s."
-msgstr "폴더 RSS 피드에는 %(link_start)sPremium Archive%(link_end)s이 필요합니다."
+msgstr "폴더 RSS 피드를 사용하려면 %(link_start)s프리미엄 아카이브%(link_end)s가 필요합니다."
 
 msgid "Folder Settings"
 msgstr "폴더 설정"
@@ -8853,6 +9192,9 @@ msgstr "폴더를 삭제했습니다."
 
 msgid "Folder for approved site"
 msgstr "승인된 사이트의 폴더"
+
+msgid "Folder icons"
+msgstr "폴더 아이콘"
 
 msgid "Folder made"
 msgstr "폴더를 만들었습니다"
@@ -8904,6 +9246,9 @@ msgstr "폴더, 피드 및 스토리 제목"
 #, python-format
 msgid "Folders: %(folders)s"
 msgstr "폴더: %(folders)s"
+
+msgid "Folio"
+msgstr "폴리오"
 
 msgid "Follow"
 msgstr "팔로우"
@@ -8967,6 +9312,9 @@ msgstr "팔로우 중..."
 
 msgid "Follows you"
 msgstr "나를 팔로우합니다"
+
+msgid "Font"
+msgstr "글꼴"
 
 msgid "Food"
 msgstr "음식"
@@ -9076,6 +9424,9 @@ msgstr "계정 대화상자에 있습니다"
 
 msgid "Found on the web by this search. NewsBlur adds it when you try or subscribe."
 msgstr "이 검색으로 웹에서 찾았습니다. 시도하거나 구독하면 NewsBlur에서 추가합니다."
+
+msgid "Framed"
+msgstr "프레임 포함"
 
 msgid "Free"
 msgstr "무료"
@@ -9202,6 +9553,12 @@ msgstr "결제일부터 팀은 회원님의 것이며, 월 %(base)s에 해당 �
 msgid "From your team"
 msgstr "팀에서"
 
+msgid "Front Page photo"
+msgstr "첫 페이지 사진"
+
+msgid "Front page 2/3+1/3"
+msgstr "첫 화면 2/3+1/3"
+
 msgid "Full"
 msgstr "전체"
 
@@ -9215,6 +9572,12 @@ msgstr "전액 환불"
 msgid "Full articles extracted from the original site"
 msgstr "원본 사이트에서 가져온 전체 기사"
 
+msgid "Full bar"
+msgstr "전체 막대"
+
+msgid "Full edge bar"
+msgstr "가장자리 전체 막대"
+
 msgid "Full layout"
 msgstr "전체 레이아웃"
 
@@ -9224,14 +9587,20 @@ msgstr "전체 문단"
 msgid "Full screen"
 msgstr "전체 화면"
 
+msgid "Full screenshot preview"
+msgstr "전체 화면 미리보기"
+
 msgid "Full team export (.zip)"
 msgstr "팀 전체 내보내기 (.zip)"
 
-msgid "Full width"
-msgstr "전체 너비"
-
 msgid "Full-Text Search"
 msgstr "전체 텍스트 검색"
+
+msgid "Full-bleed hero"
+msgstr "화면 전체를 채우는 히어로"
+
+msgid "Full-bleed photo"
+msgstr "화면을 가득 채우는 사진"
 
 msgid "Full-screen list"
 msgstr "전체 화면 목록"
@@ -9245,8 +9614,17 @@ msgstr "전체 텍스트 검색은 프리미엄 이상에서 이용할 수 있�
 msgid "Full-text training on the Archive plan"
 msgstr "아카이브 요금제의 전체 텍스트 학습"
 
+msgid "Full-width hero"
+msgstr "전체 너비 히어로"
+
 msgid "Fullscreen"
 msgstr "전체 화면"
+
+msgid "Gallery Mat"
+msgstr "갤러리 매트"
+
+msgid "Gallery paper"
+msgstr "갤러리 용지"
 
 msgid "Games"
 msgstr "게임"
@@ -9260,6 +9638,9 @@ msgstr "일정 공백 발생. 배정된 팀원으로 대체합니다"
 #, python-format
 msgid "Gap: %(range)s"
 msgstr "간격: %(range)s"
+
+msgid "Gazette"
+msgstr "관보"
 
 msgctxt "voice filter"
 msgid "Gender"
@@ -9318,6 +9699,11 @@ msgid "Get a proposed set of folders for your %(count)s site, then approve or re
 msgid_plural "Get a proposed set of folders for your %(count)s sites, then approve or reject each change."
 msgstr[0] "%(count)s개 사이트에 사용할 폴더 구성을 제안받고, 각 변경 사항을 승인하거나 거부하세요."
 
+msgid ""
+"Get a proposed set of folders for your sites, then approve or reject each change. Nothing changes until you"
+" press Apply."
+msgstr "사이트에 사용할 폴더 구성을 제안받은 다음 각 변경 사항을 승인하거나 거부하세요. 적용을 누르기 전까지는 아무것도 변경되지 않습니다."
+
 msgid "Get a summary of your top stories, delivered on your schedule."
 msgstr "중요 스토리를 요약해 원하는 일정에 받아보세요."
 
@@ -9360,6 +9746,9 @@ msgstr "\"%(category)s\"에 대한 AI 제안 가져오는 중..."
 
 msgid "Getting AI suggestions..."
 msgstr "AI 제안을 가져오는 중..."
+
+msgid "Ghost"
+msgstr "고스트"
 
 msgid "Gift"
 msgstr "선물"
@@ -9498,7 +9887,7 @@ msgid "Google offers a metadata file, not an address. Download it and choose it 
 msgstr "Google은 주소가 아니라 메타데이터 파일을 제공합니다. 이 파일을 다운로드한 다음 여기에서 “메타데이터 파일” 아래에 선택하세요."
 
 msgid "Got it"
-msgstr "확인했습니다"
+msgstr "확인"
 
 #, python-format
 msgid "Got it %(when)s"
@@ -9529,6 +9918,9 @@ msgstr "추가된 내용은 녹색, 삭제된 내용은 빨간색으로 표시�
 
 msgid "Grid"
 msgstr "그리드"
+
+msgid "Grid Styles"
+msgstr "그리드 스타일"
 
 msgid "Grid View"
 msgstr "그리드 보기"
@@ -9581,6 +9973,15 @@ msgstr "HTTP %(status)s"
 msgid "HTTPS endpoint URL"
 msgstr "HTTPS 엔드포인트 URL"
 
+msgid "Hairline guides"
+msgstr "가는 선 가이드"
+
+msgid "Hairline quote"
+msgstr "가는 인용부호"
+
+msgid "Hairline rule"
+msgstr "가는 구분선"
+
 msgid "Hand it on"
 msgstr "다른 사람에게 넘기기"
 
@@ -9615,6 +10016,9 @@ msgstr "하버 미디어 LLC"
 
 msgid "Has it now"
 msgstr "이제 가지고 있나요"
+
+msgid "Header pad"
+msgstr "헤더 여백"
 
 msgid "Headlines"
 msgstr "헤드라인"
@@ -9738,9 +10142,21 @@ msgstr "%(name)s님이 강조 표시했습니다"
 msgid "Highlighter"
 msgstr "하이라이터"
 
+msgid "Highlights"
+msgstr "하이라이트"
+
+msgid "Highlights RSS Feed"
+msgstr "하이라이트 RSS 피드"
+
+msgid "Highlights Settings"
+msgstr "하이라이트 설정"
+
 #, python-format
 msgid "Highlights by %(names)s. Point at one to see whose it is."
 msgstr "%(names)s님의 주요 스토리입니다. 하나를 가리키면 누구의 스토리인지 확인할 수 있습니다."
+
+msgid "Highlights settings"
+msgstr "하이라이트 설정"
 
 msgid "Highly relevant"
 msgstr "관련성 높음"
@@ -9752,6 +10168,9 @@ msgid ""
 "Hold non-critical team alerts during these hours and send a summary when they end. Unread escalations still"
 " come through."
 msgstr "이 시간 동안 중요하지 않은 팀 알림을 보류하고 종료 시 요약을 보내세요. 읽지 않은 항목의 긴급 알림은 계속 전달됩니다."
+
+msgid "Hollow rings"
+msgstr "속이 빈 링"
 
 msgid "Home"
 msgstr "홈"
@@ -9824,6 +10243,9 @@ msgstr "%(provider)s에서 설정하는 방법"
 
 msgid "HubSpot"
 msgstr "HubSpot"
+
+msgid "Hue wash"
+msgstr "색조 워시"
 
 msgid "I'm Following"
 msgstr "팔로잉"
@@ -9935,6 +10357,9 @@ msgstr "즉시"
 
 msgid "Immediately re-fetch the active site from its server"
 msgstr "활성 사이트를 서버에서 즉시 다시 가져오기"
+
+msgid "Import & Export"
+msgstr "가져오기 및 내보내기"
 
 msgid "Import / Export"
 msgstr "가져오기 / 내보내기"
@@ -10059,6 +10484,9 @@ msgstr "두 폴더에 있음"
 msgid "Inactive"
 msgstr "비활성"
 
+msgid "Inbox"
+msgstr "받은 편지함"
+
 msgid "Include AI executive summary"
 msgstr "AI 요약 포함"
 
@@ -10098,6 +10526,9 @@ msgstr "집중 수준 높이기"
 msgid "Independent"
 msgstr "독립"
 
+msgid "Index"
+msgstr "인덱스"
+
 msgid "Index feeds for discovery"
 msgstr "탐색을 위해 피드 색인"
 
@@ -10119,6 +10550,9 @@ msgstr "인디 게임 개발자들이 개발 중인 게임에 관해 쓰는 글"
 msgid "Info"
 msgstr "정보"
 
+msgid "Infrequent"
+msgstr "업데이트가 드문 사이트"
+
 msgid "Infrequent Site Stories"
 msgstr "업데이트가 드문 사이트의 스토리"
 
@@ -10131,6 +10565,9 @@ msgstr "상속됨"
 msgid "Inline list"
 msgstr "인라인 목록"
 
+msgid "Inline snippet"
+msgstr "인라인 요약"
+
 msgid "Inoreader"
 msgstr "Inoreader"
 
@@ -10141,6 +10578,15 @@ msgstr "Inoreader 파워 레이아웃: w 전체 콘텐츠, b 백그라운드 탭
 
 msgid "Insert example JSON"
 msgstr "예시 JSON 삽입"
+
+msgid "Inset bar"
+msgstr "안쪽 여백 막대"
+
+msgid "Inset pill"
+msgstr "안쪽 알약형"
+
+msgid "Inset spec box"
+msgstr "삽입 사양 상자"
 
 msgid "Inside"
 msgstr "내부"
@@ -10195,7 +10641,7 @@ msgid "Integration routing key"
 msgstr "통합 라우팅 키"
 
 msgid "Integrations"
-msgstr "통합"
+msgstr "연동 서비스"
 
 msgid "Intel Board"
 msgstr "인텔 보드"
@@ -10754,11 +11200,17 @@ msgstr "레이블"
 msgid "Label (optional)"
 msgstr "라벨 (선택 사항)"
 
+msgid "Landscape thumb"
+msgstr "가로 썸네일"
+
 msgid "Language"
 msgstr "언어"
 
 msgid "Language and time"
 msgstr "언어 및 시간"
+
+msgid "Large"
+msgstr "크게"
 
 msgid "Large image thumbnail on the left"
 msgstr "왼쪽에 큰 이미지 썸네일"
@@ -10771,6 +11223,9 @@ msgstr "왼쪽에 크게"
 
 msgid "Large, right"
 msgstr "크게, 오른쪽"
+
+msgid "Larger lede"
+msgstr "리드 문장 크게"
 
 msgid "Last 30 Days"
 msgstr "지난 30일"
@@ -10870,6 +11325,9 @@ msgstr "레이아웃: 매거진"
 msgid "Layout: Split"
 msgstr "레이아웃: 분할"
 
+msgid "Lead + Stream"
+msgstr "리드 + 스트림"
+
 #, python-format
 msgid "Learned from %(read)s, %(saves)s, and %(presses)s."
 msgstr "%(read)s, %(saves)s, %(presses)s에서 학습했습니다."
@@ -10922,6 +11380,9 @@ msgid "Leaving %(count)s"
 msgid_plural "Leaving %(count)s"
 msgstr[0] "나가는 사이트 %(count)s개"
 
+msgid "Ledger"
+msgstr "원장"
+
 msgid "Left"
 msgstr "왼쪽"
 
@@ -10931,11 +11392,17 @@ msgstr "왼쪽 및 오른쪽 화살표"
 msgid "Left out. Nothing in this folder changes."
 msgstr "제외되었습니다. 이 폴더에는 아무런 변경도 적용되지 않습니다."
 
+msgid "Left-aligned"
+msgstr "왼쪽 정렬"
+
 msgid "Legal company details, standing PO number, and payment terms appear on all team invoices and sync to Stripe."
 msgstr "법인 정보, 고정 구매 주문 번호 및 결제 조건은 모든 팀 청구서에 표시되며 Stripe와 동기화됩니다."
 
 msgid "Legal company name"
 msgstr "법인명"
+
+msgid "Length"
+msgstr "길이"
 
 msgid "Less"
 msgstr "적게"
@@ -10978,6 +11445,12 @@ msgstr "밝게"
 msgid "Light appearance"
 msgstr "밝은 테마"
 
+msgid "Light editorial"
+msgstr "은은한 편집 스타일"
+
+msgid "Light tint"
+msgstr "옅은 색조"
+
 msgid ""
 "Light, dark, and auto themes across web, iOS, and Android. Fonts, text sizes, line spacing, density, and "
 "image previews, all customizable per-feed."
@@ -10991,6 +11464,11 @@ msgstr "좋아요 "
 
 msgid "Like matching stories"
 msgstr "일치하는 스토리에 좋아요 표시"
+
+msgid ""
+"Like, Dislike or Hide authors, tags, title words and sites, and NewsBlur sorts every new story for you. "
+"Liked stories turn green and show in Focus."
+msgstr "작성자, 태그, 제목 단어, 사이트를 좋아요, 싫어요 또는 숨기기로 설정하면 NewsBlur가 새 스토리를 자동으로 분류합니다. 좋아요한 스토리는 초록색으로 표시되고 집중에 나타납니다."
 
 #, python-format
 msgid "Liked here: %(rules)s, and one more."
@@ -11013,6 +11491,9 @@ msgstr "좋아요"
 
 msgid "Limits"
 msgstr "한도"
+
+msgid "Line space"
+msgstr "줄 간격"
 
 msgid "Linear"
 msgstr "선형"
@@ -11047,6 +11528,9 @@ msgstr "목록"
 msgid "List ID"
 msgstr "목록 ID"
 
+msgid "List Styles"
+msgstr "목록 스타일"
+
 msgid "List View"
 msgstr "목록 보기"
 
@@ -11065,6 +11549,9 @@ msgstr "목록 보기"
 msgid "Listen"
 msgstr "듣기"
 
+msgid "Listen & Podcasts"
+msgstr "듣기 및 팟캐스트"
+
 msgid "Listen timed out. Try again in a moment."
 msgstr "듣기 시간이 초과되었습니다. 잠시 후 다시 시도하세요."
 
@@ -11082,6 +11569,9 @@ msgstr "스토리 듣기"
 
 msgid "Listen to this story"
 msgstr "이 스토리 듣기"
+
+msgid "Literary Review"
+msgstr "문학 리뷰"
 
 msgid "Load file…"
 msgstr "파일 불러오기…"
@@ -11208,6 +11698,9 @@ msgstr "로고는 PNG, JPEG, WebP 또는 GIF 이미지여야 합니다."
 msgid "Logout"
 msgstr "로그아웃"
 
+msgid "Long"
+msgstr "길게"
+
 msgid "Long Reads"
 msgstr "긴 글"
 
@@ -11222,6 +11715,12 @@ msgstr "나중에 읽을 긴 글"
 
 msgid "Longer articles worth setting time aside for"
 msgstr "시간을 내어 읽을 만한 더 긴 글"
+
+msgid "Lookbook"
+msgstr "룩북"
+
+msgid "Loose"
+msgstr "느슨하게"
 
 msgctxt "day of week letter"
 msgid "M"
@@ -11279,8 +11778,17 @@ msgstr "방금 선택 사항으로 변경했습니다."
 msgid "Magazine"
 msgstr "매거진"
 
+msgid "Magazine Styles"
+msgstr "매거진 스타일"
+
 msgid "Magazine layout"
 msgstr "매거진 레이아웃"
+
+msgid "Mail"
+msgstr "메일"
+
+msgid "Mail row"
+msgstr "메일 행"
 
 msgid "Make a join link"
 msgstr "참여 링크 만들기"
@@ -11375,6 +11883,9 @@ msgstr "많은 피드에는 요약만 포함되어 있습니다. 텍스트 보�
 
 msgid "March"
 msgstr "3월"
+
+msgid "Margin"
+msgstr "여백"
 
 #, python-format
 msgid "Mark %(count)s story as read?"
@@ -11586,6 +12097,9 @@ msgstr "스토리를 읽음으로 표시"
 msgid "Marks unread on change"
 msgstr "변경 시 읽지 않음으로 표시"
 
+msgid "Masthead"
+msgstr "제호"
+
 msgid "Match"
 msgstr "일치"
 
@@ -11664,9 +12178,8 @@ msgstr "미디어 유형"
 msgid "Median time to first read over the past week"
 msgstr "지난주 첫 읽음까지 걸린 시간의 중앙값"
 
-msgctxt "card height"
 msgid "Medium"
-msgstr "중간"
+msgstr "보통"
 
 msgctxt "summary length"
 msgid "Medium"
@@ -11740,6 +12253,9 @@ msgstr "메타데이터 URL"
 msgid "Metadata file"
 msgstr "메타데이터 파일"
 
+msgid "Meter"
+msgstr "미터"
+
 msgid "Microphone blocked - click the lock icon in your browser's address bar to enable"
 msgstr "마이크가 차단되었습니다. 사용하려면 브라우저 주소 표시줄의 자물쇠 아이콘을 클릭하세요."
 
@@ -11782,6 +12298,12 @@ msgstr "월요일"
 
 msgid "Monitoring"
 msgstr "모니터링"
+
+msgid "Mono bold"
+msgstr "모노 굵게"
+
+msgid "Monocle 01–06"
+msgstr "모노클 01–06"
 
 msgid "Monthly limit"
 msgstr "월 한도"
@@ -12025,6 +12547,9 @@ msgstr "이 사이트 음소거"
 msgid "Muted"
 msgstr "음소거됨"
 
+msgid "Muted digits"
+msgstr "음소거한 숫자"
+
 msgid "Muted for the team"
 msgstr "팀에서 음소거됨"
 
@@ -12141,6 +12666,9 @@ msgstr "순액 %(days)s"
 
 msgid "Neutral"
 msgstr "중립"
+
+msgid "Neutral header"
+msgstr "중립 헤더"
 
 msgid "Never"
 msgstr "안 함"
@@ -12377,6 +12905,9 @@ msgid ""
 "can take a minute."
 msgstr "NewsBlur에서 설명을 읽고 피드 색인과 공개 웹을 검색한 다음, 각 결과를 평가합니다. 최대 1분 정도 걸릴 수 있습니다."
 
+msgid "NewsBlur screenshot"
+msgstr "NewsBlur 스크린샷"
+
 msgid "NewsBlur staff ended the team's free plan"
 msgstr "NewsBlur 직원이 팀의 무료 요금제를 종료했습니다"
 
@@ -12494,6 +13025,9 @@ msgstr "다음으로 모든 뉴스레터를 포함하는 필터를 만들어 New
 #, python-format
 msgid "Next: %(names)s at %(when)s"
 msgstr "다음: %(names)s (%(when)s에)"
+
+msgid "Night"
+msgstr "야간"
 
 msgid "No"
 msgstr "아니요"
@@ -12679,9 +13213,6 @@ msgstr "아직 그룹이 없습니다. 그룹 및 작업 공간에서 그룹을 
 #, python-format
 msgid "No icons match \"%(value_1)s\""
 msgstr "\"%(value_1)s\"에 해당하는 아이콘이 없습니다"
-
-msgid "No image"
-msgstr "이미지 없음"
 
 #, python-format
 msgid ""
@@ -12898,6 +13429,9 @@ msgstr "검색 결과가 없습니다. 서브레딧 이름을 알고 있다면 �
 msgid "No rule sends here."
 msgstr "여기로 보내는 규칙이 없습니다."
 
+msgid "No saved stories"
+msgstr "저장한 스토리가 없습니다"
+
 msgid ""
 "No scheduled email digests yet. Send curated updates from any team folder to stakeholders or teammates on a"
 " daily or weekly schedule."
@@ -13057,6 +13591,9 @@ msgstr "아직 팀원이 없습니다."
 msgid "No thanks"
 msgstr "괜찮습니다"
 
+msgid "No tint"
+msgstr "색조 없음"
+
 msgid "No trackers of this type yet."
 msgstr "아직 이 유형의 추적기가 없습니다."
 
@@ -13156,6 +13693,9 @@ msgstr "현재 팀 폴더 중 %(size)s을(를) 초과하는 폴더가 없습니�
 msgctxt "under the folder size slider: no folder holds more sites than the size, a number of sites"
 msgid "None of your folders is over %(size)s now."
 msgstr "현재 %(size)s개를 초과하는 폴더가 없습니다."
+
+msgid "Normal"
+msgstr "보통"
 
 msgid "Norway VAT"
 msgstr "노르웨이 VAT"
@@ -13963,14 +14503,35 @@ msgstr "NewsBlur 전체에서 많이 읽힌 스토리 열기"
 msgid "Open a clean printable version of the story"
 msgstr "스토리의 깔끔한 인쇄용 버전 열기"
 
+msgid ""
+"Open a story and click Ask AI in the row of buttons at the end of it to get a summary or ask your own "
+"question."
+msgstr "스토리를 열고 하단 버튼 행에서 AI에게 질문을 클릭하면 요약을 받거나 직접 질문할 수 있습니다."
+
+msgid ""
+"Open a story and click Listen in the row of buttons at the end of it, or press y, and NewsBlur reads it to "
+"you."
+msgstr "스토리를 열고 끝부분 버튼 행에서 듣기를 클릭하거나 y 키를 누르면 NewsBlur가 읽어 줍니다."
+
+msgid ""
+"Open a story and click Save in the row of buttons at the end of it, or press s, to keep it in Saved Stories"
+" with your own tags."
+msgstr "스토리를 열고 끝부분의 버튼 행에서 저장을 클릭하거나 s를 눌러, 나만의 태그와 함께 저장한 스토리에 보관하세요."
+
 msgid "Open any folder title to read all of its feeds at once. All Site Stories is the river of everything."
 msgstr "폴더 제목을 열어 폴더 안의 모든 피드를 한 번에 읽으세요. 모든 사이트 스토리는 전체 피드의 흐름입니다."
+
+msgid "Open broadsheet"
+msgstr "브로드시트 열기"
 
 msgid "Open clustering preferences"
 msgstr "클러스터링 환경설정 열기"
 
 msgid "Open folder"
 msgstr "폴더 열기"
+
+msgid "Open image"
+msgstr "이미지 열기"
 
 msgid "Open in NewsBlur"
 msgstr "NewsBlur에서 열기"
@@ -13996,11 +14557,17 @@ msgstr "항목 열기"
 msgid "Open keyboard shortcuts"
 msgstr "키보드 단축키 열기"
 
+msgid "Open lead image"
+msgstr "대표 이미지 열기"
+
 msgid "Open links"
 msgstr "링크 열기"
 
 msgid "Open links in a background tab"
 msgstr "링크를 백그라운드 탭에서 열기"
+
+msgid "Open margin"
+msgstr "여백 열기"
 
 msgid "Open next unread story when bottom of story is visible"
 msgstr "스토리 하단이 보이면 다음 읽지 않은 스토리 열기"
@@ -14040,6 +14607,12 @@ msgstr "스토리 트레이너 열기"
 
 msgid "Open test item"
 msgstr "테스트 항목 열기"
+
+#, python-format
+msgid ""
+"Open the %(menu)s menu above your stories and use Filter by date range to read the stories from any stretch"
+" of time."
+msgstr "스토리 위의 %(menu)s 메뉴를 열고 날짜 범위 필터를 사용하면 원하는 기간의 스토리를 읽을 수 있습니다."
 
 msgid "Open the Add Site dialog"
 msgstr "사이트 추가 대화상자 열기"
@@ -14249,6 +14822,18 @@ msgstr "기타 납세자 ID"
 msgid "Outline Icons"
 msgstr "윤곽선 아이콘"
 
+msgid "Outlined"
+msgstr "윤곽선"
+
+msgid "Outlined leaf"
+msgstr "윤곽선 잎사귀"
+
+msgid "Overlap"
+msgstr "겹침"
+
+msgid "Overlapping Card"
+msgstr "겹친 카드"
+
 msgid "Override date"
 msgstr "날짜 재정의"
 
@@ -14417,6 +15002,11 @@ msgstr "\"사이트 추가\" 대화상자에 URL을 붙여넣으세요"
 msgid "Paste any website URL..."
 msgstr "웹사이트 URL을 붙여넣으세요..."
 
+msgid ""
+"Paste any website's address and NewsBlur finds the stories on the page, even when the site has no RSS feed."
+" Pick the list you want and subscribe."
+msgstr "웹사이트 주소를 붙여 넣으면 NewsBlur에서 RSS 피드가 없는 사이트라도 페이지의 스토리를 찾아냅니다. 원하는 목록을 선택하고 구독하세요."
+
 msgid "Paste bearer token"
 msgstr "Bearer 토큰 붙여넣기"
 
@@ -14584,6 +15174,15 @@ msgstr "휴대폰"
 msgid "Phone is off for %(places)s, at %(username)s's choice."
 msgstr "%(username)s의 선택에 따라 %(places)s의 전화가 꺼져 있습니다."
 
+msgid "Photo left"
+msgstr "왼쪽 사진"
+
+msgid "Photo preview"
+msgstr "사진 미리보기"
+
+msgid "Photo right"
+msgstr "사진 오른쪽"
+
 msgid "Phrase to match in story text"
 msgstr "스토리 본문에서 일치시킬 구문"
 
@@ -14632,6 +15231,12 @@ msgstr "최근 결과에서 선택"
 msgid "Pick the language you'd like NewsBlur to use. You can change this anytime in Preferences."
 msgstr "NewsBlur에서 사용할 언어를 선택하세요. 이 설정은 언제든지 환경설정에서 변경할 수 있습니다."
 
+msgid "Picture"
+msgstr "사진"
+
+msgid "Pill kicker"
+msgstr "알약 모양 강조 문구"
+
 msgid "Pin"
 msgstr "고정"
 
@@ -14649,6 +15254,12 @@ msgstr "배치"
 
 msgid "Places"
 msgstr "장소"
+
+msgid "Plain"
+msgstr "일반"
+
+msgid "Plain digits"
+msgstr "숫자만"
 
 msgid "Plan"
 msgstr "요금제"
@@ -14738,6 +15349,9 @@ msgstr "팟캐스트"
 msgid "Point it at a self-hosted instance with --server or the NEWSBLUR_SERVER environment variable."
 msgstr "--server 또는 NEWSBLUR_SERVER 환경 변수를 사용해 자체 호스팅 인스턴스를 지정하세요."
 
+msgid "Polaroid"
+msgstr "폴라로이드"
+
 msgid "Polling trigger URL (authenticate with a Team API key)"
 msgstr "폴링 트리거 URL (팀 API 키로 인증)"
 
@@ -14761,6 +15375,9 @@ msgstr "인기 공유 스토리"
 
 msgid "Portuguese"
 msgstr "포르투갈어"
+
+msgid "Position"
+msgstr "위치"
 
 msgid "Position & Greedy"
 msgstr "위치 및 탐욕적 일치"
@@ -14804,6 +15421,12 @@ msgstr "%(service)s에 게시"
 msgid "Posted only to the channel %(channels)s, and sent to no teammate."
 msgid_plural "Posted only to the channels %(channels)s, and sent to no teammate."
 msgstr[0] "채널 %(channels)s에만 게시했으며 팀원에게는 보내지 않았습니다."
+
+msgid "Poster"
+msgstr "포스터"
+
+msgid "Poster Block"
+msgstr "포스터 블록"
 
 msgid "Posting..."
 msgstr "게시 중..."
@@ -15188,6 +15811,9 @@ msgstr "게시자"
 msgid "Publishing & sharing"
 msgstr "게시 및 공유"
 
+msgid "Pullquote"
+msgstr "인용문"
+
 msgid "Purchase orders & invoices"
 msgstr "발주서 및 청구서"
 
@@ -15252,6 +15878,12 @@ msgstr "빠른 반응"
 msgid "Quick search for a site"
 msgstr "사이트 빠른 검색"
 
+msgid "Quiet"
+msgstr "조용하게"
+
+msgid "Quiet Essay"
+msgstr "차분한 에세이"
+
 msgid "Quiet hours & delivery"
 msgstr "방해 금지 시간 및 전송"
 
@@ -15277,6 +15909,12 @@ msgstr "할당량 초과"
 
 msgid "Quote"
 msgstr "인용"
+
+msgid "Quote copied to clipboard"
+msgstr "인용문을 클립보드에 복사했습니다"
+
+msgid "Quote highlight"
+msgstr "인용문 강조 표시"
 
 msgid "Quoted post"
 msgstr "인용된 게시물"
@@ -15305,6 +15943,9 @@ msgstr "저장한 스토리 태그의 RSS 피드는 %(link_start)s프리미엄 �
 
 msgid "RSS/XML URL: "
 msgstr "RSS/XML URL: "
+
+msgid "Raised paper"
+msgstr "돌출된 종이"
 
 msgid "Ranked by your taste"
 msgstr "취향에 따라 순위 지정"
@@ -15381,7 +16022,7 @@ msgid_plural "Reaching %(reached)s of %(count)s teammates."
 msgstr[0] "팀원 %(count)s명 중 %(reached)s명에게 전달"
 
 msgid "Read"
-msgstr "읽음"
+msgstr "읽기"
 
 msgid "Read %"
 msgstr "읽음 %"
@@ -15500,6 +16141,9 @@ msgstr "읽음 확인:"
 msgid "Read status"
 msgstr "읽음 상태"
 
+msgid "Read stories"
+msgstr "읽은 스토리"
+
 msgid "Read stories by folder"
 msgstr "폴더별로 스토리 읽기"
 
@@ -15523,6 +16167,9 @@ msgstr "피드 읽기: 읽지 않은 스토리, 폴더, 검색, 태그별 저장
 
 msgid "Read, Triage & Write"
 msgstr "읽기, 분류 및 작성"
+
+msgid "Reader"
+msgstr "리더"
 
 msgid "Reading"
 msgstr "읽기"
@@ -15558,6 +16205,10 @@ msgstr "읽는 중"
 #, python-format
 msgid "Reading saved stories by tag is a %(link_start)spremium feature%(link_end)s."
 msgstr "태그별로 저장된 스토리를 읽는 기능은 %(link_start)s프리미엄 기능%(link_end)s입니다."
+
+#, python-format
+msgid "Reading saved story highlights is a %(link_start)spremium feature%(link_end)s."
+msgstr "저장한 스토리의 하이라이트를 읽는 기능은 %(link_start)s프리미엄 기능%(link_end)s입니다."
 
 msgid "Reading saved story..."
 msgstr "저장된 스토리 읽는 중..."
@@ -15707,6 +16358,9 @@ msgstr "복구 코드"
 msgid "Reddit"
 msgstr "Reddit"
 
+msgid "Reddit & X Feeds"
+msgstr "Reddit 및 X 피드"
+
 msgid "Reddit Subreddits"
 msgstr "Reddit 서브레딧"
 
@@ -15780,6 +16434,9 @@ msgstr "지역"
 
 msgid "Registration number"
 msgstr "등록 번호"
+
+msgid "Regular"
+msgstr "보통"
 
 msgid "Reject"
 msgstr "거부"
@@ -15949,6 +16606,9 @@ msgstr "키 제거"
 
 msgid "Remove logo"
 msgstr "로고 삭제"
+
+msgid "Remove quote"
+msgstr "인용문 제거"
 
 msgid "Remove repeated text from story bodies without hiding the story. Use * to match any text within a paragraph."
 msgstr "스토리를 숨기지 않고 본문에서 반복되는 텍스트를 제거합니다. 문단 안의 모든 텍스트와 일치시키려면 *를 사용하세요."
@@ -16225,6 +16885,10 @@ msgstr "%(team)s의 모든 사용자에 대한 관련성을 초기화하시겠�
 msgid "Reset the team's relevance"
 msgstr "팀의 관련성 초기화"
 
+#, python-format
+msgid "Reset to %(style)s"
+msgstr "%(style)s으로 재설정"
+
 msgid "Reset to original favicon"
 msgstr "기본 파비콘으로 재설정"
 
@@ -16294,6 +16958,14 @@ msgstr "가져오기 및 파싱 다시 시도"
 msgid "Return to the NewsBlur dashboard"
 msgstr "NewsBlur 대시보드로 돌아가기"
 
+#, python-format
+msgid "Revert to default (%(layout)s)"
+msgstr "기본값으로 되돌리기 (%(layout)s)"
+
+#, python-format
+msgid "Revert to default (%(style)s)"
+msgstr "기본값으로 되돌리기 (%(style)s)"
+
 msgid "Review"
 msgstr "검토"
 
@@ -16351,11 +17023,17 @@ msgstr "되감는 중..."
 msgid "Rich cards for alternative sources"
 msgstr "대체 출처를 보여주는 풍부한 카드"
 
+msgid "Right"
+msgstr "오른쪽"
+
 msgid "Right now"
 msgstr "지금"
 
 msgid "Right-clicking"
 msgstr "마우스 오른쪽 버튼 클릭"
+
+msgid "Ring for neutral"
+msgstr "중립에 링 표시"
 
 msgid "Rising"
 msgstr "상승 중"
@@ -16371,6 +17049,9 @@ msgstr "역할:"
 
 msgid "Roll the secret"
 msgstr "비밀 키 교체"
+
+msgid "Roomy"
+msgstr "넉넉하게"
 
 msgid "Roomy rows with a picture and a preview"
 msgstr "이미지와 미리보기가 포함된 넉넉한 행"
@@ -16425,8 +17106,23 @@ msgstr "순환"
 msgid "Rotation order"
 msgstr "회전 순서"
 
+msgid "Round"
+msgstr "둥글게"
+
+msgid "Round avatar"
+msgstr "둥근 아바타"
+
+msgid "Round pills"
+msgstr "둥근 알약 모양"
+
+msgid "Row wash"
+msgstr "행 배경"
+
 msgid "Rows in the sidebar and the story list"
 msgstr "사이드바와 스토리 목록의 행"
+
+msgid "Ruled card"
+msgstr "테두리 카드"
 
 msgid "Rules"
 msgstr "규칙"
@@ -16499,6 +17195,9 @@ msgstr "토"
 msgctxt "day of week short"
 msgid "Sat"
 msgstr "토"
+
+msgid "Saturated top"
+msgstr "상단 채도 높임"
 
 msgid "Saturday"
 msgstr "토요일"
@@ -16812,6 +17511,15 @@ msgstr "저장됨:"
 msgid "Saves and shares"
 msgstr "저장 및 공유"
 
+msgid "Saves per feed"
+msgstr "피드당 저장 횟수"
+
+msgid "Saves per folder"
+msgstr "폴더별 저장 횟수"
+
+msgid "Saves per view"
+msgstr "조회당 저장 횟수"
+
 msgid "Saving stories is available on all plans. Tags and tag RSS feeds require Premium or higher."
 msgstr "스토리 저장은 모든 요금제에서 이용할 수 있습니다. 태그와 태그 RSS 피드는 프리미엄 이상에서 이용할 수 있습니다."
 
@@ -16973,8 +17681,20 @@ msgstr "폴더 검색"
 msgid "Search folders and sites"
 msgstr "폴더 및 사이트 검색"
 
+msgid ""
+"Search for a channel or browse by category, and click Try to see its latest videos before you subscribe. To"
+" follow a channel you already know, click the + at the bottom of the sidebar and paste its address."
+msgstr "채널을 검색하거나 카테고리별로 둘러본 다음, 구독하기 전에 체험을 클릭해 최신 동영상을 확인하세요. 이미 알고 있는 채널을 팔로우하려면 사이드바 하단의 +를 클릭하고 주소를 붙여넣으세요."
+
 msgid "Search for friends"
 msgstr "친구 검색"
+
+msgid ""
+"Search for sites by name or topic, or open a tab to browse popular sites, YouTube, Reddit, newsletters and "
+"podcasts. In the Describe tab, write what you want to read and NewsBlur finds the feeds."
+msgstr ""
+"이름이나 주제로 사이트를 검색하거나 탭을 열어 인기 사이트, YouTube, Reddit, 뉴스레터 및 팟캐스트를 둘러보세요. 설명 탭에 읽고 싶은 내용을 입력하면 NewsBlur가 피드를 "
+"찾아줍니다."
 
 #, python-format
 msgid "Search is a %(link_start)spremium feature%(link_end)s."
@@ -16985,6 +17705,13 @@ msgstr "검색 키워드"
 
 msgid "Search newsletters or paste URL..."
 msgstr "뉴스레터 검색 또는 URL 붙여넣기..."
+
+msgid ""
+"Search or browse subreddits here, or click the + at the bottom of the sidebar and paste any Reddit address."
+" X profiles work the same way once usage billing is on in Account, under Usage credits."
+msgstr ""
+"여기서 서브레딧을 검색하거나 둘러보세요. 또는 사이드바 하단의 +를 클릭하고 Reddit 주소를 붙여넣으세요. 계정의 사용 크레딧에서 사용량 결제를 활성화하면 X 프로필도 같은 방식으로 이용할"
+" 수 있습니다."
 
 msgid "Search podcast & video transcripts..."
 msgstr "팟캐스트 및 동영상 대본 검색..."
@@ -17095,6 +17822,9 @@ msgstr "앞으로 건너뛸 시간(초)"
 
 msgid "Secret copied"
 msgstr "비밀 코드가 복사되었습니다"
+
+msgid "Section"
+msgstr "섹션"
 
 msgid "Sections"
 msgstr "섹션"
@@ -17550,6 +18280,9 @@ msgstr "설정 안내"
 msgid "Severity"
 msgstr "심각도"
 
+msgid "Shaded quote"
+msgstr "음영 처리된 인용문"
+
 msgid "Share"
 msgstr "공유"
 
@@ -17602,6 +18335,9 @@ msgstr "댓글과 함께 공유"
 
 msgid "Share with comments"
 msgstr "댓글과 함께 공유"
+
+msgid "Share with quote"
+msgstr "인용과 함께 공유"
 
 msgid "Shared"
 msgstr "공유됨"
@@ -17685,6 +18421,9 @@ msgstr "시트 이름"
 msgid "Sheet1"
 msgstr "시트1"
 
+msgid "Shelf"
+msgstr "선반"
+
 #, python-format
 msgid "Shift ends %(when)s"
 msgstr "교대 종료 %(when)s"
@@ -17695,9 +18434,8 @@ msgstr "Shift+u를 누르면 사이드바가 숨겨져 방해 없이 읽을 수 
 msgid "Shopping"
 msgstr "쇼핑"
 
-msgctxt "card height"
 msgid "Short"
-msgstr "낮음"
+msgstr "짧게"
 
 msgid "Short context shown at the top of each email"
 msgstr "각 이메일 상단에 표시되는 간단한 맥락 설명"
@@ -17858,8 +18596,14 @@ msgstr "이메일 요약 상단, 공개 폴더 페이지 및 인트라넷 위젯
 msgid "Shows a toolbar button with your unread count"
 msgstr "읽지 않은 항목 수를 표시하는 툴바 버튼"
 
+msgid "Side thumb"
+msgstr "측면 썸네일"
+
 msgid "Sidebar"
 msgstr "사이드바"
+
+msgid "Sidecar"
+msgstr "사이드카"
 
 msgid "Sign in URL"
 msgstr "로그인 URL"
@@ -18007,9 +18751,6 @@ msgstr "유사도"
 msgid "Singapore GST"
 msgstr "싱가포르 GST"
 
-msgid "Single Story"
-msgstr "단일 스토리"
-
 msgid "Single key"
 msgstr "단일 키"
 
@@ -18024,6 +18765,9 @@ msgstr "싱글 사인온은 프리미엄 팀 엔터프라이즈에 포함됩니�
 
 msgid "Single sign-on with SAML or OIDC"
 msgstr "SAML 또는 OIDC를 통한 통합 로그인"
+
+msgid "Single story"
+msgstr "단일 스토리"
 
 msgid "Site"
 msgstr "사이트"
@@ -18045,6 +18789,21 @@ msgstr "사이트 주소 또는 검색할 이름"
 
 msgid "Site by Site"
 msgstr "사이트별"
+
+msgid "Site color"
+msgstr "사이트 색상"
+
+msgid "Site duotone"
+msgstr "사이트 듀오톤"
+
+msgid "Site gradient"
+msgstr "사이트 그라데이션"
+
+msgid "Site icon"
+msgstr "사이트 아이콘"
+
+msgid "Site icons"
+msgstr "사이트 아이콘"
 
 msgid "Site moved"
 msgstr "사이트가 이동되었습니다"
@@ -18091,6 +18850,15 @@ msgstr "사이트를 좋아요로 학습시켰습니다"
 msgid "Site, feed, Reddit, YouTube, or podcast URL"
 msgstr "사이트, 피드, Reddit, YouTube 또는 팟캐스트 URL"
 
+msgid "Site-color badge"
+msgstr "사이트 색상 배지"
+
+msgid "Site-tinted digits"
+msgstr "사이트 색상 숫자"
+
+msgid "Site-tinted header"
+msgstr "사이트 색상 헤더"
+
 msgid "Sites"
 msgstr "사이트"
 
@@ -18119,6 +18887,9 @@ msgstr "사이트 업데이트가 최대 5배 더 자주 이뤄집니다"
 
 msgid "Sites you've subscribed to since then stay."
 msgstr "그 이후에 구독한 사이트는 그대로 유지됩니다."
+
+msgid "Size"
+msgstr "크기"
 
 msgid "Sketching folders"
 msgstr "폴더 구성안 작성 중"
@@ -18224,6 +18995,12 @@ msgstr "Slack에서 가져왔습니다."
 msgid "Slack wasn't connected. You pressed Cancel in Slack."
 msgstr "Slack이 연결되지 않았습니다. Slack에서 취소를 눌렀습니다."
 
+msgid "Slim stripe"
+msgstr "가는 줄무늬"
+
+msgid "Small"
+msgstr "작게"
+
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "구독자 수가 가장 빠르게 증가하는 소규모 피드"
 
@@ -18239,6 +19016,12 @@ msgstr "작게, 왼쪽"
 msgid "Small, right"
 msgstr "작게, 오른쪽"
 
+msgid "Smoked glass"
+msgstr "스모크 글라스"
+
+msgid "Snug"
+msgstr "촘촘하게"
+
 msgid "So far"
 msgstr "현재까지"
 
@@ -18253,6 +19036,39 @@ msgstr "소셜 연결"
 
 msgid "Social features"
 msgstr "소셜 기능"
+
+msgid "Soft tinted"
+msgstr "은은한 색조"
+
+msgid "Soft tinted band"
+msgstr "은은하게 색을 입힌 띠"
+
+msgid "Soft tinted top"
+msgstr "은은한 색조의 상단"
+
+msgid "Soft wash"
+msgstr "은은한 워시"
+
+msgid "Solid accent"
+msgstr "단색 강조색"
+
+msgid "Solid color band"
+msgstr "단색 밴드"
+
+msgid "Solid dots"
+msgstr "단색 점"
+
+msgid "Solid hairline"
+msgstr "단색 가는 선"
+
+msgid "Solid icons"
+msgstr "채워진 아이콘"
+
+msgid "Solid pill"
+msgstr "단색 알약형"
+
+msgid "Solid rail"
+msgstr "단색 레일"
 
 msgid "Some"
 msgstr "일부"
@@ -18379,6 +19195,9 @@ msgstr "정렬, 필터 및 표시 옵션"
 msgid "Sorting sites into folders"
 msgstr "사이트를 폴더별로 정리"
 
+msgid "Source"
+msgstr "출처"
+
 msgid "Source feeds"
 msgstr "소스 피드"
 
@@ -18448,6 +19267,13 @@ msgstr "급증: %(minutes)s분 동안 %(count)s개 이상"
 msgid "Spike: %(count)s+ stories in %(window)s min"
 msgstr "급증: %(window)s분 동안 스토리 %(count)s개 이상"
 
+msgid "Spine"
+msgstr "책등"
+
+msgid "Split"
+msgstr "분할"
+
+msgctxt "category action"
 msgid "Split"
 msgstr "분할"
 
@@ -18459,6 +19285,15 @@ msgstr[0] "\"%(category)s\" (%(count)s개 스토리)을 다음으로 분할:"
 #, python-format
 msgid "Split \"%(value_1)s\" into:"
 msgstr "\"%(value_1)s\"을(를) 다음과 같이 분할:"
+
+msgid "Split Glass"
+msgstr "분할 유리"
+
+msgid "Split Hero"
+msgstr "분할 히어로"
+
+msgid "Split Styles"
+msgstr "분할 스타일"
 
 #, python-format
 msgid "Split complete: %(count)s story recategorized"
@@ -18478,6 +19313,9 @@ msgstr[0] "사이트가 %(count)s개를 넘는 폴더 분할"
 
 msgid "Split functionality coming soon"
 msgstr "분할 기능이 곧 제공됩니다"
+
+msgid "Split hero 1-2-3"
+msgstr "분할 히어로 1-2-3"
 
 msgid "Split layout"
 msgstr "분할 레이아웃"
@@ -18499,6 +19337,24 @@ msgstr "스프레드시트 ID (웹훅 사용 시 선택사항)"
 msgid "Spruce up the site's tagline. If chosen, this site will enjoy a week on the NewsBlur dashboard."
 msgstr "사이트의 태그라인을 멋지게 꾸며 보세요. 선정되면 해당 사이트가 일주일 동안 NewsBlur 대시보드에 소개됩니다."
 
+msgid "Square"
+msgstr "정사각형"
+
+msgid "Square counts"
+msgstr "정사각형 개수"
+
+msgid "Square crop"
+msgstr "정사각형 자르기"
+
+msgid "Square kicker"
+msgstr "사각형 키커"
+
+msgid "Square thumb"
+msgstr "정사각형 썸네일"
+
+msgid "Squircle emblem"
+msgstr "둥근 사각형 엠블럼"
+
 msgid "Stability"
 msgstr "안정성"
 
@@ -18515,6 +19371,9 @@ msgstr "오래된 피드 — 마지막 스토리 %(date)s"
 
 msgid "Standalone webpage at a private unguessable URL."
 msgstr "비공개이며 추측할 수 없는 URL로 접속하는 독립형 웹페이지입니다."
+
+msgid "Standard"
+msgstr "기본"
 
 msgid "Standing PO number (optional)"
 msgstr "정기 구매 주문 번호 (선택 사항)"
@@ -18556,6 +19415,10 @@ msgstr "시작 시간"
 
 msgid "Start time and end time can't be the same."
 msgstr "시작 시간과 종료 시간은 같을 수 없습니다."
+
+#, python-format
+msgid "Start with %(feature)s"
+msgstr "%(feature)s으로 시작하기"
 
 msgid "Starter"
 msgstr "입문"
@@ -18653,6 +19516,9 @@ msgstr "원본 보기, 피드 보기, 텍스트 보기, 스토리 보기 사이�
 
 msgid "Step right across Original, Feed, Text, and Story views"
 msgstr "원문, 피드, 텍스트, 스토리 보기 간에 오른쪽으로 이동"
+
+msgid "Sticky bar"
+msgstr "고정 막대"
 
 msgid "Still to read"
 msgstr "아직 읽지 않음"
@@ -18815,20 +19681,14 @@ msgstr "스토리 카테고리 &amp; 태그"
 msgid "Story Clustering"
 msgstr "스토리 클러스터링"
 
-msgid "Story Layout - Grid Columns"
-msgstr "스토리 레이아웃 - 그리드 열"
-
-msgid "Story Layout - Split"
-msgstr "스토리 레이아웃 - 분할"
+msgid "Story Styles"
+msgstr "스토리 스타일"
 
 msgid "Story Text"
 msgstr "스토리 텍스트"
 
 msgid "Story Title"
 msgstr "스토리 제목"
-
-msgid "Story Typography"
-msgstr "스토리 글꼴"
 
 msgid "Story URL"
 msgstr "스토리 URL"
@@ -18863,6 +19723,9 @@ msgstr "스토리 해시 (예: 101:abcdef) 또는 결과에서 번역을 클릭�
 msgid "Story hash to translate"
 msgstr "번역할 스토리 해시"
 
+msgid "Story highlights"
+msgstr "스토리 하이라이트"
+
 msgid "Story is always hidden"
 msgstr "스토리가 항상 숨겨짐"
 
@@ -18884,8 +19747,8 @@ msgstr "스토리를 저장했습니다"
 msgid "Story shows in Focus view"
 msgstr "집중 보기에 스토리가 표시됨"
 
-msgid "Story title styling"
-msgstr "스토리 제목 스타일"
+msgid "Story titles"
+msgstr "스토리 제목"
 
 msgid "Story titles beside the open story"
 msgstr "열린 스토리 옆에 표시되는 스토리 제목"
@@ -18898,6 +19761,9 @@ msgstr "스토리 보기"
 
 msgid "Story views"
 msgstr "스토리 보기"
+
+msgid "Straight mat"
+msgstr "직선 매트"
 
 msgid "Stream audit events automatically"
 msgstr "감사 이벤트 자동 스트리밍"
@@ -18929,11 +19795,17 @@ msgstr "Stripe는 카드를 자동으로 청구하는 대신 선택한 결제 �
 msgid "Strong match"
 msgstr "정확히 일치"
 
+msgid "Structure"
+msgstr "구조"
+
 msgid "Style"
 msgstr "스타일"
 
 msgctxt "voice filter"
 msgid "Style"
+msgstr "스타일"
+
+msgid "Styles"
 msgstr "스타일"
 
 msgid "Subject"
@@ -19054,6 +19926,12 @@ msgstr "구독 중..."
 msgid "Subscription tiers"
 msgstr "구독 등급"
 
+msgid "Subtitle"
+msgstr "부제"
+
+msgid "Subtle tilt"
+msgstr "은은한 기울기"
+
 msgid "Suggest a site"
 msgstr "사이트 제안"
 
@@ -19127,9 +20005,15 @@ msgstr "일"
 msgid "Sunday"
 msgstr "일요일"
 
+msgid "Sunday 1-2-1-2"
+msgstr "일요일 1-2-1-2"
+
 #, python-format
 msgid "Supplemented by checks every %(value_1)s"
 msgstr "%(value_1)s마다 확인하여 보완"
+
+msgid "Swiss Issue"
+msgstr "Swiss Issue"
 
 msgid "Switch"
 msgstr "전환"
@@ -19356,6 +20240,9 @@ msgstr "태그 이름은 128자 이하여야 합니다."
 msgid "Tag settings"
 msgstr "태그 설정"
 
+msgid "Tag square"
+msgstr "태그 사각형"
+
 msgid "Tag: "
 msgstr "태그: "
 
@@ -19392,9 +20279,8 @@ msgstr "팀을 인수해도 최대 규모는 그대로 유지됩니다. 팀을 �
 msgid "Taking you to the team's folders..."
 msgstr "팀 폴더로 이동합니다..."
 
-msgctxt "card height"
-msgid "Tall"
-msgstr "높음"
+msgid "Tall cinema"
+msgstr "세로형 시네마"
 
 msgid "Tall stories"
 msgstr "긴 스토리"
@@ -19700,6 +20586,9 @@ msgstr "팀원에게 이 사이트를 보유하고 있다고 알리기"
 msgid "Temporarily turn off feeds"
 msgstr "피드 일시 중지"
 
+msgid "Terminal"
+msgstr "터미널"
+
 msgid "Test connection"
 msgstr "연결 테스트"
 
@@ -19797,6 +20686,12 @@ msgstr "텍스트 필터에서 %(context)s에 해당하는 스토리를 찾지 �
 
 msgid "Text filters found no stories in this view."
 msgstr "이 보기에서 텍스트 필터에 해당하는 스토리가 없습니다."
+
+msgid "Text only"
+msgstr "텍스트만"
+
+msgid "Text size"
+msgstr "텍스트 크기"
 
 msgid "Text view"
 msgstr "텍스트 보기"
@@ -19933,6 +20828,11 @@ msgid ""
 msgstr "CLI는 직접 실행하는 독립형 터미널 도구입니다. MCP 서버를 사용하면 AI 에이전트가 사용자를 대신해 연결할 수 있습니다. 둘 다 동일한 API를 사용하며 기능도 같습니다."
 
 msgid ""
+"The CLI reads, searches and manages your feeds from the terminal. The steps to install it and sign in are "
+"listed here."
+msgstr "CLI를 사용하면 터미널에서 피드를 읽고, 검색하고, 관리할 수 있습니다. 설치 및 로그인 방법은 여기에서 확인하세요."
+
+msgid ""
 "The Daily Briefing appears at the top of your sidebar, with sections for top stories, long reads, and "
 "custom sections you define."
 msgstr "데일리 브리핑은 사이드바 상단에 표시되며, 주요 스토리, 긴 글, 직접 정의한 사용자 지정 섹션으로 구성됩니다."
@@ -19957,6 +20857,11 @@ msgstr "NewsBlur 블로그"
 
 msgid "The NewsBlur app hasn't asked for permission to send notifications yet."
 msgstr "NewsBlur 앱은 아직 알림 전송 권한을 요청하지 않았습니다."
+
+msgid ""
+"The NewsBlur apps for iPhone, iPad, Mac and Android are on these tabs, with other apps that sync with "
+"NewsBlur. Sign in to any of them with this account and your sites stay in sync."
+msgstr "iPhone, iPad, Mac 및 Android용 NewsBlur 앱과 NewsBlur와 동기화되는 다른 앱이 이 탭에 있습니다. 어느 앱에서든 이 계정으로 로그인하면 사이트가 동기화됩니다."
 
 msgid "The account has no email address."
 msgstr "계정에 이메일 주소가 없습니다."
@@ -20051,6 +20956,9 @@ msgid ""
 "The folders and sites it changed go back to how they were before it, also where teammates changed them "
 "since."
 msgstr "팀원이 이후 변경한 내용도 포함해, 변경된 폴더와 사이트가 이전 상태로 되돌아갑니다."
+
+msgid "The font is shared with story titles."
+msgstr "스토리 제목과 같은 글꼴을 사용합니다."
 
 #, python-format
 msgid "The full %(icon)s Text view is a %(link_start)spremium feature%(link_end)s."
@@ -20517,6 +21425,9 @@ msgstr "팀 전체"
 msgid "Theme"
 msgstr "테마"
 
+msgid "Theme glass"
+msgstr "유리 테마"
+
 msgid "Theme: Dark"
 msgstr "테마: 어둡게"
 
@@ -20678,6 +21589,9 @@ msgstr "그때부터 팀 요금제를 부담하며, 회원 자격은 유지됩�
 msgid "They redeem it."
 msgstr "받는 사람이 사용합니다."
 
+msgid "Thin top bar"
+msgstr "얇은 상단 바"
+
 msgid "Thinking"
 msgstr "추론"
 
@@ -20747,6 +21661,11 @@ msgstr "이 초대는 다른 이메일 주소로 전송되었습니다"
 
 msgid "This is just the demo."
 msgstr "이것은 데모일 뿐입니다."
+
+msgid ""
+"This is your own NewsBlur email address. Subscribe to newsletters with it or forward them to it, and each "
+"sender shows up as a feed."
+msgstr "이 주소는 본인만 사용하는 NewsBlur 이메일 주소입니다. 이 주소로 뉴스레터를 구독하거나 전달하면 발신자별로 피드가 표시됩니다."
 
 msgid "This list didn't load. Check your connection and try again."
 msgstr "목록을 불러오지 못했습니다. 연결을 확인하고 다시 시도하세요."
@@ -20926,6 +21845,9 @@ msgstr "기존 피드와 폴더가 모두 삭제됩니다."
 msgid "This will prevent the browser extension from archiving pages from this domain in the future."
 msgstr "이렇게 하면 브라우저 확장 프로그램이 앞으로 이 도메인의 페이지를 보관하지 않습니다."
 
+msgid "This works on the stories from your sites, so add a few sites first."
+msgstr "이 기능은 내가 추가한 사이트의 스토리에 적용되므로, 먼저 사이트를 몇 개 추가하세요."
+
 msgid "Threshold (stories)"
 msgstr "기준값(스토리)"
 
@@ -20960,6 +21882,9 @@ msgstr "정돈"
 msgid "Tier"
 msgstr "등급"
 
+msgid "Tight"
+msgstr "좁게"
+
 msgid "Time Period"
 msgstr "기간"
 
@@ -20988,6 +21913,9 @@ msgstr "기간"
 msgid "Time: %(value_1)s"
 msgstr "시간: %(value_1)s"
 
+msgid "Timeline"
+msgstr "타임라인"
+
 msgid "Timestamp segments must be a JSON array."
 msgstr "타임스탬프 구간은 JSON 배열이어야 합니다."
 
@@ -21002,6 +21930,27 @@ msgstr "시간대"
 
 msgid "Timezone:"
 msgstr "시간대:"
+
+msgid "Tint"
+msgstr "색조"
+
+msgid "Tinted"
+msgstr "색조 적용"
+
+msgid "Tinted Spread"
+msgstr "색조가 있는 펼침면"
+
+msgid "Tinted counts"
+msgstr "색조가 적용된 개수"
+
+msgid "Tinted icon tile"
+msgstr "색조가 적용된 아이콘 타일"
+
+msgid "Tinted outline"
+msgstr "색조 윤곽선"
+
+msgid "Tinted text"
+msgstr "색조가 있는 텍스트"
 
 msgid "Tips"
 msgstr "팁"
@@ -21047,6 +21996,9 @@ msgstr "제목: "
 
 msgid "Titles"
 msgstr "제목"
+
+msgid "Titles only"
+msgstr "제목만"
 
 msgid "To"
 msgstr "받는 사람"
@@ -21159,11 +22111,20 @@ msgstr "주요 도메인"
 msgid "Top Level"
 msgstr "최상위"
 
+msgid "Top banner"
+msgstr "상단 배너"
+
+msgid "Top hero"
+msgstr "상단 히어로"
+
 msgid "Top level"
 msgstr "최상위"
 
 msgid "Top level folder"
 msgstr "최상위 폴더"
+
+msgid "Top rail"
+msgstr "상단 레일"
 
 msgid "Top stories"
 msgstr "주요 스토리"
@@ -21395,6 +22356,9 @@ msgstr "교통"
 msgid "Travel"
 msgstr "여행"
 
+msgid "Tree"
+msgstr "트리"
+
 msgid "Trello"
 msgstr "Trello"
 
@@ -21553,6 +22517,12 @@ msgstr "계정에서 2단계 인증이 활성화되었습니다."
 msgid "Two-factor authentication is unavailable on this server right now."
 msgstr "현재 이 서버에서는 2단계 인증을 사용할 수 없습니다."
 
+msgid "Two-line names"
+msgstr "두 줄 이름"
+
+msgid "Two-tone"
+msgstr "투톤"
+
 msgid "Type"
 msgstr "유형"
 
@@ -21582,6 +22552,9 @@ msgstr "키워드, 구문 또는 조합 입력"
 
 msgid "Type the name of the attribute that says who each person is."
 msgstr "각 사용자가 누구인지 나타내는 속성의 이름을 입력하세요."
+
+msgid "Typographic"
+msgstr "타이포그래피"
 
 msgid "UK VAT"
 msgstr "영국 VAT"
@@ -21763,12 +22736,18 @@ msgstr "연결할 수 없음"
 msgid "Unread"
 msgstr "읽지 않음"
 
+msgid "Unread Stories"
+msgstr "읽지 않은 스토리"
+
 #, python-format
 msgid "Unread alert sent for %(folder)s (%(days)s days)"
 msgstr "%(folder)s에 대한 읽지 않음 알림을 보냈습니다 (%(days)s일)"
 
 msgid "Unread count"
 msgstr "읽지 않은 스토리 수"
+
+msgid "Unread dot"
+msgstr "읽지 않음 표시 점"
 
 #, python-format
 msgid "Unread in %(folder)s"
@@ -21795,11 +22774,21 @@ msgstr "읽지 않은 스토리 단계 상승"
 msgid "Unread+Focus:"
 msgstr "읽지 않음+집중:"
 
+msgid ""
+"Unread, NetNewsWire, ReadKit and the other apps that sync with NewsBlur are listed on these tabs. The MCP "
+"Server and the CLI Tool are in Features & Tips, under the gear at the bottom of the sidebar."
+msgstr ""
+"NewsBlur과 동기화되는 Unread, NetNewsWire, ReadKit 및 기타 앱은 이 탭에 표시됩니다. MCP 서버와 CLI 도구는 사이드바 하단의 톱니바퀴 메뉴에서 기능 및 팁을"
+" 선택하면 확인할 수 있습니다."
+
 msgid "Unread, one count for the whole team"
 msgstr "읽지 않은 스토리, 팀 전체에 하나의 개수로 표시"
 
 msgid "Unsave this story"
 msgstr "이 스토리 저장 취소"
+
+msgid "Unsaved"
+msgstr "저장되지 않음"
 
 msgid "Unshared"
 msgstr "공유 취소됨"
@@ -22052,6 +23041,24 @@ msgstr "24시간제 사용"
 msgid "Use a different address"
 msgstr "다른 주소 사용"
 
+msgid "Use as default"
+msgstr "기본값으로 사용"
+
+msgid "Use as default for Grid"
+msgstr "그리드 기본값으로 사용"
+
+msgid "Use as default for List"
+msgstr "목록의 기본값으로 사용"
+
+msgid "Use as default for Magazine"
+msgstr "매거진 기본값으로 사용"
+
+msgid "Use as default for Split"
+msgstr "분할 기본값으로 사용"
+
+msgid "Use as default for Stories"
+msgstr "스토리의 기본값으로 사용"
+
 msgid "Use as default team provider"
 msgstr "기본 팀 제공업체로 사용"
 
@@ -22129,6 +23136,9 @@ msgstr "유효한 키맵: %(preset)s 프리셋, 사용자 지정 재정의 %(cou
 msgid "Value"
 msgstr "값"
 
+msgid "Variant"
+msgstr "변형"
+
 #, python-format
 msgid "Variant %(number)s"
 msgstr "변형 %(number)s"
@@ -22161,8 +23171,14 @@ msgstr "가입 시 도메인을 인증하고 동료가 팀에 참여하도록 �
 msgid "Verifying..."
 msgstr "확인 중..."
 
+msgid "Vertical divider"
+msgstr "세로 구분선"
+
 msgid "Video"
 msgstr "동영상"
+
+msgid "View"
+msgstr "보기"
 
 msgid ""
 "View all keyboard shortcuts and configure spacebar scrolling. Upgrade to Premium to customize shortcuts, "
@@ -22379,6 +23395,9 @@ msgstr "주간 변경 횟수"
 msgid "Weeknight vegetarian recipes with step-by-step photos"
 msgstr "단계별 사진이 포함된 평일 저녁 채식 요리법"
 
+msgid "Weight"
+msgstr "굵기"
+
 msgid "Welcome back."
 msgstr "다시 오신 것을 환영합니다."
 
@@ -22511,6 +23530,12 @@ msgstr "사이트를 열 때"
 msgid "When reading a clustered story:"
 msgstr "여러 출처가 묶인 스토리를 읽을 때:"
 
+#, python-format
+msgid ""
+"When several of your sites publish the same story, it shows once with the other versions listed under it. "
+"Story clustering in the %(menu)s menu above your stories changes that."
+msgstr "여러 사이트에서 같은 스토리를 게시하면 한 번만 표시하고 다른 버전은 아래에 나열합니다. 스토리 위의 %(menu)s 메뉴에서 스토리 클러스터링 설정을 변경할 수 있습니다."
+
 msgid "When story content changes"
 msgstr "스토리 내용이 변경될 때"
 
@@ -22637,6 +23662,15 @@ msgstr "이 소스가 유용한 이유"
 msgid "Why this story is here couldn't be worked out."
 msgstr "이 스토리가 여기에 있는 이유를 확인할 수 없습니다."
 
+msgid "Wide"
+msgstr "넓게"
+
+msgid "Wide photo"
+msgstr "가로 사진"
+
+msgid "Wide split"
+msgstr "넓은 분할 보기"
+
 msgid "Widely Read / Trending"
 msgstr "많이 읽힌 스토리 / 인기 급상승"
 
@@ -22666,6 +23700,18 @@ msgstr "창 제목"
 
 msgid "Windows &amp; Linux"
 msgstr "Windows &amp; Linux"
+
+msgid "Wire"
+msgstr "와이어"
+
+msgid "With favicons"
+msgstr "파비콘 표시"
+
+msgid "With icons"
+msgstr "아이콘 표시"
+
+msgid "With seam pill"
+msgstr "이음새 있는 알약형"
 
 msgid "With the keyboard"
 msgstr "키보드 사용"
@@ -24068,6 +25114,9 @@ msgstr "오픈 소스"
 msgid "optional, appears above the story"
 msgstr "선택 사항이며 스토리 위에 표시됩니다"
 
+msgid "options"
+msgstr "옵션"
+
 #, python-format
 msgid "or subscribe with %(paypal_button)s"
 msgstr "또는 %(paypal_button)s로 구독"
@@ -24133,11 +25182,17 @@ msgstr "설정되었지만 7일 동안 전송되거나 확인된 항목이 없�
 msgid "show hidden stories"
 msgstr "숨긴 스토리 표시"
 
+msgid "site"
+msgstr "사이트"
+
 msgid "site-wide"
 msgstr "사이트 전체"
 
 msgid "site-wide preference"
 msgstr "사이트 전체 환경설정"
+
+msgid "sites"
+msgstr "사이트"
 
 msgid "soil health"
 msgstr "토양 건강"
@@ -24252,6 +25307,9 @@ msgstr "각자 선택한 것이므로 문제가 되지 않습니다."
 
 msgid "then"
 msgstr "그런 다음"
+
+msgid "this feed"
+msgstr "이 피드"
 
 msgid "this folder"
 msgstr "이 폴더"

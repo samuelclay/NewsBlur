@@ -65,7 +65,10 @@ class TeamSitesMixin(TeamFolderCallersMixin):
         return usernames
 
     def choose(self, user, *feeds):
-        return self.reader_post(user, "save_feed_chooser", approved_feeds=[feed.pk for feed in feeds])
+        data = {"approved_feeds": [feed.pk for feed in feeds]}
+        if not feeds:
+            data["mute_all"] = "true"
+        return self.reader_post(user, "save_feed_chooser", **data)
 
 
 class Test_TeamSitesAdd(TeamSitesMixin, TestCase):
@@ -382,10 +385,12 @@ class Test_TeamSitesCost(TeamSitesMixin, TestCase):
         return self.sql_count(lambda: self.assertEqual(client.post(path, data).status_code, 200))
 
     def test_an_account_without_pro_and_a_pro_account_on_no_team_run_the_same_queries_as_before(self):
-        # apps/team/test_sites.py: save_feed_chooser was 13 until main took the user row lock in it (X feeds, PR #2260).
-        before = {"delete_feed": 17, "save_feed_order": 5, "save_feed_chooser": 14, "cleanup": 33}
+        # apps/team/test_sites.py: save_feed_chooser dropped from 14 to 12 when main removed the two pre-lock count
+        # queries (forum #14021), and cleanup rose from 33 to 57 when main's verify_feeds_scheduled began calling
+        # feed.count_subscribers() on unscheduled feeds with active_subscribers <= 0 (forum #13966, 3 feeds * 8 SQL).
+        before = {"delete_feed": 17, "save_feed_order": 5, "save_feed_chooser": 12, "cleanup": 57}
         # apps/team/test_sites.py: Pro already looks up its team once to fit the choice into a team's room.
-        for plan, expected in (("archive", before), ("pro", dict(before, save_feed_chooser=15))):
+        for plan, expected in (("archive", before), ("pro", dict(before, save_feed_chooser=13))):
             counts = {}
             user, sites = self.account("%s-delete" % plan, plan)
             counts["delete_feed"] = self.posted(

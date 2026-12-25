@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% load utils_tags %}
+{% load manual_tags %}
+{% load site_nav_tags %}
+{% comment %}
+manual_base.xhtml: the layout every public manual page shares. A header with site links and the sign-up
+button, the grouped sidebar from apps/static/manual.py, then one article. A page fills the manual_* blocks.
+Styles are in media/css/pages/manual.css and the sidebar filter in media/js/newsblur/common/manual.js.
+{% endcomment %}
+{% block bodyclass %}NB-static NB-manual {% block manual_bodyclass %}{% endblock %}{% endblock %}
+{% block title %}{% manual_title %}{% endblock %}
+{% block head %}
+    {% manual_meta %}
+    {% manual_structured_data %}
+    {% block manual_head %}{% endblock %}
+{% endblock %}
+
+{% block splash_top %}
+    {% render_site_nav "manual" %}
+{% endblock splash_top %}
+
+{% block content %}
+<div class="NB-manual-layout">
+    {% manual_sidebar %}
+    <main class="NB-manual-main">
+        <article class="NB-manual-article">
+            <div class="NB-manual-intro">
+                <div class="NB-manual-heading">
+                    {% manual_breadcrumb %}
+                    {% block manual_eyebrow %}{% endblock %}
+                    <h1 class="NB-manual-title">{% block manual_title %}{% endblock %}</h1>
+                    {% block manual_lede_wrap %}<p class="NB-manual-lede">{% block manual_lede %}{% endblock %}</p>{% endblock %}
+                </div>
+                {% block manual_points %}{% endblock %}
+            </div>
+            {% block manual_body %}{% endblock %}
+            {% block manual_questions %}{% manual_faq %}{% endblock %}
+            {% block manual_related %}{% endblock %}
+            {% block manual_pager %}{% manual_pager %}{% endblock %}
+        </article>
+    </main>
+</div>
+{% endblock content %}
+
+{% block footer %}
+<footer class="NB-manual-footer">
+    <div class="NB-manual-footer-inner">
+        {% if not user.is_authenticated %}{% include "includes/language_selector.html" %}{% endif %}
+        <nav class="NB-manual-footer-links" aria-label="{% trans "More from NewsBlur" %}">
+            <a href="https://blog.newsblur.com">{% trans "The Blog" %}</a>
+            <a href="https://forum.newsblur.com">{% trans "Support" %}</a>
+            <a href="https://github.com/samuelclay/NewsBlur">GitHub</a>
+            <a href="{% url "privacy" %}">{% trans "Privacy" %}</a>
+            <a href="{% url "tos" %}">{% trans "Terms" %}</a>
+        </nav>
+    </div>
+</footer>
+{% endblock footer %}

@@ -1,301 +1,451 @@
-{% extends 'base.html' %}
+{% extends 'static/manual_base.xhtml' %}
 {% load i18n %}
-{% load utils_tags %}
-{% block bodyclass %}NB-static NB-static-pricing{% endblock %}
-{% block title %}{% trans "NewsBlur Pricing (2026): Free, Premium ($36/yr), Archive & Pro Plans" %}{% endblock %}
-{% block nav_title %}{% trans "Pricing" %}{% endblock %}
-{% block head %}
-    <meta name="description" content="Compare NewsBlur plans (2026): Free (64 sites), Premium ($36/year, 1,024 sites), Premium Archive ($99/year with Ask AI, Listen, Describe &amp; Web Feeds), and Pro ($29/mo, 10,000 sites). 30-day free trial.">
-    <meta property="og:title" content="NewsBlur Pricing (2026): Free, Premium ($36/yr), Archive &amp; Pro Plans">
-    <meta property="og:description" content="Compare NewsBlur plans: Free (64 sites), Premium ($36/year), Premium Archive ($99/year), and Pro ($29/mo). 30-day free trial, no credit card required.">
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
-    <meta property="og:image" content="https://www.newsblur.com/media/img/logo_newsblur_512.png">
-    <meta name="twitter:card" content="summary">
-    <meta name="twitter:site" content="@newsblur">
-    <meta name="twitter:title" content="NewsBlur Pricing (2026): Free, Premium ($36/yr), Archive &amp; Pro Plans">
-    <meta name="twitter:description" content="Free (64 sites), Premium ($36/year), Premium Archive ($99/year), and Pro ($29/mo). 30-day free trial, no credit card required.">
-    <meta name="twitter:image" content="https://www.newsblur.com/media/img/logo_newsblur_512.png">
-    <script type="application/ld+json">
-    {
-        "@context": "https://schema.org",
-        "@type": "FAQPage",
-        "mainEntity": [
-            {
-                "@type": "Question",
-                "name": "Is NewsBlur free? What are the free tier limits?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Yes. NewsBlur's free tier includes up to 64 sites, real-time RSS updates, per-feed intelligence training (including Hide classifiers), email newsletters, Reddit and X feeds, podcast playback and 60-second Listen previews, blurblog sharing, 21 UI languages, and Web, Mobile Web, and native iOS, iPad, macOS, and Android apps. Every new account also starts with a free 30-day trial of NewsBlur Premium."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "Can I try premium features before paying?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Yes. Every new account starts with a free 30-day premium trial with no credit card required. You get full access to Premium features during the trial."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "Can I switch between plans?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Absolutely. You can upgrade or downgrade at any time. When upgrading, your subscription is prorated so you only pay the difference. Heavy Listen users on Archive can also choose Premium Archive Extra ($159/year) for 10 hours/month of Listen."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "What happens to my data if I downgrade?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Your feeds and saved stories are never deleted. If you downgrade from Premium Archive, your unread window returns to 30 days (Premium) or 14 days (Free), date-range filtering and permanent backfill pause, and previously archived stories remain available if you re-upgrade. If you exceed the site limit of a lower tier, you'll be asked to mute excess feeds."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "What payment methods do you accept?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "We accept all major credit cards via Stripe (Visa, Mastercard, American Express, Discover), PayPal, Apple App Store in-app purchases, and Google Play."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "Can I import my feeds from another reader?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Yes. NewsBlur supports OPML import via Manage -> Import or upload sites (or Add Site (+) -> Import feeds), so you can bring your feeds and folders from Feedly, Inoreader, Feedbin, Google Reader archives, or any other RSS reader in seconds."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "Is there a self-hosted option?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Yes. NewsBlur is fully open source under the MIT license and can be self-hosted with Docker Compose (make or docker compose up). Visit the GitHub repository for instructions."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "What makes Premium Pro worth $29/month?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Pro is built for professionals and power users who depend on staying ahead. Every feed in your account (up to 10,000 sites) is fetched every 5-15 minutes, you get 10 hours/week of Listen, 1,000 monthly usage credits for natural language classifiers and X feeds, regex classifiers across titles, authors, story text, and URLs, Self-Serve OAuth application registration, and priority support."
-                }
-            }
-        ]
-    }
-    </script>
+{% load manual_tags %}
+{% comment %}pricing.xhtml: the plans overview, a hub that compares NewsBlur's four plans and sends readers to each plan's own page. Its search title, description and questions are in apps/static/manual_copy.py. The plan cards and the group rows of the table are styled in media/css/pages/manual.css. Every line of the old plan cards is a row of the table.{% endcomment %}
+{% block manual_bodyclass %}NB-manual-pricing{% endblock %}
+
+{% block manual_eyebrow %}
+<div class="NB-manual-eyebrow"><span>{% trans "Pricing" %}</span></div>
 {% endblock %}
 
-{% block content %}
+{% block manual_title %}{% trans "NewsBlur pricing and plans" %}{% endblock %}
 
-<div class="NB-static-pricing-container">
+{% block manual_lede %}{% blocktrans trimmed %}
+NewsBlur has four plans: Free, Premium at $36 a year, Premium Archive at $99 a year and Premium Pro at $29 a month. New accounts get a 30 day Premium trial with no credit card.
+{% endblocktrans %}{% endblock %}
 
-    <div class="NB-static-pricing-hero">
-        <h1 class="NB-static-pricing-title">{% trans "Plans for every reader" %}</h1>
-        <p class="NB-static-pricing-subtitle">{% trans "From casual reading to professional news intelligence. Every plan starts with a free 30-day premium trial." %}</p>
-    </div>
+{% block manual_points %}
+<ul class="NB-manual-plan-cards">
+    <li>
+        <b class="NB-manual-plan-name">{% trans "Free" %}</b>
+        <span class="NB-manual-plan-price"><b>$0</b></span>
+        <span class="NB-manual-plan-sites">{% trans "Follow up to 64 sites" %}</span>
+        <ul>
+            <li>{% trans "Real-time RSS, Reddit, X & newsletters" %}</li>
+            <li>{% trans "Train by author, tag, title & Hide" %}</li>
+            <li>{% trans "Web, Mobile Web, iOS, Mac & Android" %}</li>
+        </ul>
+        {% if user.is_authenticated %}
+            <a class="NB-manual-button" href="{% url "index" %}">{% trans "Open NewsBlur" %}</a>
+        {% else %}
+            <a class="NB-manual-button" href="{% manual_signup_url %}">{% trans "Try NewsBlur free" %}</a>
+        {% endif %}
+    </li>
+    <li>
+        <b class="NB-manual-plan-name">{% trans "Premium" %}</b>
+        <span class="NB-manual-plan-price">{% blocktrans trimmed %}<b>$36</b> a year{% endblocktrans %}</span>
+        <span class="NB-manual-plan-sites">{% trans "Follow up to 1,024 sites" %}</span>
+        <span class="NB-manual-plan-includes">{% trans "Everything in Free, plus:" %}</span>
+        <ul>
+            <li>{% trans "Sites updated up to 5x more often" %}</li>
+            <li>{% trans "River of News (reading by folder)" %}</li>
+            <li>{% trans "Search sites and folders" %}</li>
+            <li>{% trans "Text view extracts the story" %}</li>
+        </ul>
+        <a class="NB-manual-button" href="{% url "pricing-premium" %}">{% trans "See Premium" %}</a>
+    </li>
+    <li class="NB-manual-plan-on">
+        <b class="NB-manual-plan-name">{% trans "Premium Archive" %}</b>
+        <span class="NB-manual-plan-price">{% blocktrans trimmed %}<b>$99</b> a year{% endblocktrans %}</span>
+        <span class="NB-manual-plan-sites">{% trans "Follow up to 4,096 sites" %}</span>
+        <span class="NB-manual-plan-includes">{% trans "Everything in Premium, plus:" %}</span>
+        <ul>
+            <li>{% trans "Every story archived and searchable forever" %}</li>
+            <li>{% trans "Ask AI up to 100 questions a day about stories" %}</li>
+            <li>{% trans "Daily briefing with your top stories and keywords" %}</li>
+            <li>{% trans "Web Feeds from any website, even without RSS" %}</li>
+        </ul>
+        <a class="NB-manual-cta" href="{% url "pricing-archive" %}">{% trans "See Premium Archive" %}</a>
+    </li>
+    <li>
+        <b class="NB-manual-plan-name">{% trans "Premium Pro" %}</b>
+        <span class="NB-manual-plan-price">{% blocktrans trimmed %}<b>$29</b> a month{% endblocktrans %}</span>
+        <span class="NB-manual-plan-sites">{% trans "Follow up to 10,000 sites" %}</span>
+        <span class="NB-manual-plan-includes">{% trans "Everything in Archive, plus:" %}</span>
+        <ul>
+            <li>{% trans "All feeds fetched every 5 to 15 minutes" %}</li>
+            <li>{% trans "Train stories with regular expressions" %}</li>
+            <li>{% trans "Listen to 10 hours of stories read aloud a week" %}</li>
+            <li>{% trans "1,000 credits a month for natural language classifiers" %}</li>
+        </ul>
+        <a class="NB-manual-button" href="{% url "pricing-pro" %}">{% trans "See Premium Pro" %}</a>
+    </li>
+</ul>
+{% endblock %}
 
-    <div class="NB-pricing-tiers">
-        <div class="NB-pricing-tier NB-pricing-tier-premium">
-            <div class="NB-pricing-tier-header">
-                <div class="NB-pricing-tier-name">{% trans "Premium" %}</div>
-                <div class="NB-pricing-tier-price">
-                    <span class="NB-pricing-tier-price-amount">$36</span>
-                    <span class="NB-pricing-tier-price-period">{% trans "/year" %}</span>
-                </div>
-            </div>
-            <ul class="NB-pricing-tier-features">
-                <li class="NB-pricing-tier-includes">{% trans "Everything in Free, plus:" %}</li>
-                <li class="NB-1"><div class="NB-pricing-bullet"></div>{% trans "Follow up to 1,024 sites" %}</li>
-                <li class="NB-2"><div class="NB-pricing-bullet"></div>{% trans "Sites updated up to 5x more often" %}</li>
-                <li class="NB-3"><div class="NB-pricing-bullet"></div>{% trans "River of News (reading by folder)" %}</li>
-                <li class="NB-4"><div class="NB-pricing-bullet"></div>{% trans "Search sites and folders" %}</li>
-                <li class="NB-5"><div class="NB-pricing-bullet"></div>{% trans "Save stories with searchable tags" %}</li>
-                <li class="NB-6"><div class="NB-pricing-bullet"></div>{% trans "Privacy options for your blurblog" %}</li>
-                <li class="NB-7"><div class="NB-pricing-bullet"></div>{% trans "Custom RSS feeds for saved stories" %}</li>
-                <li class="NB-8"><div class="NB-pricing-bullet"></div>{% trans "Text view extracts the story" %}</li>
-                <li class="NB-9"><div class="NB-pricing-bullet"></div>{% trans "Discover related stories and sites" %}</li>
-                <li class="NB-10"><div class="NB-pricing-bullet"></div>{% trans "Natural language text and image classifiers, with 10 credits a month" %}</li>
-            </ul>
-            <div class="NB-pricing-tier-actions">
-                <a href="{% url "pricing-premium" %}" class="NB-pricing-cta NB-pricing-cta-premium">{% trans "Explore Premium" %} <span class="NB-pricing-cta-arrow">&rarr;</span></a>
-            </div>
-        </div>
+{% block manual_body %}
+{% url "feature-reddit-and-x" as reddit_url %}
+{% url "feature-intelligence-training" as training_url %}
+{% url "feature-listen" as listen_url %}
+{% url "feature-import" as import_url %}
+{% url "alt-self-hosted" as self_hosted_url %}
+{% url "feature-mcp" as mcp_url %}
+{% url "feature-cli" as cli_url %}
+{% include "static/_manual_plans_head.xhtml" with highlight="archive" %}
+            </tbody>
+            <tbody>
+                <tr class="NB-manual-plans-group"><th scope="rowgroup">{% trans "Sites and updates" %}</th>{% include "static/_manual_plans_names.xhtml" %}</tr>
+                <tr>
+                    <th scope="row">{% trans "How often sites are checked" %}</th>
+                    <td>{% trans "Real time for sites that push updates" %}</td>
+                    <td>{% trans "Up to 5 times more often" %}</td>
+                    <td>{% trans "Up to 5 times more often" %}</td>
+                    <td>{% trans "Every feed every 5 to 15 minutes" %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "RSS feeds" %}</th>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+                <tr>
+                    <th scope="row"><a href="{{ reddit_url }}">{% trans "Reddit feeds" %}</a></th>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+                <tr>
+                    <th scope="row"><a href="{{ reddit_url }}">{% trans "X feeds" %}</a></th>
+                    <td>{% trans "With usage billing" %}</td>
+                    <td>{% trans "10 credits a month, then usage billing" %}</td>
+                    <td>{% trans "100 credits a month, then usage billing" %}</td>
+                    <td>{% trans "1,000 credits a month, then usage billing" %}</td>
+                </tr>
+                <tr>
+                    <th scope="row"><a href="{% url "feature-newsletters" %}">{% trans "Email newsletters" %}</a></th>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+                <tr>
+                    <th scope="row"><a href="{% url "feature-web-feeds" %}">{% trans "Web Feeds from any website, even without RSS" %}</a></th>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+            </tbody>
+            <tbody>
+                <tr class="NB-manual-plans-group"><th scope="rowgroup">{% trans "Reading" %}</th>{% include "static/_manual_plans_names.xhtml" %}</tr>
+                <tr>
+                    <th scope="row">{% trans "River of News (reading by folder)" %}</th>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "Text view extracts the story" %}</th>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+                <tr>
+                    <th scope="row"><a href="{% url "feature-saved-stories" %}">{% trans "Save stories for later" %}</a></th>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "Save stories with searchable tags" %}</th>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "Custom RSS feeds for saved stories" %}</th>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "Public blurblog sharing" %}</th>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "Privacy options for your blurblog" %}</th>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+                <tr>
+                    <th scope="row"><a href="{% url "feature-discover" %}">{% trans "Discover related stories and sites" %}</a></th>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% trans "Included, across your whole archive" %}</td>
+                    <td>{% trans "Included, across your whole archive" %}</td>
+                </tr>
+                <tr>
+                    <th scope="row"><a href="{% url "feature-story-clustering" %}">{% trans "Cluster duplicate stories across all your feeds" %}</a></th>
+                    <td>{% trans "On popular feeds" %}</td>
+                    <td>{% trans "On popular feeds" %}</td>
+                    <td>{% trans "Across all your feeds" %}</td>
+                    <td>{% trans "Across all your feeds" %}</td>
+                </tr>
+                <tr>
+                    <th scope="row"><a href="{% url "feature-native-apps" %}">{% trans "Web, Mobile Web, iOS, Mac & Android" %}</a></th>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+            </tbody>
+            <tbody>
+                <tr class="NB-manual-plans-group"><th scope="rowgroup">{% trans "Training" %}</th>{% include "static/_manual_plans_names.xhtml" %}</tr>
+                <tr>
+                    <th scope="row"><a href="{{ training_url }}">{% trans "Train by author, tag, title & Hide" %}</a></th>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+                <tr>
+                    <th scope="row"><a href="{{ training_url }}">{% trans "Natural language text and image classifiers" %}</a></th>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% trans "10 credits a month" %}</td>
+                    <td>{% trans "100 credits a month" %}</td>
+                    <td>{% trans "1,000 credits a month" %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "Train stories on full text content" %}</th>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "Apply training across a folder" %}</th>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "Apply training globally" %}</th>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "Notifications on trained intelligence classifiers" %}</th>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "Export trained stories from folders" %}</th>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "Train stories with regular expressions" %}</th>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+            </tbody>
+            <tbody>
+                <tr class="NB-manual-plans-group"><th scope="rowgroup">{% trans "AI" %}</th>{% include "static/_manual_plans_names.xhtml" %}</tr>
+                <tr>
+                    <th scope="row"><a href="{% url "feature-ask-ai" %}">{% trans "Ask AI questions about stories" %}</a></th>
+                    <td>{% trans "1 a week" %}</td>
+                    <td>{% trans "1 a week" %}</td>
+                    <td>{% trans "100 a day" %}</td>
+                    <td>{% trans "100 a day" %}</td>
+                </tr>
+                <tr>
+                    <th scope="row"><a href="{% url "feature-daily-briefing" %}">{% trans "Daily briefing with your top stories and keywords" %}</a></th>
+                    <td>{% trans "Preview" %}</td>
+                    <td>{% trans "Preview" %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+                <tr>
+                    <th scope="row"><a href="{% url "feature-discover" %}">{% trans "Describe Feeds: find new sites by written description" %}</a></th>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+                <tr>
+                    <th scope="row"><a href="{% url "feature-reorganize" %}">{% trans "Reorganize folders with AI, with 30-day undo" %}</a></th>
+                    <td>{% trans "One preview a month" %}</td>
+                    <td>{% trans "One preview a month" %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+            </tbody>
+            <tbody>
+                <tr class="NB-manual-plans-group"><th scope="rowgroup">{% trans "Archive and search" %}</th>{% include "static/_manual_plans_names.xhtml" %}</tr>
+                <tr>
+                    <th scope="row"><a href="{% url "feature-search" %}">{% trans "Search sites and folders" %}</a></th>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+                <tr>
+                    <th scope="row"><a href="{% url "feature-archive" %}">{% trans "Every story archived and searchable forever" %}</a></th>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "Feeds back-filled for complete archive" %}</th>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "Stories stay unread" %}</th>
+                    <td>{% trans "14 days" %}</td>
+                    <td>{% trans "30 days" %}</td>
+                    <td>{% trans "1 to 365 days, or forever" %}</td>
+                    <td>{% trans "1 to 365 days, or forever" %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "Customize auto-read timers by site or folder" %}</th>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "Filter stories by date range" %}</th>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+            </tbody>
+            <tbody>
+                <tr class="NB-manual-plans-group"><th scope="rowgroup">{% trans "Listen" %}</th>{% include "static/_manual_plans_names.xhtml" %}</tr>
+                <tr>
+                    <th scope="row"><a href="{{ listen_url }}">{% trans "Listen to stories read aloud" %}</a></th>
+                    <td>{% trans "60-second previews" %}</td>
+                    <td>{% trans "60-second previews" %}</td>
+                    <td>{% trans "1 hour a month, or 10 hours a month with Archive Extra" %}</td>
+                    <td>{% trans "10 hours a week" %}</td>
+                </tr>
+            </tbody>
+            <tbody>
+                <tr class="NB-manual-plans-group"><th scope="rowgroup">{% trans "Build" %}</th>{% include "static/_manual_plans_names.xhtml" %}</tr>
+                <tr>
+                    <th scope="row">{% blocktrans trimmed %}Connect AI agents with <a href="{{ mcp_url }}">MCP server</a> and <a href="{{ cli_url }}">CLI</a>{% endblocktrans %}</th>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+                <tr>
+                    <th scope="row"><a href="{% url "api" %}">{% trans "Create OAuth applications" %}</a></th>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "Priority support" %}</th>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+{% include "static/_manual_plans_foot.xhtml" with highlight="archive" %}
 
-        <div class="NB-pricing-tier NB-pricing-tier-archive">
-            <div class="NB-pricing-tier-header">
-                <div class="NB-pricing-tier-name">{% trans "Premium Archive" %}</div>
-                <div class="NB-pricing-tier-price">
-                    <span class="NB-pricing-tier-price-amount">$99</span>
-                    <span class="NB-pricing-tier-price-period">{% trans "/year" %}</span>
-                </div>
-            </div>
-            <ul class="NB-pricing-tier-features">
-                <li class="NB-pricing-tier-includes">{% trans "Everything in Premium, plus:" %}</li>
-                <li class="NB-1"><div class="NB-pricing-bullet"></div>{% trans "Follow up to 4,096 sites" %}</li>
-                <li class="NB-2"><div class="NB-pricing-bullet"></div>{% trans "Web Feeds from any website, even without RSS" %}</li>
-                <li class="NB-3"><div class="NB-pricing-bullet"></div>{% trans "Cluster duplicate stories across all your feeds" %}</li>
-                <li class="NB-4"><div class="NB-pricing-bullet"></div>{% trans "Daily briefing with your top stories and keywords" %}</li>
-                <li class="NB-5"><div class="NB-pricing-bullet"></div>{% trans "Set auto-mark-read timers (1–365 days or Never)" %}</li>
-                <li class="NB-6"><div class="NB-pricing-bullet"></div>{% trans "Customize auto-read timers by site or folder" %}</li>
-                <li class="NB-7"><div class="NB-pricing-bullet"></div>{% trans "Every story archived and searchable forever" %}</li>
-                <li class="NB-8"><div class="NB-pricing-bullet"></div>{% trans "Feeds back-filled for complete archive" %}</li>
-                <li class="NB-9"><div class="NB-pricing-bullet"></div>{% trans "Train stories on full text content" %}</li>
-                <li class="NB-10"><div class="NB-pricing-bullet"></div>{% trans "Notifications on trained intelligence classifiers" %}</li>
-                <li class="NB-11"><div class="NB-pricing-bullet"></div>{% trans "Discover related stories across your archive" %}</li>
-                <li class="NB-11"><div class="NB-pricing-bullet"></div>{% trans "Describe Feeds: find new sites by written description" %}</li>
-                <li class="NB-16"><div class="NB-pricing-bullet"></div>{% trans "Reorganize folders with AI (with 30-day undo)" %}</li>
-                <li class="NB-12"><div class="NB-pricing-bullet"></div>{% trans "Export trained stories from folders" %}</li>
-                <li class="NB-13"><div class="NB-pricing-bullet"></div>{% trans "Stories can stay unread forever" %}</li>
-                <li class="NB-14"><div class="NB-pricing-bullet"></div>{% trans "Ask AI up to 100 questions a day about stories" %}</li>
-                <li class="NB-20"><div class="NB-pricing-bullet"></div>{% trans "100 credits a month for natural language classifiers" %}</li>
-                <li class="NB-19"><div class="NB-pricing-bullet"></div>{% trans "Listen to 1 hour of stories read aloud a month" %}</li>
-                <li class="NB-15"><div class="NB-pricing-bullet"></div>{% trans "Filter stories by date range" %}</li>
-                <li class="NB-16"><div class="NB-pricing-bullet"></div>{% trans "Apply training across a folder" %}</li>
-                <li class="NB-17"><div class="NB-pricing-bullet"></div>{% trans "Apply training globally" %}</li>
-                <li class="NB-18"><div class="NB-pricing-bullet"></div>{% trans "Connect AI agents with MCP server and CLI" %}</li>
-            </ul>
-            <div class="NB-pricing-tier-actions">
-                <a href="{% url "pricing-archive" %}" class="NB-pricing-cta NB-pricing-cta-archive">{% trans "Explore Archive" %} <span class="NB-pricing-cta-arrow">&rarr;</span></a>
-            </div>
-        </div>
-
-        <div class="NB-pricing-tier NB-pricing-tier-pro">
-            <div class="NB-pricing-tier-header">
-                <div class="NB-pricing-tier-name">{% trans "Premium Pro" %}</div>
-                <div class="NB-pricing-tier-price">
-                    <span class="NB-pricing-tier-price-amount">$29</span>
-                    <span class="NB-pricing-tier-price-period">{% trans "/month" %}</span>
-                </div>
-            </div>
-            <ul class="NB-pricing-tier-features">
-                <li class="NB-pricing-tier-includes">{% trans "Everything in Archive, plus:" %}</li>
-                <li class="NB-1"><div class="NB-pricing-bullet"></div>{% trans "Follow up to 10,000 sites" %}</li>
-                <li class="NB-2"><div class="NB-pricing-bullet"></div>{% trans "All feeds fetched every 5-15 minutes" %}</li>
-                <li class="NB-3"><div class="NB-pricing-bullet"></div>{% trans "Train stories with regular expressions" %}</li>
-                <li class="NB-5"><div class="NB-pricing-bullet"></div>{% trans "Listen to 10 hours of stories read aloud a week" %}</li>
-                <li class="NB-7"><div class="NB-pricing-bullet"></div>{% trans "1,000 credits a month for natural language classifiers" %}</li>
-                <li class="NB-feature-oauth"><div class="NB-pricing-bullet"></div>{% trans "Create OAuth applications" %}</li>
-                <li class="NB-4"><div class="NB-pricing-bullet"></div>{% trans "Priority support" %}</li>
-            </ul>
-            <div class="NB-pricing-tier-actions">
-                <a href="{% url "pricing-pro" %}" class="NB-pricing-cta NB-pricing-cta-pro">{% trans "Explore Pro" %} <span class="NB-pricing-cta-arrow">&rarr;</span></a>
-            </div>
-        </div>
-    </div>
-
-    <div class="NB-pricing-tiers-bottom">
-        <div class="NB-pricing-tier NB-pricing-tier-free">
-            <div class="NB-pricing-tier-header">
-                <div class="NB-pricing-tier-name">{% trans "Free" %}</div>
-            </div>
-            <ul class="NB-pricing-tier-features">
-                <li><div class="NB-pricing-bullet"></div><span>{% trans "Follow up to 64 sites" %}</span></li>
-                <li><div class="NB-pricing-bullet"></div><span>{% trans "Real-time RSS, Reddit, X & newsletters" %}</span></li>
-                <li><div class="NB-pricing-bullet"></div><span>{% trans "Train by author, tag, title & Hide" %}</span></li>
-                <li><div class="NB-pricing-bullet"></div><span>{% trans "Public blurblog sharing" %}</span></li>
-                <li><div class="NB-pricing-bullet"></div><span>{% trans "Save stories for later" %}</span></li>
-                <li><div class="NB-pricing-bullet"></div><span>{% trans "Web, Mobile Web, iOS, Mac & Android" %}</span></li>
-            </ul>
-            <div class="NB-pricing-tier-actions">
-                <a href="{% url "index" %}" class="NB-pricing-cta NB-pricing-cta-free">{% trans "Get Started Free" %}</a>
-            </div>
-        </div>
-        <div class="NB-pricing-tier NB-pricing-tier-selfhosted">
-            <div class="NB-pricing-tier-header">
-                <div class="NB-pricing-tier-label">{% trans "DIY" %}</div>
-                <div class="NB-pricing-tier-name">{% trans "Self-Hosted" %}</div>
-            </div>
-            <ul class="NB-pricing-tier-features">
-                <li><div class="NB-pricing-bullet"></div><span>{% trans "Run your own NewsBlur" %}</span></li>
-                <li><div class="NB-pricing-bullet"></div><span>{% trans "Complete data ownership" %}</span></li>
-                <li><div class="NB-pricing-bullet"></div><span>{% trans "Single command install on Docker" %}</span></li>
-                <li><div class="NB-pricing-bullet"></div><span>{% trans "Customize with Claude Code" %}</span></li>
-            </ul>
-            <div class="NB-pricing-tier-actions">
-                <a href="https://github.com/samuelclay/NewsBlur" target="_blank" class="NB-pricing-github-button">
-                    <img src="{{ MEDIA_URL }}img/reader/github-mark.svg" class="NB-github-icon">
-                    {% trans "View on GitHub" %}
-                </a>
-            </div>
-        </div>
-    </div>
-
-    <div class="NB-pricing-team-callout">
-        <div class="NB-pricing-team-callout-body">
-            <div class="NB-feature-section-badge NB-feature-badge-team">{% trans "For Teams" %}</div>
+<section class="NB-manual-section" id="teams">
+    <h2>{% trans "NewsBlur for Teams" %}</h2>
+    <div class="NB-manual-team-callout">
+        <div class="NB-manual-team-callout-body">
+            <div class="NB-manual-eyebrow"><span>{% trans "For Teams" %}</span><span class="NB-manual-badge">{% trans "Premium Team & Enterprise" %}</span></div>
             <h3>{% trans "Reading as a team?" %}</h3>
-            <p>{% blocktrans with tb=team_base ts=team_per_member eb=enterprise_base es=enterprise_per_member trimmed %}Premium Team is <strong>${{ tb }}/month + ${{ ts }}</strong> per active teammate (Enterprise with SAML/OIDC SSO, SCIM, White Label, and SIEM is <strong>${{ eb }}/month + ${{ es }}</strong>). Every active teammate gets full Premium Pro plus shared folders, live triage, verified Slack &amp; Teams alerts, branded digests, team AI search, integrations, and Pay by Invoice.{% endblocktrans %}</p>
+            <p>{% blocktrans with tb=team_base ts=team_per_member eb=enterprise_base es=enterprise_per_member trimmed %}Premium Team is <b>${{ tb }}/month + ${{ ts }}</b> per active teammate (Enterprise with SAML/OIDC SSO, SCIM, White Label and SIEM is <b>${{ eb }}/month + ${{ es }}</b>). Every active teammate gets full Premium Pro plus shared folders, live triage, verified Slack &amp; Microsoft Teams alerts, branded digests, team AI search, integrations and Purchase Order invoices.{% endblocktrans %}</p>
         </div>
-        <div class="NB-pricing-team-callout-actions">
-            <a href="{% url "feature-team" %}" class="NB-pricing-cta NB-pricing-cta-team">{% trans "Explore Premium Team" %} <span class="NB-pricing-cta-arrow">&rarr;</span></a>
-            <a href="{% url "index" %}?next=premium" class="NB-pricing-cta NB-pricing-cta-free">{% trans "Start a team" %}</a>
-        </div>
-    </div>
-
-    <div class="NB-pricing-trial-callout">
-        {% blocktrans trimmed %}New accounts start with a <strong>30 day trial premium subscription</strong> &mdash; no credit card required.{% endblocktrans %}
-    </div>
-
-    <div class="NB-pricing-faq">
-        <h2 class="NB-pricing-faq-title">{% trans "Frequently Asked Questions" %}</h2>
-
-        <div class="NB-pricing-faq-item">
-            <h3 class="NB-pricing-faq-question">{% trans "Is NewsBlur free? What are the free tier limits?" %}</h3>
-            <p class="NB-pricing-faq-answer">{% trans "Yes. NewsBlur's free tier includes up to 64 sites, real-time RSS updates, per-feed intelligence training (including Hide classifiers), email newsletters, Reddit and X feeds, podcast playback and 60-second Listen previews, blurblog sharing, 21 UI languages, and Web, Mobile Web, and native iOS, iPad, macOS, and Android apps. Every new account also starts with a free 30-day trial of NewsBlur Premium." %}</p>
-        </div>
-
-        <div class="NB-pricing-faq-item">
-            <h3 class="NB-pricing-faq-question">{% trans "Can I try premium features before paying?" %}</h3>
-            <p class="NB-pricing-faq-answer">{% trans "Yes. Every new account starts with a free 30-day premium trial with no credit card required. You get full access to Premium features during the trial." %}</p>
-        </div>
-
-        <div class="NB-pricing-faq-item">
-            <h3 class="NB-pricing-faq-question">{% trans "Can I switch between plans?" %}</h3>
-            <p class="NB-pricing-faq-answer">{% blocktrans trimmed %}Absolutely. You can upgrade or downgrade at any time. When upgrading, your subscription is prorated so you only pay the difference. Heavy Listen users on Archive can also choose <a href="/pricing/archive" class="NB-splash-link">Premium Archive Extra ($159/year)</a> for 10 hours/month of Listen.{% endblocktrans %}</p>
-        </div>
-
-        <div class="NB-pricing-faq-item">
-            <h3 class="NB-pricing-faq-question">{% trans "What happens to my data if I downgrade?" %}</h3>
-            <p class="NB-pricing-faq-answer">{% trans "Your feeds and saved stories are never deleted. If you downgrade from Premium Archive, your unread window returns to 30 days (Premium) or 14 days (Free), date-range filtering and permanent backfill pause, and previously archived stories remain available if you re-upgrade. If you exceed the site limit of a lower tier, you'll be asked to mute excess feeds." %}</p>
-        </div>
-
-        <div class="NB-pricing-faq-item">
-            <h3 class="NB-pricing-faq-question">{% trans "What payment methods do you accept?" %}</h3>
-            <p class="NB-pricing-faq-answer">{% trans "We accept all major credit cards via Stripe (Visa, Mastercard, American Express, Discover), PayPal, Apple App Store in-app purchases, and Google Play." %}</p>
-        </div>
-
-        <div class="NB-pricing-faq-item">
-            <h3 class="NB-pricing-faq-question">{% trans "Can I import my feeds from another reader?" %}</h3>
-            <p class="NB-pricing-faq-answer">{% blocktrans trimmed %}Yes. NewsBlur supports OPML import via Manage &rarr; Import or upload sites (or Add Site (+) &rarr; Import feeds), so you can bring your feeds and folders from Feedly, Inoreader, Feedbin, Google Reader archives, or any other RSS reader in seconds.{% endblocktrans %}</p>
-        </div>
-
-        <div class="NB-pricing-faq-item">
-            <h3 class="NB-pricing-faq-question">{% trans "Is there a self-hosted option?" %}</h3>
-            <p class="NB-pricing-faq-answer">{% blocktrans trimmed %}Yes. NewsBlur is fully open source under the MIT license and can be self-hosted with Docker Compose (<code>make</code> or <code>docker compose up</code>). Visit the <a href="https://github.com/samuelclay/NewsBlur" class="NB-splash-link">GitHub repository</a> for instructions.{% endblocktrans %}</p>
-        </div>
-
-        <div class="NB-pricing-faq-item">
-            <h3 class="NB-pricing-faq-question">{% trans "What makes Premium Pro worth $29/month?" %}</h3>
-            <p class="NB-pricing-faq-answer">{% trans "Pro is built for professionals and power users who depend on staying ahead. Every feed in your account (up to 10,000 sites) is fetched every 5-15 minutes, you get 10 hours/week of Listen, 1,000 monthly usage credits for natural language classifiers and X feeds, regex classifiers across titles, authors, story text, and URLs, Self-Serve OAuth application registration, and priority support." %}</p>
+        <div class="NB-manual-actions NB-manual-team-callout-actions">
+            <a class="NB-manual-cta" href="{% url "feature-team" %}">{% trans "Explore Premium Team" %}</a>
+            {% if user.is_authenticated %}
+                <a class="NB-manual-button" href="{% url "index" %}?next=premium">{% trans "Start a team" %}</a>
+            {% else %}
+                <a class="NB-manual-button" href="{% manual_signup_url %}">{% trans "Start a team" %}</a>
+            {% endif %}
         </div>
     </div>
+</section>
 
-    <div class="NB-pricing-features-link">
-        <a href="{% url "features" %}" class="NB-pricing-cta NB-pricing-cta-features">{% trans "See all features" %}</a>
+<section class="NB-manual-section" id="good-to-know">
+    <h2>{% trans "Good to know" %}</h2>
+    <div class="NB-manual-know">
+        <div>
+            <div class="NB-manual-know-item" id="trial">
+                <h3>{% trans "The 30 day trial" %}</h3>
+                <p>{% blocktrans trimmed %}
+                The trial needs no credit card. When it ends, the account returns to the free plan and keeps its sites (up to 64), training and saved stories.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-know-item" id="archive-extra">
+                <h3>{% trans "Premium Archive Extra" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Premium Archive Extra is $159 a year: everything in Premium Archive, with 10 hours a month of <a href="{{ listen_url }}">Listen</a> instead of 1. For even more, Premium Pro includes 10 hours a week.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
+        <div>
+            <div class="NB-manual-know-item" id="credits">
+                <h3>{% trans "Usage credits" %}</h3>
+                <p>{% blocktrans trimmed %}
+                A credit is 1 cent, so 100 credits is $1. Credits pay for natural language text and image classifiers and X feeds. Premium includes 10 a month, Premium Archive 100 and Premium Pro 1,000, and your plan's credits are spent first.
+                {% endblocktrans %}</p>
+                <div class="NB-manual-card">
+                    <table class="NB-manual-table">
+                        <thead><tr><th scope="col">{% trans "Use" %}</th><th scope="col">{% trans "Cost" %}</th></tr></thead>
+                        <tbody>
+                            <tr><th scope="row">{% trans "Text classifier" %}</th><td>{% trans "1 credit for 50 stories" %}</td></tr>
+                            <tr><th scope="row">{% trans "Image classifier" %}</th><td>{% trans "1 credit for 10 stories" %}</td></tr>
+                            <tr><th scope="row">{% trans "X post" %}</th><td>{% trans "1 credit" %}</td></tr>
+                            <tr><th scope="row">{% trans "X post with photos or video" %}</th><td>{% trans "2 credits" %}</td></tr>
+                            <tr><th scope="row">{% trans "Quoted post" %}</th><td>{% trans "1 more credit" %}</td></tr>
+                            <tr><th scope="row">{% trans "Profile lookups and empty checks" %}</th><td>{% trans "Free" %}</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p>{% blocktrans trimmed %}
+                Usage billing keeps classifiers and X feeds running past your credits at 1 cent a credit, with an optional monthly spending limit, and turns on X feeds on any plan, including Free. The first card charge runs at $5 and later ones at $10. At month's end a balance of $5 or more is billed and a smaller one rolls over. <a href="{{ reddit_url }}">Reddit &amp; X Feeds</a> and <a href="{{ training_url }}">Intelligence Training</a> have the details.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
     </div>
+</section>
+{% endblock %}
 
-    {% include "static/_compare_links.xhtml" %}
-
-    {% include "static/_feature_crosslinks.xhtml" %}
-
-</div>
-
-{% endblock content %}
-{% block footer %}
-    {% render_footer "pricing" %}
-{% endblock footer %}
+{% block manual_related %}
+<section class="NB-manual-section" id="keep-reading">
+    <h2>{% trans "Keep reading" %}</h2>
+    <ul class="NB-manual-related">
+        <li><a href="{% url "pricing-premium" %}">{% trans "NewsBlur Premium" %}</a></li>
+        <li><a href="{% url "pricing-archive" %}">{% trans "NewsBlur Premium Archive" %}</a></li>
+        <li><a href="{% url "pricing-pro" %}">{% trans "NewsBlur Premium Pro" %}</a></li>
+        <li><a href="{% url "feature-team" %}">{% trans "NewsBlur Premium Team" %}</a></li>
+        <li><a href="{% url "features" %}">{% trans "Every NewsBlur feature" %}</a></li>
+        <li><a href="https://blog.newsblur.com/2022/07/01/premium-archive-subscription/">{% trans "From the blog: NewsBlur Premium Archive subscription keeps all of your stories searchable, shareable, and unread forever" %}</a></li>
+        <li><a href="https://blog.newsblur.com/2026/04/06/premium-pro/">{% trans "From the blog: Introducing Premium Pro, high-frequency fetching for instant notifications" %}</a></li>
+    </ul>
+</section>
+{% endblock %}
