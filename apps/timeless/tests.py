@@ -3776,8 +3776,13 @@ class Test_TimelessReviewGuards(TimelessTestBase):
 
         def _fake_fetch(self_importer, return_document=False):
             fetch_calls["count"] += 1
-            self_importer.story.original_text_z = zlib.compress(long_html.encode("utf-8"))
-            return {"content": long_html, "image": None}
+            return self_importer.process_content(
+                long_html,
+                "Cached Text Essay",
+                essay.story_permalink,
+                image=None,
+                return_document=return_document,
+            )
 
         with patch("apps.rss_feeds.text_importer.TextImporter.fetch", new=_fake_fetch):
             proj1, _ = MStory.find_story(essay.story_feed_id, essay.story_hash)
@@ -3794,7 +3799,7 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         # Polled MStory collection remained clean (no inserted Timeless projection).
         self.assertIsNone(MStory.objects(story_hash=essay.story_hash).first())
 
-        # A failed fetch (returning None) must NOT cache anything so the next open retries.
+        # A failed fetch (returning None without fetched_not_longer) must NOT cache so next open retries.
         flaky_essay = self.make_story("failed-text-essay", title="Failed Text Essay")
         flaky_essay.original_text_z = None
         flaky_essay.save()
@@ -3804,8 +3809,13 @@ class Test_TimelessReviewGuards(TimelessTestBase):
             flaky_calls["count"] += 1
             if flaky_calls["count"] == 1:
                 return None
-            self_importer.story.original_text_z = zlib.compress(long_html.encode("utf-8"))
-            return {"content": long_html, "image": None}
+            return self_importer.process_content(
+                long_html,
+                "Failed Text Essay",
+                flaky_essay.story_permalink,
+                image=None,
+                return_document=return_document,
+            )
 
         with patch("apps.rss_feeds.text_importer.TextImporter.fetch", new=_fail_then_succeed):
             fproj1, _ = MStory.find_story(flaky_essay.story_feed_id, flaky_essay.story_hash)
@@ -3818,6 +3828,42 @@ class Test_TimelessReviewGuards(TimelessTestBase):
             recovered = fproj2.fetch_original_text()
             self.assertEqual(flaky_calls["count"], 2)
             self.assertIn("Full extracted essay prose", str(recovered))
+
+        # A full-content essay where TextImporter extracts text no longer than story_content_z
+        # must cache story_content_z so repeated Text opens don't re-fetch the publisher.
+        full_html = "<article><p>" + ("Already complete essay text. " * 80) + "</p></article>"
+        full_essay = self.make_story(
+            "full-content-essay",
+            title="Full Content Essay",
+        )
+        full_essay.story_content_z = zlib.compress(full_html.encode("utf-8"))
+        full_essay.original_text_z = None
+        full_essay.save()
+        not_longer_calls = {"count": 0}
+
+        def _not_longer_fetch(self_importer, return_document=False):
+            not_longer_calls["count"] += 1
+            return self_importer.process_content(
+                "<article><p>Already complete essay text.</p></article>",
+                "Full Content Essay",
+                full_essay.story_permalink,
+                image=None,
+                return_document=return_document,
+            )
+
+        with patch("apps.rss_feeds.text_importer.TextImporter.fetch", new=_not_longer_fetch):
+            nproj1, _ = MStory.find_story(full_essay.story_feed_id, full_essay.story_hash)
+            ntext1 = nproj1.fetch_original_text()
+            self.assertEqual(not_longer_calls["count"], 1)
+            self.assertIn("Already complete essay text.", ntext1.decode("utf-8"))
+            full_essay.reload()
+            self.assertEqual(full_essay.original_text_z, full_essay.story_content_z)
+
+            nproj2, _ = MStory.find_story(full_essay.story_feed_id, full_essay.story_hash)
+            ntext2 = nproj2.fetch_original_text()
+            self.assertEqual(not_longer_calls["count"], 1)
+            self.assertIn("Already complete essay text.", ntext2.decode("utf-8"))
+        self.assertIsNone(MStory.objects(story_hash=full_essay.story_hash).first())
 
     def test_sync_newsblur_evergreen_preserves_expired_starred_story_identity(self):
         from apps.rss_feeds.models import MStarredStory

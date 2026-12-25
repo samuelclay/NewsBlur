@@ -185,6 +185,7 @@ class TextImporter:
         self.feed = feed
         self.request = request
         self.debug = debug
+        self.fetched_not_longer = False
 
     @property
     def headers(self):
@@ -511,15 +512,17 @@ class TextImporter:
             full_content_is_longer = True
 
         if content and full_content_is_longer:
+            self.fetched_not_longer = False
             if self.story and not skip_save:
                 self.story.original_text_z = zlib.compress(smart_bytes(content))
-                try:
-                    self.story.save()
-                except NotUniqueError as e:
-                    logging.user(
-                        self.request, ("~SN~FYFetched ~FGoriginal text~FY: %s" % (e)), warn_color=False
-                    )
-                    pass
+                if not getattr(self.story, "_timeless_projection", False):
+                    try:
+                        self.story.save()
+                    except NotUniqueError as e:
+                        logging.user(
+                            self.request, ("~SN~FYFetched ~FGoriginal text~FY: %s" % (e)), warn_color=False
+                        )
+                        pass
             logging.user(
                 self.request,
                 (
@@ -529,6 +532,8 @@ class TextImporter:
                 warn_color=False,
             )
         else:
+            if content and not full_content_is_longer:
+                self.fetched_not_longer = True
             logging.user(
                 self.request,
                 (
