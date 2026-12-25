@@ -1182,6 +1182,94 @@ class MTimelessUserProfile(mongo.Document):
         self.seen_hashes = seen[-MAX_SEEN_HASHES:]
 
     @classmethod
+    def _remap_profile_doc_atomic(cls, coll, profile_id, hash_map, max_retries=8):
+        """Remap hash references on one profile using snapshot CAS so concurrent votes/telemetry survive."""
+        projection = {"votes": 1, "voted_hashes": 1, "seen_hashes": 1, "recent_trace": 1}
+        for _ in range(max_retries):
+            doc = coll.find_one({"_id": profile_id}, projection)
+            if not doc:
+                return False
+
+            set_fields = {}
+            match_filter = {"_id": profile_id}
+
+            orig_votes = doc.get("votes")
+            votes_changed = False
+            if orig_votes:
+                new_votes = dict(orig_votes)
+                for old_h, new_h in hash_map.items():
+                    if old_h in new_votes:
+                        val = new_votes.pop(old_h)
+                        if new_h not in new_votes:
+                            new_votes[new_h] = val
+                        votes_changed = True
+                if votes_changed:
+                    match_filter["votes"] = orig_votes
+                    set_fields["votes"] = new_votes
+                    if "voted_hashes" in doc:
+                        match_filter["voted_hashes"] = doc["voted_hashes"]
+                    else:
+                        match_filter["voted_hashes"] = {"$exists": False}
+                    set_fields["voted_hashes"] = list(new_votes.keys())
+
+            if not votes_changed and doc.get("voted_hashes"):
+                orig_voted = doc["voted_hashes"]
+                remapped_voted = list(dict.fromkeys(hash_map.get(h, h) for h in orig_voted))
+                if remapped_voted != list(orig_voted):
+                    match_filter["voted_hashes"] = orig_voted
+                    set_fields["voted_hashes"] = remapped_voted
+
+            orig_seen = doc.get("seen_hashes")
+            if orig_seen:
+                remapped_seen = []
+                seen_set = set()
+                seen_changed = False
+                for h in orig_seen:
+                    mapped = hash_map.get(h, h)
+                    if mapped != h:
+                        seen_changed = True
+                    if mapped not in seen_set:
+                        remapped_seen.append(mapped)
+                        seen_set.add(mapped)
+                if seen_changed:
+                    match_filter["seen_hashes"] = orig_seen
+                    set_fields["seen_hashes"] = remapped_seen[-MAX_SEEN_HASHES:]
+
+            orig_trace = doc.get("recent_trace")
+            if orig_trace:
+                trace_changed = False
+                new_trace = []
+                for ev in orig_trace:
+                    if isinstance(ev, dict):
+                        ev_copy = None
+                        if ev.get("story_hash") in hash_map:
+                            ev_copy = dict(ev)
+                            ev_copy["story_hash"] = hash_map[ev["story_hash"]]
+                        if ev.get("id") in hash_map:
+                            ev_copy = dict(ev_copy or ev)
+                            ev_copy["id"] = hash_map[ev["id"]]
+                        if ev_copy is not None:
+                            ev = ev_copy
+                            trace_changed = True
+                    new_trace.append(ev)
+                if trace_changed:
+                    match_filter["recent_trace"] = orig_trace
+                    set_fields["recent_trace"] = new_trace
+
+            if not set_fields:
+                return False
+
+            set_fields["updated_at"] = datetime.datetime.utcnow()
+            res = coll.update_one(match_filter, {"$set": set_fields})
+            if res.matched_count:
+                return True
+
+        logging.debug(
+            f" ***> Timeless remap_story_hashes CAS exhausted after {max_retries} attempts for profile {profile_id}"
+        )
+        return False
+
+    @classmethod
     def remap_story_hashes(cls, hash_map, original_feed_id=None):
         """Rewrite matching profile hash references and Redis read history after a feed merge."""
         if not hash_map:
@@ -1192,8 +1280,10 @@ class MTimelessUserProfile(mongo.Document):
 
         old_hashes = list(hash_map.keys())
         updated_profiles = set()
+        seen_profile_ids = set()
         sync_user_ids = set()
         chunk_size = 500
+        coll = cls._get_collection()
 
         # Query only profiles referencing migrated hashes; every branch of $or is backed by a
         # multikey index (seen_hashes, voted_hashes, recent_trace.story_hash) so MongoDB uses
@@ -1206,74 +1296,21 @@ class MTimelessUserProfile(mongo.Document):
                 {"voted_hashes": {"$in": batch}},
                 {"recent_trace.story_hash": {"$in": batch}},
             ]
-            for idx, profile in enumerate(
-                cls.objects(__raw__={"$or": or_clauses}).only(
-                    "user_id", "votes", "voted_hashes", "seen_hashes", "recent_trace"
-                ),
+            for idx, doc in enumerate(
+                coll.find({"$or": or_clauses}, {"_id": 1, "user_id": 1}),
                 1,
             ):
                 if idx % 200 == 0:
                     renew_merge_feeds_locks()
-                if profile.pk in updated_profiles:
+                profile_id = doc["_id"]
+                if profile_id in seen_profile_ids:
                     continue
-                if profile.user_id:
-                    sync_user_ids.add(profile.user_id)
-                changed = False
-                votes_changed = False
-                if profile.votes:
-                    new_votes = dict(profile.votes)
-                    for old_h, new_h in hash_map.items():
-                        if old_h in new_votes:
-                            val = new_votes.pop(old_h)
-                            if new_h not in new_votes:
-                                new_votes[new_h] = val
-                            votes_changed = True
-                    if votes_changed:
-                        profile.votes = new_votes
-                        profile.voted_hashes = list(new_votes.keys())
-                        changed = True
-                if not votes_changed and profile.voted_hashes:
-                    remapped_voted = list(dict.fromkeys(hash_map.get(h, h) for h in profile.voted_hashes))
-                    if remapped_voted != list(profile.voted_hashes):
-                        profile.voted_hashes = remapped_voted
-                        changed = True
-                if profile.seen_hashes:
-                    remapped_seen = []
-                    seen_set = set()
-                    seen_changed = False
-                    for h in profile.seen_hashes:
-                        mapped = hash_map.get(h, h)
-                        if mapped != h:
-                            seen_changed = True
-                        if mapped not in seen_set:
-                            remapped_seen.append(mapped)
-                            seen_set.add(mapped)
-                    if seen_changed:
-                        profile.seen_hashes = remapped_seen[-MAX_SEEN_HASHES:]
-                        changed = True
-                if profile.recent_trace:
-                    trace_changed = False
-                    new_trace = []
-                    for ev in profile.recent_trace:
-                        if isinstance(ev, dict):
-                            ev_copy = None
-                            if ev.get("story_hash") in hash_map:
-                                ev_copy = dict(ev)
-                                ev_copy["story_hash"] = hash_map[ev["story_hash"]]
-                            if ev.get("id") in hash_map:
-                                ev_copy = dict(ev_copy or ev)
-                                ev_copy["id"] = hash_map[ev["id"]]
-                            if ev_copy is not None:
-                                ev = ev_copy
-                                trace_changed = True
-                        new_trace.append(ev)
-                    if trace_changed:
-                        profile.recent_trace = new_trace
-                        changed = True
-                if changed:
-                    profile.updated_at = datetime.datetime.utcnow()
-                    profile.save()
-                    updated_profiles.add(profile.pk)
+                seen_profile_ids.add(profile_id)
+                uid = doc.get("user_id")
+                if uid:
+                    sync_user_ids.add(uid)
+                if cls._remap_profile_doc_atomic(coll, profile_id, hash_map):
+                    updated_profiles.add(profile_id)
 
         if original_feed_id is not None:
             # Synchronously migrate Redis read state ONLY for merge-scoped users (matched profiles

@@ -3928,3 +3928,60 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         )
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(resp.json()["code"], 1)
+
+    def test_remap_story_hashes_preserves_concurrent_vote_and_telemetry_writes(self):
+        old_essay = self.make_story("merge-race-old", title="Merge Race Old")
+        unrelated = self.make_story("merge-race-other", title="Merge Race Unrelated")
+        profile = MTimelessUserProfile.get_or_create(self.user.pk)
+        profile.set_vote(old_essay.story_hash, 1)
+        profile.seen_hashes = [old_essay.story_hash]
+        profile.recent_trace = [{"story_hash": old_essay.story_hash, "id": old_essay.story_hash, "ts": 1}]
+        profile.save()
+
+        new_hash = f"99999:{old_essay.story_hash.split(':', 1)[1]}"
+        real_coll = MTimelessUserProfile._get_collection()
+        interleaved = {"done": False, "attempts": 0}
+
+        class _RacingCollection:
+            def __getattr__(self, name):
+                return getattr(real_coll, name)
+
+            def update_one(self, filt, update, *args, **kwargs):
+                interleaved["attempts"] += 1
+                if not interleaved["done"]:
+                    # Simulate a concurrent /timeless/feedback + /timeless/telemetry write
+                    # on an unrelated essay landing right between find_one and update_one.
+                    interleaved["done"] = True
+                    real_coll.update_one(
+                        {"_id": profile.pk},
+                        {
+                            "$set": {f"votes.{unrelated.story_hash}": 1},
+                            "$addToSet": {"voted_hashes": unrelated.story_hash},
+                            "$push": {
+                                "seen_hashes": unrelated.story_hash,
+                                "recent_trace": {
+                                    "story_hash": unrelated.story_hash,
+                                    "id": unrelated.story_hash,
+                                    "ts": 2,
+                                },
+                            },
+                        },
+                    )
+                return real_coll.update_one(filt, update, *args, **kwargs)
+
+        with patch.object(MTimelessUserProfile, "_get_collection", return_value=_RacingCollection()):
+            updated = MTimelessUserProfile.remap_story_hashes({old_essay.story_hash: new_hash})
+
+        self.assertEqual(updated, 1)
+        self.assertEqual(interleaved["attempts"], 2)
+        profile.reload()
+        self.assertEqual(profile.votes.get(new_hash), 1)
+        self.assertNotIn(old_essay.story_hash, profile.votes)
+        self.assertEqual(profile.votes.get(unrelated.story_hash), 1)
+        self.assertIn(new_hash, profile.voted_hashes)
+        self.assertIn(unrelated.story_hash, profile.voted_hashes)
+        self.assertIn(new_hash, profile.seen_hashes)
+        self.assertIn(unrelated.story_hash, profile.seen_hashes)
+        trace_hashes = [ev.get("story_hash") for ev in profile.recent_trace]
+        self.assertIn(new_hash, trace_hashes)
+        self.assertIn(unrelated.story_hash, trace_hashes)
