@@ -131,7 +131,7 @@ static NSString * const kWidgetShowFolderKey = @"widget:show_folder";
 }
 
 - (NewsBlurAppDelegate *)appDelegate {
-    return [NewsBlurAppDelegate sharedAppDelegate];
+    return super.appDelegate ?: [NewsBlurAppDelegate sharedAppDelegate];
 }
 
 #pragma mark - SwiftUI Host Setup
@@ -331,6 +331,7 @@ static NSString * const kWidgetShowFolderKey = @"widget:show_folder";
     NSSet<NSString *> *mutedIdentifiers = [self selectedIdentifierSet];
     NSMutableArray *feeds = [NSMutableArray array];
     NSMutableSet<NSString *> *addedIdentifiers = [NSMutableSet set];
+    BOOL hasMutedRows = NO;
 
     // FeedChooserViewController.m always builds approved_feeds from all rows (ignoring any search filter).
     for (NSString *rowKey in self.allRowKeys) {
@@ -339,14 +340,20 @@ static NSString * const kWidgetShowFolderKey = @"widget:show_folder";
         if (!item.identifier || !idStr.length) {
             continue;
         }
-        if (![mutedIdentifiers containsObject:idStr] && ![addedIdentifiers containsObject:idStr]) {
+        if ([mutedIdentifiers containsObject:idStr]) {
+            hasMutedRows = YES;
+        } else if (![addedIdentifiers containsObject:idStr]) {
             [addedIdentifiers addObject:idStr];
             [feeds addObject:item.identifier];
         }
     }
 
     NSMutableDictionary *params = [NSMutableDictionary dictionary];
-    params[@"approved_feeds"] = feeds;
+    if (hasMutedRows && feeds.count == 0) {
+        params[@"mute_all"] = @"true";
+    } else {
+        params[@"approved_feeds"] = feeds;
+    }
 
     __weak typeof(self) weakSelf = self;
     [self.appDelegate POST:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {

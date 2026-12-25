@@ -78,6 +78,38 @@ import WebKit
         }
     }
 
+    func test_feedChooserRequestsMuteAllOnlyWhenEveryRowIsSelected() throws {
+        let chooserType = try XCTUnwrap(NSClassFromString("FeedChooserViewController") as? NSObject.Type)
+        let itemType = try XCTUnwrap(NSClassFromString("FeedChooserItem") as? NSObject.Type)
+        let chooser = try XCTUnwrap(chooserType.init() as? UIViewController)
+        let app = SubscriptionRoutingAppDelegate()
+        chooser.setValue(app, forKey: "appDelegate")
+        chooser.setValue(true, forKey: "hasLoadedInactiveFeeds")
+        chooser.setValue(NSSet(), forKey: "initialMutedIdentifiers")
+
+        let feeds = [1, 2].map { id in
+            let item = itemType.init()
+            item.setValue(["id": id], forKey: "info")
+            return item
+        }
+        chooser.setValue(["row:1", "row:2"], forKey: "allRowKeys")
+        chooser.setValue(["row:1": feeds[0], "row:2": feeds[1]], forKey: "rowItemByKey")
+
+        let selectedKeys = NSMutableSet(array: ["row:1"])
+        chooser.setValue(selectedKeys, forKey: "selectedRowKeys")
+        _ = chooser.perform(NSSelectorFromString("done"))
+        XCTAssertEqual(app.subscriptionParameters?["approved_feeds"] as? [Int], [2])
+        XCTAssertNil(app.subscriptionParameters?["mute_all"])
+
+        // AppDelegateHelperTests.swift clears isBusy between stubbed POST calls because
+        // SubscriptionRoutingAppDelegate captures request parameters without invoking completion.
+        chooser.setValue(false, forKey: "isBusy")
+        selectedKeys.add("row:2")
+        _ = chooser.perform(NSSelectorFromString("done"))
+        XCTAssertEqual(app.subscriptionParameters?["mute_all"] as? String, "true")
+        XCTAssertNil(app.subscriptionParameters?["approved_feeds"])
+    }
+
     func test_expiredSubscriptionSessionResumesLatestURLAfterLogin() {
         for hasNewerURL in [false, true] {
             let app = makeApp()

@@ -51,7 +51,7 @@ from django.utils.encoding import smart_str
 from django.utils.translation import gettext, gettext_lazy, ngettext
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import ensure_csrf_cookie
-from django.views.decorators.http import require_GET
+from django.views.decorators.http import require_GET, require_POST
 from mongoengine.queryset import NotUniqueError, OperationError
 from pymongo import ReadPreference
 from pymongo.errors import PyMongoError
@@ -5494,70 +5494,74 @@ def all_classifiers(request):
 
 
 @ajax_login_required
+@require_POST
 @json.json_view
 def save_feed_chooser(request):
     """
     Batch update feed mute status. Used by the feed chooser dialog.
 
-    WARNING: This endpoint can accidentally mute feeds if the client sends an
-    incomplete approved_feeds list. For individual feed mute/unmute operations,
-    use the safer /reader/set_feed_mute endpoint instead.
+    Muting every site requires mute_all=true and no approved feed IDs.
+    For individual changes use /reader/set_feed_mute instead.
     """
-    max_feed_limit = request.user.profile.max_feed_limit
-    is_premium = request.user.profile.is_premium
-    approve_all = request.POST.get("approve_all", "").lower() in ("true", "1", "yes")
-    approved_feeds = request.POST.getlist("approved_feeds") or request.POST.getlist("approved_feeds[]")
-    approved_feeds = [int(feed_id) for feed_id in approved_feeds if feed_id]
-    approved_feeds = approved_feeds[:max_feed_limit]
-    activated = 0
-    muted = 0
-    usersubs = UserSubscription.objects.filter(user=request.user)
-    total_subs = usersubs.count()
-    currently_active = usersubs.filter(active=True).count()
-
-    # Safety check: warn if this would mute many feeds unexpectedly
-    approved_set = set(approved_feeds)
-    if not approve_all and is_premium and total_subs > 10:
-        would_mute = currently_active - len(
-            approved_set & set(usersubs.filter(active=True).values_list("feed_id", flat=True))
-        )
-        if would_mute > 10 and len(approved_feeds) < total_subs * 0.5:
-            logging.user(
-                request,
-                "~BR~FW~SB[SAFETY WARNING]~SN Feed chooser would mute ~FC%s~SN feeds "
-                "(approved: ~FC%s~SN, total: ~FC%s~SN, currently active: ~FC%s~SN)"
-                % (would_mute, len(approved_feeds), total_subs, currently_active),
-            )
-
-    from django.db import transaction
-
     from utils.twitter_fetcher import is_x_user_address, user_can_use_x
+
+    approve_all = request.POST.get("approve_all", "").lower() in ("true", "1", "yes")
+    mute_all = request.POST.getlist("mute_all") == ["true"]
+    feed_ids = request.POST.getlist("approved_feeds") + request.POST.getlist("approved_feeds[]")
+    usersubs = UserSubscription.objects.filter(user=request.user)
+
+    def reject_selection():
+        return {"code": -1, "activated": usersubs.filter(active=True).count(), "muted": 0}
+
+    try:
+        approved_feeds = [int(feed_id) for feed_id in feed_ids if feed_id]
+    except ValueError:
+        return reject_selection()
+
+    # Older reader.js sent approved_feeds= automatically when a cached list had no active sites.
+    if mute_all and (approved_feeds or approve_all):
+        return reject_selection()
+    if not mute_all and (not approved_feeds or any(feed_id <= 0 for feed_id in approved_feeds)):
+        return reject_selection()
 
     with transaction.atomic():
         User.objects.select_for_update().get(pk=request.user.pk)
-        locked_subs = list(UserSubscription.objects.select_related("feed").filter(user=request.user))
-        to_activate = []
-        for sub in locked_subs:
-            try:
-                is_x_user = is_x_user_address(sub.feed.feed_address)
-            except Feed.DoesNotExist:
-                continue
-            if sub.feed_id in approved_set:
-                if sub.active:
-                    activated += 1
-                else:
-                    to_activate.append((sub, is_x_user))
-            elif sub.active:
-                sub.active = False
-                sub.save()
-                muted += 1
-
+        locked_subs = list(usersubs.select_related("feed"))
+        approved_set = set(approved_feeds[: request.user.profile.max_feed_limit])
         x_allowed = bool(getattr(settings, "X_API_BEARER_TOKEN", None)) and user_can_use_x(
             request.user, refresh_profile=True
         )
-        for sub, is_x_user in to_activate:
-            if is_x_user and not x_allowed:
-                continue
+        activated = 0
+        to_activate = []
+        to_mute = []
+        for sub in locked_subs:
+            if sub.feed_id in approved_set:
+                if sub.active:
+                    activated += 1
+                elif x_allowed or not is_x_user_address(sub.feed.feed_address):
+                    to_activate.append(sub)
+            elif sub.active:
+                to_mute.append(sub)
+
+        # apps/reader/views.py: stale IDs or unavailable X feeds can leave no eligible selection.
+        if not mute_all and not activated and not to_activate:
+            return reject_selection()
+
+        total_subs = len(locked_subs)
+        muted = len(to_mute)
+        if not mute_all and not approve_all and request.user.profile.is_premium:
+            if muted > 10 and len(approved_set) < total_subs * 0.5:
+                logging.user(
+                    request,
+                    "~BR~FW~SB[SAFETY WARNING]~SN Feed chooser would mute ~FC%s~SN feeds "
+                    "(approved: ~FC%s~SN, total: ~FC%s~SN, currently active: ~FC%s~SN)"
+                    % (muted, len(approved_set), total_subs, activated + muted),
+                )
+
+        for sub in to_mute:
+            sub.active = False
+            sub.save()
+        for sub in to_activate:
             sub.active = True
             sub.mute_expires_at = None
             sub.save()

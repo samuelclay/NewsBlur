@@ -1605,18 +1605,10 @@
                 } else if (!NEWSBLUR.intro || !NEWSBLUR.intro.flags.open) {
                     _.defer(_.bind(this.open_intro_modal, this), 100);
                 }
-            } else if (!NEWSBLUR.assets.flags['has_chosen_feeds'] &&
-                NEWSBLUR.assets.folders.length) {
-                if (NEWSBLUR.Globals.is_premium) {
-                    this.model.save_feed_chooser(null, function () {
-                        NEWSBLUR.reader.hide_feed_chooser_button();
-                        NEWSBLUR.assets.load_feeds();
-                    });
-                } else {
-                    _.defer(_.bind(this.open_feedchooser_modal, this), 100);
-                }
-            } else if (NEWSBLUR.Globals.max_feed_limit &&
-                NEWSBLUR.assets.feeds.active().length > NEWSBLUR.Globals.max_feed_limit) {
+            } else if ((!NEWSBLUR.Globals.is_premium && !NEWSBLUR.assets.flags['has_chosen_feeds']) ||
+                (NEWSBLUR.Globals.max_feed_limit &&
+                    NEWSBLUR.assets.feeds.active().length > NEWSBLUR.Globals.max_feed_limit)) {
+                // feed_list_cache.js can still show all sites muted after renewal. Only save explicit choices.
                 _.defer(_.bind(this.open_feedchooser_modal, this), 100);
             }
         },

@@ -1,5 +1,19 @@
 {
   "topics": {
+    "14021": {
+      "title": "All my unread counts got wiped out. Suddenly everything is marked as read",
+      "url": "https://forum.newsblur.com/t/all-my-unread-counts-got-wiped-out-suddenly-everything-is-marked-as-read/14021",
+      "status": "reply-drafted",
+      "tier": 2,
+      "handled_at": "2026-12-24T23:40:54Z",
+      "last_posted_at": "2026-12-24T18:44:58.172Z",
+      "pr": null,
+      "branch": "main",
+      "worktree": null,
+      "note": "Premium reactivated all 418 sites on Dec 21. At 21:38 UTC a blank chooser save muted all 418. The tab counted three social unreads. With Sam's approval, reactivated the 418 sites and flagged the counts for recalculation. Verified all active and 1,322 cached unreads preserved. Reproduced the automatic save with an all-muted browser cache. Local web and iOS fixes require explicit mute_all=true. Android keeps individual mutes. Pending review on main and make deploy_static, then the next iOS build. The draft is for before deployment.",
+      "reply": "I found the bug and turned all 418 sites back on. Your stories were still unread. The 3 in the tab came from shared stories.\n\nAfter you renewed, the web reader saved an empty list of active sites. I could reproduce it by loading an old copy of the feed list from the browser. I've got a fix ready. Until it's live, please close any open NewsBlur tabs and sign in using a private window so you get a fresh feed list.",
+      "question": null
+    },
     "13971": {
       "title": "Feed fetching every 12 hours instead of every 15 minutes since 11/19",
       "url": "https://forum.newsblur.com/t/feed-fetching-every-12-hours-instead-of-every-15-minutes-since-11-19/13971",
