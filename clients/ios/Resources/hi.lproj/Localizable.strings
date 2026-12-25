@@ -121,7 +121,7 @@
 "%@¢ a credit past your plan's." = "आपके प्लान में शामिल क्रेडिट से अधिक के लिए हर क्रेडिट %@¢।";
 "%@×" = "%@×";
 "%ld min left" = "%ld मिनट शेष";
-"%ld of %ld" = "%ld में से %ld";
+"%ld of %ld" = "%ld / %ld";
 "%ld unread" = "%ld अपठित";
 "%ldd ago" = "%ld दिन पहले";
 "%ldh ago" = "%ld घंटे पहले";
@@ -1694,7 +1694,7 @@
 "Story" = "लेख";
 "Story #" = "लेख #";
 "Story %ld" = "लेख %ld";
-"Story %ld of %ld" = "%ld में से लेख %ld";
+"Story %ld of %ld" = "लेख %ld / %ld";
 "Story Buttons" = "लेख बटन";
 "Story Layout" = "लेख लेआउट";
 "Story List" = "लेख सूची";

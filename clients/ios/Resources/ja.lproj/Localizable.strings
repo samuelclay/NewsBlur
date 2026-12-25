@@ -1215,7 +1215,7 @@
 "Overview" = "概要";
 "Page" = "ページ";
 "Page %ld" = "ページ %ld";
-"Page %ld of %ld" = "%ldページ中%ldページ目";
+"Page %ld of %ld" = "ページ %ld／%ld";
 "Page Down" = "ページダウン";
 "Page Up" = "ページアップ";
 "Page down; next unread story at the bottom" = "Page Downキーでスクロール。下端では次の未読記事を表示";
@@ -1694,7 +1694,7 @@
 "Story" = "記事";
 "Story #" = "記事番号";
 "Story %ld" = "記事 %ld";
-"Story %ld of %ld" = "%ld記事中%ld件目";
+"Story %ld of %ld" = "記事 %ld／%ld";
 "Story Buttons" = "記事のボタン";
 "Story Layout" = "記事のレイアウト";
 "Story List" = "記事一覧";

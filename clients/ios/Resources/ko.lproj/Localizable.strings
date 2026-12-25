@@ -1215,7 +1215,7 @@
 "Overview" = "개요";
 "Page" = "페이지";
 "Page %ld" = "페이지 %ld";
-"Page %ld of %ld" = "%ld / %ld페이지";
+"Page %ld of %ld" = "페이지 %ld / %ld";
 "Page Down" = "페이지 아래로";
 "Page Up" = "페이지 위로";
 "Page down; next unread story at the bottom" = "페이지 아래로 이동; 아래쪽에서 다음 읽지 않은 스토리";
@@ -1694,7 +1694,7 @@
 "Story" = "스토리";
 "Story #" = "스토리 번호";
 "Story %ld" = "스토리 %ld";
-"Story %ld of %ld" = "%ld / %ld번째 스토리";
+"Story %ld of %ld" = "스토리 %ld / %ld";
 "Story Buttons" = "스토리 버튼";
 "Story Layout" = "스토리 레이아웃";
 "Story List" = "스토리 목록";

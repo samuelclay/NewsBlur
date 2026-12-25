@@ -122,7 +122,7 @@
 "%@×" = "%@×";
 "%ld min left" = "%ld min restantes";
 "%ld of %ld" = "%ld sur %ld";
-"%ld unread" = "%ld non lu";
+"%ld unread" = "Non lus : %ld";
 "%ldd ago" = "il y a %ld j";
 "%ldh ago" = "il y a %ld h";
 "%ldm ago" = "il y a %ld min";

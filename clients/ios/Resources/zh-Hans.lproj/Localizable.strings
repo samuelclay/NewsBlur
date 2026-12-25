@@ -121,7 +121,7 @@
 "%@¢ a credit past your plan's." = "超出套餐额度后，每个额度收费 %@¢。";
 "%@×" = "%@×";
 "%ld min left" = "剩余 %ld 分钟";
-"%ld of %ld" = "共 %ld 项中的第 %ld 项";
+"%ld of %ld" = "%ld／%ld";
 "%ld unread" = "%ld 篇未读";
 "%ldd ago" = "%ld 天前";
 "%ldh ago" = "%ld 小时前";

@@ -13640,9 +13640,9 @@ msgid ""
 "Both need Premium Archive or Premium Pro. The <a href=\"%(integrations_url)s\">Integrations</a> page covers"
 " third-party apps, IFTTT, Zapier and OPML."
 msgstr ""
-"Le <a href=\"%(mcp_url)s\">NewsBlurserveur MCP</a> hébergé connecte Claude, Cursor et d’autres agents d’IA "
-"à vos flux, et le <a href=\"%(cli_url)s\">NewsBlurCLI</a> permet de gérer les flux et les articles depuis "
-"votre terminal. Les deux nécessitent Premium Archive ou Premium Pro. La page <a "
+"Le <a href=\"%(mcp_url)s\">serveur MCP NewsBlur</a> hébergé connecte Claude, Cursor et d’autres agents d’IA"
+" à vos flux, et la <a href=\"%(cli_url)s\">CLI NewsBlur</a> permet de gérer les flux et les articles depuis"
+" votre terminal. Les deux nécessitent Premium Archive ou Premium Pro. La page <a "
 "href=\"%(integrations_url)s\">Intégrations</a> présente les applications tierces, IFTTT, Zapier et OPML."
 
 #, python-format
