@@ -374,6 +374,8 @@ class ReaderAppearance: NSObject {
         "sd_tags": "pill", "sd_tagsat": "line", "sd_gsize": "m", "sd_gcolor": "gray", "sd_gweight": "regular",
         "sd_actions": "soft", "sd_actionsize": "small",
         "sd_actionrest": "faded", "sd_labels": "on", "sd_lede": "off",
+        "sd_bar": "top", "sd_bar_color": "rich", "sd_bar_size": "slim",
+        "sd_bar_icon": "on", "sd_bar_site": "on", "sd_bar_title": "off", "sd_bar_date": "off",
         "sd_sticky": "on",
         storyFontKey: "GothamNarrow-Book",
         // Grid (sg_*)
@@ -1383,12 +1385,35 @@ class ReaderAppearance: NSObject {
         }
     }
 
+    static let feedBarKeys: Set<String> = [
+        "sd_bar", "sd_bar_color", "sd_bar_size", "sd_bar_icon", "sd_bar_site", "sd_bar_title", "sd_bar_date"
+    ]
+
+    @objc static let feedBarPreferenceKeys: [String] = [
+        "sd_bar", "sd_bar_color", "sd_bar_size", "sd_bar_icon", "sd_bar_site", "sd_bar_title", "sd_bar_date", "sd_sticky"
+    ]
+
     private static func clearPinnedCustomizeKeys(for area: ReaderAppearanceArea) {
         var map = loadPinnedCustomizeKeys()
         let areaKey = areaStorageKey(area)
         if map.removeValue(forKey: areaKey) != nil {
             savePinnedCustomizeKeys(map)
         }
+    }
+
+    private static func unpinCustomizeKeys(_ keys: Set<String>, area: ReaderAppearanceArea) {
+        var map = loadPinnedCustomizeKeys()
+        let areaKey = areaStorageKey(area)
+        guard var set = map[areaKey], !set.isEmpty else { return }
+        let before = set.count
+        set.subtract(keys)
+        guard set.count != before else { return }
+        if set.isEmpty {
+            map.removeValue(forKey: areaKey)
+        } else {
+            map[areaKey] = set
+        }
+        savePinnedCustomizeKeys(map)
     }
 
     /// Global Style stored in `UserDefaults`, ignoring any per-feed/folder override.
@@ -1656,6 +1681,9 @@ class ReaderAppearance: NSObject {
         let globalVal = uncachedGlobalValue(key)
         guard let area = overridableArea(forKey: key),
               let override = styleOverride(for: area) else {
+            if key == "sd_bar", globalVal == "scroll", globalStyle(for: .detail).name == "standard" {
+                return "top"
+            }
             return globalVal
         }
         if key == styleKey(for: area) {
@@ -1675,13 +1703,26 @@ class ReaderAppearance: NSObject {
         if structuralKeys(for: area).contains(key) {
             return overrideBaseline[key] ?? globalVal
         }
+        if area == .detail, feedBarKeys.contains(key), !isPinnedCustomizeKey(key, area: .detail) {
+            let resolvedBar = overrideBaseline[key] ?? globalVal
+            if key == "sd_bar", resolvedBar == "scroll", override.style.name == "standard" {
+                return "top"
+            }
+            return resolvedBar
+        }
         let globalBaseline = styleBaseline(for: area, style: globalStyle(for: area), variant: globalVariant(for: area))
         let matchesGlobalBaseline = (globalVal == (globalBaseline[key] ?? ""))
             || (globalVal.isEmpty && (defaults.string(forKey: key) ?? "").isEmpty)
+        let resolved: String
         if matchesGlobalBaseline && !isPinnedCustomizeKey(key, area: area) {
-            return overrideBaseline[key] ?? globalVal
+            resolved = overrideBaseline[key] ?? globalVal
+        } else {
+            resolved = globalVal
         }
-        return globalVal
+        if key == "sd_bar", resolved == "scroll", override.style.name == "standard" {
+            return "top"
+        }
+        return resolved
     }
 
     private static func pinLegacy(before key: String) {
@@ -1712,6 +1753,14 @@ class ReaderAppearance: NSObject {
                                                   rawStyle: defaults.string(forKey: "sd_header"),
                                                   rawVariant: defaults.string(forKey: "sd_variant"))
             return resolved.variant.values["sd_tint"] ?? resolved.style.values["sd_tint"]
+        case "sd_bar", "sd_bar_color", "sd_bar_size", "sd_bar_icon", "sd_bar_site", "sd_bar_title", "sd_bar_date":
+            if key == "sd_bar", defaults.string(forKey: "sd_sticky") == "off" {
+                return "off"
+            }
+            let resolved = resolveStyleAndVariant(area: .detail,
+                                                  rawStyle: defaults.string(forKey: "sd_header"),
+                                                  rawVariant: defaults.string(forKey: "sd_variant"))
+            return resolved.variant.values[key] ?? resolved.style.values[key]
         case "fl_fweight":
             return defaults.string(forKey: "fl_folders") == "quiet" ? "regular" : nil
         case "fl_foldericons":
@@ -1798,6 +1847,16 @@ class ReaderAppearance: NSObject {
             return
         }
         defaults.set(newValue, forKey: key)
+        if key == "sd_bar" {
+            defaults.set(newValue == "off" ? "off" : "on", forKey: "sd_sticky")
+        } else if key == "sd_sticky" {
+            let resolved = currentStyle(for: .detail)
+            let variant = currentVariant(for: .detail)
+            let base = styleBaseline(for: .detail, style: resolved, variant: variant)
+            let targetBar = (newValue == "off") ? "off" : (base["sd_bar"] ?? "top")
+            defaults.set(targetBar, forKey: "sd_bar")
+            pinCustomizeKey("sd_bar", area: .detail)
+        }
         if let area = overridableArea(forKey: key) {
             pinCustomizeKey(key, area: area)
         }
@@ -3095,25 +3154,42 @@ class ReaderAppearance: NSObject {
         [
             ReaderAppearancePreset(
                 name: "standard", title: NBLocalization.text("Standard"),
-                values: ["sd_header": "standard", "sd_spacing": "comfortable", "sd_tint": "none"],
+                values: [
+                    "sd_header": "standard", "sd_spacing": "comfortable", "sd_tint": "none",
+                    "sd_bar": "top", "sd_bar_color": "rich", "sd_bar_size": "slim",
+                    "sd_bar_icon": "on", "sd_bar_site": "on", "sd_bar_title": "off", "sd_bar_date": "off",
+                ],
                 group: "newsblur",
                 variants: [
-                    ReaderStyleVariant(id: "default", title: NBLocalization.text("Classic strip")),
-                    ReaderStyleVariant(id: "band", title: NBLocalization.text("Flat Band + date"), values: ["sd_tsize": "l", "sd_meta": "author"]),
+                    ReaderStyleVariant(id: "default", title: NBLocalization.text("Classic gradient"),
+                                       values: ["sd_tsize": "m", "sd_meta": "inline", "sd_bar_size": "slim", "sd_bar_date": "off"]),
+                    ReaderStyleVariant(id: "band", title: NBLocalization.text("Flat band"),
+                                       values: ["sd_tsize": "l", "sd_meta": "author", "sd_bar_size": "tall", "sd_bar_date": "on"]),
                 ]
             ),
             ReaderAppearancePreset(
                 name: "reader", title: NBLocalization.text("Reader"),
-                values: ["sd_header": "reader", "sd_tsize": "xl", "sd_tweight": "bold", "sd_meta": "author", "sd_tags": "hash", "sd_spacing": "comfortable", "sd_tint": "none"],
+                values: [
+                    "sd_header": "reader", "sd_tsize": "xl", "sd_tweight": "bold", "sd_meta": "author", "sd_tags": "hash", "sd_spacing": "comfortable", "sd_tint": "none",
+                    "sd_bar": "scroll", "sd_bar_color": "soft", "sd_bar_size": "regular",
+                    "sd_bar_icon": "on", "sd_bar_site": "on", "sd_bar_title": "on", "sd_bar_date": "off",
+                ],
                 group: "plain",
                 variants: [
-                    ReaderStyleVariant(id: "default", title: NBLocalization.text("Clean hairline")),
-                    ReaderStyleVariant(id: "ledger", title: NBLocalization.text("Ledger line"), values: ["sd_tsize": "s", "sd_tweight": "bold", "sd_msize": "s", "sd_tags": "hash", "sd_tagsat": "inline"]),
+                    ReaderStyleVariant(id: "default", title: NBLocalization.text("Clean hairline"),
+                                       values: ["sd_bar": "scroll", "sd_bar_size": "regular", "sd_bar_title": "on", "sd_bar_date": "off"]),
+                    ReaderStyleVariant(id: "ledger", title: NBLocalization.text("Ledger line"),
+                                       values: ["sd_tsize": "s", "sd_tweight": "bold", "sd_msize": "s", "sd_tags": "hash", "sd_tagsat": "inline",
+                                                "sd_bar": "top", "sd_bar_size": "slim", "sd_bar_title": "off", "sd_bar_date": "on"]),
                 ]
             ),
             ReaderAppearancePreset(
                 name: "byline", title: NBLocalization.text("Byline"),
-                values: ["sd_header": "byline", "sd_tsize": "l", "sd_tweight": "bold", "sd_tags": "outline", "sd_spacing": "comfortable", "sd_tint": "none"],
+                values: [
+                    "sd_header": "byline", "sd_tsize": "l", "sd_tweight": "bold", "sd_tags": "outline", "sd_spacing": "comfortable", "sd_tint": "none",
+                    "sd_bar": "scroll", "sd_bar_color": "medium", "sd_bar_size": "regular",
+                    "sd_bar_icon": "on", "sd_bar_site": "on", "sd_bar_title": "on", "sd_bar_date": "off",
+                ],
                 group: "plain",
                 variants: [
                     ReaderStyleVariant(id: "default", title: NBLocalization.text("Author avatar")),
@@ -3122,7 +3198,11 @@ class ReaderAppearance: NSObject {
             ),
             ReaderAppearancePreset(
                 name: "quiet", title: NBLocalization.text("Quiet"),
-                values: ["sd_header": "quiet", "sd_tsize": "xl", "sd_tweight": "regular", "sd_tcolor": "dark", "sd_msize": "s", "sd_mcolor": "lighter", "sd_showtags": "off", "sd_spacing": "comfortable", "sd_tint": "none"],
+                values: [
+                    "sd_header": "quiet", "sd_tsize": "xl", "sd_tweight": "regular", "sd_tcolor": "dark", "sd_msize": "s", "sd_mcolor": "lighter", "sd_showtags": "off", "sd_spacing": "comfortable", "sd_tint": "none",
+                    "sd_bar": "scroll", "sd_bar_color": "soft", "sd_bar_size": "regular",
+                    "sd_bar_icon": "on", "sd_bar_site": "on", "sd_bar_title": "on", "sd_bar_date": "off",
+                ],
                 group: "plain",
                 variants: [
                     ReaderStyleVariant(id: "default", title: NBLocalization.text("Centered serif")),
@@ -3131,7 +3211,11 @@ class ReaderAppearance: NSObject {
             ),
             ReaderAppearancePreset(
                 name: "terminal", title: NBLocalization.text("Terminal"),
-                values: ["sd_header": "terminal", "sd_tweight": "medium", "sd_msize": "s", "sd_tags": "hash", "sd_spacing": "comfortable", "sd_tint": "dark"],
+                values: [
+                    "sd_header": "terminal", "sd_tweight": "medium", "sd_msize": "s", "sd_tags": "hash", "sd_spacing": "comfortable", "sd_tint": "dark",
+                    "sd_bar": "top", "sd_bar_color": "dark", "sd_bar_size": "slim",
+                    "sd_bar_icon": "on", "sd_bar_site": "on", "sd_bar_title": "on", "sd_bar_date": "on",
+                ],
                 group: "plain",
                 variants: [
                     ReaderStyleVariant(id: "default", title: NBLocalization.text("Dashed header")),
@@ -3140,7 +3224,11 @@ class ReaderAppearance: NSObject {
             ),
             ReaderAppearancePreset(
                 name: "gazette", title: NBLocalization.text("Gazette"),
-                values: ["sd_header": "gazette", "sd_tsize": "xl", "sd_tweight": "bold", "sd_meta": "caps", "sd_tags": "caps", "sd_gweight": "bold", "sd_spacing": "comfortable", "sd_tint": "none"],
+                values: [
+                    "sd_header": "gazette", "sd_tsize": "xl", "sd_tweight": "bold", "sd_meta": "caps", "sd_tags": "caps", "sd_gweight": "bold", "sd_spacing": "comfortable", "sd_tint": "none",
+                    "sd_bar": "scroll", "sd_bar_color": "soft", "sd_bar_size": "regular",
+                    "sd_bar_icon": "on", "sd_bar_site": "on", "sd_bar_title": "on", "sd_bar_date": "on",
+                ],
                 group: "print",
                 variants: [
                     ReaderStyleVariant(id: "default", title: NBLocalization.text("Double rule")),
@@ -3149,7 +3237,11 @@ class ReaderAppearance: NSObject {
             ),
             ReaderAppearancePreset(
                 name: "section", title: NBLocalization.text("Section"),
-                values: ["sd_header": "section", "sd_tsize": "l", "sd_tweight": "bold", "sd_tags": "caps", "sd_spacing": "comfortable", "sd_tint": "none"],
+                values: [
+                    "sd_header": "section", "sd_tsize": "l", "sd_tweight": "bold", "sd_tags": "caps", "sd_spacing": "comfortable", "sd_tint": "none",
+                    "sd_bar": "top", "sd_bar_color": "medium", "sd_bar_size": "regular",
+                    "sd_bar_icon": "on", "sd_bar_site": "on", "sd_bar_title": "on", "sd_bar_date": "off",
+                ],
                 group: "print",
                 variants: [
                     ReaderStyleVariant(id: "default", title: NBLocalization.text("Tag square")),
@@ -3158,7 +3250,11 @@ class ReaderAppearance: NSObject {
             ),
             ReaderAppearancePreset(
                 name: "margin", title: NBLocalization.text("Margin"),
-                values: ["sd_header": "margin", "sd_tsize": "l", "sd_tweight": "bold", "sd_msize": "s", "sd_tags": "caps", "sd_gweight": "bold", "sd_spacing": "comfortable", "sd_tint": "none"],
+                values: [
+                    "sd_header": "margin", "sd_tsize": "l", "sd_tweight": "bold", "sd_msize": "s", "sd_tags": "caps", "sd_gweight": "bold", "sd_spacing": "comfortable", "sd_tint": "none",
+                    "sd_bar": "scroll", "sd_bar_color": "soft", "sd_bar_size": "regular",
+                    "sd_bar_icon": "on", "sd_bar_site": "on", "sd_bar_title": "on", "sd_bar_date": "on",
+                ],
                 group: "print",
                 variants: [
                     ReaderStyleVariant(id: "default", title: NBLocalization.text("Ruled gutter")),
@@ -3167,7 +3263,11 @@ class ReaderAppearance: NSObject {
             ),
             ReaderAppearancePreset(
                 name: "dateline", title: NBLocalization.text("Dateline"),
-                values: ["sd_header": "dateline", "sd_tsize": "l", "sd_tweight": "bold", "sd_tags": "hash", "sd_spacing": "comfortable", "sd_tint": "none"],
+                values: [
+                    "sd_header": "dateline", "sd_tsize": "l", "sd_tweight": "bold", "sd_tags": "hash", "sd_spacing": "comfortable", "sd_tint": "none",
+                    "sd_bar": "top", "sd_bar_color": "soft", "sd_bar_size": "regular",
+                    "sd_bar_icon": "on", "sd_bar_site": "on", "sd_bar_title": "off", "sd_bar_date": "on",
+                ],
                 group: "print",
                 variants: [
                     ReaderStyleVariant(id: "default", title: NBLocalization.text("Outlined leaf")),
@@ -3176,7 +3276,11 @@ class ReaderAppearance: NSObject {
             ),
             ReaderAppearancePreset(
                 name: "dossier", title: NBLocalization.text("Dossier"),
-                values: ["sd_header": "dossier", "sd_tsize": "xl", "sd_tweight": "bold", "sd_tags": "caps", "sd_spacing": "comfortable", "sd_tint": "none"],
+                values: [
+                    "sd_header": "dossier", "sd_tsize": "xl", "sd_tweight": "bold", "sd_tags": "caps", "sd_spacing": "comfortable", "sd_tint": "none",
+                    "sd_bar": "scroll", "sd_bar_color": "soft", "sd_bar_size": "slim",
+                    "sd_bar_icon": "on", "sd_bar_site": "on", "sd_bar_title": "on", "sd_bar_date": "on",
+                ],
                 group: "print",
                 variants: [
                     ReaderStyleVariant(id: "default", title: NBLocalization.text("4-col spec bar")),
@@ -3185,7 +3289,11 @@ class ReaderAppearance: NSObject {
             ),
             ReaderAppearancePreset(
                 name: "tinted", title: NBLocalization.text("Tinted"),
-                values: ["sd_header": "tinted", "sd_tsize": "l", "sd_tags": "outline", "sd_spacing": "comfortable", "sd_tint": "light"],
+                values: [
+                    "sd_header": "tinted", "sd_tsize": "l", "sd_tags": "outline", "sd_spacing": "comfortable", "sd_tint": "light",
+                    "sd_bar": "top", "sd_bar_color": "soft", "sd_bar_size": "regular",
+                    "sd_bar_icon": "on", "sd_bar_site": "on", "sd_bar_title": "on", "sd_bar_date": "off",
+                ],
                 group: "color",
                 variants: [
                     ReaderStyleVariant(id: "default", title: NBLocalization.text("Thin top bar")),
@@ -3194,7 +3302,11 @@ class ReaderAppearance: NSObject {
             ),
             ReaderAppearancePreset(
                 name: "poster", title: NBLocalization.text("Poster"),
-                values: ["sd_header": "poster", "sd_tsize": "l", "sd_tweight": "bold", "sd_meta": "author", "sd_spacing": "comfortable", "sd_tint": "dark"],
+                values: [
+                    "sd_header": "poster", "sd_tsize": "l", "sd_tweight": "bold", "sd_meta": "author", "sd_spacing": "comfortable", "sd_tint": "dark",
+                    "sd_bar": "scroll", "sd_bar_color": "dark", "sd_bar_size": "tall",
+                    "sd_bar_icon": "on", "sd_bar_site": "on", "sd_bar_title": "on", "sd_bar_date": "off",
+                ],
                 group: "color",
                 variants: [
                     ReaderStyleVariant(id: "default", title: NBLocalization.text("Site gradient")),
@@ -3203,7 +3315,11 @@ class ReaderAppearance: NSObject {
             ),
             ReaderAppearancePreset(
                 name: "spine", title: NBLocalization.text("Spine"),
-                values: ["sd_header": "spine", "sd_tsize": "l", "sd_tweight": "bold", "sd_tags": "outline", "sd_spacing": "comfortable", "sd_tint": "light"],
+                values: [
+                    "sd_header": "spine", "sd_tsize": "l", "sd_tweight": "bold", "sd_tags": "outline", "sd_spacing": "comfortable", "sd_tint": "light",
+                    "sd_bar": "top", "sd_bar_color": "soft", "sd_bar_size": "regular",
+                    "sd_bar_icon": "on", "sd_bar_site": "on", "sd_bar_title": "on", "sd_bar_date": "off",
+                ],
                 group: "color",
                 variants: [
                     ReaderStyleVariant(id: "default", title: NBLocalization.text("Full edge bar")),
@@ -3212,7 +3328,11 @@ class ReaderAppearance: NSObject {
             ),
             ReaderAppearancePreset(
                 name: "cover", title: NBLocalization.text("Cover"),
-                values: ["sd_header": "cover", "sd_tsize": "l", "sd_tweight": "bold", "sd_meta": "author", "sd_spacing": "comfortable", "sd_tint": "none"],
+                values: [
+                    "sd_header": "cover", "sd_tsize": "l", "sd_tweight": "bold", "sd_meta": "author", "sd_spacing": "comfortable", "sd_tint": "none",
+                    "sd_bar": "scroll", "sd_bar_color": "dark", "sd_bar_size": "tall",
+                    "sd_bar_icon": "on", "sd_bar_site": "on", "sd_bar_title": "on", "sd_bar_date": "off",
+                ],
                 group: "picture",
                 variants: [
                     ReaderStyleVariant(id: "default", title: NBLocalization.text("Cinema hero")),
@@ -3221,7 +3341,11 @@ class ReaderAppearance: NSObject {
             ),
             ReaderAppearancePreset(
                 name: "card", title: NBLocalization.text("Card"),
-                values: ["sd_header": "card", "sd_spacing": "comfortable", "sd_tint": "none"],
+                values: [
+                    "sd_header": "card", "sd_spacing": "comfortable", "sd_tint": "none",
+                    "sd_bar": "top", "sd_bar_color": "medium", "sd_bar_size": "regular",
+                    "sd_bar_icon": "on", "sd_bar_site": "on", "sd_bar_title": "on", "sd_bar_date": "off",
+                ],
                 group: "picture",
                 variants: [
                     ReaderStyleVariant(id: "default", title: NBLocalization.text("Square thumb")),
@@ -3230,7 +3354,11 @@ class ReaderAppearance: NSObject {
             ),
             ReaderAppearancePreset(
                 name: "splithero", title: NBLocalization.text("Split Hero"),
-                values: ["sd_header": "splithero", "sd_tsize": "xl", "sd_tweight": "bold", "sd_meta": "author", "sd_tags": "caps", "sd_spacing": "comfortable", "sd_tint": "none"],
+                values: [
+                    "sd_header": "splithero", "sd_tsize": "xl", "sd_tweight": "bold", "sd_meta": "author", "sd_tags": "caps", "sd_spacing": "comfortable", "sd_tint": "none",
+                    "sd_bar": "scroll", "sd_bar_color": "medium", "sd_bar_size": "regular",
+                    "sd_bar_icon": "on", "sd_bar_site": "on", "sd_bar_title": "on", "sd_bar_date": "on",
+                ],
                 group: "picture",
                 variants: [
                     ReaderStyleVariant(id: "default", title: NBLocalization.text("Photo right")),
@@ -3239,7 +3367,11 @@ class ReaderAppearance: NSObject {
             ),
             ReaderAppearancePreset(
                 name: "overlap", title: NBLocalization.text("Overlap"),
-                values: ["sd_header": "overlap", "sd_tsize": "xl", "sd_tweight": "bold", "sd_meta": "author", "sd_tags": "outline", "sd_spacing": "comfortable", "sd_tint": "none"],
+                values: [
+                    "sd_header": "overlap", "sd_tsize": "xl", "sd_tweight": "bold", "sd_meta": "author", "sd_tags": "outline", "sd_spacing": "comfortable", "sd_tint": "none",
+                    "sd_bar": "scroll", "sd_bar_color": "rich", "sd_bar_size": "regular",
+                    "sd_bar_icon": "on", "sd_bar_site": "on", "sd_bar_title": "on", "sd_bar_date": "off",
+                ],
                 group: "picture",
                 variants: [
                     ReaderStyleVariant(id: "default", title: NBLocalization.text("Seam pill")),
@@ -3285,7 +3417,28 @@ class ReaderAppearance: NSObject {
     }
 
     @objc static var storyHeaderShowsDate: Bool { isOn("sd_date") }
-    @objc static var storyHeaderFeedBarIsSticky: Bool { isOn("sd_sticky") }
+    @objc static var storyHeaderFeedBarMode: String { value("sd_bar") }
+    @objc static var storyHeaderFeedBarColor: String { value("sd_bar_color") }
+    @objc static var storyHeaderFeedBarSize: String { value("sd_bar_size") }
+    @objc static var storyHeaderFeedBarShowsIcon: Bool { isOn("sd_bar_icon") }
+    @objc static var storyHeaderFeedBarShowsSite: Bool { isOn("sd_bar_site") }
+    @objc static var storyHeaderFeedBarShowsTitle: Bool { isOn("sd_bar_title") }
+    @objc static var storyHeaderFeedBarShowsDate: Bool { isOn("sd_bar_date") }
+    @objc static var storyHeaderFeedBarIsSticky: Bool { storyHeaderFeedBarMode != "off" }
+    @objc static var storyHeaderShowsNativeFeedBar: Bool { storyHeaderFeedBarIsSticky || !storyHeaderDrawsSite }
+
+    /// Classic Standard strip uses the legacy translucent gradient view when unmodified and not in On scroll mode.
+    @objc static var storyHeaderUsesClassicGradientBar: Bool {
+        value("sd_header") == "standard"
+            && value("sd_variant") == "default"
+            && storyHeaderFeedBarMode != "scroll"
+            && storyHeaderFeedBarColor == "rich"
+            && storyHeaderFeedBarSize == "slim"
+            && storyHeaderFeedBarShowsIcon
+            && storyHeaderFeedBarShowsSite
+            && !storyHeaderFeedBarShowsTitle
+            && !storyHeaderFeedBarShowsDate
+    }
 
     /// The keys a style of this area owns and resets when chosen or reset.
     static func presetKeys(for area: ReaderAppearanceArea) -> [String] {
@@ -3386,6 +3539,9 @@ class ReaderAppearance: NSObject {
                 defaults.set(val, forKey: key)
             }
         }
+        if area == .detail, let barVal = baseline["sd_bar"] {
+            defaults.set(barVal == "off" ? "off" : "on", forKey: "sd_sticky")
+        }
     }
 
     /// Writes a Style + Variant directly to global `UserDefaults` without creating or mutating per-feed overrides.
@@ -3410,9 +3566,21 @@ class ReaderAppearance: NSObject {
     static func applyStyle(named name: String, area: ReaderAppearanceArea, variantId: String? = nil) {
         let resolved = resolveStyleAndVariant(area: area, rawStyle: name, rawVariant: variantId)
         if area != .feeds, let feedId = activeScope?.feedId {
+            if area == .detail {
+                unpinCustomizeKeys(feedBarKeys, area: .detail)
+            }
             let gStyle = globalStyle(for: area)
             let gVariant = globalVariant(for: area)
             if resolved.style.name == gStyle.name && resolved.variant.id == gVariant.id {
+                if area == .detail {
+                    let gBase = styleBaseline(for: .detail, style: gStyle, variant: gVariant)
+                    for key in feedBarKeys {
+                        if let val = gBase[key] { defaults.set(val, forKey: key) }
+                    }
+                    if let barVal = gBase["sd_bar"] {
+                        defaults.set(barVal == "off" ? "off" : "on", forKey: "sd_sticky")
+                    }
+                }
                 clearStyleOverrideForActiveFeed(area: area)
             } else {
                 setStyleOverride(style: resolved.style.name, variant: resolved.variant.id, for: area, feedId: feedId)
@@ -3430,9 +3598,21 @@ class ReaderAppearance: NSObject {
         guard let newVariant = style.variants.first(where: { $0.id == variantId }),
               newVariant.id != oldVariant.id else { return }
         if area != .feeds, let feedId = activeScope?.feedId {
+            if area == .detail {
+                unpinCustomizeKeys(feedBarKeys, area: .detail)
+            }
             let gStyle = globalStyle(for: area)
             let gVariant = globalVariant(for: area)
             if style.name == gStyle.name && newVariant.id == gVariant.id {
+                if area == .detail {
+                    let gBase = styleBaseline(for: .detail, style: gStyle, variant: gVariant)
+                    for key in feedBarKeys {
+                        if let val = gBase[key] { defaults.set(val, forKey: key) }
+                    }
+                    if let barVal = gBase["sd_bar"] {
+                        defaults.set(barVal == "off" ? "off" : "on", forKey: "sd_sticky")
+                    }
+                }
                 clearStyleOverrideForActiveFeed(area: area)
             } else {
                 setStyleOverride(style: style.name, variant: newVariant.id, for: area, feedId: feedId)
@@ -3449,6 +3629,9 @@ class ReaderAppearance: NSObject {
             let expectedOld = oldBaseline[key]
             if newVariant.values[key] != nil || value(key) == expectedOld {
                 defaults.set(expectedNew, forKey: key)
+                if area == .detail && key == "sd_bar" {
+                    defaults.set(expectedNew == "off" ? "off" : "on", forKey: "sd_sticky")
+                }
             }
         }
         invalidateCache()
@@ -3713,13 +3896,48 @@ class ReaderAppearance: NSObject {
                 || StoryActions.servicePreferenceKeys.contains(where: ListenPreferences.isActionOn)
                 || NewsBlurAppDelegate.shared?.storyPagesViewController?.currentPage?.showsManualReadButton() == true
 
-            var showChips: [ReaderAppearanceOption] = [
+            let showChips: [ReaderAppearanceOption] = [
                 option("sd_date", NBLocalization.text("Date"), iconName: "clock"),
                 option("sd_author", NBLocalization.text("Author"), iconName: "author"),
                 option("sd_lede", NBLocalization.text("Larger lede"), iconName: "lede"),
             ]
-            if !storyHeaderDrawsSite {
-                showChips.append(option("sd_sticky", NBLocalization.text("Sticky bar"), iconName: "sticky"))
+
+            let barMode = storyHeaderFeedBarMode
+            let isStandardHeader = !storyHeaderDrawsSite
+            let showBarDetails = barMode != "off" || isStandardHeader
+            var stickyOptions: [ReaderAppearanceOption] = [
+                option("off", NBLocalization.text("Off"), isHide: true),
+            ]
+            if !isStandardHeader {
+                stickyOptions.append(option("scroll", NBLocalization.text("On scroll")))
+            }
+            stickyOptions.append(option("top", NBLocalization.text("Top")))
+            var feedBarRows: [ReaderAppearanceSetting] = [
+                spectrum("sd_bar", title: NBLocalization.text("Sticky"), options: stickyOptions),
+            ]
+            if showBarDetails {
+                var barShowChips: [ReaderAppearanceOption] = [
+                    option("sd_bar_icon", NBLocalization.text("Site icon"), iconName: "favicon"),
+                    option("sd_bar_site", NBLocalization.text("Site name"), iconName: "site"),
+                ]
+                if barMode != "off" {
+                    barShowChips.append(option("sd_bar_title", NBLocalization.text("Story title"), iconName: "title"))
+                }
+                barShowChips.append(option("sd_bar_date", NBLocalization.text("Date"), iconName: "clock"))
+                feedBarRows += [
+                    spectrum("sd_bar_color", title: NBLocalization.text("Color"), options: [
+                        option("soft", NBLocalization.text("Soft")),
+                        option("medium", NBLocalization.text("Medium")),
+                        option("rich", NBLocalization.text("Rich")),
+                        option("dark", NBLocalization.text("Dark")),
+                    ]),
+                    spectrum("sd_bar_size", title: NBLocalization.text("Height"), options: [
+                        option("slim", NBLocalization.text("Slim")),
+                        option("regular", NBLocalization.text("Regular")),
+                        option("tall", NBLocalization.text("Tall")),
+                    ]),
+                    ReaderAppearanceSetting(key: "sd_bar_show", title: NBLocalization.text("Show"), options: barShowChips, isShowRow: true),
+                ]
             }
 
             var actionRows: [ReaderAppearanceSetting] = [
@@ -3774,6 +3992,7 @@ class ReaderAppearance: NSObject {
                     ]),
                     ReaderAppearanceSetting(key: storyFontKey, title: NBLocalization.text("Font"), options: storyFontOptions),
                 ]),
+                ReaderAppearanceGroup(title: NBLocalization.text("Feed bar"), settings: feedBarRows),
                 ReaderAppearanceGroup(title: NBLocalization.text("Actions"), settings: actionRows),
             ]
         }
@@ -3784,11 +4003,12 @@ class ReaderAppearance: NSObject {
     /// Classes for the story page's body, one per choice, named as the web names them (NB-sd-tsize-m, NB-sd-variant-band, NB-sd-spacing-airy).
     /// clients/ios/static/storyDetailView.css answers to them.
     static var storyBodyClasses: String {
-        defaultValues.keys
-            .filter { $0.hasPrefix("sd_") }
+        var classes = defaultValues.keys
+            .filter { $0.hasPrefix("sd_") && $0 != "sd_sticky" }
             .sorted()
             .map { "NB-" + $0.replacingOccurrences(of: "_", with: "-") + "-" + value($0) }
-            .joined(separator: " ")
+        classes.append(storyHeaderFeedBarIsSticky ? "NB-sd-sticky-on" : "NB-sd-sticky-off")
+        return classes.joined(separator: " ")
     }
 
     /// JavaScript that replaces the story page's style classes without reloading the story.

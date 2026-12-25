@@ -98,14 +98,19 @@ final class StoryHeaderLayout: NSObject {
         let firstTag = (story["story_tags"] as? [Any])?.first as? String ?? ""
         let kicker = firstTag.isEmpty ? siteTitle : firstTag
         if !kicker.isEmpty {
-            above += "<div class=\"NB-feed-story-kicker\"\(dirAuto)><bdi>\(escape(kicker))</bdi></div>"
+            let kickerClass = firstTag.isEmpty ? " NB-kicker-is-site" : ""
+            let kickerIcon = (firstTag.isEmpty && hasSite) ? icon : ""
+            above += "<div class=\"NB-feed-story-kicker\(kickerClass)\"\(dirAuto)>\(kickerIcon)<span class=\"NB-feed-story-kicker-text\"><bdi>\(escape(kicker))</bdi></span></div>"
         }
         let rawAuthor = ((story["story_authors"] as? String) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         let dossierAuthor = rawAuthor.isEmpty ? "—" : rawAuthor
+        let dossierSourceVal = hasSite
+            ? "\(icon)<span class=\"NB-feed-story-dossier-source-name\">\(siteTitleMarkup)</span>"
+            : "—"
         above += "<div class=\"NB-feed-story-dossier\">"
             + "<div class=\"NB-feed-story-dossier-cell NB-feed-story-dossier-source\">"
             + "<span class=\"NB-feed-story-dossier-k\">\(escape(NBLocalization.text("Source")))</span>"
-            + "<span class=\"NB-feed-story-dossier-v\"\(dirAuto)>\(hasSite ? siteTitleMarkup : "—")</span></div>"
+            + "<span class=\"NB-feed-story-dossier-v\"\(dirAuto)>\(dossierSourceVal)</span></div>"
             + "<div class=\"NB-feed-story-dossier-cell NB-feed-story-dossier-author\">"
             + "<span class=\"NB-feed-story-dossier-k\">\(escape(NBLocalization.text("Author")))</span>"
             + "<span class=\"NB-feed-story-dossier-v\"\(dirAuto)>\(escape(dossierAuthor))</span></div>"
@@ -305,9 +310,340 @@ final class StoryHeaderLayout: NSObject {
     }
 }
 
-/// StoryHeaderLayout.swift: sticky flat site-colored feed bar pinned over the top of a story for the Band header
-/// layout (StoryDetailObjCViewController.m drawFeedGradient). Draws favicon, site title, and optional date in
-/// multi-site views (36pt), or a flat 10pt color strip in a single feed.
+/// StoryHeaderLayout.swift: resolved visual specification for the story Feed bar shared by both the
+/// native UIKit scroll bar (StoryBandFeedBarView) and SwiftUI inline pinned bar (FeedDetailStoryView.swift).
+struct StoryFeedBarSpec {
+    enum BottomRule {
+        case none
+        case hairline
+        case thick
+        case doubleRule
+        case dashed
+    }
+
+    enum LeadingAccent {
+        case none
+        case bar(width: CGFloat)
+        case insetPill(width: CGFloat)
+    }
+
+    enum DateStyle {
+        case plain
+        case uppercase
+        case outlinedPill
+        case filledPill
+    }
+
+    let backgroundColor: UIColor
+    let gradientColors: [UIColor]?
+    let siteInk: UIColor
+    let titleInk: UIColor
+    let textShadowColor: UIColor?
+    let ruleColor: UIColor
+    let siteAccentColor: UIColor
+    let barHeight: CGFloat
+    let slimStripHeight: CGFloat
+    let slimStripColor: UIColor
+    let iconSize: CGFloat
+    let iconCornerRadius: CGFloat
+    let siteFont: UIFont
+    let titleFont: UIFont
+    let dateFont: UIFont
+    let uppercaseSite: Bool
+    let centered: Bool
+    let titleSeparator: String
+    let topAccentHeight: CGFloat
+    let bottomRule: BottomRule
+    let leadingAccent: LeadingAccent
+    let dateStyle: DateStyle
+    let pillSiteBackground: UIColor?
+
+    static func resolve(
+        feed: [AnyHashable: Any]?,
+        headerStyle: String = ReaderAppearance.value("sd_header"),
+        headerVariant: String = ReaderAppearance.value("sd_variant"),
+        colorIntensity: String = ReaderAppearance.storyHeaderFeedBarColor,
+        barSize: String = ReaderAppearance.storyHeaderFeedBarSize
+    ) -> StoryFeedBarSpec {
+        let theme = ThemeManager.shared
+        let isDarkTheme = theme?.isDarkTheme == true
+        let paper = theme?.color(fromLightRGB: 0xFFFFFF, sepiaRGB: 0xFBF5E8, mediumRGB: 0x2E2E2E, darkRGB: 0x1E1E1E) ?? .systemBackground
+        let themeInk = theme?.color(fromLightRGB: 0x1B1A18, sepiaRGB: 0x2B2318, mediumRGB: 0xECEAE3, darkRGB: 0xECEAE3) ?? .label
+        let themeRule = theme?.color(fromLightRGB: 0xE2E0D8, sepiaRGB: 0xDDD2BD, mediumRGB: 0x454542, darkRGB: 0x3A3936) ?? .separator
+        let nightBase = theme?.color(fromLightRGB: 0x1D1C1A, sepiaRGB: 0x2B2318, mediumRGB: 0x181817, darkRGB: 0x0F0F0E) ?? UIColor(white: 0.1, alpha: 1)
+
+        let siteColor = StoryBandFeedBarView.color(fromHex: StoryHeaderLayout.siteColor(feed: feed))
+        let siteAccent: UIColor
+        if isDarkTheme {
+            siteAccent = ReaderAppearance.mix(siteColor, toward: .white) { color in
+                (ReaderAppearance.luminance(color) + 0.05) / (ReaderAppearance.luminance(paper) + 0.05) >= 3.2
+            }
+        } else {
+            siteAccent = ReaderAppearance.mix(siteColor, toward: .black) { color in
+                (ReaderAppearance.luminance(paper) + 0.05) / (ReaderAppearance.luminance(color) + 0.05) >= 3.2
+            }
+        }
+
+        func legibleInk(on bg: UIColor, prefersBlack: Bool? = nil) -> UIColor {
+            let bgL = ReaderAppearance.luminance(bg) + 0.05
+            let blackC = bgL / 0.05
+            let whiteC = 1.05 / bgL
+            if let prefersBlack {
+                if prefersBlack && blackC >= 4.5 { return UIColor(white: 0.07, alpha: 1) }
+                if !prefersBlack && whiteC >= 4.5 { return .white }
+            }
+            return blackC >= whiteC ? UIColor(white: 0.07, alpha: 1) : .white
+        }
+
+        let bg: UIColor
+        var gradient: [UIColor]? = nil
+        let siteInk: UIColor
+        let titleInk: UIColor
+        var textShadowColor: UIColor? = nil
+        let ruleColor: UIColor
+        let isClassicStandard = (headerStyle == "standard" && headerVariant == "default")
+
+        let fadeHex = (feed?["favicon_fade"] as? String)
+        let borderHex = (feed?["favicon_border"] as? String)
+        let hasValidFade = fadeHex != nil && fadeHex!.range(of: "^[0-9a-fA-F]{6}$", options: .regularExpression) != nil
+        let hasValidBorder = borderHex != nil && borderHex!.range(of: "^[0-9a-fA-F]{6}$", options: .regularExpression) != nil
+        let fadeColor = hasValidFade ? StoryBandFeedBarView.color(fromHex: fadeHex) : ReaderAppearance.mix(siteColor, .white, amount: 0.24)
+        let borderColor = hasValidBorder ? StoryBandFeedBarView.color(fromHex: borderHex) : nil
+
+        switch colorIntensity {
+        case "soft":
+            let washAmount: CGFloat = isDarkTheme ? 0.20 : 0.14
+            bg = ReaderAppearance.mix(paper, siteColor, amount: washAmount)
+            if isDarkTheme {
+                siteInk = ReaderAppearance.mix(siteColor, toward: .white) { color in
+                    (ReaderAppearance.luminance(color) + 0.05) / (ReaderAppearance.luminance(bg) + 0.05) >= 4.8
+                }
+            } else {
+                siteInk = ReaderAppearance.mix(siteColor, toward: .black) { color in
+                    (ReaderAppearance.luminance(bg) + 0.05) / (ReaderAppearance.luminance(color) + 0.05) >= 4.8
+                }
+            }
+            titleInk = ReaderAppearance.mix(bg, themeInk, amount: 0.74)
+            ruleColor = ReaderAppearance.mix(themeRule, siteAccent, amount: 0.45)
+            if isClassicStandard {
+                gradient = [ReaderAppearance.mix(bg, .white, amount: 0.14), bg]
+            }
+        case "medium":
+            let raw = ReaderAppearance.mix(paper, siteColor, amount: isDarkTheme ? 0.38 : 0.32)
+            if isDarkTheme {
+                bg = ReaderAppearance.mix(raw, toward: .black) { color in
+                    1.05 / (ReaderAppearance.luminance(color) + 0.05) >= 6.5
+                }
+                siteInk = UIColor(red: 0.96, green: 0.955, blue: 0.935, alpha: 1)
+                titleInk = siteInk.withAlphaComponent(0.78)
+            } else {
+                bg = ReaderAppearance.mix(raw, toward: .white) { color in
+                    (ReaderAppearance.luminance(color) + 0.05) / 0.05 >= 8.0
+                }
+                siteInk = UIColor(red: 0.095, green: 0.09, blue: 0.082, alpha: 1)
+                titleInk = siteInk.withAlphaComponent(0.72)
+            }
+            ruleColor = ReaderAppearance.mix(bg, siteAccent, amount: 0.50)
+            if isClassicStandard {
+                gradient = [ReaderAppearance.mix(bg, .white, amount: 0.14), bg]
+            }
+        case "dark":
+            if headerStyle == "poster" && headerVariant == "night" {
+                let hi = ReaderAppearance.mix(nightBase, siteColor, amount: 0.28)
+                bg = nightBase
+                gradient = [nightBase, hi]
+            } else {
+                let posterHi = ReaderAppearance.mix(siteColor, toward: .black) { color in
+                    1.05 / (ReaderAppearance.luminance(color) + 0.05) >= 6.5
+                }
+                let posterLo = ReaderAppearance.mix(posterHi, UIColor(red: 0.035, green: 0.035, blue: 0.043, alpha: 1), amount: 0.38)
+                bg = posterHi
+                gradient = isClassicStandard
+                    ? [ReaderAppearance.mix(posterHi, .white, amount: 0.18), posterLo]
+                    : [posterHi, posterLo]
+            }
+            siteInk = .white
+            titleInk = UIColor.white.withAlphaComponent(0.78)
+            ruleColor = ReaderAppearance.mix(UIColor.white.withAlphaComponent(0.22), siteColor, amount: 0.45)
+        default: // "rich"
+            bg = siteColor
+            let prefersBlack = (feed?["favicon_text_color"] as? String) == "black"
+            let ink = legibleInk(on: siteColor, prefersBlack: prefersBlack)
+            siteInk = ink
+            let muted = ReaderAppearance.mix(siteColor, ink, amount: 0.88)
+            let bgL = ReaderAppearance.luminance(siteColor) + 0.05
+            let mutedL = ReaderAppearance.luminance(muted) + 0.05
+            let ratio = max(bgL, mutedL) / min(bgL, mutedL)
+            titleInk = ratio >= 4.5 ? ink.withAlphaComponent(0.84) : ink
+            if isClassicStandard {
+                // Classic gradient restores the NewsBlur favicon_fade -> favicon_color gradient + engraved shadow.
+                gradient = [fadeColor, siteColor]
+                ruleColor = borderColor ?? (ink == .white ? UIColor.black.withAlphaComponent(0.18) : UIColor.black.withAlphaComponent(0.16))
+                textShadowColor = ink == .white
+                    ? (borderColor ?? UIColor.black.withAlphaComponent(0.28))
+                    : fadeColor.withAlphaComponent(0.55)
+            } else {
+                ruleColor = ink == .white ? UIColor.black.withAlphaComponent(0.16) : UIColor.black.withAlphaComponent(0.18)
+            }
+        }
+
+        let barHeight: CGFloat
+        let baseFontSize: CGFloat
+        let iconSize: CGFloat
+        switch barSize {
+        case "slim":
+            barHeight = 26
+            baseFontSize = 12.5
+            iconSize = 14
+        case "tall":
+            barHeight = 36
+            baseFontSize = 14
+            iconSize = 16
+        default: // "regular"
+            barHeight = 34
+            baseFontSize = 13
+            iconSize = 16
+        }
+
+        var iconRadius: CGFloat = 2
+        var siteFont = UIFont(name: "WhitneySSm-Semibold", size: baseFontSize)
+            ?? UIFont(name: "WhitneySSm-Medium", size: baseFontSize)
+            ?? .systemFont(ofSize: baseFontSize, weight: .semibold)
+        var titleFont = UIFont(name: "WhitneySSm-Book", size: max(11.5, baseFontSize - 0.5))
+            ?? .systemFont(ofSize: max(11.5, baseFontSize - 0.5), weight: .regular)
+        var dateFont = UIFont(name: "WhitneySSm-Book", size: max(11, baseFontSize - 1.5))
+            ?? .systemFont(ofSize: max(11, baseFontSize - 1.5), weight: .regular)
+        var uppercaseSite = false
+        var centered = false
+        var separator = "·"
+        var topAccentHeight: CGFloat = 0
+        var bottomRule: BottomRule = (colorIntensity == "rich" && !isClassicStandard) ? .none : .hairline
+        var leadingAccent: LeadingAccent = .none
+        var dateStyle: DateStyle = .plain
+        var pillSiteBg: UIColor? = nil
+
+        switch headerStyle {
+        case "reader":
+            uppercaseSite = true
+            siteFont = .systemFont(ofSize: max(11, baseFontSize - 1.5), weight: .bold)
+            if headerVariant == "ledger" {
+                dateFont = .monospacedDigitSystemFont(ofSize: max(11, baseFontSize - 1.5), weight: .regular)
+            }
+        case "byline":
+            iconRadius = (headerVariant == "emblem") ? 4 : (iconSize / 2)
+        case "quiet":
+            centered = (headerVariant != "left-aligned")
+            titleFont = UIFont(name: "Georgia-Italic", size: baseFontSize) ?? .italicSystemFont(ofSize: baseFontSize)
+        case "terminal":
+            siteFont = .monospacedSystemFont(ofSize: max(11, baseFontSize - 0.5), weight: .semibold)
+            titleFont = .monospacedSystemFont(ofSize: max(11, baseFontSize - 1), weight: .regular)
+            dateFont = .monospacedSystemFont(ofSize: max(10.5, baseFontSize - 1.5), weight: .regular)
+            separator = "/"
+            bottomRule = .dashed
+        case "gazette":
+            uppercaseSite = true
+            siteFont = UIFont(name: "Georgia-Bold", size: max(11, baseFontSize - 1.5)) ?? .systemFont(ofSize: max(11, baseFontSize - 1.5), weight: .bold)
+            titleFont = UIFont(name: "Georgia", size: baseFontSize) ?? titleFont
+            dateStyle = .uppercase
+            bottomRule = (headerVariant == "single-rule") ? .thick : .doubleRule
+        case "section":
+            uppercaseSite = true
+            siteFont = .systemFont(ofSize: max(11, baseFontSize - 1.5), weight: .bold)
+            if headerVariant == "pill" {
+                pillSiteBg = siteInk.withAlphaComponent(0.11)
+            }
+        case "margin":
+            uppercaseSite = true
+            siteFont = .systemFont(ofSize: max(11, baseFontSize - 1.5), weight: .bold)
+            if headerVariant != "no-rule" {
+                leadingAccent = .bar(width: 3)
+            }
+        case "dateline":
+            dateStyle = (headerVariant == "filled-leaf") ? .filledPill : .outlinedPill
+        case "dossier":
+            uppercaseSite = true
+            siteFont = .monospacedSystemFont(ofSize: max(10.5, baseFontSize - 2), weight: .bold)
+            dateFont = .monospacedSystemFont(ofSize: max(10.5, baseFontSize - 2), weight: .regular)
+            separator = "|"
+            bottomRule = .thick
+        case "tinted":
+            topAccentHeight = (headerVariant == "strong-bar") ? 5 : 3
+        case "spine":
+            leadingAccent = (headerVariant == "inset") ? .insetPill(width: 5) : .bar(width: 6)
+        case "card", "overlap":
+            iconRadius = 4
+        case "splithero":
+            uppercaseSite = true
+            siteFont = .systemFont(ofSize: max(11, baseFontSize - 1.5), weight: .bold)
+            titleFont = UIFont(name: "Georgia", size: baseFontSize) ?? titleFont
+        default:
+            break
+        }
+
+        let slimStripColor = (colorIntensity == "soft" || colorIntensity == "medium") ? siteAccent : bg
+
+        return StoryFeedBarSpec(
+            backgroundColor: bg,
+            gradientColors: gradient,
+            siteInk: siteInk,
+            titleInk: titleInk,
+            textShadowColor: textShadowColor,
+            ruleColor: ruleColor,
+            siteAccentColor: siteAccent,
+            barHeight: barHeight,
+            slimStripHeight: 10,
+            slimStripColor: slimStripColor,
+            iconSize: iconSize,
+            iconCornerRadius: iconRadius,
+            siteFont: siteFont,
+            titleFont: titleFont,
+            dateFont: dateFont,
+            uppercaseSite: uppercaseSite,
+            centered: centered,
+            titleSeparator: separator,
+            topAccentHeight: topAccentHeight,
+            bottomRule: bottomRule,
+            leadingAccent: leadingAccent,
+            dateStyle: dateStyle,
+            pillSiteBackground: pillSiteBg
+        )
+    }
+
+    static func formattedDate(forTimestamp timestamp: TimeInterval, headerStyle: String) -> String {
+        let date = Date(timeIntervalSince1970: timestamp)
+        let forms = StoryHeaderLayout.dateForms(for: date, now: Date())
+        switch headerStyle {
+        case "terminal":
+            return forms.sortable
+        case "reader", "gazette", "margin", "dateline", "dossier", "splithero":
+            return forms.short
+        default:
+            return Utilities.formatLongDate(fromTimestamp: Int(timestamp)) ?? forms.short
+        }
+    }
+
+    static func plainStoryTitle(from rawHTML: String?) -> String {
+        guard let raw = rawHTML, !raw.isEmpty else { return "" }
+        let stripped = raw.replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
+        return stripped
+            .replacingOccurrences(of: "&amp;", with: "&")
+            .replacingOccurrences(of: "&lt;", with: "<")
+            .replacingOccurrences(of: "&gt;", with: ">")
+            .replacingOccurrences(of: "&quot;", with: "\"")
+            .replacingOccurrences(of: "&#39;", with: "'")
+            .replacingOccurrences(of: "&#8217;", with: "’")
+            .replacingOccurrences(of: "&#8216;", with: "‘")
+            .replacingOccurrences(of: "&#8220;", with: "“")
+            .replacingOccurrences(of: "&#8221;", with: "”")
+            .replacingOccurrences(of: "&nbsp;", with: " ")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+}
+
+/// StoryHeaderLayout.swift: unified sticky site-colored feed bar pinned over the top of a story
+/// (StoryDetailObjCViewController.m drawFeedGradient) across all 17 Story Detail styles.
+/// Supports Soft/Medium/Rich/Dark color intensities, Slim/Regular/Tall heights, Top & On scroll modes,
+/// optional favicon/site/scrolled story title/date, and per-style rules/accents.
 /// Uses pure manual frame layout in layoutSubviews() so moving the bar inside WKWebView during scroll never
 /// dirties Auto Layout on StoryDetailObjCViewController.
 @objcMembers
@@ -320,101 +656,325 @@ final class StoryBandFeedBarView: UIView {
         alpha: 1.0
     )
 
-    private static let faviconSize: CGFloat = 16
-    private static let faviconSpacing: CGFloat = 8
+    private static let faviconSpacing: CGFloat = 7
     private static let dateSpacing: CGFloat = 12
+    private static let titleSpacing: CGFloat = 8
 
+    private let spec: StoryFeedBarSpec
     private let horizontalPadding: CGFloat
+    private let river: Bool
+    private let barMode: String
+    private let showsIcon: Bool
+    private let showsSite: Bool
+    private let showsTitleOption: Bool
+    private let showsDateOption: Bool
+    private let rawSiteTitle: String
+    private let rawStoryTitle: String
+    private let rawDateText: String
+
     private let backgroundFillView: UIView
+    private let gradientLayer: CAGradientLayer?
+    private let topAccentLayer: CALayer?
+    private let leadingAccentLayer: CALayer?
+    private let bottomRuleLayer: CAShapeLayer?
+    private let bottomRuleSecondLayer: CALayer?
+    private let sitePillBackgroundLayer: CALayer?
     private let faviconView: UIImageView?
     private let titleLabel: UILabel?
+    private let storyTitleLabel: UILabel?
     private let dateLabel: UILabel?
 
+    private let curtainMaskLayer: CALayer = {
+        let mask = CALayer()
+        mask.backgroundColor = UIColor.black.cgColor
+        return mask
+    }()
+    private var currentCoverY: CGFloat = 0
+
+    private(set) var isHeaderScrolled: Bool = false
+
+    @objc var isOnScrollMode: Bool { barMode == "scroll" }
+
+    /// Full height of the bar when showing text (vs slim strip height in single-feed Top mode at rest).
+    @objc var expandedBarHeight: CGFloat { spec.barHeight }
+
+    /// Current height accounting for single-feed slim accent strip vs expanded content bar.
+    @objc var currentBarHeight: CGFloat {
+        showsDetailsCurrently ? spec.barHeight : spec.slimStripHeight
+    }
+
+    private var showsDetailsCurrently: Bool {
+        if barMode == "scroll" {
+            return showsSite || showsIcon || showsTitleOption || showsDateOption
+        }
+        if river {
+            return !rawSiteTitle.isEmpty || showsTitleOption || showsDateOption
+        }
+        // Single-feed Top mode: slim colored strip at rest; expands when scrolled if Story title or Date is enabled.
+        return isHeaderScrolled && barMode == "top" && (showsTitleOption || showsDateOption)
+    }
+
+    /// Legacy Band initializer kept for compatibility with StoryDetailObjCViewController & ReaderAppearanceTests.
     @objc(initWithFrame:feed:favicon:dateText:showsDate:river:horizontalPadding:)
+    convenience init(frame: CGRect,
+                     feed: [AnyHashable: Any]?,
+                     favicon: UIImage?,
+                     dateText: String?,
+                     showsDate: Bool,
+                     river: Bool,
+                     horizontalPadding: CGFloat) {
+        self.init(
+            frame: frame,
+            feed: feed,
+            favicon: favicon,
+            storyTitle: nil,
+            dateText: dateText,
+            headerStyle: ReaderAppearance.value("sd_header"),
+            headerVariant: ReaderAppearance.value("sd_variant"),
+            barMode: ReaderAppearance.storyHeaderFeedBarMode,
+            barColor: ReaderAppearance.storyHeaderFeedBarColor,
+            barSize: ReaderAppearance.storyHeaderFeedBarSize,
+            showsIcon: ReaderAppearance.storyHeaderFeedBarShowsIcon,
+            showsSite: ReaderAppearance.storyHeaderFeedBarShowsSite,
+            showsTitle: ReaderAppearance.storyHeaderFeedBarShowsTitle,
+            showsDate: showsDate,
+            river: river,
+            horizontalPadding: horizontalPadding
+        )
+    }
+
+    /// Full Feed bar initializer used across all 17 Story Detail styles.
+    @objc(initWithFrame:feed:favicon:storyTitle:timestamp:river:horizontalPadding:)
+    convenience init(frame: CGRect,
+                     feed: [AnyHashable: Any]?,
+                     favicon: UIImage?,
+                     storyTitle: String?,
+                     timestamp: TimeInterval,
+                     river: Bool,
+                     horizontalPadding: CGFloat) {
+        let headerStyle = ReaderAppearance.value("sd_header")
+        let formattedDate = StoryFeedBarSpec.formattedDate(forTimestamp: timestamp, headerStyle: headerStyle)
+        self.init(
+            frame: frame,
+            feed: feed,
+            favicon: favicon,
+            storyTitle: storyTitle,
+            dateText: formattedDate,
+            headerStyle: headerStyle,
+            headerVariant: ReaderAppearance.value("sd_variant"),
+            barMode: ReaderAppearance.storyHeaderFeedBarMode,
+            barColor: ReaderAppearance.storyHeaderFeedBarColor,
+            barSize: ReaderAppearance.storyHeaderFeedBarSize,
+            showsIcon: ReaderAppearance.storyHeaderFeedBarShowsIcon,
+            showsSite: ReaderAppearance.storyHeaderFeedBarShowsSite,
+            showsTitle: ReaderAppearance.storyHeaderFeedBarShowsTitle,
+            showsDate: ReaderAppearance.storyHeaderFeedBarShowsDate,
+            river: river,
+            horizontalPadding: horizontalPadding
+        )
+    }
+
     init(frame: CGRect,
          feed: [AnyHashable: Any]?,
          favicon: UIImage?,
+         storyTitle: String?,
          dateText: String?,
+         headerStyle: String,
+         headerVariant: String,
+         barMode: String,
+         barColor: String,
+         barSize: String,
+         showsIcon: Bool,
+         showsSite: Bool,
+         showsTitle: Bool,
          showsDate: Bool,
          river: Bool,
          horizontalPadding: CGFloat) {
-        let siteTitle = (feed?["feed_title"] as? String) ?? ""
-        let showsDetails = river && !siteTitle.isEmpty
-        let barHeight: CGFloat = showsDetails ? 36 : 10
-        let siteColor = StoryBandFeedBarView.color(fromHex: StoryHeaderLayout.siteColor(feed: feed))
-
+        let resolvedSpec = StoryFeedBarSpec.resolve(
+            feed: feed,
+            headerStyle: headerStyle,
+            headerVariant: headerVariant,
+            colorIntensity: barColor,
+            barSize: barSize
+        )
+        self.spec = resolvedSpec
         self.horizontalPadding = horizontalPadding
+        self.river = river
+        self.barMode = barMode
+        self.showsIcon = showsIcon
+        self.showsSite = showsSite
+        self.showsTitleOption = showsTitle
+        self.showsDateOption = showsDate
+        let siteTitle = (feed?["feed_title"] as? String) ?? ""
+        self.rawSiteTitle = siteTitle
+        self.rawStoryTitle = StoryFeedBarSpec.plainStoryTitle(from: storyTitle)
+        self.rawDateText = dateText ?? ""
 
-        // StoryHeaderLayout.swift: opaque fill subview keeps the flat solid site color above scrolling story content.
-        let backgroundFillView = UIView(frame: CGRect(x: 0, y: 0, width: frame.size.width, height: barHeight))
-        backgroundFillView.backgroundColor = siteColor
-        backgroundFillView.isOpaque = true
-        backgroundFillView.isUserInteractionEnabled = false
-        self.backgroundFillView = backgroundFillView
+        let initialShowsDetails = (barMode == "scroll") || (river && !siteTitle.isEmpty)
+        let initialHeight = initialShowsDetails ? resolvedSpec.barHeight : resolvedSpec.slimStripHeight
 
-        if showsDetails {
-            // StoryHeaderLayout.swift draws the actual site color, which can outlast the feed's text hint.
-            let background = ReaderAppearance.luminance(siteColor) + 0.05
-            func isLegible(_ color: UIColor) -> Bool {
-                let foreground = ReaderAppearance.luminance(color) + 0.05
-                return max(background, foreground) / min(background, foreground) >= 4.5
-            }
+        let bgView = UIView(frame: CGRect(x: 0, y: 0, width: frame.size.width, height: initialHeight))
+        bgView.backgroundColor = initialShowsDetails ? resolvedSpec.backgroundColor : resolvedSpec.slimStripColor
+        bgView.isOpaque = true
+        bgView.isUserInteractionEnabled = false
+        self.backgroundFillView = bgView
 
-            let prefersBlack = (feed?["favicon_text_color"] as? String) == "black"
-            let preferred: UIColor = prefersBlack ? .black : .white
-            let ink: UIColor = isLegible(preferred) ? preferred : (prefersBlack ? .white : .black)
-
-            if let favicon {
-                let iconView = UIImageView(image: favicon)
-                iconView.contentMode = .scaleAspectFit
-                iconView.isUserInteractionEnabled = false
-                self.faviconView = iconView
+        if let gradColors = resolvedSpec.gradientColors, gradColors.count >= 2 {
+            let gl = CAGradientLayer()
+            gl.colors = gradColors.map(\.cgColor)
+            if headerStyle == "standard" {
+                gl.startPoint = CGPoint(x: 0.5, y: 0)
+                gl.endPoint = CGPoint(x: 0.5, y: 1)
             } else {
-                self.faviconView = nil
+                gl.startPoint = CGPoint(x: 0, y: 0)
+                gl.endPoint = CGPoint(x: 1, y: 1)
             }
-
-            let titleLabel = UILabel()
-            titleLabel.accessibilityIdentifier = "story-band-feed-title"
-            titleLabel.text = siteTitle
-            titleLabel.font = UIFont(name: "WhitneySSm-Medium", size: 14) ?? .systemFont(ofSize: 14, weight: .semibold)
-            titleLabel.textColor = ink
-            titleLabel.numberOfLines = 1
-            titleLabel.lineBreakMode = .byTruncatingTail
-            titleLabel.textAlignment = NBLocalization.isRightToLeft ? .right : .left
-            titleLabel.isUserInteractionEnabled = false
-            self.titleLabel = titleLabel
-
-            let dateLabel = UILabel()
-            dateLabel.accessibilityIdentifier = "story-band-feed-date"
-            dateLabel.text = dateText
-            dateLabel.font = UIFont(name: "WhitneySSm-Book", size: 12) ?? .systemFont(ofSize: 12, weight: .regular)
-            let muted = ReaderAppearance.mix(siteColor, ink, amount: 0.9)
-            dateLabel.textColor = isLegible(muted) ? ink.withAlphaComponent(0.9) : ink
-            dateLabel.numberOfLines = 2
-            dateLabel.allowsDefaultTighteningForTruncation = true
-            dateLabel.lineBreakMode = .byTruncatingTail
-            dateLabel.textAlignment = NBLocalization.isRightToLeft ? .left : .right
-            dateLabel.isHidden = !showsDate || (dateText ?? "").isEmpty
-            dateLabel.isUserInteractionEnabled = false
-            self.dateLabel = dateLabel
+            bgView.layer.addSublayer(gl)
+            self.gradientLayer = gl
         } else {
-            self.faviconView = nil
-            self.titleLabel = nil
-            self.dateLabel = nil
+            self.gradientLayer = nil
         }
 
-        super.init(frame: CGRect(x: frame.origin.x, y: frame.origin.y, width: frame.size.width, height: barHeight))
+        if resolvedSpec.topAccentHeight > 0 {
+            let layer = CALayer()
+            layer.backgroundColor = resolvedSpec.siteAccentColor.cgColor
+            self.topAccentLayer = layer
+        } else {
+            self.topAccentLayer = nil
+        }
+
+        switch resolvedSpec.leadingAccent {
+        case .none:
+            self.leadingAccentLayer = nil
+        case .bar, .insetPill:
+            let layer = CALayer()
+            layer.backgroundColor = resolvedSpec.siteAccentColor.cgColor
+            self.leadingAccentLayer = layer
+        }
+
+        switch resolvedSpec.bottomRule {
+        case .none:
+            self.bottomRuleLayer = nil
+            self.bottomRuleSecondLayer = nil
+        case .hairline, .thick:
+            let layer = CAShapeLayer()
+            layer.fillColor = resolvedSpec.ruleColor.cgColor
+            self.bottomRuleLayer = layer
+            self.bottomRuleSecondLayer = nil
+        case .doubleRule:
+            let l1 = CAShapeLayer()
+            l1.fillColor = resolvedSpec.siteInk.withAlphaComponent(0.55).cgColor
+            let l2 = CALayer()
+            l2.backgroundColor = resolvedSpec.siteInk.withAlphaComponent(0.55).cgColor
+            self.bottomRuleLayer = l1
+            self.bottomRuleSecondLayer = l2
+        case .dashed:
+            let layer = CAShapeLayer()
+            layer.strokeColor = resolvedSpec.ruleColor.cgColor
+            layer.fillColor = nil
+            layer.lineWidth = 1
+            layer.lineDashPattern = [4, 3]
+            self.bottomRuleLayer = layer
+            self.bottomRuleSecondLayer = nil
+        }
+
+        if let pillBg = resolvedSpec.pillSiteBackground {
+            let layer = CALayer()
+            layer.backgroundColor = pillBg.cgColor
+            self.sitePillBackgroundLayer = layer
+        } else {
+            self.sitePillBackgroundLayer = nil
+        }
+
+        if let favicon, showsIcon {
+            let iconView = UIImageView(image: favicon)
+            iconView.contentMode = .scaleAspectFit
+            iconView.clipsToBounds = true
+            iconView.layer.cornerRadius = resolvedSpec.iconCornerRadius
+            iconView.isUserInteractionEnabled = false
+            self.faviconView = iconView
+        } else {
+            self.faviconView = nil
+        }
+
+        let siteLabel = UILabel()
+        siteLabel.accessibilityIdentifier = "story-band-feed-title"
+        siteLabel.text = resolvedSpec.uppercaseSite ? siteTitle.uppercased() : siteTitle
+        siteLabel.font = resolvedSpec.siteFont
+        siteLabel.textColor = resolvedSpec.siteInk
+        if let shadow = resolvedSpec.textShadowColor {
+            siteLabel.shadowColor = shadow
+            siteLabel.shadowOffset = CGSize(width: 0, height: 1)
+        }
+        siteLabel.numberOfLines = 1
+        siteLabel.lineBreakMode = .byTruncatingTail
+        siteLabel.textAlignment = NBLocalization.isRightToLeft ? .right : .left
+        siteLabel.isUserInteractionEnabled = false
+        self.titleLabel = siteLabel
+
+        let storyLabel = UILabel()
+        storyLabel.accessibilityIdentifier = "story-feed-bar-story-title"
+        storyLabel.font = resolvedSpec.titleFont
+        storyLabel.textColor = resolvedSpec.titleInk
+        storyLabel.numberOfLines = 1
+        storyLabel.lineBreakMode = .byTruncatingTail
+        storyLabel.textAlignment = NBLocalization.isRightToLeft ? .right : .left
+        storyLabel.isUserInteractionEnabled = false
+        self.storyTitleLabel = storyLabel
+
+        let dateLbl = UILabel()
+        dateLbl.accessibilityIdentifier = "story-band-feed-date"
+        dateLbl.text = resolvedSpec.dateStyle == .uppercase ? self.rawDateText.uppercased() : self.rawDateText
+        dateLbl.font = resolvedSpec.dateFont
+        switch resolvedSpec.dateStyle {
+        case .filledPill:
+            dateLbl.textColor = .white
+            dateLbl.backgroundColor = resolvedSpec.siteAccentColor
+            dateLbl.layer.cornerRadius = 4
+            dateLbl.clipsToBounds = true
+            dateLbl.textAlignment = .center
+        case .outlinedPill:
+            dateLbl.textColor = resolvedSpec.titleInk
+            dateLbl.layer.borderColor = resolvedSpec.ruleColor.cgColor
+            dateLbl.layer.borderWidth = 1
+            dateLbl.layer.cornerRadius = 4
+            dateLbl.clipsToBounds = true
+            dateLbl.textAlignment = .center
+        default:
+            dateLbl.textColor = resolvedSpec.titleInk
+            dateLbl.textAlignment = NBLocalization.isRightToLeft ? .left : .right
+        }
+        dateLbl.numberOfLines = 1
+        dateLbl.allowsDefaultTighteningForTruncation = true
+        dateLbl.lineBreakMode = .byTruncatingTail
+        dateLbl.isUserInteractionEnabled = false
+        self.dateLabel = dateLbl
+
+        super.init(frame: CGRect(x: frame.origin.x, y: frame.origin.y, width: frame.size.width, height: initialHeight))
 
         isOpaque = true
         clipsToBounds = true
         accessibilityIdentifier = "story-band-feed-bar"
-        backgroundColor = siteColor
+        backgroundColor = initialShowsDetails ? resolvedSpec.backgroundColor : resolvedSpec.slimStripColor
 
-        addSubview(backgroundFillView)
+        addSubview(bgView)
+        if let sitePillBackgroundLayer { layer.addSublayer(sitePillBackgroundLayer) }
         if let faviconView { addSubview(faviconView) }
-        if let titleLabel { addSubview(titleLabel) }
-        if let dateLabel { addSubview(dateLabel) }
+        addSubview(siteLabel)
+        addSubview(storyLabel)
+        addSubview(dateLbl)
+        if let topAccentLayer { layer.addSublayer(topAccentLayer) }
+        if let leadingAccentLayer { layer.addSublayer(leadingAccentLayer) }
+        if let bottomRuleLayer { layer.addSublayer(bottomRuleLayer) }
+        if let bottomRuleSecondLayer { layer.addSublayer(bottomRuleSecondLayer) }
 
+        if barMode == "scroll" {
+            currentCoverY = initialHeight
+            isHidden = true
+            isUserInteractionEnabled = false
+        }
+
+        updateVisibilityAndStoryTitleText()
         layoutContent()
     }
 
@@ -422,125 +982,329 @@ final class StoryBandFeedBarView: UIView {
         fatalError("StoryBandFeedBarView in StoryHeaderLayout.swift is constructed programmatically")
     }
 
+    /// StoryHeaderLayout.swift: 1:1 physical curtain-reveal synced directly to WKWebView scroll.
+    /// When `barMode == "scroll"`, the stationary bar sits visually underneath the story header and
+    /// uncovers pixel-for-pixel from bottom to top as the header lifts off it (no jarring pop-in animation).
+    @objc func updateScrollReveal(headerHeight: CGFloat, scrolledAmount: CGFloat) {
+        let effectiveHeader = max(headerHeight, spec.barHeight + 24)
+        if barMode == "scroll" {
+            let headerBottom = effectiveHeader - scrolledAmount
+            let coverY = min(max(headerBottom, 0), spec.barHeight)
+            currentCoverY = coverY
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            if coverY >= spec.barHeight - 0.5 {
+                isHidden = true
+                isUserInteractionEnabled = false
+                if layer.mask != nil { layer.mask = nil }
+                isHeaderScrolled = false
+            } else if coverY <= 0.5 {
+                isHidden = false
+                isUserInteractionEnabled = (river || !rawSiteTitle.isEmpty)
+                if layer.mask != nil { layer.mask = nil }
+                isHeaderScrolled = true
+            } else {
+                isHidden = false
+                isUserInteractionEnabled = false
+                curtainMaskLayer.frame = CGRect(x: 0, y: coverY, width: bounds.width, height: max(0, bounds.height - coverY))
+                if layer.mask !== curtainMaskLayer {
+                    layer.mask = curtainMaskLayer
+                }
+                isHeaderScrolled = false
+            }
+            CATransaction.commit()
+            return
+        }
+
+        if layer.mask != nil {
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            layer.mask = nil
+            CATransaction.commit()
+        }
+        isHidden = false
+        isUserInteractionEnabled = river || !rawSiteTitle.isEmpty
+        let scrolledPastHeader = (barMode == "top") && (scrolledAmount >= max(effectiveHeader - 2, 1))
+        setHeaderScrolled(scrolledPastHeader, animated: false)
+    }
+
+    @objc func setHeaderScrolled(_ scrolled: Bool, animated: Bool) {
+        guard scrolled != isHeaderScrolled else { return }
+        isHeaderScrolled = scrolled
+        updateVisibilityAndStoryTitleText()
+
+        let targetHeight = currentBarHeight
+        if abs(bounds.height - targetHeight) > 0.5 {
+            var newFrame = frame
+            newFrame.size.height = targetHeight
+            frame = newFrame
+        }
+        layoutContent()
+
+        if barMode == "scroll" {
+            currentCoverY = scrolled ? 0 : spec.barHeight
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            layer.mask = nil
+            isHidden = !scrolled
+            isUserInteractionEnabled = scrolled && (river || !rawSiteTitle.isEmpty)
+            CATransaction.commit()
+        }
+    }
+
+    private func updateVisibilityAndStoryTitleText() {
+        let details = showsDetailsCurrently
+        backgroundFillView.backgroundColor = details ? spec.backgroundColor : spec.slimStripColor
+        backgroundColor = details ? spec.backgroundColor : spec.slimStripColor
+        gradientLayer?.isHidden = !details
+
+        let showSiteText = details && showsSite && !rawSiteTitle.isEmpty && (river || barMode == "scroll")
+        let showIconNow = details && showsIcon && faviconView != nil
+        let showStoryNow = details && showsTitleOption && !rawStoryTitle.isEmpty
+            && (barMode == "scroll" || (barMode == "top" && isHeaderScrolled))
+        let showDateNow = details && showsDateOption && !rawDateText.isEmpty
+
+        faviconView?.isHidden = !showIconNow
+        titleLabel?.isHidden = !showSiteText
+        dateLabel?.isHidden = !showDateNow
+        sitePillBackgroundLayer?.isHidden = !showSiteText
+
+        if showStoryNow {
+            let prefix = showSiteText ? "\(spec.titleSeparator)  " : ""
+            storyTitleLabel?.text = prefix + rawStoryTitle
+            storyTitleLabel?.isHidden = false
+        } else {
+            storyTitleLabel?.isHidden = true
+        }
+    }
+
     override func layoutSubviews() {
         super.layoutSubviews()
         layoutContent()
     }
 
-    /// StoryHeaderLayout.swift: lays out background fill, optional favicon, title, and optional date with pure
-    /// frame geometry in both LTR and RTL so WKWebView never re-enters Auto Layout during scroll.
+    /// StoryHeaderLayout.swift: lays out background fill, style rules, favicon, site title, scrolled story
+    /// title, and optional date with pure frame geometry in both LTR and RTL so WKWebView never re-enters
+    /// Auto Layout during scroll.
     private func layoutContent() {
-        backgroundFillView.frame = bounds
-        guard let titleLabel else { return }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        defer { CATransaction.commit() }
 
-        // StoryHeaderLayout.swift uses the phone margin in a narrow column so a long date can fit on two lines.
-        let padding = bounds.width < 300 ? min(12, horizontalPadding) : horizontalPadding
-        let inset = min(padding, bounds.width / 2)
-        let contentMinX = inset
-        let contentMaxX = max(contentMinX, bounds.width - inset)
-        let contentWidth = max(0, contentMaxX - contentMinX)
+        backgroundFillView.frame = bounds
+        gradientLayer?.frame = bounds
+        if layer.mask === curtainMaskLayer {
+            curtainMaskLayer.frame = CGRect(x: 0, y: currentCoverY, width: bounds.width, height: max(0, bounds.height - currentCoverY))
+        }
+
+        let details = showsDetailsCurrently
+        topAccentLayer?.isHidden = !details
+        leadingAccentLayer?.isHidden = !details
+        bottomRuleLayer?.isHidden = !details
+        bottomRuleSecondLayer?.isHidden = !details
+
         let rightToLeft = NBLocalization.isRightToLeft
 
-        titleLabel.textAlignment = rightToLeft ? .right : .left
-        dateLabel?.textAlignment = rightToLeft ? .left : .right
+        if let topAccentLayer {
+            topAccentLayer.frame = CGRect(x: 0, y: 0, width: bounds.width, height: spec.topAccentHeight)
+        }
 
-        let iconSize = StoryBandFeedBarView.faviconSize
-        let iconGap = StoryBandFeedBarView.faviconSpacing
-        let dateGap = StoryBandFeedBarView.dateSpacing
+        var extraLeadingInset: CGFloat = 0
+        if let leadingAccentLayer {
+            switch spec.leadingAccent {
+            case .bar(let width):
+                let x = rightToLeft ? (bounds.width - width) : 0
+                leadingAccentLayer.frame = CGRect(x: x, y: 0, width: width, height: bounds.height)
+                leadingAccentLayer.cornerRadius = 0
+                extraLeadingInset = width
+            case .insetPill(let width):
+                let insetX: CGFloat = 12
+                let x = rightToLeft ? (bounds.width - insetX - width) : insetX
+                let padY: CGFloat = 6
+                leadingAccentLayer.frame = CGRect(x: x, y: padY, width: width, height: max(4, bounds.height - padY * 2))
+                leadingAccentLayer.cornerRadius = width / 2
+                extraLeadingInset = insetX + width + 4
+            case .none:
+                break
+            }
+        }
 
-        let hasIcon = faviconView != nil && contentWidth > 0
+        if let bottomRuleLayer {
+            switch spec.bottomRule {
+            case .hairline:
+                bottomRuleLayer.frame = CGRect(x: 0, y: bounds.height - 1, width: bounds.width, height: 1)
+                bottomRuleLayer.path = UIBezierPath(rect: CGRect(x: 0, y: 0, width: bounds.width, height: 1)).cgPath
+            case .thick:
+                bottomRuleLayer.frame = CGRect(x: 0, y: bounds.height - 1.5, width: bounds.width, height: 1.5)
+                bottomRuleLayer.path = UIBezierPath(rect: CGRect(x: 0, y: 0, width: bounds.width, height: 1.5)).cgPath
+            case .doubleRule:
+                bottomRuleLayer.frame = CGRect(x: 0, y: bounds.height - 3.5, width: bounds.width, height: 1)
+                bottomRuleLayer.path = UIBezierPath(rect: CGRect(x: 0, y: 0, width: bounds.width, height: 1)).cgPath
+                bottomRuleSecondLayer?.frame = CGRect(x: 0, y: bounds.height - 1, width: bounds.width, height: 1)
+            case .dashed:
+                bottomRuleLayer.frame = CGRect(x: 0, y: bounds.height - 1, width: bounds.width, height: 1)
+                let path = UIBezierPath()
+                path.move(to: CGPoint(x: 0, y: 0.5))
+                path.addLine(to: CGPoint(x: bounds.width, y: 0.5))
+                bottomRuleLayer.path = path.cgPath
+            case .none:
+                break
+            }
+        }
+
+        guard details else {
+            sitePillBackgroundLayer?.isHidden = true
+            return
+        }
+
+        let padding = bounds.width < 300 ? min(12, horizontalPadding) : horizontalPadding
+        let startInset = min(max(padding, extraLeadingInset + 8), bounds.width / 2)
+        let endInset = min(padding, bounds.width / 2)
+        let contentMinX = rightToLeft ? endInset : startInset
+        let contentMaxX = max(contentMinX, bounds.width - (rightToLeft ? startInset : endInset))
+        let contentWidth = max(0, contentMaxX - contentMinX)
+        let centerYOffset = spec.topAccentHeight * 0.5
+
+        titleLabel?.textAlignment = rightToLeft ? .right : .left
+        storyTitleLabel?.textAlignment = rightToLeft ? .right : .left
+        if spec.dateStyle == .plain || spec.dateStyle == .uppercase {
+            dateLabel?.textAlignment = rightToLeft ? .left : .right
+        }
+
+        let hasIcon = (faviconView?.isHidden == false) && contentWidth > 0
+        let hasSite = (titleLabel?.isHidden == false) && contentWidth > 0
+        let hasStory = (storyTitleLabel?.isHidden == false) && contentWidth > 0
+        let hasDate = (dateLabel?.isHidden == false) && contentWidth > 0
+
+        let iconSize = spec.iconSize
         let iconWidth = hasIcon ? min(iconSize, contentWidth) : 0
-        let iconBlockWidth = hasIcon ? min(contentWidth, iconWidth + iconGap) : 0
-        let afterIconWidth = max(0, contentWidth - iconBlockWidth)
+        let iconGap = (hasIcon && (hasSite || hasStory)) ? Self.faviconSpacing : 0
 
-        let titleMeasured = titleLabel.sizeThatFits(CGSize(width: CGFloat.greatestFiniteMagnitude, height: bounds.height))
-        let titleHeight = min(bounds.height, ceil(titleMeasured.height))
-        let titleY = floor((bounds.height - titleHeight) / 2)
-
-        let showsDateLabel = dateLabel.map { !$0.isHidden && !($0.text ?? "").isEmpty } ?? false
+        // Measure Date on the trailing side first
         var dateWidth: CGFloat = 0
         var dateHeight: CGFloat = 0
-        var dateY: CGFloat = 0
+        let datePadX: CGFloat = (spec.dateStyle == .outlinedPill || spec.dateStyle == .filledPill) ? 14 : 0
+        let datePadY: CGFloat = (spec.dateStyle == .outlinedPill || spec.dateStyle == .filledPill) ? 4 : 0
+        if hasDate, let dateLabel {
+            let measured = dateLabel.sizeThatFits(CGSize(width: CGFloat.greatestFiniteMagnitude, height: bounds.height))
+            dateWidth = min(ceil(measured.width) + datePadX, floor(contentWidth * 0.36))
+            dateHeight = min(bounds.height - 4, ceil(measured.height) + datePadY)
+        }
+        let dateBlockWidth = hasDate && dateWidth > 0 ? (dateWidth + Self.dateSpacing) : 0
+        let availableLeft = max(0, contentWidth - dateBlockWidth)
 
-        if showsDateLabel, let dateLabel {
-            let dateMeasured = dateLabel.sizeThatFits(CGSize(width: CGFloat.greatestFiniteMagnitude, height: bounds.height))
-            let availableForLabels = max(0, afterIconWidth - dateGap)
-            let desiredTitleWidth = ceil(titleMeasured.width)
-            let desiredDateWidth = ceil(dateMeasured.width)
-
-            if desiredTitleWidth + desiredDateWidth <= availableForLabels {
-                dateWidth = desiredDateWidth
-            } else {
-                // StoryHeaderLayout.swift: cap the date width on narrow bars so the feed title keeps readable room.
-                let minTitleWidth = min(desiredTitleWidth, floor(availableForLabels * 0.4))
-                let maxDateWidth = max(0, availableForLabels - minTitleWidth)
-                dateWidth = min(desiredDateWidth, maxDateWidth)
-            }
-            let wrapped = dateLabel.sizeThatFits(CGSize(width: dateWidth, height: bounds.height))
-            dateHeight = min(bounds.height, ceil(wrapped.height))
-            dateY = floor((bounds.height - dateHeight) / 2)
+        // Measure Site name (caps at 45% when Story title is also showing so neither starves)
+        var siteWidth: CGFloat = 0
+        var siteHeight: CGFloat = 0
+        if hasSite, let titleLabel {
+            let measured = titleLabel.sizeThatFits(CGSize(width: CGFloat.greatestFiniteMagnitude, height: bounds.height))
+            let maxSite = hasStory ? floor((availableLeft - iconWidth - iconGap) * 0.45) : max(0, availableLeft - iconWidth - iconGap)
+            siteWidth = min(ceil(measured.width), max(0, maxSite))
+            siteHeight = min(bounds.height, ceil(measured.height))
         }
 
-        let titleWidth: CGFloat
-        if showsDateLabel && dateWidth > 0 {
-            titleWidth = max(0, afterIconWidth - dateWidth - dateGap)
+        let storyGap = (hasStory && hasSite) ? Self.titleSpacing : 0
+        var storyWidth: CGFloat = 0
+        var storyHeight: CGFloat = 0
+        if hasStory, let storyTitleLabel {
+            let measured = storyTitleLabel.sizeThatFits(CGSize(width: CGFloat.greatestFiniteMagnitude, height: bounds.height))
+            let maxStory = max(0, availableLeft - iconWidth - iconGap - siteWidth - storyGap)
+            storyWidth = spec.centered ? min(ceil(measured.width), maxStory) : maxStory
+            storyHeight = min(bounds.height, ceil(measured.height))
+        }
+
+        let totalLeadGroupWidth = iconWidth + iconGap + siteWidth + storyGap + storyWidth
+        let startOriginX: CGFloat
+        if spec.centered && !hasDate {
+            startOriginX = contentMinX + floor((contentWidth - totalLeadGroupWidth) / 2)
         } else {
-            titleWidth = afterIconWidth
+            startOriginX = contentMinX
         }
+
+        let midY = floor((bounds.height + centerYOffset) / 2)
 
         if rightToLeft {
-            var leadingEdge = contentMaxX
+            var cursor = spec.centered && !hasDate ? (contentMaxX - floor((contentWidth - totalLeadGroupWidth) / 2)) : contentMaxX
             if let faviconView {
                 if hasIcon {
-                    let iconX = leadingEdge - iconWidth
-                    faviconView.frame = CGRect(
-                        x: iconX,
-                        y: floor((bounds.height - iconSize) / 2),
-                        width: iconWidth,
-                        height: iconSize
-                    )
-                    leadingEdge = max(contentMinX, iconX - iconGap)
+                    cursor -= iconWidth
+                    faviconView.frame = CGRect(x: cursor, y: floor(midY - iconSize / 2), width: iconWidth, height: iconSize)
+                    cursor -= iconGap
                 } else {
                     faviconView.frame = .zero
                 }
             }
-
+            if let titleLabel {
+                if hasSite {
+                    cursor -= siteWidth
+                    titleLabel.frame = CGRect(x: cursor, y: floor(midY - siteHeight / 2), width: siteWidth, height: siteHeight)
+                    cursor -= storyGap
+                } else {
+                    titleLabel.frame = .zero
+                }
+            }
+            if let storyTitleLabel {
+                if hasStory && storyWidth > 0 {
+                    cursor -= storyWidth
+                    storyTitleLabel.frame = CGRect(x: cursor, y: floor(midY - storyHeight / 2), width: storyWidth, height: storyHeight)
+                } else {
+                    storyTitleLabel.frame = .zero
+                }
+            }
             if let dateLabel {
-                if showsDateLabel && dateWidth > 0 {
-                    dateLabel.frame = CGRect(x: contentMinX, y: dateY, width: dateWidth, height: dateHeight)
+                if hasDate && dateWidth > 0 {
+                    dateLabel.frame = CGRect(x: contentMinX, y: floor(midY - dateHeight / 2), width: dateWidth, height: dateHeight)
                 } else {
                     dateLabel.frame = .zero
                 }
             }
-
-            let titleX = max(contentMinX, leadingEdge - titleWidth)
-            titleLabel.frame = CGRect(x: titleX, y: titleY, width: max(0, leadingEdge - titleX), height: titleHeight)
         } else {
-            var leadingX = contentMinX
+            var cursor = startOriginX
             if let faviconView {
                 if hasIcon {
-                    faviconView.frame = CGRect(
-                        x: leadingX,
-                        y: floor((bounds.height - iconSize) / 2),
-                        width: iconWidth,
-                        height: iconSize
-                    )
-                    leadingX = min(contentMaxX, leadingX + iconWidth + iconGap)
+                    faviconView.frame = CGRect(x: cursor, y: floor(midY - iconSize / 2), width: iconWidth, height: iconSize)
+                    cursor += iconWidth + iconGap
                 } else {
                     faviconView.frame = .zero
                 }
             }
-
+            if let titleLabel {
+                if hasSite {
+                    titleLabel.frame = CGRect(x: cursor, y: floor(midY - siteHeight / 2), width: siteWidth, height: siteHeight)
+                    cursor += siteWidth + storyGap
+                } else {
+                    titleLabel.frame = .zero
+                }
+            }
+            if let storyTitleLabel {
+                if hasStory && storyWidth > 0 {
+                    storyTitleLabel.frame = CGRect(x: cursor, y: floor(midY - storyHeight / 2), width: storyWidth, height: storyHeight)
+                } else {
+                    storyTitleLabel.frame = .zero
+                }
+            }
             if let dateLabel {
-                if showsDateLabel && dateWidth > 0 {
-                    let dateX = max(leadingX, contentMaxX - dateWidth)
-                    dateLabel.frame = CGRect(x: dateX, y: dateY, width: max(0, contentMaxX - dateX), height: dateHeight)
+                if hasDate && dateWidth > 0 {
+                    dateLabel.frame = CGRect(x: contentMaxX - dateWidth, y: floor(midY - dateHeight / 2), width: dateWidth, height: dateHeight)
                 } else {
                     dateLabel.frame = .zero
                 }
             }
+        }
 
-            titleLabel.frame = CGRect(x: leadingX, y: titleY, width: titleWidth, height: titleHeight)
+        if let sitePillBackgroundLayer, hasSite, let titleLabel {
+            let unionFrame: CGRect
+            if hasIcon, let faviconView {
+                unionFrame = titleLabel.frame.union(faviconView.frame)
+            } else {
+                unionFrame = titleLabel.frame
+            }
+            let pillFrame = unionFrame.insetBy(dx: -7, dy: -2)
+            sitePillBackgroundLayer.frame = pillFrame
+            sitePillBackgroundLayer.cornerRadius = pillFrame.height / 2
+            sitePillBackgroundLayer.isHidden = false
+        } else {
+            sitePillBackgroundLayer?.isHidden = true
         }
     }
 

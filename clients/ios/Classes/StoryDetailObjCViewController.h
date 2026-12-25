@@ -86,8 +86,11 @@ UIActionSheetDelegate, WKNavigationDelegate> {
 - (void)drawStory:(BOOL)force withOrientation:(UIInterfaceOrientation)orientation;
 - (void)updateStoryTheme;
 - (void)updateStoryDirection;
+@property (nonatomic, readonly) CGFloat measuredHeaderHeight;
+
 - (void)drawFeedGradient;
 - (void)updateFeedTitleGradientPosition;
+- (void)measureStoryHeaderHeight;
 - (void)updateContentInsetForNavigationBarAlpha:(CGFloat)alpha;
 - (void)updateContentInsetForNavigationBarAlpha:(CGFloat)alpha maintainVisualPosition:(BOOL)maintainVisualPosition;
 - (void)updateContentInsetForNavigationBarAlpha:(CGFloat)alpha maintainVisualPosition:(BOOL)maintainVisualPosition force:(BOOL)force;

@@ -41,6 +41,7 @@ struct FeedDetailGridView: View {
     @State private var scrollOffset = CGPoint()
     @State private var appearanceRevision = 0
     @State private var pendingScrollTask: Task<Void, Never>?
+    @State private var inlineStoryScrollMetrics = InlineStoryFeedBarScrollMetrics.zero
 
     let storyViewID = "storyViewID"
 
@@ -208,6 +209,14 @@ struct FeedDetailGridView: View {
                 }
             }
             // FeedDetailGridView.swift lets stories scroll under the floating Liquid Glass toolbar while keeping the last card and indicator clear.
+            .coordinateSpace(name: "feedDetailScroll")
+            .onPreferenceChange(InlineStoryFeedBarScrollKey.self) { metrics in
+                if abs(metrics.minY - inlineStoryScrollMetrics.minY) > 0.5
+                    || abs(metrics.maxY - inlineStoryScrollMetrics.maxY) > 0.5
+                    || metrics.storyHash != inlineStoryScrollMetrics.storyHash {
+                    inlineStoryScrollMetrics = metrics
+                }
+            }
             .contentMargins(.bottom, cache.bottomBarInset, for: .scrollContent)
             .contentMargins(.bottom, cache.bottomBarInset, for: .scrollIndicators)
             .accessibilityIdentifier("story-titles-scroll")
@@ -259,10 +268,11 @@ struct FeedDetailGridView: View {
                 storyViewID: storyViewID,
                 makeNewStoriesRow: { atBottom in makeNewStoriesRow(atBottom: atBottom) },
                 makeStoryView: { makeStoryView(reader: reader) },
+                makeInlineFeedBarHeader: { makeInlineFeedBarSectionHeader() },
                 makeLoadingView: { makeLoadingView() }
             )
         } else {
-            LazyVStack(spacing: 0) {
+            LazyVStack(spacing: 0, pinnedViews: [.sectionHeaders]) {
                 makeLegacyCardSections(reader: reader)
             }
         }
@@ -289,7 +299,7 @@ struct FeedDetailGridView: View {
         let shadow = gridShadowStyle(for: config.card)
         let clipRadius = StoryGridLayout.cornerRadius(for: config.card, compact: isCompactCard)
 
-        VStack(spacing: 0) {
+        LazyVStack(spacing: 0, pinnedViews: [.sectionHeaders]) {
             if cache.isPhoneOrCompact {
                 let allStories: [Story] = {
                     if let selected = cache.selected {
@@ -325,9 +335,13 @@ struct FeedDetailGridView: View {
                 }
 
                 if cache.selected != nil {
-                    makeStoryView(reader: reader)
-                        .frame(maxWidth: .infinity)
-                        .id(storyViewID)
+                    Section {
+                        makeStoryView(reader: reader)
+                            .frame(maxWidth: .infinity)
+                            .id(storyViewID)
+                    } header: {
+                        makeInlineFeedBarSectionHeader()
+                    }
                 }
 
                 if !cache.after.isEmpty {
@@ -480,17 +494,21 @@ struct FeedDetailGridView: View {
 
             if cache.isGridView && !cache.isPhoneOrCompact {
                 if let story = cache.selected {
-                    if cache.isList && !cache.isDashboard {
-                        // FeedDetailGridView.swift keeps the selected List story as its exact read-state ListStoryRow
-                        // while only StoryPagesView below expands and collapses.
-                        VStack(spacing: 0) {
-                            makeCardView(for: story, reader: reader, isInlineListHeader: true)
-                            makeStoryView(reader: reader, showsHeaderBar: false)
-                        }
-                        .id(storyViewID)
-                    } else {
-                        makeStoryView(reader: reader)
+                    Section {
+                        if cache.isList && !cache.isDashboard {
+                            // FeedDetailGridView.swift keeps the selected List story as its exact read-state ListStoryRow
+                            // while only StoryPagesView below expands and collapses.
+                            VStack(spacing: 0) {
+                                makeCardView(for: story, reader: reader, isInlineListHeader: true)
+                                makeStoryView(reader: reader, showsHeaderBar: false)
+                            }
                             .id(storyViewID)
+                        } else {
+                            makeStoryView(reader: reader)
+                                .id(storyViewID)
+                        }
+                    } header: {
+                        makeInlineFeedBarSectionHeader()
                     }
                 }
             } else if let story = cache.selected {
@@ -530,6 +548,18 @@ struct FeedDetailGridView: View {
                 }
             }
             .modifier(NewStoryArrivalModifier(arrivals: cache.newStoryArrivals, hash: story.hash))
+    }
+
+    @ViewBuilder
+    func makeInlineFeedBarSectionHeader() -> some View {
+        if cache.isGridView, !cache.isPhoneOrCompact, let story = cache.selected {
+            InlineStoryFeedBarView(
+                cache: cache,
+                story: story,
+                scrollMetrics: inlineStoryScrollMetrics,
+                isPinnedHeader: true
+            )
+        }
     }
 
     @ViewBuilder
