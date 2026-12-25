@@ -452,11 +452,6 @@ body.NB-density-airy :is(#story_titles, .NB-story-titles) .NB-story-title:not(.N
         --st-title-size: 1.2;
         --st-image-max: 112px;
         --st-pad-right: 28px;
-
-        & .NB-storytitles-title,
-        & .NB-storytitles-content-preview {
-            max-width: 52em;
-        }
     }
 }
 

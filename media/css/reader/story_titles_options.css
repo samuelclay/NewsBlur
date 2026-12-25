@@ -421,3 +421,57 @@ body.NB-st-dot-off :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-
         justify-self: end;
     }
 }
+
+/* ---- Column width and alignment (List and Split Top/Bottom, desktop only) ----
+ * story_titles_options.css: Full (default) spans the pane. Left, Center, and Right constrain each
+ * row wrapper (.NB-story-title-wrap) and its cluster sources to --st-column-width so thumbnails
+ * stay next to the text while inline-expanded stories in List mode continue to obey Story Position
+ * independently. Split Left uses .NB-story-title-split and stays full width inside its side pane.
+ * utils/rtl_css.py flips margin-left/margin-right and padding-left so Left/Right mirror in RTL. */
+
+#story_titles:is(.NB-layout-list, .NB-layout-split) {
+    --st-column-width: 800px;
+}
+
+body:not(.NB-mobile):is(.NB-st-column-left, .NB-st-column-center, .NB-st-column-right) #story_titles:is(.NB-layout-list, .NB-layout-split) > .NB-story-titles > .NB-story-title-container:not(.NB-briefing-summary-story) > .NB-story-title-wrap:has(> .NB-story-title-list:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item)),
+body:not(.NB-mobile):is(.NB-st-column-left, .NB-st-column-center, .NB-st-column-right) #story_titles:is(.NB-layout-list, .NB-layout-split) > .NB-story-titles > .NB-story-title-container:not(.NB-briefing-summary-story) > .NB-story-title-wrap:has(> .NB-story-title-list:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item)) + .NB-story-cluster-sources,
+body:not(.NB-mobile):is(.NB-st-column-left, .NB-st-column-center, .NB-st-column-right) #story_titles.NB-layout-list > .NB-story-titles > .NB-story-titles-explainer,
+body:not(.NB-mobile):is(.NB-st-column-left, .NB-st-column-center, .NB-st-column-right) :is(.NB-story-pane-north, .NB-story-pane-south) #story_titles.NB-layout-split > .NB-story-titles > .NB-story-titles-explainer {
+    box-sizing: border-box;
+    max-width: min(var(--st-column-width, 800px), calc(100% - 2 * var(--st-wrap-x, 0px)));
+    margin-left: var(--st-column-start, var(--st-wrap-x, 0px));
+    margin-right: var(--st-column-end, var(--st-wrap-x, 0px));
+}
+
+body:not(.NB-mobile):is(.NB-st-column-left, .NB-st-column-center, .NB-st-column-right) #story_titles:is(.NB-layout-list, .NB-layout-split) > .NB-story-titles > .NB-story-title-container:not(.NB-briefing-summary-story) > .NB-story-title-wrap:has(> .NB-story-title-list:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item)) + .NB-story-cluster-sources {
+    padding-left: 24px;
+}
+
+body:not(.NB-mobile):is(.NB-st-column-left, .NB-st-column-center, .NB-st-column-right) #story_titles.NB-layout-list > .NB-story-titles > .NB-story-titles-explainer,
+body:not(.NB-mobile):is(.NB-st-column-left, .NB-st-column-center, .NB-st-column-right) :is(.NB-story-pane-north, .NB-story-pane-south) #story_titles.NB-layout-split > .NB-story-titles > .NB-story-titles-explainer {
+    --st-wrap-x: 8px;
+}
+
+body:not(.NB-mobile).NB-st-column-left #story_titles:is(.NB-layout-list, .NB-layout-split) > .NB-story-titles > .NB-story-title-container:not(.NB-briefing-summary-story) > .NB-story-title-wrap:has(> .NB-story-title-list:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item)),
+body:not(.NB-mobile).NB-st-column-left #story_titles:is(.NB-layout-list, .NB-layout-split) > .NB-story-titles > .NB-story-title-container:not(.NB-briefing-summary-story) > .NB-story-title-wrap:has(> .NB-story-title-list:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item)) + .NB-story-cluster-sources,
+body:not(.NB-mobile).NB-st-column-left #story_titles.NB-layout-list > .NB-story-titles > .NB-story-titles-explainer,
+body:not(.NB-mobile).NB-st-column-left :is(.NB-story-pane-north, .NB-story-pane-south) #story_titles.NB-layout-split > .NB-story-titles > .NB-story-titles-explainer {
+    --st-column-start: var(--st-wrap-x, 0px);
+    --st-column-end: auto;
+}
+
+body:not(.NB-mobile).NB-st-column-center #story_titles:is(.NB-layout-list, .NB-layout-split) > .NB-story-titles > .NB-story-title-container:not(.NB-briefing-summary-story) > .NB-story-title-wrap:has(> .NB-story-title-list:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item)),
+body:not(.NB-mobile).NB-st-column-center #story_titles:is(.NB-layout-list, .NB-layout-split) > .NB-story-titles > .NB-story-title-container:not(.NB-briefing-summary-story) > .NB-story-title-wrap:has(> .NB-story-title-list:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item)) + .NB-story-cluster-sources,
+body:not(.NB-mobile).NB-st-column-center #story_titles.NB-layout-list > .NB-story-titles > .NB-story-titles-explainer,
+body:not(.NB-mobile).NB-st-column-center :is(.NB-story-pane-north, .NB-story-pane-south) #story_titles.NB-layout-split > .NB-story-titles > .NB-story-titles-explainer {
+    --st-column-start: auto;
+    --st-column-end: auto;
+}
+
+body:not(.NB-mobile).NB-st-column-right #story_titles:is(.NB-layout-list, .NB-layout-split) > .NB-story-titles > .NB-story-title-container:not(.NB-briefing-summary-story) > .NB-story-title-wrap:has(> .NB-story-title-list:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item)),
+body:not(.NB-mobile).NB-st-column-right #story_titles:is(.NB-layout-list, .NB-layout-split) > .NB-story-titles > .NB-story-title-container:not(.NB-briefing-summary-story) > .NB-story-title-wrap:has(> .NB-story-title-list:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item)) + .NB-story-cluster-sources,
+body:not(.NB-mobile).NB-st-column-right #story_titles.NB-layout-list > .NB-story-titles > .NB-story-titles-explainer,
+body:not(.NB-mobile).NB-st-column-right :is(.NB-story-pane-north, .NB-story-pane-south) #story_titles.NB-layout-split > .NB-story-titles > .NB-story-titles-explainer {
+    --st-column-start: auto;
+    --st-column-end: var(--st-wrap-x, 0px);
+}
