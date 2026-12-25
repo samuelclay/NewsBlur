@@ -19,7 +19,7 @@ from simplejson.decoder import JSONDecodeError
 from apps.statistics.rscrapingbee import RScrapingBee
 from utils import log as logging
 from utils.feed_functions import TimeoutError, timelimit
-from utils.kasaro import KASARO_SKIP_STATUSES, fetch_kasaro, may_retry_with_kasaro
+from utils.kasaro import KASARO_SKIP_STATUSES, fetch_kasaro, scrapingbee_origin_status
 from utils.story_functions import _normalize_image_url_for_dedup
 from utils.url_safety import UnsafeUrlError, safe_requests_get, validate_public_url
 from vendor import readability
@@ -448,7 +448,7 @@ class TextImporter:
                     encoding=response.encoding,
                     url=self.proxied_page_url(response, url),
                 )
-            if not may_retry_with_kasaro(response):
+            if scrapingbee_origin_status(response) in KASARO_SKIP_STATUSES:
                 return None
             logging.user(
                 self.request,

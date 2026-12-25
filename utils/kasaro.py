@@ -2,9 +2,12 @@
 
 import re
 import time
+from contextlib import contextmanager
+from datetime import date
 from urllib.parse import parse_qsl, unquote, urljoin, urlsplit
 
 import httpx
+import redis
 from django.conf import settings
 
 from utils import log as logging
@@ -28,13 +31,37 @@ PRIVATE_PATH = re.compile(
 )
 
 
-def may_retry_with_kasaro(response):
-    """Respect the original site's status even when ScrapingBee wraps it in a 500."""
-    status = response.headers.get("Spb-initial-status-code") or response.status_code
+def scrapingbee_origin_status(response):
+    """A bare 401 or 429 is from ScrapingBee. Only the header reports the publisher's status."""
     try:
-        return int(status) not in KASARO_SKIP_STATUSES
+        return int(response.headers.get("Spb-initial-status-code"))
     except (ValueError, TypeError):
-        return False
+        return None
+
+
+@contextmanager
+def _metered_get(client, url, source, headers, timeout):
+    """Count each hop, including failed connections. HTTPX counts raw body bytes before decoding."""
+    response = None
+    try:
+        with client.stream("GET", url, headers=headers, timeout=timeout) as response:
+            yield response
+    finally:
+        # Keep bandwidth separate from the credit budgets in apps/statistics/rscrapingbee.py.
+        status = response.status_code if response is not None else "error"
+        size = response.num_bytes_downloaded if response is not None else 0
+        today = date.today()
+        calls, sizes, hosts = f"kasaroCalls:{today}", f"kasaroBytes:{today}", f"kasaroDomainBytes:{today}"
+        try:
+            pipe = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL).pipeline()
+            pipe.hincrby(calls, f"{source}:{status}", 1)
+            pipe.hincrby(sizes, source, size)
+            pipe.zincrby(hosts, size, urlsplit(url).hostname)
+            for key in (calls, sizes, hosts):
+                pipe.expire(key, 35 * 86400)
+            pipe.execute()
+        except redis.RedisError:
+            logging.debug("   ***> Kasaro statistics unavailable")
 
 
 def _public_destination(url):
@@ -78,7 +105,7 @@ def fetch_kasaro(url, *, source, headers=None, feed=None):
                 remaining = deadline - time.monotonic()
                 if remaining <= 0:
                     return None
-                with client.stream("GET", url, headers=headers, timeout=remaining) as response:
+                with _metered_get(client, url, source, headers, remaining) as response:
                     if response.has_redirect_location:
                         next_url = urljoin(str(response.url), response.headers["location"])
                         if not _public_destination(next_url):

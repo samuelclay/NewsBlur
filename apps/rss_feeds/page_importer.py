@@ -24,7 +24,7 @@ from apps.rss_feeds.text_importer import is_blocked_response, redact_proxy_error
 from apps.statistics.rscrapingbee import RScrapingBee
 from utils import log as logging
 from utils.feed_functions import TimeoutError, timelimit
-from utils.kasaro import KASARO_SKIP_STATUSES, fetch_kasaro, may_retry_with_kasaro
+from utils.kasaro import KASARO_SKIP_STATUSES, fetch_kasaro, scrapingbee_origin_status
 from utils.twitter_fetcher import is_x_host
 from utils.url_safety import UnsafeUrlError, safe_requests_get, validate_public_url
 
@@ -353,7 +353,7 @@ class PageImporter(object):
                     "~SN~FGScrapingBee original story fetch succeeded: ~SB%s bytes" % len(response.content),
                 )
                 return smart_str(response.content)
-            if not may_retry_with_kasaro(response):
+            if scrapingbee_origin_status(response) in KASARO_SKIP_STATUSES:
                 return None
             logging.user(
                 self.request,

@@ -8302,6 +8302,55 @@ class Test_ScrapingBeeProxy(TestCase):
     @override_settings(KASARO_API_KEY="test-key")
     @patch("utils.url_safety._resolve_hostname", return_value={ipaddress.ip_address("93.184.216.34")})
     @patch("httpx.HTTPTransport.handle_request")
+    @patch("utils.feed_fetcher.RScrapingBee.record")
+    def test_provider_limits_fail_over_but_publisher_limits_stop_retries(self, record, transport, dns):
+        from utils.feed_fetcher import FetchFeed
+
+        rss = "<rss><channel><title>News</title></channel></rss>"
+        transport.side_effect = lambda request: httpx.Response(200, content=rss.encode())
+        with patch("utils.feed_fetcher.safe_requests_get", return_value=self._proxy_response(403)), patch(
+            "requests.get"
+        ) as primary:
+            for status in (401, 429):
+                with self.subTest(status=status):
+                    primary.return_value = self._proxy_response(status)
+                    self.assertEqual(FetchFeed(self.feed.pk, {}).fetch_forbidden(), (200, rss))
+                    transport.reset_mock()
+                    primary.return_value = self._proxy_response(
+                        500, headers={"Spb-initial-status-code": str(status)}
+                    )
+                    self.assertEqual(FetchFeed(self.feed.pk, {}).fetch_forbidden(), (status, None))
+                    transport.assert_not_called()
+
+    @override_settings(KASARO_API_KEY="test-key")
+    @patch("utils.url_safety._resolve_hostname", return_value={ipaddress.ip_address("93.184.216.34")})
+    @patch("httpx.HTTPTransport.handle_request")
+    @patch("utils.kasaro.date")
+    def test_backup_counts_redirect_and_download_against_their_own_hosts(self, clock, transport, dns):
+        from utils.feed_fetcher import FetchFeed
+
+        stats = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL)
+        day = clock.today.return_value = datetime.date(2001, 2, 3)
+        calls = f"kasaroCalls:{day}"
+        hosts = f"kasaroDomainBytes:{day}"
+        self.addCleanup(stats.delete, calls, hosts, f"kasaroBytes:{day}")
+        body = b"<rss><channel><title>Recovered</title></channel></rss>"
+        transport.side_effect = [
+            httpx.Response(302, headers={"Location": "https://cdn.example.org/feed"}),
+            httpx.Response(200, stream=httpx.ByteStream(body)),
+        ]
+        fetcher = FetchFeed(self.feed.pk, {})
+        with patch(
+            "utils.feed_fetcher.safe_requests_get", return_value=self._proxy_response(403)
+        ), patch.object(fetcher, "fetch_scrapingbee", return_value=(500, None)):
+            self.assertEqual(fetcher.fetch_forbidden(), (200, body.decode()))
+        self.assertEqual(int(stats.hget(calls, "feed:302") or 0), 1)
+        self.assertEqual(stats.zscore(hosts, "cdn.example.org"), len(body))
+        self.assertGreater(stats.ttl(hosts), 0)
+
+    @override_settings(KASARO_API_KEY="test-key")
+    @patch("utils.url_safety._resolve_hostname", return_value={ipaddress.ip_address("93.184.216.34")})
+    @patch("httpx.HTTPTransport.handle_request")
     def test_backup_not_modified_only_counts_for_conditional_requests(self, transport, dns):
         from utils.feed_fetcher import FetchFeed
 

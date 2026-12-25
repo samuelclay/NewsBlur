@@ -15,7 +15,7 @@ from apps.rss_feeds.text_importer import is_blocked_response
 from apps.statistics.rscrapingbee import RScrapingBee
 from newsblur_web.celeryapp import app
 from utils import log as logging
-from utils.kasaro import KASARO_SKIP_STATUSES, fetch_kasaro, may_retry_with_kasaro
+from utils.kasaro import KASARO_SKIP_STATUSES, fetch_kasaro, scrapingbee_origin_status
 from utils.llm_costs import LLMCostTracker
 from utils.url_safety import UnsafeUrlError, safe_requests_get, validate_public_url
 
@@ -171,7 +171,7 @@ def fetch_proxied_html(url, headers, source, direct_status, feed=None):
             text = decode_response_text(response)
             if response.status_code == 200 and text and not is_blocked_response(response):
                 return text
-            if not may_retry_with_kasaro(response):
+            if scrapingbee_origin_status(response) in KASARO_SKIP_STATUSES:
                 return None
         except requests.RequestException:
             RScrapingBee.record(source, None, url=url)

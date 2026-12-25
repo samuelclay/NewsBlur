@@ -87,7 +87,7 @@ from utils.feed_functions import (
     timelimit,
 )
 from utils.json_fetcher import JSONFetcher
-from utils.kasaro import KASARO_SKIP_STATUSES, fetch_kasaro, may_retry_with_kasaro
+from utils.kasaro import KASARO_SKIP_STATUSES, fetch_kasaro, scrapingbee_origin_status
 from utils.reddit_fetcher import RedditFetcher, reddit_max_entries
 from utils.story_functions import (
     extract_story_date,
@@ -305,7 +305,7 @@ def fetch_url_with_scrapingbee(url, direct_status=None):
             body = proxy_feed_body(url, response)
             if body:
                 return response.status_code, body
-        if not may_retry_with_kasaro(response):
+        if scrapingbee_origin_status(response) in KASARO_SKIP_STATUSES:
             return response.status_code, None
     except Exception as e:
         RScrapingBee.record("discovery", None, url=url)
@@ -1229,7 +1229,7 @@ class FetchFeed:
                 return status_code, None
 
             if status_code != 200:
-                site_status = response.headers.get("Spb-initial-status-code")
+                site_status = scrapingbee_origin_status(response)
                 logging.debug(
                     "   ***> [%-30s] ~FRScrapingBee fetch failed with status %s%s"
                     % (
@@ -1238,7 +1238,7 @@ class FetchFeed:
                         " (site returned %s)" % site_status if site_status else "",
                     )
                 )
-                return status_code, None
+                return site_status, None
 
             if is_blocked_response(response):
                 logging.debug("   ***> [%-30s] ~FRScrapingBee bot challenge" % self.feed.log_title[:30])
@@ -1297,9 +1297,9 @@ class FetchFeed:
         a status that rules out trying another proxy.
         """
         if response.status_code == 500:
-            site_status = response.headers.get("Spb-initial-status-code")
-            if site_status == "304" or site_status in map(str, KASARO_SKIP_STATUSES):
-                return int(site_status)
+            site_status = scrapingbee_origin_status(response)
+            if site_status == 304 or site_status in KASARO_SKIP_STATUSES:
+                return site_status
         return response.status_code
 
     def should_skip_paid_proxy(self):

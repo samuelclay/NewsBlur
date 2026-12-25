@@ -785,11 +785,12 @@ class Test_WebFeedProxySkips(TestCase):
         transport.side_effect = lambda request: httpx.Response(200, content=html.encode())
         fetcher = self._fetcher()
         fetcher.feed.is_private_branch = False
-        with patch("requests.request", return_value=self._response(403)), patch(
-            "requests.get", return_value=self._response(500)
-        ):
-            self.assertEqual(fetch_page_html(self.URL), html)
-            self.assertEqual(fetcher._fetch_html(), html)
+        with patch("requests.request", return_value=self._response(403)), patch("requests.get") as primary:
+            for status in (500, 429):
+                with self.subTest(status=status):
+                    primary.return_value = self._response(status)
+                    self.assertEqual(fetch_page_html(self.URL), html)
+                    self.assertEqual(fetcher._fetch_html(), html)
         self.assertIsNone(fetcher.config.last_direct_fetch)
 
     @override_settings(SCRAPINGBEE_API_KEY="test-key")
