@@ -1581,10 +1581,11 @@ class Test_TimelessReviewGuards(TimelessTestBase):
             self.assertEqual(r3_resp["stories"][0]["story_hash"], stories[11].story_hash)
             self.assertEqual(r3_resp["next_scan_offset"], 12)
 
-            # Unread for_you/shuffle also preserves next_scan_offset when a scan budget stops
-            # early with partial results (fewer than target_count) while deeper essays remain.
+            # Unread for_you/shuffle keeps next_scan_offset=None while the partial pool still
+            # has remaining items beyond this page (2 unread found, limit=1), and only advances
+            # next_scan_offset once the final item of that partial pool is consumed.
             with patch("apps.timeless.views.STATELESS_RANK_POOL", 6):
-                r_fy = json.loads(
+                r_fy1 = json.loads(
                     client.get(
                         reverse("timeless-stories"),
                         {
@@ -1596,8 +1597,25 @@ class Test_TimelessReviewGuards(TimelessTestBase):
                         },
                     ).content
                 )
-            self.assertTrue(r_fy["has_more"])
-            self.assertEqual(r_fy["next_scan_offset"], 12)
+                r_fy2 = json.loads(
+                    client.get(
+                        reverse("timeless-stories"),
+                        {
+                            "sort": "shuffle",
+                            "read_filter": "unread",
+                            "page": 2,
+                            "limit": 1,
+                            "scan_offset": 6,
+                        },
+                    ).content
+                )
+            self.assertEqual(len(r_fy1["stories"]), 1)
+            self.assertTrue(r_fy1["has_more"])
+            self.assertIsNone(r_fy1["next_scan_offset"])
+            self.assertEqual(len(r_fy2["stories"]), 1)
+            self.assertNotEqual(r_fy1["stories"][0]["story_hash"], r_fy2["stories"][0]["story_hash"])
+            self.assertTrue(r_fy2["has_more"])
+            self.assertEqual(r_fy2["next_scan_offset"], 12)
         r2.delete(read_key)
 
     def test_stateless_for_you_and_shuffle_cap_at_fixed_pool_without_repeats(self):
@@ -1609,24 +1627,46 @@ class Test_TimelessReviewGuards(TimelessTestBase):
             patch("apps.timeless.views.SearchTimelessStory.query_hashes", return_value=None),
             patch("apps.timeless.views.STATELESS_RANK_POOL", 24),
         ):
-            for mode in ("for_you", "shuffle"):
-                p1 = json.loads(
-                    client.get(reverse("timeless-stories"), {"sort": mode, "page": 1, "limit": 12}).content
-                )
-                p2 = json.loads(
-                    client.get(reverse("timeless-stories"), {"sort": mode, "page": 2, "limit": 12}).content
-                )
-                p3 = json.loads(
-                    client.get(reverse("timeless-stories"), {"sort": mode, "page": 3, "limit": 12}).content
-                )
-                h1 = {s["story_hash"] for s in p1["stories"]}
-                h2 = {s["story_hash"] for s in p2["stories"]}
-                self.assertEqual(len(h1), 12)
-                self.assertEqual(len(h2), 12)
-                self.assertTrue(h1.isdisjoint(h2))
-                self.assertFalse(p2["has_more"])
-                self.assertEqual(p3["stories"], [])
-                self.assertFalse(p3["has_more"])
+            p1 = json.loads(
+                client.get(reverse("timeless-stories"), {"sort": "for_you", "page": 1, "limit": 12}).content
+            )
+            p2 = json.loads(
+                client.get(reverse("timeless-stories"), {"sort": "for_you", "page": 2, "limit": 12}).content
+            )
+            p3 = json.loads(
+                client.get(reverse("timeless-stories"), {"sort": "for_you", "page": 3, "limit": 12}).content
+            )
+            h1 = {s["story_hash"] for s in p1["stories"]}
+            h2 = {s["story_hash"] for s in p2["stories"]}
+            self.assertEqual(len(h1), 12)
+            self.assertEqual(len(h2), 12)
+            self.assertTrue(h1.isdisjoint(h2))
+            self.assertFalse(p2["has_more"])
+            self.assertEqual(p3["stories"], [])
+            self.assertFalse(p3["has_more"])
+
+        # Chunked Shuffle advances across chunks past bounded native exclude_hashes windows
+        # with zero repeats and zero skips across all 30 essays.
+        with (
+            patch("apps.timeless.views.SearchTimelessStory.query_hashes", return_value=None),
+            patch("apps.timeless.views.SHUFFLE_CHUNK_SIZE", 12),
+        ):
+            seen = []
+            trailing_window = []
+            for page_num in (1, 2, 3):
+                params = {"sort": "shuffle", "page": page_num, "limit": 12}
+                if trailing_window:
+                    params["exclude_hashes[]"] = trailing_window[-6:]
+                res = json.loads(client.get(reverse("timeless-stories"), params).content)
+                page_hashes = [s["story_hash"] for s in res["stories"]]
+                seen.extend(page_hashes)
+                trailing_window.extend(page_hashes)
+                if page_num < 3:
+                    self.assertTrue(res["has_more"])
+                else:
+                    self.assertFalse(res["has_more"])
+            self.assertEqual(len(seen), 30)
+            self.assertEqual(len(set(seen)), 30)
 
     def test_feedback_atomic_vote_transition_preserves_distinct_story_votes_and_exact_counters(self):
         s1 = self.make_story("atomic-vote-1", title="Atomic Vote 1")
@@ -1850,3 +1890,60 @@ class Test_TimelessReviewGuards(TimelessTestBase):
             client.get(reverse("load-single-feed", args=[synth_feed.pk]), {"query": "nomatchxyz"}).content
         )
         self.assertEqual(miss["stories"], [])
+
+    def test_hydrate_feed_metadata_does_not_duplicate_one_subscriber_rss_address(self):
+        from apps.timeless.ingest import hydrate_feed_metadata
+
+        existing_one_sub = Feed.objects.create(
+            feed_address="https://lowsubowner.example/feed.xml",
+            feed_link="https://lowsubowner.example/",
+            feed_title="Private Owner Title",
+            active=True,
+            num_subscribers=1,
+            active_subscribers=1,
+        )
+        synth_feed = Feed.objects.create(
+            feed_address="timeless:lowsubowner.example",
+            feed_link="https://lowsubowner.example/",
+            feed_title="lowsubowner.example",
+            active=False,
+        )
+        hydrate_feed_metadata(
+            synth_feed,
+            domain="lowsubowner.example",
+            discovered_feed_url=existing_one_sub.feed_address,
+            fetch_homepage=False,
+        )
+        synth_feed.refresh_from_db()
+        self.assertEqual(synth_feed.feed_address, "timeless:lowsubowner.example")
+        self.assertNotEqual(synth_feed.feed_title, "Private Owner Title")
+        self.assertEqual(Feed.objects.filter(feed_address=existing_one_sub.feed_address).count(), 1)
+
+    def test_user_profile_get_or_create_recovers_from_concurrent_duplicate_insert(self):
+        import mongoengine as mongo
+
+        existing = MTimelessUserProfile(user_id=self.user.pk)
+        existing.save()
+
+        orig_save = MTimelessUserProfile.save
+        first_calls = {"n": 0}
+        orig_objects = MTimelessUserProfile.objects
+
+        class _RaceQS:
+            def first(self_qs):
+                first_calls["n"] += 1
+                if first_calls["n"] == 1:
+                    return None
+                return existing
+
+        def racing_save(self_doc, *args, **kwargs):
+            raise mongo.errors.NotUniqueError("duplicate user_id")
+
+        with (
+            patch.object(MTimelessUserProfile, "objects", return_value=_RaceQS()),
+            patch.object(MTimelessUserProfile, "save", racing_save),
+        ):
+            recovered = MTimelessUserProfile.get_or_create(self.user.pk)
+        self.assertIsNotNone(recovered)
+        self.assertEqual(recovered.user_id, self.user.pk)
+        _ = (orig_save, orig_objects)

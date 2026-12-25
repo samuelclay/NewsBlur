@@ -81,6 +81,7 @@ from vendor.timezones.utilities import localtime_for_timezone
 
 VALID_SORTS = ("for_you", "top", "shuffle", "unread")
 STATELESS_RANK_POOL = 240
+SHUFFLE_CHUNK_SIZE = 96
 UNREAD_SCAN_MAX_BATCHES = 40
 UNREAD_SCAN_MIN_BATCH_SIZE = 120
 
@@ -391,7 +392,13 @@ def load_timeless_stories_payload(request, default_sort=None):
     # across every page so the seeded ranker/shuffler never reshuffles on deep pages.
     stateless_ranked = effective_sort in ("for_you", "shuffle") and not effective_exclude
     stateless_ranked_offset = offset if stateless_ranked else 0
-    if stateless_ranked:
+    chunked_shuffle = effective_sort == "shuffle" and not filter_unread
+    shuffle_chunk_idx = offset // SHUFFLE_CHUNK_SIZE if chunked_shuffle else 0
+    shuffle_chunk_offset = offset % SHUFFLE_CHUNK_SIZE if chunked_shuffle else 0
+    shuffle_has_next_chunk = False
+    if chunked_shuffle:
+        target_count = SHUFFLE_CHUNK_SIZE + 1
+    elif stateless_ranked:
         target_count = STATELESS_RANK_POOL
     elif effective_sort in ("for_you", "shuffle"):
         target_count = max(limit * 6, 96)
@@ -435,7 +442,18 @@ def load_timeless_stories_payload(request, default_sort=None):
             )
         return hashes or []
 
-    if stateless_ranked and stateless_ranked_offset >= target_count:
+    if chunked_shuffle:
+        # apps/timeless/views.py: Partition Shuffle into fixed deterministic chunks so
+        # web, iOS, and Android advance through the full corpus without repeats or skips
+        # even when native clients cap exclude_hashes to a bounded trailing window.
+        raw_chunk = _fetch_candidate_batch(
+            shuffle_chunk_idx * SHUFFLE_CHUNK_SIZE,
+            SHUFFLE_CHUNK_SIZE + 1,
+            apply_exclude=False,
+        )
+        shuffle_has_next_chunk = len(raw_chunk) > SHUFFLE_CHUNK_SIZE
+        candidate_hashes = raw_chunk[:SHUFFLE_CHUNK_SIZE]
+    elif stateless_ranked and stateless_ranked_offset >= target_count:
         candidate_hashes = []
     elif not filter_unread:
         candidate_hashes = _fetch_candidate_batch(skip_unread, target_count)
@@ -520,8 +538,28 @@ def load_timeless_stories_payload(request, default_sort=None):
         pool_payload = [s.to_ranker_dict() for s in ordered_candidates[:40]]
     elif effective_sort == "shuffle":
         shuffled = list(ordered_candidates)
-        if not effective_exclude:
-            # Deterministic daily shuffle order for stateless page=N clients so page 2+
+        if chunked_shuffle:
+            day_key = datetime.datetime.utcnow().strftime("%Y-%m-%d")
+            shuffle_seed = (params.get("shuffle_seed") or "").strip() or day_key
+            seed = (
+                f"{user.pk if user.is_authenticated else 'anon'}:{shuffle_seed}:"
+                f"{theme_slug}:{format_slug}:{reading_time}:c{shuffle_chunk_idx}"
+            )
+            random.Random(seed).shuffle(shuffled)
+            if effective_exclude:
+                # SHUFFLE_CHUNK_SIZE (96) fits inside every client's trailing exclude_hashes window
+                # (120 on iOS, 200 on Android, unbounded on Web), so filtering effective_exclude
+                # within the current chunk never repeats while chunk_idx advances across chunks.
+                remaining = [s for s in shuffled if s.story_hash not in effective_exclude]
+                selected_objs = remaining[:limit]
+                has_more = (len(remaining) > limit) or shuffle_has_next_chunk
+            else:
+                selected_objs = shuffled[shuffle_chunk_offset : shuffle_chunk_offset + limit]
+                has_more = (
+                    shuffle_chunk_offset + len(selected_objs) < len(shuffled)
+                ) or shuffle_has_next_chunk
+        elif not effective_exclude:
+            # Deterministic daily shuffle order for stateless page=N unread clients so page 2+
             # advances cleanly instead of re-shuffling and repeating page 1.
             day_key = datetime.datetime.utcnow().strftime("%Y-%m-%d")
             seed = f"{user.pk if user.is_authenticated else 'anon'}:{day_key}:{theme_slug}:{format_slug}:{reading_time}"
@@ -546,6 +584,7 @@ def load_timeless_stories_payload(request, default_sort=None):
         and effective_sort in ("for_you", "shuffle")
         and not exhausted_corpus
         and len(candidate_hashes) < target_count
+        and (stateless_ranked_offset + len(selected_objs)) >= len(ordered_candidates)
     ):
         has_more = True
         next_scan_offset = scanned_raw_end

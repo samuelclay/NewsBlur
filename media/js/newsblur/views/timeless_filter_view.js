@@ -349,7 +349,11 @@ NEWSBLUR.Views.TimelessFilterView = Backbone.View.extend({
         // timeless_filter_view.js: Reflect the active segment immediately while reload is in flight.
         this.$('.NB-timeless-sort-btn').removeClass('NB-active').attr('aria-pressed', 'false');
         $btn.addClass('NB-active').attr('aria-pressed', 'true');
-        NEWSBLUR.reader.update_timeless_filter({ sort: sort });
+        var patch = { sort: sort };
+        if (sort === 'shuffle') {
+            patch.shuffle_seed = String(Date.now());
+        }
+        NEWSBLUR.reader.update_timeless_filter(patch);
     },
 
     click_reading_time: function (e) {

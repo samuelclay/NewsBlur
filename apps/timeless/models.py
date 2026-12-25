@@ -714,8 +714,13 @@ class MTimelessUserProfile(mongo.Document):
             return None
         profile = cls.objects(user_id=user_id).first()
         if not profile:
+            from pymongo.errors import DuplicateKeyError
+
             profile = cls(user_id=user_id)
-            profile.save()
+            try:
+                profile.save()
+            except (mongo.errors.NotUniqueError, DuplicateKeyError):
+                profile = cls.objects(user_id=user_id).first()
         return profile
 
     def record_trace_event(self, event):

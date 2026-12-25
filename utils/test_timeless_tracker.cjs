@@ -207,3 +207,95 @@ test('TimelessFilterView preserves custom mode when clicking a custom interest p
         'render() must tag custom interests with mode custom'
     );
 });
+
+test('fetch_timeless_stories continues empty unread scan pages before invoking load_feed_precallback', () => {
+    const assetSrc = fs.readFileSync(
+        path.join(__dirname, '..', 'media/js/newsblur/common/assetmodel.js'),
+        'utf8'
+    );
+    const startIdx = assetSrc.indexOf('fetch_timeless_stories: function (');
+    const endIdx = assetSrc.indexOf('fetch_timeless_themes: function (', startIdx);
+    assert.ok(startIdx !== -1 && endIdx > startIdx, 'Found fetch_timeless_stories');
+    const snippet = '({ ' + assetSrc.slice(startIdx, endIdx).trim().replace(/,\s*$/, '') + ' })';
+    const helpers = vm.runInNewContext(snippet, {
+        _: { extend: Object.assign }
+    });
+
+    const requests = [];
+    const responses = [
+        { stories: [], has_more: true, next_scan_offset: 120 },
+        { stories: [{ story_hash: '1:abc' }], has_more: true, next_scan_offset: 121 }
+    ];
+    let delivered = null;
+    const model = Object.assign({}, helpers, {
+        view_setting: () => 'unread',
+        make_request(url, params, cb) {
+            requests.push(Object.assign({}, params));
+            cb(responses.shift());
+        },
+        load_feed_precallback(data) {
+            delivered = data;
+        }
+    });
+
+    model.fetch_timeless_stories('trending:timeless_reads', 1, { sort: 'top', read_filter: 'unread' }, () => {}, () => {}, true);
+    assert.equal(requests.length, 2);
+    assert.equal(requests[1].scan_offset, 120);
+    assert.equal(delivered.stories.length, 1);
+    assert.equal(delivered.stories[0].story_hash, '1:abc');
+});
+
+test('StoryListView mounts TimelessFilterView in Full layout and detaches it in Split layout', () => {
+    const listSrc = fs.readFileSync(
+        path.join(__dirname, '..', 'media/js/newsblur/views/story_list_view.js'),
+        'utf8'
+    );
+    const startIdx = listSrc.indexOf('render_timeless_filter_bar: function ()');
+    const endIdx = listSrc.indexOf('add: function (options)', startIdx);
+    assert.ok(startIdx !== -1 && endIdx > startIdx, 'Found StoryListView.render_timeless_filter_bar');
+    const snippet = '({ ' + listSrc.slice(startIdx, endIdx).trim().replace(/,\s*$/, '') + ' })';
+
+    let layout = 'full';
+    let prepended = 0;
+    let detached = 0;
+    const filterEl = { parentNode: null };
+    const hostEl = {};
+
+    const helpers = vm.runInNewContext(snippet, {
+        NEWSBLUR: {
+            assets: { view_setting: () => layout },
+            reader: { active_feed: 'trending:timeless_reads', is_timeless_feed: () => true },
+            Views: {
+                TimelessFilterView: function () {
+                    this.el = filterEl;
+                    this.$el = {
+                        detach() {
+                            detached += 1;
+                            filterEl.parentNode = null;
+                        }
+                    };
+                    this.render = () => {};
+                    this.delegateEvents = () => {};
+                }
+            }
+        }
+    });
+
+    const view = Object.assign({}, helpers, {
+        el: hostEl,
+        $el: {
+            prepend(el) {
+                prepended += 1;
+                el.parentNode = hostEl;
+            }
+        }
+    });
+
+    view.render_timeless_filter_bar();
+    assert.equal(prepended, 1);
+    assert.equal(detached, 0);
+
+    layout = 'split';
+    view.render_timeless_filter_bar();
+    assert.equal(detached, 1);
+});

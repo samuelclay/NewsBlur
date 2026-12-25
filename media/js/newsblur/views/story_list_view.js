@@ -90,9 +90,30 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
             this.$el.html(_.pluck(stories, 'el'));
             _.invoke(stories, 'attach_handlers');
         }
+        this.render_timeless_filter_bar();
         this.stories = stories;
         _.defer(this.check_feed_view_scrolled_to_bottom);
         this.end_loading();
+    },
+
+    // story_list_view.js: Mount TimelessFilterView inside the visible article stream when
+    // Full layout hides the story-titles pane so sort, length, and topic controls stay reachable.
+    render_timeless_filter_bar: function () {
+        var layout = NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout');
+        if (!NEWSBLUR.reader.is_timeless_feed() || layout !== 'full') {
+            if (this.timeless_filter_view) {
+                this.timeless_filter_view.$el.detach();
+            }
+            return;
+        }
+        if (!this.timeless_filter_view) {
+            this.timeless_filter_view = new NEWSBLUR.Views.TimelessFilterView();
+        }
+        this.timeless_filter_view.render();
+        if (this.timeless_filter_view.el.parentNode !== this.el) {
+            this.$el.prepend(this.timeless_filter_view.el);
+        }
+        this.timeless_filter_view.delegateEvents();
     },
 
     add: function (options) {

@@ -1072,7 +1072,7 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
                 this.stories.trigger('add', { added: data.stories.length });
             }
 
-            if (data.stories && !data.stories.length) {
+            if (data.stories && !data.stories.length && !(data.has_more && data.next_scan_offset)) {
                 this.stories.no_more_stories = true;
                 this.stories.trigger('no_more_stories');
             }
@@ -1505,27 +1505,11 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
     fetch_timeless_stories: function (feed_id, page, options, callback, error_callback, first_load) {
         var self = this;
         options = options || {};
-
-        var pre_callback = function (data) {
-            if (data) {
-                self.timeless_meta = {
-                    pool: data.pool || [],
-                    profile: data.profile || null,
-                    themes: data.themes || null,
-                    starter_pills: data.starter_pills || [],
-                    mode: data.mode || 'top',
-                    semantic_active: !!data.semantic_active,
-                    archive_required: !!data.archive_required,
-                    archive_feature: data.archive_feature || null,
-                    has_more: !!data.has_more,
-                    next_scan_offset: data.next_scan_offset || 0
-                };
-            }
-            self.load_feed_precallback(data, feed_id, callback, first_load);
-        };
+        var continuations = 0;
+        var max_continuations = 5;
 
         this.feed_id = feed_id;
-        var params = {
+        var base_params = {
             page: page || 1,
             theme: options.theme || '',
             reading_time: options.reading_time || 'all',
@@ -1533,20 +1517,54 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
             sort: options.sort || '',
             read_filter: options.read_filter || this.view_setting(feed_id, 'read_filter') || 'all'
         };
+        if (options.shuffle_seed) {
+            base_params.shuffle_seed = options.shuffle_seed;
+        }
         if (options.tags && options.tags.length) {
-            params['tags[]'] = options.tags;
+            base_params['tags[]'] = options.tags;
         }
         if (options.exclude_hashes && options.exclude_hashes.length) {
-            params['exclude_hashes[]'] = options.exclude_hashes;
+            base_params['exclude_hashes[]'] = options.exclude_hashes;
         }
         if ((page || 1) > 1 && this.timeless_meta && this.timeless_meta.next_scan_offset) {
-            params.scan_offset = this.timeless_meta.next_scan_offset;
+            base_params.scan_offset = this.timeless_meta.next_scan_offset;
         }
 
-        this.make_request('/timeless/stories', params, pre_callback, error_callback, {
-            'ajax_group': (page > 1 ? 'feed_page' : 'feed'),
-            'request_type': 'GET'
-        });
+        var send_request = function (req_params) {
+            self.make_request('/timeless/stories', req_params, function (data) {
+                if (data) {
+                    self.timeless_meta = {
+                        pool: data.pool || [],
+                        profile: data.profile || null,
+                        themes: data.themes || null,
+                        starter_pills: data.starter_pills || [],
+                        mode: data.mode || 'top',
+                        semantic_active: !!data.semantic_active,
+                        archive_required: !!data.archive_required,
+                        archive_feature: data.archive_feature || null,
+                        has_more: !!data.has_more,
+                        next_scan_offset: data.next_scan_offset || 0
+                    };
+                }
+                // assetmodel.js: When an unread scan hits its batch cap with 0 stories but more
+                // corpus remains, continue scanning with next_scan_offset before passing an empty
+                // response into load_feed_precallback (which would stop pagination).
+                if (data && data.stories && !data.stories.length && data.has_more &&
+                    data.next_scan_offset && continuations < max_continuations &&
+                    self.feed_id === feed_id) {
+                    continuations += 1;
+                    var next_params = _.extend({}, req_params, { scan_offset: data.next_scan_offset });
+                    send_request(next_params);
+                    return;
+                }
+                self.load_feed_precallback(data, feed_id, callback, first_load);
+            }, error_callback, {
+                'ajax_group': (page > 1 ? 'feed_page' : 'feed'),
+                'request_type': 'GET'
+            });
+        };
+
+        send_request(base_params);
     },
 
     fetch_timeless_themes: function (callback, error_callback) {

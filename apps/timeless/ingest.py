@@ -998,30 +998,31 @@ def hydrate_feed_metadata(
     # 1. Promote or match discovered RSS feed URL if feed is still synthetic timeless:<domain>
     if best_rss_url and feed.feed_address and feed.feed_address.startswith("timeless:"):
         existing_real = (
-            Feed.objects.filter(
-                feed_address=best_rss_url, branch_from_feed__isnull=True, num_subscribers__gt=1
-            )
+            Feed.objects.filter(feed_address=best_rss_url, branch_from_feed__isnull=True)
             .exclude(pk=feed.pk)
             .first()
         )
-        if existing_real and is_public_adoptable_feed(existing_real):
-            # Adopt real feed's title and icon if available
-            if not best_site_name and not _feed_needs_title(existing_real, domain):
-                best_site_name = existing_real.feed_title
-            if needs_icon:
-                real_icon = MFeedIcon.get_feed(feed_id=existing_real.pk)
-                if real_icon and real_icon.data and not real_icon.not_found:
-                    feed_icon = MFeedIcon.get_feed(feed_id=feed.pk) or MFeedIcon(feed_id=feed.pk)
-                    feed_icon.data = real_icon.data
-                    feed_icon.icon_url = real_icon.icon_url
-                    feed_icon.color = real_icon.color or existing_real.favicon_color
-                    feed_icon.not_found = False
-                    feed_icon.save()
-                    feed.favicon_color = feed_icon.color
-                    feed.favicon_not_found = False
-                    update_fields.extend(["favicon_color", "favicon_not_found"])
-                    needs_icon = False
-                    updated_icon = True
+        if existing_real:
+            # Only copy metadata from public (>1 subscriber) feeds; if a 0/1-subscriber feed
+            # already owns best_rss_url, leave this synthetic timeless: feed unpromoted so we
+            # never create two Feed rows sharing the same feed_address.
+            if is_public_adoptable_feed(existing_real):
+                if not best_site_name and not _feed_needs_title(existing_real, domain):
+                    best_site_name = existing_real.feed_title
+                if needs_icon:
+                    real_icon = MFeedIcon.get_feed(feed_id=existing_real.pk)
+                    if real_icon and real_icon.data and not real_icon.not_found:
+                        feed_icon = MFeedIcon.get_feed(feed_id=feed.pk) or MFeedIcon(feed_id=feed.pk)
+                        feed_icon.data = real_icon.data
+                        feed_icon.icon_url = real_icon.icon_url
+                        feed_icon.color = real_icon.color or existing_real.favicon_color
+                        feed_icon.not_found = False
+                        feed_icon.save()
+                        feed.favicon_color = feed_icon.color
+                        feed.favicon_not_found = False
+                        update_fields.extend(["favicon_color", "favicon_not_found"])
+                        needs_icon = False
+                        updated_icon = True
         else:
             # No other Feed owns this RSS address — promote this Feed directly so users can subscribe
             feed.feed_address = best_rss_url[:764]

@@ -1018,6 +1018,9 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
             if (NEWSBLUR.app.story_titles && NEWSBLUR.app.story_titles.timeless_filter_view) {
                 NEWSBLUR.app.story_titles.timeless_filter_view.render();
             }
+            if (NEWSBLUR.app.story_list && NEWSBLUR.app.story_list.timeless_filter_view) {
+                NEWSBLUR.app.story_list.timeless_filter_view.render();
+            }
         };
 
         apply_profile(_.extend({}, profile, {

@@ -2217,6 +2217,9 @@
                 if (NEWSBLUR.app.story_titles && NEWSBLUR.app.story_titles.render_timeless_filter_bar) {
                     NEWSBLUR.app.story_titles.render_timeless_filter_bar();
                 }
+                if (NEWSBLUR.app.story_list && NEWSBLUR.app.story_list.render_timeless_filter_bar) {
+                    NEWSBLUR.app.story_list.render_timeless_filter_bar();
+                }
                 this.reload_timeless_stories();
             } else if (this.flags['trending_view'] &&
                 this.active_feed && this.active_feed.indexOf('trending:') == 0) {
