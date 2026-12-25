@@ -370,13 +370,18 @@ def load_timeless_stories_payload(request, default_sort=None):
 
     effective_exclude = set(exclude_hashes)
     filter_unread = bool(read_filter == "unread" and user.is_authenticated)
+    raw_scan_param = (request.GET.get("scan_offset") or "").strip()
+    has_scan_cursor = bool(raw_scan_param)
     try:
-        scan_offset = max(0, int(request.GET.get("scan_offset", 0) or 0))
+        scan_offset = max(0, int(raw_scan_param or 0))
     except (TypeError, ValueError):
         scan_offset = 0
+        has_scan_cursor = False
     # apps/timeless/views.py: For deterministic sorts, subtract the client-supplied
     # exclude count from offset instead of zeroing it so both full exclusion lists (web)
     # and bounded trailing windows (iOS/Android) land on the right page without repeats.
+    # For unread paging, treat scan_offset as a stable raw-corpus cursor (skip nothing
+    # when provided and filter exclude_hashes in Python so offsets do not shift).
     # For stateless for_you/shuffle paging (no exclude_hashes), cap at a fixed pool size
     # across every page so the seeded ranker/shuffler never reshuffles on deep pages.
     stateless_ranked = effective_sort in ("for_you", "shuffle") and not effective_exclude
@@ -387,11 +392,18 @@ def load_timeless_stories_payload(request, default_sort=None):
         target_count = max(limit * 6, 96)
     else:
         target_count = limit + 1
-    skip_unread = 0 if effective_sort in ("for_you", "shuffle") else max(offset - len(effective_exclude), 0)
+    skip_unread = (
+        0
+        if (effective_sort in ("for_you", "shuffle") or has_scan_cursor)
+        else max(offset - len(effective_exclude), 0)
+    )
     exhausted_corpus = True
     next_scan_offset = None
+    raw_pos_after = {}
+    scanned_raw_end = scan_offset
 
-    def _fetch_candidate_batch(batch_offset, batch_limit):
+    def _fetch_candidate_batch(batch_offset, batch_limit, apply_exclude=True):
+        batch_exclude = effective_exclude if apply_exclude else None
         hashes = SearchTimelessStory.query_hashes(
             query_text=query_text or None,
             query_vector=query_vector,
@@ -400,7 +412,7 @@ def load_timeless_stories_payload(request, default_sort=None):
             tags=tags,
             reading_time=reading_time,
             muted_themes=muted_themes,
-            exclude_hashes=effective_exclude,
+            exclude_hashes=batch_exclude,
             offset=batch_offset,
             limit=batch_limit,
         )
@@ -412,7 +424,7 @@ def load_timeless_stories_payload(request, default_sort=None):
                 tags=tags,
                 reading_time=reading_time,
                 muted_themes=muted_themes,
-                exclude_hashes=effective_exclude,
+                exclude_hashes=batch_exclude,
                 offset=batch_offset,
                 limit=batch_limit,
             )
@@ -425,21 +437,29 @@ def load_timeless_stories_payload(request, default_sort=None):
     else:
         batch_size = max(target_count, limit * 6, UNREAD_SCAN_MIN_BATCH_SIZE)
         candidate_hashes = []
-        skipped = skip_unread if scan_offset > 0 else 0
+        skipped = 0
         raw_offset = scan_offset
         exhausted_corpus = False
+        # Keep raw corpus positions stable across unread cursor pages by filtering exclude_hashes
+        # after batch retrieval instead of shrinking earlier offsets inside ES/Mongo.
+        use_cursor_scan = effective_sort not in ("for_you", "shuffle")
         for _ in range(UNREAD_SCAN_MAX_BATCHES):
-            batch = _fetch_candidate_batch(raw_offset, batch_size)
+            batch_start = raw_offset
+            batch = _fetch_candidate_batch(batch_start, batch_size, apply_exclude=not use_cursor_scan)
             if not batch:
                 exhausted_corpus = True
                 break
+            batch_pos = {h: batch_start + idx + 1 for idx, h in enumerate(batch)}
             raw_offset += len(batch)
             unread_batch = filter_unread_story_hashes(user.pk, batch)
             for h in unread_batch:
+                if use_cursor_scan and h in effective_exclude:
+                    continue
                 if skipped < skip_unread:
                     skipped += 1
                     continue
                 candidate_hashes.append(h)
+                raw_pos_after[h] = batch_pos[h]
                 if len(candidate_hashes) >= target_count:
                     break
             if len(batch) < batch_size:
@@ -447,8 +467,7 @@ def load_timeless_stories_payload(request, default_sort=None):
                 break
             if len(candidate_hashes) >= target_count:
                 break
-        if not exhausted_corpus and len(candidate_hashes) < target_count:
-            next_scan_offset = raw_offset
+        scanned_raw_end = raw_offset
 
     stories_by_hash = {
         s.story_hash: s for s in MTimelessStory.objects(story_hash__in=candidate_hashes, is_active=True)
@@ -509,11 +528,22 @@ def load_timeless_stories_payload(request, default_sort=None):
             selected_objs = shuffled[:limit]
             has_more = len(shuffled) > limit
     else:
-        has_more = len(ordered_candidates) > limit or bool(next_scan_offset)
         selected_objs = ordered_candidates[:limit]
+        has_more = len(ordered_candidates) > limit or (filter_unread and not exhausted_corpus)
+        if filter_unread and has_more:
+            if selected_objs:
+                next_scan_offset = raw_pos_after.get(selected_objs[-1].story_hash, scanned_raw_end)
+            else:
+                next_scan_offset = scanned_raw_end
 
-    if next_scan_offset and not has_more:
+    if (
+        filter_unread
+        and effective_sort in ("for_you", "shuffle")
+        and not exhausted_corpus
+        and not selected_objs
+    ):
         has_more = True
+        next_scan_offset = scanned_raw_end
 
     stories, unsub_feeds, classifiers, user_profiles = _enrich_stories_for_user(
         selected_objs,

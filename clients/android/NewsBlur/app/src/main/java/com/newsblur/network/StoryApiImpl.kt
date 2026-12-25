@@ -124,6 +124,10 @@ class StoryApiImpl(
                 for (hash in TimelessReadsState.snapshotLoadedHashes()) {
                     values.put("exclude_hashes[]", hash)
                 }
+                val scanOffset = TimelessReadsState.snapshotNextScanOffset()
+                if (scanOffset > 0) {
+                    values.put("scan_offset", scanOffset.toString())
+                }
             } else {
                 TimelessReadsState.clearLoadedHashes()
             }

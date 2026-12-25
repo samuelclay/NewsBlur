@@ -19,7 +19,7 @@ import re
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from io import BytesIO
-from urllib.parse import urljoin, urlparse
+from urllib.parse import unquote, urljoin, urlparse, urlunparse
 
 import redis
 import requests
@@ -138,6 +138,33 @@ def is_candidate_essay_url(raw_url):
     return True
 
 
+def _legacy_permalink_candidates(raw_url, canon_url):
+    """Return canonical + legacy stored permalink variants so canonicalizer upgrades never duplicate rows."""
+    candidates = [canon_url]
+    if "%27" in canon_url:
+        candidates.append(canon_url.replace("%27", "'"))
+    try:
+        cp = urlparse(canon_url)
+        # Prior canonicalizer stored unencoded UTF-8 characters (e.g. /café) and raw %xx escapes.
+        utf8_path = unquote(cp.path or "/")
+        if utf8_path != (cp.path or "/"):
+            candidates.append(urlunparse((cp.scheme, cp.netloc, utf8_path, "", cp.query, "")))
+        rp = urlparse((raw_url or "").strip())
+        raw_path = rp.path or "/"
+        if raw_path != "/" and raw_path.endswith("/"):
+            raw_path = raw_path.rstrip("/")
+        raw_variant = urlunparse((cp.scheme, cp.netloc, raw_path, "", cp.query, ""))
+        if raw_variant and raw_variant not in candidates:
+            candidates.append(raw_variant)
+    except ValueError:
+        pass
+    seen = []
+    for item in candidates:
+        if item and item not in seen:
+            seen.append(item)
+    return seen
+
+
 def upsert_timeless_candidate(
     url,
     title="",
@@ -161,10 +188,8 @@ def upsert_timeless_candidate(
     if not domain:
         return None, False
 
-    existing = MTimelessStory.objects(story_permalink=canon_url).first()
-    if not existing and "%27" in canon_url:
-        # Backward compatibility for any essay stored before apostrophe percent-encoding.
-        existing = MTimelessStory.objects(story_permalink=canon_url.replace("%27", "'")).first()
+    lookup_urls = _legacy_permalink_candidates(url, canon_url)
+    existing = MTimelessStory.objects(story_permalink__in=lookup_urls).first()
     if existing:
         changed = False
         saves_changed = False
@@ -501,8 +526,10 @@ def crawl_outbound_links(limit=500, min_inbound=2, seed_limit=500):
 
     created = 0
     domain_cache = {}
-    for url, inbound_count in ranked[:limit]:
-        if MTimelessStory.objects(story_permalink=url).first():
+    for url, inbound_count in ranked:
+        if created >= limit:
+            break
+        if MTimelessStory.objects(story_permalink__in=_legacy_permalink_candidates(url, url)).first():
             continue
         doc, was_created = upsert_timeless_candidate(
             url=url,

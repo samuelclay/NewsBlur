@@ -65,9 +65,49 @@ struct TimelessThemeItem: Identifiable, Hashable {
 
     private var activeReadingHash: String?
     private var activeReadingStart: Date?
+    private var activeAccumulatedSeconds: TimeInterval = 0
 
     private override init() {
         super.init()
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleAppWillResignActive),
+            name: UIApplication.willResignActiveNotification,
+            object: nil
+        )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleAppWillResignActive),
+            name: UIApplication.didEnterBackgroundNotification,
+            object: nil
+        )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(handleAppDidBecomeActive),
+            name: UIApplication.didBecomeActiveNotification,
+            object: nil
+        )
+    }
+
+    @objc private func handleAppWillResignActive() {
+        pauseReadingTimer()
+    }
+
+    @objc private func handleAppDidBecomeActive() {
+        resumeReadingTimer()
+    }
+
+    private func pauseReadingTimer() {
+        guard let start = activeReadingStart else { return }
+        activeAccumulatedSeconds += max(0, Date().timeIntervalSince(start))
+        activeReadingStart = nil
+    }
+
+    private func resumeReadingTimer() {
+        guard activeReadingHash != nil, activeReadingStart == nil else { return }
+        if UIApplication.shared.applicationState == .active {
+            activeReadingStart = Date()
+        }
     }
 
     // MARK: - ObjC Folder / Sidebar Helpers
@@ -166,6 +206,7 @@ struct TimelessThemeItem: Identifiable, Hashable {
 
     private var deliveredStoryHashes: [String] = []
     private var deliveredScopeKey: String = ""
+    private var nextScanOffset: Int = 0
 
     func requestURL(
         baseURL: String,
@@ -181,6 +222,7 @@ struct TimelessThemeItem: Identifiable, Hashable {
         if page <= 1 || scopeKey != deliveredScopeKey {
             deliveredScopeKey = scopeKey
             deliveredStoryHashes.removeAll()
+            nextScanOffset = 0
         }
         var components = URLComponents(string: "\(baseURL)/timeless/stories")
         var items: [URLQueryItem] = [
@@ -202,6 +244,9 @@ struct TimelessThemeItem: Identifiable, Hashable {
             for hash in deliveredStoryHashes.suffix(120) {
                 items.append(URLQueryItem(name: "exclude_hashes[]", value: hash))
             }
+            if nextScanOffset > 0 {
+                items.append(URLQueryItem(name: "scan_offset", value: "\(nextScanOffset)"))
+            }
         }
         components?.queryItems = items
         return components?.url?.absoluteString ?? "\(baseURL)/timeless/stories?page=\(max(1, page))"
@@ -210,6 +255,11 @@ struct TimelessThemeItem: Identifiable, Hashable {
     func updateFromResponse(_ response: NSDictionary?) {
         guard let response else { return }
         if let stories = response["stories"] as? [[String: Any]] {
+            if let cursor = response["next_scan_offset"] as? Int, cursor > 0 {
+                nextScanOffset = cursor
+            } else {
+                nextScanOffset = 0
+            }
             for story in stories {
                 if let hash = story["story_hash"] as? String, !hash.isEmpty, !deliveredStoryHashes.contains(hash) {
                     deliveredStoryHashes.append(hash)
@@ -323,19 +373,24 @@ struct TimelessThemeItem: Identifiable, Hashable {
     func startReading(story: NSDictionary?, appDelegate: NewsBlurAppDelegate) {
         let nextHash = (story?["timeless"] != nil) ? (story?["story_hash"] as? String) : nil
         if let nextHash, nextHash == activeReadingHash {
+            resumeReadingTimer()
             return
         }
         flushTelemetry(appDelegate: appDelegate)
         guard let nextHash else { return }
         activeReadingHash = nextHash
-        activeReadingStart = Date()
+        activeAccumulatedSeconds = 0
+        activeReadingStart = (UIApplication.shared.applicationState == .active) ? Date() : nil
     }
 
     func flushTelemetry(appDelegate: NewsBlurAppDelegate, depth: Double = 0.5) {
-        guard let hash = activeReadingHash, let start = activeReadingStart else { return }
+        guard let hash = activeReadingHash else { return }
+        pauseReadingTimer()
+        let totalSeconds = activeAccumulatedSeconds
         activeReadingHash = nil
         activeReadingStart = nil
-        let dwellMs = Int(Date().timeIntervalSince(start) * 1000)
+        activeAccumulatedSeconds = 0
+        let dwellMs = Int(totalSeconds * 1000)
         guard dwellMs >= 600 else { return }
         let urlString = "\(appDelegate.url ?? "")/timeless/telemetry"
         let params: [String: Any] = [

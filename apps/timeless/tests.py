@@ -1340,6 +1340,9 @@ class Test_TimelessReviewGuards(TimelessTestBase):
             canonicalize_url("https://exampleessay.org/essays/100%25-real"),
             "https://exampleessay.org/essays/100%25-real",
         )
+        # Malformed or out-of-range ports return empty string instead of raising ValueError
+        self.assertEqual(canonicalize_url("https://example.com:bad/essay"), "")
+        self.assertEqual(canonicalize_url("https://example.com:99999/essay"), "")
 
     def test_upsert_constrains_mstory_lookup_by_indexed_feed_id(self):
         captured_kwargs = []
@@ -1461,11 +1464,15 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         self.assertNotIn('"', extracted["image_urls"][0])
         self.assertNotIn("(", extracted["image_urls"][0])
         self.assertEqual(sanitize_image_url("javascript:alert(1)"), "")
+        self.assertEqual(sanitize_image_url("https://example.com:bad/pic.png"), "")
         self.assertEqual(sanitize_plain_text("<b>Hello</b> <script>bad()</script>World"), "Hello World")
         # HTML entities from RSS/MStory titles decode once so client-side escaping renders them cleanly,
-        # and plain mathematical inequalities remain intact.
+        # unclosed tag openings are stripped so WebViews never parse live markup, and plain math stays intact.
         self.assertEqual(sanitize_plain_text("AT&amp;T &amp; Bell Labs"), "AT&T & Bell Labs")
         self.assertEqual(sanitize_plain_text("Why 2 < 3 and 4 > 1"), "Why 2 < 3 and 4 > 1")
+        partial_xss = sanitize_plain_text("&lt;img src=x onerror=alert(1) x=")
+        self.assertNotIn("<img", partial_xss.lower())
+        self.assertNotIn("<", partial_xss)
 
         story = self.make_story("raw-title-test", title='<img src=x onerror="alert(1)">Legacy Title')
         story.image_urls = ["https://exampleessay.org/x'\"().png", "javascript:alert(1)"]
@@ -1553,6 +1560,25 @@ class Test_TimelessReviewGuards(TimelessTestBase):
             )
             self.assertEqual(len(r2_resp["stories"]), 1)
             self.assertEqual(r2_resp["stories"][0]["story_hash"], stories[10].story_hash)
+            self.assertTrue(r2_resp["has_more"])
+            self.assertEqual(r2_resp["next_scan_offset"], 11)
+
+            r3_resp = json.loads(
+                client.get(
+                    reverse("timeless-stories"),
+                    {
+                        "sort": "top",
+                        "read_filter": "unread",
+                        "page": 3,
+                        "limit": 1,
+                        "scan_offset": r2_resp["next_scan_offset"],
+                        "exclude_hashes[]": [stories[10].story_hash],
+                    },
+                ).content
+            )
+            self.assertEqual(len(r3_resp["stories"]), 1)
+            self.assertEqual(r3_resp["stories"][0]["story_hash"], stories[11].story_hash)
+            self.assertEqual(r3_resp["next_scan_offset"], 12)
         r2.delete(read_key)
 
     def test_stateless_for_you_and_shuffle_cap_at_fixed_pool_without_repeats(self):
@@ -1615,3 +1641,80 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         prof = MTimelessUserProfile.objects(user_id=self.archive_user.pk).first()
         self.assertNotIn(s1.story_hash, prof.votes)
         self.assertEqual(prof.votes.get(s2.story_hash), -1)
+
+    def test_upsert_deduplicates_legacy_utf8_stored_permalink(self):
+        legacy_url = "https://exampleessay.org/essays/café"
+        legacy_doc = MTimelessStory(
+            story_hash=f"{self.feed.pk}:cafe01",
+            story_feed_id=self.feed.pk,
+            story_guid=legacy_url,
+            story_permalink=legacy_url,
+            story_title="Legacy Cafe Essay",
+            site_domain="exampleessay.org",
+            site_name="Example Essay",
+            flaneur_saves=10,
+            saves_count=10,
+            is_active=True,
+        )
+        legacy_doc.save()
+
+        doc1, created1 = upsert_timeless_candidate(
+            url="https://exampleessay.org/essays/café",
+            title="Legacy Cafe Essay",
+            flaneur_saves=25,
+        )
+        doc2, created2 = upsert_timeless_candidate(
+            url="https://exampleessay.org/essays/caf%C3%A9",
+            title="Legacy Cafe Essay",
+            flaneur_saves=30,
+        )
+        self.assertFalse(created1)
+        self.assertFalse(created2)
+        self.assertEqual(doc1.story_hash, legacy_doc.story_hash)
+        self.assertEqual(doc2.story_hash, legacy_doc.story_hash)
+        self.assertEqual(doc2.saves_count, 30)
+        self.assertEqual(MTimelessStory.objects(story_title="Legacy Cafe Essay").count(), 1)
+
+    def test_listen_readable_story_resolves_timeless_only_essay(self):
+        from apps.listen.views import _readable_story
+
+        story = self.make_story("listen-timeless-only", title="Audio Ready Essay")
+        resolved = _readable_story(self.user, story.story_hash)
+        self.assertIsNotNone(resolved)
+        self.assertEqual(resolved.story_hash, story.story_hash)
+        self.assertEqual(resolved.story_title, "Audio Ready Essay")
+
+    def test_crawl_outbound_links_skips_existing_essays_before_applying_limit(self):
+        from apps.timeless.ingest import crawl_outbound_links
+
+        existing1 = self.make_story("existing-target-1", title="Existing Target 1")
+        existing2 = self.make_story("existing-target-2", title="Existing Target 2")
+        new_url = "https://otherblog.org/essays/brand-new-discovery"
+
+        links_html = (
+            f'<p><a href="{existing1.story_permalink}">Existing First Classic Essay</a> '
+            f'<a href="{existing2.story_permalink}">Existing Second Classic Essay</a> '
+            f'<a href="{new_url}">Brand New Classic Essay Discovery</a> '
+            f'<a href="https://badport.org:notaport/essay">Malformed Port Link</a></p>'
+        )
+        for idx, dom in enumerate(("seedone.org", "seedtwo.org")):
+            s = MTimelessStory(
+                story_hash=f"{self.feed.pk}:seed{idx}",
+                story_feed_id=self.feed.pk,
+                story_guid=f"https://{dom}/essays/seed-{idx}",
+                story_permalink=f"https://{dom}/essays/seed-{idx}",
+                story_title=f"Seed Essay {idx}",
+                site_domain=dom,
+                site_name=dom,
+                saves_count=500 - idx,
+                fetch_status="fetched",
+                is_active=True,
+            )
+            s.story_content = links_html
+            s.save()
+
+        res = crawl_outbound_links(limit=1, min_inbound=2, seed_limit=10)
+        self.assertEqual(res["created"], 1)
+        created_doc = MTimelessStory.objects(story_permalink=new_url).first()
+        self.assertIsNotNone(created_doc)
+        self.assertEqual(created_doc.inbound_links, 2)

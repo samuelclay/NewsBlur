@@ -72,6 +72,8 @@ def sanitize_plain_text(raw_text):
     # Strip any HTML tags revealed by decoding entity-encoded markup (e.g. &lt;img ...&gt;).
     text = re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", text, flags=re.IGNORECASE | re.DOTALL)
     text = _HTML_TAG_RE.sub(" ", text)
+    # Remove any unclosed tag-opening "<" (e.g. "<img src=x onerror=...") while keeping "2 < 3".
+    text = re.sub(r"<(?=[A-Za-z/!?])", "", text)
     return re.sub(r"\s+", " ", text).strip()
 
 
@@ -84,6 +86,7 @@ def sanitize_image_url(raw_url):
         return ""
     try:
         parsed = urlparse(raw_url)
+        _ = parsed.port
     except ValueError:
         return ""
     scheme = (parsed.scheme or "").lower()
@@ -101,15 +104,15 @@ def canonicalize_url(raw_url):
     raw_url = str(raw_url).strip()
     try:
         parsed = urlparse(raw_url)
+        scheme = (parsed.scheme or "https").lower()
+        if scheme not in ("http", "https"):
+            return ""
+        host = (parsed.hostname or "").lower()
+        if not host:
+            return ""
+        port = parsed.port
     except ValueError:
-        return raw_url
-    scheme = (parsed.scheme or "https").lower()
-    if scheme not in ("http", "https"):
         return ""
-    host = (parsed.hostname or "").lower()
-    if not host:
-        return ""
-    port = parsed.port
     netloc = host
     if port and not ((scheme == "http" and port == 80) or (scheme == "https" and port == 443)):
         netloc = f"{host}:{port}"
