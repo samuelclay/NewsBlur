@@ -82,6 +82,7 @@ from vendor.timezones.utilities import localtime_for_timezone
 VALID_SORTS = ("for_you", "top", "shuffle", "unread")
 STATELESS_RANK_POOL = 240
 SHUFFLE_CHUNK_SIZE = 96
+FOR_YOU_CHUNK_SIZE = 96
 UNREAD_SCAN_MAX_BATCHES = 40
 UNREAD_SCAN_MIN_BATCH_SIZE = 120
 
@@ -248,6 +249,9 @@ def _enrich_stories_for_user(stories_objs, request, user, user_votes=None, widge
             starred_date = localtime_for_timezone(starred_story["starred_date"], user.profile.timezone)
             story["starred_date"] = format_story_link_date__long(starred_date, now)
             story["starred_timestamp"] = int(starred_date.timestamp())
+            story["user_tags"] = starred_story["user_tags"]
+            story["user_notes"] = starred_story["user_notes"]
+            story["highlights"] = starred_story["highlights"]
         if story["story_hash"] in shared_stories:
             story["shared"] = True
             story["shared_comments"] = strip_tags_preserve_blockquote(
@@ -414,15 +418,21 @@ def load_timeless_stories_payload(request, default_sort=None):
         set(retrieval_exclude[SEARCH_EXCLUDE_CAP:]) if len(retrieval_exclude) > SEARCH_EXCLUDE_CAP else set()
     )
     chunked_shuffle = effective_sort == "shuffle" and not filter_unread
-    # Keep chunk size an exact multiple of limit (<= SHUFFLE_CHUNK_SIZE) so stateless page=N
-    # boundaries never straddle chunks or skip stories when limit does not divide 96.
-    effective_chunk_size = (
-        max(limit, (SHUFFLE_CHUNK_SIZE // limit) * limit) if chunked_shuffle else SHUFFLE_CHUNK_SIZE
-    )
-    shuffle_chunk_idx = offset // effective_chunk_size if chunked_shuffle else 0
-    shuffle_chunk_offset = offset % effective_chunk_size if chunked_shuffle else 0
-    if chunked_shuffle:
+    chunked_for_you = effective_sort == "for_you" and is_archive and not query_text and not filter_unread
+    chunked_mode = chunked_shuffle or chunked_for_you
+    base_chunk_size = FOR_YOU_CHUNK_SIZE if chunked_for_you else SHUFFLE_CHUNK_SIZE
+    # Keep chunk size an exact multiple of limit (<= 96, strictly inside iOS's 120-hash and
+    # Android's 200-hash trailing exclude_hashes windows) so stateless page=N boundaries never
+    # straddle chunks and native clients advance cleanly across the full corpus without repeats.
+    effective_chunk_size = max(limit, (base_chunk_size // limit) * limit) if chunked_mode else base_chunk_size
+    shuffle_chunk_idx = offset // effective_chunk_size if chunked_mode else 0
+    shuffle_chunk_offset = offset % effective_chunk_size if chunked_mode else 0
+    if chunked_mode:
         target_count = effective_chunk_size + 1
+    elif effective_sort == "for_you" and filter_unread:
+        # Keep Unread + For You page 1 and page 2+ on the same <=96-story window so page 1
+        # never pulls candidates from future windows beyond native 120/200 exclusion caps.
+        target_count = min(FOR_YOU_CHUNK_SIZE, STATELESS_RANK_POOL)
     elif stateless_ranked:
         target_count = STATELESS_RANK_POOL
     elif effective_sort in ("for_you", "shuffle"):
@@ -467,9 +477,10 @@ def load_timeless_stories_payload(request, default_sort=None):
             )
         return hashes or []
 
-    if chunked_shuffle:
-        # Chunked Shuffle loads and shuffles chunks inside the shuffle selection block below
-        # so short/stale chunks can seamlessly advance across chunk boundaries.
+    if chunked_mode:
+        # Chunked Shuffle and Chunked For You load fixed corpus chunks inside their selection
+        # blocks below so bounded native exclusion windows (iOS 120 / Android 200) and long web
+        # sessions advance across the entire corpus via scan_offset without repeating or stalling.
         candidate_hashes = []
     elif stateless_ranked and stateless_ranked_offset >= target_count:
         candidate_hashes = []
@@ -510,9 +521,14 @@ def load_timeless_stories_payload(request, default_sort=None):
         # Keep raw corpus positions stable across unread cursor pages by filtering exclude_hashes
         # after batch retrieval instead of shrinking earlier offsets inside ES/Mongo.
         use_cursor_scan = effective_sort not in ("for_you", "shuffle")
+        unread_for_you_cursor = effective_sort == "for_you" and bool(effective_exclude)
         for _ in range(UNREAD_SCAN_MAX_BATCHES):
             batch_start = raw_offset
-            batch = _fetch_candidate_batch(batch_start, batch_size, apply_exclude=not use_cursor_scan)
+            batch = _fetch_candidate_batch(
+                batch_start,
+                batch_size,
+                apply_exclude=not (use_cursor_scan or unread_for_you_cursor),
+            )
             if not batch:
                 exhausted_corpus = True
                 break
@@ -522,7 +538,7 @@ def load_timeless_stories_payload(request, default_sort=None):
             for h in unread_batch:
                 if use_cursor_scan and h in effective_exclude:
                     continue
-                if not use_cursor_scan and h in overflow_exclude:
+                if not (use_cursor_scan or unread_for_you_cursor) and h in overflow_exclude:
                     continue
                 if skipped < skip_unread:
                     skipped += 1
@@ -549,39 +565,156 @@ def load_timeless_stories_payload(request, default_sort=None):
     if effective_sort == "for_you" and is_archive and not query_text:
         value_model_doc = MTimelessValueModel.objects(version=FLOW_VERSION).first()
         value_model = value_model_doc.to_dict() if value_model_doc else None
-        ranker_inputs = [s.to_ranker_dict() for s in ordered_candidates]
         interest_vecs = list((profile.interest_vectors or {}).values()) if profile else []
         mute_vecs = list((profile.muted_vectors or {}).values()) if profile else []
         seen_for_rank = set(retrieval_exclude)
 
-        rank_count = stateless_ranked_offset + limit
-        rank_rng = None
-        if not effective_exclude:
-            # Deterministic daily RNG for stateless page=N clients so page 2+ slices the
-            # same ranked slate ordering without repeating page 1 while keeping serendipity.
+        def _rank_candidates(docs, count, seen_ids, rng=None):
+            if not docs or count <= 0:
+                return []
+            by_hash = {s.story_hash: s for s in docs}
+            ranked_items = rank_slates(
+                [s.to_ranker_dict() for s in docs],
+                count=count,
+                trace=(profile.recent_trace or []) if profile else [],
+                value_model=value_model,
+                interest_vecs=interest_vecs,
+                mute_vecs=mute_vecs,
+                boosted_labels=boosted_themes + custom_interests,
+                muted_labels=muted_themes,
+                taste_z=profile.taste_z if profile else "",
+                seen_ids=seen_ids,
+                serendipity=True,
+                rng=rng,
+            )
+            return [by_hash[item["id"]] for item in ranked_items if item["id"] in by_hash]
+
+        if chunked_for_you:
+            # apps/timeless/views.py: Partition Archive For You into deterministic <=96-story chunks
+            # (smaller than iOS's 120-hash and Android's 200-hash exclusion windows) so native clients
+            # advance across the corpus via next_scan_offset without repeating earlier pools, and long
+            # web sessions never stall on SEARCH_EXCLUDE_CAP.
             day_key = datetime.datetime.utcnow().strftime("%Y-%m-%d")
-            seed = f"{user.pk if user.is_authenticated else 'anon'}:{day_key}:{theme_slug}:{format_slug}:{reading_time}"
-            rank_rng = random.Random(seed)
-        ranked = rank_slates(
-            ranker_inputs,
-            count=rank_count,
-            trace=(profile.recent_trace or []) if profile else [],
-            value_model=value_model,
-            interest_vecs=interest_vecs,
-            mute_vecs=mute_vecs,
-            boosted_labels=boosted_themes + custom_interests,
-            muted_labels=muted_themes,
-            taste_z=profile.taste_z if profile else "",
-            seen_ids=seen_for_rank,
-            serendipity=True,
-            rng=rank_rng,
-        )
-        page_ranked = ranked[stateless_ranked_offset : stateless_ranked_offset + limit]
-        selected_hashes = [item["id"] for item in page_ranked]
-        selected_objs = [stories_by_hash[h] for h in selected_hashes if h in stories_by_hash]
-        has_more = len(ordered_candidates) > (stateless_ranked_offset + len(selected_objs))
-        # Send lightweight pool shortlist for instant client-side re-ranking on Web
-        pool_payload = [s.to_ranker_dict() for s in ordered_candidates[:40]]
+
+            def _load_for_you_chunk(c_idx):
+                raw_chunk = _fetch_candidate_batch(
+                    c_idx * effective_chunk_size,
+                    effective_chunk_size + 1,
+                    apply_exclude=False,
+                )
+                has_next = len(raw_chunk) > effective_chunk_size
+                chunk_hashes = raw_chunk[:effective_chunk_size]
+                if not chunk_hashes:
+                    return [], has_next
+                docs_by_hash = {
+                    s.story_hash: s
+                    for s in MTimelessStory.objects(story_hash__in=chunk_hashes, is_active=True)
+                }
+                docs = [docs_by_hash[h] for h in chunk_hashes if h in docs_by_hash]
+                return docs, has_next
+
+            selected_objs = []
+            pool_docs = []
+            has_more = False
+            if effective_exclude:
+                c_idx = (scan_offset // effective_chunk_size) if has_scan_cursor else shuffle_chunk_idx
+                excluded_now = set(seen_for_rank)
+                max_for_you_hops = 8
+                for _ in range(max_for_you_hops):
+                    chunk_docs, chunk_has_next = _load_for_you_chunk(c_idx)
+                    eligible = [s for s in chunk_docs if s.story_hash not in excluded_now]
+                    if eligible:
+                        if not pool_docs:
+                            pool_docs = eligible
+                        needed = limit - len(selected_objs)
+                        take = _rank_candidates(eligible, count=needed, seen_ids=excluded_now)
+                        selected_objs.extend(take)
+                        excluded_now.update(s.story_hash for s in take)
+                        leftover_in_chunk = len(eligible) > len(take)
+                        if len(selected_objs) >= limit:
+                            has_more = leftover_in_chunk or chunk_has_next
+                            if has_more:
+                                next_scan_offset = (
+                                    c_idx * effective_chunk_size
+                                    if leftover_in_chunk
+                                    else (c_idx + 1) * effective_chunk_size
+                                )
+                            break
+                    if not chunk_has_next:
+                        has_more = False
+                        break
+                    c_idx += 1
+                    has_more = True
+                    next_scan_offset = c_idx * effective_chunk_size
+            else:
+                c_idx = (scan_offset // effective_chunk_size) if has_scan_cursor else shuffle_chunk_idx
+                c_offset = (scan_offset % effective_chunk_size) if has_scan_cursor else shuffle_chunk_offset
+                max_for_you_hops = 4
+                for _ in range(max_for_you_hops):
+                    chunk_docs, chunk_has_next = _load_for_you_chunk(c_idx)
+                    seed = (
+                        f"{user.pk if user.is_authenticated else 'anon'}:{day_key}:"
+                        f"{theme_slug}:{format_slug}:{reading_time}:c{c_idx}"
+                    )
+                    ranked_chunk = _rank_candidates(
+                        chunk_docs,
+                        count=len(chunk_docs),
+                        seen_ids=seen_for_rank,
+                        rng=random.Random(seed),
+                    )
+                    if not pool_docs and ranked_chunk:
+                        pool_docs = ranked_chunk
+                    if c_offset < len(ranked_chunk):
+                        needed = limit - len(selected_objs)
+                        take = ranked_chunk[c_offset : c_offset + needed]
+                        selected_objs.extend(take)
+                        c_offset += len(take)
+                        if len(selected_objs) >= limit or not has_scan_cursor:
+                            has_more = (c_offset < len(ranked_chunk)) or chunk_has_next
+                            if has_more:
+                                next_scan_offset = (
+                                    c_idx * effective_chunk_size + c_offset
+                                    if c_offset < len(ranked_chunk)
+                                    else (c_idx + 1) * effective_chunk_size
+                                )
+                            break
+                    elif not has_scan_cursor and page > 1:
+                        has_more = chunk_has_next
+                        if has_more:
+                            next_scan_offset = (c_idx + 1) * effective_chunk_size
+                        break
+                    if not chunk_has_next:
+                        has_more = False
+                        break
+                    c_idx += 1
+                    c_offset = 0
+                    has_more = True
+                    next_scan_offset = c_idx * effective_chunk_size
+            pool_payload = [s.to_ranker_dict() for s in pool_docs[:40]]
+        elif filter_unread and effective_exclude:
+            # Unread stateful For You: rank eligible unseen essays inside the current unread window
+            # [scan_offset .. scanned_raw_end), advancing next_scan_offset to scanned_raw_end once
+            # the window is drained so bounded native exclusions never revisit earlier unread pools.
+            eligible = [s for s in ordered_candidates if s.story_hash not in seen_for_rank]
+            selected_objs = _rank_candidates(eligible, count=limit, seen_ids=seen_for_rank)
+            leftover = len(eligible) > len(selected_objs)
+            has_more = leftover or not exhausted_corpus
+            if has_more:
+                next_scan_offset = scan_offset if leftover else scanned_raw_end
+            pool_payload = [s.to_ranker_dict() for s in eligible[:40]]
+        else:
+            rank_count = stateless_ranked_offset + limit
+            rank_rng = None
+            if not effective_exclude:
+                day_key = datetime.datetime.utcnow().strftime("%Y-%m-%d")
+                seed = f"{user.pk if user.is_authenticated else 'anon'}:{day_key}:{theme_slug}:{format_slug}:{reading_time}"
+                rank_rng = random.Random(seed)
+            ranked_objs = _rank_candidates(
+                ordered_candidates, count=rank_count, seen_ids=seen_for_rank, rng=rank_rng
+            )
+            selected_objs = ranked_objs[stateless_ranked_offset : stateless_ranked_offset + limit]
+            has_more = len(ordered_candidates) > (stateless_ranked_offset + len(selected_objs))
+            pool_payload = [s.to_ranker_dict() for s in ordered_candidates[:40]]
     elif effective_sort == "shuffle":
         if chunked_shuffle:
             # apps/timeless/views.py: Partition Shuffle into deterministic limit-aligned chunks
@@ -780,7 +913,9 @@ def load_timeless_single_feed_payload(request, feed, offset=0, limit=12):
         matched = []
         batch_size = max((offset + limit + 1) * 2, 64)
         batch_start = 0
-        max_scan = 2000
+        # Keep keyword body decompression tightly bounded per web request while allowing
+        # pure unread hash-set scans to skip further into a feed's read history.
+        max_scan = 250 if query_text else 2000
         while batch_start < max_scan and len(matched) < offset + limit + 1:
             batch = list(qs[batch_start : batch_start + batch_size])
             if not batch:

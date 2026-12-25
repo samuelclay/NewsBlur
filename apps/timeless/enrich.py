@@ -303,6 +303,34 @@ def poll_haiku_batches(client=None):
     return {"checked": len(jobs), "processed": total_processed, "failed": total_failed}
 
 
+def _reconcile_story_search_index(story):
+    """Keep Elasticsearch aligned after direct tagging changes theme/tags or deactivates an indexed story."""
+    from apps.timeless.search import SearchTimelessStory
+
+    if not story.is_active:
+        if story.indexed_at:
+            try:
+                if SearchTimelessStory.delete_story(story.story_hash):
+                    story.indexed_at = None
+                    story.save()
+            except Exception as exc:
+                logging.debug(f" ***> ~FRTimeless direct tag ES delete failed for {story.story_hash}: {exc}")
+        return
+
+    if story.indexed_at:
+        try:
+            if SearchTimelessStory.index_story(story):
+                story.indexed_at = datetime.datetime.utcnow()
+                story.save()
+            else:
+                story.indexed_at = None
+                story.save()
+        except Exception as exc:
+            logging.debug(f" ***> ~FRTimeless direct tag ES reindex failed for {story.story_hash}: {exc}")
+            story.indexed_at = None
+            story.save()
+
+
 def tag_stories_direct(limit=50, model=None, client=None, workers=10):
     """Tag fetched stories with Claude Haiku (concurrently when workers > 1 and no mock client)."""
     model = model or ANTHROPIC_MODEL
@@ -334,6 +362,8 @@ def tag_stories_direct(limit=50, model=None, client=None, workers=10):
         ]
         parsed = parse_tagging_json("\n".join(text_parts))
         ok = apply_tagging_result(story, parsed)
+        if ok:
+            _reconcile_story_search_index(story)
         return ok, in_tok, out_tok
 
     max_workers = 1 if shared_client is not None else max(1, min(int(workers or 1), len(stories), 16))
@@ -368,6 +398,9 @@ def tag_stories_direct(limit=50, model=None, client=None, workers=10):
                         f" ***> ~FRTimeless direct Haiku tagging failed for {story.story_hash}: {e}"
                     )
                     failed += 1
+
+    if processed:
+        MTimelessStory.invalidate_theme_counts_cache()
 
     if total_in or total_out:
         LLMCostTracker.record_usage(

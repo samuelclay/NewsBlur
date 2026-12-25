@@ -1623,9 +1623,11 @@ class Test_TimelessReviewGuards(TimelessTestBase):
             self.make_story(f"pool-cap-{i}", title=f"Pool Cap {i}", saves=300 - i, taste_seed=i % 5)
         client = Client()
         client.force_login(self.archive_user)
+        # Chunked For You advances across the full corpus without repeats for both stateless
+        # page=N clients and native clients with bounded trailing exclude_hashes windows.
         with (
             patch("apps.timeless.views.SearchTimelessStory.query_hashes", return_value=None),
-            patch("apps.timeless.views.STATELESS_RANK_POOL", 24),
+            patch("apps.timeless.views.FOR_YOU_CHUNK_SIZE", 12),
         ):
             p1 = json.loads(
                 client.get(reverse("timeless-stories"), {"sort": "for_you", "page": 1, "limit": 12}).content
@@ -1638,12 +1640,35 @@ class Test_TimelessReviewGuards(TimelessTestBase):
             )
             h1 = {s["story_hash"] for s in p1["stories"]}
             h2 = {s["story_hash"] for s in p2["stories"]}
+            h3 = {s["story_hash"] for s in p3["stories"]}
             self.assertEqual(len(h1), 12)
             self.assertEqual(len(h2), 12)
-            self.assertTrue(h1.isdisjoint(h2))
-            self.assertFalse(p2["has_more"])
-            self.assertEqual(p3["stories"], [])
+            self.assertEqual(len(h3), 6)
+            self.assertEqual(len(h1 | h2 | h3), 30)
             self.assertFalse(p3["has_more"])
+
+            # Simulate native client sending only trailing 6 exclude_hashes + scan_offset cursor.
+            seen_fy = []
+            trailing_fy = []
+            cursor = None
+            for page_num in (1, 2, 3):
+                params = {"sort": "for_you", "page": page_num, "limit": 12}
+                if trailing_fy:
+                    params["exclude_hashes[]"] = trailing_fy[-6:]
+                if cursor:
+                    params["scan_offset"] = cursor
+                res = json.loads(client.get(reverse("timeless-stories"), params).content)
+                page_hashes = [s["story_hash"] for s in res["stories"]]
+                seen_fy.extend(page_hashes)
+                trailing_fy.extend(page_hashes)
+                cursor = res.get("next_scan_offset")
+                if page_num < 3:
+                    self.assertTrue(res["has_more"])
+                    self.assertIsNotNone(cursor)
+                else:
+                    self.assertFalse(res["has_more"])
+            self.assertEqual(len(seen_fy), 30)
+            self.assertEqual(len(set(seen_fy)), 30)
 
         # Chunked Shuffle advances across chunks past bounded native exclude_hashes windows
         # with zero repeats and zero skips across all 30 essays.
@@ -2353,6 +2378,134 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         returned_hashes = [s["story_hash"] for s in data["stories"]]
         self.assertEqual(returned_hashes, [essays[2].story_hash, essays[3].story_hash])
         self.assertFalse(data["has_more"])
+
+    def test_timeless_stories_preserves_starred_highlights_tags_and_notes(self):
+        from apps.rss_feeds.models import MStarredStory
+
+        story = self.make_story("starred-annotations-essay", title="Annotated Timeless Essay")
+        MStarredStory(
+            user_id=self.user.pk,
+            story_feed_id=story.story_feed_id,
+            story_guid=story.story_guid or story.story_permalink,
+            story_hash=story.story_hash,
+            story_title=story.story_title,
+            story_permalink=story.story_permalink,
+            story_date=story.story_date,
+            starred_date=datetime.datetime.utcnow(),
+            user_tags=["deep-work", "favorites"],
+            user_notes="Re-read this every year.",
+            highlights=["A remarkable sentence worth highlighting."],
+        ).save()
+
+        self.client.force_login(self.user)
+        with patch("apps.timeless.views.SearchTimelessStory.query_hashes", return_value=None):
+            resp = self.client.get("/timeless/stories", {"sort": "top", "limit": 10})
+        self.assertEqual(resp.status_code, 200)
+        matched = [s for s in resp.json()["stories"] if s["story_hash"] == story.story_hash]
+        self.assertEqual(len(matched), 1)
+        enriched = matched[0]
+        self.assertTrue(enriched["starred"])
+        self.assertEqual(enriched["user_tags"], ["deep-work", "favorites"])
+        self.assertEqual(enriched["user_notes"], "Re-read this every year.")
+        self.assertEqual(enriched["highlights"], ["A remarkable sentence worth highlighting."])
+
+    def test_tag_stories_direct_reconciles_elasticsearch_for_indexed_and_deactivated_stories(self):
+        from apps.timeless.enrich import tag_stories_direct
+
+        now = datetime.datetime.utcnow()
+        active_story = self.make_story("direct-tag-active", title="Direct Tag Active")
+        active_story.tagged_at = None
+        active_story.indexed_at = now
+        active_story.save()
+
+        rejected_story = self.make_story("direct-tag-reject", title="Direct Tag Reject")
+        rejected_story.tagged_at = None
+        rejected_story.indexed_at = now
+        rejected_story.save()
+
+        fake_client = MagicMock()
+        good_payload = json.dumps(
+            {
+                "theme": "science",
+                "subtopics": ["Physics"],
+                "style_tags": ["Deep Dive"],
+                "evergreen_score": 0.92,
+                "junk_score": 0.05,
+                "hook": "A clear explanation of entropy.",
+            }
+        )
+        junk_payload = json.dumps(
+            {
+                "theme": "society",
+                "subtopics": ["Spam"],
+                "style_tags": [],
+                "evergreen_score": 0.1,
+                "junk_score": 0.95,
+                "hook": "Promo.",
+            }
+        )
+
+        def _fake_create(**kwargs):
+            prompt = kwargs["messages"][0]["content"]
+            text = good_payload if "Direct Tag Active" in prompt else junk_payload
+            msg = MagicMock()
+            block = MagicMock()
+            block.text = text
+            msg.content = [block]
+            msg.usage = None
+            return msg
+
+        fake_client.messages.create.side_effect = _fake_create
+
+        with (
+            patch("apps.timeless.search.SearchTimelessStory.index_story", return_value=True) as mock_idx,
+            patch("apps.timeless.search.SearchTimelessStory.delete_story", return_value=True) as mock_del,
+        ):
+            res = tag_stories_direct(limit=10, client=fake_client, workers=1)
+
+        self.assertEqual(res["processed"], 2)
+        active_story.reload()
+        rejected_story.reload()
+        self.assertTrue(active_story.is_active)
+        self.assertEqual(active_story.theme, "science")
+        self.assertFalse(rejected_story.is_active)
+        self.assertIsNone(rejected_story.indexed_at)
+        mock_idx.assert_called_once()
+        self.assertEqual(mock_idx.call_args[0][0].story_hash, active_story.story_hash)
+        mock_del.assert_called_once_with(rejected_story.story_hash)
+
+    def test_hydrate_feed_metadata_leaves_promoted_rss_feed_unfetched(self):
+        from apps.timeless.ingest import hydrate_feed_metadata
+
+        synth_feed = Feed.objects.create(
+            feed_address="timeless:promotefetch.example",
+            feed_link="https://promotefetch.example/",
+            feed_title="promotefetch.example",
+            fetched_once=True,
+        )
+        article_html = (
+            "<html><head><title>Essay — Promote Pub</title>"
+            '<link rel="alternate" type="application/rss+xml" title="Promote Pub" '
+            'href="https://promotefetch.example/feed.xml" />'
+            "</head><body><p>Hello</p></body></html>"
+        )
+        res = hydrate_feed_metadata(
+            synth_feed,
+            domain="promotefetch.example",
+            page_html=article_html,
+            fetch_homepage=False,
+        )
+        synth_feed.refresh_from_db()
+        self.assertTrue(res["promoted_rss"])
+        self.assertEqual(synth_feed.feed_address, "https://promotefetch.example/feed.xml")
+        self.assertFalse(synth_feed.fetched_once)
+
+        # Opening the promoted RSS feed via load_single_feed reports not_yet_fetched=True
+        # so the client triggers an automatic RSS fetch instead of showing an empty feed.
+        self.client.force_login(self.user)
+        resp = self.client.get(f"/reader/feed/{synth_feed.pk}")
+        self.assertEqual(resp.status_code, 200)
+        self.assertTrue(resp.json().get("not_yet_fetched"))
 
     def test_for_you_page_two_excludes_profile_seen_hashes_at_retrieval_time(self):
         self.user.profile.is_premium = True

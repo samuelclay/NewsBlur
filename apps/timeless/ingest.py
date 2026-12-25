@@ -1056,7 +1056,14 @@ def hydrate_feed_metadata(
         update_fields.append("feed_title")
         updated_title = True
 
-    if not feed.fetched_once:
+    # Keep newly promoted RSS feeds marked unfetched so load_single_feed() reports
+    # not_yet_fetched=True and triggers a real RSS fetch on first visit. Only synthetic
+    # non-RSS timeless:<domain> feeds should be marked fetched_once=True here.
+    if promoted_rss:
+        if feed.fetched_once:
+            feed.fetched_once = False
+            update_fields.append("fetched_once")
+    elif not feed.fetched_once and feed.feed_address and feed.feed_address.startswith("timeless:"):
         feed.fetched_once = True
         update_fields.append("fetched_once")
 
