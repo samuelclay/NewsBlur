@@ -1179,18 +1179,48 @@ class Test_TimelessReviewGuards(TimelessTestBase):
             p3_hashes = [s["story_hash"] for s in p3["stories"]]
             self.assertEqual(len(set(p1_hashes + p2_hashes + p3_hashes)), 6)
 
-            # Stateless native pagination (page=1 then page=2, no exclude_hashes) advances for both for_you and shuffle
+            # Trailing-window exclude_hashes (e.g. native iOS/Android sending only last 2 pages)
+            # on page 4 (offset=6) must subtract len(exclude) and return stories 7-8, not repeat page 1.
+            for i in range(6, 10):
+                self.make_story(
+                    f"page-essay-{i}",
+                    title=f"Page Essay {i}",
+                    saves=100 - i * 10,
+                    taste_seed=i % 6,
+                )
+            p4 = json.loads(
+                client.get(
+                    reverse("timeless-stories"),
+                    {"sort": "top", "page": 4, "limit": 2, "exclude_hashes[]": p2_hashes + p3_hashes},
+                ).content
+            )
+            p4_hashes = [s["story_hash"] for s in p4["stories"]]
+            self.assertEqual(len(p4_hashes), 2)
+            self.assertTrue(set(p4_hashes).isdisjoint(set(p1_hashes + p2_hashes + p3_hashes)))
+
+            # Stateless native pagination (page=1 then page=2, no exclude_hashes) advances cleanly
+            # even with limit=12 and page 1 recorded in profile.seen_hashes.
+            for i in range(10, 26):
+                self.make_story(
+                    f"page-essay-{i}",
+                    title=f"Page Essay {i}",
+                    saves=100 - i,
+                    taste_seed=i % 6,
+                )
             for mode in ("for_you", "shuffle"):
                 m1 = json.loads(
-                    client.get(reverse("timeless-stories"), {"sort": mode, "page": 1, "limit": 2}).content
-                )
-                m2 = json.loads(
-                    client.get(reverse("timeless-stories"), {"sort": mode, "page": 2, "limit": 2}).content
+                    client.get(reverse("timeless-stories"), {"sort": mode, "page": 1, "limit": 12}).content
                 )
                 h1 = {s["story_hash"] for s in m1["stories"]}
+                prof = MTimelessUserProfile.get_or_create(self.archive_user.pk)
+                prof.mark_seen(list(h1))
+                prof.save()
+                m2 = json.loads(
+                    client.get(reverse("timeless-stories"), {"sort": mode, "page": 2, "limit": 12}).content
+                )
                 h2 = {s["story_hash"] for s in m2["stories"]}
-                self.assertEqual(len(h1), 2)
-                self.assertEqual(len(h2), 2)
+                self.assertEqual(len(h1), 12)
+                self.assertEqual(len(h2), 12)
                 self.assertTrue(h1.isdisjoint(h2), f"{mode} page 2 repeated page 1 hashes")
 
     def test_embed_stories_clears_indexed_at_and_apply_tagging_strips_html(self):
@@ -1297,6 +1327,11 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         self.assertNotIn(" ", canon)
         self.assertTrue(canon.startswith("https://exampleessay.org/essays/foo%22"))
         self.assertEqual(canonicalize_url("javascript:alert(1)"), "")
+        # Encoded slashes (%2F) and existing non-ASCII / %xx sequences must stay untouched
+        self.assertEqual(
+            canonicalize_url("https://exampleessay.org/essays/a%2Fb/café"),
+            "https://exampleessay.org/essays/a%2Fb/café",
+        )
 
     def test_upsert_constrains_mstory_lookup_by_indexed_feed_id(self):
         captured_kwargs = []
@@ -1341,3 +1376,114 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         self.assertEqual(res["removed"], 1)
         story.reload()
         self.assertIsNone(story.indexed_at)
+
+    def test_upsert_clears_indexed_at_when_saves_count_increases(self):
+        doc, created = upsert_timeless_candidate(
+            url="https://exampleessay.org/essays/popularity-reindex",
+            title="Popularity Reindex Essay",
+            words=1400,
+            flaneur_saves=10,
+        )
+        self.assertTrue(created)
+        doc.indexed_at = datetime.datetime.utcnow()
+        doc.save()
+
+        updated, created_again = upsert_timeless_candidate(
+            url="https://exampleessay.org/essays/popularity-reindex",
+            title="Popularity Reindex Essay",
+            words=1400,
+            flaneur_saves=42,
+        )
+        self.assertFalse(created_again)
+        self.assertEqual(updated.saves_count, 42)
+        self.assertIsNone(updated.indexed_at)
+
+    def test_interests_accepts_dollar_and_dot_custom_labels_in_mongo_dict_field(self):
+        import zlib
+
+        client = Client()
+        client.force_login(self.archive_user)
+        fake_vec = zlib.compress(json.dumps([0.25] * 16).encode("utf-8"))
+        with patch("apps.timeless.views.embed_label_to_z", return_value=fake_vec):
+            for label in ("$TSLA", "Node.js"):
+                resp = client.post(
+                    reverse("timeless-interests"),
+                    {"action": "toggle", "mode": "custom", "label": label},
+                )
+                self.assertEqual(resp.status_code, 200, resp.content)
+                body = json.loads(resp.content)
+                self.assertIn(label, body["profile"]["custom_interests"])
+
+            # Mutating to mute and removing both work cleanly against hashed dict keys
+            mute_resp = client.post(
+                reverse("timeless-interests"),
+                {"action": "toggle", "mode": "mute", "label": "$TSLA"},
+            )
+            self.assertEqual(mute_resp.status_code, 200)
+            prof = MTimelessUserProfile.get_or_create(self.archive_user.pk)
+            self.assertIn("$TSLA", prof.muted_themes)
+            self.assertTrue(all("$" not in k and "." not in k for k in prof.interest_vectors.keys()))
+            self.assertTrue(all("$" not in k and "." not in k for k in prof.muted_vectors.keys()))
+
+    def test_ingest_sanitizes_publisher_html_in_titles_and_unsafe_image_urls(self):
+        from apps.timeless.ingest import extract_readable_article
+        from apps.timeless.models import sanitize_image_url, sanitize_plain_text
+
+        html = """
+        <html>
+          <head>
+            <meta property="og:title" content="&lt;img src=x onerror=alert(1)&gt;Great Essay" />
+          </head>
+          <body>
+            <article>
+              <img src="https://exampleessay.org/img/a'b&quot;c(d).jpg" />
+              <img src="javascript:alert(1)" />
+              <p>A thoughtful long-form essay with plenty of words about enduring software design and clarity.</p>
+            </article>
+          </body>
+        </html>
+        """
+        extracted = extract_readable_article(
+            "https://exampleessay.org/essays/xss-title", html.encode("utf-8")
+        )
+        self.assertEqual(extracted["title"], "Great Essay")
+        self.assertNotIn("<img", extracted["title"])
+        self.assertEqual(len(extracted["image_urls"]), 1)
+        self.assertNotIn("'", extracted["image_urls"][0])
+        self.assertNotIn('"', extracted["image_urls"][0])
+        self.assertNotIn("(", extracted["image_urls"][0])
+        self.assertEqual(sanitize_image_url("javascript:alert(1)"), "")
+        self.assertEqual(sanitize_plain_text("<b>Hello</b> <script>bad()</script>World"), "Hello World")
+
+        story = self.make_story("raw-title-test", title='<img src=x onerror="alert(1)">Legacy Title')
+        story.image_urls = ["https://exampleessay.org/x'\"().png", "javascript:alert(1)"]
+        story.save()
+        mstory = story.as_mstory()
+        self.assertEqual(mstory.story_title, "Legacy Title")
+        self.assertEqual(len(mstory.image_urls), 1)
+        self.assertNotIn("'", mstory.image_urls[0])
+
+    def test_sync_newsblur_evergreen_bounds_starred_story_aggregation_to_indexed_feeds(self):
+        from apps.timeless.ingest import sync_newsblur_evergreen
+
+        captured_pipelines = []
+        captured_kwargs = []
+
+        class _FakeCollection:
+            def aggregate(self, pipeline, **kwargs):
+                captured_pipelines.append(pipeline)
+                captured_kwargs.append(kwargs)
+                return []
+
+        with patch("apps.rss_feeds.models.MStarredStory._get_collection", return_value=_FakeCollection()):
+            sync_newsblur_evergreen(limit=5, min_saves=2, min_words=400)
+
+        self.assertEqual(len(captured_pipelines), 1)
+        pipeline = captured_pipelines[0]
+        self.assertIn("$match", pipeline[0])
+        self.assertIn("story_feed_id", pipeline[0]["$match"])
+        self.assertIn("$in", pipeline[0]["$match"]["story_feed_id"])
+        stage_names = [next(iter(stage.keys())) for stage in pipeline]
+        self.assertIn("$limit", stage_names)
+        self.assertLess(stage_names.index("$limit"), stage_names.index("$group"))
+        self.assertNotIn("allowDiskUse", captured_kwargs[0])

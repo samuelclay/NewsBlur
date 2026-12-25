@@ -41,6 +41,8 @@ from apps.timeless.models import (
     estimate_reading_minutes,
     extract_domain,
     resolve_feed_for_domain,
+    sanitize_image_url,
+    sanitize_plain_text,
     strip_html_text,
 )
 from apps.timeless.taxonomy import subject_to_theme_and_name
@@ -160,19 +162,29 @@ def upsert_timeless_candidate(
         return None, False
 
     existing = MTimelessStory.objects(story_permalink=canon_url).first()
+    if not existing and "%27" in canon_url:
+        # Backward compatibility for any essay stored before apostrophe percent-encoding.
+        existing = MTimelessStory.objects(story_permalink=canon_url.replace("%27", "'")).first()
     if existing:
         changed = False
+        saves_changed = False
         if flaneur_saves is not None and int(flaneur_saves) > int(existing.flaneur_saves or 0):
             existing.flaneur_saves = int(flaneur_saves)
             changed = True
+            saves_changed = True
         if newsblur_saves is not None and int(newsblur_saves) > int(existing.newsblur_saves or 0):
             existing.newsblur_saves = int(newsblur_saves)
             changed = True
+            saves_changed = True
         if external_id and not existing.external_id:
             existing.external_id = external_id
             changed = True
         if changed:
             existing.sync_derived_fields()
+            if saves_changed:
+                # apps/timeless/ingest.py: Clear indexed_at when saves_count increases so
+                # SyncTimelessCorpus updates Top Saved ordering in Elasticsearch.
+                existing.indexed_at = None
             existing.save()
         return existing, False
 
@@ -230,18 +242,19 @@ def upsert_timeless_candidate(
         resolved_site_name = site_name or feed.feed_title or domain
 
     theme_slug, subject_name = subject_to_theme_and_name(subject_id)
+    clean_title = sanitize_plain_text(title or (mstory.story_title if mstory else domain)) or domain
     doc = MTimelessStory(
         story_hash=story_hash,
         story_feed_id=feed_id,
         story_guid=story_guid,
         story_permalink=canon_url,
-        story_title=(title or (mstory.story_title if mstory else domain))[:1024],
-        story_author_name=(mstory.story_author_name if mstory else "") or "",
+        story_title=clean_title[:1024],
+        story_author_name=sanitize_plain_text((mstory.story_author_name if mstory else "") or ""),
         story_date=story_date or (mstory.story_date if mstory else None) or datetime.datetime.utcnow(),
         source=source,
         external_id=external_id,
         site_domain=domain,
-        site_name=resolved_site_name,
+        site_name=sanitize_plain_text(resolved_site_name) or domain,
         flaneur_saves=int(flaneur_saves or 0),
         newsblur_saves=int(newsblur_saves or 0),
         word_count=int(words or 0),
@@ -386,45 +399,58 @@ def sync_newsblur_evergreen(limit=500, min_saves=2, min_words=450):
                 else:
                     updated_count += 1
 
-    # 2. Aggregate most-starred stories across NewsBlur's MStarredStory archive
+    # 2. Bounded, indexed saved-story sample across top public active feeds (never an
+    #    unbounded full-collection aggregation over all historical starred_stories).
     remaining = limit - (created_count + updated_count)
     if remaining > 0:
-        pipeline = [
-            {"$match": {"story_permalink": {"$exists": True, "$ne": ""}}},
-            {
-                "$group": {
-                    "_id": "$story_hash",
-                    "saves": {"$sum": 1},
-                    "permalink": {"$first": "$story_permalink"},
-                    "title": {"$first": "$story_title"},
-                    "story_date": {"$first": "$story_date"},
-                }
-            },
-            {"$match": {"saves": {"$gte": min_saves}}},
-            {"$sort": {"saves": -1}},
-            {"$limit": remaining * 2},
-        ]
-        for row in MStarredStory._get_collection().aggregate(pipeline, allowDiskUse=True):
-            if created_count + updated_count >= limit:
-                break
-            permalink = row.get("permalink")
-            if not is_candidate_essay_url(permalink):
-                continue
-            mstory = MStory.objects(story_hash=row["_id"]).order_by().first()
-            doc, created = upsert_timeless_candidate(
-                url=permalink,
-                title=row.get("title") or "",
-                source="newsblur",
-                newsblur_saves=int(row["saves"]),
-                story_date=row.get("story_date"),
-                existing_mstory=mstory,
-                domain_cache=domain_cache,
-            )
-            if doc:
-                if created:
-                    created_count += 1
-                else:
-                    updated_count += 1
+        top_feed_ids = list(
+            Feed.objects.filter(branch_from_feed__isnull=True, active=True)
+            .exclude(feed_address__startswith="daily-briefing:")
+            .exclude(feed_address__startswith="timeless:")
+            .exclude(feed_address__startswith="newsletter:")
+            .order_by("-active_subscribers")
+            .values_list("pk", flat=True)[:200]
+        )
+        if top_feed_ids:
+            sample_cap = min(max(remaining * 20, 500), 2000)
+            pipeline = [
+                {"$match": {"story_feed_id": {"$in": top_feed_ids}}},
+                {"$limit": sample_cap},
+                {"$match": {"story_permalink": {"$exists": True, "$ne": ""}}},
+                {
+                    "$group": {
+                        "_id": "$story_hash",
+                        "saves": {"$sum": 1},
+                        "permalink": {"$first": "$story_permalink"},
+                        "title": {"$first": "$story_title"},
+                        "story_date": {"$first": "$story_date"},
+                    }
+                },
+                {"$match": {"saves": {"$gte": min_saves}}},
+                {"$sort": {"saves": -1}},
+                {"$limit": remaining * 2},
+            ]
+            for row in MStarredStory._get_collection().aggregate(pipeline):
+                if created_count + updated_count >= limit:
+                    break
+                permalink = row.get("permalink")
+                if not is_candidate_essay_url(permalink):
+                    continue
+                mstory = MStory.objects(story_hash=row["_id"]).order_by().first()
+                doc, created = upsert_timeless_candidate(
+                    url=permalink,
+                    title=row.get("title") or "",
+                    source="newsblur",
+                    newsblur_saves=int(row["saves"]),
+                    story_date=row.get("story_date"),
+                    existing_mstory=mstory,
+                    domain_cache=domain_cache,
+                )
+                if doc:
+                    if created:
+                        created_count += 1
+                    else:
+                        updated_count += 1
 
     logging.debug(f" ---> Timeless NewsBlur sync: {created_count} created, {updated_count} merged")
     return {"created": created_count, "updated": updated_count}
@@ -1177,21 +1203,28 @@ def extract_readable_article(url, html_bytes, encoding=None, content_type=""):
     )
 
     content_soup = BeautifulSoup(summary_html, "lxml")
+    canon_page_url = canonicalize_url(url)
     image_urls = []
     for img in content_soup.find_all("img", src=True):
-        src = urljoin(url, img["src"].strip())
-        if src.startswith(("http://", "https://")) and src not in image_urls:
-            image_urls.append(src)
+        raw_attr = (img.get("src") or "").strip()
+        if not raw_attr or raw_attr.startswith("#"):
+            continue
+        raw_src = urljoin(url, raw_attr)
+        if raw_src == url or (canon_page_url and canonicalize_url(raw_src) == canon_page_url):
+            continue
+        safe_src = sanitize_image_url(raw_src)
+        if safe_src and safe_src not in image_urls:
+            image_urls.append(safe_src)
         if len(image_urls) >= 6:
             break
 
     plain = strip_html_text(summary_html)
     word_count = len(plain.split())
     return {
-        "title": title,
+        "title": sanitize_plain_text(title),
         "content": summary_html,
-        "author": author,
-        "site_name": site_name,
+        "author": sanitize_plain_text(author),
+        "site_name": sanitize_plain_text(site_name),
         "published_at": published_at,
         "discovered_feed_url": discovered_feed_url,
         "icon_urls": icon_urls,
@@ -1282,12 +1315,15 @@ def fetch_story_content(story, timeout=15):
         story.save()
         return "non_article"
 
-    if extracted["title"] and (not story.story_title or story.story_title == story.site_domain):
-        story.story_title = extracted["title"][:1024]
-    if extracted["author"] and not story.story_author_name:
-        story.story_author_name = extracted["author"]
-    if extracted["site_name"]:
-        story.site_name = extracted["site_name"]
+    clean_extracted_title = sanitize_plain_text(extracted["title"])
+    if clean_extracted_title and (not story.story_title or story.story_title == story.site_domain):
+        story.story_title = clean_extracted_title[:1024]
+    clean_extracted_author = sanitize_plain_text(extracted["author"])
+    if clean_extracted_author and not story.story_author_name:
+        story.story_author_name = clean_extracted_author
+    clean_extracted_site = sanitize_plain_text(extracted["site_name"])
+    if clean_extracted_site:
+        story.site_name = clean_extracted_site
     if extracted["discovered_feed_url"]:
         story.discovered_feed_url = extracted["discovered_feed_url"]
     if extracted.get("published_at"):

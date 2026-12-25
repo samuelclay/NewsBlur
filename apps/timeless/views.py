@@ -9,6 +9,7 @@ Endpoints:
 """
 
 import datetime
+import hashlib
 import random
 
 import redis
@@ -363,19 +364,20 @@ def load_timeless_stories_payload(request, default_sort=None):
 
     effective_exclude = set(exclude_hashes)
     filter_unread = bool(read_filter == "unread" and user.is_authenticated)
-    # apps/timeless/views.py: Never apply both exclude_hashes and a page offset on
-    # deterministic sorts (which would double-skip every other page). For for_you/shuffle
-    # without client exclude_hashes (e.g. stateless native page=2 calls), expand the pool
-    # and slice by offset so pages advance without duplicating page 1.
-    stateless_ranked_offset = (
-        offset if (effective_sort in ("for_you", "shuffle") and not effective_exclude) else 0
-    )
-    target_count = (
-        max((stateless_ranked_offset + limit) * 6, 96)
-        if effective_sort in ("for_you", "shuffle")
-        else limit + 1
-    )
-    skip_unread = 0 if (effective_sort in ("for_you", "shuffle") or effective_exclude) else offset
+    # apps/timeless/views.py: For deterministic sorts, subtract the client-supplied
+    # exclude count from offset instead of zeroing it so both full exclusion lists (web)
+    # and bounded trailing windows (iOS/Android) land on the right page without repeats.
+    # For stateless for_you/shuffle paging (no exclude_hashes), use a fixed pool size across
+    # pages so the seeded ranker/shuffler operates on identical input on every page.
+    stateless_ranked = effective_sort in ("for_you", "shuffle") and not effective_exclude
+    stateless_ranked_offset = offset if stateless_ranked else 0
+    if stateless_ranked:
+        target_count = max(limit * 10, 240, stateless_ranked_offset + limit)
+    elif effective_sort in ("for_you", "shuffle"):
+        target_count = max(limit * 6, 96)
+    else:
+        target_count = limit + 1
+    skip_unread = 0 if effective_sort in ("for_you", "shuffle") else max(offset - len(effective_exclude), 0)
 
     def _fetch_candidate_batch(batch_offset, batch_limit):
         hashes = SearchTimelessStory.query_hashes(
@@ -441,7 +443,7 @@ def load_timeless_stories_payload(request, default_sort=None):
         interest_vecs = list((profile.interest_vectors or {}).values()) if profile else []
         mute_vecs = list((profile.muted_vectors or {}).values()) if profile else []
         seen_for_rank = set(effective_exclude)
-        if profile and page > 1:
+        if profile and page > 1 and not stateless_ranked:
             seen_for_rank.update((profile.seen_hashes or [])[-500:])
 
         rank_count = stateless_ranked_offset + limit
@@ -797,50 +799,57 @@ def update_timeless_interests(request):
         return {"code": -1, "message": gettext("Label is required.")}
 
     key = label.lower()
+    # apps/timeless/views.py: Hash dict keys before saving into MongoEngine DictField so
+    # custom labels beginning with "$" (e.g. "$TSLA") or containing "." never fail validation.
+    vec_key = hashlib.sha1(key.encode("utf-8")).hexdigest()[:16]
 
     def _remove_ci(items, target_lower):
         return [item for item in items if item.lower() != target_lower]
+
+    def _pop_vec(vec_dict):
+        vec_dict.pop(vec_key, None)
+        vec_dict.pop(key, None)
 
     if mode == "mute":
         already_muted = any(item.lower() == key for item in muted)
         if action == "remove" or (action == "toggle" and already_muted):
             muted = _remove_ci(muted, key)
-            muted_vecs.pop(key, None)
+            _pop_vec(muted_vecs)
         else:
             boosted = _remove_ci(boosted, key)
             custom = _remove_ci(custom, key)
-            interest_vecs.pop(key, None)
+            _pop_vec(interest_vecs)
             if not already_muted and len(muted) < MAX_LABELS_PER_KIND:
                 muted.append(label)
                 z = embed_label_to_z(label)
                 if z:
-                    muted_vecs[key] = z
+                    muted_vecs[vec_key] = z
     elif mode == "custom":
         already_custom = any(item.lower() == key for item in custom)
         if action == "remove" or (action == "toggle" and already_custom):
             custom = _remove_ci(custom, key)
-            interest_vecs.pop(key, None)
+            _pop_vec(interest_vecs)
         else:
             muted = _remove_ci(muted, key)
-            muted_vecs.pop(key, None)
+            _pop_vec(muted_vecs)
             if not already_custom and len(custom) < MAX_LABELS_PER_KIND:
                 custom.append(label)
                 z = embed_label_to_z(label)
                 if z:
-                    interest_vecs[key] = z
+                    interest_vecs[vec_key] = z
     else:
         already_boosted = any(item.lower() == key for item in boosted)
         if action == "remove" or (action == "toggle" and already_boosted):
             boosted = _remove_ci(boosted, key)
-            interest_vecs.pop(key, None)
+            _pop_vec(interest_vecs)
         else:
             muted = _remove_ci(muted, key)
-            muted_vecs.pop(key, None)
+            _pop_vec(muted_vecs)
             if not already_boosted and len(boosted) < MAX_LABELS_PER_KIND:
                 boosted.append(label)
                 z = embed_label_to_z(label)
                 if z:
-                    interest_vecs[key] = z
+                    interest_vecs[vec_key] = z
 
     profile.boosted_themes = boosted
     profile.muted_themes = muted

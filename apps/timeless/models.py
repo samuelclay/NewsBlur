@@ -10,7 +10,7 @@ import hashlib
 import json
 import re
 import zlib
-from urllib.parse import parse_qsl, quote, unquote, urlencode, urlparse, urlunparse
+from urllib.parse import parse_qsl, quote, urlencode, urlparse, urlunparse
 
 import mongoengine as mongo
 import redis
@@ -55,6 +55,37 @@ MAX_LABELS_PER_KIND = 20
 MAX_VOTES_STORED = 2000
 
 
+_UNSAFE_URL_PATH_RE = re.compile(r"[\s\"'<>`\\^|{}\x00-\x1f\x7f]")
+_UNSAFE_IMAGE_URL_RE = re.compile(r"[\s\"'<>()\\`^|{}\x00-\x1f\x7f]")
+
+
+def sanitize_plain_text(raw_text):
+    """Strip HTML tags and angle brackets from untrusted publisher metadata strings."""
+    if not raw_text:
+        return ""
+    cleaned = strip_html_text(str(raw_text))
+    return cleaned.replace("<", "").replace(">", "").strip()
+
+
+def sanitize_image_url(raw_url):
+    """Validate an HTTP(S) image URL and percent-encode characters unsafe in CSS url()/HTML."""
+    if not raw_url:
+        return ""
+    raw_url = str(raw_url).strip()
+    if not raw_url or any(ord(ch) < 32 or ord(ch) == 127 for ch in raw_url):
+        return ""
+    try:
+        parsed = urlparse(raw_url)
+    except ValueError:
+        return ""
+    scheme = (parsed.scheme or "").lower()
+    if scheme not in ("http", "https") or not parsed.hostname:
+        return ""
+    safe_path = _UNSAFE_IMAGE_URL_RE.sub(lambda m: quote(m.group(0), safe=""), parsed.path or "/")
+    safe_query = _UNSAFE_IMAGE_URL_RE.sub(lambda m: quote(m.group(0), safe=""), parsed.query or "")
+    return urlunparse((scheme, parsed.netloc, safe_path, "", safe_query, ""))
+
+
 def canonicalize_url(raw_url):
     """Normalize an essay URL for deduplication (strip fragments & tracking params)."""
     if not raw_url:
@@ -75,9 +106,9 @@ def canonicalize_url(raw_url):
     if port and not ((scheme == "http" and port == 80) or (scheme == "https" and port == 443)):
         netloc = f"{host}:{port}"
     path = parsed.path or "/"
-    # apps/timeless/models.py: Percent-encode quotes, angle brackets, and whitespace in stored
-    # paths so canonical URLs are safe across HTML/WebView href sinks without corrupting valid paths.
-    path = quote(unquote(path), safe="/:@!$&()*+,;=-._~")
+    # apps/timeless/models.py: Percent-encode only unsafe HTML/attribute/whitespace characters
+    # without decoding existing %2F or %xx escapes, preserving stored URLs and encoded slashes.
+    path = _UNSAFE_URL_PATH_RE.sub(lambda m: quote(m.group(0), safe=""), path)
     if path != "/" and path.endswith("/"):
         path = path.rstrip("/")
     query_pairs = [
@@ -404,18 +435,21 @@ class MTimelessStory(mongo.Document):
         from apps.rss_feeds.models import MStory
 
         story_guid = self.story_guid or self.story_permalink
+        safe_images = [u for u in (sanitize_image_url(img) for img in (self.image_urls or [])) if u]
         story = MStory(
             story_feed_id=self.story_feed_id,
             story_date=self.story_date or self.created_at or datetime.datetime.utcnow(),
-            story_title=self.story_title,
+            story_title=sanitize_plain_text(self.story_title) or self.site_domain or "",
             story_content_z=self.story_content_z,
             story_content_type="html",
-            story_author_name=self.story_author_name or self.site_name or self.site_domain,
-            story_permalink=self.story_permalink,
+            story_author_name=sanitize_plain_text(
+                self.story_author_name or self.site_name or self.site_domain
+            ),
+            story_permalink=canonicalize_url(self.story_permalink) or self.story_permalink,
             story_guid=story_guid,
             story_hash=self.story_hash,
             story_tags=list(self.story_tags or []),
-            image_urls=list(self.image_urls or []),
+            image_urls=safe_images,
         )
         # apps/timeless/models.py: Mark synthetic projection so MStory.save() and fetch_original_text()
         # never persist it into the polled feed's Mongo stories collection.

@@ -632,6 +632,9 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
     make_story_title: function (story) {
         story = story || this.model;
         var title = story.get('story_title');
+        if (story.get('timeless')) {
+            title = _.escape(title || '');
+        }
         var classifiers = NEWSBLUR.assets.classifiers[story.get('story_feed_id')];
         var feed_titles = classifiers && classifiers.titles || [];
         var self = this;

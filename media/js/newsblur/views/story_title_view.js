@@ -77,6 +77,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
             pane_anchor: this.options.pane_anchor || (this.options.override_layout ? "west" : NEWSBLUR.assets.preference('story_pane_anchor'))
         }));
         this.$st = this.$(".NB-story-title");
+        this.apply_story_image_style();
         this.render_cluster_sources();
         this.render_cluster_detail_badge();
         this.toggle_classes();
@@ -134,7 +135,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                 <div class="NB-story-manage-icon" role="button"></div>\
                 <% if (show_image_preview) { %>\
                     <div class="NB-storytitles-story-image-container">\
-                        <div class="NB-storytitles-story-image" <% if (story.image_url()) { %>style="background-image: none, url(\'<%= story.image_url() %>\');"<% } %>></div>\
+                        <div class="NB-storytitles-story-image"></div>\
                     </div>\
                 <% } %>\
                 <% if (feed) { %>\
@@ -145,7 +146,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                 <% } %>\
                 <div class="NB-storytitles-star"></div>\
                 <div class="NB-storytitles-share"></div>\
-                <span class="NB-storytitles-title" dir="auto"><%= story.get("story_title") %></span>\
+                <span class="NB-storytitles-title" dir="auto"><% if (story.get("timeless")) { %><%- story.get("story_title") %><% } else { %><%= story.get("story_title") %><% } %></span>\
                 <% if (pane_anchor != "west") { %>\
                     <% if (story.story_authors()) { %><span class="NB-middot">&middot;</span><% } %>\
                     <span class="NB-storytitles-author" dir="auto"><%= story.story_authors() %></span>\
@@ -156,7 +157,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                 <div class="NB-story-title-split-bottom">\
                     <% var tl_site = (pane_anchor == "west" && feed && story.get("timeless")) ? (feed.get("feed_title") || "") : ""; %>\
                     <% if (tl_site) { %>\
-                        <span class="NB-timeless-split-site" dir="auto"><%= tl_site %></span>\
+                        <span class="NB-timeless-split-site" dir="auto"><%- tl_site %></span>\
                         <span class="NB-middot">&middot;</span>\
                     <% } %>\
                     <span class="story_date NB-hidden-fade" dir="auto"><%= story.formatted_short_date() %></span>\
@@ -191,7 +192,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                 <div class="NB-story-manage-icon" role="button"></div>\
                 <% if (show_image_preview) { %>\
                     <div class="NB-storytitles-story-image-container">\
-                        <div class="NB-storytitles-story-image" <% if (story.image_url()) { %>style="background-image: none, url(\'<%= story.image_url() %>\');"<% } %>></div>\
+                        <div class="NB-storytitles-story-image"></div>\
                     </div>\
                 <% } %>\
                 <% if (feed) { %>\
@@ -202,7 +203,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                 <% } %>\
                 <div class="NB-storytitles-star"></div>\
                 <div class="NB-storytitles-share"></div>\
-                <span class="NB-storytitles-title" dir="auto"><%= story.get("story_title") %></span>\
+                <span class="NB-storytitles-title" dir="auto"><% if (story.get("timeless")) { %><%- story.get("story_title") %><% } else { %><%= story.get("story_title") %><% } %></span>\
                 <% if (story.story_authors()) { %><span class="NB-middot">&middot;</span><% } %>\
                 <span class="NB-storytitles-author" dir="auto"><%= story.story_authors() %></span>\
                 <% if (show_content_preview) { %>\
@@ -231,7 +232,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
             <div class="NB-storytitles-feed-border-outer"></div>\
             <% if (story.image_url()) { %>\
                 <div class="NB-storytitles-story-image-container">\
-                    <div class="NB-storytitles-story-image" <% if (story.image_url()) { %>style="background-image: none, url(\'<%= story.image_url() %>\'); display: block;"<% } %>></div>\
+                    <div class="NB-storytitles-story-image"></div>\
                 </div>\
             <% } %>\
             <div class="NB-storytitles-content">\
@@ -247,7 +248,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                     <div class="NB-storytitles-share"></div>\
                     <div class="NB-storytitles-sentiment"></div>\
                     <div class="NB-story-manage-icon" role="button"></div>\
-                    <span class="NB-storytitles-title" dir="auto"><%= story.get("story_title") %></span>\
+                    <span class="NB-storytitles-title" dir="auto"><% if (story.get("timeless")) { %><%- story.get("story_title") %><% } else { %><%= story.get("story_title") %><% } %></span>\
                     <% if (show_content_preview) { %>\
                         <div class="NB-storytitles-content-preview <%= content_preview_class %>" dir="auto"><%= show_content_preview %></div>\
                     <% } %>\
@@ -275,7 +276,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
             <div class="NB-storytitles-feed-border-outer"></div>\
             <% if (story.image_url()) { %>\
                 <div class="NB-storytitles-story-image-container">\
-                    <div class="NB-storytitles-story-image" <% if (story.image_url()) { %>style="background-image: none, url(\'<%= story.image_url() %>\');"<% } %>></div>\
+                    <div class="NB-storytitles-story-image"></div>\
                 </div>\
             <% } %>\
             <div class="NB-storytitles-content">\
@@ -291,7 +292,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                     <div class="NB-storytitles-share"></div>\
                     <div class="NB-storytitles-sentiment"></div>\
                     <div class="NB-story-manage-icon" role="button"></div>\
-                    <span class="NB-storytitles-title" dir="auto"><%= story.get("story_title") %></span>\
+                    <span class="NB-storytitles-title" dir="auto"><% if (story.get("timeless")) { %><%- story.get("story_title") %><% } else { %><%= story.get("story_title") %><% } %></span>\
                     <% if (show_content_preview) { %>\
                         <div class="NB-storytitles-content-preview <%= content_preview_class %>" dir="auto"><%= show_content_preview %></div>\
                     <% } %>\
@@ -481,13 +482,37 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         $outer.css('background-color', '#' + feed.get('favicon_color'));
     },
 
+    // story_title_view.js: sanitize untrusted story image URLs before applying CSS background-image
+    sanitize_css_image_url: function (url) {
+        if (!url || typeof url !== 'string') return '';
+        var trimmed = $.trim(url);
+        if (!/^https?:\/\//i.test(trimmed)) return '';
+        return trimmed.replace(/["'()\\<>\s]/g, function (ch) {
+            return '%' + ch.charCodeAt(0).toString(16).toUpperCase();
+        });
+    },
+
+    apply_story_image_style: function () {
+        var image_url = this.sanitize_css_image_url(this.model.image_url());
+        if (!image_url) return;
+        var styles = {
+            'background-image': 'none, url("' + image_url + '")'
+        };
+        if (this.options.is_grid) {
+            styles.display = 'block';
+        }
+        this.$(".NB-storytitles-story-image").css(styles);
+    },
+
     found_largest_image: function (image_url) {
         if (this.load_youtube_embeds()) {
             return;
         }
+        var safe_url = this.sanitize_css_image_url(image_url);
+        if (!safe_url) return;
 
         this.$(".NB-storytitles-story-image").css({
-            'background-image': "none, url(\'" + image_url + "\')",
+            'background-image': 'none, url("' + safe_url + '")',
             'display': 'block'
         });
     },
@@ -498,8 +523,14 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         if (!index && this.load_youtube_embeds()) {
             return;
         }
-        if (!this.model.image_url(index)) {
+        var raw_url = this.model.image_url(index);
+        if (!raw_url) {
             // console.log(["no more image urls", index, this.model.get('story_title').substr(0, 30)]);
+            return;
+        }
+        var safe_url = this.sanitize_css_image_url(raw_url);
+        if (!safe_url) {
+            self.watch_grid_image(index + 1);
             return;
         }
         // console.log(["watch_grid_image", index, this.model.image_url(index), this.model.get('story_title').substr(0, 30)]);
@@ -508,14 +539,16 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         $img.imagesLoaded(function () {
             // console.log(["Loaded", index, $img[0].width, $img.attr('src'), self.model.get('story_title').substr(0, 30)]);
             if ($img[0].width > 60 && $img[0].height > 60) {
+                var loaded_url = self.sanitize_css_image_url($img.attr('src'));
+                if (!loaded_url) return;
                 self.$(".NB-storytitles-story-image").css({
-                    'background-image': "none, url(\'" + $img.attr('src') + "\')",
+                    'background-image': 'none, url("' + loaded_url + '")',
                     'display': 'block'
                 });
             } else {
                 self.watch_grid_image(index + 1);
             }
-        }).attr('src', this.model.image_url(index)).each(function () {
+        }).attr('src', safe_url).each(function () {
             // fail-safe for cached images which sometimes don't trigger "load" events
             if (this.complete) $(this).trigger('load');
         });
