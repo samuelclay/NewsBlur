@@ -124,7 +124,7 @@ def safe_http2_get(url, headers=None, timeout=15, max_redirects=MAX_REDIRECTS):
     try:
         with client:
             for _ in range(max_redirects + 1):
-                response = _requests_response_from_httpx(client.get(current_url, headers=headers))
+                response = requests_response_from_httpx(client.get(current_url, headers=headers))
                 if not response.is_redirect:
                     response.history = history
                     return response
@@ -144,7 +144,7 @@ def safe_http2_get(url, headers=None, timeout=15, max_redirects=MAX_REDIRECTS):
     raise requests.TooManyRedirects("Exceeded %s redirects for %s" % (max_redirects, url))
 
 
-def _requests_response_from_httpx(httpx_response):
+def requests_response_from_httpx(httpx_response, content=None):
     # The body is already read and decompressed by httpx, the same as requests does, so the
     # response is marked consumed: iter_content() then serves _content instead of streaming
     # from raw, which is None here. utils/url_safety.py
@@ -152,7 +152,7 @@ def _requests_response_from_httpx(httpx_response):
     response.status_code = httpx_response.status_code
     response.reason = httpx_response.reason_phrase
     response.headers = CaseInsensitiveDict(httpx_response.headers.items())
-    response._content = httpx_response.content
+    response._content = httpx_response.content if content is None else content
     response._content_consumed = True
     response.url = str(httpx_response.url)
     response.encoding = get_encoding_from_headers(response.headers)

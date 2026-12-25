@@ -19,6 +19,7 @@ from simplejson.decoder import JSONDecodeError
 from apps.statistics.rscrapingbee import RScrapingBee
 from utils import log as logging
 from utils.feed_functions import TimeoutError, timelimit
+from utils.kasaro import KASARO_SKIP_STATUSES, fetch_kasaro, may_retry_with_kasaro
 from utils.story_functions import _normalize_image_url_for_dedup
 from utils.url_safety import UnsafeUrlError, safe_requests_get, validate_public_url
 from vendor import readability
@@ -308,7 +309,7 @@ class TextImporter:
             # came through here with no fallback, so readers got the summary and no images.
             # A 200 bot challenge page used to be extracted as the article text; now it is
             # recognized as a block too.
-            resp = self.fetch_blocked_page_with_scrapingbee(resp)
+            resp = self.fetch_blocked_page(resp)
             if resp is None:
                 return
         elif resp.status_code >= 400:
@@ -404,12 +405,8 @@ class TextImporter:
             original_text_doc=original_text_doc,
         )
 
-    def fetch_blocked_page_with_scrapingbee(self, blocked_response):
-        """Fetch the article page through ScrapingBee after the site blocked a direct request.
-        Mirrors PageImporter._fetch_story_with_scrapingbee (apps/rss_feeds/page_importer.py) and
-        is charged to the "original_text" source on the ScrapingBee dashboard. Returns a
-        ProxiedPage, or None when the proxy is unconfigured, the host is over its daily credit
-        cap, or the proxy fetch fails."""
+    def fetch_blocked_page(self, blocked_response):
+        """Retry a blocked article through ScrapingBee and then Kasaro, within the host cap."""
         url = self.story_url
         logging.user(
             self.request,
@@ -441,15 +438,7 @@ class TextImporter:
         try:
             response = requests.get("https://app.scrapingbee.com/api/v1", params=params, timeout=15)
             RScrapingBee.record_response("original_text", response, url=url)
-            if response.status_code == 200 and response.content:
-                if is_blocked_response(response):
-                    # The proxy reached the site but got a challenge page itself, which
-                    # nothing downstream checks again; without this it would be cached as
-                    # the article text the moment it outgrew the story summary.
-                    logging.user(
-                        self.request, "~SN~FRScrapingBee original text fetch returned a bot challenge page"
-                    )
-                    return None
+            if response.status_code == 200 and response.content and not is_blocked_response(response):
                 logging.user(
                     self.request,
                     "~SN~FGScrapingBee original text fetch succeeded: ~SB%s bytes" % len(response.content),
@@ -459,6 +448,8 @@ class TextImporter:
                     encoding=response.encoding,
                     url=self.proxied_page_url(response, url),
                 )
+            if not may_retry_with_kasaro(response):
+                return None
             logging.user(
                 self.request,
                 "~SN~FRScrapingBee original text fetch failed: status %s" % response.status_code,
@@ -469,7 +460,9 @@ class TextImporter:
                 self.request,
                 "~SN~FRScrapingBee original text fetch error: %s" % redact_proxy_error(e, api_key),
             )
-        return None
+        if blocked_response.status_code in KASARO_SKIP_STATUSES:
+            return None
+        return fetch_kasaro(url, source="original_text", feed=self.feed)
 
     def proxied_page_url(self, response, url):
         """The address the article was finally served from. ScrapingBee reports where the

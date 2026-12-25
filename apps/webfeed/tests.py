@@ -1,7 +1,9 @@
 import datetime
 import hashlib
+import ipaddress
 from unittest.mock import MagicMock, patch
 
+import httpx
 from django.contrib.auth.models import User
 from django.test import SimpleTestCase, TestCase, override_settings
 from django.test.client import Client, RequestFactory
@@ -13,6 +15,7 @@ from apps.webfeed.tasks import (
     choose_better_attempt,
     extract_image_url,
     extract_preview_stories,
+    fetch_page_html,
     filter_degenerate_variants,
     parse_variants_json,
     rank_variants_by_previews,
@@ -771,6 +774,23 @@ class Test_WebFeedProxySkips(TestCase):
         response.headers = {"Content-Type": "text/html; charset=utf-8"}
         response.text = body.decode("utf-8")
         return response
+
+    @override_settings(SCRAPINGBEE_API_KEY="primary", KASARO_API_KEY="backup")
+    @patch("utils.url_safety._resolve_hostname", return_value={ipaddress.ip_address("93.184.216.34")})
+    @patch("apps.statistics.rscrapingbee.RScrapingBee.host_over_budget", return_value=False)
+    @patch("apps.statistics.rscrapingbee.RScrapingBee.record_response")
+    @patch("httpx.HTTPTransport.handle_request")
+    def test_preview_and_scheduled_fetch_recover_the_same_html(self, transport, record, budget, dns):
+        html = "<html><div><h2>Éditions</h2></div></html>"
+        transport.side_effect = lambda request: httpx.Response(200, content=html.encode())
+        fetcher = self._fetcher()
+        fetcher.feed.is_private_branch = False
+        with patch("requests.request", return_value=self._response(403)), patch(
+            "requests.get", return_value=self._response(500)
+        ):
+            self.assertEqual(fetch_page_html(self.URL), html)
+            self.assertEqual(fetcher._fetch_html(), html)
+        self.assertIsNone(fetcher.config.last_direct_fetch)
 
     @override_settings(SCRAPINGBEE_API_KEY="test-key")
     @patch("utils.webfeed_fetcher.RScrapingBee.host_over_budget", return_value=False)

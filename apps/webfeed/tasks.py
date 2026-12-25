@@ -11,9 +11,11 @@ from django.conf import settings
 from django.contrib.auth.models import User
 from lxml import html as lxml_html
 
+from apps.rss_feeds.text_importer import is_blocked_response
 from apps.statistics.rscrapingbee import RScrapingBee
 from newsblur_web.celeryapp import app
 from utils import log as logging
+from utils.kasaro import KASARO_SKIP_STATUSES, fetch_kasaro, may_retry_with_kasaro
 from utils.llm_costs import LLMCostTracker
 from utils.url_safety import UnsafeUrlError, safe_requests_get, validate_public_url
 
@@ -138,16 +140,21 @@ def fetch_page_html(url):
     except UnsafeUrlError:
         return None
 
-    # Try direct fetch first
+    direct_status = None
     try:
         response = safe_requests_get(url, headers=headers, timeout=15, allow_redirects=True)
+        direct_status = response.status_code
         text = decode_response_text(response)
-        if response.status_code == 200 and text:
+        if direct_status == 200 and text and not is_blocked_response(response):
             return text
     except requests.RequestException:
         pass
 
-    # Fallback to ScrapingBee
+    return fetch_proxied_html(url, headers, "webfeed_preview", direct_status)
+
+
+def fetch_proxied_html(url, headers, source, direct_status, feed=None):
+    """Keep previews and scheduled web feeds on the same fallback path."""
     if getattr(settings, "SCRAPINGBEE_API_KEY", None):
         try:
             response = requests.get(
@@ -160,34 +167,19 @@ def fetch_page_html(url):
                 },
                 timeout=15,
             )
-            RScrapingBee.record_response("webfeed_preview", response, url=url)
+            RScrapingBee.record_response(source, response, url=url)
             text = decode_response_text(response)
-            if response.status_code == 200 and text:
+            if response.status_code == 200 and text and not is_blocked_response(response):
                 return text
+            if not may_retry_with_kasaro(response):
+                return None
         except requests.RequestException:
-            RScrapingBee.record("webfeed_preview", None, url=url)
+            RScrapingBee.record(source, None, url=url)
 
-    # Fallback to ScrapeNinja
-    if getattr(settings, "SCRAPENINJA_API_KEY", None):
-        try:
-            response = requests.post(
-                "https://scrapeninja.p.rapidapi.com/scrape",
-                headers={
-                    "X-RapidAPI-Key": settings.SCRAPENINJA_API_KEY,
-                    "X-RapidAPI-Host": "scrapeninja.p.rapidapi.com",
-                    "Content-Type": "application/json",
-                },
-                json={"url": url},
-                timeout=15,
-            )
-            if response.status_code == 200:
-                data = response.json()
-                if data.get("body"):
-                    return data["body"]
-        except requests.RequestException:
-            pass
-
-    return None
+    if direct_status in KASARO_SKIP_STATUSES:
+        return None
+    backup = fetch_kasaro(url, source=source, headers=headers, feed=feed)
+    return decode_response_text(backup) if backup is not None else None
 
 
 def extract_preview_stories(html_text, variant, url):

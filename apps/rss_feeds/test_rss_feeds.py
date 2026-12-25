@@ -1,4 +1,5 @@
 import datetime
+import ipaddress
 import socket
 import subprocess
 import sys
@@ -8233,6 +8234,82 @@ class Test_ScrapingBeeProxy(TestCase):
             self.assertTrue(all("page=2" in call.args[0] for call in direct.call_args_list))
             history.assert_not_called()
 
+    @override_settings(KASARO_API_KEY="test-key", SCRAPINGBEE_API_KEY="primary")
+    @patch("utils.url_safety._resolve_hostname", return_value={ipaddress.ip_address("93.184.216.34")})
+    @patch("httpx.HTTPTransport.handle_request")
+    def test_forbidden_feed_recovers_through_backup_after_primary_block(self, transport, dns):
+        from utils.feed_fetcher import FEED_OK, FetchFeed
+
+        self.feed.is_forbidden = True
+        self.feed.save()
+        transport.return_value = httpx.Response(
+            200,
+            content=b'<rss version="2.0"><channel><title>Recovered</title></channel></rss>',
+            headers={"ETag": '"fresh"'},
+        )
+        fetcher = FetchFeed(self.feed.pk, {})
+        with patch("utils.feed_fetcher.random.random", return_value=0.5), patch(
+            "utils.feed_fetcher.safe_requests_get", return_value=self._proxy_response(403)
+        ), patch("utils.feed_fetcher.RScrapingBee.record"), patch(
+            "requests.get",
+            return_value=self._proxy_response(
+                500, headers={"Spb-initial-status-code": "403", "Spb-etag": '"denied"'}
+            ),
+        ):
+            result, parsed = fetcher.fetch()
+
+        self.assertEqual(result, FEED_OK)
+        self.assertEqual(parsed.feed.title, "Recovered")
+        self.assertEqual(parsed.etag, '"fresh"')
+        request = transport.call_args.args[0]
+        self.assertEqual(request.headers["If-None-Match"], self.feed.etag)
+        self.assertNotIn("Proxy-Authorization", request.headers)
+
+    @override_settings(KASARO_API_KEY="test-key")
+    @patch("utils.url_safety._resolve_hostname", return_value={ipaddress.ip_address("93.184.216.34")})
+    @patch("httpx.HTTPTransport.handle_request")
+    def test_backup_not_modified_only_counts_for_conditional_requests(self, transport, dns):
+        from utils.feed_fetcher import FetchFeed
+
+        fetcher = FetchFeed(self.feed.pk, {})
+        transport.side_effect = lambda request: httpx.Response(304)
+        with patch(
+            "utils.feed_fetcher.safe_requests_get", return_value=self._proxy_response(403)
+        ), patch.object(fetcher, "fetch_scrapingbee", return_value=(500, None)):
+            self.assertEqual(fetcher.fetch_forbidden(), (304, None))
+            fetcher.options["force"] = True
+            self.assertNotEqual(fetcher.fetch_forbidden()[0], 304)
+            self.assertNotIn("If-Modified-Since", transport.call_args.args[0].headers)
+            self.assertNotIn("If-None-Match", transport.call_args.args[0].headers)
+
+    @override_settings(KASARO_API_KEY="test-key")
+    @patch("utils.url_safety._resolve_hostname")
+    @patch("httpx.HTTPTransport.handle_request")
+    def test_backup_rechecks_redirects_and_never_proxies_private_feeds(self, transport, dns):
+        from utils.feed_fetcher import FetchFeed
+
+        dns.side_effect = lambda host, port: {
+            ipaddress.ip_address("127.0.0.1" if host == "127.0.0.1" else "93.184.216.34")
+        }
+        fetcher = FetchFeed(self.feed.pk, {})
+        with patch.object(fetcher, "fetch_scrapingbee", return_value=(500, None)), patch(
+            "utils.feed_fetcher.safe_requests_get", return_value=self._proxy_response(403)
+        ):
+            for target in ("https://127.0.0.1/", "https://user:password@example.com/", "http://example.com/"):
+                with self.subTest(target=target):
+                    transport.reset_mock()
+                    transport.return_value = httpx.Response(302, headers={"Location": target})
+                    self.assertIsNone(fetcher.fetch_forbidden()[1])
+                    self.assertEqual(transport.call_count, 1)
+
+            transport.reset_mock()
+            fetcher.feed.feed_address = "https://example.com/feed?access_token=private"
+            fetcher.fetch_forbidden()
+            fetcher.feed.feed_address = self.feed.feed_address
+            fetcher.feed.branch_from_feed_id = 1234
+            fetcher.fetch_forbidden()
+            transport.assert_not_called()
+
     @patch("utils.feed_fetcher.random.random", return_value=0.5)
     @patch("utils.feed_fetcher.safe_requests_get", side_effect=requests.ConnectionError("blocked"))
     def test_fetch_forbidden_skips_paid_proxies_after_repeated_errors(self, mock_get, mock_random):
@@ -8245,13 +8322,13 @@ class Test_ScrapingBeeProxy(TestCase):
         fetcher = FetchFeed(self.feed.pk, {})
 
         with patch.object(fetcher, "fetch_scrapingbee") as mock_scrapingbee, patch.object(
-            fetcher, "fetch_scrapeninja"
-        ) as mock_scrapeninja:
+            fetcher, "fetch_kasaro"
+        ) as mock_kasaro:
             status, body = fetcher.fetch_forbidden()
 
         self.assertEqual((status, body), (None, None))
         mock_scrapingbee.assert_not_called()
-        mock_scrapeninja.assert_not_called()
+        mock_kasaro.assert_not_called()
 
     @patch("utils.feed_fetcher.random.random", return_value=0.5)
     @patch("utils.feed_fetcher.safe_requests_get", side_effect=requests.ConnectionError("blocked"))
@@ -8299,14 +8376,14 @@ class Test_ScrapingBeeProxy(TestCase):
         fetcher = FetchFeed(self.feed.pk, {})
 
         with patch.object(fetcher, "fetch_scrapingbee") as mock_scrapingbee, patch.object(
-            fetcher, "fetch_scrapeninja"
-        ) as mock_scrapeninja:
+            fetcher, "fetch_kasaro"
+        ) as mock_kasaro:
             status, body = fetcher.fetch_forbidden()
 
         self.assertEqual((status, body), (None, None))
         self.assertTrue(fetcher.skipped_for_credit_cap)
         mock_scrapingbee.assert_not_called()
-        mock_scrapeninja.assert_not_called()
+        mock_kasaro.assert_not_called()
         mock_capped.assert_called_once_with("feed", url=self.feed.feed_address)
 
     @patch("utils.feed_fetcher.validate_public_url")
@@ -8347,14 +8424,14 @@ class Test_ScrapingBeeProxy(TestCase):
         fetcher = FetchFeed(self.feed.pk, {})
 
         with patch.object(fetcher, "fetch_scrapingbee") as mock_scrapingbee, patch.object(
-            fetcher, "fetch_scrapeninja"
-        ) as mock_scrapeninja:
+            fetcher, "fetch_kasaro"
+        ) as mock_kasaro:
             status, body = fetcher.fetch_forbidden()
 
         self.assertEqual((status, body), (None, None))
         self.assertTrue(fetcher.skipped_for_dormant_subscriber)
         mock_scrapingbee.assert_not_called()
-        mock_scrapeninja.assert_not_called()
+        mock_kasaro.assert_not_called()
         mock_skip.assert_called_once_with("feed", "dormant", url=self.feed.feed_address)
 
     @patch("utils.feed_fetcher.validate_public_url")
@@ -8405,15 +8482,15 @@ class Test_ScrapingBeeProxy(TestCase):
         fetcher = FetchFeed(self.feed.pk, {})
 
         with patch.object(fetcher, "fetch_scrapingbee") as mock_scrapingbee, patch.object(
-            fetcher, "fetch_scrapeninja"
-        ) as mock_scrapeninja:
+            fetcher, "fetch_kasaro"
+        ) as mock_kasaro:
             status, body = fetcher.fetch_forbidden()
 
         self.assertEqual((status, body), (None, None))
         self.assertTrue(fetcher.skipped_for_user_budget)
         mock_users_over.assert_called_once_with([41, 42])
         mock_scrapingbee.assert_not_called()
-        mock_scrapeninja.assert_not_called()
+        mock_kasaro.assert_not_called()
         mock_skip.assert_called_once_with("feed", "user_budget", url=self.feed.feed_address)
 
     @patch("utils.feed_fetcher.validate_public_url")
@@ -9143,7 +9220,7 @@ class Test_Http2RetryOnUpgradeRequired(TestCase):
         )
 
 
-@override_settings(SCRAPINGBEE_API_KEY="test-scrapingbee-key")
+@override_settings(SCRAPINGBEE_API_KEY="test-scrapingbee-key", KASARO_API_KEY=None)
 class Test_TextImporterBlockedFallsBackToProxy(TestCase):
     """TMZ's CDN answers every article-page request from NewsBlur's servers with a 403
     (forum #13832). The feed itself is rescued by the paid proxy in the fetcher, but Text
@@ -9213,6 +9290,24 @@ class Test_TextImporterBlockedFallsBackToProxy(TestCase):
         from apps.rss_feeds.text_importer import TextImporter
 
         return TextImporter(story=self._story(), story_url=self.STORY_URL)
+
+    @override_settings(KASARO_API_KEY="backup")
+    @patch("utils.url_safety._resolve_hostname", return_value={ipaddress.ip_address("93.184.216.34")})
+    @patch("apps.statistics.rscrapingbee.RScrapingBee.record_response")
+    @patch("apps.statistics.rscrapingbee.RScrapingBee.host_over_budget", return_value=False)
+    @patch("httpx.HTTPTransport.handle_request")
+    def test_backup_replaces_a_challenge_and_preserves_article_address(self, transport, budget, record, dns):
+        transport.side_effect = [
+            httpx.Response(302, headers={"Location": "/real-article"}),
+            httpx.Response(200, content=self.ARTICLE_HTML),
+        ]
+        with patch(
+            "apps.rss_feeds.text_importer.safe_requests_get", return_value=self._response(403, b"")
+        ), patch("requests.get", return_value=self._response(200, self.CHALLENGE_HTML)):
+            result = self._importer().fetch_manually(skip_save=True, return_document=True)
+
+        self.assertIn("Chris Brown is slamming", result["content"])
+        self.assertEqual(result["url"], "https://www.tmz.com/real-article")
 
     @patch("apps.statistics.rscrapingbee.RScrapingBee.record_response")
     @patch("apps.statistics.rscrapingbee.RScrapingBee.host_over_budget", return_value=False)
