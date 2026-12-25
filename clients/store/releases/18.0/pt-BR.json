@@ -1,0 +1,11 @@
+{
+  "ios": {
+    "whats_new": "Com o novo leitor, você pode personalizar a lista de feeds, os títulos e os artigos separadamente. Experimente uma lista compacta para manchetes e uma grade espaçosa para fotos. Defina um estilo para todos os sites e ajuste cada feed como quiser.\n\nNo iPhone e no iPad, você pode virar as páginas em vez de rolar o texto. Se houver espaço, duas páginas aparecem lado a lado.\n\nSelecione um trecho para citá-lo ao compartilhar um artigo. Com o Premium, encontre os artigos com trechos destacados em “Artigos salvos”."
+  },
+  "macos": {
+    "whats_new": "Com o novo leitor, você pode personalizar a lista de feeds, os títulos e os artigos separadamente. Experimente uma lista compacta para manchetes e uma grade espaçosa para fotos. Defina um estilo para todos os sites e ajuste cada feed como quiser.\n\nNo Mac, o texto e as fotos se ajustam quando você reduz a largura da janela.\n\nSelecione um trecho para citá-lo ao compartilhar um artigo. Com o Premium, encontre os artigos com trechos destacados em “Artigos salvos”."
+  },
+  "android": {
+    "release_notes": "Com o novo leitor, você pode personalizar a lista de feeds, os títulos e os artigos separadamente. Experimente uma lista compacta para manchetes e uma grade espaçosa para fotos. Defina um estilo para todos os sites e ajuste cada feed como quiser. Selecione um trecho para citá-lo ao compartilhar um artigo. Com o Premium, encontre os artigos com trechos destacados em “Artigos salvos”."
+  }
+}
