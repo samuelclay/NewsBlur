@@ -40,6 +40,7 @@ from apps.timeless.models import (
     compute_timeless_story_hash,
     estimate_reading_minutes,
     extract_domain,
+    is_public_adoptable_feed,
     resolve_feed_for_domain,
     sanitize_image_url,
     sanitize_plain_text,
@@ -218,26 +219,15 @@ def upsert_timeless_candidate(
     # subscriber-only content and must never be reused for the public Timeless corpus.
     # apps/timeless/ingest.py: Resolve the feed first so any MStory lookup is constrained
     # by the indexed story_feed_id key and never scans the global stories collection.
-    def _is_public_reusable_feed(feed_obj):
-        return bool(
-            feed_obj
-            and feed_obj.branch_from_feed_id is None
-            and not feed_obj.is_private_branch
-            and not feed_obj.is_newsletter
-            and not feed_obj.is_webfeed
-            and not feed_obj.is_daily_briefing
-            and not feed_obj.is_timeless
-        )
-
     mstory = None
     feed = None
     if existing_mstory is not None:
         cand_feed = (
             Feed.objects.filter(pk=int(existing_mstory.story_feed_id))
-            .only("pk", "feed_title", "feed_address", "branch_from_feed_id")
+            .only("pk", "feed_title", "feed_address", "branch_from_feed_id", "num_subscribers")
             .first()
         )
-        if _is_public_reusable_feed(cand_feed):
+        if is_public_adoptable_feed(cand_feed):
             mstory = existing_mstory
             feed = cand_feed
 
@@ -245,7 +235,7 @@ def upsert_timeless_candidate(
         feed = resolve_feed_for_domain(domain, site_name=site_name, domain_cache=domain_cache)
         if not feed:
             return None, False
-        if _is_public_reusable_feed(feed):
+        if is_public_adoptable_feed(feed):
             mstory = (
                 MStory.objects(story_feed_id=feed.pk, story_permalink=canon_url)
                 .order_by("-story_date")
@@ -430,7 +420,7 @@ def sync_newsblur_evergreen(limit=500, min_saves=2, min_words=450):
     remaining = limit - (created_count + updated_count)
     if remaining > 0:
         top_feed_ids = list(
-            Feed.objects.filter(branch_from_feed__isnull=True, active=True)
+            Feed.objects.filter(branch_from_feed__isnull=True, active=True, num_subscribers__gt=1)
             .exclude(feed_address__startswith="daily-briefing:")
             .exclude(feed_address__startswith="timeless:")
             .exclude(feed_address__startswith="newsletter:")
@@ -1008,11 +998,13 @@ def hydrate_feed_metadata(
     # 1. Promote or match discovered RSS feed URL if feed is still synthetic timeless:<domain>
     if best_rss_url and feed.feed_address and feed.feed_address.startswith("timeless:"):
         existing_real = (
-            Feed.objects.filter(feed_address=best_rss_url, branch_from_feed__isnull=True)
+            Feed.objects.filter(
+                feed_address=best_rss_url, branch_from_feed__isnull=True, num_subscribers__gt=1
+            )
             .exclude(pk=feed.pk)
             .first()
         )
-        if existing_real:
+        if existing_real and is_public_adoptable_feed(existing_real):
             # Adopt real feed's title and icon if available
             if not best_site_name and not _feed_needs_title(existing_real, domain):
                 best_site_name = existing_real.feed_title

@@ -1491,6 +1491,7 @@ class Test_TimelessReviewGuards(TimelessTestBase):
             feed_title="Second Essay Blog",
             active=True,
             active_subscribers=50,
+            num_subscribers=50,
         )
         captured_pipelines = []
         captured_kwargs = []
@@ -1564,7 +1565,7 @@ class Test_TimelessReviewGuards(TimelessTestBase):
             self.assertEqual(r2_resp["next_scan_offset"], 11)
 
             r3_resp = json.loads(
-                client.get(
+                client.post(
                     reverse("timeless-stories"),
                     {
                         "sort": "top",
@@ -1579,6 +1580,24 @@ class Test_TimelessReviewGuards(TimelessTestBase):
             self.assertEqual(len(r3_resp["stories"]), 1)
             self.assertEqual(r3_resp["stories"][0]["story_hash"], stories[11].story_hash)
             self.assertEqual(r3_resp["next_scan_offset"], 12)
+
+            # Unread for_you/shuffle also preserves next_scan_offset when a scan budget stops
+            # early with partial results (fewer than target_count) while deeper essays remain.
+            with patch("apps.timeless.views.STATELESS_RANK_POOL", 6):
+                r_fy = json.loads(
+                    client.get(
+                        reverse("timeless-stories"),
+                        {
+                            "sort": "shuffle",
+                            "read_filter": "unread",
+                            "page": 1,
+                            "limit": 1,
+                            "scan_offset": 6,
+                        },
+                    ).content
+                )
+            self.assertTrue(r_fy["has_more"])
+            self.assertEqual(r_fy["next_scan_offset"], 12)
         r2.delete(read_key)
 
     def test_stateless_for_you_and_shuffle_cap_at_fixed_pool_without_repeats(self):
@@ -1769,3 +1788,65 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         feed_titles = [f["feed_title"] for f in resp.get("feeds", []) if f["id"] == synth_feed.pk]
         self.assertEqual(feed_titles, ["Legacy Site"])
         self.assertEqual(resp["stories"][0]["timeless"]["site_name"], "Legacy Site")
+
+    def test_resolve_feed_excludes_one_subscriber_private_feeds(self):
+        from apps.timeless.models import resolve_feed_for_domain
+
+        private_one_sub = Feed.objects.create(
+            feed_address="https://privateonly.example/rss?token=secret999",
+            feed_link="https://privateonly.example/",
+            feed_title="Private Tokenized Feed",
+            active=True,
+            num_subscribers=1,
+            active_subscribers=1,
+        )
+        resolved = resolve_feed_for_domain("privateonly.example", domain_cache={})
+        self.assertIsNotNone(resolved)
+        self.assertNotEqual(resolved.pk, private_one_sub.pk)
+        self.assertTrue(resolved.is_timeless)
+
+        doc, created = upsert_timeless_candidate(
+            url="https://privateonly.example/essays/public-essay",
+            title="Public Essay on Same Domain",
+            words=1200,
+        )
+        self.assertTrue(created)
+        self.assertNotEqual(doc.story_feed_id, private_one_sub.pk)
+        self.assertEqual(doc.story_feed_id, resolved.pk)
+
+    def test_synthetic_single_feed_loader_applies_search_query(self):
+        synth_feed = Feed.objects.create(
+            feed_address="timeless:synthsearch.example",
+            feed_link="https://synthsearch.example/",
+            feed_title="Synth Search Blog",
+            active=False,
+        )
+        for slug, title, body in (
+            ("compilers", "Writing a Fast Compiler", "<p>Register allocation and SSA passes.</p>"),
+            ("gardening", "Autumn Soil Preparation", "<p>Compost and raised beds.</p>"),
+        ):
+            s = MTimelessStory(
+                story_hash=f"{synth_feed.pk}:{slug[:6]}",
+                story_feed_id=synth_feed.pk,
+                story_guid=f"https://synthsearch.example/{slug}",
+                story_permalink=f"https://synthsearch.example/{slug}",
+                story_title=title,
+                site_domain="synthsearch.example",
+                site_name="Synth Search Blog",
+                saves_count=50,
+                is_active=True,
+            )
+            s.story_content = body
+            s.save()
+
+        client = Client()
+        client.force_login(self.user)
+        hit = json.loads(
+            client.get(reverse("load-single-feed", args=[synth_feed.pk]), {"query": "compiler"}).content
+        )
+        self.assertEqual([s["story_title"] for s in hit["stories"]], ["Writing a Fast Compiler"])
+
+        miss = json.loads(
+            client.get(reverse("load-single-feed", args=[synth_feed.pk]), {"query": "nomatchxyz"}).content
+        )
+        self.assertEqual(miss["stories"], [])

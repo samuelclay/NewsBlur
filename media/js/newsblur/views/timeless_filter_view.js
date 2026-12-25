@@ -165,7 +165,12 @@ NEWSBLUR.Views.TimelessFilterView = Backbone.View.extend({
             'Startups', 'Economics', 'Design', 'Writing', 'History', 'Philosophy',
             'Psychology', 'Cities', 'Learning', 'Deep Dive', 'Personal Essay', 'Craft'
         ];
-        var active_interest_count = boosted.length + muted.length + custom.length + active_tags.length;
+        var active_interest_keys = {};
+        _.each(boosted.concat(muted, custom, active_tags), function (l) {
+            var k = String(l || '').toLowerCase();
+            if (k) active_interest_keys[k] = true;
+        });
+        var active_interest_count = _.keys(active_interest_keys).length;
 
         var $search_form = $.make('form', { className: 'NB-timeless-search-form' }, [
             $.make('input', {
@@ -243,17 +248,17 @@ NEWSBLUR.Views.TimelessFilterView = Backbone.View.extend({
         // Build unified topic pills drawer (boosted/custom first, then muted, then starters)
         var all_pills = [];
         var seen_lower = {};
-        var push_pill = function (label, status) {
+        var push_pill = function (label, status, source_mode) {
             var key = String(label || '').toLowerCase();
             if (!key || seen_lower[key]) return;
             seen_lower[key] = true;
-            all_pills.push({ label: label, status: status });
+            all_pills.push({ label: label, status: status, mode: source_mode });
         };
-        _.each(custom, function (l) { push_pill(l, 'boost'); });
-        _.each(boosted, function (l) { push_pill(l, 'boost'); });
-        _.each(active_tags, function (l) { push_pill(l, 'filter'); });
-        _.each(muted, function (l) { push_pill(l, 'mute'); });
-        _.each(starters, function (l) { push_pill(l, 'neutral'); });
+        _.each(custom, function (l) { push_pill(l, 'boost', 'custom'); });
+        _.each(boosted, function (l) { push_pill(l, 'boost', 'boost'); });
+        _.each(active_tags, function (l) { push_pill(l, 'filter', 'boost'); });
+        _.each(muted, function (l) { push_pill(l, 'mute', 'mute'); });
+        _.each(starters, function (l) { push_pill(l, 'neutral', 'boost'); });
 
         var $pills_drawer = $.make('div', {
             className: 'NB-timeless-pills-drawer' + (this.pills_expanded || active_interest_count ? ' NB-open' : '')
@@ -274,7 +279,8 @@ NEWSBLUR.Views.TimelessFilterView = Backbone.View.extend({
                             type: 'button',
                             className: cls,
                             'data-label': pill.label,
-                            'data-status': pill.status
+                            'data-status': pill.status,
+                            'data-mode': pill.mode
                         }, [
                             $.make('span', { className: 'NB-timeless-pill-glyph' }).text(glyph),
                             $.make('span', {}).text(String(pill.label || ''))
@@ -367,8 +373,9 @@ NEWSBLUR.Views.TimelessFilterView = Backbone.View.extend({
         var $btn = $(e.currentTarget);
         var label = $btn.data('label');
         var status = $btn.data('status');
+        var pill_mode = $btn.data('mode');
         if (NEWSBLUR.Globals.is_archive) {
-            var mode = status === 'mute' ? 'mute' : 'boost';
+            var mode = pill_mode || (status === 'mute' ? 'mute' : 'boost');
             NEWSBLUR.assets.update_timeless_interests({ label: label, mode: mode, action: 'toggle' }, function (data) {
                 if (data && data.profile) {
                     NEWSBLUR.assets.timeless_meta = _.extend({}, NEWSBLUR.assets.timeless_meta, { profile: data.profile });

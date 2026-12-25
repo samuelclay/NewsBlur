@@ -2820,6 +2820,14 @@ static BOOL NBBoolPreferenceValue(id value) {
 
     NSString *folderName = [appDelegate.dictFoldersArray objectAtIndex:section];
 
+    if ([folderName isEqualToString:@"trending:timeless_reads"]) {
+        NSUserDefaults *prefs = [NSUserDefaults standardUserDefaults];
+        if ([prefs objectForKey:@"show_timeless_reads"] != nil &&
+            ![prefs boolForKey:@"show_timeless_reads"]) {
+            return 0;
+        }
+    }
+
     NSInteger count = [[appDelegate.dictFolders objectForKey:folderName] count];
     NSInteger limit = 5000;
     
@@ -4281,8 +4289,16 @@ heightForHeaderInSection:(NSInteger)section {
         feedId = [NSString stringWithFormat:@"%@",feedId];
     }
 
-    // Try feeds are always visible
-    if ([feedId isEqualToString:self.appDelegate.tryFeedFeedId] || [TimelessReadsStore isTimelessThemeFeedID:feedId]) {
+    // Try feeds are always visible; Timeless theme rows follow the Show Timeless Reads preference
+    if ([feedId isEqualToString:self.appDelegate.tryFeedFeedId]) {
+        return YES;
+    }
+    if ([TimelessReadsStore isTimelessThemeFeedID:feedId]) {
+        NSUserDefaults *prefs = [NSUserDefaults standardUserDefaults];
+        if ([prefs objectForKey:@"show_timeless_reads"] != nil &&
+            ![prefs boolForKey:@"show_timeless_reads"]) {
+            return NO;
+        }
         return YES;
     }
 

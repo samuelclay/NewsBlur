@@ -51,6 +51,7 @@ from apps.timeless.models import (
     MTimelessValueModel,
     filter_unread_story_hashes,
     sanitize_plain_text,
+    strip_html_text,
 )
 from apps.timeless.ranker import (
     FLOW_VERSION,
@@ -374,7 +375,7 @@ def load_timeless_stories_payload(request, default_sort=None):
 
     effective_exclude = set(exclude_hashes)
     filter_unread = bool(read_filter == "unread" and user.is_authenticated)
-    raw_scan_param = (request.GET.get("scan_offset") or "").strip()
+    raw_scan_param = (params.get("scan_offset") or "").strip()
     has_scan_cursor = bool(raw_scan_param)
     try:
         scan_offset = max(0, int(raw_scan_param or 0))
@@ -544,7 +545,7 @@ def load_timeless_stories_payload(request, default_sort=None):
         filter_unread
         and effective_sort in ("for_you", "shuffle")
         and not exhausted_corpus
-        and not selected_objs
+        and len(candidate_hashes) < target_count
     ):
         has_more = True
         next_scan_offset = scanned_raw_end
@@ -603,9 +604,30 @@ def load_timeless_stories(request):
 def load_timeless_single_feed_payload(request, feed, offset=0, limit=12):
     """Serve Timeless Reads essays when a user opens a non-RSS timeless:<domain> Feed directly."""
     user = get_user(request)
+    params = request.POST if request.method == "POST" else request.GET
+    query_text = (params.get("query") or "").strip()
     profile = MTimelessUserProfile.get_or_create(user.pk) if user.is_authenticated else None
     qs = MTimelessStory.objects(story_feed_id=feed.pk, is_active=True).order_by("-saves_count", "-story_date")
-    objs = list(qs[offset : offset + limit + 1])
+    if query_text:
+        needle = query_text.lower()
+        matched = []
+        for candidate in qs[:500]:
+            haystack_parts = [
+                candidate.story_title or "",
+                candidate.story_author_name or "",
+                candidate.hook or "",
+                candidate.site_name or "",
+                " ".join(candidate.subtopics or []),
+                " ".join(candidate.style_tags or []),
+                strip_html_text(candidate.story_content or ""),
+            ]
+            if needle in " ".join(haystack_parts).lower():
+                matched.append(candidate)
+                if len(matched) >= offset + limit + 1:
+                    break
+        objs = matched[offset : offset + limit + 1]
+    else:
+        objs = list(qs[offset : offset + limit + 1])
     has_more = len(objs) > limit
     objs = objs[:limit]
 

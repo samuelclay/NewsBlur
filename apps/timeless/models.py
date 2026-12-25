@@ -191,6 +191,31 @@ def filter_unread_story_hashes(user_id, story_hashes):
     return [h for h, is_read in zip(story_hashes, flags) if not is_read]
 
 
+def is_public_adoptable_feed(feed_obj, allow_timeless=False):
+    """Return True if a Feed is safe to reuse in public Timeless Reads.
+
+    Excludes private branches, newsletters, webfeeds, daily briefings, and single-subscriber
+    feeds (which NewsBlur treats as potentially private, e.g. tokenized RSS URLs).
+    """
+    if not feed_obj:
+        return False
+    if feed_obj.is_timeless:
+        return bool(allow_timeless)
+    if feed_obj.branch_from_feed_id is not None:
+        return False
+    if (
+        getattr(feed_obj, "is_private_branch", False)
+        or getattr(feed_obj, "is_newsletter", False)
+        or getattr(feed_obj, "is_webfeed", False)
+        or getattr(feed_obj, "is_daily_briefing", False)
+    ):
+        return False
+    addr = feed_obj.feed_address or ""
+    if addr.startswith(("newsletter:", "daily-briefing:", "timeless:")):
+        return False
+    return int(feed_obj.num_subscribers or 0) > 1
+
+
 def resolve_feed_for_domain(domain, site_name=None, feed_url=None, create_fallback=True, domain_cache=None):
     """Match an existing active NewsBlur Feed for `domain`, or get/create a non-polled timeless Feed.
 
@@ -209,8 +234,10 @@ def resolve_feed_for_domain(domain, site_name=None, feed_url=None, create_fallba
 
     # 1. Exact indexed feed_address match if discovered_feed_url was supplied
     if feed_url:
-        feed = Feed.objects.filter(feed_address=feed_url, branch_from_feed__isnull=True).first()
-        if feed:
+        feed = Feed.objects.filter(
+            feed_address=feed_url, branch_from_feed__isnull=True, num_subscribers__gt=1
+        ).first()
+        if feed and is_public_adoptable_feed(feed):
             if domain_cache is not None:
                 domain_cache[domain] = feed
             try:
@@ -223,7 +250,10 @@ def resolve_feed_for_domain(domain, site_name=None, feed_url=None, create_fallba
     # 2. Check per-sync in-memory cache and Redis cache to avoid repeated Postgres lookups
     if domain_cache is not None and domain in domain_cache:
         cached_feed = domain_cache[domain]
-        if cached_feed is not None or not create_fallback:
+        if cached_feed is None:
+            if not create_fallback:
+                return None
+        elif is_public_adoptable_feed(cached_feed, allow_timeless=create_fallback):
             return cached_feed
 
     r_stats = None
@@ -234,15 +264,15 @@ def resolve_feed_for_domain(domain, site_name=None, feed_url=None, create_fallba
         if cached_id:
             cached_pk = int(cached_id.decode("utf-8") if isinstance(cached_id, bytes) else cached_id)
             feed = Feed.objects.filter(pk=cached_pk, branch_from_feed__isnull=True).first()
-            if feed and (create_fallback or not feed.is_timeless):
+            if feed and is_public_adoptable_feed(feed, allow_timeless=create_fallback):
                 if domain_cache is not None:
                     domain_cache[domain] = feed
                 return feed
     except Exception:
         pass
 
-    # 3. Match existing real NewsBlur Feed using indexed feed_address prefix/exact lookups
-    #    (uses feeds_feed_address_*_like varchar_pattern_ops index, never an unindexed icontains scan).
+    # 3. Match existing public NewsBlur Feed (>1 subscriber) using indexed feed_address prefix/exact
+    #    lookups (uses feeds_feed_address_*_like varchar_pattern_ops index, never an unindexed scan).
     exact_roots = [
         f"https://{domain}",
         f"http://{domain}",
@@ -250,7 +280,7 @@ def resolve_feed_for_domain(domain, site_name=None, feed_url=None, create_fallba
         f"http://www.{domain}",
     ]
     candidates = (
-        Feed.objects.filter(branch_from_feed__isnull=True)
+        Feed.objects.filter(branch_from_feed__isnull=True, num_subscribers__gt=1)
         .filter(
             Q(feed_address__startswith=f"https://{domain}/")
             | Q(feed_address__startswith=f"http://{domain}/")
@@ -266,6 +296,8 @@ def resolve_feed_for_domain(domain, site_name=None, feed_url=None, create_fallba
     )
     allowed_hosts = {domain, f"feeds.{domain}", f"rss.{domain}"}
     for cand in candidates:
+        if not is_public_adoptable_feed(cand):
+            continue
         if extract_domain(cand.feed_address) in allowed_hosts or extract_domain(cand.feed_link) == domain:
             if domain_cache is not None:
                 domain_cache[domain] = cand
@@ -276,17 +308,21 @@ def resolve_feed_for_domain(domain, site_name=None, feed_url=None, create_fallba
                     pass
             return cand
 
-    # 4. Indexed exact feed_link lookup (feeds_feed_link_idx) for off-host feeds such as
+    # 4. Indexed exact feed_link lookup (feeds_feed_link_idx) for off-host public feeds such as
     #    FeedBurner or custom-domain Substack feeds whose feed_address is on another host.
     exact_link_roots = exact_roots + [f"{root}/" for root in exact_roots]
     link_candidates = (
-        Feed.objects.filter(branch_from_feed__isnull=True, feed_link__in=exact_link_roots)
+        Feed.objects.filter(
+            branch_from_feed__isnull=True, num_subscribers__gt=1, feed_link__in=exact_link_roots
+        )
         .exclude(feed_address__startswith="daily-briefing:")
         .exclude(feed_address__startswith="timeless:")
         .exclude(feed_address__startswith="newsletter:")
         .order_by("-active_subscribers", "-num_subscribers")[:10]
     )
     for cand in link_candidates:
+        if not is_public_adoptable_feed(cand):
+            continue
         if extract_domain(cand.feed_link) == domain:
             if domain_cache is not None:
                 domain_cache[domain] = cand

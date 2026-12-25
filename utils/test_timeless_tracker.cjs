@@ -161,3 +161,49 @@ test('timeless route slug whitelist rejects crafted XSS slugs and story_titles_v
         'story_titles_view.js must render explainer label via .text()'
     );
 });
+
+test('TimelessFilterView preserves custom mode when clicking a custom interest pill', () => {
+    const filterSrc = fs.readFileSync(
+        path.join(__dirname, '..', 'media/js/newsblur/views/timeless_filter_view.js'),
+        'utf8'
+    );
+    const posted = [];
+    const context = {
+        Date,
+        document: { hidden: false },
+        window: {},
+        navigator: {},
+        gettext: (s) => s,
+        $: (target) => ({
+            data(key) {
+                return target[key];
+            }
+        }),
+        _: { extend: Object.assign },
+        Backbone: { View: { extend: (obj) => obj } },
+        NEWSBLUR: {
+            Globals: { is_authenticated: true, is_archive: true },
+            assets: {
+                update_timeless_interests(payload) {
+                    posted.push(payload);
+                }
+            },
+            reader: {},
+            Views: {}
+        }
+    };
+    vm.runInNewContext(filterSrc, context);
+    const view = context.NEWSBLUR.Views.TimelessFilterView;
+    view.click_pill({
+        preventDefault() {},
+        currentTarget: { label: 'urbanism', status: 'boost', mode: 'custom' }
+    });
+    assert.equal(posted.length, 1);
+    assert.equal(posted[0].label, 'urbanism');
+    assert.equal(posted[0].mode, 'custom');
+    assert.equal(posted[0].action, 'toggle');
+    assert.ok(
+        filterSrc.includes("_.each(custom, function (l) { push_pill(l, 'boost', 'custom'); });"),
+        'render() must tag custom interests with mode custom'
+    );
+});
