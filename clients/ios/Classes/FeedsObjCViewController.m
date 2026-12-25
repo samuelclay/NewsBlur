@@ -3154,7 +3154,8 @@ static BOOL NBBoolPreferenceValue(id value) {
         appDelegate.storiesCollection.savedSearchQuery = searchQuery;
     }
     
-    if (!appDelegate.detailViewController.isPhoneOrCompact) {
+    if (!appDelegate.detailViewController.isPhoneOrCompact &&
+        !appDelegate.detailViewController.isDuoFullscreenReader) {
         [appDelegate.feedDetailViewController viewWillAppear:NO];
         [appDelegate.feedDetailViewController viewDidAppear:NO];
     }
@@ -3788,7 +3789,8 @@ heightForHeaderInSection:(NSInteger)section {
     }
 
     if (![folder isEqualToString:@"discover_sites"]) {
-        if (!appDelegate.detailViewController.isPhoneOrCompact) {
+        if (!appDelegate.detailViewController.isPhoneOrCompact &&
+            !appDelegate.detailViewController.isDuoFullscreenReader) {
             [appDelegate.feedDetailViewController viewWillAppear:NO];
             [appDelegate.feedDetailViewController viewDidAppear:NO];
         }

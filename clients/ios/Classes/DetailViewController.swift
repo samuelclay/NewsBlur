@@ -122,6 +122,10 @@ class DetailViewController: BaseViewController {
         appDelegate.trainerViewController?.resetForAccountChange()
         duoFullscreenRequested = false
         hasPendingDuoFullscreenRestoration = false
+        duoFullscreenPresentationBeforeBackground = nil
+        compactCollapsePushedStoryStack = false
+        openedStoryWhileCompact = false
+        clearDuoFullscreenExpansionGuard()
         appDelegate.splitViewController?.updateDuoEmptyReaderProtection(for: self)
         duoPreviousSplitBehavior = nil
         if let previous = duoPreviousPresentsWithGesture {
@@ -364,9 +368,16 @@ class DetailViewController: BaseViewController {
 
     /// Whether the reader uses a single navigation stack, including a closed regular-width-capable phone.
     @objc var isPhoneOrCompact: Bool {
-        // DetailViewController.swift preserves conventional landscape-phone navigation while Duo's native side bar identifies an in-progress fold handoff.
+        // DetailViewController.swift preserves conventional landscape-phone navigation while ignoring
+        // stale detached-child landscape traits once the split host or scene is regular-height/vertical-bar.
+        let splitOrSceneTraits = splitViewController?.traitCollection
+            ?? viewIfLoaded?.window?.windowScene?.traitCollection
+        let hasRegularOrVerticalBarHost = splitOrSceneTraits.map {
+            $0.verticalSizeClass == .regular || Utilities.usesSystemVerticalBar($0)
+        } ?? false
         if isPhone, traitCollection.verticalSizeClass == .compact,
-           !Utilities.usesSystemVerticalBar(traitCollection) {
+           !Utilities.usesSystemVerticalBar(traitCollection),
+           !hasRegularOrVerticalBarHost {
             return true
         }
         // DetailViewController.swift trusts split callbacks while UIKit is still updating the child traits.
@@ -634,7 +645,25 @@ class DetailViewController: BaseViewController {
         #endif
     }
 
+    /// Forwards current Duo physical fold crease and book posture into `DuoPagedReaderViewController.swift`.
+    @objc func syncFoldStateToDuoPagedReader() {
+        guard let pagedVC = storyPagesViewController?.duoPagedReaderViewController else { return }
+        let localCrease: CGRect?
+        if let crease = foldObserver.state.creaseFrame, pagedVC.isViewLoaded, pagedVC.view.window != nil {
+            localCrease = pagedVC.view.convert(crease, from: view)
+        } else {
+            localCrease = foldObserver.state.creaseFrame
+        }
+        pagedVC.updateFoldState(
+            creaseFrame: localCrease,
+            isBookFolded: foldObserver.state.isBookPosture
+        )
+    }
+
     private func applyDuoFoldDividerLayout(animated: Bool) {
+        syncFoldStateToDuoPagedReader()
+        storyPagesViewController?.updateDuoPagedReaderMode()
+        updateDuoFullBleedChrome()
         guard isViewLoaded, isExpandedDuoLayout, !isDiscoverSitesVisible,
               !storyTitlesInGridView, !storyTitlesInDashboard,
               !isDraggingVerticalDivider, !isDraggingHorizontalDivider,
@@ -817,6 +846,86 @@ class DetailViewController: BaseViewController {
     private var duoPreviousPresentsWithGesture: Bool?
     private var duoPreviousDisplayModeButtonVisibility: UISplitViewController.DisplayModeButtonVisibility?
     private var hasPendingDuoFullscreenRestoration = false
+    private var isPreservingDuoFullscreenAcrossExpansion = false
+    private var duoFullscreenExpansionGuardToken: UInt = 0
+
+    private func clearDuoFullscreenExpansionGuard() {
+        isPreservingDuoFullscreenAcrossExpansion = false
+        duoFullscreenExpansionGuardToken &+= 1
+    }
+
+    private func beginDuoFullscreenExpansionGuard() {
+        isPreservingDuoFullscreenAcrossExpansion = true
+        duoFullscreenExpansionGuardToken &+= 1
+        let token = duoFullscreenExpansionGuardToken
+        if let split = appDelegate?.splitViewController,
+           let coordinator = split.transitionCoordinator,
+           !coordinator.isInteractive {
+            coordinator.animate(alongsideTransition: nil) { [weak self, weak split] _ in
+                guard let self, let split, self.duoFullscreenExpansionGuardToken == token else { return }
+                self.finishDuoFullscreenExpansionIfNeeded(in: split)
+            }
+        }
+        // DetailViewController.swift holds the guard across UIKit's full fold-open animation
+        // rather than disarming on the first run-loop tick before late overlay callbacks arrive.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) { [weak self] in
+            guard let self, self.duoFullscreenExpansionGuardToken == token else { return }
+            if let split = self.appDelegate?.splitViewController {
+                if let coordinator = split.transitionCoordinator {
+                    if coordinator.isInteractive {
+                        self.clearDuoFullscreenExpansionGuard()
+                        return
+                    }
+                    coordinator.animate(alongsideTransition: nil) { [weak self, weak split] _ in
+                        guard let self, let split, self.duoFullscreenExpansionGuardToken == token else { return }
+                        self.finishDuoFullscreenExpansionIfNeeded(in: split)
+                        self.clearDuoFullscreenExpansionGuard()
+                    }
+                    return
+                }
+                self.finishDuoFullscreenExpansionIfNeeded(in: split)
+            }
+            self.clearDuoFullscreenExpansionGuard()
+        }
+    }
+
+    /// Reconciles Duo full-screen `.secondaryOnly` presentation when UIKit finishes expanding or animating a fold-open transition.
+    func finishDuoFullscreenExpansionIfNeeded(in split: UISplitViewController) {
+        guard isPreservingDuoFullscreenAcrossExpansion else { return }
+        guard appDelegate?.detailViewController === self,
+              isDuoFullscreenReader,
+              !isCompact,
+              fullscreenSidebarPresentationState == .fullscreen,
+              hasVisibleStoryForSidebarLayout else {
+            clearDuoFullscreenExpansionGuard()
+            return
+        }
+        reassertDuoFullscreenPrimaryHidden(in: split)
+    }
+
+    private func reassertDuoFullscreenPrimaryHidden(in split: UISplitViewController) {
+        guard appDelegate?.detailViewController === self,
+              isDuoFullscreenReader,
+              !isCompact,
+              fullscreenSidebarPresentationState == .fullscreen,
+              hasVisibleStoryForSidebarLayout else { return }
+        if split.displayMode != .secondaryOnly {
+            updateDuoFullscreenSplitBehavior()
+            UIView.performWithoutAnimation {
+                split.hide(.primary)
+            }
+        }
+        if !split.isCollapsed && split.displayMode == .secondaryOnly {
+            // DetailViewController.swift prepares Story Titles on the hidden primary stack once
+            // expanded full-screen settles on .secondaryOnly, even when UIKit emitted
+            // willChangeTo(.secondaryOnly) before displayModeForExpandingToProposedDisplayMode:.
+            prepareDuoTitlesAfterSidebarDismissal()
+        }
+        storyPagesViewController?.updateDuoPagedReaderMode()
+        storyPagesViewController?.duoPagedReaderViewController?.reassertActiveSpreadLayout()
+        updateDuoFullBleedChrome()
+        (split as? SplitViewController)?.updateDuoFullBleedChrome()
+    }
 
     private var supportsDuoFullscreenLayout: Bool {
         isPhone && !isPhoneOrCompact && appDelegate.splitViewController?.style == .doubleColumn && !isDiscoverSitesVisible
@@ -827,6 +936,24 @@ class DetailViewController: BaseViewController {
     }
 
     @objc var isDuoFullscreenReader: Bool { duoFullscreenRequested && canToggleDuoFullscreenReader }
+
+    /// True when Story Titles are visibly split beside/above/below the story pane in the same
+    /// screen (so split 1-up paged mode keeps Story Titles and the system status bar untouched).
+    @objc var areStoryTitlesVisibleBesideStory: Bool {
+        guard !isPhoneOrCompact,
+              !isDuoFullscreenReader,
+              !isTemporaryFullScreen,
+              !storyTitlesInGridView,
+              !storyTitlesInDashboard,
+              !isDiscoverSitesVisible else {
+            return false
+        }
+        if storyTitlesOnLeft {
+            guard let left = leftContainerView else { return false }
+            return !left.isHidden && left.alpha > 0.01
+        }
+        return layout == .top || layout == .bottom
+    }
     @objc var isBrowsingDuoSources: Bool {
         supportsDuoFullscreenLayout && !isDuoFullscreenReader && storyTitlesOnLeft &&
             !hasVisibleStoryForSidebarLayout
@@ -848,14 +975,34 @@ class DetailViewController: BaseViewController {
         guard isPhone, appDelegate.splitViewController?.style == .doubleColumn,
               let username, !username.isEmpty,
               UserDefaults.standard.bool(forKey: Key.duoFullscreenReader(forAccount: username)) else { return false }
-        // DetailViewController.swift restores only the account's layout preference; cold launch starts at Feeds without an article.
-        duoPreviousSplitBehavior = appDelegate.splitViewController?.preferredSplitBehavior
-        duoPreviousPresentsWithGesture = appDelegate.splitViewController?.presentsWithGesture
-        duoPreviousDisplayModeButtonVisibility = appDelegate.splitViewController?.displayModeButtonVisibility
+        // DetailViewController.swift restores only the account's layout preference without overwriting
+        // saved split defaults or clobbering an already-open story or selected Story Titles list.
+        if !duoFullscreenRequested {
+            duoPreviousSplitBehavior = appDelegate.splitViewController?.preferredSplitBehavior
+            duoPreviousPresentsWithGesture = appDelegate.splitViewController?.presentsWithGesture
+            duoPreviousDisplayModeButtonVisibility = appDelegate.splitViewController?.displayModeButtonVisibility
+        }
         duoFullscreenRequested = true
-        fullscreenSidebarPresentationState = .feeds
-        hasPendingDuoFullscreenRestoration = true
-        completeDuoFullscreenRestorationIfNeeded()
+        let hasActiveStory = hasVisibleStoryForSidebarLayout
+        let hasExplicitDestination = hasActiveStory || isFeedShown || hasSelectedDuoSidebarSource ||
+            appDelegate.pendingNotificationStory != nil ||
+            appDelegate.pendingDailyBriefingStoryHash != nil ||
+            appDelegate.inFindingStoryMode ||
+            appDelegate.tryFeedFeedId != nil
+        if !hasExplicitDestination {
+            fullscreenSidebarPresentationState = .feeds
+            hasPendingDuoFullscreenRestoration = true
+            completeDuoFullscreenRestorationIfNeeded()
+        } else if hasActiveStory {
+            fullscreenSidebarPresentationState = .fullscreen
+            hasPendingDuoFullscreenRestoration = false
+        } else if hasSelectedDuoSidebarSource &&
+                    (isFeedShown || appDelegate.feedsNavigationController?.topViewController === feedDetailViewController) {
+            fullscreenSidebarPresentationState = .storyTitles
+            hasPendingDuoFullscreenRestoration = false
+        } else {
+            hasPendingDuoFullscreenRestoration = false
+        }
         return isDuoFullscreenReader
     }
 
@@ -863,7 +1010,7 @@ class DetailViewController: BaseViewController {
         guard hasPendingDuoFullscreenRestoration, isDuoFullscreenReader,
               viewIfLoaded?.window != nil else { return }
         hasPendingDuoFullscreenRestoration = false
-        guard !hasVisibleStoryForSidebarLayout, !isFeedShown,
+        guard !hasVisibleStoryForSidebarLayout, !isFeedShown, !hasSelectedDuoSidebarSource,
               appDelegate.pendingNotificationStory == nil, appDelegate.pendingDailyBriefingStoryHash == nil,
               !appDelegate.inFindingStoryMode, appDelegate.tryFeedFeedId == nil else { return }
         // DetailViewController.swift reveals restored Feeds once attached, after UIKit's initial secondary-only callback, without overriding an explicit destination.
@@ -891,7 +1038,7 @@ class DetailViewController: BaseViewController {
         appDelegate.storiesCollection?.activeFeed != nil || appDelegate.storiesCollection?.activeFolder != nil
     }
 
-    private func mountDuoFullscreenTitles() {
+    private func mountDuoFullscreenTitles(animated: Bool = false) {
         // DetailViewController.swift keeps the native overlay rooted at Feeds until there is a source for its story list.
         guard isDuoFullscreenReader, hasSelectedDuoSidebarSource, let titles = feedDetailViewController,
               let feeds = appDelegate.feedsViewController,
@@ -899,14 +1046,63 @@ class DetailViewController: BaseViewController {
         if titles.parent !== navigation {
             remove(viewController: titles)
         }
-        if navigation.topViewController !== titles {
-            navigation.setViewControllers([feeds, titles], animated: false)
-        }
-        navigation.setNavigationBarHidden(false, animated: false)
+        // DetailViewController.swift configures the incoming feed title and bar buttons BEFORE pushing
+        // so UIKit animates the final navigation bar state cleanly during the slide transition.
         titles.navigationItem.titleView = appDelegate.makeFeedTitle(appDelegate.storiesCollection.activeFeed)
-        // DetailViewController.swift reclaims Feeds after a compact handoff even when UIKit does not send another display-mode callback.
         if let split = appDelegate.splitViewController {
             titles.updateSidebarButton(for: split.displayMode)
+        }
+        var didAnimatePush = false
+        if navigation.topViewController !== titles {
+            // Animate the push when visibly moving from Feeds to Story Titles inside Duo's primary overlay.
+            let shouldAnimatePush = animated &&
+                UIView.areAnimationsEnabled &&
+                navigation.viewIfLoaded?.window != nil &&
+                navigation.topViewController === feeds
+            if shouldAnimatePush {
+                didAnimatePush = true
+                navigation.pushViewController(titles, animated: true)
+            } else {
+                navigation.setViewControllers([feeds, titles], animated: false)
+            }
+        }
+        if navigation.isNavigationBarHidden {
+            navigation.setNavigationBarHidden(false, animated: didAnimatePush)
+        }
+        if let compactNav = navigation as? CompactPhoneNavigationController {
+            compactNav.updateFullscreenTitleRendering()
+        }
+        if let coordinator = navigation.transitionCoordinator {
+            coordinator.animate(alongsideTransition: nil) { [weak titles, weak navigation] context in
+                guard let titles, let navigation, !context.isCancelled,
+                      navigation.topViewController === titles else { return }
+                titles.ensureStoryTitlesPresentedIfVisible(allowDuringTransitionCompletion: true)
+            }
+            // DetailViewController.swift also ensures Story Titles rows present if UIKit completes
+            // a primary overlay push without firing viewDidAppear or transition completion.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { [weak titles, weak navigation] in
+                guard let titles, let navigation,
+                      navigation.topViewController === titles,
+                      navigation.transitionCoordinator == nil else { return }
+                titles.ensureStoryTitlesPresentedIfVisible()
+            }
+        } else if navigation.viewIfLoaded?.window != nil, navigation.topViewController === titles {
+            titles.ensureStoryTitlesPresentedIfVisible()
+        }
+    }
+
+    @objc func syncDuoFullscreenSidebarTopController() {
+        // DetailViewController.swift keeps sidebar presentation state accurate after interactive pop gestures
+        // without waiting for a fold/close-open cycle to resync the split view controller.
+        guard isDuoFullscreenReader, !isUpdatingDuoFullscreenSidebar,
+              !isPreservingDuoFullscreenAcrossExpansion,
+              let split = appDelegate.splitViewController,
+              !split.isCollapsed, !split.isFeedsListHidden,
+              let navigation = appDelegate.feedsNavigationController else { return }
+        if navigation.topViewController === appDelegate.feedsViewController {
+            fullscreenSidebarPresentationState = .feeds
+        } else if navigation.topViewController === feedDetailViewController, hasSelectedDuoSidebarSource {
+            fullscreenSidebarPresentationState = .storyTitles
         }
     }
 
@@ -922,34 +1118,42 @@ class DetailViewController: BaseViewController {
             presentation = requestedPresentation
         }
         hasPendingDuoFullscreenRestoration = false
+        duoFullscreenPresentationBeforeBackground = nil
+        clearDuoFullscreenExpansionGuard()
         isUpdatingDuoFullscreenSidebar = true
         defer { isUpdatingDuoFullscreenSidebar = false }
         if presentation != .fullscreen {
             appDelegate.trainerViewController?.captureRetainedStoryContext()
         }
+        let primaryAlreadyVisible = !split.isFeedsListHidden &&
+            appDelegate.feedsNavigationController?.viewIfLoaded?.window != nil
         fullscreenSidebarPresentationState = presentation
         restoreReaderBesideStoryTitles()
+        setStoryTitlesCollapsed(true, animated: false)
+        updateDuoFullscreenSplitBehavior()
         if presentation == .storyTitles {
-            mountDuoFullscreenTitles()
+            mountDuoFullscreenTitles(animated: animated && primaryAlreadyVisible)
         } else if presentation == .feeds {
             appDelegate.feedsNavigationController.popToRootViewController(animated: animated)
         }
-        setStoryTitlesCollapsed(true, animated: false)
-        updateDuoFullscreenSplitBehavior()
         let change = {
             if presentation == .fullscreen {
                 split.hide(.primary)
+            } else if !primaryAlreadyVisible {
+                split.show(.primary)
             }
-            else { split.show(.primary) }
         }
         if animated { change() } else { UIView.performWithoutAnimation(change) }
-        feedDetailViewController?.updateSidebarButton(for: split.displayMode)
+        if presentation != .storyTitles {
+            feedDetailViewController?.updateSidebarButton(for: split.displayMode)
+        }
         storyPagesViewController?.updateStoryTitleNavigationButtons()
         storyPagesViewController?.viewIfLoaded?.setNeedsLayout()
         navigationController?.view.setNeedsLayout()
     }
 
     private func toggleDuoFullscreenReader() {
+        clearDuoFullscreenExpansionGuard()
         finishDuoSourceEntrance()
         // DetailViewController.swift animates the existing reader host rather than replacing its loaded document during the column change.
         view.layoutIfNeeded()
@@ -962,6 +1166,7 @@ class DetailViewController: BaseViewController {
 
     private func applyDuoFullscreenReaderToggle() {
         hasPendingDuoFullscreenRestoration = false
+        duoFullscreenPresentationBeforeBackground = nil
         expandedFeedsReveal = nil
         if !duoFullscreenRequested {
             duoPreviousSplitBehavior = appDelegate.splitViewController?.preferredSplitBehavior
@@ -976,6 +1181,8 @@ class DetailViewController: BaseViewController {
             fullscreenSidebarPresentationState = .fullscreen
             mountDuoFullscreenTitles()
             applyDuoFullscreenSidebar(.fullscreen, animated: true)
+            syncFoldStateToDuoPagedReader()
+            storyPagesViewController?.updateDuoPagedReaderMode()
         } else {
             if let split = appDelegate.splitViewController {
                 split.preferredDisplayMode = .secondaryOnly
@@ -1003,6 +1210,7 @@ class DetailViewController: BaseViewController {
             appDelegate.splitViewController?.updateDuoEmptyReaderProtection(for: self)
             feedDetailViewController?.updateSidebarButton(for: appDelegate.splitViewController.displayMode)
             storyPagesViewController?.updateStoryTitleNavigationButtons()
+            storyPagesViewController?.updateDuoPagedReaderMode()
             storyPagesViewController?.viewIfLoaded?.setNeedsLayout()
             navigationController?.view.setNeedsLayout()
         }
@@ -1040,7 +1248,10 @@ class DetailViewController: BaseViewController {
     private var preFullScreenSplitBehavior: UISplitViewController.SplitBehavior?
 
     @objc var hasVisibleStoryForSidebarLayout: Bool {
-        appDelegate.activeStory != nil || currentStoryController?.activeStory != nil
+        appDelegate.activeStory != nil ||
+            currentStoryController?.activeStory != nil ||
+            (storyPagesViewController?.isDuoPagedReaderActive == true &&
+             storyPagesViewController?.duoPagedReaderViewController?.activeStoryController?.activeStory != nil)
     }
 
     private var shouldShowStoryInCompactNavigation: Bool {
@@ -1056,25 +1267,52 @@ class DetailViewController: BaseViewController {
         let showFeed: Bool
         let showStory: Bool
         let page: StoryDetailViewController?
+        let fromDuoPagedReader: Bool
         let storyHash: String?
         let story: [AnyHashable: Any]?
     }
     private var compactCollapseGeneration: UInt = 0
     private var pendingCompactCollapseRestoration: CompactCollapseRestoration?
+    private var preCollapseDuoFullscreenPresentation: FullscreenSidebarPresentation?
+    private var compactCollapsePushedStoryStack = false
+    private var openedStoryWhileCompact = false
+    private var duoFullscreenPresentationBeforeBackground: FullscreenSidebarPresentation?
 
     func beginCompactNavigationRestoration(showFeed: Bool, showStory: Bool) -> UInt {
         cancelCompactNavigationRestoration()
+        compactCollapsePushedStoryStack = false
+        openedStoryWhileCompact = false
         guard let collection = appDelegate.storiesCollection else { return compactCollapseGeneration }
-        let page = currentStoryController
+        if !isCompact {
+            preCollapseDuoFullscreenPresentation = isDuoFullscreenReader ? fullscreenSidebarPresentationState : nil
+        }
+        let pagedActive = storyPagesViewController?.isDuoPagedReaderActive == true
+            ? storyPagesViewController?.duoPagedReaderViewController?.activeStoryController
+            : nil
+        let page = pagedActive ?? currentStoryController
         let story = appDelegate.activeStory ?? (page?.activeStory as? [AnyHashable: Any])
         pendingCompactCollapseRestoration = CompactCollapseRestoration(
             generation: compactCollapseGeneration, collection: collection,
             feedID: collection.activeFeed?["id"].map { String(describing: $0) },
             folder: collection.activeFolder, fetchID: feedDetailViewController?.fetchRequestId ?? 0,
             showFeed: showFeed, showStory: showStory, page: page,
+            fromDuoPagedReader: pagedActive != nil,
             storyHash: story?["story_hash"] as? String, story: story
         )
         return compactCollapseGeneration
+    }
+
+    /// Captures the active Duo fullscreen sidebar state before scene deactivation or background snapshotting.
+    @objc func captureDuoStateBeforeDeactivation() {
+        guard isViewLoaded else { return }
+        if isDuoFullscreenReader && !isCompact {
+            // DetailViewController.swift retains the initial pre-deactivation presentation so background snapshot transitions cannot overwrite it.
+            if duoFullscreenPresentationBeforeBackground == nil {
+                duoFullscreenPresentationBeforeBackground = fullscreenSidebarPresentationState
+            }
+        } else if !isCompact {
+            duoFullscreenPresentationBeforeBackground = nil
+        }
     }
 
     @objc func cancelCompactNavigationRestoration() {
@@ -1090,16 +1328,33 @@ class DetailViewController: BaseViewController {
               restoration.fetchID == (feedDetailViewController?.fetchRequestId ?? 0),
               !isDiscoverSitesVisible else { return false }
         guard restoration.showStory else { return true }
-        guard let page = restoration.page, currentStoryController === page,
-              let hash = restoration.storyHash, page.activeStoryId == hash else { return false }
-        // DetailViewController.swift tolerates only the transient nil selection cleared by compact titles appearance.
+        guard let hash = restoration.storyHash else { return false }
         let activeHash = appDelegate.activeStory?["story_hash"] as? String
-        return activeHash == nil || activeHash == hash
+        if let page = restoration.page,
+           (currentStoryController === page ||
+            storyPagesViewController?.duoPagedReaderViewController?.activeStoryController === page),
+           page.activeStoryId == hash {
+            // DetailViewController.swift tolerates only the transient nil selection cleared by compact titles appearance.
+            return activeHash == nil || activeHash == hash
+        }
+        // DetailViewController.swift preserves the migrated scrolling currentPage after Duo 2-up
+        // deactivates during split collapse without exempting a replaced non-Duo scrolling page.
+        if restoration.fromDuoPagedReader, currentStoryController?.activeStoryId == hash {
+            return activeHash == nil || activeHash == hash
+        }
+        // DetailViewController.swift preserves Duo 2-up story restoration even after compact collapse hid the paged controller.
+        if let pagedHash = storyPagesViewController?.duoPagedReaderViewController?.activeStoryHash,
+           pagedHash == hash {
+            return activeHash == nil || activeHash == hash
+        }
+        return false
     }
 
     @objc func preservesArticleDuringSplitCollapse(_ article: StoryDetailViewController) -> Bool {
         guard let restoration = pendingCompactCollapseRestoration,
-              restoration.showStory, restoration.page === article else { return false }
+              restoration.showStory,
+              (restoration.page === article ||
+               (restoration.fromDuoPagedReader && currentStoryController === article)) else { return false }
         return isCurrentCompactCollapse(restoration)
     }
 
@@ -1123,6 +1378,7 @@ class DetailViewController: BaseViewController {
     
     /// Moves the feed detail and story pages (as appropriate) onto the feeds navigation stack. Called when collapsing to a compact size class.
     func collapseToSingleColumn() {
+        clearDuoFullscreenExpansionGuard()
         expandedFeedsReveal = nil
         let discoveryWasVisible = isDiscoverSitesVisible
         unmountDiscoveryPane()
@@ -1180,6 +1436,9 @@ class DetailViewController: BaseViewController {
         }
 
         if showStory, let storyPagesViewController {
+            if nav.topViewController === storyPagesViewController {
+                compactCollapsePushedStoryStack = true
+            }
             refreshRestoredStoryPageWhenLaidOut(storyPagesViewController)
         }
     }
@@ -1216,6 +1475,20 @@ class DetailViewController: BaseViewController {
     
     /// Moves the feed detail and story pages (as appropriate) to the detail view. Called when expanding to a regular size class.
     func expandToTwoColumns() {
+        clearDuoFullscreenExpansionGuard()
+        let pendingRestoration = pendingCompactCollapseRestoration
+        let hadPendingStoryRestoration = (pendingRestoration?.showStory == true)
+        let hadCurrentPendingStoryRestoration = pendingRestoration.map {
+            $0.showStory && isCurrentCompactCollapse($0)
+        } ?? false
+        let top = appDelegate.feedsNavigationController?.topViewController
+        let pushedCompactStoryStack = compactCollapsePushedStoryStack
+        compactCollapsePushedStoryStack = false
+        let openedCompactStory = openedStoryWhileCompact
+        openedStoryWhileCompact = false
+        let savedDuoPresentation = preCollapseDuoFullscreenPresentation ?? duoFullscreenPresentationBeforeBackground
+        preCollapseDuoFullscreenPresentation = nil
+        duoFullscreenPresentationBeforeBackground = nil
         cancelCompactNavigationRestoration()
         if let controller = retainedDiscoveryController,
            discoveryPaneNavigationController == nil,
@@ -1227,11 +1500,62 @@ class DetailViewController: BaseViewController {
         isCompact = false
         let discoveryWasVisible = isDiscoverSitesVisible
         if isDuoFullscreenReader {
-            let top = appDelegate.feedsNavigationController.topViewController
-            fullscreenSidebarPresentationState = top === appDelegate.feedsViewController ? .feeds :
-                (top === feedDetailViewController ? .storyTitles : .fullscreen)
+            if appDelegate.activeStory == nil && top !== feedDetailViewController {
+                if hadCurrentPendingStoryRestoration {
+                    // DetailViewController.swift restores the pre-collapse story when compact titles cleared activeStory during collapse.
+                    appDelegate.activeStory = pendingRestoration?.story
+                } else if savedDuoPresentation == .fullscreen &&
+                            (hadPendingStoryRestoration || !pushedCompactStoryStack || top === storyPagesViewController),
+                          let paged = storyPagesViewController?.duoPagedReaderViewController,
+                          paged.activeStoryLocation >= 0,
+                          let pagedStory = paged.activeStoryController?.activeStory as? [AnyHashable: Any] {
+                    appDelegate.activeStory = pagedStory
+                }
+            }
+            if savedDuoPresentation == .fullscreen &&
+                hasVisibleStoryForSidebarLayout &&
+                top !== feedDetailViewController &&
+                (hadPendingStoryRestoration || !pushedCompactStoryStack ||
+                 top === storyPagesViewController ||
+                 (top === appDelegate.feedsViewController && appDelegate.activeStory != nil)) {
+                // DetailViewController.swift preserves full-screen 2-up reading across app-switch and
+                // fold-close/reopen cycles unless the user navigated back through Story Titles while compact.
+                fullscreenSidebarPresentationState = .fullscreen
+            } else if (openedCompactStory || savedDuoPresentation == nil) &&
+                        appDelegate.activeStory != nil &&
+                        hasVisibleStoryForSidebarLayout &&
+                        top !== feedDetailViewController {
+                // DetailViewController.swift preserves full-screen reading when unfolding from an
+                // outer-display story even if UIKit already popped feedsNavigationController to Feeds.
+                fullscreenSidebarPresentationState = .fullscreen
+            } else if savedDuoPresentation == .storyTitles &&
+                        hasSelectedDuoSidebarSource &&
+                        (top === feedDetailViewController ||
+                         (top == nil && pendingRestoration?.showFeed == true)) {
+                fullscreenSidebarPresentationState = .storyTitles
+            } else {
+                fullscreenSidebarPresentationState = top === appDelegate.feedsViewController ? .feeds :
+                    (top === feedDetailViewController ? .storyTitles : .fullscreen)
+            }
+            if fullscreenSidebarPresentationState != .feeds {
+                // DetailViewController.swift cancels deferred cold-launch Feeds restoration once
+                // compact navigation already moved to Story Titles or a full-screen story.
+                hasPendingDuoFullscreenRestoration = false
+            }
         }
-        appDelegate.feedsNavigationController.popToRootViewController(animated: false)
+        let keepDuoFullscreenTitles = isDuoFullscreenReader &&
+            fullscreenSidebarPresentationState == .storyTitles &&
+            hasSelectedDuoSidebarSource && !discoveryWasVisible
+        // DetailViewController.swift suppresses synchronous viewDidAppear sidebar sync while
+        // programmatically popping the compact stack and remounting expanded controllers.
+        let previousUpdatingDuoFullscreenSidebar = isUpdatingDuoFullscreenSidebar
+        isUpdatingDuoFullscreenSidebar = true
+        defer { isUpdatingDuoFullscreenSidebar = previousUpdatingDuoFullscreenSidebar }
+        if !keepDuoFullscreenTitles {
+            // DetailViewController.swift preserves Story Titles on the primary overlay stack when
+            // expanding Duo from compact Story Titles so Feeds does not transiently become top.
+            appDelegate.feedsNavigationController.popToRootViewController(animated: false)
+        }
         if discoveryWasVisible, let controller = retainedDiscoveryController {
             mountDiscoveryPane(controller)
             return
@@ -1239,6 +1563,67 @@ class DetailViewController: BaseViewController {
         
         checkViewControllers()
         addDiscoverPreviewBackButton()
+        if isDuoFullscreenReader {
+            if fullscreenSidebarPresentationState == .storyTitles && hasSelectedDuoSidebarSource {
+                // DetailViewController.swift mounts Story Titles before updating split behavior so
+                // the expanded title view, sidebar button, nav bar, and rows are ready immediately.
+                mountDuoFullscreenTitles(animated: false)
+            }
+            updateDuoFullscreenSplitBehavior()
+            if fullscreenSidebarPresentationState == .fullscreen && hasVisibleStoryForSidebarLayout {
+                // DetailViewController.swift guards full-screen 2-up mode across the full fold-open
+                // transition and splitViewControllerDidExpand so late overlay callbacks cannot lock Feeds open.
+                beginDuoFullscreenExpansionGuard()
+            }
+            storyPagesViewController?.updateDuoPagedReaderMode()
+            storyPagesViewController?.duoPagedReaderViewController?.reassertActiveSpreadLayout()
+            updateDuoFullBleedChrome()
+            appDelegate.splitViewController?.updateDuoFullBleedChrome()
+            storyPagesViewController?.updateDuoStatusBarAppearance(animated: false)
+        }
+    }
+
+    /// Reasserts Duo 2-up paged mode, full-bleed chrome, and sidebar state when returning from another app.
+    @objc func restoreDuoPagedReaderAfterActivation() {
+        guard isViewLoaded else { return }
+        let savedBeforeBackground = duoFullscreenPresentationBeforeBackground
+        if !isCompact {
+            // DetailViewController.swift retains the pre-background presentation while closed in
+            // compact mode so reopening Duo later still remembers full-screen 2-up reading.
+            duoFullscreenPresentationBeforeBackground = nil
+        }
+        guard isDuoFullscreenReader else {
+            if storyPagesViewController?.isDuoPagedReaderActive == true {
+                storyPagesViewController?.updateDuoPagedReaderMode()
+                storyPagesViewController?.duoPagedReaderViewController?.reassertActiveSpreadLayout()
+                updateDuoFullBleedChrome()
+                appDelegate.splitViewController?.updateDuoFullBleedChrome()
+                storyPagesViewController?.updateDuoStatusBarAppearance(animated: false)
+            }
+            return
+        }
+        let restoredFullscreen = savedBeforeBackground == .fullscreen && !isCompact && hasVisibleStoryForSidebarLayout
+        if restoredFullscreen {
+            fullscreenSidebarPresentationState = .fullscreen
+        }
+        if fullscreenSidebarPresentationState == .fullscreen,
+           hasVisibleStoryForSidebarLayout,
+           let split = appDelegate.splitViewController {
+            let needsHide = split.displayMode != .secondaryOnly
+            if restoredFullscreen || needsHide {
+                updateDuoFullscreenSplitBehavior()
+            }
+            if needsHide {
+                UIView.performWithoutAnimation {
+                    split.hide(.primary)
+                }
+            }
+        }
+        storyPagesViewController?.updateDuoPagedReaderMode()
+        storyPagesViewController?.duoPagedReaderViewController?.reassertActiveSpreadLayout()
+        updateDuoFullBleedChrome()
+        appDelegate.splitViewController?.updateDuoFullBleedChrome()
+        storyPagesViewController?.updateDuoStatusBarAppearance(animated: false)
     }
 
     private func discoveryNavigationPrefix(in navigation: UINavigationController) -> [UIViewController]? {
@@ -1294,6 +1679,7 @@ class DetailViewController: BaseViewController {
         
         view.backgroundColor = navigationController?.navigationBar.barTintColor
         navigationController?.navigationBar.barStyle = manager.isDarkTheme ? .black : .default
+        updateDuoFullBleedChrome()
 
         (verticalDividerView as? DividerView)?.updateTheme()
         (horizontalDividerView as? DividerView)?.updateTheme()
@@ -1323,6 +1709,7 @@ class DetailViewController: BaseViewController {
         storyPagesViewController.nextPage?.webView?.scrollView.isScrollEnabled = false
         storyPagesViewController.previousPage?.webView?.scrollView.isScrollEnabled = false
         storyPagesViewController.scrollView?.isScrollEnabled = storyPagesViewController.isHorizontal
+        storyPagesViewController.updateDuoPagedReaderMode()
     }
     
     /// Moves the story pages controller to the appropriate container in the detail controller (automatically removing it from the previous parent).
@@ -1339,10 +1726,12 @@ class DetailViewController: BaseViewController {
             
             adjustForAutoscroll()
             
-            storyPagesViewController.currentPage?.webView?.scrollView.isScrollEnabled = true
-            storyPagesViewController.nextPage?.webView?.scrollView.isScrollEnabled = true
-            storyPagesViewController.previousPage?.webView?.scrollView.isScrollEnabled = true
-            storyPagesViewController.scrollView?.isScrollEnabled = true
+            if !storyPagesViewController.isDuoPagedReaderActive {
+                storyPagesViewController.currentPage?.webView?.scrollView.isScrollEnabled = true
+                storyPagesViewController.nextPage?.webView?.scrollView.isScrollEnabled = true
+                storyPagesViewController.previousPage?.webView?.scrollView.isScrollEnabled = true
+                storyPagesViewController.scrollView?.isScrollEnabled = true
+            }
         }
     }
     
@@ -1353,7 +1742,9 @@ class DetailViewController: BaseViewController {
     }
     
     @objc(showColumn:animated:) func show(column: UISplitViewController.Column, animated: Bool) {
-        if column == .secondary {
+        if column == .primary {
+            clearDuoFullscreenExpansionGuard()
+        } else if column == .secondary {
             #if targetEnvironment(macCatalyst)
             returnToMacArticleIfNeeded()
             #endif
@@ -1364,12 +1755,17 @@ class DetailViewController: BaseViewController {
             if column == .primary { applyDuoFullscreenSidebar(.feeds, animated: animated) }
             return
         }
+        clearDuoFullscreenExpansionGuard()
         if isCompact {
             if column == .primary {
+                openedStoryWhileCompact = false
+                preCollapseDuoFullscreenPresentation = nil
+                duoFullscreenPresentationBeforeBackground = nil
                 cancelCompactNavigationRestoration()
                 appDelegate.feedsNavigationController.popToRootViewController(animated: animated)
             } else {
                 if !shouldShowStoryInCompactNavigation {
+                    openedStoryWhileCompact = false
                     removeFromFeedsNavigation(viewController: storyPagesViewController)
                 }
 
@@ -1380,10 +1776,12 @@ class DetailViewController: BaseViewController {
                     appDelegate.feedsNavigationController.pushViewController(feedDetailViewController, animated: animated)
                 }
                 
-                if shouldShowStoryInCompactNavigation, let storyPagesViewController,
-                   !appDelegate.feedsNavigationController.viewControllers.contains(where: { $0 === storyPagesViewController }) {
-                    remove(viewController: storyPagesViewController)
-                    appDelegate.feedsNavigationController.pushViewController(storyPagesViewController, animated: animated)
+                if shouldShowStoryInCompactNavigation, let storyPagesViewController {
+                    openedStoryWhileCompact = true
+                    if !appDelegate.feedsNavigationController.viewControllers.contains(where: { $0 === storyPagesViewController }) {
+                        remove(viewController: storyPagesViewController)
+                        appDelegate.feedsNavigationController.pushViewController(storyPagesViewController, animated: animated)
+                    }
                 }
             }
         } else {
@@ -1691,6 +2089,10 @@ class DetailViewController: BaseViewController {
             setStoryTitlesCollapsed(true, animated: animated)
         }
 
+        storyPagesViewController?.updateDuoPagedReaderMode()
+        updateDuoFullBleedChrome()
+        appDelegate.splitViewController?.updateDuoFullBleedChrome()
+        storyPagesViewController?.updateDuoStatusBarAppearance(animated: animated)
         storyPagesViewController?.updateStoryTitleNavigationButtons()
         updateFullScreenToolbarItem()
     }
@@ -1710,6 +2112,10 @@ class DetailViewController: BaseViewController {
             appDelegate.updateSplitBehavior(true)
         }
         updateLayout(reload: false, fetchFeeds: false)
+        storyPagesViewController?.updateDuoPagedReaderMode()
+        updateDuoFullBleedChrome()
+        appDelegate.splitViewController?.updateDuoFullBleedChrome()
+        storyPagesViewController?.updateDuoStatusBarAppearance(animated: animated)
         storyPagesViewController?.updateStoryTitleNavigationButtons()
         updateFullScreenToolbarItem()
     }
@@ -1884,6 +2290,38 @@ class DetailViewController: BaseViewController {
     func syncFullscreenSidebarPresentation(for displayMode: UISplitViewController.DisplayMode) {
         if displayMode == .secondaryOnly { clearExpandedFeedsRevealAfterDismissal() }
         if isDuoFullscreenReader {
+            if isPreservingDuoFullscreenAcrossExpansion &&
+                appDelegate.splitViewController?.transitionCoordinator?.isInteractive == true {
+                // DetailViewController.swift immediately yields the expansion guard when the user
+                // interactively edge-swipes the sidebar open.
+                clearDuoFullscreenExpansionGuard()
+            }
+            if displayMode != .secondaryOnly &&
+                isPreservingDuoFullscreenAcrossExpansion &&
+                fullscreenSidebarPresentationState == .fullscreen &&
+                !requiresDuoFullscreenSidebar {
+                // DetailViewController.swift ignores late primary-overlay callbacks emitted
+                // while UIKit expands Duo back into full-screen 2-up reading.
+                if let split = appDelegate.splitViewController {
+                    if split.preferredDisplayMode != .secondaryOnly {
+                        split.preferredDisplayMode = .secondaryOnly
+                    }
+                    if split.transitionCoordinator == nil {
+                        let token = duoFullscreenExpansionGuardToken
+                        DispatchQueue.main.async { [weak self, weak split] in
+                            guard let self, let split,
+                                  self.duoFullscreenExpansionGuardToken == token,
+                                  self.isPreservingDuoFullscreenAcrossExpansion,
+                                  split.transitionCoordinator == nil else { return }
+                            self.reassertDuoFullscreenPrimaryHidden(in: split)
+                        }
+                    }
+                }
+                feedDetailViewController?.updateSidebarButton(for: displayMode)
+                storyPagesViewController?.updateStoryTitleNavigationButtons()
+                appDelegate.splitViewController?.updateDuoEmptyReaderProtection(for: self)
+                return
+            }
             if !isUpdatingDuoFullscreenSidebar {
                 // DetailViewController.swift keeps source navigation available until a story selection gives the reader content.
                 if displayMode == .secondaryOnly && !requiresDuoFullscreenSidebar {
@@ -2121,6 +2559,12 @@ class DetailViewController: BaseViewController {
 
     private var isAdjustingStoryTitleColumns = false
 
+    private var collapsedVerticalDividerLeadingConstant: CGFloat {
+        // DetailViewController.swift offsets left safe-area/sidebar insets only when immersive
+        // full-bleed paged mode owns the full width (never while Story Titles are split on the left).
+        storyPagesViewController?.isPagedChromeImmersive == true ? (-view.safeAreaInsets.left - 1) : 0
+    }
+
     private func setStoryTitlesCollapsed(_ requestedCollapse: Bool, animated: Bool) {
         // DetailViewController.swift's layout callbacks must not reopen the standalone column while Dashboard owns the titles.
         guard !storyTitlesInDashboard else { return }
@@ -2139,7 +2583,7 @@ class DetailViewController: BaseViewController {
         let shouldCollapse = requestedCollapse
         let shouldAnimate = animated
 
-        let collapsedLeadingConstant: CGFloat = 0
+        let collapsedLeadingConstant = collapsedVerticalDividerLeadingConstant
         let targetLeadingConstant = shouldCollapse ? collapsedLeadingConstant : renderedVerticalDividerPosition
         let targetAlpha: CGFloat = shouldCollapse ? 0 : 1
 
@@ -2177,6 +2621,10 @@ class DetailViewController: BaseViewController {
                   self.leftContainerView.alpha == targetAlpha else { return }
             self.leftContainerView.isHidden = shouldCollapse
             self.verticalDividerView.isHidden = shouldCollapse
+            self.storyPagesViewController?.updateDuoPagedReaderMode()
+            self.updateDuoFullBleedChrome()
+            self.appDelegate.splitViewController?.updateDuoFullBleedChrome()
+            self.storyPagesViewController?.updateDuoStatusBarAppearance(animated: false)
         }
 
         if shouldAnimate {
@@ -2187,10 +2635,32 @@ class DetailViewController: BaseViewController {
         }
     }
     
+    override var prefersStatusBarHidden: Bool {
+        storyPagesViewController?.prefersDuoStatusBarHidden ?? super.prefersStatusBarHidden
+    }
+
+    override var preferredStatusBarUpdateAnimation: UIStatusBarAnimation {
+        .fade
+    }
+
+    override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge {
+        []
+    }
+
+    override var prefersHomeIndicatorAutoHidden: Bool {
+        false
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
 
         leftContainerView.clipsToBounds = true
+        (verticalDividerView as? DividerView)?.onDoubleTapReset = { [weak self] in
+            self?.resetVerticalDividerToDefault()
+        }
+        (horizontalDividerView as? DividerView)?.onDoubleTapReset = { [weak self] in
+            self?.resetHorizontalDividerToDefault()
+        }
         foldObserver.attach(to: view) { [weak self] _, animated in
             self?.applyDuoFoldDividerLayout(animated: animated)
         }
@@ -2215,7 +2685,7 @@ class DetailViewController: BaseViewController {
         if !storyTitlesInDashboard, [.left].contains(layout) {
             coordinator.animate { context in
                 self.verticalDividerViewLeadingConstraint.constant = (self.isTemporaryFullScreen || self.isDuoFullscreenReader)
-                    ? 0
+                    ? self.collapsedVerticalDividerLeadingConstant
                     : self.renderedVerticalDividerPosition
             }
         } else if !storyTitlesInDashboard, [.top, .bottom].contains(layout) {
@@ -2273,10 +2743,57 @@ class DetailViewController: BaseViewController {
         }
     }
     
+    /// Extends `topContainerView` and backing surfaces 100% edge-to-edge in the exact story paper theme
+    /// color while full-screen immersive paged mode is active; leaves split layouts with Story Titles untouched.
+    @objc func updateDuoFullBleedChrome() {
+        guard isViewLoaded else { return }
+        let isImmersivePaged = (storyPagesViewController?.isPagedChromeImmersive == true)
+        UIView.performWithoutAnimation {
+            if isImmersivePaged {
+                let paper = DuoPagedReaderPreferences.paperColor()
+                view.backgroundColor = paper
+                navigationController?.view.backgroundColor = paper
+                if (isDuoFullscreenReader || isTemporaryFullScreen || !areStoryTitlesVisibleBesideStory),
+                   storyTitlesOnLeft,
+                   let leading = verticalDividerViewLeadingConstraint {
+                    let targetLeading = collapsedVerticalDividerLeadingConstant
+                    if abs(leading.constant - targetLeading) > 0.5 {
+                        leading.constant = targetLeading
+                    }
+                }
+                if !isPhoneOrCompact, let top = topContainerTopConstraint {
+                    let targetTop = -view.safeAreaLayoutGuide.layoutFrame.minY
+                    if abs(top.constant - targetTop) > 0.5 {
+                        top.constant = targetTop
+                    }
+                }
+            } else {
+                let navColor = navigationController?.navigationBar.barTintColor
+                if let navColor {
+                    view.backgroundColor = navColor
+                    navigationController?.view.backgroundColor = navColor
+                }
+                if (isDuoFullscreenReader || isTemporaryFullScreen),
+                   storyTitlesOnLeft,
+                   let leading = verticalDividerViewLeadingConstraint,
+                   abs(leading.constant) > 0.5 {
+                    leading.constant = 0
+                }
+            }
+        }
+        if !isImmersivePaged && !isCompact {
+            adjustTopConstraint()
+        }
+    }
+
     private func adjustTopConstraint() {
         guard let topConstraint = topContainerTopConstraint else { return }
         // DetailViewController.swift stops adjusting the departed split column once compact navigation owns the reader.
         if isCompact, storyPagesViewController?.parent !== self {
+            return
+        }
+        if storyPagesViewController?.isPagedChromeImmersive == true {
+            updateDuoFullBleedChrome()
             return
         }
         guard let window = view.window, let scene = window.windowScene else {
@@ -2312,6 +2829,7 @@ class DetailViewController: BaseViewController {
     
     private var isDraggingVerticalDivider = false
     private var isDraggingHorizontalDivider = false
+    private var dividerTouchStartPoint: CGPoint?
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard let touch = touches.first else {
@@ -2319,9 +2837,13 @@ class DetailViewController: BaseViewController {
             return
         }
 
-        if touch.view === verticalDividerView {
+        // DetailViewController.swift ignores hidden dividers so a hidden bottom horizontal divider
+        // never matches touches near the Home Indicator edge.
+        if !verticalDividerView.isHidden && touch.view === verticalDividerView {
+            dividerTouchStartPoint = touch.location(in: view)
             (verticalDividerView as? DividerView)?.isHighlighted = true
-        } else if touch.view === horizontalDividerView {
+        } else if !horizontalDividerView.isHidden && touch.view === horizontalDividerView {
+            dividerTouchStartPoint = touch.location(in: view)
             (horizontalDividerView as? DividerView)?.isHighlighted = true
         } else {
             super.touchesBegan(touches, with: event)
@@ -2351,17 +2873,28 @@ class DetailViewController: BaseViewController {
             return
         }
 
-        let isInsideVertical = verticalDividerView.frame.contains(point)
-        let isInsideHorizontal = horizontalDividerView.frame.contains(point)
+        // DetailViewController.swift guards divider hit checks with !isHidden so a hidden bottom
+        // horizontal divider at bottomConstraint = -6 never intercepts Home Bar swipes.
+        let isVerticalVisible = !verticalDividerView.isHidden
+        let isHorizontalVisible = !horizontalDividerView.isHidden
+        let isInsideVertical = isVerticalVisible && verticalDividerView.frame.contains(point)
+        let isInsideHorizontal = isHorizontalVisible && horizontalDividerView.frame.contains(point)
 
-        if touch?.view == verticalDividerView || isInsideVertical || isDraggingVerticalDivider {
+        if (isVerticalVisible && touch?.view == verticalDividerView) || isInsideVertical || isDraggingVerticalDivider {
+            // Require 2pt of movement (matching CrabigatorApp.swift) so taps/double-taps never jitter the split.
+            if !isDraggingVerticalDivider, let start = dividerTouchStartPoint, abs(point.x - start.x) < 2 {
+                return
+            }
             isDraggingVerticalDivider = true
 
             guard let position = verticalDividerPosition(at: point) else { return }
 
             verticalDividerPosition = position
             verticalDividerViewLeadingConstraint.constant = position
-        } else if touch?.view == horizontalDividerView || isInsideHorizontal || isDraggingHorizontalDivider {
+        } else if (isHorizontalVisible && touch?.view == horizontalDividerView) || isInsideHorizontal || isDraggingHorizontalDivider {
+            if !isDraggingHorizontalDivider, let start = dividerTouchStartPoint, abs(point.y - start.y) < 2 {
+                return
+            }
             isDraggingHorizontalDivider = true
 
             let position = view.frame.height - point.y
@@ -2381,7 +2914,12 @@ class DetailViewController: BaseViewController {
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
-        if isDraggingVerticalDivider || isDraggingHorizontalDivider {
+        let wasHighlighted = isDraggingVerticalDivider || isDraggingHorizontalDivider ||
+            dividerTouchStartPoint != nil ||
+            (verticalDividerView as? DividerView)?.isHighlighted == true ||
+            (horizontalDividerView as? DividerView)?.isHighlighted == true
+        dividerTouchStartPoint = nil
+        if wasHighlighted {
             isDraggingVerticalDivider = false
             isDraggingHorizontalDivider = false
             (verticalDividerView as? DividerView)?.isHighlighted = false
@@ -2392,13 +2930,73 @@ class DetailViewController: BaseViewController {
     }
 
     override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
-        if isDraggingVerticalDivider || isDraggingHorizontalDivider {
+        let wasHighlighted = isDraggingVerticalDivider || isDraggingHorizontalDivider ||
+            dividerTouchStartPoint != nil ||
+            (verticalDividerView as? DividerView)?.isHighlighted == true ||
+            (horizontalDividerView as? DividerView)?.isHighlighted == true
+        dividerTouchStartPoint = nil
+        if wasHighlighted {
             isDraggingVerticalDivider = false
             isDraggingHorizontalDivider = false
             (verticalDividerView as? DividerView)?.isHighlighted = false
             (horizontalDividerView as? DividerView)?.isHighlighted = false
         } else {
             super.touchesCancelled(touches, with: event)
+        }
+    }
+
+    private func resetVerticalDividerToDefault() {
+        guard layout == .left, !isTemporaryFullScreen, !isDuoFullscreenReader,
+              verticalDividerViewLeadingConstraint != nil else { return }
+        if isExpandedDuoLayout {
+            let safeFrame = view.safeAreaLayoutGuide.layoutFrame
+            let key = DuoFoldLayout.verticalDividerKey(
+                containerWidth: view.bounds.width,
+                safeAreaMinX: safeFrame.minX,
+                safeAreaWidth: safeFrame.width,
+                isBookFolded: foldObserver.state.isBookPosture,
+                creaseFrame: foldObserver.state.creaseFrame
+            )
+            UserDefaults.standard.removeObject(forKey: key)
+        } else {
+            UserDefaults.standard.removeObject(forKey: isPortrait ? Key.verticalDividerPortraitPosition : Key.verticalDividerLandscapePosition)
+        }
+        let target = renderedVerticalDividerPosition
+        let apply = {
+            self.verticalDividerViewLeadingConstraint.constant = target
+            self.view.layoutIfNeeded()
+            self.storyPagesViewController?.viewIfLoaded?.layoutIfNeeded()
+        }
+        if ReaderMotion.reduceMotion {
+            apply()
+        } else {
+            UIView.animate(withDuration: 0.24, delay: 0, usingSpringWithDamping: 0.88, initialSpringVelocity: 0.2, options: [.beginFromCurrentState, .allowUserInteraction], animations: apply)
+        }
+    }
+
+    private func resetHorizontalDividerToDefault() {
+        guard (layout == .top || layout == .bottom),
+              horizontalDividerViewBottomConstraint != nil else { return }
+        if isExpandedDuoLayout {
+            let key = DuoFoldLayout.horizontalDividerKey(
+                containerHeight: view.bounds.height,
+                isTabletopFolded: foldObserver.state.isTabletopPosture,
+                creaseFrame: foldObserver.state.creaseFrame
+            )
+            UserDefaults.standard.removeObject(forKey: key)
+        } else {
+            UserDefaults.standard.removeObject(forKey: isPortrait ? Key.horizontalDividerPortraitPosition : Key.horizontalDividerLandscapePosition)
+        }
+        let target = horizontalDividerPosition
+        let apply = {
+            self.horizontalDividerViewBottomConstraint.constant = target
+            self.view.layoutIfNeeded()
+            self.storyPagesViewController?.viewIfLoaded?.layoutIfNeeded()
+        }
+        if ReaderMotion.reduceMotion {
+            apply()
+        } else {
+            UIView.animate(withDuration: 0.24, delay: 0, usingSpringWithDamping: 0.88, initialSpringVelocity: 0.2, options: [.beginFromCurrentState, .allowUserInteraction], animations: apply)
         }
     }
 }
@@ -2608,6 +3206,11 @@ private extension DetailViewController {
         }
         
         if !storyTitlesInGridView {
+            if let existing = storyPagesViewController, !wasGridView {
+                // DetailViewController.swift preserves an already-installed list story pager across
+                // compact collapse/expand rather than replacing it with a fresh lazy instance.
+                listStoryPagesViewController = existing
+            }
             storyPagesViewController = listStoryPagesViewController
             _ = storyPagesViewController?.view
             
@@ -2656,8 +3259,14 @@ private extension DetailViewController {
                 }
             }
             
-            if isDuoFullscreenReader && fullscreenSidebarPresentationState != .feeds { mountDuoFullscreenTitles() }
-            verticalDividerViewLeadingConstraint.constant = (isTemporaryFullScreen || isDuoFullscreenReader) ? 0 : renderedVerticalDividerPosition
+            let primaryShowingFeeds = appDelegate.splitViewController?.isFeedsListHidden == false &&
+                appDelegate.feedsNavigationController?.topViewController === appDelegate.feedsViewController
+            if isDuoFullscreenReader && fullscreenSidebarPresentationState != .feeds && !primaryShowingFeeds {
+                mountDuoFullscreenTitles()
+            }
+            verticalDividerViewLeadingConstraint.constant = (isTemporaryFullScreen || isDuoFullscreenReader)
+                ? collapsedVerticalDividerLeadingConstant
+                : renderedVerticalDividerPosition
             if isTemporaryFullScreen || isDuoFullscreenReader {
                 leftContainerView.alpha = 0
                 leftContainerView.isHidden = true
@@ -2686,6 +3295,7 @@ private extension DetailViewController {
             verticalDividerViewLeadingConstraint.constant = -1
             leftContainerView?.isHidden = true
             verticalDividerView?.isHidden = true
+            (horizontalDividerView as? DividerView)?.backdropStyle = isTop ? .storySplit : .storySplitReversed
             horizontalDividerViewBottomConstraint.constant = horizontalDividerPosition
             horizontalDividerView?.isHidden = false
             
@@ -2787,6 +3397,7 @@ private extension DetailViewController {
         }
 
         feedDetailViewController = nil
+        storyPagesViewController = nil
 
         listStoryPagesViewController = StoryPagesViewController()
         gridStoryPagesViewController = StoryPagesViewController()

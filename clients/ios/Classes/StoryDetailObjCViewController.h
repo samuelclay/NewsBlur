@@ -11,6 +11,8 @@
 #import "BaseViewController.h"
 @import WebKit;
 
+@class DuoPagedReaderViewController;
+
 @interface StoryDetailObjCViewController : BaseViewController
 <UIScrollViewDelegate, UIGestureRecognizerDelegate,
 UIActionSheetDelegate, WKNavigationDelegate> {
@@ -41,6 +43,18 @@ UIActionSheetDelegate, WKNavigationDelegate> {
 @property (nonatomic, assign) BOOL inTextView;
 @property (nonatomic, assign) NSUInteger textFetchGeneration;
 @property (nonatomic, assign) BOOL isRecentlyUnread;
+@property (nonatomic, assign) BOOL duoPagedMode;
+@property (nonatomic, assign) NSInteger duoPagedPagesPerSpread;
+@property (nonatomic, assign) CGSize duoPagedPageSize;
+@property (nonatomic, assign) CGFloat duoPagedColumnGap;
+@property (nonatomic, assign) CGFloat duoPagedColumnOffsetX;
+@property (nonatomic, weak) DuoPagedReaderViewController *duoPagedOwner;
+@property (nonatomic, strong, readonly) UITapGestureRecognizer *storyTapGesture;
+@property (nonatomic, strong, readonly) UITapGestureRecognizer *storyDoubleTapGesture;
+@property (nonatomic, readonly) BOOL isCurrentVisibleStoryPage;
+@property (nonatomic, readonly) BOOL isActiveVisibleStoryPage;
+@property (nonatomic, assign) BOOL isFetchingText;
+@property (nonatomic, readonly) CGFloat currentScrollFraction;
 @property (nonatomic) BOOL hasStory;
 @property (nonatomic, readonly) BOOL readyForPresentation;
 - (void)prepareCurrentStoryForPresentation;
@@ -50,6 +64,13 @@ UIActionSheetDelegate, WKNavigationDelegate> {
 - (void)cancelStoryPresentationFadePreservingStory;
 - (void)receiveStoryReadyMessage:(WKScriptMessage *)message;
 - (void)receiveStoryHeightMessage:(WKScriptMessage *)message;
+- (void)receiveDuoPaginationMessage:(WKScriptMessage *)message;
+- (void)applyDuoPagedColumnOffsetX:(CGFloat)offsetX;
+- (void)applyDuoPagedColumnOffsetX:(CGFloat)offsetX completion:(void (^ _Nullable)(void))completion;
+- (void)applyDuoPagedColumnOffsetX:(CGFloat)offsetX waitFrames:(NSInteger)waitFrames completion:(void (^ _Nullable)(void))completion;
+- (void)applyDuoPagedColumnOffsetX:(CGFloat)offsetX waitFrames:(NSInteger)waitFrames forceWait:(BOOL)forceWait completion:(void (^ _Nullable)(void))completion;
+- (void)configureDuoPagedTapGesture;
+- (void)restoreScrollFraction:(CGFloat)fraction;
 - (void)notifyInlineHeightDidChange;
 - (BOOL)isCurrentStoryImageLoad:(NSString *)loadID;
 - (BOOL)canOpenStoryImageForAccessibility:(BOOL)accessibility NS_SWIFT_NAME(canOpenStoryImage(accessibility:));

@@ -35,6 +35,14 @@ import SwiftUI
 
     func prepareForAppearance() { if !hasPresented { presentationReady = false } }
     func didAppear() { hasPresented = true; presentationReady = true }
+    fileprivate func releaseWaitingHolds() -> [UIView] {
+        // ReaderMotion.swift clears any long opacity-0 holds tracked by this session once rows are allowed to present.
+        let tracked = rowViews.allObjects
+        for view in tracked {
+            view.layer.removeAnimation(forKey: "readerWaitingForAppearance")
+        }
+        return tracked
+    }
     func hasSeen(_ key: String) -> Bool { seen.contains(key) }
     func isArriving(_ key: String) -> Bool { arriving.contains(key) }
     func markArriving(_ key: String) {
@@ -246,7 +254,11 @@ import SwiftUI
     }
 
     static func presentRows(_ table: UITableView, owner: NSObject) {
-        session(owner).didAppear()
+        let session = session(owner)
+        session.didAppear()
+        for view in session.releaseWaitingHolds() {
+            waitingViews.remove(view)
+        }
         table.layoutIfNeeded()
         for cell in table.visibleCells {
             guard let path = table.indexPath(for: cell) else { continue }

@@ -149,7 +149,7 @@ extension StoryDetailViewController {
         guard message.frameInfo.isMainFrame, message.webView === webView,
               let source = StoryImageSource(message.body), isCurrentStoryImageLoad(source.loadID),
               canOpenStoryImage(accessibility: accessibility || source.showActions),
-              appDelegate.storyPagesViewController.currentPage === self,
+              isCurrentVisibleStoryPage,
               let window = webView.window, let presenter = window.rootViewController,
               presenter.presentedViewController == nil, !openingImage else { return }
         openingImage = true
@@ -165,13 +165,13 @@ extension StoryDetailViewController {
             guard let presenter, self.isCurrentStoryImageLoad(source.loadID),
                   self.canOpenStoryImage(accessibility: accessibility || source.showActions),
                   self.webView.scrollView.contentOffset == scrollOffset,
-                  self.appDelegate.storyPagesViewController.currentPage === self,
+                  self.isCurrentVisibleStoryPage,
                   self.webView.window === window, presenter.presentedViewController == nil else { return }
             let viewer = StoryImageViewerController(source: source, preview: snapshot, origin: sourceRect)
             viewer.returnRect = { [weak self] completion in
                 guard let self, self.webView.window === window,
                       self.isCurrentStoryImageLoad(source.loadID),
-                      self.appDelegate.storyPagesViewController.currentPage === self else { completion(nil); return }
+                      self.isCurrentVisibleStoryPage else { completion(nil); return }
                 // StoryImageSource validates the token; JSON encoding protects the document generation argument.
                 let arguments = (try? JSONSerialization.data(withJSONObject: [source.token, source.loadID]))
                     .flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
@@ -236,7 +236,8 @@ final class StoryImageViewerController: UIViewController, UIScrollViewDelegate, 
 
     override var prefersStatusBarHidden: Bool { usesEdgeToEdgePresentation }
     override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
-    override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { .all }
+    // StoryImageViewerController.swift defers only the top edge so the bottom Home Indicator responds on the first swipe.
+    override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { [.top] }
     override var supportedInterfaceOrientations: UIInterfaceOrientationMask { .allButUpsideDown }
 
     override func viewDidLoad() {

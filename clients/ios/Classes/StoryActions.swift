@@ -61,6 +61,59 @@ final class StoryActions: NSObject {
     /// The account preference key of every service, for ListenPreferences.swift to sync.
     static let servicePreferenceKeys: [String] = services.map(\.preferenceKey)
 
+    /// UserDefaults key controlling whether story actions also render at the bottom of story documents.
+    /// Defaults to Off on iPhone Duo (avoiding a solo actions bar spilling onto page 2) and On elsewhere.
+    static let bottomActionsPreferenceKey = "story_show_bottom_actions"
+
+    /// Posted when `showsBottomActions` changes so Style and open story views refresh immediately.
+    static let bottomActionsDidChangeNotification = Notification.Name("NBStoryBottomActionsDidChange")
+
+    /// True when the active iOS layout is an expanded iPhone Duo context (2-up paged reader,
+    /// Duo fullscreen capability, or iOS 27 vertical reader toolbar).
+    @objc static func isCurrentDuoContext() -> Bool {
+        guard let appDelegate = NewsBlurAppDelegate.shared() else { return false }
+        if appDelegate.detailViewController?.canToggleDuoFullscreenReader == true {
+            return true
+        }
+        if appDelegate.storyPagesViewController?.isDuoPagedReaderActive == true {
+            return true
+        }
+        if appDelegate.storyPagesViewController?.usesVerticalReaderToolbar == true {
+            return true
+        }
+        return false
+    }
+
+    /// Whether bottom-of-story actions render in `#NB-sideoptions-container` for the given Duo context.
+    /// Explicit user choices override the default; unset defaults to Off on iPhone Duo and On on non-Duo.
+    @objc(showsBottomActionsForDuo:defaults:)
+    static func showsBottomActions(isDuo: Bool, defaults: UserDefaults = .standard) -> Bool {
+        if defaults.object(forKey: bottomActionsPreferenceKey) != nil {
+            return defaults.bool(forKey: bottomActionsPreferenceKey)
+        }
+        return !isDuo
+    }
+
+    /// Convenience accessor for the active device/layout context.
+    @objc static var showsBottomActions: Bool {
+        showsBottomActions(isDuo: isCurrentDuoContext())
+    }
+
+    /// Persists the reader's choice for bottom-of-story actions and refreshes open story views.
+    @objc(setShowsBottomActions:defaults:)
+    static func setShowsBottomActions(_ shows: Bool, defaults: UserDefaults = .standard) {
+        defaults.set(shows, forKey: bottomActionsPreferenceKey)
+        defaults.synchronize()
+        NotificationCenter.default.post(name: bottomActionsDidChangeNotification, object: nil)
+        ListenStoryBridge.refreshStoryButtons()
+    }
+
+    /// Convenience mutator using `.standard` defaults.
+    @objc(setShowsBottomActions:)
+    static func setShowsBottomActions(_ shows: Bool) {
+        setShowsBottomActions(shows, defaults: .standard)
+    }
+
     /// Whether a service is offered here and the reader has it turned on.
     static func isEnabled(service key: String) -> Bool {
         let preferenceKey = "story_share_" + key

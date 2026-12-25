@@ -17,6 +17,7 @@
 @interface FontSettingsViewController ()
 
 @property (nonatomic, strong) NSMutableArray *fonts;
+@property (nonatomic, strong) UISegmentedControl *duoPagedSegment;
 
 @end
 
@@ -40,6 +41,35 @@
     return isRiver && [[self.appDelegate getFeed:feedId] isKindOfClass:NSDictionary.class];
 }
 
+- (BOOL)showsDuoPagedControls {
+#if TARGET_OS_MACCATALYST
+    return NO;
+#else
+    return YES;
+#endif
+}
+
+- (DuoPagedLayoutMode)activeCandidatePagedLayoutMode {
+    StoryPagesViewController *pages = self.appDelegate.storyPagesViewController;
+    if (pages) {
+        DuoPagedLayoutMode candidate = (DuoPagedLayoutMode)pages.candidatePagedLayoutModeRaw;
+        if (candidate != DuoPagedLayoutModeDisabled) {
+            return candidate;
+        }
+    }
+    return self.appDelegate.detailViewController.isDuoFullscreenReader
+        ? DuoPagedLayoutModeTwoUpSpread
+        : DuoPagedLayoutModeSinglePage;
+}
+
+- (BOOL)isPagedEnabledForCurrentLayout {
+    DuoPagedLayoutMode candidate = [self activeCandidatePagedLayoutMode];
+    BOOL isDuoDevice = self.appDelegate.detailViewController.canToggleDuoFullscreenReader;
+    return [DuoPagedReaderPreferences isPagedEnabledForLayoutMode:candidate
+                                                      isDuoDevice:isDuoDevice
+                                                         defaults:NSUserDefaults.standardUserDefaults];
+}
+
 // FontSettingsViewController.m groups actions independently of optional rows and phone-only controls.
 - (NSArray<NSArray<NSNumber *> *> *)menuGroups {
     NSMutableArray *training = [NSMutableArray arrayWithObject:@3];
@@ -47,10 +77,18 @@
     if ([self isGoToFeedEnabled]) [training addObject:@6];
     [training addObject:@14];
     NSInteger last = UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPhone ? 13 : 12;
-    // FontSettingsViewController.m: action 16 opens the Style screen (ReaderAppearanceView.swift) for the story's
-    // title, byline, tags and action buttons.
+    // FontSettingsViewController.m: action 16 (Style) leads section 3 followed directly by action 7 (Font);
+    // actions 17 (Paged / Scroll) and 18 (Reading Footer) sit right beside Scroll Orientation (row last - 1)
+    // and switch whichever layout (1-up or 2-up) is currently active on iPhone, Duo, and iPad.
     NSMutableArray *appearance = [NSMutableArray arrayWithObject:@16];
-    for (NSInteger row = 7; row <= last; row++) [appearance addObject:@(row)];
+    for (NSInteger row = 7; row < last; row++) [appearance addObject:@(row)];
+    if ([self showsDuoPagedControls]) {
+        [appearance addObject:@17];
+        if ([self isPagedEnabledForCurrentLayout]) {
+            [appearance addObject:@18];
+        }
+    }
+    [appearance addObject:@(last)];
     // FontSettingsViewController.m: action 15 adds the story to Listen's Up Next (Listen/ListenQueue.swift); 14 is Keyboard Shortcuts.
     NSMutableArray *reading = [NSMutableArray arrayWithArray:@[@1, @0]];
     if ([ListenStoryBridge offersQueueForStory:self.appDelegate.activeStory]) [reading addObject:@15];
@@ -61,6 +99,12 @@
 - (NSString *)styleRowTitle {
     return [NSString stringWithFormat:@"%@ · %@", [NBLocalization text:@"Style"],
             [ReaderAppearance currentPresetTitleForArea:ReaderAppearanceAreaDetail]];
+}
+
+// FontSettingsViewController.m summarizes the left/right Duo reading footer selection on row 18.
+- (NSString *)duoFooterRowTitle {
+    return [NSString stringWithFormat:@"%@ · %@", [NBLocalization text:@"Reading Footer"],
+            [DuoPagedReaderPreferences footerSummaryWithDefaults:NSUserDefaults.standardUserDefaults]];
 }
 
 - (NSInteger)actionAtIndexPath:(NSIndexPath *)indexPath {
@@ -387,6 +431,8 @@
         return [self makeScrollOrientationTableCell];
     } else if (adjustedRow == 13 - iPadOffset) {
         return [self makeThemeTableCell];
+    } else if (adjustedRow == 17) {
+        return [self makeDuoPagedModeTableCell];
     }
 
     if (cell == nil) {
@@ -397,6 +443,7 @@
 
     // FontSettingsViewController.m reuses font-preview cells for actions, so reset both text and font.
     cell.textLabel.attributedText = nil;
+    cell.accessoryType = UITableViewCellAccessoryNone;
     cell.textLabel.font = MenuTableViewCell.menuFont;
     cell.textLabel.textColor = UIColorFromRGB(0x303030);
     cell.textLabel.highlightedTextColor = UIColorFromRGB(0x303030);
@@ -454,6 +501,11 @@
         cell.textLabel.text = [self styleRowTitle];
         cell.imageView.image = [[UIImage systemImageNamed:@"slider.horizontal.3"] imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
         cell.imageView.tintColor = UIColorFromRGB(0x95968F);
+    } else if (adjustedRow == 18) {
+        cell.textLabel.text = [self duoFooterRowTitle];
+        cell.imageView.image = [[UIImage systemImageNamed:@"dock.rectangle"] imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
+        cell.imageView.tintColor = UIColorFromRGB(0x95968F);
+        cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
     } else if (adjustedRow == 14) {
         cell.textLabel.text = [NBLocalization text:@"Keyboard Shortcuts"];
         cell.imageView.image = [[UIImage systemImageNamed:@"keyboard"] imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
@@ -492,6 +544,9 @@
     if (action == 16) {
         return MAX(kMenuOptionHeight, [MenuTableViewCell heightForTitle:[self styleRowTitle] width:tableView.bounds.size.width]);
     }
+    if (action == 18) {
+        return MAX(kMenuOptionHeight, [MenuTableViewCell heightForTitle:[self duoFooterRowTitle] width:tableView.bounds.size.width]);
+    }
     if (action == 15) {
         NSString *queueTitle = [ListenStoryBridge queueMenuTitleForStory:self.appDelegate.activeStory];
         return MAX(kMenuOptionHeight, [MenuTableViewCell heightForTitle:queueTitle width:tableView.bounds.size.width]);
@@ -504,7 +559,7 @@
 
 - (NSIndexPath *)tableView:(UITableView *)tableView willSelectRowAtIndexPath:(NSIndexPath *)indexPath {
     NSInteger adjustedRow = [self actionAtIndexPath:indexPath];
-    if (adjustedRow >= 8 && adjustedRow != 14 && adjustedRow != 15 && adjustedRow != 16) {
+    if (adjustedRow >= 8 && adjustedRow != 14 && adjustedRow != 15 && adjustedRow != 16 && adjustedRow != 18) {
         return nil;
     }
     return indexPath;
@@ -512,6 +567,11 @@
 
 - (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
     NSInteger adjustedRow = [self actionAtIndexPath:indexPath];
+    if (adjustedRow == 18) {
+        DuoPagedFooterSettingsViewController *controller = [[DuoPagedFooterSettingsViewController alloc] init];
+        [self.navigationController pushViewController:controller animated:YES];
+        return;
+    }
     if (adjustedRow == 14) {
         [self.appDelegate showKeyboardShortcuts];
         return;
@@ -554,7 +614,7 @@
     } else if (adjustedRow == 3) {
         [self.appDelegate openTrainStory:self.appDelegate.storyPagesViewController.settingsPresentationBarButton];
     } else if (adjustedRow == 4) {
-        [self.appDelegate.storyPagesViewController.currentPage openShareDialog];
+        [self.appDelegate.storyPagesViewController openShareDialog];
     } else if (adjustedRow == 5) {
         [self.appDelegate openAskAIDialog:self.appDelegate.activeStory];
     } else if (adjustedRow == 6) {
@@ -749,6 +809,52 @@
     self.autoscrollSegment.autoresizingMask = UIViewAutoresizingFlexibleWidth;
     [cell.contentView addSubview:self.autoscrollSegment];
     
+    return cell;
+}
+
+- (IBAction)changeDuoPagedMode:(UISegmentedControl *)sender {
+    BOOL paged = (sender.selectedSegmentIndex == 0);
+    DuoPagedLayoutMode candidate = [self activeCandidatePagedLayoutMode];
+    BOOL isDuoDevice = self.appDelegate.detailViewController.canToggleDuoFullscreenReader;
+    [DuoPagedReaderPreferences setPagedEnabled:paged
+                                 forLayoutMode:candidate
+                                   isDuoDevice:isDuoDevice
+                                      defaults:NSUserDefaults.standardUserDefaults];
+    [self.appDelegate.storyPagesViewController changedDuoPagedMode];
+    [self.menuTableView reloadData];
+    CGSize available = self.view.window.bounds.size;
+    if (CGSizeEqualToSize(available, CGSizeZero)) available = UIScreen.mainScreen.bounds.size;
+    self.navigationController.preferredContentSize = CGSizeMake(
+        MIN(300, available.width - 32),
+        MIN(self.menuTableView.contentSize.height + 16, available.height - 100)
+    );
+}
+
+- (UITableViewCell *)makeDuoPagedModeTableCell {
+    UITableViewCell *cell = [[UITableViewCell alloc] init];
+    cell.frame = CGRectMake(0, 0, 240, kMenuOptionHeight);
+    cell.selectionStyle = UITableViewCellSelectionStyleNone;
+    cell.separatorInset = UIEdgeInsetsZero;
+    cell.backgroundColor = MenuTableViewCell.menuBackgroundColor;
+
+    if (!self.duoPagedSegment) {
+        self.duoPagedSegment = [[UISegmentedControl alloc] initWithItems:@[
+            [NBLocalization text:@"Paged"],
+            [NBLocalization text:@"Scroll"]
+        ]];
+        self.duoPagedSegment.accessibilityIdentifier = @"duo-paged-mode-segment";
+        [self.duoPagedSegment addTarget:self action:@selector(changeDuoPagedMode:) forControlEvents:UIControlEventValueChanged];
+    }
+    self.duoPagedSegment.selectedSegmentIndex = [self isPagedEnabledForCurrentLayout] ? 0 : 1;
+    self.duoPagedSegment.frame = CGRectMake(8, 7, cell.frame.size.width - 8*2, kMenuOptionHeight - 7*2);
+#if !TARGET_OS_MACCATALYST
+    self.duoPagedSegment.backgroundColor = UIColorFromRGB(0xeeeeee);
+#endif
+    [self.duoPagedSegment setTitleTextAttributes:@{NSFontAttributeName:[UIFont fontWithName:@"WhitneySSm-Medium" size:12.0f]} forState:UIControlStateNormal];
+    [[ThemeManager themeManager] updateSegmentedControl:self.duoPagedSegment];
+    self.duoPagedSegment.autoresizingMask = UIViewAutoresizingFlexibleWidth;
+    [cell.contentView addSubview:self.duoPagedSegment];
+
     return cell;
 }
 

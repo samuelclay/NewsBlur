@@ -192,6 +192,7 @@ import WebKit
         for page in [pages.previousPage, pages.currentPage, pages.nextPage] {
             page?.refreshSideOptions()
         }
+        pages.duoPagedReaderViewController?.refreshSideOptionsAndRemeasure()
     }
 
     /// Switches the loaded pages showing this story to Text view, just for this story: the feed's own Story/Text
@@ -273,7 +274,7 @@ extension StoryDetailViewController {
                 webView.evaluateJavaScript("typeof newsblurListenPrepare === 'function' && newsblurListenPrepare(\(json))")
                 listenMappedManifestId = manifest.manifestId
             }
-            let isCurrentPage = appDelegate?.storyPagesViewController?.currentPage === self
+            let isCurrentPage = isCurrentVisibleStoryPage
             let indices = player.currentParagraphs.map(String.init).joined(separator: ",")
             webView.evaluateJavaScript("typeof newsblurListenHighlight === 'function' && newsblurListenHighlight([\(indices)], \(scroll && isCurrentPage && player.wantsToPlay))")
         } else if listenMappedManifestId != nil {

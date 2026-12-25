@@ -24,6 +24,7 @@ typedef NS_ENUM(NSInteger, NBDuoHingeStatus) {
 }
 
 + (BOOL)usesSystemVerticalBar:(UITraitCollection *)traits NS_SWIFT_NAME(usesSystemVerticalBar(_:));
++ (void)updateVerticalBarConfigurationForViewController:(UIViewController *)controller NS_SWIFT_NAME(updateVerticalBarConfiguration(for:));
 + (void)keepBarButtonInHorizontalBar:(UIBarButtonItem *)item NS_SWIFT_NAME(keepBarButtonInHorizontalBar(_:));
 + (dispatch_block_t)beginNavigationBarMinimization:(UINavigationItem *)item NS_SWIFT_NAME(beginNavigationBarMinimization(_:));
 + (BOOL)divisionReservedRegionInView:(UIView *)view

@@ -45,6 +45,14 @@ void drawLinearGradient(CGContextRef context, CGRect rect, CGColorRef startColor
     return NO;
 }
 
++ (void)updateVerticalBarConfigurationForViewController:(UIViewController *)controller {
+#if !TARGET_OS_MACCATALYST && __IPHONE_OS_VERSION_MAX_ALLOWED >= 270100
+    if (@available(iOS 27.1, *)) {
+        [controller setNeedsUpdateOfVerticalBarConfiguration];
+    }
+#endif
+}
+
 + (void)keepBarButtonInHorizontalBar:(UIBarButtonItem *)item {
     // Utilities.m keeps the native leading title item out of Duo's side rail without requiring newer Swift SDK symbols.
 #if !TARGET_OS_MACCATALYST && __IPHONE_OS_VERSION_MAX_ALLOWED >= 270100
@@ -494,3 +502,19 @@ static __weak id currentFirstResponder;
 }
 
 @end
+
+#if !TARGET_OS_MACCATALYST && __IPHONE_OS_VERSION_MAX_ALLOWED >= 270100
+/// Utilities.m opts out of Duo's vertical system bar during chrome-free 2-up reading on iOS 27.1+
+/// while keeping newer SDK symbols guarded out of older Xcode builds and Mac Catalyst.
+@implementation SplitViewController (DuoVerticalBar)
+
+- (nullable UIViewController *)childViewControllerForPreferredVerticalBarBehavior API_AVAILABLE(ios(27.1)) {
+    return nil;
+}
+
+- (UIVerticalBarBehavior)preferredVerticalBarBehavior API_AVAILABLE(ios(27.1)) {
+    return self.prefersDuoVerticalBarDisabled ? UIVerticalBarBehaviorDisabled : UIVerticalBarBehaviorAutomatic;
+}
+
+@end
+#endif

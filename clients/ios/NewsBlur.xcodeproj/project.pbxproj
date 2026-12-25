@@ -867,6 +867,16 @@
 		177D076C2F29B80900B66376 /* DividerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 177D076A2F29B80900B66376 /* DividerView.swift */; };
 		D0F01D202612210000000002 /* DuoFoldLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F01D202612210000000001 /* DuoFoldLayout.swift */; };
 		D0F01D202612210000000003 /* DuoFoldLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F01D202612210000000001 /* DuoFoldLayout.swift */; };
+		D0B00C202612230000000002 /* DuoPagedReaderModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B00C202612230000000001 /* DuoPagedReaderModel.swift */; };
+		D0B00C202612230000000003 /* DuoPagedReaderModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B00C202612230000000001 /* DuoPagedReaderModel.swift */; };
+		D0B00C202612230000000005 /* DuoPagedFooterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B00C202612230000000004 /* DuoPagedFooterView.swift */; };
+		D0B00C202612230000000006 /* DuoPagedFooterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B00C202612230000000004 /* DuoPagedFooterView.swift */; };
+		D0B00C202612230000000008 /* DuoPagedReaderViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B00C202612230000000007 /* DuoPagedReaderViewController.swift */; };
+		D0B00C202612230000000009 /* DuoPagedReaderViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B00C202612230000000007 /* DuoPagedReaderViewController.swift */; };
+		D0B00C202612230000000021 /* DuoPagedCurlTransitionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B00C202612230000000020 /* DuoPagedCurlTransitionView.swift */; };
+		D0B00C202612230000000022 /* DuoPagedCurlTransitionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B00C202612230000000020 /* DuoPagedCurlTransitionView.swift */; };
+		D0B00C202612230000000031 /* StoryActionsMenuViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B00C202612230000000030 /* StoryActionsMenuViewController.swift */; };
+		D0B00C202612230000000032 /* StoryActionsMenuViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B00C202612230000000030 /* StoryActionsMenuViewController.swift */; };
 		17813FB723AC6E450057FB16 /* WidgetErrorTableViewCell.xib in Resources */ = {isa = PBXBuildFile; fileRef = 17CE3F0523AC529B003152EF /* WidgetErrorTableViewCell.xib */; };
 		1781B97F2C9D332B00C8F344 /* blank.png in Resources */ = {isa = PBXBuildFile; fileRef = 1781B97E2C9D332B00C8F344 /* blank.png */; };
 		1781B9802C9D332B00C8F344 /* blank.png in Resources */ = {isa = PBXBuildFile; fileRef = 1781B97E2C9D332B00C8F344 /* blank.png */; };
@@ -1791,6 +1801,10 @@
 		E91820260918000100000001 /* DuoPresentationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E91820260918000100000002 /* DuoPresentationTests.swift */; };
 		D0F01D202612210000000005 /* DuoFoldLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F01D202612210000000004 /* DuoFoldLayoutTests.swift */; };
 		D0F01D202612210000000006 /* DuoFoldLayoutTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0F01D202612210000000004 /* DuoFoldLayoutTests.swift */; };
+		D0B00C202612230000000011 /* DuoPagedReaderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B00C202612230000000010 /* DuoPagedReaderTests.swift */; };
+		D0B00C202612230000000012 /* DuoPagedReaderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B00C202612230000000010 /* DuoPagedReaderTests.swift */; };
+		D0B00C202612230000000034 /* StoryActionsMenuTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B00C202612230000000033 /* StoryActionsMenuTests.swift */; };
+		D0B00C202612230000000035 /* StoryActionsMenuTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0B00C202612230000000033 /* StoryActionsMenuTests.swift */; };
 		A11120261113000100000001 /* AskAIViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11120261113000100000003 /* AskAIViewTests.swift */; };
 		A11120261113000100000002 /* AskAIViewTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A11120261113000100000003 /* AskAIViewTests.swift */; };
 		F519D0A10516273849A00016 /* LoginViewControllerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1C2D3E4F5061728394A0004 /* LoginViewControllerTests.swift */; };
@@ -2121,6 +2135,11 @@
 		177D017C28B05D9500F2F2DB /* StoryPagesCollectionCell.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoryPagesCollectionCell.swift; sourceTree = "<group>"; };
 		177D076A2F29B80900B66376 /* DividerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DividerView.swift; sourceTree = "<group>"; };
 		D0F01D202612210000000001 /* DuoFoldLayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuoFoldLayout.swift; sourceTree = "<group>"; };
+		D0B00C202612230000000001 /* DuoPagedReaderModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuoPagedReaderModel.swift; sourceTree = "<group>"; };
+		D0B00C202612230000000004 /* DuoPagedFooterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuoPagedFooterView.swift; sourceTree = "<group>"; };
+		D0B00C202612230000000007 /* DuoPagedReaderViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuoPagedReaderViewController.swift; sourceTree = "<group>"; };
+		D0B00C202612230000000020 /* DuoPagedCurlTransitionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuoPagedCurlTransitionView.swift; sourceTree = "<group>"; };
+		D0B00C202612230000000030 /* StoryActionsMenuViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoryActionsMenuViewController.swift; sourceTree = "<group>"; };
 		1781B97E2C9D332B00C8F344 /* blank.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = blank.png; sourceTree = "<group>"; };
 		178552472A1F115800A8CD92 /* FeedDetailTableCell.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; path = FeedDetailTableCell.m; sourceTree = "<group>"; };
 		178552482A1F115800A8CD92 /* FeedDetailTableCell.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; path = FeedDetailTableCell.h; sourceTree = "<group>"; };
@@ -3022,6 +3041,8 @@
 		F519D0A10516273849A00001 /* NewsBlurAlphaUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = NewsBlurAlphaUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		E91820260918000100000002 /* DuoPresentationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuoPresentationTests.swift; sourceTree = "<group>"; };
 		D0F01D202612210000000004 /* DuoFoldLayoutTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuoFoldLayoutTests.swift; sourceTree = "<group>"; };
+		D0B00C202612230000000010 /* DuoPagedReaderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuoPagedReaderTests.swift; sourceTree = "<group>"; };
+		D0B00C202612230000000033 /* StoryActionsMenuTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoryActionsMenuTests.swift; sourceTree = "<group>"; };
 		A11120261113000100000003 /* AskAIViewTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AskAIViewTests.swift; sourceTree = "<group>"; };
 		F519D0A10516273849A00002 /* DuoLiveUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DuoLiveUITests.swift; sourceTree = "<group>"; };
 		BE80B5113F732D924A110755 /* NBLocalization.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NBLocalization.swift; sourceTree = "<group>"; };
@@ -4392,6 +4413,8 @@
 				A7F1C0DE2026103000000002 /* TrainerRegexMatcherTests.swift */,
 				E91820260918000100000002 /* DuoPresentationTests.swift */,
 				D0F01D202612210000000004 /* DuoFoldLayoutTests.swift */,
+				D0B00C202612230000000010 /* DuoPagedReaderTests.swift */,
+				D0B00C202612230000000033 /* StoryActionsMenuTests.swift */,
 				A11120261113000100000003 /* AskAIViewTests.swift */,
 				E91620260916000200000002 /* ShareStoryUpdateTests.swift */,
 				510A00032026122100000001 /* ShareQuoteTests.swift */,
@@ -4527,6 +4550,11 @@
 				C0D3C0DE2F2A4A0100000001 /* StoryAutoCollapseDecision.swift */,
 				177D076A2F29B80900B66376 /* DividerView.swift */,
 				D0F01D202612210000000001 /* DuoFoldLayout.swift */,
+				D0B00C202612230000000001 /* DuoPagedReaderModel.swift */,
+				D0B00C202612230000000004 /* DuoPagedFooterView.swift */,
+				D0B00C202612230000000007 /* DuoPagedReaderViewController.swift */,
+				D0B00C202612230000000020 /* DuoPagedCurlTransitionView.swift */,
+				D0B00C202612230000000030 /* StoryActionsMenuViewController.swift */,
 				17432C7D1C533FBC003F8FD6 /* MenuViewController.h */,
 				17432C7E1C533FBC003F8FD6 /* MenuViewController.m */,
 				FF4130A1162E10CF00DDB6A7 /* MenuTableViewCell.h */,
@@ -6318,6 +6346,11 @@
 				FEEDSUB00000000000000002 /* FeedSubscriptionURL.swift in Sources */,
 				177D076B2F29B80900B66376 /* DividerView.swift in Sources */,
 				D0F01D202612210000000002 /* DuoFoldLayout.swift in Sources */,
+				D0B00C202612230000000002 /* DuoPagedReaderModel.swift in Sources */,
+				D0B00C202612230000000005 /* DuoPagedFooterView.swift in Sources */,
+				D0B00C202612230000000008 /* DuoPagedReaderViewController.swift in Sources */,
+				D0B00C202612230000000021 /* DuoPagedCurlTransitionView.swift in Sources */,
+				D0B00C202612230000000031 /* StoryActionsMenuViewController.swift in Sources */,
 				175792282930605500490924 /* AFImageDownloader.m in Sources */,
 				175792292930605500490924 /* AFNetworkActivityIndicatorManager.m in Sources */,
 				1757922A2930605500490924 /* AFNetworkReachabilityManager.m in Sources */,
@@ -6667,6 +6700,11 @@
 				FEEDSUB00000000000000001 /* FeedSubscriptionURL.swift in Sources */,
 				177D076C2F29B80900B66376 /* DividerView.swift in Sources */,
 				D0F01D202612210000000003 /* DuoFoldLayout.swift in Sources */,
+				D0B00C202612230000000003 /* DuoPagedReaderModel.swift in Sources */,
+				D0B00C202612230000000006 /* DuoPagedFooterView.swift in Sources */,
+				D0B00C202612230000000009 /* DuoPagedReaderViewController.swift in Sources */,
+				D0B00C202612230000000022 /* DuoPagedCurlTransitionView.swift in Sources */,
+				D0B00C202612230000000032 /* StoryActionsMenuViewController.swift in Sources */,
 				FFC0E5AC1F7AC00A0023B9D9 /* AFImageDownloader.m in Sources */,
 				FFC0E5AE1F7AC00A0023B9D9 /* AFNetworkActivityIndicatorManager.m in Sources */,
 				FFC0E5B11F7AC00A0023B9D9 /* AFNetworkReachabilityManager.m in Sources */,
@@ -7011,6 +7049,8 @@
 				E91620260916000300000001 /* StoryURLContrastTests.swift in Sources */,
 				E91620260916000100000001 /* FeedToolbarLayoutTests.swift in Sources */,
 				D0F01D202612210000000006 /* DuoFoldLayoutTests.swift in Sources */,
+				D0B00C202612230000000012 /* DuoPagedReaderTests.swift in Sources */,
+				D0B00C202612230000000035 /* StoryActionsMenuTests.swift in Sources */,
 				A1B2C3D4E5F60718293A0005 /* AddSiteViewModelTests.swift in Sources */,
 				D5C01BE2A7F04E1B9C3D2A08 /* DescribeSearchTests.swift in Sources */,
 				A11120261113000100000001 /* AskAIViewTests.swift in Sources */,
@@ -7051,6 +7091,8 @@
 				B79015F46752A104A7281BC0 /* ReorganizeTests.swift in Sources */,
 				E91820260918000100000001 /* DuoPresentationTests.swift in Sources */,
 				D0F01D202612210000000005 /* DuoFoldLayoutTests.swift in Sources */,
+				D0B00C202612230000000011 /* DuoPagedReaderTests.swift in Sources */,
+				D0B00C202612230000000034 /* StoryActionsMenuTests.swift in Sources */,
 				A11120261113000100000002 /* AskAIViewTests.swift in Sources */,
 				B9E1E1D8B5A7E12FEDE27596 /* LocalizationTests.swift in Sources */,
 				F519D0A10516273849A00016 /* LoginViewControllerTests.swift in Sources */,

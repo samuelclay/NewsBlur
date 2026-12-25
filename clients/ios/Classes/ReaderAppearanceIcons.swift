@@ -209,6 +209,7 @@ enum ReaderAppearanceIcon {
         "sd_actionsize": "size",
         "sd_actionrest": "read-fade",
         "sd_labels": "labels",
+        ReaderAppearance.bottomActionsKey: "show",
         "story_buttons": "actions",
         "story_sharing": "arrow",
     ]

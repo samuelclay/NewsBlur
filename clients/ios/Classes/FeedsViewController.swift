@@ -429,6 +429,8 @@ class FeedsViewController: FeedsObjCViewController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        // FeedsViewController.swift keeps Duo fullscreen sidebar state in sync after interactive back pops.
+        appDelegate.detailViewController?.syncDuoFullscreenSidebarTopController()
         
         appearCount += 1
         

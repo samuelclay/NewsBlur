@@ -316,15 +316,22 @@ enum ReaderTitlesViewMode: String, CaseIterable, Identifiable {
             if area.isStoryTitles {
                 lastTitlesArea = area
             }
+            if oldValue != area {
+                anchorOrigins = [:]
+            }
         }
     }
     @Published var titlesViewMode: ReaderTitlesViewMode
     @Published private(set) var revision = 0
+    @Published private(set) var scrollToAnchorRequestID = 0
+    private(set) var anchorOrigins: [String: CGFloat] = [:]
     private(set) var lastTitlesArea: ReaderAppearanceArea
     private var observer: NSObjectProtocol?
     private var accountObserver: NSObjectProtocol?
     private var layoutObserver: NSObjectProtocol?
     private var scopeObserver: NSObjectProtocol?
+    private var duoObserver: NSObjectProtocol?
+    private var bottomActionsObserver: NSObjectProtocol?
 
     init(area: ReaderAppearanceArea) {
         let resolved = area.isStoryTitles ? area : area
@@ -370,6 +377,14 @@ enum ReaderTitlesViewMode: String, CaseIterable, Identifiable {
                 self.revision += 1
             }
         }
+        duoObserver = NotificationCenter.default.addObserver(forName: DuoPagedReaderPreferences.didChangeNotification,
+                                                             object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.revision += 1 }
+        }
+        bottomActionsObserver = NotificationCenter.default.addObserver(forName: StoryActions.bottomActionsDidChangeNotification,
+                                                                       object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated { self?.revision += 1 }
+        }
     }
 
     func selectTitlesView(_ mode: ReaderTitlesViewMode, compactPhone: Bool) {
@@ -396,6 +411,18 @@ enum ReaderTitlesViewMode: String, CaseIterable, Identifiable {
         revision += 1
     }
 
+    func bumpRevision() {
+        revision += 1
+    }
+
+    func updateAnchorOrigins(_ origins: [String: CGFloat]) {
+        anchorOrigins = origins
+    }
+
+    func requestScrollToAnchor() {
+        scrollToAnchorRequestID += 1
+    }
+
     deinit {
         if let observer {
             NotificationCenter.default.removeObserver(observer)
@@ -408,6 +435,12 @@ enum ReaderTitlesViewMode: String, CaseIterable, Identifiable {
         }
         if let scopeObserver {
             NotificationCenter.default.removeObserver(scopeObserver)
+        }
+        if let duoObserver {
+            NotificationCenter.default.removeObserver(duoObserver)
+        }
+        if let bottomActionsObserver {
+            NotificationCenter.default.removeObserver(bottomActionsObserver)
         }
     }
 }
@@ -1024,8 +1057,21 @@ private struct AppearanceRowView: View {
             HStack(spacing: AppearanceMetrics.labelGap) {
                 AppearanceLabel(title: setting.title, icon: ReaderAppearanceIcon.name(forSetting: setting.key))
                 Spacer(minLength: 0)
-                Toggle("", isOn: Binding(get: { ReaderAppearance.isOn(setting.key) },
-                                         set: { ReaderAppearance.set($0 ? "on" : "off", for: setting.key) }))
+                Toggle("", isOn: Binding(
+                    get: {
+                        if setting.key == ReaderAppearance.bottomActionsKey {
+                            return StoryActions.showsBottomActions
+                        }
+                        return ReaderAppearance.isOn(setting.key)
+                    },
+                    set: { isOn in
+                        if setting.key == ReaderAppearance.bottomActionsKey {
+                            StoryActions.setShowsBottomActions(isOn)
+                        } else {
+                            ReaderAppearance.set(isOn ? "on" : "off", for: setting.key)
+                        }
+                    }
+                ))
                     .labelsHidden()
                     .tint(AppearanceColors.selected)
                     .scaleEffect(0.78, anchor: .trailing)
@@ -1102,6 +1148,21 @@ private struct ReaderAppearanceFramesKey: PreferenceKey {
 }
 
 @available(iOS 16.0, *)
+private struct ReaderAppearanceAnchorOriginsKey: PreferenceKey {
+    static var defaultValue: [String: CGFloat] = [:]
+    static func reduce(value: inout [String: CGFloat], nextValue: () -> [String: CGFloat]) {
+        value.merge(nextValue()) { _, new in new }
+    }
+
+    static func value(for key: String, in geometry: GeometryProxy) -> [String: CGFloat] {
+        guard geometry.size.height > 0 else { return [:] }
+        let minY = geometry.frame(in: .named("ReaderAppearanceScrollContent")).minY
+        guard minY.isFinite else { return [:] }
+        return [key: minY]
+    }
+}
+
+@available(iOS 16.0, *)
 private extension View {
     @ViewBuilder
     func reportAppearanceFrame(_ id: String, enabled: Bool) -> some View {
@@ -1118,13 +1179,453 @@ private extension View {
             self
         }
     }
+
+    /// ReaderAppearanceView.swift records each section group's Y origin inside the ScrollView content space
+    /// so post-presentation UIKit fallback scrolling can target any group accurately.
+    func reportAppearanceAnchorOrigin(_ key: String) -> some View {
+        background(GeometryReader { geo in
+            Color.clear.preference(
+                key: ReaderAppearanceAnchorOriginsKey.self,
+                value: ReaderAppearanceAnchorOriginsKey.value(for: key, in: geo)
+            )
+        })
+    }
+}
+
+/// Dedicated Paged Reading customization section rendered inside the Story tab of
+/// `ReaderAppearanceView.swift` across iPhone, iPhone Duo, and iPad.
+/// Every control updates the live 1-up or 2-up reader behind the sheet in real time.
+@available(iOS 16.0, *)
+private struct AppearanceDuoSectionView: View {
+    let labelWidth: CGFloat
+    let revision: Int
+    let onRefresh: () -> Void
+
+    static let rowTitles: [String] = [
+        NBLocalization.text("Mode"),
+        NBLocalization.text("Single page"),
+        NBLocalization.text("Two page"),
+        NBLocalization.text("Page width"),
+        NBLocalization.text("Center gap"),
+        NBLocalization.text("Swipe"),
+        NBLocalization.text("Animation"),
+        NBLocalization.text("Paper"),
+        NBLocalization.text("Texture"),
+        NBLocalization.text("Show"),
+        NBLocalization.text("Footer"),
+    ]
+
+    private struct SegmentItem: Identifiable {
+        let id: String
+        let title: String
+        let isDefault: Bool
+    }
+
+    var body: some View {
+        let _ = revision
+        let isDuoDevice = NewsBlurAppDelegate.shared?.detailViewController?.canToggleDuoFullscreenReader == true
+        let isPad = UIDevice.current.userInterfaceIdiom == .pad
+        let supportsTwoUp = isDuoDevice || isPad
+        let singlePagePaged = DuoPagedReaderPreferences.isSinglePagePagedEnabled()
+        let twoUpPaged = DuoPagedReaderPreferences.isTwoUpPagedEnabled(isDuoDevice: isDuoDevice)
+        let isAnyPaged = singlePagePaged || (supportsTwoUp && twoUpPaged)
+        let showsTwoUpOptions = supportsTwoUp && twoUpPaged
+        let pageWidth = DuoPagedReaderPreferences.pageWidth()
+        let centerGap = DuoPagedReaderPreferences.centerGap()
+        let turnAnimation = DuoPagedReaderPreferences.turnAnimation()
+        let isHorizontal = NewsBlurAppDelegate.shared?.storyPagesViewController?.isHorizontal ?? true
+        let footerEnabled = DuoPagedReaderPreferences.isFooterEnabled()
+        let edgeTapEnabled = DuoPagedReaderPreferences.isEdgeTapEnabled()
+        let spineEnabled = DuoPagedReaderPreferences.showsSpineLine()
+        let textureIntensity = DuoPagedReaderPreferences.paperTextureIntensity()
+        let textureStyle = DuoPagedReaderPreferences.paperTextureStyle()
+        let leftMetric = DuoPagedReaderPreferences.leftFooterMetric()
+        let rightMetric = DuoPagedReaderPreferences.rightFooterMetric()
+
+        return VStack(alignment: .leading, spacing: 0) {
+            Rectangle().fill(AppearanceColors.rule).frame(height: 1)
+                .padding(.top, 9)
+                .padding(.bottom, 9)
+
+            Text(NBLocalization.text("Paged Reading").uppercased())
+                .font(.system(size: 10.5, weight: .bold))
+                .kerning(0.9)
+                .foregroundColor(AppearanceColors.secondaryText)
+                .padding(.bottom, 3)
+
+            if supportsTwoUp {
+                // Single-page mode (split view, portrait, closed outer display, inline cards): Paged | Scroll
+                spectrumRow(
+                    title: NBLocalization.text("Single page"),
+                    symbol: "doc.text",
+                    items: [
+                        SegmentItem(id: "paged", title: NBLocalization.text("Paged"), isDefault: false),
+                        SegmentItem(id: "scroll", title: NBLocalization.text("Scroll"), isDefault: true),
+                    ],
+                    selectedId: singlePagePaged ? "paged" : "scroll",
+                    accessibilityPrefix: "appearance-paged-single"
+                ) { picked in
+                    let nextPaged = (picked == "paged")
+                    DuoPagedReaderPreferences.setSinglePagePagedEnabled(nextPaged)
+                    NewsBlurAppDelegate.shared?.storyPagesViewController?.changedDuoPagedMode()
+                    onRefresh()
+                }
+
+                // Two-page mode (Duo landscape full-screen / iPad wide landscape): Paged | Scroll
+                spectrumRow(
+                    title: NBLocalization.text("Two page"),
+                    symbol: "book.pages",
+                    items: [
+                        SegmentItem(id: "paged", title: NBLocalization.text("Paged"), isDefault: isDuoDevice),
+                        SegmentItem(id: "scroll", title: NBLocalization.text("Scroll"), isDefault: !isDuoDevice),
+                    ],
+                    selectedId: twoUpPaged ? "paged" : "scroll",
+                    accessibilityPrefix: "appearance-duo-mode"
+                ) { picked in
+                    let nextPaged = (picked == "paged")
+                    DuoPagedReaderPreferences.setTwoUpPagedEnabled(nextPaged, isDuoDevice: isDuoDevice)
+                    NewsBlurAppDelegate.shared?.storyPagesViewController?.changedDuoPagedMode()
+                    onRefresh()
+                }
+            } else {
+                // Regular iPhone / compact display: Single-page Paged | Scroll
+                spectrumRow(
+                    title: NBLocalization.text("Mode"),
+                    symbol: "book.pages",
+                    items: [
+                        SegmentItem(id: "paged", title: NBLocalization.text("Paged"), isDefault: false),
+                        SegmentItem(id: "scroll", title: NBLocalization.text("Scroll"), isDefault: true),
+                    ],
+                    selectedId: singlePagePaged ? "paged" : "scroll",
+                    accessibilityPrefix: "appearance-paged-single"
+                ) { picked in
+                    let nextPaged = (picked == "paged")
+                    DuoPagedReaderPreferences.setSinglePagePagedEnabled(nextPaged)
+                    NewsBlurAppDelegate.shared?.storyPagesViewController?.changedDuoPagedMode()
+                    onRefresh()
+                }
+            }
+
+            if isAnyPaged {
+                // Page width (4 levels: Narrow, Default, Wide, Widest)
+                spectrumRow(
+                    title: NBLocalization.text("Page width"),
+                    symbol: "arrow.left.and.right.square",
+                    items: DuoPagedPageWidth.allCases.map {
+                        SegmentItem(id: $0.rawValue, title: $0.displayName, isDefault: $0 == .standard)
+                    },
+                    selectedId: pageWidth.rawValue,
+                    accessibilityPrefix: "appearance-duo-width"
+                ) { picked in
+                    if let width = DuoPagedPageWidth(rawValue: picked) {
+                        DuoPagedReaderPreferences.setPageWidth(width)
+                        onRefresh()
+                    }
+                }
+
+                if showsTwoUpOptions {
+                    // Center gap (3 levels: Tight, Default, Wide — 2-up spreads only)
+                    spectrumRow(
+                        title: NBLocalization.text("Center gap"),
+                        symbol: "rectangle.split.2x1",
+                        items: DuoPagedCenterGap.allCases.map {
+                            SegmentItem(id: $0.rawValue, title: $0.displayName, isDefault: $0 == .standard)
+                        },
+                        selectedId: centerGap.rawValue,
+                        accessibilityPrefix: "appearance-duo-gap"
+                    ) { picked in
+                        if let gap = DuoPagedCenterGap(rawValue: picked) {
+                            DuoPagedReaderPreferences.setCenterGap(gap)
+                            onRefresh()
+                        }
+                    }
+                }
+
+                // Swipe direction (Horizontal | Vertical, synced with scroll_stories_horizontally)
+                spectrumRow(
+                    title: NBLocalization.text("Swipe"),
+                    symbol: "hand.draw",
+                    items: [
+                        SegmentItem(id: "horizontal", title: NBLocalization.text("Horizontal"), isDefault: true),
+                        SegmentItem(id: "vertical", title: NBLocalization.text("Vertical"), isDefault: false),
+                    ],
+                    selectedId: isHorizontal ? "horizontal" : "vertical",
+                    accessibilityPrefix: "appearance-duo-swipe"
+                ) { picked in
+                    let horizontal = (picked == "horizontal")
+                    UserDefaults.standard.set(horizontal, forKey: "scroll_stories_horizontally")
+                    UserDefaults.standard.synchronize()
+                    NewsBlurAppDelegate.shared?.storyPagesViewController?.changedScrollOrientation()
+                    onRefresh()
+                }
+
+                // Page turn animation (Swipe | Curl | Book flip)
+                spectrumRow(
+                    title: NBLocalization.text("Animation"),
+                    symbol: "square.on.square",
+                    items: DuoPagedTurnAnimation.allCases.map {
+                        SegmentItem(id: $0.rawValue, title: $0.displayName, isDefault: $0 == .swipe)
+                    },
+                    selectedId: turnAnimation.rawValue,
+                    accessibilityPrefix: "appearance-duo-animation"
+                ) { picked in
+                    if let style = DuoPagedTurnAnimation(rawValue: picked) {
+                        DuoPagedReaderPreferences.setTurnAnimation(style)
+                        onRefresh()
+                    }
+                }
+
+                // Show toggles: Footer | Edge tap | (Spine for 2-up)
+                HStack(alignment: .top, spacing: AppearanceMetrics.labelGap) {
+                    rowLabel(title: NBLocalization.text("Show"), symbol: "eye")
+                        .frame(width: labelWidth, alignment: .leading)
+                    AppearanceFlow {
+                        duoToggleChip(
+                            title: NBLocalization.text("Footer"),
+                            isOn: footerEnabled,
+                            accessibilityId: "appearance-duo-footer-toggle"
+                        ) {
+                            DuoPagedReaderPreferences.setFooterEnabled(!footerEnabled)
+                            onRefresh()
+                        }
+                        duoToggleChip(
+                            title: NBLocalization.text("Edge tap"),
+                            isOn: edgeTapEnabled,
+                            accessibilityId: "appearance-duo-edgetap-toggle"
+                        ) {
+                            DuoPagedReaderPreferences.setEdgeTapEnabled(!edgeTapEnabled)
+                            onRefresh()
+                        }
+                        if showsTwoUpOptions {
+                            duoToggleChip(
+                                title: NBLocalization.text("Spine"),
+                                isOn: spineEnabled,
+                                accessibilityId: "appearance-duo-spine-toggle"
+                            ) {
+                                DuoPagedReaderPreferences.setShowsSpineLine(!spineEnabled)
+                                onRefresh()
+                            }
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .padding(.vertical, 2.5)
+
+                if footerEnabled {
+                    // Left & Right footer metric pickers inline via native menus.
+                    HStack(alignment: .center, spacing: AppearanceMetrics.labelGap) {
+                        rowLabel(title: NBLocalization.text("Footer"), symbol: "dock.rectangle")
+                            .frame(width: labelWidth, alignment: .leading)
+                        HStack(spacing: 6) {
+                            footerMenuPill(
+                                prefix: NBLocalization.text("L"),
+                                metric: leftMetric,
+                                accessibilityId: "appearance-duo-footer-left"
+                            ) { chosen in
+                                DuoPagedReaderPreferences.setLeftFooterMetric(chosen)
+                                onRefresh()
+                            }
+                            footerMenuPill(
+                                prefix: NBLocalization.text("R"),
+                                metric: rightMetric,
+                                accessibilityId: "appearance-duo-footer-right"
+                            ) { chosen in
+                                DuoPagedReaderPreferences.setRightFooterMetric(chosen)
+                                onRefresh()
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .padding(.vertical, 2.5)
+                }
+            }
+
+            // Paper surface style (Cotton | Linen | Watercolor) + intensity slider (0% Off ... 100%).
+            spectrumRow(
+                title: NBLocalization.text("Paper"),
+                symbol: "doc.plaintext",
+                items: DuoPagedPaperTextureStyle.allCases.map {
+                    SegmentItem(id: $0.rawValue, title: $0.displayName, isDefault: $0 == .cotton)
+                },
+                selectedId: textureStyle.rawValue,
+                accessibilityPrefix: "appearance-duo-paper-style"
+            ) { picked in
+                if let style = DuoPagedPaperTextureStyle(rawValue: picked) {
+                    DuoPagedReaderPreferences.setPaperTextureStyle(style)
+                    if DuoPagedReaderPreferences.paperTextureIntensity() < 0.01 {
+                        DuoPagedReaderPreferences.setPaperTextureIntensity(0.55)
+                    }
+                    onRefresh()
+                }
+            }
+
+            HStack(alignment: .center, spacing: AppearanceMetrics.labelGap) {
+                rowLabel(title: NBLocalization.text("Texture"), symbol: "sparkles")
+                    .frame(width: labelWidth, alignment: .leading)
+                HStack(spacing: 8) {
+                    Slider(
+                        value: Binding(
+                            get: { DuoPagedReaderPreferences.paperTextureIntensity() },
+                            set: { newValue in
+                                DuoPagedReaderPreferences.setPaperTextureIntensity(newValue)
+                                onRefresh()
+                            }
+                        ),
+                        in: 0...1,
+                        step: 0.05
+                    )
+                    .tint(AppearanceColors.selected)
+                    .accessibilityLabel(NBLocalization.text("Paper texture"))
+                    .accessibilityIdentifier("appearance-duo-texture-slider")
+
+                    let pct = Int((textureIntensity * 100).rounded())
+                    Text(pct == 0 ? NBLocalization.text("Off") : "\(pct)%")
+                        .font(.system(size: 11.5, weight: .medium).monospacedDigit())
+                        .foregroundColor(pct == 0 ? AppearanceColors.secondaryText : AppearanceColors.text)
+                        .frame(width: 34, alignment: .trailing)
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .padding(.vertical, 2.5)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("appearance-duo-section")
+    }
+
+    private func rowLabel(title: String, symbol: String) -> some View {
+        HStack(spacing: AppearanceMetrics.iconGap) {
+            Image(systemName: symbol)
+                .font(.system(size: AppearanceMetrics.iconSize - 1, weight: .medium))
+                .frame(width: AppearanceMetrics.iconSize, height: AppearanceMetrics.iconSize)
+                .foregroundColor(AppearanceColors.secondaryText)
+                .accessibilityHidden(true)
+            Text(title)
+                .font(.system(size: AppearanceMetrics.labelFontSize, weight: .semibold))
+                .foregroundColor(AppearanceColors.text)
+                .lineLimit(title.contains(" ") ? 2 : 1)
+                .minimumScaleFactor(title.contains(" ") ? 1 : 0.7)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(minHeight: AppearanceMetrics.pillHeight)
+    }
+
+    private func spectrumRow(title: String,
+                             symbol: String,
+                             items: [SegmentItem],
+                             selectedId: String,
+                             accessibilityPrefix: String,
+                             onSelect: @escaping (String) -> Void) -> some View {
+        HStack(alignment: .center, spacing: AppearanceMetrics.labelGap) {
+            rowLabel(title: title, symbol: symbol)
+                .frame(width: labelWidth, alignment: .leading)
+            HStack(spacing: 2) {
+                ForEach(items) { item in
+                    let isSelected = item.id == selectedId
+                    Button {
+                        onSelect(item.id)
+                    } label: {
+                        ZStack(alignment: .bottom) {
+                            Text(item.title)
+                                .font(.system(size: items.count >= 4 ? 12 : 12.5,
+                                              weight: isSelected ? .semibold : .medium))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.75)
+                                .padding(.horizontal, 4)
+                                .frame(maxWidth: .infinity)
+                                .frame(height: AppearanceMetrics.pillHeight - 2)
+                            if item.isDefault && !isSelected {
+                                Circle()
+                                    .fill(AppearanceColors.defaultDot)
+                                    .frame(width: 3.5, height: 3.5)
+                                    .padding(.bottom, 2)
+                            }
+                        }
+                        .foregroundColor(isSelected ? .white : AppearanceColors.text)
+                        .background(
+                            RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                .fill(isSelected ? AppearanceColors.selectedChip : Color.clear)
+                        )
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(item.title)
+                    .accessibilityAddTraits(isSelected ? .isSelected : [])
+                    .accessibilityIdentifier("\(accessibilityPrefix)-\(item.id)")
+                }
+            }
+            .padding(2)
+            .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(AppearanceColors.tabTrack))
+            .frame(maxWidth: .infinity)
+        }
+        .padding(.vertical, 2.5)
+    }
+
+    private func duoToggleChip(title: String,
+                               isOn: Bool,
+                               accessibilityId: String,
+                               action: @escaping () -> Void) -> some View {
+        AppearanceChip(
+            title: title,
+            isSelected: isOn,
+            dimsWhenOff: true,
+            strikeWhenOff: true,
+            action: action
+        )
+        .accessibilityIdentifier(accessibilityId)
+    }
+
+    private func footerMenuPill(prefix: String,
+                                metric: DuoPagedFooterMetric,
+                                accessibilityId: String,
+                                onSelect: @escaping (DuoPagedFooterMetric) -> Void) -> some View {
+        Menu {
+            ForEach(DuoPagedFooterMetric.allCases, id: \.rawValue) { option in
+                Button {
+                    onSelect(option)
+                } label: {
+                    if option == metric {
+                        Label(option.displayName, systemImage: "checkmark")
+                    } else {
+                        Text(option.displayName)
+                    }
+                }
+            }
+        } label: {
+            HStack(spacing: 4) {
+                Text("\(prefix):")
+                    .font(.system(size: 11.5, weight: .semibold))
+                    .foregroundColor(AppearanceColors.secondaryText)
+                Text(metric.shortName)
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundColor(AppearanceColors.text)
+                    .lineLimit(1)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundColor(AppearanceColors.secondaryText)
+            }
+            .padding(.horizontal, 8)
+            .frame(maxWidth: .infinity)
+            .frame(height: AppearanceMetrics.pillHeight)
+            .background(
+                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                    .fill(AppearanceColors.chip)
+            )
+            .contentShape(Rectangle())
+        }
+        .accessibilityLabel("\(prefix) footer: \(metric.displayName)")
+        .accessibilityIdentifier(accessibilityId)
+    }
 }
 
 @available(iOS 16.0, *)
 struct ReaderAppearanceView: View {
     @ObservedObject var model: ReaderAppearanceModel
     let dismiss: () -> Void
+    var initialScrollAnchorKey: String? = nil
     var onFramesChange: (([String: CGRect]) -> Void)? = nil
+
+    @State private var didPerformInitialScroll = false
+    @State private var didScrollForMeasuredAnchor = false
 
     private var reportsFrames: Bool { onFramesChange != nil }
 
@@ -1148,39 +1649,101 @@ struct ReaderAppearanceView: View {
         let showSites = river || (model.area.isStoryTitles && collection?.activeFeed == nil)
         let grouped = ReaderAppearance.groups(for: model.area, compactPhone: compactPhone, river: showSites)
             .map { (group: $0, rows: AppearanceRow.rows(for: $0)) }
-        let titles = grouped.flatMap { $0.rows.compactMap(\.columnTitle) } + [NBLocalization.text("Preset")]
+        let showDuoSection: Bool
+        #if targetEnvironment(macCatalyst)
+        showDuoSection = false
+        #else
+        showDuoSection = (model.area == .detail)
+        #endif
+        let duoTitles = showDuoSection ? AppearanceDuoSectionView.rowTitles : []
+        let titles = grouped.flatMap { $0.rows.compactMap(\.columnTitle) } + duoTitles + [NBLocalization.text("Preset")]
             + ReaderAppearance.presetFamilies(for: model.area).map(\.title)
         let labelWidth = AppearanceMetrics.labelColumnWidth(for: titles, screenWidth: screenWidth)
         let groups = grouped.map { entry in (group: entry.group, rows: entry.rows.map { ($0, labelWidth) }) }
         return VStack(spacing: 0) {
             header
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    if model.area.isStoryTitles {
-                        viewSwitcher(compactPhone: compactPhone)
-                    }
-                    presets(labelWidth: labelWidth, screenWidth: screenWidth)
-                    ForEach(groups, id: \.group.id) { entry in
-                        Rectangle().fill(AppearanceColors.rule).frame(height: 1)
-                            .padding(.top, 9)
-                            .padding(.bottom, 9)
-                        Text(entry.group.title.uppercased())
-                            .font(.system(size: 10.5, weight: .bold))
-                            .kerning(0.9)
-                            .foregroundColor(AppearanceColors.secondaryText)
-                            .padding(.bottom, 3)
-                        ForEach(entry.rows, id: \.0.id) { row, labelWidth in
-                            AppearanceRowView(row: row, labelWidth: labelWidth, revision: revision)
-                                .padding(.vertical, 2.5)
+            ScrollViewReader { scrollProxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 0) {
+                        if model.area.isStoryTitles {
+                            viewSwitcher(compactPhone: compactPhone)
+                        }
+                        presets(labelWidth: labelWidth, screenWidth: screenWidth)
+                        if showDuoSection {
+                            AppearanceDuoSectionView(
+                                labelWidth: labelWidth,
+                                revision: revision,
+                                onRefresh: { model.bumpRevision() }
+                            )
+                            .padding(.horizontal, AppearanceMetrics.margin)
+                        }
+                        ForEach(groups, id: \.group.id) { entry in
+                            VStack(alignment: .leading, spacing: 0) {
+                                Rectangle().fill(AppearanceColors.rule).frame(height: 1)
+                                    .padding(.top, 9)
+                                    .padding(.bottom, 9)
+                                Text(entry.group.title.uppercased())
+                                    .font(.system(size: 10.5, weight: .bold))
+                                    .kerning(0.9)
+                                    .foregroundColor(AppearanceColors.secondaryText)
+                                    .padding(.bottom, 3)
+                                ForEach(entry.rows, id: \.0.id) { row, labelWidth in
+                                    AppearanceRowView(row: row, labelWidth: labelWidth, revision: revision)
+                                        .padding(.vertical, 2.5)
+                                }
+                            }
+                            .padding(.horizontal, AppearanceMetrics.margin)
+                            .reportAppearanceAnchorOrigin(entry.group.scrollAnchorKey)
+                            .id(Self.scrollTargetId(for: entry.group.scrollAnchorKey))
                         }
                     }
-                    .padding(.horizontal, AppearanceMetrics.margin)
+                    .padding(.top, 2)
+                    .padding(.bottom, 16)
+                    .coordinateSpace(name: "ReaderAppearanceScrollContent")
                 }
-                .padding(.top, 2)
-                .padding(.bottom, 16)
+                .onPreferenceChange(ReaderAppearanceAnchorOriginsKey.self) { origins in
+                    guard !origins.isEmpty else { return }
+                    let targetKey = initialScrollAnchorKey
+                    let hadTargetOrigin = targetKey.flatMap { model.anchorOrigins[$0] } != nil
+                    model.updateAnchorOrigins(origins)
+                    guard let targetKey,
+                          !didScrollForMeasuredAnchor,
+                          !hadTargetOrigin,
+                          origins[targetKey] != nil else { return }
+                    didScrollForMeasuredAnchor = true
+                    let targetId = Self.scrollTargetId(for: targetKey)
+                    DispatchQueue.main.async {
+                        scrollProxy.scrollTo(targetId, anchor: .top)
+                    }
+                }
+                .onAppear {
+                    guard !didPerformInitialScroll, let targetKey = initialScrollAnchorKey else { return }
+                    didPerformInitialScroll = true
+                    let targetId = Self.scrollTargetId(for: targetKey)
+                    DispatchQueue.main.async {
+                        scrollProxy.scrollTo(targetId, anchor: .top)
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
+                            withAnimation(.easeOut(duration: 0.22)) {
+                                scrollProxy.scrollTo(targetId, anchor: .top)
+                            }
+                        }
+                    }
+                }
+                .onChange(of: model.scrollToAnchorRequestID) { _ in
+                    guard let targetKey = initialScrollAnchorKey,
+                          groups.contains(where: { $0.group.scrollAnchorKey == targetKey }) else { return }
+                    let targetId = Self.scrollTargetId(for: targetKey)
+                    withAnimation(.easeOut(duration: 0.22)) {
+                        scrollProxy.scrollTo(targetId, anchor: .top)
+                    }
+                }
             }
         }
         .background(AppearanceColors.background.ignoresSafeArea())
+    }
+
+    static func scrollTargetId(for anchorKey: String) -> String {
+        "appearance-group-\(anchorKey)"
     }
 
     /// ReaderAppearanceView.swift: sticky per-feed/folder View switcher shown at the top of `Story titles`,
@@ -1616,6 +2179,36 @@ struct ReaderAppearanceView: View {
 
 // MARK: - Presentation
 
+/// ReaderAppearanceView.swift tracks whether the user starts dragging the hosted Style ScrollView
+/// during the brief post-presentation anchor scroll window, so fallback scrolling never fights manual input.
+@MainActor
+private final class ReaderAppearanceAnchorScrollTracker: NSObject {
+    private(set) var userDidManuallyScroll = false
+    private weak var observedPanGesture: UIPanGestureRecognizer?
+
+    func attachIfNeeded(to scrollView: UIScrollView) {
+        let pan = scrollView.panGestureRecognizer
+        guard observedPanGesture !== pan else { return }
+        observedPanGesture?.removeTarget(self, action: #selector(handleUserPan(_:)))
+        pan.addTarget(self, action: #selector(handleUserPan(_:)))
+        observedPanGesture = pan
+    }
+
+    func detach() {
+        observedPanGesture?.removeTarget(self, action: #selector(handleUserPan(_:)))
+        observedPanGesture = nil
+    }
+
+    @objc private func handleUserPan(_ gesture: UIPanGestureRecognizer) {
+        switch gesture.state {
+        case .began, .changed, .ended:
+            userDidManuallyScroll = true
+        default:
+            break
+        }
+    }
+}
+
 /// Presents the Style screen. On an iPhone it is a half-height sheet, so the list or story being styled
 /// stays visible above it; on iPad and Mac it is a popover from the control that opened it.
 @objcMembers
@@ -1637,9 +2230,10 @@ class ReaderAppearancePresenter: NSObject {
 
     @MainActor static func presentAndReturn(area: ReaderAppearanceArea, from presenter: UIViewController,
                                             sourceView: UIView?, sourceRect: CGRect,
-                                            barButtonItem: UIBarButtonItem?) -> UIViewController? {
+                                            barButtonItem: UIBarButtonItem?,
+                                            scrollToAnchorKey: String? = nil) -> UIViewController? {
         present(area: area, from: presenter, sourceView: sourceView, sourceRect: sourceRect,
-                barButtonItem: barButtonItem, sourceItem: nil)
+                barButtonItem: barButtonItem, sourceItem: nil, scrollToAnchorKey: scrollToAnchorKey)
     }
 
     /// Points the popover at the control that was clicked, when it is neither a view nor a bar button item:
@@ -1653,7 +2247,8 @@ class ReaderAppearancePresenter: NSObject {
     @MainActor private static func present(area: ReaderAppearanceArea, from presenter: UIViewController,
                                            sourceView: UIView?, sourceRect: CGRect,
                                            barButtonItem: UIBarButtonItem?,
-                                           sourceItem: AnyObject?) -> UIViewController? {
+                                           sourceItem: AnyObject?,
+                                           scrollToAnchorKey: String? = nil) -> UIViewController? {
         guard #available(iOS 16.0, *) else { return nil }
         let sourceItem = sourceItem as? UIPopoverPresentationControllerSourceItem
         let sourceView = sourceView?.window == nil ? nil : sourceView
@@ -1677,9 +2272,9 @@ class ReaderAppearancePresenter: NSObject {
         let resolvedArea = ReaderAppearance.resolvedArea(for: area)
         let model = ReaderAppearanceModel(area: resolvedArea)
         let host = UIHostingController(rootView: AnyView(EmptyView()))
-        host.rootView = AnyView(ReaderAppearanceView(model: model) { [weak host] in
+        host.rootView = AnyView(ReaderAppearanceView(model: model, dismiss: { [weak host] in
             host?.dismiss(animated: true)
-        })
+        }, initialScrollAnchorKey: scrollToAnchorKey))
         #if targetEnvironment(macCatalyst)
         // ReaderAppearanceView.swift: keep Mac Style popovers compact so the feed list, story titles,
         // and open story stay visible underneath while adjusting styles.
@@ -1712,8 +2307,102 @@ class ReaderAppearancePresenter: NSObject {
                 configureSheet(sheet)
             }
         }
-        hostPresenter.present(host, animated: true)
+        if let targetKey = scrollToAnchorKey {
+            let tracker = ReaderAppearanceAnchorScrollTracker()
+            hostPresenter.present(host, animated: true) { [weak host] in
+                guard let host,
+                      host.presentingViewController != nil,
+                      model.area == resolvedArea else {
+                    tracker.detach()
+                    return
+                }
+                // ReaderAppearanceView.swift: on iOS 27.2, UISheetPresentationController can drop or reset
+                // ScrollViewReader.scrollTo calls fired during onAppear while the sheet is still presenting.
+                // Re-apply via both SwiftUI and the hosted UIScrollView once presentation completes, then do
+                // one safety re-check after sheet detent layout settles.
+                Self.scrollToAnchorIfNeeded(in: host, model: model, anchorKey: targetKey,
+                                            tracker: tracker, requestSwiftUI: true)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak host] in
+                    defer { tracker.detach() }
+                    guard let host,
+                          host.presentingViewController != nil,
+                          model.area == resolvedArea else { return }
+                    Self.scrollToAnchorIfNeeded(in: host, model: model, anchorKey: targetKey,
+                                                tracker: tracker, requestSwiftUI: false)
+                }
+            }
+        } else {
+            hostPresenter.present(host, animated: true)
+        }
         return host
+    }
+
+    @available(iOS 16.0, *)
+    @MainActor private static func scrollToAnchorIfNeeded(in host: UIViewController,
+                                                          model: ReaderAppearanceModel,
+                                                          anchorKey: String,
+                                                          tracker: ReaderAppearanceAnchorScrollTracker,
+                                                          requestSwiftUI: Bool) {
+        guard let rootView = host.viewIfLoaded else { return }
+        rootView.layoutIfNeeded()
+
+        guard let scrollView = findVerticalScrollView(in: rootView) else {
+            if requestSwiftUI, !tracker.userDidManuallyScroll {
+                model.requestScrollToAnchor()
+            }
+            return
+        }
+
+        tracker.attachIfNeeded(to: scrollView)
+        guard !tracker.userDidManuallyScroll,
+              !scrollView.isTracking,
+              !scrollView.isDragging,
+              !scrollView.isDecelerating else { return }
+
+        guard scrollView.bounds.height > 0,
+              scrollView.contentSize.height > 0,
+              let targetY = model.anchorOrigins[anchorKey] else {
+            if requestSwiftUI {
+                model.requestScrollToAnchor()
+            }
+            return
+        }
+
+        let minOffsetY = -scrollView.adjustedContentInset.top
+        let maxOffsetY = max(
+            minOffsetY,
+            scrollView.contentSize.height - scrollView.bounds.height + scrollView.adjustedContentInset.bottom
+        )
+        let clampedY = min(
+            maxOffsetY,
+            max(minOffsetY, targetY - scrollView.adjustedContentInset.top - 4)
+        )
+        guard abs(scrollView.contentOffset.y - clampedY) > 12 else { return }
+
+        if requestSwiftUI {
+            model.requestScrollToAnchor()
+        }
+        scrollView.setContentOffset(CGPoint(x: scrollView.contentOffset.x, y: clampedY), animated: true)
+    }
+
+    @MainActor private static func findVerticalScrollView(in rootView: UIView) -> UIScrollView? {
+        var firstScrollView: UIScrollView?
+        var queue: [UIView] = [rootView]
+        var index = 0
+        while index < queue.count {
+            let current = queue[index]
+            index += 1
+            if let scrollView = current as? UIScrollView {
+                if firstScrollView == nil {
+                    firstScrollView = scrollView
+                }
+                if scrollView.contentSize.height > scrollView.bounds.height + 1 {
+                    return scrollView
+                }
+            }
+            queue.append(contentsOf: current.subviews)
+        }
+        return firstScrollView
     }
 
     static let peekDetentIdentifier = UISheetPresentationController.Detent.Identifier("readerAppearancePeek")

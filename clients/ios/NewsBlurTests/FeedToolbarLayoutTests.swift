@@ -2900,6 +2900,67 @@ import WebKit
                        "Horizontal divider grab handle must be centered directly over the horizontal border line")
     }
 
+    func test_dividerHandleBackdropHighlightHitAreaAndDoubleTapReset() throws {
+        let host = UIView(frame: CGRect(x: 0, y: 0, width: 600, height: 600))
+        let divider = DividerView(frame: CGRect(x: 300, y: 0, width: 5, height: 600))
+        host.addSubview(divider)
+        divider.layoutIfNeeded()
+
+        let backdrop = try XCTUnwrap(divider.subviews.first { $0.accessibilityIdentifier == "divider-handle-backdrop" })
+        let handle = try XCTUnwrap(divider.subviews.first { $0.accessibilityIdentifier == "divider-grab-handle" })
+        let backdropIndex = try XCTUnwrap(divider.subviews.firstIndex(of: backdrop))
+        let handleIndex = try XCTUnwrap(divider.subviews.firstIndex(of: handle))
+
+        XCTAssertLessThan(backdropIndex, handleIndex,
+                          "The knocked-out margin backdrop must render directly behind the grab pill")
+        XCTAssertEqual(backdrop.center.x, handle.center.x, accuracy: 0.1)
+        XCTAssertEqual(backdrop.center.y, handle.center.y, accuracy: 0.1)
+        XCTAssertGreaterThan(backdrop.bounds.height, handle.bounds.height,
+                             "The backdrop must clear a margin along the divider line past both ends of the pill")
+        XCTAssertEqual(handle.bounds.width, 5, accuracy: 0.1)
+        XCTAssertEqual(handle.bounds.height, 44, accuracy: 0.1)
+
+        // Handle stays hidden over the clean divider line at rest until tapped or dragged.
+        XCTAssertFalse(divider.isHandleVisible)
+        XCTAssertEqual(handle.alpha, 0, accuracy: 0.01)
+        XCTAssertEqual(backdrop.alpha, 0, accuracy: 0.01)
+
+        // Expanded 44x88 handle center + 16pt mid-line strip accept touches while top/bottom ends stay clear.
+        XCTAssertTrue(divider.point(inside: CGPoint(x: handle.center.x + 18, y: handle.center.y + 36), with: nil))
+        XCTAssertTrue(divider.point(inside: CGPoint(x: handle.center.x + 6, y: 120), with: nil))
+        XCTAssertFalse(divider.point(inside: CGPoint(x: handle.center.x, y: 20), with: nil))
+
+        // Tapping/revealing makes both handle and margin backdrop visible, and highlighting thickens 5pt -> 6pt.
+        UIView.performWithoutAnimation {
+            divider.revealHandleTemporarily()
+        }
+        XCTAssertTrue(divider.isHandleVisible)
+        XCTAssertEqual(handle.alpha, 1, accuracy: 0.01)
+        XCTAssertEqual(backdrop.alpha, 1, accuracy: 0.01)
+
+        let restingCenterX = handle.center.x
+        UIView.performWithoutAnimation {
+            divider.isHighlighted = true
+            divider.layoutIfNeeded()
+        }
+        XCTAssertEqual(handle.bounds.width, 6, accuracy: 0.1)
+        XCTAssertEqual(handle.center.x, restingCenterX, accuracy: 0.1)
+        UIView.performWithoutAnimation {
+            divider.isHighlighted = false
+            divider.layoutIfNeeded()
+        }
+        XCTAssertEqual(handle.bounds.width, 5, accuracy: 0.1)
+
+        // Enabling onDoubleTapReset wires a 2-tap recognizer for resetting split width.
+        var didReset = false
+        divider.onDoubleTapReset = { didReset = true }
+        let doubleTap = try XCTUnwrap(divider.gestureRecognizers?.compactMap { $0 as? UITapGestureRecognizer }
+            .first { $0.numberOfTapsRequired == 2 })
+        XCTAssertTrue(doubleTap.isEnabled)
+        divider.onDoubleTapReset?()
+        XCTAssertTrue(didReset)
+    }
+
     func test_unusedHorizontalDividerStaysHiddenInLeftLayout() throws {
         let app = try XCTUnwrap(NewsBlurAppDelegate.shared)
         let detail = try XCTUnwrap(app.detailViewController)

@@ -366,6 +366,7 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
 
 - (void)applicationDidBecomeActive:(UIApplication *)application {
     [self resumeFeedSubscription];
+    [self.detailViewController restoreDuoPagedReaderAfterActivation];
     (void)StoryFirstPageCache.shared;
     if (self.launchedShortcutItem) {
         [self handleShortcutItem:self.launchedShortcutItem];

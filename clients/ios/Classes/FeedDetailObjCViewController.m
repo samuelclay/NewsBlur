@@ -430,6 +430,19 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
 
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)gestureRecognizer shouldReceiveTouch:(UITouch *)touch {
     //    NSLog(@"Gesture double tap: %ld - %ld", touch.tapCount, gestureRecognizer.state);
+    if (gestureRecognizer == self.feedListSwipeGesture ||
+        gestureRecognizer == self.feedListEdgeSwipeGesture ||
+        gestureRecognizer == self.fullScreenPopGesture) {
+        // FeedDetailObjCViewController.m yields touches starting in the bottom Home Indicator zone to system gestures.
+        if (self.isViewLoaded) {
+            CGPoint location = [touch locationInView:self.view];
+            if ([DuoPagedHomeIndicatorDecision isInBottomHomeIndicatorZoneWithPointY:location.y
+                                                                   containerHeight:CGRectGetHeight(self.view.bounds)
+                                                               bottomSafeAreaInset:self.view.safeAreaInsets.bottom]) {
+                return NO;
+            }
+        }
+    }
     inDoubleTap = (touch.tapCount == 2);
     return YES;
 }
@@ -527,6 +540,13 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     if (gestureRecognizer == self.feedListSwipeGesture ||
         gestureRecognizer == self.feedListEdgeSwipeGesture ||
         gestureRecognizer == self.fullScreenPopGesture) {
+        // FeedDetailObjCViewController.m never begins sidebar or back swipes from the bottom Home Indicator zone.
+        CGPoint location = [gestureRecognizer locationInView:self.view];
+        if ([DuoPagedHomeIndicatorDecision isInBottomHomeIndicatorZoneWithPointY:location.y
+                                                               containerHeight:CGRectGetHeight(self.view.bounds)
+                                                           bottomSafeAreaInset:self.view.safeAreaInsets.bottom]) {
+            return NO;
+        }
         if (gestureRecognizer == self.feedListSwipeGesture || gestureRecognizer == self.feedListEdgeSwipeGesture) {
             for (UITableViewCell *cell in self.storyTitlesTable.visibleCells) {
                 if (cell.isEditing) {
@@ -1304,11 +1324,18 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         }
         self.duoFullscreenFeedsButton.target = appDelegate.detailViewController;
         self.navigationItem.leftItemsSupplementBackButton = NO;
-        self.navigationItem.leftBarButtonItems = @[self.duoFullscreenFeedsButton];
+        NSArray *duoLeftItems = @[self.duoFullscreenFeedsButton];
+        if (![self.navigationItem.leftBarButtonItems isEqualToArray:duoLeftItems]) {
+            self.navigationItem.leftBarButtonItems = duoLeftItems;
+        }
         NSMutableArray *duoRightItems = [NSMutableArray arrayWithCapacity:2];
         if (settingsBarButton) [duoRightItems addObject:settingsBarButton];
         if (self.styleBarButton) [duoRightItems addObject:self.styleBarButton];
-        self.navigationItem.rightBarButtonItems = duoRightItems.count ? duoRightItems : nil;
+        NSArray *resolvedRightItems = duoRightItems.count ? duoRightItems : nil;
+        if (resolvedRightItems != self.navigationItem.rightBarButtonItems &&
+            ![self.navigationItem.rightBarButtonItems isEqualToArray:resolvedRightItems]) {
+            self.navigationItem.rightBarButtonItems = resolvedRightItems;
+        }
         return;
     }
 

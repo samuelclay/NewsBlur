@@ -48,6 +48,21 @@ enum InlineStoryLayout {
         }
     }
 
+    /// Viewport-filling page height for 1-up Paged mode inside an inline Grid / Magazine / List card
+    /// so `StoryHeaderView` + one full book page sit cleanly on screen above the bottom toolbar.
+    static func pagedViewportHeight(
+        availableHeight: CGFloat,
+        includesHeaderBar: Bool,
+        bottomBarInset: CGFloat
+    ) -> CGFloat {
+        guard availableHeight.isFinite, availableHeight > 0 else {
+            return initialHeight
+        }
+        let header = includesHeaderBar ? headerHeight : 0
+        let bottom = max(bottomBarInset, 12)
+        return max(340, floor(availableHeight - header - bottom - 8))
+    }
+
     static func presentedContentOpacity(phase: InlineStoryPresentationPhase) -> Double {
         switch phase {
         case .collapsed:
@@ -273,26 +288,51 @@ struct StoryView: View {
 
     let showsHeaderBar: Bool
 
+    let availableViewportHeight: CGFloat
+
     @StateObject private var heightModel: InlineStoryHeightModel
     @State private var measurementToken = 0
+    @State private var pagedPreferenceRevision = 0
 
     init(
         cache: StoryCache,
         story: Story,
         interaction: FeedDetailInteraction,
-        showsHeaderBar: Bool = true
+        showsHeaderBar: Bool = true,
+        availableViewportHeight: CGFloat = 0
     ) {
         _cache = ObservedObject(wrappedValue: cache)
         self.story = story
         self.interaction = interaction
         self.showsHeaderBar = showsHeaderBar
+        self.availableViewportHeight = availableViewportHeight
         _heightModel = StateObject(wrappedValue: InlineStoryHeightModel(initialStoryHash: story.hash))
+    }
+
+    private var isInlinePagedEnabled: Bool {
+        let _ = pagedPreferenceRevision
+        #if targetEnvironment(macCatalyst)
+        return false
+        #else
+        return DuoPagedReaderPreferences.isSinglePagePagedEnabled()
+        #endif
+    }
+
+    private var effectiveContentHeight: CGFloat {
+        if isInlinePagedEnabled {
+            return InlineStoryLayout.pagedViewportHeight(
+                availableHeight: availableViewportHeight,
+                includesHeaderBar: showsHeaderBar,
+                bottomBarInset: cache.bottomBarInset
+            )
+        }
+        return heightModel.height
     }
 
     private var presentedContainerHeight: CGFloat {
         InlineStoryLayout.presentedContainerHeight(
             phase: cache.inlineStoryPhase,
-            contentHeight: heightModel.height,
+            contentHeight: effectiveContentHeight,
             includesHeaderBar: showsHeaderBar
         )
     }
@@ -323,15 +363,17 @@ struct StoryView: View {
                 story: story,
                 interaction: interaction,
                 heightModel: heightModel,
-                measurementToken: measurementToken
+                measurementToken: measurementToken,
+                isInlinePagedEnabled: isInlinePagedEnabled,
+                effectiveContentHeight: effectiveContentHeight
             )
-            .frame(height: heightModel.height)
-            .animation(cache.inlineStoryPhase == .expanded ? .easeInOut(duration: 0.22) : nil, value: heightModel.height)
+            .frame(height: effectiveContentHeight)
+            .animation(cache.inlineStoryPhase == .expanded ? .easeInOut(duration: 0.22) : nil, value: effectiveContentHeight)
         }
         .frame(height: presentedContainerHeight, alignment: .top)
         .clipped()
         .opacity(presentedContentOpacity)
-        .animation(outerHeightUpdateAnimation, value: heightModel.height)
+        .animation(outerHeightUpdateAnimation, value: effectiveContentHeight)
         .onAppear {
             heightModel.prepare(for: story.hash)
             measurementToken &+= 1
@@ -345,6 +387,7 @@ struct StoryView: View {
             measurementToken &+= 1
         }
         .onReceive(NotificationCenter.default.publisher(for: InlineStoryLayout.heightDidChangeNotification)) { notification in
+            guard !isInlinePagedEnabled else { return }
             if let page = notification.object as? StoryDetailObjCViewController,
                let currentPage = cache.appDelegate.storyPagesViewController?.currentPage,
                page !== currentPage {
@@ -362,6 +405,10 @@ struct StoryView: View {
             measurementToken &+= 1
         }
         .onReceive(NotificationCenter.default.publisher(for: ReaderAppearance.didChangeNotification)) { _ in
+            measurementToken &+= 1
+        }
+        .onReceive(NotificationCenter.default.publisher(for: DuoPagedReaderPreferences.didChangeNotification)) { _ in
+            pagedPreferenceRevision &+= 1
             measurementToken &+= 1
         }
     }
@@ -442,6 +489,7 @@ struct StoryPagesView: UIViewControllerRepresentable {
         var lastMeasuredWidth: CGFloat = 0
         var lastAppliedHeight: CGFloat = 0
         var lastMeasurementToken: Int = -1
+        var lastInlinePagedEnabled: Bool = false
         var measurementGeneration: UInt64 = 0
     }
 
@@ -454,6 +502,10 @@ struct StoryPagesView: UIViewControllerRepresentable {
     @ObservedObject var heightModel: InlineStoryHeightModel
 
     let measurementToken: Int
+
+    let isInlinePagedEnabled: Bool
+
+    let effectiveContentHeight: CGFloat
 
     func makeCoordinator() -> Coordinator {
         Coordinator()
@@ -470,13 +522,15 @@ struct StoryPagesView: UIViewControllerRepresentable {
                       uiViewController: StoryPagesViewController,
                       context: Context) -> CGSize {
         let width = proposal.width ?? max(uiViewController.view.bounds.width, 320)
-        return CGSize(width: width, height: heightModel.height)
+        return CGSize(width: width, height: effectiveContentHeight)
     }
 
     func updateUIViewController(_ storyPagesViewController: StoryPagesViewController, context: Context) {
         let coordinator = context.coordinator
         let storyHash = story.hash
         let storyChanged = coordinator.lastLoadedStoryHash != storyHash
+        let pagedModeChanged = coordinator.lastInlinePagedEnabled != isInlinePagedEnabled
+        coordinator.lastInlinePagedEnabled = isInlinePagedEnabled
 
         configureInlineScrolling(for: storyPagesViewController)
 
@@ -485,33 +539,48 @@ struct StoryPagesView: UIViewControllerRepresentable {
             interaction.reading(story: story)
 
             let location = appDelegate.storiesCollection.locationOfActiveStory()
-            let currentPage = storyPagesViewController.currentPage
-            if location >= 0,
-               currentPage?.activeStoryId != storyHash || currentPage?.pageIndex != location {
-                storyPagesViewController.updatePage(withActiveStory: location, updateFeedDetail: false)
-            }
-
-            if let scrollView = storyPagesViewController.currentPage?.webView?.scrollView {
-                if scrollView.contentOffset != .zero {
-                    scrollView.contentOffset = .zero
+            if storyPagesViewController.isDuoPagedReaderActive {
+                if location >= 0,
+                   storyPagesViewController.duoPagedReaderViewController?.isAlreadyShowingStory(atLocation: location) != true {
+                    storyPagesViewController.duoPagedReaderViewController?.openStory(atLocation: location, restoreFraction: 0, hideHUD: true)
                 }
-                scrollView.isScrollEnabled = false
+            } else {
+                let currentPage = storyPagesViewController.currentPage
+                if location >= 0,
+                   currentPage?.activeStoryId != storyHash || currentPage?.pageIndex != location {
+                    storyPagesViewController.updatePage(withActiveStory: location, updateFeedDetail: false)
+                }
+
+                if let scrollView = storyPagesViewController.currentPage?.webView?.scrollView {
+                    if scrollView.contentOffset != .zero {
+                        scrollView.contentOffset = .zero
+                    }
+                    scrollView.isScrollEnabled = false
+                }
             }
         }
 
         let targetWidth = max(storyPagesViewController.view.bounds.width, 320)
-        let desiredSize = CGSize(width: targetWidth, height: heightModel.height)
+        let desiredSize = CGSize(width: targetWidth, height: effectiveContentHeight)
         if storyPagesViewController.preferredContentSize != desiredSize {
             storyPagesViewController.preferredContentSize = desiredSize
         }
-        if abs(heightModel.height - coordinator.lastAppliedHeight) > 0.5 {
-            coordinator.lastAppliedHeight = heightModel.height
+        if abs(effectiveContentHeight - coordinator.lastAppliedHeight) > 0.5 || pagedModeChanged {
+            coordinator.lastAppliedHeight = effectiveContentHeight
             markLayoutDirty(from: storyPagesViewController.view)
+        }
+
+        storyPagesViewController.updateDuoPagedReaderMode()
+        if storyPagesViewController.isDuoPagedReaderActive {
+            if pagedModeChanged {
+                storyPagesViewController.duoPagedReaderViewController?.reassertActiveSpreadLayout()
+            }
+            return
         }
 
         let widthChanged = abs(targetWidth - coordinator.lastMeasuredWidth) >= 2
         let tokenChanged = coordinator.lastMeasurementToken != measurementToken
-        if storyChanged || widthChanged || tokenChanged {
+        if storyChanged || widthChanged || tokenChanged || pagedModeChanged {
             coordinator.lastMeasuredWidth = targetWidth
             coordinator.lastMeasurementToken = measurementToken
             scheduleHeightMeasurement(

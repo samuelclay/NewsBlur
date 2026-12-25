@@ -539,7 +539,8 @@ struct FeedDetailGridView: View {
                 cache: cache,
                 story: story,
                 interaction: feedDetailInteraction,
-                showsHeaderBar: showsHeaderBar
+                showsHeaderBar: showsHeaderBar,
+                availableViewportHeight: reader.size.height
             )
                 .transformAnchorPreference(key: CardKey.self, value: .bounds) {
                     $0.append(CardFrame(id: "\(story.id)", frame: reader[$1]))

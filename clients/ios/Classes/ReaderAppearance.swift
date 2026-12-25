@@ -100,6 +100,8 @@ struct ReaderAppearanceGroup: Identifiable {
     let title: String
     let settings: [ReaderAppearanceSetting]
     var id: String { title }
+    /// Stable, locale-independent anchor key used to scroll straight to a section (e.g. `story_bottom_actions`).
+    var scrollAnchorKey: String { settings.first?.key ?? title }
 }
 
 /// A named Style with optional per-style variants. Choosing a Style resets area defaults while preserving
@@ -328,6 +330,7 @@ class ReaderAppearance: NSObject {
     static let splitFontSizeKey = "ss_font_size"
     static let splitSpacingKey = "ss_spacing"
     static let storyFontKey = "fontStyle"
+    static let bottomActionsKey = "story_bottom_actions"
     static let storyFontSizeKey = "story_font_size"
     static let storyLineSpacingKey = "story_line_spacing"
 
@@ -3719,8 +3722,12 @@ class ReaderAppearance: NSObject {
                 showChips.append(option("sd_sticky", NBLocalization.text("Sticky bar"), iconName: "sticky"))
             }
 
-            var actionRows: [ReaderAppearanceSetting] = []
-            if hasStoryActions {
+            var actionRows: [ReaderAppearanceSetting] = [
+                ReaderAppearanceSetting(key: bottomActionsKey, title: NBLocalization.text("Bottom of story"),
+                                        options: [option("on", NBLocalization.text("On")), option("off", NBLocalization.text("Off"))],
+                                        isToggle: true),
+            ]
+            if StoryActions.showsBottomActions && hasStoryActions {
                 actionRows += [
                     spectrum("sd_actions", title: NBLocalization.text("Shape"), options: [
                         option("soft", NBLocalization.text("Filled")), option("round", NBLocalization.text("Round")),

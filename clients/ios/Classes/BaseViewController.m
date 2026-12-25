@@ -371,8 +371,13 @@ static UISplitViewControllerSplitBehavior NBSplitBehaviorFromDecision(StorySplit
 }
 
 - (BOOL)isStoryShown {
-    BOOL pageShown = !appDelegate.storyPagesViewController.currentPage.view.isHidden;
-    BOOL hasStory = appDelegate.storyPagesViewController.currentPage.activeStoryId != nil;
+    StoryPagesViewController *pages = appDelegate.storyPagesViewController;
+    if (pages.isDuoPagedReaderActive) {
+        return pages.duoPagedReaderViewController.activeStoryController.activeStoryId != nil ||
+            appDelegate.activeStory != nil;
+    }
+    BOOL pageShown = !pages.currentPage.view.isHidden;
+    BOOL hasStory = pages.currentPage.activeStoryId != nil;
     
     return pageShown && hasStory;
 }
@@ -953,12 +958,16 @@ static UISplitViewControllerSplitBehavior NBSplitBehaviorFromDecision(StorySplit
 
 - (IBAction)toggleListen:(id)sender {
     // BaseViewController.m starts or pauses reading the story on screen aloud (Listen/ListenPlayer.swift).
-    [ListenStoryBridge toggleListenForStory:self.appDelegate.storyPagesViewController.currentPage.activeStory];
+    NSDictionary *story = self.appDelegate.storyPagesViewController.activeStoryForActions
+        ?: self.appDelegate.storyPagesViewController.currentPage.activeStory;
+    [ListenStoryBridge toggleListenForStory:story];
 }
 
 - (IBAction)toggleListenQueue:(id)sender {
     // BaseViewController.m: the Story menu's Add to Up Next for the story on screen (Listen/ListenQueue.swift).
-    [ListenStoryBridge toggleQueueForStory:self.appDelegate.storyPagesViewController.currentPage.activeStory];
+    NSDictionary *story = self.appDelegate.storyPagesViewController.activeStoryForActions
+        ?: self.appDelegate.storyPagesViewController.currentPage.activeStory;
+    [ListenStoryBridge toggleQueueForStory:story];
 }
 
 - (IBAction)toggleListenPlayback:(id)sender {

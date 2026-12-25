@@ -539,6 +539,7 @@ class FeedDetailViewController: FeedDetailObjCViewController {
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         updateGridBottomBarInset()
+        ensureStoryTitlesPresentedIfVisible()
     }
 
     /// FeedDetailViewController.swift mirrors FeedDetailObjCViewController.m's floating-bar inset calculation so
@@ -633,10 +634,35 @@ class FeedDetailViewController: FeedDetailObjCViewController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        appDelegate.detailViewController?.syncDuoFullscreenSidebarTopController()
 
         correctReturnFrameIfNeeded()
         // FeedDetailViewController.swift starts cached rows after the push and its selection reload have completed.
         ReaderMotion.presentRows(storyTitlesTable, owner: self)
+        storyCache.motionSession.didAppear()
+    }
+
+    @objc func ensureStoryTitlesPresentedIfVisible(allowDuringTransitionCompletion: Bool = false) {
+        let inVisibleHierarchy = (isViewLoaded && view.window != nil) ||
+            (navigationController?.topViewController === self && navigationController?.viewIfLoaded?.window != nil)
+        guard inVisibleHierarchy else { return }
+        if !allowDuringTransitionCompletion &&
+            (transitionCoordinator != nil || navigationController?.transitionCoordinator != nil) {
+            return
+        }
+        let tableSession = ReaderMotion.session(self)
+        guard !finishedAnimatingIn || !tableSession.presentationReady || !storyCache.motionSession.presentationReady else {
+            return
+        }
+        finishedAnimatingIn = true
+        appDelegate.detailViewController?.syncDuoFullscreenSidebarTopController()
+        correctReturnFrameIfNeeded()
+        // FeedDetailViewController.swift releases held Story Titles cells if a split overlay push omits viewDidAppear.
+        if let table = storyTitlesTable {
+            ReaderMotion.presentRows(table, owner: self)
+        } else {
+            ReaderMotion.session(self).didAppear()
+        }
         storyCache.motionSession.didAppear()
     }
 
@@ -777,6 +803,7 @@ class FeedDetailViewController: FeedDetailObjCViewController {
 
     @objc override func reloadTable() {
         super.reloadTable()
+        ensureStoryTitlesPresentedIfVisible()
         appDelegate.detailViewController?.storyTitlesDidReload(self)
     }
 

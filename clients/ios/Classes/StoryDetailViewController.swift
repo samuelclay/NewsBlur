@@ -27,6 +27,8 @@ final class StoryReadyMessageHandler: NSObject, WKScriptMessageHandler {
             (page as? StoryDetailViewController)?.receiveMediaMessage(message)
         } else if message.name == "newsblurStoryHeight" {
             page?.receiveStoryHeightMessage(message)
+        } else if message.name == "newsblurDuoPagination" {
+            page?.receiveDuoPaginationMessage(message)
         } else {
             page?.receiveStoryReadyMessage(message)
         }
@@ -208,7 +210,7 @@ class StoryDetailViewController: StoryDetailObjCViewController {
     }
     fileprivate func canHighlightText(in hash: String) -> Bool {
         guard let app = appDelegate,
-              app.storyPagesViewController?.currentPage === self,
+              isCurrentVisibleStoryPage,
               activeStoryId == hash,
               activeStory?["story_hash"] as? String == hash else { return false }
         return !(activeStory?["is_daily_briefing_summary"] as? Bool ?? false)
@@ -280,16 +282,19 @@ class StoryDetailViewController: StoryDetailObjCViewController {
         app.showSend(to: hostVC, sender: NSValue(cgRect: anchorRect), quotedText: trimmed)
     }
 
-    @objc(handleHighlightTapAt:completion:)
-    func handleHighlightTap(at point: CGPoint, completion: @escaping (Bool) -> Void) {
-        guard let hash = activeStoryId, canHighlightText(in: hash) else {
-            completion(false)
-            return
-        }
-        // StoryDetailViewController.swift allows highlight taps even while the S10 floating or undimmed share sheet is open.
+    @objc var canHighlightCurrentStory: Bool {
+        guard let hash = activeStoryId, canHighlightText(in: hash) else { return false }
         if let existingPresented = presentedViewController,
            existingPresented !== appDelegate.shareNavigationController,
            existingPresented !== appDelegate.shareViewController {
+            return false
+        }
+        return true
+    }
+
+    @objc(handleHighlightTapAt:completion:)
+    func handleHighlightTap(at point: CGPoint, completion: @escaping (Bool) -> Void) {
+        guard canHighlightCurrentStory, let hash = activeStoryId else {
             completion(false)
             return
         }
@@ -299,63 +304,69 @@ class StoryDetailViewController: StoryDetailObjCViewController {
         webView.evaluateJavaScript(script) { [weak self] result, _ in
             guard let self,
                   self.activeStoryId == hash,
-                  self.appDelegate.storyPagesViewController?.currentPage === self,
+                  self.isCurrentVisibleStoryPage,
                   let hit = result as? [String: Any] else {
                 completion(false)
                 return
             }
-            let index = (hit["index"] as? NSNumber)?.intValue ?? -1
-            let fragmentText = hit["text"] as? String ?? ""
-            let highlights = StoryShareQuoteHelper.storyHighlights(from: self.activeStory as? [AnyHashable: Any])
-            let resolvedText: String
-            if index >= 0 && index < highlights.count {
-                resolvedText = highlights[index]
-            } else {
-                resolvedText = fragmentText.trimmingCharacters(in: .whitespacesAndNewlines)
-            }
-
-            let x = (hit["x"] as? NSNumber)?.doubleValue ?? Double(point.x)
-            let y = (hit["y"] as? NSNumber)?.doubleValue ?? Double(point.y)
-            let w = max((hit["width"] as? NSNumber)?.doubleValue ?? 1, 1)
-            let h = max((hit["height"] as? NSNumber)?.doubleValue ?? 1, 1)
-            let anchorRect = CGRect(x: x, y: y, width: w, height: h)
-
-            let sheet = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
-            if !resolvedText.isEmpty {
-                sheet.addAction(UIAlertAction(title: NBLocalization.text("Quote in Share"), style: .default) { [weak self] _ in
-                    self?.openShareDialog(quotedText: resolvedText)
-                })
-                sheet.addAction(UIAlertAction(title: NBLocalization.text("Send to…"), style: .default) { [weak self] _ in
-                    self?.sendQuotedText(resolvedText, anchorRect: anchorRect)
-                })
-            }
-            sheet.addAction(UIAlertAction(title: NBLocalization.text("Remove Highlight"), style: .destructive) { [weak self] _ in
-                self?.removeHighlight(at: index, fallbackText: fragmentText, in: hash)
-            })
-            sheet.addAction(UIAlertAction(title: NBLocalization.text("Cancel"), style: .cancel))
-            if let popover = sheet.popoverPresentationController {
-                popover.sourceView = self.webView
-                popover.sourceRect = anchorRect
-            }
-
-            let presenter: UIViewController
-            if let shareNav = self.appDelegate.shareNavigationController,
-               shareNav.presentingViewController != nil,
-               shareNav.presentedViewController == nil {
-                presenter = shareNav
-            } else {
-                presenter = self
-            }
-            presenter.present(sheet, animated: true)
+            self.presentHighlightActionSheet(forHit: hit, at: point)
             completion(true)
         }
     }
 
+    @objc(presentHighlightActionSheetForHit:atPoint:)
+    func presentHighlightActionSheet(forHit hit: [String: Any], at point: CGPoint) {
+        guard let hash = activeStoryId, canHighlightCurrentStory else { return }
+        let index = (hit["index"] as? NSNumber)?.intValue ?? -1
+        let fragmentText = hit["text"] as? String ?? ""
+        let highlights = StoryShareQuoteHelper.storyHighlights(from: activeStory as? [AnyHashable: Any])
+        let resolvedText: String
+        if index >= 0 && index < highlights.count {
+            resolvedText = highlights[index]
+        } else {
+            resolvedText = fragmentText.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+
+        let x = (hit["x"] as? NSNumber)?.doubleValue ?? Double(point.x)
+        let y = (hit["y"] as? NSNumber)?.doubleValue ?? Double(point.y)
+        let w = max((hit["width"] as? NSNumber)?.doubleValue ?? 1, 1)
+        let h = max((hit["height"] as? NSNumber)?.doubleValue ?? 1, 1)
+        let anchorRect = CGRect(x: x, y: y, width: w, height: h)
+
+        let sheet = UIAlertController(title: nil, message: nil, preferredStyle: .actionSheet)
+        if !resolvedText.isEmpty {
+            sheet.addAction(UIAlertAction(title: NBLocalization.text("Quote in Share"), style: .default) { [weak self] _ in
+                self?.openShareDialog(quotedText: resolvedText)
+            })
+            sheet.addAction(UIAlertAction(title: NBLocalization.text("Send to…"), style: .default) { [weak self] _ in
+                self?.sendQuotedText(resolvedText, anchorRect: anchorRect)
+            })
+        }
+        sheet.addAction(UIAlertAction(title: NBLocalization.text("Remove Highlight"), style: .destructive) { [weak self] _ in
+            self?.removeHighlight(at: index, fallbackText: fragmentText, in: hash)
+        })
+        sheet.addAction(UIAlertAction(title: NBLocalization.text("Cancel"), style: .cancel))
+        if let popover = sheet.popoverPresentationController {
+            popover.sourceView = webView
+            popover.sourceRect = anchorRect
+        }
+
+        let presenter: UIViewController
+        if let shareNav = appDelegate.shareNavigationController,
+           shareNav.presentingViewController != nil,
+           shareNav.presentedViewController == nil {
+            presenter = shareNav
+        } else {
+            presenter = self
+        }
+        presenter.present(sheet, animated: true)
+    }
+
     fileprivate func canHideText(in hash: String) -> Bool {
         guard let app = appDelegate, app.isPremiumArchive,
-              app.storyPagesViewController?.currentPage === self,
-              activeStoryId == hash, app.activeStory?["story_hash"] as? String == hash,
-              let feedID = app.activeStory?["story_feed_id"] else { return false }
+              isCurrentVisibleStoryPage,
+              activeStoryId == hash,
+              let feedID = activeStory?["story_feed_id"] else { return false }
         return (Int(String(describing: feedID)) ?? 0) > 0
     }
 

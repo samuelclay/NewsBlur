@@ -62,10 +62,20 @@ class ReaderStyleButton: NSObject {
     @MainActor @objc(openArea:fromViewController:sourceView:sourceRect:barButtonItem:)
     static func open(area: ReaderAppearanceArea, from presenter: UIViewController, sourceView: UIView?,
                      sourceRect: CGRect, barButtonItem: UIBarButtonItem?) {
+        open(area: area, scrollToAnchorKey: nil, from: presenter, sourceView: sourceView,
+             sourceRect: sourceRect, barButtonItem: barButtonItem)
+    }
+
+    /// Opens the Style screen and optionally scrolls straight to a specific group anchor (e.g. `ReaderAppearance.bottomActionsKey`
+    /// when invoked from "Customize actions…" in StoryActionsMenuViewController.swift).
+    @MainActor @objc(openArea:scrollToAnchorKey:fromViewController:sourceView:sourceRect:barButtonItem:)
+    static func open(area: ReaderAppearanceArea, scrollToAnchorKey: String?, from presenter: UIViewController,
+                     sourceView: UIView?, sourceRect: CGRect, barButtonItem: UIBarButtonItem?) {
         let targetArea = ReaderAppearance.resolvedArea(for: area)
         let show = {
             openScreen = ReaderAppearancePresenter.presentAndReturn(area: targetArea, from: presenter, sourceView: sourceView,
-                                                                    sourceRect: sourceRect, barButtonItem: barButtonItem)
+                                                                    sourceRect: sourceRect, barButtonItem: barButtonItem,
+                                                                    scrollToAnchorKey: scrollToAnchorKey)
         }
         let existingOpen = openScreen?.presentingViewController != nil ? openScreen : nil
         guard let presented = existingOpen ?? presenter.presentedViewController else {

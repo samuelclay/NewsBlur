@@ -77,9 +77,9 @@
 @property (nonatomic, strong) UIBarButtonItem *verticalOriginalButton;
 @property (nonatomic, strong) UIBarButtonItem *verticalMarkReadButton;
 @property (nonatomic, strong) UIBarButtonItem *verticalAutoscrollButton;
-@property (nonatomic, strong) UIBarButtonItem *verticalListenButton;
-@property (nonatomic, strong) UIBarButtonItem *listenBarButton;
-@property (nonatomic, strong) ListenToolbarButton *listenToolbarButton;
+@property (nonatomic, strong) UIBarButtonItem *verticalStoryActionsButton;
+@property (nonatomic, strong) UIBarButtonItem *storyActionsBarButton;
+@property (nonatomic, strong) StoryActionsToolbarButton *storyActionsToolbarButton;
 @property (nonatomic, weak) UIViewController *verticalToolbarOwner;
 @property (nonatomic, strong) UINavigationBarAppearance *horizontalReaderNavigationAppearance;
 @property (nonatomic) BOOL hasPreparedToolbarPresentation;
@@ -97,6 +97,15 @@
 @property (nonatomic) NSInteger horizontalPeekPageIndex;
 @property (nonatomic) CGFloat horizontalPeekStartOffset;
 @property (nonatomic) BOOL horizontalPeekMoved;
+@property (nonatomic, strong) DuoPaperTextureOverlayView *scrollPaperTextureOverlay;
+@property (nonatomic, copy) NSString *savedDuoPagedStoryHash;
+@property (nonatomic, assign) NSInteger savedDuoPagedLocation;
+@property (nonatomic, assign) NSInteger savedDuoPagedPageIndex;
+@property (nonatomic, assign) CGFloat savedDuoPagedFraction;
+@property (nonatomic) BOOL isActivatingDuoPagedReader;
+@property (nonatomic) BOOL isOpeningDuoPagedSelection;
+
+- (void)updateDuoPagedReaderModeDeferringInitialOpen:(BOOL)deferInitialOpen;
 
 - (void)resetTraverseFadeForStoryChange;
 - (void)completePendingStoryPresentationCallingCompletion:(BOOL)callCompletion;
@@ -163,7 +172,7 @@
 - (void)updateStoryTitleNavigationButtons {
     self.appDelegate = (NewsBlurAppDelegate *)[[UIApplication sharedApplication] delegate];
     [self ensureTemporaryFullScreenButton];
-    [self.listenToolbarButton update];
+    [self.storyActionsToolbarButton update];
 
     if (self.usesVerticalReaderToolbar) {
         // StoryPagesObjCViewController.m places reader actions in the system bar instead of custom navigation views.
@@ -178,8 +187,8 @@
     [items addObject:fontSettingsButton];
     // StoryPagesObjCViewController.m: right items fill in from the right edge, so Style lands left of the gear.
     [items addObject:self.styleBarButton];
-    if (!self.isMac && self.listenBarButton) {
-        [items addObject:self.listenBarButton];
+    if (!self.isMac && self.storyActionsBarButton) {
+        [items addObject:self.storyActionsBarButton];
     }
 
     // Temporary full-screen toggle button (iPad only, not Mac).
@@ -282,6 +291,9 @@
                     [readerGesture requireGestureRecognizerToFail:gesture];
                     [edges addObject:gesture];
                 }
+            }
+            if (self.duoPagedReaderViewController) {
+                [self.duoPagedReaderViewController requireFailureOf:gesture];
             }
         }
         if (ancestor == splitView) break;
@@ -436,15 +448,15 @@
                                                                     action:@selector(markAllRead:)];
     markReadBarButton.accessibilityLabel = [NBLocalization text:@"Mark all as read"];
 
-    // StoryPagesObjCViewController.m: Listen in the reader's chrome (Listen/ListenToolbarButton.swift) for the story on
-    // screen. The Mac keeps its own toolbar item (ToolbarDelegate.swift), so the bar item is only added off the Mac.
+    // StoryPagesObjCViewController.m: Story Actions menu button (StoryActionsMenuViewController.swift) replaces
+    // the standalone Listen button in iPhone/iPad/Duo chrome and reflects active Listen playback with a green waveform/pause.
     __weak __typeof(self) weakSelf = self;
-    self.listenToolbarButton = [[ListenToolbarButton alloc] initWithStory:^NSDictionary * _Nullable {
-        return weakSelf.currentPage.activeStory;
+    self.storyActionsToolbarButton = [[StoryActionsToolbarButton alloc] initWithStory:^NSDictionary * _Nullable {
+        return weakSelf.activeStoryForActions;
     }];
-    self.listenBarButton = [self.listenToolbarButton makeBarItemWithTarget:self
-                                                                     action:@selector(toggleListen:)
-                                                                 identifier:@"reader-listen"];
+    self.storyActionsBarButton = [self.storyActionsToolbarButton makeBarItemWithTarget:self
+                                                                                action:@selector(openStoryActions:)
+                                                                            identifier:@"reader-story-actions"];
 
     UIBarButtonItem *subscribeBtn = [[UIBarButtonItem alloc]
                                      initWithTitle:[NBLocalization text:@"Follow User"]
@@ -468,8 +480,7 @@
     toolbar.delegate = (id<StoryToolbarDelegate>)self;
     toolbar.hidden = YES;
     self.storyToolbar = toolbar;
-    [toolbar.listenButton addTarget:self action:@selector(toggleListen:) forControlEvents:UIControlEventTouchUpInside];
-    [self.listenToolbarButton attachButton:toolbar.listenButton];
+    [self.storyActionsToolbarButton attachButton:toolbar.storyActionsButton];
 
     // Status bar background covers the area above the safe area so the toolbar
     // slides behind an opaque surface when translating upward, and so story
@@ -559,6 +570,39 @@
     [self addKeyCommandWithInput:UIKeyInputUpArrow modifierFlags:UIKeyModifierAlternate action:@selector(previousSite:) discoverabilityTitle:@"Previous Site" wantPriority:YES];
     [self addKeyCommandWithInput:UIKeyInputLeftArrow modifierFlags:0 action:@selector(hideStoryTitlesSidebar:) discoverabilityTitle:@"Hide Story Titles" wantPriority:YES];
     [self addKeyCommandWithInput:UIKeyInputRightArrow modifierFlags:0 action:@selector(showStoryTitlesSidebar:) discoverabilityTitle:@"Show Story Titles" wantPriority:YES];
+
+    self.scrollPaperTextureOverlay = [[DuoPaperTextureOverlayView alloc] initWithFrame:self.view.bounds];
+    self.scrollPaperTextureOverlay.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    [self.view addSubview:self.scrollPaperTextureOverlay];
+    [self updateDuoPaperTextureOverlay];
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(duoPagedPreferencesDidChange:)
+                                                 name:DuoPagedReaderPreferences.didChangeNotification
+                                               object:nil];
+}
+
+- (void)duoPagedPreferencesDidChange:(NSNotification *)notification {
+    NSString *key = [notification.object isKindOfClass:NSString.class] ? notification.object : nil;
+    if ([key isEqualToString:DuoPagedReaderPreferences.pagedEnabledKey] ||
+        [key isEqualToString:DuoPagedReaderPreferences.singlePagePagedEnabledKey] ||
+        [key isEqualToString:DuoPagedReaderPreferences.iPadTwoUpPagedEnabledKey]) {
+        [self updateDuoPagedReaderMode];
+    }
+    [self updateDuoPaperTextureOverlay];
+}
+
+- (void)updateDuoPaperTextureOverlay {
+    if (!self.scrollPaperTextureOverlay) return;
+    if (self.isDuoPagedReaderActive) {
+        // DuoPagedReaderViewController renders its own full-bleed grain layer so never double-apply.
+        self.scrollPaperTextureOverlay.hidden = YES;
+        return;
+    }
+    self.scrollPaperTextureOverlay.frame = self.view.bounds;
+    [self.scrollPaperTextureOverlay applyThemeAndIntensityWithDefaults:NSUserDefaults.standardUserDefaults];
+    if (!self.scrollPaperTextureOverlay.hidden && self.scrollView && self.scrollPaperTextureOverlay.superview == self.view) {
+        [self.view insertSubview:self.scrollPaperTextureOverlay aboveSubview:self.scrollView];
+    }
 }
 
 - (void)viewWillAppear:(BOOL)animated {
@@ -714,13 +758,19 @@
     if (self.useCustomToolbar) {
         [self.navigationController setNavigationBarHidden:YES animated:animated];
         [UIView performWithoutAnimation:^{
-            self.storyToolbar.hidden = NO;
-            self.storyToolbar.transform = CGAffineTransformIdentity;
-            [self.toolbarScrollHandler reset];
-            // Ensure toolbar and status bar bg are above the scroll view
-            [self.view bringSubviewToFront:self.storyToolbar];
-            [self.view bringSubviewToFront:self.statusBarBackgroundView];
-            [self.view layoutIfNeeded];
+            if (self.isDuoPagedReaderActive) {
+                [self applyDuoPagedHUDVisible:self.duoPagedReaderViewController.isHUDVisible animated:NO];
+            } else {
+                self.storyToolbar.hidden = NO;
+                self.storyToolbar.alpha = 1.0;
+                self.storyToolbar.transform = CGAffineTransformIdentity;
+                self.storyToolbar.userInteractionEnabled = YES;
+                [self.toolbarScrollHandler reset];
+                // Ensure toolbar and status bar bg are above the scroll view
+                [self.view bringSubviewToFront:self.storyToolbar];
+                [self.view bringSubviewToFront:self.statusBarBackgroundView];
+                [self.view layoutIfNeeded];
+            }
         }];
         [self updateStatusBarState];
         // Force content insets on all pages so content starts below the toolbar
@@ -728,7 +778,9 @@
         [self.nextPage updateContentInsetForNavigationBarAlpha:1.0 maintainVisualPosition:NO force:YES];
         [self.previousPage updateContentInsetForNavigationBarAlpha:1.0 maintainVisualPosition:NO force:YES];
     } else {
-        [self.navigationController setNavigationBarHidden:NO animated:animated];
+        if (!self.isPagedChromeImmersive) {
+            [self.navigationController setNavigationBarHidden:NO animated:animated];
+        }
         self.storyToolbar.hidden = YES;
     }
 
@@ -769,6 +821,10 @@
     [self alignScrollViewToCurrentPageIfNeeded];
     // Correct viewport width on all pages now that the view is at its final size.
     [appDelegate adjustStoryDetailWebView];
+    [self updateDuoPagedReaderMode];
+    if (self.isDuoPagedReaderActive) {
+        [self.duoPagedReaderViewController reassertActiveSpreadLayout];
+    }
 
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
         self.doneInitialDisplay = YES;
@@ -837,12 +893,23 @@
     [self ensureCurrentPageViewIsFrontmost];
 
     [self alignScrollViewToCurrentPageIfNeeded];
+    [self updateDuoPagedReaderMode];
+    if (self.isDuoPagedReaderActive && self.duoPagedReaderViewController.view.superview == self.view) {
+        self.duoPagedReaderViewController.view.frame = self.view.bounds;
+    }
     
     [super viewDidLayoutSubviews];
 }
 
 - (void)viewDidDisappear:(BOOL)animated {
     [super viewDidDisappear:animated];
+    [self.duoPagedReaderViewController deactivateAndRestoreChrome];
+    if (self.viewIfLoaded) {
+        self.navigationController.toolbar.alpha = 1.0;
+        self.navigationController.toolbar.userInteractionEnabled = YES;
+        self.navigationController.navigationBar.alpha = 1.0;
+        self.navigationController.navigationBar.userInteractionEnabled = YES;
+    }
     [self updateNativeReaderHeaderScrolling];
     if (self.pendingPresentationOpenedEarly && self.view.window == nil) [self cancelPendingStoryPresentationForNavigation];
     
@@ -967,6 +1034,13 @@
 }
 
 - (void)updateStatusBarState {
+    if (self.prefersDuoStatusBarHidden ||
+        (self.isDuoPagedReaderActive && self.useCustomToolbar && !self.duoPagedReaderViewController.isHUDVisible)) {
+        [self.statusBarBackgroundView.layer removeAllAnimations];
+        self.statusBarBackgroundView.hidden = YES;
+        self.statusBarBackgroundView.alpha = 0.0;
+        return;
+    }
     // On iPhone the status bar background must always be visible so the toolbar
     // slides behind an opaque surface. Use useCustomToolbar (not isCustomToolbarActive)
     // because the toolbar may still be hidden during early viewWillAppear setup.
@@ -993,8 +1067,22 @@
 
 - (BOOL)prefersStatusBarHidden {
     [self updateStatusBarState];
-    
+    if (self.prefersDuoStatusBarHidden) {
+        return YES;
+    }
     return self.shouldHideStatusBar && self.isNavigationBarHidden;
+}
+
+- (UIRectEdge)preferredScreenEdgesDeferringSystemGestures {
+    return UIRectEdgeNone;
+}
+
+- (BOOL)prefersHomeIndicatorAutoHidden {
+    return NO;
+}
+
+- (UIStatusBarAnimation)preferredStatusBarUpdateAnimation {
+    return UIStatusBarAnimationFade;
 }
 
 - (BOOL)allowFullscreen {
@@ -1052,8 +1140,8 @@
     [ReaderStyleButton describe:self.verticalStyleButton area:ReaderAppearanceAreaDetail];
     self.verticalMarkReadButton = [self readerBarButtonWithTitle:[NBLocalization text:@"Mark all as read"] symbol:@"checkmark" identifier:@"reader-mark-read" action:@selector(markAllRead:)];
     self.verticalAutoscrollButton = [self readerBarButtonWithTitle:[NBLocalization text:@"Autoscroll"] symbol:@"arrow.down.circle" identifier:@"reader-autoscroll" action:nil];
-    self.verticalListenButton = [self readerBarButtonWithTitle:[NBLocalization text:@"Listen"] symbol:@"headphones" identifier:@"reader-listen" action:@selector(toggleListen:)];
-    [self.listenToolbarButton attachBarItem:self.verticalListenButton];
+    self.verticalStoryActionsButton = [self readerBarButtonWithTitle:[NBLocalization text:@"Story actions"] symbol:StoryActionsToolbarButton.idleSymbol identifier:@"reader-story-actions" action:@selector(openStoryActions:)];
+    [self.storyActionsToolbarButton attachBarItem:self.verticalStoryActionsButton];
     [self ensureTemporaryFullScreenButton];
     self.temporaryFullScreenButton.accessibilityIdentifier = @"reader-fullscreen";
 #if !TARGET_OS_MACCATALYST && __IPHONE_OS_VERSION_MAX_ALLOWED >= 270100
@@ -1065,7 +1153,7 @@
 #endif
     self.verticalReaderToolbarItems = @[self.temporaryFullScreenButton, self.verticalTextButton, self.verticalSendButton, self.verticalProgressButton,
         self.verticalPreviousButton, self.verticalNextButton, self.verticalOriginalButton, self.verticalStyleButton, self.verticalSettingsButton,
-        self.verticalListenButton, self.verticalMarkReadButton, self.verticalAutoscrollButton];
+        self.verticalStoryActionsButton, self.verticalMarkReadButton, self.verticalAutoscrollButton];
 #if !TARGET_OS_MACCATALYST && __IPHONE_OS_VERSION_MAX_ALLOWED >= 270100
     if (@available(iOS 27.1, *)) {
         self.verticalPreviousButton.sharesBackground = YES;
@@ -1128,11 +1216,20 @@
             // StoryPagesObjCViewController.m must leave a newer screen's bars alone during retained-reader layout callbacks.
             self.verticalToolbarOwner = owner;
             if (owner.toolbarItems != self.verticalReaderToolbarItems) owner.toolbarItems = self.verticalReaderToolbarItems;
-            if (navigation.toolbarHidden) [navigation setToolbarHidden:NO animated:NO];
-            if (navigation.navigationBarHidden) [navigation setNavigationBarHidden:NO animated:NO];
-            if (self.isPhoneOrCompact && (changed || self.nativeHeaderScrollOwner != owner)) {
-                navigation.navigationBar.alpha = 1;
-                navigation.navigationBar.userInteractionEnabled = YES;
+            if (self.isDuoPagedReaderActive) {
+                [self applyDuoPagedHUDVisible:self.duoPagedReaderViewController.isHUDVisible animated:NO];
+            } else {
+                if (navigation.toolbarHidden) [navigation setToolbarHidden:NO animated:NO];
+                if (navigation.navigationBarHidden) [navigation setNavigationBarHidden:NO animated:NO];
+                if (self.isPhoneOrCompact && (changed || self.nativeHeaderScrollOwner != owner)) {
+                    navigation.navigationBar.alpha = 1;
+                    navigation.navigationBar.userInteractionEnabled = YES;
+                } else if (navigation.toolbar.alpha < 1 || navigation.navigationBar.alpha < 1) {
+                    navigation.toolbar.alpha = 1;
+                    navigation.toolbar.userInteractionEnabled = YES;
+                    navigation.navigationBar.alpha = 1;
+                    navigation.navigationBar.userInteractionEnabled = YES;
+                }
             }
         }
         self.isNavigationBarFaded = NO;
@@ -1142,14 +1239,20 @@
         if (self.verticalToolbarOwner.toolbarItems == self.verticalReaderToolbarItems) self.verticalToolbarOwner.toolbarItems = nil;
         self.verticalToolbarOwner = nil;
         self.toolbarItems = nil;
-        self.traverseView.hidden = NO;
-        self.autoscrollView.hidden = NO;
-        self.storyToolbar.hidden = !custom;
-        self.storyToolbar.transform = CGAffineTransformIdentity;
-        [self.toolbarScrollHandler reset];
-        if (ownsNavigationChrome) {
-            [self.navigationController setToolbarHidden:YES animated:NO];
-            [self.navigationController setNavigationBarHidden:custom animated:NO];
+        self.traverseView.hidden = self.isDuoPagedReaderActive;
+        self.autoscrollView.hidden = self.isDuoPagedReaderActive;
+        if (self.isDuoPagedReaderActive) {
+            [self applyDuoPagedHUDVisible:self.duoPagedReaderViewController.isHUDVisible animated:NO];
+        } else {
+            self.storyToolbar.hidden = !custom;
+            self.storyToolbar.alpha = 1.0;
+            self.storyToolbar.transform = CGAffineTransformIdentity;
+            self.storyToolbar.userInteractionEnabled = YES;
+            [self.toolbarScrollHandler reset];
+            if (ownsNavigationChrome) {
+                [self.navigationController setToolbarHidden:YES animated:NO];
+                [self.navigationController setNavigationBarHidden:custom animated:NO];
+            }
         }
     }
 
@@ -1576,6 +1679,10 @@
     [self.navigationController popViewControllerAnimated:YES];
 }
 
+- (void)toolbarDidTapStoryActions {
+    [self openStoryActions:self.storyToolbar.storyActionsButton];
+}
+
 - (void)toolbarDidTapStyle {
     [self openStoryStyle:self.storyToolbar.styleButton];
 }
@@ -1640,8 +1747,29 @@
     return safeAreaTop + navOffset;
 }
 
+- (BOOL)gestureRecognizer:(UIGestureRecognizer *)gestureRecognizer shouldReceiveTouch:(UITouch *)touch {
+    if (gestureRecognizer == self.fullScreenPopGesture ||
+        gestureRecognizer == self.storyTitlesEdgeRevealGesture) {
+        // StoryPagesObjCViewController.m yields touches starting in the bottom Home Indicator zone to system gestures.
+        CGPoint location = [touch locationInView:self.view];
+        if ([DuoPagedHomeIndicatorDecision isInBottomHomeIndicatorZoneWithPointY:location.y
+                                                               containerHeight:CGRectGetHeight(self.view.bounds)
+                                                           bottomSafeAreaInset:self.view.safeAreaInsets.bottom]) {
+            return NO;
+        }
+    }
+    return YES;
+}
+
 - (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)gestureRecognizer {
     if (gestureRecognizer == self.fullScreenPopGesture) {
+        // StoryPagesObjCViewController.m never begins full-screen back swipes from the bottom Home Indicator zone.
+        CGPoint location = [gestureRecognizer locationInView:self.view];
+        if ([DuoPagedHomeIndicatorDecision isInBottomHomeIndicatorZoneWithPointY:location.y
+                                                               containerHeight:CGRectGetHeight(self.view.bounds)
+                                                           bottomSafeAreaInset:self.view.safeAreaInsets.bottom]) {
+            return NO;
+        }
         UIPanGestureRecognizer *pan = (UIPanGestureRecognizer *)gestureRecognizer;
         CGPoint velocity = [pan velocityInView:self.view];
         // StoryPagesObjCViewController.m goes back with a swipe away from the leading edge, which is leftward in Arabic and Hebrew.
@@ -1657,6 +1785,12 @@
     if (gestureRecognizer == self.storyTitlesEdgeRevealGesture) {
         // StoryPagesObjCViewController.m lets UIKit track the native Duo primary overlay instead of committing a reveal at the first drag update.
         if (appDelegate.detailViewController.isDuoFullscreenReader) return NO;
+        CGPoint location = [gestureRecognizer locationInView:self.view];
+        if ([DuoPagedHomeIndicatorDecision isInBottomHomeIndicatorZoneWithPointY:location.y
+                                                               containerHeight:CGRectGetHeight(self.view.bounds)
+                                                           bottomSafeAreaInset:self.view.safeAreaInsets.bottom]) {
+            return NO;
+        }
         UIPanGestureRecognizer *pan = (UIPanGestureRecognizer *)gestureRecognizer;
         CGPoint velocity = [pan velocityInView:self.view];
         BOOL usesOverlay = appDelegate.splitViewController.splitBehavior == UISplitViewControllerSplitBehaviorOverlay;
@@ -1745,9 +1879,450 @@
     self.scrollView.scrollEnabled = self.duoPreviousPagerScrollEnabled;
 }
 
+- (BOOL)isDuoPagedReaderActive {
+    return self.duoPagedReaderViewController != nil &&
+           self.duoPagedReaderViewController.parentViewController == self &&
+           (!self.duoPagedReaderViewController.view.hidden || self.isActivatingDuoPagedReader);
+}
+
+- (NSInteger)candidatePagedLayoutModeRaw {
+    return [self candidatePagedLayoutMode];
+}
+
+- (NSInteger)activePagedLayoutModeRaw {
+    if (!self.isDuoPagedReaderActive) return DuoPagedLayoutModeDisabled;
+    return self.duoPagedReaderViewController.layoutMode;
+}
+
+- (DuoPagedLayoutMode)candidatePagedLayoutMode {
+    DetailViewController *detail = appDelegate.detailViewController;
+    BOOL isMac = NO;
+#if TARGET_OS_MACCATALYST
+    isMac = YES;
+#endif
+    BOOL isPad = (UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPad);
+    CGSize containerSize = self.isViewLoaded ? self.view.bounds.size : CGSizeZero;
+    if ((containerSize.width <= 0 || containerSize.height <= 0) && self.isPhoneOrCompact) {
+        UINavigationController *nav = self.navigationController ?: appDelegate.feedsNavigationController;
+        containerSize = (nav.view.bounds.size.width > 0) ? nav.view.bounds.size : UIScreen.mainScreen.bounds.size;
+    }
+    return [DuoPagedReaderPreferences candidateLayoutModeWithIsMac:isMac
+                                                   isDuoFullscreen:detail.isDuoFullscreenReader
+                                                             isPad:isPad
+                                                  isPhoneOrCompact:self.isPhoneOrCompact
+                                                 isDiscoverVisible:detail.isDiscoverSitesVisible
+                                                  isInlineGridCard:self.isInlineGridStoryPager
+                                  areStoryTitlesVisibleBesideStory:detail.areStoryTitlesVisibleBesideStory
+                                                     containerSize:containerSize];
+}
+
+- (DuoPagedLayoutMode)resolvedPagedLayoutModeWithHasStory:(BOOL)hasStory {
+    DetailViewController *detail = appDelegate.detailViewController;
+    BOOL isMac = NO;
+#if TARGET_OS_MACCATALYST
+    isMac = YES;
+#endif
+    BOOL isPad = (UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPad);
+    BOOL isDuoDevice = detail.canToggleDuoFullscreenReader;
+    CGSize containerSize = self.isViewLoaded ? self.view.bounds.size : CGSizeZero;
+    if ((containerSize.width <= 0 || containerSize.height <= 0) && self.isPhoneOrCompact) {
+        UINavigationController *nav = self.navigationController ?: appDelegate.feedsNavigationController;
+        containerSize = (nav.view.bounds.size.width > 0) ? nav.view.bounds.size : UIScreen.mainScreen.bounds.size;
+    }
+    return [DuoPagedReaderPreferences resolvedLayoutModeWithIsMac:isMac
+                                                      isDuoDevice:isDuoDevice
+                                                  isDuoFullscreen:detail.isDuoFullscreenReader
+                                                            isPad:isPad
+                                                 isPhoneOrCompact:self.isPhoneOrCompact
+                                                isDiscoverVisible:detail.isDiscoverSitesVisible
+                                                 isInlineGridCard:self.isInlineGridStoryPager
+                                 areStoryTitlesVisibleBesideStory:detail.areStoryTitlesVisibleBesideStory
+                                                         hasStory:hasStory
+                                                    containerSize:containerSize
+                                                         defaults:NSUserDefaults.standardUserDefaults];
+}
+
+- (BOOL)isPagedChromeImmersive {
+    if (!self.isDuoPagedReaderActive) return NO;
+    if (self.isInlineGridStoryPager) return NO;
+    if (self.isPhoneOrCompact) return YES;
+    return !appDelegate.detailViewController.areStoryTitlesVisibleBesideStory;
+}
+
+- (BOOL)prefersDuoStatusBarHidden {
+    if (!self.isPagedChromeImmersive) return NO;
+    if (!self.isViewLoaded || self.view.window == nil || [self hasHiddenReaderAncestor]) return NO;
+    if (self.isPhoneOrCompact) {
+        UINavigationController *nav = self.navigationController ?: appDelegate.feedsNavigationController;
+        if (nav && nav.topViewController != self) return NO;
+    }
+    // StoryPagesObjCViewController.m always keeps the status bar (clock, cell, Wi-Fi) hidden in
+    // immersive paged reading on Duo/iPad; only compact screens with a horizontal StoryToolbar
+    // reveal the status bar while the HUD is shown.
+    if (self.duoPagedReaderViewController.isHUDVisible && self.useCustomToolbar) return NO;
+    return YES;
+}
+
+- (void)updateDuoStatusBarAppearanceAnimated:(BOOL)animated {
+    [self updateStatusBarState];
+    void (^apply)(void) = ^{
+        [self setNeedsStatusBarAppearanceUpdate];
+        [self.appDelegate.detailViewController setNeedsStatusBarAppearanceUpdate];
+        [self.navigationController setNeedsStatusBarAppearanceUpdate];
+        [self.appDelegate.splitViewController setNeedsStatusBarAppearanceUpdate];
+        // StoryPagesObjCViewController.m explicitly reasserts non-deferred Home Bar and
+        // vertical bar configuration whenever status bar visibility changes on iOS 27 Duo.
+        [self setNeedsUpdateOfScreenEdgesDeferringSystemGestures];
+        [self setNeedsUpdateOfHomeIndicatorAutoHidden];
+        [self.appDelegate.detailViewController setNeedsUpdateOfScreenEdgesDeferringSystemGestures];
+        [self.appDelegate.detailViewController setNeedsUpdateOfHomeIndicatorAutoHidden];
+        [self.navigationController setNeedsUpdateOfScreenEdgesDeferringSystemGestures];
+        [self.navigationController setNeedsUpdateOfHomeIndicatorAutoHidden];
+        [self.appDelegate.splitViewController setNeedsUpdateOfScreenEdgesDeferringSystemGestures];
+        [self.appDelegate.splitViewController setNeedsUpdateOfHomeIndicatorAutoHidden];
+        [Utilities updateVerticalBarConfigurationForViewController:self.appDelegate.splitViewController];
+    };
+    if (animated && !ReaderMotion.reduceMotion) {
+        [UIView animateWithDuration:0.2 animations:apply];
+    } else {
+        apply();
+    }
+}
+
+- (void)applyDuoPagedHUDVisible:(BOOL)visible animated:(BOOL)animated {
+    if (!self.isViewLoaded) return;
+
+    // Inline Grid/Magazine/List cards never touch the outer navigation bar or status bar;
+    // they only suppress the in-card traverseView while paged mode is active.
+    if (self.isInlineGridStoryPager) {
+        self.traverseView.hidden = self.isDuoPagedReaderActive;
+        self.autoscrollView.hidden = self.isDuoPagedReaderActive;
+        return;
+    }
+
+    // Compact iPhone / closed Duo custom StoryToolbar HUD (Kindle immersive fade-in / fade-out).
+    if (self.useCustomToolbar) {
+        if (!self.isDuoPagedReaderActive) {
+            self.traverseView.hidden = NO;
+            self.autoscrollView.hidden = NO;
+            self.storyToolbar.hidden = NO;
+            self.storyToolbar.alpha = 1.0;
+            self.storyToolbar.transform = CGAffineTransformIdentity;
+            self.storyToolbar.userInteractionEnabled = YES;
+            [self.view bringSubviewToFront:self.storyToolbar];
+            [self.view bringSubviewToFront:self.statusBarBackgroundView];
+            [self updateStatusBarState];
+            return;
+        }
+        self.traverseView.hidden = YES;
+        self.autoscrollView.hidden = YES;
+        if (self.storyToolbar) {
+            [self.view bringSubviewToFront:self.storyToolbar];
+        }
+        if (self.statusBarBackgroundView) {
+            [self.view bringSubviewToFront:self.statusBarBackgroundView];
+        }
+        if (visible) {
+            [self updateStoryToolbarTitle];
+            [self setNextPreviousButtons];
+            [self setTextButton];
+            [self.storyActionsToolbarButton update];
+            self.storyToolbar.hidden = NO;
+            self.storyToolbar.transform = CGAffineTransformIdentity;
+            self.storyToolbar.userInteractionEnabled = YES;
+            self.statusBarBackgroundView.hidden = NO;
+        } else {
+            self.storyToolbar.userInteractionEnabled = NO;
+        }
+        void (^applyAlpha)(void) = ^{
+            self.storyToolbar.alpha = visible ? 1.0 : 0.0;
+            self.statusBarBackgroundView.alpha = visible ? 1.0 : 0.0;
+        };
+        void (^finish)(BOOL) = ^(BOOL finished) {
+            if (!visible && self.isDuoPagedReaderActive && !self.duoPagedReaderViewController.isHUDVisible) {
+                self.storyToolbar.hidden = YES;
+                self.statusBarBackgroundView.hidden = YES;
+            }
+        };
+        if (animated && !ReaderMotion.reduceMotion) {
+            [UIView animateWithDuration:0.22
+                                  delay:0
+                                options:UIViewAnimationOptionBeginFromCurrentState | UIViewAnimationOptionCurveEaseInOut
+                             animations:applyAlpha
+                             completion:finish];
+        } else {
+            applyAlpha();
+            finish(YES);
+        }
+        return;
+    }
+
+    UINavigationController *navigation = self.navigationController ?: appDelegate.detailViewController.navigationController;
+    UIViewController *owner = self.isPhoneOrCompact ? self : appDelegate.detailViewController;
+    if (!navigation || navigation.topViewController != owner || [self hasHiddenReaderAncestor]) return;
+    if (!self.isDuoPagedReaderActive) {
+        self.traverseView.hidden = self.usesVerticalReaderToolbar;
+        self.autoscrollView.hidden = self.usesVerticalReaderToolbar;
+        if (self.usesVerticalReaderToolbar && navigation.toolbarHidden) {
+            [navigation setToolbarHidden:NO animated:NO];
+        }
+        if (navigation.navigationBarHidden) {
+            [navigation setNavigationBarHidden:NO animated:NO];
+        }
+        navigation.toolbar.alpha = 1.0;
+        navigation.toolbar.userInteractionEnabled = YES;
+        navigation.navigationBar.alpha = 1.0;
+        navigation.navigationBar.userInteractionEnabled = YES;
+        return;
+    }
+
+    self.traverseView.hidden = YES;
+    self.autoscrollView.hidden = YES;
+    BOOL immersive = self.isPagedChromeImmersive;
+    BOOL shouldHideBars = !visible;
+
+    if (self.usesVerticalReaderToolbar) {
+        // Duo vertical side toolbar belongs exclusively to the story pane, so hide/show it in
+        // both 2-up fullscreen and 1-up split; only hide the shared top navBar when immersive.
+        if (visible) {
+            navigation.toolbar.alpha = 1.0;
+            navigation.toolbar.userInteractionEnabled = YES;
+            navigation.navigationBar.alpha = 1.0;
+            navigation.navigationBar.userInteractionEnabled = YES;
+            [self setNextPreviousButtons];
+            [self setTextButton];
+            [self.storyActionsToolbarButton update];
+            [self updateDuoFullscreenButton];
+        }
+        if (navigation.toolbarHidden != shouldHideBars) {
+            [navigation setToolbarHidden:shouldHideBars animated:animated];
+        }
+        BOOL targetNavHidden = immersive ? shouldHideBars : NO;
+        if (navigation.navigationBarHidden != targetNavHidden) {
+            [navigation setNavigationBarHidden:targetNavHidden animated:animated];
+        }
+        navigation.toolbar.userInteractionEnabled = !shouldHideBars;
+        navigation.navigationBar.userInteractionEnabled = !targetNavHidden;
+        if (!targetNavHidden) {
+            navigation.navigationBar.alpha = 1.0;
+        }
+    } else {
+        // Standard iPad chrome: hide/show navigation bar only when full-screen immersive;
+        // keep the shared navigation bar visible and interactive whenever Story Titles is split beside the story.
+        BOOL targetNavHidden = immersive ? shouldHideBars : NO;
+        if (!targetNavHidden) {
+            navigation.navigationBar.alpha = 1.0;
+            navigation.navigationBar.userInteractionEnabled = YES;
+            [self setNextPreviousButtons];
+            [self setTextButton];
+            [self.storyActionsToolbarButton update];
+        }
+        if (navigation.navigationBarHidden != targetNavHidden) {
+            [navigation setNavigationBarHidden:targetNavHidden animated:animated];
+        }
+        navigation.navigationBar.userInteractionEnabled = !targetNavHidden;
+    }
+}
+
+- (void)changedDuoPagedMode {
+    [self updateDuoPagedReaderMode];
+}
+
+// StoryPagesObjCViewController.m activates 1-up or 2-up paged book mode across iPhone, Duo, and iPad
+// and seamlessly hands back to continuous scrolling (preserving reading fraction) when toggling
+// Paged <-> Scroll or transitioning between 1-up and 2-up layouts.
+- (void)updateDuoPagedReaderMode {
+    [self updateDuoPagedReaderModeDeferringInitialOpen:NO];
+}
+
+// StoryPagesObjCViewController.m mounts the paged reader and updates chrome/paper backgrounds before
+// unhiding pagedVC.view; deferInitialOpen avoids opening a placeholder story when
+// preparePageForPresentation: is about to open the tapped story directly.
+- (void)updateDuoPagedReaderModeDeferringInitialOpen:(BOOL)deferInitialOpen {
+    if (!self.isViewLoaded || [self hasHiddenReaderAncestor]) return;
+    DetailViewController *detail = appDelegate.detailViewController;
+    BOOL hasStory = deferInitialOpen ||
+                    self.isOpeningDuoPagedSelection ||
+                    appDelegate.activeStory != nil ||
+                    currentPage.hasStory ||
+                    (self.duoPagedReaderViewController != nil && self.duoPagedReaderViewController.activeStoryLocation >= 0);
+    DuoPagedLayoutMode targetMode = [self resolvedPagedLayoutModeWithHasStory:hasStory];
+    BOOL shouldBeActive = (targetMode != DuoPagedLayoutModeDisabled);
+    BOOL wasActive = self.isDuoPagedReaderActive;
+    if (!shouldBeActive && wasActive &&
+        UIApplication.sharedApplication.applicationState == UIApplicationStateBackground) {
+        // StoryPagesObjCViewController.m preserves paged mode across transient background
+        // multitasking/cover-screen snapshots so app switching never falls back to scrolling.
+        return;
+    }
+    if (shouldBeActive == wasActive) {
+        if (shouldBeActive && self.duoPagedReaderViewController.view.superview == self.view) {
+            DuoPagedReaderViewController *pagedVC = self.duoPagedReaderViewController;
+            if (pagedVC.layoutMode != targetMode) {
+                [pagedVC applyLayoutMode:targetMode];
+                [self updateReaderBackgroundColor];
+                [appDelegate.detailViewController updateDuoFullBleedChrome];
+                [appDelegate.splitViewController updateDuoFullBleedChrome];
+                [self applyDuoPagedHUDVisible:pagedVC.isHUDVisible animated:NO];
+                [self updateDuoStatusBarAppearanceAnimated:NO];
+            }
+            pagedVC.view.frame = self.view.bounds;
+            self.scrollView.hidden = YES;
+            if (self.useCustomToolbar) {
+                if (self.storyToolbar) [self.view bringSubviewToFront:self.storyToolbar];
+                if (self.statusBarBackgroundView) [self.view bringSubviewToFront:self.statusBarBackgroundView];
+            }
+        }
+        return;
+    }
+
+    if (shouldBeActive) {
+        // StoryPagesObjCViewController.m prefers the live active story over a stale or cleared
+        // scrolling currentPage so reopening paged mode never rewinds back to story 0.
+        NSInteger activeLocation = [appDelegate.storiesCollection locationOfActiveStory];
+        NSString *activeHash = [appDelegate.activeStory[@"story_hash"] isKindOfClass:NSString.class]
+            ? appDelegate.activeStory[@"story_hash"]
+            : nil;
+        BOOL currentPageMatchesActive = currentPage && currentPage.hasStory && currentPage.pageIndex >= 0 &&
+            currentPage.activeStory != nil &&
+            (activeHash.length == 0 || [currentPage.activeStoryId isEqualToString:activeHash]);
+        NSInteger startLocation = (activeLocation >= 0)
+            ? activeLocation
+            : (currentPageMatchesActive ? currentPage.pageIndex : -1);
+        if (startLocation < 0 && self.savedDuoPagedLocation >= 0 &&
+            self.savedDuoPagedLocation < appDelegate.storiesCollection.storyLocationsCount) {
+            startLocation = self.savedDuoPagedLocation;
+        }
+        if (startLocation < 0 && appDelegate.storiesCollection.storyLocationsCount > 0) {
+            startLocation = 0;
+        }
+        BOOL matchesSavedPagedStory = (self.savedDuoPagedStoryHash.length > 0 &&
+                                       activeHash.length > 0 &&
+                                       [self.savedDuoPagedStoryHash isEqualToString:activeHash]);
+        CGFloat liveScrollFraction = currentPageMatchesActive ? currentPage.currentScrollFraction : 0.0;
+        CGFloat restoreFraction = (matchesSavedPagedStory && liveScrollFraction <= 0.001)
+            ? self.savedDuoPagedFraction
+            : liveScrollFraction;
+
+        if (!self.duoPagedReaderViewController) {
+            self.duoPagedReaderViewController = [[DuoPagedReaderViewController alloc] init];
+            self.duoPagedReaderViewController.pagesController = self;
+        }
+        DuoPagedReaderViewController *pagedVC = self.duoPagedReaderViewController;
+        [pagedVC applyLayoutMode:targetMode];
+        // StoryPagesObjCViewController.m mounts the paged reader without implicit animation so
+        // activating it inside a split-sidebar dismissal never zooms its frame from top-center,
+        // and updates chrome/paper backgrounds before revealing pagedVC.view.
+        [UIView performWithoutAnimation:^{
+            if (pagedVC.parentViewController != self) {
+                [self addChildViewController:pagedVC];
+                pagedVC.view.hidden = YES;
+                pagedVC.view.frame = self.view.bounds;
+                pagedVC.view.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+                [self.view addSubview:pagedVC.view];
+                [pagedVC didMoveToParentViewController:self];
+            } else {
+                pagedVC.view.hidden = YES;
+                pagedVC.view.frame = self.view.bounds;
+                [self.view bringSubviewToFront:pagedVC.view];
+            }
+            if (self.useCustomToolbar) {
+                if (self.storyToolbar) [self.view bringSubviewToFront:self.storyToolbar];
+                if (self.statusBarBackgroundView) [self.view bringSubviewToFront:self.statusBarBackgroundView];
+            }
+            [pagedVC applyTheme];
+            self.isActivatingDuoPagedReader = YES;
+            @try {
+                [self updateReaderBackgroundColor];
+                [self updateDuoPaperTextureOverlay];
+                [appDelegate.detailViewController updateDuoFullBleedChrome];
+                [appDelegate.splitViewController updateDuoFullBleedChrome];
+                if (!self.isInlineGridStoryPager && !self.isPhoneOrCompact && appDelegate.detailViewController.isViewLoaded) {
+                    [appDelegate.detailViewController.view layoutIfNeeded];
+                }
+                pagedVC.view.frame = self.view.bounds;
+                [pagedVC.view layoutIfNeeded];
+                self.scrollView.hidden = YES;
+                pagedVC.view.hidden = NO;
+            } @finally {
+                self.isActivatingDuoPagedReader = NO;
+            }
+        }];
+        [detail syncFoldStateToDuoPagedReader];
+        [self updateDuoFullscreenNativeEdgePriority];
+        UINavigationController *navController = self.navigationController ?: appDelegate.feedsNavigationController;
+        if (self.isPhoneOrCompact) {
+            if (navController.interactivePopGestureRecognizer) {
+                [pagedVC requireFailureOf:navController.interactivePopGestureRecognizer];
+            }
+            if (self.fullScreenPopGesture) {
+                [pagedVC requireFailureOf:self.fullScreenPopGesture];
+            }
+        }
+        if (!deferInitialOpen) {
+            if (startLocation >= 0) {
+                if (matchesSavedPagedStory && liveScrollFraction <= 0.001) {
+                    [pagedVC restoreStoryAtLocation:startLocation
+                                          pageIndex:self.savedDuoPagedPageIndex
+                                   fallbackFraction:restoreFraction
+                                            hideHUD:YES];
+                } else {
+                    [pagedVC openStoryAtLocation:startLocation restoreFraction:restoreFraction hideHUD:YES];
+                }
+            } else {
+                [pagedVC setHUDVisible:NO animated:NO];
+            }
+        }
+        [self setNextPreviousButtons];
+        [self setTextButton];
+        [self.storyActionsToolbarButton update];
+        [self updateDuoStatusBarAppearanceAnimated:!deferInitialOpen];
+    } else {
+        DuoPagedReaderViewController *pagedVC = self.duoPagedReaderViewController;
+        NSInteger exitLocation = pagedVC ? pagedVC.activeStoryLocation : -1;
+        CGFloat exitFraction = pagedVC ? pagedVC.activeReadingFraction : 0.0;
+        if (pagedVC && exitLocation >= 0) {
+            self.savedDuoPagedStoryHash = pagedVC.activeStoryHash ?: appDelegate.activeStory[@"story_hash"];
+            self.savedDuoPagedLocation = exitLocation;
+            self.savedDuoPagedPageIndex = pagedVC.activePageIndexInStory;
+            self.savedDuoPagedFraction = exitFraction;
+        }
+        [pagedVC deactivateAndRestoreChrome];
+        pagedVC.view.hidden = YES;
+        self.scrollView.hidden = NO;
+        [self applyDuoPagedHUDVisible:YES animated:NO];
+        [self updateReaderBackgroundColor];
+        [self updateDuoPaperTextureOverlay];
+        [appDelegate.detailViewController updateDuoFullBleedChrome];
+        [appDelegate.splitViewController updateDuoFullBleedChrome];
+        [self updateDuoStatusBarAppearanceAnimated:YES];
+        if (exitLocation >= 0 && exitLocation < appDelegate.storiesCollection.storyLocationsCount) {
+            // StoryPagesObjCViewController.m realigns directly to exitLocation instead of calling changePage: -> setStoryFromScroll,
+            // which can clobber appDelegate.activeStory back to story 0 when scrollView.contentSize is stale during collapse.
+            if (currentPage && (!currentPage.hasStory || currentPage.pageIndex != exitLocation)) {
+                [self immediatelyRealignPagesForPageIndex:exitLocation];
+            }
+            if (currentPage) {
+                [currentPage restoreScrollFraction:exitFraction];
+            }
+        }
+        [self updateReaderToolbarPresentation];
+    }
+}
+
 - (void)resetPages {
+    if (self.duoPagedReaderViewController && !appDelegate.detailViewController.isBrowsingDuoFullscreenSources) {
+        self.savedDuoPagedStoryHash = nil;
+        self.savedDuoPagedLocation = -1;
+        self.savedDuoPagedPageIndex = 0;
+        self.savedDuoPagedFraction = 0.0;
+        [self.duoPagedReaderViewController resetAllPages];
+    }
+    StoryDetailViewController *displayedPage = (self.isDuoPagedReaderActive && self.duoPagedReaderViewController.activeStoryController.hasStory)
+        ? self.duoPagedReaderViewController.activeStoryController
+        : currentPage;
     BOOL retainCurrentArticle = appDelegate.detailViewController.isBrowsingDuoFullscreenSources &&
-        self.parentViewController == appDelegate.detailViewController && currentPage.hasStory &&
+        self.parentViewController == appDelegate.detailViewController && displayedPage.hasStory &&
         ![self hasHiddenReaderAncestor];
     if (retainCurrentArticle && !self.retainsDuoSourceArticle) {
         self.duoPreviousPagerScrollEnabled = self.scrollView.scrollEnabled;
@@ -1761,7 +2336,7 @@
     self.scrollingToPage = -1;
     [self cancelPendingStoryPresentation];
     if (retainCurrentArticle) {
-        appDelegate.activeStory = currentPage.activeStory;
+        appDelegate.activeStory = displayedPage.activeStory;
         // StoryPagesObjCViewController.m retains the mounted document and action context while Duo's overlay loads another source.
         for (StoryDetailViewController *neighbor in @[nextPage, previousPage]) {
             neighbor.activeStory = nil;
@@ -1813,6 +2388,10 @@
 
 - (void)refreshPages {
     if (self.retainsDuoSourceArticle) { [self reorientPages]; return; }
+    if (self.isDuoPagedReaderActive) {
+        [self.duoPagedReaderViewController reassertActiveSpreadLayout];
+        return;
+    }
     if (self.pendingPresentationPage) {
         self.refreshAfterStorySelection = YES;
         return;
@@ -1823,17 +2402,27 @@
 
     self.isRefreshingPages = YES;
     @try {
-        NSInteger pageIndex = currentPage.pageIndex;
+        // StoryPagesObjCViewController.m resolves the real active/saved story location when legacy currentPage
+        // is empty (such as during a compact collapse from Duo 2-up mode) so refreshPages never jumps to story 0.
+        NSInteger pageIndex = (currentPage && currentPage.hasStory && currentPage.pageIndex >= 0)
+            ? currentPage.pageIndex
+            : [appDelegate.storiesCollection locationOfActiveStory];
+        if (pageIndex < 0 && self.savedDuoPagedLocation >= 0 &&
+            self.savedDuoPagedLocation < appDelegate.storiesCollection.storyLocationsCount) {
+            pageIndex = self.savedDuoPagedLocation;
+        }
         [self resizeScrollView];
         [appDelegate adjustStoryDetailWebView];
         if ([appDelegate.feedDetailViewController hasRetainedFirstPageStory]) {
             [self reorientPages];
             return;
         }
-        currentPage.pageIndex = -2;
-        nextPage.pageIndex = -2;
-        previousPage.pageIndex = -2;
-        [self changePage:pageIndex animated:NO];
+        if (pageIndex >= 0) {
+            currentPage.pageIndex = -2;
+            nextPage.pageIndex = -2;
+            previousPage.pageIndex = -2;
+            [self changePage:pageIndex animated:NO];
+        }
         [MBProgressHUD hideHUDForView:self.view animated:YES];
         [self hideNotifier];
         //    self.scrollView.contentOffset = CGPointMake(self.scrollView.frame.size.width * currentPage.pageIndex, 0);
@@ -1915,6 +2504,10 @@
         [currentPage refreshSideOptions];
         return;
     }
+    if (self.isDuoPagedReaderActive) {
+        [self.duoPagedReaderViewController refreshHeaders];
+        return;
+    }
     [currentPage setActiveStoryAtIndex:[appDelegate.storiesCollection
                                         indexOfStoryId:currentPage.activeStoryId]];
     [nextPage setActiveStoryAtIndex:[appDelegate.storiesCollection
@@ -1947,6 +2540,9 @@
         self.scrollView.contentSize = CGSizeMake(self.scrollView.bounds.size.width,
                                                  self.scrollView.bounds.size.height
                                                  * storyCount);
+    }
+    if (self.isDuoPagedReaderActive) {
+        [self.duoPagedReaderViewController handleStoryListUpdated];
     }
 }
 
@@ -2033,6 +2629,10 @@
 }
 
 - (void)updateReaderBackgroundColor {
+    if (self.isDuoPagedReaderActive) {
+        self.view.backgroundColor = [DuoPagedReaderPreferences paperColor];
+        return;
+    }
     // StoryPagesObjCViewController.m extends the app header theme under native side controls without painting a horizontal bar.
     self.view.backgroundColor = self.usesVerticalReaderToolbar ?
         UIColorFromLightSepiaMediumDarkRGB(0xE3E6E0, 0xF3E2CB, 0x333333, 0x222222) :
@@ -2045,6 +2645,9 @@
     [self applyToolbarButtonTint];
     [self updateReaderNavigationBarAppearance];
     [self updateReaderBackgroundColor];
+    [self updateDuoPaperTextureOverlay];
+    [appDelegate.detailViewController updateDuoFullBleedChrome];
+    [appDelegate.splitViewController updateDuoFullBleedChrome];
     
     [self updateAutoscrollButtons];
     [self updateTraverseBackground];
@@ -2081,8 +2684,8 @@
     }
     self.navigationController.navigationBar.tintColor = toolbarButtonTint;
     self.navigationController.toolbar.tintColor = toolbarButtonTint;
-    // StoryPagesObjCViewController.m: the loop above recolored the vertical Listen item too; Listen picks its own tint.
-    [self.listenToolbarButton update];
+    // StoryPagesObjCViewController.m: keep the Story Actions icon/tint in sync with active Listen playback.
+    [self.storyActionsToolbarButton update];
 }
 
 // allow keyboard commands
@@ -2662,6 +3265,11 @@
 }
 
 - (void)animateIntoPlace:(BOOL)animated {
+    if (self.isDuoPagedReaderActive) {
+        // StoryPagesObjCViewController.m leaves Duo 2-up spread transitions to DuoPagedReaderViewController.swift.
+        self.isAnimatedIntoPlace = YES;
+        return;
+    }
     if (!self.isPhoneOrCompact && appDelegate.detailViewController.storyTitlesInGridView) {
         self.isAnimatedIntoPlace = YES;
         return;
@@ -2879,6 +3487,31 @@
 }
 
 - (void)preparePageForPresentation:(NSInteger)pageIndex animated:(BOOL)animated openReaderImmediately:(BOOL)openImmediately completion:(void (^)(NSInteger))completion {
+    UINavigationController *compactNav = appDelegate.feedsNavigationController;
+    if (self.isPhoneOrCompact && self.isViewLoaded && self.view.window == nil && compactNav.view.bounds.size.width > 0) {
+        self.view.frame = compactNav.view.bounds;
+        [self.view setNeedsLayout];
+        [self.view layoutIfNeeded];
+    }
+    BOOL willUseDuoPaged = self.isDuoPagedReaderActive ||
+        ([self resolvedPagedLayoutModeWithHasStory:YES] != DuoPagedLayoutModeDisabled);
+    if (willUseDuoPaged && pageIndex >= 0 && pageIndex < appDelegate.storiesCollection.storyLocationsCount) {
+        [self finishRetainingDuoSourceArticle];
+        [self cancelPendingStoryPresentationWithoutRedraw];
+        self.isOpeningDuoPagedSelection = YES;
+        @try {
+            if (!self.isDuoPagedReaderActive) {
+                [self updateDuoPagedReaderModeDeferringInitialOpen:YES];
+            }
+            if (self.isDuoPagedReaderActive) {
+                [self.duoPagedReaderViewController openStoryFromSelectionAtLocation:pageIndex animated:animated];
+                if (completion) completion(pageIndex);
+                return;
+            }
+        } @finally {
+            self.isOpeningDuoPagedSelection = NO;
+        }
+    }
     BOOL continuingSelection = self.pendingPresentationCollection == appDelegate.storiesCollection &&
         self.pendingPresentationFetch == appDelegate.feedDetailViewController.fetchRequestId;
     if (self.storySelectionTransitionHost) {
@@ -3225,6 +3858,13 @@
     self.isRepositioningFirstPage = repositioning;
     [self ensureCurrentPageViewIsFrontmost];
     [self updateDuoFullscreenNativeEdgePriority];
+    [self.duoPagedReaderViewController deactivateAndRestoreChrome];
+    if (self.viewIfLoaded) {
+        self.navigationController.toolbar.alpha = 1.0;
+        self.navigationController.toolbar.userInteractionEnabled = YES;
+        self.navigationController.navigationBar.alpha = 1.0;
+        self.navigationController.navigationBar.userInteractionEnabled = YES;
+    }
     [self updateNativeReaderHeaderScrolling];
 }
 
@@ -3247,6 +3887,15 @@
     [self finishRetainingDuoSourceArticle];
     // StoryPagesObjCViewController.m commits the explicit destination's title state before the native scroll animation begins.
     [appDelegate.feedDetailViewController prepareStorySelectionAtLocation:pageIndex];
+    if (self.isDuoPagedReaderActive && pageIndex >= 0 && pageIndex < appDelegate.storiesCollection.storyLocationsCount) {
+        // StoryPagesObjCViewController.m avoids interrupting an in-place selection crossfade already
+        // opened for this exact story in preparePageForPresentation:.
+        if (![self.duoPagedReaderViewController isAlreadyShowingStoryAtLocation:pageIndex]) {
+            [self.duoPagedReaderViewController navigateToStoryAtLocation:pageIndex animated:animated hideHUD:YES];
+        }
+        [self becomeFirstResponder];
+        return;
+    }
 //    NSLog(@"changePage to %@ (%@animated)", @(pageIndex), animated ? @"" : @"not ");
     
 	// update the scroll view to the appropriate page
@@ -3359,6 +4008,10 @@
 }
 
 - (void)changeToNextPage:(id)sender {
+    if (self.isDuoPagedReaderActive) {
+        [self.duoPagedReaderViewController jumpToNextStory];
+        return;
+    }
     [self cancelPendingStoryPresentationForNavigation];
     if (self.retainsDuoSourceArticle) {
         if (appDelegate.storiesCollection.storyLocationsCount > 0) [self changePage:0 animated:YES];
@@ -3384,6 +4037,10 @@
 }
 
 - (void)changeToPreviousPage:(id)sender {
+    if (self.isDuoPagedReaderActive) {
+        [self.duoPagedReaderViewController jumpToPreviousStory];
+        return;
+    }
     [self cancelPendingStoryPresentationForNavigation];
     if (self.retainsDuoSourceArticle) {
         NSInteger count = appDelegate.storiesCollection.storyLocationsCount;
@@ -3596,6 +4253,7 @@
 //        NSLog(@"Updating Previous: from %d to %d", previousPage.pageIndex, location-1);
         [self applyNewIndex:location-1 pageController:self.previousPage];
     }
+    [self updateDuoPagedReaderMode];
 }
 
 - (void)requestFailed:(id)request {
@@ -3682,13 +4340,20 @@
 }
 
 - (void)setTextButton {
-    [self setTextButton:currentPage];
+    StoryDetailViewController *active = self.isDuoPagedReaderActive
+        ? (self.duoPagedReaderViewController.activeStoryController ?: currentPage)
+        : currentPage;
+    [self setTextButton:active];
 }
 
 - (void)setTextButton:(StoryDetailViewController *)storyViewController {
-    if (storyViewController != currentPage) return;
+    StoryDetailViewController *expected = self.isDuoPagedReaderActive
+        ? (self.duoPagedReaderViewController.activeStoryController ?: currentPage)
+        : currentPage;
+    if (storyViewController != expected) return;
 
-    BOOL enabled = storyViewController.pageIndex >= 0;
+    BOOL enabled = storyViewController.pageIndex >= 0 ||
+        (self.isDuoPagedReaderActive && self.duoPagedReaderViewController.activeStoryLocation >= 0);
     [self.traverseBar updateTextInTextView:storyViewController.inTextView enabled:enabled];
     [self.traverseBar updateSendEnabled:enabled];
 
@@ -3696,6 +4361,9 @@
     self.styleBarButton.enabled = enabled;
     self.storyToolbar.styleButton.enabled = enabled;
     self.verticalStyleButton.enabled = enabled;
+    self.storyActionsBarButton.enabled = enabled;
+    self.storyToolbar.storyActionsButton.enabled = enabled;
+    self.verticalStoryActionsButton.enabled = enabled;
     originalStoryButton.enabled = enabled;
     self.verticalTextButton.enabled = enabled;
     self.verticalTextButton.selected = storyViewController.inTextView;
@@ -3815,9 +4483,13 @@
                            [appDelegate.activeStory objectForKey:@"story_feed_id"]];
     [appDelegate toggleFeedTextView:feedIdStr];
     
-    [self.currentPage showTextOrStoryView];
-    [self.nextPage showTextOrStoryView];
-    [self.previousPage showTextOrStoryView];
+    if (self.isDuoPagedReaderActive) {
+        [self.duoPagedReaderViewController toggleTextViewForActiveStory];
+    } else {
+        [self.currentPage showTextOrStoryView];
+        [self.nextPage showTextOrStoryView];
+        [self.previousPage showTextOrStoryView];
+    }
     
     [self.appDelegate.feedDetailViewController reload];
 //    [self.appDelegate.feedDetailViewController changedStoryHeight:currentPage.webView.scrollView.contentSize.height];
@@ -3836,24 +4508,42 @@
 }
 
 - (void)scrollPageDown:(id)sender {
+    if (self.isDuoPagedReaderActive) {
+        [self.duoPagedReaderViewController turnToNextSpreadWithAnimated:YES];
+        return;
+    }
     [self.currentPage scrollPageDown:sender];
 }
 
 - (void)scrollPageUp:(id)sender {
+    if (self.isDuoPagedReaderActive) {
+        [self.duoPagedReaderViewController turnToPreviousSpreadWithAnimated:YES];
+        return;
+    }
     [self.currentPage scrollPageUp:sender];
 }
 
 - (void)scrolltoComment {
+    if (self.isDuoPagedReaderActive) {
+        [self.duoPagedReaderViewController.activeStoryController scrolltoComment];
+        return;
+    }
     [self.currentPage scrolltoComment];
 }
 
 - (void)openShareDialog {
+    if (self.isDuoPagedReaderActive && self.duoPagedReaderViewController.activeStoryController) {
+        [self.duoPagedReaderViewController.activeStoryController openShareDialog];
+        return;
+    }
     [self.currentPage openShareDialog];
 }
 
 - (BOOL)canPerformAction:(SEL)action withSender:(id)sender {
+    BOOL hasActiveStory = currentPage.pageIndex >= 0 ||
+        (self.isDuoPagedReaderActive && self.duoPagedReaderViewController.activeStoryLocation >= 0);
     if (action == @selector(toggleStorySaved:)) {
-        return currentPage.pageIndex >= 0 && [self readerKeyboardContextAvailable];
+        return hasActiveStory && [self readerKeyboardContextAvailable];
     }
     if (action == @selector(toggleTextView:) ||
         action == @selector(scrollPageDown:) ||
@@ -3864,7 +4554,7 @@
         action == @selector(openShareDialog) ||
         action == @selector(scrolltoComment) ||
         action == @selector(openStoryTrainerFromKeyboard:)) {
-        return (currentPage.pageIndex >= 0);
+        return hasActiveStory;
     }
     return [super canPerformAction:action withSender:sender];
 }
@@ -3876,6 +4566,79 @@
 //    if item.itemIdentifier ==
 //    return !self.currentPage.view.isHidden;
 //}
+
+- (NSDictionary *)activeStoryForActions {
+    if (self.isDuoPagedReaderActive && self.duoPagedReaderViewController.activeStoryController.activeStory) {
+        return self.duoPagedReaderViewController.activeStoryController.activeStory;
+    }
+    return self.currentPage.activeStory ?: appDelegate.activeStory;
+}
+
+- (void)openStoryStyleFromActionsMenu {
+    // StoryPagesObjCViewController.m scrolls the Style sheet directly to the Actions section when opened from Customize actions.
+    if (self.usesVerticalReaderToolbar && self.verticalStyleButton) {
+        [ReaderStyleButton openArea:ReaderAppearanceAreaDetail
+                  scrollToAnchorKey:ReaderAppearance.bottomActionsKey
+                 fromViewController:self
+                         sourceView:nil
+                         sourceRect:CGRectNull
+                      barButtonItem:self.verticalStyleButton];
+        return;
+    }
+    UIView *button = self.isCustomToolbarActive ? self.storyToolbar.styleButton : self.styleBarButton.customView;
+    [ReaderStyleButton openArea:ReaderAppearanceAreaDetail
+              scrollToAnchorKey:ReaderAppearance.bottomActionsKey
+             fromViewController:self
+                     sourceView:button
+                     sourceRect:CGRectNull
+                  barButtonItem:nil];
+}
+
+// StoryPagesObjCViewController.m: opens the custom themed Story Actions popover anchored directly to the
+// square.grid.2x2 button in the iPhone StoryToolbar, iPad navigation bar, or Duo vertical side rail.
+- (IBAction)openStoryActions:(id)sender {
+    UIBarButtonItem *anchorItem = nil;
+    UIView *anchorView = nil;
+    UIPopoverArrowDirection arrowDirections = UIPopoverArrowDirectionAny;
+
+    if (self.isCustomToolbarActive && self.storyToolbar.storyActionsButton) {
+        anchorView = self.storyToolbar.storyActionsButton;
+        arrowDirections = UIPopoverArrowDirectionUp;
+    } else if (self.usesVerticalReaderToolbar && self.verticalStoryActionsButton) {
+        anchorItem = self.verticalStoryActionsButton;
+    } else if ([sender isKindOfClass:[UIBarButtonItem class]]) {
+        anchorItem = (UIBarButtonItem *)sender;
+    } else if ([sender isKindOfClass:[UIView class]]) {
+        anchorView = (UIView *)sender;
+        arrowDirections = UIPopoverArrowDirectionUp;
+    } else {
+        anchorItem = self.storyActionsBarButton ?: self.settingsPresentationBarButton;
+    }
+
+    StoryActionsMenuViewController *menuVC = [[StoryActionsMenuViewController alloc]
+                                              initWithStoryPagesViewController:self
+                                              barButtonItem:anchorItem
+                                              sourceView:anchorView];
+    CGSize availableSize = self.view.window ? self.view.window.bounds.size : self.view.bounds.size;
+    CGSize contentSize = [menuVC computePreferredPopoverSizeWithAvailableSize:availableSize];
+
+    if (anchorItem) {
+        [appDelegate showPopoverWithViewController:menuVC
+                                       contentSize:contentSize
+                                     barButtonItem:anchorItem];
+    } else if (anchorView) {
+        [appDelegate showPopoverWithViewController:menuVC
+                                       contentSize:contentSize
+                                        sourceView:anchorView
+                                        sourceRect:anchorView.bounds
+                          permittedArrowDirections:arrowDirections];
+    } else {
+        [appDelegate showPopoverWithViewController:menuVC
+                                       contentSize:contentSize
+                                     barButtonItem:self.settingsPresentationBarButton];
+    }
+    menuVC.popoverPresentationController.backgroundColor = menuVC.popoverBackgroundColor;
+}
 
 // StoryPagesObjCViewController.m: the Style button opens the Style screen (ReaderAppearanceView.swift) on the open
 // story: a sheet on iPhone, a popover pointing at the button on iPad.
@@ -3916,18 +4679,21 @@
     [self.currentPage setFontStyle:fontStyle];
     [self.nextPage setFontStyle:fontStyle];
     [self.previousPage setFontStyle:fontStyle];
+    [self.duoPagedReaderViewController setFontStyle:fontStyle];
 }
 
 - (void)changeFontSize:(NSString *)fontSize {
     [self.currentPage changeFontSize:fontSize];
     [self.nextPage changeFontSize:fontSize];
     [self.previousPage changeFontSize:fontSize];
+    [self.duoPagedReaderViewController changeFontSize:fontSize];
 }
 
 - (void)changeLineSpacing:(NSString *)lineSpacing {
     [self.currentPage changeLineSpacing:lineSpacing];
     [self.nextPage changeLineSpacing:lineSpacing];
     [self.previousPage changeLineSpacing:lineSpacing];
+    [self.duoPagedReaderViewController changeLineSpacing:lineSpacing];
 }
 
 // StoryPagesObjCViewController.m swaps the style classes (ReaderAppearance.swift) on the stories that are
@@ -3940,6 +4706,7 @@
         if (![page isKindOfClass:[StoryDetailObjCViewController class]]) continue;
         [page.webView evaluateJavaScript:script completionHandler:nil];
     }
+    [self.duoPagedReaderViewController applyReaderAppearance];
 }
 
 - (void)changedFullscreen {
@@ -3994,6 +4761,7 @@
     [self updateReaderDirection];
     [self reorientPages];
     [self updatePopGestureForScrollOrientation];
+    [self.duoPagedReaderViewController changedScrollOrientation];
 }
 
 - (void)configureFullScreenPopGesture {
@@ -4020,6 +4788,9 @@
     [self.view addGestureRecognizer:self.fullScreenPopGesture];
 
     [self.scrollView.panGestureRecognizer requireGestureRecognizerToFail:self.fullScreenPopGesture];
+    if (self.duoPagedReaderViewController) {
+        [self.duoPagedReaderViewController requireFailureOf:self.fullScreenPopGesture];
+    }
 
     [self updatePopGestureForScrollOrientation];
 }
@@ -4039,6 +4810,7 @@
     [self.currentPage updateStoryTheme];
     [self.nextPage updateStoryTheme];
     [self.previousPage updateStoryTheme];
+    [self.duoPagedReaderViewController applyTheme];
 }
 
 - (void)updateStoriesDirection {
@@ -4046,6 +4818,7 @@
     [self.nextPage updateStoryDirection];
     [self.previousPage updateStoryDirection];
     [self updateReaderDirection];
+    [self.duoPagedReaderViewController updateStoriesDirection];
 }
 
 // StoryPagesObjCViewController.m mirrors horizontal paging and the story titles edge swipe for Arabic and Hebrew
@@ -4072,12 +4845,23 @@
 #pragma mark -
 #pragma mark HUDs
 
+- (StoryDetailViewController *)activeToastStoryController {
+    if (self.isDuoPagedReaderActive && self.duoPagedReaderViewController.activeStoryController) {
+        return self.duoPagedReaderViewController.activeStoryController;
+    }
+    return self.currentPage;
+}
+
 - (UIView *)readerToastHostView {
     return self.view;
 }
 
 - (CGFloat)readerToastBottomOffset {
-    // StoryPagesObjCViewController.m floats 6F toasts 10pt above the live bottom traverse pills when visible.
+    // StoryPagesObjCViewController.m floats 6F toasts above the Kindle footer in Duo 2-up mode,
+    // or 10pt above the live bottom traverse pills in continuous mode.
+    if (self.isDuoPagedReaderActive) {
+        return [DuoPagedReaderPreferences isFooterEnabledWithDefaults:NSUserDefaults.standardUserDefaults] ? 40.0 : 18.0;
+    }
     if (self.usesVerticalReaderToolbar) {
         return 16.0;
     }
@@ -4099,7 +4883,7 @@
 }
 
 - (UIColor *)readerToastAccentColor {
-    NSDictionary *story = self.currentPage.activeStory ?: appDelegate.activeStory;
+    NSDictionary *story = [self activeToastStoryController].activeStory ?: appDelegate.activeStory;
     id feedId = story[@"story_feed_id"];
     if (!feedId) return nil;
     NSDictionary *feed = [appDelegate getFeed:[NSString stringWithFormat:@"%@", feedId]];
@@ -4122,14 +4906,15 @@
 }
 
 - (void)flashCheckmarkHud:(NSString *)messageType {
-    [[self currentPage] flashCheckmarkHud:messageType];
+    [[self activeToastStoryController] flashCheckmarkHud:messageType];
 }
 
 - (void)showFetchingTextNotifier {
-    NSDictionary *story = self.currentPage.activeStory ?: appDelegate.activeStory;
+    StoryDetailViewController *targetPage = [self activeToastStoryController];
+    NSDictionary *story = targetPage.activeStory ?: appDelegate.activeStory;
     NSString *subtitle = [ReaderToastCardView hostSubtitleForStory:story
                                                             suffix:[NBLocalization text:@"Text View"]];
-    __weak StoryDetailViewController *weakPage = self.currentPage;
+    __weak StoryDetailViewController *weakPage = targetPage;
     [self showFetchingTextNotifierWithTitle:[NBLocalization text:@"Fetching text..."]
                                    subtitle:subtitle
                                 accentColor:[self readerToastAccentColor]
@@ -4385,6 +5170,12 @@
         [fdvc fetchNextPage:nil];
     } else if (nextLocation == -1) {
         [appDelegate hideStoryDetailView];
+    } else if (self.isDuoPagedReaderActive) {
+        BOOL keepSidebarVisible = (sender == self.verticalNextButton);
+        [self finishRetainingDuoSourceArticle];
+        [appDelegate.feedDetailViewController prepareStorySelectionAtLocation:nextLocation];
+        [self.duoPagedReaderViewController navigateToStoryAtLocation:nextLocation animated:YES hideHUD:!keepSidebarVisible];
+        [self becomeFirstResponder];
     } else {
         [self changePage:nextLocation];
     }
@@ -4405,7 +5196,15 @@
         if (previousLocation == -1) {
             return [self doPreviousStory:sender];
         }
-        [self changePage:previousLocation];
+        if (self.isDuoPagedReaderActive) {
+            BOOL keepSidebarVisible = (sender == self.verticalPreviousButton);
+            [self finishRetainingDuoSourceArticle];
+            [appDelegate.feedDetailViewController prepareStorySelectionAtLocation:previousLocation];
+            [self.duoPagedReaderViewController navigateToStoryAtLocation:previousLocation animated:YES hideHUD:!keepSidebarVisible];
+            [self becomeFirstResponder];
+        } else {
+            [self changePage:previousLocation];
+        }
     }
 }
 
