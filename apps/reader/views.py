@@ -2558,8 +2558,15 @@ def load_read_stories(request):
             date_filter_end=date_filter_end_utc,
         )
         has_more = len(story_hashes) >= limit
-        mstories = MStory.objects(story_hash__in=story_hashes).order_by()
-        stories = Feed.format_stories(mstories)
+        mstories = MStory.find_by_story_hashes(list(story_hashes)) if story_hashes else []
+        # Deduplicate by story_hash in case MSharedStory fallback matches multiple shares
+        seen_read_hashes = set()
+        unique_mstories = []
+        for ms in mstories:
+            if ms.story_hash not in seen_read_hashes:
+                seen_read_hashes.add(ms.story_hash)
+                unique_mstories.append(ms)
+        stories = Feed.format_stories(unique_mstories)
         stories = sorted(
             stories,
             key=lambda story: story_hashes.index(story["story_hash"]),

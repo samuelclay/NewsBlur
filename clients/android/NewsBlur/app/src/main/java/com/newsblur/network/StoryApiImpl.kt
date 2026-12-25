@@ -27,6 +27,52 @@ class StoryApiImpl(
     private val gson: Gson,
     private val networkClient: NetworkClient,
 ) : StoryApi {
+    companion object {
+        private const val MAX_TIMELESS_UNREAD_CONTINUATIONS = 5
+    }
+
+    private fun buildTimelessStoryParams(
+        fs: FeedSet,
+        pageNumber: Int,
+        order: StoryOrder,
+        filter: ReadFilter,
+        scanOffsetOverride: Int?,
+    ): ValueMultimap {
+        val params = ValueMultimap()
+        val filters = TimelessReadsState.snapshotFilters(fs.timelessThemeSlug)
+        if (filters.theme.isNotEmpty()) {
+            params.put("theme", filters.theme)
+        }
+        if (filters.sort.isNotEmpty()) {
+            params.put("sort", filters.sort)
+        }
+        if (filters.readingTime.isNotEmpty() && filters.readingTime != "all") {
+            params.put("reading_time", filters.readingTime)
+        }
+        for (tag in filters.tags) {
+            params.put("tags[]", tag)
+        }
+        if (fs.searchQuery.isNullOrBlank() && filters.query.isNotBlank()) {
+            params.put(APIConstants.PARAMETER_QUERY, filters.query)
+        }
+        if (pageNumber > 1) {
+            for (hash in TimelessReadsState.snapshotLoadedHashes()) {
+                params.put("exclude_hashes[]", hash)
+            }
+        }
+        val effectiveScanOffset =
+            scanOffsetOverride ?: if (pageNumber > 1) TimelessReadsState.snapshotNextScanOffset() else 0
+        if (effectiveScanOffset > 0) {
+            params.put("scan_offset", effectiveScanOffset.toString())
+        }
+        params.put(APIConstants.PARAMETER_PAGE_NUMBER, pageNumber.toString())
+        params.put(APIConstants.PARAMETER_READ_FILTER, filter.parameterValue)
+        params.put(APIConstants.PARAMETER_ORDER, order.parameterValue)
+        if (fs.searchQuery != null) {
+            params.put(APIConstants.PARAMETER_QUERY, fs.searchQuery)
+        }
+        return params
+    }
     override suspend fun getTryFeedStories(
         feedId: String,
         order: StoryOrder,
@@ -103,34 +149,43 @@ class StoryApiImpl(
             values.put(APIConstants.PARAMETER_INFREQUENT, infrequentCutoff.toString())
         } else if (fs.isTimelessReads) {
             // StoryApiImpl.kt routes Timeless Reads directly to /timeless/stories with theme, sort, reading time, and tag filters.
-            uri = APIConstants.buildUrl(APIConstants.PATH_TIMELESS_STORIES).toUri()
-            val filters = TimelessReadsState.snapshotFilters(fs.timelessThemeSlug)
-            if (filters.theme.isNotEmpty()) {
-                values.put("theme", filters.theme)
-            }
-            if (filters.sort.isNotEmpty()) {
-                values.put("sort", filters.sort)
-            }
-            if (filters.readingTime.isNotEmpty() && filters.readingTime != "all") {
-                values.put("reading_time", filters.readingTime)
-            }
-            for (tag in filters.tags) {
-                values.put("tags[]", tag)
-            }
-            if (fs.searchQuery.isNullOrBlank() && filters.query.isNotBlank()) {
-                values.put(APIConstants.PARAMETER_QUERY, filters.query)
-            }
-            if (pageNumber > 1) {
-                for (hash in TimelessReadsState.snapshotLoadedHashes()) {
-                    values.put("exclude_hashes[]", hash)
-                }
-                val scanOffset = TimelessReadsState.snapshotNextScanOffset()
-                if (scanOffset > 0) {
-                    values.put("scan_offset", scanOffset.toString())
-                }
-            } else {
+            // Follow bounded empty unread continuations (has_more=true + advancing next_scan_offset)
+            // before returning so SyncService.kt does not mark the feed set prematurely exhausted.
+            val timelessUrl = APIConstants.buildUrl(APIConstants.PATH_TIMELESS_STORIES)
+            if (pageNumber <= 1) {
                 TimelessReadsState.clearLoadedHashes()
             }
+            var currentCursor = if (pageNumber > 1) TimelessReadsState.snapshotNextScanOffset() else 0
+            var response: APIResponse =
+                networkClient.get(
+                    timelessUrl,
+                    buildTimelessStoryParams(fs, pageNumber, order, filter, currentCursor),
+                )
+            var parsed = response.getResponse<StoriesResponse?>(gson, StoriesResponse::class.java)
+            var continuations = 0
+            while (
+                !response.isError &&
+                parsed != null &&
+                parsed.stories.isNullOrEmpty() &&
+                TimelessReadsState.snapshotHasMore() &&
+                continuations < MAX_TIMELESS_UNREAD_CONTINUATIONS
+            ) {
+                val nextCursor = TimelessReadsState.snapshotNextScanOffset()
+                if (nextCursor <= 0 || nextCursor == currentCursor) break
+                currentCursor = nextCursor
+                continuations++
+                response =
+                    networkClient.get(
+                        timelessUrl,
+                        buildTimelessStoryParams(fs, pageNumber, order, filter, currentCursor),
+                    )
+                parsed = response.getResponse<StoriesResponse?>(gson, StoriesResponse::class.java)
+            }
+            if (parsed?.stories != null) {
+                val hashes = parsed.stories.mapNotNull { it?.storyHash }
+                TimelessReadsState.recordLoadedHashes(pageNumber, hashes)
+            }
+            return parsed
         } else if (fs.isTrending) {
             uri = APIConstants.buildUrl(APIConstants.PATH_TRENDING_STORIES).toUri()
             values.put(APIConstants.PARAMETER_TRENDING_TYPE, fs.trendingType)
@@ -169,12 +224,7 @@ class StoryApiImpl(
         }
 
         val response: APIResponse = networkClient.get(uri.toString(), values)
-        val parsed = response.getResponse<StoriesResponse?>(gson, StoriesResponse::class.java)
-        if (fs.isTimelessReads && parsed?.stories != null) {
-            val hashes = parsed.stories.mapNotNull { it?.storyHash }
-            TimelessReadsState.recordLoadedHashes(pageNumber, hashes)
-        }
-        return parsed
+        return response.getResponse<StoriesResponse?>(gson, StoriesResponse::class.java)
     }
 
     override suspend fun getStoryText(

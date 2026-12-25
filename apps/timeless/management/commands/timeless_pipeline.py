@@ -29,6 +29,7 @@ from apps.timeless.ingest import (
     crawl_outbound_links,
     fetch_pending_stories,
     hydrate_feeds_for_timeless_stories,
+    resanitize_legacy_stories,
     sync_flaneur_index,
     sync_newsblur_evergreen,
 )
@@ -52,6 +53,7 @@ class Command(BaseCommand):
                 "sync_newsblur",
                 "crawl_links",
                 "fetch_content",
+                "resanitize",
                 "hydrate_feeds",
                 "backfill_dates",
                 "tag",
@@ -99,6 +101,10 @@ class Command(BaseCommand):
         elif stage == "fetch_content":
             res = fetch_pending_stories(limit=limit, workers=options["workers"])
             self.stdout.write(f"fetch_content: {res}")
+
+        elif stage == "resanitize":
+            res = resanitize_legacy_stories(limit=limit)
+            self.stdout.write(f"resanitize: {res}")
 
         elif stage == "hydrate_feeds":
             res = hydrate_feeds_for_timeless_stories(

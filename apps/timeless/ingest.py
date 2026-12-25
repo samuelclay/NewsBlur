@@ -279,9 +279,9 @@ def upsert_timeless_candidate(
         topic_id=int(subject_id) if subject_id is not None else 0,
     )
 
-    # Reuse already-fetched NewsBlur story content when substantial
+    # Reuse already-fetched NewsBlur story content when substantial (sanitized once on write)
     if mstory and mstory.story_content_z:
-        doc.story_content_z = mstory.story_content_z
+        doc.set_sanitized_content(mstory.story_content)
         plain = strip_html_text(doc.story_content)
         wc = len(plain.split())
         if wc >= 250:
@@ -1359,7 +1359,7 @@ def fetch_story_content(story, timeout=15):
     if extracted.get("published_at"):
         story.story_date = extracted["published_at"]
 
-    story.story_content = sanitize_article_html(extracted["content"])
+    story.set_sanitized_content(extracted["content"], already_sanitized=True)
     story.image_urls = extracted["image_urls"]
     story.word_count = extracted["word_count"]
     story.reading_minutes = estimate_reading_minutes(extracted["word_count"])
@@ -1416,3 +1416,17 @@ def fetch_pending_stories(limit=200, timeout=15, workers=10):
                     counts["failed"] += 1
     logging.debug(f" ---> Timeless fetch batch complete ({max_workers} workers): {dict(counts)}")
     return dict(counts)
+
+
+def resanitize_legacy_stories(limit=5000):
+    """One-off backfill: sanitize legacy MTimelessStory rows once and set content_sanitized=True."""
+    updated = 0
+    for story in MTimelessStory.objects(content_sanitized__ne=True).limit(limit):
+        if story.story_content_z:
+            story.set_sanitized_content(story.story_content)
+        else:
+            story.content_sanitized = True
+        story.save()
+        updated += 1
+    logging.debug(f" ---> Timeless resanitize complete: {updated} legacy stories updated")
+    return {"updated": updated}

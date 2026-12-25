@@ -1920,14 +1920,11 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         self.assertEqual(Feed.objects.filter(feed_address=existing_one_sub.feed_address).count(), 1)
 
     def test_user_profile_get_or_create_recovers_from_concurrent_duplicate_insert(self):
-        import mongoengine as mongo
-
+        MTimelessUserProfile.ensure_indexes()
         existing = MTimelessUserProfile(user_id=self.user.pk)
         existing.save()
 
-        orig_save = MTimelessUserProfile.save
         first_calls = {"n": 0}
-        orig_objects = MTimelessUserProfile.objects
 
         class _RaceQS:
             def first(self_qs):
@@ -1936,17 +1933,13 @@ class Test_TimelessReviewGuards(TimelessTestBase):
                     return None
                 return existing
 
-        def racing_save(self_doc, *args, **kwargs):
-            raise mongo.errors.NotUniqueError("duplicate user_id")
-
-        with (
-            patch.object(MTimelessUserProfile, "objects", return_value=_RaceQS()),
-            patch.object(MTimelessUserProfile, "save", racing_save),
-        ):
+        # Only patch objects() so the real MTimelessUserProfile.save() hits Mongo's unique
+        # index on user_id and raises NotUniqueError before get_or_create recovers.
+        with patch.object(MTimelessUserProfile, "objects", return_value=_RaceQS()):
             recovered = MTimelessUserProfile.get_or_create(self.user.pk)
         self.assertIsNotNone(recovered)
         self.assertEqual(recovered.user_id, self.user.pk)
-        _ = (orig_save, orig_objects)
+        self.assertEqual(first_calls["n"], 2)
 
     def test_sanitize_article_html_strips_iframe_srcdoc_scripts_and_untrusted_embeds(self):
         from apps.timeless.ingest import extract_readable_article
@@ -1996,3 +1989,110 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         self.assertIn("https://www.youtube.com/embed/abc", decoded_projected)
         self.assertNotIn("srcdoc", decoded_projected.lower())
         self.assertNotIn("<script", decoded_projected.lower())
+
+    def test_as_mstory_skips_resanitize_when_content_sanitized_and_backfill_marks_legacy_rows(self):
+        import zlib
+
+        from apps.timeless.ingest import resanitize_legacy_stories
+
+        legacy = self.make_story("legacy-unsanitized-essay", title="Legacy Unsanitized")
+        legacy.story_content = '<p>Safe prose</p><iframe src="https://evil.example/x" srcdoc="<script>alert(1)</script>"></iframe>'
+        legacy.save()
+        self.assertFalse(legacy.content_sanitized)
+
+        res = resanitize_legacy_stories(limit=50)
+        self.assertGreaterEqual(res["updated"], 1)
+        legacy.reload()
+        self.assertTrue(legacy.content_sanitized)
+        self.assertNotIn("srcdoc", legacy.story_content.lower())
+        self.assertNotIn("evil.example", legacy.story_content.lower())
+
+        with patch("apps.timeless.models.sanitize_article_html") as mock_sanitize:
+            projected = legacy.as_mstory()
+            mock_sanitize.assert_not_called()
+        self.assertIn("Safe prose", zlib.decompress(projected.story_content_z).decode("utf-8"))
+
+    def test_chunked_shuffle_with_non_divisor_limit_and_short_chunk_never_skips_or_stalls(self):
+        # Create 25 essays with limit=10 and patched SHUFFLE_CHUNK_SIZE=24 (10 does not divide 24;
+        # effective_chunk_size rounds down to 20 so chunk 0 has 20 and chunk 1 has 5).
+        created = []
+        for idx in range(25):
+            created.append(
+                self.make_story(f"shuffle-nondiv-{idx:02d}", title=f"Shuffle Essay {idx}", saves=100 - idx)
+            )
+
+        with (
+            patch("apps.timeless.views.SHUFFLE_CHUNK_SIZE", 24),
+            patch("apps.timeless.views.SearchTimelessStory.query_hashes", return_value=None),
+        ):
+            seen_hashes = []
+            for page in range(1, 5):
+                resp = self.client.get(
+                    "/timeless/stories",
+                    {"sort": "shuffle", "limit": 10, "page": page, "shuffle_seed": "fixed-seed"},
+                )
+                self.assertEqual(resp.status_code, 200)
+                data = resp.json()
+                seen_hashes.extend(s["story_hash"] for s in data["stories"])
+                if page < 3:
+                    self.assertTrue(data["has_more"])
+                    self.assertIsNotNone(data["next_scan_offset"])
+                if not data["has_more"]:
+                    break
+
+        expected = {s.story_hash for s in created}
+        self.assertEqual(len(seen_hashes), len(expected))
+        self.assertEqual(set(seen_hashes), expected)
+
+        # Short/stale chunk: ES returns 20 stale hashes in chunk 0 followed by real hashes in chunk 1.
+        real_hashes = [s.story_hash for s in created[:5]]
+        stale_hashes = [f"999999:{i:06x}" for i in range(20)]
+
+        def _fake_query_hashes(offset=0, limit=21, **kwargs):
+            corpus = stale_hashes + real_hashes
+            return corpus[offset : offset + limit]
+
+        with (
+            patch("apps.timeless.views.SHUFFLE_CHUNK_SIZE", 24),
+            patch("apps.timeless.views.SearchTimelessStory.query_hashes", side_effect=_fake_query_hashes),
+        ):
+            resp = self.client.get(
+                "/timeless/stories",
+                {"sort": "shuffle", "limit": 10, "page": 1, "shuffle_seed": "fixed-seed"},
+            )
+            self.assertEqual(resp.status_code, 200)
+            data = resp.json()
+            returned = {s["story_hash"] for s in data["stories"]}
+            self.assertEqual(returned, set(real_hashes))
+            self.assertFalse(data["has_more"])
+
+    def test_load_read_stories_resolves_timeless_only_story_hashes_in_history_order(self):
+        import redis
+        from django.conf import settings
+
+        from apps.reader.models import RUserStory
+
+        r_story = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+        self.client.force_login(self.user)
+        older_timeless = self.make_story("read-history-timeless-1", title="First Timeless History Essay")
+        newer_timeless = self.make_story("read-history-timeless-2", title="Second Timeless History Essay")
+        self.addCleanup(
+            r_story.delete,
+            f"RS:{self.user.pk}",
+            f"lRS:{self.user.pk}",
+            f"RS:{self.user.pk}:{older_timeless.story_feed_id}",
+            f"RS:{self.user.pk}:{newer_timeless.story_feed_id}",
+        )
+        # Mark read as the user (writes into lRS:{user_id} without any MStory document).
+        RUserStory.mark_story_hashes_read(self.user.pk, [older_timeless.story_hash])
+        RUserStory.mark_story_hashes_read(self.user.pk, [newer_timeless.story_hash])
+
+        resp = self.client.get("/reader/read_stories", {"page": 1, "limit": 10})
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        hashes = [s["story_hash"] for s in data["stories"]]
+        self.assertIn(older_timeless.story_hash, hashes)
+        self.assertIn(newer_timeless.story_hash, hashes)
+        self.assertLess(hashes.index(newer_timeless.story_hash), hashes.index(older_timeless.story_hash))
+        feed_ids = [f["id"] for f in data["feeds"]]
+        self.assertIn(older_timeless.story_feed_id, feed_ids)

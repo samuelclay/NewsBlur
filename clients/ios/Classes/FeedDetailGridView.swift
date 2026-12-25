@@ -56,7 +56,17 @@ struct FeedDetailGridView: View {
         GeometryReader { reader in
             ScrollView {
                 ScrollViewReader { scroller in
-                    makeCardLayout(reader: reader)
+                    VStack(spacing: 0) {
+                        if TimelessReadsStore.isTimelessFolder(cache.appDelegate.storiesCollection.activeFolder) {
+                            TimelessFilterBarView(store: TimelessReadsStore.shared) {
+                                cache.appDelegate.feedDetailViewController.reloadTimelessStories()
+                            }
+                        }
+                        makeCardLayout(reader: reader)
+                            .if(cache.isGrid) { view in
+                                view.padding()
+                            }
+                    }
                     .onChange(of: cache.selected) { [oldSelected = cache.selected] newSelected in
                         guard oldSelected?.hash != newSelected?.hash else {
                             return
@@ -96,9 +106,6 @@ struct FeedDetailGridView: View {
                             scroller.scrollTo(storyViewID, anchor: .top)
                         }
                     }
-                    .if(cache.isGrid) { view in
-                        view.padding()
-                    }
                 }
             }
             .accessibilityIdentifier("story-titles-scroll")
@@ -133,11 +140,6 @@ struct FeedDetailGridView: View {
             }
         } else {
             LazyVStack(spacing: 0) {
-                if TimelessReadsStore.isTimelessFolder(cache.appDelegate.storiesCollection.activeFolder) {
-                    TimelessFilterBarView(store: TimelessReadsStore.shared) {
-                        cache.appDelegate.feedDetailViewController.reloadTimelessStories()
-                    }
-                }
                 makeCardSections(reader: reader)
             }
         }

@@ -565,6 +565,7 @@ class MTimelessStory(mongo.Document):
     fetch_status = mongo.StringField(
         choices=["pending", "fetched", "failed", "blocked", "non_article"], default="pending"
     )
+    content_sanitized = mongo.BooleanField(default=False)
     tagged_at = mongo.DateTimeField()
     embedded_at = mongo.DateTimeField()
     indexed_at = mongo.DateTimeField()
@@ -602,10 +603,20 @@ class MTimelessStory(mongo.Document):
 
     @story_content.setter
     def story_content(self, value):
+        self.content_sanitized = False
         if value:
             self.story_content_z = zlib.compress(smart_bytes(value))
         else:
             self.story_content_z = None
+
+    def set_sanitized_content(self, html, already_sanitized=False):
+        """Store sanitized article HTML and mark it clean so read projections avoid re-parsing."""
+        cleaned = html if already_sanitized else sanitize_article_html(html)
+        if cleaned:
+            self.story_content_z = zlib.compress(smart_bytes(cleaned))
+        else:
+            self.story_content_z = None
+        self.content_sanitized = True
 
     def sync_derived_fields(self):
         """Recompute combined story_tags, saves_count, region_id, topic_id, and active flag."""
@@ -641,8 +652,11 @@ class MTimelessStory(mongo.Document):
 
         story_guid = self.story_guid or self.story_permalink
         safe_images = [u for u in (sanitize_image_url(img) for img in (self.image_urls or [])) if u]
-        safe_html = sanitize_article_html(self.story_content)
-        safe_content_z = zlib.compress(smart_bytes(safe_html)) if safe_html else None
+        if self.content_sanitized:
+            safe_content_z = self.story_content_z
+        else:
+            safe_html = sanitize_article_html(self.story_content)
+            safe_content_z = zlib.compress(smart_bytes(safe_html)) if safe_html else None
         story = MStory(
             story_feed_id=self.story_feed_id,
             story_date=self.story_date or self.created_at or datetime.datetime.utcnow(),

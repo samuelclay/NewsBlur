@@ -142,4 +142,43 @@ class TimelessReadsFeedSetTest {
         assertEquals("design", TimelessReadsState.filters.value.theme)
         assertEquals("", TimelessReadsState.filters.value.query)
     }
+
+    @Test
+    fun captureFromStoriesResponseTracksUnreadContinuationCursorAndHasMore() {
+        TimelessReadsState.clearLoadedHashes()
+        assertFalse(TimelessReadsState.snapshotHasMore())
+        assertEquals(0, TimelessReadsState.snapshotNextScanOffset())
+
+        val emptyContinuation =
+            """
+            {
+              "is_archive": true,
+              "archive_required": false,
+              "has_more": true,
+              "next_scan_offset": 4800,
+              "stories": []
+            }
+            """.trimIndent()
+        TimelessReadsState.captureFromStoriesResponse(JsonParser.parseString(emptyContinuation).asJsonObject)
+        assertTrue(TimelessReadsState.snapshotHasMore())
+        assertEquals(4800, TimelessReadsState.snapshotNextScanOffset())
+
+        val terminalResponse =
+            """
+            {
+              "is_archive": true,
+              "archive_required": false,
+              "has_more": false,
+              "next_scan_offset": null,
+              "stories": []
+            }
+            """.trimIndent()
+        TimelessReadsState.captureFromStoriesResponse(JsonParser.parseString(terminalResponse).asJsonObject)
+        assertFalse(TimelessReadsState.snapshotHasMore())
+        assertEquals(0, TimelessReadsState.snapshotNextScanOffset())
+
+        TimelessReadsState.clearLoadedHashes()
+        assertFalse(TimelessReadsState.snapshotHasMore())
+        assertEquals(0, TimelessReadsState.snapshotNextScanOffset())
+    }
 }

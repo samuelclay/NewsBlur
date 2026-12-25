@@ -137,6 +137,8 @@ object TimelessReadsState {
     private val loadedStoryHashes = java.util.Collections.synchronizedList(mutableListOf<String>())
     @Volatile
     private var nextScanOffset: Int = 0
+    @Volatile
+    private var lastHasMore: Boolean = false
     private val _metaVersion = MutableStateFlow(0)
     val metaVersion: StateFlow<Int> = _metaVersion.asStateFlow()
 
@@ -218,9 +220,12 @@ object TimelessReadsState {
     fun clearLoadedHashes() {
         loadedStoryHashes.clear()
         nextScanOffset = 0
+        lastHasMore = false
     }
 
     fun snapshotNextScanOffset(): Int = nextScanOffset
+
+    fun snapshotHasMore(): Boolean = lastHasMore
 
     fun snapshotLoadedHashes(limit: Int = 200): List<String> =
         synchronized(loadedStoryHashes) {
@@ -312,6 +317,7 @@ object TimelessReadsState {
         }
         if (hasTimelessTopLevel) {
             nextScanOffset = root.optInt("next_scan_offset").coerceAtLeast(0)
+            lastHasMore = root.get("has_more")?.takeIf { !it.isJsonNull }?.asBoolean ?: false
             val profileObj = root.get("profile")?.takeIf { it.isJsonObject }?.asJsonObject
             val isArchive = root.get("is_archive")?.takeIf { !it.isJsonNull }?.asBoolean ?: _profile.value.isArchive
             val archiveRequired = root.get("archive_required")?.takeIf { !it.isJsonNull }?.asBoolean ?: false
