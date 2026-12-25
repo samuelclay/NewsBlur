@@ -73,9 +73,7 @@ struct CardView: View {
                         .withoutNewStoryArrivalAnimation()
                 }
                 .accessibilityElement(children: .combine)
-                .accessibilityValue(String(format: NBLocalization.text("%1$@, %2$@"),
-                                           story.isRead ? NBLocalization.text("Read") : NBLocalization.text("Unread"),
-                                           story.isSaved ? NBLocalization.text("Saved") : NBLocalization.text("Unsaved")))
+                .accessibilityValue(storyAccessibilityValue)
                 .accessibilityAction(named: Text(story.isSaved ? NBLocalization.text("Unsave") : NBLocalization.text("Save")), toggleSavedState)
                 .accessibilityAction(named: Text(story.isRead ? NBLocalization.text("Mark Unread") : NBLocalization.text("Mark Read")), toggleReadState)
             } else if cache.isNonGridStoryTitlesLayout {
@@ -141,6 +139,12 @@ struct CardView: View {
 
     private var storyAccessibilityIdentifier: String {
         "story-row-\(story.hash.isEmpty ? story.id : story.hash)"
+    }
+
+    private var storyAccessibilityValue: String {
+        String(format: NBLocalization.text("%1$@, %2$@"),
+               story.isRead ? NBLocalization.text("Read") : NBLocalization.text("Unread"),
+               story.isSaved ? NBLocalization.text("Saved") : NBLocalization.text("Unsaved"))
     }
 
     @ViewBuilder
@@ -243,6 +247,9 @@ struct CardView: View {
                 }
                 // FeedDetailCardView.swift disables the tap gesture with its content so exposed action buttons receive taps.
                 .allowsHitTesting(!isSwipeRowOpen)
+                // FeedDetailCardView.swift groups only the story so the exposed menu buttons remain individually accessible.
+                .accessibilityElement(children: .combine)
+                .accessibilityValue(storyAccessibilityValue)
         }
         .clipped()
         .onChange(of: cache.openSwipeStoryID) { newValue in

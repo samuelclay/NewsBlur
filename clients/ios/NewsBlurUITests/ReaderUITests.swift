@@ -1024,16 +1024,20 @@ final class ReaderUITests: XCTestCase {
         #if !targetEnvironment(simulator)
         throw XCTSkip("Context menus use isolated simulator fixtures")
         #else
-        for (style, grid) in [("standard", false), ("experimental", false), ("standard", true)] {
+        let grid = ["-story_titles_position", "titles_in_grid",
+                    "-910002:story_titles_position", "titles_in_grid", "-sg_cols", "1"]
+        // FeedDetailCardView.swift uses a separate menu drag when Back and Show actions are paired.
+        let swipeMenu = ["-enable_story_swipes", "YES", "-story_title_swipe_right", "back",
+                         "-story_title_swipe_left", "menu"]
+        let layouts: [(String, [String])] = [
+            ("standard", []), ("experimental", []), ("experimental", swipeMenu), ("standard", grid)
+        ]
+        for (style, options) in layouts {
             app = XCUIApplication()
-            app.launchArguments = ["-long_press_story_title", "save_story"]
-            if grid {
-                app.launchArguments += ["-story_titles_position", "titles_in_grid",
-                                        "-910002:story_titles_position", "titles_in_grid", "-sg_cols", "1"]
-            }
+            app.launchArguments = ["-long_press_story_title", "save_story"] + options
             launch(on: "reader-feed-swift", storyTitlesStyle: style)
             XCTAssertTrue(waitForFixtureStoryTitles())
-            if grid { XCTAssertTrue(app.scrollViews["story-titles-scroll"].exists) }
+            if options == grid { XCTAssertTrue(app.scrollViews["story-titles-scroll"].exists) }
             let story = app.descendants(matching: .any)["story-row-ui-story-swift-1"].firstMatch
             XCTAssertTrue(story.waitForExistence(timeout: 10))
             story.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.4)).press(forDuration: 1.2)
