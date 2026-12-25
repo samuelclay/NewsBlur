@@ -8234,6 +8234,40 @@ class Test_ScrapingBeeProxy(TestCase):
             self.assertTrue(all("page=2" in call.args[0] for call in direct.call_args_list))
             history.assert_not_called()
 
+    @override_settings(KASARO_API_KEY="test-key")
+    @patch("utils.url_safety._resolve_hostname", return_value={ipaddress.ip_address("93.184.216.34")})
+    @patch("httpx.HTTPTransport.handle_request")
+    def test_first_403_recovers_json_feed_or_preserves_the_original_error(self, transport, dns):
+        from utils.feed_fetcher import FEED_OK, FetchFeed
+
+        blocked = self._proxy_response(403, b'{"error":"blocked"}', {"Content-Type": "application/json"})
+        response = MagicMock(status=403, code=403, url=self.feed.feed_address, headers={})
+        response.read.return_value = b"Forbidden"
+        transport.side_effect = [
+            httpx.Response(
+                200,
+                json={
+                    "version": "https://jsonfeed.org/version/1.1",
+                    "title": "Latest",
+                    "items": [{"id": "123", "title": "Snow"}],
+                },
+            ),
+            httpx.Response(200, json={"error": "denied"}),
+        ]
+        with patch("utils.feed_fetcher.safe_requests_get", return_value=blocked), patch(
+            "urllib.request.OpenerDirector.open", return_value=response
+        ), patch.object(FetchFeed, "fetch_scrapingbee", return_value=(500, None)), patch.object(
+            Feed, "set_is_forbidden", return_value=self.feed
+        ):
+            result, parsed = FetchFeed(self.feed.pk, {"verbose": False}).fetch()
+            self.assertEqual(result, FEED_OK)
+            self.assertEqual(parsed.status, 200)
+            self.assertEqual(parsed.entries[0].title, "Snow")
+
+            # ProcessFeed needs the original status to record the block when both proxies fail.
+            _, parsed = FetchFeed(self.feed.pk, {"verbose": False}).fetch()
+            self.assertEqual(parsed.status, 403)
+
     @override_settings(KASARO_API_KEY="test-key", SCRAPINGBEE_API_KEY="primary")
     @patch("utils.url_safety._resolve_hostname", return_value={ipaddress.ip_address("93.184.216.34")})
     @patch("httpx.HTTPTransport.handle_request")

@@ -264,6 +264,22 @@ def feed_image_url(image):
     return ""
 
 
+def proxy_feed_body(url, response, feed=None):
+    """Return XML for feedparser, including JSON feeds converted by utils/json_fetcher.py."""
+    head = response.content[:4096].lstrip()
+    if head.startswith((b"{", b"[")):
+        try:
+            return JSONFetcher(feed or Feed(feed_address=url)).fetch(url, response, require_feed=True)
+        except (ValueError, TypeError, AttributeError, KeyError, OverflowError):
+            return None
+    if not re.search(rb"<(?:[\w.-]+:)?(?:rss|feed|rdf)\b", head, re.I):
+        return None
+    try:
+        return smart_str(response.content)
+    except UnicodeDecodeError:
+        return response.text
+
+
 def fetch_url_with_scrapingbee(url, direct_status=None):
     """Try ScrapingBee then Kasaro during discovery, before a Feed object exists."""
     api_key = getattr(settings, "SCRAPINGBEE_API_KEY", None)
@@ -286,7 +302,9 @@ def fetch_url_with_scrapingbee(url, direct_status=None):
         response = requests.get("https://app.scrapingbee.com/api/v1", params=params, timeout=15)
         RScrapingBee.record_response("discovery", response, url=url)
         if response.status_code == 200 and response.content and not is_blocked_response(response):
-            return response.status_code, smart_str(response.content)
+            body = proxy_feed_body(url, response)
+            if body:
+                return response.status_code, body
         if not may_retry_with_kasaro(response):
             return response.status_code, None
     except Exception as e:
@@ -297,7 +315,7 @@ def fetch_url_with_scrapingbee(url, direct_status=None):
         return direct_status, None
     backup = fetch_kasaro(url, source="discovery")
     if backup is not None and backup.status_code == 200:
-        return 200, backup.content
+        return 200, proxy_feed_body(url, backup)
     return None, None
 
 
@@ -858,7 +876,7 @@ class FetchFeed:
                     json_feed in raw_feed.headers.get("Content-Type", "")
                     for json_feed in ["application/feed+json", "application/json"]
                 )
-                if raw_feed.content and json_feed_content_type and not blocked_retry_status:
+                if raw_feed.content and json_feed_content_type and raw_feed.status_code < 400:
                     # JSON Feed
                     json_feed = self.fetch_json_feed(address, raw_feed)
                     if not json_feed:
@@ -1005,8 +1023,12 @@ class FetchFeed:
                 return FEED_ERRHTTP, None
             self.fpf = None
 
-        # All normal fetch methods exhausted. utils/feed_fetcher.py
-        if not self.fpf and not self.should_skip_paid_proxy():
+        # feedparser also returns a truthy document for a 403. Give the first block
+        # the same retries as a known forbidden feed. Keep the original for ProcessFeed
+        # to record when neither provider recovers it. utils/feed_fetcher.py
+        forbidden = self.fpf and self.fpf.get("status") == 403 and not self.options.get("archive_page")
+        if (not self.fpf or forbidden) and not self.should_skip_paid_proxy():
+            original = self.fpf
             logging.debug(
                 "   ***> [%-30s] ~FYAll fetch methods failed, trying paid proxies" % self.feed.log_title[:30]
             )
@@ -1034,7 +1056,7 @@ class FetchFeed:
                         self.feed = self.feed.set_is_forbidden()
                     logging.debug("   ---> [%-30s] ~FGProxy fallback succeeded" % self.feed.log_title[:30])
                 else:
-                    self.fpf = None
+                    self.fpf = original
 
         if not self.fpf:
             if empty_accepted:
@@ -1221,11 +1243,10 @@ class FetchFeed:
             if is_blocked_response(response):
                 logging.debug("   ***> [%-30s] ~FRScrapingBee bot challenge" % self.feed.log_title[:30])
                 return 403, None
-            body = smart_str(response.content)
+            body = proxy_feed_body(self.feed.feed_address, response, self.feed)
             if not body:
                 logging.debug(
-                    "   ***> [%-30s] ~FRScrapingBee fetch failed: empty response"
-                    % (self.feed.log_title[:30],)
+                    "   ***> [%-30s] ~FRScrapingBee did not return a feed" % (self.feed.log_title[:30],)
                 )
                 return None, None
 
@@ -1256,10 +1277,8 @@ class FetchFeed:
             "etag": response.headers.get("ETag"),
             "modified": response.headers.get("Last-Modified"),
         }
-        try:
-            return 200, smart_str(response.content)
-        except UnicodeDecodeError:
-            return 200, response.text
+        body = proxy_feed_body(self.feed.feed_address, response, self.feed)
+        return (200, body) if body else (None, None)
 
     def fetch_with_proxies(self, direct_status=None, js_scrape=False):
         status, body = self.fetch_scrapingbee(js_scrape=js_scrape)

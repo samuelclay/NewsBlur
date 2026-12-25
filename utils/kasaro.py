@@ -101,14 +101,10 @@ def fetch_kasaro(url, *, source, headers=None, feed=None):
                         body.extend(chunk)
                     if not body:
                         return None
-                    if source in ("feed", "discovery") and not re.search(
-                        rb"<(?:rss|(?:atom:)?feed|(?:rdf:)?rdf)\b", body[:4096], re.I
-                    ):
-                        return None
                     page = requests_response_from_httpx(response, bytes(body))
                     if is_blocked_response(page):
                         return None
-                    logging.debug("   ---> Kasaro %s recovered %s bytes" % (source, len(body)))
+                    logging.debug("   ---> Kasaro %s received %s bytes" % (source, len(body)))
                     return page
     except (UnsafeUrlError, httpx.HTTPError, httpx.InvalidURL, ValueError) as exc:
         logging.debug("   ***> Kasaro %s failed: %s" % (source, type(exc).__name__))
