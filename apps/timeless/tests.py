@@ -3568,3 +3568,101 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         self.assertNotIn(resolved_carol.pk, (alice_feed.pk, bob_feed.pk))
         self.assertEqual(resolved_carol.feed_address, "timeless:medium.com/@carol_pub")
         self.assertEqual(resolved_carol.feed_link, "https://medium.com/@carol_pub")
+
+    def test_hydrate_does_not_promote_shared_synthetic_feed_for_path_hosted_shortlink(self):
+        from apps.timeless.ingest import hydrate_feed_metadata
+        from apps.timeless.models import resolve_feed_for_domain
+
+        # Medium /p/<id> shortlink has no author path segment and falls back to timeless:medium.com.
+        shared_feed = resolve_feed_for_domain(
+            "medium.com",
+            story_url="https://medium.com/p/abc123def456",
+            domain_cache={},
+        )
+        self.assertEqual(shared_feed.feed_address, "timeless:medium.com")
+
+        res = hydrate_feed_metadata(
+            shared_feed,
+            domain="medium.com",
+            site_name="Author One",
+            discovered_feed_url="https://medium.com/feed/@author_one",
+            fetch_homepage=False,
+        )
+        self.assertFalse(res["promoted_rss"])
+        shared_feed.refresh_from_db()
+        self.assertEqual(shared_feed.feed_address, "timeless:medium.com")
+
+    def test_upsert_timeless_candidate_preserves_encoded_slash_distinction(self):
+        from apps.timeless.ingest import upsert_timeless_candidate
+
+        doc_slash, created1 = upsert_timeless_candidate(
+            url="https://slashes.example/essays/a/b",
+            title="Nested Path Essay",
+            flaneur_saves=10,
+        )
+        doc_encoded, created2 = upsert_timeless_candidate(
+            url="https://slashes.example/essays/a%2Fb",
+            title="Encoded Slash Essay",
+            flaneur_saves=25,
+        )
+        self.assertTrue(created1)
+        self.assertTrue(created2)
+        self.assertNotEqual(doc_slash.story_hash, doc_encoded.story_hash)
+        self.assertEqual(doc_slash.story_title, "Nested Path Essay")
+        self.assertEqual(doc_encoded.story_title, "Encoded Slash Essay")
+        self.assertEqual(doc_slash.flaneur_saves, 10)
+        self.assertEqual(doc_encoded.flaneur_saves, 25)
+
+    def test_timeless_read_state_survives_subscription_trim_and_clears_on_unread(self):
+        import redis
+        from django.conf import settings
+
+        from apps.reader.models import RUserStory, UserSubscription
+        from apps.timeless.models import TIMELESS_READ_KEY_PREFIX, filter_unread_story_hashes
+
+        pub_feed = Feed.objects.create(
+            feed_address="https://subtrim.example/rss.xml",
+            feed_link="https://subtrim.example/",
+            feed_title="Sub Trim Pub",
+            num_subscribers=50,
+            active_subscribers=40,
+            fetched_once=True,
+        )
+        sub = UserSubscription.objects.create(user=self.user, feed=pub_feed)
+        essay = self.make_story("timeless-only-sub", title="Timeless Only Essay", domain="subtrim.example")
+        essay.story_feed_id = pub_feed.pk
+        essay.story_hash = f"{pub_feed.pk}:dd3344"
+        essay.save()
+
+        r_story = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+        for key in (
+            f"RS:{self.user.pk}",
+            f"RS:{self.user.pk}:{pub_feed.pk}",
+            f"lRS:{self.user.pk}",
+            f"{TIMELESS_READ_KEY_PREFIX}{self.user.pk}",
+            f"F:{pub_feed.pk}",
+        ):
+            self.addCleanup(r_story.delete, key)
+
+        # Reader marks the Timeless essay read; essay is absent from F:<pub_feed.pk>.
+        RUserStory.mark_story_hashes_read(self.user.pk, [essay.story_hash])
+        self.assertEqual(filter_unread_story_hashes(self.user.pk, [essay.story_hash]), [])
+
+        # Subscription recount trims RS:<uid>:<feed> and RS:<uid> against F:<pub_feed.pk>.
+        sub.trim_read_stories(r=r_story)
+        self.assertFalse(r_story.sismember(f"RS:{self.user.pk}", essay.story_hash))
+        self.assertTrue(r_story.sismember(f"{TIMELESS_READ_KEY_PREFIX}{self.user.pk}", essay.story_hash))
+
+        # Timeless unread filter and /timeless/stories read_status still treat it as read!
+        self.assertEqual(filter_unread_story_hashes(self.user.pk, [essay.story_hash]), [])
+        self.client.force_login(self.user)
+        with patch("apps.timeless.views.SearchTimelessStory.query_hashes", return_value=None):
+            resp = self.client.get("/timeless/stories", {"read_filter": "all", "sort": "top"})
+        self.assertEqual(resp.status_code, 200)
+        by_hash = {s["story_hash"]: s for s in resp.json()["stories"]}
+        self.assertEqual(by_hash[essay.story_hash]["read_status"], 1)
+
+        # Explicitly marking unread clears durable TLRS:<uid> too.
+        RUserStory.mark_story_hash_unread(self.user, essay.story_hash, r=r_story)
+        self.assertFalse(r_story.sismember(f"{TIMELESS_READ_KEY_PREFIX}{self.user.pk}", essay.story_hash))
+        self.assertEqual(filter_unread_story_hashes(self.user.pk, [essay.story_hash]), [essay.story_hash])

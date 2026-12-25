@@ -395,7 +395,8 @@ struct TimelessThemeItem: Identifiable, Hashable {
                     completion?(false)
                     return
                 }
-                completion?(true)
+                let code = (dict["code"] as? Int) ?? (dict["code"] as? NSNumber)?.intValue ?? 1
+                completion?(code == 1)
             } else {
                 completion?(false)
             }

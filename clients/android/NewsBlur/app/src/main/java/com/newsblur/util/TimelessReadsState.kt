@@ -499,6 +499,12 @@ class TimelessReadingTimer {
         val maxDepth: Float,
     )
 
+    data class Snapshot(
+        val storyHash: String,
+        val accumulatedMs: Long,
+        val maxDepth: Float,
+    )
+
     private var storyHash: String? = null
     private var activeStartedMs: Long = 0L
     private var accumulatedMs: Long = 0L
@@ -512,6 +518,29 @@ class TimelessReadingTimer {
         activeStartedMs = nowMs
         accumulatedMs = 0L
         maxDepth = 0f
+    }
+
+    fun restore(
+        hash: String,
+        savedAccumulatedMs: Long,
+        savedMaxDepth: Float,
+        nowMs: Long,
+    ) {
+        storyHash = hash
+        accumulatedMs = savedAccumulatedMs.coerceAtLeast(0L)
+        maxDepth = savedMaxDepth.coerceIn(0f, 1f)
+        activeStartedMs = nowMs
+    }
+
+    fun snapshot(nowMs: Long): Snapshot? {
+        val hash = storyHash?.takeIf { it.isNotBlank() } ?: return null
+        val pending =
+            if (activeStartedMs > 0L) (nowMs - activeStartedMs).coerceAtLeast(0L) else 0L
+        return Snapshot(
+            storyHash = hash,
+            accumulatedMs = accumulatedMs + pending,
+            maxDepth = maxDepth,
+        )
     }
 
     fun recordDepth(depth: Float) {

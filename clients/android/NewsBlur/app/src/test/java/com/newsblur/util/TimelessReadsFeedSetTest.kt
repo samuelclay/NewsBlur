@@ -296,4 +296,31 @@ class TimelessReadsFeedSetTest {
         // Finishing a second time (e.g. onDestroy after onStop) is a no-op.
         assertNull(timer.finish(nowMs = 89_000L))
     }
+
+    @Test
+    fun readingTimerSnapshotAndRestoreSurviveProcessRecreation() {
+        val timer = TimelessReadingTimer()
+        timer.start("99999:essay2", nowMs = 5_000L)
+        timer.recordDepth(0.4f)
+        timer.pause(nowMs = 17_000L) // 12s read before backgrounding
+
+        val snap = timer.snapshot(nowMs = 20_000L)
+        assertEquals("99999:essay2", snap?.storyHash)
+        assertEquals(12_000L, snap?.accumulatedMs)
+        assertEquals(0.4f, snap?.maxDepth ?: 0f, 0.001f)
+
+        // Activity recreated in new process 10 minutes later; away time is excluded.
+        val recreated = TimelessReadingTimer()
+        recreated.restore(
+            hash = snap!!.storyHash,
+            savedAccumulatedMs = snap.accumulatedMs,
+            savedMaxDepth = snap.maxDepth,
+            nowMs = 620_000L,
+        )
+        recreated.recordDepth(0.9f)
+        val completed = recreated.finish(nowMs = 635_000L)
+        assertEquals("99999:essay2", completed?.storyHash)
+        assertEquals(27_000L, completed?.elapsedMs)
+        assertEquals(0.9f, completed?.maxDepth ?: 0f, 0.001f)
+    }
 }

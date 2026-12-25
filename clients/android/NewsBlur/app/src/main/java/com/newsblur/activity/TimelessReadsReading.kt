@@ -43,13 +43,33 @@ class TimelessReadsReading : Reading() {
         val toolbarTitle = if (themeName != null) "$baseTitle — $themeName" else baseTitle
         UIUtils.setupToolbar(this, R.drawable.ic_timeless_reads, toolbarTitle, false)
 
-        val initialHash = intent?.getStringExtra(EXTRA_STORY_HASH)
-        if (!initialHash.isNullOrBlank()) {
-            currentHashFlow.value = initialHash
-            readingTimer.start(initialHash, SystemClock.elapsedRealtime())
+        val restoredHash = savedInstanceBundle?.getString(STATE_READING_HASH)
+        if (!restoredHash.isNullOrBlank()) {
+            currentHashFlow.value = restoredHash
+            readingTimer.restore(
+                hash = restoredHash,
+                savedAccumulatedMs = savedInstanceBundle.getLong(STATE_READING_ACCUMULATED_MS, 0L),
+                savedMaxDepth = savedInstanceBundle.getFloat(STATE_READING_MAX_DEPTH, 0f),
+                nowMs = SystemClock.elapsedRealtime(),
+            )
+        } else {
+            val initialHash = intent?.getStringExtra(EXTRA_STORY_HASH)
+            if (!initialHash.isNullOrBlank()) {
+                currentHashFlow.value = initialHash
+                readingTimer.start(initialHash, SystemClock.elapsedRealtime())
+            }
         }
 
         mountFeedbackBar()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        sampleActiveStoryScrollDepth()
+        val snap = readingTimer.snapshot(SystemClock.elapsedRealtime()) ?: return
+        outState.putString(STATE_READING_HASH, snap.storyHash)
+        outState.putLong(STATE_READING_ACCUMULATED_MS, snap.accumulatedMs)
+        outState.putFloat(STATE_READING_MAX_DEPTH, snap.maxDepth)
     }
 
     override fun onPageSelected(position: Int) {
@@ -159,5 +179,11 @@ class TimelessReadsReading : Reading() {
                 bottomMargin = UIUtils.dp2px(this@TimelessReadsReading, 64)
             }
         root.addView(composeView, params)
+    }
+
+    companion object {
+        private const val STATE_READING_HASH = "timeless_reading_hash"
+        private const val STATE_READING_ACCUMULATED_MS = "timeless_reading_accumulated_ms"
+        private const val STATE_READING_MAX_DEPTH = "timeless_reading_max_depth"
     }
 }

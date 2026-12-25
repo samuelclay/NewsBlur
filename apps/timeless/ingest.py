@@ -172,8 +172,13 @@ def _legacy_permalink_candidates(raw_url, canon_url):
         pass
     seen = []
     for item in candidates:
-        if item and item not in seen:
-            seen.append(item)
+        if not item or item in seen:
+            continue
+        # apps/timeless/ingest.py: Never match a legacy variant that canonicalizes to a
+        # different URL (e.g. unquoting %2F in /essays/a%2Fb into /essays/a/b).
+        if item != canon_url and canonicalize_url(item) != canon_url:
+            continue
+        seen.append(item)
     return seen
 
 
@@ -1019,7 +1024,18 @@ def hydrate_feed_metadata(
     update_fields = []
 
     # 1. Promote or match discovered RSS feed URL if feed is still synthetic timeless:<domain>
-    if best_rss_url and feed.feed_address and feed.feed_address.startswith("timeless:"):
+    #    Never promote a bare shared synthetic feed (timeless:<domain> with no /<publisher>)
+    #    on multi-publisher path-hosted platforms (e.g. medium.com/p/<id>), or one author's RSS
+    #    link would hijack the shared feed for unrelated authors' essays.
+    is_shared_path_host_feed = (
+        domain in PATH_HOSTED_PUBLISHER_DOMAINS and feed.feed_address == f"timeless:{domain}"
+    )
+    if (
+        best_rss_url
+        and feed.feed_address
+        and feed.feed_address.startswith("timeless:")
+        and not is_shared_path_host_feed
+    ):
         promoted_address = best_rss_url[:764]
         promoted_hash = Feed.generate_hash_address_and_link(promoted_address, feed.feed_link or "")
         existing_real = (

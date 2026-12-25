@@ -51,6 +51,7 @@ from apps.timeless.models import (
     MTimelessUserProfile,
     MTimelessValueModel,
     filter_unread_story_hashes,
+    get_read_timeless_story_hashes,
     sanitize_plain_text,
     strip_html_text,
 )
@@ -115,16 +116,13 @@ def _enrich_stories_for_user(stories_objs, request, user, user_votes=None, widge
         story["timeless"]["vote"] = vote
         story["recommendation_feedback"] = vote
 
-    # Read state from Redis
+    # Read state from Redis (checking both RS:<uid> and durable TLRS:<uid>)
     r2 = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
-    read_key = f"RS:{user.pk}" if user.is_authenticated else None
-    read_hashes = set()
-    if read_key and stories:
-        pipe = r2.pipeline()
-        for s in stories:
-            pipe.sismember(read_key, s["story_hash"])
-        results = pipe.execute()
-        read_hashes = {s["story_hash"] for s, is_read in zip(stories, results) if is_read}
+    read_hashes = (
+        get_read_timeless_story_hashes(user.pk, [s["story_hash"] for s in stories], r=r2)
+        if (user.is_authenticated and stories)
+        else set()
+    )
 
     stories, user_profiles = MSharedStory.stories_with_comments_and_profiles(
         stories, user.pk if user.is_authenticated else 0, check_all=True
@@ -1519,7 +1517,6 @@ def update_timeless_interests(request):
         )
         return {
             "code": -1,
-            "message": gettext("Could not save interest update; please try again."),
             "profile": profile.to_client_dict(),
         }
 

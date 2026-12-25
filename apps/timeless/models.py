@@ -327,19 +327,34 @@ DOMAIN_FEED_CACHE_PREFIX = "tl:domain_feed:v1:"
 DOMAIN_FEED_CACHE_TTL = 86400
 THEME_COUNTS_CACHE_KEY = "tl:theme_counts:v1"
 THEME_COUNTS_CACHE_TTL = 900
+TIMELESS_READ_KEY_PREFIX = "TLRS:"
+
+
+def get_read_timeless_story_hashes(user_id, story_hashes, r=None):
+    """Return the set of `story_hashes` marked read in RS:{user_id} or durable TLRS:{user_id}."""
+    if not user_id or not story_hashes:
+        return set()
+    r2 = r or redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+    pipe = r2.pipeline()
+    read_key = f"RS:{user_id}"
+    durable_key = f"{TIMELESS_READ_KEY_PREFIX}{user_id}"
+    for h in story_hashes:
+        pipe.sismember(read_key, h)
+        pipe.sismember(durable_key, h)
+    flags = pipe.execute()
+    read_set = set()
+    for idx, h in enumerate(story_hashes):
+        if flags[idx * 2] or flags[idx * 2 + 1]:
+            read_set.add(h)
+    return read_set
 
 
 def filter_unread_story_hashes(user_id, story_hashes):
-    """Return the subset of `story_hashes` not marked read in RS:{user_id} via targeted pipeline checks."""
+    """Return the subset of `story_hashes` not marked read in RS:{user_id} or TLRS:{user_id}."""
     if not user_id or not story_hashes:
         return list(story_hashes or [])
-    r2 = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
-    pipe = r2.pipeline()
-    read_key = f"RS:{user_id}"
-    for h in story_hashes:
-        pipe.sismember(read_key, h)
-    flags = pipe.execute()
-    return [h for h, is_read in zip(story_hashes, flags) if not is_read]
+    read_set = get_read_timeless_story_hashes(user_id, story_hashes)
+    return [h for h in story_hashes if h not in read_set]
 
 
 def is_public_adoptable_feed(feed_obj, allow_timeless=False):
@@ -1366,30 +1381,45 @@ class MTimelessUserProfile(mongo.Document):
             check_pipe = r.pipeline()
             for uid in uid_batch:
                 rs_key = f"RS:{uid}"
+                tlrs_key = f"{TIMELESS_READ_KEY_PREFIX}{uid}"
                 for old_h in old_hashes:
                     check_pipe.sismember(rs_key, old_h)
+                    check_pipe.sismember(tlrs_key, old_h)
             results = check_pipe.execute()
 
             write_pipe = r.pipeline()
+            has_writes = False
             lrs_updates = []
-            stride = len(old_hashes)
+            stride = len(old_hashes) * 2
             for u_idx, uid in enumerate(uid_batch):
                 slice_res = results[u_idx * stride : (u_idx + 1) * stride]
-                matched = [old_hashes[i] for i, is_read in enumerate(slice_res) if is_read]
-                if not matched:
-                    continue
-                read_user_key = f"RS:{uid}"
-                read_feed_key = f"RS:{uid}:{original_feed_id}"
-                lua_args = []
-                for old_h in matched:
-                    new_h = hash_map[old_h]
-                    write_pipe.sadd(read_user_key, new_h)
-                    write_pipe.sadd(read_feed_key, new_h)
-                    lua_args.extend([old_h, new_h])
-                write_pipe.expire(read_user_key, expire_seconds)
-                write_pipe.expire(read_feed_key, expire_seconds)
-                lrs_updates.append((f"lRS:{uid}", lua_args))
-            if lrs_updates:
+                matched_rs = []
+                matched_tlrs = []
+                for i, old_h in enumerate(old_hashes):
+                    if slice_res[i * 2]:
+                        matched_rs.append(old_h)
+                    if slice_res[i * 2 + 1]:
+                        matched_tlrs.append(old_h)
+                if matched_rs:
+                    has_writes = True
+                    read_user_key = f"RS:{uid}"
+                    read_feed_key = f"RS:{uid}:{original_feed_id}"
+                    lua_args = []
+                    for old_h in matched_rs:
+                        new_h = hash_map[old_h]
+                        write_pipe.sadd(read_user_key, new_h)
+                        write_pipe.sadd(read_feed_key, new_h)
+                        lua_args.extend([old_h, new_h])
+                    write_pipe.expire(read_user_key, expire_seconds)
+                    write_pipe.expire(read_feed_key, expire_seconds)
+                    lrs_updates.append((f"lRS:{uid}", lua_args))
+                if matched_tlrs:
+                    has_writes = True
+                    tlrs_key = f"{TIMELESS_READ_KEY_PREFIX}{uid}"
+                    for old_h in matched_tlrs:
+                        write_pipe.srem(tlrs_key, old_h)
+                        write_pipe.sadd(tlrs_key, hash_map[old_h])
+            if has_writes:
                 write_pipe.execute()
                 for lrs_key, lua_args in lrs_updates:
                     r.eval(lrs_replace_lua, 1, lrs_key, *lua_args)
