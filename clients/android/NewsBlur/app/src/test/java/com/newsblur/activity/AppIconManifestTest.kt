@@ -52,6 +52,8 @@ class AppIconManifestTest {
 
     @Test
     fun appIconAdaptiveIcons_useInsetForegrounds() {
+        val alphaInset = parseXml("app/src/main/res/drawable/app_icon_alpha_foreground.xml").getAttribute("android:inset")
+        assertEquals("18dp", alphaInset)
         AppIconManager.flavors.forEach { flavor ->
             AppIconAppearanceMode.entries.forEach { mode ->
                 val resourceName = resourceName(flavor, mode)
@@ -61,14 +63,14 @@ class AppIconManifestTest {
 
                 val isAlpha = flavor.id == "alpha"
                 val foregroundName = if (isAlpha) "alpha" else resourceName
-                val backgroundRes = if (isAlpha) "@color/app_icon_alpha_background" else "@android:color/transparent"
+                val backgroundRes = "@drawable/app_icon_${foregroundName}_field"
                 assertEquals(backgroundRes, background.getAttribute("android:drawable"))
                 assertEquals("@drawable/app_icon_${foregroundName}_foreground", foreground.getAttribute("android:drawable"))
 
                 val foregroundDrawable = parseXml("app/src/main/res/drawable/app_icon_${foregroundName}_foreground.xml")
                 assertEquals("inset", foregroundDrawable.tagName)
-                assertEquals(if (isAlpha) "18dp" else "8dp", foregroundDrawable.getAttribute("android:inset"))
-                assertEquals("@drawable/app_icon_$foregroundName", foregroundDrawable.getAttribute("android:drawable"))
+                assertEquals(resourceName, alphaInset, foregroundDrawable.getAttribute("android:inset"))
+                assertEquals("@drawable/app_icon_${foregroundName}_rays", foregroundDrawable.getAttribute("android:drawable"))
             }
         }
     }

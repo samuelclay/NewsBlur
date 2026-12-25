@@ -1,0 +1,15 @@
+{% load i18n %}
+{% comment %}_manual_faq.xhtml: a page's questions, from the same pairs in apps/static/manual.py that feed its FAQPage structured data.{% endcomment %}
+{% if faq %}
+<section class="NB-manual-section" id="questions">
+    <h2>{% trans "Questions" %}</h2>
+    <div class="NB-manual-faq">
+        {% for question, answer in faq %}
+            <div class="NB-manual-faq-item">
+                <h3>{{ question }}</h3>
+                <p>{{ answer }}</p>
+            </div>
+        {% endfor %}
+    </div>
+</section>
+{% endif %}

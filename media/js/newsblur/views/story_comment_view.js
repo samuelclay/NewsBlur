@@ -24,8 +24,13 @@ NEWSBLUR.Views.StoryComment = Backbone.View.extend({
     render: function () {
         var raw_comments = this.model.get('comments') || '';
         var extracted = NEWSBLUR.Views.StoryShareView.prototype.extract_quote_from_comments(raw_comments);
-        var quote_html = extracted.quote
-            ? '<blockquote>' + extracted.quote.replace(/\n/g, '<br>') + '</blockquote>'
+        var raw_quote = this.model.get('quote');
+        var quote_text = (raw_quote !== undefined && raw_quote !== null)
+            ? _.string.trim(String(raw_quote))
+            : extracted.quote;
+        // story_comment_view.js: Escape plain-text quote once so entities render cleanly without XSS.
+        var quote_html = quote_text
+            ? '<blockquote>' + _.escape(quote_text).replace(/\n/g, '<br>') + '</blockquote>'
             : '';
         // story_comment_view.js: the username and comment below get dir="auto", so mixed scripts read correctly in LTR and RTL.
         var comments = quote_html + extracted.comments.replace(/\n+/g, '<br><br>');

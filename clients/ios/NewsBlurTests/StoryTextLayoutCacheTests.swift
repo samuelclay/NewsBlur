@@ -10,12 +10,105 @@ final class Test_StoryTextLayoutCache: XCTestCase {
         cache.cacheLayout(original.measure(), for: original)
         XCTAssertNotNil(cache.cachedLayout(for: request()))
         for changed in [request(title: "A changed title"), request(preview: "A changed preview"),
-                        request(width: 180), request(height: 240), request(pointSize: 18),
+                        request(width: 180), request(pointSize: 18),
                         request(textSize: 1), request(short: true), request(river: false),
                         request(margin: 0), request(padding: 20), request(image: true),
                         request(lineHeight: 1.2)] {
             XCTAssertNil(cache.cachedLayout(for: changed))
         }
+    }
+
+    func test_readStoryDrawnInRegularWeightIsMeasuredApartFromTheUnreadStory() {
+        let defaults = UserDefaults.standard
+        let originalRow = defaults.object(forKey: "st_row")
+        let originalRead = defaults.object(forKey: "st_read")
+        let originalTitle = defaults.object(forKey: "st_title")
+        defer {
+            if let originalRow { defaults.set(originalRow, forKey: "st_row") } else { defaults.removeObject(forKey: "st_row") }
+            if let originalRead { defaults.set(originalRead, forKey: "st_read") } else { defaults.removeObject(forKey: "st_read") }
+            if let originalTitle { defaults.set(originalTitle, forKey: "st_title") } else { defaults.removeObject(forKey: "st_title") }
+        }
+        ReaderAppearance.set("standard", for: "st_row")
+        ReaderAppearance.set("bold", for: "st_title")
+        ReaderAppearance.set("weight", for: "st_read")
+        let standardCache = StoryTextLayoutCache()
+        let standardUnread = request()
+        standardCache.cacheLayout(standardUnread.measure(), for: standardUnread)
+        XCTAssertNotNil(standardCache.cachedLayout(for: request(read: true)))
+
+        ReaderAppearance.set("wire", for: "st_row")
+        let cache = StoryTextLayoutCache()
+        let unread = request()
+        cache.cacheLayout(unread.measure(), for: unread)
+        // Wire drops read titles to regular weight, which wraps at different words, so the unread story's lines must not be reused.
+        XCTAssertNil(cache.cachedLayout(for: request(read: true)))
+        XCTAssertNotNil(cache.cachedLayout(for: request()))
+    }
+
+    func test_previewSizeWeightAndCompactSpacingAreMeasuredApart() {
+        let defaults = UserDefaults.standard
+        let keys = ["st_psize", "st_pweight", "st_preview", ReaderAppearance.titleSpacingKey]
+        let previous = keys.map { defaults.object(forKey: $0) }
+        defer { zip(keys, previous).forEach { defaults.set($1, forKey: $0) } }
+        keys.forEach { defaults.removeObject(forKey: $0) }
+        defaults.set("comfortable", forKey: ReaderAppearance.titleSpacingKey)
+
+        let cache = StoryTextLayoutCache()
+        let standard = request(textSize: 1)
+        let twoLines = standard.measure()
+        cache.cacheLayout(twoLines, for: standard)
+        // A larger or heavier preview wraps at different words, so the standard preview's lines must not be reused.
+        for (key, value) in [("st_psize", "xl"), ("st_pweight", "bold")] {
+            defaults.set(value, forKey: key)
+            XCTAssertNil(cache.cachedLayout(for: request(textSize: 1)), "\(key) changed the preview's font")
+            defaults.removeObject(forKey: key)
+        }
+        XCTAssertNotNil(cache.cachedLayout(for: request(textSize: 1)))
+
+        // With compact spacing a Short preview is one line, and its row is not the comfortable row's.
+        defaults.set("compact", forKey: ReaderAppearance.titleSpacingKey)
+        let compact = request(textSize: 1)
+        XCTAssertNil(cache.cachedLayout(for: compact))
+        XCTAssertLessThan(compact.measure().previewSize.height, twoLines.previewSize.height)
+    }
+
+    func test_splitAndListAreasCacheLayoutsIndependently() {
+        let defaults = UserDefaults.standard
+        let keys = ["st_row", "st_title", "ss_row", "ss_title",
+                    ReaderAppearance.titleSpacingKey, ReaderAppearance.splitSpacingKey]
+        let saved = Dictionary(uniqueKeysWithValues: keys.compactMap { k in defaults.object(forKey: k).map { (k, $0) } })
+        defer {
+            ReaderAppearance.activeTitlesAreaOverride = nil
+            for key in keys {
+                if let value = saved[key] { defaults.set(value, forKey: key) } else { defaults.removeObject(forKey: key) }
+            }
+        }
+        keys.forEach { defaults.removeObject(forKey: $0) }
+
+        ReaderAppearance.set("standard", for: "st_row")
+        ReaderAppearance.set("comfortable", for: ReaderAppearance.titleSpacingKey)
+        ReaderAppearance.set("standard", for: "ss_row")
+        ReaderAppearance.set("comfortable", for: ReaderAppearance.splitSpacingKey)
+
+        let cache = StoryTextLayoutCache()
+        ReaderAppearance.activeTitlesAreaOverride = .titles
+        let listReq = request(textSize: 1)
+        cache.cacheLayout(listReq.measure(), for: listReq)
+
+        // Switching to Split must never hit List's cached entry even when baseline settings match.
+        ReaderAppearance.activeTitlesAreaOverride = .split
+        XCTAssertNil(cache.cachedLayout(for: request(textSize: 1)),
+                     "Split area request must not reuse a cached List entry")
+
+        // Split compact spacing shrinks Split's measured preview without affecting List's cached measurement.
+        ReaderAppearance.set("compact", for: ReaderAppearance.splitSpacingKey)
+        let splitCompact = request(textSize: 1)
+        cache.cacheLayout(splitCompact.measure(), for: splitCompact)
+        XCTAssertLessThan(splitCompact.measure().previewSize.height, listReq.measure().previewSize.height)
+
+        ReaderAppearance.activeTitlesAreaOverride = .titles
+        XCTAssertNotNil(cache.cachedLayout(for: request(textSize: 1)),
+                        "List cached layout must stay intact after Split changes")
     }
 
     func test_mutableInputsAreSnapshottedBeforeWorkerMeasurement() {
@@ -29,7 +122,7 @@ final class Test_StoryTextLayoutCache: XCTestCase {
         let actual = original.measure()
         XCTAssertEqual(actual.titleSize, expected.titleSize)
         XCTAssertEqual(actual.previewSize, expected.previewSize)
-        XCTAssertEqual(actual.contentGap, expected.contentGap)
+        XCTAssertEqual(actual.fittedHeight, expected.fittedHeight)
         XCTAssertFalse(original.isEqual(request(title: title, paragraph: paragraph)))
     }
 
@@ -59,7 +152,7 @@ final class Test_StoryTextLayoutCache: XCTestCase {
 
     func test_cacheBoundsBothEntryCountAndActualTextCost() {
         let cache = StoryTextLayoutCache()
-        let scalar = StoryTextLayout(titleSize: CGSize(width: 80, height: 15), previewSize: .zero, contentGap: 2)
+        let scalar = StoryTextLayout(titleSize: CGSize(width: 80, height: 15), previewSize: .zero, fittedHeight: 40, fittedGap: 2)
         for index in 0..<300 {
             cache.cacheLayout(scalar, for: request(title: "Cached story \(index)" as NSString))
             XCTAssertLessThanOrEqual(cache.cachedEntryCount, 256)
@@ -93,7 +186,7 @@ final class Test_StoryTextLayoutCache: XCTestCase {
         let expected = item.measure()
         XCTAssertEqual(actual?.titleSize, expected.titleSize)
         XCTAssertEqual(actual?.previewSize, expected.previewSize)
-        XCTAssertEqual(actual?.contentGap, expected.contentGap)
+        XCTAssertEqual(actual?.fittedHeight, expected.fittedHeight)
         queue.suspend()
         cache.prefetch([request(title: "New content")], identifier: "next-row")
         cache.removeAllLayouts()
@@ -134,17 +227,17 @@ final class Test_StoryTextLayoutCache: XCTestCase {
     }
 
     private func request(title: NSString = "A measured title", preview: NSString = "A paragraph with enough text to wrap onto several lines and exercise the exact title-dependent preview bounds.",
-                         width: CGFloat = 250, height: CGFloat = 190, pointSize: CGFloat = 13,
+                         width: CGFloat = 250, pointSize: CGFloat = 13,
                          textSize: Int = 2, short: Bool = false, river: Bool = true,
-                         margin: CGFloat = 10, padding: CGFloat = 30, image: Bool = false,
+                         margin: CGFloat = 10, padding: CGFloat = 30, image: Bool = false, read: Bool = false,
                          lineHeight: CGFloat = 0.95, paragraph: NSParagraphStyle? = nil) -> StoryTextLayoutRequest {
         let style = NSMutableParagraphStyle()
         style.lineBreakMode = .byWordWrapping
         style.alignment = .left
         style.lineHeightMultiple = lineHeight
         return StoryTextLayoutRequest(title: title, preview: preview, contentWidth: width,
-            boundsHeight: height, fontPointSize: pointSize, textSize: textSize, shortTitles: short,
+            fontPointSize: pointSize, textSize: textSize, shortTitles: short,
             river: river, comfortMargin: margin, riverPadding: padding, hasImage: image,
-            paragraphStyle: paragraph ?? style)
+            read: read, paragraphStyle: paragraph ?? style)
     }
 }

@@ -57,7 +57,10 @@ import com.newsblur.databinding.ActivityItemslistBinding;
 import com.newsblur.delegate.ItemListContextMenuDelegate;
 import com.newsblur.delegate.ItemListContextMenuDelegateImpl;
 import com.newsblur.delegate.ItemListMenuPopup;
+import com.newsblur.delegate.ReaderStyleButton;
 import com.newsblur.fragment.ItemSetFragment;
+import com.newsblur.fragment.ReaderStyleSheet;
+import com.newsblur.preference.ViewSettingsSync;
 import com.newsblur.service.SyncServiceState;
 import com.newsblur.util.AppConstants;
 import com.newsblur.util.EdgeToEdgeUtil;
@@ -69,6 +72,9 @@ import com.newsblur.util.NetworkUtils;
 import com.newsblur.util.PendingTransitionUtils;
 import com.newsblur.util.PrefConstants;
 import com.newsblur.util.ReadFilter;
+import com.newsblur.util.ReaderAppearance;
+import com.newsblur.util.ReaderAppearanceArea;
+import com.newsblur.util.ReaderAppearanceScope;
 import com.newsblur.util.ReadingActionListener;
 import com.newsblur.util.Session;
 import com.newsblur.util.SessionDataSource;
@@ -77,10 +83,12 @@ import com.newsblur.util.StateFilter;
 import com.newsblur.util.StoryHeaderPillAppearanceResolver;
 import com.newsblur.util.StoryHeaderOptionsTitleFormatter;
 import com.newsblur.util.StoryHeaderPillLayoutDecider;
+import com.newsblur.util.StoryListStyle;
 import com.newsblur.util.StoryOrder;
 import com.newsblur.util.StorySplitView;
 import com.newsblur.util.TryFeedSessionResetter;
 import com.newsblur.util.UIUtils;
+import com.newsblur.view.ReaderToastCardView;
 import com.newsblur.viewModel.ItemListViewModel;
 
 import org.jetbrains.annotations.NotNull;
@@ -121,6 +129,9 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
 
     @Inject
     com.newsblur.network.NetworkClient networkClient;
+
+    @Inject
+    ViewSettingsSync viewSettingsSync;
 
     public static final String EXTRA_FEED_SET = "feed_set";
     public static final String EXTRA_STORY_HASH = "story_hash";
@@ -247,6 +258,7 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
         viewModel = new ViewModelProvider(this).get(ItemListViewModel.class);
         fs = (FeedSet) getIntent().getSerializableExtra(EXTRA_FEED_SET);
         kind = StoryListKind.fromIntent(getIntent(), fs);
+        updateActiveAppearanceScope(null);
         sessionDataKey = getIntent().getStringExtra(EXTRA_SESSION_DATA_KEY);
         SessionDataSourceRegistry.Entry sessionDataEntry = SessionDataSourceRegistry.get(sessionDataKey);
         if (sessionDataEntry != null) {
@@ -280,6 +292,8 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
         if (toolbarSettingsButton != null) {
             toolbarSettingsButton.setOnClickListener(this::showItemListSettingsPopup);
         }
+        // ItemsList.java: the app bar's Style button opens ReaderStyleSheet.kt on the active List / Magazine / Grid mode.
+        ReaderStyleButton.bind(findViewById(R.id.toolbar_style_button), this, this::activeStoryTitlesArea);
 
         FragmentManager fragmentManager = getSupportFragmentManager();
         itemSetFragment = (ItemSetFragment) fragmentManager.findFragmentByTag(ItemSetFragment.class.getName());
@@ -405,6 +419,104 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
         return this.fs;
     }
 
+    /** ItemsList.java maps the active feed/folder's StoryListStyle to its independent ReaderAppearanceArea. */
+    @NonNull
+    public ReaderAppearanceArea activeStoryTitlesArea() {
+        StoryListStyle style = fs != null ? prefsRepo.getStoryListStyle(fs) : StoryListStyle.LIST;
+        return ReaderAppearanceArea.forStoryListStyle(style);
+    }
+
+    /** Persists a new List / Magazine / Grid mode for the active feed/folder and updates the live RecyclerView. */
+    public void applyStoryListStyle(@NonNull StoryListStyle style) {
+        if (fs == null) return;
+        StoryListStyle canonical = style.canonical();
+        prefsRepo.updateStoryListStyle(fs, canonical);
+        if (viewSettingsSync != null) {
+            viewSettingsSync.saveLayoutOverride(fs, canonical);
+        }
+        refreshStoryListStyleFromPrefs();
+    }
+
+    /** Clears the active feed/folder's layout override locally + backend and applies the global default live. */
+    @NonNull
+    public StoryListStyle clearStoryListStyleOverride() {
+        if (fs == null) return prefsRepo.getDefaultStoryListStyle();
+        prefsRepo.clearStoryListStyleOverride(fs);
+        if (viewSettingsSync != null) {
+            viewSettingsSync.clearLayoutOverride(fs);
+        }
+        refreshStoryListStyleFromPrefs();
+        return prefsRepo.getStoryListStyle(fs);
+    }
+
+    /** Promotes the current layout to global default and clears the per-feed override locally + backend. */
+    public void makeCurrentStoryListStyleDefault(@NonNull StoryListStyle style) {
+        StoryListStyle canonical = style.canonical();
+        prefsRepo.setDefaultStoryListStyle(canonical);
+        if (fs != null) {
+            prefsRepo.clearStoryListStyleOverride(fs);
+            if (viewSettingsSync != null) {
+                viewSettingsSync.clearLayoutOverride(fs);
+            }
+        }
+        refreshStoryHeaderControls();
+    }
+
+    public void refreshStoryListStyleFromPrefs() {
+        if (itemSetFragment != null) {
+            itemSetFragment.updateListStyle();
+        }
+        refreshStoryHeaderControls();
+    }
+
+    private void updateActiveAppearanceScope(@Nullable String explicitFallbackName) {
+        updateActiveAppearanceScope(explicitFallbackName, null, null);
+    }
+
+    private void updateActiveAppearanceScope(
+            @Nullable String explicitFallbackName,
+            @Nullable String explicitFallbackColorHex,
+            @Nullable String explicitFallbackFaviconUrl) {
+        if (fs == null) return;
+        String fallbackName = explicitFallbackName;
+        String fallbackColorHex = explicitFallbackColorHex;
+        String fallbackFaviconUrl = explicitFallbackFaviconUrl;
+        if (fs.getSingleFeed() != null) {
+            com.newsblur.domain.Feed intentFeed =
+                    (com.newsblur.domain.Feed) getIntent().getSerializableExtra(FeedItemsList.EXTRA_FEED);
+            if (intentFeed != null && (intentFeed.feedId == null || intentFeed.feedId.equals(fs.getSingleFeed()))) {
+                if ((fallbackName == null || fallbackName.isEmpty()) && intentFeed.title != null && !intentFeed.title.isEmpty()) {
+                    fallbackName = intentFeed.title;
+                }
+                if ((fallbackColorHex == null || fallbackColorHex.isEmpty()) && intentFeed.faviconColor != null && !intentFeed.faviconColor.isEmpty()) {
+                    fallbackColorHex = intentFeed.faviconColor;
+                }
+                if ((fallbackFaviconUrl == null || fallbackFaviconUrl.isEmpty()) && intentFeed.faviconUrl != null && !intentFeed.faviconUrl.isEmpty()) {
+                    fallbackFaviconUrl = intentFeed.faviconUrl;
+                }
+            }
+        } else if (fs.getSingleSocialFeed() != null) {
+            com.newsblur.domain.SocialFeed intentSocial =
+                    (com.newsblur.domain.SocialFeed) getIntent().getSerializableExtra(SocialFeedItemsList.EXTRA_SOCIAL_FEED);
+            if (intentSocial != null && (intentSocial.userId == null || intentSocial.userId.equals(fs.getSingleSocialFeed().getKey()))) {
+                if ((fallbackName == null || fallbackName.isEmpty()) && intentSocial.feedTitle != null && !intentSocial.feedTitle.isEmpty()) {
+                    fallbackName = intentSocial.feedTitle;
+                }
+                if ((fallbackFaviconUrl == null || fallbackFaviconUrl.isEmpty()) && intentSocial.photoUrl != null && !intentSocial.photoUrl.isEmpty()) {
+                    fallbackFaviconUrl = intentSocial.photoUrl;
+                }
+            }
+        }
+        ReaderAppearanceScope scope = ReaderAppearanceScope.fromFeedSet(
+                this,
+                fs,
+                dbHelper,
+                fallbackName,
+                fallbackColorHex,
+                fallbackFaviconUrl);
+        ReaderAppearance.setActiveScope(scope);
+    }
+
     public static void putSessionDataKeyExtra(@NonNull Intent intent,
                                               @Nullable SessionDataSource sessionDataSource,
                                               @Nullable SessionDataSource storyListSessionDataSource) {
@@ -438,6 +550,7 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
             leaveForRebuild();
         }
         applyStoryHeaderTheme();
+        updateActiveAppearanceScope(null);
         refreshStoryHeaderControls();
         updateStatusIndicators();
         if (itemSetFragment != null) {
@@ -526,6 +639,11 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
             showItemListSettingsPopup(findViewById(R.id.toolbar));
             return true;
         }
+        if (item.getItemId() == R.id.menu_reader_style) {
+            // ItemsList.java: the settings menu's Style row opens ReaderStyleSheet.kt on the active List / Magazine / Grid mode.
+            ReaderStyleSheet.show(getSupportFragmentManager(), activeStoryTitlesArea());
+            return true;
+        }
         if (contextMenuDelegate.onOptionsItemSelected(item, itemSetFragment, fs, binding.itemlistSearchQuery, getSaveSearchFeedId())) {
             return true;
         }
@@ -535,6 +653,12 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
     protected boolean prepareItemListMenuModel(Menu menu) {
         boolean showSavedSearch = !TextUtils.isEmpty(binding.itemlistSearchQuery.getText());
         boolean prepared = contextMenuDelegate.onPrepareMenuOptions(menu, fs, showSavedSearch);
+        // ItemsList.java: the Style row names the active view's preset in use, matching ItemListMenuPopup.kt.
+        MenuItem styleItem = menu.findItem(R.id.menu_reader_style);
+        if (styleItem != null) {
+            styleItem.setTitle(getString(R.string.reader_style_menu_row,
+                    new ReaderAppearance(this).currentPresetTitle(this, activeStoryTitlesArea())));
+        }
         return kind.prepareMenu(this, menu) || prepared;
     }
 
@@ -564,6 +688,7 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
         }
         if ((updateType & UPDATE_METADATA) != 0) {
             kind.onMetadataUpdated(this);
+            updateActiveAppearanceScope(null);
         }
     }
 
@@ -617,6 +742,11 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
         closeSplitReader();
         // set the next session on the parent activity
         fs = session.getFeedSet();
+        com.newsblur.domain.Feed nextFeed = session.getFeed();
+        String nextFallbackName = nextFeed != null ? nextFeed.title : null;
+        String nextFallbackColorHex = nextFeed != null ? nextFeed.faviconColor : null;
+        String nextFallbackFaviconUrl = nextFeed != null ? nextFeed.faviconUrl : null;
+        updateActiveAppearanceScope(nextFallbackName, nextFallbackColorHex, nextFallbackFaviconUrl);
         feedUtils.prepareReadingSession(fs, false);
         LastStoryList.remember(this, this, fs, session.getFolderName() != null ? session.getFolderName() : fs.getFolderName());
         triggerSync();
@@ -634,6 +764,7 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
 
         // update item set fragment
         itemSetFragment.resetEmptyState();
+        itemSetFragment.updateListStyle();
         itemSetFragment.hasUpdated();
         itemSetFragment.scrollToTop();
         refreshStoryHeaderControls();
@@ -1432,6 +1563,7 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
         storiesDeferred = false;
         fs = nextFs;
         kind = StoryListKind.fromIntent(next, fs);
+        updateActiveAppearanceScope(null);
         sessionDataKey = next.getStringExtra(EXTRA_SESSION_DATA_KEY);
         SessionDataSourceRegistry.Entry sessionDataEntry = SessionDataSourceRegistry.get(sessionDataKey);
         sessionDataSource = sessionDataEntry != null ? sessionDataEntry.getSessionDataSource() : null;
@@ -1920,26 +2052,44 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
         binding.itemlistStoryStatusSpinner.setVisibility(style == StoryStatusBannerStyle.FETCHING ? View.VISIBLE : View.GONE);
         binding.itemlistStoryStatusOfflineIcon.setVisibility(style == StoryStatusBannerStyle.OFFLINE ? View.VISIBLE : View.GONE);
 
-        int backgroundAttr = style == StoryStatusBannerStyle.OFFLINE
-                ? R.attr.storyStatusOfflineBackgroundColor
-                : R.attr.storyStatusFetchingBackgroundColor;
-        int textAttr = style == StoryStatusBannerStyle.OFFLINE
-                ? R.attr.storyStatusOfflineTextColor
-                : R.attr.storyStatusFetchingTextColor;
-        int borderAttr = style == StoryStatusBannerStyle.OFFLINE
-                ? R.attr.storyStatusOfflineBorderColor
-                : R.attr.storyStatusFetchingBorderColor;
+        // ItemsList.java styles the story-list status banner as an inset 6F Top Band-Strip card across all 4 themes.
+        PrefConstants.ThemeValue theme = prefsRepo.getResolvedTheme(this);
+        boolean isNight = (getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+                android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        ReaderToastCardView.Palette palette = ReaderToastCardView.paletteFor(theme, isNight);
 
-        int backgroundColor = MaterialColors.getColor(binding.itemlistStoryStatusBanner, backgroundAttr);
-        int textColor = MaterialColors.getColor(binding.itemlistStoryStatusBanner, textAttr);
-        int borderColor = MaterialColors.getColor(binding.itemlistStoryStatusBanner, borderAttr);
+        int bandColor;
+        if (style == StoryStatusBannerStyle.OFFLINE) {
+            bandColor = ReaderToastCardView.COLOR_ERROR_CRIMSON;
+        } else {
+            Integer feedColor = null;
+            if (fs != null && fs.isSingleNormal()) {
+                com.newsblur.domain.Feed activeFeed = dbHelper.getFeed(fs.getSingleFeed());
+                if (activeFeed != null) {
+                    feedColor = ReaderToastCardView.bandColorFromHex(activeFeed.faviconColor);
+                }
+            }
+            bandColor = feedColor != null ? feedColor : ReaderToastCardView.COLOR_SUNRISE_GOLD;
+        }
+        int fgAccent = ReaderToastCardView.foregroundAccent(bandColor, palette.isDark());
 
-        binding.itemlistStoryStatusBanner.setBackgroundColor(backgroundColor);
-        binding.itemlistStoryStatusBannerContent.setBackgroundColor(backgroundColor);
-        binding.itemlistStoryStatusText.setTextColor(textColor);
-        binding.itemlistStoryStatusBorder.setBackgroundColor(borderColor);
-        binding.itemlistStoryStatusOfflineIcon.setImageTintList(ColorStateList.valueOf(textColor));
-        binding.itemlistStoryStatusSpinner.setIndicatorColor(textColor);
+        int outerPadH = UIUtils.dp2px(this, 10);
+        int outerPadV = UIUtils.dp2px(this, 6);
+        binding.itemlistStoryStatusBanner.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+        binding.itemlistStoryStatusBanner.setPadding(outerPadH, outerPadV, outerPadH, outerPadV);
+
+        binding.itemlistStoryStatusBannerContent.setBackground(
+                ReaderToastCardView.buildCompactBandBackground(this, theme, bandColor, 11f, 3f)
+        );
+        int innerPadH = UIUtils.dp2px(this, 12);
+        int innerPadTop = UIUtils.dp2px(this, 11);
+        int innerPadBottom = UIUtils.dp2px(this, 8);
+        binding.itemlistStoryStatusBannerContent.setPadding(innerPadH, innerPadTop, innerPadH, innerPadBottom);
+
+        binding.itemlistStoryStatusText.setTextColor(palette.getTitleColor());
+        binding.itemlistStoryStatusBorder.setVisibility(View.GONE);
+        binding.itemlistStoryStatusOfflineIcon.setImageTintList(ColorStateList.valueOf(fgAccent));
+        binding.itemlistStoryStatusSpinner.setIndicatorColor(fgAccent);
     }
 
     @Override

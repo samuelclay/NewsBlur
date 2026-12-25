@@ -1,5 +1,6 @@
 package com.newsblur.compose
 
+import androidx.compose.ui.graphics.ColorFilter
 import android.content.Intent
 import android.graphics.Paint
 import android.graphics.RuntimeShader
@@ -646,31 +647,34 @@ private fun Header(palette: LoginAuthPalette) {
                 .padding(horizontal = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Box(
-            modifier =
-                Modifier
-                    .size(122.dp)
-                    .shadow(28.dp, CircleShape, ambientColor = palette.logoGlow, spotColor = palette.logoGlow)
-                    .clip(CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
+        // LoginScreen.kt: the mark and the lettering share one line, so the sign-in form sits higher.
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier =
+                    Modifier
+                        .size(66.dp)
+                        .shadow(20.dp, CircleShape, ambientColor = palette.logoGlow, spotColor = palette.logoGlow)
+                        .clip(CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.logo),
+                    contentDescription = stringResource(R.string.description_login_logo),
+                    modifier = Modifier.size(64.dp),
+                    contentScale = ContentScale.Fit,
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+            // LoginScreen.kt: the name is the NewsBlur lettering (brand_type.xml), tinted to the title color.
             Image(
-                painter = painterResource(id = R.drawable.logo),
-                contentDescription = stringResource(R.string.description_login_logo),
-                modifier = Modifier.size(116.dp),
+                painter = painterResource(id = R.drawable.brand_type),
+                contentDescription = stringResource(R.string.newsblur),
+                modifier = Modifier.height(36.dp),
                 contentScale = ContentScale.Fit,
+                colorFilter = ColorFilter.tint(palette.title),
             )
         }
-
-        Spacer(Modifier.height(14.dp))
-        Text(
-            text = stringResource(R.string.newsblur),
-            color = palette.title,
-            fontFamily = gothamNarrow,
-            fontWeight = FontWeight.SemiBold,
-            fontSize = 38.sp,
-        )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(12.dp))
         Text(
             text = stringResource(R.string.login_tagline),
             color = palette.tagline,

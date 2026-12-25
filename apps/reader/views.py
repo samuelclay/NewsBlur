@@ -51,7 +51,7 @@ from django.utils.encoding import smart_str
 from django.utils.translation import gettext, gettext_lazy, ngettext
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import ensure_csrf_cookie
-from django.views.decorators.http import require_GET
+from django.views.decorators.http import require_GET, require_POST
 from mongoengine.queryset import NotUniqueError, OperationError
 from pymongo import ReadPreference
 from pymongo.errors import PyMongoError
@@ -157,6 +157,7 @@ from utils.folder_paths import (
 )
 from utils.ratelimit import ratelimit, ratelimit_by_url_user
 from utils.story_functions import (
+    extract_shared_quote,
     format_story_link_date__long,
     format_story_link_date__short,
     localized_date,
@@ -456,6 +457,17 @@ def welcome(request, **kwargs):
 
     logging.user(request, "~FBLoading welcome")
 
+    from apps.reader.welcome_content import (
+        build_bottom_catalog,
+        build_faq_catalog,
+        build_feature_catalog,
+        build_pricing_catalog,
+        build_style_catalog,
+        build_testimonial_catalog,
+    )
+    from apps.static import manual
+    from apps.static.acquisition import expected_signup_intent
+
     return {
         "user_profile": hasattr(user, "profile") and user.profile,
         "login_form": login_form,
@@ -463,6 +475,17 @@ def welcome(request, **kwargs):
         "statistics": statistics,
         "social_profile": social_profile,
         "post_request": request.method == "POST",
+        # views.py: a sign-up button on a public page (templates/static/manual_base.xhtml) arrives with
+        # ?intent=, so the form card opens on Sign Up for that visitor.
+        "signup_first": request.method == "GET" and "intent" in request.GET,
+        # views.py: the feature a sign-up from here will be taken to, named under the sign-up form.
+        "signup_intent_label": manual.intent_label(expected_signup_intent(request)),
+        "feature_catalog": build_feature_catalog(),
+        "style_catalog": build_style_catalog(),
+        "pricing_catalog": build_pricing_catalog(),
+        "testimonial_catalog": build_testimonial_catalog(),
+        "faq_catalog": build_faq_catalog(),
+        "bottom_catalog": build_bottom_catalog(statistics),
     }, "reader/welcome.xhtml"
 
 
@@ -1310,6 +1333,11 @@ def load_single_feed(request, feed_id):
     include_story_content = is_true(request.GET.get("include_story_content", True))
     include_hidden = is_true(request.GET.get("include_hidden", False))
     include_feeds = is_true(request.GET.get("include_feeds", False))
+    # apps/reader/views.py: background catch-up and dashboard calls pass dashboard=true so they
+    # don't inflate usersub.feed_opens, trigger unread recalcs, or skew page_load metrics.
+    on_dashboard = is_true(request.GET.get("dashboard", False)) or is_true(
+        request.GET.get("on_dashboard", False)
+    )
     message = None
     user_search = None
 
@@ -1530,12 +1558,15 @@ def load_single_feed(request, feed_id):
             shared_stories = (
                 MSharedStory.objects(user_id=user.pk, story_hash__in=shared_story_hashes)
                 .hint([("story_hash", 1)])
-                .only("story_hash", "shared_date", "comments")
+                .only("story_hash", "shared_date", "comments", "quote")
             )
         starred_stories = dict([(story.story_hash, story) for story in starred_stories])
         shared_stories = dict(
             [
-                (story.story_hash, dict(shared_date=story.shared_date, comments=story.comments))
+                (
+                    story.story_hash,
+                    dict(shared_date=story.shared_date, comments=story.comments, quote=story.quote),
+                )
                 for story in shared_stories
             ]
         )
@@ -1636,6 +1667,10 @@ def load_single_feed(request, feed_id):
                 story["shared_comments"] = strip_tags_preserve_blockquote(
                     shared_stories[story["story_hash"]]["comments"]
                 )
+                story["shared_quote"] = extract_shared_quote(
+                    shared_stories[story["story_hash"]]["quote"],
+                    shared_stories[story["story_hash"]]["comments"],
+                )
         else:
             story["read_status"] = 1
 
@@ -1647,7 +1682,7 @@ def load_single_feed(request, feed_id):
         feeds = Feed.objects.filter(pk__in=set([story["story_feed_id"] for story in stories]))
         feeds = [f.canonical(include_favicon=False) for f in feeds]
 
-    if usersub:
+    if usersub and not on_dashboard:
         usersub.feed_opens += 1
         usersub.needs_unread_recalc = True
         try:
@@ -1723,10 +1758,11 @@ def load_single_feed(request, feed_id):
             f"story_meta_ms={int(phase_story_meta * 1000)}"
         )
 
-    MAnalyticsLoader.add(page_load=timediff)
-    if hasattr(request, "start_time"):
-        seconds = time.time() - request.start_time
-        RStats.add("page_load", duration=seconds)
+    if not on_dashboard:
+        MAnalyticsLoader.add(page_load=timediff)
+        if hasattr(request, "start_time"):
+            seconds = time.time() - request.start_time
+            RStats.add("page_load", duration=seconds)
 
     if not include_hidden:
         hidden_stories_removed = 0
@@ -2060,11 +2096,14 @@ def load_starred_stories(request):
         shared_stories = (
             MSharedStory.objects(user_id=user.pk, story_hash__in=shared_story_hashes)
             .hint([("story_hash", 1)])
-            .only("story_hash", "shared_date", "comments")
+            .only("story_hash", "shared_date", "comments", "quote")
         )
     shared_stories = dict(
         [
-            (story.story_hash, dict(shared_date=story.shared_date, comments=story.comments))
+            (
+                story.story_hash,
+                dict(shared_date=story.shared_date, comments=story.comments, quote=story.quote),
+            )
             for story in shared_stories
         ]
     )
@@ -2107,6 +2146,10 @@ def load_starred_stories(request):
             story["shared"] = True
             story["shared_comments"] = strip_tags_preserve_blockquote(
                 shared_stories[story["story_hash"]]["comments"]
+            )
+            story["shared_quote"] = extract_shared_quote(
+                shared_stories[story["story_hash"]]["quote"],
+                shared_stories[story["story_hash"]]["comments"],
             )
 
     # Hide Text patterns (apps/analyzer/hidden_text.py).
@@ -2591,11 +2634,14 @@ def load_read_stories(request):
     shared_stories = (
         MSharedStory.objects(user_id=user.pk, story_hash__in=story_hashes)
         .hint([("story_hash", 1)])
-        .only("story_hash", "shared_date", "comments")
+        .only("story_hash", "shared_date", "comments", "quote")
     )
     shared_stories = dict(
         [
-            (story.story_hash, dict(shared_date=story.shared_date, comments=story.comments))
+            (
+                story.story_hash,
+                dict(shared_date=story.shared_date, comments=story.comments, quote=story.quote),
+            )
             for story in shared_stories
         ]
     )
@@ -2631,6 +2677,10 @@ def load_read_stories(request):
             story["shared"] = True
             story["shared_comments"] = strip_tags_preserve_blockquote(
                 shared_stories[story["story_hash"]]["comments"]
+            )
+            story["shared_quote"] = extract_shared_quote(
+                shared_stories[story["story_hash"]]["quote"],
+                shared_stories[story["story_hash"]]["comments"],
             )
 
     # Hide Text patterns (apps/analyzer/hidden_text.py).
@@ -5456,70 +5506,74 @@ def all_classifiers(request):
 
 
 @ajax_login_required
+@require_POST
 @json.json_view
 def save_feed_chooser(request):
     """
     Batch update feed mute status. Used by the feed chooser dialog.
 
-    WARNING: This endpoint can accidentally mute feeds if the client sends an
-    incomplete approved_feeds list. For individual feed mute/unmute operations,
-    use the safer /reader/set_feed_mute endpoint instead.
+    Muting every site requires mute_all=true and no approved feed IDs.
+    For individual changes use /reader/set_feed_mute instead.
     """
-    max_feed_limit = request.user.profile.max_feed_limit
-    is_premium = request.user.profile.is_premium
-    approve_all = request.POST.get("approve_all", "").lower() in ("true", "1", "yes")
-    approved_feeds = request.POST.getlist("approved_feeds") or request.POST.getlist("approved_feeds[]")
-    approved_feeds = [int(feed_id) for feed_id in approved_feeds if feed_id]
-    approved_feeds = approved_feeds[:max_feed_limit]
-    activated = 0
-    muted = 0
-    usersubs = UserSubscription.objects.filter(user=request.user)
-    total_subs = usersubs.count()
-    currently_active = usersubs.filter(active=True).count()
-
-    # Safety check: warn if this would mute many feeds unexpectedly
-    approved_set = set(approved_feeds)
-    if not approve_all and is_premium and total_subs > 10:
-        would_mute = currently_active - len(
-            approved_set & set(usersubs.filter(active=True).values_list("feed_id", flat=True))
-        )
-        if would_mute > 10 and len(approved_feeds) < total_subs * 0.5:
-            logging.user(
-                request,
-                "~BR~FW~SB[SAFETY WARNING]~SN Feed chooser would mute ~FC%s~SN feeds "
-                "(approved: ~FC%s~SN, total: ~FC%s~SN, currently active: ~FC%s~SN)"
-                % (would_mute, len(approved_feeds), total_subs, currently_active),
-            )
-
-    from django.db import transaction
-
     from utils.twitter_fetcher import is_x_user_address, user_can_use_x
+
+    approve_all = request.POST.get("approve_all", "").lower() in ("true", "1", "yes")
+    mute_all = request.POST.getlist("mute_all") == ["true"]
+    feed_ids = request.POST.getlist("approved_feeds") + request.POST.getlist("approved_feeds[]")
+    usersubs = UserSubscription.objects.filter(user=request.user)
+
+    def reject_selection():
+        return {"code": -1, "activated": usersubs.filter(active=True).count(), "muted": 0}
+
+    try:
+        approved_feeds = [int(feed_id) for feed_id in feed_ids if feed_id]
+    except ValueError:
+        return reject_selection()
+
+    # Older reader.js sent approved_feeds= automatically when a cached list had no active sites.
+    if mute_all and (approved_feeds or approve_all):
+        return reject_selection()
+    if not mute_all and (not approved_feeds or any(feed_id <= 0 for feed_id in approved_feeds)):
+        return reject_selection()
 
     with transaction.atomic():
         User.objects.select_for_update().get(pk=request.user.pk)
-        locked_subs = list(UserSubscription.objects.select_related("feed").filter(user=request.user))
-        to_activate = []
-        for sub in locked_subs:
-            try:
-                is_x_user = is_x_user_address(sub.feed.feed_address)
-            except Feed.DoesNotExist:
-                continue
-            if sub.feed_id in approved_set:
-                if sub.active:
-                    activated += 1
-                else:
-                    to_activate.append((sub, is_x_user))
-            elif sub.active:
-                sub.active = False
-                sub.save()
-                muted += 1
-
+        locked_subs = list(usersubs.select_related("feed"))
+        approved_set = set(approved_feeds[: request.user.profile.max_feed_limit])
         x_allowed = bool(getattr(settings, "X_API_BEARER_TOKEN", None)) and user_can_use_x(
             request.user, refresh_profile=True
         )
-        for sub, is_x_user in to_activate:
-            if is_x_user and not x_allowed:
-                continue
+        activated = 0
+        to_activate = []
+        to_mute = []
+        for sub in locked_subs:
+            if sub.feed_id in approved_set:
+                if sub.active:
+                    activated += 1
+                elif x_allowed or not is_x_user_address(sub.feed.feed_address):
+                    to_activate.append(sub)
+            elif sub.active:
+                to_mute.append(sub)
+
+        # apps/reader/views.py: stale IDs or unavailable X feeds can leave no eligible selection.
+        if not mute_all and not activated and not to_activate:
+            return reject_selection()
+
+        total_subs = len(locked_subs)
+        muted = len(to_mute)
+        if not mute_all and not approve_all and request.user.profile.is_premium:
+            if muted > 10 and len(approved_set) < total_subs * 0.5:
+                logging.user(
+                    request,
+                    "~BR~FW~SB[SAFETY WARNING]~SN Feed chooser would mute ~FC%s~SN feeds "
+                    "(approved: ~FC%s~SN, total: ~FC%s~SN, currently active: ~FC%s~SN)"
+                    % (muted, len(approved_set), total_subs, activated + muted),
+                )
+
+        for sub in to_mute:
+            sub.active = False
+            sub.save()
+        for sub in to_activate:
             sub.active = True
             sub.mute_expires_at = None
             sub.save()
@@ -6454,10 +6508,13 @@ def load_trending_stories(request):
         )
         shared_stories = dict(
             [
-                (story.story_hash, dict(shared_date=story.shared_date, comments=story.comments))
+                (
+                    story.story_hash,
+                    dict(shared_date=story.shared_date, comments=story.comments, quote=story.quote),
+                )
                 for story in MSharedStory.objects(user_id=user.pk, story_hash__in=story_hash_list)
                 .hint([("story_hash", 1)])
-                .only("story_hash", "shared_date", "comments")
+                .only("story_hash", "shared_date", "comments", "quote")
             ]
         )
 
@@ -6476,6 +6533,10 @@ def load_trending_stories(request):
             story["shared"] = True
             story["shared_comments"] = strip_tags_preserve_blockquote(
                 shared_stories[story["story_hash"]]["comments"]
+            )
+            story["shared_quote"] = extract_shared_quote(
+                shared_stories[story["story_hash"]]["quote"],
+                shared_stories[story["story_hash"]]["comments"],
             )
         story["intelligence"] = {
             "feed": apply_classifier_feeds(classifier_feeds, story["story_feed_id"]),

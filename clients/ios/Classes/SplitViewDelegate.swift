@@ -41,17 +41,24 @@ class SplitViewDelegate: NSObject, UISplitViewControllerDelegate {
     }
     
     func splitViewController(_ svc: UISplitViewController, displayModeForExpandingToProposedDisplayMode proposedDisplayMode: UISplitViewController.DisplayMode) -> UISplitViewController.DisplayMode {
-        collapsingDetailController?.cancelCompactNavigationRestoration()
+        let previousCollapsingDetail = collapsingDetailController
         collapsingDetailController = nil
         compactRestorationGeneration = nil
         guard let detailNavController = (svc as? SplitViewController)?.readerNavigationController,
               let detailController = detailNavController.viewControllers[0] as? DetailViewController else {
+            previousCollapsingDetail?.cancelCompactNavigationRestoration()
             return proposedDisplayMode
+        }
+        if previousCollapsingDetail !== detailController {
+            previousCollapsingDetail?.cancelCompactNavigationRestoration()
         }
         
         let feeds = detailController.appDelegate.feedsViewController
         let wasShowingFeeds = feeds != nil && detailController.appDelegate.feedsNavigationController?.topViewController === feeds
         detailController.expandToTwoColumns()
+        // SplitViewDelegate.swift clears any remaining compact restoration after expandToTwoColumns() consumes it,
+        // including for subclasses that override expandToTwoColumns() without calling super.
+        detailController.cancelCompactNavigationRestoration()
         if detailController.isDuoFullscreenReader {
             return detailController.fullscreenSidebarPresentation == .fullscreen ? .secondaryOnly : .oneOverSecondary
         }
@@ -66,6 +73,15 @@ class SplitViewDelegate: NSObject, UISplitViewControllerDelegate {
         }
         
         return proposedDisplayMode
+    }
+
+    func splitViewControllerDidExpand(_ svc: UISplitViewController) {
+        guard let detailNavController = (svc as? SplitViewController)?.readerNavigationController,
+              let detailController = detailNavController.viewControllers.first as? DetailViewController else {
+            return
+        }
+        // SplitViewDelegate.swift enforces full-screen Duo reading if UIKit completed expansion with a stale primary overlay.
+        detailController.finishDuoFullscreenExpansionIfNeeded(in: svc)
     }
     
     func splitViewController(_ svc: UISplitViewController, willChangeTo displayMode: UISplitViewController.DisplayMode) {

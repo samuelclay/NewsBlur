@@ -23,7 +23,40 @@ struct ListenNowPlayingView: View {
 
     var body: some View {
         let _ = theme.version
-        ScrollView {
+        VStack(spacing: 0) {
+            WindowLightSheetHeader(
+                title: NBLocalization.text("Now Playing"),
+                closeAccessibilityId: "listen-close-button",
+                onClose: { ListenPresenter.dismissNowPlaying() },
+                trailing: {
+                    NavigationLink {
+                        ListenVoiceSettingsView(showsDoneButton: false)
+                    } label: {
+                        ZStack {
+                            Circle()
+                                .fill(WindowLightSheetPalette.closeFill)
+                                .frame(
+                                    width: WindowLightSheetMetrics.closeCircleSize,
+                                    height: WindowLightSheetMetrics.closeCircleSize
+                                )
+                            Image(systemName: "slider.horizontal.3")
+                                .font(.system(size: 12.5, weight: .semibold))
+                                .foregroundColor(WindowLightSheetPalette.textSecondary)
+                        }
+                        .frame(
+                            width: WindowLightSheetMetrics.minTapSize,
+                            height: WindowLightSheetMetrics.minTapSize
+                        )
+                        .contentShape(Circle())
+                    }
+                    .buttonStyle(WindowLightPressButtonStyle())
+                    .accessibilityLabel(NBLocalization.text("Voice settings"))
+                    .accessibilityIdentifier("listen-voice-settings")
+                    .padding(.trailing, -6)
+                }
+            )
+
+            ScrollView {
             VStack(spacing: 20) {
                 header
                 if let remaining = player.previewRemaining, player.status != .previewEnded {
@@ -62,30 +95,10 @@ struct ListenNowPlayingView: View {
             .padding(.vertical, 16)
             .frame(maxWidth: 560)
             .frame(maxWidth: .infinity)
-        }
-        .background(ListenColors.sheetBackground.ignoresSafeArea())
-        .navigationTitle(NBLocalization.text("Now Playing"))
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .cancellationAction) {
-                Button {
-                    ListenPresenter.dismissNowPlaying()
-                } label: {
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 15, weight: .semibold))
-                }
-                .accessibilityLabel(NBLocalization.text("Close"))
-            }
-            ToolbarItem(placement: .primaryAction) {
-                NavigationLink {
-                    ListenVoiceSettingsView(showsDoneButton: false)
-                } label: {
-                    Image(systemName: "slider.horizontal.3")
-                }
-                .accessibilityLabel(NBLocalization.text("Voice settings"))
-                .accessibilityIdentifier("listen-voice-settings")
             }
         }
+        .background(WindowLightSheetPalette.background.ignoresSafeArea())
+        .toolbar(.hidden, for: .navigationBar)
         .tint(ListenColors.accent)
         .onAppear {
             // ListenNowPlayingView.swift picks up anything queued on another device.

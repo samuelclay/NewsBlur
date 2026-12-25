@@ -10,6 +10,7 @@ import UIKit
 
 #if targetEnvironment(macCatalyst)
 class ToolbarDelegate: NSObject {
+    private var expandedForReader = false
     var fullScreenToolbarItem: NSToolbarItem?
     var listenToolbarItem: NSToolbarItem?
     private var listenObserver: NSObjectProtocol?
@@ -22,10 +23,13 @@ class ToolbarDelegate: NSObject {
 }
 
 extension NSToolbarItem.Identifier {
+    static let backToStoryTitles = NSToolbarItem.Identifier("com.newsblur.backToStoryTitles")
     static let reloadFeeds = NSToolbarItem.Identifier("com.newsblur.reloadFeeds")
     static let toggleFullScreen = NSToolbarItem.Identifier("com.newsblur.toggleFullScreen")
     static let feedDetailUnread = NSToolbarItem.Identifier("com.newsblur.feedDetailUnread")
     static let feedDetailSettings = NSToolbarItem.Identifier("com.newsblur.feedDetailSettings")
+    static let feedDetailStyle = NSToolbarItem.Identifier("com.newsblur.feedDetailStyle")
+    static let storyPagesStyle = NSToolbarItem.Identifier("com.newsblur.storyPagesStyle")
     static let storyPagesSettings = NSToolbarItem.Identifier("com.newsblur.storyPagesSettings")
     static let storyPagesBrowser = NSToolbarItem.Identifier("com.newsblur.storyPagesBrowser")
     static let listenPlayPause = NSToolbarItem.Identifier("com.newsblur.listenPlayPause")
@@ -41,8 +45,10 @@ extension ToolbarDelegate: NSToolbarDelegate {
             .space,
             .feedDetailUnread,
             .feedDetailSettings,
+            .feedDetailStyle,
             .flexibleSpace,
             .listenPlayPause,
+            .storyPagesStyle,
             .storyPagesSettings,
             .storyPagesBrowser
         ]
@@ -50,13 +56,19 @@ extension ToolbarDelegate: NSToolbarDelegate {
     }
 
     func toolbarAllowedItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
-        return toolbarDefaultItemIdentifiers(toolbar)
+        return toolbarDefaultItemIdentifiers(toolbar) + [.backToStoryTitles]
     }
 
     func toolbar(_ toolbar: NSToolbar,
                  itemForItemIdentifier itemIdentifier: NSToolbarItem.Identifier,
                  willBeInsertedIntoToolbar flag: Bool) -> NSToolbarItem? {
         switch itemIdentifier {
+            case .backToStoryTitles:
+                return makeToolbarItem(itemIdentifier,
+                                       image: UIImage(systemName: "chevron.backward"),
+                                       label: NBLocalization.text("Back to story titles"),
+                                       action: #selector(BaseViewController.showStoryTitlesSidebar(_:)))
+
             case .toggleFullScreen:
                 let item = makeToolbarItem(itemIdentifier,
                                            image: UIImage(systemName: "arrow.up.left.and.arrow.down.right"),
@@ -82,6 +94,21 @@ extension ToolbarDelegate: NSToolbarDelegate {
                                        image: Utilities.imageNamed("settings", sized: 24),
                                        label: NBLocalization.text("Site Settings"),
                                        action: #selector(BaseViewController.openSettingsMenu(_:)))
+
+            // ToolbarDelegate.swift: the Mac window toolbar holds Style (ReaderAppearanceView.swift) for
+            // story titles and the open story; the feed list's Style button sits in the feeds top header
+            // (FeedsObjCViewController.m) so two identical icons never appear side by side in the toolbar.
+            case .feedDetailStyle:
+                return makeToolbarItem(itemIdentifier,
+                                       image: UIImage(systemName: "slider.horizontal.3"),
+                                       label: NBLocalization.text("Story Titles Style"),
+                                       action: #selector(BaseViewController.showStoryTitlesStyle(_:)))
+
+            case .storyPagesStyle:
+                return makeToolbarItem(itemIdentifier,
+                                       image: UIImage(systemName: "slider.horizontal.3"),
+                                       label: NBLocalization.text("Story Style"),
+                                       action: #selector(BaseViewController.showStoryStyle(_:)))
 
             case .storyPagesSettings:
                 return makeToolbarItem(itemIdentifier,
@@ -149,6 +176,27 @@ extension ToolbarDelegate: NSToolbarDelegate {
         } else {
             listenToolbarItem?.image = UIImage(systemName: "headphones")
             listenToolbarItem?.label = NBLocalization.text("Listen")
+        }
+    }
+
+    @MainActor func updateReaderToolbar(_ titlebar: UITitlebar, narrow: Bool, showsBack: Bool) {
+        guard let toolbar = titlebar.toolbar else { return }
+        let index = toolbar.items.firstIndex { $0.itemIdentifier == .backToStoryTitles }
+        if showsBack && index == nil {
+            toolbar.insertItem(withItemIdentifier: .backToStoryTitles, at: min(1, toolbar.items.count))
+        } else if !showsBack, let index {
+            toolbar.removeItem(at: index)
+        }
+
+        // SceneDelegate.swift uses a unified toolbar. A narrow sidebar can push every button into overflow,
+        // particularly in right-to-left layouts. Give navigation a separate row only while it needs one.
+        if narrow && titlebar.toolbarStyle == .unified &&
+            (NBLocalization.isRightToLeft || toolbar.visibleItems?.isEmpty == true) {
+            expandedForReader = true
+            titlebar.toolbarStyle = .expanded
+        } else if !narrow && expandedForReader {
+            expandedForReader = false
+            titlebar.toolbarStyle = .unified
         }
     }
 

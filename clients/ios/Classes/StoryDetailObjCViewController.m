@@ -52,11 +52,14 @@
 @property (nonatomic) CFTimeInterval fontWarmupStarted;
 @property (nonatomic) NSUInteger fontPreparationWaitGeneration;
 @property (nonatomic, strong) NSString *lastWidthClassKey;
+@property (nonatomic) CGSize lastLayoutSize;
+@property (nonatomic) UIInterfaceOrientation lastLayoutOrientation;
 @property (nonatomic) BOOL appliesDuoFullscreenFeedTitleInset;
 @property (nonatomic) BOOL isUpdatingContentInset;
 @property (nonatomic) BOOL isUserScrolling;
 @property (nonatomic) BOOL hasScrolledAwayFromTop;
 @property (nonatomic) BOOL hasLiveScrollFraction;
+@property (nonatomic, weak) UIScrollView *observedContentOffsetScrollView;
 @property (nonatomic, weak) UIScrollView *readerIndicatorScrollView;
 @property (nonatomic) BOOL readerIndicatorWasAutomatic;
 @property (nonatomic) UIEdgeInsets readerIndicatorPreviousInsets;
@@ -64,6 +67,10 @@
 @property (nonatomic) UIEdgeInsets readerIndicatorPreviousHorizontalInsets;
 @property (nonatomic) UIEdgeInsets readerIndicatorAppliedHorizontalInsets;
 @property (nonatomic) BOOL suppressStoryImageTap;
+@property (nonatomic, strong, readwrite) UITapGestureRecognizer *storyTapGesture;
+@property (nonatomic, strong, readwrite) UITapGestureRecognizer *storyDoubleTapGesture;
+@property (nonatomic) BOOL hasAppliedDuoPagedColumnOffset;
+@property (nonatomic) CGFloat lastAppliedDuoPagedColumnOffsetX;
 
 - (NSString *)embedResourcesInCSS:(NSString *)css bundle:(NSBundle *)bundle;
 - (NSInteger)storyContentWidth;
@@ -85,6 +92,7 @@
 - (void)toggleHiddenText;
 - (void)fetchStoryShowingChanges:(BOOL)showChanges hiddenText:(BOOL)showHiddenText;
 - (void)fetchTextViewShowingHiddenText:(BOOL)showHiddenText checkCache:(BOOL)checkCache;
+- (void)applyPaperBackgroundColor;
 
 /// The page's "Show hidden text" state (HiddenTextTraining.swift), kept apart from activeStory, which
 /// refreshHeaders replaces whenever the story list changes.
@@ -116,8 +124,24 @@
     return self;
 }
 
+- (void)setWebView:(WKWebView *)newWebView {
+    if (webView != newWebView && _observedContentOffsetScrollView) {
+        // StoryDetailObjCViewController.m detaches contentOffset KVO before swapping web views so the old
+        // scroll view never keeps a dangling observer and dealloc never unregisters an unobserved scroll view.
+        UIScrollView *observedScrollView = _observedContentOffsetScrollView;
+        [observedScrollView removeObserver:self forKeyPath:@"contentOffset"];
+        _observedContentOffsetScrollView = nil;
+    }
+    webView = newWebView;
+}
+
 - (void)dealloc {
-    [self.webView.scrollView removeObserver:self forKeyPath:@"contentOffset"];
+    // StoryDetailObjCViewController.m removes contentOffset KVO only from the scroll view it observed.
+    UIScrollView *observedScrollView = _observedContentOffsetScrollView;
+    if (observedScrollView) {
+        [observedScrollView removeObserver:self forKeyPath:@"contentOffset"];
+        _observedContentOffsetScrollView = nil;
+    }
     [[NSNotificationCenter defaultCenter] removeObserver:self];
 }
 
@@ -126,10 +150,33 @@
     return [NSString stringWithFormat:@"%@", page];
 }
 
+- (void)applyPaperBackgroundColor {
+    // StoryDetailObjCViewController.m keeps the root view, WKWebView, scroll view, and pre-paint
+    // under-page backing synced to the active theme paper color so WebKit never flashes white.
+    UIColor *paper = self.duoPagedMode
+        ? [DuoPagedReaderPreferences paperColor]
+        : UIColorFromLightSepiaMediumDarkRGB(NEWSBLUR_WHITE_COLOR, 0xF3E2CB, 0x222222, 0x000000);
+    self.view.backgroundColor = paper;
+    self.webView.opaque = NO;
+    self.webView.backgroundColor = paper;
+    self.webView.scrollView.backgroundColor = paper;
+    if (@available(iOS 15.0, *)) {
+        self.webView.underPageBackgroundColor = paper;
+    }
+}
+
 - (void)viewDidLoad {
     [super viewDidLoad];
+    [self applyPaperBackgroundColor];
     
     self.view.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+
+    // StoryDetailObjCViewController.m: a Header layout chosen on the Style screen (ReaderAppearance.swift) decides
+    // whether the site's bar lies over the story, on the pages that are already loaded too.
+    [[NSNotificationCenter defaultCenter] addObserver:self
+                                             selector:@selector(readerAppearanceDidChange:)
+                                                 name:ReaderAppearance.didChangeNotification
+                                               object:nil];
     
     AVAudioSession *audioSession = [AVAudioSession sharedInstance];
     // Embedded videos need playback in silent mode. Preserve ListenPlayer.swift's mixing settings if it owns playback.
@@ -144,9 +191,10 @@
     configuration.allowsInlineMediaPlayback = ![videoPlayback isEqualToString:@"fullscreen"];
 
     self.webView = [[StoryTextWebView alloc] initWithFrame:self.view.bounds configuration:configuration];
+    self.webView.clipsToBounds = YES;
     self.preparedWebViewFonts = NO;
     self.failedWebViewFontPreparation = NO;
-    self.webView.backgroundColor = UIColorFromLightSepiaMediumDarkRGB(NEWSBLUR_WHITE_COLOR, 0xF3E2CB, 0x222222, 0x000000);
+    [self applyPaperBackgroundColor];
 
     [self.view addSubview:self.webView];
 
@@ -170,6 +218,7 @@
     [self.webView.scrollView addObserver:self forKeyPath:@"contentOffset"
                                  options:NSKeyValueObservingOptionNew | NSKeyValueObservingOptionOld
                                  context:nil];
+    self.observedContentOffsetScrollView = self.webView.scrollView;
     
     [self.appDelegate prepareWebView:self.webView completionHandler:nil];
     
@@ -179,6 +228,7 @@
                                                 initWithTarget:self action:@selector(doubleTap:)];
     doubleTapGesture.numberOfTapsRequired = 2;
     doubleTapGesture.delegate = self;
+    self.storyDoubleTapGesture = doubleTapGesture;
     [self.webView addGestureRecognizer:doubleTapGesture];
     
     UITapGestureRecognizer *tapGesture = [[UITapGestureRecognizer alloc]
@@ -186,8 +236,10 @@
     tapGesture.numberOfTapsRequired = 1;
     tapGesture.delegate = self;
     [tapGesture requireGestureRecognizerToFail:doubleTapGesture];
+    self.storyTapGesture = tapGesture;
     // StoryDetailObjCViewController.m suppresses taps in scrollViewWillBeginDragging: so the article pan can reset independently.
     [self.webView addGestureRecognizer:tapGesture];
+    [self configureDuoPagedTapGesture];
     
     UITapGestureRecognizer *doubleDoubleTapGesture = [[UITapGestureRecognizer alloc]
                                                       initWithTarget:self
@@ -209,8 +261,63 @@
     _orientation = (self.view.window ?: self.webView.window).windowScene.interfaceOrientation;
 }
 
+- (BOOL)isCurrentVisibleStoryPage {
+    if (self.duoPagedMode) {
+        return self.duoPagedOwner != nil && [self.duoPagedOwner isVisiblePageController:self];
+    }
+    return self.appDelegate.storyPagesViewController.currentPage == self;
+}
+
+- (BOOL)isActiveVisibleStoryPage {
+    if (self.duoPagedMode) {
+        return self.duoPagedOwner != nil && self.duoPagedOwner.activeStoryController == self;
+    }
+    return self.appDelegate.storyPagesViewController.currentPage == self;
+}
+
+- (CGFloat)currentScrollFraction {
+    UIScrollView *scrollView = self.webView.scrollView;
+    if (!scrollView || scrollView.contentSize.height <= 0) return 0;
+    return MAX(0.0, MIN(1.0, scrollView.contentOffset.y / scrollView.contentSize.height));
+}
+
+- (void)restoreScrollFraction:(CGFloat)fraction {
+    CGFloat clamped = MAX(0.0, MIN(1.0, fraction));
+    scrollPct = clamped;
+    self.hasLiveScrollFraction = YES;
+    UIScrollView *scrollView = self.webView.scrollView;
+    if (!self.hasStory || self.webView.hidden || scrollView.contentSize.height <= 0) return;
+    CGFloat targetY = floor(clamped * scrollView.contentSize.height);
+    CGFloat maxY = MAX(-scrollView.adjustedContentInset.top, scrollView.contentSize.height - CGRectGetHeight(self.webView.frame));
+    if (targetY > maxY) targetY = maxY;
+    if (clamped <= 0.001) targetY = -scrollView.adjustedContentInset.top;
+    [scrollView setContentOffset:CGPointMake(0, targetY) animated:NO];
+}
+
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)gestureRecognizer shouldReceiveTouch:(UITouch *)touch {
 //    NSLog(@"%@: taps: %@, state: %@", gestureRecognizer.class, @(touch.tapCount), @(gestureRecognizer.state));
+    if (self.isViewLoaded) {
+        // StoryDetailObjCViewController.m yields touches starting on the bottom Home Indicator strip
+        // so story tap and double-tap recognizers never compete with system Home Bar gestures.
+        CGPoint viewLocation = [touch locationInView:self.view];
+        if ([DuoPagedHomeIndicatorDecision isInBottomHomeIndicatorZoneWithPointY:viewLocation.y
+                                                               containerHeight:CGRectGetHeight(self.view.bounds)
+                                                           bottomSafeAreaInset:self.view.safeAreaInsets.bottom]) {
+            return NO;
+        }
+    }
+    if (self.duoPagedMode && [self isKindOfClass:StoryDetailViewController.class]) {
+        StoryDetailViewController *storyVC = (StoryDetailViewController *)self;
+        [self.duoPagedOwner noteInteractionIn:storyVC];
+        // StoryDetailObjCViewController.m yields double-tap inside Duo's 16% page-turn edge zones
+        // so single-taps turn pages immediately without waiting for UIKit's ~350ms double-tap timeout.
+        if (gestureRecognizer == self.storyDoubleTapGesture && self.webView) {
+            CGPoint touchPoint = [touch locationInView:self.webView];
+            if ([self.duoPagedOwner isInEdgeTapZoneAtPoint:touchPoint from:storyVC]) {
+                return NO;
+            }
+        }
+    }
     inDoubleTap = (touch.tapCount == 2);
     if ([gestureRecognizer isKindOfClass:UITapGestureRecognizer.class] &&
         ((UITapGestureRecognizer *)gestureRecognizer).numberOfTapsRequired == 1) {
@@ -230,9 +337,31 @@
     return YES;
 }
 
+- (void)setDuoPagedOwner:(DuoPagedReaderViewController *)duoPagedOwner {
+    _duoPagedOwner = duoPagedOwner;
+    [self configureDuoPagedTapGesture];
+}
+
+- (void)configureDuoPagedTapGesture {
+    if (!self.duoPagedMode || !self.storyTapGesture) return;
+    UIPanGestureRecognizer *duoPan = self.duoPagedOwner.pagePanGestureRecognizer;
+    if (duoPan) {
+        // StoryDetailObjCViewController.m ensures cancelled Duo page swipes never also fire webView single-taps.
+        [self.storyTapGesture requireGestureRecognizerToFail:duoPan];
+    }
+}
+
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)gestureRecognizer shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)otherGestureRecognizer {
 //    NSLog(@"Should conflict? \n\tgesture:%@ \n\t  other:%@",
 //          gestureRecognizer, otherGestureRecognizer);
+    if (self.duoPagedMode && self.duoPagedOwner) {
+        UIPanGestureRecognizer *duoPan = self.duoPagedOwner.pagePanGestureRecognizer;
+        if (duoPan &&
+            ((gestureRecognizer == self.storyTapGesture && otherGestureRecognizer == duoPan) ||
+             (gestureRecognizer == duoPan && otherGestureRecognizer == self.storyTapGesture))) {
+            return NO;
+        }
+    }
     return YES;
 }
 
@@ -248,27 +377,68 @@
 
     if (gestureRecognizer.state == UIGestureRecognizerStateEnded && gestureRecognizer.numberOfTouches == 1 && self.presentedViewController == nil) {
         if (![self canOpenStoryImageForAccessibility:NO]) return;
+        if (self.duoPagedMode && self.duoPagedOwner.shouldSuppressStoryTap) return;
         CGPoint pt = [self pointForGesture:gestureRecognizer];
         if (pt.x == CGPointZero.x && pt.y == CGPointZero.y) return;
         if (inDoubleTap) return;
         NSUInteger generation = self.storyLoadGeneration;
-        // storyDetailView.js opens article images without triggering the reader's chrome gesture.
+        NSUInteger panGeneration = self.duoPagedMode ? self.duoPagedOwner.panGeneration : 0;
         CGPoint offset = self.webView.scrollView.contentOffset;
+
+        if (self.duoPagedMode && [self isKindOfClass:StoryDetailViewController.class]) {
+            // StoryDetailObjCViewController.m collapses image, highlight, and blank-tap detection into a single
+            // JS IPC round-trip in Duo 2-up mode so page-turn edge taps feel instantaneous.
+            StoryDetailViewController *storyVC = (StoryDetailViewController *)self;
+            BOOL checkHighlight = storyVC.canHighlightCurrentStory;
+            NSString *script = [NSString stringWithFormat:@"typeof newsblurClassifyDuoTapAt === 'function' ? newsblurClassifyDuoTapAt(%f, %f, %f, %f, %f, %@) : null",
+                                pt.x, pt.y, offset.x, offset.y, self.webView.bounds.size.width,
+                                checkHighlight ? @"true" : @"false"];
+            [self.webView evaluateJavaScript:script completionHandler:^(id result, NSError *error) {
+                if (generation != self.storyLoadGeneration || !self.isCurrentVisibleStoryPage) return;
+                if (self.duoPagedOwner.panGeneration != panGeneration || self.duoPagedOwner.shouldSuppressStoryTap) return;
+                if (![result isKindOfClass:NSDictionary.class]) {
+                    [self continueTapAtPoint:pt panGeneration:panGeneration];
+                    return;
+                }
+                NSDictionary *classified = (NSDictionary *)result;
+                NSString *type = [classified[@"type"] isKindOfClass:NSString.class] ? classified[@"type"] : @"";
+                if ([type isEqualToString:@"image"]) return;
+                if ([type isEqualToString:@"highlight"]) {
+                    NSDictionary *hit = [classified[@"highlight"] isKindOfClass:NSDictionary.class] ? classified[@"highlight"] : nil;
+                    if (hit) {
+                        [storyVC presentHighlightActionSheetForHit:hit atPoint:pt];
+                        return;
+                    }
+                }
+                if (![type isEqualToString:@"blank"]) return;
+                [storyVC listenHandleTapAt:pt completion:^(BOOL handled) {
+                    if (handled || generation != self.storyLoadGeneration || !self.isCurrentVisibleStoryPage) return;
+                    if (![self canOpenStoryImageForAccessibility:NO]) return;
+                    if (self.duoPagedOwner.panGeneration != panGeneration || self.duoPagedOwner.shouldSuppressStoryTap) return;
+                    [self.duoPagedOwner handleBlankTapAt:pt from:storyVC];
+                }];
+            }];
+            return;
+        }
+
+        // storyDetailView.js opens article images without triggering the reader's chrome gesture.
         [self.webView evaluateJavaScript:[NSString stringWithFormat:@"newsblurOpenImageAt(%f, %f, %f, %f, %f)",
                                          pt.x, pt.y, offset.x, offset.y, self.webView.bounds.size.width] completionHandler:^(id openedImage, NSError *error) {
-            if (generation != self.storyLoadGeneration || self.appDelegate.storyPagesViewController.currentPage != self) return;
+            if (generation != self.storyLoadGeneration || !self.isCurrentVisibleStoryPage) return;
+            if (self.duoPagedMode && (self.duoPagedOwner.panGeneration != panGeneration || self.duoPagedOwner.shouldSuppressStoryTap)) return;
             if ([openedImage isKindOfClass:NSNumber.class] && [openedImage boolValue]) return;
             if (![self isKindOfClass:StoryDetailViewController.class]) {
-                [self continueTapAtPoint:pt];
+                [self continueTapAtPoint:pt panGeneration:panGeneration];
                 return;
             }
             // StoryDetailViewController.swift offers Remove Highlight when tapping a highlighted passage.
             [(StoryDetailViewController *)self handleHighlightTapAt:pt completion:^(BOOL highlightHandled) {
-                if (highlightHandled || generation != self.storyLoadGeneration || self.appDelegate.storyPagesViewController.currentPage != self) return;
+                if (highlightHandled || generation != self.storyLoadGeneration || !self.isCurrentVisibleStoryPage) return;
+                if (self.duoPagedMode && (self.duoPagedOwner.panGeneration != panGeneration || self.duoPagedOwner.shouldSuppressStoryTap)) return;
                 // Listen/ListenStoryBridge.swift jumps playback to a tapped paragraph of the story being read aloud.
                 [(StoryDetailViewController *)self listenHandleTapAt:pt completion:^(BOOL handled) {
-                    if (!handled && generation == self.storyLoadGeneration && self.appDelegate.storyPagesViewController.currentPage == self) {
-                        [self continueTapAtPoint:pt];
+                    if (!handled && generation == self.storyLoadGeneration && self.isCurrentVisibleStoryPage) {
+                        [self continueTapAtPoint:pt panGeneration:panGeneration];
                     }
                 }];
             }];
@@ -276,14 +446,22 @@
     }
 }
 
-- (void)continueTapAtPoint:(CGPoint)pt {
+- (void)continueTapAtPoint:(CGPoint)pt panGeneration:(NSUInteger)panGeneration {
+    if (self.duoPagedMode && (self.duoPagedOwner.panGeneration != panGeneration || self.duoPagedOwner.shouldSuppressStoryTap)) {
+        return;
+    }
     NSUInteger generation = self.storyLoadGeneration;
     CGPoint offset = self.webView.scrollView.contentOffset;
     [self.webView evaluateJavaScript:[NSString stringWithFormat:@"newsblur_is_blank_story_tap_at(%f, %f, %f, %f, %f)",
                                      pt.x, pt.y, offset.x, offset.y, self.webView.bounds.size.width] completionHandler:^(id blank, NSError *error) {
-        if (generation == self.storyLoadGeneration && self.appDelegate.storyPagesViewController.currentPage == self &&
+        if (generation == self.storyLoadGeneration && self.isCurrentVisibleStoryPage &&
             [self canOpenStoryImageForAccessibility:NO] && [blank isKindOfClass:NSNumber.class] && [blank boolValue]) {
-            [self.appDelegate.storyPagesViewController tappedStory];
+            if (self.duoPagedMode && [self isKindOfClass:StoryDetailViewController.class]) {
+                if (self.duoPagedOwner.panGeneration != panGeneration || self.duoPagedOwner.shouldSuppressStoryTap) return;
+                [self.duoPagedOwner handleBlankTapAt:pt from:(StoryDetailViewController *)self];
+            } else {
+                [self.appDelegate.storyPagesViewController tappedStory];
+            }
         }
     }];
 }
@@ -325,7 +503,10 @@
             [self fetchTextView];
         } else if (markUnread) {
             [appDelegate.storiesCollection toggleStoryUnread];
-            [appDelegate.feedDetailViewController reloadWithSizing];
+            NSString *storyHash = appDelegate.activeStory[@"story_hash"];
+            if (![appDelegate.feedDetailViewController refreshVisibleReadStateForStoryHash:storyHash]) {
+                [appDelegate.feedDetailViewController reloadWithSizing];
+            }
         } else if (saveStory) {
             [appDelegate.storiesCollection toggleStorySaved];
             [appDelegate.feedDetailViewController reloadWithSizing];
@@ -356,6 +537,10 @@
 }
 
 - (void)deferredEnableScrolling {
+    if (self.duoPagedMode) {
+        self.webView.scrollView.scrollEnabled = NO;
+        return;
+    }
     StoryPagesViewController *pages = self.appDelegate.storyPagesViewController;
     BOOL horizontalPaging = pages.isHorizontal && pages.isDraggingScrollview;
     // StoryDetailObjCViewController.m keeps asynchronous article loading and double-tap callbacks from interrupting a page swipe.
@@ -365,6 +550,10 @@
 
 - (void)viewDidDisappear:(BOOL)animated {
     [super viewDidDisappear:animated];
+
+    if (self.duoPagedMode && self.duoPagedOwner != nil) {
+        return;
+    }
 
     StoryPagesViewController *pages = appDelegate.storyPagesViewController;
     // StoryDetailObjCViewController.m retains only the captured article while UIKit temporarily removes the compact stack.
@@ -376,8 +565,12 @@
         appDelegate.feedsNavigationController.topViewController == pages;
     BOOL isOwnedExpandedReader = pages.parentViewController == appDelegate.detailViewController &&
         !appDelegate.detailViewController.isCompact;
-    // StoryDetailObjCViewController.m can receive a departing split column's disappearance after its reader has moved.
-    if (isOwnedActiveArticle && (isVisibleCompactReader || isOwnedExpandedReader)) return;
+    BOOL isOwnedInlineReader = !appDelegate.detailViewController.isPhoneOrCompact &&
+        appDelegate.detailViewController.storyTitlesInGridView &&
+        pages.parentViewController != nil;
+    // StoryDetailObjCViewController.m can receive a departing split column's disappearance after its reader has moved,
+    // or a SwiftUI inline List/Magazine/Grid host updating around a tall active story.
+    if (isOwnedActiveArticle && (isVisibleCompactReader || isOwnedExpandedReader || isOwnedInlineReader)) return;
     
     if (!appDelegate.showingSafariViewController &&
         appDelegate.feedsNavigationController.visibleViewController != (UIViewController *)appDelegate.shareViewController &&
@@ -485,6 +678,23 @@
 - (void)viewWillLayoutSubviews {
     UIInterfaceOrientation orientation = (self.view.window ?: self.webView.window).windowScene.interfaceOrientation;
     [super viewWillLayoutSubviews];
+
+    if ([self.appDelegate.storyPagesViewController hasHiddenReaderAncestor]) return;
+
+    CGSize layoutSize = self.view.bounds.size;
+    BOOL sizeChanged = !CGSizeEqualToSize(layoutSize, self.lastLayoutSize);
+    BOOL orientationChanged = orientation != self.lastLayoutOrientation;
+    BOOL missingGradient = self.webView != nil &&
+        (self.feedTitleGradient == nil || self.feedTitleGradient.superview != self.webView);
+    // StoryDetailObjCViewController.m: skip async redraws when bounds and orientation have not changed
+    // so an Auto Layout subview pass cannot re-enter drawFeedGradient in an infinite loop.
+    if (!sizeChanged && !orientationChanged && !missingGradient) {
+        return;
+    }
+
+    self.lastLayoutSize = layoutSize;
+    self.lastLayoutOrientation = orientation;
+
     dispatch_async(dispatch_get_main_queue(), ^{
         if ([self.appDelegate.storyPagesViewController hasHiddenReaderAncestor]) return;
         [self.appDelegate.storyPagesViewController layoutForInterfaceOrientation:orientation];
@@ -548,6 +758,14 @@
     [contentController removeScriptMessageHandlerForName:@"newsblurStoryMedia"];
     [contentController addScriptMessageHandler:[[StoryReadyMessageHandler alloc] initWithPage:self]
                                          name:@"newsblurStoryMedia"];
+    // FeedDetailStoryView.swift observes dynamic inline content height changes through this bridge.
+    [contentController removeScriptMessageHandlerForName:@"newsblurStoryHeight"];
+    [contentController addScriptMessageHandler:[[StoryReadyMessageHandler alloc] initWithPage:self]
+                                         name:@"newsblurStoryHeight"];
+    // DuoPagedReaderViewController.swift observes CSS multi-column page counts through this bridge.
+    [contentController removeScriptMessageHandlerForName:@"newsblurDuoPagination"];
+    [contentController addScriptMessageHandler:[[StoryReadyMessageHandler alloc] initWithPage:self]
+                                         name:@"newsblurDuoPagination"];
     // Use HTTPS baseURL so YouTube embeds get a valid Referer header (fixes Error 153).
     // CSS/JS are inlined directly in the HTML to avoid custom scheme issues.
     static NSURL *baseURL;
@@ -975,38 +1193,57 @@
     sharingHtmlString = [self getSideOptions];
 
     NSString *storyHeader = [self getHeader];
+    NSString *duoRootAttributes = @"";
+    NSString *duoBodyClass = @"";
+    NSString *duoFeedBarBlock = @"";
+    NSString *duoSentinel = @"";
+    if (self.duoPagedMode && self.duoPagedPageSize.width > 0 && self.duoPagedPageSize.height > 0) {
+        CGFloat pageGap = self.duoPagedColumnGap > 0 ? self.duoPagedColumnGap : 48.0;
+        CGFloat offsetX = MAX(0.0, self.duoPagedColumnOffsetX);
+        duoRootAttributes = [NSString stringWithFormat:@" class=\"NB-duo-paged-root\" style=\"--nb-page-width: %.2fpx; --nb-page-height: %.2fpx; --nb-page-gap: %.2fpx; --nb-page-offset-x: -%.2fpx;\"",
+                             self.duoPagedPageSize.width, self.duoPagedPageSize.height, pageGap, offsetX];
+        duoBodyClass = @" NB-duo-paged";
+        duoFeedBarBlock = [self duoPagedFeedBarHTMLForFeed:feed];
+        duoSentinel = @"<span id=\"NB-duo-paged-end-sentinel\"></span>";
+    }
     
     NSString *htmlTop = [NSString stringWithFormat:@
                             "<!DOCTYPE html>\n"
-                            "<html%@>"
+                            "<html%@%@>"
                             "<head>%@</head>" // header string
-                            "<body id=\"story_pane\" class=\"%@ %@\">"
+                            "<body id=\"story_pane\" class=\"%@ %@ %@%@\">"
                             "    <div class=\"%@\" id=\"NB-premium-check\">"
                             "    <div class=\"%@\" id=\"NB-font-style\"%@>"
                             "    <div class=\"%@\" id=\"NB-font-size\">"
                             "    <div class=\"%@\" id=\"NB-line-spacing\">"
+                            "        %@" // duoFeedBarBlock (page 1 only)
                             "        <div id=\"NB-header-container\">%@</div>" // storyHeader
                             "        %@", // shareBar
                             [self interfaceDirectionAttributes],
+                            duoRootAttributes,
                             headerString,
                             contentWidthClass,
                             riverClass,
+                            [ReaderAppearance storyBodyClasses],
+                            duoBodyClass,
                             premiumOnlyClass,
                             fontStyleClass,
                             customStyle,
                             fontSizeClass,
                             lineSpacingClass,
+                            duoFeedBarBlock,
                             storyHeader,
                             shareBarString
                             ];
     
     NSString *htmlBottom = [NSString stringWithFormat:@
-                            "    </div>" // line-spacing
+                            "    %@</div>" // sentinel + line-spacing
                             "    </div>" // font-size
                             "    </div>" // font-style
                             "    </div>" // premium check
                             "</body>"
-                            "</html>"
+                            "</html>",
+                            duoSentinel
                             ];
     
     NSString *htmlContent = [NSString stringWithFormat:@
@@ -1050,28 +1287,98 @@
     self.activeStoryId = [self.activeStory objectForKey:@"story_hash"];
 }
 
+// StoryDetailObjCViewController.m: builds the Page-1-only site color bar for Duo 2-up paged mode.
+- (NSString *)duoPagedFeedBarHTMLForFeed:(NSDictionary *)feed {
+    if (!feed) return @"";
+    NSString *rawFade = [feed[@"favicon_fade"] isKindOfClass:NSString.class] ? feed[@"favicon_fade"] : nil;
+    NSString *rawColor = [feed[@"favicon_color"] isKindOfClass:NSString.class] ? feed[@"favicon_color"] : nil;
+    NSString *rawBorder = [feed[@"favicon_border"] isKindOfClass:NSString.class] ? feed[@"favicon_border"] : nil;
+    NSString *fadeHex = (rawFade.length >= 3) ? [rawFade stringByReplacingOccurrencesOfString:@"#" withString:@""] : @"D8DCE0";
+    NSString *colorHex = (rawColor.length >= 3) ? [rawColor stringByReplacingOccurrencesOfString:@"#" withString:@""] : @"C2C8CE";
+    NSString *borderHex = (rawBorder.length >= 3) ? [rawBorder stringByReplacingOccurrencesOfString:@"#" withString:@""] : colorHex;
+
+    BOOL isRiver = [self storyIsAmongSeveralSites];
+    if (!isRiver) {
+        return [NSString stringWithFormat:@"<div id=\"NB-duo-page-feed-bar-container\">"
+                "<div class=\"NB-duo-page-feed-bar NB-duo-page-feed-bar-accent\" "
+                "style=\"background: linear-gradient(to bottom, #%@, #%@);\"></div></div>",
+                fadeHex, colorHex];
+    }
+
+    NSString *feedTitle = [feed[@"feed_title"] isKindOfClass:NSString.class] ? feed[@"feed_title"] : @"";
+    NSString *escapedTitle = [[[[feedTitle stringByReplacingOccurrencesOfString:@"&" withString:@"&amp;"]
+                                stringByReplacingOccurrencesOfString:@"<" withString:@"&lt;"]
+                               stringByReplacingOccurrencesOfString:@">" withString:@"&gt;"]
+                              stringByReplacingOccurrencesOfString:@"\"" withString:@"&quot;"];
+    id rawFeedId = feed[@"id"] ?: self.activeStory[@"story_feed_id"];
+    NSString *feedIdStr = rawFeedId ? [NSString stringWithFormat:@"%@", rawFeedId] : nil;
+    UIImage *favicon = feedIdStr ? [appDelegate getFavicon:feedIdStr] : nil;
+    NSString *faviconHTML = @"";
+    if (favicon) {
+        NSString *dataURL = [self dataURLForImage:favicon mimeType:@"image/png"];
+        if (dataURL.length > 0) {
+            faviconHTML = [NSString stringWithFormat:@"<img class=\"feed_favicon\" src=\"%@\" alt=\"\">", dataURL];
+        }
+    }
+    BOOL prefersBlack = [feed[@"favicon_text_color"] isKindOfClass:NSString.class] && [feed[@"favicon_text_color"] isEqualToString:@"black"];
+    NSString *inkColor = prefersBlack ? @"#111111" : @"#FFFFFF";
+    return [NSString stringWithFormat:@"<div id=\"NB-duo-page-feed-bar-container\">"
+            "<a class=\"NB-duo-page-feed-bar\" href=\"http://ios.newsblur.com/open-site\" "
+            "style=\"background: linear-gradient(to bottom, #%@, #%@); border: 1px solid #%@; color: %@;\">"
+            "%@<span class=\"NB-duo-page-feed-bar-title\"><bdi>%@</bdi></span>"
+            "</a></div>",
+            fadeHex, colorHex, borderHex, inkColor, faviconHTML, escapedTitle];
+}
+
 - (void)drawFeedGradient {
+    if (self.duoPagedMode) {
+        if (self.feedTitleGradient) {
+            [self.feedTitleGradient removeFromSuperview];
+            self.feedTitleGradient = nil;
+        }
+        return;
+    }
     BOOL shouldHideStatusBar = appDelegate.storyPagesViewController.shouldHideStatusBar;
     CGFloat yOffset = [self feedTitleGradientBaseYOffset];
     NSDictionary *feed = [appDelegate feedMetadataForStory:self.activeStory preferActiveFeeds:NO];
+    CGFloat width = CGRectGetWidth(self.webView.bounds) > 0
+        ? CGRectGetWidth(self.webView.bounds)
+        : CGRectGetWidth(self.view.bounds);
+    BOOL isRiver = [self storyIsAmongSeveralSites];
     
     if (self.feedTitleGradient) {
         [self.feedTitleGradient removeFromSuperview];
         self.feedTitleGradient = nil;
     }
     
-    self.feedTitleGradient = [appDelegate
-                              makeFeedTitleGradient:feed
-                              withRect:CGRectMake(0, yOffset, CGRectGetWidth(self.view.bounds), 25)]; // 1024 hack for self.webView.frame.size.width
+    if ([ReaderAppearance storyHeaderUsesBandBar]) {
+        // StoryDetailObjCViewController.m: Band pins StoryBandFeedBarView (StoryHeaderLayout.swift) over the
+        // story so the flat site-colored bar and date stay sticky while scrolling, matching Standard.
+        id rawFeedId = feed[@"id"] ?: self.activeStory[@"story_feed_id"];
+        NSString *feedIdStr = rawFeedId ? [NSString stringWithFormat:@"%@", rawFeedId] : nil;
+        UIImage *favicon = feedIdStr ? [appDelegate getFavicon:feedIdStr] : nil;
+        NSString *longDate = [Utilities formatLongDateFromTimestamp:[[self.activeStory objectForKey:@"story_timestamp"] integerValue]];
+#if TARGET_OS_MACCATALYST
+        CGFloat horizontalPadding = 30.0;
+#else
+        CGFloat horizontalPadding = (self.isPhoneOrCompact && !UIInterfaceOrientationIsLandscape(_orientation)) ? 12.0 : 30.0;
+#endif
+        self.feedTitleGradient = [[StoryBandFeedBarView alloc] initWithFrame:CGRectMake(0, yOffset, width, isRiver ? 36.0 : 10.0)
+                                                                        feed:feed
+                                                                     favicon:favicon
+                                                                    dateText:longDate
+                                                                   showsDate:[ReaderAppearance storyHeaderShowsDate]
+                                                                       river:isRiver
+                                                           horizontalPadding:horizontalPadding];
+    } else {
+        self.feedTitleGradient = [appDelegate
+                                  makeFeedTitleGradient:feed
+                                  withRect:CGRectMake(0, yOffset, width, 25)]; // 1024 hack for self.webView.frame.size.width
+    }
     self.feedTitleGradient.autoresizingMask = UIViewAutoresizingFlexibleWidth;
     self.feedTitleGradient.tag = FEED_TITLE_GRADIENT_TAG; // Not attached yet. Remove old gradients, first.
 
-    if (appDelegate.storiesCollection.isRiverView ||
-        appDelegate.storiesCollection.isSocialView ||
-        appDelegate.storiesCollection.isSavedView ||
-        appDelegate.storiesCollection.isWidgetView ||
-        appDelegate.storiesCollection.isReadView ||
-        appDelegate.storiesCollection.isTrending) {
+    if (isRiver) {
         self.feedTitleGradient.userInteractionEnabled = YES;
         UITapGestureRecognizer *tap = [[UITapGestureRecognizer alloc]
                                        initWithTarget:self
@@ -1085,17 +1392,15 @@
         }
     }
     
-    if (appDelegate.storiesCollection.isRiverView ||
-        appDelegate.storiesCollection.isSocialView ||
-        appDelegate.storiesCollection.isSavedView ||
-        appDelegate.storiesCollection.isWidgetView ||
-        appDelegate.storiesCollection.isReadView ||
-        appDelegate.storiesCollection.isTrending) {
-        self.webView.scrollView.scrollIndicatorInsets = UIEdgeInsetsMake(24, 0, 0, 0);
-    } else {
-        self.webView.scrollView.scrollIndicatorInsets = UIEdgeInsetsMake(9, 0, 0, 0);
+    BOOL stickyFeedHeader = [ReaderAppearance storyHeaderFeedBarIsSticky];
+    CGFloat scrollIndicatorTop = (![ReaderAppearance storyHeaderDrawsSite] && stickyFeedHeader)
+        ? MAX(0, CGRectGetHeight(self.feedTitleGradient.bounds) - 1)
+        : 0;
+    self.webView.scrollView.scrollIndicatorInsets = UIEdgeInsetsMake(scrollIndicatorTop, 0, 0, 0);
+    if (self.feedTitleGradient) {
+        [self.webView insertSubview:feedTitleGradient aboveSubview:self.webView.scrollView];
     }
-    [self.webView insertSubview:feedTitleGradient aboveSubview:self.webView.scrollView];
+    [self updateFeedTitleGradientForHeaderLayout];
     
     if (appDelegate.storyPagesViewController.view.safeAreaInsets.top > 0.0 && [[UIDevice currentDevice] userInterfaceIdiom] == UIUserInterfaceIdiomPhone && shouldHideStatusBar) {
         feedTitleGradient.alpha = appDelegate.storyPagesViewController.isNavigationBarHidden ? 1 : 0;
@@ -1106,6 +1411,37 @@
     }
 
     [self updateFeedTitleGradientPosition];
+}
+
+// StoryDetailObjCViewController.m: every Header layout except Standard and Band draws the site inside the
+// story's own header (StoryHeaderLayout.swift), so the sticky native bar over the story is hidden for them.
+- (void)updateFeedTitleGradientForHeaderLayout {
+    self.feedTitleGradient.hidden = [ReaderAppearance storyHeaderDrawsSite];
+}
+
+// StoryDetailObjCViewController.m: redraws the sticky feed bar live when Style changes affect Standard, Band, Sticky, or Date.
+- (void)readerAppearanceDidChange:(NSNotification *)notification {
+    if (![NSThread isMainThread]) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [self readerAppearanceDidChange:notification];
+        });
+        return;
+    }
+    NSString *changedKey = [notification.object isKindOfClass:[NSString class]] ? (NSString *)notification.object : nil;
+    if (changedKey != nil &&
+        ![changedKey isEqualToString:ReaderAppearance.scopeChangeKey] &&
+        ![changedKey isEqualToString:@"sd_header"] &&
+        ![changedKey isEqualToString:@"sd_variant"] &&
+        ![changedKey isEqualToString:@"sd_date"] &&
+        ![changedKey isEqualToString:@"sd_sticky"]) {
+        return;
+    }
+    if (self.activeStory && self.webView) {
+        [self drawFeedGradient];
+    } else {
+        [self updateFeedTitleGradientForHeaderLayout];
+        [self updateFeedTitleGradientPosition];
+    }
 }
 
 - (void)openFeedFromGradient:(UITapGestureRecognizer *)recognizer {
@@ -1139,6 +1475,11 @@
 }
 
 - (void)updateFeedTitleGradientContentLayout {
+    // StoryDetailObjCViewController.m: StoryBandFeedBarView (StoryHeaderLayout.swift) owns its own manual frame layout.
+    if ([self.feedTitleGradient isKindOfClass:[StoryBandFeedBarView class]]) {
+        return;
+    }
+
     BOOL fullscreen = appDelegate.detailViewController.isDuoFullscreenReader;
     if (!fullscreen && !self.appliesDuoFullscreenFeedTitleInset) return;
 
@@ -1167,12 +1508,29 @@
     [self updateFeedTitleGradientContentLayout];
 
     StoryPagesObjCViewController *pagesVC = appDelegate.storyPagesViewController;
+    BOOL stickyFeedHeader = [ReaderAppearance storyHeaderFeedBarIsSticky];
     BOOL pinsFeedHeader = pagesVC.usesVerticalReaderToolbar ||
         (appDelegate.detailViewController.isPhone && !self.isPhoneOrCompact);
 
-    // StoryDetailObjCViewController.m keeps the pinned article feed header opaque above scrolling article content.
-    self.feedTitleGradient.backgroundColor = pinsFeedHeader ? UIColorFromRGB(NEWSBLUR_WHITE_COLOR) : nil;
+    // NewsBlurAppDelegate.m draws the gradient with translucent layers. Back a sticky gradient
+    // with the theme color so article text cannot show through. StoryHeaderLayout.swift fills Band.
+    if (![self.feedTitleGradient isKindOfClass:[StoryBandFeedBarView class]]) {
+        self.feedTitleGradient.backgroundColor = stickyFeedHeader ? UIColorFromRGB(NEWSBLUR_WHITE_COLOR) : nil;
+    }
     [self updateReaderScrollIndicatorInsets:pinsFeedHeader];
+
+    if (!stickyFeedHeader) {
+        // StoryDetailObjCViewController.m: when sd_sticky is off, keep the native feed bar locked to the
+        // top of the HTML document (-contentOffset.y) so Standard and Band scroll smoothly offscreen with the story.
+        CGFloat scale = self.webView.window.screen.scale ?: UIScreen.mainScreen.scale;
+        CGFloat targetY = floor((-self.webView.scrollView.contentOffset.y) * scale) / scale;
+        if (self.feedTitleGradient.frame.origin.y != targetY) {
+            CGRect frame = self.feedTitleGradient.frame;
+            frame.origin.y = targetY;
+            self.feedTitleGradient.frame = frame;
+        }
+        return;
+    }
 
     if (pinsFeedHeader) {
         CGFloat scale = self.webView.window.screen.scale ?: UIScreen.mainScreen.scale;
@@ -1196,18 +1554,11 @@
     CGFloat targetY;
 
     if (pagesVC.isCustomToolbarActive) {
-        // Custom toolbar: gradient follows the toolbar's bottom edge
+        // StoryToolbar.swift slides over the article. Keep the sticky bar below its visible edge
+        // even when the top of the document has scrolled offscreen.
         CGFloat toolbarHeight = pagesVC.toolbarScrollHandler.toolbarHeight;
         CGFloat toolbarOffset = pagesVC.toolbarScrollHandler.toolbarOffset;
-        CGFloat toolbarBottom = safeAreaTop + (toolbarHeight - toolbarOffset);
-        targetY = toolbarBottom;
-
-        // If scrolled past the gradient's natural position, let it scroll away
-        CGFloat basePosition = safeAreaTop + toolbarHeight;
-        CGFloat naturalPositionWhenScrolled = basePosition - scrolledAmount;
-        if (naturalPositionWhenScrolled < targetY) {
-            targetY = naturalPositionWhenScrolled;
-        }
+        targetY = safeAreaTop + toolbarHeight - toolbarOffset;
     } else {
         // Legacy alpha-fade path
         UINavigationBar *navBar = pagesVC.navigationController.navigationBar;
@@ -1285,7 +1636,9 @@
     // StoryDetailObjCViewController.m leaves the article's bottom clear when the native toolbar occupies the side rail.
     CGFloat bottomInset = pages.usesVerticalReaderToolbar ? scroll.contentInset.bottom :
         MAX(scroll.contentInset.bottom, protectedBottom);
-    CGFloat headerInset = MAX(0, CGRectGetHeight(self.feedTitleGradient.bounds) - 1);
+    CGFloat headerInset = (!self.feedTitleGradient.hidden && [ReaderAppearance storyHeaderFeedBarIsSticky])
+        ? MAX(0, CGRectGetHeight(self.feedTitleGradient.bounds) - 1)
+        : 0;
     UIEdgeInsets insets = UIEdgeInsetsMake(MAX(0, scroll.contentInset.top) + headerInset,
                                           0, bottomInset, 0);
     UIEdgeInsets horizontalInsets = self.readerIndicatorPreviousHorizontalInsets;
@@ -1307,7 +1660,30 @@
 }
 
 - (void)updateContentInsetForNavigationBarAlpha:(CGFloat)alpha maintainVisualPosition:(BOOL)maintainVisualPosition force:(BOOL)force {
+    if (self.duoPagedMode) {
+        UIScrollView *scrollView = self.webView.scrollView;
+        if (!UIEdgeInsetsEqualToEdgeInsets(scrollView.contentInset, UIEdgeInsetsZero)) {
+            scrollView.contentInset = UIEdgeInsetsZero;
+        }
+        if (!UIEdgeInsetsEqualToEdgeInsets(scrollView.scrollIndicatorInsets, UIEdgeInsetsZero)) {
+            scrollView.scrollIndicatorInsets = UIEdgeInsetsZero;
+        }
+        scrollView.scrollEnabled = NO;
+        return;
+    }
     if ([appDelegate.storyPagesViewController hasHiddenReaderAncestor]) return;
+    // StoryDetailObjCViewController.m keeps inline List/Magazine/Grid stories inset-free inside FeedDetailGridView's ScrollView.
+    if (!self.isPhoneOrCompact && appDelegate.detailViewController.storyTitlesInGridView) {
+        UIScrollView *scrollView = self.webView.scrollView;
+        if (!UIEdgeInsetsEqualToEdgeInsets(scrollView.contentInset, UIEdgeInsetsZero)) {
+            scrollView.contentInset = UIEdgeInsetsZero;
+        }
+        if (!UIEdgeInsetsEqualToEdgeInsets(scrollView.scrollIndicatorInsets, UIEdgeInsetsZero)) {
+            scrollView.scrollIndicatorInsets = UIEdgeInsetsZero;
+        }
+        [self updateFeedTitleGradientPosition];
+        return;
+    }
     // StoryDetailObjCViewController.m clears a compact reader's old inset when unfolding into regular columns.
     if (!self.isPhoneOrCompact && !appDelegate.storyPagesViewController.usesVerticalReaderToolbar && fabs(self.webView.scrollView.contentInset.top) < 0.5) {
         [self updateFeedTitleGradientPosition];
@@ -1378,11 +1754,18 @@
 }
 
 - (void)clearStory {
+    self.hasAppliedDuoPagedColumnOffset = NO;
+    self.lastAppliedDuoPagedColumnOffsetX = 0.0;
+    self.textFetchGeneration += 1;
+    self.isFetchingText = NO;
     self.activeStoryId = nil;
     if (self.activeStory) self.activeStoryId = [self.activeStory objectForKey:@"story_hash"];
     
     [self clearWebView];
     [MBProgressHUD hideHUDForView:self.webView animated:NO];
+    if (self.isActiveVisibleStoryPage) {
+        [self.appDelegate.storyPagesViewController hideNotifier];
+    }
 }
 
 - (void)hideStory {
@@ -1403,11 +1786,21 @@
     self.hasStory = NO;
     self.lastWidthClassKey = nil;
 
-    self.view.backgroundColor = UIColorFromLightSepiaMediumDarkRGB(NEWSBLUR_WHITE_COLOR, 0xF3E2CB, 0x222222, 0x000000);
-    self.webView.backgroundColor = UIColorFromLightSepiaMediumDarkRGB(NEWSBLUR_WHITE_COLOR, 0xF3E2CB, 0x222222, 0x000000);
+    [self applyPaperBackgroundColor];
     self.webView.hidden = YES;
-    self.activityIndicator.color = UIColorFromRGB(NEWSBLUR_BLACK_COLOR);
-    [self.activityIndicator startAnimating];
+    if (self.duoPagedMode) {
+        // StoryDetailObjCViewController.m keeps the loading spinner hidden and WebView alpha at 0
+        // in Duo 2-up mode until pagination and WebKit's first painted frame commit, preventing
+        // any white/unpaginated flash on both primary and preloaded right-hand pages.
+        self.webView.alpha = 0.0;
+        self.activityIndicator.hidden = YES;
+        [self.activityIndicator stopAnimating];
+    } else {
+        self.webView.alpha = 1.0;
+        self.activityIndicator.hidden = NO;
+        self.activityIndicator.color = UIColorFromRGB(NEWSBLUR_BLACK_COLOR);
+        [self.activityIndicator startAnimating];
+    }
 
     if (!self.preparedWebViewFonts && !self.failedWebViewFontPreparation) {
         self.fontWarmupStarted = [ReaderPerformance start];
@@ -1415,7 +1808,7 @@
         self.fontWarmupNavigation = self.storyNavigation;
         self.measuredFontWarmupNavigation = self.fontWarmupStarted > 0 ? self.fontWarmupNavigation : nil;
     } else {
-        [self loadHTMLString:@"<html><body></body></html>"];
+        [self loadHTMLString:@"<!DOCTYPE html><html style=\"background:transparent\"><body style=\"background:transparent\"></body></html>"];
     }
 }
 
@@ -1432,17 +1825,30 @@
         for (NSTextCheckingResult *match in [fontFaces matchesInString:css ?: @"" options:0 range:NSMakeRange(0, css.length)]) {
             [fonts appendString:[css substringWithRange:match.range]];
         }
-        // StoryDetailObjCViewController.m warms the exact local font bytes without requesting an article or its images.
-        html = [NSString stringWithFormat:@"<!DOCTYPE html><html><head><style>%@</style></head><body>"
-                "<span style=\"font-family:ChronicleSSm-Book;font-size:1px\">Aa0</span>"
-                "<span style=\"font-family:GothamNarrow-Book;font-size:1px\">Aa0</span>"
-                "<span style=\"font-family:WhitneySSm-Book;font-size:1px\">Aa0</span>"
+        // StoryDetailObjCViewController.m warms the exact local font bytes across Regular, Medium, and Bold without requesting an article or its images.
+        html = [NSString stringWithFormat:@"<!DOCTYPE html><html style=\"background:transparent\"><head><style>%@</style></head><body style=\"background:transparent\">"
+                "<span style=\"font-family:ChronicleSSm-Book;font-weight:400;font-size:1px\">Aa0</span>"
+                "<span style=\"font-family:ChronicleSSm-Book;font-weight:500;font-size:1px\">Aa0</span>"
+                "<span style=\"font-family:ChronicleSSm-Book;font-weight:700;font-size:1px\">Aa0</span>"
+                "<span style=\"font-family:GothamNarrow-Book;font-weight:400;font-size:1px\">Aa0</span>"
+                "<span style=\"font-family:GothamNarrow-Book;font-weight:500;font-size:1px\">Aa0</span>"
+                "<span style=\"font-family:GothamNarrow-Book;font-weight:700;font-size:1px\">Aa0</span>"
+                "<span style=\"font-family:WhitneySSm-Book;font-weight:400;font-size:1px\">Aa0</span>"
+                "<span style=\"font-family:WhitneySSm-Book;font-weight:500;font-size:1px\">Aa0</span>"
+                "<span style=\"font-family:WhitneySSm-Book;font-weight:700;font-size:1px\">Aa0</span>"
                 "</body></html>", fonts];
     });
     return html;
 }
 
 - (NSInteger)storyContentWidth {
+    if (self.duoPagedMode && self.duoPagedPageSize.width > 0) {
+        if (self.duoPagedPagesPerSpread == 1) {
+            return (NSInteger)floor(self.duoPagedPageSize.width);
+        }
+        CGFloat gap = self.duoPagedColumnGap > 0 ? self.duoPagedColumnGap : 48.0;
+        return (NSInteger)floor(self.duoPagedPageSize.width * 2.0 + gap);
+    }
     CGFloat width = 0.0;
     if (self.webView) {
         width = CGRectGetWidth(self.webView.scrollView.bounds);
@@ -1597,8 +2003,8 @@
                                  objectForKey:@"authors"]
                                 objectForKey:author] intValue];
             NSString *authorIcon = [self scoreIconHtml:authorScore];
-            storyAuthor = [NSString stringWithFormat:@"<span class=\"NB-middot\">&middot;</span><a href=\"http://ios.newsblur.com/classify-author/%@\" "
-                           "class=\"NB-story-author %@\" id=\"NB-story-author\"><div class=\"NB-highlight\"></div>%@%@</a>",
+            storyAuthor = [NSString stringWithFormat:@"<span class=\"NB-feed-story-author-wrapper\"><span class=\"NB-middot\">&middot;</span><a href=\"http://ios.newsblur.com/classify-author/%@\" "
+                           "class=\"NB-story-author %@\" id=\"NB-story-author\"><div class=\"NB-highlight\"></div>%@%@</a></span>",
                            author,
                            authorScore > 0 ? @"NB-story-author-positive" : authorScore < 0 ? @"NB-story-author-negative" : @"",
                            author,
@@ -1797,30 +2203,52 @@
     NSString *storyDate = [Utilities formatLongDateFromTimestamp:[[self.activeStory
                                                                   objectForKey:@"story_timestamp"]
                                                                   integerValue]];
+    // StoryDetailObjCViewController.m: what the Header layouts draw beyond title, date, author and tags
+    // (StoryHeaderLayout.swift): the site inside the header, the other date forms, the reading time and the
+    // lead image. storyDetailView.css hides each piece until a layout shows it, so Standard is unchanged.
+    NSDictionary *headerFeed = [appDelegate feedMetadataForStory:self.activeStory preferActiveFeeds:NO];
+    NSString *headerFavicon = headerFeed ? [self dataURLForImage:[appDelegate getFavicon:feedId] mimeType:@"image/png"] : nil;
+    StoryHeaderLayout *layout = [[StoryHeaderLayout alloc] initWithStory:self.activeStory
+                                                                    feed:headerFeed
+                                                                 favicon:headerFavicon
+                                                                longDate:storyDate
+                                                                   river:[self storyIsAmongSeveralSites]];
     NSString *storyHeader = [NSString stringWithFormat:@
-                             "<div class=\"NB-header\"><div class=\"NB-header-inner\">"
+                             "<div class=\"NB-header%@\"%@>%@<div class=\"NB-header-inner\">"
+                             "%@"
                              "<div class=\"NB-story-title\"%@>"
                              "  %@"
                              "  <a href=\"%@\" class=\"NB-story-permalink\">%@</a>"
                              "</div>"
+                             "<div class=\"NB-feed-story-date-line\">"
+                             "%@"
                              "%@"
                              "%@"
                              "<div class=\"NB-story-date\">%@</div>"
                              "%@"
                              "%@"
                              "%@"
+                             "</div>"
                              "%@"
                              "%@"
                              "%@"
-                             "</div></div>%@",
+                             "%@"
+                             "<div class=\"NB-feed-story-lead NB-feed-story-lead-inside\" aria-hidden=\"true\"></div>"
+                             "</div><div class=\"NB-feed-story-lead NB-feed-story-lead-below\" aria-hidden=\"true\"></div></div>%@",
+                             layout.headerClass,
+                             layout.headerAttributes,
+                             layout.band,
+                             layout.preface,
                              [self contentDirectionAttribute],
                              storyUnread,
                              storyPermalink,
                              storyTitle,
                              storyToggleChanges,
                              storyToggleHiddenText,
-                             storyDate,
+                             layout.siteInline,
+                             layout.dates,
                              storyAuthor,
+                             layout.readTime,
                              storyTags,
                              storyUrlMatch,
                              storyAIClassifiers,
@@ -1828,6 +2256,14 @@
                              storyUserTags,
                              storyTimelessBar];
     return storyHeader;
+}
+
+// StoryDetailObjCViewController.m: whether the story is open in a list that mixes sites, where its header names
+// the site and the site's name opens it.
+- (BOOL)storyIsAmongSeveralSites {
+    StoriesCollection *stories = appDelegate.storiesCollection;
+    return stories.isRiverView || stories.isSocialView || stories.isSavedView || stories.isWidgetView ||
+        stories.isReadView || stories.isTrending;
 }
 
 // StoryDetailObjCViewController.m mirrors the reader's own controls for an Arabic or Hebrew interface
@@ -1851,6 +2287,13 @@
     // StoryDetailObjCViewController.m keeps the displayed article's eligibility while Duo browses another source.
     if (!appDelegate.storyPagesViewController.retainsDuoSourceArticle) {
         self.storyAllowsReadChanges = appDelegate.storiesCollection.canMarkStoriesRead;
+    }
+    BOOL isDuoContext = self.duoPagedMode ||
+        appDelegate.storyPagesViewController.isDuoPagedReaderActive ||
+        appDelegate.detailViewController.canToggleDuoFullscreenReader ||
+        appDelegate.storyPagesViewController.usesVerticalReaderToolbar;
+    if (![StoryActions showsBottomActionsForDuo:isDuoContext defaults:NSUserDefaults.standardUserDefaults]) {
+        return @"";
     }
     BOOL isSaved = [[self.activeStory objectForKey:@"starred"] boolValue];
     BOOL isShared = [[self.activeStory objectForKey:@"shared"] boolValue];
@@ -1881,6 +2324,9 @@
                             "  </div>", unread ? @"" : @"NB-button-active",
                             label(unread ? [NBLocalization text:@"Mark Read"] : [NBLocalization text:@"Mark Unread"])]];
     }
+    // StoryDetailObjCViewController.m: Email and the sharing services a reader turned on come first, then
+    // Train, Save, Share, Ask AI and Listen, the web's order (StoryActions.swift).
+    [buttons addObjectsFromArray:[StoryActions enabledButtonsHTML]];
     if (showTrain) {
         [buttons addObject:[NSString stringWithFormat:@
                             "  <div class='NB-share-button NB-train-button NB-button'>"
@@ -1889,17 +2335,6 @@
                             "      <span class=\"NB-icon\"></span>"
                             "    </div></a>"
                             "  </div>", label([NBLocalization text:@"Train"])]];
-    }
-    if (showShare) {
-        [buttons addObject:[NSString stringWithFormat:@
-                            "  <div class='NB-share-button NB-share-share-button NB-button %@'>"
-                            "    <a href=\"http://ios.newsblur.com/share\"><div>"
-                            "      <span class=\"NB-sideoption-text\">%@</span>"
-                            "      <span class=\"NB-icon\"></span>"
-                            "    </div></a>"
-                            "  </div>",
-                            isShared ? @"NB-button-active" : @"",
-                            isShared ? label([NBLocalization text:@"Shared"]) : label([NBLocalization text:@"Share"])]];
     }
     if (showSave) {
         [buttons addObject:[NSString stringWithFormat:@
@@ -1911,6 +2346,17 @@
                             "  </div>",
                             isSaved ? @"NB-button-active" : @"",
                             isSaved ? label([NBLocalization text:@"Saved"]) : label([NBLocalization text:@"Save"])]];
+    }
+    if (showShare) {
+        [buttons addObject:[NSString stringWithFormat:@
+                            "  <div class='NB-share-button NB-share-share-button NB-button %@'>"
+                            "    <a href=\"http://ios.newsblur.com/share\"><div>"
+                            "      <span class=\"NB-sideoption-text\">%@</span>"
+                            "      <span class=\"NB-icon\"></span>"
+                            "    </div></a>"
+                            "  </div>",
+                            isShared ? @"NB-button-active" : @"",
+                            isShared ? label([NBLocalization text:@"Shared"]) : label([NBLocalization text:@"Share"])]];
     }
     if (showAskAI) {
         [buttons addObject:[NSString stringWithFormat:@
@@ -1929,14 +2375,16 @@
         return @"";
     }
 
-    // storyDetailView.css wraps longer rows after three buttons on a portrait iPhone.
+    // storyDetailView.css wraps longer rows after three buttons on a portrait iPhone, and rows of eight or
+    // more buttons on the wider layouts.
     NSString *sideOptions = [NSString stringWithFormat:@
-                             "<div class='NB-sideoptions%@'>"
+                             "<div class='NB-sideoptions%@%@'>"
                              "<div class='NB-share-header'></div>"
                              "<div class='NB-share-wrapper'><div class='NB-share-inner-wrapper'>"
                              "%@"
                              "</div></div></div>",
                              buttons.count >= 5 ? @" NB-sideoptions-wrap" : @"",
+                             buttons.count >= 8 ? @" NB-sideoptions-many" : @"",
                              [buttons componentsJoinedByString:@""]];
 
     return sideOptions;
@@ -2437,6 +2885,13 @@
 
 - (void)observeValueForKeyPath:(NSString *)keyPath ofObject:(id)object change:(NSDictionary *)change context:(void *)context {
     if ([keyPath isEqual:@"contentOffset"]) {
+        if (self.duoPagedMode) {
+            UIScrollView *scrollView = self.webView.scrollView;
+            if (fabs(scrollView.contentOffset.x) > 0.1 || fabs(scrollView.contentOffset.y) > 0.1) {
+                [scrollView setContentOffset:CGPointZero animated:NO];
+            }
+            return;
+        }
         BOOL isHorizontal = appDelegate.storyPagesViewController.isHorizontal;
         [self updateFeedTitleGradientPosition];
         
@@ -2713,6 +3168,12 @@
 }
 
 - (void)scrollToLastPosition:(BOOL)animated {
+    if (self.duoPagedMode) {
+        hasScrolled = YES;
+        self.awaitingStoryScrollRestoration = NO;
+        [self finishPreparingStoryPresentation];
+        return;
+    }
     if (hasScrolled) return;
     hasScrolled = YES;
     self.awaitingStoryScrollRestoration = YES;
@@ -2974,6 +3435,13 @@
             }
             decisionHandler(WKNavigationActionPolicyCancel);
             return;
+        } else if ([action isEqualToString:@"open-site"]) {
+            // StoryHeaderLayout.swift links the site's name in a header layout, as the bar over the story does.
+            if ([self storyIsAmongSeveralSites]) {
+                [self openFeedFromGradient:nil];
+            }
+            decisionHandler(WKNavigationActionPolicyCancel);
+            return;
         } else if ([action isEqualToString:@"togglechanges"]) {
             StoryHiddenTextState *hiddenText = [self currentHiddenText];
             if (self.activeStory[@"story_changes"] != nil) {
@@ -3023,6 +3491,35 @@
             return;
         } else if ([action isEqualToString:@"share"]) {
             [self openShareDialog];
+            decisionHandler(WKNavigationActionPolicyCancel);
+            return;
+        } else if ([action isEqualToString:@"email"] || [action isEqualToString:@"send-to"]) {
+            // StoryDetailObjCViewController.m: Email and the sharing services (StoryActions.swift). storyDetailView.js
+            // sends the tapped button's frame, so a sheet or popover can point at it.
+            // Sending a story's title and link somewhere is only ever done for one of this page's own buttons:
+            // the navigation must start in the story's main frame, carry the token only those buttons hold, and
+            // name a button the reader has turned on. A link or a frame in the story's content gets nothing.
+            BOOL isService = [action isEqualToString:@"send-to"];
+            NSString *service = (isService && urlComponents.count > 2) ? urlComponents[2] : nil;
+            NSUInteger tokenIndex = isService ? 3 : 2;
+            NSString *token = urlComponents.count > tokenIndex ? urlComponents[tokenIndex] : nil;
+            BOOL fromStoryPage = navigationAction.sourceFrame.isMainFrame && navigationAction.targetFrame.isMainFrame;
+            if (!fromStoryPage || (isService && !service) || ![StoryActions allowsService:service token:token]) {
+                decisionHandler(WKNavigationActionPolicyCancel);
+                return;
+            }
+            NSUInteger first = tokenIndex + 1;
+            CGRect buttonRect = CGRectMake(CGRectGetMidX(self.webView.bounds), CGRectGetMidY(self.webView.bounds), 1, 1);
+            if (urlComponents.count > first + 3) {
+                buttonRect = CGRectMake([urlComponents[first] doubleValue], [urlComponents[first + 1] doubleValue],
+                                        [urlComponents[first + 2] doubleValue], [urlComponents[first + 3] doubleValue]);
+            }
+            if (isService) {
+                [StoryActions sendStory:self.activeStory toService:service webView:self.webView sourceRect:buttonRect];
+            } else {
+                [StoryActions emailStory:self.activeStory from:appDelegate.storyPagesViewController ?: self
+                                 webView:self.webView sourceRect:buttonRect];
+            }
             decisionHandler(WKNavigationActionPolicyCancel);
             return;
         } else if ([action isEqualToString:@"ask-ai"] && [urlComponents count] > 5) {
@@ -3268,7 +3765,13 @@
     if (self.hasStory) {
         // StoryDetailObjCViewController.m may have cached a resize against the outgoing document before this navigation committed.
         self.lastWidthClassKey = nil;
+        if (self.duoPagedMode) {
+            self.webView.scrollView.scrollEnabled = NO;
+            self.webView.scrollView.contentInset = UIEdgeInsetsZero;
+            [self.webView.scrollView setContentOffset:CGPointZero animated:NO];
+        }
         [self changeWebViewWidth];
+        [self notifyInlineHeightDidChange];
     }
 }
 
@@ -3397,12 +3900,73 @@
         }
     }
 
-    if (self == self.appDelegate.storyPagesViewController.currentPage && !self.appDelegate.detailViewController.isPhoneOrCompact && self.appDelegate.detailViewController.storyTitlesInGridView) {
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.4 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-            if (![self isCurrentStoryLoad:generation] || !self.hasStory) return;
-//                [self.appDelegate.feedDetailViewController changedStoryHeight:self.webView.scrollView.contentSize.height];
-            [self.appDelegate.feedDetailViewController reload];
-        });
+    [self notifyInlineHeightDidChange];
+}
+
+- (BOOL)isActiveInlineGridStory {
+    return self == self.appDelegate.storyPagesViewController.currentPage &&
+        !self.appDelegate.detailViewController.isPhoneOrCompact &&
+        self.appDelegate.detailViewController.storyTitlesInGridView;
+}
+
+- (void)notifyInlineHeightDidChange {
+    [self notifyInlineHeightDidChangeWithHeight:nil];
+}
+
+- (void)notifyInlineHeightDidChangeWithHeight:(NSNumber *)height {
+    if (![self isActiveInlineGridStory]) return;
+    NSMutableDictionary *userInfo = [NSMutableDictionary dictionary];
+    if (self.activeStoryId.length > 0) {
+        userInfo[@"story_hash"] = self.activeStoryId;
+    }
+    if (height != nil && isfinite(height.doubleValue) && height.doubleValue > 0) {
+        userInfo[@"height"] = height;
+    }
+    // FeedDetailStoryView.swift listens for this notification to resize inline iPad stories without reloading the feed list.
+    [[NSNotificationCenter defaultCenter] postNotificationName:@"StoryDetailInlineHeightDidChange"
+                                                        object:self
+                                                      userInfo:userInfo.count > 0 ? userInfo : nil];
+}
+
+- (void)receiveStoryHeightMessage:(WKScriptMessage *)message {
+    if (message.webView != self.webView || !message.frameInfo.isMainFrame ||
+        ![message.name isEqualToString:@"newsblurStoryHeight"] || !self.hasStory ||
+        ![self isCurrentStoryLoad:self.storyLoadGeneration]) return;
+    NSNumber *heightNumber = nil;
+    if ([message.body isKindOfClass:NSDictionary.class]) {
+        NSDictionary *payload = (NSDictionary *)message.body;
+        NSString *loadId = [payload[@"loadId"] isKindOfClass:NSString.class] ? payload[@"loadId"] : nil;
+        if (loadId.length > 0) {
+            NSString *expectedLoadId = [NSString stringWithFormat:@"%lu", (unsigned long)self.storyLoadGeneration];
+            if (![loadId isEqualToString:expectedLoadId]) return;
+        }
+        if ([payload[@"height"] isKindOfClass:NSNumber.class]) {
+            heightNumber = payload[@"height"];
+        }
+    } else if ([message.body isKindOfClass:NSNumber.class]) {
+        heightNumber = (NSNumber *)message.body;
+    }
+    if (!heightNumber || !isfinite(heightNumber.doubleValue) || heightNumber.doubleValue <= 0) return;
+    [self notifyInlineHeightDidChangeWithHeight:heightNumber];
+}
+
+- (void)receiveDuoPaginationMessage:(WKScriptMessage *)message {
+    if (!self.duoPagedMode || !self.duoPagedOwner ||
+        message.webView != self.webView || !message.frameInfo.isMainFrame ||
+        ![message.name isEqualToString:@"newsblurDuoPagination"]) return;
+    if (![message.body isKindOfClass:NSDictionary.class]) return;
+    NSDictionary *payload = (NSDictionary *)message.body;
+    NSString *loadId = [payload[@"loadID"] isKindOfClass:NSString.class] ? payload[@"loadID"] : nil;
+    if (loadId.length > 0) {
+        NSString *expectedLoadId = [NSString stringWithFormat:@"%lu", (unsigned long)self.storyLoadGeneration];
+        if (![loadId isEqualToString:expectedLoadId]) return;
+    }
+    NSInteger pageCount = [payload[@"pageCount"] isKindOfClass:NSNumber.class] ? [payload[@"pageCount"] integerValue] : 1;
+    NSInteger wordCount = [payload[@"wordCount"] isKindOfClass:NSNumber.class] ? [payload[@"wordCount"] integerValue] : 0;
+    if ([self isKindOfClass:StoryDetailViewController.class]) {
+        [self.duoPagedOwner receivePaginationMessageFrom:(StoryDetailViewController *)self
+                                               pageCount:MAX(1, pageCount)
+                                               wordCount:MAX(0, wordCount)];
     }
 }
 
@@ -3430,6 +3994,7 @@
     self.lastWidthClassKey = nil;
     [self revealCurrentStory];
     [self changeWebViewWidth];
+    [self notifyInlineHeightDidChange];
     [self scrollToLastPosition:YES];
     [self applyStoryHighlights];
     [self applyClassifierHighlights];
@@ -3437,7 +4002,89 @@
         // Listen/ListenStoryBridge.swift maps the story's paragraphs for follow-along when it's being read aloud.
         [(StoryDetailViewController *)self listenStoryDidLoad];
     }
+    if (self.duoPagedMode && self.duoPagedPageSize.width > 0 && self.duoPagedPageSize.height > 0) {
+        CGFloat gap = self.duoPagedColumnGap > 0 ? self.duoPagedColumnGap : 48.0;
+        CGFloat offsetX = MAX(0.0, self.duoPagedColumnOffsetX);
+        self.hasAppliedDuoPagedColumnOffset = YES;
+        self.lastAppliedDuoPagedColumnOffsetX = offsetX;
+        NSUInteger loadGen = self.storyLoadGeneration;
+        __weak typeof(self) weakSelf = self;
+        NSString *script = [NSString stringWithFormat:@"if (typeof newsblurSetDuoPageOffset === 'function') { newsblurSetDuoPageOffset(%.2f); } if (typeof newsblurApplyDuoPagination === 'function') { newsblurApplyDuoPagination(%.2f, %.2f, %.2f); }",
+                            offsetX, self.duoPagedPageSize.width, self.duoPagedPageSize.height, gap];
+        [self.webView evaluateJavaScript:script completionHandler:^(id _Nullable result, NSError * _Nullable error) {
+            __strong typeof(weakSelf) strongSelf = weakSelf;
+            if (!strongSelf || ![strongSelf isCurrentStoryLoad:loadGen]) return;
+            [strongSelf applyDuoPagedColumnOffsetX:offsetX waitFrames:2 forceWait:YES completion:^{
+                if (![strongSelf isCurrentStoryLoad:loadGen]) return;
+                strongSelf.webView.alpha = 1.0;
+            }];
+        }];
+    } else if (self.duoPagedMode) {
+        self.webView.alpha = 1.0;
+    }
     [self finishPreparingStoryPresentation];
+}
+
+- (void)applyDuoPagedColumnOffsetX:(CGFloat)offsetX {
+    [self applyDuoPagedColumnOffsetX:offsetX waitFrames:2 forceWait:NO completion:nil];
+}
+
+- (void)applyDuoPagedColumnOffsetX:(CGFloat)offsetX completion:(void (^)(void))completion {
+    [self applyDuoPagedColumnOffsetX:offsetX waitFrames:2 forceWait:NO completion:completion];
+}
+
+- (void)applyDuoPagedColumnOffsetX:(CGFloat)offsetX waitFrames:(NSInteger)waitFrames completion:(void (^)(void))completion {
+    [self applyDuoPagedColumnOffsetX:offsetX waitFrames:waitFrames forceWait:NO completion:completion];
+}
+
+- (void)applyDuoPagedColumnOffsetX:(CGFloat)offsetX waitFrames:(NSInteger)waitFrames forceWait:(BOOL)forceWait completion:(void (^)(void))completion {
+    CGFloat clamped = MAX(0.0, offsetX);
+    BOOL alreadyApplied = self.hasAppliedDuoPagedColumnOffset &&
+        fabs(self.lastAppliedDuoPagedColumnOffsetX - clamped) < 0.5 &&
+        self.hasStory &&
+        self.readyStoryLoadGeneration == self.storyLoadGeneration;
+    self.duoPagedColumnOffsetX = clamped;
+    if (!self.webView) {
+        if (completion) completion();
+        return;
+    }
+    if (self.webView.scrollView.contentOffset.x != 0 || self.webView.scrollView.contentOffset.y != 0) {
+        [self.webView.scrollView setContentOffset:CGPointZero animated:NO];
+    }
+    if (alreadyApplied && !forceWait) {
+        // StoryDetailObjCViewController.m skips redundant JS/rAF waits when a preloaded story is already
+        // painted in place at the destination offset for instant edge-tap turns.
+        if (completion) completion();
+        return;
+    }
+    self.hasAppliedDuoPagedColumnOffset = YES;
+    self.lastAppliedDuoPagedColumnOffsetX = clamped;
+    if (completion) {
+        NSInteger frames = MAX(0, MIN(2, waitFrames));
+        NSMutableString *rafChain = [NSMutableString string];
+        for (NSInteger i = 0; i < frames; i++) {
+            [rafChain appendString:@" await new Promise(requestAnimationFrame);"];
+        }
+        // StoryDetailObjCViewController.m waits 1 frame when reparenting/shifting for turns, and 2 frames for cancelled-swipe unmasking.
+        NSString *asyncScript = alreadyApplied
+            ? [NSString stringWithFormat:@"%@ return true;", rafChain]
+            : [NSString stringWithFormat:
+                @"if (typeof newsblurSetDuoPageOffset === 'function') { newsblurSetDuoPageOffset(%.2f); }"
+                @" else { document.documentElement.style.setProperty('--nb-page-offset-x', '-%.2fpx'); }"
+                @"%@ return true;",
+                clamped, clamped, rafChain];
+        [self.webView callAsyncJavaScript:asyncScript
+                                arguments:nil
+                                  inFrame:nil
+                           inContentWorld:WKContentWorld.pageWorld
+                        completionHandler:^(id result, NSError *error) {
+            completion();
+        }];
+    } else if (!alreadyApplied) {
+        NSString *script = [NSString stringWithFormat:@"if (typeof newsblurSetDuoPageOffset === 'function') { newsblurSetDuoPageOffset(%.2f); } else { document.documentElement.style.setProperty('--nb-page-offset-x', '-%.2fpx'); }",
+                            clamped, clamped];
+        [self.webView evaluateJavaScript:script completionHandler:nil];
+    }
 }
 
 - (void)prepareCurrentStoryForPresentation {
@@ -3591,6 +4238,9 @@
         ([[self.activeStory objectForKey:@"id"] isEqualToString:appDelegate.tryFeedStoryId] ||
          [[self.activeStory objectForKey:@"story_hash"] isEqualToString:appDelegate.tryFeedStoryId])) {
         [MBProgressHUD hideHUDForView:appDelegate.storyPagesViewController.view animated:YES];
+        if (appDelegate.storyPagesViewController.view) {
+            [ReaderToastCardView hideInView:appDelegate.storyPagesViewController.view animated:YES];
+        }
         
         if ([appDelegate.tryFeedCategory isEqualToString:@"comment_like"] ||
             [appDelegate.tryFeedCategory isEqualToString:@"comment_reply"]) {
@@ -3628,21 +4278,30 @@
         jsString = @"document.getElementById('NB-font-style').setAttribute('style', '')";
     }
     
-    [self.webView evaluateJavaScript:jsString completionHandler:nil];
+    __weak typeof(self) weakSelf = self;
+    [self.webView evaluateJavaScript:jsString completionHandler:^(id result, NSError *error) {
+        [weakSelf notifyInlineHeightDidChange];
+    }];
 }
 
 - (void)changeFontSize:(NSString *)fontSize {
     NSString *jsString = [[NSString alloc] initWithFormat:@"document.getElementById('NB-font-size').setAttribute('class', 'NB-%@')",
                           fontSize];
     
-    [self.webView evaluateJavaScript:jsString completionHandler:nil];
+    __weak typeof(self) weakSelf = self;
+    [self.webView evaluateJavaScript:jsString completionHandler:^(id result, NSError *error) {
+        [weakSelf notifyInlineHeightDidChange];
+    }];
 }
 
 - (void)changeLineSpacing:(NSString *)lineSpacing {
     NSString *jsString = [[NSString alloc] initWithFormat:@"document.getElementById('NB-line-spacing').setAttribute('class', 'NB-line-spacing-%@')",
                           lineSpacing];
     
-    [self.webView evaluateJavaScript:jsString completionHandler:nil];
+    __weak typeof(self) weakSelf = self;
+    [self.webView evaluateJavaScript:jsString completionHandler:^(id result, NSError *error) {
+        [weakSelf notifyInlineHeightDidChange];
+    }];
 }
 
 // StoryDetailObjCViewController.m applies an account language change to stories that are already open with the
@@ -3665,7 +4324,7 @@
 }
 
 - (void)updateStoryTheme {
-    self.view.backgroundColor = UIColorFromLightSepiaMediumDarkRGB(NEWSBLUR_WHITE_COLOR, 0xF3E2CB, 0x222222, 0x000000);
+    [self applyPaperBackgroundColor];
 
     NSBundle *bundle = [NSBundle mainBundle];
     NSString *themeSuffix = [ThemeManager themeManager].themeCSSSuffix;
@@ -3678,7 +4337,7 @@
                 escapedThemeCSS];
     [self.webView evaluateJavaScript:jsString completionHandler:nil];
 
-    self.webView.backgroundColor = UIColorFromLightSepiaMediumDarkRGB(NEWSBLUR_WHITE_COLOR, 0xF3E2CB, 0x222222, 0x000000);
+    [self applyPaperBackgroundColor];
     [self updateFeedTitleGradientPosition];
     
     if ([ThemeManager themeManager].isDarkTheme) {
@@ -3774,6 +4433,9 @@
     
     [MBProgressHUD hideHUDForView:appDelegate.storyPagesViewController.view animated:NO];
     [MBProgressHUD hideHUDForView:appDelegate.storyPagesViewController.currentPage.view animated:NO];
+    if (appDelegate.storyPagesViewController.view) {
+        [ReaderToastCardView hideInView:appDelegate.storyPagesViewController.view animated:NO];
+    }
     [self refreshComments:@"like"];
 } 
 
@@ -3783,38 +4445,26 @@
     
     [MBProgressHUD hideHUDForView:appDelegate.storyPagesViewController.view animated:NO];
     [MBProgressHUD hideHUDForView:appDelegate.storyPagesViewController.currentPage.view animated:NO];
+    if (appDelegate.storyPagesViewController.view) {
+        [ReaderToastCardView hideInView:appDelegate.storyPagesViewController.view animated:NO];
+    }
 
     [self informError:error statusCode:statusCode];
 }
 
 - (void)openShareDialog {
-    // test to see if the user has commented
-    // search for the comment from friends comments
-    NSArray *friendComments = [self.activeStory objectForKey:@"friend_comments"];
-    
-    NSString *currentUserId = [NSString stringWithFormat:@"%@", [appDelegate.dictSocialProfile objectForKey:@"user_id"]];
-    for (int i = 0; i < friendComments.count; i++) {
-        NSString *userId = [NSString stringWithFormat:@"%@",
-                            [[friendComments objectAtIndex:i] objectForKey:@"user_id"]];
-        if([userId isEqualToString:currentUserId]){
-            appDelegate.activeComment = [friendComments objectAtIndex:i];
-            break;
-        } else {
-            appDelegate.activeComment = nil;
-        }
-    }
-    
-    if (appDelegate.activeComment == nil) {
-        [appDelegate showShareView:@"share"
-                         setUserId:nil
-                       setUsername:nil
-                        setReplyId:nil];
-    } else {
-        [appDelegate showShareView:@"edit-share"
-                         setUserId:nil
-                       setUsername:nil
-                        setReplyId:nil];
-    }
+    NSString *currentUserId = [appDelegate.dictSocialProfile objectForKey:@"user_id"]
+        ? [NSString stringWithFormat:@"%@", [appDelegate.dictSocialProfile objectForKey:@"user_id"]]
+        : nil;
+    appDelegate.activeComment = [StoryShareQuoteHelper currentUserShareCommentInStory:self.activeStory
+                                                                               userId:currentUserId];
+    BOOL isShared = [StoryShareQuoteHelper isStorySharedByCurrentUser:self.activeStory
+                                                               userId:currentUserId];
+    NSString *type = isShared ? @"edit-share" : @"share";
+    [appDelegate showShareView:type
+                     setUserId:nil
+                   setUsername:nil
+                    setReplyId:nil];
 }
 
 - (void)openShareDialog:(int)x yCoordinate:(int)y width:(int)width height:(int)height {
@@ -3838,21 +4488,14 @@
         frame = CGRectMake(x, y, width, height);
     }
 
-    // Find the active comment (same logic as openShareDialog)
-    NSArray *friendComments = [self.activeStory objectForKey:@"friend_comments"];
-    NSString *currentUserId = [NSString stringWithFormat:@"%@", [appDelegate.dictSocialProfile objectForKey:@"user_id"]];
-    for (int i = 0; i < friendComments.count; i++) {
-        NSString *userId = [NSString stringWithFormat:@"%@",
-                            [[friendComments objectAtIndex:i] objectForKey:@"user_id"]];
-        if([userId isEqualToString:currentUserId]){
-            appDelegate.activeComment = [friendComments objectAtIndex:i];
-            break;
-        } else {
-            appDelegate.activeComment = nil;
-        }
-    }
-
-    NSString *type = (appDelegate.activeComment == nil) ? @"share" : @"edit-share";
+    NSString *currentUserId = [appDelegate.dictSocialProfile objectForKey:@"user_id"]
+        ? [NSString stringWithFormat:@"%@", [appDelegate.dictSocialProfile objectForKey:@"user_id"]]
+        : nil;
+    appDelegate.activeComment = [StoryShareQuoteHelper currentUserShareCommentInStory:self.activeStory
+                                                                               userId:currentUserId];
+    BOOL isShared = [StoryShareQuoteHelper isStorySharedByCurrentUser:self.activeStory
+                                                               userId:currentUserId];
+    NSString *type = isShared ? @"edit-share" : @"share";
     [appDelegate showShareView:type
                      setUserId:nil
                    setUsername:nil
@@ -3953,7 +4596,7 @@
 }
 
 - (CGPoint)pointForEvent:(NSNotification*)notification {
-    if (self != appDelegate.storyPagesViewController.currentPage) return CGPointZero;
+    if (!self.isCurrentVisibleStoryPage) return CGPointZero;
     if (!self.view.window) return CGPointZero;
     
     CGPoint pt;
@@ -3962,16 +4605,16 @@
     pt.y = [[coord objectForKey:@"y"] floatValue];
     
     // convert point from window to view coordinate system
-    pt = [webView convertPoint:pt fromView:nil];
+    pt = [self.webView convertPoint:pt fromView:nil];
     
     return pt;
 }
 
 - (CGPoint)pointForGesture:(UIGestureRecognizer *)gestureRecognizer {
-    if (self != appDelegate.storyPagesViewController.currentPage) return CGPointZero;
+    if (!self.isCurrentVisibleStoryPage) return CGPointZero;
     if (!self.view.window) return CGPointZero;
     
-    CGPoint pt = [gestureRecognizer locationInView:appDelegate.storyPagesViewController.currentPage.webView];
+    CGPoint pt = [gestureRecognizer locationInView:self.webView];
     
     return pt;
 }
@@ -3985,7 +4628,7 @@
     [manager GET:url.absoluteString parameters:nil progress:nil success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
         UIImage *image = responseObject;
         
-        if (self != self.appDelegate.storyPagesViewController.currentPage) {
+        if (!self.isCurrentVisibleStoryPage) {
             [self hideHUDAnimated:YES];
             return;
         }
@@ -4005,10 +4648,32 @@
     }];
 }
 
+- (UIView *)readerToastHostView {
+    // StoryDetailObjCViewController.m hosts 6F toasts on StoryPagesObjCViewController.view so Auto Layout never dirties WKWebView.
+    return self.appDelegate.storyPagesViewController.view ?: self.view;
+}
+
+- (CGFloat)readerToastBottomOffset {
+    if (self.appDelegate.storyPagesViewController) {
+        return [self.appDelegate.storyPagesViewController readerToastBottomOffset];
+    }
+    return [super readerToastBottomOffset];
+}
+
+- (UIColor *)readerToastAccentColor {
+    id feedId = self.activeStory[@"story_feed_id"];
+    if (!feedId) return nil;
+    NSDictionary *feed = [appDelegate getFeed:[NSString stringWithFormat:@"%@", feedId]];
+    return [StoryHeaderLayout siteUIColorForFeed:feed];
+}
+
 - (void)hideHUDAnimated:(BOOL)animated {
     [MBProgressHUD hideHUDForView:self.webView animated:animated];
     [MBProgressHUD hideHUDForView:self.appDelegate.storyPagesViewController.view animated:animated];
     [MBProgressHUD hideHUDForView:self.appDelegate.storyPagesViewController.currentPage.view animated:animated];
+    if (self.appDelegate.storyPagesViewController.view) {
+        [ReaderToastCardView hideInView:self.appDelegate.storyPagesViewController.view animated:animated];
+    }
 }
 
 - (BOOL)canPerformAction:(SEL)action withSender:(id)sender {
@@ -4041,12 +4706,19 @@
 
 - (void)finishSubscribeToBlurblog:(NSDictionary *)results {
     [MBProgressHUD hideHUDForView:appDelegate.storyPagesViewController.view animated:NO];
-    self.storyHUD = [MBProgressHUD showHUDAddedTo:self.webView animated:YES];
-    self.storyHUD.customView = [[UIImageView alloc] initWithImage:[UIImage imageNamed:@"37x-Checkmark.png"]];
-    self.storyHUD.mode = MBProgressHUDModeCustomView;
-    self.storyHUD.removeFromSuperViewOnHide = YES;  
-    self.storyHUD.labelText = [NBLocalization text:@"Followed"];
-    [self.storyHUD hide:YES afterDelay:1];
+    // StoryDetailObjCViewController.m presents follow confirmation in the unified 6F Top Band-Strip card.
+    UIView *host = [self readerToastHostView];
+    if (host) {
+        [ReaderToastCardView showInView:host
+                                  title:[NBLocalization text:@"Followed"]
+                               subtitle:nil
+                                  style:ReaderToastStyleSuccess
+                            accentColor:nil
+                          cancelHandler:nil
+                     showsDismissButton:NO
+                       autoDismissAfter:1.4
+                           bottomOffset:[self readerToastBottomOffset]];
+    }
     appDelegate.storyPagesViewController.navigationItem.leftBarButtonItem = nil;
     [appDelegate reloadFeedsView:NO];
 }
@@ -4074,15 +4746,17 @@
                     [self.webView evaluateJavaScript:jsFlashString completionHandler:^(id result, NSError * _Nullable error) {
                         [self flashCheckmarkHud:shareType];
                         [self refreshSideOptions];
+                        [self notifyInlineHeightDidChange];
                     }];
                 } else if ([replyId isEqualToString:@"like"]) {
-                    
+                    [self notifyInlineHeightDidChange];
                 } else {
                     NSString *jsFlashString = [[NSString alloc]
                                                initWithFormat:@"slideToComment('%@', true);", replyId];
                     [self.webView evaluateJavaScript:jsFlashString completionHandler:^(id result, NSError * _Nullable error) {
                         [self flashCheckmarkHud:shareType];
                         [self refreshSideOptions];
+                        [self notifyInlineHeightDidChange];
                     }];
                 }
             });
@@ -4093,37 +4767,62 @@
 - (void)flashCheckmarkHud:(NSString *)messageType {
     [MBProgressHUD hideHUDForView:self.webView animated:NO];
     [MBProgressHUD hideHUDForView:appDelegate.storyPagesViewController.currentPage.view animated:NO];
-    self.storyHUD = [MBProgressHUD showHUDAddedTo:self.webView animated:YES];
-    self.storyHUD.customView = [[UIImageView alloc] initWithImage:[UIImage imageNamed:@"37x-Checkmark.png"]];
-    self.storyHUD.mode = MBProgressHUDModeCustomView;
-    self.storyHUD.removeFromSuperViewOnHide = YES;
-    
+
+    NSString *title = nil;
+    ReaderToastStyle toastStyle = ReaderToastStyleSuccess;
+
     if ([messageType isEqualToString:@"reply"]) {
-        self.storyHUD.labelText = [NBLocalization text:@"Replied"];
+        title = [NBLocalization text:@"Replied"];
+        toastStyle = ReaderToastStyleSuccess;
     } else if ([messageType isEqualToString:@"edit-reply"]) {
-        self.storyHUD.labelText = [NBLocalization text:@"Edited Reply"];
+        title = [NBLocalization text:@"Edited Reply"];
+        toastStyle = ReaderToastStyleSuccess;
     } else if ([messageType isEqualToString:@"edit-share"]) {
-        self.storyHUD.labelText = [NBLocalization text:@"Edited Comment"];
+        title = [NBLocalization text:@"Edited Comment"];
+        toastStyle = ReaderToastStyleSuccess;
     } else if ([messageType isEqualToString:@"share"]) {
-        self.storyHUD.labelText = [NBLocalization text:@"Shared"];
+        title = [NBLocalization text:@"Shared"];
+        toastStyle = ReaderToastStyleSuccess;
+    } else if ([messageType isEqualToString:@"unshare"]) {
+        title = [NBLocalization text:@"Unshared"];
+        toastStyle = ReaderToastStyleInfo;
     } else if ([messageType isEqualToString:@"like-comment"]) {
-        self.storyHUD.labelText = [NBLocalization text:@"Favorited"];
+        title = [NBLocalization text:@"Favorited"];
+        toastStyle = ReaderToastStyleSaved;
     } else if ([messageType isEqualToString:@"unlike-comment"]) {
-        self.storyHUD.labelText = [NBLocalization text:@"Unfavorited"];
+        title = [NBLocalization text:@"Unfavorited"];
+        toastStyle = ReaderToastStyleInfo;
     } else if ([messageType isEqualToString:@"saved"]) {
-        self.storyHUD.labelText = [NBLocalization text:@"Saved"];
+        title = [NBLocalization text:@"Saved"];
+        toastStyle = ReaderToastStyleSaved;
     } else if ([messageType isEqualToString:@"unsaved"]) {
-        self.storyHUD.labelText = [NBLocalization text:@"No longer saved"];
+        title = [NBLocalization text:@"No longer saved"];
+        toastStyle = ReaderToastStyleInfo;
     } else if ([messageType isEqualToString:@"unread"]) {
-        self.storyHUD.labelText = [NBLocalization text:@"Unread"];
+        title = [NBLocalization text:@"Unread"];
+        toastStyle = ReaderToastStyleInfo;
     } else if ([messageType isEqualToString:@"added"]) {
-        self.storyHUD.labelText = [NBLocalization text:@"Added"];
+        title = [NBLocalization text:@"Added"];
+        toastStyle = ReaderToastStyleSuccess;
     } else if ([messageType isEqualToString:@"copied"]) {
-        self.storyHUD.labelText = [NBLocalization text:@"Copied"];
-    } else if ([messageType isEqualToString:@"saved"]) {
-        self.storyHUD.labelText = [NBLocalization text:@"Saved"];
+        title = [NBLocalization text:@"Copied"];
+        toastStyle = ReaderToastStyleSuccess;
+    } else {
+        title = messageType ?: @"";
     }
-    [self.storyHUD hide:YES afterDelay:1];
+
+    // StoryDetailObjCViewController.m presents action confirmations in the 6F Top Band-Strip card (ReaderToastCardView.swift).
+    UIView *host = [self readerToastHostView];
+    if (!host) return;
+    [ReaderToastCardView showInView:host
+                              title:title
+                           subtitle:nil
+                              style:toastStyle
+                        accentColor:[self readerToastAccentColor]
+                      cancelHandler:nil
+                 showsDismissButton:NO
+                   autoDismissAfter:1.35
+                       bottomOffset:[self readerToastBottomOffset]];
 }
 
 #pragma mark -
@@ -4185,12 +4884,24 @@
 }
 
 - (NSString *)textToHtml:(NSString*)htmlString {
+    if (![htmlString isKindOfClass:NSString.class]) return @"";
+    htmlString = [htmlString stringByReplacingOccurrencesOfString:@"\r\n" withString:@"\n"];
+    htmlString = [htmlString stringByReplacingOccurrencesOfString:@"\r" withString:@""];
     htmlString = [htmlString stringByReplacingOccurrencesOfString:@"'"  withString:@"&#039;"];
     htmlString = [htmlString stringByReplacingOccurrencesOfString:@"\n"  withString:@"<br/>"];
     return htmlString;
 }
 
 - (void)changeWebViewWidth {
+    if (self.duoPagedMode) {
+        if (self.duoPagedPageSize.width > 0 && self.duoPagedPageSize.height > 0) {
+            CGFloat gap = self.duoPagedColumnGap > 0 ? self.duoPagedColumnGap : 48.0;
+            NSString *script = [NSString stringWithFormat:@"if (typeof newsblurApplyDuoPagination === 'function') { newsblurApplyDuoPagination(%.2f, %.2f, %.2f); }",
+                                self.duoPagedPageSize.width, self.duoPagedPageSize.height, gap];
+            [self.webView evaluateJavaScript:script completionHandler:nil];
+        }
+        return;
+    }
     if ([appDelegate.storyPagesViewController hasHiddenReaderAncestor]) return;
     // Don't do this in the background, to avoid scrolling to the top unnecessarily
     if ([UIApplication sharedApplication].applicationState == UIApplicationStateBackground) {
@@ -4266,27 +4977,37 @@
     }
     self.lastWidthClassKey = widthClassKey;
 
+    // StoryDetailObjCViewController.m refreshes lead image state whenever body layout classes are rewritten.
     NSString *jsString = [[NSString alloc] initWithFormat:
                           @"var w = %li;"
-                          "if (document.body) { document.body.className = '%@ %@ %@ NB-width-' + w; }"
+                          "if (document.body) { document.body.className = '%@ %@ %@ %@ NB-width-' + w; }"
+                          "if (typeof newsblurMarkLeadImage === 'function') { newsblurMarkLeadImage(); }"
                           "var viewport = document.getElementById('viewport');"
                           "if (viewport) { viewport.setAttribute('content', 'width=%li, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no'); }",
                           (long)contentWidth,
                           baseWidthClass,
                           alternateViewClass,
                           riverClass,
+                          [ReaderAppearance storyBodyClasses],
                           (long)contentWidth];
-    [self.webView evaluateJavaScript:jsString completionHandler:nil];
+    __weak typeof(self) weakSelf = self;
+    [self.webView evaluateJavaScript:jsString completionHandler:^(id result, NSError *error) {
+        [weakSelf notifyInlineHeightDidChange];
+    }];
 }
 
 - (void)refreshHeader {
     NSString *headerString = [[[self getHeader] stringByReplacingOccurrencesOfString:@"\'" withString:@"\\'"]
                               stringByReplacingOccurrencesOfString:@"\n" withString:@" "];
-    NSString *jsString = [NSString stringWithFormat:@"var el = document.getElementById('NB-header-container'); if (el) { el.innerHTML = '%@'; }",
+    // storyDetailView.js newsblurMarkLeadImage ties the new header's lead image to the story's own copy of it.
+    NSString *jsString = [NSString stringWithFormat:@"var el = document.getElementById('NB-header-container'); if (el) { el.innerHTML = '%@'; }"
+                          " if (typeof newsblurMarkLeadImage === 'function') { newsblurMarkLeadImage(); }",
                           headerString];
     
+    __weak typeof(self) weakSelf = self;
     [self.webView evaluateJavaScript:jsString completionHandler:^(id result, NSError *error) {
-        [self refreshClusterStories];
+        [weakSelf refreshClusterStories];
+        [weakSelf notifyInlineHeightDidChange];
     }];
 }
 
@@ -4296,10 +5017,13 @@
     NSString *jsString = [NSString stringWithFormat:@"var el = document.getElementById('NB-cluster-stories-container'); if (el) { el.innerHTML = '%@'; }",
                           clusterStoriesString];
 
+    __weak typeof(self) weakSelf = self;
     [self.webView evaluateJavaScript:jsString completionHandler:^(id result, NSError *error) {
-        [self.webView evaluateJavaScript:@"if (typeof attachFastClick === 'function') { attachFastClick(); } newsblurRefreshStoryMotion();" completionHandler:nil];
-        [self applyStoryHighlights];
-        [self applyClassifierHighlights];
+        [weakSelf.webView evaluateJavaScript:@"if (typeof attachFastClick === 'function') { attachFastClick(); } newsblurRefreshStoryMotion();" completionHandler:^(id innerResult, NSError *innerError) {
+            [weakSelf notifyInlineHeightDidChange];
+        }];
+        [weakSelf applyStoryHighlights];
+        [weakSelf applyClassifierHighlights];
     }];
 }
 
@@ -4309,8 +5033,14 @@
     NSString *jsString = [NSString stringWithFormat:@"var el = document.getElementById('NB-sideoptions-container'); if (el) { el.innerHTML = '%@'; }",
                           sideOptionsString];
     
+    __weak typeof(self) weakSelf = self;
     [self.webView evaluateJavaScript:jsString completionHandler:^(id result, NSError *error) {
-        [self.webView evaluateJavaScript:@"if (typeof attachFastClick === 'function') { attachFastClick(); } newsblurRefreshStoryMotion();" completionHandler:nil];
+        NSString *postScript = weakSelf.duoPagedMode
+            ? @"if (typeof attachFastClick === 'function') { attachFastClick(); } newsblurRefreshStoryMotion(); if (typeof newsblurScheduleDuoPaginationMeasure === 'function') { newsblurScheduleDuoPaginationMeasure(40); }"
+            : @"if (typeof attachFastClick === 'function') { attachFastClick(); } newsblurRefreshStoryMotion();";
+        [weakSelf.webView evaluateJavaScript:postScript completionHandler:^(id innerResult, NSError *innerError) {
+            [weakSelf notifyInlineHeightDidChange];
+        }];
     }];
 }
 
@@ -4351,10 +5081,34 @@
 }
 
 - (void)showStoryView {
+    self.textFetchGeneration += 1;
+    self.isFetchingText = NO;
     self.inTextView = NO;
     [MBProgressHUD hideHUDForView:self.webView animated:YES];
+    if (self.isActiveVisibleStoryPage) {
+        [self.appDelegate.storyPagesViewController hideNotifier];
+    }
     [appDelegate.storyPagesViewController setTextButton:(StoryDetailViewController *)self];
     [self drawStory];
+}
+
+- (void)cancelActiveTextFetch {
+    // StoryDetailObjCViewController.m cancels an in-flight Text View or story-changes fetch and reverts to Story View.
+    self.textFetchGeneration += 1;
+    self.isFetchingText = NO;
+    self.inTextView = NO;
+    id feedId = self.activeStory[@"story_feed_id"];
+    if (feedId) {
+        NSString *feedIdStr = [NSString stringWithFormat:@"%@", feedId];
+        if ([appDelegate isFeedInTextView:feedIdStr]) {
+            [appDelegate toggleFeedTextView:feedIdStr];
+        }
+    }
+    [self.appDelegate.storyPagesViewController hideNotifier];
+    [appDelegate.storyPagesViewController setTextButton:(StoryDetailViewController *)self];
+    if (self.duoPagedMode) {
+        [self.duoPagedOwner toggleTextViewForActiveStory];
+    }
 }
 
 - (void)fetchTextView {
@@ -4364,8 +5118,9 @@
         return;
     }
     self.inTextView = YES;
+    self.isFetchingText = YES;
 //    NSLog(@"Fetching Text: %@", [self.activeStory objectForKey:@"story_title"]);
-    if (self.activeStory == appDelegate.storyPagesViewController.currentPage.activeStory) {
+    if (self.isActiveVisibleStoryPage) {
         [self.appDelegate.storyPagesViewController showFetchingTextNotifier];
     }
     [self fetchTextViewShowingHiddenText:NO checkCache:YES];
@@ -4374,10 +5129,14 @@
 // StoryDetailObjCViewController.m fetches the Text view's article text, with the text the reader's Hide Text
 // patterns removed marked when showHiddenText is on (apps/rss_feeds/views.py original_text).
 - (void)fetchTextViewShowingHiddenText:(BOOL)showHiddenText checkCache:(BOOL)checkCache {
+    NSUInteger generation = ++self.textFetchGeneration;
     NSString *storyId = [self.activeStory objectForKey:@"id"];
     NSString *storyHash = [self.activeStory objectForKey:@"story_hash"];
 
     [appDelegate fetchTextForStory:storyHash inFeed:[self.activeStory objectForKey:@"story_feed_id"] checkCache:checkCache showHiddenText:showHiddenText withCallback:^(NSString *text, BOOL hasHiddenText) {
+        if (generation != self.textFetchGeneration) {
+            return;
+        }
         if (text != nil) {
             if ([storyHash isEqualToString:self.activeStory[@"story_hash"]]) {
                 StoryHiddenTextState *hiddenText = [self currentHiddenText];
@@ -4392,18 +5151,32 @@
 }
 
 - (void)failedFetchText {
-    [self.appDelegate.storyPagesViewController hideNotifier];
+    self.isFetchingText = NO;
     [MBProgressHUD hideHUDForView:self.webView animated:YES];
-    if (self.activeStory == appDelegate.storyPagesViewController.currentPage.activeStory) {
-        [self informError:@"Could not fetch text"];
-    }
     self.inTextView = NO;
     [appDelegate.storyPagesViewController setTextButton:(StoryDetailViewController *)self];
+    if (self.isActiveVisibleStoryPage) {
+        UIView *host = [self readerToastHostView];
+        if (host) {
+            [ReaderToastCardView showInView:host
+                                      title:@"Could not fetch text"
+                                   subtitle:[ReaderToastCardView hostSubtitleForStory:self.activeStory suffix:nil]
+                                      style:ReaderToastStyleError
+                                accentColor:nil
+                              cancelHandler:nil
+                         showsDismissButton:YES
+                           autoDismissAfter:3.2
+                               bottomOffset:[self readerToastBottomOffset]];
+        }
+    }
 }
 
 - (void)finishFetchText:(NSString *)text storyId:(NSString *)storyId {
+    self.isFetchingText = NO;
     if (![storyId isEqualToString:[self.activeStory objectForKey:@"id"]]) {
-        [self.appDelegate.storyPagesViewController hideNotifier];
+        if (self.isActiveVisibleStoryPage) {
+            [self.appDelegate.storyPagesViewController hideNotifier];
+        }
         [MBProgressHUD hideHUDForView:self.webView animated:YES];
         self.inTextView = NO;
         [appDelegate.storyPagesViewController setTextButton:(StoryDetailViewController *)self];
@@ -4417,7 +5190,9 @@
     }
     self.activeStory = newActiveStory;
     
-    [self.appDelegate.storyPagesViewController hideNotifier];
+    if (self.isActiveVisibleStoryPage) {
+        [self.appDelegate.storyPagesViewController hideNotifier];
+    }
     [MBProgressHUD hideHUDForView:self.webView animated:YES];
     
     self.inTextView = YES;
@@ -4429,10 +5204,13 @@
 
 - (void)fetchStoryChanges {
     if (!self.activeStoryId || !self.activeStory) return;
+    NSUInteger generation = ++self.textFetchGeneration;
     self.inTextView = YES;
+    self.isFetchingText = YES;
 //    NSLog(@"Fetching Changes: %@", [self.activeStory objectForKey:@"story_title"]);
-    if (self.activeStory == appDelegate.storyPagesViewController.currentPage.activeStory) {
+    if (self.isActiveVisibleStoryPage) {
         dispatch_async(dispatch_get_main_queue(), ^{
+            if (generation != self.textFetchGeneration) return;
             [self.appDelegate.storyPagesViewController showFetchingTextNotifier];
         });
     }
@@ -4446,30 +5224,46 @@
     [params setObject:[self currentHiddenText].showsHiddenText ? @"true" : @"false" forKey:@"show_hidden_text"];
     NSString *storyId = [self.activeStory objectForKey:@"id"];
     [appDelegate GET:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
+        if (generation != self.textFetchGeneration) return;
         [self finishFetchStoryChanges:responseObject storyId:storyId];
     } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
+        if (generation != self.textFetchGeneration) return;
         [self failedFetchStoryChanges:error];
     }];
 }
 
 - (void)failedFetchStoryChanges:(NSError *)error {
-    [self.appDelegate.storyPagesViewController hideNotifier];
+    self.isFetchingText = NO;
     [MBProgressHUD hideHUDForView:self.webView animated:YES];
-    if (self.activeStory == appDelegate.storyPagesViewController.currentPage.activeStory) {
-        [self informError:@"Could not fetch changes"];
-    }
     self.inTextView = NO;
     [appDelegate.storyPagesViewController setTextButton:(StoryDetailViewController *)self];
+    if (self.isActiveVisibleStoryPage) {
+        UIView *host = [self readerToastHostView];
+        if (host) {
+            [ReaderToastCardView showInView:host
+                                      title:@"Could not fetch changes"
+                                   subtitle:[ReaderToastCardView hostSubtitleForStory:self.activeStory suffix:nil]
+                                      style:ReaderToastStyleError
+                                accentColor:nil
+                              cancelHandler:nil
+                         showsDismissButton:YES
+                           autoDismissAfter:3.2
+                               bottomOffset:[self readerToastBottomOffset]];
+        }
+    }
 }
 
 - (void)finishFetchStoryChanges:(NSDictionary *)results storyId:(NSString *)storyId {
+    self.isFetchingText = NO;
     if ([results[@"failed"] boolValue]) {
         [self failedFetchText];
         return;
     }
     
     if (![storyId isEqualToString:self.activeStory[@"id"]]) {
-        [self.appDelegate.storyPagesViewController hideNotifier];
+        if (self.isActiveVisibleStoryPage) {
+            [self.appDelegate.storyPagesViewController hideNotifier];
+        }
         [MBProgressHUD hideHUDForView:self.webView animated:YES];
         self.inTextView = NO;
         [appDelegate.storyPagesViewController setTextButton:(StoryDetailViewController *)self];
@@ -4484,7 +5278,9 @@
     }
     self.activeStory = newActiveStory;
     
-    [self.appDelegate.storyPagesViewController hideNotifier];
+    if (self.isActiveVisibleStoryPage) {
+        [self.appDelegate.storyPagesViewController hideNotifier];
+    }
     [MBProgressHUD hideHUDForView:self.webView animated:YES];
     
     self.inTextView = YES;
@@ -4578,7 +5374,7 @@
         }
         [self drawStory];
     } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
-        if (self.activeStory == appDelegate.storyPagesViewController.currentPage.activeStory) {
+        if (self.isActiveVisibleStoryPage) {
             [self informError:[NBLocalization text:@"Couldn't reach NewsBlur. Check your connection and try again."]];
         }
     }];

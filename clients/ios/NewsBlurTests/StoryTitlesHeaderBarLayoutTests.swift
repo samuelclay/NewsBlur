@@ -242,7 +242,7 @@ import UIKit
         let items = try XCTUnwrap(menu.value(forKey: "items") as? [[String: Any]])
         let choices = items.compactMap { $0["segmentTitles"] as? [String] }
         XCTAssertTrue(choices.contains(["layout-split.png", "layout-top2.png", "layout-full.png", "layout-list.png", "layout-magazine.png", "layout-grid.png"]), "Expanded Duo should offer every regular reader layout")
-        XCTAssertTrue(choices.contains(["Auto Cols", "1", "2", "3", "4"]), "Expanded Duo should offer all grid column counts")
+        XCTAssertTrue(choices.contains(["Auto", "1", "2", "3", "4"]), "Expanded Duo should offer all grid column counts")
     }
 
     func test_compactPadOptionsKeepAllLayoutsAndGridColumns() throws {
@@ -270,7 +270,7 @@ import UIKit
             let items = try XCTUnwrap(menu.value(forKey: "items") as? [[String: Any]])
             let choices = items.compactMap { $0["segmentTitles"] as? [String] }
             XCTAssertTrue(choices.contains(["layout-split.png", "layout-top2.png", "layout-full.png", "layout-list.png", "layout-magazine.png", "layout-grid.png"]), "An iPad must retain all layout choices when compact=\(compact)")
-            XCTAssertTrue(choices.contains(["Auto Cols", "1", "2", "3", "4"]), "An iPad must retain all grid column counts when compact=\(compact)")
+            XCTAssertTrue(choices.contains(["Auto", "1", "2", "3", "4"]), "An iPad must retain all grid column counts when compact=\(compact)")
         }
     }
 

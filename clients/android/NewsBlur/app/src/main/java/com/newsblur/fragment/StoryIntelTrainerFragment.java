@@ -118,6 +118,7 @@ public class StoryIntelTrainerFragment extends BottomSheetDialogFragment {
                 prefsRepo, dbHelper, classifierApi, storyApi, thumbnailLoader, iconLoader);
         sections.bind(getArguments().getString("hidden_text"));
 
+        binding.sheetCloseButton.setOnClickListener(v -> dismiss());
         binding.cancelButton.setOnClickListener(v -> dismiss());
         binding.saveButton.setOnClickListener(v -> saveAndDismiss());
     }

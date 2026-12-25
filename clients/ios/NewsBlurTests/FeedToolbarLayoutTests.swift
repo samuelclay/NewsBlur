@@ -1542,7 +1542,7 @@ import WebKit
             XCTAssertTrue(navigation.topViewController === feeds)
             XCTAssertFalse(navigation.isToolbarHidden)
             let feedItems = feeds.toolbarItems ?? []
-            for identifier in ["feed-list-add", "feed-list-settings", "feed-list-intelligence-all",
+            for identifier in ["feed-list-add", "feed-list-style", "feed-list-settings", "feed-list-intelligence-all",
                                "feed-list-intelligence-unread", "feed-list-intelligence-focus", "feed-list-intelligence-saved"] {
                 XCTAssertTrue(feedItems.contains { $0.accessibilityIdentifier == identifier },
                               "Back must restore the feed list's native \(identifier) action")
@@ -1733,6 +1733,7 @@ import WebKit
         try await waitForSettledView(feeds)
         let items = feeds.toolbarItems ?? []
         XCTAssertTrue(items.contains { $0.accessibilityIdentifier == "feed-list-add" }, "Add Site must participate in the system bar")
+        XCTAssertTrue(items.contains { $0.accessibilityIdentifier == "feed-list-style" }, "Style must participate in the system bar")
         XCTAssertTrue(items.contains { $0.accessibilityIdentifier == "feed-list-settings" }, "Settings must participate in the system bar")
         XCTAssertTrue(items.contains { $0.accessibilityIdentifier?.hasPrefix("feed-list-intelligence") == true }, "Intelligence filters must participate in the system bar")
         let filters = items.filter { $0.accessibilityIdentifier?.hasPrefix("feed-list-intelligence-") == true }
@@ -1742,10 +1743,16 @@ import WebKit
             XCTAssertNil(filter.customView, "Native items must retain individual system overflow")
             XCTAssertNotNil(filter.image)
         }
-        for identifier in ["feed-list-add", "feed-list-settings"] {
-            XCTAssertFalse(try XCTUnwrap(items.first { $0.accessibilityIdentifier == identifier }).sharesBackground,
-                           "Add Site and Settings each need a separate background")
-        }
+        XCTAssertFalse(try XCTUnwrap(items.first { $0.accessibilityIdentifier == "feed-list-add" }).sharesBackground,
+                       "Add Site needs a separate background")
+        let styleIndex = try XCTUnwrap(items.firstIndex { $0.accessibilityIdentifier == "feed-list-style" })
+        let settingsIndex = try XCTUnwrap(items.firstIndex { $0.accessibilityIdentifier == "feed-list-settings" })
+        XCTAssertEqual(settingsIndex, styleIndex + 1, "Style must sit directly above Settings")
+        XCTAssertTrue(items[styleIndex].sharesBackground && items[settingsIndex].sharesBackground,
+                      "Style and Settings must share a segmented glass group")
+        let lastFilterIndex = try XCTUnwrap(items.lastIndex { $0.accessibilityIdentifier?.hasPrefix("feed-list-intelligence-") == true })
+        XCTAssertGreaterThan(styleIndex, lastFilterIndex + 1,
+                             "A separator must keep the [Style, Settings] group separate from the intelligence filters")
         XCTAssertTrue(feeds.feedViewToolbar.isHidden, "The horizontal footer must give way to the system vertical bar")
         let window = try XCTUnwrap(feeds.view.window)
         let screenshot = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
@@ -1924,7 +1931,7 @@ import WebKit
 
     func test_livePadFeedSettingsDestinationsRemainPresented() async throws {
         let (app, feeds, window) = try await livePadDialogFixture()
-        var titles = ["Preferences", "Mute Sites", "Organize Sites", "Widget Sites", "Notifications",
+        var titles = ["Preferences", "Mute Sites", "Organize Sites", "Notifications",
                       "Interactions", "Find Friends", "Premium", "Logout"]
         if ["samuel", "Dejal"].contains(app.activeUsername ?? "") { titles.append("Login as") }
         for title in titles {
@@ -2489,8 +2496,20 @@ import WebKit
             let expectedWidth: CGFloat
             if #available(iOS 27.0, *) { expectedWidth = 375 } else { expectedWidth = 359 }
             XCTAssertEqual(toolbar.bounds.width, expectedWidth, accuracy: 0.5)
-            XCTAssertEqual(controller.intelligenceControl.widthForSegment(at: 1), 68,
+            XCTAssertEqual(controller.intelligenceControl.widthForSegment(at: 1), 68, accuracy: 0.01,
                            "Changing child margins must not change the toolbar's available width")
+        }
+        // FeedToolbarLayoutTests.swift: a wide bar also preserves the full labeled 68pt Unread segment across back margins.
+        parent.frame = CGRect(x: 0, y: 0, width: 446, height: 667)
+        navigation.view.frame = parent.frame
+        for right: CGFloat in [16, 0, 1, 1.5, 2.5, 16] {
+            parent.layoutMargins = UIEdgeInsets(top: 0, left: 16, bottom: 0, right: right)
+            parent.setNeedsLayout()
+            parent.layoutIfNeeded()
+            controller.viewDidLayoutSubviews()
+            parent.layoutIfNeeded()
+            XCTAssertEqual(controller.intelligenceControl.widthForSegment(at: 1), 68, accuracy: 0.01,
+                           "Changing child margins must keep full labels on wide toolbars")
         }
         withExtendedLifetime(navigation) {}
     }
@@ -2804,6 +2823,158 @@ import WebKit
 #endif
     }
 
+    func test_feedsDividerHandleAlignsWithColumnBorder() throws {
+        let split = SplitViewController(style: .doubleColumn)
+        split.preferredDisplayMode = .oneBesideSecondary
+        split.preferredSplitBehavior = .tile
+        let primary = UIViewController()
+        let secondary = UIViewController()
+        split.setViewController(primary, for: .primary)
+        split.setViewController(secondary, for: .secondary)
+#if !targetEnvironment(macCatalyst)
+        split.traitOverrides.userInterfaceIdiom = .pad
+        split.traitOverrides.horizontalSizeClass = .regular
+#endif
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 1180, height: 820))
+        window.rootViewController = split
+        window.makeKeyAndVisible()
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+
+        split.preferredPrimaryColumnWidth = 320
+        split.view.setNeedsLayout()
+        split.view.layoutIfNeeded()
+
+        let divider = try XCTUnwrap(split.view.subviews.first {
+            $0.accessibilityIdentifier == "feeds-sidebar-resize-handle"
+        } as? DividerView)
+        divider.layoutIfNeeded()
+        XCTAssertFalse(divider.isHidden, "The tiled feeds column divider must be visible")
+
+        let grabHandle = try XCTUnwrap(divider.subviews.first { $0.layer.cornerRadius > 0 })
+        let primaryFrame = primary.view.convert(primary.view.bounds, to: split.view)
+        let handleFrame = grabHandle.convert(grabHandle.bounds, to: split.view)
+        XCTAssertEqual(handleFrame.midX, primaryFrame.maxX, accuracy: 0.5,
+                       "The feeds grab handle must be centered directly over the sidebar border")
+    }
+
+    func test_storyDividerHandlesCenterOverBorderLines() throws {
+        let storyboard = UIStoryboard(name: "MainInterface", bundle: Bundle(for: DetailViewController.self))
+        let detail = storyboard.instantiateViewController(identifier: "DetailViewController") {
+            DividerLayoutDetail(coder: $0)
+        }
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 1000, height: 800))
+        window.rootViewController = detail
+        window.makeKeyAndVisible()
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+
+        detail.view.setNeedsLayout()
+        detail.view.layoutIfNeeded()
+
+        let verticalDivider = try XCTUnwrap(detail.verticalDividerView as? DividerView)
+        verticalDivider.layoutIfNeeded()
+        let verticalLine = try XCTUnwrap(verticalDivider.subviews.first { abs($0.bounds.width - 1) < 0.1 })
+        let verticalHandle = try XCTUnwrap(verticalDivider.subviews.first { $0.layer.cornerRadius > 0 })
+        let leftFrame = detail.leftContainerView.convert(detail.leftContainerView.bounds, to: detail.view)
+        let topFrame = detail.topContainerView.convert(detail.topContainerView.bounds, to: detail.view)
+        let verticalLineFrame = verticalLine.convert(verticalLine.bounds, to: detail.view)
+        let verticalHandleFrame = verticalHandle.convert(verticalHandle.bounds, to: detail.view)
+
+        XCTAssertEqual(verticalLineFrame.midX, (leftFrame.maxX + topFrame.minX) / 2, accuracy: 0.1)
+        XCTAssertEqual(verticalHandleFrame.midX, verticalLineFrame.midX, accuracy: 0.1,
+                       "Story titles vertical grab handle must be centered directly over the vertical border line")
+
+        let horizontalDivider = try XCTUnwrap(detail.horizontalDividerView as? DividerView)
+        horizontalDivider.layoutIfNeeded()
+        let horizontalLine = try XCTUnwrap(horizontalDivider.subviews.first { abs($0.bounds.height - 1) < 0.1 })
+        let horizontalHandle = try XCTUnwrap(horizontalDivider.subviews.first { $0.layer.cornerRadius > 0 })
+        let horizontalLineFrame = horizontalLine.convert(horizontalLine.bounds, to: detail.view)
+        let horizontalHandleFrame = horizontalHandle.convert(horizontalHandle.bounds, to: detail.view)
+
+        XCTAssertEqual(horizontalHandleFrame.midY, horizontalLineFrame.midY, accuracy: 0.1,
+                       "Horizontal divider grab handle must be centered directly over the horizontal border line")
+    }
+
+    func test_dividerHandleBackdropHighlightHitAreaAndDoubleTapReset() throws {
+        let host = UIView(frame: CGRect(x: 0, y: 0, width: 600, height: 600))
+        let divider = DividerView(frame: CGRect(x: 300, y: 0, width: 5, height: 600))
+        host.addSubview(divider)
+        divider.layoutIfNeeded()
+
+        let backdrop = try XCTUnwrap(divider.subviews.first { $0.accessibilityIdentifier == "divider-handle-backdrop" })
+        let handle = try XCTUnwrap(divider.subviews.first { $0.accessibilityIdentifier == "divider-grab-handle" })
+        let backdropIndex = try XCTUnwrap(divider.subviews.firstIndex(of: backdrop))
+        let handleIndex = try XCTUnwrap(divider.subviews.firstIndex(of: handle))
+
+        XCTAssertLessThan(backdropIndex, handleIndex,
+                          "The knocked-out margin backdrop must render directly behind the grab pill")
+        XCTAssertEqual(backdrop.center.x, handle.center.x, accuracy: 0.1)
+        XCTAssertEqual(backdrop.center.y, handle.center.y, accuracy: 0.1)
+        XCTAssertGreaterThan(backdrop.bounds.height, handle.bounds.height,
+                             "The backdrop must clear a margin along the divider line past both ends of the pill")
+        XCTAssertEqual(handle.bounds.width, 5, accuracy: 0.1)
+        XCTAssertEqual(handle.bounds.height, 44, accuracy: 0.1)
+
+        // Handle stays hidden over the clean divider line at rest until tapped or dragged.
+        XCTAssertFalse(divider.isHandleVisible)
+        XCTAssertEqual(handle.alpha, 0, accuracy: 0.01)
+        XCTAssertEqual(backdrop.alpha, 0, accuracy: 0.01)
+
+        // Expanded 44x88 handle center + 16pt mid-line strip accept touches while top/bottom ends stay clear.
+        XCTAssertTrue(divider.point(inside: CGPoint(x: handle.center.x + 18, y: handle.center.y + 36), with: nil))
+        XCTAssertTrue(divider.point(inside: CGPoint(x: handle.center.x + 6, y: 120), with: nil))
+        XCTAssertFalse(divider.point(inside: CGPoint(x: handle.center.x, y: 20), with: nil))
+
+        // Tapping/revealing makes both handle and margin backdrop visible, and highlighting thickens 5pt -> 6pt.
+        UIView.performWithoutAnimation {
+            divider.revealHandleTemporarily()
+        }
+        XCTAssertTrue(divider.isHandleVisible)
+        XCTAssertEqual(handle.alpha, 1, accuracy: 0.01)
+        XCTAssertEqual(backdrop.alpha, 1, accuracy: 0.01)
+
+        let restingCenterX = handle.center.x
+        UIView.performWithoutAnimation {
+            divider.isHighlighted = true
+            divider.layoutIfNeeded()
+        }
+        XCTAssertEqual(handle.bounds.width, 6, accuracy: 0.1)
+        XCTAssertEqual(handle.center.x, restingCenterX, accuracy: 0.1)
+        UIView.performWithoutAnimation {
+            divider.isHighlighted = false
+            divider.layoutIfNeeded()
+        }
+        XCTAssertEqual(handle.bounds.width, 5, accuracy: 0.1)
+
+        // Enabling onDoubleTapReset wires a 2-tap recognizer for resetting split width.
+        var didReset = false
+        divider.onDoubleTapReset = { didReset = true }
+        let doubleTap = try XCTUnwrap(divider.gestureRecognizers?.compactMap { $0 as? UITapGestureRecognizer }
+            .first { $0.numberOfTapsRequired == 2 })
+        XCTAssertTrue(doubleTap.isEnabled)
+        divider.onDoubleTapReset?()
+        XCTAssertTrue(didReset)
+    }
+
+    func test_unusedHorizontalDividerStaysHiddenInLeftLayout() throws {
+        let app = try XCTUnwrap(NewsBlurAppDelegate.shared)
+        let detail = try XCTUnwrap(app.detailViewController)
+        guard !detail.isPhoneOrCompact, detail.storyTitlesOnLeft else {
+            throw XCTSkip("Requires regular-width storyboard layout with story titles on left")
+        }
+        detail.checkLayout()
+        detail.view.setNeedsLayout()
+        detail.view.layoutIfNeeded()
+        let horizontalDivider = try XCTUnwrap(detail.horizontalDividerView as? DividerView)
+        XCTAssertTrue(horizontalDivider.isHidden,
+                      "The unused horizontal divider must be hidden so its centered handle cannot peek above the bottom edge")
+    }
+
     /// FeedToolbarLayoutTests.swift turns the main run loop until UIKit reaches a state, at least once so that work it
     /// queued on main before reaching it also runs. SimulatorTestTiming's bound is only a safety net.
     private func turnRunLoop(until description: String, file: StaticString = #filePath, line: UInt = #line,
@@ -2814,6 +2985,10 @@ import WebKit
         } while !condition() && Date() < deadline
         XCTAssertTrue(condition(), description, file: file, line: line)
     }
+}
+
+@MainActor private final class DividerLayoutDetail: DetailViewController {
+    override func updateLayout(reload: Bool, fetchFeeds: Bool) {}
 }
 
 @MainActor private final class ToolbarRegularWidthDetail: DetailViewController {

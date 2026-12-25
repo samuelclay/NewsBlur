@@ -1,0 +1,295 @@
+/* ===================================================================== */
+/* = media/css/reader/reader_toast.css                                 = */
+/* = Unified 6F Top Band-Strip Card toast (desktop + mobile web)       = */
+/* = Matches iOS ReaderToastCardView.swift & Android ReaderToastCard   = */
+/* ===================================================================== */
+
+.NB-reader-toast {
+    --toast-band: #d9a621;
+    --toast-accent-fg: var(--toast-band);
+    --toast-surface: rgba(255, 255, 255, 0.92);
+    --toast-border: rgba(0, 0, 0, 0.10);
+    --toast-title: #1d1b18;
+    --toast-subtitle: rgba(29, 27, 24, 0.56);
+    --toast-btn-border: rgba(0, 0, 0, 0.12);
+    --toast-btn-text: rgba(29, 27, 24, 0.92);
+    --toast-btn-hover: rgba(0, 0, 0, 0.05);
+    --toast-dismiss-bg: rgba(0, 0, 0, 0.06);
+    --toast-well-bg: color-mix(in srgb, var(--toast-band) 13%, transparent);
+    --toast-shadow: 0 8px 24px rgba(0, 0, 0, 0.14), 0 1px 3px rgba(0, 0, 0, 0.06);
+
+    position: fixed;
+    left: 50%;
+    bottom: 50px;
+    z-index: 10045;
+    width: min(400px, calc(100vw - 26px));
+    transform: translate(-50%, 14px) scale(0.97);
+    opacity: 0;
+    pointer-events: none;
+    transition:
+        opacity 220ms cubic-bezier(0.2, 0.85, 0.25, 1),
+        transform 280ms cubic-bezier(0.2, 0.85, 0.25, 1),
+        bottom 200ms ease;
+    font-family: "Whitney SSm A", "Whitney SSm B", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+}
+
+.NB-reader-toast.NB-visible {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+    pointer-events: auto;
+}
+
+.NB-reader-toast.NB-reader-toast-above-player {
+    bottom: 108px;
+}
+
+.NB-reader-toast-card {
+    position: relative;
+    overflow: hidden;
+    border-radius: 15px;
+    background: var(--toast-surface);
+    border: 1px solid var(--toast-border);
+    box-shadow: var(--toast-shadow);
+    backdrop-filter: blur(18px) saturate(160%);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+}
+
+/* 3.5px top accent band with luminous shimmer sweep while loading */
+.NB-reader-toast-band {
+    position: relative;
+    width: 100%;
+    height: 3.5px;
+    background: var(--toast-band);
+    overflow: hidden;
+}
+
+.NB-reader-toast-shimmer {
+    display: none;
+    position: absolute;
+    top: 0;
+    left: -45%;
+    width: 45%;
+    height: 100%;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.78) 50%, rgba(255, 255, 255, 0) 100%);
+    animation: nb-reader-toast-shimmer 1.35s ease-in-out infinite;
+}
+
+.NB-reader-toast.NB-toast-loading .NB-reader-toast-shimmer {
+    display: block;
+}
+
+@keyframes nb-reader-toast-shimmer {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(330%); }
+}
+
+.NB-reader-toast-body {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 11px;
+}
+
+/* Concentric 32x32 rounded icon well */
+.NB-reader-toast-icon {
+    flex: 0 0 32px;
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    background: var(--toast-well-bg);
+    color: var(--toast-accent-fg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.NB-reader-toast-spinner {
+    display: none;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 2px solid color-mix(in srgb, var(--toast-accent-fg) 24%, transparent);
+    border-top-color: var(--toast-accent-fg);
+    box-sizing: border-box;
+    animation: nb-reader-toast-spin 0.82s linear infinite;
+}
+
+.NB-reader-toast.NB-toast-loading .NB-reader-toast-spinner {
+    display: block;
+}
+
+@keyframes nb-reader-toast-spin {
+    to { transform: rotate(360deg); }
+}
+
+.NB-reader-toast-badge {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+}
+
+.NB-reader-toast-badge svg {
+    width: 16px;
+    height: 16px;
+    display: block;
+}
+
+.NB-reader-toast.NB-toast-loading .NB-reader-toast-badge {
+    display: none;
+}
+
+.NB-reader-toast-copy {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.NB-reader-toast-title {
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.28;
+    color: var(--toast-title);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.NB-reader-toast-subtitle {
+    font-size: 11.5px;
+    font-weight: 400;
+    line-height: 1.25;
+    color: var(--toast-subtitle);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Cancel button (loading only, never Retry) */
+.NB-reader-toast-cancel {
+    flex: 0 0 auto;
+    appearance: none;
+    -webkit-appearance: none;
+    border: 1px solid var(--toast-btn-border);
+    background: transparent;
+    color: var(--toast-btn-text);
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.15;
+    cursor: pointer;
+    transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.NB-reader-toast-cancel:hover {
+    background: var(--toast-btn-hover);
+}
+
+/* Subtle × dismiss button (errors) */
+.NB-reader-toast-dismiss {
+    flex: 0 0 26px;
+    width: 26px;
+    height: 26px;
+    appearance: none;
+    -webkit-appearance: none;
+    border: none;
+    border-radius: 8px;
+    background: var(--toast-dismiss-bg);
+    color: var(--toast-subtitle);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    transition: background-color 120ms ease, color 120ms ease;
+}
+
+.NB-reader-toast-dismiss:hover {
+    background: var(--toast-btn-hover);
+    color: var(--toast-title);
+}
+
+.NB-reader-toast-dismiss svg {
+    width: 11px;
+    height: 11px;
+    display: block;
+}
+
+/* ---- Theme Palettes (Sepia, Gray/Medium, Dark/Black) ---- */
+
+body.NB-sepia .NB-reader-toast {
+    --toast-surface: rgba(252, 244, 230, 0.94);
+    --toast-border: rgba(95, 72, 32, 0.18);
+    --toast-title: #2c2316;
+    --toast-subtitle: rgba(44, 35, 22, 0.58);
+    --toast-btn-border: rgba(74, 55, 24, 0.18);
+    --toast-btn-text: rgba(44, 35, 22, 0.92);
+    --toast-btn-hover: rgba(74, 55, 24, 0.08);
+    --toast-dismiss-bg: rgba(74, 55, 24, 0.08);
+    --toast-shadow: 0 8px 24px rgba(55, 38, 12, 0.16), 0 1px 3px rgba(55, 38, 12, 0.08);
+}
+
+body.NB-dark.NB-gray .NB-reader-toast {
+    --toast-accent-fg: color-mix(in srgb, var(--toast-band) 55%, #ffffff);
+    --toast-surface: rgba(46, 48, 53, 0.92);
+    --toast-border: rgba(255, 255, 255, 0.13);
+    --toast-title: #f3f0eb;
+    --toast-subtitle: rgba(243, 240, 235, 0.58);
+    --toast-btn-border: rgba(255, 255, 255, 0.16);
+    --toast-btn-text: rgba(243, 240, 235, 0.92);
+    --toast-btn-hover: rgba(255, 255, 255, 0.10);
+    --toast-dismiss-bg: rgba(255, 255, 255, 0.10);
+    --toast-well-bg: color-mix(in srgb, var(--toast-band) 30%, transparent);
+    --toast-shadow: 0 10px 28px rgba(0, 0, 0, 0.42), 0 1px 3px rgba(0, 0, 0, 0.25);
+}
+
+body.NB-dark:not(.NB-gray) .NB-reader-toast {
+    --toast-accent-fg: color-mix(in srgb, var(--toast-band) 55%, #ffffff);
+    --toast-surface: rgba(28, 29, 33, 0.94);
+    --toast-border: rgba(255, 255, 255, 0.15);
+    --toast-title: #f5f3ee;
+    --toast-subtitle: rgba(245, 243, 238, 0.56);
+    --toast-btn-border: rgba(255, 255, 255, 0.18);
+    --toast-btn-text: rgba(245, 243, 238, 0.92);
+    --toast-btn-hover: rgba(255, 255, 255, 0.11);
+    --toast-dismiss-bg: rgba(255, 255, 255, 0.10);
+    --toast-well-bg: color-mix(in srgb, var(--toast-band) 30%, transparent);
+    --toast-shadow: 0 12px 32px rgba(0, 0, 0, 0.56), 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+
+/* Mobile web sits cleanly above the home indicator, Safari chrome, and Listen mini player. */
+body.NB-mobile .NB-reader-toast,
+body.NB-mobile .NB-reader-toast.NB-reader-toast-above-player {
+    bottom: calc(16px + var(--nb-mobile-player-space, 0px) + var(--nb-mobile-screen-bottom, env(safe-area-inset-bottom, 0px)));
+}
+
+/* Respect reduced motion preferences and NewsBlur's animation toggle */
+@media (prefers-reduced-motion: reduce) {
+    .NB-reader-toast,
+    .NB-reader-toast-shimmer,
+    .NB-reader-toast-spinner {
+        transition: none;
+        animation: none;
+    }
+    .NB-reader-toast.NB-toast-loading .NB-reader-toast-shimmer {
+        display: none;
+    }
+}
+
+body.NB-no-animations .NB-reader-toast,
+body.NB-reduce-motion .NB-reader-toast {
+    transition: none;
+}
+
+body.NB-no-animations .NB-reader-toast-shimmer,
+body.NB-reduce-motion .NB-reader-toast-shimmer {
+    display: none;
+    animation: none;
+}

@@ -181,10 +181,16 @@ extension FeedDetailViewController {
         addNewestStoriesUserProfiles((firstPage["user_profiles"] as? [Any] ?? []).compactMap { $0 as? [String: Any] })
         let listed = storiesCollection.activeFeedStories as? [[String: Any]] ?? []
         let pageStories = firstPage["stories"] as? [[String: Any]] ?? []
-        storiesCollection.replaceStoriesKeepingReadState(NewStoriesNewestPage.stories(newest: listed, firstPage: pageStories))
+        let merged = NewStoriesNewestPage.stories(newest: listed, firstPage: pageStories)
+        let appended = Array(merged.dropFirst(listed.count))
+        storiesCollection.replaceStoriesKeepingReadState(merged)
         storiesCollection.feedPage = 1
         pageFinished = pageStories.isEmpty
         reloadKeepingOpenStory(openStoryHash)
+        // NewStoriesNewestPage.swift bypasses renderStories:, so cache thumbnails for newly appended stories.
+        if !appended.isEmpty {
+            cacheImages(forStories: appended)
+        }
     }
 
     /// Shows `newest` as the whole list, then the first page of the list without them, and pages on from there.
@@ -198,7 +204,8 @@ extension FeedDetailViewController {
         }
         addNewestStoriesUserProfiles(profiles.compactMap { $0 as? [String: Any] })
         let pageStories = firstPage?["stories"] as? [[String: Any]]
-        storiesCollection.replaceStoriesKeepingReadState(NewStoriesNewestPage.stories(newest: newest, firstPage: pageStories))
+        let merged = NewStoriesNewestPage.stories(newest: newest, firstPage: pageStories)
+        storiesCollection.replaceStoriesKeepingReadState(merged)
         newestStoriesShown = Set(newest.compactMap { $0["story_hash"] as? String })
         forgetFirstPageLoad()
         storiesCollection.feedPage = firstPage == nil ? 0 : 1
@@ -209,6 +216,10 @@ extension FeedDetailViewController {
         storyCache.motionSession.reset()
         scrollNewestStoriesListToTop(animated: false)
         reloadKeepingOpenStory(openStoryHash)
+        // NewStoriesNewestPage.swift bypasses renderStories:, so cache thumbnails for the inserted stories.
+        if !merged.isEmpty {
+            cacheImages(forStories: merged)
+        }
     }
 
     private func scrollNewestStoriesListToTop(animated: Bool) {

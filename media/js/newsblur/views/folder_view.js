@@ -474,7 +474,8 @@ NEWSBLUR.Views.Folder = Backbone.View.extend({
                 'duration': NEWSBLUR.motion.duration(260),
                 'easing': 'easeInOutCubic'
             });
-            NEWSBLUR.motion.cascade($children.children().toArray(), 12);
+            // folder_view.js skips clipping against $children so slideDown's initial zero height does not suppress the cascade.
+            NEWSBLUR.motion.cascade($children.children().toArray(), 12, { opening: $children[0] });
         }
     },
 

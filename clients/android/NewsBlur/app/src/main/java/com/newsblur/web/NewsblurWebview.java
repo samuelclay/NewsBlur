@@ -102,6 +102,14 @@ public class NewsblurWebview extends WebView {
                             fragment.onMediaMessage(this, message.getData());
                         }
                     });
+            // NewsblurWebview.java passes storyHighlights.js highlight taps to ReadingItemFragment.kt.
+            WebViewCompat.addWebMessageListener(this, "NewsBlurHighlights",
+                    java.util.Collections.singleton("https://appassets.androidplatform.net"),
+                    (view, message, origin, mainFrame, reply) -> {
+                        if (mainFrame && fragment != null && message.getData() != null) {
+                            fragment.onHighlightMessage(this, message.getData());
+                        }
+                    });
         }
     }
 

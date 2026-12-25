@@ -35,6 +35,14 @@ import SwiftUI
 
     func prepareForAppearance() { if !hasPresented { presentationReady = false } }
     func didAppear() { hasPresented = true; presentationReady = true }
+    fileprivate func releaseWaitingHolds() -> [UIView] {
+        // ReaderMotion.swift clears any long opacity-0 holds tracked by this session once rows are allowed to present.
+        let tracked = rowViews.allObjects
+        for view in tracked {
+            view.layer.removeAnimation(forKey: "readerWaitingForAppearance")
+        }
+        return tracked
+    }
     func hasSeen(_ key: String) -> Bool { seen.contains(key) }
     func isArriving(_ key: String) -> Bool { arriving.contains(key) }
     func markArriving(_ key: String) {
@@ -84,6 +92,25 @@ import SwiftUI
         let start = batchStart + maximumDelay * (1 - pow(decay, max(visualPosition, 0)))
         starts[key] = start
         return start
+    }
+}
+
+/// StoryReadFade defines the shared unread <-> read fade timing across UIKit and SwiftUI story views.
+/// Matches FeedDetailTableCell.m's accessibility policy: system Reduce Motion disables read fades,
+/// while the in-app movement-only `reduce_motion` preference keeps opacity fades intact.
+@objcMembers final class StoryReadFade: NSObject {
+    static let duration: TimeInterval = 0.28
+
+    static var isEnabled: Bool {
+        !UIAccessibility.isReduceMotionEnabled
+    }
+
+    static var animation: Animation? {
+        animation(reduceMotion: UIAccessibility.isReduceMotionEnabled)
+    }
+
+    static func animation(reduceMotion: Bool) -> Animation? {
+        reduceMotion ? nil : .easeOut(duration: duration)
     }
 }
 
@@ -149,6 +176,8 @@ import SwiftUI
     private final class FeedPresentation: NSObject {
         let views = NSMapTable<UIView, NSString>.weakToStrongObjects()
         var isPresenting = false
+        var lastVisit: Int?
+        var lastScrollTop: CGFloat?
     }
     private static let reduceMotionObserver = NotificationCenter.default.addObserver(
         forName: UIAccessibility.reduceMotionStatusDidChangeNotification, object: nil, queue: .main
@@ -165,7 +194,7 @@ import SwiftUI
 
     static func row(_ view: UIView, key: String, owner: NSObject, scrolling: Bool) {
         let session = session(owner)
-        if scrolling && owner is FeedDetailObjCViewController { session.stopEntrances() }
+        if scrolling && (owner is FeedDetailObjCViewController || owner is FeedsObjCViewController) { session.stopEntrances() }
         guard prepareRow(view, key: key, owner: owner, session: session) else { return }
         if let delay = session.delay(for: key) {
             let start = CACurrentMediaTime() + (scrolling ? min(delay, 0.09) : delay)
@@ -178,7 +207,7 @@ import SwiftUI
 
     static func row(_ view: UIView, key: String, owner: NSObject, scrolling: Bool, position: Int) {
         let session = session(owner)
-        if scrolling && owner is FeedDetailObjCViewController { session.stopEntrances() }
+        if scrolling && (owner is FeedDetailObjCViewController || owner is FeedsObjCViewController) { session.stopEntrances() }
         guard prepareRow(view, key: key, owner: owner, session: session) else { return }
         if session.hasSeen(key), view.layer.animation(forKey: "readerEntrance") != nil { return }
         guard let start = session.start(for: key, position: position, maximumDelay: scrolling ? 0.09 : 0.175)
@@ -225,7 +254,11 @@ import SwiftUI
     }
 
     static func presentRows(_ table: UITableView, owner: NSObject) {
-        session(owner).didAppear()
+        let session = session(owner)
+        session.didAppear()
+        for view in session.releaseWaitingHolds() {
+            waitingViews.remove(view)
+        }
         table.layoutIfNeeded()
         for cell in table.visibleCells {
             guard let path = table.indexPath(for: cell) else { continue }
@@ -272,13 +305,29 @@ import SwiftUI
         }.sorted { left, right in
             left.2.minY == right.2.minY ? left.2.minX < right.2.minX : left.2.minY < right.2.minY
         }
-        let enteringCount = rows.filter { !session.hasSeen($0.1) }.count
-        let maximumDelay = table.isDragging || table.isDecelerating ? 0.09 : 0.175
-        let step = enteringCount > 1 ? min(0.035, maximumDelay / Double(enteringCount - 1)) : 0
+        let scrollTop = table.contentOffset.y + table.adjustedContentInset.top
+        // ReaderMotion.swift tracks scrollTop per session visit so wheel and scrollbar scrolling stop feed entrances too.
+        if presentation.lastVisit != session.visit {
+            presentation.lastVisit = session.visit
+            presentation.lastScrollTop = rows.isEmpty ? nil : scrollTop
+        } else if let previousScrollTop = presentation.lastScrollTop, abs(scrollTop - previousScrollTop) > 0.5 {
+            session.stopEntrances()
+            presentation.lastScrollTop = scrollTop
+        } else if !rows.isEmpty {
+            presentation.lastScrollTop = scrollTop
+        }
+        if table.isDragging || table.isDecelerating {
+            session.stopEntrances()
+        }
+        let enteringCount = session.entrancesStopped ? 0 : rows.filter { !session.hasSeen($0.1) }.count
+        let step = enteringCount > 1 ? min(0.035, 0.175 / Double(enteringCount - 1)) : 0
         let batchStart = CACurrentMediaTime()
         var nextPosition = 0
         for (view, key, _) in rows {
-            guard prepareRow(view, key: key, owner: owner, session: session) else { continue }
+            guard prepareRow(view, key: key, owner: owner, session: session) else {
+                if session.entrancesStopped { session.markSeen(key) }
+                continue
+            }
             if session.hasSeen(key), view.layer.animation(forKey: "readerEntrance") != nil { continue }
             let start: CFTimeInterval?
             if session.hasSeen(key) {

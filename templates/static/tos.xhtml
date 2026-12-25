@@ -1,33 +1,15 @@
-{% extends 'base.html' %}
+{% extends 'static/manual_base.xhtml' %}
+{% load i18n %}
 
-{% load utils_tags %}
+{% block manual_bodyclass %}NB-manual-tos{% endblock %}
 
-{% block bodyclass %}NB-static NB-static-press{% endblock %}
+{% block manual_title %}{% trans "Terms of Service" %}{% endblock %}
 
-{% block title %}Terms of Service{% endblock %}
+{% block manual_lede_wrap %}{% endblock %}
 
-{% block head %}
-    <meta name="description" content="NewsBlur Terms of Service.">
-    <meta property="og:title" content="NewsBlur Terms of Service">
-    <meta property="og:description" content="NewsBlur Terms of Service.">
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
-    <meta property="og:image" content="https://www.newsblur.com/media/img/logo_newsblur_512.png">
-    <meta name="twitter:card" content="summary">
-    <meta name="twitter:site" content="@newsblur">
-    <meta name="twitter:title" content="NewsBlur Terms of Service">
-    <meta name="twitter:description" content="NewsBlur Terms of Service.">
-    <meta name="twitter:image" content="https://www.newsblur.com/media/img/logo_newsblur_512.png">
-{% endblock %}
-
-{% block content %}
-
-  <div class="NB-static-title">
-    Terms of Service
-  </div>
-
-  <div class="NB-module">
-    <div class="NB-module-content">
+{% block manual_body %}
+{% comment %}tos.xhtml: the legal text below is kept word for word. Only the page around it changed.{% endcomment %}
+<div class="NB-manual-prose">
             
 <p>This website is operated by NewsBlur, Inc.. Throughout the site, the terms “we”, “us” and “our” refer to NewsBlur, Inc.. NewsBlur, Inc. offers this website, including all information, tools and services available from this site to you, the user, conditioned upon your acceptance of all terms, conditions, policies and notices stated here.</p>
 
@@ -215,10 +197,5 @@ on this page. Summary of changes so far:</p>
     <li>December 4, 2017: First published.</li>
 </ul>
 
-  </div>
-
-{% endblock content %}
-
-{% block footer %}
-    {% render_footer "" %}
-{% endblock footer %}
+</div>
+{% endblock manual_body %}

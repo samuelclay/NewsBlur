@@ -1,259 +1,204 @@
-{% extends 'base.html' %}
+{% extends 'static/manual_base.xhtml' %}
 {% load i18n %}
-{% load utils_tags %}
-{% block bodyclass %}NB-static NB-static-compare NB-static-compare-feedbin{% endblock %}
-{% block title %}{% trans "NewsBlur vs Feedbin (2026): Pricing, Listen, AI & Features Compared" %}{% endblock %}
-{% block nav_title %}{% trans "NewsBlur vs Feedbin" %}{% endblock %}
-{% block head %}
-    <meta name="description" content="Side-by-side comparison of NewsBlur vs Feedbin (2026): free tier vs $50/yr, $36/yr Premium, $99/yr Archive, $29/mo Pro, intelligence training, Listen &amp; podcasts, Ask AI, Web Feeds, MCP/CLI, and native iOS, Mac &amp; Android apps.">
-    <meta property="og:title" content="NewsBlur vs Feedbin (2026): Pricing, Listen, AI &amp; Features Compared">
-    <meta property="og:description" content="Compare NewsBlur and Feedbin: intelligence training, Listen TTS &amp; podcasts, AI features, pricing, open source, and native apps.">
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
-    <meta property="og:image" content="https://www.newsblur.com/media/img/logo_newsblur_512.png">
-    <meta name="twitter:card" content="summary">
-    <meta name="twitter:site" content="@newsblur">
-    <meta name="twitter:title" content="NewsBlur vs Feedbin (2026): Pricing, Listen, AI &amp; Features Compared">
-    <meta name="twitter:description" content="Compare NewsBlur and Feedbin: free tier, $36/yr vs $50/yr pricing, intelligence training, podcasts &amp; Listen, AI features, and native apps.">
-    <meta name="twitter:image" content="https://www.newsblur.com/media/img/logo_newsblur_512.png">
-    <script type="application/ld+json">
-    {
-        "@context": "https://schema.org",
-        "@type": "FAQPage",
-        "mainEntity": [
-            {
-                "@type": "Question",
-                "name": "How do NewsBlur and Feedbin compare on price?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "NewsBlur offers a free plan (64 sites) plus a 30-day Premium trial, and paid plans start at $36/year (Premium, 1,024 sites), $99/year (Premium Archive, 4,096 sites), and $29/month (Premium Pro, 10,000 sites). Feedbin has no free tier and charges $50/year for a single plan."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "Does NewsBlur support podcast playback like Feedbin?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Yes. NewsBlur includes built-in podcast playback on every plan plus Listen text-to-speech (read any article aloud across Web, Mobile Web, iOS, iPad, macOS, and Android with voice rotation and listen over music)."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "Does NewsBlur have official native apps while Feedbin relies on third-party apps?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Yes. NewsBlur builds official native apps for iOS, iPad, macOS, and Android plus Mobile Web, while also syncing with Reeder, NetNewsWire, Unread, and ReadKit. Feedbin relies on third-party clients for native mobile and desktop apps."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "How do I move my feeds from Feedbin to NewsBlur?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Export your OPML file from Feedbin's Import & Export settings, then upload it in NewsBlur under Manage -> Import or upload sites (or Add Site (+) -> Import feeds). Every subscription and folder transfers in seconds."
-                }
-            }
-        ]
-    }
-    </script>
+{% comment %}compare_feedbin.xhtml: NewsBlur vs Feedbin. Its search title, description and questions are in apps/static/manual_copy.py. The vs table is styled in media/css/pages/manual.css.{% endcomment %}
+{% block manual_bodyclass %}NB-manual-compare-feedbin{% endblock %}
+
+{% block manual_eyebrow %}
+<div class="NB-manual-eyebrow"><span>{% trans "Compare" %}</span><span>Feedbin</span></div>
 {% endblock %}
 
-{% block content %}
+{% block manual_title %}{% trans "NewsBlur vs Feedbin: two independent RSS readers compared" %}{% endblock %}
 
-<div class="NB-static-compare-container">
+{% block manual_lede %}{% blocktrans trimmed %}
+Both are independent and open source under the MIT license. NewsBlur adds training, Listen, its own apps and a free plan, and Premium costs $36 a year where Feedbin's one plan costs $70.
+{% endblocktrans %}{% endblock %}
 
-    <div class="NB-static-compare-hero">
-        <h1 class="NB-static-compare-title">{% trans "NewsBlur vs Feedbin" %}</h1>
-        <p class="NB-static-compare-subtitle">{% trans "Two independent, open-source, privacy-focused RSS readers. Here is how they compare on features, filtering, audio, AI, native apps, and pricing." %}</p>
+{% block manual_points %}
+{% url "feature-intelligence-training" as training_url %}
+{% url "feature-native-apps" as apps_url %}
+{% url "feature-listen" as listen_url %}
+{% url "pricing" as pricing_url %}
+<ul class="NB-manual-points">
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/nouns/train.svg)" aria-hidden="true"></span></span>
+        <b><a href="{{ training_url }}">{% trans "Training" %}</a></b>
+        <span>{% trans "Like, Dislike or Hide authors, tags and titles. Feedbin has no training system." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/devices-fill.svg)" aria-hidden="true"></span></span>
+        <b><a href="{{ apps_url }}">{% trans "Its own apps" %}</a></b>
+        <span>{% trans "NewsBlur builds apps for iPhone, iPad, Mac and Android. Feedbin has its own app for iPhone and iPad." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/nouns/listen.svg)" aria-hidden="true"></span></span>
+        <b><a href="{{ listen_url }}">{% trans "Listen and podcasts" %}</a></b>
+        <span>{% trans "Both play podcasts. NewsBlur also reads your stories aloud in natural voices." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/piggy-bank-fill.svg)" aria-hidden="true"></span></span>
+        <b><a href="{{ pricing_url }}">{% trans "A free plan" %}</a></b>
+        <span>{% trans "64 sites free, and Premium at $36 a year. Feedbin has one plan at $70 a year." %}</span>
+    </li>
+</ul>
+{% endblock %}
+
+{% block manual_body %}
+{% url "feature-intelligence-training" as training_url %}
+{% url "feature-ask-ai" as ask_ai_url %}
+{% url "feature-daily-briefing" as briefing_url %}
+{% url "feature-listen" as listen_url %}
+{% url "feature-story-clustering" as clustering_url %}
+{% url "feature-discover" as discover_url %}
+{% url "feature-mcp" as mcp_url %}
+{% url "feature-search" as search_url %}
+{% url "feature-archive" as archive_url %}
+{% url "feature-web-feeds" as web_feeds_url %}
+{% url "feature-reddit-and-x" as reddit_url %}
+{% url "feature-newsletters" as newsletters_url %}
+{% url "feature-native-apps" as apps_url %}
+{% url "feature-import" as import_url %}
+{% url "integrations" as integrations_url %}
+{% url "pricing" as pricing_url %}
+{% url "alt-self-hosted" as self_hosted_url %}
+{% url "alt-open-source" as open_source_url %}
+{% url "features" as features_url %}
+<section class="NB-manual-section" id="vs">
+    <h2>{% trans "NewsBlur vs Feedbin" %}</h2>
+    <p>{% blocktrans trimmed %}
+    Feedbin focuses on a clean, minimal reading experience. NewsBlur adds training, Listen, AI and its own apps. Where a NewsBlur feature needs a paid plan, the plan is named.
+    {% endblocktrans %}</p>
+    <div class="NB-manual-card">
+        <table class="NB-manual-table NB-manual-vs">
+            <thead><tr><th scope="col">{% trans "Feature" %}</th><th scope="col">NewsBlur</th><th scope="col">Feedbin</th></tr></thead>
+            <tbody>
+                <tr><th scope="row"><a href="{{ training_url }}">{% trans "Training" %}</a></th><td>{% trans "Like, Dislike and Hide on authors, tags, titles and sites, with regex on Premium Pro" %}</td><td>{% trans "No training system" %}</td></tr>
+                <tr><th scope="row">{% trans "Natural language classifiers" %}</th><td>{% trans "Text and image classifiers, Premium and up" %}</td><td>{% trans "No" %}</td></tr>
+                <tr><th scope="row"><a href="{{ ask_ai_url }}">{% trans "Ask AI about a story" %}</a></th><td>{% trans "Claude, GPT, Gemini or Grok, 100 a day on Archive and Pro" %}</td><td>{% trans "No" %}</td></tr>
+                <tr><th scope="row"><a href="{{ briefing_url }}">{% trans "Daily briefing" %}</a></th><td>{% trans "Your top stories and keywords on a schedule, by email too, Archive and Pro" %}</td><td>{% trans "No" %}</td></tr>
+                <tr><th scope="row">{% trans "Podcasts" %}</th><td>{% trans "A built-in player, every plan" %}</td><td>{% trans "A built-in player" %}</td></tr>
+                <tr><th scope="row"><a href="{{ listen_url }}">{% trans "Listen to stories" %}</a></th><td>{% trans "Read aloud in 21 languages with voice rotation, Archive and Pro" %}</td><td>{% trans "No" %}</td></tr>
+                <tr><th scope="row"><a href="{{ clustering_url }}">{% trans "Duplicate stories" %}</a></th><td>{% trans "Story Clustering groups them and can mark the copies read" %}</td><td>{% trans "No" %}</td></tr>
+                <tr><th scope="row"><a href="{{ discover_url }}">{% trans "Find and organize feeds with AI" %}</a></th><td>{% trans "Describe Feeds, and Reorganize with AI with a 30-day undo, Archive and Pro" %}</td><td>{% trans "No" %}</td></tr>
+                <tr><th scope="row"><a href="{{ search_url }}">{% trans "Full-text search" %}</a></th><td>{% trans "Premium and up" %}</td><td>{% trans "Yes" %}</td></tr>
+                <tr><th scope="row"><a href="{{ features_url }}#changes">{% trans "Track changes in a story" %}</a></th><td>{% trans "Every plan" %}</td><td>{% trans "Yes" %}</td></tr>
+                <tr><th scope="row"><a href="{{ web_feeds_url }}">{% trans "Sites without RSS" %}</a></th><td>{% trans "Web Feeds, Archive and Pro" %}</td><td>{% trans "RSS and Atom only" %}</td></tr>
+                <tr><th scope="row"><a href="{{ reddit_url }}">{% trans "Reddit and X" %}</a></th><td>{% trans "Reddit on every plan, X with credits" %}</td><td>{% trans "Limited" %}</td></tr>
+                <tr><th scope="row"><a href="{{ newsletters_url }}">{% trans "Email newsletters" %}</a></th><td>{% trans "Your own address, every plan" %}</td><td>{% trans "Your own address" %}</td></tr>
+                <tr><th scope="row"><a href="{{ mcp_url }}">{% trans "MCP server and CLI" %}</a></th><td>{% trans "28 tools for AI agents, Archive and Pro" %}</td><td>{% trans "No" %}</td></tr>
+                <tr><th scope="row"><a href="{{ features_url }}#blurblog">{% trans "Sharing" %}</a></th><td>{% trans "A blurblog with comments, private on Premium" %}</td><td>{% trans "No social features" %}</td></tr>
+                <tr><th scope="row"><a href="{{ archive_url }}">{% trans "Story archive" %}</a></th><td>{% trans "Every story kept forever, with back-fill, Archive and Pro" %}</td><td>{% trans "Kept while you subscribe" %}</td></tr>
+                <tr><th scope="row"><a href="{{ open_source_url }}">{% trans "Open source" %}</a></th><td>{% trans "MIT license" %}</td><td>{% trans "MIT license" %}</td></tr>
+                <tr><th scope="row"><a href="{{ self_hosted_url }}">{% trans "Self-hosting" %}</a></th><td>{% trans "With Docker Compose" %}</td><td>{% trans "Possible but unsupported" %}</td></tr>
+                <tr><th scope="row"><a href="{{ apps_url }}">{% trans "Official apps" %}</a></th><td>{% trans "Web, Mobile Web, iPhone, iPad, Mac and Android" %}</td><td>{% trans "Web, iPhone and iPad" %}</td></tr>
+                <tr><th scope="row"><a href="{{ integrations_url }}">{% trans "Third-party apps" %}</a></th><td>{% trans "Reeder, ReadKit, Unread, NetNewsWire and more" %}</td><td>{% trans "Reeder, NetNewsWire and others" %}</td></tr>
+                <tr><th scope="row"><a href="{{ features_url }}#languages">{% trans "Interface languages" %}</a></th><td>{% trans "21, with right-to-left layouts" %}</td><td>{% trans "English" %}</td></tr>
+                <tr><th scope="row"><a href="{{ import_url }}">{% trans "OPML import and export" %}</a></th><td>{% trans "Every plan" %}</td><td>{% trans "Yes" %}</td></tr>
+            </tbody>
+        </table>
     </div>
+</section>
 
-    <table class="NB-compare-table">
-        <thead>
-            <tr>
-                <th>{% trans "Feature" %}</th>
-                <th>NewsBlur</th>
-                <th>Feedbin</th>
-            </tr>
-        </thead>
-        <tbody>
-            <tr>
-                <td>{% trans "Intelligence Training" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Train by author, tag, title, text, URL, Hide, regex & AI" %}</td>
-                <td><span class="NB-compare-x">&#10007;</span> {% trans "No training system" %}</td>
-            </tr>
-            <tr>
-                <td>{% trans "Natural Language Classifiers" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Plain-language text & image classifiers" %}</td>
-                <td><span class="NB-compare-x">&#10007;</span></td>
-            </tr>
-            <tr>
-                <td>{% trans "Ask AI (Query Stories)" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> Claude, GPT, Gemini, Grok</td>
-                <td><span class="NB-compare-x">&#10007;</span></td>
-            </tr>
-            <tr>
-                <td>{% trans "Daily AI Briefing" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Scheduled AI summaries with custom keywords & email" %}</td>
-                <td><span class="NB-compare-x">&#10007;</span></td>
-            </tr>
-            <tr>
-                <td>{% trans "Podcast Playback" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Built-in player (Listen & podcasts)" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Built-in player" %}</td>
-            </tr>
-            <tr>
-                <td>{% trans "Listen (Read Stories Aloud)" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Natural-voice TTS, 21 languages, voice rotation & over music" %}</td>
-                <td><span class="NB-compare-x">&#10007;</span></td>
-            </tr>
-            <tr>
-                <td>{% trans "Story Clustering" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Group duplicates & auto-mark read" %}</td>
-                <td><span class="NB-compare-x">&#10007;</span></td>
-            </tr>
-            <tr>
-                <td>{% trans "Describe Feeds & AI Reorganize" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Find feeds by description; auto-folder with 30-day undo" %}</td>
-                <td><span class="NB-compare-x">&#10007;</span></td>
-            </tr>
-            <tr>
-                <td>{% trans "Full-Text Search" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Elasticsearch-powered" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span></td>
-            </tr>
-            <tr>
-                <td>{% trans "Track Changes / Diffs" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "See how stories evolve" %}</td>
-                <td><span class="NB-compare-x">&#10007;</span></td>
-            </tr>
-            <tr>
-                <td>{% trans "Web Feeds (Any Website)" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "AI extracts feeds for sites without RSS" %}</td>
-                <td><span class="NB-compare-x">&#10007;</span> {% trans "RSS/Atom only" %}</td>
-            </tr>
-            <tr>
-                <td>{% trans "Reddit & X Feeds" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Native Reddit (RedListen) & X profile feeds" %}</td>
-                <td><span class="NB-compare-x">&#10007;</span> {% trans "Limited" %}</td>
-            </tr>
-            <tr>
-                <td>{% trans "Email Newsletters" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Unique email address (@newsletters.newsblur.com)" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Unique email address" %}</td>
-            </tr>
-            <tr>
-                <td>{% trans "MCP Server & CLI" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Hosted MCP (28 tools) & CLI" %}</td>
-                <td><span class="NB-compare-x">&#10007;</span></td>
-            </tr>
-            <tr>
-                <td>{% trans "Social / Sharing" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Public or private blurblog with comments" %}</td>
-                <td><span class="NB-compare-x">&#10007;</span> {% trans "No social features" %}</td>
-            </tr>
-            <tr>
-                <td>{% trans "Open Source" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Fully open source (MIT)" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Open source (MIT)" %}</td>
-            </tr>
-            <tr>
-                <td>{% trans "Self-Hosted Option" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Docker Compose install" %}</td>
-                <td>{% trans "Possible but unsupported" %}</td>
-            </tr>
-            <tr>
-                <td>{% trans "Official Apps & Mobile Web" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Web, Mobile Web, native iOS, iPad, macOS & Android" %}</td>
-                <td><span class="NB-compare-x">&#10007;</span> {% trans "Web & third-party apps only" %}</td>
-            </tr>
-            <tr>
-                <td>{% trans "Third-Party App Support" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Reeder, ReadKit, Unread, NetNewsWire, etc." %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Reeder, NetNewsWire, etc." %}</td>
-            </tr>
-            <tr>
-                <td>{% trans "UI Languages" %}</td>
-                <td>{% trans "21 languages + RTL" %}</td>
-                <td>{% trans "English" %}</td>
-            </tr>
-            <tr>
-                <td>{% trans "Free Plan" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "64 sites + 30-day Premium trial" %}</td>
-                <td><span class="NB-compare-x">&#10007;</span> {% trans "No free plan" %}</td>
-            </tr>
-            <tr>
-                <td>{% trans "Pricing" %}</td>
-                <td>{% trans "$36/yr (Premium), $99/yr (Archive), $29/mo (Pro)" %}</td>
-                <td>{% trans "$50/year (single plan)" %}</td>
-            </tr>
-            <tr>
-                <td>{% trans "Story Archive" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Permanent with backfill on Archive plan" %}</td>
-                <td>{% trans "Retained while subscribed" %}</td>
-            </tr>
-            <tr>
-                <td>{% trans "OPML Import/Export" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span></td>
-                <td><span class="NB-compare-check">&#10003;</span></td>
-            </tr>
-        </tbody>
-    </table>
-
-    <div class="NB-compare-section">
-        <h2 class="NB-compare-section-title">{% trans "Two indie readers, different philosophies" %}</h2>
-        <p class="NB-compare-section-text">
-            {% trans "NewsBlur and Feedbin are both independent, privacy-respecting, MIT-licensed RSS readers built by small teams. Feedbin focuses on a clean, minimal reading experience. NewsBlur builds intelligence training, natural-language text and image classifiers, Listen audio and podcast playback, Daily Briefings, Story Clustering, Describe Feeds, AI folder reorganization, MCP & CLI access, and native iOS, iPad, macOS, and Android apps on top of a fast, customizable reader with 4 web themes and 21 UI languages." %}
-        </p>
+<section class="NB-manual-section" id="prices">
+    <h2>{% trans "Prices" %}</h2>
+    <div class="NB-manual-card">
+        <table class="NB-manual-table NB-manual-vs">
+            <thead><tr><th scope="col">{% trans "Plan" %}</th><th scope="col">NewsBlur</th><th scope="col">Feedbin</th></tr></thead>
+            <tbody>
+                <tr><th scope="row">{% trans "Free" %}</th><td>{% trans "64 sites, and a 30 day Premium trial with no credit card" %}</td><td>{% trans "No free plan" %}</td></tr>
+                <tr><th scope="row">{% trans "Standard" %}</th><td>{% trans "Premium, $36 a year, 1,024 sites" %}</td><td>{% trans "One plan, $70 a year" %}</td></tr>
+                <tr><th scope="row">{% trans "AI and archive" %}</th><td>{% trans "Premium Archive, $99 a year, 4,096 sites" %}</td><td>{% trans "Not offered" %}</td></tr>
+                <tr><th scope="row">{% trans "Monitoring" %}</th><td>{% trans "Premium Pro, $29 a month, 10,000 sites fetched every 5 to 15 minutes" %}</td><td>{% trans "Not offered" %}</td></tr>
+            </tbody>
+        </table>
     </div>
+    <p>{% blocktrans trimmed %}
+    Premium costs less than Feedbin and includes full-text search, the River of News and 10 credits a month. Premium Archive adds every story kept forever, Ask AI, Daily Briefing, Web Feeds, an hour of <a href="{{ listen_url }}">Listen</a> a month and 100 credits a month, plus the rest marked Archive and Pro above. Premium Archive Extra is $159 a year with 10 hours of Listen a month. Premium Pro adds 10 hours of Listen a week, 1,000 credits a month, regex classifiers and OAuth applications. <a href="{{ pricing_url }}">Pricing</a> has every plan side by side.
+    {% endblocktrans %}</p>
+</section>
 
-    <div class="NB-compare-section">
-        <h2 class="NB-compare-section-title">{% trans "Intelligence training: the biggest differentiator" %}</h2>
-        <p class="NB-compare-section-text">
-            {% trans "NewsBlur's intelligence training lets you highlight or hide stories based on author, tag, title keywords, full text content, URLs, plain-language AI prompts, and regex patterns (title, author, text, and URL on Pro). Stories are color-coded green (focus), yellow (neutral), and red (hidden), plus Hide classifiers let you suppress unwanted items completely. Feedbin has no equivalent training system. For high-volume reading across hundreds of feeds, NewsBlur's training is a major advantage." %}
-        </p>
-    </div>
-
-    <div class="NB-compare-section">
-        <h2 class="NB-compare-section-title">{% trans "Native apps, Mobile Web, and third-party sync" %}</h2>
-        <p class="NB-compare-section-text">
-            {% trans "NewsBlur builds and maintains official native apps for iPhone, iPad, Mac, and Android alongside a responsive Mobile Web reader, so every feature — intelligence training, Listen, podcasts, blurblog sharing, and Text view — works everywhere from day one. Feedbin relies on third-party apps like Reeder and NetNewsWire. NewsBlur supports those exact same third-party apps too, giving you both official native apps and open API choice." %}
-        </p>
-    </div>
-
-    <div class="NB-compare-section">
-        <h2 class="NB-compare-section-title">{% trans "Free tier and transparent pricing" %}</h2>
-        <p class="NB-compare-section-text">
-            {% blocktrans trimmed %}NewsBlur offers a free plan with up to 64 sites and a 30-day Premium trial for every new account. Feedbin has no free tier and charges $50/year for a single plan. NewsBlur Premium at $36/year costs less and supports up to 1,024 sites with full-text search, River of News, and 10 monthly usage credits. <a href="/pricing/archive">Premium Archive</a> at $99/year adds permanent story storage, Ask AI (100/day), Daily Briefings, Listen (1 hr/month, or 10 hrs/month with Archive Extra at $159/year), Web Feeds, Describe Feeds, AI Reorganize, Story Clustering, MCP/CLI, and 100 monthly credits. <a href="/pricing/pro">Premium Pro</a> at $29/month adds 10,000 sites fetched every 5&ndash;15 minutes, 10 hrs/week Listen, 1,000 monthly credits, regex classifiers (title, author, text, URL), and Self-Serve OAuth apps.{% endblocktrans %}
-        </p>
-    </div>
-
-    <div class="NB-feature-detail-faq">
-        <h2>{% trans "Frequently Asked Questions" %}</h2>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "How do NewsBlur and Feedbin compare on price?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "NewsBlur offers a free plan (64 sites) plus a 30-day Premium trial, and paid plans start at $36/year (Premium, 1,024 sites), $99/year (Premium Archive, 4,096 sites), and $29/month (Premium Pro, 10,000 sites). Feedbin has no free tier and charges $50/year for a single plan." %}</p>
+<section class="NB-manual-section" id="how-to-switch">
+    <h2>{% trans "How to switch from Feedbin" %}</h2>
+    <div class="NB-manual-steps">
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">1</span>
+                <h3>{% trans "Export your OPML file from Feedbin" %}</h3>
+                <p>{% blocktrans trimmed %}
+                In Feedbin, open the <b>Import &amp; Export</b> settings and export your subscriptions as an .opml file.
+                {% endblocktrans %}</p>
+            </div>
         </div>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Does NewsBlur support podcast playback like Feedbin?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Yes. NewsBlur includes built-in podcast playback on every plan plus Listen text-to-speech (read any article aloud across Web, Mobile Web, iOS, iPad, macOS, and Android with voice rotation and listen over music)." %}</p>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">2</span>
+                <h3>{% trans "Upload it to NewsBlur" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Open the <b>Manage</b> menu, choose <b>Import or upload sites</b>, click <b>Upload OPML File</b> and pick the file. NewsBlur imports your sites in the background and emails you when it finishes.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/import-upload.webp" width="1480" height="878" alt="{% trans "The Upload panel with an Upload OPML File button" %}">
+            </div>
         </div>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Does NewsBlur have official native apps while Feedbin relies on third-party apps?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Yes. NewsBlur builds official native apps for iOS, iPad, macOS, and Android plus Mobile Web, while also syncing with Reeder, NetNewsWire, Unread, and ReadKit. Feedbin relies on third-party clients for native mobile and desktop apps." %}</p>
-        </div>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "How do I move my feeds from Feedbin to NewsBlur?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% blocktrans trimmed %}Export your OPML file from Feedbin's Import &amp; Export settings, then upload it in NewsBlur under Manage &rarr; Import or upload sites (or Add Site (+) &rarr; Import feeds). Every subscription and folder transfers in seconds.{% endblocktrans %}</p>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">3</span>
+                <h3>{% trans "Keep your favorite app" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Your sites and folders come over. If you read Feedbin in Reeder, NetNewsWire or another app that syncs with NewsBlur, add your NewsBlur account there and keep reading. See <a href="{{ integrations_url }}">Integrations</a> for the list.
+                {% endblocktrans %}</p>
+            </div>
         </div>
     </div>
+    <p>{% blocktrans trimmed %}
+    New accounts start with a 30 day Premium trial, so up to 1,024 imported sites update while you decide. The <a href="{{ import_url }}">import guide</a> has details.
+    {% endblocktrans %}</p>
+</section>
 
-    {% include "static/_compare_links.xhtml" %}
+<section class="NB-manual-section" id="good-to-know">
+    <h2>{% trans "Good to know" %}</h2>
+    <div class="NB-manual-know">
+        <div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Both open source" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Feedbin and NewsBlur are both MIT licensed. All of NewsBlur, from the apps to every backend service, is <a href="{{ open_source_url }}">on GitHub</a>, and <a href="{{ self_hosted_url }}">running your own copy</a> takes Docker Compose.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Training for a long list of sites" %}</h3>
+                <p>{% blocktrans trimmed %}
+                If you follow hundreds of sites, training does the sorting: liked stories turn green and show in Focus, disliked ones are hidden unless a like also matches, and Hide overrides any like. See <a href="{{ training_url }}">Intelligence Training</a>.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
+        <div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "No lock-in" %}</h3>
+                <p>{% blocktrans trimmed %}
+                On every plan, click <b>Download OPML</b> in <b>Account</b> or <b>Preferences</b> to get every site and folder in one file.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "21 languages and four themes" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Use NewsBlur in 21 languages, with right-to-left layouts for Arabic and Hebrew, in a Light, Warm, Gray or Dark theme.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
 
-    {% include "static/_feature_crosslinks.xhtml" %}
-
-</div>
-
-{% endblock content %}
-{% block footer %}
-    {% render_footer "compare" %}
-{% endblock footer %}
+{% block manual_related %}
+<section class="NB-manual-section" id="keep-reading">
+    <h2>{% trans "Keep reading" %}</h2>
+    <ul class="NB-manual-related">
+        <li><a href="https://blog.newsblur.com/2026/11/19/podcasts-in-listen-and-listen-over-your-music/">{% trans "From the blog: Three new features in Listen: podcasts, your music, and voice rotation" %}</a></li>
+        <li><a href="{% url "compare-the-old-reader" %}">{% trans "NewsBlur vs The Old Reader" %}</a></li>
+        <li><a href="{% url "compare-readwise" %}">{% trans "NewsBlur vs Readwise Reader" %}</a></li>
+        <li><a href="{% url "pricing" %}">{% trans "NewsBlur pricing and plans" %}</a></li>
+        <li><a href="{% url "feature-import" %}">{% trans "Import OPML from any RSS reader" %}</a></li>
+    </ul>
+</section>
+{% endblock %}

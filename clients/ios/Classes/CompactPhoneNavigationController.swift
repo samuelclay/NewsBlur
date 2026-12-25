@@ -114,6 +114,14 @@ final class DetailNavigationController: UINavigationController {
     private var isTitleHeaderUpdateScheduled = false
     private var isLeavingTitleHeader = false
 
+    override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge {
+        []
+    }
+
+    override var prefersHomeIndicatorAutoHidden: Bool {
+        false
+    }
+
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         let detail = topViewController as? DetailViewController

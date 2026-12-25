@@ -16,6 +16,8 @@ struct DiscoverStory: Identifiable {
     let date: Date?
     let permalink: String
     let imageUrls: [String]
+    let tags: [String]
+    let timestamp: Int
 
     init?(dict: [String: Any]) {
         guard let hash = dict["story_hash"] as? String else { return nil }
@@ -35,10 +37,33 @@ struct DiscoverStory: Identifiable {
             self.date = nil
         }
 
+        // DiscoverFeedsModels.swift parses story_timestamp (sent as number or string) with story_date fallback
+        // so embedded FeedDetailTableCell previews render consistent timestamps across all row layouts.
+        if let number = dict["story_timestamp"] as? NSNumber {
+            self.timestamp = number.intValue
+        } else if let string = dict["story_timestamp"] as? String,
+                  let parsed = Int(string.trimmingCharacters(in: .whitespacesAndNewlines)) {
+            self.timestamp = parsed
+        } else if let parsedDate = self.date {
+            self.timestamp = Int(parsedDate.timeIntervalSince1970)
+        } else {
+            self.timestamp = 0
+        }
+
         if let images = dict["image_urls"] as? [String] {
             self.imageUrls = images
         } else {
             self.imageUrls = []
+        }
+
+        if let rawTags = dict["story_tags"] as? [Any] {
+            self.tags = rawTags.compactMap { tag in
+                guard let text = tag as? String else { return nil }
+                let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+                return trimmed.isEmpty ? nil : trimmed
+            }
+        } else {
+            self.tags = []
         }
     }
 

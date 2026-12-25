@@ -83,11 +83,6 @@ class AppMenuHelper: NSObject {
                              image: UIImage(systemName: "folder"),
                              action: #selector(BaseViewController.showOrganizeSites(_:)),
                              input: "o",
-                             modifierFlags: [.command, .shift]),
-                UIKeyCommand(title: NBLocalization.text("Widgets"),
-                             image: UIImage(systemName: "square.grid.2x2"),
-                             action: #selector(BaseViewController.showWidgetSites(_:)),
-                             input: "w",
                              modifierFlags: [.command, .shift])
             ]),
             
@@ -259,50 +254,6 @@ class AppMenuHelper: NSObject {
                 ]),
             ]),
             UIMenu(title: "", options: .displayInline, children: [
-                // Submenu: Title
-                UIMenu(title: NBLocalization.text("Story Preview"), image: UIImage(systemName: "text.alignleft"), children: [
-                    UICommand(title: NBLocalization.text("Only Title"),
-                              image: UIImage(systemName: "textformat"),
-                              action: #selector(BaseViewController.chooseTitle(_:)),
-                              propertyList: "title"),
-                    UICommand(title: NBLocalization.text("Short", context: "preview length"),
-                              image: UIImage(systemName: "text.alignleft"),
-                              action: #selector(BaseViewController.chooseTitle(_:)),
-                              propertyList: "short"),
-                    UICommand(title: NBLocalization.text("Medium", context: "preview length"),
-                              image: UIImage(systemName: "text.alignleft"),
-                              action: #selector(BaseViewController.chooseTitle(_:)),
-                              propertyList: "medium"),
-                    UICommand(title: NBLocalization.text("Long", context: "preview length"),
-                              image: UIImage(systemName: "text.alignleft"),
-                              action: #selector(BaseViewController.chooseTitle(_:)),
-                              propertyList: "long")
-                ]),
-                // Submenu: Preview
-                UIMenu(title: NBLocalization.text("Image Preview"), image: UIImage(systemName: "photo"), children: [
-                    UICommand(title: NBLocalization.text("None"),
-                              image: UIImage(systemName: "nosign"),
-                              action: #selector(BaseViewController.choosePreview(_:)),
-                              propertyList: "none"),
-                    UICommand(title: NBLocalization.text("Small Left"),
-                              image: UIImage(systemName: "rectangle.leadingthird.inset.filled"),
-                              action: #selector(BaseViewController.choosePreview(_:)),
-                              propertyList: "small_left"),
-                    UICommand(title: NBLocalization.text("Large Left"),
-                              image: UIImage(systemName: "rectangle.leadinghalf.inset.filled"),
-                              action: #selector(BaseViewController.choosePreview(_:)),
-                              propertyList: "large_left"),
-                    UICommand(title: NBLocalization.text("Small Right"),
-                              image: UIImage(systemName: "rectangle.trailingthird.inset.filled"),
-                              action: #selector(BaseViewController.choosePreview(_:)),
-                              propertyList: "small_right"),
-                    UICommand(title: NBLocalization.text("Large Right"),
-                              image: UIImage(systemName: "rectangle.trailinghalf.inset.filled"),
-                              action: #selector(BaseViewController.choosePreview(_:)),
-                              propertyList: "large_right"),
-                ]),
-            ]),
-            UIMenu(title: "", options: .displayInline, children: [
                 // Submenu: Grid
                 UIMenu(title: NBLocalization.text("Grid Columns"), image: UIImage(systemName: "rectangle.grid.2x2"), children: [
                     UICommand(title: NBLocalization.text("Auto"),
@@ -327,10 +278,10 @@ class AppMenuHelper: NSObject {
                               propertyList: "4")
                 ]),
                 UIMenu(title: NBLocalization.text("Grid Height"), image: UIImage(systemName: "rectangle.expand.vertical"), children: [
-                    UICommand(title: NBLocalization.text("Extra Short", context: "grid height"),
-                              image: UIImage(systemName: "rectangle.compress.vertical"),
+                    UICommand(title: NBLocalization.text("Auto"),
+                              image: UIImage(systemName: "wand.and.stars"),
                               action: #selector(BaseViewController.chooseGridHeight(_:)),
-                              propertyList: "xs"),
+                              propertyList: "auto"),
                     UICommand(title: NBLocalization.text("Short", context: "grid height"),
                               image: UIImage(systemName: "text.alignleft"),
                               action: #selector(BaseViewController.chooseGridHeight(_:)),
@@ -342,52 +293,23 @@ class AppMenuHelper: NSObject {
                     UICommand(title: NBLocalization.text("Tall", context: "grid height"),
                               image: UIImage(systemName: "rectangle.expand.vertical"),
                               action: #selector(BaseViewController.chooseGridHeight(_:)),
-                              propertyList: "tall"),
-                    UICommand(title: NBLocalization.text("Extra Tall"),
-                              image: UIImage(systemName: "rectangle.expand.vertical"),
-                              action: #selector(BaseViewController.chooseGridHeight(_:)),
-                              propertyList: "xl")
+                              propertyList: "tall")
                 ]),
             ]),
             UIMenu(title: "", options: .displayInline, children: [
-                // Submenu: Typography / Spacing / Theme
-                UIMenu(title: NBLocalization.text("Font Size"), image: UIImage(systemName: "textformat.size"), children: [
-                    UIKeyCommand(title: NBLocalization.text("Extra Small"),
-                                 image: UIImage(systemName: "textformat.size.smaller"),
-                                 action: #selector(BaseViewController.chooseFontSize(_:)),
-                                 input: "5", modifierFlags: [.command, .alternate],
-                                 propertyList: "xs"),
-                    UIKeyCommand(title: NBLocalization.text("Small", context: "text size"),
-                                 image: UIImage(systemName: "textformat.size.smaller"),
-                                 action: #selector(BaseViewController.chooseFontSize(_:)),
-                                 input: "6", modifierFlags: [.command, .alternate],
-                                 propertyList: "small"),
-                    UIKeyCommand(title: NBLocalization.text("Medium", context: "text size"),
-                                 image: UIImage(systemName: "text.alignleft"),
-                                 action: #selector(BaseViewController.chooseFontSize(_:)),
-                                 input: "7", modifierFlags: [.command, .alternate],
-                                 propertyList: "medium"),
-                    UIKeyCommand(title: NBLocalization.text("Large", context: "text size"),
-                                 image: UIImage(systemName: "textformat.size.larger"),
-                                 action: #selector(BaseViewController.chooseFontSize(_:)),
-                                 input: "8", modifierFlags: [.command, .alternate],
-                                 propertyList: "large"),
-                    UIKeyCommand(title: NBLocalization.text("Extra Large"),
-                                 image: UIImage(systemName: "textformat.size.larger"),
-                                 action: #selector(BaseViewController.chooseFontSize(_:)),
-                                 input: "9", modifierFlags: [.command, .alternate],
-                                 propertyList: "xl"),
-                ]),
-                UIMenu(title: NBLocalization.text("Spacing"), image: UIImage(systemName: "line.3.horizontal.decrease"), children: [
-                    UICommand(title: NBLocalization.text("Compact"),
-                              image: UIImage(systemName: "line.3.horizontal.decrease"),
-                              action: #selector(BaseViewController.chooseSpacing(_:)),
-                              propertyList: "compact"),
-                    UICommand(title: NBLocalization.text("Comfortable"),
-                              image: UIImage(systemName: "line.3.horizontal"),
-                              action: #selector(BaseViewController.chooseSpacing(_:)),
-                              propertyList: "comfortable")
-                ]),
+                // AppMenuHelper.swift: opens the Style screen (ReaderAppearanceView.swift) for the feed list,
+                // story titles and story.
+                UIKeyCommand(title: NBLocalization.text("Style…"),
+                             image: UIImage(systemName: "slider.horizontal.3"),
+                             action: #selector(BaseViewController.showReaderStyle(_:)),
+                             input: "y", modifierFlags: [.command, .alternate]),
+                // AppMenuHelper.swift: preview, image, text size and spacing are on the Style screen only. The
+                // text size shortcuts (Command-Option-5 to 9) stay registered as hidden commands.
+                UIMenu(title: "", options: .displayInline, children: zip(["5", "6", "7", "8", "9"], ["xs", "small", "medium", "large", "xl"]).map { input, size in
+                    UIKeyCommand(title: "", action: #selector(BaseViewController.chooseFontSize(_:)),
+                                 input: input, modifierFlags: [.command, .alternate],
+                                 propertyList: size, attributes: .hidden)
+                }),
                 UIMenu(title: NBLocalization.text("Theme"), image: UIImage(systemName: "paintpalette"), children: [
                     UICommand(title: NBLocalization.text("Auto"),
                               image: UIImage(systemName: "wand.and.stars"),

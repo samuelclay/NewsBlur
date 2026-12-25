@@ -1,5 +1,6 @@
 package com.newsblur.onboarding
 
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -104,8 +105,11 @@ fun AccountScreen(
                     LanguagePicker(contentColor = palette.link) { language ->
                         LanguageSettings.select(context, language, pending = true)
                     }
-                    Image(painterResource(R.drawable.logo), stringResource(R.string.newsblur), Modifier.padding(top = 16.dp).size(120.dp))
-                    Text(stringResource(R.string.newsblur), color = Color.White, fontFamily = heading, fontSize = 38.sp)
+                    // AccountScreen.kt: the mark and the lettering (brand_type.xml) share one line, so the form sits higher.
+                    Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Image(painterResource(R.drawable.logo), stringResource(R.string.newsblur), Modifier.size(64.dp))
+                        Image(painterResource(R.drawable.brand_type), null, Modifier.padding(start = 12.dp).height(36.dp), colorFilter = ColorFilter.tint(Color.White))
+                    }
                     Text(stringResource(R.string.onboarding_a_personal_news_reader_bringing_npeople_together_to_talk_about_th),
                         color = gold,
                         fontSize = 16.sp,

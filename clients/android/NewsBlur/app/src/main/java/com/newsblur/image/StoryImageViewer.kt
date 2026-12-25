@@ -24,7 +24,6 @@ import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.TextView
-import android.widget.Toast
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.core.graphics.Insets
@@ -544,7 +543,23 @@ class StoryImageViewer(
 
     private fun toast(
         @StringRes text: Int,
-    ) = Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+    ) {
+        // StoryImageViewer.kt renders image copy/save feedback in the unified 6F Top Band-Strip card.
+        val style =
+            if (text == R.string.image_viewer_saved) {
+                com.newsblur.view.ReaderToastCardView.Style.SAVED
+            } else {
+                com.newsblur.view.ReaderToastCardView.Style.SUCCESS
+            }
+        com.newsblur.view.ReaderToastCardView.showInContainer(
+            container = root,
+            title = context.getString(text),
+            style = style,
+            autoDismissMs = 1600L,
+            theme = com.newsblur.util.PrefConstants.ThemeValue.BLACK,
+            bottomMarginDp = 32,
+        )
+    }
 
     // An action's outcome shows in its own row for a moment, where a toast would land on the menu.
     private fun confirmInRow(

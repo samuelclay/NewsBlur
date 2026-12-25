@@ -10,10 +10,10 @@
         module.exports = api;
     }
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
-    // Phones show stories as either an inline-expanding list or a card grid that pushes a
-    // full-screen story. Desktop layouts fold into those two: magazine is the closest to grid,
-    // and split and full have no second pane to put the story in, so they read as a list.
-    var MOBILE_LAYOUTS = ['list', 'grid'];
+    // Phones show stories as an inline-expanding list, a full-screen list, an editorial magazine
+    // stream, or a card grid. Desktop's split and full have no second pane on a phone, so they
+    // read as a full-screen list (page).
+    var MOBILE_LAYOUTS = ['list', 'magazine', 'grid'];
     var MAX_WIDTH = 768;
     // A phone turned sideways is wider than MAX_WIDTH but still short, so short touch screens
     // count as phones too. Tablets in landscape keep the desktop layout.
@@ -26,22 +26,25 @@
     // Fling speed in px/ms that completes a move no matter how far it got.
     var FLING_VELOCITY = 0.45;
 
-    // A phone has three layouts, read from the desktop layout each feed stores and shares with
+    // A phone has four layouts, read from the desktop layout each feed stores and shares with
     // desktop: list opens stories inline, page opens them full screen like desktop's split and
-    // full, and grid shows cards that open the same full-screen story.
-    var PHONE_LAYOUTS = ['list', 'page', 'grid'];
+    // full, magazine shows editorial layouts, and grid shows cards (both opening full screen).
+    var PHONE_LAYOUTS = ['list', 'page', 'magazine', 'grid'];
     // The desktop layout saved for a phone layout the feed's stored one doesn't already read as.
-    var PHONE_LAYOUT_SAVES = { list: 'list', page: 'split', grid: 'grid' };
+    var PHONE_LAYOUT_SAVES = { list: 'list', page: 'split', magazine: 'magazine', grid: 'grid' };
 
     function phone_layout(layout) {
-        if (layout === 'grid' || layout === 'magazine') return 'grid';
+        if (layout === 'grid') return 'grid';
+        if (layout === 'magazine') return 'magazine';
         if (layout === 'list') return 'list';
         return 'page';
     }
 
     // The story list the reader renders: page shows the same rows as list, so it renders a list.
     function mobile_story_layout(layout) {
-        return phone_layout(layout) === 'grid' ? 'grid' : 'list';
+        var mapped = phone_layout(layout);
+        if (mapped === 'grid' || mapped === 'magazine') return mapped;
+        return 'list';
     }
 
     // Opening a feed on a phone writes back the layout it shows. Skip the write when the stored

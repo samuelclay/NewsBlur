@@ -19,6 +19,7 @@ interface StoryRepository {
         story: Story,
         comment: String,
         sourceUserIdString: String?,
+        quote: String = "",
     )
 
     suspend fun unshareStory(story: Story)

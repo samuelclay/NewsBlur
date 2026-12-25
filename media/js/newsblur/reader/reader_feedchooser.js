@@ -468,7 +468,10 @@ _.extend(NEWSBLUR.ReaderFeedchooser.prototype, {
             return feed.get('highlighted');
         }), 'id');
 
-        console.log(["Saving", approve_list]);
+        // A refresh in assetmodel.js can replace the feeds while this chooser is open, losing their selections.
+        var mute_all = this.feed_count > 0 && this.model.feeds.length > 0 && this.model.feeds.every(function (feed) {
+            return feed.get('highlighted') === false;
+        });
 
         NEWSBLUR.reader.flags['reloading_feeds'] = true;
         this.model.save_feed_chooser(approve_list, function () {
@@ -477,7 +480,7 @@ _.extend(NEWSBLUR.ReaderFeedchooser.prototype, {
             NEWSBLUR.reader.hide_feed_chooser_button();
             NEWSBLUR.assets.load_feeds();
             $.modal.close();
-        });
+        }, mute_all);
     },
 
     close_and_add: function () {

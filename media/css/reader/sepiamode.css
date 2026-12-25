@@ -256,7 +256,7 @@ body:where(.NB-sepia) {
 }
 
 :where(.NB-sepia) .unread_count_neutral {
-    background-color: var(--nb-sepia-400);
+    --nb-count-fill: var(--nb-sepia-400);
 }
 
 :where(.NB-sepia) #NB-progress {
@@ -363,21 +363,8 @@ body:where(.NB-sepia) {
     color: var(--nb-sepia-900);
 }
 
-:where(.NB-sepia) .NB-story-title.read a.story_title {
-    color: var(--nb-sepia-500);
-}
-
-:where(.NB-sepia) .NB-story-title.read .NB-middot,
-:where(.NB-sepia) .NB-story-title.read .NB-storytitles-author {
-    color: var(--nb-sepia-400);
-}
-
 :where(.NB-sepia) .NB-storytitles-content-preview {
     color: var(--nb-sepia-600);
-}
-
-:where(.NB-sepia) .read .NB-storytitles-content-preview {
-    color: var(--nb-sepia-500);
 }
 
 :where(.NB-sepia) .NB-story-cluster-source {
@@ -389,8 +376,7 @@ body:where(.NB-sepia) {
 }
 
 :where(.NB-sepia) .NB-story-cluster-source .NB-cluster-date,
-:where(.NB-sepia) .NB-cluster-tier-badge,
-:where(.NB-sepia) .NB-story-cluster-source.read {
+:where(.NB-sepia) .NB-cluster-tier-badge {
     color: var(--nb-sepia-500);
 }
 
@@ -428,20 +414,12 @@ body:where(.NB-sepia) {
     color: var(--nb-sepia-600);
 }
 
-:where(.NB-sepia) .NB-story-title.read .story_date {
-    color: var(--nb-sepia-400);
-}
-
 :where(.NB-sepia) .NB-story-title-split-bottom {
     color: var(--nb-sepia-600);
 }
 
-:where(.NB-sepia) .NB-story-title:hover:not(.NB-selected) {
+:where(.NB-sepia) .NB-story-title:not(.read):hover:not(.NB-selected) {
     background-color: var(--nb-sepia-100);
-}
-
-:where(.NB-sepia) .NB-story-title.read:hover:not(.NB-selected) {
-    background-color: var(--nb-sepia-0);
 }
 
 :where(.NB-sepia) .NB-end-line {
@@ -468,10 +446,6 @@ body:where(.NB-sepia) {
 
 :where(.NB-sepia) .NB-story-title-grid {
     border-color: rgba(0, 0, 0, .2);
-}
-
-:where(.NB-sepia) .NB-story-title-grid.read .NB-storytitles-content-preview {
-    color: var(--nb-sepia-300);
 }
 
 :where(.NB-sepia) .NB-story-title .NB-storytitles-grid-bottom {
@@ -596,6 +570,7 @@ body:where(.NB-sepia) {
 :where(.NB-sepia) .NB-train-selection:hover,
 :where(.NB-sepia) .NB-hide-text-selection:hover,
 :where(.NB-sepia) .NB-quote-selection:hover,
+:where(.NB-sepia) .NB-send-selection:hover,
 :where(.NB-sepia) .NB-search-site-selection:hover,
 :where(.NB-sepia) .NB-search-folder-selection:hover {
     background-color: rgba(250, 245, 237, 0.2);
@@ -606,6 +581,7 @@ body:where(.NB-sepia) {
 :where(.NB-sepia) .NB-train-selection:active,
 :where(.NB-sepia) .NB-hide-text-selection:active,
 :where(.NB-sepia) .NB-quote-selection:active,
+:where(.NB-sepia) .NB-send-selection:active,
 :where(.NB-sepia) .NB-search-site-selection:active,
 :where(.NB-sepia) .NB-search-folder-selection:active {
     background-color: rgba(250, 245, 237, 0.1);
@@ -672,7 +648,8 @@ body:where(.NB-sepia) {
 }
 
 :where(.NB-sepia) .NB-story-comment .NB-story-comment-content blockquote {
-    border-left-color: var(--nb-sepia-500);
+    border-left: 3px solid var(--nb-sepia-500);
+    border-radius: 0;
     background-color: var(--nb-sepia-150);
     color: var(--nb-sepia-700);
 }
@@ -730,7 +707,8 @@ body:where(.NB-sepia) {
 }
 
 :where(.NB-sepia) .NB-sideoption-share .NB-sideoption-share-quote blockquote {
-    border-left-color: var(--nb-sepia-500);
+    border-left: 3px solid var(--nb-sepia-500);
+    border-radius: 0;
     background-color: var(--nb-sepia-150);
     color: var(--nb-sepia-700);
 }
@@ -741,6 +719,36 @@ body:where(.NB-sepia) {
 
 :where(.NB-sepia) .NB-sideoption-share .NB-sideoption-share-quote-remove:hover {
     color: var(--nb-sepia-800);
+}
+
+:where(.NB-sepia) .NB-sideoption-share .NB-sideoption-share-highlight-trigger {
+    background-color: var(--nb-sepia-100);
+    border-color: var(--nb-sepia-300);
+    color: var(--nb-sepia-700);
+}
+
+:where(.NB-sepia) .NB-sideoption-share .NB-sideoption-share-highlight-trigger:hover,
+:where(.NB-sepia) .NB-sideoption-share .NB-sideoption-share-highlight-trigger.NB-active {
+    background-color: var(--nb-sepia-200);
+    border-color: var(--nb-sepia-400);
+    color: var(--nb-sepia-900);
+}
+
+:where(.NB-sepia) .NB-sideoption-share .NB-sideoption-share-highlight-count {
+    color: var(--nb-sepia-500);
+}
+
+:where(.NB-sepia) .NB-sideoption-share .NB-sideoption-share-highlight-option {
+    background-color: var(--nb-sepia-100);
+    border-left-color: #c29a2f;
+    color: var(--nb-sepia-800);
+}
+
+:where(.NB-sepia) .NB-sideoption-share .NB-sideoption-share-highlight-option:hover,
+:where(.NB-sepia) .NB-sideoption-share .NB-sideoption-share-highlight-option.NB-selected {
+    background-color: var(--nb-sepia-200);
+    border-left-color: #9e7a18;
+    color: var(--nb-sepia-900);
 }
 
 :where(.NB-sepia) .NB-sideoption-share .NB-sideoption-share-title {

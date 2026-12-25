@@ -2,90 +2,11 @@
 //  AddSiteView.swift
 //  NewsBlur
 //
-//  Created by Claude on 2026-02-23.
-//  Copyright 2026 NewsBlur. All rights reserved.
+//  Window Light (Dual-Hero + 3x2 Grid) quick-add site sheet.
+//  Shared surface, header, close button, and tint tokens live in WindowLightSheet.swift.
 //
 
 import SwiftUI
-
-// MARK: - Theme Colors
-
-@available(iOS 15.0, *)
-private struct AddSiteColors {
-    static var background: Color {
-        themedColor(light: 0xEAECE6, sepia: 0xF3E2CB, medium: 0x3D3D3D, dark: 0x1A1A1A)
-    }
-
-    static var cardBackground: Color {
-        themedColor(light: 0xFFFFFF, sepia: 0xFAF5ED, medium: 0x4A4A4A, dark: 0x2A2A2A)
-    }
-
-    static var border: Color {
-        themedColor(light: 0xD0D2CC, sepia: 0xD4C8B8, medium: 0x5A5A5A, dark: 0x404040)
-    }
-
-    static var textPrimary: Color {
-        themedColor(light: 0x5E6267, sepia: 0x5C4A3D, medium: 0xE0E0E0, dark: 0xE8E8E8)
-    }
-
-    static var textSecondary: Color {
-        themedColor(light: 0x90928B, sepia: 0x8B7B6B, medium: 0xA0A0A0, dark: 0xB0B0B0)
-    }
-
-    static var textFieldBackground: Color {
-        themedColor(light: 0xFFFFFF, sepia: 0xFAF5ED, medium: 0x555555, dark: 0x333333)
-    }
-
-    static var errorText: Color {
-        themedColor(light: 0xCC0000, sepia: 0xCC0000, medium: 0xFF4444, dark: 0xFF4444)
-    }
-
-    static let accent = Color(red: 0.416, green: 0.659, blue: 0.310) // #6AA84F
-
-    static var addButtonBackground: Color {
-        themedColor(light: 0x6F8299, sepia: 0x6F8299, medium: 0x5A7090, dark: 0x4A6080)
-    }
-
-    static var linkColor: Color {
-        themedColor(light: 0x405BA8, sepia: 0x405BA8, medium: 0x3B7CC5, dark: 0x3B7CC5)
-    }
-
-    static var staleColor: Color {
-        Color.orange
-    }
-
-    static var freshColor: Color {
-        Color.green
-    }
-
-    private static func themedColor(light: Int, sepia: Int, medium: Int, dark: Int) -> Color {
-        guard let themeManager = ThemeManager.shared else {
-            return colorFromHex(light)
-        }
-
-        let effectiveTheme = themeManager.effectiveTheme
-
-        let hex: Int
-        if effectiveTheme == ThemeStyleMedium || effectiveTheme == "medium" {
-            hex = medium
-        } else if effectiveTheme == ThemeStyleDark || effectiveTheme == "dark" {
-            hex = dark
-        } else if effectiveTheme == ThemeStyleSepia || effectiveTheme == "sepia" {
-            hex = sepia
-        } else {
-            hex = light
-        }
-        return colorFromHex(hex)
-    }
-
-    private static func colorFromHex(_ hex: Int) -> Color {
-        Color(
-            red: Double((hex >> 16) & 0xFF) / 255.0,
-            green: Double((hex >> 8) & 0xFF) / 255.0,
-            blue: Double(hex & 0xFF) / 255.0
-        )
-    }
-}
 
 // MARK: - Main View
 
@@ -113,6 +34,18 @@ struct AddSiteView: View {
         (!viewModel.autocompleteResults.isEmpty || describePrompt != nil) && !viewModel.isAdding
     }
 
+    private var canSubmit: Bool {
+        !viewModel.searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !viewModel.isAdding
+    }
+
+    private var folderLabel: String {
+        viewModel.selectedFolder.isEmpty ? NBLocalization.text("Top Level") : viewModel.displayFolder
+    }
+
+    private var channelTabs: [DiscoverTab] {
+        DiscoverTab.allCases.filter { $0 != .search && $0 != .describe && $0 != .webFeed }
+    }
+
     // AddSiteView.swift routes a description to Describe before trying it as a site address, like save_add_url in
     // reader_add_feed.js.
     private func submitInput() {
@@ -127,31 +60,35 @@ struct AddSiteView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            headerView
+            WindowLightSheetHeader(
+                title: NBLocalization.text("Add site"),
+                closeAccessibilityId: "add-site-close-button",
+                onClose: onDismiss
+            )
+            .accessibilityIdentifier("add-site-header")
 
             urlInputRow
-                .padding(.horizontal, 12)
-                .padding(.top, 4)
+                .padding(.horizontal, WindowLightSheetMetrics.horizontalPadding)
 
             folderRow
-                .padding(.horizontal, 12)
-                .padding(.top, 4)
+                .padding(.horizontal, WindowLightSheetMetrics.horizontalPadding)
+                .padding(.top, 8)
 
             if viewModel.showAddFolder {
                 addFolderRow
-                    .padding(.horizontal, 12)
-                    .padding(.top, 4)
+                    .padding(.horizontal, WindowLightSheetMetrics.horizontalPadding)
+                    .padding(.top, 9)
             }
 
             if let error = viewModel.errorMessage {
                 errorView(error)
-                    .padding(.horizontal, 12)
-                    .padding(.top, 4)
+                    .padding(.horizontal, WindowLightSheetMetrics.horizontalPadding)
+                    .padding(.top, 9)
             }
 
             if viewModel.isAdding {
                 addingView
-                    .padding(.top, 4)
+                    .padding(.top, 8)
             }
 
             if showsAutocompleteList {
@@ -159,52 +96,184 @@ struct AddSiteView: View {
             }
 
             if viewModel.searchText.isEmpty, let onDiscover {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(NBLocalization.text("Discover more to read")).font(.subheadline.weight(.semibold))
-                            .foregroundColor(AddSiteColors.textSecondary)
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 110), spacing: 8)], spacing: 8) {
-                            ForEach(DiscoverTab.allCases.filter { $0 != .search }) { tab in
-                                Button { onDiscover(tab) } label: {
-                                    VStack(spacing: 6) {
-                                        discoveryIcon(for: tab)
-                                            .resizable()
-                                            .scaledToFit()
-                                            .frame(width: 24, height: 24)
-                                        Text(tab.label)
-                                            .font(.system(size: 12, weight: .medium))
-                                            .multilineTextAlignment(.center)
-                                    }
-                                    .padding(.horizontal, 8)
-                                    .frame(maxWidth: .infinity, minHeight: 76)
-                                    .background(AddSiteColors.cardBackground)
-                                    .cornerRadius(8)
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 8)
-                                            .stroke(AddSiteColors.border, lineWidth: 1)
-                                    )
-                                    .contentShape(RoundedRectangle(cornerRadius: 8))
-                                }
-                                .buttonStyle(.plain)
-                                .foregroundColor(AddSiteColors.textPrimary)
-                                .accessibilityIdentifier("add-site-discover-\(tab.rawValue)")
-                            }
-                        }
-                    }
-                    .padding(12)
-                }
-                .accessibilityIdentifier("add-site-discovery-shortcuts")
+                discoveryShortcuts(onDiscover: onDiscover)
             }
+
             Spacer(minLength: 0)
         }
-
-        .background(AddSiteColors.background)
+        .background(WindowLightSheetPalette.background.ignoresSafeArea())
         .id(themeObserver.themeVersion)
         .onChange(of: focusedField) { field in
             onEditingChanged?(field != nil)
         }
         .onChange(of: viewModel.searchText) { _ in
             viewModel.onSearchTextChanged()
+        }
+    }
+
+    // MARK: - Discovery Shortcuts (Dual-Hero + 3x2 Channel Grid)
+
+    private func discoveryShortcuts(onDiscover: @escaping (DiscoverTab) -> Void) -> some View {
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 0) {
+                WindowLightSectionLabel(NBLocalization.text("Discover more to read"))
+                    .padding(.top, WindowLightSheetMetrics.sectionHeaderTop)
+                    .padding(.bottom, WindowLightSheetMetrics.sectionHeaderBottom)
+
+                // AddSiteView.swift elevates Describe and Web Feed as 2-up hero cards over the 3x2 channel grid.
+                HStack(spacing: WindowLightSheetMetrics.gridSpacing) {
+                    heroCard(
+                        tab: .describe,
+                        subtitle: NBLocalization.text("Describe topics, get matching feeds"),
+                        tint: WindowLightSheetPalette.describeTint,
+                        action: { onDiscover(.describe) }
+                    )
+                    heroCard(
+                        tab: .webFeed,
+                        subtitle: NBLocalization.text("Turn any webpage into a feed"),
+                        tint: WindowLightSheetPalette.webFeedTint,
+                        action: { onDiscover(.webFeed) }
+                    )
+                }
+                .padding(.bottom, WindowLightSheetMetrics.gridSpacing)
+
+                LazyVGrid(
+                    columns: Array(
+                        repeating: GridItem(.flexible(), spacing: WindowLightSheetMetrics.gridSpacing),
+                        count: 3
+                    ),
+                    spacing: WindowLightSheetMetrics.gridSpacing
+                ) {
+                    ForEach(channelTabs) { tab in
+                        channelTile(tab: tab, action: { onDiscover(tab) })
+                    }
+                }
+            }
+            .padding(.horizontal, WindowLightSheetMetrics.horizontalPadding)
+            .padding(.bottom, 18)
+        }
+        .accessibilityIdentifier("add-site-discovery-shortcuts")
+    }
+
+    private func heroCard(
+        tab: DiscoverTab,
+        subtitle: String,
+        tint: WindowLightTint,
+        action: @escaping () -> Void
+    ) -> some View {
+        let shape = RoundedRectangle(cornerRadius: WindowLightSheetMetrics.heroCornerRadius, style: .continuous)
+        return Button(action: action) {
+            VStack(alignment: .leading, spacing: 5) {
+                HStack {
+                    ZStack {
+                        RoundedRectangle(
+                            cornerRadius: WindowLightSheetMetrics.iconChipCornerRadius,
+                            style: .continuous
+                        )
+                        .fill(tint.background)
+                        .frame(
+                            width: WindowLightSheetMetrics.iconChipSize,
+                            height: WindowLightSheetMetrics.iconChipSize
+                        )
+
+                        discoveryIcon(for: tab)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(width: 16, height: 16)
+                            .foregroundColor(tint.foreground)
+                    }
+
+                    Spacer()
+
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundColor(WindowLightSheetPalette.textTertiary)
+                }
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(tab.label)
+                        .font(.system(size: 14, weight: .semibold))
+                        .tracking(-0.2)
+                        .foregroundColor(WindowLightSheetPalette.textPrimary)
+                        .lineLimit(1)
+
+                    Text(subtitle)
+                        .font(.system(size: 11, weight: .regular))
+                        .foregroundColor(WindowLightSheetPalette.textSecondary)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .multilineTextAlignment(.leading)
+                }
+
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .frame(maxWidth: .infinity, minHeight: 80, alignment: .topLeading)
+            .background(
+                shape.fill(
+                    LinearGradient(
+                        stops: [
+                            .init(color: WindowLightSheetPalette.surface, location: 0.42),
+                            .init(color: tint.background, location: 1.0),
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+                .shadow(
+                    color: WindowLightSheetPalette.shadow,
+                    radius: WindowLightSheetPalette.isDark ? 3 : 2,
+                    x: 0,
+                    y: 1
+                )
+            )
+            .overlay(
+                shape.stroke(WindowLightSheetPalette.border, lineWidth: 0.75)
+            )
+            .contentShape(shape)
+        }
+        .buttonStyle(WindowLightPressButtonStyle())
+        .accessibilityIdentifier("add-site-discover-\(tab.rawValue)")
+    }
+
+    private func channelTile(tab: DiscoverTab, action: @escaping () -> Void) -> some View {
+        let tint = semanticTint(for: tab)
+        return Button(action: action) {
+            VStack(spacing: 5) {
+                discoveryIcon(for: tab)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 20, height: 20)
+                    .foregroundColor(tint.foreground)
+
+                Text(tab.label)
+                    .font(.system(size: 11.5, weight: .medium))
+                    .foregroundColor(WindowLightSheetPalette.textPrimary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .multilineTextAlignment(.center)
+            }
+            .padding(.horizontal, 6)
+            .frame(maxWidth: .infinity)
+            .frame(height: 58)
+            .windowLightCard(cornerRadius: WindowLightSheetMetrics.cardCornerRadius)
+        }
+        .buttonStyle(WindowLightPressButtonStyle())
+        .accessibilityIdentifier("add-site-discover-\(tab.rawValue)")
+    }
+
+    private func semanticTint(for tab: DiscoverTab) -> WindowLightTint {
+        switch tab {
+        case .describe: return WindowLightSheetPalette.describeTint
+        case .webFeed: return WindowLightSheetPalette.webFeedTint
+        case .popular: return WindowLightSheetPalette.popularTint
+        case .youtube: return WindowLightSheetPalette.youtubeTint
+        case .reddit: return WindowLightSheetPalette.redditTint
+        case .newsletters: return WindowLightSheetPalette.newslettersTint
+        case .podcasts: return WindowLightSheetPalette.podcastsTint
+        case .googleNews: return WindowLightSheetPalette.googleNewsTint
+        case .search: return WindowLightSheetPalette.webFeedTint
         }
     }
 
@@ -222,57 +291,18 @@ struct AddSiteView: View {
         case .googleNews: icon = ("newspaper", "lucide")
         }
         // AddSiteView.swift uses the same bundled icons as reader_add_feed.js, tinted for the active theme.
-        if let image = CustomIconRenderer.presetIcon(icon.name, iconSet: icon.set,
-                                                    size: CGSize(width: 24, height: 24), color: nil) {
+        if let image = CustomIconRenderer.presetIcon(
+            icon.name,
+            iconSet: icon.set,
+            size: CGSize(width: 24, height: 24),
+            color: nil
+        ) {
             return Image(uiImage: image).renderingMode(.template)
         }
         return Image(systemName: tab.sfSymbol)
     }
 
-    // MARK: - Header
-
-    private var headerView: some View {
-        HStack {
-            Image(uiImage: Utilities.imageNamed("world", sized: 16))
-                .renderingMode(.template)
-                .resizable()
-                .frame(width: 16, height: 16)
-                .foregroundColor(AddSiteColors.textSecondary)
-
-            Text(NBLocalization.text("Add site"))
-                .font(.system(size: 17, weight: .semibold))
-                .foregroundColor(AddSiteColors.textPrimary)
-
-            Spacer()
-            
-#if targetEnvironment(macCatalyst)
-            Button(action: {
-                onDismiss()
-            }) {
-                Image(systemName: "xmark")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(AddSiteColors.textSecondary)
-                    .frame(width: 28, height: 28)
-                    .background(AddSiteColors.textFieldBackground)
-                    .clipShape(Circle())
-                    .overlay(
-                        Circle()
-                            .stroke(AddSiteColors.border, lineWidth: 1)
-                    )
-            }
-            .buttonStyle(.plain)
-            .help(NBLocalization.text("Dismiss"))
-            .accessibilityLabel(NBLocalization.text("Dismiss"))
-#endif
-        }
-        
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        .background(AddSiteColors.cardBackground)
-        .accessibilityIdentifier("add-site-header")
-    }
-
-    // MARK: - URL Input Row (bottom)
+    // MARK: - URL Input Row
 
     // AddSiteView.swift translates the whole placeholder around the URL scheme, which stays an isolated
     // left-to-right run (NBLocalization.isolateLeftToRight), like Android's AddSiteSheet.kt.
@@ -281,50 +311,64 @@ struct AddSiteView: View {
     }
 
     private var urlInputRow: some View {
-        HStack(spacing: 8) {
-            HStack(spacing: 6) {
-                Image(uiImage: Utilities.imageNamed("world", sized: 16))
-                    .renderingMode(.template)
-                    .resizable()
-                    .frame(width: 16, height: 16)
-                    .foregroundColor(AddSiteColors.textSecondary)
+        let isFocused = focusedField == .url
+        return HStack(spacing: 9) {
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 14.5, weight: .medium))
+                .foregroundColor(isFocused ? WindowLightSheetPalette.primaryAction : WindowLightSheetPalette.textTertiary)
 
-                // AddSiteView.swift isolates the URL scheme so "https://" reads left to right inside Arabic and Hebrew.
-                TextField(AddSiteView.urlPlaceholder, text: $viewModel.searchText)
-                    .font(.system(size: 15))
-                    .foregroundColor(AddSiteColors.textPrimary)
-                    .autocapitalization(.none)
-                    .disableAutocorrection(true)
-                    .keyboardType(.URL)
-                    .focused($focusedField, equals: .url)
-                    .submitLabel(viewModel.searchText.contains(".") && describePrompt == nil ? .done : .search)
-                    .onSubmit(submitInput)
-                    .accessibilityIdentifier("add-site-url-field")
+            // AddSiteView.swift isolates the URL scheme so "https://" reads left to right inside Arabic and Hebrew.
+            TextField(AddSiteView.urlPlaceholder, text: $viewModel.searchText)
+                .font(.system(size: 15))
+                .foregroundColor(WindowLightSheetPalette.textPrimary)
+                .autocapitalization(.none)
+                .disableAutocorrection(true)
+                .keyboardType(.URL)
+                .focused($focusedField, equals: .url)
+                .submitLabel(viewModel.searchText.contains(".") && describePrompt == nil ? .done : .search)
+                .onSubmit(submitInput)
+                .accessibilityIdentifier("add-site-url-field")
 
-                if viewModel.isSearching {
-                    ProgressView()
-                        .progressViewStyle(CircularProgressViewStyle(tint: AddSiteColors.textSecondary))
-                        .scaleEffect(0.8)
+            if viewModel.isSearching {
+                ProgressView()
+                    .progressViewStyle(CircularProgressViewStyle(tint: WindowLightSheetPalette.textSecondary))
+                    .scaleEffect(0.8)
+            } else if !viewModel.searchText.isEmpty {
+                Button {
+                    viewModel.searchText = ""
+                    viewModel.autocompleteResults = []
+                    viewModel.errorMessage = nil
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.system(size: 16))
+                        .foregroundColor(WindowLightSheetPalette.textTertiary)
+                        .frame(width: 32, height: 32)
+                        .contentShape(Circle())
                 }
+                .buttonStyle(.plain)
+                .accessibilityLabel(NBLocalization.text("Clear"))
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 8)
-            .background(AddSiteColors.textFieldBackground)
-            .cornerRadius(8)
-            .overlay(
-                RoundedRectangle(cornerRadius: 8)
-                    .stroke(AddSiteColors.border, lineWidth: 1)
-            )
         }
+        .padding(.leading, 13)
+        .padding(.trailing, viewModel.searchText.isEmpty ? 13 : 6)
+        .frame(height: WindowLightSheetMetrics.inputHeight)
+        .windowLightCard(
+            cornerRadius: WindowLightSheetMetrics.cardCornerRadius,
+            strokeColor: isFocused ? WindowLightSheetPalette.primaryAction : WindowLightSheetPalette.border,
+            strokeWidth: isFocused ? 1.5 : 0.75
+        )
     }
 
     // MARK: - Folder Row
 
     private var folderRow: some View {
-        HStack(spacing: 0) {
+        HStack(spacing: 8) {
             Menu {
                 Button(action: { viewModel.selectedFolder = "" }) {
-                    Label(NBLocalization.text("Top Level"), systemImage: viewModel.selectedFolder.isEmpty ? "checkmark" : "folder")
+                    Label(
+                        NBLocalization.text("Top Level"),
+                        systemImage: viewModel.selectedFolder.isEmpty ? "checkmark" : "folder"
+                    )
                 }
 
                 ForEach(viewModel.folders, id: \.self) { folder in
@@ -334,98 +378,109 @@ struct AddSiteView: View {
                     }
                 }
             } label: {
-                HStack(spacing: 6) {
-                    Image(uiImage: Utilities.imageNamed("g_icn_folder_sm", sized: 16))
-                        .renderingMode(.template)
-                        .resizable()
-                        .frame(width: 16, height: 16)
-                        .foregroundColor(AddSiteColors.textSecondary)
+                HStack(spacing: 7) {
+                    Image(systemName: "folder.fill")
+                        .font(.system(size: 13))
+                        .foregroundColor(WindowLightSheetPalette.textSecondary)
 
-                    Text(viewModel.displayFolder)
-                        .font(.system(size: 14))
-                        .foregroundColor(AddSiteColors.textPrimary)
+                    Text(folderLabel)
+                        .font(.system(size: 13.5, weight: .medium))
+                        .foregroundColor(WindowLightSheetPalette.textPrimary)
                         .lineLimit(1)
 
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 10, weight: .medium))
-                        .foregroundColor(AddSiteColors.textSecondary)
+                    Spacer(minLength: 4)
 
-                    Spacer()
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundColor(WindowLightSheetPalette.textTertiary)
                 }
-                .padding(.horizontal, 10)
-                .frame(minHeight: 44)
-                .background(AddSiteColors.textFieldBackground)
-                .cornerRadius(8)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 8)
-                        .stroke(AddSiteColors.border, lineWidth: 1)
-                )
+                .padding(.horizontal, 12)
+                .frame(maxWidth: .infinity)
+                .frame(height: WindowLightSheetMetrics.controlHeight)
+                .windowLightCard(cornerRadius: WindowLightSheetMetrics.controlCornerRadius)
             }
             .accessibilityIdentifier("add-site-folder-menu")
-            .accessibilityValue(viewModel.displayFolder)
-
-            Spacer().frame(width: 8)
-
-            Button(action: submitInput) {
-                Text(NBLocalization.text("Add site"))
-                    .font(.system(size: 15, weight: .medium))
-                    .foregroundColor(.white)
-                    .padding(.horizontal, 16)
-                    .frame(minHeight: 44)
-                    .background(
-                        viewModel.searchText.isEmpty || viewModel.isAdding
-                            ? Color.gray.opacity(0.5)
-                            : AddSiteColors.addButtonBackground
-                    )
-                    .cornerRadius(8)
-            }
-            .accessibilityIdentifier("add-site-submit-button")
-            .disabled(viewModel.searchText.isEmpty || viewModel.isAdding)
-
-            Spacer().frame(width: 8)
+            .accessibilityValue(folderLabel)
 
             Button(action: {
-                withAnimation(.easeInOut(duration: 0.25)) {
+                withAnimation(.easeInOut(duration: 0.22)) {
                     viewModel.showAddFolder.toggle()
                 }
             }) {
                 Image(systemName: viewModel.showAddFolder ? "folder.badge.minus" : "folder.badge.plus")
-                    .font(.system(size: 14))
-                    .foregroundColor(viewModel.showAddFolder ? AddSiteColors.accent : AddSiteColors.textSecondary)
-                    .frame(width: 44, height: 44)
-                    .background(AddSiteColors.textFieldBackground)
-                    .cornerRadius(8)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 8)
-                            .stroke(viewModel.showAddFolder ? AddSiteColors.accent : AddSiteColors.border, lineWidth: 1)
+                    .font(.system(size: 14.5, weight: .medium))
+                    .foregroundColor(
+                        viewModel.showAddFolder
+                            ? WindowLightSheetPalette.primaryAction
+                            : WindowLightSheetPalette.textSecondary
+                    )
+                    .frame(
+                        width: WindowLightSheetMetrics.controlHeight,
+                        height: WindowLightSheetMetrics.controlHeight
+                    )
+                    .windowLightCard(
+                        cornerRadius: WindowLightSheetMetrics.controlCornerRadius,
+                        strokeColor: viewModel.showAddFolder
+                            ? WindowLightSheetPalette.primaryAction
+                            : WindowLightSheetPalette.border,
+                        strokeWidth: viewModel.showAddFolder ? 1.25 : 0.75
                     )
             }
+            .buttonStyle(WindowLightPressButtonStyle())
+            .accessibilityLabel(NBLocalization.text("New folder"))
             .accessibilityIdentifier("add-site-folder-toggle")
+
+            Button(action: submitInput) {
+                let shape = RoundedRectangle(
+                    cornerRadius: WindowLightSheetMetrics.controlCornerRadius,
+                    style: .continuous
+                )
+                Text(NBLocalization.text("Add"))
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundColor(canSubmit ? .white : WindowLightSheetPalette.disabledActionForeground)
+                    .padding(.horizontal, 18)
+                    .frame(height: WindowLightSheetMetrics.controlHeight)
+                    .background(
+                        shape.fill(
+                            canSubmit
+                                ? WindowLightSheetPalette.primaryAction
+                                : WindowLightSheetPalette.disabledActionBackground
+                        )
+                        .shadow(
+                            color: canSubmit ? WindowLightSheetPalette.primaryActionShadow : .clear,
+                            radius: 5,
+                            x: 0,
+                            y: 2
+                        )
+                    )
+                    .contentShape(shape)
+            }
+            .buttonStyle(WindowLightPressButtonStyle())
+            .accessibilityIdentifier("add-site-submit-button")
+            .disabled(!canSubmit)
         }
     }
 
     // MARK: - Add Folder Row
 
     private var addFolderRow: some View {
-        HStack(spacing: 6) {
-            Image(uiImage: Utilities.imageNamed("g_icn_folder_rss_sm", sized: 16))
-                .renderingMode(.template)
-                .resizable()
-                .frame(width: 16, height: 16)
-                .foregroundColor(AddSiteColors.textSecondary)
+        let isFocused = focusedField == .folder
+        return HStack(spacing: 8) {
+            Image(systemName: "folder.badge.plus")
+                .font(.system(size: 13.5, weight: .medium))
+                .foregroundColor(WindowLightSheetPalette.primaryAction)
 
             TextField(NBLocalization.text("New folder name"), text: $viewModel.newFolderName)
                 .font(.system(size: 14))
-                .foregroundColor(AddSiteColors.textPrimary)
+                .foregroundColor(WindowLightSheetPalette.textPrimary)
                 .focused($focusedField, equals: .folder)
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 8)
-        .background(AddSiteColors.textFieldBackground)
-        .cornerRadius(8)
-        .overlay(
-            RoundedRectangle(cornerRadius: 8)
-                .stroke(AddSiteColors.border, lineWidth: 1)
+        .padding(.horizontal, 12)
+        .frame(height: WindowLightSheetMetrics.controlHeight)
+        .windowLightCard(
+            cornerRadius: WindowLightSheetMetrics.controlCornerRadius,
+            strokeColor: isFocused ? WindowLightSheetPalette.primaryAction : WindowLightSheetPalette.border,
+            strokeWidth: isFocused ? 1.25 : 0.75
         )
         .transition(.opacity.combined(with: .move(edge: .top)))
     }
@@ -433,21 +488,24 @@ struct AddSiteView: View {
     // MARK: - Error View
 
     private func errorView(_ message: String) -> some View {
-        HStack(spacing: 6) {
+        HStack(spacing: 8) {
             Image(systemName: "exclamationmark.triangle.fill")
-                .font(.system(size: 12))
-                .foregroundColor(AddSiteColors.errorText)
+                .font(.system(size: 12.5))
+                .foregroundColor(WindowLightSheetPalette.errorForeground)
 
             Text(message)
-                .font(.system(size: 13))
-                .foregroundColor(AddSiteColors.errorText)
+                .font(.system(size: 13, weight: .medium))
+                .foregroundColor(WindowLightSheetPalette.errorForeground)
                 .lineLimit(2)
 
             Spacer()
         }
-        .padding(10)
-        .background(AddSiteColors.errorText.opacity(0.1))
-        .cornerRadius(8)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .background(
+            RoundedRectangle(cornerRadius: WindowLightSheetMetrics.controlCornerRadius, style: .continuous)
+                .fill(WindowLightSheetPalette.errorBackground)
+        )
         .accessibilityIdentifier("add-site-error-message")
     }
 
@@ -456,11 +514,11 @@ struct AddSiteView: View {
     private var addingView: some View {
         HStack(spacing: 8) {
             ProgressView()
-                .progressViewStyle(CircularProgressViewStyle(tint: AddSiteColors.accent))
+                .progressViewStyle(CircularProgressViewStyle(tint: WindowLightSheetPalette.primaryAction))
 
             Text(NBLocalization.text("Adding site..."))
                 .font(.system(size: 14))
-                .foregroundColor(AddSiteColors.textSecondary)
+                .foregroundColor(WindowLightSheetPalette.textSecondary)
         }
         .padding(.vertical, 8)
     }
@@ -472,74 +530,107 @@ struct AddSiteView: View {
             LazyVStack(spacing: 0) {
                 // AddSiteView.swift keeps the Describe row nearest the input, like the web's autocomplete menu.
                 if let prompt = describePrompt {
-                    describeRow(prompt)
+                    describeRow(prompt, showsDivider: !viewModel.autocompleteResults.isEmpty)
                 }
                 ForEach(Array(viewModel.autocompleteResults.enumerated()), id: \.element.id) { index, result in
-                    autocompleteRow(result, index: index)
+                    autocompleteRow(
+                        result,
+                        index: index,
+                        showsDivider: index < viewModel.autocompleteResults.count - 1
+                    )
                 }
             }
+            .clipShape(RoundedRectangle(cornerRadius: WindowLightSheetMetrics.heroCornerRadius, style: .continuous))
+            .windowLightCard(cornerRadius: WindowLightSheetMetrics.heroCornerRadius)
+            .padding(.horizontal, WindowLightSheetMetrics.horizontalPadding)
+            .padding(.top, 12)
+            .padding(.bottom, 18)
         }
-        .padding(.top, 8)
         .accessibilityIdentifier("add-site-autocomplete-list")
     }
 
-    private func describeRow(_ prompt: String) -> some View {
-        Button(action: { onDescribe?(prompt) }) {
+    private func describeRow(_ prompt: String, showsDivider: Bool) -> some View {
+        let tint = WindowLightSheetPalette.describeTint
+        return Button(action: { onDescribe?(prompt) }) {
             HStack(spacing: 10) {
-                Image(systemName: "sparkles")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundColor(AddSiteColors.accent)
-                    .frame(width: 28, height: 28)
+                ZStack {
+                    RoundedRectangle(
+                        cornerRadius: WindowLightSheetMetrics.iconChipCornerRadius,
+                        style: .continuous
+                    )
+                    .fill(tint.background)
+                    .frame(width: 30, height: 30)
+
+                    discoveryIcon(for: .describe)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 16, height: 16)
+                        .foregroundColor(tint.foreground)
+                }
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(String(format: NBLocalization.text("Find feeds about “%@”"), prompt))
                         .font(.system(size: 14, weight: .semibold))
-                        .foregroundColor(AddSiteColors.textPrimary)
+                        .foregroundColor(WindowLightSheetPalette.textPrimary)
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
 
                     Text(NBLocalization.text("Describe what you want to read and NewsBlur finds matching feeds"))
                         .font(.system(size: 12))
-                        .foregroundColor(AddSiteColors.textSecondary)
+                        .foregroundColor(WindowLightSheetPalette.textSecondary)
                         .lineLimit(1)
                 }
 
                 Spacer(minLength: 4)
 
                 Image(systemName: "chevron.right")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundColor(AddSiteColors.textSecondary)
+                    .font(.system(size: 11.5, weight: .semibold))
+                    .foregroundColor(WindowLightSheetPalette.textTertiary)
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
+            .padding(.horizontal, 13)
+            .padding(.vertical, 11)
+            .background(
+                LinearGradient(
+                    stops: [
+                        .init(color: WindowLightSheetPalette.surface, location: 0.45),
+                        .init(color: tint.background.opacity(0.65), location: 1.0),
+                    ],
+                    startPoint: .leading,
+                    endPoint: .trailing
+                )
+            )
             .contentShape(Rectangle())
         }
         .buttonStyle(PlainButtonStyle())
         .accessibilityIdentifier("add-site-describe-row")
-        .background(AddSiteColors.cardBackground)
         .overlay(
-            Rectangle()
-                .fill(AddSiteColors.border.opacity(0.5))
-                .frame(height: 1),
+            Group {
+                if showsDivider {
+                    Rectangle()
+                        .fill(WindowLightSheetPalette.separator)
+                        .frame(height: 0.75)
+                        .padding(.leading, 53)
+                }
+            },
             alignment: .bottom
         )
     }
 
-    private func autocompleteRow(_ result: AutocompleteResult, index: Int) -> some View {
+    private func autocompleteRow(_ result: AutocompleteResult, index: Int, showsDivider: Bool) -> some View {
         Button(action: { viewModel.selectAutocompleteResult(result) }) {
             HStack(spacing: 10) {
                 faviconImage(result.favicon)
-                    .frame(width: 28, height: 28)
+                    .frame(width: 30, height: 30)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(result.label)
                         .font(.system(size: 14, weight: .semibold))
-                        .foregroundColor(AddSiteColors.textPrimary)
+                        .foregroundColor(WindowLightSheetPalette.textPrimary)
                         .lineLimit(1)
 
                     Text(result.value)
                         .font(.system(size: 12))
-                        .foregroundColor(AddSiteColors.linkColor)
+                        .foregroundColor(WindowLightSheetPalette.link)
                         .lineLimit(1)
                         .truncationMode(.middle)
                 }
@@ -550,25 +641,30 @@ struct AddSiteView: View {
                     let subs = result.numSubscribers
                     // AddSiteView.swift uses the language's plural rules instead of appending an English "s".
                     Text(verbatim: NBLocalization.plural("%@ subscribers", groupedCount: subs))
-                        .font(.system(size: 11))
-                        .foregroundColor(AddSiteColors.textSecondary)
+                        .font(.system(size: 11).monospacedDigit())
+                        .foregroundColor(WindowLightSheetPalette.textSecondary)
 
                     lastUpdateView(result.lastStorySecondsAgo)
                 }
                 .fixedSize()
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, 13)
             .padding(.vertical, 10)
             // AddSiteView.swift includes the space between the feed label and statistics in the row's tap target.
             .contentShape(Rectangle())
         }
         .buttonStyle(PlainButtonStyle())
         .accessibilityIdentifier("add-site-autocomplete-row-\(index)")
-        .background(AddSiteColors.cardBackground)
+        .background(WindowLightSheetPalette.surface)
         .overlay(
-            Rectangle()
-                .fill(AddSiteColors.border.opacity(0.5))
-                .frame(height: 1),
+            Group {
+                if showsDivider {
+                    Rectangle()
+                        .fill(WindowLightSheetPalette.separator)
+                        .frame(height: 0.75)
+                        .padding(.leading, 53)
+                }
+            },
             alignment: .bottom
         )
     }
@@ -581,12 +677,12 @@ struct AddSiteView: View {
         if !info.text.isEmpty {
             HStack(spacing: 4) {
                 Circle()
-                    .fill(info.isStale ? AddSiteColors.staleColor : AddSiteColors.freshColor)
+                    .fill(info.isStale ? WindowLightSheetPalette.stale : WindowLightSheetPalette.fresh)
                     .frame(width: 6, height: 6)
 
                 Text(info.text)
-                    .font(.system(size: 11))
-                    .foregroundColor(info.isStale ? AddSiteColors.staleColor : AddSiteColors.freshColor)
+                    .font(.system(size: 11).monospacedDigit())
+                    .foregroundColor(info.isStale ? WindowLightSheetPalette.stale : WindowLightSheetPalette.fresh)
             }
         }
     }
@@ -623,6 +719,7 @@ struct AddSiteView: View {
 
     @ViewBuilder
     private func faviconImage(_ base64: String?) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 6, style: .continuous)
         if let base64 = base64,
            !base64.isEmpty,
            let data = Data(base64Encoded: base64),
@@ -630,13 +727,17 @@ struct AddSiteView: View {
             Image(uiImage: uiImage)
                 .resizable()
                 .aspectRatio(contentMode: .fit)
-                .clipShape(RoundedRectangle(cornerRadius: 4))
+                .clipShape(shape)
+                .overlay(shape.stroke(WindowLightSheetPalette.border, lineWidth: 0.5))
         } else {
-            Image(uiImage: Utilities.imageNamed("world", sized: 16))
-                .renderingMode(.template)
-                .resizable()
-                .frame(width: 16, height: 16)
-                .foregroundColor(AddSiteColors.textSecondary)
+            ZStack {
+                shape.fill(WindowLightSheetPalette.recessed)
+                Image(uiImage: Utilities.imageNamed("world", sized: 16))
+                    .renderingMode(.template)
+                    .resizable()
+                    .frame(width: 15, height: 15)
+                    .foregroundColor(WindowLightSheetPalette.textSecondary)
+            }
         }
     }
 }

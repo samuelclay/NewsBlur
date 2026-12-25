@@ -1,146 +1,243 @@
-{% extends 'base.html' %}
+{% extends 'static/manual_base.xhtml' %}
 {% load i18n %}
-{% load utils_tags %}
-{% block bodyclass %}NB-static NB-static-compare NB-static-alt-google-reader{% endblock %}
-{% block title %}{% trans "Best Google Reader Alternative (2026): Independent & Open Source Since 2009 — NewsBlur" %}{% endblock %}
-{% block nav_title %}{% trans "Google Reader Alternative" %}{% endblock %}
-{% block head %}
-    <meta name="description" content="Looking for the best Google Reader alternative in 2026? NewsBlur has been running independently for over 17 years since 2009 — MIT open source with keyboard shortcuts, folders, intelligence training, Listen, Ask AI, and native iOS, Mac &amp; Android apps.">
-    <meta property="og:title" content="Best Google Reader Alternative (2026): Independent &amp; Open Source Since 2009 — NewsBlur">
-    <meta property="og:description" content="NewsBlur launched in 2009, years before Google Reader shut down. Over 17 years later, it pairs everything readers loved with intelligence training, Listen, multi-model AI, and open-source transparency.">
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
-    <meta property="og:image" content="https://www.newsblur.com/media/img/logo_newsblur_512.png">
-    <meta name="twitter:card" content="summary">
-    <meta name="twitter:site" content="@newsblur">
-    <meta name="twitter:title" content="Best Google Reader Alternative (2026): Independent &amp; Open Source Since 2009 — NewsBlur">
-    <meta name="twitter:description" content="Independent and MIT open source for over 17 years: folders, keyboard shortcuts, intelligence training, Listen, Ask AI, and native iOS, Mac &amp; Android apps.">
-    <meta name="twitter:image" content="https://www.newsblur.com/media/img/logo_newsblur_512.png">
-    <script type="application/ld+json">
-    {
-        "@context": "https://schema.org",
-        "@type": "FAQPage",
-        "mainEntity": [
-            {
-                "@type": "Question",
-                "name": "What is the closest Google Reader replacement still actively developed in 2026?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "NewsBlur launched in 2009 — four years before Google Reader shut down — and has been independently developed for over 17 years. It keeps Google Reader's chronological River of News, folder hierarchy, fast keyboard shortcuts (j/k, n/p, s), and shared-item social stream (Blurblogs), while adding intelligence training, Listen audio & podcasts, multi-model Ask AI, Daily Briefing, Web Feeds, Story Clustering, and native iOS, iPad, macOS, and Android apps."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "Can I still import an old Google Reader Takeout OPML file?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Yes. Open Manage -> Import or upload sites (or Add Site (+) -> Import feeds) in NewsBlur and upload your subscriptions.xml or .opml file. NewsBlur imports your folders and feeds automatically and skips dead sites gracefully."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "Why won't NewsBlur disappear like Google Reader did?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "NewsBlur is an independent, reader-funded business running continuously since 2009 and is 100% open source under the MIT license. You can export your OPML anytime via Account -> Download OPML or self-host your own instance with Docker Compose."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "Is NewsBlur free like Google Reader?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "NewsBlur has a permanent free tier for up to 64 sites (plus a free 30-day Premium trial) and sustainable reader-funded plans starting at $36/year (Premium, 1,024 sites), $99/year (Premium Archive, 4,096 sites), and $29/month (Premium Pro, 10,000 sites)."
-                }
-            }
-        ]
-    }
-    </script>
+{% load manual_tags %}
+{% comment %}alt_google_reader.xhtml: NewsBlur as a Google Reader alternative. Its search title, description and questions are in apps/static/manual_copy.py. The vs table is styled in media/css/pages/manual.css.{% endcomment %}
+{% block manual_bodyclass %}NB-manual-alt-google-reader{% endblock %}
+
+{% block manual_eyebrow %}
+<div class="NB-manual-eyebrow"><span>{% trans "Compare" %}</span><span>Google Reader</span></div>
 {% endblock %}
 
-{% block content %}
+{% block manual_title %}{% trans "A Google Reader alternative, running since 2009" %}{% endblock %}
 
-<div class="NB-static-compare-container">
+{% block manual_lede %}{% blocktrans trimmed %}
+NewsBlur launched in 2009, four years before Google Reader shut down, and is still independent and open source. It keeps Google Reader's folders, River of News, keyboard shortcuts and shared stories, and adds training, Listen, AI and native apps.
+{% endblocktrans %}{% endblock %}
 
-    <div class="NB-static-compare-hero">
-        <h1 class="NB-static-compare-title">{% trans "The Google Reader Alternative That's Been Here All Along" %}</h1>
-        <p class="NB-static-compare-subtitle">{% trans "NewsBlur launched in 2009 as an independent RSS reader. When Google Reader shut down in 2013, hundreds of thousands of readers moved here. Over 17 years later, NewsBlur is still independent, open source, and evolving faster than ever." %}</p>
+{% block manual_points %}
+{% url "about" as about_url %}
+{% url "features" as features_url %}
+{% url "feature-intelligence-training" as training_url %}
+<ul class="NB-manual-points">
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/calendar-check-fill.svg)" aria-hidden="true"></span></span>
+        <b><a href="{{ about_url }}">{% trans "Here since 2009" %}</a></b>
+        <span>{% trans "NewsBlur has run independently for over 17 years and outlasted Google Reader." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/nouns/folder-open.svg)" aria-hidden="true"></span></span>
+        <b><a href="{{ features_url }}#river">{% trans "Folders and the River of News" %}</a></b>
+        <span>{% trans "Folders inside folders, and a whole folder read as one stream." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/nouns/dialog-keyboard.svg)" aria-hidden="true"></span></span>
+        <b><a href="{{ features_url }}#shortcuts">{% trans "Google Reader's keys" %}</a></b>
+        <span>{% trans "j and k, n and p, and s work as you remember, and a Google Reader preset brings back the rest." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/nouns/train.svg)" aria-hidden="true"></span></span>
+        <b><a href="{{ training_url }}">{% trans "Training Google never had" %}</a></b>
+        <span>{% trans "Like, Dislike or Hide stories by author, tag and title." %}</span>
+    </li>
+</ul>
+{% endblock %}
+
+{% block manual_body %}
+{% url "feature-intelligence-training" as training_url %}
+{% url "feature-ask-ai" as ask_ai_url %}
+{% url "feature-daily-briefing" as briefing_url %}
+{% url "feature-listen" as listen_url %}
+{% url "feature-story-clustering" as clustering_url %}
+{% url "feature-discover" as discover_url %}
+{% url "feature-reorganize" as reorganize_url %}
+{% url "feature-web-feeds" as web_feeds_url %}
+{% url "feature-newsletters" as newsletters_url %}
+{% url "feature-reddit-and-x" as reddit_url %}
+{% url "feature-mcp" as mcp_url %}
+{% url "feature-cli" as cli_url %}
+{% url "feature-native-apps" as apps_url %}
+{% url "feature-import" as import_url %}
+{% url "integrations" as integrations_url %}
+{% url "alt-self-hosted" as self_hosted_url %}
+{% url "alt-open-source" as open_source_url %}
+{% url "features" as features_url %}
+<section class="NB-manual-section" id="vs">
+    <h2>{% trans "NewsBlur vs Google Reader" %}</h2>
+    <p>{% blocktrans trimmed %}
+    Here is what carried over from Google Reader.
+    {% endblocktrans %}</p>
+    <div class="NB-manual-card">
+        <table class="NB-manual-table NB-manual-vs">
+            <thead><tr><th scope="col">{% trans "Feature" %}</th><th scope="col">NewsBlur</th><th scope="col">Google Reader</th></tr></thead>
+            <tbody>
+                <tr><th scope="row">{% trans "Still running" %}</th><td>{% trans "Yes, since 2009" %}</td><td>{% trans "Shut down in 2013" %}</td></tr>
+                <tr><th scope="row">{% trans "Folders" %}</th><td>{% trans "Folders, and folders inside folders" %}</td><td>{% trans "A folder hierarchy" %}</td></tr>
+                <tr><th scope="row"><a href="{{ features_url }}#river">{% trans "River of News" %}</a></th><td>{% trans "Any folder as one stream, Premium and up" %}</td><td>{% trans "A chronological River of News" %}</td></tr>
+                <tr><th scope="row"><a href="{{ features_url }}#shortcuts">{% trans "Keyboard shortcuts" %}</a></th><td>{% trans "j/k, n/p and s, and a Google Reader preset on Premium" %}</td><td>{% trans "j/k, n/p and s" %}</td></tr>
+                <tr><th scope="row"><a href="{{ features_url }}#blurblog">{% trans "Sharing" %}</a></th><td>{% trans "A blurblog with comments, or Disable Social for quiet reading" %}</td><td>{% trans "A shared-item social stream" %}</td></tr>
+                <tr><th scope="row"><a href="{{ training_url }}">{% trans "Training" %}</a></th><td>{% trans "Like, Dislike and Hide on authors, tags, titles and sites" %}</td><td>{% trans "No" %}</td></tr>
+                <tr><th scope="row"><a href="{{ import_url }}">{% trans "Your subscriptions" %}</a></th><td>{% trans "Imports a Takeout file, and exports OPML any time" %}</td><td>{% trans "A subscriptions.xml file in Google Takeout" %}</td></tr>
+            </tbody>
+        </table>
     </div>
+    <p>{% blocktrans trimmed %}
+    Each site can have its own layout: Split, Full, List, Grid or Magazine. Read in a Light, Warm, Gray or Dark theme, in any of 21 languages.
+    {% endblocktrans %}</p>
+</section>
 
-    <div class="NB-compare-section">
-        <h2 class="NB-compare-section-title">{% trans "Built before Google Reader died, built to last after it" %}</h2>
-        <p class="NB-compare-section-text">
-            {% trans "NewsBlur was founded in 2009 as an independent project with a simple goal: build a better RSS reader. Even while Google Reader dominated the market, NewsBlur offered something Google never did — intelligence classifiers so you could focus on stories that matter and hide the ones that don't." %}
-        </p>
-        <p class="NB-compare-section-text">
-            {% trans "When Google announced the shutdown of Google Reader in March 2013, hundreds of thousands of readers migrated to NewsBlur. That moment proved people care deeply about RSS, and that they need a reader funded by readers — never an ad company's side project." %}
-        </p>
-    </div>
+<section class="NB-manual-section" id="what-newsblur-adds">
+    <h2>{% trans "What NewsBlur adds" %}</h2>
+    <ul class="NB-manual-ideas">
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/nouns/thumbs-up.svg)" aria-hidden="true"></span>
+            <b><a href="{{ training_url }}">{% trans "Intelligence training" %}</a></b>
+            <span>{% trans "Like, Dislike or Hide, describe a topic in plain words on Premium, or write regular expressions on Premium Pro." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/nouns/prompt.svg)" aria-hidden="true"></span>
+            <b><a href="{{ ask_ai_url }}">{% trans "Ask AI and Daily Briefing" %}</a></b>
+            <span>{% trans "Ask about any story with Claude, GPT, Gemini or Grok, and get your top stories written up on a schedule." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/nouns/listen.svg)" aria-hidden="true"></span>
+            <b><a href="{{ listen_url }}">{% trans "Listen and podcasts" %}</a></b>
+            <span>{% trans "Stories read aloud in natural voices, with voice rotation, podcasts in the same player and Listen over your music." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/nouns/stack.svg)" aria-hidden="true"></span>
+            <b><a href="{{ clustering_url }}">{% trans "Story Clustering" %}</a></b>
+            <span>{% trans "The same story from several sites shows up once, with the other sources under it." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/nouns/web-feed.svg)" aria-hidden="true"></span>
+            <b><a href="{{ web_feeds_url }}">{% trans "More than RSS" %}</a></b>
+            <span>{% trans "Web Feeds for sites without RSS, plus email newsletters, Reddit and X." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/nouns/mcp-agent.svg)" aria-hidden="true"></span>
+            <b><a href="{{ mcp_url }}">{% trans "MCP server and CLI" %}</a></b>
+            <span>{% trans "Connect AI agents and scripts to your feeds, stories and training." %}</span>
+        </li>
+    </ul>
+    <p>{% blocktrans trimmed %}
+    Find sites by <a href="{{ discover_url }}">describing what you want to read</a>, tidy a long list with <a href="{{ reorganize_url }}">Reorganize with AI</a>, and read <a href="{{ newsletters_url }}">newsletters</a> and <a href="{{ reddit_url }}">subreddits</a> beside your feeds, on the web, Mobile Web or the <a href="{{ apps_url }}">apps for iPhone, iPad, Mac and Android</a>.
+    {% endblocktrans %}</p>
+</section>
 
-    <div class="NB-compare-section">
-        <h2 class="NB-compare-section-title">{% trans "Everything you loved about Google Reader, plus 2026 capabilities" %}</h2>
-        <p class="NB-compare-section-text">
-            {% trans "If you used Google Reader, you'll feel at home immediately: nested folders, chronological River of News, Google Reader-style keyboard shortcuts (j/k, n/p, s), Blurblog sharing with friends (or a Disable Social toggle if you prefer quiet reading), 5 layouts (Full, Split, List, Grid, Magazine), 4 web themes, and 21 UI languages." %}
-        </p>
-        <p class="NB-compare-section-text">
-            {% blocktrans trimmed %}NewsBlur also brings modern capabilities Google Reader never imagined: visual <a href="/features/intelligence-training">intelligence training</a> (including Hide classifiers, plain-language text &amp; image AI classifiers, and regex on titles, authors, text, and URLs on Pro), <a href="/features/ask-ai">Ask AI</a> (Claude, GPT, Gemini, Grok), <a href="/features/daily-briefing">Daily Briefing</a>, <a href="/features/listen">Listen</a> (natural-voice TTS &amp; podcasts with voice rotation and listen over music), <a href="/features/story-clustering">Story Clustering</a>, <a href="/features/discover">Describe Feeds</a>, <a href="/features/reorganize">Reorganize with AI</a>, <a href="/features/web-feeds">Web Feeds</a> for sites without RSS, <a href="/features/newsletters">email newsletters</a>, <a href="/features/reddit-and-x">Reddit &amp; X feeds</a>, and a hosted <a href="/features/mcp">MCP Server</a> &amp; <a href="/features/cli">CLI</a>.{% endblocktrans %}
-        </p>
-    </div>
+{% include "static/_manual_plans_head.xhtml" with highlight="free" %}
+                <tr>
+                    <th scope="row">{% trans "Folders and keyboard shortcuts" %}</th>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "Share stories on a blurblog" %}</th>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "River of News (reading by folder)" %}</th>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "Change keys, or use the Google Reader preset" %}</th>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+{% include "static/_manual_plans_foot.xhtml" with highlight="free" %}
 
-    <div class="NB-compare-section">
-        <h2 class="NB-compare-section-title">{% trans "Open source means it can never be killed by a corporate decision" %}</h2>
-        <p class="NB-compare-section-text">
-            {% trans "Google shut down Reader not because it was unpopular, but because it didn't align with their ad-business priorities. NewsBlur is funded directly by subscribers and is 100% open source under the MIT license." %}
-        </p>
-        <p class="NB-compare-section-text">
-            {% blocktrans trimmed %}The entire codebase &mdash; Web, Mobile Web, native iOS, iPad, macOS, and Android apps, and every backend service &mdash; is public on <a href="https://github.com/samuelclay/NewsBlur">GitHub</a>. You can audit the code, contribute, or self-host with Docker Compose. Your reading workflow is never at the mercy of a tech giant's quarterly priorities.{% endblocktrans %}
-        </p>
-    </div>
-
-    <div class="NB-compare-section">
-        <h2 class="NB-compare-section-title">{% trans "Migrating is easy with OPML import" %}</h2>
-        <p class="NB-compare-section-text">
-            {% blocktrans trimmed %}Whether you're importing a Google Reader Takeout OPML archive, moving from another RSS reader, or starting fresh, open <strong>Manage &rarr; Import or upload sites</strong> (or <strong>Add Site (+) &rarr; Import feeds</strong>) to bring every feed and folder in at once. You can also export your subscriptions anytime via <strong>Account &rarr; Download OPML</strong>.{% endblocktrans %}
-        </p>
-        <p class="NB-compare-section-text">
-            {% trans "Read on Web, Mobile Web, native iPhone, iPad, Mac, and Android apps, or connect third-party clients like Reeder, ReadKit, Unread, and NetNewsWire through NewsBlur's open API. Start free with up to 64 sites and a 30-day Premium trial." %}
-        </p>
-    </div>
-
-    <div class="NB-compare-section">
-        <h2 class="NB-compare-section-title">{% trans "An RSS reader built for the long haul" %}</h2>
-        <p class="NB-compare-section-text">
-            {% trans "NewsBlur has been running continuously since 2009 — over 17 years of uptime, continuous development, and community trust. It outlasted Google Reader, algorithmic social feeds, and countless VC-funded reader startups by staying independent, open source, and focused on giving you the best way to read the web." %}
-        </p>
-    </div>
-
-    <div class="NB-feature-detail-faq">
-        <h2>{% trans "Frequently Asked Questions" %}</h2>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "What is the closest Google Reader replacement still actively developed in 2026?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "NewsBlur launched in 2009 — four years before Google Reader shut down — and has been independently developed for over 17 years. It keeps Google Reader's chronological River of News, folder hierarchy, fast keyboard shortcuts (j/k, n/p, s), and shared-item social stream (Blurblogs), while adding intelligence training, Listen audio & podcasts, multi-model Ask AI, Daily Briefing, Web Feeds, Story Clustering, and native iOS, iPad, macOS, and Android apps." %}</p>
+<section class="NB-manual-section" id="how-to-switch">
+    <h2>{% trans "How to move your Google Reader subscriptions" %}</h2>
+    <div class="NB-manual-steps">
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">1</span>
+                <h3>{% trans "Find your subscriptions file" %}</h3>
+                <p>{% blocktrans trimmed %}
+                If you kept your Google Reader Takeout archive, your subscriptions are in its <b>subscriptions.xml</b> file. If you've moved to another reader since, export an OPML file from it instead.
+                {% endblocktrans %}</p>
+            </div>
         </div>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Can I still import an old Google Reader Takeout OPML file?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% blocktrans trimmed %}Yes. Open Manage &rarr; Import or upload sites (or Add Site (+) &rarr; Import feeds) in NewsBlur and upload your subscriptions.xml or .opml file. NewsBlur imports your folders and feeds automatically and skips dead sites gracefully.{% endblocktrans %}</p>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">2</span>
+                <h3>{% trans "Upload it to NewsBlur" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Open the <b>Manage</b> menu, choose <b>Import or upload sites</b>, click <b>Upload OPML File</b> and pick the file. NewsBlur imports your sites in the background and emails you when it finishes.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/import-upload.webp" width="1480" height="878" alt="{% trans "The Upload panel with an Upload OPML File button" %}">
+            </div>
         </div>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Why won't NewsBlur disappear like Google Reader did?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% blocktrans trimmed %}NewsBlur is an independent, reader-funded business running continuously since 2009 and is 100% open source under the MIT license. You can export your OPML anytime via Account &rarr; Download OPML or self-host your own instance with Docker Compose.{% endblocktrans %}</p>
-        </div>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Is NewsBlur free like Google Reader?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "NewsBlur has a permanent free tier for up to 64 sites (plus a free 30-day Premium trial) and sustainable reader-funded plans starting at $36/year (Premium, 1,024 sites), $99/year (Premium Archive, 4,096 sites), and $29/month (Premium Pro, 10,000 sites)." %}</p>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">3</span>
+                <h3>{% trans "Bring your keys too" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Your folders and feeds come over, minus dead sites. Then press <b>?</b> and pick the <b>Google Reader</b> preset: <b>g</b> then <b>a</b> opens everything, <b>g</b> then <b>s</b> saved stories, <b>g</b> then <b>h</b> the dashboard, and <b>u</b> the sidebar.
+                {% endblocktrans %}</p>
+            </div>
         </div>
     </div>
+    <p>{% blocktrans trimmed %}
+    New accounts start with a 30 day Premium trial with no credit card, so up to 1,024 imported sites update while you decide. The <a href="{{ import_url }}">import guide</a> has details.
+    {% endblocktrans %}</p>
+</section>
 
-    {% include "static/_compare_links.xhtml" %}
+<section class="NB-manual-section" id="good-to-know">
+    <h2>{% trans "Good to know" %}</h2>
+    <div class="NB-manual-know">
+        <div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "When Google Reader shut down" %}</h3>
+                <p>{% blocktrans trimmed %}
+                NewsBlur was founded in 2009 as an independent RSS reader. When Google announced the end of Google Reader in March 2013, hundreds of thousands of readers moved to NewsBlur.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Why it won't disappear" %}</h3>
+                <p>{% blocktrans trimmed %}
+                NewsBlur is funded directly by its subscribers. Its code, from the apps to every backend service, is <a href="{{ open_source_url }}">open source under the MIT license</a> on GitHub, so you can audit it, contribute or <a href="{{ self_hosted_url }}">run your own copy with Docker</a>.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
+        <div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Your list stays yours" %}</h3>
+                <p>{% blocktrans trimmed %}
+                On every plan, click <b>Download OPML</b> in <b>Account</b> or <b>Preferences</b> to get every site and folder in one file.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Read in other apps" %}</h3>
+                <p>{% blocktrans trimmed %}
+                NewsBlur's open API lets Reeder, ReadKit, Unread, NetNewsWire and other apps sync with your account. See <a href="{{ integrations_url }}">Integrations</a>.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
 
-    {% include "static/_feature_crosslinks.xhtml" %}
-
-</div>
-
-{% endblock content %}
-{% block footer %}
-    {% render_footer "compare" %}
-{% endblock footer %}
+{% block manual_related %}
+<section class="NB-manual-section" id="keep-reading">
+    <h2>{% trans "Keep reading" %}</h2>
+    <ul class="NB-manual-related">
+        <li><a href="https://blog.newsblur.com/2026/12/15/customize-your-keyboard-shortcuts/">{% trans "From the blog: Customize your keyboard shortcuts, or bring them from Google Reader" %}</a></li>
+        <li><a href="{% url "compare-the-old-reader" %}">{% trans "NewsBlur vs The Old Reader" %}</a></li>
+        <li><a href="{% url "alt-feedly" %}">{% trans "NewsBlur as a Feedly alternative" %}</a></li>
+        <li><a href="{% url "feature-import" %}">{% trans "Import OPML from any RSS reader" %}</a></li>
+        <li><a href="{% url "what-is-rss" %}">{% trans "What is RSS?" %}</a></li>
+    </ul>
+</section>
+{% endblock %}

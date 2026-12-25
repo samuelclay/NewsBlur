@@ -3,6 +3,7 @@ layout: post
 title: "Natural language text and image classifiers: Train your feeds with plain English"
 description: "Train NewsBlur feeds with plain English instead of keywords. Describe topics or photo contents to focus or hide matching stories automatically using AI."
 tags: ["web"]
+feature_pages: [intelligence-training]
 ---
 
 The Intelligence Trainer has always worked with exact matches. You type a keyword, a tag, an author name, and NewsBlur filters on that literal string. Regex mode added flexibility, but you still need to know exactly what to type. If you want to hide clickbait, you'd have to enumerate every clickbait pattern you can think of. If you want to focus on stories about local government accountability, good luck expressing that as a regex.

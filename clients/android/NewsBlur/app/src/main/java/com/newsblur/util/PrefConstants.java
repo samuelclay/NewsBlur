@@ -59,6 +59,7 @@ public class PrefConstants {
     public static final String ALL_SHARED_STORIES_FOLDER_NAME = "all_shared_stories";
     public static final String GLOBAL_SHARED_STORIES_FOLDER_NAME = "global_shared_stories";
     public static final String INFREQUENT_FOLDER_NAME = "infrequent_stories";
+    public static final String DAILY_BRIEFING_FOLDER_NAME = "daily_briefing";
     public static final String WIDELY_READ_STORIES_FOLDER_NAME = "widely_read_stories";
     public static final String LONG_READS_FOLDER_NAME = "long_reads";
     public static final String GOOD_READS_FOLDER_NAME = "good_reads";
@@ -66,6 +67,9 @@ public class PrefConstants {
 
     public static final String DEFAULT_STORY_ORDER = "default_story_order";
     public static final String DEFAULT_READ_FILTER = "default_read_filter";
+    // PrefConstants.java: synced per-feed/folder view_settings map and global default StoryListStyle (PrefsRepo.kt).
+    public static final String PREFERENCE_VIEW_SETTINGS_JSON = "view_settings_json";
+    public static final String PREFERENCE_DEFAULT_STORY_LIST_STYLE = "default_story_list_style";
     
     public static final String SHOW_PUBLIC_COMMENTS = "show_public_comments";
 

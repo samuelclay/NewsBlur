@@ -3,6 +3,7 @@ package com.newsblur.view
 import android.animation.ValueAnimator
 import android.content.Context
 import android.view.View
+import android.view.ViewGroup
 import android.view.animation.AlphaAnimation
 import android.view.animation.Animation
 import android.view.animation.AnimationSet
@@ -10,6 +11,12 @@ import android.view.animation.OvershootInterpolator
 import android.view.animation.ScaleAnimation
 import android.view.animation.TranslateAnimation
 import com.newsblur.util.PrefConstants
+
+/** ViewGroup.java can detach a disappearing child after its entrance animation ends, even after it joins a new row. */
+internal fun ViewGroup.removeChildrenForReuse() {
+    for (index in 0 until childCount) getChildAt(index).clearAnimation()
+    removeAllViews()
+}
 
 /** ReaderMotion.kt animates presentation without changing layout, swipe offsets, or theme colors. */
 object ReaderMotion {

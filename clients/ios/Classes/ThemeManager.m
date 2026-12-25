@@ -213,7 +213,12 @@ NSString * const ThemeStyleDark = @"dark";
 }
 
 - (BOOL)isSystemDark {
+#if TARGET_OS_MACCATALYST
+    // ThemeManager.m reads macOS's real appearance through MacReaderChrome.swift because NSWindow.appearance overrides windowScene.traitCollection.
+    return MacReaderChromeBridge.isSystemDark;
+#else
     return self.appDelegate.window.windowScene.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark;
+#endif
 }
 
 - (BOOL)isLikeSystem {
@@ -497,8 +502,11 @@ NSString * const ThemeStyleDark = @"dark";
 
     // Override the system interface style so UIKit-managed views (split view column
     // backgrounds, navigation controller views, etc.) match the app's theme even when
-    // the system appearance differs.
-    if (self.isDarkTheme) {
+    // the system appearance differs. In Auto mode, ThemeManager.m clears the window
+    // override so live system appearance changes flow through.
+    if (self.isAutoTheme) {
+        self.appDelegate.window.overrideUserInterfaceStyle = UIUserInterfaceStyleUnspecified;
+    } else if (self.isDarkTheme) {
         self.appDelegate.window.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
     } else {
         self.appDelegate.window.overrideUserInterfaceStyle = UIUserInterfaceStyleLight;

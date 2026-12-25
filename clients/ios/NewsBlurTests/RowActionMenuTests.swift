@@ -23,7 +23,8 @@ import UIKit
         table.reusedCell = source.tableView(table, cellForRowAt: IndexPath(row: 0, section: 0))
         // RowActionMenuTests.swift sends the font-preview cell through the real action-row reuse path twice.
         for _ in 0..<2 {
-            let preview = source.tableView(table, cellForRowAt: IndexPath(row: 0, section: 3))
+            // The Style row (FontSettingsViewController.m action 16) leads the appearance group; the font preview follows it.
+            let preview = source.tableView(table, cellForRowAt: IndexPath(row: 1, section: 3))
             XCTAssertEqual(preview.textLabel!.font.pointSize, expectedSize, accuracy: 0.01,
                            "The font preview must scale with the action labels")
             XCTAssertEqual(preview.textLabel!.font.fontName, "GothamNarrow-Book",
@@ -495,7 +496,7 @@ import UIKit
         XCTAssertEqual(fourth.feed?.name, "Target site")
         XCTAssertEqual(fourth.timestamp, newestTimestamp - 3 * (days == nil ? 1 : 86_400))
         fourth.isRead = false
-        var progress: MBProgressHUD?
+        var progress: ReaderToastCardView?
         if let days {
             // RowActionMenuTests.swift invokes the real phone footer handler, including its asynchronous completion.
             controller.loadViewIfNeeded()
@@ -517,7 +518,7 @@ import UIKit
                 XCTAssertGreaterThanOrEqual(cutoff, before - days * 86_400)
                 XCTAssertLessThanOrEqual(cutoff, after - days * 86_400)
             }
-            progress = try XCTUnwrap(controller.view.subviews.compactMap { $0 as? MBProgressHUD }.first)
+            progress = try XCTUnwrap(controller.view.subviews.compactMap { $0 as? ReaderToastCardView }.first)
             XCTAssertTrue(progress?.superview === controller.view, "The footer shows progress until the request completes")
             XCTAssertEqual(app.unreadCount(forFeed: "42"), 69, "Pending requests must not change cached read state")
             XCTAssertEqual(controller.reloads, 0, "The list refresh waits for the server to finish marking stories read")

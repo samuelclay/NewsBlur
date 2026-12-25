@@ -208,6 +208,13 @@ body.NB-dark {
   // Post meta
   .post-meta { color: rgba(255, 255, 255, 0.5); }
 
+  // Links to newsblur.com feature pages under a post (_layouts/post.html)
+  .post-feature-pages {
+    border-color: rgba(255, 255, 255, 0.15);
+
+    .post-feature-pages-title { color: rgba(255, 255, 255, 0.5); }
+  }
+
   // Headings
   .post-title,
   .post-link {

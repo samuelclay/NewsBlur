@@ -77,7 +77,11 @@ sealed interface ReadingAction : Serializable {
         val commentReplyText: String? = null,
         override val time: Long = System.currentTimeMillis(),
         override val tried: Int = 0,
-    ) : ReadingAction
+    ) : ReadingAction {
+        // ReadingAction.kt extracts any leading <blockquote> from commentReplyText so offline-queued shares
+        // preserve quotes without a SQLite schema migration and cleared quotes still send quote="".
+        fun extractedQuote(): String = ShareQuoteHelper.extractQuoteAndComment(commentReplyText).first
+    }
 
     data class UnshareStory(
         val storyHash: String? = null,
@@ -339,7 +343,7 @@ suspend fun ReadingAction.doRemote(
             result = feedApi.markFeedsAsRead(feedSet, olderThan, newerThan)
 
         is ReadingAction.ShareStory -> {
-            val sr = storyApi.shareStory(storyId, feedId, commentReplyText, sourceUserId)
+            val sr = storyApi.shareStory(storyId, feedId, commentReplyText, sourceUserId, extractedQuote())
             applyStoriesResponse(sr)
         }
 

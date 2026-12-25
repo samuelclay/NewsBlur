@@ -3319,6 +3319,11 @@ final class StoryPagesViewControllerTests: XCTestCase {
     }
 
     func test_nativeReaderRevealedFeedHeaderDoesNotRevealArticleText() throws {
+        let defaults = UserDefaults.standard
+        let savedSticky = defaults.object(forKey: "sd_sticky")
+        defer { defaults.set(savedSticky, forKey: "sd_sticky") }
+        ReaderAppearance.set("on", for: "sd_sticky")
+
         let app = NewsBlurAppDelegate()
         app.storiesCollection = StoriesCollection()
         app.storiesCollection.isRiverView = true
@@ -3342,8 +3347,14 @@ final class StoryPagesViewControllerTests: XCTestCase {
         page.webView.addSubview(gradient)
         page.webView.scrollView.contentOffset.y = 300
         // LoginViewControllerTests.swift samples an unlabelled header pixel; UIView.isOpaque alone does not prevent article bleed-through.
-        for vertical in [true, false, true] {
-            pages.simulatedVerticalToolbar = vertical
+        for pose in [(phone: true, compact: false, vertical: true),
+                     (phone: true, compact: false, vertical: false),
+                     (phone: true, compact: true, vertical: false),
+                     (phone: false, compact: false, vertical: false),
+                     (phone: true, compact: false, vertical: true)] {
+            detail.simulatesPhone = pose.phone
+            detail.isCompact = pose.compact
+            pages.simulatedVerticalToolbar = pose.vertical
             page.updateFeedTitleGradientPosition()
             var pixel = [UInt8](repeating: 0, count: 4)
             let context = try XCTUnwrap(CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8,
@@ -3352,10 +3363,11 @@ final class StoryPagesViewControllerTests: XCTestCase {
             context.translateBy(x: -350, y: -12)
             gradient.layer.render(in: context)
             XCTAssertEqual(pixel[3], 255,
-                           "The expanded phone header must cover scrolling text with either toolbar orientation, vertical=\(vertical)")
+                           "The sticky feed header must cover scrolling article text: \(pose)")
         }
 
-        // LoginViewControllerTests.swift preserves legacy horizontal compact-phone and iPad rendering after leaving the expanded reader.
+        // LoginViewControllerTests.swift preserves the original translucent gradient when it scrolls with the article.
+        ReaderAppearance.set("off", for: "sd_sticky")
         for legacy in [(phone: true, compact: true), (phone: false, compact: false)] {
             pages.simulatedVerticalToolbar = false
             detail.simulatesPhone = legacy.phone

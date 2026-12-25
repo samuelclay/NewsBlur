@@ -28,7 +28,49 @@ struct ListenVoiceSettingsView: View {
 
     var body: some View {
         let _ = theme.version
-        ScrollView {
+        VStack(spacing: 0) {
+            WindowLightSheetHeader(
+                title: NBLocalization.text("Listen Settings"),
+                closeAccessibilityId: "listen-settings-close-button",
+                onClose: {
+                    model.preview.stop()
+                    if showsDoneButton {
+                        dismiss()
+                    } else {
+                        ListenPresenter.dismissNowPlaying()
+                    }
+                },
+                leading: {
+                    if !showsDoneButton {
+                        Button {
+                            model.preview.stop()
+                            dismiss()
+                        } label: {
+                            ZStack {
+                                Circle()
+                                    .fill(WindowLightSheetPalette.closeFill)
+                                    .frame(
+                                        width: WindowLightSheetMetrics.closeCircleSize,
+                                        height: WindowLightSheetMetrics.closeCircleSize
+                                    )
+                                Image(systemName: "chevron.backward")
+                                    .font(.system(size: 12, weight: .bold))
+                                    .foregroundColor(WindowLightSheetPalette.textSecondary)
+                            }
+                            .frame(
+                                width: WindowLightSheetMetrics.minTapSize,
+                                height: WindowLightSheetMetrics.minTapSize
+                            )
+                            .contentShape(Circle())
+                        }
+                        .buttonStyle(WindowLightPressButtonStyle())
+                        .accessibilityLabel(NBLocalization.text("Back"))
+                        .padding(.leading, -7)
+                    }
+                }
+            )
+
+            ScrollView {
             VStack(alignment: .leading, spacing: 12) {
                 voiceHeader
                 selectedVoices
@@ -49,21 +91,12 @@ struct ListenVoiceSettingsView: View {
             .padding(.vertical, 12)
             .frame(maxWidth: 600)
             .frame(maxWidth: .infinity)
-        }
-        .scrollDismissesKeyboard(.interactively)
-        .background(ListenColors.sheetBackground.ignoresSafeArea())
-        .navigationTitle(NBLocalization.text("Listen Settings"))
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            if showsDoneButton {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(NBLocalization.text("Done")) {
-                        model.preview.stop()
-                        dismiss()
-                    }
-                }
             }
+            .scrollDismissesKeyboard(.interactively)
         }
+        .background(WindowLightSheetPalette.background.ignoresSafeArea())
+        .toolbar(.hidden, for: .navigationBar)
+        .navigationBarBackButtonHidden(true)
         // ListenVoiceSettingsView.swift keeps controls neutral; the chosen voice's row is the only accent color.
         .tint(ListenColors.textPrimary)
         .onAppear {

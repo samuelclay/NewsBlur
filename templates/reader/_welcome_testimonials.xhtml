@@ -1,0 +1,48 @@
+{% load i18n %}
+{# _welcome_testimonials.xhtml: Daily readers header with prev/next speed arrows + Quote-First 2-row opposing marquee #}
+<section class="NB-wvt NB-wvt-1 NB-wvt-2" data-wvt-root>
+    <div class="NB-wvt-head-inner NB-wvt-center NB-wvt-head-with-nav">
+        <h2 class="NB-wvt-h2">{% trans "Kind words from daily readers." %}</h2>
+        <div class="NB-wvt-nav">
+            <button type="button" class="NB-wvt-nav-btn NB-wvt-nav-prev" data-wvt-advance="-1" aria-label="{% trans 'Previous quotes' %}">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M10 3L5 8l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <button type="button" class="NB-wvt-nav-btn NB-wvt-nav-next" data-wvt-advance="1" aria-label="{% trans 'Next quotes' %}">
+                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M6 3l5 5-5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+        </div>
+    </div>
+
+    <div class="NB-wvt-viewport" data-wvt-viewport>
+        <div class="NB-wvt-track NB-wvt-row-1">
+            {% for q in testimonial_catalog.row1_loop %}
+            <a class="NB-wvt-card NB-kind-{{ q.kind }}" href="{{ q.href }}" target="_blank" rel="noopener">
+                <p class="NB-wvt-quote" dir="ltr">&ldquo;{{ q.text }}&rdquo;</p>
+                <div class="NB-wvt-foot">
+                    <img class="NB-wvt-avatar" src="{{ MEDIA_URL }}{{ q.avatar }}" alt="" width="30" height="30" loading="lazy" />
+                    <div class="NB-wvt-id">
+                        <span class="NB-wvt-name">{{ q.name }}</span>
+                        <span class="NB-wvt-role">{{ q.role }}</span>
+                    </div>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+        <div class="NB-wvt-track NB-wvt-row-2">
+            {% for q in testimonial_catalog.row2_loop %}
+            <a class="NB-wvt-card NB-kind-{{ q.kind }}" href="{{ q.href }}" target="_blank" rel="noopener">
+                <p class="NB-wvt-quote" dir="ltr">&ldquo;{{ q.text }}&rdquo;</p>
+                <div class="NB-wvt-foot">
+                    <img class="NB-wvt-avatar" src="{{ MEDIA_URL }}{{ q.avatar }}" alt="" width="30" height="30" loading="lazy" />
+                    <div class="NB-wvt-id">
+                        <span class="NB-wvt-name">{{ q.name }}</span>
+                        <span class="NB-wvt-role">{{ q.role }}</span>
+                    </div>
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+        <div class="NB-wvt-fade NB-wvt-fade-l" aria-hidden="true"></div>
+        <div class="NB-wvt-fade NB-wvt-fade-r" aria-hidden="true"></div>
+    </div>
+</section>

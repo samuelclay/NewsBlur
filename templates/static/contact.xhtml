@@ -1,43 +1,57 @@
-{% extends 'base.html' %}
+{% extends 'static/manual_base.xhtml' %}
 {% load i18n %}
-{% load utils_tags %}
-{% block bodyclass %}NB-static NB-static-contact{% endblock %}
-{% block title %}{% trans "Contact us - NewsBlur" %}{% endblock %}
-{% block nav_title %}{% trans "Contact us" %}{% endblock %}
-{% block head %}
-    <meta name="description" content="Contact NewsBlur developer Samuel Clay or get help with the NewsBlur Android app.">
+{% comment %}contact.xhtml: the support addresses and other ways to get help. Its search title, description and questions are in apps/static/manual_copy.py, and its questions never repeat the addresses. press.xhtml has the press contact.{% endcomment %}
+{% block manual_bodyclass %}NB-manual-contact{% endblock %}
+
+{% block manual_eyebrow %}
+<div class="NB-manual-eyebrow"><span>{% trans "Contact" %}</span><span class="NB-manual-badge">{% trans "Support" %}</span></div>
 {% endblock %}
 
-{% block content %}
-<div class="NB-about-container">
-    <div class="NB-about-hero">
-        <h1 class="NB-about-hero-title">{% trans "Contact us" %}</h1>
-        <p class="NB-about-card-text">{% trans "NewsBlur is a news reader and aggregator developed by Samuel Clay at NewsBlur, Inc." %}</p>
-    </div>
+{% block manual_title %}{% trans "Contact NewsBlur" %}{% endblock %}
 
-    <div class="NB-about-section">
-        <h2 class="NB-about-section-title">{% trans "Contact information" %}</h2>
-        <div class="NB-about-cards">
-            <div class="NB-about-card">
-                <h3 class="NB-about-card-title">{% trans "General support" %}</h3>
-                <p class="NB-about-card-text">{% trans "Contact Samuel Clay, NewsBlur's developer, with questions about NewsBlur or your account." %}</p>
-                <p class="NB-about-card-text"><a href="mailto:samuel@newsblur.com">samuel@newsblur.com</a></p>
+{% block manual_lede %}{% blocktrans trimmed %}
+NewsBlur is a news reader and aggregator developed by Samuel Clay at NewsBlur, Inc. Email support with questions about NewsBlur or your account, or ask on the support forum.
+{% endblocktrans %}{% endblock %}
+
+{% block manual_body %}
+{% url "faq" as faq_url %}
+{% url "press" as press_url %}
+<section class="NB-manual-section" id="contact-information">
+    <h2>{% trans "Contact information" %}</h2>
+    <div class="NB-manual-know">
+        <div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "General support" %}</h3>
+                <p>{% trans "Contact Samuel Clay, NewsBlur's developer, with questions about NewsBlur or your account." %}</p>
+                <p><a href="mailto:samuel@newsblur.com">samuel@newsblur.com</a></p>
             </div>
-            <div class="NB-about-card">
-                <h3 class="NB-about-card-title">{% trans "Android support" %}</h3>
-                <p class="NB-about-card-text">{% trans "Contact the NewsBlur Android team for help with the Android app." %}</p>
-                <p class="NB-about-card-text"><a href="mailto:android@newsblur.com">android@newsblur.com</a></p>
+        </div>
+        <div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Android support" %}</h3>
+                <p>{% trans "Contact the NewsBlur Android team for help with the Android app." %}</p>
+                <p><a href="mailto:android@newsblur.com">android@newsblur.com</a></p>
             </div>
         </div>
     </div>
+</section>
 
-    <div class="NB-about-section">
-        <h2 class="NB-about-section-title">{% trans "More ways to get help" %}</h2>
-        <p class="NB-about-card-text">{% blocktrans trimmed %}Visit the <a href="https://forum.newsblur.com">NewsBlur support forum</a> to ask questions, report problems, or suggest features.{% endblocktrans %}</p>
-        <p class="NB-about-card-text">{% blocktrans trimmed %}NewsBlur website: <a href="https://www.newsblur.com">www.newsblur.com</a>{% endblocktrans %}</p>
-    </div>
-</div>
-{% endblock content %}
-{% block footer %}
-    {% render_footer "contact" %}
-{% endblock footer %}
+<section class="NB-manual-section" id="more-help">
+    <h2>{% trans "More ways to get help" %}</h2>
+    <p>{% blocktrans trimmed %}Visit the <a href="https://forum.newsblur.com">NewsBlur support forum</a> to ask questions, report problems, or suggest features.{% endblocktrans %}</p>
+    <p>{% blocktrans trimmed %}Answers to common questions are in the <a href="{{ faq_url }}">FAQ</a>. Journalists can find the founder's press contact, logos and screenshots in the <a href="{{ press_url }}">press kit</a>.{% endblocktrans %}</p>
+    <p>{% blocktrans trimmed %}NewsBlur website: <a href="https://www.newsblur.com">www.newsblur.com</a>{% endblocktrans %}</p>
+</section>
+{% endblock %}
+
+{% block manual_related %}
+<section class="NB-manual-section" id="keep-reading">
+    <h2>{% trans "Keep reading" %}</h2>
+    <ul class="NB-manual-related">
+        <li><a href="{% url "faq" %}">{% trans "Frequently asked questions" %}</a></li>
+        <li><a href="{% url "about" %}">{% trans "About NewsBlur and its story since 2009" %}</a></li>
+        <li><a href="{% url "press" %}">{% trans "The NewsBlur press kit" %}</a></li>
+        <li><a href="{% url "integrations" %}">{% trans "Apps and services that work with NewsBlur" %}</a></li>
+    </ul>
+</section>
+{% endblock %}

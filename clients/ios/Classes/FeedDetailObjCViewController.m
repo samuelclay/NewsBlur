@@ -92,9 +92,9 @@ static const NSInteger NBTryFeedTitleFallbackPageCount = 5;
 @property (nonatomic, strong) NSString *restoringFeedID;
 @property (nonatomic) NSUInteger deferredLoadStoryCount;
 @property (nonatomic, strong) NSTimer *markStoryReadTimer;
-@property (nonatomic, strong) UIPanGestureRecognizer *feedListSwipeGesture;
+@property (nonatomic, strong, readwrite) UIPanGestureRecognizer *feedListSwipeGesture;
 @property (nonatomic, strong) UIScreenEdgePanGestureRecognizer *feedListEdgeSwipeGesture;
-@property (nonatomic, strong) UIPanGestureRecognizer *fullScreenPopGesture;
+@property (nonatomic, strong, readwrite) UIPanGestureRecognizer *fullScreenPopGesture;
 @property (nonatomic, strong) NSMapTable<UIGestureRecognizer *, NSNumber *> *suppressedSplitGestures;
 @property (nonatomic, weak) UIGestureRecognizer *suppressedContentPopGesture;
 @property (nonatomic) BOOL contentPopWasEnabled;
@@ -135,6 +135,15 @@ static const NSInteger NBTryFeedTitleFallbackPageCount = 5;
 @property (nonatomic, strong) NSBlockOperation *storyPreviewPrefetchOperation;
 @property (nonatomic, copy) NSSet<NSIndexPath *> *storyPreviewPrefetchActiveRows;
 @property (nonatomic, strong) NSMutableDictionary<NSNumber *, NSNumber *> *storyRowHeightCache;
+@property (nonatomic) double storyRowMeasuredHeightSum;
+@property (nonatomic) NSInteger storyRowMeasuredHeightCount;
+@property (nonatomic, copy) NSString *storyLastKnownListKey;
+@property (nonatomic) CGFloat storyLastKnownAverageHeight;
+@property (nonatomic, copy) NSArray<NSIndexPath *> *storyPendingAppendLayoutRows;
+@property (nonatomic) BOOL needsDeferredHeaderPillStateUpdate;
+// FeedDetailObjCViewController.m: the part of a story's height cache key that is the same for every row of the
+// list (storyHeightListKeyForTableView:). Built once and dropped whenever the row heights are.
+@property (nonatomic, copy) NSString *storyHeightListKey;
 @property (nonatomic) CGFloat storyRowHeightWidth;
 @property (nonatomic) FeedDetailTextSize storyRowHeightTextSize;
 @property (nonatomic) BOOL storyRowHeightShortTitles;
@@ -154,6 +163,10 @@ static const NSInteger NBTryFeedTitleFallbackPageCount = 5;
 @property (nonatomic, strong) UIBarButtonItem *verticalDiscoverItem;
 @property (nonatomic, strong) UIBarButtonItem *verticalOptionsItem;
 @property (nonatomic, strong) UIBarButtonItem *verticalSettingsItem;
+// FeedDetailObjCViewController.m: the story list's Style button (ReaderStyleButton.swift), beside the settings gear
+// in the navigation bar, and its twin in the vertical toolbar.
+@property (nonatomic, strong) UIBarButtonItem *styleBarButton;
+@property (nonatomic, strong) UIBarButtonItem *verticalStyleItem;
 @property (nonatomic, strong) UIBarButtonItem *verticalSearchItem;
 @property (nonatomic, strong) UIBarButtonItem *verticalMarkReadItem;
 @property (nonatomic, strong) UIBarButtonItem *verticalMarkReadOptionsItem;
@@ -246,8 +259,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     self.storyHeightCache = [[NSCache alloc] init];
     self.storyHeightCache.countLimit = 1024;
     
-    self.storyTitlesTable.backgroundColor = ThemeManager.shared.storyListBackgroundColor;
-    self.storyTitlesTable.separatorColor = UIColorFromLightSepiaMediumDarkRGB(0xE9E8E4, 0xD4C8B8, 0x383838, 0x222222);
+    [self applyStoryRowLayoutToTable];
     self.storyTitlesTable.accessibilityIdentifier = @"story-titles-list";
     self.storyTitlesTable.prefetchDataSource = self;
     if (@available(iOS 15.0, *)) {
@@ -362,6 +374,11 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     settingsBarButton = [UIBarButtonItem barItemWithImage:settingsImage target:self action:@selector(doOpenSettingsMenu:)];
     settingsBarButton.accessibilityLabel = [NBLocalization text:@"Settings"];
     
+    // FeedDetailObjCViewController.m: Style sits left of the gear wherever the gear goes
+    // (updateSidebarButtonForDisplayMode:).
+    self.styleBarButton = [ReaderStyleButton buttonBarButtonItemForArea:ReaderAppearanceAreaTitles side:self.isMac ? 24 : 30
+                                                                 target:self action:@selector(doOpenStyle:)];
+    
     UIImage *markreadImage = [Utilities imageNamed:@"mark-read" sized:self.isMac ? 24 : 30];
     markreadImage = [markreadImage imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
     feedMarkReadButton = [UIBarButtonItem barItemWithImage:markreadImage target:self action:@selector(doOpenMarkReadMenu:)];
@@ -381,6 +398,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
 #if TARGET_OS_MACCATALYST
     if (@available(macCatalyst 16.0, *)) {
         settingsBarButton.hidden = YES;
+        self.styleBarButton.hidden = YES;
         feedMarkReadButton.hidden = YES;
     }
 #else
@@ -412,6 +430,19 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
 
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)gestureRecognizer shouldReceiveTouch:(UITouch *)touch {
     //    NSLog(@"Gesture double tap: %ld - %ld", touch.tapCount, gestureRecognizer.state);
+    if (gestureRecognizer == self.feedListSwipeGesture ||
+        gestureRecognizer == self.feedListEdgeSwipeGesture ||
+        gestureRecognizer == self.fullScreenPopGesture) {
+        // FeedDetailObjCViewController.m yields touches starting in the bottom Home Indicator zone to system gestures.
+        if (self.isViewLoaded) {
+            CGPoint location = [touch locationInView:self.view];
+            if ([DuoPagedHomeIndicatorDecision isInBottomHomeIndicatorZoneWithPointY:location.y
+                                                                   containerHeight:CGRectGetHeight(self.view.bounds)
+                                                               bottomSafeAreaInset:self.view.safeAreaInsets.bottom]) {
+                return NO;
+            }
+        }
+    }
     inDoubleTap = (touch.tapCount == 2);
     return YES;
 }
@@ -426,8 +457,10 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
 
     if (StoryTitleSwipePreference.usesFullScreenBack &&
         (gestureRecognizer == self.fullScreenPopGesture || gestureRecognizer == self.feedListSwipeGesture) &&
+        [otherGestureRecognizer isKindOfClass:[UIPanGestureRecognizer class]] &&
         ![otherGestureRecognizer isKindOfClass:[UIScreenEdgePanGestureRecognizer class]]) {
-        // FeedDetailObjCViewController.m lets story rows observe a right swipe while UIKit drives interactive navigation.
+        // FeedDetailObjCViewController.m lets story row pan gestures observe a right swipe while UIKit drives interactive navigation,
+        // without letting child tap recognizers fire simultaneously when a short right-swipe is cancelled.
         UIView *otherView = otherGestureRecognizer.view;
         if (!self.storyTitlesTable.hidden && [otherView isDescendantOfView:self.storyTitlesTable]) {
             return YES;
@@ -487,7 +520,9 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
             [appDelegate.storyDetailViewController fetchTextView];
         } else if (markUnread) {
             [storiesCollection toggleStoryUnread:story];
-            [self reload];
+            if (![self refreshVisibleReadStateForStoryHash:story[@"story_hash"]]) {
+                [self reload];
+            }
         } else if (saveStory) {
             [storiesCollection toggleStorySaved:story];
             [self reload];
@@ -505,6 +540,13 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     if (gestureRecognizer == self.feedListSwipeGesture ||
         gestureRecognizer == self.feedListEdgeSwipeGesture ||
         gestureRecognizer == self.fullScreenPopGesture) {
+        // FeedDetailObjCViewController.m never begins sidebar or back swipes from the bottom Home Indicator zone.
+        CGPoint location = [gestureRecognizer locationInView:self.view];
+        if ([DuoPagedHomeIndicatorDecision isInBottomHomeIndicatorZoneWithPointY:location.y
+                                                               containerHeight:CGRectGetHeight(self.view.bounds)
+                                                           bottomSafeAreaInset:self.view.safeAreaInsets.bottom]) {
+            return NO;
+        }
         if (gestureRecognizer == self.feedListSwipeGesture || gestureRecognizer == self.feedListEdgeSwipeGesture) {
             for (UITableViewCell *cell in self.storyTitlesTable.visibleCells) {
                 if (cell.isEditing) {
@@ -632,8 +674,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
 }
 
 - (void)updateTextSize {
-    NSUserDefaults *userPreferences = [NSUserDefaults standardUserDefaults];
-    NSString *textSizePref = [userPreferences stringForKey:@"story_list_preview_text_size"];
+    NSString *textSizePref = [ReaderAppearance linearChoiceForKey:ReaderAppearance.previewTextKey];
     
     if ([textSizePref isEqualToString:@"short"]) {
         self.textSize = FeedDetailTextSizeShort;
@@ -687,14 +728,44 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         self.pendingNotificationAnchorOffset = self.storyTitlesTable.contentOffset.y -
             [self.storyTitlesTable rectForRowAtIndexPath:notificationSelection].origin.y;
     }
-    
-    NSUserDefaults *userPreferences = [NSUserDefaults standardUserDefaults];
+
+    UITableView *table = self.storyTitlesTable;
+    NSString *preservedTopStoryHash = nil;
+    CGFloat preservedTopStoryDelta = 0;
+    if (self.isLegacyTable && !storiesCollection.isDailyBriefing &&
+        !self.restoringFirstPageViewport && !self.pendingNotificationAnchorHash &&
+        storiesCollection.feedPage > 1 && table.window != nil &&
+        table.numberOfSections > 0 && [table numberOfRowsInSection:0] > 0) {
+        CGFloat minOffsetY = -table.adjustedContentInset.top;
+        if (table.contentOffset.y > minOffsetY + 1.0f) {
+            CGFloat visibleTop = table.contentOffset.y + table.adjustedContentInset.top + 1.0f;
+            CGPoint topPoint = CGPointMake(CGRectGetMidX(table.bounds), visibleTop);
+            NSIndexPath *topPath = [table indexPathForRowAtPoint:topPoint] ?: [[table indexPathsForVisibleRows] firstObject];
+            if (topPath) {
+                UITableViewCell *visibleCell = [table cellForRowAtIndexPath:topPath];
+                if ([visibleCell isKindOfClass:[FeedDetailTableCell class]] &&
+                    ((FeedDetailTableCell *)visibleCell).storyHash.length) {
+                    preservedTopStoryHash = ((FeedDetailTableCell *)visibleCell).storyHash;
+                    preservedTopStoryDelta = table.contentOffset.y - CGRectGetMinY(visibleCell.frame);
+                } else {
+                    NSInteger topLocation = [self storyLocationForScrollingAtIndexPath:topPath];
+                    NSDictionary *topStory = (topLocation != NSNotFound) ? [self getStoryAtLocation:topLocation] : nil;
+                    NSString *topHash = [topStory[@"story_hash"] isKindOfClass:[NSString class]] ? topStory[@"story_hash"] : nil;
+                    if (topHash.length) {
+                        preservedTopStoryHash = topHash;
+                        preservedTopStoryDelta = table.contentOffset.y - [table rectForRowAtIndexPath:topPath].origin.y;
+                    }
+                }
+            }
+        }
+    }
     
     [self updateTextSize];
-    self.showImagePreview = ![[userPreferences stringForKey:@"story_list_preview_images_size"] isEqualToString:@"none"];
+    self.showImagePreview = ![[ReaderAppearance linearChoiceForKey:ReaderAppearance.previewImageKey] isEqualToString:@"none"];
     
     appDelegate.fontDescriptorTitleSize = nil;
     [self clearStoryRenderCaches];
+    [self applyStoryRowLayoutToTable];
     self.scrollingMarkReadRow = NSNotFound;
     self.visibleStoryRows = [self buildVisibleStoryRows];
     [self rememberStoryAppendState];
@@ -720,6 +791,24 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         [ReaderMotion retireLoadingRows:self.storyTitlesTable];
     }
     [self.storyTitlesTable reloadData];
+    if (preservedTopStoryHash.length) {
+        // FeedDetailObjCViewController.m anchors the top visible story across a mid-scroll fallback reload so
+        // replacing per-row heights with estimates never teleports the reader backward.
+        NSInteger anchoredLocation = [storiesCollection locationOfStoryId:preservedTopStoryHash];
+        NSIndexPath *anchoredPath = anchoredLocation >= 0 ? [self indexPathForStoryLocation:anchoredLocation] : nil;
+        if (anchoredPath && anchoredPath.section < table.numberOfSections &&
+            anchoredPath.row < [table numberOfRowsInSection:anchoredPath.section]) {
+            CGRect anchoredRect = [table rectForRowAtIndexPath:anchoredPath];
+            CGFloat minOffsetY = -table.adjustedContentInset.top;
+            CGFloat targetY = MAX(minOffsetY, anchoredRect.origin.y + preservedTopStoryDelta);
+            if (fabs(table.contentOffset.y - targetY) > 0.5f) {
+                if ([self respondsToSelector:@selector(newStoriesListScrollsItself)]) {
+                    [(FeedDetailViewController *)self newStoriesListScrollsItself];
+                }
+                [table setContentOffset:CGPointMake(table.contentOffset.x, targetY) animated:NO];
+            }
+        }
+    }
     if (shouldLogDailyBriefingRender) {
         self.dailyBriefingReloadDataMs = NBDailyBriefingElapsedMs(reloadStartedAt);
         NSLog(@"DailyBriefing iOS render: reloadData rows=%ld reload=%.1fms text_size=%ld",
@@ -742,16 +831,15 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
 }
 
 - (void)reloadWithSizing {
-    NSUserDefaults *userPreferences = [NSUserDefaults standardUserDefaults];
-    
     [self updateTextSize];
-    self.showImagePreview = ![[userPreferences stringForKey:@"story_list_preview_images_size"] isEqualToString:@"none"];
+    self.showImagePreview = ![[ReaderAppearance linearChoiceForKey:ReaderAppearance.previewImageKey] isEqualToString:@"none"];
     
     appDelegate.fontDescriptorTitleSize = nil;
     [self clearStoryRenderCaches];
+    [self applyStoryRowLayoutToTable];
     self.scrollingMarkReadRow = NSNotFound;
     self.visibleStoryRows = [self buildVisibleStoryRows];
-    
+
     [self reload];
 }
 
@@ -852,7 +940,9 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
 // NewStoriesPill.swift shows or removes the inline "N new stories" row, or changes its count. Only that row changes,
 // and a row added or removed above the reader moves the list by its height, so the stories on screen stay put.
 - (void)newStoriesRowDidChange {
-    if (!self.isLegacyTable || storiesCollection.isDailyBriefing || !self.isViewLoaded) return;
+    if (!self.isLegacyTable || storiesCollection.isDailyBriefing || !self.isViewLoaded ||
+        ![self isKindOfClass:[FeedDetailViewController class]]) return;
+    FeedDetailViewController *controller = (FeedDetailViewController *)self;
     UITableView *table = self.storyTitlesTable;
     NSArray<NSDictionary *> *oldRows = self.visibleStoryRows;
     NSArray<NSDictionary *> *newRows = [self buildVisibleStoryRows];
@@ -872,32 +962,106 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     self.storyRowHeightCache = nil;
     if (!sameStories || table.hasUncommittedUpdates || !self.messageView.hidden || table.numberOfSections != 1 ||
         [table numberOfRowsInSection:0] != oldRows.count + 1) {
+        [controller cancelNewStoriesRowGrowth];
+        [table reloadData];
+        return;
+    }
+    if (oldIndex == NSNotFound && newIndex == NSNotFound) {
+        return;
+    }
+    if (oldIndex != NSNotFound && newIndex != NSNotFound && oldIndex == newIndex) {
+        NSIndexPath *path = [NSIndexPath indexPathForRow:newIndex inSection:0];
+        UITableViewCell *cell = [table cellForRowAtIndexPath:path];
+        if ([cell isKindOfClass:[NewStoriesRowCell class]]) {
+            [(NewStoriesRowCell *)cell configureWithCount:controller.newStoriesRowCount
+                                                 atBottom:controller.newStoriesRowAtBottom];
+        } else {
+            [UIView performWithoutAnimation:^{
+                [table reloadRowsAtIndexPaths:@[path] withRowAnimation:UITableViewRowAnimationNone];
+            }];
+        }
+        return;
+    }
+    [controller cancelNewStoriesRowGrowth];
+    if (oldIndex != NSNotFound && newIndex != NSNotFound) {
         [table reloadData];
         return;
     }
     CGFloat top = -table.adjustedContentInset.top;
-    BOOL readerIsBelowTop = table.contentOffset.y > top + 1;
-    [UIView performWithoutAnimation:^{
-        if (oldIndex != NSNotFound && newIndex != NSNotFound) {
-            [table reloadRowsAtIndexPaths:@[[NSIndexPath indexPathForRow:newIndex inSection:0]]
-                         withRowAnimation:UITableViewRowAnimationNone];
-            return;
+    CGFloat oldOffset = table.contentOffset.y;
+    BOOL readerIsBelowTop = oldOffset > top + 1;
+    if (newIndex != NSNotFound) {
+        if (newIndex == 0 && readerIsBelowTop) {
+            [UIView performWithoutAnimation:^{
+                [controller newStoriesListScrollsItself];
+                [table insertRowsAtIndexPaths:@[[NSIndexPath indexPathForRow:newIndex inSection:0]]
+                             withRowAnimation:UITableViewRowAnimationNone];
+                [table layoutIfNeeded];
+                table.contentOffset = CGPointMake(table.contentOffset.x,
+                                                  MAX(top, oldOffset + NewStoriesRowCell.height));
+                [table layoutIfNeeded];
+            }];
+        } else {
+            UIView *beforeSnapshot = nil;
+            if (newIndex == 0 && !ReaderMotion.reduceMotion && table.window != nil) {
+                beforeSnapshot = [table snapshotViewAfterScreenUpdates:NO];
+            }
+            [UIView performWithoutAnimation:^{
+                [controller newStoriesListScrollsItself];
+                [table insertRowsAtIndexPaths:@[[NSIndexPath indexPathForRow:newIndex inSection:0]]
+                             withRowAnimation:UITableViewRowAnimationNone];
+                [table layoutIfNeeded];
+                if (newIndex == 0 && fabs(table.contentOffset.y - oldOffset) > 0.5) {
+                    table.contentOffset = CGPointMake(table.contentOffset.x, oldOffset);
+                    [table layoutIfNeeded];
+                }
+            }];
+            [controller animateNewStoriesRowInsertionAtIndex:newIndex beforeSnapshot:beforeSnapshot];
         }
-        if (newIndex != NSNotFound) {
-            [table insertRowsAtIndexPaths:@[[NSIndexPath indexPathForRow:newIndex inSection:0]]
-                         withRowAnimation:UITableViewRowAnimationNone];
-        } else if (oldIndex != NSNotFound) {
+        return;
+    }
+    if (oldIndex == 0 && readerIsBelowTop) {
+        [UIView performWithoutAnimation:^{
+            [controller newStoriesListScrollsItself];
             [table deleteRowsAtIndexPaths:@[[NSIndexPath indexPathForRow:oldIndex inSection:0]]
                          withRowAnimation:UITableViewRowAnimationNone];
+            [table layoutIfNeeded];
+            table.contentOffset = CGPointMake(table.contentOffset.x,
+                                              MAX(top, oldOffset - NewStoriesRowCell.height));
+            [table layoutIfNeeded];
+        }];
+    } else {
+        UIView *rowSnapshot = nil;
+        CGRect rowFrame = CGRectZero;
+        if (!controller.suppressNewStoriesRowRemovalAnimation &&
+            oldIndex == 0 && !readerIsBelowTop && !ReaderMotion.reduceMotion && table.window != nil) {
+            UITableViewCell *rowCell = [table cellForRowAtIndexPath:[NSIndexPath indexPathForRow:oldIndex inSection:0]];
+            if (rowCell) {
+                rowFrame = rowCell.frame;
+                rowSnapshot = [rowCell snapshotViewAfterScreenUpdates:NO];
+                if (!rowSnapshot && !CGRectIsEmpty(rowCell.bounds)) {
+                    UIGraphicsImageRenderer *renderer = [[UIGraphicsImageRenderer alloc] initWithSize:rowCell.bounds.size];
+                    UIImage *image = [renderer imageWithActions:^(UIGraphicsImageRendererContext *context) {
+                        [rowCell.layer renderInContext:context.CGContext];
+                    }];
+                    rowSnapshot = [[UIImageView alloc] initWithImage:image];
+                }
+            }
         }
-        [table layoutIfNeeded];
-        BOOL changedAtTop = (newIndex == 0) || (oldIndex == 0 && newIndex == NSNotFound);
-        if (changedAtTop && readerIsBelowTop) {
-            CGFloat shift = newIndex != NSNotFound ? NewStoriesRowCell.height : -NewStoriesRowCell.height;
-            [(FeedDetailViewController *)self newStoriesListScrollsItself];
-            table.contentOffset = CGPointMake(table.contentOffset.x, MAX(top, table.contentOffset.y + shift));
+        [UIView performWithoutAnimation:^{
+            [controller newStoriesListScrollsItself];
+            [table deleteRowsAtIndexPaths:@[[NSIndexPath indexPathForRow:oldIndex inSection:0]]
+                         withRowAnimation:UITableViewRowAnimationNone];
+            [table layoutIfNeeded];
+            if (oldIndex == 0 && fabs(table.contentOffset.y - oldOffset) > 0.5) {
+                table.contentOffset = CGPointMake(table.contentOffset.x, oldOffset);
+                [table layoutIfNeeded];
+            }
+        }];
+        if (rowSnapshot) {
+            [controller animateNewStoriesRowRemovalWithSnapshot:rowSnapshot frame:rowFrame];
         }
-    }];
+    }
 }
 
 - (NSDictionary *)storyAppendContext {
@@ -905,10 +1069,11 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     return @{
         @"width": @(CGRectGetWidth(self.storyTitlesTable.bounds)),
         @"short_titles": @([self isShortTitles]),
-        @"text_size": [preferences stringForKey:@"story_list_preview_text_size"] ?: @"",
-        @"image_size": [preferences stringForKey:@"story_list_preview_images_size"] ?: @"",
-        @"spacing": [preferences stringForKey:@"feed_list_spacing"] ?: @"",
-        @"font_size": [preferences stringForKey:@"feed_list_font_size"] ?: @"",
+        @"text_size": [ReaderAppearance linearChoiceForKey:ReaderAppearance.previewTextKey] ?: @"",
+        @"image_size": [ReaderAppearance linearChoiceForKey:ReaderAppearance.previewImageKey] ?: @"",
+        @"spacing": [ReaderAppearance linearChoiceForKey:ReaderAppearance.titleSpacingKey],
+        @"font_size": [ReaderAppearance linearChoiceForKey:ReaderAppearance.titleFontSizeKey],
+        @"style": [ReaderAppearance storyLayoutSignature],
         @"system_font_size": @([preferences boolForKey:@"use_system_font_size"]),
         @"content_size": self.traitCollection.preferredContentSizeCategory ?: @"",
         @"intelligence": @(appDelegate.selectedIntelligence),
@@ -982,7 +1147,14 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         [self.storyTitlesTable insertRowsAtIndexPaths:indexPaths withRowAnimation:UITableViewRowAnimationNone];
     }];
     [self rememberStoryAppendState];
+    NSArray<NSIndexPath *> *appendLayoutRows = [indexPaths subarrayWithRange:NSMakeRange(0, MIN(indexPaths.count, 24))];
+    self.storyPendingAppendLayoutRows = appendLayoutRows;
     [self warmStoryPreviewCacheAroundLocation:previousStoryCount];
+    // FeedDetailObjCViewController.m queues off-main Core Text measurement for newly appended rows immediately
+    // when their previews are already ready (or in title-only mode).
+    if (![self prepareStoryTextLayoutsForRows:appendLayoutRows preparedPreviews:nil]) {
+        self.storyPendingAppendLayoutRows = nil;
+    }
     [self updateBottomNextFeedControlForScroll:self.storyTitlesTable];
     return YES;
 }
@@ -1119,8 +1291,17 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         storiesSidebarButton = self.storiesSidebarBarButton;
     }
 
-    NSArray *items = sidebarButton ? @[sidebarButton, settingsBarButton]
-                                   : @[settingsBarButton];
+    // FeedDetailObjCViewController.m: the bar lays right items out from the right edge and left items from the left,
+    // so each order keeps Style on the left of the gear. Skip nil items when called before viewDidLoad builds them.
+    NSMutableArray *rightItems = [NSMutableArray arrayWithCapacity:3];
+    if (sidebarButton) [rightItems addObject:sidebarButton];
+    if (settingsBarButton) [rightItems addObject:settingsBarButton];
+    if (self.styleBarButton) [rightItems addObject:self.styleBarButton];
+
+    NSMutableArray *items = [NSMutableArray arrayWithCapacity:3];
+    if (sidebarButton) [items addObject:sidebarButton];
+    if (self.styleBarButton) [items addObject:self.styleBarButton];
+    if (settingsBarButton) [items addObject:settingsBarButton];
     NSArray *storiesItems = storiesSidebarButton ? @[storiesSidebarButton] : nil;
 
     if (appDelegate.detailViewController.isDuoFullscreenReader) {
@@ -1143,8 +1324,18 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         }
         self.duoFullscreenFeedsButton.target = appDelegate.detailViewController;
         self.navigationItem.leftItemsSupplementBackButton = NO;
-        self.navigationItem.leftBarButtonItems = @[self.duoFullscreenFeedsButton];
-        self.navigationItem.rightBarButtonItems = settingsBarButton ? @[settingsBarButton] : nil;
+        NSArray *duoLeftItems = @[self.duoFullscreenFeedsButton];
+        if (![self.navigationItem.leftBarButtonItems isEqualToArray:duoLeftItems]) {
+            self.navigationItem.leftBarButtonItems = duoLeftItems;
+        }
+        NSMutableArray *duoRightItems = [NSMutableArray arrayWithCapacity:2];
+        if (settingsBarButton) [duoRightItems addObject:settingsBarButton];
+        if (self.styleBarButton) [duoRightItems addObject:self.styleBarButton];
+        NSArray *resolvedRightItems = duoRightItems.count ? duoRightItems : nil;
+        if (resolvedRightItems != self.navigationItem.rightBarButtonItems &&
+            ![self.navigationItem.rightBarButtonItems isEqualToArray:resolvedRightItems]) {
+            self.navigationItem.rightBarButtonItems = resolvedRightItems;
+        }
         return;
     }
 
@@ -1158,7 +1349,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         self.duoOwnsNavigationItems = NO;
     }
     if (self.isPhoneOrCompact) {
-        appDelegate.detailViewController.feedDetailNavigationItem.rightBarButtonItems = items;
+        appDelegate.detailViewController.feedDetailNavigationItem.rightBarButtonItems = rightItems;
 
     } else if (isFullscreenOverlayController) {
         self.navigationItem.leftItemsSupplementBackButton = YES;
@@ -1211,10 +1402,12 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         [self.storyTitlesHeaderBar.headerContainer.superview layoutIfNeeded];
     }];
 
+    [ReaderAppearance refreshActiveScope];
     [self updateTextSize];
     
     NSUserDefaults *userPreferences = [NSUserDefaults standardUserDefaults];
-    self.showImagePreview = ![[userPreferences stringForKey:@"story_list_preview_images_size"] isEqualToString:@"none"];
+    self.showImagePreview = ![[ReaderAppearance linearChoiceForKey:ReaderAppearance.previewImageKey] isEqualToString:@"none"];
+    [self applyStoryRowLayoutToTable];
     
     if (storiesCollection.activeFeed == nil && storiesCollection.activeFolder == nil) {
         NSString *appOpening = [userPreferences stringForKey:@"app_opening"];
@@ -1381,6 +1574,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
 #if !TARGET_OS_MACCATALYST && __IPHONE_OS_VERSION_MAX_ALLOWED >= 270100
     if (@available(iOS 27.1, *)) {
         if (self.settingsBarButton.hidden != vertical) self.settingsBarButton.hidden = vertical;
+        if (self.styleBarButton.hidden != vertical) self.styleBarButton.hidden = vertical;
     }
 #endif
     if (!vertical) {
@@ -1409,11 +1603,16 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
             self.verticalDiscoverItem = makeItem([NBLocalization text:@"Related Sites"], @"sparkle.magnifyingglass", @"story-list-discover", @selector(doOpenDiscoverFromPill:));
             self.verticalOptionsItem = makeItem([NBLocalization text:@"Story options"], @"line.3.horizontal.decrease", @"story-list-options", @selector(doOpenOptionsMenu:));
             self.verticalSettingsItem = makeItem([NBLocalization text:@"Site Settings"], @"gearshape", @"story-list-settings", @selector(doOpenSettingsMenu:));
+            self.verticalStyleItem = [ReaderStyleButton barButtonItemForArea:ReaderAppearanceAreaTitles
+                                                                      target:self action:@selector(doOpenStyle:)];
+            self.verticalStyleItem.axisBehavior = UIBarButtonItemAxisBehaviorVerticalPreferred;
+            self.verticalStyleItem.sharesBackground = NO;
             self.verticalSearchItem = makeItem([NBLocalization text:@"Search stories"], @"magnifyingglass", @"story-list-search", @selector(doActivateSearch:));
             self.verticalMarkReadOptionsItem = makeItem([NBLocalization text:@"Mark Read options"], @"plus", @"story-list-mark-read-options", nil);
             self.verticalMarkReadItem = makeItem([NBLocalization text:@"Mark all read and return"], @"checkmark", @"story-list-mark-read", @selector(doOpenMarkReadMenu:));
             self.verticalStoryToolbarItems = @[
-                self.verticalDiscoverItem, self.verticalOptionsItem, self.verticalSettingsItem, self.verticalSearchItem,
+                self.verticalDiscoverItem, self.verticalOptionsItem, self.verticalStyleItem, self.verticalSettingsItem,
+                self.verticalSearchItem,
                 self.verticalMarkReadOptionsItem, self.verticalMarkReadItem
             ];
         }
@@ -1870,7 +2069,18 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     [self restoreContentPopGesture];
 
     if (self.isMovingFromParentViewController || self.isBeingDismissed) {
-        [appDelegate.storyPagesViewController cancelPendingStoryPresentation];
+        id<UIViewControllerTransitionCoordinator> coordinator = self.transitionCoordinator;
+        if (coordinator && coordinator.isInteractive) {
+            // FeedDetailObjCViewController.m defers cancelling a pending story presentation until an interactive pop commits.
+            __weak typeof(self) weakSelf = self;
+            [coordinator notifyWhenInteractionChangesUsingBlock:^(id<UIViewControllerTransitionCoordinatorContext> context) {
+                if (!context.isCancelled) {
+                    [weakSelf.appDelegate.storyPagesViewController cancelPendingStoryPresentation];
+                }
+            }];
+        } else {
+            [appDelegate.storyPagesViewController cancelPendingStoryPresentation];
+        }
     }
 
     [appDelegate cancelFaviconPreparation:self.storyFaviconPreparation];
@@ -1889,7 +2099,34 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     if (self.isMovingToParentViewController) {
         [self clearTryFeedSearchState];
         [MBProgressHUD hideHUDForView:self.view animated:YES];
+        [ReaderToastCardView hideInView:self.view animated:YES];
     }
+}
+
+- (CGFloat)readerToastBottomOffset {
+    // FeedDetailObjCViewController.m floats 6F toasts 10pt above the bottom StoryTitlesHeaderBar when active.
+    if (self.storyTitlesHeaderBar &&
+        self.storyTitlesHeaderBar.usesFloatingBottomBar &&
+        !self.storyTitlesHeaderBar.headerContainer.hidden) {
+        UIView *bar = self.storyTitlesHeaderBar.headerContainer;
+        if (bar.window && !CGRectIsEmpty(bar.bounds)) {
+            CGRect barFrame = [bar convertRect:bar.bounds toView:self.view];
+            CGFloat safeBottomY = CGRectGetMaxY(self.view.safeAreaLayoutGuide.layoutFrame);
+            CGFloat barTopAboveSafeBottom = safeBottomY - CGRectGetMinY(barFrame);
+            if (barTopAboveSafeBottom > 0.0) {
+                return barTopAboveSafeBottom + 10.0;
+            }
+        }
+        return 54.0;
+    }
+    return 14.0;
+}
+
+- (UIColor *)readerToastAccentColor {
+    if (!storiesCollection.isRiverView && storiesCollection.activeFeed) {
+        return [StoryHeaderLayout siteUIColorForFeed:storiesCollection.activeFeed];
+    }
+    return nil;
 }
 
 - (void)fadeSelectedCell {
@@ -2129,6 +2366,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     [self.storyPreviewPrefetchOperation cancel];
     [_storyTextLayoutCache removeAllLayouts];
     self.storyTextLayoutPrefetchRows = nil;
+    self.storyPendingAppendLayoutRows = nil;
     self.storyPreviewPrefetchDeferredRows = nil;
     self.storyRenderCacheGeneration += 1;
     self.storyRowHeightCache = nil;
@@ -2235,6 +2473,11 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
             }
             if (weakSelf.storyTextLayoutPrefetchRows.count) {
                 [weakSelf tableView:weakSelf.storyTitlesTable prefetchRowsAtIndexPaths:weakSelf.storyTextLayoutPrefetchRows];
+            }
+            if (weakSelf.storyPendingAppendLayoutRows.count) {
+                NSArray<NSIndexPath *> *pendingRows = weakSelf.storyPendingAppendLayoutRows;
+                weakSelf.storyPendingAppendLayoutRows = nil;
+                [weakSelf prepareStoryTextLayoutsForRows:pendingRows preparedPreviews:nil];
             }
         });
     });
@@ -2583,7 +2826,20 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
                 continue;
             }
             
-            [self reloadIndexPath:indexPath withRowAnimation:UITableViewRowAnimationNone];
+            CGFloat currentHeight = CGRectGetHeight(cell.bounds);
+            if (self.storyRowHeightCache) {
+                for (NSInteger state = 0; state < 4; state++) {
+                    [self.storyRowHeightCache removeObjectForKey:[self storyRowHeightKeyForRow:indexPath.row state:state]];
+                }
+            }
+            CGFloat expectedHeight = [self tableView:self.storyTitlesTable heightForRowAtIndexPath:indexPath];
+            if (fabs(currentHeight - expectedHeight) < 0.5f) {
+                // FeedDetailObjCViewController.m repaints in place when a newly loaded thumbnail preserves row height,
+                // avoiding UITableView reloadRows layout jitter and cell rebuilds during scrolling.
+                [cell setNeedsDisplay];
+            } else {
+                [self reloadIndexPath:indexPath withRowAnimation:UITableViewRowAnimationNone];
+            }
             break;
         }
     }
@@ -2593,13 +2849,17 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     NSUserDefaults *prefs = [NSUserDefaults standardUserDefaults];
     NSInteger infrequent = [prefs integerForKey:@"infrequent_stories_per_month"];
     [MBProgressHUD hideHUDForView:self.storyTitlesTable animated:NO];
-    MBProgressHUD *hud = [MBProgressHUD showHUDAddedTo:self.view animated:YES];
-    hud.mode = MBProgressHUDModeText;
-    hud.removeFromSuperViewOnHide = YES;
-    
-    hud.labelText = [NSString stringWithFormat:@"< %@", [NBLocalization plural:@"%@ stories/month" count:@(infrequent)]];
-    
-    [hud hide:YES afterDelay:0.5];
+    NSString *title = [NSString stringWithFormat:@"< %@", [NBLocalization plural:@"%@ stories/month" count:@(infrequent)]];
+    // FeedDetailObjCViewController.m shows the infrequent-stories threshold in the unified 6F Top Band-Strip card.
+    [ReaderToastCardView showInView:self.view
+                              title:title
+                           subtitle:nil
+                              style:ReaderToastStyleInfo
+                        accentColor:[self readerToastAccentColor]
+                      cancelHandler:nil
+                 showsDismissButton:NO
+                   autoDismissAfter:1.1
+                       bottomOffset:[self readerToastBottomOffset]];
 }
 
 #pragma mark -
@@ -3673,7 +3933,14 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     }
 #endif
     
-    [self updateStoryTitlesHeaderPillState];
+    if (feedPage > 1 && self.storyTitlesTable.window != nil &&
+        (self.storyTitlesTable.dragging || self.storyTitlesTable.decelerating)) {
+        // FeedDetailObjCViewController.m defers rebuilding header pills and UIMenu SF Symbols while paging mid-scroll.
+        self.needsDeferredHeaderPillStateUpdate = YES;
+    } else {
+        self.needsDeferredHeaderPillStateUpdate = NO;
+        [self updateStoryTitlesHeaderPillState];
+    }
     
     self.pageFinished = NO;
     [self renderStories:confirmedNewStories];
@@ -3821,6 +4088,9 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     }
     NSInteger newStoriesCount = [newStories count];
     NSInteger previousStoryCount = storiesCollection.storyLocationsCount;
+    // FeedDetailViewController.swift can request another page when a style change fits more rows.
+    // Loading that page must not open story zero over an existing list with no selection.
+    BOOL canSelectFirstStory = storiesCollection.feedPage <= 1 || previousStoryCount == 0;
     BOOL premiumRestriction = !appDelegate.isPremium &&
     storiesCollection.isRiverView &&
     !storiesCollection.isDailyBriefing &&
@@ -3856,7 +4126,8 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         [self reload];
     }
     
-    if (self.view.window && self.finishedAnimatingIn) {
+    BOOL findingRequestedStory = appDelegate.inFindingStoryMode && appDelegate.tryFeedStoryId != nil;
+    if (self.view.window && self.finishedAnimatingIn && (canSelectFirstStory || findingRequestedStory)) {
         [self testForTryFeed];
     }
     
@@ -3975,6 +4246,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     if (isNotificationSelection) [self checkScroll];
 
     [MBProgressHUD hideHUDForView:self.view animated:YES];
+    [ReaderToastCardView hideInView:self.view animated:YES];
     [self clearTryFeedSearchState];
 
     return YES;
@@ -4016,6 +4288,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         NSLog(@"No longer looking for try feed.");
         if (appDelegate.inFindingStoryMode) {
             [MBProgressHUD hideHUDForView:self.view animated:YES];
+            [ReaderToastCardView hideInView:self.view animated:YES];
         }
         [self clearTryFeedSearchState];
         return;
@@ -4046,10 +4319,20 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     
     NSLog(@"Test for try feed");
     
-    if (![[MBProgressHUD HUDForView:self.view].labelText isEqualToString:[NBLocalization text:@"Finding story..."]]) {
+    NSString *findingTitle = [NBLocalization text:@"Finding story..."];
+    ReaderToastCardView *existingToast = [ReaderToastCardView existingToastInView:self.view];
+    if (![existingToast.titleText isEqualToString:findingTitle]) {
         [MBProgressHUD hideHUDForView:self.view animated:YES];
-        MBProgressHUD *HUD = [MBProgressHUD showHUDAddedTo:self.view animated:YES];
-        HUD.labelText = [NBLocalization text:@"Finding story..."];
+        // FeedDetailObjCViewController.m presents try-feed story lookup in the 6F Top Band-Strip card.
+        [ReaderToastCardView showInView:self.view
+                                  title:findingTitle
+                               subtitle:nil
+                                  style:ReaderToastStyleLoading
+                            accentColor:[self readerToastAccentColor]
+                          cancelHandler:nil
+                     showsDismissButton:NO
+                       autoDismissAfter:0
+                           bottomOffset:[self readerToastBottomOffset]];
     }
     
     for (int i = 0; i < [storiesCollection.activeFeedStories count]; i++) {
@@ -4600,7 +4883,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
 }
 
 - (void)prefetchStoryImagesForRows:(NSArray<NSIndexPath *> *)indexPaths {
-    if ([[NSUserDefaults.standardUserDefaults stringForKey:@"story_list_preview_images_size"] isEqualToString:@"none"]) {
+    if ([[ReaderAppearance linearChoiceForKey:ReaderAppearance.previewImageKey] isEqualToString:@"none"]) {
         [self.storyThumbnailPrefetcher cancelAll];
         return;
     }
@@ -4670,14 +4953,18 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     if (!indexPaths.count || !self.isLegacyTable || self.isDashboard || storiesCollection.isDailyBriefing ||
         CGRectGetWidth(tableView.bounds) <= 0) return NO;
 
-    NSUserDefaults *preferences = [NSUserDefaults standardUserDefaults];
-    NSString *imageStyle = [preferences stringForKey:@"story_list_preview_images_size"] ?: @"";
-    CGFloat comfortMargin = [[preferences stringForKey:@"feed_list_spacing"] isEqualToString:@"compact"] ? 0 : 10;
+    // FeedDetailObjCViewController.m: the text is prepared at the width and beside the image the row layout
+    // (StoryRowLayout.swift) gives it, as fittedHeightForStory measures it and FeedDetailTableCell.m draws it.
+    BOOL hidesPreview = [StoryRowLayout hidesPreview];
+    CGFloat comfortMargin = [ReaderAppearance titleComfortMargin];
     BOOL river = storiesCollection.isRiverView || storiesCollection.isSavedView ||
         storiesCollection.isReadView || storiesCollection.isWidgetView || storiesCollection.isSocialView ||
         storiesCollection.isSocialRiverView;
-    CGFloat riverPadding = (river ? 20 : -10) + comfortMargin;
+    // FeedDetailObjCViewController.m matches FeedDetailTableCell.m: only a byline above the title pads the top.
+    CGFloat riverPadding = [ReaderAppearance storyRowTopPaddingWithRiver:river comfortMargin:comfortMargin];
     UIFontDescriptor *fontDescriptor = [self fontDescriptorUsingPreferredSize:UIFontTextStyleCaption1];
+    NSString *rawStyle = [ReaderAppearance linearChoiceForKey:ReaderAppearance.previewImageKey] ?: @"";
+    CGFloat boundsWidth = CGRectGetWidth(tableView.bounds);
     NSMutableParagraphStyle *paragraphStyle = [[NSMutableParagraphStyle defaultParagraphStyle] mutableCopy];
     paragraphStyle.lineBreakMode = NSLineBreakByWordWrapping;
     paragraphStyle.alignment = NSTextAlignmentLeft;
@@ -4698,7 +4985,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
             NSString *title = [story[@"story_title"] isKindOfClass:[NSString class]] ?
                 [story[@"story_title"] stringByDecodingHTMLEntities] : @"";
             NSString *preview = @"";
-            if (self.textSize != FeedDetailTextSizeTitleOnly) {
+            if (self.textSize != FeedDetailTextSizeTitleOnly && !hidesPreview) {
                 NSString *cacheKey = [self storyRenderCacheKeyForStory:story location:location];
                 preview = preparedPreviews[cacheKey] ?: [self.storyPreviewTextCache objectForKey:cacheKey];
                 // FeedDetailObjCViewController.m restores evicted previews off main before preparing their exact layouts.
@@ -4707,19 +4994,21 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
                     continue;
                 }
             }
-            CGFloat height = [self tableView:tableView heightForRowAtIndexPath:indexPath];
+            StoryRowLayout *row = [[StoryRowLayout alloc] initWithBoundsWidth:boundsWidth fontSize:fontDescriptor.pointSize
+                                                                  imageStyle:rawStyle river:river timestamp:[story[@"story_timestamp"] integerValue]];
+            NSString *imageStyle = row.previewStyle;
             NSMutableArray<StoryTextLayoutRequest *> *requests = [NSMutableArray arrayWithCapacity:2];
             // FeedDetailObjCViewController.m prepares both widths so thumbnail arrival cannot delay or change the text.
             NSInteger variants = [imageStyle isEqualToString:@"none"] ? 1 : 2;
             for (NSInteger variant = 0; variant < variants; variant++) {
                 BOOL hasImage = variant == 1;
-                CGFloat width = [StoryTextLayoutRequest contentWidthForBoundsWidth:CGRectGetWidth(tableView.bounds)
+                CGFloat width = [StoryTextLayoutRequest contentWidthForBoundsWidth:row.textWidth
                                                                        imageStyle:imageStyle hasImage:hasImage];
                 [requests addObject:[[StoryTextLayoutRequest alloc]
-                    initWithTitle:title preview:preview ?: @"" contentWidth:width boundsHeight:height
+                    initWithTitle:title preview:preview ?: @"" contentWidth:width
                     fontPointSize:fontDescriptor.pointSize textSize:self.textSize shortTitles:shortTitles
                     river:river comfortMargin:comfortMargin riverPadding:riverPadding
-                    hasImage:hasImage paragraphStyle:paragraphStyle]];
+                    hasImage:hasImage read:![storiesCollection isStoryUnread:story] paragraphStyle:paragraphStyle]];
             }
             NSString *identifier = [NSString stringWithFormat:@"%ld:%ld", (long)indexPath.section, (long)indexPath.row];
             [self.storyTextLayoutCache prefetch:requests identifier:identifier];
@@ -4989,11 +5278,24 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         cell.storyAuthor = @"";
     }
     
+    // FeedDetailObjCViewController.m: the row layouts (StoryRowLayout.swift) apply to the rows this controller
+    // measures with them (fittedHeightForStory): every story row of the list but the Daily Briefing's.
+    BOOL usesRowLayout = self.isLegacyTable && !isClusterRow && !storiesCollection.isDailyBriefing;
     cell.storyContent = nil;
-    if (!isClusterRow && self.textSize != FeedDetailTextSizeTitleOnly) {
+    if (!isClusterRow && self.textSize != FeedDetailTextSizeTitleOnly && !(usesRowLayout && [StoryRowLayout hidesPreview])) {
         NSString *content = [self cachedPreviewTextForStory:story location:location];
         cell.storyContent = [content length] ? content : nil;
     }
+    BOOL riverRow = storiesCollection.isRiverView || storiesCollection.isSavedView || storiesCollection.isReadView ||
+        storiesCollection.isWidgetView || storiesCollection.isSocialView || storiesCollection.isSocialRiverView;
+    cell.storyKicker = usesRowLayout ? [StoryRowLayout kickerForStory:story siteTitle:siteTitle river:riverRow] : nil;
+    cell.storyKickerIsSite = usesRowLayout && [StoryRowLayout kickerIsSiteForStory:story];
+    cell.siteDomain = usesRowLayout ? [StoryRowLayout domainForFeed:feed] : nil;
+    cell.storyIndex = location + 1;
+    // The same test fittedHeightForStory makes, so the row is drawn with the image its height allowed for.
+    NSString *rowImageStyle = [ReaderAppearance linearChoiceForKey:ReaderAppearance.previewImageKey];
+    cell.expectsImage = usesRowLayout && rowImageStyle.length && ![rowImageStyle isEqualToString:@"none"] &&
+        [self storyIsExpectedToShowImage:story];
     
     // feed color bar border
     unsigned int colorBorder = 0;
@@ -5036,6 +5338,13 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     cell.textSize = self.textSize;
     cell.isShort = NO;
     cell.isClusterStory = isClusterRow;
+    // FeedDetailObjCViewController.m: a story and the related stories under it read as one block, so no rule is
+    // drawn between them. Only the last row of the cluster keeps the rule that closes it.
+    NSDictionary *nextRow = [self storyRowDescriptorForIndexPath:[NSIndexPath indexPathForRow:indexPath.row + 1
+                                                                                    inSection:indexPath.section]];
+    BOOL clusterContinues = self.isLegacyTable && !storiesCollection.isDailyBriefing && nextRow &&
+        [nextRow[FeedDetailVisibleRowTypeKey] integerValue] == FeedDetailVisibleRowTypeCluster;
+    cell.separatorInset = clusterContinues ? UIEdgeInsetsMake(0, 0, 0, 10000) : tableView.separatorInset;
     cell.storyTextLayoutCache = self.isLegacyTable && !isClusterRow && !storiesCollection.isDailyBriefing ?
         self.storyTextLayoutCache : nil;
     cell.isDailyBriefingSummary = !isClusterRow && [story[@"is_daily_briefing_summary"] boolValue];
@@ -5208,30 +5517,20 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
 
 - (void)redrawUnreadStory {
     [MBProgressHUD hideHUDForView:self.view animated:YES];
+    [ReaderToastCardView hideInView:self.view animated:YES];
 
     NSInteger rowIndex = [storiesCollection locationOfActiveStory];
+    if (rowIndex < 0 || rowIndex >= storiesCollection.storyLocationsCount) return;
+
+    // FeedDetailObjCViewController.m keeps an active title reveal intact while read/save/share artwork changes,
+    // and routes SwiftUI layouts through FeedDetailViewController.swift's in-place StoryCache update.
+    [self refreshVisibleReadStateForStoryLocations:[NSIndexSet indexSetWithIndex:(NSUInteger)rowIndex]];
     if (self.isLegacyTable) {
-        if (rowIndex < 0 || rowIndex >= storiesCollection.storyLocationsCount) return;
-        // FeedDetailObjCViewController.m keeps an active title reveal intact while read/save/share artwork changes.
-        [self refreshVisibleReadStateForStoryLocations:[NSIndexSet indexSetWithIndex:(NSUInteger)rowIndex]];
         NSIndexPath *storyIndexPath = [self indexPathForStoryLocation:rowIndex];
         if (storyIndexPath && ![storyIndexPath isEqual:self.storyTitlesTable.indexPathForSelectedRow]) {
             [self.storyTitlesTable selectRowAtIndexPath:storyIndexPath animated:NO scrollPosition:UITableViewScrollPositionNone];
         }
-        return;
     }
-
-    NSIndexPath *indexPath = [self indexPathForStoryLocation:rowIndex];
-    FeedDetailTableCell *cell = (FeedDetailTableCell*) [self.storyTitlesTable cellForRowAtIndexPath:indexPath];
-    
-    if (![cell isKindOfClass:[FeedDetailTableCell class]]) {
-        return;
-    }
-    
-    cell.isRead = ![storiesCollection isStoryUnread:appDelegate.activeStory];
-    cell.isShared = [[appDelegate.activeStory objectForKey:@"shared"] boolValue];
-    cell.isSaved = [[appDelegate.activeStory objectForKey:@"starred"] boolValue];
-    [cell setNeedsDisplay];
 }
 
 - (NSArray<NSIndexPath *> *)indexPathsForStoryLocationIncludingClusterRows:(NSInteger)location {
@@ -5296,7 +5595,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         return;
     }
     FeedDetailTableCell *cell = (FeedDetailTableCell*) [self.storyTitlesTable cellForRowAtIndexPath:indexPath];
-    cell.isRead = YES;
+    [cell setRead:YES animated:YES];
     [cell setNeedsLayout];
 }
 
@@ -5400,7 +5699,9 @@ leadingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath {
                                                                              title:readTitle
                                                                            handler:^(__unused UIContextualAction *action, __unused UIView *sourceView, void (^completionHandler)(BOOL)) {
         [storiesCollection toggleStoryUnread:story];
-        [self reloadIndexPath:indexPath withRowAnimation:UITableViewRowAnimationFade];
+        if (![self refreshVisibleReadStateForStoryHash:story[@"story_hash"]]) {
+            [self reloadIndexPath:indexPath withRowAnimation:UITableViewRowAnimationFade];
+        }
         completionHandler(YES);
     }];
     readAction.backgroundColor = readColor;
@@ -5471,8 +5772,10 @@ leadingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath {
             [[story objectForKey:@"story_hash"]
              isEqualToString:[appDelegate.activeStory objectForKey:@"story_hash"]]) {
             if ([self markStoryReadIfNeeded:story isScrolling:NO]) {
-                if (isGridView) [self reload];
-                else [self reloadStoryRowsForLocation:location rowAnimation:UITableViewRowAnimationFade];
+                if (![self refreshVisibleReadStateForStoryHash:story[@"story_hash"]]) {
+                    if (isGridView) [self reload];
+                    else [self reloadStoryRowsForLocation:location rowAnimation:UITableViewRowAnimationFade];
+                }
             }
             
             [appDelegate showColumn:UISplitViewControllerColumnSecondary debugInfo:@"tap selected row" animated:YES];
@@ -5489,11 +5792,16 @@ leadingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath {
         }
         
         [self loadStoryAtRow:location];
+        if (!self.isPhoneOrCompact && isGridView) {
+            [self changeActiveFeedDetailRow];
+        }
         BOOL shouldRefreshStoryTitlesSidebar = [StorySelectionSidebarRefreshDecision shouldRefreshStoryTitlesSidebarWithIsPhoneOrCompact:self.isPhoneOrCompact
                                                                                                              usesNativeFullscreenSidebar:appDelegate.detailViewController.isUsingNativeFullscreenSidebar
                                                                                                                                presentation:appDelegate.detailViewController.fullscreenSidebarPresentation];
         if (shouldRefreshStoryTitlesSidebar) {
-            [self reload];
+            if (!self.isLegacyTable || ![self refreshVisibleReadStateForStoryHash:story[@"story_hash"]]) {
+                [self reload];
+            }
         }
         [appDelegate.detailViewController dismissFullscreenSidebarOverlayAfterStorySelection];
         [appDelegate.detailViewController restoreStoryKeyboardFocusIfNeeded];
@@ -5519,7 +5827,7 @@ leadingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath {
     if ([cell class] == [NBLoadingCell class]) {
         [ReaderMotion row:cell key:[NSString stringWithFormat:@"loading-%ld", (long)storiesCollection.storyLocationsCount] owner:self scrolling:NO];
         [(NBLoadingCell *)cell animate];
-    } else if (![cell isKindOfClass:[FeedDetailTableCell class]]) {
+    } else if (![cell isKindOfClass:[FeedDetailTableCell class]] && ![cell isKindOfClass:[NewStoriesRowCell class]]) {
         [ReaderMotion row:cell key:[NSString stringWithFormat:@"status-%ld-%ld-%ld", (long)indexPath.section, (long)indexPath.row, (long)storiesCollection.storyLocationsCount] owner:self scrolling:tableView.dragging || tableView.decelerating];
     }
     if (tableView == self.storyTitlesTable &&
@@ -5574,6 +5882,220 @@ leadingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath {
     }
 }
 
+- (BOOL)hasPendingStoryImageRequestForHash:(NSString *)storyHash {
+    if (!storyHash.length) return NO;
+    @synchronized (self) {
+        return self.pendingStoryImageRequests[storyHash] != nil;
+    }
+}
+
+// FeedDetailObjCViewController.m: the image isn't loaded when a row is measured, so a story that names one is
+// measured beside it while its download is pending, unless it was already tried and not found.
+- (BOOL)storyIsExpectedToShowImage:(NSDictionary *)story {
+    NSArray *imageURLs = [story[@"image_urls"] isKindOfClass:[NSArray class]] ? story[@"image_urls"] : nil;
+    NSString *storyHash = [story[@"story_hash"] isKindOfClass:[NSString class]] ? story[@"story_hash"] : nil;
+    if (!imageURLs.count) return NO;
+    if (!storyHash.length) return YES;
+    if ([self hasPendingStoryImageRequestForHash:storyHash]) return YES;
+    return ![appDelegate isStoryImageKnownMissingForStoryHash:storyHash];
+}
+
+// FeedDetailObjCViewController.m: the height that holds a story's title and preview at the table's width,
+// measured as FeedDetailTableCell.m draws them (StoryTextLayoutCache.swift). Zero when it can't be measured yet.
+- (CGFloat)fittedHeightForStory:(NSDictionary *)story location:(NSInteger)location tableView:(UITableView *)tableView
+                          river:(BOOL)river fontDescriptor:(UIFontDescriptor *)fontDescriptor {
+    CGFloat boundsWidth = CGRectGetWidth(tableView.bounds);
+    if (boundsWidth <= 0 || storiesCollection.isDailyBriefing) return 0;
+
+    NSString *imageStyle = [ReaderAppearance linearChoiceForKey:ReaderAppearance.previewImageKey] ?: @"";
+    BOOL showsImages = imageStyle.length && ![imageStyle isEqualToString:@"none"];
+    // FeedDetailObjCViewController.m: whether the story shows an image at all, and whether that image sits beside
+    // the text. A row layout (StoryRowLayout.swift) can put it under the text, across the row's top or behind it,
+    // where it adds to the row's height without narrowing the text.
+    BOOL expectsImage = showsImages && [self storyIsExpectedToShowImage:story];
+    StoryRowLayout *row = [[StoryRowLayout alloc] initWithBoundsWidth:boundsWidth fontSize:fontDescriptor.pointSize
+                                                          imageStyle:imageStyle river:river timestamp:[story[@"story_timestamp"] integerValue]];
+    imageStyle = row.previewStyle;
+    BOOL hasImage = expectsImage && ![imageStyle isEqualToString:@"none"];
+    CGFloat comfortMargin = [ReaderAppearance titleComfortMargin];
+    CGFloat riverPadding = [ReaderAppearance storyRowTopPaddingWithRiver:river comfortMargin:comfortMargin];
+    NSMutableParagraphStyle *paragraphStyle = [[NSMutableParagraphStyle defaultParagraphStyle] mutableCopy];
+    paragraphStyle.lineBreakMode = NSLineBreakByWordWrapping;
+    paragraphStyle.alignment = NSTextAlignmentLeft;
+    paragraphStyle.lineHeightMultiple = 0.95f;
+    NSString *title = [story[@"story_title"] isKindOfClass:[NSString class]] ?
+        [story[@"story_title"] stringByDecodingHTMLEntities] : @"";
+    NSString *preview = (self.textSize == FeedDetailTextSizeTitleOnly || [StoryRowLayout hidesPreview]) ? @"" :
+        ([self cachedPreviewTextForStory:story location:location] ?: @"");
+    CGFloat width = [StoryTextLayoutRequest contentWidthForBoundsWidth:row.textWidth imageStyle:imageStyle hasImage:hasImage];
+    // The same request FeedDetailTableCell.m draws from, so a row prepared off the main thread
+    // (prepareStoryTextLayoutsForRows) is neither measured here nor measured twice.
+    StoryTextLayoutRequest *request = [[StoryTextLayoutRequest alloc]
+        initWithTitle:title preview:preview contentWidth:width
+        fontPointSize:fontDescriptor.pointSize textSize:self.textSize shortTitles:[self isShortTitles]
+        river:river comfortMargin:comfortMargin riverPadding:riverPadding
+        hasImage:hasImage read:![storiesCollection isStoryUnread:story] paragraphStyle:paragraphStyle];
+    if (!_storyTextLayoutCache) _storyTextLayoutCache = [[StoryTextLayoutCache alloc] init];
+    StoryTextLayout *layout = [_storyTextLayoutCache cachedLayoutForRequest:request];
+    if (!layout) {
+        layout = [request measure];
+        [_storyTextLayoutCache cacheLayout:layout forRequest:request];
+    }
+
+    CGFloat height = layout.fittedHeight;
+    if (hasImage) {
+        // A row with an image is never shorter than the image needs (FeedDetailTableCell.m).
+        CGFloat shapedHeight = [ReaderAppearance storyImageHeightForStyle:imageStyle];
+        height = MAX(height, shapedHeight > 0 ? shapedHeight + 16 : 84);
+    }
+    if (row.addsToTextHeight) {
+        // What the row layout adds around the text: its margins, a line over the title, an image under the text
+        // or across the top. FeedDetailTableCell.m draws the row from the same numbers.
+        NSDictionary *feed = [StoryRowLayout kickerIsSiteForStory:story] ?
+            [appDelegate feedMetadataForStory:story
+                            preferActiveFeeds:(storiesCollection.isSocialView || storiesCollection.isSocialRiverView)] : nil;
+        NSString *kicker = [StoryRowLayout kickerForStory:story siteTitle:feed[@"feed_title"] river:river];
+        height = [row rowHeightForFittedHeight:height contentWidth:width boundsWidth:boundsWidth
+                                      hasImage:expectsImage hasKicker:kicker.length > 0];
+    }
+    return height;
+}
+
+// FeedDetailObjCViewController.m: dropping the per-row heights also drops the list's shared height key, since
+// both go stale together: a reload, a sizing reset, or a change of width or preview length.
+- (void)setStoryRowHeightCache:(NSMutableDictionary<NSNumber *, NSNumber *> *)storyRowHeightCache {
+    if (!storyRowHeightCache) {
+        if (self.storyRowMeasuredHeightCount >= 3 && self.storyHeightListKey.length) {
+            self.storyLastKnownListKey = self.storyHeightListKey;
+            self.storyLastKnownAverageHeight = round(self.storyRowMeasuredHeightSum / self.storyRowMeasuredHeightCount);
+        }
+        self.storyRowMeasuredHeightSum = 0;
+        self.storyRowMeasuredHeightCount = 0;
+        self.storyHeightListKey = nil;
+    }
+    _storyRowHeightCache = storyRowHeightCache;
+}
+
+// FeedDetailObjCViewController.m: the two things about a story that change its fitted height besides its text:
+// whether it is read (only when the row layout drops read title weight, i.e. Wire) and whether its
+// image is still expected. Both are part of every height key, so a row that changes either is measured again.
+- (NSInteger)storyHeightStateForStory:(NSDictionary *)story {
+    if (!story) return 0;
+    BOOL readAffectsFont = [ReaderAppearance readChangesTitleFont];
+    return ((readAffectsFont && ![storiesCollection isStoryUnread:story]) ? 1 : 0) |
+           ([self storyIsExpectedToShowImage:story] ? 2 : 0);
+}
+
+- (NSDictionary *)storyForHeightAtIndexPath:(NSIndexPath *)indexPath location:(NSInteger *)location {
+    *location = [self storyLocationForIndexPath:indexPath];
+    return (*location >= 0 && *location < storiesCollection.storyLocationsCount) ? [self getStoryAtLocation:*location] : nil;
+}
+
+// FeedDetailObjCViewController.m: the key of a row's cached height.
+- (NSNumber *)storyRowHeightKeyForRow:(NSInteger)row state:(NSInteger)state {
+    return @(row * 4 + state);
+}
+
+// FeedDetailObjCViewController.m: everything about the list, rather than about one story, that changes a row's
+// height. Reading it costs two preference lookups, the Story titles signature and a font descriptor, so it is
+// built once for the list (storyHeightListKeyForTableView:) and not once per row.
+- (NSString *)buildStoryHeightListKeyForTableView:(UITableView *)tableView {
+    NSString *layoutMode = (storiesCollection.isRiverView ||
+                            storiesCollection.isSavedView ||
+                            storiesCollection.isReadView ||
+                            storiesCollection.isWidgetView ||
+                            storiesCollection.isSocialView ||
+                            storiesCollection.isSocialRiverView) ? @"river" : @"feed";
+    UIFontDescriptor *fontDescriptor = [self fontDescriptorUsingPreferredSize:UIFontTextStyleCaption1];
+    return [NSString stringWithFormat:@"%@|%.0f|%@|%ld|%@|%@|%.1f|%d",
+            layoutMode,
+            CGRectGetWidth(tableView.bounds),
+            [ReaderAppearance linearChoiceForKey:ReaderAppearance.previewImageKey] ?: @"",
+            (long)self.textSize,
+            [ReaderAppearance linearChoiceForKey:ReaderAppearance.titleSpacingKey] ?: @"default",
+            [ReaderAppearance storyLayoutSignature],
+            fontDescriptor.pointSize,
+            [self isShortTitles]];
+}
+
+- (NSString *)storyHeightListKeyForTableView:(UITableView *)tableView {
+    // Daily Briefing rows skip dropStoryRowHeightsIfLayoutChangedForTableView:, so nothing would drop a kept
+    // key when their table changes width. Their key is built each time, as it was before it was shared.
+    if (storiesCollection.isDailyBriefing) return [self buildStoryHeightListKeyForTableView:tableView];
+    if (!self.storyHeightListKey) self.storyHeightListKey = [self buildStoryHeightListKeyForTableView:tableView];
+    return self.storyHeightListKey;
+}
+
+// FeedDetailObjCViewController.m: the key a story's measured row height is kept under in storyHeightCache: the
+// story, its read and image state, and the list's shared key. It is kept by story, so it survives the rows
+// moving, which storyRowHeightCache does not.
+- (NSString *)storyHeightCacheKeyForStory:(NSDictionary *)story location:(NSInteger)location
+                                    state:(NSInteger)state tableView:(UITableView *)tableView {
+    return [NSString stringWithFormat:@"%@|%ld|%@", [self storyRenderCacheKeyForStory:story location:location],
+            (long)state, [self storyHeightListKeyForTableView:tableView]];
+}
+
+// FeedDetailObjCViewController.m: the per-row heights are for one width, preview length and title length.
+- (void)dropStoryRowHeightsIfLayoutChangedForTableView:(UITableView *)tableView {
+    CGFloat width = CGRectGetWidth(tableView.bounds);
+    BOOL shortTitles = [self isShortTitles];
+    if (width != self.storyRowHeightWidth || self.textSize != self.storyRowHeightTextSize ||
+        shortTitles != self.storyRowHeightShortTitles) {
+        self.storyRowHeightCache = nil;
+        self.storyRowHeightWidth = width;
+        self.storyRowHeightTextSize = self.textSize;
+        self.storyRowHeightShortTitles = shortTitles;
+    }
+}
+
+// FeedDetailObjCViewController.m: a story row's height is its measured title and preview
+// (fittedHeightForStory), which is too much work to do for every row of a long list before its first frame.
+// With an estimate the table asks tableView:heightForRowAtIndexPath: only for the rows on or near the screen.
+// A row already measured answers with its real height, so rows a reader has seen never move; the rest answer
+// with a guess from the preview length and spacing that costs no text measurement.
+- (CGFloat)tableView:(UITableView *)tableView estimatedHeightForRowAtIndexPath:(NSIndexPath *)indexPath {
+    BOOL isStoryRow = tableView == self.storyTitlesTable && self.isLegacyTable &&
+        !storiesCollection.isDailyBriefing && indexPath.section == 0 &&
+        indexPath.row >= 0 && indexPath.row < self.visibleStoryRows.count &&
+        ![self isNewStoriesRowAtIndexPath:indexPath] &&
+        [[self storyRowDescriptorForIndexPath:indexPath][FeedDetailVisibleRowTypeKey] integerValue] == FeedDetailVisibleRowTypeStory;
+    if (!isStoryRow) {
+        // Cluster rows, the loading row and the other tables this controller serves are sized without measuring text.
+        return [self tableView:tableView heightForRowAtIndexPath:indexPath];
+    }
+    [self dropStoryRowHeightsIfLayoutChangedForTableView:tableView];
+    NSInteger location = 0;
+    NSDictionary *story = [self storyForHeightAtIndexPath:indexPath location:&location];
+    NSInteger state = [self storyHeightStateForStory:story];
+    NSNumber *cachedRowHeight = self.storyRowHeightCache[[self storyRowHeightKeyForRow:indexPath.row state:state]];
+    if (cachedRowHeight) return cachedRowHeight.doubleValue;
+    // A reload forgets the per-row heights; the story's own measured height, when it has one, keeps the rows
+    // above the screen where they were.
+    if (story) {
+        NSNumber *measuredHeight = [self.storyHeightCache
+            objectForKey:[self storyHeightCacheKeyForStory:story location:location state:state tableView:tableView]];
+        if (measuredHeight) return measuredHeight.doubleValue;
+    }
+    if (self.storyRowMeasuredHeightCount >= 3) {
+        // FeedDetailObjCViewController.m estimates unmeasured rows from the running average measured under this style.
+        return round(self.storyRowMeasuredHeightSum / self.storyRowMeasuredHeightCount);
+    }
+    if (self.storyLastKnownAverageHeight > 0 &&
+        [self.storyLastKnownListKey isEqualToString:[self storyHeightListKeyForTableView:tableView]]) {
+        return self.storyLastKnownAverageHeight;
+    }
+    CGFloat estimate;
+    switch (self.textSize) {
+        case FeedDetailTextSizeTitleOnly: estimate = 58; break;
+        case FeedDetailTextSizeShort: estimate = 92; break;
+        case FeedDetailTextSizeLong: estimate = 148; break;
+        default: estimate = 114; break;
+    }
+    if ([self isShortTitles]) estimate = MIN(estimate, 92);
+    estimate += [ReaderAppearance titleRowSpacingDelta];
+    return estimate;
+}
+
 - (CGFloat)tableView:(UITableView *)tableView heightForRowAtIndexPath:(NSIndexPath *)indexPath {
     if (tableView == self.storyTitlesTable && self.isLegacyTable && [self isNewStoriesRowAtIndexPath:indexPath]) {
         return NewStoriesRowCell.height;
@@ -5581,18 +6103,15 @@ leadingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath {
     BOOL cacheRowHeight = tableView == self.storyTitlesTable && self.isLegacyTable &&
         !storiesCollection.isDailyBriefing && indexPath.section == 0 &&
         indexPath.row >= 0 && indexPath.row < self.visibleStoryRows.count;
+    NSNumber *rowHeightKey = nil;
+    NSInteger heightState = 0;
     if (cacheRowHeight) {
-        CGFloat width = CGRectGetWidth(tableView.bounds);
-        BOOL shortTitles = [self isShortTitles];
-        if (width != self.storyRowHeightWidth || self.textSize != self.storyRowHeightTextSize ||
-            shortTitles != self.storyRowHeightShortTitles) {
-            self.storyRowHeightCache = nil;
-            self.storyRowHeightWidth = width;
-            self.storyRowHeightTextSize = self.textSize;
-            self.storyRowHeightShortTitles = shortTitles;
-        }
+        [self dropStoryRowHeightsIfLayoutChangedForTableView:tableView];
+        NSInteger heightLocation = 0;
+        heightState = [self storyHeightStateForStory:[self storyForHeightAtIndexPath:indexPath location:&heightLocation]];
+        rowHeightKey = [self storyRowHeightKeyForRow:indexPath.row state:heightState];
         // FeedDetailObjCViewController.m keeps only scalar geometry for loaded rows; the loading row is never cached.
-        NSNumber *cachedRowHeight = self.storyRowHeightCache[@(indexPath.row)];
+        NSNumber *cachedRowHeight = self.storyRowHeightCache[rowHeightKey];
         if (cachedRowHeight) return cachedRowHeight.doubleValue;
     }
     NSInteger storyCount = storiesCollection.storyLocationsCount;
@@ -5605,8 +6124,7 @@ leadingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath {
     CGFloat rowHeight;
 
     if (clusterStory) {
-        NSString *spacing = [[NSUserDefaults standardUserDefaults] objectForKey:@"feed_list_spacing"];
-        BOOL isComfortable = ![spacing isEqualToString:@"compact"];
+        BOOL isComfortable = ![ReaderAppearance titleSpacingIsCompact];
         rowHeight = isComfortable ? 42.0f : 36.0f;
     } else if (storyCount && location == storyCount) {
         if (!self.pageFinished) {
@@ -5621,50 +6139,43 @@ leadingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath {
             }
         }
     } else {
-        NSInteger height = kTableViewRowHeight;
-        if (storiesCollection.isRiverView ||
+        // FeedDetailObjCViewController.m: every row carries one byline, so a mixed list is no taller than a single
+        // site's; the byline's position (ReaderAppearance.swift) adds or removes its line.
+        BOOL riverRows = storiesCollection.isRiverView ||
             storiesCollection.isSavedView ||
             storiesCollection.isReadView ||
             storiesCollection.isWidgetView ||
             storiesCollection.isSocialView ||
-            storiesCollection.isSocialRiverView) {
-            height = kTableViewRiverRowHeight;
-        }
+            storiesCollection.isSocialRiverView;
+        NSInteger height = kTableViewRowHeight;
+        height += (NSInteger)[ReaderAppearance storyRowHeightAdjustmentWithRiver:riverRows
+                                                                    layoutActive:!storiesCollection.isDailyBriefing];
         if ([self isShortTitles]) {
             height = height - kTableViewShortRowDifference;
         }
-        NSString *spacing = [[NSUserDefaults standardUserDefaults] objectForKey:@"feed_list_spacing"];
-        if ([spacing isEqualToString:@"compact"]) {
-            height -= kTableViewShortRowDifference;
-        } else {
-            height += kTableViewShortRowDifference;
-        }
+        height += (NSInteger)[ReaderAppearance titleRowSpacingDelta];
         
         UIFontDescriptor *fontDescriptor = [self fontDescriptorUsingPreferredSize:UIFontTextStyleCaption1];
         NSDictionary *story = location < storyCount ? [self getStoryAtLocation:location] : nil;
         NSString *heightCacheKey = nil;
         if (story) {
-            NSString *layoutMode = (storiesCollection.isRiverView ||
-                                    storiesCollection.isSavedView ||
-                                    storiesCollection.isReadView ||
-                                    storiesCollection.isWidgetView ||
-                                    storiesCollection.isSocialView ||
-                                    storiesCollection.isSocialRiverView) ? @"river" : @"feed";
-            heightCacheKey = [NSString stringWithFormat:@"%@|%@|%ld|%@|%.1f|%d",
-                              [self storyRenderCacheKeyForStory:story location:location],
-                              layoutMode,
-                              (long)self.textSize,
-                              spacing ?: @"default",
-                              fontDescriptor.pointSize,
-                              [self isShortTitles]];
+            heightCacheKey = [self storyHeightCacheKeyForStory:story location:location
+                                                         state:(cacheRowHeight ? heightState : [self storyHeightStateForStory:story])
+                                                     tableView:tableView];
             NSNumber *cachedHeight = [self.storyHeightCache objectForKey:heightCacheKey];
             if (cachedHeight) {
                 rowHeight = [cachedHeight doubleValue];
                 goto finish_height_measurement;
             }
         }
-        UIFont *font = [UIFont fontWithName:@"WhitneySSm-Medium" size:fontDescriptor.pointSize + 1];
-        if ([self isShortTitles] && self.textSize != FeedDetailTextSizeTitleOnly) {
+        UIFont *font = [ReaderAppearance titleFontWithSize:fontDescriptor.pointSize + 1 read:NO];
+        // FeedDetailObjCViewController.m: a row is as tall as its own title and preview, as on the web. The
+        // guesses from the text's length below are only for a table that has no width yet.
+        CGFloat fittedHeight = story ? [self fittedHeightForStory:story location:location tableView:tableView
+                                                            river:riverRows fontDescriptor:fontDescriptor] : 0;
+        if (fittedHeight > 0) {
+            rowHeight = fittedHeight;
+        } else if ([self isShortTitles] && self.textSize != FeedDetailTextSizeTitleOnly) {
             rowHeight = height + font.pointSize * 3.25;
         } else if (self.textSize != FeedDetailTextSizeTitleOnly) {
             if (self.textSize == FeedDetailTextSizeMedium || self.textSize == FeedDetailTextSizeLong) {
@@ -5735,7 +6246,11 @@ leadingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath {
 finish_height_measurement:
     if (cacheRowHeight) {
         if (!self.storyRowHeightCache) self.storyRowHeightCache = [NSMutableDictionary dictionary];
-        self.storyRowHeightCache[@(indexPath.row)] = @(rowHeight);
+        if (!clusterStory && !(storyCount && location == storyCount) && self.storyRowHeightCache[rowHeightKey] == nil) {
+            self.storyRowMeasuredHeightSum += rowHeight;
+            self.storyRowMeasuredHeightCount += 1;
+        }
+        self.storyRowHeightCache[rowHeightKey] = @(rowHeight);
     }
     if (shouldMeasureRender) {
         double elapsedMs = NBDailyBriefingElapsedMs(renderStartedAt);
@@ -5756,8 +6271,8 @@ finish_height_measurement:
     }
     BOOL isBottomPulling = scroll == self.storyTitlesTable &&
         [self isActivelyDraggingBottomNextFeedForScroll:scroll] &&
-        [self bottomNextFeedRevealDistanceForScroll:scroll] > 0.0f &&
-        [self canPullToNextUnreadList];
+        [self canPullToNextUnreadList] &&
+        [self bottomNextFeedRevealDistanceForScroll:scroll] > 0.0f;
 
     if (!isBottomPulling) {
         [self checkScroll];
@@ -5778,6 +6293,9 @@ finish_height_measurement:
 - (void)scrollViewWillBeginDragging:(UIScrollView *)scroll {
     if (scroll == self.storyTitlesTable) {
         [[ReaderMotion session:self] stopEntrances];
+        if ([self isKindOfClass:[FeedDetailViewController class]]) {
+            [(FeedDetailViewController *)self cancelNewStoriesRowGrowth];
+        }
         self.pendingNotificationAnchorHash = nil;
         self.notificationSelectionAnchorHash = nil;
         self.bottomNextFeedReady = NO;
@@ -5802,6 +6320,14 @@ finish_height_measurement:
 
     [self resetBottomNextFeedControl];
     self.bottomNextFeedFeedback = nil;
+    if (!decelerate) {
+        if (self.needsDeferredHeaderPillStateUpdate) {
+            self.needsDeferredHeaderPillStateUpdate = NO;
+            [self updateStoryTitlesHeaderPillState];
+        }
+        [appDelegate.feedsViewController flushDeferredFeedListUpdatesIfNeeded];
+        [appDelegate.storyPagesViewController flushPendingNextPreviousButtonsIfNeeded];
+    }
 }
 
 - (void)scrollViewDidEndDecelerating:(UIScrollView *)scroll {
@@ -5811,6 +6337,12 @@ finish_height_measurement:
 
     [self resetBottomNextFeedControl];
     self.bottomNextFeedFeedback = nil;
+    if (self.needsDeferredHeaderPillStateUpdate) {
+        self.needsDeferredHeaderPillStateUpdate = NO;
+        [self updateStoryTitlesHeaderPillState];
+    }
+    [appDelegate.feedsViewController flushDeferredFeedListUpdatesIfNeeded];
+    [appDelegate.storyPagesViewController flushPendingNextPreviousButtonsIfNeeded];
 }
 
 - (void)openBottomNextUnreadList {
@@ -6009,34 +6541,51 @@ finish_height_measurement:
         return;
     }
 
-    [self ensureBottomNextFeedControl];
-    [self layoutBottomNextFeedControlForScroll:scroll];
-
+    // FeedDetailObjCViewController.m short-circuits when the pull-up next-unread control cannot appear so
+    // scrollViewDidScroll: does not query end-row geometry, localize strings, or reorder subviews every frame.
     if (![self canPullToNextUnreadList]) {
-        [self resetBottomNextFeedControl];
+        if (self.bottomNextFeedReady ||
+            self.bottomNextFeedButtonPressActive ||
+            self.hasBottomNextFeedActiveDragStartOffset ||
+            self.bottomNextFeedFeedback != nil ||
+            (self.bottomNextFeedControl != nil && !self.bottomNextFeedControl.hidden)) {
+            [self resetBottomNextFeedControl];
+        }
         return;
     }
 
     BOOL isActivelyDragging = [self isActivelyDraggingBottomNextFeedForScroll:scroll];
+    CGFloat staticRevealDistance = [self bottomNextFeedStaticRevealDistanceForScroll:scroll];
+    CGFloat visibilityProgress = MIN(1.0f, staticRevealDistance / NBBottomNextFeedFadeDistance);
+    BOOL shouldShowControl = self.bottomNextFeedButtonPressActive || visibilityProgress > 0.01f;
+
+    if (!shouldShowControl) {
+        if (self.bottomNextFeedReady || (self.bottomNextFeedControl != nil && !self.bottomNextFeedControl.hidden)) {
+            self.bottomNextFeedReady = NO;
+            self.bottomNextFeedControl.hidden = YES;
+            self.bottomNextFeedControl.alpha = 0.0f;
+        }
+        return;
+    }
+
+    [self ensureBottomNextFeedControl];
+    [self layoutBottomNextFeedControlForScroll:scroll];
+
     CGFloat revealDistance = isActivelyDragging ? [self bottomNextFeedRevealDistanceForScroll:scroll] : 0.0f;
     CGFloat progress = MIN(1.0f, revealDistance / NBBottomNextFeedThreshold);
     BOOL ready = isActivelyDragging && progress >= 1.0f;
-    CGFloat staticRevealDistance = [self bottomNextFeedStaticRevealDistanceForScroll:scroll];
-    CGFloat visibilityProgress = MIN(1.0f, staticRevealDistance / NBBottomNextFeedFadeDistance);
-    BOOL shouldShowControl = visibilityProgress > 0.01f;
 
     if (self.bottomNextFeedButtonPressActive) {
         progress = 1.0f;
         ready = YES;
         visibilityProgress = 1.0f;
-        shouldShowControl = YES;
     }
 
     NSString *kind = [self.appDelegate.feedsViewController nextUnreadNavigationKind] ?: @"site";
     NSString *title = [self.appDelegate.feedsViewController nextUnreadNavigationTitle];
     UIImage *icon = [self.appDelegate.feedsViewController nextUnreadNavigationIcon];
 
-    self.bottomNextFeedControl.hidden = !shouldShowControl;
+    self.bottomNextFeedControl.hidden = NO;
     [self.bottomNextFeedControl configureWithKind:kind title:title icon:icon progress:progress ready:ready];
     self.bottomNextFeedControl.alpha = visibilityProgress;
 
@@ -6057,46 +6606,47 @@ finish_height_measurement:
         return;
     }
 
-    NSString *kind = [self.appDelegate.feedsViewController nextUnreadNavigationKind] ?: @"site";
-    BOOL shouldShowControl = [self canPullToNextUnreadList] &&
-        [self bottomNextFeedStaticRevealDistanceForScroll:self.storyTitlesTable] > 0.0f;
-    CGFloat staticRevealDistance = [self bottomNextFeedStaticRevealDistanceForScroll:self.storyTitlesTable];
-    CGFloat visibilityProgress = shouldShowControl ? MIN(1.0f, staticRevealDistance / NBBottomNextFeedFadeDistance) : 0.0f;
-    NSString *title = shouldShowControl ? [self.appDelegate.feedsViewController nextUnreadNavigationTitle] : nil;
-    UIImage *icon = shouldShowControl ? [self.appDelegate.feedsViewController nextUnreadNavigationIcon] : nil;
+    BOOL canPull = [self canPullToNextUnreadList];
+    CGFloat staticRevealDistance = canPull ? [self bottomNextFeedStaticRevealDistanceForScroll:self.storyTitlesTable] : 0.0f;
+    BOOL shouldShowControl = canPull && staticRevealDistance > 0.0f;
+    if (!shouldShowControl) {
+        self.bottomNextFeedControl.hidden = YES;
+        self.bottomNextFeedControl.alpha = 0.0f;
+        return;
+    }
 
-    self.bottomNextFeedControl.hidden = !shouldShowControl;
+    NSString *kind = [self.appDelegate.feedsViewController nextUnreadNavigationKind] ?: @"site";
+    CGFloat visibilityProgress = MIN(1.0f, staticRevealDistance / NBBottomNextFeedFadeDistance);
+    NSString *title = [self.appDelegate.feedsViewController nextUnreadNavigationTitle];
+    UIImage *icon = [self.appDelegate.feedsViewController nextUnreadNavigationIcon];
+
+    self.bottomNextFeedControl.hidden = NO;
     [self.bottomNextFeedControl configureWithKind:kind title:title icon:icon progress:0 ready:NO];
     self.bottomNextFeedControl.alpha = visibilityProgress;
 }
 
 - (UIFontDescriptor *)fontDescriptorUsingPreferredSize:(NSString *)textStyle {
+    // FeedDetailObjCViewController.m: story titles have their own size (ReaderAppearance.swift), apart from the feed list's.
     UIFontDescriptor *fontDescriptor = appDelegate.fontDescriptorTitleSize;
     if (fontDescriptor) return fontDescriptor;
-    
-    fontDescriptor = [UIFontDescriptor preferredFontDescriptorWithTextStyle:textStyle];
-    NSUserDefaults *userPreferences = [NSUserDefaults standardUserDefaults];
-    
-    if (![userPreferences boolForKey:@"use_system_font_size"]) {
-        if ([[userPreferences stringForKey:@"feed_list_font_size"] isEqualToString:@"xs"]) {
-            fontDescriptor = [fontDescriptor fontDescriptorWithSize:10.0f];
-        } else if ([[userPreferences stringForKey:@"feed_list_font_size"] isEqualToString:@"small"]) {
-            fontDescriptor = [fontDescriptor fontDescriptorWithSize:12.0f];
-        } else if ([[userPreferences stringForKey:@"feed_list_font_size"] isEqualToString:@"medium"]) {
-            fontDescriptor = [fontDescriptor fontDescriptorWithSize:13.0f];
-        } else if ([[userPreferences stringForKey:@"feed_list_font_size"] isEqualToString:@"large"]) {
-            fontDescriptor = [fontDescriptor fontDescriptorWithSize:16.0f];
-        } else if ([[userPreferences stringForKey:@"feed_list_font_size"] isEqualToString:@"xl"]) {
-            fontDescriptor = [fontDescriptor fontDescriptorWithSize:18.0f];
-        }
-    }
-
+    fontDescriptor = [ReaderAppearance titleFontDescriptorWithTextStyle:textStyle];
     appDelegate.fontDescriptorTitleSize = fontDescriptor;
     return fontDescriptor;
 }
 
 - (BOOL)isLegacyTable {
     return appDelegate.detailViewController.storyTitlesInLegacyTable;
+}
+
+// FeedDetailObjCViewController.m: what the story list lies on and the rule between its rows. A row layout
+// (StoryRowLayout.swift) can lay a shade under its cards, and can leave the rule out or draw its own
+// (FeedDetailTableCell.m), in which case the table draws none. The Daily Briefing keeps the standard list.
+- (void)applyStoryRowLayoutToTable {
+    BOOL usesRowLayout = !storiesCollection.isDailyBriefing;
+    self.storyTitlesTable.backgroundColor = usesRowLayout ? [StoryRowLayout groundColor] : ThemeManager.shared.storyListBackgroundColor;
+    self.storyTitlesTable.separatorColor = [ReaderAppearance storyRowRuleColor];
+    self.storyTitlesTable.separatorStyle = (usesRowLayout && ![StoryRowLayout usesTableSeparator]) ?
+        UITableViewCellSeparatorStyleNone : UITableViewCellSeparatorStyleSingleLine;
 }
 
 - (BOOL)isShortTitles {
@@ -6136,7 +6686,9 @@ finish_height_measurement:
             [self.storiesCollection markStoryRead:story];
             [self.storiesCollection syncStoryAsRead:story];
             
-            [self reload];
+            if (![self refreshVisibleReadStateForStoryHash:story[@"story_hash"]]) {
+                [self reload];
+            }
             [self.appDelegate.storyPagesViewController.currentPage setActiveStoryAtIndex:-1];
             [self.appDelegate.storyPagesViewController.currentPage refreshHeader];
         }];
@@ -6313,13 +6865,17 @@ finish_height_measurement:
         BOOL isRead = clusterStory ? [self isClusterStoryRead:clusterStory parentStory:story] : ![storiesCollection isStoryUnread:story];
         BOOL isSaved = !clusterStory && [story[@"starred"] boolValue];
         BOOL isShared = !clusterStory && [story[@"shared"] boolValue];
+        BOOL readChanged = cell.isRead != isRead;
         BOOL badgesChanged = cell.isSaved != isSaved || cell.isShared != isShared;
         cell.isSaved = isSaved;
         cell.isShared = isShared;
-        if (cell.isRead != isRead) {
+        if (readChanged) {
             [cell setRead:isRead animated:YES];
         }
         if (badgesChanged) [cell setNeedsDisplay];
+        if ((readChanged || badgesChanged) && cell.delegate == self && self.swipingStoryHash == nil) {
+            [cell setupGestures];
+        }
     }
 }
 
@@ -6340,17 +6896,45 @@ finish_height_measurement:
     [self reload];
 }
 
+// FeedDetailObjCViewController.m lets RealtimeUpdates.swift repaint a remote read state change in place
+// on the legacy table instead of running a full reloadTable during scrolling.
+- (BOOL)refreshVisibleReadStateForStoryHash:(NSString *)storyHash {
+    if (!storyHash.length || !self.isLegacyTable || storiesCollection.isDailyBriefing || self.isDashboard) {
+        return NO;
+    }
+    NSInteger location = [storiesCollection locationOfStoryId:storyHash];
+    if (location < 0) {
+        return NO;
+    }
+    if ([ReaderAppearance readChangesTitleFont]) {
+        NSIndexPath *path = [self indexPathForStoryLocation:location];
+        UITableViewCell *cell = path ? [self.storyTitlesTable cellForRowAtIndexPath:path] : nil;
+        if (cell) {
+            CGFloat expectedHeight = [self tableView:self.storyTitlesTable heightForRowAtIndexPath:path];
+            if (fabs(CGRectGetHeight(cell.bounds) - expectedHeight) >= 0.5f) {
+                return NO;
+            }
+        }
+    }
+    [self refreshVisibleReadStateForStoryLocations:[NSIndexSet indexSetWithIndex:(NSUInteger)location]];
+    return YES;
+}
+
 - (NSDictionary *)getStoryAtLocation:(NSInteger)storyLocation {
-    NSNumber *storyIndex = [StoryRowLookupDecision storyIndexFor:storyLocation
-                                                isDailyBriefing:storiesCollection.isDailyBriefing
-                                                 allStoriesCount:storiesCollection.activeFeedStories.count
-                                           visibleStoryLocations:storiesCollection.activeFeedStoryLocations ?: @[]];
-    if (storyIndex == nil) return nil;
+    if (storyLocation < 0) return nil;
+    NSArray *stories = storiesCollection.activeFeedStories;
+    NSInteger row;
+    if (storiesCollection.isDailyBriefing) {
+        row = storyLocation;
+    } else {
+        // FeedDetailObjCViewController.m reads activeFeedStoryLocations directly to avoid bridging the full NSArray to Swift per lookup.
+        NSArray<NSNumber *> *visibleLocations = storiesCollection.activeFeedStoryLocations;
+        if (storyLocation >= (NSInteger)visibleLocations.count) return nil;
+        row = [[visibleLocations objectAtIndex:(NSUInteger)storyLocation] integerValue];
+    }
+    if (row < 0 || row >= (NSInteger)stories.count) return nil;
 
-    NSInteger row = [storyIndex integerValue];
-    if (row < 0 || row >= (NSInteger)storiesCollection.activeFeedStories.count) return nil;
-
-    id story = [storiesCollection.activeFeedStories objectAtIndex:row];
+    id story = [stories objectAtIndex:(NSUInteger)row];
     return [story isKindOfClass:[NSDictionary class]] ? story : nil;
 }
 
@@ -6467,7 +7051,9 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
             break;
         case StoryTitleSwipeActionRead:
             [storiesCollection toggleStoryUnread:story];
-            [self reloadIndexPath:endedOnIndexPath withRowAnimation:UITableViewRowAnimationFade];
+            if (![self refreshVisibleReadStateForStoryHash:story[@"story_hash"]]) {
+                [self reloadIndexPath:endedOnIndexPath withRowAnimation:UITableViewRowAnimationFade];
+            }
             break;
         case StoryTitleSwipeActionShare:
             appDelegate.activeStory = story;
@@ -6508,7 +7094,9 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
         [appDelegate showSendTo:self sender:cell];
     } else if ([longPressStoryTitle isEqualToString:@"mark_unread"]) {
         [storiesCollection toggleStoryUnread:story];
-        [self reloadIndexPath:indexPath withRowAnimation:UITableViewRowAnimationFade];
+        if (![self refreshVisibleReadStateForStoryHash:story[@"story_hash"]]) {
+            [self reloadIndexPath:indexPath withRowAnimation:UITableViewRowAnimationFade];
+        }
     } else if ([longPressStoryTitle isEqualToString:@"save_story"]) {
         [storiesCollection toggleStorySaved:story];
         [self reloadIndexPath:indexPath withRowAnimation:UITableViewRowAnimationFade];
@@ -6543,7 +7131,9 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
     }]];
     
     [self.appDelegate showMarkOlderNewerReadMenuWithStoriesCollection:self.storiesCollection story:story sourceView:self.storyTitlesTable sourceRect:rect extraItems:items completionHandler:^(BOOL marked) {
-        [self.storyTitlesTable reloadData];
+        if (marked && ![self refreshVisibleReadStateForStoryHash:story[@"story_hash"]]) {
+            [self.storyTitlesTable reloadData];
+        }
     }];
 }
 
@@ -6553,6 +7143,80 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
 
 - (NSDictionary *)itemWithTitle:(NSString *)title iconName:(NSString *)iconName iconColor:(UIColor *)iconColor handler:(void (^)(void))handler {
     return @{@"title" : title, @"icon" : iconName, @"iconColor" : iconColor, @"handler" : handler};
+}
+
+- (NSIndexSet *)markLoadedStoriesReadForFeedIds:(NSArray *)feedIds
+                                cutoffTimestamp:(NSInteger)cutoffTimestamp
+                                          older:(BOOL)older {
+    if (!storiesCollection.activeFeedStories.count) return [NSIndexSet indexSet];
+    NSMutableSet<NSString *> *feedIdSet = [NSMutableSet setWithCapacity:feedIds.count];
+    for (id feedId in feedIds) {
+        [feedIdSet addObject:[NSString stringWithFormat:@"%@", feedId]];
+    }
+    BOOL clusterMarkRead = appDelegate.isPremiumArchive &&
+        [StoryClusterDisplayDecision isClusterMarkReadEnabledWithUserProfile:appDelegate.dictUserProfile];
+    NSMutableArray *updatedStories = [storiesCollection.activeFeedStories mutableCopy];
+    NSMutableIndexSet *affectedLocations = [NSMutableIndexSet indexSet];
+    BOOL changedAny = NO;
+
+    for (NSInteger location = 0; location < storiesCollection.storyLocationsCount; location++) {
+        NSInteger storyIndex = [storiesCollection indexFromLocation:location];
+        if (storyIndex < 0 || storyIndex >= (NSInteger)updatedStories.count) continue;
+        NSDictionary *story = updatedStories[(NSUInteger)storyIndex];
+        if (![story isKindOfClass:[NSDictionary class]] || ![storiesCollection isStoryUnread:story]) continue;
+        NSString *storyFeedId = [NSString stringWithFormat:@"%@", story[@"story_feed_id"] ?: @""];
+        if (feedIdSet.count && ![feedIdSet containsObject:storyFeedId]) continue;
+        NSInteger timestamp = [story[@"story_timestamp"] integerValue];
+        BOOL matches = older ? (timestamp <= cutoffTimestamp) : (timestamp >= cutoffTimestamp);
+        if (!matches) continue;
+
+        NSMutableDictionary *newStory = [story mutableCopy];
+        newStory[@"read_status"] = @1;
+        if (clusterMarkRead && [story[@"cluster_stories"] isKindOfClass:[NSArray class]]) {
+            NSArray *updatedCluster = [StoryClusterDisplayDecision updatedClusterStories:story[@"cluster_stories"]
+                                                                              parentRead:YES
+                                                                  clusterMarkReadEnabled:YES
+                                                                        isPremiumArchive:appDelegate.isPremiumArchive];
+            if (updatedCluster) newStory[@"cluster_stories"] = updatedCluster;
+        }
+        updatedStories[(NSUInteger)storyIndex] = newStory;
+        NSString *storyHash = story[@"story_hash"];
+        if (storyHash.length) {
+            appDelegate.recentlyReadStories[storyHash] = @YES;
+            [appDelegate.unreadStoryHashes removeObjectForKey:storyHash];
+            if ([appDelegate.activeStory[@"story_hash"] isEqualToString:storyHash]) {
+                appDelegate.activeStory = newStory;
+            }
+        }
+        [affectedLocations addIndex:(NSUInteger)location];
+        changedAny = YES;
+    }
+
+    if (changedAny) {
+        storiesCollection.activeFeedStories = updatedStories;
+    }
+    return affectedLocations;
+}
+
+- (void)finishMarkFeedsReadFromTimestamp:(NSInteger)cutoffTimestamp
+                                   older:(BOOL)older
+                                 feedIds:(NSArray *)feedIds
+                              infrequent:(BOOL)infrequent
+                              generation:(NSUInteger)generation {
+    if (self.fetchRequestId != generation) return;
+    NSIndexSet *affectedLocations = !infrequent
+        ? [self markLoadedStoriesReadForFeedIds:feedIds cutoffTimestamp:cutoffTimestamp older:older]
+        : [NSIndexSet indexSet];
+    if (affectedLocations.count) {
+        [self refreshVisibleReadStateForStoryLocations:affectedLocations];
+    }
+    if (self.viewIfLoaded.window != nil && affectedLocations.count > 0 && !UIAccessibilityIsReduceMotionEnabled()) {
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)((StoryReadFade.duration + 0.02) * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            if (self.fetchRequestId == generation) [self reloadStories];
+        });
+    } else {
+        [self reloadStories];
+    }
 }
 
 - (void)markFeedsReadFromTimestamp:(NSInteger)cutoffTimestamp andOlder:(BOOL)older {
@@ -6615,11 +7279,21 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
         [params setObject:infrequent forKey:@"infrequent"];
     }
     
-    // FeedDetailObjCViewController.m owns one progress view per request, including replies after navigation or account changes.
-    MBProgressHUD *progressHUD = self.viewIfLoaded ? [MBProgressHUD showHUDAddedTo:self.viewIfLoaded animated:YES] : nil;
-    progressHUD.removeFromSuperViewOnHide = YES;
+    // FeedDetailObjCViewController.m tracks this request's presentation token so overlapping requests never dismiss a newer toast.
+    ReaderToastCardView *progressToast = self.viewIfLoaded
+        ? [ReaderToastCardView showInView:self.viewIfLoaded
+                                    title:[NBLocalization text:@"Mark as read…"]
+                                 subtitle:nil
+                                    style:ReaderToastStyleLoading
+                              accentColor:[self readerToastAccentColor]
+                            cancelHandler:nil
+                       showsDismissButton:NO
+                         autoDismissAfter:0
+                             bottomOffset:[self readerToastBottomOffset]]
+        : nil;
+    uint64_t progressToken = progressToast ? progressToast.currentGeneration : 0;
     [appDelegate POST:urlString parameters:params success:^(NSURLSessionTask *task, id responseObject) {
-        [progressHUD hide:NO];
+        [progressToast dismissIfGenerationMatches:progressToken animated:NO];
         [[StoryFirstPageCache shared] invalidateSnapshotsForAccount:account host:host];
         if (![(self.appDelegate.activeUsername ?: @"") isEqualToString:account] ||
             ![(self.appDelegate.url ?: @"") isEqualToString:host]) return;
@@ -6633,9 +7307,9 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
         [self.appDelegate.feedsViewController refreshHeaderCounts];
         // FeedDetailObjCViewController.m reconciles badges with the server because offline stories may cover only part of a feed.
         [self.appDelegate.feedsViewController refreshFeedList:feedIds.count == 1 ? feedIds.firstObject : nil];
-        if (self.fetchRequestId == generation) [self reloadStories];
+        [self finishMarkFeedsReadFromTimestamp:cutoffTimestamp older:older feedIds:feedIds infrequent:infrequent generation:generation];
     } failure:^(NSURLSessionTask *operation, NSError *error) {
-        [progressHUD hide:NO];
+        [progressToast dismissIfGenerationMatches:progressToken animated:NO];
         if (![(self.appDelegate.activeUsername ?: @"") isEqualToString:account] ||
             ![(self.appDelegate.url ?: @"") isEqualToString:host]) return;
         if (queueOffline && !infrequent) {
@@ -6644,7 +7318,7 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
             [self.appDelegate.feedsViewController showOfflineNotifier];
             [self.appDelegate.feedsViewController reloadFeedTitlesTable];
             [self.appDelegate.feedsViewController refreshHeaderCounts];
-            if (self.fetchRequestId == generation) [self reloadStories];
+            [self finishMarkFeedsReadFromTimestamp:cutoffTimestamp older:older feedIds:feedIds infrequent:infrequent generation:generation];
         } else {
             // FeedDetailObjCViewController.m reports the failure from the story row menu and from the footer in the
             // Infrequent river, where only the server knows which feeds are in scope, so nothing can be queued for replay.
@@ -6746,6 +7420,19 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
 
 - (IBAction)doShowFeeds:(id)sender {
     [self.appDelegate showColumn:UISplitViewControllerColumnPrimary debugInfo:@"showFeeds" animated:YES];
+}
+
+// FeedDetailObjCViewController.m: the Style button opens the Style screen (ReaderAppearanceView.swift) on the story
+// list: a sheet on iPhone, a popover pointing at the button on iPad.
+- (IBAction)doOpenStyle:(id)sender {
+    ReaderAppearanceArea area = ReaderAppearance.activeTitlesArea;
+    if (sender == self.verticalStyleItem) {
+        [ReaderStyleButton openArea:area fromViewController:self sourceView:nil
+                         sourceRect:CGRectNull barButtonItem:self.verticalStyleItem];
+        return;
+    }
+    [ReaderStyleButton openArea:area fromViewController:self
+                     sourceView:self.styleBarButton.customView sourceRect:CGRectNull barButtonItem:nil];
 }
 
 - (IBAction)doOpenSettingsMenu:(id)sender {
@@ -6880,6 +7567,37 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
         }];
     }
 
+    // FeedDetailObjCViewController.m: the gear menu offers the Style screen too (ReaderAppearanceView.swift),
+    // so it is found from either of the story list's menus, resolved to List/Magazine/Grid.
+    ReaderAppearanceArea activeArea = ReaderAppearance.activeTitlesArea;
+    NSString *gearStyleTitle = [NSString stringWithFormat:@"%@ · %@", [NBLocalization text:@"Style"],
+                                [ReaderAppearance currentPresetTitleForArea:activeArea]];
+    // On iPad the Style popover points at the gear that opened this menu, a bar item in the vertical toolbar.
+    UIBarButtonItem *gearItem = [sender isKindOfClass:[UIBarButtonItem class]] ? sender : nil;
+    UIView *gearView = [sender isKindOfClass:[UIView class]] ? sender : nil;
+    [viewController addFeedListTitle:gearStyleTitle systemIconName:@"slider.horizontal.3" selectionShouldDismiss:YES handler:^{
+        ReaderAppearanceArea targetArea = ReaderAppearance.activeTitlesArea;
+#if TARGET_OS_MACCATALYST
+        // The Mac's gear is a window toolbar item, so the popover points at the same spot this menu did (below).
+        if ([sender conformsToProtocol:@protocol(UIPopoverPresentationControllerSourceItem)] &&
+            ![sender isKindOfClass:[UIBarButtonItem class]] && ![sender isKindOfClass:[UIView class]]) {
+            [ReaderAppearancePresenter presentArea:targetArea fromViewController:self sourceItem:sender];
+            return;
+        }
+        if (gearView.window == nil) {
+            UINavigationController *gearNavController = self.navigationController ?: self.appDelegate.storyPagesViewController.navigationController;
+            CGRect gearRect = CGRectMake(self.appDelegate.splitViewController.isFeedsListHidden ? 270 : 430, 0, 20, 20);
+            [ReaderAppearancePresenter presentArea:targetArea fromViewController:self
+                                        sourceView:gearNavController.view sourceRect:gearRect barButtonItem:nil];
+            return;
+        }
+#endif
+        BOOL isPhone = self.appDelegate.isPhone;
+        UIView *anchorView = gearView.window != nil ? gearView : (gearItem == nil ? self.settingsBarButton.customView : nil);
+        [ReaderAppearancePresenter presentArea:targetArea fromViewController:self
+                                    sourceView:isPhone ? nil : anchorView barButtonItem:isPhone ? nil : gearItem];
+    }];
+
     UINavigationController *navController = self.navigationController ?: appDelegate.storyPagesViewController.navigationController;
 
 #if TARGET_OS_MACCATALYST
@@ -6968,90 +7686,61 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
         NSArray *values;
 
         if (appDelegate.detailViewController.isPhone && appDelegate.detailViewController.isPhoneOrCompact) {
-            titles = @[@"List", @"Grid"];
-            values = @[@"titles_on_left", @"titles_in_grid"];
+            titles = @[[NBLocalization text:@"List"], [NBLocalization text:@"Magazine"], [NBLocalization text:@"Grid"]];
+            values = @[@"titles_on_left", @"titles_in_magazine", @"titles_in_grid"];
         } else {
             titles = @[@"layout-split.png", @"layout-top2.png", @"layout-full.png", @"layout-list.png", @"layout-magazine.png", @"layout-grid.png"];
             values = @[@"titles_on_left", @"titles_on_top", @"titles_on_bottom", @"titles_in_list", @"titles_in_magazine", @"titles_in_grid"];
         }
 
+        NSString *previousPosition = [userPreferences stringForKey:preferenceKey];
+        BOOL compactPhoneLayout = appDelegate.detailViewController.isPhone && appDelegate.detailViewController.isPhoneOrCompact;
         [viewController addSegmentedControlWithTitles:titles values:values defaultValue:@"titles_on_left" selectValue:self.appDelegate.storiesCollection.activeStoryTitlesPosition preferenceKey:preferenceKey selectionShouldDismiss:YES handler:^(NSUInteger selectedIndex) {
-            [self.appDelegate.detailViewController updateLayoutWithReload:YES fetchFeeds:YES];
+            if (selectedIndex < values.count) {
+                [ReaderAppearance syncLayoutOverrideForActiveFeedPosition:values[selectedIndex]
+                                                             compactPhone:compactPhoneLayout
+                                                         previousPosition:previousPosition];
+            }
+            [self.appDelegate.detailViewController updateLayoutWithReload:YES fetchFeeds:NO];
         }];
 
         if (self.appDelegate.detailViewController.storyTitlesInGrid) {
-            preferenceKey = @"grid_columns";
-
+            NSArray *colValues;
             if (appDelegate.detailViewController.isPhone && appDelegate.detailViewController.isPhoneOrCompact) {
-                titles = @[@"Auto Cols", @"1", @"2"];
-                values = @[@"auto", @"1", @"2"];
+                titles = @[[NBLocalization text:@"Auto"], @"1", @"2"];
+                colValues = @[@"auto", @"1", @"2"];
             } else {
-                titles = @[@"Auto Cols", @"1", @"2", @"3", @"4"];
-                values = @[@"auto", @"1", @"2", @"3", @"4"];
+                titles = @[[NBLocalization text:@"Auto"], @"1", @"2", @"3", @"4"];
+                colValues = @[@"auto", @"1", @"2", @"3", @"4"];
             }
 
-            [viewController addSegmentedControlWithTitles:titles values:values defaultValue:@"auto" preferenceKey:preferenceKey selectionShouldDismiss:NO handler:^(NSUInteger selectedIndex) {
-                [self.appDelegate.detailViewController updateLayoutWithReload:YES fetchFeeds:YES];
+            [viewController addSegmentedControlWithTitles:titles values:colValues defaultValue:@"auto" selectValue:[ReaderAppearance choiceForKey:@"sg_cols"] preferenceKey:@"sg_cols" selectionShouldDismiss:NO handler:^(NSUInteger selectedIndex) {
+                if (selectedIndex < colValues.count) {
+                    [ReaderAppearance setChoice:colValues[selectedIndex] forKey:@"sg_cols"];
+                }
             }];
 
-            preferenceKey = @"grid_height";
-            titles = @[@"XS", @"Short", @"Medium", @"Tall", @"XL"];
-            values = @[@"xs", @"short", @"medium", @"tall", @"xl"];
+            NSArray *heightValues = @[@"auto", @"short", @"medium", @"tall"];
+            titles = @[[NBLocalization text:@"Auto"], [NBLocalization text:@"Short" context:@"grid height"],
+                       [NBLocalization text:@"Medium" context:@"grid height"], [NBLocalization text:@"Tall" context:@"grid height"]];
 
-            [viewController addSegmentedControlWithTitles:titles values:values defaultValue:@"medium" preferenceKey:preferenceKey selectionShouldDismiss:NO handler:^(NSUInteger selectedIndex) {
-                [self.appDelegate.detailViewController updateLayoutWithReload:YES fetchFeeds:YES];
+            [viewController addSegmentedControlWithTitles:titles values:heightValues defaultValue:@"auto" selectValue:[ReaderAppearance choiceForKey:@"sg_height"] preferenceKey:@"sg_height" selectionShouldDismiss:NO handler:^(NSUInteger selectedIndex) {
+                if (selectedIndex < heightValues.count) {
+                    [ReaderAppearance setChoice:heightValues[selectedIndex] forKey:@"sg_height"];
+                }
             }];
         }
     }
 
-    if (!self.appDelegate.detailViewController.storyTitlesInGrid) {
-        NSString *preferenceKey = @"story_list_preview_text_size";
-        NSArray *titles = @[[NBLocalization text:@"Title"], @"content_preview_small.png", @"content_preview_medium.png", @"content_preview_large.png"];
-        NSArray *values = @[@"title", @"short", @"medium", @"long"];
-
-        [viewController addSegmentedControlWithTitles:titles values:values preferenceKey:preferenceKey selectionShouldDismiss:NO handler:^(NSUInteger selectedIndex) {
-            [self.appDelegate resizePreviewSize];
-        }];
-
-        // Upgrade the prefs; can remove these lines eventually, once most existing users are likely on version 11 or later.
-        NSString *preview = [[NSUserDefaults standardUserDefaults] stringForKey:@"story_list_preview_images_size"];
-
-        if ([preview isEqualToString:@"small"]) {
-            [[NSUserDefaults standardUserDefaults] setObject:@"small_right" forKey:@"story_list_preview_images_size"];
-        } else if ([preview isEqualToString:@"large"]) {
-            [[NSUserDefaults standardUserDefaults] setObject:@"large_right" forKey:@"story_list_preview_images_size"];
-        }
-
-        preferenceKey = @"story_list_preview_images_size";
-        titles = @[@"No image", @"image_preview_small_left.png", @"image_preview_large_left.png", @"image_preview_large_right.png", @"image_preview_small_right.png"];
-        values = @[@"none", @"small_left", @"large_left", @"large_right", @"small_right"];
-
-        [viewController addSegmentedControlWithTitles:titles values:values preferenceKey:preferenceKey selectionShouldDismiss:NO handler:^(NSUInteger selectedIndex) {
-            [self.appDelegate resizePreviewSize];
-        }];
-    }
-
-    {
-        NSString *preferenceKey = @"feed_list_font_size";
-        // FeedDetailObjCViewController.m keeps the size abbreviations language-neutral, like clothing sizes.
-        NSArray *titles = @[@"XS", @"S", @"M", @"L", @"XL"];
-        NSArray *values = @[@"xs", @"small", @"medium", @"large", @"xl"];
-
-        [viewController addSegmentedControlWithTitles:titles values:values preferenceKey:preferenceKey selectionShouldDismiss:NO handler:^(NSUInteger selectedIndex) {
-            [self.appDelegate resizeFontSize];
-        }];
-    }
-
-    {
-        NSString *preferenceKey = @"feed_list_spacing";
-        NSArray *titles = @[[NBLocalization text:@"Compact"], [NBLocalization text:@"Comfortable"]];
-        NSArray *values = @[@"compact", @"comfortable"];
-
-        [viewController addSegmentedControlWithTitles:titles values:values defaultValue:@"comfortable" preferenceKey:preferenceKey selectionShouldDismiss:NO handler:^(NSUInteger selectedIndex) {
-            [self.appDelegate.feedsViewController reloadFeedTitlesTable];
-            [self reloadWithSizing];
-        }];
-    }
+    // FeedDetailObjCViewController.m: preview, image, size, spacing and the rest of a row's look are on the Style
+    // screen (ReaderAppearanceView.swift). The row names the active view's preset in use.
+    ReaderAppearanceArea optionsStyleArea = ReaderAppearance.activeTitlesArea;
+    NSString *styleTitle = [NSString stringWithFormat:@"%@ · %@", [NBLocalization text:@"Style"],
+                            [ReaderAppearance currentPresetTitleForArea:optionsStyleArea]];
+    [viewController addFeedListTitle:styleTitle systemIconName:@"slider.horizontal.3" selectionShouldDismiss:YES handler:^{
+        [ReaderAppearancePresenter presentArea:ReaderAppearance.activeTitlesArea fromViewController:self
+                                    sourceView:self.appDelegate.isPhone ? nil : self.storyTitlesHeaderBar.optionsPill barButtonItem:nil];
+    }];
 
     [viewController addThemeSegmentedControl];
 
@@ -7277,10 +7966,22 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
     }
 }
 
-- (void)saveSearch {
+- (void)showLoadingToastWithTitle:(NSString *)title {
     [MBProgressHUD hideHUDForView:self.view animated:YES];
-    MBProgressHUD *HUD = [MBProgressHUD showHUDAddedTo:self.view animated:YES];
-    HUD.labelText = [NBLocalization text:@"Saving search..."];
+    // FeedDetailObjCViewController.m renders management operations in the unified 6F Top Band-Strip card.
+    [ReaderToastCardView showInView:self.view
+                              title:title ?: @""
+                           subtitle:nil
+                              style:ReaderToastStyleLoading
+                        accentColor:[self readerToastAccentColor]
+                      cancelHandler:nil
+                 showsDismissButton:NO
+                   autoDismissAfter:0
+                       bottomOffset:[self readerToastBottomOffset]];
+}
+
+- (void)saveSearch {
+    [self showLoadingToastWithTitle:[NBLocalization text:@"Saving search..."]];
     
     NSString *urlString = [NSString stringWithFormat:@"%@/reader/save_search",
                            self.appDelegate.url];
@@ -7291,16 +7992,14 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
     [self.appDelegate POST:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
         self.storiesCollection.savedSearchQuery = self.storiesCollection.searchQuery;
         [self.appDelegate reloadFeedsView:YES];
-        [MBProgressHUD hideHUDForView:self.view animated:YES];
+        [ReaderToastCardView hideInView:self.view animated:YES];
     } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
         [self requestFailed:error];
     }];
 }
 
 - (void)deleteSavedSearch {
-    [MBProgressHUD hideHUDForView:self.view animated:YES];
-    MBProgressHUD *HUD = [MBProgressHUD showHUDAddedTo:self.view animated:YES];
-    HUD.labelText = [NBLocalization text:@"Deleting saved search..."];
+    [self showLoadingToastWithTitle:[NBLocalization text:@"Deleting saved search..."]];
     
     NSString *urlString = [NSString stringWithFormat:@"%@/reader/delete_search",
                            self.appDelegate.url];
@@ -7311,7 +8010,7 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
     [appDelegate POST:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
         self.storiesCollection.savedSearchQuery = nil;
         [self.appDelegate reloadFeedsView:YES];
-        [MBProgressHUD hideHUDForView:self.view animated:YES];
+        [ReaderToastCardView hideInView:self.view animated:YES];
     } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
         [self requestFailed:error];
     }];
@@ -7386,9 +8085,7 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
 }
 
 - (void)renameTo:(NSString *)newTitle {
-    [MBProgressHUD hideHUDForView:self.view animated:YES];
-    MBProgressHUD *HUD = [MBProgressHUD showHUDAddedTo:self.view animated:YES];
-    HUD.labelText = [NBLocalization text:@"Renaming..."];
+    [self showLoadingToastWithTitle:[NBLocalization text:@"Renaming..."]];
     
     NSString *urlString = [NSString stringWithFormat:@"%@/reader/rename_feed", self.appDelegate.url];
     if (storiesCollection.isRiverView) {
@@ -7415,16 +8112,14 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
         [self.view setNeedsDisplay];
         [self.appDelegate updateFeedDetailTitleView];
         [self.navigationController.view setNeedsDisplay];
-        [MBProgressHUD hideHUDForView:self.view animated:YES];
+        [ReaderToastCardView hideInView:self.view animated:YES];
     } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
         [self requestFailed:error];
     }];
 }
 
 - (void)deleteSite {
-    [MBProgressHUD hideHUDForView:self.view animated:YES];
-    MBProgressHUD *HUD = [MBProgressHUD showHUDAddedTo:self.view animated:YES];
-    HUD.labelText = [NBLocalization text:@"Deleting..."];
+    [self showLoadingToastWithTitle:[NBLocalization text:@"Deleting..."]];
     
     NSString *urlString = [NSString stringWithFormat:@"%@/reader/delete_feed",
                            self.appDelegate.url];
@@ -7435,16 +8130,14 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
     [self.appDelegate POST:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
         [self.appDelegate reloadFeedsView:YES];
         [self.appDelegate showColumn:UISplitViewControllerColumnPrimary debugInfo:@"deleteSite" animated:YES];
-        [MBProgressHUD hideHUDForView:self.view animated:YES];
+        [ReaderToastCardView hideInView:self.view animated:YES];
     } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
         [self requestFailed:error];
     }];
 }
 
 - (void)deleteFolder {
-    [MBProgressHUD hideHUDForView:self.view animated:YES];
-    MBProgressHUD *HUD = [MBProgressHUD showHUDAddedTo:self.view animated:YES];
-    HUD.labelText = [NBLocalization text:@"Deleting..."];
+    [self showLoadingToastWithTitle:[NBLocalization text:@"Deleting..."]];
     
     NSString *urlString = [NSString stringWithFormat:@"%@/reader/delete_folder",
                            self.appDelegate.url];
@@ -7458,16 +8151,14 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
     [appDelegate POST:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
         [self.appDelegate reloadFeedsView:YES];
         [self.appDelegate showColumn:UISplitViewControllerColumnPrimary debugInfo:@"deleteFolder" animated:YES];
-        [MBProgressHUD hideHUDForView:self.view animated:YES];
+        [ReaderToastCardView hideInView:self.view animated:YES];
     } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
         [self requestFailed:error];
     }];
 }
 
 - (IBAction)muteSite {
-    [MBProgressHUD hideHUDForView:self.view animated:YES];
-    MBProgressHUD *HUD = [MBProgressHUD showHUDAddedTo:self.view animated:YES];
-    HUD.labelText = [NBLocalization text:@"Muting..."];
+    [self showLoadingToastWithTitle:[NBLocalization text:@"Muting..."]];
 
     NSString *feedId = [NSString stringWithFormat:@"%@", storiesCollection.activeFeed[@"id"]];
     NSMutableDictionary *params = [NSMutableDictionary dictionary];
@@ -7478,16 +8169,14 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
     [appDelegate POST:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
         [self.appDelegate reloadFeedsView:YES];
         [self.appDelegate showColumn:UISplitViewControllerColumnPrimary debugInfo:@"muteSite" animated:YES];
-        [MBProgressHUD hideHUDForView:self.view animated:YES];
+        [ReaderToastCardView hideInView:self.view animated:YES];
     } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
         [self requestFailed:error];
     }];
 }
 
 - (IBAction)unmuteSite {
-    [MBProgressHUD hideHUDForView:self.view animated:YES];
-    MBProgressHUD *HUD = [MBProgressHUD showHUDAddedTo:self.view animated:YES];
-    HUD.labelText = [NBLocalization text:@"Unmuting..."];
+    [self showLoadingToastWithTitle:[NBLocalization text:@"Unmuting..."]];
 
     NSString *feedId = [NSString stringWithFormat:@"%@", storiesCollection.activeFeed[@"id"]];
     NSMutableDictionary *params = [NSMutableDictionary dictionary];
@@ -7497,7 +8186,7 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
     [params setObject:@"false" forKey:@"mute"];
     [appDelegate POST:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
         [self.appDelegate reloadFeedsView:YES];
-        [MBProgressHUD hideHUDForView:self.view animated:YES];
+        [ReaderToastCardView hideInView:self.view animated:YES];
     } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
         [self requestFailed:error];
     }];
@@ -7531,17 +8220,13 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
 }
 
 - (void)addNewFolderWithName:(NSString *)folderName {
-    [MBProgressHUD hideHUDForView:self.view animated:YES];
-    MBProgressHUD *HUD = [MBProgressHUD showHUDAddedTo:self.view animated:YES];
+    [self showLoadingToastWithTitle:[NBLocalization text:@"Adding folder..."]];
     NSMutableDictionary *params = [NSMutableDictionary dictionary];
-    NSString *urlString;
-    
-    HUD.labelText = [NBLocalization text:@"Adding folder..."];
-    urlString = [NSString stringWithFormat:@"%@/reader/add_folder", self.appDelegate.url];
+    NSString *urlString = [NSString stringWithFormat:@"%@/reader/add_folder", self.appDelegate.url];
     [params setObject:folderName forKey:@"folder"];
     
     [appDelegate POST:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
-        [MBProgressHUD hideHUDForView:self.view animated:YES];
+        [ReaderToastCardView hideInView:self.view animated:YES];
         
         int code = [[responseObject valueForKey:@"code"] intValue];
         if (code != -1) {
@@ -7553,13 +8238,11 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
 }
 
 - (void)performMoveToFolder:(id)toFolder {
-    [MBProgressHUD hideHUDForView:self.view animated:YES];
-    MBProgressHUD *HUD = [MBProgressHUD showHUDAddedTo:self.view animated:YES];
     NSMutableDictionary *params = [NSMutableDictionary dictionary];
     NSString *urlString;
     
     if (self.appDelegate.storiesCollection.isRiverView) {
-        HUD.labelText = [NBLocalization text:@"Moving folder..."];
+        [self showLoadingToastWithTitle:[NBLocalization text:@"Moving folder..."]];
         urlString = [NSString stringWithFormat:@"%@/reader/move_folder_to_folder", self.appDelegate.url];
         NSString *activeFolder = self.appDelegate.storiesCollection.activeFolder;
         NSString *parentFolderName = [self.appDelegate extractParentFolderName:activeFolder];
@@ -7570,7 +8253,7 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
         [params setObject:toFolderIdentifier forKey:@"to_folder"];
         [params setObject:folderName forKey:@"folder_name"];
     } else {
-        HUD.labelText = [NBLocalization text:@"Moving site..."];
+        [self showLoadingToastWithTitle:[NBLocalization text:@"Moving site..."]];
         urlString = [NSString stringWithFormat:@"%@/reader/move_feed_to_folder", self.appDelegate.url];
         NSString *fromFolder = [self.appDelegate extractFolderName:self.appDelegate.storiesCollection.activeFolder];
         NSString *toFolderIdentifier = [self.appDelegate extractFolderName:toFolder];
@@ -7581,7 +8264,7 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
     }
     
     [appDelegate POST:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
-        [MBProgressHUD hideHUDForView:self.view animated:YES];
+        [ReaderToastCardView hideInView:self.view animated:YES];
         
         int code = [[responseObject valueForKey:@"code"] intValue];
         if (code != -1) {
@@ -7842,8 +8525,7 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
     }
     
     self.view.backgroundColor = ThemeManager.shared.storyListBackgroundColor;
-    self.storyTitlesTable.backgroundColor = ThemeManager.shared.storyListBackgroundColor;
-    self.storyTitlesTable.separatorColor = UIColorFromLightSepiaMediumDarkRGB(0xE9E8E4, 0xD4C8B8, 0x383838, 0x222222);
+    [self applyStoryRowLayoutToTable];
     if (@available(iOS 13.0, *)) {
         self.storyTitlesTable.overrideUserInterfaceStyle = ThemeManager.shared.isDarkTheme ? UIUserInterfaceStyleDark : UIUserInterfaceStyleLight;
     }
@@ -7867,6 +8549,8 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
     if ([settingsButton isKindOfClass:[UIButton class]]) {
         settingsButton.tintColor = toolbarButtonTint;
     }
+    self.styleBarButton.tintColor = toolbarButtonTint;
+    self.styleBarButton.customView.tintColor = toolbarButtonTint;
     UIButton *markReadButton = (UIButton *)self.feedMarkReadButton.customView;
     if ([markReadButton isKindOfClass:[UIButton class]]) {
         markReadButton.tintColor = toolbarButtonTint;
@@ -8029,6 +8713,7 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
 
 - (void)requestFailed:(NSError *)error {
     [MBProgressHUD hideHUDForView:self.view animated:YES];
+    [ReaderToastCardView hideInView:self.view animated:YES];
     NSLog(@"Error: %@", error);
     [appDelegate informError:error];
 }

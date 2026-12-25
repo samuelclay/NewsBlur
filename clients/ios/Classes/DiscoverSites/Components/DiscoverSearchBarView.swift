@@ -112,7 +112,7 @@ struct DiscoverViewModePicker: View {
             }
         }
         .padding(3)
-        .background(DiscoverColors.border.opacity(0.35), in: Capsule())
+        .background(DiscoverColors.recessed, in: Capsule())
         .accessibilityElement(children: .contain)
         .accessibilityLabel(NBLocalization.text("View mode"))
     }

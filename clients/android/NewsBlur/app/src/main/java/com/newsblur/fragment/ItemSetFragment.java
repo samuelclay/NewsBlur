@@ -1,5 +1,6 @@
 package com.newsblur.fragment;
 
+import android.animation.ValueAnimator;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
@@ -8,11 +9,13 @@ import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.os.Parcelable;
+import android.os.SystemClock;
 import android.view.HapticFeedbackConstants;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.ViewTreeObserver;
 import android.view.ViewTreeObserver.OnGlobalLayoutListener;
 import android.view.VelocityTracker;
 import android.view.ViewConfiguration;
@@ -52,10 +55,14 @@ import com.newsblur.util.GestureAction;
 import com.newsblur.util.ImageLoader;
 import com.newsblur.util.PrefConstants;
 import com.newsblur.util.ReadFilter;
+import com.newsblur.util.ReaderAppearance;
 import com.newsblur.util.Session;
 import com.newsblur.util.SpacingStyle;
+import com.newsblur.util.StoryGridCardLayout;
 import com.newsblur.util.StoryListStyle;
+import com.newsblur.util.StoryMagazineLayout;
 import com.newsblur.util.ThumbnailStyle;
+import com.newsblur.design.StoryCardPalette;
 import com.newsblur.util.NetworkUtils;
 import com.newsblur.util.UIUtils;
 import com.newsblur.util.ViewUtils;
@@ -83,6 +90,8 @@ public class ItemSetFragment extends NbFragment {
     private static final float BOTTOM_NEXT_FEED_REVEAL_DP = 72f;
     private static final float BOTTOM_NEXT_FEED_ACTIVATION_OFFSET_DP = 82f;
     private static final float BOTTOM_NEXT_FEED_ACTIVATION_DISTANCE_DP = 68f;
+    private static final long INLINE_ROW_REDUCED_MOTION_FADE_MS = 150L;
+    private static final long INLINE_ROW_FADE_LAYOUT_WAIT_MS = 500L;
 
     @Inject
     FeedUtils feedUtils;
@@ -123,8 +132,14 @@ public class ItemSetFragment extends NbFragment {
     private int itemGridWidthPx = 0;
     private int columnCount;
 
-    private final static int GRID_SPACING_DP = 5;
-    private int gridSpacingPx;
+    private int horizontalGapPx = 0;
+    private int verticalGapPx = 0;
+    private int outerPadPx = 0;
+    private boolean isFolioGrid = false;
+    private final android.graphics.Paint folioRulePaint = new android.graphics.Paint();
+    private StoryListStyle activeListStyle = StoryListStyle.LIST;
+    private StoryMagazineLayout activeMagazineLayout = StoryMagazineLayout.STANDARD;
+    private String activeMagazineVariant = "default";
 
     private StoryGridLayoutManager layoutManager;
     private StoryViewAdapter adapter;
@@ -155,7 +170,11 @@ public class ItemSetFragment extends NbFragment {
     @Nullable
     private RealtimeUpdates.NewStories.Placement pendingNewStoryPlacement;
     @Nullable
+    private NewStoriesEntrance.CollapsingInlineRow pendingCollapsingInlineRow;
+    @Nullable
     private NewStoriesEntrance newStoriesEntrance;
+    @Nullable
+    private Runnable cancelInlineRowFade;
     @Nullable
     private FeedSet realtimeOpenList;
     private RowFleuronBinding fleuronBinding;
@@ -218,9 +237,25 @@ public class ItemSetFragment extends NbFragment {
         super.onPause();
     }
 
+    // ItemSetFragment.java redraws story rows, Grid cards, and Magazine spreads immediately behind ReaderStyleSheet.kt.
+    private final ReaderAppearance.Listener appearanceListener = key -> {
+        if (adapter == null || !isAdded()) return;
+        ReaderAppearance appearance = new ReaderAppearance(requireContext());
+        adapter.setTextSize(appearance.getTitleTextSize());
+        adapter.setSpacingStyle(appearance.getTitleSpacingStyle());
+        adapter.setThumbnailStyle(prefsRepo.getThumbnailStyle());
+        StoryListStyle listStyle = prefsRepo.getStoryListStyle(getFeedSet());
+        if (listStyle.isGrid() || listStyle.isMagazine() || (key != null && (key.startsWith("sg_") || key.startsWith("sm_")))) {
+            updateListStyle();
+        } else {
+            adapter.notifyAllItemsChanged();
+        }
+    };
+
     @Override
     public void onResume() {
         super.onResume();
+        ReaderAppearance.Companion.addListener(appearanceListener);
         fleuronResized = false;
         updateLoadingIndicators();
     }
@@ -257,16 +292,20 @@ public class ItemSetFragment extends NbFragment {
         styleUpgradeBanner();
         setupBottomNextFeedControl();
 
-        binding.itemgridfragmentGrid.getViewTreeObserver().addOnGlobalLayoutListener(new OnGlobalLayoutListener() {
-            @Override
-            public void onGlobalLayout() {
-                itemGridWidthPx = binding.itemgridfragmentGrid.getMeasuredWidth();
-                binding.itemgridfragmentGrid.getViewTreeObserver().removeOnGlobalLayoutListener(this);
-                updateListStyle();
+        binding.itemgridfragmentGrid.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            int measuredWidth = right - left;
+            if (measuredWidth > 0 && measuredWidth != itemGridWidthPx) {
+                itemGridWidthPx = measuredWidth;
+                binding.itemgridfragmentGrid.post(() -> {
+                    if (isAdded() && binding != null && adapter != null) {
+                        updateListStyle();
+                    }
+                });
             }
         });
 
         StoryListStyle listStyle = prefsRepo.getStoryListStyle(getFeedSet());
+        activeListStyle = listStyle;
 
         calcColumnCount(listStyle);
         layoutManager = new StoryGridLayoutManager(requireContext(), columnCount, this::firstMarkablePosition);
@@ -275,10 +314,66 @@ public class ItemSetFragment extends NbFragment {
         setupAnimSpeeds();
 
         calcGridSpacing(listStyle);
+        applyGridPadding(listStyle);
         binding.itemgridfragmentGrid.addItemDecoration(new RecyclerView.ItemDecoration() {
             @Override
-            public void getItemOffsets(Rect outRect, View view, RecyclerView parent, RecyclerView.State state) {
-                outRect.set(gridSpacingPx, gridSpacingPx, gridSpacingPx, gridSpacingPx);
+            public void getItemOffsets(@NonNull Rect outRect, @NonNull View view, @NonNull RecyclerView parent, @NonNull RecyclerView.State state) {
+                int pos = parent.getChildAdapterPosition(view);
+                if (pos == RecyclerView.NO_POSITION || adapter == null || activeListStyle == StoryListStyle.LIST) {
+                    outRect.set(0, 0, 0, 0);
+                    return;
+                }
+                int viewType = adapter.getItemViewType(pos);
+                if (viewType == StoryViewAdapter.VIEW_TYPE_FOOTER ||
+                        viewType == StoryViewAdapter.VIEW_TYPE_NEW_STORIES_ROW ||
+                        viewType == StoryViewAdapter.VIEW_TYPE_CLUSTER_ROW) {
+                    outRect.set(0, 0, 0, 0);
+                    return;
+                }
+                if (isFolioGrid) {
+                    outRect.set(0, 0, 0, 0);
+                    return;
+                }
+                ViewGroup.LayoutParams rawLp = view.getLayoutParams();
+                if (!(rawLp instanceof GridLayoutManager.LayoutParams)) {
+                    outRect.set(0, 0, 0, verticalGapPx);
+                    return;
+                }
+                GridLayoutManager.LayoutParams glp = (GridLayoutManager.LayoutParams) rawLp;
+                int spanSize = Math.max(1, glp.getSpanSize());
+                int spanIndex = Math.max(0, glp.getSpanIndex());
+                if (columnCount <= 1 || spanSize >= columnCount || horizontalGapPx <= 0) {
+                    outRect.set(0, 0, 0, verticalGapPx);
+                    return;
+                }
+                int colsInRow = Math.max(1, columnCount / spanSize);
+                int colIndex = Math.min(colsInRow - 1, spanIndex / spanSize);
+                int left = colIndex * horizontalGapPx / colsInRow;
+                int right = horizontalGapPx - (colIndex + 1) * horizontalGapPx / colsInRow;
+                outRect.set(left, 0, right, verticalGapPx);
+            }
+
+            @Override
+            public void onDrawOver(@NonNull android.graphics.Canvas canvas, @NonNull RecyclerView parent, @NonNull RecyclerView.State state) {
+                if (!isFolioGrid || adapter == null || columnCount <= 0) return;
+                int stroke = Math.max(1, Math.round(parent.getResources().getDisplayMetrics().density * 0.8f));
+                for (int i = 0; i < parent.getChildCount(); i++) {
+                    View child = parent.getChildAt(i);
+                    int pos = parent.getChildAdapterPosition(child);
+                    if (pos == RecyclerView.NO_POSITION || adapter.getItemViewType(pos) != StoryViewAdapter.VIEW_TYPE_STORY_TILE) {
+                        continue;
+                    }
+                    ViewGroup.LayoutParams rawLp = child.getLayoutParams();
+                    if (!(rawLp instanceof GridLayoutManager.LayoutParams)) continue;
+                    GridLayoutManager.LayoutParams glp = (GridLayoutManager.LayoutParams) rawLp;
+                    int storyIndex = adapter.storyIndexAtDisplayPosition(pos);
+                    if (storyIndex >= 0 && storyIndex < columnCount) {
+                        canvas.drawRect(child.getLeft(), child.getTop(), child.getRight(), child.getTop() + stroke, folioRulePaint);
+                    }
+                    if (glp.getSpanIndex() == 0) {
+                        canvas.drawRect(child.getLeft(), child.getTop(), child.getLeft() + stroke, child.getBottom(), folioRulePaint);
+                    }
+                }
             }
         });
 
@@ -295,14 +390,21 @@ public class ItemSetFragment extends NbFragment {
         binding.emptyViewText.setClickable(false);
         binding.emptyViewText.setFocusable(false);
 
-        // the layout manager needs to know that the footer rows span all the way across
+        // ItemSetFragment.java: footers, clusters, and new-stories banners span full width; Magazine spreads use 6-span slots.
         layoutManager.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
             @Override
             public int getSpanSize(int position) {
                 switch (adapter.getItemViewType(position)) {
                     case StoryViewAdapter.VIEW_TYPE_FOOTER:
                     case StoryViewAdapter.VIEW_TYPE_NEW_STORIES_ROW:
+                    case StoryViewAdapter.VIEW_TYPE_CLUSTER_ROW:
                         return columnCount;
+                    case StoryViewAdapter.VIEW_TYPE_STORY_MAGAZINE: {
+                        int storyIndex = adapter.storyIndexAtDisplayPosition(position);
+                        if (storyIndex < 0) return columnCount;
+                        boolean isWide = currentGridWidthDp() >= StoryMagazineLayout.WIDE_SPREAD_MIN_DP;
+                        return StoryMagazineLayout.spanSize(activeMagazineLayout, storyIndex, isWide, activeMagazineVariant);
+                    }
                     default:
                         return 1;
                 }
@@ -334,16 +436,42 @@ public class ItemSetFragment extends NbFragment {
                     return kotlin.Unit.INSTANCE;
                 }, (count, placement) -> {
                     // NewStoriesPill.kt stepped aside: the stories it still offers wait in a row at the list's edge.
+                    // If the row is removed before scrollToAddedNewStory() consumes the snapshot (e.g. via the
+                    // deferral timeout), discard the stale snapshot so it never replays after the row is gone.
+                    if (count == 0) {
+                        pendingCollapsingInlineRow = null;
+                    }
                     if (adapter != null) {
+                        boolean wasAbsent = adapter.getNewStoriesRowPosition() < 0;
+                        boolean atTop = placement == RealtimeUpdates.NewStories.Placement.TOP;
+                        boolean canScrollUp = binding != null && binding.itemgridfragmentGrid.canScrollVertically(-1);
+                        int firstVisible = layoutManager != null ? layoutManager.findFirstVisibleItemPosition() : RecyclerView.NO_POSITION;
+                        boolean growAtTop = NewStoriesEntrance.shouldGrowInlineRowAtTop(wasAbsent, count, atTop, canScrollUp, firstVisible);
                         // StoryViewAdapter.kt inserts it without moving what the reader sees (the list keeps its anchor).
-                        adapter.setNewStoriesRow(count > 0 ? new StoryViewAdapter.NewStoriesRowState(count,
-                                placement == RealtimeUpdates.NewStories.Placement.TOP) : null);
+                        adapter.setNewStoriesRow(count > 0 ? new StoryViewAdapter.NewStoriesRowState(count, atTop) : null);
+                        if (growAtTop && binding != null) {
+                            finishNewStoriesEntrance();
+                            scrollToTop();
+                            RecyclerView grid = binding.itemgridfragmentGrid;
+                            if (NewStoriesEntrance.isEnabled(grid.getContext())) {
+                                newStoriesEntrance = NewStoriesEntrance.startForInlineRow(grid, adapter);
+                            } else {
+                                fadeInlineRowAtTop(grid);
+                            }
+                            if (newStoriesPill != null) newStoriesPill.setInlineRowOnScreen(true);
+                        }
                         if (binding != null) binding.itemgridfragmentGrid.post(this::updateNewStoriesRowOnScreen);
                     }
                     return kotlin.Unit.INSTANCE;
+                }, () -> {
+                    prepareInlineRowTapHandoff();
+                    return kotlin.Unit.INSTANCE;
                 });
         adapter.setOnNewStoriesRowClick(() -> {
-            if (newStoriesPill != null) newStoriesPill.tap();
+            if (newStoriesPill != null) {
+                newStoriesPill.setInlineRowOnScreen(true);
+                newStoriesPill.tap();
+            }
         });
         newStoriesPill.start();
 
@@ -364,8 +492,10 @@ public class ItemSetFragment extends NbFragment {
             realtimeUpdates.clearOpenStoryList(realtimeOpenList);
             realtimeOpenList = null;
         }
+        ReaderAppearance.Companion.removeListener(appearanceListener);
         if (newStoriesPill != null) newStoriesPill.stop();
         newStoriesPill = null;
+        pendingCollapsingInlineRow = null;
         finishNewStoriesEntrance();
         if (floatingStoryHeader != null) {
             floatingStoryHeader.removeOnLayoutChangeListener(floatingStoryHeaderLayoutListener);
@@ -430,6 +560,8 @@ public class ItemSetFragment extends NbFragment {
         initialPageMeasured = false;
         skipBackFillingStories = false;
         pendingNewStoryHashes = null;
+        pendingCollapsingInlineRow = null;
+        if (newStoriesPill != null) newStoriesPill.finishDeferredInlineRowRemoval();
         finishNewStoriesEntrance();
         // Restarting with new filters can change which buffered stories would show.
         FeedSet fs = getFeedSet();
@@ -439,12 +571,58 @@ public class ItemSetFragment extends NbFragment {
     }
 
     /**
+     * Captures the laid-out top inline "N new stories" row before NewStoriesPill.kt clears it so
+     * NewStoriesEntrance.kt can collapse it into the top edge on the same pass the arriving stories expand.
+     */
+    private void prepareInlineRowTapHandoff() {
+        pendingCollapsingInlineRow = null;
+        if (!isAdded() || binding == null || adapter == null || layoutManager == null) return;
+        RecyclerView grid = binding.itemgridfragmentGrid;
+        if (adapter.getNewStoriesRowPosition() != 0 ||
+                grid.canScrollVertically(-1) ||
+                !NewStoriesEntrance.isEnabled(grid.getContext())) {
+            return;
+        }
+        View rowView = layoutManager.findViewByPosition(0);
+        if (rowView == null) return;
+        int width = rowView.getWidth();
+        int height = rowView.getHeight();
+        int decoratedTop = layoutManager.getDecoratedTop(rowView);
+        int decoratedHeight = layoutManager.getDecoratedBottom(rowView) - decoratedTop;
+        if (width <= 0 || height <= 0 || decoratedHeight <= 0 || (long) width * height > 1_000_000L) {
+            return;
+        }
+        Bitmap snapshot = null;
+        try {
+            snapshot = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888);
+            android.graphics.Canvas canvas = new android.graphics.Canvas(snapshot);
+            rowView.draw(canvas);
+        } catch (OutOfMemoryError ignored) {
+            if (snapshot != null) snapshot.recycle();
+            return;
+        }
+        pendingCollapsingInlineRow = new NewStoriesEntrance.CollapsingInlineRow(
+                snapshot,
+                rowView.getLeft(),
+                rowView.getTop(),
+                width,
+                height,
+                decoratedHeight,
+                Color.TRANSPARENT
+        );
+    }
+
+    /**
      * NewStoriesPill.kt added these stories to the reading session. The adapter normally holds back
      * stories newer than the ones on screen after a resume (skipBackFillingStories), so let them in,
      * then bring them into view.
      */
     private void showAddedNewStories(@NonNull List<String> hashes, @NonNull RealtimeUpdates.NewStories.Placement placement) {
-        if (!isAdded() || binding == null || hashes.isEmpty()) return;
+        if (!isAdded() || binding == null || hashes.isEmpty() || getFeedSet() == null) {
+            pendingCollapsingInlineRow = null;
+            if (newStoriesPill != null) newStoriesPill.finishDeferredInlineRowRemoval();
+            return;
+        }
         finishNewStoriesEntrance();
         skipBackFillingStories = false;
         storyHashesBeforeNewStories = new HashSet<>();
@@ -471,6 +649,15 @@ public class ItemSetFragment extends NbFragment {
         }
         if (firstIndex < 0) return;
         pendingNewStoryHashes = null;
+        NewStoriesEntrance.CollapsingInlineRow collapsingRow = pendingCollapsingInlineRow;
+        pendingCollapsingInlineRow = null;
+        boolean hadInlineRowAtTop = adapter.getNewStoriesRowPosition() == 0;
+        boolean wasDeferring = newStoriesPill != null && newStoriesPill.finishDeferredInlineRowRemoval();
+        if (!hadInlineRowAtTop || !wasDeferring || adapter.getNewStoriesRowPosition() >= 0) {
+            // Either the deferral timeout already removed the row before the commit landed, or fresh stories
+            // arrived mid-tap and put a live inline row back at position 0.
+            collapsingRow = null;
+        }
         boolean atTop = pendingNewStoryPlacement == RealtimeUpdates.NewStories.Placement.TOP;
         if (atTop) {
             // A newest-first list also lets in the stories it held back above the ones on screen
@@ -491,8 +678,15 @@ public class ItemSetFragment extends NbFragment {
             scrollingToAddedStory = true;
             binding.itemgridfragmentGrid.smoothScrollToPosition(adapter.getDisplayPositionForStoryIndex(firstIndex));
         }
+        finishNewStoriesEntrance();
         // NewStoriesEntrance.kt slides them in during the frame that first lays them out.
-        newStoriesEntrance = NewStoriesEntrance.start(binding.itemgridfragmentGrid, adapter, added, atTop);
+        newStoriesEntrance = NewStoriesEntrance.start(
+                binding.itemgridfragmentGrid,
+                adapter,
+                added,
+                atTop,
+                atTop ? collapsingRow : null
+        );
     }
 
     /**
@@ -511,15 +705,111 @@ public class ItemSetFragment extends NbFragment {
     private void updateNewStoriesRowOnScreen() {
         if (newStoriesPill == null || adapter == null || layoutManager == null) return;
         int row = adapter.getNewStoriesRowPosition();
+        if (row >= 0 && binding != null && binding.itemgridfragmentGrid.isAttachedToWindow() &&
+                binding.itemgridfragmentGrid.getVisibility() != View.GONE &&
+                (binding.itemgridfragmentGrid.isLayoutRequested() || binding.itemgridfragmentGrid.hasPendingAdapterUpdates())) {
+            binding.itemgridfragmentGrid.postOnAnimation(this::updateNewStoriesRowOnScreen);
+            return;
+        }
         boolean onScreen = row >= 0 && row >= layoutManager.findFirstVisibleItemPosition() &&
                 row <= layoutManager.findLastVisibleItemPosition();
         newStoriesPill.setInlineRowOnScreen(onScreen);
+    }
+
+    /** Under Reduce Motion, ItemSetFragment.java fades the newly inserted top inline row in place without sliding. */
+    private void fadeInlineRowAtTop(@NonNull RecyclerView grid) {
+        if (!grid.isAttachedToWindow()) return;
+        ViewTreeObserver observer = grid.getViewTreeObserver();
+        boolean[] cancelled = { false };
+        long[] waitingSince = { 0L };
+        View[] fadingView = { null };
+        ViewTreeObserver.OnPreDrawListener[] listenerRef = new ViewTreeObserver.OnPreDrawListener[1];
+        Runnable cleanup = new Runnable() {
+            @Override
+            public void run() {
+                if (cancelled[0]) return;
+                cancelled[0] = true;
+                if (listenerRef[0] != null) {
+                    if (observer.isAlive()) observer.removeOnPreDrawListener(listenerRef[0]);
+                    grid.getViewTreeObserver().removeOnPreDrawListener(listenerRef[0]);
+                }
+                if (fadingView[0] != null) {
+                    fadingView[0].animate().cancel();
+                    fadingView[0].setAlpha(1f);
+                    fadingView[0] = null;
+                }
+                if (cancelInlineRowFade == this) cancelInlineRowFade = null;
+            }
+        };
+        ViewTreeObserver.OnPreDrawListener preDrawListener = new ViewTreeObserver.OnPreDrawListener() {
+            @Override
+            public boolean onPreDraw() {
+                if (cancelled[0] || binding == null || binding.itemgridfragmentGrid != grid ||
+                        adapter == null || layoutManager == null || !grid.isAttachedToWindow()) {
+                    cleanup.run();
+                    return true;
+                }
+                int rowPos = adapter.getNewStoriesRowPosition();
+                if (rowPos < 0) {
+                    cleanup.run();
+                    return true;
+                }
+                long now = SystemClock.uptimeMillis();
+                if (waitingSince[0] == 0L) waitingSince[0] = now;
+                if (grid.isLayoutRequested() || grid.hasPendingAdapterUpdates()) {
+                    if (now - waitingSince[0] > INLINE_ROW_FADE_LAYOUT_WAIT_MS) {
+                        cleanup.run();
+                    } else {
+                        grid.postInvalidateOnAnimation();
+                    }
+                    return true;
+                }
+                View rowView = layoutManager.findViewByPosition(rowPos);
+                if (rowView == null) {
+                    if (now - waitingSince[0] > INLINE_ROW_FADE_LAYOUT_WAIT_MS) {
+                        cleanup.run();
+                    } else {
+                        grid.postInvalidateOnAnimation();
+                    }
+                    return true;
+                }
+                if (observer.isAlive()) observer.removeOnPreDrawListener(this);
+                grid.getViewTreeObserver().removeOnPreDrawListener(this);
+                RecyclerView.ItemAnimator itemAnimator = grid.getItemAnimator();
+                if (itemAnimator != null) itemAnimator.endAnimations();
+                if (ValueAnimator.areAnimatorsEnabled() && !ViewUtils.isPowerSaveMode(grid.getContext())) {
+                    fadingView[0] = rowView;
+                    rowView.animate().cancel();
+                    rowView.setAlpha(0f);
+                    rowView.animate()
+                            .alpha(1f)
+                            .setDuration(INLINE_ROW_REDUCED_MOTION_FADE_MS)
+                            .withEndAction(() -> {
+                                rowView.setAlpha(1f);
+                                if (fadingView[0] == rowView) fadingView[0] = null;
+                                if (cancelInlineRowFade == cleanup) cancelInlineRowFade = null;
+                            })
+                            .start();
+                } else {
+                    cleanup.run();
+                }
+                return true;
+            }
+        };
+        listenerRef[0] = preDrawListener;
+        cancelInlineRowFade = cleanup;
+        observer.addOnPreDrawListener(preDrawListener);
+        grid.postInvalidateOnAnimation();
     }
 
     private void finishNewStoriesEntrance() {
         if (newStoriesEntrance != null) {
             newStoriesEntrance.finish();
             newStoriesEntrance = null;
+        }
+        if (cancelInlineRowFade != null) {
+            cancelInlineRowFade.run();
+            cancelInlineRowFade = null;
         }
     }
 
@@ -634,8 +924,8 @@ public class ItemSetFragment extends NbFragment {
             themeContentCommitted = true;
             submittedGrid.setVisibility(empty ? View.INVISIBLE : View.VISIBLE);
             com.newsblur.view.ReaderMotion.visibility(binding.emptyView, empty ? View.VISIBLE : View.INVISIBLE);
-            storyThawCompleted(lastUnreadIndex);
             scrollToAddedNewStory();
+            storyThawCompleted(lastUnreadIndex);
             submittedGrid.post(this::updateNewStoriesRowOnScreen);
             ensureSufficientStories();
             updateLoadingIndicators();
@@ -1073,60 +1363,108 @@ public class ItemSetFragment extends NbFragment {
     }
 
     public void updateListStyle() {
+        if (!isAdded() || binding == null || adapter == null || layoutManager == null) return;
         StoryListStyle listStyle = prefsRepo.getStoryListStyle(getFeedSet());
+        activeListStyle = listStyle;
         calcColumnCount(listStyle);
         calcGridSpacing(listStyle);
+        applyGridPadding(listStyle);
         layoutManager.setSpanCount(columnCount);
+        layoutManager.getSpanSizeLookup().invalidateSpanIndexCache();
+        layoutManager.getSpanSizeLookup().invalidateSpanGroupIndexCache();
         adapter.setStyle(listStyle);
+        binding.itemgridfragmentGrid.invalidateItemDecorations();
         adapter.notifyAllItemsChanged();
     }
 
     public void updateSpacingStyle() {
-        SpacingStyle spacingStyle = prefsRepo.getSpacingStyle();
+        SpacingStyle spacingStyle = new ReaderAppearance(requireContext()).getTitleSpacingStyle();
         adapter.setSpacingStyle(spacingStyle);
         adapter.notifyAllItemsChanged();
     }
 
     public void updateTextSize() {
-        float textSize = prefsRepo.getListTextSize();
+        float textSize = new ReaderAppearance(requireContext()).getTitleTextSize();
         adapter.setTextSize(textSize);
         adapter.notifyAllItemsChanged();
     }
 
-    private void calcColumnCount(StoryListStyle listStyle) {
-        // sensible defaults
-        int colsFine = 3;
-        int colsMed = 2;
-        int colsCoarse = 1;
-
-        // ensure we have measured
+    private int currentGridWidthDp() {
         if (itemGridWidthPx > 0) {
-            int itemGridWidthDp = Math.round(UIUtils.px2dp(requireContext(), itemGridWidthPx));
-            colsCoarse = itemGridWidthDp / 300;
-            colsMed = itemGridWidthDp / 200;
-            colsFine = itemGridWidthDp / 150;
-            // sanity check the counts are strictly increasing
-            if (colsCoarse < 1) colsCoarse = 1;
-            if (colsMed <= colsCoarse) colsMed = colsCoarse + 1;
-            if (colsFine <= colsMed) colsFine = colsMed + 1;
+            return Math.round(UIUtils.px2dp(requireContext(), itemGridWidthPx));
         }
+        return getResources().getConfiguration().screenWidthDp;
+    }
 
-        if (listStyle == StoryListStyle.GRID_F) {
-            columnCount = colsFine;
-        } else if (listStyle == StoryListStyle.GRID_M) {
-            columnCount = colsMed;
-        } else if (listStyle == StoryListStyle.GRID_C) {
-            columnCount = colsCoarse;
+    private void calcColumnCount(StoryListStyle listStyle) {
+        int widthDp = currentGridWidthDp();
+        if (listStyle.isGrid()) {
+            ReaderAppearance appearance = new ReaderAppearance(requireContext());
+            StoryGridCardLayout card = StoryGridCardLayout.of(appearance.value("sg_card"));
+            columnCount = StoryGridCardLayout.resolveColumns(appearance.value("sg_cols"), widthDp, card, appearance.value("sg_variant"));
+        } else if (listStyle.isMagazine()) {
+            columnCount = StoryMagazineLayout.SPAN_COUNT;
         } else {
             columnCount = 1;
         }
     }
 
     private void calcGridSpacing(StoryListStyle listStyle) {
-        if (listStyle == StoryListStyle.LIST) {
-            gridSpacingPx = 0;
+        int widthDp = currentGridWidthDp();
+        if (listStyle.isGrid()) {
+            ReaderAppearance appearance = new ReaderAppearance(requireContext());
+            StoryGridCardLayout card = StoryGridCardLayout.of(appearance.value("sg_card"));
+            boolean isPhone = widthDp < StoryGridCardLayout.WIDE_SCREEN_MIN_DP;
+            kotlin.Triple<Integer, Integer, Integer> gaps = StoryGridCardLayout.gutterDp(card, appearance.value("sg_spacing"), isPhone);
+            horizontalGapPx = UIUtils.dp2px(requireContext(), gaps.getFirst());
+            verticalGapPx = UIUtils.dp2px(requireContext(), gaps.getSecond());
+            outerPadPx = UIUtils.dp2px(requireContext(), gaps.getThird());
+            isFolioGrid = card == StoryGridCardLayout.FOLIO;
+            folioRulePaint.setColor(StoryCardPalette.colors(prefsRepo.getResolvedTheme(requireContext())).getRuleStrong());
+        } else if (listStyle.isMagazine()) {
+            ReaderAppearance appearance = new ReaderAppearance(requireContext());
+            StoryMagazineLayout magLayout = StoryMagazineLayout.of(appearance.value("sm_layout"));
+            String magVariant = appearance.value("sm_variant");
+            activeMagazineLayout = magLayout;
+            activeMagazineVariant = magVariant;
+            boolean isWide = widthDp >= StoryMagazineLayout.WIDE_SPREAD_MIN_DP;
+            kotlin.Triple<Integer, Integer, Integer> gaps = StoryMagazineLayout.gutterDp(magLayout, appearance.value("sm_spacing"), isWide, magVariant);
+            horizontalGapPx = UIUtils.dp2px(requireContext(), gaps.getFirst());
+            verticalGapPx = UIUtils.dp2px(requireContext(), gaps.getSecond());
+            outerPadPx = UIUtils.dp2px(requireContext(), gaps.getThird());
+            isFolioGrid = false;
         } else {
-            gridSpacingPx = UIUtils.dp2px(requireContext(), GRID_SPACING_DP);
+            horizontalGapPx = 0;
+            verticalGapPx = 0;
+            outerPadPx = 0;
+            isFolioGrid = false;
+        }
+    }
+
+    /** Centers Magazine columns on tablets (`sm_width`) and applies clean edge margins for Grid & Magazine. */
+    private void applyGridPadding(StoryListStyle listStyle) {
+        RecyclerView grid = binding.itemgridfragmentGrid;
+        int bottomPad = grid.getPaddingBottom();
+        if (listStyle == StoryListStyle.LIST) {
+            if (grid.getPaddingStart() != 0 || grid.getPaddingTop() != 0 || grid.getPaddingEnd() != 0) {
+                grid.setPaddingRelative(0, 0, 0, bottomPad);
+            }
+            return;
+        }
+        grid.setClipToPadding(false);
+        grid.setClipChildren(false);
+        int sidePad = outerPadPx;
+        int topPad = outerPadPx;
+        if (listStyle.isMagazine()) {
+            ReaderAppearance appearance = new ReaderAppearance(requireContext());
+            int maxWidthPx = UIUtils.dp2px(requireContext(), StoryMagazineLayout.maxColumnWidthDp(appearance.value("sm_width")));
+            int measuredWidth = itemGridWidthPx > 0 ? itemGridWidthPx : getResources().getDisplayMetrics().widthPixels;
+            int centeredPad = Math.max(0, (measuredWidth - maxWidthPx) / 2);
+            sidePad = Math.max(outerPadPx, centeredPad);
+            topPad = UIUtils.dp2px(requireContext(), currentGridWidthDp() >= StoryMagazineLayout.WIDE_SPREAD_MIN_DP ? 14 : 10);
+        }
+        if (grid.getPaddingStart() != sidePad || grid.getPaddingTop() != topPad || grid.getPaddingEnd() != sidePad) {
+            grid.setPaddingRelative(sidePad, topPad, sidePad, bottomPad);
         }
     }
 

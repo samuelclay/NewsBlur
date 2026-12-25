@@ -5,6 +5,7 @@ description: "Reddit RSS feeds work again on NewsBlur after Reddit's network sec
 date: 2026-11-21 11:18:05 -0800
 tags: ["web"]
 image: /assets/newsblur_logo_512.png
+feature_pages: [reddit-and-x]
 ---
 
 In the middle of October, Reddit started refusing NewsBlur's requests for subreddit feeds with 403 and 429 errors and "You've been blocked by network security" responses. By early November, every Reddit RSS feed in NewsBlur had stopped updating. It [came up on the forum](https://forum.newsblur.com/t/13890) right away, alongside news that Reddit is retiring its public RSS feeds.

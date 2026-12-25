@@ -3,6 +3,7 @@ layout: post
 title: "Introducing Premium Pro: high-frequency fetching for instant notifications"
 description: "NewsBlur Premium Pro fetches every feed every 5 minutes, supports 10,000 sites, and pairs with push and classifier alerts for real-time news monitoring."
 tags: ["web"]
+feature_pages: [pricing-pro]
 ---
 
 Some of you don't just read the news. You monitor it. You're tracking competitors, watching for security disclosures, following regulatory changes, or covering a beat where being 30 minutes late means you missed the story. NewsBlur has always been a great reader, but for people who need it to be a monitoring tool, I wanted to build something that takes feed fetching and filtering seriously.
