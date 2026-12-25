@@ -271,6 +271,21 @@ import WebKit
         }
     }
 
+    // Each page of a list in relevance order rebuilds every row. Until the table shows rows built for the stories, the
+    // row at its top describes no story; scroll reading must not take it for the list's end and mark every story read.
+    func test_scrollReadingWaitsWhileTheRowsAreRebuilt() throws {
+        try withGeometryPreferences {
+            let fixture = try makeGeometryFixture(children: [], textSize: .short, count: 4)
+            fixture.controller.setValue([[String: Any]](), forKey: "visibleStoryRows")
+            fixture.controller.checkScroll()
+            XCTAssertEqual(fixture.controller.marked, [], "The table still shows the old rows")
+            fixture.table.reloadData()
+            fixture.table.layoutIfNeeded()
+            fixture.controller.checkScroll()
+            XCTAssertEqual(fixture.controller.marked, [], "No story row is on screen yet, so none was scrolled past")
+        }
+    }
+
     // Reproduces the bug where inserting the inline "N new stories" row snapped cells down without animation and then
     // ReaderMotion's status-row fallback animated NewStoriesRowCell up from the bottom (+16pt -> 0pt).
     func test_inlineNewStoriesRowGrowsFromTopInsteadOfUpwardReaderMotionEntrance() throws {

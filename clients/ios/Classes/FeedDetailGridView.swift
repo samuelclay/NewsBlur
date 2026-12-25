@@ -156,6 +156,15 @@ struct FeedDetailGridView: View {
                                 pendingScrollTask = nil
                             }
                         }
+                        .onChange(of: cache.placedArrival) { _, arrival in
+                            // FeedDetailGridView.swift: the first new story placed in its group in a list in relevance
+                            // order comes into view, scrolling only as far as it needs (NewStoriesPill.swift).
+                            guard let arrival else { return }
+                            withAnimation(ReaderMotion.reduceMotion ? nil :
+                                            .easeInOut(duration: NewStoriesArrivalTiming.scrollDuration)) {
+                                scroller.scrollTo(arrival.hash)
+                            }
+                        }
                         .onChange(of: cache.inlineStoryPhase) { _, newPhase in
                             guard newPhase == .expanding,
                                   cache.isGridView,
@@ -247,6 +256,26 @@ struct FeedDetailGridView: View {
 
     @ViewBuilder
     func makeCardLayout(reader: GeometryProxy) -> some View {
+        // FeedDetailGridView.swift puts the team's banner above a team folder's or site's cards, scrolling with them,
+        // and after it a list in relevance order's first run card (RelevanceViews.swift). Any other list keeps its layout
+        // exactly as it was.
+        if cache.teamBanner != nil || cache.relevanceIntro != nil {
+            VStack(spacing: cache.isGrid ? 16 : 0) {
+                if let banner = cache.teamBanner {
+                    TeamBannerCard(banner: banner)
+                }
+                if let intro = cache.relevanceIntro, let controller = NewsBlurAppDelegate.shared?.feedDetailViewController {
+                    RelevanceIntroActions.view(intro, controller: controller)
+                }
+                makeCards(reader: reader)
+            }
+        } else {
+            makeCards(reader: reader)
+        }
+    }
+
+    @ViewBuilder
+    func makeCards(reader: GeometryProxy) -> some View {
         if cache.isGrid {
             makeStyledGridLayout(reader: reader, config: gridConfig, palette: palette)
         } else if cache.isMagazine {
@@ -290,7 +319,48 @@ struct FeedDetailGridView: View {
         let clipRadius = StoryGridLayout.cornerRadius(for: config.card, compact: isCompactCard)
 
         VStack(spacing: 0) {
-            if cache.isPhoneOrCompact {
+            if let plan = cache.relevanceHeaders {
+                makeNewStoriesRow(atBottom: false)
+                if cache.isPhoneOrCompact {
+                    let allStories: [Story] = {
+                        if let selected = cache.selected {
+                            return cache.before + [selected] + cache.after
+                        }
+                        return cache.before + cache.after
+                    }()
+                    makeStyledGridGroups(RelevanceCardGroup.groups(allStories, plan: plan),
+                                         startingOrdinal: 0, gridItems: gridItems,
+                                         rowSpacing: spacing.vertical, padding: padding,
+                                         config: config, palette: palette,
+                                         isCompactCard: isCompactCard, fixedHeight: fixedHeight,
+                                         clipRadius: clipRadius, shadow: shadow, reader: reader)
+                } else {
+                    let beforeMainCount = cache.before.filter { !$0.isClusterStory }.count
+                    let afterStartOrdinal = beforeMainCount + (cache.selected == nil ? 0 : 1)
+                    let layout = RelevanceWideLayout<Story>.layout(before: cache.before, selected: cache.selected, after: cache.after, plan: plan)
+                    makeStyledGridGroups(layout.before,
+                                         startingOrdinal: 0, gridItems: gridItems,
+                                         rowSpacing: spacing.vertical, padding: padding,
+                                         config: config, palette: palette,
+                                         isCompactCard: isCompactCard, fixedHeight: fixedHeight,
+                                         clipRadius: clipRadius, shadow: shadow, reader: reader)
+                    makeRelevanceHeaders(layout.openStory)
+                    if cache.selected != nil {
+                        makeStoryView(reader: reader)
+                            .frame(maxWidth: .infinity)
+                            .id(storyViewID)
+                    }
+                    makeStyledGridGroups(layout.after,
+                                         startingOrdinal: afterStartOrdinal, gridItems: gridItems,
+                                         rowSpacing: spacing.vertical, padding: padding,
+                                         config: config, palette: palette,
+                                         isCompactCard: isCompactCard, fixedHeight: fixedHeight,
+                                         clipRadius: clipRadius, shadow: shadow, reader: reader)
+                }
+                makeNewStoriesRow(atBottom: true)
+                makeRelevanceHeaders(plan.trailing)
+                makeLoadingView()
+            } else if cache.isPhoneOrCompact {
                 let allStories: [Story] = {
                     if let selected = cache.selected {
                         return cache.before + [selected] + cache.after
@@ -344,6 +414,37 @@ struct FeedDetailGridView: View {
                 makeNewStoriesRow(atBottom: true)
                 makeLoadingView()
             }
+        }
+    }
+
+    @ViewBuilder
+    private func makeStyledGridGroups(_ groups: [RelevanceCardGroup<Story>],
+                                      startingOrdinal: Int,
+                                      gridItems: [GridItem],
+                                      rowSpacing: CGFloat,
+                                      padding: EdgeInsets,
+                                      config: StoryGridConfig,
+                                      palette: StoryCardPalette,
+                                      isCompactCard: Bool,
+                                      fixedHeight: CGFloat?,
+                                      clipRadius: CGFloat,
+                                      shadow: StoryCardShadowStyle,
+                                      reader: GeometryProxy) -> some View {
+        let offsets: [Int] = {
+            var running = startingOrdinal
+            return groups.map { group in
+                let start = running
+                running += group.stories.filter { !$0.isClusterStory }.count
+                return start
+            }
+        }()
+        ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
+            makeRelevanceHeaders(group.headers)
+            makeGridRuns(stories: group.stories, startingOrdinal: offsets[index], gridItems: gridItems,
+                         rowSpacing: rowSpacing, config: config, palette: palette,
+                         isCompactCard: isCompactCard, fixedHeight: fixedHeight,
+                         clipRadius: clipRadius, shadow: shadow, reader: reader)
+                .padding(padding)
         }
     }
 
@@ -457,7 +558,11 @@ struct FeedDetailGridView: View {
     func makeLegacyCardSections(reader: GeometryProxy) -> some View {
         if cache.isPhoneOrCompact {
             Section(header: makeNewStoriesRow(atBottom: false),
-                    footer: VStack(spacing: 0) { makeNewStoriesRow(atBottom: true); makeLoadingView() }) {
+                    footer: VStack(spacing: 0) {
+                        makeNewStoriesRow(atBottom: true)
+                        makeRelevanceHeaders(cache.relevanceHeaders?.trailing ?? [])
+                        makeLoadingView()
+                    }) {
                 ForEach(cache.before, id: \.id) { story in
                     makeCardView(for: story, reader: reader)
                 }
@@ -479,6 +584,7 @@ struct FeedDetailGridView: View {
             }
 
             if cache.isGridView && !cache.isPhoneOrCompact {
+                makeOpenStoryRelevanceHeaders()
                 if let story = cache.selected {
                     if cache.isList && !cache.isDashboard {
                         // FeedDetailGridView.swift keeps the selected List story as its exact read-state ListStoryRow
@@ -498,7 +604,11 @@ struct FeedDetailGridView: View {
                     .id(story.id)
             }
 
-            Section(footer: VStack(spacing: 0) { makeNewStoriesRow(atBottom: true); makeLoadingView() }) {
+            Section(footer: VStack(spacing: 0) {
+                        makeNewStoriesRow(atBottom: true)
+                        makeRelevanceHeaders(cache.relevanceHeaders?.trailing ?? [])
+                        makeLoadingView()
+                    }) {
                 ForEach(cache.after, id: \.id) { story in
                     makeCardView(for: story, reader: reader)
                 }
@@ -508,6 +618,11 @@ struct FeedDetailGridView: View {
 
     @ViewBuilder
     func makeCardView(for story: Story, reader: GeometryProxy, isInlineListHeader: Bool = false) -> some View {
+        // FeedDetailGridView.swift: a list in relevance order shows a group's header above its first card in the
+        // layouts that stack their cards (RelevanceViews.swift); the grid puts it above the group's row of cards.
+        if !cache.isGrid && !isInlineListHeader {
+            makeRelevanceHeaders(cache.relevanceHeaders?.before[story.hash] ?? [])
+        }
         CardView(feedDetailInteraction: feedDetailInteraction, cache: cache, dash: nil, story: story,
                  listWidth: reader.size.width, isInlineListHeader: isInlineListHeader)
             .transformAnchorPreference(key: CardKey.self, value: .bounds) {
@@ -518,8 +633,8 @@ struct FeedDetailGridView: View {
                 if !isInlineListHeader,
                    !story.isClusterStory,
                    feedDetailInteraction.isMarkReadOnScroll,
-                   !cache.newStoryArrivals.isSettling,
-                   StoryScrollReadDecision.shouldMarkRead(storyID: "\(story.id)", frames: $0) {
+                   StoryScrollReadDecision.shouldMarkRead(storyID: "\(story.id)", frames: $0),
+                   cache.newStoryArrivals.marksOnScroll(story.hash) {
                     NSLog("🐓 Scrolled off the top: \(story.debugTitle): \($0)")
                     feedDetailInteraction.read(story: story)
                 }
@@ -565,6 +680,70 @@ struct FeedDetailGridView: View {
         NewStoriesRowSlot(row: cache.newStoriesRow, atBottom: atBottom, isGrid: cache.isGrid)
     }
 
+    /// Group headers of a list in relevance order, from the plan StoryCache.swift works out once per reload.
+    @ViewBuilder
+    func makeRelevanceHeaders(_ headers: [RelevanceGroupHeader]) -> some View {
+        if !headers.isEmpty, let controller = NewsBlurAppDelegate.shared?.feedDetailViewController {
+            VStack(spacing: 0) {
+                ForEach(headers, id: \.tier) { header in
+                    RelevanceGroupHeaderView(header: header,
+                                             toggle: { RelevanceGroupActions.toggle(tier: header.tier, controller: controller) },
+                                             markRead: { RelevanceGroupActions.markRead(tier: header.tier, controller: controller) })
+                }
+            }
+        }
+    }
+
+    /// The grid in relevance order: each group's cards in a section of their own under its header, which spans the
+    /// grid's width, and a collapsed group's header where its cards would be.
+    @ViewBuilder
+    func makeRelevanceGridSections(plan: RelevanceHeaderPlan, reader: GeometryProxy) -> some View {
+        Section(header: makeNewStoriesRow(atBottom: false)) { EmptyView() }
+        if cache.isPhoneOrCompact {
+            makeRelevanceGridGroups(RelevanceCardGroup.groups(cache.before + [cache.selected].compactMap { $0 } + cache.after,
+                                                              plan: plan), reader: reader)
+        } else {
+            let layout = RelevanceWideLayout<Story>.layout(before: cache.before, selected: cache.selected, after: cache.after,
+                                                           plan: plan)
+            makeRelevanceGridGroups(layout.before, reader: reader)
+            if cache.isGridView {
+                EmptyView()
+                    .id(storyViewID)
+            }
+            Section(header: VStack(spacing: 0) {
+                makeRelevanceHeaders(layout.openStory)
+                makeStoryView(reader: reader)
+            }) { EmptyView() }
+            makeRelevanceGridGroups(layout.after, reader: reader)
+        }
+        Section(footer: VStack(spacing: 0) {
+            makeNewStoriesRow(atBottom: true)
+            makeRelevanceHeaders(plan.trailing)
+            makeLoadingView()
+        }) { EmptyView() }
+    }
+
+    /// The headers of the open story's group, above the story view in the wide layouts, which show the open story
+    /// there rather than among the cards (RelevanceWideLayout).
+    @ViewBuilder
+    func makeOpenStoryRelevanceHeaders() -> some View {
+        if cache.isGridView, !cache.isPhoneOrCompact, let plan = cache.relevanceHeaders {
+            makeRelevanceHeaders(RelevanceWideLayout<Story>.openStoryHeaders(plan, selected: cache.selected))
+        }
+    }
+
+    @ViewBuilder
+    func makeRelevanceGridGroups(_ groups: [RelevanceCardGroup<Story>], reader: GeometryProxy) -> some View {
+        ForEach(groups) { group in
+            Section(header: makeRelevanceHeaders(group.headers)) {
+                ForEach(group.stories, id: \.id) { story in
+                    makeCardView(for: story, reader: reader)
+                        .id(story.id)
+                }
+            }
+        }
+    }
+
     @ViewBuilder
     func makeLoadingView() -> some View {
         FeedDetailLoadingView(feedDetailInteraction: feedDetailInteraction, cache: cache)
@@ -580,5 +759,56 @@ struct CardKey : @preconcurrency PreferenceKey {
 
     static func reduce(value: inout [CardFrame], nextValue: () -> [CardFrame]) {
         value.append(contentsOf: nextValue())
+    }
+}
+
+/// FeedDetailGridView.swift: what the relevance layouts need of a card: its identity and its story hash, which the
+/// header plan is keyed by. Story is one; the layout rules need nothing else of it.
+@MainActor protocol RelevanceCard {
+    var id: String { get }
+    var hash: String { get }
+}
+
+extension Story: RelevanceCard {}
+
+/// FeedDetailGridView.swift: the grid's cards in relevance order, cut where a group's headers go.
+@MainActor struct RelevanceCardGroup<Card: RelevanceCard>: Identifiable {
+    let id: String
+    let headers: [RelevanceGroupHeader]
+    let stories: [Card]
+
+    static func groups(_ stories: [Card], plan: RelevanceHeaderPlan) -> [RelevanceCardGroup<Card>] {
+        var groups: [RelevanceCardGroup<Card>] = []
+        var headers: [RelevanceGroupHeader] = []
+        var run: [Card] = []
+        for story in stories {
+            if let above = plan.before[story.hash], !above.isEmpty {
+                if let first = run.first { groups.append(RelevanceCardGroup(id: first.id, headers: headers, stories: run)) }
+                headers = above
+                run = []
+            }
+            run.append(story)
+        }
+        if let first = run.first { groups.append(RelevanceCardGroup(id: first.id, headers: headers, stories: run)) }
+        return groups
+    }
+}
+
+/// FeedDetailGridView.swift: the wide layouts in relevance order, where the open story shows in the story view between
+/// the cards before it and after it. The headers keyed to the open story go above the story view, so every header of
+/// the plan is drawn once wherever the open story sits, also when it is first, or alone, in its group.
+@MainActor struct RelevanceWideLayout<Card: RelevanceCard> {
+    let before: [RelevanceCardGroup<Card>]
+    let openStory: [RelevanceGroupHeader]
+    let after: [RelevanceCardGroup<Card>]
+
+    static func openStoryHeaders(_ plan: RelevanceHeaderPlan, selected: Card?) -> [RelevanceGroupHeader] {
+        selected.flatMap { plan.before[$0.hash] } ?? []
+    }
+
+    static func layout(before: [Card], selected: Card?, after: [Card], plan: RelevanceHeaderPlan) -> RelevanceWideLayout<Card> {
+        RelevanceWideLayout(before: RelevanceCardGroup.groups(before, plan: plan),
+                            openStory: openStoryHeaders(plan, selected: selected),
+                            after: RelevanceCardGroup.groups(after, plan: plan))
     }
 }

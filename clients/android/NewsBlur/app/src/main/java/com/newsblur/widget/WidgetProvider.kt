@@ -8,13 +8,16 @@ import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
 import android.util.Log
+import android.view.View
 import androidx.core.content.ContextCompat
 import com.newsblur.R
 import com.newsblur.activity.AllStoriesItemsList
+import com.newsblur.activity.FolderItemsList
 import com.newsblur.activity.ItemsList
 import com.newsblur.activity.WidgetConfig
+import com.newsblur.database.BlurDatabaseHelper
 import com.newsblur.preference.PrefsRepo
-import com.newsblur.util.FeedSet
+import com.newsblur.team.TeamStateStore
 import com.newsblur.util.LanguageSettings
 import com.newsblur.util.PendingIntentUtils.getImmutableBroadcast
 import com.newsblur.util.PendingIntentUtils.getMutableBroadcast
@@ -28,6 +31,9 @@ class WidgetProvider : AppWidgetProvider() {
     @Inject
     lateinit var prefsRepo: PrefsRepo
 
+    @Inject
+    lateinit var dbHelper: BlurDatabaseHelper
+
     /**
      * Called when the BroadcastReceiver receives an Intent broadcast.
      */
@@ -38,11 +44,43 @@ class WidgetProvider : AppWidgetProvider() {
         Log.d(this.javaClass.name, "onReceive")
         if (intent.action == WidgetUtils.ACTION_OPEN_STORY) {
             val storyHash = intent.getStringExtra(WidgetUtils.EXTRA_ITEM_ID)
-            Intent(context, AllStoriesItemsList::class.java)
+            val activeSelection = resolveActiveTeamSelection(context, refreshIfCleared = true)
+            val feedIds = resolveWidgetFeedIds(activeSelection)
+            val feedSet = TeamWidgetHelper.buildWidgetFeedSet(activeSelection, feedIds)
+            val targetActivity =
+                if (activeSelection != null && feedSet.isFolder) {
+                    FolderItemsList::class.java
+                } else {
+                    AllStoriesItemsList::class.java
+                }
+            Intent(context, targetActivity)
                 .apply {
-                    putExtra(ItemsList.EXTRA_FEED_SET, FeedSet.allFeeds())
+                    putExtra(ItemsList.EXTRA_FEED_SET, feedSet)
+                    if (activeSelection != null && feedSet.isFolder) {
+                        putExtra(FolderItemsList.EXTRA_FOLDER_NAME, activeSelection.folderPath)
+                    }
                     putExtra(ItemsList.EXTRA_STORY_HASH, storyHash)
                     putExtra(ItemsList.EXTRA_WIDGET_STORY, true)
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                }.also {
+                    context.applicationContext.startActivity(it)
+                }
+        } else if (intent.action == WidgetUtils.ACTION_OPEN_TEAM_FOLDER) {
+            val activeSelection = resolveActiveTeamSelection(context, refreshIfCleared = true)
+            val feedIds = resolveWidgetFeedIds(activeSelection)
+            val feedSet = TeamWidgetHelper.buildWidgetFeedSet(activeSelection, feedIds)
+            val targetActivity =
+                if (activeSelection != null && feedSet.isFolder) {
+                    FolderItemsList::class.java
+                } else {
+                    AllStoriesItemsList::class.java
+                }
+            Intent(context, targetActivity)
+                .apply {
+                    putExtra(ItemsList.EXTRA_FEED_SET, feedSet)
+                    if (activeSelection != null && feedSet.isFolder) {
+                        putExtra(FolderItemsList.EXTRA_FOLDER_NAME, activeSelection.folderPath)
+                    }
                     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 }.also {
                     context.applicationContext.startActivity(it)
@@ -70,6 +108,10 @@ class WidgetProvider : AppWidgetProvider() {
         Log.d(this.javaClass.name, "onUpdate")
         checkWidgetUpdateAlarm(context)
         val widgetBackground = prefsRepo.getWidgetBackground()
+        val activeSelection = resolveActiveTeamSelection(context, refreshIfCleared = false)
+        if (activeSelection != null) {
+            syncTeamFolderWidgetFeeds(activeSelection)
+        }
         val feedIds = prefsRepo.getWidgetFeedIds()
         // WidgetProvider.kt runs outside any activity, so it resolves the empty view text in the app language.
         val strings = LanguageSettings.localizedContext(context)
@@ -91,6 +133,31 @@ class WidgetProvider : AppWidgetProvider() {
                 rv.setViewBackgroundColor(R.id.container_widget, Color.TRANSPARENT)
             }
 
+            // WidgetProvider.kt: show the team folder header strip only when a team folder is active.
+            if (activeSelection != null) {
+                rv.setViewVisibility(R.id.widget_team_header, View.VISIBLE)
+                rv.setTextViewText(R.id.widget_team_folder_title, activeSelection.displayTitle)
+                rv.setTextViewText(
+                    R.id.widget_team_folder_subtitle,
+                    TeamWidgetHelper.headerSubtitle(strings, activeSelection),
+                )
+                val teamFolderIntent =
+                    Intent(context, WidgetProvider::class.java).apply {
+                        action = WidgetUtils.ACTION_OPEN_TEAM_FOLDER
+                        putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+                    }
+                val teamFolderPendingIntent =
+                    getImmutableBroadcast(
+                        context,
+                        WidgetUtils.RC_WIDGET_TEAM_FOLDER,
+                        teamFolderIntent,
+                        PendingIntent.FLAG_UPDATE_CURRENT,
+                    )
+                rv.setOnClickPendingIntent(R.id.widget_team_header, teamFolderPendingIntent)
+            } else {
+                rv.setViewVisibility(R.id.widget_team_header, View.GONE)
+            }
+
             // Set up the RemoteViews object to use a RemoteViews adapter.
             // This adapter connects to a RemoteViewsService through the
             // specified intent. This is how you populate the data.
@@ -100,7 +167,12 @@ class WidgetProvider : AppWidgetProvider() {
             // It should be in the same layout used to instantiate the RemoteViews
             // object above.
             rv.setEmptyView(R.id.widget_list, R.id.widget_empty_view)
-            val emptyText = if (feedIds != null && feedIds.isEmpty()) R.string.title_widget_setup else R.string.title_widget_loading
+            val emptyText =
+                when {
+                    activeSelection != null && feedIds != null && feedIds.isEmpty() -> R.string.team_widget_empty_folder
+                    feedIds != null && feedIds.isEmpty() -> R.string.title_widget_setup
+                    else -> R.string.title_widget_loading
+                }
             rv.setTextViewText(R.id.widget_empty_view, strings.getString(emptyText))
 
             val configIntent = Intent(context, WidgetProvider::class.java)
@@ -142,5 +214,44 @@ class WidgetProvider : AppWidgetProvider() {
         appWidgetIds: IntArray?,
     ) {
         super.onDeleted(context, appWidgetIds)
+    }
+
+    private fun resolveActiveTeamSelection(
+        context: Context,
+        refreshIfCleared: Boolean,
+    ): TeamWidgetSelection? {
+        val stored = prefsRepo.getWidgetTeamSelection() ?: return null
+        val team = TeamStateStore.current(dbHelper, prefsRepo)
+        val resolved = TeamWidgetHelper.resolveTeamSelection(stored, team)
+        if (resolved == null) {
+            prefsRepo.clearWidgetTeamSelection()
+            if (refreshIfCleared) {
+                WidgetUtils.updateWidget(context)
+            }
+            return null
+        }
+        if (resolved != stored) {
+            prefsRepo.setWidgetTeamSelection(resolved)
+        }
+        return resolved
+    }
+
+    private fun resolveWidgetFeedIds(selection: TeamWidgetSelection?): Set<String>? {
+        if (selection == null) return prefsRepo.getWidgetFeedIds()
+        val dbFolderFeeds = dbHelper.feedSetFromFolderName(selection.folderPath).allFeeds.orEmpty()
+        if (dbFolderFeeds.isNotEmpty()) {
+            val activeFolderFeeds = dbFolderFeeds.intersect(dbHelper.allActiveFeeds)
+            if (activeFolderFeeds.isNotEmpty()) return activeFolderFeeds
+        }
+        return prefsRepo.getWidgetFeedIds()
+    }
+
+    private fun syncTeamFolderWidgetFeeds(selection: TeamWidgetSelection) {
+        if (dbHelper.getFolder(selection.folderPath) == null) return
+        val dbFolderFeeds = dbHelper.feedSetFromFolderName(selection.folderPath).allFeeds.orEmpty()
+        val activeFolderFeeds = dbFolderFeeds.intersect(dbHelper.allActiveFeeds)
+        if (activeFolderFeeds != prefsRepo.getWidgetFeedIds()) {
+            prefsRepo.setWidgetFeedIds(activeFolderFeeds)
+        }
     }
 }

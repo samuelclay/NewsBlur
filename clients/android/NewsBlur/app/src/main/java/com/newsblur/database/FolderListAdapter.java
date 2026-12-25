@@ -173,6 +173,11 @@ public class FolderListAdapter extends BaseExpandableListAdapter {
     @Nullable
     private Runnable toggleAllFoldersClickListener;
 
+    /** The person's team (TeamState.kt), or null on no team, when the feed list draws nothing of a team. */
+    @Nullable
+    private com.newsblur.team.TeamState team;
+    private final com.newsblur.team.TeamFeedListRows teamRows;
+
 	public FolderListAdapter(Context context, StateFilter currentState, ImageLoader iconLoader, BlurDatabaseHelper dbHelper, PrefsRepo prefsRepo) {
         this.currentState = currentState;
         this.context = context;
@@ -183,6 +188,7 @@ public class FolderListAdapter extends BaseExpandableListAdapter {
 
         textSize = prefsRepo.getListTextSize();
         spacingStyle = prefsRepo.getSpacingStyle();
+        teamRows = new com.newsblur.team.TeamFeedListRows(context, iconLoader);
         appearance = new ReaderAppearance(context);
         layoutStyle = new FeedListLayoutStyle(context, appearance);
 	}
@@ -273,13 +279,16 @@ public class FolderListAdapter extends BaseExpandableListAdapter {
 		    Folder folder = flatFolders.get(folderName);
             boundFolder = folder;
             folderTitle.setText(folder.name);
-            v.setPaddingRelative(UIUtils.dp2px(context, 28 * folder.depth()), 0, 0, 0);
             folderTitle.setContentDescription(folderName);
+            com.newsblur.team.TeamFolder teamFolder = com.newsblur.team.TeamFeedList.INSTANCE.teamFolder(team, folder);
+            boolean teamRootRow = teamFolder != null && teamFolder.getRoot();
+            v.setPaddingRelative(UIUtils.dp2px(context, 28 * folder.depth()), 0, 0, 0);
 		    folderTitle.setTextSize(textSize * defaultTextSize_childName);
             bindCountViews(v, folderNeutCounts.get(groupPosition), folderPosCounts.get(groupPosition), false);
             v.findViewById(R.id.row_foldersums).setVisibility(isExpanded ? View.INVISIBLE : View.VISIBLE);
             ImageView folderIconView = v.findViewById(R.id.row_folder_icon);
-            if ( folderIconView != null ) {
+            // FolderListAdapter.java: the team's top level folder keeps the team's glyph (TeamFeedListRows.kt).
+            if ( folderIconView != null && !teamRootRow ) {
                 CustomIcon customIcon = BlurDatabaseHelper.getFolderIcon(folderName);
                 if (customIcon != null) {
                     int iconSize = UIUtils.dp2px(context, 19);
@@ -325,11 +334,15 @@ public class FolderListAdapter extends BaseExpandableListAdapter {
         styleCounts(v);
         PrefConstants.ThemeValue theme = prefsRepo.getResolvedTheme(context);
         if (boundFolder != null) {
+            // FolderListAdapter.java: unwrap any prior team band before layoutStyle caches/restores the row's
+            // own background, then let TeamFeedListRows.kt decorate the team folder and overlay its band.
+            teamRows.clearBand(v);
             // A nested folder whose parent is not shown starts a card of its own.
             boolean startsCard = boundFolder.depth() == 0 || !isRowFolder(groupPosition - 1);
             boolean hasRowsAfter = (isExpanded && getChildrenCount(groupPosition) > 0) || cardContinuesAfter(groupPosition);
             layoutStyle.styleFolderRow(v, boundFolder.name, boundFolder.depth(), isExpanded,
                     FeedListLayout.cardPart(startsCard, hasRowsAfter), theme);
+            teamRows.bindFolder(v, boundFolder, team, isDarkTheme());
         } else {
             layoutStyle.styleOtherRow(v, R.id.row_foldername, theme);
         }
@@ -564,6 +577,9 @@ public class FolderListAdapter extends BaseExpandableListAdapter {
         styleCounts(v);
         PrefConstants.ThemeValue theme = prefsRepo.getResolvedTheme(context);
         if (boundFeed != null) {
+            // FolderListAdapter.java: unwrap any prior team band before layoutStyle caches/restores the row's
+            // own background, then overlay the team site's band, muted line and badge (TeamFeedListRows.kt).
+            teamRows.clearBand(v);
             // FolderListAdapter.java: what the feed list's layout needs to know of the site: where it sits, and
             // whether it has stories to read under the list's filter (FeedListLayoutStyle.kt).
             int folderDepth = isRowAllStories(groupPosition) ? -1 : getGroupFolder(groupPosition).depth();
@@ -577,6 +593,7 @@ public class FolderListAdapter extends BaseExpandableListAdapter {
             boolean hasRowsAfter = !isLastChild || cardContinuesAfter(groupPosition);
             layoutStyle.styleFeedRow(v, boundFeed, folderDepth, hasUnread, unreadCount, isCounted,
                     FeedListLayout.cardPart(false, hasRowsAfter), titleVerticalPadding, theme);
+            teamRows.bindFeed(v, boundFeed, isRowAllStories(groupPosition) ? null : getGroupFolder(groupPosition), team);
         } else {
             layoutStyle.styleOtherRow(v, otherNameId, theme);
         }
@@ -792,6 +809,7 @@ public class FolderListAdapter extends BaseExpandableListAdapter {
         flatFolders.clear();
         folders.putAll(foldersResult.getFolders());
         flatFolders.putAll(foldersResult.getFlatFolders());
+        team = foldersResult.getTeam();
         com.newsblur.network.FolderPath.setFolders(flatFolders.values());
         closedFolders.clear();
         for (String path : flatFolders.keySet()) {
@@ -891,7 +909,8 @@ public class FolderListAdapter extends BaseExpandableListAdapter {
         }
 
         // FolderHierarchy.kt retains ancestors with matching descendants and keeps sibling subtrees together.
-        FolderHierarchy hierarchy = new FolderHierarchy(flatFolders.values());
+        // FolderListAdapter.java: the team's top level folder is pinned above the person's own (FolderHierarchy.kt).
+        FolderHierarchy hierarchy = new FolderHierarchy(flatFolders.values(), team == null ? null : team.getRootTitle());
         Map<String, List<Feed>> matchingFeeds = new LinkedHashMap<>();
         Set<String> matchingFolders = new HashSet<>();
         for (Folder folder : hierarchy.getOrdered()) {
@@ -1009,6 +1028,7 @@ public class FolderListAdapter extends BaseExpandableListAdapter {
 
             folders.clear();
             flatFolders.clear();
+            team = null;
             safeClear(activeFolderNames);
             safeClear(activeFolderChildren);
             safeClear(folderNeutCounts);
@@ -1210,6 +1230,17 @@ public synchronized Feed getGestureFeed(int group, int child) {
 
     public void safeClear(Map m) {
         if (m != null) m.clear();
+    }
+
+    private boolean isDarkTheme() {
+        PrefConstants.ThemeValue theme = prefsRepo.getResolvedTheme(context);
+        return theme == PrefConstants.ThemeValue.DARK || theme == PrefConstants.ThemeValue.BLACK;
+    }
+
+    /** The person's team as the feed list last drew it, or null on no team (TeamMenuActions.kt). */
+    @Nullable
+    public synchronized com.newsblur.team.TeamState getTeam() {
+        return team;
     }
 
     private int zeroForNull(Integer i) {

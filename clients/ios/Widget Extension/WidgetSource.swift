@@ -51,12 +51,23 @@ enum WidgetStorySource: String, CaseIterable {
     }
 }
 
+struct WidgetTeamFolder: Equatable {
+    let flatName: String
+    let path: [String]
+    let title: String
+    let teamName: String?
+    let readMode: String
+    let id: Int?
+    let isRoot: Bool
+}
+
 struct WidgetSourceCatalog {
     static let group = "group.com.newsblur.NewsBlur-Group"
     static let key = "widget:source_catalog"
     static let faviconKey = "widget:source_favicons"
     let feeds: [String: [String: Any]]
     let folders: [String: [String]]
+    let teamFolders: [String: WidgetTeamFolder]
     private let hasCachedCatalog: Bool
     private let favicons: [String: String]
 
@@ -67,6 +78,182 @@ struct WidgetSourceCatalog {
         let flat = dictionary["flat_folders"] as? [String: [Any]] ?? [:]
         folders = flat.filter { !$0.key.trimmingCharacters(in: .whitespaces).isEmpty }
             .mapValues { $0.compactMap { ($0 as? NSNumber)?.stringValue ?? $0 as? String } }
+        teamFolders = Self.parseTeamFolders(from: dictionary["team_folders"])
+    }
+
+    private static func parseTeamFolderEntry(key: String?, dictionary: [String: Any]) -> WidgetTeamFolder? {
+        let rawPath = (dictionary["path"] as? [String])?
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+        let rawFlatName = (dictionary["flat_name"] as? String)?.trimmingCharacters(in: .whitespaces)
+        let trimmedKey = key?.trimmingCharacters(in: .whitespaces)
+        let rawTitle = (dictionary["title"] as? String)?.trimmingCharacters(in: .whitespaces)
+
+        let flatName: String
+        if let rawFlatName, !rawFlatName.isEmpty {
+            flatName = rawFlatName
+        } else if let rawPath, !rawPath.isEmpty {
+            flatName = rawPath.joined(separator: " - ")
+        } else if let trimmedKey, !trimmedKey.isEmpty {
+            flatName = trimmedKey
+        } else if let rawTitle, !rawTitle.isEmpty {
+            flatName = rawTitle
+        } else {
+            return nil
+        }
+
+        let path = (rawPath?.isEmpty == false) ? rawPath! : flatName.components(separatedBy: " - ")
+        let title = (rawTitle?.isEmpty == false) ? rawTitle! : (path.last ?? flatName)
+        let teamName = (dictionary["team_name"] as? String)?
+            .trimmingCharacters(in: .whitespaces)
+            .nilIfEmpty
+        let readMode = (dictionary["read_mode"] as? String)?
+            .trimmingCharacters(in: .whitespaces)
+            .nilIfEmpty ?? "shared"
+        let id = (dictionary["id"] as? NSNumber)?.intValue ?? (dictionary["id"] as? String).flatMap(Int.init)
+        let isRoot = (dictionary["root"] as? NSNumber)?.boolValue ?? (path.count <= 1)
+
+        return WidgetTeamFolder(
+            flatName: flatName,
+            path: path,
+            title: title,
+            teamName: teamName,
+            readMode: readMode,
+            id: id,
+            isRoot: isRoot
+        )
+    }
+
+    private static func parseTeamFolders(from raw: Any?) -> [String: WidgetTeamFolder] {
+        var parsed: [String: WidgetTeamFolder] = [:]
+        if let dictionary = raw as? [String: Any] {
+            for (key, value) in dictionary {
+                if let entryDict = value as? [String: Any],
+                   let entry = parseTeamFolderEntry(key: key, dictionary: entryDict) {
+                    parsed[entry.flatName] = entry
+                } else {
+                    let trimmed = key.trimmingCharacters(in: .whitespaces)
+                    guard !trimmed.isEmpty else { continue }
+                    let path = trimmed.components(separatedBy: " - ")
+                    parsed[trimmed] = WidgetTeamFolder(
+                        flatName: trimmed,
+                        path: path,
+                        title: path.last ?? trimmed,
+                        teamName: nil,
+                        readMode: "shared",
+                        id: nil,
+                        isRoot: path.count <= 1
+                    )
+                }
+            }
+        } else if let array = raw as? [Any] {
+            for item in array {
+                guard let entryDict = item as? [String: Any],
+                      let entry = parseTeamFolderEntry(key: nil, dictionary: entryDict) else { continue }
+                parsed[entry.flatName] = entry
+            }
+        }
+
+        guard !parsed.isEmpty else { return [:] }
+        // WidgetSource.swift propagates the root folder's team_name down to nested team subfolders.
+        let resolvedTeamName = parsed.values.first(where: { $0.isRoot && $0.teamName != nil })?.teamName
+            ?? parsed.values.first(where: { $0.isRoot })?.title
+            ?? parsed.values.compactMap(\.teamName).first
+        return parsed.mapValues { entry in
+            guard entry.teamName == nil else { return entry }
+            return WidgetTeamFolder(
+                flatName: entry.flatName,
+                path: entry.path,
+                title: entry.title,
+                teamName: resolvedTeamName ?? entry.path.first,
+                readMode: entry.readMode,
+                id: entry.id,
+                isRoot: entry.isRoot
+            )
+        }
+    }
+
+    private static func serializedTeamFolders(from raw: Any?) -> [String: [String: Any]] {
+        let parsed = parseTeamFolders(from: raw)
+        var result: [String: [String: Any]] = [:]
+        for (flatName, folder) in parsed {
+            var entry: [String: Any] = [
+                "flat_name": folder.flatName,
+                "path": folder.path,
+                "title": folder.title,
+                "read_mode": folder.readMode,
+                "root": folder.isRoot,
+            ]
+            if let teamName = folder.teamName { entry["team_name"] = teamName }
+            if let id = folder.id { entry["id"] = id }
+            result[flatName] = entry
+        }
+        return result
+    }
+
+    var teamFolderNames: [String] {
+        folders.keys
+            .filter { teamFolders[$0] != nil }
+            .sorted { lhs, rhs in
+                let left = teamFolders[lhs]
+                let right = teamFolders[rhs]
+                let leftRoot = left?.isRoot ?? false
+                let rightRoot = right?.isRoot ?? false
+                if leftRoot != rightRoot { return leftRoot }
+                let leftPath = left?.path ?? lhs.components(separatedBy: " - ")
+                let rightPath = right?.path ?? rhs.components(separatedBy: " - ")
+                for (a, b) in zip(leftPath, rightPath) {
+                    let cmp = a.localizedStandardCompare(b)
+                    if cmp != .orderedSame { return cmp == .orderedAscending }
+                }
+                if leftPath.count != rightPath.count { return leftPath.count < rightPath.count }
+                return lhs.localizedStandardCompare(rhs) == .orderedAscending
+            }
+    }
+
+    var personalFolderNames: [String] {
+        let teamSet = Set(teamFolderNames)
+        return folders.keys
+            .filter { !teamSet.contains($0) }
+            .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+    }
+
+    func teamFolder(for source: String) -> WidgetTeamFolder? {
+        guard source.hasPrefix("folder:") else { return nil }
+        let name = String(source.dropFirst(7))
+        return teamFolders[name]
+    }
+
+    func isTeamFolder(source: String) -> Bool {
+        teamFolder(for: source) != nil
+    }
+
+    func teamFolderTitle(for source: String) -> String? {
+        teamFolder(for: source)?.title
+    }
+
+    func teamFolderBadge(for source: String) -> String? {
+        guard let folder = teamFolder(for: source) else { return nil }
+        let modeLabel: String?
+        switch folder.readMode {
+        case "receipts": modeLabel = "Read receipts"
+        case "personal": modeLabel = "Personal"
+        default: modeLabel = nil
+        }
+        let teamLabel: String
+        if folder.isRoot {
+            if let teamName = folder.teamName, !teamName.isEmpty, teamName != folder.title {
+                teamLabel = teamName
+            } else {
+                teamLabel = "Team"
+            }
+        } else {
+            teamLabel = (folder.teamName?.isEmpty == false) ? folder.teamName! : "Team"
+        }
+        if let modeLabel {
+            return "\(teamLabel) · \(modeLabel)"
+        }
+        return teamLabel
     }
 
     static func load(defaults: UserDefaults? = UserDefaults(suiteName: group)) -> Self {
@@ -125,7 +312,8 @@ struct WidgetSourceCatalog {
         }
         // WidgetSource.swift keeps icons separate because NewsBlurAppDelegate.m republishes an iconless catalog.
         let catalogDictionary: [String: Any] = ["username": username, "host": host, "feeds": catalogFeeds,
-                                                "flat_folders": dictionary["flat_folders"] ?? [:]]
+                                                "flat_folders": dictionary["flat_folders"] ?? [:],
+                                                "team_folders": serializedTeamFolders(from: dictionary["team_folders"])]
         if let data = try? JSONSerialization.data(withJSONObject: catalogDictionary) { defaults.set(data, forKey: key) }
         storeFavicons(icons, username: username, host: host, defaults: defaults)
     }
@@ -190,7 +378,7 @@ struct WidgetSourceCatalog {
         }
         guard source.hasPrefix("folder:") else { return [] }
         let folder = String(source.dropFirst(7))
-        guard folders[folder] != nil else { return [] }
+        guard folders[folder] != nil || teamFolders[folder] != nil else { return [] }
         // WidgetSource.swift includes descendants using the server's full folder-path separator.
         let ids = folders.filter { $0.key == folder || $0.key.hasPrefix(folder + " - ") }
             .flatMap { $0.value }
@@ -202,4 +390,8 @@ struct WidgetSourceCatalog {
         let data = (try? JSONEncoder().encode(identity)) ?? Data()
         return SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined() + ".json"
     }
+}
+
+private extension String {
+    var nilIfEmpty: String? { isEmpty ? nil : self }
 }

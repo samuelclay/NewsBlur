@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% load i18n utils_tags %}
+{% comment %}templates/team/sso_link_session.html: a sign in through a team's provider whose email names no account to
+prove (apps/team/sso_signin.py), for someone signed in to NewsBlur in this browser. Its button links this sign in to
+the account signed in, the session being the proof; nothing is linked until it is pressed. Everything shown is
+escaped.{% endcomment %}
+{% block bodyclass %}NB-static NB-static-oauth NB-static-login{% endblock %}
+{% block extra_head_js %}{% include_stylesheets "common" %}{% endblock %}
+{% block title %}{% trans "Use single sign-on with your account" %}{% endblock %}
+{% block content %}
+{% autoescape on %}
+<div class="NB-static-card-wrapper">
+    <div class="NB-static-card NB-sso-link-session" data-reason="">
+        <a href="{% url 'index' %}" class="NB-static-card-logo"><img src="{{ MEDIA_URL }}img/logo_512.png" alt="NewsBlur" /></a>
+        <h1 class="NB-static-card-title">{% trans "Use single sign-on with your account" %}</h1>
+        <p class="NB-static-card-tagline">{% blocktrans %}You're signed in to NewsBlur as {{ username }}. Link this sign in to your account, and signing in through {{ team }}'s provider signs you in to {{ username }}.{% endblocktrans %}</p>
+        <form method="post" action="{% url 'sso-link-session' %}">
+            {% csrf_token %}
+            <input type="hidden" name="link" value="{{ link }}" />
+            <button type="submit" class="NB-static-card-submit">{% blocktrans %}Link to your account {{ username }}{% endblocktrans %}</button>
+        </form>
+        <a class="NB-static-card-altlink" href="{{ continue_url }}">{% trans "Not now" %}</a>
+    </div>
+</div>
+{% endautoescape %}
+{% endblock %}

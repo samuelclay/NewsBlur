@@ -1,0 +1,6 @@
+{% load i18n %}{% autoescape off %}{% comment %}templates/mail/email_team_closed_sites.txt: a closed account's own sites and folders, attached as an OPML file (apps/team/sso_recovery.py send_closed_sites), with no link into the account.{% endcomment %}{% blocktrans %}Hi {{ username }},{% endblocktrans %}
+
+{% trans "The sites and folders of your NewsBlur account are in the attached file. Most feed readers can import it, NewsBlur included." %}
+
+Sam
+{% endautoescape %}

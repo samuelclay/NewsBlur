@@ -13,6 +13,7 @@ from mongoengine.queryset import OperationError
 from oauth2client.client import Error as OAuthError
 
 import vendor.opml as opml
+from apps.reader.folders import own_top_level_title, team_root_title
 from apps.reader.models import UserSubscription, UserSubscriptionFolders
 from apps.rss_feeds.models import DuplicateFeed, Feed
 from utils import json_functions as json
@@ -36,7 +37,11 @@ class OAuthToken(models.Model):
 
 class Importer:
     def clear_feeds(self):
-        UserSubscription.objects.filter(user=self.user).delete()
+        # models.py: apps/team/sites.py imports apps.profile, which imports this module.
+        from apps.team.sites import owned_team_site
+
+        # models.py: the sites of a team this person owns are the team's, so a replace leaves them subscribed.
+        UserSubscription.objects.filter(user=self.user).exclude(owned_team_site(self.user.pk)).delete()
 
     def clear_folders(self):
         UserSubscriptionFolders.objects.filter(user=self.user).delete()
@@ -125,6 +130,7 @@ class OPMLImporter(Importer):
     def __init__(self, opml_xml, user):
         self.user = user
         self.opml_xml = opml_xml
+        self.held_for_team = None
 
     @staticmethod
     def get_outline_attr(item, *attrs):
@@ -137,7 +143,12 @@ class OPMLImporter(Importer):
 
     def process(self):
         # self.clear_feeds()
+        from apps.team.models import team_scope
+        from apps.team.sites import TeamSites
 
+        # apps/feed_import/models.py: a teammate's imported sites stay muted while the outline is read, and are
+        # made active at the end only as far as their team's shared site limit allows (apps/team/sites.py).
+        self.held_for_team = [] if team_scope(self.user) else None
         outline = opml.from_string(self.opml_xml)
         try:
             # apps/feed_import/models.py collects only imported placements while resolving feeds without row locks.
@@ -146,16 +157,33 @@ class OPMLImporter(Importer):
             folders = None
         else:
             with transaction.atomic():
+                team_sites = self.held_for_team and TeamSites.lock_for(self.user)
+                if team_sites:
+                    UserSubscription.objects.filter(
+                        user=self.user, feed_id__in=team_sites.fitting(self.held_for_team)
+                    ).update(active=True)
                 # Match subscription_batch.py's lock order, then merge into the latest committed folder tree.
                 User.objects.select_for_update().get(pk=self.user.pk)
                 self.usf, _ = UserSubscriptionFolders.objects.get_or_create(user=self.user)
                 self.usf = UserSubscriptionFolders.objects.select_for_update().get(pk=self.usf.pk)
                 folders = json.decode(self.usf.folders or "[]")
+                self.keep_off_team_title(imported, folders)
                 self.merge_folders(folders, imported)
                 self.usf.folders = json.encode(folders)
                 self.usf.save(update_fields=["folders"])
 
         return folders
+
+    def keep_off_team_title(self, imported, folders):
+        """Rename, in place, an imported top level folder titled like the person's team's top level folder, which
+        none of their own may be (apps/reader/folders.py own_top_level_title). folders are their own folders.
+        """
+        root_title = team_root_title(self.user, folders)
+        for index, item in enumerate(imported):
+            if isinstance(item, dict):
+                imported[index] = {
+                    own_top_level_title(title, root_title): children for title, children in item.items()
+                }
 
     @classmethod
     def merge_folders(cls, destination, imported):
@@ -312,18 +340,23 @@ class OPMLImporter(Importer):
         except UserSubscription.DoesNotExist:
             us = None
 
+        activate = self.user.profile.is_premium
+        if activate and self.held_for_team is not None and not (us and us.active):
+            self.held_for_team.append(feed_db.pk)
+            activate = False
+
         if not us:
             us = UserSubscription(
                 feed=feed_db,
                 user=self.user,
                 needs_unread_recalc=True,
                 mark_read_date=datetime.datetime.utcnow() - datetime.timedelta(days=1),
-                active=self.user.profile.is_premium,
+                active=activate,
                 user_title=user_feed_title,
             )
             us.save()
 
-        if self.user.profile.is_premium and not us.active:
+        if activate and not us.active:
             us.active = True
             us.save()
         if not us.needs_unread_recalc:

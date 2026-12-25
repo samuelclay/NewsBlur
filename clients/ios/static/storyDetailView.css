@@ -1340,6 +1340,21 @@ a.NB-show-profile {
     text-overflow: clip;
 }
 
+/* storyDetailView.css lays a row carrying More, Less and Why it's here out in rows of four in an iPad's story pane,
+   which is too narrow for all of them on one line beside the story list. */
+.NB-ipad-narrow .NB-sideoptions-relevance .NB-share-inner-wrapper,
+.NB-ipad-wide .NB-sideoptions-relevance .NB-share-inner-wrapper {
+    flex-wrap: wrap;
+    row-gap: 8px;
+    padding-bottom: 20px;
+}
+.NB-ipad-narrow .NB-sideoptions-relevance .NB-button.NB-share-button,
+.NB-ipad-wide .NB-sideoptions-relevance .NB-button.NB-share-button {
+    flex: 1 1 22%;
+    height: auto;
+    padding-bottom: 0;
+}
+
 .NB-button a {
     display: inline-block;
     padding-top: 1px;
@@ -2558,6 +2573,391 @@ html[dir="rtl"] .NB-cluster-feed-border-inner {
 }
 #NB-story .NB-media-card-queued::before {
     content: "\2713\00a0";
+}
+
+/* storyDetailView.css: standalone fallback Read by line (flat, borderless quiet text). */
+.NB-team-read-by {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 10px;
+    margin: 8px 0 0;
+    padding: 5px 0;
+    border-top: 1px solid #E5E6E1;
+    border-radius: 0;
+    background-color: transparent;
+    color: #5C5E59;
+    font-size: 12px;
+    line-height: 16px;
+    font-variant-numeric: tabular-nums;
+}
+.NB-team-read-by-label {
+    font-weight: 600;
+    color: #3F6AA6;
+}
+.NB-team-read-by-person {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+.NB-team-face {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    color: #FFFFFF;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 18px;
+}
+.NB-team-face-xs {
+    width: 15px;
+    height: 15px;
+    font-size: 9px;
+    line-height: 15px;
+}
+.NB-team-read-by-name {
+    font-weight: 600;
+}
+.NB-team-read-by-time {
+    color: #818776;
+}
+.NB-team-read-by-former .NB-team-read-by-name {
+    font-style: italic;
+    font-weight: normal;
+}
+
+/* storyDetailView.css: S10 Quiet Stream — calm borderless action line, flat hairline-bounded Must Read row
+ * (zero curved border / rounded amber box), shared note, and inline/collapsed team comments (TeamStoryActions.swift). */
+.NB-team-area {
+    margin: 10px 0 4px;
+    padding: 0;
+    border-radius: 0;
+    background-color: transparent;
+    border: none;
+    font-size: 12px;
+    line-height: 17px;
+    color: #2B2B2B;
+}
+.NB-team-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 12px;
+    padding: 7px 0;
+    border-top: 1px solid #E5E6E1;
+}
+.NB-team-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 0;
+    border: none;
+    border-radius: 0;
+    background-color: transparent;
+    color: #5C5E59 !important;
+    font-size: 12px;
+    font-weight: 500;
+    text-decoration: none !important;
+    line-height: 16px;
+}
+.NB-team-btn-active {
+    color: #3F6AA6 !important;
+    font-weight: 600;
+}
+.NB-team-btn-active.NB-team-status-done {
+    color: #2E7D32 !important;
+}
+.NB-team-btn-active.NB-team-status-ignored {
+    color: #818776 !important;
+}
+.NB-team-btn-must {
+    color: #A83A1E !important;
+    font-weight: 600;
+}
+.NB-team-caret {
+    font-size: 10px;
+    opacity: 0.72;
+}
+.NB-team-flag-mark {
+    color: #A83A1E;
+}
+.NB-team-bar-reactions {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+}
+.NB-team-react {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 1px 5px;
+    border: none;
+    border-radius: 4px;
+    background-color: transparent;
+    color: #5C5E59 !important;
+    font-size: 12px;
+    font-weight: 500;
+    text-decoration: none !important;
+    line-height: 16px;
+    font-variant-numeric: tabular-nums;
+}
+.NB-team-react-mine {
+    background-color: rgba(92, 137, 201, 0.13);
+    color: #3F6AA6 !important;
+    font-weight: 600;
+}
+.NB-team-react-add {
+    color: #818776 !important;
+    padding: 1px 5px;
+}
+.NB-team-bar-readby {
+    margin-left: auto;
+    color: #818776 !important;
+    font-size: 11.5px;
+    font-weight: 500;
+    text-decoration: none !important;
+    line-height: 16px;
+    font-variant-numeric: tabular-nums;
+}
+html[dir="rtl"] .NB-team-bar-readby {
+    margin-left: 0;
+    margin-right: auto;
+}
+.NB-team-bar-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 0;
+    border-top: 1px solid #E5E6E1;
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+    box-shadow: none;
+    background-color: transparent;
+    font-size: 12px;
+    line-height: 17px;
+}
+.NB-team-bar-line-must {
+    padding: 7px 2px;
+    border-top: 1px solid rgba(180, 120, 40, 0.28);
+    border-bottom: 1px solid rgba(180, 120, 40, 0.28);
+    border-left: none;
+    border-radius: 0;
+    background-color: rgba(217, 154, 31, 0.07);
+}
+.NB-team-bar-line-must.NB-team-bar-line-acked {
+    background-color: transparent;
+    border-top-color: #E5E6E1;
+    border-bottom-color: #E5E6E1;
+}
+.NB-team-must-flag {
+    color: #A83A1E;
+}
+.NB-team-bar-line-must b,
+.NB-team-bar-line-overdue .NB-team-bar-line-text {
+    color: #A83A1E;
+    font-weight: 600;
+}
+.NB-team-bar-line-text {
+    flex: 1 1 auto;
+    min-width: 0;
+    color: #3A3B38;
+}
+.NB-team-inline-link {
+    color: #3F6AA6 !important;
+    text-decoration: none !important;
+    font-weight: 600;
+}
+.NB-team-got-it {
+    display: inline-block;
+    flex: none;
+    padding: 2px 10px;
+    border-radius: 4px;
+    border: 1px solid rgba(168, 58, 30, 0.55);
+    background-color: transparent;
+    color: #A83A1E !important;
+    font-size: 11.5px;
+    font-weight: 600;
+    text-decoration: none !important;
+    line-height: 16px;
+}
+.NB-team-action-outline {
+    display: inline-block;
+    flex: none;
+    padding: 2px 9px;
+    border-radius: 4px;
+    border: 1px solid rgba(63, 106, 166, 0.45);
+    background-color: transparent;
+    color: #3F6AA6 !important;
+    font-size: 11.5px;
+    font-weight: 600;
+    text-decoration: none !important;
+    line-height: 16px;
+}
+.NB-team-acked-tag {
+    flex: none;
+    color: #2E7D32;
+    font-weight: 600;
+    font-size: 11.5px;
+}
+.NB-team-note {
+    padding: 7px 0;
+    border-top: 1px solid #E5E6E1;
+    border-radius: 0;
+    background-color: transparent;
+}
+.NB-team-note-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    color: #6B6D68;
+    margin-bottom: 2px;
+}
+.NB-team-note-body {
+    white-space: pre-wrap;
+    font-size: 13px;
+    line-height: 18px;
+}
+.NB-team-highlights-line {
+    padding: 5px 0;
+    border-top: 1px solid #E5E6E1;
+    font-size: 11px;
+    color: #6B6D68;
+}
+.NB-team-thread {
+    border-top: 1px solid #E5E6E1;
+    border-bottom: 1px solid #E5E6E1;
+}
+.NB-team-bar-line-must + .NB-team-thread {
+    border-top: none;
+}
+.NB-team-thread-collapsed {
+    padding: 5px 0;
+}
+.NB-team-thread-add-trigger {
+    display: block;
+    padding: 2px 0;
+    color: #818776 !important;
+    font-size: 12px;
+    line-height: 16px;
+    text-decoration: none !important;
+}
+.NB-team-thread-quiet {
+    padding: 7px 0 5px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+.NB-team-earlier {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #3F6AA6 !important;
+    text-decoration: none !important;
+}
+.NB-team-comment {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    padding: 1px 0;
+}
+.NB-team-comment-removed {
+    font-style: italic;
+    color: #818776;
+    font-size: 12px;
+}
+.NB-team-comment-main {
+    flex: 1;
+    min-width: 0;
+}
+.NB-team-comment-line {
+    font-size: 12.5px;
+    line-height: 18px;
+    word-break: break-word;
+}
+.NB-team-comment-line .NB-team-comment-author {
+    font-weight: 700;
+    color: #222321;
+    margin-right: 4px;
+}
+.NB-team-comment-line .NB-team-comment-body {
+    display: inline;
+    font-size: 12.5px;
+    line-height: 18px;
+}
+.NB-team-comment-line .NB-team-comment-time {
+    margin-left: 5px;
+    font-size: 11px;
+}
+.NB-team-comment-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    margin-bottom: 2px;
+}
+.NB-team-comment-author {
+    font-weight: 700;
+    color: #222321;
+}
+.NB-team-comment-time {
+    color: #818776;
+    font-size: 11px;
+}
+.NB-team-comment-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: 5px;
+}
+.NB-team-comment-act {
+    color: #3F6AA6 !important;
+    text-decoration: none !important;
+    font-size: 11px;
+    font-weight: 600;
+}
+.NB-team-comment-quote {
+    margin: 3px 0 4px;
+    padding: 3px 7px;
+    border: none;
+    border-radius: 0;
+    background-color: rgba(255, 224, 102, 0.24);
+    font-size: 12px;
+    color: #4C4D4A;
+}
+.NB-team-comment-body {
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-size: 12.5px;
+    line-height: 18px;
+}
+.NB-team-mention {
+    color: #3F6AA6;
+    font-weight: 600;
+}
+.NB-team-mention-you {
+    background-color: rgba(92, 137, 201, 0.18);
+    border-radius: 3px;
+    padding: 0 3px;
+}
+.NB-team-comment-compose {
+    display: block;
+    padding: 4px 0 1px;
+    border: none;
+    border-radius: 0;
+    background-color: transparent;
+    color: #818776 !important;
+    font-size: 12px;
+    line-height: 16px;
+    text-decoration: none !important;
 }
 
 /* ======================= */

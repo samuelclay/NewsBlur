@@ -12,6 +12,7 @@ import com.newsblur.network.domain.StoriesResponse
 import com.newsblur.network.domain.StoryChangesResponse
 import com.newsblur.network.domain.StoryTextResponse
 import com.newsblur.network.domain.UnreadStoryHashesResponse
+import com.newsblur.team.TeamStateStore
 import com.newsblur.util.FeedSet
 import com.newsblur.util.ReadFilter
 import com.newsblur.util.StoryOrder
@@ -50,6 +51,7 @@ class StoryApiImpl(
         order: StoryOrder,
         filter: ReadFilter,
         infrequentCutoff: Int,
+        relevance: List<Pair<String, String>>,
     ): StoriesResponse? {
         val uri: Uri
         val values = ValueMultimap()
@@ -136,6 +138,12 @@ class StoryApiImpl(
         if (fs.searchQuery != null) {
             values.put(APIConstants.PARAMETER_QUERY, fs.searchQuery)
         }
+        if (pageNumber == 1 && !fs.isFilterSaved && !fs.isAllRead && !fs.isAllSaved && !fs.isForWidget) {
+            val folderPath = fs.folderName?.takeIf { fs.isFolder }?.let { FolderPath.parts(it) }
+            val feedId = fs.singleFeed?.takeIf { fs.isSingleNormal }
+            TeamStateStore.teamPlaceFor(feedId, folderPath)?.let { values.put("team_place", it) }
+        }
+        for ((name, value) in relevance) values.put(name, value)
 
         val response: APIResponse = networkClient.get(uri.toString(), values)
         return response.getResponse<StoriesResponse?>(gson, StoriesResponse::class.java)
@@ -281,6 +289,7 @@ class StoryApiImpl(
     override suspend fun getStoriesByHash(
         storyHashes: List<String>,
         cancellable: kotlin.Boolean,
+        relevance: List<Pair<String, String>>,
     ): StoriesResponse? {
         val values =
             ValueMultimap().apply {
@@ -288,9 +297,12 @@ class StoryApiImpl(
                     put(APIConstants.PARAMETER_H, hash)
                 }
                 put(APIConstants.PARAMETER_INCLUDE_HIDDEN, APIConstants.VALUE_TRUE)
+                for ((name, value) in relevance) put(name, value)
             }
         val urlString = APIConstants.buildUrl(APIConstants.PATH_RIVER_STORIES)
-        val response: APIResponse = get(urlString, values, cancellable)
+        // StoryApiImpl.kt: new stories of a list in relevance order are a POST with every parameter in its body, since
+        // the list's sites can be too many for an address; every other fetch by hash is asked as it always was.
+        val response: APIResponse = if (relevance.isEmpty()) get(urlString, values, cancellable) else networkClient.post(urlString, values)
         return response.getResponse(gson, StoriesResponse::class.java)?.apply {
             // StoryApiImpl.kt hash lookups return placeholder top-level unread flags from the server.
             readStatusAuthoritative = false

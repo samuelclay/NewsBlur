@@ -114,6 +114,94 @@ class Test_HighlightsSection {
     }
 
     @Test
+    fun test_database_upgrade_reconciles_main_v15_v16_and_team_v20_to_latest() {
+        fun withMemoryDb(block: (java.sql.Connection, SQLiteDatabase, BlurDatabase) -> Unit) {
+            val connection = DriverManager.getConnection("jdbc:sqlite::memory:")
+            try {
+                val database = mockk<SQLiteDatabase>()
+                val helper = mockk<BlurDatabase>()
+                every { helper.onCreate(any()) } answers { callOriginal() }
+                every { helper.onUpgrade(any(), any(), any()) } answers { callOriginal() }
+                every { database.execSQL(any()) } answers {
+                    connection.createStatement().use { it.execute(firstArg<String>()) }
+                    Unit
+                }
+                every { database.query(any(), any(), any(), any(), any(), any(), any()) } answers {
+                    val columns = secondArg<Array<String>?>()?.joinToString(", ") ?: "*"
+                    val selection = thirdArg<String?>()?.let { " WHERE $it" } ?: ""
+                    val statement = connection.prepareStatement("SELECT $columns FROM ${firstArg<String>()}$selection")
+                    arg<Array<String>?>(3)?.forEachIndexed { index, value -> statement.setString(index + 1, value) }
+                    val result = statement.executeQuery()
+                    mockk<Cursor>().also { cursor ->
+                        every { cursor.moveToNext() } answers { result.next() }
+                        every { cursor.getString(any()) } answers { result.getString(firstArg<Int>() + 1) }
+                        every { cursor.close() } answers { result.close(); statement.close() }
+                    }
+                }
+                helper.onCreate(database)
+                block(connection, database, helper)
+            } finally {
+                connection.close()
+            }
+        }
+
+        // Upgrade from origin/main v15 and v16 (has is_highlights + optional legacy hash index, lacks team & relevance schema).
+        for (previousVersion in listOf(15, 16)) {
+            withMemoryDb { connection, database, helper ->
+                database.execSQL("DROP INDEX reading_session_story_rank")
+                database.execSQL("ALTER TABLE reading_session DROP COLUMN session_relevance_rank")
+                database.execSQL("ALTER TABLE feeds DROP COLUMN notification_frequency")
+                database.execSQL("ALTER TABLE feeds DROP COLUMN team_notifications")
+                database.execSQL("ALTER TABLE feeds DROP COLUMN notification_own")
+                database.execSQL("ALTER TABLE stories DROP COLUMN team_reads")
+                database.execSQL("ALTER TABLE stories DROP COLUMN team_story")
+                database.execSQL("ALTER TABLE stories DROP COLUMN team_notes_by")
+                if (previousVersion == 16) {
+                    database.execSQL("CREATE INDEX reading_session_story_hash_idx ON reading_session (session_story_hash)")
+                }
+                database.execSQL("INSERT INTO stories (story_hash, title) VALUES ('1:main', 'Main cached')")
+
+                helper.onUpgrade(database, previousVersion, BlurDatabase.VERSION)
+
+                database.execSQL("INSERT INTO reading_session (session_story_hash, session_relevance_rank) VALUES ('1:main', 7)")
+                database.execSQL("UPDATE stories SET team_reads = '[]', team_story = '{}', team_notes_by = 'sam' WHERE story_hash = '1:main'")
+                database.execSQL("INSERT INTO feeds (_id, notification_frequency, team_notifications, notification_own) VALUES (1, 'immediately', '[]', '{}')")
+                connection.createStatement().use { st ->
+                    st.executeQuery("SELECT count(*) FROM sqlite_master WHERE type = 'index' AND name = 'reading_session_story_rank'").use { rs ->
+                        assertTrue(rs.next())
+                        assertEquals(1, rs.getInt(1))
+                    }
+                    st.executeQuery("SELECT count(*) FROM sqlite_master WHERE type = 'index' AND name = 'reading_session_story_hash_idx'").use { rs ->
+                        assertTrue(rs.next())
+                        assertEquals(0, rs.getInt(1))
+                    }
+                }
+            }
+        }
+
+        // Upgrade from team v20 (has all team & relevance schema, lacks starred_counts.is_highlights).
+        withMemoryDb { connection, database, helper ->
+            database.execSQL("ALTER TABLE starred_counts DROP COLUMN is_highlights")
+            database.execSQL("INSERT INTO starred_counts (count, tag, feed_id) VALUES (4, 'team', NULL)")
+
+            helper.onUpgrade(database, 20, BlurDatabase.VERSION)
+
+            database.execSQL("INSERT INTO starred_counts (count, tag, feed_id, is_highlights) VALUES (2, NULL, NULL, 1)")
+            connection.createStatement().use { st ->
+                st.executeQuery("SELECT count, is_highlights FROM starred_counts WHERE tag = 'team'").use { rs ->
+                    assertTrue(rs.next())
+                    assertEquals(4, rs.getInt(1))
+                    assertEquals(0, rs.getInt(2))
+                }
+                st.executeQuery("SELECT count FROM starred_counts WHERE is_highlights = 1").use { rs ->
+                    assertTrue(rs.next())
+                    assertEquals(2, rs.getInt(1))
+                }
+            }
+        }
+    }
+
+    @Test
     fun test_saved_search_localizes_highlights_title_via_resources() {
         val dbHelper = mockk<BlurDatabaseHelper>()
         every { dbHelper.getString(R.string.saved_stories_title) } returns "Artículos guardados"

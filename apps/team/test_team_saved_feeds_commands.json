@@ -1,0 +1,490 @@
+{
+ "archive": {
+  "saved feed": [
+   [
+    "~FYSELECT * FROM \"django_site\" WHERE \"django_site\".\"id\" = <n> LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ]
+   ],
+   [
+    "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"starred_stories_counts\", \"sort\": {\"tag\": 1}}]",
+    "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\"}, \"find\": \"starred_stories\", \"limit\": 25, \"sort\": {\"starred_date\": -1}}]"
+   ],
+   [
+    200,
+    [
+     "Ferry delays",
+     "Storm watch"
+    ]
+   ]
+  ],
+  "saved feed by tag": [
+   [
+    "~FYSELECT * FROM \"django_site\" WHERE \"django_site\".\"id\" = <n> LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ]
+   ],
+   [
+    "[\"find\", {\"filter\": {\"is_highlights\": {\"$ne\": true}, \"slug\": \"harbor\", \"user_id\": \"user:solo-archive\"}, \"find\": \"starred_stories_counts\", \"limit\": 1, \"singleBatch\": true, \"sort\": {\"tag\": 1}}]",
+    "[\"find\", {\"filter\": {\"user_id\": \"user:solo-archive\", \"user_tags\": \"re:harbor\"}, \"find\": \"starred_stories\", \"limit\": 25, \"sort\": {\"starred_date\": -1}}]"
+   ],
+   [
+    200,
+    [
+     "Ferry delays"
+    ]
+   ]
+  ],
+  "saved highlights feed": [
+   [
+    "~FYSELECT * FROM \"django_site\" WHERE \"django_site\".\"id\" = <n> LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ]
+   ],
+   [
+    "[\"find\", {\"filter\": {\"is_highlights\": {\"$ne\": true}, \"slug\": \"highlights\", \"user_id\": \"user:solo-archive\"}, \"find\": \"starred_stories_counts\", \"limit\": 1, \"singleBatch\": true, \"sort\": {\"tag\": 1}}]",
+    "[\"find\", {\"filter\": {\"is_highlights\": true, \"user_id\": \"user:solo-archive\"}, \"find\": \"starred_stories_counts\", \"limit\": 1, \"singleBatch\": true, \"sort\": {\"tag\": 1}}]",
+    "[\"find\", {\"filter\": {\"$where\": \"this.highlights.length > 0\", \"highlights\": {\"$exists\": true}, \"user_id\": \"user:solo-archive\"}, \"find\": \"starred_stories\", \"limit\": 25, \"sort\": {\"starred_date\": -1}}]"
+   ],
+   [
+    200,
+    [
+     "Ferry delays"
+    ]
+   ]
+  ],
+  "a tag the account does not have": [
+   [
+    "~FYSELECT * FROM \"django_site\" WHERE \"django_site\".\"id\" = <n> LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ],
+    [
+     "db3",
+     "INCRBY",
+     "scan:404:127.0.0.1:<time>",
+     "1"
+    ],
+    [
+     "db3",
+     "EXPIRE",
+     "scan:404:127.0.0.1:<time>",
+     "3600"
+    ],
+    [
+     "db3",
+     "ZINCRBY",
+     "scan:top:<time>",
+     "1",
+     "127.0.0.1"
+    ],
+    [
+     "db3",
+     "EXPIRE",
+     "scan:top:<time>",
+     "3600"
+    ],
+    [
+     "db3",
+     "HSET",
+     "scan:meta:127.0.0.1",
+     "last_path",
+     "/reader/starred_rss/930004/29bccbdfdbdc/boats"
+    ],
+    [
+     "db3",
+     "HSET",
+     "scan:meta:127.0.0.1",
+     "last_seen",
+     "<time>"
+    ],
+    [
+     "db3",
+     "HSETNX",
+     "scan:meta:127.0.0.1",
+     "first_seen",
+     "<time>"
+    ],
+    [
+     "db3",
+     "HSETNX",
+     "scan:meta:127.0.0.1",
+     "first_path",
+     "/reader/starred_rss/930004/29bccbdfdbdc/boats"
+    ],
+    [
+     "db3",
+     "EXPIRE",
+     "scan:meta:127.0.0.1",
+     "7200"
+    ]
+   ],
+   [
+    "[\"find\", {\"filter\": {\"is_highlights\": {\"$ne\": true}, \"slug\": \"boats\", \"user_id\": \"user:solo-archive\"}, \"find\": \"starred_stories_counts\", \"limit\": 1, \"singleBatch\": true, \"sort\": {\"tag\": 1}}]"
+   ],
+   [
+    404,
+    []
+   ]
+  ],
+  "a wrong token": [
+   [
+    "~FYSELECT * FROM \"django_site\" WHERE \"django_site\".\"id\" = <n> LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-archive LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"auth_user\".\"id\" = user:solo-archive LIMIT <n>"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ],
+    [
+     "db3",
+     "INCRBY",
+     "scan:404:127.0.0.1:<time>",
+     "1"
+    ],
+    [
+     "db3",
+     "EXPIRE",
+     "scan:404:127.0.0.1:<time>",
+     "3600"
+    ],
+    [
+     "db3",
+     "ZINCRBY",
+     "scan:top:<time>",
+     "1",
+     "127.0.0.1"
+    ],
+    [
+     "db3",
+     "EXPIRE",
+     "scan:top:<time>",
+     "3600"
+    ],
+    [
+     "db3",
+     "HSET",
+     "scan:meta:127.0.0.1",
+     "last_path",
+     "/reader/starred_rss/930004/000000000000"
+    ],
+    [
+     "db3",
+     "HSET",
+     "scan:meta:127.0.0.1",
+     "last_seen",
+     "<time>"
+    ],
+    [
+     "db3",
+     "HSETNX",
+     "scan:meta:127.0.0.1",
+     "first_seen",
+     "<time>"
+    ],
+    [
+     "db3",
+     "HSETNX",
+     "scan:meta:127.0.0.1",
+     "first_path",
+     "/reader/starred_rss/930004/000000000000"
+    ],
+    [
+     "db3",
+     "EXPIRE",
+     "scan:meta:127.0.0.1",
+     "7200"
+    ]
+   ],
+   [],
+   [
+    404,
+    []
+   ]
+  ]
+ },
+ "pro": {
+  "saved feed": [
+   [
+    "~FYSELECT * FROM \"django_site\" WHERE \"django_site\".\"id\" = <n> LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") INNER JOIN \"auth_user\" ON (\"team_team\".\"owner_id\" = \"auth_user\".\"id\") LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_team\".\"owner_id\" IS NOT NULL AND \"team_team\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:solo-pro) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ]
+   ],
+   [
+    "[\"find\", {\"filter\": {\"user_id\": \"user:solo-pro\"}, \"find\": \"starred_stories_counts\", \"sort\": {\"tag\": 1}}]",
+    "[\"find\", {\"filter\": {\"user_id\": \"user:solo-pro\"}, \"find\": \"starred_stories\", \"limit\": 25, \"sort\": {\"starred_date\": -1}}]"
+   ],
+   [
+    200,
+    [
+     "Ferry delays",
+     "Storm watch"
+    ]
+   ]
+  ],
+  "saved feed by tag": [
+   [
+    "~FYSELECT * FROM \"django_site\" WHERE \"django_site\".\"id\" = <n> LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") INNER JOIN \"auth_user\" ON (\"team_team\".\"owner_id\" = \"auth_user\".\"id\") LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_team\".\"owner_id\" IS NOT NULL AND \"team_team\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:solo-pro) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ]
+   ],
+   [
+    "[\"find\", {\"filter\": {\"is_highlights\": {\"$ne\": true}, \"slug\": \"harbor\", \"user_id\": \"user:solo-pro\"}, \"find\": \"starred_stories_counts\", \"limit\": 1, \"singleBatch\": true, \"sort\": {\"tag\": 1}}]",
+    "[\"find\", {\"filter\": {\"user_id\": \"user:solo-pro\", \"user_tags\": \"re:harbor\"}, \"find\": \"starred_stories\", \"limit\": 25, \"sort\": {\"starred_date\": -1}}]"
+   ],
+   [
+    200,
+    [
+     "Ferry delays"
+    ]
+   ]
+  ],
+  "saved highlights feed": [
+   [
+    "~FYSELECT * FROM \"django_site\" WHERE \"django_site\".\"id\" = <n> LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") INNER JOIN \"auth_user\" ON (\"team_team\".\"owner_id\" = \"auth_user\".\"id\") LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_team\".\"owner_id\" IS NOT NULL AND \"team_team\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:solo-pro) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ]
+   ],
+   [
+    "[\"find\", {\"filter\": {\"is_highlights\": {\"$ne\": true}, \"slug\": \"highlights\", \"user_id\": \"user:solo-pro\"}, \"find\": \"starred_stories_counts\", \"limit\": 1, \"singleBatch\": true, \"sort\": {\"tag\": 1}}]",
+    "[\"find\", {\"filter\": {\"is_highlights\": true, \"user_id\": \"user:solo-pro\"}, \"find\": \"starred_stories_counts\", \"limit\": 1, \"singleBatch\": true, \"sort\": {\"tag\": 1}}]",
+    "[\"find\", {\"filter\": {\"$where\": \"this.highlights.length > 0\", \"highlights\": {\"$exists\": true}, \"user_id\": \"user:solo-pro\"}, \"find\": \"starred_stories\", \"limit\": 25, \"sort\": {\"starred_date\": -1}}]"
+   ],
+   [
+    200,
+    [
+     "Ferry delays"
+    ]
+   ]
+  ],
+  "a tag the account does not have": [
+   [
+    "~FYSELECT * FROM \"django_site\" WHERE \"django_site\".\"id\" = <n> LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"team_teammember\" INNER JOIN \"team_team\" ON (\"team_teammember\".\"team_id\" = \"team_team\".\"id\") INNER JOIN \"auth_user\" ON (\"team_team\".\"owner_id\" = \"auth_user\".\"id\") LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE (\"team_teammember\".\"status\" = 'active' AND \"team_team\".\"owner_id\" IS NOT NULL AND \"team_team\".\"status\" = 'active' AND \"team_teammember\".\"user_id\" = user:solo-pro) ORDER BY \"team_teammember\".\"id\" ASC LIMIT <n>"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ],
+    [
+     "db3",
+     "INCRBY",
+     "scan:404:127.0.0.1:<time>",
+     "1"
+    ],
+    [
+     "db3",
+     "EXPIRE",
+     "scan:404:127.0.0.1:<time>",
+     "3600"
+    ],
+    [
+     "db3",
+     "ZINCRBY",
+     "scan:top:<time>",
+     "1",
+     "127.0.0.1"
+    ],
+    [
+     "db3",
+     "EXPIRE",
+     "scan:top:<time>",
+     "3600"
+    ],
+    [
+     "db3",
+     "HSET",
+     "scan:meta:127.0.0.1",
+     "last_path",
+     "/reader/starred_rss/930005/47813b1e417f/boats"
+    ],
+    [
+     "db3",
+     "HSET",
+     "scan:meta:127.0.0.1",
+     "last_seen",
+     "<time>"
+    ],
+    [
+     "db3",
+     "HSETNX",
+     "scan:meta:127.0.0.1",
+     "first_seen",
+     "<time>"
+    ],
+    [
+     "db3",
+     "HSETNX",
+     "scan:meta:127.0.0.1",
+     "first_path",
+     "/reader/starred_rss/930005/47813b1e417f/boats"
+    ],
+    [
+     "db3",
+     "EXPIRE",
+     "scan:meta:127.0.0.1",
+     "7200"
+    ]
+   ],
+   [
+    "[\"find\", {\"filter\": {\"is_highlights\": {\"$ne\": true}, \"slug\": \"boats\", \"user_id\": \"user:solo-pro\"}, \"find\": \"starred_stories_counts\", \"limit\": 1, \"singleBatch\": true, \"sort\": {\"tag\": 1}}]"
+   ],
+   [
+    404,
+    []
+   ]
+  ],
+  "a wrong token": [
+   [
+    "~FYSELECT * FROM \"django_site\" WHERE \"django_site\".\"id\" = <n> LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"profile_profile\" WHERE \"profile_profile\".\"user_id\" = user:solo-pro LIMIT <n>",
+    "~FYSELECT * FROM \"auth_user\" LEFT OUTER JOIN \"profile_profile\" ON (\"auth_user\".\"id\" = \"profile_profile\".\"user_id\") WHERE \"auth_user\".\"id\" = user:solo-pro LIMIT <n>"
+   ],
+   [
+    [
+     "db5",
+     "GET",
+     "<session>"
+    ],
+    [
+     "db3",
+     "INCRBY",
+     "scan:404:127.0.0.1:<time>",
+     "1"
+    ],
+    [
+     "db3",
+     "EXPIRE",
+     "scan:404:127.0.0.1:<time>",
+     "3600"
+    ],
+    [
+     "db3",
+     "ZINCRBY",
+     "scan:top:<time>",
+     "1",
+     "127.0.0.1"
+    ],
+    [
+     "db3",
+     "EXPIRE",
+     "scan:top:<time>",
+     "3600"
+    ],
+    [
+     "db3",
+     "HSET",
+     "scan:meta:127.0.0.1",
+     "last_path",
+     "/reader/starred_rss/930005/000000000000"
+    ],
+    [
+     "db3",
+     "HSET",
+     "scan:meta:127.0.0.1",
+     "last_seen",
+     "<time>"
+    ],
+    [
+     "db3",
+     "HSETNX",
+     "scan:meta:127.0.0.1",
+     "first_seen",
+     "<time>"
+    ],
+    [
+     "db3",
+     "HSETNX",
+     "scan:meta:127.0.0.1",
+     "first_path",
+     "/reader/starred_rss/930005/000000000000"
+    ],
+    [
+     "db3",
+     "EXPIRE",
+     "scan:meta:127.0.0.1",
+     "7200"
+    ]
+   ],
+   [],
+   [
+    404,
+    []
+   ]
+  ]
+ }
+}

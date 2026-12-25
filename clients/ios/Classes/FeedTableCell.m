@@ -15,6 +15,10 @@
 
 static UIFont *textFont = nil;
 
+@interface FeedTableCell ()
+@property (nonatomic, strong) UIView *teamStripe;
+@end
+
 @implementation FeedTableCell
 
 @synthesize appDelegate;
@@ -67,9 +71,28 @@ static UIFont *textFont = nil;
     return self;
 }
 
+// FeedTableCell.m: the team band's leading stripe runs the row's full height in the indentation, which cellContent
+// never covers, so it is a view of its own beside cellContent.
+- (void)layoutTeamStripe {
+    if (!self.inTeamBand) {
+        self.teamStripe.hidden = YES;
+        return;
+    }
+    if (!self.teamStripe) {
+        self.teamStripe = [[UIView alloc] init];
+        self.teamStripe.userInteractionEnabled = NO;
+        [self.contentView addSubview:self.teamStripe];
+    }
+    self.teamStripe.hidden = NO;
+    self.teamStripe.backgroundColor = TeamFeedListLook.accent;
+    CGRect bounds = self.contentView.bounds;
+    self.teamStripe.frame = [self nb_directionalRect:CGRectMake(0, 0, 3, CGRectGetHeight(bounds)) within:bounds];
+}
+
 #if TARGET_OS_MACCATALYST
 - (void)layoutSubviews {
     [super layoutSubviews];
+    [self layoutTeamStripe];
     // FeedTableCell.m establishes outer margins and indentation before first paint, within UIKit's actual content area.
     CGRect contentBounds = self.contentView.bounds;
     // FeedTableCell.m measures the stable row, so swiping contentView cannot change its outer margins.
@@ -101,6 +124,7 @@ static UIFont *textFont = nil;
     // FeedTableCell.m indents nested feeds from the right edge in a right-to-left feed list.
     cellContent.frame = [self nb_directionalRect:rect within:cellRect];
     [cellContent setNeedsDisplay];
+    [self layoutTeamStripe];
 }
 #endif
 
@@ -238,6 +262,13 @@ static UIFont *textFont = nil;
                       FeedListLayout.siteBackgroundColor;
     UIColor *countBackground = backgroundColor;
 #endif
+    if (cell.inTeamBand) {
+        // FeedTableCell.m lays the team's band over the whole row, its indentation included (TeamFeedList.swift).
+        backgroundColor = [TeamFeedListLook bandOver:backgroundColor];
+#if !TARGET_OS_MACCATALYST
+        countBackground = backgroundColor;
+#endif
+    }
     self.backgroundColor = backgroundColor;
     cell.backgroundColor = backgroundColor;
     
@@ -472,6 +503,14 @@ static UIFont *textFont = nil;
                                            weight:(weight ? weight.doubleValue : UIFontWeightRegular)];
     }
     NSInteger titleOffsetY = ((r.size.height - font.pointSize) / 2) - 1;
+    // FeedTableCell.m: a site a teammate muted for the team says who on a second line, so the two lines are
+    // centered together (FeedsObjCViewController.m gives that row the height for both).
+    UIFont *teamNoteFont = nil;
+    if (cell.teamMutedText.length) {
+        teamNoteFont = [UIFont fontWithName:@"WhitneySSm-Book" size:MAX(9.0, font.pointSize * 0.85)];
+        CGFloat linesHeight = font.pointSize * 1.3 + teamNoteFont.pointSize * 1.3;
+        titleOffsetY = (r.size.height - linesHeight) / 2;
+    }
     NSMutableParagraphStyle *paragraphStyle = [[NSMutableParagraphStyle defaultParagraphStyle] mutableCopy];
     paragraphStyle.lineBreakMode = [ReaderAppearance is:@"fl_lines" equalTo:@"two"] ? NSLineBreakByWordWrapping : NSLineBreakByTruncatingTail;
     // FeedTableCell.m keeps a feed title beside its favicon; the title's own script still orders its characters.
@@ -542,7 +581,12 @@ static UIFont *textFont = nil;
             }
         } else {
             UIImage *feedIcon = cell.feedFaviconPrepared ? cell.feedFavicon : [Utilities roundCorneredImage:cell.feedFavicon radius:4 convertToSize:faviconSize];
-            [feedIcon drawInRect:[self nb_directionalRect:iconRect within:r]];
+            CGRect drawnIconRect = [self nb_directionalRect:iconRect within:r];
+            [feedIcon drawInRect:drawnIconRect];
+            if (cell.isTeamPrivateCopy) {
+                // FeedTableCell.m marks a private copy of a team site with the team badge on its favicon (TeamFeedList.swift).
+                [TeamFeedListLook drawPrivateCopyBadgeOnFavicon:drawnIconRect ring:countBackground];
+            }
         }
     }
     CGFloat titleWidth = r.size.width - ([cell.unreadCount offsetWidth] + 36) - 10 - titleTrim;
@@ -553,7 +597,7 @@ static UIFont *textFont = nil;
                                       NSParagraphStyleAttributeName: paragraphStyle};
     // Large: the unread count written out under the name. A saved tag counts stories, not unread ones, and has none.
     NSString *unreadLine = (isLarge && !cell.isSaved && [FeedListLayout showsUnreadLine])
-        ? [FeedListLayout unreadLineForCount:filteredCount muted:cell.isInactive] : nil;
+        ? (teamNoteFont ? cell.teamMutedText : [FeedListLayout unreadLineForCount:filteredCount muted:cell.isInactive]) : nil;
     if (unreadLine.length) {
         NSMutableParagraphStyle *lineStyle = [paragraphStyle mutableCopy];
         lineStyle.lineBreakMode = NSLineBreakByTruncatingTail;
@@ -595,12 +639,28 @@ static UIFont *textFont = nil;
         CGRect measured = [cell.feedTitle boundingRectWithSize:CGSizeMake(titleWidth, maxHeight) options:options
                                                     attributes:titleAttributes context:nil];
         CGFloat titleHeight = MIN(maxHeight, ceil(measured.size.height));
-        CGRect titleRect = CGRectMake(titleX, floor(CGRectGetMidY(r) - titleHeight / 2), titleWidth, titleHeight);
+        CGFloat noteHeight = teamNoteFont ? ceil(teamNoteFont.pointSize * 1.4) : 0;
+        CGFloat top = floor(CGRectGetMidY(r) - (titleHeight + noteHeight) / 2);
+        CGRect titleRect = CGRectMake(titleX, top, titleWidth, titleHeight);
         [cell.feedTitle drawWithRect:[self nb_directionalRect:titleRect within:r] options:options
                           attributes:titleAttributes context:nil];
+        if (teamNoteFont) {
+            NSMutableParagraphStyle *noteStyle = [paragraphStyle mutableCopy];
+            noteStyle.lineBreakMode = NSLineBreakByTruncatingTail;
+            [cell.teamMutedText drawInRect:[self nb_directionalRect:CGRectMake(titleX, top + titleHeight, titleWidth, noteHeight) within:r]
+                            withAttributes:@{NSFontAttributeName: teamNoteFont,
+                                             NSForegroundColorAttributeName: UIColorFromLightSepiaMediumDarkRGB(0x8F918B, 0x8B7B6B, 0xA0A0A0, 0x8F918B),
+                                             NSParagraphStyleAttributeName: noteStyle}];
+        }
     } else {
         [cell.feedTitle drawInRect:[self nb_directionalRect:CGRectMake(titleX, titleOffsetY, titleWidth, font.pointSize*1.4) within:r]
                     withAttributes:titleAttributes];
+        if (teamNoteFont) {
+            [cell.teamMutedText drawInRect:[self nb_directionalRect:CGRectMake(titleX, titleOffsetY + font.pointSize * 1.3, titleWidth, teamNoteFont.pointSize * 1.4) within:r]
+                            withAttributes:@{NSFontAttributeName: teamNoteFont,
+                                             NSForegroundColorAttributeName: UIColorFromLightSepiaMediumDarkRGB(0x8F918B, 0x8B7B6B, 0xA0A0A0, 0x8F918B),
+                                             NSParagraphStyleAttributeName: paragraphStyle}];
+        }
         // Index: dotted leader line bridging between feed title and unread count (FeedListLayout.swift).
         if ([FeedListLayout isIndex] && isPlainSite && cell.feedTitle.length > 0) {
             CGFloat drawnW = MIN(titleWidth, ceil([cell.feedTitle sizeWithAttributes:@{NSFontAttributeName: font}].width));

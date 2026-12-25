@@ -236,15 +236,23 @@ struct AICredits: Equatable {
         var xPostCredits: Double?
         var xMediaPostCredits: Double?
         var xQuotedPostCredits: Double?
+        /// Sort by relevance's AI matching spends a flat credit for this many stories (relevance_stories_per_credit).
+        var relevanceStoriesPerCredit: Double?
+        /// The share of the plan's credits, as a whole percent, at which Sort by relevance pauses for the month
+        /// (relevance_included_percent).
+        var relevanceIncludedPercent: Double?
 
         init(creditUSD: Double, textStoriesPerCredit: Double? = nil, imageStoriesPerCredit: Double? = nil,
-             xPostCredits: Double? = nil, xMediaPostCredits: Double? = nil, xQuotedPostCredits: Double? = nil) {
+             xPostCredits: Double? = nil, xMediaPostCredits: Double? = nil, xQuotedPostCredits: Double? = nil,
+             relevanceStoriesPerCredit: Double? = nil, relevanceIncludedPercent: Double? = nil) {
             self.creditUSD = creditUSD
             self.textStoriesPerCredit = textStoriesPerCredit
             self.imageStoriesPerCredit = imageStoriesPerCredit
             self.xPostCredits = xPostCredits
             self.xMediaPostCredits = xMediaPostCredits
             self.xQuotedPostCredits = xQuotedPostCredits
+            self.relevanceStoriesPerCredit = relevanceStoriesPerCredit
+            self.relevanceIncludedPercent = relevanceIncludedPercent
         }
 
         /// usage_credits.prices, or the prices /reader/add_url sends alone as usage_credits_prices.
@@ -256,7 +264,11 @@ struct AICredits: Equatable {
                       imageStoriesPerCredit: AICredits.positive(json["image_classifier_stories_per_credit"]),
                       xPostCredits: AICredits.positive(json["x_post_credits"]),
                       xMediaPostCredits: AICredits.positive(json["x_media_post_credits"]),
-                      xQuotedPostCredits: AICredits.positive(json["x_quoted_post_credits"]))
+                      xQuotedPostCredits: AICredits.positive(json["x_quoted_post_credits"]),
+                      relevanceStoriesPerCredit: AICredits.positive(json["relevance_stories_per_credit"]),
+                      relevanceIncludedPercent: AIClassifierValue.double(json["relevance_included_percent"]).flatMap {
+                          $0.isFinite ? $0 : nil
+                      })
         }
     }
 
@@ -308,6 +320,28 @@ struct AICredits: Equatable {
         }
     }
 
+    /// One teammate's share of what the team spent this month on X feeds only teammates follow, as the team's owner is
+    /// sent it in usage_credits.x_feeds.teammates (apps/team/x_feeds.py x_teammates), never with a feed. A deleted
+    /// account's username is null.
+    struct XTeammateShare: Equatable {
+        var username: String?
+        var posts: Int
+        var credits: Double
+
+        init(username: String?, posts: Int, credits: Double) {
+            self.username = username
+            self.posts = posts
+            self.credits = credits
+        }
+
+        init?(json: Any) {
+            guard let json = json as? [AnyHashable: Any] else { return nil }
+            username = (json["username"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+            posts = AIClassifierValue.int(json["posts"])
+            credits = AICredits.amount(json["credits"], scale: 1) ?? 0
+        }
+    }
+
     /// X feeds this month: whether the server has them, whether the reader can follow them, and what they spent.
     struct XFeedsUsage: Equatable {
         var enabled: Bool = false
@@ -318,6 +352,9 @@ struct AICredits: Equatable {
         var mediaPosts: Int = 0
         var quotedPosts: Int = 0
         var feeds: [XFeedUsage] = []
+        /// The team's owner's teammates' shares, most first in the server's order, or empty: the key is sent only to
+        /// the owner of an active team once a share exists, and only usage_credits' is read (AICredits.init(usageCredits:)).
+        var teammates: [XTeammateShare] = []
 
         init() {}
 
@@ -341,8 +378,16 @@ struct AICredits: Equatable {
     var creditUSD: Double
     var included: Double
     var used: Double
+    /// Natural language classifiers and Sort by relevance's AI matching together (ai_used).
     var aiUsed: Double
     var xUsed: Double
+    /// What natural language classifiers alone took from the month (classifier_used), or nil from a server that sends
+    /// only aiUsed. classifierUsed, relevanceUsed and xUsed add up to used.
+    var classifierUsed: Double?
+    /// What Sort by relevance's AI matching took from the month (relevance_used), 0 included, or nil for an account
+    /// without Sort by relevance whose matching took nothing this month, and from a server that doesn't send it. On a
+    /// team it is the team's.
+    var relevanceUsed: Double?
     /// Credits past the plan's that usage billing charges this month, capped at the monthly limit.
     var billedCredits: Double
     /// The month these credits count, as the server's "YYYY-MM".
@@ -365,6 +410,9 @@ struct AICredits: Equatable {
     var upgradeCredits: Double?
     var prices: Prices?
     var planCredits: PlanCredits?
+    /// On a team the credits are the owner's, and only the owner manages usage billing (apps/profile/models.py
+    /// Profile.credits_profile), so a teammate reads who does in place of every billing control.
+    var isManagedByTeamOwner: Bool
     var xFeeds: XFeedsUsage
 
     /// The keys a response or the profile carries the month in: usage_credits, and ai_credits for older app builds.
@@ -397,6 +445,14 @@ struct AICredits: Equatable {
         self.init(json: json, scale: 1, creditUSD: creditUSD)
         self.prices = prices
         planCredits = PlanCredits(json: json["plan_credits"])
+        // AIClassifiers.swift: only usage_credits says what classifiers and AI matching each took; ai_credits never
+        // does, so an older server's month leaves both nil.
+        classifierUsed = Self.amount(json["classifier_used"], scale: 1)
+        relevanceUsed = Self.amount(json["relevance_used"], scale: 1)
+        // AIClassifiers.swift: the teammates' shares are read from usage_credits alone, so an older server's
+        // ai_credits changes nothing (apps/profile/models.py credits_payloads sends both payloads the list).
+        let xFeedsJSON = json["x_feeds"] as? [AnyHashable: Any]
+        xFeeds.teammates = (xFeedsJSON?["teammates"] as? [Any] ?? []).compactMap(XTeammateShare.init(json:))
     }
 
     /// ai_credits from a server that predates usage_credits, counted in its own credit_usd (a thousandth of a cent).
@@ -425,6 +481,8 @@ struct AICredits: Equatable {
         used = Self.amount(json["used"], scale: scale) ?? 0
         xUsed = Self.amount(json["x_used"], scale: scale) ?? 0
         aiUsed = Self.amount(json["ai_used"], scale: scale) ?? max(0, used - xUsed)
+        classifierUsed = nil
+        relevanceUsed = nil
         billedCredits = Self.amount(json["overage_credits"], scale: scale) ?? 0
         month = json["month"] as? String
         resetsOn = AICreditsFormat.parseDay(json["resets_on"])
@@ -443,6 +501,7 @@ struct AICredits: Equatable {
             Forecast(credits: Self.amount($0["credits"], scale: scale) ?? 0, runsOutOn: AICreditsFormat.parseDay($0["runs_out_on"]))
         }
         upgradeCredits = Self.amount(json["upgrade_credits"], scale: scale).flatMap { $0 > 0 ? $0 : nil }
+        isManagedByTeamOwner = AIClassifierValue.bool(json["is_managed_by_team_owner"])
         xFeeds = XFeedsUsage(json: json["x_feeds"] as? [AnyHashable: Any], scale: scale, fallbackUsed: xUsed)
         prices = nil
         planCredits = nil
@@ -487,6 +546,19 @@ struct AICredits: Equatable {
         return (AIClassifierValue.bool(profile?["is_pro"]), AIClassifierValue.bool(profile?["is_archive"]))
     }
 
+    /// Whether the signed in account owns an active team. The credits payload names a teammate
+    /// (is_managed_by_team_owner) but never the owner, so the profile's team role says it (TeamPlanViewer.isOwner), as
+    /// the web reads NEWSBLUR.Globals.team_role. NewsBlurTests replace it.
+    @MainActor static var isSignedInTeamOwner: () -> Bool = { TeamPlanViewer.current.isOwner }
+
+    /// Whether these are a team's credits, for a teammate (isManagedByTeamOwner) or the team's owner, the one rule that
+    /// picks the team's words on the credits screen and in the trainer, as reader_ai_credits.js is_team_x_billing does:
+    /// "your team's plan", the X note's "Your team pays once", and Sort by relevance's help line. An account on no team
+    /// is neither.
+    func isTeamCredits(isTeamOwner: Bool) -> Bool {
+        isManagedByTeamOwner || isTeamOwner
+    }
+
     var status: Status {
         if isUnlimited { return .unlimited }
         switch pauseReason {
@@ -527,8 +599,9 @@ struct AICredits: Equatable {
 
     /// The plan whose credits the month includes, by name, for "100 came with Premium Archive". The payload's
     /// plan_credits decide it, so it always agrees with included, as media/js/newsblur/reader/reader_ai_credits.js
-    /// plan_name does.
+    /// plan_name does. On a team the credits are the team's, sized for its people, for its owner and a teammate alike.
     @MainActor var planName: String {
+        if isTeamCredits(isTeamOwner: Self.isSignedInTeamOwner()) { return NBLocalization.text("your team's plan") }
         if let planCredits {
             if included == planCredits.pro { return NBLocalization.text("Premium Pro") }
             if included == planCredits.archive { return NBLocalization.text("Premium Archive") }
@@ -564,6 +637,12 @@ struct AICredits: Equatable {
         resetsOn.map(AICreditsFormat.day) ?? ""
     }
 
+    /// What a teammate reads where the owner's billing controls would be (media/js/newsblur/reader/reader_ai_credits.js
+    /// team_owner_text).
+    static var teamOwnerText: String {
+        NBLocalization.text("Your team's owner manages usage billing for the team's credits.")
+    }
+
     /// Who pays for the month's credits, for a reader with usage billing. Without it the plan's credits are all there
     /// is, and the figure already says how many are used.
     @MainActor var figureExplainText: String? {
@@ -576,6 +655,15 @@ struct AICredits: Equatable {
             return NBLocalization.plural("All within the %2$@ that come with %3$@. Nothing billed so far.",
                                          count: AICreditsFormat.pluralCount(included),
                                          arguments: [AICreditsFormat.credits(included), planName])
+        }
+        // AIClassifiers.swift: a teammate's credits past the team's are billed to the team's owner, never to them
+        // (apps/profile/models.py credits_payloads is_managed_by_team_owner), as reader_ai_credits.js says it.
+        if isManagedByTeamOwner {
+            return NBLocalization.plural("%2$@ came with %3$@. The other %4$@ are billed to your team's owner at %5$@¢ each: %6$@.",
+                                         count: AICreditsFormat.pluralCount(billedCredits),
+                                         arguments: [AICreditsFormat.credits(included), planName,
+                                                     AICreditsFormat.credits(billedCredits, inSentence: true),
+                                                     creditCentsText, cost])
         }
         return NBLocalization.plural("%2$@ came with %3$@. The other %4$@ are billed at %5$@¢ each: %6$@.",
                                      count: AICreditsFormat.pluralCount(billedCredits),
@@ -914,6 +1002,16 @@ enum AICreditsFormat {
         return formatter.string(from: NSNumber(value: cents)) ?? "\(cents)"
     }
 
+    /// A whole percent the server sends as a number, such as 80, in the interface language: "80%", or "80 %" in
+    /// French.
+    static func percent(_ whole: Double) -> String {
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .percent
+        formatter.locale = NBLocalization.formattingLocale
+        formatter.maximumFractionDigits = 0
+        return formatter.string(from: NSNumber(value: whole / 100)) ?? "\(Int(whole.rounded()))%"
+    }
+
     /// A short month and day, like "Dec 1".
     static func day(_ date: Date) -> String {
         let formatter = DateFormatter()
@@ -1032,15 +1130,22 @@ struct AICreditsNotice: Equatable {
             case .warning: tone = .warning
             case .out: tone = .paused
             }
-            let button = description.action.flatMap { action -> ActionButton? in
+            var button = description.action.flatMap { action -> ActionButton? in
                 guard let label = description.actionLabel else { return nil }
                 return ActionButton(title: label, detail: description.actionNote,
                                     action: action == .setUpBilling ? .setUpBilling : .changeLimit)
             }
+            var messages = description.lines
+            // AIClassifiers.swift: on a team only the owner turns usage billing on or changes its limit, so a teammate's
+            // billing button gives way to who does (apps/profile/views.py _team_billing_refusal).
+            if credits.isManagedByTeamOwner, let action = button?.action, action == .setUpBilling || action == .changeLimit {
+                button = nil
+                messages.append(AICredits.teamOwnerText)
+            }
             return AICreditsNotice(tone: tone,
                                    month: Month(figure: credits.figure, resetText: credits.resetText,
                                                 explain: credits.figureExplainText, meter: meter),
-                                   title: description.title, messages: description.lines, button: button,
+                                   title: description.title, messages: messages, button: button,
                                    upgradeText: credits.upgradeText)
         }
     }
@@ -1344,15 +1449,16 @@ enum UsageBillingCallback: Equatable {
     }
 
     /// /profile/cancel_usage_billing turns usage billing off and answers with the credit keys of the month that
-    /// leaves, or nil when the request fails.
-    func cancelUsageBilling(completion: @escaping ([String: Any]?) -> Void) {
+    /// leaves, or nil when the request fails, with the server's message when it refused, such as a teammate's
+    /// (team_owner_only).
+    func cancelUsageBilling(completion: @escaping (_ payload: [String: Any]?, _ refusal: String?) -> Void) {
         transport.post("/profile/cancel_usage_billing", parameters: [:]) { result in
             guard case .success(let json) = result, AIClassifierValue.int(json["code"]) == 0,
                   let payload = AICredits.payload(in: json) else {
-                completion(nil)
+                if case .success(let json) = result { completion(nil, json["message"] as? String) } else { completion(nil, nil) }
                 return
             }
-            completion(payload)
+            completion(payload, nil)
         }
     }
 

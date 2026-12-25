@@ -38,3 +38,13 @@ class ProfileConfig(AppConfig):
 
     def ready(self):
         post_migrate.connect(sync_default_site_domain, sender=self)
+
+        # apps.py: every sign in and sign out keeps the account's list of sessions (apps/profile/session_index.py).
+        from django.contrib.auth.signals import user_logged_in, user_logged_out
+
+        from apps.profile import session_index
+
+        user_logged_in.connect(session_index.list_signed_in_session, dispatch_uid="session_index_sign_in")
+        user_logged_out.connect(
+            session_index.unlist_signed_out_session, dispatch_uid="session_index_sign_out"
+        )

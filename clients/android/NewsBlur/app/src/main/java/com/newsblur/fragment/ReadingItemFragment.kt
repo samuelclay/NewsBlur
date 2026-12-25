@@ -15,7 +15,10 @@ import android.icu.text.MessageFormat
 import android.net.Uri
 import android.os.Bundle
 import android.os.SystemClock
+import android.text.SpannableStringBuilder
+import android.text.Spanned
 import android.text.TextUtils
+import android.text.style.StyleSpan
 import android.util.Log
 import android.view.ContextMenu
 import android.view.ContextMenu.ContextMenuInfo
@@ -48,6 +51,7 @@ import com.google.android.material.chip.Chip
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.newsblur.R
+import com.newsblur.relevance.RelevanceViews
 import com.newsblur.activity.FeedItemsList
 import com.newsblur.activity.Reading
 import com.newsblur.askai.AskAiBottomSheetFragment
@@ -141,6 +145,9 @@ class ReadingItemFragment :
     ReadingScrollView.ScrollChangeListener {
     @Inject
     lateinit var storyApi: StoryApi
+
+    @Inject
+    lateinit var teamApi: com.newsblur.team.TeamApi
 
     @Inject
     lateinit var dbHelper: BlurDatabaseHelper
@@ -883,6 +890,7 @@ class ReadingItemFragment :
         val popupMenu = PopupMenu(requireActivity(), binding.storyContextMenuButton)
         val menu = popupMenu.menu
         popupMenu.menuInflater.inflate(R.menu.story_context, menu)
+        (activity as? com.newsblur.activity.NbActivity)?.let { RelevanceViews.addPresses(it, menu, fs, story!!) }
 
         menu.findItem(R.id.menu_reading_save).setTitle(if (story!!.starred) R.string.menu_unsave_story else R.string.menu_save_story)
         val listenState = listenManager.state.value
@@ -931,6 +939,9 @@ class ReadingItemFragment :
 
     override fun onMenuItemClick(item: MenuItem): Boolean =
         when (item.itemId) {
+            R.id.menu_relevance_more, R.id.menu_relevance_less, R.id.menu_relevance_why ->
+                (activity as? com.newsblur.activity.NbActivity)?.let { RelevanceViews.pressed(it, item.itemId, fs, story) } ?: false
+
             R.id.menu_reading_original -> {
                 openBrowser()
                 true
@@ -1733,6 +1744,9 @@ class ReadingItemFragment :
             binding.readingItemSavedTimestamp.visibility = View.GONE
         }
 
+        bindTeamReadBy()
+        bindTeamStoryArea()
+
         binding.readingItemAuthors.setOnClickListener(
             View.OnClickListener {
                 if (story!!.feedId == "0") return@OnClickListener // cannot train on feedless stories
@@ -1752,6 +1766,51 @@ class ReadingItemFragment :
         setupTagsAndIntel()
         nativeHeaderStoryHash = story?.storyHash
         animateHeaderEntrance()
+    }
+
+    // ReadingItemFragment.kt: in the S10 Quiet Stream layout, TeamStoryViews.kt renders the quiet Read by / N of M read
+    // indicator inline inside the horizontal action row, so the standalone header row stays hidden whenever a team is active.
+    private fun bindTeamReadBy() {
+        val view = binding.readingItemTeamReadBy
+        view.visibility = View.GONE
+        view.text = null
+    }
+
+    // ReadingItemFragment.kt: S10 Quiet Stream team action line, must-read line, shared note, and inline/collapsed
+    // comment thread right above the story body (team/TeamStoryViews.kt).
+    private fun bindTeamStoryArea() {
+        val currentStory = story
+        val theme = prefsRepo.getResolvedTheme(requireContext())
+        val dark = theme == ThemeValue.DARK || theme == ThemeValue.BLACK
+        val colors = com.newsblur.design.AiClassifierPalette.colors(theme)
+        com.newsblur.team.TeamStoryViews.bind(
+            binding.readingItemTeamArea,
+            currentStory,
+            object : com.newsblur.team.TeamStoryViews.Host {
+                override val scope = viewLifecycleOwner.lifecycleScope
+                override val teamApi = this@ReadingItemFragment.teamApi
+                override val dbHelper = this@ReadingItemFragment.dbHelper
+                override val viewerId = prefsRepo.getUserId()?.toLongOrNull()
+                override val viewerUsername = prefsRepo.getUserName()
+                override val colors = colors
+                override val dark = dark
+                override val iconLoader = this@ReadingItemFragment.iconLoader
+
+                override fun onStoryStateUpdated(
+                    teamStoryJson: String?,
+                    notes: String?,
+                    notesBy: String?,
+                    starred: Boolean?,
+                ) {
+                    val s = story ?: return
+                    s.teamStoryJson = teamStoryJson
+                    if (notesBy != null) s.teamNotesBy = notesBy
+                    if (starred != null) s.starred = starred
+                    bindTeamStoryArea()
+                    com.newsblur.service.NbSyncManager.submitUpdate(com.newsblur.service.NbSyncManager.UPDATE_STORY)
+                }
+            },
+        )
     }
 
     private fun setupTagsAndIntel() {

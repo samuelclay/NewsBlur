@@ -24,6 +24,7 @@ import com.newsblur.R
 import com.newsblur.databinding.ViewAiCreditsMonthBinding
 import com.newsblur.design.AiClassifierPalette
 import com.newsblur.network.domain.AiCredits
+import com.newsblur.team.TeamPlanViewer
 import com.newsblur.util.AiCreditsAction
 import com.newsblur.util.AiCreditsDescription
 import com.newsblur.util.AiCreditsMeter
@@ -55,6 +56,9 @@ class AiCreditsMonthView
             // The account's plan, for "100 came with Premium Archive" when the payload can't tell.
             val isPro: Boolean = false,
             val isArchive: Boolean = false,
+            // AiCreditsMonthView.kt: the profile's team fields, for "your team's plan" to a team's owner, whom the
+            // payload doesn't name (AiCreditsStatus.isTeamCredits).
+            val teamViewer: TeamPlanViewer = TeamPlanViewer(),
         )
 
         val binding: ViewAiCreditsMonthBinding
@@ -103,7 +107,7 @@ class AiCreditsMonthView
             // the row aligns baselines from the top.
             val rowPadding = if (opens != null) dp(8) else 0
             binding.monthFigureRow.setPadding(0, rowPadding, 0, rowPadding)
-            val explain = text.explain(credits, options.isPro, options.isArchive)
+            val explain = text.explain(credits, options.isPro, options.isArchive, options.teamViewer)
             show(binding.monthExplain, explain, colors.textPrimary, if (compact) 12f else 14f)
 
             // The meter and its captions.

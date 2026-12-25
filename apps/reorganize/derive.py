@@ -27,6 +27,8 @@ from apps.reorganize.plan import (
     is_feed_id,
     lock_for,
     sanitize_proposal,
+    team_sites,
+    team_title_limit,
 )
 
 REASON_LIMIT = 200
@@ -44,11 +46,14 @@ def model_view(folders, locks):
     "sites" counts the sites directly in it. "sites" maps each feed id with a placement outside the
     "skip" folders to {"folders": keys of its open placements, "copy_only": bool}. A site whose
     visible placements are all in "keep" folders is copy_only and shows no folders, so the model can
-    offer it to an open folder as a copy without learning where it is locked.
+    offer it to an open folder as a copy without learning where it is locked. A team site the person
+    files in a folder of their own (plan.team_sites()) is placed as one in a "skip" folder is, so the
+    model never sees it, and no folder counts it.
     """
     tree = FolderTree.from_list(folders)
+    pinned = team_sites(locks)
     open_folders = [
-        {"key": key, "path": path, "sites": len(tree.feeds_in(path))}
+        {"key": key, "path": path, "sites": len([site for site in tree.feeds_in(path) if site not in pinned])}
         for key, path in tree.folder_keys().items()
         if lock_for(path, locks) is None
     ]
@@ -193,7 +198,7 @@ class _Target:
 def _resolve_targets(targets, paths, locks):
     """The usable targets, in answer order, each with its claims, folder key, parent key and depth."""
     open_paths = {key: path for key, path in paths.items() if lock_for(path, locks) is None}
-    resolved = _usable_targets(targets, open_paths)
+    resolved = _usable_targets(targets, open_paths, team_title_limit(locks))
     parents = _parents_without_cycles(resolved)
     _set_depths(resolved, parents)
 
@@ -231,8 +236,9 @@ def _resolve_targets(targets, paths, locks):
     return resolved
 
 
-def _usable_targets(targets, open_paths):
-    """Targets with a string id seen for the first time and a usable name or an open continues key."""
+def _usable_targets(targets, open_paths, title_limit=None):
+    """Targets with a string id seen for the first time and a usable name, as clean_folder_name()
+    takes it with `title_limit` (plan.team_title_limit()), or an open continues key."""
     usable, seen_ids = [], set()
     for entry in _dict_entries(targets):
         target_id = entry.get("id")
@@ -243,7 +249,7 @@ def _usable_targets(targets, open_paths):
         for key in raw_continues if isinstance(raw_continues, list) else []:
             if isinstance(key, str) and key in open_paths and key not in continues:
                 continues.append(key)
-        name = clean_folder_name(entry.get("name"))
+        name = clean_folder_name(entry.get("name"), title_limit)
         if not continues and name is None:
             continue
         seen_ids.add(target_id)
@@ -568,8 +574,11 @@ def _empty_open_folders(proposal, folders, locks, paths):
 
 
 def _placements(tree, locks):
-    """{feed id: [(folder key, lock), ...]} in document order, with "root" for the top level."""
+    """{feed id: [(folder key, lock), ...]} in document order, with "root" for the top level. Every
+    placement of a team site the person files in a folder of their own (plan.team_sites()) is "skip",
+    so the model never sees the site and no proposal moves it."""
     keys = {tuple(path): key for key, path in tree.folder_keys().items()}
+    pinned = team_sites(locks)
     placements = {}
 
     def visit(items, path):
@@ -579,7 +588,9 @@ def _placements(tree, locks):
                     visit(children, path + [name])
             else:
                 key = keys[tuple(path)] if path else ROOT_KEY
-                placements.setdefault(item, []).append((key, lock_for(path, locks)))
+                placements.setdefault(item, []).append(
+                    (key, "skip" if item in pinned else lock_for(path, locks))
+                )
 
     visit(tree.to_list(), [])
     return placements

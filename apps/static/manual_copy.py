@@ -1682,6 +1682,74 @@ COPY = {
             ),
         ),
     },
+    "feature-team": {
+        "title": _("NewsBlur Premium Team: Shared RSS Reader, Alerts and Enterprise SSO"),
+        "description": _(
+            "Shared folders, live story triage, verified Slack and Microsoft Teams alerts, branded digests, "
+            "team archive search, Ask AI across folders and Enterprise SSO/SCIM."
+        ),
+        "image": "features/team/team-reader-folder.png",
+        "faq": (
+            (
+                _("How does usage-based team pricing work?"),
+                _(
+                    "Premium Team is $%(team_base)s a month plus $%(team_per_member)s for each additional "
+                    "teammate who actually reads at least one story that month. Premium Team Enterprise is "
+                    "$%(enterprise_base)s a month plus $%(enterprise_per_member)s per active teammate. The "
+                    "team owner is included in the monthly base, and teammates who read nothing in a month "
+                    "cost nothing. You also set a maximum team size so your monthly spend always has a "
+                    "predictable ceiling."
+                ),
+            ),
+            (
+                _("Are my personal feeds kept private when I join a team?"),
+                _(
+                    "Yes. Team folders appear in their own pinned section above your personal folders. Your "
+                    "private subscriptions, reading history, personal training and saved stories are never "
+                    "visible to teammates, never appear in the team library or team search, and are never "
+                    "included in team exports."
+                ),
+            ),
+            (
+                _("What can team members do compared to the team owner?"),
+                _(
+                    "NewsBlur uses a flat team model: every active teammate can organize team folders, "
+                    "invite teammates, configure notifications, digests, integrations and security, and "
+                    "manage billing and purchase orders. Only transferring team ownership to another "
+                    "teammate stays tied to the owner account."
+                ),
+            ),
+            (
+                _("What does every teammate's account include?"),
+                _(
+                    "Every active teammate receives full Premium Pro features across Web, Mobile Web, "
+                    "iPhone, iPad, Mac and Android: 5 to 15 minute feed fetching, permanent story archive, "
+                    "regex and AI classifiers, Ask AI, Daily Briefing, Web Feeds and native widgets. The "
+                    "team shares up to 10,000 distinct sites, 10 hours a week of Listen and at least 1,000 "
+                    "monthly AI credits (growing by 100 per active teammate)."
+                ),
+            ),
+            (
+                _("Can we pay by invoice or purchase order with our Tax ID?"),
+                _(
+                    "Yes. You can pay monthly by card through Stripe or generate Purchase Order invoices "
+                    "with Net 15, 30, 45 or 60 terms directly from the Team Billing tab. Add EU VAT, US EIN, "
+                    "GST, ABN or other regional Tax IDs once and they appear automatically on every invoice "
+                    "and receipt."
+                ),
+            ),
+            (
+                _("What is included in Premium Team Enterprise?"),
+                _(
+                    "Premium Team Enterprise adds SAML 2.0 and OIDC single sign-on, SCIM directory "
+                    "provisioning and IdP group sync, White Label branding on email digests, PDF and Excel "
+                    "reports, public pages and intranet widgets, audit log CSV export, real-time SIEM JSON "
+                    "and CEF streaming, sign-in history, IP allowlists, configurable data retention and full "
+                    "ZIP exports."
+                ),
+            ),
+        ),
+    },
     "alt-feedly": {
         "title": _("Feedly Alternative: NewsBlur vs Feedly Compared | NewsBlur"),
         "description": _(

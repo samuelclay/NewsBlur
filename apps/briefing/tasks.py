@@ -281,6 +281,7 @@ def GenerateUserBriefing(user_id, on_demand=False, slot=None, local_date=None):
         active_sections=merged_sections,
         exclude_hashes=exclude_hashes,
         section_order=section_order,
+        user=user,
     )
 
     # tasks.py: Lower minimum threshold for twice/thrice_daily since shorter windows may have fewer stories
@@ -309,6 +310,7 @@ def GenerateUserBriefing(user_id, on_demand=False, slot=None, local_date=None):
         active_sections=merged_sections,
         exclude_hashes=exclude_hashes | {s["story_hash"] for s in scored_stories},
         section_order=section_order,
+        user=user,
     )
     if global_stories:
         scored_stories = scored_stories + global_stories
@@ -359,7 +361,9 @@ def GenerateUserBriefing(user_id, on_demand=False, slot=None, local_date=None):
 
     # tasks.py: Inject cluster member story lists into the widely_covered section
     # before embedding icons, so cluster member stories get favicons too.
-    summary_html, cluster_extras = inject_widely_covered_clusters(summary_html, scored_stories, user.pk)
+    summary_html, cluster_extras = inject_widely_covered_clusters(
+        summary_html, scored_stories, user.pk, user=user
+    )
 
     # tasks.py: Embed feed favicons and section icons directly in the HTML so they
     # appear in email notifications and don't pop in on the web.

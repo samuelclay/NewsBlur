@@ -12,7 +12,8 @@ NEWSBLUR.Views.StoryTitlesHeader = Backbone.View.extend({
         "click .NB-feedbar-mark-feed-read-expand": "expand_mark_read",
         "click .NB-feedbar-mark-feed-read-time": "mark_folder_as_read_days",
         "click .NB-story-title-indicator": "show_hidden_story_titles",
-        "click .NB-briefing-preferences-icon": "open_briefing_preferences"
+        "click .NB-briefing-preferences-icon": "open_briefing_preferences",
+        "click .NB-team-board-switch-option": "switch_team_board_look"
     },
 
     initialize: function () {
@@ -38,7 +39,46 @@ NEWSBLUR.Views.StoryTitlesHeader = Backbone.View.extend({
             NEWSBLUR.reader.active_folder &&
             (NEWSBLUR.reader.active_folder.get('fake') || !NEWSBLUR.reader.active_folder.get('folder_title'));
 
-        if (NEWSBLUR.reader.flags['starred_view']) {
+        if (NEWSBLUR.reader.flags['team_place_view']) {
+            var place = NEWSBLUR.reader.flags['team_place_view'];
+            var board_look = NEWSBLUR.reader.flags['team_board_look'] || 'columns';
+            var glyph = place === 'foryou' ? 'foryou' :
+                place === 'must_read' ? 'flag' :
+                place === 'board' ? 'kanban' : 'shared';
+            var $switch = place === 'board' ? $.make('div', {
+                className: 'NB-team-board-switch',
+                role: 'radiogroup',
+                'aria-label': gettext('Board look')
+            }, [
+                $.make('button', {
+                    type: 'button',
+                    role: 'radio',
+                    'aria-checked': board_look === 'columns' ? 'true' : 'false',
+                    className: 'NB-team-board-switch-option' + (board_look === 'columns' ? ' NB-active' : ''),
+                    'data-look': 'columns'
+                }, [
+                    $.make('span', { className: 'NB-team-icon NB-team-icon-kanban', 'aria-hidden': 'true' }),
+                    gettext('Board')
+                ]),
+                $.make('button', {
+                    type: 'button',
+                    role: 'radio',
+                    'aria-checked': board_look === 'list' ? 'true' : 'false',
+                    className: 'NB-team-board-switch-option' + (board_look === 'list' ? ' NB-active' : ''),
+                    'data-look': 'list'
+                }, [
+                    $.make('span', { className: 'NB-team-icon NB-team-icon-list', 'aria-hidden': 'true' }),
+                    gettext('List')
+                ])
+            ]) : null;
+            $view = $.make('div', { className: 'NB-folder NB-no-hover NB-team-folder' }, _.compact([
+                $switch,
+                $.make('div', { className: 'NB-folder-icon' }, [
+                    $.make('span', { className: 'NB-team-icon NB-team-icon-' + glyph, 'aria-hidden': 'true' })
+                ]),
+                $.make('span', { className: 'folder_title_text', dir: 'auto' }, NEWSBLUR.reader.feed_title())
+            ]));
+        } else if (NEWSBLUR.reader.flags['starred_view']) {
             $view = $(_.template('\
                 <div class="NB-folder NB-no-hover">\
                     <div class="NB-search-container"></div>\
@@ -219,6 +259,9 @@ NEWSBLUR.Views.StoryTitlesHeader = Backbone.View.extend({
         }
 
         this.$el.html($view);
+        // story_titles_header_view.js: the notice after a team mark as read stays through opening other lists
+        // (reader.js draw_team_mark_notice).
+        if (NEWSBLUR.reader.team_mark_notice) NEWSBLUR.reader.draw_team_mark_notice();
         NEWSBLUR.motion.feedbar_parts(this.$el.closest('.NB-feedbar')[0]);
         // story_titles_header_view.js preserves visible identity on rebuilds while a different feed can enter.
         var identity_selector = '.feed_favicon, .feed_title, .folder_title_text';
@@ -248,6 +291,12 @@ NEWSBLUR.Views.StoryTitlesHeader = Backbone.View.extend({
             newest: gettext("Newest"),
             oldest: gettext("Oldest")
         };
+        // story_titles_header_view.js: Relevance shows as the order only with the plan; without it the list is served Newest first
+        // (common/relevance_order.js shown_order).
+        if (value == 'relevance') {
+            return NEWSBLUR.relevance_order.shown_order(value, NEWSBLUR.Globals) == 'relevance' ?
+                gettext("Relevance") : labels.newest;
+        }
         return labels[value] || value;
     },
 
@@ -323,6 +372,8 @@ NEWSBLUR.Views.StoryTitlesHeader = Backbone.View.extend({
             unread_hidden_stories = NEWSBLUR.assets.active_feed.unread_counts().ng;
         }
         var hidden_stories = unread_hidden_stories || !!NEWSBLUR.assets.stories.hidden().length;
+        // story_titles_header_view.js: a list in relevance order hides nothing by training, so it has nothing to show.
+        if (NEWSBLUR.assets.stories.relevance) hidden_stories = false;
         if (!hidden_stories) {
             $indicator.hide();
             if (NEWSBLUR.app.mobile) NEWSBLUR.app.mobile.fit_pills();
@@ -419,19 +470,33 @@ NEWSBLUR.Views.StoryTitlesHeader = Backbone.View.extend({
         });
     },
 
+    switch_team_board_look: function (e) {
+        e.preventDefault();
+        var look = $(e.currentTarget).attr('data-look');
+        if (NEWSBLUR.reader.switch_team_board_look) {
+            NEWSBLUR.reader.switch_team_board_look(look);
+        }
+    },
+
     mark_folder_as_read: function (e, days_back) {
         if (!this.showing_fake_folder) return;
         var self = this;
         var $container = this.$('.NB-feedbar-mark-feed-read-container');
-        if (NEWSBLUR.reader.should_confirm_mark_read('folder')) {
+        var folder = NEWSBLUR.reader.active_folder;
+        var feed_ids = folder && folder.feed_ids_in_folder ? folder.feed_ids_in_folder() : [];
+        if (NEWSBLUR.reader.should_confirm_mark_read('folder', feed_ids)) {
             NEWSBLUR.reader.show_mark_read_confirm($container, function () {
                 NEWSBLUR.reader.mark_folder_as_read(undefined, days_back);
                 $container.fadeOut(400);
             }, { days: days_back });
             return;
         }
-        NEWSBLUR.reader.mark_folder_as_read(undefined, days_back);
-        $container.fadeOut(400);
+        // story_titles_header_view.js: a mark that reaches teammates, such as All Site Stories holding team sites,
+        // asks in these controls first (reader.js mark_feeds_as_read), so they fade once it is sent.
+        NEWSBLUR.reader.mark_folder_as_read(undefined, days_back, null, {
+            $container: $container,
+            on_sent: function () { $container.fadeOut(400); }
+        });
     },
 
     mark_folder_as_read_days: function (e) {

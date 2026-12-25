@@ -167,6 +167,7 @@ public class ItemSetFragment extends NbFragment {
     // The stories already listed when the pill was tapped; anything else in the next commit arrived with it.
     @NonNull
     private Set<String> storyHashesBeforeNewStories = Collections.emptySet();
+    // Where they went: the list's top or end, or null for a list in relevance order, where each joined its group.
     @Nullable
     private RealtimeUpdates.NewStories.Placement pendingNewStoryPlacement;
     @Nullable
@@ -326,7 +327,11 @@ public class ItemSetFragment extends NbFragment {
                 int viewType = adapter.getItemViewType(pos);
                 if (viewType == StoryViewAdapter.VIEW_TYPE_FOOTER ||
                         viewType == StoryViewAdapter.VIEW_TYPE_NEW_STORIES_ROW ||
-                        viewType == StoryViewAdapter.VIEW_TYPE_CLUSTER_ROW) {
+                        viewType == StoryViewAdapter.VIEW_TYPE_CLUSTER_ROW ||
+                        viewType == StoryViewAdapter.VIEW_TYPE_TEAM_BANNER ||
+                        viewType == StoryViewAdapter.VIEW_TYPE_RELEVANCE_HEADER ||
+                        viewType == StoryViewAdapter.VIEW_TYPE_RELEVANCE_END ||
+                        viewType == StoryViewAdapter.VIEW_TYPE_RELEVANCE_INTRO) {
                     outRect.set(0, 0, 0, 0);
                     return;
                 }
@@ -398,6 +403,10 @@ public class ItemSetFragment extends NbFragment {
                     case StoryViewAdapter.VIEW_TYPE_FOOTER:
                     case StoryViewAdapter.VIEW_TYPE_NEW_STORIES_ROW:
                     case StoryViewAdapter.VIEW_TYPE_CLUSTER_ROW:
+                    case StoryViewAdapter.VIEW_TYPE_TEAM_BANNER:
+                    case StoryViewAdapter.VIEW_TYPE_RELEVANCE_HEADER:
+                    case StoryViewAdapter.VIEW_TYPE_RELEVANCE_END:
+                    case StoryViewAdapter.VIEW_TYPE_RELEVANCE_INTRO:
                         return columnCount;
                     case StoryViewAdapter.VIEW_TYPE_STORY_MAGAZINE: {
                         int storyIndex = adapter.storyIndexAtDisplayPosition(position);
@@ -433,6 +442,9 @@ public class ItemSetFragment extends NbFragment {
                     return kotlin.Unit.INSTANCE;
                 }, hashes -> {
                     showReplacedWithNewest();
+                    return kotlin.Unit.INSTANCE;
+                }, hashes -> {
+                    showAddedNewStories(hashes, null);
                     return kotlin.Unit.INSTANCE;
                 }, (count, placement) -> {
                     // NewStoriesPill.kt stepped aside: the stories it still offers wait in a row at the list's edge.
@@ -523,6 +535,8 @@ public class ItemSetFragment extends NbFragment {
                 realtimeOpenList = currentFeedSet;
                 realtimeUpdates.setOpenStoryList(currentFeedSet);
             }
+            // ItemSetFragment.java: the team the stories were read with draws their pills and the list's banner.
+            adapter.setTeam(storyBatch.getTeam());
             updateAdapter(storyBatch.getStories(), storyBatch.getLoadId(), storyBatch.getIndexOfLastUnread(),
                     storyBatch.getPinnedStoryHashes());
             if (storyBatch.getStories().isEmpty()) {
@@ -613,11 +627,11 @@ public class ItemSetFragment extends NbFragment {
     }
 
     /**
-     * NewStoriesPill.kt added these stories to the reading session. The adapter normally holds back
-     * stories newer than the ones on screen after a resume (skipBackFillingStories), so let them in,
-     * then bring them into view.
+     * NewStoriesPill.kt added these stories to the reading session, at the list's edge (placement), or for a list in
+     * relevance order (null) each at its place in its group. The adapter normally holds back stories newer than the
+     * ones on screen after a resume (skipBackFillingStories), so let them in, then bring them into view.
      */
-    private void showAddedNewStories(@NonNull List<String> hashes, @NonNull RealtimeUpdates.NewStories.Placement placement) {
+    private void showAddedNewStories(@NonNull List<String> hashes, @Nullable RealtimeUpdates.NewStories.Placement placement) {
         if (!isAdded() || binding == null || hashes.isEmpty() || getFeedSet() == null) {
             pendingCollapsingInlineRow = null;
             if (newStoriesPill != null) newStoriesPill.finishDeferredInlineRowRemoval();
@@ -920,7 +934,8 @@ public class ItemSetFragment extends NbFragment {
 
             // ItemSetFragment.java must use committed rows: a pre-diff zero count makes
             // SyncServiceState.kt restart pagination, producing another batch that cancels the initial diff.
-            boolean empty = adapter.getRawStoryCount() == 0;
+            // ItemSetFragment.java: a list in relevance order with every group collapsed still shows their headers.
+            boolean empty = adapter.getRawStoryCount() == 0 && !adapter.showsRelevanceHeaders();
             themeContentCommitted = true;
             submittedGrid.setVisibility(empty ? View.INVISIBLE : View.VISIBLE);
             com.newsblur.view.ReaderMotion.visibility(binding.emptyView, empty ? View.VISIBLE : View.INVISIBLE);

@@ -88,6 +88,39 @@
         {% include "reader/_welcome_pricing.xhtml" %}
     </div>
 
+    <div class="NB-welcome-team" id="teams">
+        <div class="NB-inner">
+            <div class="NB-welcome-team-grid">
+                <div class="NB-welcome-team-copy">
+                    <div class="NB-welcome-team-badge">{% trans "Premium Team & Enterprise" %}</div>
+                    <h2>{% trans "NewsBlur for Teams" %}</h2>
+                    <p class="NB-welcome-team-lead">
+                        {% trans "Monitor beats, security advisories, competitors, and industry news together without turning chat into a wall of unread links. Shared folders sit cleanly above your personal feeds, private feeds always stay private, and every teammate works as an equal." %}
+                    </p>
+                    <ul class="NB-welcome-team-bullets">
+                        <li>{% trans "Shared, Read receipts, and Personal read modes per folder" %}</li>
+                        <li>{% trans "Story claims, Must read tracking, private team comments, and coverage rotations" %}</li>
+                        <li>{% trans "Verified alerts to phones, Slack, Microsoft Teams, Discord, PagerDuty, and webhooks" %}</li>
+                        <li>{% trans "Branded email digests, Daily AI Team Briefing, team archive search, and Ask AI" %}</li>
+                        <li>{% trans "Team API keys, MCP server, Jira/Linear/CRM push, Purchase Orders, and Enterprise SSO/SCIM" %}</li>
+                    </ul>
+                    <div class="NB-welcome-team-rate">
+                        {% blocktrans with tb=team_base ts=team_per_member eb=enterprise_base es=enterprise_per_member trimmed %}From <strong>${{ tb }}/mo + ${{ ts }}</strong> per active teammate &middot; Enterprise from <strong>${{ eb }}/mo + ${{ es }}</strong> &middot; Quiet teammates cost $0{% endblocktrans %}
+                    </div>
+                    <div class="NB-welcome-team-actions">
+                        <a href="{% url "feature-team" %}" class="NB-welcome-team-btn-primary">{% trans "Explore Premium Team" %} &rarr;</a>
+                        <a href="{% url "index" %}?next=premium" class="NB-welcome-team-btn-secondary" data-wv-auth="signup">{% trans "Start a team" %}</a>
+                    </div>
+                </div>
+                <div class="NB-welcome-team-media">
+                    <a href="{% url "feature-team" %}">
+                        <img src="{{ MEDIA_URL }}img/features/team/team-reader-folder.png" width="2880" height="1880" loading="lazy" alt="{% trans 'NewsBlur Premium Team shared folder with coverage status, must-read tracking, story claims, and team comments' %}">
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div class="NB-welcome-testimonials" id="testimonials">
         {% include "reader/_welcome_testimonials.xhtml" %}
     </div>

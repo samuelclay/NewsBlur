@@ -42,6 +42,10 @@ class Test_ActionMenuHighlight {
             every { anyConstructed<LinearLayout>().removeAllViews() } just Runs
             every { anyConstructed<ScrollView>().addView(any()) } just Runs
             every { anyConstructed<ScrollView>().setClipToOutline(any()) } just Runs
+            every { anyConstructed<ScrollView>().setVerticalScrollBarEnabled(any()) } just Runs
+            every { anyConstructed<ScrollView>().setScrollbarFadingEnabled(any()) } just Runs
+            every { anyConstructed<ScrollView>().setVerticalFadingEdgeEnabled(any()) } just Runs
+            every { anyConstructed<ScrollView>().setFadingEdgeLength(any()) } just Runs
             every { anyConstructed<ScrollView>().setBackground(any()) } just Runs
             every { anyConstructed<ScrollView>().scrollTo(any(), any()) } just Runs
             every { anyConstructed<ScrollView>().measure(any(), any()) } just Runs

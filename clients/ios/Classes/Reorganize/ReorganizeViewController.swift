@@ -19,7 +19,8 @@ final class ReorganizeViewController: BaseViewController {
     @objc var manualViewController: UIViewController?
     @objc var startsOnManual = false
 
-    private let viewModel = ReorganizeViewModel()
+    /// The server, or in a simulator build the team's fixtures (ReorganizeTeamFixtures.swift).
+    private let viewModel = ReorganizeViewModel(transport: ReorganizeTeamFixtures.transport())
     private var hostingController: UIHostingController<ReorganizeRootView>?
     private var tabControl: UISegmentedControl?
     private var showingAI = true

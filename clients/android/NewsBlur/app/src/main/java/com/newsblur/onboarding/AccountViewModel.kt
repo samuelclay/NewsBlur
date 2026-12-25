@@ -2,11 +2,13 @@ package com.newsblur.onboarding
 
 import android.content.Context
 import android.net.Uri
+import android.os.SystemClock
 import android.util.Base64
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.newsblur.BuildConfig
+import com.newsblur.R
 import com.newsblur.discover.string
 import com.newsblur.listen.ListenManager
 import com.newsblur.network.APIConstants
@@ -18,6 +20,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
@@ -47,6 +51,14 @@ data class AccountState(
     val verified: Boolean = false,
     val deleted: Boolean = false,
     val revocationRequired: Boolean = false,
+    // AccountViewModel.kt: single sign-on's work email step (SingleSignOn.kt): whether it shows, what was typed, the
+    // address its tab opens once, and what it says under the field.
+    val sso: Boolean = false,
+    val workEmail: String = "",
+    val ssoTabUrl: String? = null,
+    val ssoNotice: SingleSignOnNotice? = null,
+    // An account a team's single sign-on closed, told by the password sign in or by single sign-on's finish.
+    val closed: ClosedAccountNotice? = null,
 )
 
 @HiltViewModel
@@ -72,14 +84,163 @@ class AccountViewModel
                     canChooseUsername = saved.get<Boolean>("can_choose_username") == true,
                     username = saved.get<String>("username").orEmpty(),
                     deleting = saved.get<Boolean>("manage_account") == true,
+                    // AccountViewModel.kt: the step and the work email come back after the process is gone; the
+                    // verifier never does, so a landing then finds nothing waiting (SingleSignOn.kt).
+                    sso = saved.get<Boolean>("sso_step") == true,
+                    workEmail = saved.get<String>("work_email").orEmpty(),
                 ),
             )
         val state = mutable.asStateFlow()
 
         private val owner = api.account()
 
+        // AccountViewModel.kt: the clock single sign-on's ten minutes are counted on, which goes on while the device
+        // sleeps, and its secure random; NewsBlurTests' unit tests set both.
+        internal var clock: () -> Long = { SystemClock.elapsedRealtime() }
+        internal var random: (Int) -> ByteArray? = SingleSignOnRules::secureRandom
+        private val signIn = SingleSignOnSignIn(now = { clock() }, random = { random(it) })
+        private var ssoExpiry: Job? = null
+
         init {
             if (state.value.deleting) loadAccount()
+        }
+
+        override fun onCleared() {
+            signIn.cancel()
+            super.onCleared()
+        }
+
+        /** "Sign in with single sign-on": the work email step, in place of the form. */
+        fun openSso() {
+            if (state.value.busy || state.value.continuation != null) return
+            saved["sso_step"] = true
+            setActiveProvider(null)
+            mutable.update { it.copy(sso = true, error = null, ssoNotice = null, closed = null) }
+        }
+
+        fun updateWorkEmail(value: String) {
+            saved["work_email"] = value
+            mutable.update { it.copy(workEmail = value) }
+        }
+
+        /** The way back from the work email step: any sign in it began is forgotten, and the form shows again. */
+        fun leaveSso() {
+            if (state.value.busy) return
+            cancelSso()
+            saved.remove<Boolean>("sso_step")
+            mutable.update { it.copy(sso = false, ssoNotice = null, closed = null) }
+        }
+
+        private fun cancelSso() {
+            signIn.cancel()
+            ssoExpiry?.cancel()
+            mutable.update { it.copy(ssoTabUrl = null) }
+        }
+
+        /** Continue: a new verifier, and only its challenge sent with the work email. An empty field does nothing. */
+        fun continueSso() {
+            if (state.value.busy || !state.value.sso) return
+            val begun = signIn.begin(state.value.workEmail) ?: return
+            ssoExpiry?.cancel()
+            ssoExpiry =
+                viewModelScope.launch {
+                    delay(SingleSignOnRules.LIFETIME_MILLIS)
+                    showSso(signIn.expire(begun.attempt))
+                }
+            ssoStep {
+                val answer = api.answer(SingleSignOnRules.START_PATH, begun.fields)
+                when (val step = signIn.startAnswered(begun.attempt, answer?.json)) {
+                    is SingleSignOnSignIn.Step.OpenTab -> mutable.update { it.copy(ssoTabUrl = step.url) }
+                    else -> showSso(step)
+                }
+            }
+        }
+
+        /** The screen opens the tab now (AccountScreen.kt); false when its sign in is gone and nothing should open. */
+        fun ssoTabOpening(): Boolean {
+            mutable.update { it.copy(ssoTabUrl = null) }
+            return signIn.tabOpening()
+        }
+
+        fun ssoTabUnavailable() = showSso(signIn.tabUnavailable())
+
+        /** The login screen came to the front again (LoginActivity.kt onResume): a tab still out was closed. */
+        fun resumed() = showSso(signIn.resumed())
+
+        /** A landing on <socialCallbackScheme>://sso (SingleSignOnReturnActivity.kt, by way of LoginActivity.kt). */
+        fun ssoLanded(
+            scheme: String?,
+            host: String?,
+            params: List<Pair<String, String>>,
+        ) {
+            when (val step = signIn.land(SingleSignOnRules.landing(scheme, host, params))) {
+                is SingleSignOnSignIn.Step.Complete -> completeSso(step)
+                else -> showSso(step)
+            }
+        }
+
+        // AccountViewModel.kt: complete, posted once; the verifier went with it. A success finishes exactly as an
+        // Apple or Google sign in does.
+        private fun completeSso(step: SingleSignOnSignIn.Step.Complete) =
+            ssoStep {
+                val response = api.answer(SingleSignOnRules.COMPLETE_PATH, step.fields)
+                if (!signIn.completeAnswered(step.attempt)) return@ssoStep
+                when (val outcome = SingleSignOnRules.completeOutcome(response?.json)) {
+                    is SingleSignOnOutcome.SignedIn -> {
+                        saved.remove<Boolean>("sso_step")
+                        signedIn(outcome.username, response?.cookie, outcome.created, SingleSignOnRules.METHOD)
+                    }
+                    else -> showSso(SingleSignOnSignIn.Step.End(outcome))
+                }
+            }
+
+        // AccountViewModel.kt: one step of single sign-on, busy while it goes. Anything it throws ends that sign in and
+        // shows under the work email field, as the form shows Apple's and Google's.
+        private fun ssoStep(block: suspend () -> Unit) {
+            viewModelScope.launch {
+                mutable.update { it.copy(busy = true, error = null, ssoNotice = null, closed = null) }
+                try {
+                    block()
+                } catch (cancel: CancellationException) {
+                    throw cancel
+                } catch (e: Exception) {
+                    signIn.cancel()
+                    val notice = e.message?.let(SingleSignOnNotice::Sent) ?: SingleSignOnNotice.Own(R.string.onboarding_sso_no_answer)
+                    mutable.update { it.copy(ssoNotice = notice) }
+                } finally {
+                    mutable.update { it.copy(busy = false) }
+                }
+            }
+        }
+
+        // AccountViewModel.kt: what a sign in that ended shows under the work email field; the email stays as typed.
+        private fun showSso(step: SingleSignOnSignIn.Step) {
+            val outcome = (step as? SingleSignOnSignIn.Step.End)?.outcome ?: return
+            mutable.update {
+                if (outcome is SingleSignOnOutcome.Closed) {
+                    it.copy(ssoNotice = null, closed = ClosedAccountNotice(outcome.message, outcome.sitesKey))
+                } else {
+                    it.copy(ssoNotice = SingleSignOnRules.notice(outcome))
+                }
+            }
+        }
+
+        /** "Email me my sites": the key alone, posted once and cleared before it goes; the answer takes the button's place. */
+        fun emailMySites() {
+            val closed = state.value.closed ?: return
+            val key = closed.sitesKey ?: return
+            mutable.update { it.copy(closed = closed.copy(sitesKey = null, asked = true)) }
+            viewModelScope.launch {
+                val answer = api.answer(SingleSignOnRules.CLOSED_SITES_PATH, mapOf("key" to key))
+                val notice = SingleSignOnRules.refusalMessage(answer?.json)?.let(SingleSignOnNotice::Sent)
+                mutable.update { now ->
+                    if (now.closed?.asked == true) {
+                        now.copy(closed = now.closed.copy(answer = notice ?: SingleSignOnNotice.Own(R.string.onboarding_sso_no_answer)))
+                    } else {
+                        now
+                    }
+                }
+            }
         }
 
         fun loadAccount() =
@@ -114,7 +275,7 @@ class AccountViewModel
             if (state.value.busy) return
             if (state.value.continuation != null) resetContinuation()
             setActiveProvider(null)
-            mutable.update { it.copy(signup = !it.signup, password = "", error = null) }
+            mutable.update { it.copy(signup = !it.signup, password = "", error = null, closed = null) }
         }
 
         // AccountViewModel.kt separates visible status ownership from the pending OAuth provider.
@@ -172,6 +333,7 @@ class AccountViewModel
                 prefs.saveCustomServer(value)
             }
             resetContinuation()
+            cancelSso()
         }
 
         fun submit(
@@ -187,6 +349,7 @@ class AccountViewModel
             }
             run {
                 val signup = state.value.signup
+                var closed: ClosedAccountNotice? = null
                 val created =
                     withContext(Dispatchers.IO) {
                         if (signup) {
@@ -196,10 +359,18 @@ class AccountViewModel
                             ) { response.getErrorMessage() ?: "Could not create your account. Please try again." }
                         } else {
                             val response = auth.login(username, password)
-                            check(!response.isError) { response.getErrorMessage() ?: "Could not sign in. Please try again." }
+                            // AccountViewModel.kt: a closed account's sentence keeps its "Email me my sites" key.
+                            closed = SingleSignOnRules.closedAtLogin(response)
+                            check(closed != null || !response.isError) {
+                                response.getErrorMessage() ?: "Could not sign in. Please try again."
+                            }
                         }
                         signup
                     }
+                closed?.let { notice ->
+                    mutable.update { it.copy(closed = notice) }
+                    return@run
+                }
                 authenticated(created, "email")
             }
         }
@@ -248,6 +419,11 @@ class AccountViewModel
         }
 
         fun callback(uri: Uri) {
+            // AccountViewModel.kt: single sign-on's landing goes to its own sign in (SingleSignOn.kt).
+            if (SingleSignOnRules.isLandingHost(uri.host)) {
+                ssoLanded(uri.scheme, uri.host, uri.landingParams())
+                return
+            }
             val expected = if (BuildConfig.APPLICATION_ID.endsWith(".alpha")) "newsblur-auth-android-alpha" else "newsblur-auth-android"
             if (uri.scheme != expected || uri.host != "complete") return
             // AccountViewModel.kt keeps the continuation ticket when activity recreation replays the browser intent.
@@ -320,10 +496,8 @@ class AccountViewModel
                     )
                 }
             } else {
-                val cookie = response.cookie
-                check(!cookie.isNullOrBlank()) { "The server did not return a login session. Please try again." }
-                prefs.saveLogin(json.string("username"), cookie)
-                authenticated(json.string("created") == "true", saved.get<String>("provider").orEmpty())
+                val created = json.string("created") == "true"
+                signedIn(json.string("username"), response.cookie, created, saved.get<String>("provider").orEmpty())
                 saved.remove<String>("verifier")
                 saved.remove<String>("ticket")
                 saved.remove<String>("continuation")
@@ -331,6 +505,19 @@ class AccountViewModel
                 saved.remove<String>("status_provider")
                 mutable.update { it.copy(canChooseUsername = false, activeProvider = null) }
             }
+        }
+
+        // AccountViewModel.kt: a finished Apple, Google or single sign-on sign in: the session its answer set, then the
+        // same arrival in the app as every sign in.
+        private suspend fun signedIn(
+            username: String,
+            cookie: String?,
+            created: Boolean,
+            provider: String,
+        ) {
+            check(!cookie.isNullOrBlank()) { "The server did not return a login session. Please try again." }
+            prefs.saveLogin(username, cookie)
+            authenticated(created, provider)
         }
 
         private suspend fun authenticated(

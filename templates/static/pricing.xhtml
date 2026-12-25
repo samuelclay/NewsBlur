@@ -371,6 +371,25 @@ NewsBlur has four plans: Free, Premium at $36 a year, Premium Archive at $99 a y
                 </tr>
 {% include "static/_manual_plans_foot.xhtml" with highlight="archive" %}
 
+<section class="NB-manual-section" id="teams">
+    <h2>{% trans "NewsBlur for Teams" %}</h2>
+    <div class="NB-manual-team-callout">
+        <div class="NB-manual-team-callout-body">
+            <div class="NB-manual-eyebrow"><span>{% trans "For Teams" %}</span><span class="NB-manual-badge">{% trans "Premium Team & Enterprise" %}</span></div>
+            <h3>{% trans "Reading as a team?" %}</h3>
+            <p>{% blocktrans with tb=team_base ts=team_per_member eb=enterprise_base es=enterprise_per_member trimmed %}Premium Team is <b>${{ tb }}/month + ${{ ts }}</b> per active teammate (Enterprise with SAML/OIDC SSO, SCIM, White Label and SIEM is <b>${{ eb }}/month + ${{ es }}</b>). Every active teammate gets full Premium Pro plus shared folders, live triage, verified Slack &amp; Microsoft Teams alerts, branded digests, team AI search, integrations and Purchase Order invoices.{% endblocktrans %}</p>
+        </div>
+        <div class="NB-manual-actions NB-manual-team-callout-actions">
+            <a class="NB-manual-cta" href="{% url "feature-team" %}">{% trans "Explore Premium Team" %}</a>
+            {% if user.is_authenticated %}
+                <a class="NB-manual-button" href="{% url "index" %}?next=premium">{% trans "Start a team" %}</a>
+            {% else %}
+                <a class="NB-manual-button" href="{% manual_signup_url %}">{% trans "Start a team" %}</a>
+            {% endif %}
+        </div>
+    </div>
+</section>
+
 <section class="NB-manual-section" id="good-to-know">
     <h2>{% trans "Good to know" %}</h2>
     <div class="NB-manual-know">
@@ -423,6 +442,7 @@ NewsBlur has four plans: Free, Premium at $36 a year, Premium Archive at $99 a y
         <li><a href="{% url "pricing-premium" %}">{% trans "NewsBlur Premium" %}</a></li>
         <li><a href="{% url "pricing-archive" %}">{% trans "NewsBlur Premium Archive" %}</a></li>
         <li><a href="{% url "pricing-pro" %}">{% trans "NewsBlur Premium Pro" %}</a></li>
+        <li><a href="{% url "feature-team" %}">{% trans "NewsBlur Premium Team" %}</a></li>
         <li><a href="{% url "features" %}">{% trans "Every NewsBlur feature" %}</a></li>
         <li><a href="https://blog.newsblur.com/2022/07/01/premium-archive-subscription/">{% trans "From the blog: NewsBlur Premium Archive subscription keeps all of your stories searchable, shareable, and unread forever" %}</a></li>
         <li><a href="https://blog.newsblur.com/2026/04/06/premium-pro/">{% trans "From the blog: Introducing Premium Pro, high-frequency fetching for instant notifications" %}</a></li>

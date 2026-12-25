@@ -147,6 +147,35 @@ class Test_StaticSeoPages(TestCase):
                         f"{path} references missing media asset: /media/{rel_media}",
                     )
 
+    def test_feature_team_and_welcome_render_live_team_rates(self):
+        """/features/team and the logged-out welcome page must render Premium Team sections with live offered rates
+        from apps/team/rates.py (apps/static/test_seo_pages.py)."""
+        from apps.team import rates as team_rates
+        from apps.team.models import Team
+
+        offered = team_rates.offered_rates()
+        team_base = offered.of(Team.PLAN_TEAM).base_cents // 100
+        team_seat = offered.of(Team.PLAN_TEAM).teammate_cents // 100
+        ent_base = offered.of(Team.PLAN_TEAM_ENTERPRISE).base_cents // 100
+        ent_seat = offered.of(Team.PLAN_TEAM_ENTERPRISE).teammate_cents // 100
+
+        team_response = self.client.get(reverse("feature-team"))
+        self.assertEqual(team_response.status_code, 200)
+        team_html = team_response.content.decode("utf-8")
+        self.assertIn("NewsBlur for Teams", team_html)
+        self.assertIn(f"${team_base}", team_html)
+        self.assertIn(f"${team_seat}", team_html)
+        self.assertIn(f"${ent_base}", team_html)
+        self.assertIn(f"${ent_seat}", team_html)
+        self.assertIn("/media/img/features/team/team-reader-folder.png", team_html)
+
+        welcome_response = self.client.get(reverse("index"))
+        self.assertEqual(welcome_response.status_code, 200)
+        welcome_html = welcome_response.content.decode("utf-8")
+        self.assertIn("NB-welcome-team", welcome_html)
+        self.assertIn(reverse("feature-team"), welcome_html)
+        self.assertIn(f"${team_base}/mo + ${team_seat}", welcome_html)
+
 
 @override_settings(
     DEBUG_ASSETS=False,
@@ -166,7 +195,7 @@ class Test_ManualPages(TestCase):
     def test_plan_page_buttons_never_lead_back_to_the_page_they_are_on(self):
         """The plans table ends with a button for its plan. On that plan's own page the button has to start
         the sign-up, because a link to the page being read goes nowhere."""
-        for url_name in ("pricing", "pricing-premium", "pricing-archive", "pricing-pro"):
+        for url_name in ("pricing", "pricing-premium", "pricing-archive", "pricing-pro", "feature-team"):
             path = reverse(url_name)
             page = self.client.get(path).content.decode()
             buttons = re.findall(r'<a class="NB-manual-(?:cta|button)" href="([^"]+)"', page)

@@ -1,10 +1,16 @@
 package com.newsblur.util
 
+import com.google.gson.Gson
+import com.google.gson.JsonParser
+import com.newsblur.R
 import com.newsblur.network.domain.AiCredits
 import com.newsblur.network.domain.AiCreditsForecast
+import com.newsblur.network.domain.CreditsEnvelope
 import com.newsblur.network.domain.PlanCredits
 import com.newsblur.network.domain.UsageCreditPrices
 import com.newsblur.network.domain.XFeedsUsage
+import com.newsblur.team.TeamPlanViewer
+import com.newsblur.team.TeamStringsXml
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -213,5 +219,295 @@ class Test_AiCreditsStatus {
         assertEquals("12.340", AiCreditsFormat.credits(12_340.0, Locale.GERMANY, "Less than 1"))
         assertEquals("1", AiCreditsFormat.cents(1.0, 0.01, Locale.US))
         assertEquals("A price change reaches the wording without an app update", "1,5", AiCreditsFormat.cents(1.0, 0.015, Locale.GERMANY))
+    }
+
+    @Test
+    fun test_a_teammate_s_trainer_says_who_manages_usage_billing_instead_of_its_button() {
+        val teammatePaused = pausedLimit.copy(isManagedByTeamOwner = true)
+        assertNull(AiCreditsStatus.describe(teammatePaused, offersBilling = true).action)
+        assertTrue(AiCreditsStatus.describe(teammatePaused, offersBilling = true).teamOwnerManages)
+        assertEquals(AiCreditsAction.CHANGE_LIMIT, AiCreditsStatus.describe(pausedLimit, offersBilling = true).action)
+        assertFalse(AiCreditsStatus.describe(pausedLimit, offersBilling = true).teamOwnerManages)
+        // Test_AiCreditsStatus.kt: with usage billing held there is no button, so there is nothing to say instead.
+        assertFalse(AiCreditsStatus.describe(teammatePaused, offersBilling = false).teamOwnerManages)
+    }
+
+    // ===== Sort by relevance =====
+
+    // Test_AiCreditsStatus.kt: apps/analyzer/ai_credits.py _usage_credits for a month whose natural language classifiers
+    // took 18 credits, Sort by relevance's AI matching 12 and X feeds 90, read through Gson as the app reads it. A figure
+    // passed as null is left out of the payload, as a server without it leaves it out.
+    private val relevancePrices = "\"relevance_stories_per_credit\": 20, \"relevance_included_percent\": 80"
+
+    private fun usageCredits(
+        relevanceUsed: String? = "12.0",
+        classifierUsed: String? = "18.0",
+        aiUsed: String? = "30.0",
+        prices: String? = relevancePrices,
+        managedByTeamOwner: Boolean = false,
+    ): AiCredits {
+        val figures =
+            listOfNotNull(
+                relevanceUsed?.let { "\"relevance_used\": $it, " },
+                classifierUsed?.let { "\"classifier_used\": $it, " },
+                aiUsed?.let { "\"ai_used\": $it, " },
+            ).joinToString("")
+        val allPrices =
+            listOfNotNull(
+                "\"credit_usd\": 0.01, \"text_classifier_stories_per_credit\": 50, \"image_classifier_stories_per_credit\": 10",
+                prices,
+            ).joinToString(", ")
+        return envelope(
+            """{"usage_credits": {"included": 1000.0, "used": 120.0, "x_used": 90.0, $figures"month": "2026-12",
+               "resets_on": "2027-01-01", "is_unlimited": false, "credit_usd": 0.01,
+               "is_managed_by_team_owner": $managedByTeamOwner, "prices": {$allPrices}}}""",
+        )
+    }
+
+    private fun envelope(json: String): AiCredits = Gson().fromJson(json, CreditsEnvelope::class.java).resolve()!!
+
+    // The profile's team fields (apps/team/models.py team_plan_fields): the payload names a teammate, never the owner.
+    private fun viewer(json: String) = TeamPlanViewer.from(JsonParser.parseString(json).asJsonObject)
+
+    private val owner = viewer("""{"team_plan": "team", "team_role": "owner"}""")
+    private val member = viewer("""{"team_plan": "team", "team_role": "member"}""")
+
+    private val planPays = "Sort by relevance uses only the credits your plan includes and is never billed."
+    private val teamPlanPays = "Sort by relevance uses only the credits your team's plan includes and is never billed."
+
+    private fun pausesAt(percent: String) = " It pauses for the month once $percent of them are used."
+
+    private val todaysSubtitle = "Natural language classifiers and X feeds spend the same credits."
+    private val relevanceSubtitle = "Natural language classifiers, X feeds and Sort by relevance spend the same credits."
+
+    // The help line as English reads it, its percent written as AiCreditsText.relevanceHelp writes it.
+    private fun help(
+        credits: AiCredits,
+        viewer: TeamPlanViewer = TeamPlanViewer(),
+    ): String? =
+        AiCreditsStatus.relevanceHelp(credits, viewer)?.let { help ->
+            val percent = listOfNotNull(help.pausePercent?.let { AiCreditsFormat.percent(it, Locale.US) })
+            TeamStringsXml.string(help.text, *percent.toTypedArray())
+        }
+
+    private fun breakdown(credits: AiCredits) = AiCreditsStatus.breakdown(credits).map { TeamStringsXml.string(it.label) to it.credits }
+
+    private fun subtitle(credits: AiCredits?) = TeamStringsXml.string(AiCreditsStatus.monthSubtitle(credits))
+
+    @Test
+    fun test_an_account_with_sort_by_relevance_reads_its_price_and_its_month_at_zero_as_well_as_with_some() {
+        for ((used, classifiers) in listOf(0.0 to 30.0, 2.35 to 27.65, 0.15 to 29.85)) {
+            val credits = usageCredits(relevanceUsed = "$used", classifierUsed = "$classifiers")
+            val rates = AiCreditsStatus.rates(credits)
+            assertEquals("$used", AiCreditsRate(AiCreditsRateKind.SORT_BY_RELEVANCE, 20.0), rates.last())
+            assertEquals("$used: right after the image classifier", AiCreditsRateKind.IMAGE_CLASSIFIER, rates[rates.size - 2].kind)
+            assertEquals("$used", planPays + pausesAt("80%"), help(credits))
+            assertEquals("$used", listOf("Natural language classifiers" to classifiers, "Sort by relevance" to used), breakdown(credits))
+            assertEquals("$used", relevanceSubtitle, subtitle(credits))
+        }
+    }
+
+    @Test
+    fun test_without_a_figure_the_screen_reads_as_before_and_a_figure_without_its_price_draws_no_rate() {
+        // An older server's ai_credits, in its own credits worth a hundredth of a cent, carrying the new keys anyway: only
+        // usage_credits says what Sort by relevance took.
+        val legacy =
+            envelope(
+                """{"ai_credits": {"included": 100000, "used": 12000, "ai_used": 3000, "x_used": 9000, "classifier_used": 1800,
+                   "relevance_used": 0, "month": "2026-12", "is_unlimited": false, "credit_usd": 0.0001,
+                   "prices": {"credit_usd": 0.0001, "text_classifier_stories_per_credit": 50, $relevancePrices}}}""",
+            )
+        val withoutRelevance = usageCredits(relevanceUsed = "null", classifierUsed = "30.0")
+        val olderServer = usageCredits(relevanceUsed = null, classifierUsed = null, prices = null)
+        for ((name, credits) in listOf("null" to withoutRelevance, "no key" to olderServer, "ai_credits" to legacy)) {
+            assertTrue(name, AiCreditsStatus.rates(credits).none { it.kind == AiCreditsRateKind.SORT_BY_RELEVANCE })
+            assertNull(name, help(credits, owner))
+            assertEquals(name, listOf("Natural language classifiers" to 30.0), breakdown(credits))
+            assertEquals(name, todaysSubtitle, subtitle(credits))
+        }
+        assertEquals("The card before the month has loaded", todaysSubtitle, subtitle(null))
+
+        val unpriced = usageCredits(relevanceUsed = "1.5", classifierUsed = "28.5", prices = null)
+        assertEquals(AiCreditsRateKind.IMAGE_CLASSIFIER, AiCreditsStatus.rates(unpriced).last().kind)
+        assertNull("No rate row, so no line under it", help(unpriced))
+        assertEquals(listOf("Natural language classifiers" to 28.5, "Sort by relevance" to 1.5), breakdown(unpriced))
+        assertEquals(relevanceSubtitle, subtitle(unpriced))
+    }
+
+    @Test
+    fun test_the_classifiers_row_leaves_out_what_matching_took() {
+        assertEquals(listOf("Natural language classifiers" to 18.0, "Sort by relevance" to 12.0), breakdown(usageCredits()))
+    }
+
+    @Test
+    fun test_the_classifiers_row_reads_what_an_older_server_sends() {
+        val older = usageCredits(relevanceUsed = null, classifierUsed = null)
+        // Without ai_used either, the month less X feeds.
+        val oldest = usageCredits(relevanceUsed = null, classifierUsed = null, aiUsed = null)
+        for (credits in listOf(older, oldest)) {
+            assertEquals(listOf("Natural language classifiers" to 30.0), breakdown(credits))
+        }
+    }
+
+    @Test
+    fun test_the_help_line_says_the_team_s_plan_for_a_teammate_and_a_team_s_owner() {
+        val month = usageCredits(relevanceUsed = "0")
+        assertEquals("On no team", planPays + pausesAt("80%"), help(month))
+        assertEquals("A teammate, from the payload", teamPlanPays + pausesAt("80%"), help(month.copy(isManagedByTeamOwner = true), member))
+        assertEquals("The team's owner, from the profile", teamPlanPays + pausesAt("80%"), help(month, owner))
+        val endedTeam = TeamPlanViewer(teamRole = "owner")
+        assertEquals("An owner's role without a team plan is no team", planPays + pausesAt("80%"), help(month, endedTeam))
+    }
+
+    @Test
+    fun test_the_help_line_names_the_percent_the_server_sends_and_leaves_the_pause_out_without_one() {
+        val at75 = usageCredits(prices = "\"relevance_stories_per_credit\": 20, \"relevance_included_percent\": 75")
+        assertEquals(planPays + pausesAt("75%"), help(at75))
+        for (percent in listOf("", ", \"relevance_included_percent\": null")) {
+            val unsent = "\"relevance_stories_per_credit\": 20$percent"
+            assertEquals("'$percent'", planPays, help(usageCredits(prices = unsent)))
+            assertEquals("'$percent'", teamPlanPays, help(usageCredits(prices = unsent, managedByTeamOwner = true), member))
+        }
+    }
+
+    // ===== On a team, the team pays for X feeds =====
+
+    // Test_AiCreditsStatus.kt: a month with usage billing on and X feeds, as /profile/usage_billing_history sends it
+    // (apps/profile/models.py ai_credits_state): 1,000 credits came with the plan and [billed] past them are billed.
+    // [xFeeds] is x_feeds' keys after enabled and used. A null [managedByTeamOwner] leaves the key out, as an older server
+    // does, and [key] "ai_credits" sends the month as the older payload, in credits worth a cent so the amounts agree.
+    private fun xMonth(
+        managedByTeamOwner: Boolean? = false,
+        billed: Double = 37.0,
+        xFeeds: String = "",
+        key: String = "usage_credits",
+    ): AiCredits {
+        val team = managedByTeamOwner?.let { "\"is_managed_by_team_owner\": $it, " }.orEmpty()
+        return envelope(
+            """{"$key": {"included": 1000.0, "used": ${1000.0 + billed}, "x_used": 9.25, "overage_credits": $billed,
+               "month": "2026-12", "resets_on": "2027-01-01", "is_unlimited": false, "credit_usd": 0.01,
+               "is_usage_billing": true, "is_billing_available": true, $team"plan_credits": {"premium": 10, "archive": 100,
+               "pro": 1000}, "prices": {"credit_usd": 0.01, "x_post_credits": 1, "x_media_post_credits": 2,
+               "x_quoted_post_credits": 1}, "x_feeds": {"enabled": true, "used": 9.25$xFeeds}}}""",
+        )
+    }
+
+    // The sentence under the month's figure as English reads it, filled as AiCreditsText.explain fills it.
+    private fun explanation(
+        credits: AiCredits,
+        viewer: TeamPlanViewer = TeamPlanViewer(),
+    ): String? {
+        val included = AiCreditsFormat.credits(credits.included, Locale.US, "Less than 1")
+        val plan = AiCreditsStatus.explainPlan(credits, isPro = false, isArchive = false, viewer)?.let { TeamStringsXml.string(it) }
+        val cents = AiCreditsFormat.cents(1.0, credits.creditUsd, Locale.US)
+        val cost = UsageBilling.formatDollars(credits.usd(credits.billedCredits), Locale.US)
+        return when (AiCreditsStatus.explain(credits)) {
+            null -> null
+            AiCreditsExplain.BILLED_ONLY -> TeamStringsXml.string(R.string.ai_credits_explain_billed, cents, cost)
+            AiCreditsExplain.WITHIN_PLAN ->
+                TeamStringsXml.plural(R.plurals.ai_credits_explain_within, AiCreditsFormat.pluralCount(credits.included), included, plan!!)
+            AiCreditsExplain.PAST_PLAN ->
+                TeamStringsXml.plural(
+                    AiCreditsStatus.pastPlanSentence(credits),
+                    AiCreditsFormat.pluralCount(credits.billedCredits),
+                    included,
+                    plan!!,
+                    AiCreditsFormat.credits(credits.billedCredits, Locale.US, "less than 1"),
+                    cents,
+                    cost,
+                )
+        }
+    }
+
+    // The note under the rate card's X rows as English reads it, its sentences joined as AiCreditsActivity.kt joins them.
+    private fun xNote(
+        credits: AiCredits,
+        viewer: TeamPlanViewer = TeamPlanViewer(),
+    ) = AiCreditsStatus.ratesXNote(credits, viewer).joinToString(" ") { TeamStringsXml.string(it) }
+
+    // Rows of the X feeds group as English reads them: the name, or the words in its place, and the credits as
+    // AiCreditsActivity.kt draws a site's.
+    private fun xRows(rows: List<AiCreditsXUsageRow>) =
+        rows.map { (it.name ?: TeamStringsXml.string(it.unnamed!!)) to AiCreditsFormat.credits(it.credits, Locale.US, "Less than 1") }
+
+    private val xSites =
+        """, "feeds": [{"feed_id": 1, "feed_title": "Harbor Pilot", "posts": 4, "credits": 4.0},
+           {"feed_id": 2, "feed_title": "Port Authority", "posts": 1, "credits": 0.75}]"""
+
+    // apps/team/x_feeds.py x_teammate_shares, most first; a deleted account's username is null.
+    private val xShares =
+        """, "teammates": [{"user_id": 41, "username": "priya", "credits": 2.4, "usd": 0.024, "posts": 3},
+           {"user_id": 42, "username": null, "credits": 2.0, "usd": 0.02, "posts": 2},
+           {"user_id": 43, "username": "", "credits": 1.25, "usd": 0.0125, "posts": 1},
+           {"user_id": 44, "username": "noor", "credits": 0.75, "usd": 0.0075, "posts": 1}]"""
+
+    @Test
+    fun test_a_teammate_and_a_team_s_owner_read_the_team_s_plan_and_only_a_teammate_reads_that_the_owner_is_billed() {
+        val past = xMonth()
+        assertEquals("On no team", "1,000 came with Premium Pro. The other 37 are billed at 1¢ each: $0.37.", explanation(past))
+        assertEquals(
+            "A teammate, from the payload",
+            "1,000 came with your team's plan. The other 37 are billed to your team's owner at 1¢ each: $0.37.",
+            explanation(xMonth(managedByTeamOwner = true), member),
+        )
+        assertEquals(
+            "The team's owner, from the profile, is billed for them",
+            "1,000 came with your team's plan. The other 37 are billed at 1¢ each: $0.37.",
+            explanation(past, owner),
+        )
+        assertEquals(
+            "One credit past the plan",
+            "1,000 came with your team's plan. The other 1 is billed to your team's owner at 1¢ each: $0.01.",
+            explanation(xMonth(managedByTeamOwner = true, billed = 1.0), member),
+        )
+        val within = "All within the 1,000 that come with your team's plan. Nothing billed so far."
+        assertEquals("A teammate within the plan", within, explanation(xMonth(managedByTeamOwner = true, billed = 0.0), member))
+        assertEquals("The team's owner within the plan", within, explanation(xMonth(billed = 0.0), owner))
+        val noTeam = explanation(past)
+        assertEquals("An owner's role without a team plan is no team", noTeam, explanation(past, TeamPlanViewer(teamRole = "owner")))
+        assertEquals("An older answer without the key", noTeam, explanation(xMonth(managedByTeamOwner = null)))
+    }
+
+    @Test
+    fun test_the_x_note_says_the_team_pays_once_for_a_teammate_and_a_team_s_owner_and_as_before_for_everyone_else() {
+        val each =
+            "X feeds need usage billing on any plan. " +
+                "Checking an account that has nothing new is free, and replies and retweets are left out."
+        val team = "$each Your team pays once for each X feed's posts, however many teammates follow it."
+        assertEquals("On no team", each, xNote(xMonth()))
+        assertEquals("A teammate, from the payload", team, xNote(xMonth(managedByTeamOwner = true), member))
+        assertEquals("The team's owner, from the profile", team, xNote(xMonth(), owner))
+        assertEquals("An older answer without the key", each, xNote(xMonth(managedByTeamOwner = null)))
+        assertEquals("An older ai_credits answer", each, xNote(xMonth(key = "ai_credits")))
+        val teammate = xMonth(managedByTeamOwner = true)
+        val withoutX = teammate.copy(xFeeds = teammate.xFeeds.copy(enabled = false))
+        assertEquals("Without X feeds there is no note, on a team either", "", xNote(withoutX, owner))
+    }
+
+    @Test
+    fun test_a_team_s_owner_reads_each_teammate_s_share_under_the_sites_in_the_server_s_order_and_the_sites_form() {
+        val month = xMonth(xFeeds = xSites + xShares)
+        assertEquals(listOf("Harbor Pilot" to "4", "Port Authority" to "Less than 1"), xRows(AiCreditsStatus.xFeedRows(month)))
+        // Test_AiCreditsStatus.kt: noor's share costs what Port Authority does, and reads the same way.
+        assertEquals(
+            listOf("priya" to "2", "A former teammate" to "2", "A former teammate" to "1", "noor" to "Less than 1"),
+            xRows(AiCreditsStatus.xTeammateRows(month)),
+        )
+    }
+
+    @Test
+    fun test_a_teammate_is_never_drawn_a_list_of_shares_and_no_share_or_an_older_answer_draws_none() {
+        val teammate = xMonth(managedByTeamOwner = true, xFeeds = xShares)
+        assertTrue("A teammate, even sent a list", AiCreditsStatus.xTeammateRows(teammate).isEmpty())
+        val withoutKey = xMonth(xFeeds = xSites)
+        assertTrue(AiCreditsStatus.xTeammateRows(withoutKey).isEmpty())
+        for (list in listOf("[]", "null", "[null]")) {
+            val month = xMonth(xFeeds = "$xSites, \"teammates\": $list")
+            assertEquals("$list reads as a month without the key", withoutKey, month)
+        }
+        // Test_AiCreditsStatus.kt: an older ai_credits answer carrying the list: only usage_credits says it.
+        val legacy = xMonth(xFeeds = xSites + xShares, key = "ai_credits")
+        assertTrue("ai_credits", AiCreditsStatus.xTeammateRows(legacy).isEmpty())
+        assertEquals("ai_credits keeps its sites", xRows(AiCreditsStatus.xFeedRows(withoutKey)), xRows(AiCreditsStatus.xFeedRows(legacy)))
     }
 }

@@ -85,6 +85,15 @@ import SwiftUI
     var suppressNextCloseScroll = false
     /// NewStoriesPill.swift's inline "N new stories" row, standing in for a tucked-away pill.
     @Published var newStoriesRow: NewStoriesRowState?
+    /// The team's banner above a team folder's or site's cards (TeamReading.swift), or nil.
+    @Published var teamBanner: TeamBanner?
+    /// A list in relevance order's group headers, worked out once per reload (RelevanceOrder.swift), or nil.
+    @Published var relevanceHeaders: RelevanceHeaderPlan?
+    /// The first run card and its line above a list in relevance order's first group (RelevanceViews.swift), or nil.
+    @Published var relevanceIntro: RelevanceIntro?
+    /// The first new story the pill placed in its group in a list in relevance order, which FeedDetailGridView.swift
+    /// scrolls to (NewStoriesPill.swift presentNewStoriesInCards), or nil.
+    @Published var placedArrival: PlacedArrival?
     @Published var openSwipeStoryID: String?
     /// StoryCache.swift holds the bottom overlap (floating Liquid Glass toolbar + Listen mini player, or safe area)
     /// so FeedDetailGridView.swift scrolls edge-to-edge behind the bar while clearing the final card and scroll indicator.
@@ -276,6 +285,9 @@ import SwiftUI
         let newSelected: Story?
         var newAfter: [Story]
         
+        relevanceHeaders = RelevanceList.shared.headerPlan(storiesCollection)
+        relevanceIntro = RelevanceList.shared.intro(storiesCollection)
+
         if isNonGridStoryTitlesLayout {
             newBefore = beforeSelection.flatMap {
                 visibleRows(for: $0, selectedIndex: selectedIndex, storiesCollection: storiesCollection, reusable: &reusable)
@@ -328,6 +340,8 @@ import SwiftUI
             return
         }
 
+        refreshRelevanceHeaders(storiesCollection: storiesCollection)
+
         let resolvedLocation: Int?
         if let dict = storyDictionary(at: story.index),
            Self.storyIdentifier(for: dict, index: story.index) == story.id {
@@ -352,6 +366,14 @@ import SwiftUI
         refreshClusterRowsInPlace(forParentLocation: location, parentStory: dict)
     }
 
+    // StoryCache.swift: a story read or unread changes its relevance group's count.
+    private func refreshRelevanceHeaders(storiesCollection: StoriesCollection) {
+        let headers = RelevanceList.shared.headerPlan(storiesCollection)
+        if headers != relevanceHeaders { relevanceHeaders = headers }
+        let intro = RelevanceList.shared.intro(storiesCollection)
+        if intro != relevanceIntro { relevanceIntro = intro }
+    }
+
     /// Updates cached SwiftUI `Story` instances (and any attached cluster rows) in place for `locations`
     /// without replacing `Story` identities, letting Grid, Magazine, and CardView fade smoothly.
     @discardableResult
@@ -374,6 +396,9 @@ import SwiftUI
             refreshClusterRowsInPlace(forParentLocation: story.index, parentStory: dict)
             updatedAny = true
         }
+        if updatedAny {
+            refreshRelevanceHeaders(storiesCollection: storiesCollection)
+        }
         return updatedAny
     }
 
@@ -393,6 +418,7 @@ import SwiftUI
                                 appDelegate: appDelegate,
                                 isSelected: location == selectedIndex)
                 refreshClusterRowsInPlace(forParentLocation: location, parentStory: dict)
+                refreshRelevanceHeaders(storiesCollection: storiesCollection)
                 return true
             }
         }
@@ -405,6 +431,7 @@ import SwiftUI
                                        clusterDictionary: matchingCluster,
                                        parentStory: parentDict,
                                        appDelegate: appDelegate)
+            refreshRelevanceHeaders(storiesCollection: storiesCollection)
             return true
         }
         return false

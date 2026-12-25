@@ -225,10 +225,23 @@ fun LockToggle(
 
 @Composable
 fun LockedWithParent(palette: OrganizePalette.Colors) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    LockedNote(stringResource(R.string.organize_ai_locked_with_parent), palette)
+}
+
+/**
+ * A lock and why a folder takes no toggle of its own, in a lock's place: its parent is locked, it is the team's folder
+ * on a teammate's own Set up, or a run of the team's folders leaves it out (ReorganizeSetupScreen.kt).
+ */
+@Composable
+fun LockedNote(
+    text: String,
+    palette: OrganizePalette.Colors,
+    modifier: Modifier = Modifier,
+) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Icon(Icons.Rounded.Lock, null, Modifier.size(13.dp), tint = palette.textQuiet)
         Text(
-            stringResource(R.string.organize_ai_locked_with_parent),
+            text,
             Modifier.padding(start = 4.dp),
             color = palette.textQuiet,
             style = MaterialTheme.typography.labelSmall,

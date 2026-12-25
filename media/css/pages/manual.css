@@ -1606,6 +1606,48 @@ body.NB-static.NB-manual ul.NB-manual-plan-cards {
     gap: 14px;
 }
 
+/* feature_team.xhtml: two side-by-side plan cards (Premium Team and Premium Team Enterprise). */
+body.NB-static.NB-manual ul.NB-manual-plan-cards.NB-manual-plan-cards-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* pricing.xhtml: the Reading as a team? callout card between the personal plans table and Good to know. */
+body.NB-static.NB-manual .NB-manual-team-callout {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 22px 24px;
+    background: var(--nbm-card);
+    border: 1px solid var(--nbm-line);
+    border-radius: 12px;
+}
+
+body.NB-static.NB-manual .NB-manual-team-callout-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+body.NB-static.NB-manual .NB-manual-team-callout-actions {
+    flex: none;
+    flex-direction: column;
+    align-items: stretch;
+}
+
+@media (max-width: 720px) {
+    body.NB-static.NB-manual ul.NB-manual-plan-cards.NB-manual-plan-cards-2 {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    body.NB-static.NB-manual .NB-manual-team-callout {
+        flex-direction: column;
+        align-items: stretch;
+        padding: 18px;
+    }
+}
+
 body.NB-static.NB-manual .NB-manual-plan-cards > li {
     background: var(--nbm-card);
     border: 1px solid var(--nbm-line);

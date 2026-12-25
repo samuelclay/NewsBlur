@@ -1,0 +1,14 @@
+{% extends "mail/email_base.xhtml" %}
+
+{% load i18n utils_tags %}
+
+{% block body %}
+    {% current_domain as domain %}
+    <p style="line-height: 20px;">{% blocktrans with username=user.username %}Hi {{ username }},{% endblocktrans %}</p>
+    <p style="line-height: 20px;">{% blocktrans trimmed with team=team_name plan=plan_name date=starts|language_date:"F j, Y" %}The rates for team plans are changing. From {{ date }}, the {{ plan }} plan of {{ team }} costs ${{ new_base }} a month, plus ${{ new_teammate }} for each other teammate who reads a story that month.{% endblocktrans %}</p>
+    <p style="line-height: 20px;">{% blocktrans trimmed with date=starts|language_date:"F j, Y" %}Until then nothing changes: it's ${{ base }} a month, plus ${{ teammate }} for each other teammate who reads a story that month. Teammates who read before {{ date }} are charged at these rates, on the bill that comes on {{ date }} too.{% endblocktrans %}</p>
+    <p style="line-height: 20px;">{% trans "There's nothing you need to do." %} <a href="https://{{ domain }}/?next=team">{% trans "See your team's billing" %}</a></p>
+    <p style="line-height: 20px;">Sam</p>
+{% endblock %}
+
+{% block footer %}{% endblock %}

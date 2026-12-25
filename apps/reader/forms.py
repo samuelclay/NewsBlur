@@ -14,14 +14,31 @@ from apps.profile.models import Profile, RNewUserQueue, blank_authenticate
 from apps.profile.tasks import EmailNewUser
 from apps.reader.models import Feature
 from apps.social.models import MActivity
+from apps.team import sso_policy
+from apps.team.sso_accounts import closed_message_for
 from utils import log as logging
 from utils.languages import match_language
+
+
+def _closed_account(candidates, password):
+    """(the closed sentence, the account) for the account among candidates (LoginForm's accounts for what was typed, a
+    User or not) whose right password was typed, when a team's single sign-on closed it (apps/team/sso_accounts.py),
+    else (None, None). Asked only of an inactive account, which ModelBackend already refused, so an active one pays
+    nothing."""
+    for candidate in candidates:
+        if isinstance(candidate, User) and not candidate.is_active and candidate.check_password(password):
+            message = closed_message_for(candidate)
+            if message is not None:
+                return message, candidate
+    return None, None
 
 
 class LoginForm(forms.Form):
     username = forms.CharField(
         label=_("Username or Email"),
-        max_length=30,
+        # forms.py: the one field for a username or an email takes as much as an account's email holds (User.email),
+        # read from the model so the two stay alike; a username past SignupForm's thirty characters finds no account.
+        max_length=User._meta.get_field("email").max_length,
         widget=forms.TextInput(
             attrs={"tabindex": 1, "class": "NB-input", "placeholder": _("Username or email")}
         ),
@@ -36,7 +53,12 @@ class LoginForm(forms.Form):
     add = forms.CharField(required=False, widget=forms.HiddenInput())
 
     def __init__(self, *args, **kwargs):
+        # forms.py: a sign in from one of the apps, whose refusal also says where the app keeps single sign-on.
+        self.from_app = kwargs.pop("from_app", False)
         self.user_cache = None
+        # forms.py: the closed account whose right password was typed, for the door to offer "Email me my sites"
+        # (apps/team/sso_recovery.py closed_sites_key); None for every other refusal.
+        self.closed_user = None
         super(LoginForm, self).__init__(*args, **kwargs)
 
     def clean(self):
@@ -75,8 +97,19 @@ class LoginForm(forms.Form):
                             username=email_user.username, password=email_user.username
                         )
             if self.user_cache is None:
+                # forms.py: the right password of an account a team's single sign-on closed reads why it signs nothing
+                # in; a wrong one, and any other inactive account, read as before.
+                closed, self.closed_user = _closed_account([user, email_user], password)
+                if closed is not None:
+                    raise forms.ValidationError(closed)
                 logging.info(" ***> [%s] Bad Login" % username)
                 raise forms.ValidationError(_("Whoopsy-daisy, wrong password. Try again."))
+            # forms.py: asked only once the password proved the account, so a wrong password reads the same for every
+            # account, and only someone who knew it is told the team signs in with single sign-on.
+            refusal = sso_policy.sign_in_refusal(self.user_cache, "password")
+            if refusal is not None:
+                self.user_cache = None
+                raise forms.ValidationError(refusal.message(app=self.from_app))
         elif username and not user:
             raise forms.ValidationError(_("That username is not registered. Please try again."))
 
@@ -121,6 +154,14 @@ class SignupForm(forms.Form):
         required=False,
     )
     # error_messages={'required': 'Please enter a password.'})
+
+    def __init__(self, *args, **kwargs):
+        # forms.py: a signup from one of the apps (apps/api/views.py), whose refusal also says where the app keeps
+        # single sign-on, as LoginForm's does.
+        self.from_app = kwargs.pop("from_app", False)
+        # forms.py: the existing account clean proved by its password, which save signs in.
+        self.proven_user = None
+        super(SignupForm, self).__init__(*args, **kwargs)
 
     def clean_username(self):
         username = self.cleaned_data["username"]
@@ -173,6 +214,12 @@ class SignupForm(forms.Form):
             user_auth = authenticate(username=username, password=password)
             if not user_auth:
                 raise forms.ValidationError(_("Someone is already using that username."))
+            # forms.py: an existing username with its password signs that account in, so its team's Require single
+            # sign-on is asked here, after the password, as LoginForm asks it (apps/team/sso_policy.py).
+            refusal = sso_policy.sign_in_refusal(user_auth, "password")
+            if refusal is not None:
+                raise forms.ValidationError(refusal.message(app=self.from_app))
+            self.proven_user = user_auth
 
         return self.cleaned_data
 
@@ -183,12 +230,18 @@ class SignupForm(forms.Form):
 
         exists = User.objects.filter(username__iexact=username).count()
         if exists:
-            user_auth = authenticate(username=username, password=password)
+            # forms.py: the account clean proved, the same object its Require single sign-on was asked of, so signing
+            # it in asks nothing again (apps/profile/session_index.py sign_in).
+            user_auth = self.proven_user or authenticate(username=username, password=password)
             if not user_auth:
                 raise forms.ValidationError(_("Someone is already using that username."))
             else:
+                # forms.py: the account's own password signed it in, which is how its session is listed
+                # (apps/profile/session_index.py).
+                self.sign_in_method = "password"
                 return user_auth
 
+        self.sign_in_method = "signup"
         if not password:
             password = username
 

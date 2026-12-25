@@ -20,6 +20,27 @@ final class OnboardingAPI {
     // pointed at a local stack can log in (DevelopmentServerTrust.swift); elsewhere this is URLSession.shared.
     static var session = DevelopmentServerTrust.session
     static func request(_ path: String, body: [String: String]? = nil) async throws -> [String: Any] {
+        #if targetEnvironment(simulator)
+        // OnboardingViewController.swift: a simulator build drawing single sign-on from fixtures answers the password
+        // sign in itself in the states that need it, and sends nothing (SingleSignOn.swift SingleSignOnFixtures).
+        if let fixture = SingleSignOnFixtures.passwordAnswer(path) { return try accept(fixture, status: 200) }
+        #endif
+        return try await send(makeRequest(path, body: body))
+    }
+
+    /// The answer's JSON whatever its HTTP status, for a step that branches on a refusal's reason and keys
+    /// (SingleSignOn.swift); it throws only when no readable answer came. Sent as request(_:body:) sends.
+    static func answer(_ path: String, body: [String: String]) async throws -> [String: Any] {
+        var request = try makeRequest(path, body: body)
+        request.setValue(NBLocalization.resolvedLanguage, forHTTPHeaderField: "Accept-Language")
+        let (data, _) = try await session.data(for: request)
+        guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            throw error("The server returned an unreadable response. Please try again.")
+        }
+        return json
+    }
+
+    private static func makeRequest(_ path: String, body: [String: String]?) throws -> URLRequest {
         let base = NewsBlurAppDelegate.shared()?.url ?? "https://www.newsblur.com"
         guard let url = URL(string: base + path) else { throw error("Invalid server address.") }
         var request = URLRequest(url: url)
@@ -31,7 +52,7 @@ final class OnboardingAPI {
             components.queryItems = body.map { URLQueryItem(name: $0.key, value: $0.value) }
             request.httpBody = components.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B").data(using: .utf8)
         }
-        return try await send(request)
+        return request
     }
 
     static func send(_ request: URLRequest) async throws -> [String: Any] {
@@ -41,15 +62,30 @@ final class OnboardingAPI {
         guard let json = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             throw error("The server returned an unreadable response. Please try again.")
         }
+        return try accept(json, status: (response as? HTTPURLResponse)?.statusCode)
+    }
+
+    private static func accept(_ json: [String: Any], status: Int?) throws -> [String: Any] {
         // OnboardingViewController.swift keeps social continuation tickets available on HTTP 400.
         if json["link_required"] as? Bool == true || json["username_required"] as? Bool == true { return json }
-        guard (response as? HTTPURLResponse).map({ (200...299).contains($0.statusCode) }) == true,
-              (json["code"] as? Int ?? 1) >= 0 else {
+        guard status.map({ (200...299).contains($0) }) == true, (json["code"] as? Int ?? 1) >= 0 else {
             let errors = json["errors"] as? [String: Any]
             let details = errors?.values.flatMap { ($0 as? [String]) ?? [String(describing: $0)] }.joined(separator: " ")
-            throw error(json["message"] as? String ?? details ?? NBLocalization.text("The request failed. Please try again."))
+            let refused = error(json["message"] as? String ?? details ?? NBLocalization.text("The request failed. Please try again."))
+            // OnboardingViewController.swift: a closed account's right password also carries the one time key for
+            // "Email me my sites" (SingleSignOn.swift); the sentence reads as before.
+            guard let key = SingleSignOnRules.closedSitesKey(json) else { throw refused }
+            throw NSError(domain: refused.domain, code: refused.code,
+                          userInfo: [NSLocalizedDescriptionKey: refused.localizedDescription, closedSitesKeyInfo: key])
         }
         return json
+    }
+
+    /// Where a refusal's error keeps a closed account's key for "Email me my sites".
+    static let closedSitesKeyInfo = "closed_sites_key"
+
+    static func closedSitesKey(_ error: Error) -> String? {
+        (error as NSError).userInfo[closedSitesKeyInfo] as? String
     }
 
     static func error(_ message: String) -> NSError {

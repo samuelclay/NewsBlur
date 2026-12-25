@@ -2,6 +2,42 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>%1$@ assignments end, because %2$@ wouldn't get folders they are assigned to any more.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_assignments_end@</string>
+		<key>team_assignments_end</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>ההקצאה של %1$@ מסתיימת, כי %2$@ כבר לא יקבל תיקייה שאליה הוא מוקצה.</string>
+			<key>other</key>
+			<string>ההקצאות של %1$@ יסתיימו, כי %2$@ כבר לא יקבלו את התיקיות שהוקצו להם.</string>
+			<key>two</key>
+			<string>ההקצאות של %1$@ יסתיימו, כי %2$@ כבר לא יקבל את התיקיות שהוקצו לו.</string>
+		</dict>
+	</dict>
+	<key>%1$@ days</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%2$#@team_sso_session_days@</string>
+		<key>team_sso_session_days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%1$@ יום</string>
+			<key>other</key>
+			<string>%1$@ ימים</string>
+			<key>two</key>
+			<string>%1$@ ימים</string>
+		</dict>
+	</dict>
 	<key>%1$@ feeds couldn’t be added to %2$@.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -20,6 +56,114 @@
 			<string>לא ניתן להוסיף %1$@ פידים אל %2$@.</string>
 		</dict>
 	</dict>
+	<key>%1$@ notifications a day for each teammate, going by the stories of the last %2$@ days.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_rule_estimate@</string>
+		<key>team_rule_estimate</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%1$@ התראה ביום לכל חבר צוות, לפי הכתבות מ־%2$@ הימים האחרונים.</string>
+			<key>other</key>
+			<string>%1$@ התראות ביום לכל חבר צוות, לפי הכתבות של %2$@ הימים האחרונים.</string>
+			<key>two</key>
+			<string>%1$@ התראות ביום לכל חבר צוות, לפי הכתבות ב־%2$@ הימים האחרונים.</string>
+		</dict>
+	</dict>
+	<key>%1$@ people from your directory, %2$@ signed in.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_scim_people@</string>
+		<key>team_scim_people</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%1$@ אדם מהספרייה שלך, %2$@ התחבר.</string>
+			<key>other</key>
+			<string>%1$@ אנשים מהספרייה שלך, %2$@ התחברו.</string>
+			<key>two</key>
+			<string>%1$@ אנשים מהספרייה שלך, %2$@ מחוברים.</string>
+		</dict>
+	</dict>
+	<key>%1$@ said Less like this on similar stories:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%2$#@relevance_learned_1@</string>
+		<key>relevance_learned_1</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%1$@ אמר/ה ״פחות כאלה״ בכתבה דומה:</string>
+			<key>other</key>
+			<string>%1$@ אמר/ה ״פחות כאלה״ על כתבות דומות:</string>
+			<key>two</key>
+			<string>%1$@ סימן ״פחות כאלה״ בכתבות דומות:</string>
+		</dict>
+	</dict>
+	<key>%1$@ said More like this on similar stories:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%2$#@relevance_learned_0@</string>
+		<key>relevance_learned_0</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%1$@ סימן/ה ״אהבתי יותר״ בכתבה דומה:</string>
+			<key>other</key>
+			<string>%1$@ סימן ״עוד כאלה״ בכתבות דומות:</string>
+			<key>two</key>
+			<string>%1$@ אמר/ה ״עוד כאלה״ בכתבות דומות:</string>
+		</dict>
+	</dict>
+	<key>%2$@ are assigned.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_need_assigned@</string>
+		<key>team_need_assigned</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@ מוקצה.</string>
+			<key>other</key>
+			<string>%2$@ משויכים</string>
+			<key>two</key>
+			<string>הוקצו %2$@.</string>
+		</dict>
+	</dict>
+	<key>%2$@ are paused and get no posts until someone mends them. Their rows say how.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_channels_paused@</string>
+		<key>team_channels_paused</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@ מושהה ולא מקבל פוסטים עד שמישהו יתקן אותו. בשורה שלו מופיע איך.</string>
+			<key>other</key>
+			<string>%2$@ מושהים ולא מקבלים פוסטים עד שמישהו יתקן אותם. בשורות שלהם מוסבר איך.</string>
+			<key>two</key>
+			<string>%2$@ מושהים ולא מקבלים פוסטים עד שמישהו יתקן אותם. בשורות שלהם מופיע הסבר.</string>
+		</dict>
+	</dict>
 	<key>%2$@ came with %3$@. The other %4$@ are billed at %5$@¢ each: %6$@.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -36,6 +180,24 @@
 			<string>%2$@ כלולים ב־%3$@. שאר ה־%4$@ יחויבו בתעריף של %5$@¢ לקרדיט: %6$@.</string>
 			<key>two</key>
 			<string>%2$@ כלולים ב־%3$@. שאר ה־%4$@ יחויבו בתעריף של %5$@¢ לקרדיט: %6$@.</string>
+		</dict>
+	</dict>
+	<key>%2$@ came with %3$@. The other %4$@ are billed to your team's owner at %5$@¢ each: %6$@.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@usage_credits_billed_to_team_owner@</string>
+		<key>usage_credits_billed_to_team_owner</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@ הגיע עם %3$@. על %4$@ האחרים מחויב בעל החשבון של הצוות שלך, במחיר של %5$@¢ לכל אחד: %6$@.</string>
+			<key>other</key>
+			<string>%2$@ הגיעו עם %3$@. עלותם של שאר %4$@ תחויב לבעלים של הצוות, במחיר של %5$@¢ לכל אחד: %6$@.</string>
+			<key>two</key>
+			<string>%2$@ הגיע יחד עם %3$@. עבור כל השאר, %4$@, החיוב ייגבה מבעל הצוות שלך בתעריף של %5$@¢ ליחידה: %6$@.</string>
 		</dict>
 	</dict>
 	<key>%2$@ credits</key>
@@ -92,6 +254,78 @@
 			<string>%2$@ קרדיטים החודש</string>
 		</dict>
 	</dict>
+	<key>%2$@ deleted the folder %3$@ and everything in it, including %1$@ notification rules</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_folder_rules@</string>
+		<key>team_activity_folder_rules</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@ מחק/ה את התיקייה %3$@ ואת כל מה שבתוכה, כולל כלל ההתראות %1$@</string>
+			<key>other</key>
+			<string>%2$@ מחק את התיקייה %3$@ ואת כל מה שבה, כולל %1$@ כללי התראות</string>
+			<key>two</key>
+			<string>%2$@ מחק את התיקייה %3$@ ואת כל מה שבה, כולל %1$@ כללי התראות</string>
+		</dict>
+	</dict>
+	<key>%2$@ disconnected the %3$@ Slack and its channels %4$@</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_slack_disconnected@</string>
+		<key>team_slack_disconnected</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@ ניתק את Slack של %3$@ ואת הערוץ שלו %4$@</string>
+			<key>other</key>
+			<string>%2$@ ניתק/ה את Slack של %3$@ ואת הערוצים שלו %4$@</string>
+			<key>two</key>
+			<string>%2$@ ניתקו את %3$@ מ-Slack ואת הערוצים שלו %4$@</string>
+		</dict>
+	</dict>
+	<key>%2$@ disconnected the %3$@ Slack and its channels %4$@. %5$@ stopped posting there, and the notifications for %6$@ went with it.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_slack_disconnected_gone@</string>
+		<key>team_slack_disconnected_gone</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@ ניתק/ה את Slack של %3$@ ואת הערוצים שלו %4$@. הפרסומים של %5$@ שם הופסקו, וגם ההתראות של %6$@ הופסקו.</string>
+			<key>other</key>
+			<string>%2$@ ניתק את Slack של %3$@ ואת הערוצים שלו %4$@. %5$@ הפסיק לפרסם בהם, וההתראות עבור %6$@ פסקו גם הן.</string>
+			<key>two</key>
+			<string>%2$@ ניתק את Slack של %3$@ ואת הערוצים שלו %4$@. %5$@ הפסיק לפרסם שם, וגם ההתראות של %6$@ נפסקו.</string>
+		</dict>
+	</dict>
+	<key>%2$@ disconnected the %3$@ Slack and its channels %4$@. %5$@ stopped posting there.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_slack_disconnected_stopped@</string>
+		<key>team_slack_disconnected_stopped</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@ ניתק/ה את Slack של %3$@ ואת הערוץ שלו %4$@. %5$@ הפסיק לפרסם בו.</string>
+			<key>other</key>
+			<string>%2$@ ניתק/ה את Slack של %3$@ ואת הערוצים שלו %4$@. %5$@ הפסיקו לפרסם בהם.</string>
+			<key>two</key>
+			<string>%2$@ ניתק/ה את Slack של %3$@ ואת הערוצים שלו %4$@. %5$@ הפסיק/ה לפרסם שם.</string>
+		</dict>
+	</dict>
 	<key>%2$@ folders are over %3$@ now:</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -108,6 +342,78 @@
 			<string>%2$@ תיקיות חורגות מ־%3$@ כעת:</string>
 			<key>two</key>
 			<string>היקף %2$@ התיקיות הוא כעת מעל %3$@:</string>
+		</dict>
+	</dict>
+	<key>%2$@ has no one assigned, and nobody has read it in %1$@ days.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_need_unassigned_days@</string>
+		<key>team_need_unassigned_days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>ל־%2$@ לא הוקצה אף אחד, ואף אחד לא קרא אותו במשך %1$@ יום.</string>
+			<key>other</key>
+			<string>לא הוקצה אף אחד ל־%2$@, ואיש לא קרא אותו במשך %1$@ ימים.</string>
+			<key>two</key>
+			<string>לא הוקצה אף אחד ל־%2$@, ואף אחד לא קרא אותו במשך %1$@ ימים.</string>
+		</dict>
+	</dict>
+	<key>%2$@ hasn't read %3$@ in %1$@ days.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_need_behind_days@</string>
+		<key>team_need_behind_days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@ לא קרא את %3$@ במשך %1$@ יום.</string>
+			<key>other</key>
+			<string>%2$@ לא קרא את %3$@ במשך %1$@ ימים.</string>
+			<key>two</key>
+			<string>%2$@ לא קרא/ה את %3$@ במשך %1$@ ימים.</string>
+		</dict>
+	</dict>
+	<key>%2$@ is also in %3$@, so the %1$@ teammates who get both read it with read receipts.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_more_shared_receipts@</string>
+		<key>team_more_shared_receipts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@ נמצא גם ב־%3$@, ולכן חבר הצוות ה־%1$@ שמקבל את שניהם קורא אותם עם אישורי קריאה.</string>
+			<key>other</key>
+			<string>%2$@ נמצא גם ב־%3$@, ולכן חברי הצוות %1$@ שמקבלים את שניהם קוראים אותו עם אישורי קריאה.</string>
+			<key>two</key>
+			<string>%2$@ נמצא/ת גם ב־%3$@, לכן %1$@ חברי הצוות שמקבלים את שניהם קוראים עם אישורי קריאה.</string>
+		</dict>
+	</dict>
+	<key>%2$@ is also in %3$@, so the %1$@ teammates who get both read it with shared read status.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_more_shared_shared@</string>
+		<key>team_more_shared_shared</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@ נמצא גם ב־%3$@, ולכן חבר הצוות %1$@ שמקבל את שניהם רואה את הכתבה עם סטטוס קריאה משותף.</string>
+			<key>other</key>
+			<string>%2$@ נמצא גם ב־%3$@, ולכן %1$@ חברי הצוות שמקבלים את שניהם קראו אותו עם סטטוס קריאה משותף.</string>
+			<key>two</key>
+			<string>%2$@ נמצא גם ב־%3$@, ולכן %1$@ חברי הצוות שמקבלים את שניהם קוראים אותם עם סטטוס קריאה משותף.</string>
 		</dict>
 	</dict>
 	<key>%2$@ left until %3$@</key>
@@ -128,6 +434,132 @@
 			<string>נותרו %2$@ עד %3$@</string>
 		</dict>
 	</dict>
+	<key>%2$@ look after the team's folders. You can collapse them, change how you view them and train on top of them, and your own folders stay private.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_folders_managers@</string>
+		<key>team_folders_managers</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@ אחראים על תיקיות הצוות. אפשר לכווץ אותן, לשנות את אופן התצוגה שלהן ולאמן את מאמן הבינה על התוכן שלהן, והתיקיות שלך נשארות פרטיות.</string>
+			<key>other</key>
+			<string>%2$@ מנהלים את תיקיות הצוות. אפשר לכווץ אותן, לשנות את אופן הצגתן ולאמן את הבינה עליהן, והתיקיות שלך נשארות פרטיות.</string>
+			<key>two</key>
+			<string>%2$@ מטפלים בתיקיות של הצוות. אפשר לכווץ אותן, לשנות את אופן הצגתן ולאמן עליהן, והתיקיות שלך נשארות פרטיות.</string>
+		</dict>
+	</dict>
+	<key>%2$@ look after this folder and can change it. You can still collapse it, change how you view it and train on top of it.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_folder_managed@</string>
+		<key>team_folder_managed</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@ אחראי על התיקייה הזו ויכול לערוך אותה. עדיין אפשר לכווץ אותה, לשנות את אופן התצוגה ולאמן את המערכת על סמך התוכן שלה.</string>
+			<key>other</key>
+			<string>%2$@ אחראים על התיקייה הזו ויכולים לשנות אותה. עדיין אפשר לכווץ אותה, לשנות את אופן התצוגה ולאמן עליה.</string>
+			<key>two</key>
+			<string>%2$@ אחראים על התיקייה הזו ויכולים לשנות אותה. עדיין אפשר לכווץ אותה, לשנות את אופן הצפייה בה ולאמן עליה.</string>
+		</dict>
+	</dict>
+	<key>%2$@ lost its verification after its DNS record was missing for %1$@ days</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_domain_days@</string>
+		<key>team_activity_domain_days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@ איבד את האימות שלו כי רשומת ה-DNS שלו הייתה חסרה במשך %1$@ יום</string>
+			<key>other</key>
+			<string>%2$@ איבד את האימות שלו לאחר שרשומת ה-DNS שלו הייתה חסרה במשך %1$@ ימים</string>
+			<key>two</key>
+			<string>%2$@ איבד את האימות שלו לאחר שרשומת ה-DNS שלו הייתה חסרה במשך %1$@ ימים</string>
+		</dict>
+	</dict>
+	<key>%2$@ made teammates sign in again after %1$@ days</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_session_days@</string>
+		<key>team_activity_session_days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@ גרם לחברי הצוות להתחבר מחדש לאחר %1$@ יום</string>
+			<key>other</key>
+			<string>%2$@ גרם לחברי הצוות להתחבר מחדש לאחר %1$@ ימים</string>
+			<key>two</key>
+			<string>%2$@ גרם לחברי הצוות להתחבר שוב אחרי %1$@ ימים</string>
+		</dict>
+	</dict>
+	<key>%2$@ marked %1$@ stories in %3$@ as read</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_marked_stories@</string>
+		<key>team_activity_marked_stories</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@ סימן את הכתבה %1$@ ב־%3$@ כנקראה</string>
+			<key>other</key>
+			<string>%2$@ סימן %1$@ כתבות ב־%3$@ כנקראו</string>
+			<key>two</key>
+			<string>%2$@ סימן %1$@ כתבות ב־%3$@ כנקראו</string>
+		</dict>
+	</dict>
+	<key>%2$@ marked %1$@ team sites as read</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_marked_sites@</string>
+		<key>team_activity_marked_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@ סימן את אתר הצוות %1$@ כנקרא</string>
+			<key>other</key>
+			<string>%2$@ סימן %1$@ אתרי צוות כנקראו</string>
+			<key>two</key>
+			<string>%2$@ סימן %1$@ אתרי צוות כנקראו</string>
+		</dict>
+	</dict>
+	<key>%2$@ marked recent stories in %1$@ team sites as unread</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_unread_sites@</string>
+		<key>team_activity_unread_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@ סימן כתבות אחרונות באתר הצוות %1$@ כלא נקראו</string>
+			<key>other</key>
+			<string>%2$@ סימן כתבות אחרונות ב-%1$@ אתרי צוות כלא נקראו</string>
+			<key>two</key>
+			<string>%2$@ סימן כתבות אחרונות באתרים של צוות %1$@ כלא נקראו</string>
+		</dict>
+	</dict>
 	<key>%2$@ more credits</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -144,6 +576,78 @@
 			<string>עוד %2$@ קרדיטים</string>
 			<key>two</key>
 			<string>%2$@ קרדיטים נוספים</string>
+		</dict>
+	</dict>
+	<key>%2$@ muted %3$@ for the team for %1$@ days</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_muted_days@</string>
+		<key>team_activity_muted_days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@ השתק את %3$@ עבור הצוות למשך %1$@ יום</string>
+			<key>other</key>
+			<string>%2$@ השתק את %3$@ עבור הצוות למשך %1$@ ימים</string>
+			<key>two</key>
+			<string>%2$@ השתק את %3$@ עבור הצוות למשך %1$@ ימים</string>
+		</dict>
+	</dict>
+	<key>%2$@ of %1$@ caught up</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_caught_up@</string>
+		<key>team_caught_up</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@ מתוך %1$@ השלימו את הקריאה</string>
+			<key>other</key>
+			<string>%2$@ מתוך %1$@ השלימו את הפער</string>
+			<key>two</key>
+			<string>%2$@ מתוך %1$@ השלימו את הקריאה</string>
+		</dict>
+	</dict>
+	<key>%2$@ of %1$@ read</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_receipts_read@</string>
+		<key>team_receipts_read</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@ מתוך %1$@ נקראו</string>
+			<key>other</key>
+			<string>%2$@ מתוך %1$@ נקראו</string>
+			<key>two</key>
+			<string>נקראו %2$@ מתוך %1$@</string>
+		</dict>
+	</dict>
+	<key>%2$@ of a maximum of %1$@ people</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_size_used@</string>
+		<key>team_size_used</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@ מתוך מקסימום של %1$@ אדם</string>
+			<key>other</key>
+			<string>%2$@ מתוך לכל היותר %1$@ אנשים</string>
+			<key>two</key>
+			<string>%2$@ מתוך %1$@ אנשים לכל היותר</string>
 		</dict>
 	</dict>
 	<key>%2$@ of your plan's %3$@ credits used</key>
@@ -164,6 +668,168 @@
 			<string>נוצלו %2$@ מתוך %3$@ הקרדיטים שבתוכנית שלך</string>
 		</dict>
 	</dict>
+	<key>%2$@ post their stories there, and stop.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_channel_remove_places@</string>
+		<key>team_channel_remove_places</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@ מפרסם שם את הכתבות שלו ומפסיק.</string>
+			<key>other</key>
+			<string>%2$@ מפרסמים שם את הכתבות שלהם, וזהו.</string>
+			<key>two</key>
+			<string>%2$@ מפרסמים שם את הכתבות שלהם ומפסיקים.</string>
+		</dict>
+	</dict>
+	<key>%2$@ required single sign-on for %1$@ teammates</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_require_teammates@</string>
+		<key>team_activity_require_teammates</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@ חבר צוות נדרש להתחברות יחידה (SSO) עבור %1$@</string>
+			<key>other</key>
+			<string>%2$@ דרש התחברות יחידה עבור %1$@ חברי צוות</string>
+			<key>two</key>
+			<string>%2$@ דרש כניסה יחידה עבור %1$@ חברי צוות</string>
+		</dict>
+	</dict>
+	<key>%2$@ set Coverage to call out folders nobody has read in %1$@ days</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_stale_days@</string>
+		<key>team_activity_stale_days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@ הגדיר את Coverage להציג תיקיות שאיש לא קרא בהן במשך %1$@ יום</string>
+			<key>other</key>
+			<string>%2$@ הגדירו את הכיסוי כדי להתריע על תיקיות שאיש לא קרא בהן במשך %1$@ ימים</string>
+			<key>two</key>
+			<string>%2$@ הגדירו את הכיסוי כך שיציג תיקיות שאיש לא קרא בהן במשך %1$@ ימים</string>
+		</dict>
+	</dict>
+	<key>%2$@ suggested sites weren't added because %3$@ has no room for more sites.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@reorganize_team_suggested_no_room@</string>
+		<key>reorganize_team_suggested_no_room</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>האתר שהציע %2$@ לא נוסף, כי אין ל־%3$@ מקום לאתרים נוספים.</string>
+			<key>other</key>
+			<string>האתרים שהציעו %2$@ לא נוספו כי אין עוד מקום לאתרים ב־%3$@.</string>
+			<key>two</key>
+			<string>%2$@ אתרים שהוצעו לא נוספו כי אין מקום לעוד אתרים ב-%3$@.</string>
+		</dict>
+	</dict>
+	<key>%2$@ undid a mark as read, but the %1$@ team sites you see were read again since, so they stayed read</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_undid_read_left@</string>
+		<key>team_activity_undid_read_left</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@ ביטל סימון כנקרא, אבל אתר הצוות שמוצג לך נקרא שוב מאז ולכן נשאר מסומן כנקרא</string>
+			<key>other</key>
+			<string>%2$@ ביטל סימון כנקרא, אבל מאז נקראו שוב אתרי הצוות %1$@ שמופיעים לך, ולכן הם נשארו מסומנים כנקראו</string>
+			<key>two</key>
+			<string>%2$@ ביטל סימון כנקרא, אך מאז הכתבות באתרים %1$@ של הצוות שמופיעים אצלך נקראו שוב, ולכן הן נשארו מסומנות כנקראו</string>
+		</dict>
+	</dict>
+	<key>%2$@ undid marking %1$@ team sites as read</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_undid_read@</string>
+		<key>team_activity_undid_read</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@ ביטל את סימון אתר הצוות %1$@ כנקרא</string>
+			<key>other</key>
+			<string>%2$@ ביטל את הסימון כנקרא של אתרי הצוות של %1$@</string>
+			<key>two</key>
+			<string>%2$@ ביטל/ה את סימון %1$@ אתרי הצוות כנקראו</string>
+		</dict>
+	</dict>
+	<key>%2$@ undid marking recent stories in %1$@ team sites as unread</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_undid_unread@</string>
+		<key>team_activity_undid_unread</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@ ביטל את סימון הכתבות האחרונות כלא נקראו באתר צוות אחד ב־%1$@</string>
+			<key>other</key>
+			<string>%2$@ ביטל/ה את סימון הכתבות האחרונות באתרי הצוות %1$@ כלא נקראו</string>
+			<key>two</key>
+			<string>%2$@ ביטל/ה את סימון הכתבות האחרונות באתרים של צוות %1$@ כלא נקראו</string>
+		</dict>
+	</dict>
+	<key>%2$@ undid marking recent stories unread, but the %1$@ team sites you see had changed again since, so they stayed as they were</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_undid_unread_left@</string>
+		<key>team_activity_undid_unread_left</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@ ביטל את סימון הכתבות האחרונות כלא נקראו, אבל אתרי הצוות שמוצגים לך השתנו שוב מאז, ולכן הם נשארו כפי שהיו</string>
+			<key>other</key>
+			<string>%2$@ ביטל את סימון הכתבות האחרונות כלא נקראו, אבל אתרי הצוות שאתה רואה השתנו שוב מאז — ולכן הם נשארו כפי שהיו: %1$@</string>
+			<key>two</key>
+			<string>%2$@ ביטל/ה את סימון הכתבות האחרונות כלא נקראו, אבל אתרי הצוות שמוצגים לך ב־%1$@ השתנו מאז שוב, ולכן הם נשארו כפי שהיו</string>
+		</dict>
+	</dict>
+	<key>%2$@ undid marking stories in %1$@ team sites as read</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_activity_undid_stories@</string>
+		<key>team_activity_undid_stories</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@ ביטל את סימון הכתבות כנקראו באתר הצוות %1$@</string>
+			<key>other</key>
+			<string>%2$@ ביטל/ה את סימון הכתבות באתרים של צוות %1$@ כנקראו</string>
+			<key>two</key>
+			<string>%2$@ ביטל את סימון הכתבות כנקראו באתרי הצוות של %1$@</string>
+		</dict>
+	</dict>
 	<key>%2$@ → %3$@ sites</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -182,6 +848,60 @@
 			<string>%2$@ → %3$@ אתרים</string>
 		</dict>
 	</dict>
+	<key>%2$@, %1$@ days</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_chip_days@</string>
+		<key>team_chip_days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%2$@, %1$@ ימים</string>
+			<key>other</key>
+			<string>%2$@, %1$@ ימים</string>
+			<key>two</key>
+			<string>%2$@, %1$@ ימים</string>
+		</dict>
+	</dict>
+	<key>%3$@ has room for %2$@ more sites. Some suggested sites may be left out.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@reorganize_team_room_for_more@</string>
+		<key>reorganize_team_room_for_more</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>ל־%3$@ יש מקום לעוד אתר אחד: %2$@. ייתכן שחלק מהאתרים המוצעים לא ייכללו.</string>
+			<key>other</key>
+			<string>נותר מקום ל־%2$@ אתרים נוספים ב־%3$@. ייתכן שחלק מהאתרים המוצעים לא ייכללו.</string>
+			<key>two</key>
+			<string>נותר מקום ל-%2$@ אתרים נוספים ב-%3$@. ייתכן שחלק מהאתרים המוצעים לא ייכללו.</string>
+		</dict>
+	</dict>
+	<key>%3$@'s proposal from %4$@ expired after %2$@ days without being applied.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@reorganize_team_their_proposal_expired@</string>
+		<key>reorganize_team_their_proposal_expired</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>ההצעה של %3$@ מ־%4$@ פגה לאחר %2$@ יום בלי שהוחלה.</string>
+			<key>other</key>
+			<string>ההצעה של %3$@ מ־%4$@ פגה לאחר %2$@ ימים בלי שהוחלה.</string>
+			<key>two</key>
+			<string>ההצעה של %3$@ מאת %4$@ פגה לאחר %2$@ ימים בלי שיושמה.</string>
+		</dict>
+	</dict>
 	<key>%@ Widget Sites</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -198,6 +918,42 @@
 			<string>%@ אתרי ווידג'טים</string>
 			<key>two</key>
 			<string>%@ אתרי ווידג׳ט</string>
+		</dict>
+	</dict>
+	<key>%@ a month</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_site_month@</string>
+		<key>team_site_month</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ בחודש</string>
+			<key>other</key>
+			<string>%@ לחודש</string>
+			<key>two</key>
+			<string>%@ לחודש</string>
+		</dict>
+	</dict>
+	<key>%@ a week</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_site_week@</string>
+		<key>team_site_week</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ לשבוע</string>
+			<key>other</key>
+			<string>%@ בשבוע</string>
+			<key>two</key>
+			<string>%@ שבועות</string>
 		</dict>
 	</dict>
 	<key>%@ categories to choose from</key>
@@ -234,6 +990,78 @@
 			<string>לא ניתן לבצע %@ שינויים.</string>
 			<key>two</key>
 			<string>לא ניתן לבצע שינויים ב־%@.</string>
+		</dict>
+	</dict>
+	<key>%@ changes couldn't be put back.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_undone_left@</string>
+		<key>team_reorganize_undone_left</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>לא ניתן היה להחזיר את השינוי של %@.</string>
+			<key>other</key>
+			<string>לא ניתן היה לשחזר %@ שינויים.</string>
+			<key>two</key>
+			<string>לא ניתן היה להחזיר %@ שינויים.</string>
+		</dict>
+	</dict>
+	<key>%@ changes couldn't be undone</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_left_other@</string>
+		<key>team_reorganize_left_other</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>לא ניתן לבטל את השינוי של %@</string>
+			<key>other</key>
+			<string>אי אפשר לבטל את השינויים של %@</string>
+			<key>two</key>
+			<string>לא ניתן לבטל %@ שינויים</string>
+		</dict>
+	</dict>
+	<key>%@ channel posts an hour</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_limit_channel_hourly@</string>
+		<key>team_limit_channel_hourly</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ הודעה בערוץ בשעה</string>
+			<key>other</key>
+			<string>%@ פוסטים בערוץ בשעה</string>
+			<key>two</key>
+			<string>%@ פוסטים בערוץ בשעה</string>
+		</dict>
+	</dict>
+	<key>%@ channel posts per site per check</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_limit_channel_fetch@</string>
+		<key>team_limit_channel_fetch</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ פרסום בערוץ לכל אתר בכל בדיקה</string>
+			<key>other</key>
+			<string>%@ פוסטים בערוץ לכל אתר בכל בדיקה</string>
+			<key>two</key>
+			<string>%@ פוסטים בערוץ מכל אתר בכל בדיקה</string>
 		</dict>
 	</dict>
 	<key>%@ comments</key>
@@ -308,6 +1136,24 @@
 			<string>%@ ימים</string>
 		</dict>
 	</dict>
+	<key>%@ days ago</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_days_ago@</string>
+		<key>team_days_ago</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>לפני %@ יום</string>
+			<key>other</key>
+			<string>לפני %@ ימים</string>
+			<key>two</key>
+			<string>לפני %@ ימים</string>
+		</dict>
+	</dict>
 	<key>%@ dead sites are muted</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -342,6 +1188,24 @@
 			<string>הושתקו %@ אתרים לא פעילים</string>
 			<key>two</key>
 			<string>הושתקו %@ אתרים לא פעילים</string>
+		</dict>
+	</dict>
+	<key>%@ dead sites no longer followed</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_unsubscribed@</string>
+		<key>team_reorganize_unsubscribed</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ אתר לא פעיל שכבר לא עוקבים אחריו</string>
+			<key>other</key>
+			<string>%@ אתרים לא פעילים שכבר לא נמצאים במעקב</string>
+			<key>two</key>
+			<string>%@ אתרים לא פעילים שכבר לא עוקבים אחריהם</string>
 		</dict>
 	</dict>
 	<key>%@ empty folders are removed</key>
@@ -542,6 +1406,24 @@
 			<string>נוספו %@ תיקיות</string>
 		</dict>
 	</dict>
+	<key>%@ folders and sites went back to how they were</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_put_back@</string>
+		<key>team_reorganize_put_back</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>התיקייה או האתר %@ חזרו למצב הקודם</string>
+			<key>other</key>
+			<string>התיקיות והאתרים של %@ הוחזרו למצבם הקודם</string>
+			<key>two</key>
+			<string>%@ תיקיות ואתרים חזרו למצב הקודם</string>
+		</dict>
+	</dict>
 	<key>%@ folders are added</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -668,6 +1550,24 @@
 			<string>%@ תיקיות עוברות לתוך תיקיות אחרות</string>
 		</dict>
 	</dict>
+	<key>%@ folders need someone</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_needs_title@</string>
+		<key>team_needs_title</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>מישהו צריך לקחת אחריות על תיקיית %@</string>
+			<key>other</key>
+			<string>%@ תיקיות צוות זקוקות למישהו</string>
+			<key>two</key>
+			<string>%@ תיקיות זקוקות לאחראי</string>
+		</dict>
+	</dict>
 	<key>%@ folders renamed or moved</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -684,6 +1584,60 @@
 			<string>%@ תיקיות שונו להן השם או הועברו</string>
 			<key>two</key>
 			<string>%@ תיקיות שונו להן השמות או הועברו</string>
+		</dict>
+	</dict>
+	<key>%@ folders stay where they are, since the folders they were in are inside them now</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_left_would_cycle@</string>
+		<key>team_reorganize_left_would_cycle</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>תיקיית %@ נשארת במקומה, כי התיקייה שבה היא הייתה נמצאת עכשיו בתוכה</string>
+			<key>other</key>
+			<string>%@ תיקיות נשארות במקומן, כי התיקיות שהן היו בתוכן נמצאות עכשיו בתוכן</string>
+			<key>two</key>
+			<string>%@ התיקיות יישארו במקומן, כי התיקיות שהן היו בתוכן נמצאות עכשיו בתוכן</string>
+		</dict>
+	</dict>
+	<key>%@ folders the reorganization made stay, since they hold what teammates put there</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_left_kept_for_teammates@</string>
+		<key>team_reorganize_left_kept_for_teammates</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>התיקייה %@ שנוצרה בארגון מחדש נשארת, כי יש בה תוכן שחבר צוות שם</string>
+			<key>other</key>
+			<string>%@ תיקיות שנוצרו בארגון מחדש נשארות, כי הן מכילות את מה שחברי הצוות שמו בהן</string>
+			<key>two</key>
+			<string>%@ תיקיות שהארגון מחדש השאירו במקומן, כי הן מכילות דברים שחברי הצוות שמו בהן</string>
+		</dict>
+	</dict>
+	<key>%@ former teammates</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_former_teammates@</string>
+		<key>team_former_teammates</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>חבר צוות לשעבר אחד: %@</string>
+			<key>other</key>
+			<string>%@ חברי צוות לשעבר</string>
+			<key>two</key>
+			<string>%@ חברי צוות לשעבר</string>
 		</dict>
 	</dict>
 	<key>%@ free story previews left today</key>
@@ -704,6 +1658,78 @@
 			<string>נותרו %@ תצוגות מקדימות של כתבות בחינם להיום</string>
 		</dict>
 	</dict>
+	<key>%@ hidden by training</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_hidden@</string>
+		<key>relevance_hidden</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ הוסתרו על ידי האימון</string>
+			<key>other</key>
+			<string>%@ הוסתרו באמצעות אימון הבינה</string>
+			<key>two</key>
+			<string>%@ הוסתרה באמצעות אימון הבינה</string>
+		</dict>
+	</dict>
+	<key>%@ hidden stories still unread</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_hidden_unread@</string>
+		<key>team_hidden_unread</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>עדיין לא נקראה כתבה מוסתרת אחת מתוך %@</string>
+			<key>other</key>
+			<string>%@ כתבות מוסתרות שעדיין לא נקראו</string>
+			<key>two</key>
+			<string>%@ כתבות מוסתרות עדיין לא נקראו</string>
+		</dict>
+	</dict>
+	<key>%@ hours</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_ago_hours@</string>
+		<key>team_ago_hours</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ שעה</string>
+			<key>other</key>
+			<string>%@ שעות</string>
+			<key>two</key>
+			<string>%@ שעות</string>
+		</dict>
+	</dict>
+	<key>%@ hours ago</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_hours_ago@</string>
+		<key>team_hours_ago</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>לפני %@ שעה</string>
+			<key>other</key>
+			<string>לפני %@ שעות</string>
+			<key>two</key>
+			<string>לפני %@ שעות</string>
+		</dict>
+	</dict>
 	<key>%@ image filters</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -720,6 +1746,24 @@
 			<string>מסנני תמונות מסוג %@</string>
 			<key>two</key>
 			<string>%@ מסנני תמונה</string>
+		</dict>
+	</dict>
+	<key>%@ invites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_invite_count@</string>
+		<key>team_invite_count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>הזמנה אחת של %@</string>
+			<key>other</key>
+			<string>%@ הזמנות</string>
+			<key>two</key>
+			<string>%@ הזמנות</string>
 		</dict>
 	</dict>
 	<key>%@ match</key>
@@ -740,6 +1784,42 @@
 			<string>%@ התאמות</string>
 		</dict>
 	</dict>
+	<key>%@ members</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_slack_members@</string>
+		<key>team_slack_members</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%1$@ חברים</string>
+			<key>other</key>
+			<string>%1$@ חברים</string>
+			<key>two</key>
+			<string>%1$@ חברים</string>
+		</dict>
+	</dict>
+	<key>%@ min</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_ago_min@</string>
+		<key>team_ago_min</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ דקות</string>
+			<key>other</key>
+			<string>%@ דקות</string>
+			<key>two</key>
+			<string>%@ דקות</string>
+		</dict>
+	</dict>
 	<key>%@ min read</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -756,6 +1836,24 @@
 			<string>%@ דקות קריאה</string>
 			<key>two</key>
 			<string>%@ דקות קריאה</string>
+		</dict>
+	</dict>
+	<key>%@ minutes ago</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_minutes_ago@</string>
+		<key>team_minutes_ago</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>לפני %@ דקה</string>
+			<key>other</key>
+			<string>לפני %@ דקות</string>
+			<key>two</key>
+			<string>לפני %@ דקות</string>
 		</dict>
 	</dict>
 	<key>%@ minutes left this month</key>
@@ -794,6 +1892,60 @@
 			<string>עוד %@</string>
 		</dict>
 	</dict>
+	<key>%@ more stories are ranked.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_51@</string>
+		<key>relevance_learned_51</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ כתבה נוספת מדורגת.</string>
+			<key>other</key>
+			<string>עוד %@ כתבות מדורגות.</string>
+			<key>two</key>
+			<string>%@ כתבות נוספות מדורגות.</string>
+		</dict>
+	</dict>
+	<key>%@ new folder icons</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_icons@</string>
+		<key>team_reorganize_icons</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>סמל תיקייה חדש %@</string>
+			<key>other</key>
+			<string>%@ סמלי תיקיות חדשים</string>
+			<key>two</key>
+			<string>%@ סמלי תיקיות חדשים</string>
+		</dict>
+	</dict>
+	<key>%@ new sites followed</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_added@</string>
+		<key>team_reorganize_added</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>מעקב אחר %@ אתר חדש</string>
+			<key>other</key>
+			<string>נוספו %@ אתרים חדשים למעקב</string>
+			<key>two</key>
+			<string>%@ אתרים חדשים שנוספו למעקב</string>
+		</dict>
+	</dict>
 	<key>%@ new stories</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -810,6 +1962,78 @@
 			<string>%@ כתבות חדשות</string>
 			<key>two</key>
 			<string>%@ כתבות חדשות</string>
+		</dict>
+	</dict>
+	<key>%@ notification rules moved with their folders</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_activity_rules_moved@</string>
+		<key>team_activity_rules_moved</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>כלל ההתראות של %@ הועבר יחד עם התיקייה שלו</string>
+			<key>other</key>
+			<string>כללי ההתראות של %@ הועברו יחד עם התיקיות שלהם</string>
+			<key>two</key>
+			<string>כללי ההתראות של %@ הועברו יחד עם התיקיות שלהם</string>
+		</dict>
+	</dict>
+	<key>%@ notification rules removed</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_activity_rules_removed@</string>
+		<key>team_activity_rules_removed</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>הוסרה כלל התראות אחד של %@</string>
+			<key>other</key>
+			<string>כללי ההתראות של %@ הוסרו</string>
+			<key>two</key>
+			<string>הוסרו %@ כללי התראות</string>
+		</dict>
+	</dict>
+	<key>%@ of them haven't signed in through this provider yet.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_sso_require_unlinked@</string>
+		<key>team_sso_require_unlinked</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ מהם עדיין לא התחבר/ה דרך ספק זה.</string>
+			<key>other</key>
+			<string>%@ מהם עדיין לא התחברו דרך הספק הזה.</string>
+			<key>two</key>
+			<string>%@ מהם עדיין לא התחברו דרך הספק הזה.</string>
+		</dict>
+	</dict>
+	<key>%@ of them went back over changes teammates made since</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_replaced@</string>
+		<key>team_reorganize_replaced</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ מהם חזרו ובדקו שינוי שחבר צוות ביצע מאז</string>
+			<key>other</key>
+			<string>%@ מהם חזרו ובדקו שינויים שחברי צוות אחרים ביצעו מאז</string>
+			<key>two</key>
+			<string>%@ מהם חזרו לשינויים שחברי הצוות ביצעו מאז</string>
 		</dict>
 	</dict>
 	<key>%@ opens</key>
@@ -848,6 +2072,42 @@
 			<string>%@ אתרים אחרים כאן אינם חלק משינוי כלשהו.</string>
 		</dict>
 	</dict>
+	<key>%@ people</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_size_people@</string>
+		<key>team_size_people</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ אדם</string>
+			<key>other</key>
+			<string>%@ אנשים</string>
+			<key>two</key>
+			<string>%@ אנשים</string>
+		</dict>
+	</dict>
+	<key>%@ people are on the team now.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_join_people@</string>
+		<key>team_join_people</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ אדם נמצא עכשיו בצוות.</string>
+			<key>other</key>
+			<string>%@ אנשים נמצאים עכשיו בצוות.</string>
+			<key>two</key>
+			<string>%@ אנשים בצוות עכשיו.</string>
+		</dict>
+	</dict>
 	<key>%@ per folder</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -866,6 +2126,60 @@
 			<string>%@ לכל תיקייה</string>
 		</dict>
 	</dict>
+	<key>%@ places are open</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_open_places@</string>
+		<key>team_open_places</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ מקום פנוי</string>
+			<key>other</key>
+			<string>פתוחים %@ מקומות</string>
+			<key>two</key>
+			<string>פתוחים %@ מקומות</string>
+		</dict>
+	</dict>
+	<key>%@ places you don't get</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_channel_places_hidden@</string>
+		<key>team_channel_places_hidden</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>מקום אחד שאינו זמין לך: %@</string>
+			<key>other</key>
+			<string>%@ מקומות שאינך מקבל/ת</string>
+			<key>two</key>
+			<string>%@ מקומות שלא מקבלים עדכונים</string>
+		</dict>
+	</dict>
+	<key>%@ presses</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_45@</string>
+		<key>relevance_learned_45</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ לחיצה</string>
+			<key>other</key>
+			<string>%@ לחיצות</string>
+			<key>two</key>
+			<string>%@ לחיצות</string>
+		</dict>
+	</dict>
 	<key>%@ public comments</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -882,6 +2196,24 @@
 			<string>%@ תגובות ציבוריות</string>
 			<key>two</key>
 			<string>%@ תגובות ציבוריות</string>
+		</dict>
+	</dict>
+	<key>%@ saves and shares</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_44@</string>
+		<key>relevance_learned_44</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ שמירה או שיתוף</string>
+			<key>other</key>
+			<string>%@ שומר ומשתף</string>
+			<key>two</key>
+			<string>שמירות ושיתופים של %@</string>
 		</dict>
 	</dict>
 	<key>%@ searches</key>
@@ -1064,6 +2396,24 @@
 			<string>%@ אתרים יתווספו לתיקייה נוספת</string>
 		</dict>
 	</dict>
+	<key>%@ sites go with it.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_delete_leaving@</string>
+		<key>team_delete_leaving</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>גם אתר %@ יעבור יחד איתו.</string>
+			<key>other</key>
+			<string>%@ אתרים נלווים אליה.</string>
+			<key>two</key>
+			<string>%@ אתרים מצטרפים אליו.</string>
+		</dict>
+	</dict>
 	<key>%@ sites here, none part of any change.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1100,6 +2450,24 @@
 			<string>%@ אתרים יעברו לתיקייה אחרת</string>
 		</dict>
 	</dict>
+	<key>%@ sites moved</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_moved@</string>
+		<key>team_reorganize_moved</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>הועבר אתר אחד: %@</string>
+			<key>other</key>
+			<string>%@ אתרים הועברו</string>
+			<key>two</key>
+			<string>%@ אתרים הועברו</string>
+		</dict>
+	</dict>
 	<key>%@ sites moved to another folder</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1116,6 +2484,60 @@
 			<string>%@ אתרים הועברו לתיקייה אחרת</string>
 			<key>two</key>
 			<string>%@ אתרים הועברו לתיקייה אחרת</string>
+		</dict>
+	</dict>
+	<key>%@ sites ranked by habit</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_48@</string>
+		<key>relevance_learned_48</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>אתר %@ שמדורג לפי הרגלי הקריאה</string>
+			<key>other</key>
+			<string>%@ אתרים שדורגו לפי הרגלי הקריאה</string>
+			<key>two</key>
+			<string>%@ אתרים שדורגו לפי הרגלי הקריאה</string>
+		</dict>
+	</dict>
+	<key>%@ sites stay muted, since the team has no room to make them active again</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_left_site_limit@</string>
+		<key>team_reorganize_left_site_limit</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>האתר %@ יישאר מושתק, כי אין לצוות מקום להפעיל אותו מחדש</string>
+			<key>other</key>
+			<string>%@ אתרים יישארו מושתקים, כי אין לצוות מקום להפעיל אותם מחדש</string>
+			<key>two</key>
+			<string>%@ אתרים יישארו מושתקים, כי לצוות אין מקום להפעיל אותם מחדש</string>
+		</dict>
+	</dict>
+	<key>%@ sites stay, since other team folders have them too.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_delete_staying@</string>
+		<key>team_delete_staying</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ אתר נשאר, כי הוא נמצא גם בתיקייה של צוות אחר.</string>
+			<key>other</key>
+			<string>%@ אתרים נשארים, כי הם נמצאים גם בתיקיות צוות אחרות.</string>
+			<key>two</key>
+			<string>אתרי %@ נשארים, כי הם נמצאים גם בתיקיות צוות אחרות.</string>
 		</dict>
 	</dict>
 	<key>%@ sites still have no decision and stay as they are.</key>
@@ -1136,6 +2558,42 @@
 			<string>עדיין אין החלטה לגבי %@ אתרים, והם יישארו כפי שהם.</string>
 		</dict>
 	</dict>
+	<key>%@ sites weren't put back, since the team stopped following them or they are gone</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_left_left_team@</string>
+		<key>team_reorganize_left_left_team</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>האתר %@ לא הוחזר, כי הצוות הפסיק לעקוב אחריו או שהוא כבר לא קיים</string>
+			<key>other</key>
+			<string>%@ אתרים לא הוחזרו, כי הצוות הפסיק לעקוב אחריהם או שהם אינם קיימים</string>
+			<key>two</key>
+			<string>%@ אתרים לא הוחזרו, כי הצוות הפסיק לעקוב אחריהם או שהם כבר לא קיימים</string>
+		</dict>
+	</dict>
+	<key>%@ sites. A site added here is followed for everyone who gets the folder.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_folder_sites_hint@</string>
+		<key>team_folder_sites_hint</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ אתר. אתר שנוסף כאן יופיע במעקב של כל מי שמקבל את התיקייה.</string>
+			<key>other</key>
+			<string>%@ אתרים. אתר שנוסף כאן יופיע במעקב של כל מי שקיבל את התיקייה.</string>
+			<key>two</key>
+			<string>%@ אתרים. אתר שנוסף כאן נמצא במעקב עבור כל מי שקיבל את התיקייה.</string>
+		</dict>
+	</dict>
 	<key>%@ sources</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1152,6 +2610,24 @@
 			<string>%@ מקורות</string>
 			<key>two</key>
 			<string>%@ מקורות</string>
+		</dict>
+	</dict>
+	<key>%@ stayed as they are, since their folders are shared with chosen teammates or read personally or with read receipts now</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_left_not_covered@</string>
+		<key>team_reorganize_left_not_covered</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ נשאר כפי שהיה, כי התיקייה שלו משותפת עם חברי צוות נבחרים, או שנקראה אישית או עם אישורי קריאה</string>
+			<key>other</key>
+			<string>%@ נשארו כפי שהם, מכיוון שהתיקיות שלהם משותפות עם חברי צוות שנבחרו, או שהן נקראות באופן אישי או עם אישורי קריאה</string>
+			<key>two</key>
+			<string>%@ נשארו כפי שהיו, מכיוון שהתיקיות שלהם משותפות עם חברי צוות שנבחרו, או שנקראו באופן אישי או עם אישורי קריאה</string>
 		</dict>
 	</dict>
 	<key>%@ still to decide. Anything left undecided stays as it is.</key>
@@ -1208,6 +2684,24 @@
 			<string>%@ כתבות בחודש</string>
 		</dict>
 	</dict>
+	<key>%@ stories an hour sent at once from each rule</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_limit_source_hourly@</string>
+		<key>team_limit_source_hourly</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ כתבה נשלחת בבת אחת מכל כלל, בכל שעה</string>
+			<key>other</key>
+			<string>%@ כתבות בשעה נשלחות בבת אחת מכל כלל</string>
+			<key>two</key>
+			<string>%@ כתבות בשעה נשלחות בבת אחת מכל כלל</string>
+		</dict>
+	</dict>
 	<key>%@ stories left</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1224,6 +2718,78 @@
 			<string>נותרו %@ כתבות</string>
 			<key>two</key>
 			<string>נותרו %@ כתבות</string>
+		</dict>
+	</dict>
+	<key>%@ stories per site per check for each teammate</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_limit_notify_fetch@</string>
+		<key>team_limit_notify_fetch</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ כתבה לכל אתר בכל בדיקה עבור כל חבר צוות</string>
+			<key>other</key>
+			<string>%@ כתבות לכל אתר בכל בדיקה, לכל אחד מחברי הצוות</string>
+			<key>two</key>
+			<string>%@ כתבות מכל אתר בכל בדיקה לכל חבר צוות</string>
+		</dict>
+	</dict>
+	<key>%@ stories the team read</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_42@</string>
+		<key>relevance_learned_42</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ כתבה שהצוות קרא</string>
+			<key>other</key>
+			<string>%@ כתבות שהצוות קרא</string>
+			<key>two</key>
+			<string>%@ כתבות שהצוות קרא</string>
+		</dict>
+	</dict>
+	<key>%@ stories to compare with</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_47@</string>
+		<key>relevance_learned_47</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ כתבה להשוואה</string>
+			<key>other</key>
+			<string>%@ כתבות להשוואה</string>
+			<key>two</key>
+			<string>%@ כתבות להשוואה</string>
+		</dict>
+	</dict>
+	<key>%@ stories you read</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_43@</string>
+		<key>relevance_learned_43</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ כתבה שקראת</string>
+			<key>other</key>
+			<string>%@ כתבות שקראת</string>
+			<key>two</key>
+			<string>%@ כתבות שקראת</string>
 		</dict>
 	</dict>
 	<key>%@ stories/mo</key>
@@ -1334,6 +2900,24 @@
 			<string>%@ אתרים מוצעים לא נוספו כי כבר אי אפשר להירשם אליהם.</string>
 		</dict>
 	</dict>
+	<key>%@ suggested sites weren't added because they're already in the team's folders.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_team_suggested_already_in@</string>
+		<key>reorganize_team_suggested_already_in</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>האתר שהציעו ב־%@ לא נוסף כי הוא כבר נמצא באחת מתיקיות הצוות.</string>
+			<key>other</key>
+			<string>%@ אתרים מוצעים לא נוספו כי הם כבר נמצאים בתיקיות הצוות.</string>
+			<key>two</key>
+			<string>%@ אתרים שהוצעו לא נוספו כי הם כבר נמצאים בתיקיות הצוות.</string>
+		</dict>
+	</dict>
 	<key>%@ suggested sites weren't added because you already follow them.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1388,6 +2972,132 @@
 			<string>%@ אתרים שהוצעו יוחרגו.</string>
 		</dict>
 	</dict>
+	<key>%@ team folders</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_folder_count@</string>
+		<key>team_folder_count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>תיקיית צוות של %@</string>
+			<key>other</key>
+			<string>%@ תיקיות צוות</string>
+			<key>two</key>
+			<string>%@ תיקיות צוות</string>
+		</dict>
+	</dict>
+	<key>%@ team notifications an hour for each teammate</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_limit_notify_hourly@</string>
+		<key>team_limit_notify_hourly</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ התראת צוות אחת בשעה לכל חבר צוות</string>
+			<key>other</key>
+			<string>%@ התראות צוות בשעה לכל חבר צוות</string>
+			<key>two</key>
+			<string>%@ התראות צוות בשעה לכל חבר צוות</string>
+		</dict>
+	</dict>
+	<key>%@ team sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_site_count@</string>
+		<key>team_site_count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>אתר צוות %@</string>
+			<key>other</key>
+			<string>%@ אתרי צוות</string>
+			<key>two</key>
+			<string>%@ אתרי צוות</string>
+		</dict>
+	</dict>
+	<key>%@ teammates</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_teammates@</string>
+		<key>team_teammates</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ חבר צוות</string>
+			<key>other</key>
+			<string>%@ חברי צוות</string>
+			<key>two</key>
+			<string>חברי צוות: %@</string>
+		</dict>
+	</dict>
+	<key>%@ teammates stop getting them. Everyone's own notifications stay as they are.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_rule_remove_count@</string>
+		<key>team_rule_remove_count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ חבר צוות מפסיק לקבל אותן. ההתראות האישיות של כולם נשארות ללא שינוי.</string>
+			<key>other</key>
+			<string>%@ חברי צוות יפסיקו לקבל אותן. ההתראות האישיות של כל אחד ואחת יישארו ללא שינוי.</string>
+			<key>two</key>
+			<string>%@ חברי צוות יפסיקו לקבל אותן. ההתראות האישיות של כל אחד יישארו כפי שהן.</string>
+		</dict>
+	</dict>
+	<key>%@ teammates won't get some team notifications</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_notify_callout@</string>
+		<key>team_notify_callout</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>החבר %@ בצוות לא יקבל חלק מהתראות הצוות</string>
+			<key>other</key>
+			<string>%@ חברי צוות לא יקבלו חלק מהתראות הצוות</string>
+			<key>two</key>
+			<string>%@ חברי צוות לא יקבלו חלק מהתראות הצוות</string>
+		</dict>
+	</dict>
+	<key>%@ unread</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_unread@</string>
+		<key>team_unread</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ שלא נקראו</string>
+			<key>other</key>
+			<string>%@ שלא נקראו</string>
+			<key>two</key>
+			<string>%@ שלא נקראו</string>
+		</dict>
+	</dict>
 	<key>%@ unread stories</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1422,6 +3132,24 @@
 			<string>נותרו %@ תצוגות מקדימות של קול</string>
 			<key>two</key>
 			<string>נותרו %@ תצוגות מקדימות קוליות</string>
+		</dict>
+	</dict>
+	<key>%@ weren't put back, since the folders they were in are gone</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_left_folder_gone@</string>
+		<key>team_reorganize_left_folder_gone</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>%@ לא הוחזרה, כי התיקייה שבה היא הייתה כבר לא קיימת</string>
+			<key>other</key>
+			<string>%@ לא הוחזרו, כי התיקיות שבהן הם היו כבר אינן קיימות</string>
+			<key>two</key>
+			<string>%@ לא הוחזרו, כי התיקיות שבהן היו כבר לא קיימות</string>
 		</dict>
 	</dict>
 	<key>+ %@ more sites</key>
@@ -1460,6 +3188,60 @@
 			<string>קרדיט אחד לכל %2$@ כתבות</string>
 		</dict>
 	</dict>
+	<key>A former teammate said Less like this on similar stories:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_3@</string>
+		<key>relevance_learned_3</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>חבר צוות לשעבר אמר ״פחות מזה״ על כתבה דומה:</string>
+			<key>other</key>
+			<string>חבר צוות לשעבר אמר ״פחות כאלה״ על כתבות דומות:</string>
+			<key>two</key>
+			<string>חבר צוות לשעבר סימן ״פחות כאלה״ בכתבות דומות:</string>
+		</dict>
+	</dict>
+	<key>A former teammate said More like this on similar stories:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_2@</string>
+		<key>relevance_learned_2</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>חבר צוות לשעבר אמר ״עוד כאלה״ על כתבה דומה:</string>
+			<key>other</key>
+			<string>חבר צוות לשעבר אמר ״עוד כתבות כאלה״ על כתבות דומות:</string>
+			<key>two</key>
+			<string>חבר צוות לשעבר אמר ״עוד כאלה״ על כתבות דומות:</string>
+		</dict>
+	</dict>
+	<key>A team can add up to %@ domains.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_sso_domains_limit@</string>
+		<key>team_sso_domains_limit</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>צוות יכול להוסיף עד %@ דומיין.</string>
+			<key>other</key>
+			<string>צוות יכול להוסיף עד %@ דומיינים.</string>
+			<key>two</key>
+			<string>צוות יכול להוסיף עד %@ דומיינים.</string>
+		</dict>
+	</dict>
 	<key>A text classifier on this site uses about %2$@ credits a month.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1476,6 +3258,24 @@
 			<string>מסווג טקסט באתר הזה משתמש בכ־%2$@ קרדיטים בחודש.</string>
 			<key>two</key>
 			<string>מסווג טקסט באתר הזה משתמש בכ־%2$@ קרדיטים בחודש.</string>
+		</dict>
+	</dict>
+	<key>About %1$@ notifications a day for each teammate, going by the stories of the last %2$@ days.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_rule_estimate_about@</string>
+		<key>team_rule_estimate_about</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>בערך %1$@ התראות ביום לכל חבר צוות, לפי הכתבות מ־%2$@ הימים האחרונים.</string>
+			<key>other</key>
+			<string>בערך %1$@ התראות ביום לכל חבר צוות, לפי הכתבות מ־%2$@ הימים האחרונים.</string>
+			<key>two</key>
+			<string>כ־%1$@ התראות ביום לכל חבר צוות, לפי הכתבות ב־%2$@ הימים האחרונים.</string>
 		</dict>
 	</dict>
 	<key>Add %1$@ feeds to “%2$@” folder</key>
@@ -1550,6 +3350,42 @@
 			<string>נוספו %@ פידים.</string>
 		</dict>
 	</dict>
+	<key>After %@ days</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_stale_after@</string>
+		<key>team_stale_after</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>אחרי יום %@</string>
+			<key>other</key>
+			<string>אחרי %@ ימים</string>
+			<key>two</key>
+			<string>אחרי %@ ימים</string>
+		</dict>
+	</dict>
+	<key>All %@ in More and less</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_32@</string>
+		<key>relevance_learned_32</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>כל %@ ב״עוד ופחות״</string>
+			<key>other</key>
+			<string>כל %@ ב״עוד ופחות״</string>
+			<key>two</key>
+			<string>כל ה־%@ ביותר ובפחות</string>
+		</dict>
+	</dict>
 	<key>All within the %2$@ that come with %3$@. Nothing billed so far.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1566,6 +3402,24 @@
 			<string>הכול במסגרת %2$@ שכלולים ב־%3$@. עד כה לא חויבת.</string>
 			<key>two</key>
 			<string>הכול במסגרת %2$@ שכלולים ב־%3$@. עד כה לא חויבת.</string>
+		</dict>
+	</dict>
+	<key>Also posted to the channels %2$@.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_rule_also_posted@</string>
+		<key>team_rule_also_posted</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>פורסם גם בערוץ %2$@.</string>
+			<key>other</key>
+			<string>פורסם גם בערוצים %2$@.</string>
+			<key>two</key>
+			<string>פורסם גם בערוצים %2$@.</string>
 		</dict>
 	</dict>
 	<key>Also published by %@ sites</key>
@@ -1658,6 +3512,24 @@
 			<string>מצטרפים %@</string>
 		</dict>
 	</dict>
+	<key>At its maximum size of %1$@ people, the team costs at most %2$@ a month.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_transfer_most@</string>
+		<key>team_transfer_most</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>בגודל המרבי של %1$@ אדם, עלות הצוות היא לכל היותר %2$@ לחודש.</string>
+			<key>other</key>
+			<string>כשהצוות בגודלו המרבי, %1$@ אנשים, העלות החודשית שלו היא לכל היותר %2$@.</string>
+			<key>two</key>
+			<string>בגודל המרבי של %1$@ אנשים, עלות הצוות לא תעלה על %2$@ לחודש.</string>
+		</dict>
+	</dict>
 	<key>At this pace you'll use about %2$@ credits this month.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1694,6 +3566,42 @@
 			<string>אחורה %@ שניות</string>
 		</dict>
 	</dict>
+	<key>Cleared. %@ stories went back to their groups.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_cleared@</string>
+		<key>relevance_cleared</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>נוקה. הכתבה של %@ חזרה לקבוצה שלה.</string>
+			<key>other</key>
+			<string>הניקוי הושלם. %@ כתבות חזרו לקבוצות שלהן.</string>
+			<key>two</key>
+			<string>נוקה. %@ כתבות חזרו לקבוצות שלהן.</string>
+		</dict>
+	</dict>
+	<key>Confirmed on a phone or browser by %2$@ of %1$@ teammates.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_notify_test_confirmed@</string>
+		<key>team_notify_test_confirmed</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>אושר בטלפון או בדפדפן על ידי %2$@ מתוך %1$@ חבר צוות.</string>
+			<key>other</key>
+			<string>אישרו בטלפון או בדפדפן: %2$@ מתוך %1$@ חברי הצוות.</string>
+			<key>two</key>
+			<string>אושר בטלפון או בדפדפן על ידי %2$@ מתוך %1$@ חברי צוות.</string>
+		</dict>
+	</dict>
 	<key>Delete %@ sites?</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1710,6 +3618,42 @@
 			<string>למחוק %@ אתרים?</string>
 			<key>two</key>
 			<string>למחוק %@ אתרים?</string>
+		</dict>
+	</dict>
+	<key>Every folder has someone assigned, and none has gone unread for %@ days.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_all_clear@</string>
+		<key>team_all_clear</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>לכל תיקייה מוקצה מישהו, ואף אחת לא נותרה ללא קריאה במשך %@ יום.</string>
+			<key>other</key>
+			<string>לכל תיקייה משויך מישהו, ואף אחת מהן לא נותרה ללא כתבות שנקראו במשך %@ ימים.</string>
+			<key>two</key>
+			<string>לכל תיקייה מוקצה מישהו, ואף תיקייה לא נותרה ללא כתבות שנקראו במשך %@ ימים.</string>
+		</dict>
+	</dict>
+	<key>Every story from %2$@ and %1$@ more sites is in Focus, since the team likes those whole sites.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_rule_liked_more@</string>
+		<key>team_rule_liked_more</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>כל כתבה מ-%2$@ ומ-%1$@ אתרים נוספים נמצאת במיקוד, כי הצוות אוהב את האתרים האלה בשלמותם.</string>
+			<key>other</key>
+			<string>כל כתבה מ־%2$@ ומ־%1$@ אתרים נוספים נמצאת במיקוד, כי הצוות אוהב את האתרים האלה בשלמותם.</string>
+			<key>two</key>
+			<string>כל כתבה מ־%2$@ ומ־%1$@ האתרים הנוספים נמצאת במיקוד, כי הצוות אוהב את האתרים האלה בשלמותם.</string>
 		</dict>
 	</dict>
 	<key>Failing to fetch %@</key>
@@ -1746,6 +3690,24 @@
 			<string>עוקבים</string>
 			<key>two</key>
 			<string>עוקבים</string>
+		</dict>
+	</dict>
+	<key>For %2$@, at a maximum size of %1$@ people</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_agreed_size@</string>
+		<key>team_agreed_size</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>עבור %2$@, בגודל מרבי של %1$@ אנשים</string>
+			<key>other</key>
+			<string>עבור %2$@, עד %1$@ אנשים לכל היותר</string>
+			<key>two</key>
+			<string>עבור %2$@, עד %1$@ אנשים</string>
 		</dict>
 	</dict>
 	<key>Forward %@ seconds</key>
@@ -1800,6 +3762,42 @@
 			<string>קבלת הצעה למערך תיקיות עבור %@ האתרים שלך, ולאחר מכן אישור או דחייה של כל שינוי.</string>
 			<key>two</key>
 			<string>קבלת הצעה לקבוצת תיקיות עבור %@ האתרים שלך, ואז אישור או דחייה של כל שינוי.</string>
+		</dict>
+	</dict>
+	<key>Got it. %@ similar stories moved down.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_moved_down@</string>
+		<key>relevance_moved_down</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>הבנתי. %@ כתבות דומות הוזזו למטה.</string>
+			<key>other</key>
+			<string>הבנתי. %@ כתבות דומות הוזזו למטה.</string>
+			<key>two</key>
+			<string>הבנתי. %@ כתבות דומות הועברו למטה.</string>
+		</dict>
+	</dict>
+	<key>Got it. %@ similar stories moved up.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_moved_up@</string>
+		<key>relevance_moved_up</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>הבנתי. %@ כתבה דומה הועלתה למעלה.</string>
+			<key>other</key>
+			<string>הבנתי. %@ כתבות דומות קודמו.</string>
+			<key>two</key>
+			<string>הבנתי. %@ כתבות דומות עלו בדירוג.</string>
 		</dict>
 	</dict>
 	<key>Hides %@ passages in this story</key>
@@ -1874,6 +3872,132 @@
 			<string>יובאו %@ אתרים</string>
 		</dict>
 	</dict>
+	<key>Invites sent</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_invites_sent@</string>
+		<key>team_invites_sent</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>ההזמנה נשלחה</string>
+			<key>other</key>
+			<string>ההזמנות נשלחו</string>
+			<key>two</key>
+			<string>הזמנות נשלחו</string>
+		</dict>
+	</dict>
+	<key>It covers %@ teammates.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_sso_require_covered@</string>
+		<key>team_sso_require_covered</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>הוא מכסה %@ חבר צוות.</string>
+			<key>other</key>
+			<string>ההגדרה חלה על %@ חברי צוות.</string>
+			<key>two</key>
+			<string>הוא מכסה %@ חברי צוות.</string>
+		</dict>
+	</dict>
+	<key>It forgets the team's presses, %@ of them in folders you see, and what it learned from the team's reading, saves and shares.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_49@</string>
+		<key>relevance_learned_49</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>הוא שוכח את הבחירות של הצוות, %@ מהן בתיקיות שגלויות לך, ואת מה שלמד על סמך הקריאה, השמירה והשיתוף של הצוות.</string>
+			<key>other</key>
+			<string>המערכת שוכחת את הלחיצות של הצוות, %@ מהן בתיקיות שאתם רואים, ואת מה שלמדה מקריאת הכתבות, מהשמירה ומהשיתוף של הצוות.</string>
+			<key>two</key>
+			<string>הוא שוכח את הלחיצות של הצוות, %@ מהן בתיקיות שלך, ואת מה שלמד מהקריאה, מהשמירות ומהשיתופים של הצוות.</string>
+		</dict>
+	</dict>
+	<key>It forgets your %@ presses and what it learned from your reading, saves and shares.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_50@</string>
+		<key>relevance_learned_50</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>הוא שוכח את הלחיצות שלך על %@ ואת מה שלמד מהקריאה, השמירה והשיתוף שלך.</string>
+			<key>other</key>
+			<string>הוא שוכח את הלחיצות שלך על %@ ואת מה שלמד מהקריאה, מהשמירות ומהשיתופים שלך.</string>
+			<key>two</key>
+			<string>הוא שוכח את הלחיצות שלך על %@ ואת מה שלמד מהרגלי הקריאה, השמירה והשיתוף שלך.</string>
+		</dict>
+	</dict>
+	<key>It leaves everyone's feed list, and so do the %@ folders inside it.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_delete_inside@</string>
+		<key>team_delete_inside</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>היא מוסרת מרשימת הפידים של כולם, וכך גם התיקייה שבתוכה.</string>
+			<key>other</key>
+			<string>היא תוסר מרשימת הפידים של כולם, וכך גם %@ התיקיות שבתוכה.</string>
+			<key>two</key>
+			<string>היא מוסרת מרשימת הפידים של כולם, וכך גם התיקיות %@ שבתוכה.</string>
+		</dict>
+	</dict>
+	<key>It removed %@ notification rules teammates made since on sites it took out of the team's folders.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_activity_undo_rules_removed@</string>
+		<key>team_activity_undo_rules_removed</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>הוסרה %@ כלל התראות שחבר צוות יצר מאז, עבור אתר שהוסר מתיקיות הצוות.</string>
+			<key>other</key>
+			<string>הוסרו %@ כללי התראות שחברי צוות יצרו מאז, עבור אתרים שהוסרו מתיקיות הצוות.</string>
+			<key>two</key>
+			<string>הוסרו %@ כללי התראות שחברי צוות יצרו מאז, עבור אתרים שהוסרו מתיקיות הצוות.</string>
+		</dict>
+	</dict>
+	<key>It replaced %@ changes teammates made since.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_reorganize_undone_replaced@</string>
+		<key>team_reorganize_undone_replaced</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>היא החליפה את השינוי ש%@ ביצע/ה בינתיים.</string>
+			<key>other</key>
+			<string>הפעולה החליפה את השינויים ש-%@ וחברי צוות אחרים ביצעו מאז.</string>
+			<key>two</key>
+			<string>היא החליפה את השינויים של %@ שחברי הצוות ביצעו מאז.</string>
+		</dict>
+	</dict>
 	<key>It's been more than %@ days, so this reorganization can no longer be undone.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1890,6 +4014,24 @@
 			<string>עברו יותר מ־%@ ימים, ולכן כבר אי אפשר לבטל את הארגון מחדש הזה.</string>
 			<key>two</key>
 			<string>עברו יותר מ־%@ ימים, ולכן אי אפשר עוד לבטל את הארגון מחדש.</string>
+		</dict>
+	</dict>
+	<key>Its %1$@ channels stop getting posts: %2$@.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_slack_disconnect_channels@</string>
+		<key>team_slack_disconnect_channels</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>הערוץ שלו %1$@ מפסיק לקבל פוסטים: %2$@.</string>
+			<key>other</key>
+			<string>הערוצים של %1$@ יפסיקו לקבל פוסטים: %2$@.</string>
+			<key>two</key>
+			<string>הערוצים שלו %1$@ יפסיקו לקבל פוסטים: %2$@.</string>
 		</dict>
 	</dict>
 	<key>Leaving %@</key>
@@ -1910,6 +4052,60 @@
 			<string>הוצאה מ־%@</string>
 		</dict>
 	</dict>
+	<key>Liked here: %2$@, and %1$@ more.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_training_liked_more@</string>
+		<key>team_training_liked_more</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>אהבתי כאן: %2$@, ועוד אחד.</string>
+			<key>other</key>
+			<string>סומנו כאן כאהובים: %2$@, ועוד %1$@.</string>
+			<key>two</key>
+			<string>אהבת כאן: %2$@, ועוד %1$@.</string>
+		</dict>
+	</dict>
+	<key>Mark %2$@ read for you and the %1$@ teammates who read it? You can undo it for %3$@ days.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_mark_titled@</string>
+		<key>team_mark_titled</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>לסמן את %2$@ כנקרא עבורך ועבור חבר הצוות %1$@ שקורא אותו? אפשר לבטל את הפעולה במשך %3$@ ימים.</string>
+			<key>other</key>
+			<string>לסמן את %2$@ כנקרא עבורך ועבור %1$@ חברי הצוות שקראו אותו? אפשר לבטל את הפעולה במשך %3$@ ימים.</string>
+			<key>two</key>
+			<string>לסמן את %2$@ כנקראה עבורך ועבור %1$@ חברי הצוות שקראו אותה? אפשר לבטל את הפעולה במשך %3$@ ימים.</string>
+		</dict>
+	</dict>
+	<key>Mark %2$@ read? Team sites in it are read for the %1$@ teammates who read them too, and you can undo that for %3$@ days.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_mark_titled_mixed@</string>
+		<key>team_mark_titled_mixed</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>לסמן את %2$@ כנקרא? אתרי הצוות שכלולים בו יסומנו כנקראים עבור %1$@ חברי הצוות שגם קוראים בהם, ואפשר לבטל זאת במשך %3$@ ימים.</string>
+			<key>other</key>
+			<string>לסמן את %2$@ כנקרא? אתרי הצוות שבתיקייה יסומנו כנקראו גם עבור %1$@ חברי הצוות שקראו אותם, ואפשר לבטל זאת במשך %3$@ ימים.</string>
+			<key>two</key>
+			<string>לסמן את %2$@ כנקרא? אתרי הצוות שבתוכו ייחשבו כנקראים עבור %1$@ חברי הצוות שקראו אותם גם כן, ואפשר לבטל את הפעולה במשך %3$@ ימים.</string>
+		</dict>
+	</dict>
 	<key>Mark these %@ stories read</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1928,6 +4124,132 @@
 			<string>סמן את %@ הכתבות האלה כנקראו</string>
 		</dict>
 	</dict>
+	<key>Mark these stories read for you and the %1$@ teammates who read them? You can undo it for %2$@ days.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_mark_stories@</string>
+		<key>team_mark_stories</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>לסמן את הכתבות האלה כנקראו עבורך ועבור חבר הצוות %1$@ שקורא אותן? אפשר לבטל את הפעולה במשך %2$@ ימים.</string>
+			<key>other</key>
+			<string>לסמן את הכתבות האלה כנקראו עבורך ועבור %1$@ חברי הצוות שקראו אותן? אפשר לבטל את הסימון במשך %2$@ ימים.</string>
+			<key>two</key>
+			<string>לסמן את הכתבות האלה כנקראות עבורך ועבור %1$@ חברי הצוות שקראו אותן? אפשר לבטל את הפעולה במשך %2$@ ימים.</string>
+		</dict>
+	</dict>
+	<key>Mark these stories read for you and the %@ teammates who read them?</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_mark_chosen@</string>
+		<key>team_mark_chosen</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>לסמן את הכתבות האלה כנקראות עבורך ועבור חבר הצוות %@ שקורא אותן?</string>
+			<key>other</key>
+			<string>לסמן את הכתבות האלה כנקראו עבורך ועבור %@ חברי הצוות שקראו אותן?</string>
+			<key>two</key>
+			<string>לסמן את הכתבות האלה כנקראו עבורך ועבור %@ חברי הצוות שקראו אותן?</string>
+		</dict>
+	</dict>
+	<key>Mark these stories read? Team sites among them are read for the %1$@ teammates who read them too, and you can undo that for %2$@ days.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_mark_stories_mixed@</string>
+		<key>team_mark_stories_mixed</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>לסמן את הכתבות האלה כנקראו? כתבות מאתרי הצוות ייחשבו כנקראות גם עבור חבר הצוות %1$@ שיקרא אותן, ואפשר לבטל זאת במשך %2$@ ימים.</string>
+			<key>other</key>
+			<string>לסמן את הכתבות האלה כנקראו? כתבות מאתרי הצוות יסומנו כנקראו עבור %1$@ חברי הצוות שקראו אותן גם הם, ואפשר לבטל את הפעולה במשך %2$@ ימים.</string>
+			<key>two</key>
+			<string>לסמן את הכתבות האלה כנקראו? כתבות מאתרי צוות יסומנו כנקראו עבור %1$@ חברי הצוות שגם קראו אותן, ואפשר לבטל זאת במשך %2$@ ימים.</string>
+		</dict>
+	</dict>
+	<key>Mark these stories read? Team sites among them are read for the %@ teammates who read them too.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_mark_chosen_mixed@</string>
+		<key>team_mark_chosen_mixed</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>לסמן את הכתבות האלה כנקראו? אתרים של הצוות מביניהם יסומנו כנקראו גם עבור חבר/ת הצוות %@ שקורא/ת אותן.</string>
+			<key>other</key>
+			<string>לסמן את הכתבות האלה כנקראו? כתבות באתרי הצוות יסומנו כנקראו עבור %@ חברי הצוות שקראו אותן גם כן.</string>
+			<key>two</key>
+			<string>לסמן את הכתבות האלה כנקראו? אתרי צוות מתוכן יסומנו כנקראו עבור %@ חברי הצוות שקראו אותן גם כן.</string>
+		</dict>
+	</dict>
+	<key>Marked %2$@ read for you and %1$@ teammates</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_marked_title@</string>
+		<key>team_marked_title</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>סומנו כנקראו %2$@ עבורך ועבור %1$@ חבר צוות</string>
+			<key>other</key>
+			<string>סומנו כנקראו עבורכם ועבור %1$@ חברי צוות: %2$@</string>
+			<key>two</key>
+			<string>סומנו כנקראו עבורך ועבור %1$@ חברי צוות: %2$@</string>
+		</dict>
+	</dict>
+	<key>Marked everything read for you and %@ teammates</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_marked_everything@</string>
+		<key>team_marked_everything</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>סימנו הכול כנקרא עבורך ועבור %@ חבר צוות</string>
+			<key>other</key>
+			<string>סומנו כנקראות כל הכתבות שלך ושל %@ חברי הצוות</string>
+			<key>two</key>
+			<string>סומנו כנקראו כל הכתבות עבורך ועבור %@ חברי צוות</string>
+		</dict>
+	</dict>
+	<key>Marked stories in %2$@ read for you and %1$@ teammates</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_marked_stories_in@</string>
+		<key>team_marked_stories_in</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>סומנו כתבות ב-%2$@ כנקראו עבורך ועבור חבר צוות %1$@</string>
+			<key>other</key>
+			<string>סומנו כנקראות עבורך כתבות ב־%2$@ ול־%1$@ חברי צוות</string>
+			<key>two</key>
+			<string>כתבות ב-%2$@ סומנו כנקראו עבורך ועבור %1$@ חברי צוות</string>
+		</dict>
+	</dict>
 	<key>Move these %@ sites</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1944,6 +4266,114 @@
 			<string>העברת האתרים האלה: %@</string>
 			<key>two</key>
 			<string>העברת האתרים האלה (%@)</string>
+		</dict>
+	</dict>
+	<key>Moved down because %1$@ pressed Less like this on similar stories:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%2$#@relevance_learned_19@</string>
+		<key>relevance_learned_19</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>הדירוג ירד כי %1$@ לחץ על ״פחות כאלה״ בכתבה דומה:</string>
+			<key>other</key>
+			<string>הדירוג ירד כי %1$@ בחר באפשרות ״פחות כאלה״ בכתבות דומות:</string>
+			<key>two</key>
+			<string>הדירוג ירד כי %1$@ לחץ על ״פחות כאלה״ בכתבות דומות:</string>
+		</dict>
+	</dict>
+	<key>Moved down because a former teammate pressed Less like this on similar stories:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_21@</string>
+		<key>relevance_learned_21</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>הדירוג ירד כי חבר צוות לשעבר בחר באפשרות ״פחות מזה״ בכתבה דומה:</string>
+			<key>other</key>
+			<string>הדירוג ירד כי חבר צוות לשעבר לחץ על ״פחות כתבות כאלה״ בכתבות דומות:</string>
+			<key>two</key>
+			<string>הדירוג הופחת כי חבר צוות לשעבר לחץ על ״פחות כאלה״ בכתבות דומות:</string>
+		</dict>
+	</dict>
+	<key>Moved down because you pressed Less like this on similar stories:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_23@</string>
+		<key>relevance_learned_23</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>הדירוג ירד כי לחצת על ״פחות כתבות כאלה״ בכתבה דומה:</string>
+			<key>other</key>
+			<string>הדירוג ירד כי לחצת על ״פחות כאלה״ בכתבות דומות:</string>
+			<key>two</key>
+			<string>הדירוג ירד כי לחצת על ״פחות כאלה״ בכתבות דומות:</string>
+		</dict>
+	</dict>
+	<key>Moved up because %1$@ pressed More like this on similar stories:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%2$#@relevance_learned_18@</string>
+		<key>relevance_learned_18</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>הדירוג עלה כי %1$@ בחרו באפשרות ״עוד כאלה״ בכתבה דומה:</string>
+			<key>other</key>
+			<string>הועלתה למעלה כי %1$@ בחר ״עוד כאלה״ בכתבות דומות:</string>
+			<key>two</key>
+			<string>הועלתה בדירוג כי %1$@ בחרו ״עוד כתבות כאלה״ בכתבות דומות:</string>
+		</dict>
+	</dict>
+	<key>Moved up because a former teammate pressed More like this on similar stories:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_20@</string>
+		<key>relevance_learned_20</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>הועלתה בדירוג כי חבר צוות לשעבר בחר ״עוד כאלה״ בכתבה דומה:</string>
+			<key>other</key>
+			<string>קודם במיקום בעקבות בחירה של חבר צוות לשעבר ב״עוד כאלה״ בכתבות דומות:</string>
+			<key>two</key>
+			<string>הדירוג עלה כי חבר צוות לשעבר לחץ על ״עוד כתבות כאלה״ בכתבות דומות:</string>
+		</dict>
+	</dict>
+	<key>Moved up because you pressed More like this on similar stories:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_22@</string>
+		<key>relevance_learned_22</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>הועלתה בדירוג כי לחצת על ״עוד כאלה״ בכתבה דומה:</string>
+			<key>other</key>
+			<string>הכתבה קודמה כי לחצת על ״עוד כאלה״ בכתבות דומות:</string>
+			<key>two</key>
+			<string>הועלה בדירוג כי לחצת על ״עוד כאלה״ בכתבות דומות:</string>
 		</dict>
 	</dict>
 	<key>Mute %@ Sites</key>
@@ -1982,6 +4412,42 @@
 			<string>מסווגי טקסט ותמונות בשפה טבעית, עם %2$@ קרדיטים בחודש</string>
 		</dict>
 	</dict>
+	<key>No interests yet. After %@ presses of More like this or Less like this on team stories, relevance learns what the team's presses have in common.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_35@</string>
+		<key>relevance_learned_35</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>עדיין אין תחומי עניין. לאחר %@ לחיצה על ״עוד כאלה״ או ״פחות כאלה״ בכתבות צוות, מנגנון הרלוונטיות לומד מה משותף לבחירות של הצוות.</string>
+			<key>other</key>
+			<string>עדיין אין תחומי עניין. אחרי %@ לחיצות על ״עוד כאלה״ או ״פחות כאלה״ בכתבות צוותיות, מנגנון הרלוונטיות ילמד מה משותף לבחירות של הצוות.</string>
+			<key>two</key>
+			<string>עדיין אין תחומי עניין. אחרי %@ לחיצות על ״עוד כאלה״ או ״פחות כאלה״ בכתבות של הצוות, מנגנון הרלוונטיות לומד מה משותף ללחיצות של הצוות.</string>
+		</dict>
+	</dict>
+	<key>No interests yet. After %@ presses of More like this or Less like this, relevance learns what your presses have in common.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_36@</string>
+		<key>relevance_learned_36</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>עדיין אין תחומי עניין. לאחר %@ לחיצה על ״אהבתי יותר כאלה״ או ״אהבתי פחות כאלה״, הרלוונטיות לומדת מה משותף ללחיצות שלך.</string>
+			<key>other</key>
+			<string>עדיין אין תחומי עניין. אחרי %@ לחיצות על ״דומה יותר לזה״ או ״דומה פחות לזה״, הרלוונטיות תלמד מה משותף להן.</string>
+			<key>two</key>
+			<string>עדיין אין תחומי עניין. לאחר %@ לחיצות על ״עוד כאלה״ או ״פחות כאלה״, מנגנון הרלוונטיות ילמד מה משותף ללחיצות שלך.</string>
+		</dict>
+	</dict>
 	<key>No new stories %@</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -1998,6 +4464,60 @@
 			<string>אין כתבות חדשות %@</string>
 			<key>two</key>
 			<string>אין כתבות חדשות %@</string>
+		</dict>
+	</dict>
+	<key>Nobody has made a team folder yet. %2$@ can make them, and they show up in your feed list above your own folders.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_folders_none_yet@</string>
+		<key>team_folders_none_yet</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>עדיין לא נוצרו תיקיות צוות. %2$@ יכולים ליצור אותן, והן יופיעו ברשימת הפידים שלך, מעל התיקיות האישיות שלך.</string>
+			<key>other</key>
+			<string>עדיין לא נוצרו תיקיות צוות. %2$@ יכולים ליצור אותן, והן יופיעו ברשימת הפידים שלך למעלה, מעל התיקיות האישיות שלך.</string>
+			<key>two</key>
+			<string>עדיין לא נוצרו תיקיות צוות. %2$@ יכול ליצור אותן, והן יופיעו ברשימת הפידים שלך מעל התיקיות שלך.</string>
+		</dict>
+	</dict>
+	<key>Nobody has read %2$@ in %1$@ days.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_need_stale_days@</string>
+		<key>team_need_stale_days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>אף אחד לא קרא את %2$@ במשך %1$@ יום.</string>
+			<key>other</key>
+			<string>איש לא קרא את %2$@ במשך %1$@ ימים.</string>
+			<key>two</key>
+			<string>אף אחד לא קרא את %2$@ במשך %1$@ ימים.</string>
+		</dict>
+	</dict>
+	<key>None of the stories of the last %@ days would have sent a notification.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_rule_estimate_none@</string>
+		<key>team_rule_estimate_none</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>אף אחת מהכתבות של היום האחרון %@ לא הייתה שולחת התראה.</string>
+			<key>other</key>
+			<string>אף אחת מהכתבות ב־%@ הימים האחרונים לא הייתה שולחת התראה.</string>
+			<key>two</key>
+			<string>אף אחת מהכתבות ב־%@ הימים האחרונים לא הייתה שולחת התראה.</string>
 		</dict>
 	</dict>
 	<key>Offered elsewhere as copies %@</key>
@@ -2036,6 +4556,78 @@
 			<string>ישן מ־%@ ימים</string>
 		</dict>
 	</dict>
+	<key>Only %2$@ change who is assigned.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_only_editors@</string>
+		<key>team_only_editors</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>רק %2$@ קובע/ת מי משובץ.</string>
+			<key>other</key>
+			<string>רק %2$@ יכולים לשנות את מי שמוקצה.</string>
+			<key>two</key>
+			<string>רק %2$@ יכולים לשנות את המוקצים לתפקיד.</string>
+		</dict>
+	</dict>
+	<key>Opened for %@ minutes</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_31@</string>
+		<key>relevance_learned_31</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>נפתח למשך %@ דקה</string>
+			<key>other</key>
+			<string>נפתח למשך %@ דקות</string>
+			<key>two</key>
+			<string>נפתח למשך %@ דקות</string>
+		</dict>
+	</dict>
+	<key>Opened for %@ seconds</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_29@</string>
+		<key>relevance_learned_29</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>נפתח למשך %@ שנייה</string>
+			<key>other</key>
+			<string>נפתח למשך %@ שניות</string>
+			<key>two</key>
+			<string>נפתח למשך %@ שניות</string>
+		</dict>
+	</dict>
+	<key>Personal read status. You each keep your own read status and nobody sees what you read, except on %@ sites that are also in shared or read receipts folders.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_personal_except@</string>
+		<key>team_personal_except</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>סטטוס קריאה אישי. כל אחד שומר על סטטוס הקריאה שלו, ואיש אינו רואה מה קראת, למעט באתר %@ שנמצא גם בתיקייה משותפת או בתיקיית אישורי קריאה.</string>
+			<key>other</key>
+			<string>סטטוס קריאה אישי. לכל אחד מכם יש סטטוס קריאה משלו, ואיש לא רואה מה קראתם, למעט באתרים מסוג %@ שנמצאים גם בתיקיות המשותפות או באלה שמציגות אישורי קריאה.</string>
+			<key>two</key>
+			<string>סטטוס קריאה אישי. לכל אחד ואחת מכם יש סטטוס קריאה משלו, ואיש לא רואה אילו כתבות קראתם, למעט ב־%@ אתרים שנמצאים גם בתיקיות משותפות או בתיקיות אישורי קריאה.</string>
+		</dict>
+	</dict>
 	<key>Plan: all %2$@ used</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -2052,6 +4644,186 @@
 			<string>תוכנית: כל ה־%2$@ נוצלו</string>
 			<key>two</key>
 			<string>תוכנית: נוצלו כל %2$@ הקרדיטים</string>
+		</dict>
+	</dict>
+	<key>Posted only to the channels %2$@, and sent to no teammate.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_rule_posted_only@</string>
+		<key>team_rule_posted_only</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>פורסם רק בערוץ %2$@, ולא נשלח לאף חבר צוות.</string>
+			<key>other</key>
+			<string>פורסם רק בערוצים %2$@, ולא נשלח לאף חבר צוות.</string>
+			<key>two</key>
+			<string>פורסם רק בערוצים %2$@, ולא נשלח לאף חבר צוות.</string>
+		</dict>
+	</dict>
+	<key>Posts to %2$@ were paused after every post to it failed for %1$@ days</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_channel_broken_days@</string>
+		<key>team_channel_broken_days</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>הפרסומים ב־%2$@ הושהו לאחר שכל הפרסומים אליו נכשלו במשך %1$@ יום</string>
+			<key>other</key>
+			<string>הפרסומים אל %2$@ הושהו לאחר שכל הפרסומים אליו נכשלו במשך %1$@ ימים</string>
+			<key>two</key>
+			<string>הפרסומים אל %2$@ הושהו לאחר שכל הפרסומים אליו נכשלו במשך %1$@ ימים</string>
+		</dict>
+	</dict>
+	<key>Ranking %@ more stories. They'll sort when you open this again.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_52@</string>
+		<key>relevance_learned_52</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>דירוג של %@ כתבה נוספת. הן ימוין כשיפתחו את זה שוב.</string>
+			<key>other</key>
+			<string>דירוג %@ כתבות נוספות. הן ימוינו כשתפתחו את זה שוב.</string>
+			<key>two</key>
+			<string>דירוג %@ כתבות נוספות. הן ימוינו כשתפתחו זאת שוב.</string>
+		</dict>
+	</dict>
+	<key>Reaching %2$@ of %1$@ teammates.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_rule_reach@</string>
+		<key>team_rule_reach</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>מגיעים ל־%2$@ מתוך %1$@ חבר צוות.</string>
+			<key>other</key>
+			<string>הגעה אל %2$@ מתוך %1$@ חברי צוות.</string>
+			<key>two</key>
+			<string>מגיעים ל־%2$@ מתוך %1$@ חברי הצוות.</string>
+		</dict>
+	</dict>
+	<key>Read %1$@ of its %2$@ stories</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%2$#@relevance_learned_24@</string>
+		<key>relevance_learned_24</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>קראו %1$@ מתוך %2$@ הכתבה שלו</string>
+			<key>other</key>
+			<string>נקראו %1$@ מתוך %2$@ הכתבות שלו</string>
+			<key>two</key>
+			<string>קראו %1$@ מתוך %2$@ הכתבות שלה</string>
+		</dict>
+	</dict>
+	<key>Read %@ for a while</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_25@</string>
+		<key>relevance_learned_25</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>קריאת %@ במשך זמן מה</string>
+			<key>other</key>
+			<string>קריאת %@ למשך זמן מה</string>
+			<key>two</key>
+			<string>קראו את %@ במשך זמן מה</string>
+		</dict>
+	</dict>
+	<key>Read by %2$@ and %1$@ others</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_read_by_others@</string>
+		<key>team_read_by_others</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>נקרא על ידי %2$@ ועוד %1$@</string>
+			<key>other</key>
+			<string>נקראה על ידי %2$@ ועוד %1$@ אחרים</string>
+			<key>two</key>
+			<string>נקראה על ידי %2$@ ועוד %1$@ אחרים</string>
+		</dict>
+	</dict>
+	<key>Read for %@ minutes</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_30@</string>
+		<key>relevance_learned_30</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>נקרא במשך %@ דקה</string>
+			<key>other</key>
+			<string>נקרא במשך %@ דקות</string>
+			<key>two</key>
+			<string>קריאה במשך %@ דקות</string>
+		</dict>
+	</dict>
+	<key>Read for %@ seconds</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_28@</string>
+		<key>relevance_learned_28</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>נקרא במשך %@ שנייה</string>
+			<key>other</key>
+			<string>נקראה במשך %@ שניות</string>
+			<key>two</key>
+			<string>נקרא במשך %@ שניות</string>
+		</dict>
+	</dict>
+	<key>Read receipts. You each keep your own read status and see who has read each story, except on %@ sites that are also in shared folders.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_receipts_except@</string>
+		<key>team_receipts_except</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>אישורי קריאה. לכל אחד ואחת מכם יש סטטוס קריאה משלו, ואפשר לראות מי קרא כל כתבה, למעט באתר %@ שנמצא גם בתיקייה משותפת.</string>
+			<key>other</key>
+			<string>אישורי קריאה. כל אחד מכם שומר את מצב הקריאה שלו ורואה מי קרא כל כתבה, למעט באתרים של %@ שנמצאים גם בתיקיות משותפות.</string>
+			<key>two</key>
+			<string>אישורי קריאה. כל אחד שומר על מצב הקריאה שלו ורואה מי קרא כל כתבה, למעט באתרים מסוג %@ שנמצאים גם בתיקיות משותפות.</string>
 		</dict>
 	</dict>
 	<key>Reading %@ sites</key>
@@ -2072,6 +4844,60 @@
 			<string>קריאת %@ אתרים</string>
 		</dict>
 	</dict>
+	<key>Reads, training and saved stories here are the team's, so a story read by any of you is read for all %@ of you.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_banner_shared_people@</string>
+		<key>team_banner_shared_people</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>הכתבות שנקראו, אימון הבינה והכתבות השמורות כאן שייכים לצוות, ולכן כתבה שנקראה על ידי אחד מכם נחשבת כנקראה עבור כל %@ חברי הצוות.</string>
+			<key>other</key>
+			<string>הקריאות, אימון הבינה והכתבות השמורות כאן משותפים לצוות, ולכן כתבה שנקראה על ידי כל אחד מכם נחשבת לקריאה עבור כל %@ חברי הצוות.</string>
+			<key>two</key>
+			<string>הקריאות, אימון הבינה והכתבות השמורות כאן שייכים לצוות, ולכן כתבה שנקראה על ידי כל אחד מכם נחשבת לנקראה עבור כל %@ מכם.</string>
+		</dict>
+	</dict>
+	<key>Saved %@ stories</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_26@</string>
+		<key>relevance_learned_26</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>נשמרה הכתבה %@</string>
+			<key>other</key>
+			<string>נשמרו %@ כתבות</string>
+			<key>two</key>
+			<string>%@ כתבות שמורות</string>
+		</dict>
+	</dict>
+	<key>Sends the names, addresses and recent headlines of %@ sites to the AI model. Nothing changes until it's approved.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_team_sends_sites@</string>
+		<key>reorganize_team_sends_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>נשלח למודל הבינה המלאכותית את שמות האתרים, הכתובות והכותרות האחרונות של %@ אתר. שום דבר לא ישתנה עד לאישור.</string>
+			<key>other</key>
+			<string>שולח למודל הבינה המלאכותית את השמות, הכתובות והכותרות האחרונות של %@ אתרים. שום דבר לא ישתנה עד לאישור.</string>
+			<key>two</key>
+			<string>שולח למודל הבינה המלאכותית את השמות, הכתובות והכותרות האחרונות של %@ אתרים. שום דבר לא משתנה עד לאישור.</string>
+		</dict>
+	</dict>
 	<key>Sends the names, addresses and recent headlines of %@ sites to the AI model. Nothing changes until you approve it.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -2090,6 +4916,42 @@
 			<string>שמות, כתובות וכותרות אחרונות של %@ אתרים יישלחו למודל AI. שום דבר לא ישתנה עד שתאשרו.</string>
 		</dict>
 	</dict>
+	<key>Sent to %@ teammates. Answers come in as each phone and browser confirms it.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_notify_test_sent@</string>
+		<key>team_notify_test_sent</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>נשלח ל־%@ חבר צוות. התשובות יתקבלו כשכל טלפון ודפדפן יאשרו זאת.</string>
+			<key>other</key>
+			<string>נשלח ל־%@ חברי צוות. התשובות מתקבלות כשכל טלפון ודפדפן מאשרים זאת.</string>
+			<key>two</key>
+			<string>נשלח ל־%@ חברי צוות. התשובות מתקבלות כשכל טלפון ודפדפן מאשרים אותן.</string>
+		</dict>
+	</dict>
+	<key>Shared %@ stories</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_27@</string>
+		<key>relevance_learned_27</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>כתבה משותפת של %@</string>
+			<key>other</key>
+			<string>%@ כתבות משותפות</string>
+			<key>two</key>
+			<string>%@ כתבות משותפות</string>
+		</dict>
+	</dict>
 	<key>Shared Stories label</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -2106,6 +4968,294 @@
 			<string>כתבות ששותפו</string>
 			<key>two</key>
 			<string>כתבות משותפות</string>
+		</dict>
+	</dict>
+	<key>Show %@ removed interests</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_34@</string>
+		<key>relevance_learned_34</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>הצגת %@ תחום עניין שהוסר</string>
+			<key>other</key>
+			<string>הצגת תחומי העניין שהוסרו של %@</string>
+			<key>two</key>
+			<string>הצגת %@ תחומי עניין שהוסרו</string>
+		</dict>
+	</dict>
+	<key>Show %@ stories</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_33@</string>
+		<key>relevance_learned_33</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>הצגת %@ כתבה</string>
+			<key>other</key>
+			<string>הצגת %@ כתבות</string>
+			<key>two</key>
+			<string>הצגת %@ כתבות</string>
+		</dict>
+	</dict>
+	<key>Similar to stories the team opened:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_12@</string>
+		<key>relevance_learned_12</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>בדומה לכתבה שהצוות פתח:</string>
+			<key>other</key>
+			<string>דומה לכתבות שחברי הצוות פתחו:</string>
+			<key>two</key>
+			<string>בדומה לכתבות שהצוות פתח:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories the team read:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_10@</string>
+		<key>relevance_learned_10</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>דומה לכתבה שהצוות קרא:</string>
+			<key>other</key>
+			<string>דומה לכתבות שהצוות קרא:</string>
+			<key>two</key>
+			<string>דומה לכתבות שהצוות קרא:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories the team saved:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_6@</string>
+		<key>relevance_learned_6</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>דומה לכתבה אחת שהצוות שמר:</string>
+			<key>other</key>
+			<string>דומה לכתבות שהצוות שמר:</string>
+			<key>two</key>
+			<string>דומה לכתבות שהצוות שמר:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories the team shared:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_8@</string>
+		<key>relevance_learned_8</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>דומה לכתבה שהצוות שיתף:</string>
+			<key>other</key>
+			<string>דומה לכתבות שהצוות שיתף:</string>
+			<key>two</key>
+			<string>דומה לכתבות שהצוות שיתף:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories the team's training dislikes:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_16@</string>
+		<key>relevance_learned_16</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>דומה לכתבה שהאימון של הצוות לא אהב:</string>
+			<key>other</key>
+			<string>דומה לכתבות שאימון הבינה של הצוות לא אהב:</string>
+			<key>two</key>
+			<string>בדומה לכתבות שהאימון של הצוות לא אהב:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories the team's training likes:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_14@</string>
+		<key>relevance_learned_14</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>דומה לכתבה שהאימון של הצוות אהב:</string>
+			<key>other</key>
+			<string>בדומה לכתבות שמאמן הבינה של הצוות אהב:</string>
+			<key>two</key>
+			<string>דומה לכתבות שאימון הבינה של הצוות אהב:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories you opened:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_13@</string>
+		<key>relevance_learned_13</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>דומה לכתבה שפתחת:</string>
+			<key>other</key>
+			<string>בדומה לכתבות שפתחת:</string>
+			<key>two</key>
+			<string>דומה לכתבות שפתחת:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories you read:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_11@</string>
+		<key>relevance_learned_11</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>דומה לכתבה שקראת:</string>
+			<key>other</key>
+			<string>דומה לכתבות שקראת:</string>
+			<key>two</key>
+			<string>בדומה לכתבות שקראת:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories you said Less like this on:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_5@</string>
+		<key>relevance_learned_5</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>דומה לכתבה שסימנת בה ״פחות כאלה״:</string>
+			<key>other</key>
+			<string>דומה לכתבות שאמרת עליהן ״פחות כאלה״:</string>
+			<key>two</key>
+			<string>דומות לכתבות שבאתרים האלה אמרת עליהן ״פחות כאלה״:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories you said More like this on:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_4@</string>
+		<key>relevance_learned_4</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>דומה לכתבה שאמרת עליה ״עוד כאלה״:</string>
+			<key>other</key>
+			<string>דומה לכתבות שסימנת כ״עוד כתבות כאלה״:</string>
+			<key>two</key>
+			<string>דומה לכתבות שסימנת ״עוד כאלה״ עבורן:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories you saved:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_7@</string>
+		<key>relevance_learned_7</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>דומה לכתבה ששמרת:</string>
+			<key>other</key>
+			<string>דומה לכתבות ששמרת:</string>
+			<key>two</key>
+			<string>כתבות דומות לכתבות ששמרת:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories you shared:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_9@</string>
+		<key>relevance_learned_9</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>דומה לכתבה ששיתפת:</string>
+			<key>other</key>
+			<string>כתבות דומות לכתבות ששיתפת:</string>
+			<key>two</key>
+			<string>דומה לכתבות ששיתפת:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories your training dislikes:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_17@</string>
+		<key>relevance_learned_17</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>דומה לכתבה שהאימון שלך מסמן כ״לא אהבתי״:</string>
+			<key>other</key>
+			<string>דומה לכתבות שהאימון שלך לא אהב:</string>
+			<key>two</key>
+			<string>דומה לכתבות שאימון הבינה שלך סימן כ״לא אהבתי״:</string>
+		</dict>
+	</dict>
+	<key>Similar to stories your training likes:</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_15@</string>
+		<key>relevance_learned_15</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>דומה לכתבה שאימון הבינה שלך אוהב:</string>
+			<key>other</key>
+			<string>דומה לכתבות שהאימון שלך אוהב:</string>
+			<key>two</key>
+			<string>דומה לכתבות שהאימון שלך אהב:</string>
 		</dict>
 	</dict>
 	<key>Skip these %@ sites</key>
@@ -2234,6 +5384,132 @@
 			<string>הוצע %@</string>
 		</dict>
 	</dict>
+	<key>Switch %2$@ back to shared read status? Any story one of the %1$@ teammates who get it has read becomes read for all of them, with nobody named as its reader.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_mode_personal_shared@</string>
+		<key>team_mode_personal_shared</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>להחזיר את %2$@ למצב קריאה משותף? הכתבות שהאדם היחיד שמקבל אותן קרא הופכות למצב הקריאה של הצוות, בלי לציין מי קרא אותן.</string>
+			<key>other</key>
+			<string>להחזיר את %2$@ למצב קריאה משותף? כל כתבה שאחד מחברי הצוות ב־%1$@ קרא תסומן כנקראה אצל כולם, בלי לציין מי קרא אותה.</string>
+			<key>two</key>
+			<string>להחזיר את %2$@ למצב קריאה משותף? כל כתבה שאחד מ־%1$@ חברי הצוות שמקבלים אותה קרא תסומן כנקראה עבור כולם, בלי לציין מי קרא אותה.</string>
+		</dict>
+	</dict>
+	<key>Switch %2$@ back to shared read status? Any story one of the %1$@ teammates who get it has read becomes read for all of them.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_mode_receipts_shared@</string>
+		<key>team_mode_receipts_shared</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>להחזיר את %2$@ למצב קריאה משותף? מה שאדם אחד שקיבל זאת קרא הופך לסטטוס הקריאה של הצוות.</string>
+			<key>other</key>
+			<string>להחזיר את %2$@ לסטטוס קריאה משותף? כל כתבה שנקראה על ידי אחד מחברי הצוות %1$@ שמקבלים אותה תיחשב לנקראה עבור כולם.</string>
+			<key>two</key>
+			<string>להחזיר את %2$@ למצב קריאה משותף? כל כתבה שאחד מחברי הצוות מתוך %1$@ שקיבלו אותה קרא, תסומן כנקראה עבור כולם.</string>
+		</dict>
+	</dict>
+	<key>Switch %2$@ to personal read status? The %1$@ teammates who get it each start from the team's read status and read on their own from then on, and nobody sees what anyone reads.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_mode_shared_personal@</string>
+		<key>team_mode_shared_personal</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>לעבור לסטטוס קריאה אישי עבור %2$@? האדם היחיד שמקבל אותו מתחיל מסטטוס הקריאה של הצוות וממשיך לקרוא באופן עצמאי, ואיש לא רואה מה הוא קורא.</string>
+			<key>other</key>
+			<string>להעביר את %2$@ לסטטוס קריאה אישי? כל אחד מחברי הצוות %1$@ שיקבל אותו יתחיל מסטטוס הקריאה של הצוות, ומאותו רגע יקרא באופן עצמאי. אף אחד לא יראה מה אחרים קוראים.</string>
+			<key>two</key>
+			<string>לעבור לסטטוס קריאה אישי של %2$@? כל אחד מ־%1$@ חברי הצוות שמקבלים אותו יתחיל מסטטוס הקריאה של הצוות וימשיך לקרוא באופן עצמאי, ומעשיו של איש לא יהיו גלויים לאחרים.</string>
+		</dict>
+	</dict>
+	<key>Switch %2$@ to personal read status? The %1$@ teammates who get it keep their read status as it is. Only what is shown changes: nobody sees who has read each story any more.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_mode_receipts_personal@</string>
+		<key>team_mode_receipts_personal</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>להעביר את %2$@ למצב קריאה אישי? האדם היחיד שמקבל את זה ישמור על מצב הקריאה הנוכחי שלו. רק התצוגה תשתנה: מעכשיו אף אחד לא יראה מי קרא כל כתבה.</string>
+			<key>other</key>
+			<string>לעבור לסטטוס קריאה אישי של %2$@? %1$@ חברי הצוות שיקבלו אותו ישמרו על סטטוס הקריאה שלהם כפי שהוא. רק התצוגה תשתנה: מעכשיו אף אחד לא יראה מי קרא כל כתבה.</string>
+			<key>two</key>
+			<string>לעבור למצב קריאה אישי עבור %2$@? חברי הצוות %1$@ שמקבלים אותו ישמרו על מצב הקריאה שלהם כפי שהוא. רק התצוגה תשתנה: לא יהיה ניתן עוד לראות מי קרא כל כתבה.</string>
+		</dict>
+	</dict>
+	<key>Switch %2$@ to read receipts? The %1$@ teammates who get it each start from the team's read status and read on their own from then on, and see who has read each story.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_mode_shared_receipts@</string>
+		<key>team_mode_shared_receipts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>לעבור את %2$@ לאישורי קריאה? האדם היחיד שיקבל זאת יתחיל ממצב הקריאה של הצוות, ימשיך לקרוא באופן עצמאי, ויוכל לראות מי קרא כל כתבה.</string>
+			<key>other</key>
+			<string>להחליף את %2$@ לאישורי קריאה? כל אחד ואחת מ־%1$@ חברי הצוות שיקבלו את זה יתחילו ממצב הקריאה של הצוות, ומאותו רגע יקראו באופן עצמאי ויוכלו לראות מי קרא כל כתבה.</string>
+			<key>two</key>
+			<string>לעבור מ־%2$@ לאישורי קריאה? כל %1$@ חברי הצוות שיקבלו אותם יתחילו ממצב הקריאה של הצוות, ומאותו רגע ינהלו את הקריאה שלהם בנפרד ויוכלו לראות מי קרא כל כתבה.</string>
+		</dict>
+	</dict>
+	<key>Switch %2$@ to read receipts? The %1$@ teammates who get it keep their read status as it is. Only what is shown changes: from now on everyone sees who has read each story.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_mode_personal_receipts@</string>
+		<key>team_mode_personal_receipts</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>לעבור ל־%2$@ לאישורי קריאה? האדם היחיד שמקבל אותם ישמור על סטטוס הקריאה הנוכחי שלו. רק מה שמוצג ישתנה: מעכשיו כולם יראו מי קרא כל כתבה.</string>
+			<key>other</key>
+			<string>לעבור מ־%2$@ לאישורי קריאה? חברי הצוות %1$@ שמקבלים זאת ישמרו על סטטוס הקריאה שלהם כפי שהוא. ישתנה רק מה שמוצג: מעכשיו כולם יראו מי קרא כל כתבה.</string>
+			<key>two</key>
+			<string>להחליף את %2$@ לאישורי קריאה? %1$@ חברי הצוות שיקבלו זאת ישמרו על מצב הקריאה הנוכחי שלהם. רק מה שמוצג ישתנה: מעכשיו כולם יראו מי קרא כל כתבה.</string>
+		</dict>
+	</dict>
+	<key>Teammates are signed out after %@ days.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_sso_session_line@</string>
+		<key>team_sso_session_line</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>החברים בצוות מתנתקים לאחר %@ יום.</string>
+			<key>other</key>
+			<string>החיבור של חברי הצוות ינותק אחרי %@ ימים.</string>
+			<key>two</key>
+			<string>חברי הצוות מתנתקים אחרי %@ ימים.</string>
+		</dict>
+	</dict>
 	<key>Text from %@ days ago</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -2286,6 +5562,294 @@
 			<string>%@ האתרים הלא פעילים שהוסרה מהם ההרשמה שלך לא יוחזרו.</string>
 			<key>two</key>
 			<string>האתרים הלא פעילים (%@) שההרשמה אליהם בוטלה לא יוחזרו.</string>
+		</dict>
+	</dict>
+	<key>The proposal from %3$@ expired after %2$@ days without being applied.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@reorganize_team_the_proposal_expired@</string>
+		<key>reorganize_team_the_proposal_expired</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>ההצעה של %3$@ פקעה לאחר %2$@ יום בלי שהוחלה.</string>
+			<key>other</key>
+			<string>ההצעה של %3$@ פקעה לאחר %2$@ ימים ללא החלה.</string>
+			<key>two</key>
+			<string>ההצעה מ־%3$@ פגה לאחר %2$@ ימים ללא החלה.</string>
+		</dict>
+	</dict>
+	<key>The rules of %2$@ only posted to %3$@, so they go too.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_channel_remove_rules@</string>
+		<key>team_channel_remove_rules</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>הכלל של %2$@ פרסם רק אל %3$@, ולכן הוא יוסר גם כן.</string>
+			<key>other</key>
+			<string>הכללים של %2$@ פורסמו רק ב־%3$@, ולכן גם הם מועברים.</string>
+			<key>two</key>
+			<string>הכללים של %2$@ פורסמו רק ב־%3$@, ולכן הם חלים גם שם.</string>
+		</dict>
+	</dict>
+	<key>The rules of %2$@ only posted to Slack, so they go too.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@team_slack_disconnect_rules@</string>
+		<key>team_slack_disconnect_rules</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>הכלל של %2$@ פרסם רק ב-Slack, ולכן גם הוא יוסר.</string>
+			<key>other</key>
+			<string>הכללים של %2$@ פורסמו רק ב-Slack, ולכן גם הם יוסרו.</string>
+			<key>two</key>
+			<string>הכללים של %2$@ פורסמו רק ב-Slack, ולכן גם הם יימחקו.</string>
+		</dict>
+	</dict>
+	<key>The team has made %@ since it last learned.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_37@</string>
+		<key>relevance_learned_37</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>הצוות יצר %@ מאז הלמידה האחרונה שלו.</string>
+			<key>other</key>
+			<string>הצוות למד %@ מאז שלמד לאחרונה.</string>
+			<key>two</key>
+			<string>הצוות ביצע %@ מאז הלמידה האחרונה שלו.</string>
+		</dict>
+	</dict>
+	<key>The team has made %@ so far.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_38@</string>
+		<key>relevance_learned_38</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>הצוות יצר עד כה %@.</string>
+			<key>other</key>
+			<string>הצוות הגיע עד כה ל־%@.</string>
+			<key>two</key>
+			<string>הצוות צבר עד כה %@.</string>
+		</dict>
+	</dict>
+	<key>The team started following %@ new sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_team_started_following@</string>
+		<key>reorganize_team_started_following</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>הצוות התחיל לעקוב אחרי אתר חדש אחד: %@</string>
+			<key>other</key>
+			<string>הצוות התחיל לעקוב אחרי %@ אתרים חדשים</string>
+			<key>two</key>
+			<string>הצוות התחיל לעקוב אחר %@ אתרים חדשים</string>
+		</dict>
+	</dict>
+	<key>The team starts following %@ new sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_team_starts_following@</string>
+		<key>reorganize_team_starts_following</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>הצוות מתחיל לעקוב אחר אתר חדש: %@</string>
+			<key>other</key>
+			<string>הצוות מתחיל לעקוב אחרי %@ אתרים חדשים</string>
+			<key>two</key>
+			<string>הצוות מתחיל לעקוב אחר %@ אתרים חדשים</string>
+		</dict>
+	</dict>
+	<key>The team stops following %@ dead sites</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_team_stops_following@</string>
+		<key>reorganize_team_stops_following</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>הצוות מפסיק לעקוב אחר %@ אתר לא פעיל</string>
+			<key>other</key>
+			<string>הצוות מפסיק לעקוב אחרי %@ אתרים לא פעילים</string>
+			<key>two</key>
+			<string>הצוות מפסיק לעקוב אחרי %@ אתרים לא פעילים</string>
+		</dict>
+	</dict>
+	<key>The team's limit of %@ notifications an hour for each teammate keeps it down. The rest of each hour come in a summary for each site.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_rule_limit_hourly@</string>
+		<key>team_rule_limit_hourly</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>המגבלה של הצוות, %@ התראה לשעה לכל חבר צוות, מצמצמת את מספר ההתראות. יתר ההתראות של כל שעה יישלחו בסיכום לכל אתר.</string>
+			<key>other</key>
+			<string>המגבלה הצוותית של %@ התראות בשעה לכל חבר צוות שומרת על קצב נמוך. שאר ההתראות בכל שעה נשלחות בסיכום עבור כל אתר.</string>
+			<key>two</key>
+			<string>המגבלה של הצוות, %@ התראות בשעה לכל חבר צוות, מצמצמת את הכמות. שאר ההתראות בכל שעה נשלחות כסיכום עבור כל אתר.</string>
+		</dict>
+	</dict>
+	<key>The team's limit of %@ stories an hour sent at once from each rule keeps it down. The rest of each hour come in a summary for each site.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_rule_limit_source@</string>
+		<key>team_rule_limit_source</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>המגבלה של הצוות, %@ כתבה בשעה שנשלחת בבת אחת מכל כלל, מונעת עומס. שאר הכתבות בכל שעה מגיעות בסיכום נפרד לכל אתר.</string>
+			<key>other</key>
+			<string>המגבלה של הצוות, %@ כתבות בשעה מכל כלל שנשלחות בבת אחת, מצמצמת את הכמות. יתר הכתבות של כל שעה מגיעות בסיכום עבור כל אתר.</string>
+			<key>two</key>
+			<string>המגבלה של הצוות, %@ כתבות בשעה מכל כלל, מונעת הצפה. שאר הכתבות בכל שעה מגיעות בסיכום נפרד לכל אתר.</string>
+		</dict>
+	</dict>
+	<key>The team's limit of %@ stories from a site each time it's checked keeps it down.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_rule_limit_fetch@</string>
+		<key>team_rule_limit_fetch</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>המגבלה של הצוות, %@ כתבה מאתר בכל בדיקה, שומרת על היקף קטן.</string>
+			<key>other</key>
+			<string>המגבלה של הצוות, %@ כתבות מאתר בכל בדיקה, עוזרת לצמצם את הכמות.</string>
+			<key>two</key>
+			<string>המגבלה של הצוות, %@ כתבות מאתר בכל בדיקה, עוזרת לשמור על נפח נמוך.</string>
+		</dict>
+	</dict>
+	<key>These changes apply for everyone on %3$@. You or any manager can undo them from the team's Activity for %2$@ days.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@reorganize_team_changes_apply_for_everyone@</string>
+		<key>reorganize_team_changes_apply_for_everyone</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>השינויים האלה חלים על כולם ב־%3$@. אפשר לבטל אותם דרך הפעילות של הצוות למשך %2$@ יום, על ידך או על ידי כל מנהל.</string>
+			<key>other</key>
+			<string>השינויים האלה חלים על כולם ב־%3$@. לך או לכל מנהל יש אפשרות לבטל אותם בפעילות הצוות במשך %2$@ ימים.</string>
+			<key>two</key>
+			<string>השינויים האלה חלים על כולם ב־%3$@. אתם או כל מנהל/ת יכולים לבטל אותם בפעילות הצוות למשך %2$@ ימים.</string>
+		</dict>
+	</dict>
+	<key>This proposal expired after %@ days without being applied. Start a new one.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@reorganize_team_proposal_expired@</string>
+		<key>reorganize_team_proposal_expired</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>תוקף ההצעה הזו פג לאחר %@ יום מבלי שהוחלה. אפשר להתחיל הצעה חדשה.</string>
+			<key>other</key>
+			<string>תוקף ההצעה פג לאחר %@ ימים בלי שהוחלה. התחילו הצעה חדשה.</string>
+			<key>two</key>
+			<string>ההצעה הזו פגה לאחר %@ ימים מבלי שהוחלה. התחילו הצעה חדשה.</string>
+		</dict>
+	</dict>
+	<key>Totals for all %@ of you, on team folders only. Nobody's private reading is counted.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_46@</string>
+		<key>relevance_learned_46</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>סך הכול עבור כל %@ שלכם, בתיקיות צוות בלבד. הקריאה הפרטית של אף אחד לא נספרת.</string>
+			<key>other</key>
+			<string>סיכומים עבור כולכם (%@), בתיקיות צוות בלבד. הקריאה הפרטית של אף אחד לא נספרת.</string>
+			<key>two</key>
+			<string>סיכומים של כולכם ב־%@, בתיקיות צוות בלבד. הקריאה הפרטית של אף אחד לא נכללת.</string>
+		</dict>
+	</dict>
+	<key>Training, saved stories and settings here are the team's. Reads of %@ sites here are shared with the team, and you each keep your own read status for the rest.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_banner_shared_sites@</string>
+		<key>team_banner_shared_sites</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>האימון, הכתבות השמורות וההגדרות כאן שייכים לצוות. קריאת %@ אתר כאן משותפת עם הצוות, ובשאר האתרים כל אחד שומר על סטטוס הקריאה האישי שלו.</string>
+			<key>other</key>
+			<string>האימון, הכתבות השמורות וההגדרות כאן שייכים לצוות. קריאות באתרים של %@ כאן משותפות עם הצוות, ולכל אחד נשמר בנפרד סטטוס הקריאה בשאר האתרים.</string>
+			<key>two</key>
+			<string>האימון, הכתבות השמורות וההגדרות כאן שייכים לצוות. הקריאות באתרי %@ משותפות לצוות, ולכל אחד מכם נשמר בנפרד סטטוס הקריאה בשאר האתרים.</string>
+		</dict>
+	</dict>
+	<key>Undone, except on %@ sites someone read again since.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@team_undone_except@</string>
+		<key>team_undone_except</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>בוטל, למעט באתר %@ שמאז מישהו קרא שוב.</string>
+			<key>other</key>
+			<string>בוטל, למעט באתרים %@ שבהם מישהו סימן שוב כנקרא מאז.</string>
+			<key>two</key>
+			<string>בוטלה הפעולה, למעט באתרים %@ שבהם מישהו סימן כתבות כנקראו מאז.</string>
 		</dict>
 	</dict>
 	<key>Unsubscribed from %@ dead sites</key>
@@ -2558,6 +6122,42 @@
 			<string>ביצעתם %@ עריכות במהלך היום האחרון.</string>
 		</dict>
 	</dict>
+	<key>You've made %@ since it last learned.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_39@</string>
+		<key>relevance_learned_39</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>ביצעת %@ מאז הלמידה האחרונה.</string>
+			<key>other</key>
+			<string>יצרת %@ מאז הלמידה האחרונה.</string>
+			<key>two</key>
+			<string>ביצעת %@ מאז הלמידה האחרונה שלו.</string>
+		</dict>
+	</dict>
+	<key>You've made %@ so far.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@relevance_learned_40@</string>
+		<key>relevance_learned_40</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>יצרת עד כה %@.</string>
+			<key>other</key>
+			<string>יצרת %@ עד כה.</string>
+			<key>two</key>
+			<string>יצרת עד כה %@.</string>
+		</dict>
+	</dict>
 	<key>Your current folders are saved first, so this can be undone for %@ days.</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>
@@ -2592,6 +6192,24 @@
 			<string>בתוכנית שלך יש מקום לעוד %@ אתרים.</string>
 			<key>two</key>
 			<string>בתוכנית שלך יש מקום לעוד %@ אתרים.</string>
+		</dict>
+	</dict>
+	<key>Your proposal from %3$@ expired after %2$@ days without being applied.</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%1$#@reorganize_team_your_proposal_expired@</string>
+		<key>reorganize_team_your_proposal_expired</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>one</key>
+			<string>ההצעה שלך מ־%3$@ פגה לאחר %2$@ יום בלי שהוחלה.</string>
+			<key>other</key>
+			<string>ההצעה שלך מ־%3$@ פגה לאחר %2$@ ימים בלי שיושמה.</string>
+			<key>two</key>
+			<string>ההצעה שלך מ־%3$@ פגה לאחר %2$@ ימים בלי שהוחלה.</string>
 		</dict>
 	</dict>
 	<key>✓ %2$@ of %1$@ images match this classifier</key>

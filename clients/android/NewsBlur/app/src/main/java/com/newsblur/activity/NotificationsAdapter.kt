@@ -1,7 +1,10 @@
 package com.newsblur.activity
 
 import android.view.LayoutInflater
+import android.view.Menu
 import android.view.ViewGroup
+import androidx.appcompat.widget.PopupMenu
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
 import com.newsblur.databinding.ViewNotificationsItemBinding
 import com.newsblur.domain.Feed
@@ -15,6 +18,7 @@ import com.newsblur.util.FeedExt.isNotifyIOS
 import com.newsblur.util.FeedExt.isNotifyUnread
 import com.newsblur.util.FeedExt.isNotifyWeb
 import com.newsblur.util.ImageLoader
+import com.newsblur.util.NotificationFrequency
 
 class NotificationsAdapter(
     private val imageLoader: ImageLoader,
@@ -80,12 +84,42 @@ class NotificationsAdapter(
 
             binding.groupFilter.addOnButtonCheckedListener { _, checkedId, isChecked ->
                 updateFilter(feed, checkedId, isChecked)
-                listener.onFeedUpdated(feed)
+                listener.onFilterChosen(feed)
             }
             binding.groupPlatform.addOnButtonCheckedListener { _, checkedId, isChecked ->
                 updatePlatform(feed, checkedId, isChecked)
                 listener.onFeedUpdated(feed)
                 if (isChecked && checkedId == binding.btnAndroid.id) listener.onAndroidNotificationsEnabled()
+                bindFrequency(feed, listener)
+            }
+            bindFrequency(feed, listener)
+        }
+
+        // NotificationsAdapter.kt: How often, shown while a channel is on, with the sentence for the chosen option. A
+        // choice sends the frequency with the channels and filter as they are; choosing the option shown sends nothing.
+        private fun bindFrequency(
+            feed: Feed,
+            listener: Listener,
+        ) {
+            binding.frequencyRow.isVisible = NotificationFrequency.shows(feed)
+            val context = binding.root.context
+            val current = NotificationFrequency.of(feed)
+            binding.btnFrequency.text = context.getString(current.label)
+            binding.textFrequencyNote.isVisible = current.note != null
+            binding.textFrequencyNote.text = current.note?.let(context::getString)
+            binding.btnFrequency.setOnClickListener { button ->
+                val menu = PopupMenu(context, button)
+                NotificationFrequency.entries.forEachIndexed { index, option ->
+                    menu.menu.add(Menu.NONE, index, index, option.label).isChecked = option == current
+                }
+                menu.menu.setGroupCheckable(Menu.NONE, true, true)
+                menu.setOnMenuItemClickListener { item ->
+                    val chosen = NotificationFrequency.entries[item.itemId]
+                    NotificationFrequency.choose(feed, chosen)?.let { frequency -> listener.onFrequencyChosen(feed, frequency) }
+                    bindFrequency(feed, listener)
+                    true
+                }
+                menu.show()
             }
         }
 
@@ -124,6 +158,15 @@ class NotificationsAdapter(
 
     interface Listener {
         fun onFeedUpdated(feed: Feed)
+
+        /** Unread or Focus chosen: saved as a channel change is, unless the screen holds it (team/TeamNotifyYoursSource.kt ownChanged). */
+        fun onFilterChosen(feed: Feed) = onFeedUpdated(feed)
+
+        /** The reader chose How often (NotificationFrequency.kt): the feed's setting is saved with that frequency. */
+        fun onFrequencyChosen(
+            feed: Feed,
+            frequency: String,
+        )
 
         /** NotificationsActivity.kt turns this device's notifications on when a feed starts notifying Android. */
         fun onAndroidNotificationsEnabled()

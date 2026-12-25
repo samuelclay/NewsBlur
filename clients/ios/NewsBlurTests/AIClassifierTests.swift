@@ -805,6 +805,10 @@ private final class RefreshingClassifierSaveAppDelegate: NewsBlurAppDelegate {
     /// classifiers run again. Changing the limit opens the usage credits screen.
     func test_usageBillingShowsTheMonthsCostAndAReachedLimit() throws {
         try withEnglishInterface {
+            // AIClassifierTests.swift: an account on no team, whatever account the test app has signed in.
+            let signedInTeamOwner = AICredits.isSignedInTeamOwner
+            AICredits.isSignedInTeamOwner = { false }
+            defer { AICredits.isSignedInTeamOwner = signedInTeamOwner }
             let billing = try XCTUnwrap(AICreditsNotice.make(credits(billingCredits), offersBilling: true))
             XCTAssertEqual(billing.month?.figure.text, "137 credits this month")
             XCTAssertEqual(billing.month?.explain, "100 came with Premium Archive. The other 37 are billed at 1¢ each: $0.37.")
@@ -2085,6 +2089,309 @@ private final class RefreshingClassifierSaveAppDelegate: NewsBlurAppDelegate {
     }
 }
 
+// MARK: - Sort by relevance on the usage credits screen
+
+/// AIClassifierTests.swift: what Sort by relevance's AI matching costs and took from the month on the usage credits
+/// screen (AICreditsView.swift), from usage_credits' relevance_used, classifier_used and the relevance prices
+/// (apps/analyzer/ai_credits.py _usage_credits), as media/js/newsblur/reader/reader_ai_credits.js shows them.
+@MainActor final class Test_AICreditsSortByRelevance: XCTestCase {
+    private let oldSublabel = "Natural language classifiers and X feeds spend the same credits."
+    private let relevanceSublabel = "Natural language classifiers, X feeds and Sort by relevance spend the same credits."
+
+    /// The rate card's prices on a server that prices Sort by relevance, bent by each test.
+    private func prices(_ changes: [String: Any] = [:]) -> [String: Any] {
+        var prices = creditsJSON()["prices"] as? [String: Any] ?? [:]
+        prices["relevance_stories_per_credit"] = 20
+        prices["relevance_included_percent"] = 80
+        prices.merge(changes) { $1 }
+        return prices
+    }
+
+    /// A month whose parts are told apart: classifiers 18 credits, AI matching 12 and X feeds 90, so the month is 120
+    /// and ai_used, classifiers and matching together, 30.
+    private func month(_ changes: [String: Any] = [:]) -> [String: Any] {
+        creditsJSON(["used": 120.0, "ai_used": 30.0, "classifier_used": 18.0, "relevance_used": 12.0, "x_used": 90.0,
+                     "prices": prices()].merging(changes) { $1 })
+    }
+
+    private func read(_ json: [String: Any]) throws -> AICredits {
+        try XCTUnwrap(AICredits(payload: ["usage_credits": json]))
+    }
+
+    /// Rule: an account with Sort by relevance reads its flat price after the image classifier's, the help line under
+    /// the rate card, its month's matching after the classifiers and the sublabel that names it, at 0 credits as well
+    /// as with some.
+    func test_anAccountWithSortByRelevanceReadsItsPriceAndItsMonth_atZeroAsWellAsWithSome() throws {
+        try withEnglishInterface {
+            for (figure, shown) in [(0.0, "0 credits"), (2.35, "2 credits"), (0.15, "Less than 1 credit")] {
+                let credits = try read(month(["relevance_used": figure]))
+                let prices = try XCTUnwrap(credits.prices)
+                XCTAssertEqual(credits.rateRows(prices).map(\.label), ["Text classifier", "Image classifier", "Sort by relevance"],
+                               "\(figure)")
+                XCTAssertEqual(credits.rateRows(prices).last?.value, "1 credit per 20 stories")
+                XCTAssertNotNil(credits.relevanceHelpText(prices, isTeamOwner: false), "\(figure)")
+                XCTAssertEqual(credits.breakdownRows.map(\.label), ["Natural language classifiers", "Sort by relevance"], "\(figure)")
+                XCTAssertEqual(credits.breakdownRows.last?.value, shown)
+                XCTAssertEqual(AICredits.monthDetailText(credits), relevanceSublabel, "\(figure)")
+            }
+        }
+    }
+
+    /// Rule: an account without Sort by relevance (relevance_used null), a server that sends no figure and an older
+    /// server's ai_credits read the screen exactly as before; a figure without its price draws the breakdown row but
+    /// no rate and no help line.
+    func test_withoutAFigureTheScreenReadsAsBefore_andAFigureWithoutItsPriceDrawsNoRate() throws {
+        try withEnglishInterface {
+            var unsent = month()
+            unsent.removeValue(forKey: "relevance_used")
+            // AIClassifierTests.swift: legacyCreditsJSON keeps the month's other keys, so this ai_credits carries
+            // relevance_used and classifier_used, which an older server never sends and nothing may read from it.
+            let olderServer = try XCTUnwrap(AICredits(payload: ["ai_credits": legacyCreditsJSON(month())]))
+            // Every price, so only the missing figure keeps the rate and the help line out.
+            let prices = AICredits.Prices(creditUSD: 0.01, textStoriesPerCredit: 50, imageStoriesPerCredit: 10,
+                                          relevanceStoriesPerCredit: 20, relevanceIncludedPercent: 80)
+            let withoutRelevance = try read(month(["relevance_used": NSNull()]))
+            let unsentFigure = try read(unsent)
+            for (name, credits) in [("null", withoutRelevance), ("no key", unsentFigure), ("ai_credits", olderServer)] {
+                XCTAssertEqual(credits.rateRows(prices).map(\.label), ["Text classifier", "Image classifier"], name)
+                XCTAssertNil(credits.relevanceHelpText(prices, isTeamOwner: true), name)
+                XCTAssertEqual(credits.breakdownRows.map(\.label), ["Natural language classifiers"], name)
+                XCTAssertEqual(AICredits.monthDetailText(credits), oldSublabel, name)
+            }
+            XCTAssertEqual(olderServer.breakdownRows.first?.value, "30 credits", "An older server's classifiers row reads ai_used")
+            XCTAssertEqual(AICredits.monthDetailText(nil), oldSublabel, "The card before the month loads")
+
+            var unpriced = self.prices()
+            unpriced.removeValue(forKey: "relevance_stories_per_credit")
+            let credits = try read(month(["prices": unpriced]))
+            let sentPrices = try XCTUnwrap(credits.prices)
+            XCTAssertEqual(credits.rateRows(sentPrices).map(\.label), ["Text classifier", "Image classifier"])
+            XCTAssertNil(credits.relevanceHelpText(sentPrices, isTeamOwner: false), "The help line goes with the rate it explains")
+            XCTAssertEqual(credits.breakdownRows.map(\.label), ["Natural language classifiers", "Sort by relevance"])
+        }
+    }
+
+    /// Rule: the classifiers row leaves out what matching took when the server says what classifiers took, so the
+    /// rows add up to the month.
+    func test_theClassifiersRowLeavesOutWhatMatchingTook() throws {
+        try withEnglishInterface {
+            XCTAssertEqual(try read(month()).breakdownRows,
+                           [AICreditsRow(label: "Natural language classifiers", value: "18 credits"),
+                            AICreditsRow(label: "Sort by relevance", value: "12 credits")])
+        }
+    }
+
+    /// Rule: a server that doesn't say what classifiers took has the classifiers row read classifiers and matching
+    /// together, ai_used, or without it the month less X feeds.
+    func test_theClassifiersRowReadsWhatAnOlderServerSends() throws {
+        try withEnglishInterface {
+            var older = month()
+            older.removeValue(forKey: "classifier_used")
+            older.removeValue(forKey: "relevance_used")
+            XCTAssertEqual(try read(older).breakdownRows.map(\.value), ["30 credits"])
+            older.removeValue(forKey: "ai_used")
+            XCTAssertEqual(try read(older.merging(["used": 125.0]) { $1 }).breakdownRows.map(\.value), ["35 credits"])
+        }
+    }
+
+    /// Rule: the help line says the plan's credits pay for Sort by relevance, and the team's plan's for a teammate and
+    /// for a team's owner, whom the payload doesn't name.
+    func test_theHelpLineSaysTheTeamsPlanForATeammateAndATeamsOwner() throws {
+        try withEnglishInterface {
+            let own = try read(month())
+            let prices = try XCTUnwrap(own.prices)
+            XCTAssertEqual(own.relevanceHelpText(prices, isTeamOwner: false),
+                           "Sort by relevance uses only the credits your plan includes and is never billed. It pauses for the month once 80% of them are used.")
+            let team = "Sort by relevance uses only the credits your team's plan includes and is never billed. It pauses for the month once 80% of them are used."
+            XCTAssertEqual(try read(month(["is_managed_by_team_owner": true])).relevanceHelpText(prices, isTeamOwner: false), team,
+                           "A teammate")
+            XCTAssertEqual(own.relevanceHelpText(prices, isTeamOwner: true), team, "The team's owner")
+        }
+    }
+
+    /// Rule: the help line names the share the server sends, as a percent in the interface language, and leaves the
+    /// pause out when none is sent.
+    func test_theHelpLineNamesThePercentTheServerSends_andLeavesThePauseOutWithoutOne() throws {
+        try withEnglishInterface {
+            let quarter = try read(month(["prices": prices(["relevance_included_percent": 75])]))
+            XCTAssertEqual(quarter.relevanceHelpText(try XCTUnwrap(quarter.prices), isTeamOwner: false),
+                           "Sort by relevance uses only the credits your plan includes and is never billed. It pauses for the month once 75% of them are used.")
+            var unsent = prices()
+            unsent.removeValue(forKey: "relevance_included_percent")
+            for (name, json) in [("no key", unsent), ("null", prices(["relevance_included_percent": NSNull()]))] {
+                let credits = try read(month(["prices": json]))
+                let prices = try XCTUnwrap(credits.prices)
+                XCTAssertEqual(credits.relevanceHelpText(prices, isTeamOwner: false),
+                               "Sort by relevance uses only the credits your plan includes and is never billed.", name)
+                XCTAssertEqual(credits.relevanceHelpText(prices, isTeamOwner: true),
+                               "Sort by relevance uses only the credits your team's plan includes and is never billed.", name)
+            }
+        }
+    }
+}
+
+// MARK: - A team's X feeds on the usage credits screen
+
+/// AIClassifierTests.swift pins whether the signed in account owns a team, which the profile says and the payload
+/// doesn't, so no test reads the test app's own account.
+@MainActor private func asTeamOwner(_ isOwner: Bool, _ body: () throws -> Void) rethrows {
+    let signedIn = AICredits.isSignedInTeamOwner
+    AICredits.isSignedInTeamOwner = { isOwner }
+    defer { AICredits.isSignedInTeamOwner = signedIn }
+    try body()
+}
+
+/// AIClassifierTests.swift: on a team the team pays for X feeds (apps/team/x_feeds.py), and the usage credits screen and
+/// the trainer say so as media/js/newsblur/reader/reader_ai_credits.js does: "your team's plan", who is billed, the X
+/// note's "Your team pays once", and the owner's teammates' shares (usage_credits.x_feeds.teammates).
+@MainActor final class Test_AICreditsTeamXFeeds: XCTestCase {
+    private let eachPays = "X feeds need usage billing on any plan. Checking an account that has nothing new is free, and replies and retweets are left out."
+    private let teamPays = " Your team pays once for each X feed's posts, however many teammates follow it."
+    private let teammate: [String: Any] = ["is_managed_by_team_owner": true]
+
+    override func setUp() {
+        super.setUp()
+        UsageBillingFeature.isEnabled = true
+    }
+
+    override func tearDown() {
+        UsageBillingFeature.isEnabled = false
+        super.tearDown()
+    }
+
+    /// The X feeds group as apps/profile/models.py credits_payloads sends it to a team's owner: two sites of their own,
+    /// then the teammates' shares, most first, one of them a deleted account's.
+    private func xFeeds(teammates: Any? = nil) -> [String: Any] {
+        var x: [String: Any] = [
+            "enabled": true, "can_use": true, "used": 7.0, "posts": 9,
+            "feeds": [["feed_id": 704, "feed_title": "Harbor Pilot", "posts": 3, "credits": 2.0, "usd": 0.02],
+                      ["feed_id": 705, "feed_title": "Port Authority", "posts": 1, "credits": 0.75, "usd": 0.0075]],
+        ]
+        if let teammates { x["teammates"] = teammates }
+        return x
+    }
+
+    private let shares: [[String: Any]] = [
+        ["user_id": 25, "username": "priya", "credits": 2.0, "usd": 0.02, "posts": 2],
+        ["user_id": 26, "username": NSNull(), "credits": 1.5, "usd": 0.015, "posts": 1],
+        ["user_id": 27, "username": "noor", "credits": 0.75, "usd": 0.0075, "posts": 1],
+    ]
+
+    /// Rule: a teammate and a team's owner read the team's plan wherever the month names a plan, in the screen and the
+    /// trainer; a teammate reads that credits past it are billed to the team's owner, in the singular for one; the
+    /// owner, and an account on no team, read that they are billed.
+    func test_aTeammateAndATeamsOwnerReadTheTeamsPlan_andOnlyATeammateReadsThatTheOwnerIsBilled() throws {
+        try withEnglishInterface {
+            try asTeamOwner(false) {
+                let theirs = credits(billingCredits.merging(teammate) { $1 })
+                XCTAssertEqual(theirs.planName, "your team's plan")
+                XCTAssertEqual(theirs.figureExplainText,
+                               "100 came with your team's plan. The other 37 are billed to your team's owner at 1¢ each: $0.37.")
+                XCTAssertEqual(try XCTUnwrap(AICreditsNotice.make(theirs, offersBilling: true)).month?.explain, theirs.figureExplainText,
+                               "The trainer's credits row says it too")
+                XCTAssertEqual(credits(billingCredits.merging(teammate) { $1 }.merging(["used": 101.0, "overage_credits": 1.0]) { $1 }).figureExplainText,
+                               "100 came with your team's plan. The other 1 is billed to your team's owner at 1¢ each: $0.01.")
+                XCTAssertEqual(credits(billingCredits).figureExplainText,
+                               "100 came with Premium Archive. The other 37 are billed at 1¢ each: $0.37.", "An account on no team")
+            }
+            try asTeamOwner(true) {
+                XCTAssertEqual(credits(billingCredits).figureExplainText,
+                               "100 came with your team's plan. The other 37 are billed at 1¢ each: $0.37.", "The team's owner")
+                XCTAssertEqual(credits(billingCredits.merging(["used": 60.0, "overage_credits": 0.0]) { $1 }).figureExplainText,
+                               "All within the 100 that come with your team's plan. Nothing billed so far.")
+            }
+        }
+    }
+
+    /// Rule: the X note under the rate card says the team pays once for a feed for a teammate and a team's owner, and
+    /// reads as before for an account on no team and an answer without the team's keys; without X feeds there is none.
+    func test_theXNoteSaysTheTeamPaysOnceForATeammateAndATeamsOwner_andAsBeforeForEveryoneElse() throws {
+        try withEnglishInterface {
+            let own = credits(["x_feeds": xFeeds()])
+            XCTAssertEqual(credits(["x_feeds": xFeeds(), "is_managed_by_team_owner": true]).xFeedsNoteText(isTeamOwner: false),
+                           eachPays + teamPays, "A teammate")
+            XCTAssertEqual(own.xFeedsNoteText(isTeamOwner: true), eachPays + teamPays, "The team's owner")
+            XCTAssertEqual(own.xFeedsNoteText(isTeamOwner: false), eachPays, "An account on no team")
+            let older = try XCTUnwrap(AICredits(payload: ["ai_credits": legacyCreditsJSON(creditsJSON(["x_feeds": xFeeds()]))]))
+            XCTAssertEqual(older.xFeedsNoteText(isTeamOwner: false), eachPays, "An older server's answer, without the team's keys")
+            XCTAssertNil(credits(["x_feeds": ["enabled": false], "is_managed_by_team_owner": true]).xFeedsNoteText(isTeamOwner: true),
+                         "No X feeds on the server, no note")
+        }
+    }
+
+    /// Rule: a team's owner reads each teammate's share under the sites, in the server's order (most first), each read
+    /// as a site with the same credits reads, and a deleted account's as "A former teammate".
+    func test_aTeamsOwnerReadsEachTeammatesShareUnderTheSites_inTheServersOrderAndTheSitesForm() throws {
+        try withEnglishInterface {
+            let owner = credits(["x_feeds": xFeeds(teammates: shares)])
+            XCTAssertEqual(owner.xFeedRows, [AICreditsRow(label: "Harbor Pilot", value: "2"), AICreditsRow(label: "Port Authority", value: "Less than 1")])
+            XCTAssertEqual(owner.xTeammateRows, [AICreditsRow(label: "priya", value: "2"),
+                                                 AICreditsRow(label: "A former teammate", value: "2"),
+                                                 AICreditsRow(label: "noor", value: "Less than 1")])
+            XCTAssertEqual(owner.xTeammateRows.last?.value, owner.xFeedRows.last?.value,
+                           "noor's share and Port Authority spent the same, and read the same")
+            let blank = credits(["x_feeds": xFeeds(teammates: [["user_id": 28, "username": "", "credits": 3.0, "posts": 3]])])
+            XCTAssertEqual(blank.xTeammateRows, [AICreditsRow(label: "A former teammate", value: "3")])
+        }
+    }
+
+    /// Rule: a teammate is never drawn a list of shares, even one an answer carries; an owner without a share yet, and
+    /// an older server's ai_credits carrying a list, read the X feeds group exactly as an answer without the key.
+    func test_aTeammateIsNeverDrawnAListOfShares_andNoShareOrAnOlderAnswerDrawsNone() throws {
+        try withEnglishInterface {
+            XCTAssertEqual(credits(["x_feeds": xFeeds(teammates: shares), "is_managed_by_team_owner": true]).xTeammateRows, [])
+            let withoutKey = credits(["x_feeds": xFeeds()])
+            let empty = credits(["x_feeds": xFeeds(teammates: [] as [Any])])
+            XCTAssertEqual(empty, withoutKey)
+            XCTAssertEqual(empty.xTeammateRows, [])
+            XCTAssertEqual(credits(["x_feeds": xFeeds(teammates: NSNull())]).xTeammateRows, [])
+            let older = try XCTUnwrap(AICredits(payload: ["ai_credits": legacyCreditsJSON(creditsJSON(["x_feeds": xFeeds(teammates: shares)]))]))
+            XCTAssertEqual(older.xFeeds.teammates, [], "Only usage_credits' list is read")
+            XCTAssertEqual(older.xFeeds.feeds.count, 2)
+        }
+    }
+
+    /// Rule: the shares come with the sites in the history's answer, so a later answer without them (the usage read)
+    /// keeps them while the month's X spending is the same, and lets them go once it changes.
+    func test_theSharesStayWhenALighterAnswerLeavesThemOut_andGoWhenTheMonthsXSpendingChanges() throws {
+        try asTeamOwner(true) {
+            let transport = RecordingAITransport()
+            let billed = billingCredits.merging(["x_used": 7.0]) { $1 }
+            transport.responses["/analyzer/ai_classifier_usage"] = ["code": 0, "usage_credits": creditsJSON(billed.merging(["x_feeds": xFeeds()]) { $1 })]
+            transport.responses["/profile/usage_billing_history"] = [
+                "code": 0, "invoices": [] as [Any], "upcoming_invoice": NSNull(),
+                "usage_credits": creditsJSON(billed.merging(["x_feeds": xFeeds(teammates: shares)]) { $1 }),
+            ]
+            let model = AICreditsModel(api: AIClassifierAPI(transport: transport), readCredits: { credits(billed) },
+                                       storeCredits: { _ in }, refreshProfile: {}, openUpgrade: {})
+            model.load()
+            XCTAssertEqual(model.credits?.xFeeds.teammates.count, 3)
+            model.fetchUsage()
+            XCTAssertEqual(model.credits?.xFeeds.teammates.count, 3, "The usage read sends no shares")
+
+            transport.responses["/analyzer/ai_classifier_usage"] = ["code": 0, "usage_credits": creditsJSON(billed.merging(["x_used": 9.0, "x_feeds": xFeeds()]) { $1 })]
+            model.fetchUsage()
+            XCTAssertEqual(model.credits?.xFeeds.teammates, [], "A month whose X spending changed has shares of its own")
+        }
+    }
+
+    /// Rule: the team's owner manages usage billing, so knowing they own a team takes no control from them: Stripe,
+    /// the limit, Turn off, the month's action and the charges all stay.
+    func test_aTeamsOwnerKeepsEveryBillingControl() throws {
+        try asTeamOwner(true) {
+            let transport = RecordingAITransport()
+            let owner = AICreditsModel(api: AIClassifierAPI(transport: transport), readCredits: { credits(billingCredits) },
+                                       storeCredits: { _ in }, refreshProfile: {}, openUpgrade: {})
+            XCTAssertEqual(owner.stripeAction, .manage)
+            XCTAssertTrue(owner.canEditLimit)
+            XCTAssertTrue(owner.canTurnOffBilling)
+            owner.load()
+            XCTAssertEqual(transport.requests(to: "/profile/usage_billing_history").count, 1, "The owner's charges load")
+            XCTAssertEqual(AICreditsNotice.make(credits(pausedCredits), offersBilling: true)?.button?.action, .setUpBilling)
+        }
+    }
+}
+
 // MARK: - Usage credits screen
 
 /// AIClassifierTests.swift tests the usage credits screen's Stripe paths with UsageBillingFeature.swift turned on, as
@@ -2374,6 +2681,51 @@ private final class RefreshingClassifierSaveAppDelegate: NewsBlurAppDelegate {
             XCTAssertEqual(model.credits?.status, .pausedForCredits)
             XCTAssertFalse(model.canTurnOffBilling)
             XCTAssertEqual(model.historyState, .notSetUp)
+        }
+    }
+
+    /// Rule: on a team the credits are the owner's and only the owner manages usage billing (apps/profile/views.py
+    /// _team_billing_refusal), so a teammate reads who does in place of every billing control, in the screen and the
+    /// trainer, opens no Stripe and loads no invoices, and a refusal shows the server's words. The owner keeps them all.
+    func test_aTeammateReadsThatTheTeamsOwnerManagesUsageBilling_andTheOwnerKeepsEveryControl() {
+        withEnglishInterface {
+            let team: [String: Any] = ["is_managed_by_team_owner": true]
+            let transport = RecordingAITransport()
+            let teammate = makeModel(transport: transport, credits: credits(billingCredits.merging(team) { $1 }))
+            XCTAssertNil(teammate.stripeAction)
+            XCTAssertFalse(teammate.canEditLimit)
+            XCTAssertFalse(teammate.canTurnOffBilling)
+            teammate.load()
+            XCTAssertTrue(transport.requests(to: "/profile/usage_billing_history").isEmpty, "The owner's invoices aren't a teammate's")
+            XCTAssertEqual(teammate.historyState, .notSetUp)
+
+            let owner = makeModel(transport: RecordingAITransport(), credits: credits(billingCredits))
+            XCTAssertEqual(owner.stripeAction, .manage)
+            XCTAssertTrue(owner.canEditLimit)
+            XCTAssertTrue(owner.canTurnOffBilling)
+
+            // AIClassifierTests.swift: usage billing running below its limit (billingCredits) offers no button in the
+            // notice to anyone (AICredits.description), so there is none for a teammate's to give way.
+            for state in [warningCredits, pausedCredits, limitCredits] {
+                let ownersNotice = AICreditsNotice.make(credits(state), offersBilling: true)
+                XCTAssertNotNil(ownersNotice?.button)
+                let notice = AICreditsNotice.make(credits(state.merging(team) { $1 }), offersBilling: true)
+                XCTAssertNil(notice?.button)
+                XCTAssertEqual(notice?.messages.last, "Your team's owner manages usage billing for the team's credits.")
+                // AIClassifierTests.swift: the figure, reset day and meter are the team's month; who pays for it reads
+                // the team's words (Test_AICreditsTeamXFeeds).
+                XCTAssertEqual(notice?.month?.figure, ownersNotice?.month?.figure, "The teammate still sees the team's month")
+                XCTAssertEqual(notice?.month?.resetText, ownersNotice?.month?.resetText)
+                XCTAssertEqual(notice?.month?.meter, ownersNotice?.month?.meter)
+            }
+
+            // AIClassifierTests.swift: an owner's profile from before the hand over still offers Turn off, and the
+            // server's refusal is what the screen says.
+            let refusal = "On a team, natural language classifiers use the team owner's credits. Only the owner manages usage billing."
+            transport.responses["/profile/cancel_usage_billing"] = ["code": -1, "reason": "team_owner_only", "message": refusal]
+            let former = makeModel(transport: transport, credits: credits(billingCredits))
+            former.turnOffUsageBilling()
+            XCTAssertEqual(former.stripeMessage, AICreditsModel.Message(text: refusal, isError: true))
         }
     }
 

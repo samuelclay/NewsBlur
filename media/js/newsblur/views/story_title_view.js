@@ -12,7 +12,12 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         "click .NB-story-cluster-source": "select_cluster_story",
         "click .NB-story-title-cluster": "select_cluster_story",
         "mouseenter .NB-story-title": "mouseenter_manage_icon",
-        "mouseleave .NB-story-title": "mouseleave_manage_icon"
+        "mouseleave .NB-story-title": "mouseleave_manage_icon",
+        "click .NB-relevance-vote-button": "press_relevance",
+        "dblclick .NB-relevance-vote": "keep_relevance_press",
+        "mousedown .NB-relevance-vote": "hold_relevance_press",
+        "mousedown .NB-story-title": "start_row_press",
+        "keydown .NB-relevance-vote-button": "relevance_button_keydown"
     },
 
     initialize: function () {
@@ -22,6 +27,12 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         this.model.bind('change:selected', this.toggle_selected, this);
         this.model.bind('change:starred', this.toggle_starred, this);
         this.model.bind('change:intelligence', this.toggle_intelligence, this);
+        this.model.bind('change:team_reads', this.render_team_read, this);
+        this.model.bind('change:team_story', this.render_team_story_line, this);
+        // story_title_view.js: only an account with relevance listens for presses (render_relevance_vote).
+        if (NEWSBLUR.relevance_press && NEWSBLUR.relevance_press.has_plan(NEWSBLUR.Globals)) {
+            this.model.bind('change:relevance_vote change:relevance_voted_by', this.render_relevance_vote, this);
+        }
         this.collection.bind('render:intelligence', this.render_intelligence, this);
         // story_title_view.js: an open story's cluster section (story_detail_view.js) draws stories the list
         // already shows, and their rows in the list stay the ones the reader and the new stories pill act on.
@@ -40,9 +51,11 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         return NEWSBLUR.assets.get_feed(this.model.get('story_feed_id')) || this.options.feed_model;
     },
 
+    // story_title_view.js: a site's name is decoded once and drawn as text, as the templates draw it
+    // (common/text_utils.js).
     update_feed_title: function () {
         if (this.story_feed) {
-            this.$('.feed_title').text(this.story_feed.get('feed_title'));
+            this.$('.feed_title').text(NEWSBLUR.text_utils.decode_entities(this.story_feed.get('feed_title')));
         }
     },
 
@@ -87,6 +100,10 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         }));
         this.$wrap = this.$(".NB-story-title-wrap");
         this.$st = this.$(".NB-story-title");
+        this.render_team_read();
+        this.render_team_story_line();
+        this.render_relevance_vote();
+        if (this.collection && this.collection.relevance) this.render_relevance_marks();
         this.render_cluster_sources();
         this.render_cluster_detail_badge();
         this.toggle_classes();
@@ -99,6 +116,273 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         if (_.contains(['split'], story_layout) && this.show_image_preview() && NEWSBLUR.assets.preference('feed_view_single_story')) this.watch_grid_image();
 
         return this;
+    },
+
+    // story_title_view.js: who on the team has read a team story, as a pill after its author
+    // (common/team_read_status.js pill). A story without team_reads, such as every story of an account on no team,
+    // gets no pill and nothing else, so its row is exactly as it was. Names are drawn as text.
+    render_team_read: function () {
+        if (!this.$st) return;
+        var team = NEWSBLUR.assets.team_root && NEWSBLUR.assets.team_root();
+        if (!team && !this.drew_team_read) return;
+        this.$st.find('.NB-team-read').remove();
+        this.$st.find('.NB-team-read-line').removeClass('NB-team-read-line');
+        this.drew_team_read = false;
+        if (!team) return;
+        this.render_team_saved_by();
+        // story_title_view.js: each row is drawn by its own site's read mode, so a folder or river mixing modes gives
+        // every story its own site's pill ("Read by devon", "3 of 5 read", or none in a personal site).
+        var feed_id = this.model.get('story_feed_id');
+        var mode = (NEWSBLUR.assets.team_sites || {})[feed_id];
+        var pill = NEWSBLUR.team_read_status.pill(this.model.get('team_reads'), team.members,
+            NEWSBLUR.Globals.user_id, document.documentElement.lang || 'en', NEWSBLUR.assets.team_former_readers,
+            mode, (NEWSBLUR.assets.team_site_receivers || {})[feed_id]);
+        if (!pill) return;
+        this.drew_team_read = true;
+
+        var $read = $.make('span', { className: 'NB-team-read' }, [
+            ' ',
+            $.make('span', { className: 'NB-middot' }, '\u00B7'),
+            ' ',
+            $.make('span', { className: 'NB-team-read-pill', 'data-tip': pill.tip }, [
+                $.make('span', { className: 'NB-team-icon NB-team-icon-' + (mode == 'receipts' ? 'receipts' : 'shared'), 'aria-hidden': 'true' }),
+                $.make('span', { className: 'NB-team-read-pill-text', dir: 'auto' }).text(pill.text)
+            ]),
+            ' '
+        ]);
+        var $flags = this.$st.find('.NB-storytitles-flags').first();
+        if ($flags.length) {
+            // story_title_view.js: in Split and List rows (.NB-storytitles-byline grid), place the
+            // pill inside the flex flags slot right after the date so it stays on one line.
+            $flags.prepend($read);
+        } else {
+            var $line = this.$st.find('.NB-story-title-split-bottom, .NB-storytitles-grid-bottom, .NB-storytitles-magazine-bottom').first();
+            if ($line.length) {
+                // story_title_view.js: right after the date, so the line stays one line and a long author is the part
+                // that gives way.
+                var $date = $line.children('.story_date').first();
+                $line.addClass('NB-team-read-line');
+                if ($date.length) {
+                    $date.after($read);
+                } else {
+                    $line.append($read);
+                }
+            } else {
+                // story_title_view.js: a list row puts its date apart, so the pill follows the author in its title line.
+                var $after = this.$st.find('a.story_title .NB-storytitles-author').first();
+                if (!$after.length) $after = this.$st.find('a.story_title .NB-storytitles-title').first();
+                $after.after($read);
+            }
+        }
+    },
+
+    // story_title_view.js: a story a teammate saved for the team says who, as the star's tip, so the row keeps its
+    // height (common/team_read_status.js saved_by_text). Only a team save carries team_saved_by.
+    render_team_saved_by: function () {
+        var text = NEWSBLUR.team_read_status.saved_by_text(this.model.get('team_saved_by'), NEWSBLUR.Globals.user_id);
+        var $star = this.$st.find('.NB-storytitles-star');
+        if (text) {
+            $star.attr('data-tip', text);
+        } else {
+            $star.removeAttr('data-tip');
+        }
+    },
+
+    // story_title_view.js: Reading together row line (W1, common/team_story_state.js row_summary): one quiet line
+    // of words under the date line (split/grid/magazine) or under the title (list), with reaction and comment
+    // counts at its end. Zero DOM work for accounts on no team or stories with no team_story.
+    render_team_story_line: function () {
+        if (!this.$st) return;
+        var team = NEWSBLUR.assets.team_root && NEWSBLUR.assets.team_root();
+        if (!team && !this.drew_team_story_line) return;
+        this.$st.find('.NB-team-story-line').remove();
+        this.$st.removeClass('NB-team-row-line NB-team-row-ignored');
+        this.drew_team_story_line = false;
+        if (!team) return;
+        var ts = this.model.get('team_story');
+        if (!ts) return;
+        var rules = NEWSBLUR.team_story_state;
+        if (!rules) return;
+        if (ts.status === 'ignored') {
+            this.$st.addClass('NB-team-row-ignored');
+        }
+        var summary = rules.row_summary(ts, {
+            members: team.members || [],
+            viewer_id: NEWSBLUR.Globals.user_id,
+            former_names: NEWSBLUR.assets.team_former_readers || {},
+            language: document.documentElement.lang || 'en',
+            in_for_you: !!this.options.in_for_you
+        });
+        if (!summary) return;
+
+        var word_nodes = [];
+        _.each(summary.words, function (w, idx) {
+            if (idx > 0) word_nodes.push($.make('span', { className: 'NB-team-middot' }, '\u00B7'));
+            var cls = 'NB-team-word NB-team-word-' + w.kind +
+                (w.acked ? ' NB-acked' : '') +
+                (w.mine ? ' NB-team-word-mine' : '') +
+                (w.status ? ' NB-team-word-' + w.status : '');
+            word_nodes.push($.make('span', { className: cls }, _.compact([
+                w.icon && $.make('span', { className: 'NB-team-icon NB-team-icon-' + w.icon, 'aria-hidden': 'true' }),
+                document.createTextNode(w.text)
+            ])));
+        });
+
+        var count_nodes = _.map(summary.counts, function (c) {
+            if (c.kind === 'reaction') {
+                return $.make('span', { className: 'NB-team-count', 'data-tip': c.tip }, [
+                    $.make('span', { className: 'NB-team-emoji' }, c.emoji),
+                    document.createTextNode(String(c.count))
+                ]);
+            }
+            return $.make('span', {
+                className: 'NB-team-count NB-team-count-comments' + (c.mentioned ? ' NB-team-count-mentioned' : ''),
+                'data-tip': c.tip
+            }, [
+                $.make('span', { className: 'NB-team-icon NB-team-icon-' + c.icon, 'aria-hidden': 'true' }),
+                document.createTextNode(String(c.count))
+            ]);
+        });
+
+        var $line = $.make('div', { className: 'NB-team-story-line' }, _.compact([
+            word_nodes.length && $.make('span', { className: 'NB-team-words' }, word_nodes),
+            count_nodes.length && $.make('span', { className: 'NB-team-counts' }, count_nodes)
+        ]));
+
+        var $byline = this.$st.find('.NB-storytitles-byline').first();
+        var $bottom = this.$st.find('.NB-storytitles-grid-bottom, .NB-storytitles-magazine-bottom').first();
+        if ($byline.length) {
+            // story_title_view.js: in Split and List rows, place the quiet team line after the
+            // byline grid so it spans the story's title track cleanly across every row style.
+            $byline.after($line);
+        } else if ($bottom.length) {
+            $bottom.after($line);
+        } else {
+            var $title_link = this.$st.find('a.story_title').first();
+            if ($title_link.length) {
+                $title_link.append($line);
+            } else {
+                this.$st.append($line);
+            }
+        }
+        this.$st.addClass('NB-team-row-line');
+        this.drew_team_story_line = true;
+    },
+
+    flash_team_update: function () {
+        if (!this.$st) return;
+        this.$st.removeClass('NB-team-flash');
+        if (this.$st[0]) void this.$st[0].offsetWidth;
+        this.$st.addClass('NB-team-flash');
+    },
+
+    // story_title_view.js: More like this and Less like this, two arrows at the end of the row's date line in every
+    // layout (common/relevance_press.js), shown on hover and keyboard focus, and a pressed one at rest. The line keeps
+    // their room, so nothing moves when they show (css/reader/reader.css "More like this and Less like this"). A row of
+    // an account without the plan, or of a list without them, gets nothing and its markup isn't asked anything. A
+    // press redraws the two in place, so the one pressed with the keyboard keeps the focus. On a team story the
+    // chosen one's tip says who chose it.
+    render_relevance_vote: function () {
+        var rules = NEWSBLUR.relevance_press;
+        if (!this.$st || !rules || !rules.row_gets_arrows(NEWSBLUR.Globals, NEWSBLUR.reader, this.options,
+            this.model.get('story_hash'))) return;
+        var current = this.model.get('relevance_vote') || 0;
+        var buttons = rules.buttons(current, NEWSBLUR.assets.is_team_site(this.model.get('story_feed_id')),
+            this.model.get('relevance_voted_by'), NEWSBLUR.Globals.username);
+        this.$st.addClass('NB-relevance-row').toggleClass('NB-relevance-voted', !!current);
+        var $vote = this.$st.find('.NB-relevance-vote');
+        if (!$vote.length) {
+            $vote = $.make('span', { className: 'NB-relevance-vote', role: 'group', 'aria-label': gettext('Relevance') },
+                _.map(buttons, function (button) {
+                    return $.make('button', {
+                        type: 'button',
+                        className: 'NB-relevance-vote-button NB-relevance-vote-' + button.kind,
+                        draggable: 'false',
+                        'data-value': button.value
+                    }, [
+                        $.make('span', { className: 'NB-relevance-icon NB-relevance-icon-' + button.kind, 'aria-hidden': 'true' })
+                    ]);
+                }));
+            var $vote_host = this.$st.find('.NB-storytitles-flags').first();
+            if (!$vote_host.length) {
+                $vote_host = this.$st.find('.NB-storytitles-grid-bottom, .NB-storytitles-magazine-bottom, ' +
+                    '.NB-story-title-split-bottom, .NB-story-title-list-bottom').first();
+            }
+            $vote_host.append($vote);
+        }
+        _.each(buttons, function (button) {
+            $vote.find('.NB-relevance-vote-' + button.kind).toggleClass('NB-active', button.pressed).attr({
+                'aria-pressed': button.pressed ? 'true' : 'false',
+                'aria-label': button.tip,
+                'data-tip': button.tip
+            });
+        });
+    },
+
+    // story_title_view.js: what a row shows in relevance order only (common/relevance_order.js). A row whose story
+    // training colors carries the small trained pill, in the trainer's colors, saying what was trained. In a list
+    // mixing the person's own sites and team sites, a team story carries the team's corner mark on its site icon.
+    // A dashboard river in relevance order has no group headers, so each of its rows carries its group's small
+    // Signal bars instead.
+    render_relevance_marks: function () {
+        var rules = NEWSBLUR.relevance_order;
+        var state = this.collection.relevance;
+        if (!this.$st || !rules) return;
+        var $byline = this.$st.find('.NB-storytitles-byline').first();
+        var $flags = this.$st.find('.NB-storytitles-flags').first();
+        var $line = this.$st.find('.NB-storytitles-grid-bottom, .NB-storytitles-magazine-bottom').first();
+        if (this.options.on_dashboard) {
+            var tier = this.model.get('relevance_tier');
+            var $signal_host = $flags.length ? $flags : ($line.length ? $line : this.$st.find('.NB-story-title-split-bottom').first());
+            if (typeof tier != 'number' || !$signal_host.length) return;
+            $signal_host.prepend($.make('span', {
+                className: 'NB-relevance-row-signal NB-relevance-glyph-signal',
+                'data-tip': rules.tier_label(tier),
+                'aria-label': rules.tier_label(tier)
+            }, _.map(_.range(4), function (i) { return $.make('i', { className: i < tier + 2 ? 'NB-on' : '' }); })));
+            return;
+        }
+        var feed_id = this.model.get('story_feed_id');
+        var feed = NEWSBLUR.assets.get_feed(feed_id);
+        var pill = rules.trained_pill(this.model, NEWSBLUR.assets.classifiers[feed_id],
+            feed && (NEWSBLUR.text_utils ? NEWSBLUR.text_utils.decode_entities(feed.get('feed_title')) : feed.get('feed_title')));
+        if (pill) {
+            var $trained = $.make('span', {
+                className: 'NB-relevance-trained NB-relevance-trained-' + (pill.like ? 'like' : 'dislike'),
+                'data-tip': pill.tip
+            }, [
+                $.make('span', { className: 'NB-relevance-trained-thumb', 'aria-hidden': 'true' }),
+                $.make('span', { className: 'NB-relevance-trained-text', dir: 'auto' }).text(pill.text)
+            ]);
+            if ($byline.length) {
+                // story_title_view.js: a line of its own under the byline grid, which keeps the date and author whole.
+                $byline.after($.make('div', { className: 'NB-relevance-trained-row' }, [$trained]));
+            } else if ($line.length) {
+                // story_title_view.js: a grid card's and a magazine row's date line runs the card's width.
+                $line.append($.make('span', { className: 'NB-relevance-trained-mark' }, [
+                    ' ',
+                    $.make('span', { className: 'NB-middot' }, '\u00B7'),
+                    ' ',
+                    $trained
+                ]));
+            } else {
+                // story_title_view.js: a list row puts its date apart, so the pill follows the author in its title line.
+                var $after = this.$st.find('a.story_title .NB-storytitles-author').first();
+                if (!$after.length) $after = this.$st.find('a.story_title .NB-storytitles-title').first();
+                $after.after($.make('span', { className: 'NB-relevance-trained-mark' }, [
+                    ' ',
+                    $.make('span', { className: 'NB-middot' }, '\u00B7'),
+                    ' ',
+                    $trained
+                ]));
+            }
+        }
+        if (state && state.mixed && NEWSBLUR.assets.is_team_site(feed_id)) {
+            this.$st.find('.NB-story-feed').first().addClass('NB-relevance-team-feed').append(
+                $.make('span', { className: 'NB-team-site-mark NB-relevance-river-mark', 'aria-hidden': 'true' }, [
+                    $.make('span', { className: 'NB-team-badge' })
+                ]));
+        }
     },
 
     apply_classifier_filter_highlight: function () {
@@ -205,10 +489,11 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
             date.toLocaleDateString(language, use_weekday ? { weekday: 'short' } : { month: 'short', day: 'numeric' });
         var stamp = pad(date.getHours()) + ':' + pad(date.getMinutes());
         var link = feed && (feed.get('feed_link') || feed.get('feed_address')) || '';
+        var feed_title = feed ? (NEWSBLUR.text_utils ? NEWSBLUR.text_utils.decode_entities(feed.get('feed_title')) : feed.get('feed_title')) : '';
         return {
             emblem_feed: feed,
             tag: tag || '',
-            kicker: tag || (shows_site && feed && feed.get('feed_title')) || '',
+            kicker: tag || (shows_site && feed_title) || '',
             kicker_is_site: !tag,
             clock_lead: today ? clock : day,
             clock_rest: today ? period : $.trim(clock + ' ' + period),
@@ -257,7 +542,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                         <div class="NB-story-feed">\
                             <%= $.favicon_html(story_feed) %>\
                             <% if (feed) { %>\
-                                <span class="feed_title" dir="auto"><%= feed.get("feed_title") %></span>\
+                                <span class="feed_title" dir="auto"><%- NEWSBLUR.text_utils ? NEWSBLUR.text_utils.decode_entities(feed.get("feed_title")) : feed.get("feed_title") %></span>\
                                 <% if (row.domain) { %><span class="NB-storytitles-domain" dir="ltr"><%- row.domain %></span><% } %>\
                             <% } %>\
                         </div>\
@@ -321,7 +606,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                             <div class="NB-story-feed">\
                                 <%= $.favicon_html(story_feed) %>\
                                 <% if (feed) { %>\
-                                    <span class="feed_title" dir="auto"><%= feed.get("feed_title") %></span>\
+                                    <span class="feed_title" dir="auto"><%- NEWSBLUR.text_utils ? NEWSBLUR.text_utils.decode_entities(feed.get("feed_title")) : feed.get("feed_title") %></span>\
                                     <% if (row.domain) { %><span class="NB-storytitles-domain" dir="ltr"><%- row.domain %></span><% } %>\
                                 <% } %>\
                             </div>\
@@ -392,7 +677,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                             <div class="NB-story-feed">\
                                 <%= $.favicon_html(story_feed) %>\
                                 <% if (feed) { %>\
-                                    <span class="feed_title" dir="auto"><%= feed.get("feed_title") %></span>\
+                                    <span class="feed_title" dir="auto"><%- NEWSBLUR.text_utils ? NEWSBLUR.text_utils.decode_entities(feed.get("feed_title")) : feed.get("feed_title") %></span>\
                                     <% if (row.domain) { %><span class="NB-storytitles-domain" dir="ltr"><%- row.domain %></span><% } %>\
                                 <% } %>\
                             </div>\
@@ -522,7 +807,9 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
     render_intelligence: function (options) {
         options = options || {};
         var score = this.model.score();
-        var unread_view = NEWSBLUR.reader.get_unread_view_score();
+        // story_title_view.js: a list in relevance order, a dashboard river's too, hides nothing by training
+        // (models/stories.js unread_view_score).
+        var unread_view = this.collection && this.collection.relevance ? -2 : NEWSBLUR.reader.get_unread_view_score();
         // console.log(['render_intelligence', score, unread_view, this.model.get('visible'), this.model.get('story_title')]);
 
         if (score >= unread_view) {
@@ -864,6 +1151,10 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
     select_story: function (e) {
         console.log(['select_story', e, this, this.options]);
         if (NEWSBLUR.hotkeys.shift) return;
+        if (this.holding_relevance_press) {
+            e.preventDefault();
+            return;
+        }
 
         e.preventDefault();
         e.stopPropagation();
@@ -1230,6 +1521,48 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
             rightclick: e.which >= 2
         });
         return false;
+    },
+
+    // story_title_view.js: an arrow's press is only a press (NEWSBLUR.reader.press_relevance): the row is not opened,
+    // selected or read, and the link the row is drawn in is not followed.
+    press_relevance: function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        NEWSBLUR.utils.hide_tip();
+        NEWSBLUR.reader.press_relevance(this.model.get('story_hash'), parseInt($(e.currentTarget).attr('data-value'), 10));
+    },
+
+    // story_title_view.js: reader.js binds Enter and Space on the document, to open and page through stories; an arrow
+    // with the keyboard focus takes them as a button does, as the open story's Mark read button does
+    // (story_detail_view.js read_button_keydown).
+    relevance_button_keydown: function (e) {
+        if (e.key === 'Enter' || e.key === ' ') e.stopPropagation();
+    },
+
+    // story_title_view.js: a double click on the arrows doesn't open the story.
+    keep_relevance_press: function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+    },
+
+    // story_title_view.js: in a split row the arrows sit inside the row's link, which the browser drags. A press that
+    // starts on them starts no drag of it, and the click that follows still presses. One let go over the rest of the
+    // row is no click on the row either (select_story), so it selects nothing.
+    hold_relevance_press: function (e) {
+        e.preventDefault();
+        this.holding_relevance_press = true;
+        $(document).one('mouseup', _.bind(function () {
+            _.defer(_.bind(function () { this.holding_relevance_press = false; }, this));
+        }, this));
+    },
+
+    // story_title_view.js: a press anywhere else on the row is a plain press, whose click selects the story. The hold
+    // belongs only to the press that began on the arrows, so every other press lets it go here, including after a
+    // press on the arrows let go outside the window, whose mouseup the page never hears. Rows without the arrows
+    // never hold, and do nothing here.
+    start_row_press: function (e) {
+        if (!this.holding_relevance_press) return;
+        if (!$(e.target).closest('.NB-relevance-vote').length) this.holding_relevance_press = false;
     },
 
     mouseenter_manage_icon: function () {

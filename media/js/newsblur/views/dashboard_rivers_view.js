@@ -38,6 +38,12 @@ NEWSBLUR.Views.DashboardRivers = Backbone.View.extend({
         });
     },
 
+    // dashboard_rivers_view.js: each river's stories, for a teammate's read heard as it happens to name the reader
+    // on every loaded copy of a team story (reader.js heard_team_reader).
+    story_lists: function () {
+        return this.rivers.map(function (r) { return r.options.dashboard_stories; });
+    },
+
     redraw: function () {
         this.rivers.forEach(function (r) { return r.redraw(); });
     }

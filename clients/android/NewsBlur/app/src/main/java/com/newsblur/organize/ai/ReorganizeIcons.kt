@@ -43,6 +43,13 @@ class ReorganizeIconSource(
 
 val LocalReorganizeIcons = staticCompositionLocalOf<ReorganizeIconSource?> { null }
 
+/**
+ * Whether the folder paths drawn are the team's, below its top level folder (Team folders in ReorganizeTab.kt). The
+ * app keeps folder icons under the paths of the reader's own feed list, where those paths can name a folder of the
+ * reader's own, so a team folder draws the plain folder icon.
+ */
+val LocalReorganizeTeamPaths = staticCompositionLocalOf { false }
+
 @Composable
 fun SiteIcon(
     feedId: Int,
@@ -123,7 +130,11 @@ fun LocalFolderIcon(
     palette: OrganizePalette.Colors,
     size: Dp = 16.dp,
 ) {
-    val custom = remember(path) { path?.takeIf { it.isNotEmpty() }?.let { BlurDatabaseHelper.getFolderIcon(it.joinToString(" ▸ ")) } }
+    val team = LocalReorganizeTeamPaths.current
+    val custom =
+        remember(path, team) {
+            path?.takeIf { it.isNotEmpty() && !team }?.let { BlurDatabaseHelper.getFolderIcon(it.joinToString(" ▸ ")) }
+        }
     val fallback = @Composable { Image(painterResource(R.drawable.ic_folder_closed), null, Modifier.size(size)) }
     if (custom != null && custom.isValid) CustomIconImage(custom, size, fallback) else fallback()
 }

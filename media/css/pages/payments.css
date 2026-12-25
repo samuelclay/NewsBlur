@@ -26,7 +26,10 @@
     --NB-payment-return-glow: rgba(13, 148, 136, 0.55);
 }
 
-.NB-payment-return-plan-pro {
+/* A team plan gives every teammate Premium Pro, so its page takes Pro's color. */
+.NB-payment-return-plan-pro,
+.NB-payment-return-plan-team,
+.NB-payment-return-plan-team_enterprise {
     --NB-payment-return-plan: #9a3412;
     --NB-payment-return-glow: rgba(234, 88, 12, 0.55);
 }
@@ -208,7 +211,9 @@ body.NB-static a.NB-payment-return-continue:hover {
     --NB-payment-return-glow: rgba(45, 212, 191, 0.5);
 }
 
-.NB-dark .NB-payment-return-plan-pro {
+.NB-dark .NB-payment-return-plan-pro,
+.NB-dark .NB-payment-return-plan-team,
+.NB-dark .NB-payment-return-plan-team_enterprise {
     --NB-payment-return-plan: #fb923c;
     --NB-payment-return-glow: rgba(251, 146, 60, 0.5);
 }

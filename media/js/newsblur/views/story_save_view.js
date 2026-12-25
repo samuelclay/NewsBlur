@@ -4,7 +4,8 @@ NEWSBLUR.Views.StorySaveView = Backbone.View.extend({
         "click .NB-sideoption-save-populate": "populate_story_tags",
         "keypress .NB-sideoption-save-notes": "autosize",
         "keyup .NB-sideoption-save-notes": "debounced_save_user_notes",
-        "change .NB-sideoption-save-notes": "save_user_notes"
+        "change .NB-sideoption-save-notes": "save_user_notes",
+        "click .NB-team-board-add-btn": "add_private_to_team_board"
     },
 
     initialize: function () {
@@ -16,18 +17,36 @@ NEWSBLUR.Views.StorySaveView = Backbone.View.extend({
     },
 
     render: function () {
+        var team = NEWSBLUR.assets.team_root && NEWSBLUR.assets.team_root();
+        var is_team_site = !!(team && NEWSBLUR.assets.is_team_site(this.model.get('story_feed_id')));
+        var note_editor = null;
+        if (is_team_site && this.model.get('team_notes_by') && NEWSBLUR.team_story_state) {
+            var by = this.model.get('team_notes_by');
+            note_editor = NEWSBLUR.team_story_state.person_name(
+                by.user_id, team.members || [], NEWSBLUR.Globals.user_id, NEWSBLUR.assets.team_former_readers
+            );
+        }
         return this.template({
             story: this.model,
             tags: this.model.existing_tags(),
             story_tags: this.model.unused_story_tags(),
             social_services: NEWSBLUR.assets.social_services,
-            profile: NEWSBLUR.assets.user_profile
+            profile: NEWSBLUR.assets.user_profile,
+            team: team,
+            is_team_site: is_team_site,
+            note_editor: note_editor
         });
     },
 
     template: _.template('\
     <div class="NB-sideoption-save-wrapper <% if (story.get("starred")) { %>NB-active<% } %>">\
         <div class="NB-sideoption-save">\
+            <% if (is_team_site && team) { %>\
+                <div class="NB-team-save-for">\
+                    <span class="NB-team-icon NB-team-icon-team" aria-hidden="true"></span>\
+                    <%- interpolate(gettext("Saved for %(team)s, on the team\'s board."), {team: team.team_name}, true) %>\
+                </div>\
+            <% } %>\
             <% if (story_tags.length) { %>\
                 <div class="NB-sideoption-save-populate">\
                     <%- interpolate(ngettext("Add %(count)s story tag", "Add %(count)s story tags", story_tags.length), {count: Inflector.commas(story_tags.length)}, true) %>\
@@ -35,7 +54,7 @@ NEWSBLUR.Views.StorySaveView = Backbone.View.extend({
             <% } %>\
             <div class="NB-sideoption-save-icon"></div>\
             <div class="NB-sideoption-save-title">\
-                <%- gettext("Tags:") %>\
+                <%- is_team_site ? gettext("Team tags:") : gettext("Tags:") %>\
             </div>\
             <ul class="NB-sideoption-save-tag">\
                 <% _.each(tags, function(tag) { %>\
@@ -43,8 +62,22 @@ NEWSBLUR.Views.StorySaveView = Backbone.View.extend({
                 <% }) %>\
             </ul>\
             <div class="NB-sideoption-save-message"><%- gettext("Saved") %></div>\
-            <div class="NB-sideoption-save-title"><%- gettext("Private notes:") %></div>\
+            <div class="NB-sideoption-save-title">\
+                <% if (is_team_site) { %>\
+                    <%- note_editor ? interpolate(gettext("Team note (last edited by %(name)s):"), {name: note_editor}, true) : gettext("Team note:") %>\
+                <% } else { %>\
+                    <%- gettext("Private notes:") %>\
+                <% } %>\
+            </div>\
             <textarea class="NB-sideoption-save-notes"><%= story.get("user_notes") %></textarea>\
+            <% if (team && !is_team_site) { %>\
+                <div>\
+                    <button type="button" class="NB-team-board-action NB-team-board-add-btn">\
+                        <span class="NB-team-icon NB-team-icon-kanban" aria-hidden="true"></span>\
+                        <%- gettext("Add to team board") %>\
+                    </button>\
+                </div>\
+            <% } %>\
         </div>\
     </div>\
     '),
@@ -299,6 +332,13 @@ NEWSBLUR.Views.StorySaveView = Backbone.View.extend({
         if (this.model.get('user_notes') == user_notes) return;
         console.log('save_user_notes', user_notes);
         this.model.set('user_notes', user_notes, { silent: true });
+        if (NEWSBLUR.assets.team_root && NEWSBLUR.assets.team_root() &&
+            NEWSBLUR.assets.is_team_site(this.model.get('story_feed_id'))) {
+            this.model.set('team_notes_by', _.string.trim(user_notes) ? {
+                user_id: NEWSBLUR.Globals.user_id,
+                at: Math.floor(Date.now() / 1000)
+            } : null);
+        }
         $message.removeClass('NB-active');
         if (this.saved_defer) {
             clearTimeout(this.saved_defer);
@@ -314,6 +354,26 @@ NEWSBLUR.Views.StorySaveView = Backbone.View.extend({
             }, this), 3000);
         }, this));
 
+    },
+
+    // story_save_view.js: add a story from one of the teammate's own private sites to the team's board (Q10).
+    add_private_to_team_board: function (e) {
+        e.preventDefault();
+        var $btn = $(e.currentTarget);
+        $btn.prop('disabled', true);
+        NEWSBLUR.assets.team_board_action('add', {
+            story_hash: this.model.get('story_hash'),
+            user_tags: this.model.get('user_tags') || [],
+            user_notes: this.model.get('user_notes') || ''
+        }, function (res) {
+            if (res && res.code > 0) {
+                $btn.text(gettext('Added to team board'));
+            } else {
+                $btn.prop('disabled', false);
+            }
+        }, function () {
+            $btn.prop('disabled', false);
+        });
     }
 
 });

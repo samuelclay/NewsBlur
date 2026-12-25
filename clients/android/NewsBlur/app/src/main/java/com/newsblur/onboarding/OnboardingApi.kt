@@ -2,6 +2,7 @@ package com.newsblur.onboarding
 
 import android.content.Context
 import com.google.gson.JsonObject
+import com.google.gson.JsonParseException
 import com.google.gson.JsonParser
 import com.newsblur.di.ApiOkHttpClient
 import com.newsblur.discover.number
@@ -12,11 +13,13 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.FormBody
+import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody
+import okhttp3.Response
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
 import javax.inject.Inject
@@ -65,14 +68,7 @@ class OnboardingApi
                 check(isCurrent(account)) { "Your account changed. Reopen setup to continue." }
                 val url = (account.server.trimEnd('/') + path).toHttpUrl().newBuilder()
                 if (!post) values.forEach { (key, value) -> url.addQueryParameter(key, value) }
-                val request =
-                    Request
-                        .Builder()
-                        .url(url.build())
-                        .header("User-Agent", "NewsBlur Android")
-                        .header("Cache-Control", "no-cache")
-                LanguageSettings.addLanguageHeader(request, context)
-                account.cookie?.let { request.header("Cookie", it) }
+                val request = builder(account, url.build())
                 if (post) request.post(body ?: FormBody.Builder().apply { values.forEach { (k, v) -> add(k, v) } }.build())
                 client.newCall(request.build()).execute().use { response ->
                     if (allowMissing &&
@@ -113,16 +109,59 @@ class OnboardingApi
                         )
                     }
                     check(isCurrent(account)) { "Your account changed. Reopen setup to continue." }
-                    SetupResponse(
-                        json,
-                        response
-                            .headers("Set-Cookie")
-                            .map { it.substringBefore(';') }
-                            .joinToString("; ")
-                            .takeIf { it.isNotBlank() },
-                    )
+                    SetupResponse(json, cookie(response))
                 }
             }
+
+        /**
+         * Posts form fields from the app's own client, as /api/social/complete is posted, and answers with the JSON
+         * whatever the HTTP status, so a refusal's reason and keys are read (single sign-on's /api/sso/start,
+         * /api/sso/complete and /team/sso/closed_sites, SingleSignOn.kt), with the session cookie a success set; null
+         * when no readable answer came.
+         */
+        suspend fun answer(
+            path: String,
+            values: Map<String, String>,
+        ): SetupResponse? =
+            withContext(Dispatchers.IO) {
+                val account = account()
+                val form = FormBody.Builder().apply { values.forEach { (k, v) -> add(k, v) } }.build()
+                val request = builder(account, (account.server.trimEnd('/') + path).toHttpUrl()).post(form).build()
+                try {
+                    client.newCall(request).execute().use { response ->
+                        val json = JsonParser.parseString(response.body?.string().orEmpty())
+                        if (json.isJsonObject) SetupResponse(json.asJsonObject, cookie(response)) else null
+                    }
+                } catch (_: IOException) {
+                    null
+                } catch (_: JsonParseException) {
+                    null
+                }
+            }
+
+        // OnboardingApi.kt: every request names the app, asks for no cache, carries the app's language and the
+        // account's own cookie, and nothing else.
+        private fun builder(
+            account: SetupAccount,
+            url: HttpUrl,
+        ): Request.Builder {
+            val request =
+                Request
+                    .Builder()
+                    .url(url)
+                    .header("User-Agent", "NewsBlur Android")
+                    .header("Cache-Control", "no-cache")
+            LanguageSettings.addLanguageHeader(request, context)
+            account.cookie?.let { request.header("Cookie", it) }
+            return request
+        }
+
+        private fun cookie(response: Response): String? =
+            response
+                .headers("Set-Cookie")
+                .map { it.substringBefore(';') }
+                .joinToString("; ")
+                .takeIf { it.isNotBlank() }
 
         suspend fun thumbnail(address: String): android.graphics.Bitmap? =
             withContext(Dispatchers.IO) {

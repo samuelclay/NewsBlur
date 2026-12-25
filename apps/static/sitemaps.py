@@ -45,6 +45,7 @@ class StaticSitemap(Sitemap):
             "feature-reddit-and-x",
             "feature-youtube",
             "feature-import",
+            "feature-team",
             "pricing-premium",
             "pricing-archive",
             "pricing-pro",

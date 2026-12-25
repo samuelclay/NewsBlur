@@ -1,6 +1,8 @@
+import os
 import socket
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -8,6 +10,7 @@ import requests
 
 from utils.url_safety import (
     UnsafeUrlError,
+    public_session,
     safe_http2_get,
     safe_requests_get,
     validate_public_url,
@@ -114,3 +117,90 @@ class Test_BackslashUrlSafety(TestCase):
             with self.subTest(url=url):
                 self.assertEqual(validate_public_url(url), url)
         self.assertEqual(validate_public_url("feed://example.com/feed.xml"), "http://example.com/feed.xml")
+
+
+class FakeService(requests.adapters.BaseAdapter):
+    """test_url_safety.py: a service that keeps each request it is sent, with what requests handed the transport, and
+    answers a redirect to another host."""
+
+    def __init__(self):
+        super().__init__()
+        self.sent = []
+
+    def send(self, request, **kwargs):
+        self.sent.append((request, kwargs))
+        response = requests.Response()
+        response.status_code = 302
+        response.headers["Location"] = "https://elsewhere.example/landing"
+        response.request = request
+        response.url = request.url
+        response._content = b""
+        response._content_consumed = True
+        return response
+
+    def close(self):
+        pass
+
+
+class Test_PublicSession(TestCase):
+    """utils/url_safety.py public_session, the one session for posting to an address someone supplied (Web Push in
+    apps/notifications/web_push.py). Ways it can fail, listed before the code:
+    - a redirect is followed to another address;
+    - the environment's proxies carry the request, so the address checked would be the proxy's;
+    - something is sent to an address that is private when the connection is made, on https;
+    - the plain http scheme is left without the public address check."""
+
+    def private_connection(self):
+        """A connection whose far end is a private address, recording what is sent on it, in place of the one urllib3
+        would make (urllib3/util/connection.py create_connection), so no name is resolved and nothing leaves.
+        """
+        connection = SimpleNamespace(sent=[], closed=[])
+        connection.getpeername = lambda: ("10.0.0.5", 443)
+        connection.sendall = connection.sent.append
+        connection.send = connection.sent.append
+        connection.close = lambda: connection.closed.append(True)
+        connection.settimeout = lambda timeout: None
+        connection.setsockopt = lambda *args: None
+        patcher = patch("urllib3.util.connection.create_connection", return_value=connection)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        return connection
+
+    def test_a_redirect_is_answered_as_it_came_and_never_followed(self):
+        service = FakeService()
+        session = public_session(service)
+
+        answers = [
+            session.post("https://hooks.example/services/a", data=b"{}"),
+            session.get("https://hooks.example/services/a", allow_redirects=True),
+        ]
+
+        self.assertEqual([answer.status_code for answer in answers], [302, 302])
+        self.assertEqual(
+            [request.url for request, _ in service.sent], ["https://hooks.example/services/a"] * 2
+        )
+
+    def test_the_environments_proxies_never_carry_a_request(self):
+        service = FakeService()
+        proxies = {"HTTPS_PROXY": "http://proxy.internal:3128", "HTTP_PROXY": "http://proxy.internal:3128"}
+
+        with patch.dict(os.environ, dict(proxies, NO_PROXY="", no_proxy="")):
+            public_session(service).post("https://hooks.example/services/a", data=b"{}")
+
+        self.assertEqual([kwargs.get("proxies") or {} for _, kwargs in service.sent], [{}])
+
+    def test_nothing_is_sent_over_https_to_an_address_private_when_connected(self):
+        connection = self.private_connection()
+
+        with self.assertRaises(requests.RequestException):
+            public_session().post("https://hooks.example/services/a", data=b"secret")
+
+        self.assertEqual((connection.sent, connection.closed[:1]), ([], [True]))
+
+    def test_nothing_is_sent_over_plain_http_to_an_address_private_when_connected(self):
+        connection = self.private_connection()
+
+        with self.assertRaises(requests.RequestException):
+            public_session().post("http://hooks.example/services/a", data=b"secret")
+
+        self.assertEqual((connection.sent, connection.closed[:1]), ([], [True]))

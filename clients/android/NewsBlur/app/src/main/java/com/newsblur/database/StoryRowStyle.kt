@@ -55,6 +55,8 @@ class StoryRowViews(
     val borderBottom: View,
     val thumbLeft: StoryThumbnailView?,
     val thumbRight: StoryThumbnailView?,
+    val teamRead: TextView? = null,
+    val teamSummary: TextView? = null,
 ) {
     val dotContainer: View = dot.parent as View
     val bylineIconWidth: Int = bylineIcon.layoutParams.width
@@ -349,8 +351,8 @@ class StoryRowStyle internal constructor(
         }
 
     // The pieces a row is ordered from, top to bottom, kept between binds so ordering a row makes no list.
-    private val chain = arrayOfNulls<View>(6)
-    private val kinds = IntArray(6)
+    private val chain = arrayOfNulls<View>(8)
+    private val kinds = IntArray(8)
     private var chainSize = 0
 
     private fun link(
@@ -418,6 +420,8 @@ class StoryRowStyle internal constructor(
         link(views.preview, PREVIEW)
         if (activeImage == StoryRowImage.BELOW) link(image, IMAGE)
         if (place == "below") link(line, LINE)
+        link(views.teamRead, TEAM)
+        link(views.teamSummary, TEAM)
 
         var lineAbove = 0
         var lineTop = 0
@@ -455,6 +459,7 @@ class StoryRowStyle internal constructor(
                             PREVIEW -> UIUtils.dp2px(context, 2)
                             else -> 0
                         }
+                    TEAM -> if (before == NONE) edge else gap
                     else -> 0
                 }
             val bottom =
@@ -512,6 +517,8 @@ class StoryRowStyle internal constructor(
             views.label?.let { position(it, 0, 0, 0) }
         }
         views.kicker?.takeIf { it.visibility == View.GONE }?.let { position(it, 0, 0, 0) }
+        views.teamRead?.takeIf { it.visibility == View.GONE }?.let { position(it, 0, 0, 0) }
+        views.teamSummary?.takeIf { it.visibility == View.GONE }?.let { position(it, 0, 0, 0) }
         if (!hasPreview) position(views.preview, 0, 0, 0)
         views.image?.takeIf { it.visibility == View.GONE || activeImage == StoryRowImage.BEHIND }?.let { hidden ->
             val params = hidden.layoutParams as RelativeLayout.LayoutParams
@@ -706,5 +713,6 @@ class StoryRowStyle internal constructor(
         private const val PREVIEW = 4
         private const val IMAGE = 5
         private const val IMAGE_TOP = 6
+        private const val TEAM = 7
     }
 }

@@ -87,12 +87,14 @@ NEWSBLUR.Views.FeedSearchHeader = Backbone.View.extend({
             </div>');
             return $view;
         } else if (searching) {
+            // feed_search_header.js: the sentence's own bold is markup, and what goes in it is text: the site's
+            // name decoded once (common/text_utils.js) and the query as typed, both escaped.
             var $view = $(_.template('<div>\
                 <%= search_text %>\
             </div>', {
                 search_text: interpolate(gettext('Searching <b>%(feed_title)s</b> for "<b>%(query)s</b>"'), {
-                    feed_title: feed_title,
-                    query: NEWSBLUR.reader.flags.search
+                    feed_title: _.escape(NEWSBLUR.text_utils.decode_entities(feed_title)),
+                    query: _.escape(NEWSBLUR.reader.flags.search)
                 }, true)
             }));
             return $view;

@@ -18,6 +18,25 @@ SITE_ROOT = "https://www.newsblur.com"
 DEFAULT_IMAGE = "welcome/welcome-mac.png"
 
 
+def _format_team_copy(text):
+    """Fill live offered team rates from apps/team/rates.py into manual copy placeholders."""
+    text_str = str(text)
+    if "%(team_" not in text_str and "%(enterprise_" not in text_str:
+        return text
+    from apps.team import rates as team_rates
+    from apps.team.models import Team
+
+    offered = team_rates.offered_rates()
+    standard = offered.of(Team.PLAN_TEAM)
+    enterprise = offered.of(Team.PLAN_TEAM_ENTERPRISE)
+    return text_str % {
+        "team_base": team_rates.dollars(standard.base_cents),
+        "team_per_member": team_rates.dollars(standard.teammate_cents),
+        "enterprise_base": team_rates.dollars(enterprise.base_cents),
+        "enterprise_per_member": team_rates.dollars(enterprise.teammate_cents),
+    }
+
+
 class ManualPage:
     """One public page: its place in the sidebar and the facts its shared parts render."""
 
@@ -32,7 +51,13 @@ class ManualPage:
         self.title = copy.get("title")
         self.description = copy.get("description")
         self.image = copy.get("image")
-        self.faq = copy.get("faq", ())
+        self._faq = copy.get("faq", ())
+
+    @property
+    def faq(self):
+        if self.url_name != "feature-team":
+            return self._faq
+        return tuple((question, _format_team_copy(answer)) for question, answer in self._faq)
 
     @property
     def url(self):
@@ -136,6 +161,7 @@ GROUPS = (
             ManualPage("pricing-premium", _("Premium"), intent="premium"),
             ManualPage("pricing-archive", _("Premium Archive"), intent="premium_archive"),
             ManualPage("pricing-pro", _("Premium Pro"), intent="premium_pro"),
+            ManualPage("feature-team", _("Premium Team"), intent="premium"),
         ),
         crumb_url_name="pricing",
     ),

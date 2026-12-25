@@ -353,6 +353,7 @@ SFSafariViewControllerDelegate, UIGestureRecognizerDelegate>  {
 - (void)showPremiumDialogForArchive;
 - (void)showPremiumDialogForArchiveExtra;
 - (void)showPremiumDialogForPro;
+- (void)showPremiumDialogForTeams;
 - (void)updatePremiumTiersFromProfile:(NSDictionary *)profile;
 - (void)showAICreditsDialogStartingSetup:(BOOL)startingSetup;
 - (void)updateSplitBehavior:(BOOL)refresh;

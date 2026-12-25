@@ -1,0 +1,15 @@
+{% extends "mail/email_base.xhtml" %}
+
+{% load i18n %}
+
+{% comment %}templates/mail/email_team_closed_sites.xhtml: a closed account's own sites and folders, attached as an OPML file (apps/team/sso_recovery.py send_closed_sites), with no link into the account: the footer and the unsubscribe line are left out.{% endcomment %}
+
+{% block body %}
+    <p style="line-height: 20px;">{% blocktrans %}Hi {{ username }},{% endblocktrans %}</p>
+    <p style="line-height: 20px;">{% trans "The sites and folders of your NewsBlur account are in the attached file. Most feed readers can import it, NewsBlur included." %}</p>
+    <p style="line-height: 20px;">Sam</p>
+{% endblock %}
+
+{% block footer %}{% endblock %}
+
+{% block optout %}{% endblock %}

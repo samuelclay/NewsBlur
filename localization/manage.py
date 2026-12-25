@@ -43,8 +43,10 @@ GENERATED_DATE = datetime.datetime(2026, 1, 1, tzinfo=datetime.timezone.utc)
 PRINTF = re.compile(
     r"%(?:\([\w]+\)|\d+\$)?[-+#0]*(?:\d+|\*)?(?:\.(?:\d+|\*))?(?:hh|ll|[hlLzjt])?[@diuoxXfFeEgGcsSpaA%]"
 )
+URL_TOKEN = r"https?://(?:[A-Za-z0-9](?:[A-Za-z0-9/:?&=._~%+#@!$()*;,\[\]-]*[A-Za-z0-9/])?)?"
 TOKENS = re.compile(
-    r"NewsBlur|\{\{.*?\}\}|\{[a-zA-Z_][\w.]*\}|</?[^>]+>|&(?:[a-zA-Z]+|#\d+|#x[0-9a-fA-F]+);|\\[nrt]|https?://[A-Za-z0-9/:?&=._~%+#@!$()*;,\[\]-]*"
+    r"NewsBlur|\{\{.*?\}\}|\{[a-zA-Z_][\w.]*\}|</?[^>]+>|&(?:[a-zA-Z]+|#\d+|#x[0-9a-fA-F]+);|\\[nrt]|"
+    + URL_TOKEN
 )
 PROTECTED = re.compile(PRINTF.pattern + "|" + TOKENS.pattern)
 MARKUP_TAG = re.compile(r"<(/?)([a-zA-Z][\w:-]*)\b[^>]*?(/?)>")
@@ -53,8 +55,7 @@ VOID_TAGS = {"img", "br", "hr", "input", "meta", "link", "wbr"}
 # URLs it must copy verbatim (%(classifier_match_desc)s, /briefing?next=...). NewsBlur stays, since glossary
 # forms like Korean particles attach to it.
 COPIED_VERBATIM = re.compile(
-    PRINTF.pattern
-    + r"|\{\{.*?\}\}|\{[a-zA-Z_][\w.]*\}|</?[^>]+>|https?://[A-Za-z0-9/:?&=._~%+#@!$()*;,\[\]-]*"
+    PRINTF.pattern + r"|\{\{.*?\}\}|\{[a-zA-Z_][\w.]*\}|</?[^>]+>|@[A-Za-z0-9.-]+\.[A-Za-z]{2,}|" + URL_TOKEN
 )
 APPLE_STRING = re.compile(r'"((?:\\.|[^"\\])*)"\s*=\s*"((?:\\.|[^"\\])*)"\s*;')
 EXTRACTION_KEYWORDS = {

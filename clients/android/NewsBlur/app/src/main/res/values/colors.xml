@@ -194,6 +194,27 @@
 
     <color name="status_overlay_text">#CCFFFFFF</color>
     <color name="status_overlay_background">#AA777777</color>
+    <!-- colors.xml: the team's palette in each theme, the web's team palette (media/css/reader/reader.css). -->
+    <color name="team_accent_light">#5C89C9</color>
+    <color name="team_accent_text_light">#3F6AA6</color>
+    <color name="team_band_light">#1C5C89C9</color>
+    <color name="team_pill_light">#245C89C9</color>
+    <color name="team_banner_light">#175C89C9</color>
+    <color name="team_accent_sepia">#5C89C9</color>
+    <color name="team_accent_text_sepia">#345C94</color>
+    <color name="team_band_sepia">#1C5C89C9</color>
+    <color name="team_pill_sepia">#245C89C9</color>
+    <color name="team_banner_sepia">#175C89C9</color>
+    <color name="team_accent_dark">#8FBDE8</color>
+    <color name="team_accent_text_dark">#B5D4F0</color>
+    <color name="team_band_dark">#1F8FBDE8</color>
+    <color name="team_pill_dark">#298FBDE8</color>
+    <color name="team_banner_dark">#1F8FBDE8</color>
+    <color name="team_accent_black">#8FBDE8</color>
+    <color name="team_accent_text_black">#B5D4F0</color>
+    <color name="team_band_black">#1A8FBDE8</color>
+    <color name="team_pill_black">#268FBDE8</color>
+    <color name="team_banner_black">#1A8FBDE8</color>
     <color name="sync_status_background_light">#AA777777</color>
     <color name="sync_status_background_done_light">#AA848484</color>
     <color name="sync_status_background_sepia">#AA777777</color>

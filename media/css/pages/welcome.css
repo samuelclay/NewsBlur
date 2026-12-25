@@ -6345,3 +6345,206 @@ body.NB-dark .NB-wvp-stage::after {
         height: 348px;
     }
 }
+
+/* =========================== */
+/* = NewsBlur for Teams band = */
+/* =========================== */
+
+.NB-welcome-team {
+    padding: 44px 16px;
+    box-sizing: border-box;
+    background: linear-gradient(180deg, #faf6ec 0%, #f1e8d4 100%);
+    border-top: 1px solid rgba(30, 24, 16, 0.08);
+}
+
+.NB-welcome-team-grid {
+    display: grid;
+    grid-template-columns: 1fr 1.12fr;
+    gap: 40px;
+    align-items: center;
+}
+
+.NB-welcome-team-badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    background: rgba(29, 122, 76, 0.12);
+    color: #16603b;
+    border: 1px solid rgba(29, 122, 76, 0.22);
+    margin-bottom: 12px;
+}
+
+.NB-welcome-team-copy h2 {
+    font-family: 'Gotham Narrow A', 'Gotham Narrow B', -apple-system, sans-serif;
+    font-size: 36px;
+    font-weight: 700;
+    line-height: 1.08;
+    color: #17130d;
+    margin: 0 0 14px;
+    letter-spacing: -0.024em;
+    text-wrap: balance;
+}
+
+.NB-welcome-team-lead {
+    font-size: 15.5px;
+    line-height: 1.6;
+    color: rgba(23, 19, 13, 0.76);
+    margin: 0 0 18px;
+}
+
+.NB-welcome-team-bullets {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 18px;
+}
+
+.NB-welcome-team-bullets li {
+    font-size: 14px;
+    line-height: 1.5;
+    color: rgba(23, 19, 13, 0.84);
+    padding: 4px 0 4px 20px;
+    position: relative;
+}
+
+.NB-welcome-team-bullets li::before {
+    content: "\2713";
+    position: absolute;
+    left: 0;
+    color: #1d7a4c;
+    font-weight: 700;
+}
+
+.NB-welcome-team-rate {
+    font-size: 13.5px;
+    color: rgba(23, 19, 13, 0.68);
+    margin: 0 0 20px;
+    line-height: 1.5;
+}
+
+.NB-welcome-team-rate strong {
+    color: #16603b;
+}
+
+.NB-welcome-team-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.NB-welcome-team-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 11px 22px;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #e7b52c 0%, #d49d17 100%);
+    color: #211809;
+    border: 1px solid rgba(122, 85, 8, 0.24);
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+    box-shadow: 0 1px 2px rgba(36, 27, 12, 0.12), 0 6px 18px rgba(180, 130, 16, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.36);
+    transition: filter 0.15s ease, transform 0.15s ease;
+}
+
+.NB-welcome-team-btn-primary:hover {
+    filter: brightness(1.03);
+    color: #211809;
+    transform: translateY(-1px);
+}
+
+.NB-welcome-team-btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 10px 18px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.8);
+    color: #1e1810;
+    border: 1px solid rgba(30, 24, 16, 0.14);
+    box-shadow: 0 1px 3px rgba(30, 24, 16, 0.06);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.NB-welcome-team-btn-secondary:hover {
+    background: #ffffff;
+    border-color: rgba(30, 24, 16, 0.24);
+    color: #1e1810;
+}
+
+.NB-welcome-team-media img {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 12px;
+    border: 1px solid rgba(30, 24, 16, 0.12);
+    box-shadow: 0 12px 32px rgba(20, 15, 8, 0.14);
+}
+
+/* Dark mode */
+body.NB-dark .NB-welcome-team {
+    background: linear-gradient(180deg, #0d1818 0%, #112121 100%);
+    border-top-color: rgba(255, 255, 255, 0.08);
+}
+
+body.NB-dark .NB-welcome-team-badge {
+    background: rgba(94, 212, 150, 0.16);
+    color: #8ee8b8;
+    border-color: rgba(94, 212, 150, 0.28);
+}
+
+body.NB-dark .NB-welcome-team-copy h2 {
+    color: #ffffff;
+}
+
+body.NB-dark .NB-welcome-team-lead,
+body.NB-dark .NB-welcome-team-bullets li,
+body.NB-dark .NB-welcome-team-rate {
+    color: rgba(235, 244, 243, 0.78);
+}
+
+body.NB-dark .NB-welcome-team-bullets li::before,
+body.NB-dark .NB-welcome-team-rate strong {
+    color: #8ee8b8;
+}
+
+body.NB-dark .NB-welcome-team-btn-secondary {
+    background: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+    border-color: rgba(255, 255, 255, 0.2);
+}
+
+body.NB-dark .NB-welcome-team-btn-secondary:hover {
+    background: rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+}
+
+body.NB-dark .NB-welcome-team-media img {
+    border-color: rgba(255, 255, 255, 0.14);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
+}
+
+@media (min-width: 769px) {
+    .NB-welcome-team {
+        padding: 64px 28px;
+    }
+}
+
+@media (max-width: 860px) {
+    .NB-welcome-team-grid {
+        grid-template-columns: 1fr;
+        gap: 28px;
+    }
+
+    .NB-welcome-team-copy h2 {
+        font-size: 29px;
+    }
+}

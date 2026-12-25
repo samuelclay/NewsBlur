@@ -29,6 +29,15 @@ struct ReorganizeAnswer {
     let proposal: ReorganizeSummary??
     let setup: ReorganizeSetup?
     let limits: ReorganizeLimits?
+    /// `team_run`: nil when the answer has none (an older server, or a request that doesn't send it), and .some(nil)
+    /// when it says the reader may not run the team's (ReorganizeTeam.swift).
+    let teamRun: ReorganizeTeamRun??
+    /// The team's tree and superseded_undo, from the team's status only (scope "team").
+    let teamStatus: ReorganizeTeamStatus?
+    /// `locks` as the server holds them, "keep" included.
+    let lockLists: ReorganizeTeamLocks?
+    /// The signed in account's id, which every answer carries, so a team's proposal can say "you".
+    let userId: String?
 
     init(_ fields: ReorganizeFields) {
         self.fields = fields
@@ -36,7 +45,14 @@ struct ReorganizeAnswer {
         proposal = fields.raw.keys.contains("proposal") ? .some(fields.object("proposal").map(ReorganizeSummary.init)) : nil
         setup = fields.object("setup").map(ReorganizeSetup.init)
         limits = fields.object("limits").map(ReorganizeLimits.init)
+        teamRun = fields.raw.keys.contains("team_run") ? .some(fields.object("team_run").map(ReorganizeTeamRun.init)) : nil
+        teamStatus = fields.string("scope") == "team" ? ReorganizeTeamStatus(fields) : nil
+        lockLists = fields.object("locks").map(ReorganizeTeamLocks.init)
+        userId = fields.string("user_id")
     }
+
+    var isSuccess: Bool { fields.int("code") == 1 }
+    var reason: String? { fields.int("code") == -1 ? fields.string("reason") : nil }
 }
 
 /// Reads ReorganizeViewModel.swift's answers on one background queue, in the order they came, and hands
@@ -91,7 +107,8 @@ enum ReorganizeStep: CaseIterable {
 }
 
 enum ReorganizeScreen: Equatable {
-    case loading, loadFailed, setup, progress, review, confirm, applied
+    /// undone is the team's undone proposal (make_undone_screen); a reader's own undo goes back to setup.
+    case loading, loadFailed, setup, progress, review, confirm, applied, undone
 }
 
 /// The setup screen's choices, as the web dialog's form.
@@ -287,6 +304,27 @@ final class ReorganizeViewModel: ObservableObject {
     /// A card the review scrolls to, from Folders after.
     @Published var scrollToFolderId: String?
 
+    // The team's run (ReorganizeTeam.swift): whose folders the screens are on, the team the reader may reorganize as
+    // its owner or a manager (team_run, nil for everyone else, who sees no switch), the team's status beside its
+    // proposal, the team's locks as the server holds them, the version of the team proposal's choices the review shows
+    // (sent with the apply), the team's ready proposal a new start would set aside once the reader says so, and what
+    // the last team undo answered, for the undone screen.
+    @Published private(set) var scope: ReorganizeScope = .personal
+    @Published private(set) var teamRun: ReorganizeTeamRun?
+    @Published private(set) var teamStatus: ReorganizeTeamStatus?
+    private var teamLocks: ReorganizeTeamLocks?
+    private(set) var decisionsVersion: Int?
+    @Published private(set) var setAsideOffer: ReorganizeSummary?
+    @Published private(set) var undoAnswer: (proposalId: String, outcome: ReorganizeRawObject)?
+    /// The signed in account's id, from the answers, so a team's proposal says "you" for the reader's own.
+    private(set) var userId: String?
+    /// Goes up at every switch of scope, so an answer to a request sent before it is dropped (reset_run).
+    private var scopeCount = 0
+    private var quietLoadAt: Date?
+    private var quietLoadTimer: Timer?
+
+    static let quietLoadInterval: TimeInterval = 2
+
     private let transport: ReorganizeTransport
     private let now: () -> Date
     private let subscribesToSocket: Bool
@@ -323,6 +361,7 @@ final class ReorganizeViewModel: ObservableObject {
 
     deinit {
         pollTimer?.invalidate()
+        quietLoadTimer?.invalidate()
     }
 
     /// Stops polling and socket events once the screen goes away.
@@ -330,6 +369,8 @@ final class ReorganizeViewModel: ObservableObject {
         closed = true
         pollTimer?.invalidate()
         pollTimer = nil
+        quietLoadTimer?.invalidate()
+        quietLoadTimer = nil
         if subscribesToSocket {
             for event in Self.socketEvents { NewsBlurSocketClient.shared.unsubscribe(event: event) }
         }
@@ -344,6 +385,8 @@ final class ReorganizeViewModel: ObservableObject {
         if status == "working" { return .progress }
         if status == "ready" && !revisitingSetup { return confirming ? .confirm : .review }
         if (status == "applying" || status == "applied") && !revisitingSetup { return .applied }
+        // The team's undone proposal says what its undo did, for every owner and manager.
+        if status == "undone" && proposal?.isTeam == true && !revisitingSetup { return .undone }
         return .setup
     }
 
@@ -351,19 +394,20 @@ final class ReorganizeViewModel: ObservableObject {
         switch screen {
         case .setup, .progress: return .setup
         case .review: return .review
-        case .confirm, .applied: return .apply
+        case .confirm, .applied, .undone: return .apply
         default: return nil
         }
     }
 
     /// A ready proposal can be set aside to start again, and returned to from setup. So can an
-    /// applied one, from its applied screen. Nothing moves while an apply or undo is answering.
+    /// applied one, from its applied screen, and the team's undone one. Nothing moves while an apply or undo is answering.
     func canVisit(_ step: ReorganizeStep) -> Bool {
         let status = proposal?.status
         if applying || undoing { return false }
         switch step {
         case .setup:
             return (status == "ready" && (screen == .review || screen == .confirm)) || (status == "applied" && screen == .applied)
+                || (status == "undone" && screen == .undone)
         case .review:
             return status == "ready" && (screen == .setup || screen == .confirm)
         case .apply:
@@ -402,10 +446,16 @@ final class ReorganizeViewModel: ObservableObject {
     func loadStatus(quiet: Bool = false) {
         guard !closed else { return }
         statusLoading = true
+        let count = scopeCount
         get(statusPath) { [weak self] answer in
-            guard let self, !self.closed else { return }
+            guard let self, !self.closed, count == self.scopeCount else { return }
             self.statusLoading = false
-            guard let answer, answer.fields.int("code") == 1 else {
+            guard let answer, answer.isSuccess else {
+                // The team's status refuses a reader who no longer owns or manages the team.
+                if self.scope == .team, let reason = answer?.reason, Self.isTeamRefusal(reason) {
+                    self.leaveTeamRun(reason)
+                    return
+                }
                 if self.phase == .loading { self.phase = .loadFailed }
                 self.updatePolling()
                 return
@@ -415,20 +465,34 @@ final class ReorganizeViewModel: ObservableObject {
     }
 
     /// Takes the answer of status, propose, revise, apply or undo, using whichever of limits, locks,
-    /// setup and proposal it carries.
+    /// setup and proposal it carries. A status says whether the reader may run the team's
+    /// reorganization (team_run), and the team's status gives the team's tree beside its proposal.
     func update(_ answer: ReorganizeAnswer) {
+        if let userId = answer.userId { self.userId = userId }
+        if let teamRun = answer.teamRun { self.teamRun = teamRun }
+        if scope == .team, let teamStatus = answer.teamStatus { self.teamStatus = teamStatus }
         if let limits = answer.limits { self.limits = limits }
         if let setup = answer.setup {
             self.setup = setup
             // The locks are read from the setup rows locked on their own, never from `locks`, so a
             // legacy "keep" lock is saved back as "skip" with the next lock change (contract: Locks).
-            if !lockSaveInFlight { self.locks = ReorganizeLocks(skip: setup.ownLockPaths) }
+            if !lockSaveInFlight { self.locks = ReorganizeLocks(skip: ownLockPaths(setup)) }
         }
+        // The team's locks are kept as the server holds them, a "keep" lock included, since they are every
+        // owner's and manager's: a lock saved on the team's folders sends them back as they are.
+        if scope == .team, let lockLists = answer.lockLists, !lockSaveInFlight { teamLocks = lockLists }
         if let proposal = answer.proposal {
             setProposal(proposal)
         }
         phase = .setup
         updatePolling()
+    }
+
+    /// The folders `setup` shows locked on their own. On the team's folders a folder no run covers is left out
+    /// (ReorganizeTeamStatus.leftOutReason): it takes no lock, and the server drops one sent for it.
+    private func ownLockPaths(_ setup: ReorganizeSetup) -> [[String]] {
+        guard scope == .team, let teamStatus else { return setup.ownLockPaths }
+        return setup.ownLockPaths.filter { teamStatus.leftOutReason($0) == nil }
     }
 
     private func setProposal(_ incoming: ReorganizeSummary?) {
@@ -461,6 +525,12 @@ final class ReorganizeViewModel: ObservableObject {
                 errorCode = nil
             }
         }
+        // The "Start a new proposal?" question names the team's ready proposal it asked about. Once that is no longer
+        // the ready one (a teammate applied, replaced or revised it, or it expired), the question goes, so Propose works
+        // again and asks afresh about whatever is ready then.
+        if let offer = setAsideOffer, incoming?.id != offer.id || incoming?.status != "ready" {
+            setAsideOffer = nil
+        }
         proposal = incoming
         progress = incoming?.status == "working" ? Self.newerProgress(changed ? nil : progress, incoming?.progress) : nil
         adoptReview(from: incoming)
@@ -486,12 +556,24 @@ final class ReorganizeViewModel: ObservableObject {
             restoreFailedRevision(summary)
             review = incoming
             overlay = ReorganizeOverlay()
+            // A team's proposal: the version of the choices this review shows.
+            decisionsVersion = summary.team?.decisionsVersion
             return
         }
-        if !savingDecisions && pendingIntents.isEmpty {
+        if !savingDecisions && pendingIntents.isEmpty && adoptDecisions(summary.team?.decisionsVersion) {
             review = incoming
             overlay = ReorganizeOverlay()
         }
+    }
+
+    /// Takes the `version` of a team proposal's choices together with the review that answer brought, and says
+    /// whether to take that review (adopt_decisions). An answer older than the version held, such as a status sent
+    /// before a save and answering after it, is left out, so the version an apply sends always belongs to the review
+    /// on screen. A reader's own proposal has no version, and every answer is taken.
+    private func adoptDecisions(_ version: Int?) -> Bool {
+        if let held = decisionsVersion, let version, version < held { return false }
+        decisionsVersion = version
+        return true
     }
 
     /// A reopened screen says why the last revision of the proposal on screen failed, with its request
@@ -511,25 +593,36 @@ final class ReorganizeViewModel: ObservableObject {
 
     // MARK: - Polling and socket
 
-    private static let socketEvents = ["reorganize:start", "reorganize:progress", "reorganize:ready", "reorganize:error"]
+    private static let socketEvents = ["reorganize:start", "reorganize:progress", "reorganize:ready", "reorganize:error",
+                                       "reorganize:changed"]
 
     private func subscribeToSocket() {
         let socket = NewsBlurSocketClient.shared
-        socket.subscribe(event: "reorganize:progress") { [weak self] data in
-            Task { @MainActor in self?.handleSocket("progress", data) }
-        }
-        socket.subscribe(event: "reorganize:ready") { [weak self] data in
-            Task { @MainActor in self?.handleSocket("ready", data) }
-        }
-        socket.subscribe(event: "reorganize:error") { [weak self] data in
-            Task { @MainActor in self?.handleSocket("error", data) }
+        // The team's run hears a teammate's start and change (contract section 6); a member's and an account on no
+        // team's channel never gets either.
+        for type in ["start", "progress", "ready", "error", "changed"] {
+            socket.subscribe(event: "reorganize:\(type)") { [weak self] data in
+                Task { @MainActor in self?.handleSocket(type, data) }
+            }
         }
     }
 
-    /// Events for the proposal on screen; events for any other proposal are ignored.
+    /// Events for the proposal on screen; events for any other proposal are ignored, except on the team's run:
+    /// every owner and manager hears the team's events, so one about another proposal (a run a teammate started,
+    /// or one that set this aside) and `changed` (a teammate saved a choice, revised, applied or undid it, or it
+    /// expired) load the team's status quietly, keeping choices not yet saved.
     func handleSocket(_ type: String, _ data: Any) {
         let fields = ReorganizeFields((data as? [Any])?.first ?? data)
-        guard !closed, let proposal, fields.string("proposal_id") == proposal.id else { return }
+        guard !closed else { return }
+        if scope == .team {
+            let onScreen = proposal != nil && fields.string("proposal_id") == proposal?.id
+            if type == "changed" || !onScreen {
+                if type == "changed" { noteTeamChange(ReorganizePerson(fields.object("by"))) }
+                quietTeamLoad()
+                return
+            }
+        }
+        guard let proposal, fields.string("proposal_id") == proposal.id else { return }
         switch type {
         case "progress":
             progress = Self.newerProgress(progress, ReorganizeProgress(fields))
@@ -545,8 +638,10 @@ final class ReorganizeViewModel: ObservableObject {
         }
     }
 
+    /// A team's apply still "applying" is settled by the next read of its status, so it is polled too.
     private func updatePolling() {
-        if !closed && proposal?.status == "working" {
+        let status = proposal?.status
+        if !closed && (status == "working" || (status == "applying" && proposal?.isTeam == true)) {
             guard pollTimer == nil else { return }
             pollTimer = Timer.scheduledTimer(withTimeInterval: Self.pollInterval, repeats: false) { [weak self] _ in
                 Task { @MainActor in
@@ -561,12 +656,143 @@ final class ReorganizeViewModel: ObservableObject {
         }
     }
 
+    // MARK: - Team run
+
+    var isTeamRun: Bool { scope == .team }
+
+    /// The name of the reader's team, from the limits, or the team_run's (team_name in reader_organizer_ai.js).
+    var teamName: String { limits?.teamName ?? teamRun?.teamName ?? "" }
+
+    func isMe(_ person: ReorganizePerson?) -> Bool {
+        ReorganizeTeamWords.isMe(person, userId: userId)
+    }
+
+    /// Whether the switch holds: nothing moves while an apply, undo, start or revision is answering.
+    var scopeLocked: Bool { applying || undoing || proposing || revising }
+
+    /// Moves the screens to the reader's own folders or the team's, which loads that status and starts over from its
+    /// screens (switch_scope). A member and an account on no team have no team_run and can't.
+    func switchScope(_ scope: ReorganizeScope) {
+        guard scope != self.scope, !scopeLocked, !closed else { return }
+        if scope == .team && teamRun == nil { return }
+        self.scope = scope
+        resetRun()
+        notice = nil
+        phase = .loading
+        loadStatus()
+    }
+
+    /// Everything that belongs to one scope's proposal goes, and the next status brings the other's. Requests still
+    /// out for the old one are dropped as they answer (scopeCount).
+    private func resetRun() {
+        scopeCount += 1
+        pollTimer?.invalidate()
+        pollTimer = nil
+        quietLoadTimer?.invalidate()
+        quietLoadTimer = nil
+        statusLoading = false
+        cancelSaveWaiters()
+        proposal = nil
+        review = nil
+        overlay = ReorganizeOverlay()
+        progress = nil
+        teamStatus = nil
+        teamLocks = nil
+        setup = nil
+        locks = ReorganizeLocks()
+        lockSaveInFlight = false
+        lockSaveQueued = false
+        pendingIntents = []
+        savingDecisions = false
+        decisionsFor = nil
+        decisionsVersion = nil
+        form.instructions = ""
+        errorCode = nil
+        reviewError = nil
+        reviseText = ""
+        setReviseError(nil)
+        revisitingSetup = false
+        confirming = false
+        askingUndo = false
+        showingSkipped = false
+        setAsideOffer = nil
+        undoAnswer = nil
+        reviewView = "folders"
+        reviewFilter = "all"
+        previewTried = false
+        previewLoading = false
+    }
+
+    /// A refusal that means the reader can no longer run the team's reorganization: they hold no owner or manager
+    /// seat on it now, or its plan ended.
+    static func isTeamRefusal(_ reason: String?) -> Bool {
+        reason == "not_allowed" || reason == "team_inactive"
+    }
+
+    /// The reader was made a member, left the team, or the team's plan ended while the screen was open: it says so
+    /// and goes to their own folders, whose status says whether the switch still shows (leave_team_run).
+    private func leaveTeamRun(_ reason: String) {
+        let text = ReorganizeTeamWords.errorMessage(reason, team: teamName)
+        teamRun = nil
+        scope = .personal
+        resetRun()
+        notice = ReorganizeNotice(text: text, isError: true)
+        phase = .loading
+        loadStatus()
+    }
+
+    /// A load of the team's status after a teammate's change, at most once every quietLoadInterval: one asked for
+    /// sooner waits for the rest of it, and more asked for meanwhile wait with it.
+    private func quietTeamLoad() {
+        guard !closed, scope == .team, quietLoadTimer == nil else { return }
+        if let last = quietLoadAt {
+            let wait = last.addingTimeInterval(Self.quietLoadInterval).timeIntervalSince(now())
+            if wait > 0 {
+                quietLoadTimer = Timer.scheduledTimer(withTimeInterval: wait, repeats: false) { [weak self] _ in
+                    Task { @MainActor in
+                        self?.quietLoadTimer = nil
+                        self?.quietTeamLoad()
+                    }
+                }
+                return
+            }
+        }
+        quietLoadAt = now()
+        loadStatus(quiet: true)
+    }
+
+    /// Who changed the team's proposal (`by` in the changed event), above the screen.
+    private func noteTeamChange(_ by: ReorganizePerson?) {
+        guard let by, !isMe(by), !applying, !undoing else { return }
+        notice = ReorganizeNotice(text: ReorganizeTeamWords.changedBy(by), isError: false)
+    }
+
+    /// The parameters of a request on the screen's scope: on Team folders every request carries scope=team, and on
+    /// My folders none does.
+    private func scoped(_ parameters: [String: String]) -> [String: String] {
+        guard scope == .team else { return parameters }
+        var parameters = parameters
+        parameters["scope"] = "team"
+        return parameters
+    }
+
+    /// A refusal or failure in words: the team's on Team folders (ReorganizeTeam.swift).
+    func errorText(_ code: String) -> String {
+        scope == .team ? ReorganizeTeamWords.errorMessage(code, team: teamName) : ReorganizeWords.errorMessage(code)
+    }
+
     // MARK: - Setup
 
     var sitesSent: Int { setup?.sitesSent ?? 0 }
 
     var proposeRefusal: String? {
-        ReorganizeWords.proposeRefusal(limits: limits, sites: sitesSent)
+        if scope == .team { return ReorganizeTeamWords.proposeRefusal(limits: limits, sites: sitesSent, team: teamName) }
+        // A manager's own status counts the team run they started as theirs (limits.running), while their own
+        // proposal isn't working: that run is the team's, and shows under Team folders.
+        if let limits, limits.running, teamRun != nil, proposal?.status != "working" {
+            return ReorganizeTeamWords.teamRunWorking()
+        }
+        return ReorganizeWords.proposeRefusal(limits: limits, sites: sitesSent)
     }
 
     /// The error shown over setup: one this screen met, or why the last run failed.
@@ -576,35 +802,84 @@ final class ReorganizeViewModel: ObservableObject {
         return nil
     }
 
-    func propose() {
+    /// setupErrorCode in words: a run of the team's that failed says why in words of its own (setup_error_text).
+    var setupErrorText: String? {
+        guard let code = setupErrorCode else { return nil }
+        if errorCode == nil, let proposal, proposal.isTeam, proposal.status == "failed" {
+            return ReorganizeTeamWords.runErrorMessage(code, proposal: proposal, team: teamName, userId: userId)
+        }
+        return errorText(code)
+    }
+
+    /// On the team's run a ready proposal waits for the team, so a new start first asks before it is set aside
+    /// (ask_set_aside), and names it only once the reader has said yes to that one (`setAside`).
+    func propose(setAside: String? = nil) {
         guard !proposing, proposeRefusal == nil else { return }
+        if scope == .team, setAside == nil, let proposal, proposal.status == "ready" {
+            setAsideOffer = proposal
+            return
+        }
         proposing = true
         errorCode = nil
         notice = nil
+        setAsideOffer = nil
         let form = self.form
-        post("/reorganize/propose", parameters: [
+        var parameters = scoped([
             "level": form.level,
             "find_dead": form.findDead ? "true" : "false",
             "instructions": form.instructions,
             "find_sites": form.findSites ? "true" : "false",
             "site_amount": form.siteAmount,
             "max_folder_sites": String(form.maxFolderSites),
-        ]) { [weak self] answer in
+        ])
+        if scope == .team, let setAside { parameters["set_aside"] = setAside }
+        let count = scopeCount
+        post("/reorganize/propose", parameters: parameters) { [weak self] answer in
             guard let self, !self.closed else { return }
+            // The start has answered whichever scope the screen is on now, so the switch and Propose are free again;
+            // an answer about the scope the reader has left changes nothing else.
             self.proposing = false
-            if let answer, answer.fields.int("code") == 1 {
+            guard count == self.scopeCount else { return }
+            if let answer, answer.isSuccess {
                 self.update(answer)
                 return
             }
             if let limits = answer?.limits { self.limits = limits }
-            let reason = answer?.fields.string("reason")
+            let reason = answer?.reason
+            if self.scope == .team, let reason, Self.isTeamRefusal(reason) {
+                self.leaveTeamRun(reason)
+                return
+            }
             if reason == "already_running" {
+                // The team's run someone else started shows on its progress screen, with who.
+                if self.scope == .team, let runningBy = ReorganizePerson(answer?.fields.object("running_by")), !self.isMe(runningBy) {
+                    self.notice = ReorganizeNotice(text: ReorganizeTeamWords.runningBy(runningBy), isError: false)
+                }
                 self.loadStatus()
+                return
+            }
+            // A ready proposal of the team's the reader hasn't seen here: shown, with the question.
+            if self.scope == .team, reason == "proposal_waiting", let waiting = answer?.proposal ?? nil {
+                self.setProposal(waiting)
+                self.revisitingSetup = true
+                self.setAsideOffer = waiting
                 return
             }
             // A refusal the fresh limits already explain shows once, in the refusal line.
             self.errorCode = self.proposeRefusal != nil ? nil : (reason ?? "request_failed")
         }
+    }
+
+    /// "Start a new proposal" under the question: the new start names the offered proposal to set aside.
+    func confirmSetAside() {
+        guard let offer = setAsideOffer else { return }
+        propose(setAside: offer.id)
+    }
+
+    /// "Review it" under the question: back to the waiting proposal's review.
+    func reviewWaiting() {
+        setAsideOffer = nil
+        visit(.review)
     }
 
     func setLevel(_ level: String) {
@@ -630,8 +905,13 @@ final class ReorganizeViewModel: ObservableObject {
         locks.skip.count
     }
 
+    /// Why the team's folder at `path` is left out of every run, on Team folders only, or nil.
+    func leftOutReason(_ path: [String]) -> String? {
+        scope == .team ? teamStatus?.leftOutReason(path) : nil
+    }
+
     func toggleLock(_ path: [String]) {
-        guard !path.isEmpty, !isLockedWithParent(path) else { return }
+        guard !path.isEmpty, !isLockedWithParent(path), leftOutReason(path) == nil else { return }
         locks = locks.with(path, locked: !locks.isOwnLock(path))
         notice = nil
         if errorCode == "locks_failed" { errorCode = nil }
@@ -648,20 +928,33 @@ final class ReorganizeViewModel: ObservableObject {
         lockSaveInFlight = true
         lockSaveQueued = false
         var parameters = ["keep": "[]", "skip": Self.json(locks.skip)]
+        // The team's run keeps each of the team's "keep" locks that is still locked as a "keep" lock, since the locks
+        // are every owner's and manager's and the server clears a list sent empty.
+        if scope == .team, let teamLocks {
+            let split = teamLocks.split(locks.skip)
+            parameters = ["keep": Self.json(split.keep), "skip": Self.json(split.skip)]
+        }
         if let proposal, proposal.status == "ready" { parameters["proposal_id"] = proposal.id }
-        post("/reorganize/locks", parameters: withPreview(parameters)) { [weak self] answer in
-            guard let self, !self.closed else { return }
+        let count = scopeCount
+        post("/reorganize/locks", parameters: scoped(withPreview(parameters))) { [weak self] answer in
+            // An answer about the scope the reader has left changes nothing here (resetRun).
+            guard let self, !self.closed, count == self.scopeCount else { return }
             self.lockSaveInFlight = false
             if self.lockSaveQueued {
                 self.saveLocks()
                 return
             }
-            guard let answer, answer.fields.int("code") == 1 else {
+            guard let answer, answer.isSuccess else {
+                if self.scope == .team, let reason = answer?.reason, Self.isTeamRefusal(reason) {
+                    self.leaveTeamRun(reason)
+                    return
+                }
                 self.errorCode = "locks_failed"
                 self.loadStatus()
                 return
             }
-            if let setup = answer.setup { self.setup = setup }
+            if let setup = answer.setup { self.setup = setup.keepingTeamFolder(of: self.setup) }
+            if self.scope == .team, let lockLists = answer.lockLists { self.teamLocks = lockLists }
             if let review = answer.review, !self.savingDecisions, self.pendingIntents.isEmpty {
                 self.review = review
                 self.overlay = ReorganizeOverlay()
@@ -694,14 +987,18 @@ final class ReorganizeViewModel: ObservableObject {
         let batch = pendingIntents
         pendingIntents = []
         savingDecisions = true
-        post("/reorganize/decisions", parameters: withPreview([
+        let count = scopeCount
+        post("/reorganize/decisions", parameters: scoped(withPreview([
             "proposal_id": proposalId,
             "actions": ReorganizeIntent.actions(batch),
-        ])) { [weak self] answer in
-            guard let self, !self.closed else { return }
+        ]))) { [weak self] answer in
+            // An answer about the scope the reader has left changes nothing here (resetRun).
+            guard let self, !self.closed, count == self.scopeCount else { return }
             self.savingDecisions = false
             guard proposalId == self.decisionsFor else { return }
-            if let answer, answer.fields.int("code") == 1 {
+            if let answer, answer.isSuccess {
+                // A team's proposal: the version of the choices this answer's review shows, which an apply sends.
+                if self.proposal?.isTeam == true { self.decisionsVersion = answer.fields.int("decisions_version") }
                 if !self.pendingIntents.isEmpty {
                     self.sendDecisions()
                     return
@@ -718,10 +1015,14 @@ final class ReorganizeViewModel: ObservableObject {
             self.overlay = ReorganizeOverlay()
             if let review = answer?.review { self.review = review }
             self.cancelSaveWaiters()
-            let reason = answer?.fields.string("reason")
-            self.reviewError = ["replaced", "already_applied", "not_ready", "not_found"].contains(reason ?? "")
-                ? reason
-                : "decisions_failed"
+            let reason = answer?.reason
+            if self.scope == .team, let reason, Self.isTeamRefusal(reason) {
+                self.leaveTeamRun(reason)
+                return
+            }
+            var named = ["replaced", "already_applied", "not_ready", "not_found"]
+            if self.scope == .team { named += ["proposal_expired", "invalid_decisions"] }
+            self.reviewError = named.contains(reason ?? "") ? reason : "decisions_failed"
             self.loadStatus(quiet: true)
         }
     }
@@ -768,7 +1069,11 @@ final class ReorganizeViewModel: ObservableObject {
     /// the largest part of the review after the moves (apps/reorganize/views.py _wants_preview).
     private var wantsPreview: Bool { effectiveReviewView == "preview" }
 
-    private var statusPath: String { wantsPreview ? "/reorganize/status?preview=1" : "/reorganize/status" }
+    /// The status of the screen's scope: the team's carries scope=team, a reader's own none.
+    private var statusPath: String {
+        if scope == .team { return wantsPreview ? "/reorganize/status?scope=team&preview=1" : "/reorganize/status?scope=team" }
+        return wantsPreview ? "/reorganize/status?preview=1" : "/reorganize/status"
+    }
 
     private func withPreview(_ parameters: [String: String]) -> [String: String] {
         var parameters = parameters
@@ -786,8 +1091,9 @@ final class ReorganizeViewModel: ObservableObject {
     private func loadPreviewIfMissing() {
         guard wantsPreview, let review, !review.previewLoaded, !previewLoading, !previewTried, !closed else { return }
         previewLoading = true
+        let count = scopeCount
         get(statusPath) { [weak self] answer in
-            guard let self, !self.closed else { return }
+            guard let self, !self.closed, count == self.scopeCount else { return }
             self.previewLoading = false
             self.previewTried = true
             guard let answer, answer.fields.int("code") == 1 else { return }
@@ -918,6 +1224,7 @@ final class ReorganizeViewModel: ObservableObject {
 
     var reviseErrorText: String? {
         guard let reviseError else { return nil }
+        if scope == .team && !(reviseError == "daily_revisions" && reviseRefusalLimit != nil) { return errorText(reviseError) }
         return ReorganizeWords.reviseError(reviseError, limit: reviseRefusalLimit, nextDate: reviseRefusalNextDate)
     }
 
@@ -930,19 +1237,35 @@ final class ReorganizeViewModel: ObservableObject {
         }
         revising = true
         setReviseError(nil)
+        let count = scopeCount
         afterSaves({ [weak self] in
             guard let self else { return }
-            self.post("/reorganize/revise", parameters: ["proposal_id": proposal.id, "request": request]) { [weak self] answer in
+            self.post("/reorganize/revise", parameters: self.scoped(["proposal_id": proposal.id, "request": request])) { [weak self] answer in
                 guard let self, !self.closed else { return }
+                // As for a start: the revision has answered, so the switch is free again, whatever the scope now.
                 self.revising = false
-                if let answer, answer.fields.int("code") == 1 {
+                guard count == self.scopeCount else { return }
+                if let answer, answer.isSuccess {
                     self.update(answer)
                     return
                 }
                 if let limits = answer?.limits { self.limits = limits }
-                let reason = answer?.fields.string("reason")
+                let reason = answer?.reason
+                if self.scope == .team, let reason, Self.isTeamRefusal(reason) {
+                    self.leaveTeamRun(reason)
+                    return
+                }
                 if reason == "already_running" {
+                    if self.scope == .team, let runningBy = ReorganizePerson(answer?.fields.object("running_by")), !self.isMe(runningBy) {
+                        self.notice = ReorganizeNotice(text: ReorganizeTeamWords.runningBy(runningBy), isError: false)
+                    }
                     self.loadStatus()
+                    return
+                }
+                // The team's proposal ran out of its days or stopped being ready: its status shows what it is now,
+                // with the reason above it.
+                if self.scope == .team, let reason, ["proposal_expired", "replaced", "already_applied", "not_ready", "not_found"].contains(reason) {
+                    self.showServerState(proposalId: proposal.id, code: reason)
                     return
                 }
                 self.setReviseError(reason ?? "request_failed", limit: answer?.fields.int("limit"), nextDate: answer?.fields.string("next_date"))
@@ -975,21 +1298,44 @@ final class ReorganizeViewModel: ObservableObject {
         notice = nil
         afterSaves({ [weak self] in
             guard let self else { return }
-            self.post("/reorganize/apply", parameters: ["proposal_id": proposal.id]) { [weak self] answer in
+            var parameters = self.scoped(["proposal_id": proposal.id])
+            // The team's proposal is applied only with the choices of the version the screen shows.
+            if proposal.isTeam, let version = self.decisionsVersion { parameters["decisions_version"] = String(version) }
+            // The switch holds during an apply, but leaving the team's run does not (leaveTeamRun): an answer about the
+            // scope the reader has left tells the feed list and changes nothing on screen.
+            let count = self.scopeCount
+            self.post("/reorganize/apply", parameters: parameters) { [weak self] answer in
                 guard let self else { return }
                 self.applying = false
-                let reason = answer?.fields.int("code") == -1 ? answer?.fields.string("reason") : nil
-                if let answer, answer.fields.int("code") == 1 {
+                let reason = answer?.reason
+                if let answer, answer.isSuccess {
                     self.onFoldersChanged?()
-                    guard !self.closed else { return }
+                    guard !self.closed, count == self.scopeCount else { return }
                     self.update(answer)
                     return
                 }
                 // A failed request may have applied some or all of it; already_applied may be another client's.
                 if reason == nil || reason == "already_applied" { self.onFoldersChanged?() }
-                guard !self.closed else { return }
+                guard !self.closed, count == self.scopeCount else { return }
                 if let limits = answer?.limits { self.limits = limits }
                 if reason == "archive_required" { return }
+                if self.scope == .team {
+                    if let reason, Self.isTeamRefusal(reason) {
+                        self.leaveTeamRun(reason)
+                        return
+                    }
+                    // A teammate changed the choices since the screen drew them: the review is drawn again from the
+                    // proposal as it is now, with its choices and their version.
+                    if reason == "decisions_changed", let changed = answer?.proposal ?? nil {
+                        self.redrawChangedChoices(changed)
+                        return
+                    }
+                    // A hand over is moving the team's sites: nothing changed, and it can be tried again.
+                    if reason == "team_moving" {
+                        self.notice = ReorganizeNotice(text: self.errorText("team_moving"), isError: true)
+                        return
+                    }
+                }
                 self.showServerState(proposalId: proposal.id, code: reason == "not_ready" ? "apply_not_ready" : (reason ?? "apply_failed"))
             }
         }, cancelled: { [weak self] in
@@ -997,13 +1343,31 @@ final class ReorganizeViewModel: ObservableObject {
         })
     }
 
+    /// The apply was refused because the choices changed since the screen drew them: the review comes back drawn
+    /// from `proposal`, the summary the refusal carries, and says who changed them (redraw_changed_choices).
+    private func redrawChangedChoices(_ changed: ReorganizeSummary) {
+        // The review and the version of its choices come from this one answer, whatever the screen held.
+        decisionsVersion = nil
+        pendingIntents = []
+        confirming = false
+        revisitingSetup = false
+        setProposal(changed)
+        notice = ReorganizeNotice(text: ReorganizeTeamWords.changedSince(changed.team?.decidedBy, userId: userId), isError: true)
+    }
+
     /// After a refusal or a failed request, shows the proposal as the server has it now, with `code`
-    /// explained above it, unless the request went through after all.
-    private func showServerState(proposalId: String, code: String) {
+    /// explained above it, unless the request went through after all. `message`, when given, says it instead: a
+    /// team undo's refusal carries a sentence of its own, shown as it is.
+    private func showServerState(proposalId: String, code: String, message: String? = nil) {
+        let count = scopeCount
         get(statusPath) { [weak self] answer in
-            guard let self, !self.closed else { return }
-            guard let answer, answer.fields.int("code") == 1 else {
-                self.notice = ReorganizeNotice(text: ReorganizeWords.errorMessage(code), isError: true)
+            guard let self, !self.closed, count == self.scopeCount else { return }
+            guard let answer, answer.isSuccess else {
+                if self.scope == .team, let reason = answer?.reason, Self.isTeamRefusal(reason) {
+                    self.leaveTeamRun(reason)
+                    return
+                }
+                self.notice = ReorganizeNotice(text: message ?? self.errorText(code), isError: true)
                 return
             }
             var code: String? = code
@@ -1011,10 +1375,12 @@ final class ReorganizeViewModel: ObservableObject {
             let same = incoming?.id == proposalId
             if same && code == "apply_failed" && incoming?.status != "ready" { code = nil }
             if same && code == "undo_failed" && incoming?.status == "undone" {
-                self.notice = ReorganizeNotice(text: NBLocalization.text("Your folders are back to how they were before the reorganization."), isError: false)
+                if self.scope != .team {
+                    self.notice = ReorganizeNotice(text: NBLocalization.text("Your folders are back to how they were before the reorganization."), isError: false)
+                }
                 code = nil
             }
-            if let code { self.notice = ReorganizeNotice(text: ReorganizeWords.errorMessage(code), isError: true) }
+            if let code { self.notice = ReorganizeNotice(text: message ?? self.errorText(code), isError: true) }
             self.update(answer)
         }
     }
@@ -1025,22 +1391,49 @@ final class ReorganizeViewModel: ObservableObject {
         guard !undoing, let proposal, proposal.canUndo else { return }
         undoing = true
         notice = nil
-        post("/reorganize/undo", parameters: ["proposal_id": proposal.id]) { [weak self] answer in
+        let isTeam = proposal.isTeam
+        // As for the apply: an answer about the scope the reader has left tells the feed list and changes nothing on
+        // screen.
+        let count = scopeCount
+        post("/reorganize/undo", parameters: scoped(["proposal_id": proposal.id])) { [weak self] answer in
             guard let self else { return }
-            let reason = answer?.fields.int("code") == -1 ? answer?.fields.string("reason") : nil
+            let reason = answer?.reason
             self.undoing = false
-            if let answer, answer.fields.int("code") == 1 {
+            if let answer, answer.isSuccess {
                 self.onFoldersChanged?()
-                guard !self.closed else { return }
-                self.notice = ReorganizeNotice(text: NBLocalization.text("Your folders are back to how they were before the reorganization."), isError: false)
+                guard !self.closed, count == self.scopeCount else { return }
+                if isTeam {
+                    // The undone screen says what the team's undo put back and what it left.
+                    self.undoAnswer = (proposal.id, ReorganizeRawObject(answer.fields.raw))
+                } else {
+                    self.notice = ReorganizeNotice(text: NBLocalization.text("Your folders are back to how they were before the reorganization."), isError: false)
+                }
                 self.update(answer)
                 return
             }
-            if reason == nil || reason == "not_applied" { self.onFoldersChanged?() }
-            guard !self.closed else { return }
+            // A refusal changed nothing, except not_applied, where another client may have undone it, and on a team
+            // already_undone, where another manager may have been first.
+            if reason == nil || reason == "not_applied" || (isTeam && reason == "already_undone") { self.onFoldersChanged?() }
+            guard !self.closed, count == self.scopeCount else { return }
             self.askingUndo = false
-            self.showServerState(proposalId: proposal.id, code: reason ?? "undo_failed")
+            let message = isTeam ? answer?.fields.string("message") : nil
+            // A team's undo refused for the reader's seat says so and leaves the team's run. Any other refusal of
+            // the team's undo carries a sentence of its own (`message`).
+            if isTeam, reason == "not_allowed", message == nil {
+                self.leaveTeamRun("not_allowed")
+                return
+            }
+            self.showServerState(proposalId: proposal.id, code: reason ?? "undo_failed", message: message)
         }
+    }
+
+    /// What the team's undo put back and what it left, as its summary keeps it while the team keeps the record, or as
+    /// the reader's own undo just answered (make_undone_screen); nil once the record has run out.
+    var undoOutcome: [String: Any]? {
+        guard let proposal, proposal.isTeam else { return nil }
+        if let kept = proposal.team?.undoOutcome { return kept.raw }
+        if let undoAnswer, undoAnswer.proposalId == proposal.id { return undoAnswer.outcome.raw }
+        return nil
     }
 
     func askUndo() {

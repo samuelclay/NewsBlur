@@ -15,6 +15,7 @@ NewsBlur is a personal news reader for RSS feeds, websites, newsletters, YouTube
 {% url "feature-native-apps" as apps_url %}
 {% url "integrations" as integrations_url %}
 {% url "api" as api_url %}
+{% url "feature-team" as team_url %}
 {% url "alt-self-hosted" as self_hosted_url %}
 <section class="NB-manual-section" id="sources">
     <h2>{% trans "Sources" %}</h2>
@@ -633,6 +634,22 @@ NewsBlur is a personal news reader for RSS feeds, websites, newsletters, YouTube
                 <img src="{{ MEDIA_URL }}img/features/api-oauth-consent.webp" width="1480" height="713" loading="lazy" alt="{% trans "Self-serve OAuth2 application consent flow on NewsBlur" %}">
             </div>
         </div>
+        <div class="NB-manual-step" id="team">
+            <div class="NB-manual-step-text">
+                <div class="NB-manual-feature-head">
+                    <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/nouns/team.svg)" aria-hidden="true"></span></span>
+                    <h3>{% trans "NewsBlur for Teams" %}</h3>
+                    <span class="NB-manual-badge">{% trans "Premium Team & Enterprise" %}</span>
+                </div>
+                <p>{% blocktrans with tb=team_base ts=team_per_member trimmed %}
+                Read and monitor the news together without burying your team in chat links. Share folders with Shared, Read receipts or Personal read modes while private feeds stay private; triage stories, verify alerts to Slack and Microsoft Teams, send branded digests, search team archives with AI and add Enterprise SSO, SCIM, White Label and SIEM. Starts at ${{ tb }}/month plus ${{ ts }} per active teammate.
+                {% endblocktrans %}</p>
+                <a class="NB-manual-feature-guide" href="{{ team_url }}">{% trans "Read guide" %} <span class="NB-manual-feature-guide-arrow" aria-hidden="true">&rarr;</span></a>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/team/team-reader-folder.png" width="2880" height="1880" loading="lazy" alt="{% trans "NewsBlur Premium Team reader with shared folders, story claims, must-read tracking, and private team comments" %}">
+            </div>
+        </div>
         <div class="NB-manual-step" id="self-hosted">
             <div class="NB-manual-step-text">
                 <div class="NB-manual-feature-head">
@@ -719,6 +736,7 @@ NewsBlur is a personal news reader for RSS feeds, websites, newsletters, YouTube
         <li><a href="https://blog.newsblur.com/2026/11/25/warm-and-gray-themes-on-the-web/">{% trans "From the blog: Warm and Gray themes on the web, and Preferences you can see at a glance" %}</a></li>
         <li><a href="https://blog.newsblur.com/2026/12/15/customize-your-keyboard-shortcuts/">{% trans "From the blog: Customize your keyboard shortcuts, or bring them from Google Reader" %}</a></li>
         <li><a href="{% url "what-is-rss" %}">{% trans "What is RSS?" %}</a></li>
+        <li><a href="{% url "feature-team" %}">{% trans "NewsBlur for Teams" %}</a></li>
         <li><a href="{% url "pricing" %}">{% trans "Compare NewsBlur's plans" %}</a></li>
         <li><a href="{% url "faq" %}">{% trans "Frequently asked questions" %}</a></li>
     </ul>

@@ -41,6 +41,34 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
         "click .NB-classifier-filter-empty-widen": function (e) {
             e.preventDefault();
             this.widen_classifier_filter();
+        },
+        "click .NB-team-folder-banner-settings .NB-team-link": function (e) {
+            e.preventDefault();
+            NEWSBLUR.reader.open_team_folder_settings(parseInt($(e.currentTarget).attr('data-folder-id'), 10));
+        },
+        "click .NB-team-folder-info-toggle": function (e) {
+            e.preventDefault();
+            var $btn = $(e.currentTarget);
+            var $banner = $btn.closest('.NB-team-folder-banner');
+            var $panel = $banner.find('.NB-team-folder-info-panel');
+            var open = !$panel.hasClass('NB-open');
+            $panel.toggleClass('NB-open', open);
+            $btn.toggleClass('NB-active', open).attr('aria-expanded', open ? 'true' : 'false');
+        },
+        // story_titles_view.js: the notifications line's Checkup opens the team dialog's checkup with the rule's
+        // column lit, and its "Set them up" the folder's settings at the Notifications group (reader_team.js).
+        "click .NB-team-notify-banner-checkup": function (e) {
+            e.preventDefault();
+            NEWSBLUR.reader.open_team_modal({ tab: 'notifications', rule_id: parseInt($(e.currentTarget).attr('data-rule-id'), 10) });
+        },
+        "click .NB-team-notify-banner-setup": function (e) {
+            e.preventDefault();
+            NEWSBLUR.reader.open_team_modal({ tab: 'folders', folder_id: parseInt($(e.currentTarget).attr('data-folder-id'), 10), notify: true });
+        },
+        "click .NB-team-banner-must-show": function (e) {
+            e.preventDefault();
+            var fid = parseInt($(e.currentTarget).attr('data-folder-id'), 10) || null;
+            if (NEWSBLUR.reader.open_team_must_read) NEWSBLUR.reader.open_team_must_read(fid);
         }
     },
 
@@ -60,6 +88,11 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
         this.$story_titles = this.options.$story_titles || NEWSBLUR.reader.$s.$story_titles;
         this.$story_titles.scroll(this.scroll);
         this.stories = [];
+        // story_titles_view.js: only the story list that draws team banners hears when this page changes a team rule
+        // (common/assetmodel.js forget_team_notify_summary), to draw its notifications line again.
+        if (this.draws_team_banner()) {
+            NEWSBLUR.assets.bind('team_notify_forgotten', this.redraw_team_notify_line, this);
+        }
     },
 
     // ==========
@@ -67,6 +100,8 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
     // ==========
 
     render: function (options) {
+        // story_titles_view.js: a list leaving relevance order takes its groups with it (draw_relevance).
+        if (this.relevance_groups && !this.collection.relevance) this.draw_relevance();
         if (NEWSBLUR.reader.flags.briefing_view && NEWSBLUR.assets.briefing_data && !this.options.on_dashboard) {
             // story_titles_view.js: When triggered by a collection reset event
             // (Backbone passes the collection as first arg), skip re-rendering
@@ -96,6 +131,7 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
         // card's feed and handles their clicks itself.
         var feed_model = this.options.feed_model;
         var on_story_click = this.options.on_story_click;
+        if (this.collection.relevance) this.prepare_relevance(story_layout);
         var stories = this.collection.map(function (story) {
             return new NEWSBLUR.Views.StoryTitleView({
                 model: story,
@@ -123,6 +159,8 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
         this.$el.html($stories);
         NEWSBLUR.motion.watch(this, stories, this.$story_titles[0], NEWSBLUR.reader.active_feed, { animate_on_scroll: false });
         this.render_explainer();
+        this.render_team_banner();
+        this.draw_relevance(story_layout);
         // console.log(['Rendered story titles', this.$el, $stories]);
         this.end_loading();
         this.fill_out();
@@ -132,6 +170,54 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
         this.scroll_to_selected_story(null, options);
 
         return this;
+    },
+
+    // story_titles_view.js: a list the server served in relevance order is drawn in its groups
+    // (views/relevance_groups_view.js), in every story titles layout. The full layout and the dashboard's rivers show
+    // the server's order without groups, so nothing collapses there. Every other list, and every account that never
+    // chooses Relevance, returns at the first line.
+    draw_relevance: function (story_layout) {
+        var state = this.collection.relevance;
+        var grouped = state && !this.options.on_dashboard && !this.options.override_layout && !this.options.in_popover &&
+            !this.options.on_discover_feed && !this.options.on_discover_story && !this.options.on_trending_feed &&
+            !this.options.in_add_site_view;
+        if (!grouped) {
+            if (this.relevance_groups) {
+                this.relevance_groups.remove();
+                this.relevance_groups = null;
+                this.$story_titles.removeClass('NB-relevance-order');
+            }
+            return;
+        }
+        this.prepare_relevance(story_layout);
+        if (!this.relevance_groups) this.relevance_groups = new NEWSBLUR.Views.RelevanceGroups(this);
+        this.$story_titles.addClass('NB-relevance-order');
+        if (this.relevance_read_bound !== this.collection) {
+            this.collection.bind('change:read_status', function () {
+                if (this.relevance_groups) this.relevance_groups.draw();
+            }, this);
+            this.relevance_read_bound = this.collection;
+        }
+        this.relevance_groups.draw();
+    },
+
+    // story_titles_view.js: what the rows of a list in relevance order need before they draw: whether the layout
+    // shows groups (the full layout and a dashboard river don't, so nothing collapses there), and whether the list
+    // mixes the person's own sites and team sites (views/story_title_view.js render_relevance_marks).
+    prepare_relevance: function (story_layout) {
+        var state = this.collection.relevance;
+        story_layout = story_layout || NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout');
+        state.flat = story_layout == 'full' || !!this.options.on_dashboard;
+        if (!this.options.on_dashboard) state.mixed = this.relevance_mixes_team_sites();
+    },
+
+    // story_titles_view.js: whether the open list mixes the person's own sites and team sites, whose team stories
+    // then carry the team's corner mark on their site icon (views/story_title_view.js render_relevance_marks).
+    relevance_mixes_team_sites: function () {
+        if (!NEWSBLUR.assets.team_folders) return false;
+        var feed_ids = NEWSBLUR.reader.open_list_feed_ids();
+        var team = _.filter(feed_ids, function (feed_id) { return NEWSBLUR.assets.is_team_site(feed_id); });
+        return team.length > 0 && team.length < feed_ids.length;
     },
 
     render_explainer: function () {
@@ -160,6 +246,590 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
         ]);
 
         this.$el.prepend($explainer);
+    },
+
+    // story_titles_view.js: the team folder or team site whose stories are open, as the banner needs it
+    // (common/team_read_status.js banner), or null. A list that mixes team and private sites, such as All Site
+    // Stories or a folder of one's own holding a team site, has none: its team stories carry their own pills.
+    team_banner_place: function () {
+        var assets = NEWSBLUR.assets;
+        if (!assets.team_folders) return null;
+        var reader = NEWSBLUR.reader;
+        var team = assets.team_root();
+        if (!team) return null;
+        if (reader.flags.river_view) {
+            var folder = reader.active_folder;
+            var entry = folder && folder.team_folder && folder.team_folder();
+            if (!entry) return null;
+            // story_titles_view.js: a folder's river holds the stories of the folders inside it, so it is read as its
+            // sites are, a site that is also in a more shared folder the viewer gets read that way here too
+            // (common/team_read_status.js river_reading).
+            var reading = NEWSBLUR.team_read_status.river_reading(entry, assets.team_folders, reader.open_list_feed_ids(),
+                assets.team_sites, assets.team_site_readers);
+            return { kind: 'folder', entry: entry, team: team, mode: reading.mode, people: reading.people, shared: reading.shared };
+        }
+        var feed_id = reader.active_feed;
+        if (!feed_id || reader.flags.social_view || reader.flags.starred_view) return null;
+        var feed = assets.get_feed(feed_id);
+        var root_title = assets.team_root_title();
+        // story_titles_view.js: the team folder the site is in, by the feed list's folders that hold it, which the
+        // banner names and whose assignees it shows.
+        var placed_in = _.compact(_.map((feed && feed.folders) || [], function (folder_collection) {
+            var path = _.compact(folder_collection.parent_folder_names()).reverse();
+            return path[0] === root_title ? assets.team_folder_for_path(path) : null;
+        }))[0];
+        // story_titles_view.js: the site's read mode for the viewer, personal included (assetmodel.js
+        // team_site_mode). A feed list from before team_site_modes leaves a site in personal folders out of the
+        // team's keys, so there its folder says it.
+        var mode = assets.team_site_modes ? assets.team_site_mode(feed_id) :
+            assets.team_sites[feed_id] || (placed_in && placed_in.read_mode == 'personal' ? 'personal' : null);
+        if (!mode) return null;
+        var site_entry = placed_in || team;
+        var people = mode == 'shared' ? (assets.team_site_readers[feed_id] || []).length :
+            mode == 'receipts' ? ((assets.team_site_receivers || {})[feed_id] || []).length :
+            NEWSBLUR.team_read_status.audience_count(site_entry, team.members);
+        return {
+            kind: 'site',
+            entry: site_entry,
+            team: team,
+            mode: mode,
+            people: people
+        };
+    },
+
+    // story_titles_view.js: whether this story list is the reader's own, which draws team banners, and not one in the
+    // dashboard, a popover, Discover, Trending or Add site.
+    draws_team_banner: function () {
+        var options = this.options;
+        return !(options.on_dashboard || options.on_discover_feed ||
+            options.on_discover_story || options.on_trending_feed ||
+            options.in_trending_view || options.in_popover ||
+            options.in_add_site_view);
+    },
+
+    // story_titles_view.js: the banner above a team folder's or a team site's stories: whose it is, that a story read
+    // by any of them is read for all of them, who is assigned, and for the owner and managers the folder's settings.
+    // It scrolls away with the stories, like the explainer above the curated rivers.
+    render_team_banner: function () {
+        if (!this.draws_team_banner()) return;
+        var place = this.team_banner_place();
+        if (!place) return;
+        var entry = place.entry;
+        var team = place.team;
+        var banner = NEWSBLUR.team_read_status.banner({
+            kind: place.kind,
+            entry: entry,
+            mode: place.mode,
+            people: place.people,
+            shared: place.shared,
+            team_name: team.team_name,
+            folder_title: entry.path && entry.path[entry.path.length - 1],
+            members: team.members,
+            viewer_id: NEWSBLUR.Globals.user_id,
+            can_edit: team.can_edit,
+            language: document.documentElement.lang || 'en'
+        });
+        if (!banner) return;
+
+        var assignees = _.compact(_.map(banner.assignee_ids, function (user_id) {
+            return _.find(team.members || [], function (member) { return member.user_id == user_id; });
+        }));
+        var mode_key = place.mode || (entry && entry.read_mode) || 'shared';
+        var mode_label = mode_key === 'receipts' ? gettext('Read receipts') :
+            mode_key === 'personal' ? gettext('Personal') :
+            mode_key === 'mixed' || mode_key === 'own' ? gettext('Mixed') :
+            gettext('Shared');
+
+        var $info_panel = $.make('div', { className: 'NB-team-folder-info-panel', role: 'region' }, _.compact([
+            $.make('div', { className: 'NB-team-folder-banner-sentence' }, [
+                $.make('span', { className: 'NB-team-folder-banner-title', dir: 'auto' }).text(banner.title),
+                ' ',
+                $.make('span', { className: 'NB-team-folder-banner-detail' }).text(banner.sentences.join(' '))
+            ]),
+            banner.assigned && $.make('div', { className: 'NB-team-folder-info-assigned', dir: 'auto' }).text(banner.assigned)
+        ]));
+
+        // story_titles_view.js: F4 Quiet Status Bar — single calm permanent strip with assignees, team name,
+        // read-mode label, compact "?" info toggle, compact notifications checkup, and settings gear.
+        var $status_bar = $.make('div', { className: 'NB-team-folder-bar' }, [
+            $.make('div', { className: 'NB-team-folder-bar-left' }, _.compact([
+                assignees.length && $.make('span', {
+                    className: 'NB-team-faces',
+                    title: banner.assigned || ''
+                }, _.map(assignees.slice(0, 3), function (member) {
+                    return NEWSBLUR.Views.Folder.make_face(member, 'small');
+                })),
+                $.make('span', { className: 'NB-team-folder-bar-team', dir: 'auto' }).text(team.team_name),
+                $.make('span', { className: 'NB-team-folder-bar-sep', 'aria-hidden': 'true' }, '·'),
+                $.make('span', { className: 'NB-team-folder-bar-mode' }, mode_label),
+                $.make('button', {
+                    type: 'button',
+                    className: 'NB-team-folder-info-toggle',
+                    'aria-expanded': 'false',
+                    'aria-label': gettext('About this team folder'),
+                    title: gettext('About this team folder')
+                }, '?')
+            ])),
+            $.make('div', { className: 'NB-team-folder-bar-right' }, _.compact([
+                place.kind == 'folder' && this.team_notify_slot(place),
+                banner.settings && $.make('span', { className: 'NB-team-folder-banner-settings' }, [
+                    $.make('button', {
+                        type: 'button',
+                        className: 'NB-team-link NB-team-folder-settings-btn',
+                        'data-folder-id': entry.id,
+                        'aria-label': gettext('Folder settings'),
+                        title: gettext('Folder settings')
+                    }, [
+                        $.make('span', { className: 'NB-team-icon NB-team-icon-gear', 'aria-hidden': 'true' })
+                    ])
+                ])
+            ]))
+        ]);
+
+        // story_titles_view.js: in relevance order the team's taste ranks the place, which appears in the
+        // conditional alert strip (common/relevance_order.js).
+        var $ranked = this.collection.relevance && $.make('div', { className: 'NB-relevance-team-line NB-team-alert-item' }, [
+            $.make('span', { className: 'NB-relevance-icon NB-relevance-icon-sort', 'aria-hidden': 'true' }),
+            $.make('span', { className: 'NB-team-alert-text' }, [
+                $.make('b', gettext('Ranked for the team.')),
+                ' ',
+                $.make('button', { type: 'button', className: 'NB-relevance-link NB-relevance-action', 'data-action': 'learned' },
+                    gettext('What it has learned'))
+            ])
+        ]);
+
+        // Conditional alert strip: collapses to 0px when all clear (no must-reads, schedule gap, handoff, or presence).
+        var $alerts = $.make('div', { className: 'NB-team-folder-alerts' }, _.compact([
+            this.team_must_read_slot(place),
+            place.kind == 'folder' && this.team_schedule_slot(place),
+            place.kind == 'folder' && this.team_handoff_slot(place),
+            place.kind == 'folder' && this.team_presence_slot(place),
+            $ranked
+        ]));
+
+        var $banner = $.make('div', { className: 'NB-team-folder-banner NB-team-folder-banner-quiet' }, [
+            $status_bar,
+            $info_panel,
+            $alerts
+        ]);
+        this.$el.prepend($banner);
+    },
+
+    // story_titles_view.js: live presence line in a non-personal team folder's banner (W5, Q12).
+    team_presence_slot: function (place) {
+        var $slot = $.make('div', { className: 'NB-team-presence-banner-slot' });
+        this.team_presence_place = place;
+        this.fill_team_presence_slot($slot, place, false);
+        return $slot;
+    },
+
+    fill_team_presence_slot: function ($slot, place, flash) {
+        $slot.empty();
+        if (!place || !place.entry || !place.entry.id || place.entry.read_mode === 'personal' || !NEWSBLUR.team_story_state) return;
+        var people = NEWSBLUR.team_story_state.presence_for_folder(
+            place.entry.id,
+            NEWSBLUR.assets.team_presence,
+            NEWSBLUR.Globals.user_id,
+            Math.floor(Date.now() / 1000),
+            place.entry.read_mode
+        );
+        if (!people.length) return;
+        var members = (place.team && place.team.members) || [];
+        var faces = _.compact(_.map(people.slice(0, 4), function (uid) {
+            var m = NEWSBLUR.team_story_state.member_of(members, uid);
+            return m && NEWSBLUR.Views.Folder.make_face(m, 'small');
+        }));
+        var sentence = NEWSBLUR.team_story_state.presence_line_text(people, members, document.documentElement.lang || 'en');
+        $slot.append($.make('div', { className: 'NB-team-notify-banner-line NB-team-presence-line' + (flash ? ' NB-team-flash' : '') }, [
+            $.make('span', { className: 'NB-team-presence-live', 'aria-hidden': 'true' }),
+            $.make('span', { className: 'NB-team-notify-banner-text' }, _.compact([
+                faces.length && $.make('span', { className: 'NB-team-faces' }, faces),
+                $.make('span', { dir: 'auto' }, sentence)
+            ]))
+        ]));
+    },
+
+    redraw_team_presence_line: function (flash) {
+        var $slot = this.$el.find('.NB-team-presence-banner-slot');
+        if (!$slot.length || !this.team_presence_place) return;
+        this.fill_team_presence_slot($slot, this.team_presence_place, !!flash);
+    },
+
+    // story_titles_view.js: On-duty status, rotation "Hand it on", and shift-end handoff prompt (Step 18, W4).
+    team_schedule_slot: function (place) {
+        var $slot = $.make('div', { className: 'NB-team-schedule-banner-slot' });
+        this.team_schedule_place = place;
+        this.fill_team_schedule_slot($slot, place);
+        return $slot;
+    },
+
+    fill_team_schedule_slot: function ($slot, place) {
+        $slot.empty();
+        if (!place || !place.entry || !place.entry.id || !NEWSBLUR.team_schedules) return;
+        var entry = place.entry;
+        var members = (place.team && place.team.members) || [];
+        var me = NEWSBLUR.Globals.user_id;
+        var lang = document.documentElement.lang || 'en';
+        var now_sec = Math.floor(Date.now() / 1000);
+        var rules = NEWSBLUR.team_schedules;
+        var duty = rules.duty_status_line(entry, members, me, now_sec, lang);
+        var handoffs = NEWSBLUR.assets.team_handoffs || {};
+        var latest = handoffs[String(entry.id)] || null;
+        if (!duty && !latest) return;
+
+        if (duty) {
+            var faces = _.compact(_.map((duty.on_duty || []).slice(0, 3), function (uid) {
+                var m = rules.member_by_id(members, uid);
+                return m && NEWSBLUR.Views.Folder.make_face(m, 'small');
+            }));
+            var can_turn = duty.is_rotation && (duty.viewer_on_duty || (place.team && place.team.can_edit));
+            var primary_short = duty.fallback ? gettext('Schedule gap') : duty.primary;
+            var $line = $.make('div', {
+                className: 'NB-team-notify-banner-line NB-team-duty-line' + (duty.fallback ? ' NB-team-duty-fallback' : '')
+            }, _.compact([
+                $.make('span', { className: 'NB-team-icon NB-team-icon-clock', 'aria-hidden': 'true' }),
+                $.make('span', { className: 'NB-team-notify-banner-text', title: duty.primary + (duty.next_line ? ' · ' + duty.next_line : '') }, _.compact([
+                    faces.length && $.make('span', { className: 'NB-team-faces' }, faces),
+                    $.make('b', { dir: 'auto' }, primary_short),
+                    duty.next_line && $.make('span', { className: 'NB-team-duty-next', dir: 'auto' }, ' · ' + duty.next_line)
+                ])),
+                can_turn && $.make('button', {
+                    type: 'button',
+                    className: 'NB-team-link NB-team-banner-hand-on'
+                }, gettext('Hand it on')),
+                $.make('button', {
+                    type: 'button',
+                    className: 'NB-team-link NB-team-banner-handoff-compose'
+                }, gettext('Handoff'))
+            ]));
+            $line.find('.NB-team-banner-hand-on').on('click', _.bind(function (e) {
+                e.preventDefault();
+                var $btn = $(e.currentTarget).prop('disabled', true);
+                var target_fid = entry.schedule_folder_id || entry.id;
+                NEWSBLUR.assets.turn_team_rotation(place.team.team_id, target_fid, null, _.bind(function (res) {
+                    if (res && res.code > 0) {
+                        NEWSBLUR.reader.reload_feeds();
+                    } else {
+                        $btn.prop('disabled', false);
+                    }
+                }, this), function () {
+                    $btn.prop('disabled', false);
+                });
+            }, this));
+            $line.find('.NB-team-banner-handoff-compose').on('click', _.bind(function (e) {
+                e.preventDefault();
+                this.team_handoff_composer_open = !this.team_handoff_composer_open;
+                this.redraw_team_handoff_slot(false);
+            }, this));
+            $slot.append($line);
+        }
+
+        // story_titles_view.js: gentle shift-end prompt when the viewer's shift ends within 30 minutes (W4).
+        var prompt = rules.should_show_shift_end_prompt(entry, me, now_sec, latest);
+        if (prompt && !this.team_handoff_composer_open) {
+            var next_names = rules.member_names(prompt.next_on_duty, members, me, lang);
+            var prompt_text = next_names ?
+                interpolate(
+                    ngettext('Your shift ends in %(minutes)s minute. Leave a handoff note for %(names)s?',
+                        'Your shift ends in %(minutes)s minutes. Leave a handoff note for %(names)s?', prompt.minutes_left),
+                    { minutes: prompt.minutes_left, names: next_names },
+                    true
+                ) :
+                interpolate(
+                    ngettext('Your shift ends in %(minutes)s minute. Leave a handoff note?',
+                        'Your shift ends in %(minutes)s minutes. Leave a handoff note?', prompt.minutes_left),
+                    { minutes: prompt.minutes_left },
+                    true
+                );
+            var $prompt = $.make('div', { className: 'NB-team-shift-end-prompt' }, [
+                $.make('span', { className: 'NB-team-icon NB-team-icon-clock', 'aria-hidden': 'true' }),
+                $.make('span', { dir: 'auto' }, prompt_text),
+                $.make('button', { type: 'button', className: 'NB-team-link NB-team-shift-end-write' }, gettext('Leave a handoff note'))
+            ]);
+            $prompt.find('.NB-team-shift-end-write').on('click', _.bind(function (e) {
+                e.preventDefault();
+                this.team_handoff_composer_open = true;
+                this.redraw_team_handoff_slot(false);
+            }, this));
+            $slot.append($prompt);
+        }
+    },
+
+    // story_titles_view.js: pinned Handoff note card, composer, and expandable history (Step 18, W4, Q10).
+    team_handoff_slot: function (place) {
+        var $slot = $.make('div', { className: 'NB-team-handoff-banner-slot' });
+        this.team_handoff_place = place;
+        this.team_handoff_composer_open = false;
+        this.team_handoff_history_open = false;
+        this.team_handoff_history = null;
+        this.fill_team_handoff_slot($slot, place, false);
+        return $slot;
+    },
+
+    fill_team_handoff_slot: function ($slot, place, flash) {
+        $slot.empty();
+        if (!place || !place.entry || !place.entry.id || !NEWSBLUR.team_schedules) return;
+        var entry = place.entry;
+        var folder_id = entry.id;
+        var team_id = place.team && place.team.team_id;
+        var members = (place.team && place.team.members) || [];
+        var me = NEWSBLUR.Globals.user_id;
+        var lang = document.documentElement.lang || 'en';
+        var now_sec = Math.floor(Date.now() / 1000);
+        var rules = NEWSBLUR.team_schedules;
+        var handoffs = NEWSBLUR.assets.team_handoffs || {};
+        var note = handoffs[String(folder_id)] || null;
+        if (note && !rules.is_handoff_visible(note, now_sec)) note = null;
+
+        if (note) {
+            var author_member = rules.member_by_id(members, note.author_id);
+            var author_name = note.author || (author_member && author_member.username) || gettext('A teammate');
+            var when = note.created_at && NEWSBLUR.team_read_status ?
+                NEWSBLUR.team_read_status.relative_time(Math.max(0, now_sec - note.created_at)) : '';
+            var pinned = rules.is_handoff_pinned(note, now_sec);
+            var target_names = (note.for_users || []).length ?
+                rules.join_names(_.pluck(note.for_users, 'username'), lang) : '';
+            var can_delete = !!(note.can_delete || note.author_id === me || (place.team && place.team.can_edit));
+
+            var $card = $.make('div', {
+                className: 'NB-team-handoff-card' + (flash ? ' NB-team-flash' : '')
+            }, _.compact([
+                $.make('div', { className: 'NB-team-handoff-head' }, _.compact([
+                    author_member && NEWSBLUR.Views.Folder.make_face(author_member, 'small'),
+                    $.make('b', { dir: 'auto' }, interpolate(gettext('Handoff from %(name)s'), { name: author_name }, true)),
+                    target_names && $.make('span', { className: 'NB-team-handoff-for', dir: 'auto' },
+                        interpolate(gettext('for %(names)s'), { names: target_names }, true)),
+                    pinned && $.make('span', { className: 'NB-team-handoff-pin' }, gettext('Pinned for shift')),
+                    when && $.make('span', { className: 'NB-team-handoff-when' }, when),
+                    $.make('span', { className: 'NB-team-handoff-actions' }, _.compact([
+                        $.make('button', { type: 'button', className: 'NB-team-link NB-team-handoff-history-btn' },
+                            this.team_handoff_history_open ? gettext('Hide history') : gettext('History')),
+                        can_delete && $.make('button', { type: 'button', className: 'NB-team-link NB-team-handoff-delete-btn' },
+                            gettext('Delete'))
+                    ]))
+                ])),
+                $.make('div', { className: 'NB-team-handoff-body', dir: 'auto' }).text(note.text)
+            ]));
+            $card.find('.NB-team-handoff-history-btn').on('click', _.bind(function (e) {
+                e.preventDefault();
+                this.team_handoff_history_open = !this.team_handoff_history_open;
+                if (this.team_handoff_history_open && !this.team_handoff_history && team_id) {
+                    NEWSBLUR.assets.fetch_team_handoffs(team_id, folder_id, 1, _.bind(function (res) {
+                        this.team_handoff_history = (res && res.notes) || [];
+                        this.redraw_team_handoff_slot(false);
+                    }, this));
+                }
+                this.redraw_team_handoff_slot(false);
+            }, this));
+            $card.find('.NB-team-handoff-delete-btn').on('click', _.bind(function (e) {
+                e.preventDefault();
+                if (!team_id) return;
+                $(e.currentTarget).prop('disabled', true);
+                NEWSBLUR.assets.delete_team_handoff(team_id, note.id, _.bind(function () {
+                    this.team_handoff_history = null;
+                    this.redraw_team_handoff_slot(false);
+                }, this));
+            }, this));
+            $slot.append($card);
+        }
+
+        if (this.team_handoff_composer_open && team_id) {
+            var $composer = $.make('div', { className: 'NB-team-handoff-composer' }, [
+                $.make('textarea', {
+                    className: 'NB-team-handoff-input',
+                    rows: 2,
+                    maxlength: 2000,
+                    placeholder: gettext('What should the next person on shift watch out for?')
+                }),
+                $.make('div', { className: 'NB-team-handoff-composer-foot' }, [
+                    $.make('span', { className: 'NB-team-handoff-composer-error', role: 'alert' }),
+                    $.make('div', { className: 'NB-team-handoff-composer-buttons' }, [
+                        $.make('button', { type: 'button', className: 'NB-modal-submit-button NB-modal-submit-grey NB-team-handoff-cancel' }, gettext('Cancel')),
+                        $.make('button', { type: 'button', className: 'NB-modal-submit-button NB-modal-submit-green NB-team-handoff-submit' }, gettext('Post handoff'))
+                    ])
+                ])
+            ]);
+            $composer.find('.NB-team-handoff-cancel').on('click', _.bind(function (e) {
+                e.preventDefault();
+                this.team_handoff_composer_open = false;
+                this.redraw_team_handoff_slot(false);
+            }, this));
+            $composer.find('.NB-team-handoff-submit').on('click', _.bind(function (e) {
+                e.preventDefault();
+                var text = $.trim($composer.find('.NB-team-handoff-input').val());
+                if (!text) {
+                    $composer.find('.NB-team-handoff-composer-error').text(gettext('Write a short note before posting.'));
+                    return;
+                }
+                var $btn = $(e.currentTarget).prop('disabled', true);
+                NEWSBLUR.assets.add_team_handoff(team_id, folder_id, text, _.bind(function (res) {
+                    if (res && res.code > 0) {
+                        this.team_handoff_composer_open = false;
+                        this.team_handoff_history = null;
+                        this.redraw_team_handoff_slot(true);
+                    } else {
+                        $btn.prop('disabled', false);
+                        $composer.find('.NB-team-handoff-composer-error').text((res && res.message) || gettext('That handoff note could not be saved.'));
+                    }
+                }, this), function () {
+                    $btn.prop('disabled', false);
+                    $composer.find('.NB-team-handoff-composer-error').text(gettext('That handoff note could not be saved.'));
+                });
+            }, this));
+            $slot.append($composer);
+        }
+
+        if (this.team_handoff_history_open) {
+            var history = this.team_handoff_history;
+            var $hist = $.make('div', { className: 'NB-team-handoff-history' }, !history ? [
+                $.make('div', { className: 'NB-team-handoff-history-loading' }, gettext('Loading handoff history...'))
+            ] : !history.length ? [
+                $.make('div', { className: 'NB-team-handoff-history-empty' }, gettext('No earlier handoff notes.'))
+            ] : _.map(history, function (item) {
+                var item_when = item.created_at && NEWSBLUR.team_read_status ?
+                    NEWSBLUR.team_read_status.relative_time(Math.max(0, now_sec - item.created_at)) : '';
+                return $.make('div', { className: 'NB-team-handoff-history-row' }, [
+                    $.make('div', { className: 'NB-team-handoff-history-meta' }, _.compact([
+                        $.make('b', { dir: 'auto' }, item.author || gettext('Former teammate')),
+                        item_when && $.make('span', item_when)
+                    ])),
+                    $.make('div', { className: 'NB-team-handoff-history-text', dir: 'auto' }).text(item.text)
+                ]);
+            }));
+            $slot.append($hist);
+        }
+    },
+
+    redraw_team_handoff_slot: function (flash) {
+        var $handoff = this.$el.find('.NB-team-handoff-banner-slot');
+        if ($handoff.length && this.team_handoff_place) {
+            this.fill_team_handoff_slot($handoff, this.team_handoff_place, !!flash);
+        }
+        var $sched = this.$el.find('.NB-team-schedule-banner-slot');
+        if ($sched.length && this.team_schedule_place) {
+            this.fill_team_schedule_slot($sched, this.team_schedule_place);
+        }
+    },
+
+    // story_titles_view.js: unacknowledged must read banner line (W1, Q4) linking to the Must read view.
+    team_must_read_slot: function (place) {
+        var $slot = $.make('div', { className: 'NB-team-must-banner-slot' });
+        if (!place || !NEWSBLUR.team_story_state) return $slot;
+        var waiting = 0;
+        var me = NEWSBLUR.Globals.user_id;
+        var members = (place.team && place.team.members) || [];
+        if (this.collection) {
+            this.collection.each(function (story) {
+                var mr = NEWSBLUR.team_story_state.must_read_info(story.get('team_story'), members, me);
+                if (mr && !mr.acked) waiting++;
+            });
+        }
+        if (!waiting) return $slot;
+        var folder_id = place.kind === 'folder' && place.entry ? place.entry.id : '';
+        $slot.append($.make('div', { className: 'NB-team-notify-banner-line NB-team-must-line' }, [
+            $.make('span', { className: 'NB-team-icon NB-team-icon-flag', 'aria-hidden': 'true' }),
+            $.make('span', { className: 'NB-team-notify-banner-text' }, [
+                $.make('b', { dir: 'auto' }, interpolate(ngettext(
+                    '%(count)s must read',
+                    '%(count)s must read',
+                    waiting
+                ), { count: waiting }, true))
+            ]),
+            $.make('button', {
+                type: 'button',
+                className: 'NB-team-link NB-team-banner-must-show',
+                'data-folder-id': folder_id ? String(folder_id) : ''
+            }, waiting === 1 ? gettext('Show it') : gettext('Show them'))
+        ]));
+        return $slot;
+    },
+
+    // story_titles_view.js: the notifications line of a team folder's banner, for every teammate who sees the
+    // folder. The team's rules and their checkup are asked for the first time a team folder's banner draws and kept
+    // for other folders (common/assetmodel.js team_notify_summary). The banner draws at once; when they are still to
+    // come, the line goes into its empty slot once they do, so the stories below move by the line's height alone.
+    team_notify_slot: function (place) {
+        var $slot = $.make('div', { className: 'NB-team-notify-banner-slot' });
+        this.team_notify_place = place;
+        this.fill_team_notify_slot($slot, place);
+        return $slot;
+    },
+
+    // story_titles_view.js: puts the line in the slot from what is kept, or when the answer comes, in place of the
+    // line already there, which stays until then.
+    fill_team_notify_slot: function ($slot, place) {
+        var draw = _.bind(function (summary) {
+            var $line = summary && this.make_team_notify_line(place, summary);
+            $slot.empty();
+            if ($line) $slot.append($line);
+        }, this);
+        var summary = NEWSBLUR.assets.team_notify_summary(place.team.team_id, draw);
+        if (summary) draw(summary);
+    },
+
+    // story_titles_view.js: this page changed a team rule, so what was kept is gone (common/assetmodel.js
+    // forget_team_notify_summary). A team folder's banner on screen asks again and its line is replaced in place,
+    // without drawing the story list again, so the stories move only by the line's change in height. With no such
+    // banner on screen nothing is asked, and the next banner asks.
+    redraw_team_notify_line: function () {
+        var $slot = this.$el.find('.NB-team-notify-banner-slot');
+        if (!$slot.length || !this.team_notify_place) return;
+        this.fill_team_notify_slot($slot, this.team_notify_place);
+    },
+
+    // story_titles_view.js: what the folder's rule sends, how often and to whom, whose rule it is when a folder above
+    // it holds it, and how many teammates it reaches (common/team_notifications.js banner_line), with Checkup; with no
+    // rule, or an Off one, a way to set them in the folder's settings.
+    make_team_notify_line: function (place, summary) {
+        var assets = NEWSBLUR.assets;
+        var notify = NEWSBLUR.team_notifications;
+        var entry = place.entry;
+        var path = entry.path || [];
+        var folder_ids = [];
+        for (var depth = path.length; depth > 0; depth--) {
+            var holding = assets.team_folder_for_path(path.slice(0, depth));
+            if (holding) folder_ids.push(holding.id);
+        }
+        var members = place.team.members || [];
+        var names = function (user_ids) {
+            var usernames = _.compact(_.map(user_ids, function (user_id) {
+                var member = _.find(members, function (each) { return each.user_id == user_id; });
+                return member && member.username;
+            }));
+            return usernames.length ? NEWSBLUR.Views.Folder.list_names(usernames) : '';
+        };
+        var line = notify.banner_line(summary.listing, summary.checkup, folder_ids, path[path.length - 1],
+            assets.team_root_title(), names);
+        var sending = line.rule && line.rule.trigger != 'off';
+        var tip_parts = [line.sentences.join(' ')];
+        if (sending && line.reach) {
+            tip_parts.push(notify.reach_sentence(line.reach));
+        }
+        var tooltip = tip_parts.join(' ');
+        if (sending) {
+            var count_label = line.reach && line.reach.count ?
+                (line.reach.reaching + '/' + line.reach.count) : gettext('On');
+            return $.make('button', {
+                type: 'button',
+                className: 'NB-team-link NB-team-notify-banner-checkup NB-team-folder-notify-pill' +
+                    (line.reach && line.reach.failing.length ? ' NB-team-notify-banner-short' : ''),
+                'data-rule-id': line.rule.rule_id,
+                title: tooltip,
+                'aria-label': tooltip
+            }, [
+                $.make('span', { className: 'NB-team-icon NB-team-icon-bell', 'aria-hidden': 'true' }),
+                $.make('span', { className: 'NB-team-folder-notify-count' }, count_label)
+            ]);
+        }
+        return $.make('button', {
+            type: 'button',
+            className: 'NB-team-link NB-team-notify-banner-setup NB-team-folder-notify-pill NB-team-notify-banner-none',
+            'data-folder-id': entry.id,
+            title: tooltip,
+            'aria-label': tooltip
+        }, [
+            $.make('span', { className: 'NB-team-icon NB-team-icon-bell-slash', 'aria-hidden': 'true' })
+        ]);
     },
 
     render_briefing: function (options) {
@@ -473,10 +1143,74 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
                 var $extras = this.$el.find('.NB-story-title-container .NB-story-title:not(.NB-hidden)').slice(5);
                 $extras.addClass('NB-hidden');
             }
+            if (this.relevance_groups) this.draw_relevance();
         }
         this.end_loading();
         this.update_magazine_slots();
         if (!options.inserted) this.fill_out();
+    },
+
+    // story_titles_view.js: where the rows of these stories are drawn now, before a press moves them (reader.js
+    // place_relevance_moves), for their slide. places are each {story_hash}.
+    relevance_row_places: function (places) {
+        var before = new Map();
+        _.each(places, function (place) {
+            var story = this.collection.get_by_story_hash(place.story_hash);
+            var view = story && story.story_title_view;
+            if (view && view.el.parentNode === this.el) before.set(view.el, view.el.getBoundingClientRect());
+        }, this);
+        return before;
+    },
+
+    // story_titles_view.js: after a press in relevance order, the rows it moved go to their new places in the list's
+    // order (stories.js move_by_rank), sliding there from where they were drawn (before, common/motion.js slide), and
+    // the ones named in lit take a short light; the rows of stories that left the list (stories.js remove_moved) go,
+    // torn down as clear() tears down every row, so nothing holds or calls them after. A story that comes back, by a
+    // page or by hash, is a new story in the list and gets a row of its own (add). The group headers are drawn again
+    // around them. With reduced motion the rows are simply in their new places.
+    move_relevance_rows: function (moved, left, before, lit) {
+        _.each(left, function (story) {
+            var view = story.story_title_view;
+            if (!view) return;
+            this.stories = _.without(this.stories, view);
+            view.destroy();
+        }, this);
+        var collection = this.collection;
+        var placing = _.sortBy(_.compact(_.map(moved, function (story) {
+            var view = story.story_title_view;
+            return view && view.el.parentNode === this.el ? view : null;
+        }, this)), function (view) { return -collection.indexOf(view.model); });
+        _.each(placing, function (view) {
+            // story_titles_view.js: before the next story whose row is in this list, as add places inserted rows.
+            var next_el = null;
+            for (var i = collection.indexOf(view.model) + 1; i < collection.length && !next_el; i++) {
+                var next_view = collection.at(i).story_title_view;
+                if (next_view && next_view !== view && next_view.el.parentNode === this.el) next_el = next_view.el;
+            }
+            if (next_el) {
+                this.el.insertBefore(view.el, next_el);
+            } else {
+                this.$el.append(view.el);
+            }
+        }, this);
+        this.stories = _.sortBy(this.stories, function (view) { return collection.indexOf(view.model); });
+        if (this.relevance_groups) this.draw_relevance();
+        if (before) NEWSBLUR.motion.slide(before);
+        this.light_relevance_rows(_.filter(moved, function (story) { return _.contains(lit || [], story.get('story_hash')); }));
+    },
+
+    // story_titles_view.js: rows a press moved, or brought in by hash at their new place, light once (css/reader/
+    // reader.css "Rows a press moved"), unless the reader's motion is off or reduced.
+    light_relevance_rows: function (stories) {
+        if (!NEWSBLUR.motion.duration(1)) return;
+        _.each(stories, function (story) {
+            var view = story.story_title_view;
+            if (!view || !view.$st) return;
+            view.$st.removeClass('NB-relevance-moved');
+            void view.$st[0].offsetWidth;
+            view.$st.addClass('NB-relevance-moved');
+            _.delay(function () { view.$st.removeClass('NB-relevance-moved'); }, 2600);
+        });
     },
 
     depart: function () {
@@ -590,6 +1324,13 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
         }
 
         options = options || {};
+        // story_titles_view.js: a list in relevance order that has had several pages in a row add nothing waits for
+        // the reader to scroll to its end before it asks again (common/relevance_order.js follow), unless it is too
+        // short to scroll.
+        if (this.collection.relevance && NEWSBLUR.relevance_order.waits(this.collection.relevance)) {
+            var scroller = this.$story_titles && this.$story_titles[0];
+            if (scroller && scroller.scrollHeight > scroller.clientHeight) return;
+        }
         // console.log(['fill out story titles', this.options.on_dashboard ? "dashboard" : "stories", options, NEWSBLUR.assets.flags['no_more_stories'], NEWSBLUR.assets.stories.length, NEWSBLUR.reader.flags.story_titles_closed]);
 
         if (this.collection.page_fill_outs < NEWSBLUR.reader.constants.FILL_OUT_PAGES &&
@@ -716,6 +1457,7 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
 
         this.$el.append($end_stories_line);
         NEWSBLUR.motion.enter($end_stories_line.find(".NB-fleuron")[0], 0, 10);
+        if (this.relevance_groups) this.relevance_groups.draw();
     },
 
     show_classifier_filter_empty: function (filter) {
@@ -908,6 +1650,7 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
             if (NEWSBLUR.assets.preference('mark_read_on_scroll_titles')) {
                 this.mark_read_stories_above_scroll(scroll_y);
             }
+            if (this.relevance_groups) this.relevance_groups.page_groups();
             if (this.collection.no_more_stories) return;
         }
 
@@ -941,6 +1684,8 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
         var grid = story_layout == 'grid';
         var point = this.$story_titles.offset();
         var offset = grid ? { top: 100, left: 100 } : { top: 30, left: 30 };
+        // story_titles_view.js: in relevance order the row the reader is on sits below the header stuck at the top.
+        if (this.relevance_groups) offset.top += this.relevance_groups.header_height();
         var $story_title = $(document.elementFromPoint(point.left + offset.left,
             point.top + offset.top
         )).closest('.' + NEWSBLUR.Views.StoryTitleView.prototype.className);
@@ -952,6 +1697,13 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
                 unread_stories.push(view.model);
             }
         });
+        // story_titles_view.js: in relevance order it marks what the reader scrolled past, stories training hides
+        // included, and never a story in a collapsed group (common/relevance_order.js scroll_marks).
+        if (this.relevance_groups && this.collection.relevance) {
+            var rows = _.sortBy(this.stories, function (view) { return this.collection.indexOf(view.model); }, this);
+            unread_stories = NEWSBLUR.relevance_order.scroll_marks(this.collection.relevance, _.pluck(rows, 'model'),
+                topstory && topstory.model, reached_bottom);
+        }
         if (!topstory && !reached_bottom) {
             // console.log(['no closest', topstory, $story_title[0], document.elementFromPoint(offset.left + 20, offset.top + 20)]);
             return;

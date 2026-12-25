@@ -22,6 +22,8 @@
                     android:title="@string/newest" />
                 <item android:id="@+id/menu_story_order_oldest"
                     android:title="@string/oldest" />
+                <item android:id="@+id/menu_story_order_relevance"
+                    android:title="@string/relevance_order" />
             </group>
         </menu>
     </item>
@@ -146,6 +148,12 @@
           android:visible="false" />
     <item android:id="@+id/menu_delete_folder"
           android:title="@string/menu_delete_folder"
+          android:visible="false" />
+    <item android:id="@id/menu_team_notifications"
+          android:title="@string/team_menu_notifications_team"
+          android:visible="false" />
+    <item android:id="@id/menu_your_notifications"
+          android:title="@string/team_menu_your_notifications"
           android:visible="false" />
     <item android:id="@+id/menu_notifications"
           android:title="@string/menu_notifications_choose" >
