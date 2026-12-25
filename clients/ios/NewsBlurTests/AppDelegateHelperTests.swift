@@ -78,6 +78,38 @@ import WebKit
         }
     }
 
+    func test_feedChooserRequestsMuteAllOnlyWhenEveryRowIsSelected() throws {
+        final class ChooserTable: UITableView {
+            var muted: [IndexPath] = []
+            override var indexPathsForSelectedRows: [IndexPath]? { muted }
+        }
+        let chooserType = try XCTUnwrap(NSClassFromString("FeedChooserViewController") as? NSObject.Type)
+        let itemType = try XCTUnwrap(NSClassFromString("FeedChooserItem") as? NSObject.Type)
+        let chooser = try XCTUnwrap(chooserType.init() as? UIViewController)
+        let app = SubscriptionRoutingAppDelegate()
+        let table = ChooserTable()
+        chooser.view = table
+        chooser.setValue(app, forKey: "appDelegate")
+        chooser.setValue(table, forKey: "tableView")
+        let folder = itemType.init()
+        let feeds = [1, 2].map { id in
+            let item = itemType.init()
+            item.setValue(["id": id], forKey: "info")
+            return item
+        }
+        folder.setValue(NSMutableArray(array: feeds), forKey: "contents")
+        chooser.setValue([folder], forKey: "sections")
+
+        table.muted = [IndexPath(row: 0, section: 0)]
+        _ = chooser.perform(NSSelectorFromString("done"))
+        XCTAssertEqual(app.subscriptionParameters?["approved_feeds"] as? [Int], [2])
+        XCTAssertNil(app.subscriptionParameters?["mute_all"])
+
+        table.muted.append(IndexPath(row: 1, section: 0))
+        _ = chooser.perform(NSSelectorFromString("done"))
+        XCTAssertEqual(app.subscriptionParameters?["mute_all"] as? String, "true")
+    }
+
     func test_expiredSubscriptionSessionResumesLatestURLAfterLogin() {
         for hasNewerURL in [false, true] {
             let app = makeApp()

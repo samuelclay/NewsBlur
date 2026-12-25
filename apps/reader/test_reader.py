@@ -11,7 +11,12 @@ from django.test.client import Client
 from django.urls import resolve, reverse
 
 from apps.profile.models import Profile
-from apps.reader.models import RUserStory, RUserUnreadStory, UserSubscription, UserSubscriptionFolders
+from apps.reader.models import (
+    RUserStory,
+    RUserUnreadStory,
+    UserSubscription,
+    UserSubscriptionFolders,
+)
 from apps.rss_feeds.models import Feed, MStory
 from apps.social.models import MSharedStory, MSocialProfile, MSocialSubscription
 from utils import json_functions as json
@@ -256,6 +261,42 @@ class Test_Reader(TransactionTestCase):
         content = json.decode(response.content)
         self.assertIn("activated", content)
         self.assertIn("muted", content)
+        active = UserSubscription.objects.filter(user__username="conesus", active=True)
+        self.assertCountEqual(active.values_list("feed_id", flat=True), [1, 2, 3])
+
+        self.client.post(reverse("save-feed-chooser"), {"mute_all": "true"})
+        self.assertFalse(active.exists())
+
+    def test_blank_feed_chooser_after_renewal_preserves_active_sites(self):
+        user = User.objects.get(username="conesus")
+        self.client.force_login(user)
+        Profile.objects.filter(user=user).update(is_premium=True)
+        subs = UserSubscription.objects.filter(user=user)
+        subs.filter(feed_id__in=[1, 2]).update(active=True)
+
+        # reader.js used to send a null selection when the cached list still showed every site muted.
+        self.client.post(
+            reverse("save-feed-chooser"), "approved_feeds=", content_type="application/x-www-form-urlencoded"
+        )
+
+        self.assertCountEqual(subs.filter(active=True).values_list("feed_id", flat=True), [1, 2])
+
+    def test_feed_chooser_requires_explicit_mute_all_when_no_selected_sites_remain(self):
+        user = User.objects.get(username="conesus")
+        self.client.force_login(user)
+        subs = UserSubscription.objects.filter(user=user)
+        subs.filter(feed_id=1).update(active=True)
+        for data in (
+            {},
+            {"mute_all": "false"},
+            {"approved_feeds": ["999999"]},
+            {"approved_feeds": ["invalid"]},
+            {"mute_all": "true", "approved_feeds[]": ["2"]},
+        ):
+            with self.subTest(data=data):
+                response = self.client.post(reverse("save-feed-chooser"), data)
+                self.assertTrue(subs.filter(feed_id=1, active=True).exists())
+                self.assertEqual(response.json()["code"], -1)
 
     def test_save_feed_chooser_approve_all(self):
         """Test save_feed_chooser with approve_all parameter."""

@@ -913,14 +913,21 @@ static const CGFloat kFolderTitleHeight = 36.0;
     NSArray *mutedIndexPaths = self.tableView.indexPathsForSelectedRows;
     NSMutableArray *feeds = [NSMutableArray array];
     NSMutableDictionary *params = [NSMutableDictionary dictionary];
+    __block BOOL hasMutedRows = NO;
     
     [self enumerateAllRowsUsingBlock:^(NSIndexPath *indexPath, FeedChooserItem *item) {
-        if (![mutedIndexPaths containsObject:indexPath]) {
+        if ([mutedIndexPaths containsObject:indexPath]) {
+            hasMutedRows = YES;
+        } else {
             [feeds addObject:item.identifier];
         }
     }];
     
-    [params setObject:feeds forKey:@"approved_feeds"];
+    if (hasMutedRows && feeds.count == 0) {
+        params[@"mute_all"] = @"true";
+    } else {
+        params[@"approved_feeds"] = feeds;
+    }
     [appDelegate POST:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
         [self.appDelegate reloadFeedsView:YES];
         [self dismissViewControllerAnimated:YES completion:nil];

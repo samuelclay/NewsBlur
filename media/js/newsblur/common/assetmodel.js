@@ -2646,11 +2646,13 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         }
     },
 
-    save_feed_chooser: function (approved_feeds, callback) {
+    save_feed_chooser: function (approved_feeds, callback, mute_all) {
         if (NEWSBLUR.Globals.is_authenticated) {
-            this.make_request('/reader/save_feed_chooser', {
+            var params = {
                 'approved_feeds': approved_feeds && _.select(approved_feeds, function (f) { return f; })
-            }, callback);
+            };
+            if (mute_all === true) params.mute_all = true;
+            this.make_request('/reader/save_feed_chooser', params, callback);
         } else {
             if ($.isFunction(callback)) callback();
         }
