@@ -1947,3 +1947,52 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         self.assertIsNotNone(recovered)
         self.assertEqual(recovered.user_id, self.user.pk)
         _ = (orig_save, orig_objects)
+
+    def test_sanitize_article_html_strips_iframe_srcdoc_scripts_and_untrusted_embeds(self):
+        from apps.timeless.ingest import extract_readable_article
+        from apps.timeless.models import sanitize_article_html
+
+        raw_html = """
+        <html>
+          <head><title>Safe Essay Title</title></head>
+          <body>
+            <article>
+              <p>A real long-form essay paragraph with plenty of thoughtful prose about systems engineering.</p>
+              <iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ" srcdoc="&lt;script&gt;alert(1)&lt;/script&gt;" onload="alert(2)"></iframe>
+              <iframe src="https://evil.example/embed" srcdoc="&lt;script&gt;alert(9)&lt;/script&gt;"></iframe>
+              <img src="https://exampleessay.org/pic.png" onerror="alert(3)" />
+              <a href="javascript:alert(4)">Bad link</a>
+              <script>window.pwned = true;</script>
+            </article>
+          </body>
+        </html>
+        """
+        cleaned = sanitize_article_html(raw_html)
+        self.assertIn("https://www.youtube.com/embed/dQw4w9WgXcQ", cleaned)
+        self.assertNotIn("srcdoc", cleaned.lower())
+        self.assertNotIn("onload", cleaned.lower())
+        self.assertNotIn("onerror", cleaned.lower())
+        self.assertNotIn("javascript:", cleaned.lower())
+        self.assertNotIn("evil.example", cleaned.lower())
+        self.assertNotIn("window.pwned", cleaned)
+        self.assertIn("thoughtful prose", cleaned)
+
+        extracted = extract_readable_article(
+            "https://exampleessay.org/essays/iframe-xss", raw_html.encode("utf-8")
+        )
+        self.assertNotIn("srcdoc", extracted["content"].lower())
+        self.assertNotIn("onload", extracted["content"].lower())
+        self.assertNotIn("onerror", extracted["content"].lower())
+        self.assertNotIn("evil.example", extracted["content"].lower())
+
+        # Legacy stored MTimelessStory with unsafe HTML is also sanitized on as_mstory() projection.
+        story = self.make_story("legacy-srcdoc-essay", title="Legacy Iframe Essay")
+        story.story_content = '<p>Hello</p><iframe src="https://www.youtube.com/embed/abc" srcdoc="<script>alert(1)</script>"></iframe>'
+        story.save()
+        projected_html = story.as_mstory().story_content_z
+        import zlib
+
+        decoded_projected = zlib.decompress(projected_html).decode("utf-8")
+        self.assertIn("https://www.youtube.com/embed/abc", decoded_projected)
+        self.assertNotIn("srcdoc", decoded_projected.lower())
+        self.assertNotIn("<script", decoded_projected.lower())

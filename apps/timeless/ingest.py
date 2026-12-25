@@ -42,6 +42,7 @@ from apps.timeless.models import (
     extract_domain,
     is_public_adoptable_feed,
     resolve_feed_for_domain,
+    sanitize_article_html,
     sanitize_image_url,
     sanitize_plain_text,
     strip_html_text,
@@ -1202,7 +1203,7 @@ def extract_readable_article(url, html_bytes, encoding=None, content_type=""):
             break
 
     doc = readability.Document(decoded, url=url, positive_keywords="post,entry,article,essay,content")
-    summary_html = doc.summary(html_partial=True)
+    summary_html = sanitize_article_html(doc.summary(html_partial=True))
     og_title = soup.find("meta", attrs={"property": "og:title"})
     h1 = soup.find("h1")
     title = (
@@ -1358,7 +1359,7 @@ def fetch_story_content(story, timeout=15):
     if extracted.get("published_at"):
         story.story_date = extracted["published_at"]
 
-    story.story_content = extracted["content"]
+    story.story_content = sanitize_article_html(extracted["content"])
     story.image_urls = extracted["image_urls"]
     story.word_count = extracted["word_count"]
     story.reading_minutes = estimate_reading_minutes(extracted["word_count"])

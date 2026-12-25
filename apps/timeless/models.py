@@ -13,6 +13,7 @@ import re
 import zlib
 from urllib.parse import parse_qsl, quote, unquote, urlencode, urlparse, urlunparse
 
+import bleach
 import mongoengine as mongo
 import redis
 from django.conf import settings
@@ -59,6 +60,155 @@ MAX_VOTES_STORED = 2000
 _UNSAFE_IMAGE_URL_RE = re.compile(r"[\s\"'<>()\\`^|{}\x00-\x1f\x7f]")
 _RESERVED_PATH_ESCAPE_RE = re.compile(r"(%2[Ff]|%3[Ff]|%23|%25)")
 _HTML_TAG_RE = re.compile(r"</?[A-Za-z][^>]*>|<!--.*?-->|<![A-Za-z][^>]*>|<\?[^>]*>", re.DOTALL)
+
+
+_ALLOWED_IFRAME_HOSTS = frozenset(
+    {
+        "youtube.com",
+        "www.youtube.com",
+        "youtube-nocookie.com",
+        "www.youtube-nocookie.com",
+        "player.vimeo.com",
+        "vimeo.com",
+    }
+)
+
+_ALLOWED_ARTICLE_TAGS = [
+    "a",
+    "abbr",
+    "article",
+    "aside",
+    "audio",
+    "b",
+    "blockquote",
+    "br",
+    "caption",
+    "cite",
+    "code",
+    "col",
+    "colgroup",
+    "dd",
+    "del",
+    "details",
+    "dfn",
+    "div",
+    "dl",
+    "dt",
+    "em",
+    "figcaption",
+    "figure",
+    "h1",
+    "h2",
+    "h3",
+    "h4",
+    "h5",
+    "h6",
+    "hr",
+    "i",
+    "iframe",
+    "img",
+    "ins",
+    "kbd",
+    "li",
+    "main",
+    "mark",
+    "ol",
+    "p",
+    "picture",
+    "pre",
+    "q",
+    "rp",
+    "rt",
+    "ruby",
+    "s",
+    "samp",
+    "section",
+    "small",
+    "source",
+    "span",
+    "strong",
+    "sub",
+    "summary",
+    "sup",
+    "table",
+    "tbody",
+    "td",
+    "tfoot",
+    "th",
+    "thead",
+    "time",
+    "tr",
+    "u",
+    "ul",
+    "var",
+    "video",
+]
+
+
+def _is_trusted_iframe_src(raw_src):
+    if not raw_src:
+        return False
+    try:
+        parsed = urlparse(str(raw_src).strip())
+        _ = parsed.port
+    except ValueError:
+        return False
+    if (parsed.scheme or "").lower() != "https":
+        return False
+    host = (parsed.hostname or "").lower()
+    return host in _ALLOWED_IFRAME_HOSTS
+
+
+def _allowed_article_attr(tag, name, value):
+    attr = (name or "").lower()
+    if attr in ("srcdoc", "style") or attr.startswith("on"):
+        return False
+    if attr in ("dir", "lang", "title", "class"):
+        return True
+    if tag == "a":
+        return attr in ("href", "rel", "target")
+    if tag == "img":
+        return attr in ("src", "alt", "width", "height", "loading")
+    if tag == "source":
+        return attr in ("src", "type", "media")
+    if tag in ("video", "audio"):
+        return attr in ("src", "poster", "controls", "width", "height")
+    if tag == "iframe":
+        if attr == "src":
+            return _is_trusted_iframe_src(value)
+        return attr in ("width", "height", "frameborder", "allowfullscreen")
+    if tag in ("th", "td"):
+        return attr in ("colspan", "rowspan", "scope")
+    if tag == "ol":
+        return attr in ("start", "type")
+    if tag == "time":
+        return attr == "datetime"
+    return False
+
+
+def sanitize_article_html(html_content):
+    """Sanitize extracted essay HTML with a strict tag/attribute allowlist (never srcdoc or scripts)."""
+    if not html_content:
+        return ""
+    from bs4 import BeautifulSoup
+
+    soup = BeautifulSoup(str(html_content), "lxml")
+    for bad_tag in soup.find_all(["script", "style", "noscript", "template", "object", "embed"]):
+        bad_tag.decompose()
+    for iframe in soup.find_all("iframe"):
+        iframe.attrs.pop("srcdoc", None)
+        if not _is_trusted_iframe_src(iframe.get("src")):
+            iframe.decompose()
+    body = soup.body
+    cleaned_source = body.decode_contents() if body else str(soup)
+    return bleach.clean(
+        cleaned_source,
+        tags=_ALLOWED_ARTICLE_TAGS,
+        attributes=_allowed_article_attr,
+        protocols=["http", "https", "mailto"],
+        strip=True,
+        strip_comments=True,
+    )
 
 
 def sanitize_plain_text(raw_text):
@@ -491,11 +641,13 @@ class MTimelessStory(mongo.Document):
 
         story_guid = self.story_guid or self.story_permalink
         safe_images = [u for u in (sanitize_image_url(img) for img in (self.image_urls or [])) if u]
+        safe_html = sanitize_article_html(self.story_content)
+        safe_content_z = zlib.compress(smart_bytes(safe_html)) if safe_html else None
         story = MStory(
             story_feed_id=self.story_feed_id,
             story_date=self.story_date or self.created_at or datetime.datetime.utcnow(),
             story_title=sanitize_plain_text(self.story_title) or self.site_domain or "",
-            story_content_z=self.story_content_z,
+            story_content_z=safe_content_z,
             story_content_type="html",
             story_author_name=sanitize_plain_text(
                 self.story_author_name or self.site_name or self.site_domain
