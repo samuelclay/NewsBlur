@@ -6,6 +6,8 @@
  * Universal Style
  */
 
+/* storyDetailViewSepia.css paints both html and body to match the warm paper tone so WebKit's root viewport canvas never flashes white during layout. */
+html,
 body {
     background-color: #FAF3E8;
 }

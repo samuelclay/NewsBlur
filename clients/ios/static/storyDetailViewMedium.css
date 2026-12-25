@@ -6,9 +6,15 @@
  * Universal Style
  */
 
+/* storyDetailViewMedium.css paints both html and body with color-scheme: dark so WebKit's root viewport canvas never flashes white during layout. */
+html,
+body {
+    background-color: #444444;
+    color-scheme: dark;
+}
+
 body {
     color: #eeeeee;
-    background-color: #444444;
 }
 
 /* ========== */

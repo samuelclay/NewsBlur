@@ -136,7 +136,7 @@
  */
 
 .NB-mac .NB-header {
-    padding: calc(1em * var(--sd-pad-scale, 1)) 30px;
+    padding: calc(15px * var(--sd-pad-scale, 1)) 30px calc(14px * var(--sd-pad-scale, 1));
 }
 
 .NB-mac .NB-header .NB-header-inner {
@@ -218,7 +218,7 @@
  */
 
 .NB-ipad-wide .NB-header {
-    padding: calc(1em * var(--sd-pad-scale, 1)) 30px;
+    padding: calc(15px * var(--sd-pad-scale, 1)) 30px calc(14px * var(--sd-pad-scale, 1));
 }
 
 .NB-ipad-wide .NB-header .NB-header-inner {
@@ -291,7 +291,7 @@
 
 .NB-iphone-wide .NB-header,
 .NB-ipad-narrow .NB-header {
-    padding: calc(1em * var(--sd-pad-scale, 1)) 30px;
+    padding: calc(15px * var(--sd-pad-scale, 1)) 30px calc(14px * var(--sd-pad-scale, 1));
 }
 
 .NB-iphone-wide .NB-story,
@@ -301,7 +301,7 @@
 
 .NB-iphone-wide .NB-share-inner-wrapper,
 .NB-ipad-narrow .NB-share-inner-wrapper {
-    padding: 0 30px;
+    padding: 0 30px 20px;
 }
 
 .NB-iphone-wide#story_pane .NB-story-comments-public-teaser,
@@ -349,7 +349,7 @@
  */
 
 .NB-iphone .NB-header {
-    padding: calc(.8em * var(--sd-pad-scale, 1)) 12px;
+    padding: calc(14px * var(--sd-pad-scale, 1)) 12px calc(12px * var(--sd-pad-scale, 1));
 }
 
 .NB-iphone .NB-story {
@@ -411,15 +411,17 @@ body.NB-iphone {
 .NB-story-title {
     clear: left;
     font-size: 1.2em;
-    margin: calc(.2em * var(--sd-gap-scale, 1)) 0 calc(.4em * var(--sd-gap-scale, 1));
+    margin: 0 0 calc(.4em * var(--sd-gap-scale, 1));
     color: #313330;
 }
 
+/* storyDetailView.css: match the exact heights of the native overlaid feed bars (10px single-feed, 25px river)
+ * so .NB-header top padding is the true visible gap between the bar and the story title. */
 .NB-non-river .NB-story-title {
-    padding-top: 9px;
+    padding-top: 10px;
 }
 .NB-river .NB-story-title {
-    padding-top: 20px;
+    padding-top: 25px;
 }
 
 .NB-story-title-positive {
@@ -1291,18 +1293,23 @@ a.NB-show-profile {
 .NB-share-inner-wrapper {
     display: flex;
     flex-direction: row;
-    justify-content: space-between;
-    align-items: center;
-    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    align-items: stretch;
+    gap: 8px 6px;
+    padding-bottom: 20px;
 }
 
 .NB-button.NB-share-button {
     float: none;
-    padding: 0px 0px 20px 0px;
+    padding: 0;
     margin: 0;
     display: block;
-    flex: 1;
-    min-width: 0;
+    /* storyDetailView.css wraps action buttons cleanly with at most 4 per row and never truncates labels with ellipses. */
+    flex: 1 0 calc(25% - 5px);
+    min-width: max-content;
+    max-width: 100%;
+    height: auto;
 }
 .NB-button.NB-train-button {
     float: none;
@@ -1325,25 +1332,12 @@ a.NB-show-profile {
     flex-grow: 1.8;
 }
 .NB-button.NB-share-button div {
-    overflow: hidden;
+    overflow: visible;
 }
 .NB-button.NB-share-button .NB-sideoption-text {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
     white-space: nowrap;
-}
-
-/* storyDetailView.css lays five or more buttons out in rows of three on a portrait iPhone. */
-.NB-iphone .NB-sideoptions-wrap .NB-share-inner-wrapper {
-    flex-wrap: wrap;
-    row-gap: 8px;
-    padding-bottom: 20px;
-}
-.NB-iphone .NB-sideoptions-wrap .NB-button.NB-share-button {
-    flex: 1 1 28%;
-    height: auto;
-    padding-bottom: 0;
+    overflow: visible;
+    text-overflow: clip;
 }
 
 .NB-button a {
@@ -1425,9 +1419,12 @@ a.NB-show-profile {
 }
 
 .NB-button.NB-share-button div {
-    padding: 6px 0px;
+    padding: 6px 10px;
     border-radius: 6px;
     text-align: center;
+    justify-content: center;
+    gap: 6px;
+    box-sizing: border-box;
 }
 
 .NB-button.NB-share-button .NB-icon {
@@ -1437,7 +1434,7 @@ a.NB-show-profile {
     display: block;
     height: 14px;
     flex-shrink: 0;
-    margin-right: 8px;
+    margin-right: 0;
     opacity: .5;
 }
 
@@ -1581,7 +1578,7 @@ span.NB-listen-run.NB-listen-highlight {
     font-size: 11px;
     font-weight: 500;
     letter-spacing: 0.01em;
-    flex: 1;
+    flex: 0 0 auto;
     text-align: center;
 }
 
@@ -2900,6 +2897,7 @@ body.NB-sd-labels-off .NB-share-inner-wrapper {
 }
 body.NB-sd-labels-off .NB-share-inner-wrapper .NB-button.NB-share-button {
     flex: 0 0 auto;
+    min-width: 0;
     height: auto;
     padding-bottom: 0;
 }
@@ -2920,17 +2918,6 @@ body.NB-sd-labels-off .NB-share-inner-wrapper .NB-button.NB-share-button div {
 }
 .NB-button.NB-service-button .NB-icon {
     opacity: 0.9;
-}
-/* Eight or more buttons take a second line on the wider layouts; a portrait iPhone already wraps in threes. */
-:is(.NB-mac, .NB-ipad-wide, .NB-ipad-narrow, .NB-iphone-wide) .NB-sideoptions-many .NB-share-inner-wrapper {
-    flex-wrap: wrap;
-    row-gap: 8px;
-    padding-bottom: 20px;
-}
-:is(.NB-mac, .NB-ipad-wide, .NB-ipad-narrow, .NB-iphone-wide) .NB-sideoptions-many .NB-button.NB-share-button {
-    flex: 1 1 15%;
-    height: auto;
-    padding-bottom: 0;
 }
 
 /* ---- Lede: a larger first paragraph leads into the story ---- */
@@ -3874,13 +3861,14 @@ body.NB-sd-header-quiet.NB-sd-variant-left-aligned .NB-header-inner::after {
 /* ---- Band (Standard: Band variant + legacy sd_header=band) ---- */
 
 body:is(.NB-sd-header-band, .NB-sd-header-standard.NB-sd-variant-band) .NB-header-inner {
-    --sd-pad-top: 22px;
-    --sd-pad-bottom: 18px;
+    --sd-sticky-offset: 10px;
+    --sd-pad-top: 15px;
+    --sd-pad-bottom: 16px;
     border-bottom: 1px solid var(--sd-rule);
 }
 body:is(.NB-sd-header-band, .NB-sd-header-standard.NB-sd-variant-band) .NB-feed-story-header-feed + .NB-header-inner {
-    --sd-sticky-offset: 28px;
-    --sd-pad-top: 22px;
+    --sd-sticky-offset: 36px;
+    --sd-pad-top: 15px;
 }
 body:is(.NB-sd-header-band, .NB-sd-header-standard.NB-sd-variant-band) .NB-story-author {
     color: var(--sd-ink);
@@ -4231,4 +4219,470 @@ body.NB-sd-header-card.NB-sd-variant-wide-thumb .NB-has-lead .NB-feed-story-lead
 body.NB-sd-header-card.NB-sd-variant-wide-thumb .NB-has-lead .NB-header-inner {
     min-height: calc(var(--sd-card-lead-now) * 0.9 + (var(--sd-pad-top) + var(--sd-pad-bottom)) * var(--sd-pad-scale));
     padding-inline-end: calc(var(--sd-card-lead-now) * 1.45 + 34px);
+}
+
+/* ==========================================================================
+ * iPhone Duo 2-up Paginated Book Mode (DuoPagedReaderViewController.swift)
+ * ========================================================================== */
+
+html.NB-duo-paged-root,
+body.NB-duo-paged {
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    height: var(--nb-page-height, 640px) !important;
+    max-height: var(--nb-page-height, 640px) !important;
+    overflow: hidden !important;
+    overflow-anchor: none !important;
+    box-sizing: border-box !important;
+    --sd-pad-x: 0px;
+    --sd-card-inset: 0px;
+}
+
+body.NB-duo-paged #NB-premium-check,
+body.NB-duo-paged #NB-font-style,
+body.NB-duo-paged #NB-font-size {
+    height: var(--nb-page-height, 640px) !important;
+    max-height: var(--nb-page-height, 640px) !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
+}
+
+/* storyDetailView.css: lay out a single story across fixed-width CSS columns separated by the exact
+ * Duo crease gutter (--nb-page-gap) and pan via GPU-composited translate3d so page turns never fight
+ * WKWebView.scrollView clamping or overflow containers. */
+body.NB-duo-paged #NB-line-spacing {
+    box-sizing: border-box !important;
+    height: var(--nb-page-height, 640px) !important;
+    width: var(--nb-page-width, 360px) !important;
+    column-width: var(--nb-page-width, 360px) !important;
+    -webkit-column-width: var(--nb-page-width, 360px) !important;
+    column-gap: var(--nb-page-gap, 48px) !important;
+    -webkit-column-gap: var(--nb-page-gap, 48px) !important;
+    column-fill: auto !important;
+    -webkit-column-fill: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    orphans: 2;
+    widows: 2;
+    position: relative;
+    transform: translate3d(var(--nb-page-offset-x, 0px), 0, 0);
+    -webkit-transform: translate3d(var(--nb-page-offset-x, 0px), 0, 0);
+    will-change: transform;
+}
+
+html[dir="rtl"] body.NB-duo-paged #NB-line-spacing {
+    direction: ltr;
+}
+
+html[dir="rtl"] body.NB-duo-paged #NB-line-spacing > * {
+    direction: rtl;
+}
+
+/* Page-1-only feed title bar (Standard and Band header layouts only; other layouts draw the site inside .NB-header). */
+#NB-duo-page-feed-bar-container {
+    display: none;
+}
+
+body.NB-duo-paged.NB-sd-header-standard #NB-duo-page-feed-bar-container,
+body.NB-duo-paged.NB-sd-header-band #NB-duo-page-feed-bar-container {
+    display: block;
+    break-inside: avoid;
+    -webkit-column-break-inside: avoid;
+    break-after: avoid;
+    -webkit-column-break-after: avoid;
+    margin: 0 0 15px 0;
+}
+
+body.NB-duo-paged .NB-duo-page-feed-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 10px;
+    min-height: 26px;
+    box-sizing: border-box;
+    border-radius: 6px;
+    text-decoration: none;
+    overflow: hidden;
+    font-family: "WhitneySSm-Book", -apple-system, sans-serif;
+    font-weight: 500;
+    font-size: 13px;
+    line-height: 1.2;
+}
+
+body.NB-duo-paged .NB-duo-page-feed-bar.NB-duo-page-feed-bar-accent {
+    min-height: 6px;
+    height: 6px;
+    padding: 0;
+    border-radius: 3px;
+}
+
+body.NB-duo-paged .NB-duo-page-feed-bar img.feed_favicon {
+    width: 15px !important;
+    height: 15px !important;
+    max-width: 15px !important;
+    max-height: 15px !important;
+    flex: none;
+    border-radius: 2px;
+    margin: 0 !important;
+    display: block;
+}
+
+body.NB-duo-paged .NB-duo-page-feed-bar-title {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.NB-duo-paged .NB-duo-page-feed-bar-date {
+    flex: none;
+    font-size: 11px;
+    opacity: 0.88;
+    white-space: nowrap;
+}
+
+/* Remove extra edge padding inside columns since DuoPagedSpreadGeometry owns outer screen margins and gutter. */
+body.NB-duo-paged .NB-header {
+    padding: 0 0 calc(12px * var(--sd-pad-scale, 1)) 0 !important;
+    margin: 0 !important;
+    background: transparent;
+    border-top: none;
+    break-inside: avoid;
+    -webkit-column-break-inside: avoid;
+    break-after: avoid;
+    -webkit-column-break-after: avoid;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+body.NB-duo-paged.NB-sd-header-standard .NB-header {
+    padding-top: 0 !important;
+    padding-bottom: 10px !important;
+}
+
+/* storyDetailView.css: tinted Standard paints its wash on .NB-header rather than .NB-header-inner,
+ * so pad plain Standard inside its tint box while Band variant delegates inner padding to .NB-header-inner. */
+body.NB-duo-paged.NB-sd-header-standard:is(.NB-sd-tint-light, .NB-sd-tint-dark) .NB-header {
+    padding: 12px 14px !important;
+    border-radius: 8px;
+    margin-bottom: 12px !important;
+}
+
+body.NB-duo-paged.NB-sd-header-standard.NB-sd-variant-band:is(.NB-sd-tint-light, .NB-sd-tint-dark) .NB-header {
+    padding: 0 !important;
+}
+
+/* storyDetailView.css: Duo 2-up renders #NB-duo-page-feed-bar-container in flow above the header,
+ * so strip the overlaid native-bar clearances (.NB-river/.NB-non-river and Band sticky offset). */
+body.NB-duo-paged .NB-story-title {
+    padding-top: 0 !important;
+    margin-top: 0 !important;
+}
+
+body.NB-duo-paged:is(.NB-sd-header-band, .NB-sd-header-standard.NB-sd-variant-band) .NB-header-inner,
+body.NB-duo-paged:is(.NB-sd-header-band, .NB-sd-header-standard.NB-sd-variant-band) .NB-feed-story-header-feed + .NB-header-inner {
+    --sd-sticky-offset: 0px;
+    --sd-pad-top: 0px;
+}
+
+body.NB-duo-paged:is(.NB-sd-header-band, .NB-sd-header-standard.NB-sd-variant-band):is(.NB-sd-tint-light, .NB-sd-tint-dark) .NB-header-inner,
+body.NB-duo-paged:is(.NB-sd-header-band, .NB-sd-header-standard.NB-sd-variant-band):is(.NB-sd-tint-light, .NB-sd-tint-dark) .NB-feed-story-header-feed + .NB-header-inner {
+    --sd-pad-top: 10px;
+}
+
+body.NB-duo-paged .NB-header .NB-header-inner {
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+/* storyDetailView.css: boxed, tinted, and photo-backdrop headers keep compact 14px breathing room
+ * inside rounded corners while their outer box edges stay flush with story content at 0px. */
+body.NB-duo-paged.NB-sd-header-cover,
+body.NB-duo-paged.NB-sd-header-night,
+body.NB-duo-paged.NB-sd-tint-light,
+body.NB-duo-paged.NB-sd-tint-dark,
+body.NB-duo-paged.NB-sd-header-terminal.NB-sd-variant-boxed {
+    --sd-pad-x: 14px;
+}
+
+body.NB-duo-paged.NB-sd-header-cover .NB-header-inner,
+body.NB-duo-paged.NB-sd-header-night .NB-header-inner,
+body.NB-duo-paged.NB-sd-tint-light:not(.NB-sd-header-card):not(.NB-sd-header-overlap) .NB-header-inner,
+body.NB-duo-paged.NB-sd-tint-dark:not(.NB-sd-header-card):not(.NB-sd-header-overlap) .NB-header-inner,
+body.NB-duo-paged.NB-sd-header-terminal.NB-sd-variant-boxed .NB-header-inner {
+    border-radius: 8px;
+}
+
+/* storyDetailView.css: keep Spine default text clear of its 6px start accent border when untinted
+ * and preserve 14px symmetric padding when tinted; inset variant already offsets from var(--sd-pad-x). */
+body.NB-duo-paged.NB-sd-header-spine:not(.NB-sd-variant-inset) .NB-header-inner {
+    padding-inline-start: max(12px, var(--sd-pad-x));
+}
+
+/* storyDetailView.css: trim Card's hardcoded 22px horizontal padding in Duo 2-up columns while
+ * preserving trailing clearance for both square and wide-thumb lead thumbnails. */
+body.NB-duo-paged.NB-sd-header-card .NB-header .NB-header-inner {
+    padding-inline: 16px;
+}
+
+body.NB-duo-paged.NB-sd-header-card .NB-header.NB-has-lead .NB-header-inner {
+    padding-inline-end: calc(var(--sd-card-lead-now) + 28px);
+}
+
+body.NB-duo-paged.NB-sd-header-card.NB-sd-variant-wide-thumb .NB-header.NB-has-lead .NB-header-inner {
+    padding-inline-end: calc(var(--sd-card-lead-now) * 1.45 + 28px);
+}
+
+body.NB-duo-paged.NB-sd-header-card .NB-header.NB-has-lead .NB-feed-story-lead-inside {
+    inset-inline-end: 16px;
+}
+
+body.NB-duo-paged .NB-has-lead .NB-feed-story-lead-below,
+body.NB-duo-paged.NB-sd-header-front .NB-has-lead .NB-feed-story-lead-below,
+body.NB-duo-paged.NB-sd-header-overlap .NB-has-lead .NB-feed-story-lead-below,
+body.NB-duo-paged.NB-sd-header-longform .NB-has-lead .NB-feed-story-lead-below {
+    max-height: calc(var(--nb-page-height, 640px) * 0.36) !important;
+    min-height: 0 !important;
+}
+
+/* Cover uses flex-end + overflow:hidden; never cap max-height below its own title or the top gets clipped. */
+body.NB-duo-paged.NB-sd-header-cover .NB-has-lead .NB-header-inner {
+    max-height: none !important;
+    min-height: min(190px, calc(var(--nb-page-height, 640px) * 0.34)) !important;
+    --sd-cover-top: 38px;
+    --sd-pad-top: 38px;
+}
+
+/* Split Hero triggers @media (min-width: 680px) because WKWebView spans both columns; keep it stacked inside one column. */
+body.NB-duo-paged.NB-sd-header-splithero .NB-has-lead {
+    display: block !important;
+}
+body.NB-duo-paged.NB-sd-header-splithero .NB-has-lead .NB-header-inner {
+    display: block !important;
+    --sd-pad-top: 18px;
+    --sd-pad-bottom: 16px;
+    padding-inline: var(--sd-pad-x) !important;
+}
+body.NB-duo-paged.NB-sd-header-splithero .NB-has-lead .NB-feed-story-lead-below {
+    height: min(190px, calc(var(--nb-page-height, 640px) * 0.30)) !important;
+    min-height: 0 !important;
+    max-height: calc(var(--nb-page-height, 640px) * 0.34) !important;
+}
+
+/* storyDetailView.css: Overlap pulls its card up by -36px and its kicker by -12px; keep both safely inside column bounds so the top never clips, and trim horizontal padding to 16px. */
+body.NB-duo-paged.NB-sd-header-overlap .NB-has-lead .NB-header-inner {
+    margin-top: -18px !important;
+    --sd-sticky-offset: 6px;
+    --sd-pad-top: 12px;
+    padding-inline: 16px;
+}
+body.NB-duo-paged.NB-sd-header-overlap .NB-header:not(.NB-has-lead) .NB-header-inner {
+    margin-top: 0 !important;
+    padding-inline: 16px;
+}
+body.NB-duo-paged.NB-sd-header-overlap .NB-has-lead .NB-feed-story-kicker {
+    top: -10px;
+    inset-inline-start: 16px;
+}
+
+body.NB-duo-paged .NB-story {
+    padding: 4px 0 0 0 !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    overflow-wrap: break-word;
+    word-wrap: break-word;
+}
+
+body.NB-duo-paged .NB-story > :first-child {
+    margin-top: 0;
+}
+
+body.NB-duo-paged .NB-story > :last-child {
+    margin-bottom: 0 !important;
+}
+
+body.NB-duo-paged .NB-story h1,
+body.NB-duo-paged .NB-story h2,
+body.NB-duo-paged .NB-story h3,
+body.NB-duo-paged .NB-story h4,
+body.NB-duo-paged .NB-story h5,
+body.NB-duo-paged .NB-story h6 {
+    break-after: avoid;
+    -webkit-column-break-after: avoid;
+    break-inside: avoid;
+    -webkit-column-break-inside: avoid;
+}
+
+body.NB-duo-paged .NB-story p,
+body.NB-duo-paged .NB-story li,
+body.NB-duo-paged .NB-story blockquote {
+    orphans: 2;
+    widows: 2;
+}
+
+body.NB-duo-paged .NB-story img:not(.NB-score-icon),
+body.NB-duo-paged .NB-story picture,
+body.NB-duo-paged .NB-story figure,
+body.NB-duo-paged .NB-story video,
+body.NB-duo-paged .NB-story iframe,
+body.NB-duo-paged .NB-story svg,
+body.NB-duo-paged .NB-media-card {
+    max-width: 100% !important;
+    max-height: calc(var(--nb-page-height, 640px) - 48px) !important;
+    break-inside: avoid;
+    -webkit-column-break-inside: avoid;
+    box-sizing: border-box !important;
+}
+
+body.NB-duo-paged .NB-story img:not(.NB-score-icon),
+body.NB-duo-paged .NB-story video {
+    width: auto !important;
+    height: auto !important;
+    object-fit: contain;
+}
+
+/* storyDetailView.css: keep inline classifier score icons at 10x10px in Duo 2-up mode so Duo image sizing rules never expand the 150x150 SVG data URI. */
+html.NB-duo-paged-root body.NB-duo-paged#story_pane .NB-story img.NB-score-icon,
+html.NB-duo-paged-root body.NB-duo-paged#story_pane .NB-story .NB-score-icon-double img.NB-score-icon,
+body.NB-duo-paged .NB-story img.NB-score-icon,
+body.NB-duo-paged .NB-story .NB-score-icon-double img.NB-score-icon {
+    display: inline-block !important;
+    width: 10px !important;
+    height: 10px !important;
+    max-width: 10px !important;
+    max-height: 10px !important;
+    margin: 0 0 0 4px !important;
+    vertical-align: middle;
+}
+
+html.NB-duo-paged-root body.NB-duo-paged#story_pane .NB-story .NB-score-icon-double img.NB-score-icon,
+body.NB-duo-paged .NB-story .NB-score-icon-double img.NB-score-icon {
+    margin-left: 0 !important;
+}
+
+/* storyDetailView.css: beat device-width negative-margin image rules (.NB-ipad-wide .NB-story .NB-large-image
+ * and RTL :dir(rtl) overrides) so large and medium images stay strictly inside each Duo 2-up column. */
+html.NB-duo-paged-root body.NB-duo-paged#story_pane .NB-story .NB-large-image,
+html.NB-duo-paged-root body.NB-duo-paged#story_pane .NB-story .NB-medium-image,
+html[dir="rtl"].NB-duo-paged-root body.NB-duo-paged#story_pane .NB-story .NB-large-image:dir(rtl),
+html[dir="rtl"].NB-duo-paged-root body.NB-duo-paged#story_pane .NB-story .NB-medium-image:dir(rtl),
+html.NB-duo-paged-root body.NB-duo-paged#story_pane .NB-story .NB-large-image:dir(rtl),
+html.NB-duo-paged-root body.NB-duo-paged#story_pane .NB-story .NB-medium-image:dir(rtl) {
+    margin: 8px auto !important;
+    max-width: 100% !important;
+    width: auto !important;
+    height: auto !important;
+    max-height: calc(var(--nb-page-height, 640px) - 32px) !important;
+}
+
+html.NB-duo-paged-root body.NB-duo-paged#story_pane .NB-story > :last-child,
+html[dir="rtl"].NB-duo-paged-root body.NB-duo-paged#story_pane .NB-story > .NB-large-image:last-child:dir(rtl),
+html[dir="rtl"].NB-duo-paged-root body.NB-duo-paged#story_pane .NB-story > .NB-medium-image:last-child:dir(rtl),
+html.NB-duo-paged-root body.NB-duo-paged#story_pane .NB-story > .NB-large-image:last-child:dir(rtl),
+html.NB-duo-paged-root body.NB-duo-paged#story_pane .NB-story > .NB-medium-image:last-child:dir(rtl) {
+    margin-bottom: 0 !important;
+}
+
+body.NB-duo-paged .NB-story pre,
+body.NB-duo-paged .NB-story code {
+    white-space: pre-wrap !important;
+    word-break: break-word !important;
+    overflow-wrap: anywhere !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+}
+
+body.NB-duo-paged .NB-story table {
+    max-width: 100% !important;
+    table-layout: fixed;
+    word-break: break-word;
+    box-sizing: border-box !important;
+}
+
+body.NB-duo-paged .NB-story * {
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+body.NB-duo-paged .NB-share-inner-wrapper {
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+body.NB-duo-paged .NB-share-wrapper {
+    margin-bottom: 16px !important;
+    break-inside: avoid;
+    -webkit-column-break-inside: avoid;
+}
+
+body.NB-duo-paged #NB-sideoptions-container,
+body.NB-duo-paged #NB-cluster-stories-container {
+    margin: 0 !important;
+    padding: 0 !important;
+    break-inside: avoid;
+    -webkit-column-break-inside: avoid;
+}
+
+body.NB-duo-paged#story_pane .NB-story-comments-public-teaser,
+body.NB-duo-paged#story_pane .NB-story-comments-public-header,
+body.NB-duo-paged#story_pane .NB-story-comments-friends-header,
+body.NB-duo-paged#story_pane .NB-story-comments-shares-teaser {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+    break-after: avoid;
+    -webkit-column-break-after: avoid;
+}
+
+body.NB-duo-paged#story_pane .NB-story-comment {
+    padding: 0 0 8px 64px !important;
+    break-inside: avoid;
+    -webkit-column-break-inside: avoid;
+}
+
+body.NB-duo-paged#story_pane .NB-story-comment .NB-user-avatar,
+body.NB-duo-paged#story_pane .NB-story-comment .NB-user-avatar.NB-story-comment-reshare {
+    left: 0 !important;
+}
+
+body.NB-duo-paged#story_pane .NB-story-comment .NB-story-comment-reshares .NB-user-avatar {
+    left: 20px !important;
+}
+
+#NB-duo-paged-end-sentinel {
+    display: inline-block;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    vertical-align: baseline;
+    pointer-events: none;
+}
+
+body.NB-duo-paged #NB-comments-wrapper {
+    margin-bottom: 0 !important;
+}
+
+/* storyDetailView.css: hide empty trailing wrappers, the end sentinel, and compacted whitespace
+ * spacers in Duo 2-up mode so invisible padding or wrappers never create a blank trailing page. */
+body.NB-duo-paged .NB-share-wrapper:empty,
+body.NB-duo-paged #NB-sideoptions-container:empty,
+body.NB-duo-paged #NB-cluster-stories-container:empty,
+body.NB-duo-paged #NB-comments-wrapper:empty,
+body.NB-duo-paged #NB-duo-paged-end-sentinel {
+    display: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+.NB-duo-collapsed-br,
+.NB-duo-collapsed-spacer {
+    display: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
 }
