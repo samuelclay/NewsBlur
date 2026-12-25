@@ -212,8 +212,25 @@ tap_y = screenshot_y / 3.073
 - Settings cog at screenshot position (1100, 2420) → tap coordinates (361, 788)
 - List item 8 rows down at screenshot position (400, 1190) → tap coordinates (131, 387)
 
-### Manual Simulator Commands (reference only — prefer run_ios.py)
+## Manual Simulator Commands (reference only — prefer run_ios.py)
 
 - **Boot a simulator**: `xcrun simctl boot <UDID>`
 - **Stream logs**: `xcrun simctl spawn booted log stream --predicate 'process == "NewsBlur"'`
 - **Build for simulator**: `xcodebuild -project NewsBlur.xcodeproj -scheme "NewsBlur" -destination 'id=<UDID>' -configuration Debug build`
+
+## Physical Device Install (Direct Wi-Fi/USB First, Tailscale OTA Fallback)
+
+1. **Always check CoreDevice first (`xcrun devicectl list devices`)**: whenever the target physical iPhone (such as `ClayPhone Duo`) is `available (paired)` over Wi-Fi or USB, install and launch directly (`xcrun devicectl device install app --device <UDID> <App.app>` and `xcrun devicectl device process launch --device <UDID> --terminate-existing <bundleID>`) instead of serving an OTA `.ipa` download link.
+2. **Fall back to Over-the-Air (OTA) `.ipa` install via Tailscale Serve** only when the physical device is unreachable via USB/CoreDevice (or OTA is explicitly requested):
+
+1. **Find this Mac's Tailscale HTTPS hostname** without overwriting existing mounts:
+   - Use `/Applications/Tailscale.app/Contents/MacOS/Tailscale serve status` (or `status --json` → `Self.DNSName` without trailing `.`) to get `https://<host>.<tailnet>.ts.net`.
+   - Always mount on an app-specific subpath (e.g. `/nb-alpha`) with `--set-path` so existing proxies stay intact.
+2. **Archive & export a standalone `.ipa` + `manifest.plist`** into the gitignored `clients/ios/build/ota/` directory:
+   - Archive with `-destination 'generic/platform=iOS' -allowProvisioningUpdates`. For `NewsBlur Alpha` (`Debug` config), pass `-configuration Debug ENABLE_DEBUG_DYLIB=NO` so Xcode emits a standalone binary without `.debug.dylib` / `__preview.dylib` shims.
+   - Verify `embedded.mobileprovision` inside both the `.app` and embedded `PlugIns/*.appex` includes the target device UDID (`security cms -D -i .../embedded.mobileprovision`).
+   - Export with `xcodebuild -exportArchive -exportOptionsPlist ExportOptions.plist -allowProvisioningUpdates` using `method = development`, `signingStyle = automatic`, team ID `HR7P97SD72`, and a `manifest` dict (`appURL`, 57×57 `displayImageURL`, 512×512 `fullSizeImageURL`) pointing to `https://<host>.<tailnet>.ts.net/nb-alpha/...`.
+3. **Serve over local threaded HTTP + `tailscale serve`**:
+   - The macOS App Store Tailscale sandbox does not support serving local paths directly, so run a threaded Python HTTP server on an unused localhost port (`127.0.0.1:8788`) with explicit MIME types (`.plist` → `application/xml`, `.ipa` → `application/octet-stream`, `.png` → `image/png`, `.html` → `text/html; charset=utf-8`) and `Cache-Control: no-store`.
+   - Serve an `index.html` with absolute `/nb-alpha/...` asset paths and a button linking to `itms-services://?action=download-manifest&url=https://<host>.<tailnet>.ts.net/nb-alpha/manifest.plist`.
+   - Expose with `/Applications/Tailscale.app/Contents/MacOS/Tailscale serve --bg --set-path /nb-alpha http://127.0.0.1:8788`, verify `HTTP/2 200` + `Content-Type` via `curl -sSI`, and open `https://<host>.<tailnet>.ts.net/nb-alpha/` in **Safari** on the iPhone to install.
