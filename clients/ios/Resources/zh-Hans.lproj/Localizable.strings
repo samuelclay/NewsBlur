@@ -120,6 +120,9 @@
 "%@w ago" = "%@ 周前";
 "%@¢ a credit past your plan's." = "超出套餐额度后，每个额度收费 %@¢。";
 "%@×" = "%@×";
+"%ld min left" = "剩余 %ld 分钟";
+"%ld of %ld" = "%ld／%ld";
+"%ld unread" = "%ld 篇未读";
 "%ldd ago" = "%ld 天前";
 "%ldh ago" = "%ld 小时前";
 "%ldm ago" = "%ld 分钟前";
@@ -150,6 +153,7 @@
 "50 / 50 zigzag" = "50 / 50 锯齿";
 "500 stories" = "500 篇文章";
 "60 / 40 feature" = "60 / 40 功能";
+"< 1 min left" = "剩余不到 1 分钟";
 "< 15/month" = "每月少于 15 篇";
 "< 30/month" = "每月少于 30 篇";
 "< 5/month" = "每月少于 5 篇";
@@ -267,6 +271,7 @@
 "An image classifier on this site uses less than one credit a month." = "此网站上的图像分类器每月使用不到 1 个额度。";
 "Analyze" = "分析";
 "Analyzing images..." = "正在分析图片…";
+"Animation" = "动画";
 "Another folder there already has this name." = "那里已有另一个同名文件夹。";
 "Anything the AI should know" = "有什么需要让 AI 知道的";
 "App Badge" = "应用角标";
@@ -328,12 +333,14 @@
 "Bold" = "粗体";
 "Bold tiles" = "粗体磁贴";
 "Bold top bar" = "加粗的顶部栏";
+"Book flip" = "翻页";
 "Book reviews of new science fiction and fantasy" = "新科幻与奇幻作品书评";
 "Bordered" = "带边框";
 "Borderless" = "无边框";
 "Both" = "两者";
 "Bottom" = "底部";
 "Bottom meter" = "底部刻度条";
+"Bottom of story" = "文章底部";
 "Bracket counts" = "方括号计数";
 "Briefing" = "简报";
 "Brightness Override" = "按亮度切换主题";
@@ -351,6 +358,7 @@
 "Caps" = "大写字母";
 "Card" = "卡片";
 "Cards" = "卡片";
+"Center gap" = "中间间距";
 "Centered serif" = "居中衬线体";
 "Change Story List" = "更改文章列表";
 "Change limit" = "更改限额";
@@ -398,6 +406,7 @@
 "Clear filters" = "清除筛选条件";
 "Clear search" = "清除搜索";
 "Cleared all stories and images!" = "已清除所有文章和图片！";
+"Clock" = "时钟";
 "Close" = "关闭";
 "Close Original View" = "关闭原始视图";
 "Close image" = "关闭图片";
@@ -441,6 +450,7 @@
 "Copyright" = "版权";
 "Coral Rose" = "珊瑚玫瑰";
 "Corner thumb" = "角落缩略图";
+"Cotton" = "棉布";
 "Could not completely clear the cache. Please try again." = "无法完全清除缓存。请重试。";
 "Could not save your language. Please try again." = "无法保存你的语言设置，请重试。";
 "Couldn't check story" = "无法检查文章";
@@ -462,6 +472,7 @@
 "Create account" = "创建账户";
 "Create an account" = "创建账户";
 "Crisp edge" = "清晰边缘";
+"Curl" = "卷曲";
 "Current plan" = "当前套餐";
 "Custom" = "自定义";
 "Custom Domain" = "自定义域名";
@@ -471,6 +482,7 @@
 "Custom feed title" = "自定义订阅源标题";
 "Custom server" = "自定义服务器";
 "Customize" = "自定义";
+"Customize actions…" = "自定义操作…";
 "Customize auto-read by site or folder" = "按网站或文件夹自定义自动标记为已读";
 "Cycling" = "骑行";
 "Daily" = "每日";
@@ -555,10 +567,11 @@
 "Download stories" = "下载文章";
 "Download text" = "下载文本";
 "Download using" = "使用以下方式下载";
-"Drag to change the feed and story list width." = "拖动以调整订阅源列表和文章列表的宽度。";
+"Drag to change the feed and story list width. Double-tap to reset." = "拖动以调整订阅源和文章列表的宽度。轻点两次可重置。";
 "Duplex" = "双面";
 "Each site starts with a suggested choice." = "每个网站都会预先选好一个建议选项。";
 "Edge emblem" = "Edge 标志";
+"Edge tap" = "边缘轻点";
 "Edit" = "编辑";
 "Edit NewsBlur share…" = "编辑 NewsBlur 分享…";
 "Edit reply" = "编辑回复";
@@ -574,6 +587,7 @@
 "Email" = "电子邮件";
 "Ember Orange" = "余烬橙";
 "Enabled" = "已启用";
+"End of feed" = "订阅源末尾";
 "Engineers writing about how large systems fail" = "工程师撰写大型系统故障分析";
 "Enter URL phrase..." = "输入网址短语…";
 "Enter a custom search query..." = "输入自定义搜索查询…";
@@ -620,6 +634,7 @@
 "Feed and story list" = "订阅源和文章列表";
 "Feed list" = "订阅源列表";
 "Feed list order" = "订阅源列表顺序";
+"Feed name" = "订阅源名称";
 "Feed source" = "订阅源";
 "Feeds" = "订阅源";
 "Feeds Style" = "订阅源样式";
@@ -653,6 +668,7 @@
 "Fine-tune voice" = "微调语音";
 "Finish disconnecting Apple" = "还需断开与 Apple 的连接";
 "Finished" = "已完成";
+"First story" = "第一篇文章";
 "Flat" = "平铺";
 "Flat Band + date" = "扁平色带 + 日期";
 "Flat outlined" = "扁平描边";
@@ -686,6 +702,7 @@
 "Font" = "字体";
 "Font..." = "字体…";
 "Font…" = "字体…";
+"Footer" = "页脚";
 "Forgot Password?" = "忘记密码？";
 "Forgot your password?" = "忘记密码？";
 "Forward %@ seconds" = "前进 %@ 秒";
@@ -743,6 +760,7 @@
 "Hidden" = "隐藏";
 "Hide" = "隐藏";
 "Hide Changes" = "隐藏更改";
+"Hide Reading Footer" = "隐藏阅读页脚";
 "Hide Sidebar" = "隐藏侧边栏";
 "Hide Story Titles" = "隐藏文章标题";
 "Hide Text" = "隐藏文本";
@@ -760,6 +778,7 @@
 "Highlight" = "高亮";
 "Highlight the paragraph being read" = "高亮显示正在朗读的段落";
 "Highlights" = "重点内容";
+"Horizontal" = "横向";
 "How much emotion" = "情感表达程度";
 "How much to change" = "更改幅度";
 "Icon skipped" = "已跳过图标";
@@ -839,6 +858,7 @@
 "Keyword Sections" = "关键词分区";
 "Keyword section %@" = "关键词分区 %@";
 "Keywords" = "关键词";
+"L" = "L";
 "Language" = "语言";
 "Large" = "大";
 "Large Left" = "左侧大图";
@@ -856,7 +876,9 @@
 "Ledger" = "账簿";
 "Ledger line" = "账本线条";
 "Left" = "左侧";
+"Left Footer" = "左侧页脚";
 "Left aligned" = "左对齐";
+"Left footer hidden. Tap to show reading progress." = "左侧页脚已隐藏。轻点以显示阅读进度。";
 "Left out. Nothing in this folder changes." = "已排除。此文件夹中的内容不会更改。";
 "Left thumb" = "左侧拇指";
 "Length" = "长度";
@@ -869,6 +891,7 @@
 "Light tint" = "浅色调";
 "Like" = "喜欢";
 "Like beats any number of dislikes:" = "一次“喜欢”胜过任意数量的“不喜欢”：";
+"Linen" = "亚麻布";
 "List" = "列表";
 "List style" = "列表样式";
 "List styles" = "列表样式";
@@ -878,6 +901,7 @@
 "Listen to 10 hours of stories read aloud a month" = "每月聆听 10 小时的文章朗读";
 "Listen to 10 hours of stories read aloud a week" = "每周可收听 10 小时文章朗读";
 "Listen to story" = "收听文章";
+"Listening" = "正在聆听";
 "Listening isn't available right now." = "目前无法收听。";
 "Listening limit reached" = "已达到收听时长上限";
 "Literary Review" = "文学评论";
@@ -987,6 +1011,7 @@
 "Merge" = "合并";
 "Merge %1$@ into %2$@" = "将 %1$@ 合并到 %2$@";
 "Meter" = "仪表";
+"Mode" = "模式";
 "Model" = "模型";
 "Modified" = "已修改";
 "Monday" = "星期一";
@@ -1188,17 +1213,27 @@
 "Overlapping Card" = "重叠卡片";
 "Override system with brightness" = "用屏幕亮度覆盖系统主题";
 "Overview" = "概览";
+"Page" = "页面";
+"Page %ld" = "第 %ld 页";
+"Page %ld of %ld" = "第 %ld 页，共 %ld 页";
 "Page Down" = "向下翻页";
 "Page Up" = "向上翻页";
 "Page down; next unread story at the bottom" = "向下翻页；到底部时打开下一篇未读文章";
+"Page in story" = "文章中的页面";
 "Page up; previous story at the top" = "向上翻页；到顶部时打开上一篇文章";
+"Page width" = "页面宽度";
+"Paged" = "分页";
+"Paged Reading" = "分页阅读";
+"Paper" = "纸张";
 "Paper band" = "纸带";
+"Paper texture" = "纸张纹理";
 "Password" = "密码";
 "Past your plan's credits, classifiers keep running at %@¢ a credit." = "超出套餐额度后，分类器仍会继续运行，每个额度按 %@¢ 计费。";
 "Paste a story title from the page" = "粘贴页面上的文章标题";
 "Paste any URL and NewsBlur creates a feed from the page, even without RSS." = "粘贴任意 URL，NewsBlur 就会从该页面创建订阅源，即使没有 RSS 也可以。";
 "Pause" = "暂停";
 "Pause Listening" = "暂停收听";
+"Paused" = "已暂停";
 "Percentage of the visible story scrolled by Space or Shift-Space" = "按空格键或 Shift-Space 滚动可见文章的百分比";
 "Permanently delete account" = "永久删除账户";
 "Personal blogs about restoring old houses" = "记录老房子修复过程的个人博客";
@@ -1228,6 +1263,7 @@
 "Play videos" = "播放视频";
 "Playback position" = "播放位置";
 "Playback speed" = "播放速度";
+"Playing" = "正在播放";
 "Plays this story now" = "立即播放这篇文章";
 "Please log in to NewsBlur" = "请登录 NewsBlur";
 "Plum Berry" = "李子莓果";
@@ -1267,6 +1303,7 @@
 "Privacy Policy" = "隐私政策";
 "Privacy options for your blurblog" = "你的 Blurblog 隐私选项";
 "Profiling..." = "正在分析…";
+"Progress" = "进度";
 "Propose a new set of folders. Locked folders still stay." = "提议一组新的文件夹。已锁定的文件夹会保持不变。";
 "Propose changes" = "提出更改建议";
 "Proposed [a mark in the list of folders a site can be sent to: the folder the AI proposed for it]" = "已提议";
@@ -1282,6 +1319,7 @@
 "Quote a highlight" = "引用高亮内容";
 "Quote in Share" = "分享时引用";
 "Quoted post" = "引用的帖子";
+"R" = "R";
 "RECOMMENDED PEOPLE TO FOLLOW" = "推荐关注的人";
 "RELATED SITES" = "相关网站";
 "Re-ask" = "重新提问";
@@ -1304,6 +1342,7 @@
 "Reader" = "阅读器";
 "Reading" = "正在阅读";
 "Reading %@ sites" = "正在读取 %@ 个网站";
+"Reading Footer" = "阅读页脚";
 "Reading Stories" = "阅读文章";
 "Reading a story" = "阅读文章";
 "Reading by folder is only available to" = "按文件夹阅读仅适用于";
@@ -1330,6 +1369,9 @@
 "Related" = "相关内容";
 "Related Sites" = "相关网站";
 "Related sites" = "相关网站";
+"Release for next story" = "松开以查看下一篇文章";
+"Release for previous story" = "松开以查看上一篇文章";
+"Release to cancel" = "松开以取消";
 "Reload Sites" = "重新加载网站";
 "Reloading..." = "正在重新加载…";
 "Remove" = "移除";
@@ -1379,6 +1421,8 @@
 "Revise proposal" = "修改方案";
 "Revised as you asked: “%@”" = "已按你的要求修改：“%@”";
 "Revising..." = "正在修改…";
+"Right Footer" = "右侧页脚";
+"Right footer hidden. Tap to show reading progress." = "右侧页脚已隐藏。轻点以显示阅读进度。";
 "River of News (reading by folder)" = "新闻流（按文件夹阅读）";
 "Roomy" = "宽松";
 "Round" = "圆形";
@@ -1422,6 +1466,7 @@
 "Sci-Fi & Books" = "科幻与书籍";
 "Science" = "科学";
 "Scientists explaining new research in plain language" = "科学家用通俗易懂的语言解读最新研究";
+"Scroll" = "滚动";
 "Scroll horizontally" = "横向滚动";
 "Scroll to Comments" = "滚动到评论";
 "Scroll to comments" = "滚动到评论";
@@ -1473,6 +1518,7 @@
 "Settings" = "设置";
 "Shape" = "形状";
 "Share" = "分享";
+"Share & Send" = "分享与发送";
 "Share This Story" = "分享此文章";
 "Share This Story…" = "分享此文章…";
 "Share link…" = "分享链接…";
@@ -1498,6 +1544,7 @@
 "Show Listen" = "显示收听";
 "Show Long Reads" = "显示长篇阅读";
 "Show Original Story" = "显示原始文章";
+"Show Reading Footer" = "显示阅读页脚";
 "Show Save" = "显示保存按钮";
 "Show Share" = "显示分享";
 "Show Sidebar" = "显示侧边栏";
@@ -1537,6 +1584,7 @@
 "Single" = "单栏";
 "Single Column" = "单列";
 "Single column" = "单列";
+"Single page" = "单页";
 "Site" = "网站";
 "Site Notifications" = "网站通知";
 "Site Settings" = "网站设置";
@@ -1644,6 +1692,9 @@
 "Storing past hour" = "存储过去 1 小时的内容";
 "Storing yesterday" = "存储昨天的内容";
 "Story" = "文章";
+"Story #" = "文章编号";
+"Story %ld" = "第 %ld 篇文章";
+"Story %ld of %ld" = "第 %ld 篇文章，共 %ld 篇";
 "Story Buttons" = "文章按钮";
 "Story Layout" = "文章布局";
 "Story List" = "文章列表";
@@ -1651,6 +1702,7 @@
 "Story Settings" = "文章设置";
 "Story Style" = "文章样式";
 "Story Titles Style" = "文章标题样式";
+"Story actions" = "文章操作";
 "Story count" = "文章数量";
 "Story detail" = "文章详情";
 "Story image" = "文章图片";
@@ -1658,10 +1710,13 @@
 "Story is shown (like wins)" = "文章会显示（喜欢优先）";
 "Story language" = "文章语言";
 "Story list toolbar position" = "文章列表工具栏位置";
+"Story number" = "文章编号";
 "Story options" = "文章选项";
 "Story order" = "文章排序";
+"Story progress %" = "文章进度 %";
 "Story settings" = "文章设置";
 "Story styles" = "文章样式";
+"Story title" = "文章标题";
 "Story title preview" = "文章标题预览";
 "Story titles" = "文章标题";
 "Story titles layout" = "文章标题布局";
@@ -1691,6 +1746,7 @@
 "Sunday cadence" = "每周日更新";
 "Sunrise Gold" = "旭日金";
 "Support Forum" = "支持论坛";
+"Swipe" = "滑动";
 "Swipe from left edge" = "从左侧边缘滑动";
 "Swipe from the left edge while reading" = "阅读时从屏幕左侧边缘滑动";
 "Swipe left" = "向左滑动";
@@ -1715,6 +1771,7 @@
 "Tags" = "标签";
 "Tall [grid height]" = "高";
 "Tall showcase" = "高挑展示";
+"Tap either bottom footer while reading to cycle through options." = "阅读时，轻点任一底部页脚即可循环切换选项。";
 "Teal Mint" = "青绿色薄荷";
 "Tell NewsBlur what you like to read and we’ll scout both our feed index and the open web." = "告诉 NewsBlur 你喜欢阅读什么，我们会在订阅源索引和开放网络中为你搜寻。";
 "Terminal" = "终端";
@@ -1735,6 +1792,7 @@
 "Text only" = "纯文本";
 "Text view" = "文本视图";
 "Text view conveniently extracts the story" = "文本视图可便捷地提取文章内容";
+"Texture" = "纹理";
 "That didn't change the proposal. Try saying it another way." = "这没有改变方案。试着换种说法。";
 "That search could not be loaded." = "无法加载该搜索。";
 "That was a %@ second preview. Premium Archive unlocks full stories." = "这是 %@ 秒的预览。高级归档版可解锁全文。";
@@ -1794,6 +1852,8 @@
 "Tidy" = "整理";
 "Tight" = "紧凑";
 "Tile cards" = "瓷砖卡片";
+"Time left" = "剩余时间";
+"Time left in story" = "文章剩余阅读时间";
 "Timeline" = "时间线";
 "Tint" = "色调";
 "Tinted" = "染色";
@@ -1861,6 +1921,7 @@
 "Two Rows" = "两行";
 "Two columns" = "两列";
 "Two finger double tap" = "双指双击";
+"Two page" = "双页";
 "Two rows" = "两行";
 "Two-finger swipe to switch" = "双指滑动切换";
 "Two-line names" = "双行名称";
@@ -1894,6 +1955,7 @@
 "Unread" = "未读";
 "Unread + Focus" = "未读 + 聚焦";
 "Unread Stories" = "未读文章";
+"Unread count" = "未读数量";
 "Unread dot" = "未读圆点";
 "Unread only" = "仅未读";
 "Unsave" = "取消保存";
@@ -1955,6 +2017,7 @@
 "Verify with Google" = "通过 Google 验证";
 "Verify your identity first" = "请先验证你的身份";
 "Version" = "版本";
+"Vertical" = "垂直";
 "View" = "视图";
 "View instructions" = "查看说明";
 "View mode" = "视图模式";
@@ -1965,6 +2028,7 @@
 "Volume bar" = "音量条";
 "Waiting for a verdict…" = "正在等待评估结果…";
 "Warm" = "暖色";
+"Watercolor" = "水彩";
 "Web" = "网页";
 "Web Feeds from any website, even without RSS" = "来自任何网站的网页订阅源，即使没有 RSS";
 "Wednesday" = "星期三";
@@ -1985,6 +2049,7 @@
 "Wide thumb" = "宽缩略图";
 "Widely Read Stories" = "广受阅读的文章";
 "Widely covered" = "广泛报道";
+"Widest" = "最宽";
 "Widget Site Stories" = "小组件网站文章";
 "Widget Stories" = "小组件文章";
 "Widgets" = "小组件";

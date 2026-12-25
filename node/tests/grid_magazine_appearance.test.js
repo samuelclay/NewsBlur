@@ -890,48 +890,161 @@ test('magazine Column setting offers left, center, right, wide and survives pres
     assert.equal(env.preferences.sm_width, 'narrow', 'style switch must not overwrite legacy/native sm_width');
 });
 
-test('story sd_sticky defaults on, survives Story styles, applies body class, and shows only for Standard (and Band variant)', () => {
-    const env = load_appearance_env({ preferences: { sd_header: 'band', sd_tsize: 'l', sd_tags: 'pill' } });
-    const sticky_setting = env.Appearance.settings('detail').find((s) => s.pref === 'sd_sticky');
-    assert.ok(sticky_setting, 'detail sd_sticky setting must exist');
-    assert.equal(sticky_setting.def, 'on');
-    assert.equal(sticky_setting.keep_on_preset, true);
-    assert.equal(env.Appearance.value(sticky_setting), 'on');
+test('story Feed bar options are preset-owned across all 17 Story styles, honor legacy sd_sticky=off, and collapse sub-rows when Off', () => {
+    // Legacy user who had sd_sticky=off without sd_bar set must stay Off until switching styles.
+    const legacy_env = load_appearance_env({ preferences: { sd_header: 'standard', sd_sticky: 'off' } });
+    const legacy_bar = legacy_env.Appearance.settings('detail').find((s) => s.pref === 'sd_bar');
+    assert.ok(legacy_bar, 'detail sd_bar setting must exist');
+    assert.equal(legacy_env.Appearance.value(legacy_bar), 'off');
+    legacy_env.Appearance.apply();
+    assert.ok(legacy_env.body_classes.has('NB-sd-bar-off'));
+    assert.ok(legacy_env.body_classes.has('NB-sd-sticky-off'));
 
-    // Legacy 'band' normalizes to Standard + Band variant; toggling sd_sticky keeps it unmodified.
+    // Switching presets globally adopts each preset's curated Feed bar defaults and mirrors sd_sticky.
+    const env = load_appearance_env({
+        preferences: { sd_header: 'band', sd_tsize: 'l', sd_tags: 'pill' },
+        reader: { active_feed: null },
+    });
     env.Appearance.choose_preset('detail', 'band');
-    env.Appearance.change('detail', 'sd_sticky', 'off');
-    env.Appearance.apply();
-    assert.equal(env.preferences.sd_sticky, 'off');
     assert.equal(env.Appearance.current_style('detail')?.name, 'standard');
     assert.equal(env.Appearance.current_variant('detail')?.id, 'band');
-    assert.equal(env.Appearance.is_modified('detail'), false);
-    assert.ok(env.body_classes.has('NB-sd-sticky-off'));
-    assert.ok(!env.body_classes.has('NB-sd-sticky-on'));
+    assert.equal(env.preferences.sd_bar, 'top');
+    assert.equal(env.preferences.sd_bar_color, 'rich');
+    assert.equal(env.preferences.sd_bar_size, 'tall');
+    assert.equal(env.preferences.sd_bar_date, 'on');
+    assert.equal(env.preferences.sd_sticky, 'on');
 
+    env.Appearance.choose_variant('detail', 'default');
+    assert.equal(env.preferences.sd_bar_size, 'slim');
+    assert.equal(env.preferences.sd_bar_date, 'off');
+
+    // Every one of the 17 Story styles has valid curated Feed bar defaults and stays unmodified on select.
+    const expected_modes = {
+        standard: 'top',
+        reader: 'scroll',
+        byline: 'scroll',
+        quiet: 'scroll',
+        terminal: 'top',
+        gazette: 'scroll',
+        section: 'top',
+        margin: 'scroll',
+        dateline: 'top',
+        dossier: 'scroll',
+        tinted: 'top',
+        poster: 'scroll',
+        spine: 'top',
+        cover: 'scroll',
+        card: 'top',
+        splithero: 'scroll',
+        overlap: 'scroll',
+    };
     for (const style of env.Appearance.areas().detail.styles) {
         env.Appearance.choose_style('detail', style.name);
-        assert.equal(env.preferences.sd_sticky, 'off', `style ${style.name} must preserve sd_sticky`);
-        assert.equal(env.Appearance.current_style('detail')?.name, style.name);
+        assert.equal(env.preferences.sd_bar, expected_modes[style.name], `style ${style.name} default sd_bar`);
+        assert.equal(env.preferences.sd_bar_icon, 'on', `style ${style.name} default sd_bar_icon`);
+        assert.ok(['soft', 'medium', 'rich', 'dark'].includes(env.preferences.sd_bar_color), `style ${style.name} sd_bar_color`);
+        assert.ok(['slim', 'regular', 'tall'].includes(env.preferences.sd_bar_size), `style ${style.name} sd_bar_size`);
+        assert.equal(env.Appearance.is_modified('detail'), false, `selecting ${style.name} must not mark Modified`);
     }
 
-    // The Sticky bar toggle is visible only when sd_header is standard (including Band variant).
+    // Reader: Compact ledger switches from On scroll (Clean hairline) to Top + Slim + Date.
+    env.Appearance.choose_style('detail', 'reader');
+    assert.equal(env.preferences.sd_bar, 'scroll');
+    env.Appearance.choose_variant('detail', 'ledger');
+    assert.equal(env.preferences.sd_bar, 'top');
+    assert.equal(env.preferences.sd_bar_size, 'slim');
+    assert.equal(env.preferences.sd_bar_date, 'on');
+
+    // Turning Feed bar Off mirrors sd_sticky=off, marks preset Modified, and Reset restores preset baseline.
+    env.Appearance.choose_style('detail', 'gazette');
+    env.Appearance.change('detail', 'sd_bar', 'off');
+    env.Appearance.apply();
+    assert.equal(env.preferences.sd_bar, 'off');
+    assert.equal(env.preferences.sd_sticky, 'off');
+    assert.equal(env.Appearance.is_modified('detail'), true);
+    assert.ok(env.body_classes.has('NB-sd-bar-off'));
+    assert.ok(env.body_classes.has('NB-sd-sticky-off'));
+
+    // Contextual Feed bar row visibility: non-Standard styles collapse Color/Height/Show when Off; Standard keeps them.
     const host = { append() {}, children: [] };
-    env.Appearance.choose_style('detail', 'standard');
     const $root = env.Appearance.attach(host, 'detail');
-    const sticky_toggle = $root.find('.NB-appearance-toggle-sd_sticky').get(0);
-    assert.ok(sticky_toggle, 'NB-appearance-toggle-sd_sticky toggle must exist');
-    assert.equal(sticky_toggle.visible, true, 'sd_sticky toggle should be visible for Standard');
-
-    env.Appearance.choose_variant('detail', 'band');
     env.Appearance.mark($root, 'detail');
-    assert.equal(sticky_toggle.visible, true, 'sd_sticky toggle should be visible for Standard: Band');
+    assert.equal($root.find('.NB-appearance-control-sd_bar_color').get(0).visible, false);
+    assert.equal($root.find('.NB-appearance-control-sd_bar_size').get(0).visible, false);
+    assert.equal($root.find('.NB-appearance-control-sd_bar_show').get(0).visible, false);
 
-    for (const layout of ['cover', 'quiet', 'reader', 'dossier', 'splithero', 'overlap']) {
-        env.Appearance.choose_style('detail', layout);
-        env.Appearance.mark($root, 'detail');
-        assert.equal(sticky_toggle.visible, false, `sd_sticky toggle should be hidden for ${layout}`);
-    }
+    env.Appearance.reset_style('detail');
+    env.Appearance.mark($root, 'detail');
+    assert.equal(env.preferences.sd_bar, 'scroll');
+    assert.equal(env.preferences.sd_sticky, 'on');
+    assert.equal($root.find('.NB-appearance-control-sd_bar_color').get(0).visible, true);
+    assert.equal($root.find('.NB-appearance-control-sd_bar_size').get(0).visible, true);
+    assert.equal($root.find('.NB-appearance-control-sd_bar_show').get(0).visible, true);
+    assert.equal($root.find('.NB-appearance-toggle-sd_bar_title').get(0).visible, true);
+
+    env.Appearance.choose_style('detail', 'standard');
+    env.Appearance.change('detail', 'sd_bar', 'off');
+    env.Appearance.mark($root, 'detail');
+    assert.equal($root.find('.NB-appearance-control-sd_bar_color').get(0).visible, true, 'Standard keeps bar color when non-sticky');
+    assert.equal($root.find('.NB-appearance-control-sd_bar_size').get(0).visible, true, 'Standard keeps bar height when non-sticky');
+    assert.equal($root.find('.NB-appearance-control-sd_bar_show').get(0).visible, true, 'Standard keeps bar show chips when non-sticky');
+    assert.equal($root.find('.NB-appearance-toggle-sd_bar_title').get(0).visible, false, 'Story title on scroll hides when sticky is Off');
+
+    // Per-feed Story style override adopts that preset's Feed bar baseline even after tweaking a previous preset's Feed bar.
+    const scoped = load_appearance_env({
+        preferences: { sd_header: 'standard', sd_variant: 'default', sd_bar: 'top', sd_bar_color: 'rich', sd_bar_size: 'slim', sd_bar_date: 'off' },
+        reader: { active_feed: '42' },
+    });
+    scoped.Appearance.choose_style('detail', 'gazette');
+    assert.equal(scoped.Appearance.effective_pref('sd_bar', 'detail'), 'scroll');
+    assert.equal(scoped.Appearance.effective_pref('sd_bar_color', 'detail'), 'soft');
+    assert.equal(scoped.Appearance.effective_pref('sd_bar_date', 'detail'), 'on');
+
+    // Tweaking Gazette's Feed bar applies immediately on Gazette, but switching to Overlap or Cover
+    // must unpin Feed bar keys so each preset owns its own Feed bar defaults!
+    scoped.Appearance.change('detail', 'sd_bar_color', 'dark');
+    assert.equal(scoped.Appearance.effective_pref('sd_bar_color', 'detail'), 'dark');
+    scoped.Appearance.choose_style('detail', 'overlap');
+    assert.equal(scoped.Appearance.effective_pref('sd_bar', 'detail'), 'scroll');
+    assert.equal(scoped.Appearance.effective_pref('sd_bar_color', 'detail'), 'rich');
+    assert.equal(scoped.Appearance.effective_pref('sd_bar_date', 'detail'), 'off');
+
+    scoped.Appearance.choose_style('detail', 'cover');
+    assert.equal(scoped.Appearance.effective_pref('sd_bar', 'detail'), 'scroll');
+    assert.equal(scoped.Appearance.effective_pref('sd_bar_color', 'detail'), 'dark');
+    assert.equal(scoped.Appearance.effective_pref('sd_bar_size', 'detail'), 'tall');
+
+    // Switching back to global Standard restores Standard's curated Feed bar defaults cleanly.
+    scoped.Appearance.choose_style('detail', 'standard');
+    assert.equal(scoped.Appearance.effective_pref('sd_bar', 'detail'), 'top');
+    assert.equal(scoped.Appearance.effective_pref('sd_bar_color', 'detail'), 'rich');
+    assert.equal(scoped.Appearance.effective_pref('sd_bar_size', 'detail'), 'slim');
+    assert.equal(scoped.Appearance.effective_pref('sd_bar_date', 'detail'), 'off');
+
+    // Standard: Flat band vs Classic gradient variants flip Feed bar size and date cleanly in scoped views too.
+    scoped.Appearance.choose_variant('detail', 'band');
+    assert.equal(scoped.Appearance.effective_pref('sd_bar_size', 'detail'), 'tall');
+    assert.equal(scoped.Appearance.effective_pref('sd_bar_date', 'detail'), 'on');
+    scoped.Appearance.choose_variant('detail', 'default');
+    assert.equal(scoped.Appearance.effective_pref('sd_bar_size', 'detail'), 'slim');
+    assert.equal(scoped.Appearance.effective_pref('sd_bar_date', 'detail'), 'off');
+
+    // Standard never places its feedbar underneath the header (On scroll coerces to Top and hides its chip).
+    const standard_scroll = load_appearance_env({
+        preferences: { sd_header: 'overlap', sd_bar: 'scroll' },
+        reader: { active_feed: 'river:Hardware' },
+    });
+    standard_scroll.Appearance.change('detail', 'sd_bar', 'scroll');
+    standard_scroll.Appearance.choose_style('detail', 'standard');
+    assert.equal(standard_scroll.Appearance.effective_pref('sd_bar', 'detail'), 'top', 'Standard must coerce pinned On scroll to Top');
+    const std_host = { append() {}, children: [] };
+    const $std_root = standard_scroll.Appearance.attach(std_host, 'detail');
+    standard_scroll.Appearance.mark($std_root, 'detail');
+    const bar_options = $std_root.find('.NB-appearance-option[data-pref]').each ? [] : [];
+    $std_root.find('.NB-appearance-option[data-pref]').each(function () {
+        if (this.attr('data-pref') === 'sd_bar') bar_options.push({ v: this.attr('data-value'), visible: this.visible });
+    });
+    assert.equal(bar_options.find((o) => o.v === 'scroll').visible, false, 'On scroll option must hide for Standard');
 });
 
 test('sticky Style selection, Per-Style Variants, inline Reset, and 5-step Density work across all 5 areas', () => {

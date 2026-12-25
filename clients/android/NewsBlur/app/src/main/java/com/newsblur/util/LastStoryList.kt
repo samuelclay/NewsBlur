@@ -123,7 +123,7 @@ object LastStoryList {
         val matchingSocialFeed = socialFeed?.takeIf { it.userId == feedSet.singleSocialFeed?.key }
         return Saved(
             storyListClass = storyListClass.name,
-            feedSet = runCatching { gson.toJson(feedSet) }.getOrNull() ?: return null,
+            feedSet = runCatching { feedSet.toCompactSerial() }.getOrNull() ?: return null,
             folderName = folderName,
             socialFeed = matchingSocialFeed?.let { runCatching { gson.toJson(it) }.getOrNull() },
         )
@@ -136,7 +136,7 @@ object LastStoryList {
     ): Destination? {
         val storyListClass = runCatching { Class.forName(saved.storyListClass ?: return null) }.getOrNull() ?: return null
         if (!ItemsList::class.java.isAssignableFrom(storyListClass)) return null
-        val feedSet = runCatching { gson.fromJson(saved.feedSet ?: return null, FeedSet::class.java) }.getOrNull() ?: return null
+        val feedSet = runCatching { FeedSet.fromCompactSerial(saved.feedSet ?: return null) }.getOrNull() ?: return null
         // Gson skips keys it doesn't know instead of failing, so JSON written under other field
         // names comes back as a set no story list can load.
         if (!feedSet.loadsStories()) return null

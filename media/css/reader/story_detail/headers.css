@@ -23,8 +23,7 @@ body .NB-feed-story {
     --sd-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", "DejaVu Sans Mono", "Courier New", monospace;
 }
 
-body .NB-feed-story .NB-feed-story-header {
-    container-type: inline-size;
+body .NB-feed-story :is(.NB-feed-story-header, .NB-feed-story-header-feed) {
     --sd-site-dark: color-mix(in srgb, var(--sd-site) 72%, #000);
     --sd-site-ink: color-mix(in srgb, var(--sd-site) 40%, #000);
     --sd-site-rule: var(--sd-site-ink);
@@ -45,7 +44,11 @@ body .NB-feed-story .NB-feed-story-header {
     }
 }
 
-.NB-dark .NB-feed-story .NB-feed-story-header,
+body .NB-feed-story .NB-feed-story-header {
+    container-type: inline-size;
+}
+
+.NB-dark .NB-feed-story :is(.NB-feed-story-header, .NB-feed-story-header-feed),
 body:is(.NB-sd-header-night, .NB-sd-tint-dark) .NB-feed-story .NB-feed-story-header {
     --sd-site-ink: color-mix(in srgb, var(--sd-site) 40%, #fff);
     @supports (color: oklch(from red l c h)) {
@@ -54,11 +57,11 @@ body:is(.NB-sd-header-night, .NB-sd-tint-dark) .NB-feed-story .NB-feed-story-hea
     }
 }
 
-.NB-dark .NB-feed-story .NB-feed-story-header {
+.NB-dark .NB-feed-story :is(.NB-feed-story-header, .NB-feed-story-header-feed) {
     --sd-night: #0f0f0e;
 }
 
-.NB-sepia .NB-feed-story .NB-feed-story-header {
+.NB-sepia .NB-feed-story :is(.NB-feed-story-header, .NB-feed-story-header-feed) {
     --sd-night: #2b2318;
 }
 
@@ -166,22 +169,277 @@ body.NB-sd-meta-caps .NB-feed-story .NB-feed-story-readtime {
     text-transform: uppercase;
 }
 
-/* Every layout but Standard (and Band variant) puts the site in the header, so the site bar goes. */
-body:is(.NB-sd-header-reader, .NB-sd-header-emblem, .NB-sd-header-front, .NB-sd-header-cover, .NB-sd-header-tinted,
-    .NB-sd-header-poster, .NB-sd-header-gazette, .NB-sd-header-ledger, .NB-sd-header-margin, .NB-sd-header-section,
-    .NB-sd-header-card, .NB-sd-header-terminal, .NB-sd-header-spine, .NB-sd-header-byline, .NB-sd-header-dateline,
-    .NB-sd-header-quiet, .NB-sd-header-longform, .NB-sd-header-night, .NB-sd-header-dossier, .NB-sd-header-splithero,
-    .NB-sd-header-overlap) .NB-feed-story .NB-feed-story-header-feed {
+/* ---- Feed bar (views/appearance_popover.js Feed bar section: sd_bar, sd_bar_color, sd_bar_size,
+ * sd_bar_icon, sd_bar_site, sd_bar_title, sd_bar_date). ----
+ * When sd_bar is Off on non-Standard styles, the bar hides and each style reverts to its current header.
+ * On Standard, Off keeps the bar at top and scrolls it away with the story. */
+body.NB-sd-bar-off:not(.NB-sd-header-standard):not(.NB-sd-header-band) .NB-feed-story .NB-feed-story-header-feed {
     display: none;
 }
 
-/* story_detail_view.js picks the ink from the site's color. The gradient on
- * Standard darkens behind white text and lightens behind black text. */
-body .NB-feed-story .NB-feed-story-header-feed {
-    background-image: linear-gradient(rgba(0, 0, 0, 0.12), transparent);
+/* Outer sticky anchor keeps its real layout height (never height: 0) so CSS position: sticky
+ * stops its bottom edge at the exact top of the next story's header with zero overlap. */
+body .NB-feed-story > .NB-feed-story-header-feed:not(.NB-feed-story-footer-feed) {
+    position: sticky;
+    top: -1px;
+    z-index: 5;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    background: none !important;
+}
 
-    & .NB-feed-story-feed {
-        color: #fff;
+body.NB-sd-header-standard.NB-sd-bar-off .NB-feed-story > .NB-feed-story-header-feed:not(.NB-feed-story-footer-feed),
+body.NB-sd-header-band.NB-sd-bar-off .NB-feed-story > .NB-feed-story-header-feed:not(.NB-feed-story-footer-feed) {
+    position: relative;
+    top: auto;
+    z-index: 2;
+}
+
+/* headers.css: On scroll mode places the real-height sticky feed bar underneath the opaque story
+ * header (z-index 6 > z-index 5) using margin-top: -var(--sd-bar-h) on the header. At scroll top
+ * the header covers the bar completely with 0px gap; scrolling up lifts the header like a curtain
+ * to physically reveal the bar 1:1 with scroll; and because the bar keeps its full box height, its
+ * bottom edge stops dead at the top of the next story's header. */
+body.NB-sd-bar-scroll .NB-feed-story {
+    --sd-header-cover-bg: var(--sd-paper);
+}
+
+.NB-sepia body.NB-sd-bar-scroll .NB-feed-story,
+body.NB-sepia.NB-sd-bar-scroll .NB-feed-story {
+    --sd-header-cover-bg: var(--nb-sepia-0, var(--sd-paper));
+}
+
+.NB-dark body.NB-sd-bar-scroll .NB-feed-story,
+body.NB-dark.NB-sd-bar-scroll .NB-feed-story {
+    --sd-header-cover-bg: var(--nb-dark-canvas, var(--sd-paper));
+}
+
+body.NB-sd-bar-scroll.NB-sd-bar_size-slim .NB-feed-story { --sd-bar-h-fallback: 29px; }
+body.NB-sd-bar-scroll.NB-sd-bar_size-regular .NB-feed-story { --sd-bar-h-fallback: 37px; }
+body.NB-sd-bar-scroll.NB-sd-bar_size-tall .NB-feed-story { --sd-bar-h-fallback: 45px; }
+
+body.NB-sd-bar-scroll:not(.NB-sd-header-standard):not(.NB-sd-header-band) .NB-feed-story > .NB-feed-story-header {
+    position: relative;
+    z-index: 6;
+    display: flow-root;
+    margin-top: calc(-1 * var(--sd-bar-h, var(--sd-bar-h-fallback, 37px)));
+    background-color: var(--sd-header-cover-bg, var(--sd-paper));
+}
+
+body.NB-sd-bar-scroll:not(.NB-sd-header-standard):not(.NB-sd-header-band) .NB-feed-story.NB-header-scrolled > .NB-feed-story-header-feed:not(.NB-feed-story-footer-feed) > .NB-feed-story-header-feed-inner {
+    box-shadow: 0 1px 6px rgba(0, 0, 0, 0.09);
+}
+
+/* headers.css: keep the bottom closing bar of an inline story (views/story_detail_view.js)
+ * non-sticky, below the top sticky bar, and hidden on non-Standard styles or On scroll mode. */
+body .NB-feed-story > .NB-story-content-container ~ .NB-feed-story-header-feed {
+    position: static;
+    top: auto;
+    z-index: auto;
+    background-color: var(--sd-site);
+    background-image: linear-gradient(rgba(0, 0, 0, 0.12), transparent);
+}
+
+body .NB-feed-story .NB-feed-story-footer-feed.NB-light-strip {
+    background-image: linear-gradient(rgba(255, 255, 255, 0.12), transparent);
+}
+
+body:not(.NB-sd-header-standard):not(.NB-sd-header-band) .NB-feed-story .NB-feed-story-footer-feed,
+body.NB-sd-bar-scroll .NB-feed-story .NB-feed-story-footer-feed {
+    display: none;
+}
+
+/* ---- Feed bar inner surface, color intensities, height tiers, and content layout ---- */
+
+body .NB-feed-story .NB-feed-story-header-feed-inner {
+    --sd-bar-bg: var(--sd-site);
+    --sd-bar-ink: #fff;
+    --sd-bar-site-ink: #fff;
+    --sd-bar-muted: rgba(255, 255, 255, 0.84);
+    --sd-bar-rule: rgba(0, 0, 0, 0.14);
+    --sd-bar-icon-size: 15px;
+    --sd-bar-manage-filter: brightness(0) invert(1);
+    box-sizing: border-box;
+    padding: 3px 236px 3px 28px;
+    background-color: var(--sd-bar-bg);
+    background-image: none;
+    color: var(--sd-bar-ink);
+    font-size: 12.5px;
+    line-height: 18px;
+}
+
+.NB-narrow-content .NB-feed-story .NB-feed-story-header-feed-inner,
+body.NB-mobile .NB-feed-story .NB-feed-story-header-feed-inner {
+    padding-inline-end: 28px;
+}
+
+/* Color intensity: Rich (default fallback) */
+body.NB-sd-bar_color-rich .NB-feed-story .NB-feed-story-header-feed.NB-light-strip .NB-feed-story-header-feed-inner {
+    --sd-bar-ink: #111;
+    --sd-bar-site-ink: #111;
+    --sd-bar-muted: rgba(17, 17, 17, 0.74);
+    --sd-bar-rule: rgba(0, 0, 0, 0.16);
+    --sd-bar-manage-filter: brightness(0);
+}
+
+/* Standard: Classic gradient variant restores the classic NewsBlur favicon_fade -> favicon_color
+ * vertical gradient and crisp engraved text shadow (contrasting with the Flat band variant). */
+body.NB-sd-header-standard.NB-sd-variant-default.NB-sd-bar_color-rich .NB-feed-story .NB-feed-story-header-feed-inner {
+    background-image: linear-gradient(
+        to bottom,
+        var(--sd-site-fade, color-mix(in srgb, var(--sd-site) 76%, #fff)),
+        var(--sd-site)
+    );
+    border-bottom: 1px solid var(--sd-site-border, rgba(0, 0, 0, 0.18));
+    text-shadow: 0 1px 0 var(--sd-site-border, rgba(0, 0, 0, 0.28));
+}
+
+body.NB-sd-header-standard.NB-sd-variant-default.NB-sd-bar_color-rich .NB-feed-story .NB-feed-story-header-feed.NB-light-strip .NB-feed-story-header-feed-inner {
+    background-image: linear-gradient(
+        to bottom,
+        var(--sd-site-fade, color-mix(in srgb, var(--sd-site) 76%, #fff)),
+        var(--sd-site)
+    );
+    border-bottom: 1px solid var(--sd-site-border, rgba(0, 0, 0, 0.16));
+    text-shadow: 0 1px 0 var(--sd-site-fade, rgba(255, 255, 255, 0.55));
+}
+
+body.NB-sd-header-standard.NB-sd-variant-default:not(.NB-sd-bar_color-rich) .NB-feed-story .NB-feed-story-header-feed-inner {
+    background-image: linear-gradient(
+        to bottom,
+        color-mix(in srgb, var(--sd-bar-bg) 86%, #fff),
+        var(--sd-bar-bg)
+    );
+}
+
+body.NB-sd-header-standard.NB-sd-variant-default.NB-sd-bar_color-dark .NB-feed-story .NB-feed-story-header-feed-inner {
+    background-image: linear-gradient(
+        to bottom,
+        color-mix(in srgb, var(--sd-poster-hi) 82%, #fff),
+        var(--sd-poster-lo)
+    );
+}
+
+body.NB-sd-header-standard.NB-sd-variant-band .NB-feed-story .NB-feed-story-header-feed-inner {
+    background-image: none;
+    text-shadow: none;
+}
+
+/* Color intensity: Soft (subtle site wash + crisp site rule, legible on every theme) */
+body.NB-sd-bar_color-soft .NB-feed-story .NB-feed-story-header-feed-inner {
+    --sd-bar-bg: color-mix(in srgb, var(--sd-site) 14%, var(--sd-paper));
+    --sd-bar-ink: var(--sd-ink);
+    --sd-bar-site-ink: var(--sd-site-ink);
+    --sd-bar-muted: color-mix(in srgb, var(--sd-ink) 68%, var(--sd-paper));
+    --sd-bar-rule: color-mix(in srgb, var(--sd-site-rule) 42%, var(--sd-rule));
+    --sd-bar-manage-filter: brightness(0);
+    border-bottom: 1px solid var(--sd-bar-rule);
+}
+
+.NB-dark :is(body.NB-sd-bar_color-soft, .NB-sd-bar_color-soft) .NB-feed-story .NB-feed-story-header-feed-inner,
+body.NB-dark.NB-sd-bar_color-soft .NB-feed-story .NB-feed-story-header-feed-inner {
+    --sd-bar-bg: color-mix(in srgb, var(--sd-site) 20%, var(--sd-paper));
+    --sd-bar-manage-filter: brightness(0) invert(1);
+}
+
+/* Color intensity: Medium (balanced site tint with oklch lightness clamping for >= 4.5:1 contrast) */
+body.NB-sd-bar_color-medium .NB-feed-story .NB-feed-story-header-feed-inner {
+    --sd-bar-bg: color-mix(in srgb, var(--sd-site) 30%, var(--sd-paper));
+    --sd-bar-ink: #181715;
+    --sd-bar-site-ink: #181715;
+    --sd-bar-muted: rgba(24, 23, 21, 0.72);
+    --sd-bar-rule: color-mix(in srgb, var(--sd-site-rule) 52%, transparent);
+    --sd-bar-manage-filter: brightness(0);
+    border-bottom: 1px solid var(--sd-bar-rule);
+
+    @supports (color: oklch(from red l c h)) {
+        --sd-bar-bg: oklch(from color-mix(in srgb, var(--sd-site) 36%, var(--sd-paper)) max(l, 0.78) c h);
+    }
+}
+
+.NB-dark :is(body.NB-sd-bar_color-medium, .NB-sd-bar_color-medium) .NB-feed-story .NB-feed-story-header-feed-inner,
+body.NB-dark.NB-sd-bar_color-medium .NB-feed-story .NB-feed-story-header-feed-inner {
+    --sd-bar-bg: color-mix(in srgb, var(--sd-site) 36%, var(--sd-paper));
+    --sd-bar-ink: #f5f4ef;
+    --sd-bar-site-ink: #f5f4ef;
+    --sd-bar-muted: rgba(245, 244, 239, 0.78);
+    --sd-bar-manage-filter: brightness(0) invert(1);
+
+    @supports (color: oklch(from red l c h)) {
+        --sd-bar-bg: oklch(from color-mix(in srgb, var(--sd-site) 42%, var(--sd-paper)) min(l, 0.36) c h);
+    }
+}
+
+/* Color intensity: Dark (deep darkened site color matching Poster / Terminal) */
+body.NB-sd-bar_color-dark .NB-feed-story .NB-feed-story-header-feed-inner {
+    --sd-bar-bg: var(--sd-poster);
+    --sd-bar-ink: #fff;
+    --sd-bar-site-ink: #fff;
+    --sd-bar-muted: rgba(255, 255, 255, 0.78);
+    --sd-bar-rule: color-mix(in srgb, var(--sd-site) 48%, rgba(255, 255, 255, 0.18));
+    --sd-bar-manage-filter: brightness(0) invert(1);
+    background-image: linear-gradient(135deg, var(--sd-poster-hi), var(--sd-poster-lo));
+    border-bottom: 1px solid var(--sd-bar-rule);
+}
+
+/* Height tiers: Slim / Regular / Tall */
+body.NB-sd-bar_size-slim .NB-feed-story .NB-feed-story-header-feed-inner {
+    --sd-bar-icon-size: 14px;
+    padding-block: 3px;
+    font-size: 12.5px;
+    line-height: 18px;
+}
+
+body.NB-sd-bar_size-regular .NB-feed-story .NB-feed-story-header-feed-inner {
+    --sd-bar-icon-size: 16px;
+    padding-block: 6px;
+    font-size: 13px;
+    line-height: 20px;
+}
+
+body.NB-sd-bar_size-tall .NB-feed-story .NB-feed-story-header-feed-inner {
+    --sd-bar-icon-size: 16px;
+    padding-block: 9px;
+    font-size: 14px;
+    line-height: 22px;
+}
+
+/* Flex inner row: Site icon + Site name + optional scrolled Story title + optional Date */
+body .NB-feed-story .NB-feed-story-header-feed .NB-feed-story-feed {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    padding: 2px 0;
+    color: var(--sd-bar-ink);
+    font-size: inherit;
+    line-height: inherit;
+    position: relative;
+
+    & .NB-feed-story-feed-site {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        flex: 0 1 auto;
+        min-width: 0;
+        color: var(--sd-bar-site-ink);
+    }
+
+    & .feed_favicon {
+        position: static;
+        flex: none;
+        width: var(--sd-bar-icon-size);
+        height: var(--sd-bar-icon-size);
+        display: block;
+    }
+
+    & .NB-feed-story-header-title {
+        font-weight: 700;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: inherit;
     }
 
     & .NB-feed-story-header-title:hover {
@@ -190,35 +448,389 @@ body .NB-feed-story .NB-feed-story-header-feed {
     }
 
     & .NB-feedlist-manage-icon {
-        filter: brightness(0) invert(1);
+        position: absolute;
+        inset-inline-start: -2px;
+        top: 50%;
+        transform: translateY(-50%);
+        filter: var(--sd-bar-manage-filter);
     }
 
-    &.NB-light-strip {
-        background-image: linear-gradient(rgba(255, 255, 255, 0.12), transparent);
+    & .NB-feed-story-bar-title {
+        display: none;
+        flex: 1 1 0%;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: var(--sd-bar-muted);
+        font-weight: 500;
+    }
 
-        & .NB-feed-story-feed {
-            color: #000;
-        }
+    & .NB-feed-story-feed-date {
+        display: none;
+        flex: none;
+        margin-inline-start: auto;
+        font-size: 0.88em;
+        color: var(--sd-bar-muted);
+        white-space: nowrap;
+    }
 
-        & .NB-feedlist-manage-icon {
-            filter: brightness(0);
-        }
+    & .NB-feed-story-feed-date-short,
+    & .NB-feed-story-feed-date-sortable {
+        display: none;
     }
 }
 
-/* headers.css: allow Standard and Band to scroll their feed title bar away with the story (views/appearance_popover.js sd_sticky). */
-body.NB-sd-sticky-off .NB-feed-story .NB-feed-story-header-feed {
+/* Keep layout width steady on hover when the manage icon replaces the favicon */
+body .NB-feed-story .NB-feed-story-header-feed:hover .NB-feed-story-feed .feed_favicon {
+    display: block;
+    opacity: 0;
+}
+
+/* Feed bar Show toggles */
+body.NB-sd-bar_icon-off .NB-feed-story .NB-feed-story-header-feed .feed_favicon {
+    display: none;
+}
+
+body.NB-sd-bar_site-off .NB-feed-story .NB-feed-story-header-feed .NB-feed-story-header-title {
+    display: none;
+}
+
+body.NB-sd-bar_icon-off.NB-sd-bar_site-off .NB-feed-story .NB-feed-story-header-feed .NB-feed-story-feed-site {
+    display: none;
+}
+
+body.NB-sd-bar_date-on .NB-feed-story .NB-feed-story-header-feed .NB-feed-story-feed-date {
+    display: inline-flex;
+    align-items: center;
+}
+
+/* Story title is already present inside On scroll bars (uncovered smoothly as the header lifts),
+ * and fades into Top bars once the story header scrolls above the viewport. */
+body.NB-sd-bar_title-on.NB-sd-bar-scroll .NB-feed-story .NB-feed-story-header-feed,
+body.NB-sd-bar_title-on.NB-sd-bar-top .NB-feed-story.NB-header-scrolled .NB-feed-story-header-feed {
+    & .NB-feed-story-feed-site {
+        flex: 0 0 auto;
+        max-width: 45%;
+    }
+
+    & .NB-feed-story-bar-title {
+        display: block;
+    }
+}
+
+body.NB-sd-bar_title-on.NB-sd-bar_site-on.NB-sd-bar-scroll .NB-feed-story .NB-feed-story-header-feed .NB-feed-story-bar-title::before,
+body.NB-sd-bar_title-on.NB-sd-bar_site-on.NB-sd-bar-top .NB-feed-story.NB-header-scrolled .NB-feed-story-header-feed .NB-feed-story-bar-title::before {
+    content: "\00b7";
+    margin-inline-end: 8px;
+    opacity: 0.55;
+}
+
+/* Single-feed view: slim colored accent strip at Top (matching Standard), expanding on scroll if
+ * Story title or Date is on; full named bar when revealed in On scroll mode. */
+body:is(.NB-sd-bar-top, .NB-sd-bar-off) .NB-feed-story:not(.NB-header-scrolled) .NB-feed-story-header-feed.NB-feed-bar-single .NB-feed-story-header-feed-inner,
+body.NB-sd-bar-off .NB-feed-story .NB-feed-story-header-feed.NB-feed-bar-single .NB-feed-story-header-feed-inner,
+body.NB-sd-bar-top.NB-sd-bar_title-off.NB-sd-bar_date-off .NB-feed-story .NB-feed-story-header-feed.NB-feed-bar-single .NB-feed-story-header-feed-inner {
+    min-height: 6px;
+    padding-block: 0;
+    border-bottom-width: 0;
+
+    & .NB-feed-story-feed {
+        display: none;
+    }
+}
+
+body:is(.NB-sd-bar-top, .NB-sd-bar-off):is(.NB-sd-bar_color-soft, .NB-sd-bar_color-medium) .NB-feed-story:not(.NB-header-scrolled) .NB-feed-story-header-feed.NB-feed-bar-single .NB-feed-story-header-feed-inner,
+body.NB-sd-bar-top.NB-sd-bar_title-off.NB-sd-bar_date-off:is(.NB-sd-bar_color-soft, .NB-sd-bar_color-medium) .NB-feed-story .NB-feed-story-header-feed.NB-feed-bar-single .NB-feed-story-header-feed-inner {
+    background-color: var(--sd-site-rule);
+}
+
+body.NB-sd-bar-top .NB-feed-story.NB-header-scrolled .NB-feed-story-header-feed.NB-feed-bar-single {
+    & .NB-feed-story-header-title {
+        display: none;
+    }
+
+    & .NB-feed-story-bar-title::before {
+        content: none;
+        margin-inline-end: 0;
+    }
+}
+
+/* ---- Style-matched Feed bar character across all 17 Story Detail presets ---- */
+
+/* Date form per style family */
+body:is(.NB-sd-header-reader, .NB-sd-header-ledger, .NB-sd-header-gazette, .NB-sd-header-margin,
+    .NB-sd-header-dateline, .NB-sd-header-dossier, .NB-sd-header-splithero) .NB-feed-story .NB-feed-story-header-feed {
+    & .NB-feed-story-feed-date-long { display: none; }
+    & .NB-feed-story-feed-date-short { display: inline; }
+}
+
+body.NB-sd-header-terminal .NB-feed-story .NB-feed-story-header-feed {
+    & .NB-feed-story-feed-date-long { display: none; }
+    & .NB-feed-story-feed-date-sortable { display: inline; }
+}
+
+/* Reader: tracked small-caps site label + crisp hairline */
+body:is(.NB-sd-header-reader, .NB-sd-header-ledger) .NB-feed-story .NB-feed-story-header-feed-inner {
+    & .NB-feed-story-header-title {
+        font-size: 0.86em;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+}
+
+body:is(.NB-sd-header-ledger, .NB-sd-header-reader.NB-sd-variant-ledger) .NB-feed-story .NB-feed-story-header-feed-inner {
+    font-variant-numeric: tabular-nums;
+}
+
+/* Byline: circular avatar or squircle emblem matching Byline's mark */
+body:is(.NB-sd-header-byline, .NB-sd-header-emblem) .NB-feed-story .NB-feed-story-header-feed-inner .feed_favicon {
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px var(--sd-bar-rule);
+}
+
+body:is(.NB-sd-header-emblem, .NB-sd-header-byline.NB-sd-variant-emblem) .NB-feed-story .NB-feed-story-header-feed-inner .feed_favicon {
+    border-radius: 4px;
+}
+
+/* Quiet: calm centered editorial bar + serif italic scrolled title */
+body.NB-sd-header-quiet:not(.NB-sd-variant-left-aligned) .NB-feed-story .NB-feed-story-header-feed .NB-feed-story-feed {
+    justify-content: center;
+}
+
+body.NB-sd-header-quiet .NB-feed-story .NB-feed-story-header-feed-inner {
+    & .NB-feed-story-header-title {
+        font-weight: 600;
+        letter-spacing: 0.04em;
+    }
+
+    & .NB-feed-story-bar-title {
+        flex: 0 1 auto;
+        font-family: var(--sd-serif);
+        font-style: italic;
+    }
+}
+
+/* Terminal: monospace status strip + dashed bottom rule */
+body.NB-sd-header-terminal .NB-feed-story .NB-feed-story-header-feed-inner {
+    font-family: var(--sd-mono);
+    border-bottom: 1px dashed var(--sd-bar-rule);
+
+    & .NB-feed-story-bar-title::before {
+        content: "/";
+    }
+}
+
+/* Gazette: serif newspaper running head + double (or single) ink rule */
+body.NB-sd-header-gazette .NB-feed-story .NB-feed-story-header-feed-inner {
+    border-bottom: 3px double color-mix(in srgb, var(--sd-bar-ink) 55%, var(--sd-bar-rule));
+
+    & .NB-feed-story-header-title {
+        font-family: var(--sd-serif);
+        font-size: 0.88em;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+    }
+
+    & .NB-feed-story-bar-title {
+        font-family: var(--sd-serif);
+    }
+
+    & .NB-feed-story-feed-date {
+        font-size: 0.8em;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+}
+
+body.NB-sd-header-gazette.NB-sd-variant-single-rule .NB-feed-story .NB-feed-story-header-feed-inner {
+    border-bottom: 1.5px solid color-mix(in srgb, var(--sd-bar-ink) 55%, var(--sd-bar-rule));
+}
+
+/* Section: bold uppercase section ribbon with tag square or pill marker */
+body.NB-sd-header-section .NB-feed-story .NB-feed-story-header-feed-inner {
+    & .NB-feed-story-header-title {
+        font-size: 0.86em;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+}
+
+body.NB-sd-header-section.NB-sd-variant-pill .NB-feed-story .NB-feed-story-header-feed-inner .NB-feed-story-feed-site {
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--sd-bar-ink) 10%, transparent);
+}
+
+/* Margin: vertical accent pip + crisp uppercase site */
+body.NB-sd-header-margin:not(.NB-sd-variant-no-rule) .NB-feed-story .NB-feed-story-header-feed-inner {
+    border-inline-start: 3px solid var(--sd-site-rule);
+}
+
+body.NB-sd-header-margin .NB-feed-story .NB-feed-story-header-feed-inner .NB-feed-story-header-title {
+    font-size: 0.86em;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+/* Dateline: crisp date badge echoing Dateline's calendar leaf */
+body.NB-sd-header-dateline .NB-feed-story .NB-feed-story-header-feed-inner .NB-feed-story-feed-date {
+    padding: 1px 7px;
+    border-radius: 4px;
+    border: 1px solid var(--sd-bar-rule);
+    font-size: 0.82em;
+    font-weight: 600;
+}
+
+body.NB-sd-header-dateline.NB-sd-variant-filled-leaf .NB-feed-story .NB-feed-story-header-feed-inner .NB-feed-story-feed-date {
+    border-color: transparent;
+    background: var(--sd-site-rule);
+    color: #fff;
+}
+
+/* Dossier: monospace uppercase spec strip + pipe divider */
+body.NB-sd-header-dossier .NB-feed-story .NB-feed-story-header-feed-inner {
+    border-bottom: 1.5px solid color-mix(in srgb, var(--sd-bar-ink) 45%, var(--sd-bar-rule));
+
+    & .NB-feed-story-header-title,
+    & .NB-feed-story-feed-date {
+        font-family: var(--sd-mono);
+        font-size: 0.82em;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    & .NB-feed-story-bar-title::before {
+        content: "|";
+    }
+}
+
+/* Tinted: integrate Tinted's signature top accent rule directly onto the Feed bar */
+body.NB-sd-header-tinted .NB-feed-story .NB-feed-story-header-feed-inner {
+    border-top: 3px solid var(--sd-site-rule);
+}
+
+body.NB-sd-header-tinted.NB-sd-variant-strong-bar .NB-feed-story .NB-feed-story-header-feed-inner {
+    border-top-width: 5px;
+}
+
+/* Poster Night: ambient luminous dark night gradient */
+body:is(.NB-sd-header-night, .NB-sd-header-poster.NB-sd-variant-night).NB-sd-bar_color-dark .NB-feed-story .NB-feed-story-header-feed-inner {
+    background-color: var(--sd-night);
+    background-image: radial-gradient(circle at 90% 50%, color-mix(in srgb, var(--sd-site) 32%, var(--sd-night)), var(--sd-night) 70%);
+}
+
+/* Spine: strong leading vertical site edge bar joining Spine's header stripe */
+body.NB-sd-header-spine:not(.NB-sd-variant-inset) .NB-feed-story .NB-feed-story-header-feed-inner {
+    border-inline-start: 6px solid var(--sd-site-rule);
+    padding-inline-start: 22px;
+}
+
+body.NB-sd-header-spine.NB-sd-variant-inset .NB-feed-story .NB-feed-story-header-feed-inner {
     position: relative;
-    top: auto;
+    padding-inline-start: 38px;
+
+    &::before {
+        content: "";
+        position: absolute;
+        inset-block: 6px;
+        inset-inline-start: 18px;
+        width: 5px;
+        border-radius: 999px;
+        background: var(--sd-site-rule);
+    }
 }
 
-/* headers.css: keep the bottom closing bar of an inline story (views/story_detail_view.js)
- * non-sticky and stacked below the top sticky feed title bar so it never paints over the
- * title or date as the story finishes scrolling out. */
-body .NB-feed-story > .NB-story-content-container ~ .NB-feed-story-header-feed {
-    position: static;
-    top: auto;
-    z-index: auto;
+/* Card & Split Hero & Overlap refinements */
+body.NB-sd-header-card .NB-feed-story .NB-feed-story-header-feed-inner .feed_favicon {
+    border-radius: 4px;
+}
+
+body.NB-sd-header-splithero .NB-feed-story .NB-feed-story-header-feed-inner {
+    & .NB-feed-story-header-title {
+        font-size: 0.88em;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+    }
+
+    & .NB-feed-story-bar-title {
+        font-family: var(--sd-serif);
+    }
+}
+
+body.NB-sd-header-overlap .NB-feed-story .NB-feed-story-header-feed-inner .feed_favicon {
+    border-radius: 4px;
+}
+
+/* ---- Top-mode header deduplication (never runs in Off or On scroll, never runs on single-feed strip) ---- */
+
+/* Tinted's top border moves onto the sticky bar when Top mode is active */
+body.NB-sd-header-tinted.NB-sd-bar-top .NB-feed-story .NB-feed-story-header-info {
+    border-top-width: 0;
+}
+
+/* Suppress duplicate inline site name inside non-Standard headers when the Top bar already names the site.
+ * Byline keeps its signature 36px round/squircle favicon avatar and only omits the duplicate site name. */
+body.NB-sd-bar-top.NB-sd-bar_site-on:not(.NB-sd-header-standard):not(.NB-sd-header-band):not(.NB-sd-header-byline) .NB-feed-story {
+    & .NB-feed-story-header-feed.NB-feed-bar-river + .NB-feed-story-header {
+        & .NB-feed-story-site,
+        & .NB-feed-story-site-inline {
+            display: none;
+        }
+    }
+}
+
+body.NB-sd-header-byline.NB-sd-bar-top.NB-sd-bar_site-on .NB-feed-story {
+    & .NB-feed-story-header-feed.NB-feed-bar-river + .NB-feed-story-header .NB-feed-story-date-line:has(.NB-feed-story-author-wrapper):not(.NB-sd-author-off *) .NB-feed-story-site-name {
+        display: none;
+    }
+}
+
+/* Preserve structural chrome when .NB-feed-story-site is suppressed in Top mode */
+body.NB-sd-header-gazette.NB-sd-bar-top.NB-sd-bar_site-on .NB-feed-story .NB-feed-story-header-feed.NB-feed-bar-river + .NB-feed-story-header .NB-feed-story-preface {
+    padding-top: 0;
+}
+
+body.NB-sd-header-splithero.NB-sd-bar-top.NB-sd-bar_site-on .NB-feed-story .NB-feed-story-header-feed.NB-feed-bar-river + .NB-feed-story-header.NB-has-lead {
+    & .NB-feed-story-preface {
+        display: none;
+    }
+
+    & .NB-feed-story-title-container {
+        padding-top: calc(24px * var(--sd-pad-scale));
+    }
+}
+
+body.NB-sd-header-dossier.NB-sd-bar-top.NB-sd-bar_site-on .NB-feed-story .NB-feed-story-header-feed.NB-feed-bar-river + .NB-feed-story-header {
+    & .NB-feed-story-dossier {
+        grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+        border-top: 0;
+    }
+
+    & .NB-feed-story-dossier-source {
+        display: none;
+    }
+}
+
+body.NB-sd-header-margin.NB-sd-bar-top.NB-sd-bar_site-on .NB-feed-story .NB-feed-story-header-feed.NB-feed-bar-river + .NB-feed-story-header .NB-feed-story-preface {
+    display: none;
+}
+
+body:is(.NB-sd-header-reader:not(.NB-sd-variant-ledger), .NB-sd-header-emblem, .NB-sd-header-cover,
+    .NB-sd-header-tinted, .NB-sd-header-poster, .NB-sd-header-night, .NB-sd-header-card,
+    .NB-sd-header-spine).NB-sd-bar-top.NB-sd-bar_site-on .NB-feed-story .NB-feed-story-header-feed.NB-feed-bar-river + .NB-feed-story-header .NB-feed-story-preface {
+    display: none;
+}
+
+body.NB-sd-header-overlap.NB-sd-bar-top.NB-sd-bar_site-on .NB-feed-story .NB-feed-story-header-feed.NB-feed-bar-river + .NB-feed-story-header .NB-feed-story-preface {
+    margin-bottom: 0;
+}
+
+body.NB-sd-header-byline.NB-sd-bar-top.NB-sd-bar_site-on .NB-feed-story .NB-feed-story-header-feed.NB-feed-bar-river + .NB-feed-story-header {
+    & .NB-feed-story-date-line > .NB-feed-story-date::before {
+        content: none;
+        padding: 0;
+    }
 }
 
 /* The header on the story's own ground instead of a panel. */
@@ -260,8 +872,9 @@ body:is(.NB-sd-header-section, .NB-sd-header-overlap) .NB-feed-story .NB-feed-st
     text-transform: uppercase;
 }
 
-/* The site named without its icon: only the plainest bylines. */
-body:is(.NB-sd-header-terminal, .NB-sd-header-quiet) .NB-feed-story :is(.NB-feed-story-site-inline, .NB-feed-story-preface) .feed_favicon {
+/* All Story Detail presets keep the site favicon visible in their header.
+ * Kicker favicons only appear on Overlap's site seam pill, never inside Section's tag kicker. */
+body .NB-feed-story .NB-feed-story-kicker .feed_favicon {
     display: none;
 }
 
@@ -1009,8 +1622,14 @@ body.NB-sd-header-terminal .NB-feed-story {
 
     & .NB-feed-story-site-inline {
         display: inline-flex;
+        gap: 6px;
         color: var(--sd-site-ink);
         font-weight: 600;
+    }
+
+    & .NB-feed-story-site-inline .feed_favicon {
+        width: 14px;
+        height: 14px;
     }
 
     & .NB-feed-story-site-inline .NB-feed-story-site-name {
@@ -1395,32 +2014,14 @@ body.NB-sd-header-quiet.NB-sd-variant-left-aligned .NB-feed-story {
 /* ---- Band: Standard's flat site-color band variant carrying the date. ---- */
 
 body:is(.NB-sd-header-band, .NB-sd-header-standard.NB-sd-variant-band) .NB-feed-story {
-    & .NB-feed-story-header-feed {
-        padding-top: 9px;
-        padding-bottom: 9px;
-        background-image: none !important;
-    }
-
-    & .NB-feed-story-feed {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: 2px 12px;
-        font-size: 14px;
-    }
-
-    & .NB-feed-story-feed-date {
-        display: block;
-        font-size: 12px;
-    }
-
     & .NB-feed-story-header-info {
         border-bottom: 1px solid var(--sd-rule);
     }
+}
 
-    /* The band carries the date, so the byline leaves it out wherever there is a band. */
-    & .NB-feed-story-header-feed:has(.NB-feed-story-feed) + .NB-feed-story-header {
+/* When Standard: Band carries the date in a visible Top river bar, the byline leaves the date out. */
+body:is(.NB-sd-header-band, .NB-sd-header-standard.NB-sd-variant-band).NB-sd-bar_date-on:not(.NB-sd-bar-scroll) .NB-feed-story {
+    & .NB-feed-story-header-feed.NB-feed-bar-river + .NB-feed-story-header {
         & .NB-feed-story-date,
         & .NB-feed-story-author-wrapper .NB-middot {
             display: none;
@@ -1544,8 +2145,25 @@ body.NB-sd-header-dossier .NB-feed-story {
     }
 
     & .NB-feed-story-dossier-source .NB-feed-story-dossier-val {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
         color: var(--sd-site-ink);
         cursor: pointer;
+    }
+
+    & .NB-feed-story-dossier-source .feed_favicon {
+        width: 14px;
+        height: 14px;
+        flex: none;
+    }
+
+    & .NB-feed-story-dossier-source-name {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
     & .NB-feed-story-title-container,
@@ -1692,25 +2310,26 @@ body.NB-sd-header-overlap .NB-feed-story {
 
     & .NB-feed-story-header-info {
         position: relative;
-        padding-inline: 24px !important;
-    }
-
-    & .NB-feed-story-preface {
-        margin-bottom: calc(8px * var(--sd-gap-scale));
-    }
-
-    & .NB-has-lead .NB-feed-story-header-info {
         display: flex;
         flex-direction: column;
         padding: 0 20px calc(12px * var(--sd-pad-scale)) !important;
     }
 
+    & .NB-feed-story-preface {
+        position: relative;
+        z-index: 2;
+        max-width: none !important;
+        margin-inline: 0 !important;
+        margin-bottom: calc(8px * var(--sd-gap-scale));
+        padding-inline: 20px;
+    }
+
     /* headers.css: draw the lifted paper card as one continuous sheet behind the header items so
      * inter-element margins scale cleanly with density without breaking the card border or fill. */
-    & .NB-has-lead .NB-feed-story-header-info::after {
+    & .NB-feed-story-header-info::after {
         content: "";
         position: absolute;
-        top: calc(210px * var(--sd-hero-scale) - 34px);
+        top: calc(16px * var(--sd-pad-scale));
         bottom: calc(12px * var(--sd-pad-scale));
         inset-inline: 20px;
         z-index: 1;
@@ -1718,8 +2337,27 @@ body.NB-sd-header-overlap .NB-feed-story {
         background: var(--sd-overlap-card-bg, var(--sd-paper));
         border: 1px solid var(--sd-overlap-card-border, var(--sd-rule));
         border-radius: 14px;
-        box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.08), 0 6px 18px rgba(0, 0, 0, 0.06);
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
         pointer-events: none;
+    }
+
+    /* No-image Overlap stories keep the same lifted card frame with a subtle site-colored top edge
+     * so image and text-only stories share one cohesive rhythm. */
+    & .NB-feed-story-header:not(.NB-has-lead) .NB-feed-story-header-info {
+        padding-top: calc(16px * var(--sd-pad-scale)) !important;
+    }
+
+    & .NB-feed-story-header:not(.NB-has-lead) .NB-feed-story-header-info::after {
+        border-top: 3px solid var(--sd-site-rule);
+    }
+
+    & .NB-feed-story-header:not(.NB-has-lead) .NB-feed-story-preface {
+        padding-top: calc(14px + 6px * var(--sd-pad-scale));
+    }
+
+    & .NB-has-lead .NB-feed-story-header-info::after {
+        top: calc(210px * var(--sd-hero-scale) - 34px);
+        box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.08), 0 6px 18px rgba(0, 0, 0, 0.06);
     }
 
     & .NB-has-lead .NB-feed-story-lead-inside {
@@ -1731,47 +2369,69 @@ body.NB-sd-header-overlap .NB-feed-story {
     }
 
     & .NB-has-lead .NB-feed-story-preface {
-        position: relative;
-        z-index: 2;
-        max-width: none;
         margin: -34px 0 calc(8px * var(--sd-gap-scale));
         padding: calc(12px + 8px * var(--sd-pad-scale)) 20px 0;
     }
 
-    & .NB-has-lead .NB-feed-story-title-container,
-    & .NB-has-lead .NB-feed-story-date-line,
-    & .NB-has-lead .NB-feed-story-starred-date {
+    & .NB-feed-story-title-container,
+    & .NB-feed-story-date-line,
+    & .NB-feed-story-starred-date {
         position: relative;
         z-index: 2;
-        max-width: none;
-        margin-inline: 0;
+        max-width: none !important;
+        margin-inline: 0 !important;
         padding-inline: 20px;
     }
 
-    & .NB-has-lead .NB-feed-story-date-line {
+    & .NB-feed-story-date-line {
         margin-top: calc(10px * var(--sd-gap-scale)) !important;
         padding-bottom: calc(18px * var(--sd-pad-scale));
     }
 
-    & .NB-has-lead .NB-feed-story-starred-date {
+    & .NB-feed-story-starred-date {
         padding-bottom: calc(14px * var(--sd-pad-scale));
     }
 
     & .NB-feed-story-kicker {
         display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        position: absolute;
+        top: -11px;
+        inset-inline-start: 18px;
         padding: 2px 10px;
         border-radius: 999px;
         background: var(--sd-site-rule);
         color: #fff;
         font-size: 10px;
-        margin-bottom: calc(6px * var(--sd-gap-scale));
+        margin-bottom: 0;
     }
 
-    & .NB-has-lead .NB-feed-story-kicker {
-        position: absolute;
-        top: -11px;
-        inset-inline-start: 18px;
-        margin-bottom: 0;
+    & .NB-feed-story-kicker.NB-kicker-is-site .feed_favicon {
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        padding: 1px;
+        border-radius: 3px;
+        background: #fff;
+        box-sizing: content-box;
+    }
+
+    /* On no-image Overlap stories, hide the fallback site pill (keep the normal site + favicon row)
+     * so the site name is never printed twice. */
+    & .NB-feed-story-header:not(.NB-has-lead) .NB-feed-story-kicker.NB-kicker-is-site {
+        display: none;
+    }
+}
+
+/* On photo Overlap stories without tags, the seam pill carries the site name, so omit the duplicate
+ * site line directly underneath it (restored automatically in Clean sheet / Tags: Hide). */
+body.NB-sd-header-overlap:not(.NB-sd-variant-no-pill):not(.NB-sd-showtags-off) .NB-feed-story .NB-has-lead .NB-feed-story-preface:has(.NB-feed-story-kicker.NB-kicker-is-site) {
+    margin-bottom: 0;
+    padding-top: calc(16px + 4px * var(--sd-pad-scale));
+
+    & .NB-feed-story-site {
+        display: none;
     }
 }
 
@@ -1800,14 +2460,8 @@ body.NB-sd-tint-light.NB-sd-header-dossier .NB-feed-story .NB-feed-story-dossier
     background-color: color-mix(in srgb, var(--sd-site) 16%, var(--sd-paper));
 }
 
-body.NB-sd-tint-light.NB-sd-header-overlap .NB-feed-story {
-    & .NB-feed-story-header:not(.NB-has-lead) .NB-feed-story-header-info {
-        background-color: color-mix(in srgb, var(--sd-site) 11%, var(--sd-paper)) !important;
-    }
-
-    & .NB-has-lead .NB-feed-story-header-info {
-        --sd-overlap-card-bg: color-mix(in srgb, var(--sd-site) 11%, var(--sd-paper));
-    }
+body.NB-sd-tint-light.NB-sd-header-overlap .NB-feed-story .NB-feed-story-header-info {
+    --sd-overlap-card-bg: color-mix(in srgb, var(--sd-site) 11%, var(--sd-paper));
 }
 
 /* Dark tint: rich Poster-style diagonal site-color gradient with white typography and white-backed favicons. */
@@ -1836,16 +2490,9 @@ body.NB-sd-tint-dark.NB-sd-header-dossier .NB-feed-story .NB-feed-story-dossier 
     border-color: rgba(255, 255, 255, 0.22);
 }
 
-body.NB-sd-tint-dark.NB-sd-header-overlap .NB-feed-story {
-    & .NB-feed-story-header:not(.NB-has-lead) .NB-feed-story-header-info {
-        background-color: var(--sd-poster) !important;
-        background-image: linear-gradient(135deg, var(--sd-poster-hi), var(--sd-poster-lo)) !important;
-    }
-
-    & .NB-has-lead .NB-feed-story-header-info {
-        --sd-overlap-card-bg: var(--sd-poster);
-        --sd-overlap-card-border: rgba(255, 255, 255, 0.22);
-    }
+body.NB-sd-tint-dark.NB-sd-header-overlap .NB-feed-story .NB-feed-story-header-info {
+    --sd-overlap-card-bg: var(--sd-poster);
+    --sd-overlap-card-border: rgba(255, 255, 255, 0.22);
 }
 
 /* ---- Lead-image photo lightbox (views/story_detail_view.js open_lead_image_lightbox) ---- */

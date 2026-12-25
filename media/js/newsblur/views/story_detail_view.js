@@ -254,6 +254,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         this.watch_images_for_story_height();
         this.update_sideoptions_sticky_state();
         this.observe_sideoptions();
+        this.observe_header_scroll();
         this.attach_syntax_highlighter_handler();
         this.attach_fitvid_handler();
         this.render_starred_tags();
@@ -264,19 +265,103 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         this.attach_listen_handler();
     },
 
+    // story_detail_view.js: keeps --sd-bar-h synchronized with the exact rendered feed bar height
+    // so On scroll headers pull cleanly over the bar with zero sub-pixel sliver or gap (headers.css).
+    update_feed_bar_height: function () {
+        var strip = this.$('.NB-feed-story-header-feed-inner')[0];
+        if (!strip || !this.el) return;
+        var rect = strip.getBoundingClientRect();
+        var height = rect.height || strip.offsetHeight || 0;
+        if (height > 0) {
+            this.el.style.setProperty('--sd-bar-h', height + 'px');
+        }
+    },
+
     // actions.css can resize the column without re-rendering. Its keyboard focus ring
     // also needs to clear the site strip, including any wrapped site name or date.
     observe_sideoptions: function () {
         if (this.sideoptions_observer) this.sideoptions_observer.disconnect();
+        this.update_feed_bar_height();
         var sideoptions = this.$('.NB-feed-story-sideoptions')[0];
-        if (!sideoptions || !window.ResizeObserver) return;
-        var strip = this.$('.NB-feed-story-header-feed')[0];
+        var strip = this.$('.NB-feed-story-header-feed-inner')[0] || this.$('.NB-feed-story-header-feed')[0];
+        if (!window.ResizeObserver || (!sideoptions && !strip)) return;
         this.sideoptions_observer = new ResizeObserver(_.bind(function () {
-            sideoptions.style.setProperty('--sd-strip-height', (strip ? strip.offsetHeight : 0) + 'px');
+            this.update_feed_bar_height();
+            if (!sideoptions) return;
+            var is_scroll_bar = $('body').hasClass('NB-sd-bar-scroll');
+            var active_height = strip ? strip.offsetHeight : 0;
+            if (is_scroll_bar && !this.$el.hasClass('NB-header-scrolled')) {
+                active_height = 0;
+            }
+            sideoptions.style.setProperty('--sd-strip-height', active_height + 'px');
             this.update_sideoptions_sticky_state();
         }, this));
-        this.sideoptions_observer.observe(sideoptions, { box: 'border-box' });
+        if (sideoptions) this.sideoptions_observer.observe(sideoptions, { box: 'border-box' });
         if (strip) this.sideoptions_observer.observe(strip, { box: 'border-box' });
+    },
+
+    // story_detail_view.js: watches when the story header scrolls above the scroll viewport so
+    // On scroll sticky feed bars and Top-bar story titles reveal cleanly across Split, Full,
+    // List, Grid, Magazine, Text, and Mobile Web (css/reader/story_detail/headers.css).
+    find_scroll_container: function () {
+        if ($('body').hasClass('NB-mobile-page-scroll')) return null;
+        var node = this.el && this.el.parentElement;
+        while (node && node !== document.body && node !== document.documentElement) {
+            var style = window.getComputedStyle(node);
+            if (style && /(auto|scroll)/.test(style.overflowY)) return node;
+            node = node.parentElement;
+        }
+        return null;
+    },
+
+    observe_header_scroll: function () {
+        if (this.header_scroll_observer) {
+            this.header_scroll_observer.disconnect();
+            this.header_scroll_observer = null;
+        }
+        if (this._header_scroll_frame != null) {
+            cancelAnimationFrame(this._header_scroll_frame);
+            this._header_scroll_frame = null;
+        }
+        if (!window.IntersectionObserver) return;
+        if (!this.el || !this.el.isConnected) {
+            this._header_scroll_frame = requestAnimationFrame(_.bind(function () {
+                this._header_scroll_frame = null;
+                if (this.el && this.el.isConnected) {
+                    this.observe_header_scroll();
+                }
+            }, this));
+            return;
+        }
+        var header = this.$('.NB-feed-story-header')[0];
+        if (!header) return;
+        var scroll_root = this.find_scroll_container();
+        var top_inset = 0;
+        if ($('body').hasClass('NB-mobile-page-scroll')) {
+            var raw_inset = window.getComputedStyle(document.documentElement).getPropertyValue('--nb-mobile-page-bars-height');
+            top_inset = parseFloat(raw_inset) || 96;
+        }
+        this.header_scroll_observer = new IntersectionObserver(_.bind(function (entries) {
+            var entry = entries[entries.length - 1];
+            if (!entry) return;
+            var root_top = entry.rootBounds ? entry.rootBounds.top : top_inset;
+            var scrolled = entry.boundingClientRect.height > 0 &&
+                !entry.isIntersecting &&
+                entry.boundingClientRect.bottom <= root_top + 2;
+            if (this.$el.hasClass('NB-header-scrolled') !== scrolled) {
+                this.$el.toggleClass('NB-header-scrolled', scrolled);
+                var sideoptions = this.$('.NB-feed-story-sideoptions')[0];
+                var strip = this.$('.NB-feed-story-header-feed-inner')[0];
+                if (sideoptions && strip && $('body').hasClass('NB-sd-bar-scroll')) {
+                    sideoptions.style.setProperty('--sd-strip-height', (scrolled ? strip.offsetHeight : 0) + 'px');
+                }
+            }
+        }, this), {
+            root: scroll_root,
+            rootMargin: top_inset ? ('-' + Math.round(top_inset) + 'px 0px 0px 0px') : '0px',
+            threshold: [0]
+        });
+        this.header_scroll_observer.observe(header);
     },
 
     attach_custom_handler: function () {
@@ -357,12 +442,13 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
 
     render_header: function (model, value, options) {
         var params = this.get_render_params();
-        this.$('.NB-feed-story-header-feed').remove();
+        this.$('> .NB-feed-story-header-feed:not(.NB-feed-story-footer-feed)').remove();
         this.$('.NB-feed-story-header').replaceWith($(this.story_header_template(params)));
         this.render_timeless_bar();
         this.generate_gradients();
         this.mark_lead_image();
         this.observe_sideoptions();
+        this.observe_header_scroll();
     },
 
     update_feed_title: function () {
@@ -386,6 +472,8 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
             site_feed: this.feed,
             site_domain: this.site_domain(),
             site_color: this.feed && this.feed.get('favicon_color'),
+            site_fade: this.feed && this.feed.get('favicon_fade'),
+            site_border: this.feed && this.feed.get('favicon_border'),
             header_dates: this.model.header_dates(),
             reading_minutes: this.model.reading_minutes(),
             lead_image: this.safe_lead_image_url(this.model.image_url(0)),
@@ -782,15 +870,24 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
     // story content lets each take the direction of its own text, so an English story reads
     // correctly in an Arabic interface and vice versa (see media/css/reader/reader_rtl.css).
     story_header_template: _.template('\
-        <div class="NB-feed-story-header-feed">\
-            <% if (feed) { %>\
-                <div class="NB-feed-story-feed">\
-                    <div class="NB-feedlist-manage-icon" role="button"></div>\
-                    <%= $.favicon_html(feed) %>\
-                    <span class="NB-feed-story-header-title" dir="auto"><% if (story.get("timeless")) { %><%- feed.get("feed_title") %><% } else { %><%= feed.get("feed_title") %><% } %></span>\
-                    <span class="NB-feed-story-feed-date" dir="auto"><%= story.formatted_long_date() %></span>\
-                </div>\
-            <% } %>\
+        <div class="NB-feed-story-header-feed <% if (feed) { %>NB-feed-bar-river<% } else { %>NB-feed-bar-single<% } %>" style="<% if (site_color) { %>--sd-site: #<%- site_color %>;<% } %><% if (site_fade) { %>--sd-site-fade: #<%- site_fade %>;<% } %><% if (site_border) { %>--sd-site-border: #<%- site_border %>;<% } %>">\
+            <div class="NB-feed-story-header-feed-inner">\
+                <% if (site_feed) { %>\
+                    <div class="NB-feed-story-feed">\
+                        <div class="NB-feedlist-manage-icon" role="button"></div>\
+                        <span class="NB-feed-story-feed-site">\
+                            <%= $.favicon_html(site_feed) %>\
+                            <span class="NB-feed-story-header-title" dir="auto"><%- site_feed.get("feed_title") %></span>\
+                        </span>\
+                        <span class="NB-feed-story-bar-title" dir="auto"><%= story.get("story_title") %></span>\
+                        <span class="NB-feed-story-feed-date" dir="auto">\
+                            <span class="NB-feed-story-feed-date-long"><%- story.formatted_long_date() %></span>\
+                            <span class="NB-feed-story-feed-date-short"><%- header_dates.short_date %></span>\
+                            <span class="NB-feed-story-feed-date-sortable" dir="ltr"><%- header_dates.sortable %></span>\
+                        </span>\
+                    </div>\
+                <% } %>\
+            </div>\
         </div>\
         <div class="NB-feed-story-header <% if (lead_image) { %>NB-has-lead<% } %>" style="<% if (site_color) { %>--sd-site: #<%- site_color %>;<% } %><% if (lead_image) { %>--sd-lead: url(&quot;<%- lead_image.replace(/["() ]/g, escape) %>&quot;);<% } %>">\
             <div class="NB-feed-story-header-info">\
@@ -808,7 +905,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
                         </div>\
                     <% } %>\
                     <% if (tag || site_feed) { %>\
-                        <div class="NB-feed-story-kicker" dir="auto"><%- tag || site_feed.get("feed_title") %></div>\
+                        <div class="NB-feed-story-kicker <% if (!tag) { %>NB-kicker-is-site<% } %>" dir="auto"><% if (!tag && site_feed) { %><%= $.favicon_html(site_feed) %><% } %><span class="NB-feed-story-kicker-text"><%- tag || site_feed.get("feed_title") %></span></div>\
                     <% } %>\
                     <div class="NB-feed-story-leaf" dir="auto">\
                         <span class="NB-feed-story-leaf-month"><%- header_dates.month %></span>\
@@ -819,7 +916,10 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
                         <% if (site_feed) { %>\
                             <div class="NB-feed-story-dossier-cell NB-feed-story-dossier-source">\
                                 <span class="NB-feed-story-dossier-key"><%- gettext("Source") %></span>\
-                                <span class="NB-feed-story-dossier-val NB-feed-story-header-title" dir="auto"><%- site_feed.get("feed_title") %></span>\
+                                <span class="NB-feed-story-dossier-val">\
+                                    <%= $.favicon_html(site_feed) %>\
+                                    <span class="NB-feed-story-dossier-source-name NB-feed-story-header-title" dir="auto"><%- site_feed.get("feed_title") %></span>\
+                                </span>\
                             </div>\
                         <% } %>\
                         <% if (story.story_authors()) { %>\
@@ -971,7 +1071,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
             </div>\
         </div>\
         <% if (inline_story_title) { %>\
-            <div class="NB-feed-story-header-feed">\
+            <div class="NB-feed-story-header-feed NB-feed-story-footer-feed" style="<% if (site_color) { %>--sd-site: #<%- site_color %>;<% } %>">\
             </div>\
         <% } %>\
     '),
@@ -1042,17 +1142,27 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
     generate_gradients: function () {
         var color = this.feed && this.feed.get('favicon_color');
         if (!/^[0-9a-f]{6}$/i.test(color)) return;
+        var fade = this.feed && this.feed.get('favicon_fade');
+        var border = this.feed && this.feed.get('favicon_border');
 
-        // headers.css uses black or white for the site and date. Both colors
+        // headers.css uses black or white for rich site-color bars. Both colors
         // give equal contrast at a relative luminance of 0.179.
         var rgb = color.match(/../g).map(function (channel) {
             var value = parseInt(channel, 16) / 255;
             return value <= 0.04045 ? value / 12.92 : Math.pow((value + 0.055) / 1.055, 2.4);
         });
         var luminance = 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
-        this.$('.NB-feed-story-header-feed')
-            .css('background-color', '#' + color)
-            .toggleClass('NB-light-strip', luminance > 0.179);
+        var $bars = this.$('.NB-feed-story-header-feed');
+        $bars.each(function () {
+            this.style.setProperty('--sd-site', '#' + color);
+            if (/^[0-9a-f]{6}$/i.test(fade)) {
+                this.style.setProperty('--sd-site-fade', '#' + fade);
+            }
+            if (/^[0-9a-f]{6}$/i.test(border)) {
+                this.style.setProperty('--sd-site-border', '#' + border);
+            }
+        });
+        $bars.toggleClass('NB-light-strip', luminance > 0.179);
     },
 
     is_truncatable: function () {
@@ -1253,7 +1363,10 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         // console.log(["destroy story detail", this.model.get('story_title')]);
         if (this._motion_entrance_frame != null) cancelAnimationFrame(this._motion_entrance_frame);
         this._motion_entrance_frame = null;
+        if (this._header_scroll_frame != null) cancelAnimationFrame(this._header_scroll_frame);
+        this._header_scroll_frame = null;
         if (this.sideoptions_observer) this.sideoptions_observer.disconnect();
+        if (this.header_scroll_observer) this.header_scroll_observer.disconnect();
         if (this.lead_observer) this.lead_observer.disconnect();
         NEWSBLUR.motion.unwatch_parts(this.el);
         if (this._cluster_title_views) {

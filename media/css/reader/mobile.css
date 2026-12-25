@@ -246,7 +246,7 @@ body.NB-mobile.NB-mobile-page-scroll .NB-mobile-story-screen.NB-mobile-pos-cente
    and full-screen stories sit below the two bars measured by mobile_layout_view.js. */
 body.NB-mobile.NB-mobile-page-scroll .NB-new-stories-indicator-anchor.NB-top,
 body.NB-mobile.NB-mobile-page-scroll.NB-sd-sticky-on .NB-mobile-pos-center
-    :is(.NB-story-detail, .NB-mobile-story-page-current) .NB-feed-story-header-feed {
+    :is(.NB-story-detail, .NB-mobile-story-page-current) .NB-feed-story > .NB-feed-story-header-feed:not(.NB-feed-story-footer-feed) {
     top: var(--nb-mobile-page-bars-height, 96px);
 }
 

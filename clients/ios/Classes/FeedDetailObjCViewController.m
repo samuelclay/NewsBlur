@@ -447,6 +447,16 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     return YES;
 }
 
+- (BOOL)isHostedStoryTitleGesture:(UIGestureRecognizer *)gesture {
+    for (UIViewController *child in self.childViewControllers) {
+        UIView *contentView = child.viewIfLoaded;
+        if (contentView && !contentView.hidden && [gesture.view isDescendantOfView:contentView]) {
+            return YES;
+        }
+    }
+    return NO;
+}
+
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)gestureRecognizer shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)otherGestureRecognizer {
     //    NSLog(@"Gesture should multiple? %ld (%ld) - %d", gestureRecognizer.state, UIGestureRecognizerStateEnded, inDoubleTap);
     if (self.feedListSwipeGesture &&
@@ -465,12 +475,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         if (!self.storyTitlesTable.hidden && [otherView isDescendantOfView:self.storyTitlesTable]) {
             return YES;
         }
-        for (UIViewController *child in self.childViewControllers) {
-            UIView *contentView = child.viewIfLoaded;
-            if (contentView && !contentView.hidden && [otherView isDescendantOfView:contentView]) {
-                return YES;
-            }
-        }
+        return [self isHostedStoryTitleGesture:otherGestureRecognizer];
     }
 
     if (gestureRecognizer == self.feedListSwipeGesture ||
@@ -614,8 +619,13 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         // FeedDetailObjCViewController.m gives the screen edge priority over competing split, UIKit, and SwiftUI gestures.
         return YES;
     }
-    if (otherGestureRecognizer == self.feedListSwipeGesture) {
-        return NO;
+    if (gestureRecognizer == self.fullScreenPopGesture && StoryTitleSwipePreference.usesFullScreenBack &&
+        StoryTitleSwipePreference.leftAction == StoryTitleSwipeActionMenu &&
+        ![otherGestureRecognizer isKindOfClass:[UIPanGestureRecognizer class]] &&
+        ![otherGestureRecognizer isKindOfClass:[UILongPressGestureRecognizer class]]) {
+        // FeedDetailCardView.swift's menu DragGesture claims both directions before checking the translation.
+        // Give Back first refusal. Its direction check releases left swipes and vertical scrolls to the row.
+        return [self isHostedStoryTitleGesture:otherGestureRecognizer];
     }
     return NO;
 }
