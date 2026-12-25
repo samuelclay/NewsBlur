@@ -1368,13 +1368,7 @@ def update_timeless_interests(request):
     mode = (request.POST.get("mode") or "boost").strip().lower()
     label = _clean_label(request.POST.get("label") or "")
 
-    profile = MTimelessUserProfile.get_or_create(user.pk)
-    boosted = list(profile.boosted_themes or [])
-    muted = list(profile.muted_themes or [])
-    custom = list(profile.custom_interests or [])
-    interest_vecs = dict(profile.interest_vectors or {})
-    muted_vecs = dict(profile.muted_vectors or {})
-
+    MTimelessUserProfile.get_or_create(user.pk)
     now = datetime.datetime.utcnow()
     coll = MTimelessUserProfile._get_collection()
 
@@ -1392,7 +1386,9 @@ def update_timeless_interests(request):
                 }
             },
         )
-        profile = MTimelessUserProfile.objects(user_id=user.pk).first() or profile
+        profile = MTimelessUserProfile.objects(user_id=user.pk).first() or MTimelessUserProfile.get_or_create(
+            user.pk
+        )
         return {"code": 1, "profile": profile.to_client_dict()}
 
     if not label:
@@ -1410,60 +1406,106 @@ def update_timeless_interests(request):
         vec_dict.pop(vec_key, None)
         vec_dict.pop(key, None)
 
-    if mode == "mute":
-        already_muted = any(item.lower() == key for item in muted)
-        if action == "remove" or (action == "toggle" and already_muted):
-            muted = _remove_ci(muted, key)
-            _pop_vec(muted_vecs)
-        else:
-            boosted = _remove_ci(boosted, key)
-            custom = _remove_ci(custom, key)
-            _pop_vec(interest_vecs)
-            if not already_muted and len(muted) < MAX_LABELS_PER_KIND:
-                muted.append(label)
-                z = embed_label_to_z(label)
-                if z:
-                    muted_vecs[vec_key] = z
-    elif mode == "custom":
-        already_custom = any(item.lower() == key for item in custom)
-        if action == "remove" or (action == "toggle" and already_custom):
-            custom = _remove_ci(custom, key)
-            _pop_vec(interest_vecs)
-        else:
-            muted = _remove_ci(muted, key)
-            _pop_vec(muted_vecs)
-            if not already_custom and len(custom) < MAX_LABELS_PER_KIND:
-                custom.append(label)
-                z = embed_label_to_z(label)
-                if z:
-                    interest_vecs[vec_key] = z
-    else:
-        already_boosted = any(item.lower() == key for item in boosted)
-        if action == "remove" or (action == "toggle" and already_boosted):
-            boosted = _remove_ci(boosted, key)
-            _pop_vec(interest_vecs)
-        else:
-            muted = _remove_ci(muted, key)
-            _pop_vec(muted_vecs)
-            if not already_boosted and len(boosted) < MAX_LABELS_PER_KIND:
-                boosted.append(label)
-                z = embed_label_to_z(label)
-                if z:
-                    interest_vecs[vec_key] = z
+    def _cas_match(doc, field_name):
+        if field_name not in doc:
+            return {"$exists": False}
+        return doc[field_name]
 
-    coll.update_one(
-        {"user_id": user.pk},
-        {
-            "$set": {
-                "boosted_themes": boosted,
-                "muted_themes": muted,
-                "custom_interests": custom,
-                "interest_vectors": interest_vecs,
-                "muted_vectors": muted_vecs,
-                "updated_at": now,
-            }
-        },
+    cached_embed = {"computed": False, "z": None}
+
+    def _get_label_z():
+        if not cached_embed["computed"]:
+            cached_embed["z"] = embed_label_to_z(label)
+            cached_embed["computed"] = True
+        return cached_embed["z"]
+
+    # apps/timeless/views.py: Use compare-and-swap retries on the interest lists so rapid
+    # back-to-back pill toggles compose cleanly instead of overwriting each other.
+    for _ in range(5):
+        snap = (
+            coll.find_one(
+                {"user_id": user.pk},
+                {
+                    "boosted_themes": 1,
+                    "muted_themes": 1,
+                    "custom_interests": 1,
+                    "interest_vectors": 1,
+                    "muted_vectors": 1,
+                },
+            )
+            or {}
+        )
+        boosted = list(snap.get("boosted_themes") or [])
+        muted = list(snap.get("muted_themes") or [])
+        custom = list(snap.get("custom_interests") or [])
+        interest_vecs = dict(snap.get("interest_vectors") or {})
+        muted_vecs = dict(snap.get("muted_vectors") or {})
+
+        if mode == "mute":
+            already_muted = any(item.lower() == key for item in muted)
+            if action == "remove" or (action == "toggle" and already_muted):
+                muted = _remove_ci(muted, key)
+                _pop_vec(muted_vecs)
+            else:
+                boosted = _remove_ci(boosted, key)
+                custom = _remove_ci(custom, key)
+                _pop_vec(interest_vecs)
+                if not already_muted and len(muted) < MAX_LABELS_PER_KIND:
+                    muted.append(label)
+                    z = _get_label_z()
+                    if z:
+                        muted_vecs[vec_key] = z
+        elif mode == "custom":
+            already_custom = any(item.lower() == key for item in custom)
+            if action == "remove" or (action == "toggle" and already_custom):
+                custom = _remove_ci(custom, key)
+                _pop_vec(interest_vecs)
+            else:
+                muted = _remove_ci(muted, key)
+                _pop_vec(muted_vecs)
+                if not already_custom and len(custom) < MAX_LABELS_PER_KIND:
+                    custom.append(label)
+                    z = _get_label_z()
+                    if z:
+                        interest_vecs[vec_key] = z
+        else:
+            already_boosted = any(item.lower() == key for item in boosted)
+            if action == "remove" or (action == "toggle" and already_boosted):
+                boosted = _remove_ci(boosted, key)
+                _pop_vec(interest_vecs)
+            else:
+                muted = _remove_ci(muted, key)
+                _pop_vec(muted_vecs)
+                if not already_boosted and len(boosted) < MAX_LABELS_PER_KIND:
+                    boosted.append(label)
+                    z = _get_label_z()
+                    if z:
+                        interest_vecs[vec_key] = z
+
+        cas_filter = {
+            "user_id": user.pk,
+            "boosted_themes": _cas_match(snap, "boosted_themes"),
+            "muted_themes": _cas_match(snap, "muted_themes"),
+            "custom_interests": _cas_match(snap, "custom_interests"),
+        }
+        res = coll.update_one(
+            cas_filter,
+            {
+                "$set": {
+                    "boosted_themes": boosted,
+                    "muted_themes": muted,
+                    "custom_interests": custom,
+                    "interest_vectors": interest_vecs,
+                    "muted_vectors": muted_vecs,
+                    "updated_at": now,
+                }
+            },
+        )
+        if res.matched_count:
+            break
+
+    profile = MTimelessUserProfile.objects(user_id=user.pk).first() or MTimelessUserProfile.get_or_create(
+        user.pk
     )
-    profile = MTimelessUserProfile.objects(user_id=user.pk).first() or profile
 
     return {"code": 1, "profile": profile.to_client_dict()}

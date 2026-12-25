@@ -3459,6 +3459,51 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         self.assertIn(s2.story_hash, trace_hashes)
         self.assertIn(s1.story_hash, profile.seen_hashes)
         # taste_z CAS retried on the conflict and composed BOTH s2's vote and s1's telemetry!
+        from apps.timeless.ranker import decode_z
+
+        y_last = telem_resp.json()["signal"]
+        telem_weight = 0.45 * y_last if y_last > 0 else 0.25 * y_last
         vote_only_z = update_taste_z("", s2.taste_z, 0.8)
+        telemetry_only_z = update_taste_z("", s1.taste_z, telem_weight)
+        expected_composed_z = update_taste_z(vote_only_z, s1.taste_z, telem_weight)
         self.assertTrue(profile.taste_z)
         self.assertNotEqual(profile.taste_z, vote_only_z)
+        self.assertNotEqual(profile.taste_z, telemetry_only_z)
+        actual_vec = decode_z(profile.taste_z)
+        expected_vec = decode_z(expected_composed_z)
+        self.assertIsNotNone(actual_vec)
+        self.assertIsNotNone(expected_vec)
+        self.assertGreater(float(actual_vec.dot(expected_vec)), 0.999)
+
+    def test_overlapping_interest_toggles_preserve_both_pills(self):
+        self.client.force_login(self.archive_user)
+        coll = MTimelessUserProfile._get_collection()
+        real_find_one = coll.find_one
+        interleaved = {"done": False}
+
+        def _interleaving_find_one(filt, proj=None, *args, **kwargs):
+            res = real_find_one(filt, proj, *args, **kwargs)
+            if not interleaved["done"] and proj and "boosted_themes" in proj:
+                interleaved["done"] = True
+                # Second rapid pill tap completes while the first tap holds the earlier snapshot.
+                resp2 = self.client.post(
+                    "/timeless/interests",
+                    {"label": "Typography", "mode": "boost", "action": "toggle"},
+                )
+                self.assertEqual(resp2.status_code, 200)
+            return res
+
+        with (
+            patch("apps.timeless.views.embed_label_to_z", return_value=""),
+            patch.object(coll, "find_one", side_effect=_interleaving_find_one),
+        ):
+            resp1 = self.client.post(
+                "/timeless/interests",
+                {"label": "Architecture", "mode": "boost", "action": "toggle"},
+            )
+        self.assertEqual(resp1.status_code, 200)
+        self.assertTrue(interleaved["done"])
+
+        profile = MTimelessUserProfile.objects(user_id=self.archive_user.pk).first()
+        self.assertIn("Typography", profile.boosted_themes)
+        self.assertIn("Architecture", profile.boosted_themes)

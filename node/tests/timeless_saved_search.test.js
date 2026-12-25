@@ -150,3 +150,92 @@ test('router timeless handler restores ?search= query on /timeless and /timeless
     assert.equal(opened[1].query, '');
     assert.equal(opened[1].search, '');
 });
+
+test('timeless_tracker resumes reading telemetry after persisted pageshow without counting away time', () => {
+    const src = fs.readFileSync(
+        path.join(__dirname, '../../media/js/newsblur/views/timeless_filter_view.js'),
+        'utf8'
+    );
+    const startIdx = src.indexOf('NEWSBLUR.timeless_tracker = {');
+    const endIdx = src.indexOf('\nNEWSBLUR.Views.TimelessFilterView =');
+    assert.notEqual(startIdx, -1);
+    assert.notEqual(endIdx, -1);
+    const trackerSrc = src.slice(startIdx, endIdx);
+
+    const winHandlers = {};
+    const docHandlers = {};
+    let now = 10000;
+    const beacons = [];
+    const recorded = [];
+
+    const winObj = {};
+    const docObj = { hidden: false, hasFocus: () => true };
+
+    function $(target) {
+        const map = target === winObj ? winHandlers : (target === docObj ? docHandlers : {});
+        return {
+            on(events, fn) {
+                for (const ev of events.split(/\s+/)) {
+                    const base = ev.split('.')[0];
+                    (map[base] = map[base] || []).push(fn);
+                }
+            },
+            off() {},
+        };
+    }
+
+    const story = {
+        get(k) {
+            if (k === 'timeless') return { theme: 'design' };
+            if (k === 'story_hash') return '42:abc123';
+            return false;
+        },
+    };
+
+    const ctx = {
+        $,
+        window: winObj,
+        document: docObj,
+        URLSearchParams,
+        navigator: {
+            sendBeacon(_url, form) {
+                beacons.push(Object.fromEntries(form.entries()));
+                return true;
+            },
+        },
+        Date: { now: () => now },
+        NEWSBLUR: {
+            Globals: { is_authenticated: true },
+            reader: { active_story: story },
+            assets: {
+                record_timeless_telemetry(payload) {
+                    recorded.push(payload);
+                },
+            },
+        },
+    };
+
+    vm.runInNewContext(trackerSrc, ctx);
+    const tracker = ctx.NEWSBLUR.timeless_tracker;
+
+    // 1. Read for 5s before navigating away into bfcache.
+    tracker.start_reading(story);
+    now += 5000;
+    for (const fn of winHandlers.blur || []) fn({});
+    for (const fn of winHandlers.pagehide || []) fn({ originalEvent: { persisted: true } });
+    assert.equal(beacons.length, 1);
+    assert.equal(beacons[0].dwell_ms, '5000');
+    assert.equal(tracker.current, null);
+
+    // 2. Spend 120s away on another page, then return via bfcache (persisted pageshow).
+    now += 120000;
+    for (const fn of winHandlers.pageshow || []) fn({ originalEvent: { persisted: true } });
+    assert.ok(tracker.current, 'tracker should restart session on persisted pageshow');
+
+    // 3. Read for another 30s and flush; only the 30s after restore is counted, not the 120s away.
+    now += 30000;
+    tracker.flush(false);
+    assert.equal(recorded.length, 1);
+    assert.equal(recorded[0].story_hash, '42:abc123');
+    assert.equal(recorded[0].dwell_ms, 30000);
+});

@@ -5,6 +5,7 @@ NEWSBLUR.timeless_tracker = {
     _scroll_bound: false,
     _mobile_scroller: null,
     _window_focused: true,
+    _bfcache_story: null,
 
     _is_active: function () {
         var page_hidden = typeof document !== 'undefined' && !!document.hidden;
@@ -29,7 +30,7 @@ NEWSBLUR.timeless_tracker = {
         this.current.active_since = Date.now();
     },
 
-    start_reading: function (story) {
+    start_reading: function (story, options) {
         if (!story || !story.get('timeless')) return;
         var hash = story.get('story_hash');
         if (!hash) return;
@@ -37,8 +38,11 @@ NEWSBLUR.timeless_tracker = {
 
         this.flush();
 
+        var is_bfcache_resume = !!(options && options.bfcache_resume);
         var seen_count = this.rereads[hash] || 0;
-        this.rereads[hash] = seen_count + 1;
+        if (!is_bfcache_resume) {
+            this.rereads[hash] = seen_count + 1;
+        }
         this._bind_scroll();
         if (NEWSBLUR.app && NEWSBLUR.app.mobile && NEWSBLUR.app.mobile.active && NEWSBLUR.app.mobile.page_scroller) {
             this.set_mobile_scroller(NEWSBLUR.app.mobile.page_scroller('story'));
@@ -50,7 +54,7 @@ NEWSBLUR.timeless_tracker = {
             active_ms: 0,
             active_since: this._is_active() ? Date.now() : null,
             max_depth: 0,
-            rereads: seen_count,
+            rereads: is_bfcache_resume ? Math.max(0, seen_count - 1) : seen_count,
             opened: true,
             saved: !!story.get('starred'),
             shared: !!story.get('shared')
@@ -177,11 +181,32 @@ NEWSBLUR.timeless_tracker = {
             self._resume_active();
         });
         $(window).on('beforeunload.timeless_tracker pagehide.timeless_tracker', function () {
+            if (self.current && self.current.story) {
+                self._bfcache_story = self.current.story;
+            }
             self.flush(true);
+        });
+        // timeless_filter_view.js: When returning via browser back/forward cache (bfcache),
+        // restart reading telemetry for the visible selected essay while excluding away time.
+        $(window).on('pageshow.timeless_tracker', function (e) {
+            var orig = e && e.originalEvent ? e.originalEvent : e;
+            if (!orig || !orig.persisted || self.current) return;
+            var story = (NEWSBLUR.reader && NEWSBLUR.reader.active_story) || self._bfcache_story;
+            self._bfcache_story = null;
+            if (!story || !story.get || !story.get('timeless')) return;
+            if (typeof document === 'undefined' || !document.hidden) {
+                self._window_focused = (typeof document !== 'undefined' && typeof document.hasFocus === 'function')
+                    ? document.hasFocus()
+                    : true;
+            }
+            self.start_reading(story, { bfcache_resume: true });
         });
     },
 
     flush: function (use_beacon) {
+        if (!use_beacon) {
+            this._bfcache_story = null;
+        }
         if (!this.current || !NEWSBLUR.Globals.is_authenticated) {
             this.current = null;
             return;
