@@ -1718,3 +1718,54 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         created_doc = MTimelessStory.objects(story_permalink=new_url).first()
         self.assertIsNotNone(created_doc)
         self.assertEqual(created_doc.inbound_links, 2)
+
+    def test_hydrate_feed_metadata_sanitizes_homepage_feed_titles(self):
+        from apps.timeless.ingest import hydrate_feed_metadata
+
+        synth_feed = Feed.objects.create(
+            feed_address="timeless:xsssite.example",
+            feed_link="https://xsssite.example/",
+            feed_title="xsssite.example",
+            active=True,
+        )
+        story = MTimelessStory(
+            story_hash=f"{synth_feed.pk}:xssfeed01",
+            story_feed_id=synth_feed.pk,
+            story_guid="https://xsssite.example/essays/hello",
+            story_permalink="https://xsssite.example/essays/hello",
+            story_title="Hello World",
+            site_domain="xsssite.example",
+            site_name="xsssite.example",
+            is_active=True,
+        )
+        story.save()
+
+        fake_resp = MagicMock()
+        fake_resp.status_code = 200
+        fake_resp.url = "https://xsssite.example/"
+        fake_resp.encoding = "utf-8"
+        fake_resp.headers = {"Content-Type": "text/html; charset=utf-8"}
+        fake_resp.content = (
+            b'<html><head><meta property="og:site_name" '
+            b'content="&lt;img src=x onerror=alert(1)&gt;Clean Blog" /></head>'
+            b"<body>Hello</body></html>"
+        )
+
+        with patch("apps.timeless.ingest.safe_requests_get", return_value=fake_resp):
+            hydrate_feed_metadata(synth_feed, domain="xsssite.example", fetch_homepage=True)
+
+        synth_feed.refresh_from_db()
+        story.reload()
+        self.assertEqual(synth_feed.feed_title, "Clean Blog")
+        self.assertNotIn("<", synth_feed.feed_title)
+        self.assertEqual(story.site_name, "Clean Blog")
+
+        # Even if a legacy Feed row already contains raw markup, /timeless/stories sanitizes it on output.
+        Feed.objects.filter(pk=synth_feed.pk).update(feed_title='<img src=x onerror="alert(1)">Legacy Site')
+        client = Client()
+        client.force_login(self.user)
+        with patch("apps.timeless.views.SearchTimelessStory.query_hashes", return_value=[story.story_hash]):
+            resp = json.loads(client.get(reverse("timeless-stories"), {"sort": "top"}).content)
+        feed_titles = [f["feed_title"] for f in resp.get("feeds", []) if f["id"] == synth_feed.pk]
+        self.assertEqual(feed_titles, ["Legacy Site"])
+        self.assertEqual(resp["stories"][0]["timeless"]["site_name"], "Legacy Site")

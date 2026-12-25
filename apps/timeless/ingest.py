@@ -597,7 +597,8 @@ def _clean_site_name(raw, domain=""):
     """Normalize an extracted site/publication name; return '' if unusable or bare generic."""
     if not raw or not isinstance(raw, str):
         return ""
-    name = re.sub(r"\s+", " ", raw).strip(" \t\r\n-|—–·:»›/")
+    cleaned = sanitize_plain_text(raw)
+    name = re.sub(r"\s+", " ", cleaned).strip(" \t\r\n-|—–·:»›/")
     if not name or len(name) < 2:
         return ""
     # Strip trailing feed markers from <link rel="alternate" title="...">
@@ -1037,8 +1038,9 @@ def hydrate_feed_metadata(
 
     # 2. Ensure a clean human-readable site title (even when no RSS feed exists)
     final_title = best_site_name or (feed.feed_title if not _feed_needs_title(feed, domain) else "")
+    final_title = sanitize_plain_text(final_title)
     if not final_title:
-        final_title = _fallback_site_title(domain, author=author or "")
+        final_title = sanitize_plain_text(_fallback_site_title(domain, author=author or "")) or domain
     if final_title and final_title[:255] != feed.feed_title:
         feed.feed_title = final_title[:255]
         update_fields.append("feed_title")

@@ -156,16 +156,18 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
 
         if (!explainer) return;
 
+        var $label = $.make('div', { className: 'NB-story-titles-explainer-label' }).text(explainer.label || '');
+        var $body = $.make('div', { className: 'NB-story-titles-explainer-body' }).text(explainer.explanation || '');
         var $explainer = $.make('div', { className: 'NB-story-titles-explainer' }, [
             $.make('div', { className: 'NB-story-titles-explainer-header' }, [
                 $.make('img', {
                     className: 'NB-story-titles-explainer-icon',
                     src: $.favicon(NEWSBLUR.reader.active_feed)
                 }),
-                $.make('div', { className: 'NB-story-titles-explainer-label' }, explainer.label),
+                $label,
                 $.make('div', { className: 'NB-story-titles-explainer-rule' })
             ]),
-            $.make('div', { className: 'NB-story-titles-explainer-body' }, explainer.explanation)
+            $body
         ]);
 
         this.$el.prepend($explainer);

@@ -141,7 +141,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                 <% if (feed) { %>\
                     <div class="NB-story-feed">\
                         <%= $.favicon_html(feed) %>\
-                        <span class="feed_title" dir="auto"><%= feed.get("feed_title") %></span>\
+                        <span class="feed_title" dir="auto"><% if (story.get("timeless")) { %><%- feed.get("feed_title") %><% } else { %><%= feed.get("feed_title") %><% } %></span>\
                     </div>\
                 <% } %>\
                 <div class="NB-storytitles-star"></div>\
@@ -198,7 +198,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                 <% if (feed) { %>\
                     <div class="NB-story-feed">\
                         <%= $.favicon_html(feed) %>\
-                        <span class="feed_title" dir="auto"><%= feed.get("feed_title") %></span>\
+                        <span class="feed_title" dir="auto"><% if (story.get("timeless")) { %><%- feed.get("feed_title") %><% } else { %><%= feed.get("feed_title") %><% } %></span>\
                     </div>\
                 <% } %>\
                 <div class="NB-storytitles-star"></div>\
@@ -239,7 +239,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                 <% if (feed) { %>\
                     <div class="NB-story-feed">\
                         <%= $.favicon_html(feed) %>\
-                        <span class="feed_title" dir="auto"><%= feed.get("feed_title") %></span>\
+                        <span class="feed_title" dir="auto"><% if (story.get("timeless")) { %><%- feed.get("feed_title") %><% } else { %><%= feed.get("feed_title") %><% } %></span>\
                     </div>\
                 <% } %>\
 \
@@ -283,7 +283,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                 <% if (feed) { %>\
                     <div class="NB-story-feed">\
                         <%= $.favicon_html(feed) %>\
-                        <span class="feed_title" dir="auto"><%= feed.get("feed_title") %></span>\
+                        <span class="feed_title" dir="auto"><% if (story.get("timeless")) { %><%- feed.get("feed_title") %><% } else { %><%= feed.get("feed_title") %><% } %></span>\
                     </div>\
                 <% } %>\
 \

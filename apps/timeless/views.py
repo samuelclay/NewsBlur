@@ -50,6 +50,7 @@ from apps.timeless.models import (
     MTimelessUserProfile,
     MTimelessValueModel,
     filter_unread_story_hashes,
+    sanitize_plain_text,
 )
 from apps.timeless.ranker import (
     FLOW_VERSION,
@@ -136,18 +137,21 @@ def _enrich_stories_for_user(stories_objs, request, user, user_votes=None, widge
     for story in stories:
         f = all_feeds_by_id.get(story["story_feed_id"])
         if f and f.feed_title:
-            story["timeless"]["site_name"] = f.feed_title
+            clean_title = sanitize_plain_text(f.feed_title) or f.feed_link or ""
+            story["timeless"]["site_name"] = clean_title
             story["timeless"]["has_rss_feed"] = not f.is_timeless
     usersubs = (
         UserSubscription.subs_for_feeds(user.pk, feed_ids=story_feed_ids) if user.is_authenticated else []
     )
     usersub_ids = [sub.feed_id for sub in usersubs]
     unsub_feed_ids = list(set(story_feed_ids).difference(set(usersub_ids)))
-    unsub_feeds = [
-        all_feeds_by_id[fid].canonical(include_favicon=False)
-        for fid in unsub_feed_ids
-        if fid in all_feeds_by_id
-    ]
+    unsub_feeds = []
+    for fid in unsub_feed_ids:
+        if fid in all_feeds_by_id:
+            canon = all_feeds_by_id[fid].canonical(include_favicon=False)
+            if canon.get("feed_title"):
+                canon["feed_title"] = sanitize_plain_text(canon["feed_title"])
+            unsub_feeds.append(canon)
 
     # Classifiers (identical to load_trending_stories in apps/reader/views.py)
     has_scoped = user.is_authenticated and user.profile.is_archive and user.profile.has_scoped_classifiers
@@ -616,7 +620,7 @@ def load_timeless_single_feed_payload(request, feed, offset=0, limit=12):
         "stories": stories,
         "feeds": unsub_feeds,
         "feed_id": feed.pk,
-        "feed_title": feed.feed_title,
+        "feed_title": sanitize_plain_text(feed.feed_title),
         "feed_address": feed.feed_address,
         "feed_link": feed.feed_link,
         "fetched_once": True,

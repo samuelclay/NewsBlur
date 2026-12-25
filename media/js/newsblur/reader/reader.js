@@ -3638,13 +3638,13 @@
         open_timeless_stories: function (options) {
             options = options || {};
             var prev = this.timeless_state || {};
-            var theme = !_.isUndefined(options.theme) ? (options.theme || '') : '';
+            var theme = !_.isUndefined(options.theme) ? this._normalize_timeless_slug(options.theme) : '';
             var sort = !_.isUndefined(options.sort) ? options.sort : (prev.sort || (NEWSBLUR.Globals.is_archive ? 'for_you' : 'top'));
             var reading_time = !_.isUndefined(options.reading_time) ? options.reading_time : (prev.reading_time || 'all');
             var query = !_.isUndefined(options.query) ? options.query : (options.search || '');
             var tags = !_.isUndefined(options.tags) ? options.tags : [];
 
-            var theme_label = options.theme_name || this._timeless_theme_name(theme);
+            var theme_label = theme ? (options.theme_name || this._timeless_theme_name(theme)) : '';
             var folder_title = theme_label ? (gettext('Timeless Reads') + ' · ' + theme_label) : gettext('Timeless Reads');
 
             this.reset_feed(options, { entering_river: true });
@@ -3721,15 +3721,49 @@
             );
         },
 
-        _timeless_theme_name: function (slug) {
-            if (!slug) return '';
-            var data = NEWSBLUR.assets.timeless_themes_data || (NEWSBLUR.assets.timeless_meta && NEWSBLUR.assets.timeless_meta.themes);
+        _timeless_taxonomy_map: function () {
+            return {
+                'ai': gettext('AI'),
+                'computing': gettext('Computing & Math'),
+                'science': gettext('Science & Nature'),
+                'society': gettext('Society & History'),
+                'life': gettext('Life & Mind'),
+                'culture': gettext('Culture & Arts'),
+                'design': gettext('Design & Internet'),
+                'business': gettext('Business & Economics'),
+                'deep-dives': gettext('Deep Dives'),
+                'personal-essays': gettext('Personal Essays'),
+                'short-reads': gettext('Short Reads')
+            };
+        },
+
+        // reader.js: Whitelist Timeless route slugs against the known taxonomy so untrusted
+        // /timeless/<slug> URLs can never reach jQuery selectors or HTML templates.
+        _normalize_timeless_slug: function (slug) {
+            if (!slug || typeof slug !== 'string') return '';
+            var cleaned = $.trim(slug).toLowerCase();
+            var taxonomy = this._timeless_taxonomy_map();
+            if (_.has(taxonomy, cleaned)) return cleaned;
+            var data = NEWSBLUR.assets && (NEWSBLUR.assets.timeless_themes_data || (NEWSBLUR.assets.timeless_meta && NEWSBLUR.assets.timeless_meta.themes));
             if (data) {
                 var all = (data.themes || []).concat(data.formats || []);
-                var match = _.find(all, function (item) { return item.slug === slug; });
-                if (match) return match.name;
+                var match = _.find(all, function (item) { return item.slug === cleaned; });
+                if (match && /^[a-z0-9-]+$/.test(match.slug)) return match.slug;
             }
-            return _.string.titleize(String(slug).replace(/-/g, ' '));
+            return '';
+        },
+
+        _timeless_theme_name: function (slug) {
+            var safe_slug = this._normalize_timeless_slug(slug);
+            if (!safe_slug) return '';
+            var data = NEWSBLUR.assets && (NEWSBLUR.assets.timeless_themes_data || (NEWSBLUR.assets.timeless_meta && NEWSBLUR.assets.timeless_meta.themes));
+            if (data) {
+                var all = (data.themes || []).concat(data.formats || []);
+                var match = _.find(all, function (item) { return item.slug === safe_slug; });
+                if (match && match.name) return match.name;
+            }
+            var taxonomy = this._timeless_taxonomy_map();
+            return taxonomy[safe_slug] || '';
         },
 
         // reader.js: Keep the active Timeless feed's in-memory read_filter view setting aligned with
@@ -4949,7 +4983,8 @@
                 feed_title = gettext("Timeless Reads");
             } else if (_.string.startsWith(feed_id, 'timeless:')) {
                 var slug = feed_id.replace('timeless:', '');
-                feed_title = gettext("Timeless Reads") + " · " + this._timeless_theme_name(slug);
+                var safe_theme_name = this._timeless_theme_name(slug);
+                feed_title = safe_theme_name ? (gettext("Timeless Reads") + " · " + safe_theme_name) : gettext("Timeless Reads");
             } else if (feed_id == 'river:blurblogs') {
                 feed_title = gettext("All Shared Stories");
             } else if (feed_id == 'river:infrequent') {

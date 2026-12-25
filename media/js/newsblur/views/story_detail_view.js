@@ -414,7 +414,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
                 <div class="NB-feed-story-feed">\
                     <div class="NB-feedlist-manage-icon" role="button"></div>\
                     <%= $.favicon_html(feed) %>\
-                    <span class="NB-feed-story-header-title" dir="auto"><%= feed.get("feed_title") %></span>\
+                    <span class="NB-feed-story-header-title" dir="auto"><% if (story.get("timeless")) { %><%- feed.get("feed_title") %><% } else { %><%= feed.get("feed_title") %><% } %></span>\
                 </div>\
             <% } %>\
         </div>\

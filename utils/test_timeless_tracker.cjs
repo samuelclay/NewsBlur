@@ -127,3 +127,37 @@ test('sanitize_css_image_url zero-pads single-digit hex escapes and rejects non-
     );
     assert.equal(sanitize('javascript:alert(1)'), '');
 });
+
+test('timeless route slug whitelist rejects crafted XSS slugs and story_titles_view uses .text()', () => {
+    const readerSrc = fs.readFileSync(
+        path.join(__dirname, '..', 'media/js/newsblur/reader/reader.js'),
+        'utf8'
+    );
+    const startIdx = readerSrc.indexOf('_timeless_taxonomy_map: function ()');
+    const endIdx = readerSrc.indexOf('// reader.js: Keep the active Timeless feed', startIdx);
+    assert.ok(startIdx !== -1 && endIdx > startIdx, 'Found timeless slug helper methods in reader.js');
+    const snippet = '({ ' + readerSrc.slice(startIdx, endIdx).trim().replace(/,\s*$/, '') + ' })';
+    const helpers = vm.runInNewContext(snippet, {
+        gettext: (s) => s,
+        $: { trim: (s) => String(s || '').trim() },
+        _: {
+            has: (obj, k) => Object.prototype.hasOwnProperty.call(obj, k),
+            find: (arr, pred) => arr.find(pred)
+        },
+        NEWSBLUR: { assets: {} }
+    });
+
+    assert.equal(helpers._normalize_timeless_slug('<img src=x onerror=alert(1)>'), '');
+    assert.equal(helpers._timeless_theme_name('<img src=x onerror=alert(1)>'), '');
+    assert.equal(helpers._normalize_timeless_slug('design'), 'design');
+    assert.equal(helpers._timeless_theme_name('design'), 'Design & Internet');
+
+    const titlesSrc = fs.readFileSync(
+        path.join(__dirname, '..', 'media/js/newsblur/views/story_titles_view.js'),
+        'utf8'
+    );
+    assert.ok(
+        titlesSrc.includes("NB-story-titles-explainer-label' }).text(explainer.label"),
+        'story_titles_view.js must render explainer label via .text()'
+    );
+});
