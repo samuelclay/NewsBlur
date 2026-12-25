@@ -144,7 +144,7 @@ final class Test_MacSignedOutPreferences: XCTestCase {
     init() throws {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         window = UIWindow(windowScene: scene)
-        app.splitViewController = SplitViewController()
+        app.splitViewController = SplitViewController(style: .doubleColumn)
         app.feedsNavigationController = navigation
         app.loginViewController = login
         login.appDelegate = app

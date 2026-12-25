@@ -5468,6 +5468,7 @@ final class Test_DuoPagedReader: XCTestCase {
     override var isDuoFullscreenReader: Bool { false }
     override var canToggleDuoFullscreenReader: Bool { !simulatedCompact }
     override var areStoryTitlesVisibleBesideStory: Bool { !simulatedCompact }
+    override var showsStoryTitlesBesideTiledFeeds: Bool { false }
     override func loadView() {
         let root = UIView(frame: CGRect(x: 0, y: 0, width: 960, height: 740))
         let left = UIView(frame: CGRect(x: 0, y: 0, width: 380, height: 740))
