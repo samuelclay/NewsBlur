@@ -753,4 +753,70 @@ class Test_StoryRowStyle {
         val darkInk = 0xEB18181A.toInt()
         assertEquals(darkInk, StoryCardChrome.surfaceNeutralUnreadTint(darkInk))
     }
+
+    @Test
+    fun test_feed_bar_spec_keeps_wcag_contrast_across_all_four_themes_and_intensities() =
+        withAndroidColors { context ->
+            val brightYellow = 0xFFFFEE55.toInt()
+            val deepNavy = 0xFF1A2B55.toInt()
+            assertEquals(0xFF111111.toInt(), StoryHeaderPalette.legibleBarInk(brightYellow, prefersBlack = true))
+            assertEquals(0xFFFFFFFF.toInt(), StoryHeaderPalette.legibleBarInk(deepNavy, prefersBlack = false))
+
+            val sites = listOf(brightYellow, deepNavy, 0xFF3958A8.toInt(), 0xFF2D7A4F.toInt(), 0xFFFFFFFF.toInt(), 0xFF111111.toInt())
+            for (theme in listOf(ThemeValue.LIGHT, ThemeValue.SEPIA, ThemeValue.DARK, ThemeValue.BLACK)) {
+                val palette = StoryHeaderPalette.colors(context, theme)
+                for (intensity in listOf("soft", "medium", "rich", "dark")) {
+                    for (site in sites) {
+                        val spec =
+                            palette.feedBarSpec(
+                                layout = StoryHeaderLayout.STANDARD,
+                                variant = "default",
+                                colorIntensity = intensity,
+                                barSize = "regular",
+                                site = site,
+                                fade = null,
+                                border = null,
+                                prefersBlackRichText = site == brightYellow || site == 0xFFFFFFFF.toInt(),
+                            )
+                        val contrast = ColorUtils.calculateContrast(spec.siteInk, spec.backgroundColor)
+                        assertTrue(
+                            "Theme $theme intensity $intensity site ${Integer.toHexString(site)} contrast $contrast < 4.5",
+                            contrast >= 4.5,
+                        )
+                    }
+                }
+            }
+
+            // Standard Classic gradient produces a vertical fade -> site gradient with shadow; Flat band stays flat.
+            val lightPalette = StoryHeaderPalette.colors(context, ThemeValue.LIGHT)
+            val classic =
+                lightPalette.feedBarSpec(
+                    layout = StoryHeaderLayout.STANDARD,
+                    variant = "default",
+                    colorIntensity = "rich",
+                    barSize = "slim",
+                    site = 0xFF3958A8.toInt(),
+                    fade = 0xFF5776C6.toInt(),
+                    border = 0xFF2A427E.toInt(),
+                    prefersBlackRichText = false,
+                )
+            assertTrue(classic.isVerticalGradient)
+            assertEquals(0xFF5776C6.toInt(), classic.gradientColors?.get(0))
+            assertEquals(0xFF3958A8.toInt(), classic.gradientColors?.get(1))
+            assertEquals(0xFF2A427E.toInt(), classic.textShadowColor)
+
+            val flatBand =
+                lightPalette.feedBarSpec(
+                    layout = StoryHeaderLayout.BAND,
+                    variant = "band",
+                    colorIntensity = "rich",
+                    barSize = "tall",
+                    site = 0xFF3958A8.toInt(),
+                    fade = 0xFF5776C6.toInt(),
+                    border = 0xFF2A427E.toInt(),
+                    prefersBlackRichText = false,
+                )
+            assertNull(flatBand.gradientColors)
+            assertNull(flatBand.textShadowColor)
+        }
 }

@@ -29,7 +29,14 @@
     <string name="reader_style_group_story_text">Story text</string>
     <string name="reader_style_group_story_header">Story header</string>
     <string name="reader_style_group_tags">Tags</string>
+    <string name="reader_style_group_feed_bar">Feed bar</string>
     <string name="reader_style_group_actions">Actions</string>
+    <string name="reader_style_sticky">Sticky</string>
+    <string name="reader_style_off">Off</string>
+    <string name="reader_style_on_scroll">On scroll</string>
+    <string name="reader_style_rich">Rich</string>
+    <string name="reader_style_slim">Slim</string>
+    <string name="reader_style_story_title">Story title</string>
     <string name="reader_style_unread_counts">Unread counts</string>
     <string name="reader_style_square">Square</string>
     <string name="reader_style_round">Round</string>
