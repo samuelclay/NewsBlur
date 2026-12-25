@@ -114,6 +114,7 @@ To customize your NewsBlur installation, create `newsblur_web/local_settings.py`
 - `ENFORCE_SIGNUP_CAPTCHA` - Require captcha on signup (default: `False`)
 - `OPENAI_API_KEY` - AI features and Discover for related stories
 - `ASK_AI_MODELS` / `BRIEFING_MODELS` - Run Ask AI, Daily Briefing and Web Feed on your own model (Ollama, vLLM, OpenRouter, or any OpenAI-compatible server) with `"provider": "openai_compatible"` and a `base_url`; see the example in `docker_local_settings.py`
+- `ORIGINAL_TEXT_RENDERED_FETCH` - Render articles whose text is built in JavaScript before the Text view extracts them, through [WebRouter](https://github.com/Nimbleway/webrouter) (default: `False`; needs `pip install webrouter` on Python 3.11+ and, for the default `obscura` backend, the [Obscura](https://github.com/h4ckf0r0day/obscura) binary); see the example in `docker_local_settings.py`
 - `DAYS_OF_UNREAD` - Story retention for premium users in days (default: `30`)
 - `DAYS_OF_UNREAD_FREE` - Story retention for free users in days (default: `14`)
 - `HOMEPAGE_USERNAME` - Username shown on homepage to unauthenticated users (default: `"popular"`)
