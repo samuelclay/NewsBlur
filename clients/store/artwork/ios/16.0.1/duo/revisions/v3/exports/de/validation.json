@@ -1,0 +1,58 @@
+{
+  "language": "de",
+  "revision": "v3",
+  "checked_at": "2026-12-25T18:42:57Z",
+  "note": "Only panels 1 and 4 are new. Panels 2 and 3 reference unchanged original exports. Visual review and store readback remain required.",
+  "files": [
+    {
+      "path": "revisions/v3/exports/de/newsblur-16.0.1-de-duo-closed-2853x2007-01-v3.png",
+      "panel": 1,
+      "width": 2853,
+      "height": 2007,
+      "opaque": true,
+      "bytes": 1265883,
+      "sha256": "af9a56bcfb9d57c3d3d24f4ea4e93d64f241bd5543cb9122f720034601199f65",
+      "native_pixel_check": {
+        "mean_absolute_rgb_error": 0.5431,
+        "largest_tile_error": 0.9258,
+        "mean_limit": 12,
+        "tile_limit": 25,
+        "status": "passed"
+      },
+      "visual_review": "required",
+      "store_upload": "unverified"
+    },
+    {
+      "path": "exports/de/newsblur-16.0.1-de-duo-inner-2853x2007-02.png",
+      "panel": 2,
+      "sha256": "5a0b5ff232cf7feaccb6b974b5e6a560390b612dc6442f84d6c7bf090b6f1f31",
+      "disposition": "original_preserved_byte_for_byte",
+      "bytes": 1186828
+    },
+    {
+      "path": "exports/de/newsblur-16.0.1-de-duo-inner-2853x2007-03.png",
+      "panel": 3,
+      "sha256": "c3be82d41990a0094740a5c72cb5f6cad443ca619355a4bf604bb92bd941b7cd",
+      "disposition": "original_preserved_byte_for_byte",
+      "bytes": 1908612
+    },
+    {
+      "path": "revisions/v3/exports/de/newsblur-16.0.1-de-duo-inner-2853x2007-04-v3.png",
+      "panel": 4,
+      "width": 2853,
+      "height": 2007,
+      "opaque": true,
+      "bytes": 2152301,
+      "sha256": "3fd2bec95e1299ba61996a776ae205e194ff2d697f9815dd3e8c532e901e15ca",
+      "native_pixel_check": {
+        "mean_absolute_rgb_error": 0.788,
+        "largest_tile_error": 1.2174,
+        "mean_limit": 12,
+        "tile_limit": 25,
+        "status": "passed"
+      },
+      "visual_review": "required",
+      "store_upload": "unverified"
+    }
+  ]
+}

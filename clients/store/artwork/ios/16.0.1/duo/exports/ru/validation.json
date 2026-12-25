@@ -1,6 +1,6 @@
 {
   "language": "ru",
-  "checked_at": "2026-10-26T04:09:38Z",
+  "checked_at": "2026-12-25T18:43:09Z",
   "capture_format": "CoreGraphics/CoreText opaque PNG",
   "note": "Technical validation does not establish visual approval or store persistence.",
   "files": [
@@ -10,8 +10,8 @@
       "width": 2853,
       "height": 2007,
       "opaque": true,
-      "bytes": 1183538,
-      "sha256": "14e7adab14bf31970c493df3efcba3f23e33977ef64de31da800573721a99200",
+      "bytes": 1183878,
+      "sha256": "0e23d60f3881ca272c4b5cf5357bf090759b5887a7f10ac96afe6f0011a082e8",
       "native_pixel_check": {
         "mean_absolute_rgb_error": 0.9705,
         "largest_tile_error": 1.5781,
@@ -28,8 +28,8 @@
       "width": 2853,
       "height": 2007,
       "opaque": true,
-      "bytes": 1195042,
-      "sha256": "7ed2b4bcbc655a2452b29ac093ee7ae64f84bb071849cc6af6ee8464919da689",
+      "bytes": 1195102,
+      "sha256": "76ccedbbcf562b2260109136935634d4f7f31e3a0a09d2240edd7ac6b29da4de",
       "native_pixel_check": {
         "mean_absolute_rgb_error": 0.9241,
         "largest_tile_error": 1.9167,
@@ -46,8 +46,8 @@
       "width": 2853,
       "height": 2007,
       "opaque": true,
-      "bytes": 1904120,
-      "sha256": "5da2c9e139b06f4d2ef26a6a1eb8d81df014213e1aa1c690b73e567eb2a420cf",
+      "bytes": 1904398,
+      "sha256": "c7ce0c3922f120db0f4f6484dadf73f866b9a8410fc7f1f279c0333bc34fe927",
       "native_pixel_check": {
         "mean_absolute_rgb_error": 1.0804,
         "largest_tile_error": 2.4714,
@@ -64,8 +64,8 @@
       "width": 2853,
       "height": 2007,
       "opaque": true,
-      "bytes": 1175192,
-      "sha256": "25ef1e0c7f86ca17f5fa56429d8c2cf3807116995f9f499b0b788d828a628915",
+      "bytes": 1175323,
+      "sha256": "8a97be4a838067be51ba7e2784496ab294bbf2b5b560cea6a4cad831fb810e2f",
       "native_pixel_check": {
         "mean_absolute_rgb_error": 0.8967,
         "largest_tile_error": 1.9167,

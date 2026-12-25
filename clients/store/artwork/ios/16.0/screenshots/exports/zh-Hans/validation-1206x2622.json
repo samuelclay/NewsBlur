@@ -1,6 +1,6 @@
 {
   "language": "zh-Hans",
-  "checked_at": "2026-10-17T02:15:03Z",
+  "checked_at": "2026-12-25T18:41:54Z",
   "capture_format": "CoreGraphics/CoreText opaque PNG",
   "note": "Technical validation does not establish visual approval or store persistence.",
   "files": [
@@ -10,8 +10,8 @@
       "width": 1206,
       "height": 2622,
       "opaque": true,
-      "bytes": 1041582,
-      "sha256": "b48d81b046c0e2a81b6ca5ddc1f22dd39e8332ade5fabe68d96711556171d601",
+      "bytes": 1041886,
+      "sha256": "6842075505b86f6ad68eccab860b6f1be05d6b9d5aa069cdaffc3082753d8ff2",
       "native_pixel_check": {
         "mean_absolute_rgb_error": 0.4096,
         "largest_tile_error": 0.8529,
@@ -21,7 +21,7 @@
       },
       "visual_review": "passed",
       "store_upload": "unverified",
-      "visual_reviewed_at": "2026-10-17T02:17:07Z"
+      "visual_reviewed_at": "2026-12-25T18:45:50Z"
     },
     {
       "path": "exports/zh-Hans/1206x2622/panel-2.png",
@@ -29,8 +29,8 @@
       "width": 1206,
       "height": 2622,
       "opaque": true,
-      "bytes": 486453,
-      "sha256": "7125ffe7b7350392580326c73cee0c39ba12eb3d72a67e9d78245752968904a3",
+      "bytes": 486677,
+      "sha256": "e477753e178184d3edf23932ac2c54bd44291ca7ac678b1be5aaac8785b1f4d2",
       "native_pixel_check": {
         "mean_absolute_rgb_error": 0.1313,
         "largest_tile_error": 0.6901,
@@ -40,7 +40,7 @@
       },
       "visual_review": "passed",
       "store_upload": "unverified",
-      "visual_reviewed_at": "2026-10-17T02:17:07Z"
+      "visual_reviewed_at": "2026-12-25T18:45:50Z"
     },
     {
       "path": "exports/zh-Hans/1206x2622/panel-3.png",
@@ -48,8 +48,8 @@
       "width": 1206,
       "height": 2622,
       "opaque": true,
-      "bytes": 1954951,
-      "sha256": "616bbab18518e020ddaed004e2df93fc9af7d1780850b1c5cea4da2707bcfd78",
+      "bytes": 1955211,
+      "sha256": "25743e994343e29b67d2fea984f310cf11aa1e237fb68c96f4d37094a5841fe2",
       "native_pixel_check": {
         "mean_absolute_rgb_error": 0.6879,
         "largest_tile_error": 1.9128,
@@ -59,7 +59,7 @@
       },
       "visual_review": "passed",
       "store_upload": "unverified",
-      "visual_reviewed_at": "2026-10-17T02:17:07Z"
+      "visual_reviewed_at": "2026-12-25T18:45:50Z"
     },
     {
       "path": "exports/zh-Hans/1206x2622/panel-4.png",
@@ -67,8 +67,8 @@
       "width": 1206,
       "height": 2622,
       "opaque": true,
-      "bytes": 880475,
-      "sha256": "f27b249d737520bdbf9c093817c9356cb3c0591eba02cf9241ce3ec6155644d7",
+      "bytes": 880690,
+      "sha256": "0f3e17b33d6414e71c354f06b225df9713c0a26d4de3f1dc7da6892fa9e8a81b",
       "native_pixel_check": {
         "mean_absolute_rgb_error": 0.2833,
         "largest_tile_error": 0.6237,
@@ -78,7 +78,7 @@
       },
       "visual_review": "passed",
       "store_upload": "unverified",
-      "visual_reviewed_at": "2026-10-17T02:17:07Z"
+      "visual_reviewed_at": "2026-12-25T18:45:50Z"
     }
   ]
 }

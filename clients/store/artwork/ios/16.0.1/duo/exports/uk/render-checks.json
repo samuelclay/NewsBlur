@@ -7,6 +7,9 @@
       "x": 1054.5722938894278,
       "y": 415.7225048496605
     },
+    "frame": "/Users/sclay/projects/newsblur/clients/store/artwork/ios/16.0.1/duo/assets/iphone-duo-inner-landscape.png",
+    "frame_clip": "rounded-rectangle",
+    "frame_pose": "open",
     "headline_font": ".AppleSystemUIFontDemi",
     "headline_lines": 5,
     "headline_size": 142.65,
@@ -18,18 +21,18 @@
     "renderer": "CoreGraphics/CoreText Duo Sage",
     "capture_sha256": "730df788d2c4c76ca193c108221806cc25f1a29e1f3d25facb27bea58f36e30a",
     "source_sha256": {
-      "native-render.swift": "64bc46d8ce23184c13ae886ead0e56c9f7d95dba4fc079b35c1c5f768db342cf",
-      "export-native.rb": "de1c23b84e5768ae491a8b30f0f5020d8f6f262a95b8ae7f2f557c87dc129db7",
+      "native-render.swift": "ee67b975e7f77ec422f0ff0c55ff961320ddf5413113a33d21ff57767a89e40b",
+      "export-native.rb": "0815ef658f2d320213823130a69bcb875c5acce1c467d8c1ef0c62edb1afbe59",
       "../../16.0/screenshots/copy/uk.json": "7a3152627284273d738bace019ad120f6b4a13019e709b286500b5567269d998",
       "../../16.0/screenshots/verify-native-pixels.rb": "c82788142c9d87cf408766e7d0c42f328353d36ede95b44dcb9b8f8150fb6fb3",
-      "../../16.0/selected/assets/icon.png": "0ea65f5ec112c4c67f6d302a70cf610e61ac6d4d2ccac9be86f77820f23580a7",
+      "../../16.0/selected/assets/icon.png": "6c7675a06a9e6059e6648fac1839a8eaf074b7ef8fa28261a3b26fff79869efb",
       "assets/iphone-duo-inner-landscape.png": "bd684d4cd2b68756ca008c158b9c0cbfeeb134bf3b5e481b3d0dd02d783211f1",
       "captures/uk/duo-stories.png": "730df788d2c4c76ca193c108221806cc25f1a29e1f3d25facb27bea58f36e30a",
       "captures/uk/duo-feeds.png": "debc77f90c761ad0e5ed40f86c30c61e24f7ff4f3e9be84f691feb0a0287ef7d",
       "captures/uk/duo-reader.png": "b03b66ebca0e9a8cc7b7b7b20a8055dd0b860559d75853ec84d6f6837152d849",
       "captures/uk/duo-saved.png": "07ccbab901d3e66edeafc95cf683ceafa4ee80b10b5dad53c4466c186d8f120c"
     },
-    "output_sha256": "ae70769704ec42f6665c89d8c5cfad6ce0f0b8b039627878093a70e855383ec7"
+    "output_sha256": "759c45f38279b39ae6cb06eae7cc16a36a2c54ac62bc72d65759a38307692865"
   },
   {
     "capture": "captures/uk/duo-feeds.png",
@@ -39,6 +42,9 @@
       "x": 1054.5722938894278,
       "y": 415.7225048496605
     },
+    "frame": "/Users/sclay/projects/newsblur/clients/store/artwork/ios/16.0.1/duo/assets/iphone-duo-inner-landscape.png",
+    "frame_clip": "rounded-rectangle",
+    "frame_pose": "open",
     "headline_font": ".AppleSystemUIFontDemi",
     "headline_lines": 4,
     "headline_size": 142.65,
@@ -50,18 +56,18 @@
     "renderer": "CoreGraphics/CoreText Duo Sage",
     "capture_sha256": "debc77f90c761ad0e5ed40f86c30c61e24f7ff4f3e9be84f691feb0a0287ef7d",
     "source_sha256": {
-      "native-render.swift": "64bc46d8ce23184c13ae886ead0e56c9f7d95dba4fc079b35c1c5f768db342cf",
-      "export-native.rb": "de1c23b84e5768ae491a8b30f0f5020d8f6f262a95b8ae7f2f557c87dc129db7",
+      "native-render.swift": "ee67b975e7f77ec422f0ff0c55ff961320ddf5413113a33d21ff57767a89e40b",
+      "export-native.rb": "0815ef658f2d320213823130a69bcb875c5acce1c467d8c1ef0c62edb1afbe59",
       "../../16.0/screenshots/copy/uk.json": "7a3152627284273d738bace019ad120f6b4a13019e709b286500b5567269d998",
       "../../16.0/screenshots/verify-native-pixels.rb": "c82788142c9d87cf408766e7d0c42f328353d36ede95b44dcb9b8f8150fb6fb3",
-      "../../16.0/selected/assets/icon.png": "0ea65f5ec112c4c67f6d302a70cf610e61ac6d4d2ccac9be86f77820f23580a7",
+      "../../16.0/selected/assets/icon.png": "6c7675a06a9e6059e6648fac1839a8eaf074b7ef8fa28261a3b26fff79869efb",
       "assets/iphone-duo-inner-landscape.png": "bd684d4cd2b68756ca008c158b9c0cbfeeb134bf3b5e481b3d0dd02d783211f1",
       "captures/uk/duo-stories.png": "730df788d2c4c76ca193c108221806cc25f1a29e1f3d25facb27bea58f36e30a",
       "captures/uk/duo-feeds.png": "debc77f90c761ad0e5ed40f86c30c61e24f7ff4f3e9be84f691feb0a0287ef7d",
       "captures/uk/duo-reader.png": "b03b66ebca0e9a8cc7b7b7b20a8055dd0b860559d75853ec84d6f6837152d849",
       "captures/uk/duo-saved.png": "07ccbab901d3e66edeafc95cf683ceafa4ee80b10b5dad53c4466c186d8f120c"
     },
-    "output_sha256": "4ea79f5836bad819d8de2c7a74fdfca6b411156cb4803bd00445660135a608d1"
+    "output_sha256": "06a60935d8c4d900733eefb2528d103d25a7af3341235d5c7c6c9877d61a3d6b"
   },
   {
     "capture": "captures/uk/duo-reader.png",
@@ -71,6 +77,9 @@
       "x": 1054.5722938894278,
       "y": 415.7225048496605
     },
+    "frame": "/Users/sclay/projects/newsblur/clients/store/artwork/ios/16.0.1/duo/assets/iphone-duo-inner-landscape.png",
+    "frame_clip": "rounded-rectangle",
+    "frame_pose": "open",
     "headline_font": ".AppleSystemUIFontDemi",
     "headline_lines": 3,
     "headline_size": 121.65,
@@ -82,18 +91,18 @@
     "renderer": "CoreGraphics/CoreText Duo Sage",
     "capture_sha256": "b03b66ebca0e9a8cc7b7b7b20a8055dd0b860559d75853ec84d6f6837152d849",
     "source_sha256": {
-      "native-render.swift": "64bc46d8ce23184c13ae886ead0e56c9f7d95dba4fc079b35c1c5f768db342cf",
-      "export-native.rb": "de1c23b84e5768ae491a8b30f0f5020d8f6f262a95b8ae7f2f557c87dc129db7",
+      "native-render.swift": "ee67b975e7f77ec422f0ff0c55ff961320ddf5413113a33d21ff57767a89e40b",
+      "export-native.rb": "0815ef658f2d320213823130a69bcb875c5acce1c467d8c1ef0c62edb1afbe59",
       "../../16.0/screenshots/copy/uk.json": "7a3152627284273d738bace019ad120f6b4a13019e709b286500b5567269d998",
       "../../16.0/screenshots/verify-native-pixels.rb": "c82788142c9d87cf408766e7d0c42f328353d36ede95b44dcb9b8f8150fb6fb3",
-      "../../16.0/selected/assets/icon.png": "0ea65f5ec112c4c67f6d302a70cf610e61ac6d4d2ccac9be86f77820f23580a7",
+      "../../16.0/selected/assets/icon.png": "6c7675a06a9e6059e6648fac1839a8eaf074b7ef8fa28261a3b26fff79869efb",
       "assets/iphone-duo-inner-landscape.png": "bd684d4cd2b68756ca008c158b9c0cbfeeb134bf3b5e481b3d0dd02d783211f1",
       "captures/uk/duo-stories.png": "730df788d2c4c76ca193c108221806cc25f1a29e1f3d25facb27bea58f36e30a",
       "captures/uk/duo-feeds.png": "debc77f90c761ad0e5ed40f86c30c61e24f7ff4f3e9be84f691feb0a0287ef7d",
       "captures/uk/duo-reader.png": "b03b66ebca0e9a8cc7b7b7b20a8055dd0b860559d75853ec84d6f6837152d849",
       "captures/uk/duo-saved.png": "07ccbab901d3e66edeafc95cf683ceafa4ee80b10b5dad53c4466c186d8f120c"
     },
-    "output_sha256": "dc405238b4da4fb733d451b9b9a8e19cd1ec971ac7dd7c716eb6e05c622ff684"
+    "output_sha256": "c80b07b43dd3743e5200dc07710443c49689df100d22be1ea8323dd5597ff5aa"
   },
   {
     "capture": "captures/uk/duo-saved.png",
@@ -103,6 +112,9 @@
       "x": 1054.5722938894278,
       "y": 415.7225048496605
     },
+    "frame": "/Users/sclay/projects/newsblur/clients/store/artwork/ios/16.0.1/duo/assets/iphone-duo-inner-landscape.png",
+    "frame_clip": "rounded-rectangle",
+    "frame_pose": "open",
     "headline_font": ".AppleSystemUIFontDemi",
     "headline_lines": 4,
     "headline_size": 142.65,
@@ -114,17 +126,17 @@
     "renderer": "CoreGraphics/CoreText Duo Sage",
     "capture_sha256": "07ccbab901d3e66edeafc95cf683ceafa4ee80b10b5dad53c4466c186d8f120c",
     "source_sha256": {
-      "native-render.swift": "64bc46d8ce23184c13ae886ead0e56c9f7d95dba4fc079b35c1c5f768db342cf",
-      "export-native.rb": "de1c23b84e5768ae491a8b30f0f5020d8f6f262a95b8ae7f2f557c87dc129db7",
+      "native-render.swift": "ee67b975e7f77ec422f0ff0c55ff961320ddf5413113a33d21ff57767a89e40b",
+      "export-native.rb": "0815ef658f2d320213823130a69bcb875c5acce1c467d8c1ef0c62edb1afbe59",
       "../../16.0/screenshots/copy/uk.json": "7a3152627284273d738bace019ad120f6b4a13019e709b286500b5567269d998",
       "../../16.0/screenshots/verify-native-pixels.rb": "c82788142c9d87cf408766e7d0c42f328353d36ede95b44dcb9b8f8150fb6fb3",
-      "../../16.0/selected/assets/icon.png": "0ea65f5ec112c4c67f6d302a70cf610e61ac6d4d2ccac9be86f77820f23580a7",
+      "../../16.0/selected/assets/icon.png": "6c7675a06a9e6059e6648fac1839a8eaf074b7ef8fa28261a3b26fff79869efb",
       "assets/iphone-duo-inner-landscape.png": "bd684d4cd2b68756ca008c158b9c0cbfeeb134bf3b5e481b3d0dd02d783211f1",
       "captures/uk/duo-stories.png": "730df788d2c4c76ca193c108221806cc25f1a29e1f3d25facb27bea58f36e30a",
       "captures/uk/duo-feeds.png": "debc77f90c761ad0e5ed40f86c30c61e24f7ff4f3e9be84f691feb0a0287ef7d",
       "captures/uk/duo-reader.png": "b03b66ebca0e9a8cc7b7b7b20a8055dd0b860559d75853ec84d6f6837152d849",
       "captures/uk/duo-saved.png": "07ccbab901d3e66edeafc95cf683ceafa4ee80b10b5dad53c4466c186d8f120c"
     },
-    "output_sha256": "74d5a8a5b629b1197aab848aacbf6909c247a82e57d33d69be2379727b1106a3"
+    "output_sha256": "02557a9d6fe27ac4e21ead4a3c2d8494dd5cc2a97766020c097ef185a151dbc8"
   }
 ]
