@@ -3,6 +3,7 @@ NEWSBLUR.timeless_tracker = {
     current: null,
     rereads: {},
     _scroll_bound: false,
+    _mobile_scroller: null,
     _window_focused: true,
 
     _is_active: function () {
@@ -39,6 +40,9 @@ NEWSBLUR.timeless_tracker = {
         var seen_count = this.rereads[hash] || 0;
         this.rereads[hash] = seen_count + 1;
         this._bind_scroll();
+        if (NEWSBLUR.app && NEWSBLUR.app.mobile && NEWSBLUR.app.mobile.active && NEWSBLUR.app.mobile.page_scroller) {
+            this.set_mobile_scroller(NEWSBLUR.app.mobile.page_scroller('story'));
+        }
         this.current = {
             story_hash: hash,
             started_at: Date.now(),
@@ -58,19 +62,50 @@ NEWSBLUR.timeless_tracker = {
         if (action === 'shared') this.current.shared = true;
     },
 
+    _record_scroll_depth: function (el) {
+        if (!this.current || !el) return;
+        var mobile = NEWSBLUR.app && NEWSBLUR.app.mobile;
+        var use_page_scroll = !!(mobile && mobile.page_scrolls && mobile.page_scrolls(el));
+        var scroll_top;
+        var scrollable;
+        if (use_page_scroll && typeof document !== 'undefined' && document.documentElement) {
+            scroll_top = typeof window !== 'undefined' ? (window.scrollY || 0) : (el.scrollTop || 0);
+            scrollable = Math.max(1, (document.documentElement.scrollHeight || 0) - (window.innerHeight || 0));
+        } else {
+            scroll_top = el.scrollTop || 0;
+            scrollable = Math.max(1, (el.scrollHeight || 0) - (el.clientHeight || 0));
+        }
+        var depth = Math.min(1, Math.max(0, scroll_top / scrollable));
+        if (depth > this.current.max_depth) {
+            this.current.max_depth = depth;
+        }
+    },
+
+    // timeless_filter_view.js: Track scroll depth on the active MobileStoryPager page only,
+    // rebinding across page rotation and ignoring prefetched previous/next neighbors.
+    set_mobile_scroller: function (el) {
+        var next_el = el || null;
+        if (this._mobile_scroller === next_el) return;
+        if (this._mobile_scroller) {
+            $(this._mobile_scroller).off('scroll.timeless_tracker_mobile');
+        }
+        this._mobile_scroller = next_el;
+        if (this._mobile_scroller) {
+            var self = this;
+            var target = this._mobile_scroller;
+            $(target).on('scroll.timeless_tracker_mobile', function () {
+                self._record_scroll_depth(target);
+            });
+        }
+    },
+
     _bind_scroll: function () {
         if (this._scroll_bound) return;
         this._scroll_bound = true;
         var self = this;
         var $container = $('.NB-feed-stories, .NB-story-pane');
         $container.on('scroll.timeless_tracker', function () {
-            if (!self.current) return;
-            var el = this;
-            var scrollable = Math.max(1, el.scrollHeight - el.clientHeight);
-            var depth = Math.min(1, Math.max(0, el.scrollTop / scrollable));
-            if (depth > self.current.max_depth) {
-                self.current.max_depth = depth;
-            }
+            self._record_scroll_depth(this);
         });
         if (typeof document !== 'undefined') {
             $(document).on('visibilitychange.timeless_tracker', function () {

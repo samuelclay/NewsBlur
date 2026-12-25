@@ -494,3 +494,116 @@ test('Timeless taxonomy labels prefer localized gettext strings over raw English
     assert.equal(formatRow.attrs['data-name'], 'Analyses approfondies');
     assert.equal(formatRow.children[1].children, 'Analyses approfondies');
 });
+
+test('timeless_tracker tracks mobile pager scroll depth in container and page-scroll modes and ignores neighbors', () => {
+    const src = fs.readFileSync(
+        path.join(__dirname, '..', 'media/js/newsblur/views/timeless_filter_view.js'),
+        'utf8'
+    );
+    let now = 100000;
+    const listeners = new Map();
+    const sent = [];
+    const doc = { hidden: false, documentElement: { scrollHeight: 2000 } };
+    const win = { scrollY: 0, innerHeight: 800 };
+    let pageScrollTarget = null;
+
+    function makeJQ(target) {
+        return {
+            on(events, fn) {
+                for (const ev of events.split(/\s+/)) {
+                    let map = listeners.get(target);
+                    if (!map) { map = new Map(); listeners.set(target, map); }
+                    map.set(ev, fn);
+                }
+                return this;
+            },
+            off(events) {
+                const map = listeners.get(target);
+                if (!map) return this;
+                for (const ev of events.split(/\s+/)) map.delete(ev);
+                return this;
+            }
+        };
+    }
+    const $ = (target) => makeJQ(target);
+    $.trim = (s) => String(s || '').trim();
+
+    const context = {
+        Date: { now: () => now },
+        document: doc,
+        window: win,
+        navigator: {},
+        $: $,
+        _: { extend: Object.assign },
+        Backbone: { View: { extend: (obj) => obj } },
+        NEWSBLUR: {
+            Globals: { is_authenticated: true },
+            app: {
+                mobile: {
+                    active: true,
+                    page_scrolls(el) { return el === pageScrollTarget; }
+                }
+            },
+            assets: {
+                record_timeless_telemetry(payload) { sent.push(payload); }
+            },
+            Views: {}
+        }
+    };
+    vm.runInNewContext(src, context);
+    const tracker = context.NEWSBLUR.timeless_tracker;
+
+    const triggerScroll = (el) => {
+        const map = listeners.get(el);
+        if (!map) return;
+        for (const [ev, fn] of map.entries()) {
+            if (ev.startsWith('scroll')) fn.call(el);
+        }
+    };
+
+    const pageA = { scrollTop: 0, scrollHeight: 1600, clientHeight: 600 };
+    const pageB = { scrollTop: 0, scrollHeight: 1600, clientHeight: 600 };
+    const story1 = {
+        get(k) {
+            if (k === 'timeless') return { theme: 'ai' };
+            if (k === 'story_hash') return '2851:mob1';
+            return false;
+        }
+    };
+    const story2 = {
+        get(k) {
+            if (k === 'timeless') return { theme: 'design' };
+            if (k === 'story_hash') return '2851:mob2';
+            return false;
+        }
+    };
+
+    // Container-scroll mode on pageA; scrolling prefetched neighbor pageB is ignored.
+    tracker.start_reading(story1);
+    tracker.set_mobile_scroller(pageA);
+    pageB.scrollTop = 900;
+    triggerScroll(pageB);
+    pageA.scrollTop = 500;
+    triggerScroll(pageA);
+    now += 1500;
+
+    // Rotate to pageB in page-scroll mode (where pageB.scrollHeight == pageB.clientHeight).
+    pageScrollTarget = pageB;
+    pageB.scrollHeight = 800;
+    pageB.clientHeight = 800;
+    tracker.start_reading(story2);
+    tracker.set_mobile_scroller(pageB);
+    // Old demoted pageA scrolling no longer affects story2.
+    pageA.scrollTop = 1000;
+    triggerScroll(pageA);
+    win.scrollY = 900;
+    triggerScroll(pageB);
+    now += 1500;
+    tracker.flush(false);
+
+    assert.equal(sent.length, 2);
+    assert.equal(sent[0].story_hash, '2851:mob1');
+    assert.equal(sent[0].depth, 0.5);
+    assert.equal(sent[1].story_hash, '2851:mob2');
+    assert.equal(sent[1].depth, 0.75);
+});

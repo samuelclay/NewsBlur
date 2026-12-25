@@ -3343,8 +3343,17 @@
             return;
         }
 
-        if ([action isEqualToString:@"timeless-topic"] && urlComponents.count > 2) {
-            NSString *topic = [[urlComponents objectAtIndex:2] stringByRemovingPercentEncoding];
+        if ([action isEqualToString:@"timeless-topic"]) {
+            NSString *topic = nil;
+            for (NSURLQueryItem *item in components.queryItems) {
+                if ([item.name isEqualToString:@"label"]) {
+                    topic = item.value;
+                    break;
+                }
+            }
+            if (topic.length == 0 && urlComponents.count > 2) {
+                topic = [[urlComponents objectAtIndex:2] stringByRemovingPercentEncoding];
+            }
             NSString *storyHash = [self.activeStory objectForKey:@"story_hash"];
             if (topic.length > 0) {
                 [[TimelessReadsStore shared] toggleInterestWithLabel:topic

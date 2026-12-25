@@ -2642,6 +2642,154 @@ class Test_TimelessReviewGuards(TimelessTestBase):
             mock_q.assert_not_called()
             mock_fb.assert_not_called()
 
+            # 4) The last un-cursored page right before max_stateless_unread_offset reports
+            # has_more=False so stateless infinite scroll stops cleanly without an empty fetch,
+            # while a cursor caller passing scan_offset continues past the cap.
+            with patch("apps.timeless.views.STATELESS_RANK_POOL", 24):
+                boundary_resp = self.client.get(
+                    "/timeless/stories",
+                    {"sort": "for_you", "read_filter": "unread", "page": 4, "limit": 6},
+                )
+                self.assertEqual(boundary_resp.status_code, 200)
+                self.assertEqual(len(boundary_resp.json()["stories"]), 6)
+                self.assertFalse(boundary_resp.json()["has_more"])
+                self.assertIsNone(boundary_resp.json().get("next_scan_offset"))
+
+                cursor_resp = self.client.get(
+                    "/timeless/stories",
+                    {
+                        "sort": "for_you",
+                        "read_filter": "unread",
+                        "page": 5,
+                        "limit": 6,
+                        "scan_offset": 24,
+                    },
+                )
+                self.assertEqual(cursor_resp.status_code, 200)
+                self.assertEqual(len(cursor_resp.json()["stories"]), 1)
+                self.assertFalse(cursor_resp.json()["has_more"])
+
+    def test_poll_haiku_batches_reconciles_elasticsearch_for_already_indexed_stories(self):
+        from apps.timeless.enrich import poll_haiku_batches
+        from apps.timeless.models import MTimelessBatchJob
+
+        now = datetime.datetime.utcnow()
+        retagged = self.make_story("batch-retag-indexed", title="Batch Retag Indexed")
+        retagged.theme = "computing"
+        retagged.indexed_at = now
+        retagged.save()
+
+        deactivated = self.make_story("batch-reject-indexed", title="Batch Reject Indexed")
+        deactivated.indexed_at = now
+        deactivated.save()
+
+        MTimelessBatchJob(
+            batch_id="batch_reconcile_1",
+            status="in_progress",
+            story_hashes=[retagged.story_hash, deactivated.story_hash],
+            model="claude-haiku-4-5-20251001",
+        ).save()
+
+        def _entry(story_hash, payload):
+            entry = MagicMock()
+            entry.custom_id = story_hash.replace(":", "_")
+            entry.result = MagicMock()
+            entry.result.type = "succeeded"
+            block = MagicMock()
+            block.text = json.dumps(payload)
+            entry.result.message = MagicMock(content=[block], usage=None)
+            return entry
+
+        fake_client = MagicMock()
+        fake_client.messages.batches.retrieve.return_value = MagicMock(processing_status="ended")
+        fake_client.messages.batches.results.return_value = [
+            _entry(
+                retagged.story_hash,
+                {
+                    "theme": "design",
+                    "subtopics": ["Typography"],
+                    "style_tags": ["Craft"],
+                    "evergreen_score": 0.9,
+                    "junk_score": 0.05,
+                    "hook": "Clear craft notes.",
+                },
+            ),
+            _entry(
+                deactivated.story_hash,
+                {
+                    "theme": "society",
+                    "subtopics": ["Spam"],
+                    "style_tags": [],
+                    "evergreen_score": 0.1,
+                    "junk_score": 0.95,
+                    "hook": "Promo.",
+                },
+            ),
+        ]
+
+        with (
+            patch("apps.timeless.search.SearchTimelessStory.index_story", return_value=True) as mock_idx,
+            patch("apps.timeless.search.SearchTimelessStory.delete_story", return_value=True) as mock_del,
+        ):
+            res = poll_haiku_batches(client=fake_client)
+
+        self.assertEqual(res["processed"], 2)
+        retagged.reload()
+        deactivated.reload()
+        self.assertEqual(retagged.theme, "design")
+        self.assertTrue(retagged.is_active)
+        self.assertFalse(deactivated.is_active)
+        self.assertIsNone(deactivated.indexed_at)
+        mock_idx.assert_called_once()
+        self.assertEqual(mock_idx.call_args[0][0].story_hash, retagged.story_hash)
+        mock_del.assert_called_once_with(deactivated.story_hash)
+
+    def test_load_timeless_single_feed_honors_starred_read_filter(self):
+        from apps.rss_feeds.models import MStarredStory
+
+        synth_feed = Feed.objects.create(
+            feed_address="timeless:starredfilter.example",
+            feed_link="https://starredfilter.example/",
+            feed_title="Starred Filter Essays",
+            fetched_once=True,
+        )
+        essays = []
+        for idx in range(3):
+            doc = self.make_story(
+                f"starred-single-{idx}",
+                title=f"Starred Single Essay {idx}",
+                domain="starredfilter.example",
+                saves=50 - idx,
+            )
+            doc.story_feed_id = synth_feed.pk
+            doc.save()
+            essays.append(doc)
+
+        MStarredStory(
+            user_id=self.user.pk,
+            story_feed_id=synth_feed.pk,
+            story_guid=essays[1].story_guid or essays[1].story_permalink,
+            story_hash=essays[1].story_hash,
+            story_title=essays[1].story_title,
+            story_permalink=essays[1].story_permalink,
+            story_date=essays[1].story_date,
+            starred_date=datetime.datetime.utcnow(),
+        ).save()
+
+        # Unauthenticated requests with read_filter=starred must not return unsaved essays.
+        anon_resp = self.client.get(f"/reader/feed/{synth_feed.pk}", {"read_filter": "starred"})
+        self.assertEqual(anon_resp.status_code, 200)
+        self.assertEqual(anon_resp.json()["stories"], [])
+
+        # Authenticated requests return only that user's saved stories in the synthetic feed.
+        self.client.force_login(self.user)
+        resp = self.client.get(f"/reader/feed/{synth_feed.pk}", {"read_filter": "starred"})
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        self.assertEqual([s["story_hash"] for s in data["stories"]], [essays[1].story_hash])
+        self.assertTrue(data["stories"][0]["starred"])
+        self.assertFalse(data["has_more"])
+
     def test_search_with_for_you_sort_advances_pages_instead_of_repeating_page_one(self):
         self.user.profile.is_premium = True
         self.user.profile.is_archive = True

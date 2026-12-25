@@ -568,7 +568,14 @@ struct TimelessThemeItem: Identifiable, Hashable {
         let mutedLower = Set(shared.mutedThemes.map { $0.lowercased() })
 
         let topicLinks = topics.map { label -> String in
-            let encoded = label.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? label
+            // TimelessReads.swift: Pass topic labels in a query item rather than a path segment
+            // so labels containing slashes (e.g. "AI/ML", "UI/UX") are never split by pathComponents.
+            var topicComps = URLComponents()
+            topicComps.scheme = "http"
+            topicComps.host = "ios.newsblur.com"
+            topicComps.path = "/timeless-topic"
+            topicComps.queryItems = [URLQueryItem(name: "label", value: label)]
+            let topicURL = escapeHTML(topicComps.url?.absoluteString ?? "http://ios.newsblur.com/timeless-topic")
             let lower = label.lowercased()
             let isBoosted = boostedLower.contains(lower)
             let isMuted = mutedLower.contains(lower)
@@ -584,7 +591,7 @@ struct TimelessThemeItem: Identifiable, Hashable {
                 pillStyle = "background:\(tagNeutralBg);color:\(tagNeutralText);text-decoration:none;"
                 ico = thumbSVG(down: false, color: tagNeutralText, opacity: "0.45")
             }
-            return "<a href=\"http://ios.newsblur.com/timeless-topic/\(encoded)\" style=\"display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:4px;font-size:11.5px;font-weight:500;line-height:1.2;\(pillStyle)\"><span>\(escapeHTML(label))</span>\(ico)</a>"
+            return "<a href=\"\(topicURL)\" style=\"display:inline-flex;align-items:center;gap:5px;padding:4px 8px;border-radius:4px;font-size:11.5px;font-weight:500;line-height:1.2;\(pillStyle)\"><span>\(escapeHTML(label))</span>\(ico)</a>"
         }.joined()
 
         let descHTML = hook.isEmpty ? "" : "<div style=\"flex:1 1 260px;display:flex;align-items:flex-start;gap:7px;font-size:13px;line-height:1.45;font-style:normal;font-weight:450;color:\(summaryColor);\">\(compassSVG)<span>\(escapeHTML(hook))</span></div>"

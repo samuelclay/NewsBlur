@@ -120,8 +120,15 @@ NEWSBLUR.Views.MobileStoryPager = Backbone.View.extend({
             story.set('selected', true, { click_on_story_title: true });
         }
         this.render_all_pages();
-        if (story.get('timeless') && NEWSBLUR.timeless_tracker) {
-            NEWSBLUR.timeless_tracker.start_reading(story);
+        if (NEWSBLUR.timeless_tracker) {
+            if (story.get('timeless')) {
+                NEWSBLUR.timeless_tracker.start_reading(story);
+                if (NEWSBLUR.timeless_tracker.set_mobile_scroller) {
+                    NEWSBLUR.timeless_tracker.set_mobile_scroller(this.pages.current.$el && this.pages.current.$el[0]);
+                }
+            } else if (NEWSBLUR.timeless_tracker.set_mobile_scroller) {
+                NEWSBLUR.timeless_tracker.set_mobile_scroller(null);
+            }
         }
         this.update_chrome();
         this.load_more_if_near_end();
@@ -142,7 +149,12 @@ NEWSBLUR.Views.MobileStoryPager = Backbone.View.extend({
 
     close: function () {
         this.cancel_page_turn();
-        if (NEWSBLUR.timeless_tracker) NEWSBLUR.timeless_tracker.flush();
+        if (NEWSBLUR.timeless_tracker) {
+            if (NEWSBLUR.timeless_tracker.set_mobile_scroller) {
+                NEWSBLUR.timeless_tracker.set_mobile_scroller(null);
+            }
+            NEWSBLUR.timeless_tracker.flush();
+        }
         if (!this.story) return;
         NEWSBLUR.assets.stories.unbind('add', this.stories_added, this);
         this.story.unbind('change:read_status change:starred', this.story_changed, this);
@@ -169,7 +181,12 @@ NEWSBLUR.Views.MobileStoryPager = Backbone.View.extend({
     // Shown while Next unread opens another feed.
     show_loading: function (message) {
         this.cancel_page_turn();
-        if (NEWSBLUR.timeless_tracker) NEWSBLUR.timeless_tracker.flush();
+        if (NEWSBLUR.timeless_tracker) {
+            if (NEWSBLUR.timeless_tracker.set_mobile_scroller) {
+                NEWSBLUR.timeless_tracker.set_mobile_scroller(null);
+            }
+            NEWSBLUR.timeless_tracker.flush();
+        }
         if (this.story) {
             NEWSBLUR.assets.stories.unbind('add', this.stories_added, this);
             this.story.unbind('change:read_status change:starred', this.story_changed, this);
@@ -319,8 +336,15 @@ NEWSBLUR.Views.MobileStoryPager = Backbone.View.extend({
             page.story.latest_story_detail_view = view;
             page.is_current = true;
         }
-        if (page.story && page.story.get('timeless') && NEWSBLUR.timeless_tracker) {
-            NEWSBLUR.timeless_tracker.start_reading(page.story);
+        if (NEWSBLUR.timeless_tracker) {
+            if (page.story && page.story.get('timeless')) {
+                NEWSBLUR.timeless_tracker.start_reading(page.story);
+                if (NEWSBLUR.timeless_tracker.set_mobile_scroller) {
+                    NEWSBLUR.timeless_tracker.set_mobile_scroller(page.$el && page.$el[0]);
+                }
+            } else if (NEWSBLUR.timeless_tracker.set_mobile_scroller) {
+                NEWSBLUR.timeless_tracker.set_mobile_scroller(null);
+            }
         }
     },
 

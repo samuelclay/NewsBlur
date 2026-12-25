@@ -758,7 +758,10 @@ def load_timeless_stories_payload(request, default_sort=None):
             )
             selected_objs = ranked_objs[unread_fy_window_offset : unread_fy_window_offset + limit]
             window_remaining = len(ranked_objs) > (unread_fy_window_offset + len(selected_objs))
-            has_more = window_remaining or not exhausted_corpus
+            if not has_scan_cursor and (offset + limit) >= max_stateless_unread_offset:
+                has_more = False
+            else:
+                has_more = window_remaining or not exhausted_corpus
             if has_more:
                 next_scan_offset = window_start_raw_offset if window_remaining else scanned_raw_end
             pool_payload = [s.to_ranker_dict() for s in ordered_candidates[:40]]
@@ -954,45 +957,86 @@ def load_timeless_single_feed_payload(request, feed, offset=0, limit=12):
     query_text = (params.get("query") or "").strip()
     read_filter = (params.get("read_filter") or "all").lower()
     filter_unread = bool(read_filter == "unread" and user.is_authenticated)
+    filter_starred = bool(read_filter == "starred")
     profile = MTimelessUserProfile.get_or_create(user.pk) if user.is_authenticated else None
-    qs = MTimelessStory.objects(story_feed_id=feed.pk, is_active=True).order_by("-saves_count", "-story_date")
-    if query_text or filter_unread:
-        needle = query_text.lower()
-        matched = []
-        batch_size = max((offset + limit + 1) * 2, 64)
-        batch_start = 0
-        # Keep keyword body decompression tightly bounded per web request while allowing
-        # pure unread hash-set scans to skip further into a feed's read history.
-        max_scan = 250 if query_text else 2000
-        while batch_start < max_scan and len(matched) < offset + limit + 1:
-            batch = list(qs[batch_start : batch_start + batch_size])
-            if not batch:
-                break
-            batch_start += len(batch)
-            if filter_unread:
-                unread_set = set(filter_unread_story_hashes(user.pk, [c.story_hash for c in batch]))
-                batch = [c for c in batch if c.story_hash in unread_set]
-            for candidate in batch:
-                if needle:
-                    haystack_parts = [
-                        candidate.story_title or "",
-                        candidate.story_author_name or "",
-                        candidate.hook or "",
-                        candidate.site_name or "",
-                        " ".join(candidate.subtopics or []),
-                        " ".join(candidate.style_tags or []),
-                        strip_html_text(candidate.story_content or ""),
+    if filter_starred:
+        if not user.is_authenticated:
+            objs = []
+        else:
+            starred_hashes = [
+                s.story_hash
+                for s in MStarredStory.objects(user_id=user.pk, story_feed_id=feed.pk)
+                .only("story_hash")
+                .order_by("-starred_date")
+            ]
+            if not starred_hashes:
+                objs = []
+            else:
+                starred_docs = {
+                    s.story_hash: s
+                    for s in MTimelessStory.objects(story_feed_id=feed.pk, story_hash__in=starred_hashes)
+                }
+                ordered_starred = [starred_docs[h] for h in starred_hashes if h in starred_docs]
+                if query_text:
+                    needle = query_text.lower()
+                    ordered_starred = [
+                        c
+                        for c in ordered_starred
+                        if needle
+                        in " ".join(
+                            [
+                                c.story_title or "",
+                                c.story_author_name or "",
+                                c.hook or "",
+                                c.site_name or "",
+                                " ".join(c.subtopics or []),
+                                " ".join(c.style_tags or []),
+                                strip_html_text(c.story_content or ""),
+                            ]
+                        ).lower()
                     ]
-                    if needle not in " ".join(haystack_parts).lower():
-                        continue
-                matched.append(candidate)
-                if len(matched) >= offset + limit + 1:
-                    break
-            if batch_start >= max_scan:
-                break
-        objs = matched[offset : offset + limit + 1]
+                objs = ordered_starred[offset : offset + limit + 1]
     else:
-        objs = list(qs[offset : offset + limit + 1])
+        qs = MTimelessStory.objects(story_feed_id=feed.pk, is_active=True).order_by(
+            "-saves_count", "-story_date"
+        )
+        if query_text or filter_unread:
+            needle = query_text.lower()
+            matched = []
+            batch_size = max((offset + limit + 1) * 2, 64)
+            batch_start = 0
+            # Keep keyword body decompression tightly bounded per web request while allowing
+            # pure unread hash-set scans to skip further into a feed's read history.
+            max_scan = 250 if query_text else 2000
+            while batch_start < max_scan and len(matched) < offset + limit + 1:
+                batch = list(qs[batch_start : batch_start + batch_size])
+                if not batch:
+                    break
+                batch_start += len(batch)
+                if filter_unread:
+                    unread_set = set(filter_unread_story_hashes(user.pk, [c.story_hash for c in batch]))
+                    batch = [c for c in batch if c.story_hash in unread_set]
+                for candidate in batch:
+                    if needle:
+                        haystack_parts = [
+                            candidate.story_title or "",
+                            candidate.story_author_name or "",
+                            candidate.hook or "",
+                            candidate.site_name or "",
+                            " ".join(candidate.subtopics or []),
+                            " ".join(candidate.style_tags or []),
+                            strip_html_text(candidate.story_content or ""),
+                        ]
+                        if needle not in " ".join(haystack_parts).lower():
+                            continue
+                    matched.append(candidate)
+                    if len(matched) >= offset + limit + 1:
+                        break
+                if batch_start >= max_scan:
+                    break
+            objs = matched[offset : offset + limit + 1]
+        else:
+            objs = list(qs[offset : offset + limit + 1])
     has_more = len(objs) > limit
     objs = objs[:limit]
 

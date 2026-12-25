@@ -272,6 +272,7 @@ def poll_haiku_batches(client=None):
             ]
             parsed = parse_tagging_json("\n".join(text_parts))
             if apply_tagging_result(story, parsed):
+                _reconcile_story_search_index(story)
                 processed += 1
             else:
                 failed += 1
