@@ -2096,3 +2096,129 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         self.assertLess(hashes.index(newer_timeless.story_hash), hashes.index(older_timeless.story_hash))
         feed_ids = [f["id"] for f in data["feeds"]]
         self.assertIn(older_timeless.story_feed_id, feed_ids)
+
+    def test_find_by_story_hashes_resolves_timeless_alongside_duplicate_shared_stories(self):
+        from apps.rss_feeds.models import MStory
+        from apps.social.models import MSharedStory
+
+        other_user = User.objects.create_user(
+            username="timeless_share_peer", email="share_peer@example.com", password="pw"
+        )
+        shared_one = MSharedStory(
+            user_id=self.user.pk,
+            story_feed_id=self.feed.pk,
+            story_guid="https://example.com/shared-dup",
+            story_title="Shared Twice Story",
+            story_permalink="https://example.com/shared-dup",
+            story_date=datetime.datetime.utcnow(),
+        )
+        shared_one.save()
+        shared_two = MSharedStory(
+            user_id=other_user.pk,
+            story_feed_id=self.feed.pk,
+            story_guid="https://example.com/shared-dup",
+            story_title="Shared Twice Story",
+            story_permalink="https://example.com/shared-dup",
+            story_date=datetime.datetime.utcnow(),
+        )
+        shared_two.save()
+        shared_hash = shared_one.story_hash
+        self.assertEqual(shared_two.story_hash, shared_hash)
+        timeless_only = self.make_story("timeless-with-dup-share", title="Timeless Alongside Duplicate Share")
+
+        resolved = MStory.find_by_story_hashes([shared_hash, timeless_only.story_hash])
+        resolved_hashes = [s.story_hash for s in resolved]
+        self.assertEqual(resolved_hashes.count(shared_hash), 1)
+        self.assertIn(timeless_only.story_hash, resolved_hashes)
+
+    def test_stateless_chunked_shuffle_short_chunk_does_not_repeat_across_page_numbers(self):
+        created = [
+            self.make_story(f"short-chunk-{idx:02d}", title=f"Short Chunk Essay {idx}", saves=200 - idx)
+            for idx in range(25)
+        ]
+        # Chunk 0 has 15 live docs + 5 stale ES hashes; chunk 1 has the remaining 10 live docs.
+        chunk0_live = [s.story_hash for s in created[:15]]
+        stale = [f"888888:{i:06x}" for i in range(5)]
+        chunk1_live = [s.story_hash for s in created[15:25]]
+        corpus = chunk0_live + stale + chunk1_live
+
+        def _fake_query_hashes(offset=0, limit=21, **kwargs):
+            return corpus[offset : offset + limit]
+
+        with (
+            patch("apps.timeless.views.SHUFFLE_CHUNK_SIZE", 24),
+            patch("apps.timeless.views.SearchTimelessStory.query_hashes", side_effect=_fake_query_hashes),
+        ):
+            p1 = self.client.get(
+                "/timeless/stories", {"sort": "shuffle", "limit": 10, "page": 1, "shuffle_seed": "s1"}
+            ).json()
+            p2 = self.client.get(
+                "/timeless/stories", {"sort": "shuffle", "limit": 10, "page": 2, "shuffle_seed": "s1"}
+            ).json()
+            p3 = self.client.get(
+                "/timeless/stories", {"sort": "shuffle", "limit": 10, "page": 3, "shuffle_seed": "s1"}
+            ).json()
+
+        h1 = [s["story_hash"] for s in p1["stories"]]
+        h2 = [s["story_hash"] for s in p2["stories"]]
+        h3 = [s["story_hash"] for s in p3["stories"]]
+        self.assertEqual(len(h1), 10)
+        self.assertEqual(len(h2), 5)
+        self.assertEqual(len(h3), 10)
+        self.assertEqual(len(h1 + h2 + h3), len(set(h1 + h2 + h3)))
+        self.assertEqual(set(h1 + h2 + h3), {s.story_hash for s in created})
+
+    def test_for_you_page_two_excludes_profile_seen_hashes_at_retrieval_time(self):
+        self.user.profile.is_premium = True
+        self.user.profile.is_archive = True
+        self.user.profile.save()
+        self.client.force_login(self.user)
+
+        created = [
+            self.make_story(f"seen-refill-{idx:03d}", title=f"Seen Refill Essay {idx}", saves=500 - idx)
+            for idx in range(110)
+        ]
+        seen_top = [s.story_hash for s in created[:100]]
+        unseen_tail = {s.story_hash for s in created[100:]}
+        profile = MTimelessUserProfile.get_or_create(self.user.pk)
+        profile.seen_hashes = seen_top
+        profile.save()
+
+        with patch("apps.timeless.views.SearchTimelessStory.query_hashes", return_value=None):
+            resp = self.client.get(
+                "/timeless/stories",
+                {
+                    "sort": "for_you",
+                    "page": 2,
+                    "limit": 10,
+                    "exclude_hashes[]": [created[0].story_hash],
+                },
+            )
+        self.assertEqual(resp.status_code, 200)
+        returned = {s["story_hash"] for s in resp.json()["stories"]}
+        self.assertTrue(returned)
+        self.assertTrue(returned.issubset(unseen_tail))
+
+    def test_timeless_pipeline_reindex_clears_indexed_at_for_resumable_indexing(self):
+        from django.core.management import call_command
+
+        now = datetime.datetime.utcnow()
+        stories = [self.make_story(f"reindex-resume-{i}", title=f"Reindex Essay {i}") for i in range(4)]
+        for s in stories:
+            s.indexed_at = now
+            s.save()
+
+        with (
+            patch("apps.timeless.search.SearchTimelessStory.create_elasticsearch_mapping") as mock_map,
+            patch("apps.timeless.search.SearchTimelessStory.index_story", return_value=True) as mock_idx,
+        ):
+            call_command("timeless_pipeline", "index", "--reindex", "--limit", "2")
+            mock_map.assert_called_once_with(delete=True)
+            self.assertEqual(mock_idx.call_count, 2)
+            # Remaining 2 stories must have indexed_at cleared so the next non-reindex run finishes them.
+            remaining_unindexed = MTimelessStory.objects(is_active=True, indexed_at=None).count()
+            self.assertEqual(remaining_unindexed, 2)
+
+            call_command("timeless_pipeline", "index", "--limit", "10")
+            self.assertEqual(mock_idx.call_count, 4)
+            self.assertEqual(MTimelessStory.objects(is_active=True, indexed_at=None).count(), 0)

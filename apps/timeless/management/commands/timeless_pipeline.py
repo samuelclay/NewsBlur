@@ -145,13 +145,12 @@ class Command(BaseCommand):
         elif stage == "index":
             if options["reindex"]:
                 SearchTimelessStory.create_elasticsearch_mapping(delete=True)
+                # Clear indexed_at across all essays so bounded --limit runs and SyncTimelessCorpus
+                # can resume indexing the rest of the corpus without deleting the index again.
+                MTimelessStory.objects(indexed_at__ne=None).update(unset__indexed_at=1)
             else:
                 SearchTimelessStory.create_elasticsearch_mapping(delete=False)
-            qs = (
-                MTimelessStory.objects(is_active=True)
-                if options["reindex"]
-                else MTimelessStory.objects(is_active=True, indexed_at=None)
-            )
+            qs = MTimelessStory.objects(is_active=True, indexed_at=None)
             count = 0
             now = datetime.datetime.utcnow()
             for story in qs.limit(limit):

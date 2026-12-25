@@ -3451,12 +3451,34 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         [self hideFetchingBanner];
     }
 
+    NSInteger initialScanOffset =
+        ([TimelessReadsStore isTimelessFolder:storiesCollection.activeFolder] && page > 1)
+            ? [[TimelessReadsStore shared] currentScanOffset]
+            : 0;
     NSString *theFeedDetailURL = [self riverRequestURLForPage:page];
     if (page == 1) [self beginNotificationStoryLookupIfNeeded];
 
     NSUInteger requestId = self.fetchRequestId;
     NSInteger feedPage = page;
     StoryFirstPageLoad *firstPageLoad = self.firstPageLoad;
+    [self executeRiverPageRequest:theFeedDetailURL
+                         feedPage:feedPage
+                        requestId:requestId
+                    firstPageLoad:firstPageLoad
+            timelessContinuations:0
+               previousScanOffset:initialScanOffset
+                         callback:callback];
+}
+
+// FeedDetailObjCViewController.m follows bounded empty Timeless unread continuations (has_more=true
+// with an advancing next_scan_offset) before finishFirstPageResponse: marks pageFinished=YES.
+- (void)executeRiverPageRequest:(NSString *)theFeedDetailURL
+                       feedPage:(NSInteger)feedPage
+                      requestId:(NSUInteger)requestId
+                  firstPageLoad:(StoryFirstPageLoad *)firstPageLoad
+          timelessContinuations:(NSInteger)continuations
+             previousScanOffset:(NSInteger)previousScanOffset
+                       callback:(void(^)(void))callback {
     self.currentFetchTask = [appDelegate GETreturningTask:theFeedDetailURL parameters:nil success:^(NSURLSessionTask *task, id responseObject) {
         if (requestId != self.fetchRequestId) {
             NSLog(@"Discarding stale river response (request %lu, current %lu)",
@@ -3464,6 +3486,28 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
             return;
         }
         if (firstPageLoad && ![self isCurrentFirstPageLoad:firstPageLoad]) return;
+        if ([TimelessReadsStore isTimelessFolder:storiesCollection.activeFolder] && continuations < 5) {
+            NSInteger nextOffset = [[TimelessReadsStore shared] nextUnreadContinuationOffsetFrom:responseObject
+                                                                                 previousOffset:previousScanOffset];
+            if (nextOffset > 0) {
+                [[TimelessReadsStore shared] updateFromResponse:responseObject];
+                NSString *nextURL = [[TimelessReadsStore shared] requestURLWithBaseURL:self.appDelegate.url
+                                                                                folder:storiesCollection.activeFolder
+                                                                                  page:feedPage
+                                                                                 order:[storiesCollection activeOrder]
+                                                                            readFilter:[storiesCollection activeReadFilter]
+                                                                                 query:(storiesCollection.inSearch ? storiesCollection.searchQuery : nil)
+                                                                    scanOffsetOverride:nextOffset];
+                [self executeRiverPageRequest:nextURL
+                                     feedPage:feedPage
+                                    requestId:requestId
+                                firstPageLoad:firstPageLoad
+                        timelessContinuations:continuations + 1
+                           previousScanOffset:nextOffset
+                                     callback:callback];
+                return;
+            }
+        }
         [self finishFirstPageResponse:responseObject feedPage:feedPage feedId:nil load:firstPageLoad];
         if (callback) {
             callback();

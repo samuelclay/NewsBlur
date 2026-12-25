@@ -4678,26 +4678,27 @@ class MStory(mongo.Document):
     def find_by_story_hashes(cls, story_hashes):
         from apps.social.models import MSharedStory
 
-        count = len(story_hashes)
         multiple = isinstance(story_hashes, list) or isinstance(story_hashes, tuple)
+        requested_hashes = set(story_hashes) if multiple else {story_hashes}
 
         stories = list(cls.objects(story_hash__in=story_hashes))
-        if len(stories) < count:
-            hashes_found = [s.story_hash for s in stories]
-            remaining_hashes = list(set(story_hashes) - set(hashes_found))
+        hashes_found = {s.story_hash for s in stories}
+        remaining_hashes = list(requested_hashes - hashes_found)
+        if remaining_hashes:
             story_feed_ids = [h.split(":")[0] for h in remaining_hashes]
             shared_stories = list(
                 MSharedStory.objects(story_feed_id__in=story_feed_ids, story_hash__in=remaining_hashes)
             )
-            stories.extend(shared_stories)
-        if len(stories) < count:
+            for shared in shared_stories:
+                if shared.story_hash not in hashes_found:
+                    stories.append(shared)
+                    hashes_found.add(shared.story_hash)
+            remaining_hashes = list(requested_hashes - hashes_found)
+        if remaining_hashes:
             from apps.timeless.models import MTimelessStory
 
-            hashes_found = {s.story_hash for s in stories}
-            remaining_hashes = list(set(story_hashes) - hashes_found)
-            if remaining_hashes:
-                timeless_stories = MTimelessStory.objects(story_hash__in=remaining_hashes)
-                stories.extend([ts.as_mstory() for ts in timeless_stories])
+            timeless_stories = MTimelessStory.objects(story_hash__in=remaining_hashes)
+            stories.extend([ts.as_mstory() for ts in timeless_stories])
 
         if not multiple:
             stories = stories[0]

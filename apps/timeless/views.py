@@ -392,6 +392,22 @@ def load_timeless_stories_payload(request, default_sort=None):
     # across every page so the seeded ranker/shuffler never reshuffles on deep pages.
     stateless_ranked = effective_sort in ("for_you", "shuffle") and not effective_exclude
     stateless_ranked_offset = offset if stateless_ranked else 0
+    # apps/timeless/views.py: For Archive For You page > 1 with client exclusions, also exclude
+    # the user's recent seen_hashes during candidate retrieval so previously seen top essays never
+    # exhaust the 96-story pool before ranking. Keep client exclude_hashes first in priority order.
+    if (
+        effective_sort == "for_you"
+        and is_archive
+        and not query_text
+        and profile
+        and page > 1
+        and not stateless_ranked
+    ):
+        retrieval_exclude = list(
+            dict.fromkeys(list(exclude_hashes) + list((profile.seen_hashes or [])[-500:]))
+        )
+    else:
+        retrieval_exclude = list(dict.fromkeys(exclude_hashes))
     chunked_shuffle = effective_sort == "shuffle" and not filter_unread
     # Keep chunk size an exact multiple of limit (<= SHUFFLE_CHUNK_SIZE) so stateless page=N
     # boundaries never straddle chunks or skip stories when limit does not divide 96.
@@ -419,7 +435,7 @@ def load_timeless_stories_payload(request, default_sort=None):
     scanned_raw_end = scan_offset
 
     def _fetch_candidate_batch(batch_offset, batch_limit, apply_exclude=True):
-        batch_exclude = effective_exclude if apply_exclude else None
+        batch_exclude = retrieval_exclude if apply_exclude else None
         hashes = SearchTimelessStory.query_hashes(
             query_text=query_text or None,
             query_vector=query_vector,
@@ -503,9 +519,7 @@ def load_timeless_stories_payload(request, default_sort=None):
         ranker_inputs = [s.to_ranker_dict() for s in ordered_candidates]
         interest_vecs = list((profile.interest_vectors or {}).values()) if profile else []
         mute_vecs = list((profile.muted_vectors or {}).values()) if profile else []
-        seen_for_rank = set(effective_exclude)
-        if profile and page > 1 and not stateless_ranked:
-            seen_for_rank.update((profile.seen_hashes or [])[-500:])
+        seen_for_rank = set(retrieval_exclude)
 
         rank_count = stateless_ranked_offset + limit
         rank_rng = None
@@ -604,7 +618,10 @@ def load_timeless_stories_payload(request, default_sort=None):
                         take = chunk_docs[c_offset : c_offset + needed]
                         selected_objs.extend(take)
                         c_offset += len(take)
-                        if len(selected_objs) >= limit:
+                        if len(selected_objs) >= limit or not has_scan_cursor:
+                            # Without scan_offset, stop after a partial chunk instead of spilling into
+                            # c_idx + 1 so stateless page=N+1 callers do not repeat spilled items;
+                            # cursor callers (web/iOS/Android) pass scan_offset and backfill smoothly.
                             has_more = (c_offset < len(chunk_docs)) or chunk_has_next
                             if has_more:
                                 next_scan_offset = (

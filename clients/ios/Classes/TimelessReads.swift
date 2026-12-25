@@ -208,6 +208,18 @@ struct TimelessThemeItem: Identifiable, Hashable {
     private var deliveredScopeKey: String = ""
     private var nextScanOffset: Int = 0
 
+    var currentScanOffset: Int { nextScanOffset }
+
+    func nextUnreadContinuationOffset(from response: NSDictionary?, previousOffset: Int) -> Int {
+        guard let response else { return 0 }
+        let stories = response["stories"] as? [Any] ?? []
+        guard stories.isEmpty else { return 0 }
+        let hasMore = (response["has_more"] as? Bool) ?? ((response["has_more"] as? NSNumber)?.boolValue ?? false)
+        guard hasMore else { return 0 }
+        let cursor = (response["next_scan_offset"] as? Int) ?? (response["next_scan_offset"] as? NSNumber)?.intValue ?? 0
+        return (cursor > 0 && cursor != previousOffset) ? cursor : 0
+    }
+
     func requestURL(
         baseURL: String,
         folder: String,
@@ -216,10 +228,30 @@ struct TimelessThemeItem: Identifiable, Hashable {
         readFilter: String,
         query: String?
     ) -> String {
+        return requestURL(
+            baseURL: baseURL,
+            folder: folder,
+            page: page,
+            order: order,
+            readFilter: readFilter,
+            query: query,
+            scanOffsetOverride: 0
+        )
+    }
+
+    func requestURL(
+        baseURL: String,
+        folder: String,
+        page: Int,
+        order: String,
+        readFilter: String,
+        query: String?,
+        scanOffsetOverride: Int
+    ) -> String {
         let slug = Self.themeSlug(from: folder)
         let effectiveQuery = (query?.isEmpty == false ? query! : searchQuery).trimmingCharacters(in: .whitespacesAndNewlines)
         let scopeKey = "\(slug)|\(sortMode)|\(readingTime)|\(readFilter)|\(effectiveQuery)|\(selectedTags.joined(separator: ","))"
-        if page <= 1 || scopeKey != deliveredScopeKey {
+        if scanOffsetOverride <= 0 && (page <= 1 || scopeKey != deliveredScopeKey) {
             deliveredScopeKey = scopeKey
             deliveredStoryHashes.removeAll()
             nextScanOffset = 0
@@ -244,9 +276,10 @@ struct TimelessThemeItem: Identifiable, Hashable {
             for hash in deliveredStoryHashes.suffix(120) {
                 items.append(URLQueryItem(name: "exclude_hashes[]", value: hash))
             }
-            if nextScanOffset > 0 {
-                items.append(URLQueryItem(name: "scan_offset", value: "\(nextScanOffset)"))
-            }
+        }
+        let effectiveScanOffset = scanOffsetOverride > 0 ? scanOffsetOverride : (page > 1 ? nextScanOffset : 0)
+        if effectiveScanOffset > 0 {
+            items.append(URLQueryItem(name: "scan_offset", value: "\(effectiveScanOffset)"))
         }
         components?.queryItems = items
         return components?.url?.absoluteString ?? "\(baseURL)/timeless/stories?page=\(max(1, page))"
