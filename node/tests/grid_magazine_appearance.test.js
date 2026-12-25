@@ -1384,6 +1384,16 @@ test('expanded Magazine story container uses overflow: clip so sticky feed bars 
     assert.doesNotMatch(match[1], /overflow:\s*hidden\s*;/, 'overflow: hidden creates a scroll container that disables sticky feed bars');
 });
 
+test('inline story bottom closing feed bar stays non-sticky below the top sticky feed title bar', () => {
+    const headers_css = fs.readFileSync(path.join(root, 'media/css/reader/story_detail/headers.css'), 'utf8');
+    const match = headers_css.match(
+        /body\s+\.NB-feed-story\s*>\s*\.NB-story-content-container\s*~\s*\.NB-feed-story-header-feed\s*\{([^}]+)\}/
+    );
+    assert.ok(match, 'bottom closing feed bar stacking rule must exist in headers.css');
+    assert.match(match[1], /position:\s*static\s*;/, 'bottom closing feed bar must be non-sticky (position: static)');
+    assert.match(match[1], /z-index:\s*auto\s*;/, 'bottom closing feed bar must not stack above the top sticky feed bar');
+});
+
 test('area_for_layout, is_titles_area, and apply() project ss_* in desktop Split and st_* in List or Mobile with zero NB-ss-* classes', () => {
     const env = load_appearance_env({
         preferences: {
