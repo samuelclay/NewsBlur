@@ -1,0 +1,1454 @@
+/* appearance_popover.css: the appearance controls drawn by views/appearance_popover.js in the Feeds
+ * and Story titles menus and inside the Style menu: a label with its icon beside a wrapping row of
+ * options, grouped under small headings, with presets on top.
+ */
+
+.NB-appearance-popover {
+    padding: 12px 14px 14px;
+    /* Keep the popover compact so the feed list, story titles, and story stay visible underneath. */
+    max-height: min(62vh, 520px, 100vh - 112px);
+    overflow-y: auto;
+}
+
+/* Leave room for the button offset and frame even when reader_popover.js adds a scrollbar
+ * after measuring long translated labels, or the window narrows while the menu is open. */
+body:not(.NB-mobile) .NB-appearance-popover-container {
+    max-width: calc(100vw - 48px);
+}
+
+/* reader_popover.js caps the outer wrapper at the window height when opened.
+ * The menu already scrolls and its viewport limit follows subsequent resizes. */
+body:not(.NB-mobile) .NB-appearance-popover-container.NB-popover-scroll .popover-content {
+    max-height: none !important;
+    overflow-y: visible;
+}
+
+.NB-appearance,
+.NB-appearance-heading {
+    --ap-meta: #68665f;
+}
+
+.NB-appearance-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 10px;
+}
+
+.NB-appearance-heading-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #33322e;
+}
+
+/* The three menus as tabs: one track, the menu that is open raised on it. */
+.NB-appearance-tabs {
+    display: flex;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 9px;
+    background: rgba(0, 0, 0, 0.06);
+    font-size: 11px;
+    text-shadow: none;
+}
+
+.NB-appearance-tab {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 9px;
+    border-radius: 7px;
+    color: var(--ap-meta);
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.12s ease-out, color 0.12s ease-out;
+}
+
+.NB-appearance-tab:hover {
+    color: #33322e;
+}
+
+.NB-appearance-tab.NB-active {
+    background: #fff;
+    color: #33322e;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+    cursor: default;
+}
+
+.NB-appearance-tab.NB-disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.NB-appearance-tab .NB-appearance-icon {
+    width: 12px;
+    height: 12px;
+}
+
+.NB-dark .NB-appearance-tabs {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.NB-dark .NB-appearance-tab:hover {
+    color: #eceae3;
+}
+
+.NB-dark .NB-appearance-tab.NB-active {
+    background: rgba(255, 255, 255, 0.16);
+    color: #eceae3;
+    box-shadow: none;
+}
+
+.NB-appearance {
+    --ap-ink: #33322e;
+    --ap-rule: rgba(0, 0, 0, 0.08);
+    --ap-rule-strong: rgba(0, 0, 0, 0.16);
+    --ap-surface: #fff;
+    --ap-surface-soft: rgba(0, 0, 0, 0.03);
+    --ap-chip: rgba(0, 0, 0, 0.045);
+    --ap-chip-hover: rgba(0, 0, 0, 0.09);
+    --ap-active: #3b6fb8;
+    --ap-active-fill: var(--ap-active);
+    --ap-active-soft: rgba(59, 111, 184, 0.12);
+    --ap-active-ink: #fff;
+    --ap-amber: #c77b16;
+    font-size: 12px;
+    line-height: 1.2;
+    color: var(--ap-ink);
+    text-shadow: none;
+}
+
+.NB-appearance-group {
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid var(--ap-rule);
+}
+
+.NB-appearance-group-title {
+    margin-bottom: 4px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ap-meta);
+}
+
+.NB-appearance-control {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 3px 0;
+}
+
+.NB-appearance-label {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: var(--ap-label-width, 122px);
+    min-height: 26px;
+    font-weight: 600;
+    color: var(--ap-ink);
+}
+
+.NB-appearance-icon {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    fill: currentColor;
+}
+
+.NB-appearance-label .NB-appearance-icon {
+    opacity: 0.55;
+}
+
+.NB-appearance-options {
+    flex: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 3px;
+    min-width: 0;
+}
+
+.NB-appearance-option {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 26px;
+    padding: 0 9px;
+    border-radius: 7px;
+    background: var(--ap-chip);
+    color: var(--ap-ink);
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.12s ease-out, color 0.12s ease-out;
+}
+
+.NB-appearance-option:hover {
+    background: var(--ap-chip-hover);
+}
+
+/* A choice, tab or menu button reached with the keyboard shows where the focus is. */
+.NB-appearance-option:focus-visible,
+.NB-appearance-tab:focus-visible,
+.NB-appearance-trigger:focus-visible,
+.NB-taskbar-options:focus-visible {
+    outline: 2px solid var(--ap-active, #3f6fbf);
+    outline-offset: 1px;
+}
+
+.NB-appearance-option.NB-active {
+    background: var(--ap-active-fill);
+    color: var(--ap-active-ink);
+}
+
+.NB-appearance-option .NB-appearance-icon {
+    opacity: 0.8;
+}
+
+/* A switch that is off reads as off: its icon and name are dimmed. */
+.NB-appearance-toggle:not(.NB-active) {
+    color: var(--ap-meta);
+}
+
+.NB-appearance-show-chip:not(.NB-active) span {
+    text-decoration: line-through;
+    text-decoration-color: color-mix(in srgb, var(--ap-meta) 55%, transparent);
+}
+
+/* appearance_popover.css: keep every area's Show toggle chips on one crisp line on desktop while wrapping on phones. */
+body:not(.NB-mobile) .NB-appearance-control-show .NB-appearance-options {
+    flex-wrap: nowrap;
+    gap: 4px;
+}
+
+body:not(.NB-mobile) .NB-appearance-show-chip {
+    padding: 0 7px;
+    gap: 4px;
+    font-size: 11px;
+    white-space: nowrap;
+    flex: 0 0 auto;
+}
+
+body:not(.NB-mobile) .NB-appearance-show-chip .NB-appearance-icon {
+    width: 12px;
+    height: 12px;
+}
+
+.NB-appearance-toggle:not(.NB-active):is(:hover, :focus-visible) {
+    color: var(--ap-ink);
+}
+
+/* appearance_popover.css: fixed-height Styles heading row with inline Reset (zero layout shift). */
+.NB-appearance-preset-groups .NB-appearance-styles-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 22px;
+    margin-bottom: 5px;
+}
+
+.NB-appearance-styles-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.NB-appearance-inline-reset {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 20px;
+    padding: 0 8px;
+    margin: 0;
+    border: 0;
+    border-radius: 999px;
+    background: var(--ap-active-soft);
+    color: var(--ap-active);
+    font: 600 10.5px/1 inherit;
+    letter-spacing: 0;
+    text-transform: none;
+    white-space: nowrap;
+    cursor: pointer;
+    opacity: 1;
+    transition: background-color 0.12s ease-out, opacity 0.14s ease-out;
+}
+
+.NB-appearance-inline-reset:hover {
+    background: color-mix(in srgb, var(--ap-active) 20%, transparent);
+}
+
+.NB-appearance-inline-reset:focus-visible {
+    outline: 2px solid var(--ap-active);
+    outline-offset: 1px;
+}
+
+.NB-appearance-inline-reset.NB-hidden {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.NB-appearance-inline-reset .NB-appearance-icon {
+    width: 11px;
+    height: 11px;
+}
+
+/* appearance_popover.css: parallel fixed-height H4 scope bar (shared by View and Styles)
+ * and colored left accent spine wrapping Styles + Variant when overridden
+ * (views/appearance_popover.js fill_h4_bar, make_view_switcher, attach). */
+.NB-appearance-h4-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 5px 8px;
+    box-sizing: border-box;
+    min-height: 32px;
+    padding: 4px 8px 4px 9px;
+    border-radius: 8px;
+    border: 1px solid var(--ap-rule);
+    background: var(--ap-surface-soft);
+    color: var(--ap-meta);
+    font-size: 11.5px;
+    line-height: 1.25;
+    min-width: 0;
+    transition: background-color 0.14s ease-out, border-color 0.14s ease-out, color 0.14s ease-out;
+}
+
+.NB-appearance-style-scope-bar {
+    margin-bottom: 7px;
+}
+
+.NB-appearance-h4-bar.NB-is-override {
+    flex-wrap: wrap;
+    background: color-mix(in srgb, var(--ap-scope-color, var(--ap-active)) 12%, var(--ap-surface));
+    border-color: color-mix(in srgb, var(--ap-scope-color, var(--ap-active)) 36%, transparent);
+    color: var(--ap-ink);
+}
+
+.NB-appearance-h4-source {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    max-width: 100%;
+    flex: 1 1 auto;
+    font-weight: 600;
+    color: var(--ap-ink);
+}
+
+.NB-appearance-h4-source-global {
+    font-weight: 500;
+    color: var(--ap-meta);
+}
+
+.NB-appearance-h4-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    min-width: 0;
+}
+
+.NB-appearance-h4-favicon {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    object-fit: cover;
+    display: block;
+}
+
+.NB-appearance-h4-badge {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    background: var(--ap-scope-color, var(--ap-active));
+    color: #fff;
+    font-size: 9.5px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.NB-appearance-h4-icon {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
+}
+
+.NB-appearance-h4-icon .NB-appearance-icon {
+    width: 14px;
+    height: 14px;
+}
+
+.NB-appearance-h4-icon-folder,
+.NB-appearance-h4-icon-view {
+    color: var(--ap-scope-color, var(--ap-active));
+}
+
+.NB-appearance-h4-icon-globe {
+    color: var(--ap-meta);
+    opacity: 0.85;
+}
+
+.NB-appearance-h4-hint {
+    flex: none;
+    font-size: 10.5px;
+    font-weight: 500;
+    color: var(--ap-meta);
+    white-space: nowrap;
+}
+
+.NB-appearance-h4-actions {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-left: auto;
+}
+
+.NB-appearance-h4-promote {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 8px;
+    margin: 0;
+    border-radius: 6px;
+    border: 1px solid color-mix(in srgb, var(--ap-scope-color, var(--ap-active)) 36%, transparent);
+    background: var(--ap-surface);
+    color: var(--ap-ink);
+    font: 600 10.5px/1 inherit;
+    letter-spacing: 0;
+    text-transform: none;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    transition: border-color 0.12s ease-out, color 0.12s ease-out, background-color 0.12s ease-out;
+}
+
+.NB-appearance-h4-promote:hover {
+    border-color: var(--ap-scope-color, var(--ap-active));
+    color: var(--ap-scope-color, var(--ap-active));
+}
+
+.NB-appearance-h4-promote:focus-visible {
+    outline: 2px solid var(--ap-active);
+    outline-offset: 1px;
+}
+
+.NB-appearance-h4-clear {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--ap-ink) 8%, transparent);
+    color: var(--ap-ink);
+    font: 700 13px/1 inherit;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.12s ease-out, color 0.12s ease-out;
+}
+
+.NB-appearance-h4-clear:hover {
+    background: color-mix(in srgb, var(--ap-ink) 16%, transparent);
+}
+
+.NB-appearance-h4-clear:focus-visible {
+    outline: 2px solid var(--ap-active);
+    outline-offset: 1px;
+}
+
+/* Colored left accent spine wrapping ONLY Styles + Per-Style Variant when overridden. */
+.NB-appearance-styles-body {
+    border-left: 2.5px solid transparent;
+    padding-left: 0;
+    transition: padding-left 0.15s ease-out, border-color 0.15s ease-out;
+}
+
+.NB-appearance-styles-body.NB-is-override {
+    border-left-color: var(--ap-scope-color, var(--ap-active));
+    padding-left: 10px;
+}
+
+/* Subtle bottom indicator tick on the global default style chip (and variant pill) while overridden. */
+.NB-appearance-preset.NB-appearance-global-default:not(.NB-active),
+.NB-appearance-variant-pill.NB-appearance-global-default:not(.NB-active) {
+    box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--ap-ink) 32%, transparent);
+}
+
+.NB-dark .NB-appearance-h4-bar.NB-is-override {
+    background: color-mix(in srgb, var(--ap-scope-color, var(--ap-active)) 18%, rgba(255, 255, 255, 0.04));
+    border-color: color-mix(in srgb, var(--ap-scope-color, var(--ap-active)) 46%, transparent);
+}
+
+.NB-dark .NB-appearance-h4-icon-folder,
+.NB-dark .NB-appearance-h4-icon-view {
+    color: color-mix(in srgb, var(--ap-scope-color, var(--ap-active)) 82%, #ffffff);
+}
+
+.NB-dark .NB-appearance-styles-body.NB-is-override {
+    border-left-color: color-mix(in srgb, var(--ap-scope-color, var(--ap-active)) 82%, #ffffff);
+}
+
+.NB-dark .NB-appearance-h4-promote {
+    background: rgba(255, 255, 255, 0.09);
+    border-color: color-mix(in srgb, var(--ap-scope-color, var(--ap-active)) 44%, rgba(255, 255, 255, 0.14));
+    color: #eef0f4;
+}
+
+.NB-dark .NB-appearance-h4-promote:hover {
+    background: rgba(255, 255, 255, 0.16);
+    border-color: color-mix(in srgb, var(--ap-scope-color, var(--ap-active)) 72%, #ffffff);
+    color: #ffffff;
+}
+
+.NB-dark .NB-appearance-h4-clear {
+    background: rgba(255, 255, 255, 0.12);
+    color: #eceae3;
+}
+
+.NB-dark .NB-appearance-h4-clear:hover {
+    background: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+}
+
+.NB-dark .NB-appearance-preset.NB-appearance-global-default:not(.NB-active),
+.NB-dark .NB-appearance-variant-pill.NB-appearance-global-default:not(.NB-active) {
+    box-shadow: inset 0 -2px 0 rgba(255, 255, 255, 0.36);
+}
+
+.NB-appearance-preset-group + .NB-appearance-preset-group {
+    margin-top: 2px;
+    padding-top: 5px;
+    border-top: 1px dashed var(--ap-rule);
+}
+
+.NB-appearance-preset-group .NB-appearance-label {
+    color: var(--ap-meta);
+}
+
+/* Per-Style Variant selector row directly beneath Styles. */
+.NB-appearance-variant-box {
+    margin-top: 8px;
+    padding: 7px 10px;
+    border-radius: 10px;
+    background: var(--ap-surface-soft);
+    border: 1px solid var(--ap-rule);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.NB-appearance-variant-label {
+    flex: none;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ap-meta);
+    min-width: 52px;
+}
+
+.NB-appearance-variant-pills {
+    flex: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    min-width: 0;
+}
+
+.NB-appearance-variant-pill {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+    padding: 0 9px;
+    border-radius: 7px;
+    border: 1px solid var(--ap-rule);
+    background: var(--ap-surface);
+    color: var(--ap-ink);
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.12s ease-out, border-color 0.12s ease-out, color 0.12s ease-out;
+}
+
+.NB-appearance-variant-pill:hover {
+    border-color: var(--ap-rule-strong);
+}
+
+.NB-appearance-variant-pill:focus-visible {
+    outline: 2px solid var(--ap-active);
+    outline-offset: 1px;
+}
+
+.NB-appearance-variant-pill.NB-active {
+    background: var(--ap-active-soft);
+    border-color: color-mix(in srgb, var(--ap-active) 48%, transparent);
+    color: var(--ap-active);
+}
+
+/* Evenly weighted spectrum controls (Hide / Lighter <- Default -> Intense). */
+.NB-appearance-spectrum {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 2px;
+    padding: 2px;
+    border-radius: 8px;
+    background: var(--ap-chip);
+}
+
+.NB-appearance-spec-opt {
+    position: relative;
+    justify-content: center;
+    min-height: 24px;
+    min-width: 0;
+    padding: 0 4px;
+    border-radius: 6px;
+    background: transparent;
+    font-size: 11px;
+    font-weight: 500;
+    text-align: center;
+}
+
+.NB-appearance-spec-opt:hover {
+    background: var(--ap-chip-hover);
+}
+
+.NB-appearance-spec-opt.NB-appearance-is-hide:not(.NB-active) {
+    color: var(--ap-meta);
+}
+
+.NB-appearance-spec-opt.NB-active {
+    background: var(--ap-active-fill);
+    color: var(--ap-active-ink);
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16);
+}
+
+.NB-appearance-spec-opt.NB-appearance-default:not(.NB-active)::after {
+    content: "";
+    position: absolute;
+    bottom: 2px;
+    left: 50%;
+    width: 3px;
+    height: 3px;
+    margin-left: -1.5px;
+    border-radius: 50%;
+    background: var(--ap-meta);
+    opacity: 0.5;
+}
+
+.NB-appearance-note {
+    margin-top: 10px;
+    color: var(--ap-meta);
+    font-size: 11px;
+}
+
+/* A choice that needs a premium account. */
+.NB-appearance-option.NB-disabled {
+    opacity: 0.4;
+    cursor: default;
+}
+
+.NB-appearance-option.NB-disabled:hover {
+    background: var(--ap-chip);
+}
+
+/* reader.css pads the Style menu's old sections itself; the menu's own padding replaces that. */
+.NB-style-popover-container.NB-appearance-popover-container .popover-content {
+    padding: 0;
+}
+
+/* The buttons that open the menus. */
+.NB-appearance-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.NB-feedbar .NB-appearance-trigger {
+    float: right;
+    margin: 3px 0 0 8px;
+    padding: 1px 8px 1px 6px;
+    border: 1px solid rgba(0, 0, 0, 0.1);
+    border-radius: 16px;
+    color: rgba(0, 0, 0, 0.5);
+    font-size: 10px;
+    line-height: 14px;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.NB-appearance-trigger .NB-appearance-icon {
+    width: 12px;
+    height: 12px;
+}
+
+/* story_titles_header_view.js has one line for the title and its controls. Keep room for
+ * Style when a long preset or date range would push the buttons behind the first story.
+ * The tooltip and accessible name in appearance_popover.js always include the preset. */
+body:not(.NB-mobile) .NB-story-titles-header {
+    container: story-titles-header / inline-size;
+}
+
+body:not(.NB-mobile) .NB-story-titles-header .NB-feedbar-options {
+    max-width: max(120px, 100cqi - 575px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+@container story-titles-header (max-width: 700px) {
+    .NB-feedbar .NB-feedbar-discover-container :is(.NB-feedbar-discover-text, .feed_favicon, .NB-icon) {
+        display: none;
+    }
+
+    .NB-feedbar .NB-feedbar-discover-container {
+        padding-inline: 5px;
+    }
+}
+
+@container story-titles-header (max-width: 580px) {
+    .NB-appearance-trigger-titles .NB-appearance-trigger-value {
+        display: none;
+    }
+}
+
+@container story-titles-header (max-width: 450px) {
+    .NB-feedbar .NB-feedbar-options-order {
+        display: none;
+    }
+
+    .NB-feedbar :is(.NB-story-title-search, .NB-appearance-trigger-titles, .NB-feedbar-options, .NB-feedbar-discover-container) {
+        margin-inline-start: 5px;
+    }
+
+    .NB-feedbar .NB-feedbar-mark-feed-read-container {
+        margin-inline-start: 9px;
+    }
+
+    body:not(.NB-mobile) .NB-story-titles-header .NB-feedbar-options {
+        max-width: 65px;
+    }
+}
+
+@container story-titles-header (max-width: 375px) {
+    .NB-appearance-trigger-titles .NB-appearance-trigger-label {
+        display: none;
+    }
+
+    .NB-feedbar .NB-feedbar-options {
+        font-size: 0;
+    }
+
+    .NB-feedbar .NB-feedbar-options .NB-icon {
+        margin: 0;
+    }
+}
+
+/* The story list's button reads "Style", a rule, then the preset in use, as the taskbar's does. */
+.NB-appearance-trigger .NB-appearance-trigger-label + .NB-appearance-trigger-value {
+    padding-left: 5px;
+    border-left: 1px solid rgba(128, 128, 128, 0.35);
+    opacity: 0.75;
+}
+
+/* appearance_popover.css: the feed list's Style button sits in .NB-feeds-header-user beside the
+ * pulse and collapse icons (reader.css .NB-feeds-header-user). */
+.NB-feeds-header-user .NB-appearance-trigger-feeds {
+    transition: opacity 0.12s ease-out, color 0.12s ease-out;
+}
+
+.NB-feeds-header-user .NB-appearance-trigger-feeds::before {
+    content: "";
+    position: absolute;
+    inset: 4px 2px;
+    border-radius: 6px;
+    background-color: transparent;
+    transition: background-color 0.12s ease-out;
+}
+
+.NB-feeds-header-user .NB-appearance-trigger-feeds .NB-appearance-icon {
+    position: relative;
+    width: 16px;
+    height: 16px;
+}
+
+.NB-feeds-header-user .NB-appearance-trigger-feeds:focus-visible {
+    outline: none;
+}
+
+.NB-feeds-header-user .NB-appearance-trigger-feeds:focus-visible::before {
+    box-shadow: inset 0 0 0 2px var(--ap-active, #3f6fbf);
+}
+
+body:not(.NB-mobile) .NB-feeds-header-user .NB-appearance-trigger-feeds {
+    color: #7b7c75;
+    opacity: 0.76;
+}
+
+body:not(.NB-mobile) .NB-feeds-header-user .NB-appearance-trigger-feeds:hover,
+body:not(.NB-mobile) .NB-feeds-header-user .NB-appearance-trigger-feeds.NB-active {
+    color: #3f403b;
+    opacity: 1;
+}
+
+body:not(.NB-mobile) .NB-feeds-header-user .NB-appearance-trigger-feeds:hover::before {
+    background-color: rgba(0, 0, 0, 0.06);
+}
+
+body:not(.NB-mobile) .NB-feeds-header-user .NB-appearance-trigger-feeds.NB-active::before {
+    background-color: rgba(0, 0, 0, 0.1);
+}
+
+/* Dark and gray themes. */
+.NB-dark .NB-appearance,
+.NB-dark .NB-appearance-heading {
+    --ap-meta: #a5a39c;
+}
+
+/* The dark sheet in mobile.css has a lighter background than the desktop popover. */
+.NB-dark:is(.NB-gray, .NB-mobile) .NB-appearance,
+.NB-dark:is(.NB-gray, .NB-mobile) .NB-appearance-heading {
+    --ap-meta: #b6b4ad;
+}
+
+.NB-dark .NB-appearance {
+    --ap-ink: #dedcd5;
+    --ap-rule: rgba(255, 255, 255, 0.1);
+    --ap-rule-strong: rgba(255, 255, 255, 0.22);
+    --ap-surface: rgba(255, 255, 255, 0.08);
+    --ap-surface-soft: rgba(255, 255, 255, 0.045);
+    --ap-chip: rgba(255, 255, 255, 0.07);
+    --ap-chip-hover: rgba(255, 255, 255, 0.13);
+    --ap-active: #5e97ea;
+    --ap-active-fill: #4677bc;
+    --ap-active-soft: rgba(94, 151, 234, 0.18);
+    --ap-amber: #f0ad4e;
+}
+
+.NB-sepia .NB-appearance {
+    --ap-surface: #fffaf2;
+    --ap-surface-soft: rgba(74, 54, 28, 0.055);
+    --ap-rule: rgba(74, 54, 28, 0.12);
+    --ap-rule-strong: rgba(74, 54, 28, 0.24);
+    --ap-active: #8b5e2a;
+    --ap-active-fill: #8b5e2a;
+    --ap-active-soft: rgba(139, 94, 42, 0.13);
+    --ap-amber: #b36610;
+}
+
+.NB-dark .NB-appearance-heading-title {
+    color: #dedcd5;
+}
+
+/* The same pill as its neighbors in the header (darkmode.css and graymode.css
+ * .NB-feedbar .NB-feedbar-options). */
+.NB-feedbar .NB-appearance-trigger {
+    font-weight: bold;
+}
+
+/* Hovered, or holding its menu open, it darkens exactly as the options pill beside it does
+ * (reader.css .NB-feedbar .NB-feedbar-options.NB-active). */
+.NB-feedbar .NB-appearance-trigger:hover,
+.NB-feedbar .NB-appearance-trigger.NB-active {
+    background-color: rgba(0, 0, 0, 0.1);
+}
+
+.NB-dark .NB-feedbar .NB-appearance-trigger {
+    color: #c0c0c0;
+    border: 1px solid rgba(0, 0, 0, 0.3);
+    background-color: #303739;
+}
+
+.NB-dark.NB-gray .NB-feedbar .NB-appearance-trigger {
+    background-color: #353535;
+}
+
+.NB-dark .NB-feedbar .NB-appearance-trigger:hover,
+.NB-dark .NB-feedbar .NB-appearance-trigger.NB-active {
+    background-color: #606466;
+}
+
+.NB-dark.NB-gray .NB-feedbar .NB-appearance-trigger:hover,
+.NB-dark.NB-gray .NB-feedbar .NB-appearance-trigger.NB-active {
+    background-color: #636363;
+}
+
+body:not(.NB-mobile).NB-sepia .NB-feeds-header-user .NB-appearance-trigger-feeds {
+    color: var(--nb-sepia-600, #8b7b6b);
+    opacity: 0.85;
+}
+
+body:not(.NB-mobile).NB-sepia .NB-feeds-header-user .NB-appearance-trigger-feeds:hover,
+body:not(.NB-mobile).NB-sepia .NB-feeds-header-user .NB-appearance-trigger-feeds.NB-active {
+    color: var(--nb-sepia-800, #554437);
+    opacity: 1;
+}
+
+body:not(.NB-mobile).NB-sepia .NB-feeds-header-user .NB-appearance-trigger-feeds:hover::before {
+    background-color: rgba(74, 54, 28, 0.08);
+}
+
+body:not(.NB-mobile).NB-sepia .NB-feeds-header-user .NB-appearance-trigger-feeds.NB-active::before {
+    background-color: rgba(74, 54, 28, 0.14);
+}
+
+body:not(.NB-mobile).NB-dark .NB-feeds-header-user .NB-appearance-trigger-feeds {
+    color: #a5a39c;
+    opacity: 0.88;
+}
+
+body:not(.NB-mobile).NB-dark .NB-feeds-header-user .NB-appearance-trigger-feeds:hover,
+body:not(.NB-mobile).NB-dark .NB-feeds-header-user .NB-appearance-trigger-feeds.NB-active {
+    color: #eceae3;
+    opacity: 1;
+}
+
+body:not(.NB-mobile).NB-dark .NB-feeds-header-user .NB-appearance-trigger-feeds:hover::before {
+    background-color: rgba(255, 255, 255, 0.09);
+}
+
+body:not(.NB-mobile).NB-dark .NB-feeds-header-user .NB-appearance-trigger-feeds.NB-active::before {
+    background-color: rgba(255, 255, 255, 0.16);
+}
+
+/* appearance_popover.css: bottom taskbar Style pill shows the active layout icon, layout name,
+ * a rule, the active preset, and the chevron (views/appearance_popover.js label_triggers). */
+#story_taskbar .NB-taskbar-options .NB-appearance-layout-icon {
+    width: 13px;
+    height: 13px;
+    opacity: 0.82;
+}
+
+.NB-taskbar-options .NB-appearance-trigger-value {
+    margin-left: 1px;
+    padding-left: 6px;
+    border-left: 1px solid rgba(128, 128, 128, 0.35);
+    opacity: 0.75;
+}
+
+/* appearance_popover.css: NewsBlur's existing story layout SVGs tinted via currentColor so they
+ * work identically in the View switcher and taskbar Style pill across every theme. */
+.NB-appearance-layout-icon {
+    flex: none;
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    background-color: currentColor;
+    -webkit-mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    -webkit-mask-size: contain;
+    mask-repeat: no-repeat;
+    mask-position: center;
+    mask-size: contain;
+}
+
+.NB-appearance-layout-icon-full {
+    -webkit-mask-image: url('/media/img/icons/nouns/layout-full.svg');
+    mask-image: url('/media/img/icons/nouns/layout-full.svg');
+}
+
+.NB-appearance-layout-icon-split {
+    -webkit-mask-image: url('/media/img/icons/nouns/layout-split.svg');
+    mask-image: url('/media/img/icons/nouns/layout-split.svg');
+}
+
+.NB-appearance-layout-icon-list {
+    -webkit-mask-image: url('/media/img/icons/nouns/layout-list.svg');
+    mask-image: url('/media/img/icons/nouns/layout-list.svg');
+}
+
+.NB-appearance-layout-icon-magazine {
+    -webkit-mask-image: url('/media/img/icons/nouns/layout-magazine.svg');
+    mask-image: url('/media/img/icons/nouns/layout-magazine.svg');
+}
+
+.NB-appearance-layout-icon-grid {
+    -webkit-mask-image: url('/media/img/icons/nouns/layout-grid.svg');
+    mask-image: url('/media/img/icons/nouns/layout-grid.svg');
+}
+
+/* views/appearance_popover.js: a size is written at its own size, so the row reads smallest to largest,
+ * and every chip stays as tall as its neighbors. */
+.NB-appearance-size {
+    justify-content: center;
+    min-width: 30px;
+    font-weight: 600;
+}
+
+.NB-appearance-size-xs {
+    font-size: 9px;
+}
+
+.NB-appearance-size-s {
+    font-size: 11px;
+}
+
+.NB-appearance-size-m {
+    font-size: 13px;
+}
+
+.NB-appearance-size-l {
+    font-size: 15px;
+}
+
+.NB-appearance-size-xl {
+    font-size: 17px;
+}
+
+.NB-appearance-size-xxl {
+    font-size: 19px;
+}
+
+/* Each font's name is set in that font: the story's (reader.css .NB-font-family-*) and the feed list's. */
+.NB-appearance-option[data-pref="story_styling"][data-value="sans-serif"] {
+    font-family: Helvetica, Arial, sans-serif;
+}
+
+.NB-appearance-option[data-pref="story_styling"][data-value="serif"] {
+    font-family: Palatino, Georgia, serif;
+}
+
+.NB-appearance-option[data-pref="story_styling"][data-value="gotham"],
+.NB-appearance-option[data-pref="feed_font"][data-value="gotham"] {
+    font-family: 'Gotham Narrow A', 'Gotham Narrow B', sans-serif;
+}
+
+.NB-appearance-option[data-pref="story_styling"][data-value="sentinel"] {
+    font-family: 'Sentinel A', 'Sentinel B', serif;
+}
+
+.NB-appearance-option[data-pref="story_styling"][data-value="whitney"],
+.NB-appearance-option[data-pref="feed_font"][data-value="whitney"] {
+    font-family: 'Whitney SSm A', 'Whitney SSm B', sans-serif;
+}
+
+.NB-appearance-option[data-pref="story_styling"][data-value="chronicle"] {
+    font-family: 'Chronicle Display A', 'Chronicle Display B', serif;
+}
+
+.NB-appearance-option[data-pref="feed_font"][data-value="lucida"] {
+    font-family: 'Lucida Grande', 'Lucida Sans Unicode', sans-serif;
+}
+
+/* views/appearance_popover.js: each Buttons and Sharing chip carries the picture its story button has
+ * (reader.css .NB-sideoption-icon and .NB-sideoption-thirdparty-*), so it is clear which button it turns on. */
+.NB-appearance-switch-icon {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    background: transparent no-repeat center center;
+    background-size: contain;
+    border-radius: 3px;
+}
+
+/* The story buttons' own pictures are gray line drawings, so on a chip that is on they turn white. */
+.NB-appearance-option.NB-active .NB-appearance-switch-icon[class*="show_sideoption_"] {
+    filter: brightness(0) invert(1);
+}
+
+.NB-appearance-switch-icon-show_sideoption_email {
+    background-image: url('/media/embed/icons/nouns/email.svg');
+}
+
+.NB-appearance-switch-icon-show_sideoption_save {
+    background-image: url('/media/embed/icons/nouns/saved-stories.svg');
+}
+
+.NB-appearance-switch-icon-show_sideoption_train {
+    background-image: url('/media/embed/icons/nouns/train.svg');
+}
+
+.NB-appearance-switch-icon-show_sideoption_share {
+    background-image: url('/media/embed/icons/nouns/share.svg');
+}
+
+.NB-appearance-switch-icon-show_sideoption_related {
+    background-image: url('/media/embed/icons/nouns/direction.svg');
+}
+
+.NB-appearance-switch-icon-show_sideoption_ask_ai {
+    background-image: url('/media/embed/icons/nouns/prompt.svg');
+}
+
+.NB-appearance-switch-icon-show_sideoption_listen {
+    background-image: url('/media/embed/icons/nouns/listen.svg');
+}
+
+.NB-appearance-switch-icon-story_share_copyurl {
+    background-image: url('/media/embed/reader/copyurl.png');
+}
+
+.NB-appearance-switch-icon-story_share_copytext {
+    background-image: url('/media/embed/reader/copytext.png');
+}
+
+.NB-appearance-switch-icon-story_share_print {
+    background-image: url('/media/embed/reader/print.png');
+}
+
+.NB-appearance-switch-icon-story_share_facebook {
+    background-image: url('/media/embed/reader/facebook.png');
+}
+
+.NB-appearance-switch-icon-story_share_twitter {
+    background-image: url('/media/embed/reader/twitter.png');
+}
+
+.NB-appearance-switch-icon-story_share_reddit {
+    background-image: url('/media/embed/reader/reddit.png');
+}
+
+.NB-appearance-switch-icon-story_share_readitlater {
+    background-image: url('/media/embed/reader/pocket.png');
+}
+
+.NB-appearance-switch-icon-story_share_tumblr {
+    background-image: url('/media/embed/reader/tumblr.png');
+}
+
+.NB-appearance-switch-icon-story_share_delicious {
+    background-image: url('/media/embed/reader/delicious.png');
+}
+
+.NB-appearance-switch-icon-story_share_blogger {
+    background-image: url('/media/embed/reader/blogger.png');
+}
+
+.NB-appearance-switch-icon-story_share_pinboard {
+    background-image: url('/media/embed/reader/pinboard.png');
+}
+
+.NB-appearance-switch-icon-story_share_raindrop {
+    background-image: url('/media/embed/reader/raindrop.svg');
+}
+
+.NB-appearance-switch-icon-story_share_whatsapp {
+    background-image: url('/media/embed/reader/whatsapp.png');
+}
+
+.NB-appearance-switch-icon-story_share_bluesky {
+    background-image: url('/media/embed/reader/bluesky.svg');
+}
+
+.NB-appearance-switch-icon-story_share_mastodon {
+    background-image: url('/media/embed/welcome/mastodon_logo.svg');
+}
+
+.NB-appearance-switch-icon-story_share_pinterest {
+    background-image: url('/media/embed/reader/pinterest.png');
+}
+
+.NB-appearance-switch-icon-story_share_buffer {
+    background-image: url('/media/embed/reader/buffer.png');
+}
+
+.NB-appearance-switch-icon-story_share_diigo {
+    background-image: url('/media/embed/reader/diigo.png');
+}
+
+.NB-appearance-switch-icon-story_share_evernote {
+    background-image: url('/media/embed/reader/evernote.png');
+}
+
+.NB-appearance-switch-icon-story_share_instapaper {
+    background-image: url('/media/embed/reader/instapaper.png');
+}
+
+.NB-appearance-switch-icon-story_share_livejournal {
+    background-image: url('/media/embed/reader/livejournal.png');
+}
+
+.NB-appearance-switch-icon-story_share_flipboard {
+    background-image: url('/media/embed/reader/flipboard.jpg');
+}
+
+.NB-appearance-switch-icon-story_share_lineme {
+    background-image: url('/media/embed/reader/lineme.png');
+}
+
+.NB-appearance-switch-icon-story_share_hackernews {
+    background-image: url('/media/embed/reader/hackernews.png');
+}
+
+.NB-appearance-switch-icon-story_share_telegram {
+    background-image: url('/media/embed/reader/telegram.png');
+}
+
+.NB-appearance-switch-icon-story_share_linkedin {
+    background-image: url('/media/embed/reader/linkedin.jpg');
+}
+
+.NB-appearance-switch-icon-story_share_readwise {
+    background-image: url('/media/embed/reader/readwise.png');
+}
+
+.NB-appearance-switch-icon-story_share_wallabag {
+    background-image: url('/media/embed/reader/wallabag.svg');
+}
+
+/* views/appearance_popover.js fit_width: a menu is laid out here, unseen and as wide as its widest
+ * row wants to be, to find the width at which nothing wraps. */
+.NB-appearance-measure {
+    position: absolute;
+    top: 0;
+    left: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.NB-appearance-measure > .NB-appearance-popover {
+    width: max-content;
+    max-height: none;
+}
+
+/* A row meant to wrap (the presets, the story's fonts, Buttons and Sharing chips) and the H4 scope
+ * bars take no part in fit_width measuring, so long feed titles never widen the popover. */
+.NB-appearance-measure .NB-appearance-control-wraps .NB-appearance-options,
+.NB-appearance-measure .NB-appearance-h4-bar {
+    display: none;
+}
+
+.NB-appearance-measure-names .NB-appearance-label {
+    width: auto;
+}
+
+/* The word Custom beside Preset is counted even while a preset is in use, so choosing a setting later
+ * never widens the column. */
+.NB-appearance-measure-names .NB-appearance-custom {
+    display: inline;
+}
+
+.NB-appearance-label {
+    white-space: nowrap;
+}
+
+/* appearance_popover.css: sticky per-feed/folder View switcher at the top of Story titles and
+ * Story menus (views/appearance_popover.js make_view_switcher). */
+.NB-appearance-view-switcher {
+    position: sticky;
+    top: -12px;
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: -2px -14px 10px;
+    padding: 8px 14px 9px;
+    border-bottom: 1px solid var(--ap-rule);
+    background: #fff;
+}
+
+.NB-appearance-view-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.NB-appearance-view-label {
+    flex: none;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--ap-meta);
+}
+
+.NB-appearance-view-segments {
+    flex: 1;
+    display: flex;
+    gap: 2px;
+    padding: 2px;
+    border-radius: 9px;
+    background: rgba(0, 0, 0, 0.06);
+    min-width: 0;
+}
+
+.NB-appearance-view-option {
+    flex: 1 1 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 27px;
+    padding: 0 8px;
+    border-radius: 7px;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #5c5b55;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.12s ease-out, color 0.12s ease-out, box-shadow 0.12s ease-out;
+}
+
+.NB-appearance-view-option:hover {
+    color: var(--ap-ink);
+}
+
+.NB-appearance-view-option:focus-visible {
+    outline: 2px solid var(--ap-active, #3f6fbf);
+    outline-offset: 1px;
+}
+
+.NB-appearance-view-option.NB-active {
+    background: #fff;
+    color: #1b1b1d;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14), 0 0 0 1px rgba(0, 0, 0, 0.04);
+}
+
+.NB-appearance-view-option .NB-appearance-icon,
+.NB-appearance-view-option .NB-appearance-layout-icon {
+    width: 13px;
+    height: 13px;
+    opacity: 0.72;
+}
+
+.NB-appearance-view-option.NB-active .NB-appearance-icon,
+.NB-appearance-view-option.NB-active .NB-appearance-layout-icon {
+    opacity: 1;
+}
+
+.NB-sepia .NB-appearance-view-switcher {
+    background: var(--nb-sepia-0, #FAF5ED);
+}
+
+.NB-sepia .NB-appearance-view-segments {
+    background: rgba(74, 54, 28, 0.09);
+}
+
+.NB-sepia .NB-appearance-view-option {
+    color: #6b5a47;
+}
+
+.NB-sepia .NB-appearance-view-option.NB-active {
+    background: #FFFAF2;
+    color: #2D2318;
+    box-shadow: 0 1px 2px rgba(60, 42, 18, 0.16);
+}
+
+.NB-dark .NB-appearance-view-switcher {
+    background: var(--nb-dark-surface, #222a31);
+}
+
+.NB-dark.NB-black .NB-appearance-view-switcher {
+    background: #141416;
+}
+
+.NB-dark .NB-appearance-view-segments {
+    background: rgba(255, 255, 255, 0.08);
+}
+
+.NB-dark .NB-appearance-view-option {
+    color: var(--ap-meta);
+}
+
+.NB-dark .NB-appearance-view-option:hover {
+    color: #f0f0ee;
+}
+
+.NB-dark .NB-appearance-view-option.NB-active {
+    background: rgba(255, 255, 255, 0.18);
+    color: #fff;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+/* appearance_popover.css: mobile web bottom sheet fit and phone-appropriate Grid columns. */
+body.NB-mobile .NB-appearance-popover {
+    max-height: none;
+    overflow: visible;
+    padding: 4px 14px calc(16px + var(--nb-mobile-safe-bottom, 0px));
+}
+
+body.NB-mobile .NB-appearance-heading {
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+body.NB-mobile .NB-appearance-view-switcher {
+    top: 0;
+    background: var(--nb-mobile-sheet-bg, #fff);
+    padding: 8px 14px;
+}
+
+body.NB-mobile .NB-appearance-view-option {
+    min-height: 32px;
+    padding: 0 8px;
+    font-size: 12px;
+}
+
+body.NB-mobile .NB-appearance-h4-bar {
+    min-height: 36px;
+    padding: 5px 9px;
+    font-size: 12px;
+}
+
+body.NB-mobile .NB-appearance-h4-promote {
+    height: 26px;
+    padding: 0 9px;
+    font-size: 11px;
+}
+
+body.NB-mobile .NB-appearance-h4-clear {
+    width: 24px;
+    height: 24px;
+    font-size: 14px;
+}
+
+body.NB-mobile .NB-appearance-control {
+    flex-direction: column;
+    gap: 4px;
+    padding: 5px 0;
+}
+
+body.NB-mobile .NB-appearance-label {
+    width: auto;
+    min-height: 20px;
+}
+
+body.NB-mobile .NB-appearance-option {
+    min-height: 30px;
+}
+
+/* Mobile spectrum tracks: wrap comfortably on narrow phones. */
+body.NB-mobile .NB-appearance-spectrum {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+body.NB-mobile .NB-appearance-spec-opt {
+    min-height: 30px;
+    font-size: 11px;
+    padding: 0 3px;
+}
+
+body.NB-mobile .NB-appearance-variant-box {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+}
+
+body.NB-mobile .NB-appearance-option[data-pref="sg_cols"][data-value="3"],
+body.NB-mobile .NB-appearance-option[data-pref="sg_cols"][data-value="4"] {
+    display: none;
+}

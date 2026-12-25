@@ -30,14 +30,15 @@ import com.newsblur.domain.ClassifierScope
 import com.newsblur.domain.Story
 import com.newsblur.fragment.TrainerScores.TapStyle
 import com.newsblur.network.StoryApi
+import com.newsblur.util.PrefConstants.ThemeValue
 import com.newsblur.view.TrainerCapsuleView
 import com.newsblur.view.TrainerFlowLayout
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.math.roundToInt
 
 /**
  * The trainer's Hide Text section, after media/js/newsblur/reader/reader_classifier.js
@@ -58,6 +59,7 @@ class TrainerHiddenTextSection(
     private val original: Classifier,
     // Null in the site trainer, which lists every pattern and has no story to preview.
     private val story: Story?,
+    private val theme: ThemeValue,
     private val colors: TrainerPalette.Colors,
     private val scopePicker: TrainerScopePicker,
     // reader_classifier.js: Hide Text needs Premium Archive. Anyone with it can save a regex, but
@@ -269,7 +271,7 @@ class TrainerHiddenTextSection(
         helpButton.imageTintList = ColorStateList.valueOf(colors.regexAccent)
         helpButton.contentDescription = context.getString(R.string.trainer_regex_help)
         helpButton.setPadding(dp(8), dp(8), dp(8), dp(8))
-        helpButton.setOnClickListener { TrainerRegexHelp.show(context, colors) }
+        helpButton.setOnClickListener { TrainerRegexHelp.show(context, theme, colors) }
         toggleRow.addView(helpButton, LinearLayout.LayoutParams(dp(38), dp(38)).apply { marginStart = dp(4) })
         card.addView(toggleRow, matchWidth(topMargin = dp(12)))
 

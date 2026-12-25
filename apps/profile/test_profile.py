@@ -2475,7 +2475,10 @@ class Test_StripeWebhookOrdering(TestCase):
     def test_switching_the_subscription_between_archive_and_archive_extra(self):
         """The web toggle switches a Stripe subscription's price; the update webhook moves the tier with it."""
         self._start_patches()
-        from apps.profile.models import stripe_checkout_session_completed, stripe_subscription_updated
+        from apps.profile.models import (
+            stripe_checkout_session_completed,
+            stripe_subscription_updated,
+        )
 
         stripe_checkout_session_completed(None, self._event(self._checkout_object()))
         self._assert_archive_active()
@@ -2497,7 +2500,10 @@ class Test_StripeWebhookOrdering(TestCase):
     def test_a_late_archive_extra_event_keeps_a_downgrade_to_archive(self):
         """The mirror case: after switching back to Archive, an older Archive Extra update must not restore Extra."""
         self._start_patches()
-        from apps.profile.models import stripe_checkout_session_completed, stripe_subscription_updated
+        from apps.profile.models import (
+            stripe_checkout_session_completed,
+            stripe_subscription_updated,
+        )
 
         stripe_checkout_session_completed(None, self._event(self._checkout_object()))
         self._assert_archive_active()
@@ -2523,7 +2529,10 @@ class Test_StripeWebhookOrdering(TestCase):
     def test_a_stale_archive_snapshot_does_not_undo_a_concurrent_extra_upgrade(self):
         """An Archive webhook that read the profile before an Extra upgrade landed must not take Extra away."""
         self._start_patches()
-        from apps.profile.models import stripe_checkout_session_completed, stripe_subscription_updated
+        from apps.profile.models import (
+            stripe_checkout_session_completed,
+            stripe_subscription_updated,
+        )
 
         stripe_checkout_session_completed(None, self._event(self._checkout_object()))
         stale = Profile.objects.get(pk=self.profile.pk)
@@ -2537,7 +2546,10 @@ class Test_StripeWebhookOrdering(TestCase):
     def test_an_event_from_a_canceled_archive_subscription_keeps_archive_extra(self):
         """A late event for an old, canceled Archive subscription after a new Archive Extra one started."""
         self._start_patches()
-        from apps.profile.models import stripe_checkout_session_completed, stripe_subscription_updated
+        from apps.profile.models import (
+            stripe_checkout_session_completed,
+            stripe_subscription_updated,
+        )
 
         stripe_checkout_session_completed(None, self._event(self._checkout_object()))
         Profile.objects.filter(pk=self.profile.pk).update(is_archive_extra=True)
@@ -2550,7 +2562,10 @@ class Test_StripeWebhookOrdering(TestCase):
     def test_a_late_archive_event_keeps_archive_extra(self):
         """Stripe can deliver the Archive update from before an Extra upgrade after the upgrade itself."""
         self._start_patches()
-        from apps.profile.models import stripe_checkout_session_completed, stripe_subscription_updated
+        from apps.profile.models import (
+            stripe_checkout_session_completed,
+            stripe_subscription_updated,
+        )
 
         stripe_checkout_session_completed(None, self._event(self._checkout_object()))
         extra_price = Profile.plan_to_stripe_price("archive_extra")
@@ -2874,7 +2889,11 @@ class Test_UsageBillingWebhooks(TestCase):
     def test_turning_usage_billing_off_charges_what_is_past_the_minimum(self):
         """Turning it off charges what's past the plan now, but never under $5."""
         from apps.analyzer import ai_credits
-        from apps.analyzer.test_ai_credits import FakeStripeInvoices, isolate_ai_credits, spend_credits
+        from apps.analyzer.test_ai_credits import (
+            FakeStripeInvoices,
+            isolate_ai_credits,
+            spend_credits,
+        )
 
         isolate_ai_credits(self)
         Profile.objects.filter(pk=self.profile.pk).update(is_premium=True, is_archive=False, is_pro=False)
@@ -2893,7 +2912,11 @@ class Test_UsageBillingWebhooks(TestCase):
         """Otherwise the credits due would never be charged: the monthly charge only charges
         readers with usage billing on."""
         from apps.analyzer import ai_credits
-        from apps.analyzer.test_ai_credits import FakeStripeInvoices, isolate_ai_credits, spend_credits
+        from apps.analyzer.test_ai_credits import (
+            FakeStripeInvoices,
+            isolate_ai_credits,
+            spend_credits,
+        )
 
         isolate_ai_credits(self)
         Profile.objects.filter(pk=self.profile.pk).update(
@@ -2914,7 +2937,11 @@ class Test_UsageBillingWebhooks(TestCase):
         wait on that invoice rather than in the unbilled ones. Usage billing stays on until a
         charge settles it."""
         from apps.analyzer import ai_credits
-        from apps.analyzer.test_ai_credits import FakeStripeInvoices, isolate_ai_credits, spend_credits
+        from apps.analyzer.test_ai_credits import (
+            FakeStripeInvoices,
+            isolate_ai_credits,
+            spend_credits,
+        )
 
         isolate_ai_credits(self)
         Profile.objects.filter(pk=self.profile.pk).update(
@@ -2936,7 +2963,11 @@ class Test_UsageBillingWebhooks(TestCase):
         """Stripe saying the pending invoice doesn't exist settles it, so turning usage billing off
         charges its credits once and goes through instead of waiting on it."""
         from apps.analyzer import ai_credits
-        from apps.analyzer.test_ai_credits import FakeStripeInvoices, isolate_ai_credits, spend_credits
+        from apps.analyzer.test_ai_credits import (
+            FakeStripeInvoices,
+            isolate_ai_credits,
+            spend_credits,
+        )
 
         isolate_ai_credits(self)
         Profile.objects.filter(pk=self.profile.pk).update(
@@ -3631,6 +3662,170 @@ class Test_LowerPlanSwitchButton(TestCase):
         self.profile.save()
 
         self.assertFalse(self._can_switch_to_lower_plan())
+
+
+class Test_ClearViewSetting(TestCase):
+    """/profile/clear_view_setting (apps/profile/views.py) reverts either a single feed/folder
+    override when feed_id is passed (Style menu View switcher) or all overrides when omitted
+    (Preferences)."""
+
+    def setUp(self):
+        self.user = User.objects.create_user(
+            username="clearview", password="password", email="clearview@test.com"
+        )
+        self.profile = self.user.profile
+        self.profile.view_settings = json.encode(
+            {
+                "42": {"l": "magazine", "v": "text", "o": "oldest"},
+                "river:Apple News": {"l": "grid", "r": "all"},
+                "99": "feed",
+            }
+        )
+        self.profile.save()
+        self.client.login(username="clearview", password="password")
+
+    def test_clears_single_feed_layout_override_only(self):
+        resp = self.client.post(
+            "/profile/clear_view_setting",
+            {"view_setting_type": "layout", "feed_id": "42"},
+        )
+        self.assertEqual(resp.status_code, 200)
+        data = json.decode(resp.content)
+        self.assertEqual(data["removed"], 1)
+        self.assertNotIn("l", data["view_settings"]["42"])
+        self.assertEqual(data["view_settings"]["42"]["v"], "text")
+        self.assertEqual(data["view_settings"]["42"]["o"], "oldest")
+        self.assertEqual(data["view_settings"]["river:Apple News"]["l"], "grid")
+        self.profile.refresh_from_db()
+        stored = json.decode(self.profile.view_settings)
+        self.assertNotIn("l", stored["42"])
+        self.assertEqual(stored["river:Apple News"]["l"], "grid")
+
+    def test_clears_all_layout_overrides_when_feed_id_omitted(self):
+        resp = self.client.post(
+            "/profile/clear_view_setting",
+            {"view_setting_type": "layout"},
+        )
+        self.assertEqual(resp.status_code, 200)
+        data = json.decode(resp.content)
+        self.assertEqual(data["removed"], 2)
+        self.assertNotIn("l", data["view_settings"]["42"])
+        self.assertNotIn("l", data["view_settings"]["river:Apple News"])
+        self.assertEqual(data["view_settings"]["99"], {"v": "feed"})
+
+    def test_set_and_clear_per_feed_style_overrides(self):
+        resp = self.client.post(
+            "/profile/set_view_setting",
+            {
+                "feed_id": "river:Cooking",
+                "feed_layout_setting": "grid",
+                "feed_style_grid_setting": "cover",
+                "feed_style_grid_variant_setting": "duotone",
+                "feed_style_detail_setting": "poster",
+                "feed_style_detail_variant_setting": "night",
+            },
+        )
+        self.assertEqual(resp.status_code, 200)
+        data = json.decode(resp.content)
+        cooking = data["view_settings"]["river:Cooking"]
+        self.assertEqual(cooking["l"], "grid")
+        self.assertEqual(cooking["sg"], "cover")
+        self.assertEqual(cooking["sgv"], "duotone")
+        self.assertEqual(cooking["sd"], "poster")
+        self.assertEqual(cooking["sdv"], "night")
+
+        # Profile.canonical() exposes view_settings to mobile clients via /reader/feeds.
+        self.profile.refresh_from_db()
+        canonical = self.profile.canonical()
+        self.assertEqual(canonical["view_settings"]["river:Cooking"]["sg"], "cover")
+        self.assertEqual(canonical["view_settings"]["river:Cooking"]["sd"], "poster")
+
+        # Clearing grid style override preserves layout and detail style overrides.
+        clear_grid = self.client.post(
+            "/profile/clear_view_setting",
+            {"view_setting_type": "style_grid", "feed_id": "river:Cooking"},
+        )
+        self.assertEqual(clear_grid.status_code, 200)
+        grid_data = json.decode(clear_grid.content)
+        self.assertEqual(grid_data["removed"], 1)
+        cooking_after = grid_data["view_settings"]["river:Cooking"]
+        self.assertEqual(cooking_after["l"], "grid")
+        self.assertNotIn("sg", cooking_after)
+        self.assertNotIn("sgv", cooking_after)
+        self.assertEqual(cooking_after["sd"], "poster")
+        self.assertEqual(cooking_after["sdv"], "night")
+
+        # Setting split + titles + magazine overrides and verifying split vs titles clear independently.
+        self.client.post(
+            "/profile/set_view_setting",
+            {
+                "feed_id": "42",
+                "feed_style_split_setting": "gazette",
+                "feed_style_split_variant_setting": "edition",
+                "feed_style_titles_setting": "wire",
+                "feed_style_titles_variant_setting": "titles-only",
+                "feed_style_magazine_setting": "broadsheet",
+                "feed_style_magazine_variant_setting": "sunday",
+            },
+        )
+        clear_split = self.client.post(
+            "/profile/clear_view_setting",
+            {"view_setting_type": "style_split", "feed_id": "42"},
+        )
+        self.assertEqual(clear_split.status_code, 200)
+        split_data = json.decode(clear_split.content)
+        self.assertEqual(split_data["removed"], 1)
+        self.assertNotIn("sp", split_data["view_settings"]["42"])
+        self.assertNotIn("spv", split_data["view_settings"]["42"])
+        self.assertEqual(split_data["view_settings"]["42"]["st"], "wire")
+        self.assertEqual(split_data["view_settings"]["42"]["stv"], "titles-only")
+
+        # Re-add split override and verify clearing all style overrides removes sp/spv too.
+        self.client.post(
+            "/profile/set_view_setting",
+            {
+                "feed_id": "42",
+                "feed_style_split_setting": "gazette",
+                "feed_style_split_variant_setting": "edition",
+            },
+        )
+        clear_all = self.client.post(
+            "/profile/clear_view_setting",
+            {"view_setting_type": "style"},
+        )
+        self.assertEqual(clear_all.status_code, 200)
+        all_data = json.decode(clear_all.content)
+        self.assertEqual(all_data["removed"], 4)
+        self.assertNotIn("sp", all_data["view_settings"]["42"])
+        self.assertNotIn("spv", all_data["view_settings"]["42"])
+        self.assertNotIn("st", all_data["view_settings"]["42"])
+        self.assertNotIn("sm", all_data["view_settings"]["42"])
+        self.assertEqual(all_data["view_settings"]["42"]["l"], "magazine")
+        self.assertNotIn("sd", all_data["view_settings"]["river:Cooking"])
+        self.assertEqual(all_data["view_settings"]["river:Cooking"]["l"], "grid")
+
+    def test_clear_view_setting_layout_feed_only_clears_target_feed(self):
+        # Without feed_id, layout_feed must be a safe no-op so it can never wipe all feed layouts.
+        noop = self.client.post(
+            "/profile/clear_view_setting",
+            {"view_setting_type": "layout_feed"},
+        )
+        self.assertEqual(noop.status_code, 200)
+        noop_data = json.decode(noop.content)
+        self.assertEqual(noop_data["removed"], 0)
+        self.assertEqual(noop_data["view_settings"]["42"]["l"], "magazine")
+        self.assertEqual(noop_data["view_settings"]["river:Apple News"]["l"], "grid")
+
+        # With feed_id, layout_feed clears only the targeted feed's layout override.
+        scoped = self.client.post(
+            "/profile/clear_view_setting",
+            {"view_setting_type": "layout_feed", "feed_id": "42"},
+        )
+        self.assertEqual(scoped.status_code, 200)
+        scoped_data = json.decode(scoped.content)
+        self.assertEqual(scoped_data["removed"], 1)
+        self.assertNotIn("l", scoped_data["view_settings"]["42"])
+        self.assertEqual(scoped_data["view_settings"]["river:Apple News"]["l"], "grid")
 
 
 class Test_PaymentsOutliveTheAccount(TestCase):

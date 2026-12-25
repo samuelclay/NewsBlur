@@ -1,161 +1,220 @@
-{% extends 'base.html' %}
+{% extends 'static/manual_base.xhtml' %}
 {% load i18n %}
-{% load utils_tags %}
-{% block bodyclass %}NB-static NB-static-features NB-static-feature-native-apps{% endblock %}
-{% block title %}{% trans "Native iOS, Mac, Android Apps & Mobile Web - NewsBlur" %}{% endblock %}
-{% block nav_title %}{% trans "Native Apps" %}{% endblock %}
-{% block head %}
-    <meta name="description" content="Native iOS, iPadOS, macOS, and Android apps (v17) plus a rewritten responsive Mobile Web reader. Offline reading, widgets, Listen &amp; Podcasts, Ask AI, Daily Briefing, Describe Feeds, 21 languages + RTL, and 24 custom app icons.">
-    <meta property="og:title" content="Native iOS, Mac, Android Apps &amp; Mobile Web - NewsBlur">
-    <meta property="og:description" content="First-class native iOS, iPadOS, macOS, and Android apps (v17) plus a rewritten Mobile Web reader — with widgets, Listen, Ask AI, Daily Briefing, and offline reading.">
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
-    <meta property="og:image" content="https://www.newsblur.com/media/img/features/ios-ipad-magazine.png">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:site" content="@newsblur">
-    <meta name="twitter:title" content="Native iOS, Mac, Android Apps &amp; Mobile Web - NewsBlur">
-    <meta name="twitter:description" content="First-class native iOS, iPadOS, macOS, and Android apps (v17) plus a rewritten Mobile Web reader.">
-    <meta name="twitter:image" content="https://www.newsblur.com/media/img/features/ios-ipad-magazine.png">
-    <script type="application/ld+json">
-    {
-        "@context": "https://schema.org",
-        "@type": "FAQPage",
-        "mainEntity": [
-            {
-                "@type": "Question",
-                "name": "Which platforms have native NewsBlur apps?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "NewsBlur offers native apps for iPhone (iOS), iPad (iPadOS), Mac (macOS), and Android (v17), plus a rewritten responsive Mobile Web reader right at newsblur.com at 768px and narrower with no separate /m/ site."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "Are the apps free and what features do they include?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Yes, the iOS, iPadOS, macOS, and Android apps are free to download, and your subscription tier carries across every device. They include Listen and Podcasts, Ask AI, Daily Briefing, Describe Feeds, widgets on iOS, Mac, and Android, 24 custom app icons, 21 UI languages with RTL support, live WebSocket updates, and Sign in with Apple and Google."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "Do the apps work offline?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Yes. Stories cache locally with automatic background refresh so you can read offline, and your read state and saved stories sync automatically when you reconnect."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "Can I use third-party apps instead?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Absolutely. NewsBlur's open API powers third-party clients including NetNewsWire, Reeder, ReadKit, Unread, lire, and Fiery Feeds."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "Are the native apps open source?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Yes, NewsBlur's iOS, iPadOS, macOS, and Android apps are open source and actively developed on GitHub."
-                }
-            }
-        ]
-    }
-    </script>
+{% load manual_tags %}
+{% comment %}feature_native_apps.xhtml: the Native Apps manual page, an overview that sends readers on to /ios, /mac and /android. Its search title, description and questions are in apps/static/manual_copy.py.{% endcomment %}
+{% block manual_bodyclass %}NB-manual-feature-native-apps{% endblock %}
+
+{% block manual_eyebrow %}
+<div class="NB-manual-eyebrow"><span>{% trans "Native Apps" %}</span><span class="NB-manual-badge">{% trans "All plans" %}</span></div>
 {% endblock %}
 
-{% block content %}
+{% block manual_title %}{% trans "RSS reader apps for iPhone, iPad, Mac and Android" %}{% endblock %}
 
-<div class="NB-feature-detail-container">
+{% block manual_lede %}{% blocktrans trimmed %}
+NewsBlur 17 is a native app on iPhone, iPad, Mac and Android, and newsblur.com is a mobile reader in any phone's browser. Your sites, folders, training and saved stories stay in sync everywhere.
+{% endblocktrans %}{% endblock %}
 
-    <div class="NB-feature-detail-hero">
-        <div class="NB-feature-section-badge NB-feature-badge-free">{% trans "Free" %}</div>
-        <h1 class="NB-feature-detail-title">{% trans "Native Apps & Mobile Web" %}</h1>
-        <p class="NB-feature-detail-subtitle">{% trans "First-class native iOS, iPadOS, macOS, and Android apps (v17) plus a rewritten responsive Mobile Web reader — everything you love about NewsBlur, on every device." %}</p>
+{% block manual_points %}
+<ul class="NB-manual-points">
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/devices-fill.svg)" aria-hidden="true"></span></span>
+        <b>{% trans "Native on every device" %}</b>
+        <span>{% trans "Built for each platform, never a web wrapper." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/arrows-clockwise-fill.svg)" aria-hidden="true"></span></span>
+        <b>{% trans "Always in sync" %}</b>
+        <span>{% trans "Pick up on one device where you left off on another." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/wifi-slash-fill.svg)" aria-hidden="true"></span></span>
+        <b>{% trans "Read offline" %}</b>
+        <span>{% trans "Stories download in the background for flights and subways." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/globe-simple-fill.svg)" aria-hidden="true"></span></span>
+        <b>{% trans "Or just the website" %}</b>
+        <span>{% trans "newsblur.com works in any phone browser, with nothing to install." %}</span>
+    </li>
+</ul>
+{% endblock %}
+
+{% block manual_body %}
+{% url "ios-static" as ios_url %}
+{% url "mac-static" as mac_url %}
+{% url "android-static" as android_url %}
+{% url "integrations" as integrations_url %}
+{% url "feature-listen" as listen_url %}
+<section class="NB-manual-section" id="how-it-works">
+    <h2>{% trans "How it works" %}</h2>
+    <p>{% blocktrans trimmed %}
+    Download the app, or open newsblur.com in your phone's browser, and sign in with Apple, Google or your NewsBlur account. The apps are free and your plan comes with you.
+    {% endblocktrans %}</p>
+    <div class="NB-manual-steps">
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <h3>{% trans "iPhone and iPad" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Written in Swift and Objective-C. iPad has a three column split view with Magazine and Grid layouts, and both get widgets, Listen, Ask AI and Daily Briefing. See <a href="{{ ios_url }}">NewsBlur for iPhone &amp; iPad</a>.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/apps-ipad.webp" width="1480" height="1028" alt="{% trans "NewsBlur on iPad with the feed list beside the Cooking folder's stories in Magazine layout" %}">
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <h3>{% trans "Mac" %}</h3>
+                <p>{% blocktrans trimmed %}
+                A translucent sidebar and toolbar around the reading area, with all three panes in every window. Desktop and Notification Center widgets show a folder or site, native notifications flag the stories you pick, and the whole reader works from the keyboard. See <a href="{{ mac_url }}">NewsBlur for Mac</a>.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/apps-mac.webp" width="1480" height="932" loading="lazy" alt="{% trans "The NewsBlur Mac app with a translucent sidebar and toolbar around the Cooking folder's story list and an open story" %}">
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <h3>{% trans "Android" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Home screen widgets, a split layout for tablets and foldables, Light, Warm, Gray and true Black themes, and <a href="{{ listen_url }}">Listen</a> over your music. See <a href="{{ android_url }}">NewsBlur for Android</a>.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/apps-android.webp" width="1440" height="900" loading="lazy" alt="{% trans "NewsBlur on an Android tablet with Engadget's story list beside the open story" %}">
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <h3>{% trans "Any phone's browser" %}</h3>
+                <p>{% blocktrans trimmed %}
+                At 768 pixels wide or narrower, or on a phone held sideways, newsblur.com switches to its mobile version: sliding screens, swiping between stories and your browser's back gesture. There's no separate <code>/m/</code> site and nothing to install.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/apps-mobile-web.webp" width="1240" height="900" loading="lazy" alt="{% trans "newsblur.com on an iPhone showing the Cooking folder's stories with a back button to Feeds" %}">
+            </div>
+        </div>
     </div>
+</section>
 
-    <div class="NB-feature-crossbanner">
-        <img src="{{ MEDIA_URL }}embed/icons/nouns/dialog-goodies.svg" class="NB-splash-dropdown-icon NB-splash-dropdown-icon-gold">
-        {% trans "Download for your device:" %}
-        <a href="{% url "ios-static" %}">{% trans "iOS & iPadOS" %}</a> &middot;
-        <a href="{% url "mac-static" %}">{% trans "macOS" %}</a> &middot;
-        <a href="{% url "android-static" %}">{% trans "Android" %}</a>
+<section class="NB-manual-section" id="ideas">
+    <h2>{% trans "Ideas" %}</h2>
+    <ul class="NB-manual-ideas">
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/subway-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "Read underground" %}</b>
+            <span>{% trans "Stories download ahead and sync when you're back online." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/squares-four-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "News on your home screen" %}</b>
+            <span>{% trans "Widgets on iPhone, Mac and Android show your newest stories." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/device-mobile-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "Start at your desk, finish on the couch" %}</b>
+            <span>{% trans "What you read on the Mac is read on your phone." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/headphones-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "Listen on a walk" %}</b>
+            <span>{% trans "Hear stories and podcasts in every app and on the phone website." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/globe-simple-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "A borrowed phone" %}</b>
+            <span>{% trans "Sign in at newsblur.com in its browser and read as usual." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/app-window-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "Keep the app you like" %}</b>
+            <span>{% trans "Reeder, NetNewsWire and other apps sync with NewsBlur too." %}</span>
+        </li>
+    </ul>
+</section>
+
+<section class="NB-manual-section" id="good-to-know">
+    <h2>{% trans "Good to know" %}</h2>
+    <div class="NB-manual-know">
+        <div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "The same on every device" %}</h3>
+                <ul class="NB-manual-list">
+                    <li>{% trans "Listen and podcasts, Ask AI, Daily Briefing, Describe Feeds, full-text search and intelligence training" %}</li>
+                    <li>{% trans "Four themes and 21 interface languages, including right-to-left layouts" %}</li>
+                    <li>{% trans "Sign in with Apple, Google or your NewsBlur account" %}</li>
+                    <li>{% trans "24 custom app icons on Premium and up" %}</li>
+                </ul>
+                <p>{% blocktrans trimmed %}
+                Your plan, not your device, decides what you can use.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Offline reading" %}</h3>
+                <p>{% blocktrans trimmed %}
+                The apps download stories in the background for reading offline. On iPhone and iPad that includes article text and images, trimmed to a storage limit you choose. What you read and save syncs when you reconnect.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
+        <div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Third-party apps" %}</h3>
+                <p>{% blocktrans trimmed %}
+                On every plan, including Free, NewsBlur's open API syncs your subscriptions, read and saved stories and training with Reeder, NetNewsWire, ReadKit, Unread, lire and Fiery Feeds. See <a href="{{ integrations_url }}">integrations</a> for the full list.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Open source" %}</h3>
+                <p>{% blocktrans trimmed %}
+                The apps are developed in the open on GitHub, under the same MIT license as the rest of NewsBlur.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
     </div>
+</section>
 
-    <div class="NB-feature-detail-screenshots">
-        <div class="NB-feature-detail-screenshot">
-            <img src="{{ MEDIA_URL }}img/features/ios-ipad-magazine.png" alt="{% trans 'NewsBlur iPadOS app showing Magazine layout' %}">
-            <div class="NB-feature-detail-caption">{% trans "iPadOS native app with Magazine view" %}</div>
-        </div>
-        <div class="NB-feature-detail-screenshot">
-            <img src="{{ MEDIA_URL }}img/features/android-tablet.png" alt="{% trans 'NewsBlur Android v17 app on a tablet' %}">
-            <div class="NB-feature-detail-caption">{% trans "Android v17 native tablet experience" %}</div>
-        </div>
-    </div>
+{% include "static/_manual_plans_head.xhtml" with highlight="free" %}
+                <tr>
+                    <th scope="row">{% trans "iPhone, iPad, Mac and Android apps" %}</th>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "Mobile web reader" %}</th>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "Third-party apps" %}</th>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "24 custom app icons" %}</th>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                    <td>{% manual_included %}</td>
+                </tr>
+{% include "static/_manual_plans_foot.xhtml" with highlight="free" %}
+{% endblock %}
 
-    <div class="NB-feature-detail-screenshots">
-        <div class="NB-feature-detail-screenshot">
-            <img src="{{ MEDIA_URL }}img/features/ios-reader.png" alt="{% trans 'NewsBlur iOS reader showing a story on iPhone' %}">
-            <div class="NB-feature-detail-caption">{% trans "Native iPhone reader with Listen, Ask AI & training" %}</div>
-        </div>
-        <div class="NB-feature-detail-screenshot">
-            <img src="{{ MEDIA_URL }}img/features/android-story-list.png" alt="{% trans 'NewsBlur Android v17 story list on a phone' %}">
-            <div class="NB-feature-detail-caption">{% trans "Android v17 story list with live updates" %}</div>
-        </div>
-    </div>
-
-    <div class="NB-feature-detail-screenshots">
-        <div class="NB-feature-detail-screenshot">
-            <img src="{{ MEDIA_URL }}img/features/macos-widgets.jpg" alt="{% trans 'NewsBlur native macOS desktop widgets' %}">
-            <div class="NB-feature-detail-caption">{% trans "Native macOS app and desktop widgets" %}</div>
-        </div>
-        <div class="NB-feature-detail-screenshot">
-            <img src="{{ MEDIA_URL }}img/features/mobile-web.jpg" alt="{% trans 'Rewritten responsive NewsBlur Mobile Web reader' %}">
-            <div class="NB-feature-detail-caption">{% trans "Rewritten Mobile Web reader at 768px and narrower" %}</div>
-        </div>
-    </div>
-
-    <div class="NB-feature-detail-how">
-        <h2>{% trans "How it works" %}</h2>
-        <ol class="NB-feature-detail-steps">
-            <li class="NB-feature-detail-step">{% url "ios-static" as ios_url %}{% url "mac-static" as mac_url %}{% url "android-static" as android_url %}{% blocktrans trimmed %}Download NewsBlur v17 for <a href="{{ ios_url }}">iOS &amp; iPadOS</a>, <a href="{{ mac_url }}">macOS</a>, or <a href="{{ android_url }}">Android</a> — or open <code>newsblur.com</code> directly in any mobile browser (no separate <code>/m/</code> site){% endblocktrans %}</li>
-            <li class="NB-feature-detail-step">{% trans "Sign in with Apple, Google, or your NewsBlur account — feeds, folders, training, and saved stories sync over live WebSocket updates" %}</li>
-            <li class="NB-feature-detail-step">{% trans "Use Listen and Podcasts, Ask AI, Daily Briefing, Describe Feeds, full-text search, and intelligence training on every platform" %}</li>
-            <li class="NB-feature-detail-step">{% trans "Personalize with widgets on iOS, Mac, and Android, 24 custom app icons, 4 themes, and 21 UI languages including RTL layouts" %}</li>
-            <li class="NB-feature-detail-step">{% trans "Read offline with automatic background refresh and pick up right where you left off on any device" %}</li>
-        </ol>
-    </div>
-
-    <div class="NB-feature-detail-faq">
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Which platforms have native NewsBlur apps?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% blocktrans trimmed %}NewsBlur offers native apps for iPhone (iOS), iPad (iPadOS), Mac (macOS), and Android (v17), plus a rewritten responsive Mobile Web reader right at <code>newsblur.com</code> at 768px and narrower with no separate <code>/m/</code> site.{% endblocktrans %}</p>
-        </div>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Are the apps free and what features do they include?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Yes, the iOS, iPadOS, macOS, and Android apps are free to download, and your subscription tier carries across every device. They include Listen and Podcasts, Ask AI, Daily Briefing, Describe Feeds, widgets on iOS, Mac, and Android, 24 custom app icons, 21 UI languages with RTL support, live WebSocket updates, and Sign in with Apple and Google." %}</p>
-        </div>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Do the apps work offline?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Yes. Stories cache locally with automatic background refresh so you can read offline, and your read state and saved stories sync automatically when you reconnect." %}</p>
-        </div>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Can I use third-party apps instead?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% url "integrations" as integrations_url %}{% blocktrans trimmed %}Absolutely. NewsBlur's <a href="{{ integrations_url }}">open API</a> powers third-party clients including NetNewsWire, Reeder, ReadKit, Unread, lire, and Fiery Feeds.{% endblocktrans %}</p>
-        </div>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "Are the native apps open source?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Yes, NewsBlur's iOS, iPadOS, macOS, and Android apps are open source and actively developed on GitHub." %}</p>
-        </div>
-    </div>
-
-    {% include "static/_feature_crosslinks.xhtml" %}
-
-</div>
-
-{% endblock content %}
-{% block footer %}
-    {% render_footer "features" %}
-{% endblock footer %}
+{% block manual_related %}
+<section class="NB-manual-section" id="keep-reading">
+    <h2>{% trans "Keep reading" %}</h2>
+    <ul class="NB-manual-related">
+        <li><a href="https://blog.newsblur.com/2026/11/22/newsblur-17-motion/">{% trans "From the blog: Everything moves into place" %}</a></li>
+        <li><a href="https://blog.newsblur.com/2026/11/20/mobile-web-version-of-newsblur/">{% trans "From the blog: A rewritten mobile web version of NewsBlur, and feeds that load instantly" %}</a></li>
+        <li><a href="https://blog.newsblur.com/2026/10/22/newsblur-16-for-mac/">{% trans "From the blog: NewsBlur 16 for Mac: your dashboard in widgets, your news in notifications" %}</a></li>
+        <li><a href="{% url "ios-static" %}">{% trans "NewsBlur for iPhone & iPad" %}</a></li>
+        <li><a href="{% url "android-static" %}">{% trans "NewsBlur for Android" %}</a></li>
+    </ul>
+</section>
+{% endblock %}

@@ -4,6 +4,7 @@ title: "Type a classifier straight into the trainer"
 description: "Add title, author, tag, text, or URL classifiers directly in NewsBlur's Intelligence Trainer with a searchable scope picker, regex mode, and Hide filters."
 date: 2026-11-05 00:00:00 -0800
 tags: ["web"]
+feature_pages: [intelligence-training]
 ---
 
 The Intelligence Trainer has always worked from whatever is in front of you. You find a tag, an author, or a phrase on a story, and you train it from there. That's fine when the story is right there, but someone on the forum [asked a fair question](https://forum.newsblur.com/t/global-classifiers-input-button/13907): what if you already know what you want? You'd like every title with "sponsored" in it hidden across all of your sites, and you'd rather not wait for one to show up first. There was no way to do that. Now there is.

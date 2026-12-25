@@ -536,7 +536,7 @@
     display: inline-block;
     width: 12px;
     height: 12px;
-    background: url("/media/img/favicon.png") no-repeat center center;
+    background: url("/media/img/brand/mark.svg") no-repeat center center;
     background-size: contain;
     flex-shrink: 0;
 }

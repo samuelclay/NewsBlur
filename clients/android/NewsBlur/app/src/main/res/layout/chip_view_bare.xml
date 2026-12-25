@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- chip_view_bare.xml: chip_view.xml without the theme's surface, for story tags that ReadingStoryStyle.kt draws outlined or as bare text. -->
+<com.google.android.material.chip.Chip xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/chip"
+    style="?chip"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical|start"
+    android:textSize="11sp"
+    app:chipCornerRadius="4dp"
+    app:chipEndPadding="8dp"
+    app:chipIconSize="14dp"
+    app:iconEndPadding="4dp"
+    app:chipMinHeight="18dp"
+    app:chipMinTouchTargetSize="18dp"
+    app:chipStartPadding="8dp"
+    app:chipSurfaceColor="@android:color/transparent"
+    app:textEndPadding="0dp"
+    app:textStartPadding="0dp" />

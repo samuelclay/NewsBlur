@@ -223,6 +223,32 @@ class FeedDetailViewController: FeedDetailObjCViewController {
     var tryFeedRefreshPollInterval: TimeInterval { 2 }
     var tryFeedRefreshTimeout: TimeInterval { 60 }
 
+    /// Pending action queued while FeedDetailViewController.swift collapses an inline story before opening or closing.
+    private enum InlineTransitionTarget {
+        case open(Story)
+        case close
+    }
+
+    private var inlineTransitionTask: Task<Void, Never>?
+    private var inlineTransitionPendingAction: InlineTransitionTarget?
+    private var inlineTransitionGeneration: UInt64 = 0
+    private var isApplyingInlineAccordionSelection = false
+    var inlineAccordionCollapseNanoseconds: UInt64 = UInt64(InlineStoryLayout.collapseDuration * 1_000_000_000)
+    var inlineAccordionExpandNanoseconds: UInt64 = UInt64(InlineStoryLayout.expandDuration * 1_000_000_000)
+
+    var isInlineAccordionReduceMotionEnabled: Bool {
+        UIAccessibility.isReduceMotionEnabled
+    }
+
+    /// Animates inline story open, switch, and close across List, Magazine, and Grid on iPad/Mac when Reduce Motion is off.
+    var shouldAnimateInlineStoryAccordion: Bool {
+        !isPhoneOrCompactLayout &&
+        storyCache.isGridView &&
+        !isDashboard &&
+        !isDailyBriefingView &&
+        !isInlineAccordionReduceMotionEnabled
+    }
+
     @objc var isAutomaticallyRefreshingTryFeed: Bool { tryFeedRefresh != nil }
 
     private var tryFeedRefreshContext: TryFeedRefreshContext? {
@@ -240,6 +266,7 @@ class FeedDetailViewController: FeedDetailObjCViewController {
     }
 
     override func resetFeedDetail() {
+        cancelInlineAccordionTransition(resetPhase: true)
         cancelNewestStories()
         if isViewLoaded { ReaderMotion.leave(storyTitlesTable) }
         ReaderMotion.session(self).reset()
@@ -254,6 +281,7 @@ class FeedDetailViewController: FeedDetailObjCViewController {
     }
 
     override func reloadStories() {
+        cancelInlineAccordionTransition(resetPhase: true)
         cancelTryFeedRefresh()
         lastShownStoryLocation = nil
         super.reloadStories()
@@ -374,7 +402,7 @@ class FeedDetailViewController: FeedDetailObjCViewController {
         }
     }
 
-    private var gridViewController: UIHostingController<FeedDetailGridView>?
+    private(set) var gridViewController: UIHostingController<FeedDetailGridView>?
 
     /// The grid or card layout's scroll view, which NewStoriesPill.swift scrolls and watches: the outermost scroll
     /// view that fills the layout, so a story's web view or a card's own scroller is never taken for the list.
@@ -445,30 +473,11 @@ class FeedDetailViewController: FeedDetailObjCViewController {
     }
     
     var feedColumns: Int {
-        guard let pref = UserDefaults.standard.string(forKey: "grid_columns"), let columns = Int(pref) else {
-            return 4
-        }
-        
-        return columns
+        return storyCache.settings.gridColumns
     }
     
     var gridHeight: CGFloat {
-        guard let pref = UserDefaults.standard.string(forKey: "grid_height") else {
-            return 400
-        }
-        
-        switch pref {
-        case "xs":
-            return 250
-        case "short":
-            return 300
-        case "tall":
-            return 400
-        case "xl":
-            return 450
-        default:
-            return 350
-        }
+        return storyCache.settings.gridHeight ?? 300
     }
     
     enum DashboardOperation {
@@ -485,6 +494,7 @@ class FeedDetailViewController: FeedDetailObjCViewController {
         let gridView = FeedDetailGridView(feedDetailInteraction: self, cache: storyCache)
         let gridViewController = UIHostingController(rootView: gridView)
         gridViewController.view.translatesAutoresizingMaskIntoConstraints = false
+        gridViewController.view.backgroundColor = .clear
         
         return gridViewController
     }
@@ -509,19 +519,61 @@ class FeedDetailViewController: FeedDetailObjCViewController {
         return briefingViewController
     }
     
-    private func add(viewController: UIViewController) {
+    private func add(viewController: UIViewController, extendsBehindBottomBar: Bool = false) {
         addChild(viewController)
         view.addSubview(viewController.view)
         viewController.didMove(toParent: self)
 
         let topAnchor = storyTitlesHeaderBar?.contentTopAnchor ?? view.topAnchor
+        let bottomAnchor = extendsBehindBottomBar
+            ? view.bottomAnchor
+            : (storyTitlesHeaderBar?.contentBottomAnchor ?? view.safeAreaLayoutGuide.bottomAnchor)
         NSLayoutConstraint.activate([
             viewController.view.topAnchor.constraint(equalTo: topAnchor),
             viewController.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             viewController.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            viewController.view.bottomAnchor.constraint(equalTo:
-                storyTitlesHeaderBar?.contentBottomAnchor ?? view.safeAreaLayoutGuide.bottomAnchor)
+            viewController.view.bottomAnchor.constraint(equalTo: bottomAnchor)
         ])
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        updateGridBottomBarInset()
+        ensureStoryTitlesPresentedIfVisible()
+    }
+
+    /// FeedDetailViewController.swift mirrors FeedDetailObjCViewController.m's floating-bar inset calculation so
+    /// Grid and Magazine cards scroll underneath the floating Liquid Glass toolbar pills instead of stopping above an opaque strip.
+    func updateGridBottomBarInset() {
+        guard let gridView = gridViewController?.view, gridView.bounds.height > 0 else { return }
+        let listenInset = ListenStoryBridge.miniPlayerInset(for: gridView)
+        let headerBar = storyTitlesHeaderBar
+        let showsFloatingBottomBar = headerBar != nil &&
+            !(headerBar!.headerContainer.isHidden) &&
+            (headerBar!.usesSystemVerticalBar ? headerBar!.isSearchActive : headerBar!.usesFloatingBottomBar)
+
+        let bottom: CGFloat
+        if showsFloatingBottomBar,
+           let container = headerBar?.headerContainer,
+           container.bounds.height > 0 {
+            let barFrame = container.convert(container.bounds, to: gridView)
+            let rawOverlap = max(0, gridView.bounds.maxY - barFrame.minY)
+            // FeedDetailGridView.swift ignores container bottom safe area only, so subtract active keyboard height
+            // already removed by UIHostingController's keyboard avoidance to avoid doubling while search is open.
+            let keyboardFrame = view.convert(view.keyboardLayoutGuide.layoutFrame, to: gridView)
+            let keyboardInset: CGFloat = (view.window != nil &&
+                                          keyboardFrame.height > view.safeAreaInsets.bottom + 1 &&
+                                          keyboardFrame.maxY >= gridView.bounds.maxY - 1)
+                ? max(0, gridView.bounds.maxY - keyboardFrame.minY)
+                : 0
+            let barOverlap = keyboardInset > 0
+                ? max(0, rawOverlap - keyboardInset)
+                : max(view.safeAreaInsets.bottom, rawOverlap)
+            bottom = barOverlap + listenInset
+        } else {
+            bottom = view.safeAreaInsets.bottom + listenInset
+        }
+        storyCache.updateBottomBarInset(bottom)
     }
     
     override func viewDidLoad() {
@@ -582,11 +634,41 @@ class FeedDetailViewController: FeedDetailObjCViewController {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        appDelegate.detailViewController?.syncDuoFullscreenSidebarTopController()
 
         correctReturnFrameIfNeeded()
         // FeedDetailViewController.swift starts cached rows after the push and its selection reload have completed.
         ReaderMotion.presentRows(storyTitlesTable, owner: self)
         storyCache.motionSession.didAppear()
+    }
+
+    @objc func ensureStoryTitlesPresentedIfVisible(allowDuringTransitionCompletion: Bool = false) {
+        let inVisibleHierarchy = (isViewLoaded && view.window != nil) ||
+            (navigationController?.topViewController === self && navigationController?.viewIfLoaded?.window != nil)
+        guard inVisibleHierarchy else { return }
+        if !allowDuringTransitionCompletion &&
+            (transitionCoordinator != nil || navigationController?.transitionCoordinator != nil) {
+            return
+        }
+        let tableSession = ReaderMotion.session(self)
+        guard !finishedAnimatingIn || !tableSession.presentationReady || !storyCache.motionSession.presentationReady else {
+            return
+        }
+        finishedAnimatingIn = true
+        appDelegate.detailViewController?.syncDuoFullscreenSidebarTopController()
+        correctReturnFrameIfNeeded()
+        // FeedDetailViewController.swift releases held Story Titles cells if a split overlay push omits viewDidAppear.
+        if let table = storyTitlesTable {
+            ReaderMotion.presentRows(table, owner: self)
+        } else {
+            ReaderMotion.session(self).didAppear()
+        }
+        storyCache.motionSession.didAppear()
+    }
+
+    override func viewWillDisappear(_ animated: Bool) {
+        cancelInlineAccordionTransition(resetPhase: true)
+        super.viewWillDisappear(animated)
     }
     
     @objc override func loadingFeed() {
@@ -622,6 +704,7 @@ class FeedDetailViewController: FeedDetailObjCViewController {
         // Make sure the view has loaded.
         _ = view
 
+        cancelInlineAccordionTransition(resetPhase: true)
         updateContentVisibility()
 
         deferredReload()
@@ -636,7 +719,7 @@ class FeedDetailViewController: FeedDetailObjCViewController {
             gridViewController.view.isHidden = isDailyBriefingView || isLegacyTable || isDashboard
         } else if !isDailyBriefingView && !isLegacyTable && !isDashboard {
             let viewController = makeGridViewController()
-            add(viewController: viewController)
+            add(viewController: viewController, extendsBehindBottomBar: true)
             gridViewController = viewController
         }
 
@@ -662,6 +745,7 @@ class FeedDetailViewController: FeedDetailObjCViewController {
         }
         // NewStoriesPill.swift's pill floats over whichever layout is showing, including one added just now.
         bringNewStoriesPillToFront()
+        updateGridBottomBarInset()
     }
     
     var reloadWorkItem: DispatchWorkItem?
@@ -719,6 +803,7 @@ class FeedDetailViewController: FeedDetailObjCViewController {
 
     @objc override func reloadTable() {
         super.reloadTable()
+        ensureStoryTitlesPresentedIfVisible()
         appDelegate.detailViewController?.storyTitlesDidReload(self)
     }
 
@@ -740,6 +825,7 @@ class FeedDetailViewController: FeedDetailObjCViewController {
     }
 
     @objc func resetPendingReloadsForFeedChange() {
+        cancelInlineAccordionTransition(resetPhase: true)
         reloadWorkItem?.cancel()
         reloadWorkItem = nil
         pendingStories.removeAll()
@@ -766,12 +852,59 @@ class FeedDetailViewController: FeedDetailObjCViewController {
         activeStorySwipeCell = nil
         swipingIndexPath = nil
         swipingStoryHash = nil
+        (cell as? FeedDetailTableCell)?.setupGestures()
         if reloadDeferredForStorySwipe {
             reloadDeferredForStorySwipe = false
             deferredReload()
         }
     }
+
+    @objc override func refreshVisibleReadState(forStoryLocations locations: IndexSet) {
+        if isLegacyTable {
+            super.refreshVisibleReadState(forStoryLocations: locations)
+            return
+        }
+        guard !isDailyBriefingView, !isDashboard else {
+            return
+        }
+        _ = storyCache.refreshReadState(forStoryLocations: locations)
+    }
+
+    @objc override func refreshVisibleReadState(forStoryHash storyHash: String?) -> Bool {
+        if isLegacyTable {
+            return super.refreshVisibleReadState(forStoryHash: storyHash)
+        }
+        guard let storyHash, !storyHash.isEmpty, !isDailyBriefingView, !isDashboard else {
+            return false
+        }
+        return storyCache.refreshReadState(forStoryHash: storyHash)
+    }
     
+    @objc override func changeActiveFeedDetailRow() {
+        if isLegacyTable {
+            super.changeActiveFeedDetailRow()
+            return
+        }
+        guard !isDailyBriefingView, !isDashboard else {
+            return
+        }
+        // FeedDetailViewController.swift cancels any pending tap accordion when selection advances
+        // via horizontal swipe, Next/Prev, or keyboard navigation so StoryView stays expanded.
+        if !isApplyingInlineAccordionSelection {
+            cancelInlineAccordionTransition(resetPhase: true)
+        }
+        // FeedDetailViewController.swift syncs StoryCache selection immediately on inline switches
+        // and skips redundant reloads when StoryCache already matches activeStory.
+        let activeHash = appDelegate.activeStory?["story_hash"] as? String
+        guard storyCache.selected?.hash != activeHash else {
+            return
+        }
+        reloadWorkItem?.cancel()
+        reloadWorkItem = nil
+        pendingStories.removeAll()
+        configureDataSource()
+    }
+
     @objc override func reload() {
 //        if appDelegate.findingStoryDictionary != nil {
 //            findingStory = Story(index: 0, dictionary: appDelegate.findingStoryDictionary)
@@ -830,7 +963,11 @@ class FeedDetailViewController: FeedDetailObjCViewController {
     }
 
     private func openDailyBriefingSettings(sourceView: UIView?, barButtonItem: UIBarButtonItem?) {
-        let host = UIHostingController(rootView: DailyBriefingSettingsPopoverView(store: dailyBriefingStore))
+        let host = UIHostingController(rootView: DailyBriefingSettingsPopoverView(store: dailyBriefingStore, onDismiss: {}))
+        host.rootView = DailyBriefingSettingsPopoverView(store: dailyBriefingStore) { [weak host] in
+            host?.dismiss(animated: true)
+        }
+        host.view.backgroundColor = WindowLightSheetPalette.uiBackground
         host.modalPresentationStyle = .popover
         host.preferredContentSize = CGSize(width: 520, height: 760)
 
@@ -843,6 +980,13 @@ class FeedDetailViewController: FeedDetailObjCViewController {
                 popover.sourceRect = sourceView.bounds
                 popover.permittedArrowDirections = .any
             }
+            // FeedDetailViewController.swift configures the adapted compact iPhone sheet with half-height detent and grabber.
+            WindowLightSheetHelper.configureSheet(
+                popover.adaptiveSheetPresentationController,
+                halfHeight: true,
+                undimmedMedium: false,
+                scrollsExpand: true
+            )
         }
 
         present(host, animated: true)
@@ -1028,8 +1172,178 @@ extension FeedDetailViewController: FeedDetailInteraction {
         scrollingDate = Date()
     }
     
+    private var isInteractiveNavigationActive: Bool {
+        // FeedDetailViewController.swift ignores stray card taps arriving mid-transition or while a back-swipe is recognizing.
+        if navigationController?.transitionCoordinator != nil {
+            return true
+        }
+        if splitViewController?.transitionCoordinator?.isInteractive == true {
+            return true
+        }
+        let backGestures: [UIGestureRecognizer?] = [
+            fullScreenPopGesture,
+            feedListSwipeGesture,
+            navigationController?.interactivePopGestureRecognizer
+        ]
+        return backGestures.contains { gesture in
+            guard let state = gesture?.state else { return false }
+            return state == .began || state == .changed
+        }
+    }
+
+    private func cancelInlineAccordionTransition(resetPhase: Bool) {
+        inlineTransitionGeneration &+= 1
+        inlineTransitionTask?.cancel()
+        inlineTransitionTask = nil
+        inlineTransitionPendingAction = nil
+        if resetPhase, storyCache.inlineStoryPhase != .expanded {
+            storyCache.inlineStoryPhase = .expanded
+        }
+    }
+
+    private func selectStoryImmediately(at indexPath: IndexPath) {
+        suppressMarkAsRead = true
+        didSelectItem(at: indexPath)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+            self?.suppressMarkAsRead = false
+        }
+    }
+
+    private func performImmediateInlineClose() {
+        if storyCache.isList && !isDashboard && storyCache.selected != nil {
+            // FeedDetailViewController.swift suppresses post-collapse scroll in List view so tapping
+            // the expanded ListStoryRow keeps it at the exact pixel where the reader tapped it.
+            storyCache.suppressNextCloseScroll = true
+        }
+        appDelegate.activeStory = nil
+        reloadWorkItem?.cancel()
+        reloadWorkItem = nil
+        pendingStories.removeAll()
+        configureDataSource()
+    }
+
+    private func beginInlineAccordionCollapse(then target: InlineTransitionTarget) {
+        inlineTransitionGeneration &+= 1
+        let generation = inlineTransitionGeneration
+        inlineTransitionTask?.cancel()
+        inlineTransitionPendingAction = target
+
+        withAnimation(InlineStoryLayout.collapseAnimation) {
+            storyCache.inlineStoryPhase = .collapsing
+        }
+
+        let collapseNanoseconds = inlineAccordionCollapseNanoseconds
+        inlineTransitionTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: collapseNanoseconds)
+            guard let self, !Task.isCancelled, self.inlineTransitionGeneration == generation else {
+                return
+            }
+            self.finishPendingInlineCollapse()
+        }
+    }
+
+    private func finishPendingInlineCollapse() {
+        let action = inlineTransitionPendingAction
+        inlineTransitionPendingAction = nil
+        inlineTransitionTask = nil
+
+        guard let action else {
+            if storyCache.inlineStoryPhase != .expanded {
+                storyCache.inlineStoryPhase = .expanded
+            }
+            return
+        }
+
+        switch action {
+        case .open(let targetStory):
+            performInlineAccordionOpen(targetStory)
+        case .close:
+            performImmediateInlineClose()
+            if storyCache.inlineStoryPhase != .expanded {
+                storyCache.inlineStoryPhase = .expanded
+            }
+        }
+    }
+
+    private func performInlineAccordionOpen(_ targetStory: Story) {
+        inlineTransitionGeneration &+= 1
+        let generation = inlineTransitionGeneration
+        inlineTransitionTask?.cancel()
+        inlineTransitionTask = nil
+        inlineTransitionPendingAction = nil
+
+        let resolvedRow: Int
+        if !targetStory.hash.isEmpty, let collection = storiesCollection {
+            let found = collection.location(ofStoryId: targetStory.hash)
+            resolvedRow = found >= 0 ? found : targetStory.index
+        } else {
+            resolvedRow = targetStory.index
+        }
+        guard resolvedRow >= 0,
+              storiesCollection == nil || resolvedRow < storiesCollection.storyLocationsCount else {
+            if storyCache.inlineStoryPhase != .expanded {
+                storyCache.inlineStoryPhase = .expanded
+            }
+            return
+        }
+
+        if storyCache.inlineStoryPhase != .collapsed {
+            storyCache.inlineStoryPhase = .collapsed
+        }
+        storyCache.inlineStoryResetHeightToken &+= 1
+
+        isApplyingInlineAccordionSelection = true
+        selectStoryImmediately(at: IndexPath(row: resolvedRow, section: 0))
+        isApplyingInlineAccordionSelection = false
+
+        guard let selectedHash = storyCache.selected?.hash else {
+            if storyCache.inlineStoryPhase != .expanded {
+                storyCache.inlineStoryPhase = .expanded
+            }
+            return
+        }
+
+        if let gridView = gridViewController?.view, gridView.window != nil {
+            gridView.layoutIfNeeded()
+        }
+
+        let expandNanoseconds = inlineAccordionExpandNanoseconds
+        inlineTransitionTask = Task { @MainActor [weak self] in
+            // FeedDetailViewController.swift yields to the next main RunLoop turn so SwiftUI commits
+            // the height-0 collapsed state before starting the 160ms ease-out expand animation.
+            await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+                DispatchQueue.main.async {
+                    continuation.resume()
+                }
+            }
+            guard let self, !Task.isCancelled, self.inlineTransitionGeneration == generation else {
+                return
+            }
+            guard self.storyCache.selected?.hash == selectedHash else {
+                if self.storyCache.inlineStoryPhase != .expanded {
+                    self.storyCache.inlineStoryPhase = .expanded
+                }
+                self.inlineTransitionTask = nil
+                return
+            }
+
+            withAnimation(InlineStoryLayout.expandAnimation) {
+                self.storyCache.inlineStoryPhase = .expanding
+            }
+
+            try? await Task.sleep(nanoseconds: expandNanoseconds)
+            guard !Task.isCancelled, self.inlineTransitionGeneration == generation else {
+                return
+            }
+            if self.storyCache.inlineStoryPhase == .expanding {
+                self.storyCache.inlineStoryPhase = .expanded
+            }
+            self.inlineTransitionTask = nil
+        }
+    }
+
     func tapped(story: Story, in dash: DashList?) {
-        if presentedViewController != nil {
+        if presentedViewController != nil || isInteractiveNavigationActive {
             return
         }
         
@@ -1051,16 +1365,33 @@ extension FeedDetailViewController: FeedDetailInteraction {
             appDelegate.loadFeed(feedId, withStory: story.hash, storyTitle: story.title, animated: false)
             return
         }
-        
-        let indexPath = IndexPath(row: story.index, section: 0)
-        
-        suppressMarkAsRead = true
-        
-        didSelectItem(at: indexPath)
-        
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
-            self.suppressMarkAsRead = false
+
+        guard shouldAnimateInlineStoryAccordion else {
+            cancelInlineAccordionTransition(resetPhase: true)
+            selectStoryImmediately(at: IndexPath(row: story.index, section: 0))
+            return
         }
+
+        if storyCache.inlineStoryPhase == .collapsing, inlineTransitionTask != nil {
+            inlineTransitionPendingAction = .open(story)
+            return
+        }
+
+        if let selected = storyCache.selected {
+            if selected.hash == story.hash {
+                return
+            }
+
+            if storyCache.inlineStoryPhase == .collapsed {
+                performInlineAccordionOpen(story)
+                return
+            }
+
+            beginInlineAccordionCollapse(then: .open(story))
+            return
+        }
+
+        performInlineAccordionOpen(story)
     }
     
     func tappedDashboard(story: Story, in dash: DashList?) {
@@ -1127,7 +1458,8 @@ extension FeedDetailViewController: FeedDetailInteraction {
         if isSwiftUI, appDelegate.feedDetailViewController.markStoryReadIfNeeded(dict, isScrolling: false) {
             NSLog("🪿 Marking as read \(story.debugTitle)")
             
-            deferredReload(story: story)
+            // FeedDetailViewController.swift updates the cached Story in place so the read fade starts immediately.
+            storyCache.reload(story: story)
         }
     }
     
@@ -1144,15 +1476,34 @@ extension FeedDetailViewController: FeedDetailInteraction {
             storiesCollection.markStoryUnread(dict)
             storiesCollection.syncStory(asRead: dict)
             
-            deferredReload(story: story)
+            storyCache.reload(story: story)
         }
     }
     
     func hid(story: Story) {
         NSLog("🪿 Hiding \(story.debugTitle)")
-        
-        appDelegate.activeStory = nil
-        reload()
+
+        guard shouldAnimateInlineStoryAccordion, storyCache.selected != nil else {
+            cancelInlineAccordionTransition(resetPhase: true)
+            performImmediateInlineClose()
+            return
+        }
+
+        if storyCache.inlineStoryPhase == .collapsing, inlineTransitionTask != nil {
+            inlineTransitionPendingAction = .close
+            return
+        }
+
+        if storyCache.inlineStoryPhase == .collapsed {
+            cancelInlineAccordionTransition(resetPhase: false)
+            performImmediateInlineClose()
+            if storyCache.inlineStoryPhase != .expanded {
+                storyCache.inlineStoryPhase = .expanded
+            }
+            return
+        }
+
+        beginInlineAccordionCollapse(then: .close)
     }
     
     func scrolled(story: Story, offset: CGFloat?) {
@@ -2378,37 +2729,44 @@ private struct DailyBriefingSetupView: View {
 
 private struct DailyBriefingSettingsPopoverView: View {
     @ObservedObject var store: DailyBriefingStore
+    var onDismiss: () -> Void
 
     @State private var draft = DailyBriefingStore.Preferences()
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                Text(NBLocalization.text("Daily Briefing Settings"))
-                    .font(dailyBriefingFont(named: "WhitneySSm-Medium", size: 24))
-                    .foregroundColor(Color.themed([0x333333, 0x3C3226, 0xF2F2F7, 0xF2F2F7]))
-                    .padding(.bottom, 4)
+        VStack(spacing: 0) {
+            WindowLightSheetHeader(
+                title: NBLocalization.text("Daily Briefing Settings"),
+                closeAccessibilityId: "briefing-settings-close-button",
+                onClose: onDismiss
+            )
 
-                if let errorMessage = store.errorMessage {
-                    DailyBriefingStatusCard(title: NBLocalization.text("Save failed"), message: errorMessage, isError: true)
-                }
-
-                if store.preferences == nil || !store.hasLoadedPreferenceDetails {
-                    HStack(spacing: 12) {
-                        ProgressView()
-                        Text(NBLocalization.text("Loading settings…"))
-                            .font(dailyBriefingFont(named: "WhitneySSm-Medium", size: 14))
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 14) {
+                    if let errorMessage = store.errorMessage {
+                        DailyBriefingStatusCard(title: NBLocalization.text("Save failed"), message: errorMessage, isError: true)
                     }
-                    .padding(18)
-                    .frame(maxWidth: .infinity, alignment: .center)
-                    .background(DailyBriefingCardBackground())
-                } else {
-                    DailyBriefingSettingsForm(store: store, draft: $draft, showsSaveButton: true)
+
+                    if store.preferences == nil || !store.hasLoadedPreferenceDetails {
+                        HStack(spacing: 12) {
+                            ProgressView()
+                            Text(NBLocalization.text("Loading settings…"))
+                                .font(.system(size: 14, weight: .medium))
+                                .foregroundColor(WindowLightSheetPalette.textSecondary)
+                        }
+                        .padding(18)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .windowLightCard(cornerRadius: WindowLightSheetMetrics.heroCornerRadius)
+                    } else {
+                        DailyBriefingSettingsForm(store: store, draft: $draft, showsSaveButton: true)
+                    }
                 }
+                .padding(.horizontal, WindowLightSheetMetrics.horizontalPadding)
+                .padding(.top, 4)
+                .padding(.bottom, 20)
             }
-            .padding(16)
         }
-        .background(Color.themed([0xF0F2ED, 0xF3E2CB, 0x2C2C2E, 0x161618]))
+        .background(WindowLightSheetPalette.background.ignoresSafeArea())
         .onAppear {
             if let preferences = store.preferences {
                 draft = preferences
@@ -2690,6 +3048,7 @@ private struct DailyBriefingStoryRowView: View {
     let isSummary: Bool
 
     @ObservedObject var store: DailyBriefingStore
+    @Environment(\.accessibilityReduceMotion) private var accessibilityReduceMotion
 
     let feedDetailInteraction: FeedDetailInteraction
 
@@ -2753,6 +3112,7 @@ private struct DailyBriefingStoryRowView: View {
                         .stroke(Color.themed([0xD1D1D6, 0xD4C8B8, 0x4C4C4E, 0x3A3A3A]), lineWidth: 1)
                 )
                 .opacity(story.isRead ? 0.78 : 1.0)
+                .animation(StoryReadFade.animation(reduceMotion: accessibilityReduceMotion), value: story.isRead)
             }
             .buttonStyle(.plain)
         }

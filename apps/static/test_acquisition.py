@@ -5,6 +5,7 @@ import datetime
 import json
 import re
 import uuid
+from html import unescape as html_unescape
 from pathlib import Path
 from unittest.mock import Mock, patch
 
@@ -14,7 +15,7 @@ from django.contrib.auth.models import AnonymousUser, User
 from django.test import RequestFactory, TestCase, override_settings
 from django.urls import reverse
 
-from apps.profile.models import PaymentHistory
+from apps.profile.models import PaymentHistory, Profile
 from apps.profile.web_social_auth import finish_signup as web_social_finish_signup
 from apps.reader.forms import SignupForm
 from apps.static.acquisition import (
@@ -428,3 +429,146 @@ class Test_SeoAcquisitionFunnel(TestCase):
             set(),
             f"Dashboard queries missing from /monitor/seo-funnel: {referenced_metrics - emitted_metrics}",
         )
+
+
+# test_acquisition.py: a paid feature's page also has a button for its plan, so the sign-up button is known
+# by its intent.
+SIGN_UP_LINK_RE = re.compile(r'<a\b[^>]*href="(/\?intent=[^"#]+)')
+SIGN_UP_NOTE_RE = re.compile(r'<p class="NB-formcard-intent">(.*?)</p>', re.S)
+
+
+@override_settings(
+    DEBUG_ASSETS=False,
+    STATICFILES_STORAGE="django.contrib.staticfiles.storage.StaticFilesStorage",
+    PIPELINE=FAST_STATIC_PIPELINE,
+    ENFORCE_SIGNUP_CAPTCHA=False,
+)
+class Test_SignupIntent(TestCase):
+    """What a visitor came for travels from a public page to their new account, where the reader opens it
+    first (apps/static/acquisition.py, media/js/newsblur/reader/reader_signup_intent.js)."""
+
+    def setUp(self):
+        for target in (
+            "apps.static.acquisition.record_public_visit",
+            "apps.profile.tasks.EmailNewUser.delay",
+            "apps.profile.tasks.EmailNewPremiumTrial.delay",
+        ):
+            patcher = patch(target)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        for target, value in (
+            ("apps.reader.forms.query", True),
+            ("apps.reader.forms.transaction.on_commit", None),
+        ):
+            patcher = (
+                patch(target, return_value=value)
+                if value is not None
+                else patch(target, side_effect=lambda finish: finish())
+            )
+            patcher.start()
+            self.addCleanup(patcher.stop)
+        MUserAcquisition.objects.delete()
+        self.addCleanup(MUserAcquisition.objects.delete)
+
+    def _visit(self, path):
+        response = self.client.get(path, HTTP_USER_AGENT=HUMAN_UA)
+        self.assertEqual(response.status_code, 200, path)
+        return response
+
+    def _sign_up(self, username):
+        response = self.client.post(
+            reverse("welcome-signup"),
+            {
+                "signup-username": username,
+                "signup-email": "%s@example.com" % username,
+                "signup-password": "secret",
+            },
+            HTTP_USER_AGENT=HUMAN_UA,
+        )
+        self.assertEqual(response.status_code, 302, response.content[:300])
+        return User.objects.get(username=username)
+
+    def _sign_up_note(self, homepage_html):
+        """The feature the sign-up form says the new account will be taken to, or None when it says nothing."""
+        note = SIGN_UP_NOTE_RE.search(homepage_html)
+        return re.search(r"<b>(.*?)</b>", note.group(1)).group(1) if note else None
+
+    def _stored_intent(self, user):
+        preferences = json.loads(Profile.objects.get(user=user).preferences)
+        return preferences.get("signup_intent")
+
+    def test_sign_up_button_on_a_feature_page_reaches_the_new_account(self):
+        """The button's feature wins over the page first landed on, without rewriting where the visitor
+        first came from, and the homepage it leads to opens on Sign Up."""
+        self._visit(reverse("faq"))
+        feature_page = self._visit(reverse("feature-web-feeds")).content.decode("utf-8")
+        sign_up_link = html_unescape(SIGN_UP_LINK_RE.search(feature_page).group(1))
+
+        homepage = self._visit(sign_up_link).content.decode("utf-8")
+        self.assertRegex(homepage, r"NB-segment-signup\s+NB-active")
+        self.assertNotRegex(homepage, r"NB-segment-login\s+NB-active")
+        self.assertEqual(self._sign_up_note(homepage), "Web Feeds")
+
+        user = self._sign_up("camefromwebfeeds")
+
+        self.assertEqual(self._stored_intent(user), "web_feeds")
+        record = MUserAcquisition.objects(user_id=user.pk).first()
+        self.assertEqual(record.landing_page, "faq")
+        self.assertEqual(record.intent, "web_feeds")
+
+    def test_feature_page_landed_on_is_the_intent_when_no_button_was_used(self):
+        """Someone who lands on a feature page from a search and signs up later on the homepage still gets
+        that feature first."""
+        self._visit(reverse("feature-newsletters"))
+        homepage = self._visit(reverse("index")).content.decode("utf-8")
+        self.assertEqual(self._sign_up_note(homepage), "Email Newsletters")
+
+        user = self._sign_up("camefromnewsletters")
+
+        self.assertEqual(self._stored_intent(user), "newsletters")
+
+    def test_made_up_intent_is_dropped_and_a_homepage_visitor_gets_none(self):
+        """The intent ends up in the account's preferences and in the reader's page, so only names the
+        manual defines may pass."""
+        response = self._visit(reverse("index") + "?intent=%3Cscript%3Ealert(1)%3C/script%3E")
+        cookie = decode_acquisition_cookie(response.cookies[ACQ_COOKIE_NAME].value)
+        self.assertIsNone(cookie["intent"])
+        self.assertIsNone(self._sign_up_note(response.content.decode("utf-8")))
+
+        user = self._sign_up("camefromhome")
+
+        self.assertIsNone(self._stored_intent(user))
+        self.assertFalse(MUserAcquisition.objects(user_id=user.pk).first().intent)
+
+    def test_sign_up_form_names_no_feature_for_a_plan_and_escapes_a_feature_name(self):
+        """A plan button opens the plans, which is no feature to name, and a feature name with an ampersand
+        must reach the page as text."""
+        plan_homepage = self._visit(reverse("index") + "?intent=premium_archive").content.decode("utf-8")
+        self.assertRegex(plan_homepage, r"NB-segment-signup\s+NB-active")
+        self.assertIsNone(self._sign_up_note(plan_homepage))
+
+        homepage = self._visit(reverse("index") + "?intent=reddit_x").content.decode("utf-8")
+        self.assertEqual(self._sign_up_note(homepage), "Reddit &amp; X Feeds")
+
+    def test_social_sign_up_keeps_the_intent_carried_through_the_provider(self):
+        """Apple posts back without the browser's cookies, so the intent has to survive in the state that
+        apps/profile/web_social_auth.py stashes before leaving for the provider."""
+        user = User.objects.create_user(username="socialintent", email="social@example.com", password="pw")
+        stashed_cookie = encode_acquisition_cookie(
+            {
+                "lp": "home",
+                "rh": "",
+                "ch": "direct",
+                "us": "",
+                "um": "",
+                "uc": "",
+                "ts": 1733900000,
+                "in": "discover",
+            }
+        )
+        request = RequestFactory().post("/profile/social/continue")
+        request.user = user
+
+        web_social_finish_signup(request, {"provider": "apple", "acq": stashed_cookie})
+
+        self.assertEqual(self._stored_intent(user), "discover")

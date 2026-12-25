@@ -354,3 +354,31 @@
     }
   }
 }
+
+// _layout.scss: links from a post to the newsblur.com pages it is about (_layouts/post.html).
+.post-feature-pages {
+  margin-bottom: $spacing-unit;
+  padding: calc($spacing-unit / 2) calc($spacing-unit * 0.75);
+  border: 1px solid $grey-color-light;
+  border-radius: 8px;
+
+  .post-feature-pages-title {
+    margin: 0 0 6px;
+    @include relative-font-size(0.8125);
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: $grey-color;
+  }
+
+  ul {
+    margin: 0;
+    list-style: none;
+  }
+
+  li {
+    margin: 4px 0 0;
+    @include relative-font-size(1.125);
+    font-weight: 600;
+  }
+}

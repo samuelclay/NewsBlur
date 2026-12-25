@@ -5,6 +5,8 @@ import com.google.gson.JsonParser
 enum class WebviewActionType {
     WEB_SEARCH,
     HIGHLIGHT,
+    QUOTE,
+    SEND_TO,
     HIDE_TEXT,
 }
 

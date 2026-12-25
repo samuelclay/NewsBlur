@@ -201,27 +201,22 @@ struct ListenSpeedSheet: View {
 
     var body: some View {
         let _ = theme.version
-        NavigationStack {
-            VStack(alignment: .leading, spacing: 14) {
-                Text(NBLocalization.text("Pitch stays natural at every speed."))
-                    .font(.system(size: 12))
-                    .foregroundColor(ListenColors.textSecondary)
-                ListenSpeedControl()
-            }
-            .frame(maxHeight: .infinity, alignment: .top)
-            .padding(.horizontal, 18)
-            .padding(.top, 8)
-            .background(ListenColors.card.ignoresSafeArea())
-            .navigationTitle(NBLocalization.text("Speed"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(NBLocalization.text("Done")) {
-                        dismiss()
-                    }
-                }
-            }
+        VStack(alignment: .leading, spacing: 0) {
+            WindowLightSheetHeader(
+                title: NBLocalization.text("Speed"),
+                subtitle: NBLocalization.text("Pitch stays natural at every speed."),
+                closeAccessibilityId: "listen-speed-close-button",
+                onClose: { dismiss() }
+            )
+
+            ListenSpeedControl()
+                .padding(.horizontal, WindowLightSheetMetrics.horizontalPadding)
+                .padding(.top, 8)
+
+            Spacer(minLength: 0)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(WindowLightSheetPalette.background.ignoresSafeArea())
         .tint(ListenColors.textPrimary)
         .environment(\.colorScheme, ListenColors.colorScheme)
         .environment(\.layoutDirection, NBLocalization.isRightToLeft ? .rightToLeft : .leftToRight)

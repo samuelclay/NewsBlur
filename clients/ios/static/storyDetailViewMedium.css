@@ -6,9 +6,15 @@
  * Universal Style
  */
 
+/* storyDetailViewMedium.css paints both html and body with color-scheme: dark so WebKit's root viewport canvas never flashes white during layout. */
+html,
+body {
+    background-color: #444444;
+    color-scheme: dark;
+}
+
 body {
     color: #eeeeee;
-    background-color: #444444;
 }
 
 /* ========== */
@@ -293,6 +299,16 @@ del.NB-hidden-text,
     color: #dddddd;
 }
 
+/* storyDetailViewMedium.css: straight vertical accent bar for shared-story comment quotes. */
+#story_pane .NB-story-comment .NB-story-comment-content blockquote {
+    border-left-color: #82C268;
+    background-color: rgba(255, 255, 255, 0.11);
+    color: #EEF0EC;
+}
+html[dir="rtl"] #story_pane .NB-story-comment .NB-story-comment-content blockquote {
+    border-right-color: #82C268;
+}
+
 #story_pane .NB-story-comment-reply {
     border-top: 1px solid #888888;
 }
@@ -433,4 +449,43 @@ span.NB-listen-run.NB-listen-highlight {
 }
 #NB-story .NB-media-card-actions a:active {
     background-color: rgba(40, 40, 40, .4);
+}
+
+/* storyDetailViewMedium.css: colors for the Story style choices (storyDetailView.css, ReaderAppearance.swift). */
+body {
+    --sd-ink: #ececec;
+    --sd-score-on-paper: var(--sd-score-on-dark);
+    --sd-tone-lighter: #d4d4d2;
+    --sd-meta: #dadad6;
+    --sd-fill: rgba(255, 255, 255, 0.1);
+    --sd-fill-active: rgba(255, 255, 255, 0.2);
+    --sd-rule: rgba(255, 255, 255, 0.24);
+    --sd-action-ink: rgba(230, 230, 230, 0.74);
+    --sd-tag-fill: #4a4a47;
+    --sd-tag-line: #63625e;
+    --sd-tag-link: #f9e28b;
+    --sd-tag-positive-ink: #b8eeb1;
+    --sd-tag-positive-fill: #2f4a2a;
+    --sd-tag-positive-line: #4b7a43;
+    --sd-tag-negative-ink: #ffc5c1;
+    --sd-tag-negative-fill: #54302e;
+    --sd-tag-negative-line: #8a4644;
+}
+
+/* storyDetailViewMedium.css: the dark glyphs of Copy URL, Copy Text, Print and the darker service icons
+ * (StoryActions.swift) are lifted so they show on a dark story. */
+.NB-button.NB-service-button .NB-icon {
+    filter: brightness(1.5);
+}
+
+/* storyDetailViewMedium.css: the colors the Header layouts (storyDetailView.css, "Header layouts") draw differently
+ * in this theme: the story's ground, a header panel, a strong rule, the site's color as text, and Night's ground. */
+body {
+    --sd-paper: #444444;
+    --sd-panel: #525252;
+    --sd-rule-strong: rgba(255, 255, 255, 0.4);
+}
+.NB-header {
+    --sd-site-ink: color-mix(in srgb, var(--sd-site) 18%, #fff);
+    --sd-night: #1d1c1a;
 }

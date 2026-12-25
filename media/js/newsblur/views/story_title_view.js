@@ -51,31 +51,41 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         var story_layout = this.options.override_layout || NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout');
         var pane_anchor = this.options.pane_anchor || (this.options.override_layout ? "west" : NEWSBLUR.assets.preference('story_pane_anchor'));
 
-        if (this.options.is_list) template_name = "list_template";
-        if (story_layout == 'split' && _.contains(['north', 'south'], pane_anchor)) template_name = "list_template";;
-        if (this.options.is_grid) template_name = "grid_template";
-        if (this.options.is_magazine) template_name = "magazine_template";
-        if (this.options.is_list || this.options.is_grid || this.options.is_magazine) {
-            if (this.model.get('selected') && !this.opens_mobile_story_page()) template_name = "list_template";
+        var list_row = this.options.is_list || (story_layout == 'split' && _.contains(['north', 'south'], pane_anchor));
+        if (this.options.is_grid || this.options.is_magazine) {
+            if (this.model.get('selected') && !this.opens_mobile_story_page()) {
+                list_row = true;
+            } else {
+                template_name = this.options.is_grid ? 'grid_template' : 'magazine_template';
+            }
         }
-        // story_title_view.js: a phone list uses the compact rows of the desktop titles pane,
-        // and still expands each story inline below its row.
-        if (this.options.is_list && this.is_mobile_layout()) template_name = "template";
+        // story_title_view.js: the phone list uses compact Split rows, even when expanded.
+        if (this.options.is_list && this.is_mobile_layout()) list_row = false;
 
+        var row_pieces = this.row_pieces();
+        var story_feed = this.get_story_feed();
+        var river_feed = (this.options.override_layout == 'split' ||
+            NEWSBLUR.reader.flags.river_view ||
+            NEWSBLUR.reader.flags.social_view) &&
+            story_feed;
         // console.log(['render story title', template_name, this.$el[0], this.options.is_grid, this.show_image_preview(), this.options.override_layout, NEWSBLUR.assets.get_feed(this.model.get('story_feed_id'))]);
         this.$el.html(this[template_name]({
             story: this.model,
-            feed: (this.options.override_layout == 'split' ||
-                NEWSBLUR.reader.flags.river_view ||
-                NEWSBLUR.reader.flags.social_view) &&
-                this.get_story_feed(),
+            feed: river_feed,
+            story_feed: story_feed,
             options: this.options,
             show_content_preview: this.show_content_preview(template_name),
             content_preview_class: this.get_content_preview_class(),
             show_image_preview: this.show_image_preview(),
-            show_inline_author: story_layout == "list",
-            pane_anchor: this.options.pane_anchor || (this.options.override_layout ? "west" : NEWSBLUR.assets.preference('story_pane_anchor'))
+            row_layout: list_row ? 'list' : 'split',
+            // story_title_view.js: what the row layouts draw beyond the standard row
+            // (css/reader/story_titles_rows.css): the site's color on the row, its icon on its own,
+            // a section label, the time in two pieces, a sortable time and the site's address.
+            row_style: this.row_style(),
+            row_pieces: this.row_pieces_template(row_pieces),
+            row: row_pieces
         }));
+        this.$wrap = this.$(".NB-story-title-wrap");
         this.$st = this.$(".NB-story-title");
         this.render_cluster_sources();
         this.render_cluster_detail_badge();
@@ -84,8 +94,8 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         this.color_feedbar();
         this.load_youtube_embeds();
         this.apply_classifier_filter_highlight();
-        if (this.options.is_grid) this.watch_grid_image();
-        if (_.contains(['list', 'magazine'], story_layout) && this.show_image_preview()) this.watch_grid_image();
+        if (this.options.is_grid || this.options.is_magazine) this.watch_grid_image();
+        if (story_layout == 'list' && this.show_image_preview()) this.watch_grid_image();
         if (_.contains(['split'], story_layout) && this.show_image_preview() && NEWSBLUR.assets.preference('feed_view_single_story')) this.watch_grid_image();
 
         return this;
@@ -122,13 +132,114 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         this.$('.story_title').first().append($url_match);
     },
 
+    // story_title_view.js: expose the site's favicon_color (--st-site) and favicon_fade
+    // (--st-site-fade) on the row/card so dual-tone bars, spines, rails and color cards match the
+    // publication's exact palette (story_titles_rows.css, story_titles_grid.css, story_titles_magazine.css).
+    row_style: function () {
+        var feed = this.get_story_feed();
+        var color = feed && feed.get('favicon_color');
+        if (!color || !(/^[0-9a-f]{3,8}$/i).test(color)) return '';
+        var fade = feed && feed.get('favicon_fade');
+        var parts = ['--st-site: #' + color];
+        if (fade && (/^[0-9a-f]{3,8}$/i).test(fade)) {
+            parts.push('--st-site-fade: #' + fade);
+        }
+        return 'style="' + parts.join('; ') + ';"';
+    },
+
+    _row_date_formatters: {},
+
+    // story_title_view.js: cache Intl.DateTimeFormat instances by language and 12/24-hour clock
+    // preference so story rows reuse formatters instead of rebuilding locale state on every render.
+    row_date_formatters: function (language, hour12) {
+        var key = language + '|' + (hour12 === false ? '24' : 'locale');
+        var cached = this._row_date_formatters[key];
+        if (!cached) {
+            var make_formatter = function (options) {
+                try {
+                    return new Intl.DateTimeFormat(language, options);
+                } catch (e) {
+                    return null;
+                }
+            };
+            cached = this._row_date_formatters[key] = {
+                time: make_formatter({ hour: 'numeric', minute: '2-digit', hour12: hour12 }),
+                weekday: make_formatter({ weekday: 'short' }),
+                month_day: make_formatter({ month: 'short', day: 'numeric' })
+            };
+        }
+        return cached;
+    },
+
+    // story_title_view.js: the pieces only some row layouts show. The site's icon is drawn even in a
+    // single site's list, where the row has no site name. The section label is the story's first tag;
+    // a story with none is labelled with its site where sites are shown. The time comes apart as a
+    // lead and a rest ("9:14" and "AM" today, "Fri" and "6:30 PM" this week, "Dec 4" before that), and
+    // the stamp is the time written to sort ("09:14" today, "2026-12-04 18:30" before).
+    row_pieces: function () {
+        var feed = this.get_story_feed();
+        var shows_site = this.options.override_layout == 'split' || NEWSBLUR.reader.flags.river_view || NEWSBLUR.reader.flags.social_view;
+        var tag = _.first(this.model.get('story_tags') || []);
+        var date = new Date(parseInt(this.model.get('story_timestamp'), 10) * 1000);
+        var valid_date = !isNaN(date.getTime());
+        var now = new Date();
+        var language = (document.documentElement.lang || 'en') + '-u-nu-latn';
+        var hour12 = NEWSBLUR.assets.preference('dateformat') == "24" ? false : undefined;
+        var formatters = this.row_date_formatters(language, hour12);
+        var pad = function (number) { return (number < 10 ? '0' : '') + number; };
+        var time_parts = [];
+        try {
+            if (!valid_date || !formatters.time) throw new Error('unavailable');
+            time_parts = formatters.time.formatToParts(date);
+        } catch (e) {
+            time_parts = [{ type: 'literal', value: pad(date.getHours()) + ':' + pad(date.getMinutes()) }];
+        }
+        var period = _.pluck(_.where(time_parts, { type: 'dayPeriod' }), 'value').join('');
+        var clock = $.trim(_.pluck(_.reject(time_parts, function (part) { return part.type == 'dayPeriod'; }), 'value').join(''));
+        var today = date.toDateString() == now.toDateString();
+        var days_ago = (now.getTime() - date.getTime()) / (24 * 60 * 60 * 1000);
+        var use_weekday = days_ago >= 0 && days_ago < 6;
+        var day_formatter = use_weekday ? formatters.weekday : formatters.month_day;
+        var day = valid_date && day_formatter ?
+            day_formatter.format(date) :
+            date.toLocaleDateString(language, use_weekday ? { weekday: 'short' } : { month: 'short', day: 'numeric' });
+        var stamp = pad(date.getHours()) + ':' + pad(date.getMinutes());
+        var link = feed && (feed.get('feed_link') || feed.get('feed_address')) || '';
+        return {
+            emblem_feed: feed,
+            tag: tag || '',
+            kicker: tag || (shows_site && feed && feed.get('feed_title')) || '',
+            kicker_is_site: !tag,
+            clock_lead: today ? clock : day,
+            clock_rest: today ? period : $.trim(clock + ' ' + period),
+            stamp: today ? stamp : date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate()) + ' ' + stamp,
+            stamp_short: stamp,
+            domain: shows_site ? link.replace(/^[a-z]+:\/\//i, '').replace(/^www\./i, '').split(/[\/?#]/)[0] : ''
+        };
+    },
+
+    row_pieces_template: _.template('\
+        <% if (emblem_feed) { %>\
+            <div class="NB-storytitles-emblem"><%= $.favicon_html(emblem_feed) %></div>\
+        <% } %>\
+        <% if (kicker) { %>\
+            <div class="NB-storytitles-kicker <% if (kicker_is_site) { %>NB-storytitles-kicker-site<% } %>" dir="auto"><% if (kicker_is_site && emblem_feed) { %><%= $.favicon_html(emblem_feed) %><% } %><%- kicker %></div>\
+        <% } %>\
+        <div class="NB-storytitles-clock" dir="auto">\
+            <span class="NB-storytitles-clock-lead"><%- clock_lead %></span>\
+            <span class="NB-storytitles-clock-rest"><%- clock_rest %></span>\
+        </div>\
+    '),
+
     // story_title_view.js: dir="auto" isolates feed titles, story titles, authors, previews and
     // dates, so mixed scripts keep their punctuation and truncate at the end of their own text
     // in both LTR and RTL interfaces (see media/css/reader/reader_rtl.css).
     template: _.template('\
-        <div class="NB-story-title NB-story-title-split <% if (!show_content_preview) { %>NB-story-title-hide-preview<% } %> <% if (show_image_preview) { %>NB-has-image<% } %> ">\
+        <div class="NB-story-title-wrap" <%= row_style %>>\
+        <div class="NB-story-title NB-story-title-<%= row_layout %> <% if (feed) { %>NB-is-river<% } else { %>NB-is-single-feed<% } %> <% if (!show_content_preview) { %>NB-story-title-hide-preview<% } %> <% if (show_image_preview) { %>NB-has-image<% } %> " <%= row_style %>>\
             <div class="NB-storytitles-feed-border-inner"></div>\
             <div class="NB-storytitles-feed-border-outer"></div>\
+            <%= row_pieces %>\
             <a href="<%= story.get("story_permalink") %>" class="story_title NB-hidden-fade">\
                 <div class="NB-storytitles-sentiment" role="button"></div>\
                 <div class="NB-story-manage-icon" role="button"></div>\
@@ -137,170 +248,182 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                         <div class="NB-storytitles-story-image" <% if (story.image_url()) { %>style="background-image: none, url(\'<%= story.image_url() %>\');"<% } %>></div>\
                     </div>\
                 <% } %>\
-                <% if (feed) { %>\
-                    <div class="NB-story-feed">\
-                        <%= $.favicon_html(feed) %>\
-                        <span class="feed_title" dir="auto"><%= feed.get("feed_title") %></span>\
-                    </div>\
-                <% } %>\
-                <div class="NB-storytitles-star"></div>\
-                <div class="NB-storytitles-share"></div>\
                 <span class="NB-storytitles-title" dir="auto"><%= story.get("story_title") %></span>\
-                <% if (pane_anchor != "west") { %>\
+                <% if (show_content_preview) { %>\
+                    <div class="NB-storytitles-content-preview <%= content_preview_class %>" dir="auto"><%= show_content_preview %></div>\
+                <% } %>\
+                <div class="NB-storytitles-byline">\
+                    <% if (story_feed) { %>\
+                        <div class="NB-story-feed">\
+                            <%= $.favicon_html(story_feed) %>\
+                            <% if (feed) { %>\
+                                <span class="feed_title" dir="auto"><%= feed.get("feed_title") %></span>\
+                                <% if (row.domain) { %><span class="NB-storytitles-domain" dir="ltr"><%- row.domain %></span><% } %>\
+                            <% } %>\
+                        </div>\
+                    <% } %>\
                     <% if (story.story_authors()) { %><span class="NB-middot">&middot;</span><% } %>\
                     <span class="NB-storytitles-author" dir="auto"><%= story.story_authors() %></span>\
-                <% } %>\
-                <% if (show_content_preview) { %>\
-                    <div class="NB-storytitles-content-preview <%= content_preview_class %>" dir="auto"><%= show_content_preview %></div>\
-                <% } %>\
-                <div class="NB-story-title-split-bottom">\
-                    <span class="story_date NB-hidden-fade" dir="auto"><%= story.formatted_short_date() %></span>\
-                    <% if (pane_anchor == "west") { %>\
-                        <% if (story.story_authors()) { %><span class="NB-middot">&middot;</span><% } %>\
-                        <span class="NB-storytitles-author" dir="auto"><%= story.story_authors() %></span>\
-                    <% } %>\
+                    <div class="NB-story-title-<%= row_layout %>-bottom">\
+                        <span class="story_date NB-hidden-fade"><span class="NB-storytitles-date-short" dir="auto"><%= story.formatted_short_date() %></span><span class="NB-storytitles-stamp" dir="ltr"><%- row.stamp %></span></span>\
+                    </div>\
+                    <div class="NB-storytitles-flags">\
+                        <div class="NB-storytitles-star"></div>\
+                        <div class="NB-storytitles-share"></div>\
+                        <% if (story.get("comment_count_friends")) { %>\
+                            <div class="NB-storytitles-shares">\
+                                <% _.each(story.get("commented_by_friends"), function(user_id) { %>\
+                                    <% if (NEWSBLUR.assets.user_profiles.find(user_id)) { %>\
+                                        <img class="NB-user-avatar" src="<%= NEWSBLUR.assets.user_profiles.find(user_id).get("photo_url") %>">\
+                                    <% } %>\
+                                <% }) %>\
+                            </div>\
+                        <% } %>\
+                    </div>\
                 </div>\
             </a>\
-            <% if (story.get("comment_count_friends")) { %>\
-                <div class="NB-storytitles-shares">\
-                    <% _.each(story.get("commented_by_friends"), function(user_id) { %>\
-                        <% if (NEWSBLUR.assets.user_profiles.find(user_id)) { %>\
-                            <img class="NB-user-avatar" src="<%= NEWSBLUR.assets.user_profiles.find(user_id).get("photo_url") %>">\
-                        <% } %>\
-                    <% }) %>\
-                </div>\
-            <% } %>\
+        </div>\
         </div>\
         <div class="NB-story-detail"></div>\
     '),
 
-    list_template: _.template('\
-        <div class="NB-story-title NB-story-title-list <% if (!show_content_preview) { %>NB-story-title-hide-preview<% } %> <% if (show_image_preview) { %>NB-has-image<% } %> ">\
-            <div class="NB-storytitles-feed-border-inner"></div>\
-            <div class="NB-storytitles-feed-border-outer"></div>\
-            <a href="<%= story.get("story_permalink") %>" class="story_title NB-hidden-fade">\
-                <div class="NB-storytitles-sentiment" role="button"></div>\
-                <div class="NB-story-manage-icon" role="button"></div>\
-                <% if (show_image_preview) { %>\
-                    <div class="NB-storytitles-story-image-container">\
-                        <div class="NB-storytitles-story-image" <% if (story.image_url()) { %>style="background-image: none, url(\'<%= story.image_url() %>\');"<% } %>></div>\
-                    </div>\
-                <% } %>\
-                <% if (feed) { %>\
-                    <div class="NB-story-feed">\
-                        <%= $.favicon_html(feed) %>\
-                        <span class="feed_title" dir="auto"><%= feed.get("feed_title") %></span>\
-                    </div>\
-                <% } %>\
-                <div class="NB-storytitles-star"></div>\
-                <div class="NB-storytitles-share"></div>\
-                <span class="NB-storytitles-title" dir="auto"><%= story.get("story_title") %></span>\
-                <% if (story.story_authors()) { %><span class="NB-middot">&middot;</span><% } %>\
-                <span class="NB-storytitles-author" dir="auto"><%= story.story_authors() %></span>\
-                <% if (show_content_preview) { %>\
-                    <div class="NB-storytitles-content-preview <%= content_preview_class %>" dir="auto"><%= show_content_preview %></div>\
-                <% } %>\
-            </a>\
-            <div class="NB-story-title-list-bottom">\
-                <span class="story_date NB-hidden-fade" dir="auto"><%= story.formatted_short_date() %></span>\
-            </div>\
-            <% if (story.get("comment_count_friends")) { %>\
-                <div class="NB-storytitles-shares">\
-                    <% _.each(story.get("commented_by_friends"), function(user_id) { %>\
-                        <% if (NEWSBLUR.assets.user_profiles.find(user_id)) { %>\
-                            <img class="NB-user-avatar" src="<%= NEWSBLUR.assets.user_profiles.find(user_id).get("photo_url") %>">\
-                        <% } %>\
-                    <% }) %>\
-                </div>\
-            <% } %>\
-        </div>\
-        <div class="NB-story-detail"></div>\
-    '),
-
+    // story_title_view.js: semantic Grid card template styled across all 16 presets and sg_*
+    // options purely via CSS in css/reader/story_titles_grid.css. a.story_title is the real CSS
+    // grid box (no display: contents) so the entire card including its photo is a native link.
     grid_template: _.template('\
-        <div class="NB-story-title NB-story-title-grid <% if (!show_content_preview) { %>NB-story-title-hide-preview<% } %>">\
+        <% var img_url = story.image_url(); %>\
+        <div class="NB-story-title-wrap" <%= row_style %>>\
+        <div class="NB-story-title NB-story-title-grid <% if (img_url) { %>NB-has-image<% } else { %>NB-no-image<% } %> <% if (feed) { %>NB-is-river<% } else { %>NB-is-single-feed<% } %> <% if (row.tag) { %>NB-has-tag<% } %> <% if (!show_content_preview) { %>NB-story-title-hide-preview<% } %>" <%= row_style %>>\
             <div class="NB-storytitles-feed-border-inner"></div>\
             <div class="NB-storytitles-feed-border-outer"></div>\
-            <% if (story.image_url()) { %>\
-                <div class="NB-storytitles-story-image-container">\
-                    <div class="NB-storytitles-story-image" <% if (story.image_url()) { %>style="background-image: none, url(\'<%= story.image_url() %>\'); display: block;"<% } %>></div>\
-                </div>\
-            <% } %>\
-            <div class="NB-storytitles-content">\
-                <% if (feed) { %>\
-                    <div class="NB-story-feed">\
-                        <%= $.favicon_html(feed) %>\
-                        <span class="feed_title" dir="auto"><%= feed.get("feed_title") %></span>\
+            <div class="NB-sg-scrim" aria-hidden="true"></div>\
+            <div class="NB-sg-outline" aria-hidden="true"></div>\
+            <a href="<%= story.get("story_permalink") %>" class="story_title NB-hidden-fade">\
+                <div class="NB-sg-rail" aria-hidden="true"></div>\
+                <% if (img_url) { %>\
+                    <div class="NB-storytitles-story-image-container NB-sg-media">\
+                        <div class="NB-storytitles-story-image" style="background-image: none, url(\'<%= img_url %>\'); display: block;"></div>\
                     </div>\
                 <% } %>\
-\
-                <a href="<%= story.get("story_permalink") %>" class="story_title NB-hidden-fade">\
-                    <div class="NB-storytitles-star"></div>\
-                    <div class="NB-storytitles-share"></div>\
-                    <div class="NB-storytitles-sentiment"></div>\
-                    <div class="NB-story-manage-icon" role="button"></div>\
-                    <span class="NB-storytitles-title" dir="auto"><%= story.get("story_title") %></span>\
-                    <% if (show_content_preview) { %>\
-                        <div class="NB-storytitles-content-preview <%= content_preview_class %>" dir="auto"><%= show_content_preview %></div>\
+                <div class="NB-sg-fallback">\
+                    <% if (row.tag) { %><span class="NB-sg-fallback-tag" dir="auto"><%- row.tag %></span><% } %>\
+                    <div class="NB-sg-fallback-quote" dir="auto"><%= show_content_preview || story.get("story_title") %></div>\
+                </div>\
+                <div class="NB-sg-glass-bg" aria-hidden="true"></div>\
+                <div class="NB-sg-head-bar" aria-hidden="true"></div>\
+                <div class="NB-sg-spine" aria-hidden="true"></div>\
+                <div class="NB-sg-kicker">\
+                    <div class="NB-sg-top">\
+                        <span class="NB-sg-index" aria-hidden="true"></span>\
+                        <div class="NB-storytitles-sentiment" role="button"></div>\
+                        <div class="NB-story-manage-icon" role="button"></div>\
+                        <% if (story_feed) { %>\
+                            <div class="NB-story-feed">\
+                                <%= $.favicon_html(story_feed) %>\
+                                <% if (feed) { %>\
+                                    <span class="feed_title" dir="auto"><%= feed.get("feed_title") %></span>\
+                                    <% if (row.domain) { %><span class="NB-storytitles-domain" dir="ltr"><%- row.domain %></span><% } %>\
+                                <% } %>\
+                            </div>\
+                        <% } %>\
+                        <div class="NB-storytitles-star"></div>\
+                        <div class="NB-storytitles-share"></div>\
+                    </div>\
+                    <% if (row.tag) { %>\
+                        <span class="NB-storytitles-tag"><bdi><%- row.tag %></bdi></span>\
                     <% } %>\
-                </a>\
-            </div>\
-            <div class="NB-storytitles-grid-bottom">\
-                <span class="story_date NB-hidden-fade" dir="auto"><%= story.formatted_short_date() %></span>\
-                <% if (story.story_authors()) { %><span class="NB-middot">&middot;</span><% } %>\
-                <span class="NB-storytitles-author" dir="auto"><%= story.story_authors() %></span>\
-            </div>\
+                </div>\
+                <span class="NB-storytitles-title" dir="auto"><%= story.get("story_title") %></span>\
+                <% if (show_content_preview) { %>\
+                    <div class="NB-storytitles-content-preview <%= content_preview_class %>" dir="auto"><%= show_content_preview %></div>\
+                <% } %>\
+                <div class="NB-storytitles-grid-bottom NB-sg-foot">\
+                    <% if (row.domain) { %><span class="NB-sg-foot-domain" dir="ltr"><%- row.domain %></span><% } %>\
+                    <span class="NB-storytitles-author" dir="auto"><%= story.story_authors() %></span>\
+                </div>\
+                <span class="story_date NB-hidden-fade" dir="auto"><span class="NB-storytitles-date-short"><%= story.formatted_short_date() %></span><span class="NB-storytitles-stamp" dir="ltr"><%- row.stamp_short %></span></span>\
+            </a>\
             <% if (story.get("comment_count_friends")) { %>\
                 <div class="NB-storytitles-shares">\
                     <% _.each(story.get("commented_by_friends"), function(user_id) { %>\
-                        <img class="NB-user-avatar" src="<%= NEWSBLUR.assets.user_profiles.find(user_id).get("photo_url") %>">\
+                        <% var profile = NEWSBLUR.assets.user_profiles.find(user_id); if (profile) { %>\
+                            <img class="NB-user-avatar" src="<%= profile.get("photo_url") %>">\
+                        <% } %>\
                     <% }) %>\
                 </div>\
             <% } %>\
         </div>\
+        </div>\
         <div class="NB-story-detail"></div>\
     '),
 
+    // story_title_view.js: semantic Magazine template styled across all 16 presets and sm_*
+    // options purely via CSS in css/reader/story_titles_magazine.css. Uses real flex/grid/subgrid
+    // boxes on a.story_title and .NB-sm-body (never display: contents).
     magazine_template: _.template('\
-        <div class="NB-story-title NB-story-title-magazine <% if (!show_content_preview) { %>NB-story-title-hide-preview<% } %>">\
+        <% var img_url = story.image_url(); %>\
+        <div class="NB-story-title-wrap" <%= row_style %>>\
+        <div class="NB-story-title NB-story-title-magazine <% if (img_url) { %>NB-has-image<% } else { %>NB-no-image<% } %> <% if (feed) { %>NB-is-river<% } else { %>NB-is-single-feed<% } %> <% if (row.tag) { %>NB-has-tag<% } %> <% if (!show_content_preview) { %>NB-story-title-hide-preview<% } %>" <%= row_style %>>\
             <div class="NB-storytitles-feed-border-inner"></div>\
             <div class="NB-storytitles-feed-border-outer"></div>\
-            <% if (story.image_url()) { %>\
-                <div class="NB-storytitles-story-image-container">\
-                    <div class="NB-storytitles-story-image" <% if (story.image_url()) { %>style="background-image: none, url(\'<%= story.image_url() %>\');"<% } %>></div>\
-                </div>\
-            <% } %>\
-            <div class="NB-storytitles-content">\
-                <% if (feed) { %>\
-                    <div class="NB-story-feed">\
-                        <%= $.favicon_html(feed) %>\
-                        <span class="feed_title" dir="auto"><%= feed.get("feed_title") %></span>\
+            <div class="NB-sm-scrim" aria-hidden="true"></div>\
+            <div class="NB-sm-outline" aria-hidden="true"></div>\
+            <a href="<%= story.get("story_permalink") %>" class="story_title NB-hidden-fade">\
+                <span class="NB-sm-index" aria-hidden="true"></span>\
+                <div class="NB-sm-bar" aria-hidden="true"></div>\
+                <% if (img_url) { %>\
+                    <div class="NB-storytitles-story-image-container NB-sm-media">\
+                        <div class="NB-storytitles-story-image" style="background-image: none, url(\'<%= img_url %>\'); display: block;"></div>\
                     </div>\
                 <% } %>\
-\
-                <a href="<%= story.get("story_permalink") %>" class="story_title NB-hidden-fade">\
-                    <div class="NB-storytitles-star"></div>\
-                    <div class="NB-storytitles-share"></div>\
-                    <div class="NB-storytitles-sentiment"></div>\
-                    <div class="NB-story-manage-icon" role="button"></div>\
-                    <span class="NB-storytitles-title" dir="auto"><%= story.get("story_title") %></span>\
-                    <% if (show_content_preview) { %>\
-                        <div class="NB-storytitles-content-preview <%= content_preview_class %>" dir="auto"><%= show_content_preview %></div>\
+                <div class="NB-sm-fallback">\
+                    <span class="NB-sm-qmark" aria-hidden="true">&ldquo;</span>\
+                    <div class="NB-sm-fallback-quote" dir="auto"><%= show_content_preview || story.get("story_title") %></div>\
+                </div>\
+                <div class="NB-sm-sheet">\
+                    <% if (row.tag) { %>\
+                        <span class="NB-sm-seam-pill" dir="auto"><%- row.tag %></span>\
                     <% } %>\
-                </a>\
-            </div>\
-            <div class="NB-storytitles-magazine-bottom">\
-                <span class="story_date NB-hidden-fade" dir="auto"><%= story.formatted_short_date() %></span>\
-                <% if (story.story_authors()) { %><span class="NB-middot">&middot;</span><% } %>\
-                <span class="NB-storytitles-author" dir="auto"><%= story.story_authors() %></span>\
-            </div>\
+                    <div class="NB-sm-rule-tick" aria-hidden="true"></div>\
+                    <div class="NB-sm-top">\
+                        <div class="NB-storytitles-sentiment" role="button"></div>\
+                        <div class="NB-story-manage-icon" role="button"></div>\
+                        <% if (story_feed) { %>\
+                            <div class="NB-story-feed">\
+                                <%= $.favicon_html(story_feed) %>\
+                                <% if (feed) { %>\
+                                    <span class="feed_title" dir="auto"><%= feed.get("feed_title") %></span>\
+                                    <% if (row.domain) { %><span class="NB-storytitles-domain" dir="ltr"><%- row.domain %></span><% } %>\
+                                <% } %>\
+                            </div>\
+                        <% } %>\
+                        <div class="NB-storytitles-star"></div>\
+                        <div class="NB-storytitles-share"></div>\
+                        <span class="story_date NB-hidden-fade" dir="auto"><span class="NB-storytitles-date-short"><%= story.formatted_short_date() %></span><span class="NB-storytitles-stamp" dir="ltr"><%- row.stamp_short %></span></span>\
+                    </div>\
+                    <div class="NB-storytitles-content NB-sm-body">\
+                        <span class="NB-storytitles-title" dir="auto"><%= story.get("story_title") %></span>\
+                        <div class="NB-sm-orn" aria-hidden="true"></div>\
+                        <% if (show_content_preview) { %>\
+                            <div class="NB-storytitles-content-preview <%= content_preview_class %>" dir="auto"><%= show_content_preview %></div>\
+                        <% } %>\
+                    </div>\
+                    <div class="NB-storytitles-magazine-bottom NB-sm-foot">\
+                        <span class="NB-storytitles-author" dir="auto"><%= story.story_authors() %></span>\
+                        <% if (row.tag) { %><span class="NB-storytitles-tag" dir="auto"><%- row.tag %></span><% } %>\
+                    </div>\
+                </div>\
+            </a>\
             <% if (story.get("comment_count_friends")) { %>\
                 <div class="NB-storytitles-shares">\
                     <% _.each(story.get("commented_by_friends"), function(user_id) { %>\
-                        <img class="NB-user-avatar" src="<%= NEWSBLUR.assets.user_profiles.find(user_id).get("photo_url") %>">\
+                        <% var profile = NEWSBLUR.assets.user_profiles.find(user_id); if (profile) { %>\
+                            <img class="NB-user-avatar" src="<%= profile.get("photo_url") %>">\
+                        <% } %>\
                     <% }) %>\
                 </div>\
             <% } %>\
+        </div>\
         </div>\
         <div class="NB-story-detail"></div>\
     '),
@@ -311,10 +434,10 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         return !!(!this.options.override_layout && NEWSBLUR.app.mobile && NEWSBLUR.app.mobile.is_active());
     },
 
-    // story_title_view.js: phone grids and full-screen lists show a story on its own screen
-    // (views/mobile_story_pager_view.js) instead of expanding it in the list.
+    // story_title_view.js: phone grids, magazine streams and full-screen lists show a story on its
+    // own screen (views/mobile_story_pager_view.js) instead of expanding it in the list.
     opens_mobile_story_page: function () {
-        return this.is_mobile_layout() && (!!this.options.is_grid || NEWSBLUR.app.mobile.layout() === 'page');
+        return this.is_mobile_layout() && (!!this.options.is_grid || !!this.options.is_magazine || NEWSBLUR.app.mobile.layout() === 'page');
     },
 
     render_inline_story_detail: function (temporary_text) {
@@ -347,6 +470,13 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
             this.story_detail.attach_handlers();
             this.story_detail.setElement(this.story_detail.$el);
         }
+        // story_title_view.js: sync the bottom taskbar Style button to Story once an inline story
+        // opens (deferring too so stories.js detect_selected_story has already set active_story).
+        if (NEWSBLUR.Appearance) {
+            if (temporary_text) NEWSBLUR.Appearance.refresh_story_controls();
+            NEWSBLUR.Appearance.label_triggers();
+            _.defer(_.bind(NEWSBLUR.Appearance.label_triggers, NEWSBLUR.Appearance));
+        }
     },
 
     render_magazine_story_detail: function () {
@@ -378,6 +508,10 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
             this.text_view = null;
         }
         // this.$(".NB-story-detail").empty();
+        if (NEWSBLUR.Appearance) {
+            NEWSBLUR.Appearance.label_triggers();
+            _.defer(_.bind(NEWSBLUR.Appearance.label_triggers, NEWSBLUR.Appearance));
+        }
     },
 
     collapse_story: function () {
@@ -403,7 +537,26 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
     },
 
     show_content_preview: function (template_name) {
-        var preference = NEWSBLUR.assets.preference('show_content_preview');
+        // story_title_view.js: Grid and Magazine have their own independent sg_preview / sm_preview
+        // preferences (and no-image quote fallbacks), so always render clean prose and let CSS clamp
+        // or hide it live without being suppressed by List's show_content_preview setting.
+        if (_.contains(['grid_template', 'magazine_template'], template_name)) {
+            var card_preview = this.model.content_preview('story_content', 900);
+            if (!card_preview) return false;
+            var card_title = this.model.content_preview('story_title') || '';
+            if (card_preview.length < 15) return false;
+            if (card_title.length >= 25 && card_title.substr(0, 30) == card_preview.substr(0, 30) && card_preview.length <= card_title.length + 10) {
+                return false;
+            }
+            return card_preview;
+        }
+
+        var story_layout = this.options.override_layout ||
+            NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout');
+        var pref_layout = this.options.in_add_site_view ? 'list' : (this.options.override_layout ? null : story_layout);
+        var preference = NEWSBLUR.Appearance ?
+            NEWSBLUR.Appearance.linear_pref('show_content_preview', pref_layout) :
+            NEWSBLUR.assets.preference('show_content_preview');
         if (!preference || preference === 'title') return false;
 
         // For add site view, return full content - CSS will handle line clamping
@@ -416,12 +569,6 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         }
 
         var max_length = preference == 'small' ? 300 : preference == 'medium' ? 600 : 1000;
-
-        if (_.contains(['grid_template', 'magazine_template'], template_name)) {
-            max_length = preference == 'small' ? 500 : preference == 'medium' ? 1000 : 1500;
-            var preserve_paragraphs = true;
-            return this.model.content_preview('story_content', max_length, preserve_paragraphs) || " ";
-        }
         var pruned_description = this.model.content_preview('story_content', max_length) || " ";
         var pruned_title = this.model.content_preview('story_title');
 
@@ -438,7 +585,12 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
     },
 
     show_image_preview: function () {
-        var show_image_preview = NEWSBLUR.assets.preference('image_preview');
+        var story_layout = this.options.override_layout ||
+            NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout');
+        var pref_layout = this.options.in_add_site_view ? 'list' : (this.options.override_layout ? null : story_layout);
+        var show_image_preview = NEWSBLUR.Appearance ?
+            NEWSBLUR.Appearance.linear_pref('image_preview', pref_layout) :
+            NEWSBLUR.assets.preference('image_preview');
         if (!show_image_preview || show_image_preview == "none") {
             return false;
         }
@@ -448,8 +600,6 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
             return !!this.model.image_url();
         }
 
-        var story_layout = this.options.override_layout ||
-            NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout');
         var pane_anchor = this.options.override_layout ? "west" : NEWSBLUR.assets.preference('story_pane_anchor');
         // story_title_view.js: phone list rows only make room for a thumbnail when there is one.
         if (this.options.is_list && this.is_mobile_layout()) return !!this.model.image_url();
@@ -491,19 +641,21 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
             return;
         }
         if (!this.model.image_url(index)) {
-            // console.log(["no more image urls", index, this.model.get('story_title').substr(0, 30)]);
+            if (this.$st && (this.options.is_grid || this.options.is_magazine)) {
+                this.$st.removeClass('NB-has-image').addClass('NB-no-image');
+            }
             return;
         }
-        // console.log(["watch_grid_image", index, this.model.image_url(index), this.model.get('story_title').substr(0, 30)]);
-        // this.model == NEWSBLUR.assets.stories.at(5) && console.log(["Watching images", index, this.model.image_url(index), this.model.get('story_title').substr(0, 30)]);
         var $img = $("<img>");
         $img.imagesLoaded(function () {
-            // console.log(["Loaded", index, $img[0].width, $img.attr('src'), self.model.get('story_title').substr(0, 30)]);
             if ($img[0].width > 60 && $img[0].height > 60) {
                 self.$(".NB-storytitles-story-image").css({
                     'background-image': "none, url(\'" + $img.attr('src') + "\')",
                     'display': 'block'
                 });
+                if (self.$st && (self.options.is_grid || self.options.is_magazine)) {
+                    self.$st.addClass('NB-has-image').removeClass('NB-no-image');
+                }
             } else {
                 self.watch_grid_image(index + 1);
             }
@@ -570,7 +722,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
 
     toggle_intelligence: function () {
         var score = this.model.score();
-        this.$st.removeClass('NB-story-negative NB-story-neutral NB-story-postiive')
+        this.$st.removeClass('NB-story-negative NB-story-neutral NB-story-positive')
             .addClass('NB-story-' + this.model.score_name(score));
     },
 
@@ -616,8 +768,9 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
     toggle_selected: function (model, selected, options) {
         var story_layout = this.options.override_layout ||
             NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout');
-        if (this.options.is_grid) this.render();
+        if ((this.options.is_grid || this.options.is_magazine) && !this.opens_mobile_story_page()) this.render();
 
+        if (this.$wrap) this.$wrap.toggleClass('NB-selected', !!this.model.get('selected'));
         this.$st.toggleClass('NB-selected', !!this.model.get('selected'));
         this.$el.toggleClass('NB-selected', !!this.model.get('selected'));
 
@@ -884,7 +1037,12 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
 
         var preview_style = NEWSBLUR.assets.preference('cluster_preview_style') || 'single_line';
         var is_expanded = preview_style === 'expanded';
-        var image_pref = NEWSBLUR.assets.preference('image_preview') || 'none';
+        var story_layout = this.options.override_layout ||
+            NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout');
+        var pref_layout = this.options.in_add_site_view ? 'list' : (this.options.override_layout ? null : story_layout);
+        var image_pref = (NEWSBLUR.Appearance ?
+            NEWSBLUR.Appearance.linear_pref('image_preview', pref_layout) :
+            NEWSBLUR.assets.preference('image_preview')) || 'none';
         var show_image = image_pref && image_pref !== 'none';
 
         var $container = $('<div class="NB-story-cluster-sources"></div>');
@@ -1004,7 +1162,10 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                 $container.append($source);
             }
         });
-        this.$('.NB-story-title').after($container);
+        // story_title_view.js: keep cluster sources outside .NB-story-title-wrap so the wrapper
+        // only frames the primary row/card for crisp dividers and selection rings.
+        var $anchor = this.$('.NB-story-title-wrap').first();
+        ($anchor.length ? $anchor : this.$('.NB-story-title')).after($container);
     },
 
     // render_cluster_sources() early-returns for cluster-detail views
@@ -1101,13 +1262,17 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
 
     switch_story_view: function (story, selected, options) {
         // console.log(['switch_story_view title', story, selected, options]);
+        options = options || {};
         if (selected && !options.selected_by_scrolling) {
             var story_view = NEWSBLUR.assets.view_setting(story.get('story_feed_id'), 'view');
             if (story_view != NEWSBLUR.reader.story_view) {
+                var slide = !options.selected_automatically;
                 console.log(['story title, switch story view', NEWSBLUR.reader.story_view]);
                 NEWSBLUR.reader.set_correct_story_view_for_feed();
-                NEWSBLUR.reader.switch_to_correct_view();
-                NEWSBLUR.reader.switch_taskbar_view();
+                // story_title_view.js: a story picked by hand whose site keeps another view slides the story pane
+                // across to it (reader.js position_story_pane), as the view buttons do; automatic open selection jumps.
+                NEWSBLUR.reader.switch_to_correct_view({ slide: slide });
+                NEWSBLUR.reader.switch_taskbar_view(null, { slide: slide });
             }
         }
     }

@@ -63,6 +63,18 @@ static UISplitViewControllerSplitBehavior NBSplitBehaviorFromDecision(StorySplit
     [ReaderMotion screen:self];
 }
 
+- (UIView *)readerToastHostView {
+    return self.view;
+}
+
+- (CGFloat)readerToastBottomOffset {
+    return 14.0;
+}
+
+- (UIColor *)readerToastAccentColor {
+    return nil;
+}
+
 - (void)informError:(id)error {
     [self informError:error details:nil statusCode:0];
 }
@@ -87,40 +99,52 @@ static UISplitViewControllerSplitBehavior NBSplitBehaviorFromDecision(StorySplit
             return;
         }
     }
-    
+
+    // BaseViewController.m presents reader errors in the unified 6F Top Band-Strip card (ReaderToastCardView.swift).
+    UIView *host = [self readerToastHostView];
+    if (!host) return;
     [MBProgressHUD hideHUDForView:self.view animated:YES];
-    MBProgressHUD *HUD = [MBProgressHUD showHUDAddedTo:self.view animated:YES];
-    [HUD setCustomView:[[UIImageView alloc]
-                        initWithImage:[UIImage imageNamed:@"warning.gif"]]];
-    [HUD setMode:MBProgressHUDModeCustomView];
-    if (details) {
-        [HUD setDetailsLabelText:details];
-    }
-    HUD.labelText = errorMessage;
-    [HUD hide:YES afterDelay:(details ? 3 : 1)];
-    
-    //    UIAlertView* alertView = [[UIAlertView alloc]
-    //                              initWithTitle:@"Error"
-    //                              message:localizedDescription delegate:nil
-    //                              cancelButtonTitle:@"OK"
-    //                              otherButtonTitles:nil];
-    //    [alertView show];
-    //    [alertView release];
+    [ReaderToastCardView showInView:host
+                              title:errorMessage ?: @""
+                           subtitle:details
+                              style:ReaderToastStyleError
+                        accentColor:nil
+                      cancelHandler:nil
+                 showsDismissButton:YES
+                   autoDismissAfter:(details ? 3.5 : 2.6)
+                       bottomOffset:[self readerToastBottomOffset]];
 }
 
 - (void)informMessage:(NSString *)message {
+    // BaseViewController.m presents transient status messages in the 6F Top Band-Strip card (ReaderToastCardView.swift).
+    UIView *host = [self readerToastHostView];
+    if (!host) return;
     [MBProgressHUD hideHUDForView:self.view animated:YES];
-    MBProgressHUD *HUD = [MBProgressHUD showHUDAddedTo:self.view animated:YES];
-    HUD.mode = MBProgressHUDModeText;
-    HUD.labelText = message;
-    [HUD hide:YES afterDelay:.75];
+    [ReaderToastCardView showInView:host
+                              title:message ?: @""
+                           subtitle:nil
+                              style:ReaderToastStyleInfo
+                        accentColor:[self readerToastAccentColor]
+                      cancelHandler:nil
+                 showsDismissButton:NO
+                   autoDismissAfter:1.6
+                       bottomOffset:[self readerToastBottomOffset]];
 }
 
 - (void)informLoadingMessage:(NSString *)message {
+    // BaseViewController.m presents loading status messages in the 6F Top Band-Strip card (ReaderToastCardView.swift).
+    UIView *host = [self readerToastHostView];
+    if (!host) return;
     [MBProgressHUD hideHUDForView:self.view animated:YES];
-    MBProgressHUD *HUD = [MBProgressHUD showHUDAddedTo:self.view animated:YES];
-    HUD.labelText = message;
-    [HUD hide:YES afterDelay:2];
+    [ReaderToastCardView showInView:host
+                              title:message ?: @""
+                           subtitle:nil
+                              style:ReaderToastStyleLoading
+                        accentColor:[self readerToastAccentColor]
+                      cancelHandler:nil
+                 showsDismissButton:NO
+                   autoDismissAfter:2.0
+                       bottomOffset:[self readerToastBottomOffset]];
 }
 
 - (void)systemAppearanceDidChange:(BOOL)isDark {
@@ -203,7 +227,8 @@ static UISplitViewControllerSplitBehavior NBSplitBehaviorFromDecision(StorySplit
 - (void) viewDidLoad {
     [super viewDidLoad];
 
-    BOOL isDark = [NewsBlurAppDelegate sharedAppDelegate].window.windowScene.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark;
+    // BaseViewController.m uses ThemeManager.m's system appearance so Mac Catalyst ignores pinned NSWindow.appearance.
+    BOOL isDark = [ThemeManager themeManager].isSystemDark;
 
     [[ThemeManager themeManager] addThemeGestureRecognizerToView:self.view];
     [[ThemeManager themeManager] systemAppearanceDidChange:isDark];
@@ -269,7 +294,8 @@ static UISplitViewControllerSplitBehavior NBSplitBehaviorFromDecision(StorySplit
 - (void)traitCollectionDidChange:(UITraitCollection *)previousTraitCollection {
     [super traitCollectionDidChange:previousTraitCollection];
     
-    BOOL isDark = [NewsBlurAppDelegate sharedAppDelegate].window.windowScene.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark;
+    // BaseViewController.m uses ThemeManager.m's system appearance so Mac Catalyst ignores pinned NSWindow.appearance.
+    BOOL isDark = [ThemeManager themeManager].isSystemDark;
     
     [self systemAppearanceDidChange:isDark];
 }
@@ -345,8 +371,13 @@ static UISplitViewControllerSplitBehavior NBSplitBehaviorFromDecision(StorySplit
 }
 
 - (BOOL)isStoryShown {
-    BOOL pageShown = !appDelegate.storyPagesViewController.currentPage.view.isHidden;
-    BOOL hasStory = appDelegate.storyPagesViewController.currentPage.activeStoryId != nil;
+    StoryPagesViewController *pages = appDelegate.storyPagesViewController;
+    if (pages.isDuoPagedReaderActive) {
+        return pages.duoPagedReaderViewController.activeStoryController.activeStoryId != nil ||
+            appDelegate.activeStory != nil;
+    }
+    BOOL pageShown = !pages.currentPage.view.isHidden;
+    BOOL hasStory = pages.currentPage.activeStoryId != nil;
     
     return pageShown && hasStory;
 }
@@ -394,7 +425,11 @@ static UISplitViewControllerSplitBehavior NBSplitBehaviorFromDecision(StorySplit
         return [reader respondsToSelector:readerAction] && [reader canPerformAction:readerAction withSender:sender];
     }
 
-    if (action == @selector(chooseLayout:) || action == @selector(findInFeedDetail:)) {
+    if (action == @selector(showStoryStyle:)) {
+        return self.isStoryShown;
+    }
+    if (action == @selector(chooseLayout:) || action == @selector(findInFeedDetail:) ||
+        action == @selector(showStoryTitlesStyle:)) {
         return self.isFeedShown;
     } else if (action == @selector(chooseTitle:) || action == @selector(choosePreview:)) {
         return self.isFeedShown && !self.isGrid;
@@ -457,22 +492,16 @@ static UISplitViewControllerSplitBehavior NBSplitBehaviorFromDecision(StorySplit
         BOOL isSidebarVisible = !self.appDelegate.splitViewController.isFeedsListHidden;
         command.title = isSidebarVisible ? [NBLocalization text:@"Hide Sidebar"] : [NBLocalization text:@"Show Sidebar"];
     } else if (command.action == @selector(chooseTitle:)) {
-        NSString *value = [[NSUserDefaults standardUserDefaults] objectForKey:@"story_list_preview_text_size"];
+        NSString *value = [ReaderAppearance linearChoiceForKey:ReaderAppearance.previewTextKey];
         command.state = [command.propertyList isEqualToString:value];
     } else if (command.action == @selector(choosePreview:)) {
-        NSString *value = [[NSUserDefaults standardUserDefaults] objectForKey:@"story_list_preview_images_size"];
+        NSString *value = [ReaderAppearance linearChoiceForKey:ReaderAppearance.previewImageKey];
         command.state = [command.propertyList isEqualToString:value];
     } else if (command.action == @selector(chooseGridColumns:)) {
-        NSString *value = [[NSUserDefaults standardUserDefaults] objectForKey:@"grid_columns"];
-        if (value == nil) {
-            value = @"auto";
-        }
+        NSString *value = [ReaderAppearance choiceForKey:@"sg_cols"];
         command.state = [command.propertyList isEqualToString:value];
     } else if (command.action == @selector(chooseGridHeight:)) {
-        NSString *value = [[NSUserDefaults standardUserDefaults] objectForKey:@"grid_height"];
-        if (value == nil) {
-            value = @"medium";
-        }
+        NSString *value = [ReaderAppearance choiceForKey:@"sg_height"];
         command.state = [command.propertyList isEqualToString:value];
     } else if (command.action == @selector(chooseFontSize:)) {
         NSString *value = [[NSUserDefaults standardUserDefaults] objectForKey:@"feed_list_font_size"];
@@ -609,8 +638,12 @@ static UISplitViewControllerSplitBehavior NBSplitBehaviorFromDecision(StorySplit
     UICommand *command = sender;
     NSString *string = command.propertyList;
     NSString *key = self.appDelegate.storiesCollection.storyTitlesPositionKey;
+    NSString *previous = [[NSUserDefaults standardUserDefaults] stringForKey:key];
     
     [[NSUserDefaults standardUserDefaults] setObject:string forKey:key];
+    [ReaderAppearance syncLayoutOverrideForActiveFeedPosition:string
+                                                 compactPhone:(self.appDelegate.detailViewController.isPhone && self.appDelegate.detailViewController.isPhoneOrCompact)
+                                             previousPosition:previous];
     
     [self.appDelegate.detailViewController updateLayoutWithReload:YES fetchFeeds:YES];
 }
@@ -646,7 +679,8 @@ static UISplitViewControllerSplitBehavior NBSplitBehaviorFromDecision(StorySplit
     UICommand *command = sender;
     NSString *string = command.propertyList;
     
-    [[NSUserDefaults standardUserDefaults] setObject:string forKey:@"story_list_preview_text_size"];
+    NSString *key = [ReaderAppearance activeLinearKeyForKey:ReaderAppearance.previewTextKey];
+    [ReaderAppearance setChoice:string forKey:key];
     
     [self.appDelegate resizePreviewSize];
 }
@@ -655,7 +689,8 @@ static UISplitViewControllerSplitBehavior NBSplitBehaviorFromDecision(StorySplit
     UICommand *command = sender;
     NSString *string = command.propertyList;
     
-    [[NSUserDefaults standardUserDefaults] setObject:string forKey:@"story_list_preview_images_size"];
+    NSString *key = [ReaderAppearance activeLinearKeyForKey:ReaderAppearance.previewImageKey];
+    [ReaderAppearance setChoice:string forKey:key];
     
     [self.appDelegate resizePreviewSize];
 }
@@ -663,28 +698,73 @@ static UISplitViewControllerSplitBehavior NBSplitBehaviorFromDecision(StorySplit
 - (IBAction)chooseGridColumns:(id)sender {
     UICommand *command = sender;
     NSString *string = command.propertyList;
-    
-    [[NSUserDefaults standardUserDefaults] setObject:string forKey:@"grid_columns"];
-    
-    [self.appDelegate.detailViewController updateLayoutWithReload:YES fetchFeeds:YES];
+
+    [ReaderAppearance setChoice:string forKey:@"sg_cols"];
 }
 
 - (IBAction)chooseGridHeight:(id)sender {
     UICommand *command = sender;
     NSString *string = command.propertyList;
-    
-    [[NSUserDefaults standardUserDefaults] setObject:string forKey:@"grid_height"];
-    
-    [self.appDelegate.detailViewController updateLayoutWithReload:YES fetchFeeds:YES];
+
+    [ReaderAppearance setChoice:string forKey:@"sg_height"];
 }
 
 - (IBAction)chooseFontSize:(id)sender {
     UICommand *command = sender;
     NSString *string = command.propertyList;
     
+    // BaseViewController.m: the menu bar's size applies to both lists; the Style screen (ReaderAppearance.swift)
+    // sets the feed list, split story titles, and list story titles apart.
     [[NSUserDefaults standardUserDefaults] setObject:string forKey:@"feed_list_font_size"];
+    [[NSUserDefaults standardUserDefaults] setObject:string forKey:ReaderAppearance.titleFontSizeKey];
+    [[NSUserDefaults standardUserDefaults] setObject:string forKey:ReaderAppearance.splitFontSizeKey];
     
     [self.appDelegate resizeFontSize];
+    [self.appDelegate.feedDetailViewController reloadWithSizing];
+}
+
+- (IBAction)showReaderStyle:(id)sender {
+    // BaseViewController.m: the Style screen opens on the part of the reader this window is showing.
+    ReaderAppearanceArea area = ReaderAppearanceAreaFeeds;
+    if (self.appDelegate.storyPagesViewController.view.window && self.appDelegate.activeStory) {
+        area = ReaderAppearanceAreaDetail;
+    } else if (self.appDelegate.feedDetailViewController.view.window) {
+        area = ReaderAppearance.activeTitlesArea;
+    }
+    [self presentStyleArea:area sender:nil];
+}
+
+// BaseViewController.m: opens the feed list, story titles, or story Style screen (ToolbarDelegate.swift & FeedsObjCViewController.m).
+- (IBAction)showFeedsStyle:(id)sender {
+#if TARGET_OS_MACCATALYST
+    if (self.appDelegate.feedsViewController.viewIfLoaded.window) {
+        [self.appDelegate.feedsViewController showFeedListStyle:sender];
+        return;
+    }
+#endif
+    [self presentStyleArea:ReaderAppearanceAreaFeeds sender:sender];
+}
+
+- (IBAction)showStoryTitlesStyle:(id)sender {
+    [self presentStyleArea:ReaderAppearance.activeTitlesArea sender:sender];
+}
+
+- (IBAction)showStoryStyle:(id)sender {
+    [self presentStyleArea:ReaderAppearanceAreaDetail sender:sender];
+}
+
+// A toolbar button gets a popover pointing at itself; a menu command has nothing to point at and gets a sheet.
+- (void)presentStyleArea:(ReaderAppearanceArea)area sender:(id)sender {
+    UIViewController *presenter = self.appDelegate.window.rootViewController;
+    while (presenter.presentedViewController) {
+        presenter = presenter.presentedViewController;
+    }
+    if ([sender conformsToProtocol:@protocol(UIPopoverPresentationControllerSourceItem)] &&
+        ![sender isKindOfClass:[UIBarButtonItem class]] && ![sender isKindOfClass:[UIView class]]) {
+        [ReaderAppearancePresenter presentArea:area fromViewController:presenter sourceItem:sender];
+        return;
+    }
+    [ReaderAppearancePresenter presentArea:area fromViewController:presenter sourceView:nil barButtonItem:nil];
 }
 
 - (IBAction)chooseSpacing:(id)sender {
@@ -692,6 +772,8 @@ static UISplitViewControllerSplitBehavior NBSplitBehaviorFromDecision(StorySplit
     NSString *string = command.propertyList;
     
     [[NSUserDefaults standardUserDefaults] setObject:string forKey:@"feed_list_spacing"];
+    [[NSUserDefaults standardUserDefaults] setObject:string forKey:ReaderAppearance.titleSpacingKey];
+    [[NSUserDefaults standardUserDefaults] setObject:string forKey:ReaderAppearance.splitSpacingKey];
     
     [self.appDelegate.feedsViewController reloadFeedTitlesTable];
     [self.appDelegate.feedDetailViewController reloadWithSizing];
@@ -876,12 +958,16 @@ static UISplitViewControllerSplitBehavior NBSplitBehaviorFromDecision(StorySplit
 
 - (IBAction)toggleListen:(id)sender {
     // BaseViewController.m starts or pauses reading the story on screen aloud (Listen/ListenPlayer.swift).
-    [ListenStoryBridge toggleListenForStory:self.appDelegate.storyPagesViewController.currentPage.activeStory];
+    NSDictionary *story = self.appDelegate.storyPagesViewController.activeStoryForActions
+        ?: self.appDelegate.storyPagesViewController.currentPage.activeStory;
+    [ListenStoryBridge toggleListenForStory:story];
 }
 
 - (IBAction)toggleListenQueue:(id)sender {
     // BaseViewController.m: the Story menu's Add to Up Next for the story on screen (Listen/ListenQueue.swift).
-    [ListenStoryBridge toggleQueueForStory:self.appDelegate.storyPagesViewController.currentPage.activeStory];
+    NSDictionary *story = self.appDelegate.storyPagesViewController.activeStoryForActions
+        ?: self.appDelegate.storyPagesViewController.currentPage.activeStory;
+    [ListenStoryBridge toggleQueueForStory:story];
 }
 
 - (IBAction)toggleListenPlayback:(id)sender {

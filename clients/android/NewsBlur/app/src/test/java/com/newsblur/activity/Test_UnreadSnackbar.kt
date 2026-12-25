@@ -1,19 +1,17 @@
 package com.newsblur.activity
 
-import android.graphics.drawable.GradientDrawable
 import android.os.Handler
 import android.os.Looper
-import android.view.Gravity
 import android.view.View
-import android.view.ViewGroup
 import android.widget.FrameLayout
-import android.widget.TextView
 import androidx.coordinatorlayout.widget.CoordinatorLayout
-import com.google.android.material.snackbar.Snackbar
+import androidx.core.view.ViewCompat
 import com.newsblur.R
 import com.newsblur.databinding.ActivityReadingBinding
+import com.newsblur.preference.PrefsRepo
 import com.newsblur.util.PrefConstants.ThemeValue
 import com.newsblur.util.UIUtils
+import com.newsblur.view.ReaderToastCardView
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkConstructor
@@ -22,30 +20,29 @@ import io.mockk.unmockkConstructor
 import io.mockk.unmockkStatic
 import io.mockk.verify
 import org.junit.After
-import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
+/**
+ * Test_UnreadSnackbar.kt verifies the reading-progress unread count toast uses the unified
+ * 6F ReaderToastCardView across all 4 themes and clears the bottom traverse overlay.
+ */
 class Test_UnreadSnackbar {
     @Before
     fun setUp() {
-        mockkStatic(Looper::class)
+        mockkStatic(Looper::class, UIUtils::class, ViewCompat::class)
         every { Looper.getMainLooper() } returns mockk<Looper>()
         mockkConstructor(Handler::class)
-        mockkStatic(Snackbar::class, UIUtils::class)
-        mockkConstructor(GradientDrawable::class)
+        every { UIUtils.dp2px(any(), any<Int>()) } answers { secondArg<Int>() }
         every { UIUtils.dp2px(any(), any<Float>()) } answers { secondArg<Float>() }
-        every { anyConstructed<GradientDrawable>().setShape(any()) } returns Unit
-        every { anyConstructed<GradientDrawable>().setCornerRadius(any()) } returns Unit
-        every { anyConstructed<GradientDrawable>().setColor(any<Int>()) } returns Unit
+        every { ViewCompat.getRootWindowInsets(any()) } returns null
     }
 
     @After
     fun tearDown() {
-        unmockkConstructor(GradientDrawable::class)
-        unmockkStatic(Snackbar::class, UIUtils::class)
+        unmockkStatic(ViewCompat::class, UIUtils::class, Looper::class)
         unmockkConstructor(Handler::class)
-        unmockkStatic(Looper::class)
     }
 
     @Test
@@ -55,14 +52,20 @@ class Test_UnreadSnackbar {
 
             fixture.show()
 
-            assertEquals(ViewGroup.LayoutParams.WRAP_CONTENT, fixture.params.width)
-            assertEquals(Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM, fixture.params.gravity)
-            assertEquals(17, fixture.params.bottomMargin)
-            verify { fixture.snackbar.anchorView = fixture.overlay }
-            verify { fixture.snackView.layoutParams = fixture.params }
-            verify { fixture.textView.setTextColor(fixture.palette.tintColor) }
-            verify { anyConstructed<GradientDrawable>().setColor(fixture.palette.groupBackgroundColor) }
-            verify(exactly = 1) { fixture.snackbar.show() }
+            assertTrue("Toast bottom margin must clear the bottom traverse overlay", fixture.params.bottomMargin >= 60)
+            verify { fixture.toastCard.layoutParams = fixture.params }
+            verify(exactly = 1) {
+                fixture.toastCard.show(
+                    title = "2 unread stories",
+                    subtitle = null,
+                    style = ReaderToastCardView.Style.INFO,
+                    accentColor = null,
+                    onCancel = null,
+                    showsDismissButton = false,
+                    autoDismissMs = 1500L,
+                    theme = theme,
+                )
+            }
         }
     }
 
@@ -70,42 +73,55 @@ class Test_UnreadSnackbar {
     fun test_tapping_again_updates_the_visible_unread_count() {
         val fixture = Fixture(ThemeValue.LIGHT)
         fixture.show()
-        every { fixture.snackbar.isShown } returns true
         every { fixture.reading getProperty "unreadCount" } returns 1
 
         fixture.show()
 
-        verify(exactly = 1) { fixture.snackbar.show() }
-        verify { fixture.snackbar.setText("1 unread story") }
+        verify(exactly = 1) {
+            fixture.toastCard.show(
+                title = "1 unread story",
+                subtitle = null,
+                style = ReaderToastCardView.Style.INFO,
+                accentColor = null,
+                onCancel = null,
+                showsDismissButton = false,
+                autoDismissMs = 1500L,
+                theme = ThemeValue.LIGHT,
+            )
+        }
     }
 
     private class Fixture(theme: ThemeValue) {
         val reading = mockk<Reading>(relaxed = true)
-        val snackbar = mockk<Snackbar>(relaxed = true)
-        val snackView = mockk<View>(relaxed = true)
-        val textView = mockk<TextView>(relaxed = true)
+        val prefsRepo = mockk<PrefsRepo>(relaxed = true)
+        val toastCard = mockk<ReaderToastCardView>(relaxed = true)
         val overlay = mockk<FrameLayout>(relaxed = true)
         val params = mockk<CoordinatorLayout.LayoutParams>(relaxed = true)
         private val binding = mockk<ActivityReadingBinding>(relaxed = true)
-        private val traverseBar = ReadingTraverseBar(reading, binding, theme)
-        val palette get() = traverseBar.palette
 
         init {
-            params.bottomMargin = 17
+            every { prefsRepo.getResolvedTheme(reading) } returns theme
+            every { reading.prefsRepo } returns prefsRepo
+            every { overlay.visibility } returns View.VISIBLE
+            every { overlay.alpha } returns 1f
+            every { overlay.height } returns 44
+            every { toastCard.layoutParams } returns params
             ActivityReadingBinding::class.java.getDeclaredField("contentBottomOverlay").apply {
                 isAccessible = true
                 set(binding, overlay)
             }
-            every { Snackbar.make(binding.root, any<CharSequence>(), Snackbar.LENGTH_SHORT) } returns snackbar
-            every { snackbar.view } returns snackView
-            every { snackView.layoutParams } returns params
-            every { snackView.findViewById<TextView>(com.google.android.material.R.id.snackbar_text) } returns textView
+            ActivityReadingBinding::class.java.getDeclaredField("readingToastCard").apply {
+                isAccessible = true
+                set(binding, toastCard)
+            }
             every { reading getProperty "unreadCount" } returns 2
             every { reading.getString(R.string.overlay_count_toast_1) } returns "%d unread story"
             every { reading.getString(R.string.overlay_count_toast_N) } returns "%d unread stories"
+            every { reading.activeFeedBandColor(any()) } returns null
+            every { reading.showReaderToast(any(), any(), any(), any(), any(), any(), any()) } answers { callOriginal() }
+            every { reading["updateReaderToastBottomMargin"]() } answers { callOriginal() }
             every { reading["showUnreadSnackbar"]() } answers { callOriginal() }
             setField("binding", binding)
-            setField("traverseBar", traverseBar)
         }
 
         fun show() {

@@ -1,207 +1,214 @@
-{% extends 'base.html' %}
+{% extends 'static/manual_base.xhtml' %}
 {% load i18n %}
-{% load utils_tags %}
-{% block bodyclass %}NB-static NB-static-compare NB-static-alt-self-hosted{% endblock %}
-{% block title %}{% trans "Self-Host NewsBlur with Docker Compose (2026): Setup Guide & Architecture" %}{% endblock %}
-{% block nav_title %}{% trans "Self-Hosted RSS Readers" %}{% endblock %}
-{% block head %}
-    <meta name="description" content="Self-host NewsBlur with Docker Compose (2026): architecture, quickstart (make / docker compose up), troubleshooting, unlimited self-hosted Jev AI classifiers, and resource comparison vs FreshRSS, Miniflux, and Tiny Tiny RSS.">
-    <meta property="og:title" content="Self-Host NewsBlur with Docker Compose (2026): Setup Guide &amp; Architecture">
-    <meta property="og:description" content="Deploy NewsBlur on your own server with Docker Compose: full-stack architecture, quickstart, troubleshooting, unlimited self-hosted Jev AI, and footprint comparison.">
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
-    <meta property="og:image" content="https://www.newsblur.com/media/img/logo_newsblur_512.png">
-    <meta name="twitter:card" content="summary">
-    <meta name="twitter:site" content="@newsblur">
-    <meta name="twitter:title" content="Self-Host NewsBlur with Docker Compose (2026): Setup Guide &amp; Architecture">
-    <meta name="twitter:description" content="Docker Compose setup guide, architecture, troubleshooting, unlimited self-hosted Jev AI, and footprint comparison vs FreshRSS and Miniflux.">
-    <meta name="twitter:image" content="https://www.newsblur.com/media/img/logo_newsblur_512.png">
-    <script type="application/ld+json">
-    {
-        "@context": "https://schema.org",
-        "@type": "FAQPage",
-        "mainEntity": [
-            {
-                "@type": "Question",
-                "name": "How do I start a self-hosted NewsBlur instance with Docker?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Clone https://github.com/samuelclay/NewsBlur and run make (or docker compose up) from the repository root. Docker Compose starts the Django web app, Celery workers, Node.js services, PostgreSQL, MongoDB, Redis, Elasticsearch, HAProxy, and Nginx and applies migrations automatically."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "How do I fix 'the host 127.0.0.1:8000 does not belong to the domain example.com' when self-hosting NewsBlur?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Django's default Site record starts as example.com. Set DOMAIN and ALLOWED_HOSTS in newsblur_web/local_settings.py (or update the django_site domain row via manage.py shell) to match your hostname, then restart the web container."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "How do AI features and Jev classifiers work on a self-hosted NewsBlur server?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "When you self-host NewsBlur and configure your own API keys, credit caps and Stripe usage billing are bypassed — Jev natural language text and image classifiers, Ask AI, Daily Briefing, Describe Feeds, and AI Reorganize run directly against your own provider keys with no NewsBlur credit limit."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "How much RAM does self-hosting NewsBlur require compared to FreshRSS or Miniflux?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "NewsBlur runs a full stack (Django, Celery, Node.js, PostgreSQL, MongoDB, Redis, and Elasticsearch) and recommends at least 2-4 GB of RAM. Miniflux (Go + PostgreSQL, ~128 MB) and FreshRSS (PHP + SQLite, ~256 MB) are much lighter if you want a minimal VPS footprint."
-                }
-            }
-        ]
-    }
-    </script>
+{% comment %}alt_self_hosted.xhtml: running NewsBlur on your own server with Docker Compose, and how it compares with other self-hosted readers. The license and how to contribute are on alt_open_source.xhtml. The install commands match README.md. Its search title, description and questions are in apps/static/manual_copy.py. The wide vs table is styled in media/css/pages/manual.css.{% endcomment %}
+{% block manual_bodyclass %}NB-manual-alt-self-hosted{% endblock %}
+
+{% block manual_eyebrow %}
+<div class="NB-manual-eyebrow"><span>{% trans "Compare" %}</span><span>{% trans "Self-hosted" %}</span></div>
 {% endblock %}
 
-{% block content %}
+{% block manual_title %}{% trans "Self-hosted RSS reader: run NewsBlur on your own server with Docker" %}{% endblock %}
 
-<div class="NB-static-compare-container">
+{% block manual_lede %}{% blocktrans trimmed %}
+The code that runs newsblur.com runs on your server too. Clone the repository and run <code>make</code>, and Docker Compose starts the whole stack for the web, Mobile Web and the native apps.
+{% endblocktrans %}{% endblock %}
 
-    <div class="NB-static-compare-hero">
-        <h1 class="NB-static-compare-title">{% trans "Self-Host NewsBlur with Docker Compose" %}</h1>
-        <p class="NB-static-compare-subtitle">{% blocktrans trimmed %}Run the full NewsBlur stack on your own server with complete data ownership, unlimited self-hosted Jev AI classifiers, and native iOS, iPad, macOS, and Android apps. Comparing open-source licenses? See <a href="/alternative/open-source-rss-reader">Open Source RSS Readers</a>.{% endblocktrans %}</p>
-    </div>
+{% block manual_points %}
+{% url "features" as features_url %}
+{% url "feature-native-apps" as apps_url %}
+{% url "feature-ask-ai" as ask_ai_url %}
+{% url "alt-open-source" as open_source_url %}
+<ul class="NB-manual-points">
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/hard-drives-fill.svg)" aria-hidden="true"></span></span>
+        <b><a href="{{ features_url }}#self-hosted">{% trans "The whole stack" %}</a></b>
+        <span>{% trans "The same services that power newsblur.com, started by Docker Compose." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/devices-fill.svg)" aria-hidden="true"></span></span>
+        <b><a href="{{ apps_url }}">{% trans "Your apps connect" %}</a></b>
+        <span>{% trans "Connect the iPhone, iPad, Mac and Android apps to your own server." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/robot-fill.svg)" aria-hidden="true"></span></span>
+        <b><a href="{{ ask_ai_url }}">{% trans "AI on your own keys" %}</a></b>
+        <span>{% trans "AI features run on your API keys or your own model, with no NewsBlur credit limit." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/github-logo-fill.svg)" aria-hidden="true"></span></span>
+        <b><a href="{{ open_source_url }}">{% trans "MIT licensed" %}</a></b>
+        <span>{% trans "The code is yours to read, change and run." %}</span>
+    </li>
+</ul>
+{% endblock %}
 
-    <div class="NB-feature-detail-how">
-        <h2>{% trans "Docker Compose quickstart" %}</h2>
-        <ol class="NB-feature-detail-steps">
-            <li class="NB-feature-detail-step">{% blocktrans trimmed %}Clone the repository: <code>git clone https://github.com/samuelclay/NewsBlur.git &amp;&amp; cd NewsBlur</code>{% endblocktrans %}</li>
-            <li class="NB-feature-detail-step">{% blocktrans trimmed %}Run <code>make</code> (or <code>docker compose up</code>) to launch every container and apply database migrations automatically{% endblocktrans %}</li>
-            <li class="NB-feature-detail-step">{% blocktrans trimmed %}Configure <code>DOMAIN</code>, <code>ALLOWED_HOSTS</code>, and optional AI / Jev API keys in <code>newsblur_web/local_settings.py</code>{% endblocktrans %}</li>
-            <li class="NB-feature-detail-step">{% blocktrans trimmed %}Import your existing feeds via <strong>Manage &rarr; Import or upload sites</strong>, or connect NewsBlur's native iOS, Mac, and Android apps to your server{% endblocktrans %}</li>
-        </ol>
-    </div>
+{% block manual_body %}
+{% url "alt-open-source" as open_source_url %}
+{% url "feature-intelligence-training" as training_url %}
+{% url "feature-native-apps" as apps_url %}
+{% url "feature-mcp" as mcp_url %}
+{% url "feature-cli" as cli_url %}
+{% url "feature-import" as import_url %}
+{% url "integrations" as integrations_url %}
+{% url "pricing" as pricing_url %}
+<section class="NB-manual-section" id="requirements">
+    <h2>{% trans "What you need" %}</h2>
+    <ul class="NB-manual-list">
+        <li>{% trans "Docker and Docker Compose." %}</li>
+        <li>{% blocktrans trimmed %}A machine with 2 to 4 GB of memory. NewsBlur runs a full stack: a Django web app, Celery workers, Node.js services, PostgreSQL, MongoDB, Redis and Elasticsearch, which is optional and powers search.{% endblocktrans %}</li>
+    </ul>
+    <p>{% blocktrans trimmed %}
+    For the license and how to contribute, see <a href="{{ open_source_url }}">NewsBlur as an open source RSS reader</a>.
+    {% endblocktrans %}</p>
+</section>
 
-    <div class="NB-compare-section">
-        <h2 class="NB-compare-section-title">{% trans "Full-stack architecture & troubleshooting" %}</h2>
-        <p class="NB-compare-section-text">
-            {% blocktrans trimmed %}NewsBlur's Docker Compose stack orchestrates the exact services that power newsblur.com: a Django web app, Celery feed-fetching and AI workers, Node.js services (favicons, page text, real-time sockets), PostgreSQL, MongoDB, Redis, Elasticsearch, HAProxy, and Nginx. If you see <code>the host 127.0.0.1:8000 does not belong to the domain example.com</code> when opening your local instance, set <code>DOMAIN</code> and <code>ALLOWED_HOSTS</code> in <code>newsblur_web/local_settings.py</code> (or update the <code>django_site</code> domain record via <code>manage.py shell</code>) to match your hostname and restart the web container.{% endblocktrans %}
-        </p>
-    </div>
-
-    <div class="NB-compare-section">
-        <h2 class="NB-compare-section-title">{% trans "Unlimited self-hosted Jev AI & full feature parity" %}</h2>
-        <p class="NB-compare-section-text">
-            {% trans "Because a self-hosted server connects directly with your own API keys and has no Stripe usage metering, Jev 1.14 natural language text and image classifiers run unlimited for every account on your server. You also get visual intelligence training, regex classifiers (title, author, text, URL), Ask AI, Daily Briefing, Listen audio & podcasts, Web Feeds, Describe Feeds, AI folder reorganization, Story Clustering, MCP Server (28 tools), CLI, email newsletters, and Mobile Web alongside native iOS, iPad, macOS, and Android apps." %}
-        </p>
-    </div>
-
-    <table class="NB-compare-table">
-        <thead>
-            <tr>
-                <th>{% trans "Deployment Factor" %}</th>
-                <th>NewsBlur</th>
-                <th>FreshRSS</th>
-                <th>Miniflux</th>
-                <th>Tiny Tiny RSS</th>
-            </tr>
-        </thead>
-        <tbody>
-            <tr>
-                <td>{% trans "Docker Support" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> Docker Compose</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Docker or manual" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Docker or binary" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Docker or manual" %}</td>
-            </tr>
-            <tr>
-                <td>{% trans "Quickstart Command" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> <code>make</code> / <code>docker compose up</code></td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Single container" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Single binary or container" %}</td>
-                <td><span class="NB-compare-x">&#10007;</span> {% trans "Manual config required" %}</td>
-            </tr>
-            <tr>
-                <td>{% trans "Resource Footprint" %}</td>
-                <td>{% trans "Full-stack (2–4 GB RAM)" %}</td>
-                <td>{% trans "Low (PHP + SQLite: ~256 MB)" %}</td>
-                <td>{% trans "Minimal (Go binary: ~128 MB)" %}</td>
-                <td>{% trans "Moderate (PHP + Postgres: ~512 MB)" %}</td>
-            </tr>
-            <tr>
-                <td>{% trans "Storage & Search Stack" %}</td>
-                <td>{% trans "PostgreSQL + MongoDB + Redis + Elasticsearch" %}</td>
-                <td>{% trans "SQLite or MySQL/PostgreSQL" %}</td>
-                <td>PostgreSQL</td>
-                <td>PostgreSQL</td>
-            </tr>
-            <tr>
-                <td>{% trans "Official Hosted Option" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "newsblur.com (Free + full suite)" %}</td>
-                <td><span class="NB-compare-x">&#10007;</span> {% trans "Self-host only" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "miniflux.app (minimal, $15/yr)" %}</td>
-                <td><span class="NB-compare-x">&#10007;</span> {% trans "Self-host only" %}</td>
-            </tr>
-            <tr>
-                <td>{% trans "Official Native Apps" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "iOS, iPad, macOS, Android + Mobile Web" %}</td>
-                <td><span class="NB-compare-x">&#10007;</span> {% trans "Third-party only" %}</td>
-                <td><span class="NB-compare-x">&#10007;</span> {% trans "Third-party only" %}</td>
-                <td><span class="NB-compare-x">&#10007;</span> {% trans "Third-party only" %}</td>
-            </tr>
-            <tr>
-                <td>{% trans "Filtering & AI" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Visual training, unlimited self-hosted Jev AI & regex" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Basic filters & labels" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Regex block/keep rules" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Label-based filter rules" %}</td>
-            </tr>
-            <tr>
-                <td>{% trans "Third-Party App Sync" %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Reeder, ReadKit, Unread, NetNewsWire, etc." %}</td>
-                <td><span class="NB-compare-check">&#10003;</span> Google Reader API, Fever API</td>
-                <td><span class="NB-compare-check">&#10003;</span> Fever API, Google Reader API</td>
-                <td><span class="NB-compare-check">&#10003;</span> {% trans "Own API, Fever plugin" %}</td>
-            </tr>
-            <tr>
-                <td>{% trans "License" %}</td>
-                <td>MIT</td>
-                <td>AGPL-3.0</td>
-                <td>Apache 2.0</td>
-                <td>GPL-3.0</td>
-            </tr>
-        </tbody>
-    </table>
-
-    <div class="NB-compare-section">
-        <h2 class="NB-compare-section-title">{% trans "Move freely between hosted and self-hosted" %}</h2>
-        <p class="NB-compare-section-text">
-            {% blocktrans trimmed %}NewsBlur is the only MIT-licensed full-featured RSS reader that offers both a managed hosted service at newsblur.com and Docker self-hosting alongside official native iOS, iPad, macOS, and Android apps and built-in AI. Start hosted with zero server maintenance, export your OPML anytime via <strong>Account &rarr; Download OPML</strong> when you're ready to self-host, or move back to hosted if you ever tire of server upkeep.{% endblocktrans %}
-        </p>
-    </div>
-
-    <div class="NB-feature-detail-faq">
-        <h2>{% trans "Frequently Asked Questions" %}</h2>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "How do I start a self-hosted NewsBlur instance with Docker?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% blocktrans trimmed %}Clone <code>https://github.com/samuelclay/NewsBlur</code> and run <code>make</code> (or <code>docker compose up</code>) from the repository root. Docker Compose starts the Django web app, Celery workers, Node.js services, PostgreSQL, MongoDB, Redis, Elasticsearch, HAProxy, and Nginx and applies migrations automatically.{% endblocktrans %}</p>
+<section class="NB-manual-section" id="install">
+    <h2>{% trans "Install" %}</h2>
+    <div class="NB-manual-steps">
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">1</span>
+                <h3>{% trans "Clone the repository and start it" %}</h3>
+<pre class="NB-manual-code"><code>git clone https://github.com/samuelclay/NewsBlur.git
+cd NewsBlur
+make</code></pre>
+                <p>{% blocktrans trimmed %}
+                <code>make</code>, or <code>docker compose up</code>, launches every container and applies the database migrations.
+                {% endblocktrans %}</p>
+            </div>
         </div>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "How do I fix 'the host 127.0.0.1:8000 does not belong to the domain example.com' when self-hosting NewsBlur?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% blocktrans trimmed %}Django's default Site record starts as <code>example.com</code>. Set <code>DOMAIN</code> and <code>ALLOWED_HOSTS</code> in <code>newsblur_web/local_settings.py</code> (or update the <code>django_site</code> domain row via <code>manage.py shell</code>) to match your hostname, then restart the web container.{% endblocktrans %}</p>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">2</span>
+                <h3>{% trans "Open it in your browser" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Visit <code>https://localhost</code>. If the browser warns about the self-signed certificate, type <code>thisisunsafe</code> to get past it.
+                {% endblocktrans %}</p>
+            </div>
         </div>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "How do AI features and Jev classifiers work on a self-hosted NewsBlur server?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "When you self-host NewsBlur and configure your own API keys, credit caps and Stripe usage billing are bypassed — Jev natural language text and image classifiers, Ask AI, Daily Briefing, Describe Feeds, and AI Reorganize run directly against your own provider keys with no NewsBlur credit limit." %}</p>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">3</span>
+                <h3>{% trans "Set your domain" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Create <code>newsblur_web/local_settings.py</code> to override the settings in <code>docker_local_settings.py</code>. Set <code>DOMAIN</code>, <code>ALLOWED_HOSTS</code> and <code>NEWSBLUR_URL</code> to your hostname, and add any AI keys.
+                {% endblocktrans %}</p>
+            </div>
         </div>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "How much RAM does self-hosting NewsBlur require compared to FreshRSS or Miniflux?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "NewsBlur runs a full stack (Django, Celery, Node.js, PostgreSQL, MongoDB, Redis, and Elasticsearch) and recommends at least 2-4 GB of RAM. Miniflux (Go + PostgreSQL, ~128 MB) and FreshRSS (PHP + SQLite, ~256 MB) are much lighter if you want a minimal VPS footprint." %}</p>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">4</span>
+                <h3>{% trans "Bring your sites" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Open the <b>Manage</b> menu, choose <b>Import or upload sites</b> and click <b>Upload OPML File</b>, or connect the <a href="{{ apps_url }}">native apps</a> to your server. The <a href="{{ import_url }}">import guide</a> has details.
+                {% endblocktrans %}</p>
+            </div>
         </div>
     </div>
+</section>
 
-    {% include "static/_compare_links.xhtml" %}
+<section class="NB-manual-section" id="configure">
+    <h2>{% trans "Settings for your server" %}</h2>
+    <p>{% blocktrans trimmed %}
+    These go in <code>newsblur_web/local_settings.py</code>. The full list is in <code>docker_local_settings.py</code> and <code>settings.py</code>.
+    {% endblocktrans %}</p>
+    <ul class="NB-manual-list">
+        <li>{% blocktrans trimmed %}<code>NEWSBLUR_URL</code>: your domain, <code>https://localhost</code> by default, also used for the Archive browser extension's sign-in.{% endblocktrans %}</li>
+        <li>{% blocktrans trimmed %}<code>SESSION_COOKIE_DOMAIN</code>: the cookie domain for signing in.{% endblocktrans %}</li>
+        <li>{% blocktrans trimmed %}<code>AUTO_PREMIUM</code>: gives new users premium features, on by default.{% endblocktrans %}</li>
+        <li>{% blocktrans trimmed %}<code>AUTO_ENABLE_NEW_USERS</code>: turns on new accounts at sign up, on by default.{% endblocktrans %}</li>
+        <li>{% blocktrans trimmed %}<code>ENFORCE_SIGNUP_CAPTCHA</code>: asks for a captcha on sign up, off by default.{% endblocktrans %}</li>
+        <li>{% blocktrans trimmed %}<code>OPENAI_API_KEY</code>: AI features, and Discover for related stories.{% endblocktrans %}</li>
+        <li>{% blocktrans trimmed %}<code>ASK_AI_MODELS</code> and <code>BRIEFING_MODELS</code>: run Ask AI, Daily Briefing and Web Feeds on your own model, such as Ollama, vLLM, OpenRouter or any OpenAI-compatible server.{% endblocktrans %}</li>
+        <li>{% blocktrans trimmed %}<code>DAYS_OF_UNREAD</code> and <code>DAYS_OF_UNREAD_FREE</code>: days stories stay unread, 30 for premium and 14 for free users by default.{% endblocktrans %}</li>
+    </ul>
+    <p>{% blocktrans trimmed %}
+    The <a href="{{ mcp_url }}">MCP server</a> runs as its own container on port 8099. Start it with <code>docker compose up newsblur_mcp</code> and point your MCP client at <code>https://your-newsblur-domain/mcp/</code>. The <a href="{{ cli_url }}">CLI</a> takes a <code>--server</code> flag for your instance.
+    {% endblocktrans %}</p>
+<pre class="NB-manual-code"><code>docker compose up newsblur_mcp
+newsblur --server https://my-newsblur.example.com auth login</code></pre>
+</section>
 
-    {% include "static/_feature_crosslinks.xhtml" %}
+<section class="NB-manual-section" id="what-you-get">
+    <h2>{% trans "What you get, and what you maintain" %}</h2>
+    <div class="NB-manual-know">
+        <div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Every feature" %}</h3>
+                <p>{% blocktrans trimmed %}
+                <a href="{{ training_url }}">Intelligence training</a> with regex classifiers, Ask AI, Daily Briefing, Listen and podcasts, Web Feeds, Describe Feeds, Reorganize with AI, Story Clustering, the MCP server with 28 tools, the CLI, email newsletters and Mobile Web, beside the native apps.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "AI on your own keys" %}</h3>
+                <p>{% blocktrans trimmed %}
+                A self-hosted server has no credits or usage billing. With your own API keys, natural language text and image classifiers, Ask AI, Daily Briefing, Describe Feeds and Reorganize with AI call your provider directly, for every account on your server.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
+        <div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "The services you run" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Docker Compose runs the same services as newsblur.com: the Django web app, Celery workers for feed fetching and AI, Node.js services for favicons, page text and real-time updates, PostgreSQL, MongoDB, Redis, Elasticsearch, HAProxy and Nginx.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Updates and logs" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Run <code>make</code> after a <code>git pull</code> to update and apply migrations. <code>make log</code> shows the web and Node logs, <code>make logall</code> every container's, and <code>make down</code> stops everything.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "If you see example.com" %}</h3>
+                <p>{% blocktrans trimmed %}
+                If opening your server says the host <code>127.0.0.1:8000</code> does not belong to the domain <code>example.com</code>, set <code>DOMAIN</code> and <code>ALLOWED_HOSTS</code> in <code>newsblur_web/local_settings.py</code> to your hostname, or update the <code>django_site</code> row from <code>manage.py shell</code>, then restart the web container.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
+    </div>
+</section>
 
-</div>
+<section class="NB-manual-section" id="vs">
+    <h2>{% trans "NewsBlur vs other self-hosted readers" %}</h2>
+    <p>{% blocktrans trimmed %}
+    FreshRSS, Miniflux and Tiny Tiny RSS are lighter to run. NewsBlur asks more of your server and gives you more in return.
+    {% endblocktrans %}</p>
+    <div class="NB-manual-card">
+        <table class="NB-manual-table NB-manual-vs NB-manual-vs-wide">
+            <thead><tr><th scope="col">{% trans "Deployment" %}</th><th scope="col">NewsBlur</th><th scope="col">FreshRSS</th><th scope="col">Miniflux</th><th scope="col">Tiny Tiny RSS</th></tr></thead>
+            <tbody>
+                <tr><th scope="row">{% trans "Docker" %}</th><td>{% trans "Docker Compose" %}</td><td>{% trans "Docker or manual" %}</td><td>{% trans "Docker or a single binary" %}</td><td>{% trans "Docker or manual" %}</td></tr>
+                <tr><th scope="row">{% trans "Quick start" %}</th><td><code>make</code> / <code>docker compose up</code></td><td>{% trans "A single container" %}</td><td>{% trans "A single binary or container" %}</td><td>{% trans "Manual configuration required" %}</td></tr>
+                <tr><th scope="row">{% trans "Memory" %}</th><td>{% trans "Full stack, 2 to 4 GB" %}</td><td>{% trans "Low, PHP and SQLite, about 256 MB" %}</td><td>{% trans "Minimal, a Go binary, about 128 MB" %}</td><td>{% trans "Moderate, PHP and PostgreSQL, about 512 MB" %}</td></tr>
+                <tr><th scope="row">{% trans "Storage and search" %}</th><td>{% trans "PostgreSQL, MongoDB, Redis and Elasticsearch" %}</td><td>{% trans "SQLite, MySQL or PostgreSQL" %}</td><td>PostgreSQL</td><td>PostgreSQL</td></tr>
+                <tr><th scope="row"><a href="{{ pricing_url }}">{% trans "Official hosted option" %}</a></th><td>{% trans "newsblur.com, with a free plan" %}</td><td>{% trans "No, self-host only" %}</td><td>{% trans "miniflux.app, minimal, $15 a year" %}</td><td>{% trans "No, self-host only" %}</td></tr>
+                <tr><th scope="row"><a href="{{ apps_url }}">{% trans "Official native apps" %}</a></th><td>{% trans "iPhone, iPad, Mac and Android, plus Mobile Web" %}</td><td>{% trans "Third-party only" %}</td><td>{% trans "Third-party only" %}</td><td>{% trans "Third-party only" %}</td></tr>
+                <tr><th scope="row"><a href="{{ training_url }}">{% trans "Filtering and AI" %}</a></th><td>{% trans "Visual training, AI on your own keys and regex" %}</td><td>{% trans "Basic filters and labels" %}</td><td>{% trans "Regex block and keep rules" %}</td><td>{% trans "Label-based filter rules" %}</td></tr>
+                <tr><th scope="row"><a href="{{ integrations_url }}">{% trans "Third-party app sync" %}</a></th><td>{% trans "Reeder, ReadKit, Unread, NetNewsWire and more" %}</td><td>{% trans "Google Reader API, Fever API" %}</td><td>{% trans "Fever API, Google Reader API" %}</td><td>{% trans "Its own API, Fever plugin" %}</td></tr>
+                <tr><th scope="row"><a href="{{ open_source_url }}">{% trans "License" %}</a></th><td>MIT</td><td>AGPL-3.0</td><td>Apache 2.0</td><td>GPL-3.0</td></tr>
+            </tbody>
+        </table>
+    </div>
+</section>
 
-{% endblock content %}
-{% block footer %}
-    {% render_footer "compare" %}
-{% endblock footer %}
+<section class="NB-manual-section" id="hosted-or-self-hosted">
+    <h2>{% trans "Move between hosted and self-hosted" %}</h2>
+    <p>{% blocktrans trimmed %}
+    Start on newsblur.com with no server to look after, free for up to 64 sites. When you're ready to run your own, click <b>Download OPML</b> in <b>Account</b> and upload the file to your server. If you tire of server upkeep, the same file takes you back. <a href="{{ pricing_url }}">Pricing</a> has the hosted plans.
+    {% endblocktrans %}</p>
+</section>
+{% endblock %}
+
+{% block manual_related %}
+<section class="NB-manual-section" id="keep-reading">
+    <h2>{% trans "Keep reading" %}</h2>
+    <ul class="NB-manual-related">
+        <li><a href="https://blog.newsblur.com/2026/04/01/mcp-server-and-cli/">{% trans "From the blog: The NewsBlur CLI Tool, AI Skill, and MCP Server" %}</a></li>
+        <li><a href="{% url "alt-open-source" %}">{% trans "NewsBlur as an open source RSS reader" %}</a></li>
+        <li><a href="{% url "feature-cli" %}">{% trans "The NewsBlur CLI" %}</a></li>
+        <li><a href="{% url "pricing" %}">{% trans "NewsBlur pricing and plans" %}</a></li>
+        <li><a href="{% url "feature-import" %}">{% trans "Import OPML from any RSS reader" %}</a></li>
+    </ul>
+</section>
+{% endblock %}

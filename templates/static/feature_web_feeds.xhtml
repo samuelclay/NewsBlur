@@ -1,120 +1,192 @@
-{% extends 'base.html' %}
+{% extends 'static/manual_base.xhtml' %}
 {% load i18n %}
-{% load utils_tags %}
-{% block bodyclass %}NB-static NB-static-features NB-static-feature-web-feeds{% endblock %}
-{% block title %}{% trans "Web Feeds: Turn Any Website Into an RSS Feed — NewsBlur" %}{% endblock %}
-{% block nav_title %}{% trans "Web Feeds" %}{% endblock %}
-{% block head %}
-    <meta name="description" content="Follow websites without RSS feeds. NewsBlur's AI analyzes page HTML and proposes 3 to 5 extracted feed variants with optional custom story hints on Premium Archive and Pro.">
-    <meta property="og:title" content="Web Feeds: Turn Any Website Into an RSS Feed — NewsBlur">
-    <meta property="og:description" content="Follow any website without RSS. NewsBlur's AI analyzes page HTML and proposes 3 to 5 extracted feed variants with optional custom story hints.">
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
-    <meta property="og:image" content="https://www.newsblur.com/media/img/features/web-feeds.png">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:site" content="@newsblur">
-    <meta name="twitter:title" content="Web Feeds: Turn Any Website Into an RSS Feed — NewsBlur">
-    <meta name="twitter:description" content="Follow any website without RSS. NewsBlur's AI analyzes page HTML and proposes 3 to 5 extracted feed variants with optional custom story hints.">
-    <meta name="twitter:image" content="https://www.newsblur.com/media/img/features/web-feeds.png">
-    <script type="application/ld+json">
-    {
-        "@context": "https://schema.org",
-        "@type": "FAQPage",
-        "mainEntity": [
-            {
-                "@type": "Question",
-                "name": "What sites can I follow with Web Feeds?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Any public web page that does not publish an RSS feed: independent blogs, company changelogs, release notes, GitHub repos, product pages, job boards, government announcements, and local news sites. Looking for Reddit or X? NewsBlur includes native Reddit (RedListen) and X (API + usage credits) feeds on all plans."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "How does NewsBlur extract stories from a web page?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "NewsBlur's AI analyzes the page HTML and proposes 3 to 5 extracted feed variants so you can pick the cleanest match. You can also provide optional custom story hints to target the exact articles or listings you want."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "How often are Web Feeds checked?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "On the same schedule as regular feeds. Premium Archive gets fast polling, and Premium Pro fetches every feed in your account every 5-15 minutes."
-                }
-            },
-            {
-                "@type": "Question",
-                "name": "What plan do I need for Web Feeds?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": "Web Feeds require a Premium Archive ($99/year) or Premium Pro ($29/month) subscription."
-                }
-            }
-        ]
-    }
-    </script>
+{% load manual_tags %}
+{% comment %}feature_web_feeds.xhtml: the Web Feeds manual page. Its search title, description and questions are in apps/static/manual_copy.py.{% endcomment %}
+{% block manual_bodyclass %}NB-manual-feature-web-feeds{% endblock %}
+
+{% block manual_eyebrow %}
+<div class="NB-manual-eyebrow"><span>{% trans "Web Feeds" %}</span><span class="NB-manual-badge">{% trans "Archive & Pro" %}</span></div>
 {% endblock %}
 
-{% block content %}
+{% block manual_title %}{% trans "Turn any website into an RSS feed" %}{% endblock %}
 
-<div class="NB-feature-detail-container">
+{% block manual_lede %}{% blocktrans trimmed %}
+Follow any website, even ones that don't publish an RSS feed. NewsBlur reads the page, finds the stories on it and checks back for new ones.
+{% endblocktrans %}{% endblock %}
 
-    <div class="NB-feature-detail-hero">
-        <div class="NB-feature-section-badge NB-feature-badge-archive">{% trans "Archive & Pro" %}</div>
-        <h1 class="NB-feature-detail-title">{% trans "Web Feeds" %}</h1>
-        <p class="NB-feature-detail-subtitle">{% trans "Follow any website, even ones that don't publish an RSS feed." %}</p>
-    </div>
+{% block manual_points %}
+<ul class="NB-manual-points">
+    <li>
+        <img src="{{ MEDIA_URL }}img/icons/nouns/web-feed-any-site.svg" alt="">
+        <b>{% trans "Works on any website" %}</b>
+        <span>{% trans "Paste any URL and NewsBlur creates a feed from the page, even without RSS." %}</span>
+    </li>
+    <li>
+        <img src="{{ MEDIA_URL }}img/icons/nouns/web-feed-ai-analyze.svg" alt="">
+        <b>{% trans "AI finds the stories" %}</b>
+        <span>{% trans "You get several story patterns to choose from, each with three sample stories." %}</span>
+    </li>
+    <li>
+        <img src="{{ MEDIA_URL }}img/icons/nouns/web-feed-refine.svg" alt="">
+        <b>{% trans "Refine with a hint" %}</b>
+        <span>{% trans "If none of the options match, type a story title you see on the page and NewsBlur analyzes it again." %}</span>
+    </li>
+    <li>
+        <img src="{{ MEDIA_URL }}img/icons/nouns/web-feed-updates.svg" alt="">
+        <b>{% trans "Updates come to you" %}</b>
+        <span>{% trans "NewsBlur checks the page for changes and delivers new stories to your feed." %}</span>
+    </li>
+</ul>
+{% endblock %}
 
-    <div class="NB-feature-crossbanner">
-        <img src="{{ MEDIA_URL }}embed/icons/nouns/web-feed.svg" class="NB-splash-dropdown-icon NB-splash-dropdown-icon-purple">
-        {% trans "Want to follow Reddit or X?" %} <a href="{% url "feature-reddit-and-x" %}">{% trans "See native Reddit & X Feeds (available on all plans)" %} &rarr;</a>
-    </div>
-
-    <div class="NB-feature-detail-screenshots NB-feature-detail-screenshots-single">
-        <div class="NB-feature-detail-screenshot">
-            <img src="{{ MEDIA_URL }}img/features/web-feeds.png" alt="{% trans 'Web feed creation showing AI-extracted feed variants for a website' %}">
-            <div class="NB-feature-detail-caption">{% trans "AI-extracted feed variants from any web page" %}</div>
+{% block manual_body %}
+<section class="NB-manual-section" id="how-it-works">
+    <h2>{% trans "How it works" %}</h2>
+    <div class="NB-manual-steps">
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">1</span>
+                <h3>{% trans "Paste a URL" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Open <b>Add + Discover Sites</b> and choose the <b>Web Feed</b> tab. Paste any address. NewsBlur fetches the page, strips out navigation and boilerplate, and analyzes what is left.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/web-feeds-paste.webp" width="1480" height="816" alt="{% trans "The Web Feed tab in Add + Discover Sites, with a box to paste any website URL" %}">
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">2</span>
+                <h3>{% trans "Pick a story pattern" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Most pages hold more than one list. NewsBlur typically finds 3 to 5 patterns, each with a label, a description and three sample stories. Select the one you want, pick a folder and subscribe.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/web-feeds-patterns.webp" width="1480" height="912" loading="lazy" alt="{% trans "Two of the four story patterns found on edf.org, each with three sample stories" %}">
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">3</span>
+                <h3>{% trans "Not the right stories? Say so" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Describe a story you are looking for, or type a story title you see on the page, then click <b>Re-analyze</b>. NewsBlur reads the page again with your hint and reorders the patterns.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-step-shot">
+                <img src="{{ MEDIA_URL }}img/features/web-feeds-hint.webp" width="1480" height="864" loading="lazy" alt="{% trans "The story hint box above the story patterns" %}">
+            </div>
         </div>
     </div>
+    <p>{% blocktrans trimmed %}
+    After that it is a feed like any other. NewsBlur checks the page again on your regular feed schedule and new items arrive as unread stories.
+    {% endblocktrans %}</p>
+</section>
 
-    <div class="NB-feature-detail-how">
-        <h2>{% trans "How it works" %}</h2>
-        <ol class="NB-feature-detail-steps">
-            <li class="NB-feature-detail-step">{% blocktrans trimmed %}Paste any URL into the "Add Site" dialog{% endblocktrans %}</li>
-            <li class="NB-feature-detail-step">{% trans "If no RSS feed is found, NewsBlur's AI analyzes the page HTML and proposes 3–5 extracted feed variants" %}</li>
-            <li class="NB-feature-detail-step">{% trans "Preview the variants and add optional custom story hints if you want to focus on specific items" %}</li>
-            <li class="NB-feature-detail-step">{% trans "NewsBlur monitors the page on your regular feed schedule and delivers new stories like standard RSS" %}</li>
-            <li class="NB-feature-detail-step">{% trans "Works with blogs without RSS, release notes, GitHub repos, product pages, job boards, and news sites" %}</li>
-        </ol>
+<section class="NB-manual-section" id="ideas">
+    <h2>{% trans "Ideas" %}</h2>
+    <p>{% blocktrans trimmed %}
+    It works on news sites, blogs, job boards, product pages, or really anything with a list of items that changes over time.
+    {% endblocktrans %}</p>
+    <ul class="NB-manual-ideas">
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/buildings-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "Company blogs without RSS" %}</b>
+            <span>{% trans "Many corporate blogs dropped their RSS feeds years ago. Web Feeds brings them back." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/briefcase-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "Job boards" %}</b>
+            <span>{% trans "Track new postings on a company's careers page." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/bank-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "Government sites" %}</b>
+            <span>{% trans "Follow press releases, meeting agendas, or public notices." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/git-commit-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "Changelog pages" %}</b>
+            <span>{% trans "Monitor when a tool or service ships updates." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/calendar-dots-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "Event listings" %}</b>
+            <span>{% trans "Keep tabs on upcoming concerts, conferences, or local events." %}</span>
+        </li>
+        <li>
+            <span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/storefront-fill.svg)" aria-hidden="true"></span>
+            <b>{% trans "Product pages" %}</b>
+            <span>{% trans "Watch for new arrivals or restocks on stores that don't offer feeds." %}</span>
+        </li>
+    </ul>
+    <p>{% blocktrans trimmed %}
+    The first pattern is usually the main content, such as an article list, blog posts or a product grid. Sometimes a page has several distinct sections worth subscribing to.
+    {% endblocktrans %}</p>
+</section>
+
+<section class="NB-manual-section" id="good-to-know">
+    <h2>{% trans "Good to know" %}</h2>
+    <div class="NB-manual-know">
+        <div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Story hints" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Some pages have several lists, such as a blog section and a job listings section. If the first pattern is not the one you want, describe a story you are looking for or type a story title you see on the page, then click <b>Re-analyze</b>. NewsBlur analyzes the page again with your hint and reorders the patterns.
+                {% endblocktrans %}</p>
+            </div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "When a site changes" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Websites redesign and their HTML shifts. After 3 consecutive failed checks, NewsBlur flags the feed as needing re-analysis and shows a feed exception indicator. Re-analyze the page with one click to generate new extraction rules.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
+        <div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "What gets extracted" %}</h3>
+                <div class="NB-manual-card">
+                    <table class="NB-manual-table">
+                        <thead><tr><th scope="col">{% trans "Field" %}</th><th scope="col">{% trans "Extracted" %}</th></tr></thead>
+                        <tbody>
+                            <tr><th scope="row">{% trans "Title" %}</th><td>{% trans "Always" %}</td></tr>
+                            <tr><th scope="row">{% trans "Link" %}</th><td>{% trans "Always" %}</td></tr>
+                            <tr><th scope="row">{% trans "Content snippet" %}</th><td>{% trans "When the page has one" %}</td></tr>
+                            <tr><th scope="row">{% trans "Image" %}</th><td>{% trans "When the page has one" %}</td></tr>
+                            <tr><th scope="row">{% trans "Author" %}</th><td>{% trans "When the page has one" %}</td></tr>
+                            <tr><th scope="row">{% trans "Date" %}</th><td>{% trans "When the page has one" %}</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p>{% blocktrans trimmed %}
+                Extraction uses XPath expressions, so it stays precise and consistent between checks for as long as the site's HTML structure stays the same.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
     </div>
+</section>
 
-    <div class="NB-feature-detail-faq">
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "What sites can I follow with Web Feeds?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% url "feature-reddit-and-x" as reddit_x_url %}{% blocktrans trimmed %}Any public web page that does not publish an RSS feed: independent blogs, company changelogs, release notes, GitHub repos, product pages, job boards, government announcements, and local news sites. Looking for Reddit or X? NewsBlur includes <a href="{{ reddit_x_url }}">native Reddit (RedListen) and X (API + usage credits) feeds</a> on all plans.{% endblocktrans %}</p>
-        </div>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "How does NewsBlur extract stories from a web page?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "NewsBlur's AI analyzes the page HTML and proposes 3 to 5 extracted feed variants so you can pick the cleanest match. You can also provide optional custom story hints to target the exact articles or listings you want." %}</p>
-        </div>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "How often are Web Feeds checked?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "On the same schedule as regular feeds. Premium Archive gets fast polling, and Premium Pro fetches every feed in your account every 5-15 minutes." %}</p>
-        </div>
-        <div class="NB-feature-detail-faq-item">
-            <h3 class="NB-feature-detail-faq-q">{% trans "What plan do I need for Web Feeds?" %}</h3>
-            <p class="NB-feature-detail-faq-a">{% trans "Web Feeds require a Premium Archive ($99/year) or Premium Pro ($29/month) subscription." %}</p>
-        </div>
-    </div>
+{% include "static/_manual_plans_head.xhtml" with highlight="archive" %}
+                <tr>
+                    <th scope="row">{% trans "Web Feeds" %}</th>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% manual_not_included %}</td>
+                    <td>{% trans "Included, with fast polling" %}</td>
+                    <td>{% trans "Included, checked every 5 to 15 minutes" %}</td>
+                </tr>
+{% include "static/_manual_plans_foot.xhtml" with highlight="archive" %}
+{% endblock %}
 
-    {% include "static/_feature_crosslinks.xhtml" %}
-
-</div>
-
-{% endblock content %}
-{% block footer %}
-    {% render_footer "features" %}
-{% endblock footer %}
+{% block manual_related %}
+<section class="NB-manual-section" id="keep-reading">
+    <h2>{% trans "Keep reading" %}</h2>
+    <ul class="NB-manual-related">
+        <li><a href="https://blog.newsblur.com/2026/03/13/web-feeds/">{% trans "From the blog: Web Feeds, turn any website into an RSS feed" %}</a></li>
+        <li><a href="{% url "feature-reddit-and-x" %}">{% trans "Follow subreddits and X accounts" %}</a></li>
+        <li><a href="{% url "feature-newsletters" %}">{% trans "Read email newsletters as feeds" %}</a></li>
+        <li><a href="{% url "what-is-rss" %}">{% trans "What is RSS?" %}</a></li>
+    </ul>
+</section>
+{% endblock %}

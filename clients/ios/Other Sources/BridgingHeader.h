@@ -22,6 +22,7 @@
 #import "FeedsObjCViewController.h"
 #import "FeedDetailObjCViewController.h"
 #import "FeedTableCell.h"
+#import "FeedDetailTableCell.h"
 #import "NBLoadingCell.h"
 #import "StoryPagesObjCViewController.h"
 #import "StoryDetailObjCViewController.h"
@@ -29,5 +30,7 @@
 #import "ActivityCell.h"
 #import "InteractionCell.h"
 #import "ProfileBadge.h"
+#import "ShareViewController.h"
+#import "NBActivityItemSource.h"
 
 #import "LoginViewController.h"

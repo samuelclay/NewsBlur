@@ -41,6 +41,8 @@ MANIFEST_SECONDS = 6 * 60 * 60
 MANIFESTS_PER_WINDOW = 60
 MANIFEST_WINDOW_SECONDS = 10 * 60
 CHARGE_DEDUPE_SECONDS = 60 * 60
+# apps/listen/manifest.py: allow at most one uncached paid cap-notice audio generation per user per day.
+CAP_NOTICE_LIMIT_SECONDS = 24 * 60 * 60
 SHORT_FEED_TEXT_CHARACTERS = 1500
 ORIGINAL_TEXT_ADVANTAGE = 1.2
 
@@ -293,6 +295,18 @@ def stream_job(
 def was_charged(user_id, key):
     """Whether this user already started generating this exact audio, so it isn't paid for twice."""
     return bool(_redis().get(f"listen:charged:{user_id}:{key}"))
+
+
+def has_active_job(user_id, key):
+    """Whether this user already has a live stream job for this exact audio key (apps/listen/manifest.py)."""
+    r = _redis()
+    existing_job = r.get(f"listen:charged:{user_id}:{key}")
+    return bool(existing_job and r.exists(f"listen:job:{existing_job}"))
+
+
+def claim_cap_notice_generation(user_id):
+    """Allow at most one uncached spoken cap notice per user per day (apps/listen/manifest.py)."""
+    return bool(_redis().set(f"listen:cap_notice:{user_id}", 1, nx=True, ex=CAP_NOTICE_LIMIT_SECONDS))
 
 
 def first_request(user_id, manifest_id, index):

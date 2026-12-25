@@ -1,58 +1,70 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- infrequent_cutoff_dialog.xml: radio options hosted inside InfrequentCutoffDialogFragment.java's Window Light sheet. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="wrap_content"
+    android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:orientation="vertical">
-
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center_horizontal"
-        android:layout_marginTop="16dp"
-        android:text="@string/infrequent_choice_title"
-        android:textSize="18sp"
-        android:textStyle="bold" />
+    android:orientation="vertical"
+    android:paddingStart="16dp"
+    android:paddingTop="6dp"
+    android:paddingEnd="16dp"
+    android:paddingBottom="4dp">
 
     <RadioGroup
-        android:layout_width="wrap_content"
+        android:id="@+id/cutoff_radio_group"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_gravity="bottom|center_horizontal"
-        android:layout_marginTop="8dp"
         android:orientation="vertical"
-        android:paddingStart="25dip"
-        android:paddingTop="10dip"
-        android:paddingEnd="25dip"
-        android:paddingBottom="10dip">
+        android:paddingVertical="4dp">
 
         <RadioButton
             android:id="@+id/radio_5"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/infrequent_5" />
+            android:minHeight="48dp"
+            android:paddingStart="10dp"
+            android:paddingEnd="14dp"
+            android:text="@string/infrequent_5"
+            android:textSize="15sp" />
 
         <RadioButton
             android:id="@+id/radio_15"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/infrequent_15" />
+            android:minHeight="48dp"
+            android:paddingStart="10dp"
+            android:paddingEnd="14dp"
+            android:text="@string/infrequent_15"
+            android:textSize="15sp" />
 
         <RadioButton
             android:id="@+id/radio_30"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/infrequent_30" />
+            android:minHeight="48dp"
+            android:paddingStart="10dp"
+            android:paddingEnd="14dp"
+            android:text="@string/infrequent_30"
+            android:textSize="15sp" />
 
         <RadioButton
             android:id="@+id/radio_60"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/infrequent_60" />
+            android:minHeight="48dp"
+            android:paddingStart="10dp"
+            android:paddingEnd="14dp"
+            android:text="@string/infrequent_60"
+            android:textSize="15sp" />
 
         <RadioButton
             android:id="@+id/radio_90"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="@string/infrequent_90" />
+            android:minHeight="48dp"
+            android:paddingStart="10dp"
+            android:paddingEnd="14dp"
+            android:text="@string/infrequent_90"
+            android:textSize="15sp" />
 
     </RadioGroup>
 </LinearLayout>

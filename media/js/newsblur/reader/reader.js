@@ -118,6 +118,19 @@
                 // announced, and clicking it shows the newest of them (show_newest_realtime_new_stories). The iOS and
                 // Android apps use the same cap.
                 REALTIME_NEW_STORY_CAP: 20,
+                // reader.js ensure_socket_connected_on_return: server pingInterval is 30s; 45s without an inbound
+                // frame indicates a connection that went stale while the tab or OS slept.
+                REALTIME_STALE_SOCKET_MS: 45 * 1000,
+                // reader.js catch_up_realtime_new_stories: minimum interval after list load or last catch-up check.
+                REALTIME_CATCH_UP_COOLDOWN_MS: 30 * 1000,
+                // reader.js schedule_realtime_catch_up: random jitter window after socket reconnect so
+                // a Node socket server restart doesn't stampede the web servers all at once.
+                REALTIME_CATCH_UP_JITTER_MS: 30 * 1000,
+                // apps/reader/views.py unread_story_hashes caps each feed at 500 story hashes.
+                REALTIME_UNREAD_HASHES_FEED_LIMIT: 500,
+                // reader.js catch_up_realtime_new_stories: above this many feeds, omit feed_id on GET
+                // unread_story_hashes or use POST on river_stories so GET URL limits aren't exceeded.
+                REALTIME_MAX_FEED_IDS_GET: 100,
                 // new_stories_indicator_view.js hides the pill this long after the reader first scrolls away from it,
                 // and brings it back only once the list hasn't scrolled for REALTIME_PILL_RETURN_AFTER_IDLE.
                 REALTIME_PILL_HIDE_AFTER_SCROLLING: 5000,
@@ -132,7 +145,9 @@
                 FIND_NEXT_UNREAD_STORY_TRIES: 100,
                 RIVER_STORIES_FOR_STANDARD_ACCOUNT: 3,
                 MIN_FEED_LIST_SIZE: 225,
-                MIN_STORY_LIST_SIZE: 68
+                MIN_STORY_LIST_HEIGHT: 68,
+                MIN_STORY_LIST_WIDTH: 320,
+                MIN_STORY_WIDTH: 220
             };
 
             // ==================
@@ -226,10 +241,16 @@
                 };
                 NEWSBLUR.assets.fetch_playback_state(restore, restore);
             });
-            // reader.js: the next page load draws the feed list with the unread counts on screen.
-            document.addEventListener('visibilitychange', function () {
-                if (document.visibilityState === 'hidden') NEWSBLUR.assets.save_feed_list_counts();
-            });
+            // reader.js: the next page load draws the feed list with the unread counts on screen; returning
+            // to a visible tab or regaining network checks whether the real-time socket dropped or went stale.
+            document.addEventListener('visibilitychange', _.bind(function () {
+                if (document.visibilityState === 'hidden') {
+                    NEWSBLUR.assets.save_feed_list_counts();
+                } else if (document.visibilityState === 'visible') {
+                    this.ensure_socket_connected_on_return();
+                }
+            }, this));
+            window.addEventListener('online', _.bind(this.ensure_socket_connected_on_return, this));
             window.addEventListener('pagehide', function () {
                 NEWSBLUR.assets.save_feed_list_counts();
             });
@@ -342,9 +363,10 @@
             if (options.resize) {
                 this.$s.$story_pane.stop(true).css('left', story_pane_position);
             } else if (!options.slide) {
-                // reader.js: when the reader picks the view itself (a selected story's site view, an opened
-                // folder's view, a fallback), sliding across looked like the story scrolling in from the side,
-                // so the pane jumps there. Only a view the reader chose by hand passes options.slide.
+                // reader.js: when the reader picks the view itself (an opened folder's or site's view, a
+                // fallback), nothing chosen by hand is on screen to slide away from, so the pane jumps there.
+                // A view chosen by hand, or a story selected whose site keeps another view
+                // (views/story_title_view.js and story_list_view.js switch_story_view), passes options.slide.
                 this.$s.$story_pane.stop(true).css('left', -100 * offset_multiplier + '%');
             } else {
                 this.$s.$story_pane.animate({
@@ -400,6 +422,15 @@
             this.adjust_for_narrow_window();
         },
 
+        // jquery.layout can finish sizing the story after the window and feed divider callbacks.
+        // appearance_popover.js needs the final width for Position and Margin's tag column.
+        resize_story_controls: function () {
+            var popover = NEWSBLUR.Appearance && NEWSBLUR.Appearance.active_popover;
+            if (popover && popover._open && popover.options.area == 'detail') {
+                NEWSBLUR.Appearance.mark_story_positions(popover.$el, NEWSBLUR.assets.preference('sd_header'));
+            }
+        },
+
         adjust_for_narrow_window: function () {
             // Check if layout is ready or still being assembled
             if (!NEWSBLUR.reader.layout.contentLayout) return;
@@ -430,6 +461,10 @@
                 $windows.toggleClass('NB-narrow-content', narrow);
                 var extranarrow = center_width < 666;
                 $windows.toggleClass('NB-extra-narrow-content', extranarrow);
+                var popover = NEWSBLUR.Appearance && NEWSBLUR.Appearance.active_popover;
+                if (popover && popover._open && NEWSBLUR.Appearance.is_titles_area(popover.options.area)) {
+                    popover.resize_titles(center_width);
+                }
                 var wide = center_width > 980;
                 $windows.toggleClass('NB-wide-content', wide);
                 var extrawide = center_width > 1180;
@@ -450,6 +485,8 @@
                 $windows.removeClass('NB-narrow');
             }
 
+            // reader.css changes the story padding after jquery.layout has sized the pane.
+            this.resize_story_controls();
             var feed_pane_edge = NEWSBLUR.utils.layout_edge('west');
             var pane = this.layout.outerLayout.panes[feed_pane_edge];
             var width = this.layout.outerLayout.state[feed_pane_edge].size;
@@ -468,10 +505,20 @@
             // side-by-side titles pane are east panes (see NEWSBLUR.utils.layout_edge).
             var story_anchor_edge = NEWSBLUR.utils.layout_edge(story_anchor);
             var feed_pane_edge = NEWSBLUR.utils.layout_edge('west');
+            var story_layout = NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout');
+            // reader.js builds the first layout before mobile_layout_view.js sets flags.mobile.
+            var side_pane = story_anchor == 'west' && !window.matchMedia(NEWSBLUR.mobile_utils.MEDIA_QUERY).matches;
+            var side_by_side = story_layout == 'split' && side_pane;
+            var divider = 1;
+            // reader.js: the feed divider must leave room for both panes inside it.
+            var reader_min = side_by_side ?
+                this.constants.MIN_STORY_LIST_WIDTH + divider + this.constants.MIN_STORY_WIDTH : 0;
 
             if (options.right_side) {
                 this.layout.contentLayout && this.layout.contentLayout.destroy();
                 this.layout.rightLayout && this.layout.rightLayout.destroy();
+                this.layout.contentLayout = null;
+                this.layout.rightLayout = null;
                 // this.layout.leftCenterLayout && this.layout.leftCenterLayout.destroy();
                 // this.layout.leftLayout && this.layout.leftLayout.destroy();
                 // this.layout.outerLayout && this.layout.outerLayout.destroy();
@@ -491,8 +538,7 @@
                     _.contains(['split', 'full'], NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout')));
             // reader.js: a phone list (views/mobile_layout_view.js) borrows the compact rows of the
             // side-by-side titles pane, which are styled under NB-story-pane-west.
-            if (this.flags.mobile &&
-                NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout') == 'list') {
+            if (this.flags.mobile && story_layout == 'list') {
                 $('.right-pane').addClass('NB-story-pane-west');
             }
             if (!options.right_side) {
@@ -501,6 +547,10 @@
                     fxName: "slideOffscreen",
                     fxSettings: { duration: 560, easing: "easeInOutQuint" },
                     center__paneSelector: ".right-pane",
+                    center__minWidth: reader_min,
+                    // mobile_layout_view.js gives each screen the full width and
+                    // calls resizeAll when the desktop panes are visible again.
+                    onresizeall_start: function () { return !NEWSBLUR.reader.flags.mobile; },
                     resizerDragOpacity: 0.6,
                     resizeWhileDragging: true,
                     enableCursorHotkey: false,
@@ -556,10 +606,12 @@
                     enableCursorHotkey: false,
                     togglerLength_open: 0
                 });
+            } else if (this.layout.outerLayout.options.center.minWidth != reader_min) {
+                this.layout.outerLayout.options.center.minWidth = reader_min;
+                this.layout.outerLayout.resizeAll();
             }
 
-            if (_.contains(['split', 'full'],
-                NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout'))) {
+            if (_.contains(['split', 'full'], story_layout)) {
                 var rightLayoutOptions = {
                     resizeWhileDragging: true,
                     center__paneSelector: ".content-pane",
@@ -584,26 +636,28 @@
                     fxSettings_open: { duration: 0, easing: "easeInOutQuint" },
                     resizeWhileDragging: true,
                     center__paneSelector: ".content-center",
-                    spacing_open: story_anchor == 'west' ? 1 : 1,
+                    center__onresize_end: this.resize_story_controls,
+                    center__minWidth: side_by_side ? this.constants.MIN_STORY_WIDTH : 0,
+                    spacing_open: divider,
                     resizerDragOpacity: 0.6,
                     enableCursorHotkey: false,
                     togglerLength_open: 0
                 };
-                if (NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout') == 'full') {
+                if (story_layout == 'full') {
                     contentLayoutOptions[story_anchor_edge + '__initHidden'] = true;
                     this.flags['story_titles_closed'] = true;
                 } else {
                     this.flags['story_titles_closed'] = false;
                 }
                 contentLayoutOptions[story_anchor_edge + '__paneSelector'] = '.right-north';
-                contentLayoutOptions[story_anchor_edge + '__minSize'] = this.constants.MIN_STORY_LIST_SIZE;
+                contentLayoutOptions[story_anchor_edge + '__minSize'] = side_pane ?
+                    this.constants.MIN_STORY_LIST_WIDTH : this.constants.MIN_STORY_LIST_HEIGHT;
                 contentLayoutOptions[story_anchor_edge + '__size'] = this.model.preference('story_titles_pane_size');
-                contentLayoutOptions[story_anchor_edge + '__onresize_end'] = $.rescope(this.save_story_titles_pane_size, this);
+                contentLayoutOptions[story_anchor_edge + '__onresize_end'] = _.bind(this.save_story_titles_pane_size, this);
                 contentLayoutOptions[story_anchor_edge + '__onclose_start'] = $.rescope(this.toggle_story_titles_pane, this);
                 contentLayoutOptions[story_anchor_edge + '__onopen_start'] = $.rescope(this.toggle_story_titles_pane, this);
                 this.layout.contentLayout = this.$s.$content_pane.layout(contentLayoutOptions);
-            } else if (_.contains(['list', 'grid', 'magazine'],
-                NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout'))) {
+            } else if (_.contains(['list', 'grid', 'magazine'], story_layout)) {
                 var rightLayoutOptions = {
                     resizeWhileDragging: true,
                     center__paneSelector: ".content-pane",
@@ -624,6 +678,7 @@
                 var contentLayoutOptions = {
                     resizeWhileDragging: true,
                     center__paneSelector: ".right-north",
+                    center__onresize_end: this.resize_story_controls,
                     spacing_open: 0,
                     resizerDragOpacity: 0.6,
                     enableCursorHotkey: false,
@@ -676,8 +731,19 @@
             }).tipsy('enable');
         },
 
+        remember_pane_size: function (state, options, preference) {
+            // jquery.layout.js disables autoResize on manual resizes. Save once on
+            // release, before a preset can rebuild the pane, and let it grow back
+            // to the chosen size after a temporary squeeze.
+            if (state.autoResize || state.isResizing) return;
+            options.size = state.size;
+            state.autoResize = true;
+            this.model.preference(preference, state.size);
+        },
+
         save_feed_pane_size: function (pane, $pane, state, options, name) {
             if (!this.layout.outerLayout) return;
+            this.remember_pane_size(state, options, 'feed_pane_size');
 
             // reader.js: the feed list is the east pane in RTL (NEWSBLUR.utils.layout_edge),
             // so the dashboard splash is offset from the right edge instead of the left.
@@ -685,31 +751,19 @@
 
             $('#NB-splash').css(NEWSBLUR.utils.is_rtl() ? 'right' : 'left', feed_pane_size);
             this.adjust_for_narrow_window();
-            this.flags.set_feed_pane_size = this.flags.set_feed_pane_size || _.debounce(_.bind(function () {
-                var feed_pane_size = this.layout.outerLayout.state[NEWSBLUR.utils.layout_edge('west')].size;
-                // console.log('debounced save_feed_pane_size', this, feed_pane_size);
-                this.model.preference('feed_pane_size', feed_pane_size);
-                this.flags.set_feed_pane_size = null;
-            }, this), 1000);
-            this.flags.set_feed_pane_size();
         },
 
         save_story_titles_pane_size: function (pane, $pane, state, options, name) {
             if (!this.layout.contentLayout) return;
+            this.remember_pane_size(state, options, 'story_titles_pane_size');
 
             this.flags.scrolling_by_selecting_story_title = true;
             clearTimeout(this.locks.scrolling);
             this.align_story_pane_to_current_view();
 
-            this.flags.set_story_titles_size = this.flags.set_story_titles_size || _.debounce(_.bind(function () {
-                var story_titles_size = this.layout.contentLayout.state[NEWSBLUR.utils.layout_edge(this.model.preference('story_pane_anchor'))].size;
-                this.model.preference('story_titles_pane_size', story_titles_size);
-                this.flags.set_story_titles_size = null;
-                this.locks.scrolling = _.delay(_.bind(function () {
-                    this.flags.scrolling_by_selecting_story_title = false;
-                }, this), 100);
-            }, this), 1000);
-            this.flags.set_story_titles_size();
+            this.locks.scrolling = _.delay(_.bind(function () {
+                this.flags.scrolling_by_selecting_story_title = false;
+            }, this), 1100);
 
             this.flags.resize_window = this.flags.resize_window || _.debounce(_.bind(function () {
                 this.resize_window();
@@ -776,6 +830,9 @@
             // Show Archive folder for staff users only
             if (NEWSBLUR.Globals.is_staff) {
                 $('.NB-feeds-header-archive-container').removeClass('NB-hidden');
+            }
+            if (NEWSBLUR.Appearance) {
+                NEWSBLUR.Appearance.apply();
             }
         },
 
@@ -897,13 +954,13 @@
             return feed_id;
         },
 
-        show_next_story: function (direction) {
+        show_next_story: function (direction, options) {
             var story = NEWSBLUR.assets.stories.get_next_story(direction, {
                 score: this.get_unread_view_score()
             });
             console.log(['story show_next_story', story, direction]);
             if (story) {
-                story.set('selected', true);
+                story.set('selected', true, options && options.selected_automatically ? { selected_automatically: true } : undefined);
             }
 
             if (NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout') == 'full' &&
@@ -918,10 +975,16 @@
             }
         },
 
-        show_next_unread_story: function () {
+        show_next_unread_story: function (options) {
             var unread_count = this.get_total_unread_count();
+            // reader.js: continuing a multi-page unread search (options === true) keeps whether opening the feed triggered it.
+            var selected_automatically = options === true ?
+                !!this.flags['find_next_unread_automatically'] :
+                !!(options && options.selected_automatically);
+            this.flags['find_next_unread_automatically'] = selected_automatically;
 
             if (this.flags['feed_list_showing_starred']) {
+                this.flags['find_next_unread_automatically'] = false;
                 this.slide_intelligence_slider(0);
                 this.flags['feed_list_showing_starred'] = false;
                 this.open_next_unread_story_across_feeds();
@@ -929,7 +992,8 @@
                 var next_story = NEWSBLUR.assets.stories.get_next_unread_story();
                 if (next_story) {
                     this.counts['find_next_unread_on_page_of_feed_stories_load'] = 0;
-                    next_story.set('selected', true);
+                    this.flags['find_next_unread_automatically'] = false;
+                    next_story.set('selected', true, selected_automatically ? { selected_automatically: true } : undefined);
                 } else if (this.counts['find_next_unread_on_page_of_feed_stories_load'] <
                     this.constants.FIND_NEXT_UNREAD_STORY_TRIES &&
                     !NEWSBLUR.assets.stories.no_more_stories) {
@@ -938,8 +1002,13 @@
                     this.load_page_of_feed_stories();
                 } else if (this.counts['find_next_unread_on_page_of_feed_stories_load'] >=
                     this.constants.FIND_NEXT_UNREAD_STORY_TRIES) {
+                    this.flags['find_next_unread_automatically'] = false;
                     this.open_next_unread_story_across_feeds(true);
+                } else {
+                    this.flags['find_next_unread_automatically'] = false;
                 }
+            } else {
+                this.flags['find_next_unread_automatically'] = false;
             }
         },
 
@@ -1342,13 +1411,14 @@
         find_story_with_action_preference_on_open_feed: function () {
             var open_feed_action = this.model.preference('open_feed_action');
 
+            // reader.js: automatic selection while opening a feed/folder jumps the story pane instead of sliding.
             if (!this.active_story && open_feed_action == 'newest' &&
                 !this.flags['feed_list_showing_starred']) {
-                this.show_next_unread_story();
+                this.show_next_unread_story({ selected_automatically: true });
             } else if (!this.active_story &&
                 NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout') == 'full' &&
                 NEWSBLUR.assets.preference('feed_view_single_story')) {
-                this.show_next_unread_story();
+                this.show_next_unread_story({ selected_automatically: true });
             }
         },
 
@@ -1509,6 +1579,9 @@
                 _.defer(_.bind(this.open_faq_modal, this), 100);
                 return;
             }
+            // reader_signup_intent.js: a new account opens what it signed up for (or ?test=intent_<name>),
+            // and the dialogs below wait while its note is up.
+            if (NEWSBLUR.SignupIntent.handle_load(options)) return;
             // Skip normal dialog logic for other test params (growth1, growth2, etc.)
             if (test_param) {
                 return;
@@ -1682,6 +1755,7 @@
                 'trending_view': false,
                 'trending_type': null,
                 'select_story_in_feed': null,
+                'find_next_unread_automatically': false,
                 'global_blurblogs': false,
                 'reloading_feeds': false,
             });
@@ -1827,6 +1901,9 @@
             this.active_folder = null;
             this.active_feed = null;
             this.active_story = null;
+            if (NEWSBLUR.Appearance) {
+                NEWSBLUR.Appearance.apply();
+            }
 
             NEWSBLUR.assets.stories.reset();
             NEWSBLUR.app.feed_selector.hide_feed_selector();
@@ -2425,69 +2502,22 @@
             }
 
 
-            var $split = $(".NB-task-layout-split");
-            var $list = $(".NB-task-layout-list");
-            var $grid = $(".NB-task-layout-grid");
-            var $magazine = $(".NB-task-layout-magazine");
-            var $full = $(".NB-task-layout-full");
             var story_layout = NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout');
             this.$s.$story_titles[0].className = this.$s.$story_titles[0].className.replace(/ ?NB-layout-\w+/gi, '');
             this.$s.$story_titles.addClass('NB-layout-' + story_layout);
 
-            if (story_layout == 'list') {
+            if (_.contains(['list', 'grid', 'magazine'], story_layout)) {
                 $('.NB-taskbar-button.task_view_page').addClass('NB-hidden');
                 $('.NB-taskbar-button.task_view_feed').addClass('NB-first');
                 $('.NB-taskbar-button.task_view_story').addClass('NB-hidden');
                 $('.NB-taskbar-button.task_view_text').addClass('NB-last');
-                $full.removeClass('NB-active');
-                $split.removeClass('NB-active');
-                $list.addClass('NB-active');
-                $grid.removeClass('NB-active');
-                $magazine.removeClass('NB-active');
-            } else if (story_layout == 'grid') {
-                $('.NB-taskbar-button.task_view_page').addClass('NB-hidden');
-                $('.NB-taskbar-button.task_view_feed').addClass('NB-first');
-                $('.NB-taskbar-button.task_view_story').addClass('NB-hidden');
-                $('.NB-taskbar-button.task_view_text').addClass('NB-last');
-                $full.removeClass('NB-active');
-                $split.removeClass('NB-active');
-                $list.removeClass('NB-active');
-                $grid.addClass('NB-active');
-                $magazine.removeClass('NB-active');
-            } else if (story_layout == 'magazine') {
-                $('.NB-taskbar-button.task_view_page').addClass('NB-hidden');
-                $('.NB-taskbar-button.task_view_feed').addClass('NB-first');
-                $('.NB-taskbar-button.task_view_story').addClass('NB-hidden');
-                $('.NB-taskbar-button.task_view_text').addClass('NB-last');
-                $full.removeClass('NB-active');
-                $split.removeClass('NB-active');
-                $list.removeClass('NB-active');
-                $grid.removeClass('NB-active');
-                $magazine.addClass('NB-active');
-            } else if (story_layout == 'split') {
+            } else if (_.contains(['split', 'full'], story_layout)) {
                 if (!this.flags.river_view) {
                     $('.NB-taskbar-button.task_view_page').removeClass('NB-hidden');
                     $('.NB-taskbar-button.task_view_feed').removeClass('NB-first');
                 }
                 $('.NB-taskbar-button.task_view_story').removeClass('NB-hidden');
                 $('.NB-taskbar-button.task_view_text').removeClass('NB-last');
-                $full.removeClass('NB-active');
-                $split.addClass('NB-active');
-                $list.removeClass('NB-active');
-                $grid.removeClass('NB-active');
-                $magazine.removeClass('NB-active');
-            } else if (story_layout == 'full') {
-                if (!this.flags.river_view) {
-                    $('.NB-taskbar-button.task_view_page').removeClass('NB-hidden');
-                    $('.NB-taskbar-button.task_view_feed').removeClass('NB-first');
-                }
-                $('.NB-taskbar-button.task_view_story').removeClass('NB-hidden');
-                $('.NB-taskbar-button.task_view_text').removeClass('NB-last');
-                $full.addClass('NB-active');
-                $split.removeClass('NB-active');
-                $list.removeClass('NB-active');
-                $grid.removeClass('NB-active');
-                $magazine.removeClass('NB-active');
             }
 
             if (_.contains(['starred', 'read'], feed_id)) {
@@ -2502,20 +2532,44 @@
         // = Story Layout =
         // ================
 
-        switch_story_layout: function (story_layout, force) {
+        switch_story_layout: function (story_layout, force, options) {
+            options = options || {};
+            var explicit_layout = story_layout;
             var feed_layout = NEWSBLUR.assets.view_setting(this.active_feed, 'layout');
             var active_layout = this.story_layout;
-            var original_layout = this.story_layout;
             story_layout = story_layout || feed_layout || active_layout;
 
             // console.log(['switch_story_layout', active_layout, feed_layout, story_layout, this.active_feed, story_layout == active_layout]);
-            if (story_layout == active_layout && !force) return;
+            if (story_layout == active_layout && !force) {
+                if (NEWSBLUR.Appearance) {
+                    NEWSBLUR.Appearance.apply();
+                }
+                return;
+            }
 
             this.story_layout = story_layout;
 
             if (!this.active_feed) return;
 
-            NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, { 'layout': story_layout });
+            // reader.js: apply effective per-feed/folder style classes before story_titles renders.
+            if (NEWSBLUR.Appearance) {
+                NEWSBLUR.Appearance.apply();
+            }
+
+            // reader.js: only persist a per-feed/folder layout override when the reader explicitly
+            // picks a layout (not when opening a feed). Picking the global default clears any
+            // existing override on this feed/folder.
+            if (explicit_layout && !options.skip_save) {
+                var default_layout = NEWSBLUR.Preferences['story_layout'];
+                var stored = NEWSBLUR.Preferences.view_settings && NEWSBLUR.Preferences.view_settings[this.active_feed + ''];
+                if (story_layout == default_layout) {
+                    if (stored && !_.isString(stored) && stored['l']) {
+                        NEWSBLUR.assets.clear_view_settings('layout', null, this.active_feed);
+                    }
+                } else {
+                    NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, { 'layout': story_layout });
+                }
+            }
 
             this.set_correct_story_view_for_feed();
             this.apply_resizable_layout({ right_side: true });
@@ -2558,6 +2612,14 @@
             this.switch_to_correct_view();
             this.make_feed_title_in_stories();
             this.add_body_classes();
+            // reader.js: a style change can redraw the same layout. Rebuilding its menu would
+            // detach the clicked option before jquery.newsblur.js checks for an outside click.
+            if (NEWSBLUR.Appearance && story_layout != active_layout) {
+                NEWSBLUR.Appearance.on_layout_change(story_layout);
+            }
+            if (NEWSBLUR.app.mobile && NEWSBLUR.app.mobile.is_active()) {
+                NEWSBLUR.app.mobile.update_titles_bar();
+            }
 
             _.defer(function () {
                 NEWSBLUR.app.story_titles.scroll_to_selected_story();
@@ -3317,7 +3379,7 @@
                         !this.active_story &&
                         _.contains(['full'], NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout')) &&
                         !this.counts['find_next_unread_on_page_of_feed_stories_load']) {
-                        this.show_next_story(1);
+                        this.show_next_story(1, { selected_automatically: true });
                     }
 
                 }
@@ -3900,6 +3962,14 @@
                 }
             } else if (this.active_story && this.active_story.get('read_status')) {
                 NEWSBLUR.assets.stories.mark_unread(story);
+                if (NEWSBLUR.ReaderToast) {
+                    NEWSBLUR.ReaderToast.show({
+                        title: gettext('Unread'),
+                        style: 'info',
+                        accent_color: NEWSBLUR.ReaderToast.feed_accent_color(story),
+                        auto_dismiss_ms: 1500
+                    });
+                }
             }
         },
 
@@ -4753,9 +4823,7 @@
         },
 
         open_story_options_popover: function () {
-            NEWSBLUR.StoryOptionsPopover.create({
-                anchor: this.$s.$taskbar_options
-            });
+            NEWSBLUR.Appearance.open_taskbar_menu(this.$s.$taskbar_options);
         },
 
         show_authentication_lost: function () {
@@ -4836,7 +4904,21 @@
                 .removeClass('NB-theme-feed-size-m')
                 .removeClass('NB-theme-feed-size-l')
                 .removeClass('NB-theme-feed-size-xl');
-            $body.addClass('NB-theme-feed-size-' + NEWSBLUR.Preferences['feed_size']);
+            // reader.js: story titles and the feed list are sized and spaced separately. Story titles
+            // (and the dashboard) use the NB-theme-feed-size-* and NB-density-* classes; the feed
+            // list has its own NB-feedlist-size-* and NB-feedlist-density-*. An account that has
+            // never set the story titles' own values keeps using the feed list's.
+            var title_size = (NEWSBLUR.Appearance && NEWSBLUR.Appearance.linear_pref('story_title_size')) ||
+                NEWSBLUR.Preferences['story_title_size'] || NEWSBLUR.Preferences['feed_size'];
+            var title_density = (NEWSBLUR.Appearance && NEWSBLUR.Appearance.linear_pref('story_title_density')) ||
+                NEWSBLUR.Preferences['story_title_density'] || NEWSBLUR.Preferences['density'];
+            $body.addClass('NB-theme-feed-size-' + title_size);
+            _.each(['xs', 's', 'm', 'l', 'xl'], function (size) {
+                $body.toggleClass('NB-feedlist-size-' + size, size == NEWSBLUR.Preferences['feed_size']);
+            });
+            _.each(['tight', 'compact', 'comfortable', 'roomy', 'airy'], function (density) {
+                $body.toggleClass('NB-feedlist-density-' + density, density == NEWSBLUR.Preferences['density']);
+            });
             $body.removeClass('NB-theme-feed-font-whitney')
                 .removeClass('NB-theme-feed-font-lucida')
                 .removeClass('NB-theme-feed-font-gotham');
@@ -4849,22 +4931,34 @@
                 .removeClass('NB-line-spacing-xl');
             $body.addClass('NB-line-spacing-' + NEWSBLUR.Preferences['story_line_spacing']);
 
-            $body.removeClass('NB-density-compact')
-                .removeClass('NB-density-comfortable');
-            $body.addClass('NB-density-' + NEWSBLUR.Preferences['density']);
+            _.each(['tight', 'compact', 'comfortable', 'roomy', 'airy'], function (density) {
+                $body.toggleClass('NB-density-' + density, density == title_density);
+            });
 
+            // reader.js: List style (Stacked or Single line), drawn by css/reader/story_titles.css.
+            var list_style = (NEWSBLUR.Appearance && NEWSBLUR.Appearance.linear_pref('list_style')) ||
+                NEWSBLUR.Preferences['list_style'];
+            $body.toggleClass('NB-list-style-single', list_style == 'single');
+
+            var content_preview = (NEWSBLUR.Appearance && NEWSBLUR.Appearance.linear_pref('show_content_preview')) ||
+                NEWSBLUR.Preferences['show_content_preview'];
             $body.removeClass('NB-content-preview-title')
                 .removeClass('NB-content-preview-small')
                 .removeClass('NB-content-preview-medium')
                 .removeClass('NB-content-preview-large');
-            $body.addClass('NB-content-preview-' + NEWSBLUR.Preferences['show_content_preview']);
+            $body.addClass('NB-content-preview-' + content_preview);
 
+            var image_preview = (NEWSBLUR.Appearance && NEWSBLUR.Appearance.linear_pref('image_preview')) ||
+                NEWSBLUR.Preferences['image_preview'];
             $body.removeClass('NB-image-preview-none')
                 .removeClass('NB-image-preview-small-left')
                 .removeClass('NB-image-preview-small-right')
                 .removeClass('NB-image-preview-large-left')
                 .removeClass('NB-image-preview-large-right');
-            $body.addClass('NB-image-preview-' + NEWSBLUR.Preferences['image_preview']);
+            $body.addClass('NB-image-preview-' + image_preview);
+
+            // reader.js: the newer appearance settings of the Feeds, Story titles and Style menus.
+            NEWSBLUR.Appearance.apply();
 
             if (reset_stories) {
                 this.show_story_titles_above_intelligence_level({ 'animate': true, 'follow': true });
@@ -5000,6 +5094,8 @@
                     NEWSBLUR.app.story_tab_view.open_story();
                 }
             }
+
+            if (!options.resize && NEWSBLUR.Appearance) NEWSBLUR.Appearance.refresh_story_controls();
 
             this.setup_mousemove_on_views();
             // reader.js keeps persistent navigation still between stories, revealing only new or changed controls.
@@ -5269,16 +5365,19 @@
         },
 
         switch_feed_font: function (feed_font) {
+            NEWSBLUR.Appearance.pin_inherited('feed_font');
             this.model.preference('feed_font', feed_font);
             this.apply_story_styling();
         },
 
         switch_feed_font_size: function (feed_size) {
+            NEWSBLUR.Appearance.pin_inherited('feed_size');
             this.model.preference('feed_size', feed_size);
             this.apply_story_styling();
         },
 
         switch_density: function (density) {
+            NEWSBLUR.Appearance.pin_inherited('density');
             this.model.preference('density', density);
             this.apply_story_styling();
         },
@@ -5314,9 +5413,6 @@
         load_theme: function () {
             var theme = NEWSBLUR.assets.theme();
             var auto_theme = NEWSBLUR.assets.preference('theme'); // Add auto
-            var feed_font = NEWSBLUR.assets.preference('feed_font');
-            var feed_size = NEWSBLUR.assets.preference('feed_size');
-            var density = NEWSBLUR.assets.preference('density');
 
             if (!this.flags.watching_system_theme && window.matchMedia) {
                 var darkMediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
@@ -5344,12 +5440,6 @@
             // Select theme options in manage menu on the dashboard
             $('.NB-theme-option').removeClass('NB-active');
             $('.NB-options-theme-' + auto_theme).addClass('NB-active');
-            $('.NB-feed-font-option').removeClass('NB-active');
-            $('.NB-options-feed-font-' + feed_font).addClass('NB-active');
-            $('.NB-feed-size-option').removeClass('NB-active');
-            $('.NB-options-feed-size-' + feed_size).addClass('NB-active');
-            $('.NB-density-option').removeClass('NB-active');
-            $('.NB-options-density-' + density).addClass('NB-active');
 
             // reader.js: the page fades from one theme to the next (reader_utils.js switch_theme_classes),
             // except as it first loads and when animations are turned off.
@@ -5530,40 +5620,8 @@
                         $.make('div', { className: 'NB-menu-manage-title' }, gettext('Preferences'))
                     ]),
                     $.make('li', { className: 'NB-menu-separator' }),
-                    $.make('li', { className: 'NB-menu-item NB-menu-manage-font' }, [
-                        $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('ul', { className: 'segmented-control NB-options-feed-font' }, [
-                            $.make('li', { className: 'NB-feed-font-option NB-options-feed-font-whitney NB-theme-feed-font-whitney', role: "button" }, [
-                                $.make('div', { className: 'NB-icon' }),
-                                'Whitney'
-                            ]),
-                            $.make('li', { className: 'NB-feed-font-option NB-options-feed-font-lucida NB-theme-feed-font-lucida', role: "button" }, [
-                                $.make('div', { className: 'NB-icon' }),
-                                'Lucida Grande'
-                            ]),
-                            $.make('li', { className: 'NB-feed-font-option NB-options-feed-font-gotham NB-theme-feed-font-gotham', role: "button" }, [
-                                $.make('div', { className: 'NB-icon' }),
-                                'Gotham'
-                            ])
-                        ])
-                    ]),
-                    $.make('li', { className: 'NB-menu-item NB-menu-manage-size' }, [
-                        $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('ul', { className: 'segmented-control NB-options-feed-size' }, [
-                            $.make('li', { className: 'NB-feed-size-option NB-options-feed-size-xs', role: "button" }, 'XS'),
-                            $.make('li', { className: 'NB-feed-size-option NB-options-feed-size-s', role: "button" }, 'S'),
-                            $.make('li', { className: 'NB-feed-size-option NB-options-feed-size-m', role: "button" }, 'M'),
-                            $.make('li', { className: 'NB-feed-size-option NB-options-feed-size-l', role: "button" }, 'L'),
-                            $.make('li', { className: 'NB-feed-size-option NB-options-feed-size-xl', role: "button" }, 'XL')
-                        ])
-                    ]),
-                    $.make('li', { className: 'NB-menu-item NB-menu-manage-density' }, [
-                        $.make('div', { className: 'NB-menu-manage-image' }),
-                        $.make('ul', { className: 'segmented-control NB-menu-manage-options-density' }, [
-                            $.make('li', { className: 'NB-density-option NB-options-density-compact', role: "button" }, gettext('Compact')),
-                            $.make('li', { className: 'NB-density-option NB-options-density-comfortable NB-active', role: "button" }, gettext('Comfortable'))
-                        ])
-                    ]),
+                    // reader.js: font, size and spacing are in the Feeds style menu (views/appearance_popover.js)
+                    // and are not repeated here. The theme is in no style menu, so it stays.
                     $.make('li', { className: 'NB-menu-item NB-menu-manage-theme' }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
                         // reader.js: Auto, then each theme as a circle of its own color, as the iOS menus
@@ -5592,19 +5650,6 @@
                 $(".NB-options-theme-gray", $manage_menu).toggleClass('NB-active', theme == 'gray');
                 $(".NB-options-theme-dark", $manage_menu).toggleClass('NB-active', theme == 'dark');
                 $(".NB-options-theme-auto", $manage_menu).toggleClass('NB-active', theme == 'auto');
-                var feed_font = this.model.preference('feed_font');
-                $(".NB-options-feed-font-whitney", $manage_menu).toggleClass('NB-active', feed_font == 'whitney');
-                $(".NB-options-feed-font-lucida", $manage_menu).toggleClass('NB-active', feed_font == 'lucida');
-                $(".NB-options-feed-font-gotham", $manage_menu).toggleClass('NB-active', feed_font == 'gotham');
-                var feed_size = this.model.preference('feed_size');
-                $(".NB-options-feed-size-xs", $manage_menu).toggleClass('NB-active', feed_size == 'xs');
-                $(".NB-options-feed-size-s", $manage_menu).toggleClass('NB-active', feed_size == 's');
-                $(".NB-options-feed-size-m", $manage_menu).toggleClass('NB-active', feed_size == 'm');
-                $(".NB-options-feed-size-l", $manage_menu).toggleClass('NB-active', feed_size == 'l');
-                $(".NB-options-feed-size-xl", $manage_menu).toggleClass('NB-active', feed_size == 'xl');
-                var density = this.model.preference('density');
-                $(".NB-options-density-compact", $manage_menu).toggleClass('NB-active', density == 'compact');
-                $(".NB-options-density-comfortable", $manage_menu).toggleClass('NB-active', density == 'comfortable');
             } else if (type == 'feed') {
                 var feed = this.model.get_feed(feed_id);
                 if (!feed) return;
@@ -6128,7 +6173,7 @@
             $manage_menu_container.toggleClass('NB-menu-manage-hide-style-controls', !!options.hide_style_controls);
             if (options.hide_style_controls) {
                 // Hide the separator before style controls
-                $('.NB-menu-manage-font', $manage_menu_container).prev('.NB-menu-separator').hide();
+                $('.NB-menu-manage-theme', $manage_menu_container).prev('.NB-menu-separator').hide();
             }
             $('.NB-taskbar').css('z-index', 2);
             if (type == 'site') {
@@ -7255,6 +7300,9 @@
             if (unread_view == 0 && !NEWSBLUR.assets.preference('hide_read_feeds')) {
                 unread_view = -1;
             }
+            if (NEWSBLUR.motion && NEWSBLUR.motion.prepare_filter_stamp) {
+                NEWSBLUR.motion.prepare_filter_stamp();
+            }
             this.slide_intelligence_slider(unread_view, true);
         },
 
@@ -7319,6 +7367,12 @@
         slide_intelligence_slider: function (value, initial_load) {
             var $slider = this.$s.$intelligence_slider;
             var real_value = value;
+            var previous_unread = NEWSBLUR.assets.preference('unread_view');
+            var previous_index = previous_unread >= 2 ? 3 :
+                previous_unread > 0 ? 2 :
+                    (!(previous_unread < 0) && NEWSBLUR.assets.preference('hide_read_feeds') ? 1 : 0);
+            var next_index = real_value >= 2 ? 3 :
+                real_value > 0 ? 2 : (real_value <= -1 ? 0 : 1);
 
             var showing_starred = this.flags['feed_list_showing_starred'];
             this.flags['feed_list_showing_starred'] = value == 2;
@@ -7351,6 +7405,8 @@
                 NEWSBLUR.app.story_titles_header.show_feed_hidden_story_title_indicator(true);
             }
             this.show_story_titles_above_intelligence_level({ 'animate': true, 'follow': true });
+            // reader.js: a lower Focus threshold can make previously rejected catch-up hashes eligible again.
+            if (this.realtime_new_stories) this.realtime_new_stories.rejected_catch_up = {};
             this.show_realtime_new_stories_pill();
             this.toggle_focus_in_slider();
             if (!initial_load && this.flags['feed_list_showing_starred'] != showing_starred) {
@@ -7360,6 +7416,9 @@
             NEWSBLUR.app.sidebar_header.count();
             NEWSBLUR.assets.folders.update_all_folder_visibility();
             NEWSBLUR.app.feed_list.scroll_to_selected();
+            if (!initial_load && NEWSBLUR.app.feed_list) {
+                NEWSBLUR.app.feed_list.watch_feed_rows();
+            }
             if (NEWSBLUR.app.dashboard_rivers && !initial_load) {
                 NEWSBLUR.app.dashboard_rivers['left'].load_all_stories();
                 NEWSBLUR.app.dashboard_rivers['right'].load_all_stories();
@@ -7375,6 +7434,46 @@
             } else {
                 $('.NB-intelligence-slider-yellow', $slider).addClass('NB-active');
             }
+            if (!initial_load && next_index !== previous_index && NEWSBLUR.motion && NEWSBLUR.motion.filter_stamp) {
+                this.show_intelligence_filter_stamp(next_index, previous_index);
+            }
+        },
+
+        show_intelligence_filter_stamp: function (next_index, previous_index) {
+            // reader.js mirrors IntelligenceFilterCalloutView.swift (Liquid Ink Stamp + live count chip).
+            var $slider = this.$s.$intelligence_slider;
+            var specs = [
+                { kind: 'all', title: gettext('All Site Stories'), selector: '.NB-intelligence-slider-red' },
+                { kind: 'unread', title: gettext('Unread Stories'), selector: '.NB-intelligence-slider-yellow' },
+                { kind: 'focus', title: gettext('Focus Stories'), selector: '.NB-intelligence-slider-green' },
+                { kind: 'saved', title: gettext('Saved Stories'), selector: '.NB-intelligence-slider-blue' }
+            ];
+            var spec = specs[next_index] || specs[1];
+            var count = null;
+            if (spec.kind === 'all' && NEWSBLUR.assets.feeds) {
+                var active_count = NEWSBLUR.assets.feeds.select(function (f) { return f.get('active'); }).length;
+                var total_sites = active_count || NEWSBLUR.assets.feeds.length;
+                count = Inflector.commas(total_sites) + ' ' + (total_sites === 1 ? gettext('site') : gettext('sites'));
+            } else if ((spec.kind === 'unread' || spec.kind === 'focus') && NEWSBLUR.assets.folders) {
+                var counts = NEWSBLUR.app.sidebar_header && NEWSBLUR.app.sidebar_header.unread_counts;
+                if (!counts) {
+                    counts = NEWSBLUR.assets.folders.unread_counts();
+                    if (NEWSBLUR.assets.social_feeds) {
+                        counts = NEWSBLUR.assets.social_feeds.unread_counts(counts);
+                    }
+                }
+                var num = spec.kind === 'focus' ? (counts['ps'] || 0) : ((counts['nt'] || 0) + (counts['ps'] || 0));
+                count = Inflector.commas(Math.max(0, num));
+            } else if (spec.kind === 'saved' && _.isNumber(this.model.starred_count)) {
+                count = Inflector.commas(Math.max(0, this.model.starred_count));
+            }
+            NEWSBLUR.motion.filter_stamp({
+                kind: spec.kind,
+                title: spec.title,
+                count: count,
+                direction: next_index >= previous_index ? 1 : -1,
+                anchor: $(spec.selector, $slider)[0]
+            });
         },
 
         move_intelligence_slider: function (direction) {
@@ -7583,6 +7682,9 @@
             // if (!force && !NEWSBLUR.Globals.is_premium) return;
             if (this.socket && !this.socket.connected) {
                 NEWSBLUR.log(["Reconnecting to existing socket..."]);
+                if (this.flags.socket_ever_connected) {
+                    this.flags.needs_story_list_catch_up = true;
+                }
                 this.socket.connect();
             } else if (force || !this.socket || !this.socket.connected) {
                 var server = window.location.protocol + '//' + window.location.hostname;
@@ -7608,6 +7710,28 @@
                     upgrade: false
                 });
 
+                // reader.js: Socket.IO v4 reports inbound Engine.IO pings as 'packet' on socket.io.engine
+                // rather than 'ping' on the socket; track activity and avoid stacking listeners on reconnect.
+                var record_socket_activity = _.bind(function () {
+                    this.last_socket_activity_at = Date.now();
+                }, this);
+                var attach_engine_packet_listener = _.bind(function () {
+                    var engine = this.socket && this.socket.io && this.socket.io.engine;
+                    if (!engine || typeof engine.on !== 'function') return;
+                    if (this.socket_tracked_engine === engine && this.socket_engine_packet_handler) return;
+                    if (this.socket_tracked_engine && this.socket_engine_packet_handler &&
+                        typeof this.socket_tracked_engine.off === 'function') {
+                        this.socket_tracked_engine.off('packet', this.socket_engine_packet_handler);
+                    }
+                    this.socket_tracked_engine = engine;
+                    this.socket_engine_packet_handler = record_socket_activity;
+                    engine.on('packet', record_socket_activity);
+                }, this);
+                if (typeof this.socket.onAny === 'function' && this.socket_any_socket !== this.socket) {
+                    this.socket_any_socket = this.socket;
+                    this.socket.onAny(record_socket_activity);
+                }
+
                 // Debug socket connection events
                 this.socket.on('connect_error', _.bind(function (error) {
                     NEWSBLUR.log(["Socket connect_error:", error.message]);
@@ -7617,36 +7741,42 @@
                     NEWSBLUR.log(["Socket connect_timeout"]);
                 }, this));
 
-                this.socket.on('reconnect', _.bind(function (attemptNumber) {
-                    NEWSBLUR.log(["Socket reconnected after", attemptNumber, "attempts"]);
-                }, this));
+                // reader.js: in Socket.IO v4, reconnect lifecycle events fire on the Manager (socket.io).
+                if (this.socket.io && typeof this.socket.io.on === 'function' &&
+                    this.socket_tracked_manager !== this.socket.io) {
+                    this.socket_tracked_manager = this.socket.io;
+                    this.socket.io.on('reconnect', _.bind(function (attempt_number) {
+                        NEWSBLUR.log(["Socket reconnected after", attempt_number, "attempts"]);
+                    }, this));
 
-                this.socket.on('reconnect_attempt', _.bind(function (attemptNumber) {
-                    NEWSBLUR.log(["Socket reconnect attempt #", attemptNumber]);
-                }, this));
+                    this.socket.io.on('reconnect_attempt', _.bind(function (attempt_number) {
+                        NEWSBLUR.log(["Socket reconnect attempt #", attempt_number]);
+                    }, this));
 
-                this.socket.on('reconnect_error', _.bind(function (error) {
-                    NEWSBLUR.log(["Socket reconnect_error:", error.message]);
-                }, this));
+                    this.socket.io.on('reconnect_error', _.bind(function (error) {
+                        NEWSBLUR.log(["Socket reconnect_error:", error && error.message]);
+                    }, this));
 
-                this.socket.on('reconnect_failed', _.bind(function () {
-                    NEWSBLUR.log(["Socket reconnect_failed"]);
-                }, this));
+                    this.socket.io.on('reconnect_failed', _.bind(function () {
+                        NEWSBLUR.log(["Socket reconnect_failed"]);
+                    }, this));
+                }
 
                 this.socket.on('error', _.bind(function (error) {
                     NEWSBLUR.log(["Socket error:", error]);
                 }, this));
 
-                this.socket.on('ping', _.bind(function () {
-                    NEWSBLUR.log(["Socket ping sent at", new Date().toISOString()]);
-                }, this));
-
-                this.socket.on('pong', _.bind(function (latency) {
-                    NEWSBLUR.log(["Socket pong received, latency:", latency, "ms"]);
-                }, this));
-
                 // this.socket.refresh_feeds = _.debounce(_.bind(this.force_feeds_refresh, this), 1000*10);
                 this.socket.on('connect', _.bind(function () {
+                    var now = Date.now();
+                    this.last_socket_activity_at = now;
+                    this.last_heartbeat_time = now;
+                    attach_engine_packet_listener();
+
+                    var should_catch_up = !!this.flags.needs_story_list_catch_up;
+                    this.flags.socket_ever_connected = true;
+                    this.flags.needs_story_list_catch_up = false;
+
                     var active_feeds = this.send_socket_active_feeds();
                     NEWSBLUR.log(["Connected to real-time pubsub with " + active_feeds.length + " feeds at", new Date().toISOString()]);
                     this.flags.feed_refreshing_in_realtime = true;
@@ -7656,6 +7786,10 @@
                     // $('.NB-module-content-account-realtime-subtitle').html($.make('b', 'Updating in real-time'));
                     $('.NB-module-content-account-realtime').attr('title', gettext('Updating sites in real-time...')).removeClass('NB-error').addClass('NB-active');
                     this.apply_tipsy_titles();
+
+                    if (should_catch_up) {
+                        this.schedule_realtime_catch_up();
+                    }
                 }, this));
 
                 this.socket.removeAllListeners('feed:update');
@@ -7786,6 +7920,9 @@
 
                 this.socket.on('disconnect', _.bind(function (reason) {
                     NEWSBLUR.log(["Lost connection to real-time pubsub due to:", reason, "at", new Date().toISOString(), "Falling back to polling."]);
+                    clearTimeout(this.realtime_catch_up_timer);
+                    this.realtime_catch_up_timer = null;
+                    this.flags.needs_story_list_catch_up = true;
                     this.flags.feed_refreshing_in_realtime = false;
                     this.setup_feed_refresh();
                     // $('.NB-module-content-account-realtime-subtitle').html($.make('b', 'Updating every 60 sec'));
@@ -7803,17 +7940,19 @@
                     _.delay(_.bind(this.setup_socket_realtime_unread_counts, this), Math.random() * 60 * 1000);
                 }, this));
 
-                // Add a heartbeat check to detect stalled connections
+                // reader.js: heartbeat detects both OS sleep timer drift and silently blackholed sockets while active.
+                clearInterval(this.socket_heartbeat_interval);
                 this.socket_heartbeat_interval = setInterval(_.bind(function () {
                     if (this.socket && this.socket.connected) {
                         var now = Date.now();
-                        if (!this.last_heartbeat_time) {
-                            this.last_heartbeat_time = now;
-                        } else if (now - this.last_heartbeat_time > 70000) { // 70 seconds (longer than pingInterval)
+                        var timer_stalled = this.last_heartbeat_time && (now - this.last_heartbeat_time > 70000);
+                        var activity_stalled = this.last_socket_activity_at && (now - this.last_socket_activity_at > 70000);
+                        if (timer_stalled || activity_stalled) {
                             NEWSBLUR.log(["Socket heartbeat missed, reconnecting...",
-                                "Last heartbeat:", new Date(this.last_heartbeat_time).toISOString(),
-                                "Current time:", new Date(now).toISOString(),
-                                "Difference:", now - this.last_heartbeat_time, "ms"]);
+                                "Last heartbeat:", this.last_heartbeat_time ? new Date(this.last_heartbeat_time).toISOString() : "none",
+                                "Last activity:", this.last_socket_activity_at ? new Date(this.last_socket_activity_at).toISOString() : "none",
+                                "Current time:", new Date(now).toISOString()]);
+                            this.flags.needs_story_list_catch_up = true;
                             this.socket.disconnect();
                             this.socket.connect();
                         }
@@ -7823,6 +7962,31 @@
             }
 
             // this.watch_navigator_online();
+        },
+
+        // reader.js: check socket health on tab visibility return, wakeup, or online event so a dropped or
+        // silently dead connection reconnects immediately instead of waiting for Socket.IO's pingTimeout.
+        ensure_socket_connected_on_return: function () {
+            if (NEWSBLUR.Globals.is_anonymous) return;
+            if (!this.socket) {
+                this.setup_socket_realtime_unread_counts();
+                return;
+            }
+            if (!this.socket.connected) {
+                if (this.flags.socket_ever_connected) {
+                    this.flags.needs_story_list_catch_up = true;
+                }
+                this.socket.connect();
+                return;
+            }
+            if (this.last_socket_activity_at &&
+                (Date.now() - this.last_socket_activity_at) > this.constants.REALTIME_STALE_SOCKET_MS) {
+                NEWSBLUR.log(["Socket stale on return, forcing reconnect...",
+                    "Silent for:", Date.now() - this.last_socket_activity_at, "ms"]);
+                this.flags.needs_story_list_catch_up = true;
+                this.socket.disconnect();
+                this.socket.connect();
+            }
         },
 
         handle_realtime_update: function (username, message) {
@@ -7994,6 +8158,8 @@
         clear_realtime_new_stories: function (key) {
             var previous = this.realtime_new_stories || {};
             clearTimeout(previous.fetch_timer);
+            clearTimeout(this.realtime_catch_up_timer);
+            this.realtime_catch_up_timer = null;
             this.realtime_new_stories = {
                 key: key || null,
                 pending: [],
@@ -8008,6 +8174,11 @@
                 // Reads and unreads on other devices of announced stories not yet fetched: river_stories?h= answers
                 // with a placeholder read state, so these settle it when the fetch lands.
                 read_elsewhere: {},
+                // reader.js: story hashes fetched during reconnect catch-up that failed filtering (hidden, below
+                // Focus threshold, read, or missing), so later reconnects don't re-fetch them until the list resets.
+                rejected_catch_up: {},
+                catch_up_in_flight: false,
+                loaded_at: Date.now(),
                 user_profiles: [],
                 fetch_timer: null,
                 fetch_at: null,
@@ -8200,6 +8371,393 @@
             if (!list || list.key != state.key) return indicator.hide();
             indicator.show(this.realtime_visible_new_story_count() + _.size(state.overflow) + _.size(state.refilling),
                 list.oldest_first);
+        },
+
+        // reader.js: spread reconnect catch-up requests across a random delay so a socket server
+        // restart doesn't hit the web servers with every open tab at once.
+        schedule_realtime_catch_up: function () {
+            clearTimeout(this.realtime_catch_up_timer);
+            this.realtime_catch_up_timer = null;
+            var list = this.realtime_new_story_list();
+            if (!list) return;
+            var expected_key = list.key;
+            var expected_generation = this.realtime_new_stories && this.realtime_new_stories.generation;
+            var delay = _.random(0, this.constants.REALTIME_CATCH_UP_JITTER_MS);
+            this.realtime_catch_up_timer = _.delay(_.bind(function () {
+                this.realtime_catch_up_timer = null;
+                if (!this.socket || !this.socket.connected) return;
+                var current = this.realtime_new_story_list();
+                if (!current || current.key != expected_key) return;
+                if (this.realtime_new_stories && this.realtime_new_stories.generation != expected_generation) return;
+                this.catch_up_realtime_new_stories();
+            }, this), delay);
+        },
+
+        // reader.js: after the real-time socket reconnects, reconcile the open story list against the server
+        // so stories published while disconnected appear in the pill (and buffered stories read elsewhere are
+        // pruned) without reloading the list or disturbing scroll position.
+        catch_up_realtime_new_stories: function () {
+            if (NEWSBLUR.assets.preference('realtime_new_stories') === false) return;
+            var list = this.realtime_new_story_list();
+            if (!list) return;
+            var state = this.realtime_new_stories;
+            if (state.key && state.key != list.key) {
+                this.clear_realtime_new_stories(list.key);
+                state = this.realtime_new_stories;
+            } else if (!state.key) {
+                state.key = list.key;
+            }
+            var now = Date.now();
+            var last_ref = Math.max(this.last_story_list_catch_up_at || 0, state.loaded_at || 0);
+            if (last_ref && now - last_ref < this.constants.REALTIME_CATCH_UP_COOLDOWN_MS) return;
+            if (list.oldest_first && !list.loaded_last_page) return;
+            if (state.catch_up_in_flight) return;
+
+            this.last_story_list_catch_up_at = now;
+            state.catch_up_in_flight = true;
+            var generation = state.generation;
+            var feed_ids = _.keys(list.feed_ids);
+            var on_error = _.bind(function () {
+                if (generation != this.realtime_new_stories.generation) return;
+                this.realtime_new_stories.catch_up_in_flight = false;
+            }, this);
+
+            if (list.unread_only) {
+                var unread_params = {
+                    include_timestamps: true,
+                    order: list.oldest_first ? 'oldest' : 'newest'
+                };
+                if (feed_ids.length <= this.constants.REALTIME_MAX_FEED_IDS_GET) {
+                    unread_params.feed_id = feed_ids;
+                }
+                this.model.make_request('/reader/unread_story_hashes', unread_params, _.bind(function (data) {
+                    this.reconcile_catch_up_unread_hashes(data, generation);
+                }, this), on_error, { 'ajax_group': 'rapid', 'request_type': 'GET' });
+                return;
+            }
+
+            if (!this.flags['river_view'] && !NEWSBLUR.Globals.is_premium) {
+                // reader.js: dashboard=true tells apps/reader/views.py load_single_feed to skip
+                // feed_opens/needs_unread_recalc writes and page_load analytics for background catch-up.
+                this.model.make_request('/reader/feed/' + this.active_feed, {
+                    page: 1,
+                    order: 'newest',
+                    read_filter: 'all',
+                    include_hidden: true,
+                    dashboard: true
+                }, _.bind(function (data) {
+                    this.reconcile_catch_up_all_stories(data, generation);
+                }, this), on_error, { 'ajax_group': 'rapid', 'request_type': 'GET' });
+                return;
+            }
+
+            // reader.js: dashboard=true uses the separate dashboard: Redis cache prefix in
+            // apps/reader/views.py so catch-up doesn't clobber the reader's river pagination cache.
+            var all_params = {
+                page: 1,
+                order: 'newest',
+                read_filter: 'all',
+                limit: this.constants.REALTIME_NEW_STORY_CAP,
+                include_hidden: true,
+                dashboard: true
+            };
+            if (this.active_feed != 'river:everything') {
+                all_params.feeds = feed_ids;
+            }
+            var request_type = (all_params.feeds && all_params.feeds.length > this.constants.REALTIME_MAX_FEED_IDS_GET) ? 'POST' : 'GET';
+            this.model.make_request('/reader/river_stories', all_params, _.bind(function (data) {
+                this.reconcile_catch_up_all_stories(data, generation);
+            }, this), on_error, { 'ajax_group': 'rapid', 'request_type': request_type });
+        },
+
+        // reader.js: remove buffered, overflow, or pending stories that unread_story_hashes proves were read
+        // elsewhere, without false-pruning stories beyond a feed's REALTIME_UNREAD_HASHES_FEED_LIMIT window.
+        prune_buffered_unread_stories: function (per_feed, list) {
+            var state = this.realtime_new_stories;
+            var limit = this.constants.REALTIME_UNREAD_HASHES_FEED_LIMIT;
+            var is_proven_read = function (story_hash, ts) {
+                var feed_id = story_hash.split(':')[0];
+                if (!list.feed_ids[feed_id]) return false;
+                var info = per_feed[feed_id];
+                if (!info) return true;
+                if (_.has(info.hashes, story_hash)) return false;
+                if (info.count < limit) return true;
+                if (isNaN(ts)) return false;
+                // reader.js: use strict bounds so equal-timestamp stories split across the 500-hash cap stay buffered.
+                return list.oldest_first ? ts < info.max_ts : ts > info.min_ts;
+            };
+
+            _.each(_.keys(state.buffered), function (story_hash) {
+                var ts = parseInt(state.buffered[story_hash].story_timestamp, 10);
+                if (is_proven_read(story_hash, ts)) {
+                    delete state.buffered[story_hash];
+                }
+            });
+
+            _.each(_.keys(state.overflow), function (story_hash) {
+                var ts = parseInt(state.overflow[story_hash], 10);
+                if (is_proven_read(story_hash, ts)) {
+                    delete state.overflow[story_hash];
+                }
+            });
+
+            var pruned_pending = {};
+            _.each(_.keys(state.pending_at), function (story_hash) {
+                var ts = parseInt(state.pending_at[story_hash], 10);
+                if (is_proven_read(story_hash, ts)) {
+                    pruned_pending[story_hash] = true;
+                    delete state.pending_at[story_hash];
+                    delete state.refilling[story_hash];
+                    // reader.js: mark read so an already in-flight river_stories?h= fetch drops it on return.
+                    state.read_elsewhere[story_hash] = true;
+                }
+            });
+            if (!_.isEmpty(pruned_pending) && state.pending.length) {
+                state.pending = _.filter(state.pending, function (story_hash) {
+                    return !pruned_pending[story_hash];
+                });
+            }
+        },
+
+        // reader.js: reconcile /reader/unread_story_hashes after reconnect for Unread and Focus views.
+        reconcile_catch_up_unread_hashes: function (data, generation) {
+            var state = this.realtime_new_stories;
+            if (generation != state.generation) return;
+            var list = this.realtime_new_story_list();
+            if (!list || list.key != state.key || !list.unread_only) {
+                state.catch_up_in_flight = false;
+                return;
+            }
+            if (!data || !data.unread_feed_story_hashes) {
+                state.catch_up_in_flight = false;
+                return;
+            }
+
+            var per_feed = {};
+            _.each(data.unread_feed_story_hashes, function (entries, feed_id) {
+                var key = String(feed_id);
+                if (!list.feed_ids[key]) return;
+                var info = { hashes: {}, count: 0, min_ts: Infinity, max_ts: -Infinity };
+                _.each(entries, function (entry) {
+                    if (!entry) return;
+                    var hash = Array.isArray(entry) ? entry[0] : entry;
+                    var ts = Array.isArray(entry) ? parseInt(entry[1], 10) : NaN;
+                    if (!hash) return;
+                    info.count += 1;
+                    info.hashes[hash] = ts;
+                    if (!isNaN(ts)) {
+                        if (ts < info.min_ts) info.min_ts = ts;
+                        if (ts > info.max_ts) info.max_ts = ts;
+                    }
+                });
+                per_feed[key] = info;
+            });
+
+            this.prune_buffered_unread_stories(per_feed, list);
+
+            var max_future_ts = Date.now() / 1000 + this.constants.REALTIME_NEW_STORY_FUTURE_TOLERANCE;
+            // reader.js: index loaded story hashes and timestamp bounds in one pass before scanning unread hashes.
+            var loaded_hashes = Object.create(null);
+            var oldest_listed = null;
+            var newest_listed = null;
+            this.model.stories.each(function (story) {
+                var story_hash = story.get('story_hash');
+                if (story_hash) loaded_hashes[story_hash] = true;
+                var ts = parseInt(story.get('story_timestamp'), 10);
+                if (!isNaN(ts)) {
+                    if (oldest_listed === null || ts < oldest_listed) oldest_listed = ts;
+                    if (newest_listed === null || ts > newest_listed) newest_listed = ts;
+                }
+            });
+
+            var candidates = [];
+            _.each(per_feed, function (info) {
+                _.each(info.hashes, function (ts, story_hash) {
+                    if (isNaN(ts) || ts > max_future_ts) return;
+                    if (!list.oldest_first && oldest_listed !== null && ts < oldest_listed) return;
+                    if (loaded_hashes[story_hash] ||
+                        state.buffered[story_hash] ||
+                        state.overflow[story_hash] ||
+                        _.has(state.pending_at, story_hash) ||
+                        state.rejected_catch_up[story_hash] ||
+                        state.read_elsewhere[story_hash]) return;
+                    candidates.push({ story_hash: story_hash, timestamp: ts, is_candidate: true });
+                }, this);
+            }, this);
+
+            if (!candidates.length) {
+                state.catch_up_in_flight = false;
+                this.keep_realtime_new_story_places(list);
+                this.show_realtime_new_stories_pill();
+                return;
+            }
+
+            candidates = this.rank_realtime_new_stories(candidates, list.oldest_first);
+            var existing_offered = _.map(this.realtime_offered_new_stories(), function (attributes) {
+                return {
+                    story_hash: attributes.story_hash,
+                    timestamp: parseInt(attributes.story_timestamp, 10),
+                    is_candidate: false
+                };
+            });
+            var cap = this.constants.REALTIME_NEW_STORY_CAP;
+            var ranked = this.rank_realtime_new_stories(existing_offered.concat(candidates), list.oldest_first);
+            var to_fetch = [];
+            var to_fetch_set = {};
+            _.each(ranked.slice(0, cap), function (entry) {
+                if (entry.is_candidate) {
+                    to_fetch.push(entry);
+                    to_fetch_set[entry.story_hash] = true;
+                }
+            });
+
+            var allow_overflow = this.get_unread_view_score() <= 0;
+            var overflow_candidates = [];
+            if (allow_overflow) {
+                _.each(candidates, function (entry) {
+                    if (to_fetch_set[entry.story_hash]) return;
+                    if (newest_listed === null || entry.timestamp > newest_listed) {
+                        overflow_candidates.push(entry);
+                    }
+                });
+            }
+
+            if (!to_fetch.length) {
+                if (this.realtime_visible_new_story_count() > 0) {
+                    _.each(overflow_candidates, function (entry) {
+                        state.overflow[entry.story_hash] = entry.timestamp;
+                    });
+                }
+                state.catch_up_in_flight = false;
+                this.keep_realtime_new_story_places(list);
+                this.show_realtime_new_stories_pill();
+                return;
+            }
+
+            var hashes = _.map(to_fetch, function (entry) { return entry.story_hash; });
+            this.model.make_request('/reader/river_stories', { h: hashes, include_hidden: true }, _.bind(function (stories_data) {
+                var current_state = this.realtime_new_stories;
+                if (generation != current_state.generation) return;
+                current_state.catch_up_in_flight = false;
+                var current_list = this.realtime_new_story_list();
+                if (!current_list || current_list.key != current_state.key || !current_list.unread_only) return;
+
+                var view_score = Math.max(this.get_unread_view_score(), 0);
+                var accepted_count = 0;
+                var handled_hashes = {};
+                _.each(stories_data && stories_data.stories, function (attributes) {
+                    var story_hash = attributes && attributes.story_hash;
+                    if (!story_hash) return;
+                    handled_hashes[story_hash] = true;
+                    if (!current_list.feed_ids[String(attributes.story_feed_id)]) {
+                        current_state.rejected_catch_up[story_hash] = true;
+                        return;
+                    }
+                    if (this.model.stories.get_by_story_hash(story_hash) || current_state.buffered[story_hash]) return;
+                    var read_by_socket = _.has(current_state.read_elsewhere, story_hash) && !!current_state.read_elsewhere[story_hash];
+                    if (_.has(current_state.read_elsewhere, story_hash)) {
+                        attributes.read_status = current_state.read_elsewhere[story_hash] ? 1 : 0;
+                    }
+                    if (current_list.unread_only && attributes.read_status) {
+                        // reader.js: leave socket-read stories out of rejected_catch_up so a later remote unread still surfaces.
+                        if (!read_by_socket) current_state.rejected_catch_up[story_hash] = true;
+                        return;
+                    }
+                    if (new NEWSBLUR.Models.Story(attributes).score() < view_score) {
+                        current_state.rejected_catch_up[story_hash] = true;
+                        return;
+                    }
+                    current_state.buffered[story_hash] = attributes;
+                    accepted_count += 1;
+                }, this);
+
+                _.each(hashes, function (story_hash) {
+                    if (!handled_hashes[story_hash] &&
+                        !this.model.stories.get_by_story_hash(story_hash) &&
+                        !current_state.buffered[story_hash]) {
+                        current_state.rejected_catch_up[story_hash] = true;
+                    }
+                }, this);
+
+                if (stories_data && stories_data.user_profiles) {
+                    current_state.user_profiles = current_state.user_profiles.concat(stories_data.user_profiles);
+                }
+
+                this.keep_realtime_new_story_places(current_list);
+
+                // reader.js: only count unverified overflow in non-Focus views once at least one verified
+                // story is offered, and re-check score in case the intelligence slider changed mid-fetch.
+                if (this.get_unread_view_score() <= 0 &&
+                    (accepted_count > 0 || this.realtime_visible_new_story_count() > 0)) {
+                    _.each(overflow_candidates, function (entry) {
+                        if (!this.model.stories.get_by_story_hash(entry.story_hash) &&
+                            !current_state.buffered[entry.story_hash] &&
+                            !_.has(current_state.pending_at, entry.story_hash) &&
+                            !current_state.rejected_catch_up[entry.story_hash] &&
+                            !current_state.read_elsewhere[entry.story_hash]) {
+                            current_state.overflow[entry.story_hash] = entry.timestamp;
+                        }
+                    }, this);
+                }
+
+                this.show_realtime_new_stories_pill();
+            }, this), _.bind(function () {
+                var current_state = this.realtime_new_stories;
+                if (generation != current_state.generation) return;
+                current_state.catch_up_in_flight = false;
+                var current_list = this.realtime_new_story_list();
+                if (current_list && current_list.key == current_state.key) {
+                    this.keep_realtime_new_story_places(current_list);
+                    this.show_realtime_new_stories_pill();
+                }
+            }, this), { 'ajax_group': 'rapid', 'request_type': 'GET' });
+        },
+
+        // reader.js: reconcile page 1 of /reader/river_stories (or /reader/feed/<id> for free single feeds)
+        // after reconnect when the open list is in All view.
+        reconcile_catch_up_all_stories: function (data, generation) {
+            var state = this.realtime_new_stories;
+            if (generation != state.generation) return;
+            state.catch_up_in_flight = false;
+            var list = this.realtime_new_story_list();
+            if (!list || list.key != state.key || list.unread_only) return;
+            if (!data || !data.stories) return;
+
+            var max_future_ts = Date.now() / 1000 + this.constants.REALTIME_NEW_STORY_FUTURE_TOLERANCE;
+            var oldest = this.model.stories.min(function (story) {
+                return parseInt(story.get('story_timestamp'), 10);
+            });
+            var oldest_ts = (oldest && oldest !== Infinity) ? parseInt(oldest.get('story_timestamp'), 10) : NaN;
+            var oldest_listed = isNaN(oldest_ts) ? null : oldest_ts;
+            var view_score = Math.max(this.get_unread_view_score(), 0);
+
+            _.each(data.stories, function (attributes) {
+                var story_hash = attributes && attributes.story_hash;
+                if (!story_hash) return;
+                if (state.buffered[story_hash]) {
+                    state.buffered[story_hash].read_status = attributes.read_status;
+                    return;
+                }
+                if (!list.feed_ids[String(attributes.story_feed_id)]) return;
+                if (this.model.stories.get_by_story_hash(story_hash) ||
+                    state.overflow[story_hash] ||
+                    _.has(state.pending_at, story_hash) ||
+                    state.rejected_catch_up[story_hash]) return;
+                var ts = parseInt(attributes.story_timestamp, 10);
+                if (isNaN(ts) || ts > max_future_ts) return;
+                if (!list.oldest_first && oldest_listed !== null && ts < oldest_listed) return;
+                if (new NEWSBLUR.Models.Story(attributes).score() < view_score) {
+                    state.rejected_catch_up[story_hash] = true;
+                    return;
+                }
+                state.buffered[story_hash] = attributes;
+            }, this);
+
+            if (data.user_profiles) {
+                state.user_profiles = state.user_profiles.concat(data.user_profiles);
+            }
+            this.keep_realtime_new_story_places(list);
+            this.show_realtime_new_stories_pill();
         },
 
         queued_story_read_context: function () {
@@ -8850,7 +9408,7 @@
             $.dreamOn();
             $.wakeUp(_.bind(function () {
                 console.log(["Wakeup, reconnecting to real-time socket.io...", new Date()]);
-                this.setup_socket_realtime_unread_counts();
+                this.ensure_socket_connected_on_return();
             }, this), {}, 1 * 1000);
         },
 
@@ -10378,52 +10936,6 @@
                 e.preventDefault();
                 self.switch_theme('auto');
             });
-            $.targetIs(e, { tagSelector: '.NB-menu-manage-font' }, function ($t, $p) {
-                e.preventDefault();
-            });
-            $.targetIs(e, { tagSelector: '.NB-options-feed-font-whitney' }, function ($t, $p) {
-                e.preventDefault();
-                self.switch_feed_font('whitney');
-            });
-            $.targetIs(e, { tagSelector: '.NB-options-feed-font-lucida' }, function ($t, $p) {
-                e.preventDefault();
-                self.switch_feed_font('lucida');
-            });
-            $.targetIs(e, { tagSelector: '.NB-options-feed-font-gotham' }, function ($t, $p) {
-                e.preventDefault();
-                self.switch_feed_font('gotham');
-            });
-            $.targetIs(e, { tagSelector: '.NB-menu-manage-size' }, function ($t, $p) {
-                e.preventDefault();
-            });
-            $.targetIs(e, { tagSelector: '.NB-options-feed-size-xs' }, function ($t, $p) {
-                e.preventDefault();
-                self.switch_feed_font_size('xs');
-            });
-            $.targetIs(e, { tagSelector: '.NB-options-feed-size-s' }, function ($t, $p) {
-                e.preventDefault();
-                self.switch_feed_font_size('s');
-            });
-            $.targetIs(e, { tagSelector: '.NB-options-feed-size-m' }, function ($t, $p) {
-                e.preventDefault();
-                self.switch_feed_font_size('m');
-            });
-            $.targetIs(e, { tagSelector: '.NB-options-feed-size-l' }, function ($t, $p) {
-                e.preventDefault();
-                self.switch_feed_font_size('l');
-            });
-            $.targetIs(e, { tagSelector: '.NB-options-feed-size-xl' }, function ($t, $p) {
-                e.preventDefault();
-                self.switch_feed_font_size('xl');
-            });
-            $.targetIs(e, { tagSelector: '.NB-options-density-compact' }, function ($t, $p) {
-                e.preventDefault();
-                self.switch_density('compact');
-            });
-            $.targetIs(e, { tagSelector: '.NB-options-density-comfortable' }, function ($t, $p) {
-                e.preventDefault();
-                self.switch_density('comfortable');
-            });
             $.targetIs(e, { tagSelector: '.NB-menu-manage-logout' }, function ($t, $p) {
                 e.preventDefault();
                 e.stopPropagation();
@@ -10573,26 +11085,6 @@
             $.targetIs(e, { tagSelector: '.NB-taskbar-button.NB-task-story-previous' }, function ($t, $p) {
                 e.preventDefault();
                 self.show_next_story(-1);
-            });
-            $.targetIs(e, { tagSelector: '.NB-taskbar-button.NB-task-layout-full' }, function ($t, $p) {
-                e.preventDefault();
-                self.switch_story_layout('full');
-            });
-            $.targetIs(e, { tagSelector: '.NB-taskbar-button.NB-task-layout-split' }, function ($t, $p) {
-                e.preventDefault();
-                self.switch_story_layout('split');
-            });
-            $.targetIs(e, { tagSelector: '.NB-taskbar-button.NB-task-layout-list' }, function ($t, $p) {
-                e.preventDefault();
-                self.switch_story_layout('list');
-            });
-            $.targetIs(e, { tagSelector: '.NB-taskbar-button.NB-task-layout-grid' }, function ($t, $p) {
-                e.preventDefault();
-                self.switch_story_layout('grid');
-            });
-            $.targetIs(e, { tagSelector: '.NB-taskbar-button.NB-task-layout-magazine' }, function ($t, $p) {
-                e.preventDefault();
-                self.switch_story_layout('magazine');
             });
             $.targetIs(e, { tagSelector: '.NB-taskbar-options' }, function ($t, $p) {
                 e.preventDefault();
@@ -11060,7 +11552,7 @@
                     }
                 },
                 open_text_view_temp: function () {
-                    if (_.contains(['list', 'grid'],
+                    if (_.contains(['list', 'grid', 'magazine'],
                         NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout'))) {
                         if (!self.active_story) NEWSBLUR.reader.show_next_story(1);
                         if (self.active_story && self.active_story.story_title_view) {
@@ -11107,7 +11599,7 @@
                     if (!story || !story.get('story_permalink')) return;
                     self.copy_text_to_clipboard(story.get('story_permalink'));
                     NEWSBLUR.assets.stories.mark_read(story, { skip_delay: true });
-                    NEWSBLUR.KeyboardShortcuts.show_action_toast(gettext('Copied story link'));
+                    NEWSBLUR.KeyboardShortcuts.show_action_toast(gettext('Copied story link'), { style: 'success' });
                 },
                 copy_story_text: function () {
                     if (!self.active_story) return;
@@ -11119,7 +11611,7 @@
                         (story.get('story_permalink') || '') + '\n\n' + plain;
                     self.copy_text_to_clipboard(full_text);
                     NEWSBLUR.assets.stories.mark_read(story, { skip_delay: true });
-                    NEWSBLUR.KeyboardShortcuts.show_action_toast(gettext('Copied story text'));
+                    NEWSBLUR.KeyboardShortcuts.show_action_toast(gettext('Copied story text'), { style: 'success' });
                 },
                 print_story: function () {
                     if (!self.active_story) return;

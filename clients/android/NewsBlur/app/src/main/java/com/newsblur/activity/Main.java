@@ -6,6 +6,8 @@ import static com.newsblur.service.NbSyncManager.UPDATE_REBUILD;
 import static com.newsblur.service.NbSyncManager.UPDATE_STATUS;
 
 import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.os.Bundle;
@@ -25,6 +27,7 @@ import com.newsblur.R;
 import com.newsblur.databinding.ActivityMainBinding;
 import com.newsblur.delegate.MainContextMenuDelegate;
 import com.newsblur.delegate.MainContextMenuDelegateImpl;
+import com.newsblur.delegate.ReaderStyleButton;
 import com.newsblur.fragment.AddFeedFragment;
 import com.newsblur.fragment.FeedSelectorFragment;
 import com.newsblur.fragment.FeedsShortcutFragment;
@@ -38,10 +41,13 @@ import com.newsblur.util.EdgeToEdgeUtil;
 import com.newsblur.util.FeedSet;
 import com.newsblur.util.FeedUtils;
 import com.newsblur.util.LastStoryList;
+import com.newsblur.util.ReaderAppearance;
+import com.newsblur.util.ReaderAppearanceArea;
 import com.newsblur.util.ShortcutUtils;
 import com.newsblur.util.StateFilter;
 import com.newsblur.util.StorySplitView;
 import com.newsblur.util.UIUtils;
+import com.newsblur.view.ReaderToastCardView;
 import com.newsblur.view.StateToggleButton.StateChangedListener;
 
 import java.lang.ref.WeakReference;
@@ -134,6 +140,7 @@ public class Main extends NbActivity implements StateChangedListener, SwipeRefre
         FragmentManager fragmentManager = getSupportFragmentManager();
         folderFeedList = (FolderListFragment) fragmentManager.findFragmentByTag("folderFeedListFragment");
         feedSelectorFragment = ((FeedSelectorFragment) fragmentManager.findFragmentByTag("feedIntelligenceSelector"));
+        feedSelectorFragment.applyTheme(prefsRepo.getResolvedTheme(this));
         feedSelectorFragment.setState(folderFeedList.currentState);
 
         // make sure the interval sync is scheduled, since we are the root Activity
@@ -146,6 +153,8 @@ public class Main extends NbActivity implements StateChangedListener, SwipeRefre
         feedUtils.currentFolderName = null;
 
         binding.mainMenuButton.setOnClickListener(v -> onClickMenuButton());
+        // Main.java: the top bar's Style button restyles the feed list; the menu's Style row does the same.
+        ReaderStyleButton.bind(binding.mainStyleButton, this, ReaderAppearanceArea.FEEDS);
         binding.mainAddButton.setOnClickListener(v -> onClickAddButton());
         binding.mainUserImage.setOnClickListener(v -> onClickUserButton());
         binding.bottomToolbar.setBackground(com.newsblur.view.FloatingToolbarSurface.background(this, prefsRepo.getResolvedTheme(this)));
@@ -195,6 +204,7 @@ public class Main extends NbActivity implements StateChangedListener, SwipeRefre
         // As the tablet slide-over (FeedListDrawer.kt), the story list beneath still owns the reading session.
         if (!isFeedDrawer()) {
             syncServiceState.resetReadingSession(dbHelper); // TODO suspend
+            ReaderAppearance.setActiveScope(null);
         }
         syncServiceState.flushRecounts();
 
@@ -328,6 +338,7 @@ public class Main extends NbActivity implements StateChangedListener, SwipeRefre
 
     @Override
     public void changedState(StateFilter state) {
+        StateFilter previousState = folderFeedList.currentState;
         if (!((state == StateFilter.ALL) ||
                 (state == StateFilter.SOME) ||
                 (state == StateFilter.BEST))) {
@@ -335,6 +346,44 @@ public class Main extends NbActivity implements StateChangedListener, SwipeRefre
         }
 
         folderFeedList.changeState(state);
+        if (state != null && previousState != null && previousState != state && feedSelectorFragment != null) {
+            presentFilterSwitchCallout(state, previousState);
+        }
+    }
+
+    private void presentFilterSwitchCallout(StateFilter state, StateFilter previousState) {
+        // Main.java announces filter switches with FilterSwitchCalloutView.kt (Liquid Ink Stamp + live count chip).
+        String title;
+        String countText = null;
+        if (state == StateFilter.ALL) {
+            title = getString(R.string.all_stories_title);
+            int sites = folderFeedList.getTotalActiveFeedCount();
+            if (sites >= 0) {
+                countText = getResources().getQuantityString(
+                        R.plurals.filter_site_count, sites, unreadCountFormatter.format(sites));
+            }
+        } else if (state == StateFilter.BEST) {
+            title = getString(R.string.focus_stories_title);
+            int focus = folderFeedList.getTotalFocusCount();
+            if (focus >= 0) countText = unreadCountFormatter.format(focus);
+        } else if (state == StateFilter.SAVED) {
+            title = getString(R.string.saved_stories_title);
+            int saved = folderFeedList.getSavedStoriesTotalCount();
+            if (saved >= 0) countText = unreadCountFormatter.format(saved);
+        } else {
+            title = getString(R.string.unread_stories_title);
+            int unread = folderFeedList.getTotalUnreadCount();
+            if (unread >= 0) countText = unreadCountFormatter.format(unread);
+        }
+        com.newsblur.view.FilterSwitchCalloutView.present(
+                this,
+                state,
+                previousState,
+                title,
+                countText,
+                prefsRepo.getResolvedTheme(this),
+                feedSelectorFragment.getAnchorView(state)
+        );
     }
 
     @Override
@@ -555,11 +604,26 @@ public class Main extends NbActivity implements StateChangedListener, SwipeRefre
     }
 
     private void updateSyncStatusIndicatorBackground(SyncStatusAccessory accessory) {
-        binding.mainSyncStatusContainer.setBackgroundResource(
-                accessory == SyncStatusAccessory.DONE
-                        ? R.drawable.shape_sync_status_pill_done
-                        : R.drawable.shape_sync_status_pill
+        // Main.java styles the feed-list sync badge as a compact 6F Top Band-Strip card across all 4 themes.
+        com.newsblur.util.PrefConstants.ThemeValue theme = prefsRepo.getResolvedTheme(this);
+        boolean isNight = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) ==
+                Configuration.UI_MODE_NIGHT_YES;
+        ReaderToastCardView.Palette palette = ReaderToastCardView.paletteFor(theme, isNight);
+        int bandColor;
+        if (accessory == SyncStatusAccessory.DONE) {
+            bandColor = ReaderToastCardView.COLOR_SUCCESS_GREEN;
+        } else if (accessory == SyncStatusAccessory.NONE) {
+            bandColor = ReaderToastCardView.COLOR_ERROR_CRIMSON;
+        } else {
+            bandColor = ReaderToastCardView.COLOR_SUNRISE_GOLD;
+        }
+        int fgAccent = ReaderToastCardView.foregroundAccent(bandColor, palette.isDark());
+        binding.mainSyncStatusContainer.setBackground(
+                ReaderToastCardView.buildCompactBandBackground(this, theme, bandColor, 9f, 2.5f)
         );
+        binding.mainSyncStatusText.setTextColor(palette.getTitleColor());
+        binding.mainSyncStatusSpinner.setIndicatorColor(fgAccent);
+        binding.mainSyncStatusDoneIcon.setImageTintList(ColorStateList.valueOf(fgAccent));
     }
 
     private void hideSyncStatusIndicator(boolean animated) {
@@ -599,12 +663,15 @@ public class Main extends NbActivity implements StateChangedListener, SwipeRefre
     }
 
     // Main.java slides the sync pill past the end edge, which is the left edge in right-to-left layouts.
+    // The Style and fullscreen buttons sit between the pill and that edge, so the pill travels past them too.
     private float getHiddenSyncStatusTranslation() {
-        return (binding.mainSyncStatusContainer.getWidth() + UIUtils.dp2px(this, 20)) * UIUtils.towardEndSign(this);
+        int buttons = binding.mainStyleButton.getWidth();
+        if (binding.mainFullscreenButton.getVisibility() == View.VISIBLE) buttons += binding.mainFullscreenButton.getWidth();
+        return (binding.mainSyncStatusContainer.getWidth() + buttons + UIUtils.dp2px(this, 12)) * UIUtils.towardEndSign(this);
     }
 
     private float getShownSyncStatusStartTranslation() {
-        return (binding.mainSyncStatusContainer.getWidth() + UIUtils.dp2px(this, 20)) * UIUtils.towardEndSign(this);
+        return getHiddenSyncStatusTranslation();
     }
 
     private void scheduleDoneSyncStatusHide() {
@@ -724,8 +791,8 @@ public class Main extends NbActivity implements StateChangedListener, SwipeRefre
     }
 
     private void setAndNotifySelectorState(StateFilter state, @StringRes int notifyMsgRes) {
+        // Main.java lets changedState show FilterSwitchCalloutView instead of a redundant Snackbar.
         feedSelectorFragment.setState(state);
-        UIUtils.showSnackBar(binding.getRoot(), getString(notifyMsgRes));
     }
 
     private void showFeedShortcuts() {

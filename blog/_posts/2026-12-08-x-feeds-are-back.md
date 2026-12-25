@@ -5,6 +5,7 @@ description: "Follow public X (Twitter) accounts as feeds in NewsBlur on any pla
 date: 2026-12-08 09:00:00 -0800
 tags: ["web", "ios", "android", "macos"]
 image: /assets/x-feeds-newsblur-feed.png
+feature_pages: [reddit-and-x]
 ---
 
 X (Twitter) feeds stopped working in NewsBlur when the old free API shut down, and X now charges per post read. Rolling that cost into a flat subscription doesn't work when one reader follows two quiet accounts and another follows fifty busy ones. Now X feeds are back on NewsBlur, running on X's API and billed through the same usage credits system used by <a href="{% post_url 2026-04-02-natural-language-text-and-image-classifiers %}">natural language classifiers</a>.

@@ -58,6 +58,8 @@ public class FeedFolderResponse {
     public String language = "auto";
     /** FeedFolderResponse.java keeps the raw preferences for ListenPreferences.kt's lenient parsing. */
     public JsonObject preferences;
+    /** FeedFolderResponse.java keeps per-feed/folder layout and style overrides from user_profile.view_settings. */
+    public JsonObject viewSettings;
 
     public String shareExtToken;
 	
@@ -121,6 +123,9 @@ public class FeedFolderResponse {
                         !preferences.get("cluster_mark_read").isJsonNull()) {
                     this.clusterMarkRead = preferences.get("cluster_mark_read").getAsBoolean();
                 }
+            }
+            if (profile.has("view_settings")) {
+                this.viewSettings = parsePreferences(profile.get("view_settings"));
             }
         }
 

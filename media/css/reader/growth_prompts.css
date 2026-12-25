@@ -442,6 +442,91 @@
     box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
 }
 
+/* Welcome note (reader_signup_intent.js show_note): what a new account signed up for, over the
+   feature it opened. A calm blue, apart from the upgrade prompts' green, orange and cyan. It is a
+   little narrower than the others so it covers less of the dialog under it, and the "add sites
+   first" form has no buttons, so its sentence ends the card. */
+.NB-growth-prompt-welcome {
+    width: 360px;
+    --nb-growth-prompt-ring: #3367ad;
+}
+
+.NB-growth-prompt-welcome .NB-growth-prompt-header {
+    padding: 24px 24px 28px;
+    background: linear-gradient(135deg, #6c9fdc 0%, #4a83c9 50%, #3367ad 100%);
+}
+
+.NB-growth-prompt-welcome .NB-growth-prompt-icon-wrapper {
+    width: 60px;
+    height: 60px;
+    border-radius: 18px;
+}
+
+.NB-growth-prompt-welcome .NB-growth-prompt-icon img {
+    width: 34px;
+    height: 34px;
+}
+
+.NB-growth-prompt-welcome .NB-growth-prompt-title {
+    font-size: 20px;
+}
+
+.NB-growth-prompt-welcome .NB-growth-prompt-body {
+    margin-bottom: 22px;
+}
+
+.NB-growth-prompt-welcome-sites-first .NB-growth-prompt-body {
+    margin-bottom: 0;
+}
+
+/* reader_signup_intent.js place_note: over a dialog whose controls sit under the right corner. */
+.NB-growth-prompt-welcome-left {
+    right: auto;
+    left: 20px;
+}
+
+.NB-growth-prompt-welcome .NB-growth-prompt-cta {
+    background: linear-gradient(135deg, #4a83c9 0%, #3367ad 100%);
+    box-shadow: 0 4px 14px rgba(74, 131, 201, 0.4);
+}
+
+.NB-growth-prompt-welcome .NB-growth-prompt-cta:hover {
+    box-shadow: 0 8px 20px rgba(74, 131, 201, 0.5);
+}
+
+/* Dark and Gray: a deeper blue, so the header doesn't glare off the dark card. */
+.NB-dark .NB-growth-prompt-welcome {
+    --nb-growth-prompt-ring: #6c9fdc;
+}
+
+.NB-dark .NB-growth-prompt-welcome .NB-growth-prompt-header {
+    background: linear-gradient(135deg, #4f7fbd 0%, #3b67a3 50%, #2b4f82 100%);
+}
+
+.NB-dark .NB-growth-prompt-welcome .NB-growth-prompt-cta {
+    background: linear-gradient(135deg, #4f7fbd 0%, #345e98 100%);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+
+.NB-dark .NB-growth-prompt-welcome .NB-growth-prompt-cta:hover {
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+}
+
+/* Warm (css/reader/sepiamode.css restyles the card itself): a dustier blue that sits on the
+   parchment, with a warm brown shadow under its button. */
+.NB-sepia .NB-growth-prompt-welcome .NB-growth-prompt-header {
+    background: linear-gradient(135deg, #7d9cc2 0%, #6283ad 50%, #4c6b93 100%);
+}
+
+.NB-sepia .NB-growth-prompt-welcome .NB-growth-prompt-cta {
+    background: linear-gradient(135deg, #6283ad 0%, #4c6b93 100%);
+    box-shadow: 0 4px 14px rgba(120, 72, 40, 0.28);
+}
+
+.NB-sepia .NB-growth-prompt-welcome .NB-growth-prompt-cta:hover {
+    box-shadow: 0 8px 20px rgba(120, 72, 40, 0.36);
+}
+
 /* Mobile responsive */
 @media (max-width: 480px) {
     .NB-growth-prompt {
@@ -471,6 +556,23 @@
 
     .NB-growth-prompt-organize .NB-growth-prompt-header {
         padding: 24px 20px 28px;
+    }
+
+    /* The welcome note sits over the feature it opened, so on a phone its header is shorter and
+       more of the feature shows above it. */
+    .NB-growth-prompt-welcome .NB-growth-prompt-header {
+        padding: 16px 20px 18px;
+    }
+
+    .NB-growth-prompt-welcome .NB-growth-prompt-icon-wrapper {
+        width: 48px;
+        height: 48px;
+        border-radius: 14px;
+    }
+
+    .NB-growth-prompt-welcome .NB-growth-prompt-icon img {
+        width: 28px;
+        height: 28px;
     }
 }
 

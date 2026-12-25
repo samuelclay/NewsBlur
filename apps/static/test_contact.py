@@ -13,7 +13,7 @@ class Test_ContactPage(SimpleTestCase):
         get_current_site.return_value = Site(domain="www.newsblur.com", name="NewsBlur")
         path = reverse("contact")
         response = resolve(path).func(RequestFactory().get(path))
-        self.assertContains(response, "Contact us")
+        self.assertContains(response, "Contact NewsBlur</h1>")
         self.assertContains(response, "mailto:android@newsblur.com")
         self.assertContains(response, "android@newsblur.com</a>")
         self.assertContains(response, "mailto:samuel@newsblur.com")

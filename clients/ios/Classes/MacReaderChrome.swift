@@ -4,6 +4,9 @@ import UIKit
 #if targetEnvironment(macCatalyst)
 enum MacReaderChrome {
     static let didFinishRestoringWindows = Notification.Name("NewsBlurMacDidFinishRestoringWindows")
+    static let systemAppearanceDidChange = Notification.Name("NewsBlurMacSystemAppearanceDidChange")
+
+    private static var appearanceObserver: NSObjectProtocol?
 
     private static let nativeChrome: NSObject? = {
         guard let url = Bundle.main.builtInPlugInsURL?.appendingPathComponent("MacWindowChrome.bundle"),
@@ -12,8 +15,24 @@ enum MacReaderChrome {
             NSLog("MacReaderChrome.swift could not load MacWindowChrome.bundle")
             return nil
         }
+        // MacReaderChrome.swift registers once for live macOS appearance changes bridged from WindowChrome.swift.
+        appearanceObserver = NotificationCenter.default.addObserver(
+            forName: systemAppearanceDidChange,
+            object: nil,
+            queue: .main
+        ) { _ in
+            ThemeManager.shared?.updateForSystemAppearance()
+        }
         return type.init()
     }()
+
+    static var isSystemDark: Bool {
+        if let value = nativeChrome?.perform(NSSelectorFromString("isSystemDark"))?.takeUnretainedValue() as? NSNumber {
+            return value.boolValue
+        }
+        // MacReaderChrome.swift falls back to AppleInterfaceStyle when MacWindowChrome.bundle is unavailable.
+        return UserDefaults.standard.string(forKey: "AppleInterfaceStyle") == "Dark"
+    }
 
     static func prepareDefaults() {
         let defaults = UserDefaults.standard
@@ -34,6 +53,7 @@ enum MacReaderChrome {
     static func updateTheme() {
         let manager = ThemeManager.shared!
         nativeChrome?.perform(NSSelectorFromString("updateAppearance:"), with: [
+            "auto": manager.isAutoTheme,
             "dark": manager.isDarkTheme,
             "warm": manager.effectiveTheme == "sepia"
         ] as NSDictionary)
@@ -42,6 +62,14 @@ enum MacReaderChrome {
     static func clearBackground(of view: UIView?) {
         view?.backgroundColor = .clear
         view?.isOpaque = false
+    }
+}
+
+@objc(MacReaderChromeBridge)
+final class MacReaderChromeBridge: NSObject {
+    // MacReaderChrome.swift bridges macOS system appearance into Objective-C ThemeManager.m.
+    @objc static var isSystemDark: Bool {
+        MacReaderChrome.isSystemDark
     }
 }
 

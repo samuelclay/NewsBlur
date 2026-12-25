@@ -11,7 +11,7 @@
         android:layout_height="wrap_content"
         android:contentDescription="@string/description_login_logo"
         android:scaleType="centerInside"
-        android:src="@drawable/logo_newsblur_blur_dark" />
+        android:src="?attr/newsblurWordmark" />
 
     <ScrollView
         android:id="@+id/content"

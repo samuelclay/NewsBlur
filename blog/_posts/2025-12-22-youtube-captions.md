@@ -2,6 +2,7 @@
 layout: post
 title: Auto-enable captions on YouTube videos
 tags: ['web']
+feature_pages: [youtube]
 ---
 
 You can now automatically enable captions on YouTube videos embedded in your feeds. Head to Preferences > Stories and check the new "YouTube Captions" option.

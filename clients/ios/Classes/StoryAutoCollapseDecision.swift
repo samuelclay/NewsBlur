@@ -63,6 +63,29 @@ public enum StoryAutoCollapseBehavior: String {
     case wait
 }
 
+#if targetEnvironment(macCatalyst) || SWIFT_PACKAGE
+/// MacReaderChrome.swift insets the reader by 8 and 12 points. MainInterface.storyboard reserves one point for the divider.
+struct MacReaderColumns {
+    // StoryTitlesHeaderBar.swift and StoryTraverseBar.swift must still fit their navigation actions.
+    private static let minimumTitles: CGFloat = 235
+    private static let minimumArticle: CGFloat = 264
+    private static let divider: CGFloat = 1
+    static let minimumSecondary = minimumTitles + divider + minimumArticle + 8 + 12
+
+    let windowWidth: CGFloat
+    let minimumFeeds: CGFloat
+
+    var overlaysFeeds: Bool { windowWidth < minimumFeeds + Self.minimumSecondary }
+    var hidesTitles: Bool { windowWidth < Self.minimumSecondary }
+
+    /// DetailViewController.swift uses the laid-out secondary width for both drawing and dragging the divider.
+    static func titleWidth(_ preferred: CGFloat, in contentWidth: CGFloat) -> CGFloat {
+        let maximum = max(0, contentWidth - divider - minimumArticle)
+        return min(maximum, max(minimumTitles, preferred))
+    }
+}
+#endif
+
 @objcMembers public final class StorySplitBehaviorDecision: NSObject {
     public class func shouldShowStoryTitlesBesideTiledFeeds(
         isPhone: Bool,

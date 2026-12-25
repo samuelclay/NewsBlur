@@ -242,9 +242,11 @@ body.NB-mobile.NB-mobile-page-scroll .NB-mobile-story-screen.NB-mobile-pos-cente
     z-index: 49 !important;
 }
 
-/* The new stories pill (views/new_stories_indicator_view.js) sticks under those bars while the page
-   scrolls in the story list's place, and clear of the floating player at the bottom. */
-body.NB-mobile.NB-mobile-page-scroll .NB-new-stories-indicator-anchor.NB-top {
+/* The new stories pill (views/new_stories_indicator_view.js) and sticky feed bars in inline
+   and full-screen stories sit below the two bars measured by mobile_layout_view.js. */
+body.NB-mobile.NB-mobile-page-scroll .NB-new-stories-indicator-anchor.NB-top,
+body.NB-mobile.NB-mobile-page-scroll.NB-sd-sticky-on .NB-mobile-pos-center
+    :is(.NB-story-detail, .NB-mobile-story-page-current) .NB-feed-story-header-feed {
     top: var(--nb-mobile-page-bars-height, 96px);
 }
 
@@ -278,9 +280,11 @@ body.NB-mobile.NB-mobile-page-scroll .left-pane.NB-mobile-pos-center > .left-cen
 
 /* The open story is in the page's flow. Its neighbors stay parked either side of it, out of
    sight until a swipe, which goes back to the fixed layout first (mobile_story_pager_view.js
-   is_paging). The pager grows to catch swipes below a short story and clips its neighbors. */
+   is_paging). Clip the neighbors without making the pager a scroll container, so the feed
+   bar sticks to the page. The pager grows to catch swipes below a short story. */
 body.NB-mobile.NB-mobile-page-scroll .NB-mobile-story-screen.NB-mobile-pos-center > .NB-mobile-story-pager {
     flex: 1 0 auto;
+    overflow: clip;
 }
 
 body.NB-mobile.NB-mobile-page-scroll .NB-mobile-story-screen.NB-mobile-pos-center .NB-mobile-story-track {
@@ -554,6 +558,11 @@ body.NB-mobile .NB-mobile-icon-layout-page {
     mask-image: url('/media/img/icons/nouns/layout-full.svg');
 }
 
+body.NB-mobile .NB-mobile-icon-layout-magazine {
+    -webkit-mask-image: url('/media/img/icons/nouns/layout-magazine.svg');
+    mask-image: url('/media/img/icons/nouns/layout-magazine.svg');
+}
+
 body.NB-mobile .NB-mobile-icon-layout-grid {
     -webkit-mask-image: url('/media/img/icons/nouns/layout-grid.svg');
     mask-image: url('/media/img/icons/nouns/layout-grid.svg');
@@ -645,6 +654,84 @@ body.NB-mobile .left-pane > .left-north {
     flex: none;
     display: block !important;
     z-index: 2 !important;
+}
+
+/* mobile.css: the feed list account header keeps the Style and Activity icons as easy-to-tap
+   40x44 buttons flush to the trailing edge (the desktop collapse button is hidden on phones). */
+body.NB-mobile .NB-feeds-header-user {
+    height: 44px;
+    padding: 0 96px 0 40px;
+    box-sizing: border-box;
+}
+
+body.NB-mobile .NB-feeds-header-user .NB-feeds-header-user-image {
+    left: 10px;
+    top: 8px;
+    padding: 0;
+}
+
+body.NB-mobile .NB-feeds-header-user .NB-feeds-header-user-name {
+    padding: 6px 0 0 6px;
+    font-size: 13px;
+    line-height: 16px;
+    height: 16px;
+}
+
+body.NB-mobile .NB-feeds-header-dashboard {
+    font-size: 10px;
+    line-height: 14px;
+}
+
+body.NB-mobile .NB-feeds-header-user .NB-appearance-trigger-feeds,
+body.NB-mobile .NB-feeds-header-user-interactions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 44px;
+    padding: 0;
+    top: 0;
+}
+
+body.NB-mobile .NB-feeds-header-user .NB-appearance-trigger-feeds {
+    right: 6px;
+    color: var(--nb-mobile-pill-icon);
+    opacity: 0.9;
+}
+
+body.NB-mobile .NB-feeds-header-user .NB-appearance-trigger-feeds::before {
+    inset: 4px 2px;
+    border-radius: 10px;
+}
+
+body.NB-mobile .NB-feeds-header-user .NB-appearance-trigger-feeds .NB-appearance-icon {
+    width: 19px;
+    height: 19px;
+}
+
+body.NB-mobile .NB-feeds-header-user .NB-appearance-trigger-feeds:active,
+body.NB-mobile .NB-feeds-header-user .NB-appearance-trigger-feeds.NB-active {
+    color: var(--nb-mobile-tint);
+    opacity: 1;
+}
+
+body.NB-mobile .NB-feeds-header-user .NB-appearance-trigger-feeds:active::before,
+body.NB-mobile .NB-feeds-header-user .NB-appearance-trigger-feeds.NB-active::before {
+    background-color: var(--nb-mobile-tint-active);
+}
+
+body.NB-mobile .NB-feeds-header-user-interactions {
+    right: 48px;
+}
+
+body.NB-mobile .NB-feeds-header-user-interactions img {
+    width: 21px;
+    height: 21px;
+}
+
+body.NB-mobile .NB-feeds-header-user-interactions .NB-feeds-header-user-interactions-badge {
+    top: 6px;
+    right: 4px;
 }
 
 body.NB-mobile .left-pane > .left-center {
@@ -1237,6 +1324,7 @@ body.NB-mobile .right-pane .NB-story-titles-header .NB-feedbar-mark-feed-read-co
     display: none !important;
 }
 
+body.NB-mobile .right-pane .NB-story-titles-header .NB-appearance-trigger-titles,
 body.NB-mobile .right-pane .NB-story-titles-header .NB-feedbar-discover-container,
 body.NB-mobile .right-pane .NB-story-titles-header .NB-feedbar-options,
 body.NB-mobile .right-pane .NB-story-titles-header .NB-search-container,
@@ -1273,6 +1361,31 @@ body.NB-mobile .right-pane > .content-north > .NB-taskbar-nav .NB-task-image {
     background: var(--nb-mobile-pill-icon);
     -webkit-mask: no-repeat center / contain;
     mask: no-repeat center / contain;
+}
+
+/* mobile_layout_view.js fits the filter and Next unread around the header. Shorten
+   Style to match the space left, keeping its full name in appearance_popover.js. */
+body.NB-mobile .right-pane .NB-story-titles-header .NB-appearance-trigger-titles {
+    justify-content: center;
+    padding-inline: 10px;
+    line-height: 16px;
+}
+
+body.NB-mobile .right-pane .NB-story-titles-header .NB-appearance-icon {
+    width: 16px;
+    height: 16px;
+}
+
+@container (max-width: 465px) {
+    body.NB-mobile .NB-appearance-trigger-titles .NB-appearance-trigger-value {
+        display: none;
+    }
+}
+
+@container (max-width: 305px) {
+    body.NB-mobile .NB-appearance-trigger-titles .NB-appearance-trigger-label {
+        display: none;
+    }
 }
 
 /* Related sites: just its icon on a phone, where the other pills need the room, and the first
@@ -1536,6 +1649,55 @@ body.NB-mobile .right-pane .NB-story-titles-header .NB-story-title-indicator .fe
 body.NB-mobile .right-pane .NB-story-titles-header .NB-story-title-indicator .feed_counts_floater .unread_count {
     float: none;
     margin: 0;
+    padding-inline: 2px;
+    line-height: 11px;
+    opacity: 1;
+}
+
+body.NB-mobile:not(.NB-dark) .right-pane .NB-story-titles-header .NB-story-title-indicator .unread_count_neutral {
+    color: var(--nb-mobile-bar-text);
+}
+
+/* mobile_layout_view.js collapses the filter to an icon beside the navigation.
+   Let the hidden-stories button keep enough room for its counts. */
+@container (max-width: 274px) {
+    body.NB-mobile .right-pane .NB-story-titles-header > :is(.feed, .NB-folder) {
+        gap: 2px;
+    }
+
+    body.NB-mobile .right-pane .NB-story-titles-header :is(.NB-appearance-trigger-titles, .NB-feedbar-discover-container, .NB-search-container, .NB-mobile-options-icon .NB-feedbar-options) {
+        width: 36px;
+        min-width: 36px;
+        padding-inline: 0;
+        justify-content: center;
+    }
+
+    body.NB-mobile .right-pane .NB-story-titles-header .NB-feedbar-options-container {
+        min-width: 36px;
+    }
+
+    body.NB-mobile .right-pane .NB-story-titles-header .NB-search-container::before,
+    body.NB-mobile .right-pane .NB-story-titles-header .NB-mobile-options-icon .NB-feedbar-options .NB-icon {
+        width: 100%;
+    }
+
+    body.NB-mobile .right-pane .NB-story-titles-header .NB-story-title-indicator {
+        min-width: 36px;
+        padding-inline: 3px;
+        text-align: center;
+    }
+
+    body.NB-mobile .right-pane .NB-story-titles-header .NB-story-title-indicator::before {
+        width: 16px;
+        margin-inline-end: 1px;
+        -webkit-mask-size: 16px;
+        mask-size: 16px;
+    }
+
+    body.NB-mobile .right-pane .NB-story-titles-header .NB-story-title-indicator .feed_counts_floater {
+        font-size: 10px;
+        letter-spacing: normal;
+    }
 }
 
 /* Only an inline list shows them; a full-screen list and a grid open stories on the story
@@ -1624,91 +1786,48 @@ body.NB-mobile .right-pane > .content-north > .NB-taskbar-nav .NB-task-story-nex
     mask-image: url('/media/img/icons/nouns/down.svg');
 }
 
-/* ================= */
-/* = Grid cards    = */
-/* ================= */
-
-body.NB-mobile #story_titles.NB-layout-grid {
-    background-color: var(--nb-mobile-screen-bg);
-}
-
-body.NB-mobile #story_titles.NB-layout-grid > .NB-story-titles {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) !important;
-    grid-gap: 14px;
-    padding: 14px 12px 24px;
-}
-
-@media (min-width: 600px) {
-    body.NB-mobile #story_titles.NB-layout-grid > .NB-story-titles {
-        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-    }
-}
-
-body.NB-mobile #story_titles.NB-layout-grid .NB-end-line {
-    margin: 0 -12px -24px;
-}
+/* ============================== */
+/* = Grid & Magazine (phone)    = */
+/* ============================== */
+/* mobile.css: full preset styling lives in story_titles_grid.css and story_titles_magazine.css;
+ * keep touch press feedback, end-line framing and selected ring here. */
 
 body.NB-mobile #story_titles.NB-layout-grid .NB-story-title-container,
 body.NB-mobile #story_titles.NB-layout-grid .NB-story-title-container.NB-selected {
     margin: 0;
-    grid-column: auto;
 }
 
-body.NB-mobile #story_titles.NB-layout-grid .NB-story-title-grid {
-    height: auto !important;
-    min-height: 0;
-    padding: 0 !important;
-    border-radius: 14px;
-    overflow: hidden;
-    background-color: var(--nb-mobile-card-bg);
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 4px 14px rgba(0, 0, 0, 0.06);
-    transition: transform calc(160ms * var(--nb-mobile-motion-factor)) ease;
+body.NB-mobile #story_titles.NB-layout-grid .NB-story-title-grid,
+body.NB-mobile #story_titles.NB-layout-magazine .NB-story-title-magazine {
+    transition: transform calc(160ms * var(--nb-mobile-motion-factor)) ease, opacity 280ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-body.NB-mobile #story_titles.NB-layout-grid .NB-story-title-grid.NB-mobile-pressed {
+body.NB-mobile:is(.NB-reduce-motion, .NB-no-animations) #story_titles.NB-layout-grid .NB-story-title-grid,
+body.NB-mobile:is(.NB-reduce-motion, .NB-no-animations) #story_titles.NB-layout-magazine .NB-story-title-magazine {
+    transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.NB-mobile #story_titles.NB-layout-grid .NB-story-title-grid,
+    body.NB-mobile #story_titles.NB-layout-magazine .NB-story-title-magazine {
+        transition: none;
+    }
+}
+
+body.NB-mobile #story_titles.NB-layout-grid .NB-story-title-grid.NB-mobile-pressed,
+body.NB-mobile #story_titles.NB-layout-magazine .NB-story-title-magazine.NB-mobile-pressed {
     transform: scale(0.985);
 }
 
-body.NB-mobile #story_titles.NB-layout-grid .NB-story-title-grid.NB-selected {
+/* mobile.css: keep the phone Grid/Magazine selection ring on .NB-story-title-wrap so it stays
+ * 100% crisp even when the read card inside fades via --st-read-opacity. */
+body.NB-mobile #story_titles.NB-layout-grid .NB-story-title-wrap:has(> .NB-story-title-grid.NB-selected),
+body.NB-mobile #story_titles.NB-layout-magazine .NB-story-title-wrap:has(> .NB-story-title-magazine.NB-selected) {
     box-shadow: 0 0 0 2px var(--nb-mobile-tint), 0 4px 14px rgba(0, 0, 0, 0.08);
 }
 
-body.NB-mobile #story_titles.NB-layout-grid .NB-story-title-grid .NB-storytitles-story-image-container {
-    margin: 0;
-}
-
-body.NB-mobile #story_titles.NB-layout-grid .NB-story-title-grid .NB-storytitles-story-image {
-    width: 100%;
-    height: 200px !important;
-    background-size: cover !important;
-    background-position: 50% 35% !important;
-}
-
-body.NB-mobile #story_titles.NB-layout-grid .NB-story-title-grid .NB-storytitles-content {
-    height: auto;
-    margin: 14px 16px 6px 34px;
-}
-
-body.NB-mobile #story_titles.NB-layout-grid .NB-story-title-grid .NB-storytitles-title {
-    font-size: 18px;
-    line-height: 1.3;
-}
-
-body.NB-mobile #story_titles.NB-layout-grid .NB-story-title-grid .NB-storytitles-content-preview {
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    margin-top: 6px;
-}
-
-body.NB-mobile #story_titles.NB-layout-grid .NB-story-title-grid .NB-storytitles-grid-bottom {
-    position: static;
-    width: auto;
-    padding: 4px 16px 12px 34px;
-    border-top: 0;
-    background: transparent;
+body.NB-mobile #story_titles.NB-layout-magazine .NB-end-line {
+    margin: 0 -10px -20px;
 }
 
 /* ================= */
@@ -3019,7 +3138,7 @@ body.NB-mobile .NB-feeds-header .feed_counts_floater {
     }
 }
 
-body.NB-mobile .NB-story-title.NB-mobile-pressed:not(.NB-selected):not(.NB-story-title-grid),
+body.NB-mobile .NB-story-title.NB-mobile-pressed:not(.NB-selected):not(.NB-story-title-grid):not(.NB-story-title-magazine),
 body.NB-mobile .NB-feedlist .feed.NB-mobile-pressed:not(.selected),
 body.NB-mobile .NB-feedlist .folder_title.NB-mobile-pressed {
     background-color: var(--nb-mobile-row-pressed);
@@ -3135,6 +3254,62 @@ body.NB-mobile .NB-mobile-sideoption-sheet .NB-sideoption-save-notes {
     min-height: 88px;
     padding: 8px 10px;
     border-radius: 10px;
+}
+
+/* mobile.css: Keep quoted passages and the highlight picker bounded and comfortable to tap
+   inside the phone share sheet so the comment box and Share button remain reachable. */
+body.NB-mobile .NB-mobile-sideoption-sheet .NB-sideoption-share-quote {
+    margin: 0 0 10px;
+}
+
+body.NB-mobile .NB-mobile-sideoption-sheet .NB-sideoption-share-quote blockquote {
+    padding: 10px 32px 10px 12px;
+    border-radius: 0;
+    font-size: 14px;
+    line-height: 1.45;
+    max-height: 140px;
+    overflow-y: auto;
+}
+
+body.NB-mobile .NB-mobile-sideoption-sheet .NB-sideoption-share-quote-remove {
+    top: 4px;
+    right: 4px;
+    min-width: 28px;
+    min-height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+}
+
+body.NB-mobile .NB-mobile-sideoption-sheet .NB-sideoption-share-highlights {
+    margin: 0 0 10px;
+}
+
+body.NB-mobile .NB-mobile-sideoption-sheet .NB-sideoption-share-highlight-trigger {
+    min-height: 36px;
+    padding: 6px 12px;
+    font-size: 13px;
+    border-radius: 8px;
+}
+
+body.NB-mobile .NB-mobile-sideoption-sheet .NB-sideoption-share-highlight-list {
+    max-height: 180px;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+body.NB-mobile .NB-mobile-sideoption-sheet .NB-sideoption-share-highlight-option {
+    padding: 8px 10px;
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+body.NB-mobile .NB-mobile-sideoption-sheet .NB-sideoption-share-save,
+body.NB-mobile .NB-mobile-sideoption-sheet .NB-sideoption-share-unshare {
+    max-width: none;
+    width: 100%;
+    text-align: center;
 }
 
 body.NB-mobile .NB-mobile-sheet-shade {

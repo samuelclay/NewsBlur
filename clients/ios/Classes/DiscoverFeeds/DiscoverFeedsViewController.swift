@@ -104,19 +104,7 @@ import Combine
     }
 
     private func updateBackgroundColor() {
-        let theme = ThemeManager.shared.effectiveTheme ?? ThemeStyleLight
-        let backgroundColor: UIColor
-        switch theme {
-        case ThemeStyleSepia:
-            backgroundColor = UIColor(red: 0.96, green: 0.90, blue: 0.83, alpha: 1.0)
-        case ThemeStyleMedium:
-            backgroundColor = UIColor(red: 0.24, green: 0.24, blue: 0.24, alpha: 1.0)
-        case ThemeStyleDark:
-            backgroundColor = UIColor(red: 0.10, green: 0.10, blue: 0.10, alpha: 1.0)
-        default:
-            backgroundColor = UIColor(red: 0.92, green: 0.93, blue: 0.90, alpha: 1.0)
-        }
-        view.backgroundColor = backgroundColor
+        view.backgroundColor = WindowLightSheetPalette.uiBackground
     }
 
     private func handleTryFeed(_ feed: DiscoverPopularFeed, story: DiscoverStory? = nil) {

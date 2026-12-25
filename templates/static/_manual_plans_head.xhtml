@@ -1,0 +1,35 @@
+{% load i18n %}
+{% comment %}
+_manual_plans_head.xhtml: opens a page's Plans section and its table with the price and site-limit rows.
+Follow it with the page's own rows (a th and four td each, in the order Free, Premium, Premium Archive,
+Premium Pro), then _manual_plans_foot.xhtml. `highlight` is free, premium, archive or pro: the first plan
+that includes the feature, whose column media/css/pages/manual.css tints.
+{% endcomment %}
+<section class="NB-manual-section" id="plans">
+    <h2>{% trans "Plans" %}</h2>
+    <div class="NB-manual-card">
+        <table class="NB-manual-table NB-manual-plans NB-manual-plans-{{ highlight }}">
+            <thead>
+                <tr>
+                    <th scope="col">{% trans "Plan" %}</th>
+                    <th scope="col">{% trans "Free" %}</th>
+                    <th scope="col">{% trans "Premium" %}</th>
+                    <th scope="col">{% trans "Premium Archive" %}</th>
+                    <th scope="col">{% trans "Premium Pro" %}</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <th scope="row">{% trans "Price" %}</th>
+                    <td>{% trans "Free" %}</td>
+                    <td>{% trans "$36 a year" %}</td>
+                    <td>{% trans "$99 a year" %}</td>
+                    <td>{% trans "$29 a month" %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "Sites you can follow" %}</th>
+                    <td>64</td>
+                    <td>1,024</td>
+                    <td>4,096</td>
+                    <td>10,000</td>
+                </tr>

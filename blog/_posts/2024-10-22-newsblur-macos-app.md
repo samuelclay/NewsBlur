@@ -2,6 +2,7 @@
 layout: post
 title: NewsBlur's native macOS App offers news notifications directly on your desktop
 tags: ["macos"]
+feature_pages: [mac]
 ---
 
 If you're like me and like to have NewsBlur sitting open all day, then you'll love the new NewsBlur macOS app. It's a first-class app that supports all of NewsBlur's features, from intelligence training to sharing/blurblogs.

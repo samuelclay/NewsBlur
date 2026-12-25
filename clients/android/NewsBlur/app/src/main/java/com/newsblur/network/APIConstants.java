@@ -97,6 +97,9 @@ public class APIConstants {
     public static final String PATH_DISCOVER_SIMILAR_FEEDS = "/discover/similar/feeds/";
     public static final String PATH_SAVE_RECEIPT = "/profile/save_android_receipt";
     public static final String PATH_SET_PREFERENCE = "/profile/set_preference";
+    // APIConstants.java: per-feed/folder layout and style overrides synced with web and iOS.
+    public static final String PATH_SET_VIEW_SETTING = "/profile/set_view_setting";
+    public static final String PATH_CLEAR_VIEW_SETTING = "/profile/clear_view_setting";
     public static final String PATH_FEED_STATISTICS = "/rss_feeds/statistics_embedded/";
     public static final String PATH_FEED_FAVICON_URL = "/rss_feeds/icon/";
     public static final String PATH_EXPORT_OPML = "/import/opml_export";
@@ -145,6 +148,7 @@ public class APIConstants {
     public static final String PARAMETER_REPLY_ID = "reply_id";
 	public static final String PARAMETER_COMMENT_USERID = "comment_user_id";
 	public static final String PARAMETER_FEEDID = "feed_id";
+    public static final String PARAMETER_VIEW_SETTING_TYPE = "view_setting_type";
     public static final String PARAMETER_SCOPE = "scope";
     public static final String PARAMETER_FOLDER_NAME = "folder_name";
     public static final String PARAMETER_PROMPT = "prompt";
@@ -155,6 +159,7 @@ public class APIConstants {
 	public static final String PARAMETER_REPLY_TEXT = "reply_comments";
 	public static final String PARAMETER_STORY_FEEDID = "story_feed_id";
 	public static final String PARAMETER_SHARE_COMMENT = "comments";
+	public static final String PARAMETER_SHARE_QUOTE = "quote";
 	public static final String PARAMETER_SHARE_SOURCEID = "source_user_id";
 	public static final String PARAMETER_MARKSOCIAL_JSON = "users_feeds_stories";
 	public static final String PARAMETER_URL = "url";

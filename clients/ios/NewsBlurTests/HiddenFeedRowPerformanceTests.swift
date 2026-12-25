@@ -306,6 +306,93 @@ import UIKit
         XCTAssertEqual(fixture.appDelegate.proactiveRequests.map(\.key), ["2"])
     }
 
+    // HiddenFeedRowPerformanceTests.swift verifies #22, #23, #24, and #25 for Cards closing rows, per-card
+    // caching across filtered final subfolders, invalidation on collapse/filter, and leading gap suppression.
+    func test_cardsLayoutCachesCloserAcrossHiddenFinalSubfolderAndOmitsEmptyLeadingGap() {
+        let defaults = UserDefaults.standard
+        let savedLayout = defaults.object(forKey: "fl_list")
+        defaults.set("cards", forKey: "fl_list")
+        defer {
+            if let savedLayout { defaults.set(savedLayout, forKey: "fl_list") } else { defaults.removeObject(forKey: "fl_list") }
+        }
+
+        let appDelegate = HiddenFeedAppDelegate()
+        appDelegate.selectedIntelligence = 0
+        appDelegate.dictFoldersArray = ["dashboard", "discover_sites", "infrequent", "daily_briefing", "everything",
+                                        "Parent", "Parent ▸ Child", "saved_stories"]
+        let childIds = Array(4...53)
+        appDelegate.dictFolders = [
+            "dashboard": [], "discover_sites": [], "infrequent": [], "daily_briefing": [], "everything": [],
+            "Parent": [1, 2, 3], "Parent ▸ Child": childIds, "saved_stories": [],
+        ]
+        appDelegate.dictSubfolders = [:]
+        appDelegate.dictFeeds = [:]
+        appDelegate.dictUnreadCounts = [:]
+        for id in 1...3 {
+            appDelegate.dictFeeds[String(id)] = ["id": id, "feed_title": "Parent \(id)", "active": 1]
+            appDelegate.dictUnreadCounts[String(id)] = ["nt": 2, "ps": 0, "ng": 0]
+        }
+        for id in childIds {
+            appDelegate.dictFeeds[String(id)] = ["id": id, "feed_title": "Hidden Child \(id)", "active": 1]
+            appDelegate.dictUnreadCounts[String(id)] = ["nt": 0, "ps": 0, "ng": 0]
+        }
+        appDelegate.dictInactiveFeeds = [:]
+        appDelegate.collapsedFolders = [:]
+
+        let controller = CountingCardsFeedController()
+        controller.appDelegate = appDelegate
+        controller.viewShowingAllFeeds = false
+        controller.addSubfolderFeeds()
+        let table = UITableView(frame: CGRect(x: 0, y: 0, width: 390, height: 780), style: .plain)
+        controller.feedTitlesTable = table
+        controller.setValue(NSMutableDictionary(), forKey: "rowHeights")
+        controller.setValue(HiddenFeedPrefetchQueue(), forKey: "faviconPrefetchQueue")
+        controller.setValue(NSMutableDictionary(), forKey: "faviconPrefetchOperations")
+        controller.calculateFeedLocations()
+
+        // Filtered final subfolder (section 6) is hidden; Parent's last unread row (section 5, row 2) closes the card.
+        let lastVisibleCell = controller.tableView(table, cellForRowAt: IndexPath(row: 2, section: 5)) as? FeedTableCell
+        XCTAssertEqual(lastVisibleCell?.inCard, true)
+        XCTAssertEqual(lastVisibleCell?.closesCard, true)
+        XCTAssertGreaterThan(controller.heightLookupsBySection[6, default: 0], 0)
+        XCTAssertEqual(controller.tableView(table, heightForFooterInSection: 4), FeedListLayout.cardFootHeight)
+        XCTAssertEqual(controller.tableView(table, heightForFooterInSection: 6), FeedListLayout.cardFootHeight)
+
+        // Subsequent queries across cells, headers, and footers must hit the per-top-folder cache without rescanning section 6.
+        controller.heightLookupsBySection.removeAll()
+        for row in 0..<3 {
+            let cell = controller.tableView(table, cellForRowAt: IndexPath(row: row, section: 5)) as? FeedTableCell
+            XCTAssertEqual(cell?.closesCard, row == 2)
+        }
+        XCTAssertFalse(controller.headingClosesCard(inSection: 5))
+        XCTAssertFalse(controller.headingClosesCard(inSection: 6))
+        XCTAssertEqual(controller.tableView(table, heightForFooterInSection: 4), FeedListLayout.cardFootHeight)
+        XCTAssertEqual(controller.tableView(table, heightForFooterInSection: 5), 0)
+        XCTAssertEqual(controller.tableView(table, heightForFooterInSection: 6), FeedListLayout.cardFootHeight)
+        XCTAssertEqual(controller.heightLookupsBySection[6, default: 0], 0,
+                       "Cached card closer must not rescan hidden rows in trailing subfolder")
+
+        // Collapsing Parent + invalidating cache closes the card on Parent's heading instead of leaving it open (#22).
+        appDelegate.collapsedFolders = ["Parent": "Parent"]
+        controller.perform(NSSelectorFromString("resetRowHeights"))
+        XCTAssertTrue(controller.headingClosesCard(inSection: 5))
+        XCTAssertFalse(controller.headingClosesCard(inSection: 6))
+        XCTAssertEqual(controller.tableView(table, heightForFooterInSection: 6), FeedListLayout.cardFootHeight)
+
+        // Filtering out every folder removes both the card footer and the leading 8pt footer gap above folders (#25).
+        appDelegate.collapsedFolders = [:]
+        for id in 1...3 {
+            appDelegate.dictUnreadCounts[String(id)] = ["nt": 0, "ps": 0, "ng": 0]
+        }
+        controller.calculateFeedLocations()
+        controller.perform(NSSelectorFromString("resetRowHeights"))
+        XCTAssertFalse(controller.headingClosesCard(inSection: 5))
+        XCTAssertEqual(controller.tableView(table, heightForFooterInSection: 6), 0)
+        XCTAssertEqual(controller.tableView(table, heightForFooterInSection: 4), 0,
+                       "Leading card gap must not appear when every folder card is hidden by the filter")
+        XCTAssertNil(controller.tableView(table, viewForFooterInSection: 4))
+    }
+
     private func makeFixture(collapsedParent: Bool = false) -> HiddenFeedFixture {
         let appDelegate = HiddenFeedAppDelegate()
         appDelegate.selectedIntelligence = 0
@@ -361,6 +448,15 @@ private final class HiddenFeedAppDelegate: NewsBlurAppDelegate {
     override func tableView(_ tableView: UITableView, heightForHeaderInSection section: Int) -> CGFloat { 0 }
     override func tableView(_ tableView: UITableView, heightForFooterInSection section: Int) -> CGFloat { 0 }
     override func tableView(_ tableView: UITableView, viewForHeaderInSection section: Int) -> UIView? { nil }
+}
+
+@MainActor private final class CountingCardsFeedController: FeedsViewController {
+    var heightLookupsBySection: [Int: Int] = [:]
+    override func viewDidLoad() {}
+    override func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat {
+        heightLookupsBySection[indexPath.section, default: 0] += 1
+        return super.tableView(tableView, heightForRowAt: indexPath)
+    }
 }
 
 private final class HiddenFeedPrefetchQueue: OperationQueue, @unchecked Sendable {

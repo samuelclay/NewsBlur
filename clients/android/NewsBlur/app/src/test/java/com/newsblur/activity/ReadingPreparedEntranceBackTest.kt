@@ -5,16 +5,20 @@ import android.os.Looper
 import android.util.Log
 import android.view.View
 import android.view.ViewPropertyAnimator
+import android.widget.FrameLayout
+import androidx.core.view.ViewCompat
 import androidx.viewpager.widget.ViewPager
 import com.newsblur.database.ReadingAdapter
 import com.newsblur.databinding.ActivityReadingBinding
 import com.newsblur.domain.Story
 import com.newsblur.fragment.ReadingItemFragment
-import com.google.android.material.snackbar.Snackbar
 import com.newsblur.R
+import com.newsblur.preference.PrefsRepo
 import com.newsblur.util.PrefConstants.ThemeValue
 import com.newsblur.util.StorySplitView
+import com.newsblur.util.UIUtils
 import com.newsblur.util.withReaderSplitWindow
+import com.newsblur.view.ReaderToastCardView
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
@@ -106,35 +110,44 @@ class ReadingPreparedEntranceBackTest {
 
     @Test
     fun slowTargetLoadingKeepsTheTitlesVisibleAndCancelExitsTheReader() {
-        mockkStatic(Looper::class)
+        mockkStatic(Looper::class, UIUtils::class, ViewCompat::class)
         every { Looper.getMainLooper() } returns mockk(relaxed = true)
-        mockkStatic(Snackbar::class)
+        every { UIUtils.dp2px(any(), any<Int>()) } answers { secondArg<Int>() }
+        every { ViewCompat.getRootWindowInsets(any()) } returns null
         try {
             for (theme in listOf(ThemeValue.LIGHT, ThemeValue.DARK, ThemeValue.BLACK, ThemeValue.SEPIA)) {
                 val fixture = Fixture(theme)
-                val snackbar = mockk<Snackbar>(relaxed = true)
-                val cancel = slot<View.OnClickListener>()
-                every { Snackbar.make(fixture.surface, R.string.loading, Snackbar.LENGTH_INDEFINITE) } returns snackbar
-                every { snackbar.setAction(android.R.string.cancel, capture(cancel)) } returns snackbar
-                every { snackbar.setActionTextColor(any<Int>()) } returns snackbar
-                every { snackbar.setTextColor(any<Int>()) } returns snackbar
-                every { snackbar.setBackgroundTint(any()) } returns snackbar
+                val toast = mockk<ReaderToastCardView>(relaxed = true)
+                val cancel = slot<() -> Unit>()
+                every { fixture.reading.createPreparedEntranceToast() } returns toast
+                every { fixture.reading.getString(R.string.loading) } returns "Loading…"
+                every { fixture.reading.activeFeedBandColor(any()) } returns null
+                every {
+                    toast.show(
+                        title = "Loading…",
+                        subtitle = null,
+                        style = ReaderToastCardView.Style.LOADING,
+                        accentColor = null,
+                        onCancel = capture(cancel),
+                        showsDismissButton = false,
+                        autoDismissMs = 0L,
+                        theme = theme,
+                    )
+                } returns Unit
                 every { fixture.reading["showPreparedEntranceLoading"]() } answers { callOriginal() }
+                every { fixture.reading["dismissPreparedEntranceToast"]() } answers { callOriginal() }
+                every { fixture.reading["clearPreparedLoading"]() } answers { callOriginal() }
                 fixture.invoke("showPreparedEntranceLoading")
                 assertTrue(fixture.waitingForEntrance())
-                verify(exactly = 1) { snackbar.show() }
+                verify(exactly = 1) { fixture.surface.addView(toast, any<FrameLayout.LayoutParams>()) }
                 verify(exactly = 0) { fixture.surface.alpha = 1f }
-                verify(exactly = 1) { snackbar.setActionTextColor(fixture.traverseBar.palette.tintColor) }
-                verify(exactly = 1) { snackbar.setTextColor(fixture.traverseBar.palette.tintColor) }
-                verify(exactly = 1) { snackbar.setBackgroundTint(fixture.traverseBar.palette.groupBackgroundColor) }
 
-                cancel.captured.onClick(mockk(relaxed = true))
+                cancel.captured.invoke()
                 fixture.assertEntranceCanceled()
-                verify(exactly = 1) { snackbar.dismiss() }
+                verify(exactly = 1) { toast.hide(animated = false) }
             }
         } finally {
-            unmockkStatic(Snackbar::class)
-            unmockkStatic(Looper::class)
+            unmockkStatic(ViewCompat::class, UIUtils::class, Looper::class)
         }
     }
 
@@ -203,11 +216,16 @@ class ReadingPreparedEntranceBackTest {
 
     private class Fixture(theme: ThemeValue = ThemeValue.LIGHT) {
         val reading = mockk<Reading>(relaxed = true)
-        val traverseBar = ReadingTraverseBar(reading, mockk(relaxed = true), theme)
-        val surface = mockk<View>(relaxed = true)
+        val prefsRepo = mockk<PrefsRepo>(relaxed = true)
+        val binding = mockk<ActivityReadingBinding>(relaxed = true)
+        val traverseBar = ReadingTraverseBar(reading, binding, theme)
+        val surface = mockk<FrameLayout>(relaxed = true)
         val timeout = Runnable { reveal("timeout") }
 
         init {
+            every { prefsRepo.getResolvedTheme(reading) } returns theme
+            every { reading.prefsRepo } returns prefsRepo
+            setField("binding", binding)
             setField("waitingForPreparedEntrance", true)
             setField("preparedEntranceTimeout", timeout)
             setField("traverseBar", traverseBar)

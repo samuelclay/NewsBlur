@@ -494,7 +494,9 @@ class Profile(models.Model):
             "trial_days_remaining": self.trial_days_remaining,
             "can_start_trial": self.can_start_trial,
             "premium_expire": int(self.premium_expire.strftime("%s")) if self.premium_expire else 0,
-            "preferences": json.decode(self.preferences),
+            "preferences": json.decode(self.preferences or "{}"),
+            # models.py: per-feed/folder layout and style overrides synced to iOS, macOS, and Android via /reader/feeds.
+            "view_settings": json.decode(self.view_settings or "{}"),
             "tutorial_finished": self.tutorial_finished,
             "hide_getting_started": self.hide_getting_started,
             "hide_trial_module": self.hide_trial_module,

@@ -3,6 +3,7 @@ layout: post
 title: "Add + Discover Sites: YouTube, Reddit, podcasts, newsletters, and thousands of feeds to explore"
 description: "Browse over 50,000 curated feeds in NewsBlur's Add + Discover Sites page across eight tabs: YouTube, Reddit, podcasts, newsletters, Google News, and more."
 tags: ["web"]
+feature_pages: [discover, youtube]
 ---
 
 NewsBlur has always been great at reading feeds. But finding new ones? That was mostly on you. The old "Add Site" dialog was a search box and not much else. If you already had a feed URL, it worked fine. If you were looking for something new to read, you were on your own.

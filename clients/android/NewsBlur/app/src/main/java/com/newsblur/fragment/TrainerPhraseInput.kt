@@ -22,6 +22,7 @@ import com.newsblur.R
 import com.newsblur.design.TrainerPalette
 import com.newsblur.domain.Story
 import com.newsblur.fragment.TrainerScores.TapStyle
+import com.newsblur.util.PrefConstants.ThemeValue
 import com.newsblur.view.TrainerCapsuleView
 import com.newsblur.view.TrainerFlowLayout
 import kotlinx.coroutines.CoroutineScope
@@ -43,6 +44,7 @@ class TrainerPhraseInput(
     private val kind: TrainerPhraseKind,
     // Null in the site trainer, which has no story to match a regex against.
     private val story: Story?,
+    private val theme: ThemeValue,
     private val colors: TrainerPalette.Colors,
     // reader_classifier.js: regex classifiers need Premium Pro, and apps/analyzer/models.py only scores them for Pro.
     private val canUseRegex: Boolean,
@@ -99,7 +101,7 @@ class TrainerPhraseInput(
         helpButton.imageTintList = ColorStateList.valueOf(colors.regexAccent)
         helpButton.contentDescription = context.getString(R.string.trainer_regex_help)
         helpButton.setPadding(dp(8), dp(8), dp(8), dp(8))
-        helpButton.setOnClickListener { TrainerRegexHelp.show(context, colors) }
+        helpButton.setOnClickListener { TrainerRegexHelp.show(context, theme, colors) }
         toggleRow.addView(helpButton, LinearLayout.LayoutParams(dp(38), dp(38)).apply { marginStart = dp(4) })
         view.addView(toggleRow)
 

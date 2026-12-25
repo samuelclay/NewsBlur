@@ -44,6 +44,7 @@ import com.newsblur.BuildConfig
 import com.newsblur.R
 import com.newsblur.database.ReadingAdapter
 import com.newsblur.databinding.ActivityReadingBinding
+import com.newsblur.delegate.ReaderStyleButton
 import com.newsblur.design.ListenPalette
 import com.newsblur.di.IconLoader
 import com.newsblur.domain.Story
@@ -71,6 +72,9 @@ import com.newsblur.util.MarkStoryReadBehavior
 import com.newsblur.util.PendingTransitionUtils
 import com.newsblur.util.PrefConstants.ThemeValue
 import com.newsblur.util.ReadTimeTracker
+import com.newsblur.util.ReaderAppearance
+import com.newsblur.util.ReaderAppearanceArea
+import com.newsblur.util.ReaderAppearanceScope
 import com.newsblur.util.ReaderTargetLoader
 import com.newsblur.util.StateFilter
 import com.newsblur.util.StoryButton
@@ -81,6 +85,7 @@ import com.newsblur.util.ViewUtils
 import com.newsblur.util.VolumeKeyNavigation
 import com.newsblur.util.WebViewPrewarm
 import com.newsblur.util.executeAsyncTask
+import com.newsblur.view.ReaderToastCardView
 import com.newsblur.view.ReadingScrollView.ScrollChangeListener
 import com.newsblur.view.readerUsesSystemBackGesture
 import com.newsblur.viewModel.ReadingViewModel
@@ -298,7 +303,7 @@ abstract class Reading :
 
     // unread count for the circular progress overlay. set to nonzero to activate the progress indicator overlay
     private var startingUnreadCount = 0
-    private var activeUnreadSnackbar: com.google.android.material.snackbar.Snackbar? = null
+    private var isShowingUnreadToast = false
 
     // enabling multi window mode from recent apps on the device
     // creates a different activity lifecycle compared to a device rotation
@@ -328,7 +333,8 @@ abstract class Reading :
     private var waitingForPreparedEntrance = false
     private var waitingForInitialArticle = false
     private var preparedEntranceTimeout: Runnable? = null
-    private var preparedEntranceLoading: Snackbar? = null
+    private var preparedEntranceLoading: ReaderToastCardView? = null
+    private var listenMiniPlayerInsetPx = 0
     private var preparedEntranceStartedAt = 0L
     private var preparedPageNavigation: PreparedReaderNavigation? = null
     private var readerPageSnapshot: ReaderPageSnapshot? = null
@@ -395,6 +401,10 @@ abstract class Reading :
                 .w(this.javaClass.name, "reading view had no FeedSet")
             finish()
             return
+        }
+
+        if (!parked) {
+            updateActiveAppearanceScope()
         }
 
         if (savedInstanceBundle != null && savedInstanceBundle.containsKey(BUNDLE_STARTING_UNREAD)) {
@@ -484,6 +494,7 @@ abstract class Reading :
         latestReaderRef = WeakReference(this)
         // A parked reader leaves the reading session, which now belongs to another feed, alone.
         if (parked) return
+        updateActiveAppearanceScope()
         // Reading.kt reapplies preferences after returning from Settings, preserving video suppression.
         endControls?.update()
         updateToolbarListenButton()
@@ -647,6 +658,8 @@ abstract class Reading :
         if (toolbarVisibleFraction == 0f) appBar.setExpanded(false, false)
 
         findViewById<View>(R.id.toolbar_settings_button)?.setOnClickListener { openStorySettingsMenu(it) }
+        // Reading.kt: the app bar's Style button restyles the open story; the story menu's Style row does the same.
+        ReaderStyleButton.bind(binding.includeToolbar.toolbarStyleButton, this, ReaderAppearanceArea.DETAIL)
         binding.includeToolbar.toolbarFullscreenButton.setOnClickListener {
             if (StorySplitView.setReaderFullscreen(this, !prefsRepo.isReaderFullscreenEnabled())) {
                 updateReaderFullscreenButton()
@@ -695,6 +708,42 @@ abstract class Reading :
             scrollPosRel = readingFragment?.prepareForConfigurationChange(),
             recentlyMarkedStory = recentlyMarkedStory,
         )
+    }
+
+    internal val currentStoryFeedId: String?
+        get() = currentReadingStory()?.feedId
+
+    internal fun updateActiveAppearanceScope() {
+        val feedSet = fs ?: return
+        val initial = ReaderAppearanceScope.fromFeedSet(this, feedSet, dbHelper)
+        if (initial != null) {
+            ReaderAppearance.setActiveScope(initial)
+        }
+        val singleFeedId = feedSet.singleFeed
+        if (singleFeedId != null && (initial == null || initial.name == singleFeedId || initial.faviconUrl.isNullOrBlank())) {
+            lifecycleScope.launch(Dispatchers.IO) {
+                val feed = feedUtils.getFeed(singleFeedId)
+                val title = feed?.title?.takeIf { it.isNotBlank() } ?: initial?.name ?: return@launch
+                val accent =
+                    ReaderAppearanceScope.normalizeAccentColorHex(feed?.faviconColor)
+                        ?: initial?.accentColorHex
+                        ?: ReaderAppearanceScope.DEFAULT_FEED_ACCENT_HEX
+                val faviconUrl = feed?.faviconUrl?.takeIf { it.isNotBlank() } ?: initial?.faviconUrl
+                withContext(Dispatchers.Main) {
+                    if (!isFinishing && !isDestroyed && !parked && fs?.singleFeed == singleFeedId) {
+                        ReaderAppearance.setActiveScope(
+                            ReaderAppearanceScope(
+                                singleFeedId,
+                                title,
+                                ReaderAppearanceScope.KIND_FEED,
+                                accent,
+                                faviconUrl,
+                            ),
+                        )
+                    }
+                }
+            }
+        }
     }
 
     private fun currentReadingStory(): Story? {
@@ -845,8 +894,10 @@ abstract class Reading :
 
     override fun onListenMiniPlayerInsetChanged(insetPx: Int) {
         // EdgeToEdgeUtil.kt's reader footer reads this, so a story's last buttons scroll clear of the mini player.
+        listenMiniPlayerInsetPx = insetPx
         window.decorView.setTag(R.id.listen_mini_player_inset, insetPx)
         window.decorView.invalidate()
+        updateReaderToastBottomMargin()
     }
 
     /**
@@ -1245,8 +1296,7 @@ abstract class Reading :
         val surface = interactiveBackSurface()
         preparedEntranceTimeout?.let(surface::removeCallbacks)
         preparedEntranceTimeout = null
-        preparedEntranceLoading?.dismiss()
-        preparedEntranceLoading = null
+        dismissPreparedEntranceToast()
         if (BuildConfig.DEBUG) {
             Log.d("NB.Reader", "entrance reason=$reason elapsed=${SystemClock.uptimeMillis() - preparedEntranceStartedAt}")
         }
@@ -1261,24 +1311,56 @@ abstract class Reading :
             .start()
     }
 
+    internal fun createPreparedEntranceToast(): ReaderToastCardView = ReaderToastCardView(this)
+
     private fun showPreparedEntranceLoading() {
         if ((!waitingForPreparedEntrance && preparedPageNavigation?.isPreparing != true) ||
             isFinishing || isDestroyed || preparedEntranceLoading != null
         ) return
         // Reading.kt keeps this affordance outside its hidden root, so the titles remain visible and Cancel works.
-        preparedEntranceLoading = Snackbar.make(interactiveBackSurface(), R.string.loading, Snackbar.LENGTH_INDEFINITE)
-            .setAction(android.R.string.cancel) { finish() }
-            .setActionTextColor(traverseBar.palette.tintColor)
-            .setTextColor(traverseBar.palette.tintColor)
-            .setBackgroundTint(traverseBar.palette.groupBackgroundColor)
-            .also { it.show() }
+        val container = interactiveBackSurface() as? ViewGroup ?: return
+        val toast = createPreparedEntranceToast()
+        val marginH = UIUtils.dp2px(this, 13)
+        val bottomInset =
+            ViewCompat.getRootWindowInsets(binding.root)
+                ?.getInsets(WindowInsetsCompat.Type.navigationBars())
+                ?.bottom ?: 0
+        val params =
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL,
+            ).apply {
+                leftMargin = marginH
+                rightMargin = marginH
+                bottomMargin = bottomInset + UIUtils.dp2px(this@Reading, 18)
+            }
+        container.addView(toast, params)
+        toast.show(
+            title = getString(R.string.loading),
+            subtitle = null,
+            style = ReaderToastCardView.Style.LOADING,
+            accentColor = activeFeedBandColor(),
+            onCancel = { finish() },
+            showsDismissButton = false,
+            autoDismissMs = 0L,
+            theme = prefsRepo.getResolvedTheme(this),
+        )
+        preparedEntranceLoading = toast
+    }
+
+    private fun dismissPreparedEntranceToast() {
+        preparedEntranceLoading?.let { toast ->
+            toast.hide(animated = false)
+            (toast.parent as? ViewGroup)?.removeView(toast)
+        }
+        preparedEntranceLoading = null
     }
 
     private fun clearPreparedLoading() {
         preparedEntranceTimeout?.let(interactiveBackSurface()::removeCallbacks)
         preparedEntranceTimeout = null
-        preparedEntranceLoading?.dismiss()
-        preparedEntranceLoading = null
+        dismissPreparedEntranceToast()
     }
 
     private fun schedulePreparedLoading() {
@@ -1387,10 +1469,12 @@ abstract class Reading :
                 }
             },
             captureFailed = {
-                Snackbar.make(binding.root, R.string.story_navigation_failed, Snackbar.LENGTH_LONG)
-                    .setTextColor(traverseBar.palette.tintColor)
-                    .setBackgroundTint(traverseBar.palette.groupBackgroundColor)
-                    .show()
+                showReaderToast(
+                    title = getString(R.string.story_navigation_failed),
+                    style = ReaderToastCardView.Style.ERROR,
+                    showsDismissButton = true,
+                    autoDismissMs = 3200L,
+                )
             },
         )
     }
@@ -1556,6 +1640,7 @@ abstract class Reading :
         checkStoryCount(position)
         updateOverlayText()
         updateToolbarListenButton()
+        readingFragment?.syncTextViewToastIfActive()
     }
 
     // interface ScrollChangeListener
@@ -1595,8 +1680,13 @@ abstract class Reading :
         }
     }
 
+    // Reading.kt: a tap on a story read full screen brings the app bar back along with the traversal buttons,
+    // as scrolling up a little does. Scrolling on down hides both again.
     fun onStoryBlankTap(fragment: ReadingItemFragment) {
-        if (fragment === readingFragment) revealTraversalControls()
+        if (fragment !== readingFragment) return
+        revealTraversalControls()
+        if (parked || overlaysSuppressed || preparedPageNavigation?.isPreparing == true) return
+        if (toolbarVisibleFraction < 1f) binding.includeToolbar.root.setExpanded(true, true)
     }
 
     private fun revealTraversalControls() {
@@ -1885,58 +1975,103 @@ abstract class Reading :
         showUnreadSnackbar()
     }
 
+    fun isActiveReadingFragment(fragment: ReadingItemFragment): Boolean = readingFragment === fragment
+
+    fun activeFeedBandColor(feedId: String? = currentReadingStory()?.feedId): Int? {
+        if (feedId.isNullOrEmpty()) return null
+        val feed = dbHelper.getFeed(feedId) ?: return null
+        return ReaderToastCardView.bandColorFromHex(feed.faviconColor)
+    }
+
+    private fun updateReaderToastBottomMargin() {
+        val params = binding.readingToastCard.layoutParams as? CoordinatorLayout.LayoutParams ?: return
+        val navBarBottom =
+            ViewCompat.getRootWindowInsets(binding.root)
+                ?.getInsets(WindowInsetsCompat.Type.navigationBars())
+                ?.bottom ?: 0
+        val overlayVisible = binding.contentBottomOverlay.visibility == View.VISIBLE && binding.contentBottomOverlay.alpha > 0.1f
+        val extraClearance = UIUtils.dp2px(this, 10)
+        val baseBottom =
+            if (overlayVisible) {
+                val rootHeight = binding.root.height
+                val overlayTop = binding.contentBottomOverlay.top
+                if (rootHeight > 0 && overlayTop > 0 && overlayTop < rootHeight) {
+                    (rootHeight - overlayTop) + extraClearance
+                } else {
+                    val measured = binding.contentBottomOverlay.height
+                    navBarBottom + (if (measured > 0) measured else UIUtils.dp2px(this, 44)) + UIUtils.dp2px(this, 12) + extraClearance
+                }
+            } else {
+                navBarBottom + UIUtils.dp2px(this, 14)
+            }
+        params.bottomMargin = maxOf(baseBottom, listenMiniPlayerInsetPx + extraClearance)
+        binding.readingToastCard.layoutParams = params
+    }
+
+    fun showReaderToast(
+        title: String,
+        subtitle: String? = null,
+        style: ReaderToastCardView.Style = ReaderToastCardView.Style.INFO,
+        accentColor: Int? = activeFeedBandColor(),
+        onCancel: (() -> Unit)? = null,
+        showsDismissButton: Boolean = (style == ReaderToastCardView.Style.ERROR),
+        autoDismissMs: Long = 0L,
+    ) {
+        if (isFinishing || isDestroyed) return
+        isShowingUnreadToast = false
+        updateReaderToastBottomMargin()
+        binding.readingToastCard.bringToFront()
+        binding.readingToastCard.show(
+            title = title,
+            subtitle = subtitle,
+            style = style,
+            accentColor = accentColor,
+            onCancel = onCancel,
+            showsDismissButton = showsDismissButton,
+            autoDismissMs = autoDismissMs,
+            theme = prefsRepo.getResolvedTheme(this),
+        )
+    }
+
+    fun hideReaderToast(animated: Boolean = true, onlyIfLoading: Boolean = false) {
+        if (onlyIfLoading && binding.readingToastCard.style != ReaderToastCardView.Style.LOADING) {
+            return
+        }
+        isShowingUnreadToast = false
+        binding.readingToastCard.hide(animated = animated)
+    }
+
     private fun showUnreadSnackbar() {
         val count = unreadCount
         val unreadText = getString(if (count == 1) R.string.overlay_count_toast_1 else R.string.overlay_count_toast_N)
         val message = String.format(unreadText, count)
-
-        val existing = activeUnreadSnackbar
-        if (existing != null && existing.isShown) {
-            existing.setText(message)
-            return
-        }
-
-        val snackbar =
-            Snackbar.make(
-                binding.root,
-                message,
-                Snackbar.LENGTH_SHORT,
-            )
-        snackbar.anchorView = binding.contentBottomOverlay
-        val snackView = snackbar.view
-        val params = snackView.layoutParams as CoordinatorLayout.LayoutParams
-        params.width = ViewGroup.LayoutParams.WRAP_CONTENT
-        params.gravity = Gravity.CENTER_HORIZONTAL or Gravity.BOTTOM
-        snackView.layoutParams = params
-        snackView.background =
-            GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadius = UIUtils.dp2px(this@Reading, 20f)
-                setColor(traverseBar.palette.groupBackgroundColor)
-            }
-        val textView = snackView.findViewById<TextView>(com.google.android.material.R.id.snackbar_text)
-        textView.setTextColor(traverseBar.palette.tintColor)
-        textView.textAlignment = View.TEXT_ALIGNMENT_CENTER
-        snackbar.addCallback(
-            object : Snackbar.Callback() {
-                override fun onDismissed(
-                    transientBottomBar: Snackbar?,
-                    event: Int,
-                ) {
-                    if (activeUnreadSnackbar === transientBottomBar) activeUnreadSnackbar = null
-                }
-            },
+        // Reading.kt presents unread progress tap feedback in the unified 6F Top Band-Strip card.
+        showReaderToast(
+            title = message,
+            subtitle = null,
+            style = ReaderToastCardView.Style.INFO,
+            accentColor = activeFeedBandColor(),
+            onCancel = null,
+            showsDismissButton = false,
+            autoDismissMs = 1500L,
         )
-        activeUnreadSnackbar = snackbar
-        snackbar.show()
+        isShowingUnreadToast = true
     }
 
     private fun updateUnreadSnackbarIfVisible() {
-        val existing = activeUnreadSnackbar ?: return
-        if (!existing.isShown) return
+        if (!isShowingUnreadToast || binding.readingToastCard.visibility != View.VISIBLE) return
         val count = unreadCount
         val unreadText = getString(if (count == 1) R.string.overlay_count_toast_1 else R.string.overlay_count_toast_N)
-        existing.setText(String.format(unreadText, count))
+        showReaderToast(
+            title = String.format(unreadText, count),
+            subtitle = null,
+            style = ReaderToastCardView.Style.INFO,
+            accentColor = activeFeedBandColor(),
+            onCancel = null,
+            showsDismissButton = false,
+            autoDismissMs = 1500L,
+        )
+        isShowingUnreadToast = true
     }
 
     private fun overlaySendClick() {
@@ -2310,8 +2445,7 @@ abstract class Reading :
         waitingForInitialArticle = false
         preparedEntranceTimeout?.let(surface::removeCallbacks)
         preparedEntranceTimeout = null
-        preparedEntranceLoading?.dismiss()
-        preparedEntranceLoading = null
+        dismissPreparedEntranceToast()
         val slideDistance =
             if (surface.width > 0) {
                 surface.width.toFloat()

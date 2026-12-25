@@ -10,12 +10,12 @@
 #import "NewsBlurAppDelegate.h"
 #import "BaseViewController.h"
 #import "THCircularProgressView.h"
-#import "NBNotifier.h"
 
 @class StoryDetailViewController;
 @class StoryTraverseBar;
 @class StoryToolbar;
 @class StoryToolbarScrollHandler;
+@class DuoPagedReaderViewController;
 
 @interface StoryPagesObjCViewController : BaseViewController
 <UIScrollViewDelegate, UIPopoverControllerDelegate, UIPopoverPresentationControllerDelegate, UIGestureRecognizerDelegate> {
@@ -86,7 +86,6 @@
 @property (assign) BOOL isAnimatedIntoPlace;
 @property (assign) BOOL waitingForNextUnreadFromServer;
 @property (nonatomic) MBProgressHUD *storyHUD;
-@property (nonatomic, strong) NBNotifier *notifier;
 @property (nonatomic) NSInteger scrollingToPage;
 @property (nonatomic, readonly) BOOL shouldHideStatusBar;
 @property (nonatomic, readonly) BOOL isNavigationBarHidden;
@@ -96,17 +95,31 @@
 @property (nonatomic, readonly) BOOL useCustomToolbar;
 @property (nonatomic, readonly) BOOL usesVerticalReaderToolbar;
 @property (nonatomic, readonly) UIBarButtonItem *settingsPresentationBarButton;
+@property (nonatomic, readonly, nullable) NSDictionary *activeStoryForActions;
 @property (nonatomic, readonly) BOOL retainsDuoSourceArticle;
 @property (nonatomic) BOOL forceNavigationBarShown;
 @property (nonatomic) BOOL currentlyTogglingNavigationBar;
 @property (nonatomic, readonly) BOOL isHorizontal;
 @property (nonatomic, strong) UIPanGestureRecognizer *fullScreenPopGesture;
 @property (nonatomic) BOOL temporarilyMarkedUnread;
+@property (nonatomic) BOOL needsNextPreviousButtonsUpdate;
 @property (nonatomic) CGFloat navBarFadeAccumulator;
 @property (nonatomic) CGFloat traverseFadeAccumulator;
 @property (nonatomic) CGFloat traverseUpwardAccumulator;
 @property (nonatomic, strong) StoryToolbar *storyToolbar;
 @property (nonatomic, strong) StoryToolbarScrollHandler *toolbarScrollHandler;
+@property (nonatomic, strong) DuoPagedReaderViewController *duoPagedReaderViewController;
+@property (nonatomic, readonly) BOOL isInlineGridStoryPager;
+@property (nonatomic, readonly) BOOL isDuoPagedReaderActive;
+@property (nonatomic, readonly) BOOL isPagedChromeImmersive;
+@property (nonatomic, readonly) BOOL prefersDuoStatusBarHidden;
+@property (nonatomic, readonly) NSInteger candidatePagedLayoutModeRaw;
+@property (nonatomic, readonly) NSInteger activePagedLayoutModeRaw;
+
+- (void)updateDuoPagedReaderMode;
+- (void)applyDuoPagedHUDVisible:(BOOL)visible animated:(BOOL)animated;
+- (void)updateDuoStatusBarAppearanceAnimated:(BOOL)animated;
+- (void)changedDuoPagedMode;
 
 - (void)resizeScrollView;
 - (BOOL)hasHiddenReaderAncestor;
@@ -121,6 +134,7 @@
 - (BOOL)isCustomToolbarActive;
 - (CGFloat)topInsetForNavigationBarAlpha:(CGFloat)alpha;
 - (void)updateUITestTraverseFadeProbe;
+- (void)flushPendingNextPreviousButtonsIfNeeded;
 
 //- (void)transitionFromFeedDetail;
 - (void)resetPages;
@@ -153,9 +167,13 @@
 - (void)subscribeToBlurblog;
 
 - (IBAction)toggleFontSize:(id)sender;
+- (IBAction)openStoryStyle:(id)sender;
+- (IBAction)openStoryActions:(id)sender;
+- (void)openStoryStyleFromActionsMenu;
 - (void)setFontStyle:(NSString *)fontStyle;
 - (void)changeFontSize:(NSString *)fontSize;
 - (void)changeLineSpacing:(NSString *)lineSpacing;
+- (void)applyReaderAppearance;
 - (void)changedFullscreen;
 - (void)changedAutoscroll;
 - (void)changedAlwaysShowStoryNavigation;
@@ -165,6 +183,10 @@
 - (void)updateReaderDirection;
 - (void)showShareHUD:(NSString *)msg;
 - (void)showFetchingTextNotifier;
+- (void)showFetchingTextNotifierWithTitle:(NSString *)title
+                                 subtitle:(NSString *)subtitle
+                              accentColor:(UIColor *)accentColor
+                            cancelHandler:(void (^)(void))cancelHandler;
 - (void)hideNotifier;
 
 - (IBAction)showOriginalSubview:(id)sender;
@@ -182,6 +204,7 @@
 - (IBAction)autoscrollFaster:(UIButton *)sender;
 
 - (IBAction)openSendToDialog:(id)sender;
+- (void)openShareDialog;
 - (void)openStoryTrainerFromKeyboard:(id)sender;
 - (IBAction)doNextUnreadStory:(id)sender;
 - (IBAction)doPreviousStory:(id)sender;

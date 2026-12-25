@@ -2,6 +2,8 @@ package com.newsblur.fragment
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
 import android.text.TextUtils
 import android.util.Log
 import android.view.LayoutInflater
@@ -15,12 +17,15 @@ import androidx.lifecycle.lifecycleScope
 import com.google.android.material.imageview.ShapeableImageView
 import com.newsblur.R
 import com.newsblur.activity.Profile
+import com.newsblur.design.ReaderSheetPalette
 import com.newsblur.domain.Comment
 import com.newsblur.domain.Story
 import com.newsblur.domain.UserDetails
 import com.newsblur.service.NbSyncManager.UPDATE_SOCIAL
 import com.newsblur.util.FeedUtils.Companion.triggerSync
 import com.newsblur.util.ImageLoader
+import com.newsblur.util.PrefConstants
+import com.newsblur.util.ShareQuoteHelper
 import com.newsblur.util.UIUtils
 import com.newsblur.util.ViewUtils
 import com.newsblur.util.executeAsyncTask
@@ -65,6 +70,7 @@ class SetupCommentSectionTask(
 
     private fun doInBackground() {
         if (context == null || story == null || story.id.isNullOrEmpty()) return
+        val theme = fragment.prefsRepo.getResolvedTheme(context)
         comments.addAll(fragment.dbHelper.getComments(story.id!!))
 
         // users by whom we saw non-pseudo comments
@@ -84,8 +90,7 @@ class SetupCommentSectionTask(
             }
             val commentView = inflater.inflate(R.layout.include_comment, null)
             commentView.tag = comment.userId
-            val commentText = commentView.findViewById<View>(R.id.comment_text) as TextView
-            commentText.text = UIUtils.fromHtml(comment.commentText)
+            bindCommentTextAndQuote(commentView, comment.commentText, theme)
             val commentImage = commentView.findViewById<View>(R.id.comment_user_image) as ShapeableImageView
             val commentSharedDate = commentView.findViewById<View>(R.id.comment_shareddate) as TextView
             // SetupCommentSectionTask.kt shows the server's relative age, which goes stale on prefetched stories.
@@ -326,6 +331,57 @@ class SetupCommentSectionTask(
             friendShareListContainer.addView(friendShareViews[i])
         }
         fragment.onSocialLoadFinished()
+    }
+
+    /**
+     * SetupCommentSectionTask.kt renders any leading `<blockquote>` with a crisp straight 3dp
+     * vertical left accent bar (never curved), subtle tinted card surface, and italic quote text
+     * across Light, Sepia, Dark, and Black themes.
+     */
+    private fun bindCommentTextAndQuote(
+        commentView: View,
+        rawCommentHtml: String?,
+        theme: PrefConstants.ThemeValue,
+    ) {
+        val commentText = commentView.findViewById<TextView>(R.id.comment_text)
+        val quoteContainer = commentView.findViewById<LinearLayout>(R.id.comment_quote_container)
+        val quoteAccentBar = commentView.findViewById<View>(R.id.comment_quote_accent_bar)
+        val quoteTextView = commentView.findViewById<TextView>(R.id.comment_quote_text)
+
+        val (quote, commentBody) = ShareQuoteHelper.extractQuoteAndComment(rawCommentHtml)
+        if (quote.isNotEmpty()) {
+            val density = commentView.resources.displayMetrics.density
+            val rightRadiusPx = 6f * density
+            val quoteBg =
+                GradientDrawable().apply {
+                    shape = GradientDrawable.RECTANGLE
+                    // Square left corners keep the 3dp vertical accent bar completely straight.
+                    cornerRadii = floatArrayOf(0f, 0f, rightRadiusPx, rightRadiusPx, rightRadiusPx, rightRadiusPx, 0f, 0f)
+                    setColor(ReaderSheetPalette.quoteBackgroundArgb(theme))
+                }
+            quoteContainer.background = quoteBg
+            quoteAccentBar.setBackgroundColor(ReaderSheetPalette.quoteAccentArgb(theme))
+            quoteTextView.text = quote
+            quoteTextView.setTextColor(ReaderSheetPalette.quoteTextArgb(theme))
+            quoteTextView.setTypeface(quoteTextView.typeface, Typeface.ITALIC)
+            quoteContainer.visibility = View.VISIBLE
+
+            val lp = quoteContainer.layoutParams as? LinearLayout.LayoutParams
+            if (commentBody.isNotEmpty()) {
+                lp?.bottomMargin = (6f * density).toInt()
+                commentText.text = UIUtils.fromHtml(commentBody)
+                commentText.visibility = View.VISIBLE
+            } else {
+                lp?.bottomMargin = 0
+                commentText.text = ""
+                commentText.visibility = View.GONE
+            }
+            if (lp != null) quoteContainer.layoutParams = lp
+        } else {
+            quoteContainer.visibility = View.GONE
+            commentText.visibility = View.VISIBLE
+            commentText.text = UIUtils.fromHtml(rawCommentHtml.orEmpty())
+        }
     }
 
     init {

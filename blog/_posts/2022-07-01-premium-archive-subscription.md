@@ -2,6 +2,7 @@
 layout: post
 title: NewsBlur Premium Archive subscription keeps all of your stories searchable, shareable, and unread forever
 tags: ['web', 'ios', 'android']
+feature_pages: [archive, pricing-archive]
 ---
 
 For $99/year every story from every site you subscribe to will stay in NewsBlur's archive. This new premium tier also allows you to mark any story as unread as well as choose when stories are automatically marked as read. You can now have full control of your story archive, letting you search, share, and read stories forever without having to worry about them being deleted.

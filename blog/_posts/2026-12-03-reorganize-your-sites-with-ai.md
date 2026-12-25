@@ -5,6 +5,7 @@ description: "Sort your NewsBlur feeds into cleaner folders with AI. Lock folder
 date: 2026-12-03 09:00:00 -0800
 tags: ["web"]
 image: /assets/reorganize-review.png
+feature_pages: [reorganize]
 ---
 
 Folders make sense on the day you make them. A few years later, sites have ended up in folders you no longer think in, one folder holds two hundred sites, and plenty of what you follow stopped publishing long ago. I follow about 700 sites in a few dozen folders, and sorting that out by hand is a weekend I never get around to.

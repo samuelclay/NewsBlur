@@ -468,6 +468,23 @@ class FeedUtils(
         context.startActivity(Intent.createChooser(intent, "Send using"))
     }
 
+    fun sendStoryQuote(
+        story: Story?,
+        quote: String,
+        context: Context,
+    ) {
+        val formatted = ShareQuoteHelper.formatSendQuoteText(quote, story?.title, story?.permalink)
+        if (formatted.isEmpty()) return
+        val intent = Intent(Intent.ACTION_SEND)
+        intent.type = "text/plain"
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (!story?.title.isNullOrEmpty()) {
+            intent.putExtra(Intent.EXTRA_SUBJECT, UIUtils.fromHtml(story!!.title).toString())
+        }
+        intent.putExtra(Intent.EXTRA_TEXT, formatted)
+        context.startActivity(Intent.createChooser(intent, context.getString(R.string.menu_send_to)))
+    }
+
     fun sendStoryFull(
         story: Story?,
         context: Context,
@@ -614,6 +631,18 @@ class FeedUtils(
     fun getFeedTitle(feedId: String?): String? = dbHelper.getFeed(feedId)?.title ?: tryFeedStore.get()?.takeIf { it.feedId == feedId }?.title
 
     fun getFeed(feedId: String?): Feed? = dbHelper.getFeed(feedId) ?: tryFeedStore.get()?.takeIf { it.feedId == feedId }
+
+    // FeedUtils.kt resolves site links in batched SQLite queries for Terminal mixed-feed rows, falling back to tryFeedStore.
+    fun getFeedLinks(feedIds: Collection<String>): Map<String, String> {
+        if (feedIds.isEmpty()) return emptyMap()
+        val links = dbHelper.getFeedLinks(feedIds)
+        val tryFeed = tryFeedStore.get()
+        if (tryFeed == null || tryFeed.feedId !in feedIds || tryFeed.feedId in links) {
+            return links
+        }
+        val tryLink = tryFeed.feedLink?.takeIf { it.isNotEmpty() } ?: tryFeed.address.orEmpty()
+        return HashMap(links).apply { put(tryFeed.feedId, tryLink) }
+    }
 
     fun getActiveFeedIds(): Set<String> = dbHelper.getAllActiveFeeds()
 

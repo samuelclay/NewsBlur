@@ -103,11 +103,10 @@ final class ReaderUITests: XCTestCase {
         #else
         let cases: [(String, () -> XCUIElement)] = [
             ("Preferences", { self.app.staticTexts["Preferences"].firstMatch }),
-            ("Mute Sites", { self.app.navigationBars.matching(NSPredicate(format: "identifier BEGINSWITH 'Mute'")).firstMatch }),
-            ("Organize Sites", { self.app.navigationBars["Organize Sites"] }),
-            ("Widget Sites", { self.app.navigationBars.matching(NSPredicate(format: "identifier CONTAINS 'Widget'")).firstMatch }),
+            ("Mute Sites", { self.app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Mute'")).firstMatch }),
+            ("Organize Sites", { self.app.staticTexts["Organize Sites"].firstMatch }),
             ("Notifications", { self.app.staticTexts["ALL NOTIFICATIONS"].firstMatch }),
-            ("Find Friends", { self.app.searchFields["Search by email or username"].firstMatch })
+            ("Find Friends", { self.app.textFields["find-friends-search-field"].firstMatch })
         ]
         for (title, destination) in cases {
             app.launchArguments = ["-newsblur-ui-test-animations"]
@@ -2295,16 +2294,47 @@ final class ReaderUITests: XCTestCase {
         launch(on: "reader-story-swift-1")
         let story = app.webViews.firstMatch
         XCTAssertTrue(story.waitForExistence(timeout: 10))
+        // ReaderUITests.swift also checks the top toolbar across scroll-down, blank-tap reveal, and re-scroll.
+        let backButton = app.buttons["story-reader-back"]
+        let usesCustomToolbar = backButton.waitForExistence(timeout: 3)
+        let restBackMinY = usesCustomToolbar ? backButton.frame.minY : 0
 
         dragUp(on: story, distance: 200)
         XCTAssertTrue(waitForTraverseFadeAlpha { $0 < 0.01 })
+        if usesCustomToolbar {
+            XCTAssertTrue(waitForTraverseProbeMetric("toolbar") { $0 >= 43.0 },
+                          "Scrolling down should hide the custom top toolbar")
+            XCTAssertTrue(waitForElementMinY(backButton) { $0 <= restBackMinY - 40.0 },
+                          "Scrolling down should translate the top toolbar upward; frame=\(backButton.frame)")
+        } else {
+            XCTAssertTrue(waitForTraverseProbeMetric("nav") { $0 < 0.05 },
+                          "Scrolling down should fade out the top navigation bar")
+        }
         attachScreenshot(named: "traversal-hidden-after-downward-scroll")
         story.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         XCTAssertTrue(waitForTraverseFadeAlpha { $0 > 0.99 })
+        if usesCustomToolbar {
+            XCTAssertTrue(waitForTraverseProbeMetric("toolbar") { $0 < 1.0 },
+                          "A blank tap should restore the custom top toolbar")
+            XCTAssertTrue(waitForElementMinY(backButton) { $0 >= restBackMinY - 1.0 },
+                          "A blank tap should return the top toolbar to its resting frame; frame=\(backButton.frame)")
+        } else {
+            XCTAssertTrue(waitForTraverseProbeMetric("nav") { $0 > 0.99 },
+                          "A blank tap should restore the top navigation bar")
+        }
         attachScreenshot(named: "traversal-revealed-by-blank-tap")
 
         dragUp(on: story, distance: 150)
         XCTAssertTrue(waitForTraverseFadeAlpha { $0 < 0.01 })
+        if usesCustomToolbar {
+            XCTAssertTrue(waitForTraverseProbeMetric("toolbar") { $0 >= 43.0 },
+                          "Scrolling down again should hide the custom top toolbar")
+            XCTAssertTrue(waitForElementMinY(backButton) { $0 <= restBackMinY - 40.0 },
+                          "Scrolling down again should translate the top toolbar upward; frame=\(backButton.frame)")
+        } else {
+            XCTAssertTrue(waitForTraverseProbeMetric("nav") { $0 < 0.05 },
+                          "Scrolling down again should fade out the top navigation bar")
+        }
         let start = story.coordinate(withNormalizedOffset: CGVector(dx: 0.65, dy: 0.5))
         let peek = start.withOffset(CGVector(dx: -40, dy: 0))
         start.press(forDuration: 0.2, thenDragTo: peek,
@@ -2475,6 +2505,121 @@ final class ReaderUITests: XCTestCase {
 #endif
     }
 
+    func test_darkModeTransitionsAndCustomizeActionsScroll() throws {
+        #if !targetEnvironment(simulator)
+        throw XCTSkip("Dark-mode transition and Customize Actions audit uses isolated simulator fixtures")
+        #else
+        app.launchArguments = ["-newsblur-ui-test-theme", "dark", "-newsblur-ui-test-animations"]
+        launch(on: "reader")
+
+        let feeds = app.tables["feeds-list"].firstMatch
+        XCTAssertTrue(feeds.waitForExistence(timeout: 15), "Feeds list must appear in dark mode")
+        attachScreenshot(named: "dark-01-feeds")
+
+        // Tap Swift Weekly feed -> Story list
+        let swiftFeed = feedCell("910002")
+        XCTAssertTrue(swiftFeed.waitForExistence(timeout: 10), "Swift Weekly fixture feed must exist")
+        swiftFeed.tap()
+        XCTAssertTrue(waitForFixtureStoryTitles(), "Story titles list must appear after tapping feed")
+        let firstStory = storyRow("ui-story-swift-1")
+        XCTAssertTrue(firstStory.waitForExistence(timeout: 10), "First fixture story row must appear")
+        Thread.sleep(forTimeInterval: 0.5)
+        attachScreenshot(named: "dark-02-story-list")
+
+        // Tap first story -> Story detail
+        firstStory.tap()
+        let selectedStory = XCTNSPredicateExpectation(
+            predicate: NSPredicate(format: "exists == true AND value == %@", "ui-story-swift-1"),
+            object: currentStoryProbe()
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [selectedStory], timeout: 15), .completed, "Story detail must load")
+        Thread.sleep(forTimeInterval: 0.6)
+        attachScreenshot(named: "dark-03-story-detail")
+
+        // Navigate to next story in dark mode to verify inter-story transition has no white flash or jank
+        let nextStoryBtn = app.buttons["reader-next"].exists
+            ? app.buttons["reader-next"].firstMatch
+            : app.buttons["Next"].firstMatch
+        if nextStoryBtn.exists && nextStoryBtn.isHittable {
+            nextStoryBtn.tap()
+            Thread.sleep(forTimeInterval: 0.7)
+            attachScreenshot(named: "dark-03b-next-story")
+        }
+
+        // Open Story Actions menu (handles phone StoryToolbar, Duo visible side rail, and Duo Closed overflow menu)
+        if app.buttons["story-reader-actions"].waitForExistence(timeout: 2) {
+            app.buttons["story-reader-actions"].firstMatch.tap()
+        } else if app.buttons["reader-story-actions"].exists && app.buttons["reader-story-actions"].isHittable {
+            app.buttons["reader-story-actions"].firstMatch.tap()
+        } else {
+            let moreButton = app.buttons["More"].firstMatch
+            XCTAssertTrue(moreButton.waitForExistence(timeout: 5), "Story actions or More overflow button must exist in story detail")
+            moreButton.tap()
+            let overflowActions = app.buttons["Story actions"].exists
+                ? app.buttons["Story actions"].firstMatch
+                : app.staticTexts["Story actions"].firstMatch
+            XCTAssertTrue(overflowActions.waitForExistence(timeout: 5), "Story actions must appear inside Duo Closed overflow menu")
+            overflowActions.tap()
+        }
+
+        let customizeButton = app.buttons["story-actions-customize"].firstMatch
+        XCTAssertTrue(customizeButton.waitForExistence(timeout: 5), "Customize actions button must appear as an accessible button in Story Actions popover")
+        Thread.sleep(forTimeInterval: 0.3)
+        attachScreenshot(named: "dark-04-actions-menu")
+
+        // Tap Customize actions… -> Style sheet must scroll down to Actions section
+        customizeButton.tap()
+        let bottomActionsToggle = app.switches["appearance-story_bottom_actions"].firstMatch
+        XCTAssertTrue(bottomActionsToggle.waitForExistence(timeout: 6), "Style sheet must open with Bottom of story toggle")
+        Thread.sleep(forTimeInterval: 0.8)
+        attachScreenshot(named: "dark-05-style-after-customize")
+
+        let toggleFrame = bottomActionsToggle.frame
+        let appBounds = app.frame
+        XCTAssertTrue(
+            toggleFrame.height > 0 && toggleFrame.maxY <= appBounds.maxY + 2 && toggleFrame.minY >= appBounds.minY,
+            "Customize actions… must scroll the Style sheet so Bottom of story (\(toggleFrame)) is visible inside \(appBounds); isHittable=\(bottomActionsToggle.isHittable)"
+        )
+        XCTAssertTrue(
+            bottomActionsToggle.isHittable,
+            "Bottom of story toggle must be immediately hittable without manual scrolling (frame=\(toggleFrame), app=\(appBounds))"
+        )
+
+        // Dismiss Style sheet and navigate Back -> Story list -> Feeds list (verifying zero flash on unwind)
+        let closeStyle = app.buttons["appearance-done"].firstMatch
+        XCTAssertTrue(closeStyle.waitForExistence(timeout: 3), "Style sheet done button must exist")
+        closeStyle.tap()
+        Thread.sleep(forTimeInterval: 0.5)
+
+        let backToTitles = app.buttons["story-reader-back"].exists
+            ? app.buttons["story-reader-back"].firstMatch
+            : app.buttons.matching(NSPredicate(format: "identifier == 'BackButton' OR label == 'Back' OR label == 'Swift Weekly'")).firstMatch
+        if backToTitles.waitForExistence(timeout: 3) && backToTitles.isHittable {
+            backToTitles.tap()
+        } else {
+            // Duo Closed vertical bar also supports native left-edge interactive pop back to Story Titles.
+            let leftEdge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.5))
+            let rightMid = app.coordinate(withNormalizedOffset: CGVector(dx: 0.72, dy: 0.5))
+            leftEdge.press(forDuration: 0.05, thenDragTo: rightMid)
+        }
+        XCTAssertTrue(waitForFixtureStoryTitles(), "Must return cleanly to Story Titles list")
+        Thread.sleep(forTimeInterval: 0.5)
+        attachScreenshot(named: "dark-06-back-to-titles")
+
+        let backToFeeds = app.buttons.matching(NSPredicate(format: "identifier == 'BackButton' OR label == 'All' OR label == 'Back'")).firstMatch
+        if backToFeeds.waitForExistence(timeout: 3) && backToFeeds.isHittable {
+            backToFeeds.tap()
+        } else {
+            let leftEdge = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.5))
+            let rightMid = app.coordinate(withNormalizedOffset: CGVector(dx: 0.72, dy: 0.5))
+            leftEdge.press(forDuration: 0.05, thenDragTo: rightMid)
+        }
+        XCTAssertTrue(feeds.waitForExistence(timeout: 10), "Must return cleanly to Feeds list")
+        Thread.sleep(forTimeInterval: 0.5)
+        attachScreenshot(named: "dark-07-back-to-feeds")
+        #endif
+    }
+
     // ReaderUITests.swift runs manual navigation/profiling individually against a prepared signed-in simulator.
     // Open the desired story list before profiling, then run from clients/ios:
     // TEST_RUNNER_NEWSBLUR_LIVE_UI_TESTS=1 xcodebuild test -project NewsBlur.xcodeproj -scheme NewsBlur \
@@ -2556,18 +2701,23 @@ final class ReaderUITests: XCTestCase {
         app.staticTexts["story-traverse-fade-state"].firstMatch
     }
 
-    private func traverseFadeAlpha(from element: XCUIElement? = nil) -> Double? {
+    private func traverseProbeMetric(_ key: String, from element: XCUIElement? = nil) -> Double? {
         let fadeElement = element ?? traverseFadeProbe()
         guard let value = fadeElement.value as? String else {
             return nil
         }
 
+        let prefix = "\(key)="
         return value.split(separator: " ")
-            .first { $0.hasPrefix("alpha=") }
-            .flatMap { Double($0.dropFirst("alpha=".count)) }
+            .first { $0.hasPrefix(prefix) }
+            .flatMap { Double($0.dropFirst(prefix.count)) }
     }
 
-    private func waitForTraverseFadeAlpha(_ isExpectedAlpha: @escaping (Double) -> Bool, timeout: TimeInterval = 5) -> Bool {
+    private func traverseFadeAlpha(from element: XCUIElement? = nil) -> Double? {
+        traverseProbeMetric("alpha", from: element)
+    }
+
+    private func waitForTraverseProbeMetric(_ key: String, matching isExpected: @escaping (Double) -> Bool, timeout: TimeInterval = 5) -> Bool {
         let fadeProbe = traverseFadeProbe()
         guard fadeProbe.waitForExistence(timeout: timeout) else {
             return false
@@ -2575,13 +2725,28 @@ final class ReaderUITests: XCTestCase {
 
         let predicate = NSPredicate { object, _ in
             guard let element = object as? XCUIElement,
-                  let alpha = self.traverseFadeAlpha(from: element) else {
+                  let metric = self.traverseProbeMetric(key, from: element) else {
                 return false
             }
 
-            return isExpectedAlpha(alpha)
+            return isExpected(metric)
         }
         let expectation = XCTNSPredicateExpectation(predicate: predicate, object: fadeProbe)
+        return XCTWaiter().wait(for: [expectation], timeout: timeout) == .completed
+    }
+
+    private func waitForTraverseFadeAlpha(_ isExpectedAlpha: @escaping (Double) -> Bool, timeout: TimeInterval = 5) -> Bool {
+        waitForTraverseProbeMetric("alpha", matching: isExpectedAlpha, timeout: timeout)
+    }
+
+    private func waitForElementMinY(_ element: XCUIElement, matching isExpected: @escaping (CGFloat) -> Bool, timeout: TimeInterval = 5) -> Bool {
+        let predicate = NSPredicate { object, _ in
+            guard let target = object as? XCUIElement, target.exists else {
+                return false
+            }
+            return isExpected(target.frame.minY)
+        }
+        let expectation = XCTNSPredicateExpectation(predicate: predicate, object: element)
         return XCTWaiter().wait(for: [expectation], timeout: timeout) == .completed
     }
 

@@ -53,7 +53,7 @@ class Test_FolderMigration {
         every { database.query(any(), any(), any(), any(), any(), any(), any()) } answers {
             cursor(when (firstArg<String>()) {
                 "folders_legacy" -> legacyRows
-                "sqlite_master" -> listOf(listOf(DatabaseConstants.FOLDER_TABLE), listOf(ClusterReadStore.MEMBERS))
+                "sqlite_master" -> listOf(listOf(DatabaseConstants.FOLDER_TABLE, ""), listOf(ClusterReadStore.MEMBERS, ""))
                 else -> emptyList()
             })
         }

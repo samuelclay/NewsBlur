@@ -88,19 +88,61 @@
             style="?linkText"
             android:textSize="14sp" />
 
-        <TextView
-            android:id="@+id/comment_text"
-            android:textDirection="firstStrong"
+        <LinearLayout
+            android:id="@+id/comment_body_container"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_below="@id/comment_shareddate"
-            android:layout_marginEnd="10dp"
             android:layout_marginTop="4dp"
-        	android:autoLink="web"
+            android:layout_marginEnd="10dp"
             android:layout_marginBottom="4dp"
             android:layout_toEndOf="@id/comment_user_image"
-            style="?defaultText"
-            android:textSize="14sp" />
+            android:orientation="vertical">
+
+            <!-- include_comment.xml: styled blockquote card with straight 3dp left vertical bar (SetupCommentSectionTask.kt). -->
+            <LinearLayout
+                android:id="@+id/comment_quote_container"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:layout_marginBottom="6dp"
+                android:baselineAligned="false"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <View
+                    android:id="@+id/comment_quote_accent_bar"
+                    android:layout_width="3dp"
+                    android:layout_height="match_parent"
+                    android:importantForAccessibility="no" />
+
+                <TextView
+                    android:id="@+id/comment_quote_text"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:lineSpacingExtra="2dp"
+                    android:paddingStart="10dp"
+                    android:paddingTop="6dp"
+                    android:paddingEnd="10dp"
+                    android:paddingBottom="6dp"
+                    android:textAlignment="viewStart"
+                    android:textDirection="firstStrong"
+                    android:textSize="13.5sp"
+                    android:textStyle="italic" />
+
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/comment_text"
+                style="?defaultText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:autoLink="web"
+                android:textDirection="firstStrong"
+                android:textSize="14sp" />
+
+        </LinearLayout>
 
         <TextView
                 android:id="@+id/comment_location"
@@ -108,7 +150,7 @@
                 android:textAlignment="viewStart"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_below="@id/comment_text"
+                android:layout_below="@id/comment_body_container"
                 android:layout_marginEnd="10dp"
                 android:layout_marginBottom="4dp"
                 android:layout_toEndOf="@id/comment_user_image"

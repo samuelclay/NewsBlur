@@ -1371,7 +1371,8 @@ private final class AuthenticationRefreshPublication: @unchecked Sendable {
             }
         }
         let (controller, _) = makeDiscovery()
-        for (theme, hex) in [(ThemeStyleLight, 0xEAECE6), (ThemeStyleSepia, 0xF3E2CB), (ThemeStyleMedium, 0x3D3D3D), (ThemeStyleDark, 0x1A1A1A)] {
+        // AuthenticationResetTests.swift: DiscoverColors.background tracks WindowLightSheetPalette.uiBackground across every theme.
+        for (theme, hex) in [(ThemeStyleLight, 0xF3F4F0), (ThemeStyleSepia, 0xF1E3CE), (ThemeStyleMedium, 0x2C2D30), (ThemeStyleDark, 0x141416)] {
             defaults.set(theme, forKey: "theme_style")
             defaults.set(theme, forKey: "theme_light")
             defaults.set(theme, forKey: "theme_dark")

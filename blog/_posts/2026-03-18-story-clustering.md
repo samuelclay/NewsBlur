@@ -4,6 +4,7 @@ title: "Story clustering: automatically group duplicate stories across your feed
 description: "NewsBlur Story Clustering groups duplicate stories across your feeds with title and semantic matching, folding extra sources under the top version."
 date: 2026-03-18
 tags: ["web"]
+feature_pages: [story-clustering]
 ---
 
 If you subscribe to more than a handful of news feeds, you've hit this problem: a story breaks, and suddenly the same headline appears across five, ten, twenty of your subscriptions. You're reading the same article over and over, just published by different outlets. Your river view fills up with duplicates, and the stories you haven't read yet get buried.

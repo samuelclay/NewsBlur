@@ -22,14 +22,16 @@ class ShareDialogViewModel
         private val feedUtils: FeedUtils,
         private val storyRepository: StoryRepository,
     ) : ViewModel() {
+        @JvmOverloads
         fun shareStory(
             context: Context,
             story: Story,
             comment: String,
             sourceUserIdString: String?,
+            quote: String = "",
         ) {
             viewModelScope.launch(Dispatchers.IO) {
-                storyRepository.shareStory(story, comment, sourceUserIdString)
+                storyRepository.shareStory(story, comment, sourceUserIdString, quote)
                 withContext(Dispatchers.Main) {
                     feedUtils.syncUpdateStatus(UPDATE_SOCIAL or UPDATE_STORY)
                     triggerSync(context)
