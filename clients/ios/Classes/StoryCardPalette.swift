@@ -1184,9 +1184,10 @@ struct StoryCardInteractiveShell<Content: View>: View {
             }
         }
         .if(!story.isClusterStory && longPressAction != "show_actions" && !cache.appDelegate.isMac) { view in
-            view.onLongPressGesture {
+            // StoryCardPalette.swift keeps the same shortcut priority as FeedDetailCardView.swift.
+            view.highPriorityGesture(LongPressGesture().onEnded { _ in
                 RowActionMenus.performStoryShortcut(story, controller: cache.appDelegate.feedDetailViewController)
-            }
+            })
         }
         .transformAnchorPreference(key: CardKey.self, value: .bounds) {
             $0.append(CardFrame(id: "\(story.id)", frame: reader[$1]))

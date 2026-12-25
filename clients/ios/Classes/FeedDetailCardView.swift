@@ -130,9 +130,10 @@ struct CardView: View {
             }
         }
         .if(!story.isClusterStory && longPressAction != "show_actions" && !cache.appDelegate.isMac) { view in
-            view.onLongPressGesture {
+            // FeedDetailCardView.swift lets a held shortcut win over StoryTitleSwipeView's tap.
+            view.highPriorityGesture(LongPressGesture().onEnded { _ in
                 RowActionMenus.performStoryShortcut(story, controller: cache.appDelegate.feedDetailViewController)
-            }
+            })
         }
         .accessibilityIdentifier(storyAccessibilityIdentifier)
         .accessibilityElement(children: .contain)
