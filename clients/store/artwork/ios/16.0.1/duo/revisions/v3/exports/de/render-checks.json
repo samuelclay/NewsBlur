@@ -1,0 +1,80 @@
+[
+  {
+    "capture": "/Users/sclay/projects/newsblur/clients/store/artwork/ios/16.0.1/duo/revisions/v2/captures/de/duo-closed.png",
+    "capture_bounds": {
+      "height": 1488.5097538742027,
+      "width": 1023.076025524157,
+      "x": 1378.5744872379214,
+      "y": 259.24512306289876
+    },
+    "frame": "/Users/sclay/projects/newsblur/clients/store/artwork/ios/16.0.1/duo/assets/iphone-duo-outer-closed-portrait.png",
+    "frame_clip": "frame-alpha",
+    "frame_pose": "closed",
+    "headline_font": ".AppleSystemUIFontDemi",
+    "headline_lines": 4,
+    "headline_size": 142.65,
+    "language": "de",
+    "output": "revisions/v3/exports/de/newsblur-16.0.1-de-duo-closed-2853x2007-01-v3.png",
+    "panel": 1,
+    "size": "2853x2007",
+    "status": "rendered_requires_pixel_and_visual_review",
+    "capture_sha256": "4c3e6914f4cd275058e40a8d66337d27678f650e2360fd4d0f9e4565bdac301b",
+    "source_sha256": {
+      "/Users/sclay/projects/newsblur/clients/store/artwork/ios/16.0.1/duo/revisions/v2/inputs.json": "bcab0169f721f8d1c12bce22d266e0dacae6530cb2a1ae384c3c68174435f046",
+      "/Users/sclay/projects/newsblur/clients/store/artwork/ios/16.0.1/duo/assets/iphone-duo-outer-closed-portrait.json": "c1726dd32fb654551593a036631a57eaaee32b577dcb621a6c99418f88af5808",
+      "/Users/sclay/projects/newsblur/clients/store/artwork/ios/16.0.1/duo/assets/iphone-duo-outer-closed-portrait.png": "f972a6062a0ca2bef2186d61366beaf746a7725a34a4bfa1dabc4410d7c0dbdf",
+      "/Users/sclay/projects/newsblur/clients/store/artwork/ios/16.0.1/duo/revisions/v2/captures/de/duo-closed.png": "4c3e6914f4cd275058e40a8d66337d27678f650e2360fd4d0f9e4565bdac301b",
+      "/Users/sclay/projects/newsblur/clients/store/artwork/ios/16.0.1/duo/revisions/v2/captures/de/duo-fullscreen.png": "dda5a69bccdb677109fc7041cc1524e263e47b3351d10d909396157f1c826770",
+      "/Users/sclay/projects/newsblur/clients/store/artwork/ios/16.0.1/duo/exports/de/newsblur-16.0.1-de-duo-inner-2853x2007-01.png": "cfe246579cc8520321bd5cca965be403e2116e98af7dda317194c3c0d8b94369",
+      "/Users/sclay/projects/newsblur/clients/store/artwork/ios/16.0.1/duo/exports/de/newsblur-16.0.1-de-duo-inner-2853x2007-02.png": "5a0b5ff232cf7feaccb6b974b5e6a560390b612dc6442f84d6c7bf090b6f1f31",
+      "/Users/sclay/projects/newsblur/clients/store/artwork/ios/16.0.1/duo/exports/de/newsblur-16.0.1-de-duo-inner-2853x2007-03.png": "c3be82d41990a0094740a5c72cb5f6cad443ca619355a4bf604bb92bd941b7cd",
+      "/Users/sclay/projects/newsblur/clients/store/artwork/ios/16.0.1/duo/exports/de/newsblur-16.0.1-de-duo-inner-2853x2007-04.png": "7ef5aadfd957ee2575ef5283bf06e9aa27e552ba322e0e35acbc2d40c2b1d0c6",
+      "/Users/sclay/projects/newsblur/clients/store/artwork/ios/16.0.1/duo/native-render.swift": "ee67b975e7f77ec422f0ff0c55ff961320ddf5413113a33d21ff57767a89e40b",
+      "/Users/sclay/projects/newsblur/clients/store/artwork/ios/16.0.1/duo/export-native.rb": "0815ef658f2d320213823130a69bcb875c5acce1c467d8c1ef0c62edb1afbe59",
+      "/Users/sclay/projects/newsblur/clients/store/artwork/ios/16.0/screenshots/copy/de.json": "0278abd360ee7bb5eab43524c346ee4aff3a871660459aa072614d41d2653e1c",
+      "/Users/sclay/projects/newsblur/clients/store/artwork/ios/16.0/screenshots/verify-native-pixels.rb": "c82788142c9d87cf408766e7d0c42f328353d36ede95b44dcb9b8f8150fb6fb3",
+      "/Users/sclay/projects/newsblur/clients/store/artwork/ios/16.0/selected/assets/icon.png": "6c7675a06a9e6059e6648fac1839a8eaf074b7ef8fa28261a3b26fff79869efb",
+      "/Users/sclay/projects/newsblur/clients/store/artwork/ios/16.0.1/duo/assets/iphone-duo-inner-landscape.png": "bd684d4cd2b68756ca008c158b9c0cbfeeb134bf3b5e481b3d0dd02d783211f1"
+    },
+    "output_sha256": "af9a56bcfb9d57c3d3d24f4ea4e93d64f241bd5543cb9122f720034601199f65"
+  },
+  {
+    "capture": "/Users/sclay/projects/newsblur/clients/store/artwork/ios/16.0.1/duo/revisions/v2/captures/de/duo-fullscreen.png",
+    "capture_bounds": {
+      "height": 1175.5549903006788,
+      "width": 1671.0804122211443,
+      "x": 1054.5722938894278,
+      "y": 415.7225048496605
+    },
+    "frame": "/Users/sclay/projects/newsblur/clients/store/artwork/ios/16.0.1/duo/assets/iphone-duo-inner-landscape.png",
+    "frame_clip": "rounded-rectangle",
+    "frame_pose": "open",
+    "headline_font": ".AppleSystemUIFontDemi",
+    "headline_lines": 3,
+    "headline_size": 142.65,
+    "language": "de",
+    "output": "revisions/v3/exports/de/newsblur-16.0.1-de-duo-inner-2853x2007-04-v3.png",
+    "panel": 4,
+    "size": "2853x2007",
+    "status": "rendered_requires_pixel_and_visual_review",
+    "capture_sha256": "dda5a69bccdb677109fc7041cc1524e263e47b3351d10d909396157f1c826770",
+    "source_sha256": {
+      "/Users/sclay/projects/newsblur/clients/store/artwork/ios/16.0.1/duo/revisions/v2/inputs.json": "bcab0169f721f8d1c12bce22d266e0dacae6530cb2a1ae384c3c68174435f046",
+      "/Users/sclay/projects/newsblur/clients/store/artwork/ios/16.0.1/duo/assets/iphone-duo-outer-closed-portrait.json": "c1726dd32fb654551593a036631a57eaaee32b577dcb621a6c99418f88af5808",
+      "/Users/sclay/projects/newsblur/clients/store/artwork/ios/16.0.1/duo/assets/iphone-duo-outer-closed-portrait.png": "f972a6062a0ca2bef2186d61366beaf746a7725a34a4bfa1dabc4410d7c0dbdf",
+      "/Users/sclay/projects/newsblur/clients/store/artwork/ios/16.0.1/duo/revisions/v2/captures/de/duo-closed.png": "4c3e6914f4cd275058e40a8d66337d27678f650e2360fd4d0f9e4565bdac301b",
+      "/Users/sclay/projects/newsblur/clients/store/artwork/ios/16.0.1/duo/revisions/v2/captures/de/duo-fullscreen.png": "dda5a69bccdb677109fc7041cc1524e263e47b3351d10d909396157f1c826770",
+      "/Users/sclay/projects/newsblur/clients/store/artwork/ios/16.0.1/duo/exports/de/newsblur-16.0.1-de-duo-inner-2853x2007-01.png": "cfe246579cc8520321bd5cca965be403e2116e98af7dda317194c3c0d8b94369",
+      "/Users/sclay/projects/newsblur/clients/store/artwork/ios/16.0.1/duo/exports/de/newsblur-16.0.1-de-duo-inner-2853x2007-02.png": "5a0b5ff232cf7feaccb6b974b5e6a560390b612dc6442f84d6c7bf090b6f1f31",
+      "/Users/sclay/projects/newsblur/clients/store/artwork/ios/16.0.1/duo/exports/de/newsblur-16.0.1-de-duo-inner-2853x2007-03.png": "c3be82d41990a0094740a5c72cb5f6cad443ca619355a4bf604bb92bd941b7cd",
+      "/Users/sclay/projects/newsblur/clients/store/artwork/ios/16.0.1/duo/exports/de/newsblur-16.0.1-de-duo-inner-2853x2007-04.png": "7ef5aadfd957ee2575ef5283bf06e9aa27e552ba322e0e35acbc2d40c2b1d0c6",
+      "/Users/sclay/projects/newsblur/clients/store/artwork/ios/16.0.1/duo/native-render.swift": "ee67b975e7f77ec422f0ff0c55ff961320ddf5413113a33d21ff57767a89e40b",
+      "/Users/sclay/projects/newsblur/clients/store/artwork/ios/16.0.1/duo/export-native.rb": "0815ef658f2d320213823130a69bcb875c5acce1c467d8c1ef0c62edb1afbe59",
+      "/Users/sclay/projects/newsblur/clients/store/artwork/ios/16.0/screenshots/copy/de.json": "0278abd360ee7bb5eab43524c346ee4aff3a871660459aa072614d41d2653e1c",
+      "/Users/sclay/projects/newsblur/clients/store/artwork/ios/16.0/screenshots/verify-native-pixels.rb": "c82788142c9d87cf408766e7d0c42f328353d36ede95b44dcb9b8f8150fb6fb3",
+      "/Users/sclay/projects/newsblur/clients/store/artwork/ios/16.0/selected/assets/icon.png": "6c7675a06a9e6059e6648fac1839a8eaf074b7ef8fa28261a3b26fff79869efb",
+      "/Users/sclay/projects/newsblur/clients/store/artwork/ios/16.0.1/duo/assets/iphone-duo-inner-landscape.png": "bd684d4cd2b68756ca008c158b9c0cbfeeb134bf3b5e481b3d0dd02d783211f1"
+    },
+    "output_sha256": "3fd2bec95e1299ba61996a776ae205e194ff2d697f9815dd3e8c532e901e15ca"
+  }
+]

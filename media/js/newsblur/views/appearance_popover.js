@@ -147,6 +147,12 @@ NEWSBLUR.Appearance = {
         var split_size = _.extend({}, feed_size, { pref: 'ss_font_size', inherit: 'feed_size' });
         var split_density = _.extend({}, feed_density, { pref: 'ss_density', inherit: 'density' });
         var split_font = _.extend({}, feed_font, { pref: 'ss_font', def: 'whitney', inherit: 'feed_font' });
+        var column_options = [
+            ['full', gettext('Full')],
+            ['left', start_label],
+            ['center', gettext('Center')],
+            ['right', end_label]
+        ];
 
         var feed_families = [
             ['newsblur', 'NewsBlur'],
@@ -973,7 +979,8 @@ NEWSBLUR.Appearance = {
                             ['west', start_label, rtl ? 'pane-east' : 'pane-west'],
                             ['north', gettext('Top'), 'pane-north'],
                             ['south', gettext('Bottom'), 'pane-south']
-                        ] }
+                        ] },
+                        { key: 'column', def: 'full', keep_on_preset: true, spectrum: true, label: gettext('Column'), icon: 'position', options: column_options }
                     ] }
                 ]
             },
@@ -1027,7 +1034,8 @@ NEWSBLUR.Appearance = {
                         { key: 'read', def: 'dim', spectrum: true, label: gettext('Read stories'), icon: 'read', options: read_styles },
                         title_density,
                         title_size,
-                        feed_font
+                        feed_font,
+                        { key: 'column', def: 'full', keep_on_preset: true, spectrum: true, label: gettext('Column'), icon: 'position', options: column_options }
                     ] }
                 ]
             },
@@ -1367,6 +1375,16 @@ NEWSBLUR.Appearance = {
 
     is_titles_area: function (area_name) {
         return area_name == 'split' || area_name == 'titles' || area_name == 'magazine' || area_name == 'grid';
+    },
+
+    LINEAR_COLUMN_WIDTH: 800,
+
+    // appearance_popover.js: reads the constrained column width from story_titles_options.css
+    // so Column controls hide automatically when the titles pane is no wider than the column.
+    linear_column_width: function (pane) {
+        if (!pane || !window.getComputedStyle) return this.LINEAR_COLUMN_WIDTH;
+        var raw = parseFloat(window.getComputedStyle(pane).getPropertyValue('--st-column-width'));
+        return raw > 0 ? raw : this.LINEAR_COLUMN_WIDTH;
     },
 
     LINEAR_SPLIT_PREF_MAP: {
@@ -2829,10 +2847,29 @@ NEWSBLUR.Appearance = {
             $root.find('.NB-appearance-control-ss_content_preview').toggle(style.name != 'cover');
             $root.find('.NB-appearance-control-ss_font').toggle(style.name != 'terminal');
             $root.find('.NB-appearance-control-story_pane_anchor').toggle(!$('body').hasClass('NB-mobile'));
+            var split_horizontal = _.contains(['north', 'south'], values.story_pane_anchor);
+            var split_column_visible = !$('body').hasClass('NB-mobile') && split_horizontal;
+            if (split_column_visible) {
+                var split_pane = $('#story_titles.NB-layout-split')[0];
+                if (split_pane) {
+                    var split_available = pane_width || split_pane.clientWidth;
+                    if (split_available) split_column_visible = split_available > this.linear_column_width(split_pane);
+                }
+            }
+            $root.find('.NB-appearance-control-ss_column').toggle(split_column_visible);
         } else if (area_name == 'titles') {
             $root.find('.NB-appearance-control-st_image_tier').toggle(style.name != 'wire');
             $root.find('.NB-appearance-control-show_content_preview').toggle(style.name != 'cover');
             $root.find('.NB-appearance-control-feed_font').toggle(style.name != 'terminal');
+            var titles_column_visible = !$('body').hasClass('NB-mobile');
+            if (titles_column_visible) {
+                var titles_pane = $('#story_titles.NB-layout-list')[0];
+                if (titles_pane) {
+                    var titles_available = pane_width || titles_pane.clientWidth;
+                    if (titles_available) titles_column_visible = titles_available > this.linear_column_width(titles_pane);
+                }
+            }
+            $root.find('.NB-appearance-control-st_column').toggle(titles_column_visible);
         } else if (area_name == 'magazine') {
             var pane = $('#story_titles.NB-layout-magazine')[0];
             if (pane) {
@@ -3182,7 +3219,9 @@ NEWSBLUR.AppearancePopover = NEWSBLUR.ReaderPopover.extend({
             }
             this.$('.NB-appearance-view-switcher').replaceWith(NEWSBLUR.Appearance.make_view_switcher(area, this));
         }
-        if (switched || area == 'magazine') NEWSBLUR.Appearance.mark(this.$el, area, pane_width);
+        if (switched || area == 'magazine' || area == 'titles' || area == 'split') {
+            NEWSBLUR.Appearance.mark(this.$el, area, pane_width);
+        }
         if (switched) this.fit_area();
         else NEWSBLUR.Appearance.align_menu(this);
     },

@@ -666,7 +666,7 @@ extension Test_Localization {
         let previousPending = defaults.object(forKey: NBLocalization.pendingKey)
         let app = LocalizationLanguageSaveApp()
         app.activeUsername = "localization-save-fixture"
-        let presenter = LocalizationLanguageSavePresenter()
+        let presenter = LocalizationLanguageSavePresenter(style: .doubleColumn)
         app.splitViewController = presenter
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let window = UIWindow(windowScene: scene)

@@ -21,14 +21,14 @@
       "native-render.swift": "546f418adb8035be3bfbef3f91c427cacc5bc72d3c89a7adf6f9f259279abce9",
       "export-native.rb": "48c66d6c1598ac31bf6faeec3490d860e890fe6645bc678a5ecbda8ebfebbdf5",
       "copy/pl.json": "bf2f020e61cfd20e627828e3e4cd7b025d820e71dcc4940a10adbad4880c53d6",
-      "../selected/assets/icon.png": "0ea65f5ec112c4c67f6d302a70cf610e61ac6d4d2ccac9be86f77820f23580a7",
+      "../selected/assets/icon.png": "6c7675a06a9e6059e6648fac1839a8eaf074b7ef8fa28261a3b26fff79869efb",
       "../selected/assets/iphone-18-pro-max.png": "13fc8a8f0bc612f50c00d073b12aefa87bce1e4618fbdd3aa882438ae171e2be",
       "captures/localized/pl/iphone-stories.png": "ea814697d6f6e007fe20bd33c4e14d71f69472fccaa2742128b9ff66a42b4743",
       "captures/localized/pl/iphone-feeds.png": "c34e5525745f110e1fe22a058fe4fc272f9562ac41a83e491fc0c6f3c9323bea",
       "captures/localized/pl/iphone-reader.png": "646df23cf31914dcdf7c9700278bb6c675425209aad5e2b80d28afd54fe14060",
       "captures/localized/pl/iphone-saved.png": "1a5298fcce55eb3bcbf9dedeaf424f4a7b73cfc4858a6e425025e2a5e873ddf4"
     },
-    "output_sha256": "887e08f6fc7000511749b700d9d9ecc734ce9445856b291bc2395cd86f850824"
+    "output_sha256": "d79303fcc44490700588ed731f87ceb80228be4e0de8b25c92e3720f46b56697"
   },
   {
     "capture": "captures/localized/pl/iphone-feeds.png",
@@ -52,14 +52,14 @@
       "native-render.swift": "546f418adb8035be3bfbef3f91c427cacc5bc72d3c89a7adf6f9f259279abce9",
       "export-native.rb": "48c66d6c1598ac31bf6faeec3490d860e890fe6645bc678a5ecbda8ebfebbdf5",
       "copy/pl.json": "bf2f020e61cfd20e627828e3e4cd7b025d820e71dcc4940a10adbad4880c53d6",
-      "../selected/assets/icon.png": "0ea65f5ec112c4c67f6d302a70cf610e61ac6d4d2ccac9be86f77820f23580a7",
+      "../selected/assets/icon.png": "6c7675a06a9e6059e6648fac1839a8eaf074b7ef8fa28261a3b26fff79869efb",
       "../selected/assets/iphone-18-pro-max.png": "13fc8a8f0bc612f50c00d073b12aefa87bce1e4618fbdd3aa882438ae171e2be",
       "captures/localized/pl/iphone-stories.png": "ea814697d6f6e007fe20bd33c4e14d71f69472fccaa2742128b9ff66a42b4743",
       "captures/localized/pl/iphone-feeds.png": "c34e5525745f110e1fe22a058fe4fc272f9562ac41a83e491fc0c6f3c9323bea",
       "captures/localized/pl/iphone-reader.png": "646df23cf31914dcdf7c9700278bb6c675425209aad5e2b80d28afd54fe14060",
       "captures/localized/pl/iphone-saved.png": "1a5298fcce55eb3bcbf9dedeaf424f4a7b73cfc4858a6e425025e2a5e873ddf4"
     },
-    "output_sha256": "17cbf4a7ce028fa6ad5a9851b0f0787d00c28c6d4128b03d10cd2c1efbf7f8e6"
+    "output_sha256": "d131a8a4f474231dc778d8797328f08c83b27cd61411fb9b836583aecc83105b"
   },
   {
     "capture": "captures/localized/pl/iphone-reader.png",
@@ -83,14 +83,14 @@
       "native-render.swift": "546f418adb8035be3bfbef3f91c427cacc5bc72d3c89a7adf6f9f259279abce9",
       "export-native.rb": "48c66d6c1598ac31bf6faeec3490d860e890fe6645bc678a5ecbda8ebfebbdf5",
       "copy/pl.json": "bf2f020e61cfd20e627828e3e4cd7b025d820e71dcc4940a10adbad4880c53d6",
-      "../selected/assets/icon.png": "0ea65f5ec112c4c67f6d302a70cf610e61ac6d4d2ccac9be86f77820f23580a7",
+      "../selected/assets/icon.png": "6c7675a06a9e6059e6648fac1839a8eaf074b7ef8fa28261a3b26fff79869efb",
       "../selected/assets/iphone-18-pro-max.png": "13fc8a8f0bc612f50c00d073b12aefa87bce1e4618fbdd3aa882438ae171e2be",
       "captures/localized/pl/iphone-stories.png": "ea814697d6f6e007fe20bd33c4e14d71f69472fccaa2742128b9ff66a42b4743",
       "captures/localized/pl/iphone-feeds.png": "c34e5525745f110e1fe22a058fe4fc272f9562ac41a83e491fc0c6f3c9323bea",
       "captures/localized/pl/iphone-reader.png": "646df23cf31914dcdf7c9700278bb6c675425209aad5e2b80d28afd54fe14060",
       "captures/localized/pl/iphone-saved.png": "1a5298fcce55eb3bcbf9dedeaf424f4a7b73cfc4858a6e425025e2a5e873ddf4"
     },
-    "output_sha256": "d2550443c1150c2dd36a65df0328fafee785a62fa75bd10a8fe28e7af1215a5c"
+    "output_sha256": "387c0982c608125509e6cdd0461f416b8d1bc20b389d33dda4d2a699d62d9be3"
   },
   {
     "capture": "captures/localized/pl/iphone-saved.png",
@@ -114,13 +114,13 @@
       "native-render.swift": "546f418adb8035be3bfbef3f91c427cacc5bc72d3c89a7adf6f9f259279abce9",
       "export-native.rb": "48c66d6c1598ac31bf6faeec3490d860e890fe6645bc678a5ecbda8ebfebbdf5",
       "copy/pl.json": "bf2f020e61cfd20e627828e3e4cd7b025d820e71dcc4940a10adbad4880c53d6",
-      "../selected/assets/icon.png": "0ea65f5ec112c4c67f6d302a70cf610e61ac6d4d2ccac9be86f77820f23580a7",
+      "../selected/assets/icon.png": "6c7675a06a9e6059e6648fac1839a8eaf074b7ef8fa28261a3b26fff79869efb",
       "../selected/assets/iphone-18-pro-max.png": "13fc8a8f0bc612f50c00d073b12aefa87bce1e4618fbdd3aa882438ae171e2be",
       "captures/localized/pl/iphone-stories.png": "ea814697d6f6e007fe20bd33c4e14d71f69472fccaa2742128b9ff66a42b4743",
       "captures/localized/pl/iphone-feeds.png": "c34e5525745f110e1fe22a058fe4fc272f9562ac41a83e491fc0c6f3c9323bea",
       "captures/localized/pl/iphone-reader.png": "646df23cf31914dcdf7c9700278bb6c675425209aad5e2b80d28afd54fe14060",
       "captures/localized/pl/iphone-saved.png": "1a5298fcce55eb3bcbf9dedeaf424f4a7b73cfc4858a6e425025e2a5e873ddf4"
     },
-    "output_sha256": "66f9d521118d2cc56980637bfd5c48d75be092ba530059b8187f7dc9cc4948f6"
+    "output_sha256": "7c679bcecc6b5a87b5af1a15da6c650deb52f33aba4262eaccfaf9d28beaab1d"
   }
 ]

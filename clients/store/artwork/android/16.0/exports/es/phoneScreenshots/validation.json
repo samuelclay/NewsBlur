@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-10-17T15:37:12Z",
+  "checked_at": "2026-12-25T18:36:51Z",
   "assets": [
     {
       "language": "es",
@@ -7,18 +7,18 @@
       "imageType": "phoneScreenshots",
       "position": 1,
       "path": "es/phoneScreenshots/panel-01.png",
-      "sha256": "bdafbdf62600f13e54929263d83458ab1ea62b490af7d0e52ff36aed8ba83018",
+      "sha256": "a4ab8fea277798b8b919cad921fe5d22dd4b7ce9b2b813e6b63bdb89d8477e36",
       "width": 1080,
       "height": 1920,
-      "bytes": 1067887,
+      "bytes": 1068218,
       "source_sha256": {
         "native-render.swift": "ad85d1d1e59fb1ee6669dd3fd3b5b905a4aa0a80e26068bbb91e099d5c7eb29c",
         "export-native.rb": "25e76b7fc4183d5c6848105e8e7c3b9c74ebaf2e52ef703387d2b16e3b936a26",
         "verify-native-pixels.rb": "c82788142c9d87cf408766e7d0c42f328353d36ede95b44dcb9b8f8150fb6fb3",
         "copy/es.json": "02085a6468d0983bcb568ab6d3a5b106bc0502a88b7130640cece761b93fcd49",
-        "assets/icon-source.png": "86feb2959060bc7bea846d5a9aa1a4746a99f73025c4fd18f7e6e1b99bcd6b7e",
+        "assets/icon-source.png": "6c7675a06a9e6059e6648fac1839a8eaf074b7ef8fa28261a3b26fff79869efb",
         "captures/es/phone-stories.png": "7f4e65e6694696f5c901deaab16ac70d51c25d287c3939157e0f2b2cb37da659",
-        "captures/es/phone-feeds.png": "63485bdd42455c8f27ac5e3144658f3b47791d93984fa75c6c331c44fea34bca",
+        "captures/es/phone-feeds.png": "5c91b0aa6aabfa45ebda62ce24089ce58bd6e3147176425475fdab15549c7dbb",
         "captures/es/phone-reader.png": "1fd5779801cdc5d1d6226755dee1cd57f20e8d69b9d2e0415a1f49bfdda1dffc",
         "captures/es/phone-saved.png": "fb3c2108b3fff5e0921de3c65c1a7f301aa75d4a2dcfc52653b9a089ef078ef6"
       },
@@ -67,8 +67,8 @@
       },
       "visual_review": "approved",
       "store_upload": "unverified",
-      "visual_reviewed_at": "2026-10-17T15:37:42Z",
-      "visual_review_note": "Final localized PNGs inspected: Spanish headlines and native controls, full app bounds, no layout clipping."
+      "visual_reviewed_at": "2026-12-25T18:43:08Z",
+      "visual_review_note": "Window Light logo refresh: rendered panels inspected on per-panel contact sheets covering all 21 languages; headline, logo, app bounds and native controls unchanged apart from the logo."
     },
     {
       "language": "es",
@@ -76,18 +76,18 @@
       "imageType": "phoneScreenshots",
       "position": 2,
       "path": "es/phoneScreenshots/panel-02.png",
-      "sha256": "e9222d2662048af2ab48f70e2a198ef28f5b972db4fae77eec54aeaf09286343",
+      "sha256": "b79149a31726fca75510a257a706f78a7fdcd61ac601667cc5a34c182477d800",
       "width": 1080,
       "height": 1920,
-      "bytes": 309745,
+      "bytes": 310193,
       "source_sha256": {
         "native-render.swift": "ad85d1d1e59fb1ee6669dd3fd3b5b905a4aa0a80e26068bbb91e099d5c7eb29c",
         "export-native.rb": "25e76b7fc4183d5c6848105e8e7c3b9c74ebaf2e52ef703387d2b16e3b936a26",
         "verify-native-pixels.rb": "c82788142c9d87cf408766e7d0c42f328353d36ede95b44dcb9b8f8150fb6fb3",
         "copy/es.json": "02085a6468d0983bcb568ab6d3a5b106bc0502a88b7130640cece761b93fcd49",
-        "assets/icon-source.png": "86feb2959060bc7bea846d5a9aa1a4746a99f73025c4fd18f7e6e1b99bcd6b7e",
+        "assets/icon-source.png": "6c7675a06a9e6059e6648fac1839a8eaf074b7ef8fa28261a3b26fff79869efb",
         "captures/es/phone-stories.png": "7f4e65e6694696f5c901deaab16ac70d51c25d287c3939157e0f2b2cb37da659",
-        "captures/es/phone-feeds.png": "63485bdd42455c8f27ac5e3144658f3b47791d93984fa75c6c331c44fea34bca",
+        "captures/es/phone-feeds.png": "5c91b0aa6aabfa45ebda62ce24089ce58bd6e3147176425475fdab15549c7dbb",
         "captures/es/phone-reader.png": "1fd5779801cdc5d1d6226755dee1cd57f20e8d69b9d2e0415a1f49bfdda1dffc",
         "captures/es/phone-saved.png": "fb3c2108b3fff5e0921de3c65c1a7f301aa75d4a2dcfc52653b9a089ef078ef6"
       },
@@ -136,8 +136,8 @@
       },
       "visual_review": "approved",
       "store_upload": "unverified",
-      "visual_reviewed_at": "2026-10-17T15:37:42Z",
-      "visual_review_note": "Final localized PNGs inspected: Spanish headlines and native controls, full app bounds, no layout clipping."
+      "visual_reviewed_at": "2026-12-25T18:43:08Z",
+      "visual_review_note": "Window Light logo refresh: rendered panels inspected on per-panel contact sheets covering all 21 languages; headline, logo, app bounds and native controls unchanged apart from the logo."
     },
     {
       "language": "es",
@@ -145,18 +145,18 @@
       "imageType": "phoneScreenshots",
       "position": 3,
       "path": "es/phoneScreenshots/panel-03.png",
-      "sha256": "4b72dff1c50552d838b572de5d5b3a66913486c3f9e7036e01583260975c9294",
+      "sha256": "67116d8d5e060e2731b5ade1b8037e7acb811f34523e8468a2368f3ca97b3161",
       "width": 1080,
       "height": 1920,
-      "bytes": 1095103,
+      "bytes": 1095401,
       "source_sha256": {
         "native-render.swift": "ad85d1d1e59fb1ee6669dd3fd3b5b905a4aa0a80e26068bbb91e099d5c7eb29c",
         "export-native.rb": "25e76b7fc4183d5c6848105e8e7c3b9c74ebaf2e52ef703387d2b16e3b936a26",
         "verify-native-pixels.rb": "c82788142c9d87cf408766e7d0c42f328353d36ede95b44dcb9b8f8150fb6fb3",
         "copy/es.json": "02085a6468d0983bcb568ab6d3a5b106bc0502a88b7130640cece761b93fcd49",
-        "assets/icon-source.png": "86feb2959060bc7bea846d5a9aa1a4746a99f73025c4fd18f7e6e1b99bcd6b7e",
+        "assets/icon-source.png": "6c7675a06a9e6059e6648fac1839a8eaf074b7ef8fa28261a3b26fff79869efb",
         "captures/es/phone-stories.png": "7f4e65e6694696f5c901deaab16ac70d51c25d287c3939157e0f2b2cb37da659",
-        "captures/es/phone-feeds.png": "63485bdd42455c8f27ac5e3144658f3b47791d93984fa75c6c331c44fea34bca",
+        "captures/es/phone-feeds.png": "5c91b0aa6aabfa45ebda62ce24089ce58bd6e3147176425475fdab15549c7dbb",
         "captures/es/phone-reader.png": "1fd5779801cdc5d1d6226755dee1cd57f20e8d69b9d2e0415a1f49bfdda1dffc",
         "captures/es/phone-saved.png": "fb3c2108b3fff5e0921de3c65c1a7f301aa75d4a2dcfc52653b9a089ef078ef6"
       },
@@ -205,8 +205,8 @@
       },
       "visual_review": "approved",
       "store_upload": "unverified",
-      "visual_reviewed_at": "2026-10-17T15:37:42Z",
-      "visual_review_note": "Final localized PNGs inspected: Spanish headlines and native controls, full app bounds, no layout clipping."
+      "visual_reviewed_at": "2026-12-25T18:43:08Z",
+      "visual_review_note": "Window Light logo refresh: rendered panels inspected on per-panel contact sheets covering all 21 languages; headline, logo, app bounds and native controls unchanged apart from the logo."
     },
     {
       "language": "es",
@@ -214,18 +214,18 @@
       "imageType": "phoneScreenshots",
       "position": 4,
       "path": "es/phoneScreenshots/panel-04.png",
-      "sha256": "b5a42b8623d6f95d80825e15e4906e483ec7a02603ac3feeb4976ec93478853b",
+      "sha256": "09e18e69a6bf895c651e7e105c868bb69cb9264d3c5c7fc64d8e7101395f0961",
       "width": 1080,
       "height": 1920,
-      "bytes": 1074680,
+      "bytes": 1074999,
       "source_sha256": {
         "native-render.swift": "ad85d1d1e59fb1ee6669dd3fd3b5b905a4aa0a80e26068bbb91e099d5c7eb29c",
         "export-native.rb": "25e76b7fc4183d5c6848105e8e7c3b9c74ebaf2e52ef703387d2b16e3b936a26",
         "verify-native-pixels.rb": "c82788142c9d87cf408766e7d0c42f328353d36ede95b44dcb9b8f8150fb6fb3",
         "copy/es.json": "02085a6468d0983bcb568ab6d3a5b106bc0502a88b7130640cece761b93fcd49",
-        "assets/icon-source.png": "86feb2959060bc7bea846d5a9aa1a4746a99f73025c4fd18f7e6e1b99bcd6b7e",
+        "assets/icon-source.png": "6c7675a06a9e6059e6648fac1839a8eaf074b7ef8fa28261a3b26fff79869efb",
         "captures/es/phone-stories.png": "7f4e65e6694696f5c901deaab16ac70d51c25d287c3939157e0f2b2cb37da659",
-        "captures/es/phone-feeds.png": "63485bdd42455c8f27ac5e3144658f3b47791d93984fa75c6c331c44fea34bca",
+        "captures/es/phone-feeds.png": "5c91b0aa6aabfa45ebda62ce24089ce58bd6e3147176425475fdab15549c7dbb",
         "captures/es/phone-reader.png": "1fd5779801cdc5d1d6226755dee1cd57f20e8d69b9d2e0415a1f49bfdda1dffc",
         "captures/es/phone-saved.png": "fb3c2108b3fff5e0921de3c65c1a7f301aa75d4a2dcfc52653b9a089ef078ef6"
       },
@@ -274,8 +274,8 @@
       },
       "visual_review": "approved",
       "store_upload": "unverified",
-      "visual_reviewed_at": "2026-10-17T15:37:42Z",
-      "visual_review_note": "Final localized PNGs inspected: Spanish headlines and native controls, full app bounds, no layout clipping."
+      "visual_reviewed_at": "2026-12-25T18:43:08Z",
+      "visual_review_note": "Window Light logo refresh: rendered panels inspected on per-panel contact sheets covering all 21 languages; headline, logo, app bounds and native controls unchanged apart from the logo."
     }
   ]
 }

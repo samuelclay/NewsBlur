@@ -1357,6 +1357,12 @@ private final class RetainedInlineClassifierAppDelegate: NewsBlurAppDelegate {
 
     func test_inlineListStoryViewSizesToShortAndTallRealHTMLWithoutStickingAt1000OrReloadingSameStory() async throws {
         let app = try XCTUnwrap(NewsBlurAppDelegate.shared)
+        let scene = try XCTUnwrap(app.window?.windowScene)
+        let previousKeyWindow = scene.windows.first(where: \.isKeyWindow)
+        let pagedKey = DuoPagedReaderPreferences.singlePagePagedEnabledKey
+        let previousPaged = UserDefaults.standard.object(forKey: pagedKey)
+        UserDefaults.standard.set(false, forKey: pagedKey)
+        defer { UserDefaults.standard.set(previousPaged, forKey: pagedKey) }
         let originalDetail = app.detailViewController
         let originalCollection = app.storiesCollection
         let originalActiveStory = app.activeStory
@@ -1420,7 +1426,8 @@ private final class RetainedInlineClassifierAppDelegate: NewsBlurAppDelegate {
 
         let cache = StoryCache(appDelegate: app)
         let interaction = InlineListNoopInteraction()
-        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 768, height: 1024))
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 768, height: 1024)
         let tallStory = Story(index: 0, dictionary: storyTallDict, storiesCollection: collection, appDelegate: app)
         let shortStory = Story(index: 1, dictionary: storyShortDict, storiesCollection: collection, appDelegate: app)
         let host = UIHostingController(rootView: ScrollView {
@@ -1433,6 +1440,7 @@ private final class RetainedInlineClassifierAppDelegate: NewsBlurAppDelegate {
         defer {
             window.isHidden = true
             window.rootViewController = nil
+            previousKeyWindow?.makeKey()
             currentPage.willMove(toParent: nil)
             currentPage.view.removeFromSuperview()
             currentPage.removeFromParent()
@@ -1448,6 +1456,20 @@ private final class RetainedInlineClassifierAppDelegate: NewsBlurAppDelegate {
             collection.appDelegate = nil
         }
 
+        // StoryListReloadTests.swift waits for both WebKit's measurement and the animated frame.
+        // The initial placeholder also falls within the short article's asserted range.
+        func waitForArticleLayout(bodyHeight: CGFloat) async {
+            let expectedHeight = bodyHeight + 64 + InlineStoryLayout.bottomClearance
+            NotificationCenter.default.post(name: InlineStoryLayout.heightDidChangeNotification, object: currentPage)
+            host.view.setNeedsLayout()
+            let settled = await waitUntil(timeout: SimulatorTestTiming.realWorkTimeout) {
+                host.view.layoutIfNeeded()
+                let measured = pages.preferredContentSize.height
+                return abs(measured - expectedHeight) < 0.5 && abs(pages.view.bounds.height - measured) < 0.5
+            }
+            XCTAssertTrue(settled, "Expected height \(expectedHeight), measured \(pages.preferredContentSize.height), rendered \(pages.view.bounds.height)")
+        }
+
         // Load tall 2200px article with a trailing <script> + text node (real NewsBlur DOM shape).
         let tallHTML = """
         <!DOCTYPE html><html><body id="story_pane" style="margin:0;padding:0 0 64px 0;">
@@ -1460,11 +1482,7 @@ private final class RetainedInlineClassifierAppDelegate: NewsBlurAppDelegate {
         currentPage.hasStory = true
         currentPage.pageIndex = 0
         await loadHTMLAndWait(tallHTML, in: web)
-        NotificationCenter.default.post(name: Notification.Name("StoryDetailInlineHeightDidChange"), object: currentPage)
-        host.view.setNeedsLayout()
-        host.view.layoutIfNeeded()
-        try? await Task.sleep(nanoseconds: 350_000_000)
-        host.view.layoutIfNeeded()
+        await waitForArticleLayout(bodyHeight: 2200)
 
         let tallHeight = pages.view.bounds.height
         XCTAssertGreaterThan(tallHeight, 2200,
@@ -1501,11 +1519,7 @@ private final class RetainedInlineClassifierAppDelegate: NewsBlurAppDelegate {
         </body></html>
         """
         await loadHTMLAndWait(shortHTML, in: web)
-        NotificationCenter.default.post(name: Notification.Name("StoryDetailInlineHeightDidChange"), object: currentPage)
-        host.view.setNeedsLayout()
-        host.view.layoutIfNeeded()
-        try? await Task.sleep(nanoseconds: 350_000_000)
-        host.view.layoutIfNeeded()
+        await waitForArticleLayout(bodyHeight: 240)
 
         let shortHeight = pages.view.bounds.height
         XCTAssertGreaterThan(shortHeight, 240)

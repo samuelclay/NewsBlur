@@ -1,4 +1,8 @@
 services:
+  haproxy:
+    # Tests run inside Docker and don't need docker-compose.yml's host ports, which can be busy on CI.
+    ports: !reset []
+
   newsblur_db_elasticsearch:
     environment:
       - discovery.type=single-node

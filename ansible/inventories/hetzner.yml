@@ -2,7 +2,10 @@ plugin: constructed
 strict: False
 
 groups:
-  hall: inventory_hostname.startswith('h')
+  # A host marked forum_preview=true in hetzner.ini stays out of hall, which ansible/roles/ufw
+  # reads for its allowlist, and out of forum, which playbooks/setup_forum.yml targets.
+  hall: inventory_hostname.startswith('h') and not (forum_preview | default(false) | bool)
+  forum_previews: forum_preview | default(false) | bool
 
   haproxy: inventory_hostname.startswith('hwww')
 
@@ -30,7 +33,7 @@ groups:
   hpush_b: inventory_hostname.startswith('happ-push') and inventory_hostname.split('-')[-1] | int % 2 == 0
   blog: inventory_hostname.startswith('hblog')
   blogs: inventory_hostname.startswith('hblog')
-  forum: inventory_hostname.startswith('hforum')
+  forum: inventory_hostname.startswith('hforum') and not (forum_preview | default(false) | bool)
 
   node: inventory_hostname.startswith('hnode')
   hnode: inventory_hostname.startswith('hnode')

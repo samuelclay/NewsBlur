@@ -577,6 +577,13 @@ class Test_WebPush(TestCase):
         for icon in manifest["icons"]:
             path = os.path.join(settings.MEDIA_ROOT, icon["src"][len("/media/") :])
             with open(path, "rb") as image:
-                header = image.read(24)
-            self.assertEqual(header[:8], b"\x89PNG\r\n\x1a\n", icon["src"])
-            self.assertEqual("%sx%s" % struct.unpack(">II", header[16:24]), icon["sizes"], icon["src"])
+                header = image.read(64)
+            if icon.get("type") == "image/svg+xml":
+                self.assertEqual(icon["sizes"], "any", icon["src"])
+                self.assertTrue(
+                    header.lstrip().startswith((b"<svg", b"<?xml")),
+                    icon["src"],
+                )
+            else:
+                self.assertEqual(header[:8], b"\x89PNG\r\n\x1a\n", icon["src"])
+                self.assertEqual("%sx%s" % struct.unpack(">II", header[16:24]), icon["sizes"], icon["src"])

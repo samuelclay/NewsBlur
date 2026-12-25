@@ -1,162 +1,126 @@
 [
   {
-    "language": "en",
-    "size": "2064x2752",
-    "panel": 1,
-    "captured_at": "2026-10-16T22:48:03.896Z",
     "capture": "captures/ipad-stories.png",
+    "capture_bounds": {
+      "height": 1728.7346086956522,
+      "width": 1296.5509565217392,
+      "x": 383.7245217391304,
+      "y": 766.4918260869568
+    },
+    "headline_font": ".AppleSystemUIFontDemi",
+    "headline_lines": 2,
+    "headline_size": 158.928,
+    "language": "en",
+    "output": "exports/en/2064x2752/panel-1.png",
+    "panel": 1,
+    "size": "2064x2752",
+    "status": "rendered_requires_pixel_and_visual_review",
+    "renderer": "CoreGraphics/CoreText offline Sage01",
     "capture_sha256": "e23d1b979a611986b26ce7796067fc488703e80b919d7508e528864e3683875b",
-    "renderer_sha256": "a5e16cd4b53f08cd77ae4d2ccefdeca0a7af87a8bf0dc3ac5138c57c19c69b81",
-    "copy_sha256": "fc24802e1eacb3bce150a382eda192ab3e1c502a7369fecb402aeda8bb83db92",
-    "screenshot_sha256": "36feb50d9d56911e4a49f450801fe1285ffb51b9349897b176b3e5f82a108204",
-    "capture_bounds": {
-      "height": 1728.734375,
-      "width": 1296.5625,
-      "x": 383.7109375,
-      "y": 766.5
+    "source_sha256": {
+      "native-render.swift": "546f418adb8035be3bfbef3f91c427cacc5bc72d3c89a7adf6f9f259279abce9",
+      "export-native.rb": "48c66d6c1598ac31bf6faeec3490d860e890fe6645bc678a5ecbda8ebfebbdf5",
+      "copy/en.json": "fc24802e1eacb3bce150a382eda192ab3e1c502a7369fecb402aeda8bb83db92",
+      "../selected/assets/icon.png": "6c7675a06a9e6059e6648fac1839a8eaf074b7ef8fa28261a3b26fff79869efb",
+      "../selected/assets/ipad-pro-m5.png": "0f995b4f4f48ea4f50f4da416eb18979ca4b0987a653158730a3b272901c2cc6",
+      "captures/ipad-stories.png": "e23d1b979a611986b26ce7796067fc488703e80b919d7508e528864e3683875b",
+      "captures/ipad-feeds.png": "06a4faca95e421e6257c3637c61e4efce5402815b6befa0b3bf796a236c41600",
+      "captures/ipad-reader.png": "ec5fae92213702f9e3fd4f671b58d27552522efe70cd0a7e6e510805c7483d72",
+      "captures/ipad-saved.png": "1b87dbda9f30d65f9f53b24b6298596a1167d85455d61e07f583d8b8dba607a5"
     },
-    "headline": "Your daily reading, in one place.",
-    "images": [
-      {
-        "height": 1024,
-        "src": "../selected/assets/icon.png",
-        "width": 1024
-      },
-      {
-        "height": 2752,
-        "src": "captures/ipad-stories.png",
-        "width": 2064
-      },
-      {
-        "height": 3000,
-        "src": "../selected/assets/ipad-pro-m5.png",
-        "width": 2300
-      }
-    ],
-    "scale": 1,
-    "viewport": [
-      2064,
-      2752
-    ]
+    "output_sha256": "fa5ab484c45be567ab000542f2aadbdd56649c973bc29c833171c107be1573f6"
   },
   {
-    "language": "en",
-    "size": "2064x2752",
-    "panel": 2,
-    "captured_at": "2026-10-16T22:48:25.383Z",
     "capture": "captures/ipad-feeds.png",
+    "capture_bounds": {
+      "height": 1728.7346086956522,
+      "width": 1296.5509565217392,
+      "x": 383.7245217391304,
+      "y": 766.4918260869568
+    },
+    "headline_font": ".AppleSystemUIFontDemi",
+    "headline_lines": 2,
+    "headline_size": 158.928,
+    "language": "en",
+    "output": "exports/en/2064x2752/panel-2.png",
+    "panel": 2,
+    "size": "2064x2752",
+    "status": "rendered_requires_pixel_and_visual_review",
+    "renderer": "CoreGraphics/CoreText offline Sage01",
     "capture_sha256": "06a4faca95e421e6257c3637c61e4efce5402815b6befa0b3bf796a236c41600",
-    "renderer_sha256": "a5e16cd4b53f08cd77ae4d2ccefdeca0a7af87a8bf0dc3ac5138c57c19c69b81",
-    "copy_sha256": "fc24802e1eacb3bce150a382eda192ab3e1c502a7369fecb402aeda8bb83db92",
-    "screenshot_sha256": "7c2948c1f51e151867b22a8073f7660fb22e50bd3c17d3c8bdfb6464caf553aa",
-    "capture_bounds": {
-      "height": 1728.734375,
-      "width": 1296.5625,
-      "x": 383.7109375,
-      "y": 766.5
+    "source_sha256": {
+      "native-render.swift": "546f418adb8035be3bfbef3f91c427cacc5bc72d3c89a7adf6f9f259279abce9",
+      "export-native.rb": "48c66d6c1598ac31bf6faeec3490d860e890fe6645bc678a5ecbda8ebfebbdf5",
+      "copy/en.json": "fc24802e1eacb3bce150a382eda192ab3e1c502a7369fecb402aeda8bb83db92",
+      "../selected/assets/icon.png": "6c7675a06a9e6059e6648fac1839a8eaf074b7ef8fa28261a3b26fff79869efb",
+      "../selected/assets/ipad-pro-m5.png": "0f995b4f4f48ea4f50f4da416eb18979ca4b0987a653158730a3b272901c2cc6",
+      "captures/ipad-stories.png": "e23d1b979a611986b26ce7796067fc488703e80b919d7508e528864e3683875b",
+      "captures/ipad-feeds.png": "06a4faca95e421e6257c3637c61e4efce5402815b6befa0b3bf796a236c41600",
+      "captures/ipad-reader.png": "ec5fae92213702f9e3fd4f671b58d27552522efe70cd0a7e6e510805c7483d72",
+      "captures/ipad-saved.png": "1b87dbda9f30d65f9f53b24b6298596a1167d85455d61e07f583d8b8dba607a5"
     },
-    "headline": "A home for your favorite sources.",
-    "images": [
-      {
-        "height": 1024,
-        "src": "../selected/assets/icon.png",
-        "width": 1024
-      },
-      {
-        "height": 2752,
-        "src": "captures/ipad-feeds.png",
-        "width": 2064
-      },
-      {
-        "height": 3000,
-        "src": "../selected/assets/ipad-pro-m5.png",
-        "width": 2300
-      }
-    ],
-    "scale": 1,
-    "viewport": [
-      2064,
-      2752
-    ]
+    "output_sha256": "fa2d8cf9163bc642ec44cf7e0d11d9245c5cb21948304de0b5b1e7b8ece76aa3"
   },
   {
-    "language": "en",
-    "size": "2064x2752",
-    "panel": 3,
-    "captured_at": "2026-10-16T22:48:29.575Z",
     "capture": "captures/ipad-reader.png",
-    "capture_sha256": "ec5fae92213702f9e3fd4f671b58d27552522efe70cd0a7e6e510805c7483d72",
-    "renderer_sha256": "a5e16cd4b53f08cd77ae4d2ccefdeca0a7af87a8bf0dc3ac5138c57c19c69b81",
-    "copy_sha256": "fc24802e1eacb3bce150a382eda192ab3e1c502a7369fecb402aeda8bb83db92",
-    "screenshot_sha256": "9bbc87b9526e86c56fe312a03a7625a617e1161f4ef93f3e338d6e49017dec17",
     "capture_bounds": {
-      "height": 1728.734375,
-      "width": 1296.5625,
-      "x": 383.7109375,
-      "y": 766.5
+      "height": 1728.7346086956522,
+      "width": 1296.5509565217392,
+      "x": 383.7245217391304,
+      "y": 766.4918260869568
     },
-    "headline": "Settle into a good read.",
-    "images": [
-      {
-        "height": 1024,
-        "src": "../selected/assets/icon.png",
-        "width": 1024
-      },
-      {
-        "height": 2752,
-        "src": "captures/ipad-reader.png",
-        "width": 2064
-      },
-      {
-        "height": 3000,
-        "src": "../selected/assets/ipad-pro-m5.png",
-        "width": 2300
-      }
-    ],
-    "scale": 1,
-    "viewport": [
-      2064,
-      2752
-    ]
+    "headline_font": ".AppleSystemUIFontDemi",
+    "headline_lines": 1,
+    "headline_size": 158.928,
+    "language": "en",
+    "output": "exports/en/2064x2752/panel-3.png",
+    "panel": 3,
+    "size": "2064x2752",
+    "status": "rendered_requires_pixel_and_visual_review",
+    "renderer": "CoreGraphics/CoreText offline Sage01",
+    "capture_sha256": "ec5fae92213702f9e3fd4f671b58d27552522efe70cd0a7e6e510805c7483d72",
+    "source_sha256": {
+      "native-render.swift": "546f418adb8035be3bfbef3f91c427cacc5bc72d3c89a7adf6f9f259279abce9",
+      "export-native.rb": "48c66d6c1598ac31bf6faeec3490d860e890fe6645bc678a5ecbda8ebfebbdf5",
+      "copy/en.json": "fc24802e1eacb3bce150a382eda192ab3e1c502a7369fecb402aeda8bb83db92",
+      "../selected/assets/icon.png": "6c7675a06a9e6059e6648fac1839a8eaf074b7ef8fa28261a3b26fff79869efb",
+      "../selected/assets/ipad-pro-m5.png": "0f995b4f4f48ea4f50f4da416eb18979ca4b0987a653158730a3b272901c2cc6",
+      "captures/ipad-stories.png": "e23d1b979a611986b26ce7796067fc488703e80b919d7508e528864e3683875b",
+      "captures/ipad-feeds.png": "06a4faca95e421e6257c3637c61e4efce5402815b6befa0b3bf796a236c41600",
+      "captures/ipad-reader.png": "ec5fae92213702f9e3fd4f671b58d27552522efe70cd0a7e6e510805c7483d72",
+      "captures/ipad-saved.png": "1b87dbda9f30d65f9f53b24b6298596a1167d85455d61e07f583d8b8dba607a5"
+    },
+    "output_sha256": "aedf4b33c32729fdc0e16b3af9faff78d7197d68b29fd227e5476f949e418b58"
   },
   {
-    "language": "en",
-    "size": "2064x2752",
-    "panel": 4,
-    "captured_at": "2026-10-16T22:48:41.162Z",
     "capture": "captures/ipad-saved.png",
-    "capture_sha256": "1b87dbda9f30d65f9f53b24b6298596a1167d85455d61e07f583d8b8dba607a5",
-    "renderer_sha256": "a5e16cd4b53f08cd77ae4d2ccefdeca0a7af87a8bf0dc3ac5138c57c19c69b81",
-    "copy_sha256": "fc24802e1eacb3bce150a382eda192ab3e1c502a7369fecb402aeda8bb83db92",
-    "screenshot_sha256": "3bde713c621725ae9bd4b66ca91e7a50a2dc24022be59d8a570fd36d06fa8ed5",
     "capture_bounds": {
-      "height": 1728.734375,
-      "width": 1296.5625,
-      "x": 383.7109375,
-      "y": 766.5
+      "height": 1728.7346086956522,
+      "width": 1296.5509565217392,
+      "x": 383.7245217391304,
+      "y": 766.4918260869568
     },
-    "headline": "Save a good read for later.",
-    "images": [
-      {
-        "height": 1024,
-        "src": "../selected/assets/icon.png",
-        "width": 1024
-      },
-      {
-        "height": 2752,
-        "src": "captures/ipad-saved.png",
-        "width": 2064
-      },
-      {
-        "height": 3000,
-        "src": "../selected/assets/ipad-pro-m5.png",
-        "width": 2300
-      }
-    ],
-    "scale": 1,
-    "viewport": [
-      2064,
-      2752
-    ]
+    "headline_font": ".AppleSystemUIFontDemi",
+    "headline_lines": 1,
+    "headline_size": 158.928,
+    "language": "en",
+    "output": "exports/en/2064x2752/panel-4.png",
+    "panel": 4,
+    "size": "2064x2752",
+    "status": "rendered_requires_pixel_and_visual_review",
+    "renderer": "CoreGraphics/CoreText offline Sage01",
+    "capture_sha256": "1b87dbda9f30d65f9f53b24b6298596a1167d85455d61e07f583d8b8dba607a5",
+    "source_sha256": {
+      "native-render.swift": "546f418adb8035be3bfbef3f91c427cacc5bc72d3c89a7adf6f9f259279abce9",
+      "export-native.rb": "48c66d6c1598ac31bf6faeec3490d860e890fe6645bc678a5ecbda8ebfebbdf5",
+      "copy/en.json": "fc24802e1eacb3bce150a382eda192ab3e1c502a7369fecb402aeda8bb83db92",
+      "../selected/assets/icon.png": "6c7675a06a9e6059e6648fac1839a8eaf074b7ef8fa28261a3b26fff79869efb",
+      "../selected/assets/ipad-pro-m5.png": "0f995b4f4f48ea4f50f4da416eb18979ca4b0987a653158730a3b272901c2cc6",
+      "captures/ipad-stories.png": "e23d1b979a611986b26ce7796067fc488703e80b919d7508e528864e3683875b",
+      "captures/ipad-feeds.png": "06a4faca95e421e6257c3637c61e4efce5402815b6befa0b3bf796a236c41600",
+      "captures/ipad-reader.png": "ec5fae92213702f9e3fd4f671b58d27552522efe70cd0a7e6e510805c7483d72",
+      "captures/ipad-saved.png": "1b87dbda9f30d65f9f53b24b6298596a1167d85455d61e07f583d8b8dba607a5"
+    },
+    "output_sha256": "5d0feb8f31d37d959e32c3dd6eaa4124e64f669fe0811b1baa7934ac9d8e6df1"
   }
 ]

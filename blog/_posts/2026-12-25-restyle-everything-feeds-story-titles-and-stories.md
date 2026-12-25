@@ -1,7 +1,7 @@
 ---
 layout: post
 title: "Restyle everything: feeds, story titles, and stories"
-date: 2026-12-11 09:00:00 -0800
+date: 2026-12-25 09:00:00 -0800
 tags: ["web", "ios", "android", "macos"]
 image: /assets/reader-redesign-grid-dark-framed.jpg
 ---

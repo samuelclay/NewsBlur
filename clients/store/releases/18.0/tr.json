@@ -1,0 +1,11 @@
+{
+  "ios": {
+    "whats_new": "Yenilenen okuyucuda akış listenizin, haber başlıklarının ve haberlerin görünümünü ayrı ayrı ayarlayın. Başlıklar için kompakt bir liste, fotoğraflar için geniş aralıklı bir ızgara deneyin. Tüm siteler için varsayılan bir stil seçip her akışa özel değişiklikler yapın.\n\niPhone ve iPad’de artık metni kaydırmak yerine sayfaları çevirebilirsiniz. Yeterli alan varsa iki sayfayı yan yana görebilirsiniz.\n\nHaber paylaşırken alıntılamak istediğiniz metni seçin. Premium ile vurguladığınız haberleri Kaydedilen Haberler altında bir arada bulabilirsiniz."
+  },
+  "macos": {
+    "whats_new": "Yenilenen okuyucuda akış listenizin, haber başlıklarının ve haberlerin görünümünü ayrı ayrı ayarlayın. Başlıklar için kompakt bir liste, fotoğraflar için geniş aralıklı bir ızgara deneyin. Tüm siteler için varsayılan bir stil seçip her akışa özel değişiklikler yapın.\n\nMac’te pencereyi daralttığınızda metin ve fotoğraflar pencerenin genişliğine uyum sağlar.\n\nHaber paylaşırken alıntılamak istediğiniz metni seçin. Premium ile vurguladığınız haberleri Kaydedilen Haberler altında bir arada bulabilirsiniz."
+  },
+  "android": {
+    "release_notes": "Yenilenen okuyucuda akış listenizin, haber başlıklarının ve haberlerin görünümünü ayrı ayrı ayarlayın. Başlıklar için kompakt bir liste, fotoğraflar için geniş aralıklı bir ızgara deneyin. Tüm siteler için varsayılan bir stil seçip her akışa özel değişiklikler yapın. Haber paylaşırken alıntılamak istediğiniz metni seçin. Premium ile vurguladığınız haberleri Kaydedilen Haberler altında bir arada bulabilirsiniz."
+  }
+}
