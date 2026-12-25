@@ -44,6 +44,7 @@ from apps.social.models import MSharedStory
 from apps.timeless.enrich import embed_label_to_z, embed_query_text
 from apps.timeless.models import (
     MAX_LABELS_PER_KIND,
+    MAX_SEEN_HASHES,
     MAX_TRACE_LENGTH,
     MAX_VOTES_STORED,
     MTimelessStory,
@@ -1101,6 +1102,28 @@ def load_timeless_themes(request):
     }
 
 
+def _atomic_update_taste_z(coll, user_id, story_taste_z, weight, now, max_retries=5):
+    """Compare-and-swap taste_z update so overlapping feedback/telemetry requests compose cleanly."""
+    if not story_taste_z or not weight:
+        return
+    for _ in range(max_retries):
+        snap = coll.find_one({"user_id": user_id}, {"taste_z": 1}) or {}
+        expected_z = snap.get("taste_z") or ""
+        next_z = update_taste_z(expected_z, story_taste_z, weight)
+        if next_z == expected_z:
+            return
+        if expected_z == "":
+            filt = {
+                "user_id": user_id,
+                "$or": [{"taste_z": ""}, {"taste_z": None}, {"taste_z": {"$exists": False}}],
+            }
+        else:
+            filt = {"user_id": user_id, "taste_z": expected_z}
+        res = coll.update_one(filt, {"$set": {"taste_z": next_z, "updated_at": now}})
+        if res.modified_count:
+            return
+
+
 @ajax_login_required
 @json.json_view
 def save_timeless_feedback(request):
@@ -1166,15 +1189,10 @@ def save_timeless_feedback(request):
     if update_doc:
         MTimelessStory.objects(story_hash=story_hash).update_one(**update_doc)
 
-    # Update per-user adaptive taste vector & trace atomically without overwriting votes.
+    # Update per-user adaptive trace & overflow trim atomically without overwriting votes.
     follow_update = {}
     if value != 0 and value != prev_vote:
-        next_taste_z = update_taste_z(
-            (before_doc or {}).get("taste_z") or "",
-            story.taste_z,
-            0.8 if value == 1 else -0.65,
-        )
-        follow_update["$set"] = {"taste_z": next_taste_z, "updated_at": now}
+        follow_update["$set"] = {"updated_at": now}
         follow_update["$push"] = {
             "recent_trace": {
                 "$each": [
@@ -1201,6 +1219,8 @@ def save_timeless_feedback(request):
             follow_update["$pull"] = {"voted_hashes": {"$in": trim_keys}}
     if follow_update:
         coll.update_one({"user_id": user.pk}, follow_update)
+    if value != 0 and value != prev_vote:
+        _atomic_update_taste_z(coll, user.pk, story.taste_z, 0.8 if value == 1 else -0.65, now)
 
     profile = MTimelessUserProfile.objects(user_id=user.pk).first() or MTimelessUserProfile.get_or_create(
         user.pk
@@ -1247,8 +1267,11 @@ def record_timeless_telemetry(request):
     saved = is_true(request.POST.get("saved", False))
     shared = is_true(request.POST.get("shared", False))
 
-    profile = MTimelessUserProfile.get_or_create(user.pk)
-    vote = int((profile.votes or {}).get(story_hash, 0))
+    MTimelessUserProfile.get_or_create(user.pk)
+    now = datetime.datetime.utcnow()
+    coll = MTimelessUserProfile._get_collection()
+    snap = coll.find_one({"user_id": user.pk}, {"votes": 1}) or {}
+    vote = int((snap.get("votes") or {}).get(story_hash, 0))
     outcome = (
         read_outcome(read_ms=read_ms or dwell_ms, depth=depth, words=story.word_count, vote=vote)
         if opened
@@ -1272,21 +1295,34 @@ def record_timeless_telemetry(request):
         "minutes": story.reading_minutes,
         "site": story.site_domain,
         "taste_z": story.taste_z,
-        "ts": int(datetime.datetime.utcnow().timestamp()),
+        "ts": int(now.timestamp()),
     }
-    profile.record_trace_event(event)
-    profile.mark_seen([story_hash])
+    # apps/timeless/views.py: Update recent_trace and seen_hashes atomically (no full-document
+    # save) so overlapping telemetry or feedback POSTs never clobber each other's writes.
+    coll.update_one({"user_id": user.pk}, {"$pull": {"seen_hashes": story_hash}})
+    updated_doc = coll.find_one_and_update(
+        {"user_id": user.pk},
+        {
+            "$push": {
+                "recent_trace": {"$each": [event], "$slice": -MAX_TRACE_LENGTH},
+                "seen_hashes": {"$each": [story_hash], "$slice": -MAX_SEEN_HASHES},
+            },
+            "$set": {"updated_at": now},
+        },
+        return_document=ReturnDocument.AFTER,
+    )
 
-    sig = continuous_signals(profile.recent_trace)
+    sig = continuous_signals((updated_doc or {}).get("recent_trace") or [])
     y_last = sig["y"][-1] if sig["y"] else 0.0
     credit = dwell_credit(y_last)
 
     if abs(y_last) >= 0.25:
         taste_weight = 0.45 * y_last if y_last > 0 else 0.25 * y_last
-        profile.taste_z = update_taste_z(profile.taste_z, story.taste_z, taste_weight)
+        _atomic_update_taste_z(coll, user.pk, story.taste_z, taste_weight, now)
 
-    profile.updated_at = datetime.datetime.utcnow()
-    profile.save()
+    profile = MTimelessUserProfile.objects(user_id=user.pk).first() or MTimelessUserProfile.get_or_create(
+        user.pk
+    )
 
     # Count at most one global ranking observation per user per story per 24h so repeated
     # telemetry POSTs cannot skew FitTimelessValueModel for other readers.
@@ -1339,14 +1375,24 @@ def update_timeless_interests(request):
     interest_vecs = dict(profile.interest_vectors or {})
     muted_vecs = dict(profile.muted_vectors or {})
 
+    now = datetime.datetime.utcnow()
+    coll = MTimelessUserProfile._get_collection()
+
     if action == "clear":
-        profile.boosted_themes = []
-        profile.muted_themes = []
-        profile.custom_interests = []
-        profile.interest_vectors = {}
-        profile.muted_vectors = {}
-        profile.updated_at = datetime.datetime.utcnow()
-        profile.save()
+        coll.update_one(
+            {"user_id": user.pk},
+            {
+                "$set": {
+                    "boosted_themes": [],
+                    "muted_themes": [],
+                    "custom_interests": [],
+                    "interest_vectors": {},
+                    "muted_vectors": {},
+                    "updated_at": now,
+                }
+            },
+        )
+        profile = MTimelessUserProfile.objects(user_id=user.pk).first() or profile
         return {"code": 1, "profile": profile.to_client_dict()}
 
     if not label:
@@ -1405,12 +1451,19 @@ def update_timeless_interests(request):
                 if z:
                     interest_vecs[vec_key] = z
 
-    profile.boosted_themes = boosted
-    profile.muted_themes = muted
-    profile.custom_interests = custom
-    profile.interest_vectors = interest_vecs
-    profile.muted_vectors = muted_vecs
-    profile.updated_at = datetime.datetime.utcnow()
-    profile.save()
+    coll.update_one(
+        {"user_id": user.pk},
+        {
+            "$set": {
+                "boosted_themes": boosted,
+                "muted_themes": muted,
+                "custom_interests": custom,
+                "interest_vectors": interest_vecs,
+                "muted_vectors": muted_vecs,
+                "updated_at": now,
+            }
+        },
+    )
+    profile = MTimelessUserProfile.objects(user_id=user.pk).first() or profile
 
     return {"code": 1, "profile": profile.to_client_dict()}

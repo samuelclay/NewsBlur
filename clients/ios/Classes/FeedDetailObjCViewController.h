@@ -189,6 +189,7 @@
 - (IBAction)doActivateSearch:(id)sender;
 - (IBAction)doDeactivateSearch:(id)sender;
 - (void)reloadTimelessStories;
+- (void)clearTimelessSearchAndReload;
 - (void)deactivateSearch;
 - (void)updateStoryTitlesHeaderPillState;
 

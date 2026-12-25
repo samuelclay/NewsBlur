@@ -3411,3 +3411,54 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         self.assertEqual(stats.get("totalDocsExamined"), 0)
         winning = (plan.get("queryPlanner") or {}).get("winningPlan") or {}
         self.assertIn("IXSCAN", str(winning))
+
+    def test_overlapping_telemetry_and_feedback_preserve_both_updates_atomically(self):
+        from apps.timeless.ranker import update_taste_z
+
+        s1 = self.make_story("overlap-1", title="Overlap Essay 1", taste_seed=1)
+        s2 = self.make_story("overlap-2", title="Overlap Essay 2", taste_seed=2)
+        self.client.force_login(self.user)
+
+        # Simulate save_timeless_feedback() completing on s2 right after record_timeless_telemetry()
+        # reads its initial snapshot for s1 and right before its CAS taste_z update commits.
+        coll = MTimelessUserProfile._get_collection()
+        real_find_one = coll.find_one
+        interleaved = {"done": False}
+
+        def _interleaving_find_one(filt, proj=None, *args, **kwargs):
+            res = real_find_one(filt, proj, *args, **kwargs)
+            if not interleaved["done"] and proj == {"taste_z": 1}:
+                interleaved["done"] = True
+                # Concurrent feedback vote arrives mid-telemetry and modifies votes, voted_hashes,
+                # recent_trace, AND taste_z before telemetry's CAS update_one executes.
+                fb_resp = self.client.post("/timeless/feedback", {"story_hash": s2.story_hash, "value": 1})
+                self.assertEqual(fb_resp.status_code, 200)
+            return res
+
+        with patch.object(coll, "find_one", side_effect=_interleaving_find_one):
+            telem_resp = self.client.post(
+                "/timeless/telemetry",
+                {
+                    "story_hash": s1.story_hash,
+                    "dwell_ms": 95000,
+                    "read_ms": 95000,
+                    "depth": 0.9,
+                    "opened": "true",
+                },
+            )
+        self.assertEqual(telem_resp.status_code, 200)
+        self.assertTrue(interleaved["done"])
+
+        profile = MTimelessUserProfile.objects(user_id=self.user.pk).first()
+        # Feedback vote and voted_hashes were NOT clobbered by telemetry.
+        self.assertEqual(profile.votes.get(s2.story_hash), 1)
+        self.assertIn(s2.story_hash, profile.voted_hashes)
+        # Both telemetry and feedback events exist in recent_trace, and s1 is in seen_hashes.
+        trace_hashes = [ev.get("story_hash") for ev in profile.recent_trace]
+        self.assertIn(s1.story_hash, trace_hashes)
+        self.assertIn(s2.story_hash, trace_hashes)
+        self.assertIn(s1.story_hash, profile.seen_hashes)
+        # taste_z CAS retried on the conflict and composed BOTH s2's vote and s1's telemetry!
+        vote_only_z = update_taste_z("", s2.taste_z, 0.8)
+        self.assertTrue(profile.taste_z)
+        self.assertNotEqual(profile.taste_z, vote_only_z)

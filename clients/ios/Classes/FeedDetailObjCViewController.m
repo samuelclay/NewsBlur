@@ -633,6 +633,9 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     storiesCollection.inSearch = NO;
     storiesCollection.searchQuery = nil;
     storiesCollection.savedSearchQuery = nil;
+    if ([TimelessReadsStore isTimelessFolder:storiesCollection.activeFolder]) {
+        [TimelessReadsStore shared].searchQuery = @"";
+    }
     [self deactivateSearch];
     [self reloadStories];
     return YES;
@@ -660,6 +663,9 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         storiesCollection.inSearch = NO;
         storiesCollection.searchQuery = nil;
         storiesCollection.savedSearchQuery = nil;
+    }
+    if ([TimelessReadsStore isTimelessFolder:storiesCollection.activeFolder]) {
+        [TimelessReadsStore shared].searchQuery = storiesCollection.searchQuery ?: @"";
     }
 
     [FeedDetailViewController cancelPreviousPerformRequestsWithTarget:self selector:@selector(reloadStories) object:nil];
@@ -2311,6 +2317,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         storiesCollection.searchQuery = nil;
         storiesCollection.savedSearchQuery = nil;
         [self.searchField setText:@""];
+        [TimelessReadsStore shared].searchQuery = @"";
     }
     [self hideFetchingBanner];
     [self beginOfflineTimer];
@@ -5454,10 +5461,36 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
 }
 
 - (void)reloadTimelessStories {
+    // FeedDetailObjCViewController.m: Synchronize active search state between storiesCollection
+    // (saved/standard searches) and TimelessReadsStore, then reload without calling resetFeedDetail
+    // so changing Timeless sort/reading-time/topic filters refines active search results instead of
+    // clearing them, and fetches via fetchRiverPage: for Timeless river folders.
+    if (storiesCollection.inSearch && storiesCollection.searchQuery.length > 0 &&
+        [TimelessReadsStore shared].searchQuery.length == 0) {
+        [TimelessReadsStore shared].searchQuery = storiesCollection.searchQuery;
+    } else if ([TimelessReadsStore shared].searchQuery.length > 0) {
+        NSString *timelessQuery = [TimelessReadsStore shared].searchQuery;
+        storiesCollection.inSearch = YES;
+        if (![timelessQuery isEqualToString:storiesCollection.searchQuery]) {
+            storiesCollection.searchQuery = timelessQuery;
+            if (![timelessQuery isEqualToString:storiesCollection.savedSearchQuery]) {
+                storiesCollection.savedSearchQuery = nil;
+            }
+            [self.searchField setText:timelessQuery];
+        }
+    }
     storiesCollection.feedPage = 1;
-    storiesCollection.storyCount = 0;
-    [self resetFeedDetail];
-    [self fetchFeedDetail:1 withCallback:nil];
+    [self reloadStories];
+}
+
+- (void)clearTimelessSearchAndReload {
+    [TimelessReadsStore shared].searchQuery = @"";
+    storiesCollection.inSearch = NO;
+    storiesCollection.searchQuery = nil;
+    storiesCollection.savedSearchQuery = nil;
+    [self.searchField setText:@""];
+    storiesCollection.feedPage = 1;
+    [self reloadStories];
 }
 
 - (void)setTitleForBackButton {

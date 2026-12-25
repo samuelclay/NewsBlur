@@ -734,9 +734,15 @@ class FeedDetailViewController: FeedDetailObjCViewController {
             if let existing = timelessFilterHostingController {
                 host = existing
             } else {
-                let filterBar = TimelessFilterBarView(store: TimelessReadsStore.shared) { [weak self] in
-                    self?.reloadTimelessStories()
-                }
+                let filterBar = TimelessFilterBarView(
+                    store: TimelessReadsStore.shared,
+                    onReload: { [weak self] in
+                        self?.reloadTimelessStories()
+                    },
+                    onClearSearch: { [weak self] in
+                        self?.clearTimelessSearchAndReload()
+                    }
+                )
                 let created = UIHostingController(rootView: filterBar)
                 created.sizingOptions = [.intrinsicContentSize]
                 created.view.translatesAutoresizingMaskIntoConstraints = false

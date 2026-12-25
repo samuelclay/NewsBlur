@@ -76,9 +76,15 @@ struct FeedDetailGridView: View {
                 ScrollViewReader { scroller in
                     VStack(spacing: 0) {
                         if TimelessReadsStore.isTimelessFolder(cache.appDelegate.storiesCollection.activeFolder) {
-                            TimelessFilterBarView(store: TimelessReadsStore.shared) {
-                                cache.appDelegate.feedDetailViewController.reloadTimelessStories()
-                            }
+                            TimelessFilterBarView(
+                                store: TimelessReadsStore.shared,
+                                onReload: {
+                                    cache.appDelegate.feedDetailViewController.reloadTimelessStories()
+                                },
+                                onClearSearch: {
+                                    cache.appDelegate.feedDetailViewController.clearTimelessSearchAndReload()
+                                }
+                            )
                         }
                         makeCardLayout(reader: reader)
                     }

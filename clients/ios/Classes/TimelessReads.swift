@@ -646,6 +646,7 @@ struct TimelessThemeItem: Identifiable, Hashable {
 struct TimelessFilterBarView: View {
     @ObservedObject var store: TimelessReadsStore
     var onReload: () -> Void
+    var onClearSearch: (() -> Void)? = nil
 
     @State private var showTopics = false
 
@@ -711,7 +712,11 @@ struct TimelessFilterBarView: View {
                 if !store.searchQuery.isEmpty {
                     Button(action: {
                         store.searchQuery = ""
-                        onReload()
+                        if let onClearSearch {
+                            onClearSearch()
+                        } else {
+                            onReload()
+                        }
                     }) {
                         Image(systemName: "xmark.circle.fill")
                             .font(.system(size: 13))
