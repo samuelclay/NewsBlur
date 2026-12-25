@@ -373,6 +373,7 @@ public void checkOpenFolderPreferences() {
 
 		case ExpandableListView.PACKED_POSITION_TYPE_CHILD:
             if (adapter.isRowSavedStories(groupPosition)) break;
+            if (adapter.isRowTimelessReads(groupPosition)) break;
             if (currentState == StateFilter.SAVED) break;
 			inflater.inflate(R.menu.context_feed, menu);
             if (adapter.isRowAllSharedStories(groupPosition)) {
@@ -577,7 +578,10 @@ public void checkOpenFolderPreferences() {
         FeedSet originalScope = menuFeedSet(packed);
         int group = ExpandableListView.getPackedPositionGroup(packed);
         int child = ExpandableListView.getPackedPositionChild(packed);
-        Feed notificationFeed = child >= 0 && !adapter.isRowAllSharedStories(group) && !adapter.isRowSavedSearches(group)
+        Feed notificationFeed = child >= 0
+                && !adapter.isRowAllSharedStories(group)
+                && !adapter.isRowSavedSearches(group)
+                && !adapter.isRowTimelessReads(group)
                 ? adapter.getFeed(group, child) : null;
         feedMenuPopup = com.newsblur.delegate.FeedMenuPopover.show((NbActivity) requireActivity(), anchor,
                 model.getMenu(), prefsRepo.getResolvedTheme(requireContext()), item -> {

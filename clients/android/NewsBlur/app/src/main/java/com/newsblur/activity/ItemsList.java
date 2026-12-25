@@ -119,6 +119,9 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
     @Inject
     com.newsblur.util.TryFeedStore relatedTryFeedStore;
 
+    @Inject
+    com.newsblur.network.NetworkClient networkClient;
+
     public static final String EXTRA_FEED_SET = "feed_set";
     public static final String EXTRA_STORY_HASH = "story_hash";
     public static final String EXTRA_WIDGET_STORY = "widget_story";
@@ -322,14 +325,34 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
                 ? bundle.getBoolean(BUNDLE_FEED_DRAWER_PENDING, false)
                 : getIntent().getBooleanExtra(EXTRA_OPEN_FEED_DRAWER, false);
         kind.setupToolbar(this);
+        syncTimelessFilterBar();
         viewModel.getNextSession().observe(this, session -> kind.onNextSession(this, session));
         if (storiesDeferred) showDeferredContent(false);
         Trace.endSection();
     }
 
     protected void onBeforePrepareReadingSession() {
-        // ItemsList.java: Subclasses (e.g. TimelessReadsItemsList) override this to initialize
-        // filter state using Hilt-injected prefsRepo and `fs` right before the first fetch.
+        syncTimelessFilterState();
+    }
+
+    private void syncTimelessFilterState() {
+        // ItemsList.java: Initialize Timeless filter state for both direct launches and tablet
+        // in-place switches (switchStoryList) before prepareReadingSession() fires.
+        if (fs != null && fs.isTimelessReads()) {
+            com.newsblur.util.TimelessReadsState.initializeForFeedSet(
+                    fs.getTimelessThemeSlug(),
+                    prefsRepo.getIsArchive());
+        }
+    }
+
+    private void syncTimelessFilterBar() {
+        if (binding == null) return;
+        TimelessReadsItemsList.syncFilterBar(
+                this,
+                binding.itemlistTimelessFilterCompose,
+                fs,
+                networkClient,
+                prefsRepo.getResolvedTheme(this));
     }
 
     private void installStoryListLayout() {
@@ -1354,6 +1377,7 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
         showDeferredContent(true);
         // As after a pick (switchStoryList), the stories load once the feed list has slid away.
         loadAfterFeedListSlide(() -> {
+            syncTimelessFilterState();
             feedUtils.prepareReadingSession(fs, false);
             LastStoryList.remember(this, this, fs, getIntent().getStringExtra(FolderItemsList.EXTRA_FOLDER_NAME));
             triggerSync();
@@ -1418,6 +1442,8 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
         String folderName = next.getStringExtra(FolderItemsList.EXTRA_FOLDER_NAME);
         LastStoryList.remember(this, this, fs, folderName);
         kind.setupToolbar(this);
+        syncTimelessFilterState();
+        syncTimelessFilterBar();
         // A rotation replays the view model's last session into the kind, so keep it on this pick.
         viewModel.updateSession(new Session(fs, folderName, (com.newsblur.domain.Feed) next.getSerializableExtra(FeedItemsList.EXTRA_FEED)));
         itemSetFragment.resetEmptyState();

@@ -165,6 +165,7 @@ object TimelessReadsState {
         position > 0 && position < SIDEBAR_ITEMS.size &&
             SIDEBAR_ITEMS[position].isFormat && !SIDEBAR_ITEMS[position - 1].isFormat
 
+    @JvmStatic
     fun initializeForFeedSet(
         themeSlug: String?,
         isArchive: Boolean,
@@ -176,6 +177,7 @@ object TimelessReadsState {
         _filters.value =
             current.copy(
                 theme = normalizedTheme,
+                query = if (current.theme != normalizedTheme) "" else current.query,
                 sort = if (current.sort == "top" && isArchive && current.theme != normalizedTheme) defaultSort else current.sort.ifEmpty { defaultSort },
             )
         if (_profile.value.isArchive != isArchive) {
@@ -184,12 +186,9 @@ object TimelessReadsState {
     }
 
     fun snapshotFilters(feedSetThemeSlug: String?): FilterState {
-        val current = _filters.value
-        return if (!feedSetThemeSlug.isNullOrBlank() && current.theme.isBlank()) {
-            current.copy(theme = feedSetThemeSlug)
-        } else {
-            current
-        }
+        // TimelessReadsState.kt: Always bind theme from the active FeedSet so in-place tablet
+        // switches between Timeless themes or root Timeless Reads never send a stale theme slug.
+        return _filters.value.copy(theme = feedSetThemeSlug.orEmpty())
     }
 
     fun setSort(sort: String) {

@@ -129,4 +129,17 @@ class TimelessReadsFeedSetTest {
         TimelessReadsState.recordLoadedHashes(1, listOf("5:eee"))
         assertEquals(listOf("5:eee"), TimelessReadsState.snapshotLoadedHashes())
     }
+
+    @Test
+    fun snapshotFiltersAlwaysTracksActiveFeedSetThemeAcrossInPlaceSwitches() {
+        TimelessReadsState.initializeForFeedSet(themeSlug = "ai", isArchive = true)
+        assertEquals("ai", TimelessReadsState.snapshotFilters("ai").theme)
+        assertEquals("design", TimelessReadsState.snapshotFilters("design").theme)
+        assertEquals("", TimelessReadsState.snapshotFilters(null).theme)
+
+        TimelessReadsState.setQuery("compilers")
+        TimelessReadsState.initializeForFeedSet(themeSlug = "design", isArchive = true)
+        assertEquals("design", TimelessReadsState.filters.value.theme)
+        assertEquals("", TimelessReadsState.filters.value.query)
+    }
 }
