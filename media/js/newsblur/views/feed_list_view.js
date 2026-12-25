@@ -333,14 +333,15 @@ NEWSBLUR.Views.FeedList = Backbone.View.extend({
 
             _.each(themes, function (t) {
                 var selected = NEWSBLUR.reader.is_timeless_feed() && active_theme === t.slug;
+                var label = NEWSBLUR.reader._timeless_theme_name(t.slug) || t.name;
                 rows.push($.make('li', {
                     className: 'NB-timeless-theme-row' + (selected ? ' NB-selected' : ''),
                     'data-slug': t.slug,
-                    'data-name': t.name,
+                    'data-name': label,
                     role: 'link'
                 }, [
                     $.make('span', { className: 'NB-timeless-theme-dot' }),
-                    $.make('span', { className: 'NB-timeless-theme-name' }, t.name),
+                    $.make('span', { className: 'NB-timeless-theme-name' }, label),
                     t.count ? $.make('span', { className: 'NB-timeless-theme-count' }, Inflector.commas(t.count)) : null
                 ]));
             });
@@ -349,14 +350,15 @@ NEWSBLUR.Views.FeedList = Backbone.View.extend({
                 rows.push($.make('li', { className: 'NB-timeless-format-divider', 'aria-hidden': 'true' }));
                 _.each(formats, function (f) {
                     var selected = NEWSBLUR.reader.is_timeless_feed() && active_theme === f.slug;
+                    var label = NEWSBLUR.reader._timeless_theme_name(f.slug) || f.name;
                     rows.push($.make('li', {
                         className: 'NB-timeless-theme-row NB-timeless-format-row' + (selected ? ' NB-selected' : ''),
                         'data-slug': f.slug,
-                        'data-name': f.name,
+                        'data-name': label,
                         role: 'link'
                     }, [
                         $.make('span', { className: 'NB-timeless-theme-dot' }),
-                        $.make('span', { className: 'NB-timeless-theme-name' }, f.name),
+                        $.make('span', { className: 'NB-timeless-theme-name' }, label),
                         f.count ? $.make('span', { className: 'NB-timeless-theme-count' }, Inflector.commas(f.count)) : null
                     ]));
                 });

@@ -1316,7 +1316,10 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         // story_detail_view.js: Full-width seam band (compass + summary + right-aligned facts)
         // with compact thumbs More/Less feedback controls and classifier topic pills.
         var facts = [];
-        if (tl.theme_name) facts.push(tl.theme_name);
+        var theme_label = (tl.theme && NEWSBLUR.reader && NEWSBLUR.reader._timeless_theme_name)
+            ? (NEWSBLUR.reader._timeless_theme_name(tl.theme) || tl.theme_name)
+            : tl.theme_name;
+        if (theme_label) facts.push(theme_label);
         if (tl.reading_minutes) facts.push(tl.reading_minutes + ' ' + gettext('min read'));
         if (tl.saves_count) facts.push(Inflector.commas(tl.saves_count) + ' ' + (tl.saves_count === 1 ? gettext('save') : gettext('saves')));
 

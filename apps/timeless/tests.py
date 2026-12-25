@@ -2561,3 +2561,103 @@ class Test_TimelessReviewGuards(TimelessTestBase):
             call_command("timeless_pipeline", "index", "--limit", "10")
             self.assertEqual(mock_idx.call_count, 4)
             self.assertEqual(MTimelessStory.objects(is_active=True, indexed_at=None).count(), 0)
+
+    def test_unread_for_you_stateless_and_stateful_page_past_window_without_skip_or_repeat(self):
+        import redis
+        from django.conf import settings
+
+        self.user.profile.is_premium = True
+        self.user.profile.is_archive = True
+        self.user.profile.save()
+        self.client.force_login(self.user)
+
+        r_story = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+        read_key = f"RS:{self.user.pk}"
+        self.addCleanup(r_story.delete, read_key)
+
+        stories = [
+            self.make_story(f"unread-fy-{idx:03d}", title=f"Unread FY {idx}", saves=500 - idx)
+            for idx in range(25)
+        ]
+        all_hashes = {s.story_hash for s in stories}
+
+        with (
+            patch("apps.timeless.views.SearchTimelessStory.query_hashes", return_value=None),
+            patch("apps.timeless.views.FOR_YOU_CHUNK_SIZE", 12),
+        ):
+            # 1) Pure stateless page=1..5 without exclude_hashes or scan_offset traverses all 25
+            # unread stories across 3 windows (12 + 12 + 1) and emits next_scan_offset at boundaries.
+            stateless_seen = []
+            cursors = []
+            for page in range(1, 6):
+                resp = self.client.get(
+                    "/timeless/stories",
+                    {"sort": "for_you", "read_filter": "unread", "page": page, "limit": 6},
+                )
+                self.assertEqual(resp.status_code, 200)
+                data = resp.json()
+                stateless_seen.extend(s["story_hash"] for s in data["stories"])
+                cursors.append((data["has_more"], data.get("next_scan_offset")))
+            self.assertEqual(len(stateless_seen), 25)
+            self.assertEqual(set(stateless_seen), all_hashes)
+            self.assertEqual(cursors[0], (True, 0))
+            self.assertEqual(cursors[1], (True, 12))
+            self.assertEqual(cursors[2], (True, 12))
+            self.assertEqual(cursors[3], (True, 24))
+            self.assertEqual(cursors[4], (False, None))
+
+            # 2) Stateful client passing trailing exclude_hashes (bounded to 12) + scan_offset
+            # also sees all 25 unread stories without skipping between target_count and batch_size.
+            stateful_seen = []
+            scan_offset = None
+            for page in range(1, 7):
+                params = {"sort": "for_you", "read_filter": "unread", "page": page, "limit": 6}
+                if stateful_seen:
+                    params["exclude_hashes[]"] = stateful_seen[-12:]
+                if scan_offset is not None:
+                    params["scan_offset"] = scan_offset
+                resp = self.client.get("/timeless/stories", params)
+                self.assertEqual(resp.status_code, 200)
+                data = resp.json()
+                stateful_seen.extend(s["story_hash"] for s in data["stories"])
+                scan_offset = data.get("next_scan_offset")
+                if not data["has_more"]:
+                    break
+            self.assertEqual(len(stateful_seen), 25)
+            self.assertEqual(set(stateful_seen), all_hashes)
+
+    def test_read_stories_with_date_filter_includes_timeless_only_stories(self):
+        import redis
+        from django.conf import settings
+
+        from apps.reader.models import RUserStory
+
+        self.user.profile.is_premium = True
+        self.user.profile.is_archive = True
+        self.user.profile.save()
+        self.client.force_login(self.user)
+
+        in_range = self.make_story("read-date-in", title="In Range Timeless Essay")
+        in_range.story_date = datetime.datetime(2025, 6, 15, 12, 0, 0)
+        in_range.save()
+
+        out_of_range = self.make_story("read-date-out", title="Old Timeless Essay")
+        out_of_range.story_date = datetime.datetime(2020, 1, 10, 12, 0, 0)
+        out_of_range.save()
+
+        r_story = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+        self.addCleanup(r_story.delete, f"RS:{self.user.pk}")
+        self.addCleanup(r_story.delete, f"lRS:{self.user.pk}")
+        self.addCleanup(r_story.delete, f"zT:RS:{self.user.pk}")
+        self.addCleanup(r_story.delete, f"RS:{self.user.pk}:{in_range.story_feed_id}")
+        self.addCleanup(r_story.delete, f"RS:{self.user.pk}:{out_of_range.story_feed_id}")
+
+        RUserStory.mark_story_hashes_read(self.user.pk, [out_of_range.story_hash, in_range.story_hash])
+
+        resp = self.client.get(
+            "/reader/read_stories",
+            {"date_filter_start": "2025-06-01", "date_filter_end": "2025-06-30"},
+        )
+        self.assertEqual(resp.status_code, 200)
+        returned_hashes = [s["story_hash"] for s in resp.json()["stories"]]
+        self.assertEqual(returned_hashes, [in_range.story_hash])

@@ -426,3 +426,71 @@ test('StoryDetailView.render starts timeless tracking for pre-selected stories e
     pagerInst.close();
     assert.equal(flushes, 1);
 });
+
+test('Timeless taxonomy labels prefer localized gettext strings over raw English API names', () => {
+    const readerSrc = fs.readFileSync(
+        path.join(__dirname, '..', 'media/js/newsblur/reader/reader.js'),
+        'utf8'
+    );
+    const startIdx = readerSrc.indexOf('_timeless_taxonomy_map: function ()');
+    const endIdx = readerSrc.indexOf('// reader.js: Keep the active Timeless feed', startIdx);
+    const snippet = '({ ' + readerSrc.slice(startIdx, endIdx).trim().replace(/,\s*$/, '') + ' })';
+    const fr = {
+        'Design & Internet': 'Design et Internet',
+        'Deep Dives': 'Analyses approfondies'
+    };
+    const apiThemes = {
+        themes: [{ slug: 'design', name: 'Design & Internet', count: 12 }],
+        formats: [{ slug: 'deep-dives', name: 'Deep Dives', count: 8 }]
+    };
+    const helpers = vm.runInNewContext(snippet, {
+        gettext: (s) => fr[s] || s,
+        $: { trim: (s) => String(s || '').trim() },
+        _: {
+            has: (obj, k) => Object.prototype.hasOwnProperty.call(obj, k),
+            find: (arr, pred) => arr.find(pred)
+        },
+        NEWSBLUR: { assets: { timeless_themes_data: apiThemes } }
+    });
+
+    assert.equal(helpers._timeless_theme_name('design'), 'Design et Internet');
+    assert.equal(helpers._timeless_theme_name('deep-dives'), 'Analyses approfondies');
+
+    const feedListSrc = fs.readFileSync(
+        path.join(__dirname, '..', 'media/js/newsblur/views/feed_list_view.js'),
+        'utf8'
+    );
+    const makeStart = feedListSrc.indexOf('make_timeless_themes: function (themes_data)');
+    const makeEnd = feedListSrc.indexOf('make_social_feeds: function ()', makeStart);
+    const makeSnippet = '({ ' + feedListSrc.slice(makeStart, makeEnd).trim().replace(/,\s*$/, '') + ' })';
+
+    let appended = [];
+    const jq = () => ({
+        empty() { return this; },
+        append(rows) { appended = rows; return this; },
+        css() { return this; }
+    });
+    jq.make = (tag, attrs, children) => ({ tag, attrs: attrs || {}, children });
+    const feedList = vm.runInNewContext(makeSnippet, {
+        $: jq,
+        _: { each: (arr, fn) => arr.forEach(fn) },
+        Inflector: { commas: (n) => String(n) },
+        NEWSBLUR: {
+            reader: {
+                timeless_state: {},
+                is_timeless_feed: () => false,
+                _timeless_theme_name: (slug) => helpers._timeless_theme_name(slug)
+            },
+            assets: { preference: () => true },
+            app: { sidebar: { check_timeless_collapsed: () => false } }
+        }
+    });
+
+    feedList.make_timeless_themes(apiThemes);
+    const themeRow = appended.find((r) => r.attrs['data-slug'] === 'design');
+    const formatRow = appended.find((r) => r.attrs['data-slug'] === 'deep-dives');
+    assert.equal(themeRow.attrs['data-name'], 'Design et Internet');
+    assert.equal(themeRow.children[1].children, 'Design et Internet');
+    assert.equal(formatRow.attrs['data-name'], 'Analyses approfondies');
+    assert.equal(formatRow.children[1].children, 'Analyses approfondies');
+});

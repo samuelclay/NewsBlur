@@ -3702,7 +3702,7 @@
             var query = !_.isUndefined(options.query) ? options.query : (options.search || '');
             var tags = !_.isUndefined(options.tags) ? options.tags : [];
 
-            var theme_label = theme ? (options.theme_name || this._timeless_theme_name(theme)) : '';
+            var theme_label = theme ? (this._timeless_theme_name(theme) || options.theme_name || '') : '';
             var folder_title = theme_label ? (gettext('Timeless Reads') + ' · ' + theme_label) : gettext('Timeless Reads');
 
             this.reset_feed(options, { entering_river: true });
@@ -3814,14 +3814,16 @@
         _timeless_theme_name: function (slug) {
             var safe_slug = this._normalize_timeless_slug(slug);
             if (!safe_slug) return '';
+            // reader.js: Prefer localized gettext taxonomy labels over raw English API names.
+            var taxonomy = this._timeless_taxonomy_map();
+            if (taxonomy[safe_slug]) return taxonomy[safe_slug];
             var data = NEWSBLUR.assets && (NEWSBLUR.assets.timeless_themes_data || (NEWSBLUR.assets.timeless_meta && NEWSBLUR.assets.timeless_meta.themes));
             if (data) {
                 var all = (data.themes || []).concat(data.formats || []);
                 var match = _.find(all, function (item) { return item.slug === safe_slug; });
                 if (match && match.name) return match.name;
             }
-            var taxonomy = this._timeless_taxonomy_map();
-            return taxonomy[safe_slug] || '';
+            return '';
         },
 
         // reader.js: Keep the active Timeless feed's in-memory read_filter view setting aligned with

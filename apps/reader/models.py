@@ -2861,6 +2861,23 @@ class RUserStory:
                         story_date = story_date.replace(tzinfo=None)
                     story_dates[story.story_hash] = int(time.mktime(story_date.timetuple()))
 
+            # Resolve dates for Timeless-only read stories that do not have an MStory row.
+            missing_hashes = [h for h in all_hashes if h not in story_dates]
+            if missing_hashes:
+                from apps.timeless.models import MTimelessStory
+
+                timeless_stories = (
+                    MTimelessStory.objects(story_hash__in=missing_hashes)
+                    .only("story_hash", "story_date", "created_at")
+                    .order_by()
+                )
+                for story in timeless_stories:
+                    story_date = story.story_date or story.created_at
+                    if story_date:
+                        if story_date.tzinfo:
+                            story_date = story_date.replace(tzinfo=None)
+                        story_dates[story.story_hash] = int(time.mktime(story_date.timetuple()))
+
             # Create temporary sorted set with story_date as score
             temp_key = "zT:RS:%s" % user_id
             pipeline = r.pipeline()
