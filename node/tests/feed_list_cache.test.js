@@ -36,7 +36,9 @@ test('the stored feed list leaves out secrets, the account and Listen state', fu
 function chooser_reader(cached) {
     const NEWSBLUR = {
         Globals: { is_authenticated: true, is_premium: true, max_feed_limit: 1024 },
-        Models: {}, Collections: {}, Modal: function () {}, ReaderLanguage: { should_show_dialog: () => false }
+        Models: {}, Collections: {}, Modal: function () {},
+        ReaderLanguage: { should_show_dialog: () => false },
+        SignupIntent: { handle_load: () => false }
     };
     const jquery = () => ({ addClass() { return this; }, removeClass() { return this; }, val() {} });
     jquery.getQueryString = () => null;
