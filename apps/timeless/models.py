@@ -566,6 +566,8 @@ class MTimelessStory(mongo.Document):
     fetch_status = mongo.StringField(
         choices=["pending", "fetched", "failed", "blocked", "non_article"], default="pending"
     )
+    fetch_attempts = mongo.IntField(default=0)
+    fetch_retry_after = mongo.DateTimeField()
     content_sanitized = mongo.BooleanField(default=False)
     tagging_batch_id = mongo.StringField()
     tagging_claimed_at = mongo.DateTimeField()
@@ -1136,9 +1138,14 @@ class MTimelessUserProfile(mongo.Document):
         swept_users = 0
         chunk_limit = max(1, min(200, 2000 // max(1, len(hash_map))))
         try:
-            # apps/timeless/models.py: Project user_id with _id excluded so MongoDB answers the
-            # scan directly from the user_id index without loading profile documents.
-            cursor = coll.find({}, {"user_id": 1, "_id": 0}).batch_size(500)
+            # apps/timeless/models.py: Filter and hint on user_id with _id excluded so MongoDB
+            # executes a covered IXSCAN (totalDocsExamined: 0) instead of a full COLLSCAN.
+            cls.ensure_indexes()
+            cursor = (
+                coll.find({"user_id": {"$gt": 0}}, {"user_id": 1, "_id": 0})
+                .hint([("user_id", 1)])
+                .batch_size(500)
+            )
             for doc in cursor:
                 uid = doc.get("user_id")
                 if not uid or uid in exclude:

@@ -3289,3 +3289,125 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         self.assertEqual(resp.status_code, 200)
         returned_hashes = [s["story_hash"] for s in resp.json()["stories"]]
         self.assertEqual(returned_hashes, [in_range.story_hash])
+
+    def test_hydrate_feed_promotion_persists_identity_hash_and_allows_domain_re_resolve(self):
+        from apps.timeless.ingest import hydrate_feed_metadata
+        from apps.timeless.models import resolve_feed_for_domain
+
+        domain = "solopub-promo.example"
+        synth = resolve_feed_for_domain(domain, site_name="Solo Pub")
+        self.assertIsNotNone(synth)
+        self.assertEqual(synth.feed_address, f"timeless:{domain}")
+        self.assertEqual(synth.num_subscribers, 0)
+
+        rss_url = f"https://{domain}/rss.xml"
+        res = hydrate_feed_metadata(
+            synth,
+            domain=domain,
+            site_name="Solo Pub",
+            discovered_feed_url=rss_url,
+            fetch_homepage=False,
+        )
+        self.assertTrue(res["promoted_rss"])
+
+        synth.refresh_from_db()
+        expected_hash = Feed.generate_hash_address_and_link(rss_url, synth.feed_link or "")
+        self.assertEqual(synth.feed_address, rss_url)
+        self.assertEqual(synth.hash_address_and_link, expected_hash)
+
+        # Re-resolving the same domain when the promoted feed still has <=1 subscriber must NOT
+        # collide with a stale timeless:<domain> identity hash.
+        next_feed = resolve_feed_for_domain(domain, site_name="Solo Pub")
+        self.assertIsNotNone(next_feed)
+        self.assertNotEqual(next_feed.pk, synth.pk)
+        self.assertEqual(next_feed.feed_address, f"timeless:{domain}")
+
+    def test_fetch_story_content_retries_transient_failures_with_backoff(self):
+        import requests
+
+        from apps.timeless.ingest import (
+            MAX_TRANSIENT_FETCH_ATTEMPTS,
+            fetch_pending_stories,
+            fetch_story_content,
+        )
+
+        body_words = " ".join(["enduring"] * 240)
+        ok_resp = MagicMock()
+        ok_resp.status_code = 200
+        ok_resp.content = (
+            f"<html><head><title>Recovered Essay</title></head>"
+            f"<body><article><h1>Recovered Essay</h1><p>{body_words}</p></article></body></html>"
+        ).encode("utf-8")
+        ok_resp.encoding = "utf-8"
+        ok_resp.headers = {"Content-Type": "text/html; charset=utf-8"}
+        ok_resp.url = "https://transient.example/essays/flaky"
+
+        flaky = self.make_story("flaky", title="Flaky", domain="transient.example")
+        flaky.fetch_status = "pending"
+        flaky.save()
+
+        # 1. Transient timeout keeps story pending with a future retry_after backoff.
+        with patch("apps.timeless.ingest.safe_requests_get", side_effect=requests.Timeout("timed out")):
+            self.assertEqual(fetch_story_content(flaky), "retry")
+        flaky.reload()
+        self.assertEqual(flaky.fetch_status, "pending")
+        self.assertEqual(flaky.fetch_attempts, 1)
+        self.assertIsNotNone(flaky.fetch_retry_after)
+        self.assertGreater(flaky.fetch_retry_after, datetime.datetime.utcnow())
+
+        # 2. While backed off, fetch_pending_stories() skips it.
+        with patch("apps.timeless.ingest.safe_requests_get") as mock_get:
+            self.assertEqual(fetch_pending_stories(limit=10, workers=1), {})
+            mock_get.assert_not_called()
+
+        # 3. Once retry_after passes, fetch_pending_stories() retries and succeeds on recovery.
+        flaky.fetch_retry_after = datetime.datetime.utcnow() - datetime.timedelta(seconds=5)
+        flaky.save()
+        with patch("apps.timeless.ingest.safe_requests_get", return_value=ok_resp):
+            counts = fetch_pending_stories(limit=10, workers=1)
+        self.assertEqual(counts.get("fetched"), 1)
+        flaky.reload()
+        self.assertEqual(flaky.fetch_status, "fetched")
+        self.assertIsNone(flaky.fetch_retry_after)
+
+        # 4. Repeated transient 503s exhaust retries at MAX_TRANSIENT_FETCH_ATTEMPTS -> failed.
+        always_503 = self.make_story("always-503", title="Down", domain="transient.example")
+        always_503.fetch_status = "pending"
+        always_503.save()
+        resp_503 = MagicMock()
+        resp_503.status_code = 503
+        resp_503.content = b"Service Unavailable"
+        resp_503.headers = {}
+        resp_503.url = always_503.story_permalink
+        with patch("apps.timeless.ingest.safe_requests_get", return_value=resp_503):
+            for _ in range(MAX_TRANSIENT_FETCH_ATTEMPTS - 1):
+                self.assertEqual(fetch_story_content(always_503), "retry")
+            self.assertEqual(fetch_story_content(always_503), "failed")
+        always_503.reload()
+        self.assertEqual(always_503.fetch_status, "failed")
+        self.assertFalse(always_503.is_active)
+
+        # 5. Permanent 404 still marks failed on attempt 1 without backoff retries.
+        gone = self.make_story("gone-404", title="Gone", domain="transient.example")
+        gone.fetch_status = "pending"
+        gone.save()
+        resp_404 = MagicMock()
+        resp_404.status_code = 404
+        resp_404.content = b"Not Found"
+        resp_404.headers = {}
+        resp_404.url = gone.story_permalink
+        with patch("apps.timeless.ingest.safe_requests_get", return_value=resp_404):
+            self.assertEqual(fetch_story_content(gone), "failed")
+        gone.reload()
+        self.assertEqual(gone.fetch_status, "failed")
+        self.assertIsNone(gone.fetch_retry_after)
+
+    def test_post_merge_user_id_sweep_query_is_covered_index_scan(self):
+        MTimelessUserProfile.get_or_create(self.user.pk)
+        MTimelessUserProfile.ensure_indexes()
+        coll = MTimelessUserProfile._get_collection()
+        plan = coll.find({"user_id": {"$gt": 0}}, {"user_id": 1, "_id": 0}).hint([("user_id", 1)]).explain()
+        stats = plan.get("executionStats") or {}
+        self.assertEqual(stats.get("totalDocsExamined"), 0)
+        winning = (plan.get("queryPlanner") or {}).get("winningPlan") or {}
+        self.assertIn("IXSCAN", str(winning))

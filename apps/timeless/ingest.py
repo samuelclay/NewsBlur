@@ -1010,11 +1010,14 @@ def hydrate_feed_metadata(
 
     # 1. Promote or match discovered RSS feed URL if feed is still synthetic timeless:<domain>
     if best_rss_url and feed.feed_address and feed.feed_address.startswith("timeless:"):
+        promoted_address = best_rss_url[:764]
+        promoted_hash = Feed.generate_hash_address_and_link(promoted_address, feed.feed_link or "")
         existing_real = (
-            Feed.objects.filter(feed_address=best_rss_url, branch_from_feed__isnull=True)
+            Feed.objects.filter(feed_address=promoted_address, branch_from_feed__isnull=True)
             .exclude(pk=feed.pk)
             .first()
         )
+        hash_taken = Feed.objects.filter(hash_address_and_link=promoted_hash).exclude(pk=feed.pk).exists()
         if existing_real:
             # Only copy metadata from public (>1 subscriber) feeds; if a 0/1-subscriber feed
             # already owns best_rss_url, leave this synthetic timeless: feed unpromoted so we
@@ -1036,10 +1039,13 @@ def hydrate_feed_metadata(
                         update_fields.extend(["favicon_color", "favicon_not_found"])
                         needs_icon = False
                         updated_icon = True
-        else:
-            # No other Feed owns this RSS address — promote this Feed directly so users can subscribe
-            feed.feed_address = best_rss_url[:764]
-            update_fields.append("feed_address")
+        elif not hash_taken:
+            # No other Feed owns this RSS address or identity hash — promote this Feed directly
+            # and persist hash_address_and_link alongside feed_address so a later synthetic feed
+            # for the same domain cannot collide with the stale timeless:<domain> identity hash.
+            feed.feed_address = promoted_address
+            feed.hash_address_and_link = promoted_hash
+            update_fields.extend(["feed_address", "hash_address_and_link"])
             promoted_rss = True
 
     # 2. Ensure a clean human-readable site title (even when no RSS feed exists)
@@ -1298,6 +1304,28 @@ def _extract_published_date(soup, url="", article_html="", raw_html="", title=""
     return dt
 
 
+MAX_TRANSIENT_FETCH_ATTEMPTS = 3
+_TRANSIENT_HTTP_STATUSES = frozenset({408, 429, 500, 502, 503, 504})
+_TRANSIENT_BACKOFF_HOURS = (1, 6, 24)
+
+
+def _record_transient_fetch_failure(story):
+    """Keep transient publisher failures retryable with backoff up to MAX_TRANSIENT_FETCH_ATTEMPTS."""
+    attempts = int(getattr(story, "fetch_attempts", 0) or 0) + 1
+    story.fetch_attempts = attempts
+    if attempts < MAX_TRANSIENT_FETCH_ATTEMPTS:
+        backoff_hours = _TRANSIENT_BACKOFF_HOURS[min(attempts - 1, len(_TRANSIENT_BACKOFF_HOURS) - 1)]
+        story.fetch_status = "pending"
+        story.fetch_retry_after = datetime.datetime.utcnow() + datetime.timedelta(hours=backoff_hours)
+        story.save()
+        return "retry"
+    story.fetch_status = "failed"
+    story.fetch_retry_after = None
+    story.is_active = False
+    story.save()
+    return "failed"
+
+
 def fetch_story_content(story, timeout=15):
     """Fetch and extract readable HTML for one MTimelessStory directly from its publisher URL."""
     url = story.story_permalink
@@ -1306,23 +1334,26 @@ def fetch_story_content(story, timeout=15):
         resp = safe_requests_get(url, headers=headers, timeout=timeout, allow_redirects=True)
     except UnsafeUrlError:
         story.fetch_status = "blocked"
+        story.fetch_retry_after = None
         story.is_active = False
         story.save()
         return "blocked"
     except requests.RequestException:
-        story.fetch_status = "failed"
-        story.is_active = False
-        story.save()
-        return "failed"
+        return _record_transient_fetch_failure(story)
+
+    if resp.status_code in _TRANSIENT_HTTP_STATUSES:
+        return _record_transient_fetch_failure(story)
 
     if is_blocked_response(resp) or is_google_consent_url(resp.url):
         story.fetch_status = "blocked"
+        story.fetch_retry_after = None
         story.is_active = False
         story.save()
         return "blocked"
 
     if resp.status_code != 200 or not resp.content:
         story.fetch_status = "failed"
+        story.fetch_retry_after = None
         story.is_active = False
         story.save()
         return "failed"
@@ -1386,6 +1417,7 @@ def fetch_story_content(story, timeout=15):
     story.reading_minutes = estimate_reading_minutes(extracted["word_count"])
     story.opening_chars = extracted["opening_chars"]
     story.fetch_status = "fetched"
+    story.fetch_retry_after = None
     story.sync_derived_fields()
     story.save()
 
@@ -1416,10 +1448,22 @@ def fetch_story_content(story, timeout=15):
 
 
 def fetch_pending_stories(limit=200, timeout=15, workers=10):
-    """Fetch readable content for pending MTimelessStory documents concurrently, highest saves first."""
+    """Fetch readable content for due pending MTimelessStory documents concurrently, highest saves first."""
     counts = Counter()
+    now = datetime.datetime.utcnow()
     pending = list(
-        MTimelessStory.objects(fetch_status="pending").order_by("-saves_count", "-inbound_links").limit(limit)
+        MTimelessStory.objects(
+            __raw__={
+                "fetch_status": "pending",
+                "$or": [
+                    {"fetch_retry_after": None},
+                    {"fetch_retry_after": {"$exists": False}},
+                    {"fetch_retry_after": {"$lte": now}},
+                ],
+            }
+        )
+        .order_by("-saves_count", "-inbound_links")
+        .limit(limit)
     )
     if not pending:
         return {}

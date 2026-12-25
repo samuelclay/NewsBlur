@@ -37,6 +37,11 @@ NEWSBLUR.Router = Backbone.Router.extend({
     },
 
     timeless: function (slug) {
+        var query = this.extract_query();
+        if (query) {
+            NEWSBLUR.reader.flags.searching = true;
+            NEWSBLUR.reader.flags.search = query;
+        }
         if (NEWSBLUR.welcome) {
             if (NEWSBLUR.welcome.is_mobile()) {
                 NEWSBLUR.welcome.activate_mobile_layout();
@@ -46,6 +51,8 @@ NEWSBLUR.Router = Backbone.Router.extend({
         }
         NEWSBLUR.reader.open_timeless_stories({
             theme: slug || '',
+            query: query || '',
+            search: query || '',
             router: true
         });
     },

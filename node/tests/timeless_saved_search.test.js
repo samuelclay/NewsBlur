@@ -103,3 +103,50 @@ test('open_saved_search routes trending:timeless_reads and timeless:<theme> to o
     assert.equal(themeSearch.get('selected'), true);
     assert.equal(calls.history[1], '/timeless/design?search=typography');
 });
+
+test('router timeless handler restores ?search= query on /timeless and /timeless/:slug', () => {
+    const routerSource = fs.readFileSync(
+        path.join(__dirname, '../../media/js/newsblur/common/router.js'),
+        'utf8'
+    );
+    const marker = '    timeless: function';
+    const start = routerSource.indexOf(marker);
+    assert.notEqual(start, -1, 'timeless route handler not found in router.js');
+    let i = routerSource.indexOf('{', start);
+    let depth = 0;
+    for (; i < routerSource.length; i++) {
+        if (routerSource[i] === '{') depth++;
+        else if (routerSource[i] === '}') {
+            depth--;
+            if (depth === 0) break;
+        }
+    }
+    const timelessFnSrc = routerSource.slice(start + marker.length - 'function'.length, i + 1);
+
+    const opened = [];
+    const ctx = {
+        NEWSBLUR: {
+            reader: {
+                flags: { searching: false, search: '' },
+                open_timeless_stories: (opts) => opened.push(opts),
+            },
+        },
+    };
+    const router = vm.runInNewContext(`({ timeless: ${timelessFnSrc} })`, ctx);
+    router.extract_query = () => 'typography';
+
+    router.timeless('design');
+    assert.equal(opened.length, 1);
+    assert.equal(opened[0].theme, 'design');
+    assert.equal(opened[0].query, 'typography');
+    assert.equal(opened[0].search, 'typography');
+    assert.equal(ctx.NEWSBLUR.reader.flags.searching, true);
+    assert.equal(ctx.NEWSBLUR.reader.flags.search, 'typography');
+
+    router.extract_query = () => '';
+    router.timeless();
+    assert.equal(opened.length, 2);
+    assert.equal(opened[1].theme, '');
+    assert.equal(opened[1].query, '');
+    assert.equal(opened[1].search, '');
+});
