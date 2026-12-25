@@ -120,6 +120,9 @@
 "%@w ago" = "%@ нед. назад";
 "%@¢ a credit past your plan's." = "%@ ¢ за каждый кредит сверх включённых в ваш тариф.";
 "%@×" = "%@×";
+"%ld min left" = "Осталось %ld мин";
+"%ld of %ld" = "%ld из %ld";
+"%ld unread" = "Непрочитанных: %ld";
 "%ldd ago" = "%ld дн. назад";
 "%ldh ago" = "%ld ч. назад";
 "%ldm ago" = "%ld мин. назад";
@@ -150,6 +153,7 @@
 "50 / 50 zigzag" = "Зигзаг 50 / 50";
 "500 stories" = "500 статей";
 "60 / 40 feature" = "Функция 60 / 40";
+"< 1 min left" = "Осталось < 1 мин";
 "< 15/month" = "< 15 в месяц";
 "< 30/month" = "< 30 в месяц";
 "< 5/month" = "< 5 в месяц";
@@ -267,6 +271,7 @@
 "An image classifier on this site uses less than one credit a month." = "Классификатор изображений на этом сайте использует меньше одного кредита в месяц.";
 "Analyze" = "Анализировать";
 "Analyzing images..." = "Анализ изображений...";
+"Animation" = "Анимация";
 "Another folder there already has this name." = "В этой папке уже есть папка с таким названием.";
 "Anything the AI should know" = "Что ещё нужно знать ИИ";
 "App Badge" = "Значок приложения";
@@ -328,12 +333,14 @@
 "Bold" = "Полужирный";
 "Bold tiles" = "Жирные плитки";
 "Bold top bar" = "Жирная верхняя панель";
+"Book flip" = "Перелистывание страниц";
 "Book reviews of new science fiction and fantasy" = "Рецензии на новые книги в жанрах научной фантастики и фэнтези";
 "Bordered" = "С рамкой";
 "Borderless" = "Без рамок";
 "Both" = "Оба";
 "Bottom" = "Внизу";
 "Bottom meter" = "Индикатор внизу";
+"Bottom of story" = "Конец статьи";
 "Bracket counts" = "Количество в скобках";
 "Briefing" = "Сводка";
 "Brightness Override" = "Коррекция яркости";
@@ -351,6 +358,7 @@
 "Caps" = "Заглавные буквы";
 "Card" = "Карточка";
 "Cards" = "Карточки";
+"Center gap" = "Промежуток по центру";
 "Centered serif" = "Засечённый шрифт по центру";
 "Change Story List" = "Изменить список статей";
 "Change limit" = "Изменить лимит";
@@ -398,6 +406,7 @@
 "Clear filters" = "Очистить фильтры";
 "Clear search" = "Очистить поиск";
 "Cleared all stories and images!" = "Все статьи и изображения удалены!";
+"Clock" = "Часы";
 "Close" = "Закрыть";
 "Close Original View" = "Закрыть исходный вид";
 "Close image" = "Закрыть изображение";
@@ -441,6 +450,7 @@
 "Copyright" = "Авторские права";
 "Coral Rose" = "Коралловая роза";
 "Corner thumb" = "Миниатюра в углу";
+"Cotton" = "Хлопок";
 "Could not completely clear the cache. Please try again." = "Не удалось полностью очистить кэш. Повторите попытку.";
 "Could not save your language. Please try again." = "Не удалось сохранить язык. Попробуйте ещё раз.";
 "Couldn't check story" = "Не удалось проверить статью";
@@ -462,6 +472,7 @@
 "Create account" = "Создать аккаунт";
 "Create an account" = "Создать аккаунт";
 "Crisp edge" = "Чёткие края";
+"Curl" = "Curl";
 "Current plan" = "Текущий план";
 "Custom" = "Настраиваемый";
 "Custom Domain" = "Собственный домен";
@@ -471,6 +482,7 @@
 "Custom feed title" = "Своё название ленты";
 "Custom server" = "Пользовательский сервер";
 "Customize" = "Настроить";
+"Customize actions…" = "Настроить действия…";
 "Customize auto-read by site or folder" = "Настроить автоматическую отметку прочитанного для сайта или папки";
 "Cycling" = "Велоспорт";
 "Daily" = "Ежедневно";
@@ -555,10 +567,11 @@
 "Download stories" = "Скачивать статьи";
 "Download text" = "Скачать текст";
 "Download using" = "Загружать через";
-"Drag to change the feed and story list width." = "Перетащите, чтобы изменить ширину списка лент и статей.";
+"Drag to change the feed and story list width. Double-tap to reset." = "Перетащите, чтобы изменить ширину списка лент и статей. Дважды коснитесь, чтобы сбросить настройки.";
 "Duplex" = "Дуплекс";
 "Each site starts with a suggested choice." = "Для каждого сайта сначала предлагается вариант действия.";
 "Edge emblem" = "Эмблема Edge";
+"Edge tap" = "Касание края";
 "Edit" = "Изменить";
 "Edit NewsBlur share…" = "Изменить публикацию в NewsBlur…";
 "Edit reply" = "Изменить ответ";
@@ -574,6 +587,7 @@
 "Email" = "Электронная почта";
 "Ember Orange" = "Огненно-оранжевый";
 "Enabled" = "Включено";
+"End of feed" = "Конец ленты";
 "Engineers writing about how large systems fail" = "Инженеры пишут о том, как выходят из строя крупные системы";
 "Enter URL phrase..." = "Введите часть URL…";
 "Enter a custom search query..." = "Введите собственный поисковый запрос...";
@@ -620,6 +634,7 @@
 "Feed and story list" = "Список лент и статей";
 "Feed list" = "Список лент";
 "Feed list order" = "Порядок лент";
+"Feed name" = "Название ленты";
 "Feed source" = "Источник ленты";
 "Feeds" = "Ленты";
 "Feeds Style" = "Стиль лент";
@@ -653,6 +668,7 @@
 "Fine-tune voice" = "Настроить голос";
 "Finish disconnecting Apple" = "Завершить отключение Apple";
 "Finished" = "Готово";
+"First story" = "Первая статья";
 "Flat" = "Плоский";
 "Flat Band + date" = "Плоская лента + дата";
 "Flat outlined" = "Плоский контур";
@@ -686,6 +702,7 @@
 "Font" = "Шрифт";
 "Font..." = "Шрифт...";
 "Font…" = "Шрифт…";
+"Footer" = "Нижний колонтитул";
 "Forgot Password?" = "Забыли пароль?";
 "Forgot your password?" = "Забыли пароль?";
 "Forward %@ seconds" = "Вперёд на %@ секунд";
@@ -743,6 +760,7 @@
 "Hidden" = "Скрытые";
 "Hide" = "Скрыть";
 "Hide Changes" = "Скрыть изменения";
+"Hide Reading Footer" = "Скрыть нижнюю панель чтения";
 "Hide Sidebar" = "Скрыть боковую панель";
 "Hide Story Titles" = "Скрыть заголовки статей";
 "Hide Text" = "Скрыть текст";
@@ -760,6 +778,7 @@
 "Highlight" = "Выделить";
 "Highlight the paragraph being read" = "Подсвечивать читаемый абзац";
 "Highlights" = "Главное";
+"Horizontal" = "Горизонтально";
 "How much emotion" = "Насколько эмоционально";
 "How much to change" = "Масштаб изменений";
 "Icon skipped" = "Значок пропущен";
@@ -839,6 +858,7 @@
 "Keyword Sections" = "Разделы по ключевым словам";
 "Keyword section %@" = "Раздел ключевого слова %@";
 "Keywords" = "Ключевые слова";
+"L" = "L";
 "Language" = "Язык";
 "Large" = "Крупный";
 "Large Left" = "Большой слева";
@@ -856,7 +876,9 @@
 "Ledger" = "Бухгалтерская книга";
 "Ledger line" = "Линия в бухгалтерской книге";
 "Left" = "Слева";
+"Left Footer" = "Левый нижний колонтитул";
 "Left aligned" = "По левому краю";
+"Left footer hidden. Tap to show reading progress." = "Левый нижний колонтитул скрыт. Нажмите, чтобы показать ход чтения.";
 "Left out. Nothing in this folder changes." = "Не включено. В этой папке ничего не изменится.";
 "Left thumb" = "Левый большой палец";
 "Length" = "Длина";
@@ -869,6 +891,7 @@
 "Light tint" = "Лёгкий оттенок";
 "Like" = "Нравится";
 "Like beats any number of dislikes:" = "Одна отметка «нравится» перевешивает любое количество отметок «не нравится»:";
+"Linen" = "Лён";
 "List" = "Список";
 "List style" = "Стиль списка";
 "List styles" = "Стили списков";
@@ -878,6 +901,7 @@
 "Listen to 10 hours of stories read aloud a month" = "Слушайте озвучивание статей по 10 часов в месяц";
 "Listen to 10 hours of stories read aloud a week" = "Слушайте озвученные статьи до 10 часов в неделю";
 "Listen to story" = "Прослушать статью";
+"Listening" = "Прослушивание";
 "Listening isn't available right now." = "Прослушивание сейчас недоступно.";
 "Listening limit reached" = "Достигнут лимит прослушивания";
 "Literary Review" = "Литературное обозрение";
@@ -987,6 +1011,7 @@
 "Merge" = "Объединить";
 "Merge %1$@ into %2$@" = "Объединить %1$@ с %2$@";
 "Meter" = "Индикатор";
+"Mode" = "Режим";
 "Model" = "Модель";
 "Modified" = "Изменено";
 "Monday" = "Понедельник";
@@ -1188,17 +1213,27 @@
 "Overlapping Card" = "Перекрывающаяся карточка";
 "Override system with brightness" = "Выбирать тему по яркости экрана";
 "Overview" = "Обзор";
+"Page" = "Страница";
+"Page %ld" = "Страница %ld";
+"Page %ld of %ld" = "Страница %ld из %ld";
 "Page Down" = "Страница вниз";
 "Page Up" = "Страница вверх";
 "Page down; next unread story at the bottom" = "Прокрутка вниз; внизу — следующая непрочитанная статья";
+"Page in story" = "Страница статьи";
 "Page up; previous story at the top" = "Прокрутка вверх; вверху — предыдущая статья";
+"Page width" = "Ширина страницы";
+"Paged" = "Постранично";
+"Paged Reading" = "Постраничное чтение";
+"Paper" = "Бумага";
 "Paper band" = "Бумажная полоса";
+"Paper texture" = "Текстура бумаги";
 "Password" = "Пароль";
 "Past your plan's credits, classifiers keep running at %@¢ a credit." = "После исчерпания кредитов тарифа классификаторы продолжат работать по цене %@¢ за кредит.";
 "Paste a story title from the page" = "Вставьте заголовок статьи со страницы";
 "Paste any URL and NewsBlur creates a feed from the page, even without RSS." = "Вставьте любой URL, и NewsBlur создаст ленту из этой страницы, даже если на ней нет RSS.";
 "Pause" = "Пауза";
 "Pause Listening" = "Приостановить прослушивание";
+"Paused" = "Приостановлено";
 "Percentage of the visible story scrolled by Space or Shift-Space" = "Процент видимой части статьи, прокручиваемый клавишами «Пробел» или Shift+Пробел";
 "Permanently delete account" = "Удалить аккаунт навсегда";
 "Personal blogs about restoring old houses" = "Личные блоги о восстановлении старых домов";
@@ -1228,6 +1263,7 @@
 "Play videos" = "Воспроизведение видео";
 "Playback position" = "Позиция воспроизведения";
 "Playback speed" = "Скорость воспроизведения";
+"Playing" = "Воспроизведение";
 "Plays this story now" = "Воспроизводит эту статью сейчас";
 "Please log in to NewsBlur" = "Войдите в NewsBlur";
 "Plum Berry" = "Сливово-ягодный";
@@ -1267,6 +1303,7 @@
 "Privacy Policy" = "Политика конфиденциальности";
 "Privacy options for your blurblog" = "Настройки конфиденциальности вашего Blurblog";
 "Profiling..." = "Загрузка профиля...";
+"Progress" = "Ход выполнения";
 "Propose a new set of folders. Locked folders still stay." = "Предложить новый набор папок. Заблокированные папки останутся без изменений.";
 "Propose changes" = "Предложить изменения";
 "Proposed [a mark in the list of folders a site can be sent to: the folder the AI proposed for it]" = "Предложено";
@@ -1282,6 +1319,7 @@
 "Quote a highlight" = "Цитировать выделенный фрагмент";
 "Quote in Share" = "Цитата при публикации";
 "Quoted post" = "Цитируемая публикация";
+"R" = "R";
 "RECOMMENDED PEOPLE TO FOLLOW" = "НА КОГО ПОДПИСАТЬСЯ";
 "RELATED SITES" = "ПОХОЖИЕ САЙТЫ";
 "Re-ask" = "Спросить ещё раз";
@@ -1304,6 +1342,7 @@
 "Reader" = "Читатель";
 "Reading" = "Чтение";
 "Reading %@ sites" = "Читать статьи с %@ сайтов";
+"Reading Footer" = "Нижний колонтитул чтения";
 "Reading Stories" = "Чтение статей";
 "Reading a story" = "Чтение статьи";
 "Reading by folder is only available to" = "Чтение по папкам доступно только для";
@@ -1330,6 +1369,9 @@
 "Related" = "Похожие";
 "Related Sites" = "Похожие сайты";
 "Related sites" = "Похожие сайты";
+"Release for next story" = "Отпустите, чтобы перейти к следующей статье";
+"Release for previous story" = "Отпустите, чтобы перейти к предыдущей статье";
+"Release to cancel" = "Отпустите, чтобы отменить";
 "Reload Sites" = "Перезагрузить сайты";
 "Reloading..." = "Перезагрузка...";
 "Remove" = "Удалить";
@@ -1379,6 +1421,8 @@
 "Revise proposal" = "Изменить предложение";
 "Revised as you asked: “%@”" = "Изменено по вашему запросу: «%@»";
 "Revising..." = "Изменение...";
+"Right Footer" = "Правый нижний колонтитул";
+"Right footer hidden. Tap to show reading progress." = "Нижняя панель справа скрыта. Нажмите, чтобы показать ход чтения.";
 "River of News (reading by folder)" = "Поток новостей (чтение по папкам)";
 "Roomy" = "Просторный";
 "Round" = "Круглый";
@@ -1422,6 +1466,7 @@
 "Sci-Fi & Books" = "Научная фантастика и книги";
 "Science" = "Наука";
 "Scientists explaining new research in plain language" = "Учёные простым языком рассказывают о новых исследованиях";
+"Scroll" = "Прокрутка";
 "Scroll horizontally" = "Прокручивать по горизонтали";
 "Scroll to Comments" = "Прокрутить до комментариев";
 "Scroll to comments" = "Прокрутить до комментариев";
@@ -1473,6 +1518,7 @@
 "Settings" = "Настройки";
 "Shape" = "Форма";
 "Share" = "Поделиться";
+"Share & Send" = "Поделиться и отправить";
 "Share This Story" = "Поделиться этой статьёй";
 "Share This Story…" = "Поделиться этой статьёй…";
 "Share link…" = "Поделиться ссылкой…";
@@ -1498,6 +1544,7 @@
 "Show Listen" = "Показать «Чтение вслух»";
 "Show Long Reads" = "Показывать длинные статьи";
 "Show Original Story" = "Показать исходную статью";
+"Show Reading Footer" = "Показать нижнюю панель чтения";
 "Show Save" = "Показать «Сохранить»";
 "Show Share" = "Показывать «Поделиться»";
 "Show Sidebar" = "Показать боковую панель";
@@ -1537,6 +1584,7 @@
 "Single" = "Один";
 "Single Column" = "Одна колонка";
 "Single column" = "Одна колонка";
+"Single page" = "Одна страница";
 "Site" = "Сайт";
 "Site Notifications" = "Уведомления о сайтах";
 "Site Settings" = "Настройки сайта";
@@ -1644,6 +1692,9 @@
 "Storing past hour" = "Хранение данных за последний час";
 "Storing yesterday" = "Хранение данных за вчерашний день";
 "Story" = "Статья";
+"Story #" = "Статья №";
+"Story %ld" = "Статья %ld";
+"Story %ld of %ld" = "Статья %ld из %ld";
 "Story Buttons" = "Кнопки статьи";
 "Story Layout" = "Макет статьи";
 "Story List" = "Список статей";
@@ -1651,6 +1702,7 @@
 "Story Settings" = "Настройки статьи";
 "Story Style" = "Стиль статьи";
 "Story Titles Style" = "Стиль заголовков статей";
+"Story actions" = "Действия со статьёй";
 "Story count" = "Количество статей";
 "Story detail" = "Подробности статьи";
 "Story image" = "Изображение статьи";
@@ -1658,10 +1710,13 @@
 "Story is shown (like wins)" = "Статья показана («Нравится» важнее)";
 "Story language" = "Язык статьи";
 "Story list toolbar position" = "Расположение панели инструментов списка статей";
+"Story number" = "Номер статьи";
 "Story options" = "Параметры статьи";
 "Story order" = "Порядок статей";
+"Story progress %" = "Ход чтения статьи %";
 "Story settings" = "Настройки статьи";
 "Story styles" = "Стили статей";
+"Story title" = "Заголовок статьи";
 "Story title preview" = "Предпросмотр заголовка статьи";
 "Story titles" = "Заголовки статей";
 "Story titles layout" = "Отображение заголовков статей";
@@ -1691,6 +1746,7 @@
 "Sunday cadence" = "Периодичность по воскресеньям";
 "Sunrise Gold" = "Золото рассвета";
 "Support Forum" = "Форум поддержки";
+"Swipe" = "Провести пальцем";
 "Swipe from left edge" = "Проведите пальцем от левого края";
 "Swipe from the left edge while reading" = "Во время чтения проведите пальцем от левого края экрана";
 "Swipe left" = "Смахнуть влево";
@@ -1715,6 +1771,7 @@
 "Tags" = "Теги";
 "Tall [grid height]" = "Высокая";
 "Tall showcase" = "Высокая витрина";
+"Tap either bottom footer while reading to cycle through options." = "Во время чтения нажимайте на любой нижний колонтитул, чтобы переключать параметры.";
 "Teal Mint" = "Бирюзовая мята";
 "Tell NewsBlur what you like to read and we’ll scout both our feed index and the open web." = "Расскажите NewsBlur, что вам нравится читать, и мы поищем подходящие материалы в индексе лент и открытом интернете.";
 "Terminal" = "Терминал";
@@ -1735,6 +1792,7 @@
 "Text only" = "Только текст";
 "Text view" = "Текстовый вид";
 "Text view conveniently extracts the story" = "Вид «Текст» удобно извлекает текст статьи";
+"Texture" = "Текстура";
 "That didn't change the proposal. Try saying it another way." = "Это не изменило предложение. Попробуйте сформулировать иначе.";
 "That search could not be loaded." = "Не удалось загрузить этот поисковый запрос.";
 "That was a %@ second preview. Premium Archive unlocks full stories." = "Предварительный просмотр длился %@ секунды. Premium Archive открывает полный текст статей.";
@@ -1794,6 +1852,8 @@
 "Tidy" = "Упорядочить";
 "Tight" = "Компактный";
 "Tile cards" = "Карточки-плитки";
+"Time left" = "Осталось времени";
+"Time left in story" = "Время до конца статьи";
 "Timeline" = "Хронология";
 "Tint" = "Оттенок";
 "Tinted" = "С тонировкой";
@@ -1861,6 +1921,7 @@
 "Two Rows" = "Два ряда";
 "Two columns" = "Две колонки";
 "Two finger double tap" = "Двойное касание двумя пальцами";
+"Two page" = "Две страницы";
 "Two rows" = "Два ряда";
 "Two-finger swipe to switch" = "Проведите двумя пальцами, чтобы переключить";
 "Two-line names" = "Названия в две строки";
@@ -1894,6 +1955,7 @@
 "Unread" = "Непрочитанные";
 "Unread + Focus" = "Непрочитанные + Фокус";
 "Unread Stories" = "Непрочитанные статьи";
+"Unread count" = "Количество непрочитанных";
 "Unread dot" = "Точка непрочитанного";
 "Unread only" = "Только непрочитанные";
 "Unsave" = "Убрать из сохранённых";
@@ -1955,6 +2017,7 @@
 "Verify with Google" = "Подтвердить через Google";
 "Verify your identity first" = "Сначала подтвердите свою личность";
 "Version" = "Версия";
+"Vertical" = "Вертикально";
 "View" = "Вид";
 "View instructions" = "Посмотреть инструкции";
 "View mode" = "Режим просмотра";
@@ -1965,6 +2028,7 @@
 "Volume bar" = "Полоса громкости";
 "Waiting for a verdict…" = "Ожидание результата…";
 "Warm" = "Тёплый";
+"Watercolor" = "Акварель";
 "Web" = "Веб";
 "Web Feeds from any website, even without RSS" = "Веб-ленты с любых сайтов, даже без RSS";
 "Wednesday" = "Среда";
@@ -1985,6 +2049,7 @@
 "Wide thumb" = "Широкая миниатюра";
 "Widely Read Stories" = "Популярные статьи";
 "Widely covered" = "Широко освещается";
+"Widest" = "Самый широкий";
 "Widget Site Stories" = "Статьи сайтов из виджета";
 "Widget Stories" = "Статьи виджета";
 "Widgets" = "Виджеты";

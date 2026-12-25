@@ -9686,6 +9686,9 @@ msgid ""
 "bottom of the sidebar. It works on every plan, including Free, as do user profiles, multireddits, comment "
 "threads and Reddit searches."
 msgstr ""
+"Add Site में सबरेडिट का पता पेस्ट करें, जैसे https://www.reddit.com/r/programming,। यह साइडबार के सबसे नीचे"
+" + है। यह Free सहित हर प्लान पर काम करता है। उपयोगकर्ता प्रोफ़ाइल, मल्टीरेडिट, टिप्पणी थ्रेड और Reddit "
+"खोजें भी सभी प्लान पर उपलब्ध हैं।"
 
 #, python-format
 msgid ""

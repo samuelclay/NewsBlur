@@ -120,6 +120,9 @@
 "%@w ago" = "%@ hafta önce";
 "%@¢ a credit past your plan's." = "Planınızın sağladıklarını aşan her kredi %@¢.";
 "%@×" = "%@×";
+"%ld min left" = "%ld dk kaldı";
+"%ld of %ld" = "%ld / %ld";
+"%ld unread" = "%ld okunmamış";
 "%ldd ago" = "%ld gün önce";
 "%ldh ago" = "%ld saat önce";
 "%ldm ago" = "%ld dk önce";
@@ -150,6 +153,7 @@
 "50 / 50 zigzag" = "50 / 50 zikzak";
 "500 stories" = "500 haber";
 "60 / 40 feature" = "60 / 40 özelliği";
+"< 1 min left" = "< 1 dk kaldı";
 "< 15/month" = "< 15/ay";
 "< 30/month" = "< 30/ay";
 "< 5/month" = "< 5/ay";
@@ -267,6 +271,7 @@
 "An image classifier on this site uses less than one credit a month." = "Bu sitedeki bir görsel sınıflandırıcısı ayda bir krediden az kullanır.";
 "Analyze" = "Analiz et";
 "Analyzing images..." = "Görseller analiz ediliyor...";
+"Animation" = "Animasyon";
 "Another folder there already has this name." = "Burada aynı ada sahip başka bir klasör zaten var.";
 "Anything the AI should know" = "Yapay zekânın bilmesi gereken başka bir şey var mı?";
 "App Badge" = "Uygulama rozeti";
@@ -328,12 +333,14 @@
 "Bold" = "Kalın";
 "Bold tiles" = "Kalın kutucuklar";
 "Bold top bar" = "Kalın üst çubuk";
+"Book flip" = "Kitap sayfası çevirme";
 "Book reviews of new science fiction and fantasy" = "Yeni bilim kurgu ve fantastik kitap incelemeleri";
 "Bordered" = "Kenarlıklı";
 "Borderless" = "Kenarlıksız";
 "Both" = "Her ikisi";
 "Bottom" = "Alt";
 "Bottom meter" = "Alt ölçer";
+"Bottom of story" = "Haberin altı";
 "Bracket counts" = "Köşeli parantez içindeki sayılar";
 "Briefing" = "Özet";
 "Brightness Override" = "Parlaklık Ayarı";
@@ -351,6 +358,7 @@
 "Caps" = "Büyük harfler";
 "Card" = "Kart";
 "Cards" = "Kartlar";
+"Center gap" = "Orta boşluk";
 "Centered serif" = "Ortalanmış serif yazı tipi";
 "Change Story List" = "Haber listesini değiştir";
 "Change limit" = "Sınırı değiştir";
@@ -398,6 +406,7 @@
 "Clear filters" = "Filtreleri temizle";
 "Clear search" = "Aramayı temizle";
 "Cleared all stories and images!" = "Tüm haberler ve görseller temizlendi!";
+"Clock" = "Saat";
 "Close" = "Kapat";
 "Close Original View" = "Orijinal Görünümü Kapat";
 "Close image" = "Görseli kapat";
@@ -441,6 +450,7 @@
 "Copyright" = "Telif hakkı";
 "Coral Rose" = "Mercan Gülü";
 "Corner thumb" = "Köşe küçük resmi";
+"Cotton" = "Pamuk";
 "Could not completely clear the cache. Please try again." = "Önbellek tamamen temizlenemedi. Lütfen yeniden deneyin.";
 "Could not save your language. Please try again." = "Diliniz kaydedilemedi. Lütfen tekrar deneyin.";
 "Couldn't check story" = "Haber kontrol edilemedi";
@@ -462,6 +472,7 @@
 "Create account" = "Hesap oluştur";
 "Create an account" = "Hesap oluştur";
 "Crisp edge" = "Keskin kenar";
+"Curl" = "Kıvrılma";
 "Current plan" = "Geçerli plan";
 "Custom" = "Özel";
 "Custom Domain" = "Özel Alan Adı";
@@ -471,6 +482,7 @@
 "Custom feed title" = "Özel akış başlığı";
 "Custom server" = "Özel sunucu";
 "Customize" = "Özelleştir";
+"Customize actions…" = "İşlemleri özelleştir…";
 "Customize auto-read by site or folder" = "Otomatik okuma ayarlarını siteye veya klasöre göre özelleştir";
 "Cycling" = "Bisiklet sürme";
 "Daily" = "Günlük";
@@ -555,10 +567,11 @@
 "Download stories" = "Haberleri indir";
 "Download text" = "Metni indir";
 "Download using" = "Şunu kullanarak indir";
-"Drag to change the feed and story list width." = "Akış ve haber listesi genişliğini değiştirmek için sürükleyin.";
+"Drag to change the feed and story list width. Double-tap to reset." = "Akış ve haber listesi genişliğini değiştirmek için sürükleyin. Sıfırlamak için çift dokunun.";
 "Duplex" = "İki katlı";
 "Each site starts with a suggested choice." = "Her site için başlangıçta önerilen bir seçim yapılır.";
 "Edge emblem" = "Edge amblemi";
+"Edge tap" = "Kenar dokunuşu";
 "Edit" = "Düzenle";
 "Edit NewsBlur share…" = "NewsBlur paylaşımını düzenle…";
 "Edit reply" = "Yanıtı düzenle";
@@ -574,6 +587,7 @@
 "Email" = "E-posta";
 "Ember Orange" = "Kor Turuncusu";
 "Enabled" = "Etkin";
+"End of feed" = "Akışın sonu";
 "Engineers writing about how large systems fail" = "Büyük sistemlerin nasıl arızalandığını yazan mühendisler";
 "Enter URL phrase..." = "URL ifadesi girin...";
 "Enter a custom search query..." = "Özel arama sorgusu girin...";
@@ -620,6 +634,7 @@
 "Feed and story list" = "Akış ve haber listesi";
 "Feed list" = "Akış listesi";
 "Feed list order" = "Akış listesi sıralaması";
+"Feed name" = "Akış adı";
 "Feed source" = "Akış kaynağı";
 "Feeds" = "Akışlar";
 "Feeds Style" = "Akışların stili";
@@ -653,6 +668,7 @@
 "Fine-tune voice" = "Sesi ince ayarla";
 "Finish disconnecting Apple" = "Apple bağlantısını kesmeyi tamamla";
 "Finished" = "Tamamlandı";
+"First story" = "İlk haber";
 "Flat" = "Düz";
 "Flat Band + date" = "Düz bant + tarih";
 "Flat outlined" = "Düz, ana hatları çizilmiş";
@@ -686,6 +702,7 @@
 "Font" = "Yazı tipi";
 "Font..." = "Yazı tipi...";
 "Font…" = "Yazı tipi…";
+"Footer" = "Altbilgi";
 "Forgot Password?" = "Şifrenizi mi unuttunuz?";
 "Forgot your password?" = "Şifrenizi mi unuttunuz?";
 "Forward %@ seconds" = "%@ saniye ileri";
@@ -743,6 +760,7 @@
 "Hidden" = "Gizli";
 "Hide" = "Gizle";
 "Hide Changes" = "Değişiklikleri gizle";
+"Hide Reading Footer" = "Okuma Altbilgisini Gizle";
 "Hide Sidebar" = "Kenar çubuğunu gizle";
 "Hide Story Titles" = "Haber başlıklarını gizle";
 "Hide Text" = "Metni Gizle";
@@ -760,6 +778,7 @@
 "Highlight" = "Vurgula";
 "Highlight the paragraph being read" = "Okunan paragrafı vurgula";
 "Highlights" = "Öne Çıkanlar";
+"Horizontal" = "Yatay";
 "How much emotion" = "Duygu yoğunluğu";
 "How much to change" = "Değişiklik miktarı";
 "Icon skipped" = "Simge atlandı";
@@ -839,6 +858,7 @@
 "Keyword Sections" = "Anahtar Kelime Bölümleri";
 "Keyword section %@" = "Anahtar kelime bölümü %@";
 "Keywords" = "Anahtar Kelimeler";
+"L" = "L";
 "Language" = "Dil";
 "Large" = "Büyük";
 "Large Left" = "Solda Büyük";
@@ -856,7 +876,9 @@
 "Ledger" = "Defter";
 "Ledger line" = "Defter satırı";
 "Left" = "Sol";
+"Left Footer" = "Sol altbilgi";
 "Left aligned" = "Sola hizalı";
+"Left footer hidden. Tap to show reading progress." = "Sol alt bilgi gizli. Okuma ilerlemesini göstermek için dokunun.";
 "Left out. Nothing in this folder changes." = "Dışarıda bırakıldı. Bu klasörde hiçbir şey değişmeyecek.";
 "Left thumb" = "Sol başparmak";
 "Length" = "Uzunluk";
@@ -869,6 +891,7 @@
 "Light tint" = "Açık ton";
 "Like" = "Beğen";
 "Like beats any number of dislikes:" = "Bir beğeni, istediğiniz sayıda beğenmemenin önüne geçer:";
+"Linen" = "Keten";
 "List" = "Liste";
 "List style" = "Liste stili";
 "List styles" = "Liste stilleri";
@@ -878,6 +901,7 @@
 "Listen to 10 hours of stories read aloud a month" = "Ayda 10 saat haberleri sesli dinleyin";
 "Listen to 10 hours of stories read aloud a week" = "Haftada 10 saat haberleri sesli dinleyin";
 "Listen to story" = "Haberi dinle";
+"Listening" = "Dinleniyor";
 "Listening isn't available right now." = "Dinleme şu anda kullanılamıyor.";
 "Listening limit reached" = "Dinleme sınırına ulaştınız";
 "Literary Review" = "Edebiyat İncelemesi";
@@ -987,6 +1011,7 @@
 "Merge" = "Birleştir";
 "Merge %1$@ into %2$@" = "%1$@ öğesini %2$@ ile birleştir";
 "Meter" = "Ölçer";
+"Mode" = "Mod";
 "Model" = "Model";
 "Modified" = "Değiştirildi";
 "Monday" = "Pazartesi";
@@ -1188,17 +1213,27 @@
 "Overlapping Card" = "Üst Üste Binen Kart";
 "Override system with brightness" = "Parlaklıkla sistem ayarını geçersiz kıl";
 "Overview" = "Genel Bakış";
+"Page" = "Sayfa";
+"Page %ld" = "Sayfa %ld";
+"Page %ld of %ld" = "%ld. sayfa / %ld";
 "Page Down" = "Sayfa Aşağı";
 "Page Up" = "Sayfa Yukarı";
 "Page down; next unread story at the bottom" = "Sayfa aşağı; en altta sonraki okunmamış haber";
+"Page in story" = "Haberdeki sayfa";
 "Page up; previous story at the top" = "Sayfa yukarı; en üstte önceki haber";
+"Page width" = "Sayfa genişliği";
+"Paged" = "Sayfalı";
+"Paged Reading" = "Sayfalı okuma";
+"Paper" = "Kâğıt";
 "Paper band" = "Kâğıt şerit";
+"Paper texture" = "Kâğıt dokusu";
 "Password" = "Şifre";
 "Past your plan's credits, classifiers keep running at %@¢ a credit." = "Planınızdaki krediler tükendikten sonra sınıflandırıcılar kredi başına %@¢ ücretle çalışmaya devam eder.";
 "Paste a story title from the page" = "Sayfadaki bir haberin başlığını yapıştırın";
 "Paste any URL and NewsBlur creates a feed from the page, even without RSS." = "Herhangi bir URL yapıştırın; NewsBlur, RSS olmasa bile sayfadan bir akış oluşturur.";
 "Pause" = "Duraklat";
 "Pause Listening" = "Dinlemeyi duraklat";
+"Paused" = "Duraklatıldı";
 "Percentage of the visible story scrolled by Space or Shift-Space" = "Boşluk veya Shift-Boşluk ile görüntülenen haberin kaydırılacağı yüzde";
 "Permanently delete account" = "Hesabı kalıcı olarak sil";
 "Personal blogs about restoring old houses" = "Eski evleri restore etmeyi anlatan kişisel bloglar";
@@ -1228,6 +1263,7 @@
 "Play videos" = "Videoları oynat";
 "Playback position" = "Oynatma konumu";
 "Playback speed" = "Oynatma hızı";
+"Playing" = "Çalıyor";
 "Plays this story now" = "Bu haberi şimdi çalar";
 "Please log in to NewsBlur" = "NewsBlur için lütfen giriş yapın";
 "Plum Berry" = "Erik Böğürtleni";
@@ -1267,6 +1303,7 @@
 "Privacy Policy" = "Gizlilik Politikası";
 "Privacy options for your blurblog" = "Blurblog'unuz için gizlilik seçenekleri";
 "Profiling..." = "Profil oluşturuluyor...";
+"Progress" = "İlerleme";
 "Propose a new set of folders. Locked folders still stay." = "Yeni bir klasör grubu önerin. Kilitli klasörler aynı kalır.";
 "Propose changes" = "Değişiklik öner";
 "Proposed [a mark in the list of folders a site can be sent to: the folder the AI proposed for it]" = "Önerildi";
@@ -1282,6 +1319,7 @@
 "Quote a highlight" = "Bir vurgudan alıntı yap";
 "Quote in Share" = "Paylaşımda alıntı";
 "Quoted post" = "Alıntılanan gönderi";
+"R" = "R";
 "RECOMMENDED PEOPLE TO FOLLOW" = "TAKİP EDİLMESİ ÖNERİLEN KİŞİLER";
 "RELATED SITES" = "İLGİLİ SİTELER";
 "Re-ask" = "Tekrar sor";
@@ -1304,6 +1342,7 @@
 "Reader" = "Okuyucu";
 "Reading" = "Okuma";
 "Reading %@ sites" = "%@ site okunuyor";
+"Reading Footer" = "Okuma Altbilgisi";
 "Reading Stories" = "Haber Okuma";
 "Reading a story" = "Bir haberi okurken";
 "Reading by folder is only available to" = "Klasöre göre okuma yalnızca şu kullanıcılar için kullanılabilir:";
@@ -1330,6 +1369,9 @@
 "Related" = "İlgili";
 "Related Sites" = "İlgili Siteler";
 "Related sites" = "İlgili siteler";
+"Release for next story" = "Sonraki haber için bırakın";
+"Release for previous story" = "Önceki haber için bırak";
+"Release to cancel" = "İptal etmek için bırakın";
 "Reload Sites" = "Siteleri yeniden yükle";
 "Reloading..." = "Yeniden yükleniyor...";
 "Remove" = "Kaldır";
@@ -1379,6 +1421,8 @@
 "Revise proposal" = "Öneriyi yeniden düzenle";
 "Revised as you asked: “%@”" = "İstediğiniz gibi düzenlendi: “%@”";
 "Revising..." = "Düzenleniyor...";
+"Right Footer" = "Sağ altbilgi";
+"Right footer hidden. Tap to show reading progress." = "Sağ altbilgi gizli. Okuma ilerlemesini göstermek için dokunun.";
 "River of News (reading by folder)" = "Haber Akışı (klasöre göre okuma)";
 "Roomy" = "Geniş";
 "Round" = "Yuvarlak";
@@ -1422,6 +1466,7 @@
 "Sci-Fi & Books" = "Bilim Kurgu ve Kitaplar";
 "Science" = "Bilim";
 "Scientists explaining new research in plain language" = "Yeni araştırmaları herkesin anlayacağı bir dille açıklayan bilim insanları";
+"Scroll" = "Kaydır";
 "Scroll horizontally" = "Yatay kaydır";
 "Scroll to Comments" = "Yorumlara kaydır";
 "Scroll to comments" = "Yorumlara kaydır";
@@ -1473,6 +1518,7 @@
 "Settings" = "Ayarlar";
 "Shape" = "Şekil";
 "Share" = "Paylaş";
+"Share & Send" = "Paylaş ve Gönder";
 "Share This Story" = "Bu Haberi Paylaş";
 "Share This Story…" = "Bu Haberi Paylaş…";
 "Share link…" = "Bağlantıyı paylaş…";
@@ -1498,6 +1544,7 @@
 "Show Listen" = "Dinlemeyi Göster";
 "Show Long Reads" = "Uzun Okumaları Göster";
 "Show Original Story" = "Haberi Orijinal Haliyle Göster";
+"Show Reading Footer" = "Okuma Alt Bilgisini Göster";
 "Show Save" = "Kaydet düğmesini göster";
 "Show Share" = "Paylaş'ı göster";
 "Show Sidebar" = "Kenar çubuğunu göster";
@@ -1537,6 +1584,7 @@
 "Single" = "Tekli";
 "Single Column" = "Tek Sütun";
 "Single column" = "Tek sütun";
+"Single page" = "Tek sayfa";
 "Site" = "Site";
 "Site Notifications" = "Site Bildirimleri";
 "Site Settings" = "Site Ayarları";
@@ -1644,6 +1692,9 @@
 "Storing past hour" = "Son bir saat saklanıyor";
 "Storing yesterday" = "Dünün verileri saklanıyor";
 "Story" = "Haber";
+"Story #" = "Haber no.";
+"Story %ld" = "Haber %ld";
+"Story %ld of %ld" = "%ld. haber / %ld";
 "Story Buttons" = "Haber Düğmeleri";
 "Story Layout" = "Haber Düzeni";
 "Story List" = "Haber listesi";
@@ -1651,6 +1702,7 @@
 "Story Settings" = "Haber Ayarları";
 "Story Style" = "Haber Stili";
 "Story Titles Style" = "Haber Başlığı Stili";
+"Story actions" = "Haber işlemleri";
 "Story count" = "Haber sayısı";
 "Story detail" = "Haber ayrıntısı";
 "Story image" = "Haber görseli";
@@ -1658,10 +1710,13 @@
 "Story is shown (like wins)" = "Haber gösterilir (beğeni baskın)";
 "Story language" = "Haberin dili";
 "Story list toolbar position" = "Haber listesi araç çubuğu konumu";
+"Story number" = "Haber numarası";
 "Story options" = "Haber seçenekleri";
 "Story order" = "Haber sıralaması";
+"Story progress %" = "Haber ilerleme yüzdesi";
 "Story settings" = "Haber ayarları";
 "Story styles" = "Haber stilleri";
+"Story title" = "Haber başlığı";
 "Story title preview" = "Haber başlığı önizlemesi";
 "Story titles" = "Haber başlıkları";
 "Story titles layout" = "Haber başlıkları düzeni";
@@ -1691,6 +1746,7 @@
 "Sunday cadence" = "Pazar sıklığı";
 "Sunrise Gold" = "Gün Doğumu Altını";
 "Support Forum" = "Destek Forumu";
+"Swipe" = "Kaydırma";
 "Swipe from left edge" = "Sol kenardan kaydır";
 "Swipe from the left edge while reading" = "Okurken sol kenardan kaydırın";
 "Swipe left" = "Sola kaydır";
@@ -1715,6 +1771,7 @@
 "Tags" = "Etiketler";
 "Tall [grid height]" = "Uzun";
 "Tall showcase" = "Uzun vitrin";
+"Tap either bottom footer while reading to cycle through options." = "Okurken seçenekler arasında geçiş yapmak için alttaki iki altbilgiden birine dokunun.";
 "Teal Mint" = "Turkuaz Nane";
 "Tell NewsBlur what you like to read and we’ll scout both our feed index and the open web." = "NewsBlur'a okumayı sevdiğiniz şeyleri söyleyin; hem akış dizinimizde hem de açık web'de arama yapalım.";
 "Terminal" = "Terminal";
@@ -1735,6 +1792,7 @@
 "Text only" = "Yalnızca metin";
 "Text view" = "Metin görünümü";
 "Text view conveniently extracts the story" = "Metin görünümü, haberin içeriğini kolayca ayıklar";
+"Texture" = "Doku";
 "That didn't change the proposal. Try saying it another way." = "Bu, öneriyi değiştirmedi. Başka şekilde ifade etmeyi deneyin.";
 "That search could not be loaded." = "Bu arama yüklenemedi.";
 "That was a %@ second preview. Premium Archive unlocks full stories." = "Bu, %@ saniyelik bir önizlemeydi. Premium Archive tüm haberlerin kilidini açar.";
@@ -1794,6 +1852,8 @@
 "Tidy" = "Düzenle";
 "Tight" = "Sıkı";
 "Tile cards" = "Döşeme kartları";
+"Time left" = "Kalan süre";
+"Time left in story" = "Haberde kalan süre";
 "Timeline" = "Zaman çizelgesi";
 "Tint" = "Ton";
 "Tinted" = "Renkli";
@@ -1861,6 +1921,7 @@
 "Two Rows" = "İki Satır";
 "Two columns" = "İki sütun";
 "Two finger double tap" = "İki parmakla çift dokunma";
+"Two page" = "İki sayfa";
 "Two rows" = "İki satır";
 "Two-finger swipe to switch" = "Geçiş yapmak için iki parmakla kaydırın";
 "Two-line names" = "İki satırlı adlar";
@@ -1894,6 +1955,7 @@
 "Unread" = "Okunmamış";
 "Unread + Focus" = "Okunmamış + Odak";
 "Unread Stories" = "Okunmamış Haberler";
+"Unread count" = "Okunmamış sayısı";
 "Unread dot" = "Okunmamış noktası";
 "Unread only" = "Yalnızca okunmamışlar";
 "Unsave" = "Kaydedilenlerden kaldır";
@@ -1955,6 +2017,7 @@
 "Verify with Google" = "Google ile doğrula";
 "Verify your identity first" = "Önce kimliğinizi doğrulayın";
 "Version" = "Sürüm";
+"Vertical" = "Dikey";
 "View" = "Görünüm";
 "View instructions" = "Talimatları görüntüle";
 "View mode" = "Görünüm modu";
@@ -1965,6 +2028,7 @@
 "Volume bar" = "Ses düzeyi çubuğu";
 "Waiting for a verdict…" = "Bir karar bekleniyor…";
 "Warm" = "Sıcak";
+"Watercolor" = "Suluboya";
 "Web" = "Web";
 "Web Feeds from any website, even without RSS" = "RSS olmasa bile herhangi bir web sitesinden web akışları";
 "Wednesday" = "Çarşamba";
@@ -1985,6 +2049,7 @@
 "Wide thumb" = "Geniş küçük resim";
 "Widely Read Stories" = "Çok Okunan Haberler";
 "Widely covered" = "Geniş yer bulan haberler";
+"Widest" = "En geniş";
 "Widget Site Stories" = "Widget Site Haberleri";
 "Widget Stories" = "Widget Haberleri";
 "Widgets" = "Bileşenler";

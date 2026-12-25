@@ -120,6 +120,9 @@
 "%@w ago" = "%@週間前";
 "%@¢ a credit past your plan's." = "プランの上限を超えた分は、1クレジットあたり%@¢です。";
 "%@×" = "%@×";
+"%ld min left" = "残り%ld分";
+"%ld of %ld" = "%ld／%ld";
+"%ld unread" = "%ld 件の未読";
 "%ldd ago" = "%ld日前";
 "%ldh ago" = "%ld時間前";
 "%ldm ago" = "%ld分前";
@@ -150,6 +153,7 @@
 "50 / 50 zigzag" = "50 / 50 ジグザグ";
 "500 stories" = "500件の記事";
 "60 / 40 feature" = "60 / 40機能";
+"< 1 min left" = "残り1分未満";
 "< 15/month" = "月15件未満";
 "< 30/month" = "月30件未満";
 "< 5/month" = "月5件未満";
@@ -267,6 +271,7 @@
 "An image classifier on this site uses less than one credit a month." = "このサイトの画像分類器は、月に1クレジット未満を使用します。";
 "Analyze" = "分析";
 "Analyzing images..." = "画像を分析中...";
+"Animation" = "アニメーション";
 "Another folder there already has this name." = "そこにはすでに同じ名前のフォルダーがあります。";
 "Anything the AI should know" = "AIに伝えておきたいこと";
 "App Badge" = "アプリアイコンのバッジ";
@@ -328,12 +333,14 @@
 "Bold" = "太字";
 "Bold tiles" = "太字のタイル";
 "Bold top bar" = "太字のトップバー";
+"Book flip" = "ページめくり";
 "Book reviews of new science fiction and fantasy" = "新作のSF・ファンタジー小説の書評";
 "Bordered" = "枠線付き";
 "Borderless" = "枠線なし";
 "Both" = "両方";
 "Bottom" = "下";
 "Bottom meter" = "下部メーター";
+"Bottom of story" = "記事の末尾";
 "Bracket counts" = "括弧付きの件数";
 "Briefing" = "ブリーフィング";
 "Brightness Override" = "明るさの上書き";
@@ -351,6 +358,7 @@
 "Caps" = "大文字";
 "Card" = "カード";
 "Cards" = "カード";
+"Center gap" = "中央の間隔";
 "Centered serif" = "中央寄せのセリフ体";
 "Change Story List" = "記事一覧を変更";
 "Change limit" = "上限を変更";
@@ -398,6 +406,7 @@
 "Clear filters" = "フィルターをクリア";
 "Clear search" = "検索をクリア";
 "Cleared all stories and images!" = "すべての記事と画像を削除しました！";
+"Clock" = "時計";
 "Close" = "閉じる";
 "Close Original View" = "オリジナル表示を閉じる";
 "Close image" = "画像を閉じる";
@@ -441,6 +450,7 @@
 "Copyright" = "著作権";
 "Coral Rose" = "コーラルローズ";
 "Corner thumb" = "角のサムネイル";
+"Cotton" = "コットン";
 "Could not completely clear the cache. Please try again." = "キャッシュを完全に消去できませんでした。もう一度お試しください。";
 "Could not save your language. Please try again." = "言語を保存できませんでした。もう一度お試しください。";
 "Couldn't check story" = "記事を確認できませんでした";
@@ -462,6 +472,7 @@
 "Create account" = "アカウントを作成";
 "Create an account" = "アカウントを作成";
 "Crisp edge" = "くっきりしたエッジ";
+"Curl" = "カール";
 "Current plan" = "現在のプラン";
 "Custom" = "カスタム";
 "Custom Domain" = "カスタムドメイン";
@@ -471,6 +482,7 @@
 "Custom feed title" = "カスタムフィード名";
 "Custom server" = "カスタムサーバー";
 "Customize" = "カスタマイズ";
+"Customize actions…" = "操作をカスタマイズ…";
 "Customize auto-read by site or folder" = "サイトまたはフォルダーごとに自動既読をカスタマイズ";
 "Cycling" = "サイクリング";
 "Daily" = "毎日";
@@ -555,10 +567,11 @@
 "Download stories" = "記事をダウンロード";
 "Download text" = "テキストをダウンロード";
 "Download using" = "ダウンロード方法";
-"Drag to change the feed and story list width." = "ドラッグしてフィードと記事リストの幅を変更します。";
+"Drag to change the feed and story list width. Double-tap to reset." = "ドラッグしてフィードと記事一覧の幅を変更します。ダブルタップでリセットします。";
 "Duplex" = "デュプレックス";
 "Each site starts with a suggested choice." = "各サイトには最初におすすめの選択肢が設定されています。";
 "Edge emblem" = "エッジのエンブレム";
+"Edge tap" = "端をタップ";
 "Edit" = "編集";
 "Edit NewsBlur share…" = "NewsBlurの共有を編集…";
 "Edit reply" = "返信を編集";
@@ -574,6 +587,7 @@
 "Email" = "メール";
 "Ember Orange" = "エンバーオレンジ";
 "Enabled" = "有効";
+"End of feed" = "フィードの終わり";
 "Engineers writing about how large systems fail" = "大規模システムの障害について書くエンジニア";
 "Enter URL phrase..." = "URLのフレーズを入力...";
 "Enter a custom search query..." = "カスタム検索クエリを入力...";
@@ -620,6 +634,7 @@
 "Feed and story list" = "フィードと記事一覧";
 "Feed list" = "フィード一覧";
 "Feed list order" = "フィード一覧の順序";
+"Feed name" = "フィード名";
 "Feed source" = "フィードのソース";
 "Feeds" = "フィード";
 "Feeds Style" = "フィードのスタイル";
@@ -653,6 +668,7 @@
 "Fine-tune voice" = "音声を微調整";
 "Finish disconnecting Apple" = "Appleとの接続解除を完了";
 "Finished" = "完了";
+"First story" = "最初の記事";
 "Flat" = "フラット";
 "Flat Band + date" = "フラットバンド＋日付";
 "Flat outlined" = "フラット・アウトライン";
@@ -686,6 +702,7 @@
 "Font" = "フォント";
 "Font..." = "フォント...";
 "Font…" = "フォント…";
+"Footer" = "フッター";
 "Forgot Password?" = "パスワードをお忘れですか？";
 "Forgot your password?" = "パスワードをお忘れですか？";
 "Forward %@ seconds" = "%@秒進む";
@@ -743,6 +760,7 @@
 "Hidden" = "非表示";
 "Hide" = "非表示";
 "Hide Changes" = "変更を非表示";
+"Hide Reading Footer" = "読書フッターを非表示";
 "Hide Sidebar" = "サイドバーを隠す";
 "Hide Story Titles" = "記事タイトルを非表示";
 "Hide Text" = "テキストを非表示";
@@ -760,6 +778,7 @@
 "Highlight" = "ハイライト";
 "Highlight the paragraph being read" = "読み上げ中の段落をハイライト";
 "Highlights" = "ハイライト";
+"Horizontal" = "横向き";
 "How much emotion" = "感情の強さ";
 "How much to change" = "変更の範囲";
 "Icon skipped" = "アイコンをスキップしました";
@@ -839,6 +858,7 @@
 "Keyword Sections" = "キーワードセクション";
 "Keyword section %@" = "キーワードセクション %@";
 "Keywords" = "キーワード";
+"L" = "L";
 "Language" = "言語";
 "Large" = "大";
 "Large Left" = "左・大";
@@ -856,7 +876,9 @@
 "Ledger" = "台帳";
 "Ledger line" = "罫線";
 "Left" = "左";
+"Left Footer" = "左フッター";
 "Left aligned" = "左揃え";
+"Left footer hidden. Tap to show reading progress." = "左側のフッターは非表示です。タップして読書の進捗を表示します。";
 "Left out. Nothing in this folder changes." = "対象外です。このフォルダー内は変更されません。";
 "Left thumb" = "左の親指";
 "Length" = "長さ";
@@ -869,6 +891,7 @@
 "Light tint" = "薄い色合い";
 "Like" = "いいね";
 "Like beats any number of dislikes:" = "「いいね」は「低評価」がいくつあっても優先されます：";
+"Linen" = "リネン";
 "List" = "リスト";
 "List style" = "リストのスタイル";
 "List styles" = "リストのスタイル";
@@ -878,6 +901,7 @@
 "Listen to 10 hours of stories read aloud a month" = "記事の読み上げを月10時間利用";
 "Listen to 10 hours of stories read aloud a week" = "読み上げ記事を週10時間聴取";
 "Listen to story" = "記事を聴く";
+"Listening" = "再生中";
 "Listening isn't available right now." = "現在、読み上げは利用できません。";
 "Listening limit reached" = "再生時間の上限に達しました";
 "Literary Review" = "文学評論";
@@ -987,6 +1011,7 @@
 "Merge" = "統合";
 "Merge %1$@ into %2$@" = "%1$@を%2$@に統合";
 "Meter" = "メーター";
+"Mode" = "モード";
 "Model" = "モデル";
 "Modified" = "変更済み";
 "Monday" = "月曜日";
@@ -1188,17 +1213,27 @@
 "Overlapping Card" = "重ね合わせカード";
 "Override system with brightness" = "明るさでシステム設定を上書き";
 "Overview" = "概要";
+"Page" = "ページ";
+"Page %ld" = "ページ %ld";
+"Page %ld of %ld" = "%ldページ中%ldページ目";
 "Page Down" = "ページダウン";
 "Page Up" = "ページアップ";
 "Page down; next unread story at the bottom" = "Page Downキーでスクロール。下端では次の未読記事を表示";
+"Page in story" = "記事内のページ";
 "Page up; previous story at the top" = "Page Upキーでスクロール。上端では前の記事を表示";
+"Page width" = "ページ幅";
+"Paged" = "ページ送り";
+"Paged Reading" = "ページ送りで読む";
+"Paper" = "紙";
 "Paper band" = "紙の帯";
+"Paper texture" = "紙の質感";
 "Password" = "パスワード";
 "Past your plan's credits, classifiers keep running at %@¢ a credit." = "プランのクレジットを超えた場合も、分類器は1クレジットあたり%@¢で引き続き実行されます。";
 "Paste a story title from the page" = "ページから記事のタイトルを貼り付け";
 "Paste any URL and NewsBlur creates a feed from the page, even without RSS." = "URLを貼り付けると、RSSがなくてもNewsBlurがページからフィードを作成します。";
 "Pause" = "一時停止";
 "Pause Listening" = "読み上げを一時停止";
+"Paused" = "一時停止中";
 "Percentage of the visible story scrolled by Space or Shift-Space" = "SpaceキーまたはShift-Spaceキーでスクロールする、表示中の記事に対する割合";
 "Permanently delete account" = "アカウントを完全に削除";
 "Personal blogs about restoring old houses" = "古い家の修復について書く個人ブログ";
@@ -1228,6 +1263,7 @@
 "Play videos" = "動画の再生";
 "Playback position" = "再生位置";
 "Playback speed" = "再生速度";
+"Playing" = "再生中";
 "Plays this story now" = "この記事を今すぐ再生";
 "Please log in to NewsBlur" = "NewsBlurにログインしてください";
 "Plum Berry" = "プラムベリー";
@@ -1267,6 +1303,7 @@
 "Privacy Policy" = "プライバシーポリシー";
 "Privacy options for your blurblog" = "Blurblogのプライバシー設定";
 "Profiling..." = "プロファイル中...";
+"Progress" = "進捗";
 "Propose a new set of folders. Locked folders still stay." = "新しいフォルダー構成を提案します。ロック中のフォルダーはそのまま残ります。";
 "Propose changes" = "変更を提案";
 "Proposed [a mark in the list of folders a site can be sent to: the folder the AI proposed for it]" = "提案済み";
@@ -1282,6 +1319,7 @@
 "Quote a highlight" = "ハイライトを引用";
 "Quote in Share" = "共有時に引用";
 "Quoted post" = "引用投稿";
+"R" = "R";
 "RECOMMENDED PEOPLE TO FOLLOW" = "おすすめのフォロー相手";
 "RELATED SITES" = "関連サイト";
 "Re-ask" = "再質問";
@@ -1304,6 +1342,7 @@
 "Reader" = "リーダー";
 "Reading" = "読み込み中";
 "Reading %@ sites" = "%@件のサイトを読み込み中";
+"Reading Footer" = "記事下部";
 "Reading Stories" = "記事を読む";
 "Reading a story" = "記事を読んでいるとき";
 "Reading by folder is only available to" = "フォルダー別の閲覧は、次のプランでのみ利用できます";
@@ -1330,6 +1369,9 @@
 "Related" = "関連";
 "Related Sites" = "関連サイト";
 "Related sites" = "関連サイト";
+"Release for next story" = "次の記事へ進むには指を離す";
+"Release for previous story" = "離して前の記事へ";
+"Release to cancel" = "離してキャンセル";
 "Reload Sites" = "サイトを再読み込み";
 "Reloading..." = "再読み込み中...";
 "Remove" = "削除";
@@ -1379,6 +1421,8 @@
 "Revise proposal" = "提案を修正";
 "Revised as you asked: “%@”" = "ご希望に沿って修正しました：「%@」";
 "Revising..." = "修正中…";
+"Right Footer" = "右フッター";
+"Right footer hidden. Tap to show reading progress." = "右側のフッターは非表示です。タップして読書の進捗を表示します。";
 "River of News (reading by folder)" = "ニュースの流れ（フォルダー別に読む）";
 "Roomy" = "ゆったり";
 "Round" = "丸型";
@@ -1422,6 +1466,7 @@
 "Sci-Fi & Books" = "SFと本";
 "Science" = "科学";
 "Scientists explaining new research in plain language" = "新しい研究をわかりやすく解説する科学者";
+"Scroll" = "スクロール";
 "Scroll horizontally" = "横スクロール";
 "Scroll to Comments" = "コメントまでスクロール";
 "Scroll to comments" = "コメントまでスクロール";
@@ -1473,6 +1518,7 @@
 "Settings" = "設定";
 "Shape" = "形状";
 "Share" = "共有";
+"Share & Send" = "共有して送信";
 "Share This Story" = "この記事を共有";
 "Share This Story…" = "この記事を共有…";
 "Share link…" = "リンクを共有…";
@@ -1498,6 +1544,7 @@
 "Show Listen" = "Listenを表示";
 "Show Long Reads" = "長文記事を表示";
 "Show Original Story" = "元の記事を表示";
+"Show Reading Footer" = "読書フッターを表示";
 "Show Save" = "「保存」を表示";
 "Show Share" = "共有を表示";
 "Show Sidebar" = "サイドバーを表示";
@@ -1537,6 +1584,7 @@
 "Single" = "シングル";
 "Single Column" = "1列表示";
 "Single column" = "1列";
+"Single page" = "単ページ";
 "Site" = "サイト";
 "Site Notifications" = "サイトの通知";
 "Site Settings" = "サイト設定";
@@ -1644,6 +1692,9 @@
 "Storing past hour" = "過去1時間分を保存中";
 "Storing yesterday" = "昨日分を保存中";
 "Story" = "記事";
+"Story #" = "記事番号";
+"Story %ld" = "記事 %ld";
+"Story %ld of %ld" = "%ld記事中%ld件目";
 "Story Buttons" = "記事のボタン";
 "Story Layout" = "記事のレイアウト";
 "Story List" = "記事一覧";
@@ -1651,6 +1702,7 @@
 "Story Settings" = "記事の設定";
 "Story Style" = "記事のスタイル";
 "Story Titles Style" = "記事タイトルのスタイル";
+"Story actions" = "記事の操作";
 "Story count" = "記事数";
 "Story detail" = "記事の詳細";
 "Story image" = "記事の画像";
@@ -1658,10 +1710,13 @@
 "Story is shown (like wins)" = "記事は表示（「いいね」が優先）";
 "Story language" = "記事の言語";
 "Story list toolbar position" = "記事リストのツールバー位置";
+"Story number" = "記事番号";
 "Story options" = "記事のオプション";
 "Story order" = "記事の順序";
+"Story progress %" = "記事の進捗率";
 "Story settings" = "記事の設定";
 "Story styles" = "記事のスタイル";
+"Story title" = "記事タイトル";
 "Story title preview" = "記事タイトルのプレビュー";
 "Story titles" = "記事のタイトル";
 "Story titles layout" = "記事タイトルのレイアウト";
@@ -1691,6 +1746,7 @@
 "Sunday cadence" = "日曜日の更新頻度";
 "Sunrise Gold" = "サンライズゴールド";
 "Support Forum" = "サポートフォーラム";
+"Swipe" = "スワイプ";
 "Swipe from left edge" = "画面左端からスワイプ";
 "Swipe from the left edge while reading" = "記事を読んでいるときに左端からスワイプ";
 "Swipe left" = "左にスワイプ";
@@ -1715,6 +1771,7 @@
 "Tags" = "タグ";
 "Tall [grid height]" = "高";
 "Tall showcase" = "縦長ショーケース";
+"Tap either bottom footer while reading to cycle through options." = "記事を読んでいるときに、下部のフッターをどちらかタップするとオプションを切り替えられます。";
 "Teal Mint" = "ティールミント";
 "Tell NewsBlur what you like to read and we’ll scout both our feed index and the open web." = "NewsBlurに読みたい記事を伝えると、フィードインデックスとオープンウェブの両方を調べます。";
 "Terminal" = "ターミナル";
@@ -1735,6 +1792,7 @@
 "Text only" = "テキストのみ";
 "Text view" = "テキスト表示";
 "Text view conveniently extracts the story" = "テキスト表示では記事の本文を手軽に抽出できます";
+"Texture" = "テクスチャ";
 "That didn't change the proposal. Try saying it another way." = "提案内容は変わりませんでした。別の言い方をしてみてください。";
 "That search could not be loaded." = "この検索を読み込めませんでした。";
 "That was a %@ second preview. Premium Archive unlocks full stories." = "プレビューは %@ 秒でした。プレミアムアーカイブで記事全文を利用できます。";
@@ -1794,6 +1852,8 @@
 "Tidy" = "整理";
 "Tight" = "詰める";
 "Tile cards" = "タイルカード";
+"Time left" = "残り時間";
+"Time left in story" = "記事の残り時間";
 "Timeline" = "タイムライン";
 "Tint" = "色合い";
 "Tinted" = "色付き";
@@ -1861,6 +1921,7 @@
 "Two Rows" = "2行";
 "Two columns" = "2列";
 "Two finger double tap" = "2本指でダブルタップ";
+"Two page" = "見開きページ";
 "Two rows" = "2行";
 "Two-finger swipe to switch" = "2本指でスワイプして切り替え";
 "Two-line names" = "2行の名前";
@@ -1894,6 +1955,7 @@
 "Unread" = "未読";
 "Unread + Focus" = "未読＋フォーカス";
 "Unread Stories" = "未読の記事";
+"Unread count" = "未読数";
 "Unread dot" = "未読ドット";
 "Unread only" = "未読のみ";
 "Unsave" = "保存を解除";
@@ -1955,6 +2017,7 @@
 "Verify with Google" = "Googleで認証";
 "Verify your identity first" = "先に本人確認をしてください";
 "Version" = "バージョン";
+"Vertical" = "縦方向";
 "View" = "表示";
 "View instructions" = "手順を表示";
 "View mode" = "表示モード";
@@ -1965,6 +2028,7 @@
 "Volume bar" = "音量バー";
 "Waiting for a verdict…" = "判定を待っています…";
 "Warm" = "暖色";
+"Watercolor" = "水彩";
 "Web" = "ウェブ";
 "Web Feeds from any website, even without RSS" = "RSSがなくても、あらゆるウェブサイトのウェブフィードを購読";
 "Wednesday" = "水曜日";
@@ -1985,6 +2049,7 @@
 "Wide thumb" = "幅広のサムネイル";
 "Widely Read Stories" = "よく読まれている記事";
 "Widely covered" = "広く取り上げられている";
+"Widest" = "最大幅";
 "Widget Site Stories" = "ウィジェットのサイト記事";
 "Widget Stories" = "ウィジェットの記事";
 "Widgets" = "ウィジェット";

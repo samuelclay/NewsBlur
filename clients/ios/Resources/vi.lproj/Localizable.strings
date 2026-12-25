@@ -120,6 +120,9 @@
 "%@w ago" = "%@ tuần trước";
 "%@¢ a credit past your plan's." = "%@¢ mỗi tín dụng sau khi dùng hết tín dụng trong gói.";
 "%@×" = "%@×";
+"%ld min left" = "Còn %ld phút";
+"%ld of %ld" = "%ld trên %ld";
+"%ld unread" = "%ld chưa đọc";
 "%ldd ago" = "%ld ngày trước";
 "%ldh ago" = "%ld giờ trước";
 "%ldm ago" = "%ld phút trước";
@@ -150,6 +153,7 @@
 "50 / 50 zigzag" = "50 / 50 răng cưa";
 "500 stories" = "500 bài viết";
 "60 / 40 feature" = "Tính năng 60 / 40";
+"< 1 min left" = "Còn dưới 1 phút";
 "< 15/month" = "< 15/tháng";
 "< 30/month" = "< 30/tháng";
 "< 5/month" = "< 5/tháng";
@@ -267,6 +271,7 @@
 "An image classifier on this site uses less than one credit a month." = "Bộ phân loại hình ảnh trên trang web này dùng chưa đến một tín dụng mỗi tháng.";
 "Analyze" = "Phân tích";
 "Analyzing images..." = "Đang phân tích hình ảnh...";
+"Animation" = "Hoạt ảnh";
 "Another folder there already has this name." = "Đã có thư mục khác ở đó mang tên này.";
 "Anything the AI should know" = "AI cần biết điều gì?";
 "App Badge" = "Huy hiệu ứng dụng";
@@ -328,12 +333,14 @@
 "Bold" = "Đậm";
 "Bold tiles" = "Ô đậm";
 "Bold top bar" = "Thanh trên cùng đậm";
+"Book flip" = "Lật sách";
 "Book reviews of new science fiction and fantasy" = "Đánh giá sách khoa học viễn tưởng và kỳ ảo mới";
 "Bordered" = "Có viền";
 "Borderless" = "Không viền";
 "Both" = "Cả hai";
 "Bottom" = "Dưới cùng";
 "Bottom meter" = "Thước đo phía dưới";
+"Bottom of story" = "Cuối bài viết";
 "Bracket counts" = "Số lượng trong ngoặc";
 "Briefing" = "Bản tin";
 "Brightness Override" = "Giao diện theo độ sáng";
@@ -351,6 +358,7 @@
 "Caps" = "Chữ hoa";
 "Card" = "Thẻ";
 "Cards" = "Thẻ";
+"Center gap" = "Khoảng cách giữa";
 "Centered serif" = "Chữ chân có chân căn giữa";
 "Change Story List" = "Thay đổi danh sách bài viết";
 "Change limit" = "Thay đổi giới hạn";
@@ -398,6 +406,7 @@
 "Clear filters" = "Xóa bộ lọc";
 "Clear search" = "Xóa tìm kiếm";
 "Cleared all stories and images!" = "Đã xóa tất cả bài viết và hình ảnh!";
+"Clock" = "Đồng hồ";
 "Close" = "Đóng";
 "Close Original View" = "Đóng chế độ xem bản gốc";
 "Close image" = "Đóng ảnh";
@@ -441,6 +450,7 @@
 "Copyright" = "Bản quyền";
 "Coral Rose" = "Hồng san hô";
 "Corner thumb" = "Hình thu nhỏ ở góc";
+"Cotton" = "Vải cotton";
 "Could not completely clear the cache. Please try again." = "Không thể xóa hoàn toàn bộ nhớ đệm. Vui lòng thử lại.";
 "Could not save your language. Please try again." = "Không thể lưu ngôn ngữ của bạn. Vui lòng thử lại.";
 "Couldn't check story" = "Không thể kiểm tra bài viết";
@@ -462,6 +472,7 @@
 "Create account" = "Tạo tài khoản";
 "Create an account" = "Tạo tài khoản";
 "Crisp edge" = "Viền sắc nét";
+"Curl" = "Cuộn";
 "Current plan" = "Gói hiện tại";
 "Custom" = "Tùy chỉnh";
 "Custom Domain" = "Tên miền tùy chỉnh";
@@ -471,6 +482,7 @@
 "Custom feed title" = "Tiêu đề nguồn cấp tùy chỉnh";
 "Custom server" = "Máy chủ tùy chỉnh";
 "Customize" = "Tùy chỉnh";
+"Customize actions…" = "Tùy chỉnh thao tác…";
 "Customize auto-read by site or folder" = "Tùy chỉnh chế độ tự động đánh dấu đã đọc theo trang hoặc thư mục";
 "Cycling" = "Đạp xe";
 "Daily" = "Hằng ngày";
@@ -555,10 +567,11 @@
 "Download stories" = "Tải bài viết xuống";
 "Download text" = "Tải văn bản xuống";
 "Download using" = "Tải xuống bằng";
-"Drag to change the feed and story list width." = "Kéo để thay đổi độ rộng danh sách nguồn cấp và bài viết.";
+"Drag to change the feed and story list width. Double-tap to reset." = "Kéo để thay đổi độ rộng của nguồn cấp và danh sách bài viết. Nhấn đúp để đặt lại.";
 "Duplex" = "Hai mặt";
 "Each site starts with a suggested choice." = "Mỗi trang web ban đầu đều có một lựa chọn được đề xuất.";
 "Edge emblem" = "Biểu tượng Edge";
+"Edge tap" = "Chạm cạnh";
 "Edit" = "Chỉnh sửa";
 "Edit NewsBlur share…" = "Chỉnh sửa chia sẻ NewsBlur…";
 "Edit reply" = "Sửa câu trả lời";
@@ -574,6 +587,7 @@
 "Email" = "Email";
 "Ember Orange" = "Cam than hồng";
 "Enabled" = "Đã bật";
+"End of feed" = "Cuối nguồn cấp";
 "Engineers writing about how large systems fail" = "Kỹ sư viết về cách các hệ thống lớn gặp sự cố";
 "Enter URL phrase..." = "Nhập cụm URL…";
 "Enter a custom search query..." = "Nhập truy vấn tìm kiếm tùy chỉnh...";
@@ -620,6 +634,7 @@
 "Feed and story list" = "Nguồn cấp và danh sách bài viết";
 "Feed list" = "Danh sách nguồn cấp";
 "Feed list order" = "Thứ tự danh sách nguồn cấp";
+"Feed name" = "Tên nguồn cấp";
 "Feed source" = "Nguồn cấp dữ liệu";
 "Feeds" = "Nguồn cấp";
 "Feeds Style" = "Kiểu nguồn cấp";
@@ -653,6 +668,7 @@
 "Fine-tune voice" = "Tinh chỉnh giọng đọc";
 "Finish disconnecting Apple" = "Hoàn tất ngắt kết nối Apple";
 "Finished" = "Đã xong";
+"First story" = "Bài viết đầu tiên";
 "Flat" = "Phẳng";
 "Flat Band + date" = "Dải phẳng + ngày";
 "Flat outlined" = "Viền phẳng";
@@ -686,6 +702,7 @@
 "Font" = "Phông chữ";
 "Font..." = "Phông chữ...";
 "Font…" = "Phông chữ…";
+"Footer" = "Chân trang";
 "Forgot Password?" = "Quên mật khẩu?";
 "Forgot your password?" = "Bạn quên mật khẩu?";
 "Forward %@ seconds" = "Tiến %@ giây";
@@ -743,6 +760,7 @@
 "Hidden" = "Đã ẩn";
 "Hide" = "Ẩn";
 "Hide Changes" = "Ẩn thay đổi";
+"Hide Reading Footer" = "Ẩn chân trang đọc";
 "Hide Sidebar" = "Ẩn thanh bên";
 "Hide Story Titles" = "Ẩn tiêu đề bài viết";
 "Hide Text" = "Ẩn văn bản";
@@ -760,6 +778,7 @@
 "Highlight" = "Đánh dấu";
 "Highlight the paragraph being read" = "Tô sáng đoạn văn đang được đọc";
 "Highlights" = "Điểm nổi bật";
+"Horizontal" = "Ngang";
 "How much emotion" = "Mức độ cảm xúc";
 "How much to change" = "Mức độ thay đổi";
 "Icon skipped" = "Đã bỏ qua biểu tượng";
@@ -839,6 +858,7 @@
 "Keyword Sections" = "Mục từ khóa";
 "Keyword section %@" = "Mục từ khóa %@";
 "Keywords" = "Từ khóa";
+"L" = "L";
 "Language" = "Ngôn ngữ";
 "Large" = "Lớn";
 "Large Left" = "Lớn bên trái";
@@ -856,7 +876,9 @@
 "Ledger" = "Sổ cái";
 "Ledger line" = "Đường kẻ sổ cái";
 "Left" = "Trái";
+"Left Footer" = "Chân trang bên trái";
 "Left aligned" = "Căn trái";
+"Left footer hidden. Tap to show reading progress." = "Chân trang bên trái đang ẩn. Nhấn để hiển thị tiến độ đọc.";
 "Left out. Nothing in this folder changes." = "Đã bỏ qua. Không có gì trong thư mục này thay đổi.";
 "Left thumb" = "Ngón cái bên trái";
 "Length" = "Độ dài";
@@ -869,6 +891,7 @@
 "Light tint" = "Màu phủ nhạt";
 "Like" = "Thích";
 "Like beats any number of dislikes:" = "Một lượt thích có giá trị hơn bất kỳ số lượt không thích nào:";
+"Linen" = "Vải lanh";
 "List" = "Danh sách";
 "List style" = "Kiểu danh sách";
 "List styles" = "Kiểu danh sách";
@@ -878,6 +901,7 @@
 "Listen to 10 hours of stories read aloud a month" = "Nghe 10 giờ bài viết được đọc thành tiếng mỗi tháng";
 "Listen to 10 hours of stories read aloud a week" = "Nghe bài viết được đọc thành tiếng 10 giờ mỗi tuần";
 "Listen to story" = "Nghe bài viết";
+"Listening" = "Đang nghe";
 "Listening isn't available right now." = "Hiện không thể nghe.";
 "Listening limit reached" = "Đã đạt giới hạn nghe";
 "Literary Review" = "Đánh giá văn học";
@@ -987,6 +1011,7 @@
 "Merge" = "Gộp";
 "Merge %1$@ into %2$@" = "Gộp %1$@ vào %2$@";
 "Meter" = "Đồng hồ đo";
+"Mode" = "Chế độ";
 "Model" = "Mô hình";
 "Modified" = "Đã sửa đổi";
 "Monday" = "Thứ Hai";
@@ -1188,17 +1213,27 @@
 "Overlapping Card" = "Thẻ chồng lên nhau";
 "Override system with brightness" = "Đổi giao diện theo độ sáng màn hình";
 "Overview" = "Tổng quan";
+"Page" = "Trang";
+"Page %ld" = "Trang %ld";
+"Page %ld of %ld" = "Trang %ld trên %ld";
 "Page Down" = "Cuộn xuống một trang";
 "Page Up" = "Cuộn lên một trang";
 "Page down; next unread story at the bottom" = "Page down; bài viết chưa đọc tiếp theo ở cuối bài";
+"Page in story" = "Trang trong bài viết";
 "Page up; previous story at the top" = "Page up; bài viết trước đó ở đầu bài";
+"Page width" = "Chiều rộng trang";
+"Paged" = "Theo trang";
+"Paged Reading" = "Đọc theo trang";
+"Paper" = "Giấy";
 "Paper band" = "Dải giấy";
+"Paper texture" = "Vân giấy";
 "Password" = "Mật khẩu";
 "Past your plan's credits, classifiers keep running at %@¢ a credit." = "Khi dùng hết tín dụng trong gói, bộ phân loại vẫn tiếp tục chạy với mức phí %@¢ mỗi tín dụng.";
 "Paste a story title from the page" = "Dán tiêu đề bài viết trên trang";
 "Paste any URL and NewsBlur creates a feed from the page, even without RSS." = "Dán bất kỳ URL nào, NewsBlur sẽ tạo nguồn cấp dữ liệu từ trang đó, ngay cả khi không có RSS.";
 "Pause" = "Tạm dừng";
 "Pause Listening" = "Tạm dừng nghe";
+"Paused" = "Đã tạm dừng";
 "Percentage of the visible story scrolled by Space or Shift-Space" = "Tỷ lệ phần trăm bài viết đang hiển thị được cuộn bằng phím cách hoặc Shift-Phím cách";
 "Permanently delete account" = "Xóa tài khoản vĩnh viễn";
 "Personal blogs about restoring old houses" = "Blog cá nhân về việc cải tạo nhà cũ";
@@ -1228,6 +1263,7 @@
 "Play videos" = "Phát video";
 "Playback position" = "Vị trí phát";
 "Playback speed" = "Tốc độ phát";
+"Playing" = "Đang phát";
 "Plays this story now" = "Phát bài viết này ngay";
 "Please log in to NewsBlur" = "Vui lòng đăng nhập vào NewsBlur";
 "Plum Berry" = "Mận mọng";
@@ -1267,6 +1303,7 @@
 "Privacy Policy" = "Chính sách quyền riêng tư";
 "Privacy options for your blurblog" = "Tùy chọn quyền riêng tư cho blurblog của bạn";
 "Profiling..." = "Đang tải hồ sơ...";
+"Progress" = "Tiến độ";
 "Propose a new set of folders. Locked folders still stay." = "Đề xuất một bộ thư mục mới. Các thư mục đã khóa vẫn được giữ nguyên.";
 "Propose changes" = "Đề xuất thay đổi";
 "Proposed [a mark in the list of folders a site can be sent to: the folder the AI proposed for it]" = "Được đề xuất";
@@ -1282,6 +1319,7 @@
 "Quote a highlight" = "Trích dẫn nội dung đã đánh dấu";
 "Quote in Share" = "Trích dẫn khi chia sẻ";
 "Quoted post" = "Bài đăng được trích dẫn";
+"R" = "R";
 "RECOMMENDED PEOPLE TO FOLLOW" = "NHỮNG NGƯỜI ĐƯỢC ĐỀ XUẤT THEO DÕI";
 "RELATED SITES" = "CÁC TRANG WEB LIÊN QUAN";
 "Re-ask" = "Hỏi lại";
@@ -1304,6 +1342,7 @@
 "Reader" = "Trình đọc";
 "Reading" = "Đang đọc";
 "Reading %@ sites" = "Đang đọc %@ trang web";
+"Reading Footer" = "Chân trang khi đọc";
 "Reading Stories" = "Đọc bài viết";
 "Reading a story" = "Đang đọc bài viết";
 "Reading by folder is only available to" = "Tính năng đọc theo thư mục chỉ dành cho";
@@ -1330,6 +1369,9 @@
 "Related" = "Liên quan";
 "Related Sites" = "Trang web liên quan";
 "Related sites" = "Các trang web liên quan";
+"Release for next story" = "Thả để chuyển sang bài viết tiếp theo";
+"Release for previous story" = "Thả để xem bài viết trước";
+"Release to cancel" = "Thả tay để hủy";
 "Reload Sites" = "Tải lại trang web";
 "Reloading..." = "Đang tải lại...";
 "Remove" = "Xóa";
@@ -1379,6 +1421,8 @@
 "Revise proposal" = "Chỉnh sửa đề xuất";
 "Revised as you asked: “%@”" = "Đã chỉnh sửa theo yêu cầu của bạn: “%@”";
 "Revising..." = "Đang chỉnh sửa...";
+"Right Footer" = "Chân trang bên phải";
+"Right footer hidden. Tap to show reading progress." = "Chân trang bên phải đang ẩn. Nhấn để hiển thị tiến độ đọc.";
 "River of News (reading by folder)" = "Dòng tin (đọc theo thư mục)";
 "Roomy" = "Rộng rãi";
 "Round" = "Tròn";
@@ -1422,6 +1466,7 @@
 "Sci-Fi & Books" = "Khoa học viễn tưởng & sách";
 "Science" = "Khoa học";
 "Scientists explaining new research in plain language" = "Các nhà khoa học giải thích nghiên cứu mới bằng ngôn ngữ dễ hiểu";
+"Scroll" = "Cuộn";
 "Scroll horizontally" = "Cuộn ngang";
 "Scroll to Comments" = "Cuộn đến phần bình luận";
 "Scroll to comments" = "Cuộn đến phần bình luận";
@@ -1473,6 +1518,7 @@
 "Settings" = "Cài đặt";
 "Shape" = "Hình dạng";
 "Share" = "Chia sẻ";
+"Share & Send" = "Chia sẻ & gửi";
 "Share This Story" = "Chia sẻ bài viết này";
 "Share This Story…" = "Chia sẻ bài viết này…";
 "Share link…" = "Chia sẻ liên kết…";
@@ -1498,6 +1544,7 @@
 "Show Listen" = "Hiện Nghe";
 "Show Long Reads" = "Hiển thị bài đọc dài";
 "Show Original Story" = "Hiển thị bài viết gốc";
+"Show Reading Footer" = "Hiện chân trang đọc";
 "Show Save" = "Hiện nút Lưu";
 "Show Share" = "Hiển thị Chia sẻ";
 "Show Sidebar" = "Hiển thị thanh bên";
@@ -1537,6 +1584,7 @@
 "Single" = "Đơn";
 "Single Column" = "Một cột";
 "Single column" = "Một cột";
+"Single page" = "Một trang";
 "Site" = "Trang web";
 "Site Notifications" = "Thông báo trang web";
 "Site Settings" = "Cài đặt trang web";
@@ -1644,6 +1692,9 @@
 "Storing past hour" = "Lưu trữ dữ liệu của giờ qua";
 "Storing yesterday" = "Đang lưu trữ dữ liệu của hôm qua";
 "Story" = "Bài viết";
+"Story #" = "Bài viết số";
+"Story %ld" = "Bài viết %ld";
+"Story %ld of %ld" = "Bài viết %ld trên %ld";
 "Story Buttons" = "Nút bài viết";
 "Story Layout" = "Bố cục bài viết";
 "Story List" = "Danh sách bài viết";
@@ -1651,6 +1702,7 @@
 "Story Settings" = "Cài đặt bài viết";
 "Story Style" = "Kiểu bài viết";
 "Story Titles Style" = "Kiểu tiêu đề bài viết";
+"Story actions" = "Thao tác với bài viết";
 "Story count" = "Số lượng bài viết";
 "Story detail" = "Chi tiết bài viết";
 "Story image" = "Ảnh bài viết";
@@ -1658,10 +1710,13 @@
 "Story is shown (like wins)" = "Bài viết được hiển thị (thích được ưu tiên)";
 "Story language" = "Ngôn ngữ bài viết";
 "Story list toolbar position" = "Vị trí thanh công cụ danh sách bài viết";
+"Story number" = "Số bài viết";
 "Story options" = "Tùy chọn bài viết";
 "Story order" = "Thứ tự bài viết";
+"Story progress %" = "Tiến độ bài viết %";
 "Story settings" = "Cài đặt bài viết";
 "Story styles" = "Kiểu bài viết";
+"Story title" = "Tiêu đề bài viết";
 "Story title preview" = "Xem trước tiêu đề bài viết";
 "Story titles" = "Tiêu đề bài viết";
 "Story titles layout" = "Bố cục tiêu đề bài viết";
@@ -1691,6 +1746,7 @@
 "Sunday cadence" = "Nhịp đăng bài vào Chủ nhật";
 "Sunrise Gold" = "Vàng bình minh";
 "Support Forum" = "Diễn đàn hỗ trợ";
+"Swipe" = "Vuốt";
 "Swipe from left edge" = "Vuốt từ cạnh trái";
 "Swipe from the left edge while reading" = "Vuốt từ mép trái khi đang đọc";
 "Swipe left" = "Vuốt sang trái";
@@ -1715,6 +1771,7 @@
 "Tags" = "Thẻ";
 "Tall [grid height]" = "Cao";
 "Tall showcase" = "Giao diện trưng bày dọc";
+"Tap either bottom footer while reading to cycle through options." = "Khi đọc, nhấn vào một trong hai chân trang bên dưới để chuyển đổi tùy chọn.";
 "Teal Mint" = "Xanh bạc hà ngọc lam";
 "Tell NewsBlur what you like to read and we’ll scout both our feed index and the open web." = "Cho NewsBlur biết bạn thích đọc gì, chúng tôi sẽ tìm kiếm trong chỉ mục nguồn cấp và trên web mở.";
 "Terminal" = "Thiết bị đầu cuối";
@@ -1735,6 +1792,7 @@
 "Text only" = "Chỉ văn bản";
 "Text view" = "Chế độ xem văn bản";
 "Text view conveniently extracts the story" = "Chế độ xem Văn bản trích xuất nội dung bài viết một cách tiện lợi";
+"Texture" = "Kết cấu";
 "That didn't change the proposal. Try saying it another way." = "Điều đó không làm thay đổi đề xuất. Hãy thử diễn đạt theo cách khác.";
 "That search could not be loaded." = "Không thể tải lượt tìm kiếm đó.";
 "That was a %@ second preview. Premium Archive unlocks full stories." = "Đó là bản nghe thử dài %@ giây. Premium Archive mở khóa toàn bộ bài viết.";
@@ -1794,6 +1852,8 @@
 "Tidy" = "Sắp xếp gọn";
 "Tight" = "Gọn";
 "Tile cards" = "Thẻ ô";
+"Time left" = "Thời gian còn lại";
+"Time left in story" = "Thời gian còn lại trong bài viết";
 "Timeline" = "Dòng thời gian";
 "Tint" = "Tông màu";
 "Tinted" = "Nhuốm màu";
@@ -1861,6 +1921,7 @@
 "Two Rows" = "Hai hàng";
 "Two columns" = "Hai cột";
 "Two finger double tap" = "Chạm đúp bằng hai ngón tay";
+"Two page" = "Hai trang";
 "Two rows" = "Hai hàng";
 "Two-finger swipe to switch" = "Vuốt bằng hai ngón tay để chuyển đổi";
 "Two-line names" = "Tên hai dòng";
@@ -1894,6 +1955,7 @@
 "Unread" = "Chưa đọc";
 "Unread + Focus" = "Chưa đọc + Tập trung";
 "Unread Stories" = "Bài viết chưa đọc";
+"Unread count" = "Số bài chưa đọc";
 "Unread dot" = "Chấm chưa đọc";
 "Unread only" = "Chỉ bài chưa đọc";
 "Unsave" = "Bỏ lưu";
@@ -1955,6 +2017,7 @@
 "Verify with Google" = "Xác minh bằng Google";
 "Verify your identity first" = "Trước tiên, hãy xác minh danh tính của bạn";
 "Version" = "Phiên bản";
+"Vertical" = "Dọc";
 "View" = "Chế độ xem";
 "View instructions" = "Xem hướng dẫn";
 "View mode" = "Chế độ xem";
@@ -1965,6 +2028,7 @@
 "Volume bar" = "Thanh âm lượng";
 "Waiting for a verdict…" = "Đang chờ kết quả đánh giá…";
 "Warm" = "Ấm";
+"Watercolor" = "Màu nước";
 "Web" = "Web";
 "Web Feeds from any website, even without RSS" = "Nguồn cấp dữ liệu web từ bất kỳ trang web nào, ngay cả khi không có RSS";
 "Wednesday" = "Thứ Tư";
@@ -1985,6 +2049,7 @@
 "Wide thumb" = "Ảnh thu nhỏ rộng";
 "Widely Read Stories" = "Bài viết được đọc nhiều";
 "Widely covered" = "Được đưa tin rộng rãi";
+"Widest" = "Rộng nhất";
 "Widget Site Stories" = "Bài viết từ trang web trong tiện ích";
 "Widget Stories" = "Bài viết trong tiện ích";
 "Widgets" = "Tiện ích";

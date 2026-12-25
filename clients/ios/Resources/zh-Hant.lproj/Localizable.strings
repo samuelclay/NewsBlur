@@ -120,6 +120,9 @@
 "%@w ago" = "%@ 週前";
 "%@¢ a credit past your plan's." = "超出方案額度後，每點收取 %@¢。";
 "%@×" = "%@ 倍";
+"%ld min left" = "剩餘 %ld 分鐘";
+"%ld of %ld" = "%ld／%ld";
+"%ld unread" = "%ld 篇未讀";
 "%ldd ago" = "%ld 天前";
 "%ldh ago" = "%ld 小時前";
 "%ldm ago" = "%ld 分鐘前";
@@ -150,6 +153,7 @@
 "50 / 50 zigzag" = "50／50 鋸齒狀";
 "500 stories" = "500 篇文章";
 "60 / 40 feature" = "60／40 功能";
+"< 1 min left" = "剩不到 1 分鐘";
 "< 15/month" = "每月少於 15 篇";
 "< 30/month" = "每月少於 30 篇";
 "< 5/month" = "每月少於 5 篇";
@@ -267,6 +271,7 @@
 "An image classifier on this site uses less than one credit a month." = "此網站的圖片分類器每月使用不到 1 點數。";
 "Analyze" = "分析";
 "Analyzing images..." = "正在分析圖片…";
+"Animation" = "動畫";
 "Another folder there already has this name." = "那裡已有另一個同名資料夾。";
 "Anything the AI should know" = "有什麼需要讓 AI 知道";
 "App Badge" = "App 圖示標記";
@@ -328,12 +333,14 @@
 "Bold" = "粗體";
 "Bold tiles" = "粗體方塊";
 "Bold top bar" = "粗體頂端列";
+"Book flip" = "翻頁";
 "Book reviews of new science fiction and fantasy" = "新科幻與奇幻作品的書評";
 "Bordered" = "有框線";
 "Borderless" = "無邊框";
 "Both" = "兩者";
 "Bottom" = "底部";
 "Bottom meter" = "底部刻度";
+"Bottom of story" = "文章底部";
 "Bracket counts" = "括號計數";
 "Briefing" = "每日簡報";
 "Brightness Override" = "亮度覆寫";
@@ -351,6 +358,7 @@
 "Caps" = "大寫";
 "Card" = "卡片";
 "Cards" = "卡片";
+"Center gap" = "中央間距";
 "Centered serif" = "置中襯線字體";
 "Change Story List" = "變更文章清單";
 "Change limit" = "變更上限";
@@ -398,6 +406,7 @@
 "Clear filters" = "清除篩選條件";
 "Clear search" = "清除搜尋";
 "Cleared all stories and images!" = "已清除所有文章和圖片！";
+"Clock" = "時鐘";
 "Close" = "關閉";
 "Close Original View" = "關閉原始檢視";
 "Close image" = "關閉圖片";
@@ -441,6 +450,7 @@
 "Copyright" = "著作權";
 "Coral Rose" = "珊瑚玫瑰";
 "Corner thumb" = "角落縮圖";
+"Cotton" = "棉花";
 "Could not completely clear the cache. Please try again." = "無法完全清除快取。請再試一次。";
 "Could not save your language. Please try again." = "無法儲存語言設定，請再試一次。";
 "Couldn't check story" = "無法檢查文章";
@@ -462,6 +472,7 @@
 "Create account" = "建立帳戶";
 "Create an account" = "建立帳戶";
 "Crisp edge" = "俐落邊緣";
+"Curl" = "捲曲";
 "Current plan" = "目前方案";
 "Custom" = "自訂";
 "Custom Domain" = "自訂網域";
@@ -471,6 +482,7 @@
 "Custom feed title" = "自訂訂閱來源標題";
 "Custom server" = "自訂伺服器";
 "Customize" = "自訂";
+"Customize actions…" = "自訂操作…";
 "Customize auto-read by site or folder" = "依網站或資料夾自訂自動標記為已讀";
 "Cycling" = "騎自行車";
 "Daily" = "每日";
@@ -555,10 +567,11 @@
 "Download stories" = "下載文章";
 "Download text" = "下載文字";
 "Download using" = "使用以下方式下載";
-"Drag to change the feed and story list width." = "拖曳以調整訂閱來源與文章清單的寬度。";
+"Drag to change the feed and story list width. Double-tap to reset." = "拖曳以調整訂閱來源和文章列表的寬度。點兩下即可重設。";
 "Duplex" = "雙面列印";
 "Each site starts with a suggested choice." = "每個網站一開始都會有一個建議選項。";
 "Edge emblem" = "邊緣標誌";
+"Edge tap" = "邊緣點按";
 "Edit" = "編輯";
 "Edit NewsBlur share…" = "編輯 NewsBlur 分享…";
 "Edit reply" = "編輯回覆";
@@ -574,6 +587,7 @@
 "Email" = "電子郵件";
 "Ember Orange" = "餘燼橘";
 "Enabled" = "已啟用";
+"End of feed" = "訂閱來源結尾";
 "Engineers writing about how large systems fail" = "工程師撰文探討大型系統如何故障";
 "Enter URL phrase..." = "輸入網址詞組…";
 "Enter a custom search query..." = "輸入自訂搜尋條件…";
@@ -620,6 +634,7 @@
 "Feed and story list" = "訂閱來源與文章清單";
 "Feed list" = "訂閱來源清單";
 "Feed list order" = "訂閱來源清單排序";
+"Feed name" = "訂閱來源名稱";
 "Feed source" = "訂閱來源";
 "Feeds" = "訂閱來源";
 "Feeds Style" = "訂閱來源樣式";
@@ -653,6 +668,7 @@
 "Fine-tune voice" = "微調語音";
 "Finish disconnecting Apple" = "完成中斷 Apple 連線";
 "Finished" = "已完成";
+"First story" = "第一篇文章";
 "Flat" = "扁平";
 "Flat Band + date" = "平面橫幅＋日期";
 "Flat outlined" = "扁平外框";
@@ -686,6 +702,7 @@
 "Font" = "字型";
 "Font..." = "字型…";
 "Font…" = "字型…";
+"Footer" = "頁尾";
 "Forgot Password?" = "忘記密碼？";
 "Forgot your password?" = "忘記密碼？";
 "Forward %@ seconds" = "往前 %@ 秒";
@@ -743,6 +760,7 @@
 "Hidden" = "已隱藏";
 "Hide" = "隱藏";
 "Hide Changes" = "隱藏變更";
+"Hide Reading Footer" = "隱藏閱讀頁尾";
 "Hide Sidebar" = "隱藏側邊欄";
 "Hide Story Titles" = "隱藏文章標題";
 "Hide Text" = "隱藏文字";
@@ -760,6 +778,7 @@
 "Highlight" = "醒目標示";
 "Highlight the paragraph being read" = "醒目標示正在朗讀的段落";
 "Highlights" = "重點摘要";
+"Horizontal" = "水平";
 "How much emotion" = "情感表現程度";
 "How much to change" = "變更幅度";
 "Icon skipped" = "已略過圖示";
@@ -839,6 +858,7 @@
 "Keyword Sections" = "關鍵字區段";
 "Keyword section %@" = "關鍵字區段 %@";
 "Keywords" = "關鍵字";
+"L" = "L";
 "Language" = "語言";
 "Large" = "大型";
 "Large Left" = "大型靠左";
@@ -856,7 +876,9 @@
 "Ledger" = "帳冊";
 "Ledger line" = "帳本線";
 "Left" = "左";
+"Left Footer" = "左側頁尾";
 "Left aligned" = "靠左對齊";
+"Left footer hidden. Tap to show reading progress." = "左側頁尾已隱藏。點一下即可顯示閱讀進度。";
 "Left out. Nothing in this folder changes." = "已排除。此資料夾中的項目不會變更。";
 "Left thumb" = "左側拇指";
 "Length" = "長度";
@@ -869,6 +891,7 @@
 "Light tint" = "淺色調";
 "Like" = "喜歡";
 "Like beats any number of dislikes:" = "「喜歡」勝過任意數量的「不喜歡」：";
+"Linen" = "亞麻布";
 "List" = "清單";
 "List style" = "清單樣式";
 "List styles" = "清單樣式";
@@ -878,6 +901,7 @@
 "Listen to 10 hours of stories read aloud a month" = "每月可聆聽 10 小時的文章朗讀";
 "Listen to 10 hours of stories read aloud a week" = "每週聆聽朗讀文章最多 10 小時";
 "Listen to story" = "聆聽文章";
+"Listening" = "聆聽中";
 "Listening isn't available right now." = "目前無法使用聆聽功能。";
 "Listening limit reached" = "已達收聽時數上限";
 "Literary Review" = "文學評論";
@@ -987,6 +1011,7 @@
 "Merge" = "合併";
 "Merge %1$@ into %2$@" = "將 %1$@ 合併至 %2$@";
 "Meter" = "儀表";
+"Mode" = "模式";
 "Model" = "模型";
 "Modified" = "已修改";
 "Monday" = "星期一";
@@ -1188,17 +1213,27 @@
 "Overlapping Card" = "重疊卡片";
 "Override system with brightness" = "依亮度覆寫系統外觀";
 "Overview" = "總覽";
+"Page" = "頁面";
+"Page %ld" = "第 %ld 頁";
+"Page %ld of %ld" = "第 %ld 頁，共 %ld 頁";
 "Page Down" = "下一頁";
 "Page Up" = "上一頁";
 "Page down; next unread story at the bottom" = "Page Down；在底部開啟下一篇未讀文章";
+"Page in story" = "文章中的頁面";
 "Page up; previous story at the top" = "Page Up；在頂部開啟上一篇文章";
+"Page width" = "頁面寬度";
+"Paged" = "分頁";
+"Paged Reading" = "分頁閱讀";
+"Paper" = "紙張";
 "Paper band" = "紙帶";
+"Paper texture" = "紙張紋理";
 "Password" = "密碼";
 "Past your plan's credits, classifiers keep running at %@¢ a credit." = "超出方案點數後，分類器仍會繼續執行，每點收取 %@¢。";
 "Paste a story title from the page" = "貼上頁面中的文章標題";
 "Paste any URL and NewsBlur creates a feed from the page, even without RSS." = "貼上任何網址，NewsBlur 就會從頁面建立訂閱來源，即使沒有 RSS 也可以。";
 "Pause" = "暫停";
 "Pause Listening" = "暫停聆聽";
+"Paused" = "已暫停";
 "Percentage of the visible story scrolled by Space or Shift-Space" = "按空白鍵或 Shift-空白鍵時，捲動目前顯示文章的百分比";
 "Permanently delete account" = "永久刪除帳戶";
 "Personal blogs about restoring old houses" = "記錄老屋修復的個人部落格";
@@ -1228,6 +1263,7 @@
 "Play videos" = "播放影片";
 "Playback position" = "播放位置";
 "Playback speed" = "播放速度";
+"Playing" = "正在播放";
 "Plays this story now" = "立即播放這篇文章";
 "Please log in to NewsBlur" = "請登入 NewsBlur";
 "Plum Berry" = "李子莓";
@@ -1267,6 +1303,7 @@
 "Privacy Policy" = "隱私權政策";
 "Privacy options for your blurblog" = "你的 Blurblog 隱私選項";
 "Profiling..." = "分析中…";
+"Progress" = "進度";
 "Propose a new set of folders. Locked folders still stay." = "提出一組新的資料夾方案。已鎖定的資料夾會維持不變。";
 "Propose changes" = "提出變更建議";
 "Proposed [a mark in the list of folders a site can be sent to: the folder the AI proposed for it]" = "已建議";
@@ -1282,6 +1319,7 @@
 "Quote a highlight" = "引用醒目標示內容";
 "Quote in Share" = "分享時引用";
 "Quoted post" = "引用貼文";
+"R" = "R";
 "RECOMMENDED PEOPLE TO FOLLOW" = "推薦追蹤的人";
 "RELATED SITES" = "相關網站";
 "Re-ask" = "重新提問";
@@ -1304,6 +1342,7 @@
 "Reader" = "閱讀器";
 "Reading" = "閱讀中";
 "Reading %@ sites" = "正在讀取 %@ 個網站";
+"Reading Footer" = "閱讀頁尾";
 "Reading Stories" = "閱讀文章";
 "Reading a story" = "正在閱讀文章";
 "Reading by folder is only available to" = "依資料夾閱讀僅適用於";
@@ -1330,6 +1369,9 @@
 "Related" = "相關";
 "Related Sites" = "相關網站";
 "Related sites" = "相關網站";
+"Release for next story" = "放開以查看下一篇文章";
+"Release for previous story" = "放開以查看上一篇文章";
+"Release to cancel" = "放開即可取消";
 "Reload Sites" = "重新載入網站";
 "Reloading..." = "正在重新載入…";
 "Remove" = "移除";
@@ -1379,6 +1421,8 @@
 "Revise proposal" = "修改提案";
 "Revised as you asked: “%@”" = "已依照你的要求修改：「%@」";
 "Revising..." = "正在修改…";
+"Right Footer" = "右側頁尾";
+"Right footer hidden. Tap to show reading progress." = "右側頁尾已隱藏。點一下即可顯示閱讀進度。";
 "River of News (reading by folder)" = "新聞流（依資料夾閱讀）";
 "Roomy" = "寬鬆";
 "Round" = "圓形";
@@ -1422,6 +1466,7 @@
 "Sci-Fi & Books" = "科幻與書籍";
 "Science" = "科學";
 "Scientists explaining new research in plain language" = "科學家以淺白易懂的語言解說最新研究";
+"Scroll" = "捲動";
 "Scroll horizontally" = "水平捲動";
 "Scroll to Comments" = "捲動至留言";
 "Scroll to comments" = "捲動至留言";
@@ -1473,6 +1518,7 @@
 "Settings" = "設定";
 "Shape" = "形狀";
 "Share" = "分享";
+"Share & Send" = "分享與傳送";
 "Share This Story" = "分享此文章";
 "Share This Story…" = "分享這篇文章…";
 "Share link…" = "分享連結…";
@@ -1498,6 +1544,7 @@
 "Show Listen" = "顯示聆聽";
 "Show Long Reads" = "顯示長篇閱讀";
 "Show Original Story" = "顯示原始文章";
+"Show Reading Footer" = "顯示閱讀頁尾";
 "Show Save" = "顯示儲存";
 "Show Share" = "顯示分享";
 "Show Sidebar" = "顯示側邊欄";
@@ -1537,6 +1584,7 @@
 "Single" = "單一";
 "Single Column" = "單欄";
 "Single column" = "單欄";
+"Single page" = "單頁";
 "Site" = "網站";
 "Site Notifications" = "網站通知";
 "Site Settings" = "網站設定";
@@ -1644,6 +1692,9 @@
 "Storing past hour" = "儲存過去一小時的內容";
 "Storing yesterday" = "儲存昨天的內容";
 "Story" = "文章";
+"Story #" = "文章編號";
+"Story %ld" = "第 %ld 篇文章";
+"Story %ld of %ld" = "第 %ld 篇，共 %ld 篇文章";
 "Story Buttons" = "文章按鈕";
 "Story Layout" = "文章版面配置";
 "Story List" = "文章清單";
@@ -1651,6 +1702,7 @@
 "Story Settings" = "文章設定";
 "Story Style" = "文章樣式";
 "Story Titles Style" = "文章標題樣式";
+"Story actions" = "文章操作";
 "Story count" = "文章數量";
 "Story detail" = "文章詳細資料";
 "Story image" = "文章圖片";
@@ -1658,10 +1710,13 @@
 "Story is shown (like wins)" = "顯示文章（喜歡優先）";
 "Story language" = "文章語言";
 "Story list toolbar position" = "文章清單工具列位置";
+"Story number" = "文章編號";
 "Story options" = "文章選項";
 "Story order" = "文章排序";
+"Story progress %" = "文章進度 %";
 "Story settings" = "文章設定";
 "Story styles" = "文章樣式";
+"Story title" = "文章標題";
 "Story title preview" = "文章標題預覽";
 "Story titles" = "文章標題";
 "Story titles layout" = "文章標題版面";
@@ -1691,6 +1746,7 @@
 "Sunday cadence" = "每週日更新";
 "Sunrise Gold" = "日出金";
 "Support Forum" = "支援論壇";
+"Swipe" = "滑動";
 "Swipe from left edge" = "從左側邊緣滑動";
 "Swipe from the left edge while reading" = "閱讀時從左側邊緣滑動";
 "Swipe left" = "向左滑動";
@@ -1715,6 +1771,7 @@
 "Tags" = "標籤";
 "Tall [grid height]" = "高";
 "Tall showcase" = "高挑展示";
+"Tap either bottom footer while reading to cycle through options." = "閱讀時點按底部任一頁尾，即可切換選項。";
 "Teal Mint" = "藍綠薄荷";
 "Tell NewsBlur what you like to read and we’ll scout both our feed index and the open web." = "告訴 NewsBlur 你喜歡閱讀什麼，我們會搜尋訂閱來源索引和開放網路。";
 "Terminal" = "終端機";
@@ -1735,6 +1792,7 @@
 "Text only" = "純文字";
 "Text view" = "文字檢視";
 "Text view conveniently extracts the story" = "文字檢視會方便地擷取文章內容";
+"Texture" = "紋理";
 "That didn't change the proposal. Try saying it another way." = "這沒有改變提案。試著換個方式描述。";
 "That search could not be loaded." = "無法載入此搜尋。";
 "That was a %@ second preview. Premium Archive unlocks full stories." = "這是 %@ 秒的預覽。Premium Archive 可解鎖完整文章。";
@@ -1794,6 +1852,8 @@
 "Tidy" = "整理";
 "Tight" = "緊湊";
 "Tile cards" = "方塊卡片";
+"Time left" = "剩餘時間";
+"Time left in story" = "文章剩餘時間";
 "Timeline" = "時間軸";
 "Tint" = "色調";
 "Tinted" = "染色";
@@ -1861,6 +1921,7 @@
 "Two Rows" = "兩列";
 "Two columns" = "兩欄";
 "Two finger double tap" = "雙指點兩下";
+"Two page" = "雙頁";
 "Two rows" = "兩列";
 "Two-finger swipe to switch" = "雙指滑動即可切換";
 "Two-line names" = "兩行名稱";
@@ -1894,6 +1955,7 @@
 "Unread" = "未讀";
 "Unread + Focus" = "未讀 + 焦點";
 "Unread Stories" = "未讀文章";
+"Unread count" = "未讀數";
 "Unread dot" = "未讀圓點";
 "Unread only" = "僅未讀";
 "Unsave" = "取消儲存";
@@ -1955,6 +2017,7 @@
 "Verify with Google" = "使用 Google 驗證";
 "Verify your identity first" = "請先驗證你的身分";
 "Version" = "版本";
+"Vertical" = "垂直";
 "View" = "檢視";
 "View instructions" = "查看說明";
 "View mode" = "檢視模式";
@@ -1965,6 +2028,7 @@
 "Volume bar" = "音量列";
 "Waiting for a verdict…" = "等待結果…";
 "Warm" = "暖色";
+"Watercolor" = "水彩";
 "Web" = "網頁";
 "Web Feeds from any website, even without RSS" = "任何網站的網頁訂閱來源，即使沒有 RSS 也可以";
 "Wednesday" = "星期三";
@@ -1985,6 +2049,7 @@
 "Wide thumb" = "寬幅縮圖";
 "Widely Read Stories" = "廣受閱讀的文章";
 "Widely covered" = "廣泛報導";
+"Widest" = "最寬";
 "Widget Site Stories" = "小工具網站文章";
 "Widget Stories" = "小工具文章";
 "Widgets" = "小工具";
