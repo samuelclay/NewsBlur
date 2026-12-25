@@ -6837,6 +6837,10 @@ def merge_feeds_locked(original_feed_id, duplicate_feed_id, force=False, preserv
     MStarredStory.switch_feed(original_feed.pk, duplicate_feed.pk)
     MStarredStoryCounts.switch_feed(original_feed.pk, duplicate_feed.pk)
 
+    from apps.timeless.models import MTimelessStory
+
+    MTimelessStory.switch_feed(original_feed.pk, duplicate_feed.pk)
+
     # Switch notification settings to the new feed
     MUserFeedNotification.switch_feed(original_feed.pk, duplicate_feed.pk)
 

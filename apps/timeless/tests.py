@@ -1581,9 +1581,9 @@ class Test_TimelessReviewGuards(TimelessTestBase):
             self.assertEqual(r3_resp["stories"][0]["story_hash"], stories[11].story_hash)
             self.assertEqual(r3_resp["next_scan_offset"], 12)
 
-            # Unread for_you/shuffle keeps next_scan_offset=None while the partial pool still
-            # has remaining items beyond this page (2 unread found, limit=1), and only advances
-            # next_scan_offset once the final item of that partial pool is consumed.
+            # Unread for_you/shuffle keeps next_scan_offset pinned to the current window start (6)
+            # while the partial pool still has remaining items beyond this page (2 unread found,
+            # limit=1), and advances next_scan_offset to 12 once the final item is consumed.
             with patch("apps.timeless.views.STATELESS_RANK_POOL", 6):
                 r_fy1 = json.loads(
                     client.get(
@@ -1611,7 +1611,7 @@ class Test_TimelessReviewGuards(TimelessTestBase):
                 )
             self.assertEqual(len(r_fy1["stories"]), 1)
             self.assertTrue(r_fy1["has_more"])
-            self.assertIsNone(r_fy1["next_scan_offset"])
+            self.assertEqual(r_fy1["next_scan_offset"], 6)
             self.assertEqual(len(r_fy2["stories"]), 1)
             self.assertNotEqual(r_fy1["stories"][0]["story_hash"], r_fy2["stories"][0]["story_hash"])
             self.assertTrue(r_fy2["has_more"])
@@ -2829,6 +2829,8 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         self.assertFalse(r2.json()["has_more"])
 
     def test_print_story_renders_timeless_only_essay_and_404s_unknown_hash(self):
+        from apps.rss_feeds.models import MStarredStory
+
         story = self.make_story("printable-timeless", title="Printable Timeless Essay")
         story.set_sanitized_content("<p>Longform craft worth printing.</p>")
         story.save()
@@ -2839,8 +2841,193 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         self.assertIn("Printable Timeless Essay", html)
         self.assertIn("Longform craft worth printing.", html)
 
+        # Inactive Timeless essays must not be publicly printable.
+        inactive = self.make_story("inactive-printable", title="Hidden Draft")
+        inactive.is_active = False
+        inactive.save()
+        self.assertEqual(
+            self.client.get("/reader/print", {"story_hash": inactive.story_hash}).status_code, 404
+        )
+
+        # Private/starred-only stories absent from MStory must not leak via /reader/print.
+        private_hash = f"{self.feed.pk}:dead01"
+        MStarredStory(
+            user_id=self.user.pk,
+            story_feed_id=self.feed.pk,
+            story_guid="private-newsletter-1",
+            story_hash=private_hash,
+            story_title="Private Saved Newsletter",
+            story_permalink="https://private.example/newsletter-1",
+            story_content="<p>Top secret private newsletter body</p>",
+            story_date=datetime.datetime.utcnow(),
+            starred_date=datetime.datetime.utcnow(),
+        ).save()
+        self.assertEqual(self.client.get("/reader/print", {"story_hash": private_hash}).status_code, 404)
+
         missing = self.client.get("/reader/print", {"story_hash": "invalid-hash"})
         self.assertEqual(missing.status_code, 404)
+
+    def test_unread_shuffle_advances_past_window_with_bounded_exclusions_and_stateless_pages(self):
+        import redis
+        from django.conf import settings
+
+        self.client.force_login(self.user)
+        r_story = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+        read_key = f"RS:{self.user.pk}"
+        self.addCleanup(r_story.delete, read_key)
+
+        stories = [
+            self.make_story(f"unread-shuf-{idx:03d}", title=f"Unread Shuffle {idx}", saves=400 - idx)
+            for idx in range(25)
+        ]
+        all_hashes = {s.story_hash for s in stories}
+
+        with (
+            patch("apps.timeless.views.SearchTimelessStory.query_hashes", return_value=None),
+            patch("apps.timeless.views.SHUFFLE_CHUNK_SIZE", 12),
+        ):
+            # Stateful client with bounded 12-hash trailing exclusions + scan_offset sees all 25
+            # unread stories across 3 windows without repeating or stalling.
+            seen = []
+            scan_offset = None
+            for page in range(1, 7):
+                params = {
+                    "sort": "shuffle",
+                    "read_filter": "unread",
+                    "page": page,
+                    "limit": 6,
+                    "shuffle_seed": "seed42",
+                }
+                if seen:
+                    params["exclude_hashes[]"] = seen[-12:]
+                if scan_offset is not None:
+                    params["scan_offset"] = scan_offset
+                resp = self.client.get("/timeless/stories", params)
+                self.assertEqual(resp.status_code, 200)
+                data = resp.json()
+                seen.extend(s["story_hash"] for s in data["stories"])
+                scan_offset = data.get("next_scan_offset")
+                if not data["has_more"]:
+                    break
+            self.assertEqual(len(seen), 25)
+            self.assertEqual(set(seen), all_hashes)
+
+    def test_submit_haiku_batch_atomically_reserves_stories_and_releases_on_failure_or_completion(self):
+        from apps.timeless.enrich import poll_haiku_batches, submit_haiku_batch
+
+        stories = []
+        for idx in range(4):
+            doc = self.make_story(f"claim-batch-{idx}", title=f"Claim Essay {idx}", saves=100 - idx)
+            doc.tagged_at = None
+            doc.save()
+            stories.append(doc)
+
+        fake_client = MagicMock()
+        fake_client.messages.batches.create.side_effect = [
+            MagicMock(id="batch_claim_1"),
+            RuntimeError("Anthropic 503"),
+            MagicMock(id="batch_claim_2"),
+        ]
+
+        # 1) First bounded submission claims top 2 stories.
+        job1 = submit_haiku_batch(limit=2, client=fake_client)
+        self.assertEqual(job1.batch_id, "batch_claim_1")
+        self.assertEqual(job1.story_hashes, [stories[0].story_hash, stories[1].story_hash])
+
+        # 2) Failing second submission attempts stories[2..3] and releases their claims on error.
+        with self.assertRaises(RuntimeError):
+            submit_haiku_batch(limit=2, client=fake_client)
+        stories[2].reload()
+        stories[3].reload()
+        self.assertIsNone(stories[2].tagging_batch_id)
+        self.assertIsNone(stories[3].tagging_batch_id)
+
+        # 3) Retry claims stories[2..3] — still never re-submitting stories[0..1] in job1.
+        job2 = submit_haiku_batch(limit=2, client=fake_client)
+        self.assertEqual(job2.batch_id, "batch_claim_2")
+        self.assertEqual(job2.story_hashes, [stories[2].story_hash, stories[3].story_hash])
+
+        # 4) Completing job1 with a failed entry releases that story's claim for future retries.
+        fake_poll_client = MagicMock()
+        fake_poll_client.messages.batches.retrieve.side_effect = [
+            MagicMock(processing_status="ended"),
+            MagicMock(processing_status="in_progress"),
+        ]
+        failed_entry = MagicMock()
+        failed_entry.custom_id = stories[0].story_hash.replace(":", "_")
+        failed_entry.result = MagicMock(type="errored")
+        fake_poll_client.messages.batches.results.return_value = [failed_entry]
+        poll_haiku_batches(client=fake_poll_client)
+        stories[0].reload()
+        stories[1].reload()
+        self.assertIsNone(stories[0].tagging_batch_id)
+        self.assertIsNone(stories[1].tagging_batch_id)
+
+    def test_merge_feeds_migrates_timeless_stories_profiles_and_search_index(self):
+        from apps.rss_feeds.models import MStarredStory, merge_feeds_locked
+
+        orig_feed = Feed.objects.create(
+            feed_address="https://mergepub.example/rss.xml",
+            feed_link="https://mergepub.example/",
+            feed_title="Merge Pub Canonical",
+            fetched_once=True,
+        )
+        dupe_feed = Feed.objects.create(
+            feed_address="https://mergepub.example/feed.xml",
+            feed_link="https://mergepub.example/",
+            feed_title="Merge Pub Duplicate",
+            fetched_once=True,
+        )
+        essay = self.make_story("merge-essay-1", title="Merged Feed Essay", domain="mergepub.example")
+        essay.story_feed_id = dupe_feed.pk
+        essay.story_guid = "https://mergepub.example/merge-essay-1"
+        essay.story_hash = f"{dupe_feed.pk}:11aa22"
+        essay.indexed_at = datetime.datetime.utcnow()
+        essay.save()
+        old_hash = essay.story_hash
+
+        MStarredStory(
+            user_id=self.user.pk,
+            story_feed_id=dupe_feed.pk,
+            story_guid=essay.story_guid,
+            story_hash=old_hash,
+            story_title=essay.story_title,
+            story_permalink=essay.story_permalink,
+            story_date=essay.story_date,
+            starred_date=datetime.datetime.utcnow(),
+            user_notes="Keep after feed merge",
+        ).save()
+
+        profile = MTimelessUserProfile.get_or_create(self.user.pk)
+        profile.votes = {old_hash: 1}
+        profile.seen_hashes = [old_hash]
+        profile.recent_trace = [{"id": old_hash, "r": 0.8}]
+        profile.save()
+
+        with (
+            patch("apps.timeless.search.SearchTimelessStory.delete_story", return_value=True) as mock_del,
+            patch("apps.timeless.search.SearchTimelessStory.index_story", return_value=True) as mock_idx,
+        ):
+            merge_feeds_locked(orig_feed.pk, dupe_feed.pk, force=True)
+
+        essay.reload()
+        self.assertEqual(essay.story_feed_id, orig_feed.pk)
+        self.assertTrue(essay.story_hash.startswith(f"{orig_feed.pk}:"))
+        self.assertNotEqual(essay.story_hash, old_hash)
+        mock_del.assert_called_once_with(old_hash)
+        mock_idx.assert_called_once()
+        self.assertEqual(mock_idx.call_args[0][0].story_hash, essay.story_hash)
+
+        # Saved story and Timeless profile hash references both match the migrated story_hash.
+        starred = MStarredStory.objects(user_id=self.user.pk, story_hash=essay.story_hash).first()
+        self.assertIsNotNone(starred)
+        self.assertEqual(starred.user_notes, "Keep after feed merge")
+
+        profile.reload()
+        self.assertEqual(profile.votes.get(essay.story_hash), 1)
+        self.assertNotIn(old_hash, profile.votes)
+        self.assertEqual(profile.seen_hashes, [essay.story_hash])
+        self.assertEqual(profile.recent_trace[0]["id"], essay.story_hash)
 
     def test_read_stories_with_date_filter_includes_timeless_only_stories(self):
         import redis

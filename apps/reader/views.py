@@ -6237,9 +6237,17 @@ def print_story(request):
     # readers hitting a print link still get a sane timezone instead of an AttributeError.
     user = get_user(request)
     timezone = user.profile.timezone
-    story, _ = MStory.find_story(story_hash=story_hash)
-    if not story:
-        raise Http404
+    try:
+        story = MStory.objects.get(story_hash=story_hash)
+    except MStory.DoesNotExist:
+        # apps/reader/views.py: Only fall back to public active Timeless Reads essays so this
+        # unauthenticated print endpoint never exposes private MStarredStory/MSharedStory rows.
+        from apps.timeless.models import MTimelessStory
+
+        timeless_story = MTimelessStory.objects(story_hash=story_hash, is_active=True).limit(1).first()
+        if not timeless_story:
+            raise Http404
+        story = timeless_story.as_mstory()
 
     story_date = story.story_date
 

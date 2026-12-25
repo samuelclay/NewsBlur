@@ -29,6 +29,7 @@ from apps.timeless.taxonomy import (
     theme_region_id,
     topic_id_for_subtopics,
 )
+from utils import log as logging
 
 TRACKING_PARAMS = frozenset(
     {
@@ -566,6 +567,8 @@ class MTimelessStory(mongo.Document):
         choices=["pending", "fetched", "failed", "blocked", "non_article"], default="pending"
     )
     content_sanitized = mongo.BooleanField(default=False)
+    tagging_batch_id = mongo.StringField()
+    tagging_claimed_at = mongo.DateTimeField()
     tagged_at = mongo.DateTimeField()
     embedded_at = mongo.DateTimeField()
     indexed_at = mongo.DateTimeField()
@@ -742,6 +745,92 @@ class MTimelessStory(mongo.Document):
             pass
 
     @classmethod
+    def switch_feed(cls, original_feed_id, duplicate_feed_id):
+        """Migrate Timeless stories, search docs, and profile hash references on feed merge."""
+        from apps.rss_feeds.models import MStory, renew_merge_feeds_locks
+        from apps.timeless.search import SearchTimelessStory
+
+        dup_stories = list(cls.objects(story_feed_id=duplicate_feed_id))
+        if not dup_stories:
+            return 0
+
+        logging.info(
+            " ---> Switching %s Timeless stories from feed %s to %s"
+            % (len(dup_stories), duplicate_feed_id, original_feed_id)
+        )
+        hash_map = {}
+        domains = set()
+        now = datetime.datetime.utcnow()
+
+        for story in dup_stories:
+            renew_merge_feeds_locks()
+            old_hash = story.story_hash
+            guid = story.story_guid or story.story_permalink
+            new_hash = MStory.feed_guid_hash_unsaved(original_feed_id, guid)
+            if story.site_domain:
+                domains.add(story.site_domain)
+
+            if new_hash == old_hash:
+                story.story_feed_id = original_feed_id
+                story.updated_at = now
+                story.save()
+                continue
+
+            existing = cls.objects(story_hash=new_hash).first()
+            was_indexed = bool(story.indexed_at)
+            if existing and existing.pk != story.pk:
+                # Survivor already holds an essay with this feed+guid identity; drop duplicate.
+                hash_map[old_hash] = new_hash
+                story.delete()
+                if was_indexed:
+                    try:
+                        SearchTimelessStory.delete_story(old_hash)
+                    except Exception as exc:
+                        logging.debug(f" ***> Timeless ES delete failed on feed merge ({old_hash}): {exc}")
+                continue
+
+            story.story_feed_id = original_feed_id
+            story.story_hash = new_hash
+            story.tagging_batch_id = None
+            story.tagging_claimed_at = None
+            story.updated_at = now
+            story.save()
+            hash_map[old_hash] = new_hash
+
+            if was_indexed:
+                try:
+                    SearchTimelessStory.delete_story(old_hash)
+                    if story.is_active:
+                        if SearchTimelessStory.index_story(story):
+                            story.indexed_at = datetime.datetime.utcnow()
+                            story.save()
+                        else:
+                            story.indexed_at = None
+                            story.save()
+                    else:
+                        story.indexed_at = None
+                        story.save()
+                except Exception as exc:
+                    logging.debug(
+                        f" ***> Timeless ES reindex failed on feed merge ({old_hash}->{new_hash}): {exc}"
+                    )
+                    story.indexed_at = None
+                    story.save()
+
+        if hash_map:
+            MTimelessUserProfile.remap_story_hashes(hash_map)
+
+        if domains:
+            try:
+                r_stats = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL)
+                for domain in domains:
+                    r_stats.delete(f"{DOMAIN_FEED_CACHE_PREFIX}{domain}")
+            except Exception:
+                pass
+
+        return len(dup_stories)
+
+    @classmethod
     def get_theme_counts(cls, force_refresh=False):
         """Return sidebar theme and format shortcut counts for active stories (cached in Redis)."""
         r = None
@@ -903,6 +992,68 @@ class MTimelessUserProfile(mongo.Document):
                 seen.append(h)
                 seen_set.add(h)
         self.seen_hashes = seen[-MAX_SEEN_HASHES:]
+
+    @classmethod
+    def remap_story_hashes(cls, hash_map):
+        """Rewrite votes, seen_hashes, and recent_trace IDs after a publisher feed merge."""
+        if not hash_map:
+            return 0
+        old_hashes = list(hash_map.keys())
+        updated_profiles = set()
+        chunk_size = 50
+        for idx in range(0, len(old_hashes), chunk_size):
+            batch = old_hashes[idx : idx + chunk_size]
+            or_clauses = [
+                {"seen_hashes": {"$in": batch}},
+                {"recent_trace.id": {"$in": batch}},
+            ]
+            for old_h in batch:
+                or_clauses.append({f"votes.{old_h}": {"$exists": True}})
+            for profile in cls.objects(__raw__={"$or": or_clauses}):
+                if profile.pk in updated_profiles:
+                    continue
+                changed = False
+                if profile.votes:
+                    new_votes = dict(profile.votes)
+                    for old_h, new_h in hash_map.items():
+                        if old_h in new_votes:
+                            val = new_votes.pop(old_h)
+                            if new_h not in new_votes:
+                                new_votes[new_h] = val
+                            changed = True
+                    if changed:
+                        profile.votes = new_votes
+                if profile.seen_hashes:
+                    remapped_seen = []
+                    seen_set = set()
+                    seen_changed = False
+                    for h in profile.seen_hashes:
+                        mapped = hash_map.get(h, h)
+                        if mapped != h:
+                            seen_changed = True
+                        if mapped not in seen_set:
+                            remapped_seen.append(mapped)
+                            seen_set.add(mapped)
+                    if seen_changed:
+                        profile.seen_hashes = remapped_seen[-MAX_SEEN_HASHES:]
+                        changed = True
+                if profile.recent_trace:
+                    trace_changed = False
+                    new_trace = []
+                    for ev in profile.recent_trace:
+                        if isinstance(ev, dict) and ev.get("id") in hash_map:
+                            ev = dict(ev)
+                            ev["id"] = hash_map[ev["id"]]
+                            trace_changed = True
+                        new_trace.append(ev)
+                    if trace_changed:
+                        profile.recent_trace = new_trace
+                        changed = True
+                if changed:
+                    profile.updated_at = datetime.datetime.utcnow()
+                    profile.save()
+                    updated_profiles.add(profile.pk)
+        return len(updated_profiles)
 
     def set_vote(self, story_hash, value):
         votes = dict(self.votes or {})

@@ -16,11 +16,13 @@ Generates OpenAI text-embedding-3-small vectors projected to both:
 import datetime
 import json
 import re
+import uuid
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import anthropic
 import redis
 from django.conf import settings
+from mongoengine.queryset.visitor import Q
 from openai import OpenAI
 
 from apps.search.projection_matrix import project_vector
@@ -162,6 +164,8 @@ def apply_tagging_result(story, parsed):
                 story.story_date = dt
 
     story.tagged_at = datetime.datetime.utcnow()
+    story.tagging_batch_id = None
+    story.tagging_claimed_at = None
     story.sync_derived_fields()
     story.save()
     return True
@@ -186,16 +190,46 @@ def _openai_client(timeout=None, max_retries=None):
     return OpenAI(**kwargs)
 
 
+BATCH_CLAIM_STALE_HOURS = 36
+
+
 def submit_haiku_batch(limit=1000, model=None, client=None):
     """Submit untagged fetched stories to the Anthropic Message Batches API (50% cost discount)."""
     model = model or ANTHROPIC_MODEL
-    stories = list(
-        MTimelessStory.objects(fetch_status="fetched", tagged_at=None).order_by("-saves_count").limit(limit)
+    now = datetime.datetime.utcnow()
+    stale_before = now - datetime.timedelta(hours=BATCH_CLAIM_STALE_HOURS)
+    claim_token = f"claim:{uuid.uuid4().hex}"
+
+    # Exclude stories already tracked by submitted/in-progress batches and atomically claim
+    # each story before issuing the paid Anthropic request so overlapping or repeated calls
+    # never double-submit the same essays.
+    in_flight_hashes = set()
+    for active_job in MTimelessBatchJob.objects(status__in=["submitted", "in_progress"]).only("story_hashes"):
+        in_flight_hashes.update(active_job.story_hashes or [])
+
+    claim_filter = Q(tagging_batch_id=None) | Q(tagging_claimed_at__lt=stale_before)
+    candidates = list(
+        MTimelessStory.objects(fetch_status="fetched", tagged_at=None)
+        .filter(claim_filter)
+        .order_by("-saves_count")
+        .limit(max(limit * 2, limit + len(in_flight_hashes)))
     )
+    stories = []
+    for cand in candidates:
+        if len(stories) >= limit:
+            break
+        if cand.story_hash in in_flight_hashes:
+            continue
+        claimed = (
+            MTimelessStory.objects(story_hash=cand.story_hash, fetch_status="fetched", tagged_at=None)
+            .filter(claim_filter)
+            .update_one(set__tagging_batch_id=claim_token, set__tagging_claimed_at=now)
+        )
+        if claimed:
+            stories.append(cand)
     if not stories:
         return None
 
-    client = client or _anthropic_client()
     requests_payload = []
     story_hashes = []
     for story in stories:
@@ -214,7 +248,15 @@ def submit_haiku_batch(limit=1000, model=None, client=None):
             }
         )
 
-    batch = client.messages.batches.create(requests=requests_payload)
+    try:
+        client = client or _anthropic_client()
+        batch = client.messages.batches.create(requests=requests_payload)
+    except Exception:
+        MTimelessStory.objects(story_hash__in=story_hashes, tagging_batch_id=claim_token).update(
+            unset__tagging_batch_id=1, unset__tagging_claimed_at=1
+        )
+        raise
+
     job = MTimelessBatchJob(
         batch_id=batch.id,
         model=model,
@@ -222,6 +264,9 @@ def submit_haiku_batch(limit=1000, model=None, client=None):
         status="submitted",
     )
     job.save()
+    MTimelessStory.objects(story_hash__in=story_hashes, tagging_batch_id=claim_token).update(
+        set__tagging_batch_id=batch.id
+    )
     logging.debug(f" ---> Timeless Haiku batch {batch.id} submitted with {len(stories)} stories ({model})")
     return job
 
@@ -284,6 +329,11 @@ def poll_haiku_batches(client=None):
         job.output_tokens = output_tokens
         job.completed_at = datetime.datetime.utcnow()
         job.save()
+
+        # Release claims on any failed or omitted entries so a later batch can retry them.
+        MTimelessStory.objects(
+            story_hash__in=list(job.story_hashes or []), tagging_batch_id=job.batch_id
+        ).update(unset__tagging_batch_id=1, unset__tagging_claimed_at=1)
 
         if input_tokens or output_tokens:
             LLMCostTracker.record_usage(
