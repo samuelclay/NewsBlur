@@ -323,4 +323,23 @@ class TimelessReadsFeedSetTest {
         assertEquals(27_000L, completed?.elapsedMs)
         assertEquals(0.9f, completed?.maxDepth ?: 0f, 0.001f)
     }
+
+    @Test
+    fun readingTimerIdentifiesSameStoryAcrossConfigurationChangeReselect() {
+        val timer = TimelessReadingTimer()
+        timer.start("99999:essay3", nowMs = 1_000L)
+        timer.recordDepth(0.35f)
+        timer.pause(nowMs = 4_000L)
+
+        // Configuration change calls onPageSelected with the same story hash: must not flush/reset.
+        assertTrue(timer.isTracking("99999:essay3"))
+        assertFalse(timer.isTracking("99999:other"))
+        timer.resume(nowMs = 4_500L)
+        timer.recordDepth(0.8f)
+
+        val completed = timer.finish(nowMs = 19_500L)
+        assertEquals("99999:essay3", completed?.storyHash)
+        assertEquals(18_000L, completed?.elapsedMs)
+        assertEquals(0.8f, completed?.maxDepth ?: 0f, 0.001f)
+    }
 }

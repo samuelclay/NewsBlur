@@ -705,6 +705,7 @@ class MTimelessStory(mongo.Document):
     story_author_name = mongo.StringField(default="")
     story_date = mongo.DateTimeField()
     story_content_z = mongo.BinaryField()
+    original_text_z = mongo.BinaryField()
     story_tags = mongo.ListField(mongo.StringField(max_length=250))
     image_urls = mongo.ListField(mongo.StringField(max_length=1024))
 
@@ -851,6 +852,7 @@ class MTimelessStory(mongo.Document):
             story_date=self.story_date or self.created_at or datetime.datetime.utcnow(),
             story_title=sanitize_plain_text(self.story_title) or self.site_domain or "",
             story_content_z=safe_content_z,
+            original_text_z=self.original_text_z,
             story_content_type="html",
             story_author_name=sanitize_plain_text(
                 self.story_author_name or self.site_name or self.site_domain

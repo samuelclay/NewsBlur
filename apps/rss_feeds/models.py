@@ -56,11 +56,7 @@ from apps.rss_feeds.tasks import (
     ScheduleCountTagsForUser,
     UpdateFeeds,
 )
-from apps.rss_feeds.text_importer import (
-    TextImporter,
-    is_google_consent_text,
-    is_google_news_url,
-)
+from apps.rss_feeds.text_importer import TextImporter, is_google_consent_text, is_google_news_url
 from apps.search.models import DiscoverStory, SearchFeed, SearchStory
 from apps.statistics.rstats import RStats
 from utils import feedfinder_forman, feedfinder_pilgrim
@@ -4675,7 +4671,7 @@ class MStory(mongo.Document):
         return stories
 
     @classmethod
-    def find_by_story_hashes(cls, story_hashes):
+    def find_by_story_hashes(cls, story_hashes, include_shared=True):
         from apps.social.models import MSharedStory
 
         multiple = isinstance(story_hashes, list) or isinstance(story_hashes, tuple)
@@ -4684,7 +4680,7 @@ class MStory(mongo.Document):
         stories = list(cls.objects(story_hash__in=story_hashes))
         hashes_found = {s.story_hash for s in stories}
         remaining_hashes = list(requested_hashes - hashes_found)
-        if remaining_hashes:
+        if remaining_hashes and include_shared:
             story_feed_ids = [h.split(":")[0] for h in remaining_hashes]
             shared_stories = list(
                 MSharedStory.objects(story_feed_id__in=story_feed_ids, story_hash__in=remaining_hashes)
@@ -4697,7 +4693,7 @@ class MStory(mongo.Document):
         if remaining_hashes:
             from apps.timeless.models import MTimelessStory
 
-            timeless_stories = MTimelessStory.objects(story_hash__in=remaining_hashes)
+            timeless_stories = MTimelessStory.objects(story_hash__in=remaining_hashes, is_active=True)
             stories.extend([ts.as_mstory() for ts in timeless_stories])
 
         if not multiple:
@@ -5163,8 +5159,20 @@ class MStory(mongo.Document):
                 logging.user(request, "~FRConsent wall refetch failed, leaving the stored story untouched")
                 return original_text
             if getattr(self, "_timeless_projection", False):
-                # apps/rss_feeds/models.py: Never insert a Timeless Reads projection into
-                # the polled feed's MStory collection when Text view fetches original text.
+                # apps/rss_feeds/models.py: Cache extracted original_text_z on MTimelessStory
+                # (never inserting into the polled feed's MStory collection). When TextImporter
+                # finds nothing longer than the already-extracted story_content_z, cache
+                # story_content_z so repeated Text view / print?text=1 hits don't re-fetch.
+                cached_z = self.original_text_z or (
+                    zlib.compress(smart_bytes(original_text)) if original_text else self.story_content_z
+                )
+                if cached_z:
+                    from apps.timeless.models import MTimelessStory
+
+                    self.original_text_z = cached_z
+                    MTimelessStory.objects(story_hash=self.story_hash).update_one(
+                        set__original_text_z=cached_z
+                    )
                 return original_text
             try:
                 self.save()

@@ -10,6 +10,7 @@ Endpoints:
 
 import datetime
 import hashlib
+import math
 import random
 
 import redis
@@ -1255,13 +1256,14 @@ def record_timeless_telemetry(request):
     def _int(name, default=0):
         try:
             return max(0, int(float(request.POST.get(name, default))))
-        except (TypeError, ValueError):
+        except (TypeError, ValueError, OverflowError):
             return default
 
     def _float(name, default=0.0):
         try:
-            return float(request.POST.get(name, default))
-        except (TypeError, ValueError):
+            val = float(request.POST.get(name, default))
+            return val if math.isfinite(val) else default
+        except (TypeError, ValueError, OverflowError):
             return default
 
     dwell_ms = _int("dwell_ms", 0)

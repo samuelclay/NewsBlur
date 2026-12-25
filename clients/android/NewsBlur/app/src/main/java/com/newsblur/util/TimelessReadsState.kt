@@ -520,6 +520,8 @@ class TimelessReadingTimer {
         maxDepth = 0f
     }
 
+    fun isTracking(hash: String?): Boolean = !hash.isNullOrBlank() && storyHash == hash
+
     fun restore(
         hash: String,
         savedAccumulatedMs: Long,

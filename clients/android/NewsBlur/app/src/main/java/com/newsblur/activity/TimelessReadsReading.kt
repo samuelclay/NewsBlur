@@ -73,9 +73,17 @@ class TimelessReadsReading : Reading() {
     }
 
     override fun onPageSelected(position: Int) {
+        val nextHash = currentStoryAt(position)?.storyHash
+        if (!nextHash.isNullOrBlank() && readingTimer.isTracking(nextHash)) {
+            // TimelessReadsReading.kt: Retain the active timer and maxDepth when configuration
+            // changes reselect the same essay instead of emitting a premature bounce.
+            super.onPageSelected(position)
+            currentHashFlow.value = nextHash
+            readingTimer.resume(SystemClock.elapsedRealtime())
+            return
+        }
         flushCurrentStoryTelemetry()
         super.onPageSelected(position)
-        val nextHash = currentStoryAt(position)?.storyHash
         if (!nextHash.isNullOrBlank()) {
             currentHashFlow.value = nextHash
             readingTimer.start(nextHash, SystemClock.elapsedRealtime())

@@ -194,6 +194,7 @@ def upsert_timeless_candidate(
     site_name=None,
     story_date=None,
     existing_mstory=None,
+    existing_identity=None,
     domain_cache=None,
 ):
     """Create or merge an MTimelessStory candidate deduplicated by canonical URL."""
@@ -207,6 +208,8 @@ def upsert_timeless_candidate(
 
     lookup_urls = _legacy_permalink_candidates(url, canon_url)
     existing = MTimelessStory.objects(story_permalink__in=lookup_urls).first()
+    if not existing and existing_identity and existing_identity.get("story_hash"):
+        existing = MTimelessStory.objects(story_hash=str(existing_identity["story_hash"])).first()
     if existing:
         changed = False
         saves_changed = False
@@ -237,6 +240,7 @@ def upsert_timeless_candidate(
     # by the indexed story_feed_id key and never scans the global stories collection.
     mstory = None
     feed = None
+    adopted_identity = None
     if existing_mstory is not None:
         cand_feed = (
             Feed.objects.filter(pk=int(existing_mstory.story_feed_id))
@@ -247,7 +251,27 @@ def upsert_timeless_candidate(
             mstory = existing_mstory
             feed = cand_feed
 
-    if not mstory:
+    if (
+        not mstory
+        and existing_identity
+        and existing_identity.get("story_feed_id")
+        and existing_identity.get("story_hash")
+    ):
+        # apps/timeless/ingest.py: When an evergreen MStarredStory's MStory has aged out,
+        # preserve its original public feed/hash/GUID identity so existing saves, highlights,
+        # shares, and read state stay attached instead of minting a replacement URL hash.
+        cand_feed = (
+            Feed.objects.filter(pk=int(existing_identity["story_feed_id"]))
+            .only("pk", "feed_title", "feed_address", "branch_from_feed_id", "num_subscribers")
+            .first()
+        )
+        if is_public_adoptable_feed(cand_feed):
+            ident_hash = str(existing_identity["story_hash"])
+            if ident_hash.startswith(f"{cand_feed.pk}:"):
+                feed = cand_feed
+                adopted_identity = existing_identity
+
+    if not mstory and not adopted_identity:
         feed = resolve_feed_for_domain(
             domain, site_name=site_name, story_url=canon_url, domain_cache=domain_cache
         )
@@ -264,6 +288,15 @@ def upsert_timeless_candidate(
         feed_id = int(mstory.story_feed_id)
         story_hash = mstory.story_hash
         story_guid = mstory.story_guid
+        author_name = mstory.story_author_name or ""
+        resolved_site_name = site_name or feed.feed_title or domain
+    elif adopted_identity and feed:
+        feed_id = int(feed.pk)
+        story_hash = str(adopted_identity["story_hash"])
+        if MTimelessStory.objects(story_hash=story_hash).first():
+            return MTimelessStory.objects(story_hash=story_hash).first(), False
+        story_guid = adopted_identity.get("story_guid") or canon_url
+        author_name = adopted_identity.get("story_author_name") or ""
         resolved_site_name = site_name or feed.feed_title or domain
     else:
         feed_id = int(feed.pk)
@@ -272,6 +305,7 @@ def upsert_timeless_candidate(
         if MTimelessStory.objects(story_hash=story_hash).first():
             return MTimelessStory.objects(story_hash=story_hash).first(), False
         story_guid = canon_url
+        author_name = ""
         resolved_site_name = site_name or feed.feed_title or domain
 
     theme_slug, subject_name = subject_to_theme_and_name(subject_id)
@@ -282,7 +316,7 @@ def upsert_timeless_candidate(
         story_guid=story_guid,
         story_permalink=canon_url,
         story_title=clean_title[:1024],
-        story_author_name=sanitize_plain_text((mstory.story_author_name if mstory else "") or ""),
+        story_author_name=sanitize_plain_text(author_name),
         story_date=story_date or (mstory.story_date if mstory else None) or datetime.datetime.utcnow(),
         source=source,
         external_id=external_id,
@@ -462,6 +496,9 @@ def sync_newsblur_evergreen(limit=500, min_saves=2, min_words=450):
                         "$group": {
                             "_id": "$story_hash",
                             "saves": {"$sum": 1},
+                            "story_feed_id": {"$first": "$story_feed_id"},
+                            "story_guid": {"$first": "$story_guid"},
+                            "story_author_name": {"$first": "$story_author_name"},
                             "permalink": {"$first": "$story_permalink"},
                             "title": {"$first": "$story_title"},
                             "story_date": {"$first": "$story_date"},
@@ -487,6 +524,12 @@ def sync_newsblur_evergreen(limit=500, min_saves=2, min_words=450):
                     newsblur_saves=int(row["saves"]),
                     story_date=row.get("story_date"),
                     existing_mstory=mstory,
+                    existing_identity={
+                        "story_feed_id": row.get("story_feed_id"),
+                        "story_hash": row["_id"],
+                        "story_guid": row.get("story_guid"),
+                        "story_author_name": row.get("story_author_name"),
+                    },
                     domain_cache=domain_cache,
                 )
                 if doc:

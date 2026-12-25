@@ -3666,3 +3666,154 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         RUserStory.mark_story_hash_unread(self.user, essay.story_hash, r=r_story)
         self.assertFalse(r_story.sismember(f"{TIMELESS_READ_KEY_PREFIX}{self.user.pk}", essay.story_hash))
         self.assertEqual(filter_unread_story_hashes(self.user.pk, [essay.story_hash]), [essay.story_hash])
+
+    def test_read_stories_does_not_leak_private_shared_story_fallback(self):
+        import redis
+        from django.conf import settings
+
+        from apps.reader.models import RUserStory
+        from apps.social.models import MSharedStory
+
+        private_owner = User.objects.create_user(
+            username="private_sharer", email="priv_sharer@example.com", password="pw"
+        )
+        self.addCleanup(private_owner.delete)
+        private_owner.profile.private = True
+        private_owner.profile.save()
+
+        pub_feed = Feed.objects.create(
+            feed_address="https://privshare.example/rss.xml",
+            feed_link="https://privshare.example/",
+            feed_title="Priv Share Feed",
+            fetched_once=True,
+        )
+        private_hash = f"{pub_feed.pk}:99ee11"
+        shared = MSharedStory(
+            user_id=private_owner.pk,
+            story_feed_id=pub_feed.pk,
+            story_date=datetime.datetime.utcnow(),
+            story_title="Private Follower-Only Shared Copy",
+            story_content="Secret private notes and content",
+            story_permalink="https://privshare.example/secret",
+            story_guid="https://privshare.example/secret",
+            story_hash=private_hash,
+            shared_date=datetime.datetime.utcnow(),
+        )
+        shared.save()
+        self.addCleanup(shared.delete)
+
+        public_essay = self.make_story("public-read-essay", title="Public Timeless Essay")
+
+        r_story = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+        for key in (
+            f"RS:{self.user.pk}",
+            f"lRS:{self.user.pk}",
+            f"RS:{self.user.pk}:{pub_feed.pk}",
+            f"RS:{self.user.pk}:{public_essay.story_feed_id}",
+        ):
+            self.addCleanup(r_story.delete, key)
+
+        # Attacker marks private_hash + public_essay read and queries /reader/read_stories.
+        RUserStory.mark_story_hashes_read(self.user.pk, [private_hash, public_essay.story_hash])
+        self.client.force_login(self.user)
+        resp = self.client.get("/reader/read_stories")
+        self.assertEqual(resp.status_code, 200)
+        returned_hashes = [s["story_hash"] for s in resp.json()["stories"]]
+        self.assertIn(public_essay.story_hash, returned_hashes)
+        self.assertNotIn(private_hash, returned_hashes)
+
+    def test_timeless_projection_caches_original_text_on_timeless_story(self):
+        import zlib
+
+        from apps.rss_feeds.models import MStory
+
+        essay = self.make_story("cached-text-essay", title="Cached Text Essay")
+        essay.original_text_z = None
+        essay.save()
+
+        long_html = "<article><p>" + ("Full extracted essay prose. " * 120) + "</p></article>"
+        fetch_calls = {"count": 0}
+
+        def _fake_fetch(self_importer, return_document=False):
+            fetch_calls["count"] += 1
+            self_importer.story.original_text_z = zlib.compress(long_html.encode("utf-8"))
+            return {"content": long_html, "image": None}
+
+        with patch("apps.rss_feeds.text_importer.TextImporter.fetch", new=_fake_fetch):
+            proj1, _ = MStory.find_story(essay.story_feed_id, essay.story_hash)
+            text1 = proj1.fetch_original_text()
+            self.assertEqual(fetch_calls["count"], 1)
+            self.assertIn("Full extracted essay prose", str(text1))
+
+            # Second open reloads from MTimelessStory.original_text_z without re-fetching publisher.
+            proj2, _ = MStory.find_story(essay.story_feed_id, essay.story_hash)
+            text2 = proj2.fetch_original_text()
+            self.assertEqual(fetch_calls["count"], 1)
+            self.assertIn("Full extracted essay prose", text2.decode("utf-8"))
+
+        # Polled MStory collection remained clean (no inserted Timeless projection).
+        self.assertIsNone(MStory.objects(story_hash=essay.story_hash).first())
+
+    def test_sync_newsblur_evergreen_preserves_expired_starred_story_identity(self):
+        from apps.rss_feeds.models import MStarredStory
+        from apps.timeless.ingest import sync_newsblur_evergreen
+        from apps.timeless.models import compute_timeless_story_hash
+
+        pub_feed = Feed.objects.create(
+            feed_address="https://evergreen-guid.example/rss.xml",
+            feed_link="https://evergreen-guid.example/",
+            feed_title="Evergreen GUID Pub",
+            active=True,
+            num_subscribers=250,
+            active_subscribers=250,
+            fetched_once=True,
+        )
+        orig_guid = "tag:evergreen-guid.example,2021:essay-42"
+        permalink = "https://evergreen-guid.example/essays/durable-identity"
+
+        # Two users saved this essay, and its MStory has since aged out (deleted from MStory).
+        saved_hash = None
+        for uid in (self.user.pk, self.archive_user.pk):
+            st = MStarredStory(
+                user_id=uid,
+                story_feed_id=pub_feed.pk,
+                story_date=datetime.datetime(2021, 5, 1, 12, 0, 0),
+                story_title="Durable Identity Essay",
+                story_author_name="Jane Author",
+                story_permalink=permalink,
+                story_guid=orig_guid,
+                starred_date=datetime.datetime.utcnow(),
+            )
+            st.save()
+            saved_hash = st.story_hash
+            self.addCleanup(st.delete)
+
+        url_derived_hash = compute_timeless_story_hash(pub_feed.pk, permalink)
+        self.assertNotEqual(saved_hash, url_derived_hash)
+
+        res = sync_newsblur_evergreen(limit=10, min_saves=2, min_words=200)
+        self.assertGreaterEqual(res["created"], 1)
+
+        doc = MTimelessStory.objects(story_permalink=permalink).first()
+        self.assertIsNotNone(doc)
+        self.assertEqual(doc.story_feed_id, pub_feed.pk)
+        self.assertEqual(doc.story_hash, saved_hash)
+        self.assertEqual(doc.story_guid, orig_guid)
+        self.assertEqual(doc.story_author_name, "Jane Author")
+
+    def test_telemetry_handles_inf_and_nan_inputs_without_500(self):
+        essay = self.make_story("inf-telemetry", title="Inf Telemetry Essay")
+        self.client.force_login(self.user)
+        resp = self.client.post(
+            "/timeless/telemetry",
+            {
+                "story_hash": essay.story_hash,
+                "dwell_ms": "inf",
+                "read_ms": "nan",
+                "depth": "inf",
+                "rereads": "-inf",
+                "opened": "true",
+            },
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.json()["code"], 1)
