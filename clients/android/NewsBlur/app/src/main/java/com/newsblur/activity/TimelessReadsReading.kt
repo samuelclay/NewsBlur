@@ -34,7 +34,7 @@ class TimelessReadsReading : Reading() {
 
     override fun onCreate(savedInstanceBundle: Bundle?) {
         super.onCreate(savedInstanceBundle)
-        val themeName = TimelessReadsState.themeNameForSlug(fs?.timelessThemeSlug)
+        val themeName = TimelessReadsState.themeNameForSlug(this, fs?.timelessThemeSlug)
         val baseTitle = resources.getString(R.string.timeless_reads_title)
         val toolbarTitle = if (themeName != null) "$baseTitle — $themeName" else baseTitle
         UIUtils.setupToolbar(this, R.drawable.ic_timeless_reads, toolbarTitle, false)
@@ -58,16 +58,23 @@ class TimelessReadsReading : Reading() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (!currentHashFlow.value.isNullOrBlank() && activeStoryStartedMs <= 0L) {
+            activeStoryStartedMs = SystemClock.elapsedRealtime()
+        }
+    }
+
     override fun onPause() {
-        flushCurrentStoryTelemetry()
+        flushCurrentStoryTelemetry(resetTimer = false)
         super.onPause()
     }
 
-    private fun flushCurrentStoryTelemetry() {
+    private fun flushCurrentStoryTelemetry(resetTimer: Boolean = true) {
         val hash = currentHashFlow.value ?: return
         if (activeStoryStartedMs <= 0L) return
         val elapsedMs = SystemClock.elapsedRealtime() - activeStoryStartedMs
-        activeStoryStartedMs = SystemClock.elapsedRealtime()
+        activeStoryStartedMs = if (resetTimer) SystemClock.elapsedRealtime() else 0L
         if (elapsedMs >= 800L) {
             lifecycleScope.launch(Dispatchers.IO) {
                 TimelessReadsState.sendTelemetry(networkClient, hash, elapsedMs, opened = true)

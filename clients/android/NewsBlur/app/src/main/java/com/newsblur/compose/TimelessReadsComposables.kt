@@ -148,13 +148,14 @@ fun TimelessFilterBar(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            TimelessReadsState.SORT_OPTIONS.forEach { (key, label) ->
-                val selected = filters.sort == key
+            TimelessReadsState.SORT_OPTION_ITEMS.forEach { option ->
+                val label = stringResource(option.labelRes)
+                val selected = filters.sort == option.key
                 TimelessChip(
-                    label = if (key == "for_you" && !profile.isArchive) "$label ★" else label,
+                    label = if (option.key == "for_you" && !profile.isArchive) "$label ★" else label,
                     selected = selected,
                     palette = palette,
-                    onClick = { onSortSelected(key) },
+                    onClick = { onSortSelected(option.key) },
                 )
             }
 
@@ -166,13 +167,13 @@ fun TimelessFilterBar(
                         .background(palette.divider),
             )
 
-            TimelessReadsState.READING_TIME_OPTIONS.forEach { (key, label) ->
-                val selected = filters.readingTime == key
+            TimelessReadsState.READING_TIME_OPTION_ITEMS.forEach { option ->
+                val selected = filters.readingTime == option.key
                 TimelessChip(
-                    label = label,
+                    label = stringResource(option.labelRes),
                     selected = selected,
                     palette = palette,
-                    onClick = { onReadingTimeSelected(key) },
+                    onClick = { onReadingTimeSelected(option.key) },
                 )
             }
 
@@ -187,7 +188,12 @@ fun TimelessFilterBar(
             val activeSteering =
                 filters.tags.size + profile.boostedThemes.size + profile.mutedThemes.size + profile.customInterests.size
             TimelessChip(
-                label = if (activeSteering > 0) "Tags ($activeSteering)" else "Tags",
+                label =
+                    if (activeSteering > 0) {
+                        stringResource(R.string.timeless_tags_count_label, activeSteering)
+                    } else {
+                        stringResource(R.string.timeless_tags_label)
+                    },
                 selected = drawerOpen || activeSteering > 0,
                 palette = palette,
                 onClick = { drawerOpen = !drawerOpen },
@@ -207,7 +213,14 @@ fun TimelessFilterBar(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    text = if (profile.isArchive) "Tap a topic to boost (+), tap again to mute (−)" else "Tap tags to filter essays",
+                    text =
+                        stringResource(
+                            if (profile.isArchive) {
+                                R.string.timeless_drawer_hint_archive
+                            } else {
+                                R.string.timeless_drawer_hint_filter
+                            },
+                        ),
                     color = palette.textSecondary,
                     fontSize = 11.sp,
                 )
@@ -216,12 +229,25 @@ fun TimelessFilterBar(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
+                    val boostedLower =
+                        (profile.boostedThemes + profile.customInterests).map { it.lowercase() }.toSet()
+                    val mutedLower = profile.mutedThemes.map { it.lowercase() }.toSet()
+                    val filteredLower = filters.tags.map { it.lowercase() }.toSet()
                     val allPills =
-                        (TimelessReadsState.STARTER_PILLS + profile.customInterests).distinct()
+                        (
+                            profile.customInterests +
+                                profile.boostedThemes +
+                                profile.mutedThemes +
+                                filters.tags +
+                                TimelessReadsState.STARTER_PILLS
+                        ).map { it.trim() }
+                            .filter { it.isNotEmpty() }
+                            .distinctBy { it.lowercase() }
                     allPills.forEach { label ->
-                        val isBoosted = profile.boostedThemes.contains(label) || profile.customInterests.contains(label)
-                        val isMuted = profile.mutedThemes.contains(label)
-                        val isFiltered = filters.tags.contains(label)
+                        val lower = label.lowercase()
+                        val isBoosted = boostedLower.contains(lower)
+                        val isMuted = mutedLower.contains(lower)
+                        val isFiltered = filteredLower.contains(lower)
                         TopicSteerPill(
                             label = label,
                             boosted = isBoosted || isFiltered,
@@ -287,7 +313,7 @@ fun TimelessFilterBar(
                             )
                         }
                         TimelessChip(
-                            label = "Add",
+                            label = stringResource(R.string.timeless_add_interest),
                             selected = customDraft.isNotBlank(),
                             palette = palette,
                             onClick = {
@@ -336,16 +362,22 @@ fun TimelessStoryFeedbackBar(
     val palette = remember(theme) { TimelessPalette.colors(theme) }
     val currentVote = meta?.userVote ?: 0
     val hook = meta?.hook?.trim().orEmpty()
-    val factsText =
-        remember(meta) {
-            buildList {
-                if (!meta?.themeName.isNullOrBlank()) add(meta!!.themeName)
-                val minutes = meta?.readingMinutes ?: 0
-                if (minutes > 0) add("$minutes min read")
-                val saves = meta?.saveCount ?: 0
-                if (saves > 0) add("$saves ${if (saves == 1) "save" else "saves"}")
-            }.joinToString(" · ")
+    val themeNameText =
+        TimelessReadsState.themeNameResForSlug(meta?.theme)?.let { stringResource(it) }
+            ?: meta?.themeName.orEmpty()
+    val minutes = meta?.readingMinutes ?: 0
+    val minutesText = if (minutes > 0) stringResource(R.string.timeless_min_read, minutes) else ""
+    val saves = meta?.saveCount ?: 0
+    val savesText =
+        when {
+            saves == 1 -> stringResource(R.string.timeless_save_singular)
+            saves > 1 -> stringResource(R.string.timeless_save_plural, saves)
+            else -> ""
         }
+    val factsText =
+        listOf(themeNameText, minutesText, savesText)
+            .filter { it.isNotBlank() }
+            .joinToString(" · ")
     val topicLabels =
         remember(meta) {
             buildList {

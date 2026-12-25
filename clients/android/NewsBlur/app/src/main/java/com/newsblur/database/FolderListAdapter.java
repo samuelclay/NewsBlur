@@ -393,7 +393,7 @@ public class FolderListAdapter extends BaseExpandableListAdapter {
                 dot.setBackground(bg);
             }
             TextView nameView = v.findViewById(R.id.row_timeless_theme_name);
-            nameView.setText(item.getName());
+            nameView.setText(item.getNameRes());
             nameView.setTextSize(textSize * defaultTextSize_childName);
             nameView.setAlpha(NONZERO_UNREADS_ALPHA);
             nameView.setPaddingRelative(nameView.getPaddingStart(), titleVerticalPadding, nameView.getPaddingEnd(), titleVerticalPadding);

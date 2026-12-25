@@ -94,13 +94,32 @@ struct TimelessThemeItem: Identifiable, Hashable {
         return ""
     }
 
+    static func localizedThemeTitle(forSlug slug: String, fallback: String? = nil) -> String {
+        switch slug {
+        case "ai": return NBLocalization.text("AI")
+        case "computing": return NBLocalization.text("Computing & Math")
+        case "science": return NBLocalization.text("Science & Nature")
+        case "society": return NBLocalization.text("Society & History")
+        case "life": return NBLocalization.text("Life & Mind")
+        case "culture": return NBLocalization.text("Culture & Arts")
+        case "design": return NBLocalization.text("Design & Internet")
+        case "business": return NBLocalization.text("Business & Economics")
+        case "deep-dives": return NBLocalization.text("Deep Dives")
+        case "personal-essays": return NBLocalization.text("Personal Essays")
+        case "short-reads": return NBLocalization.text("Short Reads")
+        default:
+            if let fallback, !fallback.isEmpty {
+                return fallback
+            }
+            return slug.replacingOccurrences(of: "-", with: " ").capitalized
+        }
+    }
+
     static func themeTitle(for feedID: String?) -> String {
         let slug = themeSlug(from: feedID)
         let all = shared.themes + shared.formats
-        if let item = all.first(where: { $0.slug == slug }) {
-            return item.name
-        }
-        return slug.replacingOccurrences(of: "-", with: " ").capitalized
+        let fallback = all.first(where: { $0.slug == slug })?.name
+        return localizedThemeTitle(forSlug: slug, fallback: fallback)
     }
 
     static func folderTitle(for folder: String?) -> String {
@@ -336,7 +355,9 @@ struct TimelessThemeItem: Identifiable, Hashable {
         let hook = (tl["hook"] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         let minutes = (tl["reading_minutes"] as? Int) ?? 0
         let saves = (tl["saves_count"] as? Int) ?? 0
-        let themeName = (tl["theme_name"] as? String) ?? ""
+        let themeSlug = (tl["theme"] as? String) ?? ""
+        let rawThemeName = (tl["theme_name"] as? String) ?? ""
+        let themeName = themeSlug.isEmpty ? rawThemeName : localizedThemeTitle(forSlug: themeSlug, fallback: rawThemeName)
         let vote = (tl["vote"] as? Int) ?? (story["recommendation_feedback"] as? Int) ?? 0
         let subtopics = tl["subtopics"] as? [String] ?? []
         let styleTags = tl["style_tags"] as? [String] ?? []
@@ -344,8 +365,13 @@ struct TimelessThemeItem: Identifiable, Hashable {
         // TimelessReads.swift: Full-width seam band with summary, metadata facts, thumbs feedback, and topic pills.
         var facts: [String] = []
         if !themeName.isEmpty { facts.append(themeName) }
-        if minutes > 0 { facts.append("\(minutes) min read") }
-        if saves > 0 { facts.append("\(saves) \(saves == 1 ? "save" : "saves")") }
+        if minutes > 0 { facts.append(String(format: NBLocalization.text("%d min read"), minutes)) }
+        if saves > 0 {
+            let savesText = saves == 1
+                ? NBLocalization.text("1 save")
+                : String(format: NBLocalization.text("%d saves"), saves)
+            facts.append(savesText)
+        }
 
         let theme = ThemeManager.shared.effectiveTheme ?? ThemeStyleLight
         let seamBg: String
@@ -477,13 +503,16 @@ struct TimelessThemeItem: Identifiable, Hashable {
         let factsHTML = facts.isEmpty ? "" : "<div style=\"flex-shrink:0;font-size:11px;font-weight:500;font-variant-numeric:tabular-nums;color:\(mutedColor);\">\(escapeHTML(facts.joined(separator: " · ")))</div>"
         let topRowHTML = (hook.isEmpty && facts.isEmpty) ? "" : "<div style=\"display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;\">\(descHTML)\(factsHTML)</div>"
 
+        let moreLabel = escapeHTML(NBLocalization.text("More like this"))
+        let lessLabel = escapeHTML(NBLocalization.text("Less like this"))
+
         return """
         <div id="NB-timeless-story-bar" style="display:flex;flex-direction:column;gap:9px;margin:0;padding:11px 16px 12px;background:\(seamBg);border-top:1px solid \(seamBorder);border-bottom:1px solid \(seamBorder);font-family:-apple-system,sans-serif;font-style:normal;">
             \(topRowHTML)
             <div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;">
                 <div style="display:inline-flex;align-items:center;border-radius:4px;overflow:hidden;background:\(ctrlBg);box-shadow:0 0 0 1px \(ctrlBorder);margin-right:3px;">
-                    <a id="NB-tl-more" href="http://ios.newsblur.com/timeless-vote/\(moreActive ? 0 : 1)" style="display:inline-flex;align-items:center;gap:5px;padding:5px 9px;font-size:11.5px;font-weight:600;line-height:1.2;text-decoration:none;\(moreStyle)">\(thumbSVG(down: false, color: moreActive ? "#ffffff" : moreColor))<span>More like this</span></a>
-                    <a id="NB-tl-less" href="http://ios.newsblur.com/timeless-vote/\(lessActive ? 0 : -1)" style="display:inline-flex;align-items:center;gap:5px;padding:5px 9px;font-size:11.5px;font-weight:600;line-height:1.2;text-decoration:none;border-left:1px solid \(ctrlBorder);\(lessStyle)">\(thumbSVG(down: true, color: lessActive ? "#ffffff" : lessColor))<span>Less like this</span></a>
+                    <a id="NB-tl-more" href="http://ios.newsblur.com/timeless-vote/\(moreActive ? 0 : 1)" style="display:inline-flex;align-items:center;gap:5px;padding:5px 9px;font-size:11.5px;font-weight:600;line-height:1.2;text-decoration:none;\(moreStyle)">\(thumbSVG(down: false, color: moreActive ? "#ffffff" : moreColor))<span>\(moreLabel)</span></a>
+                    <a id="NB-tl-less" href="http://ios.newsblur.com/timeless-vote/\(lessActive ? 0 : -1)" style="display:inline-flex;align-items:center;gap:5px;padding:5px 9px;font-size:11.5px;font-weight:600;line-height:1.2;text-decoration:none;border-left:1px solid \(ctrlBorder);\(lessStyle)">\(thumbSVG(down: true, color: lessActive ? "#ffffff" : lessColor))<span>\(lessLabel)</span></a>
                 </div>
                 \(topicLinks)
             </div>
@@ -507,19 +536,38 @@ struct TimelessFilterBarView: View {
 
     @State private var showTopics = false
 
-    private let sortOptions: [(key: String, label: String, archiveOnly: Bool)] = [
-        ("for_you", "For You", true),
-        ("top", "Top Saved", false),
-        ("shuffle", "Shuffle", false),
-        ("unread", "Unread", false),
-    ]
+    private var sortOptions: [(key: String, label: String, archiveOnly: Bool)] {
+        [
+            ("for_you", NBLocalization.text("For You"), true),
+            ("top", NBLocalization.text("Top Saved"), false),
+            ("shuffle", NBLocalization.text("Shuffle"), false),
+            ("unread", NBLocalization.text("Unread"), false),
+        ]
+    }
 
-    private let timeOptions: [(key: String, label: String)] = [
-        ("all", "Any"),
-        ("short", "<5m"),
-        ("medium", "5–15m"),
-        ("long", "15m+"),
-    ]
+    private var timeOptions: [(key: String, label: String)] {
+        [
+            ("all", NBLocalization.text("Any")),
+            ("short", NBLocalization.text("<5m")),
+            ("medium", NBLocalization.text("5–15m")),
+            ("long", NBLocalization.text("15m+")),
+        ]
+    }
+
+    private var visibleTopicPills: [String] {
+        var seen = Set<String>()
+        var result: [String] = []
+        let combined = store.customInterests + store.boostedThemes + store.mutedThemes + store.selectedTags + store.starterPills
+        for raw in combined {
+            let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            let key = trimmed.lowercased()
+            if !trimmed.isEmpty && !seen.contains(key) {
+                seen.insert(key)
+                result.append(trimmed)
+            }
+        }
+        return result
+    }
 
     private var surfaceColor: Color {
         Color(ThemeManager.color(fromRGB: [0xF6F6F2, 0xF1E9D8, 0x323437, 0x1E2022]))
@@ -541,7 +589,7 @@ struct TimelessFilterBarView: View {
                     .font(.system(size: 13))
                     .foregroundColor(.secondary)
                 TextField(
-                    store.isArchive ? "Search essays by theme, idea..." : "Filter by keyword...",
+                    store.isArchive ? NBLocalization.text("Search essays by theme, idea...") : NBLocalization.text("Filter by keyword..."),
                     text: $store.searchQuery,
                     onCommit: { onReload() }
                 )
@@ -558,7 +606,7 @@ struct TimelessFilterBarView: View {
                     }
                 }
                 Button(action: { onReload() }) {
-                    Text(store.isArchive ? "Semantic" : "Search")
+                    Text(store.isArchive ? NBLocalization.text("Semantic") : NBLocalization.text("Search"))
                         .font(.system(size: 11, weight: .semibold))
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
@@ -615,7 +663,7 @@ struct TimelessFilterBarView: View {
                     }
 
                     Button(action: { showTopics.toggle() }) {
-                        Text(showTopics ? "Hide Tags" : "Themes & Tags")
+                        Text(showTopics ? NBLocalization.text("Hide Tags") : NBLocalization.text("Themes & Tags"))
                             .font(.system(size: 12, weight: .medium))
                             .padding(.horizontal, 9)
                             .padding(.vertical, 5)
@@ -629,14 +677,27 @@ struct TimelessFilterBarView: View {
             if showTopics {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 6) {
-                        ForEach(store.starterPills, id: \.self) { pill in
+                        ForEach(visibleTopicPills, id: \.self) { pill in
                             let lower = pill.lowercased()
                             let isBoosted = store.boostedThemes.contains(where: { $0.lowercased() == lower }) ||
+                                store.customInterests.contains(where: { $0.lowercased() == lower }) ||
                                 store.selectedTags.contains(where: { $0.lowercased() == lower })
                             let isMuted = store.mutedThemes.contains(where: { $0.lowercased() == lower })
                             Button(action: {
                                 if store.isArchive, let appDelegate = NewsBlurAppDelegate.shared {
-                                    store.toggleInterest(label: pill, mode: isMuted ? "mute" : "boost", appDelegate: appDelegate) { _ in
+                                    let nextMode: String
+                                    let nextAction: String
+                                    if isMuted {
+                                        nextMode = "mute"
+                                        nextAction = "remove"
+                                    } else if isBoosted {
+                                        nextMode = "mute"
+                                        nextAction = "toggle"
+                                    } else {
+                                        nextMode = "boost"
+                                        nextAction = "toggle"
+                                    }
+                                    store.toggleInterest(label: pill, mode: nextMode, action: nextAction, appDelegate: appDelegate) { _ in
                                         onReload()
                                     }
                                 } else {

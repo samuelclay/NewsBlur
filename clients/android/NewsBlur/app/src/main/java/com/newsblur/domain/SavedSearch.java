@@ -63,11 +63,12 @@ public class SavedSearch {
         } else if (feedId.equals("trending:good_reads")) {
             feedTitle = "Good Reads";
         } else if (feedId.equals("trending:timeless_reads")) {
-            feedTitle = "Timeless Reads";
+            feedTitle = dbHelper.getString(R.string.timeless_reads_title);
         } else if (feedId.startsWith("timeless:")) {
             String slug = feedId.replace("timeless:", "");
-            String themeName = com.newsblur.util.TimelessReadsState.themeNameForSlug(slug);
-            feedTitle = themeName != null ? "Timeless Reads — " + themeName : "Timeless Reads";
+            Integer nameRes = com.newsblur.util.TimelessReadsState.themeNameResForSlug(slug);
+            String baseTitle = dbHelper.getString(R.string.timeless_reads_title);
+            feedTitle = nameRes != null ? baseTitle + " — " + dbHelper.getString(nameRes) : baseTitle;
         } else if (feedId.startsWith("river:")) {
             String folderName = feedId.replace("river:", "");
             FeedSet fs = dbHelper.feedSetFromFolderName(folderName);

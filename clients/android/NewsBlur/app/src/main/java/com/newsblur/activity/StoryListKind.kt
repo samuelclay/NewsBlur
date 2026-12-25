@@ -81,7 +81,7 @@ sealed class StoryListKind {
     ) : StoryListKind() {
         override fun setupToolbar(list: ItemsList) {
             val base = list.getString(R.string.timeless_reads_title)
-            val themeName = TimelessReadsState.themeNameForSlug(themeSlug)
+            val themeName = TimelessReadsState.themeNameForSlug(list, themeSlug)
             val title = if (themeName != null) "$base — $themeName" else base
             UIUtils.setupToolbar(list, R.drawable.ic_timeless_reads, title, false)
         }

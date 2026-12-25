@@ -1,6 +1,9 @@
 package com.newsblur.util
 
+import android.content.Context
+import androidx.annotation.StringRes
 import com.google.gson.JsonObject
+import com.newsblur.R
 import com.newsblur.domain.ValueMultimap
 import com.newsblur.network.APIConstants
 import com.newsblur.network.NetworkClient
@@ -17,8 +20,14 @@ object TimelessReadsState {
     data class ThemeItem(
         val slug: String,
         val name: String,
+        @StringRes val nameRes: Int,
         val isFormat: Boolean,
         val accentArgb: Int,
+    )
+
+    data class OptionItem(
+        val key: String,
+        @StringRes val labelRes: Int,
     )
 
     data class FilterState(
@@ -53,17 +62,17 @@ object TimelessReadsState {
     @JvmField
     val SIDEBAR_ITEMS: List<ThemeItem> =
         listOf(
-            ThemeItem("ai", "AI", false, 0xFF7C5CD6.toInt()),
-            ThemeItem("computing", "Computing & Math", false, 0xFF3E7CB1.toInt()),
-            ThemeItem("science", "Science & Nature", false, 0xFF2F8F6B.toInt()),
-            ThemeItem("society", "Society & History", false, 0xFFB86B35.toInt()),
-            ThemeItem("life", "Life & Mind", false, 0xFFC25B7C.toInt()),
-            ThemeItem("culture", "Culture & Arts", false, 0xFFA252A8.toInt()),
-            ThemeItem("design", "Design & Internet", false, 0xFF2D8C9E.toInt()),
-            ThemeItem("business", "Business & Economics", false, 0xFF6E7F3B.toInt()),
-            ThemeItem("deep-dives", "Deep Dives", true, 0xFF5A6D7E.toInt()),
-            ThemeItem("personal-essays", "Personal Essays", true, 0xFF8C6D46.toInt()),
-            ThemeItem("short-reads", "Short Reads", true, 0xFF4E8064.toInt()),
+            ThemeItem("ai", "AI", R.string.timeless_theme_ai, false, 0xFF7C5CD6.toInt()),
+            ThemeItem("computing", "Computing & Math", R.string.timeless_theme_computing, false, 0xFF3E7CB1.toInt()),
+            ThemeItem("science", "Science & Nature", R.string.timeless_theme_science, false, 0xFF2F8F6B.toInt()),
+            ThemeItem("society", "Society & History", R.string.timeless_theme_society, false, 0xFFB86B35.toInt()),
+            ThemeItem("life", "Life & Mind", R.string.timeless_theme_life, false, 0xFFC25B7C.toInt()),
+            ThemeItem("culture", "Culture & Arts", R.string.timeless_theme_culture, false, 0xFFA252A8.toInt()),
+            ThemeItem("design", "Design & Internet", R.string.timeless_theme_design, false, 0xFF2D8C9E.toInt()),
+            ThemeItem("business", "Business & Economics", R.string.timeless_theme_business, false, 0xFF6E7F3B.toInt()),
+            ThemeItem("deep-dives", "Deep Dives", R.string.timeless_format_deep_dives, true, 0xFF5A6D7E.toInt()),
+            ThemeItem("personal-essays", "Personal Essays", R.string.timeless_format_personal_essays, true, 0xFF8C6D46.toInt()),
+            ThemeItem("short-reads", "Short Reads", R.string.timeless_format_short_reads, true, 0xFF4E8064.toInt()),
         )
 
     val STARTER_PILLS: List<String> =
@@ -84,6 +93,22 @@ object TimelessReadsState {
             "Personal Essay",
             "Firsthand",
             "Contrarian",
+        )
+
+    val SORT_OPTION_ITEMS: List<OptionItem> =
+        listOf(
+            OptionItem("for_you", R.string.timeless_sort_for_you),
+            OptionItem("top", R.string.timeless_sort_top),
+            OptionItem("shuffle", R.string.timeless_sort_shuffle),
+            OptionItem("unread", R.string.timeless_sort_unread),
+        )
+
+    val READING_TIME_OPTION_ITEMS: List<OptionItem> =
+        listOf(
+            OptionItem("all", R.string.timeless_time_all),
+            OptionItem("short", R.string.timeless_time_short),
+            OptionItem("medium", R.string.timeless_time_medium),
+            OptionItem("long", R.string.timeless_time_long),
         )
 
     val SORT_OPTIONS: List<Pair<String, String>> =
@@ -117,6 +142,22 @@ object TimelessReadsState {
     fun themeNameForSlug(slug: String?): String? {
         if (slug.isNullOrBlank()) return null
         return SIDEBAR_ITEMS.firstOrNull { it.slug == slug }?.name
+    }
+
+    @JvmStatic
+    @StringRes
+    fun themeNameResForSlug(slug: String?): Int? {
+        if (slug.isNullOrBlank()) return null
+        return SIDEBAR_ITEMS.firstOrNull { it.slug == slug }?.nameRes
+    }
+
+    @JvmStatic
+    fun themeNameForSlug(
+        context: Context,
+        slug: String?,
+    ): String? {
+        val resId = themeNameResForSlug(slug) ?: return null
+        return context.getString(resId)
     }
 
     @JvmStatic
