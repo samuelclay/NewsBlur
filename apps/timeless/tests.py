@@ -3667,6 +3667,46 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         self.assertFalse(r_story.sismember(f"{TIMELESS_READ_KEY_PREFIX}{self.user.pk}", essay.story_hash))
         self.assertEqual(filter_unread_story_hashes(self.user.pk, [essay.story_hash]), [essay.story_hash])
 
+        # Re-read + trim into TLRS only (absent from RS:<uid>), then merge pub_feed into a canonical
+        # feed: BOTH TLRS:<uid> AND lRS:<uid> must remap so /reader/read_stories still resolves it!
+        from apps.rss_feeds.models import merge_feeds
+
+        canonical_feed = Feed.objects.create(
+            feed_address="https://subtrim.example/canonical.xml",
+            feed_link="https://subtrim.example/",
+            feed_title="Sub Trim Canonical",
+            num_subscribers=100,
+            active_subscribers=90,
+            fetched_once=True,
+        )
+        old_hash = essay.story_hash
+        RUserStory.mark_story_hashes_read(self.user.pk, [old_hash])
+        sub.trim_read_stories(r=r_story)
+        self.assertFalse(r_story.sismember(f"RS:{self.user.pk}", old_hash))
+        self.assertTrue(r_story.sismember(f"{TIMELESS_READ_KEY_PREFIX}{self.user.pk}", old_hash))
+
+        profile = MTimelessUserProfile.get_or_create(self.user.pk)
+        profile.seen_hashes = [old_hash]
+        profile.save()
+
+        with (
+            patch("apps.timeless.search.SearchTimelessStory.delete_story", return_value=True),
+            patch("apps.timeless.search.SearchTimelessStory.index_story", return_value=True),
+            patch("apps.timeless.tasks.MigrateTimelessMergeReadState.apply_async"),
+        ):
+            merge_feeds(canonical_feed.pk, pub_feed.pk, force=True)
+
+        essay.reload()
+        self.assertNotEqual(essay.story_hash, old_hash)
+        self.assertTrue(r_story.sismember(f"{TIMELESS_READ_KEY_PREFIX}{self.user.pk}", essay.story_hash))
+        self.assertFalse(r_story.sismember(f"{TIMELESS_READ_KEY_PREFIX}{self.user.pk}", old_hash))
+        lrs_after_merge = r_story.lrange(f"lRS:{self.user.pk}", 0, -1)
+        self.assertIn(essay.story_hash, lrs_after_merge)
+        self.assertNotIn(old_hash, lrs_after_merge)
+        read_after_merge = self.client.get("/reader/read_stories")
+        self.assertEqual(read_after_merge.status_code, 200)
+        self.assertIn(essay.story_hash, [s["story_hash"] for s in read_after_merge.json()["stories"]])
+
     def test_read_stories_does_not_leak_private_shared_story_fallback(self):
         import redis
         from django.conf import settings
@@ -3753,6 +3793,31 @@ class Test_TimelessReviewGuards(TimelessTestBase):
 
         # Polled MStory collection remained clean (no inserted Timeless projection).
         self.assertIsNone(MStory.objects(story_hash=essay.story_hash).first())
+
+        # A failed fetch (returning None) must NOT cache anything so the next open retries.
+        flaky_essay = self.make_story("failed-text-essay", title="Failed Text Essay")
+        flaky_essay.original_text_z = None
+        flaky_essay.save()
+        flaky_calls = {"count": 0}
+
+        def _fail_then_succeed(self_importer, return_document=False):
+            flaky_calls["count"] += 1
+            if flaky_calls["count"] == 1:
+                return None
+            self_importer.story.original_text_z = zlib.compress(long_html.encode("utf-8"))
+            return {"content": long_html, "image": None}
+
+        with patch("apps.rss_feeds.text_importer.TextImporter.fetch", new=_fail_then_succeed):
+            fproj1, _ = MStory.find_story(flaky_essay.story_feed_id, flaky_essay.story_hash)
+            self.assertIsNone(fproj1.fetch_original_text())
+            self.assertEqual(flaky_calls["count"], 1)
+            flaky_essay.reload()
+            self.assertIsNone(flaky_essay.original_text_z)
+
+            fproj2, _ = MStory.find_story(flaky_essay.story_feed_id, flaky_essay.story_hash)
+            recovered = fproj2.fetch_original_text()
+            self.assertEqual(flaky_calls["count"], 2)
+            self.assertIn("Full extracted essay prose", str(recovered))
 
     def test_sync_newsblur_evergreen_preserves_expired_starred_story_identity(self):
         from apps.rss_feeds.models import MStarredStory

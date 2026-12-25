@@ -5160,19 +5160,19 @@ class MStory(mongo.Document):
                 return original_text
             if getattr(self, "_timeless_projection", False):
                 # apps/rss_feeds/models.py: Cache extracted original_text_z on MTimelessStory
-                # (never inserting into the polled feed's MStory collection). When TextImporter
-                # finds nothing longer than the already-extracted story_content_z, cache
-                # story_content_z so repeated Text view / print?text=1 hits don't re-fetch.
-                cached_z = self.original_text_z or (
-                    zlib.compress(smart_bytes(original_text)) if original_text else self.story_content_z
-                )
-                if cached_z:
-                    from apps.timeless.models import MTimelessStory
-
-                    self.original_text_z = cached_z
-                    MTimelessStory.objects(story_hash=self.story_hash).update_one(
-                        set__original_text_z=cached_z
+                # only when TextImporter.fetch() actually succeeded (never caching failed fetches
+                # and never inserting a projection into the polled feed's MStory collection).
+                if original_doc:
+                    cached_z = self.original_text_z or (
+                        zlib.compress(smart_bytes(original_text)) if original_text else None
                     )
+                    if cached_z:
+                        from apps.timeless.models import MTimelessStory
+
+                        self.original_text_z = cached_z
+                        MTimelessStory.objects(story_hash=self.story_hash).update_one(
+                            set__original_text_z=cached_z
+                        )
                 return original_text
             try:
                 self.save()

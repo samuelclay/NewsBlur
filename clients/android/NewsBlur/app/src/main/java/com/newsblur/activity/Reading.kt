@@ -285,7 +285,7 @@ abstract class Reading :
 
     // Parked by a feed switch in the story list beside it (park): showing the empty pane's look and
     // leaving the old feed alone until the next story tapped replaces this reader.
-    private var parked = false
+    protected var parked = false
     private var placeholderLook: View? = null
     private var unreadSearchActive = false
     private var navigationIntentGeneration = 0L
@@ -1204,7 +1204,7 @@ abstract class Reading :
      * stories, and keeps the empty pane's look until the next story tapped replaces it. Closing it
      * instead would bring back ReadingPlaceholder.kt, whose pane the system slides up from below.
      */
-    fun park() {
+    open fun park() {
         if (parked) return
         parked = true
         updateReaderFullscreenButton()

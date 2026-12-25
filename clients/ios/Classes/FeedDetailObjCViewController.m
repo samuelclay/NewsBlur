@@ -4111,6 +4111,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     BOOL premiumRestriction = !appDelegate.isPremium &&
     storiesCollection.isRiverView &&
     !storiesCollection.isDailyBriefing &&
+    ![TimelessReadsStore isTimelessFolder:storiesCollection.activeFolder] &&
     !storiesCollection.isReadView &&
     !storiesCollection.isWidgetView &&
     !storiesCollection.isSocialView &&
@@ -4760,6 +4761,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         BOOL premiumRestriction = !appDelegate.isPremium &&
         storiesCollection.isRiverView &&
         !storiesCollection.isDailyBriefing &&
+        ![TimelessReadsStore isTimelessFolder:storiesCollection.activeFolder] &&
         !storiesCollection.isReadView &&
         !storiesCollection.isWidgetView &&
         !storiesCollection.isSocialView &&
@@ -5851,7 +5853,10 @@ leadingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath *)indexPath {
         [appDelegate.detailViewController restoreStoryKeyboardFocusIfNeeded];
         //[collectionView selectItemAtIndexPath:self.selectedIndexPath animated:YES scrollPosition:UICollectionViewScrollPositionTop];
     } else if (location == storiesCollection.storyLocationsCount) {
-        if (!appDelegate.isPremium && storiesCollection.isRiverView && !storiesCollection.isDailyBriefing) {
+        if (!appDelegate.isPremium &&
+            storiesCollection.isRiverView &&
+            !storiesCollection.isDailyBriefing &&
+            ![TimelessReadsStore isTimelessFolder:storiesCollection.activeFolder]) {
             [appDelegate showPremiumDialog];
         }
     }

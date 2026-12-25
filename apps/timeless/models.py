@@ -1406,21 +1406,24 @@ class MTimelessUserProfile(mongo.Document):
                     has_writes = True
                     read_user_key = f"RS:{uid}"
                     read_feed_key = f"RS:{uid}:{original_feed_id}"
-                    lua_args = []
                     for old_h in matched_rs:
                         new_h = hash_map[old_h]
                         write_pipe.sadd(read_user_key, new_h)
                         write_pipe.sadd(read_feed_key, new_h)
-                        lua_args.extend([old_h, new_h])
                     write_pipe.expire(read_user_key, expire_seconds)
                     write_pipe.expire(read_feed_key, expire_seconds)
-                    lrs_updates.append((f"lRS:{uid}", lua_args))
                 if matched_tlrs:
                     has_writes = True
                     tlrs_key = f"{TIMELESS_READ_KEY_PREFIX}{uid}"
                     for old_h in matched_tlrs:
                         write_pipe.srem(tlrs_key, old_h)
                         write_pipe.sadd(tlrs_key, hash_map[old_h])
+                matched_all = list(dict.fromkeys(matched_rs + matched_tlrs))
+                if matched_all:
+                    lua_args = []
+                    for old_h in matched_all:
+                        lua_args.extend([old_h, hash_map[old_h]])
+                    lrs_updates.append((f"lRS:{uid}", lua_args))
             if has_writes:
                 write_pipe.execute()
                 for lrs_key, lua_args in lrs_updates:

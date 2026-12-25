@@ -1196,6 +1196,7 @@ extension FeedDetailViewController: FeedDetailInteraction {
         return !appDelegate.isPremium &&
         storiesCollection.isRiverView &&
         !storiesCollection.isDailyBriefing &&
+        !TimelessReadsStore.isTimelessFolder(storiesCollection.activeFolder) &&
         !storiesCollection.isReadView &&
         !storiesCollection.isWidgetView &&
         !storiesCollection.isSocialView &&

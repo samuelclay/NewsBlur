@@ -43,20 +43,22 @@ class TimelessReadsReading : Reading() {
         val toolbarTitle = if (themeName != null) "$baseTitle — $themeName" else baseTitle
         UIUtils.setupToolbar(this, R.drawable.ic_timeless_reads, toolbarTitle, false)
 
-        val restoredHash = savedInstanceBundle?.getString(STATE_READING_HASH)
-        if (!restoredHash.isNullOrBlank()) {
-            currentHashFlow.value = restoredHash
-            readingTimer.restore(
-                hash = restoredHash,
-                savedAccumulatedMs = savedInstanceBundle.getLong(STATE_READING_ACCUMULATED_MS, 0L),
-                savedMaxDepth = savedInstanceBundle.getFloat(STATE_READING_MAX_DEPTH, 0f),
-                nowMs = SystemClock.elapsedRealtime(),
-            )
-        } else {
-            val initialHash = intent?.getStringExtra(EXTRA_STORY_HASH)
-            if (!initialHash.isNullOrBlank()) {
-                currentHashFlow.value = initialHash
-                readingTimer.start(initialHash, SystemClock.elapsedRealtime())
+        if (!parked) {
+            val restoredHash = savedInstanceBundle?.getString(STATE_READING_HASH)
+            if (!restoredHash.isNullOrBlank()) {
+                currentHashFlow.value = restoredHash
+                readingTimer.restore(
+                    hash = restoredHash,
+                    savedAccumulatedMs = savedInstanceBundle.getLong(STATE_READING_ACCUMULATED_MS, 0L),
+                    savedMaxDepth = savedInstanceBundle.getFloat(STATE_READING_MAX_DEPTH, 0f),
+                    nowMs = SystemClock.elapsedRealtime(),
+                )
+            } else {
+                val initialHash = intent?.getStringExtra(EXTRA_STORY_HASH)
+                if (!initialHash.isNullOrBlank()) {
+                    currentHashFlow.value = initialHash
+                    readingTimer.start(initialHash, SystemClock.elapsedRealtime())
+                }
             }
         }
 
@@ -73,6 +75,10 @@ class TimelessReadsReading : Reading() {
     }
 
     override fun onPageSelected(position: Int) {
+        if (parked) {
+            super.onPageSelected(position)
+            return
+        }
         val nextHash = currentStoryAt(position)?.storyHash
         if (!nextHash.isNullOrBlank() && readingTimer.isTracking(nextHash)) {
             // TimelessReadsReading.kt: Retain the active timer and maxDepth when configuration
@@ -90,6 +96,14 @@ class TimelessReadsReading : Reading() {
         }
     }
 
+    override fun park() {
+        // TimelessReadsReading.kt: Flush and clear the Timeless dwell timer when the split
+        // reader is parked behind another feed so hidden browsing time is never credited to it.
+        flushCurrentStoryTelemetry()
+        currentHashFlow.value = null
+        super.park()
+    }
+
     override fun scrollChanged(
         hPos: Int,
         vPos: Int,
@@ -97,11 +111,14 @@ class TimelessReadsReading : Reading() {
         currentHeight: Int,
     ) {
         super.scrollChanged(hPos, vPos, currentWidth, currentHeight)
-        sampleActiveStoryScrollDepth()
+        if (!parked) {
+            sampleActiveStoryScrollDepth()
+        }
     }
 
     override fun onResume() {
         super.onResume()
+        if (parked) return
         readingTimer.resume(SystemClock.elapsedRealtime())
     }
 
