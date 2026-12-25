@@ -11,6 +11,7 @@ import com.newsblur.network.NetworkClient
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -355,14 +356,17 @@ object TimelessReadsState {
         networkClient: NetworkClient,
         storyHash: String,
         dwellMs: Long,
+        depth: Float = 0f,
         opened: Boolean = true,
     ) {
         if (storyHash.isBlank() || dwellMs < 500L) return
+        val formattedDepth = String.format(Locale.US, "%.3f", depth.coerceIn(0f, 1f))
         val params =
             ValueMultimap().apply {
                 put(APIConstants.PARAMETER_STORY_HASH, storyHash)
                 put("dwell_ms", dwellMs.toString())
                 put("read_ms", dwellMs.toString())
+                put("depth", formattedDepth)
                 put("opened", if (opened) APIConstants.VALUE_TRUE else APIConstants.VALUE_FALSE)
             }
         runCatching {

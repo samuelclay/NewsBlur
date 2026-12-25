@@ -710,13 +710,13 @@ def _normalize_title_key(title):
 
 def fetch_rss_feed_dates(feed_urls, workers=12, timeout=10, max_dt=None):
     """Fetch a set of RSS/Atom feed URLs in parallel and index entry publication dates by
-    canonical URL and normalized title."""
+    canonical URL and (feed_url, normalized_title) so title fallbacks never cross publishers."""
     unique_urls = [u for u in dict.fromkeys(feed_urls) if u and u.startswith(("http://", "https://"))]
     if not unique_urls:
         return {}, {}
 
     by_url = {}
-    by_title = {}
+    by_feed_title = {}
 
     def _fetch_one(feed_url):
         entries = []
@@ -731,7 +731,7 @@ def fetch_rss_feed_dates(feed_urls, workers=12, timeout=10, max_dt=None):
                 allow_redirects=True,
             )
             if resp.status_code != 200 or not resp.content:
-                return entries
+                return feed_url, entries
             parsed = feedparser.parse(resp.content)
             for entry in parsed.entries or []:
                 struct = (
@@ -755,19 +755,22 @@ def fetch_rss_feed_dates(feed_urls, workers=12, timeout=10, max_dt=None):
                 entries.append((link, tkey, dt))
         except (UnsafeUrlError, requests.RequestException, Exception):
             pass
-        return entries
+        return feed_url, entries
 
     max_workers = max(1, min(int(workers or 1), len(unique_urls), 16))
     with ThreadPoolExecutor(max_workers=max_workers) as executor:
         futures = [executor.submit(_fetch_one, u) for u in unique_urls]
         for fut in as_completed(futures):
-            for link, tkey, dt in fut.result():
+            feed_url, entries = fut.result()
+            for link, tkey, dt in entries:
                 if link and link not in by_url:
                     by_url[link] = dt
-                if tkey and len(tkey) >= 10 and tkey not in by_title:
-                    by_title[tkey] = dt
+                if tkey and len(tkey) >= 10:
+                    scoped_key = (feed_url, tkey)
+                    if scoped_key not in by_feed_title:
+                        by_feed_title[scoped_key] = dt
 
-    return by_url, by_title
+    return by_url, by_feed_title
 
 
 def fetch_sitemap_dates(target_urls, workers=8, timeout=10, max_dt=None):
@@ -1154,25 +1157,36 @@ def backfill_timeless_dates(
             if f.feed_address and f.feed_address.startswith(("http://", "https://"))
         }
         rss_urls = []
+        story_rss_urls = {}
         probed_origins = set()
         for s in still_unresolved:
             u = feed_addr_by_id.get(int(s.story_feed_id)) or s.discovered_feed_url or ""
             if u.startswith(("http://", "https://")):
                 rss_urls.append(u)
+                story_rss_urls[s.story_hash] = [u]
             else:
                 parsed = urlparse(s.story_permalink)
                 if parsed.scheme in ("http", "https") and parsed.netloc:
                     origin = f"{parsed.scheme}://{parsed.netloc}"
+                    origin_feeds = [
+                        origin + path
+                        for path in ("/atom.xml", "/feed.xml", "/rss.xml", "/feed/", "/index.xml")
+                    ]
+                    story_rss_urls[s.story_hash] = origin_feeds
                     if origin not in probed_origins:
                         probed_origins.add(origin)
-                        for path in ("/atom.xml", "/feed.xml", "/rss.xml", "/feed/", "/index.xml"):
-                            rss_urls.append(origin + path)
-        by_url, by_title = fetch_rss_feed_dates(rss_urls, workers=min(workers, 10), timeout=timeout)
+                        rss_urls.extend(origin_feeds)
+        by_url, by_feed_title = fetch_rss_feed_dates(rss_urls, workers=min(workers, 10), timeout=timeout)
         next_unresolved = []
         for s in still_unresolved:
             canon = canonicalize_url(s.story_permalink)
             tkey = _normalize_title_key(s.story_title)
-            dt = by_url.get(canon) or by_title.get(tkey)
+            dt = by_url.get(canon)
+            if dt is None and tkey:
+                for feed_url in story_rss_urls.get(s.story_hash, ()):
+                    dt = by_feed_title.get((feed_url, tkey))
+                    if dt is not None:
+                        break
             if dt and _is_plausible_backfill_date(dt, "rss", cutoff):
                 resolved[s.story_hash] = (dt, "day", "rss")
             else:

@@ -607,3 +607,109 @@ test('timeless_tracker tracks mobile pager scroll depth in container and page-sc
     assert.equal(sent[1].story_hash, '2851:mob2');
     assert.equal(sent[1].depth, 0.75);
 });
+
+test('timeless_tracker computes desktop multi-story depth relative to the active essay rather than total stream height', () => {
+    const src = fs.readFileSync(
+        path.join(__dirname, '..', 'media/js/newsblur/views/timeless_filter_view.js'),
+        'utf8'
+    );
+    let now = 200000;
+    const listeners = new Map();
+    const sent = [];
+
+    const streamEl = {
+        scrollTop: 0,
+        scrollHeight: 20000,
+        clientHeight: 800,
+        classList: { contains: (c) => c === 'NB-feed-stories' },
+        contains: () => true,
+        getBoundingClientRect: () => ({ top: 100, bottom: 900, height: 800 })
+    };
+    const $ = (target) => ({
+        on(events, fn) {
+            const key = target === '.NB-feed-stories, .NB-story-pane' ? streamEl : target;
+            for (const ev of events.split(/\s+/)) {
+                let map = listeners.get(key);
+                if (!map) { map = new Map(); listeners.set(key, map); }
+                map.set(ev, fn);
+            }
+            return this;
+        },
+        off() { return this; }
+    });
+    $.trim = (s) => String(s || '').trim();
+
+    const context = {
+        Date: { now: () => now },
+        document: { hidden: false },
+        window: {},
+        navigator: {},
+        $: $,
+        _: { extend: Object.assign },
+        Backbone: { View: { extend: (obj) => obj } },
+        NEWSBLUR: {
+            Globals: { is_authenticated: true },
+            assets: { record_timeless_telemetry(payload) { sent.push(payload); } },
+            Views: {}
+        }
+    };
+    vm.runInNewContext(src, context);
+    const tracker = context.NEWSBLUR.timeless_tracker;
+
+    const triggerStreamScroll = () => {
+        const map = listeners.get(streamEl);
+        for (const [ev, fn] of map.entries()) {
+            if (ev.startsWith('scroll')) fn.call(streamEl);
+        }
+    };
+
+    // Essay 1 is 2400px tall (scrollable = 1600px) inside a 20,000px multi-story stream.
+    let essay1Top = 100;
+    const essay1El = { getBoundingClientRect: () => ({ top: essay1Top, bottom: essay1Top + 2400, height: 2400 }) };
+    const story1 = {
+        story_view: { el: essay1El },
+        get(k) {
+            if (k === 'timeless') return { theme: 'ai' };
+            if (k === 'story_hash') return '2851:desk1';
+            return false;
+        }
+    };
+
+    tracker.start_reading(story1);
+    // Scroll to bottom of Essay 1: story top is at container.top - 1600 = -1500.
+    streamEl.scrollTop = 1600;
+    essay1Top = 100 - 1600;
+    triggerStreamScroll();
+    now += 2000;
+
+    // Essay 5 starts far down the stream (scrollTop = 15000), 2400px tall.
+    let essay5Top = 100;
+    const essay5El = { getBoundingClientRect: () => ({ top: essay5Top, bottom: essay5Top + 2400, height: 2400 }) };
+    const story5 = {
+        story_view: { el: essay5El },
+        get(k) {
+            if (k === 'timeless') return { theme: 'design' };
+            if (k === 'story_hash') return '2851:desk5';
+            return false;
+        }
+    };
+
+    tracker.start_reading(story5);
+    streamEl.scrollTop = 15000;
+    essay5Top = 100; // Top of Essay 5 sits at top of viewport -> depth 0.0
+    triggerStreamScroll();
+    assert.equal(tracker.current.max_depth, 0);
+
+    // Scroll halfway down Essay 5 (800px of 1600px scrollable), even after pagination doubles streamHeight.
+    streamEl.scrollHeight = 40000;
+    essay5Top = 100 - 800;
+    triggerStreamScroll();
+    now += 2000;
+    tracker.flush(false);
+
+    assert.equal(sent.length, 2);
+    assert.equal(sent[0].story_hash, '2851:desk1');
+    assert.equal(sent[0].depth, 1);
+    assert.equal(sent[1].story_hash, '2851:desk5');
+    assert.equal(sent[1].depth, 0.5);
+});

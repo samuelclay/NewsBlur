@@ -818,11 +818,7 @@ class MTimelessStory(mongo.Document):
                     story.save()
 
         if hash_map:
-            MTimelessUserProfile.remap_story_hashes(
-                hash_map,
-                original_feed_id=original_feed_id,
-                duplicate_feed_id=duplicate_feed_id,
-            )
+            MTimelessUserProfile.remap_story_hashes(hash_map, original_feed_id=original_feed_id)
 
         if domains:
             try:
@@ -998,65 +994,86 @@ class MTimelessUserProfile(mongo.Document):
         self.seen_hashes = seen[-MAX_SEEN_HASHES:]
 
     @classmethod
-    def remap_story_hashes(cls, hash_map, original_feed_id=None, duplicate_feed_id=None):
-        """Rewrite profile hash references and Redis read history in one pass after a feed merge."""
+    def remap_story_hashes(cls, hash_map, original_feed_id=None):
+        """Rewrite matching profile hash references and Redis read history after a feed merge."""
         if not hash_map:
             return 0
+        from pymongo.errors import PyMongoError
+
         from apps.rss_feeds.models import MStarredStory, renew_merge_feeds_locks
 
-        updated_profiles = 0
+        old_hashes = list(hash_map.keys())
+        updated_profiles = set()
         candidate_user_ids = set()
+        chunk_size = 200
 
-        # Single collection pass over Timeless user profiles (narrow projection) instead of
-        # repeating collection scans per hash chunk while holding the feed-merge lock.
-        for idx, profile in enumerate(cls.objects.only("user_id", "votes", "seen_hashes", "recent_trace"), 1):
-            if idx % 200 == 0:
-                renew_merge_feeds_locks()
-            if profile.user_id:
-                candidate_user_ids.add(profile.user_id)
-            changed = False
-            if profile.votes:
-                new_votes = dict(profile.votes)
-                votes_changed = False
-                for old_h, new_h in hash_map.items():
-                    if old_h in new_votes:
-                        val = new_votes.pop(old_h)
-                        if new_h not in new_votes:
-                            new_votes[new_h] = val
-                        votes_changed = True
-                if votes_changed:
-                    profile.votes = new_votes
-                    changed = True
-            if profile.seen_hashes:
-                remapped_seen = []
-                seen_set = set()
-                seen_changed = False
-                for h in profile.seen_hashes:
-                    mapped = hash_map.get(h, h)
-                    if mapped != h:
-                        seen_changed = True
-                    if mapped not in seen_set:
-                        remapped_seen.append(mapped)
-                        seen_set.add(mapped)
-                if seen_changed:
-                    profile.seen_hashes = remapped_seen[-MAX_SEEN_HASHES:]
-                    changed = True
-            if profile.recent_trace:
-                trace_changed = False
-                new_trace = []
-                for ev in profile.recent_trace:
-                    if isinstance(ev, dict) and ev.get("id") in hash_map:
-                        ev = dict(ev)
-                        ev["id"] = hash_map[ev["id"]]
-                        trace_changed = True
-                    new_trace.append(ev)
-                if trace_changed:
-                    profile.recent_trace = new_trace
-                    changed = True
-            if changed:
-                profile.updated_at = datetime.datetime.utcnow()
-                profile.save()
-                updated_profiles += 1
+        # Query only profiles referencing migrated hashes (chunked at 200 hashes to keep $or
+        # bounded while running a single pass for normal publishers), so feed merges never sweep
+        # unrelated Timeless users in Mongo or Redis.
+        for start in range(0, len(old_hashes), chunk_size):
+            renew_merge_feeds_locks()
+            batch = old_hashes[start : start + chunk_size]
+            or_clauses = [
+                {"seen_hashes": {"$in": batch}},
+                {"recent_trace.id": {"$in": batch}},
+            ]
+            for old_h in batch:
+                or_clauses.append({f"votes.{old_h}": {"$exists": True}})
+            for idx, profile in enumerate(
+                cls.objects(__raw__={"$or": or_clauses}).only(
+                    "user_id", "votes", "seen_hashes", "recent_trace"
+                ),
+                1,
+            ):
+                if idx % 200 == 0:
+                    renew_merge_feeds_locks()
+                if profile.pk in updated_profiles:
+                    continue
+                if profile.user_id:
+                    candidate_user_ids.add(profile.user_id)
+                changed = False
+                if profile.votes:
+                    new_votes = dict(profile.votes)
+                    votes_changed = False
+                    for old_h, new_h in hash_map.items():
+                        if old_h in new_votes:
+                            val = new_votes.pop(old_h)
+                            if new_h not in new_votes:
+                                new_votes[new_h] = val
+                            votes_changed = True
+                    if votes_changed:
+                        profile.votes = new_votes
+                        changed = True
+                if profile.seen_hashes:
+                    remapped_seen = []
+                    seen_set = set()
+                    seen_changed = False
+                    for h in profile.seen_hashes:
+                        mapped = hash_map.get(h, h)
+                        if mapped != h:
+                            seen_changed = True
+                        if mapped not in seen_set:
+                            remapped_seen.append(mapped)
+                            seen_set.add(mapped)
+                    if seen_changed:
+                        profile.seen_hashes = remapped_seen[-MAX_SEEN_HASHES:]
+                        changed = True
+                if profile.recent_trace:
+                    trace_changed = False
+                    new_trace = []
+                    for ev in profile.recent_trace:
+                        if isinstance(ev, dict) and ev.get("id") in hash_map:
+                            ev = dict(ev)
+                            ev["id"] = hash_map[ev["id"]]
+                            trace_changed = True
+                        new_trace.append(ev)
+                    if trace_changed:
+                        profile.recent_trace = new_trace
+                        changed = True
+                if changed:
+                    profile.updated_at = datetime.datetime.utcnow()
+                    profile.save()
+                    updated_profiles.add(profile.pk)
 
         if original_feed_id is not None:
             new_hashes = list(set(hash_map.values()))
@@ -1065,12 +1082,14 @@ class MTimelessUserProfile(mongo.Document):
                     story_feed_id=original_feed_id, story_hash__in=new_hashes
                 ).distinct("user_id")
                 candidate_user_ids.update(uid for uid in starred_uids if uid)
-            except Exception:
-                pass
+            except PyMongoError as exc:
+                logging.debug(
+                    f" ***> Timeless starred user lookup failed on feed merge ({original_feed_id}): {exc}"
+                )
             if candidate_user_ids:
                 cls._migrate_redis_read_hashes(candidate_user_ids, hash_map, original_feed_id)
 
-        return updated_profiles
+        return len(updated_profiles)
 
     @classmethod
     def _migrate_redis_read_hashes(cls, user_ids, hash_map, original_feed_id):
@@ -1080,18 +1099,21 @@ class MTimelessUserProfile(mongo.Document):
         r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
         old_hashes = list(hash_map.keys())
         expire_seconds = Feed.days_of_story_hashes_for_feed(original_feed_id) * 24 * 60 * 60
+        # Read lRS once with LRANGE (O(n)) instead of repeated LINDEX calls (O(n^2)), and LSET
+        # only indexes whose hash migrated.
         lrs_replace_lua = """
         local key = KEYS[1]
-        local len = redis.call('LLEN', key)
+        local mapping = {}
+        for j = 1, #ARGV, 2 do
+            mapping[ARGV[j]] = ARGV[j + 1]
+        end
+        local entries = redis.call('LRANGE', key, 0, -1)
         local changed = 0
-        for i = 0, len - 1 do
-            local val = redis.call('LINDEX', key, i)
-            for j = 1, #ARGV, 2 do
-                if val == ARGV[j] then
-                    redis.call('LSET', key, i, ARGV[j + 1])
-                    changed = changed + 1
-                    break
-                end
+        for i = 1, #entries do
+            local replacement = mapping[entries[i]]
+            if replacement then
+                redis.call('LSET', key, i - 1, replacement)
+                changed = changed + 1
             end
         end
         return changed

@@ -3053,6 +3053,86 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         self.assertEqual(read_resp.status_code, 200)
         self.assertIn(essay.story_hash, [s["story_hash"] for s in read_resp.json()["stories"]])
 
+    def test_backfill_rss_title_fallback_does_not_leak_across_publishers(self):
+        from apps.timeless.dates import backfill_timeless_dates
+
+        feed_a = Feed.objects.create(
+            feed_address="https://puba.example/feed.xml",
+            feed_link="https://puba.example/",
+            feed_title="Publisher A",
+            fetched_once=True,
+        )
+        feed_b = Feed.objects.create(
+            feed_address="https://pubb.example/feed.xml",
+            feed_link="https://pubb.example/",
+            feed_title="Publisher B",
+            fetched_once=True,
+        )
+        now = datetime.datetime.utcnow()
+        essay_a = self.make_story(
+            "meaning-of-life-a", title="The Meaning of Life", domain="puba.example", saves=100
+        )
+        essay_a.story_feed_id = feed_a.pk
+        essay_a.story_date = now
+        essay_a.save()
+
+        essay_b = self.make_story(
+            "meaning-of-life-b", title="The Meaning of Life", domain="pubb.example", saves=90
+        )
+        essay_b.story_feed_id = feed_b.pk
+        essay_b.story_date = now
+        essay_b.save()
+
+        rss_a = b'<?xml version="1.0"?><rss><channel><title>A</title></channel></rss>'
+        rss_b = (
+            b'<?xml version="1.0"?><rss><channel><title>B</title>'
+            b"<item><title>The Meaning of Life</title>"
+            b"<link>https://pubb.example/renamed-slug</link>"
+            b"<pubDate>Mon, 15 May 2017 12:00:00 GMT</pubDate></item>"
+            b"</channel></rss>"
+        )
+
+        def _fake_get(url, **kwargs):
+            resp = MagicMock()
+            if url == "https://puba.example/feed.xml":
+                resp.status_code = 200
+                resp.content = rss_a
+                resp.headers = {"Content-Type": "application/rss+xml"}
+                resp.url = url
+                return resp
+            if url == "https://pubb.example/feed.xml":
+                resp.status_code = 200
+                resp.content = rss_b
+                resp.headers = {"Content-Type": "application/rss+xml"}
+                resp.url = url
+                return resp
+            resp.status_code = 404
+            resp.content = b""
+            resp.headers = {}
+            resp.url = url
+            return resp
+
+        with (
+            patch("apps.timeless.dates.safe_requests_get", side_effect=_fake_get),
+            patch("apps.timeless.dates.fetch_sitemap_dates", return_value={}),
+        ):
+            res = backfill_timeless_dates(
+                since=now - datetime.timedelta(days=1),
+                limit=10,
+                workers=2,
+                use_haiku=False,
+                use_wayback=False,
+                dry_run=False,
+            )
+
+        essay_a.reload()
+        essay_b.reload()
+        # Publisher B matched its own feed by normalized title; Publisher A must NOT inherit B's date.
+        self.assertEqual(res["updated"], 1)
+        self.assertEqual(essay_b.story_date.year, 2017)
+        self.assertEqual(essay_b.story_date.month, 5)
+        self.assertEqual(essay_a.story_date.year, now.year)
+
     def test_read_stories_with_date_filter_includes_timeless_only_stories(self):
         import redis
         from django.conf import settings

@@ -44,6 +44,7 @@ NEWSBLUR.timeless_tracker = {
             this.set_mobile_scroller(NEWSBLUR.app.mobile.page_scroller('story'));
         }
         this.current = {
+            story: story,
             story_hash: hash,
             started_at: Date.now(),
             active_ms: 0,
@@ -62,20 +63,71 @@ NEWSBLUR.timeless_tracker = {
         if (action === 'shared') this.current.shared = true;
     },
 
+    _active_story_el: function (container) {
+        if (!this.current) return null;
+        var story = this.current.story;
+        var candidates = [];
+        if (story) {
+            if (story.story_view && story.story_view.el) candidates.push(story.story_view.el);
+            if (story.latest_story_detail_view && story.latest_story_detail_view.el) {
+                candidates.push(story.latest_story_detail_view.el);
+            }
+            if (story.inline_story_detail_view && story.inline_story_detail_view.el) {
+                candidates.push(story.inline_story_detail_view.el);
+            }
+        }
+        for (var i = 0; i < candidates.length; i++) {
+            var node = candidates[i];
+            if (node && (!container.contains || container.contains(node))) return node;
+        }
+        if (container && container.querySelector) {
+            return container.querySelector('.NB-feed-story.NB-selected');
+        }
+        return null;
+    },
+
     _record_scroll_depth: function (el) {
         if (!this.current || !el) return;
         var mobile = NEWSBLUR.app && NEWSBLUR.app.mobile;
         var use_page_scroll = !!(mobile && mobile.page_scrolls && mobile.page_scrolls(el));
-        var scroll_top;
-        var scrollable;
-        if (use_page_scroll && typeof document !== 'undefined' && document.documentElement) {
-            scroll_top = typeof window !== 'undefined' ? (window.scrollY || 0) : (el.scrollTop || 0);
-            scrollable = Math.max(1, (document.documentElement.scrollHeight || 0) - (window.innerHeight || 0));
-        } else {
-            scroll_top = el.scrollTop || 0;
-            scrollable = Math.max(1, (el.scrollHeight || 0) - (el.clientHeight || 0));
+        var depth = null;
+        // timeless_filter_view.js: In desktop multi-story article streams (.NB-feed-stories),
+        // measure progress relative to the active essay's own bounding box so finishing the first
+        // essay reports 1.0 and opening a later essay starts at 0.0 regardless of pagination.
+        var is_desktop_stream = !use_page_scroll && el !== this._mobile_scroller &&
+            el.classList && el.classList.contains && el.classList.contains('NB-feed-stories');
+        if (is_desktop_stream && el.getBoundingClientRect) {
+            var story_el = this._active_story_el(el);
+            if (story_el && story_el.getBoundingClientRect) {
+                var container_rect = el.getBoundingClientRect();
+                var story_rect = story_el.getBoundingClientRect();
+                var viewport_height = container_rect.height || el.clientHeight || 0;
+                var story_height = story_rect.height || 0;
+                if (story_height > 0 && viewport_height > 0) {
+                    var story_top_in_container = story_rect.top - container_rect.top;
+                    if (story_height <= viewport_height) {
+                        depth = (story_top_in_container + story_height <= viewport_height + 24 &&
+                            story_rect.bottom > container_rect.top) ? 1 : 0;
+                    } else {
+                        var scrolled_into_story = -story_top_in_container;
+                        var scrollable_story = Math.max(1, story_height - viewport_height);
+                        depth = Math.min(1, Math.max(0, scrolled_into_story / scrollable_story));
+                    }
+                }
+            }
         }
-        var depth = Math.min(1, Math.max(0, scroll_top / scrollable));
+        if (depth === null) {
+            var scroll_top;
+            var scrollable;
+            if (use_page_scroll && typeof document !== 'undefined' && document.documentElement) {
+                scroll_top = typeof window !== 'undefined' ? (window.scrollY || 0) : (el.scrollTop || 0);
+                scrollable = Math.max(1, (document.documentElement.scrollHeight || 0) - (window.innerHeight || 0));
+            } else {
+                scroll_top = el.scrollTop || 0;
+                scrollable = Math.max(1, (el.scrollHeight || 0) - (el.clientHeight || 0));
+            }
+            depth = Math.min(1, Math.max(0, scroll_top / scrollable));
+        }
         if (depth > this.current.max_depth) {
             this.current.max_depth = depth;
         }

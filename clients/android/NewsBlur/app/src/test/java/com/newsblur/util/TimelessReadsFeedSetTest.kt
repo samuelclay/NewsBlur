@@ -244,4 +244,35 @@ class TimelessReadsFeedSetTest {
             assertEquals(listOf("Urbanism"), TimelessReadsState.profile.value.mutedThemes)
             assertTrue(TimelessReadsState.profile.value.customInterests.isEmpty())
         }
+
+    @Test
+    fun sendTelemetryIncludesClampedScrollDepth() =
+        runTest {
+            val captured = mutableListOf<ValueMultimap>()
+            val client = mockk<NetworkClient>()
+            val okResponse =
+                mockk<APIResponse> {
+                    every { isError } returns false
+                    every { responseBody } returns """{"code": 1}"""
+                }
+            coEvery { client.post(any(), any<ValueMultimap>()) } answers {
+                captured.add(secondArg())
+                okResponse
+            }
+
+            TimelessReadsState.sendTelemetry(client, "99999:depth1", dwellMs = 2400L, depth = 0.75f, opened = true)
+            TimelessReadsState.sendTelemetry(client, "99999:depth2", dwellMs = 2400L, depth = 1.4f, opened = true)
+
+            assertEquals(2, captured.size)
+            val fields0 =
+                (captured[0].asFormEncodedRequestBody() as okhttp3.FormBody).let { form ->
+                    (0 until form.size).associate { i -> form.name(i) to form.value(i) }
+                }
+            val fields1 =
+                (captured[1].asFormEncodedRequestBody() as okhttp3.FormBody).let { form ->
+                    (0 until form.size).associate { i -> form.name(i) to form.value(i) }
+                }
+            assertEquals("0.750", fields0["depth"])
+            assertEquals("1.000", fields1["depth"])
+        }
 }

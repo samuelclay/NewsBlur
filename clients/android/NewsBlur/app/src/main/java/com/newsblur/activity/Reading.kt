@@ -2093,7 +2093,7 @@ abstract class Reading :
         readingFragment?.showStoryContextMenu(anchor)
     }
 
-    private val readingFragment: ReadingItemFragment?
+    protected val readingFragment: ReadingItemFragment?
         get() =
             if (readingAdapter == null || pager == null) {
                 null
