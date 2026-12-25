@@ -488,7 +488,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         var trimmed = $.trim(url);
         if (!/^https?:\/\//i.test(trimmed)) return '';
         return trimmed.replace(/["'()\\<>\s]/g, function (ch) {
-            return '%' + ch.charCodeAt(0).toString(16).toUpperCase();
+            return '%' + ('0' + ch.charCodeAt(0).toString(16).toUpperCase()).slice(-2);
         });
     },
 

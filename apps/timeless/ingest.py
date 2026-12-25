@@ -399,8 +399,9 @@ def sync_newsblur_evergreen(limit=500, min_saves=2, min_words=450):
                 else:
                     updated_count += 1
 
-    # 2. Bounded, indexed saved-story sample across top public active feeds (never an
-    #    unbounded full-collection aggregation over all historical starred_stories).
+    # 2. Bounded, indexed saved-story sample across top public active feeds: query each feed
+    #    individually on the single-field story_feed_id index with a small per-feed $limit so
+    #    every feed in the top 200 is represented without any full-collection scan.
     remaining = limit - (created_count + updated_count)
     if remaining > 0:
         top_feed_ids = list(
@@ -412,25 +413,31 @@ def sync_newsblur_evergreen(limit=500, min_saves=2, min_words=450):
             .values_list("pk", flat=True)[:200]
         )
         if top_feed_ids:
-            sample_cap = min(max(remaining * 20, 500), 2000)
-            pipeline = [
-                {"$match": {"story_feed_id": {"$in": top_feed_ids}}},
-                {"$limit": sample_cap},
-                {"$match": {"story_permalink": {"$exists": True, "$ne": ""}}},
-                {
-                    "$group": {
-                        "_id": "$story_hash",
-                        "saves": {"$sum": 1},
-                        "permalink": {"$first": "$story_permalink"},
-                        "title": {"$first": "$story_title"},
-                        "story_date": {"$first": "$story_date"},
-                    }
-                },
-                {"$match": {"saves": {"$gte": min_saves}}},
-                {"$sort": {"saves": -1}},
-                {"$limit": remaining * 2},
-            ]
-            for row in MStarredStory._get_collection().aggregate(pipeline):
+            per_feed_cap = 200
+            per_feed_top = 5
+            sampled_rows = []
+            starred_coll = MStarredStory._get_collection()
+            for feed_id in top_feed_ids:
+                pipeline = [
+                    {"$match": {"story_feed_id": feed_id}},
+                    {"$limit": per_feed_cap},
+                    {"$match": {"story_permalink": {"$exists": True, "$ne": ""}}},
+                    {
+                        "$group": {
+                            "_id": "$story_hash",
+                            "saves": {"$sum": 1},
+                            "permalink": {"$first": "$story_permalink"},
+                            "title": {"$first": "$story_title"},
+                            "story_date": {"$first": "$story_date"},
+                        }
+                    },
+                    {"$match": {"saves": {"$gte": min_saves}}},
+                    {"$sort": {"saves": -1}},
+                    {"$limit": per_feed_top},
+                ]
+                sampled_rows.extend(starred_coll.aggregate(pipeline))
+            sampled_rows.sort(key=lambda r: int(r.get("saves") or 0), reverse=True)
+            for row in sampled_rows:
                 if created_count + updated_count >= limit:
                     break
                 permalink = row.get("permalink")

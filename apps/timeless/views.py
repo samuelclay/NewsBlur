@@ -15,6 +15,7 @@ import random
 import redis
 from django.conf import settings
 from django.utils.translation import gettext
+from pymongo import ReturnDocument
 
 from apps.analyzer.hidden_text import HiddenTextFilters
 from apps.analyzer.models import (
@@ -43,6 +44,8 @@ from apps.social.models import MSharedStory
 from apps.timeless.enrich import embed_label_to_z, embed_query_text
 from apps.timeless.models import (
     MAX_LABELS_PER_KIND,
+    MAX_TRACE_LENGTH,
+    MAX_VOTES_STORED,
     MTimelessStory,
     MTimelessUserProfile,
     MTimelessValueModel,
@@ -75,6 +78,9 @@ from utils.view_functions import is_true
 from vendor.timezones.utilities import localtime_for_timezone
 
 VALID_SORTS = ("for_you", "top", "shuffle", "unread")
+STATELESS_RANK_POOL = 240
+UNREAD_SCAN_MAX_BATCHES = 40
+UNREAD_SCAN_MIN_BATCH_SIZE = 120
 
 
 def _clean_label(raw):
@@ -364,20 +370,26 @@ def load_timeless_stories_payload(request, default_sort=None):
 
     effective_exclude = set(exclude_hashes)
     filter_unread = bool(read_filter == "unread" and user.is_authenticated)
+    try:
+        scan_offset = max(0, int(request.GET.get("scan_offset", 0) or 0))
+    except (TypeError, ValueError):
+        scan_offset = 0
     # apps/timeless/views.py: For deterministic sorts, subtract the client-supplied
     # exclude count from offset instead of zeroing it so both full exclusion lists (web)
     # and bounded trailing windows (iOS/Android) land on the right page without repeats.
-    # For stateless for_you/shuffle paging (no exclude_hashes), use a fixed pool size across
-    # pages so the seeded ranker/shuffler operates on identical input on every page.
+    # For stateless for_you/shuffle paging (no exclude_hashes), cap at a fixed pool size
+    # across every page so the seeded ranker/shuffler never reshuffles on deep pages.
     stateless_ranked = effective_sort in ("for_you", "shuffle") and not effective_exclude
     stateless_ranked_offset = offset if stateless_ranked else 0
     if stateless_ranked:
-        target_count = max(limit * 10, 240, stateless_ranked_offset + limit)
+        target_count = STATELESS_RANK_POOL
     elif effective_sort in ("for_you", "shuffle"):
         target_count = max(limit * 6, 96)
     else:
         target_count = limit + 1
     skip_unread = 0 if effective_sort in ("for_you", "shuffle") else max(offset - len(effective_exclude), 0)
+    exhausted_corpus = True
+    next_scan_offset = None
 
     def _fetch_candidate_batch(batch_offset, batch_limit):
         hashes = SearchTimelessStory.query_hashes(
@@ -406,17 +418,20 @@ def load_timeless_stories_payload(request, default_sort=None):
             )
         return hashes or []
 
-    if not filter_unread:
+    if stateless_ranked and stateless_ranked_offset >= target_count:
+        candidate_hashes = []
+    elif not filter_unread:
         candidate_hashes = _fetch_candidate_batch(skip_unread, target_count)
     else:
-        batch_size = max(target_count, limit * 4, 60)
+        batch_size = max(target_count, limit * 6, UNREAD_SCAN_MIN_BATCH_SIZE)
         candidate_hashes = []
-        skipped = 0
-        raw_offset = 0
-        max_batches = 6
-        for _ in range(max_batches):
+        skipped = skip_unread if scan_offset > 0 else 0
+        raw_offset = scan_offset
+        exhausted_corpus = False
+        for _ in range(UNREAD_SCAN_MAX_BATCHES):
             batch = _fetch_candidate_batch(raw_offset, batch_size)
             if not batch:
+                exhausted_corpus = True
                 break
             raw_offset += len(batch)
             unread_batch = filter_unread_story_hashes(user.pk, batch)
@@ -427,8 +442,13 @@ def load_timeless_stories_payload(request, default_sort=None):
                 candidate_hashes.append(h)
                 if len(candidate_hashes) >= target_count:
                     break
-            if len(candidate_hashes) >= target_count or len(batch) < batch_size:
+            if len(batch) < batch_size:
+                exhausted_corpus = True
                 break
+            if len(candidate_hashes) >= target_count:
+                break
+        if not exhausted_corpus and len(candidate_hashes) < target_count:
+            next_scan_offset = raw_offset
 
     stories_by_hash = {
         s.story_hash: s for s in MTimelessStory.objects(story_hash__in=candidate_hashes, is_active=True)
@@ -489,8 +509,11 @@ def load_timeless_stories_payload(request, default_sort=None):
             selected_objs = shuffled[:limit]
             has_more = len(shuffled) > limit
     else:
-        has_more = len(ordered_candidates) > limit
+        has_more = len(ordered_candidates) > limit or bool(next_scan_offset)
         selected_objs = ordered_candidates[:limit]
+
+    if next_scan_offset and not has_more:
+        has_more = True
 
     stories, unsub_feeds, classifiers, user_profiles = _enrich_stories_for_user(
         selected_objs,
@@ -533,6 +556,7 @@ def load_timeless_stories_payload(request, default_sort=None):
         "archive_required": archive_required,
         "archive_feature": archive_feature,
         "has_more": has_more,
+        "next_scan_offset": next_scan_offset,
         "page": page,
     }
 
@@ -609,9 +633,24 @@ def save_timeless_feedback(request):
     if not story:
         return {"code": -1, "message": gettext("Timeless story not found.")}
 
-    profile = MTimelessUserProfile.get_or_create(user.pk)
-    prev_vote = int((profile.votes or {}).get(story_hash, 0))
-    profile.set_vote(story_hash, value)
+    MTimelessUserProfile.get_or_create(user.pk)
+    now = datetime.datetime.utcnow()
+    coll = MTimelessUserProfile._get_collection()
+    # apps/timeless/views.py: Atomically transition votes.<story_hash> and read the prior
+    # value in one document-level find_one_and_update so concurrent POSTs cannot both
+    # observe the same prev_vote and double-increment global ranking counters.
+    vote_field = f"votes.{story_hash}"
+    if value in (1, -1):
+        vote_update = {"$set": {vote_field: int(value), "updated_at": now}}
+    else:
+        vote_update = {"$unset": {vote_field: ""}, "$set": {"updated_at": now}}
+    before_doc = coll.find_one_and_update(
+        {"user_id": user.pk},
+        vote_update,
+        return_document=ReturnDocument.BEFORE,
+    )
+    prev_votes = (before_doc or {}).get("votes") or {}
+    prev_vote = int(prev_votes.get(story_hash, 0))
 
     # Update global story counters with exact prev_vote -> value deltas so toggling or
     # clearing a vote cannot pump dwell_n / dwell_sum for global value model training.
@@ -633,24 +672,44 @@ def save_timeless_feedback(request):
     if update_doc:
         MTimelessStory.objects(story_hash=story_hash).update_one(**update_doc)
 
-    # Update per-user adaptive taste vector & trace
-    if value != 0:
-        profile.taste_z = update_taste_z(profile.taste_z, story.taste_z, 0.8 if value == 1 else -0.65)
-        profile.record_trace_event(
-            {
-                "story_hash": story_hash,
-                "vote": value,
-                "topic_id": story.topic_id,
-                "region_id": story.region_id,
-                "cluster_id": story.cluster_id,
-                "minutes": story.reading_minutes,
-                "site": story.site_domain,
-                "taste_z": story.taste_z,
-                "ts": int(datetime.datetime.utcnow().timestamp()),
-            }
+    # Update per-user adaptive taste vector & trace atomically without overwriting votes.
+    follow_update = {}
+    if value != 0 and value != prev_vote:
+        next_taste_z = update_taste_z(
+            (before_doc or {}).get("taste_z") or "",
+            story.taste_z,
+            0.8 if value == 1 else -0.65,
         )
-    profile.updated_at = datetime.datetime.utcnow()
-    profile.save()
+        follow_update["$set"] = {"taste_z": next_taste_z, "updated_at": now}
+        follow_update["$push"] = {
+            "recent_trace": {
+                "$each": [
+                    {
+                        "story_hash": story_hash,
+                        "vote": value,
+                        "topic_id": story.topic_id,
+                        "region_id": story.region_id,
+                        "cluster_id": story.cluster_id,
+                        "minutes": story.reading_minutes,
+                        "site": story.site_domain,
+                        "taste_z": story.taste_z,
+                        "ts": int(now.timestamp()),
+                    }
+                ],
+                "$slice": -MAX_TRACE_LENGTH,
+            }
+        }
+    if value in (1, -1) and len(prev_votes) >= MAX_VOTES_STORED and story_hash not in prev_votes:
+        overflow = len(prev_votes) + 1 - MAX_VOTES_STORED
+        trim_keys = [k for k in list(prev_votes.keys())[:overflow] if k != story_hash]
+        if trim_keys:
+            follow_update["$unset"] = {f"votes.{k}": "" for k in trim_keys}
+    if follow_update:
+        coll.update_one({"user_id": user.pk}, follow_update)
+
+    profile = MTimelessUserProfile.objects(user_id=user.pk).first() or MTimelessUserProfile.get_or_create(
+        user.pk
+    )
 
     return {
         "code": 1,

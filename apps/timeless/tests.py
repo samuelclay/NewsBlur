@@ -1327,10 +1327,18 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         self.assertNotIn(" ", canon)
         self.assertTrue(canon.startswith("https://exampleessay.org/essays/foo%22"))
         self.assertEqual(canonicalize_url("javascript:alert(1)"), "")
-        # Encoded slashes (%2F) and existing non-ASCII / %xx sequences must stay untouched
+        # Encoded slashes (%2F) and %25 stay encoded, while UTF-8 and %xx forms canonicalize identically
         self.assertEqual(
             canonicalize_url("https://exampleessay.org/essays/a%2Fb/café"),
-            "https://exampleessay.org/essays/a%2Fb/café",
+            "https://exampleessay.org/essays/a%2Fb/caf%C3%A9",
+        )
+        self.assertEqual(
+            canonicalize_url("https://exampleessay.org/essays/a%2fb/caf%C3%A9"),
+            canonicalize_url("https://exampleessay.org/essays/a%2Fb/café"),
+        )
+        self.assertEqual(
+            canonicalize_url("https://exampleessay.org/essays/100%25-real"),
+            "https://exampleessay.org/essays/100%25-real",
         )
 
     def test_upsert_constrains_mstory_lookup_by_indexed_feed_id(self):
@@ -1454,6 +1462,10 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         self.assertNotIn("(", extracted["image_urls"][0])
         self.assertEqual(sanitize_image_url("javascript:alert(1)"), "")
         self.assertEqual(sanitize_plain_text("<b>Hello</b> <script>bad()</script>World"), "Hello World")
+        # HTML entities from RSS/MStory titles decode once so client-side escaping renders them cleanly,
+        # and plain mathematical inequalities remain intact.
+        self.assertEqual(sanitize_plain_text("AT&amp;T &amp; Bell Labs"), "AT&T & Bell Labs")
+        self.assertEqual(sanitize_plain_text("Why 2 < 3 and 4 > 1"), "Why 2 < 3 and 4 > 1")
 
         story = self.make_story("raw-title-test", title='<img src=x onerror="alert(1)">Legacy Title')
         story.image_urls = ["https://exampleessay.org/x'\"().png", "javascript:alert(1)"]
@@ -1466,6 +1478,13 @@ class Test_TimelessReviewGuards(TimelessTestBase):
     def test_sync_newsblur_evergreen_bounds_starred_story_aggregation_to_indexed_feeds(self):
         from apps.timeless.ingest import sync_newsblur_evergreen
 
+        second_feed = Feed.objects.create(
+            feed_address="https://secondessay.org/feed.xml",
+            feed_link="https://secondessay.org/",
+            feed_title="Second Essay Blog",
+            active=True,
+            active_subscribers=50,
+        )
         captured_pipelines = []
         captured_kwargs = []
 
@@ -1478,12 +1497,121 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         with patch("apps.rss_feeds.models.MStarredStory._get_collection", return_value=_FakeCollection()):
             sync_newsblur_evergreen(limit=5, min_saves=2, min_words=400)
 
-        self.assertEqual(len(captured_pipelines), 1)
-        pipeline = captured_pipelines[0]
-        self.assertIn("$match", pipeline[0])
-        self.assertIn("story_feed_id", pipeline[0]["$match"])
-        self.assertIn("$in", pipeline[0]["$match"]["story_feed_id"])
-        stage_names = [next(iter(stage.keys())) for stage in pipeline]
-        self.assertIn("$limit", stage_names)
-        self.assertLess(stage_names.index("$limit"), stage_names.index("$group"))
-        self.assertNotIn("allowDiskUse", captured_kwargs[0])
+        queried_feed_ids = set()
+        for pipeline, kwargs in zip(captured_pipelines, captured_kwargs):
+            self.assertIn("$match", pipeline[0])
+            self.assertIn("story_feed_id", pipeline[0]["$match"])
+            queried_feed_ids.add(pipeline[0]["$match"]["story_feed_id"])
+            stage_names = [next(iter(stage.keys())) for stage in pipeline]
+            self.assertIn("$limit", stage_names)
+            self.assertLess(stage_names.index("$limit"), stage_names.index("$group"))
+            self.assertNotIn("allowDiskUse", kwargs)
+        self.assertIn(self.feed.pk, queried_feed_ids)
+        self.assertIn(second_feed.pk, queried_feed_ids)
+
+    def test_unread_pagination_resumes_past_scan_budget_exhaustion(self):
+        import redis
+        from django.conf import settings
+
+        stories = [
+            self.make_story(f"unread-scan-{i}", title=f"Unread Scan {i}", saves=500 - i) for i in range(15)
+        ]
+        # Mark the first 10 essays read in Redis; essays 10..14 remain unread past a 1-batch cap of 6.
+        r2 = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+        read_key = f"RS:{self.user.pk}"
+        r2.delete(read_key)
+        r2.sadd(read_key, *[s.story_hash for s in stories[:10]])
+
+        client = Client()
+        client.force_login(self.user)
+        with (
+            patch("apps.timeless.views.SearchTimelessStory.query_hashes", return_value=None),
+            patch("apps.timeless.views.UNREAD_SCAN_MAX_BATCHES", 1),
+            patch("apps.timeless.views.UNREAD_SCAN_MIN_BATCH_SIZE", 6),
+        ):
+            r1 = json.loads(
+                client.get(
+                    reverse("timeless-stories"),
+                    {"sort": "top", "read_filter": "unread", "page": 1, "limit": 1},
+                ).content
+            )
+            self.assertEqual(r1["stories"], [])
+            self.assertTrue(r1["has_more"])
+            self.assertEqual(r1["next_scan_offset"], 6)
+
+            r2_resp = json.loads(
+                client.get(
+                    reverse("timeless-stories"),
+                    {
+                        "sort": "top",
+                        "read_filter": "unread",
+                        "page": 2,
+                        "limit": 1,
+                        "scan_offset": r1["next_scan_offset"],
+                    },
+                ).content
+            )
+            self.assertEqual(len(r2_resp["stories"]), 1)
+            self.assertEqual(r2_resp["stories"][0]["story_hash"], stories[10].story_hash)
+        r2.delete(read_key)
+
+    def test_stateless_for_you_and_shuffle_cap_at_fixed_pool_without_repeats(self):
+        for i in range(30):
+            self.make_story(f"pool-cap-{i}", title=f"Pool Cap {i}", saves=300 - i, taste_seed=i % 5)
+        client = Client()
+        client.force_login(self.archive_user)
+        with (
+            patch("apps.timeless.views.SearchTimelessStory.query_hashes", return_value=None),
+            patch("apps.timeless.views.STATELESS_RANK_POOL", 24),
+        ):
+            for mode in ("for_you", "shuffle"):
+                p1 = json.loads(
+                    client.get(reverse("timeless-stories"), {"sort": mode, "page": 1, "limit": 12}).content
+                )
+                p2 = json.loads(
+                    client.get(reverse("timeless-stories"), {"sort": mode, "page": 2, "limit": 12}).content
+                )
+                p3 = json.loads(
+                    client.get(reverse("timeless-stories"), {"sort": mode, "page": 3, "limit": 12}).content
+                )
+                h1 = {s["story_hash"] for s in p1["stories"]}
+                h2 = {s["story_hash"] for s in p2["stories"]}
+                self.assertEqual(len(h1), 12)
+                self.assertEqual(len(h2), 12)
+                self.assertTrue(h1.isdisjoint(h2))
+                self.assertFalse(p2["has_more"])
+                self.assertEqual(p3["stories"], [])
+                self.assertFalse(p3["has_more"])
+
+    def test_feedback_atomic_vote_transition_preserves_distinct_story_votes_and_exact_counters(self):
+        s1 = self.make_story("atomic-vote-1", title="Atomic Vote 1")
+        s2 = self.make_story("atomic-vote-2", title="Atomic Vote 2")
+        client = Client()
+        client.force_login(self.archive_user)
+
+        # Duplicate +1 POSTs on s1 count only once, and voting on s2 leaves s1's vote intact.
+        for _ in range(3):
+            resp = client.post(reverse("timeless-feedback"), {"story_hash": s1.story_hash, "value": 1})
+            self.assertEqual(resp.status_code, 200)
+        resp2 = client.post(reverse("timeless-feedback"), {"story_hash": s2.story_hash, "value": -1})
+        self.assertEqual(resp2.status_code, 200)
+
+        s1.reload()
+        s2.reload()
+        self.assertEqual(s1.liked_count, 1)
+        self.assertEqual(s1.dwell_n, 1)
+        self.assertEqual(s2.disliked_count, 1)
+
+        prof = MTimelessUserProfile.objects(user_id=self.archive_user.pk).first()
+        self.assertEqual(prof.votes.get(s1.story_hash), 1)
+        self.assertEqual(prof.votes.get(s2.story_hash), -1)
+
+        # Clearing s1 decrements counters back to 0 without affecting s2.
+        clear_resp = client.post(reverse("timeless-feedback"), {"story_hash": s1.story_hash, "value": 0})
+        self.assertEqual(clear_resp.status_code, 200)
+        s1.reload()
+        self.assertEqual(s1.liked_count, 0)
+        self.assertEqual(s1.dwell_n, 0)
+        prof = MTimelessUserProfile.objects(user_id=self.archive_user.pk).first()
+        self.assertNotIn(s1.story_hash, prof.votes)
+        self.assertEqual(prof.votes.get(s2.story_hash), -1)

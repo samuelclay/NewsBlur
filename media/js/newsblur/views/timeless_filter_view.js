@@ -3,6 +3,30 @@ NEWSBLUR.timeless_tracker = {
     current: null,
     rereads: {},
     _scroll_bound: false,
+    _window_focused: true,
+
+    _is_active: function () {
+        var page_hidden = typeof document !== 'undefined' && !!document.hidden;
+        if (page_hidden) return false;
+        if (!this._window_focused) return false;
+        if (NEWSBLUR.ReadTimeTracker) {
+            if (NEWSBLUR.ReadTimeTracker.is_page_visible === false) return false;
+            if (NEWSBLUR.ReadTimeTracker.is_window_focused === false) return false;
+        }
+        return true;
+    },
+
+    _pause_active: function () {
+        if (!this.current || this.current.active_since === null) return;
+        this.current.active_ms += Math.max(0, Date.now() - this.current.active_since);
+        this.current.active_since = null;
+    },
+
+    _resume_active: function () {
+        if (!this.current || this.current.active_since !== null) return;
+        if (!this._is_active()) return;
+        this.current.active_since = Date.now();
+    },
 
     start_reading: function (story) {
         if (!story || !story.get('timeless')) return;
@@ -14,16 +38,18 @@ NEWSBLUR.timeless_tracker = {
 
         var seen_count = this.rereads[hash] || 0;
         this.rereads[hash] = seen_count + 1;
+        this._bind_scroll();
         this.current = {
             story_hash: hash,
             started_at: Date.now(),
+            active_ms: 0,
+            active_since: this._is_active() ? Date.now() : null,
             max_depth: 0,
             rereads: seen_count,
             opened: true,
             saved: !!story.get('starred'),
             shared: !!story.get('shared')
         };
-        this._bind_scroll();
     },
 
     mark_action: function (story_hash, action) {
@@ -46,7 +72,24 @@ NEWSBLUR.timeless_tracker = {
                 self.current.max_depth = depth;
             }
         });
-        $(window).on('beforeunload.timeless_tracker', function () {
+        if (typeof document !== 'undefined') {
+            $(document).on('visibilitychange.timeless_tracker', function () {
+                if (document.hidden) {
+                    self._pause_active();
+                } else {
+                    self._resume_active();
+                }
+            });
+        }
+        $(window).on('blur.timeless_tracker', function () {
+            self._window_focused = false;
+            self._pause_active();
+        });
+        $(window).on('focus.timeless_tracker', function () {
+            self._window_focused = true;
+            self._resume_active();
+        });
+        $(window).on('beforeunload.timeless_tracker pagehide.timeless_tracker', function () {
             self.flush(true);
         });
     },
@@ -56,9 +99,10 @@ NEWSBLUR.timeless_tracker = {
             this.current = null;
             return;
         }
+        this._pause_active();
         var entry = this.current;
         this.current = null;
-        var elapsed = Math.max(0, Date.now() - entry.started_at);
+        var elapsed = Math.max(0, Math.round(entry.active_ms));
         if (elapsed < 600) return;
 
         var payload = {

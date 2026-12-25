@@ -7,10 +7,11 @@ and session history (MTimelessUserProfile), Anthropic Batch API tracking
 
 import datetime
 import hashlib
+import html
 import json
 import re
 import zlib
-from urllib.parse import parse_qsl, quote, urlencode, urlparse, urlunparse
+from urllib.parse import parse_qsl, quote, unquote, urlencode, urlparse, urlunparse
 
 import mongoengine as mongo
 import redis
@@ -55,16 +56,23 @@ MAX_LABELS_PER_KIND = 20
 MAX_VOTES_STORED = 2000
 
 
-_UNSAFE_URL_PATH_RE = re.compile(r"[\s\"'<>`\\^|{}\x00-\x1f\x7f]")
 _UNSAFE_IMAGE_URL_RE = re.compile(r"[\s\"'<>()\\`^|{}\x00-\x1f\x7f]")
+_RESERVED_PATH_ESCAPE_RE = re.compile(r"(%2[Ff]|%3[Ff]|%23|%25)")
+_HTML_TAG_RE = re.compile(r"</?[A-Za-z][^>]*>|<!--.*?-->|<![A-Za-z][^>]*>|<\?[^>]*>", re.DOTALL)
 
 
 def sanitize_plain_text(raw_text):
-    """Strip HTML tags and angle brackets from untrusted publisher metadata strings."""
+    """Strip HTML tags and decode entities into plain text for untrusted publisher metadata."""
     if not raw_text:
         return ""
-    cleaned = strip_html_text(str(raw_text))
-    return cleaned.replace("<", "").replace(">", "").strip()
+    text = str(raw_text)
+    text = re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", text, flags=re.IGNORECASE | re.DOTALL)
+    text = _HTML_TAG_RE.sub(" ", text)
+    text = html.unescape(text)
+    # Strip any HTML tags revealed by decoding entity-encoded markup (e.g. &lt;img ...&gt;).
+    text = re.sub(r"<(script|style)[^>]*>.*?</\1>", " ", text, flags=re.IGNORECASE | re.DOTALL)
+    text = _HTML_TAG_RE.sub(" ", text)
+    return re.sub(r"\s+", " ", text).strip()
 
 
 def sanitize_image_url(raw_url):
@@ -106,9 +114,17 @@ def canonicalize_url(raw_url):
     if port and not ((scheme == "http" and port == 80) or (scheme == "https" and port == 443)):
         netloc = f"{host}:{port}"
     path = parsed.path or "/"
-    # apps/timeless/models.py: Percent-encode only unsafe HTML/attribute/whitespace characters
-    # without decoding existing %2F or %xx escapes, preserving stored URLs and encoded slashes.
-    path = _UNSAFE_URL_PATH_RE.sub(lambda m: quote(m.group(0), safe=""), path)
+    # apps/timeless/models.py: Keep reserved path escapes (%2F, %3F, %23, %25) encoded while
+    # normalizing equivalent UTF-8 and percent-encoded forms (e.g. /café == /caf%C3%A9) and
+    # percent-encoding quotes, angle brackets, and whitespace for safe HTML/WebView hrefs.
+    parts = _RESERVED_PATH_ESCAPE_RE.split(path)
+    normalized_parts = []
+    for idx, part in enumerate(parts):
+        if idx % 2 == 1:
+            normalized_parts.append(part.upper())
+        else:
+            normalized_parts.append(quote(unquote(part), safe="/:@!$&()*+,;=-._~"))
+    path = "".join(normalized_parts)
     if path != "/" and path.endswith("/"):
         path = path.rstrip("/")
     query_pairs = [

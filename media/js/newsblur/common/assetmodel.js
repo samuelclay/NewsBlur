@@ -1517,7 +1517,8 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
                     semantic_active: !!data.semantic_active,
                     archive_required: !!data.archive_required,
                     archive_feature: data.archive_feature || null,
-                    has_more: !!data.has_more
+                    has_more: !!data.has_more,
+                    next_scan_offset: data.next_scan_offset || 0
                 };
             }
             self.load_feed_precallback(data, feed_id, callback, first_load);
@@ -1537,6 +1538,9 @@ NEWSBLUR.AssetModel = Backbone.Router.extend({
         }
         if (options.exclude_hashes && options.exclude_hashes.length) {
             params['exclude_hashes[]'] = options.exclude_hashes;
+        }
+        if ((page || 1) > 1 && this.timeless_meta && this.timeless_meta.next_scan_offset) {
+            params.scan_offset = this.timeless_meta.next_scan_offset;
         }
 
         this.make_request('/timeless/stories', params, pre_callback, error_callback, {
