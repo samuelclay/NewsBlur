@@ -486,3 +486,67 @@ object TimelessReadsState {
         return arr.mapNotNull { el -> if (el.isJsonNull) null else runCatching { el.asString }.getOrNull() }
     }
 }
+
+/**
+ * TimelessReadsState.kt: Accumulates active foreground dwell time and max scroll depth for the
+ * currently open Timeless essay across temporary Android onPause/onResume cycles so backgrounding
+ * excludes away time without emitting a premature bounce before the reader finishes.
+ */
+class TimelessReadingTimer {
+    data class CompletedRead(
+        val storyHash: String,
+        val elapsedMs: Long,
+        val maxDepth: Float,
+    )
+
+    private var storyHash: String? = null
+    private var activeStartedMs: Long = 0L
+    private var accumulatedMs: Long = 0L
+    private var maxDepth: Float = 0f
+
+    fun start(
+        hash: String,
+        nowMs: Long,
+    ) {
+        storyHash = hash
+        activeStartedMs = nowMs
+        accumulatedMs = 0L
+        maxDepth = 0f
+    }
+
+    fun recordDepth(depth: Float) {
+        if (storyHash.isNullOrBlank()) return
+        val clamped = depth.coerceIn(0f, 1f)
+        if (clamped > maxDepth) {
+            maxDepth = clamped
+        }
+    }
+
+    fun pause(nowMs: Long) {
+        if (activeStartedMs > 0L) {
+            accumulatedMs += (nowMs - activeStartedMs).coerceAtLeast(0L)
+            activeStartedMs = 0L
+        }
+    }
+
+    fun resume(nowMs: Long) {
+        if (!storyHash.isNullOrBlank() && activeStartedMs <= 0L) {
+            activeStartedMs = nowMs
+        }
+    }
+
+    fun finish(
+        nowMs: Long,
+        minDwellMs: Long = 800L,
+    ): CompletedRead? {
+        val hash = storyHash ?: return null
+        pause(nowMs)
+        val totalMs = accumulatedMs
+        val depth = maxDepth
+        storyHash = null
+        activeStartedMs = 0L
+        accumulatedMs = 0L
+        maxDepth = 0f
+        return if (totalMs >= minDwellMs) CompletedRead(hash, totalMs, depth) else null
+    }
+}

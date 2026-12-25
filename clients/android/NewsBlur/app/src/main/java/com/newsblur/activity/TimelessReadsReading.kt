@@ -12,10 +12,13 @@ import androidx.lifecycle.lifecycleScope
 import com.newsblur.R
 import com.newsblur.compose.TimelessStoryFeedbackBar
 import com.newsblur.network.NetworkClient
+import com.newsblur.util.TimelessReadingTimer
 import com.newsblur.util.TimelessReadsState
 import com.newsblur.util.UIUtils
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -30,8 +33,8 @@ class TimelessReadsReading : Reading() {
     lateinit var networkClient: NetworkClient
 
     private val currentHashFlow = MutableStateFlow<String?>(null)
-    private var activeStoryStartedMs: Long = 0L
-    private var activeStoryMaxDepth: Float = 0f
+    private val readingTimer = TimelessReadingTimer()
+    private val telemetryScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun onCreate(savedInstanceBundle: Bundle?) {
         super.onCreate(savedInstanceBundle)
@@ -43,8 +46,7 @@ class TimelessReadsReading : Reading() {
         val initialHash = intent?.getStringExtra(EXTRA_STORY_HASH)
         if (!initialHash.isNullOrBlank()) {
             currentHashFlow.value = initialHash
-            activeStoryStartedMs = SystemClock.elapsedRealtime()
-            activeStoryMaxDepth = 0f
+            readingTimer.start(initialHash, SystemClock.elapsedRealtime())
         }
 
         mountFeedbackBar()
@@ -56,8 +58,7 @@ class TimelessReadsReading : Reading() {
         val nextHash = currentStoryAt(position)?.storyHash
         if (!nextHash.isNullOrBlank()) {
             currentHashFlow.value = nextHash
-            activeStoryStartedMs = SystemClock.elapsedRealtime()
-            activeStoryMaxDepth = 0f
+            readingTimer.start(nextHash, SystemClock.elapsedRealtime())
         }
     }
 
@@ -73,14 +74,27 @@ class TimelessReadsReading : Reading() {
 
     override fun onResume() {
         super.onResume()
-        if (!currentHashFlow.value.isNullOrBlank() && activeStoryStartedMs <= 0L) {
-            activeStoryStartedMs = SystemClock.elapsedRealtime()
-        }
+        readingTimer.resume(SystemClock.elapsedRealtime())
     }
 
     override fun onPause() {
-        flushCurrentStoryTelemetry(resetTimer = false)
+        // TimelessReadsReading.kt pauses active dwell accounting on temporary backgrounding
+        // instead of emitting a partial bounce observation before the reader returns.
+        sampleActiveStoryScrollDepth()
+        readingTimer.pause(SystemClock.elapsedRealtime())
         super.onPause()
+    }
+
+    override fun onStop() {
+        if (isFinishing) {
+            flushCurrentStoryTelemetry()
+        }
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        flushCurrentStoryTelemetry()
+        super.onDestroy()
     }
 
     private fun sampleActiveStoryScrollDepth() {
@@ -88,31 +102,20 @@ class TimelessReadsReading : Reading() {
         val fragment = readingFragment ?: return
         if (fragment.story?.storyHash != activeHash) return
         val depth = fragment.currentScrollDepth() ?: return
-        if (depth > activeStoryMaxDepth) {
-            activeStoryMaxDepth = depth
-        }
+        readingTimer.recordDepth(depth)
     }
 
-    private fun flushCurrentStoryTelemetry(resetTimer: Boolean = true) {
-        val hash = currentHashFlow.value ?: return
-        if (activeStoryStartedMs <= 0L) return
+    private fun flushCurrentStoryTelemetry() {
         sampleActiveStoryScrollDepth()
-        val elapsedMs = SystemClock.elapsedRealtime() - activeStoryStartedMs
-        val maxDepth = activeStoryMaxDepth
-        activeStoryStartedMs = if (resetTimer) SystemClock.elapsedRealtime() else 0L
-        if (resetTimer) {
-            activeStoryMaxDepth = 0f
-        }
-        if (elapsedMs >= 800L) {
-            lifecycleScope.launch(Dispatchers.IO) {
-                TimelessReadsState.sendTelemetry(
-                    networkClient,
-                    hash,
-                    elapsedMs,
-                    depth = maxDepth,
-                    opened = true,
-                )
-            }
+        val completed = readingTimer.finish(SystemClock.elapsedRealtime()) ?: return
+        telemetryScope.launch {
+            TimelessReadsState.sendTelemetry(
+                networkClient,
+                completed.storyHash,
+                completed.elapsedMs,
+                depth = completed.maxDepth,
+                opened = true,
+            )
         }
     }
 

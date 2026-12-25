@@ -275,4 +275,25 @@ class TimelessReadsFeedSetTest {
             assertEquals("0.750", fields0["depth"])
             assertEquals("1.000", fields1["depth"])
         }
+
+    @Test
+    fun readingTimerAccumulatesActiveTimeAcrossTemporaryPausesAndExcludesBackgroundTime() {
+        val timer = TimelessReadingTimer()
+        timer.start("99999:essay1", nowMs = 1_000L)
+        timer.recordDepth(0.25f)
+
+        // Pause after 2s (would be a premature bounce if flushed immediately), stay backgrounded 60s.
+        timer.pause(nowMs = 3_000L)
+        timer.resume(nowMs = 63_000L)
+        timer.recordDepth(0.85f)
+
+        // Finish after another 25s of active reading -> single combined 27s observation, depth 0.85.
+        val completed = timer.finish(nowMs = 88_000L)
+        assertEquals("99999:essay1", completed?.storyHash)
+        assertEquals(27_000L, completed?.elapsedMs)
+        assertEquals(0.85f, completed?.maxDepth ?: 0f, 0.001f)
+
+        // Finishing a second time (e.g. onDestroy after onStop) is a no-op.
+        assertNull(timer.finish(nowMs = 89_000L))
+    }
 }

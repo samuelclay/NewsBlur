@@ -367,7 +367,100 @@ def is_public_adoptable_feed(feed_obj, allow_timeless=False):
     return int(feed_obj.num_subscribers or 0) > 1
 
 
-def resolve_feed_for_domain(domain, site_name=None, feed_url=None, create_fallback=True, domain_cache=None):
+# Multi-publisher platforms where distinct authors/publications share a single hostname
+# under top-level path segments (e.g. medium.com/@alice vs medium.com/@bob). Never share
+# a bare domain feed cache or adopt an unrelated author's feed across these hosts.
+PATH_HOSTED_PUBLISHER_DOMAINS = frozenset(
+    {
+        "medium.com",
+        "substack.com",
+        "buttondown.email",
+        "buttondown.com",
+        "dev.to",
+        "write.as",
+        "mirror.xyz",
+        "paragraph.xyz",
+        "revue.co",
+        "getrevue.co",
+    }
+)
+
+_NON_PUBLISHER_PATH_SEGMENTS = frozenset(
+    {
+        "p",
+        "posts",
+        "post",
+        "tag",
+        "tags",
+        "topic",
+        "topics",
+        "feed",
+        "feeds",
+        "search",
+        "explore",
+        "home",
+        "about",
+        "archive",
+    }
+)
+
+
+def _extract_path_hosted_publisher(domain, story_url):
+    """Extract (publisher_key, publisher_title, candidate_feed_urls, candidate_link_urls) for
+    path-hosted multi-publisher platforms like medium.com/@bob/... or buttondown.com/alice/..."""
+    if not domain or domain not in PATH_HOSTED_PUBLISHER_DOMAINS:
+        return None, None, [], []
+    parsed = urlparse((story_url or "").strip())
+    segments = [seg for seg in (parsed.path or "").split("/") if seg]
+    if not segments:
+        return None, None, [], []
+    seg = segments[0]
+    if seg.lower() in _NON_PUBLISHER_PATH_SEGMENTS:
+        return None, None, [], []
+
+    seg_lower = seg.lower()
+    publisher_key = f"{domain}/{seg_lower}"
+    publisher_title = seg.lstrip("@").replace("-", " ").replace("_", " ").title() or domain
+    candidate_feeds = []
+    if domain == "medium.com":
+        candidate_feeds.extend(
+            [
+                f"https://medium.com/feed/{seg}",
+                f"http://medium.com/feed/{seg}",
+                f"https://medium.com/feed/{seg_lower}",
+            ]
+        )
+    elif domain in ("buttondown.email", "buttondown.com"):
+        candidate_feeds.extend(
+            [
+                f"https://{domain}/{seg}/rss",
+                f"https://buttondown.com/{seg}/rss",
+                f"https://buttondown.email/{seg}/rss",
+            ]
+        )
+    elif domain == "dev.to":
+        candidate_feeds.append(f"https://dev.to/feed/{seg}")
+    elif domain == "write.as":
+        candidate_feeds.append(f"https://write.as/{seg}/feed/")
+    elif domain == "substack.com" and seg.startswith("@"):
+        handle = seg.lstrip("@").lower()
+        if handle:
+            candidate_feeds.append(f"https://{handle}.substack.com/feed")
+    elif domain in ("revue.co", "getrevue.co"):
+        candidate_feeds.append(f"https://www.getrevue.co/profile/{seg}/feed")
+
+    candidate_links = [
+        f"https://{domain}/{seg}",
+        f"https://{domain}/{seg}/",
+        f"http://{domain}/{seg}",
+        f"http://{domain}/{seg}/",
+    ]
+    return publisher_key, publisher_title, list(dict.fromkeys(candidate_feeds)), candidate_links
+
+
+def resolve_feed_for_domain(
+    domain, site_name=None, feed_url=None, story_url=None, create_fallback=True, domain_cache=None
+):
     """Match an existing active NewsBlur Feed for `domain`, or get/create a non-polled timeless Feed.
 
     apps/timeless/models.py: Every timeless story needs a positive integer story_feed_id so its
@@ -383,24 +476,30 @@ def resolve_feed_for_domain(domain, site_name=None, feed_url=None, create_fallba
     if not domain:
         return None
 
+    is_path_hosted = domain in PATH_HOSTED_PUBLISHER_DOMAINS
+    pub_key, pub_title, pub_feed_urls, pub_link_urls = _extract_path_hosted_publisher(domain, story_url)
+    cache_scope = pub_key if is_path_hosted else domain
+
     # 1. Exact indexed feed_address match if discovered_feed_url was supplied
     if feed_url:
         feed = Feed.objects.filter(
             feed_address=feed_url, branch_from_feed__isnull=True, num_subscribers__gt=1
         ).first()
         if feed and is_public_adoptable_feed(feed):
-            if domain_cache is not None:
-                domain_cache[domain] = feed
-            try:
-                r = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL)
-                r.setex(f"{DOMAIN_FEED_CACHE_PREFIX}{domain}", DOMAIN_FEED_CACHE_TTL, str(feed.pk))
-            except Exception:
-                pass
+            if domain_cache is not None and cache_scope:
+                domain_cache[cache_scope] = feed
+            if cache_scope:
+                try:
+                    r = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL)
+                    r.setex(f"{DOMAIN_FEED_CACHE_PREFIX}{cache_scope}", DOMAIN_FEED_CACHE_TTL, str(feed.pk))
+                except Exception:
+                    pass
             return feed
 
-    # 2. Check per-sync in-memory cache and Redis cache to avoid repeated Postgres lookups
-    if domain_cache is not None and domain in domain_cache:
-        cached_feed = domain_cache[domain]
+    # 2. Check per-sync in-memory cache and Redis cache (keyed by publisher scope on path-hosted
+    #    platforms so distinct authors on medium.com/buttondown/dev.to never collide).
+    if domain_cache is not None and cache_scope and cache_scope in domain_cache:
+        cached_feed = domain_cache[cache_scope]
         if cached_feed is None:
             if not create_fallback:
                 return None
@@ -408,19 +507,88 @@ def resolve_feed_for_domain(domain, site_name=None, feed_url=None, create_fallba
             return cached_feed
 
     r_stats = None
-    cache_key = f"{DOMAIN_FEED_CACHE_PREFIX}{domain}"
-    try:
-        r_stats = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL)
-        cached_id = r_stats.get(cache_key)
-        if cached_id:
-            cached_pk = int(cached_id.decode("utf-8") if isinstance(cached_id, bytes) else cached_id)
-            feed = Feed.objects.filter(pk=cached_pk, branch_from_feed__isnull=True).first()
-            if feed and is_public_adoptable_feed(feed, allow_timeless=create_fallback):
-                if domain_cache is not None:
-                    domain_cache[domain] = feed
-                return feed
-    except Exception:
-        pass
+    cache_key = f"{DOMAIN_FEED_CACHE_PREFIX}{cache_scope}" if cache_scope else None
+    if cache_key:
+        try:
+            r_stats = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL)
+            cached_id = r_stats.get(cache_key)
+            if cached_id:
+                cached_pk = int(cached_id.decode("utf-8") if isinstance(cached_id, bytes) else cached_id)
+                feed = Feed.objects.filter(pk=cached_pk, branch_from_feed__isnull=True).first()
+                if feed and is_public_adoptable_feed(feed, allow_timeless=create_fallback):
+                    if domain_cache is not None:
+                        domain_cache[cache_scope] = feed
+                    return feed
+        except Exception:
+            pass
+
+    # 2b. Path-hosted multi-publisher platforms (e.g. medium.com/@bob): ONLY adopt an existing
+    #     public Feed matching that specific publisher's RSS address or profile link, never another
+    #     author on the same hostname.
+    if is_path_hosted:
+        if pub_feed_urls:
+            pub_feed = (
+                Feed.objects.filter(
+                    feed_address__in=pub_feed_urls, branch_from_feed__isnull=True, num_subscribers__gt=1
+                )
+                .order_by("-active_subscribers", "-num_subscribers")
+                .first()
+            )
+            if pub_feed and is_public_adoptable_feed(pub_feed):
+                if domain_cache is not None and cache_scope:
+                    domain_cache[cache_scope] = pub_feed
+                if r_stats and cache_key:
+                    try:
+                        r_stats.setex(cache_key, DOMAIN_FEED_CACHE_TTL, str(pub_feed.pk))
+                    except Exception:
+                        pass
+                return pub_feed
+        if pub_link_urls:
+            pub_link_feed = (
+                Feed.objects.filter(
+                    feed_link__in=pub_link_urls, branch_from_feed__isnull=True, num_subscribers__gt=1
+                )
+                .exclude(feed_address__startswith="daily-briefing:")
+                .exclude(feed_address__startswith="timeless:")
+                .exclude(feed_address__startswith="newsletter:")
+                .order_by("-active_subscribers", "-num_subscribers")
+                .first()
+            )
+            if pub_link_feed and is_public_adoptable_feed(pub_link_feed):
+                if domain_cache is not None and cache_scope:
+                    domain_cache[cache_scope] = pub_link_feed
+                if r_stats and cache_key:
+                    try:
+                        r_stats.setex(cache_key, DOMAIN_FEED_CACHE_TTL, str(pub_link_feed.pk))
+                    except Exception:
+                        pass
+                return pub_link_feed
+
+        if not create_fallback:
+            if domain_cache is not None and cache_scope:
+                domain_cache[cache_scope] = None
+            return None
+
+        timeless_scope = pub_key or domain
+        timeless_address = f"timeless:{timeless_scope}"
+        feed = Feed.objects.filter(feed_address=timeless_address).first()
+        if not feed:
+            feed = Feed.objects.create(
+                feed_address=timeless_address,
+                feed_link=f"https://{timeless_scope}",
+                feed_title=(site_name or pub_title or domain)[:255],
+                active=False,
+                num_subscribers=0,
+                active_subscribers=0,
+            )
+        if domain_cache is not None and cache_scope:
+            domain_cache[cache_scope] = feed
+        if r_stats and cache_key:
+            try:
+                r_stats.setex(cache_key, DOMAIN_FEED_CACHE_TTL, str(feed.pk))
+            except Exception:
+                pass
+        return feed
 
     # 3. Match existing public NewsBlur Feed (>1 subscriber) using indexed feed_address prefix/exact
     #    lookups (uses feeds_feed_address_*_like varchar_pattern_ops index, never an unindexed scan).

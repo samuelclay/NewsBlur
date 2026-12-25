@@ -3460,9 +3460,10 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         self.assertIn(s1.story_hash, profile.seen_hashes)
         # taste_z CAS retried on the conflict and composed BOTH s2's vote and s1's telemetry!
         from apps.timeless.ranker import decode_z
+        from apps.timeless.views import _telemetry_taste_weight
 
         y_last = telem_resp.json()["signal"]
-        telem_weight = 0.45 * y_last if y_last > 0 else 0.25 * y_last
+        telem_weight = _telemetry_taste_weight(y_last)
         vote_only_z = update_taste_z("", s2.taste_z, 0.8)
         telemetry_only_z = update_taste_z("", s1.taste_z, telem_weight)
         expected_composed_z = update_taste_z(vote_only_z, s1.taste_z, telem_weight)
@@ -3507,3 +3508,63 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         profile = MTimelessUserProfile.objects(user_id=self.archive_user.pk).first()
         self.assertIn("Typography", profile.boosted_themes)
         self.assertIn("Architecture", profile.boosted_themes)
+
+    def test_update_timeless_interests_reports_error_when_cas_retries_exhausted(self):
+        self.client.force_login(self.archive_user)
+        coll = MTimelessUserProfile._get_collection()
+        miss = MagicMock(matched_count=0)
+        with (
+            patch("apps.timeless.views.embed_label_to_z", return_value=""),
+            patch.object(coll, "update_one", return_value=miss) as mock_update,
+        ):
+            resp = self.client.post(
+                "/timeless/interests",
+                {"label": "Contended", "mode": "boost", "action": "toggle"},
+            )
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.json()["code"], -1)
+        self.assertEqual(mock_update.call_count, 5)
+
+    def test_resolve_feed_for_domain_isolates_path_hosted_publishers(self):
+        from apps.timeless.models import resolve_feed_for_domain
+
+        alice_feed = Feed.objects.create(
+            feed_address="https://medium.com/feed/@alice_pub",
+            feed_link="https://medium.com/@alice_pub",
+            feed_title="Alice on Medium",
+            num_subscribers=250,
+            active_subscribers=200,
+            fetched_once=True,
+        )
+        bob_feed = Feed.objects.create(
+            feed_address="https://medium.com/feed/@bob_pub",
+            feed_link="https://medium.com/@bob_pub",
+            feed_title="Bob on Medium",
+            num_subscribers=15,
+            active_subscribers=12,
+            fetched_once=True,
+        )
+
+        domain_cache = {}
+        # Alice matches Alice's feed; Bob matches Bob's feed (NOT higher-subscriber Alice);
+        # Carol (no existing Medium feed) gets a Carol-scoped synthetic feed, NOT Alice's feed.
+        resolved_alice = resolve_feed_for_domain(
+            "medium.com",
+            story_url="https://medium.com/@alice_pub/some-essay-1",
+            domain_cache=domain_cache,
+        )
+        resolved_bob = resolve_feed_for_domain(
+            "medium.com",
+            story_url="https://medium.com/@bob_pub/bobs-essay-2",
+            domain_cache=domain_cache,
+        )
+        resolved_carol = resolve_feed_for_domain(
+            "medium.com",
+            story_url="https://medium.com/@carol_pub/carols-essay-3",
+            domain_cache=domain_cache,
+        )
+        self.assertEqual(resolved_alice.pk, alice_feed.pk)
+        self.assertEqual(resolved_bob.pk, bob_feed.pk)
+        self.assertNotIn(resolved_carol.pk, (alice_feed.pk, bob_feed.pk))
+        self.assertEqual(resolved_carol.feed_address, "timeless:medium.com/@carol_pub")
+        self.assertEqual(resolved_carol.feed_link, "https://medium.com/@carol_pub")

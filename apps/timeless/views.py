@@ -1102,6 +1102,13 @@ def load_timeless_themes(request):
     }
 
 
+def _telemetry_taste_weight(y_last):
+    """Return adaptive taste vector weight for a continuous telemetry engagement signal."""
+    if abs(y_last) < 0.25:
+        return 0.0
+    return 0.45 * y_last if y_last > 0 else 0.25 * y_last
+
+
 def _atomic_update_taste_z(coll, user_id, story_taste_z, weight, now, max_retries=5):
     """Compare-and-swap taste_z update so overlapping feedback/telemetry requests compose cleanly."""
     if not story_taste_z or not weight:
@@ -1316,8 +1323,8 @@ def record_timeless_telemetry(request):
     y_last = sig["y"][-1] if sig["y"] else 0.0
     credit = dwell_credit(y_last)
 
-    if abs(y_last) >= 0.25:
-        taste_weight = 0.45 * y_last if y_last > 0 else 0.25 * y_last
+    taste_weight = _telemetry_taste_weight(y_last)
+    if taste_weight:
         _atomic_update_taste_z(coll, user.pk, story.taste_z, taste_weight, now)
 
     profile = MTimelessUserProfile.objects(user_id=user.pk).first() or MTimelessUserProfile.get_or_create(
@@ -1503,6 +1510,18 @@ def update_timeless_interests(request):
         )
         if res.matched_count:
             break
+    else:
+        logging.debug(
+            f" ***> Timeless interest CAS exhausted after 5 retries for user={user.pk} label={label!r}"
+        )
+        profile = MTimelessUserProfile.objects(user_id=user.pk).first() or MTimelessUserProfile.get_or_create(
+            user.pk
+        )
+        return {
+            "code": -1,
+            "message": gettext("Could not save interest update; please try again."),
+            "profile": profile.to_client_dict(),
+        }
 
     profile = MTimelessUserProfile.objects(user_id=user.pk).first() or MTimelessUserProfile.get_or_create(
         user.pk

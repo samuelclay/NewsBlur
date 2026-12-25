@@ -32,6 +32,7 @@ from PIL import Image, ImageDraw, ImageFont
 from apps.rss_feeds.models import Feed, MFeedIcon, MStarredStory, MStory
 from apps.rss_feeds.text_importer import is_blocked_response, is_google_consent_text, is_google_consent_url
 from apps.timeless.models import (
+    PATH_HOSTED_PUBLISHER_DOMAINS,
     MTimelessStory,
     canonicalize_url,
     compute_timeless_story_hash,
@@ -242,7 +243,9 @@ def upsert_timeless_candidate(
             feed = cand_feed
 
     if not mstory:
-        feed = resolve_feed_for_domain(domain, site_name=site_name, domain_cache=domain_cache)
+        feed = resolve_feed_for_domain(
+            domain, site_name=site_name, story_url=canon_url, domain_cache=domain_cache
+        )
         if not feed:
             return None, False
         if is_public_adoptable_feed(feed):
@@ -929,7 +932,14 @@ def hydrate_feed_metadata(
     domain = (domain or extract_domain(feed.feed_link) or "").strip().lower()
     if domain.startswith("www."):
         domain = domain[4:]
-    base_url = f"https://{domain}/" if domain else (feed.feed_link or "")
+    if (
+        domain in PATH_HOSTED_PUBLISHER_DOMAINS
+        and feed.feed_link
+        and urlparse(feed.feed_link).path not in ("", "/")
+    ):
+        base_url = feed.feed_link
+    else:
+        base_url = f"https://{domain}/" if domain else (feed.feed_link or "")
 
     candidates_icons = list(icon_urls or [])
     best_site_name = _clean_site_name(site_name, domain=domain)
