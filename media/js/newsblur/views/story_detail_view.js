@@ -165,6 +165,13 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         this.render_briefing_admin_badge();
         this.render_timeless_bar();
         this.attach_handlers();
+        // story_detail_view.js: When a story is already selected before this view is constructed
+        // (e.g., MobileStoryPager.open() from Grid layout), initialize dwell tracking unless this
+        // view is a detached/prefetched neighbor (feed_floater).
+        if (this.model.get('selected') && !this.options.feed_floater &&
+            this.model.get('timeless') && NEWSBLUR.timeless_tracker) {
+            NEWSBLUR.timeless_tracker.start_reading(this.model);
+        }
         NEWSBLUR.motion.article_parts(this.el);
         // story_detail_view.js preserves appearance state without observing every unselected article forever.
         if (!this.model.get('selected')) NEWSBLUR.motion.pause_parts(this.el);

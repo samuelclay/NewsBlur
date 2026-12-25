@@ -16,6 +16,7 @@ import hashlib
 import json
 import os
 import re
+import zlib
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from io import BytesIO
@@ -119,6 +120,18 @@ NON_ARTICLE_EXTENSIONS = (
     ".css",
     ".js",
 )
+
+
+def _read_mstory_html(mstory):
+    """Return decompressed HTML from an MStory (story_content_z is preferred over story_content)."""
+    if not mstory:
+        return ""
+    if getattr(mstory, "story_content_z", None):
+        try:
+            return smart_str(zlib.decompress(mstory.story_content_z))
+        except zlib.error:
+            pass
+    return getattr(mstory, "story_content", None) or ""
 
 
 def is_candidate_essay_url(raw_url):
@@ -280,8 +293,9 @@ def upsert_timeless_candidate(
     )
 
     # Reuse already-fetched NewsBlur story content when substantial (sanitized once on write)
-    if mstory and mstory.story_content_z:
-        doc.set_sanitized_content(mstory.story_content)
+    mstory_html = _read_mstory_html(mstory)
+    if mstory_html:
+        doc.set_sanitized_content(mstory_html)
         plain = strip_html_text(doc.story_content)
         wc = len(plain.split())
         if wc >= 250:
@@ -391,11 +405,13 @@ def sync_newsblur_evergreen(limit=500, min_saves=2, min_words=450):
     if trending_hashes:
         mstories = MStory.objects(story_hash__in=trending_hashes).order_by()
         for mstory in mstories:
-            if created_count + updated_count >= limit:
+            # Count only newly created stories against `limit` so merging already-ingested
+            # trending stories never starves discovery of new essays in stage 2.
+            if created_count >= limit:
                 break
             if not is_candidate_essay_url(mstory.story_permalink):
                 continue
-            plain = strip_html_text(mstory.story_content)
+            plain = strip_html_text(_read_mstory_html(mstory))
             wc = len(plain.split())
             if wc < min_words:
                 continue
@@ -418,7 +434,7 @@ def sync_newsblur_evergreen(limit=500, min_saves=2, min_words=450):
     # 2. Bounded, indexed saved-story sample across top public active feeds: query each feed
     #    individually on the single-field story_feed_id index with a small per-feed $limit so
     #    every feed in the top 200 is represented without any full-collection scan.
-    remaining = limit - (created_count + updated_count)
+    remaining = limit - created_count
     if remaining > 0:
         top_feed_ids = list(
             Feed.objects.filter(branch_from_feed__isnull=True, active=True, num_subscribers__gt=1)
@@ -454,7 +470,7 @@ def sync_newsblur_evergreen(limit=500, min_saves=2, min_words=450):
                 sampled_rows.extend(starred_coll.aggregate(pipeline))
             sampled_rows.sort(key=lambda r: int(r.get("saves") or 0), reverse=True)
             for row in sampled_rows:
-                if created_count + updated_count >= limit:
+                if created_count >= limit:
                     break
                 permalink = row.get("permalink")
                 if not is_candidate_essay_url(permalink):

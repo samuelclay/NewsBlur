@@ -299,3 +299,128 @@ test('StoryListView mounts TimelessFilterView in Full layout and detaches it in 
     view.render_timeless_filter_bar();
     assert.equal(detached, 1);
 });
+
+test('StoryDetailView.render starts timeless tracking for pre-selected stories except prefetched floaters, and MobileStoryPager flushes on close', () => {
+    const detailSrc = fs.readFileSync(
+        path.join(__dirname, '..', 'media/js/newsblur/views/story_detail_view.js'),
+        'utf8'
+    );
+    const pagerSrc = fs.readFileSync(
+        path.join(__dirname, '..', 'media/js/newsblur/views/mobile_story_pager_view.js'),
+        'utf8'
+    );
+
+    const started = [];
+    let flushes = 0;
+
+    let detailProto = null;
+    const detailCtx = {
+        $: () => ({}),
+        _: { bind: (fn, ctx) => fn.bind(ctx), bindAll() {}, template: () => () => '' },
+        Backbone: { View: { extend: (obj) => { detailProto = obj; return obj; } } },
+        requestAnimationFrame: () => 1,
+        NEWSBLUR: {
+            Views: {
+                StorySideoptionsView: function () {
+                    this.save_view = { render: () => '' };
+                    this.share_view = {
+                        extract_quote_from_comments: () => ({ quote: '', comments: '' }),
+                        template: () => ''
+                    };
+                }
+            },
+            assets: { social_services: {}, user_profile: {} },
+            motion: { article_parts() {}, pause_parts() {}, article() {} },
+            timeless_tracker: {
+                start_reading(model) { started.push(model.get('story_hash')); }
+            }
+        }
+    };
+    vm.runInNewContext(detailSrc, detailCtx);
+
+    const makeStory = (hash, selected) => ({
+        get(k) {
+            if (k === 'selected') return selected;
+            if (k === 'timeless') return { theme: 'ai' };
+            if (k === 'story_hash') return hash;
+            if (k === 'shared_comments') return '';
+            return null;
+        }
+    });
+
+    const makeViewStub = (model, feedFloater) => ({
+        model,
+        options: { feed_floater: feedFloater },
+        el: { isConnected: false, getClientRects: () => [] },
+        $el: { html() {}, toggleClass() {} },
+        $: () => ({}),
+        get_render_params: () => ({}),
+        story_header_template: () => '',
+        template: () => '',
+        setup_classes() {},
+        toggle_classes() {},
+        toggle_read_status() {},
+        toggle_intelligence() {},
+        generate_gradients() {},
+        render_comments() {},
+        render_cluster_stories() {},
+        render_briefing_admin_badge() {},
+        render_timeless_bar() {},
+        attach_handlers() {},
+        render: detailProto.render
+    });
+
+    makeViewStub(makeStory('2851:prefetched', true), true).render();
+    assert.deepEqual(started, []);
+
+    makeViewStub(makeStory('2851:opened-from-grid', true), false).render();
+    assert.deepEqual(started, ['2851:opened-from-grid']);
+
+    let pagerProto = null;
+    const pagerCtx = {
+        $: () => ({}),
+        _: { each: (obj, fn, ctx) => Object.values(obj).forEach((v) => fn.call(ctx, v)) },
+        Backbone: { View: { extend: (obj) => { pagerProto = obj; return obj; } } },
+        NEWSBLUR: {
+            Views: {},
+            assets: { stories: { bind() {}, unbind() {} } },
+            timeless_tracker: {
+                start_reading(model) { started.push('pager:' + model.get('story_hash')); },
+                flush() { flushes += 1; }
+            }
+        }
+    };
+    vm.runInNewContext(pagerSrc, pagerCtx);
+
+    const gridStory = {
+        _selected: false,
+        get(k) {
+            if (k === 'selected') return this._selected;
+            if (k === 'timeless') return { theme: 'ai' };
+            if (k === 'story_hash') return '2851:mobile-first';
+            return null;
+        },
+        set(k, v) { if (k === 'selected') this._selected = v; },
+        bind() {},
+        unbind() {}
+    };
+
+    const pagerInst = {
+        story: null,
+        pages: { previous: {}, current: {}, next: {} },
+        $track: { removeClass() { return this; }, css() { return this; } },
+        mobile: { sync_page_scroll() {} },
+        cancel_page_turn() {},
+        render_all_pages() {},
+        update_chrome() {},
+        load_more_if_near_end() {},
+        destroy_page() {},
+        open: pagerProto.open,
+        close: pagerProto.close
+    };
+
+    pagerInst.open(gridStory);
+    assert.equal(started.includes('pager:2851:mobile-first'), true);
+    pagerInst.close();
+    assert.equal(flushes, 1);
+});

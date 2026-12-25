@@ -663,10 +663,12 @@ def load_timeless_stories_payload(request, default_sort=None):
                                     else (c_idx + 1) * effective_chunk_size
                                 )
                             break
-                    elif not has_scan_cursor:
-                        # Stateless page=N landed past the end of a short chunk; do not hop into
+                    elif not has_scan_cursor and page > 1:
+                        # Stateless page > 1 landed past the end of a short chunk; do not hop into
                         # c_idx + 1 or stateless page=N+1 (which maps to c_idx+1 offset 0) would
                         # repeat those essays. Emit next_scan_offset so cursor clients can continue.
+                        # For page == 1 (including widgets), allow hopping so a stale chunk 0 never
+                        # renders a blank first page.
                         has_more = chunk_has_next
                         if has_more:
                             next_scan_offset = (c_idx + 1) * effective_chunk_size
@@ -769,25 +771,42 @@ def load_timeless_single_feed_payload(request, feed, offset=0, limit=12):
     user = get_user(request)
     params = request.POST if request.method == "POST" else request.GET
     query_text = (params.get("query") or "").strip()
+    read_filter = (params.get("read_filter") or "all").lower()
+    filter_unread = bool(read_filter == "unread" and user.is_authenticated)
     profile = MTimelessUserProfile.get_or_create(user.pk) if user.is_authenticated else None
     qs = MTimelessStory.objects(story_feed_id=feed.pk, is_active=True).order_by("-saves_count", "-story_date")
-    if query_text:
+    if query_text or filter_unread:
         needle = query_text.lower()
         matched = []
-        for candidate in qs[:500]:
-            haystack_parts = [
-                candidate.story_title or "",
-                candidate.story_author_name or "",
-                candidate.hook or "",
-                candidate.site_name or "",
-                " ".join(candidate.subtopics or []),
-                " ".join(candidate.style_tags or []),
-                strip_html_text(candidate.story_content or ""),
-            ]
-            if needle in " ".join(haystack_parts).lower():
+        batch_size = max((offset + limit + 1) * 2, 64)
+        batch_start = 0
+        max_scan = 2000
+        while batch_start < max_scan and len(matched) < offset + limit + 1:
+            batch = list(qs[batch_start : batch_start + batch_size])
+            if not batch:
+                break
+            batch_start += len(batch)
+            if filter_unread:
+                unread_set = set(filter_unread_story_hashes(user.pk, [c.story_hash for c in batch]))
+                batch = [c for c in batch if c.story_hash in unread_set]
+            for candidate in batch:
+                if needle:
+                    haystack_parts = [
+                        candidate.story_title or "",
+                        candidate.story_author_name or "",
+                        candidate.hook or "",
+                        candidate.site_name or "",
+                        " ".join(candidate.subtopics or []),
+                        " ".join(candidate.style_tags or []),
+                        strip_html_text(candidate.story_content or ""),
+                    ]
+                    if needle not in " ".join(haystack_parts).lower():
+                        continue
                 matched.append(candidate)
                 if len(matched) >= offset + limit + 1:
                     break
+            if batch_start >= max_scan:
+                break
         objs = matched[offset : offset + limit + 1]
     else:
         objs = list(qs[offset : offset + limit + 1])

@@ -2056,32 +2056,16 @@ class Test_TimelessReviewGuards(TimelessTestBase):
             patch("apps.timeless.views.SHUFFLE_CHUNK_SIZE", 24),
             patch("apps.timeless.views.SearchTimelessStory.query_hashes", side_effect=_fake_query_hashes),
         ):
-            # Stateless page=1 does not hop into chunk 1 (preventing page=2 repeats), but emits
-            # has_more=True + next_scan_offset=20 so cursor-aware clients immediately continue.
+            # On page == 1 (including widgets), a completely stale chunk 0 hops to chunk 1 so the
+            # first screen never renders blank.
             resp = self.client.get(
                 "/timeless/stories",
                 {"sort": "shuffle", "limit": 10, "page": 1, "shuffle_seed": "fixed-seed"},
             )
             self.assertEqual(resp.status_code, 200)
             data = resp.json()
-            self.assertEqual(data["stories"], [])
-            self.assertTrue(data["has_more"])
-            self.assertEqual(data["next_scan_offset"], 20)
-
-            cont = self.client.get(
-                "/timeless/stories",
-                {
-                    "sort": "shuffle",
-                    "limit": 10,
-                    "page": 1,
-                    "scan_offset": data["next_scan_offset"],
-                    "shuffle_seed": "fixed-seed",
-                },
-            )
-            self.assertEqual(cont.status_code, 200)
-            cont_data = cont.json()
-            self.assertEqual({s["story_hash"] for s in cont_data["stories"]}, set(real_hashes))
-            self.assertFalse(cont_data["has_more"])
+            self.assertEqual({s["story_hash"] for s in data["stories"]}, set(real_hashes))
+            self.assertFalse(data["has_more"])
 
     def test_load_read_stories_resolves_timeless_only_story_hashes_in_history_order(self):
         import redis
@@ -2251,6 +2235,124 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         self.assertEqual(resp.status_code, 200)
         returned = {s["story_hash"] for s in resp.json()["stories"]}
         self.assertEqual(returned, expected_remaining)
+
+    def test_sync_newsblur_evergreen_merges_existing_trending_without_starving_saved_discovery(self):
+        import zlib
+
+        from apps.rss_feeds.models import MStarredStory, MStory
+        from apps.timeless.ingest import sync_newsblur_evergreen
+
+        pub_feed = Feed.objects.create(
+            feed_address="https://evergreenpub.example/rss.xml",
+            feed_link="https://evergreenpub.example/",
+            feed_title="Evergreen Pub",
+            active=True,
+            num_subscribers=25,
+            active_subscribers=25,
+        )
+        long_body = "<p>" + ("Thoughtful long-form evergreen prose. " * 140) + "</p>"
+        long_body_z = zlib.compress(long_body.encode("utf-8"))
+        existing_trending = []
+        for idx in range(2):
+            url = f"https://evergreenpub.example/trending-{idx}"
+            ms = MStory(
+                story_feed_id=pub_feed.pk,
+                story_guid=url,
+                story_title=f"Existing Trending {idx}",
+                story_permalink=url,
+                story_content_z=long_body_z,
+                story_date=datetime.datetime.utcnow(),
+            )
+            ms.save()
+            existing_trending.append(ms)
+            # Pre-seed in MTimelessStory so stage 1 merges (updated_count=2, created_count=0).
+            upsert_timeless_candidate(
+                url=url,
+                title=ms.story_title,
+                source="newsblur",
+                newsblur_saves=3,
+                words=500,
+                story_date=ms.story_date,
+                existing_mstory=ms,
+            )
+
+        # Stage 2 saved-story discovery has 2 brand-new essays each starred twice.
+        peer = User.objects.create_user(username="evergreen_peer", email="ep@example.com", password="pw")
+        new_urls = []
+        for idx in range(2):
+            url = f"https://evergreenpub.example/starred-new-{idx}"
+            new_urls.append(url)
+            ms = MStory(
+                story_feed_id=pub_feed.pk,
+                story_guid=url,
+                story_title=f"Starred Discovery {idx}",
+                story_permalink=url,
+                story_content_z=long_body_z,
+                story_date=datetime.datetime.utcnow(),
+            )
+            ms.save()
+            for u in (self.user, peer):
+                MStarredStory(
+                    user_id=u.pk,
+                    story_feed_id=pub_feed.pk,
+                    story_guid=url,
+                    story_hash=ms.story_hash,
+                    story_title=ms.story_title,
+                    story_permalink=url,
+                    story_date=datetime.datetime.utcnow(),
+                    starred_date=datetime.datetime.utcnow(),
+                ).save()
+
+        fake_redis = MagicMock()
+        fake_redis.zrevrange.side_effect = [
+            [ms.story_hash.encode("utf-8") for ms in existing_trending],
+            [],
+        ]
+        with patch("apps.timeless.ingest.redis.Redis", return_value=fake_redis):
+            res = sync_newsblur_evergreen(limit=2, min_saves=2, min_words=200)
+
+        self.assertEqual(res["updated"], 2)
+        self.assertEqual(res["created"], 2)
+        for url in new_urls:
+            self.assertIsNotNone(MTimelessStory.objects(story_permalink=url).first())
+
+    def test_load_timeless_single_feed_honors_unread_read_filter_before_pagination(self):
+        import redis
+        from django.conf import settings
+
+        synth_feed = Feed.objects.create(
+            feed_address="timeless:unreadfilter.example",
+            feed_link="https://unreadfilter.example/",
+            feed_title="Unread Filter Essays",
+            fetched_once=True,
+        )
+        essays = []
+        for idx in range(4):
+            doc = self.make_story(
+                f"unread-single-{idx}",
+                title=f"Single Feed Essay {idx}",
+                domain="unreadfilter.example",
+                saves=100 - idx,
+            )
+            doc.story_feed_id = synth_feed.pk
+            doc.save()
+            essays.append(doc)
+        self.client.force_login(self.user)
+        r_story = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+        read_key = f"RS:{self.user.pk}"
+        self.addCleanup(r_story.delete, read_key)
+        # Mark the top 2 highest-save essays read.
+        r_story.sadd(read_key, essays[0].story_hash, essays[1].story_hash)
+
+        resp = self.client.get(
+            f"/reader/feed/{synth_feed.pk}",
+            {"read_filter": "unread", "limit": 2, "page": 1},
+        )
+        self.assertEqual(resp.status_code, 200)
+        data = resp.json()
+        returned_hashes = [s["story_hash"] for s in data["stories"]]
+        self.assertEqual(returned_hashes, [essays[2].story_hash, essays[3].story_hash])
+        self.assertFalse(data["has_more"])
 
     def test_for_you_page_two_excludes_profile_seen_hashes_at_retrieval_time(self):
         self.user.profile.is_premium = True
