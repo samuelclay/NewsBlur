@@ -61,7 +61,7 @@ from apps.timeless.ranker import (
     read_outcome,
     update_taste_z,
 )
-from apps.timeless.search import SearchTimelessStory
+from apps.timeless.search import SEARCH_EXCLUDE_CAP, SearchTimelessStory
 from apps.timeless.taxonomy import (
     FORMAT_BY_SLUG,
     READING_TIME_BUCKETS,
@@ -408,6 +408,11 @@ def load_timeless_stories_payload(request, default_sort=None):
         )
     else:
         retrieval_exclude = list(dict.fromkeys(exclude_hashes))
+    # Track exclusions beyond SEARCH_EXCLUDE_CAP so long sessions (>2,000 excluded hashes)
+    # scan past dropped exclusions in Python and emit next_scan_offset instead of stalling.
+    overflow_exclude = (
+        set(retrieval_exclude[SEARCH_EXCLUDE_CAP:]) if len(retrieval_exclude) > SEARCH_EXCLUDE_CAP else set()
+    )
     chunked_shuffle = effective_sort == "shuffle" and not filter_unread
     # Keep chunk size an exact multiple of limit (<= SHUFFLE_CHUNK_SIZE) so stateless page=N
     # boundaries never straddle chunks or skip stories when limit does not divide 96.
@@ -468,8 +473,34 @@ def load_timeless_stories_payload(request, default_sort=None):
         candidate_hashes = []
     elif stateless_ranked and stateless_ranked_offset >= target_count:
         candidate_hashes = []
-    elif not filter_unread:
+    elif not filter_unread and not overflow_exclude:
         candidate_hashes = _fetch_candidate_batch(skip_unread, target_count)
+    elif not filter_unread:
+        batch_size = max(target_count, limit * 6, UNREAD_SCAN_MIN_BATCH_SIZE)
+        candidate_hashes = []
+        raw_offset = scan_offset if has_scan_cursor else skip_unread
+        exhausted_corpus = False
+        for _ in range(UNREAD_SCAN_MAX_BATCHES):
+            batch_start = raw_offset
+            batch = _fetch_candidate_batch(batch_start, batch_size)
+            if not batch:
+                exhausted_corpus = True
+                break
+            batch_pos = {h: batch_start + idx + 1 for idx, h in enumerate(batch)}
+            raw_offset += len(batch)
+            for h in batch:
+                if h in overflow_exclude:
+                    continue
+                candidate_hashes.append(h)
+                raw_pos_after[h] = batch_pos[h]
+                if len(candidate_hashes) >= target_count:
+                    break
+            if len(batch) < batch_size:
+                exhausted_corpus = True
+                break
+            if len(candidate_hashes) >= target_count:
+                break
+        scanned_raw_end = raw_offset
     else:
         batch_size = max(target_count, limit * 6, UNREAD_SCAN_MIN_BATCH_SIZE)
         candidate_hashes = []
@@ -490,6 +521,8 @@ def load_timeless_stories_payload(request, default_sort=None):
             unread_batch = filter_unread_story_hashes(user.pk, batch)
             for h in unread_batch:
                 if use_cursor_scan and h in effective_exclude:
+                    continue
+                if not use_cursor_scan and h in overflow_exclude:
                     continue
                 if skipped < skip_unread:
                     skipped += 1
@@ -630,6 +663,14 @@ def load_timeless_stories_payload(request, default_sort=None):
                                     else (c_idx + 1) * effective_chunk_size
                                 )
                             break
+                    elif not has_scan_cursor:
+                        # Stateless page=N landed past the end of a short chunk; do not hop into
+                        # c_idx + 1 or stateless page=N+1 (which maps to c_idx+1 offset 0) would
+                        # repeat those essays. Emit next_scan_offset so cursor clients can continue.
+                        has_more = chunk_has_next
+                        if has_more:
+                            next_scan_offset = (c_idx + 1) * effective_chunk_size
+                        break
                     if not chunk_has_next:
                         has_more = False
                         break
@@ -653,15 +694,17 @@ def load_timeless_stories_payload(request, default_sort=None):
             has_more = len(shuffled) > limit
     else:
         selected_objs = ordered_candidates[:limit]
-        has_more = len(ordered_candidates) > limit or (filter_unread and not exhausted_corpus)
-        if filter_unread and has_more:
+        has_more = len(ordered_candidates) > limit or (
+            (filter_unread or bool(overflow_exclude)) and not exhausted_corpus
+        )
+        if (filter_unread or overflow_exclude) and has_more:
             if selected_objs:
                 next_scan_offset = raw_pos_after.get(selected_objs[-1].story_hash, scanned_raw_end)
             else:
                 next_scan_offset = scanned_raw_end
 
     if (
-        filter_unread
+        (filter_unread or overflow_exclude)
         and effective_sort in ("for_you", "shuffle")
         and not exhausted_corpus
         and len(candidate_hashes) < target_count

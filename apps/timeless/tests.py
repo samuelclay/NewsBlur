@@ -2056,15 +2056,32 @@ class Test_TimelessReviewGuards(TimelessTestBase):
             patch("apps.timeless.views.SHUFFLE_CHUNK_SIZE", 24),
             patch("apps.timeless.views.SearchTimelessStory.query_hashes", side_effect=_fake_query_hashes),
         ):
+            # Stateless page=1 does not hop into chunk 1 (preventing page=2 repeats), but emits
+            # has_more=True + next_scan_offset=20 so cursor-aware clients immediately continue.
             resp = self.client.get(
                 "/timeless/stories",
                 {"sort": "shuffle", "limit": 10, "page": 1, "shuffle_seed": "fixed-seed"},
             )
             self.assertEqual(resp.status_code, 200)
             data = resp.json()
-            returned = {s["story_hash"] for s in data["stories"]}
-            self.assertEqual(returned, set(real_hashes))
-            self.assertFalse(data["has_more"])
+            self.assertEqual(data["stories"], [])
+            self.assertTrue(data["has_more"])
+            self.assertEqual(data["next_scan_offset"], 20)
+
+            cont = self.client.get(
+                "/timeless/stories",
+                {
+                    "sort": "shuffle",
+                    "limit": 10,
+                    "page": 1,
+                    "scan_offset": data["next_scan_offset"],
+                    "shuffle_seed": "fixed-seed",
+                },
+            )
+            self.assertEqual(cont.status_code, 200)
+            cont_data = cont.json()
+            self.assertEqual({s["story_hash"] for s in cont_data["stories"]}, set(real_hashes))
+            self.assertFalse(cont_data["has_more"])
 
     def test_load_read_stories_resolves_timeless_only_story_hashes_in_history_order(self):
         import redis
@@ -2167,6 +2184,73 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         self.assertEqual(len(h3), 10)
         self.assertEqual(len(h1 + h2 + h3), len(set(h1 + h2 + h3)))
         self.assertEqual(set(h1 + h2 + h3), {s.story_hash for s in created})
+
+    def test_stateless_chunked_shuffle_chunk_shorter_than_limit_does_not_repeat_next_chunk(self):
+        # Chunk size 20, limit 10: chunk 0 has only 8 live essays + 12 stale hashes; chunk 1 has 10.
+        created = [
+            self.make_story(f"very-short-chunk-{idx:02d}", title=f"Very Short Essay {idx}", saves=200 - idx)
+            for idx in range(18)
+        ]
+        corpus = (
+            [s.story_hash for s in created[:8]]
+            + [f"777777:{i:06x}" for i in range(12)]
+            + [s.story_hash for s in created[8:]]
+        )
+
+        def _fake_query_hashes(offset=0, limit=21, **kwargs):
+            return corpus[offset : offset + limit]
+
+        with (
+            patch("apps.timeless.views.SHUFFLE_CHUNK_SIZE", 24),
+            patch("apps.timeless.views.SearchTimelessStory.query_hashes", side_effect=_fake_query_hashes),
+        ):
+            p1 = self.client.get(
+                "/timeless/stories", {"sort": "shuffle", "limit": 10, "page": 1, "shuffle_seed": "s2"}
+            ).json()
+            p2 = self.client.get(
+                "/timeless/stories", {"sort": "shuffle", "limit": 10, "page": 2, "shuffle_seed": "s2"}
+            ).json()
+            p3 = self.client.get(
+                "/timeless/stories", {"sort": "shuffle", "limit": 10, "page": 3, "shuffle_seed": "s2"}
+            ).json()
+
+        h1 = [s["story_hash"] for s in p1["stories"]]
+        h2 = [s["story_hash"] for s in p2["stories"]]
+        h3 = [s["story_hash"] for s in p3["stories"]]
+        self.assertEqual(len(h1), 8)
+        self.assertEqual(h2, [])
+        self.assertTrue(p2["has_more"])
+        self.assertEqual(p2["next_scan_offset"], 20)
+        self.assertEqual(len(h3), 10)
+        self.assertEqual(len(h1 + h3), len(set(h1 + h3)))
+        self.assertEqual(set(h1 + h3), {s.story_hash for s in created})
+
+    def test_for_you_pagination_continues_past_search_exclude_cap(self):
+        self.user.profile.is_premium = True
+        self.user.profile.is_archive = True
+        self.user.profile.save()
+        self.client.force_login(self.user)
+
+        created = [
+            self.make_story(f"overflow-excl-{idx:02d}", title=f"Overflow Excl Essay {idx}", saves=300 - idx)
+            for idx in range(25)
+        ]
+        # Exclude 15 hashes when SEARCH_EXCLUDE_CAP is patched to 10 (5 hashes overflow the cap).
+        excluded = [s.story_hash for s in created[:15]]
+        expected_remaining = {s.story_hash for s in created[15:]}
+
+        with (
+            patch("apps.timeless.search.SEARCH_EXCLUDE_CAP", 10),
+            patch("apps.timeless.views.SEARCH_EXCLUDE_CAP", 10),
+            patch("apps.timeless.views.SearchTimelessStory.query_hashes", return_value=None),
+        ):
+            resp = self.client.get(
+                "/timeless/stories",
+                {"sort": "for_you", "page": 2, "limit": 10, "exclude_hashes[]": excluded},
+            )
+        self.assertEqual(resp.status_code, 200)
+        returned = {s["story_hash"] for s in resp.json()["stories"]}
+        self.assertEqual(returned, expected_remaining)
 
     def test_for_you_page_two_excludes_profile_seen_hashes_at_retrieval_time(self):
         self.user.profile.is_premium = True

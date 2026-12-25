@@ -3,6 +3,7 @@ package com.newsblur.util
 import android.content.Context
 import androidx.annotation.StringRes
 import com.google.gson.JsonObject
+import com.google.gson.JsonParser
 import com.newsblur.R
 import com.newsblur.domain.ValueMultimap
 import com.newsblur.network.APIConstants
@@ -374,26 +375,38 @@ object TimelessReadsState {
         action: String,
         label: String,
     ) {
+        val trimmed = label.trim()
         val current = _profile.value
         val boosted = current.boostedThemes.toMutableList()
         val muted = current.mutedThemes.toMutableList()
         val custom = current.customInterests.toMutableList()
         when (action) {
             "boost" -> {
-                muted.remove(label)
-                if (!boosted.contains(label)) boosted.add(label)
+                muted.removeAll { it.equals(trimmed, ignoreCase = true) }
+                if (trimmed.isNotEmpty() &&
+                    boosted.none { it.equals(trimmed, ignoreCase = true) } &&
+                    custom.none { it.equals(trimmed, ignoreCase = true) }
+                ) {
+                    boosted.add(trimmed)
+                }
             }
             "mute" -> {
-                boosted.remove(label)
-                if (!muted.contains(label)) muted.add(label)
+                boosted.removeAll { it.equals(trimmed, ignoreCase = true) }
+                custom.removeAll { it.equals(trimmed, ignoreCase = true) }
+                if (trimmed.isNotEmpty() && muted.none { it.equals(trimmed, ignoreCase = true) }) {
+                    muted.add(trimmed)
+                }
             }
             "remove" -> {
-                boosted.remove(label)
-                muted.remove(label)
-                custom.remove(label)
+                boosted.removeAll { it.equals(trimmed, ignoreCase = true) }
+                muted.removeAll { it.equals(trimmed, ignoreCase = true) }
+                custom.removeAll { it.equals(trimmed, ignoreCase = true) }
             }
             "add_custom" -> {
-                if (label.isNotBlank() && !custom.contains(label)) custom.add(label)
+                muted.removeAll { it.equals(trimmed, ignoreCase = true) }
+                if (trimmed.isNotEmpty() && custom.none { it.equals(trimmed, ignoreCase = true) }) {
+                    custom.add(trimmed)
+                }
             }
             "clear" -> {
                 boosted.clear()
@@ -430,11 +443,32 @@ object TimelessReadsState {
                     "clear" -> put("action", "clear")
                     else -> put("action", action)
                 }
-                if (label.isNotBlank()) put("label", label)
+                if (trimmed.isNotEmpty()) put("label", trimmed)
             }
         runCatching {
-            networkClient.post(APIConstants.buildUrl(APIConstants.PATH_TIMELESS_INTERESTS), params)
+            val response = networkClient.post(APIConstants.buildUrl(APIConstants.PATH_TIMELESS_INTERESTS), params)
+            val body = response.responseBody
+            if (!response.isError && !body.isNullOrBlank()) {
+                val root = JsonParser.parseString(body).takeIf { it.isJsonObject }?.asJsonObject
+                if (root != null) {
+                    applyProfilePayload(root)
+                }
+            }
         }
+    }
+
+    private fun applyProfilePayload(root: JsonObject) {
+        val profileObj = root.get("profile")?.takeIf { it.isJsonObject }?.asJsonObject ?: return
+        val current = _profile.value
+        _profile.value =
+            current.copy(
+                isArchive = root.get("is_archive")?.takeIf { !it.isJsonNull }?.asBoolean ?: current.isArchive,
+                archiveRequired = root.get("archive_required")?.takeIf { !it.isJsonNull }?.asBoolean ?: current.archiveRequired,
+                archiveFeature = root.get("archive_feature")?.takeIf { !it.isJsonNull }?.asString ?: current.archiveFeature,
+                boostedThemes = profileObj.optStringList("boosted_themes"),
+                mutedThemes = profileObj.optStringList("muted_themes"),
+                customInterests = profileObj.optStringList("custom_interests"),
+            )
     }
 
     private fun JsonObject.optString(key: String): String =

@@ -15,6 +15,8 @@ from apps.timeless.models import MTimelessStory, strip_html_text
 from apps.timeless.taxonomy import FORMAT_BY_SLUG, READING_TIME_BUCKETS, normalize_theme
 from utils import log as logging
 
+SEARCH_EXCLUDE_CAP = 2000
+
 
 class SearchTimelessStory:
     _es_client = None
@@ -221,7 +223,7 @@ class SearchTimelessStory:
                 must_not.append({"match_phrase": {"style_tags": cleaned}})
 
         if exclude_hashes:
-            must_not.append({"terms": {"story_hash": list(exclude_hashes)[:2000]}})
+            must_not.append({"terms": {"story_hash": list(exclude_hashes)[:SEARCH_EXCLUDE_CAP]}})
 
         return filters, must_not
 
@@ -422,7 +424,7 @@ class SearchTimelessStory:
             )
 
         if exclude_hashes:
-            and_clauses.append({"story_hash": {"$nin": list(exclude_hashes)[:2000]}})
+            and_clauses.append({"story_hash": {"$nin": list(exclude_hashes)[:SEARCH_EXCLUDE_CAP]}})
 
         if and_clauses:
             mongo_filter["$and"] = and_clauses

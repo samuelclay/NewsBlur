@@ -2,7 +2,14 @@ package com.newsblur.util
 
 import com.google.gson.JsonParser
 import com.newsblur.design.TimelessPalette
+import com.newsblur.domain.ValueMultimap
+import com.newsblur.network.APIResponse
+import com.newsblur.network.NetworkClient
 import com.newsblur.util.PrefConstants.ThemeValue
+import io.mockk.coEvery
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -181,4 +188,60 @@ class TimelessReadsFeedSetTest {
         assertFalse(TimelessReadsState.snapshotHasMore())
         assertEquals(0, TimelessReadsState.snapshotNextScanOffset())
     }
+
+    @Test
+    fun updateInterestRemovesCustomInterestCaseInsensitivelyWhenMutingAndReconcilesServerProfile() =
+        runTest {
+            val seed =
+                """
+                {
+                  "is_archive": true,
+                  "archive_required": false,
+                  "profile": {
+                    "boosted_themes": ["Systems"],
+                    "muted_themes": [],
+                    "custom_interests": ["Urbanism"]
+                  },
+                  "stories": []
+                }
+                """.trimIndent()
+            TimelessReadsState.captureFromStoriesResponse(JsonParser.parseString(seed).asJsonObject)
+            assertEquals(listOf("Urbanism"), TimelessReadsState.profile.value.customInterests)
+
+            // First simulate an error response so we can inspect the pure optimistic transition.
+            val failingClient = mockk<NetworkClient>()
+            val errorResponse =
+                mockk<APIResponse> {
+                    every { isError } returns true
+                    every { responseBody } returns ""
+                }
+            coEvery { failingClient.post(any(), any<ValueMultimap>()) } returns errorResponse
+
+            TimelessReadsState.updateInterest(failingClient, "mute", "urbanism")
+            assertTrue(TimelessReadsState.profile.value.customInterests.isEmpty())
+            assertEquals(listOf("urbanism"), TimelessReadsState.profile.value.mutedThemes)
+
+            // Now reconcile with an authoritative server profile payload.
+            val reconcilingClient = mockk<NetworkClient>()
+            val serverResponse =
+                mockk<APIResponse> {
+                    every { isError } returns false
+                    every { responseBody } returns
+                        """
+                        {
+                          "code": 1,
+                          "profile": {
+                            "boosted_themes": ["Systems"],
+                            "muted_themes": ["Urbanism"],
+                            "custom_interests": []
+                          }
+                        }
+                        """.trimIndent()
+                }
+            coEvery { reconcilingClient.post(any(), any<ValueMultimap>()) } returns serverResponse
+
+            TimelessReadsState.updateInterest(reconcilingClient, "mute", "Urbanism")
+            assertEquals(listOf("Urbanism"), TimelessReadsState.profile.value.mutedThemes)
+            assertTrue(TimelessReadsState.profile.value.customInterests.isEmpty())
+        }
 }
