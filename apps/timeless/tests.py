@@ -2964,7 +2964,11 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         self.assertIsNone(stories[1].tagging_batch_id)
 
     def test_merge_feeds_migrates_timeless_stories_profiles_and_search_index(self):
-        from apps.rss_feeds.models import MStarredStory, merge_feeds_locked
+        import redis
+        from django.conf import settings
+
+        from apps.reader.models import RUserStory
+        from apps.rss_feeds.models import MStarredStory, merge_feeds
 
         orig_feed = Feed.objects.create(
             feed_address="https://mergepub.example/rss.xml",
@@ -3004,11 +3008,19 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         profile.recent_trace = [{"id": old_hash, "r": 0.8}]
         profile.save()
 
+        # Unsubscribed reader marks the Timeless essay read in Redis (RS + lRS) before merge.
+        r_story = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+        self.addCleanup(r_story.delete, f"RS:{self.user.pk}")
+        self.addCleanup(r_story.delete, f"lRS:{self.user.pk}")
+        self.addCleanup(r_story.delete, f"RS:{self.user.pk}:{dupe_feed.pk}")
+        self.addCleanup(r_story.delete, f"RS:{self.user.pk}:{orig_feed.pk}")
+        RUserStory.mark_story_hashes_read(self.user.pk, [old_hash])
+
         with (
             patch("apps.timeless.search.SearchTimelessStory.delete_story", return_value=True) as mock_del,
             patch("apps.timeless.search.SearchTimelessStory.index_story", return_value=True) as mock_idx,
         ):
-            merge_feeds_locked(orig_feed.pk, dupe_feed.pk, force=True)
+            merge_feeds(orig_feed.pk, dupe_feed.pk, force=True)
 
         essay.reload()
         self.assertEqual(essay.story_feed_id, orig_feed.pk)
@@ -3028,6 +3040,18 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         self.assertNotIn(old_hash, profile.votes)
         self.assertEqual(profile.seen_hashes, [essay.story_hash])
         self.assertEqual(profile.recent_trace[0]["id"], essay.story_hash)
+
+        # Unsubscribed reader's Redis read state & Read Stories history also migrated cleanly.
+        self.assertTrue(r_story.sismember(f"RS:{self.user.pk}", essay.story_hash))
+        self.assertTrue(r_story.sismember(f"RS:{self.user.pk}:{orig_feed.pk}", essay.story_hash))
+        lrs_entries = r_story.lrange(f"lRS:{self.user.pk}", 0, -1)
+        self.assertIn(essay.story_hash, lrs_entries)
+        self.assertNotIn(old_hash, lrs_entries)
+
+        self.client.force_login(self.user)
+        read_resp = self.client.get("/reader/read_stories")
+        self.assertEqual(read_resp.status_code, 200)
+        self.assertIn(essay.story_hash, [s["story_hash"] for s in read_resp.json()["stories"]])
 
     def test_read_stories_with_date_filter_includes_timeless_only_stories(self):
         import redis

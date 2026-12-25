@@ -818,7 +818,11 @@ class MTimelessStory(mongo.Document):
                     story.save()
 
         if hash_map:
-            MTimelessUserProfile.remap_story_hashes(hash_map)
+            MTimelessUserProfile.remap_story_hashes(
+                hash_map,
+                original_feed_id=original_feed_id,
+                duplicate_feed_id=duplicate_feed_id,
+            )
 
         if domains:
             try:
@@ -994,66 +998,139 @@ class MTimelessUserProfile(mongo.Document):
         self.seen_hashes = seen[-MAX_SEEN_HASHES:]
 
     @classmethod
-    def remap_story_hashes(cls, hash_map):
-        """Rewrite votes, seen_hashes, and recent_trace IDs after a publisher feed merge."""
+    def remap_story_hashes(cls, hash_map, original_feed_id=None, duplicate_feed_id=None):
+        """Rewrite profile hash references and Redis read history in one pass after a feed merge."""
         if not hash_map:
             return 0
+        from apps.rss_feeds.models import MStarredStory, renew_merge_feeds_locks
+
+        updated_profiles = 0
+        candidate_user_ids = set()
+
+        # Single collection pass over Timeless user profiles (narrow projection) instead of
+        # repeating collection scans per hash chunk while holding the feed-merge lock.
+        for idx, profile in enumerate(cls.objects.only("user_id", "votes", "seen_hashes", "recent_trace"), 1):
+            if idx % 200 == 0:
+                renew_merge_feeds_locks()
+            if profile.user_id:
+                candidate_user_ids.add(profile.user_id)
+            changed = False
+            if profile.votes:
+                new_votes = dict(profile.votes)
+                votes_changed = False
+                for old_h, new_h in hash_map.items():
+                    if old_h in new_votes:
+                        val = new_votes.pop(old_h)
+                        if new_h not in new_votes:
+                            new_votes[new_h] = val
+                        votes_changed = True
+                if votes_changed:
+                    profile.votes = new_votes
+                    changed = True
+            if profile.seen_hashes:
+                remapped_seen = []
+                seen_set = set()
+                seen_changed = False
+                for h in profile.seen_hashes:
+                    mapped = hash_map.get(h, h)
+                    if mapped != h:
+                        seen_changed = True
+                    if mapped not in seen_set:
+                        remapped_seen.append(mapped)
+                        seen_set.add(mapped)
+                if seen_changed:
+                    profile.seen_hashes = remapped_seen[-MAX_SEEN_HASHES:]
+                    changed = True
+            if profile.recent_trace:
+                trace_changed = False
+                new_trace = []
+                for ev in profile.recent_trace:
+                    if isinstance(ev, dict) and ev.get("id") in hash_map:
+                        ev = dict(ev)
+                        ev["id"] = hash_map[ev["id"]]
+                        trace_changed = True
+                    new_trace.append(ev)
+                if trace_changed:
+                    profile.recent_trace = new_trace
+                    changed = True
+            if changed:
+                profile.updated_at = datetime.datetime.utcnow()
+                profile.save()
+                updated_profiles += 1
+
+        if original_feed_id is not None:
+            new_hashes = list(set(hash_map.values()))
+            try:
+                starred_uids = MStarredStory.objects(
+                    story_feed_id=original_feed_id, story_hash__in=new_hashes
+                ).distinct("user_id")
+                candidate_user_ids.update(uid for uid in starred_uids if uid)
+            except Exception:
+                pass
+            if candidate_user_ids:
+                cls._migrate_redis_read_hashes(candidate_user_ids, hash_map, original_feed_id)
+
+        return updated_profiles
+
+    @classmethod
+    def _migrate_redis_read_hashes(cls, user_ids, hash_map, original_feed_id):
+        """Migrate RS:<uid>, RS:<uid>:<feed>, and lRS:<uid> for readers of merged Timeless feeds."""
+        from apps.rss_feeds.models import Feed, renew_merge_feeds_locks
+
+        r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
         old_hashes = list(hash_map.keys())
-        updated_profiles = set()
-        chunk_size = 50
-        for idx in range(0, len(old_hashes), chunk_size):
-            batch = old_hashes[idx : idx + chunk_size]
-            or_clauses = [
-                {"seen_hashes": {"$in": batch}},
-                {"recent_trace.id": {"$in": batch}},
-            ]
-            for old_h in batch:
-                or_clauses.append({f"votes.{old_h}": {"$exists": True}})
-            for profile in cls.objects(__raw__={"$or": or_clauses}):
-                if profile.pk in updated_profiles:
+        expire_seconds = Feed.days_of_story_hashes_for_feed(original_feed_id) * 24 * 60 * 60
+        lrs_replace_lua = """
+        local key = KEYS[1]
+        local len = redis.call('LLEN', key)
+        local changed = 0
+        for i = 0, len - 1 do
+            local val = redis.call('LINDEX', key, i)
+            for j = 1, #ARGV, 2 do
+                if val == ARGV[j] then
+                    redis.call('LSET', key, i, ARGV[j + 1])
+                    changed = changed + 1
+                    break
+                end
+            end
+        end
+        return changed
+        """
+        user_list = sorted(user_ids)
+        batch_size = 100
+        for start in range(0, len(user_list), batch_size):
+            renew_merge_feeds_locks()
+            uid_batch = user_list[start : start + batch_size]
+            check_pipe = r.pipeline()
+            for uid in uid_batch:
+                rs_key = f"RS:{uid}"
+                for old_h in old_hashes:
+                    check_pipe.sismember(rs_key, old_h)
+            results = check_pipe.execute()
+
+            write_pipe = r.pipeline()
+            lrs_updates = []
+            stride = len(old_hashes)
+            for u_idx, uid in enumerate(uid_batch):
+                slice_res = results[u_idx * stride : (u_idx + 1) * stride]
+                matched = [old_hashes[i] for i, is_read in enumerate(slice_res) if is_read]
+                if not matched:
                     continue
-                changed = False
-                if profile.votes:
-                    new_votes = dict(profile.votes)
-                    for old_h, new_h in hash_map.items():
-                        if old_h in new_votes:
-                            val = new_votes.pop(old_h)
-                            if new_h not in new_votes:
-                                new_votes[new_h] = val
-                            changed = True
-                    if changed:
-                        profile.votes = new_votes
-                if profile.seen_hashes:
-                    remapped_seen = []
-                    seen_set = set()
-                    seen_changed = False
-                    for h in profile.seen_hashes:
-                        mapped = hash_map.get(h, h)
-                        if mapped != h:
-                            seen_changed = True
-                        if mapped not in seen_set:
-                            remapped_seen.append(mapped)
-                            seen_set.add(mapped)
-                    if seen_changed:
-                        profile.seen_hashes = remapped_seen[-MAX_SEEN_HASHES:]
-                        changed = True
-                if profile.recent_trace:
-                    trace_changed = False
-                    new_trace = []
-                    for ev in profile.recent_trace:
-                        if isinstance(ev, dict) and ev.get("id") in hash_map:
-                            ev = dict(ev)
-                            ev["id"] = hash_map[ev["id"]]
-                            trace_changed = True
-                        new_trace.append(ev)
-                    if trace_changed:
-                        profile.recent_trace = new_trace
-                        changed = True
-                if changed:
-                    profile.updated_at = datetime.datetime.utcnow()
-                    profile.save()
-                    updated_profiles.add(profile.pk)
-        return len(updated_profiles)
+                read_user_key = f"RS:{uid}"
+                read_feed_key = f"RS:{uid}:{original_feed_id}"
+                lua_args = []
+                for old_h in matched:
+                    new_h = hash_map[old_h]
+                    write_pipe.sadd(read_user_key, new_h)
+                    write_pipe.sadd(read_feed_key, new_h)
+                    lua_args.extend([old_h, new_h])
+                write_pipe.expire(read_user_key, expire_seconds)
+                write_pipe.expire(read_feed_key, expire_seconds)
+                lrs_updates.append((f"lRS:{uid}", lua_args))
+            if lrs_updates:
+                write_pipe.execute()
+                for lrs_key, lua_args in lrs_updates:
+                    r.eval(lrs_replace_lua, 1, lrs_key, *lua_args)
 
     def set_vote(self, story_hash, value):
         votes = dict(self.votes or {})

@@ -208,25 +208,34 @@ def submit_haiku_batch(limit=1000, model=None, client=None):
         in_flight_hashes.update(active_job.story_hashes or [])
 
     claim_filter = Q(tagging_batch_id=None) | Q(tagging_claimed_at__lt=stale_before)
-    candidates = list(
-        MTimelessStory.objects(fetch_status="fetched", tagged_at=None)
+    # Project only story_hash during candidate scanning so in-flight hashes or contention
+    # never load full compressed article bodies for skipped stories.
+    candidate_hashes = [
+        cand.story_hash
+        for cand in MTimelessStory.objects(fetch_status="fetched", tagged_at=None)
         .filter(claim_filter)
+        .only("story_hash")
         .order_by("-saves_count")
         .limit(max(limit * 2, limit + len(in_flight_hashes)))
-    )
-    stories = []
-    for cand in candidates:
-        if len(stories) >= limit:
+    ]
+    claimed_hashes = []
+    for candidate_hash in candidate_hashes:
+        if len(claimed_hashes) >= limit:
             break
-        if cand.story_hash in in_flight_hashes:
+        if candidate_hash in in_flight_hashes:
             continue
         claimed = (
-            MTimelessStory.objects(story_hash=cand.story_hash, fetch_status="fetched", tagged_at=None)
+            MTimelessStory.objects(story_hash=candidate_hash, fetch_status="fetched", tagged_at=None)
             .filter(claim_filter)
             .update_one(set__tagging_batch_id=claim_token, set__tagging_claimed_at=now)
         )
         if claimed:
-            stories.append(cand)
+            claimed_hashes.append(candidate_hash)
+    if not claimed_hashes:
+        return None
+
+    stories_by_hash = {s.story_hash: s for s in MTimelessStory.objects(story_hash__in=claimed_hashes)}
+    stories = [stories_by_hash[h] for h in claimed_hashes if h in stories_by_hash]
     if not stories:
         return None
 
