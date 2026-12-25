@@ -120,6 +120,9 @@
 "%@w ago" = "לפני %@ שבועות";
 "%@¢ a credit past your plan's." = "%@¢ לקרדיט מעבר לכמות שכלולה בתוכנית שלך.";
 "%@×" = "%@×";
+"%ld min left" = "נותרו %ld דקות";
+"%ld of %ld" = "%ld מתוך %ld";
+"%ld unread" = "%ld שלא נקראו";
 "%ldd ago" = "לפני %ld ימים";
 "%ldh ago" = "לפני %ld שעות";
 "%ldm ago" = "לפני %ld דקות";
@@ -150,6 +153,7 @@
 "50 / 50 zigzag" = "זיגזג 50 / 50";
 "500 stories" = "500 כתבות";
 "60 / 40 feature" = "תכונת 60 / 40";
+"< 1 min left" = "נותרה פחות מדקה אחת";
 "< 15/month" = "פחות מ־15 לחודש";
 "< 30/month" = "פחות מ־30 לחודש";
 "< 5/month" = "פחות מ־5 לחודש";
@@ -267,6 +271,7 @@
 "An image classifier on this site uses less than one credit a month." = "מסווג תמונות באתר הזה משתמש בפחות מקרדיט אחד בחודש.";
 "Analyze" = "ניתוח";
 "Analyzing images..." = "מתבצע ניתוח של התמונות...";
+"Animation" = "הנפשה";
 "Another folder there already has this name." = "כבר קיימת שם תיקייה אחרת בשם הזה.";
 "Anything the AI should know" = "יש משהו שה־AI צריך לדעת?";
 "App Badge" = "תג אפליקציה";
@@ -328,12 +333,14 @@
 "Bold" = "מודגש";
 "Bold tiles" = "אריחים מודגשים";
 "Bold top bar" = "סרגל עליון מודגש";
+"Book flip" = "דפדוף בספר";
 "Book reviews of new science fiction and fantasy" = "ביקורות ספרים על ספרי מדע בדיוני ופנטזיה חדשים";
 "Bordered" = "עם מסגרת";
 "Borderless" = "ללא גבולות";
 "Both" = "שניהם";
 "Bottom" = "למטה";
 "Bottom meter" = "מד תחתון";
+"Bottom of story" = "סוף הכתבה";
 "Bracket counts" = "ספירת סוגריים";
 "Briefing" = "תדריך";
 "Brightness Override" = "עקיפת הגדרות הבהירות";
@@ -351,6 +358,7 @@
 "Caps" = "תקרות";
 "Card" = "כרטיס";
 "Cards" = "כרטיסים";
+"Center gap" = "מרווח מרכזי";
 "Centered serif" = "גופן סריפי ממורכז";
 "Change Story List" = "שינוי רשימת הכתבות";
 "Change limit" = "שינוי המגבלה";
@@ -398,6 +406,7 @@
 "Clear filters" = "ניקוי המסננים";
 "Clear search" = "נקה חיפוש";
 "Cleared all stories and images!" = "כל הכתבות והתמונות נוקו!";
+"Clock" = "שעון";
 "Close" = "סגירה";
 "Close Original View" = "סגירת התצוגה המקורית";
 "Close image" = "סגירת התמונה";
@@ -441,6 +450,7 @@
 "Copyright" = "זכויות יוצרים";
 "Coral Rose" = "ורד אלמוג";
 "Corner thumb" = "תמונה ממוזערת בפינה";
+"Cotton" = "כותנה";
 "Could not completely clear the cache. Please try again." = "לא ניתן היה לנקות את המטמון במלואו. נסה שוב.";
 "Could not save your language. Please try again." = "לא ניתן לשמור את השפה שלך. נסה שוב.";
 "Couldn't check story" = "לא ניתן לבדוק את הכתבה";
@@ -462,6 +472,7 @@
 "Create account" = "יצירת חשבון";
 "Create an account" = "יצירת חשבון";
 "Crisp edge" = "קצה חד";
+"Curl" = "Curl";
 "Current plan" = "התוכנית הנוכחית";
 "Custom" = "מותאם אישית";
 "Custom Domain" = "דומיין מותאם אישית";
@@ -471,6 +482,7 @@
 "Custom feed title" = "כותרת פיד מותאמת אישית";
 "Custom server" = "שרת מותאם אישית";
 "Customize" = "התאמה אישית";
+"Customize actions…" = "התאמה אישית של פעולות…";
 "Customize auto-read by site or folder" = "התאמה אישית של סימון אוטומטי כנקרא לפי אתר או תיקייה";
 "Cycling" = "רכיבה על אופניים";
 "Daily" = "יומי";
@@ -555,10 +567,11 @@
 "Download stories" = "הורדת כתבות";
 "Download text" = "הורדת טקסט";
 "Download using" = "הורדה באמצעות";
-"Drag to change the feed and story list width." = "גררו כדי לשנות את רוחב רשימת הפידים והכתבות.";
+"Drag to change the feed and story list width. Double-tap to reset." = "גררו כדי לשנות את רוחב הפיד ורשימת הכתבות. הקישו פעמיים כדי לאפס.";
 "Duplex" = "דופלקס";
 "Each site starts with a suggested choice." = "לכל אתר מוגדרת מראש בחירה מומלצת.";
 "Edge emblem" = "סמל קצה";
+"Edge tap" = "הקשה בקצה";
 "Edit" = "עריכה";
 "Edit NewsBlur share…" = "עריכת שיתוף NewsBlur…";
 "Edit reply" = "עריכת תשובה";
@@ -574,6 +587,7 @@
 "Email" = "אימייל";
 "Ember Orange" = "כתום גחלים";
 "Enabled" = "מופעל";
+"End of feed" = "סוף הפיד";
 "Engineers writing about how large systems fail" = "מהנדסים כותבים על כשלים במערכות גדולות";
 "Enter URL phrase..." = "הקלדת ביטוי כתובת URL...";
 "Enter a custom search query..." = "הזינו שאילתת חיפוש מותאמת אישית...";
@@ -620,6 +634,7 @@
 "Feed and story list" = "רשימת הפידים והכתבות";
 "Feed list" = "רשימת פידים";
 "Feed list order" = "סדר רשימת הפידים";
+"Feed name" = "שם הפיד";
 "Feed source" = "מקור הפיד";
 "Feeds" = "פידים";
 "Feeds Style" = "סגנון הפידים";
@@ -653,6 +668,7 @@
 "Fine-tune voice" = "כוונון עדין של הקול";
 "Finish disconnecting Apple" = "השלמת ניתוק Apple";
 "Finished" = "הסתיים";
+"First story" = "הכתבה הראשונה";
 "Flat" = "שטוח";
 "Flat Band + date" = "פס שטוח + תאריך";
 "Flat outlined" = "מתאר שטוח";
@@ -686,6 +702,7 @@
 "Font" = "גופן";
 "Font..." = "גופן...";
 "Font…" = "גופן…";
+"Footer" = "כותרת תחתונה";
 "Forgot Password?" = "שכחתם את הסיסמה?";
 "Forgot your password?" = "שכחת את הסיסמה?";
 "Forward %@ seconds" = "קדימה %@ שניות";
@@ -743,6 +760,7 @@
 "Hidden" = "מוסתר";
 "Hide" = "הסתרה";
 "Hide Changes" = "הסתרת שינויים";
+"Hide Reading Footer" = "הסתרת הכותרת התחתונה של הקריאה";
 "Hide Sidebar" = "הסתרת סרגל הצד";
 "Hide Story Titles" = "הסתרת כותרות כתבות";
 "Hide Text" = "הסתרת טקסט";
@@ -760,6 +778,7 @@
 "Highlight" = "הדגשה";
 "Highlight the paragraph being read" = "הדגשת הפסקה שמוקראת";
 "Highlights" = "הדגשות";
+"Horizontal" = "אופקי";
 "How much emotion" = "מידת הרגש";
 "How much to change" = "היקף השינויים";
 "Icon skipped" = "הסמל דולג";
@@ -839,6 +858,7 @@
 "Keyword Sections" = "מקטעי מילות מפתח";
 "Keyword section %@" = "מקטע מילות מפתח %@";
 "Keywords" = "מילות מפתח";
+"L" = "L";
 "Language" = "שפה";
 "Large" = "גדול";
 "Large Left" = "גדול משמאל";
@@ -856,7 +876,9 @@
 "Ledger" = "ספר חשבונות";
 "Ledger line" = "קו בפנקס החשבונות";
 "Left" = "שמאל";
+"Left Footer" = "כותרת תחתונה שמאלית";
 "Left aligned" = "מיושר לשמאל";
+"Left footer hidden. Tap to show reading progress." = "הכותרת התחתונה השמאלית מוסתרת. הקישו כדי להציג את התקדמות הקריאה.";
 "Left out. Nothing in this folder changes." = "הוחרג. שום דבר בתיקייה הזו לא ישתנה.";
 "Left thumb" = "אגודל שמאלי";
 "Length" = "אורך";
@@ -869,6 +891,7 @@
 "Light tint" = "גוון בהיר";
 "Like" = "אהבתי";
 "Like beats any number of dislikes:" = "לייק גובר על כל מספר של דיסלייקים:";
+"Linen" = "פשתן";
 "List" = "רשימה";
 "List style" = "סגנון רשימה";
 "List styles" = "סגנונות רשימה";
@@ -878,6 +901,7 @@
 "Listen to 10 hours of stories read aloud a month" = "האזנה לכתבות מוקראות במשך 10 שעות בחודש";
 "Listen to 10 hours of stories read aloud a week" = "האזנה להקראה של כתבות במשך 10 שעות בשבוע";
 "Listen to story" = "האזנה לכתבה";
+"Listening" = "האזנה";
 "Listening isn't available right now." = "האזנה אינה זמינה כרגע.";
 "Listening limit reached" = "הגעתם למגבלת ההאזנה";
 "Literary Review" = "סקירת ספרות";
@@ -987,6 +1011,7 @@
 "Merge" = "מיזוג";
 "Merge %1$@ into %2$@" = "מיזוג %1$@ לתוך %2$@";
 "Meter" = "מד";
+"Mode" = "מצב";
 "Model" = "מודל";
 "Modified" = "שונה";
 "Monday" = "יום שני";
@@ -1188,17 +1213,27 @@
 "Overlapping Card" = "כרטיס חופף";
 "Override system with brightness" = "עקיפת הגדרות המערכת באמצעות הבהירות";
 "Overview" = "סקירה כללית";
+"Page" = "עמוד";
+"Page %ld" = "עמוד %ld";
+"Page %ld of %ld" = "עמוד %ld מתוך %ld";
 "Page Down" = "עמוד למטה";
 "Page Up" = "עמוד למעלה";
 "Page down; next unread story at the bottom" = "עמוד למטה; הכתבה הבאה שלא נקראה בתחתית";
+"Page in story" = "עמוד בכתבה";
 "Page up; previous story at the top" = "עמוד למעלה; הכתבה הקודמת בראש";
+"Page width" = "רוחב העמוד";
+"Paged" = "עם דפדוף";
+"Paged Reading" = "קריאה בעמודים";
+"Paper" = "נייר";
 "Paper band" = "פס נייר";
+"Paper texture" = "מרקם נייר";
 "Password" = "סיסמה";
 "Past your plan's credits, classifiers keep running at %@¢ a credit." = "לאחר ניצול הקרדיטים שכלולים בתוכנית שלך, המסווגים ימשיכו לפעול בעלות של %@¢ לקרדיט.";
 "Paste a story title from the page" = "הדביקו כותרת של כתבה מהעמוד";
 "Paste any URL and NewsBlur creates a feed from the page, even without RSS." = "הדביקו כתובת URL כלשהי ו-NewsBlur ייצור פיד מהדף, גם ללא RSS.";
 "Pause" = "השהה";
 "Pause Listening" = "השהיית ההאזנה";
+"Paused" = "מושהה";
 "Percentage of the visible story scrolled by Space or Shift-Space" = "אחוז מהכתבה המוצגת שנגלל באמצעות רווח או Shift-Rווח";
 "Permanently delete account" = "מחיקת החשבון לצמיתות";
 "Personal blogs about restoring old houses" = "בלוגים אישיים על שיפוץ בתים ישנים";
@@ -1228,6 +1263,7 @@
 "Play videos" = "הפעלת סרטונים";
 "Playback position" = "מיקום ההשמעה";
 "Playback speed" = "מהירות ההשמעה";
+"Playing" = "מתנגן";
 "Plays this story now" = "הכתבה מתנגנת עכשיו";
 "Please log in to NewsBlur" = "יש להתחבר אל NewsBlur";
 "Plum Berry" = "שזיף ופירות יער";
@@ -1267,6 +1303,7 @@
 "Privacy Policy" = "מדיניות הפרטיות";
 "Privacy options for your blurblog" = "אפשרויות פרטיות ל־Blurblog שלך";
 "Profiling..." = "יוצר פרופיל...";
+"Progress" = "התקדמות";
 "Propose a new set of folders. Locked folders still stay." = "הצעת קבוצה חדשה של תיקיות. תיקיות נעולות יישארו ללא שינוי.";
 "Propose changes" = "הצעת שינויים";
 "Proposed [a mark in the list of folders a site can be sent to: the folder the AI proposed for it]" = "הוצע";
@@ -1282,6 +1319,7 @@
 "Quote a highlight" = "ציטוט של קטע מודגש";
 "Quote in Share" = "ציטוט בשיתוף";
 "Quoted post" = "פוסט מצוטט";
+"R" = "R";
 "RECOMMENDED PEOPLE TO FOLLOW" = "אנשים מומלצים למעקב";
 "RELATED SITES" = "אתרים קשורים";
 "Re-ask" = "שאל שוב";
@@ -1304,6 +1342,7 @@
 "Reader" = "קורא";
 "Reading" = "קריאה";
 "Reading %@ sites" = "קוראים %@ אתרים";
+"Reading Footer" = "כותרת תחתונה לקריאה";
 "Reading Stories" = "קריאת כתבות";
 "Reading a story" = "קריאת כתבה";
 "Reading by folder is only available to" = "קריאה לפי תיקייה זמינה רק עבור";
@@ -1330,6 +1369,9 @@
 "Related" = "קשורים";
 "Related Sites" = "אתרים קשורים";
 "Related sites" = "אתרים קשורים";
+"Release for next story" = "שחררו כדי לעבור לכתבה הבאה";
+"Release for previous story" = "שחררו כדי לעבור לכתבה הקודמת";
+"Release to cancel" = "שחררו כדי לבטל";
 "Reload Sites" = "טען מחדש אתרים";
 "Reloading..." = "טוען מחדש...";
 "Remove" = "הסרה";
@@ -1379,6 +1421,8 @@
 "Revise proposal" = "עריכת ההצעה";
 "Revised as you asked: “%@”" = "עודכן לפי בקשתך: ״%@״";
 "Revising..." = "עדכון...";
+"Right Footer" = "כותרת תחתונה ימנית";
+"Right footer hidden. Tap to show reading progress." = "הכותרת התחתונה הימנית מוסתרת. הקישו כדי להציג את התקדמות הקריאה.";
 "River of News (reading by folder)" = "זרם החדשות (קריאה לפי תיקייה)";
 "Roomy" = "מרווח";
 "Round" = "עגול";
@@ -1422,6 +1466,7 @@
 "Sci-Fi & Books" = "מדע בדיוני וספרים";
 "Science" = "מדע";
 "Scientists explaining new research in plain language" = "מדענים מסבירים מחקרים חדשים בשפה פשוטה";
+"Scroll" = "גלילה";
 "Scroll horizontally" = "גלילה אופקית";
 "Scroll to Comments" = "גלילה לתגובות";
 "Scroll to comments" = "גלול לתגובות";
@@ -1473,6 +1518,7 @@
 "Settings" = "הגדרות";
 "Shape" = "צורה";
 "Share" = "שיתוף";
+"Share & Send" = "שיתוף ושליחה";
 "Share This Story" = "שיתוף הכתבה";
 "Share This Story…" = "שיתוף הכתבה הזו…";
 "Share link…" = "שיתוף קישור…";
@@ -1498,6 +1544,7 @@
 "Show Listen" = "הצגת ההאזנה";
 "Show Long Reads" = "הצג כתבות ארוכות";
 "Show Original Story" = "הצגת הכתבה המקורית";
+"Show Reading Footer" = "הצגת הכותרת התחתונה של הקריאה";
 "Show Save" = "הצגת שמירה";
 "Show Share" = "הצגת שיתוף";
 "Show Sidebar" = "הצגת סרגל הצד";
@@ -1537,6 +1584,7 @@
 "Single" = "יחיד";
 "Single Column" = "עמודה אחת";
 "Single column" = "עמודה אחת";
+"Single page" = "עמוד יחיד";
 "Site" = "אתר";
 "Site Notifications" = "התראות על אתרים";
 "Site Settings" = "הגדרות האתר";
@@ -1644,6 +1692,9 @@
 "Storing past hour" = "שמירת השעה האחרונה";
 "Storing yesterday" = "שמירה מאתמול";
 "Story" = "כתבה";
+"Story #" = "מספר כתבה";
+"Story %ld" = "כתבה %ld";
+"Story %ld of %ld" = "כתבה %ld מתוך %ld";
 "Story Buttons" = "לחצני כתבה";
 "Story Layout" = "פריסת כתבות";
 "Story List" = "רשימת כתבות";
@@ -1651,6 +1702,7 @@
 "Story Settings" = "הגדרות כתבה";
 "Story Style" = "סגנון כתבות";
 "Story Titles Style" = "סגנון כותרות הכתבות";
+"Story actions" = "פעולות כתבה";
 "Story count" = "מספר הכתבות";
 "Story detail" = "פרטי הכתבה";
 "Story image" = "תמונת הכתבה";
@@ -1658,10 +1710,13 @@
 "Story is shown (like wins)" = "הכתבה מוצגת (אהבתי גובר)";
 "Story language" = "שפת הכתבה";
 "Story list toolbar position" = "מיקום סרגל הכלים של רשימת הכתבות";
+"Story number" = "מספר הכתבה";
 "Story options" = "אפשרויות הכתבה";
 "Story order" = "סדר הכתבות";
+"Story progress %" = "התקדמות בקריאת הכתבה %";
 "Story settings" = "הגדרות כתבה";
 "Story styles" = "עיצובי כתבות";
+"Story title" = "כותרת הכתבה";
 "Story title preview" = "תצוגה מקדימה של כותרת הכתבה";
 "Story titles" = "כותרות כתבות";
 "Story titles layout" = "פריסת כותרות הכתבות";
@@ -1691,6 +1746,7 @@
 "Sunday cadence" = "תדירות של ימי ראשון";
 "Sunrise Gold" = "זהב זריחה";
 "Support Forum" = "פורום תמיכה";
+"Swipe" = "החלקה";
 "Swipe from left edge" = "החלקה מהקצה השמאלי";
 "Swipe from the left edge while reading" = "החליקו מהקצה השמאלי בזמן הקריאה";
 "Swipe left" = "החלקה שמאלה";
@@ -1715,6 +1771,7 @@
 "Tags" = "תגיות";
 "Tall [grid height]" = "גבוה";
 "Tall showcase" = "תצוגת Showcase גבוהה";
+"Tap either bottom footer while reading to cycle through options." = "הקישו על אחת הכותרות התחתונות בזמן הקריאה כדי לעבור בין האפשרויות.";
 "Teal Mint" = "מנטה טורקיז";
 "Tell NewsBlur what you like to read and we’ll scout both our feed index and the open web." = "ספרו ל־NewsBlur מה מעניין אתכם לקרוא, ואנחנו נחפש גם באינדקס הפידים שלנו וגם ברחבי האינטרנט הפתוח.";
 "Terminal" = "מסוף";
@@ -1735,6 +1792,7 @@
 "Text only" = "טקסט בלבד";
 "Text view" = "תצוגת טקסט";
 "Text view conveniently extracts the story" = "תצוגת הטקסט מחלצת את הכתבה בנוחות";
+"Texture" = "מרקם";
 "That didn't change the proposal. Try saying it another way." = "זה לא שינה את ההצעה. נסו לנסח את זה אחרת.";
 "That search could not be loaded." = "לא ניתן לטעון את החיפוש הזה.";
 "That was a %@ second preview. Premium Archive unlocks full stories." = "זו הייתה תצוגה מקדימה של %@ שניות. Premium Archive פותח גישה לכתבות המלאות.";
@@ -1794,6 +1852,8 @@
 "Tidy" = "סידור";
 "Tight" = "צפוף";
 "Tile cards" = "כרטיסי אריחים";
+"Time left" = "הזמן שנותר";
+"Time left in story" = "זמן שנותר בכתבה";
 "Timeline" = "ציר זמן";
 "Tint" = "גוון";
 "Tinted" = "בגוון";
@@ -1861,6 +1921,7 @@
 "Two Rows" = "שתי שורות";
 "Two columns" = "שתי עמודות";
 "Two finger double tap" = "הקשה כפולה בשתי אצבעות";
+"Two page" = "שני עמודים";
 "Two rows" = "שתי שורות";
 "Two-finger swipe to switch" = "החלקה בשתי אצבעות למעבר";
 "Two-line names" = "שמות בשתי שורות";
@@ -1894,6 +1955,7 @@
 "Unread" = "לא נקרא";
 "Unread + Focus" = "לא נקראו + מיקוד";
 "Unread Stories" = "כתבות שלא נקראו";
+"Unread count" = "מספר הכתבות שלא נקראו";
 "Unread dot" = "נקודה לכתבות שלא נקראו";
 "Unread only" = "לא נקראו בלבד";
 "Unsave" = "ביטול שמירה";
@@ -1955,6 +2017,7 @@
 "Verify with Google" = "אימות באמצעות Google";
 "Verify your identity first" = "יש לאמת תחילה את הזהות שלך";
 "Version" = "גרסה";
+"Vertical" = "אנכי";
 "View" = "תצוגה";
 "View instructions" = "הצגת הוראות";
 "View mode" = "מצב תצוגה";
@@ -1965,6 +2028,7 @@
 "Volume bar" = "סרגל עוצמת הקול";
 "Waiting for a verdict…" = "ממתינים להכרעה…";
 "Warm" = "חם";
+"Watercolor" = "צבעי מים";
 "Web" = "אינטרנט";
 "Web Feeds from any website, even without RSS" = "פידי אינטרנט מכל אתר, גם בלי RSS";
 "Wednesday" = "יום רביעי";
@@ -1985,6 +2049,7 @@
 "Wide thumb" = "תמונה ממוזערת רחבה";
 "Widely Read Stories" = "כתבות שנקראו רבות";
 "Widely covered" = "סיקור נרחב";
+"Widest" = "הרחב ביותר";
 "Widget Site Stories" = "כתבות מאתרי הווידג׳ט";
 "Widget Stories" = "כתבות בווידג'ט";
 "Widgets" = "ווידג׳טים";

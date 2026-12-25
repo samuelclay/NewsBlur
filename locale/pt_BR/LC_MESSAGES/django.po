@@ -9778,6 +9778,9 @@ msgid ""
 "bottom of the sidebar. It works on every plan, including Free, as do user profiles, multireddits, comment "
 "threads and Reddit searches."
 msgstr ""
+"Cole o endereço do subreddit, como https://www.reddit.com/r/programming, em Adicionar site, no botão + na "
+"parte inferior da barra lateral. Funciona em todos os planos, inclusive no gratuito, assim como perfis de "
+"usuário, multireddits, tópicos de comentários e pesquisas no Reddit."
 
 #, python-format
 msgid ""

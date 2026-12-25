@@ -120,6 +120,9 @@
 "%@w ago" = "%@ สัปดาห์ที่แล้ว";
 "%@¢ a credit past your plan's." = "%@¢ ต่อเครดิต สำหรับเครดิตที่เกินจากแพ็กเกจ";
 "%@×" = "%@×";
+"%ld min left" = "เหลือ %ld นาที";
+"%ld of %ld" = "%ld จาก %ld";
+"%ld unread" = "ยังไม่อ่าน %ld รายการ";
 "%ldd ago" = "%ld วันที่แล้ว";
 "%ldh ago" = "%ld ชั่วโมงที่แล้ว";
 "%ldm ago" = "%ld นาทีที่แล้ว";
@@ -150,6 +153,7 @@
 "50 / 50 zigzag" = "ซิกแซก 50 / 50";
 "500 stories" = "500 เรื่อง";
 "60 / 40 feature" = "ฟีเจอร์ 60 / 40";
+"< 1 min left" = "เหลือน้อยกว่า 1 นาที";
 "< 15/month" = "< 15/เดือน";
 "< 30/month" = "< 30/เดือน";
 "< 5/month" = "< 5/เดือน";
@@ -267,6 +271,7 @@
 "An image classifier on this site uses less than one credit a month." = "ตัวจำแนกรูปภาพบนเว็บไซต์นี้ใช้เครดิตไม่ถึง 1 เครดิตต่อเดือน";
 "Analyze" = "วิเคราะห์";
 "Analyzing images..." = "กำลังวิเคราะห์รูปภาพ...";
+"Animation" = "ภาพเคลื่อนไหว";
 "Another folder there already has this name." = "มีโฟลเดอร์อื่นชื่อนี้อยู่แล้ว";
 "Anything the AI should know" = "มีอะไรที่ AI ควรรู้ไหม";
 "App Badge" = "ป้ายแอป";
@@ -328,12 +333,14 @@
 "Bold" = "ตัวหนา";
 "Bold tiles" = "ไทล์ตัวหนา";
 "Bold top bar" = "แถบด้านบนตัวหนา";
+"Book flip" = "พลิกหน้า";
 "Book reviews of new science fiction and fantasy" = "รีวิวหนังสือแนววิทยาศาสตร์และแฟนตาซีออกใหม่";
 "Bordered" = "มีเส้นขอบ";
 "Borderless" = "ไม่มีขอบ";
 "Both" = "ทั้งคู่";
 "Bottom" = "ด้านล่าง";
 "Bottom meter" = "แถบวัดด้านล่าง";
+"Bottom of story" = "ท้ายบทความ";
 "Bracket counts" = "จำนวนในวงเล็บ";
 "Briefing" = "สรุปข่าว";
 "Brightness Override" = "ปรับความสว่าง";
@@ -351,6 +358,7 @@
 "Caps" = "ตัวพิมพ์ใหญ่";
 "Card" = "การ์ด";
 "Cards" = "การ์ด";
+"Center gap" = "ช่องว่างตรงกลาง";
 "Centered serif" = "ตัวอักษรมีเชิง จัดกึ่งกลาง";
 "Change Story List" = "เปลี่ยนรายการบทความ";
 "Change limit" = "เปลี่ยนขีดจำกัด";
@@ -398,6 +406,7 @@
 "Clear filters" = "ล้างตัวกรอง";
 "Clear search" = "ล้างการค้นหา";
 "Cleared all stories and images!" = "ล้างบทความและรูปภาพทั้งหมดแล้ว!";
+"Clock" = "นาฬิกา";
 "Close" = "ปิด";
 "Close Original View" = "ปิดมุมมองต้นฉบับ";
 "Close image" = "ปิดรูปภาพ";
@@ -441,6 +450,7 @@
 "Copyright" = "ลิขสิทธิ์";
 "Coral Rose" = "ชมพูกุหลาบปะการัง";
 "Corner thumb" = "ภาพขนาดย่อมุมภาพ";
+"Cotton" = "ผ้าฝ้าย";
 "Could not completely clear the cache. Please try again." = "ล้างแคชได้ไม่หมด โปรดลองอีกครั้ง";
 "Could not save your language. Please try again." = "บันทึกภาษาของคุณไม่ได้ โปรดลองอีกครั้ง";
 "Couldn't check story" = "ตรวจสอบบทความไม่ได้";
@@ -462,6 +472,7 @@
 "Create account" = "สร้างบัญชี";
 "Create an account" = "สร้างบัญชี";
 "Crisp edge" = "ขอบคมชัด";
+"Curl" = "ม้วนงอ";
 "Current plan" = "แพ็กเกจปัจจุบัน";
 "Custom" = "กำหนดเอง";
 "Custom Domain" = "โดเมนที่กำหนดเอง";
@@ -471,6 +482,7 @@
 "Custom feed title" = "ชื่อฟีดที่กำหนดเอง";
 "Custom server" = "เซิร์ฟเวอร์กำหนดเอง";
 "Customize" = "ปรับแต่ง";
+"Customize actions…" = "ปรับแต่งการดำเนินการ…";
 "Customize auto-read by site or folder" = "ปรับแต่งการทำเครื่องหมายว่าอ่านอัตโนมัติตามเว็บไซต์หรือโฟลเดอร์";
 "Cycling" = "การปั่นจักรยาน";
 "Daily" = "รายวัน";
@@ -555,10 +567,11 @@
 "Download stories" = "ดาวน์โหลดบทความ";
 "Download text" = "ดาวน์โหลดข้อความ";
 "Download using" = "ดาวน์โหลดโดยใช้";
-"Drag to change the feed and story list width." = "ลากเพื่อปรับความกว้างของรายการฟีดและบทความ";
+"Drag to change the feed and story list width. Double-tap to reset." = "ลากเพื่อปรับความกว้างของฟีดและรายการบทความ แตะสองครั้งเพื่อรีเซ็ต";
 "Duplex" = "Duplex";
 "Each site starts with a suggested choice." = "แต่ละเว็บไซต์เริ่มต้นด้วยตัวเลือกที่แนะนำ";
 "Edge emblem" = "ตราสัญลักษณ์ Edge";
+"Edge tap" = "แตะขอบ";
 "Edit" = "แก้ไข";
 "Edit NewsBlur share…" = "แก้ไขการแชร์ NewsBlur…";
 "Edit reply" = "แก้ไขคำตอบ";
@@ -574,6 +587,7 @@
 "Email" = "อีเมล";
 "Ember Orange" = "สีส้มถ่านคุ";
 "Enabled" = "เปิดใช้งาน";
+"End of feed" = "ท้ายฟีด";
 "Engineers writing about how large systems fail" = "วิศวกรเขียนถึงสาเหตุที่ระบบขนาดใหญ่ล้มเหลว";
 "Enter URL phrase..." = "ป้อนวลี URL...";
 "Enter a custom search query..." = "ป้อนคำค้นหาที่กำหนดเอง...";
@@ -620,6 +634,7 @@
 "Feed and story list" = "ฟีดและรายการบทความ";
 "Feed list" = "รายการฟีด";
 "Feed list order" = "ลำดับรายการฟีด";
+"Feed name" = "ชื่อฟีด";
 "Feed source" = "แหล่งฟีด";
 "Feeds" = "ฟีด";
 "Feeds Style" = "รูปแบบฟีด";
@@ -653,6 +668,7 @@
 "Fine-tune voice" = "ปรับแต่งเสียง";
 "Finish disconnecting Apple" = "ดำเนินการยกเลิกการเชื่อมต่อ Apple ให้เสร็จสิ้น";
 "Finished" = "เสร็จสิ้น";
+"First story" = "บทความแรก";
 "Flat" = "แบบแบน";
 "Flat Band + date" = "แถบสีเรียบ + วันที่";
 "Flat outlined" = "เส้นขอบเรียบ";
@@ -686,6 +702,7 @@
 "Font" = "แบบอักษร";
 "Font..." = "แบบอักษร...";
 "Font…" = "แบบอักษร…";
+"Footer" = "ส่วนท้าย";
 "Forgot Password?" = "ลืมรหัสผ่าน?";
 "Forgot your password?" = "ลืมรหัสผ่านใช่ไหม?";
 "Forward %@ seconds" = "ข้ามไปข้างหน้า %@ วินาที";
@@ -743,6 +760,7 @@
 "Hidden" = "ซ่อนอยู่";
 "Hide" = "ซ่อน";
 "Hide Changes" = "ซ่อนการเปลี่ยนแปลง";
+"Hide Reading Footer" = "ซ่อนแถบการอ่าน";
 "Hide Sidebar" = "ซ่อนแถบด้านข้าง";
 "Hide Story Titles" = "ซ่อนชื่อเรื่อง";
 "Hide Text" = "ซ่อนข้อความ";
@@ -760,6 +778,7 @@
 "Highlight" = "ไฮไลต์";
 "Highlight the paragraph being read" = "ไฮไลต์ย่อหน้าที่กำลังอ่าน";
 "Highlights" = "ไฮไลต์";
+"Horizontal" = "แนวนอน";
 "How much emotion" = "ระดับอารมณ์";
 "How much to change" = "ต้องการเปลี่ยนแปลงมากน้อยเพียงใด";
 "Icon skipped" = "ข้ามไอคอนแล้ว";
@@ -839,6 +858,7 @@
 "Keyword Sections" = "ส่วนคำสำคัญ";
 "Keyword section %@" = "ส่วนคำสำคัญ %@";
 "Keywords" = "คำสำคัญ";
+"L" = "L";
 "Language" = "ภาษา";
 "Large" = "ใหญ่";
 "Large Left" = "ขนาดใหญ่ด้านซ้าย";
@@ -856,7 +876,9 @@
 "Ledger" = "บัญชีแยกประเภท";
 "Ledger line" = "เส้นบรรทัดบัญชีแยกประเภท";
 "Left" = "ซ้าย";
+"Left Footer" = "ส่วนท้ายด้านซ้าย";
 "Left aligned" = "จัดชิดซ้าย";
+"Left footer hidden. Tap to show reading progress." = "ซ่อนส่วนท้ายด้านซ้ายแล้ว แตะเพื่อแสดงความคืบหน้าในการอ่าน";
 "Left out. Nothing in this folder changes." = "ไม่นำมารวม ไม่มีการเปลี่ยนแปลงใดๆ ในโฟลเดอร์นี้";
 "Left thumb" = "นิ้วหัวแม่มือซ้าย";
 "Length" = "ความยาว";
@@ -869,6 +891,7 @@
 "Light tint" = "สีอ่อน";
 "Like" = "ชอบ";
 "Like beats any number of dislikes:" = "การกดถูกใจมีน้ำหนักมากกว่าการกดไม่ถูกใจจำนวนเท่าใดก็ได้:";
+"Linen" = "ผ้าลินิน";
 "List" = "รายการ";
 "List style" = "รูปแบบรายการ";
 "List styles" = "รูปแบบรายการ";
@@ -878,6 +901,7 @@
 "Listen to 10 hours of stories read aloud a month" = "ฟังบทความที่อ่านออกเสียงได้ 10 ชั่วโมงต่อเดือน";
 "Listen to 10 hours of stories read aloud a week" = "ฟังบทความที่อ่านออกเสียงได้ 10 ชั่วโมงต่อสัปดาห์";
 "Listen to story" = "ฟังบทความ";
+"Listening" = "กำลังฟัง";
 "Listening isn't available right now." = "ยังไม่สามารถฟังได้ในขณะนี้";
 "Listening limit reached" = "ครบเวลาฟังแล้ว";
 "Literary Review" = "รีวิววรรณกรรม";
@@ -987,6 +1011,7 @@
 "Merge" = "รวม";
 "Merge %1$@ into %2$@" = "รวม %1$@ เข้ากับ %2$@";
 "Meter" = "มิเตอร์";
+"Mode" = "โหมด";
 "Model" = "โมเดล";
 "Modified" = "แก้ไขแล้ว";
 "Monday" = "วันจันทร์";
@@ -1188,17 +1213,27 @@
 "Overlapping Card" = "การ์ดซ้อนกัน";
 "Override system with brightness" = "ใช้ความสว่างหน้าจอแทนการตั้งค่าระบบ";
 "Overview" = "ภาพรวม";
+"Page" = "หน้า";
+"Page %ld" = "หน้า %ld";
+"Page %ld of %ld" = "หน้า %ld จาก %ld";
 "Page Down" = "เลื่อนหน้าลง";
 "Page Up" = "เลื่อนหน้าขึ้น";
 "Page down; next unread story at the bottom" = "เลื่อนหน้าลง; เปิดบทความถัดไปที่ยังไม่อ่านเมื่อถึงด้านล่าง";
+"Page in story" = "หน้าในบทความ";
 "Page up; previous story at the top" = "เลื่อนหน้าขึ้น; เปิดบทความก่อนหน้าเมื่อถึงด้านบน";
+"Page width" = "ความกว้างหน้า";
+"Paged" = "แบ่งหน้า";
+"Paged Reading" = "การอ่านแบบแบ่งหน้า";
+"Paper" = "กระดาษ";
 "Paper band" = "แถบกระดาษ";
+"Paper texture" = "พื้นผิวกระดาษ";
 "Password" = "รหัสผ่าน";
 "Past your plan's credits, classifiers keep running at %@¢ a credit." = "เมื่อใช้เครดิตเกินแพ็กเกจ ตัวจำแนกจะยังทำงานต่อ โดยคิดเครดิตละ %@¢";
 "Paste a story title from the page" = "วางชื่อเรื่องจากหน้าเว็บ";
 "Paste any URL and NewsBlur creates a feed from the page, even without RSS." = "วาง URL ใดก็ได้ แล้ว NewsBlur จะสร้างฟีดจากหน้าเว็บนั้น แม้ไม่มี RSS";
 "Pause" = "หยุดชั่วคราว";
 "Pause Listening" = "หยุดฟังชั่วคราว";
+"Paused" = "หยุดชั่วคราว";
 "Percentage of the visible story scrolled by Space or Shift-Space" = "เปอร์เซ็นต์ของบทความที่แสดงซึ่งเลื่อนด้วย Space หรือ Shift-Space";
 "Permanently delete account" = "ลบบัญชีอย่างถาวร";
 "Personal blogs about restoring old houses" = "บล็อกส่วนตัวเกี่ยวกับการบูรณะบ้านเก่า";
@@ -1228,6 +1263,7 @@
 "Play videos" = "เล่นวิดีโอ";
 "Playback position" = "ตำแหน่งการเล่น";
 "Playback speed" = "ความเร็วในการเล่น";
+"Playing" = "กำลังเล่น";
 "Plays this story now" = "เล่นบทความนี้ทันที";
 "Please log in to NewsBlur" = "โปรดเข้าสู่ระบบ NewsBlur";
 "Plum Berry" = "พลัมเบอร์รี";
@@ -1267,6 +1303,7 @@
 "Privacy Policy" = "นโยบายความเป็นส่วนตัว";
 "Privacy options for your blurblog" = "ตัวเลือกความเป็นส่วนตัวสำหรับ blurblog ของคุณ";
 "Profiling..." = "กำลังวิเคราะห์โปรไฟล์...";
+"Progress" = "ความคืบหน้า";
 "Propose a new set of folders. Locked folders still stay." = "เสนอชุดโฟลเดอร์ใหม่ โฟลเดอร์ที่ล็อกไว้จะยังคงอยู่";
 "Propose changes" = "เสนอการเปลี่ยนแปลง";
 "Proposed [a mark in the list of folders a site can be sent to: the folder the AI proposed for it]" = "เสนอแล้ว";
@@ -1282,6 +1319,7 @@
 "Quote a highlight" = "อ้างอิงไฮไลต์";
 "Quote in Share" = "ใส่คำพูดอ้างอิงเมื่อแชร์";
 "Quoted post" = "โพสต์ที่อ้างอิง";
+"R" = "R";
 "RECOMMENDED PEOPLE TO FOLLOW" = "บุคคลที่แนะนำให้ติดตาม";
 "RELATED SITES" = "เว็บไซต์ที่เกี่ยวข้อง";
 "Re-ask" = "ถามอีกครั้ง";
@@ -1304,6 +1342,7 @@
 "Reader" = "ตัวอ่าน";
 "Reading" = "กำลังอ่าน";
 "Reading %@ sites" = "กำลังอ่านเว็บไซต์ %@ แห่ง";
+"Reading Footer" = "ส่วนท้ายขณะอ่าน";
 "Reading Stories" = "การอ่านบทความ";
 "Reading a story" = "ขณะอ่านบทความ";
 "Reading by folder is only available to" = "การอ่านตามโฟลเดอร์ใช้ได้เฉพาะกับ";
@@ -1330,6 +1369,9 @@
 "Related" = "เกี่ยวข้อง";
 "Related Sites" = "เว็บไซต์ที่เกี่ยวข้อง";
 "Related sites" = "เว็บไซต์ที่เกี่ยวข้อง";
+"Release for next story" = "ปล่อยเพื่อไปบทความถัดไป";
+"Release for previous story" = "ปล่อยเพื่อไปยังบทความก่อนหน้า";
+"Release to cancel" = "ปล่อยเพื่อยกเลิก";
 "Reload Sites" = "โหลดเว็บไซต์อีกครั้ง";
 "Reloading..." = "กำลังโหลดใหม่...";
 "Remove" = "นำออก";
@@ -1379,6 +1421,8 @@
 "Revise proposal" = "แก้ไขข้อเสนอ";
 "Revised as you asked: “%@”" = "แก้ไขตามที่ขอแล้ว: “%@”";
 "Revising..." = "กำลังปรับแก้…";
+"Right Footer" = "ส่วนท้ายด้านขวา";
+"Right footer hidden. Tap to show reading progress." = "ซ่อนแถบด้านล่างฝั่งขวา แตะเพื่อแสดงความคืบหน้าในการอ่าน";
 "River of News (reading by folder)" = "ฟีดข่าวรวม (อ่านตามโฟลเดอร์)";
 "Roomy" = "กว้างขวาง";
 "Round" = "มน";
@@ -1422,6 +1466,7 @@
 "Sci-Fi & Books" = "นิยายวิทยาศาสตร์และหนังสือ";
 "Science" = "วิทยาศาสตร์";
 "Scientists explaining new research in plain language" = "นักวิทยาศาสตร์อธิบายงานวิจัยใหม่ด้วยภาษาที่เข้าใจง่าย";
+"Scroll" = "เลื่อน";
 "Scroll horizontally" = "เลื่อนแนวนอน";
 "Scroll to Comments" = "เลื่อนไปยังความคิดเห็น";
 "Scroll to comments" = "เลื่อนไปยังความคิดเห็น";
@@ -1473,6 +1518,7 @@
 "Settings" = "การตั้งค่า";
 "Shape" = "รูปร่าง";
 "Share" = "แชร์";
+"Share & Send" = "แชร์และส่ง";
 "Share This Story" = "แชร์บทความนี้";
 "Share This Story…" = "แชร์บทความนี้…";
 "Share link…" = "แชร์ลิงก์…";
@@ -1498,6 +1544,7 @@
 "Show Listen" = "แสดงฟัง";
 "Show Long Reads" = "แสดงบทความอ่านยาว";
 "Show Original Story" = "แสดงบทความต้นฉบับ";
+"Show Reading Footer" = "แสดงแถบการอ่าน";
 "Show Save" = "แสดงปุ่มบันทึก";
 "Show Share" = "แสดงปุ่มแชร์";
 "Show Sidebar" = "แสดงแถบด้านข้าง";
@@ -1537,6 +1584,7 @@
 "Single" = "เดี่ยว";
 "Single Column" = "คอลัมน์เดียว";
 "Single column" = "คอลัมน์เดียว";
+"Single page" = "หน้าเดียว";
 "Site" = "เว็บไซต์";
 "Site Notifications" = "การแจ้งเตือนเว็บไซต์";
 "Site Settings" = "การตั้งค่าเว็บไซต์";
@@ -1644,6 +1692,9 @@
 "Storing past hour" = "กำลังจัดเก็บข้อมูลย้อนหลัง 1 ชั่วโมง";
 "Storing yesterday" = "เก็บข้อมูลย้อนหลังถึงเมื่อวาน";
 "Story" = "บทความ";
+"Story #" = "บทความ #";
+"Story %ld" = "บทความ %ld";
+"Story %ld of %ld" = "บทความ %ld จาก %ld";
 "Story Buttons" = "ปุ่มบทความ";
 "Story Layout" = "เลย์เอาต์บทความ";
 "Story List" = "รายการบทความ";
@@ -1651,6 +1702,7 @@
 "Story Settings" = "การตั้งค่าบทความ";
 "Story Style" = "รูปแบบบทความ";
 "Story Titles Style" = "รูปแบบชื่อบทความ";
+"Story actions" = "การดำเนินการกับบทความ";
 "Story count" = "จำนวนบทความ";
 "Story detail" = "รายละเอียดบทความ";
 "Story image" = "รูปภาพของบทความ";
@@ -1658,10 +1710,13 @@
 "Story is shown (like wins)" = "บทความจะแสดง (ชอบมีผลเหนือกว่า)";
 "Story language" = "ภาษาของบทความ";
 "Story list toolbar position" = "ตำแหน่งแถบเครื่องมือรายการบทความ";
+"Story number" = "หมายเลขบทความ";
 "Story options" = "ตัวเลือกบทความ";
 "Story order" = "ลำดับบทความ";
+"Story progress %" = "ความคืบหน้าของบทความ %";
 "Story settings" = "การตั้งค่าบทความ";
 "Story styles" = "รูปแบบบทความ";
+"Story title" = "ชื่อบทความ";
 "Story title preview" = "ตัวอย่างชื่อเรื่อง";
 "Story titles" = "ชื่อเรื่อง";
 "Story titles layout" = "รูปแบบชื่อบทความ";
@@ -1691,6 +1746,7 @@
 "Sunday cadence" = "ความถี่ทุกวันอาทิตย์";
 "Sunrise Gold" = "ทองอรุณรุ่ง";
 "Support Forum" = "ฟอรัมช่วยเหลือ";
+"Swipe" = "ปัด";
 "Swipe from left edge" = "ปัดจากขอบซ้าย";
 "Swipe from the left edge while reading" = "ปัดจากขอบซ้ายขณะอ่าน";
 "Swipe left" = "ปัดไปทางซ้าย";
@@ -1715,6 +1771,7 @@
 "Tags" = "แท็ก";
 "Tall [grid height]" = "สูง";
 "Tall showcase" = "แสดงตัวอย่างแบบสูง";
+"Tap either bottom footer while reading to cycle through options." = "แตะส่วนท้ายด้านล่างด้านใดด้านหนึ่งขณะอ่าน เพื่อสลับตัวเลือก";
 "Teal Mint" = "มิ้นต์เขียวอมฟ้า";
 "Tell NewsBlur what you like to read and we’ll scout both our feed index and the open web." = "บอก NewsBlur ว่าคุณชอบอ่านอะไร แล้วเราจะค้นหาทั้งในดัชนีฟีดและเว็บสาธารณะ";
 "Terminal" = "เทอร์มินัล";
@@ -1735,6 +1792,7 @@
 "Text only" = "ข้อความเท่านั้น";
 "Text view" = "มุมมองข้อความ";
 "Text view conveniently extracts the story" = "มุมมองข้อความช่วยดึงเนื้อหาบทความออกมา";
+"Texture" = "พื้นผิว";
 "That didn't change the proposal. Try saying it another way." = "ข้อเสนอยังไม่เปลี่ยน ลองพูดใหม่อีกแบบ";
 "That search could not be loaded." = "โหลดการค้นหานั้นไม่ได้";
 "That was a %@ second preview. Premium Archive unlocks full stories." = "นี่เป็นตัวอย่างฟัง %@ วินาที Premium Archive จะปลดล็อกบทความฉบับเต็ม";
@@ -1794,6 +1852,8 @@
 "Tidy" = "จัดระเบียบ";
 "Tight" = "กระชับ";
 "Tile cards" = "การ์ดไทล์";
+"Time left" = "เวลาที่เหลือ";
+"Time left in story" = "เวลาที่เหลือในบทความ";
 "Timeline" = "ไทม์ไลน์";
 "Tint" = "สีอ่อน";
 "Tinted" = "มีสี";
@@ -1861,6 +1921,7 @@
 "Two Rows" = "สองแถว";
 "Two columns" = "สองคอลัมน์";
 "Two finger double tap" = "แตะสองครั้งด้วยสองนิ้ว";
+"Two page" = "สองหน้า";
 "Two rows" = "สองแถว";
 "Two-finger swipe to switch" = "ปัดด้วยสองนิ้วเพื่อสลับ";
 "Two-line names" = "ชื่อสองบรรทัด";
@@ -1894,6 +1955,7 @@
 "Unread" = "ยังไม่อ่าน";
 "Unread + Focus" = "ยังไม่อ่าน + โฟกัส";
 "Unread Stories" = "บทความที่ยังไม่อ่าน";
+"Unread count" = "จำนวนที่ยังไม่อ่าน";
 "Unread dot" = "จุดแสดงสถานะยังไม่อ่าน";
 "Unread only" = "เฉพาะที่ยังไม่อ่าน";
 "Unsave" = "เลิกบันทึก";
@@ -1955,6 +2017,7 @@
 "Verify with Google" = "ยืนยันด้วย Google";
 "Verify your identity first" = "ยืนยันตัวตนก่อน";
 "Version" = "เวอร์ชัน";
+"Vertical" = "แนวตั้ง";
 "View" = "ดู";
 "View instructions" = "ดูวิธีใช้";
 "View mode" = "โหมดการแสดงผล";
@@ -1965,6 +2028,7 @@
 "Volume bar" = "แถบระดับเสียง";
 "Waiting for a verdict…" = "กำลังรอผลการประเมิน…";
 "Warm" = "โทนอุ่น";
+"Watercolor" = "สีน้ำ";
 "Web" = "เว็บ";
 "Web Feeds from any website, even without RSS" = "ฟีดเว็บจากทุกเว็บไซต์ แม้ไม่มี RSS";
 "Wednesday" = "วันพุธ";
@@ -1985,6 +2049,7 @@
 "Wide thumb" = "ภาพขนาดย่อแนวกว้าง";
 "Widely Read Stories" = "บทความที่มีผู้อ่านมาก";
 "Widely covered" = "มีการกล่าวถึงอย่างกว้างขวาง";
+"Widest" = "กว้างที่สุด";
 "Widget Site Stories" = "บทความจากเว็บไซต์ในวิดเจ็ต";
 "Widget Stories" = "บทความในวิดเจ็ต";
 "Widgets" = "วิดเจ็ต";
