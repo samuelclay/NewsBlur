@@ -392,21 +392,16 @@ def load_timeless_stories_payload(request, default_sort=None):
     # and bounded trailing windows (iOS/Android) land on the right page without repeats.
     # For unread paging, treat scan_offset as a stable raw-corpus cursor (skip nothing
     # when provided and filter exclude_hashes in Python so offsets do not shift).
-    # For stateless for_you/shuffle paging (no exclude_hashes), cap at a fixed pool size
+    # For stateless ranked paging (no exclude_hashes), cap at a fixed pool size
     # across every page so the seeded ranker/shuffler never reshuffles on deep pages.
-    stateless_ranked = effective_sort in ("for_you", "shuffle") and not effective_exclude
+    effective_for_you = effective_sort == "for_you" and is_archive and not query_text
+    ranked_sort = effective_for_you or effective_sort == "shuffle"
+    stateless_ranked = ranked_sort and not effective_exclude
     stateless_ranked_offset = offset if stateless_ranked else 0
     # apps/timeless/views.py: For Archive For You page > 1 with client exclusions, also exclude
     # the user's recent seen_hashes during candidate retrieval so previously seen top essays never
     # exhaust the 96-story pool before ranking. Keep client exclude_hashes first in priority order.
-    if (
-        effective_sort == "for_you"
-        and is_archive
-        and not query_text
-        and profile
-        and page > 1
-        and not stateless_ranked
-    ):
+    if effective_for_you and profile and page > 1 and not stateless_ranked:
         retrieval_exclude = list(
             dict.fromkeys(list(exclude_hashes) + list((profile.seen_hashes or [])[-500:]))
         )
@@ -418,7 +413,6 @@ def load_timeless_stories_payload(request, default_sort=None):
         set(retrieval_exclude[SEARCH_EXCLUDE_CAP:]) if len(retrieval_exclude) > SEARCH_EXCLUDE_CAP else set()
     )
     chunked_shuffle = effective_sort == "shuffle" and not filter_unread
-    effective_for_you = effective_sort == "for_you" and is_archive and not query_text
     chunked_for_you = effective_for_you and not filter_unread
     chunked_mode = chunked_shuffle or chunked_for_you
     base_chunk_size = FOR_YOU_CHUNK_SIZE if chunked_for_you else SHUFFLE_CHUNK_SIZE
@@ -431,6 +425,9 @@ def load_timeless_stories_payload(request, default_sort=None):
     unread_for_you_stateless = effective_for_you and filter_unread and not effective_exclude
     unread_for_you_cursor = effective_for_you and filter_unread and bool(effective_exclude)
     unread_for_you_window = max(limit, (min(FOR_YOU_CHUNK_SIZE, STATELESS_RANK_POOL) // limit) * limit)
+    max_stateless_unread_offset = max(
+        unread_for_you_window, (STATELESS_RANK_POOL // unread_for_you_window) * unread_for_you_window
+    )
     unread_fy_window_idx = offset // unread_for_you_window if unread_for_you_stateless else 0
     unread_fy_window_offset = offset % unread_for_you_window if unread_for_you_stateless else 0
     if chunked_mode:
@@ -442,13 +439,13 @@ def load_timeless_stories_payload(request, default_sort=None):
         target_count = unread_for_you_window
     elif stateless_ranked:
         target_count = STATELESS_RANK_POOL
-    elif effective_sort in ("for_you", "shuffle"):
+    elif ranked_sort:
         target_count = max(limit * 6, 96)
     else:
         target_count = limit + 1
     if unread_for_you_stateless:
         skip_unread = 0 if has_scan_cursor else (unread_fy_window_idx * unread_for_you_window)
-    elif effective_sort in ("for_you", "shuffle") or has_scan_cursor:
+    elif ranked_sort or has_scan_cursor:
         skip_unread = 0
     else:
         skip_unread = max(offset - len(effective_exclude), 0)
@@ -491,7 +488,13 @@ def load_timeless_stories_payload(request, default_sort=None):
         # blocks below so bounded native exclusion windows (iOS 120 / Android 200) and long web
         # sessions advance across the entire corpus via scan_offset without repeating or stalling.
         candidate_hashes = []
-    elif stateless_ranked and not unread_for_you_stateless and stateless_ranked_offset >= target_count:
+    elif stateless_ranked and (
+        (not unread_for_you_stateless and stateless_ranked_offset >= target_count)
+        or (unread_for_you_stateless and not has_scan_cursor and offset >= max_stateless_unread_offset)
+    ):
+        # Cap un-cursored stateless ranked paging at whole windows within STATELESS_RANK_POOL so
+        # deep page=N requests never trigger up to UNREAD_SCAN_MAX_BATCHES search/Redis round trips;
+        # cursor callers passing scan_offset continue past this cap in O(1) batches.
         candidate_hashes = []
     elif not filter_unread and not overflow_exclude:
         candidate_hashes = _fetch_candidate_batch(skip_unread, target_count)
@@ -537,7 +540,7 @@ def load_timeless_stories_payload(request, default_sort=None):
         window_start_recorded = has_scan_cursor
         # Keep raw corpus positions stable across unread cursor pages by filtering exclude_hashes
         # after batch retrieval instead of shrinking earlier offsets inside ES/Mongo.
-        use_cursor_scan = effective_sort not in ("for_you", "shuffle")
+        use_cursor_scan = not ranked_sort
         for _ in range(UNREAD_SCAN_MAX_BATCHES):
             batch_start = raw_offset
             batch = _fetch_candidate_batch(
@@ -884,7 +887,7 @@ def load_timeless_stories_payload(request, default_sort=None):
 
     if (
         (filter_unread or overflow_exclude)
-        and effective_sort in ("for_you", "shuffle")
+        and ranked_sort
         and next_scan_offset is None
         and not exhausted_corpus
         and len(candidate_hashes) < target_count

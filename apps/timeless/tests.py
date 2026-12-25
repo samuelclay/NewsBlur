@@ -2626,6 +2626,74 @@ class Test_TimelessReviewGuards(TimelessTestBase):
             self.assertEqual(len(stateful_seen), 25)
             self.assertEqual(set(stateful_seen), all_hashes)
 
+            # 3) Deep un-cursored stateless Unread + For You past STATELESS_RANK_POOL short-circuits
+            # immediately without issuing search or fallback batches.
+            with (
+                patch("apps.timeless.views.SearchTimelessStory.query_hashes") as mock_q,
+                patch("apps.timeless.views.SearchTimelessStory.mongo_fallback_query") as mock_fb,
+            ):
+                deep_resp = self.client.get(
+                    "/timeless/stories",
+                    {"sort": "for_you", "read_filter": "unread", "page": 1000, "limit": 6},
+                )
+            self.assertEqual(deep_resp.status_code, 200)
+            self.assertEqual(deep_resp.json()["stories"], [])
+            self.assertFalse(deep_resp.json()["has_more"])
+            mock_q.assert_not_called()
+            mock_fb.assert_not_called()
+
+    def test_search_with_for_you_sort_advances_pages_instead_of_repeating_page_one(self):
+        self.user.profile.is_premium = True
+        self.user.profile.is_archive = True
+        self.user.profile.save()
+        self.client.force_login(self.user)
+
+        created = [
+            self.make_story(
+                f"search-fy-{idx:02d}",
+                title=f"Architecture Essay {idx}",
+                saves=200 - idx,
+            )
+            for idx in range(10)
+        ]
+        all_hashes = {s.story_hash for s in created}
+
+        with (
+            patch("apps.timeless.views.embed_query_text", return_value=(None, 0)),
+            patch("apps.timeless.views.SearchTimelessStory.query_hashes", return_value=None),
+        ):
+            r1 = self.client.get(
+                "/timeless/stories", {"sort": "for_you", "q": "Architecture", "limit": 5, "page": 1}
+            )
+            r2 = self.client.get(
+                "/timeless/stories", {"sort": "for_you", "q": "Architecture", "limit": 5, "page": 2}
+            )
+
+        self.assertEqual(r1.status_code, 200)
+        self.assertEqual(r2.status_code, 200)
+        h1 = [s["story_hash"] for s in r1.json()["stories"]]
+        h2 = [s["story_hash"] for s in r2.json()["stories"]]
+        self.assertEqual(len(h1), 5)
+        self.assertEqual(len(h2), 5)
+        self.assertTrue(set(h1).isdisjoint(set(h2)))
+        self.assertEqual(set(h1) | set(h2), all_hashes)
+        self.assertTrue(r1.json()["has_more"])
+        self.assertFalse(r2.json()["has_more"])
+
+    def test_print_story_renders_timeless_only_essay_and_404s_unknown_hash(self):
+        story = self.make_story("printable-timeless", title="Printable Timeless Essay")
+        story.set_sanitized_content("<p>Longform craft worth printing.</p>")
+        story.save()
+
+        resp = self.client.get("/reader/print", {"story_hash": story.story_hash})
+        self.assertEqual(resp.status_code, 200)
+        html = resp.content.decode("utf-8")
+        self.assertIn("Printable Timeless Essay", html)
+        self.assertIn("Longform craft worth printing.", html)
+
+        missing = self.client.get("/reader/print", {"story_hash": "invalid-hash"})
+        self.assertEqual(missing.status_code, 404)
+
     def test_read_stories_with_date_filter_includes_timeless_only_stories(self):
         import redis
         from django.conf import settings

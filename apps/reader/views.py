@@ -6237,9 +6237,8 @@ def print_story(request):
     # readers hitting a print link still get a sane timezone instead of an AttributeError.
     user = get_user(request)
     timezone = user.profile.timezone
-    try:
-        story = MStory.objects.get(story_hash=story_hash)
-    except MStory.DoesNotExist:
+    story, _ = MStory.find_story(story_hash=story_hash)
+    if not story:
         raise Http404
 
     story_date = story.story_date
@@ -6247,7 +6246,10 @@ def print_story(request):
     if text_view:
         original_text = story.fetch_original_text(request=request)
         story = Feed.format_story(story, story.story_feed_id, text=text_view)
-        story["story_content"] = original_text.decode("utf-8")
+        if original_text:
+            story["story_content"] = (
+                original_text.decode("utf-8") if isinstance(original_text, bytes) else original_text
+            )
     else:
         story = Feed.format_story(story, story.story_feed_id)
     return render(
