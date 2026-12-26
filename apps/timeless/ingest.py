@@ -423,6 +423,406 @@ def _should_reconcile_existing_identity(existing, supplied, domain):
     return target_domain == domain or existing_domain != domain
 
 
+def _migrate_saved_and_shared_stories(old_feed_id, old_hash, target_feed_id, target_hash, target_guid):
+    """Migrate MStarredStory and MSharedStory copies from a URL-derived identity to a reconciled RSS identity."""
+    if not old_feed_id or not old_hash or not target_feed_id or not target_hash or not target_guid:
+        return
+    import time
+
+    import mongoengine as mongo
+
+    from apps.rss_feeds.models import MStarredStoryCounts
+    from apps.social.models import MActivity, MSharedStory
+
+    target_feed_id = int(target_feed_id)
+    old_feed_id = int(old_feed_id)
+    target_hash_suffix = target_hash.split(":", 1)[1] if ":" in target_hash else ""
+    recount_user_ids = set()
+
+    def _is_same_story_doc(candidate_doc, source_doc):
+        if candidate_doc.story_hash == target_hash:
+            return True
+        if candidate_doc.story_feed_id == target_feed_id:
+            return True
+        cand_canon = canonicalize_url(candidate_doc.story_permalink or "")
+        src_canon = canonicalize_url(source_doc.story_permalink or "")
+        return bool(cand_canon and src_canon and cand_canon == src_canon)
+
+    def _sync_shared_target_hash_redis(shared_doc):
+        """Ensure Redis share/blurblog keys also exist under target_hash when it differs from feed_guid_hash."""
+        try:
+            r_main = redis.Redis(connection_pool=settings.REDIS_POOL)
+            if target_hash_suffix:
+                r_main.sadd(f"S:{target_feed_id}:{target_hash_suffix}", shared_doc.user_id)
+                if shared_doc.has_comments:
+                    r_main.sadd(f"C:{target_feed_id}:{target_hash_suffix}", shared_doc.user_id)
+                else:
+                    r_main.srem(f"C:{target_feed_id}:{target_hash_suffix}", shared_doc.user_id)
+        except Exception as exc:
+            logging.debug(
+                f" ***> Timeless target shared Redis S/C sync failed (user={shared_doc.user_id}): {exc}"
+            )
+        try:
+            r_hash = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+            r_hash.sadd(f"B:{shared_doc.user_id}", target_hash)
+            shared_dt = shared_doc.shared_date or datetime.datetime.utcnow()
+            r_hash.zadd(f"zB:{shared_doc.user_id}", {target_hash: time.mktime(shared_dt.timetuple())})
+            ttl_seconds = settings.DAYS_OF_STORY_HASHES * 24 * 60 * 60
+            r_hash.expire(f"B:{shared_doc.user_id}", ttl_seconds)
+            r_hash.expire(f"zB:{shared_doc.user_id}", ttl_seconds)
+        except Exception as exc:
+            logging.debug(
+                f" ***> Timeless target shared Redis B/zB sync failed (user={shared_doc.user_id}): {exc}"
+            )
+
+    def _cleanup_old_shared_side_effects(
+        uid,
+        old_fid,
+        old_guid,
+        old_guid_hash,
+        old_h,
+        old_fg_hash,
+        new_fid,
+        new_guid,
+        new_guid_hash,
+        new_h,
+        new_fg_hash,
+    ):
+        try:
+            if (old_fid, old_guid) != (new_fid, new_guid):
+                MActivity.remove_shared_story(user_id=uid, story_feed_id=old_fid, story_id=old_guid)
+        except Exception as exc:
+            logging.debug(f" ***> Timeless old shared MActivity cleanup failed (user={uid}): {exc}")
+        keep_sc_pairs = {(new_fid, new_guid_hash)}
+        if target_hash_suffix:
+            keep_sc_pairs.add((new_fid, target_hash_suffix))
+        try:
+            r_main = redis.Redis(connection_pool=settings.REDIS_POOL)
+            old_sc_pairs = set()
+            if old_guid_hash:
+                old_sc_pairs.add((old_fid, old_guid_hash))
+            old_h_suffix = old_h.split(":", 1)[1] if old_h and ":" in old_h else ""
+            if old_h_suffix:
+                old_sc_pairs.add((old_fid, old_h_suffix))
+            for stale_fid, stale_suffix in old_sc_pairs - keep_sc_pairs:
+                r_main.srem(f"S:{stale_fid}:{stale_suffix}", uid)
+                r_main.srem(f"C:{stale_fid}:{stale_suffix}", uid)
+        except Exception as exc:
+            logging.debug(f" ***> Timeless old shared Redis S/C cleanup failed (user={uid}): {exc}")
+        keep_hashes = {h for h in (new_h, new_fg_hash) if h}
+        try:
+            r_hash = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+            for stale_h in {h for h in (old_h, old_fg_hash) if h} - keep_hashes:
+                r_hash.srem(f"B:{uid}", stale_h)
+                r_hash.zrem(f"zB:{uid}", stale_h)
+        except Exception as exc:
+            logging.debug(f" ***> Timeless old shared Redis B/zB cleanup failed (user={uid}): {exc}")
+
+    def _merge_starred_into(target_doc, source_doc):
+        merged_tags = list(dict.fromkeys(list(target_doc.user_tags or []) + list(source_doc.user_tags or [])))
+        merged_highlights = list(
+            dict.fromkeys(list(target_doc.highlights or []) + list(source_doc.highlights or []))
+        )
+        target_doc.user_tags = merged_tags
+        target_doc.highlights = merged_highlights
+        if source_doc.user_notes:
+            src_notes = source_doc.user_notes.strip()
+            if not target_doc.user_notes:
+                target_doc.user_notes = source_doc.user_notes
+            elif src_notes and src_notes not in target_doc.user_notes:
+                target_doc.user_notes = f"{target_doc.user_notes}\n\n{source_doc.user_notes}"
+        if source_doc.original_text_z and not target_doc.original_text_z:
+            target_doc.original_text_z = source_doc.original_text_z
+        if source_doc.starred_date and (
+            not target_doc.starred_date or source_doc.starred_date < target_doc.starred_date
+        ):
+            target_doc.starred_date = source_doc.starred_date
+        target_doc.story_feed_id = target_feed_id
+        target_doc.save()
+        if target_doc.story_hash != target_hash:
+            MStarredStory._get_collection().update_one(
+                {"_id": target_doc.pk}, {"$set": {"story_hash": target_hash}}
+            )
+        source_doc.delete()
+        recount_user_ids.add(source_doc.user_id)
+
+    def _migrate_starred_keep_guid(starred_doc):
+        """Update feed/hash in place without changing story_guid when an unrelated story owns target_guid."""
+        MStarredStory._get_collection().update_one(
+            {"_id": starred_doc.pk},
+            {
+                "$set": {
+                    "story_feed_id": target_feed_id,
+                    "story_hash": target_hash,
+                    "starred_updated": datetime.datetime.now(),
+                }
+            },
+        )
+        if old_feed_id != target_feed_id:
+            recount_user_ids.add(starred_doc.user_id)
+
+    try:
+        old_starred = list(MStarredStory.objects(story_feed_id=old_feed_id, story_hash=old_hash))
+    except Exception as exc:
+        logging.info(
+            f" ***> Timeless starred lookup failed on identity reconcile ({old_hash}->{target_hash}): {exc}"
+        )
+        old_starred = []
+
+    for starred in old_starred:
+        # apps/timeless/ingest.py: NewsBlur reassigns unsaved copies to user_id=0; never migrate them.
+        if not starred.user_id or starred.user_id <= 0:
+            continue
+        try:
+            by_hash = MStarredStory.objects(user_id=starred.user_id, story_hash=target_hash).first()
+            if by_hash and by_hash.pk != starred.pk:
+                _merge_starred_into(by_hash, starred)
+                continue
+            by_guid = MStarredStory.objects(user_id=starred.user_id, story_guid=target_guid).first()
+            if by_guid and by_guid.pk != starred.pk:
+                if _is_same_story_doc(by_guid, starred):
+                    _merge_starred_into(by_guid, starred)
+                else:
+                    _migrate_starred_keep_guid(starred)
+                continue
+            starred_old_guid = starred.story_guid
+            starred_old_hash = starred.story_hash
+            starred.story_feed_id = target_feed_id
+            starred.story_guid = target_guid
+            starred.story_hash = target_hash
+            try:
+                starred.save()
+                if starred.story_hash != target_hash:
+                    MStarredStory._get_collection().update_one(
+                        {"_id": starred.pk}, {"$set": {"story_hash": target_hash}}
+                    )
+            except mongo.NotUniqueError:
+                starred.story_feed_id = old_feed_id
+                starred.story_guid = starred_old_guid
+                starred.story_hash = starred_old_hash
+                by_guid = MStarredStory.objects(user_id=starred.user_id, story_guid=target_guid).first()
+                if by_guid and by_guid.pk != starred.pk:
+                    if _is_same_story_doc(by_guid, starred):
+                        _merge_starred_into(by_guid, starred)
+                    else:
+                        _migrate_starred_keep_guid(starred)
+                else:
+                    raise
+            if old_feed_id != target_feed_id:
+                recount_user_ids.add(starred.user_id)
+        except Exception as exc:
+            logging.info(
+                f" ***> Timeless starred migration failed (user={starred.user_id}, {old_hash}->{target_hash}): {exc}"
+            )
+
+    for uid in recount_user_ids:
+        try:
+            MStarredStoryCounts.count_for_user(uid)
+        except Exception as exc:
+            logging.debug(f" ***> Timeless starred count rebuild failed (user={uid}): {exc}")
+
+    def _merge_shared_into(target_doc, source_doc):
+        t_old_fid = target_doc.story_feed_id
+        t_old_guid = target_doc.story_guid
+        t_old_guid_hash = target_doc.guid_hash
+        t_old_hash = target_doc.story_hash
+        t_old_fg_hash = target_doc.feed_guid_hash
+        if source_doc.comments:
+            src_comments = source_doc.comments.strip()
+            if not target_doc.comments:
+                target_doc.comments = source_doc.comments
+                target_doc.has_comments = True
+            elif src_comments and src_comments not in target_doc.comments:
+                target_doc.comments = f"{target_doc.comments}\n\n{source_doc.comments}"
+                target_doc.has_comments = True
+        if source_doc.quote and not target_doc.quote:
+            target_doc.quote = source_doc.quote
+        existing_reply_ids = {r.reply_id for r in (target_doc.replies or []) if getattr(r, "reply_id", None)}
+        merged_replies = list(target_doc.replies or [])
+        for reply in source_doc.replies or []:
+            rid = getattr(reply, "reply_id", None)
+            if rid is None or rid not in existing_reply_ids:
+                merged_replies.append(reply)
+                if rid is not None:
+                    existing_reply_ids.add(rid)
+        target_doc.replies = merged_replies
+        target_doc.has_replies = bool(merged_replies)
+        target_doc.liking_users = list(
+            dict.fromkeys(list(target_doc.liking_users or []) + list(source_doc.liking_users or []))
+        )
+        target_doc.posted_to_services = list(
+            dict.fromkeys(
+                list(target_doc.posted_to_services or []) + list(source_doc.posted_to_services or [])
+            )
+        )
+        if source_doc.shared_date and (
+            not target_doc.shared_date or source_doc.shared_date < target_doc.shared_date
+        ):
+            target_doc.shared_date = source_doc.shared_date
+        target_doc.story_feed_id = target_feed_id
+        target_doc.save()
+        if target_doc.story_hash != target_hash:
+            MSharedStory._get_collection().update_one(
+                {"_id": target_doc.pk}, {"$set": {"story_hash": target_hash}}
+            )
+            _sync_shared_target_hash_redis(target_doc)
+        _cleanup_old_shared_side_effects(
+            target_doc.user_id,
+            t_old_fid,
+            t_old_guid,
+            t_old_guid_hash,
+            t_old_hash,
+            t_old_fg_hash,
+            target_doc.story_feed_id,
+            target_doc.story_guid,
+            target_doc.guid_hash,
+            target_hash,
+            target_doc.feed_guid_hash,
+        )
+        s_old_fid = source_doc.story_feed_id
+        s_old_guid = source_doc.story_guid
+        s_old_guid_hash = source_doc.guid_hash
+        s_old_hash = source_doc.story_hash
+        s_old_fg_hash = source_doc.feed_guid_hash
+        source_doc.delete()
+        _cleanup_old_shared_side_effects(
+            source_doc.user_id,
+            s_old_fid,
+            s_old_guid,
+            s_old_guid_hash,
+            s_old_hash,
+            s_old_fg_hash,
+            target_doc.story_feed_id,
+            target_doc.story_guid,
+            target_doc.guid_hash,
+            target_hash,
+            target_doc.feed_guid_hash,
+        )
+
+    def _migrate_shared_keep_guid(
+        shared_doc, s_old_fid, s_old_guid, s_old_guid_hash, s_old_hash, s_old_fg_hash
+    ):
+        """Update feed/hash in place without changing story_guid when an unrelated story owns target_guid."""
+        MSharedStory._get_collection().update_one(
+            {"_id": shared_doc.pk},
+            {
+                "$set": {
+                    "story_feed_id": target_feed_id,
+                    "story_hash": target_hash,
+                }
+            },
+        )
+        shared_doc.story_feed_id = target_feed_id
+        shared_doc.story_hash = target_hash
+        _sync_shared_target_hash_redis(shared_doc)
+        if s_old_fid != target_feed_id:
+            try:
+                MActivity.new_shared_story(
+                    user_id=shared_doc.user_id,
+                    source_user_id=shared_doc.source_user_id,
+                    story_title=shared_doc.story_title,
+                    comments=shared_doc.comments,
+                    story_feed_id=target_feed_id,
+                    story_id=s_old_guid,
+                    share_date=shared_doc.shared_date,
+                )
+            except Exception as exc:
+                logging.debug(
+                    f" ***> Timeless kept-guid shared MActivity sync failed (user={shared_doc.user_id}): {exc}"
+                )
+        _cleanup_old_shared_side_effects(
+            shared_doc.user_id,
+            s_old_fid,
+            s_old_guid,
+            s_old_guid_hash,
+            s_old_hash,
+            s_old_fg_hash,
+            target_feed_id,
+            s_old_guid,
+            target_hash_suffix or s_old_guid_hash,
+            target_hash,
+            target_hash,
+        )
+
+    try:
+        old_shared = list(
+            MSharedStory.objects(story_feed_id=old_feed_id, story_hash=old_hash).hint([("story_hash", 1)])
+        )
+    except Exception as exc:
+        logging.info(
+            f" ***> Timeless shared lookup failed on identity reconcile ({old_hash}->{target_hash}): {exc}"
+        )
+        old_shared = []
+
+    for shared in old_shared:
+        if not shared.user_id or shared.user_id <= 0:
+            continue
+        try:
+            by_hash = (
+                MSharedStory.objects(user_id=shared.user_id, story_hash=target_hash)
+                .hint([("story_hash", 1)])
+                .first()
+            )
+            if by_hash and by_hash.pk != shared.pk:
+                _merge_shared_into(by_hash, shared)
+                continue
+            by_guid = MSharedStory.objects(user_id=shared.user_id, story_guid=target_guid).first()
+            s_old_fid = shared.story_feed_id
+            s_old_guid = shared.story_guid
+            s_old_guid_hash = shared.guid_hash
+            s_old_hash = shared.story_hash
+            s_old_fg_hash = shared.feed_guid_hash
+            if by_guid and by_guid.pk != shared.pk:
+                if _is_same_story_doc(by_guid, shared):
+                    _merge_shared_into(by_guid, shared)
+                else:
+                    _migrate_shared_keep_guid(
+                        shared, s_old_fid, s_old_guid, s_old_guid_hash, s_old_hash, s_old_fg_hash
+                    )
+                continue
+            shared.story_feed_id = target_feed_id
+            shared.story_guid = target_guid
+            shared.story_hash = target_hash
+            try:
+                shared.save()
+                if shared.story_hash != target_hash:
+                    MSharedStory._get_collection().update_one(
+                        {"_id": shared.pk}, {"$set": {"story_hash": target_hash}}
+                    )
+                    _sync_shared_target_hash_redis(shared)
+                _cleanup_old_shared_side_effects(
+                    shared.user_id,
+                    s_old_fid,
+                    s_old_guid,
+                    s_old_guid_hash,
+                    s_old_hash,
+                    s_old_fg_hash,
+                    shared.story_feed_id,
+                    shared.story_guid,
+                    shared.guid_hash,
+                    target_hash,
+                    shared.feed_guid_hash,
+                )
+            except mongo.NotUniqueError:
+                shared.story_feed_id = s_old_fid
+                shared.story_guid = s_old_guid
+                shared.story_hash = s_old_hash
+                by_guid = MSharedStory.objects(user_id=shared.user_id, story_guid=target_guid).first()
+                if by_guid and by_guid.pk != shared.pk:
+                    if _is_same_story_doc(by_guid, shared):
+                        _merge_shared_into(by_guid, shared)
+                    else:
+                        _migrate_shared_keep_guid(
+                            shared, s_old_fid, s_old_guid, s_old_guid_hash, s_old_hash, s_old_fg_hash
+                        )
+                else:
+                    raise
+        except Exception as exc:
+            logging.info(
+                f" ***> Timeless shared migration failed (user={shared.user_id}, {old_hash}->{target_hash}): {exc}"
+            )
+
+
 def _reconcile_existing_timeless_identity(
     existing,
     supplied,
@@ -480,6 +880,7 @@ def _reconcile_existing_timeless_identity(
             existing.save()
         return existing
 
+    old_feed_id = int(existing.story_feed_id) if existing.story_feed_id else 0
     old_hash = existing.story_hash
     target_feed = supplied["feed"]
     target_feed_id = supplied["feed_id"]
@@ -520,6 +921,7 @@ def _reconcile_existing_timeless_identity(
                 SearchTimelessStory.delete_story(old_hash)
             except Exception as exc:
                 logging.debug(f" ***> Timeless ES delete failed on identity merge ({old_hash}): {exc}")
+        _migrate_saved_and_shared_stories(old_feed_id, old_hash, target_feed_id, target_hash, target_guid)
         sync_uids = set()
         remap_failed = False
         try:
@@ -603,6 +1005,7 @@ def _reconcile_existing_timeless_identity(
         existing.indexed_at = None
         existing.save()
 
+    _migrate_saved_and_shared_stories(old_feed_id, old_hash, target_feed_id, target_hash, target_guid)
     sync_uids = set()
     remap_failed = False
     try:

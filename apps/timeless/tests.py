@@ -5643,3 +5643,306 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         self.assertEqual(profile.votes.get(new_hash), 1)
         self.assertNotIn(old_hash, profile.votes)
         self.assertIn(new_hash, profile.seen_hashes)
+
+    def test_identity_reconcile_migrates_and_merges_saved_and_shared_copies(self):
+        import redis
+        from django.conf import settings
+        from django.contrib.auth.models import User
+        from django.test import RequestFactory
+
+        from apps.rss_feeds.models import MStarredStory, MStarredStoryCounts, MStory
+        from apps.social.models import MActivity, MSharedStory
+        from apps.timeless.ingest import upsert_timeless_candidate
+        from apps.timeless.views import _enrich_stories_for_user
+
+        reader_only_url = User.objects.create_user(username="tl_reconcile_url_only", password="pw")
+        reader_both = User.objects.create_user(username="tl_reconcile_collision", password="pw")
+        reader_unrelated_guid = User.objects.create_user(
+            username="tl_reconcile_unrelated_guid", password="pw"
+        )
+        self.addCleanup(reader_only_url.delete)
+        self.addCleanup(reader_both.delete)
+        self.addCleanup(reader_unrelated_guid.delete)
+
+        pub_feed = Feed.objects.create(
+            feed_address="https://savemigrate.example/feed.xml",
+            feed_link="https://savemigrate.example/",
+            feed_title="Save Migrate Pub",
+            num_subscribers=90,
+            active_subscribers=70,
+            fetched_once=True,
+        )
+        other_feed = Feed.objects.create(
+            feed_address="https://otherpub.example/feed.xml",
+            feed_link="https://otherpub.example/",
+            feed_title="Other Pub",
+            num_subscribers=50,
+            active_subscribers=40,
+            fetched_once=True,
+        )
+
+        permalink = "https://savemigrate.example/essays/preserved-notes"
+        rss_guid = "post-7"
+        rss_hash = MStory.ensure_story_hash(rss_guid, pub_feed.pk)
+
+        doc, created = upsert_timeless_candidate(
+            url=permalink,
+            title="Preserved Notes",
+            source="flaneur",
+            flaneur_saves=8,
+            words=1100,
+        )
+        self.assertTrue(created)
+        url_feed_id = doc.story_feed_id
+        url_hash = doc.story_hash
+        self.assertNotEqual(url_hash, rss_hash)
+        doc.fetch_status = "fetched"
+        doc.set_sanitized_content("<p>Body for save and share migration test.</p>")
+        doc.sync_derived_fields()
+        doc.save()
+
+        # Reader 1 saved (with tags, highlights, notes) and shared the URL-derived Timeless copy.
+        s1_star = MStarredStory(
+            user_id=reader_only_url.pk,
+            story_feed_id=url_feed_id,
+            story_date=datetime.datetime(2020, 4, 1, 12, 0, 0),
+            story_title="Preserved Notes",
+            story_permalink=permalink,
+            story_guid=permalink,
+            story_hash=url_hash,
+            story_content="<p>Body</p>",
+            user_tags=["craft"],
+            highlights=["A great line"],
+            user_notes="Re-read this every year",
+        )
+        s1_star.save()
+        s1_share = MSharedStory(
+            user_id=reader_only_url.pk,
+            story_feed_id=url_feed_id,
+            story_date=datetime.datetime(2020, 4, 1, 12, 0, 0),
+            story_title="Preserved Notes",
+            story_permalink=permalink,
+            story_guid=permalink,
+            story_hash=url_hash,
+            story_content="<p>Body</p>",
+            comments="Worth sharing",
+            has_comments=True,
+            liking_users=[self.user.pk],
+        )
+        s1_share.save()
+        old_s1_guid_hash = s1_share.guid_hash
+
+        # Unsaved copy (user_id=0) must be ignored safely.
+        unsaved_copy = MStarredStory(
+            user_id=0,
+            story_feed_id=url_feed_id,
+            story_date=datetime.datetime(2020, 4, 1, 12, 0, 0),
+            story_title="Preserved Notes",
+            story_permalink=permalink,
+            story_guid=permalink,
+            story_hash=url_hash,
+            story_content="<p>Body</p>",
+        )
+        unsaved_copy.save()
+
+        # Reader 2 had BOTH an older RSS save/share AND a newer URL-derived Timeless save/share.
+        s2_rss_star = MStarredStory(
+            user_id=reader_both.pk,
+            story_feed_id=pub_feed.pk,
+            story_date=datetime.datetime(2020, 4, 1, 12, 0, 0),
+            story_title="Preserved Notes",
+            story_permalink=permalink,
+            story_guid=rss_guid,
+            story_hash=rss_hash,
+            story_content="<p>Body</p>",
+            user_tags=["essays"],
+            highlights=["Original highlight"],
+            user_notes="Original RSS note",
+        )
+        s2_rss_star.save()
+        s2_url_star = MStarredStory(
+            user_id=reader_both.pk,
+            story_feed_id=url_feed_id,
+            story_date=datetime.datetime(2020, 4, 1, 12, 0, 0),
+            story_title="Preserved Notes",
+            story_permalink=permalink,
+            story_guid=permalink,
+            story_hash=url_hash,
+            story_content="<p>Body</p>",
+            user_tags=["timeless", "essays"],
+            highlights=["Timeless highlight"],
+            user_notes="Added while reading in Timeless",
+        )
+        s2_url_star.save()
+        s2_rss_share = MSharedStory(
+            user_id=reader_both.pk,
+            story_feed_id=pub_feed.pk,
+            story_date=datetime.datetime(2020, 4, 1, 12, 0, 0),
+            story_title="Preserved Notes",
+            story_permalink=permalink,
+            story_guid=rss_guid,
+            story_hash=rss_hash,
+            story_content="<p>Body</p>",
+            comments="First share",
+            has_comments=True,
+            liking_users=[self.user.pk],
+        )
+        s2_rss_share.save()
+        s2_url_share = MSharedStory(
+            user_id=reader_both.pk,
+            story_feed_id=url_feed_id,
+            story_date=datetime.datetime(2020, 4, 1, 12, 0, 0),
+            story_title="Preserved Notes",
+            story_permalink=permalink,
+            story_guid=permalink,
+            story_hash=url_hash,
+            story_content="<p>Body</p>",
+            comments="Second share note",
+            has_comments=True,
+            liking_users=[reader_only_url.pk],
+        )
+        s2_url_share.save()
+
+        # Reader 3 saved an UNRELATED story from other_feed with the same short GUID ("post-7")
+        # AND also saved our URL-derived Timeless essay. Reconciliation must preserve both without
+        # merging the essay into the unrelated save.
+        s3_unrelated = MStarredStory(
+            user_id=reader_unrelated_guid.pk,
+            story_feed_id=other_feed.pk,
+            story_date=datetime.datetime(2019, 1, 1, 12, 0, 0),
+            story_title="Unrelated Story",
+            story_permalink="https://otherpub.example/unrelated",
+            story_guid=rss_guid,
+            story_hash=MStory.ensure_story_hash(rss_guid, other_feed.pk),
+            story_content="<p>Other body</p>",
+            user_tags=["other"],
+        )
+        s3_unrelated.save()
+        s3_timeless = MStarredStory(
+            user_id=reader_unrelated_guid.pk,
+            story_feed_id=url_feed_id,
+            story_date=datetime.datetime(2020, 4, 1, 12, 0, 0),
+            story_title="Preserved Notes",
+            story_permalink=permalink,
+            story_guid=permalink,
+            story_hash=url_hash,
+            story_content="<p>Body</p>",
+            user_tags=["preserved"],
+        )
+        s3_timeless.save()
+
+        all_uids = [reader_only_url.pk, reader_both.pk, reader_unrelated_guid.pk]
+        r_main = redis.Redis(connection_pool=settings.REDIS_POOL)
+        r_hash = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+        new_guid_hash = rss_hash.split(":", 1)[1]
+
+        def _cleanup_all():
+            MStarredStory.objects(user_id__in=all_uids).delete()
+            MStarredStory.objects(pk=unsaved_copy.pk).delete()
+            MStarredStoryCounts.objects(user_id__in=all_uids).delete()
+            for sh in MSharedStory.objects(user_id__in=all_uids):
+                sh.delete()
+            MActivity.objects(user_id__in=all_uids).delete()
+            r_main.delete(
+                f"S:{url_feed_id}:{old_s1_guid_hash}",
+                f"C:{url_feed_id}:{old_s1_guid_hash}",
+                f"S:{pub_feed.pk}:{new_guid_hash}",
+                f"C:{pub_feed.pk}:{new_guid_hash}",
+            )
+            for uid in all_uids:
+                r_hash.delete(f"B:{uid}", f"zB:{uid}")
+
+        self.addCleanup(_cleanup_all)
+
+        with patch("apps.timeless.tasks.MigrateTimelessMergeReadState.apply_async"):
+            reconciled, created2 = upsert_timeless_candidate(
+                url=permalink,
+                title="Preserved Notes",
+                source="newsblur",
+                newsblur_saves=3,
+                existing_identity={
+                    "story_feed_id": pub_feed.pk,
+                    "story_hash": rss_hash,
+                    "story_guid": rss_guid,
+                },
+            )
+
+        self.assertFalse(created2)
+        self.assertEqual(reconciled.story_hash, rss_hash)
+
+        # Unsaved user_id=0 copy was left untouched and did not generate counts.
+        unsaved_copy.reload()
+        self.assertEqual(unsaved_copy.story_hash, url_hash)
+        self.assertEqual(MStarredStoryCounts.objects(user_id=0).count(), 0)
+
+        # Reader 1's save and share moved cleanly to the RSS identity, stale Redis/activity
+        # entries were removed, and enrichment surfaces the save + share.
+        r1_stars = list(MStarredStory.objects(user_id=reader_only_url.pk))
+        self.assertEqual(len(r1_stars), 1)
+        self.assertEqual(r1_stars[0].story_hash, rss_hash)
+        self.assertEqual(r1_stars[0].story_guid, rss_guid)
+        self.assertEqual(r1_stars[0].story_feed_id, pub_feed.pk)
+        self.assertEqual(r1_stars[0].user_tags, ["craft"])
+        self.assertEqual(r1_stars[0].highlights, ["A great line"])
+        self.assertEqual(r1_stars[0].user_notes, "Re-read this every year")
+
+        r1_shares = list(MSharedStory.objects(user_id=reader_only_url.pk))
+        self.assertEqual(len(r1_shares), 1)
+        self.assertEqual(r1_shares[0].story_hash, rss_hash)
+        self.assertEqual(r1_shares[0].story_guid, rss_guid)
+        self.assertEqual(r1_shares[0].comments, "Worth sharing")
+        self.assertFalse(r_main.sismember(f"S:{url_feed_id}:{old_s1_guid_hash}", reader_only_url.pk))
+        self.assertFalse(r_main.sismember(f"C:{url_feed_id}:{old_s1_guid_hash}", reader_only_url.pk))
+        self.assertTrue(r_main.sismember(f"S:{pub_feed.pk}:{new_guid_hash}", reader_only_url.pk))
+        self.assertTrue(r_main.sismember(f"C:{pub_feed.pk}:{new_guid_hash}", reader_only_url.pk))
+        self.assertFalse(r_hash.sismember(f"B:{reader_only_url.pk}", url_hash))
+        self.assertTrue(r_hash.sismember(f"B:{reader_only_url.pk}", rss_hash))
+        self.assertEqual(
+            MActivity.objects(
+                user_id=reader_only_url.pk,
+                category="sharedstory",
+                story_feed_id=url_feed_id,
+                content_id=permalink,
+            ).count(),
+            0,
+        )
+
+        req = RequestFactory().get("/timeless/stories")
+        req.user = reader_only_url
+        enriched, _, _, _ = _enrich_stories_for_user([reconciled], req, reader_only_url)
+        self.assertTrue(enriched[0]["starred"])
+        self.assertEqual(enriched[0]["user_tags"], ["craft"])
+        self.assertEqual(enriched[0]["highlights"], ["A great line"])
+        self.assertEqual(enriched[0]["user_notes"], "Re-read this every year")
+        self.assertIn(reader_only_url.pk, enriched[0].get("share_user_ids", []))
+
+        # Reader 2's colliding save and share merged cleanly into a single RSS copy each.
+        r2_stars = list(MStarredStory.objects(user_id=reader_both.pk))
+        self.assertEqual(len(r2_stars), 1)
+        self.assertEqual(r2_stars[0].story_hash, rss_hash)
+        self.assertEqual(r2_stars[0].user_tags, ["essays", "timeless"])
+        self.assertEqual(r2_stars[0].highlights, ["Original highlight", "Timeless highlight"])
+        self.assertIn("Original RSS note", r2_stars[0].user_notes)
+        self.assertIn("Added while reading in Timeless", r2_stars[0].user_notes)
+
+        r2_shares = list(MSharedStory.objects(user_id=reader_both.pk))
+        self.assertEqual(len(r2_shares), 1)
+        self.assertEqual(r2_shares[0].story_hash, rss_hash)
+        self.assertIn("First share", r2_shares[0].comments)
+        self.assertIn("Second share note", r2_shares[0].comments)
+        self.assertEqual(set(r2_shares[0].liking_users), {self.user.pk, reader_only_url.pk})
+
+        # Reader 3's unrelated save on other_feed is untouched, while their Timeless save
+        # still migrates its feed/hash so Timeless enrichment finds it.
+        r3_stars = list(MStarredStory.objects(user_id=reader_unrelated_guid.pk))
+        self.assertEqual(len(r3_stars), 2)
+        by_feed = {st.story_feed_id: st for st in r3_stars}
+        self.assertEqual(by_feed[other_feed.pk].user_tags, ["other"])
+        self.assertEqual(by_feed[other_feed.pk].story_guid, rss_guid)
+        self.assertEqual(by_feed[pub_feed.pk].story_hash, rss_hash)
+        self.assertEqual(by_feed[pub_feed.pk].user_tags, ["preserved"])
+        req3 = RequestFactory().get("/timeless/stories")
+        req3.user = reader_unrelated_guid
+        enriched3, _, _, _ = _enrich_stories_for_user([reconciled], req3, reader_unrelated_guid)
+        self.assertTrue(enriched3[0]["starred"])
+        self.assertEqual(enriched3[0]["user_tags"], ["preserved"])
