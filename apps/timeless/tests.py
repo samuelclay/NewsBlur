@@ -4600,3 +4600,53 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         self.assertIsNone(story1.indexed_at)
         self.assertIsNone(story2.indexed_at)
         mock_invalidate.assert_called_once()
+
+    def test_fetch_story_content_rejects_oversized_html_and_strips_huge_data_uris(self):
+        import requests
+
+        from apps.timeless.ingest import extract_readable_article, fetch_story_content
+
+        huge_story = self.make_story("huge-bundle", title="Huge Bundle", domain="bundle.example")
+        huge_story.fetch_status = "pending"
+        huge_story.save()
+
+        chunks_read = {"count": 0}
+        closed = {"called": False}
+
+        class _StreamingOversizedResp(requests.Response):
+            def __init__(self):
+                super().__init__()
+                self.status_code = 200
+                self.url = huge_story.story_permalink
+                self.headers = {"Content-Type": "text/html; charset=utf-8"}
+
+            def iter_content(self, chunk_size=65536, decode_unicode=False):
+                for _ in range(100):
+                    chunks_read["count"] += 1
+                    yield b"a" * 1024
+
+            def close(self):
+                closed["called"] = True
+
+        with patch("apps.timeless.ingest.MAX_ARTICLE_HTML_BYTES", 4096), patch(
+            "apps.timeless.ingest.safe_requests_get", return_value=_StreamingOversizedResp()
+        ):
+            status = fetch_story_content(huge_story)
+
+        self.assertEqual(status, "non_article")
+        self.assertTrue(closed["called"])
+        self.assertLessEqual(chunks_read["count"], 6)
+        huge_story.reload()
+        self.assertEqual(huge_story.fetch_status, "non_article")
+        self.assertFalse(huge_story.is_active)
+
+        big_data_uri = "data:image/png;base64," + ("A" * 20000)
+        body = " ".join(["thoughtful prose"] * 150)
+        html = (
+            f"<html><head><title>Data URI Essay</title></head><body><article>"
+            f'<h1>Data URI Essay</h1><img src="{big_data_uri}" /><p>{body}</p>'
+            f"</article></body></html>"
+        ).encode("utf-8")
+        extracted = extract_readable_article("https://bundle.example/data-uri", html)
+        self.assertGreaterEqual(extracted["word_count"], 250)
+        self.assertNotIn("AAAA", extracted["content"])

@@ -55,6 +55,54 @@ FLANEUR_LINKS_URL = "https://flaneur.sdan.io/api/public/v1/links"
 FLANEUR_CURSOR_REDIS_KEY = "timeless:flaneur_sync_cursor"
 
 USER_AGENT = "NewsBlur Timeless Reads Fetcher (+https://newsblur.com)"
+MAX_ARTICLE_HTML_BYTES = 5 * 1024 * 1024
+MAX_HOMEPAGE_HTML_BYTES = 2 * 1024 * 1024
+_OVERSIZED_DATA_URI_RE = re.compile(r'(["\'])data:[^"\']{4096,}\1', re.IGNORECASE)
+
+
+def read_bounded_response_bytes(resp, max_bytes):
+    """Read up to max_bytes from a requests.Response (or test mock), returning (bytes, too_large)."""
+    try:
+        content_len = int((resp.headers or {}).get("Content-Length") or 0)
+    except (TypeError, ValueError):
+        content_len = 0
+    if content_len > max_bytes:
+        try:
+            resp.close()
+        except Exception:
+            pass
+        return b"", True
+
+    if isinstance(resp, requests.Response):
+        chunks = []
+        total = 0
+        try:
+            for chunk in resp.iter_content(chunk_size=65536):
+                if not chunk:
+                    continue
+                total += len(chunk)
+                if total > max_bytes:
+                    return b"", True
+                chunks.append(chunk)
+        finally:
+            try:
+                resp.close()
+            except Exception:
+                pass
+        return b"".join(chunks), False
+
+    raw = resp.content or b""
+    if len(raw) > max_bytes:
+        return b"", True
+    return raw, False
+
+
+def strip_oversized_data_uris(html_text):
+    """Strip huge inline data: URIs before lxml/readability parsing to avoid libxml2 MAX_URI_LENGTH OOMs."""
+    if not html_text or "data:" not in html_text.lower():
+        return html_text
+    return _OVERSIZED_DATA_URI_RE.sub(r"\1\1", html_text)
+
 
 # Domains excluded when crawling outbound essay links (social, wikis, aggregators, login walls).
 NON_ESSAY_DOMAINS = frozenset(
@@ -1287,16 +1335,23 @@ def hydrate_feed_metadata(
                 headers={"User-Agent": USER_AGENT, "Accept": "text/html,application/xhtml+xml"},
                 timeout=timeout,
                 allow_redirects=True,
+                stream=True,
             )
-            if (
-                resp.status_code == 200
-                and resp.content
-                and "html" in (resp.headers.get("Content-Type") or "html").lower()
-            ):
-                home_html = _decode_html_bytes(
-                    resp.content,
-                    encoding=resp.encoding,
-                    content_type=resp.headers.get("Content-Type") or "",
+            if resp.status_code == 200 and "html" in (resp.headers.get("Content-Type") or "html").lower():
+                raw_home, too_large = read_bounded_response_bytes(resp, MAX_HOMEPAGE_HTML_BYTES)
+            else:
+                try:
+                    resp.close()
+                except Exception:
+                    pass
+                raw_home, too_large = b"", False
+            if raw_home and not too_large:
+                home_html = strip_oversized_data_uris(
+                    _decode_html_bytes(
+                        raw_home,
+                        encoding=resp.encoding,
+                        content_type=resp.headers.get("Content-Type") or "",
+                    )
                 )
                 home_soup = BeautifulSoup(home_html, "lxml")
                 final_base = resp.url or base_url
@@ -1535,7 +1590,9 @@ def _decode_html_bytes(html_bytes, encoding=None, content_type=""):
 
 def extract_readable_article(url, html_bytes, encoding=None, content_type=""):
     """Extract clean article HTML, title, author, site name, RSS link, favicons, and images."""
-    decoded = _decode_html_bytes(html_bytes, encoding=encoding, content_type=content_type)
+    decoded = strip_oversized_data_uris(
+        _decode_html_bytes(html_bytes, encoding=encoding, content_type=content_type)
+    )
     soup = BeautifulSoup(decoded, "lxml")
     domain = extract_domain(url)
 
@@ -1654,10 +1711,12 @@ def _record_transient_fetch_failure(story):
 
 def fetch_story_content(story, timeout=15):
     """Fetch and extract readable HTML for one MTimelessStory directly from its publisher URL."""
+    from types import SimpleNamespace
+
     url = story.story_permalink
     headers = {"User-Agent": USER_AGENT, "Accept": "text/html,application/xhtml+xml"}
     try:
-        resp = safe_requests_get(url, headers=headers, timeout=timeout, allow_redirects=True)
+        resp = safe_requests_get(url, headers=headers, timeout=timeout, allow_redirects=True, stream=True)
     except UnsafeUrlError:
         story.fetch_status = "blocked"
         story.fetch_retry_after = None
@@ -1667,17 +1726,26 @@ def fetch_story_content(story, timeout=15):
     except requests.RequestException:
         return _record_transient_fetch_failure(story)
 
+    def _close_resp():
+        try:
+            resp.close()
+        except Exception:
+            pass
+
     if resp.status_code in _TRANSIENT_HTTP_STATUSES:
+        _close_resp()
         return _record_transient_fetch_failure(story)
 
-    if is_blocked_response(resp) or is_google_consent_url(resp.url):
+    if resp.status_code in (403, 429, 503) or is_google_consent_url(resp.url):
+        _close_resp()
         story.fetch_status = "blocked"
         story.fetch_retry_after = None
         story.is_active = False
         story.save()
         return "blocked"
 
-    if resp.status_code != 200 or not resp.content:
+    if resp.status_code != 200:
+        _close_resp()
         story.fetch_status = "failed"
         story.fetch_retry_after = None
         story.is_active = False
@@ -1691,20 +1759,45 @@ def fetch_story_content(story, timeout=15):
         and "xml" not in content_type
         and "text/plain" not in content_type
     ):
+        _close_resp()
         story.fetch_status = "non_article"
+        story.fetch_retry_after = None
         story.is_active = False
         story.save()
         return "non_article"
 
+    raw_bytes, too_large = read_bounded_response_bytes(resp, MAX_ARTICLE_HTML_BYTES)
+    if too_large:
+        story.fetch_status = "non_article"
+        story.fetch_retry_after = None
+        story.is_active = False
+        story.save()
+        return "non_article"
+
+    if not raw_bytes:
+        story.fetch_status = "failed"
+        story.fetch_retry_after = None
+        story.is_active = False
+        story.save()
+        return "failed"
+
+    if is_blocked_response(SimpleNamespace(status_code=resp.status_code, content=raw_bytes[:4096])):
+        story.fetch_status = "blocked"
+        story.fetch_retry_after = None
+        story.is_active = False
+        story.save()
+        return "blocked"
+
     try:
         extracted = extract_readable_article(
             resp.url or url,
-            resp.content,
+            raw_bytes,
             encoding=resp.encoding,
             content_type=resp.headers.get("Content-Type") or "",
         )
     except (Unparseable, ValueError, TypeError):
         story.fetch_status = "non_article"
+        story.fetch_retry_after = None
         story.is_active = False
         story.save()
         return "non_article"
@@ -1751,10 +1844,12 @@ def fetch_story_content(story, timeout=15):
     try:
         feed = Feed.objects.filter(pk=story.story_feed_id).first()
         if feed and (_feed_needs_title(feed, story.site_domain) or not feed.favicon_color):
-            page_html = _decode_html_bytes(
-                resp.content,
-                encoding=resp.encoding,
-                content_type=resp.headers.get("Content-Type") or "",
+            page_html = strip_oversized_data_uris(
+                _decode_html_bytes(
+                    raw_bytes,
+                    encoding=resp.encoding,
+                    content_type=resp.headers.get("Content-Type") or "",
+                )
             )
             hydrate_feed_metadata(
                 feed,

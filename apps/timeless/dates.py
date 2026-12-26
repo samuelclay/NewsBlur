@@ -1082,6 +1082,12 @@ def backfill_timeless_dates(
     year_fallbacks = {}
     last_modified_fallbacks = {}
 
+    from apps.timeless.ingest import (
+        MAX_ARTICLE_HTML_BYTES,
+        read_bounded_response_bytes,
+        strip_oversized_data_uris,
+    )
+
     def _resolve_deterministic(story):
         raw_html = ""
         last_mod_dt = None
@@ -1092,17 +1098,30 @@ def backfill_timeless_dates(
                 headers={"User-Agent": USER_AGENT, "Accept": "text/html,application/xhtml+xml"},
                 timeout=timeout,
                 allow_redirects=True,
+                stream=True,
             )
-            if resp.status_code == 200 and resp.content:
+            raw_bytes, too_large = (
+                read_bounded_response_bytes(resp, MAX_ARTICLE_HTML_BYTES)
+                if resp.status_code == 200
+                else (b"", False)
+            )
+            if resp.status_code != 200:
+                try:
+                    resp.close()
+                except Exception:
+                    pass
+            if resp.status_code == 200 and raw_bytes and not too_large:
                 lm_header = resp.headers.get("Last-Modified") or ""
                 if lm_header:
                     lm_parsed, _ = parse_date_string(lm_header)
                     if lm_parsed and (cutoff is None or lm_parsed < cutoff - datetime.timedelta(days=3)):
                         last_mod_dt = lm_parsed
-                raw_html = _decode_html_bytes(
-                    resp.content,
-                    encoding=resp.encoding,
-                    content_type=resp.headers.get("Content-Type") or "",
+                raw_html = strip_oversized_data_uris(
+                    _decode_html_bytes(
+                        raw_bytes,
+                        encoding=resp.encoding,
+                        content_type=resp.headers.get("Content-Type") or "",
+                    )
                 )
                 soup = BeautifulSoup(raw_html, "lxml")
                 dt, prec, src = extract_published_date(

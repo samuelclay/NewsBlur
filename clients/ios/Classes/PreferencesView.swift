@@ -463,7 +463,7 @@ class PreferencesViewModel: ObservableObject {
         }
 
         // PreferencesView.swift: Keep Timeless Reads toggle hidden for non-staff accounts.
-        let isStaff = NewsBlurAppDelegate.sharedAppDelegate()?.isStaff ?? defaults.bool(forKey: "is_staff")
+        let isStaff = NewsBlurAppDelegate.shared?.isStaff ?? defaults.bool(forKey: "is_staff")
         if !isStaff {
             hidden.insert("show_timeless_reads")
         }
