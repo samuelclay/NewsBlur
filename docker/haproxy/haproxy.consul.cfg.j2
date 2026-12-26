@@ -235,7 +235,11 @@ backend forum
     balance roundrobin
     default-server check inter 2000ms resolvers consul resolve-prefer ipv4 resolve-opts allow-dup-ip init-addr none
     {% for host in groups.forum %}
+    {% if host in groups.standalone_forums | default([]) %}
+        server {{host}} {{ hostvars[host].ansible_host }}:443 ssl verify required ca-file /etc/ssl/certs/ca-certificates.crt verifyhost forum.newsblur.com sni str(forum.newsblur.com) check-sni forum.newsblur.com
+    {% else %}
         server {{host}} {{host}}.node.nyc1.consul:80
+    {% endif %}
     {% endfor %}
 
 backend db_metrics

@@ -3895,6 +3895,13 @@ body:is(.NB-sd-bar-scroll, .NB-inline-sticky-bar):is(.NB-sd-header-band, .NB-sd-
     --sd-sticky-offset: 0px;
 }
 
+/* storyDetailView.css: display: flow-root prevents .NB-header-inner top margins (Overlap no-image 12px,
+ * Card 16px, Terminal boxed 12px) from collapsing outside #NB-header-container so header height measurements
+ * stay locked pixel-for-pixel to the card's true bottom edge. */
+#NB-header-container {
+    display: flow-root;
+}
+
 /* storyDetailView.css: Top-mode clearance for the 16 non-Standard styles sits on #NB-header-container so
  * full-bleed photos (Cover, Overlap, Split Hero) and Dossier spec bars never collide with the native bar. */
 body.NB-sd-bar-top:not(.NB-sd-header-standard):not(.NB-sd-header-band):not(.NB-duo-paged):not(.NB-inline-sticky-bar) #NB-header-container {

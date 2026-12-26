@@ -27689,6 +27689,319 @@
    ],
    "title": "Run Cost by Kind (24 hours)",
    "type": "timeseries"
+  },
+  {
+   "id": 442,
+   "type": "row",
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 1022,
+    "w": 24,
+    "h": 1
+   },
+   "title": "Kasaro Usage",
+   "panels": []
+  },
+  {
+   "id": 443,
+   "title": "Estimated remaining",
+   "type": "stat",
+   "gridPos": {
+    "x": 0,
+    "y": 1023,
+    "w": 6,
+    "h": 5
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Estimated from NewsBlur traffic. Kasaro bills uploads and downloads through each tunnel. These estimates include the outer handshake and allow 16 KiB on unmeasured attempts. Check the Kasaro console for the billed balance.",
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "decbytes",
+     "decimals": 2,
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "red",
+        "value": null
+       },
+       {
+        "color": "orange",
+        "value": 12500000000
+       },
+       {
+        "color": "green",
+        "value": 50000000000
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "refId": "A",
+     "expr": "kasaro_estimated_remaining_bytes{job=\"kasaro_usage\"}",
+     "legendFormat": "",
+     "instant": true,
+     "range": false
+    }
+   ],
+   "links": [
+    {
+     "title": "Kasaro traffic and allowance",
+     "url": "/d/newsblur-kasaro/kasaro-proxy-traffic"
+    }
+   ]
+  },
+  {
+   "id": 444,
+   "title": "Estimated used",
+   "type": "stat",
+   "gridPos": {
+    "x": 6,
+    "y": 1023,
+    "w": 6,
+    "h": 5
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Share of the 250 GB grant used. Warnings start at 80%.",
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percent",
+     "decimals": 3,
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "orange",
+        "value": 80
+       },
+       {
+        "color": "red",
+        "value": 95
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "refId": "A",
+     "expr": "100 * kasaro_estimated_used_bytes{job=\"kasaro_usage\"} / kasaro_allowance_bytes{job=\"kasaro_usage\"}",
+     "legendFormat": "",
+     "instant": true,
+     "range": false
+    }
+   ],
+   "links": [
+    {
+     "title": "Kasaro traffic and allowance",
+     "url": "/d/newsblur-kasaro/kasaro-proxy-traffic"
+    }
+   ]
+  },
+  {
+   "id": 445,
+   "title": "Forecast at expiry",
+   "type": "stat",
+   "gridPos": {
+    "x": 12,
+    "y": 1023,
+    "w": 6,
+    "h": 5
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Estimated total by February 23, 2027 at the recent average pace.",
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "decbytes",
+     "decimals": 2,
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "orange",
+        "value": 200000000000
+       },
+       {
+        "color": "red",
+        "value": 250000000000
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "refId": "A",
+     "expr": "kasaro_forecast_bytes{job=\"kasaro_usage\"}",
+     "legendFormat": "",
+     "instant": true,
+     "range": false
+    }
+   ],
+   "links": [
+    {
+     "title": "Kasaro traffic and allowance",
+     "url": "/d/newsblur-kasaro/kasaro-proxy-traffic"
+    }
+   ]
+  },
+  {
+   "id": 446,
+   "title": "Days left",
+   "type": "stat",
+   "gridPos": {
+    "x": 18,
+    "y": 1023,
+    "w": 6,
+    "h": 5
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Estimated expiry at the start of February 23, 2027 UTC.",
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "decimals": 1,
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "red",
+        "value": null
+       },
+       {
+        "color": "orange",
+        "value": 3
+       },
+       {
+        "color": "green",
+        "value": 7
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "refId": "A",
+     "expr": "kasaro_seconds_left{job=\"kasaro_usage\"} / 86400",
+     "legendFormat": "",
+     "instant": true,
+     "range": false
+    }
+   ],
+   "links": [
+    {
+     "title": "Kasaro traffic and allowance",
+     "url": "/d/newsblur-kasaro/kasaro-proxy-traffic"
+    }
+   ]
   }
  ],
  "refresh": "5s",

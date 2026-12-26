@@ -1,0 +1,187 @@
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: kasaro_usage
+    folder: Infrastructure
+    interval: 1m
+    rules:
+      - uid: kasaro_low_balance
+        title: Kasaro allowance below 20%
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: U1-fPO3Mk
+            model:
+              expr: '100 * kasaro_estimated_remaining_bytes{job="kasaro_usage"} / kasaro_allowance_bytes{job="kasaro_usage"} + 100 * (kasaro_seconds_left{job="kasaro_usage"} == bool 0)'
+              refId: A
+              intervalMs: 60000
+              maxDataPoints: 300
+          - refId: B
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: __expr__
+            model:
+              type: reduce
+              refId: B
+              expression: A
+              reducer: last
+              settings: {mode: ""}
+          - refId: C
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              refId: C
+              expression: B
+              conditions:
+                - evaluator: {type: lt, params: [20]}
+                  operator: {type: and}
+                  query: {params: [C]}
+                  reducer: {type: last, params: []}
+                  type: query
+        noDataState: OK
+        execErrState: KeepLast
+        for: 10m
+        annotations:
+          summary: "Kasaro allowance below 20%"
+          description: "Estimated Kasaro balance is below 50 GB. Check the workspace balance and highest traffic hosts."
+          __dashboardUid__: newsblur-kasaro
+          __panelId__: "1"
+        labels: {severity: warning}
+        isPaused: false
+
+      - uid: kasaro_early_exhaustion
+        title: Kasaro traffic projected to exceed the grant
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: U1-fPO3Mk
+            model:
+              expr: '100 * kasaro_forecast_bytes{job="kasaro_usage"} / kasaro_allowance_bytes{job="kasaro_usage"} * (kasaro_seconds_left{job="kasaro_usage"} > bool 0)'
+              refId: A
+              intervalMs: 60000
+              maxDataPoints: 300
+          - refId: B
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: __expr__
+            model:
+              type: reduce
+              refId: B
+              expression: A
+              reducer: last
+              settings: {mode: ""}
+          - refId: C
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              refId: C
+              expression: B
+              conditions:
+                - evaluator: {type: gt, params: [100]}
+                  operator: {type: and}
+                  query: {params: [C]}
+                  reducer: {type: last, params: []}
+                  type: query
+        noDataState: OK
+        execErrState: KeepLast
+        for: 30m
+        annotations:
+          summary: "Kasaro traffic projected to exceed the grant"
+          description: "Recent traffic projects more than 250 GB before expiry. Review the pace and the largest destinations."
+          __dashboardUid__: newsblur-kasaro
+          __panelId__: "3"
+        labels: {severity: warning}
+        isPaused: false
+
+      - uid: kasaro_expiring
+        title: Kasaro grant expires within three days
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: U1-fPO3Mk
+            model:
+              expr: 'kasaro_seconds_left{job="kasaro_usage"} / 86400 + 10 * (kasaro_seconds_left{job="kasaro_usage"} == bool 0)'
+              refId: A
+              intervalMs: 60000
+              maxDataPoints: 300
+          - refId: B
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: __expr__
+            model:
+              type: reduce
+              refId: B
+              expression: A
+              reducer: last
+              settings: {mode: ""}
+          - refId: C
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              refId: C
+              expression: B
+              conditions:
+                - evaluator: {type: lt, params: [3]}
+                  operator: {type: and}
+                  query: {params: [C]}
+                  reducer: {type: last, params: []}
+                  type: query
+        noDataState: OK
+        execErrState: KeepLast
+        for: 15m
+        annotations:
+          summary: "Kasaro grant expires within three days"
+          description: "Less than three days remain on the Kasaro grant. Verify the expiration date and available credit in the provider console."
+          __dashboardUid__: newsblur-kasaro
+          __panelId__: "6"
+        labels: {severity: warning}
+        isPaused: false
+
+      - uid: kasaro_scrape_failed
+        title: Kasaro usage monitoring unavailable
+        condition: C
+        data:
+          - refId: A
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: U1-fPO3Mk
+            model:
+              expr: 'up{job="kasaro_usage"} or on() vector(0)'
+              refId: A
+              intervalMs: 60000
+              maxDataPoints: 300
+          - refId: B
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: __expr__
+            model:
+              type: reduce
+              refId: B
+              expression: A
+              reducer: last
+              settings: {mode: ""}
+          - refId: C
+            relativeTimeRange: {from: 300, to: 0}
+            datasourceUid: __expr__
+            model:
+              type: threshold
+              refId: C
+              expression: B
+              conditions:
+                - evaluator: {type: lt, params: [1]}
+                  operator: {type: and}
+                  query: {params: [C]}
+                  reducer: {type: last, params: []}
+                  type: query
+        noDataState: Alerting
+        execErrState: Alerting
+        for: 10m
+        annotations:
+          summary: "Kasaro usage monitoring unavailable"
+          description: "Prometheus cannot read the Kasaro usage endpoint. Check the protected scrape target and Redis statistics pool."
+          __dashboardUid__: newsblur-kasaro
+          __panelId__: "1"
+        labels: {severity: critical}
+        isPaused: false

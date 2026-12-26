@@ -1029,9 +1029,11 @@ class Feed(models.Model):
                     feed = feed[offset] if feed and len(feed) > offset else None
 
         # Check for JSON feed
+        direct_status = None
         if not feed and fetch and create:
             try:
                 r = safe_requests_get(url, timeout=10)
+                direct_status = r.status_code
             except (UnsafeUrlError, requests.RequestException):
                 # RequestException covers everything a hostile or broken site can throw
                 # at a URL the user is trying to add (redirect loops, undecodable
@@ -1050,19 +1052,19 @@ class Feed(models.Model):
                     feed = by_url(url)
                     feed = feed[offset] if feed and len(feed) > offset else None
 
-        # ScrapingBee fallback for blocked feeds (manual user add only)
+        # Paid proxy fallback for blocked feeds on manual adds. utils/feed_fetcher.py
         if not feed and fetch and create and user:
             try:
                 from utils.feed_fetcher import fetch_url_with_scrapingbee
 
-                logging.debug(" ---> Trying ScrapingBee fallback for feed discovery: %s" % url)
-                status_code, body = fetch_url_with_scrapingbee(url)
+                logging.debug(" ---> Trying paid proxies for feed discovery")
+                status_code, body = fetch_url_with_scrapingbee(url, direct_status=direct_status)
                 if status_code == 200 and body:
                     import feedparser as fp
 
                     parsed = fp.parse(body)
                     if parsed.entries or parsed.feed.get("title") or parsed.version:
-                        logging.debug(" ---> ScrapingBee found valid feed: %s" % url)
+                        logging.debug(" ---> Proxy found a valid feed")
                         try:
                             feed = cls.objects.create(feed_address=url)
                             if not feed.pk:
@@ -1077,7 +1079,7 @@ class Feed(models.Model):
                             feed = by_url(url)
                             feed = feed[offset] if feed and len(feed) > offset else None
             except Exception as e:
-                logging.debug(" ---> ScrapingBee feed discovery fallback error: %s" % str(e))
+                logging.debug(" ---> Proxy feed discovery fallback error: %s" % type(e).__name__)
 
         # Still nothing? Maybe the URL has some clues.
         if not feed and fetch and len(found_feed_urls):

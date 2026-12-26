@@ -21,7 +21,7 @@ NEWSBLUR.ListenFollowAlong = {
         'figcaption', 'audio', 'video', 'object', 'embed', 'form', 'button', 'nav', 'aside', 'footer',
         'img', 'picture', 'select', 'textarea'],
     // listen_follow_along.js: NewsBlur's own controls inside story content, never part of the article.
-    SKIP_SELECTOR: '.NB-media-overlay-buttons, .NB-media-youtube-overlay, .NB-briefing-admin-badge',
+    SKIP_SELECTOR: '.NB-media-overlay-buttons, .NB-media-youtube-overlay',
     // listen_follow_along.js: Same as NOT_PROSE_RE and MAX_CAPTION_CHARACTERS in apps/listen/text.py.
     NOT_PROSE_RE: /caption|credit|gallery/i,
     MAX_CAPTION_CHARACTERS: 1000,

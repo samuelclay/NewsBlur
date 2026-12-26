@@ -1560,7 +1560,7 @@ NEWSBLUR.Appearance = {
         var raw_feed = NEWSBLUR.reader && NEWSBLUR.reader.active_feed;
         if (raw_feed === null || raw_feed === undefined || raw_feed === '') return null;
         var feed_id = String(raw_feed);
-        if (feed_id == 'add-site' || feed_id == 'archive' || feed_id == 'river:briefing-admin') return null;
+        if (feed_id == 'add-site' || feed_id == 'archive') return null;
 
         if (/^\d+$/.test(feed_id)) {
             var feed = NEWSBLUR.assets && NEWSBLUR.assets.get_feed &&

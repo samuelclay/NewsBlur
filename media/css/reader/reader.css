@@ -47571,28 +47571,12 @@ span.NB-briefing-inline-favicon {
     margin-bottom: 6px;
 }
 
-/* reader.css: Briefing Admin — staff-only view for auditing all users' briefings */
-.NB-feeds-header-river-briefing-admin-container {
-    display: none;
-}
-
 /* reader.css: Trending story feeds are revealed by feed_list_view.js */
 .NB-feeds-header-river-well-read-container,
 .NB-feeds-header-river-long-reads-container,
 .NB-feeds-header-river-good-reads-container,
 .NB-feeds-header-river-timeless-reads-container {
     display: none;
-}
-.NB-briefing-admin-meta {
-    font-size: 11px;
-    color: #999;
-    margin-top: 4px;
-}
-
-.NB-briefing-admin-badge {
-    padding: 12px 16px;
-    border-bottom: 1px solid #E0E0E0;
-    background: #F8F8F6;
 }
 
 /* reader.css: Briefing onboarding — full-pane setup screen for first-time users */

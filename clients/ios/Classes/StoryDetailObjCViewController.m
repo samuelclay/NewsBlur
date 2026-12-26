@@ -1449,12 +1449,23 @@
     }
 }
 
-// StoryDetailObjCViewController.m: measures #NB-header-container in the loaded WebView so On scroll
-// curtain-reveal and Top-bar story titles stay locked pixel-for-pixel to the real header height.
+// StoryDetailObjCViewController.m: measures the true document-coordinate bottom edge of #NB-header-container
+// (including collapsed/flow-root top margins like Overlap no-image 12px, Card 16px, and Terminal boxed 12px)
+// so On scroll curtain-reveal and Top-bar story titles stay locked pixel-for-pixel to the real header bottom.
 - (void)measureStoryHeaderHeight {
     if (!self.webView || self.duoPagedMode) return;
     __weak typeof(self) weakSelf = self;
-    [self.webView evaluateJavaScript:@"(function(){ var el = document.getElementById('NB-header-container'); return el ? el.getBoundingClientRect().height : 0; })()"
+    NSString *script = @"(function(){"
+        "var el = document.getElementById('NB-header-container');"
+        "if (!el) return 0;"
+        "var root = document.documentElement;"
+        "var rootTop = root ? root.getBoundingClientRect().top : 0;"
+        "var bottom = el.getBoundingClientRect().bottom;"
+        "var inner = el.querySelector('.NB-header-inner');"
+        "if (inner) bottom = Math.max(bottom, inner.getBoundingClientRect().bottom);"
+        "return Math.max(0, bottom - rootTop);"
+        "})()";
+    [self.webView evaluateJavaScript:script
                    completionHandler:^(id result, NSError *error) {
         if (!weakSelf) return;
         CGFloat height = [result isKindOfClass:[NSNumber class]] ? [result doubleValue] : 0;
@@ -1561,13 +1572,74 @@
     BOOL pinsFeedHeader = pagesVC.usesVerticalReaderToolbar ||
         (appDelegate.detailViewController.isPhone && !self.isPhoneOrCompact);
 
-    // Update 1:1 physical curtain-reveal and Top-bar story title state before positioning.
+    // NewsBlurAppDelegate.m draws the gradient with translucent layers. Back a sticky gradient
+    // with the theme color so article text cannot show through. StoryHeaderLayout.swift fills Band.
+    if (![self.feedTitleGradient isKindOfClass:[StoryBandFeedBarView class]]) {
+        self.feedTitleGradient.backgroundColor = stickyFeedHeader ? UIColorFromRGB(NEWSBLUR_WHITE_COLOR) : nil;
+    }
+
     CGFloat contentInsetTop = self.webView.scrollView.contentInset.top;
     CGFloat contentOffset = self.webView.scrollView.contentOffset.y;
     CGFloat scrolledAmount = contentOffset + contentInsetTop;
+    CGFloat targetY;
+
+    if (!stickyFeedHeader) {
+        // StoryDetailObjCViewController.m: when sd_bar is off, keep the native feed bar locked to the
+        // top of the HTML document (-contentOffset.y) so Standard scrolls smoothly offscreen with the story.
+        CGFloat scale = self.webView.window.screen.scale ?: UIScreen.mainScreen.scale;
+        targetY = floor((-contentOffset) * scale) / scale;
+    } else if (pinsFeedHeader) {
+        CGFloat scale = self.webView.window.screen.scale ?: UIScreen.mainScreen.scale;
+        // StoryDetailObjCViewController.m follows the page only during a top pull; ordinary reading keeps the feed header pinned.
+        CGFloat top = MAX(contentInsetTop, -contentOffset);
+        targetY = floor(top * scale) / scale;
+    } else {
+        CGPoint webViewOriginInWindow = [self.webView convertPoint:CGPointZero toView:nil];
+        BOOL isEdgeToEdge = webViewOriginInWindow.y < 1;
+        CGFloat safeAreaTop = isEdgeToEdge ? self.view.window.safeAreaInsets.top : 0;
+
+        if (pagesVC.isCustomToolbarActive) {
+            // StoryToolbar.swift slides over the article. Keep the sticky bar below its visible edge
+            // even when the top of the document has scrolled offscreen.
+            CGFloat toolbarHeight = pagesVC.toolbarScrollHandler.toolbarHeight;
+            CGFloat toolbarOffset = pagesVC.toolbarScrollHandler.toolbarOffset;
+            targetY = safeAreaTop + toolbarHeight - toolbarOffset;
+        } else {
+            // Legacy alpha-fade path
+            UINavigationBar *navBar = pagesVC.navigationController.navigationBar;
+            CGFloat navBarAlpha = navBar.alpha;
+            CGFloat navBarBottom = navBar.frame.origin.y + navBar.frame.size.height;
+            CGFloat basePositionInWebView = navBarBottom - webViewOriginInWindow.y;
+
+            targetY = safeAreaTop + (basePositionInWebView - safeAreaTop) * navBarAlpha;
+
+            CGFloat naturalPositionWhenScrolled = basePositionInWebView - scrolledAmount;
+            if (naturalPositionWhenScrolled < targetY) {
+                targetY = naturalPositionWhenScrolled;
+            }
+        }
+
+        // When overscrolling at top (pulling down), feed bar follows content down
+        if (scrolledAmount < 0) {
+            targetY -= scrolledAmount;
+        }
+
+        // Pixel-align and clamp to safe area top
+        CGFloat scale = [UIScreen mainScreen].scale;
+        CGFloat pixelAdjust = 1.0 / scale;
+        CGFloat minY = safeAreaTop - pixelAdjust;
+
+        targetY = MAX(minY, targetY);
+        targetY = floor(targetY * scale) / scale;
+    }
+
+    // Update 1:1 physical curtain-reveal relative to the bar's actual Y position in webView coordinates
+    // (`headerBottomInWebView - targetY == measuredHeaderHeight - (contentOffset + targetY)`), so sliding
+    // the custom StoryToolbar up/down never reveals the bar early over the header card.
     if ([self.feedTitleGradient isKindOfClass:[StoryBandFeedBarView class]]) {
         StoryBandFeedBarView *barView = (StoryBandFeedBarView *)self.feedTitleGradient;
-        [barView updateScrollRevealWithHeaderHeight:self.measuredHeaderHeight scrolledAmount:scrolledAmount];
+        CGFloat scrolledRelativeToBar = contentOffset + targetY;
+        [barView updateScrollRevealWithHeaderHeight:self.measuredHeaderHeight scrolledAmount:scrolledRelativeToBar];
         CGFloat targetH = barView.currentBarHeight;
         if (fabs(barView.frame.size.height - targetH) > 0.5) {
             CGRect frame = barView.frame;
@@ -1576,75 +1648,7 @@
         }
     }
 
-    // NewsBlurAppDelegate.m draws the gradient with translucent layers. Back a sticky gradient
-    // with the theme color so article text cannot show through. StoryHeaderLayout.swift fills Band.
-    if (![self.feedTitleGradient isKindOfClass:[StoryBandFeedBarView class]]) {
-        self.feedTitleGradient.backgroundColor = stickyFeedHeader ? UIColorFromRGB(NEWSBLUR_WHITE_COLOR) : nil;
-    }
     [self updateReaderScrollIndicatorInsets:pinsFeedHeader];
-
-    if (!stickyFeedHeader) {
-        // StoryDetailObjCViewController.m: when sd_bar is off, keep the native feed bar locked to the
-        // top of the HTML document (-contentOffset.y) so Standard scrolls smoothly offscreen with the story.
-        CGFloat scale = self.webView.window.screen.scale ?: UIScreen.mainScreen.scale;
-        CGFloat targetY = floor((-self.webView.scrollView.contentOffset.y) * scale) / scale;
-        if (self.feedTitleGradient.frame.origin.y != targetY) {
-            CGRect frame = self.feedTitleGradient.frame;
-            frame.origin.y = targetY;
-            self.feedTitleGradient.frame = frame;
-        }
-        return;
-    }
-
-    if (pinsFeedHeader) {
-        CGFloat scale = self.webView.window.screen.scale ?: UIScreen.mainScreen.scale;
-        CGRect frame = self.feedTitleGradient.frame;
-        // StoryDetailObjCViewController.m follows the page only during a top pull; ordinary reading keeps the feed header pinned.
-        CGFloat top = MAX(self.webView.scrollView.contentInset.top, -self.webView.scrollView.contentOffset.y);
-        frame.origin.y = floor(top * scale) / scale;
-        self.feedTitleGradient.frame = frame;
-        return;
-    }
-
-    CGPoint webViewOriginInWindow = [self.webView convertPoint:CGPointZero toView:nil];
-    BOOL isEdgeToEdge = webViewOriginInWindow.y < 1;
-    CGFloat safeAreaTop = isEdgeToEdge ? self.view.window.safeAreaInsets.top : 0;
-
-    CGFloat targetY;
-
-    if (pagesVC.isCustomToolbarActive) {
-        // StoryToolbar.swift slides over the article. Keep the sticky bar below its visible edge
-        // even when the top of the document has scrolled offscreen.
-        CGFloat toolbarHeight = pagesVC.toolbarScrollHandler.toolbarHeight;
-        CGFloat toolbarOffset = pagesVC.toolbarScrollHandler.toolbarOffset;
-        targetY = safeAreaTop + toolbarHeight - toolbarOffset;
-    } else {
-        // Legacy alpha-fade path
-        UINavigationBar *navBar = pagesVC.navigationController.navigationBar;
-        CGFloat navBarAlpha = navBar.alpha;
-        CGFloat navBarBottom = navBar.frame.origin.y + navBar.frame.size.height;
-        CGFloat basePositionInWebView = navBarBottom - webViewOriginInWindow.y;
-
-        targetY = safeAreaTop + (basePositionInWebView - safeAreaTop) * navBarAlpha;
-
-        CGFloat naturalPositionWhenScrolled = basePositionInWebView - scrolledAmount;
-        if (naturalPositionWhenScrolled < targetY) {
-            targetY = naturalPositionWhenScrolled;
-        }
-    }
-
-    // When overscrolling at top (pulling down), feed bar follows content down
-    if (scrolledAmount < 0) {
-        targetY -= scrolledAmount;
-    }
-
-    // Pixel-align and clamp to safe area top
-    CGFloat scale = [UIScreen mainScreen].scale;
-    CGFloat pixelAdjust = 1.0 / scale;
-    CGFloat minY = safeAreaTop - pixelAdjust;
-
-    targetY = MAX(minY, targetY);
-    targetY = floor(targetY * scale) / scale;
 
     if (fabs(self.feedTitleGradient.frame.origin.y - targetY) > 0.5) {
         CGRect frame = self.feedTitleGradient.frame;
