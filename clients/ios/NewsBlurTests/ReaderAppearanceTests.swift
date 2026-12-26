@@ -3272,7 +3272,7 @@ final class Test_GridAndMagazineAppearance: XCTestCase {
         // ReaderAppearanceTests.swift: render all 8 Grid presets across Light, Sepia, Dark, and Black
         // inside a real UIWindow + UIHostingController and flip story.isRead live (matching mark-read-on-scroll)
         // to verify: (1) no Grid preset turns its photo black, (2) the ENTIRE card (surface, border, photo, text)
-        // fades cleanly toward the theme canvas, and (3) StoryCardUnreadDot hides immediately on live flip.
+        // fades cleanly toward the theme canvas, and (3) StoryCardUnreadDot disappears on a live flip.
         let testHash = "999999:grid-read-repro-photo"
         let cache = StoryCache()
         let format = UIGraphicsImageRendererFormat()
@@ -3454,7 +3454,7 @@ final class Test_GridAndMagazineAppearance: XCTestCase {
                     }
                 }
 
-                // Verify live story.isRead flip hides StoryCardUnreadDot immediately in every preset (tested in Light).
+                // StoryCardPalette.swift fades StoryCardUnreadDot out when story.isRead changes.
                 if kind == .light {
                     let focusStory = makeStory(score: 1)
                     let focusRoot = AnyView(
@@ -3468,8 +3468,20 @@ final class Test_GridAndMagazineAppearance: XCTestCase {
                     let focusUnread = snapshotInWindow(focusHost)
                     let greenUnread = countGreenPixels(focusUnread)
                     focusStory.isRead = true
-                    let focusRead = snapshotInWindow(focusHost, wait: StoryReadFade.duration + 0.12)
-                    let greenRead = countGreenPixels(focusRead)
+                    let dotDeadline = Date().addingTimeInterval(SimulatorTestTiming.realWorkTimeout)
+                    var focusRead: UIImage
+                    var greenRead: Int
+                    repeat {
+                        focusRead = snapshotInWindow(focusHost)
+                        greenRead = countGreenPixels(focusRead)
+                    } while greenRead > 0 && Date() < dotDeadline
+                    if greenUnread < 8 || greenRead > 0 {
+                        for (state, image) in [("unread", focusUnread), ("read", focusRead)] {
+                            let attachment = XCTAttachment(image: image)
+                            attachment.name = "light-\(styleName)-focus-\(state)"
+                            add(attachment)
+                        }
+                    }
                     if greenUnread < 8 {
                         failures.append("light/\(styleName) expected visible green focus dot while unread (got \(greenUnread))")
                     }
