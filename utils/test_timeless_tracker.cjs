@@ -150,7 +150,7 @@ test('timeless route slug whitelist rejects crafted XSS slugs and story_titles_v
     assert.equal(helpers._normalize_timeless_slug('<img src=x onerror=alert(1)>'), '');
     assert.equal(helpers._timeless_theme_name('<img src=x onerror=alert(1)>'), '');
     assert.equal(helpers._normalize_timeless_slug('design'), 'design');
-    assert.equal(helpers._timeless_theme_name('design'), 'Design & Internet');
+    assert.equal(helpers._timeless_theme_name('design'), 'Design & Craft');
 
     const titlesSrc = fs.readFileSync(
         path.join(__dirname, '..', 'media/js/newsblur/views/story_titles_view.js'),
@@ -436,11 +436,11 @@ test('Timeless taxonomy labels prefer localized gettext strings over raw English
     const endIdx = readerSrc.indexOf('// reader.js: Keep the active Timeless feed', startIdx);
     const snippet = '({ ' + readerSrc.slice(startIdx, endIdx).trim().replace(/,\s*$/, '') + ' })';
     const fr = {
-        'Design & Internet': 'Design et Internet',
+        'Design & Craft': 'Design et Artisanat',
         'Deep Dives': 'Analyses approfondies'
     };
     const apiThemes = {
-        themes: [{ slug: 'design', name: 'Design & Internet', count: 12 }],
+        themes: [{ slug: 'design', name: 'Design & Craft', count: 12 }],
         formats: [{ slug: 'deep-dives', name: 'Deep Dives', count: 8 }]
     };
     const helpers = vm.runInNewContext(snippet, {
@@ -453,7 +453,7 @@ test('Timeless taxonomy labels prefer localized gettext strings over raw English
         NEWSBLUR: { assets: { timeless_themes_data: apiThemes } }
     });
 
-    assert.equal(helpers._timeless_theme_name('design'), 'Design et Internet');
+    assert.equal(helpers._timeless_theme_name('design'), 'Design et Artisanat');
     assert.equal(helpers._timeless_theme_name('deep-dives'), 'Analyses approfondies');
 
     const feedListSrc = fs.readFileSync(
@@ -477,6 +477,7 @@ test('Timeless taxonomy labels prefer localized gettext strings over raw English
         _: { each: (arr, fn) => arr.forEach(fn) },
         Inflector: { commas: (n) => String(n) },
         NEWSBLUR: {
+            Globals: { is_staff: true },
             reader: {
                 timeless_state: {},
                 is_timeless_feed: () => false,
@@ -490,8 +491,8 @@ test('Timeless taxonomy labels prefer localized gettext strings over raw English
     feedList.make_timeless_themes(apiThemes);
     const themeRow = appended.find((r) => r.attrs['data-slug'] === 'design');
     const formatRow = appended.find((r) => r.attrs['data-slug'] === 'deep-dives');
-    assert.equal(themeRow.attrs['data-name'], 'Design et Internet');
-    assert.equal(themeRow.children[1].children, 'Design et Internet');
+    assert.equal(themeRow.attrs['data-name'], 'Design et Artisanat');
+    assert.equal(themeRow.children[1].children, 'Design et Artisanat');
     assert.equal(formatRow.attrs['data-name'], 'Analyses approfondies');
     assert.equal(formatRow.children[1].children, 'Analyses approfondies');
 });

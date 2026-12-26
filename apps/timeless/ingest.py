@@ -27,6 +27,7 @@ import requests
 from bs4 import BeautifulSoup
 from django.conf import settings
 from django.utils.encoding import smart_str
+from mongoengine.errors import NotUniqueError
 from PIL import Image, ImageDraw, ImageFont
 
 from apps.rss_feeds.models import Feed, MFeedIcon, MStarredStory, MStory
@@ -419,6 +420,36 @@ def _resolve_supplied_rss_identity(existing_mstory, existing_identity, canon_url
     return None
 
 
+def _merge_existing_candidate(
+    existing, flaneur_saves=None, newsblur_saves=None, external_id=None, author_name=None
+):
+    """Merge incoming save counts and metadata into an existing MTimelessStory without clobbering."""
+    changed = False
+    saves_changed = False
+    if flaneur_saves is not None and int(flaneur_saves) > int(existing.flaneur_saves or 0):
+        existing.flaneur_saves = int(flaneur_saves)
+        changed = True
+        saves_changed = True
+    if newsblur_saves is not None and int(newsblur_saves) > int(existing.newsblur_saves or 0):
+        existing.newsblur_saves = int(newsblur_saves)
+        changed = True
+        saves_changed = True
+    if external_id and not existing.external_id:
+        existing.external_id = external_id
+        changed = True
+    if author_name and not existing.story_author_name:
+        existing.story_author_name = sanitize_plain_text(author_name)
+        changed = True
+    if changed:
+        existing.sync_derived_fields()
+        if saves_changed:
+            # apps/timeless/ingest.py: Clear indexed_at when saves_count increases so
+            # SyncTimelessCorpus updates Top Saved ordering in Elasticsearch.
+            existing.indexed_at = None
+        existing.save()
+    return existing, False
+
+
 def upsert_timeless_candidate(
     url,
     title="",
@@ -452,30 +483,13 @@ def upsert_timeless_candidate(
     if not existing and existing_identity and existing_identity.get("story_hash"):
         existing = MTimelessStory.objects(story_hash=str(existing_identity["story_hash"])).first()
     if existing:
-        changed = False
-        saves_changed = False
-        if flaneur_saves is not None and int(flaneur_saves) > int(existing.flaneur_saves or 0):
-            existing.flaneur_saves = int(flaneur_saves)
-            changed = True
-            saves_changed = True
-        if newsblur_saves is not None and int(newsblur_saves) > int(existing.newsblur_saves or 0):
-            existing.newsblur_saves = int(newsblur_saves)
-            changed = True
-            saves_changed = True
-        if external_id and not existing.external_id:
-            existing.external_id = external_id
-            changed = True
-        if supplied and supplied.get("author_name") and not existing.story_author_name:
-            existing.story_author_name = sanitize_plain_text(supplied["author_name"])
-            changed = True
-        if changed:
-            existing.sync_derived_fields()
-            if saves_changed:
-                # apps/timeless/ingest.py: Clear indexed_at when saves_count increases so
-                # SyncTimelessCorpus updates Top Saved ordering in Elasticsearch.
-                existing.indexed_at = None
-            existing.save()
-        return existing, False
+        return _merge_existing_candidate(
+            existing,
+            flaneur_saves=flaneur_saves,
+            newsblur_saves=newsblur_saves,
+            external_id=external_id,
+            author_name=supplied.get("author_name") if supplied else None,
+        )
 
     # Check if NewsBlur already has a public, non-branched MStory with this permalink.
     # Private feed branches, newsletters, and webfeeds may carry personal tokens or
@@ -510,20 +524,28 @@ def upsert_timeless_candidate(
     elif adopted_identity and feed:
         feed_id = int(feed.pk)
         story_hash = str(adopted_identity["story_hash"])
-        if MTimelessStory.objects(story_hash=story_hash).first():
-            return MTimelessStory.objects(story_hash=story_hash).first(), False
         story_guid = adopted_identity.get("story_guid") or canon_url
         author_name = adopted_identity.get("author_name") or ""
         resolved_site_name = site_name or feed.feed_title or domain
     else:
         feed_id = int(feed.pk)
         story_hash = compute_timeless_story_hash(feed_id, canon_url)
-        # Guard against rare 6-hex collision on the same feed
-        if MTimelessStory.objects(story_hash=story_hash).first():
-            return MTimelessStory.objects(story_hash=story_hash).first(), False
         story_guid = canon_url
         author_name = ""
         resolved_site_name = site_name or feed.feed_title or domain
+
+    # apps/timeless/ingest.py: An incoming URL variant (e.g. Flaneur http/www/path alias) can
+    # match an existing MStory whose story_hash is already stored under another permalink, or hit
+    # a 6-hex hash collision on the same feed. Merge into the existing doc rather than crashing.
+    existing_by_hash = MTimelessStory.objects(story_hash=story_hash).first()
+    if existing_by_hash:
+        return _merge_existing_candidate(
+            existing_by_hash,
+            flaneur_saves=flaneur_saves,
+            newsblur_saves=newsblur_saves,
+            external_id=external_id,
+            author_name=author_name or None,
+        )
 
     theme_slug, subject_name = subject_to_theme_and_name(subject_id)
     clean_title = sanitize_plain_text(title or (mstory.story_title if mstory else domain)) or domain
@@ -560,7 +582,22 @@ def upsert_timeless_candidate(
             doc.fetch_status = "fetched"
 
     doc.sync_derived_fields()
-    doc.save()
+    try:
+        doc.save()
+    except NotUniqueError:
+        existing_race = (
+            MTimelessStory.objects(story_hash=story_hash).first()
+            or MTimelessStory.objects(story_permalink__in=lookup_urls).first()
+        )
+        if existing_race:
+            return _merge_existing_candidate(
+                existing_race,
+                flaneur_saves=flaneur_saves,
+                newsblur_saves=newsblur_saves,
+                external_id=external_id,
+                author_name=author_name or None,
+            )
+        raise
     return doc, True
 
 

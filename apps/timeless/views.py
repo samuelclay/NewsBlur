@@ -106,8 +106,15 @@ def _parse_theme_or_format(raw):
 
 
 def _enrich_stories_for_user(stories_objs, request, user, user_votes=None, widget=False):
-    """Apply NewsBlur read state, starred/shared state, feeds, and classifiers to MTimelessStory list."""
-    user_votes = user_votes or {}
+    """Apply NewsBlur read state, starred/shared state, feeds, and classifiers to MTimelessStory list.
+
+    apps/timeless/views.py: `user` comes from get_user(request) and provides display defaults
+    (such as timezone for signed-out readers). Always gate private profile/read/classifier state
+    on `request.user.is_authenticated` so anonymous callers never inherit HOMEPAGE_USERNAME.
+    """
+    is_authenticated = bool(getattr(request, "user", None) and request.user.is_authenticated)
+    auth_user = request.user if is_authenticated else None
+    user_votes = user_votes if (is_authenticated and user_votes) else {}
     now = localtime_for_timezone(datetime.datetime.now(), user.profile.timezone)
     stories = [s.format_story_dict() for s in stories_objs]
 
@@ -120,13 +127,13 @@ def _enrich_stories_for_user(stories_objs, request, user, user_votes=None, widge
     # Read state from Redis (checking both RS:<uid> and durable TLRS:<uid>)
     r2 = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
     read_hashes = (
-        get_read_timeless_story_hashes(user.pk, [s["story_hash"] for s in stories], r=r2)
-        if (user.is_authenticated and stories)
+        get_read_timeless_story_hashes(auth_user.pk, [s["story_hash"] for s in stories], r=r2)
+        if (is_authenticated and stories)
         else set()
     )
 
     stories, user_profiles = MSharedStory.stories_with_comments_and_profiles(
-        stories, user.pk if user.is_authenticated else 0, check_all=True
+        stories, auth_user.pk if is_authenticated else 0, check_all=True
     )
 
     # Feed metadata (sync hydrated Feed.feed_title onto story["timeless"]["site_name"] too)
@@ -139,7 +146,7 @@ def _enrich_stories_for_user(stories_objs, request, user, user_votes=None, widge
             story["timeless"]["site_name"] = clean_title
             story["timeless"]["has_rss_feed"] = not f.is_timeless
     usersubs = (
-        UserSubscription.subs_for_feeds(user.pk, feed_ids=story_feed_ids) if user.is_authenticated else []
+        UserSubscription.subs_for_feeds(auth_user.pk, feed_ids=story_feed_ids) if is_authenticated else []
     )
     usersub_ids = [sub.feed_id for sub in usersubs]
     unsub_feed_ids = list(set(story_feed_ids).difference(set(usersub_ids)))
@@ -152,18 +159,24 @@ def _enrich_stories_for_user(stories_objs, request, user, user_votes=None, widge
             unsub_feeds.append(canon)
 
     # Classifiers (identical to load_trending_stories in apps/reader/views.py)
-    has_scoped = user.is_authenticated and user.profile.is_archive and user.profile.has_scoped_classifiers
+    has_scoped = (
+        is_authenticated and auth_user.profile.is_archive and auth_user.profile.has_scoped_classifiers
+    )
     folder_feed_ids = None
-    if user.is_authenticated and (story_feed_ids or has_scoped):
+    if is_authenticated and (story_feed_ids or has_scoped):
         if story_feed_ids:
             classifier_feeds = list(
-                MClassifierFeed.objects(user_id=user.pk, feed_id__in=story_feed_ids, social_user_id=0)
+                MClassifierFeed.objects(user_id=auth_user.pk, feed_id__in=story_feed_ids, social_user_id=0)
             )
-            classifier_authors = list(MClassifierAuthor.objects(user_id=user.pk, feed_id__in=story_feed_ids))
-            classifier_titles = list(MClassifierTitle.objects(user_id=user.pk, feed_id__in=story_feed_ids))
-            classifier_tags = list(MClassifierTag.objects(user_id=user.pk, feed_id__in=story_feed_ids))
-            classifier_texts = list(MClassifierText.objects(user_id=user.pk, feed_id__in=story_feed_ids))
-            classifier_urls = list(MClassifierUrl.objects(user_id=user.pk, feed_id__in=story_feed_ids))
+            classifier_authors = list(
+                MClassifierAuthor.objects(user_id=auth_user.pk, feed_id__in=story_feed_ids)
+            )
+            classifier_titles = list(
+                MClassifierTitle.objects(user_id=auth_user.pk, feed_id__in=story_feed_ids)
+            )
+            classifier_tags = list(MClassifierTag.objects(user_id=auth_user.pk, feed_id__in=story_feed_ids))
+            classifier_texts = list(MClassifierText.objects(user_id=auth_user.pk, feed_id__in=story_feed_ids))
+            classifier_urls = list(MClassifierUrl.objects(user_id=auth_user.pk, feed_id__in=story_feed_ids))
         else:
             classifier_feeds = []
             classifier_authors = []
@@ -173,14 +186,14 @@ def _enrich_stories_for_user(stories_objs, request, user, user_votes=None, widge
             classifier_urls = []
 
         if has_scoped:
-            scoped = load_scoped_classifiers(user.pk)
+            scoped = load_scoped_classifiers(auth_user.pk)
             classifier_titles.extend(scoped["titles"])
             classifier_texts.extend(scoped["texts"])
             classifier_urls.extend(scoped["urls"])
             classifier_authors.extend(scoped["authors"])
             classifier_tags.extend(scoped["tags"])
             try:
-                usf = UserSubscriptionFolders.objects.get(user=user)
+                usf = UserSubscriptionFolders.objects.get(user=auth_user)
                 flat_folders = usf.flatten_folders()
                 folder_feed_ids = {name: set(fids) for name, fids in flat_folders.items()}
             except UserSubscriptionFolders.DoesNotExist:
@@ -193,42 +206,48 @@ def _enrich_stories_for_user(stories_objs, request, user, user_votes=None, widge
         classifier_texts = []
         classifier_urls = []
 
-    hidden_text_filters = HiddenTextFilters.for_user(user)
-    classifiers = sort_classifiers_by_feed(
-        user=user,
-        feed_ids=story_feed_ids,
-        classifier_feeds=classifier_feeds,
-        classifier_authors=classifier_authors,
-        classifier_titles=classifier_titles,
-        classifier_tags=classifier_tags,
-        classifier_texts=classifier_texts,
-        classifier_urls=classifier_urls,
-        folder_feed_ids=folder_feed_ids,
-        hidden_text_filters=hidden_text_filters,
+    hidden_text_filters = HiddenTextFilters.for_user(auth_user) if is_authenticated else HiddenTextFilters()
+    classifiers = (
+        sort_classifiers_by_feed(
+            user=auth_user,
+            feed_ids=story_feed_ids,
+            classifier_feeds=classifier_feeds,
+            classifier_authors=classifier_authors,
+            classifier_titles=classifier_titles,
+            classifier_tags=classifier_tags,
+            classifier_texts=classifier_texts,
+            classifier_urls=classifier_urls,
+            folder_feed_ids=folder_feed_ids,
+            hidden_text_filters=hidden_text_filters,
+        )
+        if is_authenticated
+        else {}
     )
 
     from apps.reader.views import get_prompt_scores_or_queue
 
-    user_is_pro = user.is_authenticated and user.profile.is_pro
+    user_is_pro = is_authenticated and auth_user.profile.is_pro
     prompt_data = (
-        get_prompt_scores_or_queue(user, stories, feed_ids=story_feed_ids, folder_feed_ids=folder_feed_ids)
-        if user.is_authenticated
+        get_prompt_scores_or_queue(
+            auth_user, stories, feed_ids=story_feed_ids, folder_feed_ids=folder_feed_ids
+        )
+        if is_authenticated
         else {"scores": {}, "details": {}}
     )
 
     story_hash_list = [s["story_hash"] for s in stories]
     starred_stories = {}
     shared_stories = {}
-    if user.is_authenticated and story_hash_list:
+    if is_authenticated and story_hash_list:
         starred_stories = {
             s.story_hash: s
-            for s in MStarredStory.objects(user_id=user.pk, story_hash__in=story_hash_list).hint(
+            for s in MStarredStory.objects(user_id=auth_user.pk, story_hash__in=story_hash_list).hint(
                 [("user_id", 1), ("story_hash", 1)]
             )
         }
         shared_stories = {
             s.story_hash: {"shared_date": s.shared_date, "comments": s.comments}
-            for s in MSharedStory.objects(user_id=user.pk, story_hash__in=story_hash_list)
+            for s in MSharedStory.objects(user_id=auth_user.pk, story_hash__in=story_hash_list)
             .hint([("story_hash", 1)])
             .only("story_hash", "shared_date", "comments")
         }
@@ -253,8 +272,8 @@ def _enrich_stories_for_user(stories_objs, request, user, user_votes=None, widge
                 shared_stories[story["story_hash"]]["comments"]
             )
             share_user_ids = list(story.get("share_user_ids") or [])
-            if user.pk not in share_user_ids:
-                share_user_ids.append(user.pk)
+            if auth_user.pk not in share_user_ids:
+                share_user_ids.append(auth_user.pk)
             story["share_user_ids"] = share_user_ids
         story["intelligence"] = {
             "feed": apply_classifier_feeds(classifier_feeds, story["story_feed_id"]),
@@ -273,18 +292,18 @@ def _enrich_stories_for_user(stories_objs, request, user, user_votes=None, widge
             ),
             "text": (
                 apply_classifier_texts(classifier_texts, story, folder_feed_ids=folder_feed_ids)
-                if user.is_authenticated and user.profile.premium_available_text_classifiers
+                if is_authenticated and auth_user.profile.premium_available_text_classifiers
                 else 0
             ),
             "text_regex": (
                 apply_classifier_text_regex(classifier_texts, story, folder_feed_ids=folder_feed_ids)
-                if user_is_pro and user.profile.premium_available_text_classifiers
+                if user_is_pro and auth_user.profile.premium_available_text_classifiers
                 else 0
             ),
             "url": apply_classifier_urls(
                 classifier_urls,
                 story,
-                user_is_premium=user.is_authenticated and user.profile.is_premium,
+                user_is_premium=is_authenticated and auth_user.profile.is_premium,
                 folder_feed_ids=folder_feed_ids,
             ),
             "url_regex": (
@@ -304,7 +323,9 @@ def _enrich_stories_for_user(stories_objs, request, user, user_votes=None, widge
 def load_timeless_stories_payload(request, default_sort=None):
     """Core loader shared by GET/POST /timeless/stories and /reader/trending_stories?trending_type=timeless_reads."""
     user = get_user(request)
-    is_archive = bool(user.is_authenticated and user.profile.is_archive)
+    is_authenticated = bool(getattr(request, "user", None) and request.user.is_authenticated)
+    auth_user = request.user if is_authenticated else None
+    is_archive = bool(is_authenticated and auth_user.profile.is_archive)
     # apps/timeless/views.py: assetmodel.js switches GET -> POST once query params exceed 2000 bytes
     # (e.g. paginating with exclude_hashes[]), so read from POST when present and fall back to GET.
     params = request.POST if request.method == "POST" and request.POST else request.GET
@@ -365,7 +386,7 @@ def load_timeless_stories_payload(request, default_sort=None):
             archive_required = True
             archive_feature = "timeless_semantic_search"
 
-    profile = MTimelessUserProfile.get_or_create(user.pk) if user.is_authenticated else None
+    profile = MTimelessUserProfile.get_or_create(auth_user.pk) if is_authenticated else None
     muted_themes = list(profile.muted_themes or []) if (profile and is_archive) else []
     boosted_themes = list(profile.boosted_themes or []) if (profile and is_archive) else []
     custom_interests = list(profile.custom_interests or []) if (profile and is_archive) else []
@@ -378,7 +399,7 @@ def load_timeless_stories_payload(request, default_sort=None):
         query_vector, _ = embed_query_text(query_text)
 
     effective_exclude = set(exclude_hashes)
-    filter_unread = bool(read_filter == "unread" and user.is_authenticated)
+    filter_unread = bool(read_filter == "unread" and is_authenticated)
     raw_scan_param = (params.get("scan_offset") or "").strip()
     has_scan_cursor = bool(raw_scan_param)
     try:
@@ -561,7 +582,7 @@ def load_timeless_stories_payload(request, default_sort=None):
                 exhausted_corpus = True
                 break
             batch_pos = {h: batch_start + idx + 1 for idx, h in enumerate(batch)}
-            unread_batch = filter_unread_story_hashes(user.pk, batch)
+            unread_batch = filter_unread_story_hashes(auth_user.pk, batch)
             filled_early = False
             has_remaining_in_batch = False
             for u_idx, h in enumerate(unread_batch):
@@ -700,7 +721,7 @@ def load_timeless_stories_payload(request, default_sort=None):
                 for _ in range(max_for_you_hops):
                     chunk_docs, chunk_has_next = _load_for_you_chunk(c_idx)
                     seed = (
-                        f"{user.pk if user.is_authenticated else 'anon'}:{day_key}:"
+                        f"{auth_user.pk if is_authenticated else 'anon'}:{day_key}:"
                         f"{theme_slug}:{format_slug}:{reading_time}:c{c_idx}"
                     )
                     ranked_chunk = _rank_candidates(
@@ -756,7 +777,7 @@ def load_timeless_stories_payload(request, default_sort=None):
             # stateful clients (page 2+ with exclude_hashes) and cursor callers stay aligned.
             day_key = datetime.datetime.utcnow().strftime("%Y-%m-%d")
             seed = (
-                f"{user.pk if user.is_authenticated else 'anon'}:{day_key}:"
+                f"{auth_user.pk if is_authenticated else 'anon'}:{day_key}:"
                 f"{theme_slug}:{format_slug}:{reading_time}:u{unread_window_idx}"
             )
             ranked_objs = _rank_candidates(
@@ -798,7 +819,7 @@ def load_timeless_stories_payload(request, default_sort=None):
                 }
                 docs = [docs_by_hash[h] for h in chunk_hashes if h in docs_by_hash]
                 seed = (
-                    f"{user.pk if user.is_authenticated else 'anon'}:{shuffle_seed}:"
+                    f"{auth_user.pk if is_authenticated else 'anon'}:{shuffle_seed}:"
                     f"{theme_slug}:{format_slug}:{reading_time}:c{c_idx}"
                 )
                 random.Random(seed).shuffle(docs)
@@ -880,7 +901,7 @@ def load_timeless_stories_payload(request, default_sort=None):
             day_key = datetime.datetime.utcnow().strftime("%Y-%m-%d")
             shuffle_seed = (params.get("shuffle_seed") or "").strip() or day_key
             seed = (
-                f"{user.pk if user.is_authenticated else 'anon'}:{shuffle_seed}:"
+                f"{auth_user.pk if is_authenticated else 'anon'}:{shuffle_seed}:"
                 f"{theme_slug}:{format_slug}:{reading_time}:u{unread_window_idx}"
             )
             random.Random(seed).shuffle(shuffled)
@@ -902,7 +923,7 @@ def load_timeless_stories_payload(request, default_sort=None):
             day_key = datetime.datetime.utcnow().strftime("%Y-%m-%d")
             shuffle_seed = (params.get("shuffle_seed") or "").strip() or day_key
             seed = (
-                f"{user.pk if user.is_authenticated else 'anon'}:{shuffle_seed}:"
+                f"{auth_user.pk if is_authenticated else 'anon'}:{shuffle_seed}:"
                 f"{theme_slug}:{format_slug}:{reading_time}:s{scan_offset}"
             )
             random.Random(seed).shuffle(shuffled)
@@ -987,19 +1008,21 @@ def load_timeless_stories(request):
 def load_timeless_single_feed_payload(request, feed, offset=0, limit=12):
     """Serve Timeless Reads essays when a user opens a non-RSS timeless:<domain> Feed directly."""
     user = get_user(request)
+    is_authenticated = bool(getattr(request, "user", None) and request.user.is_authenticated)
+    auth_user = request.user if is_authenticated else None
     params = request.POST if request.method == "POST" else request.GET
     query_text = (params.get("query") or "").strip()
     read_filter = (params.get("read_filter") or "all").lower()
-    filter_unread = bool(read_filter == "unread" and user.is_authenticated)
+    filter_unread = bool(read_filter == "unread" and is_authenticated)
     filter_starred = bool(read_filter == "starred")
-    profile = MTimelessUserProfile.get_or_create(user.pk) if user.is_authenticated else None
+    profile = MTimelessUserProfile.get_or_create(auth_user.pk) if is_authenticated else None
     if filter_starred:
-        if not user.is_authenticated:
+        if not is_authenticated:
             objs = []
         else:
             starred_hashes = [
                 s.story_hash
-                for s in MStarredStory.objects(user_id=user.pk, story_feed_id=feed.pk)
+                for s in MStarredStory.objects(user_id=auth_user.pk, story_feed_id=feed.pk)
                 .only("story_hash")
                 .order_by("-starred_date")
             ]
@@ -1048,7 +1071,7 @@ def load_timeless_single_feed_payload(request, feed, offset=0, limit=12):
                     break
                 batch_start += len(batch)
                 if filter_unread:
-                    unread_set = set(filter_unread_story_hashes(user.pk, [c.story_hash for c in batch]))
+                    unread_set = set(filter_unread_story_hashes(auth_user.pk, [c.story_hash for c in batch]))
                     batch = [c for c in batch if c.story_hash in unread_set]
                 for candidate in batch:
                     if needle:
@@ -1099,8 +1122,9 @@ def load_timeless_single_feed_payload(request, feed, offset=0, limit=12):
 @json.json_view
 def load_timeless_themes(request):
     """Return broad themes + format shortcuts with active counts for the sidebar."""
-    user = get_user(request)
-    profile = MTimelessUserProfile.get_or_create(user.pk) if user.is_authenticated else None
+    is_authenticated = bool(getattr(request, "user", None) and request.user.is_authenticated)
+    auth_user = request.user if is_authenticated else None
+    profile = MTimelessUserProfile.get_or_create(auth_user.pk) if is_authenticated else None
     counts = MTimelessStory.get_theme_counts()
     return {
         "code": 1,
@@ -1108,7 +1132,7 @@ def load_timeless_themes(request):
         "themes": counts["themes"],
         "formats": counts["formats"],
         "starter_pills": STARTER_PILLS,
-        "is_archive": bool(user.is_authenticated and user.profile.is_archive),
+        "is_archive": bool(is_authenticated and auth_user.profile.is_archive),
         "profile": profile.to_client_dict() if profile else None,
     }
 

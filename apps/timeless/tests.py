@@ -4744,3 +4744,94 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         self.assertEqual(res["created"], 1)
         ingested = list(MTimelessStory.objects())
         self.assertEqual([d.story_hash for d in ingested], [classic_hash])
+
+    def test_upsert_timeless_candidate_merges_when_mstory_matches_existing_story_hash(self):
+        from apps.timeless.ingest import upsert_timeless_candidate
+
+        feed = Feed.objects.create(
+            feed_address="https://dupcheck.example/feed.xml",
+            feed_link="https://dupcheck.example/",
+            feed_title="Dup Check Blog",
+            num_subscribers=20,
+            active_subscribers=15,
+            active=True,
+            fetched_once=True,
+        )
+        mstory_hash = MStory.ensure_story_hash("dup-guid-1", feed.pk)
+        mstory = MStory(
+            story_feed_id=feed.pk,
+            story_date=datetime.datetime(2022, 6, 1, 12, 0, 0),
+            story_title="Same Story Different Permalink Variant",
+            story_permalink="https://dupcheck.example/posts/classic-essay",
+            story_guid="dup-guid-1",
+            story_hash=mstory_hash,
+            story_content="<p>" + ("word " * 300) + "</p>",
+        )
+        mstory.save()
+        self.addCleanup(mstory.delete)
+
+        doc1, created1 = upsert_timeless_candidate(
+            url="https://dupcheck.example/posts/classic-essay",
+            title="Same Story Different Permalink Variant",
+            source="newsblur",
+            newsblur_saves=4,
+            existing_mstory=mstory,
+        )
+        self.assertTrue(created1)
+        self.assertEqual(doc1.story_hash, mstory_hash)
+
+        # Simulate a Flaneur URL alias (different query/path) whose _find_matching_mstory resolves
+        # to the same MStory hash: must merge flaneur_saves without raising NotUniqueError.
+        with patch("apps.timeless.ingest._find_matching_mstory", return_value=mstory):
+            doc2, created2 = upsert_timeless_candidate(
+                url="https://dupcheck.example/alias/classic-essay",
+                title="Same Story Different Permalink Variant",
+                source="flaneur",
+                external_id="flaneur-dup-1",
+                flaneur_saves=19,
+            )
+        self.assertFalse(created2)
+        self.assertEqual(doc2.story_hash, mstory_hash)
+        self.assertEqual(doc2.flaneur_saves, 19)
+        self.assertEqual(doc2.newsblur_saves, 4)
+        self.assertEqual(doc2.saves_count, 23)
+        self.assertEqual(doc2.external_id, "flaneur-dup-1")
+
+    def test_anonymous_requests_do_not_inherit_homepage_account_profile_or_archive(self):
+        from django.test import override_settings
+
+        homepage_user = User.objects.create_user(
+            username="timeless_homepage_demo",
+            email="homepage_demo@example.com",
+            password="pw",
+        )
+        homepage_user.profile.is_premium = True
+        homepage_user.profile.is_archive = True
+        homepage_user.profile.save()
+        hp_profile = MTimelessUserProfile.get_or_create(homepage_user.pk)
+        hp_profile.custom_interests = ["secret private interest"]
+        hp_profile.muted_themes = ["ai"]
+        hp_profile.save()
+        self.addCleanup(hp_profile.delete)
+
+        self.make_story("anon-isolation-1", title="Public Essay", theme="ai", saves=50)
+        self.client.logout()
+
+        with (
+            override_settings(HOMEPAGE_USERNAME=homepage_user.username),
+            patch("apps.timeless.views.embed_query_text") as mock_embed,
+        ):
+            themes_resp = self.client.get("/timeless/themes")
+            self.assertEqual(themes_resp.status_code, 200)
+            themes_data = themes_resp.json()
+            self.assertFalse(themes_data["is_archive"])
+            self.assertIsNone(themes_data["profile"])
+
+            stories_resp = self.client.get("/timeless/stories?query=architecture&sort=for_you")
+            self.assertEqual(stories_resp.status_code, 200)
+            stories_data = stories_resp.json()
+            self.assertFalse(stories_data["is_archive"])
+            self.assertIsNone(stories_data["profile"])
+            self.assertTrue(stories_data["archive_required"])
+            self.assertEqual(stories_data["mode"], "top")
+            mock_embed.assert_not_called()
