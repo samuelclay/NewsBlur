@@ -1143,6 +1143,100 @@ class MTimelessStory(mongo.Document):
         return len(dup_stories)
 
     @classmethod
+    def switch_story_guid(
+        cls,
+        feed_id,
+        old_hash,
+        new_hash,
+        new_story_guid,
+        story=None,
+        remap_profiles=True,
+        exclude_user_ids=None,
+    ):
+        """Remap an adopted Timeless story, its ES doc, and user read/profile state on RSS GUID change."""
+        if not feed_id or not old_hash or not new_hash:
+            return False
+
+        from apps.rss_feeds.models import renew_merge_feeds_locks
+        from apps.timeless.search import SearchTimelessStory
+
+        if story is None:
+            story = cls.objects(story_hash=old_hash).first()
+        if not story:
+            return False
+
+        now = datetime.datetime.utcnow()
+        if new_hash == old_hash:
+            if new_story_guid and story.story_guid != new_story_guid:
+                story.story_guid = new_story_guid
+                story.updated_at = now
+                story.save()
+            return True
+
+        sync_user_ids = set(exclude_user_ids or ())
+        if remap_profiles:
+            _, remapped_uids = MTimelessUserProfile.remap_story_hashes(
+                {old_hash: new_hash},
+                original_feed_id=feed_id,
+                queue_sweep=False,
+                return_sync_user_ids=True,
+            )
+            sync_user_ids.update(remapped_uids)
+            renew_merge_feeds_locks()
+
+        was_indexed = bool(story.indexed_at)
+        was_active = bool(story.is_active)
+        existing = cls.objects(story_hash=new_hash).first()
+        if existing and existing.pk != story.pk:
+            story.delete()
+            if was_active:
+                cls.invalidate_theme_counts_cache()
+            if was_indexed:
+                try:
+                    SearchTimelessStory.delete_story(old_hash)
+                except Exception as exc:
+                    logging.debug(f" ***> Timeless ES delete failed on GUID change ({old_hash}): {exc}")
+            MTimelessUserProfile.queue_redis_read_hash_sweep({old_hash: new_hash}, feed_id, sync_user_ids)
+            return True
+
+        story.story_guid = new_story_guid or story.story_guid
+        story.story_hash = new_hash
+        story.tagging_batch_id = None
+        story.tagging_claimed_at = None
+        story.updated_at = now
+        try:
+            story.save()
+        except mongo.NotUniqueError:
+            story.delete()
+            if was_active:
+                cls.invalidate_theme_counts_cache()
+            if was_indexed:
+                try:
+                    SearchTimelessStory.delete_story(old_hash)
+                except Exception as exc:
+                    logging.debug(f" ***> Timeless ES delete failed on GUID collision ({old_hash}): {exc}")
+            MTimelessUserProfile.queue_redis_read_hash_sweep({old_hash: new_hash}, feed_id, sync_user_ids)
+            return True
+
+        if was_indexed:
+            try:
+                SearchTimelessStory.delete_story(old_hash)
+                if story.is_active and SearchTimelessStory.index_story(story):
+                    story.indexed_at = datetime.datetime.utcnow()
+                else:
+                    story.indexed_at = None
+                story.save()
+            except Exception as exc:
+                logging.debug(
+                    f" ***> Timeless ES reindex failed on GUID change ({old_hash}->{new_hash}): {exc}"
+                )
+                story.indexed_at = None
+                story.save()
+
+        MTimelessUserProfile.queue_redis_read_hash_sweep({old_hash: new_hash}, feed_id, sync_user_ids)
+        return True
+
+    @classmethod
     def get_theme_counts(cls, force_refresh=False):
         """Return sidebar theme and format shortcut counts for active stories (cached in Redis)."""
         r = None
@@ -1395,10 +1489,32 @@ class MTimelessUserProfile(mongo.Document):
         return False
 
     @classmethod
-    def remap_story_hashes(cls, hash_map, original_feed_id=None):
+    def queue_redis_read_hash_sweep(cls, hash_map, original_feed_id, exclude_user_ids=None):
+        """Dispatch the post-merge / post-GUID-change Celery sweep for residual Redis read keys."""
+        if not hash_map or original_feed_id is None:
+            return
+        from apps.timeless.tasks import MigrateTimelessMergeReadState
+
+        try:
+            MigrateTimelessMergeReadState.apply_async(
+                kwargs={
+                    "hash_map": hash_map,
+                    "original_feed_id": original_feed_id,
+                    "exclude_user_ids": sorted(exclude_user_ids or ()),
+                }
+            )
+        except Exception as exc:
+            logging.debug(
+                f" ***> Timeless async Redis read-state sweep dispatch failed ({original_feed_id}): {exc}"
+            )
+
+    @classmethod
+    def remap_story_hashes(
+        cls, hash_map, original_feed_id=None, queue_sweep=True, return_sync_user_ids=False
+    ):
         """Rewrite matching profile hash references and Redis read history after a feed merge."""
         if not hash_map:
-            return 0
+            return (0, set()) if return_sync_user_ids else 0
         from pymongo.errors import PyMongoError
 
         from apps.rss_feeds.models import MStarredStory, renew_merge_feeds_locks
@@ -1455,21 +1571,11 @@ class MTimelessUserProfile(mongo.Document):
 
             # Queue a covered-index post-merge sweep outside the merge lock for any reader whose
             # old hash exists only in Redis RS:<uid> (list-view mark-read or aged-out seen_hashes).
-            from apps.timeless.tasks import MigrateTimelessMergeReadState
+            if queue_sweep:
+                cls.queue_redis_read_hash_sweep(hash_map, original_feed_id, sync_user_ids)
 
-            try:
-                MigrateTimelessMergeReadState.apply_async(
-                    kwargs={
-                        "hash_map": hash_map,
-                        "original_feed_id": original_feed_id,
-                        "exclude_user_ids": sorted(sync_user_ids),
-                    }
-                )
-            except Exception as exc:
-                logging.debug(
-                    f" ***> Timeless async Redis read-state sweep dispatch failed ({original_feed_id}): {exc}"
-                )
-
+        if return_sync_user_ids:
+            return len(updated_profiles), sync_user_ids
         return len(updated_profiles)
 
     @classmethod

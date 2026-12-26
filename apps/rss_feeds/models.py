@@ -2418,6 +2418,7 @@ class Feed(models.Model):
     def update_story_with_new_guid(self, existing_story, new_story_guid):
         from apps.reader.models import RUserStory
         from apps.social.models import MSharedStory
+        from apps.timeless.models import MTimelessStory, MTimelessUserProfile
 
         old_hash = existing_story.story_hash
         new_hash = MStory.ensure_story_hash(new_story_guid, self.pk)
@@ -2428,6 +2429,20 @@ class Feed(models.Model):
         # read-state copies the walk already made are idempotent) instead of inserting a
         # duplicate with no read state.
         RUserStory.switch_hash(feed=self, old_hash=old_hash, new_hash=new_hash)
+        # apps/rss_feeds/models.py: Prefilter against the Redis Timeless feed set so ordinary
+        # feeds pay zero MongoDB queries, while adopted Timeless essays walk profiles before
+        # destructive writes and update the story record under the same fetch lease.
+        timeless_story = None
+        timeless_sync_uids = set()
+        if MTimelessStory.filter_hashes_in_timeless_feeds([old_hash]):
+            timeless_story = MTimelessStory.objects(story_hash=old_hash).first()
+            if timeless_story and new_hash != old_hash:
+                _, timeless_sync_uids = MTimelessUserProfile.remap_story_hashes(
+                    {old_hash: new_hash},
+                    original_feed_id=self.pk,
+                    queue_sweep=False,
+                    return_sync_user_ids=True,
+                )
         renew_merge_feeds_locks()
         existing_story.remove_from_redis()
         existing_story.remove_from_search_index()
@@ -2441,6 +2456,17 @@ class Feed(models.Model):
             except NotUniqueError:
                 # Story is already shared, skip.
                 pass
+
+        if timeless_story:
+            MTimelessStory.switch_story_guid(
+                self.pk,
+                old_hash,
+                new_hash,
+                new_story_guid,
+                story=timeless_story,
+                remap_profiles=False,
+                exclude_user_ids=timeless_sync_uids,
+            )
 
     def save_popular_tags(self, feed_tags=None, verbose=False):
         if not feed_tags:

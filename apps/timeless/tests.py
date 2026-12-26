@@ -4696,3 +4696,114 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         self.assertIn(new_hash, lrs_entries)
         self.assertNotIn(old_hash, lrs_entries)
         self.assertEqual(filter_unread_story_hashes(reader.pk, [new_hash]), [])
+
+    def test_update_story_with_new_guid_remaps_adopted_timeless_story_and_user_state(self):
+        import redis
+        from django.conf import settings
+        from django.contrib.auth.models import User
+
+        from apps.reader.models import RUserStory, UserSubscription
+        from apps.rss_feeds.models import MStory
+        from apps.timeless.models import (
+            TIMELESS_READ_FEED_USERS_PREFIX,
+            TIMELESS_READ_KEY_PREFIX,
+            MTimelessStory,
+            MTimelessUserProfile,
+            filter_unread_story_hashes,
+        )
+
+        reader = User.objects.create_user(username="tl_guid_change_reader", password="pw")
+        self.addCleanup(reader.delete)
+
+        pub_feed = Feed.objects.create(
+            feed_address="https://guidchange.example/feed.xml",
+            feed_link="https://guidchange.example/",
+            feed_title="GUID Change Pub",
+            num_subscribers=50,
+            active_subscribers=40,
+            fetched_once=True,
+        )
+        sub = UserSubscription.objects.create(user=reader, feed=pub_feed)
+
+        old_guid = "tag:guidchange.example,2024:v1"
+        new_guid = "tag:guidchange.example,2024:v2-canonical"
+        mstory = MStory(
+            story_feed_id=pub_feed.pk,
+            story_date=datetime.datetime(2024, 5, 1, 12, 0, 0),
+            story_title="GUID Change Essay",
+            story_author_name="Author",
+            story_permalink="https://guidchange.example/essays/guid-change",
+            story_guid=old_guid,
+            story_content="<p>Body</p>",
+        )
+        mstory.save()
+        self.addCleanup(mstory.delete)
+
+        old_hash = mstory.story_hash
+        new_hash = MStory.ensure_story_hash(new_guid, pub_feed.pk)
+        self.assertNotEqual(old_hash, new_hash)
+
+        essay = self.make_story("guid-change", title="GUID Change Essay", domain="guidchange.example")
+        essay.story_feed_id = pub_feed.pk
+        essay.story_guid = old_guid
+        essay.story_hash = old_hash
+        essay.indexed_at = datetime.datetime.utcnow()
+        essay.save()
+        MTimelessStory.register_timeless_feed_id(pub_feed.pk)
+
+        profile = MTimelessUserProfile.get_or_create(self.user.pk)
+        profile.set_vote(old_hash, 1)
+        profile.mark_seen([old_hash])
+        profile.save()
+
+        r_story = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+        for key in (
+            f"RS:{reader.pk}",
+            f"RS:{reader.pk}:{pub_feed.pk}",
+            f"lRS:{reader.pk}",
+            f"{TIMELESS_READ_KEY_PREFIX}{reader.pk}",
+            f"RS:{self.user.pk}",
+            f"RS:{self.user.pk}:{pub_feed.pk}",
+            f"lRS:{self.user.pk}",
+            f"{TIMELESS_READ_KEY_PREFIX}{self.user.pk}",
+            f"{TIMELESS_READ_FEED_USERS_PREFIX}{pub_feed.pk}",
+            f"F:{pub_feed.pk}",
+        ):
+            self.addCleanup(r_story.delete, key)
+
+        # Profile-less reader reads via publisher feed, then trims into TLRS-only.
+        RUserStory.mark_story_hashes_read(reader.pk, [old_hash])
+        sub.trim_read_stories(r=r_story)
+        self.assertTrue(r_story.sismember(f"{TIMELESS_READ_KEY_PREFIX}{reader.pk}", old_hash))
+
+        queued_kwargs = []
+        with patch(
+            "apps.timeless.search.SearchTimelessStory.delete_story", return_value=True
+        ) as mock_del, patch(
+            "apps.timeless.search.SearchTimelessStory.index_story", return_value=True
+        ) as mock_idx, patch(
+            "apps.timeless.tasks.MigrateTimelessMergeReadState.apply_async",
+            side_effect=lambda kwargs=None, **_: queued_kwargs.append(kwargs or {}),
+        ):
+            pub_feed.update_story_with_new_guid(mstory, new_guid)
+
+        mock_del.assert_called_once_with(old_hash)
+        mock_idx.assert_called_once()
+        self.assertEqual(len(queued_kwargs), 1)
+        MTimelessUserProfile.sweep_redis_read_hashes_after_merge(**queued_kwargs[0])
+
+        self.assertIsNone(MTimelessStory.objects(story_hash=old_hash).first())
+        remapped = MTimelessStory.objects(story_hash=new_hash).first()
+        self.assertIsNotNone(remapped)
+        self.assertEqual(remapped.story_guid, new_guid)
+
+        profile.reload()
+        self.assertEqual(profile.votes.get(new_hash), 1)
+        self.assertNotIn(old_hash, profile.votes)
+        self.assertIn(new_hash, profile.seen_hashes)
+
+        self.assertFalse(r_story.sismember(f"{TIMELESS_READ_KEY_PREFIX}{reader.pk}", old_hash))
+        self.assertTrue(r_story.sismember(f"{TIMELESS_READ_KEY_PREFIX}{reader.pk}", new_hash))
+        self.assertEqual(filter_unread_story_hashes(reader.pk, [new_hash]), [])
+        # Same-feed GUID migration must NOT delete TLRS:feed_users:<pub_feed.pk>.
+        self.assertTrue(r_story.sismember(f"{TIMELESS_READ_FEED_USERS_PREFIX}{pub_feed.pk}", str(reader.pk)))
