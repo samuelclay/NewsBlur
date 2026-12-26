@@ -116,6 +116,7 @@ people together to talk about the world.</string>
     <string name="long_reads_title">Long Reads</string>
     <string name="good_reads_title">Good Reads</string>
     <string name="timeless_reads_title">Timeless Reads</string>
+    <string name="staff_only_badge" translatable="false">Staff Only</string>
     <string name="timeless_search_hint">Search timeless essays or themes…</string>
     <string name="timeless_search_go">Go</string>
     <string name="timeless_custom_interest_hint">Add custom interest (e.g. urbanism, compilers)…</string>

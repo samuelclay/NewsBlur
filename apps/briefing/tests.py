@@ -1766,8 +1766,15 @@ class Test_GlobalSections(BriefingTestCase):
             global_shared=[self.stories[4].story_hash],
         )
         with p1, p2, p3, p4, p5:
-            result = select_global_section_stories(self.user.pk)
+            default_result = select_global_section_stories(self.user.pk)
+            result = select_global_section_stories(
+                self.user.pk, active_sections={**DEFAULT_SECTIONS, "timeless_reads": True}
+            )
 
+        self.assertEqual(
+            {s["category"] for s in default_result},
+            {"widely_read", "long_reads", "good_reads", "global_shared"},
+        )
         categories = {s["category"] for s in result}
         self.assertEqual(
             categories, {"widely_read", "long_reads", "good_reads", "timeless_reads", "global_shared"}
@@ -1976,7 +1983,7 @@ class Test_Models(BriefingTestCase):
         self.assertTrue(DEFAULT_SECTIONS["widely_read"])
         self.assertTrue(DEFAULT_SECTIONS["long_reads"])
         self.assertTrue(DEFAULT_SECTIONS["good_reads"])
-        self.assertTrue(DEFAULT_SECTIONS["timeless_reads"])
+        self.assertFalse(DEFAULT_SECTIONS["timeless_reads"])
         self.assertTrue(DEFAULT_SECTIONS["global_shared"])
         self.assertNotIn("quick_catchup", DEFAULT_SECTIONS)
         self.assertNotIn("contrarian_views", DEFAULT_SECTIONS)

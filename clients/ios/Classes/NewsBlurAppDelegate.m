@@ -244,6 +244,7 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
 @synthesize isPremiumArchive;
 @synthesize isPremiumArchiveExtra;
 @synthesize isPremiumPro;
+@synthesize isStaff;
 @synthesize briefingEnabled;
 @synthesize premiumExpire;
 @synthesize userInteractionsArray;
@@ -309,6 +310,7 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
     isPremiumArchive = NO;
     isPremiumArchiveExtra = NO;
     isPremiumPro = NO;
+    isStaff = [[NSUserDefaults standardUserDefaults] boolForKey:@"is_staff"];
     briefingEnabled = NO;
     premiumExpire = 0;
     
@@ -1094,6 +1096,18 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
     }
 }
 
+- (BOOL)isTimelessReadsVisible {
+    if (!self.isStaff) {
+        return NO;
+    }
+    NSUserDefaults *prefs = [NSUserDefaults standardUserDefaults];
+    if ([prefs objectForKey:@"show_timeless_reads"] != nil &&
+        ![prefs boolForKey:@"show_timeless_reads"]) {
+        return NO;
+    }
+    return YES;
+}
+
 - (void)showPremiumDialogForArchive {
     [self showPremiumDialogScrollTo:PremiumTierArchive];
 }
@@ -1736,6 +1750,8 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
     self.userInteractionsArray = nil;
     self.dictUnreadCounts = nil;
     self.dictTextFeeds = nil;
+    self.isStaff = NO;
+    [[NSUserDefaults standardUserDefaults] removeObjectForKey:@"is_staff"];
     
     [self popToRootWithCompletion:^{
         [self.feedsViewController.feedTitlesTable reloadData];

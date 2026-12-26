@@ -28,11 +28,24 @@
         android:src="@drawable/ic_arrow_up" />
 
     <TextView
-        android:id="@+id/row_foldername"
+        android:id="@+id/row_staff_badge"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_centerVertical="true"
         android:layout_toStartOf="@id/row_folder_indicator"
+        android:layout_marginEnd="6dp"
+        android:letterSpacing="0.04"
+        android:text="@string/staff_only_badge"
+        android:textAllCaps="true"
+        android:textSize="9sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/row_foldername"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_centerVertical="true"
+        android:layout_toStartOf="@id/row_staff_badge"
         android:layout_toEndOf="@id/row_everything_icon"
         android:letterSpacing="@dimen/extra_letter_spacing"
         android:text="@string/timeless_reads_title" />

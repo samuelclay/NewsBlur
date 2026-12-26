@@ -1793,6 +1793,11 @@ static BOOL NBBoolPreferenceValue(id value) {
     appDelegate.dashboardArray = [results objectForKey:@"dashboard_rivers"];
     
     [appDelegate updatePremiumTiersFromProfile:appDelegate.dictUserProfile];
+    id isStaffValue = [results objectForKey:@"is_staff"];
+    if (isStaffValue != nil && ![isStaffValue isKindOfClass:[NSNull class]]) {
+        appDelegate.isStaff = [isStaffValue boolValue];
+        [[NSUserDefaults standardUserDefaults] setBool:appDelegate.isStaff forKey:@"is_staff"];
+    }
 
     if (!appDelegate.premiumManager) {
         appDelegate.premiumManager = [PremiumManager new];
@@ -1947,7 +1952,9 @@ static BOOL NBBoolPreferenceValue(id value) {
     [appDelegate.dictFoldersArray removeObject:@"trending:good_reads"];
     [appDelegate.dictFoldersArray addObject:@"trending:good_reads"];
     [appDelegate.dictFoldersArray removeObject:@"trending:timeless_reads"];
-    [appDelegate.dictFoldersArray addObject:@"trending:timeless_reads"];
+    if (appDelegate.isStaff) {
+        [appDelegate.dictFoldersArray addObject:@"trending:timeless_reads"];
+    }
     
     // Add All Shared Stories folder to bottom
     [appDelegate.dictFoldersArray removeObject:@"river_blurblogs"];
@@ -2983,9 +2990,7 @@ static BOOL NBBoolPreferenceValue(id value) {
     NSString *folderName = [appDelegate.dictFoldersArray objectAtIndex:section];
 
     if ([folderName isEqualToString:@"trending:timeless_reads"]) {
-        NSUserDefaults *prefs = [NSUserDefaults standardUserDefaults];
-        if ([prefs objectForKey:@"show_timeless_reads"] != nil &&
-            ![prefs boolForKey:@"show_timeless_reads"]) {
+        if (![appDelegate isTimelessReadsVisible]) {
             return 0;
         }
     }
@@ -3767,8 +3772,7 @@ heightForHeaderInSection:(NSInteger)section {
     }
 
     if ([folderName isEqualToString:@"trending:timeless_reads"] &&
-        [prefs objectForKey:@"show_timeless_reads"] != nil &&
-        ![prefs boolForKey:@"show_timeless_reads"]) {
+        ![appDelegate isTimelessReadsVisible]) {
         return 0;
     }
     
@@ -4773,12 +4777,7 @@ heightForHeaderInSection:(NSInteger)section {
         return YES;
     }
     if ([TimelessReadsStore isTimelessThemeFeedID:feedId]) {
-        NSUserDefaults *prefs = [NSUserDefaults standardUserDefaults];
-        if ([prefs objectForKey:@"show_timeless_reads"] != nil &&
-            ![prefs boolForKey:@"show_timeless_reads"]) {
-            return NO;
-        }
-        return YES;
+        return [self.appDelegate isTimelessReadsVisible];
     }
 
     NSDictionary *unreadCounts = self.appDelegate.dictUnreadCounts[feedId];

@@ -5,6 +5,14 @@
     background-color: var(--nb-sidebar-sticky-feedlist-background, #F7F8F5);
 }
 
+.NB-feeds-header-river-timeless-reads .NB-staff-badge {
+    right: 32px;
+}
+
+.NB-feeds-header-river-timeless-reads .NB-feeds-header-title {
+    padding-right: 92px;
+}
+
 .NB-feeds-header-river-timeless-reads .NB-feedlist-collapse-icon {
     display: block;
     opacity: 0.45;

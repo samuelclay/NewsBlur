@@ -171,7 +171,7 @@ BRIEFING_SECTION_DEFINITIONS = [
         "key": "timeless_reads",
         "name": "Timeless Reads on NewsBlur",
         "subtitle": "Evergreen essays and writing that stand the test of time",
-        "default": True,
+        "default": False,
         "global": True,
     },
     {

@@ -361,9 +361,11 @@ NEWSBLUR.BriefingPreferencesPopover = NEWSBLUR.ReaderPopover.extend({
 
         var items = [];
         _.each(section_order, _.bind(function (key) {
+            if (key === 'timeless_reads' && !NEWSBLUR.Globals.is_staff) return;
             var def = def_by_key[key];
             if (!def) return;
-            var is_enabled = sections.hasOwnProperty(key) ? sections[key] : true;
+            var default_enabled = key !== 'timeless_reads';
+            var is_enabled = sections.hasOwnProperty(key) ? sections[key] : default_enabled;
             items.push(this.make_section_item(def, is_enabled));
         }, this));
 
@@ -661,9 +663,11 @@ NEWSBLUR.BriefingPreferencesPopover = NEWSBLUR.ReaderPopover.extend({
                 _.each(NEWSBLUR.BRIEFING_SECTION_DEFINITIONS, function (def) { def_by_key[def.key] = def; });
                 $container.empty();
                 _.each(section_keys, function (key) {
+                    if (key === 'timeless_reads' && !NEWSBLUR.Globals.is_staff) return;
                     var def = def_by_key[key];
                     if (!def) return;
-                    var is_enabled = sections.hasOwnProperty(key) ? sections[key] : true;
+                    var default_enabled = key !== 'timeless_reads';
+                    var is_enabled = sections.hasOwnProperty(key) ? sections[key] : default_enabled;
                     $container.append(self.make_section_item(def, is_enabled));
                 });
 

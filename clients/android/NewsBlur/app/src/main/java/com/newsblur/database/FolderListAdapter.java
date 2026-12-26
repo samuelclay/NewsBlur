@@ -40,6 +40,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 
 import com.google.android.material.progressindicator.CircularProgressIndicator;
 import com.newsblur.R;
@@ -329,6 +330,20 @@ public class FolderListAdapter extends BaseExpandableListAdapter {
 
         styleCounts(v);
         PrefConstants.ThemeValue theme = prefsRepo.getResolvedTheme(context);
+        TextView staffBadgeView = v.findViewById(R.id.row_staff_badge);
+        if (staffBadgeView != null) {
+            int badgeColorRes;
+            if (theme == PrefConstants.ThemeValue.SEPIA) {
+                badgeColorRes = R.color.staff_badge_sepia;
+            } else if (theme == PrefConstants.ThemeValue.DARK) {
+                badgeColorRes = R.color.staff_badge_dark;
+            } else if (theme == PrefConstants.ThemeValue.BLACK) {
+                badgeColorRes = R.color.staff_badge_black;
+            } else {
+                badgeColorRes = R.color.staff_badge_light;
+            }
+            staffBadgeView.setTextColor(ContextCompat.getColor(context, badgeColorRes));
+        }
         if (boundFolder != null) {
             // A nested folder whose parent is not shown starts a card of its own.
             boolean startsCard = boundFolder.depth() == 0 || !isRowFolder(groupPosition - 1);
@@ -990,7 +1005,7 @@ public class FolderListAdapter extends BaseExpandableListAdapter {
         if (prefsRepo.isEnableRowWidelyReadStories() && (currentState != StateFilter.SAVED)) addSpecialRow(WIDELY_READ_STORIES_GROUP_KEY);
         if (prefsRepo.isEnableRowLongReads() && (currentState != StateFilter.SAVED)) addSpecialRow(LONG_READS_GROUP_KEY);
         if (prefsRepo.isEnableRowGoodReads() && (currentState != StateFilter.SAVED)) addSpecialRow(GOOD_READS_GROUP_KEY);
-        if (prefsRepo.isEnableRowTimelessReads() && (currentState != StateFilter.SAVED)) addSpecialRow(TIMELESS_READS_GROUP_KEY);
+        if (prefsRepo.isShowTimelessReads() && (currentState != StateFilter.SAVED)) addSpecialRow(TIMELESS_READS_GROUP_KEY);
         if ((currentState != StateFilter.SAVED)) addSpecialRow(ALL_SHARED_STORIES_GROUP_KEY);
         addSpecialRow(SAVED_SEARCHES_GROUP_KEY);
         addSpecialRow(SAVED_STORIES_GROUP_KEY);

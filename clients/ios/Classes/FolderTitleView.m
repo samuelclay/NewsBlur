@@ -351,8 +351,28 @@ static NSString *NBAccessibilitySlug(NSString *value) {
     if (isUserFolder && [FeedListLayout usesMono]) {
         folderTitle = [folderTitle stringByAppendingString:@"/"];
     }
+    CGFloat staffBadgeWidth = 0;
+    if ([folderName isEqualToString:@"trending:timeless_reads"]) {
+        // FolderTitleView.m: Render a subtle uppercase STAFF ONLY badge on the main Timeless Reads folder row.
+        NSString *badgeText = @"STAFF ONLY";
+        UIColor *badgeColor = UIColorFromLightSepiaMediumDarkRGB(0x8B7355, 0x7A6245, 0xA89880, 0xA89880);
+        UIFont *badgeFont = [UIFont systemFontOfSize:9.0 weight:UIFontWeightMedium];
+        NSDictionary *badgeAttrs = @{
+            NSFontAttributeName: badgeFont,
+            NSForegroundColorAttributeName: badgeColor,
+            NSKernAttributeName: @(0.3),
+        };
+        CGSize badgeSize = [badgeText sizeWithAttributes:badgeAttrs];
+        CGFloat badgeW = ceil(badgeSize.width) + 2.0;
+        CGFloat badgeH = ceil(badgeSize.height) + 1.0;
+        staffBadgeWidth = badgeW + 8.0;
+        CGFloat badgeX = rect.origin.x + customView.frame.size.width - 36.0 - badgeW;
+        CGFloat badgeY = floor((rect.size.height - badgeSize.height) / 2.0);
+        [badgeText drawInRect:[self nb_directionalRect:CGRectMake(badgeX, badgeY, badgeW, badgeH) within:headerBounds]
+               withAttributes:badgeAttrs];
+    }
     [folderTitle
-     drawInRect:[self nb_directionalRect:CGRectMake(rect.origin.x + titleX, titleOffsetY, rect.size.width - titleX - 36 - countWidth, font.pointSize + 5) within:headerBounds]
+     drawInRect:[self nb_directionalRect:CGRectMake(rect.origin.x + titleX, titleOffsetY, rect.size.width - titleX - 36 - countWidth - staffBadgeWidth, font.pointSize + 5) within:headerBounds]
      withAttributes:titleAttributes];
         
     invisibleHeaderButton = [UIButton buttonWithType:UIButtonTypeCustom];

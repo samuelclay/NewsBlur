@@ -15,6 +15,7 @@ const underscore_src = fs.readFileSync(path.join(root, 'media/js/vendor', unders
 function load_feed_list_env({
     active_feed = 'trending:timeless_reads',
     timeless_theme = '',
+    is_staff = true,
     feed_lists_scroll_top = 0,
     feed_lists_height = 600,
     feed_lists_offset_top = 80,
@@ -27,6 +28,7 @@ function load_feed_list_env({
 } = {}) {
     let scroll_top = feed_lists_scroll_top;
     const scroll_calls = [];
+    let fetch_themes_calls = 0;
 
     function make_node(opts) {
         const node = {
@@ -57,6 +59,7 @@ function load_feed_list_env({
                 if (arg && arg.display === 'none') opts.visible = false;
                 return node;
             },
+            animate() { return node; },
             find(sel) {
                 if (opts.find_fn) return opts.find_fn(sel);
                 return { length: 0, is: () => false };
@@ -148,11 +151,12 @@ function load_feed_list_env({
     };
 
     const $fn = function (sel, ctx) {
+        if (sel === '.NB-feeds-header-river-timeless-reads-container') return $header_container;
         if (sel === '.NB-timeless-folder') return $timeless_folder;
         if (sel === '.NB-timeless-feeds' && ctx === $timeless_folder) return $timeless_list;
         const m = typeof sel === 'string' && sel.match(/\.NB-timeless-theme-row\[data-slug="([^"]+)"\]/);
         if (m && row_nodes[m[1]]) return row_nodes[m[1]];
-        return { length: 0, is: () => false, css() { return this; }, find() { return this; } };
+        return { length: 0, is: () => false, css() { return this; }, animate() { return this; }, find() { return this; } };
     };
     $fn.make = (tag, attrs, children) => ({
         tag,
@@ -177,6 +181,7 @@ function load_feed_list_env({
             },
         },
         NEWSBLUR: {
+            Globals: { is_staff },
             Views: {},
             assets: {
                 folders: { selected: () => null },
@@ -185,6 +190,9 @@ function load_feed_list_env({
                 starred_feeds: { selected: () => null },
                 searches_feeds: { selected: () => null },
                 preference: (k) => k === 'show_timeless_reads',
+                fetch_timeless_themes: () => {
+                    fetch_themes_calls += 1;
+                },
             },
             app: {
                 sidebar: {
@@ -219,8 +227,33 @@ function load_feed_list_env({
         $s: context.NEWSBLUR.reader.$s,
     });
 
-    return { view, context, scroll_calls, get_scroll_top: () => scroll_top, rendered_rows, row_nodes, $timeless_folder };
+    return {
+        view,
+        context,
+        scroll_calls,
+        get_scroll_top: () => scroll_top,
+        get_fetch_themes_calls: () => fetch_themes_calls,
+        rendered_rows,
+        row_nodes,
+        $header_container,
+        $timeless_folder,
+    };
 }
+
+test('non-staff users hide Timeless Reads sidebar and skip auto-fetching /timeless/themes', () => {
+    const env = load_feed_list_env({ is_staff: false, header_visible: true, folder_visible: true });
+    env.view.toggle_filter_feeds();
+    env.view.make_timeless_themes();
+    assert.equal(env.$header_container.css('display'), 'none');
+    assert.equal(env.$timeless_folder.css('display'), 'none');
+    assert.equal(env.get_fetch_themes_calls(), 0);
+    assert.equal(env.rendered_rows.length, 0);
+
+    const staff_env = load_feed_list_env({ is_staff: true, header_visible: false, folder_visible: false });
+    staff_env.view.toggle_filter_feeds();
+    assert.equal(staff_env.$header_container.css('display'), 'block');
+    assert.equal(staff_env.get_fetch_themes_calls(), 1);
+});
 
 test('scroll_to_show_selected_folder scrolls feed list down to Timeless Reads header when offscreen below', () => {
     const env = load_feed_list_env({

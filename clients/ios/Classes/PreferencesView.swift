@@ -462,6 +462,12 @@ class PreferencesViewModel: ObservableObject {
             hidden.formUnion(["story_title_swipe_left", "story_title_swipe_right"])
         }
 
+        // PreferencesView.swift: Keep Timeless Reads toggle hidden for non-staff accounts.
+        let isStaff = NewsBlurAppDelegate.sharedAppDelegate()?.isStaff ?? defaults.bool(forKey: "is_staff")
+        if !isStaff {
+            hidden.insert("show_timeless_reads")
+        }
+
         // PreferencesView.swift publishes hidden keys only when they change, so other settings don't redraw every row.
         if hidden != hiddenKeys {
             hiddenKeys = hidden

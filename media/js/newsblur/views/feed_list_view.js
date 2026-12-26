@@ -289,7 +289,7 @@ NEWSBLUR.Views.FeedList = Backbone.View.extend({
             });
         }
 
-        if (NEWSBLUR.assets.preference('show_timeless_reads')) {
+        if (NEWSBLUR.Globals.is_staff && NEWSBLUR.assets.preference('show_timeless_reads')) {
             $('.NB-feeds-header-river-timeless-reads-container').css({
                 'display': 'block',
                 'opacity': 0
@@ -308,6 +308,7 @@ NEWSBLUR.Views.FeedList = Backbone.View.extend({
     },
 
     make_timeless_themes: function (themes_data) {
+        if (!NEWSBLUR.Globals.is_staff) return;
         var self = this;
         var render_rows = function (data) {
             if (!data) return;
@@ -354,7 +355,7 @@ NEWSBLUR.Views.FeedList = Backbone.View.extend({
             var had_selected_row = !!$list.find('.NB-timeless-theme-row.NB-selected').length;
             $list.empty().append(rows);
             var collapsed = NEWSBLUR.app.sidebar.check_timeless_collapsed({ skip_animation: true });
-            if (!collapsed && NEWSBLUR.assets.preference('show_timeless_reads')) {
+            if (!collapsed && NEWSBLUR.Globals.is_staff && NEWSBLUR.assets.preference('show_timeless_reads')) {
                 $folder.css({ 'display': 'block', 'opacity': 1 });
             }
             // feed_list_view.js: scroll to the active Timeless theme row on initial async render

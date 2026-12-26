@@ -567,10 +567,12 @@ NEWSBLUR.utils = {
                 $option.attr('selected', true);
             }
 
-            var $option = $.make('option', { value: 'trending:timeless_reads' }, gettext("Timeless Reads"));
-            $options.append($option);
-            if (selected_folder_title == "trending:timeless_reads") {
-                $option.attr('selected', true);
+            if (NEWSBLUR.Globals.is_staff || selected_folder_title == "trending:timeless_reads") {
+                var $option = $.make('option', { value: 'trending:timeless_reads' }, gettext("Timeless Reads"));
+                $options.append($option);
+                if (selected_folder_title == "trending:timeless_reads") {
+                    $option.attr('selected', true);
+                }
             }
         }
 

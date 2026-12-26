@@ -268,14 +268,14 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
                     ]),
                     $.make('div', { className: 'NB-pref-detail' }, this.make_autoopen_folders())
                 ]),
-                this.make_row('NB-preference-showglobalsharedstories', gettext('Special Folders'), gettext('Built-in story lists in the sidebar'), this.make_chips([
+                this.make_row('NB-preference-showglobalsharedstories', gettext('Special Folders'), gettext('Built-in story lists in the sidebar'), this.make_chips(_.compact([
                     { id: 'NB-preference-showglobalsharedstories-1', name: 'show_global_shared_stories', label: gettext('Global Shared Stories') },
                     { id: 'NB-preference-showinfrequentsitestories-1', name: 'show_infrequent_site_stories', label: gettext('Infrequent Site Stories') },
                     { id: 'NB-preference-showwidelyreadstories-1', name: 'show_widely_read_stories', label: gettext('Widely Read Stories') },
                     { id: 'NB-preference-showlongreads-1', name: 'show_long_reads', label: gettext('Long Reads') },
                     { id: 'NB-preference-showgoodreads-1', name: 'show_good_reads', label: gettext('Good Reads') },
-                    { id: 'NB-preference-showtimelessreads-1', name: 'show_timeless_reads', label: gettext('Timeless Reads') }
-                ])),
+                    NEWSBLUR.Globals.is_staff ? { id: 'NB-preference-showtimelessreads-1', name: 'show_timeless_reads', label: gettext('Timeless Reads') } : null
+                ]))),
                 this.make_row('NB-preference-briefing-enabled', gettext('Daily Briefing'), gettext('AI-curated summary of your top stories'), this.make_cards('briefing_enabled', [
                     { value: 'true', caption: gettext('On'), art: 'briefing-on', tip: gettext('Enable daily briefings') },
                     { value: 'false', caption: gettext('Off'), art: 'briefing-off', tip: gettext('Turn off automatic briefing generation') }
