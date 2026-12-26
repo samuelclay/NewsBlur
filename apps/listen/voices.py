@@ -66,9 +66,9 @@ LIBRARY_SORTS = {
 
 # Premade voices are on every ElevenLabs plan. They stand in for library voices the account can't use.
 FALLBACK_VOICES = {
-    "female": "EXAVITQu4vr4xnSDxMaL",
-    "male": "JBFqnCBsd6RMkjVDRZzb",
-    "neutral": "SAz9YHcvj6GT2YYXdXww",
+    "female": "OZ0L6eISlOejga3XjDFt",
+    "male": "6WwXjDDEMyNmFG95zycZ",
+    "neutral": "dvbL7qkNGZY1IqPGZAjM",
 }
 
 
