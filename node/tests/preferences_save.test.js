@@ -140,25 +140,48 @@ test('a new language does not reload the page over a change that failed to save'
     assert.equal(fixture.reloads(), 1);
 });
 
-test('changing image_preview or show_content_preview in Preferences syncs both Split and List prefs when Appearance is loaded', () => {
-    const pinned = [];
-    const requests = [];
+test('Preferences replaces obsolete spacing/preview controls with Style links and live-refreshes order, clustering, sideoptions, and cleared overrides', () => {
+    const src = fs.readFileSync(path.join(__dirname, '../../media/js/newsblur/reader/reader_preferences.js'), 'utf8');
+    assert.doesNotMatch(src, /make_cards\('density'/);
+    assert.doesNotMatch(src, /make_cards\('show_content_preview'/);
+    assert.doesNotMatch(src, /make_cards\('image_preview'/);
+    assert.match(src, /NB-link-open-style/);
+
+    let reloaded = 0;
+    let styled = 0;
+    let view_switched = 0;
+    let refreshed_sideoptions = 0;
     const noop = () => {};
-    const element = {};
-    for (const method of ['text', 'addClass', 'toggleClass']) element[method] = () => element;
+    const element = {
+        text: () => element,
+        addClass: () => element,
+        removeClass: () => element,
+        toggleClass: () => element,
+        each: (fn) => {
+            fn.call({ nb_story_detail_view: { refresh_sideoptions: () => { refreshed_sideoptions += 1; } } });
+            return element;
+        },
+    };
     const context = {
         NEWSBLUR: {
             Modal: function () {},
             Globals: { is_premium: true, is_archive: true },
-            Preferences: { show_content_preview: 'medium', image_preview: 'small-right', ss_content_preview: 'medium', ss_image_preview: 'small-right' },
-            Appearance: {
-                pin_inherited: noop,
-                pin_customize_key: (area, pref) => pinned.push(`${area}:${pref}`),
+            Preferences: {},
+            assets: {
+                clear_view_settings: (type, cb) => cb({ removed: 2 }),
             },
             reader: {
-                switch_feed_view_unread_view: noop, apply_story_styling: noop, apply_tipsy_titles: noop,
-                adjust_for_narrow_window: noop, add_body_classes: noop, check_and_load_ssl: noop,
-                force_feeds_refresh: noop, clear_realtime_new_stories: noop,
+                active_feed: 'river:',
+                switch_feed_view_unread_view: noop,
+                apply_story_styling: (reset) => { if (reset) styled += 1; },
+                apply_tipsy_titles: noop,
+                adjust_for_narrow_window: noop,
+                add_body_classes: noop,
+                check_and_load_ssl: noop,
+                force_feeds_refresh: noop,
+                clear_realtime_new_stories: noop,
+                reload_feed: () => { reloaded += 1; },
+                switch_to_correct_view: () => { view_switched += 1; },
             },
             app: {
                 story_list: { show_stories_preference_in_feed_view: noop },
@@ -170,40 +193,34 @@ test('changing image_preview or show_content_preview in Preferences syncs both S
         _: {
             extend: Object.assign, bind: (fn, self) => fn.bind(self),
             each: (object, fn) => Object.keys(object).forEach(key => fn(object[key], key)),
+            keys: Object.keys,
             isEqual: (a, b) => a === b, isEmpty: object => Object.keys(object).length === 0,
             isNumber: value => typeof value === 'number',
             any: (list, fn) => list.some(fn),
         },
         $: Object.assign(() => element, { extend: Object.assign }),
         gettext: text => text,
+        ngettext: (s, p, n) => (n === 1 ? s : p),
+        interpolate: (fmt) => fmt,
         window: { location: { reload: noop } },
         clearTimeout: noop,
         setTimeout: noop,
     };
-    vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../media/js/newsblur/reader/reader_preferences.js'), 'utf8'), context);
+    vm.runInNewContext(src, context);
     const dialog = Object.create(context.NEWSBLUR.ReaderPreferences.prototype);
-    const form = { show_content_preview: '1', image_preview: 'small-right' };
-    dialog.serialize_preferences = () => Object.assign({}, form);
-    dialog.original_preferences = Object.assign({}, form);
-    dialog.set_status = noop;
-    dialog.model = {
-        save_preferences(changed, done) { requests.push(Object.assign({}, changed)); done({ code: 1 }); },
-    };
+    dialog.$modal = element;
 
-    form.show_content_preview = '0';
-    form.image_preview = 'none';
-    dialog.save_preferences();
+    dialog.apply_saved_preferences({ default_order: 'oldest' });
+    dialog.apply_saved_preferences({ story_clustering: false });
+    assert.equal(reloaded, 2, 'Changing default_order or story_clustering reloads the active feed');
 
-    assert.deepEqual(requests[0], {
-        show_content_preview: 'title',
-        ss_content_preview: 'title',
-        image_preview: 'none',
-        ss_image_preview: 'none',
-    });
-    assert.deepEqual(pinned, [
-        'titles:show_content_preview',
-        'split:ss_content_preview',
-        'titles:image_preview',
-        'split:ss_image_preview',
-    ]);
+    dialog.apply_saved_preferences({ show_sideoption_email: false });
+    assert.equal(refreshed_sideoptions, 1, 'Toggling a story button refreshes open story sideoptions live');
+
+    dialog.clear_overrides('layout');
+    dialog.clear_overrides('order');
+    dialog.clear_overrides('view');
+    assert.equal(styled, 4, 'Clearing layout overrides reapplies story styling');
+    assert.equal(reloaded, 3, 'Clearing order overrides reloads active feed');
+    assert.equal(view_switched, 1, 'Clearing view overrides refreshes story view');
 });
