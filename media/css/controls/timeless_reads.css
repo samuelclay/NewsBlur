@@ -81,12 +81,29 @@
 
 .NB-timeless-theme-row[data-slug="ai"] .NB-timeless-theme-dot { background: #6b63b5; }
 .NB-timeless-theme-row[data-slug="computing"] .NB-timeless-theme-dot { background: #3b7ea1; }
-.NB-timeless-theme-row[data-slug="science"] .NB-timeless-theme-dot { background: #3f8f6b; }
-.NB-timeless-theme-row[data-slug="society"] .NB-timeless-theme-dot { background: #b56a46; }
+.NB-timeless-theme-row[data-slug="internet"] .NB-timeless-theme-dot { background: #4c75a3; }
+.NB-timeless-theme-row[data-slug="philosophy"] .NB-timeless-theme-dot { background: #7e649e; }
+.NB-timeless-theme-row[data-slug="psychology"] .NB-timeless-theme-dot { background: #9a5d8f; }
 .NB-timeless-theme-row[data-slug="life"] .NB-timeless-theme-dot { background: #c28538; }
-.NB-timeless-theme-row[data-slug="culture"] .NB-timeless-theme-dot { background: #a85678; }
-.NB-timeless-theme-row[data-slug="design"] .NB-timeless-theme-dot { background: #3f878f; }
+.NB-timeless-theme-row[data-slug="religion"] .NB-timeless-theme-dot { background: #a67c46; }
+.NB-timeless-theme-row[data-slug="society"] .NB-timeless-theme-dot { background: #b56a46; }
+.NB-timeless-theme-row[data-slug="politics"] .NB-timeless-theme-dot { background: #b2544e; }
+.NB-timeless-theme-row[data-slug="economics"] .NB-timeless-theme-dot { background: #598249; }
+.NB-timeless-theme-row[data-slug="education"] .NB-timeless-theme-dot { background: #4a8a73; }
 .NB-timeless-theme-row[data-slug="business"] .NB-timeless-theme-dot { background: #647c45; }
+.NB-timeless-theme-row[data-slug="math"] .NB-timeless-theme-dot { background: #3e6fa8; }
+.NB-timeless-theme-row[data-slug="space"] .NB-timeless-theme-dot { background: #4d5e9c; }
+.NB-timeless-theme-row[data-slug="biology"] .NB-timeless-theme-dot { background: #3f8f6b; }
+.NB-timeless-theme-row[data-slug="climate"] .NB-timeless-theme-dot { background: #2f8b78; }
+.NB-timeless-theme-row[data-slug="health"] .NB-timeless-theme-dot { background: #c05d6b; }
+.NB-timeless-theme-row[data-slug="engineering"] .NB-timeless-theme-dot { background: #6b7888; }
+.NB-timeless-theme-row[data-slug="food"] .NB-timeless-theme-dot { background: #c47542; }
+.NB-timeless-theme-row[data-slug="cities"] .NB-timeless-theme-dot { background: #8c7258; }
+.NB-timeless-theme-row[data-slug="design"] .NB-timeless-theme-dot { background: #3f878f; }
+.NB-timeless-theme-row[data-slug="arts"] .NB-timeless-theme-dot { background: #a85678; }
+.NB-timeless-theme-row[data-slug="games"] .NB-timeless-theme-dot { background: #548562; }
+.NB-timeless-theme-row[data-slug="writing"] .NB-timeless-theme-dot { background: #8b6750; }
+.NB-timeless-theme-row[data-slug="history"] .NB-timeless-theme-dot { background: #9a6b42; }
 
 .NB-timeless-theme-row.NB-timeless-format-row .NB-timeless-theme-dot {
     border-radius: 2px;

@@ -27,14 +27,31 @@ struct TimelessThemeItem: Identifiable, Hashable {
     static let themePrefix = "timeless:"
 
     static let defaultThemes: [TimelessThemeItem] = [
-        TimelessThemeItem(slug: "ai", name: "AI", kind: "theme", count: 0, accentHex: 0x6B63B5),
-        TimelessThemeItem(slug: "computing", name: "Computing & Math", kind: "theme", count: 0, accentHex: 0x3B7EA1),
-        TimelessThemeItem(slug: "science", name: "Science & Nature", kind: "theme", count: 0, accentHex: 0x3F8F6B),
-        TimelessThemeItem(slug: "society", name: "Society & History", kind: "theme", count: 0, accentHex: 0xB56A46),
-        TimelessThemeItem(slug: "life", name: "Life & Mind", kind: "theme", count: 0, accentHex: 0xC28538),
-        TimelessThemeItem(slug: "culture", name: "Culture & Arts", kind: "theme", count: 0, accentHex: 0xA85678),
-        TimelessThemeItem(slug: "design", name: "Design & Internet", kind: "theme", count: 0, accentHex: 0x3F878F),
-        TimelessThemeItem(slug: "business", name: "Business & Economics", kind: "theme", count: 0, accentHex: 0x647C45),
+        TimelessThemeItem(slug: "ai", name: "AI & Machine Learning", kind: "theme", count: 0, accentHex: 0x6B63B5),
+        TimelessThemeItem(slug: "computing", name: "Computing & Software", kind: "theme", count: 0, accentHex: 0x3B7EA1),
+        TimelessThemeItem(slug: "internet", name: "Internet & Digital Culture", kind: "theme", count: 0, accentHex: 0x4C75A3),
+        TimelessThemeItem(slug: "philosophy", name: "Philosophy & Ideas", kind: "theme", count: 0, accentHex: 0x7E649E),
+        TimelessThemeItem(slug: "psychology", name: "Psychology & Mind", kind: "theme", count: 0, accentHex: 0x9A5D8F),
+        TimelessThemeItem(slug: "life", name: "Life & Relationships", kind: "theme", count: 0, accentHex: 0xC28538),
+        TimelessThemeItem(slug: "religion", name: "Religion & Spirituality", kind: "theme", count: 0, accentHex: 0xA67C46),
+        TimelessThemeItem(slug: "society", name: "Society & Institutions", kind: "theme", count: 0, accentHex: 0xB56A46),
+        TimelessThemeItem(slug: "politics", name: "Politics & Law", kind: "theme", count: 0, accentHex: 0xB2544E),
+        TimelessThemeItem(slug: "economics", name: "Economics & Finance", kind: "theme", count: 0, accentHex: 0x598249),
+        TimelessThemeItem(slug: "education", name: "Education & Learning", kind: "theme", count: 0, accentHex: 0x4A8A73),
+        TimelessThemeItem(slug: "business", name: "Business & Startups", kind: "theme", count: 0, accentHex: 0x647C45),
+        TimelessThemeItem(slug: "math", name: "Math & Physics", kind: "theme", count: 0, accentHex: 0x3E6FA8),
+        TimelessThemeItem(slug: "space", name: "Space & Astronomy", kind: "theme", count: 0, accentHex: 0x4D5E9C),
+        TimelessThemeItem(slug: "biology", name: "Biology & Nature", kind: "theme", count: 0, accentHex: 0x3F8F6B),
+        TimelessThemeItem(slug: "climate", name: "Climate & Energy", kind: "theme", count: 0, accentHex: 0x2F8B78),
+        TimelessThemeItem(slug: "health", name: "Health & Medicine", kind: "theme", count: 0, accentHex: 0xC05D6B),
+        TimelessThemeItem(slug: "engineering", name: "Engineering & Hardware", kind: "theme", count: 0, accentHex: 0x6B7888),
+        TimelessThemeItem(slug: "food", name: "Food & Travel", kind: "theme", count: 0, accentHex: 0xC47542),
+        TimelessThemeItem(slug: "cities", name: "Cities & Architecture", kind: "theme", count: 0, accentHex: 0x8C7258),
+        TimelessThemeItem(slug: "design", name: "Design & Craft", kind: "theme", count: 0, accentHex: 0x3F878F),
+        TimelessThemeItem(slug: "arts", name: "Arts, Film & Music", kind: "theme", count: 0, accentHex: 0xA85678),
+        TimelessThemeItem(slug: "games", name: "Games & Sports", kind: "theme", count: 0, accentHex: 0x548562),
+        TimelessThemeItem(slug: "writing", name: "Writing & Literature", kind: "theme", count: 0, accentHex: 0x8B6750),
+        TimelessThemeItem(slug: "history", name: "History & Biography", kind: "theme", count: 0, accentHex: 0x9A6B42),
     ]
 
     static let defaultFormats: [TimelessThemeItem] = [
@@ -147,7 +164,7 @@ struct TimelessThemeItem: Identifiable, Hashable {
     }
 
     static func sidebarThemeIDs() -> [String] {
-        (defaultThemes + defaultFormats).map { $0.feedID }
+        (defaultFormats + defaultThemes).map { $0.feedID }
     }
 
     static func themeSlug(from folderOrFeedID: String?) -> String {
@@ -160,14 +177,31 @@ struct TimelessThemeItem: Identifiable, Hashable {
 
     static func localizedThemeTitle(forSlug slug: String, fallback: String? = nil) -> String {
         switch slug {
-        case "ai": return NBLocalization.text("AI")
-        case "computing": return NBLocalization.text("Computing & Math")
-        case "science": return NBLocalization.text("Science & Nature")
-        case "society": return NBLocalization.text("Society & History")
-        case "life": return NBLocalization.text("Life & Mind")
-        case "culture": return NBLocalization.text("Culture & Arts")
-        case "design": return NBLocalization.text("Design & Internet")
-        case "business": return NBLocalization.text("Business & Economics")
+        case "ai": return NBLocalization.text("AI & Machine Learning")
+        case "computing": return NBLocalization.text("Computing & Software")
+        case "internet": return NBLocalization.text("Internet & Digital Culture")
+        case "philosophy": return NBLocalization.text("Philosophy & Ideas")
+        case "psychology": return NBLocalization.text("Psychology & Mind")
+        case "life": return NBLocalization.text("Life & Relationships")
+        case "religion": return NBLocalization.text("Religion & Spirituality")
+        case "society": return NBLocalization.text("Society & Institutions")
+        case "politics": return NBLocalization.text("Politics & Law")
+        case "economics": return NBLocalization.text("Economics & Finance")
+        case "education": return NBLocalization.text("Education & Learning")
+        case "business": return NBLocalization.text("Business & Startups")
+        case "math": return NBLocalization.text("Math & Physics")
+        case "space": return NBLocalization.text("Space & Astronomy")
+        case "biology": return NBLocalization.text("Biology & Nature")
+        case "climate": return NBLocalization.text("Climate & Energy")
+        case "health": return NBLocalization.text("Health & Medicine")
+        case "engineering": return NBLocalization.text("Engineering & Hardware")
+        case "food": return NBLocalization.text("Food & Travel")
+        case "cities": return NBLocalization.text("Cities & Architecture")
+        case "design": return NBLocalization.text("Design & Craft")
+        case "arts": return NBLocalization.text("Arts, Film & Music")
+        case "games": return NBLocalization.text("Games & Sports")
+        case "writing": return NBLocalization.text("Writing & Literature")
+        case "history": return NBLocalization.text("History & Biography")
         case "deep-dives": return NBLocalization.text("Deep Dives")
         case "personal-essays": return NBLocalization.text("Personal Essays")
         case "short-reads": return NBLocalization.text("Short Reads")

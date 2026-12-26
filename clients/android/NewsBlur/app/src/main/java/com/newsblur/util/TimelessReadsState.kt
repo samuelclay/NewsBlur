@@ -64,17 +64,34 @@ object TimelessReadsState {
     @JvmField
     val SIDEBAR_ITEMS: List<ThemeItem> =
         listOf(
-            ThemeItem("ai", "AI", R.string.timeless_theme_ai, false, 0xFF7C5CD6.toInt()),
-            ThemeItem("computing", "Computing & Math", R.string.timeless_theme_computing, false, 0xFF3E7CB1.toInt()),
-            ThemeItem("science", "Science & Nature", R.string.timeless_theme_science, false, 0xFF2F8F6B.toInt()),
-            ThemeItem("society", "Society & History", R.string.timeless_theme_society, false, 0xFFB86B35.toInt()),
-            ThemeItem("life", "Life & Mind", R.string.timeless_theme_life, false, 0xFFC25B7C.toInt()),
-            ThemeItem("culture", "Culture & Arts", R.string.timeless_theme_culture, false, 0xFFA252A8.toInt()),
-            ThemeItem("design", "Design & Internet", R.string.timeless_theme_design, false, 0xFF2D8C9E.toInt()),
-            ThemeItem("business", "Business & Economics", R.string.timeless_theme_business, false, 0xFF6E7F3B.toInt()),
             ThemeItem("deep-dives", "Deep Dives", R.string.timeless_format_deep_dives, true, 0xFF5A6D7E.toInt()),
             ThemeItem("personal-essays", "Personal Essays", R.string.timeless_format_personal_essays, true, 0xFF8C6D46.toInt()),
             ThemeItem("short-reads", "Short Reads", R.string.timeless_format_short_reads, true, 0xFF4E8064.toInt()),
+            ThemeItem("ai", "AI & Machine Learning", R.string.timeless_theme_ai, false, 0xFF6B63B5.toInt()),
+            ThemeItem("computing", "Computing & Software", R.string.timeless_theme_computing, false, 0xFF3B7EA1.toInt()),
+            ThemeItem("internet", "Internet & Digital Culture", R.string.timeless_theme_internet, false, 0xFF4C75A3.toInt()),
+            ThemeItem("philosophy", "Philosophy & Ideas", R.string.timeless_theme_philosophy, false, 0xFF7E649E.toInt()),
+            ThemeItem("psychology", "Psychology & Mind", R.string.timeless_theme_psychology, false, 0xFF9A5D8F.toInt()),
+            ThemeItem("life", "Life & Relationships", R.string.timeless_theme_life, false, 0xFFC28538.toInt()),
+            ThemeItem("religion", "Religion & Spirituality", R.string.timeless_theme_religion, false, 0xFFA67C46.toInt()),
+            ThemeItem("society", "Society & Institutions", R.string.timeless_theme_society, false, 0xFFB56A46.toInt()),
+            ThemeItem("politics", "Politics & Law", R.string.timeless_theme_politics, false, 0xFFB2544E.toInt()),
+            ThemeItem("economics", "Economics & Finance", R.string.timeless_theme_economics, false, 0xFF598249.toInt()),
+            ThemeItem("education", "Education & Learning", R.string.timeless_theme_education, false, 0xFF4A8A73.toInt()),
+            ThemeItem("business", "Business & Startups", R.string.timeless_theme_business, false, 0xFF647C45.toInt()),
+            ThemeItem("math", "Math & Physics", R.string.timeless_theme_math, false, 0xFF3E6FA8.toInt()),
+            ThemeItem("space", "Space & Astronomy", R.string.timeless_theme_space, false, 0xFF4D5E9C.toInt()),
+            ThemeItem("biology", "Biology & Nature", R.string.timeless_theme_biology, false, 0xFF3F8F6B.toInt()),
+            ThemeItem("climate", "Climate & Energy", R.string.timeless_theme_climate, false, 0xFF2F8B78.toInt()),
+            ThemeItem("health", "Health & Medicine", R.string.timeless_theme_health, false, 0xFFC05D6B.toInt()),
+            ThemeItem("engineering", "Engineering & Hardware", R.string.timeless_theme_engineering, false, 0xFF6B7888.toInt()),
+            ThemeItem("food", "Food & Travel", R.string.timeless_theme_food, false, 0xFFC47542.toInt()),
+            ThemeItem("cities", "Cities & Architecture", R.string.timeless_theme_cities, false, 0xFF8C7258.toInt()),
+            ThemeItem("design", "Design & Craft", R.string.timeless_theme_design, false, 0xFF3F878F.toInt()),
+            ThemeItem("arts", "Arts, Film & Music", R.string.timeless_theme_arts, false, 0xFFA85678.toInt()),
+            ThemeItem("games", "Games & Sports", R.string.timeless_theme_games, false, 0xFF548562.toInt()),
+            ThemeItem("writing", "Writing & Literature", R.string.timeless_theme_writing, false, 0xFF8B6750.toInt()),
+            ThemeItem("history", "History & Biography", R.string.timeless_theme_history, false, 0xFF9A6B42.toInt()),
         )
 
     val STARTER_PILLS: List<String> =
@@ -185,7 +202,7 @@ object TimelessReadsState {
     @JvmStatic
     fun isFirstFormatItem(position: Int): Boolean =
         position > 0 && position < SIDEBAR_ITEMS.size &&
-            SIDEBAR_ITEMS[position].isFormat && !SIDEBAR_ITEMS[position - 1].isFormat
+            !SIDEBAR_ITEMS[position].isFormat && SIDEBAR_ITEMS[position - 1].isFormat
 
     @JvmStatic
     @JvmOverloads

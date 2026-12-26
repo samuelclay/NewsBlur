@@ -19,12 +19,7 @@ import datetime
 from django.core.management.base import BaseCommand
 
 from apps.timeless.dates import backfill_timeless_dates
-from apps.timeless.enrich import (
-    embed_stories,
-    poll_haiku_batches,
-    submit_haiku_batch,
-    tag_stories_direct,
-)
+from apps.timeless.enrich import embed_stories, poll_haiku_batches, submit_haiku_batch, tag_stories_direct
 from apps.timeless.ingest import (
     crawl_outbound_links,
     fetch_pending_stories,
@@ -34,11 +29,7 @@ from apps.timeless.ingest import (
     sync_newsblur_evergreen,
 )
 from apps.timeless.models import MTimelessStory, MTimelessValueModel
-from apps.timeless.ranker import (
-    FLOW_VERSION,
-    fit_ridge_value_model,
-    project_embedding_to_z,
-)
+from apps.timeless.ranker import FLOW_VERSION, fit_ridge_value_model, project_embedding_to_z
 from apps.timeless.search import SearchTimelessStory
 
 
@@ -67,6 +58,15 @@ class Command(BaseCommand):
         parser.add_argument("--limit", type=int, default=500)
         parser.add_argument("--min-words", type=int, default=350)
         parser.add_argument("--min-saves", type=int, default=0)
+        parser.add_argument("--feed-limit", type=int, default=200)
+        parser.add_argument("--max-stories-per-month", type=int, default=45)
+        parser.add_argument("--per-feed-cap", type=int, default=400)
+        parser.add_argument("--per-feed-top", type=int, default=15)
+        parser.add_argument("--skip-trending", action="store_true")
+        parser.add_argument("--seed-limit", type=int, default=500)
+        parser.add_argument("--min-inbound", type=int, default=2)
+        parser.add_argument("--batch-size", type=int, default=2000)
+        parser.add_argument("--retag", action="store_true")
         parser.add_argument("--reset-cursor", action="store_true")
         parser.add_argument("--mode", choices=["batch", "direct"], default="batch")
         parser.add_argument("--workers", type=int, default=10)
@@ -91,11 +91,24 @@ class Command(BaseCommand):
             self.stdout.write(f"sync_flaneur: {res}")
 
         elif stage == "sync_newsblur":
-            res = sync_newsblur_evergreen(limit=limit, min_words=options["min_words"])
+            res = sync_newsblur_evergreen(
+                limit=limit,
+                min_saves=max(options["min_saves"], 2),
+                min_words=options["min_words"],
+                feed_limit=options["feed_limit"],
+                max_stories_per_month=options["max_stories_per_month"] or None,
+                per_feed_cap=options["per_feed_cap"],
+                per_feed_top=options["per_feed_top"],
+                skip_trending=options["skip_trending"],
+            )
             self.stdout.write(f"sync_newsblur: {res}")
 
         elif stage == "crawl_links":
-            res = crawl_outbound_links(limit=limit)
+            res = crawl_outbound_links(
+                limit=limit,
+                min_inbound=options["min_inbound"],
+                seed_limit=options["seed_limit"],
+            )
             self.stdout.write(f"crawl_links: {res}")
 
         elif stage == "fetch_content":
@@ -127,12 +140,32 @@ class Command(BaseCommand):
             self.stdout.write(f"backfill_dates: {res}")
 
         elif stage == "tag":
+            if options["retag"]:
+                cleared = MTimelessStory.objects(fetch_status="fetched", tagged_at__ne=None).update(
+                    unset__tagged_at=1,
+                    unset__tagging_batch_id=1,
+                    unset__tagging_claimed_at=1,
+                )
+                self.stdout.write(f"retag: cleared tagged_at on {cleared} fetched stories")
             if options["mode"] == "direct":
                 res = tag_stories_direct(limit=limit, workers=options["workers"])
                 self.stdout.write(f"tag (direct): {res}")
             else:
-                job = submit_haiku_batch(limit=limit)
-                self.stdout.write(f"tag (batch): {job.batch_id if job else 'no untagged stories'}")
+                batch_size = max(1, min(options["batch_size"], 5000))
+                remaining = limit
+                batch_ids = []
+                while remaining > 0:
+                    chunk = min(batch_size, remaining)
+                    job = submit_haiku_batch(limit=chunk)
+                    if not job:
+                        break
+                    batch_ids.append(f"{job.batch_id}({len(job.story_hashes or [])})")
+                    remaining -= len(job.story_hashes or [])
+                    if len(job.story_hashes or []) < chunk:
+                        break
+                self.stdout.write(
+                    f"tag (batch): {', '.join(batch_ids) if batch_ids else 'no untagged stories'}"
+                )
 
         elif stage == "poll_batches":
             res = poll_haiku_batches()
@@ -229,7 +262,8 @@ class Command(BaseCommand):
             if not story.taste_z:
                 rng = np.random.RandomState(1000 + story.region_id * 100 + idx)
                 base = np.zeros(256, dtype=np.float32)
-                base[story.region_id * 30 : (story.region_id + 1) * 30] = 1.0
+                slot = int(story.region_id or 0) % 25
+                base[slot * 10 : (slot + 1) * 10] = 1.0
                 vec = base + rng.normal(0.0, 0.25, 256).astype(np.float32)
                 vec = vec / (np.linalg.norm(vec) + 1e-8)
                 story.content_vector = [round(float(v), 6) for v in vec.tolist()]

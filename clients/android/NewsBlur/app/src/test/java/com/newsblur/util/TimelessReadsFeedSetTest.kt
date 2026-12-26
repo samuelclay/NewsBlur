@@ -44,16 +44,17 @@ class TimelessReadsFeedSetTest {
     }
 
     @Test
-    fun sidebarTaxonomyCoversEightBroadThemesAndThreeFormatShortcuts() {
+    fun sidebarTaxonomyCoversDeweyThemesAndThreeFormatShortcuts() {
         val themes = TimelessReadsState.SIDEBAR_ITEMS.filterNot { it.isFormat }
         val formats = TimelessReadsState.SIDEBAR_ITEMS.filter { it.isFormat }
 
-        assertEquals(8, themes.size)
+        assertEquals(25, themes.size)
         assertEquals(3, formats.size)
-        assertTrue(TimelessReadsState.isFirstFormatItem(8))
+        assertTrue(TimelessReadsState.isFirstFormatItem(3))
         assertFalse(TimelessReadsState.isFirstFormatItem(0))
-        assertEquals("AI", TimelessReadsState.themeNameForSlug("ai"))
+        assertEquals("AI & Machine Learning", TimelessReadsState.themeNameForSlug("ai"))
         assertEquals("Deep Dives", TimelessReadsState.themeNameForSlug("deep-dives"))
+        assertEquals("History & Biography", TimelessReadsState.themeNameForSlug("history"))
     }
 
     @Test

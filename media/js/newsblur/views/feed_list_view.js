@@ -319,23 +319,7 @@ NEWSBLUR.Views.FeedList = Backbone.View.extend({
             var active_theme = NEWSBLUR.reader.timeless_state && NEWSBLUR.reader.timeless_state.theme;
             var rows = [];
 
-            _.each(themes, function (t) {
-                var selected = NEWSBLUR.reader.is_timeless_feed() && active_theme === t.slug;
-                var label = NEWSBLUR.reader._timeless_theme_name(t.slug) || t.name;
-                rows.push($.make('li', {
-                    className: 'NB-timeless-theme-row' + (selected ? ' NB-selected' : ''),
-                    'data-slug': t.slug,
-                    'data-name': label,
-                    role: 'link'
-                }, [
-                    $.make('span', { className: 'NB-timeless-theme-dot' }),
-                    $.make('span', { className: 'NB-timeless-theme-name' }, label),
-                    t.count ? $.make('span', { className: 'NB-timeless-theme-count' }, Inflector.commas(t.count)) : null
-                ]));
-            });
-
             if (formats.length) {
-                rows.push($.make('li', { className: 'NB-timeless-format-divider', 'aria-hidden': 'true' }));
                 _.each(formats, function (f) {
                     var selected = NEWSBLUR.reader.is_timeless_feed() && active_theme === f.slug;
                     var label = NEWSBLUR.reader._timeless_theme_name(f.slug) || f.name;
@@ -350,7 +334,25 @@ NEWSBLUR.Views.FeedList = Backbone.View.extend({
                         f.count ? $.make('span', { className: 'NB-timeless-theme-count' }, Inflector.commas(f.count)) : null
                     ]));
                 });
+                if (themes.length) {
+                    rows.push($.make('li', { className: 'NB-timeless-format-divider', 'aria-hidden': 'true' }));
+                }
             }
+
+            _.each(themes, function (t) {
+                var selected = NEWSBLUR.reader.is_timeless_feed() && active_theme === t.slug;
+                var label = NEWSBLUR.reader._timeless_theme_name(t.slug) || t.name;
+                rows.push($.make('li', {
+                    className: 'NB-timeless-theme-row' + (selected ? ' NB-selected' : ''),
+                    'data-slug': t.slug,
+                    'data-name': label,
+                    role: 'link'
+                }, [
+                    $.make('span', { className: 'NB-timeless-theme-dot' }),
+                    $.make('span', { className: 'NB-timeless-theme-name' }, label),
+                    t.count ? $.make('span', { className: 'NB-timeless-theme-count' }, Inflector.commas(t.count)) : null
+                ]));
+            });
 
             var had_selected_row = !!$list.find('.NB-timeless-theme-row.NB-selected').length;
             $list.empty().append(rows);

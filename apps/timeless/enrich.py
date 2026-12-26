@@ -28,12 +28,7 @@ from openai import OpenAI
 from apps.search.projection_matrix import project_vector
 from apps.timeless.models import MTimelessBatchJob, MTimelessStory, strip_html_text
 from apps.timeless.ranker import project_embedding_to_z
-from apps.timeless.taxonomy import (
-    STYLE_TAGS,
-    THEME_SLUGS,
-    normalize_style_tags,
-    normalize_theme,
-)
+from apps.timeless.taxonomy import STYLE_TAGS, THEME_SLUGS, THEMES, normalize_style_tags, normalize_theme
 from utils import log as logging
 from utils.llm_costs import LLMCostTracker
 from utils.llm_models import ANTHROPIC_MODEL
@@ -44,10 +39,12 @@ FEATURE_EMBED = "timeless_embeddings"
 LABEL_EMBED_CACHE_PREFIX = "timeless:label_z:"
 LABEL_EMBED_CACHE_TTL = 60 * 60 * 24 * 30  # 30 days
 
+_THEME_GUIDE = "\n".join(f"    - {t['slug']}: {t['name']} ({t['description']})" for t in THEMES)
+
 TAGGING_SYSTEM_PROMPT = (
     "You classify essays and blog posts for NewsBlur's Timeless Reads archive.\n"
     "Return ONLY valid JSON with these exact keys:\n"
-    "  theme: one slug from [" + ", ".join(THEME_SLUGS) + "]\n"
+    "  theme: one slug from [" + ", ".join(THEME_SLUGS) + "] choosing the best fit:\n" + _THEME_GUIDE + "\n"
     "  subtopics: array of 2 to 4 concise Title Case topic labels (1-3 words each)\n"
     "  style_tags: array of 1 to 3 tags chosen ONLY from [" + ", ".join(STYLE_TAGS) + "]\n"
     "  evergreen_score: float 0.0-1.0 (1.0 = timeless essay still worth reading in 5+ years; "

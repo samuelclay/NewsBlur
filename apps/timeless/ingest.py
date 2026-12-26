@@ -639,69 +639,83 @@ def sync_flaneur_index(limit=2000, min_words=350, min_saves=0, reset_cursor=Fals
     return {"created": created_count, "updated": updated_count, "scanned": scanned, "cursor": cursor}
 
 
-def sync_newsblur_evergreen(limit=500, min_saves=2, min_words=450):
-    """Ingest high-save evergreen stories from NewsBlur's own MStarredStory and Good/Long Reads."""
+def sync_newsblur_evergreen(
+    limit=500,
+    min_saves=2,
+    min_words=450,
+    feed_limit=200,
+    max_stories_per_month=45,
+    per_feed_cap=400,
+    per_feed_top=5,
+    skip_trending=False,
+):
+    """Ingest high-save evergreen stories from NewsBlur's MStarredStory archive and Good/Long Reads.
+
+    Prioritizes low-cadence essay/blog/magazine feeds (`average_stories_per_month <= max_stories_per_month`)
+    and stories re-saved by readers across multiple years so breaking news wires don't crowd out
+    timeless essays.
+    """
     from apps.statistics.rtrending import RTrendingStory
 
     created_count = 0
     updated_count = 0
     domain_cache = {}
 
-    # 1. Pull Good Reads and Long Reads hashes from Redis
-    r_stats = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL)
-    trending_hashes = []
-    for key in (RTrendingStory.GOOD_READS_KEY, RTrendingStory.LONG_READS_KEY):
-        raw = r_stats.zrevrange(key, 0, min(limit, 500) - 1)
-        for member in raw:
-            h = member.decode("utf-8") if isinstance(member, bytes) else member
-            if h not in trending_hashes:
-                trending_hashes.append(h)
+    # 1. Pull Good Reads and Long Reads hashes from Redis (skipped during deep archive mining)
+    if not skip_trending:
+        r_stats = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL)
+        trending_hashes = []
+        for key in (RTrendingStory.GOOD_READS_KEY, RTrendingStory.LONG_READS_KEY):
+            raw = r_stats.zrevrange(key, 0, min(limit, 500) - 1)
+            for member in raw:
+                h = member.decode("utf-8") if isinstance(member, bytes) else member
+                if h not in trending_hashes:
+                    trending_hashes.append(h)
 
-    if trending_hashes:
-        mstories = MStory.objects(story_hash__in=trending_hashes).order_by()
-        for mstory in mstories:
-            # Count only newly created stories against `limit` so merging already-ingested
-            # trending stories never starves discovery of new essays in stage 2.
-            if created_count >= limit:
-                break
-            if not is_candidate_essay_url(mstory.story_permalink):
-                continue
-            plain = strip_html_text(_read_mstory_html(mstory))
-            wc = len(plain.split())
-            if wc < min_words:
-                continue
-            doc, created = upsert_timeless_candidate(
-                url=mstory.story_permalink,
-                title=mstory.story_title,
-                source="newsblur",
-                newsblur_saves=max(min_saves, 3),
-                words=wc,
-                story_date=mstory.story_date,
-                existing_mstory=mstory,
-                domain_cache=domain_cache,
-            )
-            if doc:
-                if created:
-                    created_count += 1
-                else:
-                    updated_count += 1
+        if trending_hashes:
+            mstories = MStory.objects(story_hash__in=trending_hashes).order_by()
+            for mstory in mstories:
+                # Count only newly created stories against `limit` so merging already-ingested
+                # trending stories never starves discovery of new essays in stage 2.
+                if created_count >= limit:
+                    break
+                if not is_candidate_essay_url(mstory.story_permalink):
+                    continue
+                plain = strip_html_text(_read_mstory_html(mstory))
+                wc = len(plain.split())
+                if wc < min_words:
+                    continue
+                doc, created = upsert_timeless_candidate(
+                    url=mstory.story_permalink,
+                    title=mstory.story_title,
+                    source="newsblur",
+                    newsblur_saves=max(min_saves, 3),
+                    words=wc,
+                    story_date=mstory.story_date,
+                    existing_mstory=mstory,
+                    domain_cache=domain_cache,
+                )
+                if doc:
+                    if created:
+                        created_count += 1
+                    else:
+                        updated_count += 1
 
-    # 2. Bounded, indexed saved-story sample across top public active feeds: query each feed
-    #    individually on the single-field story_feed_id index with a small per-feed $limit so
-    #    every feed in the top 200 is represented without any full-collection scan.
+    # 2. Bounded, indexed saved-story mining across public active non-news-wire feeds: query each
+    #    feed individually on the single-field story_feed_id index with a bounded per-feed $limit
+    #    and rank candidates by saves * multi-year re-save span so classic essays rise to the top.
     remaining = limit - created_count
     if remaining > 0:
-        top_feed_ids = list(
+        feed_qs = (
             Feed.objects.filter(branch_from_feed__isnull=True, active=True, num_subscribers__gt=1)
             .exclude(feed_address__startswith="daily-briefing:")
             .exclude(feed_address__startswith="timeless:")
             .exclude(feed_address__startswith="newsletter:")
-            .order_by("-active_subscribers")
-            .values_list("pk", flat=True)[:200]
         )
+        if max_stories_per_month:
+            feed_qs = feed_qs.filter(average_stories_per_month__lte=int(max_stories_per_month))
+        top_feed_ids = list(feed_qs.order_by("-active_subscribers").values_list("pk", flat=True)[:feed_limit])
         if top_feed_ids:
-            per_feed_cap = 200
-            per_feed_top = 5
             sampled_rows = []
             refresh_rows = []
             starred_coll = MStarredStory._get_collection()
@@ -709,9 +723,9 @@ def sync_newsblur_evergreen(limit=500, min_saves=2, min_words=450):
             for feed_id in top_feed_ids:
                 # apps/timeless/ingest.py: MStarredStory indexes only single-field story_feed_id
                 # (no compound (story_feed_id, starred_date) index), so this scan is intentionally
-                # bounded to the first per_feed_cap (200) starred docs per feed in index order.
+                # bounded to the first per_feed_cap starred docs per feed in index order.
                 # Within that bounded window, already-ingested essays are excluded before applying
-                # per_feed_top so repeated daily syncs advance through all qualifying essays.
+                # per_feed_top so repeated syncs advance through all qualifying essays.
                 pipeline = [
                     {"$match": {"story_feed_id": feed_id}},
                     {"$limit": per_feed_cap},
@@ -720,6 +734,8 @@ def sync_newsblur_evergreen(limit=500, min_saves=2, min_words=450):
                         "$group": {
                             "_id": "$story_hash",
                             "saves": {"$sum": 1},
+                            "min_starred": {"$min": "$starred_date"},
+                            "max_starred": {"$max": "$starred_date"},
                             "story_feed_id": {"$first": "$story_feed_id"},
                             "story_guid": {"$first": "$story_guid"},
                             "story_author_name": {"$first": "$story_author_name"},
@@ -741,9 +757,16 @@ def sync_newsblur_evergreen(limit=500, min_saves=2, min_words=450):
                         continue
                     row["_lookup_urls"] = _legacy_permalink_candidates(permalink, canon)
                     row["_domain"] = extract_domain(canon)
+                    min_st = row.get("min_starred")
+                    max_st = row.get("max_starred")
+                    span_years = 0.0
+                    if isinstance(min_st, datetime.datetime) and isinstance(max_st, datetime.datetime):
+                        span_years = max(0.0, (max_st - min_st).total_seconds() / (365.25 * 86400.0))
+                    row["_evergreen_rank"] = float(row.get("saves") or 0) * (1.0 + min(span_years, 5.0) * 0.5)
                     grouped_rows.append(row)
                 if not grouped_rows:
                     continue
+                grouped_rows.sort(key=lambda r: r["_evergreen_rank"], reverse=True)
 
                 # Both story_hash and story_permalink are indexed on MTimelessStory, so every
                 # branch of this $or uses IXSCAN without scanning the full Timeless collection.
@@ -814,7 +837,9 @@ def sync_newsblur_evergreen(limit=500, min_saves=2, min_words=450):
                 if doc and not created and int(doc.newsblur_saves or 0) > int(row.get("_prev_nb_saves") or 0):
                     updated_count += 1
 
-            sampled_rows.sort(key=lambda r: int(r.get("saves") or 0), reverse=True)
+            sampled_rows.sort(
+                key=lambda r: (r.get("_evergreen_rank", 0.0), int(r.get("saves") or 0)), reverse=True
+            )
             for row in sampled_rows:
                 if created_count >= limit:
                     break

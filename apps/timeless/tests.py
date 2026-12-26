@@ -2421,7 +2421,7 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         fake_client = MagicMock()
         good_payload = json.dumps(
             {
-                "theme": "science",
+                "theme": "math",
                 "subtopics": ["Physics"],
                 "style_tags": ["Deep Dive"],
                 "evergreen_score": 0.92,
@@ -2462,7 +2462,7 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         active_story.reload()
         rejected_story.reload()
         self.assertTrue(active_story.is_active)
-        self.assertEqual(active_story.theme, "science")
+        self.assertEqual(active_story.theme, "math")
         self.assertFalse(rejected_story.is_active)
         self.assertIsNone(rejected_story.indexed_at)
         mock_idx.assert_called_once()
@@ -3802,32 +3802,32 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         bio_essay = self.make_story(
             "bio-narrow-essay",
             title="Cellular Origami",
-            theme="science",
-            subtopics=["Biology"],
+            theme="biology",
+            subtopics=["Genetics"],
         )
-        phys_essay = self.make_story(
-            "phys-narrow-essay",
-            title="Quantum Lattices",
-            theme="science",
-            subtopics=["Physics"],
+        eco_essay = self.make_story(
+            "eco-narrow-essay",
+            title="Forest Canopies",
+            theme="biology",
+            subtopics=["Ecology"],
         )
 
-        es_bio_filters, _ = SearchTimelessStory._build_filters(tags=["Biology"])
-        self.assertNotIn("'theme': 'science'", str(es_bio_filters))
-        es_theme_filters, _ = SearchTimelessStory._build_filters(tags=["Science & Nature"])
-        self.assertIn("'theme': 'science'", str(es_theme_filters))
+        es_bio_filters, _ = SearchTimelessStory._build_filters(tags=["Genetics"])
+        self.assertNotIn("'theme': 'biology'", str(es_bio_filters))
+        es_theme_filters, _ = SearchTimelessStory._build_filters(tags=["Biology & Nature"])
+        self.assertIn("'theme': 'biology'", str(es_theme_filters))
 
-        bio_hits = SearchTimelessStory.mongo_fallback_query(tags=["Biology"])
+        bio_hits = SearchTimelessStory.mongo_fallback_query(tags=["Genetics"])
         self.assertIn(bio_essay.story_hash, bio_hits)
-        self.assertNotIn(phys_essay.story_hash, bio_hits)
+        self.assertNotIn(eco_essay.story_hash, bio_hits)
 
-        science_hits = SearchTimelessStory.mongo_fallback_query(tags=["Science & Nature"])
-        self.assertIn(bio_essay.story_hash, science_hits)
-        self.assertIn(phys_essay.story_hash, science_hits)
+        biology_hits = SearchTimelessStory.mongo_fallback_query(tags=["Biology & Nature"])
+        self.assertIn(bio_essay.story_hash, biology_hits)
+        self.assertIn(eco_essay.story_hash, biology_hits)
 
-        muted_bio_hits = SearchTimelessStory.mongo_fallback_query(theme="science", muted_themes=["Biology"])
+        muted_bio_hits = SearchTimelessStory.mongo_fallback_query(theme="biology", muted_themes=["Genetics"])
         self.assertNotIn(bio_essay.story_hash, muted_bio_hits)
-        self.assertIn(phys_essay.story_hash, muted_bio_hits)
+        self.assertIn(eco_essay.story_hash, muted_bio_hits)
 
     def test_bulk_mark_stories_as_unread_clears_durable_tlrs_flag(self):
         import redis
@@ -4650,3 +4650,97 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         extracted = extract_readable_article("https://bundle.example/data-uri", html)
         self.assertGreaterEqual(extracted["word_count"], 250)
         self.assertNotIn("AAAA", extracted["content"])
+
+    def test_sync_newsblur_evergreen_filters_news_wires_and_ranks_multi_year_saves_higher(self):
+        from django.contrib.auth.models import User
+
+        from apps.rss_feeds.models import MStarredStory, MStory
+        from apps.timeless.ingest import sync_newsblur_evergreen
+
+        u2 = User.objects.create_user(username="tl_span_u2", password="pw")
+        u3 = User.objects.create_user(username="tl_span_u3", password="pw")
+        self.addCleanup(u2.delete)
+        self.addCleanup(u3.delete)
+
+        news_wire = Feed.objects.create(
+            feed_address="https://dailywire.example/rss.xml",
+            feed_link="https://dailywire.example/",
+            feed_title="Daily Wire",
+            num_subscribers=5000,
+            active_subscribers=4000,
+            average_stories_per_month=600,
+            active=True,
+            fetched_once=True,
+        )
+        essay_blog = Feed.objects.create(
+            feed_address="https://slowessays.example/rss.xml",
+            feed_link="https://slowessays.example/",
+            feed_title="Slow Essays",
+            num_subscribers=300,
+            active_subscribers=250,
+            average_stories_per_month=4,
+            active=True,
+            fetched_once=True,
+        )
+
+        # High-cadence news wire story with 3 saves should be excluded by max_stories_per_month=45.
+        wire_hash = MStory.ensure_story_hash("wire:1", news_wire.pk)
+        for uid in (self.user.pk, u2.pk, u3.pk):
+            st = MStarredStory(
+                user_id=uid,
+                story_feed_id=news_wire.pk,
+                story_date=datetime.datetime(2025, 1, 2, 12, 0, 0),
+                starred_date=datetime.datetime(2025, 1, 2, 12, 0, 0),
+                story_title="Breaking News Wire",
+                story_permalink="https://dailywire.example/breaking-news",
+                story_guid="wire:1",
+                story_hash=wire_hash,
+                story_content="<p>Wire</p>",
+            )
+            st.save()
+            self.addCleanup(st.delete)
+
+        # Same-day burst essay (2 saves on one day) vs timeless classic (2 saves 4 years apart).
+        burst_hash = MStory.ensure_story_hash("essay:burst", essay_blog.pk)
+        classic_hash = MStory.ensure_story_hash("essay:classic", essay_blog.pk)
+        for uid in (self.user.pk, u2.pk):
+            st = MStarredStory(
+                user_id=uid,
+                story_feed_id=essay_blog.pk,
+                story_date=datetime.datetime(2025, 2, 1, 12, 0, 0),
+                starred_date=datetime.datetime(2025, 2, 1, 12, 0, 0),
+                story_title="Same Day Burst",
+                story_permalink="https://slowessays.example/burst",
+                story_guid="essay:burst",
+                story_hash=burst_hash,
+                story_content="<p>Burst</p>",
+            )
+            st.save()
+            self.addCleanup(st.delete)
+        for uid, sdate in (
+            (self.user.pk, datetime.datetime(2020, 5, 1, 12, 0, 0)),
+            (u2.pk, datetime.datetime(2024, 9, 1, 12, 0, 0)),
+        ):
+            st = MStarredStory(
+                user_id=uid,
+                story_feed_id=essay_blog.pk,
+                story_date=datetime.datetime(2020, 5, 1, 12, 0, 0),
+                starred_date=sdate,
+                story_title="Enduring Classic",
+                story_permalink="https://slowessays.example/classic",
+                story_guid="essay:classic",
+                story_hash=classic_hash,
+                story_content="<p>Classic</p>",
+            )
+            st.save()
+            self.addCleanup(st.delete)
+
+        res = sync_newsblur_evergreen(
+            limit=1,
+            min_saves=2,
+            max_stories_per_month=45,
+            skip_trending=True,
+        )
+        self.assertEqual(res["created"], 1)
+        ingested = list(MTimelessStory.objects())
+        self.assertEqual([d.story_hash for d in ingested], [classic_hash])
