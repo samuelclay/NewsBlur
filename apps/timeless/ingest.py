@@ -194,6 +194,20 @@ MSTORY_LOOKUP_FIELDS = (
 )
 
 
+def _hydrate_matched_mstory(cand):
+    """Reload only the single matched MStory with body/image fields via unique story_hash."""
+    if not cand or not getattr(cand, "story_hash", None):
+        return cand
+    if getattr(cand, "story_content_z", None) or getattr(cand, "story_content", None):
+        return cand
+    return (
+        MStory.objects(story_feed_id=cand.story_feed_id, story_hash=cand.story_hash)
+        .only(*MSTORY_LOOKUP_FIELDS, "story_content_z", "story_content", "image_urls")
+        .first()
+        or cand
+    )
+
+
 def _find_matching_mstory(feed_id, raw_url, canon_url, story_date=None, domain_cache=None):
     """Find a live MStory in `feed_id` matching `canon_url` using only indexed MStory queries.
 
@@ -214,7 +228,7 @@ def _find_matching_mstory(feed_id, raw_url, canon_url, story_date=None, domain_c
     if cached_feed_map is not None:
         hit = cached_feed_map.get(canon_url)
         if hit is not None:
-            return hit
+            return _hydrate_matched_mstory(hit)
 
     variants = list(_legacy_permalink_candidates(raw_url, canon_url))
     if raw_url and raw_url not in variants:
@@ -259,7 +273,7 @@ def _find_matching_mstory(feed_id, raw_url, canon_url, story_date=None, domain_c
             if (cand.story_permalink and canonicalize_url(cand.story_permalink) == canon_url) or (
                 cand.story_guid and canonicalize_url(cand.story_guid) == canon_url
             ):
-                return cand
+                return _hydrate_matched_mstory(cand)
 
     # Tier 2: Bounded `(story_feed_id, -story_date)` lookups centered on `story_date` (25 closest
     # at/after + 25 closest before within ±14 days) so busy feeds publishing >50 stories between
@@ -285,11 +299,11 @@ def _find_matching_mstory(feed_id, raw_url, canon_url, story_date=None, domain_c
         ):
             for cand in queryset:
                 if cand.story_permalink and canonicalize_url(cand.story_permalink) == canon_url:
-                    return cand
+                    return _hydrate_matched_mstory(cand)
 
     # Tier 3: Bounded newest-500 window cached once per feed inside `domain_cache`.
     if cached_feed_map is not None:
-        return cached_feed_map.get(canon_url)
+        return _hydrate_matched_mstory(cached_feed_map.get(canon_url))
 
     if feed_maps is not None:
         feed_map = {}
@@ -303,7 +317,7 @@ def _find_matching_mstory(feed_id, raw_url, canon_url, story_date=None, domain_c
                 if cand_canon and cand_canon not in feed_map:
                     feed_map[cand_canon] = cand
         feed_maps[feed_id] = feed_map
-        return feed_map.get(canon_url)
+        return _hydrate_matched_mstory(feed_map.get(canon_url))
 
     for cand in (
         MStory.objects(story_feed_id=feed_id)
@@ -311,7 +325,7 @@ def _find_matching_mstory(feed_id, raw_url, canon_url, story_date=None, domain_c
         .order_by("-story_date")[:MSTORY_CANON_SCAN_WINDOW]
     ):
         if cand.story_permalink and canonicalize_url(cand.story_permalink) == canon_url:
-            return cand
+            return _hydrate_matched_mstory(cand)
     return None
 
 

@@ -329,7 +329,7 @@ DOMAIN_FEED_CACHE_TTL = 86400
 THEME_COUNTS_CACHE_KEY = "tl:theme_counts:v1"
 THEME_COUNTS_CACHE_TTL = 900
 TIMELESS_READ_KEY_PREFIX = "TLRS:"
-TIMELESS_READ_USERS_KEY = "TLRS:users"
+TIMELESS_READ_FEED_USERS_PREFIX = "TLRS:feed_users:"
 TIMELESS_FEED_IDS_CACHE_KEY = "TL:feed_ids:v1"
 TIMELESS_FEED_IDS_LOCK_KEY = "TL:feed_ids:lock:v1"
 TIMELESS_FEED_IDS_CACHE_TTL = 86400
@@ -338,18 +338,28 @@ TIMELESS_FEED_IDS_WARM_SENTINEL = "__warm__"
 
 
 def persist_timeless_read_hashes(user_id, story_hashes, r=None):
-    """Record durable `TLRS:<user_id>` read flags and register `user_id` in `TLRS:users`.
+    """Record durable `TLRS:<user_id>` read flags and register `user_id` per feed.
 
-    Keeping a lightweight `TLRS:users` registry ensures post-merge read-state sweeps reach
-    readers who marked Timeless essays read via ordinary publisher feeds without ever creating
-    an `MTimelessUserProfile`.
+    Registering owners per feed in `TLRS:feed_users:<feed_id>` ensures post-merge sweeps reach
+    profile-less readers while bounding Redis work to readers of the merged feed(s) rather than
+    every Timeless reader globally.
     """
     if not user_id or not story_hashes:
         return
+    from apps.rss_feeds.models import MStory
+
+    feed_ids = set()
+    for h in story_hashes:
+        fid, _ = MStory.split_story_hash(h)
+        if fid:
+            feed_ids.add(fid)
+
     r_story = r or redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
     pipe = r_story.pipeline()
     pipe.sadd(f"{TIMELESS_READ_KEY_PREFIX}{user_id}", *story_hashes)
-    pipe.sadd(TIMELESS_READ_USERS_KEY, str(user_id))
+    uid_str = str(user_id)
+    for fid in feed_ids:
+        pipe.sadd(f"{TIMELESS_READ_FEED_USERS_PREFIX}{fid}", uid_str)
     pipe.execute()
 
 
@@ -1464,10 +1474,12 @@ class MTimelessUserProfile(mongo.Document):
 
     @classmethod
     def sweep_redis_read_hashes_after_merge(cls, hash_map, original_feed_id, exclude_user_ids=None):
-        """Post-merge Celery sweep: migrate residual Redis RS/TLRS/lRS keys across profiles and TLRS:users."""
+        """Post-merge Celery sweep: migrate residual Redis RS/TLRS/lRS keys across profiles and merged feed owners."""
         if not hash_map or original_feed_id is None:
             return 0
         from pymongo.errors import PyMongoError
+
+        from apps.rss_feeds.models import MStory
 
         swept_user_ids = set(exclude_user_ids or ())
         coll = cls._get_collection()
@@ -1499,31 +1511,53 @@ class MTimelessUserProfile(mongo.Document):
         except PyMongoError as exc:
             logging.debug(f" ***> Timeless post-merge Redis sweep failed ({original_feed_id}): {exc}")
 
-        # apps/timeless/models.py: Also sweep profile-less durable-read owners recorded in
-        # `TLRS:users` (readers who read Timeless essays via normal publisher feeds without ever
-        # opening Timeless or creating an MTimelessUserProfile).
-        try:
-            r_story = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
-            tlrs_batch = []
-            for raw_uid in r_story.sscan_iter(TIMELESS_READ_USERS_KEY, count=500):
-                uid_str = raw_uid.decode("utf-8") if isinstance(raw_uid, bytes) else str(raw_uid)
+        # apps/timeless/models.py: Also sweep profile-less durable-read owners registered per
+        # source feed (`TLRS:feed_users:<source_feed_id>`), keeping work bounded to readers of
+        # the merged duplicate feed(s) rather than every Timeless reader globally.
+        source_feed_ids = set()
+        for old_h in hash_map.keys():
+            fid, _ = MStory.split_story_hash(old_h)
+            if fid:
                 try:
-                    uid = int(uid_str)
+                    source_feed_ids.add(int(fid))
                 except (TypeError, ValueError):
                     continue
-                if uid <= 0 or uid in swept_user_ids:
-                    continue
-                swept_user_ids.add(uid)
-                tlrs_batch.append(uid)
-                if len(tlrs_batch) >= chunk_limit:
-                    cls._migrate_redis_read_hashes(tlrs_batch, hash_map, original_feed_id, renew_locks=False)
-                    swept_users += len(tlrs_batch)
+
+        if source_feed_ids:
+            try:
+                r_story = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+                for src_fid in sorted(source_feed_ids):
+                    src_key = f"{TIMELESS_READ_FEED_USERS_PREFIX}{src_fid}"
                     tlrs_batch = []
-            if tlrs_batch:
-                cls._migrate_redis_read_hashes(tlrs_batch, hash_map, original_feed_id, renew_locks=False)
-                swept_users += len(tlrs_batch)
-        except Exception as exc:
-            logging.debug(f" ***> Timeless post-merge TLRS:users sweep failed ({original_feed_id}): {exc}")
+                    for raw_uid in r_story.sscan_iter(src_key, count=500):
+                        uid_str = raw_uid.decode("utf-8") if isinstance(raw_uid, bytes) else str(raw_uid)
+                        try:
+                            uid = int(uid_str)
+                        except (TypeError, ValueError):
+                            continue
+                        if uid <= 0 or uid in swept_user_ids:
+                            continue
+                        swept_user_ids.add(uid)
+                        tlrs_batch.append(uid)
+                        if len(tlrs_batch) >= chunk_limit:
+                            cls._migrate_redis_read_hashes(
+                                tlrs_batch, hash_map, original_feed_id, renew_locks=False
+                            )
+                            swept_users += len(tlrs_batch)
+                            tlrs_batch = []
+                    if tlrs_batch:
+                        cls._migrate_redis_read_hashes(
+                            tlrs_batch, hash_map, original_feed_id, renew_locks=False
+                        )
+                        swept_users += len(tlrs_batch)
+                    if src_fid != int(original_feed_id):
+                        # Remove obsolete source-feed registry once no Timeless stories remain on it.
+                        if MTimelessStory.objects(story_feed_id=src_fid).only("story_hash").first() is None:
+                            r_story.delete(src_key)
+            except Exception as exc:
+                logging.debug(
+                    f" ***> Timeless post-merge TLRS:feed_users sweep failed ({original_feed_id}): {exc}"
+                )
 
         return swept_users
 
@@ -1598,7 +1632,7 @@ class MTimelessUserProfile(mongo.Document):
                     for old_h in matched_tlrs:
                         write_pipe.srem(tlrs_key, old_h)
                         write_pipe.sadd(tlrs_key, hash_map[old_h])
-                    write_pipe.sadd(TIMELESS_READ_USERS_KEY, str(uid))
+                    write_pipe.sadd(f"{TIMELESS_READ_FEED_USERS_PREFIX}{original_feed_id}", str(uid))
                 matched_all = list(dict.fromkeys(matched_rs + matched_tlrs))
                 if matched_all:
                     lua_args = []

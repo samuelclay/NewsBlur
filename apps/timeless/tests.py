@@ -4339,6 +4339,7 @@ class Test_TimelessReviewGuards(TimelessTestBase):
             active_subscribers=40,
             fetched_once=True,
         )
+        long_rss_body = "<p>" + " ".join(["substantial essay prose reused from rss"] * 60) + "</p>"
         slash_mstory = MStory(
             story_feed_id=pub_feed.pk,
             story_date=datetime.datetime(2024, 3, 10, 12, 0, 0),
@@ -4346,7 +4347,8 @@ class Test_TimelessReviewGuards(TimelessTestBase):
             story_author_name="Ada Author",
             story_permalink="https://slashpub.example/essays/trailing-slash/",
             story_guid="tag:slashpub.example,2024:slash-1",
-            story_content="<p>Full essay body.</p>",
+            story_content=long_rss_body,
+            image_urls=["https://slashpub.example/img/cover.jpg"],
         )
         slash_mstory.save()
         self.addCleanup(slash_mstory.delete)
@@ -4410,7 +4412,11 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         def _counting_mstory_objects(*args, **kwargs):
             if any(k.startswith("story_permalink") for k in kwargs):
                 raise AssertionError("Unindexed story_permalink scan on MStory")
-            if "story_hash__in" not in kwargs and "story_date__gte" not in kwargs:
+            if (
+                "story_hash__in" not in kwargs
+                and "story_hash" not in kwargs
+                and "story_date__gte" not in kwargs
+            ):
                 window_scans["count"] += 1
             return orig_mstory_objects(*args, **kwargs)
 
@@ -4454,6 +4460,10 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         self.assertEqual(doc1.story_hash, slash_mstory.story_hash)
         self.assertEqual(doc1.story_guid, slash_mstory.story_guid)
         self.assertEqual(doc1.story_author_name, "Ada Author")
+        self.assertEqual(doc1.fetch_status, "fetched")
+        self.assertGreaterEqual(doc1.word_count, 250)
+        self.assertIn("substantial essay prose reused from rss", doc1.story_content)
+        self.assertEqual(doc1.image_urls, ["https://slashpub.example/img/cover.jpg"])
 
         self.assertTrue(created2)
         self.assertEqual(doc2.story_hash, utm_mstory.story_hash)
@@ -4565,8 +4575,8 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         from apps.reader.models import RUserStory, UserSubscription
         from apps.rss_feeds.models import merge_feeds
         from apps.timeless.models import (
+            TIMELESS_READ_FEED_USERS_PREFIX,
             TIMELESS_READ_KEY_PREFIX,
-            TIMELESS_READ_USERS_KEY,
             MTimelessStory,
             MTimelessUserProfile,
             filter_unread_story_hashes,
@@ -4575,6 +4585,10 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         # Native-only reader who has NEVER opened Timeless (no MTimelessUserProfile).
         reader = User.objects.create_user(username="tl_profileless_reader", password="pw")
         self.addCleanup(reader.delete)
+
+        # Unrelated profile-less reader on a different feed must NOT be swept during this merge.
+        other_reader = User.objects.create_user(username="tl_other_feed_reader", password="pw")
+        self.addCleanup(other_reader.delete)
 
         pub_feed = Feed.objects.create(
             feed_address="https://profileless.example/dup.xml",
@@ -4592,12 +4606,26 @@ class Test_TimelessReviewGuards(TimelessTestBase):
             active_subscribers=90,
             fetched_once=True,
         )
+        other_feed = Feed.objects.create(
+            feed_address="https://unrelated.example/feed.xml",
+            feed_link="https://unrelated.example/",
+            feed_title="Unrelated Feed",
+            num_subscribers=50,
+            active_subscribers=40,
+            fetched_once=True,
+        )
         sub = UserSubscription.objects.create(user=reader, feed=pub_feed)
         essay = self.make_story("profileless-essay", title="Profileless Essay", domain="profileless.example")
         essay.story_feed_id = pub_feed.pk
         essay.story_hash = f"{pub_feed.pk}:ab12cd"
         essay.save()
         MTimelessStory.register_timeless_feed_id(pub_feed.pk)
+
+        other_essay = self.make_story("unrelated-essay", title="Unrelated Essay", domain="unrelated.example")
+        other_essay.story_feed_id = other_feed.pk
+        other_essay.story_hash = f"{other_feed.pk}:ef3456"
+        other_essay.save()
+        MTimelessStory.register_timeless_feed_id(other_feed.pk)
 
         r_story = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
         for key in (
@@ -4606,18 +4634,25 @@ class Test_TimelessReviewGuards(TimelessTestBase):
             f"RS:{reader.pk}:{canonical_feed.pk}",
             f"lRS:{reader.pk}",
             f"{TIMELESS_READ_KEY_PREFIX}{reader.pk}",
+            f"RS:{other_reader.pk}",
+            f"RS:{other_reader.pk}:{other_feed.pk}",
+            f"lRS:{other_reader.pk}",
+            f"{TIMELESS_READ_KEY_PREFIX}{other_reader.pk}",
+            f"{TIMELESS_READ_FEED_USERS_PREFIX}{pub_feed.pk}",
+            f"{TIMELESS_READ_FEED_USERS_PREFIX}{canonical_feed.pk}",
+            f"{TIMELESS_READ_FEED_USERS_PREFIX}{other_feed.pk}",
             f"F:{pub_feed.pk}",
         ):
             self.addCleanup(r_story.delete, key)
-        self.addCleanup(lambda: r_story.srem(TIMELESS_READ_USERS_KEY, str(reader.pk)))
 
         old_hash = essay.story_hash
         # Reader reads the essay through the ordinary publisher feed, then trim drops it from RS:<uid>.
         RUserStory.mark_story_hashes_read(reader.pk, [old_hash])
+        RUserStory.mark_story_hashes_read(other_reader.pk, [other_essay.story_hash])
         sub.trim_read_stories(r=r_story)
         self.assertFalse(r_story.sismember(f"RS:{reader.pk}", old_hash))
         self.assertTrue(r_story.sismember(f"{TIMELESS_READ_KEY_PREFIX}{reader.pk}", old_hash))
-        self.assertTrue(r_story.sismember(TIMELESS_READ_USERS_KEY, str(reader.pk)))
+        self.assertTrue(r_story.sismember(f"{TIMELESS_READ_FEED_USERS_PREFIX}{pub_feed.pk}", str(reader.pk)))
         self.assertEqual(MTimelessUserProfile.objects(user_id=reader.pk).count(), 0)
 
         # Merge pub_feed -> canonical_feed; capture and execute the post-merge sweep task.
@@ -4631,8 +4666,18 @@ class Test_TimelessReviewGuards(TimelessTestBase):
             merge_feeds(canonical_feed.pk, pub_feed.pk)
 
         self.assertEqual(len(queued_kwargs), 1)
-        swept = MTimelessUserProfile.sweep_redis_read_hashes_after_merge(**queued_kwargs[0])
+        migrated_user_ids = []
+        orig_migrate = MTimelessUserProfile._migrate_redis_read_hashes
+
+        def _spy_migrate(user_ids, *args, **kwargs):
+            migrated_user_ids.extend(user_ids)
+            return orig_migrate(user_ids, *args, **kwargs)
+
+        with patch.object(MTimelessUserProfile, "_migrate_redis_read_hashes", side_effect=_spy_migrate):
+            swept = MTimelessUserProfile.sweep_redis_read_hashes_after_merge(**queued_kwargs[0])
         self.assertGreaterEqual(swept, 1)
+        self.assertIn(reader.pk, migrated_user_ids)
+        self.assertNotIn(other_reader.pk, migrated_user_ids)
 
         essay.reload()
         new_hash = essay.story_hash
@@ -4640,6 +4685,10 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         self.assertEqual(MTimelessUserProfile.objects(user_id=reader.pk).count(), 0)
         self.assertFalse(r_story.sismember(f"{TIMELESS_READ_KEY_PREFIX}{reader.pk}", old_hash))
         self.assertTrue(r_story.sismember(f"{TIMELESS_READ_KEY_PREFIX}{reader.pk}", new_hash))
+        self.assertTrue(
+            r_story.sismember(f"{TIMELESS_READ_FEED_USERS_PREFIX}{canonical_feed.pk}", str(reader.pk))
+        )
+        self.assertFalse(r_story.exists(f"{TIMELESS_READ_FEED_USERS_PREFIX}{pub_feed.pk}"))
         lrs_entries = [
             h.decode("utf-8") if isinstance(h, bytes) else h
             for h in r_story.lrange(f"lRS:{reader.pk}", 0, -1)
