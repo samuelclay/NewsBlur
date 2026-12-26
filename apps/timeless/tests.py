@@ -4767,7 +4767,7 @@ class Test_TimelessReviewGuards(TimelessTestBase):
             f"lRS:{self.user.pk}",
             f"{TIMELESS_READ_KEY_PREFIX}{self.user.pk}",
             f"{TIMELESS_READ_FEED_USERS_PREFIX}{pub_feed.pk}",
-            f"TLsweep:guid:{old_hash}",
+            f"TLsweep:guid:{old_hash}:{new_hash}",
             f"F:{pub_feed.pk}",
         ):
             r_story.delete(key)
@@ -4891,6 +4891,26 @@ class Test_TimelessReviewGuards(TimelessTestBase):
             with self.assertRaises(LockError):
                 pub_feed.update_story_with_new_guid(mstory, third_guid)
 
+        # A non-lock failure during remap_story_hashes must still move MTimelessStory to the new hash.
+        import redis
+        from django.conf import settings
+
+        fourth_guid = "tag:guiderr.example,2024:v4"
+        fourth_hash = MStory.ensure_story_hash(fourth_guid, pub_feed.pk)
+        r_story = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+        fourth_dedupe_key = f"TLsweep:guid:{new_hash}:{fourth_hash}"
+        r_story.delete(fourth_dedupe_key)
+        self.addCleanup(r_story.delete, fourth_dedupe_key)
+        with patch(
+            "apps.timeless.models.MTimelessUserProfile.remap_story_hashes",
+            side_effect=OperationError("profile store unavailable"),
+        ) as mock_remap, patch("apps.timeless.tasks.MigrateTimelessMergeReadState.apply_async"):
+            pub_feed.update_story_with_new_guid(mstory, fourth_guid)
+        # Called pre-destructively and retried inside switch_story_guid (remap_profiles=True).
+        self.assertEqual(mock_remap.call_count, 2)
+        self.assertIsNotNone(MTimelessStory.objects(story_hash=fourth_hash).first())
+        self.assertIsNone(MTimelessStory.objects(story_hash=new_hash).first())
+
     def test_switch_story_guid_dedupes_dispatch_and_skips_global_profile_walk(self):
         import redis
         from django.conf import settings
@@ -4914,13 +4934,18 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         )
         old_guid = "tag:guiddedupe.example,2024:v1"
         new_guid = "tag:guiddedupe.example,2024:v2"
+        third_guid = "tag:guiddedupe.example,2024:v3"
         old_hash = MStory.ensure_story_hash(old_guid, pub_feed.pk)
         new_hash = MStory.ensure_story_hash(new_guid, pub_feed.pk)
+        third_hash = MStory.ensure_story_hash(third_guid, pub_feed.pk)
 
         r_story = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
-        dedupe_key = f"TLsweep:guid:{old_hash}"
-        r_story.delete(dedupe_key)
-        self.addCleanup(r_story.delete, dedupe_key)
+        for dedupe_key in (
+            f"TLsweep:guid:{old_hash}:{new_hash}",
+            f"TLsweep:guid:{old_hash}:{third_hash}",
+        ):
+            r_story.delete(dedupe_key)
+            self.addCleanup(r_story.delete, dedupe_key)
 
         essay = self.make_story("guid-dedupe", title="GUID Dedupe Essay", domain="guiddedupe.example")
         essay.story_feed_id = pub_feed.pk
@@ -4934,14 +4959,22 @@ class Test_TimelessReviewGuards(TimelessTestBase):
             side_effect=lambda kwargs=None, **_: queued_kwargs.append(kwargs or {}),
         ):
             self.assertTrue(MTimelessStory.switch_story_guid(pub_feed.pk, old_hash, new_hash, new_guid))
-            # Simulate a duplicate retry for the same old_hash within the dedupe TTL window.
+            # Simulate a duplicate retry for the same old_hash->new_hash pair within the dedupe TTL window.
             essay.reload()
             essay.story_hash = old_hash
             essay.story_guid = old_guid
             essay.save()
             self.assertTrue(MTimelessStory.switch_story_guid(pub_feed.pk, old_hash, new_hash, new_guid))
+            # A remap from the same old_hash to a different new_hash must still dispatch.
+            essay.reload()
+            essay.story_hash = old_hash
+            essay.story_guid = old_guid
+            essay.save()
+            self.assertTrue(MTimelessStory.switch_story_guid(pub_feed.pk, old_hash, third_hash, third_guid))
 
-        self.assertEqual(len(queued_kwargs), 1)
+        self.assertEqual(len(queued_kwargs), 2)
+        self.assertEqual(queued_kwargs[0]["hash_map"], {old_hash: new_hash})
+        self.assertEqual(queued_kwargs[1]["hash_map"], {old_hash: third_hash})
         self.assertIs(queued_kwargs[0].get("include_all_profiles"), False)
 
         # Executing the GUID-scoped sweep must not walk unrelated MTimelessUserProfile records.

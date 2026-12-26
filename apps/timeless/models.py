@@ -1157,6 +1157,8 @@ class MTimelessStory(mongo.Document):
         if not feed_id or not old_hash or not new_hash:
             return False
 
+        from redis.exceptions import LockError
+
         from apps.rss_feeds.models import renew_merge_feeds_locks
         from apps.timeless.search import SearchTimelessStory
 
@@ -1175,16 +1177,23 @@ class MTimelessStory(mongo.Document):
 
         sync_user_ids = set(exclude_user_ids or ())
         if remap_profiles:
-            _, remapped_uids = MTimelessUserProfile.remap_story_hashes(
-                {old_hash: new_hash},
-                original_feed_id=feed_id,
-                queue_sweep=False,
-                return_sync_user_ids=True,
-            )
-            sync_user_ids.update(remapped_uids)
+            try:
+                _, remapped_uids = MTimelessUserProfile.remap_story_hashes(
+                    {old_hash: new_hash},
+                    original_feed_id=feed_id,
+                    queue_sweep=False,
+                    return_sync_user_ids=True,
+                )
+                sync_user_ids.update(remapped_uids)
+            except LockError:
+                raise
+            except Exception as exc:
+                logging.debug(
+                    f" ***> Timeless GUID profile remap failed ({feed_id}, {old_hash}->{new_hash}): {exc}"
+                )
             renew_merge_feeds_locks()
 
-        guid_sweep_dedupe_key = f"TLsweep:guid:{old_hash}"
+        guid_sweep_dedupe_key = f"TLsweep:guid:{old_hash}:{new_hash}"
         was_indexed = bool(story.indexed_at)
         was_active = bool(story.is_active)
         existing = cls.objects(story_hash=new_hash).first()

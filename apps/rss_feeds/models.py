@@ -2434,23 +2434,29 @@ class Feed(models.Model):
         # destructive writes and update the story record under the same fetch lease.
         timeless_story = None
         timeless_sync_uids = set()
+        timeless_profiles_remapped = False
         try:
             if MTimelessStory.filter_hashes_in_timeless_feeds([old_hash]):
                 timeless_story = MTimelessStory.objects(story_hash=old_hash).first()
-                if timeless_story and new_hash != old_hash:
-                    _, timeless_sync_uids = MTimelessUserProfile.remap_story_hashes(
-                        {old_hash: new_hash},
-                        original_feed_id=self.pk,
-                        queue_sweep=False,
-                        return_sync_user_ids=True,
-                    )
         except LockError:
             raise
         except Exception as exc:
-            timeless_story = None
-            logging.debug(
-                f" ***> Timeless pre-GUID-change remap failed ({self.pk}, {old_hash}->{new_hash}): {exc}"
-            )
+            logging.debug(f" ***> Timeless pre-GUID-change lookup failed ({self.pk}, {old_hash}): {exc}")
+        if timeless_story and new_hash != old_hash:
+            try:
+                _, timeless_sync_uids = MTimelessUserProfile.remap_story_hashes(
+                    {old_hash: new_hash},
+                    original_feed_id=self.pk,
+                    queue_sweep=False,
+                    return_sync_user_ids=True,
+                )
+                timeless_profiles_remapped = True
+            except LockError:
+                raise
+            except Exception as exc:
+                logging.debug(
+                    f" ***> Timeless pre-GUID-change remap failed ({self.pk}, {old_hash}->{new_hash}): {exc}"
+                )
         renew_merge_feeds_locks()
         existing_story.remove_from_redis()
         existing_story.remove_from_search_index()
@@ -2473,7 +2479,7 @@ class Feed(models.Model):
                     new_hash,
                     new_story_guid,
                     story=timeless_story,
-                    remap_profiles=False,
+                    remap_profiles=not timeless_profiles_remapped,
                     exclude_user_ids=timeless_sync_uids,
                 )
             except LockError:
