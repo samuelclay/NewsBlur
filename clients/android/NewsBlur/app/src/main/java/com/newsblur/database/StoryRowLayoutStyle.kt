@@ -249,7 +249,7 @@ class StoryRowLayoutStyle(
 
     /**
      * Fills the pieces a layout adds to the row from the story, and hides the ones it does not use. Returns true
-     * when the site's name stands in its own label at the start of the byline.
+     * when the site's name stands in its own label (either inline at the start of the byline or as the Split top row).
      */
     fun bindPieces(
         views: StoryRowViews,
@@ -259,26 +259,37 @@ class StoryRowLayoutStyle(
         bylineSp: Float,
         siteTypeface: Typeface?,
         nowMillis: Long,
+        isSplit: Boolean = false,
     ): Boolean {
         val m = metricsFor(typography)
         views.layout = layout
         views.siteColor = pieces.siteColor
         val site = pieces.siteTitle?.takeIf { !pieces.singleFeed && appearance.isOn("st_site") && it.isNotBlank() }
 
-        // The site in a label of its own.
+        // The site in a label of its own (either the layout's own LABEL or the Split top site row).
         val activeVariant = variant()
         val labelText =
             when {
-                site == null || layout.effectiveSite(activeVariant) != StoryRowSite.LABEL -> null
-                layout == StoryRowLayout.TERMINAL -> pieces.siteDomain?.takeIf { it.isNotEmpty() } ?: site
-                else -> site
+                site == null -> null
+                layout.effectiveSite(activeVariant) == StoryRowSite.LABEL ->
+                    if (layout == StoryRowLayout.TERMINAL) pieces.siteDomain?.takeIf { it.isNotEmpty() } ?: site else site
+                isSplit -> site
+                else -> null
             }
         if (labelText != null) {
             val label = views.label ?: makeLabel(views)
+            val metaStyle = appearance.value("st_meta")
+            val isCaps = metaStyle == "caps"
             label.text = labelText
             label.visibility = View.VISIBLE
-            label.isAllCaps = appearance.value("st_meta") == "caps"
-            label.maxWidth = (pieces.textWidth * 0.6f).roundToInt().coerceAtLeast(dp(80f))
+            label.isAllCaps = isCaps
+            label.letterSpacing = if (isCaps) 0.08f else 0f
+            label.maxWidth =
+                if (isSplit) {
+                    pieces.textWidth.coerceAtLeast(dp(80f))
+                } else {
+                    (pieces.textWidth * 0.6f).roundToInt().coerceAtLeast(dp(80f))
+                }
             when (layout) {
                 StoryRowLayout.CHIP -> {
                     label.textSize = bylineSp * 0.92f
@@ -295,9 +306,22 @@ class StoryRowLayoutStyle(
                     // An address reads left to right in every language.
                     label.textDirection = View.TEXT_DIRECTION_LTR
                 }
-                else -> {
+                StoryRowLayout.INBOX, StoryRowLayout.TINTED -> {
                     label.textSize = if (layout == StoryRowLayout.INBOX) bylineSp * 1.14f else bylineSp
                     label.typeface = siteTypeface
+                    label.setPaddingRelative(0, 0, 0, 0)
+                    label.background = null
+                    label.textDirection = View.TEXT_DIRECTION_FIRST_STRONG
+                }
+                else -> {
+                    // StoryRowLayoutStyle.kt renders the Split top site name for standard/BYLINE layouts with the same weight rule as StoryRowStyle.kt.
+                    label.textSize = bylineSp
+                    label.typeface =
+                        if (metaStyle == "site" || metaStyle == "time") {
+                            siteTypeface
+                        } else {
+                            ReaderTextStyle.typeface(context, appearance.value("st_mweight"))
+                        }
                     label.setPaddingRelative(0, 0, 0, 0)
                     label.background = null
                     label.textDirection = View.TEXT_DIRECTION_FIRST_STRONG
@@ -740,7 +764,8 @@ class StoryRowLayoutStyle(
                     label.typeface = if (isRead) ReaderTextStyle.typeface(context, "medium") else siteTypeface
                 }
                 StoryRowLayout.TINTED -> label.setTextColor(palette.textOnTint(site))
-                else -> label.setTextColor(palette.siteInk(site))
+                StoryRowLayout.TERMINAL -> label.setTextColor(palette.siteInk(site))
+                else -> label.setTextColor(bylineColor)
             }
         }
         if (views.isChipIconOnly && views.bylineIcon.visibility == View.VISIBLE) {

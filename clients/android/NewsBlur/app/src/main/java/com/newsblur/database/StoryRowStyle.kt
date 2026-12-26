@@ -190,25 +190,42 @@ class StoryRowStyle internal constructor(
         // The row's date and author line gives way to the one byline.
         views.oldMetadata.visibility = View.GONE
 
-        val hasLabel = layouts.bindPieces(views, layout, pieces, typography, bylineSp(typography), siteTypeface(), System.currentTimeMillis())
+        val activeVariant = layouts.variant()
         val sitePres =
             resolveSitePresentation(
                 layout = layout,
-                variant = layouts.variant(),
+                variant = activeVariant,
                 stSiteIcon = appearance.isOn("st_siteicon"),
                 stSiteName = appearance.isOn("st_site"),
                 singleFeed = pieces.singleFeed,
                 siteTitle = parts.site,
                 tags = pieces.tags,
             )
+        val resolvedPlace = resolvePlace(layout, activeVariant, appearance.value("st_place"), sitePres)
+        val hasLabel =
+            layouts.bindPieces(
+                views,
+                layout,
+                pieces,
+                typography,
+                bylineSp(typography),
+                siteTypeface(),
+                System.currentTimeMillis(),
+                isSplit = resolvedPlace.isSplit,
+            )
         val iconOnKicker = sitePres.iconOnKicker && views.kicker?.visibility == View.VISIBLE && !hasLabel
-        val effectiveSitePres = if (iconOnKicker == sitePres.iconOnKicker) sitePres else sitePres.copy(iconOnKicker = false, showBylineIcon = sitePres.showSiteIcon && layout.effectiveShowsSiteIcon(layouts.variant()))
-        val hasByline = bindByline(views, parts, typography, layout, hasLabel, effectiveSitePres, pieces.textWidth)
+        val effectiveSitePres =
+            if (iconOnKicker == sitePres.iconOnKicker) {
+                sitePres
+            } else {
+                sitePres.copy(iconOnKicker = false, showBylineIcon = sitePres.showSiteIcon && layout.effectiveShowsSiteIcon(activeVariant))
+            }
+        val hasByline = bindByline(views, parts, typography, layout, hasLabel, effectiveSitePres, pieces.textWidth, resolvedPlace.isSplit)
         val edge = (spacing.getStoryContainerMargin(context) + layouts.extraEdge(layout, spacing)).coerceAtLeast(UIUtils.dp2px(context, 2))
         // A layout that places the row's pieces itself decides where the byline goes.
-        val place = if (hasByline) layout.effectivePlace(layouts.variant()) ?: appearance.value("st_place") else ""
-        arrange(views, place, edge, layout, iconOnKicker)
-        views.image?.onImageCollapsed = { arrange(views, place, edge, layout, iconOnKicker) }
+        val place = if (hasByline) resolvedPlace.place else ""
+        arrange(views, place, edge, layout, iconOnKicker, resolvedPlace.isSplit && hasLabel)
+        views.image?.onImageCollapsed = { arrange(views, place, edge, layout, iconOnKicker, resolvedPlace.isSplit && hasLabel) }
         layouts.placeClock(views)
         styleBars(views, feedColor, layout)
         layouts.decorate(views, layout, typography, theme, edge)
@@ -216,7 +233,8 @@ class StoryRowStyle internal constructor(
 
     /**
      * Fills the byline. Returns false when every part (including site icon) is turned off or empty.
-     * [hasLabel] says the site's name already stands in a label before the byline.
+     * [hasLabel] says the site's name stands in `views.label` (either inline before the byline or as the
+     * top Split site row when [isSplit] is true).
      */
     private fun bindByline(
         views: StoryRowViews,
@@ -226,37 +244,34 @@ class StoryRowStyle internal constructor(
         hasLabel: Boolean,
         sitePres: SitePresentation,
         textWidth: Int,
+        isSplit: Boolean,
     ): Boolean {
         val style = appearance.value("st_meta")
         val weight = appearance.value("st_mweight")
-        val site = parts.site?.takeIf { sitePres.showSiteInByline && it.isNotBlank() }
+        val hasInlineLabel = hasLabel && !isSplit
+        val site = parts.site?.takeIf { !isSplit && sitePres.showSiteInByline && it.isNotBlank() }
         val author = parts.author?.takeIf { appearance.isOn("st_author") && it.isNotBlank() }
         val time = parts.time?.takeIf { appearance.isOn("st_time") && it.isNotBlank() }
         val showsBylineIcon = sitePres.showBylineIcon
         val iconOnKicker = sitePres.iconOnKicker
         val isChipIconOnly = sitePres.isChipIconOnly && !hasLabel
         views.isChipIconOnly = isChipIconOnly
-        val timeOnRight = style == "time" && time != null && (site != null || author != null || hasLabel || showsBylineIcon)
-        // Terminal leaves a gap where the other rows have a dot.
-        val separator = if (layout == StoryRowLayout.TERMINAL) TERMINAL_SEPARATOR else SEPARATOR
-
-        val text = SpannableStringBuilder()
-        if (site != null) {
-            text.append(site)
+        val spec =
+            buildBylineSpec(
+                layout = layout,
+                metaStyle = style,
+                order = appearance.value("st_order"),
+                site = site,
+                author = author,
+                time = time,
+                hasInlineLabel = hasInlineLabel,
+                showsInlineIcon = showsBylineIcon && !isSplit,
+            )
+        val timeOnRight = spec.timeOnRight
+        val text = SpannableStringBuilder(spec.text)
+        if (spec.siteEnd > 0 && (style == "site" || style == "time") && (author != null || time != null)) {
             // Plain sets the site name like the rest of the byline. The other styles keep it a weight heavier.
-            if ((style == "site" || style == "time") && (author != null || time != null)) {
-                text.setSpan(TypefaceSpan(siteTypeface(weight)), 0, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-            }
-        }
-        if (author != null) {
-            if (text.isNotEmpty() || hasLabel) text.append(separator)
-            // Terminal writes the author in lower case, like the address before it.
-            text.append(if (layout == StoryRowLayout.TERMINAL) author.lowercase() else author)
-        }
-        val dateStart = if (hasLabel || text.isNotEmpty()) text.length else -1
-        if (time != null && !timeOnRight) {
-            if (text.isNotEmpty() || hasLabel) text.append(separator)
-            text.append(time)
+            text.setSpan(TypefaceSpan(siteTypeface(weight)), 0, spec.siteEnd, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
 
         val isCaps = style == "caps"
@@ -272,12 +287,12 @@ class StoryRowStyle internal constructor(
         views.bylineTime.isAllCaps = isCaps
         views.bylineTime.letterSpacing = if (isCaps) 0.08f else 0f
 
-        // With the site in a label or a time-on-right icon-only row, the byline stays visible to host the right-edge time.
-        val bylineVisible = text.isNotEmpty() || hasLabel || (showsBylineIcon && timeOnRight)
-        val hasBylineLine = bylineVisible || showsBylineIcon
+        // With an inline site label or a time-on-right icon-only row, the byline stays visible to host the right-edge time.
+        // In Split mode, the bottom row hides completely when both Author and Date are off or empty.
+        val bylineVisible = text.isNotEmpty() || hasInlineLabel || (showsBylineIcon && !isSplit && timeOnRight)
+        val hasBylineLine = bylineVisible || showsBylineIcon || (isSplit && hasLabel)
         val showsIcon = showsBylineIcon || iconOnKicker
-        val authorSeparator = if (site != null && author != null) site.length until site.length + separator.length else null
-        views.byline.bind(text, dateStart, hasLabel, isCaps, authorSeparator)
+        views.byline.bind(text, spec.dateStart, hasInlineLabel, isCaps, spec.authorSeparator, spec.dateBeforeAuthor)
         views.byline.visibility = if (bylineVisible) View.VISIBLE else View.GONE
         views.bylineIcon.visibility = if (showsIcon) View.VISIBLE else View.GONE
         // An icon still on its way shows itself when it arrives (ImageLoader.java), so a hidden one is given no width either.
@@ -306,14 +321,28 @@ class StoryRowStyle internal constructor(
         val bylineParams = views.byline.layoutParams as RelativeLayout.LayoutParams
         val label = views.label
         val timeWidth =
-            if (time != null && (timeOnRight || hasLabel)) {
+            if (time != null && (timeOnRight || hasInlineLabel)) {
                 val stamp = if (isCaps) time.uppercase() else time
                 val width = views.bylineTime.paint.measureText(stamp)
                 width.roundToInt() + UIUtils.dp2px(context, 14)
             } else {
                 0
             }
-        if (hasLabel && label != null) {
+        if (isSplit && hasLabel && label != null) {
+            // Split top row: site label spans the available text column beside the favicon; bottom byline stands on its own.
+            val minimum = (label.textSize * 2f).roundToInt() + label.paddingLeft + label.paddingRight
+            val iconReserve = if (showsBylineIcon) iconWidth + iconGap else 0
+            if (textWidth > 0) {
+                label.maxWidth = (textWidth - iconReserve).coerceAtLeast(minimum)
+            }
+            val labelParams = label.layoutParams as RelativeLayout.LayoutParams
+            labelParams.addRule(RelativeLayout.END_OF, if (showsBylineIcon) views.bylineIcon.id else views.dotContainer.id)
+            labelParams.marginStart = iconGap
+            labelParams.marginEnd = UIUtils.dp2px(context, 8)
+            label.layoutParams = labelParams
+            bylineParams.addRule(RelativeLayout.END_OF, views.dotContainer.id)
+            bylineParams.marginStart = 0
+        } else if (hasLabel && label != null) {
             // Leave room for a date and an author fragment beside StoryRowLayoutStyle.kt's separate site label.
             val authorWidth = if (author != null) (views.byline.textSize * 3f).roundToInt() else 0
             val minimum = (label.textSize * 2f).roundToInt() + label.paddingLeft + label.paddingRight
@@ -322,6 +351,7 @@ class StoryRowStyle internal constructor(
             val labelParams = label.layoutParams as RelativeLayout.LayoutParams
             labelParams.addRule(RelativeLayout.END_OF, if (showsBylineIcon) views.bylineIcon.id else views.dotContainer.id)
             labelParams.marginStart = iconGap
+            labelParams.marginEnd = 0
             label.layoutParams = labelParams
             bylineParams.addRule(RelativeLayout.END_OF, label.id)
             bylineParams.marginStart = 0
@@ -349,8 +379,8 @@ class StoryRowStyle internal constructor(
         }
 
     // The pieces a row is ordered from, top to bottom, kept between binds so ordering a row makes no list.
-    private val chain = arrayOfNulls<View>(6)
-    private val kinds = IntArray(6)
+    private val chain = arrayOfNulls<View>(8)
+    private val kinds = IntArray(8)
     private var chainSize = 0
 
     private fun link(
@@ -391,19 +421,24 @@ class StoryRowStyle internal constructor(
         edge: Int,
         layout: StoryRowLayout,
         iconOnKicker: Boolean,
+        isSplit: Boolean,
     ) {
         val gap = UIUtils.dp2px(context, 3)
         val hasPreview = views.preview.visibility == View.VISIBLE
         // The title carries its own padding above and below, and the preview its own below.
         val titlePad = views.title.paddingTop
         val label = views.label?.takeIf { it.visibility == View.VISIBLE }
-        // The byline's line is anchored by the site's label, the byline text, or a standalone site icon.
+        val bottomByline = views.byline.takeIf { it.visibility == View.VISIBLE }
+        // The byline's line is anchored by the bottom byline in Split mode, or by the site's label, the byline text,
+        // or a standalone site icon otherwise.
         val line: View? =
             if (place.isEmpty()) {
                 null
+            } else if (isSplit) {
+                bottomByline
             } else {
                 label
-                    ?: views.byline.takeIf { it.visibility == View.VISIBLE }
+                    ?: bottomByline
                     ?: views.bylineIcon.takeIf { it.visibility == View.VISIBLE && !iconOnKicker }
             }
         val activeImage = layout.effectiveImage(layouts.variant())
@@ -411,14 +446,21 @@ class StoryRowStyle internal constructor(
 
         chainSize = 0
         if (activeImage == StoryRowImage.TOP) link(image, IMAGE_TOP)
-        if (place == "above") link(line, LINE)
+        if (isSplit) {
+            link(label, TOP_SITE)
+        } else if (place == "above") {
+            link(line, LINE)
+        }
         link(views.kicker, KICKER)
         link(views.title, TITLE)
-        if (place == "between") link(line, LINE)
+        if (!isSplit && place == "between") link(line, LINE)
         link(views.preview, PREVIEW)
         if (activeImage == StoryRowImage.BELOW) link(image, IMAGE)
-        if (place == "below") link(line, LINE)
+        if (isSplit || place == "below") link(line, LINE)
 
+        var topSiteAbove = 0
+        var topSiteTop = 0
+        var topSiteBottom = 0
         var lineAbove = 0
         var lineTop = 0
         var lineBottom = 0
@@ -431,12 +473,18 @@ class StoryRowStyle internal constructor(
             val before = if (index == 0) NONE else kinds[index - 1]
             val top =
                 when (kind) {
+                    TOP_SITE ->
+                        when (before) {
+                            NONE -> edge
+                            IMAGE_TOP -> UIUtils.dp2px(context, 12)
+                            else -> 0
+                        }
                     LINE ->
                         when (before) {
                             NONE -> edge
                             IMAGE_TOP -> UIUtils.dp2px(context, 12)
                             IMAGE -> UIUtils.dp2px(context, 8)
-                            TITLE -> if (place == "below") gap else 0
+                            TITLE -> if (place == "below" || isSplit) gap else 0
                             else -> 0
                         }
                     KICKER -> if (before == NONE) edge else if (before == IMAGE_TOP) UIUtils.dp2px(context, 12) else gap
@@ -468,48 +516,67 @@ class StoryRowStyle internal constructor(
                     }
                 }
             val above = if (index == 0) 0 else chain[index - 1]!!.id
-            if (kind == LINE) {
-                lineAbove = above
-                lineTop = top
-                lineBottom = bottom
-            } else {
-                if (kind == KICKER) {
-                    kickerAbove = above
-                    kickerTop = top
-                    kickerBottom = bottom
+            when (kind) {
+                TOP_SITE -> {
+                    topSiteAbove = above
+                    topSiteTop = top
+                    topSiteBottom = bottom
                 }
-                position(view, above, top, bottom)
+                LINE -> {
+                    lineAbove = above
+                    lineTop = top
+                    lineBottom = bottom
+                }
+                else -> {
+                    if (kind == KICKER) {
+                        kickerAbove = above
+                        kickerTop = top
+                        kickerBottom = bottom
+                    }
+                    position(view, above, top, bottom)
+                }
             }
         }
         // The row's views are not kept past the bind.
         chain.fill(null)
 
-        // The byline's line: the site's icon, its label and the byline share one place in the order,
-        // or the icon leads the site kicker when Gazette: Front Page or tagless Section promotes it there.
+        // The byline's line: in Split mode, the site icon and site label stand above the title while the
+        // author/date byline stands below; otherwise they share one place in the order, or the icon leads
+        // the site kicker when Gazette: Front Page or tagless Section promotes it there.
         val chipPadV = if (views.isChipIconOnly) UIUtils.dp2px(context, 2) else 0
-        if (iconOnKicker) {
-            position(views.bylineIcon, kickerAbove, kickerTop, kickerBottom)
-        } else if (line === views.bylineIcon) {
-            position(views.bylineIcon, lineAbove, lineTop + chipPadV, lineBottom + chipPadV)
+        if (isSplit && label != null) {
+            position(views.bylineIcon, topSiteAbove, topSiteTop, topSiteBottom)
+            position(label, topSiteAbove, topSiteTop, topSiteBottom)
+            if (bottomByline != null) {
+                position(views.byline, lineAbove, lineTop, lineBottom)
+            } else {
+                position(views.byline, 0, 0, 0)
+            }
         } else {
-            position(views.bylineIcon, lineAbove, lineTop + chipPadV, lineBottom)
-        }
-        if (label != null && line != null) {
-            position(label, lineAbove, lineTop, lineBottom)
-            // The byline sits on the label's baseline, whatever size the label is set in.
-            val params = views.byline.layoutParams as RelativeLayout.LayoutParams
-            params.removeRule(RelativeLayout.BELOW)
-            params.removeRule(RelativeLayout.ALIGN_PARENT_TOP)
-            params.addRule(RelativeLayout.ALIGN_BASELINE, label.id)
-            params.topMargin = 0
-            params.bottomMargin = 0
-            views.byline.layoutParams = params
-        } else if (views.byline.visibility == View.VISIBLE) {
-            position(views.byline, lineAbove, lineTop, lineBottom)
-            views.label?.let { position(it, 0, 0, 0) }
-        } else {
-            position(views.byline, 0, 0, 0)
-            views.label?.let { position(it, 0, 0, 0) }
+            if (iconOnKicker) {
+                position(views.bylineIcon, kickerAbove, kickerTop, kickerBottom)
+            } else if (line === views.bylineIcon) {
+                position(views.bylineIcon, lineAbove, lineTop + chipPadV, lineBottom + chipPadV)
+            } else {
+                position(views.bylineIcon, lineAbove, lineTop + chipPadV, lineBottom)
+            }
+            if (label != null && line != null) {
+                position(label, lineAbove, lineTop, lineBottom)
+                // The byline sits on the label's baseline, whatever size the label is set in.
+                val params = views.byline.layoutParams as RelativeLayout.LayoutParams
+                params.removeRule(RelativeLayout.BELOW)
+                params.removeRule(RelativeLayout.ALIGN_PARENT_TOP)
+                params.addRule(RelativeLayout.ALIGN_BASELINE, label.id)
+                params.topMargin = 0
+                params.bottomMargin = 0
+                views.byline.layoutParams = params
+            } else if (bottomByline != null) {
+                position(views.byline, lineAbove, lineTop, lineBottom)
+                views.label?.let { position(it, 0, 0, 0) }
+            } else {
+                position(views.byline, 0, 0, 0)
+                views.label?.let { position(it, 0, 0, 0) }
+            }
         }
         views.kicker?.takeIf { it.visibility == View.GONE }?.let { position(it, 0, 0, 0) }
         if (!hasPreview) position(views.preview, 0, 0, 0)
@@ -641,6 +708,22 @@ class StoryRowStyle internal constructor(
         }
     }
 
+    /** Resolved byline placement and whether the site splits onto a top row above the title (StoryRowStyle.kt). */
+    internal data class ResolvedPlace(
+        val place: String,
+        val isSplit: Boolean,
+    )
+
+    /** Formatted byline text and truncation indices for StoryRowStyle.kt and StoryBylineView.kt. */
+    internal data class BylineSpec(
+        val text: String,
+        val siteEnd: Int,
+        val dateStart: Int,
+        val authorSeparator: IntRange?,
+        val dateBeforeAuthor: Boolean,
+        val timeOnRight: Boolean,
+    )
+
     /** Resolved site icon, emblem, label, kicker, and byline visibility for one List row (StoryRowStyle.kt). */
     internal data class SitePresentation(
         val showSiteIcon: Boolean,
@@ -657,6 +740,86 @@ class StoryRowStyle internal constructor(
     companion object {
         private const val SEPARATOR = "  ·  "
         private const val TERMINAL_SEPARATOR = "   "
+
+        /**
+         * Resolves the effective byline placement (`above`, `between`, `below`, or `split`) for one List row
+         * (StoryRowStyle.kt). Fixed-place layouts keep their own placement; Wire treats stored `split` as `below`;
+         * and `split` collapses to `below` whenever no top site name is shown (single-feed, `st_site=off`,
+         * blank site, or when the site already stands in a kicker like Front Page or tagless Section).
+         */
+        internal fun resolvePlace(
+            layout: StoryRowLayout,
+            variant: String,
+            storedPlace: String,
+            sitePres: SitePresentation,
+        ): ResolvedPlace {
+            val raw = layout.effectivePlace(variant) ?: storedPlace
+            val normalized = if (raw == "split" && layout == StoryRowLayout.WIRE) "below" else raw
+            val isSplit = normalized == "split" && sitePres.showSiteName && !sitePres.showKickerSite
+            val effective = if (normalized == "split" && !isSplit) "below" else normalized
+            return ResolvedPlace(place = effective, isSplit = isSplit)
+        }
+
+        /**
+         * Builds the plain byline text, separator ranges, and `timeOnRight` flag for StoryRowStyle.kt so both
+         * `author-date` and `date-author` orders, inline site labels, and Split mode share one tested path.
+         */
+        internal fun buildBylineSpec(
+            layout: StoryRowLayout,
+            metaStyle: String,
+            order: String,
+            site: String?,
+            author: String?,
+            time: String?,
+            hasInlineLabel: Boolean,
+            showsInlineIcon: Boolean,
+        ): BylineSpec {
+            val separator = if (layout == StoryRowLayout.TERMINAL) TERMINAL_SEPARATOR else SEPARATOR
+            val formattedAuthor = author?.let { if (layout == StoryRowLayout.TERMINAL) it.lowercase() else it }
+            val timeOnRight =
+                metaStyle == "time" && time != null &&
+                    (site != null || formattedAuthor != null || hasInlineLabel || showsInlineIcon)
+            val inlineTime = time?.takeIf { !timeOnRight }
+            val dateBeforeAuthor = order == "date-author" && inlineTime != null && formattedAuthor != null
+            val sb = StringBuilder()
+            val siteEnd =
+                if (site != null) {
+                    sb.append(site)
+                    sb.length
+                } else {
+                    0
+                }
+            val dateStart: Int
+            val authorSeparator: IntRange?
+            if (dateBeforeAuthor) {
+                dateStart = sb.length
+                if (sb.isNotEmpty() || hasInlineLabel) sb.append(separator)
+                sb.append(inlineTime)
+                val sepStart = sb.length
+                sb.append(separator)
+                authorSeparator = sepStart until sb.length
+                sb.append(formattedAuthor)
+            } else {
+                if (formattedAuthor != null) {
+                    if (sb.isNotEmpty() || hasInlineLabel) sb.append(separator)
+                    sb.append(formattedAuthor)
+                }
+                dateStart = if (hasInlineLabel || sb.isNotEmpty()) sb.length else -1
+                if (inlineTime != null) {
+                    if (sb.isNotEmpty() || hasInlineLabel) sb.append(separator)
+                    sb.append(inlineTime)
+                }
+                authorSeparator = if (site != null && formattedAuthor != null) site.length until site.length + separator.length else null
+            }
+            return BylineSpec(
+                text = sb.toString(),
+                siteEnd = siteEnd,
+                dateStart = dateStart,
+                authorSeparator = authorSeparator,
+                dateBeforeAuthor = dateBeforeAuthor,
+                timeOnRight = timeOnRight,
+            )
+        }
 
         /**
          * Resolves the 4-state Site icon (`st_siteicon`) x Site name (`st_site`) presentation for a List row
@@ -706,5 +869,6 @@ class StoryRowStyle internal constructor(
         private const val PREVIEW = 4
         private const val IMAGE = 5
         private const val IMAGE_TOP = 6
+        private const val TOP_SITE = 7
     }
 }

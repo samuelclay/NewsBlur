@@ -68,6 +68,7 @@ object ReaderStyleIcons {
             // The story titles' weight keeps the name it had before every text had one.
             "st_title" to R.drawable.ic_reader_style_weight,
             "st_place" to R.drawable.ic_reader_style_place_below,
+            "st_order" to R.drawable.ic_reader_style_byline,
             "st_meta" to R.drawable.ic_reader_style_byline,
             ReaderAppearance.PREVIEW_TEXT to R.drawable.ic_reader_style_preview,
             ReaderAppearance.PREVIEW_IMAGE to R.drawable.ic_reader_style_image,
@@ -195,6 +196,7 @@ object ReaderStyleIcons {
                     "below" to R.drawable.ic_reader_style_place_below,
                     "between" to R.drawable.ic_reader_style_place_between,
                     "above" to R.drawable.ic_reader_style_place_above,
+                    "split" to R.drawable.ic_reader_style_place_split,
                 ),
             ReaderAppearance.PREVIEW_TEXT to
                 mapOf(

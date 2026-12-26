@@ -171,14 +171,16 @@ open class ItemListContextMenuDelegateImpl(
             menu.findItem(R.id.menu_save_search).isVisible = true
         }
 
-        when (prefsRepo.getStoryContentPreviewStyle()) {
+        // ItemListContextMenuDelegate.kt: the story list reads preview, thumbnail, size, and spacing via ReaderAppearance.kt.
+        val appearance = ReaderAppearance(activity)
+        when (appearance.titlePreviewStyle) {
             StoryContentPreviewStyle.NONE -> menu.findItem(R.id.menu_story_content_preview_none).isChecked = true
             StoryContentPreviewStyle.SMALL -> menu.findItem(R.id.menu_story_content_preview_small).isChecked = true
             StoryContentPreviewStyle.MEDIUM -> menu.findItem(R.id.menu_story_content_preview_medium).isChecked = true
             StoryContentPreviewStyle.LARGE -> menu.findItem(R.id.menu_story_content_preview_large).isChecked = true
         }
 
-        when (prefsRepo.getThumbnailStyle()) {
+        when (appearance.titleThumbnailStyle) {
             ThumbnailStyle.LEFT_SMALL -> menu.findItem(R.id.menu_story_thumbnail_left_small).isChecked = true
             ThumbnailStyle.LEFT_LARGE -> menu.findItem(R.id.menu_story_thumbnail_left_large).isChecked = true
             ThumbnailStyle.RIGHT_SMALL -> menu.findItem(R.id.menu_story_thumbnail_right_small).isChecked = true
@@ -186,8 +188,6 @@ open class ItemListContextMenuDelegateImpl(
             ThumbnailStyle.OFF -> menu.findItem(R.id.menu_story_thumbnail_no_preview).isChecked = true
         }
 
-        // ItemListContextMenuDelegate.kt: the story list has its own size and spacing (ReaderAppearance.kt).
-        val appearance = ReaderAppearance(activity)
         val spacingStyle = appearance.titleSpacingStyle
         if (spacingStyle.isCompactOrTighter) {
             menu.findItem(R.id.menu_spacing_compact).isChecked = true
@@ -296,31 +296,31 @@ open class ItemListContextMenuDelegateImpl(
                 frag.show(activity.supportFragmentManager, SaveSearchFragment::class.java.name)
             }
         } else if (item.itemId == R.id.menu_story_content_preview_none) {
-            prefsRepo.setStoryContentPreviewStyle(StoryContentPreviewStyle.NONE)
+            ReaderAppearance(fragment.requireContext()).setTitlePreviewStyle(StoryContentPreviewStyle.NONE)
             fragment.notifyContentPrefsChanged()
         } else if (item.itemId == R.id.menu_story_content_preview_small) {
-            prefsRepo.setStoryContentPreviewStyle(StoryContentPreviewStyle.SMALL)
+            ReaderAppearance(fragment.requireContext()).setTitlePreviewStyle(StoryContentPreviewStyle.SMALL)
             fragment.notifyContentPrefsChanged()
         } else if (item.itemId == R.id.menu_story_content_preview_medium) {
-            prefsRepo.setStoryContentPreviewStyle(StoryContentPreviewStyle.MEDIUM)
+            ReaderAppearance(fragment.requireContext()).setTitlePreviewStyle(StoryContentPreviewStyle.MEDIUM)
             fragment.notifyContentPrefsChanged()
         } else if (item.itemId == R.id.menu_story_content_preview_large) {
-            prefsRepo.setStoryContentPreviewStyle(StoryContentPreviewStyle.LARGE)
+            ReaderAppearance(fragment.requireContext()).setTitlePreviewStyle(StoryContentPreviewStyle.LARGE)
             fragment.notifyContentPrefsChanged()
         } else if (item.itemId == R.id.menu_story_thumbnail_left_small) {
-            prefsRepo.setThumbnailStyle(ThumbnailStyle.LEFT_SMALL)
+            ReaderAppearance(fragment.requireContext()).setTitleThumbnailStyle(ThumbnailStyle.LEFT_SMALL)
             fragment.updateThumbnailStyle()
         } else if (item.itemId == R.id.menu_story_thumbnail_left_large) {
-            prefsRepo.setThumbnailStyle(ThumbnailStyle.LEFT_LARGE)
+            ReaderAppearance(fragment.requireContext()).setTitleThumbnailStyle(ThumbnailStyle.LEFT_LARGE)
             fragment.updateThumbnailStyle()
         } else if (item.itemId == R.id.menu_story_thumbnail_right_small) {
-            prefsRepo.setThumbnailStyle(ThumbnailStyle.RIGHT_SMALL)
+            ReaderAppearance(fragment.requireContext()).setTitleThumbnailStyle(ThumbnailStyle.RIGHT_SMALL)
             fragment.updateThumbnailStyle()
         } else if (item.itemId == R.id.menu_story_thumbnail_right_large) {
-            prefsRepo.setThumbnailStyle(ThumbnailStyle.RIGHT_LARGE)
+            ReaderAppearance(fragment.requireContext()).setTitleThumbnailStyle(ThumbnailStyle.RIGHT_LARGE)
             fragment.updateThumbnailStyle()
         } else if (item.itemId == R.id.menu_story_thumbnail_no_preview) {
-            prefsRepo.setThumbnailStyle(ThumbnailStyle.OFF)
+            ReaderAppearance(fragment.requireContext()).setTitleThumbnailStyle(ThumbnailStyle.OFF)
             fragment.updateThumbnailStyle()
         }
 

@@ -104,6 +104,7 @@ data class ReaderAppearanceSetting(
             isSupplemental || options.any { it.value == stored } -> stored
             key == "sg_cols" -> "2"
             key == "sd_meta" && stored == "stacked" -> "author"
+            key == "st_place" && (stored == "between" || stored == "split") && options.any { it.value == "below" } -> "below"
             stored == "semibold" && options.any { it.value == "bold" } -> "bold"
             else -> options.firstOrNull()?.value ?: stored
         }
@@ -513,12 +514,21 @@ class ReaderAppearance(
             notifyChanged(key)
             return
         }
-        write(key, newValue)
+        var resolvedValue = newValue
+        if (key == "st_place" && newValue == "below") {
+            val style = currentStyle(ReaderAppearanceArea.TITLES)
+            val variant = currentVariant(ReaderAppearanceArea.TITLES)
+            val previewHidden = value(PREVIEW_TEXT) == "title" || (style.name == "wire" && variant.id == "titles-only")
+            if (previewHidden && styleBaseline(ReaderAppearanceArea.TITLES, style, variant)["st_place"] == "between") {
+                resolvedValue = "between"
+            }
+        }
+        write(key, resolvedValue)
         if (key == "sd_bar") {
-            write("sd_sticky", if (newValue == "off") "off" else "on")
+            write("sd_sticky", if (resolvedValue == "off") "off" else "on")
         } else if (key == "sd_sticky") {
             val base = styleBaseline(ReaderAppearanceArea.DETAIL, currentStyle(ReaderAppearanceArea.DETAIL), currentVariant(ReaderAppearanceArea.DETAIL))
-            val targetBar = if (newValue == "off") "off" else (base["sd_bar"] ?: "top")
+            val targetBar = if (resolvedValue == "off") "off" else (base["sd_bar"] ?: "top")
             write("sd_bar", targetBar)
             recordPinnedCustomizeKey("sd_bar", ReaderAppearanceArea.DETAIL)
         }
@@ -684,11 +694,27 @@ class ReaderAppearance(
 
     fun setTitleSpacingStyle(style: SpacingStyle) = set(TITLE_SPACING, style.prefValue)
 
+    fun setTitlePreviewStyle(style: StoryContentPreviewStyle) {
+        val mapped = PREVIEW_TEXT_STYLES.entries.firstOrNull { it.value == style.name }?.key ?: return
+        set(PREVIEW_TEXT, mapped)
+    }
+
+    fun setTitleThumbnailStyle(style: ThumbnailStyle) {
+        val mapped = PREVIEW_IMAGE_STYLES.entries.firstOrNull { it.value == style.name }?.key ?: return
+        set(PREVIEW_IMAGE, mapped)
+    }
+
     // Typed answers for the story list (StoryViewAdapter.kt).
 
     val titleTextSize: Float get() = sizeFor(value(TITLE_SIZE))
 
     val titleSpacingStyle: SpacingStyle get() = SpacingStyle.fromStored(value(TITLE_SPACING))
+
+    val titlePreviewStyle: StoryContentPreviewStyle
+        get() = StoryContentPreviewStyle.valueOf(PREVIEW_TEXT_STYLES[value(PREVIEW_TEXT)] ?: StoryContentPreviewStyle.MEDIUM.name)
+
+    val titleThumbnailStyle: ThumbnailStyle
+        get() = ThumbnailStyle.valueOf(PREVIEW_IMAGE_STYLES[value(PREVIEW_IMAGE)] ?: ThumbnailStyle.RIGHT_LARGE.name)
 
     val feedSpacingStyle: SpacingStyle get() = SpacingStyle.fromStored(value(FEED_SPACING))
 
@@ -1292,8 +1318,46 @@ class ReaderAppearance(
                             option("large", R.string.reader_style_large),
                         )
                     }
+                val hasByline =
+                    isOn("st_siteicon") || (isRiver && isOn("st_site")) || isOn("st_author") || isOn("st_time")
+                val previewHidden =
+                    value(PREVIEW_TEXT) == "title" || (style.name == "wire" && variant.id == "titles-only")
+                val showBylinePlace =
+                    StoryRowLayout.of(style.name).effectivePlace(variant.id) == null && hasByline
+                val showBylineOrder =
+                    isOn("st_author") && isOn("st_time") && style.name != "dateline" && value("st_meta") != "time"
                 val rows = buildList {
                     add(ReaderAppearanceSetting("st_show", R.string.reader_style_show, showChips, isShowRow = true))
+                    if (showBylinePlace) {
+                        val supportsSplit = style.name != "wire"
+                        val placeOptions =
+                            buildList {
+                                add(option("above", R.string.reader_style_above))
+                                if (!previewHidden) add(option("between", R.string.reader_style_middle))
+                                add(option("below", R.string.reader_style_below))
+                                if (supportsSplit) add(option("split", R.string.reader_style_split))
+                            }
+                        val placeDefault =
+                            baseline["st_place"]?.let { basePlace ->
+                                when {
+                                    previewHidden && basePlace == "between" -> "below"
+                                    !supportsSplit && basePlace == "split" -> "below"
+                                    else -> basePlace
+                                }
+                            }
+                        add(
+                            ReaderAppearanceSetting(
+                                key = "st_place",
+                                title = R.string.reader_style_group_byline,
+                                options = placeOptions,
+                                isSpectrum = true,
+                                defaultOptionValue = placeDefault,
+                            ),
+                        )
+                    }
+                    if (showBylineOrder) {
+                        add(spectrum("st_order", R.string.reader_style_order, bylineOrderOptions))
+                    }
                     if (style.name != "cover") {
                         add(spectrum(PREVIEW_TEXT, R.string.reader_style_group_preview, titlePreviewOptions))
                     }
@@ -1674,7 +1738,7 @@ class ReaderAppearance(
             mapOf(
                 ReaderAppearanceArea.TITLES to
                     setOf(
-                        "st_bar", "st_place", "st_meta", "st_size", "st_color",
+                        "st_bar", "st_meta", "st_size", "st_color",
                         "st_mcolor", "st_msize", "st_mweight", "st_psize", "st_pcolor", "st_pweight",
                     ),
                 ReaderAppearanceArea.MAGAZINE to
@@ -1850,7 +1914,7 @@ class ReaderAppearance(
                 // Story titles (Split/List)
                 "st_row" to "standard", "st_variant" to "default",
                 "st_title" to "bold", "st_size" to "m", "st_color" to "black",
-                "st_place" to "below", "st_meta" to "site", "st_siteicon" to "on", "st_site" to "on",
+                "st_place" to "below", "st_order" to "author-date", "st_meta" to "site", "st_siteicon" to "on", "st_site" to "on",
                 "st_author" to "on", "st_time" to "on", "st_dot" to "on",
                 "st_msize" to "m", "st_mcolor" to "light", "st_mweight" to "regular",
                 "st_psize" to "s", "st_pcolor" to "gray", "st_pweight" to "regular",
@@ -2853,6 +2917,12 @@ class ReaderAppearance(
                 option("ghost", R.string.reader_style_ghost),
             )
 
+        private val bylineOrderOptions =
+            listOf(
+                option("author-date", R.string.reader_style_author_date),
+                option("date-author", R.string.reader_style_date_author),
+            )
+
         private val titlePreviewOptions =
             listOf(
                 ReaderAppearanceOption("title", R.string.reader_style_hide, isHide = true),
@@ -2921,6 +2991,18 @@ class ReaderAppearance(
                                     ),
                                     isShowRow = true,
                                 ),
+                                ReaderAppearanceSetting(
+                                    "st_place",
+                                    R.string.reader_style_group_byline,
+                                    listOf(
+                                        option("above", R.string.reader_style_above),
+                                        option("between", R.string.reader_style_middle),
+                                        option("below", R.string.reader_style_below),
+                                        option("split", R.string.reader_style_split),
+                                    ),
+                                    isSpectrum = true,
+                                ),
+                                ReaderAppearanceSetting("st_order", R.string.reader_style_order, bylineOrderOptions, isSpectrum = true),
                                 ReaderAppearanceSetting(PREVIEW_TEXT, R.string.reader_style_group_preview, titlePreviewOptions, isSpectrum = true),
                                 ReaderAppearanceSetting(
                                     "st_image_tier",

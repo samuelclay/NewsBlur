@@ -7,6 +7,8 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.view.View
+import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.ColorUtils
@@ -28,8 +30,10 @@ import com.newsblur.util.StoryHeaderLayout
 import com.newsblur.util.StoryHeaderLead
 import com.newsblur.util.StoryListStyle
 import com.newsblur.util.StoryRowLayout
+import com.newsblur.view.StoryBylineView
 import com.newsblur.view.StoryCardImageView
 import com.newsblur.view.StoryRowCanvas
+import com.newsblur.widget.WidgetStoryRow
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
@@ -818,5 +822,258 @@ class Test_StoryRowStyle {
                 )
             assertNull(flatBand.gradientColors)
             assertNull(flatBand.textShadowColor)
+        }
+
+    @Test
+    fun test_split_byline_resolution_and_order_spec_across_river_single_feed_and_layouts() {
+        // River views with visible site name split on every variable-place non-Wire layout (including LABEL styles and tagged Section).
+        val splittable =
+            listOf(
+                Triple(StoryRowLayout.STANDARD, "default", null),
+                Triple(StoryRowLayout.INBOX, "default", null),
+                Triple(StoryRowLayout.TERMINAL, "default", null),
+                Triple(StoryRowLayout.TINTED, "default", null),
+                Triple(StoryRowLayout.CHIP, "default", null),
+                Triple(StoryRowLayout.GAZETTE, "default", null),
+                Triple(StoryRowLayout.INDEX, "default", null),
+                Triple(StoryRowLayout.PULLQUOTE, "default", null),
+                Triple(StoryRowLayout.CARD, "default", null),
+                Triple(StoryRowLayout.SECTION, "default", arrayOf("Tech")),
+            )
+        for ((layout, variant, tags) in splittable) {
+            val riverPres = StoryRowStyle.resolveSitePresentation(layout, variant, true, true, singleFeed = false, siteTitle = "Ars Technica", tags = tags)
+            val split = StoryRowStyle.resolvePlace(layout, variant, "split", riverPres)
+            assertEquals("$layout river split place", "split", split.place)
+            assertTrue("$layout river must activate Split mode", split.isSplit)
+
+            // Single-feed collapses Split to Below with no top site row.
+            val singlePres = StoryRowStyle.resolveSitePresentation(layout, variant, true, true, singleFeed = true, siteTitle = "Ars Technica", tags = tags)
+            val single = StoryRowStyle.resolvePlace(layout, variant, "split", singlePres)
+            assertEquals("$layout single-feed collapses Split to below", "below", single.place)
+            assertFalse("$layout single-feed must not activate Split mode", single.isSplit)
+
+            // Site name off collapses Split to Below with no top site row.
+            val noSitePres = StoryRowStyle.resolveSitePresentation(layout, variant, true, false, singleFeed = false, siteTitle = "Ars Technica", tags = tags)
+            val noSite = StoryRowStyle.resolvePlace(layout, variant, "split", noSitePres)
+            assertEquals("$layout st_site=off collapses Split to below", "below", noSite.place)
+            assertFalse("$layout st_site=off must not activate Split mode", noSite.isSplit)
+        }
+
+        // Blank site title, Wire, and tagless Section (site already in kicker) never split and collapse to below.
+        val blankSitePres = StoryRowStyle.resolveSitePresentation(StoryRowLayout.STANDARD, "default", true, true, false, "   ")
+        assertEquals(StoryRowStyle.ResolvedPlace("below", false), StoryRowStyle.resolvePlace(StoryRowLayout.STANDARD, "default", "split", blankSitePres))
+
+        val wirePres = StoryRowStyle.resolveSitePresentation(StoryRowLayout.WIRE, "default", true, true, false, "TechCrunch")
+        assertEquals(StoryRowStyle.ResolvedPlace("below", false), StoryRowStyle.resolvePlace(StoryRowLayout.WIRE, "default", "split", wirePres))
+
+        val taglessSectionPres = StoryRowStyle.resolveSitePresentation(StoryRowLayout.SECTION, "default", true, true, false, "NYT", tags = null)
+        assertTrue(taglessSectionPres.showKickerSite)
+        assertEquals(StoryRowStyle.ResolvedPlace("below", false), StoryRowStyle.resolvePlace(StoryRowLayout.SECTION, "default", "split", taglessSectionPres))
+
+        // Fixed-place layouts keep their fixed placement even if st_place is "split".
+        val fixedCases =
+            listOf(
+                Triple(StoryRowLayout.TIMELINE, "default", "above"),
+                Triple(StoryRowLayout.DATELINE, "default", "below"),
+                Triple(StoryRowLayout.BLOCK, "default", "below"),
+                Triple(StoryRowLayout.COVER, "default", "between"),
+                Triple(StoryRowLayout.DUPLEX, "default", "above"),
+                Triple(StoryRowLayout.GAZETTE, "front-page", "below"),
+                Triple(StoryRowLayout.CARD, "banner", "above"),
+            )
+        for ((layout, variant, expectedPlace) in fixedCases) {
+            val pres = StoryRowStyle.resolveSitePresentation(layout, variant, true, true, false, "The Verge")
+            assertEquals("$layout:$variant", StoryRowStyle.ResolvedPlace(expectedPlace, false), StoryRowStyle.resolvePlace(layout, variant, "split", pres))
+        }
+
+        // Author-date vs date-author formatting in normal, inline-label, and Split bottom rows.
+        val stdAuthorDate = StoryRowStyle.buildBylineSpec(StoryRowLayout.STANDARD, "site", "author-date", "Ars", "Jane", "2h", hasInlineLabel = false, showsInlineIcon = true)
+        assertEquals("Ars  ·  Jane  ·  2h", stdAuthorDate.text)
+        assertFalse(stdAuthorDate.dateBeforeAuthor)
+        assertEquals(3, stdAuthorDate.siteEnd)
+        assertEquals(12, stdAuthorDate.dateStart)
+        assertEquals(3..7, stdAuthorDate.authorSeparator)
+
+        val stdDateAuthor = StoryRowStyle.buildBylineSpec(StoryRowLayout.STANDARD, "site", "date-author", "Ars", "Jane", "2h", hasInlineLabel = false, showsInlineIcon = true)
+        assertEquals("Ars  ·  2h  ·  Jane", stdDateAuthor.text)
+        assertTrue(stdDateAuthor.dateBeforeAuthor)
+        assertEquals(3, stdDateAuthor.siteEnd)
+        assertEquals(3, stdDateAuthor.dateStart)
+        assertEquals(10..14, stdDateAuthor.authorSeparator)
+
+        val terminalDateAuthor = StoryRowStyle.buildBylineSpec(StoryRowLayout.TERMINAL, "quiet", "date-author", null, "Jane", "09:14", hasInlineLabel = true, showsInlineIcon = false)
+        assertEquals("   09:14   jane", terminalDateAuthor.text)
+        assertTrue(terminalDateAuthor.dateBeforeAuthor)
+        assertEquals(0, terminalDateAuthor.dateStart)
+        assertEquals(8..10, terminalDateAuthor.authorSeparator)
+
+        // Split bottom row has NO leading separator in either order, and hides cleanly when both Author and Date are absent.
+        val splitAuthorDate = StoryRowStyle.buildBylineSpec(StoryRowLayout.STANDARD, "site", "author-date", null, "Jane", "2h", hasInlineLabel = false, showsInlineIcon = false)
+        assertEquals("Jane  ·  2h", splitAuthorDate.text)
+        assertFalse(splitAuthorDate.dateBeforeAuthor)
+        assertEquals(4, splitAuthorDate.dateStart)
+
+        val splitDateAuthor = StoryRowStyle.buildBylineSpec(StoryRowLayout.STANDARD, "site", "date-author", null, "Jane", "2h", hasInlineLabel = false, showsInlineIcon = false)
+        assertEquals("2h  ·  Jane", splitDateAuthor.text)
+        assertTrue(splitDateAuthor.dateBeforeAuthor)
+        assertEquals(0, splitDateAuthor.dateStart)
+        assertEquals(2..6, splitDateAuthor.authorSeparator)
+
+        val splitTimeOnly = StoryRowStyle.buildBylineSpec(StoryRowLayout.STANDARD, "site", "date-author", null, null, "2h", hasInlineLabel = false, showsInlineIcon = false)
+        assertEquals("2h", splitTimeOnly.text)
+        assertFalse(splitTimeOnly.dateBeforeAuthor)
+        assertEquals(-1, splitTimeOnly.dateStart)
+
+        val splitEmpty = StoryRowStyle.buildBylineSpec(StoryRowLayout.STANDARD, "site", "date-author", null, null, null, hasInlineLabel = false, showsInlineIcon = false)
+        assertEquals("", splitEmpty.text)
+
+        // st_meta == "time" in Split mode keeps time right-aligned when Author is present, and left-aligned inline when only Time is shown.
+        val splitInboxBoth = StoryRowStyle.buildBylineSpec(StoryRowLayout.INBOX, "time", "date-author", null, "Jane", "2h", hasInlineLabel = false, showsInlineIcon = false)
+        assertTrue(splitInboxBoth.timeOnRight)
+        assertEquals("Jane", splitInboxBoth.text)
+        assertFalse(splitInboxBoth.dateBeforeAuthor)
+
+        val splitInboxTimeOnly = StoryRowStyle.buildBylineSpec(StoryRowLayout.INBOX, "time", "date-author", null, null, "2h", hasInlineLabel = false, showsInlineIcon = false)
+        assertFalse(splitInboxTimeOnly.timeOnRight)
+        assertEquals("2h", splitInboxTimeOnly.text)
+
+        // Widget helper honors st_order cleanly.
+        assertEquals(listOf("Jane", "2h"), WidgetStoryRow.orderedMetaParts("author-date", "Jane", "2h"))
+        assertEquals(listOf("2h", "Jane"), WidgetStoryRow.orderedMetaParts("date-author", "Jane", "2h"))
+        assertEquals(listOf("2h"), WidgetStoryRow.orderedMetaParts("date-author", null, "2h"))
+        assertEquals(listOf("Jane"), WidgetStoryRow.orderedMetaParts("date-author", "Jane", null))
+    }
+
+    @Test
+    fun test_date_before_author_byline_shortening_never_truncates_date_and_drops_dangling_separator() {
+        val charWidth = 10f
+        val measure: (CharSequence) -> Float = { it.length * charWidth }
+        val truncate: (CharSequence, Float) -> CharSequence = { value, room ->
+            val maxChars = (room / charWidth).toInt()
+            when {
+                value.length <= maxChars -> value
+                maxChars <= 1 -> if (maxChars == 1) "…" else ""
+                else -> value.subSequence(0, maxChars - 1).toString() + "…"
+            }
+        }
+        val concat: (Array<CharSequence>) -> CharSequence = { parts -> parts.joinToString("") }
+
+        fun shorten(
+            prefix: String,
+            rawDate: String,
+            separator: String,
+            author: String,
+            hasSiteLabel: Boolean,
+            space: Float,
+        ): String =
+            StoryBylineView
+                .shortenDateBeforeAuthorText(
+                    prefix = prefix,
+                    rawDate = rawDate,
+                    separator = separator,
+                    author = author,
+                    hasSiteLabel = hasSiteLabel,
+                    space = space,
+                    textSize = 12f,
+                    gapWidth = charWidth,
+                    measure = measure,
+                    truncate = truncate,
+                    concat = concat,
+                ).toString()
+
+        // Split / single-feed "2h ago  ·  Very Long Author Name": date stays intact while author ellipsizes at end.
+        val splitShortened = shorten("", "2h ago", "  ·  ", "Alexandria Featherstonehaugh", hasSiteLabel = false, space = 220f)
+        assertTrue("Date must never be truncated: $splitShortened", splitShortened.startsWith("2h ago"))
+        assertTrue("Author must ellipsize cleanly at end: $splitShortened", splitShortened.endsWith("…"))
+
+        // Too narrow for even 1 char of author: returns date alone with zero dangling separator or lone ellipsis.
+        val dateOnly = shorten("", "2h ago", "  ·  ", "Alexandria", hasSiteLabel = false, space = 85f)
+        assertEquals("2h ago", dateOnly)
+
+        // Full river "Ars  ·  2h ago  ·  Very Long Author Name": short site and date stay intact, author truncates.
+        val riverLongAuthor = shorten("Ars", "  ·  2h ago", "  ·  ", "Alexandria Featherstonehaugh", hasSiteLabel = false, space = 260f)
+        assertTrue("Short site must stay intact: $riverLongAuthor", riverLongAuthor.startsWith("Ars"))
+        assertTrue("Date must stay intact: $riverLongAuthor", "2h ago" in riverLongAuthor)
+        assertTrue("Long author must ellipsize: $riverLongAuthor", riverLongAuthor.endsWith("…"))
+
+        // Full river "Very Long Publication Name  ·  2h ago  ·  Jane": short author and date stay intact, site truncates.
+        val riverLongSite = shorten("Very Long Publication Name", "  ·  2h ago", "  ·  ", "Jane", hasSiteLabel = false, space = 260f)
+        assertTrue("Long site must ellipsize: $riverLongSite", riverLongSite.contains("…"))
+        assertTrue("Date must stay intact: $riverLongSite", "2h ago" in riverLongSite)
+        assertTrue("Short author must stay intact: $riverLongSite", riverLongSite.endsWith("Jane"))
+
+        // Inline site label ("  ·  2h ago  ·  Long Author"): compacts leading dot and never leaves trailing dot when author drops.
+        val inlineTight = shorten("", "  ·  2h ago", "  ·  ", "Alexandria", hasSiteLabel = true, space = 130f)
+        assertTrue("Inline label must keep date intact: $inlineTight", "2h ago" in inlineTight)
+        assertFalse("Must not end with dangling dot: $inlineTight", inlineTight.endsWith("·"))
+        val inlineDateOnly = shorten("", "  ·  2h ago", "  ·  ", "Alexandria", hasSiteLabel = true, space = 85f)
+        assertEquals("·2h ago", inlineDateOnly)
+    }
+
+    @Test
+    fun test_split_top_site_label_colors_across_all_four_themes_and_layouts() =
+        withAndroidColors { context ->
+            val site = 0xFF1E5AA8.toInt()
+            val titleColor = 0xFF111111.toInt()
+            val bylineColor = 0xFF777777.toInt()
+            val appearance = inMemoryAppearance()
+            val resources =
+                mockk<android.content.res.Resources>(relaxed = true).apply {
+                    val config = mockk<android.content.res.Configuration>(relaxed = true)
+                    val locales = mockk<android.os.LocaleList>(relaxed = true)
+                    every { locales[0] } returns java.util.Locale.US
+                    every { config.locales } returns locales
+                    every { configuration } returns config
+                    val metrics = android.util.DisplayMetrics().apply { density = 2f }
+                    every { displayMetrics } returns metrics
+                }
+            every { context.resources } returns resources
+            mockkStatic(android.text.format.DateFormat::class)
+            try {
+                every { android.text.format.DateFormat.is24HourFormat(context) } returns false
+                val layouts = StoryRowLayoutStyle(context, appearance)
+
+                for (theme in listOf(ThemeValue.LIGHT, ThemeValue.SEPIA, ThemeValue.DARK, ThemeValue.BLACK)) {
+                    val palette = StoryRowLayoutPalette.colors(context, theme)
+                    val expectedByLayout =
+                        mapOf(
+                            StoryRowLayout.STANDARD to bylineColor,
+                            StoryRowLayout.GAZETTE to bylineColor,
+                            StoryRowLayout.SECTION to bylineColor,
+                            StoryRowLayout.INDEX to bylineColor,
+                            StoryRowLayout.PULLQUOTE to bylineColor,
+                            StoryRowLayout.CARD to bylineColor,
+                            StoryRowLayout.INBOX to titleColor,
+                            StoryRowLayout.TINTED to palette.textOnTint(site),
+                            StoryRowLayout.TERMINAL to palette.siteInk(site),
+                        )
+                    for ((layout, expectedColor) in expectedByLayout) {
+                        var appliedColor = Color.TRANSPARENT
+                        val label =
+                            mockk<TextView>(relaxed = true).apply {
+                                every { visibility } returns View.VISIBLE
+                                every { setTextColor(any<Int>()) } answers { appliedColor = firstArg() }
+                            }
+                        val canvas = mockk<StoryRowCanvas>(relaxed = true)
+                        val views =
+                            mockk<StoryRowViews>(relaxed = true).apply {
+                                every { this@apply.layout } returns layout
+                                every { siteColor } returns site
+                                every { this@apply.label } returns label
+                                every { this@apply.canvas } returns canvas
+                                every { isChipIconOnly } returns false
+                                every { kicker } returns null
+                                every { clockLead } returns null
+                                every { clockRest } returns null
+                                every { emblem } returns null
+                                every { blockGround } returns null
+                            }
+                        layouts.applyReadState(views, theme, isRead = false, titleColor = titleColor, bylineColor = bylineColor, siteTypeface = null)
+                        assertEquals("$theme/$layout top site label color", expectedColor, appliedColor)
+                    }
+                }
+            } finally {
+                unmockkStatic(android.text.format.DateFormat::class)
+            }
         }
 }
