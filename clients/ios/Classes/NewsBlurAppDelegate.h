@@ -274,6 +274,7 @@ SFSafariViewControllerDelegate, UIGestureRecognizerDelegate>  {
 @property (nonatomic) BOOL isPremiumArchive;
 @property (nonatomic) BOOL isPremiumArchiveExtra;
 @property (nonatomic) BOOL isPremiumPro;
+@property (nonatomic) BOOL isStaff;
 @property (nonatomic) BOOL briefingEnabled;
 @property (nonatomic) NSInteger premiumExpire;
 @property (nonatomic, strong) NSMutableDictionary *dictUnreadCounts;
@@ -308,6 +309,7 @@ SFSafariViewControllerDelegate, UIGestureRecognizerDelegate>  {
 @property (nonatomic, strong) BGAppRefreshTask *backgroundAppRefreshTask;
 
 + (instancetype)sharedAppDelegate;
+- (BOOL)isTimelessReadsVisible;
 
 - (void)registerDefaultsFromSettingsBundle;
 - (void)finishBackground;

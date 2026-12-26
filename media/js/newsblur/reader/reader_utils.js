@@ -566,6 +566,14 @@ NEWSBLUR.utils = {
             if (selected_folder_title == "trending:good_reads") {
                 $option.attr('selected', true);
             }
+
+            if (NEWSBLUR.Globals.is_staff || selected_folder_title == "trending:timeless_reads") {
+                var $option = $.make('option', { value: 'trending:timeless_reads' }, gettext("Timeless Reads"));
+                $options.append($option);
+                if (selected_folder_title == "trending:timeless_reads") {
+                    $option.attr('selected', true);
+                }
+            }
         }
 
         // Only show Top Level if not filtering, or if it contains filtered feeds

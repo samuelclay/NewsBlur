@@ -751,6 +751,9 @@
                        [appDelegate.storiesCollection.activeFolder isEqualToString:@"trending:good_reads"]) {
                 titleImage = [UIImage systemImageNamed:@"star.fill"];
             } else if (appDelegate.storiesCollection.isRiverView &&
+                       [TimelessReadsStore isTimelessFolder:appDelegate.storiesCollection.activeFolder]) {
+                titleImage = [TimelessReadsStore compassIcon];
+            } else if (appDelegate.storiesCollection.isRiverView &&
                        [appDelegate.storiesCollection.activeFolder isEqualToString:@"daily_briefing"]) {
                 titleImage = [UIImage imageNamed:@"briefing"];
             } else if (appDelegate.storiesCollection.isSavedView &&
@@ -899,6 +902,9 @@
     appDelegate.isTryFeedView = NO;
     [self reorientPages];
     previousPage.view.hidden = NO;
+    if (appDelegate.activeStory) {
+        [[TimelessReadsStore shared] startReadingWithStory:appDelegate.activeStory appDelegate:appDelegate];
+    }
     [self alignScrollViewToCurrentPageIfNeeded];
     // Correct viewport width on all pages now that the view is at its final size.
     [appDelegate adjustStoryDetailWebView];
@@ -1006,6 +1012,28 @@
     if (self.storySelectionTransitionHost || self.storySelectionRedrawCover) [self cancelPendingStoryPresentationForNavigation];
 
     [[ReadTimeTracker shared] harvestAndFlush];
+    [currentPage recordTimelessScrollDepth];
+    // StoryPagesObjCViewController.m: Pause telemetry across temporary pushes/modals (e.g.
+    // OriginalStoryViewController in-app browser) so returning resumes the same observation;
+    // flush only when genuinely leaving the reader.
+    BOOL isLeavingReader = self.isMovingFromParentViewController || self.isBeingDismissed;
+    NewsBlurAppDelegate *app = appDelegate;
+    if (isLeavingReader && !self.transitionCoordinator.isInteractive) {
+        [[TimelessReadsStore shared] flushTelemetryWithAppDelegate:app];
+    } else {
+        [[TimelessReadsStore shared] pauseReading];
+        if (isLeavingReader && self.transitionCoordinator.isInteractive) {
+            [self.transitionCoordinator animateAlongsideTransition:nil completion:^(id<UIViewControllerTransitionCoordinatorContext> context) {
+                if (context.isCancelled) {
+                    if (app.activeStory) {
+                        [[TimelessReadsStore shared] startReadingWithStory:app.activeStory appDelegate:app];
+                    }
+                } else {
+                    [[TimelessReadsStore shared] flushTelemetryWithAppDelegate:app];
+                }
+            }];
+        }
+    }
 
     previousPage.view.hidden = YES;
     UINavigationController *navController = self.navigationController ?: appDelegate.detailViewController.parentNavigationController;
@@ -1756,6 +1784,10 @@
                    [appDelegate.storiesCollection.activeFolder isEqualToString:@"trending:good_reads"]) {
             titleImage = [UIImage systemImageNamed:@"star.fill"];
             titleText = [NBLocalization text:@"Good Reads"];
+        } else if (appDelegate.storiesCollection.isRiverView &&
+                   [TimelessReadsStore isTimelessFolder:appDelegate.storiesCollection.activeFolder]) {
+            titleImage = [TimelessReadsStore compassIcon];
+            titleText = [TimelessReadsStore folderTitleFor:appDelegate.storiesCollection.activeFolder];
         } else if (appDelegate.storiesCollection.isRiverView &&
                    [appDelegate.storiesCollection.activeFolder isEqualToString:@"daily_briefing"]) {
             titleImage = [UIImage imageNamed:@"briefing"];
@@ -4329,6 +4361,9 @@
                 }
             }
         }
+        // StoryPagesObjCViewController.m: Sample outgoing Timeless essay scroll depth before
+        // updatePageWithActiveStory: reuses any page controller.
+        [previousCurrentPage recordTimelessScrollDepth];
 
         appDelegate.activeStory = [stories objectAtIndex:storyIndex];
         [self updatePageWithActiveStory:currentPage.pageIndex updateFeedDetail:YES];
@@ -4342,6 +4377,9 @@
         if (newHash && !self.pendingPresentationOpenedEarly) {
             [[ReadTimeTracker shared] startTrackingWithStoryHash:newHash];
         }
+        // StoryPagesObjCViewController.m: Keep Timeless telemetry in sync across horizontal swipes
+        // and Next Unread transitions, flushing the previous essay even when paging into a non-Timeless story.
+        [[TimelessReadsStore shared] startReadingWithStory:appDelegate.activeStory appDelegate:appDelegate];
 
         // Reset scroll direction tracking so toolbar can respond to first scroll-up
         currentPage.lastDragDirectionDown = NO;

@@ -6995,6 +6995,9 @@ msgstr "अमान्य feed_id"
 msgid "Invalid feed_id."
 msgstr "अमान्य feed_id."
 
+msgid "Invalid feedback value."
+msgstr "अमान्य फ़ीडबैक मान।"
+
 msgid "Invalid folder path. Please choose the folder again."
 msgstr "फ़ोल्डर का पथ सही नहीं है। कृपया फ़ोल्डर फिर से चुनें।"
 
@@ -7310,6 +7313,9 @@ msgstr "प्रकार"
 
 msgid "Kind words from daily readers."
 msgstr "रोज़ पढ़ने वाले लोगों की सराहना भरी बातें।"
+
+msgid "Label is required."
+msgstr "लेबल आवश्यक है।"
 
 msgid "Label-based filter rules"
 msgstr "लेबल-आधारित फ़िल्टर नियम"
@@ -14753,6 +14759,12 @@ msgstr "लिखने की तीन शैलियाँ"
 msgid "Tidy"
 msgstr "सुघड़"
 
+msgid "Timeless Reads"
+msgstr "सदाबहार लेख"
+
+msgid "Timeless story not found."
+msgstr "कालातीत लेख नहीं मिला।"
+
 msgid "Tips"
 msgstr "सुझाव"
 
@@ -14902,6 +14914,9 @@ msgstr "शीर्ष स्तर"
 
 msgid "Top stories"
 msgstr "पसंदीदा लेख"
+
+msgid "Topic steering and custom interests require Premium Archive."
+msgstr "विषय नियंत्रण और कस्टम रुचियों के लिए Premium Archive आवश्यक है।"
 
 msgid "Total Paid"
 msgstr "कुल भुगतान"
@@ -18417,6 +18432,9 @@ msgstr "river_order ऋणात्मक नहीं होना चाहि
 msgctxt "abbreviation for seconds"
 msgid "sec"
 msgstr "सेकंड"
+
+msgid "story_hash is required."
+msgstr "story_hash आवश्यक है।"
 
 msgid "username"
 msgstr "उपयोगकर्ता नाम"

@@ -982,6 +982,26 @@
 			<string>%@ komentarzy publicznych</string>
 		</dict>
 	</dict>
+	<key>%@ saves</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@timeless_saves_count@</string>
+		<key>timeless_saves_count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>%@ zapisów</string>
+			<key>many</key>
+			<string>%@ zapisów</string>
+			<key>one</key>
+			<string>%@ zapis</string>
+			<key>other</key>
+			<string>%@ zapisów</string>
+		</dict>
+	</dict>
 	<key>%@ searches</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

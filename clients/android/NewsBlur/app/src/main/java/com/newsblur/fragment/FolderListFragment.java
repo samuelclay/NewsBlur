@@ -46,6 +46,7 @@ import com.newsblur.activity.FeedItemsList;
 import com.newsblur.activity.FolderItemsList;
 import com.newsblur.activity.GlobalSharedStoriesItemsList;
 import com.newsblur.activity.GoodReadsItemsList;
+import com.newsblur.activity.TimelessReadsItemsList;
 import com.newsblur.activity.InfrequentItemsList;
 import com.newsblur.activity.ItemsList;
 import com.newsblur.activity.LongReadsItemsList;
@@ -367,6 +368,7 @@ public void checkOpenFolderPreferences() {
             if (adapter.isRowAllSharedStories(groupPosition)) break;
             if (adapter.isRowInfrequentStories(groupPosition)) break;
             if (adapter.isRowSavedSearches(groupPosition)) break;
+            if (adapter.isRowTimelessReads(groupPosition)) break;
             inflater.inflate(R.menu.context_folder, menu);
 
             if (adapter.isRowAllStories(groupPosition)) {
@@ -381,6 +383,7 @@ public void checkOpenFolderPreferences() {
 
 		case ExpandableListView.PACKED_POSITION_TYPE_CHILD:
             if (adapter.isRowSavedStories(groupPosition)) break;
+            if (adapter.isRowTimelessReads(groupPosition)) break;
             if (currentState == StateFilter.SAVED) break;
 			inflater.inflate(R.menu.context_feed, menu);
             if (adapter.isRowAllSharedStories(groupPosition)) {
@@ -585,7 +588,10 @@ public void checkOpenFolderPreferences() {
         FeedSet originalScope = menuFeedSet(packed);
         int group = ExpandableListView.getPackedPositionGroup(packed);
         int child = ExpandableListView.getPackedPositionChild(packed);
-        Feed notificationFeed = child >= 0 && !adapter.isRowAllSharedStories(group) && !adapter.isRowSavedSearches(group)
+        Feed notificationFeed = child >= 0
+                && !adapter.isRowAllSharedStories(group)
+                && !adapter.isRowSavedSearches(group)
+                && !adapter.isRowTimelessReads(group)
                 ? adapter.getFeed(group, child) : null;
         feedMenuPopup = com.newsblur.delegate.FeedMenuPopover.show((NbActivity) requireActivity(), anchor,
                 model.getMenu(), prefsRepo.getResolvedTheme(requireContext()), item -> {
@@ -801,6 +807,8 @@ public void checkOpenFolderPreferences() {
             i = new Intent(getActivity(), LongReadsItemsList.class);
         } else if (adapter.isRowGoodReads(groupPosition)) {
             i = new Intent(getActivity(), GoodReadsItemsList.class);
+        } else if (adapter.isRowTimelessReads(groupPosition)) {
+            i = new Intent(getActivity(), TimelessReadsItemsList.class);
         } else if (adapter.isRowReadStories(groupPosition)) {
             i = new Intent(getActivity(), ReadStoriesItemsList.class);
         } else if (adapter.isRowSavedStories(groupPosition)) {
@@ -876,6 +884,10 @@ public void checkOpenFolderPreferences() {
             Intent intent = new Intent(getActivity(), SavedStoriesItemsList.class);
             intent.putExtra(ItemsList.EXTRA_FEED_SET, fs);
 			getActivity().startActivity(intent);
+        } else if (adapter.isRowTimelessReads(groupPosition)) {
+            Intent intent = new Intent(getActivity(), TimelessReadsItemsList.class);
+            intent.putExtra(ItemsList.EXTRA_FEED_SET, fs);
+            getActivity().startActivity(intent);
 		} else if (adapter.isRowSavedSearches(groupPosition)) {
 		    openSavedSearch(adapter.getSavedSearch(childPosition));
         } else {
@@ -935,6 +947,12 @@ public void checkOpenFolderPreferences() {
         } else if (feedId.equals("trending:good_reads")) {
             intent = new Intent(getActivity(), GoodReadsItemsList.class);
             fs = FeedSet.goodReads();
+        } else if (feedId.equals("trending:timeless_reads")) {
+            intent = new Intent(getActivity(), TimelessReadsItemsList.class);
+            fs = FeedSet.timelessReads();
+        } else if (feedId.startsWith("timeless:")) {
+            intent = new Intent(getActivity(), TimelessReadsItemsList.class);
+            fs = FeedSet.timelessTheme(feedId.replace("timeless:", ""));
         } else if (feedId.startsWith("river:")) {
             intent = new Intent(getActivity(), FolderItemsList.class);
             String folderName = feedId.replace("river:", "");

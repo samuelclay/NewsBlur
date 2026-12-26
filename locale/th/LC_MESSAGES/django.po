@@ -6883,6 +6883,9 @@ msgstr "feed_id ไม่ถูกต้อง"
 msgid "Invalid feed_id."
 msgstr "feed_id ไม่ถูกต้อง"
 
+msgid "Invalid feedback value."
+msgstr "ค่าความคิดเห็นไม่ถูกต้อง"
+
 msgid "Invalid folder path. Please choose the folder again."
 msgstr "เส้นทางโฟลเดอร์ไม่ถูกต้อง โปรดเลือกโฟลเดอร์อีกครั้ง"
 
@@ -7188,6 +7191,9 @@ msgstr "ประเภท"
 
 msgid "Kind words from daily readers."
 msgstr "คำชื่นชมจากผู้อ่านประจำ"
+
+msgid "Label is required."
+msgstr "จำเป็นต้องระบุป้ายกำกับ"
 
 msgid "Label-based filter rules"
 msgstr "กฎตัวกรองตามป้ายกำกับ"
@@ -14545,6 +14551,12 @@ msgstr "รูปแบบการเขียน 3 แบบ"
 msgid "Tidy"
 msgstr "เป็นระเบียบ"
 
+msgid "Timeless Reads"
+msgstr "บทความอ่านได้ทุกยุค"
+
+msgid "Timeless story not found."
+msgstr "ไม่พบบทความอมตะ"
+
 msgid "Tips"
 msgstr "เคล็ดลับ"
 
@@ -14696,6 +14708,9 @@ msgstr "ระดับบนสุด"
 
 msgid "Top stories"
 msgstr "ข่าวเด่น"
+
+msgid "Topic steering and custom interests require Premium Archive."
+msgstr "การกำหนดทิศทางหัวข้อและความสนใจแบบกำหนดเองต้องใช้ Premium Archive"
 
 msgid "Total Paid"
 msgstr "ยอดชำระทั้งหมด"
@@ -18133,6 +18148,9 @@ msgstr "river_order ต้องไม่เป็นค่าติดลบ"
 msgctxt "abbreviation for seconds"
 msgid "sec"
 msgstr "วิ."
+
+msgid "story_hash is required."
+msgstr "จำเป็นต้องระบุ story_hash"
 
 msgid "username"
 msgstr "ชื่อผู้ใช้"

@@ -526,6 +526,12 @@ msgstr[0] "%(count)s risposta"
 msgstr[1] "%(count)s risposte"
 
 #, python-format
+msgid "%(count)s save"
+msgid_plural "%(count)s saves"
+msgstr[0] "%(count)s salvataggio"
+msgstr[1] "%(count)s salvataggi"
+
+#, python-format
 msgid "%(count)s saved"
 msgid_plural "%(count)s saved"
 msgstr[0] "%(count)s articolo salvato"
@@ -1381,6 +1387,9 @@ msgstr "10 ore"
 msgid "12-hour"
 msgstr "12 ore"
 
+msgid "15m+"
+msgstr "15 min+"
+
 msgid "16:10 floating"
 msgstr "16:10 mobile"
 
@@ -1420,6 +1429,9 @@ msgstr "Zigzag 50/50"
 msgid "5× faster feed updates"
 msgstr "Aggiornamenti dei feed 5× più veloci"
 
+msgid "5–15m"
+msgstr "5–15 min"
+
 #, python-format
 msgid "< %(count)s story/month"
 msgid_plural "< %(count)s stories/month"
@@ -1432,6 +1444,9 @@ msgstr "< %(value_1)s/mese"
 
 msgid "< 30 stories/month"
 msgstr "< 30 articoli al mese"
+
+msgid "<5m"
+msgstr "<5 min"
 
 #, python-format
 msgid "<b>%(value_1)s day</b> &mdash; exceeds your plan limit of %(value_3)s days"
@@ -1512,6 +1527,9 @@ msgstr "Un classificatore di testo su questo sito usa meno di un credito al mese
 
 msgid "A to Z"
 msgstr "Dalla A alla Z"
+
+msgid "AI"
+msgstr "IA"
 
 msgid "AI Model"
 msgstr "Modello di IA"
@@ -1601,6 +1619,9 @@ msgstr "Bookmarklet Aggiungi sito &amp; Condividi articolo"
 
 msgid "Add a classifier"
 msgstr "Aggiungi un classificatore"
+
+msgid "Add a custom theme (e.g. urbanism, craft)…"
+msgstr "Aggiungi un tema personalizzato (ad es. urbanistica, artigianato)…"
 
 msgid "Add a forwarding address"
 msgstr "Aggiungi un indirizzo di inoltro"
@@ -1941,6 +1962,9 @@ msgstr "Un'altra cartella lì ha già questo nome."
 
 msgid "Any"
 msgstr "Qualsiasi"
+
+msgid "Any length"
+msgstr "Qualsiasi lunghezza"
 
 msgid ""
 "Any public web page: Twitter profiles, Reddit threads, GitHub repos, product pages, job boards, government "
@@ -2373,6 +2397,9 @@ msgstr "Recensioni di nuovi libri di fantascienza e fantasy"
 msgid "Bookmarklet"
 msgstr "Bookmarklet"
 
+msgid "Boosted — click to mute this topic"
+msgstr "In evidenza — fai clic per silenziare questo argomento"
+
 msgid "Borderless"
 msgstr "Senza bordi"
 
@@ -2469,6 +2496,9 @@ msgstr "Elenchi puntati"
 
 msgid "Bullets"
 msgstr "Punti elenco"
+
+msgid "Business & Economics"
+msgstr "Economia e affari"
 
 msgid "Buttons"
 msgstr "Pulsanti"
@@ -2829,6 +2859,9 @@ msgstr ""
 msgid "Click to block"
 msgstr "Clicca per bloccare"
 
+msgid "Click to boost this topic"
+msgstr "Fai clic per mettere in evidenza questo argomento"
+
 msgid "Click to rebind shortcut"
 msgstr "Fai clic per modificare il tasto associato"
 
@@ -2950,6 +2983,9 @@ msgstr "Spaziatura compatta: più densa"
 
 msgid "Complete data ownership"
 msgstr "Pieno controllo dei dati"
+
+msgid "Computing & Math"
+msgstr "Informatica e matematica"
 
 msgid "Concentric card"
 msgstr "Scheda concentrica"
@@ -3196,6 +3232,9 @@ msgstr "Creatività"
 msgid "Credit"
 msgstr "Credito"
 
+msgid "Culture & Arts"
+msgstr "Cultura e arte"
+
 msgid "Current plan"
 msgstr "Piano attuale"
 
@@ -3368,6 +3407,9 @@ msgstr "Rifiuta tutte le copie"
 msgid "Decrease focus level"
 msgstr "Riduci il livello In evidenza"
 
+msgid "Deep Dives"
+msgstr "Approfondimenti"
+
 msgid "Deep reads the community gave real time to"
 msgstr "Approfondimenti a cui la community ha dedicato tempo"
 
@@ -3465,6 +3507,9 @@ msgid "Describing the feeds you want is a Premium Archive feature. Upgrade to se
 msgstr ""
 "Descrivere i feed che vuoi è una funzionalità di Premium Archive. Passa a Premium Archive per cercare per "
 "descrizione."
+
+msgid "Design & Internet"
+msgstr "Design e Internet"
 
 msgctxt "summary length"
 msgid "Detailed"
@@ -3872,6 +3917,14 @@ msgstr "Ancora più nerd"
 msgid "Evening"
 msgstr "Sera"
 
+msgid "Evergreen essays and enduring long-form writing"
+msgstr "Saggi evergreen e articoli di approfondimento senza tempo"
+
+msgid "Evergreen essays in this collection, ranked by lasting craft and your reading signals."
+msgstr ""
+"Saggi sempre attuali in questa raccolta, classificati in base alla qualità duratura e ai tuoi segnali di "
+"lettura."
+
 msgid "Every"
 msgstr "Ogni"
 
@@ -4243,6 +4296,9 @@ msgstr "Filtra le azioni o i tasti…"
 msgid "Filter by date range"
 msgstr "Filtra per intervallo di date"
 
+msgid "Filter by keyword (Archive unlocks semantic search)…"
+msgstr "Filtra per parola chiave (sblocca la ricerca semantica con Archive)…"
+
 msgid "Filter by site or classifier..."
 msgstr "Filtra per sito o classificatore..."
 
@@ -4511,6 +4567,9 @@ msgstr "Per Mac"
 
 msgid "For Safari on Mac"
 msgstr "Per Safari su Mac"
+
+msgid "For You"
+msgstr "Per te"
 
 msgid "Force all tall stories to have a max height"
 msgstr "Imponi un’altezza massima a tutti gli articoli lunghi"
@@ -5616,6 +5675,9 @@ msgstr "Allineato a sinistra"
 msgid "Length"
 msgstr "Lunghezza"
 
+msgid "Less like this"
+msgstr "Meno articoli simili"
+
 msgid "Less than 1"
 msgstr "Meno di 1"
 
@@ -5627,6 +5689,9 @@ msgstr "Iniziamo "
 
 msgid "Let's get some sites to read."
 msgstr "Troviamo qualche sito da leggere."
+
+msgid "Life & Mind"
+msgstr "Vita e mente"
 
 msgid "Light"
 msgstr "Chiaro"
@@ -6128,6 +6193,9 @@ msgstr "Più crediti al mese per i classificatori di linguaggio naturale"
 msgid "More from Reddit"
 msgstr "Altro da Reddit"
 
+msgid "More like this"
+msgstr "Altri articoli simili"
+
 msgid "More voices"
 msgstr "Altre voci"
 
@@ -6226,6 +6294,9 @@ msgstr "Silenzia i siti"
 msgid "Mute this site"
 msgstr "Silenzia questo sito"
 
+msgid "Mute this theme"
+msgstr "Silenzia questo tema"
+
 msgid "Muted"
 msgstr "Silenziato"
 
@@ -6241,6 +6312,9 @@ msgstr "Silenziato · riattivazione tra %(time)s"
 
 msgid "Muted · unmuting soon"
 msgstr "Silenziato · riattivazione a breve"
+
+msgid "Muted — click to clear"
+msgstr "Silenziato — fai clic per riattivare"
 
 msgid "My shared stories are public and anybody can reply to me"
 msgstr "I miei articoli condivisi sono pubblici e chiunque può rispondermi"
@@ -7400,6 +7474,9 @@ msgstr "Per sito"
 msgid "Per-feed notification settings"
 msgstr "Impostazioni di notifica per ogni feed"
 
+msgid "Personal Essays"
+msgstr "Saggi personali"
+
 msgid "Personal blogs about restoring old houses"
 msgstr "Blog personali sul restauro di vecchie case"
 
@@ -7965,6 +8042,9 @@ msgstr "Leggere gli highlights degli articoli salvati è una %(link_start)sfunzi
 
 msgid "Reading saved story..."
 msgstr "Lettura dell'articolo salvato..."
+
+msgid "Reading time"
+msgstr "Tempo di lettura"
 
 msgid "Reading view"
 msgstr "Vista di lettura"
@@ -8551,6 +8631,9 @@ msgstr ""
 msgid "Science"
 msgstr "Scienza"
 
+msgid "Science & Nature"
+msgstr "Scienza e natura"
+
 msgid "Scientists explaining new research in plain language"
 msgstr "Scienziati che spiegano le nuove ricerche con parole semplici"
 
@@ -8614,6 +8697,9 @@ msgstr "Ricerca e finestre di dialogo"
 msgid "Search All Site Stories"
 msgstr "Cerca negli articoli di tutti i siti"
 
+msgid "Search Timeless Reads"
+msgstr "Cerca negli articoli senza tempo"
+
 msgid "Search YouTube channels..."
 msgstr "Cerca canali YouTube..."
 
@@ -8631,6 +8717,9 @@ msgstr "Cerca negli archivi..."
 
 msgid "Search by name, keyword, or paste a URL..."
 msgstr "Cerca per nome o parola chiave, oppure incolla un URL..."
+
+msgid "Search essays by theme, idea, or question…"
+msgstr "Cerca saggi per tema, idea o domanda…"
 
 msgid "Search everything with: newsblur stories search \"machine learning\""
 msgstr "Cerca tutto con: newsblur stories search \"machine learning\""
@@ -8837,6 +8926,9 @@ msgstr "Selezionare un articolo nell'elenco dei titoli lo segna come letto."
 msgid "Self-Hosted"
 msgstr "Self-hosted"
 
+msgid "Semantic"
+msgstr "Semantica"
+
 msgid "Semantic matching finds stories about the same topic with different headlines"
 msgstr "La corrispondenza semantica trova articoli sullo stesso argomento anche con titoli diversi"
 
@@ -9005,6 +9097,9 @@ msgstr "Shopping"
 msgid "Short"
 msgstr "Basso"
 
+msgid "Short Reads"
+msgstr "Letture brevi"
+
 msgid "Shorten all"
 msgstr "Abbrevia tutto"
 
@@ -9093,6 +9188,16 @@ msgstr "Mostra suggerimenti"
 msgid "Show unread counts in the window title"
 msgstr "Mostra il numero di articoli non letti nel titolo della finestra"
 
+msgid "Showing Top Saved essays. Upgrade to Premium Archive for adaptive For You ranking and custom theme steering."
+msgstr ""
+"Stai visualizzando i saggi più salvati. Passa a Premium Archive per la classifica adattiva Per te e la "
+"personalizzazione dei temi."
+
+msgid "Showing keyword matches. Upgrade to Premium Archive for semantic search and adaptive For You ranking."
+msgstr ""
+"Stai visualizzando le corrispondenze per parola chiave. Passa a Premium Archive per la ricerca semantica e "
+"la classifica adattiva Per te."
+
 #, python-format
 msgid "Showing stories between <b>%(start_date)s</b> and <b>%(end_date)s</b>"
 msgstr "Articoli dal <b>%(start_date)s</b> al <b>%(end_date)s</b>"
@@ -9111,6 +9216,9 @@ msgstr "Articoli del <b>%(date)s</b>"
 
 msgid "Shows a toolbar button with your unread count"
 msgstr "Mostra un pulsante nella barra degli strumenti con il numero di elementi non letti"
+
+msgid "Shuffle"
+msgstr "Casuale"
 
 msgid "Side thumb"
 msgstr "Miniatura laterale"
@@ -9295,6 +9403,9 @@ msgstr "Connessioni social"
 msgid "Social features"
 msgstr "Funzionalità social"
 
+msgid "Society & History"
+msgstr "Società e storia"
+
 msgid "Soft"
 msgstr "Morbido"
 
@@ -9386,6 +9497,9 @@ msgstr "Ordina "
 
 msgid "Sort By"
 msgstr "Ordina per"
+
+msgid "Sort essays"
+msgstr "Ordina i saggi"
 
 msgid "Sort the river oldest-first or newest-first from the feed options popover."
 msgstr "Ordina il flusso dal più vecchio al più recente, o viceversa, dal menu delle opzioni del feed."
@@ -10112,6 +10226,11 @@ msgstr "Tecnologia"
 msgid "Temporarily turn off feeds"
 msgstr "Disattiva temporaneamente i feed"
 
+msgid "Tens of thousands of enduring essays and blogs, tagged by theme and tuned to what holds your attention."
+msgstr ""
+"Decine di migliaia di saggi e blog senza tempo, taggati per tema e selezionati in base a ciò che cattura la"
+" tua attenzione."
+
 msgid "Terminal"
 msgstr "Terminale"
 
@@ -10370,8 +10489,14 @@ msgstr "Tema: chiaro"
 msgid "Theme: Sepia"
 msgstr "Tema: seppia"
 
+msgid "Themes"
+msgstr "Temi"
+
 msgid "Themes & Customization"
 msgstr "Temi e personalizzazione"
+
+msgid "Themes & Tags"
+msgstr "Temi e tag"
 
 #, python-format
 msgid "Then from %(source)s"
@@ -10629,6 +10754,12 @@ msgstr "Periodo di tempo"
 msgid "Time: %(value_1)s"
 msgstr "Periodo: %(value_1)s"
 
+msgid "Timeless Reads"
+msgstr "Letture senza tempo"
+
+msgid "Timeless Reads on NewsBlur"
+msgstr "Letture sempre attuali su NewsBlur"
+
 msgid "Timeline"
 msgstr "Cronologia"
 
@@ -10783,6 +10914,9 @@ msgstr "Domini principali"
 msgid "Top Level"
 msgstr "Livello superiore"
 
+msgid "Top Saved"
+msgstr "Più salvati"
+
 msgid "Top banner"
 msgstr "Banner superiore"
 
@@ -10809,6 +10943,9 @@ msgstr "Addestra &amp; filtra"
 
 msgid "Train NewsBlur to show you what you want and hide what you don't. You're in control, not an algorithm."
 msgstr "Addestra NewsBlur a mostrarti ciò che vuoi e a nascondere ciò che non vuoi. Decidi tu, non un algoritmo."
+
+msgid "Train Timeless Reads"
+msgstr "Addestra le letture senza tempo"
 
 msgid "Train across folders or globally on Premium Archive"
 msgstr "Addestra il sistema su più cartelle o globalmente con Premium Archive"
@@ -11215,6 +11352,9 @@ msgstr "Passa a un piano superiore"
 #, python-format
 msgid "Upgrade to %(value_1)s"
 msgstr "Passa a %(value_1)s"
+
+msgid "Upgrade to Archive"
+msgstr "Passa ad Archive"
 
 msgid "Upgrade to Archive or Pro"
 msgstr "Passa ad Archive o Pro"

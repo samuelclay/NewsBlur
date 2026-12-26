@@ -7095,6 +7095,9 @@ msgstr "feed_id no válido"
 msgid "Invalid feed_id."
 msgstr "feed_id no válido."
 
+msgid "Invalid feedback value."
+msgstr "El valor de los comentarios no es válido."
+
 msgid "Invalid folder path. Please choose the folder again."
 msgstr "La ruta de la carpeta no es válida. Vuelve a elegir la carpeta."
 
@@ -7411,6 +7414,9 @@ msgstr "Tipo"
 
 msgid "Kind words from daily readers."
 msgstr "Palabras amables de quienes leen a diario."
+
+msgid "Label is required."
+msgstr "La etiqueta es obligatoria."
 
 msgid "Label-based filter rules"
 msgstr "Reglas de filtrado basadas en etiquetas"
@@ -14976,6 +14982,12 @@ msgstr "Tres estilos de escritura"
 msgid "Tidy"
 msgstr "Ordenado"
 
+msgid "Timeless Reads"
+msgstr "Lecturas atemporales"
+
+msgid "Timeless story not found."
+msgstr "No se encontró el artículo atemporal."
+
 msgid "Tips"
 msgstr "Consejos"
 
@@ -15131,6 +15143,9 @@ msgstr "Nivel superior"
 
 msgid "Top stories"
 msgstr "Artículos destacados"
+
+msgid "Topic steering and custom interests require Premium Archive."
+msgstr "La orientación por temas y los intereses personalizados requieren el plan Premium Archive."
 
 msgid "Total Paid"
 msgstr "Total pagado"
@@ -18711,6 +18726,9 @@ msgstr "river_order debe ser un valor no negativo"
 msgctxt "abbreviation for seconds"
 msgid "sec"
 msgstr "s"
+
+msgid "story_hash is required."
+msgstr "Se requiere story_hash."
 
 msgid "username"
 msgstr "nombre de usuario"

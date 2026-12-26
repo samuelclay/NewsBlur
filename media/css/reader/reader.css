@@ -1706,6 +1706,8 @@ img.feed_favicon {
     overflow-y: scroll;
     font-size: 11px;
     display: none;
+    /* reader.css: Opaque theme canvas prevents sidebar or welcome splash bleed-through behind margins. */
+    background-color: #F7F8F5;
 }
 
 #story_titles .wrapper {
@@ -47572,7 +47574,8 @@ span.NB-briefing-inline-favicon {
 /* reader.css: Trending story feeds are revealed by feed_list_view.js */
 .NB-feeds-header-river-well-read-container,
 .NB-feeds-header-river-long-reads-container,
-.NB-feeds-header-river-good-reads-container {
+.NB-feeds-header-river-good-reads-container,
+.NB-feeds-header-river-timeless-reads-container {
     display: none;
 }
 

@@ -260,6 +260,8 @@ NEWSBLUR.log = function(msg) {
                     return NEWSBLUR.Globals.MEDIA_URL + 'img/icons/nouns/moon.svg';
                 if (feed_id == 'trending:good_reads')
                     return NEWSBLUR.Globals.MEDIA_URL + 'img/icons/nouns/star.svg';
+                if (feed_id == 'trending:timeless_reads' || _.string.startsWith(feed_id, 'timeless:'))
+                    return NEWSBLUR.Globals.MEDIA_URL + 'img/icons/nouns/compass.svg';
                 if (_.string.startsWith(feed_id, 'river:')) {
                     var folder_title = feed_id.substring('river:'.length);
                     var folder_icon = NEWSBLUR.assets && NEWSBLUR.assets.get_folder_icon(folder_title);
@@ -286,6 +288,7 @@ NEWSBLUR.log = function(msg) {
                         'widely_read': 'blaze.svg',
                         'long_reads': 'moon.svg',
                         'good_reads': 'star.svg',
+                        'timeless_reads': 'compass.svg',
                         'global_shared': 'global-shares.svg',
                         'custom_1': 'prompt.svg',
                         'custom_2': 'prompt.svg',

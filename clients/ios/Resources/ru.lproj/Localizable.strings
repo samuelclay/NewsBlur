@@ -83,6 +83,7 @@
 "%@ per folder" = "%@ на папку";
 "%@ public comments" = "%@ публичных комментариев";
 "%@ queries · Index + open web" = "%@ запросов · индекс и открытый веб";
+"%@ saves" = "Сохранено: %@";
 "%@ searches" = "%@ поисковых запросов";
 "%@ set to add" = "%@ наборов для добавления";
 "%@ set to keep" = "%@ оставлено";
@@ -142,6 +143,7 @@
 "100 stories" = "100 статей";
 "12 color flavors with light and dark variants." = "12 цветовых вариантов в светлом и тёмном исполнении.";
 "15 stories" = "15 статей";
+"15m+" = "15 мин и более";
 "2,000 stories" = "2 000 статей";
 "20 stories" = "20 статей";
 "2x daily" = "2 раза в день";
@@ -152,6 +154,7 @@
 "5,000 stories" = "5 000 статей";
 "50 / 50 zigzag" = "Зигзаг 50 / 50";
 "500 stories" = "500 статей";
+"5–15m" = "5–15 мин";
 "60 / 40 feature" = "Функция 60 / 40";
 "< 1 min left" = "Осталось < 1 мин";
 "< 15/month" = "< 15 в месяц";
@@ -159,6 +162,7 @@
 "< 5/month" = "< 5 в месяц";
 "< 60/month" = "< 60 в месяц";
 "< 90/month" = "< 90 в месяц";
+"<5m" = "<5 мин";
 "A clearer, closer sound" = "Более чистый и близкий звук";
 "A few [how many new sites to suggest for each folder: the fewest]" = "Немного";
 "A folder it needs was renamed, moved or deleted after the proposal was made." = "После создания предложения нужная папка была переименована, перемещена или удалена.";
@@ -168,6 +172,7 @@
 "A proposal is already being made." = "Предложение уже формируется.";
 "A text classifier on this site uses about %2$@ credits a month." = "Текстовый классификатор на этом сайте использует около %2$@ кредитов в месяц.";
 "A text classifier on this site uses less than one credit a month." = "Текстовый классификатор на этом сайте использует меньше одного кредита в месяц.";
+"AI" = "ИИ";
 "AI finds the stories" = "ИИ находит статьи";
 "AI is looking through your sites" = "ИИ просматривает ваши сайты";
 "AI is revising the proposal" = "ИИ пересматривает предложение";
@@ -273,6 +278,7 @@
 "Analyzing images..." = "Анализ изображений...";
 "Animation" = "Анимация";
 "Another folder there already has this name." = "В этой папке уже есть папка с таким названием.";
+"Any" = "Любой";
 "Anything the AI should know" = "Что ещё нужно знать ИИ";
 "App Badge" = "Значок приложения";
 "App Icon" = "Значок приложения";
@@ -289,6 +295,7 @@
 "Applying it on %@ stopped partway, so some of your folders may have changed." = "Применение остановилось на этапе %@, поэтому некоторые папки могли измениться.";
 "Applying it stopped partway, so some of your folders may have changed." = "Применение остановилось на полпути, поэтому некоторые папки могли измениться.";
 "Applying..." = "Применение...";
+"Archive" = "Архив";
 "Arctic Cyan" = "Арктический циан";
 "Are you sure you wish to delete %@?" = "Вы уверены, что хотите удалить %@?";
 "Are you sure you wish to mute %@?" = "Вы уверены, что хотите отключить %@?";
@@ -349,6 +356,7 @@
 "Broadsheet" = "Газетный разворот";
 "Bullets" = "Маркеры";
 "Bundle folder name" = "Название папки подборки";
+"Business & Economics" = "Бизнес и экономика";
 "Buttons" = "Кнопки";
 "By %@" = "Автор: %@";
 "By folder" = "По папкам";
@@ -429,6 +437,7 @@
 "Compact" = "Компактный";
 "Compact media" = "Компактный медиаформат";
 "Compact tiles" = "Компактные плитки";
+"Computing & Math" = "Информатика и математика";
 "Configure" = "Настроить";
 "Confirm mark read" = "Подтверждать отметку о прочтении";
 "Connect AI agents with MCP server and CLI" = "Подключайте ИИ-агентов через MCP-сервер и CLI";
@@ -473,6 +482,7 @@
 "Create account" = "Создать аккаунт";
 "Create an account" = "Создать аккаунт";
 "Crisp edge" = "Чёткие края";
+"Culture & Arts" = "Культура и искусство";
 "Curl" = "Curl";
 "Current plan" = "Текущий план";
 "Custom" = "Настраиваемый";
@@ -508,6 +518,7 @@
 "Dead sites it muted are unmuted." = "Неработающие сайты, отключённые ИИ, снова включены.";
 "Dead sites that stopped publishing or keep failing" = "Неактивные сайты, которые перестали публиковать статьи или постоянно выдают ошибки";
 "Decline all copies" = "Отклонить все копии";
+"Deep Dives" = "Подробные разборы";
 "Default" = "По умолчанию";
 "Default browser" = "Браузер по умолчанию";
 "Delete" = "Удалить";
@@ -540,6 +551,7 @@
 "Describe topics, get matching feeds" = "Опишите темы — получите подходящие ленты";
 "Describe what you want to read and NewsBlur finds matching feeds" = "Опишите, что вы хотите читать, и NewsBlur найдёт подходящие ленты";
 "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "Описание нужных вам лент доступно в подписке Premium Archive. Перейдите на Premium Archive, чтобы искать по описанию.";
+"Design & Internet" = "Дизайн и интернет";
 "Digest Stack" = "Стек сводок";
 "Dim" = "Тусклый";
 "Discover" = "Обзор";
@@ -651,6 +663,7 @@
 "Film Photo" = "Плёночное фото";
 "Film photography with notes on cameras and film stocks" = "Плёночная фотография: заметки о камерах и фотоплёнке";
 "Filter" = "Фильтр";
+"Filter by keyword..." = "Фильтр по ключевому слову...";
 "Filter stories by date range" = "Фильтровать статьи по диапазону дат";
 "Final preview [a view of the review that shows every folder and site as they will be after applying]" = "Итоговый просмотр";
 "Find %@ in the voice list" = "Найти %@ в списке голосов";
@@ -705,6 +718,7 @@
 "Font..." = "Шрифт...";
 "Font…" = "Шрифт…";
 "Footer" = "Нижний колонтитул";
+"For You" = "Для вас";
 "Forgot Password?" = "Забыли пароль?";
 "Forgot your password?" = "Забыли пароль?";
 "Forward %@ seconds" = "Вперёд на %@ секунд";
@@ -765,6 +779,7 @@
 "Hide Reading Footer" = "Скрыть нижнюю панель чтения";
 "Hide Sidebar" = "Скрыть боковую панель";
 "Hide Story Titles" = "Скрыть заголовки статей";
+"Hide Tags" = "Скрыть теги";
 "Hide Text" = "Скрыть текст";
 "Hide [training level]" = "Скрыть";
 "Hide beats any number of likes:" = "«Скрыть» важнее любого количества отметок «Нравится»:";
@@ -885,8 +900,10 @@
 "Left thumb" = "Левый большой палец";
 "Length" = "Длина";
 "Length & Style" = "Длина и стиль";
+"Less like this" = "Меньше похожих";
 "Less than 1" = "Меньше 1";
 "Let NewsBlur organize your sites" = "Позвольте NewsBlur организовать ваши сайты";
+"Life & Mind" = "Жизнь и разум";
 "Light" = "Светлая";
 "Light appearance" = "Светлый режим";
 "Light spread" = "Светлое размытие";
@@ -1021,6 +1038,7 @@
 "Monthly limit" = "Месячный лимит";
 "Monthly listening" = "Прослушивание за месяц";
 "More credits a month for natural language classifiers" = "Дополнительные кредиты в месяц для классификаторов естественного языка";
+"More like this" = "Похожие статьи";
 "More stories take more disk space, but otherwise have no noticeable effect on performance." = "Чем больше статей, тем больше места на диске, но заметно на производительности это не сказывается.";
 "More voices" = "Другие голоса";
 "Morning" = "Утро";
@@ -1239,6 +1257,7 @@
 "Paused" = "Приостановлено";
 "Percentage of the visible story scrolled by Space or Shift-Space" = "Процент видимой части статьи, прокручиваемый клавишами «Пробел» или Shift+Пробел";
 "Permanently delete account" = "Удалить аккаунт навсегда";
+"Personal Essays" = "Личные эссе";
 "Personal blogs about restoring old houses" = "Личные блоги о восстановлении старых домов";
 "Photo + footer" = "Фото + нижний колонтитул";
 "Photo left" = "Фото слева";
@@ -1469,15 +1488,18 @@
 "Schedule" = "Расписание";
 "Sci-Fi & Books" = "Научная фантастика и книги";
 "Science" = "Наука";
+"Science & Nature" = "Наука и природа";
 "Scientists explaining new research in plain language" = "Учёные простым языком рассказывают о новых исследованиях";
 "Scroll" = "Прокрутка";
 "Scroll horizontally" = "Прокручивать по горизонтали";
 "Scroll to Comments" = "Прокрутить до комментариев";
 "Scroll to comments" = "Прокрутить до комментариев";
 "Seam pill" = "Плашка-разделитель";
+"Search" = "Поиск";
 "Search YouTube channels..." = "Поиск каналов YouTube...";
 "Search again" = "Повторить поиск";
 "Search by email or username" = "Поиск по электронной почте или имени пользователя";
+"Search essays by theme, idea..." = "Ищите эссе по теме, идее…";
 "Search feeds" = "Поиск по лентам";
 "Search interests and sites" = "Поиск интересов и сайтов";
 "Search is only available to\npremium subscribers" = "Поиск доступен только\nподписчикам Premium";
@@ -1504,6 +1526,7 @@
 "Select text in the story above to quote" = "Выделите текст в статье выше, чтобы процитировать его";
 "Selected" = "Выбран";
 "Selected voice" = "Выбранный голос";
+"Semantic" = "Семантический";
 "Send" = "Отправить";
 "Send This Story To..." = "Отправить эту статью...";
 "Send To…" = "Отправить…";
@@ -1537,6 +1560,7 @@
 "Sharp corners" = "Острые углы";
 "Shelf" = "Полка";
 "Short" = "Короткий";
+"Short Reads" = "Короткие статьи";
 "Short [grid height]" = "Низкая";
 "Short [preview length]" = "Короткий";
 "Show" = "Показать";
@@ -1554,6 +1578,7 @@
 "Show Sidebar" = "Показать боковую панель";
 "Show Sites" = "Показать сайты";
 "Show Story Titles" = "Показывать заголовки статей";
+"Show Timeless Reads" = "Показывать вечнозелёные статьи";
 "Show Train" = "Показать «Обучить»";
 "Show Widely Read Stories" = "Показывать популярные статьи";
 "Show actions" = "Показать действия";
@@ -1577,6 +1602,7 @@
 "Show without icons" = "Показывать без значков";
 "Shows an \"N new stories\" pill when stories arrive in the open feed or folder." = "Показывает плашку «N новых статей», когда в открытой ленте или папке появляются новые статьи.";
 "Shows the music settings" = "Показывает настройки музыки";
+"Shuffle" = "Перемешать";
 "Side thumb" = "Боковой указатель";
 "Sidebar" = "Боковая панель";
 "Sidecar" = "Боковая панель";
@@ -1623,6 +1649,7 @@
 "Small Right" = "Маленький справа";
 "Small [text size]" = "Мелкий";
 "Smoked glass" = "Дымчатое стекло";
+"Society & History" = "Общество и история";
 "Soft" = "Мягкий";
 "Soft tiles" = "Мягкие плитки";
 "Soft tint" = "Мягкий оттенок";
@@ -1828,6 +1855,7 @@
 "Theme" = "Тема";
 "Theme variant for dark mode" = "Вариант темы для тёмного режима";
 "Theme variant for light mode" = "Вариант темы для светлого режима";
+"Themes & Tags" = "Темы и теги";
 "Then from %@" = "Затем из %@";
 "Then from this list" = "Затем из этого списка";
 "There was nothing for the AI to organize. Open more of your folders, or choose Reorganize so it can add folders." = "ИИ нечего было упорядочивать. Откройте больше папок или выберите «Реорганизовать», чтобы добавить папки.";
@@ -1861,6 +1889,7 @@
 "Tile cards" = "Карточки-плитки";
 "Time left" = "Осталось времени";
 "Time left in story" = "Время до конца статьи";
+"Timeless Reads" = "Вневременные статьи";
 "Timeline" = "Хронология";
 "Tint" = "Оттенок";
 "Tinted" = "С тонировкой";
@@ -1886,6 +1915,7 @@
 "Toolbar" = "Панель инструментов";
 "Top" = "Верх";
 "Top Level" = "Верхний уровень";
+"Top Saved" = "Больше всего сохранений";
 "Top banner" = "Верхний баннер";
 "Top color rail" = "Верхняя цветная полоса";
 "Top level" = "Верхний уровень";
@@ -1994,6 +2024,7 @@
 "Upgrade to Premium Archive" = "Перейти на Premium Archive";
 "Upgrade to Premium Archive Extra" = "Перейти на Premium Archive Extra";
 "Upgrade to Premium Archive for %@ credits a month." = "Перейдите на Premium Archive за %@ кредитов в месяц.";
+"Upgrade to Premium Archive for semantic search and adaptive For You ranking." = "Перейдите на Premium Archive для семантического поиска и адаптивного ранжирования «Для вас».";
 "Upgrade to Premium Pro" = "Перейти на Premium Pro";
 "Upright serif" = "Прямой шрифт с засечками";
 "Usage billing" = "Оплата за использование";

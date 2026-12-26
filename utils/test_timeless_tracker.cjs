@@ -1,0 +1,893 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+function loadTimelessTracker() {
+    const src = fs.readFileSync(
+        path.join(__dirname, '..', 'media/js/newsblur/views/timeless_filter_view.js'),
+        'utf8'
+    );
+    let now = 100000;
+    const handlers = {};
+    const sent = [];
+
+    const doc = { hidden: false };
+    const win = {};
+
+    function makeJQ(target) {
+        return {
+            on(events, fn) {
+                for (const ev of events.split(/\s+/)) {
+                    const name = ev.split('.')[0];
+                    handlers[name] = handlers[name] || [];
+                    handlers[name].push(fn);
+                }
+                return this;
+            }
+        };
+    }
+
+    const $ = (target) => makeJQ(target);
+    $.trim = (s) => String(s || '').trim();
+
+    const context = {
+        Date: { now: () => now },
+        document: doc,
+        window: win,
+        navigator: {},
+        $: $,
+        _: { extend: Object.assign },
+        Backbone: { View: { extend: (obj) => obj } },
+        NEWSBLUR: {
+            Globals: { is_authenticated: true },
+            assets: {
+                record_timeless_telemetry(payload) {
+                    sent.push(payload);
+                }
+            },
+            Views: {}
+        }
+    };
+
+    vm.runInNewContext(src, context);
+
+    return {
+        tracker: context.NEWSBLUR.timeless_tracker,
+        doc,
+        sent,
+        advance(ms) { now += ms; },
+        trigger(name) {
+            for (const fn of handlers[name] || []) fn();
+        }
+    };
+}
+
+function loadStoryTitleSanitizer() {
+    const src = fs.readFileSync(
+        path.join(__dirname, '..', 'media/js/newsblur/views/story_title_view.js'),
+        'utf8'
+    );
+    const $ = () => ({});
+    $.trim = (s) => String(s || '').trim();
+    const context = {
+        $: $,
+        _: { template: () => () => '' },
+        Backbone: { View: { extend: (obj) => obj } },
+        NEWSBLUR: { Views: {} }
+    };
+    vm.runInNewContext(src, context);
+    return context.NEWSBLUR.Views.StoryTitleView.sanitize_css_image_url;
+}
+
+test('timeless_tracker excludes hidden-tab and unfocused intervals from dwell and read time', () => {
+    const env = loadTimelessTracker();
+    const story = {
+        get(key) {
+            if (key === 'timeless') return { theme: 'ai' };
+            if (key === 'story_hash') return '2851:abc123';
+            return false;
+        }
+    };
+
+    env.tracker.start_reading(story);
+    env.advance(1000);
+
+    // Tab goes hidden for 60 seconds
+    env.doc.hidden = true;
+    env.trigger('visibilitychange');
+    env.advance(60000);
+
+    // Tab returns visible for 500 ms
+    env.doc.hidden = false;
+    env.trigger('visibilitychange');
+    env.advance(500);
+
+    // Window loses focus for 30 seconds
+    env.trigger('blur');
+    env.advance(30000);
+
+    // Window regains focus for 500 ms before flushing
+    env.trigger('focus');
+    env.advance(500);
+
+    env.tracker.flush(false);
+    assert.equal(env.sent.length, 1);
+    assert.equal(env.sent[0].story_hash, '2851:abc123');
+    assert.equal(env.sent[0].dwell_ms, 2000);
+    assert.equal(env.sent[0].read_ms, 2000);
+});
+
+test('sanitize_css_image_url zero-pads single-digit hex escapes and rejects non-HTTP schemes', () => {
+    const sanitize = loadStoryTitleSanitizer();
+    assert.equal(
+        sanitize("https://example.org/a\tb\nc'\"().jpg"),
+        'https://example.org/a%09b%0Ac%27%22%28%29.jpg'
+    );
+    assert.equal(sanitize('javascript:alert(1)'), '');
+});
+
+test('timeless route slug whitelist rejects crafted XSS slugs and story_titles_view uses .text()', () => {
+    const readerSrc = fs.readFileSync(
+        path.join(__dirname, '..', 'media/js/newsblur/reader/reader.js'),
+        'utf8'
+    );
+    const startIdx = readerSrc.indexOf('_timeless_taxonomy_map: function ()');
+    const endIdx = readerSrc.indexOf('// reader.js: Keep the active Timeless feed', startIdx);
+    assert.ok(startIdx !== -1 && endIdx > startIdx, 'Found timeless slug helper methods in reader.js');
+    const snippet = '({ ' + readerSrc.slice(startIdx, endIdx).trim().replace(/,\s*$/, '') + ' })';
+    const helpers = vm.runInNewContext(snippet, {
+        gettext: (s) => s,
+        $: { trim: (s) => String(s || '').trim() },
+        _: {
+            has: (obj, k) => Object.prototype.hasOwnProperty.call(obj, k),
+            find: (arr, pred) => arr.find(pred)
+        },
+        NEWSBLUR: { assets: {} }
+    });
+
+    assert.equal(helpers._normalize_timeless_slug('<img src=x onerror=alert(1)>'), '');
+    assert.equal(helpers._timeless_theme_name('<img src=x onerror=alert(1)>'), '');
+    assert.equal(helpers._normalize_timeless_slug('design'), 'design');
+    assert.equal(helpers._timeless_theme_name('design'), 'Design & Craft');
+
+    const titlesSrc = fs.readFileSync(
+        path.join(__dirname, '..', 'media/js/newsblur/views/story_titles_view.js'),
+        'utf8'
+    );
+    assert.ok(
+        titlesSrc.includes("NB-story-titles-explainer-label' }).text(explainer.label"),
+        'story_titles_view.js must render explainer label via .text()'
+    );
+});
+
+test('TimelessFilterView preserves custom mode when clicking a custom interest pill', () => {
+    const filterSrc = fs.readFileSync(
+        path.join(__dirname, '..', 'media/js/newsblur/views/timeless_filter_view.js'),
+        'utf8'
+    );
+    const posted = [];
+    const context = {
+        Date,
+        document: { hidden: false },
+        window: {},
+        navigator: {},
+        gettext: (s) => s,
+        $: (target) => ({
+            data(key) {
+                return target[key];
+            }
+        }),
+        _: { extend: Object.assign },
+        Backbone: { View: { extend: (obj) => obj } },
+        NEWSBLUR: {
+            Globals: { is_authenticated: true, is_archive: true },
+            assets: {
+                update_timeless_interests(payload) {
+                    posted.push(payload);
+                }
+            },
+            reader: {},
+            Views: {}
+        }
+    };
+    vm.runInNewContext(filterSrc, context);
+    const view = context.NEWSBLUR.Views.TimelessFilterView;
+    view.click_pill({
+        preventDefault() {},
+        currentTarget: { label: 'urbanism', status: 'boost', mode: 'custom' }
+    });
+    assert.equal(posted.length, 1);
+    assert.equal(posted[0].label, 'urbanism');
+    assert.equal(posted[0].mode, 'custom');
+    assert.equal(posted[0].action, 'toggle');
+    assert.ok(
+        filterSrc.includes("_.each(custom, function (l) { push_pill(l, 'boost', 'custom'); });"),
+        'render() must tag custom interests with mode custom'
+    );
+});
+
+test('fetch_timeless_stories continues empty unread scan pages before invoking load_feed_precallback', () => {
+    const assetSrc = fs.readFileSync(
+        path.join(__dirname, '..', 'media/js/newsblur/common/assetmodel.js'),
+        'utf8'
+    );
+    const startIdx = assetSrc.indexOf('fetch_timeless_stories: function (');
+    const endIdx = assetSrc.indexOf('fetch_timeless_themes: function (', startIdx);
+    assert.ok(startIdx !== -1 && endIdx > startIdx, 'Found fetch_timeless_stories');
+    const snippet = '({ ' + assetSrc.slice(startIdx, endIdx).trim().replace(/,\s*$/, '') + ' })';
+    const helpers = vm.runInNewContext(snippet, {
+        _: { extend: Object.assign }
+    });
+
+    const requests = [];
+    const responses = [
+        { stories: [], has_more: true, next_scan_offset: 120 },
+        { stories: [{ story_hash: '1:abc' }], has_more: true, next_scan_offset: 121 }
+    ];
+    let delivered = null;
+    const model = Object.assign({}, helpers, {
+        view_setting: () => 'unread',
+        make_request(url, params, cb) {
+            requests.push(Object.assign({}, params));
+            cb(responses.shift());
+        },
+        load_feed_precallback(data) {
+            delivered = data;
+        }
+    });
+
+    model.fetch_timeless_stories('trending:timeless_reads', 1, { sort: 'top', read_filter: 'unread' }, () => {}, () => {}, true);
+    assert.equal(requests.length, 2);
+    assert.equal(requests[1].scan_offset, 120);
+    assert.equal(delivered.stories.length, 1);
+    assert.equal(delivered.stories[0].story_hash, '1:abc');
+});
+
+test('StoryListView mounts TimelessFilterView in Full layout and detaches it in Split layout', () => {
+    const listSrc = fs.readFileSync(
+        path.join(__dirname, '..', 'media/js/newsblur/views/story_list_view.js'),
+        'utf8'
+    );
+    const startIdx = listSrc.indexOf('render_timeless_filter_bar: function ()');
+    const endIdx = listSrc.indexOf('add: function (options)', startIdx);
+    assert.ok(startIdx !== -1 && endIdx > startIdx, 'Found StoryListView.render_timeless_filter_bar');
+    const snippet = '({ ' + listSrc.slice(startIdx, endIdx).trim().replace(/,\s*$/, '') + ' })';
+
+    let layout = 'full';
+    let prepended = 0;
+    let detached = 0;
+    const filterEl = { parentNode: null };
+    const hostEl = {};
+
+    const helpers = vm.runInNewContext(snippet, {
+        NEWSBLUR: {
+            assets: { view_setting: () => layout },
+            reader: { active_feed: 'trending:timeless_reads', is_timeless_feed: () => true },
+            Views: {
+                TimelessFilterView: function () {
+                    this.el = filterEl;
+                    this.$el = {
+                        detach() {
+                            detached += 1;
+                            filterEl.parentNode = null;
+                        }
+                    };
+                    this.render = () => {};
+                    this.delegateEvents = () => {};
+                }
+            }
+        }
+    });
+
+    const view = Object.assign({}, helpers, {
+        el: hostEl,
+        $el: {
+            prepend(el) {
+                prepended += 1;
+                el.parentNode = hostEl;
+            }
+        }
+    });
+
+    view.render_timeless_filter_bar();
+    assert.equal(prepended, 1);
+    assert.equal(detached, 0);
+
+    layout = 'split';
+    view.render_timeless_filter_bar();
+    assert.equal(detached, 1);
+});
+
+test('StoryDetailView.render starts timeless tracking for pre-selected stories except prefetched floaters, and MobileStoryPager flushes on close', () => {
+    const detailSrc = fs.readFileSync(
+        path.join(__dirname, '..', 'media/js/newsblur/views/story_detail_view.js'),
+        'utf8'
+    );
+    const pagerSrc = fs.readFileSync(
+        path.join(__dirname, '..', 'media/js/newsblur/views/mobile_story_pager_view.js'),
+        'utf8'
+    );
+
+    const started = [];
+    let flushes = 0;
+
+    let detailProto = null;
+    const detailCtx = {
+        $: () => ({}),
+        _: { bind: (fn, ctx) => fn.bind(ctx), bindAll() {}, template: () => () => '' },
+        Backbone: { View: { extend: (obj) => { detailProto = obj; return obj; } } },
+        requestAnimationFrame: () => 1,
+        NEWSBLUR: {
+            Views: {
+                StorySideoptionsView: function () {
+                    this.save_view = { render: () => '' };
+                    this.share_view = {
+                        extract_quote_from_comments: () => ({ quote: '', comments: '' }),
+                        template: () => ''
+                    };
+                }
+            },
+            assets: { social_services: {}, user_profile: {} },
+            motion: { article_parts() {}, pause_parts() {}, article() {} },
+            timeless_tracker: {
+                start_reading(model) { started.push(model.get('story_hash')); }
+            }
+        }
+    };
+    vm.runInNewContext(detailSrc, detailCtx);
+
+    const makeStory = (hash, selected) => ({
+        get(k) {
+            if (k === 'selected') return selected;
+            if (k === 'timeless') return { theme: 'ai' };
+            if (k === 'story_hash') return hash;
+            if (k === 'shared_comments') return '';
+            return null;
+        }
+    });
+
+    const makeViewStub = (model, feedFloater) => ({
+        model,
+        options: { feed_floater: feedFloater },
+        el: { isConnected: false, getClientRects: () => [] },
+        $el: { html() {}, toggleClass() {} },
+        $: () => ({}),
+        get_render_params: () => ({}),
+        story_header_template: () => '',
+        share_editor_html: () => '',
+        template: () => '',
+        setup_classes() {},
+        toggle_classes() {},
+        toggle_read_status() {},
+        toggle_intelligence() {},
+        generate_gradients() {},
+        mark_lead_image() {},
+        render_comments() {},
+        render_cluster_stories() {},
+        render_briefing_admin_badge() {},
+        render_timeless_bar() {},
+        attach_handlers() {},
+        render: detailProto.render
+    });
+
+    makeViewStub(makeStory('2851:prefetched', true), true).render();
+    assert.deepEqual(started, []);
+
+    makeViewStub(makeStory('2851:opened-from-grid', true), false).render();
+    assert.deepEqual(started, ['2851:opened-from-grid']);
+
+    let pagerProto = null;
+    const pagerCtx = {
+        $: () => ({}),
+        _: { each: (obj, fn, ctx) => Object.values(obj).forEach((v) => fn.call(ctx, v)) },
+        Backbone: { View: { extend: (obj) => { pagerProto = obj; return obj; } } },
+        NEWSBLUR: {
+            Views: {},
+            assets: { stories: { bind() {}, unbind() {} } },
+            timeless_tracker: {
+                start_reading(model) { started.push('pager:' + model.get('story_hash')); },
+                flush() { flushes += 1; }
+            }
+        }
+    };
+    vm.runInNewContext(pagerSrc, pagerCtx);
+
+    const gridStory = {
+        _selected: false,
+        get(k) {
+            if (k === 'selected') return this._selected;
+            if (k === 'timeless') return { theme: 'ai' };
+            if (k === 'story_hash') return '2851:mobile-first';
+            return null;
+        },
+        set(k, v) { if (k === 'selected') this._selected = v; },
+        bind() {},
+        unbind() {}
+    };
+
+    const pagerInst = {
+        story: null,
+        pages: { previous: {}, current: {}, next: {} },
+        $track: { removeClass() { return this; }, css() { return this; } },
+        mobile: { sync_page_scroll() {} },
+        cancel_page_turn() {},
+        render_all_pages() {},
+        update_chrome() {},
+        load_more_if_near_end() {},
+        destroy_page() {},
+        open: pagerProto.open,
+        close: pagerProto.close
+    };
+
+    pagerInst.open(gridStory);
+    assert.equal(started.includes('pager:2851:mobile-first'), true);
+    pagerInst.close();
+    assert.equal(flushes, 1);
+});
+
+test('Timeless taxonomy labels prefer localized gettext strings over raw English API names', () => {
+    const readerSrc = fs.readFileSync(
+        path.join(__dirname, '..', 'media/js/newsblur/reader/reader.js'),
+        'utf8'
+    );
+    const startIdx = readerSrc.indexOf('_timeless_taxonomy_map: function ()');
+    const endIdx = readerSrc.indexOf('// reader.js: Keep the active Timeless feed', startIdx);
+    const snippet = '({ ' + readerSrc.slice(startIdx, endIdx).trim().replace(/,\s*$/, '') + ' })';
+    const fr = {
+        'Design & Craft': 'Design et Artisanat',
+        'Deep Dives': 'Analyses approfondies'
+    };
+    const apiThemes = {
+        themes: [{ slug: 'design', name: 'Design & Craft', count: 12 }],
+        formats: [{ slug: 'deep-dives', name: 'Deep Dives', count: 8 }]
+    };
+    const helpers = vm.runInNewContext(snippet, {
+        gettext: (s) => fr[s] || s,
+        $: { trim: (s) => String(s || '').trim() },
+        _: {
+            has: (obj, k) => Object.prototype.hasOwnProperty.call(obj, k),
+            find: (arr, pred) => arr.find(pred)
+        },
+        NEWSBLUR: { assets: { timeless_themes_data: apiThemes } }
+    });
+
+    assert.equal(helpers._timeless_theme_name('design'), 'Design et Artisanat');
+    assert.equal(helpers._timeless_theme_name('deep-dives'), 'Analyses approfondies');
+
+    const feedListSrc = fs.readFileSync(
+        path.join(__dirname, '..', 'media/js/newsblur/views/feed_list_view.js'),
+        'utf8'
+    );
+    const makeStart = feedListSrc.indexOf('make_timeless_themes: function (themes_data)');
+    const makeEnd = feedListSrc.indexOf('make_social_feeds: function ()', makeStart);
+    const makeSnippet = '({ ' + feedListSrc.slice(makeStart, makeEnd).trim().replace(/,\s*$/, '') + ' })';
+
+    let appended = [];
+    const jq = () => ({
+        empty() { return this; },
+        append(rows) { appended = rows; return this; },
+        css() { return this; },
+        find() { return { length: 0 }; }
+    });
+    jq.make = (tag, attrs, children) => ({ tag, attrs: attrs || {}, children });
+    const feedList = vm.runInNewContext(makeSnippet, {
+        $: jq,
+        _: { each: (arr, fn) => arr.forEach(fn) },
+        Inflector: { commas: (n) => String(n) },
+        NEWSBLUR: {
+            Globals: { is_staff: true },
+            reader: {
+                timeless_state: {},
+                is_timeless_feed: () => false,
+                _timeless_theme_name: (slug) => helpers._timeless_theme_name(slug)
+            },
+            assets: { preference: () => true },
+            app: { sidebar: { check_timeless_collapsed: () => false } }
+        }
+    });
+
+    feedList.make_timeless_themes(apiThemes);
+    const themeRow = appended.find((r) => r.attrs['data-slug'] === 'design');
+    const formatRow = appended.find((r) => r.attrs['data-slug'] === 'deep-dives');
+    assert.equal(themeRow.attrs['data-name'], 'Design et Artisanat');
+    assert.equal(themeRow.children[1].children, 'Design et Artisanat');
+    assert.equal(formatRow.attrs['data-name'], 'Analyses approfondies');
+    assert.equal(formatRow.children[1].children, 'Analyses approfondies');
+});
+
+test('timeless_tracker tracks mobile pager scroll depth in container and page-scroll modes and ignores neighbors', () => {
+    const src = fs.readFileSync(
+        path.join(__dirname, '..', 'media/js/newsblur/views/timeless_filter_view.js'),
+        'utf8'
+    );
+    let now = 100000;
+    const listeners = new Map();
+    const sent = [];
+    const doc = { hidden: false, documentElement: { scrollHeight: 2000 } };
+    const win = { scrollY: 0, innerHeight: 800 };
+    let pageScrollTarget = null;
+
+    function makeJQ(target) {
+        return {
+            on(events, fn) {
+                for (const ev of events.split(/\s+/)) {
+                    let map = listeners.get(target);
+                    if (!map) { map = new Map(); listeners.set(target, map); }
+                    map.set(ev, fn);
+                }
+                return this;
+            },
+            off(events) {
+                const map = listeners.get(target);
+                if (!map) return this;
+                for (const ev of events.split(/\s+/)) map.delete(ev);
+                return this;
+            }
+        };
+    }
+    const $ = (target) => makeJQ(target);
+    $.trim = (s) => String(s || '').trim();
+
+    const context = {
+        Date: { now: () => now },
+        document: doc,
+        window: win,
+        navigator: {},
+        $: $,
+        _: { extend: Object.assign },
+        Backbone: { View: { extend: (obj) => obj } },
+        NEWSBLUR: {
+            Globals: { is_authenticated: true },
+            app: {
+                mobile: {
+                    active: true,
+                    page_scrolls(el) { return el === pageScrollTarget; }
+                }
+            },
+            assets: {
+                record_timeless_telemetry(payload) { sent.push(payload); }
+            },
+            Views: {}
+        }
+    };
+    vm.runInNewContext(src, context);
+    const tracker = context.NEWSBLUR.timeless_tracker;
+
+    const triggerScroll = (el) => {
+        const map = listeners.get(el);
+        if (!map) return;
+        for (const [ev, fn] of map.entries()) {
+            if (ev.startsWith('scroll')) fn.call(el);
+        }
+    };
+
+    const pageA = { scrollTop: 0, scrollHeight: 1600, clientHeight: 600 };
+    const pageB = { scrollTop: 0, scrollHeight: 1600, clientHeight: 600 };
+    const story1 = {
+        get(k) {
+            if (k === 'timeless') return { theme: 'ai' };
+            if (k === 'story_hash') return '2851:mob1';
+            return false;
+        }
+    };
+    const story2 = {
+        get(k) {
+            if (k === 'timeless') return { theme: 'design' };
+            if (k === 'story_hash') return '2851:mob2';
+            return false;
+        }
+    };
+
+    // Container-scroll mode on pageA; scrolling prefetched neighbor pageB is ignored.
+    tracker.start_reading(story1);
+    tracker.set_mobile_scroller(pageA);
+    pageB.scrollTop = 900;
+    triggerScroll(pageB);
+    pageA.scrollTop = 500;
+    triggerScroll(pageA);
+    now += 1500;
+
+    // Rotate to pageB in page-scroll mode (where pageB.scrollHeight == pageB.clientHeight).
+    pageScrollTarget = pageB;
+    pageB.scrollHeight = 800;
+    pageB.clientHeight = 800;
+    tracker.start_reading(story2);
+    tracker.set_mobile_scroller(pageB);
+    // Old demoted pageA scrolling no longer affects story2.
+    pageA.scrollTop = 1000;
+    triggerScroll(pageA);
+    win.scrollY = 900;
+    triggerScroll(pageB);
+    now += 1500;
+    tracker.flush(false);
+
+    assert.equal(sent.length, 2);
+    assert.equal(sent[0].story_hash, '2851:mob1');
+    assert.equal(sent[0].depth, 0.5);
+    assert.equal(sent[1].story_hash, '2851:mob2');
+    assert.equal(sent[1].depth, 0.75);
+});
+
+test('timeless_tracker computes desktop multi-story depth relative to the active essay rather than total stream height', () => {
+    const src = fs.readFileSync(
+        path.join(__dirname, '..', 'media/js/newsblur/views/timeless_filter_view.js'),
+        'utf8'
+    );
+    let now = 200000;
+    const listeners = new Map();
+    const sent = [];
+
+    const streamEl = {
+        scrollTop: 0,
+        scrollHeight: 20000,
+        clientHeight: 800,
+        classList: { contains: (c) => c === 'NB-feed-stories' },
+        contains: () => true,
+        getBoundingClientRect: () => ({ top: 100, bottom: 900, height: 800 })
+    };
+    const $ = (target) => ({
+        on(events, fn) {
+            const key = target === '.NB-feed-stories, .NB-story-pane' ? streamEl : target;
+            for (const ev of events.split(/\s+/)) {
+                let map = listeners.get(key);
+                if (!map) { map = new Map(); listeners.set(key, map); }
+                map.set(ev, fn);
+            }
+            return this;
+        },
+        off() { return this; }
+    });
+    $.trim = (s) => String(s || '').trim();
+
+    const context = {
+        Date: { now: () => now },
+        document: { hidden: false },
+        window: {},
+        navigator: {},
+        $: $,
+        _: { extend: Object.assign },
+        Backbone: { View: { extend: (obj) => obj } },
+        NEWSBLUR: {
+            Globals: { is_authenticated: true },
+            assets: { record_timeless_telemetry(payload) { sent.push(payload); } },
+            Views: {}
+        }
+    };
+    vm.runInNewContext(src, context);
+    const tracker = context.NEWSBLUR.timeless_tracker;
+
+    const triggerStreamScroll = () => {
+        const map = listeners.get(streamEl);
+        for (const [ev, fn] of map.entries()) {
+            if (ev.startsWith('scroll')) fn.call(streamEl);
+        }
+    };
+
+    // Essay 1 is 2400px tall (scrollable = 1600px) inside a 20,000px multi-story stream.
+    let essay1Top = 100;
+    const essay1El = { getBoundingClientRect: () => ({ top: essay1Top, bottom: essay1Top + 2400, height: 2400 }) };
+    const story1 = {
+        story_view: { el: essay1El },
+        get(k) {
+            if (k === 'timeless') return { theme: 'ai' };
+            if (k === 'story_hash') return '2851:desk1';
+            return false;
+        }
+    };
+
+    tracker.start_reading(story1);
+    // Scroll to bottom of Essay 1: story top is at container.top - 1600 = -1500.
+    streamEl.scrollTop = 1600;
+    essay1Top = 100 - 1600;
+    triggerStreamScroll();
+    now += 2000;
+
+    // Essay 5 starts far down the stream (scrollTop = 15000), 2400px tall.
+    let essay5Top = 100;
+    const essay5El = { getBoundingClientRect: () => ({ top: essay5Top, bottom: essay5Top + 2400, height: 2400 }) };
+    const story5 = {
+        story_view: { el: essay5El },
+        get(k) {
+            if (k === 'timeless') return { theme: 'design' };
+            if (k === 'story_hash') return '2851:desk5';
+            return false;
+        }
+    };
+
+    tracker.start_reading(story5);
+    streamEl.scrollTop = 15000;
+    essay5Top = 100; // Top of Essay 5 sits at top of viewport -> depth 0.0
+    triggerStreamScroll();
+    assert.equal(tracker.current.max_depth, 0);
+
+    // Scroll halfway down Essay 5 (800px of 1600px scrollable), even after pagination doubles streamHeight.
+    streamEl.scrollHeight = 40000;
+    essay5Top = 100 - 800;
+    triggerStreamScroll();
+    now += 2000;
+    tracker.flush(false);
+
+    assert.equal(sent.length, 2);
+    assert.equal(sent[0].story_hash, '2851:desk1');
+    assert.equal(sent[0].depth, 1);
+    assert.equal(sent[1].story_hash, '2851:desk5');
+    assert.equal(sent[1].depth, 0.5);
+});
+
+test('timeless_tracker samples live save/share state on flush including brief save-and-leave sessions', () => {
+    const src = fs.readFileSync(
+        path.join(__dirname, '..', 'media/js/newsblur/views/timeless_filter_view.js'),
+        'utf8'
+    );
+    let now = 500000;
+    const sent = [];
+    const jq = () => ({ on() { return this; }, off() { return this; } });
+    const ctx = {
+        Date: { now: () => now },
+        $: jq,
+        _: {},
+        Backbone: { View: { extend: () => function () {} } },
+        document: { hidden: false },
+        window: {},
+        navigator: {},
+        NEWSBLUR: {
+            Globals: { is_authenticated: true },
+            assets: { record_timeless_telemetry: (payload) => sent.push(payload) },
+            Views: {}
+        }
+    };
+    vm.runInNewContext(src, ctx);
+    const tracker = ctx.NEWSBLUR.timeless_tracker;
+
+    const attrs = { story_hash: '42:save1', timeless: { theme: 'ai' }, starred: false, shared: false };
+    const story = { get: (k) => attrs[k] };
+
+    tracker.start_reading(story);
+    now += 250; // brief save-and-leave (< 600ms)
+    attrs.starred = true;
+    tracker.flush();
+
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].story_hash, '42:save1');
+    assert.equal(sent[0].saved, 'true');
+    assert.equal(sent[0].shared, 'false');
+
+    // Also verify sharing after opening an essay is captured on flush.
+    const attrs2 = { story_hash: '42:share2', timeless: { theme: 'ai' }, starred: false, shared: false };
+    const story2 = { get: (k) => attrs2[k] };
+    tracker.start_reading(story2);
+    now += 1200;
+    attrs2.shared = true;
+    tracker.flush();
+
+    assert.equal(sent.length, 2);
+    assert.equal(sent[1].story_hash, '42:share2');
+    assert.equal(sent[1].saved, 'false');
+    assert.equal(sent[1].shared, 'true');
+});
+
+test('mobile_layout_view discards suspended story state when desktop selects a different story', () => {
+    const src = fs.readFileSync(
+        path.join(__dirname, '..', 'media/js/newsblur/views/mobile_layout_view.js'),
+        'utf8'
+    );
+    const storyA = { get: (k) => (k === 'story_hash' ? '10:storyA' : null) };
+    const storyB = { get: (k) => (k === 'story_hash' ? '10:storyB' : null) };
+    const storiesByHash = { '10:storyA': storyA, '10:storyB': storyB };
+    const opened = [];
+    const tagged = [];
+    let currentScroller = { scrollTop: 420 };
+    let historyState = { nb_mobile: { screen: 'story', story_hash: '10:storyA', depth: 1 } };
+
+    const makeEl = () => ({
+        addClass() { return this; },
+        removeClass() { return this; },
+        css() { return this; },
+        find() { return this; },
+        off() { return this; },
+        on() { return this; },
+        0: { style: { removeProperty() {} } }
+    });
+
+    const ctx = {
+        clearTimeout() {},
+        setTimeout() { return 1; },
+        $: () => makeEl(),
+        _: { each: (obj, fn) => Object.values(obj).forEach(fn) },
+        Backbone: { View: { extend: (proto) => proto } },
+        document: { hidden: false },
+        window: {
+            innerWidth: 390,
+            history: { get state() { return historyState; } },
+            location: { pathname: '/timeless/ai' },
+            requestAnimationFrame: (fn) => fn()
+        },
+        NEWSBLUR: {
+            Globals: { is_anonymous: false },
+            reader: {
+                active_feed: 'timeless:ai',
+                active_story: storyA,
+                flags: { mobile: true, splash_page_frontmost: false },
+                layout: {},
+                resize_window() {}
+            },
+            assets: {
+                stories: {
+                    length: 2,
+                    get_by_story_hash: (h) => storiesByHash[h] || null,
+                    selected: () => ctx.NEWSBLUR.reader.active_story
+                }
+            },
+            Views: {}
+        }
+    };
+    vm.runInNewContext(src, ctx);
+    const proto = ctx.NEWSBLUR.Views.MobileLayout;
+
+    const view = Object.assign(Object.create(proto), {
+        active: true,
+        screen: 'story',
+        $body: makeEl(),
+        $screens: { feeds: makeEl(), titles: makeEl(), story: makeEl() },
+        utils: {
+            read_history_state: (st) => ({
+                screen: st.nb_mobile.screen,
+                story_hash: st.nb_mobile.story_hash,
+                depth: st.nb_mobile.depth,
+                tagged: true
+            })
+        },
+        story_pager: {
+            story: storyA,
+            story_hash() { return this.story ? this.story.get('story_hash') : null; },
+            open(s) { this.story = s; opened.push(s.get('story_hash')); },
+            close() { this.story = null; }
+        },
+        finish_transition() {},
+        leave_page_scroll() {},
+        close_sideoption_sheet() {},
+        screen_body_classes() { return ''; },
+        own_scroll_restoration() {},
+        release_scroll_restoration() {},
+        measure_browser_chrome() {},
+        restore_parent() {},
+        refresh_story_layout() {},
+        set_screen(s) { this.screen = s; },
+        tag_entry(screen, hash) {
+            tagged.push({ screen, hash });
+            historyState = { nb_mobile: { screen, story_hash: hash, depth: 1 } };
+        },
+        update_titles_bar() {},
+        dock_player() {},
+        sync_page_scroll() {},
+        page_scroller() { return currentScroller; }
+    });
+
+    // 1. Widen window while reading storyA scrolled to 420px.
+    view.deactivate();
+    assert.equal(view.suspended_story.story_hash, '10:storyA');
+    assert.equal(view.suspended_story.scroll_top, 420);
+
+    // 2. While on desktop, user selects storyB in the same feed.
+    ctx.NEWSBLUR.reader.active_story = storyB;
+    view.story_selected(storyB, true);
+    assert.equal(view.suspended_story, null);
+
+    // 3. Narrow window back to mobile: must open storyB at scrollTop 0, not stale storyA at 420.
+    currentScroller = { scrollTop: 0 };
+    view.activate();
+    assert.deepEqual(opened, ['10:storyB']);
+    assert.equal(currentScroller.scrollTop, 0);
+    assert.equal(tagged[0].hash, '10:storyB');
+
+    // 4. Widening and narrowing back without changing desktop selection still restores scroll position.
+    currentScroller = { scrollTop: 310 };
+    view.deactivate();
+    assert.equal(view.suspended_story.story_hash, '10:storyB');
+    currentScroller = { scrollTop: 0 };
+    view.activate();
+    assert.deepEqual(opened, ['10:storyB', '10:storyB']);
+    assert.equal(currentScroller.scrollTop, 310);
+});

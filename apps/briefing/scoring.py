@@ -493,6 +493,26 @@ def select_briefing_stories(
     return result
 
 
+def fetch_stories_by_hash(story_hashes):
+    """Batch-fetch MStory documents by hash, falling back to MTimelessStory projections.
+
+    apps/briefing/scoring.py: Shared by global selection, summary generation, icon embedding,
+    and briefing views so Timeless-only essays are resolved consistently across the pipeline.
+    """
+    if not story_hashes:
+        return {}
+    stories_by_hash = {
+        story.story_hash: story for story in MStory.objects(story_hash__in=story_hashes).order_by()
+    }
+    missing_hashes = [h for h in story_hashes if h not in stories_by_hash]
+    if missing_hashes:
+        from apps.timeless.models import MTimelessStory
+
+        for ts in MTimelessStory.objects(story_hash__in=missing_hashes, is_active=True):
+            stories_by_hash[ts.story_hash] = ts.as_mstory()
+    return stories_by_hash
+
+
 def select_global_section_stories(
     user_id,
     active_sections=None,
@@ -518,11 +538,13 @@ def select_global_section_stories(
     # inside a method, so a top-level import would be a circular-import hazard.
     from apps.social.rglobal import RGlobalSharedStory
     from apps.statistics.rtrending import RTrendingStory
+    from apps.timeless.models import MTimelessStory
 
     fetchers = {
         "widely_read": RTrendingStory.get_well_read_story_hashes,
         "long_reads": RTrendingStory.get_long_read_story_hashes,
         "good_reads": RTrendingStory.get_good_read_story_hashes,
+        "timeless_reads": MTimelessStory.get_briefing_story_hashes,
         "global_shared": RGlobalSharedStory.get_story_hashes,
     }
 
@@ -569,10 +591,8 @@ def select_global_section_stories(
 
     # scoring.py: Batch-fetch the selected stories once for word counts, and drop
     # any hash whose story has been purged from Mongo since the Redis list was built.
-    stories_by_hash = {
-        story.story_hash: story
-        for story in MStory.objects(story_hash__in=[s["story_hash"] for s in selected]).order_by()
-    }
+    selected_hashes = [s["story_hash"] for s in selected]
+    stories_by_hash = fetch_stories_by_hash(selected_hashes)
 
     results = []
     for s in selected:

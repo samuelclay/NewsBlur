@@ -765,6 +765,16 @@ msgstr[4] "%(count)s ردًا"
 msgstr[5] "%(count)s رد"
 
 #, python-format
+msgid "%(count)s save"
+msgid_plural "%(count)s saves"
+msgstr[0] "%(count)s عملية حفظ"
+msgstr[1] "%(count)s عملية حفظ"
+msgstr[2] "%(count)s عمليتا حفظ"
+msgstr[3] "%(count)s عمليات حفظ"
+msgstr[4] "%(count)s عملية حفظ"
+msgstr[5] "%(count)s عملية حفظ"
+
+#, python-format
 msgid "%(count)s saved"
 msgid_plural "%(count)s saved"
 msgstr[0] "%(count)s محفوظة"
@@ -1850,6 +1860,9 @@ msgstr "10 ساعات"
 msgid "12-hour"
 msgstr "12 ساعة"
 
+msgid "15m+"
+msgstr "15 دقيقة فأكثر"
+
 msgid "16:10 floating"
 msgstr "16:10 عائم"
 
@@ -1889,6 +1902,9 @@ msgstr "متعرج 50/50"
 msgid "5× faster feed updates"
 msgstr "تحديث الخلاصات أسرع بـ 5 مرات"
 
+msgid "5–15m"
+msgstr "5–15m"
+
 #, python-format
 msgid "< %(count)s story/month"
 msgid_plural "< %(count)s stories/month"
@@ -1905,6 +1921,9 @@ msgstr "< %(value_1)s شهريًا"
 
 msgid "< 30 stories/month"
 msgstr "أقل من 30 قصة شهريًا"
+
+msgid "<5m"
+msgstr "<5m"
 
 #, python-format
 msgid "<b>%(value_1)s day</b> &mdash; exceeds your plan limit of %(value_3)s days"
@@ -1995,6 +2014,9 @@ msgstr "يستهلك مصنّف نصوص على هذا الموقع أقل من 
 
 msgid "A to Z"
 msgstr "من أ إلى ي"
+
+msgid "AI"
+msgstr "الذكاء الاصطناعي"
 
 msgid "AI Model"
 msgstr "نموذج الذكاء الاصطناعي"
@@ -2088,6 +2110,9 @@ msgstr "أداة الإشارات المرجعية لإضافة موقع &amp; �
 
 msgid "Add a classifier"
 msgstr "إضافة مصنّف"
+
+msgid "Add a custom theme (e.g. urbanism, craft)…"
+msgstr "أضف موضوعًا مخصصًا (مثل التمدّن أو الحِرف)…"
 
 msgid "Add a forwarding address"
 msgstr "إضافة عنوان لإعادة التوجيه"
@@ -2454,6 +2479,9 @@ msgstr "يوجد مجلد آخر بهذا الاسم هناك بالفعل."
 
 msgid "Any"
 msgstr "أي تاريخ"
+
+msgid "Any length"
+msgstr "أي طول"
 
 msgid ""
 "Any public web page: Twitter profiles, Reddit threads, GitHub repos, product pages, job boards, government "
@@ -2908,6 +2936,9 @@ msgstr "مراجعات لكتب خيال علمي وفانتازيا جديدة"
 msgid "Bookmarklet"
 msgstr "أداة الإشارات المرجعية"
 
+msgid "Boosted — click to mute this topic"
+msgstr "تم تعزيز الموضوع — انقر لكتمه"
+
 msgid "Borderless"
 msgstr "بلا حدود"
 
@@ -3002,6 +3033,9 @@ msgstr "نقاط التعداد"
 
 msgid "Bullets"
 msgstr "نقاط"
+
+msgid "Business & Economics"
+msgstr "الأعمال والاقتصاد"
 
 msgid "Buttons"
 msgstr "الأزرار"
@@ -3372,6 +3406,9 @@ msgstr "انقر على رمز العدسة المكبرة أعلى قصصك، �
 msgid "Click to block"
 msgstr "انقر للحظر"
 
+msgid "Click to boost this topic"
+msgstr "انقر لتعزيز هذا الموضوع"
+
 msgid "Click to rebind shortcut"
 msgstr "انقر لإعادة تعيين الاختصار"
 
@@ -3491,6 +3528,9 @@ msgstr "تباعد مضغوط: أكثر كثافة"
 
 msgid "Complete data ownership"
 msgstr "ملكية كاملة للبيانات"
+
+msgid "Computing & Math"
+msgstr "الحوسبة والرياضيات"
 
 msgid "Concentric card"
 msgstr "بطاقة متحدة المركز"
@@ -3735,6 +3775,9 @@ msgstr "إبداعي"
 msgid "Credit"
 msgstr "رصيد"
 
+msgid "Culture & Arts"
+msgstr "الثقافة والفنون"
+
 msgid "Current plan"
 msgstr "الخطة الحالية"
 
@@ -3904,6 +3947,9 @@ msgstr "رفض جميع النسخ"
 msgid "Decrease focus level"
 msgstr "خفض مستوى التركيز"
 
+msgid "Deep Dives"
+msgstr "استكشاف معمّق"
+
 msgid "Deep reads the community gave real time to"
 msgstr "قراءات معمّقة خصص لها المجتمع وقتًا حقيقيًا"
 
@@ -4003,6 +4049,9 @@ msgstr "صِف ما تريد قراءته ودع NewsBlur يعثر على الخ
 
 msgid "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description."
 msgstr "يُعد وصف الخلاصات التي تريدها ميزة في Premium Archive. رقِّ للبحث حسب الوصف."
+
+msgid "Design & Internet"
+msgstr "التصميم والإنترنت"
 
 msgctxt "summary length"
 msgid "Detailed"
@@ -4410,6 +4459,12 @@ msgstr "أكثر تخصصًا"
 msgid "Evening"
 msgstr "المساء"
 
+msgid "Evergreen essays and enduring long-form writing"
+msgstr "مقالات خالدة وكتابات مطوّلة تصمد أمام الزمن"
+
+msgid "Evergreen essays in this collection, ranked by lasting craft and your reading signals."
+msgstr "قصص خالدة في هذه المجموعة، مرتبة بحسب جودة صياغتها على مر الزمن وإشارات قراءتك."
+
 msgid "Every"
 msgstr "كل"
 
@@ -4783,6 +4838,9 @@ msgstr "تصفية الإجراءات أو المفاتيح…"
 msgid "Filter by date range"
 msgstr "تصفية حسب النطاق الزمني"
 
+msgid "Filter by keyword (Archive unlocks semantic search)…"
+msgstr "تصفية حسب الكلمة المفتاحية (تتيح خطة Archive البحث الدلالي)…"
+
 msgid "Filter by site or classifier..."
 msgstr "التصفية حسب الموقع أو المصنّف..."
 
@@ -5051,6 +5109,9 @@ msgstr "لنظام Mac"
 
 msgid "For Safari on Mac"
 msgstr "لمتصفح Safari على Mac"
+
+msgid "For You"
+msgstr "مخصص لك"
 
 msgid "Force all tall stories to have a max height"
 msgstr "فرض حد أقصى للارتفاع على كل القصص الطويلة"
@@ -6176,6 +6237,9 @@ msgstr "محاذاة إلى اليسار"
 msgid "Length"
 msgstr "الطول"
 
+msgid "Less like this"
+msgstr "أقل من هذا النوع"
+
 msgid "Less than 1"
 msgstr "أقل من 1"
 
@@ -6187,6 +6251,9 @@ msgstr "هيا نبدأ "
 
 msgid "Let's get some sites to read."
 msgstr "لنبدأ بإضافة بعض المواقع لقراءتها."
+
+msgid "Life & Mind"
+msgstr "الحياة والعقل"
 
 msgid "Light"
 msgstr "فاتح"
@@ -6710,6 +6777,9 @@ msgstr "أرصدة إضافية شهريًا للمصنّفات باللغة ا�
 msgid "More from Reddit"
 msgstr "المزيد من Reddit"
 
+msgid "More like this"
+msgstr "المزيد من هذا النوع"
+
 msgid "More voices"
 msgstr "مزيد من الأصوات"
 
@@ -6820,6 +6890,9 @@ msgstr "كتم المواقع"
 msgid "Mute this site"
 msgstr "كتم هذا الموقع"
 
+msgid "Mute this theme"
+msgstr "كتم هذا الموضوع"
+
 msgid "Muted"
 msgstr "تم كتمه"
 
@@ -6835,6 +6908,9 @@ msgstr "تم الكتم · سيُلغى الكتم خلال %(time)s"
 
 msgid "Muted · unmuting soon"
 msgstr "تم الكتم · سيُلغى الكتم قريبًا"
+
+msgid "Muted — click to clear"
+msgstr "مكتوم — انقر لإلغاء الكتم"
 
 msgid "My shared stories are public and anybody can reply to me"
 msgstr "قصصي المشتركة عامة ويمكن لأي شخص الرد عليّ"
@@ -8016,6 +8092,9 @@ msgstr "حسب الموقع"
 msgid "Per-feed notification settings"
 msgstr "إعدادات الإشعارات لكل خلاصة"
 
+msgid "Personal Essays"
+msgstr "مقالات شخصية"
+
 msgid "Personal blogs about restoring old houses"
 msgstr "مدونات شخصية عن ترميم المنازل القديمة"
 
@@ -8597,6 +8676,9 @@ msgstr "قراءة أبرز مقتطفات القصص المحفوظة ميزة 
 
 msgid "Reading saved story..."
 msgstr "جارٍ قراءة القصة المحفوظة..."
+
+msgid "Reading time"
+msgstr "مدة القراءة"
 
 msgid "Reading view"
 msgstr "عرض القراءة"
@@ -9187,6 +9269,9 @@ msgstr "تتطلب الموجزات المجدولة اشتراك Premium Archiv
 msgid "Science"
 msgstr "علوم"
 
+msgid "Science & Nature"
+msgstr "العلوم والطبيعة"
+
 msgid "Scientists explaining new research in plain language"
 msgstr "علماء يشرحون الأبحاث الجديدة بلغة واضحة"
 
@@ -9250,6 +9335,9 @@ msgstr "البحث ومربعات الحوار"
 msgid "Search All Site Stories"
 msgstr "البحث في قصص كل المواقع"
 
+msgid "Search Timeless Reads"
+msgstr "البحث في القراءات الخالدة"
+
 msgid "Search YouTube channels..."
 msgstr "ابحث عن قنوات YouTube..."
 
@@ -9267,6 +9355,9 @@ msgstr "البحث في الأرشيف..."
 
 msgid "Search by name, keyword, or paste a URL..."
 msgstr "ابحث بالاسم أو الكلمة المفتاحية، أو الصق رابطًا..."
+
+msgid "Search essays by theme, idea, or question…"
+msgstr "ابحث عن المقالات حسب الموضوع أو الفكرة أو السؤال…"
 
 msgid "Search everything with: newsblur stories search \"machine learning\""
 msgstr "ابحث في كل شيء باستخدام: newsblur stories search \"machine learning\""
@@ -9471,6 +9562,9 @@ msgstr "يؤدي تحديد قصة من قائمة عناوين القصص إل�
 msgid "Self-Hosted"
 msgstr "مستضاف ذاتيًا"
 
+msgid "Semantic"
+msgstr "دلالي"
+
 msgid "Semantic matching finds stories about the same topic with different headlines"
 msgstr "يعثر التطابق الدلالي على قصص تتناول الموضوع نفسه بعناوين مختلفة"
 
@@ -9651,6 +9745,9 @@ msgstr "التسوق"
 msgid "Short"
 msgstr "قصير"
 
+msgid "Short Reads"
+msgstr "قراءات قصيرة"
+
 msgid "Shorten all"
 msgstr "اختصار الكل"
 
@@ -9739,6 +9836,14 @@ msgstr "إظهار التلميحات"
 msgid "Show unread counts in the window title"
 msgstr "إظهار أعداد غير المقروءة في عنوان النافذة"
 
+msgid "Showing Top Saved essays. Upgrade to Premium Archive for adaptive For You ranking and custom theme steering."
+msgstr ""
+"يعرض المقالات الأكثر حفظًا. قم بالترقية إلى Premium Archive للاستفادة من الترتيب التكيفي لقسم «من أجلك» "
+"وتخصيص توجيه الموضوعات."
+
+msgid "Showing keyword matches. Upgrade to Premium Archive for semantic search and adaptive For You ranking."
+msgstr "يعرض مطابقات الكلمات المفتاحية. قم بالترقية إلى Premium Archive للبحث الدلالي وترتيب تكيفي لقسم «من أجلك»."
+
 #, python-format
 msgid "Showing stories between <b>%(start_date)s</b> and <b>%(end_date)s</b>"
 msgstr "عرض القصص بين <b>%(start_date)s</b> و<b>%(end_date)s</b>"
@@ -9757,6 +9862,9 @@ msgstr "عرض القصص في <b>%(date)s</b>"
 
 msgid "Shows a toolbar button with your unread count"
 msgstr "يعرض زرًا في شريط الأدوات مع عدد العناصر غير المقروءة"
+
+msgid "Shuffle"
+msgstr "خلط"
 
 msgid "Side thumb"
 msgstr "صورة مصغرة جانبية"
@@ -9945,6 +10053,9 @@ msgstr "الاتصالات الاجتماعية"
 msgid "Social features"
 msgstr "الميزات الاجتماعية"
 
+msgid "Society & History"
+msgstr "المجتمع والتاريخ"
+
 msgid "Soft"
 msgstr "ناعم"
 
@@ -10034,6 +10145,9 @@ msgstr "ترتيب "
 
 msgid "Sort By"
 msgstr "ترتيب حسب"
+
+msgid "Sort essays"
+msgstr "ترتيب المقالات"
 
 msgid "Sort the river oldest-first or newest-first from the feed options popover."
 msgstr "رتّب تدفّق الأخبار من الأقدم إلى الأحدث أو العكس من قائمة خيارات الخلاصة المنبثقة."
@@ -10788,6 +10902,9 @@ msgstr "التكنولوجيا"
 msgid "Temporarily turn off feeds"
 msgstr "إيقاف الخلاصات مؤقتًا"
 
+msgid "Tens of thousands of enduring essays and blogs, tagged by theme and tuned to what holds your attention."
+msgstr "عشرات الآلاف من المقالات والمدونات التي تصمد أمام الزمن، مصنّفة حسب الموضوع ومختارة بما يجذب انتباهك."
+
 msgid "Terminal"
 msgstr "المحطة الطرفية"
 
@@ -11043,8 +11160,14 @@ msgstr "السمة: فاتحة"
 msgid "Theme: Sepia"
 msgstr "المظهر: بني داكن"
 
+msgid "Themes"
+msgstr "الموضوعات"
+
 msgid "Themes & Customization"
 msgstr "السمات والتخصيص"
+
+msgid "Themes & Tags"
+msgstr "الموضوعات والوسوم"
 
 #, python-format
 msgid "Then from %(source)s"
@@ -11302,6 +11425,12 @@ msgstr "الفترة الزمنية"
 msgid "Time: %(value_1)s"
 msgstr "الوقت: %(value_1)s"
 
+msgid "Timeless Reads"
+msgstr "القراءات الخالدة"
+
+msgid "Timeless Reads on NewsBlur"
+msgstr "القراءات الخالدة على NewsBlur"
+
 msgid "Timeline"
 msgstr "الخط الزمني"
 
@@ -11458,6 +11587,9 @@ msgstr "أهم النطاقات"
 msgid "Top Level"
 msgstr "المستوى الأعلى"
 
+msgid "Top Saved"
+msgstr "الأكثر حفظًا"
+
 msgid "Top banner"
 msgstr "الشريط العلوي"
 
@@ -11484,6 +11616,9 @@ msgstr "التدريب &amp; التصفية"
 
 msgid "Train NewsBlur to show you what you want and hide what you don't. You're in control, not an algorithm."
 msgstr "درّب NewsBlur على عرض ما تريده وإخفاء ما لا تريده. أنت المتحكم، لا خوارزمية."
+
+msgid "Train Timeless Reads"
+msgstr "درّب القراءات الخالدة"
 
 msgid "Train across folders or globally on Premium Archive"
 msgstr "درّب عبر المجلدات أو على مستوى عام مع Premium Archive"
@@ -11922,6 +12057,9 @@ msgstr "الترقية"
 #, python-format
 msgid "Upgrade to %(value_1)s"
 msgstr "الترقية إلى %(value_1)s"
+
+msgid "Upgrade to Archive"
+msgstr "الترقية إلى Archive"
 
 msgid "Upgrade to Archive or Pro"
 msgstr "رقِّ إلى Archive أو Pro"

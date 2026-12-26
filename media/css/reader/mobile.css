@@ -280,8 +280,8 @@ body.NB-mobile.NB-mobile-page-scroll .left-pane.NB-mobile-pos-center > .left-cen
 
 /* The open story is in the page's flow. Its neighbors stay parked either side of it, out of
    sight until a swipe, which goes back to the fixed layout first (mobile_story_pager_view.js
-   is_paging). Clip the neighbors without making the pager a scroll container, so the feed
-   bar sticks to the page. The pager grows to catch swipes below a short story. */
+   is_paging). Clip the neighbors without making the pager a scroll container, so sticky
+   story headers pin to the page viewport. The pager grows to catch swipes below a short story. */
 body.NB-mobile.NB-mobile-page-scroll .NB-mobile-story-screen.NB-mobile-pos-center > .NB-mobile-story-pager {
     flex: 1 0 auto;
     overflow: clip;
@@ -290,6 +290,7 @@ body.NB-mobile.NB-mobile-page-scroll .NB-mobile-story-screen.NB-mobile-pos-cente
 body.NB-mobile.NB-mobile-page-scroll .NB-mobile-story-screen.NB-mobile-pos-center .NB-mobile-story-track {
     position: relative;
     height: auto;
+    transform: none;
 }
 
 /* The neighbors keep the height they have in the fixed layout, the window under the bars, and
@@ -307,6 +308,15 @@ body.NB-mobile.NB-mobile-page-scroll .NB-mobile-story-screen.NB-mobile-pos-cente
     height: auto;
     overflow: visible;
     padding-bottom: calc(56px + var(--nb-mobile-player-space) + var(--nb-mobile-screen-bottom));
+}
+
+/* mobile.css: In page scroll, the page viewport is the scroll container, so the sticky feed
+   title bar (reader.css .NB-feed-story-header-feed) pins directly beneath the two sticky top
+   bars on both the story screen and stories expanded inline in the list. */
+body.NB-mobile.NB-mobile-page-scroll .NB-mobile-story-screen.NB-mobile-pos-center .NB-feed-story-header-feed,
+body.NB-mobile.NB-mobile-page-scroll .right-pane.NB-mobile-pos-center #story_titles .NB-feed-story-header-feed {
+    top: calc(var(--nb-mobile-page-bars-height, 96px) - 1px);
+    z-index: 10;
 }
 
 /* ============= */

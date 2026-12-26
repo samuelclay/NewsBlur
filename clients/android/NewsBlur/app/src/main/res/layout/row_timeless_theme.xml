@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/container_row"
+    style="?selectorFeedAlmostRedBackground"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content">
+
+    <View
+        android:id="@+id/row_timeless_divider"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_alignParentTop="true"
+        android:layout_marginStart="36dp"
+        android:layout_marginEnd="14dp"
+        android:alpha="0.16"
+        android:background="?android:attr/textColorSecondary"
+        android:visibility="gone" />
+
+    <View
+        android:id="@+id/row_timeless_dot"
+        android:layout_width="8dp"
+        android:layout_height="8dp"
+        android:layout_alignParentStart="true"
+        android:layout_centerVertical="true"
+        android:layout_marginStart="28dp"
+        android:layout_marginEnd="12dp" />
+
+    <TextView
+        android:id="@+id/row_timeless_theme_name"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_centerVertical="true"
+        android:layout_toEndOf="@id/row_timeless_dot"
+        android:layout_marginEnd="12dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:textAlignment="viewStart"
+        android:textDirection="firstStrong"
+        android:textSize="14sp" />
+
+</RelativeLayout>

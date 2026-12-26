@@ -52,6 +52,7 @@ import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.FormatColorFill
 import androidx.compose.material.icons.rounded.Forum
@@ -177,6 +178,8 @@ data class SettingsUiState(
     val enableRowWidelyReadStories: Boolean = true,
     val enableRowLongReads: Boolean = true,
     val enableRowGoodReads: Boolean = true,
+    val enableRowTimelessReads: Boolean = true,
+    val isStaff: Boolean = false,
     val defaultStoryOrder: String = StoryOrder.NEWEST.name,
     val defaultReadFilter: String = ReadFilter.ALL.name,
     val markAllReadConfirmation: String = MarkAllReadConfirmation.FOLDER_ONLY.name,
@@ -254,6 +257,8 @@ fun buildSettingsUiState(
         enableRowWidelyReadStories = prefsRepo.isEnableRowWidelyReadStories(),
         enableRowLongReads = prefsRepo.isEnableRowLongReads(),
         enableRowGoodReads = prefsRepo.isEnableRowGoodReads(),
+        enableRowTimelessReads = prefsRepo.isEnableRowTimelessReads(),
+        isStaff = prefsRepo.getIsStaff(),
         defaultStoryOrder = prefsRepo.getDefaultStoryOrder().name,
         defaultReadFilter =
             sharedPreferences.getString(
@@ -913,6 +918,18 @@ fun SettingsScreen(
                 palette = palette,
                 onCheckedChange = { onBooleanChanged(PrefConstants.ENABLE_ROW_GOOD_READS, it) },
             )
+            if (state.isStaff) {
+                RowDivider(palette)
+                ToggleSettingsRow(
+                    title = stringResource(R.string.settings_enable_row_timeless_reads),
+                    icon = Icons.Rounded.Explore,
+                    iconColor = NewsblurGreen,
+                    checked = state.enableRowTimelessReads,
+                    subtitle = stringResource(R.string.settings_enable_row_timeless_reads_sum),
+                    palette = palette,
+                    onCheckedChange = { onBooleanChanged(PrefConstants.ENABLE_ROW_TIMELESS_READS, it) },
+                )
+            }
         }
 
         SettingsSection(

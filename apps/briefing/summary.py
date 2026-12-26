@@ -189,6 +189,11 @@ SECTION_PROMPTS = {
         "Stories NewsBlur readers finished and then saved, shared, or trained up, often from "
         "smaller sites. These come from across all of NewsBlur, not the reader's subscriptions."
     ),
+    "timeless_reads": (
+        '"Timeless Reads on NewsBlur" — CATEGORY: timeless_reads. '
+        "Evergreen essays and enduring long-form writing from NewsBlur's curated archive. "
+        "These are timeless pieces rather than breaking news, chosen for lasting craft and ideas."
+    ),
     "global_shared": (
         '"Global Shared Stories" — CATEGORY: global_shared. '
         "Stories shared by NewsBlur users across the whole site, curated hourly. "
@@ -308,11 +313,10 @@ def generate_briefing_summary(
     Returns:
         HTML string of the briefing summary, or None on failure.
     """
-    story_hashes = [s["story_hash"] for s in scored_stories]
+    from apps.briefing.scoring import fetch_stories_by_hash
 
-    stories_by_hash = {}
-    for story in MStory.objects(story_hash__in=story_hashes).order_by():
-        stories_by_hash[story.story_hash] = story
+    story_hashes = [s["story_hash"] for s in scored_stories]
+    stories_by_hash = fetch_stories_by_hash(story_hashes)
 
     feed_ids = set()
     for story in stories_by_hash.values():
@@ -584,6 +588,7 @@ BRIEFING_SECTION_ICONS = {
     "widely_read": "blaze.svg",
     "long_reads": "moon.svg",
     "good_reads": "star.svg",
+    "timeless_reads": "compass.svg",
     "global_shared": "global-shares.svg",
     "custom_1": "prompt.svg",
     "custom_2": "prompt.svg",
@@ -662,10 +667,10 @@ def embed_briefing_icons(summary_html, scored_stories):
 
     # --- Phase 1: Build story_hash -> favicon data URI mapping ---
 
+    from apps.briefing.scoring import fetch_stories_by_hash
+
     story_hashes = [s["story_hash"] for s in scored_stories]
-    stories_by_hash = {}
-    for story in MStory.objects(story_hash__in=story_hashes).order_by():
-        stories_by_hash[story.story_hash] = story
+    stories_by_hash = fetch_stories_by_hash(story_hashes)
 
     feed_ids = set(s.story_feed_id for s in stories_by_hash.values())
 

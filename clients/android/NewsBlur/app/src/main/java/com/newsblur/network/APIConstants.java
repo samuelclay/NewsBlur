@@ -39,6 +39,12 @@ public class APIConstants {
 	public static final String PATH_USER_INTERACTIONS = "/social/interactions";
 	public static final String PATH_RIVER_STORIES = "/reader/river_stories";
     public static final String PATH_TRENDING_STORIES = "/reader/trending_stories";
+    // APIConstants.java: Timeless Reads evergreen archive and adaptive ranker endpoints (apps/timeless/urls.py).
+    public static final String PATH_TIMELESS_STORIES = "/timeless/stories";
+    public static final String PATH_TIMELESS_THEMES = "/timeless/themes";
+    public static final String PATH_TIMELESS_FEEDBACK = "/timeless/feedback";
+    public static final String PATH_TIMELESS_TELEMETRY = "/timeless/telemetry";
+    public static final String PATH_TIMELESS_INTERESTS = "/timeless/interests";
 	public static final String PATH_SHARED_RIVER_STORIES = "/social/river_stories";
 	public static final String PATH_FEED_STORIES = "/reader/feed";
     public static final String PATH_REFRESH_FEED = "/reader/refresh_feed";

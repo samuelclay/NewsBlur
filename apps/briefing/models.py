@@ -168,6 +168,13 @@ BRIEFING_SECTION_DEFINITIONS = [
         "global": True,
     },
     {
+        "key": "timeless_reads",
+        "name": "Timeless Reads on NewsBlur",
+        "subtitle": "Evergreen essays and writing that stand the test of time",
+        "default": False,
+        "global": True,
+    },
+    {
         "key": "global_shared",
         "name": "Global Shared Stories",
         "subtitle": "Hand-picked shares from across NewsBlur",

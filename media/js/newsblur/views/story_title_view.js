@@ -87,6 +87,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         }));
         this.$wrap = this.$(".NB-story-title-wrap");
         this.$st = this.$(".NB-story-title");
+        this.apply_story_image_style();
         this.render_cluster_sources();
         this.render_cluster_detail_badge();
         this.toggle_classes();
@@ -240,15 +241,15 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
             <div class="NB-storytitles-feed-border-inner"></div>\
             <div class="NB-storytitles-feed-border-outer"></div>\
             <%= row_pieces %>\
-            <a href="<%= story.get("story_permalink") %>" class="story_title NB-hidden-fade">\
+            <a href="<%- story.get("story_permalink") %>" class="story_title NB-hidden-fade">\
                 <div class="NB-storytitles-sentiment" role="button"></div>\
                 <div class="NB-story-manage-icon" role="button"></div>\
                 <% if (show_image_preview) { %>\
                     <div class="NB-storytitles-story-image-container">\
-                        <div class="NB-storytitles-story-image" <% if (story.image_url()) { %>style="background-image: none, url(\'<%= story.image_url() %>\');"<% } %>></div>\
+                        <div class="NB-storytitles-story-image"></div>\
                     </div>\
                 <% } %>\
-                <span class="NB-storytitles-title" dir="auto"><%= story.get("story_title") %></span>\
+                <span class="NB-storytitles-title" dir="auto"><% if (story.get("timeless")) { %><%- story.get("story_title") %><% } else { %><%= story.get("story_title") %><% } %></span>\
                 <% if (show_content_preview) { %>\
                     <div class="NB-storytitles-content-preview <%= content_preview_class %>" dir="auto"><%= show_content_preview %></div>\
                 <% } %>\
@@ -257,7 +258,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                         <div class="NB-story-feed">\
                             <%= $.favicon_html(story_feed) %>\
                             <% if (feed) { %>\
-                                <span class="feed_title" dir="auto"><%= feed.get("feed_title") %></span>\
+                                <span class="feed_title" dir="auto"><% if (story.get("timeless")) { %><%- feed.get("feed_title") %><% } else { %><%= feed.get("feed_title") %><% } %></span>\
                                 <% if (row.domain) { %><span class="NB-storytitles-domain" dir="ltr"><%- row.domain %></span><% } %>\
                             <% } %>\
                         </div>\
@@ -293,14 +294,14 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
     // options purely via CSS in css/reader/story_titles_grid.css. a.story_title is the real CSS
     // grid box (no display: contents) so the entire card including its photo is a native link.
     grid_template: _.template('\
-        <% var img_url = story.image_url(); %>\
+        <% var raw_img_url = story.image_url(); var img_url = raw_img_url ? NEWSBLUR.Views.StoryTitleView.prototype.sanitize_css_image_url(raw_img_url) : null; %>\
         <div class="NB-story-title-wrap" <%= row_style %>>\
         <div class="NB-story-title NB-story-title-grid <% if (img_url) { %>NB-has-image<% } else { %>NB-no-image<% } %> <% if (feed) { %>NB-is-river<% } else { %>NB-is-single-feed<% } %> <% if (row.tag) { %>NB-has-tag<% } %> <% if (!show_content_preview) { %>NB-story-title-hide-preview<% } %>" <%= row_style %>>\
             <div class="NB-storytitles-feed-border-inner"></div>\
             <div class="NB-storytitles-feed-border-outer"></div>\
             <div class="NB-sg-scrim" aria-hidden="true"></div>\
             <div class="NB-sg-outline" aria-hidden="true"></div>\
-            <a href="<%= story.get("story_permalink") %>" class="story_title NB-hidden-fade">\
+            <a href="<%- story.get("story_permalink") %>" class="story_title NB-hidden-fade">\
                 <div class="NB-sg-rail" aria-hidden="true"></div>\
                 <% if (img_url) { %>\
                     <div class="NB-storytitles-story-image-container NB-sg-media">\
@@ -309,7 +310,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                 <% } %>\
                 <div class="NB-sg-fallback">\
                     <% if (row.tag) { %><span class="NB-sg-fallback-tag" dir="auto"><%- row.tag %></span><% } %>\
-                    <div class="NB-sg-fallback-quote" dir="auto"><%= show_content_preview || story.get("story_title") %></div>\
+                    <div class="NB-sg-fallback-quote" dir="auto"><%= show_content_preview || (story.get("timeless") ? _.escape(story.get("story_title")) : story.get("story_title")) %></div>\
                 </div>\
                 <div class="NB-sg-glass-bg" aria-hidden="true"></div>\
                 <div class="NB-sg-head-bar" aria-hidden="true"></div>\
@@ -323,7 +324,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                             <div class="NB-story-feed">\
                                 <%= $.favicon_html(story_feed) %>\
                                 <% if (feed) { %>\
-                                    <span class="feed_title" dir="auto"><%= feed.get("feed_title") %></span>\
+                                    <span class="feed_title" dir="auto"><% if (story.get("timeless")) { %><%- feed.get("feed_title") %><% } else { %><%= feed.get("feed_title") %><% } %></span>\
                                     <% if (row.domain) { %><span class="NB-storytitles-domain" dir="ltr"><%- row.domain %></span><% } %>\
                                 <% } %>\
                             </div>\
@@ -335,7 +336,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                         <span class="NB-storytitles-tag"><bdi><%- row.tag %></bdi></span>\
                     <% } %>\
                 </div>\
-                <span class="NB-storytitles-title" dir="auto"><%= story.get("story_title") %></span>\
+                <span class="NB-storytitles-title" dir="auto"><% if (story.get("timeless")) { %><%- story.get("story_title") %><% } else { %><%= story.get("story_title") %><% } %></span>\
                 <% if (show_content_preview) { %>\
                     <div class="NB-storytitles-content-preview <%= content_preview_class %>" dir="auto"><%= show_content_preview %></div>\
                 <% } %>\
@@ -363,14 +364,14 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
     // options purely via CSS in css/reader/story_titles_magazine.css. Uses real flex/grid/subgrid
     // boxes on a.story_title and .NB-sm-body (never display: contents).
     magazine_template: _.template('\
-        <% var img_url = story.image_url(); %>\
+        <% var raw_img_url = story.image_url(); var img_url = raw_img_url ? NEWSBLUR.Views.StoryTitleView.prototype.sanitize_css_image_url(raw_img_url) : null; %>\
         <div class="NB-story-title-wrap" <%= row_style %>>\
         <div class="NB-story-title NB-story-title-magazine <% if (img_url) { %>NB-has-image<% } else { %>NB-no-image<% } %> <% if (feed) { %>NB-is-river<% } else { %>NB-is-single-feed<% } %> <% if (row.tag) { %>NB-has-tag<% } %> <% if (!show_content_preview) { %>NB-story-title-hide-preview<% } %>" <%= row_style %>>\
             <div class="NB-storytitles-feed-border-inner"></div>\
             <div class="NB-storytitles-feed-border-outer"></div>\
             <div class="NB-sm-scrim" aria-hidden="true"></div>\
             <div class="NB-sm-outline" aria-hidden="true"></div>\
-            <a href="<%= story.get("story_permalink") %>" class="story_title NB-hidden-fade">\
+            <a href="<%- story.get("story_permalink") %>" class="story_title NB-hidden-fade">\
                 <span class="NB-sm-index" aria-hidden="true"></span>\
                 <div class="NB-sm-bar" aria-hidden="true"></div>\
                 <% if (img_url) { %>\
@@ -380,7 +381,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                 <% } %>\
                 <div class="NB-sm-fallback">\
                     <span class="NB-sm-qmark" aria-hidden="true">&ldquo;</span>\
-                    <div class="NB-sm-fallback-quote" dir="auto"><%= show_content_preview || story.get("story_title") %></div>\
+                    <div class="NB-sm-fallback-quote" dir="auto"><%= show_content_preview || (story.get("timeless") ? _.escape(story.get("story_title")) : story.get("story_title")) %></div>\
                 </div>\
                 <div class="NB-sm-sheet">\
                     <% if (row.tag) { %>\
@@ -394,7 +395,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                             <div class="NB-story-feed">\
                                 <%= $.favicon_html(story_feed) %>\
                                 <% if (feed) { %>\
-                                    <span class="feed_title" dir="auto"><%= feed.get("feed_title") %></span>\
+                                    <span class="feed_title" dir="auto"><% if (story.get("timeless")) { %><%- feed.get("feed_title") %><% } else { %><%= feed.get("feed_title") %><% } %></span>\
                                     <% if (row.domain) { %><span class="NB-storytitles-domain" dir="ltr"><%- row.domain %></span><% } %>\
                                 <% } %>\
                             </div>\
@@ -404,7 +405,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                         <span class="story_date NB-hidden-fade" dir="auto"><span class="NB-storytitles-date-short"><%= story.formatted_short_date() %></span><span class="NB-storytitles-stamp" dir="ltr"><%- row.stamp_short %></span></span>\
                     </div>\
                     <div class="NB-storytitles-content NB-sm-body">\
-                        <span class="NB-storytitles-title" dir="auto"><%= story.get("story_title") %></span>\
+                        <span class="NB-storytitles-title" dir="auto"><% if (story.get("timeless")) { %><%- story.get("story_title") %><% } else { %><%= story.get("story_title") %><% } %></span>\
                         <div class="NB-sm-orn" aria-hidden="true"></div>\
                         <% if (show_content_preview) { %>\
                             <div class="NB-storytitles-content-preview <%= content_preview_class %>" dir="auto"><%= show_content_preview %></div>\
@@ -625,13 +626,37 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         $outer.css('background-color', '#' + feed.get('favicon_color'));
     },
 
+    // story_title_view.js: sanitize untrusted story image URLs before applying CSS background-image
+    sanitize_css_image_url: function (url) {
+        if (!url || typeof url !== 'string') return '';
+        var trimmed = $.trim(url);
+        if (!/^https?:\/\//i.test(trimmed)) return '';
+        return trimmed.replace(/["'()\\<>\s]/g, function (ch) {
+            return '%' + ('0' + ch.charCodeAt(0).toString(16).toUpperCase()).slice(-2);
+        });
+    },
+
+    apply_story_image_style: function () {
+        var image_url = this.sanitize_css_image_url(this.model.image_url());
+        if (!image_url) return;
+        var styles = {
+            'background-image': 'none, url("' + image_url + '")'
+        };
+        if (this.options.is_grid) {
+            styles.display = 'block';
+        }
+        this.$(".NB-storytitles-story-image").css(styles);
+    },
+
     found_largest_image: function (image_url) {
         if (this.load_youtube_embeds()) {
             return;
         }
+        var safe_url = this.sanitize_css_image_url(image_url);
+        if (!safe_url) return;
 
         this.$(".NB-storytitles-story-image").css({
-            'background-image': "none, url(\'" + image_url + "\')",
+            'background-image': 'none, url("' + safe_url + '")',
             'display': 'block'
         });
     },
@@ -642,17 +667,25 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
         if (!index && this.load_youtube_embeds()) {
             return;
         }
-        if (!this.model.image_url(index)) {
+        var raw_url = this.model.image_url(index);
+        if (!raw_url) {
             if (this.$st && (this.options.is_grid || this.options.is_magazine)) {
                 this.$st.removeClass('NB-has-image').addClass('NB-no-image');
             }
             return;
         }
+        var safe_url = this.sanitize_css_image_url(raw_url);
+        if (!safe_url) {
+            self.watch_grid_image(index + 1);
+            return;
+        }
         var $img = $("<img>");
         $img.imagesLoaded(function () {
             if ($img[0].width > 60 && $img[0].height > 60) {
+                var loaded_url = self.sanitize_css_image_url($img.attr('src'));
+                if (!loaded_url) return;
                 self.$(".NB-storytitles-story-image").css({
-                    'background-image': "none, url(\'" + $img.attr('src') + "\')",
+                    'background-image': 'none, url("' + loaded_url + '")',
                     'display': 'block'
                 });
                 if (self.$st && (self.options.is_grid || self.options.is_magazine)) {
@@ -661,7 +694,7 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
             } else {
                 self.watch_grid_image(index + 1);
             }
-        }).attr('src', this.model.image_url(index)).each(function () {
+        }).attr('src', safe_url).each(function () {
             // fail-safe for cached images which sometimes don't trigger "load" events
             if (this.complete) $(this).trigger('load');
         });

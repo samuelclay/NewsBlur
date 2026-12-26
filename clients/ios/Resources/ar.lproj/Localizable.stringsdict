@@ -1178,6 +1178,30 @@
 			<string>%@ تعليق عام</string>
 		</dict>
 	</dict>
+	<key>%@ saves</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@timeless_saves_count@</string>
+		<key>timeless_saves_count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>few</key>
+			<string>تم حفظ %@</string>
+			<key>many</key>
+			<string>تم حفظ %@</string>
+			<key>one</key>
+			<string>حفظ %@</string>
+			<key>other</key>
+			<string>%@ عملية حفظ</string>
+			<key>two</key>
+			<string>تم حفظ %@</string>
+			<key>zero</key>
+			<string>تم حفظ %@</string>
+		</dict>
+	</dict>
 	<key>%@ searches</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

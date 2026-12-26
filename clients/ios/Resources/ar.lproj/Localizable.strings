@@ -83,6 +83,7 @@
 "%@ per folder" = "%@ لكل مجلد";
 "%@ public comments" = "%@ تعليقات عامة";
 "%@ queries · Index + open web" = "%@ استعلامات · الفهرس والويب المفتوح";
+"%@ saves" = "تم حفظ %@";
 "%@ searches" = "%@ من عمليات البحث";
 "%@ set to add" = "تم تعيين %@ للإضافة";
 "%@ set to keep" = "تم تعيين %@ للاحتفاظ به";
@@ -142,6 +143,7 @@
 "100 stories" = "100 قصة";
 "12 color flavors with light and dark variants." = "12 لونًا، لكل منها إصدار فاتح وآخر داكن.";
 "15 stories" = "15 قصة";
+"15m+" = "15 دقيقة فأكثر";
 "2,000 stories" = "2,000 قصة";
 "20 stories" = "20 قصة";
 "2x daily" = "مرتان يوميًا";
@@ -152,6 +154,7 @@
 "5,000 stories" = "5,000 قصة";
 "50 / 50 zigzag" = "50 / 50 متعرج";
 "500 stories" = "500 قصة";
+"5–15m" = "5–15 دقيقة";
 "60 / 40 feature" = "ميزة 60 / 40";
 "< 1 min left" = "تبقّى أقل من دقيقة";
 "< 15/month" = "أقل من 15 شهريًا";
@@ -159,6 +162,7 @@
 "< 5/month" = "أقل من 5 شهريًا";
 "< 60/month" = "أقل من 60 شهريًا";
 "< 90/month" = "أقل من 90 شهريًا";
+"<5m" = "<5د";
 "A clearer, closer sound" = "صوت أوضح وأقرب";
 "A few [how many new sites to suggest for each folder: the fewest]" = "بضعة";
 "A folder it needs was renamed, moved or deleted after the proposal was made." = "أُعيدت تسمية مجلد يحتاج إليه، أو نُقل أو حُذف بعد تقديم الاقتراح.";
@@ -168,6 +172,7 @@
 "A proposal is already being made." = "يجري إعداد اقتراح بالفعل.";
 "A text classifier on this site uses about %2$@ credits a month." = "يستهلك مصنّف النصوص على هذا الموقع نحو %2$@ رصيدًا شهريًا.";
 "A text classifier on this site uses less than one credit a month." = "يستهلك مصنّف النصوص في هذا الموقع أقل من رصيد واحد شهريًا.";
+"AI" = "الذكاء الاصطناعي";
 "AI finds the stories" = "الذكاء الاصطناعي يعثر على القصص";
 "AI is looking through your sites" = "يفحص الذكاء الاصطناعي مواقعك";
 "AI is revising the proposal" = "يُراجع الذكاء الاصطناعي المقترح";
@@ -273,6 +278,7 @@
 "Analyzing images..." = "جارٍ تحليل الصور...";
 "Animation" = "الرسوم المتحركة";
 "Another folder there already has this name." = "يوجد مجلد آخر بهذا الاسم هناك بالفعل.";
+"Any" = "أيّ";
 "Anything the AI should know" = "ما الذي ينبغي أن يعرفه الذكاء الاصطناعي؟";
 "App Badge" = "شارة التطبيق";
 "App Icon" = "أيقونة التطبيق";
@@ -289,6 +295,7 @@
 "Applying it on %@ stopped partway, so some of your folders may have changed." = "توقف تطبيقه على %@ في منتصف العملية، لذا ربما تكون بعض مجلداتك قد تغيّرت.";
 "Applying it stopped partway, so some of your folders may have changed." = "توقف التطبيق في منتصف العملية، لذا ربما تغيّرت بعض مجلداتك.";
 "Applying..." = "جارٍ التطبيق...";
+"Archive" = "الأرشيف";
 "Arctic Cyan" = "سماوي قطبي";
 "Are you sure you wish to delete %@?" = "هل أنت متأكد من رغبتك في حذف %@؟";
 "Are you sure you wish to mute %@?" = "هل أنت متأكد من أنك تريد كتم %@؟";
@@ -349,6 +356,7 @@
 "Broadsheet" = "صحيفة عريضة";
 "Bullets" = "تعداد نقطي";
 "Bundle folder name" = "اسم مجلد الحزمة";
+"Business & Economics" = "الأعمال والاقتصاد";
 "Buttons" = "الأزرار";
 "By %@" = "بواسطة %@";
 "By folder" = "حسب المجلد";
@@ -429,6 +437,7 @@
 "Compact" = "مضغوط";
 "Compact media" = "وسائط مدمجة";
 "Compact tiles" = "مربعات مصغّرة";
+"Computing & Math" = "الحوسبة والرياضيات";
 "Configure" = "تهيئة";
 "Confirm mark read" = "تأكيد وضع علامة «مقروء»";
 "Connect AI agents with MCP server and CLI" = "اربط وكلاء الذكاء الاصطناعي بخادم MCP وواجهة سطر الأوامر";
@@ -473,6 +482,7 @@
 "Create account" = "إنشاء حساب";
 "Create an account" = "إنشاء حساب";
 "Crisp edge" = "حافة واضحة";
+"Culture & Arts" = "الثقافة والفنون";
 "Curl" = "التفاف";
 "Current plan" = "الخطة الحالية";
 "Custom" = "مخصص";
@@ -508,6 +518,7 @@
 "Dead sites it muted are unmuted." = "أُلغى كتم المواقع المتوقفة التي كتمها.";
 "Dead sites that stopped publishing or keep failing" = "مواقع متوقفة توقفت عن النشر أو يتكرر تعذّر جلبها";
 "Decline all copies" = "رفض جميع النسخ";
+"Deep Dives" = "استكشافات معمّقة";
 "Default" = "افتراضي";
 "Default browser" = "المتصفح الافتراضي";
 "Delete" = "حذف";
@@ -540,6 +551,7 @@
 "Describe topics, get matching feeds" = "صِف المواضيع واحصل على خلاصات مطابقة";
 "Describe what you want to read and NewsBlur finds matching feeds" = "صِف ما تريد قراءته، وسيعثر NewsBlur على الخلاصات المطابقة";
 "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "يُعد وصف الخلاصات التي تريدها ميزة في Premium Archive. رقِّ للبحث حسب الوصف.";
+"Design & Internet" = "التصميم والإنترنت";
 "Digest Stack" = "مكدّس الموجز";
 "Dim" = "خافت";
 "Discover" = "استكشف";
@@ -651,6 +663,7 @@
 "Film Photo" = "صورة فيلمية";
 "Film photography with notes on cameras and film stocks" = "التصوير الفوتوغرافي بالأفلام، مع ملاحظات عن الكاميرات وأنواع الأفلام";
 "Filter" = "تصفية";
+"Filter by keyword..." = "تصفية حسب الكلمة المفتاحية...";
 "Filter stories by date range" = "تصفية القصص حسب النطاق الزمني";
 "Final preview [a view of the review that shows every folder and site as they will be after applying]" = "المعاينة النهائية";
 "Find %@ in the voice list" = "العثور على %@ في قائمة الأصوات";
@@ -705,6 +718,7 @@
 "Font..." = "الخط...";
 "Font…" = "الخط…";
 "Footer" = "التذييل";
+"For You" = "مخصص لك";
 "Forgot Password?" = "هل نسيت كلمة المرور؟";
 "Forgot your password?" = "هل نسيت كلمة المرور؟";
 "Forward %@ seconds" = "تقديم %@ ثانية";
@@ -765,6 +779,7 @@
 "Hide Reading Footer" = "إخفاء تذييل القراءة";
 "Hide Sidebar" = "إخفاء الشريط الجانبي";
 "Hide Story Titles" = "إخفاء عناوين القصص";
+"Hide Tags" = "إخفاء الوسوم";
 "Hide Text" = "إخفاء النص";
 "Hide [training level]" = "إخفاء";
 "Hide beats any number of likes:" = "«إخفاء» يتفوّق على أي عدد من الإعجابات:";
@@ -885,8 +900,10 @@
 "Left thumb" = "الإبهام الأيسر";
 "Length" = "الطول";
 "Length & Style" = "الطول والأسلوب";
+"Less like this" = "أقل من هذا";
 "Less than 1" = "أقل من 1";
 "Let NewsBlur organize your sites" = "دع NewsBlur ينظّم مواقعك";
+"Life & Mind" = "الحياة والعقل";
 "Light" = "فاتح";
 "Light appearance" = "المظهر الفاتح";
 "Light spread" = "انتشار خفيف";
@@ -1021,6 +1038,7 @@
 "Monthly limit" = "الحد الشهري";
 "Monthly listening" = "الاستماع الشهري";
 "More credits a month for natural language classifiers" = "أرصدة شهرية إضافية لمصنّفات اللغة الطبيعية";
+"More like this" = "المزيد من هذا النوع";
 "More stories take more disk space, but otherwise have no noticeable effect on performance." = "تستهلك القصص الإضافية مساحة أكبر على القرص، لكنها لا تؤثر بشكل ملحوظ في الأداء.";
 "More voices" = "المزيد من الأصوات";
 "Morning" = "الصباح";
@@ -1239,6 +1257,7 @@
 "Paused" = "متوقف مؤقتًا";
 "Percentage of the visible story scrolled by Space or Shift-Space" = "النسبة المئوية من القصة الظاهرة التي يمرّرها مفتاح المسافة أو مفتاح المسافة مع Shift";
 "Permanently delete account" = "حذف الحساب نهائيًا";
+"Personal Essays" = "مقالات شخصية";
 "Personal blogs about restoring old houses" = "مدونات شخصية عن ترميم المنازل القديمة";
 "Photo + footer" = "صورة + تذييل";
 "Photo left" = "الصورة إلى اليسار";
@@ -1469,15 +1488,18 @@
 "Schedule" = "جدولة";
 "Sci-Fi & Books" = "الخيال العلمي والكتب";
 "Science" = "العلوم";
+"Science & Nature" = "العلوم والطبيعة";
 "Scientists explaining new research in plain language" = "علماء يشرحون أبحاثًا جديدة بلغة واضحة";
 "Scroll" = "تمرير";
 "Scroll horizontally" = "التمرير أفقيًا";
 "Scroll to Comments" = "انتقل إلى التعليقات";
 "Scroll to comments" = "انتقل إلى التعليقات";
 "Seam pill" = "شارة الفاصل";
+"Search" = "بحث";
 "Search YouTube channels..." = "ابحث عن قنوات YouTube...";
 "Search again" = "البحث مجددًا";
 "Search by email or username" = "ابحث بالبريد الإلكتروني أو اسم المستخدم";
+"Search essays by theme, idea..." = "ابحث عن المقالات حسب الموضوع أو الفكرة...";
 "Search feeds" = "البحث في الخلاصات";
 "Search interests and sites" = "البحث في الاهتمامات والمواقع";
 "Search is only available to\npremium subscribers" = "البحث متاح للمشتركين في Premium فقط";
@@ -1504,6 +1526,7 @@
 "Select text in the story above to quote" = "حدّد نصًا في القصة أعلاه لاقتباسه";
 "Selected" = "محدد";
 "Selected voice" = "الصوت المحدد";
+"Semantic" = "دلالي";
 "Send" = "إرسال";
 "Send This Story To..." = "إرسال هذه القصة إلى...";
 "Send To…" = "إرسال إلى…";
@@ -1537,6 +1560,7 @@
 "Sharp corners" = "زوايا حادة";
 "Shelf" = "رف";
 "Short" = "قصير";
+"Short Reads" = "قراءات قصيرة";
 "Short [grid height]" = "قصير";
 "Short [preview length]" = "قصير";
 "Show" = "عرض";
@@ -1554,6 +1578,7 @@
 "Show Sidebar" = "إظهار الشريط الجانبي";
 "Show Sites" = "إظهار المواقع";
 "Show Story Titles" = "إظهار عناوين القصص";
+"Show Timeless Reads" = "إظهار القراءات الخالدة";
 "Show Train" = "إظهار التدريب";
 "Show Widely Read Stories" = "عرض القصص الأكثر قراءة";
 "Show actions" = "إظهار الإجراءات";
@@ -1577,6 +1602,7 @@
 "Show without icons" = "عرض بلا أيقونات";
 "Shows an \"N new stories\" pill when stories arrive in the open feed or folder." = "يعرض شارة «N قصة جديدة» عند وصول القصص إلى الخلاصة أو المجلد المفتوح.";
 "Shows the music settings" = "إظهار إعدادات الموسيقى";
+"Shuffle" = "خلط";
 "Side thumb" = "الإبهام الجانبي";
 "Sidebar" = "الشريط الجانبي";
 "Sidecar" = "لوحة جانبية";
@@ -1623,6 +1649,7 @@
 "Small Right" = "صغير إلى اليمين";
 "Small [text size]" = "صغير";
 "Smoked glass" = "زجاج مدخّن";
+"Society & History" = "المجتمع والتاريخ";
 "Soft" = "ناعم";
 "Soft tiles" = "بلاطات ناعمة";
 "Soft tint" = "لون خفيف";
@@ -1828,6 +1855,7 @@
 "Theme" = "السمة";
 "Theme variant for dark mode" = "تنويعة السمة للوضع الداكن";
 "Theme variant for light mode" = "تنويعة السمة للوضع الفاتح";
+"Themes & Tags" = "الموضوعات والوسوم";
 "Then from %@" = "ثم من %@";
 "Then from this list" = "ثم من هذه القائمة";
 "There was nothing for the AI to organize. Open more of your folders, or choose Reorganize so it can add folders." = "لم يكن هناك ما ينظمه الذكاء الاصطناعي. افتح مزيدًا من مجلداتك، أو اختر «إعادة التنظيم» ليتمكن من إضافة مجلدات.";
@@ -1861,6 +1889,7 @@
 "Tile cards" = "بطاقات البلاط";
 "Time left" = "الوقت المتبقي";
 "Time left in story" = "الوقت المتبقي في القصة";
+"Timeless Reads" = "قراءات خالدة";
 "Timeline" = "الخط الزمني";
 "Tint" = "تلوين";
 "Tinted" = "ملوّن";
@@ -1886,6 +1915,7 @@
 "Toolbar" = "شريط الأدوات";
 "Top" = "الأعلى";
 "Top Level" = "المستوى الأعلى";
+"Top Saved" = "الأكثر حفظًا";
 "Top banner" = "الشريط العلوي";
 "Top color rail" = "شريط اللون العلوي";
 "Top level" = "المستوى الأعلى";
@@ -1994,6 +2024,7 @@
 "Upgrade to Premium Archive" = "الترقية إلى Premium Archive";
 "Upgrade to Premium Archive Extra" = "الترقية إلى Premium Archive Extra";
 "Upgrade to Premium Archive for %@ credits a month." = "رقِّ إلى Premium Archive مقابل %@ رصيد شهريًا.";
+"Upgrade to Premium Archive for semantic search and adaptive For You ranking." = "قم بالترقية إلى Premium Archive للبحث الدلالي وترتيب تكيفي لقسم «من أجلك».";
 "Upgrade to Premium Pro" = "الترقية إلى Premium Pro";
 "Upright serif" = "خط Serif قائم";
 "Usage billing" = "فوترة الاستخدام";

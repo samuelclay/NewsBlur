@@ -24,6 +24,7 @@ public class FeedSet implements Serializable {
     public static final String TRENDING_WELL_READ = "well_read";
     public static final String TRENDING_LONG_READS = "long_reads";
     public static final String TRENDING_GOOD_READS = "good_reads";
+    public static final String TRENDING_TIMELESS_READS = "timeless_reads";
 
     private Set<String> feeds;
     /** Mapping of social feed IDs to usernames. */
@@ -36,6 +37,7 @@ public class FeedSet implements Serializable {
     private boolean isDailyBriefing;
     private boolean isForWidget;
     private String trendingType;
+    private String timelessThemeSlug;
 
     private String folderName;
     private String searchQuery;
@@ -129,6 +131,16 @@ public class FeedSet implements Serializable {
 
     public static FeedSet goodReads() {
         return trendingStories(TRENDING_GOOD_READS);
+    }
+
+    public static FeedSet timelessReads() {
+        return trendingStories(TRENDING_TIMELESS_READS);
+    }
+
+    public static FeedSet timelessTheme(@Nullable String themeSlug) {
+        FeedSet fs = trendingStories(TRENDING_TIMELESS_READS);
+        fs.timelessThemeSlug = (themeSlug != null && !themeSlug.isEmpty()) ? themeSlug : null;
+        return fs;
     }
 
     /**
@@ -291,12 +303,25 @@ public class FeedSet implements Serializable {
         return TRENDING_GOOD_READS.equals(this.trendingType);
     }
 
+    public boolean isTimelessReads() {
+        return TRENDING_TIMELESS_READS.equals(this.trendingType);
+    }
+
+    @Nullable
+    public String getTimelessThemeSlug() {
+        return this.timelessThemeSlug;
+    }
+
     public String getTrendingType() {
         return this.trendingType;
     }
 
     public String getTrendingFeedId() {
-        return this.trendingType == null ? null : "trending:" + this.trendingType;
+        if (this.trendingType == null) return null;
+        if (isTimelessReads() && this.timelessThemeSlug != null && !this.timelessThemeSlug.isEmpty()) {
+            return "timeless:" + this.timelessThemeSlug;
+        }
+        return "trending:" + this.trendingType;
     }
 
     public String getTrendingPreferenceName() {
@@ -304,6 +329,8 @@ public class FeedSet implements Serializable {
             return PrefConstants.LONG_READS_FOLDER_NAME;
         } else if (isGoodReads()) {
             return PrefConstants.GOOD_READS_FOLDER_NAME;
+        } else if (isTimelessReads()) {
+            return PrefConstants.TIMELESS_READS_FOLDER_NAME;
         } else {
             return PrefConstants.WIDELY_READ_STORIES_FOLDER_NAME;
         }
@@ -455,7 +482,10 @@ public class FeedSet implements Serializable {
         if ( isFilterSaved != s.isFilterSaved ) return false;
         if ( stateFilterOverride != s.stateFilterOverride ) return false;
         if ( readFilterOverride != s.readFilterOverride ) return false;
-        if ( isTrending() && s.isTrending() ) return FeedUtils.textUtilsEquals(trendingType, s.trendingType);
+        if ( isTrending() && s.isTrending() ) {
+            return FeedUtils.textUtilsEquals(trendingType, s.trendingType) &&
+                   FeedUtils.textUtilsEquals(timelessThemeSlug, s.timelessThemeSlug);
+        }
         if ( (feeds != null) && (s.feeds != null) && s.feeds.equals(feeds) ) return true;
         if ( (socialFeeds != null) && (s.socialFeeds != null) && s.socialFeeds.equals(socialFeeds) ) return true;
         if ( (savedTags != null) && (s.savedTags != null) && s.savedTags.equals(savedTags) ) return true;
@@ -488,6 +518,7 @@ public class FeedSet implements Serializable {
         if (stateFilterOverride != null) result = 61 * result + stateFilterOverride.hashCode();
         if (readFilterOverride != null) result = 67 * result + readFilterOverride.hashCode();
         if (trendingType != null) result = 71 * result + trendingType.hashCode();
+        if (timelessThemeSlug != null) result = 73 * result + timelessThemeSlug.hashCode();
         return result;
     }
 

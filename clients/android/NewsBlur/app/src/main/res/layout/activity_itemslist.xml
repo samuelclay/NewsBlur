@@ -221,6 +221,12 @@
 
             </FrameLayout>
 
+            <androidx.compose.ui.platform.ComposeView
+                android:id="@+id/itemlist_timeless_filter_compose"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone" />
+
         </LinearLayout>
 
         <LinearLayout

@@ -83,6 +83,7 @@
 "%@ per folder" = "%@ per folder";
 "%@ public comments" = "%@ komentar publik";
 "%@ queries · Index + open web" = "%@ kueri · Indeks + web terbuka";
+"%@ saves" = "%@ simpanan";
 "%@ searches" = "%@ penelusuran";
 "%@ set to add" = "%@ ditetapkan untuk ditambahkan";
 "%@ set to keep" = "%@ ditetapkan untuk dipertahankan";
@@ -142,6 +143,7 @@
 "100 stories" = "100 artikel";
 "12 color flavors with light and dark variants." = "12 pilihan warna dengan varian terang dan gelap.";
 "15 stories" = "15 artikel";
+"15m+" = "15 mnt+";
 "2,000 stories" = "2.000 artikel";
 "20 stories" = "20 artikel";
 "2x daily" = "2 kali sehari";
@@ -152,6 +154,7 @@
 "5,000 stories" = "5.000 artikel";
 "50 / 50 zigzag" = "Zigzag 50 / 50";
 "500 stories" = "500 artikel";
+"5–15m" = "5–15 mnt";
 "60 / 40 feature" = "Fitur 60 / 40";
 "< 1 min left" = "< 1 menit tersisa";
 "< 15/month" = "< 15/bulan";
@@ -159,6 +162,7 @@
 "< 5/month" = "< 5/bulan";
 "< 60/month" = "< 60/bulan";
 "< 90/month" = "< 90/bulan";
+"<5m" = "<5 mnt";
 "A clearer, closer sound" = "Suara yang lebih jernih dan dekat";
 "A few [how many new sites to suggest for each folder: the fewest]" = "Beberapa";
 "A folder it needs was renamed, moved or deleted after the proposal was made." = "Folder yang diperlukan telah diganti namanya, dipindahkan, atau dihapus setelah usulan dibuat.";
@@ -168,6 +172,7 @@
 "A proposal is already being made." = "Usulan sedang dibuat.";
 "A text classifier on this site uses about %2$@ credits a month." = "Pengklasifikasi teks di situs ini menggunakan sekitar %2$@ kredit per bulan.";
 "A text classifier on this site uses less than one credit a month." = "Pengklasifikasi teks di situs ini menggunakan kurang dari satu kredit per bulan.";
+"AI" = "AI";
 "AI finds the stories" = "AI menemukan artikel";
 "AI is looking through your sites" = "AI sedang meninjau situs Anda";
 "AI is revising the proposal" = "AI sedang merevisi usulan";
@@ -273,6 +278,7 @@
 "Analyzing images..." = "Menganalisis gambar...";
 "Animation" = "Animasi";
 "Another folder there already has this name." = "Folder lain di sana sudah menggunakan nama ini.";
+"Any" = "Apa saja";
 "Anything the AI should know" = "Hal yang perlu diketahui AI";
 "App Badge" = "Lencana Aplikasi";
 "App Icon" = "Ikon Aplikasi";
@@ -289,6 +295,7 @@
 "Applying it on %@ stopped partway, so some of your folders may have changed." = "Penerapan pada %@ terhenti di tengah jalan, sehingga beberapa folder Anda mungkin telah berubah.";
 "Applying it stopped partway, so some of your folders may have changed." = "Penerapannya terhenti di tengah jalan, jadi beberapa folder Anda mungkin telah berubah.";
 "Applying..." = "Menerapkan...";
+"Archive" = "Archive";
 "Arctic Cyan" = "Sian Arktik";
 "Are you sure you wish to delete %@?" = "Yakin ingin menghapus %@?";
 "Are you sure you wish to mute %@?" = "Yakin ingin membisukan %@?";
@@ -349,6 +356,7 @@
 "Broadsheet" = "Broadsheet";
 "Bullets" = "Poin-poin";
 "Bundle folder name" = "Nama folder bundel";
+"Business & Economics" = "Bisnis & Ekonomi";
 "Buttons" = "Tombol";
 "By %@" = "Oleh %@";
 "By folder" = "Menurut folder";
@@ -429,6 +437,7 @@
 "Compact" = "Ringkas";
 "Compact media" = "Media ringkas";
 "Compact tiles" = "Ubin ringkas";
+"Computing & Math" = "Komputasi & Matematika";
 "Configure" = "Konfigurasikan";
 "Confirm mark read" = "Konfirmasi penandaan telah dibaca";
 "Connect AI agents with MCP server and CLI" = "Hubungkan agen AI dengan server MCP dan CLI";
@@ -473,6 +482,7 @@
 "Create account" = "Buat akun";
 "Create an account" = "Buat akun";
 "Crisp edge" = "Tepi tajam";
+"Culture & Arts" = "Budaya & Seni";
 "Curl" = "Efek lengkung";
 "Current plan" = "Paket saat ini";
 "Custom" = "Kustom";
@@ -508,6 +518,7 @@
 "Dead sites it muted are unmuted." = "Situs tidak aktif yang dibisukannya kini dibatalkan bisukannya.";
 "Dead sites that stopped publishing or keep failing" = "Situs tidak aktif yang berhenti menerbitkan atau terus mengalami kegagalan";
 "Decline all copies" = "Tolak semua salinan";
+"Deep Dives" = "Ulasan Mendalam";
 "Default" = "Default";
 "Default browser" = "Browser default";
 "Delete" = "Hapus";
@@ -540,6 +551,7 @@
 "Describe topics, get matching feeds" = "Jelaskan topik, dapatkan feed yang cocok";
 "Describe what you want to read and NewsBlur finds matching feeds" = "Jelaskan apa yang ingin Anda baca dan NewsBlur akan menemukan feed yang cocok";
 "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "Mendeskripsikan feed yang Anda inginkan adalah fitur Premium Archive. Tingkatkan ke Premium Archive untuk mencari berdasarkan deskripsi.";
+"Design & Internet" = "Desain & Internet";
 "Digest Stack" = "Tumpukan Ringkasan";
 "Dim" = "Redup";
 "Discover" = "Temukan";
@@ -651,6 +663,7 @@
 "Film Photo" = "Foto film";
 "Film photography with notes on cameras and film stocks" = "Fotografi film dengan catatan tentang kamera dan jenis film";
 "Filter" = "Filter";
+"Filter by keyword..." = "Filter berdasarkan kata kunci...";
 "Filter stories by date range" = "Filter artikel berdasarkan rentang tanggal";
 "Final preview [a view of the review that shows every folder and site as they will be after applying]" = "Pratinjau akhir";
 "Find %@ in the voice list" = "Temukan %@ dalam daftar suara";
@@ -705,6 +718,7 @@
 "Font..." = "Font...";
 "Font…" = "Font…";
 "Footer" = "Footer";
+"For You" = "Untuk Anda";
 "Forgot Password?" = "Lupa Kata Sandi?";
 "Forgot your password?" = "Lupa kata sandi?";
 "Forward %@ seconds" = "Maju %@ detik";
@@ -765,6 +779,7 @@
 "Hide Reading Footer" = "Sembunyikan Footer Baca";
 "Hide Sidebar" = "Sembunyikan Sidebar";
 "Hide Story Titles" = "Sembunyikan Judul Artikel";
+"Hide Tags" = "Sembunyikan Tag";
 "Hide Text" = "Sembunyikan Teks";
 "Hide [training level]" = "Sembunyikan";
 "Hide beats any number of likes:" = "Sembunyikan mengalahkan berapa pun jumlah Suka:";
@@ -885,8 +900,10 @@
 "Left thumb" = "Gagang kiri";
 "Length" = "Panjang";
 "Length & Style" = "Panjang & Gaya";
+"Less like this" = "Kurangi yang seperti ini";
 "Less than 1" = "Kurang dari 1";
 "Let NewsBlur organize your sites" = "Biarkan NewsBlur mengatur situs Anda";
+"Life & Mind" = "Kehidupan & Pikiran";
 "Light" = "Terang";
 "Light appearance" = "Tampilan terang";
 "Light spread" = "Sebaran cahaya";
@@ -1021,6 +1038,7 @@
 "Monthly limit" = "Batas bulanan";
 "Monthly listening" = "Durasi mendengarkan bulanan";
 "More credits a month for natural language classifiers" = "Lebih banyak kredit per bulan untuk pengklasifikasi bahasa alami";
+"More like this" = "Lebih banyak seperti ini";
 "More stories take more disk space, but otherwise have no noticeable effect on performance." = "Semakin banyak artikel, semakin besar ruang disk yang digunakan, tetapi selain itu tidak ada dampak nyata pada kinerja.";
 "More voices" = "Suara lainnya";
 "Morning" = "Pagi";
@@ -1239,6 +1257,7 @@
 "Paused" = "Dijeda";
 "Percentage of the visible story scrolled by Space or Shift-Space" = "Persentase artikel yang terlihat yang digulir dengan Space atau Shift-Space";
 "Permanently delete account" = "Hapus akun secara permanen";
+"Personal Essays" = "Esai Pribadi";
 "Personal blogs about restoring old houses" = "Blog pribadi tentang renovasi rumah tua";
 "Photo + footer" = "Foto + footer";
 "Photo left" = "Foto di kiri";
@@ -1469,15 +1488,18 @@
 "Schedule" = "Jadwal";
 "Sci-Fi & Books" = "Fiksi Ilmiah & Buku";
 "Science" = "Sains";
+"Science & Nature" = "Sains & Alam";
 "Scientists explaining new research in plain language" = "Ilmuwan menjelaskan penelitian baru dengan bahasa sederhana";
 "Scroll" = "Gulir";
 "Scroll horizontally" = "Gulir horizontal";
 "Scroll to Comments" = "Gulir ke Komentar";
 "Scroll to comments" = "Gulir ke komentar";
 "Seam pill" = "Pil Seam";
+"Search" = "Cari";
 "Search YouTube channels..." = "Cari channel YouTube...";
 "Search again" = "Cari lagi";
 "Search by email or username" = "Cari berdasarkan email atau nama pengguna";
+"Search essays by theme, idea..." = "Cari esai berdasarkan tema, ide...";
 "Search feeds" = "Cari feed";
 "Search interests and sites" = "Cari minat dan situs";
 "Search is only available to\npremium subscribers" = "Pencarian hanya tersedia bagi\npelanggan premium";
@@ -1504,6 +1526,7 @@
 "Select text in the story above to quote" = "Pilih teks pada artikel di atas untuk mengutipnya";
 "Selected" = "Dipilih";
 "Selected voice" = "Suara yang dipilih";
+"Semantic" = "Semantik";
 "Send" = "Kirim";
 "Send This Story To..." = "Kirim Artikel Ini Ke...";
 "Send To…" = "Kirim ke…";
@@ -1537,6 +1560,7 @@
 "Sharp corners" = "Sudut tajam";
 "Shelf" = "Rak";
 "Short" = "Pendek";
+"Short Reads" = "Bacaan Singkat";
 "Short [grid height]" = "Pendek";
 "Short [preview length]" = "Pendek";
 "Show" = "Tampilkan";
@@ -1554,6 +1578,7 @@
 "Show Sidebar" = "Tampilkan Bilah Samping";
 "Show Sites" = "Tampilkan Situs";
 "Show Story Titles" = "Tampilkan Judul Artikel";
+"Show Timeless Reads" = "Tampilkan Bacaan Abadi";
 "Show Train" = "Tampilkan Pelatih";
 "Show Widely Read Stories" = "Tampilkan Artikel yang Banyak Dibaca";
 "Show actions" = "Tampilkan tindakan";
@@ -1577,6 +1602,7 @@
 "Show without icons" = "Tampilkan tanpa ikon";
 "Shows an \"N new stories\" pill when stories arrive in the open feed or folder." = "Menampilkan pil \"N artikel baru\" saat artikel baru tersedia di feed atau folder yang terbuka.";
 "Shows the music settings" = "Menampilkan pengaturan musik";
+"Shuffle" = "Acak";
 "Side thumb" = "Jempol samping";
 "Sidebar" = "Bilah sisi";
 "Sidecar" = "Sidecar";
@@ -1623,6 +1649,7 @@
 "Small Right" = "Kanan Kecil";
 "Small [text size]" = "Kecil";
 "Smoked glass" = "Kaca asap";
+"Society & History" = "Masyarakat & Sejarah";
 "Soft" = "Lembut";
 "Soft tiles" = "Ubin lembut";
 "Soft tint" = "Warna lembut";
@@ -1828,6 +1855,7 @@
 "Theme" = "Tema";
 "Theme variant for dark mode" = "Varian tema untuk mode gelap";
 "Theme variant for light mode" = "Varian tema untuk mode terang";
+"Themes & Tags" = "Tema & Tag";
 "Then from %@" = "Lalu dari %@";
 "Then from this list" = "Lalu dari daftar ini";
 "There was nothing for the AI to organize. Open more of your folders, or choose Reorganize so it can add folders." = "Tidak ada yang dapat diatur oleh AI. Buka lebih banyak folder Anda, atau pilih Atur Ulang agar AI dapat menambahkan folder.";
@@ -1861,6 +1889,7 @@
 "Tile cards" = "Kartu ubin";
 "Time left" = "Waktu tersisa";
 "Time left in story" = "Sisa waktu artikel";
+"Timeless Reads" = "Bacaan Abadi";
 "Timeline" = "Linimasa";
 "Tint" = "Warna";
 "Tinted" = "Berwarna";
@@ -1886,6 +1915,7 @@
 "Toolbar" = "Bilah alat";
 "Top" = "Teratas";
 "Top Level" = "Level Teratas";
+"Top Saved" = "Paling Banyak Disimpan";
 "Top banner" = "Banner atas";
 "Top color rail" = "Pita warna atas";
 "Top level" = "Tingkat teratas";
@@ -1994,6 +2024,7 @@
 "Upgrade to Premium Archive" = "Tingkatkan ke Premium Archive";
 "Upgrade to Premium Archive Extra" = "Tingkatkan ke Premium Archive Extra";
 "Upgrade to Premium Archive for %@ credits a month." = "Tingkatkan ke Premium Archive untuk %@ kredit per bulan.";
+"Upgrade to Premium Archive for semantic search and adaptive For You ranking." = "Tingkatkan ke Premium Archive untuk penelusuran semantik dan pemeringkatan adaptif Untuk Anda.";
 "Upgrade to Premium Pro" = "Tingkatkan ke Premium Pro";
 "Upright serif" = "Serif tegak";
 "Usage billing" = "Penagihan berdasarkan penggunaan";

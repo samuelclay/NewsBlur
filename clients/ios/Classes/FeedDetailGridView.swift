@@ -75,7 +75,20 @@ struct FeedDetailGridView: View {
         GeometryReader { reader in
             ScrollView {
                 ScrollViewReader { scroller in
-                    makeCardLayout(reader: reader)
+                    VStack(spacing: 0) {
+                        if TimelessReadsStore.isTimelessFolder(cache.appDelegate.storiesCollection.activeFolder) {
+                            TimelessFilterBarView(
+                                store: TimelessReadsStore.shared,
+                                onReload: {
+                                    cache.appDelegate.feedDetailViewController.reloadTimelessStories()
+                                },
+                                onClearSearch: {
+                                    cache.appDelegate.feedDetailViewController.clearTimelessSearchAndReload()
+                                }
+                            )
+                        }
+                        makeCardLayout(reader: reader)
+                    }
                         .onChange(of: cache.selected) { oldSelected, newSelected in
                             if newSelected == nil && cache.suppressNextCloseScroll {
                                 // FeedDetailGridView.swift keeps the collapsed List row stationary where the reader tapped it.

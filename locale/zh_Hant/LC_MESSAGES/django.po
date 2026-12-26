@@ -6372,6 +6372,9 @@ msgstr "feed_id 無效"
 msgid "Invalid feed_id."
 msgstr "feed_id 無效。"
 
+msgid "Invalid feedback value."
+msgstr "無效的回饋值。"
+
 msgid "Invalid folder path. Please choose the folder again."
 msgstr "資料夾路徑無效。請重新選擇資料夾。"
 
@@ -6668,6 +6671,9 @@ msgstr "種類"
 msgid "Kind words from daily readers."
 msgstr "每日閱讀者的暖心好評。"
 
+msgid "Label is required."
+msgstr "標籤為必填。"
+
 msgid "Label-based filter rules"
 msgstr "依標籤篩選規則"
 
@@ -6796,7 +6802,7 @@ msgstr "將作者、標籤、標題字詞和網站標記為喜歡、不喜歡或
 msgid ""
 "Liked stories turn green and show in <b>Focus</b>. Disliked ones hide unless a like also matches. "
 "<b>Hide</b> wins even over a like."
-msgstr ""
+msgstr "「喜歡」的文章會變成綠色，並顯示在<b>焦點</b>中。「不喜歡」的文章會隱藏，除非同時符合「喜歡」。<b>「隱藏」</b>甚至會勝過「喜歡」。"
 
 msgid "Limit cannot exceed $10,000"
 msgstr "上限不得超過 $10,000"
@@ -13319,6 +13325,12 @@ msgstr "三種寫作風格"
 msgid "Tidy"
 msgstr "整齊"
 
+msgid "Timeless Reads"
+msgstr "歷久彌新的好文章"
+
+msgid "Timeless story not found."
+msgstr "找不到歷久彌新的文章。"
+
 msgid "Tips"
 msgstr "提示"
 
@@ -13454,6 +13466,9 @@ msgstr "頂層"
 
 msgid "Top stories"
 msgstr "精選文章"
+
+msgid "Topic steering and custom interests require Premium Archive."
+msgstr "主題調整和自訂興趣需要 Premium Archive。"
 
 msgid "Total Paid"
 msgstr "付款總額"
@@ -16549,6 +16564,9 @@ msgstr "river_order 必須是非負數"
 msgctxt "abbreviation for seconds"
 msgid "sec"
 msgstr "秒"
+
+msgid "story_hash is required."
+msgstr "story_hash 為必填。"
 
 msgid "username"
 msgstr "使用者名稱"

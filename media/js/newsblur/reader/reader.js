@@ -56,6 +56,8 @@
                 $river_well_read_header: $('.NB-feeds-header-river-well-read'),
                 $river_long_reads_header: $('.NB-feeds-header-river-long-reads'),
                 $river_good_reads_header: $('.NB-feeds-header-river-good-reads'),
+                $river_timeless_reads_header: $('.NB-feeds-header-river-timeless-reads'),
+                $timeless_feeds: $('.NB-timeless-folder'),
                 $river_briefing_header: $('.NB-feeds-header-river-briefing'),
                 $archive_header: $('.NB-feeds-header-archive'),
                 $add_site_header: $('.NB-feeds-header-add-site'),
@@ -153,7 +155,6 @@
             // = Event Handlers =
             // ==================
 
-            $(window).bind('resize.reader', _.throttle($.rescope(this.resize_window, this), 1000));
             $(window).bind('beforeunload.reader', _.bind(this.cleanup_before_unload, this));
             this.$s.$body.bind('click.reader', $.rescope(this.handle_clicks, this));
             this.$s.$body.bind('keyup.reader', $.rescope(this.handle_keyup, this));
@@ -199,6 +200,9 @@
             this.clear_realtime_new_stories();
             // reader.js: phones get stacked full-screen screens (views/mobile_layout_view.js).
             NEWSBLUR.app.mobile = new NEWSBLUR.Views.MobileLayout();
+            // reader.js: bind resize after NEWSBLUR.app views are constructed (and past the SSL redirect check)
+            // so an early resize event cannot invoke resize_window before taskbar_info and story views exist.
+            $(window).bind('resize.reader', _.throttle($.rescope(this.resize_window, this), 1000));
 
             NEWSBLUR.assets.feeds.bind('reset', _.bind(function () {
                 this.load_dashboard_rivers();
@@ -408,14 +412,14 @@
 
             if (_.contains(['split', 'list', 'grid', 'magazine'],
                 NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout'))) {
-                NEWSBLUR.app.story_titles.fill_out();
+                if (NEWSBLUR.app.story_titles) NEWSBLUR.app.story_titles.fill_out();
             } else {
-                NEWSBLUR.app.story_list.fill_out();
+                if (NEWSBLUR.app.story_list) NEWSBLUR.app.story_list.fill_out();
             }
 
             this.flags.fetch_story_locations_in_feed_view = this.flags.fetch_story_locations_in_feed_view ||
                 _.throttle(function () {
-                    NEWSBLUR.app.story_list.reset_story_positions();
+                    if (NEWSBLUR.app.story_list) NEWSBLUR.app.story_list.reset_story_positions();
                 }, 2000);
             this.flags.fetch_story_locations_in_feed_view();
             this.adjust_for_narrow_window();
@@ -942,7 +946,10 @@
         active_story_view: function (feed_id) {
             feed_id = feed_id || this.active_feed;
 
-            if (_.string.startsWith(feed_id, 'river:')) {
+            if (_.isString(feed_id) &&
+                (_.string.startsWith(feed_id, 'river:') ||
+                 _.string.startsWith(feed_id, 'trending:') ||
+                 _.string.startsWith(feed_id, 'timeless:'))) {
                 if (this.active_story && this.active_story.get('story_feed_id')) {
                     feed_id = this.active_story.get('story_feed_id');
                     console.log(['Hijacking view setting', feed_id, ' --> ',
@@ -1001,11 +1008,18 @@
                     this.load_page_of_feed_stories();
                 } else if (this.counts['find_next_unread_on_page_of_feed_stories_load'] >=
                     this.constants.FIND_NEXT_UNREAD_STORY_TRIES) {
+                    this.counts['find_next_unread_on_page_of_feed_stories_load'] = 0;
                     this.flags['find_next_unread_automatically'] = false;
                     this.open_next_unread_story_across_feeds(true);
                 } else {
                     this.flags['find_next_unread_automatically'] = false;
                 }
+            } else if (this.counts['find_next_unread_on_page_of_feed_stories_load']) {
+                // reader.js: Exhausted pagination while searching for a next unread story; advance
+                // across feeds/folders (or stop cleanly if none have unreads).
+                this.counts['find_next_unread_on_page_of_feed_stories_load'] = 0;
+                this.flags['find_next_unread_automatically'] = false;
+                this.open_next_unread_story_across_feeds(true);
             } else {
                 this.flags['find_next_unread_automatically'] = false;
             }
@@ -1015,25 +1029,38 @@
             var unread_count = !force_next_feed && this.active_feed && this.get_total_unread_count();
 
             if (!unread_count && !this.flags['feed_list_showing_starred']) {
+                var opened = false;
                 if (this.flags.river_view && !this.flags.social_view) {
                     var $next_folder = this.get_next_unread_folder(1);
-                    var folder = NEWSBLUR.assets.folders.get_view($next_folder);
-                    if (folder != this.active_folder) {
-                        this.open_river_stories($next_folder, folder && folder.model);
+                    var folder = $next_folder && $next_folder.length && NEWSBLUR.assets.folders.get_view($next_folder);
+                    if (folder && folder.model && folder.model != this.active_folder) {
+                        this.open_river_stories($next_folder, folder.model);
+                        opened = true;
                     }
-                } else {
-                    // Find next feed with unreads
+                }
+                if (!opened) {
+                    // reader.js: Fall back to the next unread feed when no unread folder exists,
+                    // and stay put (never dumping into an empty All Site Stories river:) if none exist.
                     var $next_feed = this.get_next_unread_feed(1);
-                    if (!$next_feed || !$next_feed.length) return;
-                    var next_feed_id = $next_feed.data('id');
-                    if (next_feed_id == this.active_feed) return;
-
-                    if (NEWSBLUR.utils.is_feed_social(next_feed_id)) {
-                        this.open_social_stories(next_feed_id, { force: true, $feed: $next_feed });
-                    } else {
-                        next_feed_id = parseInt(next_feed_id, 10);
-                        this.open_feed(next_feed_id, { force: true, $feed: $next_feed });
+                    if ($next_feed && $next_feed.length) {
+                        var next_feed_id = $next_feed.data('id');
+                        if (next_feed_id != this.active_feed) {
+                            if (NEWSBLUR.utils.is_feed_social(next_feed_id)) {
+                                this.open_social_stories(next_feed_id, { force: true, $feed: $next_feed });
+                            } else {
+                                next_feed_id = parseInt(next_feed_id, 10);
+                                this.open_feed(next_feed_id, { force: true, $feed: $next_feed });
+                            }
+                            opened = true;
+                        }
                     }
+                }
+                if (!opened) {
+                    if (NEWSBLUR.app.mobile) {
+                        NEWSBLUR.app.mobile.following_unread = null;
+                        clearTimeout(NEWSBLUR.app.mobile.following_unread_timer);
+                    }
+                    return;
                 }
             }
 
@@ -1283,11 +1310,11 @@
 
             $folders = $folders.filter(function () {
                 var $this = $(this);
-                var folder_view = NEWSBLUR.assets.folders.get_view($current_folder);
+                var folder_view = NEWSBLUR.assets.folders.get_view($this);
                 var folder_model = folder_view && folder_view.model;
-                if (!folder_model) return false;
+                if (!folder_model || !folder_model.folders) return false;
 
-                var counts = folder_model.collection.unread_counts();
+                var counts = folder_model.folders.unread_counts();
 
                 if (this == $current_folder[0]) return true;
 
@@ -1300,13 +1327,19 @@
                 }
             });
 
+            if (!$folders.length) return $();
+
+            if (!$current_folder.length) {
+                return direction < 0 ? $folders.last() : $folders.first();
+            }
+
             $folders.each(function (i) {
                 if (this == $current_folder[0]) {
                     current_folder = i;
                     return false;
                 }
             });
-            $next_folder = $folders.eq((current_folder + direction) % ($folders.length));
+            $next_folder = $folders.eq((current_folder + direction + $folders.length) % ($folders.length));
             return $next_folder;
         },
 
@@ -1820,6 +1853,10 @@
             this.$s.$river_well_read_header.removeClass('NB-selected');
             this.$s.$river_long_reads_header.removeClass('NB-selected');
             this.$s.$river_good_reads_header.removeClass('NB-selected');
+            this.$s.$river_timeless_reads_header.removeClass('NB-selected');
+            $('.NB-timeless-theme-row').removeClass('NB-selected');
+            this.flags.timeless_view = false;
+            if (NEWSBLUR.timeless_tracker) NEWSBLUR.timeless_tracker.flush();
             this.$s.$river_briefing_header.removeClass('NB-selected');
             this.$s.$archive_header.removeClass('NB-selected');
             if (!options.preserve_tryfeed) {
@@ -1827,6 +1864,7 @@
             }
             this.$s.$add_site_header.removeClass('NB-selected');
             this.$s.$layout.removeClass('NB-view-river');
+            this.$s.$layout.removeClass('NB-view-timeless');
             this.$s.$layout.removeClass('NB-archive-active');
             $('.task_view_page', this.$s.$taskbar).removeClass('NB-disabled');
             $('.task_view_story', this.$s.$taskbar).removeClass('NB-disabled');
@@ -1917,7 +1955,11 @@
             if (!source_feed_id && this.active_story) {
                 source_feed_id = this.active_story.get('story_feed_id');
             }
-            var is_folder_river = this.flags['river_view'] && !this.flags['social_view'];
+            var is_fake_folder = this.flags['timeless_view'] ||
+                this.flags['trending_view'] ||
+                this.flags['starred_view'] ||
+                (this.active_folder && _.isFunction(this.active_folder.get) && this.active_folder.get('fake'));
+            var is_folder_river = this.flags['river_view'] && !this.flags['social_view'] && !is_fake_folder;
             var folder_name = null;
 
             if (is_folder_river && this.active_folder && _.isFunction(this.active_folder.get)) {
@@ -1931,7 +1973,7 @@
             if (is_folder_river && !folder_name) folder_name = 'Everything';
 
             var context = NEWSBLUR.classifier_filter_utils.context_for_matching_view({
-                is_river: this.flags['river_view'],
+                is_river: is_folder_river,
                 is_social: this.flags['social_view'],
                 folder_name: folder_name,
                 source_feed_id: source_feed_id,
@@ -2214,6 +2256,40 @@
                 this.active_feed == 'river:global') {
                 options.global = true;
                 this.open_river_blurblogs_stories(options);
+            } else if (this.flags['timeless_view'] && this.is_timeless_feed()) {
+                // reader.js: Keep header search, FeedOptionsPopover read_filter, and TimelessFilterView
+                // synchronized instead of falling through to river_view / All Site Stories.
+                this.timeless_state = this.timeless_state || {};
+                if (options && 'search' in options) {
+                    this.timeless_state.query = options.search || '';
+                    this.flags.search = this.timeless_state.query;
+                    this.flags.searching = !!this.timeless_state.query;
+                    var $header_search = NEWSBLUR.app.story_titles_header &&
+                        NEWSBLUR.app.story_titles_header.$('.NB-story-title-search-input');
+                    if ($header_search && $header_search.length && !$header_search.is(':focus') &&
+                        $header_search.val() !== this.timeless_state.query) {
+                        $header_search.val(this.timeless_state.query);
+                    }
+                    this.$s.$story_titles_header.toggleClass('NB-searching', !!this.timeless_state.query);
+                }
+                if (options && options.read_filter) {
+                    if (options.read_filter === 'unread') {
+                        this.timeless_state.sort = 'unread';
+                    } else if (options.read_filter === 'all' && this.timeless_state.sort === 'unread') {
+                        this.timeless_state.sort = NEWSBLUR.Globals.is_archive ? 'for_you' : 'top';
+                    }
+                    this._sync_timeless_view_settings();
+                    if (NEWSBLUR.app.story_titles_header) {
+                        NEWSBLUR.app.story_titles_header.render();
+                    }
+                }
+                if (NEWSBLUR.app.story_titles && NEWSBLUR.app.story_titles.render_timeless_filter_bar) {
+                    NEWSBLUR.app.story_titles.render_timeless_filter_bar();
+                }
+                if (NEWSBLUR.app.story_list && NEWSBLUR.app.story_list.render_timeless_filter_bar) {
+                    NEWSBLUR.app.story_list.render_timeless_filter_bar();
+                }
+                this.reload_timeless_stories();
             } else if (this.flags['trending_view'] &&
                 this.active_feed && this.active_feed.indexOf('trending:') == 0) {
                 options.trending_type = this.flags.trending_type;
@@ -2672,6 +2748,19 @@
                     options.tag = feed_model ? feed_model.tag_slug() : feed_id.replace('starred:', '');
                 }
                 this.open_starred_stories(options);
+            } else if (this.is_timeless_feed(feed_id)) {
+                var timeless_theme = _.string.startsWith(feed_id, 'timeless:')
+                    ? feed_id.replace('timeless:', '')
+                    : '';
+                this.open_timeless_stories(_.extend({}, options, {
+                    theme: timeless_theme,
+                    query: query,
+                    search: query
+                }));
+                if (search_model) search_model.set('selected', true);
+                window.history.replaceState({}, "", $.updateQueryString('search', query, window.location.pathname));
+                NEWSBLUR.app.story_titles_header.show_hidden_story_titles();
+                return;
             } else if (_.string.startsWith(feed_id, 'feed:')) {
                 this.open_feed(parseInt(feed_id.replace('feed:', ''), 10), options);
             } else if (_.string.startsWith(feed_id, 'social:')) {
@@ -3416,6 +3505,9 @@
         open_trending_stories: function (options) {
             options = options || {};
             var trending_type = options.trending_type || 'well_read';
+            if (trending_type == 'timeless_reads') {
+                return this.open_timeless_stories(options);
+            }
             var folder_titles = {
                 'well_read': gettext('Widely Read Stories'),
                 'long_reads': gettext('Long Reads'),
@@ -3502,6 +3594,275 @@
                     this.show_last_unread_story(true);
                 } else if (this.counts['select_story_in_feed'] ||
                     this.flags['select_story_in_feed']) {
+                    this.select_story_in_feed();
+                }
+                if (first_load) {
+                    this.find_story_with_action_preference_on_open_feed();
+                    this.position_mouse_indicator();
+                }
+                NEWSBLUR.app.taskbar_info.hide_stories_progress_bar();
+                if (NEWSBLUR.Globals.is_anonymous) {
+                    this.show_tryout_signup_button();
+                }
+            }
+        },
+
+        // ==========================
+        // = Timeless Reads Feature =
+        // ==========================
+
+        is_timeless_feed: function (feed_id) {
+            var id = feed_id || this.active_feed;
+            return _.isString(id) && (id === 'trending:timeless_reads' || _.string.startsWith(id, 'timeless:'));
+        },
+
+        open_timeless_stories: function (options) {
+            options = options || {};
+            var prev = this.timeless_state || {};
+            var theme = !_.isUndefined(options.theme) ? this._normalize_timeless_slug(options.theme) : '';
+            var sort = !_.isUndefined(options.sort) ? options.sort : (prev.sort || (NEWSBLUR.Globals.is_archive ? 'for_you' : 'top'));
+            var reading_time = !_.isUndefined(options.reading_time) ? options.reading_time : (prev.reading_time || 'all');
+            var query = !_.isUndefined(options.query) ? options.query : (options.search || '');
+            var tags = !_.isUndefined(options.tags) ? options.tags : [];
+
+            var theme_label = theme ? (this._timeless_theme_name(theme) || options.theme_name || '') : '';
+            var folder_title = theme_label ? (gettext('Timeless Reads') + ' · ' + theme_label) : gettext('Timeless Reads');
+
+            this.reset_feed(options, { entering_river: true });
+            this.hide_splash_page();
+
+            this.timeless_state = {
+                theme: theme,
+                theme_name: theme_label,
+                sort: sort,
+                reading_time: reading_time,
+                query: query,
+                tags: tags
+            };
+            this.active_feed = theme ? ('timeless:' + theme) : 'trending:timeless_reads';
+            this._sync_timeless_view_settings();
+            this.active_folder = new Backbone.Model({
+                id: this.active_feed,
+                folder_title: folder_title,
+                fake: true,
+                show_options: true
+            });
+
+            if (!(options.feed && options.feed.is_search && options.feed.is_search())) {
+                if (theme) {
+                    $('.NB-timeless-theme-row[data-slug="' + theme + '"]').addClass('NB-selected');
+                } else {
+                    this.$s.$river_timeless_reads_header.addClass('NB-selected');
+                }
+            }
+
+            this.iframe_scroll = null;
+            this.flags['opening_feed'] = true;
+            this.$s.$layout.addClass('NB-view-river');
+            this.$s.$layout.addClass('NB-view-timeless');
+            this.flags.river_view = true;
+            this.flags.timeless_view = true;
+            this.flags.trending_view = false;
+            this.flags.search = query || '';
+            this.flags.searching = !!query;
+            if (options.story_id) {
+                this.flags['select_story_in_feed'] = options.story_id;
+            }
+
+            $('.task_view_page', this.$s.$taskbar).addClass('NB-disabled');
+            var explicit_view_setting = this.model.view_setting(this.active_feed, 'view');
+            if (!explicit_view_setting || explicit_view_setting == 'page') {
+                explicit_view_setting = 'feed';
+            }
+            this.set_correct_story_view_for_feed(this.active_feed, explicit_view_setting);
+            this.switch_taskbar_view(this.story_view);
+            this.switch_story_layout();
+            this.setup_mousemove_on_views();
+            this.make_feed_title_in_stories();
+            var $header_search = NEWSBLUR.app.story_titles_header &&
+                NEWSBLUR.app.story_titles_header.$('.NB-story-title-search-input');
+            if ($header_search && $header_search.length) {
+                $header_search.val(query || '');
+            }
+            this.$s.$story_titles_header.toggleClass('NB-searching', !!query);
+            NEWSBLUR.app.feed_list.scroll_to_show_selected_folder();
+
+            if (!options.silent) {
+                var url = theme ? ('timeless/' + theme) : 'timeless';
+                var current_path = (window.location.pathname || '').replace(/^\/+|\/+$/g, '');
+                if (current_path !== url) {
+                    NEWSBLUR.router.navigate(url);
+                }
+            }
+
+            if (NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout') == 'full') {
+                NEWSBLUR.app.story_list.show_loading(options);
+            } else {
+                NEWSBLUR.app.story_titles.show_loading(options);
+            }
+            NEWSBLUR.app.taskbar_info.hide_stories_error();
+
+            this.counts['page'] = 1;
+            this.model.fetch_timeless_stories(
+                this.active_feed,
+                1,
+                this.timeless_state,
+                _.bind(this.post_open_timeless_stories, this),
+                _.bind(this._handle_timeless_stories_error, this),
+                true
+            );
+        },
+
+        _timeless_taxonomy_map: function () {
+            return {
+                'ai': gettext('AI & Machine Learning'),
+                'computing': gettext('Computing & Software'),
+                'internet': gettext('Internet & Digital Culture'),
+                'philosophy': gettext('Philosophy & Ideas'),
+                'psychology': gettext('Psychology & Mind'),
+                'life': gettext('Life & Relationships'),
+                'religion': gettext('Religion & Spirituality'),
+                'society': gettext('Society & Institutions'),
+                'politics': gettext('Politics & Law'),
+                'economics': gettext('Economics & Finance'),
+                'education': gettext('Education & Learning'),
+                'business': gettext('Business & Startups'),
+                'math': gettext('Math & Physics'),
+                'space': gettext('Space & Astronomy'),
+                'biology': gettext('Biology & Nature'),
+                'climate': gettext('Climate & Energy'),
+                'health': gettext('Health & Medicine'),
+                'engineering': gettext('Engineering & Hardware'),
+                'food': gettext('Food & Travel'),
+                'cities': gettext('Cities & Architecture'),
+                'design': gettext('Design & Craft'),
+                'arts': gettext('Arts, Film & Music'),
+                'games': gettext('Games & Sports'),
+                'writing': gettext('Writing & Literature'),
+                'history': gettext('History & Biography'),
+                'deep-dives': gettext('Deep Dives'),
+                'personal-essays': gettext('Personal Essays'),
+                'short-reads': gettext('Short Reads')
+            };
+        },
+
+        // reader.js: Whitelist Timeless route slugs against the known taxonomy so untrusted
+        // /timeless/<slug> URLs can never reach jQuery selectors or HTML templates.
+        _normalize_timeless_slug: function (slug) {
+            if (!slug || typeof slug !== 'string') return '';
+            var cleaned = $.trim(slug).toLowerCase();
+            var taxonomy = this._timeless_taxonomy_map();
+            if (_.has(taxonomy, cleaned)) return cleaned;
+            var data = NEWSBLUR.assets && (NEWSBLUR.assets.timeless_themes_data || (NEWSBLUR.assets.timeless_meta && NEWSBLUR.assets.timeless_meta.themes));
+            if (data) {
+                var all = (data.themes || []).concat(data.formats || []);
+                var match = _.find(all, function (item) { return item.slug === cleaned; });
+                if (match && /^[a-z0-9-]+$/.test(match.slug)) return match.slug;
+            }
+            return '';
+        },
+
+        _timeless_theme_name: function (slug) {
+            var safe_slug = this._normalize_timeless_slug(slug);
+            if (!safe_slug) return '';
+            // reader.js: Prefer localized gettext taxonomy labels over raw English API names.
+            var taxonomy = this._timeless_taxonomy_map();
+            if (taxonomy[safe_slug]) return taxonomy[safe_slug];
+            var data = NEWSBLUR.assets && (NEWSBLUR.assets.timeless_themes_data || (NEWSBLUR.assets.timeless_meta && NEWSBLUR.assets.timeless_meta.themes));
+            if (data) {
+                var all = (data.themes || []).concat(data.formats || []);
+                var match = _.find(all, function (item) { return item.slug === safe_slug; });
+                if (match && match.name) return match.name;
+            }
+            return '';
+        },
+
+        // reader.js: Keep the active Timeless feed's in-memory read_filter view setting aligned with
+        // timeless_state.sort so FeedOptionsPopover and StoryTitlesHeader stay accurate without extra saves.
+        _sync_timeless_view_settings: function () {
+            if (!this.is_timeless_feed() || !this.timeless_state) return;
+            var feed_key = this.active_feed + '';
+            var desired_read_filter = this.timeless_state.sort === 'unread' ? 'unread' : 'all';
+            var current_settings = _.clone(NEWSBLUR.Preferences.view_settings[feed_key]) || {};
+            if (_.isString(current_settings)) {
+                current_settings = { 'v': current_settings };
+            }
+            if (current_settings['r'] !== desired_read_filter) {
+                current_settings['r'] = desired_read_filter;
+                NEWSBLUR.Preferences.view_settings[feed_key] = current_settings;
+            }
+        },
+
+        update_timeless_filter: function (patch) {
+            if (!this.is_timeless_feed()) return;
+            patch = patch || {};
+            this.timeless_state = _.extend({}, this.timeless_state, patch);
+            if ('sort' in patch) {
+                this._sync_timeless_view_settings();
+            }
+            if ('query' in patch) {
+                var query = this.timeless_state.query || '';
+                this.flags.search = query;
+                this.flags.searching = !!query;
+                var $header_search = NEWSBLUR.app.story_titles_header &&
+                    NEWSBLUR.app.story_titles_header.$('.NB-story-title-search-input');
+                if ($header_search && $header_search.length && $header_search.val() !== query) {
+                    $header_search.val(query);
+                }
+                this.$s.$story_titles_header.toggleClass('NB-searching', !!query);
+            }
+            if ('sort' in patch && NEWSBLUR.app.story_titles_header) {
+                NEWSBLUR.app.story_titles_header.render();
+            }
+            this.reload_timeless_stories();
+        },
+
+        reload_timeless_stories: function () {
+            if (!this.is_timeless_feed()) return;
+            // reader.js: Abort any in-flight feed_page requests before reloading page 1 so stale
+            // responses cannot race or clobber filter/sort changes like Shuffle.
+            this.model.cancel_story_pages();
+            this.flags['opening_feed'] = true;
+            this.counts['page'] = 1;
+            NEWSBLUR.assets.stories.no_more_stories = false;
+            if (NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout') == 'full') {
+                NEWSBLUR.app.story_list.show_loading();
+            } else {
+                NEWSBLUR.app.story_titles.show_loading();
+            }
+            NEWSBLUR.app.taskbar_info.hide_stories_error();
+            this.model.fetch_timeless_stories(
+                this.active_feed,
+                1,
+                this.timeless_state,
+                _.bind(this.post_open_timeless_stories, this),
+                _.bind(this._handle_timeless_stories_error, this),
+                true
+            );
+        },
+
+        _handle_timeless_stories_error: function () {
+            // reader.js: Always release opening_feed on failure so pagination is never wedged.
+            this.flags['opening_feed'] = false;
+            NEWSBLUR.app.taskbar_info.show_stories_error.apply(NEWSBLUR.app.taskbar_info, arguments);
+        },
+
+        post_open_timeless_stories: function (data, first_load) {
+            if (!data) {
+                return this._handle_timeless_stories_error(data);
+            }
+            if (this.is_timeless_feed()) {
+                this.flags['opening_feed'] = false;
+                NEWSBLUR.app.story_titles_header.show_feed_hidden_story_title_indicator(first_load);
+                this.flags['story_titles_loaded'] = true;
+                if (data.themes && NEWSBLUR.app.feed_list) {
+                    NEWSBLUR.app.feed_list.make_timeless_themes(data.themes);
+                }
+                if (this.counts['find_next_unread_on_page_of_feed_stories_load']) {
+                    this.show_next_unread_story(true);
+                } else if (this.counts['find_last_unread_on_page_of_feed_stories_load']) {
+                    this.show_last_unread_story(true);
+                } else if (this.counts['select_story_in_feed'] || this.flags['select_story_in_feed']) {
                     this.select_story_in_feed();
                 }
                 if (first_load) {
@@ -3993,9 +4354,25 @@
             }
         },
 
+        // reader.js: Synthetic curated views (Timeless Reads, Trending, Saved, Read, Global/All Shared)
+        // have no subscribable folder/feed bulk mark-read action.
+        is_non_markable_view: function () {
+            return !!(
+                this.flags['timeless_view'] ||
+                this.flags['trending_view'] ||
+                this.flags['starred_view'] ||
+                this.flags['briefing_view'] ||
+                this.flags['briefing_admin_view'] ||
+                this.flags['archive_view'] ||
+                this.flags['add_site_view'] ||
+                _.contains(['read', 'river:blurblogs', 'river:global'], this.active_feed) ||
+                (this.active_folder && _.isFunction(this.active_folder.get) && this.active_folder.get('fake'))
+            );
+        },
+
         maybe_mark_all_as_read: function () {
             var self = this;
-            if (_.contains(['river:blurblogs', 'river:global'], this.active_feed)) {
+            if (this.is_non_markable_view()) {
                 return;
             }
 
@@ -4032,6 +4409,9 @@
         mark_folder_as_read: function (folder, days_back, direction) {
             var self = this;
             var folder = folder || this.active_folder;
+            if (!folder || typeof folder.feed_ids_in_folder !== 'function') {
+                return;
+            }
             var feeds = folder.feed_ids_in_folder({ unreads_only: true });
 
             if (direction) {
@@ -4543,6 +4923,16 @@
             } else if (this.active_feed == 'read') {
                 this.model.fetch_read_stories(this.counts['page'], _.bind(this.post_open_read_stories, this),
                     NEWSBLUR.app.taskbar_info.show_stories_error, false);
+            } else if (this.flags['timeless_view'] && this.is_timeless_feed()) {
+                var loaded_hashes = NEWSBLUR.assets.stories.pluck('story_hash');
+                this.model.fetch_timeless_stories(
+                    this.active_feed,
+                    this.counts['page'],
+                    _.extend({}, this.timeless_state, { exclude_hashes: loaded_hashes }),
+                    _.bind(this.post_open_timeless_stories, this),
+                    _.bind(this._handle_timeless_stories_error, this),
+                    false
+                );
             } else if (this.flags['trending_view'] && this.active_feed && this.active_feed.indexOf('trending:') == 0) {
                 this.model.fetch_trending_stories(this.active_feed,
                     this.counts['page'],
@@ -4608,6 +4998,12 @@
                 feed_title = gettext("Long Reads");
             } else if (feed_id == 'trending:good_reads') {
                 feed_title = gettext("Good Reads");
+            } else if (feed_id == 'trending:timeless_reads') {
+                feed_title = gettext("Timeless Reads");
+            } else if (_.string.startsWith(feed_id, 'timeless:')) {
+                var slug = feed_id.replace('timeless:', '');
+                var safe_theme_name = this._timeless_theme_name(slug);
+                feed_title = safe_theme_name ? (gettext("Timeless Reads") + " · " + safe_theme_name) : gettext("Timeless Reads");
             } else if (feed_id == 'river:blurblogs') {
                 feed_title = gettext("All Shared Stories");
             } else if (feed_id == 'river:infrequent') {
@@ -4919,7 +5315,7 @@
                 this.model.view_setting(feed_id, { 'view': view });
             }
 
-            NEWSBLUR.app.taskbar_info.hide_stories_error();
+            if (NEWSBLUR.app.taskbar_info) NEWSBLUR.app.taskbar_info.hide_stories_error();
             $to_feed_arrow.hide();
             $to_story_arrow.hide();
             $to_text_arrow.hide();
@@ -4948,43 +5344,55 @@
             }, 550);
             if (view == 'page') {
                 // NEWSBLUR.log(["iframe_prevented_from_loading", this.flags['iframe_prevented_from_loading']]);
-                if (this.flags['iframe_prevented_from_loading']) {
-                    NEWSBLUR.app.original_tab_view.load_feed_iframe();
+                if (NEWSBLUR.app.original_tab_view) {
+                    if (this.flags['iframe_prevented_from_loading']) {
+                        NEWSBLUR.app.original_tab_view.load_feed_iframe();
+                    }
+                    NEWSBLUR.app.original_tab_view.scroll_to_selected_story(this.active_story, {
+                        immediate: true,
+                        only_if_hidden: options.resize
+                    });
                 }
-                NEWSBLUR.app.original_tab_view.scroll_to_selected_story(this.active_story, {
-                    immediate: true,
-                    only_if_hidden: options.resize
-                });
 
                 this.position_story_pane('page', options);
             } else if (view == 'feed') {
-                NEWSBLUR.app.story_list.scroll_to_selected_story(this.active_story, {
-                    immediate: true,
-                    only_if_hidden: options.resize
-                });
-                NEWSBLUR.app.story_list.show_stories_preference_in_feed_view();
-                NEWSBLUR.app.story_titles.scroll_to_selected_story(this.active_story);
+                if (NEWSBLUR.app.story_list) {
+                    NEWSBLUR.app.story_list.scroll_to_selected_story(this.active_story, {
+                        immediate: true,
+                        only_if_hidden: options.resize
+                    });
+                    NEWSBLUR.app.story_list.show_stories_preference_in_feed_view();
+                }
+                if (NEWSBLUR.app.story_titles) {
+                    NEWSBLUR.app.story_titles.scroll_to_selected_story(this.active_story);
+                }
 
                 this.position_story_pane('feed', options);
 
-                NEWSBLUR.app.story_list.reset_story_positions();
+                if (NEWSBLUR.app.story_list) {
+                    NEWSBLUR.app.story_list.reset_story_positions();
+                }
                 if (!options.resize && this.active_story &&
                     _.contains(['list', 'grid', 'magazine'],
                         NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout'))) {
-                    NEWSBLUR.app.text_tab_view.unload();
+                    if (NEWSBLUR.app.text_tab_view) NEWSBLUR.app.text_tab_view.unload();
                     if (this.active_story.get('selected')) {
                         this.active_story.story_title_view.render_inline_story_detail();
                     }
                 }
             } else if (view == 'text') {
-                NEWSBLUR.app.story_titles.scroll_to_selected_story(this.active_story);
+                if (NEWSBLUR.app.story_titles) {
+                    NEWSBLUR.app.story_titles.scroll_to_selected_story(this.active_story);
+                }
 
                 this.position_story_pane('text', options);
                 if (_.contains(['split', 'full'],
                     NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout'))) {
-                    NEWSBLUR.app.text_tab_view.fetch_and_render();
-                    if (!this.active_story) {
-                        NEWSBLUR.app.text_tab_view.show_explainer_single_story_mode();
+                    if (NEWSBLUR.app.text_tab_view) {
+                        NEWSBLUR.app.text_tab_view.fetch_and_render();
+                        if (!this.active_story) {
+                            NEWSBLUR.app.text_tab_view.show_explainer_single_story_mode();
+                        }
                     }
                 } else if (!options.resize && this.active_story &&
                     this.active_story.get('selected') &&
@@ -4994,10 +5402,12 @@
                 }
             } else if (view == 'story') {
                 this.position_story_pane('story', options);
-                if (!this.active_story) {
-                    NEWSBLUR.app.story_tab_view.show_explainer_single_story_mode();
-                } else if (!options.resize) {
-                    NEWSBLUR.app.story_tab_view.open_story();
+                if (NEWSBLUR.app.story_tab_view) {
+                    if (!this.active_story) {
+                        NEWSBLUR.app.story_tab_view.show_explainer_single_story_mode();
+                    } else if (!options.resize) {
+                        NEWSBLUR.app.story_tab_view.open_story();
+                    }
                 }
             }
 
@@ -5005,8 +5415,12 @@
 
             this.setup_mousemove_on_views();
             // reader.js keeps persistent navigation still between stories, revealing only new or changed controls.
-            NEWSBLUR.motion.feedbar_parts(this.$s.$feedbar[0]);
-            NEWSBLUR.motion.watch_parts(this.$s.$story_taskbar[0], '.NB-taskbar-button, .NB-taskbar-options');
+            if (NEWSBLUR.motion && NEWSBLUR.motion.feedbar_parts && this.$s.$feedbar) {
+                NEWSBLUR.motion.feedbar_parts(this.$s.$feedbar[0]);
+            }
+            if (NEWSBLUR.motion && NEWSBLUR.motion.watch_parts && this.$s.$story_taskbar) {
+                NEWSBLUR.motion.watch_parts(this.$s.$story_taskbar[0], '.NB-taskbar-button, .NB-taskbar-options');
+            }
         },
 
         switch_taskbar_view_direction: function (direction) {
@@ -5985,7 +6399,7 @@
                         $.make('div', { className: 'NB-menu-manage-title' }, gettext('Train &amp; filter')),
                         $.make('div', { className: 'NB-menu-manage-subtitle' }, gettext('What you like and dislike'))
                     ])
-                ].concat(feed_submenu_items).concat([
+                ].concat(feed_submenu_items).concat(this.is_non_markable_view() ? [] : [
                     $.make('li', { className: 'NB-menu-separator' }),
                     (order == "newest" && $.make('li', { className: 'NB-menu-item NB-menu-manage-story-mark-read-newer NB-up', role: "button" }, [
                         $.make('div', { className: 'NB-menu-manage-image' }),
@@ -7485,6 +7899,31 @@
 
             if (_.contains(['starred', 'read'], feed_id)) {
                 // Umm, no. Not yet.
+            } else if (feed_id === this.active_feed &&
+                (this.flags['timeless_view'] || this.flags['trending_view'])) {
+                // reader.js: Compute unread counts from loaded stories in curated views instead of
+                // falling through to subscribed folders; keep nt >= 1 while more pages remain in
+                // neutral/negative views so Next Unread paginates automatically.
+                var counts = { ps: 0, nt: 0, ng: 0 };
+                NEWSBLUR.assets.stories.each(function (story) {
+                    if (story.get('read_status')) return;
+                    var score = story.score();
+                    if (score > 0) {
+                        counts.ps += 1;
+                    } else if (score < 0) {
+                        counts.ng += 1;
+                    } else {
+                        counts.nt += 1;
+                    }
+                });
+                var unread_view_name = this.get_unread_view_name();
+                if (!NEWSBLUR.assets.stories.no_more_stories &&
+                    unread_view_name != 'positive' &&
+                    this.counts['find_next_unread_on_page_of_feed_stories_load'] <
+                        this.constants.FIND_NEXT_UNREAD_STORY_TRIES) {
+                    counts.nt = Math.max(counts.nt, 1);
+                }
+                return counts;
             } else if (feed && feed.unread_counts) {
                 return feed.unread_counts();
             } else if (this.flags['river_view'] && !this.flags['social_view']) {
@@ -8017,8 +8456,8 @@
         realtime_new_story_list: function () {
             if (!this.active_feed) return null;
             if (this.flags['splash_page_frontmost'] || this.flags['starred_view'] || this.flags['briefing_view'] ||
-                this.flags['trending_view'] || this.flags['social_view'] || this.flags['archive_view'] ||
-                this.flags['classifier_filter'] || this.flags.search) return null;
+                this.flags['trending_view'] || this.flags['timeless_view'] || this.flags['social_view'] ||
+                this.flags['archive_view'] || this.flags['classifier_filter'] || this.flags.search) return null;
             // reader.js: a date-filtered list only holds its range, and a saved-only list (the Saved slider) only
             // saved stories, so neither takes new arrivals.
             if (this.flags.date_filter_start || this.flags.date_filter_end) return null;
@@ -9525,13 +9964,15 @@
 
             if (!this.flags['mouse_indicator_hidden']) {
                 this.flags['mouse_indicator_hidden'] = true;
-                this.$s.$mouse_indicator.animate({ 'opacity': 0, 'left': -10 }, {
-                    'duration': 200,
-                    'queue': false,
-                    'complete': function () {
-                        self.flags['mouse_indicator_hidden'] = true;
-                    }
-                });
+                if (this.$s.$mouse_indicator) {
+                    this.$s.$mouse_indicator.animate({ 'opacity': 0, 'left': -10 }, {
+                        'duration': 200,
+                        'queue': false,
+                        'complete': function () {
+                            self.flags['mouse_indicator_hidden'] = true;
+                        }
+                    });
+                }
             }
         },
 
@@ -9542,13 +9983,15 @@
 
             if (this.flags['mouse_indicator_hidden']) {
                 this.flags['mouse_indicator_hidden'] = false;
-                this.$s.$mouse_indicator.animate({ 'opacity': 1, 'left': 0 }, {
-                    'duration': 200,
-                    'queue': false,
-                    'complete': function () {
-                        self.flags['mouse_indicator_hidden'] = false;
-                    }
-                });
+                if (this.$s.$mouse_indicator) {
+                    this.$s.$mouse_indicator.animate({ 'opacity': 1, 'left': 0 }, {
+                        'duration': 200,
+                        'queue': false,
+                        'complete': function () {
+                            self.flags['mouse_indicator_hidden'] = false;
+                        }
+                    });
+                }
             }
         },
 
@@ -10391,7 +10834,7 @@
             });
             $.targetIs(e, { tagSelector: '.NB-menu-manage-story-mark-read-newer' }, function ($t, $p) {
                 e.preventDefault();
-                if (!$t.hasClass('NB-disabled')) {
+                if (!$t.hasClass('NB-disabled') && !self.is_non_markable_view()) {
                     var story_id = $t.closest('.NB-menu-manage').data('story_id');
                     var story = NEWSBLUR.assets.get_story(story_id);
                     var timestamp = story.get('story_timestamp');
@@ -10405,7 +10848,7 @@
             });
             $.targetIs(e, { tagSelector: '.NB-menu-manage-story-mark-read-older' }, function ($t, $p) {
                 e.preventDefault();
-                if (!$t.hasClass('NB-disabled')) {
+                if (!$t.hasClass('NB-disabled') && !self.is_non_markable_view()) {
                     var story_id = $t.closest('.NB-menu-manage').data('story_id');
                     var story = NEWSBLUR.assets.get_story(story_id);
                     var timestamp = story.get('story_timestamp');
@@ -11401,7 +11844,7 @@
                     self.mark_active_story_read();
                 },
                 mark_above_read: function () {
-                    if (!NEWSBLUR.reader.active_story) return;
+                    if (!NEWSBLUR.reader.active_story || self.is_non_markable_view()) return;
                     var story = NEWSBLUR.assets.get_story(NEWSBLUR.reader.active_story);
                     if (!story) return;
                     var timestamp = story.get('story_timestamp');
@@ -11416,7 +11859,7 @@
                     }
                 },
                 mark_below_read: function () {
-                    if (!NEWSBLUR.reader.active_story) return;
+                    if (!NEWSBLUR.reader.active_story || self.is_non_markable_view()) return;
                     var story = NEWSBLUR.assets.get_story(NEWSBLUR.reader.active_story);
                     if (!story) return;
                     var timestamp = story.get('story_timestamp');

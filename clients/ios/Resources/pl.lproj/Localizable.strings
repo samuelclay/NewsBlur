@@ -83,6 +83,7 @@
 "%@ per folder" = "%@ na folder";
 "%@ public comments" = "%@ komentarzy publicznych";
 "%@ queries · Index + open web" = "%@ zapytań · indeks i otwarta sieć";
+"%@ saves" = "%@ zapisuje";
 "%@ searches" = "%@ wyszukiwań";
 "%@ set to add" = "%@ zestaw do dodania";
 "%@ set to keep" = "%@ zestaw do zachowania";
@@ -142,6 +143,7 @@
 "100 stories" = "100 artykułów";
 "12 color flavors with light and dark variants." = "12 wariantów kolorystycznych w jasnej i ciemnej wersji.";
 "15 stories" = "15 artykułów";
+"15m+" = "15 min+";
 "2,000 stories" = "2000 artykułów";
 "20 stories" = "20 artykułów";
 "2x daily" = "2 razy dziennie";
@@ -152,6 +154,7 @@
 "5,000 stories" = "5000 artykułów";
 "50 / 50 zigzag" = "Zygzak 50 / 50";
 "500 stories" = "500 artykułów";
+"5–15m" = "5–15 min";
 "60 / 40 feature" = "Funkcja 60 / 40";
 "< 1 min left" = "Pozostało < 1 min";
 "< 15/month" = "< 15/miesiąc";
@@ -159,6 +162,7 @@
 "< 5/month" = "< 5/miesiąc";
 "< 60/month" = "< 60/miesiąc";
 "< 90/month" = "< 90/miesiąc";
+"<5m" = "<5 min";
 "A clearer, closer sound" = "Wyraźniejszy, bliższy dźwięk";
 "A few [how many new sites to suggest for each folder: the fewest]" = "Niewiele";
 "A folder it needs was renamed, moved or deleted after the proposal was made." = "Folder potrzebny do tej operacji zmieniono, przeniesiono lub usunięto po utworzeniu propozycji.";
@@ -168,6 +172,7 @@
 "A proposal is already being made." = "Propozycja jest już przygotowywana.";
 "A text classifier on this site uses about %2$@ credits a month." = "Klasyfikator tekstu w tej witrynie zużywa około %2$@ kredytów miesięcznie.";
 "A text classifier on this site uses less than one credit a month." = "Klasyfikator tekstu w tej witrynie zużywa mniej niż 1 kredyt miesięcznie.";
+"AI" = "AI";
 "AI finds the stories" = "AI znajduje artykuły";
 "AI is looking through your sites" = "AI analizuje Twoje witryny";
 "AI is revising the proposal" = "AI zmienia propozycję";
@@ -273,6 +278,7 @@
 "Analyzing images..." = "Analizowanie obrazów...";
 "Animation" = "Animacja";
 "Another folder there already has this name." = "W tym miejscu jest już inny folder o tej nazwie.";
+"Any" = "Dowolne";
 "Anything the AI should know" = "Czy AI powinno coś wiedzieć?";
 "App Badge" = "Plakietka aplikacji";
 "App Icon" = "Ikona aplikacji";
@@ -289,6 +295,7 @@
 "Applying it on %@ stopped partway, so some of your folders may have changed." = "Wdrażanie propozycji zatrzymało się w połowie (%@), więc niektóre foldery mogły ulec zmianie.";
 "Applying it stopped partway, so some of your folders may have changed." = "Stosowanie zmian zostało przerwane, więc niektóre foldery mogły się zmienić.";
 "Applying..." = "Zastosowywanie...";
+"Archive" = "Archiwum";
 "Arctic Cyan" = "Arktyczny cyjan";
 "Are you sure you wish to delete %@?" = "Czy na pewno chcesz usunąć %@?";
 "Are you sure you wish to mute %@?" = "Czy na pewno chcesz wyciszyć %@?";
@@ -349,6 +356,7 @@
 "Broadsheet" = "Gazetowy";
 "Bullets" = "Wypunktowania";
 "Bundle folder name" = "Nazwa folderu pakietu";
+"Business & Economics" = "Biznes i ekonomia";
 "Buttons" = "Przyciski";
 "By %@" = "Autor: %@";
 "By folder" = "Według folderu";
@@ -429,6 +437,7 @@
 "Compact" = "Kompaktowy";
 "Compact media" = "Kompaktowe multimedia";
 "Compact tiles" = "Kompaktowe kafelki";
+"Computing & Math" = "Informatyka i matematyka";
 "Configure" = "Konfiguruj";
 "Confirm mark read" = "Potwierdź oznaczenie jako przeczytane";
 "Connect AI agents with MCP server and CLI" = "Połącz agentów AI z serwerem MCP i CLI";
@@ -473,6 +482,7 @@
 "Create account" = "Utwórz konto";
 "Create an account" = "Utwórz konto";
 "Crisp edge" = "Ostra krawędź";
+"Culture & Arts" = "Kultura i sztuka";
 "Curl" = "Curl";
 "Current plan" = "Obecny plan";
 "Custom" = "Niestandardowe";
@@ -508,6 +518,7 @@
 "Dead sites it muted are unmuted." = "Nieaktywne witryny wyciszone przez AI mają teraz wyłączone wyciszenie.";
 "Dead sites that stopped publishing or keep failing" = "Nieaktywne witryny, które przestały publikować lub ciągle powodują błędy";
 "Decline all copies" = "Odrzuć wszystkie kopie";
+"Deep Dives" = "Pogłębione analizy";
 "Default" = "Domyślne";
 "Default browser" = "Domyślna przeglądarka";
 "Delete" = "Usuń";
@@ -540,6 +551,7 @@
 "Describe topics, get matching feeds" = "Opisz tematy, znajdź pasujące kanały";
 "Describe what you want to read and NewsBlur finds matching feeds" = "Opisz, co chcesz czytać, a NewsBlur znajdzie pasujące kanały";
 "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "Opisywanie kanałów, których szukasz, jest dostępne w planie Premium Archive. Przejdź na Premium Archive, aby wyszukiwać według opisu.";
+"Design & Internet" = "Design i internet";
 "Digest Stack" = "Stos skrótów";
 "Dim" = "Przyciemnione";
 "Discover" = "Odkrywaj";
@@ -651,6 +663,7 @@
 "Film Photo" = "Zdjęcie analogowe";
 "Film photography with notes on cameras and film stocks" = "Fotografia analogowa z opisami aparatów i rodzajów filmów";
 "Filter" = "Filtruj";
+"Filter by keyword..." = "Filtruj według słowa kluczowego...";
 "Filter stories by date range" = "Filtruj artykuły według zakresu dat";
 "Final preview [a view of the review that shows every folder and site as they will be after applying]" = "Końcowy podgląd";
 "Find %@ in the voice list" = "Znajdź %@ na liście głosów";
@@ -705,6 +718,7 @@
 "Font..." = "Czcionka...";
 "Font…" = "Czcionka…";
 "Footer" = "Stopka";
+"For You" = "Dla Ciebie";
 "Forgot Password?" = "Nie pamiętasz hasła?";
 "Forgot your password?" = "Nie pamiętasz hasła?";
 "Forward %@ seconds" = "Do przodu o %@ sekund";
@@ -765,6 +779,7 @@
 "Hide Reading Footer" = "Ukryj stopkę czytania";
 "Hide Sidebar" = "Ukryj panel boczny";
 "Hide Story Titles" = "Ukryj tytuły artykułów";
+"Hide Tags" = "Ukryj tagi";
 "Hide Text" = "Ukryj tekst";
 "Hide [training level]" = "Ukryj";
 "Hide beats any number of likes:" = "„Ukryj” wygrywa z dowolną liczbą polubień:";
@@ -885,8 +900,10 @@
 "Left thumb" = "Lewy uchwyt";
 "Length" = "Długość";
 "Length & Style" = "Długość i styl";
+"Less like this" = "Mniej takich artykułów";
 "Less than 1" = "Mniej niż 1";
 "Let NewsBlur organize your sites" = "Pozwól NewsBlur uporządkować Twoje witryny";
+"Life & Mind" = "Życie i umysł";
 "Light" = "Jasny";
 "Light appearance" = "Jasny wygląd";
 "Light spread" = "Jasny rozkład";
@@ -1021,6 +1038,7 @@
 "Monthly limit" = "Limit miesięczny";
 "Monthly listening" = "Miesięczny limit słuchania";
 "More credits a month for natural language classifiers" = "Dodatkowe kredyty miesięcznie na klasyfikatory języka naturalnego";
+"More like this" = "Więcej takich";
 "More stories take more disk space, but otherwise have no noticeable effect on performance." = "Więcej artykułów zajmuje więcej miejsca na dysku, ale poza tym nie wpływa zauważalnie na wydajność.";
 "More voices" = "Więcej głosów";
 "Morning" = "Poranek";
@@ -1239,6 +1257,7 @@
 "Paused" = "Wstrzymano";
 "Percentage of the visible story scrolled by Space or Shift-Space" = "Procent widocznej części artykułu przewijany spacją lub Shift+Spacją";
 "Permanently delete account" = "Trwale usuń konto";
+"Personal Essays" = "Eseje osobiste";
 "Personal blogs about restoring old houses" = "Prywatne blogi o odnawianiu starych domów";
 "Photo + footer" = "Zdjęcie + stopka";
 "Photo left" = "Zdjęcie po lewej";
@@ -1469,15 +1488,18 @@
 "Schedule" = "Harmonogram";
 "Sci-Fi & Books" = "Science fiction i książki";
 "Science" = "Nauka";
+"Science & Nature" = "Nauka i przyroda";
 "Scientists explaining new research in plain language" = "Naukowcy przystępnie objaśniający wyniki nowych badań";
 "Scroll" = "Przewijanie";
 "Scroll horizontally" = "Przewijaj poziomo";
 "Scroll to Comments" = "Przewiń do komentarzy";
 "Scroll to comments" = "Przewiń do komentarzy";
 "Seam pill" = "Znacznik podziału";
+"Search" = "Szukaj";
 "Search YouTube channels..." = "Szukaj kanałów YouTube...";
 "Search again" = "Szukaj ponownie";
 "Search by email or username" = "Szukaj według adresu e-mail lub nazwy użytkownika";
+"Search essays by theme, idea..." = "Szukaj esejów według tematu, pomysłu...";
 "Search feeds" = "Szukaj kanałów";
 "Search interests and sites" = "Szukaj zainteresowań i witryn";
 "Search is only available to\npremium subscribers" = "Wyszukiwanie jest dostępne tylko dla\nsubskrybentów Premium";
@@ -1504,6 +1526,7 @@
 "Select text in the story above to quote" = "Zaznacz tekst w powyższym artykule, aby go zacytować";
 "Selected" = "Wybrany";
 "Selected voice" = "Wybrany głos";
+"Semantic" = "Semantyczne";
 "Send" = "Wyślij";
 "Send This Story To..." = "Wyślij ten artykuł do...";
 "Send To…" = "Wyślij do…";
@@ -1537,6 +1560,7 @@
 "Sharp corners" = "Ostre narożniki";
 "Shelf" = "Półka";
 "Short" = "Krótki";
+"Short Reads" = "Krótkie lektury";
 "Short [grid height]" = "Niski";
 "Short [preview length]" = "Krótki";
 "Show" = "Pokaż";
@@ -1554,6 +1578,7 @@
 "Show Sidebar" = "Pokaż panel boczny";
 "Show Sites" = "Pokaż witryny";
 "Show Story Titles" = "Pokaż tytuły artykułów";
+"Show Timeless Reads" = "Pokaż ponadczasowe artykuły";
 "Show Train" = "Pokaż trenowanie";
 "Show Widely Read Stories" = "Pokaż najczęściej czytane artykuły";
 "Show actions" = "Pokaż działania";
@@ -1577,6 +1602,7 @@
 "Show without icons" = "Pokaż bez ikon";
 "Shows an \"N new stories\" pill when stories arrive in the open feed or folder." = "Gdy w otwartym kanale lub folderze pojawią się artykuły, wyświetli plakietkę „N nowych artykułów”.";
 "Shows the music settings" = "Pokazuje ustawienia muzyki";
+"Shuffle" = "Losuj";
 "Side thumb" = "Boczny kciuk";
 "Sidebar" = "Panel boczny";
 "Sidecar" = "Panel boczny";
@@ -1623,6 +1649,7 @@
 "Small Right" = "Mały po prawej";
 "Small [text size]" = "Mały";
 "Smoked glass" = "Przyciemnione szkło";
+"Society & History" = "Społeczeństwo i historia";
 "Soft" = "Delikatny";
 "Soft tiles" = "Miękkie kafelki";
 "Soft tint" = "Delikatny odcień";
@@ -1828,6 +1855,7 @@
 "Theme" = "Motyw";
 "Theme variant for dark mode" = "Wariant motywu dla trybu ciemnego";
 "Theme variant for light mode" = "Wariant motywu dla jasnego trybu";
+"Themes & Tags" = "Motywy i tagi";
 "Then from %@" = "Następnie z %@";
 "Then from this list" = "Następnie z tej listy";
 "There was nothing for the AI to organize. Open more of your folders, or choose Reorganize so it can add folders." = "AI nie miała nic do uporządkowania. Otwórz więcej folderów albo wybierz „Zreorganizuj”, aby dodać foldery.";
@@ -1861,6 +1889,7 @@
 "Tile cards" = "Karty kafelkowe";
 "Time left" = "Pozostały czas";
 "Time left in story" = "Pozostały czas artykułu";
+"Timeless Reads" = "Ponadczasowe lektury";
 "Timeline" = "Oś czasu";
 "Tint" = "Odcień";
 "Tinted" = "Barwiony";
@@ -1886,6 +1915,7 @@
 "Toolbar" = "Pasek narzędzi";
 "Top" = "Góra";
 "Top Level" = "Poziom główny";
+"Top Saved" = "Najczęściej zapisywane";
 "Top banner" = "Górny baner";
 "Top color rail" = "Górny pasek koloru";
 "Top level" = "Poziom główny";
@@ -1994,6 +2024,7 @@
 "Upgrade to Premium Archive" = "Przejdź na Premium Archive";
 "Upgrade to Premium Archive Extra" = "Przejdź na dodatkowy pakiet Premium Archive";
 "Upgrade to Premium Archive for %@ credits a month." = "Przejdź na Premium Archive za %@ kredytów miesięcznie.";
+"Upgrade to Premium Archive for semantic search and adaptive For You ranking." = "Przejdź na Premium Archive, aby korzystać z wyszukiwania semantycznego i adaptacyjnego rankingu „Dla Ciebie”.";
 "Upgrade to Premium Pro" = "Przejdź na Premium Pro";
 "Upright serif" = "Prosty szeryfowy";
 "Usage billing" = "Rozliczanie według użycia";

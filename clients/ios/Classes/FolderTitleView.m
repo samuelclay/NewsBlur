@@ -243,6 +243,8 @@ static NSString *NBAccessibilitySlug(NSString *value) {
         folderTitle = [NBLocalization text:@"Long Reads"];
     } else if ([folderName isEqual:@"trending:good_reads"]) {
         folderTitle = [NBLocalization text:@"Good Reads"];
+    } else if ([TimelessReadsStore isTimelessFolder:folderName]) {
+        folderTitle = [TimelessReadsStore folderTitleFor:folderName];
     } else if ([folderName isEqual:@"river_blurblogs"]) {
         folderTitle = [NBLocalization text:@"All Shared Stories"];
     } else if ([folderName isEqual:@"saved_stories"]) {
@@ -349,8 +351,28 @@ static NSString *NBAccessibilitySlug(NSString *value) {
     if (isUserFolder && [FeedListLayout usesMono]) {
         folderTitle = [folderTitle stringByAppendingString:@"/"];
     }
+    CGFloat staffBadgeWidth = 0;
+    if ([folderName isEqualToString:@"trending:timeless_reads"]) {
+        // FolderTitleView.m: Render a subtle uppercase STAFF ONLY badge on the main Timeless Reads folder row.
+        NSString *badgeText = @"STAFF ONLY";
+        UIColor *badgeColor = UIColorFromLightSepiaMediumDarkRGB(0x8B7355, 0x7A6245, 0xA89880, 0xA89880);
+        UIFont *badgeFont = [UIFont systemFontOfSize:9.0 weight:UIFontWeightMedium];
+        NSDictionary *badgeAttrs = @{
+            NSFontAttributeName: badgeFont,
+            NSForegroundColorAttributeName: badgeColor,
+            NSKernAttributeName: @(0.3),
+        };
+        CGSize badgeSize = [badgeText sizeWithAttributes:badgeAttrs];
+        CGFloat badgeW = ceil(badgeSize.width) + 2.0;
+        CGFloat badgeH = ceil(badgeSize.height) + 1.0;
+        staffBadgeWidth = badgeW + 8.0;
+        CGFloat badgeX = rect.origin.x + customView.frame.size.width - 36.0 - badgeW;
+        CGFloat badgeY = floor((rect.size.height - badgeSize.height) / 2.0);
+        [badgeText drawInRect:[self nb_directionalRect:CGRectMake(badgeX, badgeY, badgeW, badgeH) within:headerBounds]
+               withAttributes:badgeAttrs];
+    }
     [folderTitle
-     drawInRect:[self nb_directionalRect:CGRectMake(rect.origin.x + titleX, titleOffsetY, rect.size.width - titleX - 36 - countWidth, font.pointSize + 5) within:headerBounds]
+     drawInRect:[self nb_directionalRect:CGRectMake(rect.origin.x + titleX, titleOffsetY, rect.size.width - titleX - 36 - countWidth - staffBadgeWidth, font.pointSize + 5) within:headerBounds]
      withAttributes:titleAttributes];
         
     invisibleHeaderButton = [UIButton buttonWithType:UIButtonTypeCustom];
@@ -427,8 +449,8 @@ static NSString *NBAccessibilitySlug(NSString *value) {
                 disclosureBorder = [UIImage imageNamed:@"disclosure_border_dark"];
             }
             [disclosureBorder drawInRect:[self nb_directionalRect:CGRectMake(rect.origin.x + customView.frame.size.width - 32, CGRectGetMidY(rect)-disclosureHeight/2 - 1, disclosureHeight, disclosureHeight) within:headerBounds]];
-        // Add collapse button to regular folders
-        } else if (section != NewsBlurTopSectionDashboard && section != NewsBlurTopSectionDiscoverSites && section != NewsBlurTopSectionInfrequentSiteStories && ![folderName isEqual:@"daily_briefing"] && ![folderName isEqual:@"read_stories"] && ![folderName isEqual:@"interactions"] && ![folderName isEqual:@"river_global"] && ![folderName hasPrefix:@"trending:"] && ![folderName isEqual:@"widget_stories"] && ![folderName isEqual:@"try_feed"]) {
+        // Add collapse button to regular folders and Timeless Reads
+        } else if (section != NewsBlurTopSectionDashboard && section != NewsBlurTopSectionDiscoverSites && section != NewsBlurTopSectionInfrequentSiteStories && ![folderName isEqual:@"daily_briefing"] && ![folderName isEqual:@"read_stories"] && ![folderName isEqual:@"interactions"] && ![folderName isEqual:@"river_global"] && (![folderName hasPrefix:@"trending:"] || [folderName isEqualToString:@"trending:timeless_reads"]) && ![folderName isEqual:@"widget_stories"] && ![folderName isEqual:@"try_feed"]) {
             if (!isFolderCollapsed) {
                 UIImage *disclosureImage = [UIImage imageNamed:@"disclosure_down.png"];
                 [disclosureButton setImage:disclosureImage forState:UIControlStateNormal];
@@ -523,6 +545,13 @@ static NSString *NBAccessibilitySlug(NSString *value) {
         }
     } else if ([folderName isEqual:@"trending:good_reads"]) {
         folderImage = [UIImage systemImageNamed:@"star.fill"];
+        if (!appDelegate.isPhone) {
+            folderImageViewX = 10;
+        } else {
+            folderImageViewX = 8;
+        }
+    } else if ([TimelessReadsStore isTimelessFolder:folderName]) {
+        folderImage = [TimelessReadsStore compassIcon];
         if (!appDelegate.isPhone) {
             folderImageViewX = 10;
         } else {

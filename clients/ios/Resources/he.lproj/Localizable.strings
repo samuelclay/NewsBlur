@@ -83,6 +83,7 @@
 "%@ per folder" = "%@ לכל תיקייה";
 "%@ public comments" = "%@ תגובות ציבוריות";
 "%@ queries · Index + open web" = "%@ שאילתות · אינדקס והאינטרנט הפתוח";
+"%@ saves" = "%@ שמירות";
 "%@ searches" = "%@ חיפושים";
 "%@ set to add" = "%@ מיועדים להוספה";
 "%@ set to keep" = "%@ סומנו להשארה";
@@ -142,6 +143,7 @@
 "100 stories" = "100 כתבות";
 "12 color flavors with light and dark variants." = "12 גוני צבע, עם גרסאות בהירות וכהות.";
 "15 stories" = "15 כתבות";
+"15m+" = "15 דקות ומעלה";
 "2,000 stories" = "2,000 כתבות";
 "20 stories" = "20 כתבות";
 "2x daily" = "פעמיים ביום";
@@ -152,6 +154,7 @@
 "5,000 stories" = "5,000 כתבות";
 "50 / 50 zigzag" = "זיגזג 50 / 50";
 "500 stories" = "500 כתבות";
+"5–15m" = "5–15 דקות";
 "60 / 40 feature" = "תכונת 60 / 40";
 "< 1 min left" = "נותרה פחות מדקה אחת";
 "< 15/month" = "פחות מ־15 לחודש";
@@ -159,6 +162,7 @@
 "< 5/month" = "פחות מ־5 לחודש";
 "< 60/month" = "פחות מ־60 לחודש";
 "< 90/month" = "פחות מ־90 לחודש";
+"<5m" = "<5m";
 "A clearer, closer sound" = "צליל ברור וקרוב יותר";
 "A few [how many new sites to suggest for each folder: the fewest]" = "מעטים";
 "A folder it needs was renamed, moved or deleted after the proposal was made." = "תיקייה שנחוצה להצעה שונתה, הועברה או נמחקה לאחר שההצעה נוצרה.";
@@ -168,6 +172,7 @@
 "A proposal is already being made." = "כבר מתבצעת יצירת הצעה.";
 "A text classifier on this site uses about %2$@ credits a month." = "מסווג טקסט באתר הזה משתמש בכ־%2$@ קרדיטים בחודש.";
 "A text classifier on this site uses less than one credit a month." = "מסווג טקסט באתר הזה משתמש בפחות מקרדיט אחד בחודש.";
+"AI" = "בינה מלאכותית";
 "AI finds the stories" = "הבינה המלאכותית מוצאת את הכתבות";
 "AI is looking through your sites" = "הבינה המלאכותית עוברת על האתרים שלך";
 "AI is revising the proposal" = "הבינה המלאכותית עורכת את ההצעה";
@@ -273,6 +278,7 @@
 "Analyzing images..." = "מתבצע ניתוח של התמונות...";
 "Animation" = "הנפשה";
 "Another folder there already has this name." = "כבר קיימת שם תיקייה אחרת בשם הזה.";
+"Any" = "כלשהו";
 "Anything the AI should know" = "יש משהו שה־AI צריך לדעת?";
 "App Badge" = "תג אפליקציה";
 "App Icon" = "סמל האפליקציה";
@@ -289,6 +295,7 @@
 "Applying it on %@ stopped partway, so some of your folders may have changed." = "החלת השינוי נעצרה באמצע ב־%@, ולכן ייתכן שחלק מהתיקיות שלך השתנו.";
 "Applying it stopped partway, so some of your folders may have changed." = "ההחלה נעצרה באמצע, ולכן ייתכן שחלק מהתיקיות שלך השתנו.";
 "Applying..." = "ההחלה מתבצעת...";
+"Archive" = "העברה לארכיון";
 "Arctic Cyan" = "ציאן ארקטי";
 "Are you sure you wish to delete %@?" = "למחוק את %@?";
 "Are you sure you wish to mute %@?" = "בטוח שברצונך להשתיק את %@?";
@@ -349,6 +356,7 @@
 "Broadsheet" = "פורמט עיתון רחב";
 "Bullets" = "תבליטים";
 "Bundle folder name" = "שם תיקיית האיגוד";
+"Business & Economics" = "עסקים וכלכלה";
 "Buttons" = "כפתורים";
 "By %@" = "מאת %@";
 "By folder" = "לפי תיקייה";
@@ -429,6 +437,7 @@
 "Compact" = "קומפקטי";
 "Compact media" = "מדיה קומפקטית";
 "Compact tiles" = "אריחים קומפקטיים";
+"Computing & Math" = "מחשוב ומתמטיקה";
 "Configure" = "הגדרה";
 "Confirm mark read" = "אישור סימון כנקרא";
 "Connect AI agents with MCP server and CLI" = "חיבור סוכני AI לשרת MCP ולממשק שורת הפקודה";
@@ -473,6 +482,7 @@
 "Create account" = "יצירת חשבון";
 "Create an account" = "יצירת חשבון";
 "Crisp edge" = "קצה חד";
+"Culture & Arts" = "תרבות ואמנויות";
 "Curl" = "Curl";
 "Current plan" = "התוכנית הנוכחית";
 "Custom" = "מותאם אישית";
@@ -508,6 +518,7 @@
 "Dead sites it muted are unmuted." = "השתקת האתרים הלא פעילים בוטלה.";
 "Dead sites that stopped publishing or keep failing" = "אתרים לא פעילים שהפסיקו לפרסם או נכשלים שוב ושוב";
 "Decline all copies" = "דחיית כל העותקים";
+"Deep Dives" = "צלילות מעמיקות";
 "Default" = "ברירת מחדל";
 "Default browser" = "דפדפן ברירת מחדל";
 "Delete" = "מחיקה";
@@ -540,6 +551,7 @@
 "Describe topics, get matching feeds" = "תארו נושאים וקבלו פידים מתאימים";
 "Describe what you want to read and NewsBlur finds matching feeds" = "תארו מה תרצו לקרוא ו־NewsBlur ימצא פידים מתאימים";
 "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "תיאור הפידים הרצויים הוא תכונה של Premium Archive. שדרגו כדי לחפש לפי תיאור.";
+"Design & Internet" = "עיצוב ואינטרנט";
 "Digest Stack" = "ערימת תקצירים";
 "Dim" = "עמום";
 "Discover" = "גילוי";
@@ -651,6 +663,7 @@
 "Film Photo" = "תמונת פילם";
 "Film photography with notes on cameras and film stocks" = "צילום בפילם, עם הערות על מצלמות וסוגי פילם";
 "Filter" = "סינון";
+"Filter by keyword..." = "סינון לפי מילת מפתח...";
 "Filter stories by date range" = "סינון כתבות לפי טווח תאריכים";
 "Final preview [a view of the review that shows every folder and site as they will be after applying]" = "תצוגה מקדימה סופית";
 "Find %@ in the voice list" = "איתור %@ ברשימת הקולות";
@@ -705,6 +718,7 @@
 "Font..." = "גופן...";
 "Font…" = "גופן…";
 "Footer" = "כותרת תחתונה";
+"For You" = "בשבילך";
 "Forgot Password?" = "שכחתם את הסיסמה?";
 "Forgot your password?" = "שכחת את הסיסמה?";
 "Forward %@ seconds" = "קדימה %@ שניות";
@@ -765,6 +779,7 @@
 "Hide Reading Footer" = "הסתרת הכותרת התחתונה של הקריאה";
 "Hide Sidebar" = "הסתרת סרגל הצד";
 "Hide Story Titles" = "הסתרת כותרות כתבות";
+"Hide Tags" = "הסתרת תגיות";
 "Hide Text" = "הסתרת טקסט";
 "Hide [training level]" = "הסתרה";
 "Hide beats any number of likes:" = "״הסתרה״ גוברת על כל מספר של ״אהבתי״:";
@@ -885,8 +900,10 @@
 "Left thumb" = "אגודל שמאלי";
 "Length" = "אורך";
 "Length & Style" = "אורך וסגנון";
+"Less like this" = "פחות כאלה";
 "Less than 1" = "פחות מ־1";
 "Let NewsBlur organize your sites" = "לאפשר ל־NewsBlur לארגן את האתרים שלך";
+"Life & Mind" = "חיים ותודעה";
 "Light" = "בהיר";
 "Light appearance" = "מראה בהיר";
 "Light spread" = "פיזור קל";
@@ -1021,6 +1038,7 @@
 "Monthly limit" = "מגבלה חודשית";
 "Monthly listening" = "האזנה חודשית";
 "More credits a month for natural language classifiers" = "קרדיטים חודשיים נוספים למסווגי שפה טבעית";
+"More like this" = "עוד כאלה";
 "More stories take more disk space, but otherwise have no noticeable effect on performance." = "יותר כתבות תופסות יותר מקום בדיסק, אך מלבד זאת אין להן השפעה מורגשת על הביצועים.";
 "More voices" = "קולות נוספים";
 "Morning" = "בוקר";
@@ -1239,6 +1257,7 @@
 "Paused" = "מושהה";
 "Percentage of the visible story scrolled by Space or Shift-Space" = "אחוז מהכתבה המוצגת שנגלל באמצעות רווח או Shift-Rווח";
 "Permanently delete account" = "מחיקת החשבון לצמיתות";
+"Personal Essays" = "מסות אישיות";
 "Personal blogs about restoring old houses" = "בלוגים אישיים על שיפוץ בתים ישנים";
 "Photo + footer" = "תמונה + כותרת תחתונה";
 "Photo left" = "תמונה משמאל";
@@ -1469,15 +1488,18 @@
 "Schedule" = "לוח זמנים";
 "Sci-Fi & Books" = "מדע בדיוני וספרים";
 "Science" = "מדע";
+"Science & Nature" = "מדע וטבע";
 "Scientists explaining new research in plain language" = "מדענים מסבירים מחקרים חדשים בשפה פשוטה";
 "Scroll" = "גלילה";
 "Scroll horizontally" = "גלילה אופקית";
 "Scroll to Comments" = "גלילה לתגובות";
 "Scroll to comments" = "גלול לתגובות";
 "Seam pill" = "תגית חיבור";
+"Search" = "חיפוש";
 "Search YouTube channels..." = "חיפוש בערוצי YouTube...";
 "Search again" = "חיפוש מחדש";
 "Search by email or username" = "חיפוש לפי אימייל או שם משתמש";
+"Search essays by theme, idea..." = "חיפוש מסות לפי נושא, רעיון...";
 "Search feeds" = "חיפוש בפידים";
 "Search interests and sites" = "חיפוש בתחומי עניין ובאתרים";
 "Search is only available to\npremium subscribers" = "החיפוש זמין רק למנויי\nPremium";
@@ -1504,6 +1526,7 @@
 "Select text in the story above to quote" = "בחרו טקסט בכתבה שלמעלה כדי לצטט";
 "Selected" = "נבחר";
 "Selected voice" = "הקול שנבחר";
+"Semantic" = "סמנטי";
 "Send" = "שליחה";
 "Send This Story To..." = "שלח את הכתבה אל...";
 "Send To…" = "שליחה אל…";
@@ -1537,6 +1560,7 @@
 "Sharp corners" = "פינות חדות";
 "Shelf" = "מדף";
 "Short" = "קצר";
+"Short Reads" = "קריאות קצרות";
 "Short [grid height]" = "נמוך";
 "Short [preview length]" = "קצר";
 "Show" = "הצגה";
@@ -1554,6 +1578,7 @@
 "Show Sidebar" = "הצגת סרגל הצד";
 "Show Sites" = "הצגת אתרים";
 "Show Story Titles" = "הצגת כותרות הכתבות";
+"Show Timeless Reads" = "הצגת כתבות נצחיות";
 "Show Train" = "הצגת האימון";
 "Show Widely Read Stories" = "הצגת כתבות שנקראו רבות";
 "Show actions" = "הצגת פעולות";
@@ -1577,6 +1602,7 @@
 "Show without icons" = "הצג ללא סמלים";
 "Shows an \"N new stories\" pill when stories arrive in the open feed or folder." = "הצגת תגית ״N כתבות חדשות״ כשכתבות מגיעות לפיד או לתיקייה הפתוחים.";
 "Shows the music settings" = "הצגת הגדרות המוזיקה";
+"Shuffle" = "ערבוב";
 "Side thumb" = "אגודל צדדי";
 "Sidebar" = "סרגל צד";
 "Sidecar" = "חלונית צד";
@@ -1623,6 +1649,7 @@
 "Small Right" = "קטן מימין";
 "Small [text size]" = "קטן";
 "Smoked glass" = "זכוכית מעושנת";
+"Society & History" = "חברה והיסטוריה";
 "Soft" = "רך";
 "Soft tiles" = "אריחים רכים";
 "Soft tint" = "גוון עדין";
@@ -1828,6 +1855,7 @@
 "Theme" = "ערכת נושא";
 "Theme variant for dark mode" = "וריאציית ערכת נושא למצב כהה";
 "Theme variant for light mode" = "וריאנט ערכת נושא למצב בהיר";
+"Themes & Tags" = "נושאים ותגיות";
 "Then from %@" = "ואז מ־%@";
 "Then from this list" = "ואז מהרשימה הזו";
 "There was nothing for the AI to organize. Open more of your folders, or choose Reorganize so it can add folders." = "לא היה מה לארגן בעזרת AI. פתחו עוד תיקיות, או בחרו ״ארגון מחדש״ כדי לאפשר לו להוסיף תיקיות.";
@@ -1861,6 +1889,7 @@
 "Tile cards" = "כרטיסי אריחים";
 "Time left" = "הזמן שנותר";
 "Time left in story" = "זמן שנותר בכתבה";
+"Timeless Reads" = "קריאות נצחיות";
 "Timeline" = "ציר זמן";
 "Tint" = "גוון";
 "Tinted" = "בגוון";
@@ -1886,6 +1915,7 @@
 "Toolbar" = "סרגל כלים";
 "Top" = "למעלה";
 "Top Level" = "רמה עליונה";
+"Top Saved" = "הכתבות השמורות ביותר";
 "Top banner" = "באנר עליון";
 "Top color rail" = "פס צבע עליון";
 "Top level" = "הרמה העליונה";
@@ -1994,6 +2024,7 @@
 "Upgrade to Premium Archive" = "שדרגו ל-Premium Archive";
 "Upgrade to Premium Archive Extra" = "שדרגו ל-Premium Archive Extra";
 "Upgrade to Premium Archive for %@ credits a month." = "שדרוג ל־Premium Archive תמורת %@ קרדיטים בחודש.";
+"Upgrade to Premium Archive for semantic search and adaptive For You ranking." = "שדרגו ל־Premium Archive כדי ליהנות מחיפוש סמנטי ומדירוג For You מותאם.";
 "Upgrade to Premium Pro" = "שדרוג ל־Premium Pro";
 "Upright serif" = "סריפית זקופה";
 "Usage billing" = "חיוב לפי שימוש";

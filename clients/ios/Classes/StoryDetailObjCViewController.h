@@ -71,6 +71,7 @@ UIActionSheetDelegate, WKNavigationDelegate> {
 - (void)applyDuoPagedColumnOffsetX:(CGFloat)offsetX waitFrames:(NSInteger)waitFrames forceWait:(BOOL)forceWait completion:(void (^ _Nullable)(void))completion;
 - (void)configureDuoPagedTapGesture;
 - (void)restoreScrollFraction:(CGFloat)fraction;
+- (void)recordTimelessScrollDepth;
 - (void)notifyInlineHeightDidChange;
 - (BOOL)isCurrentStoryImageLoad:(NSString *)loadID;
 - (BOOL)canOpenStoryImageForAccessibility:(BOOL)accessibility NS_SWIFT_NAME(canOpenStoryImage(accessibility:));

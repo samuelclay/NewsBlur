@@ -66,6 +66,7 @@ NEWSBLUR.Views.FeedList = Backbone.View.extend({
         $('.NB-feeds-header-river-well-read .NB-feeds-header-icon').attr('src', $.favicon('trending:well_read'));
         $('.NB-feeds-header-river-long-reads .NB-feeds-header-icon').attr('src', $.favicon('trending:long_reads'));
         $('.NB-feeds-header-river-good-reads .NB-feeds-header-icon').attr('src', $.favicon('trending:good_reads'));
+        $('.NB-feeds-header-river-timeless-reads .NB-feeds-header-icon').attr('src', $.favicon('trending:timeless_reads'));
     },
 
     make_feeds: function (options) {
@@ -285,6 +286,100 @@ NEWSBLUR.Views.FeedList = Backbone.View.extend({
             $('.NB-feeds-header-river-good-reads-container').css({
                 'display': 'none',
                 'opacity': 0
+            });
+        }
+
+        if (NEWSBLUR.Globals.is_staff && NEWSBLUR.assets.preference('show_timeless_reads')) {
+            $('.NB-feeds-header-river-timeless-reads-container').css({
+                'display': 'block',
+                'opacity': 0
+            }).animate({ 'opacity': 1 }, { 'duration': 700 });
+            this.make_timeless_themes();
+        } else {
+            $('.NB-feeds-header-river-timeless-reads-container').css({
+                'display': 'none',
+                'opacity': 0
+            });
+            $('.NB-timeless-folder').css({
+                'display': 'none',
+                'opacity': 0
+            });
+        }
+    },
+
+    make_timeless_themes: function (themes_data) {
+        if (!NEWSBLUR.Globals.is_staff) return;
+        var self = this;
+        var render_rows = function (data) {
+            if (!data) return;
+            var $folder = $('.NB-timeless-folder');
+            var $list = $('.NB-timeless-feeds', $folder);
+            var themes = data.themes || [];
+            var formats = data.formats || [];
+            var active_theme = NEWSBLUR.reader.timeless_state && NEWSBLUR.reader.timeless_state.theme;
+            var rows = [];
+
+            if (formats.length) {
+                _.each(formats, function (f) {
+                    var selected = NEWSBLUR.reader.is_timeless_feed() && active_theme === f.slug;
+                    var label = NEWSBLUR.reader._timeless_theme_name(f.slug) || f.name;
+                    rows.push($.make('li', {
+                        className: 'NB-timeless-theme-row NB-timeless-format-row' + (selected ? ' NB-selected' : ''),
+                        'data-slug': f.slug,
+                        'data-name': label,
+                        role: 'link'
+                    }, [
+                        $.make('span', { className: 'NB-timeless-theme-dot' }),
+                        $.make('span', { className: 'NB-timeless-theme-name' }, label),
+                        f.count ? $.make('span', { className: 'NB-timeless-theme-count' }, Inflector.commas(f.count)) : null
+                    ]));
+                });
+                if (themes.length) {
+                    rows.push($.make('li', { className: 'NB-timeless-format-divider', 'aria-hidden': 'true' }));
+                }
+            }
+
+            _.each(themes, function (t) {
+                var selected = NEWSBLUR.reader.is_timeless_feed() && active_theme === t.slug;
+                var label = NEWSBLUR.reader._timeless_theme_name(t.slug) || t.name;
+                rows.push($.make('li', {
+                    className: 'NB-timeless-theme-row' + (selected ? ' NB-selected' : ''),
+                    'data-slug': t.slug,
+                    'data-name': label,
+                    role: 'link'
+                }, [
+                    $.make('span', { className: 'NB-timeless-theme-dot' }),
+                    $.make('span', { className: 'NB-timeless-theme-name' }, label),
+                    t.count ? $.make('span', { className: 'NB-timeless-theme-count' }, Inflector.commas(t.count)) : null
+                ]));
+            });
+
+            var had_selected_row = !!$list.find('.NB-timeless-theme-row.NB-selected').length;
+            $list.empty().append(rows);
+            var collapsed = NEWSBLUR.app.sidebar.check_timeless_collapsed({ skip_animation: true });
+            if (!collapsed && NEWSBLUR.Globals.is_staff && NEWSBLUR.assets.preference('show_timeless_reads')) {
+                $folder.css({ 'display': 'block', 'opacity': 1 });
+            }
+            // feed_list_view.js: scroll to the active Timeless theme row on initial async render
+            // without hijacking scroll on later pagination re-renders.
+            if (NEWSBLUR.reader.is_timeless_feed && NEWSBLUR.reader.is_timeless_feed() &&
+                !had_selected_row &&
+                $list.find('.NB-timeless-theme-row.NB-selected').length) {
+                self.scroll_to_show_selected_folder();
+            }
+        };
+
+        if (themes_data) {
+            render_rows(themes_data);
+        } else if (NEWSBLUR.assets.timeless_themes_data) {
+            render_rows(NEWSBLUR.assets.timeless_themes_data);
+        } else if (!this._loading_timeless_themes) {
+            this._loading_timeless_themes = true;
+            NEWSBLUR.assets.fetch_timeless_themes(function (data) {
+                self._loading_timeless_themes = false;
+                render_rows(data);
+            }, function () {
+                self._loading_timeless_themes = false;
             });
         }
     },
@@ -554,6 +649,7 @@ NEWSBLUR.Views.FeedList = Backbone.View.extend({
             }
         }
 
+        var is_timeless_header = false;
         if (!$selected_view && NEWSBLUR.reader.active_feed == 'river:') {
             $selected_view = NEWSBLUR.reader.$s.$river_sites_header.closest(".NB-feeds-header-container");
         } else if (!$selected_view && NEWSBLUR.reader.active_feed == 'river:infrequent') {
@@ -562,13 +658,63 @@ NEWSBLUR.Views.FeedList = Backbone.View.extend({
             $selected_view = NEWSBLUR.reader.$s.$starred_header.closest(".NB-feeds-header-container");
         } else if (!$selected_view && NEWSBLUR.reader.active_feed == 'read') {
             $selected_view = NEWSBLUR.reader.$s.$read_header.closest(".NB-feeds-header-container");
+        } else if (!$selected_view && NEWSBLUR.reader.active_feed == 'trending:timeless_reads') {
+            $selected_view = NEWSBLUR.reader.$s.$river_timeless_reads_header &&
+                NEWSBLUR.reader.$s.$river_timeless_reads_header.closest(".NB-feeds-header-container");
+            is_timeless_header = true;
+        } else if (!$selected_view && NEWSBLUR.reader.is_timeless_feed && NEWSBLUR.reader.is_timeless_feed()) {
+            var slug = NEWSBLUR.reader.active_feed.indexOf('timeless:') === 0 ?
+                NEWSBLUR.reader.active_feed.slice('timeless:'.length) : '';
+            var $timeless_feeds = (NEWSBLUR.reader.$s.$timeless_feeds && NEWSBLUR.reader.$s.$timeless_feeds.length) ?
+                NEWSBLUR.reader.$s.$timeless_feeds : $('.NB-timeless-folder');
+            var $theme_row = slug && $timeless_feeds.length ?
+                $timeless_feeds.find('.NB-timeless-theme-row[data-slug="' + slug + '"]') : null;
+            if ($theme_row && $theme_row.length && (!$theme_row.is || $theme_row.is(':visible'))) {
+                $selected_view = $theme_row;
+            } else {
+                $selected_view = NEWSBLUR.reader.$s.$river_timeless_reads_header &&
+                    NEWSBLUR.reader.$s.$river_timeless_reads_header.closest(".NB-feeds-header-container");
+                is_timeless_header = true;
+            }
         }
-        if (!$selected_view) return;
+        if (!$selected_view || !$selected_view.length) return;
+        if ($selected_view.is && !$selected_view.is(':visible')) return;
 
         var is_folder_visible = $feed_lists.isScrollVisible($selected_view);
+        var sticky_scroll = null;
+
+        // feed_list_view.js: .NB-feeds-header-river-timeless-reads-container uses position:sticky,
+        // so when scrolled below it the header sticks at top while its non-sticky sibling
+        // .NB-timeless-folder sits above it; compute natural position from the folder instead.
+        if (is_timeless_header) {
+            var $timeless_folder = (NEWSBLUR.reader.$s.$timeless_feeds && NEWSBLUR.reader.$s.$timeless_feeds.length) ?
+                NEWSBLUR.reader.$s.$timeless_feeds : $('.NB-timeless-folder');
+            if ($timeless_folder.length &&
+                (!$timeless_folder.is || $timeless_folder.is(':visible')) &&
+                $timeless_folder.offset && $selected_view.offset && $feed_lists.offset) {
+                var folder_offset = $timeless_folder.offset();
+                var header_offset = $selected_view.offset();
+                var lists_offset = $feed_lists.offset();
+                var header_height = $selected_view.outerHeight();
+                if (folder_offset && header_offset && lists_offset &&
+                    folder_offset.top < header_offset.top + header_height - 1) {
+                    is_folder_visible = false;
+                    sticky_scroll = folder_offset.top - header_height - lists_offset.top;
+                }
+            }
+        }
 
         if (!is_folder_visible) {
-            var scroll = $selected_view.position().top;
+            var scroll = sticky_scroll;
+            if (scroll === null) {
+                var selected_offset = $selected_view.offset && $selected_view.offset();
+                var feed_lists_offset = $feed_lists.offset && $feed_lists.offset();
+                if (selected_offset && feed_lists_offset) {
+                    scroll = selected_offset.top - feed_lists_offset.top;
+                } else {
+                    scroll = $selected_view.position().top;
+                }
+            }
             var container = $feed_lists.scrollTop();
             var height = $feed_lists.outerHeight();
             $feed_lists.scrollTop(scroll + container - height / 5);

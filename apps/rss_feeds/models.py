@@ -56,11 +56,7 @@ from apps.rss_feeds.tasks import (
     ScheduleCountTagsForUser,
     UpdateFeeds,
 )
-from apps.rss_feeds.text_importer import (
-    TextImporter,
-    is_google_consent_text,
-    is_google_news_url,
-)
+from apps.rss_feeds.text_importer import TextImporter, is_google_consent_text, is_google_news_url
 from apps.search.models import DiscoverStory, SearchFeed, SearchStory
 from apps.statistics.rstats import RStats
 from utils import feedfinder_forman, feedfinder_pilgrim
@@ -212,6 +208,7 @@ class Feed(models.Model):
         ordering = ["feed_title"]
         indexes = [
             models.Index(fields=["is_forbidden"], name="feeds_is_forbidden_idx"),
+            models.Index(fields=["feed_link"], name="feeds_feed_link_idx"),
         ]
         # unique_together=[('feed_address', 'feed_link')]
 
@@ -348,6 +345,10 @@ class Feed(models.Model):
     @property
     def is_daily_briefing(self):
         return self.feed_address.startswith("daily-briefing:")
+
+    @property
+    def is_timeless(self):
+        return self.feed_address.startswith("timeless:")
 
     def canonical(self, full=False, include_favicon=True, include_similar=True):
         feed = {
@@ -686,6 +687,7 @@ class Feed(models.Model):
         feeds = (
             Feed.objects.filter(pk__in=feed_ids, average_stories_per_month__lte=stories_per_month)
             .exclude(feed_address__startswith="daily-briefing:")
+            .exclude(feed_address__startswith="timeless:")
             .only("pk")
         )
 
@@ -4415,6 +4417,10 @@ class MStory(mongo.Document):
             setattr(self, field_name, zlib.compress(smart_bytes(truncated)))
 
     def save(self, *args, **kwargs):
+        if getattr(self, "_timeless_projection", False):
+            # apps/rss_feeds/models.py: MTimelessStory.as_mstory() projections must never
+            # be persisted into the real stories collection or synced into feed Redis sets.
+            return self
         story_title_max = MStory._fields["story_title"].max_length
         story_content_type_max = MStory._fields["story_content_type"].max_length
         self.story_hash = self.feed_guid_hash
@@ -4640,6 +4646,14 @@ class MStory(mongo.Document):
                 .limit(1)
                 .first()
             )
+        if not story and not original_only:
+            from apps.timeless.models import MTimelessStory
+
+            timeless_story = (
+                MTimelessStory.objects.filter(story_hash=story_hash, is_active=True).limit(1).first()
+            )
+            if timeless_story:
+                story = timeless_story.as_mstory()
 
         return story, original_found
 
@@ -4661,21 +4675,30 @@ class MStory(mongo.Document):
         return stories
 
     @classmethod
-    def find_by_story_hashes(cls, story_hashes):
+    def find_by_story_hashes(cls, story_hashes, include_shared=True):
         from apps.social.models import MSharedStory
 
-        count = len(story_hashes)
         multiple = isinstance(story_hashes, list) or isinstance(story_hashes, tuple)
+        requested_hashes = set(story_hashes) if multiple else {story_hashes}
 
         stories = list(cls.objects(story_hash__in=story_hashes))
-        if len(stories) < count:
-            hashes_found = [s.story_hash for s in stories]
-            remaining_hashes = list(set(story_hashes) - set(hashes_found))
+        hashes_found = {s.story_hash for s in stories}
+        remaining_hashes = list(requested_hashes - hashes_found)
+        if remaining_hashes and include_shared:
             story_feed_ids = [h.split(":")[0] for h in remaining_hashes]
             shared_stories = list(
                 MSharedStory.objects(story_feed_id__in=story_feed_ids, story_hash__in=remaining_hashes)
             )
-            stories.extend(shared_stories)
+            for shared in shared_stories:
+                if shared.story_hash not in hashes_found:
+                    stories.append(shared)
+                    hashes_found.add(shared.story_hash)
+            remaining_hashes = list(requested_hashes - hashes_found)
+        if remaining_hashes:
+            from apps.timeless.models import MTimelessStory
+
+            timeless_stories = MTimelessStory.objects(story_hash__in=remaining_hashes, is_active=True)
+            stories.extend([ts.as_mstory() for ts in timeless_stories])
 
         if not multiple:
             stories = stories[0]
@@ -5138,6 +5161,31 @@ class MStory(mongo.Document):
                 # write this copy's empty original_text_z over a concurrent request's
                 # successful refetch, so leave the stored document alone.
                 logging.user(request, "~FRConsent wall refetch failed, leaving the stored story untouched")
+                return original_text
+            if getattr(self, "_timeless_projection", False):
+                # apps/rss_feeds/models.py: Cache extracted original_text_z on MTimelessStory
+                # (never inserting a projection into the polled feed's MStory collection).
+                # When TextImporter succeeded with longer text, cache that; when it fetched
+                # the page and confirmed story_content_z is already at least as long, cache
+                # story_content_z so full-content essays don't re-fetch on every Text open.
+                # Genuine fetch failures leave original_text_z unset so the next open retries.
+                if original_doc:
+                    cached_z = self.original_text_z or (
+                        zlib.compress(smart_bytes(original_text)) if original_text else None
+                    )
+                elif getattr(ti, "fetched_not_longer", False):
+                    cached_z = self.story_content_z
+                    if cached_z and not original_text:
+                        original_text = zlib.decompress(cached_z)
+                else:
+                    cached_z = None
+                if cached_z:
+                    from apps.timeless.models import MTimelessStory
+
+                    self.original_text_z = cached_z
+                    MTimelessStory.objects(story_hash=self.story_hash).update_one(
+                        set__original_text_z=cached_z
+                    )
                 return original_text
             try:
                 self.save()

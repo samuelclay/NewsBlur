@@ -17,6 +17,7 @@ NEWSBLUR.Views.MobileLayout = Backbone.View.extend({
     PRESS_DELAY_MS: 120,
     PRESS_FLASH_MS: 160,
     PILLS_PENDING_MS: 4000,
+    DEACTIVATE_DELAY_MS: 300,
 
     initialize: function () {
         _.bindAll(this, 'check_mode', 'handle_popstate', 'handle_touchstart', 'handle_touchmove',
@@ -40,6 +41,9 @@ NEWSBLUR.Views.MobileLayout = Backbone.View.extend({
         this.following_unread = null;
         this.awaiting_story = null;
         this.$pressed = null;
+        this.deactivate_timer = null;
+        this.suspended_story = null;
+        this.suspended_titles_scroll = null;
         // The screen whose list the page is scrolling in place of, if any (Page scroll below).
         this.page_scroll_screen = null;
 
@@ -68,6 +72,7 @@ NEWSBLUR.Views.MobileLayout = Backbone.View.extend({
         } else {
             this.media_query.addListener(this.check_mode);
         }
+        document.addEventListener('visibilitychange', this.check_mode);
         window.addEventListener('popstate', this.handle_popstate);
         // mobile_layout_view.js supplies the guard reader.js registered before its resize listeners.
         this.resize_width = window.innerWidth;
@@ -107,10 +112,28 @@ NEWSBLUR.Views.MobileLayout = Backbone.View.extend({
 
     check_mode: function () {
         var should_be_active = this.media_query.matches && !NEWSBLUR.Globals.is_anonymous;
-        if (should_be_active && !this.active) {
-            this.activate();
-        } else if (!should_be_active && this.active) {
-            this.deactivate();
+        if (should_be_active) {
+            clearTimeout(this.deactivate_timer);
+            this.deactivate_timer = null;
+            if (!this.active) {
+                this.activate();
+            }
+        } else if (this.active) {
+            // mobile_layout_view.js: iOS Safari can report a non-mobile viewport while switching
+            // apps or briefly during viewport handoff; ignore hidden state and debounce leaving.
+            if (document.hidden) {
+                clearTimeout(this.deactivate_timer);
+                this.deactivate_timer = null;
+            } else if (!this.deactivate_timer) {
+                var self = this;
+                this.deactivate_timer = setTimeout(function () {
+                    self.deactivate_timer = null;
+                    if (self.active && !document.hidden &&
+                        !(self.media_query.matches && !NEWSBLUR.Globals.is_anonymous)) {
+                        self.deactivate();
+                    }
+                }, this.DEACTIVATE_DELAY_MS);
+            }
         }
         // templates/reader/dashboard.xhtml hid the page until the layout knew which it would be.
         this.$body.removeClass('NB-mobile-booting');
@@ -118,6 +141,7 @@ NEWSBLUR.Views.MobileLayout = Backbone.View.extend({
 
     activate: function () {
         this.active = true;
+        this.resize_width = window.innerWidth;
         NEWSBLUR.reader.flags.mobile = true;
         this.own_scroll_restoration();
         this.$body.addClass('NB-mobile');
@@ -127,6 +151,51 @@ NEWSBLUR.Views.MobileLayout = Backbone.View.extend({
         });
 
         var entry = this.utils.read_history_state(window.history.state, window.location.pathname);
+        var active_story = NEWSBLUR.reader.active_story ||
+            (NEWSBLUR.assets.stories.selected && NEWSBLUR.assets.stories.selected());
+        var active_hash = active_story && active_story.get && active_story.get('story_hash');
+        var suspended = this.suspended_story &&
+            this.suspended_story.feed_id === NEWSBLUR.reader.active_feed &&
+            (!active_hash || active_hash === this.suspended_story.story_hash)
+            ? this.suspended_story : null;
+        var restore_hash = (suspended && suspended.story_hash) ||
+            (entry.screen === 'story' && (active_hash || entry.story_hash));
+        var restore_story = restore_hash && NEWSBLUR.assets.stories.get_by_story_hash(restore_hash);
+        var restore_scroll = (suspended && restore_story &&
+            restore_story.get('story_hash') === suspended.story_hash) ? suspended.scroll_top : 0;
+        var restore_titles_scroll = this.suspended_titles_scroll;
+        this.suspended_story = null;
+        this.suspended_titles_scroll = null;
+
+        this.depth = entry.tagged ? entry.depth : 0;
+        this.restore_parent(entry);
+
+        if (entry.screen === 'story' && restore_story) {
+            // mobile_layout_view.js: rebuild the story list beneath in phone layout first so
+            // opening the story pager and restoring its scroll offset are not disturbed.
+            this.refresh_story_layout();
+            this.story_pager.open(restore_story);
+            this.set_screen('story');
+            this.tag_entry('story', restore_story.get('story_hash'));
+            this.update_titles_bar();
+            this.dock_player(true);
+            this.sync_page_scroll();
+            if (restore_scroll > 0) {
+                var restored_hash = restore_story.get('story_hash');
+                var story_el = this.page_scroller('story');
+                if (story_el) story_el.scrollTop = restore_scroll;
+                var self = this;
+                window.requestAnimationFrame(function () {
+                    if (self.active && self.screen === 'story' &&
+                        self.story_pager.story_hash() === restored_hash) {
+                        var el = self.page_scroller('story');
+                        if (el) el.scrollTop = restore_scroll;
+                    }
+                });
+            }
+            return;
+        }
+
         var screen = entry.screen;
         if (screen === 'story' || screen === 'dashboard') {
             // A reload loses the story list and dashboard scroll, so land on the list beneath.
@@ -136,18 +205,37 @@ NEWSBLUR.Views.MobileLayout = Backbone.View.extend({
             this.utils.screen_for_path(window.location.pathname) !== 'titles') {
             screen = 'feeds';
         }
-        this.depth = entry.tagged ? entry.depth : 0;
-        this.restore_parent(entry);
         this.set_screen(screen);
         this.tag_entry(screen);
         this.update_titles_bar();
         this.refresh_story_layout();
         this.dock_player(true);
         this.sync_page_scroll();
+        if (screen === 'titles' && restore_titles_scroll > 0 && NEWSBLUR.assets.stories.length) {
+            var titles_el = this.page_scroller('titles');
+            if (titles_el) titles_el.scrollTop = restore_titles_scroll;
+        }
     },
 
     deactivate: function () {
+        clearTimeout(this.deactivate_timer);
+        this.deactivate_timer = null;
         this.finish_transition();
+        this.suspended_story = null;
+        this.suspended_titles_scroll = null;
+        if (this.screen === 'story' && this.story_pager.story) {
+            var story_el = this.page_scroller('story');
+            var story_scroll = story_el ? Math.round(story_el.scrollTop) : 0;
+            this.suspended_story = {
+                feed_id: NEWSBLUR.reader.active_feed,
+                story_hash: this.story_pager.story_hash(),
+                scroll_top: story_scroll
+            };
+        }
+        if (this.screen === 'titles' || this.screen === 'story') {
+            var titles_el = this.page_scroller('titles');
+            this.suspended_titles_scroll = titles_el ? Math.round(titles_el.scrollTop) : null;
+        }
         this.leave_page_scroll();
         this.story_pager.close();
         this.active = false;
@@ -164,6 +252,7 @@ NEWSBLUR.Views.MobileLayout = Backbone.View.extend({
             $screen[0].style.removeProperty('--nb-mobile-shade-opacity');
         });
         this.screen = null;
+        this.resize_width = window.innerWidth;
         this.dock_player(false);
         this.refresh_story_layout();
         if (NEWSBLUR.reader.layout.outerLayout) {
@@ -572,6 +661,8 @@ NEWSBLUR.Views.MobileLayout = Backbone.View.extend({
 
     // reader.js show_splash_page: the reader closed its story list (Esc, a deleted feed).
     splash_shown: function () {
+        this.suspended_story = null;
+        this.suspended_titles_scroll = null;
         if (!this.active) return;
         this.story_pager.close();
         if (this.screen === 'feeds') return;
@@ -580,6 +671,8 @@ NEWSBLUR.Views.MobileLayout = Backbone.View.extend({
 
     // reader.js reset_feed: the stories under an open story screen are gone.
     feed_reset: function () {
+        this.suspended_story = null;
+        this.suspended_titles_scroll = null;
         if (!this.active || this.screen !== 'story') return;
         if (this.is_following_unread()) {
             this.story_pager.show_loading(gettext('Loading the next unread story...'));
@@ -645,7 +738,14 @@ NEWSBLUR.Views.MobileLayout = Backbone.View.extend({
     },
 
     story_selected: function (story, selected) {
-        if (!this.active || !selected) return;
+        if (!selected) return;
+        if (!this.active) {
+            if (this.suspended_story && story &&
+                story.get('story_hash') !== this.suspended_story.story_hash) {
+                this.suspended_story = null;
+            }
+            return;
+        }
         // handle_story_button: Next unread may load the next feed first, hence the long wait.
         var open_on_select = this.open_on_select && Date.now() - this.open_on_select < 20000;
         this.open_on_select = null;
@@ -1025,6 +1125,13 @@ NEWSBLUR.Views.MobileLayout = Backbone.View.extend({
     // rewriting all its panes (and reader.js resize_window after it), in the middle of the
     // scroll that caused it, which makes the scroll stutter. Only a change of width goes on.
     skip_toolbar_resize: function (e) {
+        // mobile_layout_view.js: stop resize churn while backgrounded or during a transient
+        // non-mobile viewport bounce so jquery.layout and reader.resize_window do not strip
+        // NB-narrow-content or re-lay out panes before deactivation settles.
+        if (this.active && (document.hidden || !this.media_query.matches)) {
+            e.stopImmediatePropagation();
+            return;
+        }
         var width = window.innerWidth;
         var same_width = width === this.resize_width;
         this.resize_width = width;

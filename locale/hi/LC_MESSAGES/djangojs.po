@@ -526,6 +526,12 @@ msgstr[0] "%(count)s जवाब"
 msgstr[1] "%(count)s जवाब"
 
 #, python-format
+msgid "%(count)s save"
+msgid_plural "%(count)s saves"
+msgstr[0] "%(count)s सहेजना"
+msgstr[1] "%(count)s सहेजना"
+
+#, python-format
 msgid "%(count)s saved"
 msgid_plural "%(count)s saved"
 msgstr[0] "%(count)s सहेजा गया"
@@ -1379,6 +1385,9 @@ msgstr "10 घंटे"
 msgid "12-hour"
 msgstr "12-घंटे का"
 
+msgid "15m+"
+msgstr "15 मिनट से अधिक"
+
 msgid "16:10 floating"
 msgstr "16:10 फ़्लोटिंग"
 
@@ -1418,6 +1427,9 @@ msgstr "50/50 ज़िगज़ैग"
 msgid "5× faster feed updates"
 msgstr "5× तेज़ फ़ीड अपडेट"
 
+msgid "5–15m"
+msgstr "5–15 मिनट"
+
 #, python-format
 msgid "< %(count)s story/month"
 msgid_plural "< %(count)s stories/month"
@@ -1430,6 +1442,9 @@ msgstr "< %(value_1)s/माह"
 
 msgid "< 30 stories/month"
 msgstr "< 30 लेख/माह"
+
+msgid "<5m"
+msgstr "<5 मिनट"
 
 #, python-format
 msgid "<b>%(value_1)s day</b> &mdash; exceeds your plan limit of %(value_3)s days"
@@ -1508,6 +1523,9 @@ msgstr "इस साइट पर एक टेक्स्ट क्लास�
 
 msgid "A to Z"
 msgstr "अ से ज्ञ"
+
+msgid "AI"
+msgstr "AI"
 
 msgid "AI Model"
 msgstr "AI मॉडल"
@@ -1597,6 +1615,9 @@ msgstr "साइट जोड़ने &amp; लेख साझा करन�
 
 msgid "Add a classifier"
 msgstr "एक क्लासिफ़ायर जोड़ें"
+
+msgid "Add a custom theme (e.g. urbanism, craft)…"
+msgstr "मनचाहा विषय जोड़ें (जैसे, शहरी नियोजन, हस्तकला)…"
 
 msgid "Add a forwarding address"
 msgstr "एक फ़ॉरवर्डिंग पता जोड़ें"
@@ -1933,6 +1954,9 @@ msgstr "वहाँ पहले से ही किसी दूसरे फ
 
 msgid "Any"
 msgstr "कोई भी"
+
+msgid "Any length"
+msgstr "कोई भी लंबाई"
 
 msgid ""
 "Any public web page: Twitter profiles, Reddit threads, GitHub repos, product pages, job boards, government "
@@ -2365,6 +2389,9 @@ msgstr "नई साइंस फ़िक्शन और फ़ैंटे�
 msgid "Bookmarklet"
 msgstr "बुकमार्कलेट"
 
+msgid "Boosted — click to mute this topic"
+msgstr "बूस्ट किया गया — इस विषय को म्यूट करने के लिए क्लिक करें"
+
 msgid "Borderless"
 msgstr "बिना किनारों वाला"
 
@@ -2461,6 +2488,9 @@ msgstr "बुलेट पॉइंट"
 
 msgid "Bullets"
 msgstr "बुलेट पॉइंट"
+
+msgid "Business & Economics"
+msgstr "व्यापार और अर्थशास्त्र"
 
 msgid "Buttons"
 msgstr "बटन"
@@ -2817,6 +2847,9 @@ msgstr "अपने लेखों के ऊपर आवर्धक का�
 msgid "Click to block"
 msgstr "ब्लॉक करने के लिए क्लिक करें"
 
+msgid "Click to boost this topic"
+msgstr "इस विषय को बूस्ट करने के लिए क्लिक करें"
+
 msgid "Click to rebind shortcut"
 msgstr "शॉर्टकट फिर से बाँधने के लिए क्लिक करें"
 
@@ -2936,6 +2969,9 @@ msgstr "सघन अंतराल: अधिक सघन"
 
 msgid "Complete data ownership"
 msgstr "डेटा पर पूरा स्वामित्व"
+
+msgid "Computing & Math"
+msgstr "कंप्यूटिंग और गणित"
 
 msgid "Concentric card"
 msgstr "संकेंद्रित कार्ड"
@@ -3180,6 +3216,9 @@ msgstr "रचनात्मक"
 msgid "Credit"
 msgstr "श्रेय"
 
+msgid "Culture & Arts"
+msgstr "संस्कृति और कला"
+
 msgid "Current plan"
 msgstr "मौजूदा प्लान"
 
@@ -3349,6 +3388,9 @@ msgstr "सभी कॉपियाँ अस्वीकार करें"
 msgid "Decrease focus level"
 msgstr "फ़ोकस स्तर घटाएँ"
 
+msgid "Deep Dives"
+msgstr "गहन विश्लेषण"
+
 msgid "Deep reads the community gave real time to"
 msgstr "समुदाय ने जिन लेखों को पढ़ने में समय लगाया"
 
@@ -3446,6 +3488,9 @@ msgid "Describing the feeds you want is a Premium Archive feature. Upgrade to se
 msgstr ""
 "आप जिन फ़ीड को चाहते हैं, उनका वर्णन करना Premium Archive की सुविधा है। वर्णन के आधार पर खोजने के लिए "
 "अपग्रेड करें।"
+
+msgid "Design & Internet"
+msgstr "डिज़ाइन और इंटरनेट"
 
 msgctxt "summary length"
 msgid "Detailed"
@@ -3853,6 +3898,12 @@ msgstr "और भी तकनीकी"
 msgid "Evening"
 msgstr "शाम"
 
+msgid "Evergreen essays and enduring long-form writing"
+msgstr "सदाबहार निबंध और लंबे समय तक प्रासंगिक रहने वाली दीर्घ-रूप रचनाएँ"
+
+msgid "Evergreen essays in this collection, ranked by lasting craft and your reading signals."
+msgstr "इस संग्रह के कालजयी निबंध, लेखन-कौशल की स्थायी गुणवत्ता और आपके पढ़ने के संकेतों के आधार पर क्रमबद्ध।"
+
 msgid "Every"
 msgstr "हर"
 
@@ -4224,6 +4275,9 @@ msgstr "कार्रवाइयाँ या कुंजियाँ फ़
 msgid "Filter by date range"
 msgstr "तिथि-सीमा के अनुसार फ़िल्टर करें"
 
+msgid "Filter by keyword (Archive unlocks semantic search)…"
+msgstr "कीवर्ड से फ़िल्टर करें (सार्थक खोज के लिए Archive अनलॉक करें)…"
+
 msgid "Filter by site or classifier..."
 msgstr "साइट या क्लासिफ़ायर के आधार पर फ़िल्टर करें..."
 
@@ -4492,6 +4546,9 @@ msgstr "Mac के लिए"
 
 msgid "For Safari on Mac"
 msgstr "Mac पर Safari के लिए"
+
+msgid "For You"
+msgstr "आपके लिए"
 
 msgid "Force all tall stories to have a max height"
 msgstr "सभी लंबे लेखों की अधिकतम ऊँचाई तय करें"
@@ -5589,6 +5646,9 @@ msgstr "बाईं ओर संरेखित"
 msgid "Length"
 msgstr "लंबाई"
 
+msgid "Less like this"
+msgstr "इस जैसे कम"
+
 msgid "Less than 1"
 msgstr "1 से कम"
 
@@ -5600,6 +5660,9 @@ msgstr "चलिए शुरू करें "
 
 msgid "Let's get some sites to read."
 msgstr "आइए, पढ़ने के लिए कुछ साइटें ढूँढ़ें।"
+
+msgid "Life & Mind"
+msgstr "जीवन और मन"
 
 msgid "Light"
 msgstr "हल्का"
@@ -6101,6 +6164,9 @@ msgstr "प्राकृतिक भाषा क्लासिफ़ाय�
 msgid "More from Reddit"
 msgstr "Reddit से और"
 
+msgid "More like this"
+msgstr "इस जैसे और"
+
 msgid "More voices"
 msgstr "और आवाज़ें"
 
@@ -6199,6 +6265,9 @@ msgstr "साइटें म्यूट करें"
 msgid "Mute this site"
 msgstr "इस साइट को म्यूट करें"
 
+msgid "Mute this theme"
+msgstr "इस थीम को म्यूट करें"
+
 msgid "Muted"
 msgstr "म्यूट किया गया"
 
@@ -6214,6 +6283,9 @@ msgstr "म्यूट किया गया · %(time)s में म्य�
 
 msgid "Muted · unmuting soon"
 msgstr "म्यूट किया गया · जल्द ही अनम्यूट होगा"
+
+msgid "Muted — click to clear"
+msgstr "म्यूट किया गया — हटाने के लिए क्लिक करें"
 
 msgid "My shared stories are public and anybody can reply to me"
 msgstr "मेरे साझा किए गए लेख सार्वजनिक हैं और कोई भी मुझे जवाब दे सकता है"
@@ -7363,6 +7435,9 @@ msgstr "प्रति साइट"
 msgid "Per-feed notification settings"
 msgstr "हर फ़ीड के लिए अलग सूचना सेटिंग"
 
+msgid "Personal Essays"
+msgstr "व्यक्तिगत निबंध"
+
 msgid "Personal blogs about restoring old houses"
 msgstr "पुराने घरों की मरम्मत करने के बारे में निजी ब्लॉग"
 
@@ -7922,6 +7997,9 @@ msgstr "सहेजे गए लेखों के हाइलाइट प�
 
 msgid "Reading saved story..."
 msgstr "सहेजा गया लेख पढ़ा जा रहा है..."
+
+msgid "Reading time"
+msgstr "पढ़ने का समय"
 
 msgid "Reading view"
 msgstr "पढ़ने का दृश्य"
@@ -8506,6 +8584,9 @@ msgstr ""
 msgid "Science"
 msgstr "विज्ञान"
 
+msgid "Science & Nature"
+msgstr ""
+
 msgid "Scientists explaining new research in plain language"
 msgstr "वैज्ञानिक नए शोध को सरल भाषा में समझाते हुए"
 
@@ -8569,6 +8650,9 @@ msgstr "खोज और डायलॉग"
 msgid "Search All Site Stories"
 msgstr "सभी साइटों के लेख खोजें"
 
+msgid "Search Timeless Reads"
+msgstr "कालजयी लेख खोजें"
+
 msgid "Search YouTube channels..."
 msgstr "YouTube चैनल खोजें..."
 
@@ -8586,6 +8670,9 @@ msgstr "आर्काइव में खोजें..."
 
 msgid "Search by name, keyword, or paste a URL..."
 msgstr "नाम, कीवर्ड से खोजें या URL पेस्ट करें..."
+
+msgid "Search essays by theme, idea, or question…"
+msgstr "थीम, विचार या सवाल के आधार पर निबंध खोजें…"
 
 msgid "Search everything with: newsblur stories search \"machine learning\""
 msgstr "सब कुछ खोजें: newsblur stories search \"machine learning\""
@@ -8791,6 +8878,9 @@ msgstr "लेख शीर्षकों में किसी लेख क�
 msgid "Self-Hosted"
 msgstr "स्वयं-होस्टेड"
 
+msgid "Semantic"
+msgstr "सिमैंटिक"
+
 msgid "Semantic matching finds stories about the same topic with different headlines"
 msgstr "अर्थ-आधारित मिलान अलग-अलग हेडलाइन वाले, एक ही विषय के लेख ढूँढता है"
 
@@ -8955,6 +9045,9 @@ msgstr "खरीदारी"
 msgid "Short"
 msgstr "छोटा"
 
+msgid "Short Reads"
+msgstr "संक्षिप्त लेख"
+
 msgid "Shorten all"
 msgstr "सभी छोटे करें"
 
@@ -9043,6 +9136,16 @@ msgstr "टूलटिप दिखाएँ"
 msgid "Show unread counts in the window title"
 msgstr "विंडो शीर्षक में अपठित लेखों की संख्या दिखाएँ"
 
+msgid "Showing Top Saved essays. Upgrade to Premium Archive for adaptive For You ranking and custom theme steering."
+msgstr ""
+"सबसे ज़्यादा सहेजे गए निबंध दिखाए जा रहे हैं। अनुकूलनशील “आपके लिए” रैंकिंग और कस्टम थीम नियंत्रण के लिए "
+"Premium Archive में अपग्रेड करें।"
+
+msgid "Showing keyword matches. Upgrade to Premium Archive for semantic search and adaptive For You ranking."
+msgstr ""
+"कीवर्ड मिलान दिखाए जा रहे हैं। सार्थक खोज और अनुकूलनशील “आपके लिए” रैंकिंग के लिए Premium Archive में "
+"अपग्रेड करें।"
+
 #, python-format
 msgid "Showing stories between <b>%(start_date)s</b> and <b>%(end_date)s</b>"
 msgstr "<b>%(start_date)s</b> और <b>%(end_date)s</b> के बीच के लेख दिखाए जा रहे हैं"
@@ -9061,6 +9164,9 @@ msgstr "<b>%(date)s</b> के लेख दिखाए जा रहे है
 
 msgid "Shows a toolbar button with your unread count"
 msgstr "अपठित लेखों की संख्या वाला टूलबार बटन दिखाता है"
+
+msgid "Shuffle"
+msgstr "क्रम बदलें"
 
 msgid "Side thumb"
 msgstr "किनारे का थंबनेल"
@@ -9245,6 +9351,9 @@ msgstr "सोशल कनेक्शन"
 msgid "Social features"
 msgstr "सोशल सुविधाएँ"
 
+msgid "Society & History"
+msgstr "समाज और इतिहास"
+
 msgid "Soft"
 msgstr "नरम"
 
@@ -9334,6 +9443,9 @@ msgstr "क्रमबद्ध करें "
 
 msgid "Sort By"
 msgstr "क्रमबद्ध करें"
+
+msgid "Sort essays"
+msgstr "लेखों को क्रमबद्ध करें"
 
 msgid "Sort the river oldest-first or newest-first from the feed options popover."
 msgstr "फ़ीड विकल्पों के पॉपओवर से समाचार धारा को पुराने-से-नए या नए-से-पुराने क्रम में लगाएँ।"
@@ -10054,6 +10166,11 @@ msgstr "प्रौद्योगिकी"
 msgid "Temporarily turn off feeds"
 msgstr "फ़ीड अस्थायी रूप से बंद करें"
 
+msgid "Tens of thousands of enduring essays and blogs, tagged by theme and tuned to what holds your attention."
+msgstr ""
+"थीम के अनुसार टैग किए गए और आपकी रुचि के मुताबिक चुने गए, लंबे समय तक प्रासंगिक रहने वाले दसियों हज़ार "
+"निबंध और ब्लॉग।"
+
 msgid "Terminal"
 msgstr "टर्मिनल"
 
@@ -10309,8 +10426,14 @@ msgstr "थीम: हल्की"
 msgid "Theme: Sepia"
 msgstr "थीम: सेपिया"
 
+msgid "Themes"
+msgstr "थीम"
+
 msgid "Themes & Customization"
 msgstr "थीम और अनुकूलन"
+
+msgid "Themes & Tags"
+msgstr "विषय और टैग"
 
 #, python-format
 msgid "Then from %(source)s"
@@ -10568,6 +10691,12 @@ msgstr "समयावधि"
 msgid "Time: %(value_1)s"
 msgstr "समय: %(value_1)s"
 
+msgid "Timeless Reads"
+msgstr "शाश्वत लेख"
+
+msgid "Timeless Reads on NewsBlur"
+msgstr "NewsBlur पर कालातीत लेख"
+
 msgid "Timeline"
 msgstr "टाइमलाइन"
 
@@ -10720,6 +10849,9 @@ msgstr "शीर्ष डोमेन"
 msgid "Top Level"
 msgstr "शीर्ष स्तर"
 
+msgid "Top Saved"
+msgstr "सबसे ज़्यादा सहेजे गए"
+
 msgid "Top banner"
 msgstr "ऊपरी बैनर"
 
@@ -10748,6 +10880,9 @@ msgid "Train NewsBlur to show you what you want and hide what you don't. You're 
 msgstr ""
 "NewsBlur को ट्रेन करें कि आपको क्या दिखाना है और क्या छिपाना है। नियंत्रण आपके हाथ में है, किसी एल्गोरिदम "
 "के नहीं।"
+
+msgid "Train Timeless Reads"
+msgstr "शाश्वत लेखों को प्रशिक्षित करें"
 
 msgid "Train across folders or globally on Premium Archive"
 msgstr "Premium Archive में फ़ोल्डरों पर या सभी जगह ट्रेनिंग करें"
@@ -11150,6 +11285,9 @@ msgstr "अपग्रेड करें"
 #, python-format
 msgid "Upgrade to %(value_1)s"
 msgstr "%(value_1)s में अपग्रेड करें"
+
+msgid "Upgrade to Archive"
+msgstr "Archive में अपग्रेड करें"
 
 msgid "Upgrade to Archive or Pro"
 msgstr "Archive या Pro में अपग्रेड करें"

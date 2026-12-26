@@ -277,6 +277,10 @@ body:where(.NB-sepia) {
     color: var(--nb-sepia-500);
 }
 
+:where(.NB-sepia) #story_titles {
+    background-color: var(--nb-sepia-100);
+}
+
 :where(.NB-sepia) .NB-feedbar {
     border-bottom-color: var(--nb-sepia-250);
     background-color: var(--nb-sepia-150);

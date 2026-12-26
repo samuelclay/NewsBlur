@@ -63,6 +63,7 @@ public class PrefConstants {
     public static final String WIDELY_READ_STORIES_FOLDER_NAME = "widely_read_stories";
     public static final String LONG_READS_FOLDER_NAME = "long_reads";
     public static final String GOOD_READS_FOLDER_NAME = "good_reads";
+    public static final String TIMELESS_READS_FOLDER_NAME = "timeless_reads";
 
     public static final String DEFAULT_STORY_ORDER = "default_story_order";
     public static final String DEFAULT_READ_FILTER = "default_read_filter";
@@ -121,6 +122,7 @@ public class PrefConstants {
     public static final String ENABLE_ROW_WIDELY_READ_STORIES = "enable_row_widely_read_stories";
     public static final String ENABLE_ROW_LONG_READS = "enable_row_long_reads";
     public static final String ENABLE_ROW_GOOD_READS = "enable_row_good_reads";
+    public static final String ENABLE_ROW_TIMELESS_READS = "enable_row_timeless_reads";
 
     public static final String FEED_LIST_ORDER_ALPHABETICAL = "feed_list_order_alphabetical";
     public static final String FEED_LIST_ORDER_MOST_USED_AT_TOP = "feed_list_order_most_used_at_top";

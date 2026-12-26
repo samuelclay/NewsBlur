@@ -35,6 +35,7 @@ enum WidgetStorySource: String, CaseIterable {
     case widelyRead = "trending:well_read"
     case longReads = "trending:long_reads"
     case goodReads = "trending:good_reads"
+    case timelessReads = "trending:timeless_reads"
 
     var trendingType: String? {
         self == .infrequent ? nil : String(rawValue.dropFirst("trending:".count))

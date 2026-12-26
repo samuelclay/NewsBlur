@@ -282,6 +282,22 @@
     return MAX(0.0, MIN(1.0, scrollView.contentOffset.y / scrollView.contentSize.height));
 }
 
+- (void)recordTimelessScrollDepth {
+    NSString *storyHash = [self.activeStory objectForKey:@"story_hash"];
+    if (storyHash.length == 0 || [self.activeStory objectForKey:@"timeless"] == nil) return;
+    UIScrollView *scrollView = self.webView.scrollView;
+    if (!scrollView) return;
+    UIEdgeInsets insets = scrollView.adjustedContentInset;
+    CGFloat contentHeight = scrollView.contentSize.height;
+    CGFloat viewportHeight = CGRectGetHeight(scrollView.bounds);
+    if (!isfinite(contentHeight) || contentHeight <= 0 || !isfinite(viewportHeight) || viewportHeight <= 0) return;
+    CGFloat minOffset = -insets.top;
+    CGFloat maxOffset = MAX(minOffset, contentHeight + insets.bottom - viewportHeight);
+    CGFloat scrollable = MAX(1.0, maxOffset - minOffset);
+    CGFloat depth = (scrollView.contentOffset.y - minOffset) / scrollable;
+    [[TimelessReadsStore shared] recordScrollDepth:depth forStoryHash:storyHash];
+}
+
 - (void)restoreScrollFraction:(CGFloat)fraction {
     CGFloat clamped = MAX(0.0, MIN(1.0, fraction));
     scrollPct = clamped;
@@ -2059,7 +2075,8 @@
         }
     }
     NSString *storyTags = @"";
-    if ([self.activeStory objectForKey:@"story_tags"]) {
+    BOOL hasTimelessMeta = [[self.activeStory objectForKey:@"timeless"] isKindOfClass:[NSDictionary class]];
+    if (!hasTimelessMeta && [self.activeStory objectForKey:@"story_tags"]) {
         NSArray *tagArray = [self.activeStory objectForKey:@"story_tags"];
         if ([tagArray count] > 0) {
             NSMutableArray *tagStrings = [NSMutableArray array];
@@ -2239,6 +2256,7 @@
 
     // StoryDetailObjCViewController.m shows matched natural language prompts like the web's story header (AIClassifiers.swift).
     NSString *storyAIClassifiers = [StoryAIClassifierPills headerHTMLFor:[self.activeStory objectForKey:@"prompt_classifiers"]];
+    NSString *storyTimelessBar = [TimelessReadsStore storyHeaderHTMLFor:self.activeStory];
 
     NSString *storyToggleChanges = [self.activeStory[@"has_modifications"] boolValue] ? [NSString stringWithFormat:@"<a href=\"http://ios.newsblur.com/togglechanges\" "
                                                                            "class=\"NB-story-toggle-changes\" id=\"NB-story-toggle-changes\">%@</a><span class=\"NB-middot\">&middot;</span>", [(self.activeStory[@"story_changes"] != nil ? [NBLocalization text:@"Hide Changes"] : [NBLocalization text:@"Show Changes"]) stringByEncodingHTMLEntities]] : @"";
@@ -2279,7 +2297,7 @@
                              "%@"
                              "%@"
                              "<div class=\"NB-feed-story-lead NB-feed-story-lead-inside\" aria-hidden=\"true\"></div>"
-                             "</div><div class=\"NB-feed-story-lead NB-feed-story-lead-below\" aria-hidden=\"true\"></div></div>",
+                             "</div><div class=\"NB-feed-story-lead NB-feed-story-lead-below\" aria-hidden=\"true\"></div></div>%@",
                              layout.headerClass,
                              layout.headerAttributes,
                              layout.band,
@@ -2298,7 +2316,8 @@
                              storyUrlMatch,
                              storyAIClassifiers,
                              storyStarred,
-                             storyUserTags];
+                             storyUserTags,
+                             storyTimelessBar];
     return storyHeader;
 }
 
@@ -3018,6 +3037,9 @@
         if (!hasScrolled && topPosition != 0) {
             hasScrolled = YES;
         }
+        if ([self isActiveVisibleStoryPage]) {
+            [self recordTimelessScrollDepth];
+        }
 
         if (hasScrolled && !atTop && [appDelegate.feedDetailViewController markStoryReadIfNeeded:activeStory isScrolling:YES]) {
             [appDelegate.feedDetailViewController redrawUnreadStory];
@@ -3340,6 +3362,85 @@
         // reset the active comment
         appDelegate.activeComment = nil;
         appDelegate.activeShareType = action;
+
+        if ([action isEqualToString:@"timeless-vote"] && urlComponents.count > 2) {
+            NSInteger voteVal = [[urlComponents objectAtIndex:2] integerValue];
+            NSString *storyHash = [self.activeStory objectForKey:@"story_hash"];
+            if (storyHash.length > 0) {
+                [[TimelessReadsStore shared] sendFeedbackWithStoryHash:storyHash
+                                                                 value:voteVal
+                                                           appDelegate:appDelegate
+                                                            completion:^(NSInteger savedVote) {
+                    dispatch_async(dispatch_get_main_queue(), ^{
+                        // StoryDetailObjCViewController.m: Update the matching cached story in activeFeedStories
+                        // and only mutate/redraw self.activeStory if this recycled controller still shows storyHash.
+                        NSMutableArray *feedStories = [appDelegate.storiesCollection.activeFeedStories mutableCopy];
+                        for (NSUInteger idx = 0; idx < feedStories.count; idx++) {
+                            NSDictionary *entry = feedStories[idx];
+                            if ([entry[@"story_hash"] isEqualToString:storyHash]) {
+                                NSMutableDictionary *updatedEntry = [entry mutableCopy];
+                                NSMutableDictionary *entryTl = [[updatedEntry objectForKey:@"timeless"] mutableCopy];
+                                if (entryTl) {
+                                    entryTl[@"vote"] = @(savedVote);
+                                    updatedEntry[@"timeless"] = entryTl;
+                                    feedStories[idx] = updatedEntry;
+                                    appDelegate.storiesCollection.activeFeedStories = feedStories;
+                                }
+                                break;
+                            }
+                        }
+
+                        NSString *currentHash = [self.activeStory objectForKey:@"story_hash"];
+                        if (![currentHash isEqualToString:storyHash]) {
+                            return;
+                        }
+                        NSMutableDictionary *mutableStory = [self.activeStory mutableCopy];
+                        NSMutableDictionary *tl = [[mutableStory objectForKey:@"timeless"] mutableCopy];
+                        if (tl) {
+                            tl[@"vote"] = @(savedVote);
+                            mutableStory[@"timeless"] = tl;
+                            self.activeStory = mutableStory;
+                            [self drawStory];
+                        }
+                    });
+                }];
+            }
+            decisionHandler(WKNavigationActionPolicyCancel);
+            return;
+        }
+
+        if ([action isEqualToString:@"timeless-topic"]) {
+            NSString *topic = nil;
+            for (NSURLQueryItem *item in components.queryItems) {
+                if ([item.name isEqualToString:@"label"]) {
+                    topic = item.value;
+                    break;
+                }
+            }
+            if (topic.length == 0 && urlComponents.count > 2) {
+                topic = [[urlComponents objectAtIndex:2] stringByRemovingPercentEncoding];
+            }
+            NSString *storyHash = [self.activeStory objectForKey:@"story_hash"];
+            if (topic.length > 0) {
+                [[TimelessReadsStore shared] toggleInterestWithLabel:topic
+                                                                mode:@"boost"
+                                                              action:@"toggle"
+                                                         appDelegate:appDelegate
+                                                          completion:^(BOOL updated) {
+                    dispatch_async(dispatch_get_main_queue(), ^{
+                        if (updated) {
+                            if ([[self.activeStory objectForKey:@"story_hash"] isEqualToString:storyHash]) {
+                                [self drawStory];
+                            }
+                        } else if (!TimelessReadsStore.shared.isArchive) {
+                            [appDelegate showPremiumDialog];
+                        }
+                    });
+                }];
+            }
+            decisionHandler(WKNavigationActionPolicyCancel);
+            return;
+        }
         
         if ([action isEqualToString:@"reply"] || 
             [action isEqualToString:@"edit-reply"] ||
@@ -4850,6 +4951,12 @@
     hasScrolled = YES;
     if (contentOffset.y > top) self.hasScrolledAwayFromTop = YES;
     [scrollView setContentOffset:contentOffset animated:YES];
+    NSString *timelessHash = [self.activeStory objectForKey:@"story_hash"];
+    if (timelessHash.length > 0 && [self.activeStory objectForKey:@"timeless"] != nil && [self isActiveVisibleStoryPage]) {
+        CGFloat scrollable = MAX(1.0, bottom - top);
+        CGFloat depth = (contentOffset.y - top) / scrollable;
+        [[TimelessReadsStore shared] recordScrollDepth:depth forStoryHash:timelessHash];
+    }
 }
 
 - (void)scrollPageDown:(id)sender {

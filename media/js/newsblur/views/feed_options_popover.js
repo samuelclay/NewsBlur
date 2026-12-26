@@ -621,6 +621,10 @@ NEWSBLUR.FeedOptionsPopover = NEWSBLUR.ReaderPopover.extend({
         } else if (!changed) {
             return;
         }
+        // feed_options_popover.js: Pass read_filter through so reload_feed can sync Timeless Reads sort state.
+        if (setting.read_filter) {
+            options.read_filter = setting.read_filter;
+        }
 
         this.reload_feed(options);
     },

@@ -10,6 +10,12 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
 
     events: {
         "click": "mark_read",
+        "click .NB-timeless-feedback-vote": "save_timeless_feedback",
+        "click .NB-timeless-story-topic": "toggle_timeless_story_topic",
+        "click .NB-timeless-story-bar": "stop_timeless_bar_event",
+        "mousedown .NB-timeless-story-bar": "stop_timeless_bar_event",
+        "keydown .NB-timeless-story-bar": "stop_timeless_bar_event",
+        "keypress .NB-timeless-story-bar": "stop_timeless_bar_event",
         "click .NB-feed-story-content a": "click_link_in_story",
         "click .NB-feed-story-share-container a": "click_link_in_story",
         "click .NB-feed-story-comments a": "click_link_in_story",
@@ -85,6 +91,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         this.model.bind('change:shared', this.render_comments, this);
         this.model.bind('change:comments', this.render_comments, this);
         this.model.bind('change:story_content', this.render_story_content, this);
+        this.model.bind('change:timeless', this.render_timeless_bar, this);
         this.model.bind('refresh:hidden_text', this.refresh_hidden_text, this);
         this.model.bind('change:images_loaded', function () {
             if (!this.save_view) return;
@@ -157,7 +164,15 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         this.mark_lead_image();
         this.render_comments();
         this.render_cluster_stories();
+        this.render_timeless_bar();
         this.attach_handlers();
+        // story_detail_view.js: When a story is already selected before this view is constructed
+        // (e.g., MobileStoryPager.open() from Grid layout), initialize dwell tracking unless this
+        // view is a detached/prefetched neighbor (feed_floater).
+        if (this.model.get('selected') && !this.options.feed_floater &&
+            this.model.get('timeless') && NEWSBLUR.timeless_tracker) {
+            NEWSBLUR.timeless_tracker.start_reading(this.model);
+        }
         NEWSBLUR.motion.article_parts(this.el);
         // story_detail_view.js preserves appearance state without observing every unselected article forever.
         if (!this.model.get('selected')) NEWSBLUR.motion.pause_parts(this.el);
@@ -428,6 +443,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         var params = this.get_render_params();
         this.$('> .NB-feed-story-header-feed:not(.NB-feed-story-footer-feed)').remove();
         this.$('.NB-feed-story-header').replaceWith($(this.story_header_template(params)));
+        this.render_timeless_bar();
         this.generate_gradients();
         this.mark_lead_image();
         this.observe_sideoptions();
@@ -924,7 +940,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
                 <div class="NB-feed-story-title-container">\
                     <div class="NB-feed-story-sentiment"></div>\
                     <div class="NB-feed-story-manage-icon"></div>\
-                    <a class="NB-feed-story-title" dir="auto" href="<%= story.get("story_permalink") %>"><%= title %></a>\
+                    <a class="NB-feed-story-title" dir="auto" href="<%- story.get("story_permalink") %>"><%= title %></a>\
                 </div>\
                 <div class="NB-feed-story-date-line">\
                     <% if (story.get("has_modifications")) { %>\
@@ -969,7 +985,7 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
                     <div class="NB-feed-story-readtime">\
                         <%- interpolate(ngettext("%(count)s min read", "%(count)s min read", reading_minutes), { count: reading_minutes }, true) %>\
                     </div>\
-                    <% if (story.get("story_tags", []).length) { %>\
+                    <% if (!story.get("timeless") && story.get("story_tags", []).length) { %>\
                         <div class="NB-feed-story-tags">\
                             <span class="NB-middot">&middot;</span>\
                             <% _.each(story.get("story_tags"), function(tag) { %>\
@@ -1168,6 +1184,9 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
     make_story_title: function (story) {
         story = story || this.model;
         var title = story.get('story_title');
+        if (story.get('timeless')) {
+            title = _.escape(title || '');
+        }
         var classifiers = NEWSBLUR.assets.classifiers[story.get('story_feed_id')];
         var feed_titles = classifiers && classifiers.titles || [];
         var self = this;
@@ -1370,6 +1389,210 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         this.remove();
     },
 
+    stop_timeless_bar_event: function (e) {
+        e.stopPropagation();
+    },
+
+    render_timeless_bar: function () {
+        var $existing = this.$('.NB-timeless-story-bar');
+        if ($existing && $existing.remove) $existing.remove();
+        var tl = this.model.get('timeless');
+        this.$el.toggleClass('NB-feed-story-timeless', !!tl);
+        if (!tl) return;
+
+        var profile = (NEWSBLUR.assets.timeless_meta && NEWSBLUR.assets.timeless_meta.profile) || {};
+        var boosted_lower = _.map((profile.boosted_themes || []).concat(profile.custom_interests || []), function (s) { return String(s).toLowerCase(); });
+        var muted_lower = _.map(profile.muted_themes || [], function (s) { return String(s).toLowerCase(); });
+        var vote = parseInt(tl.vote || this.model.get('recommendation_feedback') || 0, 10);
+
+        // story_detail_view.js: Full-width seam band (compass + summary + right-aligned facts)
+        // with compact thumbs More/Less feedback controls and classifier topic pills.
+        var facts = [];
+        var theme_label = (tl.theme && NEWSBLUR.reader && NEWSBLUR.reader._timeless_theme_name)
+            ? (NEWSBLUR.reader._timeless_theme_name(tl.theme) || tl.theme_name)
+            : tl.theme_name;
+        if (theme_label) facts.push(theme_label);
+        if (tl.reading_minutes) {
+            facts.push(interpolate(ngettext('%(count)s min read', '%(count)s min read', tl.reading_minutes), {
+                count: tl.reading_minutes
+            }, true));
+        }
+        if (tl.saves_count) {
+            facts.push(interpolate(ngettext('%(count)s save', '%(count)s saves', tl.saves_count), {
+                count: Inflector.commas(tl.saves_count)
+            }, true));
+        }
+
+        var seen_topics = {};
+        var topic_labels = [];
+        _.each((tl.subtopics || []).concat(tl.style_tags || []), function (raw) {
+            if (!raw) return;
+            var label = String(raw).trim();
+            var key = label.toLowerCase();
+            if (!label || seen_topics[key] || topic_labels.length >= 5) return;
+            seen_topics[key] = true;
+            topic_labels.push(label);
+        });
+
+        var feedback_cls = 'NB-timeless-feedback';
+        if (vote === 1) feedback_cls += ' NB-feedback-more';
+        else if (vote === -1) feedback_cls += ' NB-feedback-less';
+
+        var $top = (tl.hook || facts.length) ? $.make('div', { className: 'NB-timeless-seam-top' }, [
+            tl.hook ? $.make('div', { className: 'NB-timeless-seam-desc' }, [
+                $.make('span', { className: 'NB-timeless-ico NB-timeless-ico-compass', 'aria-hidden': 'true' }),
+                $.make('span', { className: 'NB-timeless-story-hook', dir: 'auto' }).text(String(tl.hook))
+            ]) : null,
+            facts.length ? $.make('div', { className: 'NB-timeless-story-facts' }).text(facts.join(' · ')) : null
+        ]) : null;
+
+        var $controls = $.make('div', { className: 'NB-timeless-story-controls' }, [
+            NEWSBLUR.Globals.is_authenticated ? $.make('div', {
+                className: feedback_cls,
+                role: 'group',
+                'aria-label': gettext('Train Timeless Reads')
+            }, [
+                $.make('button', {
+                    type: 'button',
+                    className: 'NB-timeless-feedback-vote' + (vote === 1 ? ' NB-active' : ''),
+                    'data-value': '1',
+                    'aria-pressed': vote === 1 ? 'true' : 'false'
+                }, [
+                    $.make('span', { className: 'NB-timeless-ico NB-timeless-ico-up', 'aria-hidden': 'true' }),
+                    $.make('span', {}, gettext('More like this'))
+                ]),
+                $.make('button', {
+                    type: 'button',
+                    className: 'NB-timeless-feedback-vote' + (vote === -1 ? ' NB-active' : ''),
+                    'data-value': '-1',
+                    'aria-pressed': vote === -1 ? 'true' : 'false'
+                }, [
+                    $.make('span', { className: 'NB-timeless-ico NB-timeless-ico-down', 'aria-hidden': 'true' }),
+                    $.make('span', {}, gettext('Less like this'))
+                ])
+            ]) : null,
+            topic_labels.length ? $.make('div', { className: 'NB-timeless-story-topics' },
+                _.map(topic_labels, function (label) {
+                    var lower = label.toLowerCase();
+                    var is_boosted = _.contains(boosted_lower, lower);
+                    var is_muted = _.contains(muted_lower, lower);
+                    var state = is_boosted ? 'up' : (is_muted ? 'down' : 'neutral');
+                    var cls = 'NB-timeless-story-topic' + (is_boosted ? ' NB-boosted' : '') + (is_muted ? ' NB-muted' : '');
+                    var ico_cls = 'NB-timeless-ico NB-timeless-topic-ico ' + (is_muted ? 'NB-timeless-ico-down' : 'NB-timeless-ico-up');
+                    var tooltip = is_boosted
+                        ? gettext('Boosted — click to mute this topic')
+                        : (is_muted ? gettext('Muted — click to clear') : gettext('Click to boost this topic'));
+                    return $.make('button', {
+                        type: 'button',
+                        className: cls,
+                        'data-label': label,
+                        'data-state': state,
+                        'aria-pressed': state === 'neutral' ? 'false' : 'true',
+                        title: tooltip
+                    }, [
+                        $.make('span', { dir: 'auto' }).text(label),
+                        $.make('span', { className: ico_cls, 'aria-hidden': 'true' })
+                    ]);
+                })
+            ) : null
+        ]);
+
+        var $bar = $.make('div', { className: 'NB-timeless-story-bar' }, [$top, $controls]);
+        var $header = this.$('.NB-feed-story-header');
+        if ($header.length) {
+            $header.after($bar);
+        } else {
+            this.$('.NB-feed-story-header-info').append($bar);
+        }
+    },
+
+    save_timeless_feedback: function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var $btn = $(e.currentTarget);
+        var clicked = parseInt($btn.attr('data-value'), 10);
+        var tl = _.clone(this.model.get('timeless') || {});
+        var current = parseInt(tl.vote || 0, 10);
+        var next = (current === clicked) ? 0 : clicked;
+
+        // Optimistic update so thumbs toggle feels instant before the network round-trip finishes
+        tl.vote = next;
+        this.model.set({ timeless: tl, recommendation_feedback: next });
+        NEWSBLUR.assets.save_timeless_feedback(this.model.get('story_hash'), next);
+    },
+
+    toggle_timeless_story_topic: function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var label = $(e.currentTarget).attr('data-label');
+        if (!label) return;
+        if (!NEWSBLUR.Globals.is_archive) {
+            NEWSBLUR.reader.open_premium_upgrade_modal({ highlight_feature: 'archive' });
+            return;
+        }
+        var self = this;
+        var profile = _.clone((NEWSBLUR.assets.timeless_meta && NEWSBLUR.assets.timeless_meta.profile) || {});
+        var lower = String(label).toLowerCase();
+        var boosted_themes = _.clone(profile.boosted_themes || []);
+        var muted_themes = _.clone(profile.muted_themes || []);
+        var custom_interests = _.clone(profile.custom_interests || []);
+        var is_boosted = _.any(boosted_themes.concat(custom_interests), function (s) { return String(s).toLowerCase() === lower; });
+        var is_muted = _.any(muted_themes, function (s) { return String(s).toLowerCase() === lower; });
+
+        var strip_ci = function (arr) {
+            return _.reject(arr, function (s) { return String(s).toLowerCase() === lower; });
+        };
+
+        // Cycle: neutral -> boost -> mute -> clear (optimistic update for instant click feel)
+        var params;
+        if (is_boosted) {
+            params = { label: label, mode: 'mute', action: 'toggle' };
+            boosted_themes = strip_ci(boosted_themes);
+            custom_interests = strip_ci(custom_interests);
+            muted_themes = strip_ci(muted_themes).concat([label]);
+        } else if (is_muted) {
+            params = { label: label, mode: 'mute', action: 'remove' };
+            muted_themes = strip_ci(muted_themes);
+        } else {
+            params = { label: label, mode: 'boost', action: 'toggle' };
+            muted_themes = strip_ci(muted_themes);
+            boosted_themes = strip_ci(boosted_themes).concat([label]);
+        }
+
+        var apply_profile = function (next_profile) {
+            NEWSBLUR.assets.timeless_meta = _.extend({}, NEWSBLUR.assets.timeless_meta, { profile: next_profile });
+            self.render_timeless_bar();
+            if (NEWSBLUR.assets.stories) {
+                NEWSBLUR.assets.stories.each(function (story) {
+                    if (story !== self.model && story.get('timeless') && story.story_view && story.story_view.render_timeless_bar) {
+                        story.story_view.render_timeless_bar();
+                    }
+                });
+            }
+            if (NEWSBLUR.app.story_titles && NEWSBLUR.app.story_titles.timeless_filter_view) {
+                NEWSBLUR.app.story_titles.timeless_filter_view.render();
+            }
+            if (NEWSBLUR.app.story_list && NEWSBLUR.app.story_list.timeless_filter_view) {
+                NEWSBLUR.app.story_list.timeless_filter_view.render();
+            }
+        };
+
+        apply_profile(_.extend({}, profile, {
+            boosted_themes: boosted_themes,
+            muted_themes: muted_themes,
+            custom_interests: custom_interests
+        }));
+
+        var seq = (NEWSBLUR.assets._timeless_topic_seq || 0) + 1;
+        NEWSBLUR.assets._timeless_topic_seq = seq;
+        NEWSBLUR.assets.update_timeless_interests(params, function (data) {
+            if (seq !== NEWSBLUR.assets._timeless_topic_seq) return;
+            if (data && data.profile) {
+                apply_profile(data.profile);
+            }
+        });
+    },
+
     render_intelligence: function (options) {
         options = options || {};
         var score = this.model.score();
@@ -1457,6 +1680,9 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
     toggle_selected: function (model, selected, options) {
         options = options || {};
         this.$el.toggleClass('NB-selected', !!this.model.get('selected'));
+        if (selected && this.model.get('timeless') && NEWSBLUR.timeless_tracker) {
+            NEWSBLUR.timeless_tracker.start_reading(this.model);
+        }
         // story_detail_view.js observes individual actions and async social/cluster sections without moving their bars.
         if (selected) NEWSBLUR.motion.article_parts(this.el, { animate: this._motion_entrance_frame != null });
         else NEWSBLUR.motion.pause_parts(this.el);

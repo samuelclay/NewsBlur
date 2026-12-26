@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    style="?selectorTopLevelBackground"
+    android:layout_width="fill_parent"
+    android:layout_height="wrap_content">
+
+    <ImageView
+        android:id="@+id/row_everything_icon"
+        android:layout_width="19dp"
+        android:layout_height="19dp"
+        android:layout_alignParentStart="true"
+        android:layout_centerVertical="true"
+        android:layout_marginStart="12dp"
+        android:layout_marginEnd="12dp"
+        android:contentDescription="@string/description_row_folder_icon"
+        android:src="@drawable/ic_timeless_reads" />
+
+    <ImageView
+        android:id="@+id/row_folder_indicator"
+        android:layout_width="26dp"
+        android:layout_height="22dp"
+        android:layout_alignParentEnd="true"
+        android:layout_centerVertical="true"
+        android:layout_marginEnd="4dp"
+        android:contentDescription="@string/description_row_folder_icon"
+        android:paddingStart="6dp"
+        android:paddingEnd="8dp"
+        android:src="@drawable/ic_arrow_up" />
+
+    <TextView
+        android:id="@+id/row_staff_badge"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_centerVertical="true"
+        android:layout_toStartOf="@id/row_folder_indicator"
+        android:layout_marginEnd="6dp"
+        android:letterSpacing="0.04"
+        android:text="@string/staff_only_badge"
+        android:textAllCaps="true"
+        android:textSize="9sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/row_foldername"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_centerVertical="true"
+        android:layout_toStartOf="@id/row_staff_badge"
+        android:layout_toEndOf="@id/row_everything_icon"
+        android:letterSpacing="@dimen/extra_letter_spacing"
+        android:text="@string/timeless_reads_title" />
+
+</RelativeLayout>

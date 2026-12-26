@@ -5,6 +5,7 @@ import com.newsblur.domain.Story
 import com.newsblur.preference.PrefsRepo
 import com.newsblur.util.ReadingAction
 import com.newsblur.util.ShareQuoteHelper
+import com.newsblur.util.TimelessReadsState
 import com.newsblur.util.doLocal
 import javax.inject.Inject
 
@@ -38,6 +39,7 @@ class StoryRepositoryImpl
             sourceUserIdString: String?,
             quote: String,
         ) {
+            TimelessReadsState.recordStoryShared(story.storyHash, true)
             val sourceUserId = story.sourceUserId ?: sourceUserIdString
             val combinedComment = ShareQuoteHelper.buildCommentsWithQuote(quote, comment)
             val ra = ReadingAction.ShareStory(story.storyHash, story.id, story.feedId, sourceUserId, combinedComment)
@@ -46,6 +48,7 @@ class StoryRepositoryImpl
         }
 
         override suspend fun unshareStory(story: Story) {
+            TimelessReadsState.recordStoryShared(story.storyHash, false)
             val ra = ReadingAction.UnshareStory(story.storyHash, story.id, story.feedId)
             dbHelper.enqueueAction(ra)
             ra.doLocal(dbHelper, prefsRepo)

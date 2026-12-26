@@ -464,6 +464,11 @@ msgid_plural "%(count)s replies"
 msgstr[0] "%(count)s件の返信"
 
 #, python-format
+msgid "%(count)s save"
+msgid_plural "%(count)s saves"
+msgstr[0] "%(count)s 件保存"
+
+#, python-format
 msgid "%(count)s saved"
 msgid_plural "%(count)s saved"
 msgstr[0] "%(count)s件保存済み"
@@ -1254,6 +1259,9 @@ msgstr "10時間"
 msgid "12-hour"
 msgstr "12時間"
 
+msgid "15m+"
+msgstr "15分以上"
+
 msgid "16:10 floating"
 msgstr "16:10 浮動"
 
@@ -1293,6 +1301,9 @@ msgstr "50/50のジグザグ"
 msgid "5× faster feed updates"
 msgstr "フィード更新が5倍高速"
 
+msgid "5–15m"
+msgstr "5～15分"
+
 #, python-format
 msgid "< %(count)s story/month"
 msgid_plural "< %(count)s stories/month"
@@ -1304,6 +1315,9 @@ msgstr "< %(value_1)s/月"
 
 msgid "< 30 stories/month"
 msgstr "月30件未満"
+
+msgid "<5m"
+msgstr "5分未満"
 
 #, python-format
 msgid "<b>%(value_1)s day</b> &mdash; exceeds your plan limit of %(value_3)s days"
@@ -1379,6 +1393,9 @@ msgstr "このサイトのテキスト分類器は、月に1クレジット未�
 
 msgid "A to Z"
 msgstr "AからZ"
+
+msgid "AI"
+msgstr "AI"
 
 msgid "AI Model"
 msgstr "AIモデル"
@@ -1467,6 +1484,9 @@ msgstr "サイト追加 &amp; 記事共有ブックマークレット"
 
 msgid "Add a classifier"
 msgstr "分類器を追加"
+
+msgid "Add a custom theme (e.g. urbanism, craft)…"
+msgstr "カスタムテーマを追加（例：都市計画、工芸）…"
 
 msgid "Add a forwarding address"
 msgstr "転送先アドレスを追加"
@@ -1787,6 +1807,9 @@ msgstr "そこにはすでに同じ名前のフォルダーがあります。"
 
 msgid "Any"
 msgstr "すべて"
+
+msgid "Any length"
+msgstr "長さを指定しない"
 
 msgid ""
 "Any public web page: Twitter profiles, Reddit threads, GitHub repos, product pages, job boards, government "
@@ -2204,6 +2227,9 @@ msgstr "新作SF・ファンタジー小説の書評"
 msgid "Bookmarklet"
 msgstr "ブックマークレット"
 
+msgid "Boosted — click to mute this topic"
+msgstr "ブースト中 — クリックしてこのトピックをミュート"
+
 msgid "Borderless"
 msgstr "枠線なし"
 
@@ -2296,6 +2322,9 @@ msgstr "箇条書き"
 
 msgid "Bullets"
 msgstr "箇条書き"
+
+msgid "Business & Economics"
+msgstr "ビジネスと経済"
 
 msgid "Buttons"
 msgstr "ボタン"
@@ -2644,6 +2673,9 @@ msgstr "記事の上にある虫眼鏡をクリックするか、/を押すと�
 msgid "Click to block"
 msgstr "クリックしてブロック"
 
+msgid "Click to boost this topic"
+msgstr "クリックしてこのトピックをおすすめ"
+
 msgid "Click to rebind shortcut"
 msgstr "クリックしてショートカットを再割り当て"
 
@@ -2763,6 +2795,9 @@ msgstr "コンパクトな間隔：より高密度"
 
 msgid "Complete data ownership"
 msgstr "データを完全に自分で管理"
+
+msgid "Computing & Math"
+msgstr "コンピューターと数学"
 
 msgid "Concentric card"
 msgstr "同心円カード"
@@ -2997,6 +3032,9 @@ msgstr "クリエイティブ"
 msgid "Credit"
 msgstr "クレジット"
 
+msgid "Culture & Arts"
+msgstr "文化・芸術"
+
 msgid "Current plan"
 msgstr "現在のプラン"
 
@@ -3162,6 +3200,9 @@ msgstr "すべてのコピーを拒否"
 msgid "Decrease focus level"
 msgstr "フォーカスレベルを下げる"
 
+msgid "Deep Dives"
+msgstr "深掘り記事"
+
 msgid "Deep reads the community gave real time to"
 msgstr "コミュニティが時間をかけて読んだ記事"
 
@@ -3256,6 +3297,9 @@ msgstr "読みたい内容を説明すると、NewsBlurが一致するフィー�
 
 msgid "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description."
 msgstr "希望するフィードを説明で探す機能は、プレミアムアーカイブの機能です。説明で検索するにはアップグレードしてください。"
+
+msgid "Design & Internet"
+msgstr "デザイン・インターネット"
 
 msgctxt "summary length"
 msgid "Detailed"
@@ -3654,6 +3698,12 @@ msgstr "さらにマニアック"
 msgid "Evening"
 msgstr "夕方"
 
+msgid "Evergreen essays and enduring long-form writing"
+msgstr "色あせないエッセイと、長く読み継がれる長文記事"
+
+msgid "Evergreen essays in this collection, ranked by lasting craft and your reading signals."
+msgstr "このコレクションの長く読み継がれるエッセイを、文章の完成度とあなたの読書傾向に基づいてランキングしています。"
+
 msgid "Every"
 msgstr "更新間隔"
 
@@ -4018,6 +4068,9 @@ msgstr "操作またはキーを検索…"
 msgid "Filter by date range"
 msgstr "期間で絞り込む"
 
+msgid "Filter by keyword (Archive unlocks semantic search)…"
+msgstr "キーワードで絞り込む（アーカイブでセマンティック検索を利用できます）…"
+
 msgid "Filter by site or classifier..."
 msgstr "サイトまたは分類器で絞り込む..."
 
@@ -4282,6 +4335,9 @@ msgstr "Mac用"
 
 msgid "For Safari on Mac"
 msgstr "Mac版Safari用"
+
+msgid "For You"
+msgstr "あなた向け"
 
 msgid "Force all tall stories to have a max height"
 msgstr "縦長の記事すべてに最大高さを設定する"
@@ -5355,6 +5411,9 @@ msgstr "左揃え"
 msgid "Length"
 msgstr "長さ"
 
+msgid "Less like this"
+msgstr "これに似た記事を減らす"
+
 msgid "Less than 1"
 msgstr "1未満"
 
@@ -5366,6 +5425,9 @@ msgstr "さっそく始めましょう"
 
 msgid "Let's get some sites to read."
 msgstr "読めるサイトを追加しましょう。"
+
+msgid "Life & Mind"
+msgstr "ライフ＆マインド"
 
 msgid "Light"
 msgstr "ライト"
@@ -5853,6 +5915,9 @@ msgstr "自然言語分類器用の月間クレジットを追加"
 msgid "More from Reddit"
 msgstr "Redditのその他の結果"
 
+msgid "More like this"
+msgstr "これに似た記事をもっと見る"
+
 msgid "More voices"
 msgstr "他の音声"
 
@@ -5948,6 +6013,9 @@ msgstr "サイトをミュート"
 msgid "Mute this site"
 msgstr "このサイトをミュート"
 
+msgid "Mute this theme"
+msgstr "このテーマをミュート"
+
 msgid "Muted"
 msgstr "ミュート中"
 
@@ -5963,6 +6031,9 @@ msgstr "ミュート中 · %(time)s後に解除"
 
 msgid "Muted · unmuting soon"
 msgstr "ミュート中 · まもなく解除"
+
+msgid "Muted — click to clear"
+msgstr "ミュート中 — クリックして解除"
 
 msgid "My shared stories are public and anybody can reply to me"
 msgstr "共有した記事は公開されており、誰でも返信できます"
@@ -7079,6 +7150,9 @@ msgstr "サイトごと"
 msgid "Per-feed notification settings"
 msgstr "フィードごとの通知設定"
 
+msgid "Personal Essays"
+msgstr "個人エッセイ"
+
 msgid "Personal blogs about restoring old houses"
 msgstr "古い家の修復について書く個人ブログ"
 
@@ -7624,6 +7698,9 @@ msgstr "保存した記事のハイライトを読むには、%(link_start)sプ�
 
 msgid "Reading saved story..."
 msgstr "保存した記事を読み込み中…"
+
+msgid "Reading time"
+msgstr "読了時間"
 
 msgid "Reading view"
 msgstr "閲覧画面"
@@ -8195,6 +8272,9 @@ msgstr "定期ブリーフィングにはプレミアムアーカイブの購読
 msgid "Science"
 msgstr "科学"
 
+msgid "Science & Nature"
+msgstr "科学・自然"
+
 msgid "Scientists explaining new research in plain language"
 msgstr "新しい研究をわかりやすく解説する科学者"
 
@@ -8258,6 +8338,9 @@ msgstr "検索とダイアログ"
 msgid "Search All Site Stories"
 msgstr "すべてのサイトの記事を検索"
 
+msgid "Search Timeless Reads"
+msgstr "時代を超えて読める記事を検索"
+
 msgid "Search YouTube channels..."
 msgstr "YouTubeチャンネルを検索..."
 
@@ -8275,6 +8358,9 @@ msgstr "アーカイブを検索…"
 
 msgid "Search by name, keyword, or paste a URL..."
 msgstr "名前、キーワードで検索、またはURLを貼り付け…"
+
+msgid "Search essays by theme, idea, or question…"
+msgstr "テーマ、アイデア、質問でエッセイを検索…"
 
 msgid "Search everything with: newsblur stories search \"machine learning\""
 msgstr "すべてを検索: newsblur stories search \"machine learning\""
@@ -8471,6 +8557,9 @@ msgstr "記事タイトル一覧で記事を選択すると、既読になりま
 msgid "Self-Hosted"
 msgstr "セルフホスト版"
 
+msgid "Semantic"
+msgstr "セマンティック"
+
 msgid "Semantic matching finds stories about the same topic with different headlines"
 msgstr "意味的なマッチングで、見出しが異なる同じ話題の記事を見つけます"
 
@@ -8629,6 +8718,9 @@ msgstr "ショッピング"
 msgid "Short"
 msgstr "短い"
 
+msgid "Short Reads"
+msgstr "短く読める記事"
+
 msgid "Shorten all"
 msgstr "すべて短縮"
 
@@ -8717,6 +8809,12 @@ msgstr "ツールチップを表示"
 msgid "Show unread counts in the window title"
 msgstr "ウィンドウタイトルに未読件数を表示"
 
+msgid "Showing Top Saved essays. Upgrade to Premium Archive for adaptive For You ranking and custom theme steering."
+msgstr "保存数の多いエッセイを表示しています。適応型「あなた向け」ランキングとカスタムテーマの調整を利用するには、プレミアムアーカイブにアップグレードしてください。"
+
+msgid "Showing keyword matches. Upgrade to Premium Archive for semantic search and adaptive For You ranking."
+msgstr "キーワードに一致する記事を表示しています。セマンティック検索と適応型「あなた向け」ランキングを利用するには、プレミアムアーカイブにアップグレードしてください。"
+
 #, python-format
 msgid "Showing stories between <b>%(start_date)s</b> and <b>%(end_date)s</b>"
 msgstr "<b>%(start_date)s</b>から<b>%(end_date)s</b>までの記事を表示中"
@@ -8735,6 +8833,9 @@ msgstr "<b>%(date)s</b>の記事を表示中"
 
 msgid "Shows a toolbar button with your unread count"
 msgstr "未読件数を表示するツールバーボタン"
+
+msgid "Shuffle"
+msgstr "シャッフル"
 
 msgid "Side thumb"
 msgstr "横サムネイル"
@@ -8918,6 +9019,9 @@ msgstr "ソーシャル接続"
 msgid "Social features"
 msgstr "ソーシャル機能"
 
+msgid "Society & History"
+msgstr "社会・歴史"
+
 msgid "Soft"
 msgstr "ソフト"
 
@@ -9007,6 +9111,9 @@ msgstr "並べ替え "
 
 msgid "Sort By"
 msgstr "並べ替え"
+
+msgid "Sort essays"
+msgstr "エッセイを並べ替え"
 
 msgid "Sort the river oldest-first or newest-first from the feed options popover."
 msgstr "フィードのオプションメニューから、ストリームを古い順または新しい順に並べ替えられます。"
@@ -9716,6 +9823,9 @@ msgstr "テクノロジー"
 msgid "Temporarily turn off feeds"
 msgstr "フィードを一時的にオフにする"
 
+msgid "Tens of thousands of enduring essays and blogs, tagged by theme and tuned to what holds your attention."
+msgstr "何万もの長く読み継がれるエッセイやブログを、テーマ別にタグ付けし、あなたの関心に合わせて調整しています。"
+
 msgid "Terminal"
 msgstr "端末"
 
@@ -9956,8 +10066,14 @@ msgstr "テーマ：ライト"
 msgid "Theme: Sepia"
 msgstr "テーマ：セピア"
 
+msgid "Themes"
+msgstr "テーマ"
+
 msgid "Themes & Customization"
 msgstr "テーマとカスタマイズ"
+
+msgid "Themes & Tags"
+msgstr "テーマ・タグ"
 
 #, python-format
 msgid "Then from %(source)s"
@@ -10193,6 +10309,12 @@ msgstr "期間"
 msgid "Time: %(value_1)s"
 msgstr "期間：%(value_1)s"
 
+msgid "Timeless Reads"
+msgstr "タイムレス記事"
+
+msgid "Timeless Reads on NewsBlur"
+msgstr "NewsBlurの注目記事"
+
 msgid "Timeline"
 msgstr "タイムライン"
 
@@ -10342,6 +10464,9 @@ msgstr "上位ドメイン"
 msgid "Top Level"
 msgstr "最上位"
 
+msgid "Top Saved"
+msgstr "保存数の多い記事"
+
 msgid "Top banner"
 msgstr "トップバナー"
 
@@ -10368,6 +10493,9 @@ msgstr "学習 &amp; フィルター"
 
 msgid "Train NewsBlur to show you what you want and hide what you don't. You're in control, not an algorithm."
 msgstr "NewsBlurを学習させて、見たいものを表示し、見たくないものを非表示にできます。アルゴリズムではなく、あなたが主導権を握れます。"
+
+msgid "Train Timeless Reads"
+msgstr "タイムレス記事を学習させる"
 
 msgid "Train across folders or globally on Premium Archive"
 msgstr "プレミアムアーカイブではフォルダー単位や全体で学習可能"
@@ -10757,6 +10885,9 @@ msgstr "アップグレード"
 #, python-format
 msgid "Upgrade to %(value_1)s"
 msgstr "%(value_1)sにアップグレード"
+
+msgid "Upgrade to Archive"
+msgstr "アーカイブにアップグレード"
 
 msgid "Upgrade to Archive or Pro"
 msgstr "ArchiveまたはProにアップグレード"

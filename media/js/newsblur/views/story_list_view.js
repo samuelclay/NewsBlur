@@ -101,6 +101,7 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
             this.$el.html(_.pluck(stories, 'el'));
             _.invoke(stories, 'attach_handlers');
         }
+        this.render_timeless_filter_bar();
         this.stories = stories;
         if (NEWSBLUR.assets.preference('feed_view_single_story') && !keep &&
             NEWSBLUR.reader.active_story && NEWSBLUR.reader.active_story.get('selected')) {
@@ -109,6 +110,35 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
         if (keep) this.show_no_more_stories();
         _.defer(this.check_feed_view_scrolled_to_bottom);
         this.end_loading();
+    },
+
+    // story_list_view.js: Mount TimelessFilterView inside the visible article stream when
+    // Full layout hides the story-titles pane so sort, length, and topic controls stay reachable.
+    render_timeless_filter_bar: function () {
+        var layout = NEWSBLUR.assets.view_setting(NEWSBLUR.reader.active_feed, 'layout');
+        if (!NEWSBLUR.reader.is_timeless_feed() || layout !== 'full') {
+            if (this.timeless_filter_view) {
+                this.timeless_filter_view.$el.detach();
+            }
+            this._timeless_motion_scope = null;
+            return;
+        }
+        if (!this.timeless_filter_view) {
+            this.timeless_filter_view = new NEWSBLUR.Views.TimelessFilterView();
+        }
+        this.timeless_filter_view.render();
+        if (this.timeless_filter_view.el.parentNode !== this.el) {
+            this.$el.prepend(this.timeless_filter_view.el);
+        }
+        this.timeless_filter_view.delegateEvents();
+        // story_list_view.js: Match the story-titles header entrance on feed switches while
+        // keeping the bar steady across same-feed filter reloads.
+        if (this._timeless_motion_scope !== NEWSBLUR.reader.active_feed) {
+            this._timeless_motion_scope = NEWSBLUR.reader.active_feed;
+            if (NEWSBLUR.motion && NEWSBLUR.motion.enter) {
+                NEWSBLUR.motion.enter(this.timeless_filter_view.el, 0, 16, 175);
+            }
+        }
     },
 
     add: function (options) {
@@ -186,6 +216,11 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
     clear: function () {
         this.destroy_story_views();
         this.$el.empty();
+        // story_list_view.js: Reset the Timeless filter entrance scope only when leaving
+        // Timeless so same-feed filter reloads do not replay the header animation.
+        if (!NEWSBLUR.reader || !NEWSBLUR.reader.is_timeless_feed()) {
+            this._timeless_motion_scope = null;
+        }
         this.collection.page_fill_outs = 0;
         this.collection.no_more_stories = false;
         this.clear_explainer();
@@ -408,6 +443,7 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
     check_premium_river: function () {
         if (!NEWSBLUR.Globals.is_premium &&
             NEWSBLUR.Globals.is_authenticated &&
+            !NEWSBLUR.reader.flags['timeless_view'] &&
             NEWSBLUR.reader.flags['river_view']) {
             this.show_no_more_stories();
             this.append_river_premium_only_notification();
@@ -418,6 +454,7 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
 
     check_premium_search: function () {
         if (!NEWSBLUR.Globals.is_premium &&
+            !NEWSBLUR.reader.flags['timeless_view'] &&
             NEWSBLUR.reader.flags.search) {
             this.show_no_more_stories();
             this.append_search_premium_only_notification();
@@ -588,6 +625,9 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
         if (!NEWSBLUR.assets.stories.size()) return;
         if (!NEWSBLUR.reader.active_feed) return;
         if (selected === false) return;
+        // story_list_view.js: Never paginate from a hidden story pane (e.g. mobile single-pane
+        // story list), where zeroed heights would otherwise trigger an infinite pagination storm.
+        if (!NEWSBLUR.reader.$s.$feed_scroll.is(':visible')) return;
 
         var last_story = _.last(NEWSBLUR.assets.stories.visible());
         if (!last_story || last_story.get('selected')) {
@@ -599,8 +639,9 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
         if (!last_story.story_view) return;
 
         var $last_story = last_story.story_view.$el;
+        if (!$last_story.length || !$last_story.is(':visible')) return;
         var container_offset = NEWSBLUR.reader.$s.$feed_scroll.position().top;
-        var full_height = ($last_story.length && $last_story.offset().top) + $last_story.height() - container_offset;
+        var full_height = $last_story.offset().top + $last_story.height() - container_offset;
         var visible_height = NEWSBLUR.reader.$s.$feed_scroll.height() * 2;
         var scroll_y = NEWSBLUR.reader.$s.$feed_scroll.scrollTop();
 

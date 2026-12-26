@@ -6808,6 +6808,9 @@ msgstr "feed_id לא תקין"
 msgid "Invalid feed_id."
 msgstr "מזהה feed_id לא תקין."
 
+msgid "Invalid feedback value."
+msgstr "ערך המשוב אינו תקין."
+
 msgid "Invalid folder path. Please choose the folder again."
 msgstr "הנתיב לתיקייה אינו תקין. יש לבחור את התיקייה שוב."
 
@@ -7116,6 +7119,9 @@ msgstr "סוג"
 
 msgid "Kind words from daily readers."
 msgstr "מילים טובות מקוראים יומיים."
+
+msgid "Label is required."
+msgstr "נדרשת תווית."
 
 msgid "Label-based filter rules"
 msgstr "כללי סינון מבוססי תוויות"
@@ -7965,6 +7971,8 @@ msgid ""
 "New stories are scored on arrival, with the match highlighted. <b>View matching stories</b> next to any "
 "tag, author or URL shows every story on that site that carries it, read ones included."
 msgstr ""
+"כתבות חדשות מקבלות ציון עם הגעתן, וההתאמה מודגשת. <b>הצגת כתבות תואמות</b> לצד כל תגית, מחבר או כתובת URL "
+"תציג את כל הכתבות באותו אתר שמכילות אותם, כולל כתבות שכבר נקראו."
 
 msgid ""
 "New stories load as you scroll, and All Site Stories opens in about 0.2 seconds. The floating toolbar at "
@@ -14356,6 +14364,12 @@ msgstr "שלושה סגנונות כתיבה"
 msgid "Tidy"
 msgstr "מסודר"
 
+msgid "Timeless Reads"
+msgstr "קריאות נצחיות"
+
+msgid "Timeless story not found."
+msgstr "הכתבה הנצחית לא נמצאה."
+
 msgid "Tips"
 msgstr "טיפים"
 
@@ -14501,6 +14515,9 @@ msgstr "רמה עליונה"
 
 msgid "Top stories"
 msgstr "כתבות מובילות"
+
+msgid "Topic steering and custom interests require Premium Archive."
+msgstr "הכוונת נושאים ותחומי עניין מותאמים אישית דורשים Premium Archive."
 
 msgid "Total Paid"
 msgstr "הסכום הכולל ששולם"
@@ -17902,6 +17919,9 @@ msgstr "river_order חייב להיות אי-שלילי"
 msgctxt "abbreviation for seconds"
 msgid "sec"
 msgstr "שנ׳"
+
+msgid "story_hash is required."
+msgstr "נדרש story_hash."
 
 msgid "username"
 msgstr "שם משתמש"

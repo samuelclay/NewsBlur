@@ -578,6 +578,8 @@ final class ListenPlayer: NSObject, ObservableObject {
         case "trending:well_read": return NBLocalization.text("Widely Read Stories")
         case "trending:long_reads": return NBLocalization.text("Long Reads")
         case "trending:good_reads": return NBLocalization.text("Good Reads")
+        case "trending:timeless_reads": return NBLocalization.text("Timeless Reads")
+        case let folder where folder.hasPrefix("timeless:"): return TimelessReadsStore.folderTitle(for: folder)
         case "saved_stories": return NBLocalization.text("Saved Stories")
         case "read_stories": return NBLocalization.text("Read Stories")
         case "daily_briefing": return NBLocalization.text("Daily Briefing")

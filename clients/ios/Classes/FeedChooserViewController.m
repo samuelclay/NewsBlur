@@ -459,13 +459,13 @@ static NSString * const kWidgetShowFolderKey = @"widget:show_folder";
             flatSectionsDict[item.identifierString] = item;
         }
     }
-
     NSMutableDictionary *allFoldersDict = [self.dictFolders mutableCopy] ?: [NSMutableDictionary dictionary];
     NSArray<NSString *> *specialFolders = @[
         @"river_blurblogs",
         @"trending:well_read",
         @"trending:long_reads",
         @"trending:good_reads",
+        @"trending:timeless_reads",
         @"saved_searches",
         @"saved_stories",
     ];

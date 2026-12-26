@@ -264,11 +264,12 @@ NEWSBLUR.Views.DashboardRiver = Backbone.View.extend({
 
         var river_id = this.model.get('river_id');
         var is_starred_river = this.is_starred_river(river_id);
-        var feeds = is_starred_river ? [] : this.feeds();
-        if (!is_starred_river && !feeds.length) return;
+        var is_curated_river = river_id == "river:global" ||
+            _.string.startsWith(river_id, 'trending:') ||
+            _.string.startsWith(river_id, 'timeless:');
+        var feeds = (is_starred_river || is_curated_river) ? [] : this.feeds();
+        if (!is_starred_river && !is_curated_river && !feeds.length) return;
         if (!this.$stories.length) return;
-        if (river_id == "river:global") feeds = [];
-        if (_.string.startsWith(river_id, 'trending:')) feeds = [];
 
         // console.log(['dashboard river load_stories', river_id, this.page, feeds, options, this.$stories.length]);
         this.page = 1;
@@ -398,6 +399,12 @@ NEWSBLUR.Views.DashboardRiver = Backbone.View.extend({
         } else if (river_id == "river:global") {
             NEWSBLUR.reader.open_river_blurblogs_stories(_.extend({
                 global: true
+            }, options));
+        } else if (river_id == 'trending:timeless_reads' || _.string.startsWith(river_id, 'timeless:')) {
+            // dashboard_river_view.js: Route Timeless Reads dashboard stories to open_timeless_stories before trending:.
+            var timeless_theme = _.string.startsWith(river_id, 'timeless:') ? river_id.replace('timeless:', '') : '';
+            NEWSBLUR.reader.open_timeless_stories(_.extend({
+                theme: timeless_theme
             }, options));
         } else if (_.string.startsWith(river_id, 'trending:')) {
             NEWSBLUR.reader.open_trending_stories(_.extend({
