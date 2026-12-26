@@ -4196,9 +4196,33 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         self.assertEqual(res1["created"], 5)
         self.assertIsNone(MTimelessStory.objects(story_permalink=permalinks[5]).first())
 
-        # Second sync must skip the 5 already-ingested essays and discover the 6th essay!
+        # Mark essay 0 as already indexed with a different hash (simulating Flaneur ingestion
+        # matched only via indexed story_permalink) and add another save to it: the second sync
+        # must (a) recognize it via story_permalink so it does not consume a discovery slot,
+        # (b) discover the 6th essay, and (c) bump newsblur_saves + clear indexed_at for ES reindex.
+        first_doc = MTimelessStory.objects(story_permalink=permalinks[0]).first()
+        first_doc.story_hash = "999999:flaneurhash"
+        first_doc.indexed_at = datetime.datetime.utcnow()
+        first_doc.save()
+        extra_save = MStarredStory(
+            user_id=20001,
+            story_feed_id=pub_feed.pk,
+            story_date=datetime.datetime(2023, 1, 1, 12, 0, 0),
+            story_title="Saved Essay 0",
+            story_permalink=permalinks[0],
+            story_guid="six-essays-guid-0",
+            starred_date=datetime.datetime.utcnow(),
+        )
+        extra_save.save()
+        self.addCleanup(extra_save.delete)
+
         res2 = sync_newsblur_evergreen(limit=50, min_saves=2, min_words=200)
         self.assertEqual(res2["created"], 1)
+        self.assertGreaterEqual(res2["updated"], 1)
         sixth = MTimelessStory.objects(story_permalink=permalinks[5]).first()
         self.assertIsNotNone(sixth)
         self.assertEqual(sixth.newsblur_saves, 3)
+
+        first_doc.reload()
+        self.assertEqual(first_doc.newsblur_saves, 9)
+        self.assertIsNone(first_doc.indexed_at)

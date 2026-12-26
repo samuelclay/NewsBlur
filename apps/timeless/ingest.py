@@ -486,9 +486,15 @@ def sync_newsblur_evergreen(limit=500, min_saves=2, min_words=450):
             per_feed_cap = 200
             per_feed_top = 5
             sampled_rows = []
+            refresh_rows = []
             starred_coll = MStarredStory._get_collection()
             timeless_coll = MTimelessStory._get_collection()
             for feed_id in top_feed_ids:
+                # apps/timeless/ingest.py: MStarredStory indexes only single-field story_feed_id
+                # (no compound (story_feed_id, starred_date) index), so this scan is intentionally
+                # bounded to the first per_feed_cap (200) starred docs per feed in index order.
+                # Within that bounded window, already-ingested essays are excluded before applying
+                # per_feed_top so repeated daily syncs advance through all qualifying essays.
                 pipeline = [
                     {"$match": {"story_feed_id": feed_id}},
                     {"$limit": per_feed_cap},
@@ -513,58 +519,75 @@ def sync_newsblur_evergreen(limit=500, min_saves=2, min_words=450):
                     permalink = row.get("permalink")
                     if not is_candidate_essay_url(permalink):
                         continue
-                    row["_canon"] = canonicalize_url(permalink)
+                    canon = canonicalize_url(permalink)
+                    if not canon:
+                        continue
+                    row["_lookup_urls"] = _legacy_permalink_candidates(permalink, canon)
                     grouped_rows.append(row)
                 if not grouped_rows:
                     continue
 
-                # apps/timeless/ingest.py: Exclude already-ingested candidates before applying
-                # per_feed_top so repeated daily syncs advance past the first five essays on a
-                # feed instead of re-selecting the same five forever. Refresh save counts on
-                # already-ingested essays separately without consuming discovery slots.
-                cand_hashes = [r["_id"] for r in grouped_rows if r.get("_id")]
-                cand_canons = [r["_canon"] for r in grouped_rows if r.get("_canon")]
+                # Both story_hash and story_permalink are indexed on MTimelessStory, so every
+                # branch of this $or uses IXSCAN without scanning the full Timeless collection.
+                cand_hashes = list(dict.fromkeys(r["_id"] for r in grouped_rows if r.get("_id")))
+                cand_permalinks = list(dict.fromkeys(u for r in grouped_rows for u in r["_lookup_urls"]))
                 existing_by_hash = {}
-                existing_by_canon = {}
+                existing_by_permalink = {}
                 or_existing = []
                 if cand_hashes:
                     or_existing.append({"story_hash": {"$in": cand_hashes}})
-                if cand_canons:
-                    or_existing.append({"canonical_url": {"$in": cand_canons}})
+                if cand_permalinks:
+                    or_existing.append({"story_permalink": {"$in": cand_permalinks}})
                 if or_existing:
                     for doc in timeless_coll.find(
                         {"$or": or_existing},
-                        {"story_hash": 1, "canonical_url": 1, "newsblur_saves": 1, "flaneur_saves": 1},
+                        {"story_hash": 1, "story_permalink": 1, "newsblur_saves": 1, "_id": 0},
                     ):
                         if doc.get("story_hash"):
                             existing_by_hash[doc["story_hash"]] = doc
-                        if doc.get("canonical_url"):
-                            existing_by_canon[doc["canonical_url"]] = doc
+                        if doc.get("story_permalink"):
+                            existing_by_permalink[doc["story_permalink"]] = doc
 
                 new_for_feed = []
                 for row in grouped_rows:
-                    existing = existing_by_hash.get(row["_id"]) or existing_by_canon.get(row["_canon"])
+                    existing = existing_by_hash.get(row["_id"])
+                    if not existing:
+                        for url_cand in row["_lookup_urls"]:
+                            existing = existing_by_permalink.get(url_cand)
+                            if existing:
+                                break
                     if existing:
                         saves_val = int(row.get("saves") or 0)
                         prev_nb = int(existing.get("newsblur_saves") or 0)
                         if saves_val > prev_nb:
-                            flaneur_s = int(existing.get("flaneur_saves") or 0)
-                            timeless_coll.update_one(
-                                {"_id": existing["_id"]},
-                                {
-                                    "$set": {
-                                        "newsblur_saves": saves_val,
-                                        "saves_count": flaneur_s + saves_val,
-                                    },
-                                    "$addToSet": {"sources": "newsblur"},
-                                },
-                            )
-                            updated_count += 1
+                            # Refresh through upsert_timeless_candidate below so sync_derived_fields()
+                            # and indexed_at=None stay on the single merge path without consuming
+                            # one of this feed's per_feed_top discovery slots.
+                            refresh_rows.append(row)
                         continue
                     new_for_feed.append(row)
                     if len(new_for_feed) >= per_feed_top:
                         break
                 sampled_rows.extend(new_for_feed)
+
+            for row in refresh_rows:
+                doc, created = upsert_timeless_candidate(
+                    url=row.get("permalink"),
+                    title=row.get("title") or "",
+                    source="newsblur",
+                    newsblur_saves=int(row["saves"]),
+                    story_date=row.get("story_date"),
+                    existing_identity={
+                        "story_feed_id": row.get("story_feed_id"),
+                        "story_hash": row["_id"],
+                        "story_guid": row.get("story_guid"),
+                        "story_author_name": row.get("story_author_name"),
+                    },
+                    domain_cache=domain_cache,
+                )
+                if doc and not created:
+                    updated_count += 1
+
             sampled_rows.sort(key=lambda r: int(r.get("saves") or 0), reverse=True)
             for row in sampled_rows:
                 if created_count >= limit:
