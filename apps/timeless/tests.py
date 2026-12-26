@@ -4108,3 +4108,97 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         muted_bio_hits = SearchTimelessStory.mongo_fallback_query(theme="science", muted_themes=["Biology"])
         self.assertNotIn(bio_essay.story_hash, muted_bio_hits)
         self.assertIn(phys_essay.story_hash, muted_bio_hits)
+
+    def test_bulk_mark_stories_as_unread_clears_durable_tlrs_flag(self):
+        import redis
+        from django.conf import settings
+
+        from apps.reader.models import RUserStory, UserSubscription
+        from apps.rss_feeds.models import MStory
+        from apps.timeless.models import TIMELESS_READ_KEY_PREFIX, filter_unread_story_hashes
+
+        pub_feed = Feed.objects.create(
+            feed_address="https://bulk-unread.example/rss.xml",
+            feed_link="https://bulk-unread.example/",
+            feed_title="Bulk Unread Pub",
+            num_subscribers=25,
+            active_subscribers=20,
+            fetched_once=True,
+        )
+        UserSubscription.objects.create(user=self.user, feed=pub_feed)
+        now = datetime.datetime.utcnow() - datetime.timedelta(hours=2)
+        mstory = MStory(
+            story_feed_id=pub_feed.pk,
+            story_date=now,
+            story_title="Bulk Unread Timeless Essay",
+            story_permalink="https://bulk-unread.example/essays/one",
+            story_guid="bulk-unread-1",
+            story_content="<p>Long essay content.</p>",
+        )
+        mstory.save()
+        self.addCleanup(mstory.delete)
+
+        essay = self.make_story(
+            "bulk-unread-tl",
+            title="Bulk Unread Timeless Essay",
+        )
+        essay.story_feed_id = pub_feed.pk
+        essay.story_permalink = "https://bulk-unread.example/essays/one"
+        essay.story_hash = mstory.story_hash
+        essay.story_guid = mstory.story_guid
+        essay.save()
+
+        r_story = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+        tlrs_key = f"{TIMELESS_READ_KEY_PREFIX}{self.user.pk}"
+        self.addCleanup(r_story.delete, tlrs_key, f"RS:{self.user.pk}", f"RS:{self.user.pk}:{pub_feed.pk}")
+
+        RUserStory.mark_story_hashes_read(self.user.pk, [mstory.story_hash], username=self.user.username)
+        self.assertTrue(r_story.sismember(tlrs_key, mstory.story_hash))
+        self.assertEqual(filter_unread_story_hashes(self.user.pk, [mstory.story_hash]), [])
+
+        UserSubscription.mark_stories_as_unread(self.user.pk, [pub_feed.pk], days=7)
+        self.assertFalse(r_story.sismember(tlrs_key, mstory.story_hash))
+        self.assertEqual(filter_unread_story_hashes(self.user.pk, [mstory.story_hash]), [mstory.story_hash])
+
+    def test_sync_newsblur_evergreen_advances_past_first_five_saved_essays(self):
+        from apps.rss_feeds.models import MStarredStory
+        from apps.timeless.ingest import sync_newsblur_evergreen
+
+        pub_feed = Feed.objects.create(
+            feed_address="https://six-essays.example/rss.xml",
+            feed_link="https://six-essays.example/",
+            feed_title="Six Essays Pub",
+            num_subscribers=200,
+            active_subscribers=150,
+            fetched_once=True,
+        )
+        # Create 6 qualifying saved essays with distinct save counts (8, 7, 6, 5, 4, 3 saves = 33 docs < 200).
+        permalinks = []
+        for idx in range(6):
+            permalink = f"https://six-essays.example/essays/essay-{idx}"
+            permalinks.append(permalink)
+            saves = 8 - idx
+            for uid in range(1, saves + 1):
+                st = MStarredStory(
+                    user_id=10000 + uid,
+                    story_feed_id=pub_feed.pk,
+                    story_date=datetime.datetime(2023, 1, idx + 1, 12, 0, 0),
+                    story_title=f"Saved Essay {idx}",
+                    story_permalink=permalink,
+                    story_guid=f"six-essays-guid-{idx}",
+                    starred_date=datetime.datetime.utcnow(),
+                )
+                st.save()
+                self.addCleanup(st.delete)
+
+        # First sync ingests the top 5 (essays 0..4) per feed cap.
+        res1 = sync_newsblur_evergreen(limit=50, min_saves=2, min_words=200)
+        self.assertEqual(res1["created"], 5)
+        self.assertIsNone(MTimelessStory.objects(story_permalink=permalinks[5]).first())
+
+        # Second sync must skip the 5 already-ingested essays and discover the 6th essay!
+        res2 = sync_newsblur_evergreen(limit=50, min_saves=2, min_words=200)
+        self.assertEqual(res2["created"], 1)
+        sixth = MTimelessStory.objects(story_permalink=permalinks[5]).first()
+        self.assertIsNotNone(sixth)
+        self.assertEqual(sixth.newsblur_saves, 3)

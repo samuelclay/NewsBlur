@@ -1941,12 +1941,14 @@ class UserSubscription(models.Model):
             expiry = Feed.days_of_story_hashes_for_feed(feed_id) * 24 * 60 * 60
             all_read_key = "RS:%s" % user_id
             feed_read_key = "RS:%s:%s" % (user_id, feed_id)
+            timeless_read_key = "TLRS:%s" % user_id
             list_key = "lRS:%s" % user_id
 
             pipeline = r.pipeline()
             for story in story_list:
                 pipeline.srem(all_read_key, story.story_hash)
                 pipeline.srem(feed_read_key, story.story_hash)
+                pipeline.srem(timeless_read_key, story.story_hash)
                 pipeline.lrem(list_key, 1, story.story_hash)
                 if user.profile.is_archive and story.story_date < unread_cutoff:
                     RUserUnreadStory.mark_unread(user_id, story.story_hash, story.story_date)

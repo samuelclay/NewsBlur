@@ -487,6 +487,7 @@ def sync_newsblur_evergreen(limit=500, min_saves=2, min_words=450):
             per_feed_top = 5
             sampled_rows = []
             starred_coll = MStarredStory._get_collection()
+            timeless_coll = MTimelessStory._get_collection()
             for feed_id in top_feed_ids:
                 pipeline = [
                     {"$match": {"story_feed_id": feed_id}},
@@ -506,9 +507,64 @@ def sync_newsblur_evergreen(limit=500, min_saves=2, min_words=450):
                     },
                     {"$match": {"saves": {"$gte": min_saves}}},
                     {"$sort": {"saves": -1}},
-                    {"$limit": per_feed_top},
                 ]
-                sampled_rows.extend(starred_coll.aggregate(pipeline))
+                grouped_rows = []
+                for row in starred_coll.aggregate(pipeline):
+                    permalink = row.get("permalink")
+                    if not is_candidate_essay_url(permalink):
+                        continue
+                    row["_canon"] = canonicalize_url(permalink)
+                    grouped_rows.append(row)
+                if not grouped_rows:
+                    continue
+
+                # apps/timeless/ingest.py: Exclude already-ingested candidates before applying
+                # per_feed_top so repeated daily syncs advance past the first five essays on a
+                # feed instead of re-selecting the same five forever. Refresh save counts on
+                # already-ingested essays separately without consuming discovery slots.
+                cand_hashes = [r["_id"] for r in grouped_rows if r.get("_id")]
+                cand_canons = [r["_canon"] for r in grouped_rows if r.get("_canon")]
+                existing_by_hash = {}
+                existing_by_canon = {}
+                or_existing = []
+                if cand_hashes:
+                    or_existing.append({"story_hash": {"$in": cand_hashes}})
+                if cand_canons:
+                    or_existing.append({"canonical_url": {"$in": cand_canons}})
+                if or_existing:
+                    for doc in timeless_coll.find(
+                        {"$or": or_existing},
+                        {"story_hash": 1, "canonical_url": 1, "newsblur_saves": 1, "flaneur_saves": 1},
+                    ):
+                        if doc.get("story_hash"):
+                            existing_by_hash[doc["story_hash"]] = doc
+                        if doc.get("canonical_url"):
+                            existing_by_canon[doc["canonical_url"]] = doc
+
+                new_for_feed = []
+                for row in grouped_rows:
+                    existing = existing_by_hash.get(row["_id"]) or existing_by_canon.get(row["_canon"])
+                    if existing:
+                        saves_val = int(row.get("saves") or 0)
+                        prev_nb = int(existing.get("newsblur_saves") or 0)
+                        if saves_val > prev_nb:
+                            flaneur_s = int(existing.get("flaneur_saves") or 0)
+                            timeless_coll.update_one(
+                                {"_id": existing["_id"]},
+                                {
+                                    "$set": {
+                                        "newsblur_saves": saves_val,
+                                        "saves_count": flaneur_s + saves_val,
+                                    },
+                                    "$addToSet": {"sources": "newsblur"},
+                                },
+                            )
+                            updated_count += 1
+                        continue
+                    new_for_feed.append(row)
+                    if len(new_for_feed) >= per_feed_top:
+                        break
+                sampled_rows.extend(new_for_feed)
             sampled_rows.sort(key=lambda r: int(r.get("saves") or 0), reverse=True)
             for row in sampled_rows:
                 if created_count >= limit:
