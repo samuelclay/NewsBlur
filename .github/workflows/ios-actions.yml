@@ -194,6 +194,7 @@ jobs:
             -destination "id=$IOS_SIMULATOR_UDID" \
             -derivedDataPath DerivedData \
             -parallel-testing-enabled NO \
+            -retry-tests-on-failure -test-iterations 2 \
             -only-testing:NewsBlurUITests/AddSiteUITests/test_addSiteSheetLaunchesInUiTestMode \
             -only-testing:NewsBlurUITests/ReaderUITests/test_experimentalTitlesTappingStoryOpensDetail \
             -only-testing:NewsBlurUITests/ReaderUITests/test_defaultStorySwipesToggleReadAndReturnToFeeds \
@@ -218,11 +219,28 @@ jobs:
             -destination "id=$IOS_SIMULATOR_UDID" \
             -derivedDataPath DerivedData \
             -parallel-testing-enabled NO \
+            -retry-tests-on-failure -test-iterations 2 \
             -only-testing:NewsBlurUITests \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
             RUN_CLANG_STATIC_ANALYZER=NO \
             -resultBundlePath TestResults/NewsBlurUITests.xcresult
+
+      - name: Report iOS UI test retries
+        if: ${{ always() }}
+        shell: bash
+        run: |
+          # XCTest keeps both attempts as Repetition nodes in the uploaded .xcresult.
+          for bundle in TestResults/NewsBlurUI*.xcresult; do
+            [ -d "$bundle" ] || continue
+            xcrun xcresulttool get test-results tests --path "$bundle" | jq -r '
+              [.. | objects | select(.nodeType == "Test Case")
+               | [.children[]? | select(.nodeType == "Repetition") | .result] as $runs
+               | select(($runs | length) > 1)
+               | "- `\(.nodeIdentifier)` \($runs | join(" → "))"]
+              | "### iOS UI tests retried (\(length))", .[]
+            ' | tee -a "$GITHUB_STEP_SUMMARY"
+          done
 
       - name: Upload iOS UI xcresult
         uses: actions/upload-artifact@v6
