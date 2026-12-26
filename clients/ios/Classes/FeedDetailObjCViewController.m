@@ -102,7 +102,7 @@ static const NSInteger NBTryFeedTitleFallbackPageCount = 5;
 @property (nonatomic) BOOL feedListRevealActive;
 @property (nonatomic) BOOL feedListRevealBouncing;
 @property (nonatomic, strong) UIView *feedListRevealContainer;
-@property (nonatomic, strong) UIBarButtonItem *sidebarBarButton;
+@property (nonatomic, strong, readwrite) UIBarButtonItem *sidebarBarButton;
 @property (nonatomic, strong) UIBarButtonItem *storiesSidebarBarButton;
 @property (nonatomic, strong) UIBarButtonItem *duoFullscreenFeedsButton;
 @property (nonatomic, strong) NSArray<UIBarButtonItem *> *duoPreviousLeftItems;
@@ -1247,12 +1247,31 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         [self setUserAvatarLayout:orientation];
     } completion:^(id<UIViewControllerTransitionCoordinatorContext>  _Nonnull context) {
         [self checkScroll];
+        if (!self.isPhoneOrCompact && self.appDelegate.splitViewController) {
+            [self updateSidebarButtonForDisplayMode:self.appDelegate.splitViewController.displayMode];
+        }
         NSLog(@"Feed detail did re-orient.");
     }];
 }
 
 - (void)updateSidebarButtonForDisplayMode:(UISplitViewControllerDisplayMode)displayMode {
     self.appDelegate = (NewsBlurAppDelegate *)[[UIApplication sharedApplication] delegate];
+
+    UINavigationController *detailNavigation = appDelegate.detailViewController.navigationController;
+    UITraitCollection *navTraits = detailNavigation ? detailNavigation.traitCollection : self.traitCollection;
+    BOOL isExpandedDuoHorizontal =
+        appDelegate.detailViewController.isPhone &&
+        !self.isPhoneOrCompact &&
+        !self.isMac &&
+        ![Utilities usesSystemVerticalBar:navTraits];
+    // FeedDetailObjCViewController.m omits the redundant Sidebar icon when DetailNavigationController
+    // already renders the leading "< Feeds" heading in Duo's horizontal navigation bar (Open Portrait).
+    BOOL usesHorizontalExpandedFeedsHeading =
+        isExpandedDuoHorizontal &&
+        [detailNavigation isKindOfClass:DetailNavigationController.class] &&
+        !appDelegate.detailViewController.isDuoFullscreenReader &&
+        !appDelegate.detailViewController.areStoryTitlesCollapsed &&
+        !appDelegate.detailViewController.isDiscoverSitesVisible;
 
     UIBarButtonItem *sidebarButton = nil;
     UIBarButtonItem *storiesSidebarButton = nil;
@@ -1305,6 +1324,31 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         storiesSidebarButton = self.storiesSidebarBarButton;
     }
 
+    if (self.sidebarBarButton) {
+        if (!self.sidebarBarButton.title.length) {
+            self.sidebarBarButton.title = [NBLocalization text:@"Sidebar"];
+        }
+        [Utilities configureCompactHorizontalBarItem:self.sidebarBarButton compact:isExpandedDuoHorizontal];
+    }
+    if (self.storiesSidebarBarButton) {
+        if (!self.storiesSidebarBarButton.title.length) {
+            self.storiesSidebarBarButton.title = [NBLocalization text:@"Sidebar"];
+        }
+        [Utilities configureCompactHorizontalBarItem:self.storiesSidebarBarButton compact:isExpandedDuoHorizontal];
+    }
+    if (self.styleBarButton) {
+        if (!self.styleBarButton.title.length) {
+            self.styleBarButton.title = [NBLocalization text:@"Style"];
+        }
+        [Utilities configureCompactHorizontalBarItem:self.styleBarButton compact:isExpandedDuoHorizontal];
+    }
+    if (settingsBarButton) {
+        if (!settingsBarButton.title.length) {
+            settingsBarButton.title = [NBLocalization text:@"Settings"];
+        }
+        [Utilities configureCompactHorizontalBarItem:settingsBarButton compact:isExpandedDuoHorizontal];
+    }
+
     // FeedDetailObjCViewController.m: the bar lays right items out from the right edge and left items from the left,
     // so each order keeps Style on the left of the gear. Skip nil items when called before viewDidLoad builds them.
     NSMutableArray *rightItems = [NSMutableArray arrayWithCapacity:3];
@@ -1313,7 +1357,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     if (self.styleBarButton) [rightItems addObject:self.styleBarButton];
 
     NSMutableArray *items = [NSMutableArray arrayWithCapacity:3];
-    if (sidebarButton) [items addObject:sidebarButton];
+    if (sidebarButton && !usesHorizontalExpandedFeedsHeading) [items addObject:sidebarButton];
     if (self.styleBarButton) [items addObject:self.styleBarButton];
     if (settingsBarButton) [items addObject:settingsBarButton];
     NSArray *storiesItems = storiesSidebarButton ? @[storiesSidebarButton] : nil;
@@ -1381,7 +1425,6 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     }
     [appDelegate.detailViewController addDiscoverPreviewBackButton];
     // FeedDetailObjCViewController.m reconciles the independently owned Duo heading after updating the shared navigation item.
-    UINavigationController *detailNavigation = appDelegate.detailViewController.navigationController;
     if ([detailNavigation isKindOfClass:DetailNavigationController.class]) {
         [(DetailNavigationController *)detailNavigation updateFeedsTitleAfterSidebarUpdate];
     }
@@ -1590,6 +1633,9 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     [super traitCollectionDidChange:previousTraitCollection];
     if (self.isViewLoaded) {
         [self configureAdaptiveStoryToolbar];
+        if (!self.isPhoneOrCompact && self.appDelegate.splitViewController) {
+            [self updateSidebarButtonForDisplayMode:self.appDelegate.splitViewController.displayMode];
+        }
     }
 }
 
