@@ -328,6 +328,9 @@ DOMAIN_FEED_CACHE_TTL = 86400
 THEME_COUNTS_CACHE_KEY = "tl:theme_counts:v1"
 THEME_COUNTS_CACHE_TTL = 900
 TIMELESS_READ_KEY_PREFIX = "TLRS:"
+TIMELESS_FEED_IDS_CACHE_KEY = "TL:feed_ids:v1"
+TIMELESS_FEED_IDS_CACHE_TTL = 3600
+TIMELESS_FEED_IDS_WARM_SENTINEL = "__warm__"
 
 
 def get_read_timeless_story_hashes(user_id, story_hashes, r=None):
@@ -922,6 +925,81 @@ class MTimelessStory(mongo.Document):
         }
         return story
 
+    def save(self, *args, **kwargs):
+        result = super().save(*args, **kwargs)
+        if self.story_feed_id:
+            self.register_timeless_feed_id(self.story_feed_id)
+        return result
+
+    @classmethod
+    def register_timeless_feed_id(cls, feed_id):
+        """Add `feed_id` to the warm Redis Timeless feed-ID set (no-op when cache is cold)."""
+        if not feed_id:
+            return
+        try:
+            r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+            # apps/timeless/models.py: Atomically append only when the set is already warm so
+            # we never leave a partial set that omits existing Timeless feeds.
+            r.eval(
+                "if redis.call('SISMEMBER', KEYS[1], ARGV[1]) == 1 then "
+                "redis.call('SADD', KEYS[1], ARGV[2]) end",
+                1,
+                TIMELESS_FEED_IDS_CACHE_KEY,
+                TIMELESS_FEED_IDS_WARM_SENTINEL,
+                str(feed_id),
+            )
+        except Exception as exc:
+            logging.debug(f" ***> Timeless feed-ID cache update failed ({feed_id}): {exc}")
+
+    @classmethod
+    def filter_hashes_in_timeless_feeds(cls, story_hashes):
+        """Return only hashes whose feed ID carries at least one Timeless story (Redis-cached)."""
+        if not story_hashes:
+            return []
+        from apps.rss_feeds.models import MStory
+
+        parsed = []
+        distinct_fids = []
+        seen_fids = set()
+        for h in story_hashes:
+            fid, _ = MStory.split_story_hash(h)
+            if fid is None:
+                continue
+            fid_str = str(fid)
+            parsed.append((h, fid_str))
+            if fid_str not in seen_fids:
+                seen_fids.add(fid_str)
+                distinct_fids.append(fid_str)
+        if not distinct_fids:
+            return []
+
+        try:
+            r_read = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+            pipe = r_read.pipeline()
+            pipe.sismember(TIMELESS_FEED_IDS_CACHE_KEY, TIMELESS_FEED_IDS_WARM_SENTINEL)
+            for fid_str in distinct_fids:
+                pipe.sismember(TIMELESS_FEED_IDS_CACHE_KEY, fid_str)
+            flags = pipe.execute()
+
+            if flags[0]:
+                matching_fids = {fid for fid, hit in zip(distinct_fids, flags[1:]) if hit}
+            else:
+                all_fids = [
+                    str(fid) for fid in cls._get_collection().distinct("story_feed_id") if fid is not None
+                ]
+                warm_pipe = r_read.pipeline()
+                warm_pipe.sadd(TIMELESS_FEED_IDS_CACHE_KEY, TIMELESS_FEED_IDS_WARM_SENTINEL)
+                for start in range(0, len(all_fids), 500):
+                    warm_pipe.sadd(TIMELESS_FEED_IDS_CACHE_KEY, *all_fids[start : start + 500])
+                warm_pipe.expire(TIMELESS_FEED_IDS_CACHE_KEY, TIMELESS_FEED_IDS_CACHE_TTL)
+                warm_pipe.execute()
+                all_fid_set = set(all_fids)
+                matching_fids = {fid for fid in distinct_fids if fid in all_fid_set}
+            return [h for h, fid_str in parsed if fid_str in matching_fids]
+        except Exception as exc:
+            logging.debug(f" ***> Timeless feed-ID cache lookup failed: {exc}")
+            return list(story_hashes)
+
     @classmethod
     def invalidate_theme_counts_cache(cls):
         """Clear cached sidebar theme & format counts after corpus ingestion or tagging."""
@@ -1006,6 +1084,7 @@ class MTimelessStory(mongo.Document):
 
         if hash_map:
             MTimelessUserProfile.remap_story_hashes(hash_map, original_feed_id=original_feed_id)
+        cls.register_timeless_feed_id(original_feed_id)
 
         if domains:
             try:

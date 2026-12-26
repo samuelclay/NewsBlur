@@ -2776,10 +2776,16 @@ class RUserStory:
         try:
             from apps.timeless.models import TIMELESS_READ_KEY_PREFIX, MTimelessStory
 
+            # apps/reader/models.py: Prefilter against the Redis-cached set of Timeless feed IDs
+            # so normal RSS mark-reads pay zero MongoDB round trips.
+            candidate_hashes = MTimelessStory.filter_hashes_in_timeless_feeds(unique_hashes)
+            if not candidate_hashes:
+                return
+
             coll = MTimelessStory._get_collection()
             timeless_hashes = []
-            for start in range(0, len(unique_hashes), 500):
-                chunk = unique_hashes[start : start + 500]
+            for start in range(0, len(candidate_hashes), 500):
+                chunk = candidate_hashes[start : start + 500]
                 timeless_hashes.extend(
                     doc["story_hash"]
                     for doc in coll.find({"story_hash": {"$in": chunk}}, {"story_hash": 1, "_id": 0})
@@ -2949,7 +2955,7 @@ class RUserStory:
                 from apps.timeless.models import MTimelessStory
 
                 timeless_stories = (
-                    MTimelessStory.objects(story_hash__in=missing_hashes)
+                    MTimelessStory.objects(story_hash__in=missing_hashes, is_active=True)
                     .only("story_hash", "story_date", "created_at")
                     .order_by()
                 )

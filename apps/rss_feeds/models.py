@@ -4649,7 +4649,9 @@ class MStory(mongo.Document):
         if not story and not original_only:
             from apps.timeless.models import MTimelessStory
 
-            timeless_story = MTimelessStory.objects.filter(story_hash=story_hash).limit(1).first()
+            timeless_story = (
+                MTimelessStory.objects.filter(story_hash=story_hash, is_active=True).limit(1).first()
+            )
             if timeless_story:
                 story = timeless_story.as_mstory()
 

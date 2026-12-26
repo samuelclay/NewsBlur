@@ -508,7 +508,7 @@ def fetch_stories_by_hash(story_hashes):
     if missing_hashes:
         from apps.timeless.models import MTimelessStory
 
-        for ts in MTimelessStory.objects(story_hash__in=missing_hashes):
+        for ts in MTimelessStory.objects(story_hash__in=missing_hashes, is_active=True):
             stories_by_hash[ts.story_hash] = ts.as_mstory()
     return stories_by_hash
 

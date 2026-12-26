@@ -4277,3 +4277,40 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         restored = {s["story_hash"]: s for s in resp_restored.json()["stories"]}[essay.story_hash]
         self.assertFalse(restored.get("has_hidden_text", False))
         self.assertIn("SPONSORED_BOILERPLATE_TOKEN", restored["story_content"])
+
+    def test_mark_read_skips_mongo_for_non_timeless_feeds_and_find_story_ignores_inactive(self):
+        import redis
+        from django.conf import settings
+
+        from apps.briefing.scoring import fetch_stories_by_hash
+        from apps.reader.models import RUserStory
+        from apps.rss_feeds.models import MStory
+        from apps.timeless.models import TIMELESS_FEED_IDS_CACHE_KEY
+
+        r_story = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+        r_story.delete(TIMELESS_FEED_IDS_CACHE_KEY)
+
+        # Warm the Timeless feed-ID Redis cache via a Timeless mark-read first.
+        tl_essay = self.make_story("redis-prefilter-tl", title="Redis Prefilter Timeless")
+        RUserStory.mark_story_hashes_read(self.user.pk, [tl_essay.story_hash], username=self.user.username)
+        self.assertTrue(r_story.sismember(TIMELESS_FEED_IDS_CACHE_KEY, str(tl_essay.story_feed_id)))
+
+        # A normal RSS feed not in the Timeless feed-ID set must pay ZERO MongoDB queries.
+        normal_feed = Feed.objects.create(
+            feed_address="https://normal-rss.example/feed.xml",
+            feed_link="https://normal-rss.example/",
+            feed_title="Normal RSS",
+            num_subscribers=10,
+            fetched_once=True,
+        )
+        normal_hash = f"{normal_feed.pk}:normal123"
+        with patch.object(MTimelessStory, "_get_collection", side_effect=AssertionError("Mongo called!")):
+            RUserStory.mark_story_hashes_read(self.user.pk, [normal_hash], username=self.user.username)
+
+        # Inactive Timeless essays must not be returned by MStory.find_story or briefing scoring.
+        inactive = self.make_story("inactive-fallback-guard", title="Inactive Essay")
+        inactive.is_active = False
+        inactive.save()
+        found, _ = MStory.find_story(inactive.story_feed_id, inactive.story_hash)
+        self.assertIsNone(found)
+        self.assertNotIn(inactive.story_hash, fetch_stories_by_hash([inactive.story_hash]))
