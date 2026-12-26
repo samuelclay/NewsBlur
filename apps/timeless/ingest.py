@@ -182,10 +182,40 @@ def _legacy_permalink_candidates(raw_url, canon_url):
     return seen
 
 
-def _find_matching_mstory(feed_id, raw_url, canon_url):
+def _find_matching_mstory(feed_id, raw_url, canon_url, domain_cache=None):
     """Find a live MStory in `feed_id` matching `canon_url` across slash/scheme/tracking variants."""
     if not feed_id or not canon_url:
         return None
+
+    # apps/timeless/ingest.py: When batch ingestion passes domain_cache, build the feed's
+    # canonical permalink map once per feed per batch (bounded to 500 live stories on the
+    # indexed story_feed_id + -story_date key) so repeated candidates from the same publisher
+    # do O(1) dict lookups instead of re-reading up to 500 MStory rows per candidate miss.
+    if domain_cache is not None:
+        feed_maps = domain_cache.setdefault("__mstory_canon_map__", {})
+        feed_map = feed_maps.get(feed_id)
+        if feed_map is None:
+            feed_map = {}
+            for cand in (
+                MStory.objects(story_feed_id=feed_id)
+                .only(
+                    "story_hash",
+                    "story_feed_id",
+                    "story_guid",
+                    "story_permalink",
+                    "story_author_name",
+                    "story_title",
+                    "story_date",
+                )
+                .order_by("-story_date")[:500]
+            ):
+                if cand.story_permalink:
+                    cand_canon = canonicalize_url(cand.story_permalink)
+                    if cand_canon and cand_canon not in feed_map:
+                        feed_map[cand_canon] = cand
+            feed_maps[feed_id] = feed_map
+        return feed_map.get(canon_url)
+
     variants = list(_legacy_permalink_candidates(raw_url, canon_url))
     if raw_url and raw_url not in variants:
         variants.append(raw_url)
@@ -341,7 +371,7 @@ def upsert_timeless_candidate(
         if not feed:
             return None, False
         if is_public_adoptable_feed(feed):
-            mstory = _find_matching_mstory(feed.pk, url, canon_url)
+            mstory = _find_matching_mstory(feed.pk, url, canon_url, domain_cache=domain_cache)
 
     if mstory and feed:
         feed_id = int(mstory.story_feed_id)

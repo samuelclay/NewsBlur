@@ -4364,22 +4364,42 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         utm_mstory.save()
         self.addCleanup(utm_mstory.delete)
 
-        doc1, created1 = upsert_timeless_candidate(
-            url="https://slashpub.example/essays/trailing-slash",
-            title="Trailing Slash Essay",
-            source="flaneur",
-        )
+        domain_cache = {}
+        orig_mstory_objects = MStory.objects
+        mstory_queries = {"count": 0}
+
+        def _counting_mstory_objects(*args, **kwargs):
+            mstory_queries["count"] += 1
+            return orig_mstory_objects(*args, **kwargs)
+
+        with patch.object(MStory, "objects", side_effect=_counting_mstory_objects):
+            doc1, created1 = upsert_timeless_candidate(
+                url="https://slashpub.example/essays/trailing-slash",
+                title="Trailing Slash Essay",
+                source="flaneur",
+                domain_cache=domain_cache,
+            )
+            doc2, created2 = upsert_timeless_candidate(
+                url="https://slashpub.example/essays/with-utm",
+                title="Tracking Params Essay",
+                source="backlink",
+                domain_cache=domain_cache,
+            )
+            doc3, created3 = upsert_timeless_candidate(
+                url="https://slashpub.example/essays/not-in-mstory",
+                title="Archive Only Essay",
+                source="flaneur",
+                domain_cache=domain_cache,
+            )
         self.assertTrue(created1)
         self.assertEqual(doc1.story_hash, slash_mstory.story_hash)
         self.assertEqual(doc1.story_guid, slash_mstory.story_guid)
         self.assertEqual(doc1.story_author_name, "Ada Author")
 
-        doc2, created2 = upsert_timeless_candidate(
-            url="https://slashpub.example/essays/with-utm",
-            title="Tracking Params Essay",
-            source="backlink",
-        )
         self.assertTrue(created2)
         self.assertEqual(doc2.story_hash, utm_mstory.story_hash)
         self.assertEqual(doc2.story_guid, utm_mstory.story_guid)
         self.assertEqual(doc2.story_author_name, "Grace Author")
+
+        self.assertTrue(created3)
+        self.assertEqual(mstory_queries["count"], 1)

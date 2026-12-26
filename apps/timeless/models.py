@@ -10,6 +10,7 @@ import hashlib
 import html
 import json
 import re
+import uuid
 import zlib
 from urllib.parse import parse_qsl, quote, unquote, urlencode, urlparse, urlunparse
 
@@ -983,7 +984,8 @@ class MTimelessStory(mongo.Document):
 
             # apps/timeless/models.py: Single-flight lock prevents hourly/cold distinct() bursts
             # across concurrent web workers; non-winners fall back to the covered $in lookup.
-            if not r_read.set(TIMELESS_FEED_IDS_LOCK_KEY, "1", nx=True, ex=TIMELESS_FEED_IDS_LOCK_TTL):
+            lock_token = uuid.uuid4().hex
+            if not r_read.set(TIMELESS_FEED_IDS_LOCK_KEY, lock_token, nx=True, ex=TIMELESS_FEED_IDS_LOCK_TTL):
                 return list(story_hashes)
             try:
                 all_fids = [
@@ -1002,7 +1004,15 @@ class MTimelessStory(mongo.Document):
                 return [h for h, fid_str in parsed if fid_str in matching_fids]
             finally:
                 try:
-                    r_read.delete(TIMELESS_FEED_IDS_LOCK_KEY)
+                    # Only release the lock if we still own it (token matches), never deleting
+                    # a lock acquired by a later worker after TTL expiry.
+                    r_read.eval(
+                        "if redis.call('GET', KEYS[1]) == ARGV[1] then "
+                        "return redis.call('DEL', KEYS[1]) else return 0 end",
+                        1,
+                        TIMELESS_FEED_IDS_LOCK_KEY,
+                        lock_token,
+                    )
                 except Exception:
                     pass
         except Exception as exc:
