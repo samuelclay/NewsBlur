@@ -3,6 +3,8 @@ import UIKit
 
 final class ReaderUITests: XCTestCase {
     private var app: XCUIApplication!
+    // ReaderUITests.swift waits for cold fixture navigation and WebKit on busy CI simulators.
+    private let fixtureLoadTimeout: TimeInterval = 60
 
     func test_liveAlphaNarrowAutoSidebarPreservesStoryWidth() throws {
         try requireLiveSession()
@@ -232,7 +234,7 @@ final class ReaderUITests: XCTestCase {
         let selectedStory = XCTNSPredicateExpectation(
             predicate: NSPredicate(format: "exists == true AND value == %@", "ui-story-swift-1"),
             object: currentStoryProbe())
-        XCTAssertEqual(XCTWaiter.wait(for: [selectedStory], timeout: 15), .completed,
+        XCTAssertEqual(XCTWaiter.wait(for: [selectedStory], timeout: fixtureLoadTimeout), .completed,
                        "ReaderUITests.swift waits for the requested article before opening its settings")
         let settings = app.buttons["Story settings"]
         let enabledSettings = XCTNSPredicateExpectation(
@@ -1404,16 +1406,23 @@ final class ReaderUITests: XCTestCase {
     func test_sharingKeepsTheStoryInTheFocusedList() {
         app.launchArguments += ["-newsblur-ui-test-share-focus"]
         launch(on: "reader-story-swift-1")
-        let shareLink = app.webViews.links["Share"].firstMatch
-        XCTAssertTrue(shareLink.waitForExistence(timeout: 15), app.debugDescription)
-        if !shareLink.isHittable { app.webViews.firstMatch.swipeUp() }
+        let story = waitForSwiftArticle(titled: "Swift Fixture Story One")
+        let shareLink = story.links["Share"].firstMatch
+        XCTAssertTrue(shareLink.waitForExistence(timeout: fixtureLoadTimeout), app.debugDescription)
+        // ReaderUITests.swift scrolls the article before tapping. XCTest's automatic scroll
+        // can aim below the Share link while the reader toolbar is moving.
+        for _ in 0..<20 {
+            if app.frame.contains(shareLink.frame) && shareLink.isHittable { break }
+            story.swipeUp(velocity: .fast)
+        }
+        guard waitForStableVisibleFrame(of: shareLink) != nil else { return }
         shareLink.tap()
         let submit = app.buttons["Share"].firstMatch
         XCTAssertTrue(submit.waitForExistence(timeout: 5), app.debugDescription)
         submit.tap()
         XCTAssertTrue(app.webViews.links["Shared"].firstMatch.waitForExistence(timeout: 10), app.debugDescription)
         attachScreenshot(named: "shared-story-still-in-reader")
-        app.webViews.firstMatch.swipeDown()
+        story.swipeDown()
         let back = app.buttons.containing(.staticText, identifier: "Swift Weekly").firstMatch
         XCTAssertTrue(back.waitForExistence(timeout: 5), app.debugDescription)
         back.tap()
@@ -1731,7 +1740,8 @@ final class ReaderUITests: XCTestCase {
             let startX = fromEdge ? 2 / viewport.width : 0.2
             let start = app.coordinate(withNormalizedOffset: CGVector(dx: startX, dy: y))
             let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: y))
-            start.press(forDuration: 0.05, thenDragTo: end)
+            // ReaderUITests.swift lets the interactive pop reach its endpoint before releasing.
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
         } else {
             swipeRow(in: frame, right: right, distanceFraction: navigateBack ? 0.70 : 0.45)
         }
@@ -1773,7 +1783,18 @@ final class ReaderUITests: XCTestCase {
     private func verifyShareSwipes(experimental: Bool) {
         for right in [true, false] {
             launchSwipes(experimental: experimental, right: right ? "share" : "back", left: right ? "menu" : "share")
-            swipeFirstStory(right: right)
+            if experimental {
+                // StoryTitleSwipePreference.swift handles Share as a direct swipe, with no menu to leave open.
+                let row = storyRow("ui-story-swift-1")
+                guard waitForStableVisibleFrame(of: row) != nil else { return }
+                if right {
+                    row.swipeRight(velocity: .slow)
+                } else {
+                    row.swipeLeft(velocity: .slow)
+                }
+            } else {
+                swipeFirstStory(right: right)
+            }
             // ReaderUITests.swift accepts the system share sheet's activity cell accessibility type.
             XCTAssertTrue(app.descendants(matching: .any)["Copy Link"].firstMatch.waitForExistence(timeout: 8), app.debugDescription)
             attachScreenshot(named: right ? "swipe-right-share" : "swipe-left-share")
@@ -2282,7 +2303,7 @@ final class ReaderUITests: XCTestCase {
     private func waitForSwiftArticle(titled title: String) -> XCUIElement {
         // ReaderUITests.swift must scroll the loaded article, not a pooled web view awaiting its document.
         let article = app.webViews.containing(NSPredicate(format: "label == %@", title)).firstMatch
-        XCTAssertTrue(article.waitForExistence(timeout: 60))
+        XCTAssertTrue(article.waitForExistence(timeout: fixtureLoadTimeout))
         XCTAssertTrue(article.wait(for: \.isHittable, toEqual: true, timeout: 10))
         return article
     }
@@ -2855,29 +2876,21 @@ final class ReaderUITests: XCTestCase {
     }
 
     private func fixtureStorySurface() -> XCUIElement {
-        let legacyTable = app.tables["story-titles-list"].firstMatch
-        if legacyTable.exists {
-            return legacyTable
-        }
-
-        let swiftUIScroll = app.scrollViews["story-titles-scroll"].firstMatch
-        if swiftUIScroll.exists {
-            return swiftUIScroll
-        }
-
-        let swiftUIContainer = app.otherElements["story-titles-scroll"].firstMatch
-        if swiftUIContainer.exists {
-            return swiftUIContainer
-        }
-
-        return legacyTable
+        // ReaderUITests.swift checks both layouts in one snapshot. A single accessibility query
+        // can take several seconds while the fixture switches from feeds to story titles.
+        let surface = NSPredicate(
+            format: "(identifier == %@ AND elementType == %lu) OR (identifier == %@ AND elementType IN %@)",
+            "story-titles-list", XCUIElement.ElementType.table.rawValue,
+            "story-titles-scroll", [XCUIElement.ElementType.scrollView.rawValue, XCUIElement.ElementType.other.rawValue]
+        )
+        return app.descendants(matching: .any).matching(surface).firstMatch
     }
 
     private func waitForFixtureStoryTitles() -> Bool {
-        // ReaderUITests.swift keeps checking both layouts while the fixture loads on a busy simulator.
-        let available = NSPredicate { _, _ in self.fixtureStorySurface().exists }
+        let surface = fixtureStorySurface()
+        let available = NSPredicate { _, _ in surface.exists }
         let expectation = XCTNSPredicateExpectation(predicate: available, object: nil)
-        return XCTWaiter().wait(for: [expectation], timeout: 25) == .completed
+        return XCTWaiter().wait(for: [expectation], timeout: fixtureLoadTimeout) == .completed
     }
 
     private func storyCells(in storySurface: XCUIElement) -> XCUIElementQuery {

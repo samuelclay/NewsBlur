@@ -155,6 +155,38 @@ def what_is_rss(request):
     return render(request, "static/what_is_rss.xhtml")
 
 
+def best_rss_reader(request):
+    return render(request, "static/best_rss_reader.xhtml")
+
+
+def alt_flipboard_google_news(request):
+    return render(request, "static/alt_flipboard_google_news.xhtml")
+
+
+def compare_rss_readers(request):
+    return render(request, "static/compare_rss_readers.xhtml")
+
+
+def web_windows_linux(request):
+    return render(request, "static/web_windows_linux.xhtml")
+
+
+def llms_txt(request):
+    from apps.static.llms import render_llms_txt
+
+    response = HttpResponse(render_llms_txt(), content_type="text/plain; charset=utf-8")
+    response["Cache-Control"] = "public, max-age=3600"
+    return response
+
+
+def llms_full_txt(request):
+    from apps.static.llms import render_llms_full_txt
+
+    response = HttpResponse(render_llms_full_txt(), content_type="text/plain; charset=utf-8")
+    response["Cache-Control"] = "public, max-age=3600"
+    return response
+
+
 def integrations(request):
     return render(request, "static/integrations.xhtml")
 

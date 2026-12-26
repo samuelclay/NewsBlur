@@ -394,7 +394,7 @@
 "Cinema stack" = "シネマスタック";
 "Cities & Transit" = "都市と交通";
 "Classic frame" = "クラシックフレーム";
-"Classic strip" = "クラシックストリップ";
+"Classic gradient" = "クラシックグラデーション";
 "Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit." = "使用量課金が上限に達すると、分類器とXフィードは一時停止します。上限を設けない場合は空欄にしてください。";
 "Clean hairline" = "細い毛線";
 "Clean mono" = "クリーンなモノクロ";
@@ -417,6 +417,7 @@
 "Cluster matches" = "クラスターの一致";
 "Cluster related stories" = "関連記事をまとめる";
 "Collapsed" = "折りたたみ";
+"Color" = "色";
 "Color Header" = "ヘッダーの色";
 "Color Pull-Card" = "カラープルカード";
 "Color dots" = "色付きドット";
@@ -632,6 +633,7 @@
 "Feed List" = "フィード一覧";
 "Feed Title" = "フィードのタイトル";
 "Feed and story list" = "フィードと記事一覧";
+"Feed bar" = "フィードバー";
 "Feed list" = "フィード一覧";
 "Feed list order" = "フィード一覧の順序";
 "Feed name" = "フィード名";
@@ -670,7 +672,7 @@
 "Finished" = "完了";
 "First story" = "最初の記事";
 "Flat" = "フラット";
-"Flat Band + date" = "フラットバンド＋日付";
+"Flat band" = "フラットバンド";
 "Flat outlined" = "フラット・アウトライン";
 "Flipboard Mosaic" = "Flipboard モザイク";
 "Focus" = "フォーカス";
@@ -1175,6 +1177,7 @@
 "On folders and sites" = "フォルダーとサイト";
 "On folders only" = "フォルダーのみ";
 "On its way..." = "まもなく…";
+"On scroll" = "スクロール時";
 "On scroll or selection" = "スクロール時または選択時";
 "Once you propose again, your last reorganization can no longer be undone." = "もう一度提案すると、最後の再編成を取り消せなくなります。";
 "One" = "1つ";
@@ -1421,6 +1424,7 @@
 "Revise proposal" = "提案を修正";
 "Revised as you asked: “%@”" = "ご希望に沿って修正しました：「%@」";
 "Revising..." = "修正中…";
+"Rich" = "リッチ";
 "Right Footer" = "右フッター";
 "Right footer hidden. Tap to show reading progress." = "右側のフッターは非表示です。タップして読書の進捗を表示します。";
 "River of News (reading by folder)" = "ニュースの流れ（フォルダー別に読む）";
@@ -1611,6 +1615,7 @@
 "Skip this step" = "この手順をスキップ";
 "Skipped [a state shown on a site in the preview of the folders after applying: the reader turned down this suggested site, so it is not added]" = "スキップ済み";
 "Slate Gray" = "スレートグレー";
+"Slim" = "スリム";
 "Slim stripe" = "細いストライプ";
 "Slower" = "遅く";
 "Small" = "小";
@@ -1618,6 +1623,7 @@
 "Small Right" = "右・小";
 "Small [text size]" = "小";
 "Smoked glass" = "スモークガラス";
+"Soft" = "ソフト";
 "Soft tiles" = "ソフトタイル";
 "Soft tint" = "淡い色合い";
 "Soft wash" = "ソフトウォッシュ";
@@ -1674,7 +1680,7 @@
 "Steady" = "安定";
 "Steady [listen delivery]" = "安定した";
 "Step %@ of %@" = "%@／%@のステップ";
-"Sticky bar" = "固定バー";
+"Sticky" = "固定";
 "Stop autoscroll" = "自動スクロールを停止";
 "Stop listening" = "読み上げを停止";
 "Stop preview" = "プレビューを停止";
@@ -1769,6 +1775,7 @@
 "Tag" = "タグ";
 "Tag square" = "タグの四角";
 "Tags" = "タグ";
+"Tall" = "縦長";
 "Tall [grid height]" = "高";
 "Tall showcase" = "縦長ショーケース";
 "Tap either bottom footer while reading to cycle through options." = "記事を読んでいるときに、下部のフッターをどちらかタップするとオプションを切り替えられます。";

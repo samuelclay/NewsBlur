@@ -394,7 +394,7 @@
 "Cinema stack" = "Bioscoopstapel";
 "Cities & Transit" = "Steden en openbaar vervoer";
 "Classic frame" = "Klassiek kader";
-"Classic strip" = "Klassieke strook";
+"Classic gradient" = "Klassiek kleurverloop";
 "Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit." = "Classifiers en X-feeds worden gepauzeerd zodra de gebruiksbetaling deze limiet bereikt. Laat leeg voor geen limiet.";
 "Clean hairline" = "Strakke haarlijn";
 "Clean mono" = "Strak monochroom";
@@ -417,6 +417,7 @@
 "Cluster matches" = "Overeenkomsten groeperen";
 "Cluster related stories" = "Verwante artikelen groeperen";
 "Collapsed" = "Ingeklapt";
+"Color" = "Kleur";
 "Color Header" = "Kleurkop";
 "Color Pull-Card" = "Kleur van de uittrekkaart";
 "Color dots" = "Kleurstippen";
@@ -632,6 +633,7 @@
 "Feed List" = "Feedlijst";
 "Feed Title" = "Feedtitel";
 "Feed and story list" = "Feed- en artikellijst";
+"Feed bar" = "Feedbalk";
 "Feed list" = "Feedlijst";
 "Feed list order" = "Volgorde van de feedlijst";
 "Feed name" = "Feednaam";
@@ -670,7 +672,7 @@
 "Finished" = "Voltooid";
 "First story" = "Eerste artikel";
 "Flat" = "Vlak";
-"Flat Band + date" = "Vlakke band + datum";
+"Flat band" = "Platte band";
 "Flat outlined" = "Vlakke omlijning";
 "Flipboard Mosaic" = "Flipboard-mozaïek";
 "Focus" = "Focus";
@@ -1175,6 +1177,7 @@
 "On folders and sites" = "Op mappen en sites";
 "On folders only" = "Alleen op mappen";
 "On its way..." = "Onderweg...";
+"On scroll" = "Bij scrollen";
 "On scroll or selection" = "Bij scrollen of selecteren";
 "Once you propose again, your last reorganization can no longer be undone." = "Zodra je opnieuw een voorstel doet, kun je de vorige herindeling niet meer ongedaan maken.";
 "One" = "Eén";
@@ -1421,6 +1424,7 @@
 "Revise proposal" = "Voorstel herzien";
 "Revised as you asked: “%@”" = "Aangepast zoals je vroeg: “%@”";
 "Revising..." = "Bezig met aanpassen...";
+"Rich" = "Rijk";
 "Right Footer" = "Rechtervoettekst";
 "Right footer hidden. Tap to show reading progress." = "Rechtervoettekst verborgen. Tik om de leesvoortgang te tonen.";
 "River of News (reading by folder)" = "Nieuwsstroom (lezen per map)";
@@ -1611,6 +1615,7 @@
 "Skip this step" = "Deze stap overslaan";
 "Skipped [a state shown on a site in the preview of the folders after applying: the reader turned down this suggested site, so it is not added]" = "Overgeslagen";
 "Slate Gray" = "Leigrijs";
+"Slim" = "Smalle weergave";
 "Slim stripe" = "Smalle streep";
 "Slower" = "Langzamer";
 "Small" = "Klein";
@@ -1618,6 +1623,7 @@
 "Small Right" = "Klein rechts";
 "Small [text size]" = "Klein";
 "Smoked glass" = "Rookglas";
+"Soft" = "Zacht";
 "Soft tiles" = "Zachte tegels";
 "Soft tint" = "Zachte tint";
 "Soft wash" = "Zachte kleurwassing";
@@ -1674,7 +1680,7 @@
 "Steady" = "Gelijkmatig";
 "Steady [listen delivery]" = "Gelijkmatig";
 "Step %@ of %@" = "Stap %@ van %@";
-"Sticky bar" = "Vastgezette balk";
+"Sticky" = "Plakkerig";
 "Stop autoscroll" = "Automatisch scrollen stoppen";
 "Stop listening" = "Stoppen met luisteren";
 "Stop preview" = "Voorbeeld stoppen";
@@ -1769,6 +1775,7 @@
 "Tag" = "Tag";
 "Tag square" = "Tagvierkant";
 "Tags" = "Tags";
+"Tall" = "Hoog";
 "Tall [grid height]" = "Hoog";
 "Tall showcase" = "Hoge showcase";
 "Tap either bottom footer while reading to cycle through options." = "Tik tijdens het lezen op een van de voetteksten onderaan om door de opties te bladeren.";

@@ -394,7 +394,7 @@
 "Cinema stack" = "电影堆栈";
 "Cities & Transit" = "城市与交通";
 "Classic frame" = "经典相框";
-"Classic strip" = "经典条带";
+"Classic gradient" = "经典渐变";
 "Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit." = "使用费用达到上限后，分类器和 X 订阅源会暂停。留空表示不设上限。";
 "Clean hairline" = "细线条";
 "Clean mono" = "简洁单色";
@@ -417,6 +417,7 @@
 "Cluster matches" = "聚类匹配";
 "Cluster related stories" = "将相关文章归类";
 "Collapsed" = "已折叠";
+"Color" = "颜色";
 "Color Header" = "彩色页眉";
 "Color Pull-Card" = "彩色拉卡片";
 "Color dots" = "彩色圆点";
@@ -632,6 +633,7 @@
 "Feed List" = "订阅源列表";
 "Feed Title" = "订阅源标题";
 "Feed and story list" = "订阅源和文章列表";
+"Feed bar" = "订阅源栏";
 "Feed list" = "订阅源列表";
 "Feed list order" = "订阅源列表顺序";
 "Feed name" = "订阅源名称";
@@ -670,7 +672,7 @@
 "Finished" = "已完成";
 "First story" = "第一篇文章";
 "Flat" = "平铺";
-"Flat Band + date" = "扁平色带 + 日期";
+"Flat band" = "扁平频段";
 "Flat outlined" = "扁平描边";
 "Flipboard Mosaic" = "Flipboard 马赛克";
 "Focus" = "聚焦";
@@ -1175,6 +1177,7 @@
 "On folders and sites" = "针对文件夹和网站";
 "On folders only" = "仅限文件夹";
 "On its way..." = "马上就好…";
+"On scroll" = "滚动时";
 "On scroll or selection" = "滚动或选择时";
 "Once you propose again, your last reorganization can no longer be undone." = "再次生成方案后，将无法撤销上次的整理操作。";
 "One" = "一列";
@@ -1421,6 +1424,7 @@
 "Revise proposal" = "修改方案";
 "Revised as you asked: “%@”" = "已按你的要求修改：“%@”";
 "Revising..." = "正在修改…";
+"Rich" = "丰富";
 "Right Footer" = "右侧页脚";
 "Right footer hidden. Tap to show reading progress." = "右侧页脚已隐藏。轻点以显示阅读进度。";
 "River of News (reading by folder)" = "新闻流（按文件夹阅读）";
@@ -1611,6 +1615,7 @@
 "Skip this step" = "跳过此步骤";
 "Skipped [a state shown on a site in the preview of the folders after applying: the reader turned down this suggested site, so it is not added]" = "已跳过";
 "Slate Gray" = "石板灰";
+"Slim" = "精简";
 "Slim stripe" = "窄条";
 "Slower" = "更慢";
 "Small" = "小";
@@ -1618,6 +1623,7 @@
 "Small Right" = "右侧小图";
 "Small [text size]" = "小";
 "Smoked glass" = "烟熏玻璃";
+"Soft" = "柔和";
 "Soft tiles" = "柔和瓷砖";
 "Soft tint" = "柔和色调";
 "Soft wash" = "柔和晕染";
@@ -1674,7 +1680,7 @@
 "Steady" = "平稳";
 "Steady [listen delivery]" = "平稳";
 "Step %@ of %@" = "第 %@ 步，共 %@ 步";
-"Sticky bar" = "固定栏";
+"Sticky" = "固定";
 "Stop autoscroll" = "停止自动滚动";
 "Stop listening" = "停止收听";
 "Stop preview" = "停止试听";
@@ -1769,6 +1775,7 @@
 "Tag" = "标签";
 "Tag square" = "标签方块";
 "Tags" = "标签";
+"Tall" = "高";
 "Tall [grid height]" = "高";
 "Tall showcase" = "高挑展示";
 "Tap either bottom footer while reading to cycle through options." = "阅读时，轻点任一底部页脚即可循环切换选项。";

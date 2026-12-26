@@ -394,7 +394,7 @@
 "Cinema stack" = "시네마 스택";
 "Cities & Transit" = "도시 및 교통";
 "Classic frame" = "클래식 프레임";
-"Classic strip" = "클래식 스트립";
+"Classic gradient" = "클래식 그라데이션";
 "Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit." = "사용량 결제가 한도에 도달하면 분류기와 X 피드가 일시 중지됩니다. 한도를 설정하지 않으려면 비워 두세요.";
 "Clean hairline" = "깔끔한 헤어라인";
 "Clean mono" = "깔끔한 모노";
@@ -417,6 +417,7 @@
 "Cluster matches" = "클러스터 일치";
 "Cluster related stories" = "관련 스토리 묶기";
 "Collapsed" = "접힘";
+"Color" = "색상";
 "Color Header" = "헤더 색상";
 "Color Pull-Card" = "색상 풀 카드";
 "Color dots" = "색상 점";
@@ -632,6 +633,7 @@
 "Feed List" = "피드 목록";
 "Feed Title" = "피드 제목";
 "Feed and story list" = "피드 및 스토리 목록";
+"Feed bar" = "피드 바";
 "Feed list" = "피드 목록";
 "Feed list order" = "피드 목록 순서";
 "Feed name" = "피드 이름";
@@ -670,7 +672,7 @@
 "Finished" = "완료";
 "First story" = "첫 번째 스토리";
 "Flat" = "평면";
-"Flat Band + date" = "플랫 밴드 + 날짜";
+"Flat band" = "플랫 밴드";
 "Flat outlined" = "윤곽선이 있는 플랫 스타일";
 "Flipboard Mosaic" = "Flipboard 모자이크";
 "Focus" = "집중";
@@ -1175,6 +1177,7 @@
 "On folders and sites" = "폴더 및 사이트에서";
 "On folders only" = "폴더에만";
 "On its way..." = "곧 도착합니다...";
+"On scroll" = "스크롤할 때";
 "On scroll or selection" = "스크롤하거나 선택할 때";
 "Once you propose again, your last reorganization can no longer be undone." = "다시 제안하면 마지막 정리를 더 이상 실행 취소할 수 없습니다.";
 "One" = "1열";
@@ -1421,6 +1424,7 @@
 "Revise proposal" = "제안 수정";
 "Revised as you asked: “%@”" = "요청하신 대로 수정했습니다: “%@”";
 "Revising..." = "수정 중...";
+"Rich" = "풍부한";
 "Right Footer" = "오른쪽 푸터";
 "Right footer hidden. Tap to show reading progress." = "오른쪽 하단 바가 숨겨져 있습니다. 읽기 진행 상황을 보려면 탭하세요.";
 "River of News (reading by folder)" = "뉴스 스트림(폴더별로 읽기)";
@@ -1611,6 +1615,7 @@
 "Skip this step" = "이 단계 건너뛰기";
 "Skipped [a state shown on a site in the preview of the folders after applying: the reader turned down this suggested site, so it is not added]" = "건너뜀";
 "Slate Gray" = "슬레이트 그레이";
+"Slim" = "슬림";
 "Slim stripe" = "가는 줄무늬";
 "Slower" = "더 느리게";
 "Small" = "작게";
@@ -1618,6 +1623,7 @@
 "Small Right" = "오른쪽 작게";
 "Small [text size]" = "작게";
 "Smoked glass" = "스모크 유리";
+"Soft" = "부드럽게";
 "Soft tiles" = "부드러운 타일";
 "Soft tint" = "은은한 색조";
 "Soft wash" = "은은한 색감";
@@ -1674,7 +1680,7 @@
 "Steady" = "안정적";
 "Steady [listen delivery]" = "안정적인";
 "Step %@ of %@" = "%@단계 / %@단계";
-"Sticky bar" = "고정 막대";
+"Sticky" = "고정";
 "Stop autoscroll" = "자동 스크롤 중지";
 "Stop listening" = "듣기 중지";
 "Stop preview" = "미리 듣기 중지";
@@ -1769,6 +1775,7 @@
 "Tag" = "태그";
 "Tag square" = "태그 사각형";
 "Tags" = "태그";
+"Tall" = "높음";
 "Tall [grid height]" = "높음";
 "Tall showcase" = "세로형 쇼케이스";
 "Tap either bottom footer while reading to cycle through options." = "읽는 동안 하단 푸터 중 하나를 탭해 옵션을 순환하세요.";

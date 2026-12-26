@@ -394,7 +394,7 @@
 "Cinema stack" = "Sinema yığını";
 "Cities & Transit" = "Şehirler ve ulaşım";
 "Classic frame" = "Klasik çerçeve";
-"Classic strip" = "Klasik şerit";
+"Classic gradient" = "Klasik gradyan";
 "Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit." = "Kullanım faturalandırması bu sınıra ulaştığında sınıflandırıcılar ve X akışları duraklatılır. Sınır koymamak için boş bırakın.";
 "Clean hairline" = "İnce saç çizgisi";
 "Clean mono" = "Sade tek renk";
@@ -417,6 +417,7 @@
 "Cluster matches" = "Küme eşleşmeleri";
 "Cluster related stories" = "İlgili haberleri kümelendir";
 "Collapsed" = "Daraltıldı";
+"Color" = "Renk";
 "Color Header" = "Başlığı renklendir";
 "Color Pull-Card" = "Renkli Kart";
 "Color dots" = "Renkli noktalar";
@@ -632,6 +633,7 @@
 "Feed List" = "Akış Listesi";
 "Feed Title" = "Akış Başlığı";
 "Feed and story list" = "Akış ve haber listesi";
+"Feed bar" = "Akış çubuğu";
 "Feed list" = "Akış listesi";
 "Feed list order" = "Akış listesi sıralaması";
 "Feed name" = "Akış adı";
@@ -670,7 +672,7 @@
 "Finished" = "Tamamlandı";
 "First story" = "İlk haber";
 "Flat" = "Düz";
-"Flat Band + date" = "Düz bant + tarih";
+"Flat band" = "Düz bant";
 "Flat outlined" = "Düz, ana hatları çizilmiş";
 "Flipboard Mosaic" = "Flipboard Mosaic";
 "Focus" = "Odak";
@@ -1175,6 +1177,7 @@
 "On folders and sites" = "Klasörler ve siteler üzerinde";
 "On folders only" = "Yalnızca klasörlerde";
 "On its way..." = "Yolda...";
+"On scroll" = "Kaydırırken";
 "On scroll or selection" = "Kaydırınca veya seçince";
 "Once you propose again, your last reorganization can no longer be undone." = "Yeniden öneri oluşturduğunuzda son düzenlemenizi artık geri alamazsınız.";
 "One" = "Bir";
@@ -1421,6 +1424,7 @@
 "Revise proposal" = "Öneriyi yeniden düzenle";
 "Revised as you asked: “%@”" = "İstediğiniz gibi düzenlendi: “%@”";
 "Revising..." = "Düzenleniyor...";
+"Rich" = "Zengin";
 "Right Footer" = "Sağ altbilgi";
 "Right footer hidden. Tap to show reading progress." = "Sağ altbilgi gizli. Okuma ilerlemesini göstermek için dokunun.";
 "River of News (reading by folder)" = "Haber Akışı (klasöre göre okuma)";
@@ -1611,6 +1615,7 @@
 "Skip this step" = "Bu adımı atla";
 "Skipped [a state shown on a site in the preview of the folders after applying: the reader turned down this suggested site, so it is not added]" = "Atlandı";
 "Slate Gray" = "Arduvaz Grisi";
+"Slim" = "İnce";
 "Slim stripe" = "İnce şerit";
 "Slower" = "Daha yavaş";
 "Small" = "Küçük";
@@ -1618,6 +1623,7 @@
 "Small Right" = "Sağda Küçük";
 "Small [text size]" = "Küçük";
 "Smoked glass" = "Füme cam";
+"Soft" = "Yumuşak";
 "Soft tiles" = "Yumuşak döşemeler";
 "Soft tint" = "Yumuşak renk tonu";
 "Soft wash" = "Yumuşak renk geçişi";
@@ -1674,7 +1680,7 @@
 "Steady" = "Dengeli";
 "Steady [listen delivery]" = "Dengeli";
 "Step %@ of %@" = "%@ / %@ adım";
-"Sticky bar" = "Sabit çubuk";
+"Sticky" = "Sabit";
 "Stop autoscroll" = "Otomatik kaydırmayı durdur";
 "Stop listening" = "Dinlemeyi durdur";
 "Stop preview" = "Önizlemeyi durdur";
@@ -1769,6 +1775,7 @@
 "Tag" = "Etiket";
 "Tag square" = "Etiket karesi";
 "Tags" = "Etiketler";
+"Tall" = "Uzun";
 "Tall [grid height]" = "Uzun";
 "Tall showcase" = "Uzun vitrin";
 "Tap either bottom footer while reading to cycle through options." = "Okurken seçenekler arasında geçiş yapmak için alttaki iki altbilgiden birine dokunun.";

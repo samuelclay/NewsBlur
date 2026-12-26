@@ -65,7 +65,14 @@
     <string name="reader_style_group_story_text">טקסט הכתבה</string>
     <string name="reader_style_group_story_header">כותרת הכתבה</string>
     <string name="reader_style_group_tags">תגיות</string>
+    <string name="reader_style_group_feed_bar">סרגל הפידים</string>
     <string name="reader_style_group_actions">פעולות</string>
+    <string name="reader_style_sticky">דביק</string>
+    <string name="reader_style_off">כבוי</string>
+    <string name="reader_style_on_scroll">בעת גלילה</string>
+    <string name="reader_style_rich">עשיר</string>
+    <string name="reader_style_slim">דק</string>
+    <string name="reader_style_story_title">כותרת הכתבה</string>
     <string name="reader_style_unread_counts">מספרי כתבות שלא נקראו</string>
     <string name="reader_style_square">מרובע</string>
     <string name="reader_style_round">מעוגל</string>

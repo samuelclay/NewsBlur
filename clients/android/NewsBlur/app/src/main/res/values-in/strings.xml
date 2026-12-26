@@ -65,7 +65,14 @@
     <string name="reader_style_group_story_text">Teks artikel</string>
     <string name="reader_style_group_story_header">Header artikel</string>
     <string name="reader_style_group_tags">Tag</string>
+    <string name="reader_style_group_feed_bar">Bilah feed</string>
     <string name="reader_style_group_actions">Tindakan</string>
+    <string name="reader_style_sticky">Tetap</string>
+    <string name="reader_style_off">Nonaktif</string>
+    <string name="reader_style_on_scroll">Saat menggulir</string>
+    <string name="reader_style_rich">Kaya</string>
+    <string name="reader_style_slim">Ramping</string>
+    <string name="reader_style_story_title">Judul artikel</string>
     <string name="reader_style_unread_counts">Jumlah belum dibaca</string>
     <string name="reader_style_square">Persegi</string>
     <string name="reader_style_round">Bulat</string>

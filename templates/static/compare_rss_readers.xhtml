@@ -1,0 +1,250 @@
+{% extends 'static/manual_base.xhtml' %}
+{% load i18n %}
+{% comment %}compare_rss_readers.xhtml: multi-reader comparison hub answering Feedly vs Feedbin vs Inoreader vs NewsBlur, FreshRSS vs Miniflux vs NewsBlur, and how Reeder, NetNewsWire and Readwise Reader compare or sync. Its search title, description and questions are in apps/static/manual_copy.py.{% endcomment %}
+{% block manual_bodyclass %}NB-manual-compare-rss-readers{% endblock %}
+
+{% block manual_eyebrow %}
+<div class="NB-manual-eyebrow"><span>{% trans "Compare" %}</span><span>{% trans "All RSS Readers" %}</span></div>
+{% endblock %}
+
+{% block manual_title %}{% trans "Compare RSS readers: Feedly vs Feedbin vs Inoreader vs NewsBlur" %}{% endblock %}
+
+{% block manual_lede %}{% blocktrans trimmed %}
+Comparing hosted RSS readers, open source self-hosted servers and Apple sync apps side by side, with 2026 prices, features and how they work together.
+{% endblocktrans %}{% endblock %}
+
+{% block manual_points %}
+{% url "pricing" as pricing_url %}
+{% url "feature-intelligence-training" as training_url %}
+{% url "alt-open-source" as open_source_url %}
+{% url "feature-import" as import_url %}
+<ul class="NB-manual-points">
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/piggy-bank-fill.svg)" aria-hidden="true"></span></span>
+        <b><a href="{{ pricing_url }}">{% trans "Clear 2026 pricing" %}</a></b>
+        <span>{% trans "NewsBlur Premium is $36/yr against $70 for Feedbin, $72 for Feedly Pro and $90 for Inoreader Pro." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/nouns/train.svg)" aria-hidden="true"></span></span>
+        <b><a href="{{ training_url }}">{% trans "Training vs rules vs minimal" %}</a></b>
+        <span>{% trans "See which readers filter by training, regex or AI, and which keep reading strictly minimal." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/code-fill.svg)" aria-hidden="true"></span></span>
+        <b><a href="{{ open_source_url }}">{% trans "Hosted and open source" %}</a></b>
+        <span>{% trans "Compare MIT-licensed NewsBlur against FreshRSS, Miniflux and Tiny Tiny RSS." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/export-fill.svg)" aria-hidden="true"></span></span>
+        <b><a href="{{ import_url }}">{% trans "Switch with one OPML file" %}</a></b>
+        <span>{% trans "Move subscriptions and folders between any of these readers in minutes." %}</span>
+    </li>
+</ul>
+{% endblock %}
+
+{% block manual_body %}
+{% url "alt-feedly" as feedly_url %}
+{% url "compare-feedbin" as feedbin_url %}
+{% url "alt-inoreader" as inoreader_url %}
+{% url "compare-readwise" as readwise_url %}
+{% url "compare-the-old-reader" as old_reader_url %}
+{% url "alt-open-source" as open_source_url %}
+{% url "alt-self-hosted" as self_hosted_url %}
+{% url "alt-google-reader" as google_reader_url %}
+{% url "alt-flipboard-google-news" as flipboard_url %}
+{% url "integrations" as integrations_url %}
+{% url "feature-import" as import_url %}
+{% url "pricing" as pricing_url %}
+
+<section class="NB-manual-section" id="hosted">
+    <h2>{% trans "Hosted readers: NewsBlur vs Feedly vs Feedbin vs Inoreader" %}</h2>
+    <p>{% blocktrans trimmed %}
+    Feedly, Feedbin, Inoreader and NewsBlur are the four major cloud RSS services that fetch feeds for you and sync across devices. Feedbin focuses on minimal design, Feedly on enterprise AI feeds, Inoreader on rule automation, and NewsBlur on reader-controlled training, open source code and full cross-platform apps.
+    {% endblocktrans %}</p>
+    <div class="NB-manual-card">
+        <table class="NB-manual-table NB-manual-vs NB-manual-vs-wide">
+            <thead>
+                <tr>
+                    <th scope="col">{% trans "Feature" %}</th>
+                    <th scope="col">NewsBlur</th>
+                    <th scope="col"><a href="{{ feedly_url }}">Feedly</a></th>
+                    <th scope="col"><a href="{{ feedbin_url }}">Feedbin</a></th>
+                    <th scope="col"><a href="{{ inoreader_url }}">Inoreader</a></th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <th scope="row">{% trans "Free plan" %}</th>
+                    <td>{% trans "64 sites + 30-day Premium trial" %}</td>
+                    <td>{% trans "100 sources, 3 folders" %}</td>
+                    <td>{% trans "No free plan" %}</td>
+                    <td>{% trans "150 feeds" %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "Standard paid plan" %}</th>
+                    <td>{% trans "Premium: $36/yr (1,024 sites)" %}</td>
+                    <td>{% trans "Pro: $72/yr" %}</td>
+                    <td>{% trans "$70/yr" %}</td>
+                    <td>{% trans "Pro: $90/yr (2,500 feeds)" %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "Power / AI tier" %}</th>
+                    <td>{% trans "Archive $99/yr, Pro $29/mo" %}</td>
+                    <td>{% trans "Pro+ $144/yr, Enterprise custom" %}</td>
+                    <td>{% trans "One plan only" %}</td>
+                    <td>{% trans "Custom / Pro add-ons" %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "Filtering & training" %}</th>
+                    <td>{% trans "Visual training, Hide, AI classifiers, regex" %}</td>
+                    <td>{% trans "Algorithmic AI Feeds (Pro+)" %}</td>
+                    <td>{% trans "Actions (basic rules)" %}</td>
+                    <td>{% trans "Filters, rules and regex (Pro)" %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "Ask AI & Daily Briefing" %}</th>
+                    <td>{% trans "Claude, GPT, Gemini or Grok (Archive & Pro)" %}</td>
+                    <td>{% trans "AI Assistant (Pro+)" %}</td>
+                    <td>{% trans "No" %}</td>
+                    <td>{% trans "AI summaries (Pro)" %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "Read-aloud & podcasts" %}</th>
+                    <td>{% trans "Listen in 21 languages + podcasts" %}</td>
+                    <td>{% trans "No" %}</td>
+                    <td>{% trans "Podcasts only" %}</td>
+                    <td>{% trans "Text-to-speech + podcasts" %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "Sites without RSS" %}</th>
+                    <td>{% trans "Web Feeds (Archive & Pro)" %}</td>
+                    <td>{% trans "RSS Builder (Pro+)" %}</td>
+                    <td>{% trans "No" %}</td>
+                    <td>{% trans "Web feeds (Pro)" %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "Email newsletters" %}</th>
+                    <td>{% trans "Every plan, including Free" %}</td>
+                    <td>{% trans "Pro+ ($144/yr)" %}</td>
+                    <td>{% trans "Included ($70/yr)" %}</td>
+                    <td>{% trans "Pro ($90/yr)" %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "Official native apps" %}</th>
+                    <td>{% trans "iOS, iPad, Mac, Android, Mobile Web" %}</td>
+                    <td>{% trans "iOS, Android (no Mac)" %}</td>
+                    <td>{% trans "iOS, iPad (no Mac or Android)" %}</td>
+                    <td>{% trans "iOS, Android (no Mac)" %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "MCP server & CLI" %}</th>
+                    <td>{% trans "Hosted 28-tool MCP + CLI" %}</td>
+                    <td>{% trans "Enterprise threat-intel MCP" %}</td>
+                    <td>{% trans "No" %}</td>
+                    <td>{% trans "Third-party MCP only" %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "Open source" %}</th>
+                    <td>{% trans "Yes (MIT)" %}</td>
+                    <td>{% trans "No" %}</td>
+                    <td>{% trans "Yes (MIT)" %}</td>
+                    <td>{% trans "No" %}</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="NB-manual-section" id="open-source">
+    <h2>{% trans "Open source & self-hosted: NewsBlur vs FreshRSS vs Miniflux" %}</h2>
+    <p>{% blocktrans trimmed %}
+    If you are choosing between FreshRSS and Miniflux, both are lightweight self-hosted servers that run on minimal hardware and pair with third-party apps. NewsBlur is MIT open source too, and lets you choose between the official hosted service at newsblur.com or <a href="{{ self_hosted_url }}">self-hosting with Docker Compose</a> with official apps, training, Listen and AI included.
+    {% endblocktrans %}</p>
+    <div class="NB-manual-card">
+        <table class="NB-manual-table NB-manual-vs NB-manual-vs-wide">
+            <thead>
+                <tr>
+                    <th scope="col">{% trans "Feature" %}</th>
+                    <th scope="col">NewsBlur</th>
+                    <th scope="col">FreshRSS</th>
+                    <th scope="col">Miniflux</th>
+                    <th scope="col">Tiny Tiny RSS</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <th scope="row">{% trans "License" %}</th>
+                    <td>MIT</td>
+                    <td>AGPL-3.0</td>
+                    <td>Apache 2.0</td>
+                    <td>GPL-3.0</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "Official hosted service" %}</th>
+                    <td>{% trans "Yes, free tier + paid plans" %}</td>
+                    <td>{% trans "No" %}</td>
+                    <td>{% trans "Yes ($15/yr, minimal)" %}</td>
+                    <td>{% trans "No" %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "Self-hosted RAM" %}</th>
+                    <td>{% trans "2 to 4 GB (full stack)" %}</td>
+                    <td>{% trans "~256 MB (PHP + SQLite)" %}</td>
+                    <td>{% trans "~128 MB (Go + PostgreSQL)" %}</td>
+                    <td>{% trans "~512 MB (PHP + PostgreSQL)" %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "Official mobile & Mac apps" %}</th>
+                    <td>{% trans "iOS, iPad, Mac, Android" %}</td>
+                    <td>{% trans "Third-party only" %}</td>
+                    <td>{% trans "Third-party only" %}</td>
+                    <td>{% trans "Third-party only" %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "Training, AI, Listen & MCP" %}</th>
+                    <td>{% trans "Built in (use your own AI keys self-hosted)" %}</td>
+                    <td>{% trans "Extensions only" %}</td>
+                    <td>{% trans "Minimal by design" %}</td>
+                    <td>{% trans "Plugins only" %}</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="NB-manual-section" id="sync-and-read-later">
+    <h2>{% trans "Reeder, NetNewsWire and Readwise Reader" %}</h2>
+    <div class="NB-manual-know">
+        <div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Reeder and NetNewsWire sync with NewsBlur" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Reeder and NetNewsWire are native Apple client apps, not cloud feed backends. Connect either one to your NewsBlur account through the <a href="{{ integrations_url }}">open sync API</a> (free on every plan) so your feeds, read state and training stay synced across iPhone, Mac, Windows, Linux and Android.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
+        <div>
+            <div class="NB-manual-know-item">
+                <h3>{% trans "Readwise Reader and The Old Reader" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Choose <a href="{{ readwise_url }}">Readwise Reader</a> if PDFs, EPUBs and spaced-repetition highlights are your priority, or combine it with NewsBlur via IFTTT, Zapier or tag RSS feeds. For a closer Google Reader match with modern apps and training, see <a href="{{ old_reader_url }}">NewsBlur vs The Old Reader</a> and <a href="{{ google_reader_url }}">Google Reader alternative</a>.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block manual_related %}
+<section class="NB-manual-section" id="keep-reading">
+    <h2>{% trans "Deep-dive comparisons" %}</h2>
+    <ul class="NB-manual-related">
+        <li><a href="{% url "alt-feedly" %}">{% trans "NewsBlur vs Feedly" %}</a></li>
+        <li><a href="{% url "compare-feedbin" %}">{% trans "NewsBlur vs Feedbin" %}</a></li>
+        <li><a href="{% url "alt-inoreader" %}">{% trans "NewsBlur vs Inoreader" %}</a></li>
+        <li><a href="{% url "alt-flipboard-google-news" %}">{% trans "NewsBlur vs Flipboard and Google News" %}</a></li>
+        <li><a href="{% url "alt-open-source" %}">{% trans "Open source RSS readers: NewsBlur, FreshRSS, Miniflux and TT-RSS" %}</a></li>
+        <li><a href="{% url "best-rss-reader" %}">{% trans "Best RSS readers and personal news apps in 2026" %}</a></li>
+    </ul>
+</section>
+{% endblock %}

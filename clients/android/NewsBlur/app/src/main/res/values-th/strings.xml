@@ -65,7 +65,14 @@
     <string name="reader_style_group_story_text">ข้อความบทความ</string>
     <string name="reader_style_group_story_header">ส่วนหัวบทความ</string>
     <string name="reader_style_group_tags">แท็ก</string>
+    <string name="reader_style_group_feed_bar">แถบฟีด</string>
     <string name="reader_style_group_actions">การดำเนินการ</string>
+    <string name="reader_style_sticky">ติดหนึบ</string>
+    <string name="reader_style_off">ปิด</string>
+    <string name="reader_style_on_scroll">เมื่อเลื่อน</string>
+    <string name="reader_style_rich">แบบเต็ม</string>
+    <string name="reader_style_slim">แบบกะทัดรัด</string>
+    <string name="reader_style_story_title">ชื่อบทความ</string>
     <string name="reader_style_unread_counts">จำนวนบทความที่ยังไม่อ่าน</string>
     <string name="reader_style_square">เหลี่ยม</string>
     <string name="reader_style_round">กลม</string>

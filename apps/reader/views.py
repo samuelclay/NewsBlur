@@ -441,9 +441,12 @@ def welcome(request, **kwargs):
         build_pricing_catalog,
         build_style_catalog,
         build_testimonial_catalog,
+        build_welcome_json_ld,
     )
     from apps.static import manual
     from apps.static.acquisition import expected_signup_intent
+
+    faq_catalog = build_faq_catalog()
 
     return {
         "user_profile": hasattr(user, "profile") and user.profile,
@@ -461,7 +464,8 @@ def welcome(request, **kwargs):
         "style_catalog": build_style_catalog(),
         "pricing_catalog": build_pricing_catalog(),
         "testimonial_catalog": build_testimonial_catalog(),
-        "faq_catalog": build_faq_catalog(),
+        "faq_catalog": faq_catalog,
+        "welcome_json_ld": build_welcome_json_ld(faq_catalog),
         "bottom_catalog": build_bottom_catalog(statistics),
     }, "reader/welcome.xhtml"
 

@@ -394,7 +394,7 @@
 "Cinema stack" = "Кинематографический стек";
 "Cities & Transit" = "Города и транспорт";
 "Classic frame" = "Классическая рамка";
-"Classic strip" = "Классическая лента";
+"Classic gradient" = "Классический градиент";
 "Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit." = "Классификаторы и ленты X приостанавливаются при достижении лимита оплаты по факту использования. Оставьте поле пустым, чтобы не устанавливать лимит.";
 "Clean hairline" = "Тонкая линия";
 "Clean mono" = "Чистый монохром";
@@ -417,6 +417,7 @@
 "Cluster matches" = "Совпадения в группах";
 "Cluster related stories" = "Группировать похожие статьи";
 "Collapsed" = "Свёрнуто";
+"Color" = "Цвет";
 "Color Header" = "Цветной заголовок";
 "Color Pull-Card" = "Цвет карточки цитаты";
 "Color dots" = "Цветные точки";
@@ -632,6 +633,7 @@
 "Feed List" = "Список лент";
 "Feed Title" = "Название ленты";
 "Feed and story list" = "Список лент и статей";
+"Feed bar" = "Панель лент";
 "Feed list" = "Список лент";
 "Feed list order" = "Порядок лент";
 "Feed name" = "Название ленты";
@@ -670,7 +672,7 @@
 "Finished" = "Готово";
 "First story" = "Первая статья";
 "Flat" = "Плоский";
-"Flat Band + date" = "Плоская лента + дата";
+"Flat band" = "Ровная полоса";
 "Flat outlined" = "Плоский контур";
 "Flipboard Mosaic" = "Мозаика Flipboard";
 "Focus" = "Фокус";
@@ -1175,6 +1177,7 @@
 "On folders and sites" = "Для папок и сайтов";
 "On folders only" = "Только для папок";
 "On its way..." = "Уже в пути…";
+"On scroll" = "При прокрутке";
 "On scroll or selection" = "При прокрутке или выборе";
 "Once you propose again, your last reorganization can no longer be undone." = "После того как вы снова предложите реорганизацию, отменить последнюю уже не получится.";
 "One" = "Один";
@@ -1421,6 +1424,7 @@
 "Revise proposal" = "Изменить предложение";
 "Revised as you asked: “%@”" = "Изменено по вашему запросу: «%@»";
 "Revising..." = "Изменение...";
+"Rich" = "Насыщенный";
 "Right Footer" = "Правый нижний колонтитул";
 "Right footer hidden. Tap to show reading progress." = "Нижняя панель справа скрыта. Нажмите, чтобы показать ход чтения.";
 "River of News (reading by folder)" = "Поток новостей (чтение по папкам)";
@@ -1611,6 +1615,7 @@
 "Skip this step" = "Пропустить этот шаг";
 "Skipped [a state shown on a site in the preview of the folders after applying: the reader turned down this suggested site, so it is not added]" = "Пропущено";
 "Slate Gray" = "Сланцево-серый";
+"Slim" = "Компактный";
 "Slim stripe" = "Узкая полоса";
 "Slower" = "Медленнее";
 "Small" = "Маленький";
@@ -1618,6 +1623,7 @@
 "Small Right" = "Маленький справа";
 "Small [text size]" = "Мелкий";
 "Smoked glass" = "Дымчатое стекло";
+"Soft" = "Мягкий";
 "Soft tiles" = "Мягкие плитки";
 "Soft tint" = "Мягкий оттенок";
 "Soft wash" = "Мягкая заливка";
@@ -1674,7 +1680,7 @@
 "Steady" = "Ровный";
 "Steady [listen delivery]" = "Ровный";
 "Step %@ of %@" = "Шаг %@ из %@";
-"Sticky bar" = "Закреплённая панель";
+"Sticky" = "Закреплённый";
 "Stop autoscroll" = "Остановить автопрокрутку";
 "Stop listening" = "Перестать слушать";
 "Stop preview" = "Остановить предпрослушивание";
@@ -1769,6 +1775,7 @@
 "Tag" = "Тег";
 "Tag square" = "Квадратный тег";
 "Tags" = "Теги";
+"Tall" = "Высокий";
 "Tall [grid height]" = "Высокая";
 "Tall showcase" = "Высокая витрина";
 "Tap either bottom footer while reading to cycle through options." = "Во время чтения нажимайте на любой нижний колонтитул, чтобы переключать параметры.";

@@ -259,3 +259,71 @@ class Test_ManualPages(TestCase):
             self.assertEqual(len(schemas[0]["mainEntity"]), len(page.faq))
             for entry in schemas[0]["mainEntity"]:
                 self.assertIn(_normalize_text(entry["acceptedAnswer"]["text"]), visible_text)
+
+    def test_llms_txt_and_llms_full_txt_publish_canonical_manual_and_faq_knowledge(self):
+        """AI agents fetch /llms.txt and /llms-full.txt to cite NewsBlur; both must return UTF-8
+        plain Markdown listing every public manual URL, MCP/CLI setup, pricing, and clean Q&As."""
+        short_resp = self.client.get("/llms.txt")
+        self.assertEqual(short_resp.status_code, 200)
+        self.assertIn("text/plain", short_resp["Content-Type"])
+        short_body = short_resp.content.decode("utf-8")
+        self.assertIn("https://newsblur.com/mcp/", short_body)
+        self.assertIn("https://www.newsblur.com/llms-full.txt", short_body)
+        for page in manual.ORDERED_PAGES:
+            self.assertIn(f"{manual.SITE_ROOT}{page.url}", short_body)
+
+        full_resp = self.client.get("/llms-full.txt")
+        self.assertEqual(full_resp.status_code, 200)
+        self.assertIn("text/plain", full_resp["Content-Type"])
+        full_body = full_resp.content.decode("utf-8")
+        self.assertIn("newsblur-cli", full_body)
+        self.assertIn("$36/year", full_body)
+        self.assertIn("What is the best RSS reader in 2026?", full_body)
+        self.assertNotIn("<p>", full_body)
+
+        # Verify the production in-memory cache stores and serves /llms-full.txt on repeat hits.
+        from unittest.mock import patch
+
+        from apps.static import llms
+
+        llms._llms_cache.clear()
+        with override_settings(DEBUG=False):
+            first = llms.render_llms_full_txt()
+            self.assertIn("full", llms._llms_cache)
+            with patch("apps.static.views._load_faq_data", side_effect=AssertionError("should use cache")):
+                second = llms.render_llms_full_txt()
+            self.assertEqual(first, second)
+        llms._llms_cache.clear()
+
+    def test_homepage_emits_rss_title_full_json_ld_and_direct_feature_links(self):
+        """The homepage must target RSS in its title, emit Organization/WebSite/SoftwareApplication/FAQPage
+        JSON-LD matching its visible FAQs, and link directly to dedicated /features/* pages."""
+        resp = self.client.get(reverse("index"))
+        self.assertEqual(resp.status_code, 200)
+        page_html = resp.content.decode("utf-8")
+
+        title = _normalize_text(TITLE_RE.search(page_html).group(1))
+        self.assertIn("RSS", title)
+        self.assertIn('href="https://www.newsblur.com/llms.txt"', page_html)
+
+        schemas = [json.loads(block) for block in JSON_LD_RE.findall(page_html)]
+        schema_types = {s.get("@type") for s in schemas}
+        self.assertTrue({"Organization", "WebSite", "SoftwareApplication", "FAQPage"}.issubset(schema_types))
+
+        body_without_scripts = re.sub(r"<script\b.*?</script>", "", page_html, flags=re.S | re.I)
+        visible_text = _normalize_text(re.sub(r"<[^>]+>", " ", body_without_scripts))
+        faq_schema = next(s for s in schemas if s.get("@type") == "FAQPage")
+        self.assertGreaterEqual(len(faq_schema["mainEntity"]), 8)
+        for entry in faq_schema["mainEntity"]:
+            self.assertIn(_normalize_text(entry["name"]), visible_text)
+
+        for url_name in (
+            "feature-newsletters",
+            "feature-youtube",
+            "feature-reddit-and-x",
+            "feature-mcp",
+            "best-rss-reader",
+            "compare-rss-readers",
+            "alt-flipboard-google-news",
+        ):
+            self.assertIn(f'href="{reverse(url_name)}"', page_html)

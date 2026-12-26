@@ -225,11 +225,6 @@ msgid_plural "%(count)s credits a month for natural language classifiers"
 msgstr[0] "自然語言分類器每月 %(count)s 點數"
 
 #, python-format
-msgid "%(count)s curated story"
-msgid_plural "%(count)s curated stories"
-msgstr[0] "%(count)s 篇精選文章"
-
-#, python-format
 msgid "%(count)s customized"
 msgid_plural "%(count)s customized"
 msgstr[0] "已自訂 %(count)s 項"
@@ -2234,9 +2229,6 @@ msgstr "簡短"
 msgid "Briefing"
 msgstr "簡報"
 
-msgid "Briefing Admin"
-msgstr "簡報管理員"
-
 msgid "Briefing Preferences"
 msgstr "簡報偏好設定"
 
@@ -2562,8 +2554,8 @@ msgid ""
 "preferences (,)."
 msgstr "經典 NewsBlur 快速鍵，另含檢視（1–4）、資料夾（[ / ]）、文字檢視（w）、佈景主題（d）和偏好設定（,）的預設快速鍵。"
 
-msgid "Classic strip"
-msgstr "經典橫條"
+msgid "Classic gradient"
+msgstr "經典漸層"
 
 msgid "Classic upright"
 msgstr "經典直立"
@@ -3920,6 +3912,9 @@ msgstr "訂閱來源圖示"
 msgid "Feed Push"
 msgstr "訂閱來源推送"
 
+msgid "Feed bar"
+msgstr "訂閱來源列"
+
 msgid "Feed opens:"
 msgstr "訂閱來源開啟次數："
 
@@ -4135,8 +4130,8 @@ msgstr "修復這個異常網站"
 msgid "Flat"
 msgstr "扁平"
 
-msgid "Flat Band + date"
-msgstr "純色橫幅＋日期"
+msgid "Flat band"
+msgstr "平面色帶"
 
 msgid "Flat cards"
 msgstr "平面卡片"
@@ -4716,6 +4711,9 @@ msgstr[0] "每月可聆聽前 %(count)s 秒的朗讀內容。Premium Archive 可
 
 msgid "Hearts"
 msgstr "愛心"
+
+msgid "Height"
+msgstr "高度"
 
 msgid "Here's what happens next:"
 msgstr "接下來會發生以下情況："
@@ -6638,6 +6636,9 @@ msgstr "Premium 可搜尋近期文章；Premium Archive 則可搜尋所有曾封
 msgid "On reload"
 msgstr "重新載入時"
 
+msgid "On scroll"
+msgstr "捲動時"
+
 msgid "Once you propose again, your last reorganization can no longer be undone."
 msgstr "再次提出提案後，就無法復原上次的重新整理。"
 
@@ -7986,6 +7987,9 @@ msgstr "修改中…"
 msgid "Rewinding..."
 msgstr "正在倒帶……"
 
+msgid "Rich"
+msgstr "豐富"
+
 msgid "Rich cards for alternative sources"
 msgstr "替代來源的豐富卡片"
 
@@ -8872,6 +8876,9 @@ msgctxt ""
 msgid "Skipped"
 msgstr "略過"
 
+msgid "Slim"
+msgstr "精簡"
+
 msgid "Slim stripe"
 msgstr "窄條"
 
@@ -8910,6 +8917,9 @@ msgstr "社群連結"
 
 msgid "Social features"
 msgstr "社交功能"
+
+msgid "Soft"
+msgstr "柔和"
 
 msgid "Soft tinted"
 msgstr "柔和色調"
@@ -9225,8 +9235,8 @@ msgstr "在原始網站、訂閱來源、文字和文章檢視之間向左切換
 msgid "Step right across Original, Feed, Text, and Story views"
 msgstr "向右依序切換原始網站、訂閱來源、文字和文章檢視"
 
-msgid "Sticky bar"
-msgstr "固定工具列"
+msgid "Sticky"
+msgstr "置頂"
 
 msgid "Stop any time you like."
 msgstr "隨時都可以停止。"
@@ -9386,6 +9396,9 @@ msgstr "文章預覽"
 
 msgid "Story shows in Focus view"
 msgstr "文章會顯示在焦點檢視中"
+
+msgid "Story title"
+msgstr "文章標題"
 
 msgid "Story titles"
 msgstr "文章標題"
@@ -9681,6 +9694,9 @@ msgstr "標籤："
 
 msgid "Take action: mark as read, save with tags and notes, subscribe, share"
 msgstr "採取行動：標記為已讀、加上標籤與備註儲存、訂閱、分享"
+
+msgid "Tall"
+msgstr "高"
 
 msgid "Tall cinema"
 msgstr "直向電影"
@@ -10571,9 +10587,6 @@ msgstr "正在取消追蹤…"
 
 msgid "Unhighlight"
 msgstr "取消醒目標示"
-
-msgid "Unknown"
-msgstr "未知"
 
 msgid "Unknown Feed"
 msgstr "未知的訂閱來源"

@@ -394,7 +394,7 @@
 "Cinema stack" = "सिनेमाई स्टैक";
 "Cities & Transit" = "शहर और परिवहन";
 "Classic frame" = "क्लासिक फ़्रेम";
-"Classic strip" = "क्लासिक पट्टी";
+"Classic gradient" = "क्लासिक ग्रेडिएंट";
 "Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit." = "उपयोग बिलिंग की सीमा पूरी होने पर क्लासिफ़ायर और X फ़ीड रुक जाते हैं। कोई सीमा न रखने के लिए खाली छोड़ें।";
 "Clean hairline" = "साफ़, पतली रेखा";
 "Clean mono" = "साफ़ मोनो";
@@ -417,6 +417,7 @@
 "Cluster matches" = "क्लस्टर मिलान";
 "Cluster related stories" = "संबंधित लेखों को समूहित करें";
 "Collapsed" = "समेटा हुआ";
+"Color" = "रंग";
 "Color Header" = "रंगीन हेडर";
 "Color Pull-Card" = "रंगीन पुल-कार्ड";
 "Color dots" = "रंगीन बिंदु";
@@ -632,6 +633,7 @@
 "Feed List" = "फ़ीड सूची";
 "Feed Title" = "फ़ीड का शीर्षक";
 "Feed and story list" = "फ़ीड और लेख सूची";
+"Feed bar" = "फ़ीड बार";
 "Feed list" = "फ़ीड सूची";
 "Feed list order" = "फ़ीड सूची का क्रम";
 "Feed name" = "फ़ीड का नाम";
@@ -670,7 +672,7 @@
 "Finished" = "पूरा हुआ";
 "First story" = "पहला लेख";
 "Flat" = "समतल";
-"Flat Band + date" = "सादा बैंड + तारीख";
+"Flat band" = "सपाट बैंड";
 "Flat outlined" = "सादा, आउटलाइन वाला";
 "Flipboard Mosaic" = "Flipboard Mosaic";
 "Focus" = "फ़ोकस";
@@ -1175,6 +1177,7 @@
 "On folders and sites" = "फ़ोल्डर और साइटों पर";
 "On folders only" = "केवल फ़ोल्डरों पर";
 "On its way..." = "आ रहा है...";
+"On scroll" = "स्क्रॉल करने पर";
 "On scroll or selection" = "स्क्रॉल करने या चुनने पर";
 "Once you propose again, your last reorganization can no longer be undone." = "आपके फिर से प्रस्ताव देने के बाद, पिछले पुनर्गठन को वापस नहीं लिया जा सकेगा।";
 "One" = "एक";
@@ -1421,6 +1424,7 @@
 "Revise proposal" = "प्रस्ताव में संशोधन करें";
 "Revised as you asked: “%@”" = "आपके कहे अनुसार संशोधित: “%@”";
 "Revising..." = "संशोधित किया जा रहा है…";
+"Rich" = "समृद्ध";
 "Right Footer" = "दायाँ फ़ुटर";
 "Right footer hidden. Tap to show reading progress." = "दायाँ फ़ुटर छिपा हुआ है। पढ़ने की प्रगति दिखाने के लिए टैप करें।";
 "River of News (reading by folder)" = "समाचार धारा (फ़ोल्डर के अनुसार पढ़ना)";
@@ -1611,6 +1615,7 @@
 "Skip this step" = "यह चरण छोड़ें";
 "Skipped [a state shown on a site in the preview of the folders after applying: the reader turned down this suggested site, so it is not added]" = "छोड़ दिया गया";
 "Slate Gray" = "स्लेट ग्रे";
+"Slim" = "स्लिम";
 "Slim stripe" = "पतली पट्टी";
 "Slower" = "धीमा";
 "Small" = "छोटा";
@@ -1618,6 +1623,7 @@
 "Small Right" = "छोटा दायाँ";
 "Small [text size]" = "छोटा";
 "Smoked glass" = "धुएँ जैसा काँच";
+"Soft" = "नरम";
 "Soft tiles" = "नरम टाइलें";
 "Soft tint" = "हल्का रंग";
 "Soft wash" = "हल्का रंग-लेप";
@@ -1674,7 +1680,7 @@
 "Steady" = "स्थिर";
 "Steady [listen delivery]" = "स्थिर";
 "Step %@ of %@" = "चरण %@ में से %@";
-"Sticky bar" = "स्टिकी बार";
+"Sticky" = "चिपचिपा";
 "Stop autoscroll" = "ऑटोस्क्रॉल रोकें";
 "Stop listening" = "सुनना बंद करें";
 "Stop preview" = "पूर्वावलोकन रोकें";
@@ -1769,6 +1775,7 @@
 "Tag" = "टैग";
 "Tag square" = "टैग वर्ग";
 "Tags" = "टैग";
+"Tall" = "लंबा";
 "Tall [grid height]" = "लंबा";
 "Tall showcase" = "लंबा शोकेस";
 "Tap either bottom footer while reading to cycle through options." = "पढ़ते समय विकल्प बदलने के लिए नीचे दिए गए किसी भी फ़ुटर पर टैप करें।";

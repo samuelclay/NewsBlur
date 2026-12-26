@@ -394,7 +394,7 @@
 "Cinema stack" = "สแต็กภาพยนตร์";
 "Cities & Transit" = "เมืองและระบบขนส่ง";
 "Classic frame" = "กรอบคลาสสิก";
-"Classic strip" = "แถบแบบคลาสสิก";
+"Classic gradient" = "ไล่ระดับสีแบบคลาสสิก";
 "Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit." = "ระบบจำแนกและฟีด X จะหยุดชั่วคราวเมื่อการเรียกเก็บเงินตามการใช้งานถึงขีดจำกัดนี้ เว้นว่างไว้หากไม่ต้องการจำกัด";
 "Clean hairline" = "เส้นผมเรียบเนียน";
 "Clean mono" = "โมโนเรียบสะอาด";
@@ -417,6 +417,7 @@
 "Cluster matches" = "การจับคู่กลุ่ม";
 "Cluster related stories" = "จัดกลุ่มบทความที่เกี่ยวข้อง";
 "Collapsed" = "ยุบแล้ว";
+"Color" = "สี";
 "Color Header" = "กำหนดสีส่วนหัว";
 "Color Pull-Card" = "การ์ดดึงสี";
 "Color dots" = "จุดสี";
@@ -632,6 +633,7 @@
 "Feed List" = "รายการฟีด";
 "Feed Title" = "ชื่อฟีด";
 "Feed and story list" = "ฟีดและรายการบทความ";
+"Feed bar" = "แถบฟีด";
 "Feed list" = "รายการฟีด";
 "Feed list order" = "ลำดับรายการฟีด";
 "Feed name" = "ชื่อฟีด";
@@ -670,7 +672,7 @@
 "Finished" = "เสร็จสิ้น";
 "First story" = "บทความแรก";
 "Flat" = "แบบแบน";
-"Flat Band + date" = "แถบสีเรียบ + วันที่";
+"Flat band" = "สายแบน";
 "Flat outlined" = "เส้นขอบเรียบ";
 "Flipboard Mosaic" = "โมเสก Flipboard";
 "Focus" = "โฟกัส";
@@ -1175,6 +1177,7 @@
 "On folders and sites" = "บนโฟลเดอร์และเว็บไซต์";
 "On folders only" = "เฉพาะโฟลเดอร์";
 "On its way..." = "กำลังโหลด...";
+"On scroll" = "เมื่อเลื่อน";
 "On scroll or selection" = "เมื่อเลื่อนหรือเลือก";
 "Once you propose again, your last reorganization can no longer be undone." = "เมื่อเสนออีกครั้งแล้ว จะไม่สามารถย้อนกลับการจัดระเบียบครั้งล่าสุดได้อีก";
 "One" = "หนึ่ง";
@@ -1421,6 +1424,7 @@
 "Revise proposal" = "แก้ไขข้อเสนอ";
 "Revised as you asked: “%@”" = "แก้ไขตามที่ขอแล้ว: “%@”";
 "Revising..." = "กำลังปรับแก้…";
+"Rich" = "แบบเต็ม";
 "Right Footer" = "ส่วนท้ายด้านขวา";
 "Right footer hidden. Tap to show reading progress." = "ซ่อนแถบด้านล่างฝั่งขวา แตะเพื่อแสดงความคืบหน้าในการอ่าน";
 "River of News (reading by folder)" = "ฟีดข่าวรวม (อ่านตามโฟลเดอร์)";
@@ -1611,6 +1615,7 @@
 "Skip this step" = "ข้ามขั้นตอนนี้";
 "Skipped [a state shown on a site in the preview of the folders after applying: the reader turned down this suggested site, so it is not added]" = "ข้ามแล้ว";
 "Slate Gray" = "เทาอมฟ้า";
+"Slim" = "แบบบาง";
 "Slim stripe" = "แถบบาง";
 "Slower" = "ช้าลง";
 "Small" = "เล็ก";
@@ -1618,6 +1623,7 @@
 "Small Right" = "ขนาดเล็กด้านขวา";
 "Small [text size]" = "เล็ก";
 "Smoked glass" = "กระจกสีชา";
+"Soft" = "นุ่มนวล";
 "Soft tiles" = "ไทล์นุ่ม";
 "Soft tint" = "โทนอ่อน";
 "Soft wash" = "ไล่สีแบบนุ่มนวล";
@@ -1674,7 +1680,7 @@
 "Steady" = "สม่ำเสมอ";
 "Steady [listen delivery]" = "สม่ำเสมอ";
 "Step %@ of %@" = "ขั้นตอน %@ จาก %@";
-"Sticky bar" = "แถบติดค้าง";
+"Sticky" = "ปักหมุด";
 "Stop autoscroll" = "หยุดเลื่อนอัตโนมัติ";
 "Stop listening" = "หยุดฟัง";
 "Stop preview" = "หยุดตัวอย่าง";
@@ -1769,6 +1775,7 @@
 "Tag" = "แท็ก";
 "Tag square" = "ป้ายกำกับสี่เหลี่ยม";
 "Tags" = "แท็ก";
+"Tall" = "สูง";
 "Tall [grid height]" = "สูง";
 "Tall showcase" = "แสดงตัวอย่างแบบสูง";
 "Tap either bottom footer while reading to cycle through options." = "แตะส่วนท้ายด้านล่างด้านใดด้านหนึ่งขณะอ่าน เพื่อสลับตัวเลือก";

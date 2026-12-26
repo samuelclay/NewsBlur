@@ -14255,7 +14255,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 855
+    "y": 894
    },
    "id": 429,
    "panels": [],
@@ -14311,7 +14311,7 @@
     "h": 9,
     "w": 12,
     "x": 0,
-    "y": 856
+    "y": 895
    },
    "id": 430,
    "options": {
@@ -14419,7 +14419,7 @@
     "h": 9,
     "w": 12,
     "x": 12,
-    "y": 856
+    "y": 895
    },
    "id": 431,
    "options": {
@@ -14537,7 +14537,7 @@
     "h": 9,
     "w": 12,
     "x": 0,
-    "y": 865
+    "y": 904
    },
    "id": 432,
    "options": {
@@ -14655,7 +14655,7 @@
     "h": 9,
     "w": 12,
     "x": 12,
-    "y": 865
+    "y": 904
    },
    "id": 433,
    "options": {
@@ -14811,7 +14811,7 @@
     "h": 9,
     "w": 12,
     "x": 0,
-    "y": 874
+    "y": 913
    },
    "id": 434,
    "options": {
@@ -14909,7 +14909,7 @@
     "h": 9,
     "w": 12,
     "x": 12,
-    "y": 874
+    "y": 913
    },
    "id": 435,
    "options": {
@@ -15027,7 +15027,7 @@
     "h": 9,
     "w": 12,
     "x": 0,
-    "y": 883
+    "y": 922
    },
    "id": 436,
    "options": {
@@ -15135,7 +15135,7 @@
     "h": 9,
     "w": 12,
     "x": 12,
-    "y": 883
+    "y": 922
    },
    "id": 437,
    "options": {
@@ -15243,7 +15243,7 @@
     "h": 9,
     "w": 12,
     "x": 0,
-    "y": 892
+    "y": 931
    },
    "id": 438,
    "options": {
@@ -15351,7 +15351,7 @@
     "h": 9,
     "w": 12,
     "x": 12,
-    "y": 892
+    "y": 931
    },
    "id": 439,
    "options": {
@@ -15439,7 +15439,7 @@
     "h": 9,
     "w": 12,
     "x": 0,
-    "y": 901
+    "y": 940
    },
    "id": 440,
    "options": {
@@ -15527,7 +15527,7 @@
     "h": 9,
     "w": 12,
     "x": 12,
-    "y": 901
+    "y": 940
    },
    "id": 441,
    "options": {
@@ -23625,6 +23625,1002 @@
    "type": "stat"
   },
   {
+   "id": 442,
+   "type": "row",
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 818,
+    "w": 24,
+    "h": 1
+   },
+   "title": "Kasaro Usage",
+   "panels": []
+  },
+  {
+   "id": 443,
+   "title": "Estimated remaining",
+   "type": "stat",
+   "gridPos": {
+    "x": 0,
+    "y": 819,
+    "w": 5,
+    "h": 5
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Estimated from NewsBlur traffic. Kasaro bills uploads and downloads through each tunnel. These estimates include the outer handshake and allow 16 KiB on unmeasured attempts. Check the Kasaro console for the billed balance.",
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "decbytes",
+     "decimals": 2,
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "red",
+        "value": null
+       },
+       {
+        "color": "orange",
+        "value": 12500000000
+       },
+       {
+        "color": "green",
+        "value": 50000000000
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "refId": "A",
+     "expr": "kasaro_estimated_remaining_bytes{job=\"kasaro_usage\"}",
+     "legendFormat": "",
+     "instant": true,
+     "range": false
+    }
+   ],
+   "links": [
+    {
+     "title": "Kasaro billing and usage",
+     "url": "https://kasaro.com/docs/guides/usage/",
+     "targetBlank": true
+    }
+   ]
+  },
+  {
+   "id": 444,
+   "title": "Estimated used",
+   "type": "stat",
+   "gridPos": {
+    "x": 5,
+    "y": 819,
+    "w": 4,
+    "h": 5
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Share of the 250 GB grant used. Warnings start at 80%.",
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "percent",
+     "decimals": 3,
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "orange",
+        "value": 80
+       },
+       {
+        "color": "red",
+        "value": 95
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "refId": "A",
+     "expr": "100 * kasaro_estimated_used_bytes{job=\"kasaro_usage\"} / kasaro_allowance_bytes{job=\"kasaro_usage\"}",
+     "legendFormat": "",
+     "instant": true,
+     "range": false
+    }
+   ]
+  },
+  {
+   "id": 445,
+   "title": "Forecast at expiry",
+   "type": "stat",
+   "gridPos": {
+    "x": 9,
+    "y": 819,
+    "w": 4,
+    "h": 5
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Estimated total by February 23, 2027 at the recent average pace.",
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "decbytes",
+     "decimals": 2,
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "orange",
+        "value": 200000000000
+       },
+       {
+        "color": "red",
+        "value": 250000000000
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "refId": "A",
+     "expr": "kasaro_forecast_bytes{job=\"kasaro_usage\"}",
+     "legendFormat": "",
+     "instant": true,
+     "range": false
+    }
+   ]
+  },
+  {
+   "id": 447,
+   "title": "Daily average",
+   "type": "stat",
+   "gridPos": {
+    "x": 13,
+    "y": 819,
+    "w": 4,
+    "h": 5
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Estimated traffic per day over six full UTC days and today, limited to the grant period.",
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "decbytes",
+     "decimals": 2,
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "purple"
+     }
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "refId": "A",
+     "expr": "kasaro_estimated_daily_bytes{job=\"kasaro_usage\"}",
+     "legendFormat": "",
+     "instant": true,
+     "range": false
+    }
+   ]
+  },
+  {
+   "id": 448,
+   "title": "Daily budget left",
+   "type": "stat",
+   "gridPos": {
+    "x": 17,
+    "y": 819,
+    "w": 4,
+    "h": 5
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Remaining allowance divided by the time left on the grant.",
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "decbytes",
+     "decimals": 2,
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "green"
+     }
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "refId": "A",
+     "expr": "kasaro_estimated_remaining_bytes{job=\"kasaro_usage\"} / clamp_min(kasaro_seconds_left{job=\"kasaro_usage\"} / 86400, 0.001)",
+     "legendFormat": "",
+     "instant": true,
+     "range": false
+    }
+   ]
+  },
+  {
+   "id": 446,
+   "title": "Days left",
+   "type": "stat",
+   "gridPos": {
+    "x": 21,
+    "y": 819,
+    "w": 3,
+    "h": 5
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Estimated expiry at the start of February 23, 2027 UTC.",
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "decimals": 1,
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "red",
+        "value": null
+       },
+       {
+        "color": "orange",
+        "value": 3
+       },
+       {
+        "color": "green",
+        "value": 7
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "refId": "A",
+     "expr": "kasaro_seconds_left{job=\"kasaro_usage\"} / 86400",
+     "legendFormat": "",
+     "instant": true,
+     "range": false
+    }
+   ]
+  },
+  {
+   "id": 449,
+   "title": "Estimated traffic and forecast",
+   "type": "timeseries",
+   "gridPos": {
+    "x": 0,
+    "y": 824,
+    "w": 12,
+    "h": 9
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Estimated upload and download volume for the 250 GB grant. Estimated from NewsBlur traffic. Kasaro bills uploads and downloads through each tunnel. These estimates include the outer handshake and allow 16 KiB on unmeasured attempts. Check the Kasaro console for the billed balance.",
+   "options": {
+    "legend": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "displayMode": "table",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "decbytes",
+     "decimals": 2,
+     "color": {
+      "mode": "palette-classic"
+     },
+     "min": 0,
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 9,
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "group": "A",
+       "mode": "none"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "refId": "A",
+     "expr": "kasaro_estimated_used_bytes{job=\"kasaro_usage\"}",
+     "legendFormat": "Used since Dec 25",
+     "instant": false,
+     "range": true
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "refId": "B",
+     "expr": "kasaro_forecast_bytes{job=\"kasaro_usage\"}",
+     "legendFormat": "Forecast at expiry",
+     "instant": false,
+     "range": true
+    }
+   ]
+  },
+  {
+   "id": 450,
+   "title": "Daily pace against remaining budget",
+   "type": "timeseries",
+   "gridPos": {
+    "x": 12,
+    "y": 824,
+    "w": 12,
+    "h": 9
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "A daily average above the remaining budget projects an early exhaustion of the grant.",
+   "options": {
+    "legend": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "displayMode": "table",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "decbytes",
+     "decimals": 2,
+     "color": {
+      "mode": "palette-classic"
+     },
+     "min": 0,
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 9,
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "group": "A",
+       "mode": "none"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "refId": "A",
+     "expr": "kasaro_estimated_daily_bytes{job=\"kasaro_usage\"}",
+     "legendFormat": "Recent daily average",
+     "instant": false,
+     "range": true
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "refId": "B",
+     "expr": "kasaro_estimated_remaining_bytes{job=\"kasaro_usage\"} / clamp_min(kasaro_seconds_left{job=\"kasaro_usage\"} / 86400, 0.001)",
+     "legendFormat": "Affordable per day",
+     "instant": false,
+     "range": true
+    }
+   ]
+  },
+  {
+   "id": 451,
+   "title": "Daily requests by response",
+   "type": "timeseries",
+   "gridPos": {
+    "x": 0,
+    "y": 833,
+    "w": 12,
+    "h": 10
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Each redirect is another request. Errors include timeouts and tunnel failures. HTTP 200 alone does not confirm a parsed feed. Daily totals reset at midnight UTC.",
+   "options": {
+    "legend": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "displayMode": "table",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "decimals": 0,
+     "color": {
+      "mode": "palette-classic"
+     },
+     "min": 0,
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 9,
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "group": "A",
+       "mode": "normal"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "refId": "A",
+     "expr": "sum by (status) (kasaro_requests_today{job=\"kasaro_usage\"})",
+     "legendFormat": "{{status}}",
+     "instant": false,
+     "range": true
+    }
+   ]
+  },
+  {
+   "id": 452,
+   "title": "Daily downloaded bodies by use",
+   "type": "timeseries",
+   "gridPos": {
+    "x": 12,
+    "y": 833,
+    "w": 12,
+    "h": 10
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Raw HTTP body bytes, excluding headers, handshakes and uploads. Daily totals reset at midnight UTC.",
+   "options": {
+    "legend": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "displayMode": "table",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi",
+     "sort": "desc"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "decbytes",
+     "decimals": 2,
+     "color": {
+      "mode": "palette-classic"
+     },
+     "min": 0,
+     "custom": {
+      "drawStyle": "line",
+      "lineWidth": 2,
+      "fillOpacity": 9,
+      "showPoints": "never",
+      "spanNulls": false,
+      "stacking": {
+       "group": "A",
+       "mode": "normal"
+      }
+     }
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "refId": "A",
+     "expr": "kasaro_payload_today_bytes{job=\"kasaro_usage\"}",
+     "legendFormat": "{{source}}",
+     "instant": false,
+     "range": true
+    }
+   ]
+  },
+  {
+   "id": 453,
+   "title": "Largest downloads by host today",
+   "type": "bargauge",
+   "gridPos": {
+    "x": 0,
+    "y": 843,
+    "w": 12,
+    "h": 10
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Top ten hosts by raw response bytes since midnight UTC. Only hostnames are stored.",
+   "options": {
+    "orientation": "horizontal",
+    "displayMode": "gradient",
+    "showUnfilled": true,
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "decbytes",
+     "decimals": 2,
+     "color": {
+      "mode": "continuous-BlPu"
+     },
+     "min": 0
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "refId": "A",
+     "expr": "sort_desc(kasaro_host_payload_today_bytes{job=\"kasaro_usage\"})",
+     "legendFormat": "{{host}}",
+     "instant": true,
+     "range": false
+    }
+   ]
+  },
+  {
+   "id": 454,
+   "title": "Most 403s from Kasaro destinations today",
+   "type": "bargauge",
+   "gridPos": {
+    "x": 12,
+    "y": 843,
+    "w": 12,
+    "h": 10
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Top ten destination hosts returning HTTP 403 since midnight UTC or the start of host-level metering.",
+   "options": {
+    "orientation": "horizontal",
+    "displayMode": "gradient",
+    "showUnfilled": true,
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "decimals": 0,
+     "color": {
+      "mode": "continuous-GrYlRd"
+     },
+     "min": 0
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "refId": "A",
+     "expr": "sort_desc(kasaro_host_forbidden_today{job=\"kasaro_usage\"})",
+     "legendFormat": "{{host}}",
+     "instant": true,
+     "range": false
+    }
+   ]
+  },
+  {
+   "id": 455,
+   "title": "Estimated traffic today",
+   "type": "stat",
+   "gridPos": {
+    "x": 0,
+    "y": 853,
+    "w": 6,
+    "h": 4
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Estimated from NewsBlur traffic. Kasaro bills uploads and downloads through each tunnel. These estimates include the outer handshake and allow 16 KiB on unmeasured attempts. Check the Kasaro console for the billed balance.",
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "decbytes",
+     "decimals": 2,
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "blue"
+     }
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "refId": "A",
+     "expr": "kasaro_estimated_today_bytes{job=\"kasaro_usage\"}",
+     "legendFormat": "",
+     "instant": true,
+     "range": false
+    }
+   ]
+  },
+  {
+   "id": 456,
+   "title": "Requests today",
+   "type": "stat",
+   "gridPos": {
+    "x": 6,
+    "y": 853,
+    "w": 6,
+    "h": 4
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Includes redirects and network errors.",
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "decimals": 0,
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "blue"
+     }
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "refId": "A",
+     "expr": "sum(kasaro_requests_today{job=\"kasaro_usage\"}) or vector(0)",
+     "legendFormat": "",
+     "instant": true,
+     "range": false
+    }
+   ]
+  },
+  {
+   "id": 457,
+   "title": "403 responses today",
+   "type": "stat",
+   "gridPos": {
+    "x": 12,
+    "y": 853,
+    "w": 6,
+    "h": 4
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "Counts only HTTP 403 results through Kasaro.",
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "decimals": 0,
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "orange"
+     }
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "refId": "A",
+     "expr": "sum(kasaro_requests_today{job=\"kasaro_usage\",status=\"403\"}) or vector(0)",
+     "legendFormat": "",
+     "instant": true,
+     "range": false
+    }
+   ]
+  },
+  {
+   "id": 458,
+   "title": "Requests without socket readings",
+   "type": "stat",
+   "gridPos": {
+    "x": 18,
+    "y": 853,
+    "w": 6,
+    "h": 4
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "U1-fPO3Mk"
+   },
+   "description": "For these requests the estimate adds 16 KiB to the downloaded body size. Includes connection failures.",
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "justifyMode": "center",
+    "textMode": "value",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "decimals": 0,
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "blue"
+     }
+    },
+    "overrides": []
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "U1-fPO3Mk"
+     },
+     "refId": "A",
+     "expr": "kasaro_unmetered_today{job=\"kasaro_usage\"}",
+     "legendFormat": "",
+     "instant": true,
+     "range": false
+    }
+   ]
+  },
+  {
    "id": 361,
    "type": "row",
    "title": "Languages & Localization Revenue",
@@ -24342,7 +25338,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 818
+    "y": 857
    },
    "panels": []
   },
@@ -24358,7 +25354,7 @@
     "h": 9,
     "w": 12,
     "x": 0,
-    "y": 819
+    "y": 858
    },
    "fieldConfig": {
     "defaults": {
@@ -24450,7 +25446,7 @@
     "h": 9,
     "w": 12,
     "x": 12,
-    "y": 819
+    "y": 858
    },
    "fieldConfig": {
     "defaults": {
@@ -24528,7 +25524,7 @@
     "h": 9,
     "w": 12,
     "x": 0,
-    "y": 828
+    "y": 867
    },
    "fieldConfig": {
     "defaults": {
@@ -24626,7 +25622,7 @@
     "h": 9,
     "w": 12,
     "x": 12,
-    "y": 828
+    "y": 867
    },
    "fieldConfig": {
     "defaults": {
@@ -24724,7 +25720,7 @@
     "h": 9,
     "w": 12,
     "x": 0,
-    "y": 837
+    "y": 876
    },
    "fieldConfig": {
     "defaults": {
@@ -24802,7 +25798,7 @@
     "h": 9,
     "w": 12,
     "x": 12,
-    "y": 837
+    "y": 876
    },
    "fieldConfig": {
     "defaults": {
@@ -24894,7 +25890,7 @@
     "h": 9,
     "w": 12,
     "x": 0,
-    "y": 846
+    "y": 885
    },
    "fieldConfig": {
     "defaults": {
@@ -24982,7 +25978,7 @@
     "h": 9,
     "w": 12,
     "x": 12,
-    "y": 846
+    "y": 885
    },
    "fieldConfig": {
     "defaults": {
@@ -25057,7 +26053,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 910
+    "y": 949
    },
    "panels": []
   },
@@ -25071,7 +26067,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 911,
+    "y": 950,
     "w": 24,
     "h": 9
    },
@@ -25110,7 +26106,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 920,
+    "y": 959,
     "w": 12,
     "h": 8
    },
@@ -25137,7 +26133,7 @@
    },
    "gridPos": {
     "x": 12,
-    "y": 920,
+    "y": 959,
     "w": 12,
     "h": 8
    },
@@ -25164,7 +26160,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 928,
+    "y": 967,
     "w": 24,
     "h": 16
    },
@@ -25200,7 +26196,7 @@
    },
    "gridPos": {
     "x": 0,
-    "y": 944,
+    "y": 983,
     "w": 24,
     "h": 16
    },
@@ -25238,7 +26234,7 @@
    "description": "Exempt apps whose owners lack Premium Pro, so they would lose access without their exemption. Requests count authenticated API calls since tracking began. Readers are estimated over the current and previous six UTC days. Apps with no recorded traffic are included.",
    "gridPos": {
     "x": 0,
-    "y": 960,
+    "y": 999,
     "w": 24,
     "h": 12
    },
@@ -25368,7 +26364,7 @@
     "h": 1,
     "w": 24,
     "x": 0,
-    "y": 972
+    "y": 1011
    },
    "id": 427,
    "panels": [],
@@ -25442,7 +26438,7 @@
     "h": 8,
     "w": 12,
     "x": 0,
-    "y": 973
+    "y": 1012
    },
    "id": 428,
    "options": {
@@ -25566,7 +26562,7 @@
     "h": 8,
     "w": 12,
     "x": 12,
-    "y": 973
+    "y": 1012
    },
    "id": 408,
    "options": {
@@ -25707,7 +26703,7 @@
     "h": 8,
     "w": 8,
     "x": 0,
-    "y": 981
+    "y": 1020
    },
    "id": 409,
    "options": {
@@ -25864,7 +26860,7 @@
     "h": 8,
     "w": 8,
     "x": 8,
-    "y": 981
+    "y": 1020
    },
    "id": 410,
    "options": {
@@ -25988,7 +26984,7 @@
     "h": 8,
     "w": 8,
     "x": 16,
-    "y": 981
+    "y": 1020
    },
    "id": 411,
    "options": {
@@ -26101,7 +27097,7 @@
     "h": 8,
     "w": 6,
     "x": 0,
-    "y": 989
+    "y": 1028
    },
    "id": 412,
    "options": {
@@ -26192,7 +27188,7 @@
     "h": 8,
     "w": 6,
     "x": 12,
-    "y": 989
+    "y": 1028
    },
    "id": 413,
    "options": {
@@ -26297,7 +27293,7 @@
     "h": 8,
     "w": 6,
     "x": 18,
-    "y": 989
+    "y": 1028
    },
    "id": 414,
    "options": {
@@ -26403,7 +27399,7 @@
     "h": 8,
     "w": 4,
     "x": 0,
-    "y": 997
+    "y": 1036
    },
    "id": 415,
    "options": {
@@ -26493,7 +27489,7 @@
     "h": 8,
     "w": 5,
     "x": 4,
-    "y": 997
+    "y": 1036
    },
    "id": 416,
    "options": {
@@ -26618,7 +27614,7 @@
     "h": 8,
     "w": 5,
     "x": 9,
-    "y": 997
+    "y": 1036
    },
    "id": 417,
    "options": {
@@ -26719,7 +27715,7 @@
     "h": 8,
     "w": 5,
     "x": 14,
-    "y": 997
+    "y": 1036
    },
    "id": 418,
    "options": {
@@ -26860,7 +27856,7 @@
     "h": 9,
     "w": 12,
     "x": 0,
-    "y": 1005
+    "y": 1044
    },
    "id": 419,
    "options": {
@@ -26962,7 +27958,7 @@
     "h": 9,
     "w": 12,
     "x": 12,
-    "y": 1005
+    "y": 1044
    },
    "id": 420,
    "options": {
@@ -27091,7 +28087,7 @@
     "h": 8,
     "w": 5,
     "x": 19,
-    "y": 997
+    "y": 1036
    },
    "id": 421,
    "options": {
@@ -27233,7 +28229,7 @@
     "h": 8,
     "w": 6,
     "x": 0,
-    "y": 1014
+    "y": 1053
    },
    "id": 422,
    "options": {
@@ -27324,7 +28320,7 @@
     "h": 8,
     "w": 6,
     "x": 6,
-    "y": 1014
+    "y": 1053
    },
    "id": 423,
    "options": {
@@ -27426,7 +28422,7 @@
     "h": 8,
     "w": 6,
     "x": 12,
-    "y": 1014
+    "y": 1053
    },
    "id": 424,
    "options": {
@@ -27505,7 +28501,7 @@
     "h": 8,
     "w": 6,
     "x": 18,
-    "y": 1014
+    "y": 1053
    },
    "id": 425,
    "options": {
@@ -27646,7 +28642,7 @@
     "h": 8,
     "w": 6,
     "x": 6,
-    "y": 989
+    "y": 1028
    },
    "id": 426,
    "options": {
@@ -27689,319 +28685,6 @@
    ],
    "title": "Run Cost by Kind (24 hours)",
    "type": "timeseries"
-  },
-  {
-   "id": 442,
-   "type": "row",
-   "collapsed": false,
-   "gridPos": {
-    "x": 0,
-    "y": 1022,
-    "w": 24,
-    "h": 1
-   },
-   "title": "Kasaro Usage",
-   "panels": []
-  },
-  {
-   "id": 443,
-   "title": "Estimated remaining",
-   "type": "stat",
-   "gridPos": {
-    "x": 0,
-    "y": 1023,
-    "w": 6,
-    "h": 5
-   },
-   "datasource": {
-    "type": "prometheus",
-    "uid": "U1-fPO3Mk"
-   },
-   "description": "Estimated from NewsBlur traffic. Kasaro bills uploads and downloads through each tunnel. These estimates include the outer handshake and allow 16 KiB on unmeasured attempts. Check the Kasaro console for the billed balance.",
-   "options": {
-    "colorMode": "value",
-    "graphMode": "none",
-    "justifyMode": "center",
-    "textMode": "value",
-    "reduceOptions": {
-     "calcs": [
-      "lastNotNull"
-     ],
-     "fields": "",
-     "values": false
-    }
-   },
-   "fieldConfig": {
-    "defaults": {
-     "unit": "decbytes",
-     "decimals": 2,
-     "color": {
-      "mode": "thresholds"
-     },
-     "thresholds": {
-      "mode": "absolute",
-      "steps": [
-       {
-        "color": "red",
-        "value": null
-       },
-       {
-        "color": "orange",
-        "value": 12500000000
-       },
-       {
-        "color": "green",
-        "value": 50000000000
-       }
-      ]
-     }
-    },
-    "overrides": []
-   },
-   "targets": [
-    {
-     "datasource": {
-      "type": "prometheus",
-      "uid": "U1-fPO3Mk"
-     },
-     "refId": "A",
-     "expr": "kasaro_estimated_remaining_bytes{job=\"kasaro_usage\"}",
-     "legendFormat": "",
-     "instant": true,
-     "range": false
-    }
-   ],
-   "links": [
-    {
-     "title": "Kasaro traffic and allowance",
-     "url": "/d/newsblur-kasaro/kasaro-proxy-traffic"
-    }
-   ]
-  },
-  {
-   "id": 444,
-   "title": "Estimated used",
-   "type": "stat",
-   "gridPos": {
-    "x": 6,
-    "y": 1023,
-    "w": 6,
-    "h": 5
-   },
-   "datasource": {
-    "type": "prometheus",
-    "uid": "U1-fPO3Mk"
-   },
-   "description": "Share of the 250 GB grant used. Warnings start at 80%.",
-   "options": {
-    "colorMode": "value",
-    "graphMode": "none",
-    "justifyMode": "center",
-    "textMode": "value",
-    "reduceOptions": {
-     "calcs": [
-      "lastNotNull"
-     ],
-     "fields": "",
-     "values": false
-    }
-   },
-   "fieldConfig": {
-    "defaults": {
-     "unit": "percent",
-     "decimals": 3,
-     "color": {
-      "mode": "thresholds"
-     },
-     "thresholds": {
-      "mode": "absolute",
-      "steps": [
-       {
-        "color": "green",
-        "value": null
-       },
-       {
-        "color": "orange",
-        "value": 80
-       },
-       {
-        "color": "red",
-        "value": 95
-       }
-      ]
-     }
-    },
-    "overrides": []
-   },
-   "targets": [
-    {
-     "datasource": {
-      "type": "prometheus",
-      "uid": "U1-fPO3Mk"
-     },
-     "refId": "A",
-     "expr": "100 * kasaro_estimated_used_bytes{job=\"kasaro_usage\"} / kasaro_allowance_bytes{job=\"kasaro_usage\"}",
-     "legendFormat": "",
-     "instant": true,
-     "range": false
-    }
-   ],
-   "links": [
-    {
-     "title": "Kasaro traffic and allowance",
-     "url": "/d/newsblur-kasaro/kasaro-proxy-traffic"
-    }
-   ]
-  },
-  {
-   "id": 445,
-   "title": "Forecast at expiry",
-   "type": "stat",
-   "gridPos": {
-    "x": 12,
-    "y": 1023,
-    "w": 6,
-    "h": 5
-   },
-   "datasource": {
-    "type": "prometheus",
-    "uid": "U1-fPO3Mk"
-   },
-   "description": "Estimated total by February 23, 2027 at the recent average pace.",
-   "options": {
-    "colorMode": "value",
-    "graphMode": "none",
-    "justifyMode": "center",
-    "textMode": "value",
-    "reduceOptions": {
-     "calcs": [
-      "lastNotNull"
-     ],
-     "fields": "",
-     "values": false
-    }
-   },
-   "fieldConfig": {
-    "defaults": {
-     "unit": "decbytes",
-     "decimals": 2,
-     "color": {
-      "mode": "thresholds"
-     },
-     "thresholds": {
-      "mode": "absolute",
-      "steps": [
-       {
-        "color": "green",
-        "value": null
-       },
-       {
-        "color": "orange",
-        "value": 200000000000
-       },
-       {
-        "color": "red",
-        "value": 250000000000
-       }
-      ]
-     }
-    },
-    "overrides": []
-   },
-   "targets": [
-    {
-     "datasource": {
-      "type": "prometheus",
-      "uid": "U1-fPO3Mk"
-     },
-     "refId": "A",
-     "expr": "kasaro_forecast_bytes{job=\"kasaro_usage\"}",
-     "legendFormat": "",
-     "instant": true,
-     "range": false
-    }
-   ],
-   "links": [
-    {
-     "title": "Kasaro traffic and allowance",
-     "url": "/d/newsblur-kasaro/kasaro-proxy-traffic"
-    }
-   ]
-  },
-  {
-   "id": 446,
-   "title": "Days left",
-   "type": "stat",
-   "gridPos": {
-    "x": 18,
-    "y": 1023,
-    "w": 6,
-    "h": 5
-   },
-   "datasource": {
-    "type": "prometheus",
-    "uid": "U1-fPO3Mk"
-   },
-   "description": "Estimated expiry at the start of February 23, 2027 UTC.",
-   "options": {
-    "colorMode": "value",
-    "graphMode": "none",
-    "justifyMode": "center",
-    "textMode": "value",
-    "reduceOptions": {
-     "calcs": [
-      "lastNotNull"
-     ],
-     "fields": "",
-     "values": false
-    }
-   },
-   "fieldConfig": {
-    "defaults": {
-     "unit": "short",
-     "decimals": 1,
-     "color": {
-      "mode": "thresholds"
-     },
-     "thresholds": {
-      "mode": "absolute",
-      "steps": [
-       {
-        "color": "red",
-        "value": null
-       },
-       {
-        "color": "orange",
-        "value": 3
-       },
-       {
-        "color": "green",
-        "value": 7
-       }
-      ]
-     }
-    },
-    "overrides": []
-   },
-   "targets": [
-    {
-     "datasource": {
-      "type": "prometheus",
-      "uid": "U1-fPO3Mk"
-     },
-     "refId": "A",
-     "expr": "kasaro_seconds_left{job=\"kasaro_usage\"} / 86400",
-     "legendFormat": "",
-     "instant": true,
-     "range": false
-    }
-   ],
-   "links": [
-    {
-     "title": "Kasaro traffic and allowance",
-     "url": "/d/newsblur-kasaro/kasaro-proxy-traffic"
-    }
-   ]
   }
  ],
  "refresh": "5s",
@@ -28075,6 +28758,6 @@
  "timezone": "",
  "title": "NewsBlur",
  "uid": "T86VjXrG2",
- "version": 133,
+ "version": 134,
  "weekStart": ""
 }

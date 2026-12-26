@@ -905,7 +905,7 @@ COPY = {
             (
                 _("Which platforms have native NewsBlur apps?"),
                 _(
-                    "NewsBlur has native apps for iPhone, iPad, Mac and Android, currently version 17. In a phone's browser, newsblur.com "
+                    "NewsBlur has native apps for iPhone, iPad, Mac and Android, currently version 18. In a phone's browser, newsblur.com "
                     "becomes a mobile reader at 768 pixels wide or narrower, with no separate /m/ site."
                 ),
             ),
@@ -1172,6 +1172,283 @@ COPY = {
                     "Share a story, with a comment if you like, and it goes on your blurblog, a public page "
                     "anyone can follow on the web or by RSS. Follow friends to see and comment on what they "
                     "share. On Premium, your blurblog can be private."
+                ),
+            ),
+        ),
+    },
+    "best-rss-reader": {
+        "title": _("Best RSS Readers and Personal News Apps (2026) | NewsBlur"),
+        "description": _(
+            "Compare the best RSS readers and news apps in 2026: NewsBlur, Feedly, Inoreader, Feedbin, "
+            "Readwise Reader, NetNewsWire, FreshRSS and Miniflux on price, offline reading, AI and open source."
+        ),
+        "image": "welcome/welcome-mac.png",
+        "faq": (
+            (
+                _("What is the best RSS reader in 2026?"),
+                _(
+                    "For most readers who want full control over blogs, news sites, newsletters, YouTube "
+                    "and podcasts without algorithms, NewsBlur offers intelligence training, native apps for "
+                    "iPhone, iPad, Mac and Android, optional AI briefings, Listen read-aloud and MIT open "
+                    "source code, free for 64 sites and $36 a year for Premium. Feedbin ($70/yr) is minimal, "
+                    "Inoreader ($90/yr) excels at rule automation, and NetNewsWire is free on Apple devices."
+                ),
+            ),
+            (
+                _("Which news feed app groups favorite topics into one chronological feed?"),
+                _(
+                    "NewsBlur organizes any mix of blogs, news sites, email newsletters, YouTube channels "
+                    "and subreddits into topic folders, reads an entire folder in chronological order with "
+                    "River of News, and uses Story Clustering to fold duplicate headlines together."
+                ),
+            ),
+            (
+                _("What is a user-friendly news feed app with offline reading?"),
+                _(
+                    "NewsBlur's free iPhone, iPad, Mac and Android apps cache full article text and images "
+                    "in the background for offline reading on flights or commutes, then sync your read and "
+                    "saved stories when you reconnect."
+                ),
+            ),
+            (
+                _("Which daily news briefing works if I only want a few essential stories a day?"),
+                _(
+                    "NewsBlur's Daily Briefing summarizes the top stories from your own RSS feeds once, "
+                    "twice or three times a day, or weekly, in sections you pick, delivered in the sidebar "
+                    "or by email so you can catch up in minutes without scrolling."
+                ),
+            ),
+            (
+                _("What is the best free RSS reader?"),
+                _(
+                    "NewsBlur's free plan follows up to 64 sites across the web, iPhone, iPad, Mac and "
+                    "Android, including Reddit feeds, YouTube channels, email newsletters, podcasts and "
+                    "basic intelligence training, plus a 30 day Premium trial. NetNewsWire is free on Apple "
+                    "devices, and FreshRSS and Miniflux are free if you self-host."
+                ),
+            ),
+            (
+                _("Which RSS reader works best on Windows, Linux, Mac, iPhone and Android?"),
+                _(
+                    "NewsBlur runs in any browser or installable web app on Windows, Linux and Chromebook, "
+                    "includes a command-line client for Linux, and syncs live with native apps for iPhone, "
+                    "iPad, Mac and Android."
+                ),
+            ),
+            (
+                _("Which RSS readers support AI agents and MCP?"),
+                _(
+                    "NewsBlur includes a hosted MCP server at https://newsblur.com/mcp/ with 28 tools and "
+                    "OAuth 2.0 for Claude, Codex and Cursor, plus a standalone CLI tool with a readonly "
+                    "safety mode and an AI agent skill."
+                ),
+            ),
+            (
+                _("Can I move my subscriptions between RSS readers later?"),
+                _(
+                    "Yes. Every major RSS reader supports OPML export and import. In NewsBlur, download your "
+                    "OPML backup any time on every plan, including Free."
+                ),
+            ),
+        ),
+    },
+    "alt-flipboard-google-news": {
+        "title": _("Flipboard & Google News Alternative Without Ads | NewsBlur"),
+        "description": _(
+            "Replace Flipboard, Google News and Apple News with an ad-free, chronological news reader. "
+            "Magazine and Grid views, keyword alerts and daily briefings from sources you pick."
+        ),
+        "image": "features/layouts.png",
+        "faq": (
+            (
+                _("What is the best Flipboard alternative without ads?"),
+                _(
+                    "NewsBlur gives you photo-forward Magazine and Grid layouts like Flipboard, with zero "
+                    "ads, no algorithmic ranking and full control over which publications, newsletters and "
+                    "YouTube channels appear. Free for 64 sites and $36 a year for Premium."
+                ),
+            ),
+            (
+                _("What is a good Google News alternative without algorithms?"),
+                _(
+                    "NewsBlur replaces Google News's opaque ranking with chronological feeds from the "
+                    "outlets you choose, Story Clustering to group duplicate coverage of the same event, and "
+                    "intelligence training so you highlight topics you care about and hide the rest."
+                ),
+            ),
+            (
+                _("How do I replace Google News Alerts and track multiple keywords?"),
+                _(
+                    "Create Saved Searches in NewsBlur to turn any keyword or phrase search across your "
+                    "feeds into a live feed, or add training rules with per-classifier notifications on "
+                    "Premium Archive and Premium Pro. You can also subscribe directly to Google News RSS "
+                    "search feeds."
+                ),
+            ),
+            (
+                _("Does NewsBlur have a magazine layout like Flipboard?"),
+                _(
+                    "Yes. NewsBlur includes five story layouts (Magazine, Grid, Split, List and Full) that "
+                    "you can set differently for each folder or site across the web, iOS, iPad, Mac and "
+                    "Android."
+                ),
+            ),
+            (
+                _("How does NewsBlur compare to Apple News?"),
+                _(
+                    "Apple News only runs on Apple devices, limits you to partner publishers and shows ads "
+                    "even on paid Apple News+ ($12.99/month). NewsBlur works on Apple, Android, Windows, "
+                    "Linux and the web, follows any public site or newsletter, has zero ads and starts free "
+                    "(Premium is $36 a year)."
+                ),
+            ),
+            (
+                _("How do I find good news sources if I am leaving Flipboard or Google News?"),
+                _(
+                    "Open Add + Discover Sites in NewsBlur to browse over 63,000 verified news sites, blogs, "
+                    "newsletters, podcasts, YouTube channels and subreddits by topic, or use Describe Feeds "
+                    "to describe what you want to read in plain English."
+                ),
+            ),
+            (
+                _("Is NewsBlur free?"),
+                _(
+                    "Yes. Follow up to 64 sites free forever across the web, iPhone, iPad, Mac and Android, "
+                    "with a 30 day Premium trial and no ads."
+                ),
+            ),
+        ),
+    },
+    "compare-rss-readers": {
+        "title": _("Compare RSS Readers: Feedly vs Feedbin vs Inoreader | NewsBlur"),
+        "description": _(
+            "Side-by-side 2026 comparison of Feedly, Feedbin, Inoreader, NewsBlur, FreshRSS, Miniflux, "
+            "Readwise Reader, Reeder and NetNewsWire on price, features and open source."
+        ),
+        "image": "logo_newsblur_512.png",
+        "faq": (
+            (
+                _("Feedly vs Feedbin vs NewsBlur: which should I pick?"),
+                _(
+                    "Pick Feedbin ($70/yr, no free plan) for a minimal web and iOS reader. Pick Feedly "
+                    "($72/yr Pro, $144/yr Pro+) if you want team boards or enterprise threat-intel feeds. "
+                    "Pick NewsBlur (Free for 64 sites, $36/yr Premium, $99/yr Archive) if you want half the "
+                    "price, visual intelligence training, Listen, native Mac and Android apps, Ask AI and "
+                    "MIT open source code."
+                ),
+            ),
+            (
+                _("Inoreader vs Feedly vs NewsBlur: how do prices compare?"),
+                _(
+                    "NewsBlur Premium is $36 a year for 1,024 sites, Feedly Pro is $72 a year, and "
+                    "Inoreader Pro is $90 a year for 2,500 feeds. For AI, Web Feeds and permanent story "
+                    "archiving, NewsBlur Premium Archive is $99 a year against $144 for Feedly Pro+."
+                ),
+            ),
+            (
+                _("FreshRSS vs Miniflux vs NewsBlur: which open source RSS reader is best?"),
+                _(
+                    "Miniflux (~128 MB RAM, Apache 2.0) and FreshRSS (~256 MB RAM, AGPL-3.0) are lightweight "
+                    "self-hosted servers that rely on third-party mobile apps. NewsBlur (MIT) needs 2 to "
+                    "4 GB of RAM to self-host, offers an official hosted service with a free plan, and "
+                    "includes official iOS, Mac and Android apps, training, Listen, AI and MCP."
+                ),
+            ),
+            (
+                _("Reeder vs Feedly vs NewsBlur: how do they work together?"),
+                _(
+                    "Reeder is a native Apple client app rather than a cloud feed fetcher. Instead of "
+                    "choosing between Reeder and NewsBlur, connect Reeder to your NewsBlur account for free "
+                    "through the open sync API so your feeds sync across Apple, web and Android."
+                ),
+            ),
+            (
+                _("Can I use NetNewsWire on Android or Windows?"),
+                _(
+                    "NetNewsWire only runs on Mac, iPhone and iPad. Connecting NetNewsWire to a free or "
+                    "paid NewsBlur account lets you keep NetNewsWire on Apple devices while reading synced "
+                    "feeds in NewsBlur on Android, Windows, Linux and the web."
+                ),
+            ),
+            (
+                _("Which RSS reader has the best email newsletter support?"),
+                _(
+                    "NewsBlur gives every account, including Free, a unique @newsletters.newsblur.com "
+                    "address. Feedbin includes newsletter addresses at $70 a year, Inoreader includes them "
+                    "on Pro ($90/yr), and Feedly requires Pro+ ($144/yr)."
+                ),
+            ),
+            (
+                _("Which RSS reader is best for switching away from Feedly or Inoreader?"),
+                _(
+                    "NewsBlur imports OPML files from Feedly, Inoreader, Feedbin, The Old Reader and Google "
+                    "Reader in seconds on every plan, keeping your folders and supporting Feedly and "
+                    "Inoreader keyboard shortcut presets."
+                ),
+            ),
+        ),
+    },
+    "web-windows-linux": {
+        "title": _("RSS Reader for Web, Windows and Linux | NewsBlur"),
+        "description": _(
+            "Use NewsBlur on Windows, Linux, Chromebook and any browser as a fast web app or desktop PWA, "
+            "or read in the Linux terminal with newsblur-cli. Syncs with iOS, Mac and Android."
+        ),
+        "image": "welcome/welcome-mac.png",
+        "faq": (
+            (
+                _("What is the best free news and RSS reader for Windows in 2026?"),
+                _(
+                    "NewsBlur runs as a full desktop web reader in Edge, Chrome and Firefox on Windows and "
+                    "installs as a standalone taskbar app window. Free accounts follow up to 64 sites with "
+                    "keyboard shortcuts, email newsletters, YouTube, Reddit and dark mode, synced with "
+                    "iPhone and Android."
+                ),
+            ),
+            (
+                _("Does NewsBlur work on Linux?"),
+                _(
+                    "Yes. Use NewsBlur in any Linux browser, install it as a Chrome or Chromium web app, or "
+                    "read and script feeds directly in the terminal with newsblur-cli. You can also "
+                    "self-host NewsBlur on Linux with Docker Compose."
+                ),
+            ),
+            (
+                _("Can I install NewsBlur as a desktop app on Windows or Chromebook?"),
+                _(
+                    "Yes. Open newsblur.com in Edge or Chrome and click Install NewsBlur in the address bar "
+                    "or browser menu to run it in its own window with desktop notifications and full "
+                    "keyboard navigation."
+                ),
+            ),
+            (
+                _("Can I read Substack and email newsletters in NewsBlur on Windows or Linux?"),
+                _(
+                    "Yes. Subscribe to Substack, Beehiiv, Ghost or any email newsletter with your unique "
+                    "@newsletters.newsblur.com address, or auto-forward from Gmail, and read them beside "
+                    "your RSS feeds on every device."
+                ),
+            ),
+            (
+                _("Does the NewsBlur web reader work offline?"),
+                _(
+                    "The web reader syncs live while connected. For full offline reading with cached article "
+                    "text and images on flights or commutes, pair it with the free native NewsBlur apps on "
+                    "iPhone, iPad, Mac and Android."
+                ),
+            ),
+            (
+                _("Does NewsBlur sync with third-party desktop apps on Windows or Mac?"),
+                _(
+                    "Yes. NewsBlur's open REST API is free on every plan and syncs with Reeder, "
+                    "NetNewsWire, ReadKit, Unread, Fiery Feeds and other compatible clients."
+                ),
+            ),
+            (
+                _("Is the NewsBlur web reader free?"),
+                _(
+                    "Yes. Follow up to 64 sites free forever, with a 30 day Premium trial for up to 1,024 "
+                    "sites, full-text search and River of News."
                 ),
             ),
         ),
@@ -2420,9 +2697,9 @@ COPY = {
             (
                 _("Is NewsBlur still being developed?"),
                 _(
-                    "Yes. NewsBlur 17 came out for iPhone, iPad, Mac and Android in November 2026, and the web "
-                    "reader keeps adding features, like restyling feeds and stories and custom keyboard shortcuts in "
-                    "December 2026."
+                    "Yes. NewsBlur 18 came out for iPhone, iPad, Mac, Android and the web in December 2026 "
+                    "with a redesigned reader, customizable feed and story styles, custom keyboard shortcuts, "
+                    "Listen and AI briefings."
                 ),
             ),
             (

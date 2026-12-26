@@ -394,7 +394,7 @@
 "Cinema stack" = "تكديس سينمائي";
 "Cities & Transit" = "المدن والمواصلات";
 "Classic frame" = "إطار كلاسيكي";
-"Classic strip" = "شريط كلاسيكي";
+"Classic gradient" = "تدرج كلاسيكي";
 "Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit." = "تتوقف المصنّفات وخلاصات X مؤقتًا عند بلوغ هذا الحد في فوترة الاستخدام. اتركه فارغًا بلا حد.";
 "Clean hairline" = "شعر ناعم";
 "Clean mono" = "أحادي اللون وبسيط";
@@ -417,6 +417,7 @@
 "Cluster matches" = "تطابقات المجموعة";
 "Cluster related stories" = "تجميع القصص المرتبطة";
 "Collapsed" = "مطوي";
+"Color" = "اللون";
 "Color Header" = "تلوين الترويسة";
 "Color Pull-Card" = "بطاقة اقتباس ملوّنة";
 "Color dots" = "نقاط الألوان";
@@ -632,6 +633,7 @@
 "Feed List" = "قائمة الخلاصات";
 "Feed Title" = "عنوان الخلاصة";
 "Feed and story list" = "قائمة الخلاصات والقصص";
+"Feed bar" = "شريط الخلاصات";
 "Feed list" = "قائمة الخلاصات";
 "Feed list order" = "ترتيب قائمة الخلاصات";
 "Feed name" = "اسم الخلاصة";
@@ -670,7 +672,7 @@
 "Finished" = "اكتمل";
 "First story" = "القصة الأولى";
 "Flat" = "مسطّح";
-"Flat Band + date" = "شريط مسطح + التاريخ";
+"Flat band" = "نطاق مسطّح";
 "Flat outlined" = "مسطّح بإطار";
 "Flipboard Mosaic" = "فسيفساء Flipboard";
 "Focus" = "تركيز";
@@ -1175,6 +1177,7 @@
 "On folders and sites" = "في المجلدات والمواقع";
 "On folders only" = "للمجلدات فقط";
 "On its way..." = "في الطريق...";
+"On scroll" = "عند التمرير";
 "On scroll or selection" = "عند التمرير أو التحديد";
 "Once you propose again, your last reorganization can no longer be undone." = "بمجرد تقديم اقتراح جديد، لن يعود بإمكانك التراجع عن آخر عملية تنظيم.";
 "One" = "واحد";
@@ -1421,6 +1424,7 @@
 "Revise proposal" = "تعديل المقترح";
 "Revised as you asked: “%@”" = "تم التعديل حسب طلبك: «%@»";
 "Revising..." = "جارٍ التعديل...";
+"Rich" = "غني";
 "Right Footer" = "التذييل الأيمن";
 "Right footer hidden. Tap to show reading progress." = "التذييل الأيمن مخفي. اضغط لإظهار تقدم القراءة.";
 "River of News (reading by folder)" = "تدفّق الأخبار (القراءة حسب المجلد)";
@@ -1611,6 +1615,7 @@
 "Skip this step" = "تخطَّ هذه الخطوة";
 "Skipped [a state shown on a site in the preview of the folders after applying: the reader turned down this suggested site, so it is not added]" = "تم التخطي";
 "Slate Gray" = "رمادي أردوازي";
+"Slim" = "مضغوط";
 "Slim stripe" = "شريط رفيع";
 "Slower" = "أبطأ";
 "Small" = "صغير";
@@ -1618,6 +1623,7 @@
 "Small Right" = "صغير إلى اليمين";
 "Small [text size]" = "صغير";
 "Smoked glass" = "زجاج مدخّن";
+"Soft" = "ناعم";
 "Soft tiles" = "بلاطات ناعمة";
 "Soft tint" = "لون خفيف";
 "Soft wash" = "تدرّج ناعم";
@@ -1674,7 +1680,7 @@
 "Steady" = "ثابت";
 "Steady [listen delivery]" = "ثابت";
 "Step %@ of %@" = "الخطوة %@ من %@";
-"Sticky bar" = "شريط ثابت";
+"Sticky" = "مثبّت";
 "Stop autoscroll" = "إيقاف التمرير التلقائي";
 "Stop listening" = "إيقاف الاستماع";
 "Stop preview" = "إيقاف المعاينة";
@@ -1769,6 +1775,7 @@
 "Tag" = "وسم";
 "Tag square" = "مربع الوسم";
 "Tags" = "الوسوم";
+"Tall" = "طويل";
 "Tall [grid height]" = "طويل";
 "Tall showcase" = "عرض طويل";
 "Tap either bottom footer while reading to cycle through options." = "أثناء القراءة، اضغط على أي من التذييلين السفليين للتبديل بين الخيارات.";
