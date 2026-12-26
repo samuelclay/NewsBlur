@@ -2,6 +2,10 @@
 
 import datetime
 
+from mongoengine import OperationError
+from pymongo.errors import PyMongoError
+from redis.exceptions import RedisError
+
 from newsblur_web.celeryapp import app
 from utils import log as logging
 
@@ -113,13 +117,20 @@ def FitTimelessValueModel():
     return {"fitted": True, "n": fitted["n"]}
 
 
-@app.task(name="migrate-timeless-merge-read-state", time_limit=10 * 60)
+@app.task(
+    name="migrate-timeless-merge-read-state",
+    time_limit=10 * 60,
+    autoretry_for=(PyMongoError, OperationError, RedisError),
+    retry_backoff=True,
+    max_retries=3,
+)
 def MigrateTimelessMergeReadState(
     hash_map,
     original_feed_id,
     exclude_user_ids=None,
     include_all_profiles=True,
     remap_profiles=False,
+    **_extra,
 ):
     """Post-merge / post-GUID-change sweep migrating Redis RS/TLRS/lRS hashes outside the merge lock."""
     from apps.timeless.models import MTimelessUserProfile
@@ -130,6 +141,7 @@ def MigrateTimelessMergeReadState(
         exclude_user_ids=exclude_user_ids,
         include_all_profiles=include_all_profiles,
         remap_profiles=remap_profiles,
+        raise_on_remap_error=True,
     )
     logging.debug(
         f" ---> MigrateTimelessMergeReadState finished for feed {original_feed_id}: {swept} users checked"

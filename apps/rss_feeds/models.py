@@ -2480,7 +2480,6 @@ class Feed(models.Model):
                     new_story_guid,
                     story=timeless_story,
                     remap_profiles=not timeless_profiles_remapped,
-                    force_full_sweep=not timeless_profiles_remapped,
                     exclude_user_ids=timeless_sync_uids,
                 )
             except LockError:
