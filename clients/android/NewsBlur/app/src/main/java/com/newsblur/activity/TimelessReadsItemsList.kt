@@ -54,7 +54,7 @@ class TimelessReadsItemsList : ItemsList() {
                     },
                     onQuerySubmitted = { query ->
                         TimelessReadsState.setQuery(query)
-                        activity.getFeedSet()?.setSearchQuery(query.ifBlank { null })
+                        activity.syncSearchQueryFromTimelessBar(query)
                         activity.restartReadingSession()
                     },
                     onToggleTag = { tag ->

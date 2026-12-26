@@ -52,9 +52,6 @@ class StoryApiImpl(
         for (tag in filters.tags) {
             params.put("tags[]", tag)
         }
-        if (fs.searchQuery.isNullOrBlank() && filters.query.isNotBlank()) {
-            params.put(APIConstants.PARAMETER_QUERY, filters.query)
-        }
         if (pageNumber > 1) {
             for (hash in TimelessReadsState.snapshotLoadedHashes()) {
                 params.put("exclude_hashes[]", hash)
@@ -68,8 +65,11 @@ class StoryApiImpl(
         params.put(APIConstants.PARAMETER_PAGE_NUMBER, pageNumber.toString())
         params.put(APIConstants.PARAMETER_READ_FILTER, filter.parameterValue)
         params.put(APIConstants.PARAMETER_ORDER, order.parameterValue)
-        if (fs.searchQuery != null) {
-            params.put(APIConstants.PARAMETER_QUERY, fs.searchQuery)
+        // StoryApiImpl.kt: fs.searchQuery is the single canonical query synchronized across both
+        // TimelessFilterBar and ItemsList.checkSearchQuery(); never fall back to a cleared query.
+        val canonicalQuery = fs.searchQuery?.trim()
+        if (!canonicalQuery.isNullOrEmpty()) {
+            params.put(APIConstants.PARAMETER_QUERY, canonicalQuery)
         }
         return params
     }

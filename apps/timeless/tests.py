@@ -4226,3 +4226,54 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         first_doc.reload()
         self.assertEqual(first_doc.newsblur_saves, 9)
         self.assertIsNone(first_doc.indexed_at)
+
+    def test_river_stories_explicit_hashes_refresh_hidden_text_for_timeless_only_essay(self):
+        from apps.analyzer.models import MClassifierHiddenText
+        from apps.rss_feeds.models import MStory
+
+        essay = self.make_story("hide-text-timeless-only", title="Hide Text Timeless Essay")
+        essay.story_content = (
+            "<p>Keep this opening paragraph.</p><p>SPONSORED_BOILERPLATE_TOKEN remove me.</p>"
+        )
+        essay.save()
+        inactive = self.make_story("hide-text-inactive", title="Inactive Timeless Essay")
+        inactive.is_active = False
+        inactive.save()
+        self.assertIsNone(MStory.objects(story_hash=essay.story_hash).first())
+
+        self.client.force_login(self.archive_user)
+
+        # Adding a Hide Text pattern and hitting /reader/river_stories?h=... (refresh_hidden_text)
+        # returns the Timeless-only essay with the matching boilerplate removed.
+        clf = MClassifierHiddenText(
+            user_id=self.archive_user.pk,
+            feed_id=essay.story_feed_id,
+            text="SPONSORED_BOILERPLATE_TOKEN",
+            score=1,
+            scope="feed",
+        )
+        clf.save()
+        self.addCleanup(clf.delete)
+
+        resp_hidden = self.client.get(
+            "/reader/river_stories",
+            {"h[]": [essay.story_hash, inactive.story_hash], "include_hidden": "true"},
+        )
+        self.assertEqual(resp_hidden.status_code, 200)
+        stories_by_hash = {s["story_hash"]: s for s in resp_hidden.json()["stories"]}
+        self.assertIn(essay.story_hash, stories_by_hash)
+        self.assertNotIn(inactive.story_hash, stories_by_hash)
+        self.assertTrue(stories_by_hash[essay.story_hash].get("has_hidden_text"))
+        self.assertNotIn("SPONSORED_BOILERPLATE_TOKEN", stories_by_hash[essay.story_hash]["story_content"])
+        self.assertIn("Keep this opening paragraph.", stories_by_hash[essay.story_hash]["story_content"])
+
+        # Removing the Hide Text pattern and refreshing again restores the hidden paragraph.
+        clf.delete()
+        resp_restored = self.client.get(
+            "/reader/river_stories",
+            {"h[]": [essay.story_hash], "include_hidden": "true"},
+        )
+        self.assertEqual(resp_restored.status_code, 200)
+        restored = {s["story_hash"]: s for s in resp_restored.json()["stories"]}[essay.story_hash]
+        self.assertFalse(restored.get("has_hidden_text", False))
+        self.assertIn("SPONSORED_BOILERPLATE_TOKEN", restored["story_content"])

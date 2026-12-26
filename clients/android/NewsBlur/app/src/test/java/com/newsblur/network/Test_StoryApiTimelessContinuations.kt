@@ -109,6 +109,35 @@ class Test_StoryApiTimelessContinuations {
             assertTrue(TimelessReadsState.snapshotLoadedHashes().contains("777:abc123"))
         }
 
+    @Test
+    fun test_cleared_feedset_search_query_does_not_fallback_to_stale_timeless_query() =
+        runTest {
+            TimelessReadsState.initializeForFeedSet(null, isArchive = true)
+            TimelessReadsState.setQuery("stale-query-A")
+            val networkClient = mockk<NetworkClient>()
+            val capturedValues = mutableListOf<ValueMultimap>()
+            val okResponse =
+                mockk<APIResponse> {
+                    every { isError } returns false
+                    every { getResponse(any(), StoriesResponse::class.java) } returns
+                        StoriesResponse().apply { stories = emptyArray() }
+                }
+            coEvery { networkClient.get(any(), capture(capturedValues)) } returns okResponse
+
+            val fs = FeedSet.timelessReads().apply { searchQuery = null }
+            StoryApiImpl(Gson(), networkClient).getStories(
+                fs = fs,
+                pageNumber = 1,
+                order = StoryOrder.NEWEST,
+                filter = ReadFilter.ALL,
+                infrequentCutoff = 0,
+            )
+
+            assertEquals(1, capturedValues.size)
+            val encoded = capturedValues[0].asFormEncodedRequestBody().utf8()
+            assertFalse(encoded.contains("query="))
+        }
+
     private fun okhttp3.RequestBody.utf8(): String =
         Buffer().also { writeTo(it) }.readUtf8()
 }

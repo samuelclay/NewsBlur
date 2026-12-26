@@ -312,9 +312,15 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
             activeSearchQuery = fs.getSearchQuery();
         }
         if (activeSearchQuery != null) {
+            fs.setSearchQuery(activeSearchQuery);
+            if (fs.isTimelessReads()) {
+                com.newsblur.util.TimelessReadsState.setQuery(activeSearchQuery);
+            }
             binding.itemlistSearchQuery.setText(activeSearchQuery);
-            binding.itemlistSearchContainer.setVisibility(View.VISIBLE);
-        com.newsblur.view.ReaderMotion.enter(binding.itemlistSearchContainer, 0, 8f);
+            if (!fs.isTimelessReads()) {
+                binding.itemlistSearchContainer.setVisibility(View.VISIBLE);
+                com.newsblur.view.ReaderMotion.enter(binding.itemlistSearchContainer, 0, 8f);
+            }
         } else if (getIntent().getBooleanExtra(EXTRA_VISIBLE_SEARCH, false)) {
             binding.itemlistSearchContainer.setVisibility(View.VISIBLE);
             binding.itemlistSearchQuery.requestFocus();
@@ -350,12 +356,31 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
     }
 
     private void syncTimelessFilterState() {
-        // ItemsList.java: Initialize Timeless filter state for both direct launches and tablet
-        // in-place switches (switchStoryList) before prepareReadingSession() fires.
+        // ItemsList.java: Initialize Timeless filter state (including canonical query) for both
+        // direct launches and tablet in-place switches (switchStoryList) before prepareReadingSession().
         if (fs != null && fs.isTimelessReads()) {
             com.newsblur.util.TimelessReadsState.initializeForFeedSet(
                     fs.getTimelessThemeSlug(),
-                    prefsRepo.getIsArchive());
+                    prefsRepo.getIsArchive(),
+                    fs.getSearchQuery());
+        }
+    }
+
+    public void syncSearchQueryFromTimelessBar(@Nullable String query) {
+        // ItemsList.java: Mirror Timeless Compose filter-bar submissions/clears into FeedSet and
+        // the standard search EditText without triggering a duplicate debounced checkSearchQuery().
+        cancelPendingStorySearch();
+        String normalized = normalizeStorySearchQuery(query);
+        if (fs != null) {
+            fs.setSearchQuery(normalized);
+        }
+        if (binding != null) {
+            String current = normalizeStorySearchQuery(binding.itemlistSearchQuery.getText());
+            if (!TextUtils.equals(current, normalized)) {
+                binding.itemlistSearchQuery.setText(normalized != null ? normalized : "");
+                cancelPendingStorySearch();
+            }
+            updateStorySearchClearButton(binding.itemlistSearchQuery.getText());
         }
     }
 
@@ -1421,8 +1446,16 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
         }
 
         String oldQuery = fs.getSearchQuery();
+        String oldTimelessQuery = fs.isTimelessReads()
+                ? normalizeStorySearchQuery(
+                        com.newsblur.util.TimelessReadsState.snapshotFilters(fs.getTimelessThemeSlug()).getQuery())
+                : null;
         fs.setSearchQuery(q);
-        boolean queryChanged = !TextUtils.equals(q, oldQuery);
+        if (fs.isTimelessReads()) {
+            com.newsblur.util.TimelessReadsState.setQuery(q != null ? q : "");
+        }
+        boolean queryChanged = !TextUtils.equals(q, oldQuery)
+                || (fs.isTimelessReads() && !TextUtils.equals(q, oldTimelessQuery));
         if (queryChanged) {
             closeSplitReader();
             feedUtils.prepareReadingSession(fs, true);

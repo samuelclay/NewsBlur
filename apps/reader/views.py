@@ -2925,7 +2925,21 @@ def load_river_stories__redis(request):
     if story_hashes:
         unread_feed_story_hashes = None
         read_filter = "all"
-        mstories = MStory.objects(story_hash__in=story_hashes).order_by(story_date_order)
+        mstories = list(MStory.objects(story_hash__in=story_hashes).order_by(story_date_order))
+        found_hashes = {s.story_hash for s in mstories}
+        missing_hashes = [h for h in story_hashes if h not in found_hashes]
+        if missing_hashes:
+            # apps/reader/views.py: Resolve public active Timeless-only essays in explicit-hash
+            # fetches (e.g. NEWSBLUR.assets.refresh_hidden_text()) without touching private rows.
+            from apps.timeless.models import MTimelessStory
+
+            timeless_stories = list(MTimelessStory.objects(story_hash__in=missing_hashes, is_active=True))
+            if timeless_stories:
+                mstories.extend(s.as_mstory() for s in timeless_stories)
+                mstories.sort(
+                    key=lambda s: s.story_date or datetime.datetime.min,
+                    reverse=(order != "oldest"),
+                )
         stories = Feed.format_stories(mstories)
     elif query:
         if user.profile.is_premium:
