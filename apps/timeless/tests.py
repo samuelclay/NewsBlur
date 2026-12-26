@@ -4049,7 +4049,7 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         )
 
         RUserStory.mark_story_hashes_read(self.user.pk, [essay1.story_hash], username=self.user.username)
-        RUserStory.mark_read(self.user.pk, essay2.story_feed_id, essay2.story_hash)
+        RUserStory.mark_read(self.user.pk, essay2.story_feed_id, essay2.story_hash, check_timeless=True)
 
         self.assertEqual(r_story.ttl(tlrs_key), -1)
         self.assertTrue(r_story.sismember(tlrs_key, essay1.story_hash))

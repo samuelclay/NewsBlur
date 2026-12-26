@@ -1448,11 +1448,14 @@ class MSocialSubscription(mongo.Document):
         else:
             logging.user(request, "~FYRead story in social subscription: %s" % (sub_username))
 
+        normalized_hashes = []
         for story_hash in set(story_hashes):
             if feed_id is not None:
                 story_hash = MStory.ensure_story_hash(story_hash, story_feed_id=feed_id)
             if feed_id is None:
                 feed_id, _ = MStory.split_story_hash(story_hash)
+            if story_hash:
+                normalized_hashes.append(story_hash)
 
             if len(story_hashes) == 1:
                 RUserStory.aggregate_mark_read(feed_id)
@@ -1489,6 +1492,9 @@ class MSocialSubscription(mongo.Document):
                     usersub.needs_unread_recalc = True
                     usersub.save()
 
+        if normalized_hashes:
+            RUserStory._persist_timeless_reads(self.user_id, normalized_hashes)
+
         return data
 
     @classmethod
@@ -1504,11 +1510,15 @@ class MSocialSubscription(mongo.Document):
         else:
             logging.user(request, "~FYRead social story from global")
 
+        normalized_hashes = []
         for story_id in set(story_ids):
             try:
                 story = MSharedStory.objects.get(user_id=social_user_id, story_guid=story_id)
             except MSharedStory.DoesNotExist:
                 continue
+
+            if story.story_hash:
+                normalized_hashes.append(story.story_hash)
 
             # Find other social feeds with this story to update their counts
             friend_key = "F:%s:F" % (user_id)
@@ -1527,6 +1537,8 @@ class MSocialSubscription(mongo.Document):
                     usersub.needs_unread_recalc = True
                     usersub.save()
                 # XXX TODO: Real-time notification, just for this user
+        if normalized_hashes:
+            RUserStory._persist_timeless_reads(user_id, normalized_hashes)
         return data
 
     def mark_feed_read(self, cutoff_date=None, force=False):
