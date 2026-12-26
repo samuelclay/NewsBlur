@@ -186,4 +186,35 @@ final class TimelessReadsTelemetryTests: XCTestCase {
         store.recordSaved(true, forStoryHash: "2851:share4", appDelegate: appDelegate)
         XCTAssertEqual(posted.count, 6)
     }
+
+    func test_storyHeaderHTMLUsesNativePluralizationForSavesAndMinutes() {
+        let oneSaveStory: NSDictionary = [
+            "story_hash": "2851:plural1",
+            "timeless": [
+                "theme": "ai",
+                "theme_name": "AI",
+                "reading_minutes": 8,
+                "saves_count": 1,
+                "hook": "Why simplicity compounds.",
+            ],
+        ]
+        let htmlOne = TimelessReadsStore.storyHeaderHTML(for: oneSaveStory)
+        XCTAssertTrue(htmlOne.contains("8 min read"))
+        XCTAssertTrue(htmlOne.contains("1 save"))
+        XCTAssertFalse(htmlOne.contains("1 saves"))
+
+        let manySavesStory: NSDictionary = [
+            "story_hash": "2851:plural2",
+            "timeless": [
+                "theme": "ai",
+                "theme_name": "AI",
+                "reading_minutes": 12,
+                "saves_count": 1240,
+                "hook": "Why simplicity compounds.",
+            ],
+        ]
+        let htmlMany = TimelessReadsStore.storyHeaderHTML(for: manySavesStory)
+        XCTAssertTrue(htmlMany.contains("12 min read"))
+        XCTAssertTrue(htmlMany.contains("1,240 saves"))
+    }
 }

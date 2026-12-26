@@ -662,13 +662,8 @@ struct TimelessThemeItem: Identifiable, Hashable {
         // TimelessReads.swift: Full-width seam band with summary, metadata facts, thumbs feedback, and topic pills.
         var facts: [String] = []
         if !themeName.isEmpty { facts.append(themeName) }
-        if minutes > 0 { facts.append(String(format: NBLocalization.text("%d min read"), minutes)) }
-        if saves > 0 {
-            let savesText = saves == 1
-                ? NBLocalization.text("1 save")
-                : String(format: NBLocalization.text("%d saves"), saves)
-            facts.append(savesText)
-        }
+        if minutes > 0 { facts.append(NBLocalization.plural("%@ min read", count: NSNumber(value: minutes))) }
+        if saves > 0 { facts.append(NBLocalization.plural("%@ saves", groupedCount: saves)) }
 
         let theme = ThemeManager.shared.effectiveTheme ?? ThemeStyleLight
         let seamBg: String

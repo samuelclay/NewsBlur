@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
@@ -366,14 +367,9 @@ fun TimelessStoryFeedbackBar(
         TimelessReadsState.themeNameResForSlug(meta?.theme)?.let { stringResource(it) }
             ?: meta?.themeName.orEmpty()
     val minutes = meta?.readingMinutes ?: 0
-    val minutesText = if (minutes > 0) stringResource(R.string.timeless_min_read, minutes) else ""
+    val minutesText = if (minutes > 0) pluralStringResource(R.plurals.timeless_min_read, minutes, minutes) else ""
     val saves = meta?.saveCount ?: 0
-    val savesText =
-        when {
-            saves == 1 -> stringResource(R.string.timeless_save_singular)
-            saves > 1 -> stringResource(R.string.timeless_save_plural, saves)
-            else -> ""
-        }
+    val savesText = if (saves > 0) pluralStringResource(R.plurals.timeless_saves_count, saves, saves) else ""
     val factsText =
         listOf(themeNameText, minutesText, savesText)
             .filter { it.isNotBlank() }

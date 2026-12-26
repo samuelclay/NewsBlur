@@ -1412,8 +1412,16 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
             ? (NEWSBLUR.reader._timeless_theme_name(tl.theme) || tl.theme_name)
             : tl.theme_name;
         if (theme_label) facts.push(theme_label);
-        if (tl.reading_minutes) facts.push(tl.reading_minutes + ' ' + gettext('min read'));
-        if (tl.saves_count) facts.push(Inflector.commas(tl.saves_count) + ' ' + (tl.saves_count === 1 ? gettext('save') : gettext('saves')));
+        if (tl.reading_minutes) {
+            facts.push(interpolate(ngettext('%(count)s min read', '%(count)s min read', tl.reading_minutes), {
+                count: tl.reading_minutes
+            }, true));
+        }
+        if (tl.saves_count) {
+            facts.push(interpolate(ngettext('%(count)s save', '%(count)s saves', tl.saves_count), {
+                count: Inflector.commas(tl.saves_count)
+            }, true));
+        }
 
         var seen_topics = {};
         var topic_labels = [];

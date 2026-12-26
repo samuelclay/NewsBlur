@@ -146,9 +146,14 @@ people together to talk about the world.</string>
     <string name="timeless_drawer_hint_archive">Tap a topic to boost (+), tap again to mute (−)</string>
     <string name="timeless_drawer_hint_filter">Tap tags to filter essays</string>
     <string name="timeless_add_interest">Add</string>
-    <string name="timeless_min_read">%1$d min read</string>
-    <string name="timeless_save_singular">1 save</string>
-    <string name="timeless_save_plural">%1$d saves</string>
+    <plurals name="timeless_min_read">
+        <item quantity="one">%1$d min read</item>
+        <item quantity="other">%1$d min read</item>
+    </plurals>
+    <plurals name="timeless_saves_count">
+        <item quantity="one">%1$d save</item>
+        <item quantity="other">%1$d saves</item>
+    </plurals>
     <string name="all_shared_stories_title">All Shared Stories</string>
     <string name="global_shared_stories_title">Global Shared Stories</string>
     <string name="read_stories_title">Read Stories</string>
