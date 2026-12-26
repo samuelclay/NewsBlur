@@ -2449,7 +2449,9 @@ class ReaderAppearanceRefresher: NSObject {
         let all = changedKey == nil
         let isScopeChange = key == ReaderAppearance.scopeChangeKey
         let isStoryFont = key == ReaderAppearance.storyFontKey
-        let isStory = key.hasPrefix("sd_") || isStoryFont
+        let isStoryFontSize = key == ReaderAppearance.storyFontSizeKey
+        let isStoryLineSpacing = key == ReaderAppearance.storyLineSpacingKey
+        let isStory = key.hasPrefix("sd_") || isStoryFont || isStoryFontSize || isStoryLineSpacing
         let isFeeds = key.hasPrefix("fl_") || key == ReaderAppearance.feedFontSizeKey || key == ReaderAppearance.feedSpacingKey
 
         if all || isFeeds {
@@ -2461,6 +2463,10 @@ class ReaderAppearanceRefresher: NSObject {
         }
         if isStoryFont {
             appDelegate.storyPagesViewController?.setFontStyle(ReaderAppearance.value(ReaderAppearance.storyFontKey))
+        } else if isStoryFontSize {
+            appDelegate.storyPagesViewController?.changeFontSize(ReaderAppearance.value(ReaderAppearance.storyFontSizeKey))
+        } else if isStoryLineSpacing {
+            appDelegate.storyPagesViewController?.changeLineSpacing(ReaderAppearance.value(ReaderAppearance.storyLineSpacingKey))
         } else if all || isScopeChange || isStory {
             appDelegate.storyPagesViewController?.applyReaderAppearance()
         }

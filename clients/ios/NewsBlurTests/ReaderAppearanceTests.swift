@@ -198,24 +198,38 @@ final class Test_ReaderAppearance: XCTestCase {
             XCTAssertEqual(ReaderAppearance.value(weightKey), "bold", "\(weightKey) must normalize legacy semibold to bold")
         }
 
-        // Story Detail Customize group includes Font with all 8 iOS reading fonts; changing it does not mark Modified
-        // and survives switching Story Detail styles.
-        let fontSetting = ReaderAppearance.groups(for: .detail).first?.settings.first { $0.key == ReaderAppearance.storyFontKey }
-        XCTAssertNotNil(fontSetting, "Story Detail Customize group must include Font")
+        // Story Detail Customize Story group includes Text size, Line space, Font (all 8 iOS reading fonts),
+        // and Larger lede; changing Text size, Line space, or Font does not mark Modified and survives style switches.
+        let detailGroups = ReaderAppearance.groups(for: .detail)
+        let storyGroup = detailGroups.first { $0.title == NBLocalization.text("Customize Story") }
+        let fontSetting = storyGroup?.settings.first { $0.key == ReaderAppearance.storyFontKey }
+        XCTAssertNotNil(fontSetting, "Story Detail Customize Story group must include Font")
         XCTAssertEqual(fontSetting?.options.map(\.value), [
             "NB-avenir", "ChronicleSSm-Book", "NB-georgia", "GothamNarrow-Book",
             "NB-helvetica", "NB-palatino", "NB-sanfrancisco", "WhitneySSm-Book",
         ])
+        let textSizeSetting = storyGroup?.settings.first { $0.key == ReaderAppearance.storyFontSizeKey }
+        XCTAssertEqual(textSizeSetting?.options.map(\.value), ["xs", "small", "medium", "large", "xl"])
+        let lineSpaceSetting = storyGroup?.settings.first { $0.key == ReaderAppearance.storyLineSpacingKey }
+        XCTAssertEqual(lineSpaceSetting?.options.map(\.value), ["xs", "small", "medium", "large", "xl"])
 
         ReaderAppearance.applyPreset(named: "standard", area: .detail)
         XCTAssertFalse(ReaderAppearance.isModified(for: .detail))
         ReaderAppearance.set("ChronicleSSm-Book", for: ReaderAppearance.storyFontKey)
+        ReaderAppearance.set("large", for: ReaderAppearance.storyFontSizeKey)
+        ReaderAppearance.set("xl", for: ReaderAppearance.storyLineSpacingKey)
         XCTAssertEqual(ReaderAppearance.value(ReaderAppearance.storyFontKey), "ChronicleSSm-Book")
-        XCTAssertFalse(ReaderAppearance.isModified(for: .detail), "Changing Font must not mark Style as modified")
+        XCTAssertEqual(ReaderAppearance.value(ReaderAppearance.storyFontSizeKey), "large")
+        XCTAssertEqual(ReaderAppearance.value(ReaderAppearance.storyLineSpacingKey), "xl")
+        XCTAssertFalse(ReaderAppearance.isModified(for: .detail), "Changing Font, Text size, or Line space must not mark Style as modified")
 
         ReaderAppearance.applyPreset(named: "gazette", area: .detail)
         XCTAssertEqual(ReaderAppearance.value(ReaderAppearance.storyFontKey), "ChronicleSSm-Book",
                        "Switching Story Detail styles must preserve the reader's chosen Font")
+        XCTAssertEqual(ReaderAppearance.value(ReaderAppearance.storyFontSizeKey), "large",
+                       "Switching Story Detail styles must preserve the reader's chosen Text size")
+        XCTAssertEqual(ReaderAppearance.value(ReaderAppearance.storyLineSpacingKey), "xl",
+                       "Switching Story Detail styles must preserve the reader's chosen Line space")
         XCTAssertFalse(ReaderAppearance.isModified(for: .detail))
 
         // Bundled Bold OTF faces exist for Gotham Narrow, Chronicle, and Whitney so WebKit never synthesizes faux bold.
@@ -508,14 +522,31 @@ final class Test_StoryHeaderLayouts: XCTestCase {
         XCTAssertTrue(ReaderAppearance.storyHeaderUsesBandBar)
         XCTAssertFalse(ReaderAppearance.storyHeaderDrawsSite)
 
-        let customizeKeys = ReaderAppearance.groups(for: .detail).first?.settings.map(\.key) ?? []
-        XCTAssertEqual(customizeKeys, ["sd_show", "sd_tags_tier", "sd_tweight", "sd_spacing", "sd_tint", ReaderAppearance.storyFontKey])
-        let densityValues = ReaderAppearance.groups(for: .detail).first?.settings
-            .first(where: { $0.key == "sd_spacing" })?.options.map(\.value)
-        XCTAssertEqual(densityValues, ["tight", "compact", "comfortable", "roomy", "airy"])
-        let tintValues = ReaderAppearance.groups(for: .detail).first?.settings
+        let detailGroups = ReaderAppearance.groups(for: .detail)
+        XCTAssertEqual(detailGroups.map(\.title), [
+            NBLocalization.text("Customize Header"),
+            NBLocalization.text("Customize Story"),
+            NBLocalization.text("Feed bar"),
+            NBLocalization.text("Actions"),
+        ])
+        let headerKeys = detailGroups[0].settings.map(\.key)
+        XCTAssertEqual(headerKeys, ["sd_show", "sd_tags_tier", "sd_tweight", "sd_spacing", "sd_tint"])
+        XCTAssertEqual(detailGroups[0].settings.first(where: { $0.key == "sd_show" })?.options.map(\.value), ["sd_date", "sd_author"])
+        let headerPadSetting = detailGroups[0].settings.first(where: { $0.key == "sd_spacing" })
+        XCTAssertEqual(headerPadSetting?.title, NBLocalization.text("Header pad"))
+        XCTAssertEqual(headerPadSetting?.options.map(\.value), ["tight", "compact", "comfortable", "roomy", "airy"])
+        let tintValues = detailGroups[0].settings
             .first(where: { $0.key == "sd_tint" })?.options.map(\.value)
         XCTAssertEqual(tintValues, ["none", "light", "dark"])
+
+        let storyKeys = detailGroups[1].settings.map(\.key)
+        XCTAssertEqual(storyKeys, [
+            ReaderAppearance.storyFontSizeKey,
+            ReaderAppearance.storyLineSpacingKey,
+            ReaderAppearance.storyFontKey,
+            "sd_story_show",
+        ])
+        XCTAssertEqual(detailGroups[1].settings.first(where: { $0.key == "sd_story_show" })?.options.map(\.value), ["sd_lede"])
 
         // Default tint policy: Site color styles + Terminal default tinted; Print/Picture/Plain default No tint.
         for (style, expectedTint) in [

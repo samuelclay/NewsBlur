@@ -4265,6 +4265,7 @@
     
     __weak typeof(self) weakSelf = self;
     [self.webView evaluateJavaScript:jsString completionHandler:^(id result, NSError *error) {
+        [weakSelf measureStoryHeaderHeight];
         [weakSelf notifyInlineHeightDidChange];
     }];
 }
@@ -4275,6 +4276,7 @@
     
     __weak typeof(self) weakSelf = self;
     [self.webView evaluateJavaScript:jsString completionHandler:^(id result, NSError *error) {
+        [weakSelf measureStoryHeaderHeight];
         [weakSelf notifyInlineHeightDidChange];
     }];
 }

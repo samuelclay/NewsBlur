@@ -378,6 +378,8 @@ class ReaderAppearance: NSObject {
         "sd_bar_icon": "on", "sd_bar_site": "on", "sd_bar_title": "off", "sd_bar_date": "off",
         "sd_sticky": "on",
         storyFontKey: "GothamNarrow-Book",
+        storyFontSizeKey: "medium",
+        storyLineSpacingKey: "medium",
         // Grid (sg_*)
         "sg_card": "standard", "sg_variant": "default", "sg_cols": "auto", "sg_height": "auto",
         "sg_aspect": "16x10", "sg_preview": "medium", "sg_bar": "inset",
@@ -3735,6 +3737,16 @@ class ReaderAppearance: NSObject {
         [option("xs", "XS"), option("small", "S"), option("medium", "M"), option("large", "L"), option("xl", "XL")]
     }
 
+    private static var lineSpacingOptions: [ReaderAppearanceOption] {
+        [
+            option("xs", NBLocalization.text("Tight")),
+            option("small", NBLocalization.text("Snug")),
+            option("medium", NBLocalization.text("Normal")),
+            option("large", NBLocalization.text("Loose")),
+            option("xl", NBLocalization.text("Airy")),
+        ]
+    }
+
     private static func previewOptions(shortValue: String, longValue: String) -> [ReaderAppearanceOption] {
         [
             option("title", NBLocalization.text("Hide"), isHide: true),
@@ -3750,7 +3762,7 @@ class ReaderAppearance: NSObject {
         let baseline = styleBaseline(for: area, style: style, variant: variant)
 
         func spectrum(_ key: String, title: String, options: [ReaderAppearanceOption], isVirtual: Bool = false) -> ReaderAppearanceSetting {
-            let defVal = isVirtual ? virtualDefault(for: key, baseline: baseline) : baseline[key]
+            let defVal = isVirtual ? virtualDefault(for: key, baseline: baseline) : (baseline[key] ?? defaultValues[key])
             return ReaderAppearanceSetting(
                 key: key, title: title, options: options,
                 isSpectrum: true, isVirtual: isVirtual,
@@ -3896,9 +3908,11 @@ class ReaderAppearance: NSObject {
                 || StoryActions.servicePreferenceKeys.contains(where: ListenPreferences.isActionOn)
                 || NewsBlurAppDelegate.shared?.storyPagesViewController?.currentPage?.showsManualReadButton() == true
 
-            let showChips: [ReaderAppearanceOption] = [
+            let headerShowChips: [ReaderAppearanceOption] = [
                 option("sd_date", NBLocalization.text("Date"), iconName: "clock"),
                 option("sd_author", NBLocalization.text("Author"), iconName: "author"),
+            ]
+            let storyShowChips: [ReaderAppearanceOption] = [
                 option("sd_lede", NBLocalization.text("Larger lede"), iconName: "lede"),
             ]
 
@@ -3974,8 +3988,8 @@ class ReaderAppearance: NSObject {
             ]
 
             return [
-                ReaderAppearanceGroup(title: NBLocalization.text("Customize"), settings: [
-                    ReaderAppearanceSetting(key: "sd_show", title: NBLocalization.text("Show"), options: showChips, isShowRow: true),
+                ReaderAppearanceGroup(title: NBLocalization.text("Customize Header"), settings: [
+                    ReaderAppearanceSetting(key: "sd_show", title: NBLocalization.text("Show"), options: headerShowChips, isShowRow: true),
                     spectrum("sd_tags_tier", title: NBLocalization.text("Tags"), options: [
                         option("off", NBLocalization.text("Hide"), isHide: true),
                         option("hash", "#tags"),
@@ -3984,13 +3998,18 @@ class ReaderAppearance: NSObject {
                         option("pill", NBLocalization.text("Filled")),
                     ], isVirtual: true),
                     spectrum("sd_tweight", title: NBLocalization.text("Title"), options: weightOptions),
-                    spectrum("sd_spacing", title: NBLocalization.text("Density"), options: densityOptions),
+                    spectrum("sd_spacing", title: NBLocalization.text("Header pad"), options: densityOptions),
                     spectrum("sd_tint", title: NBLocalization.text("Tint"), options: [
                         option("none", NBLocalization.text("No tint"), isHide: true),
                         option("light", NBLocalization.text("Light tint")),
                         option("dark", NBLocalization.text("Dark tint")),
                     ]),
+                ]),
+                ReaderAppearanceGroup(title: NBLocalization.text("Customize Story"), settings: [
+                    spectrum(storyFontSizeKey, title: NBLocalization.text("Text size"), options: sizeOptions),
+                    spectrum(storyLineSpacingKey, title: NBLocalization.text("Line space"), options: lineSpacingOptions),
                     ReaderAppearanceSetting(key: storyFontKey, title: NBLocalization.text("Font"), options: storyFontOptions),
+                    ReaderAppearanceSetting(key: "sd_story_show", title: NBLocalization.text("Show"), options: storyShowChips, isShowRow: true),
                 ]),
                 ReaderAppearanceGroup(title: NBLocalization.text("Feed bar"), settings: feedBarRows),
                 ReaderAppearanceGroup(title: NBLocalization.text("Actions"), settings: actionRows),
