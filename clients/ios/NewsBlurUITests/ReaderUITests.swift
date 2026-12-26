@@ -1796,8 +1796,14 @@ final class ReaderUITests: XCTestCase {
                 swipeFirstStory(right: right)
             }
             // ReaderUITests.swift accepts the system share sheet's activity cell accessibility type.
-            XCTAssertTrue(app.descendants(matching: .any)["Copy Link"].firstMatch.waitForExistence(timeout: 8), app.debugDescription)
+            let copyLink = app.descendants(matching: .any)["Copy Link"].firstMatch
+            XCTAssertTrue(copyLink.waitForExistence(timeout: 8), app.debugDescription)
             attachScreenshot(named: right ? "swipe-right-share" : "swipe-left-share")
+            if right {
+                // ReaderUITests.swift dismisses the system sheet before relaunching with the opposite mapping.
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap()
+                XCTAssertTrue(copyLink.waitForNonExistence(timeout: 8))
+            }
         }
     }
 
@@ -1886,17 +1892,11 @@ final class ReaderUITests: XCTestCase {
         let feedsList = app.tables["feeds-list"].firstMatch
         XCTAssertTrue(feedsList.waitForExistence(timeout: 10))
 
-        // FolderTitleView.m's button can also appear in a hidden table accessibility copy.
-        let cultureFolders = app.buttons.matching(identifier: "folder-header-culture")
-        var cultureFolder: XCUIElement?
-        let hittableFolder = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-            cultureFolder = cultureFolders.allElementsBoundByIndex.first { $0.isHittable }
-            return cultureFolder != nil
-        }, object: nil)
-        XCTAssertEqual(XCTWaiter().wait(for: [hittableFolder], timeout: 10), .completed,
-                       "Culture folder has no hittable accessibility match")
-        guard let cultureFolder else { return }
+        // FolderTitleView.m's live button is inside the header. The table can also expose a stale direct copy.
+        let cultureFolder = feedsList.otherElements.buttons.matching(identifier: "folder-header-culture").firstMatch
         guard let folderFrame = waitForStableVisibleFrame(of: cultureFolder) else { return }
+        XCTAssertTrue(cultureFolder.wait(for: \.isHittable, toEqual: true, timeout: 10),
+                      "Culture folder header must be tappable")
         app.coordinate(withNormalizedOffset: .zero)
             .withOffset(CGVector(dx: folderFrame.midX, dy: folderFrame.midY)).tap()
 
