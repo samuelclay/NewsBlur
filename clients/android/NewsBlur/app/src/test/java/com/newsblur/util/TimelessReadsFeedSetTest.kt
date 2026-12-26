@@ -342,4 +342,100 @@ class TimelessReadsFeedSetTest {
         assertEquals(18_000L, completed?.elapsedMs)
         assertEquals(0.8f, completed?.maxDepth ?: 0f, 0.001f)
     }
+
+    @Test
+    fun sendTelemetryIncludesSaveAndShareSignalsAndAllowsBriefNewActions() =
+        runTest {
+            val captured = mutableListOf<Map<String, String>>()
+            val client = mockk<NetworkClient>()
+            val okResponse =
+                mockk<APIResponse> {
+                    every { isError } returns false
+                    every { responseBody } returns """{"code": 1}"""
+                }
+            coEvery { client.post(any(), any<ValueMultimap>()) } answers {
+                val form = secondArg<ValueMultimap>().asFormEncodedRequestBody() as okhttp3.FormBody
+                captured.add((0 until form.size).associate { i -> form.name(i) to form.value(i) })
+                okResponse
+            }
+
+            // Brief session with no save/share is ignored.
+            TimelessReadsState.sendTelemetry(client, "99999:brief0", dwellMs = 200L, saved = false, shared = false)
+            // Brief session on an already-saved story (newlyActed=false) is ignored.
+            TimelessReadsState.sendTelemetry(
+                client,
+                "99999:brief1",
+                dwellMs = 200L,
+                saved = true,
+                shared = false,
+                newlyActed = false,
+            )
+            // Brief save-and-leave and brief share-and-leave ARE sent.
+            TimelessReadsState.sendTelemetry(client, "99999:save1", dwellMs = 200L, saved = true, shared = false, newlyActed = true)
+            TimelessReadsState.sendTelemetry(client, "99999:share1", dwellMs = 150L, saved = false, shared = true, newlyActed = true)
+
+            assertEquals(2, captured.size)
+            assertEquals("99999:save1", captured[0]["story_hash"])
+            assertEquals("true", captured[0]["saved"])
+            assertEquals("false", captured[0]["shared"])
+            assertEquals("99999:share1", captured[1]["story_hash"])
+            assertEquals("false", captured[1]["saved"])
+            assertEquals("true", captured[1]["shared"])
+        }
+
+    @Test
+    fun readingTimerTracksSaveAndShareActionsAcrossBriefSessionsUnsavesAndRestore() {
+        val timer = TimelessReadingTimer()
+        TimelessReadsState.attachReadingTimer(timer)
+        try {
+            // Brief save-and-leave (< 800ms) emits saved=true, newlyActed=true even if a stale Story copy says starred=false.
+            timer.start("99999:act1", nowMs = 1_000L, initialSaved = false, initialShared = false)
+            TimelessReadsState.recordStorySaved("99999:act1", true)
+            timer.syncObservedState("99999:act1", observedSaved = false, observedShared = false)
+            val savedBrief = timer.finish(nowMs = 1_250L)
+            assertEquals("99999:act1", savedBrief?.storyHash)
+            assertTrue(savedBrief?.saved == true)
+            assertFalse(savedBrief?.shared == true)
+            assertTrue(savedBrief?.newlyActed == true)
+
+            // Save then unsave before leaving briefly cancels the flush.
+            timer.start("99999:act2", nowMs = 2_000L, initialSaved = false, initialShared = false)
+            TimelessReadsState.recordStorySaved("99999:act2", true)
+            TimelessReadsState.recordStorySaved("99999:act2", false)
+            assertNull(timer.finish(nowMs = 2_250L))
+
+            // Already-saved essay opened briefly (< 800ms) is ignored, while >= 800ms reports saved=true.
+            timer.start("99999:act3", nowMs = 3_000L)
+            timer.hydrateBaseline("99999:act3", initialSaved = true, initialShared = false)
+            assertNull(timer.finish(nowMs = 3_250L))
+
+            timer.start("99999:act3", nowMs = 4_000L, initialSaved = true, initialShared = false)
+            val savedDwell = timer.finish(nowMs = 5_500L)
+            assertTrue(savedDwell?.saved == true)
+            assertFalse(savedDwell?.newlyActed == true)
+
+            // Share action survives snapshot/restore across process recreation and flushes on brief exit.
+            timer.start("99999:act4", nowMs = 6_000L, initialSaved = false, initialShared = false)
+            TimelessReadsState.recordStoryShared("99999:act4", true)
+            val snap = timer.snapshot(nowMs = 6_200L)!!
+            val restored = TimelessReadingTimer()
+            restored.restore(
+                hash = snap.storyHash,
+                savedAccumulatedMs = snap.accumulatedMs,
+                savedMaxDepth = snap.maxDepth,
+                nowMs = 20_000L,
+                savedStartedSaved = snap.startedSaved,
+                savedStartedShared = snap.startedShared,
+                savedCurrentSaved = snap.saved,
+                savedCurrentShared = snap.shared,
+                savedBaselineHydrated = snap.baselineHydrated,
+            )
+            val sharedBrief = restored.finish(nowMs = 20_100L)
+            assertEquals("99999:act4", sharedBrief?.storyHash)
+            assertTrue(sharedBrief?.shared == true)
+            assertTrue(sharedBrief?.newlyActed == true)
+        } finally {
+            TimelessReadsState.detachReadingTimer(timer)
+        }
+    }
 }

@@ -356,14 +356,46 @@ object TimelessReadsState {
         }
     }
 
+    @Volatile
+    private var activeReadingTimer: TimelessReadingTimer? = null
+
+    internal fun attachReadingTimer(timer: TimelessReadingTimer) {
+        activeReadingTimer = timer
+    }
+
+    internal fun detachReadingTimer(timer: TimelessReadingTimer) {
+        if (activeReadingTimer === timer) {
+            activeReadingTimer = null
+        }
+    }
+
+    fun recordStorySaved(
+        storyHash: String?,
+        saved: Boolean,
+    ) {
+        if (storyHash.isNullOrBlank()) return
+        activeReadingTimer?.recordSaved(storyHash, saved)
+    }
+
+    fun recordStoryShared(
+        storyHash: String?,
+        shared: Boolean,
+    ) {
+        if (storyHash.isNullOrBlank()) return
+        activeReadingTimer?.recordShared(storyHash, shared)
+    }
+
     suspend fun sendTelemetry(
         networkClient: NetworkClient,
         storyHash: String,
         dwellMs: Long,
         depth: Float = 0f,
         opened: Boolean = true,
+        saved: Boolean = false,
+        shared: Boolean = false,
+        newlyActed: Boolean = saved || shared,
     ) {
-        if (storyHash.isBlank() || dwellMs < 500L) return
+        if (storyHash.isBlank() || (dwellMs < 500L && !newlyActed)) return
         val formattedDepth = String.format(Locale.US, "%.3f", depth.coerceIn(0f, 1f))
         val params =
             ValueMultimap().apply {
@@ -372,6 +404,8 @@ object TimelessReadsState {
                 put("read_ms", dwellMs.toString())
                 put("depth", formattedDepth)
                 put("opened", if (opened) APIConstants.VALUE_TRUE else APIConstants.VALUE_FALSE)
+                put("saved", if (saved) APIConstants.VALUE_TRUE else APIConstants.VALUE_FALSE)
+                put("shared", if (shared) APIConstants.VALUE_TRUE else APIConstants.VALUE_FALSE)
             }
         runCatching {
             networkClient.post(APIConstants.buildUrl(APIConstants.PATH_TIMELESS_TELEMETRY), params)
@@ -492,52 +526,157 @@ object TimelessReadsState {
 }
 
 /**
- * TimelessReadsState.kt: Accumulates active foreground dwell time and max scroll depth for the
- * currently open Timeless essay across temporary Android onPause/onResume cycles so backgrounding
- * excludes away time without emitting a premature bounce before the reader finishes.
+ * TimelessReadsState.kt: Accumulates active foreground dwell time, max scroll depth, and save/share
+ * state for the currently open Timeless essay across temporary Android onPause/onResume cycles so
+ * backgrounding excludes away time without emitting a premature bounce before the reader finishes.
  */
 class TimelessReadingTimer {
     data class CompletedRead(
         val storyHash: String,
         val elapsedMs: Long,
         val maxDepth: Float,
+        val saved: Boolean = false,
+        val shared: Boolean = false,
+        val newlyActed: Boolean = false,
     )
 
     data class Snapshot(
         val storyHash: String,
         val accumulatedMs: Long,
         val maxDepth: Float,
+        val startedSaved: Boolean = false,
+        val startedShared: Boolean = false,
+        val saved: Boolean = false,
+        val shared: Boolean = false,
+        val baselineHydrated: Boolean = true,
     )
 
     private var storyHash: String? = null
     private var activeStartedMs: Long = 0L
     private var accumulatedMs: Long = 0L
     private var maxDepth: Float = 0f
+    private var startedSaved: Boolean = false
+    private var startedShared: Boolean = false
+    private var saved: Boolean = false
+    private var shared: Boolean = false
+    private var baselineHydrated: Boolean = false
+    private var hasExplicitSavedUpdate: Boolean = false
+    private var hasExplicitSharedUpdate: Boolean = false
 
+    @Synchronized
     fun start(
         hash: String,
         nowMs: Long,
+        initialSaved: Boolean? = null,
+        initialShared: Boolean? = null,
     ) {
         storyHash = hash
         activeStartedMs = nowMs
         accumulatedMs = 0L
         maxDepth = 0f
+        hasExplicitSavedUpdate = false
+        hasExplicitSharedUpdate = false
+        if (initialSaved != null && initialShared != null) {
+            baselineHydrated = true
+            startedSaved = initialSaved
+            startedShared = initialShared
+            saved = initialSaved
+            shared = initialShared
+        } else {
+            baselineHydrated = false
+            startedSaved = false
+            startedShared = false
+            saved = false
+            shared = false
+        }
     }
 
+    @Synchronized
     fun isTracking(hash: String?): Boolean = !hash.isNullOrBlank() && storyHash == hash
 
+    @Synchronized
+    fun hydrateBaseline(
+        hash: String,
+        initialSaved: Boolean,
+        initialShared: Boolean,
+    ) {
+        if (storyHash != hash || baselineHydrated) return
+        baselineHydrated = true
+        if (!hasExplicitSavedUpdate) {
+            startedSaved = initialSaved
+            saved = initialSaved
+        }
+        if (!hasExplicitSharedUpdate) {
+            startedShared = initialShared
+            shared = initialShared
+        }
+    }
+
+    @Synchronized
+    fun syncObservedState(
+        hash: String,
+        observedSaved: Boolean,
+        observedShared: Boolean,
+    ) {
+        if (storyHash != hash) return
+        if (!baselineHydrated) {
+            hydrateBaseline(hash, observedSaved, observedShared)
+            return
+        }
+        if (!hasExplicitSavedUpdate && observedSaved) {
+            saved = true
+        }
+        if (!hasExplicitSharedUpdate && observedShared) {
+            shared = true
+        }
+    }
+
+    @Synchronized
+    fun recordSaved(
+        hash: String,
+        isSaved: Boolean,
+    ) {
+        if (storyHash != hash) return
+        hasExplicitSavedUpdate = true
+        saved = isSaved
+    }
+
+    @Synchronized
+    fun recordShared(
+        hash: String,
+        isShared: Boolean,
+    ) {
+        if (storyHash != hash) return
+        hasExplicitSharedUpdate = true
+        shared = isShared
+    }
+
+    @Synchronized
     fun restore(
         hash: String,
         savedAccumulatedMs: Long,
         savedMaxDepth: Float,
         nowMs: Long,
+        savedStartedSaved: Boolean = false,
+        savedStartedShared: Boolean = false,
+        savedCurrentSaved: Boolean = savedStartedSaved,
+        savedCurrentShared: Boolean = savedStartedShared,
+        savedBaselineHydrated: Boolean = true,
     ) {
         storyHash = hash
         accumulatedMs = savedAccumulatedMs.coerceAtLeast(0L)
         maxDepth = savedMaxDepth.coerceIn(0f, 1f)
         activeStartedMs = nowMs
+        startedSaved = savedStartedSaved
+        startedShared = savedStartedShared
+        saved = savedCurrentSaved
+        shared = savedCurrentShared
+        baselineHydrated = savedBaselineHydrated
+        hasExplicitSavedUpdate = savedCurrentSaved != savedStartedSaved
+        hasExplicitSharedUpdate = savedCurrentShared != savedStartedShared
     }
 
+    @Synchronized
     fun snapshot(nowMs: Long): Snapshot? {
         val hash = storyHash?.takeIf { it.isNotBlank() } ?: return null
         val pending =
@@ -546,9 +685,15 @@ class TimelessReadingTimer {
             storyHash = hash,
             accumulatedMs = accumulatedMs + pending,
             maxDepth = maxDepth,
+            startedSaved = startedSaved,
+            startedShared = startedShared,
+            saved = saved,
+            shared = shared,
+            baselineHydrated = baselineHydrated,
         )
     }
 
+    @Synchronized
     fun recordDepth(depth: Float) {
         if (storyHash.isNullOrBlank()) return
         val clamped = depth.coerceIn(0f, 1f)
@@ -557,6 +702,7 @@ class TimelessReadingTimer {
         }
     }
 
+    @Synchronized
     fun pause(nowMs: Long) {
         if (activeStartedMs > 0L) {
             accumulatedMs += (nowMs - activeStartedMs).coerceAtLeast(0L)
@@ -564,12 +710,14 @@ class TimelessReadingTimer {
         }
     }
 
+    @Synchronized
     fun resume(nowMs: Long) {
         if (!storyHash.isNullOrBlank() && activeStartedMs <= 0L) {
             activeStartedMs = nowMs
         }
     }
 
+    @Synchronized
     fun finish(
         nowMs: Long,
         minDwellMs: Long = 800L,
@@ -578,10 +726,31 @@ class TimelessReadingTimer {
         pause(nowMs)
         val totalMs = accumulatedMs
         val depth = maxDepth
+        val finalSaved = saved
+        val finalShared = shared
+        val newlyActed = (finalSaved && !startedSaved) || (finalShared && !startedShared)
         storyHash = null
         activeStartedMs = 0L
         accumulatedMs = 0L
         maxDepth = 0f
-        return if (totalMs >= minDwellMs) CompletedRead(hash, totalMs, depth) else null
+        startedSaved = false
+        startedShared = false
+        saved = false
+        shared = false
+        baselineHydrated = false
+        hasExplicitSavedUpdate = false
+        hasExplicitSharedUpdate = false
+        return if (totalMs >= minDwellMs || newlyActed) {
+            CompletedRead(
+                storyHash = hash,
+                elapsedMs = totalMs,
+                maxDepth = depth,
+                saved = finalSaved,
+                shared = finalShared,
+                newlyActed = newlyActed,
+            )
+        } else {
+            null
+        }
     }
 }

@@ -63,11 +63,28 @@ struct TimelessThemeItem: Identifiable, Hashable {
     @Published var archiveRequired: Bool = false
     @Published var archiveFeature: String? = nil
 
+    private struct CompletedObservation {
+        let storyHash: String
+        let dwellMs: Int
+        let depth: Double
+        var saved: Bool
+        var shared: Bool
+    }
+
     private var activeReadingHash: String?
     private var activeReadingStart: Date?
     private var activeAccumulatedSeconds: TimeInterval = 0
     private var activeMaxScrollDepth: Double = 0.0
+    private var activeStartedSaved: Bool = false
+    private var activeStartedShared: Bool = false
+    private var activeSaved: Bool = false
+    private var activeShared: Bool = false
+    private var activeHasExplicitSaved: Bool = false
+    private var activeHasExplicitShared: Bool = false
+    private var lastCompletedObservation: CompletedObservation?
     private var isReaderVisible: Bool = false
+
+    internal var postTelemetryHandler: ((String, [String: Any]) -> Void)?
 
     private override init() {
         super.init()
@@ -406,19 +423,49 @@ struct TimelessThemeItem: Identifiable, Hashable {
         })
     }
 
+    private static func boolFlag(_ value: Any?) -> Bool {
+        if let flag = value as? Bool { return flag }
+        if let number = value as? NSNumber { return number.boolValue }
+        return false
+    }
+
+    private static func isStorySaved(_ story: NSDictionary?) -> Bool {
+        boolFlag(story?["starred"])
+    }
+
+    private static func isStoryShared(_ story: NSDictionary?) -> Bool {
+        boolFlag(story?["shared"])
+    }
+
     func startReading(story: NSDictionary?, appDelegate: NewsBlurAppDelegate) {
         let nextHash = (story?["timeless"] != nil) ? (story?["story_hash"] as? String) : nil
         if let nextHash, nextHash == activeReadingHash {
             isReaderVisible = true
+            if let story {
+                if !activeHasExplicitSaved {
+                    activeSaved = activeSaved || Self.isStorySaved(story)
+                }
+                if !activeHasExplicitShared {
+                    activeShared = activeShared || Self.isStoryShared(story)
+                }
+            }
             resumeReadingTimer()
             return
         }
         flushTelemetry(appDelegate: appDelegate)
         guard let nextHash else { return }
+        let startedSaved = Self.isStorySaved(story)
+        let startedShared = Self.isStoryShared(story)
         isReaderVisible = true
         activeReadingHash = nextHash
         activeAccumulatedSeconds = 0
         activeMaxScrollDepth = 0.0
+        activeStartedSaved = startedSaved
+        activeStartedShared = startedShared
+        activeSaved = startedSaved
+        activeShared = startedShared
+        activeHasExplicitSaved = false
+        activeHasExplicitShared = false
         activeReadingStart = (UIApplication.shared.applicationState == .active) ? Date() : nil
     }
 
@@ -439,6 +486,52 @@ struct TimelessThemeItem: Identifiable, Hashable {
         }
     }
 
+    // TimelessReads.swift: Record save/share state changes on the active Timeless essay (and
+    // emit a follow-up telemetry payload if an in-flight share/save finishes right after leaving).
+    func recordSaved(_ saved: Bool, forStoryHash storyHash: String?, appDelegate: NewsBlurAppDelegate?) {
+        recordAction(storyHash: storyHash, isSavedUpdate: true, value: saved, appDelegate: appDelegate)
+    }
+
+    func recordShared(_ shared: Bool, forStoryHash storyHash: String?, appDelegate: NewsBlurAppDelegate?) {
+        recordAction(storyHash: storyHash, isSavedUpdate: false, value: shared, appDelegate: appDelegate)
+    }
+
+    private func recordAction(
+        storyHash: String?,
+        isSavedUpdate: Bool,
+        value: Bool,
+        appDelegate: NewsBlurAppDelegate?
+    ) {
+        guard let storyHash, !storyHash.isEmpty else { return }
+        if storyHash == activeReadingHash {
+            if isSavedUpdate {
+                activeHasExplicitSaved = true
+                activeSaved = value
+            } else {
+                activeHasExplicitShared = true
+                activeShared = value
+            }
+            return
+        }
+        guard value, var last = lastCompletedObservation, last.storyHash == storyHash else { return }
+        let alreadyRecorded = isSavedUpdate ? last.saved : last.shared
+        guard !alreadyRecorded else { return }
+        if isSavedUpdate {
+            last.saved = true
+        } else {
+            last.shared = true
+        }
+        lastCompletedObservation = last
+        submitTelemetry(
+            appDelegate: appDelegate,
+            storyHash: last.storyHash,
+            dwellMs: last.dwellMs,
+            depth: last.depth,
+            saved: last.saved,
+            shared: last.shared
+        )
+    }
+
     func flushTelemetry(appDelegate: NewsBlurAppDelegate) {
         flushTelemetry(appDelegate: appDelegate, depth: activeMaxScrollDepth)
     }
@@ -448,22 +541,87 @@ struct TimelessThemeItem: Identifiable, Hashable {
         pauseReadingTimer()
         let totalSeconds = activeAccumulatedSeconds
         let measuredDepth = max(activeMaxScrollDepth, min(1.0, max(0.0, depth)))
+        let activeStoryDict = appDelegate.activeStory as NSDictionary?
+        let liveStory: NSDictionary? = ((activeStoryDict?["story_hash"] as? String) == hash)
+            ? activeStoryDict
+            : nil
+        let saved = activeHasExplicitSaved ? activeSaved : (activeSaved || Self.isStorySaved(liveStory))
+        let shared = activeHasExplicitShared ? activeShared : (activeShared || Self.isStoryShared(liveStory))
+        let newlyActed = (saved && !activeStartedSaved) || (shared && !activeStartedShared)
         isReaderVisible = false
         activeReadingHash = nil
         activeReadingStart = nil
         activeAccumulatedSeconds = 0
         activeMaxScrollDepth = 0.0
+        activeStartedSaved = false
+        activeStartedShared = false
+        activeSaved = false
+        activeShared = false
+        activeHasExplicitSaved = false
+        activeHasExplicitShared = false
         let dwellMs = Int(totalSeconds * 1000)
-        guard dwellMs >= 600 else { return }
-        let urlString = "\(appDelegate.url ?? "")/timeless/telemetry"
+        lastCompletedObservation = CompletedObservation(
+            storyHash: hash,
+            dwellMs: dwellMs,
+            depth: measuredDepth,
+            saved: saved,
+            shared: shared
+        )
+        guard dwellMs >= 600 || newlyActed else { return }
+        submitTelemetry(
+            appDelegate: appDelegate,
+            storyHash: hash,
+            dwellMs: dwellMs,
+            depth: measuredDepth,
+            saved: saved,
+            shared: shared
+        )
+    }
+
+    private func submitTelemetry(
+        appDelegate: NewsBlurAppDelegate?,
+        storyHash: String,
+        dwellMs: Int,
+        depth: Double,
+        saved: Bool,
+        shared: Bool
+    ) {
+        let baseURL = appDelegate?.url ?? ""
+        let urlString = "\(baseURL)/timeless/telemetry"
         let params: [String: Any] = [
-            "story_hash": hash,
+            "story_hash": storyHash,
             "dwell_ms": dwellMs,
             "read_ms": dwellMs,
-            "depth": measuredDepth,
+            "depth": depth,
             "opened": "true",
+            "saved": saved ? "true" : "false",
+            "shared": shared ? "true" : "false",
         ]
-        appDelegate.post(urlString, parameters: params, success: nil, failure: nil)
+        if let handler = postTelemetryHandler {
+            handler(urlString, params)
+            return
+        }
+        appDelegate?.post(urlString, parameters: params, success: nil, failure: nil)
+    }
+
+    internal func resetTelemetryForTesting() {
+        isReaderVisible = false
+        activeReadingHash = nil
+        activeReadingStart = nil
+        activeAccumulatedSeconds = 0
+        activeMaxScrollDepth = 0.0
+        activeStartedSaved = false
+        activeStartedShared = false
+        activeSaved = false
+        activeShared = false
+        activeHasExplicitSaved = false
+        activeHasExplicitShared = false
+        lastCompletedObservation = nil
+        postTelemetryHandler = nil
+    }
+
+    internal func advanceActiveSecondsForTesting(_ seconds: TimeInterval) {
+        activeAccumulatedSeconds += max(0, seconds)
     }
 
     // MARK: - Story Detail WebView Header HTML (More/Less like this + Topic Pills)

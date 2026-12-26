@@ -252,6 +252,10 @@ def _enrich_stories_for_user(stories_objs, request, user, user_votes=None, widge
             story["shared_comments"] = strip_tags_preserve_blockquote(
                 shared_stories[story["story_hash"]]["comments"]
             )
+            share_user_ids = list(story.get("share_user_ids") or [])
+            if user.pk not in share_user_ids:
+                share_user_ids.append(user.pk)
+            story["share_user_ids"] = share_user_ids
         story["intelligence"] = {
             "feed": apply_classifier_feeds(classifier_feeds, story["story_feed_id"]),
             "author": apply_classifier_authors(classifier_authors, story, folder_feed_ids=folder_feed_ids),

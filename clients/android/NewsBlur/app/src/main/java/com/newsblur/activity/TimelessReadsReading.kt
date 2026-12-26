@@ -11,6 +11,7 @@ import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.lifecycle.lifecycleScope
 import com.newsblur.R
 import com.newsblur.compose.TimelessStoryFeedbackBar
+import com.newsblur.domain.Story
 import com.newsblur.network.NetworkClient
 import com.newsblur.util.TimelessReadingTimer
 import com.newsblur.util.TimelessReadsState
@@ -43,6 +44,8 @@ class TimelessReadsReading : Reading() {
         val toolbarTitle = if (themeName != null) "$baseTitle — $themeName" else baseTitle
         UIUtils.setupToolbar(this, R.drawable.ic_timeless_reads, toolbarTitle, false)
 
+        TimelessReadsState.attachReadingTimer(readingTimer)
+
         if (!parked) {
             val restoredHash = savedInstanceBundle?.getString(STATE_READING_HASH)
             if (!restoredHash.isNullOrBlank()) {
@@ -52,6 +55,11 @@ class TimelessReadsReading : Reading() {
                     savedAccumulatedMs = savedInstanceBundle.getLong(STATE_READING_ACCUMULATED_MS, 0L),
                     savedMaxDepth = savedInstanceBundle.getFloat(STATE_READING_MAX_DEPTH, 0f),
                     nowMs = SystemClock.elapsedRealtime(),
+                    savedStartedSaved = savedInstanceBundle.getBoolean(STATE_READING_STARTED_SAVED, false),
+                    savedStartedShared = savedInstanceBundle.getBoolean(STATE_READING_STARTED_SHARED, false),
+                    savedCurrentSaved = savedInstanceBundle.getBoolean(STATE_READING_SAVED, false),
+                    savedCurrentShared = savedInstanceBundle.getBoolean(STATE_READING_SHARED, false),
+                    savedBaselineHydrated = savedInstanceBundle.getBoolean(STATE_READING_BASELINE_HYDRATED, true),
                 )
             } else {
                 val initialHash = intent?.getStringExtra(EXTRA_STORY_HASH)
@@ -67,11 +75,16 @@ class TimelessReadsReading : Reading() {
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        sampleActiveStoryScrollDepth()
+        sampleActiveStoryState()
         val snap = readingTimer.snapshot(SystemClock.elapsedRealtime()) ?: return
         outState.putString(STATE_READING_HASH, snap.storyHash)
         outState.putLong(STATE_READING_ACCUMULATED_MS, snap.accumulatedMs)
         outState.putFloat(STATE_READING_MAX_DEPTH, snap.maxDepth)
+        outState.putBoolean(STATE_READING_STARTED_SAVED, snap.startedSaved)
+        outState.putBoolean(STATE_READING_STARTED_SHARED, snap.startedShared)
+        outState.putBoolean(STATE_READING_SAVED, snap.saved)
+        outState.putBoolean(STATE_READING_SHARED, snap.shared)
+        outState.putBoolean(STATE_READING_BASELINE_HYDRATED, snap.baselineHydrated)
     }
 
     override fun onPageSelected(position: Int) {
@@ -79,12 +92,18 @@ class TimelessReadsReading : Reading() {
             super.onPageSelected(position)
             return
         }
-        val nextHash = currentStoryAt(position)?.storyHash
+        val nextStory = currentStoryAt(position)
+        val nextHash = nextStory?.storyHash
         if (!nextHash.isNullOrBlank() && readingTimer.isTracking(nextHash)) {
             // TimelessReadsReading.kt: Retain the active timer and maxDepth when configuration
             // changes reselect the same essay instead of emitting a premature bounce.
             super.onPageSelected(position)
             currentHashFlow.value = nextHash
+            readingTimer.hydrateBaseline(
+                hash = nextHash,
+                initialSaved = nextStory.starred,
+                initialShared = isStorySharedByCurrentUser(nextStory),
+            )
             readingTimer.resume(SystemClock.elapsedRealtime())
             return
         }
@@ -92,7 +111,12 @@ class TimelessReadsReading : Reading() {
         super.onPageSelected(position)
         if (!nextHash.isNullOrBlank()) {
             currentHashFlow.value = nextHash
-            readingTimer.start(nextHash, SystemClock.elapsedRealtime())
+            readingTimer.start(
+                hash = nextHash,
+                nowMs = SystemClock.elapsedRealtime(),
+                initialSaved = nextStory.starred,
+                initialShared = isStorySharedByCurrentUser(nextStory),
+            )
         }
     }
 
@@ -112,7 +136,7 @@ class TimelessReadsReading : Reading() {
     ) {
         super.scrollChanged(hPos, vPos, currentWidth, currentHeight)
         if (!parked) {
-            sampleActiveStoryScrollDepth()
+            sampleActiveStoryState()
         }
     }
 
@@ -125,7 +149,7 @@ class TimelessReadsReading : Reading() {
     override fun onPause() {
         // TimelessReadsReading.kt pauses active dwell accounting on temporary backgrounding
         // instead of emitting a partial bounce observation before the reader returns.
-        sampleActiveStoryScrollDepth()
+        sampleActiveStoryState()
         readingTimer.pause(SystemClock.elapsedRealtime())
         super.onPause()
     }
@@ -139,19 +163,32 @@ class TimelessReadsReading : Reading() {
 
     override fun onDestroy() {
         flushCurrentStoryTelemetry()
+        TimelessReadsState.detachReadingTimer(readingTimer)
         super.onDestroy()
     }
 
-    private fun sampleActiveStoryScrollDepth() {
+    private fun isStorySharedByCurrentUser(story: Story?): Boolean {
+        val userId = prefsRepo.getUserId()
+        if (userId.isNullOrBlank()) return false
+        return story?.sharedUserIds?.any { it == userId } == true
+    }
+
+    private fun sampleActiveStoryState() {
         val activeHash = currentHashFlow.value ?: return
         val fragment = readingFragment ?: return
-        if (fragment.story?.storyHash != activeHash) return
+        val story = fragment.story ?: return
+        if (story.storyHash != activeHash) return
+        readingTimer.syncObservedState(
+            hash = activeHash,
+            observedSaved = story.starred,
+            observedShared = isStorySharedByCurrentUser(story),
+        )
         val depth = fragment.currentScrollDepth() ?: return
         readingTimer.recordDepth(depth)
     }
 
     private fun flushCurrentStoryTelemetry() {
-        sampleActiveStoryScrollDepth()
+        sampleActiveStoryState()
         val completed = readingTimer.finish(SystemClock.elapsedRealtime()) ?: return
         telemetryScope.launch {
             TimelessReadsState.sendTelemetry(
@@ -160,6 +197,9 @@ class TimelessReadsReading : Reading() {
                 completed.elapsedMs,
                 depth = completed.maxDepth,
                 opened = true,
+                saved = completed.saved,
+                shared = completed.shared,
+                newlyActed = completed.newlyActed,
             )
         }
     }
@@ -210,5 +250,10 @@ class TimelessReadsReading : Reading() {
         private const val STATE_READING_HASH = "timeless_reading_hash"
         private const val STATE_READING_ACCUMULATED_MS = "timeless_reading_accumulated_ms"
         private const val STATE_READING_MAX_DEPTH = "timeless_reading_max_depth"
+        private const val STATE_READING_STARTED_SAVED = "timeless_reading_started_saved"
+        private const val STATE_READING_STARTED_SHARED = "timeless_reading_started_shared"
+        private const val STATE_READING_SAVED = "timeless_reading_saved"
+        private const val STATE_READING_SHARED = "timeless_reading_shared"
+        private const val STATE_READING_BASELINE_HYDRATED = "timeless_reading_baseline_hydrated"
     }
 }

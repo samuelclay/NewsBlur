@@ -4360,6 +4360,7 @@ static NSString *NBNormalizedServerURLString(NSString *rawURLString) {
     
     [self POST:urlString parameters:params success:^(NSURLSessionDataTask * _Nonnull task, id  _Nullable responseObject) {
         NSLog(@"Marked as starred: %@", storyHash);
+        [[TimelessReadsStore shared] recordSaved:YES forStoryHash:storyHash appDelegate:self];
         callback();
     } failure:^(NSURLSessionDataTask * _Nullable task, NSError * _Nonnull error) {
         NSLog(@"Failed marked as starred: %@", storyHash);
