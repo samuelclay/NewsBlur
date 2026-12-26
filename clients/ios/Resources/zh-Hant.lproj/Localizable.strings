@@ -83,6 +83,7 @@
 "%@ per folder" = "每個資料夾 %@ 個";
 "%@ public comments" = "%@ 則公開留言";
 "%@ queries · Index + open web" = "%@ 次查詢 · 索引與公開網路";
+"%@ saves" = "%@ 次儲存";
 "%@ searches" = "%@ 個搜尋";
 "%@ set to add" = "要新增 %@ 個";
 "%@ set to keep" = "要保留 %@ 個";
@@ -142,6 +143,7 @@
 "100 stories" = "100 篇文章";
 "12 color flavors with light and dark variants." = "12 種配色，皆提供淺色與深色版本。";
 "15 stories" = "15 篇文章";
+"15m+" = "15 分鐘以上";
 "2,000 stories" = "2,000 篇文章";
 "20 stories" = "20 篇文章";
 "2x daily" = "每天 2 次";
@@ -152,6 +154,7 @@
 "5,000 stories" = "5,000 篇文章";
 "50 / 50 zigzag" = "50／50 鋸齒狀";
 "500 stories" = "500 篇文章";
+"5–15m" = "5–15 分鐘";
 "60 / 40 feature" = "60／40 功能";
 "< 1 min left" = "剩不到 1 分鐘";
 "< 15/month" = "每月少於 15 篇";
@@ -159,6 +162,7 @@
 "< 5/month" = "每月少於 5 篇";
 "< 60/month" = "每月少於 60 篇";
 "< 90/month" = "每月少於 90 篇";
+"<5m" = "<5 分鐘";
 "A clearer, closer sound" = "聲音更清晰、更貼近";
 "A few [how many new sites to suggest for each folder: the fewest]" = "少數";
 "A folder it needs was renamed, moved or deleted after the proposal was made." = "提案建立後，所需的資料夾已重新命名、移動或刪除。";
@@ -168,6 +172,7 @@
 "A proposal is already being made." = "目前已有提案正在產生。";
 "A text classifier on this site uses about %2$@ credits a month." = "此網站的文字分類器每月約使用 %2$@ 點。";
 "A text classifier on this site uses less than one credit a month." = "此網站的文字分類器每月使用不到 1 點。";
+"AI" = "AI";
 "AI finds the stories" = "由 AI 找出文章";
 "AI is looking through your sites" = "AI 正在查看你的網站";
 "AI is revising the proposal" = "AI 正在修改提案";
@@ -273,6 +278,7 @@
 "Analyzing images..." = "正在分析圖片…";
 "Animation" = "動畫";
 "Another folder there already has this name." = "那裡已有另一個同名資料夾。";
+"Any" = "不限";
 "Anything the AI should know" = "有什麼需要讓 AI 知道";
 "App Badge" = "App 圖示標記";
 "App Icon" = "應用程式圖示";
@@ -289,6 +295,7 @@
 "Applying it on %@ stopped partway, so some of your folders may have changed." = "套用至 %@ 時中途停止，因此部分資料夾可能已變更。";
 "Applying it stopped partway, so some of your folders may have changed." = "套用時中途停止，因此部分資料夾可能已變更。";
 "Applying..." = "正在套用…";
+"Archive" = "封存";
 "Arctic Cyan" = "北極青藍";
 "Are you sure you wish to delete %@?" = "確定要刪除 %@ 嗎？";
 "Are you sure you wish to mute %@?" = "確定要將 %@ 靜音嗎？";
@@ -349,6 +356,7 @@
 "Broadsheet" = "大報版面";
 "Bullets" = "重點條列";
 "Bundle folder name" = "套件資料夾名稱";
+"Business & Economics" = "商業與經濟";
 "Buttons" = "按鈕";
 "By %@" = "作者：%@";
 "By folder" = "依資料夾";
@@ -429,6 +437,7 @@
 "Compact" = "精簡";
 "Compact media" = "精簡媒體";
 "Compact tiles" = "精簡圖磚";
+"Computing & Math" = "電腦與數學";
 "Configure" = "設定";
 "Confirm mark read" = "確認標記為已讀";
 "Connect AI agents with MCP server and CLI" = "透過 MCP 伺服器和 CLI 連接 AI 代理";
@@ -473,6 +482,7 @@
 "Create account" = "建立帳戶";
 "Create an account" = "建立帳戶";
 "Crisp edge" = "俐落邊緣";
+"Culture & Arts" = "文化與藝術";
 "Curl" = "捲曲";
 "Current plan" = "目前方案";
 "Custom" = "自訂";
@@ -508,6 +518,7 @@
 "Dead sites it muted are unmuted." = "已取消靜音先前靜音的失效網站。";
 "Dead sites that stopped publishing or keep failing" = "已停止發布或持續發生錯誤的失效網站";
 "Decline all copies" = "拒絕所有副本";
+"Deep Dives" = "深入探討";
 "Default" = "預設";
 "Default browser" = "預設瀏覽器";
 "Delete" = "刪除";
@@ -540,6 +551,7 @@
 "Describe topics, get matching feeds" = "描述主題，取得相符的訂閱來源";
 "Describe what you want to read and NewsBlur finds matching feeds" = "描述你想看的內容，NewsBlur 就會找出相符的訂閱來源";
 "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "描述你想要的訂閱來源是 Premium Archive 功能。升級即可依描述搜尋。";
+"Design & Internet" = "設計與網際網路";
 "Digest Stack" = "摘要堆疊";
 "Dim" = "變暗";
 "Discover" = "探索";
@@ -651,6 +663,7 @@
 "Film Photo" = "底片照片";
 "Film photography with notes on cameras and film stocks" = "底片攝影，分享相機與底片種類的筆記";
 "Filter" = "篩選";
+"Filter by keyword..." = "依關鍵字篩選…";
 "Filter stories by date range" = "依日期範圍篩選文章";
 "Final preview [a view of the review that shows every folder and site as they will be after applying]" = "最終預覽";
 "Find %@ in the voice list" = "在語音清單中尋找 %@";
@@ -705,6 +718,7 @@
 "Font..." = "字型…";
 "Font…" = "字型…";
 "Footer" = "頁尾";
+"For You" = "為你推薦";
 "Forgot Password?" = "忘記密碼？";
 "Forgot your password?" = "忘記密碼？";
 "Forward %@ seconds" = "往前 %@ 秒";
@@ -765,6 +779,7 @@
 "Hide Reading Footer" = "隱藏閱讀頁尾";
 "Hide Sidebar" = "隱藏側邊欄";
 "Hide Story Titles" = "隱藏文章標題";
+"Hide Tags" = "隱藏標籤";
 "Hide Text" = "隱藏文字";
 "Hide [training level]" = "隱藏";
 "Hide beats any number of likes:" = "「隱藏」勝過任意數量的「喜歡」：";
@@ -885,8 +900,10 @@
 "Left thumb" = "左側拇指";
 "Length" = "長度";
 "Length & Style" = "長度與風格";
+"Less like this" = "少看這類內容";
 "Less than 1" = "少於 1";
 "Let NewsBlur organize your sites" = "讓 NewsBlur 整理你的網站";
+"Life & Mind" = "生活與心智";
 "Light" = "淺色";
 "Light appearance" = "淺色外觀";
 "Light spread" = "淺色擴散";
@@ -1021,6 +1038,7 @@
 "Monthly limit" = "每月上限";
 "Monthly listening" = "每月聆聽";
 "More credits a month for natural language classifiers" = "增加自然語言分類器每月點數";
+"More like this" = "更多類似內容";
 "More stories take more disk space, but otherwise have no noticeable effect on performance." = "更多文章會占用更多磁碟空間，但除此之外，不會對效能造成明顯影響。";
 "More voices" = "更多語音";
 "Morning" = "早上";
@@ -1239,6 +1257,7 @@
 "Paused" = "已暫停";
 "Percentage of the visible story scrolled by Space or Shift-Space" = "按空白鍵或 Shift-空白鍵時，捲動目前顯示文章的百分比";
 "Permanently delete account" = "永久刪除帳戶";
+"Personal Essays" = "個人隨筆";
 "Personal blogs about restoring old houses" = "記錄老屋修復的個人部落格";
 "Photo + footer" = "照片＋頁尾";
 "Photo left" = "照片置左";
@@ -1469,15 +1488,18 @@
 "Schedule" = "排程";
 "Sci-Fi & Books" = "科幻與書籍";
 "Science" = "科學";
+"Science & Nature" = "科學與自然";
 "Scientists explaining new research in plain language" = "科學家以淺白易懂的語言解說最新研究";
 "Scroll" = "捲動";
 "Scroll horizontally" = "水平捲動";
 "Scroll to Comments" = "捲動至留言";
 "Scroll to comments" = "捲動至留言";
 "Seam pill" = "接縫膠囊";
+"Search" = "搜尋";
 "Search YouTube channels..." = "搜尋 YouTube 頻道…";
 "Search again" = "再次搜尋";
 "Search by email or username" = "依電子郵件或使用者名稱搜尋";
+"Search essays by theme, idea..." = "依主題、想法搜尋文章…";
 "Search feeds" = "搜尋訂閱來源";
 "Search interests and sites" = "搜尋興趣與網站";
 "Search is only available to\npremium subscribers" = "搜尋僅開放給\n付費訂閱者使用";
@@ -1504,6 +1526,7 @@
 "Select text in the story above to quote" = "選取上方文章中的文字即可引用";
 "Selected" = "已選取";
 "Selected voice" = "已選擇的語音";
+"Semantic" = "語意";
 "Send" = "傳送";
 "Send This Story To..." = "將此篇文章傳送至⋯⋯";
 "Send To…" = "傳送至…";
@@ -1537,6 +1560,7 @@
 "Sharp corners" = "銳利邊角";
 "Shelf" = "書架";
 "Short" = "短";
+"Short Reads" = "短篇閱讀";
 "Short [grid height]" = "矮";
 "Short [preview length]" = "短";
 "Show" = "顯示";
@@ -1554,6 +1578,7 @@
 "Show Sidebar" = "顯示側邊欄";
 "Show Sites" = "顯示網站";
 "Show Story Titles" = "顯示文章標題";
+"Show Timeless Reads" = "顯示歷久彌新的文章";
 "Show Train" = "顯示訓練";
 "Show Widely Read Stories" = "顯示廣受閱讀的文章";
 "Show actions" = "顯示操作";
@@ -1577,6 +1602,7 @@
 "Show without icons" = "不顯示圖示";
 "Shows an \"N new stories\" pill when stories arrive in the open feed or folder." = "開啟的訂閱來源或資料夾有新文章時，顯示「N 篇新文章」提示標籤。";
 "Shows the music settings" = "顯示音樂設定";
+"Shuffle" = "隨機播放";
 "Side thumb" = "側邊縮圖";
 "Sidebar" = "側邊欄";
 "Sidecar" = "側邊欄";
@@ -1623,6 +1649,7 @@
 "Small Right" = "小型靠右";
 "Small [text size]" = "小";
 "Smoked glass" = "煙燻玻璃";
+"Society & History" = "社會與歷史";
 "Soft" = "柔和";
 "Soft tiles" = "柔和方塊";
 "Soft tint" = "柔和色調";
@@ -1828,6 +1855,7 @@
 "Theme" = "佈景主題";
 "Theme variant for dark mode" = "深色模式的主題變體";
 "Theme variant for light mode" = "淺色模式的主題變體";
+"Themes & Tags" = "主題與標籤";
 "Then from %@" = "接著從 %@";
 "Then from this list" = "接著從這份清單";
 "There was nothing for the AI to organize. Open more of your folders, or choose Reorganize so it can add folders." = "AI 沒有可整理的內容。請開啟更多資料夾，或選擇「重新整理」以新增資料夾。";
@@ -1861,6 +1889,7 @@
 "Tile cards" = "方塊卡片";
 "Time left" = "剩餘時間";
 "Time left in story" = "文章剩餘時間";
+"Timeless Reads" = "永恆閱讀";
 "Timeline" = "時間軸";
 "Tint" = "色調";
 "Tinted" = "染色";
@@ -1886,6 +1915,7 @@
 "Toolbar" = "工具列";
 "Top" = "頂端";
 "Top Level" = "頂層";
+"Top Saved" = "最多人儲存";
 "Top banner" = "頂端橫幅";
 "Top color rail" = "頂部色帶";
 "Top level" = "最上層";
@@ -1994,6 +2024,7 @@
 "Upgrade to Premium Archive" = "升級至 Premium Archive";
 "Upgrade to Premium Archive Extra" = "升級至 Premium Archive Extra";
 "Upgrade to Premium Archive for %@ credits a month." = "升級至 Premium Archive，每月可享有 %@ 點數。";
+"Upgrade to Premium Archive for semantic search and adaptive For You ranking." = "升級至 Premium Archive，即可使用語意搜尋和自適應「為你推薦」排序。";
 "Upgrade to Premium Pro" = "升級至 Premium Pro";
 "Upright serif" = "直立襯線體";
 "Usage billing" = "依用量計費";

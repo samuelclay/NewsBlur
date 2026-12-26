@@ -83,6 +83,7 @@
 "%@ per folder" = "%@ ต่อโฟลเดอร์";
 "%@ public comments" = "%@ ความคิดเห็นสาธารณะ";
 "%@ queries · Index + open web" = "%@ คำค้น · ดัชนีและเว็บเปิด";
+"%@ saves" = "บันทึก %@ ครั้ง";
 "%@ searches" = "การค้นหา %@ ครั้ง";
 "%@ set to add" = "ตั้งค่า %@ รายการให้เพิ่มแล้ว";
 "%@ set to keep" = "ตั้งค่า %@ รายการให้เก็บไว้แล้ว";
@@ -142,6 +143,7 @@
 "100 stories" = "100 เรื่อง";
 "12 color flavors with light and dark variants." = "สี 12 แบบ พร้อมรูปแบบสว่างและมืด";
 "15 stories" = "15 เรื่อง";
+"15m+" = "15 นาทีขึ้นไป";
 "2,000 stories" = "2,000 เรื่อง";
 "20 stories" = "20 เรื่อง";
 "2x daily" = "วันละ 2 ครั้ง";
@@ -152,6 +154,7 @@
 "5,000 stories" = "5,000 เรื่อง";
 "50 / 50 zigzag" = "ซิกแซก 50 / 50";
 "500 stories" = "500 เรื่อง";
+"5–15m" = "5–15 นาที";
 "60 / 40 feature" = "ฟีเจอร์ 60 / 40";
 "< 1 min left" = "เหลือน้อยกว่า 1 นาที";
 "< 15/month" = "< 15/เดือน";
@@ -159,6 +162,7 @@
 "< 5/month" = "< 5/เดือน";
 "< 60/month" = "< 60/เดือน";
 "< 90/month" = "< 90/เดือน";
+"<5m" = "<5 นาที";
 "A clearer, closer sound" = "เสียงชัดใสและใกล้ชิดยิ่งขึ้น";
 "A few [how many new sites to suggest for each folder: the fewest]" = "ไม่กี่เว็บไซต์";
 "A folder it needs was renamed, moved or deleted after the proposal was made." = "มีการเปลี่ยนชื่อ ย้าย หรือลบโฟลเดอร์ที่จำเป็นหลังจากสร้างข้อเสนอ";
@@ -168,6 +172,7 @@
 "A proposal is already being made." = "มีการจัดทำข้อเสนออยู่แล้ว";
 "A text classifier on this site uses about %2$@ credits a month." = "ตัวจำแนกข้อความบนเว็บไซต์นี้ใช้ประมาณ %2$@ เครดิตต่อเดือน";
 "A text classifier on this site uses less than one credit a month." = "ตัวจำแนกข้อความบนเว็บไซต์นี้ใช้เครดิตไม่ถึง 1 หน่วยต่อเดือน";
+"AI" = "AI";
 "AI finds the stories" = "AI ค้นหาบทความให้";
 "AI is looking through your sites" = "AI กำลังตรวจดูเว็บไซต์ของคุณ";
 "AI is revising the proposal" = "AI กำลังแก้ไขข้อเสนอ";
@@ -273,6 +278,7 @@
 "Analyzing images..." = "กำลังวิเคราะห์รูปภาพ...";
 "Animation" = "ภาพเคลื่อนไหว";
 "Another folder there already has this name." = "มีโฟลเดอร์อื่นชื่อนี้อยู่แล้ว";
+"Any" = "ใดก็ได้";
 "Anything the AI should know" = "มีอะไรที่ AI ควรรู้ไหม";
 "App Badge" = "ป้ายแอป";
 "App Icon" = "ไอคอนแอป";
@@ -289,6 +295,7 @@
 "Applying it on %@ stopped partway, so some of your folders may have changed." = "การนำไปใช้กับ %@ หยุดลงกลางคัน โฟลเดอร์บางส่วนของคุณจึงอาจเปลี่ยนแปลงไป";
 "Applying it stopped partway, so some of your folders may have changed." = "การดำเนินการหยุดกลางคัน โฟลเดอร์บางส่วนของคุณจึงอาจเปลี่ยนแปลงแล้ว";
 "Applying..." = "กำลังใช้การเปลี่ยนแปลง...";
+"Archive" = "Archive";
 "Arctic Cyan" = "สีฟ้าไซแอนอาร์กติก";
 "Are you sure you wish to delete %@?" = "แน่ใจหรือไม่ว่าต้องการลบ %@?";
 "Are you sure you wish to mute %@?" = "คุณแน่ใจหรือไม่ว่าต้องการปิดเสียง %@?";
@@ -349,6 +356,7 @@
 "Broadsheet" = "หนังสือพิมพ์แผ่นใหญ่";
 "Bullets" = "หัวข้อย่อย";
 "Bundle folder name" = "ชื่อโฟลเดอร์ชุด";
+"Business & Economics" = "ธุรกิจและเศรษฐศาสตร์";
 "Buttons" = "ปุ่ม";
 "By %@" = "โดย %@";
 "By folder" = "ตามโฟลเดอร์";
@@ -429,6 +437,7 @@
 "Compact" = "กะทัดรัด";
 "Compact media" = "สื่อแบบกะทัดรัด";
 "Compact tiles" = "ไทล์ขนาดกะทัดรัด";
+"Computing & Math" = "คอมพิวเตอร์และคณิตศาสตร์";
 "Configure" = "กำหนดค่า";
 "Confirm mark read" = "ยืนยันการทำเครื่องหมายว่าอ่านแล้ว";
 "Connect AI agents with MCP server and CLI" = "เชื่อมต่อเอเจนต์ AI ด้วย MCP server และ CLI";
@@ -473,6 +482,7 @@
 "Create account" = "สร้างบัญชี";
 "Create an account" = "สร้างบัญชี";
 "Crisp edge" = "ขอบคมชัด";
+"Culture & Arts" = "วัฒนธรรมและศิลปะ";
 "Curl" = "ม้วนงอ";
 "Current plan" = "แพ็กเกจปัจจุบัน";
 "Custom" = "กำหนดเอง";
@@ -508,6 +518,7 @@
 "Dead sites it muted are unmuted." = "เปิดเสียงเว็บไซต์ที่ไม่มีการอัปเดตซึ่ง AI ปิดเสียงไว้แล้ว";
 "Dead sites that stopped publishing or keep failing" = "เว็บไซต์ที่หยุดเผยแพร่หรือขัดข้องซ้ำๆ";
 "Decline all copies" = "ปฏิเสธสำเนาทั้งหมด";
+"Deep Dives" = "เจาะลึก";
 "Default" = "ค่าเริ่มต้น";
 "Default browser" = "เบราว์เซอร์เริ่มต้น";
 "Delete" = "ลบ";
@@ -540,6 +551,7 @@
 "Describe topics, get matching feeds" = "อธิบายหัวข้อเพื่อรับฟีดที่ตรงกัน";
 "Describe what you want to read and NewsBlur finds matching feeds" = "อธิบายสิ่งที่คุณต้องการอ่าน แล้ว NewsBlur จะค้นหาฟีดที่ตรงกัน";
 "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "การระบุฟีดที่ต้องการเป็นฟีเจอร์ของ Premium Archive อัปเกรดเพื่อค้นหาด้วยคำอธิบาย";
+"Design & Internet" = "การออกแบบและอินเทอร์เน็ต";
 "Digest Stack" = "Digest Stack";
 "Dim" = "สลัว";
 "Discover" = "ค้นพบ";
@@ -651,6 +663,7 @@
 "Film Photo" = "ภาพถ่ายฟิล์ม";
 "Film photography with notes on cameras and film stocks" = "การถ่ายภาพด้วยฟิล์ม พร้อมบันทึกเกี่ยวกับกล้องและฟิล์มแต่ละชนิด";
 "Filter" = "ตัวกรอง";
+"Filter by keyword..." = "กรองตามคำสำคัญ...";
 "Filter stories by date range" = "กรองบทความตามช่วงวันที่";
 "Final preview [a view of the review that shows every folder and site as they will be after applying]" = "ตัวอย่างสุดท้าย";
 "Find %@ in the voice list" = "ค้นหา %@ ในรายการเสียง";
@@ -705,6 +718,7 @@
 "Font..." = "แบบอักษร...";
 "Font…" = "แบบอักษร…";
 "Footer" = "ส่วนท้าย";
+"For You" = "สำหรับคุณ";
 "Forgot Password?" = "ลืมรหัสผ่าน?";
 "Forgot your password?" = "ลืมรหัสผ่านใช่ไหม?";
 "Forward %@ seconds" = "ข้ามไปข้างหน้า %@ วินาที";
@@ -765,6 +779,7 @@
 "Hide Reading Footer" = "ซ่อนแถบการอ่าน";
 "Hide Sidebar" = "ซ่อนแถบด้านข้าง";
 "Hide Story Titles" = "ซ่อนชื่อเรื่อง";
+"Hide Tags" = "ซ่อนแท็ก";
 "Hide Text" = "ซ่อนข้อความ";
 "Hide [training level]" = "ซ่อน";
 "Hide beats any number of likes:" = "“ซ่อน” มีน้ำหนักมากกว่าการกดชอบจำนวนเท่าใดก็ได้:";
@@ -885,8 +900,10 @@
 "Left thumb" = "นิ้วหัวแม่มือซ้าย";
 "Length" = "ความยาว";
 "Length & Style" = "ความยาวและรูปแบบ";
+"Less like this" = "ชอบแบบนี้น้อยลง";
 "Less than 1" = "น้อยกว่า 1";
 "Let NewsBlur organize your sites" = "ให้ NewsBlur จัดระเบียบเว็บไซต์ของคุณ";
+"Life & Mind" = "ชีวิตและจิตใจ";
 "Light" = "สว่าง";
 "Light appearance" = "รูปลักษณ์สว่าง";
 "Light spread" = "กระจายแสง";
@@ -1021,6 +1038,7 @@
 "Monthly limit" = "ขีดจำกัดรายเดือน";
 "Monthly listening" = "เวลาฟังรายเดือน";
 "More credits a month for natural language classifiers" = "เครดิตเพิ่มเติมต่อเดือนสำหรับตัวจำแนกภาษาธรรมชาติ";
+"More like this" = "แบบนี้อีก";
 "More stories take more disk space, but otherwise have no noticeable effect on performance." = "บทความจำนวนมากขึ้นใช้พื้นที่ดิสก์มากขึ้น แต่ไม่มีผลต่อประสิทธิภาพอย่างเห็นได้ชัด";
 "More voices" = "เสียงเพิ่มเติม";
 "Morning" = "ช่วงเช้า";
@@ -1239,6 +1257,7 @@
 "Paused" = "หยุดชั่วคราว";
 "Percentage of the visible story scrolled by Space or Shift-Space" = "เปอร์เซ็นต์ของบทความที่แสดงซึ่งเลื่อนด้วย Space หรือ Shift-Space";
 "Permanently delete account" = "ลบบัญชีอย่างถาวร";
+"Personal Essays" = "บทความส่วนตัว";
 "Personal blogs about restoring old houses" = "บล็อกส่วนตัวเกี่ยวกับการบูรณะบ้านเก่า";
 "Photo + footer" = "ภาพถ่าย + ส่วนท้าย";
 "Photo left" = "รูปภาพด้านซ้าย";
@@ -1469,15 +1488,18 @@
 "Schedule" = "กำหนดเวลา";
 "Sci-Fi & Books" = "นิยายวิทยาศาสตร์และหนังสือ";
 "Science" = "วิทยาศาสตร์";
+"Science & Nature" = "วิทยาศาสตร์และธรรมชาติ";
 "Scientists explaining new research in plain language" = "นักวิทยาศาสตร์อธิบายงานวิจัยใหม่ด้วยภาษาที่เข้าใจง่าย";
 "Scroll" = "เลื่อน";
 "Scroll horizontally" = "เลื่อนแนวนอน";
 "Scroll to Comments" = "เลื่อนไปยังความคิดเห็น";
 "Scroll to comments" = "เลื่อนไปยังความคิดเห็น";
 "Seam pill" = "แถบรูปทรงเม็ดยาแบบไร้รอยต่อ";
+"Search" = "ค้นหา";
 "Search YouTube channels..." = "ค้นหาช่อง YouTube...";
 "Search again" = "ค้นหาอีกครั้ง";
 "Search by email or username" = "ค้นหาด้วยอีเมลหรือชื่อผู้ใช้";
+"Search essays by theme, idea..." = "ค้นหาเรียงความตามธีม แนวคิด...";
 "Search feeds" = "ค้นหาฟีด";
 "Search interests and sites" = "ค้นหาความสนใจและเว็บไซต์";
 "Search is only available to\npremium subscribers" = "การค้นหาใช้ได้เฉพาะผู้สมัครสมาชิก Premium";
@@ -1504,6 +1526,7 @@
 "Select text in the story above to quote" = "เลือกข้อความในบทความด้านบนเพื่ออ้างอิง";
 "Selected" = "เลือกแล้ว";
 "Selected voice" = "เสียงที่เลือก";
+"Semantic" = "เชิงความหมาย";
 "Send" = "ส่ง";
 "Send This Story To..." = "ส่งบทความนี้ไปยัง...";
 "Send To…" = "ส่งไปยัง…";
@@ -1537,6 +1560,7 @@
 "Sharp corners" = "มุมคม";
 "Shelf" = "ชั้นวาง";
 "Short" = "สั้น";
+"Short Reads" = "บทอ่านสั้น";
 "Short [grid height]" = "สั้น";
 "Short [preview length]" = "สั้น";
 "Show" = "แสดง";
@@ -1554,6 +1578,7 @@
 "Show Sidebar" = "แสดงแถบด้านข้าง";
 "Show Sites" = "แสดงเว็บไซต์";
 "Show Story Titles" = "แสดงชื่อเรื่อง";
+"Show Timeless Reads" = "แสดงบทอ่านอมตะ";
 "Show Train" = "แสดงเครื่องมือฝึก";
 "Show Widely Read Stories" = "แสดงบทความที่มีผู้อ่านมาก";
 "Show actions" = "แสดงการดำเนินการ";
@@ -1577,6 +1602,7 @@
 "Show without icons" = "แสดงโดยไม่มีไอคอน";
 "Shows an \"N new stories\" pill when stories arrive in the open feed or folder." = "แสดงป้าย “บทความใหม่ N รายการ” เมื่อมีบทความเข้ามาในฟีดหรือโฟลเดอร์ที่เปิดอยู่";
 "Shows the music settings" = "แสดงการตั้งค่าเพลง";
+"Shuffle" = "สุ่ม";
 "Side thumb" = "ภาพขนาดย่อด้านข้าง";
 "Sidebar" = "แถบด้านข้าง";
 "Sidecar" = "แถบด้านข้าง";
@@ -1623,6 +1649,7 @@
 "Small Right" = "ขนาดเล็กด้านขวา";
 "Small [text size]" = "เล็ก";
 "Smoked glass" = "กระจกสีชา";
+"Society & History" = "สังคมและประวัติศาสตร์";
 "Soft" = "นุ่มนวล";
 "Soft tiles" = "ไทล์นุ่ม";
 "Soft tint" = "โทนอ่อน";
@@ -1828,6 +1855,7 @@
 "Theme" = "ธีม";
 "Theme variant for dark mode" = "รูปแบบธีมสำหรับโหมดมืด";
 "Theme variant for light mode" = "รูปแบบธีมสำหรับโหมดสว่าง";
+"Themes & Tags" = "ธีมและแท็ก";
 "Then from %@" = "จากนั้นจาก %@";
 "Then from this list" = "จากนั้นจากรายการนี้";
 "There was nothing for the AI to organize. Open more of your folders, or choose Reorganize so it can add folders." = "ไม่มีอะไรให้ AI จัดระเบียบ เปิดโฟลเดอร์เพิ่มเติม หรือเลือกจัดระเบียบใหม่เพื่อให้เพิ่มโฟลเดอร์ได้";
@@ -1861,6 +1889,7 @@
 "Tile cards" = "การ์ดไทล์";
 "Time left" = "เวลาที่เหลือ";
 "Time left in story" = "เวลาที่เหลือในบทความ";
+"Timeless Reads" = "บทอ่านอมตะ";
 "Timeline" = "ไทม์ไลน์";
 "Tint" = "สีอ่อน";
 "Tinted" = "มีสี";
@@ -1886,6 +1915,7 @@
 "Toolbar" = "แถบเครื่องมือ";
 "Top" = "ด้านบน";
 "Top Level" = "ระดับบนสุด";
+"Top Saved" = "ยอดบันทึกสูงสุด";
 "Top banner" = "แบนเนอร์ด้านบน";
 "Top color rail" = "แถบสีด้านบน";
 "Top level" = "ระดับบนสุด";
@@ -1994,6 +2024,7 @@
 "Upgrade to Premium Archive" = "อัปเกรดเป็น Premium Archive";
 "Upgrade to Premium Archive Extra" = "อัปเกรดเป็น Premium Archive Extra";
 "Upgrade to Premium Archive for %@ credits a month." = "อัปเกรดเป็น Premium Archive เพื่อรับ %@ เครดิตต่อเดือน";
+"Upgrade to Premium Archive for semantic search and adaptive For You ranking." = "อัปเกรดเป็น Premium Archive เพื่อใช้การค้นหาเชิงความหมายและการจัดอันดับ For You แบบปรับตามการใช้งาน";
 "Upgrade to Premium Pro" = "อัปเกรดเป็น Premium Pro";
 "Upright serif" = "ตัวอักษรมีเชิงแบบตั้งตรง";
 "Usage billing" = "การเรียกเก็บเงินตามการใช้งาน";

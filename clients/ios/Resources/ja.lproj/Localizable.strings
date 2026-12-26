@@ -83,6 +83,7 @@
 "%@ per folder" = "フォルダーあたり%@件";
 "%@ public comments" = "公開コメント%@件";
 "%@ queries · Index + open web" = "%@件のクエリ · インデックス＋オープンウェブ";
+"%@ saves" = "%@ 件の保存";
 "%@ searches" = "%@ 件の検索";
 "%@ set to add" = "%@セットを追加";
 "%@ set to keep" = "%@セットを保持";
@@ -142,6 +143,7 @@
 "100 stories" = "100件の記事";
 "12 color flavors with light and dark variants." = "ライトとダークの各バリエーションを備えた12色のテーマ。";
 "15 stories" = "15件の記事";
+"15m+" = "15分以上";
 "2,000 stories" = "2,000件の記事";
 "20 stories" = "20件の記事";
 "2x daily" = "1日2回";
@@ -152,6 +154,7 @@
 "5,000 stories" = "5,000件の記事";
 "50 / 50 zigzag" = "50 / 50 ジグザグ";
 "500 stories" = "500件の記事";
+"5–15m" = "5～15分";
 "60 / 40 feature" = "60 / 40機能";
 "< 1 min left" = "残り1分未満";
 "< 15/month" = "月15件未満";
@@ -159,6 +162,7 @@
 "< 5/month" = "月5件未満";
 "< 60/month" = "月60件未満";
 "< 90/month" = "月90件未満";
+"<5m" = "5分未満";
 "A clearer, closer sound" = "よりクリアで近くに聞こえる音";
 "A few [how many new sites to suggest for each folder: the fewest]" = "少数";
 "A folder it needs was renamed, moved or deleted after the proposal was made." = "提案後に、必要なフォルダーの名前が変更されたか、移動または削除されました。";
@@ -168,6 +172,7 @@
 "A proposal is already being made." = "すでに提案を作成中です。";
 "A text classifier on this site uses about %2$@ credits a month." = "このサイトのテキスト分類器は、月に約%2$@クレジットを使用します。";
 "A text classifier on this site uses less than one credit a month." = "このサイトのテキスト分類器は、月に1クレジット未満しか使用しません。";
+"AI" = "AI";
 "AI finds the stories" = "AIが記事を見つける";
 "AI is looking through your sites" = "AIがサイトを確認しています";
 "AI is revising the proposal" = "AIが提案を修正しています";
@@ -273,6 +278,7 @@
 "Analyzing images..." = "画像を分析中...";
 "Animation" = "アニメーション";
 "Another folder there already has this name." = "そこにはすでに同じ名前のフォルダーがあります。";
+"Any" = "すべて";
 "Anything the AI should know" = "AIに伝えておきたいこと";
 "App Badge" = "アプリアイコンのバッジ";
 "App Icon" = "アプリアイコン";
@@ -289,6 +295,7 @@
 "Applying it on %@ stopped partway, so some of your folders may have changed." = "%@への適用が途中で停止したため、一部のフォルダーが変更されている可能性があります。";
 "Applying it stopped partway, so some of your folders may have changed." = "適用が途中で停止したため、一部のフォルダーが変更されている可能性があります。";
 "Applying..." = "適用中…";
+"Archive" = "アーカイブ";
 "Arctic Cyan" = "アークティックシアン";
 "Are you sure you wish to delete %@?" = "%@を削除してもよろしいですか？";
 "Are you sure you wish to mute %@?" = "%@をミュートしてもよろしいですか？";
@@ -349,6 +356,7 @@
 "Broadsheet" = "ブロードシート";
 "Bullets" = "箇条書き";
 "Bundle folder name" = "バンドルフォルダー名";
+"Business & Economics" = "ビジネス・経済";
 "Buttons" = "ボタン";
 "By %@" = "%@による";
 "By folder" = "フォルダー別";
@@ -429,6 +437,7 @@
 "Compact" = "コンパクト";
 "Compact media" = "コンパクトメディア";
 "Compact tiles" = "コンパクトタイル";
+"Computing & Math" = "コンピューター・数学";
 "Configure" = "設定";
 "Confirm mark read" = "既読にすることを確認";
 "Connect AI agents with MCP server and CLI" = "MCPサーバーとCLIでAIエージェントを接続";
@@ -473,6 +482,7 @@
 "Create account" = "アカウントを作成";
 "Create an account" = "アカウントを作成";
 "Crisp edge" = "くっきりしたエッジ";
+"Culture & Arts" = "文化・芸術";
 "Curl" = "カール";
 "Current plan" = "現在のプラン";
 "Custom" = "カスタム";
@@ -508,6 +518,7 @@
 "Dead sites it muted are unmuted." = "ミュートした更新停止中のサイトのミュートを解除しました。";
 "Dead sites that stopped publishing or keep failing" = "配信を停止した、または繰り返しエラーが発生しているサイト";
 "Decline all copies" = "すべてのコピーを却下";
+"Deep Dives" = "深掘り記事";
 "Default" = "デフォルト";
 "Default browser" = "既定のブラウザー";
 "Delete" = "削除";
@@ -540,6 +551,7 @@
 "Describe topics, get matching feeds" = "トピックを説明して、該当するフィードを取得";
 "Describe what you want to read and NewsBlur finds matching feeds" = "読みたい内容を説明すると、NewsBlurが一致するフィードを見つけます";
 "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "希望するフィードを説明で探す機能は、プレミアムアーカイブの機能です。説明で検索するにはアップグレードしてください。";
+"Design & Internet" = "デザインとインターネット";
 "Digest Stack" = "ダイジェストスタック";
 "Dim" = "暗め";
 "Discover" = "見つける";
@@ -651,6 +663,7 @@
 "Film Photo" = "フィルム写真";
 "Film photography with notes on cameras and film stocks" = "カメラやフィルムの種類についてのメモを添えたフィルム写真";
 "Filter" = "フィルター";
+"Filter by keyword..." = "キーワードで絞り込む...";
 "Filter stories by date range" = "日付範囲で記事を絞り込む";
 "Final preview [a view of the review that shows every folder and site as they will be after applying]" = "最終プレビュー";
 "Find %@ in the voice list" = "音声一覧で%@を探す";
@@ -705,6 +718,7 @@
 "Font..." = "フォント...";
 "Font…" = "フォント…";
 "Footer" = "フッター";
+"For You" = "あなた向け";
 "Forgot Password?" = "パスワードをお忘れですか？";
 "Forgot your password?" = "パスワードをお忘れですか？";
 "Forward %@ seconds" = "%@秒進む";
@@ -765,6 +779,7 @@
 "Hide Reading Footer" = "読書フッターを非表示";
 "Hide Sidebar" = "サイドバーを隠す";
 "Hide Story Titles" = "記事タイトルを非表示";
+"Hide Tags" = "タグを非表示";
 "Hide Text" = "テキストを非表示";
 "Hide [training level]" = "非表示";
 "Hide beats any number of likes:" = "「非表示」は「いいね」がいくつあっても優先されます：";
@@ -885,8 +900,10 @@
 "Left thumb" = "左の親指";
 "Length" = "長さ";
 "Length & Style" = "長さとスタイル";
+"Less like this" = "このような記事を減らす";
 "Less than 1" = "1未満";
 "Let NewsBlur organize your sites" = "NewsBlurにサイトを整理してもらう";
+"Life & Mind" = "暮らし・心";
 "Light" = "ライト";
 "Light appearance" = "ライトテーマ";
 "Light spread" = "光の広がり";
@@ -1021,6 +1038,7 @@
 "Monthly limit" = "月間上限";
 "Monthly listening" = "月間の読み上げ時間";
 "More credits a month for natural language classifiers" = "自然言語分類器用の月間クレジットを追加";
+"More like this" = "これに似た記事をもっと見る";
 "More stories take more disk space, but otherwise have no noticeable effect on performance." = "記事を増やすとディスク容量を多く使いますが、それ以外にパフォーマンスへの目立った影響はありません。";
 "More voices" = "その他の音声";
 "Morning" = "朝";
@@ -1239,6 +1257,7 @@
 "Paused" = "一時停止中";
 "Percentage of the visible story scrolled by Space or Shift-Space" = "SpaceキーまたはShift-Spaceキーでスクロールする、表示中の記事に対する割合";
 "Permanently delete account" = "アカウントを完全に削除";
+"Personal Essays" = "個人的なエッセイ";
 "Personal blogs about restoring old houses" = "古い家の修復について書く個人ブログ";
 "Photo + footer" = "写真＋フッター";
 "Photo left" = "写真を左に配置";
@@ -1469,15 +1488,18 @@
 "Schedule" = "スケジュール";
 "Sci-Fi & Books" = "SFと本";
 "Science" = "科学";
+"Science & Nature" = "科学・自然";
 "Scientists explaining new research in plain language" = "新しい研究をわかりやすく解説する科学者";
 "Scroll" = "スクロール";
 "Scroll horizontally" = "横スクロール";
 "Scroll to Comments" = "コメントまでスクロール";
 "Scroll to comments" = "コメントまでスクロール";
 "Seam pill" = "継ぎ目のピル";
+"Search" = "検索";
 "Search YouTube channels..." = "YouTubeチャンネルを検索...";
 "Search again" = "もう一度検索";
 "Search by email or username" = "メールアドレスまたはユーザー名で検索";
+"Search essays by theme, idea..." = "テーマやアイデアでエッセイを検索…";
 "Search feeds" = "フィードを検索";
 "Search interests and sites" = "興味・サイトを検索";
 "Search is only available to\npremium subscribers" = "検索はプレミアム購読者のみご利用いただけます";
@@ -1504,6 +1526,7 @@
 "Select text in the story above to quote" = "上の記事のテキストを選択して引用";
 "Selected" = "選択中";
 "Selected voice" = "選択中の音声";
+"Semantic" = "セマンティック";
 "Send" = "送信";
 "Send This Story To..." = "この記事を送信…";
 "Send To…" = "送信先…";
@@ -1537,6 +1560,7 @@
 "Sharp corners" = "角をシャープにする";
 "Shelf" = "棚";
 "Short" = "短い";
+"Short Reads" = "短い記事";
 "Short [grid height]" = "低";
 "Short [preview length]" = "短";
 "Show" = "表示";
@@ -1554,6 +1578,7 @@
 "Show Sidebar" = "サイドバーを表示";
 "Show Sites" = "サイトを表示";
 "Show Story Titles" = "記事タイトルを表示";
+"Show Timeless Reads" = "時代を超えて読める記事を表示";
 "Show Train" = "学習を表示";
 "Show Widely Read Stories" = "よく読まれている記事を表示";
 "Show actions" = "アクションを表示";
@@ -1577,6 +1602,7 @@
 "Show without icons" = "アイコンなしで表示";
 "Shows an \"N new stories\" pill when stories arrive in the open feed or folder." = "開いているフィードまたはフォルダーに記事が届いたとき、「新着記事：N件」のピルを表示します。";
 "Shows the music settings" = "音楽の設定を表示";
+"Shuffle" = "シャッフル";
 "Side thumb" = "サイドサムネイル";
 "Sidebar" = "サイドバー";
 "Sidecar" = "サイドカー";
@@ -1623,6 +1649,7 @@
 "Small Right" = "右・小";
 "Small [text size]" = "小";
 "Smoked glass" = "スモークガラス";
+"Society & History" = "社会と歴史";
 "Soft" = "ソフト";
 "Soft tiles" = "ソフトタイル";
 "Soft tint" = "淡い色合い";
@@ -1828,6 +1855,7 @@
 "Theme" = "テーマ";
 "Theme variant for dark mode" = "ダークモードのテーマバリエーション";
 "Theme variant for light mode" = "ライトモードのテーマバリエーション";
+"Themes & Tags" = "テーマ・タグ";
 "Then from %@" = "%@から次に";
 "Then from this list" = "次にこのリストから";
 "There was nothing for the AI to organize. Open more of your folders, or choose Reorganize so it can add folders." = "AIで整理できるものがありませんでした。さらにフォルダーを開くか、「再編成」を選択してフォルダーを追加してください。";
@@ -1861,6 +1889,7 @@
 "Tile cards" = "タイルカード";
 "Time left" = "残り時間";
 "Time left in story" = "記事の残り時間";
+"Timeless Reads" = "時代を超えて読める記事";
 "Timeline" = "タイムライン";
 "Tint" = "色合い";
 "Tinted" = "色付き";
@@ -1886,6 +1915,7 @@
 "Toolbar" = "ツールバー";
 "Top" = "上";
 "Top Level" = "最上位";
+"Top Saved" = "保存数トップ";
 "Top banner" = "トップバナー";
 "Top color rail" = "上部のカラーレール";
 "Top level" = "最上位";
@@ -1994,6 +2024,7 @@
 "Upgrade to Premium Archive" = "プレミアムアーカイブにアップグレード";
 "Upgrade to Premium Archive Extra" = "プレミアムアーカイブ追加にアップグレード";
 "Upgrade to Premium Archive for %@ credits a month." = "月間 %@ クレジットのプレミアムアーカイブにアップグレード";
+"Upgrade to Premium Archive for semantic search and adaptive For You ranking." = "セマンティック検索と適応型「あなた向け」ランキングを利用するには、プレミアムアーカイブにアップグレードしてください。";
 "Upgrade to Premium Pro" = "プレミアム Pro にアップグレード";
 "Upright serif" = "縦向きセリフ体";
 "Usage billing" = "従量課金";

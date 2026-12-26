@@ -7111,6 +7111,9 @@ msgstr "Недійсний feed_id"
 msgid "Invalid feed_id."
 msgstr "Недійсний feed_id."
 
+msgid "Invalid feedback value."
+msgstr "Некоректне значення відгуку."
+
 msgid "Invalid folder path. Please choose the folder again."
 msgstr "Неприпустимий шлях до папки. Виберіть папку ще раз."
 
@@ -7434,6 +7437,9 @@ msgstr "Тип"
 
 msgid "Kind words from daily readers."
 msgstr "Щирі слова від тих, хто читає нас щодня."
+
+msgid "Label is required."
+msgstr "Потрібно вказати назву."
 
 msgid "Label-based filter rules"
 msgstr "Правила фільтрів на основі міток"
@@ -14994,6 +15000,12 @@ msgstr "Три стилі письма"
 msgid "Tidy"
 msgstr "Охайний"
 
+msgid "Timeless Reads"
+msgstr "Статті поза часом"
+
+msgid "Timeless story not found."
+msgstr "Статтю Timeless не знайдено."
+
 msgid "Tips"
 msgstr "Поради"
 
@@ -15146,6 +15158,9 @@ msgstr "Верхній рівень"
 
 msgid "Top stories"
 msgstr "Найважливіші статті"
+
+msgid "Topic steering and custom interests require Premium Archive."
+msgstr "Керування темами й власні інтереси потребують Premium Archive."
 
 msgid "Total Paid"
 msgstr "Усього сплачено"
@@ -18733,6 +18748,9 @@ msgstr "river_order має бути невід’ємним"
 msgctxt "abbreviation for seconds"
 msgid "sec"
 msgstr "с"
+
+msgid "story_hash is required."
+msgstr "Потрібно вказати story_hash."
 
 msgid "username"
 msgstr "ім’я користувача"

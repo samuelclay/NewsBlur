@@ -6369,6 +6369,9 @@ msgstr "無効なfeed_id"
 msgid "Invalid feed_id."
 msgstr "feed_idが無効です。"
 
+msgid "Invalid feedback value."
+msgstr "無効なフィードバック値です。"
+
 msgid "Invalid folder path. Please choose the folder again."
 msgstr "フォルダーのパスが無効です。フォルダーをもう一度選んでください。"
 
@@ -6664,6 +6667,9 @@ msgstr "種類"
 
 msgid "Kind words from daily readers."
 msgstr "毎日読んでくださる皆さまからのうれしい声。"
+
+msgid "Label is required."
+msgstr "ラベルは必須です。"
 
 msgid "Label-based filter rules"
 msgstr "ラベルベースのフィルタールール"
@@ -13318,6 +13324,12 @@ msgstr "3つの文体"
 msgid "Tidy"
 msgstr "整える"
 
+msgid "Timeless Reads"
+msgstr "時代を超えて読み継がれる記事"
+
+msgid "Timeless story not found."
+msgstr "該当する記事が見つかりません。"
+
 msgid "Tips"
 msgstr "ヒント"
 
@@ -13450,6 +13462,9 @@ msgstr "最上位"
 
 msgid "Top stories"
 msgstr "注目記事"
+
+msgid "Topic steering and custom interests require Premium Archive."
+msgstr "トピック調整とカスタム興味設定にはプレミアムアーカイブが必要です。"
 
 msgid "Total Paid"
 msgstr "支払総額"
@@ -16536,6 +16551,9 @@ msgstr "river_order は 0 以上である必要があります"
 msgctxt "abbreviation for seconds"
 msgid "sec"
 msgstr "秒"
+
+msgid "story_hash is required."
+msgstr "story_hashは必須です。"
 
 msgid "username"
 msgstr "ユーザー名"

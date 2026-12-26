@@ -884,6 +884,24 @@
 			<string>%@ comentarios públicos</string>
 		</dict>
 	</dict>
+	<key>%@ saves</key>
+	<dict>
+		<key>NSStringLocalizedFormatKey</key>
+		<string>%#@timeless_saves_count@</string>
+		<key>timeless_saves_count</key>
+		<dict>
+			<key>NSStringFormatSpecTypeKey</key>
+			<string>NSStringPluralRuleType</string>
+			<key>NSStringFormatValueTypeKey</key>
+			<string>@</string>
+			<key>many</key>
+			<string>%@ guardados</string>
+			<key>one</key>
+			<string>%@ guardado</string>
+			<key>other</key>
+			<string>%@ guardados</string>
+		</dict>
+	</dict>
 	<key>%@ searches</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

@@ -587,6 +587,13 @@ msgstr[1] "%(count)s ответа"
 msgstr[2] "%(count)s ответов"
 
 #, python-format
+msgid "%(count)s save"
+msgid_plural "%(count)s saves"
+msgstr[0] "%(count)s сохранение"
+msgstr[1] "%(count)s сохранения"
+msgstr[2] "%(count)s сохранений"
+
+#, python-format
 msgid "%(count)s saved"
 msgid_plural "%(count)s saved"
 msgstr[0] "%(count)s сохранённая статья"
@@ -1507,6 +1514,9 @@ msgstr "10 часов"
 msgid "12-hour"
 msgstr "12 часов"
 
+msgid "15m+"
+msgstr "15 мин+"
+
 msgid "16:10 floating"
 msgstr "16:10 — плавающее окно"
 
@@ -1546,6 +1556,9 @@ msgstr "Зигзаг 50/50"
 msgid "5× faster feed updates"
 msgstr "Обновление лент в 5 раз быстрее"
 
+msgid "5–15m"
+msgstr "5–15 мин"
+
 #, python-format
 msgid "< %(count)s story/month"
 msgid_plural "< %(count)s stories/month"
@@ -1559,6 +1572,9 @@ msgstr "< %(value_1)s/месяц"
 
 msgid "< 30 stories/month"
 msgstr "< 30 статей в месяц"
+
+msgid "<5m"
+msgstr "Менее 5 мин"
 
 #, python-format
 msgid "<b>%(value_1)s day</b> &mdash; exceeds your plan limit of %(value_3)s days"
@@ -1640,6 +1656,9 @@ msgstr "Текстовый классификатор на этом сайте �
 
 msgid "A to Z"
 msgstr "От А до Я"
+
+msgid "AI"
+msgstr "ИИ"
 
 msgid "AI Model"
 msgstr "Модель ИИ"
@@ -1732,6 +1751,9 @@ msgstr "Букмарклет для добавления сайтов &amp; пу
 
 msgid "Add a classifier"
 msgstr "Добавить классификатор"
+
+msgid "Add a custom theme (e.g. urbanism, craft)…"
+msgstr "Добавить свою тему (например, урбанизм, ремесло)…"
 
 msgid "Add a forwarding address"
 msgstr "Добавить адрес для пересылки"
@@ -2080,6 +2102,9 @@ msgstr "Там уже есть другая папка с таким назва�
 
 msgid "Any"
 msgstr "Любой"
+
+msgid "Any length"
+msgstr "Любая длина"
 
 msgid ""
 "Any public web page: Twitter profiles, Reddit threads, GitHub repos, product pages, job boards, government "
@@ -2517,6 +2542,9 @@ msgstr "Рецензии на новые научно-фантастически
 msgid "Bookmarklet"
 msgstr "Букмарклет"
 
+msgid "Boosted — click to mute this topic"
+msgstr "Приоритет повышен — нажмите, чтобы отключить эту тему"
+
 msgid "Borderless"
 msgstr "Без рамки"
 
@@ -2615,6 +2643,9 @@ msgstr "Маркированный список"
 
 msgid "Bullets"
 msgstr "Тезисы"
+
+msgid "Business & Economics"
+msgstr "Бизнес и экономика"
 
 msgid "Buttons"
 msgstr "Кнопки"
@@ -2977,6 +3008,9 @@ msgstr "Нажмите на лупу над статьями или нажмит
 msgid "Click to block"
 msgstr "Нажмите, чтобы заблокировать"
 
+msgid "Click to boost this topic"
+msgstr "Нажмите, чтобы повысить приоритет этой темы"
+
 msgid "Click to rebind shortcut"
 msgstr "Нажмите, чтобы изменить сочетание клавиш"
 
@@ -3098,6 +3132,9 @@ msgstr "Компактные интервалы: плотнее"
 
 msgid "Complete data ownership"
 msgstr "Полный контроль над данными"
+
+msgid "Computing & Math"
+msgstr "Вычисления и математика"
 
 msgid "Concentric card"
 msgstr "Концентрическая карточка"
@@ -3344,6 +3381,9 @@ msgstr "Творчество"
 msgid "Credit"
 msgstr "Бонус"
 
+msgid "Culture & Arts"
+msgstr "Культура и искусство"
+
 msgid "Current plan"
 msgstr "Текущий план"
 
@@ -3514,6 +3554,9 @@ msgstr "Отклонить все копии"
 msgid "Decrease focus level"
 msgstr "Понизить уровень фокуса"
 
+msgid "Deep Dives"
+msgstr "Подробный разбор"
+
 msgid "Deep reads the community gave real time to"
 msgstr "Статьи, которым сообщество уделило время"
 
@@ -3612,6 +3655,9 @@ msgid "Describing the feeds you want is a Premium Archive feature. Upgrade to se
 msgstr ""
 "Описание нужных вам лент доступно в подписке Premium Archive. Перейдите на Premium Archive, чтобы искать по"
 " описанию."
+
+msgid "Design & Internet"
+msgstr "Дизайн и интернет"
 
 msgctxt "summary length"
 msgid "Detailed"
@@ -4022,6 +4068,14 @@ msgstr "Ещё техничнее"
 msgid "Evening"
 msgstr "Вечер"
 
+msgid "Evergreen essays and enduring long-form writing"
+msgstr "Эссе вне времени и актуальные длинные тексты"
+
+msgid "Evergreen essays in this collection, ranked by lasting craft and your reading signals."
+msgstr ""
+"Вечнозелёные эссе в этой подборке, отсортированные по мастерству, проверенному временем, и вашим "
+"читательским предпочтениям."
+
 msgid "Every"
 msgstr "Интервал"
 
@@ -4392,6 +4446,9 @@ msgstr "Фильтровать действия или клавиши…"
 msgid "Filter by date range"
 msgstr "Фильтр по диапазону дат"
 
+msgid "Filter by keyword (Archive unlocks semantic search)…"
+msgstr "Фильтр по ключевым словам (Archive открывает семантический поиск)…"
+
 msgid "Filter by site or classifier..."
 msgstr "Фильтр по сайту или классификатору..."
 
@@ -4662,6 +4719,9 @@ msgstr "Для Mac"
 
 msgid "For Safari on Mac"
 msgstr "Для Safari на Mac"
+
+msgid "For You"
+msgstr "Для вас"
 
 msgid "Force all tall stories to have a max height"
 msgstr "Ограничить максимальную высоту всех длинных статей"
@@ -5771,6 +5831,9 @@ msgstr "По левому краю"
 msgid "Length"
 msgstr "Длина"
 
+msgid "Less like this"
+msgstr "Меньше похожих статей"
+
 msgid "Less than 1"
 msgstr "Меньше 1"
 
@@ -5782,6 +5845,9 @@ msgstr "Приступим "
 
 msgid "Let's get some sites to read."
 msgstr "Давайте найдём сайты для чтения."
+
+msgid "Life & Mind"
+msgstr "Жизнь и разум"
 
 msgid "Light"
 msgstr "Светлая"
@@ -6290,6 +6356,9 @@ msgstr "Больше кредитов в месяц для классифика�
 msgid "More from Reddit"
 msgstr "Ещё на Reddit"
 
+msgid "More like this"
+msgstr "Похожие статьи"
+
 msgid "More voices"
 msgstr "Другие голоса"
 
@@ -6391,6 +6460,9 @@ msgstr "Отключить сайты"
 msgid "Mute this site"
 msgstr "Отключить этот сайт"
 
+msgid "Mute this theme"
+msgstr "Отключить эту тему"
+
 msgid "Muted"
 msgstr "Отключено"
 
@@ -6406,6 +6478,9 @@ msgstr "Отключено · включится через %(time)s"
 
 msgid "Muted · unmuting soon"
 msgstr "Отключено · скоро включится"
+
+msgid "Muted — click to clear"
+msgstr "Отключено — нажмите, чтобы сбросить"
 
 msgid "My shared stories are public and anybody can reply to me"
 msgstr "Мои публикации доступны всем, и любой может мне ответить"
@@ -7570,6 +7645,9 @@ msgstr "Для каждого сайта"
 msgid "Per-feed notification settings"
 msgstr "Настройки уведомлений для каждой ленты"
 
+msgid "Personal Essays"
+msgstr "Личные эссе"
+
 msgid "Personal blogs about restoring old houses"
 msgstr "Личные блоги о восстановлении старых домов"
 
@@ -8141,6 +8219,9 @@ msgstr "Чтение выделенных фрагментов сохранён�
 
 msgid "Reading saved story..."
 msgstr "Чтение сохранённой статьи..."
+
+msgid "Reading time"
+msgstr "Время чтения"
 
 msgid "Reading view"
 msgstr "Режим чтения"
@@ -8728,6 +8809,9 @@ msgstr ""
 msgid "Science"
 msgstr "Наука"
 
+msgid "Science & Nature"
+msgstr "Наука и природа"
+
 msgid "Scientists explaining new research in plain language"
 msgstr "Учёные простым языком рассказывают о новых исследованиях"
 
@@ -8791,6 +8875,9 @@ msgstr "Поиск и диалоговые окна"
 msgid "Search All Site Stories"
 msgstr "Искать в статьях со всех сайтов"
 
+msgid "Search Timeless Reads"
+msgstr "Искать среди вневременных статей"
+
 msgid "Search YouTube channels..."
 msgstr "Поиск каналов YouTube..."
 
@@ -8808,6 +8895,9 @@ msgstr "Поиск в архивах..."
 
 msgid "Search by name, keyword, or paste a URL..."
 msgstr "Поиск по имени или ключевому слову либо вставьте URL..."
+
+msgid "Search essays by theme, idea, or question…"
+msgstr "Ищите эссе по теме, идее или вопросу…"
 
 msgid "Search everything with: newsblur stories search \"machine learning\""
 msgstr "Ищите всё с помощью команды: newsblur stories search \"machine learning\""
@@ -9014,6 +9104,9 @@ msgstr "Выбор статьи в списке заголовков помеч�
 msgid "Self-Hosted"
 msgstr "На собственном сервере"
 
+msgid "Semantic"
+msgstr "Семантический"
+
 msgid "Semantic matching finds stories about the same topic with different headlines"
 msgstr "Семантический поиск находит статьи на одну тему, даже если заголовки отличаются"
 
@@ -9188,6 +9281,9 @@ msgstr "Покупки"
 msgid "Short"
 msgstr "Низкий"
 
+msgid "Short Reads"
+msgstr "Короткие статьи"
+
 msgid "Shorten all"
 msgstr "Сократить всё"
 
@@ -9276,6 +9372,16 @@ msgstr "Показывать подсказки"
 msgid "Show unread counts in the window title"
 msgstr "Показывать количество непрочитанных в заголовке окна"
 
+msgid "Showing Top Saved essays. Upgrade to Premium Archive for adaptive For You ranking and custom theme steering."
+msgstr ""
+"Показаны самые сохраняемые эссе. Перейдите на Premium Archive для адаптивного ранжирования «Для вас» и "
+"настройки тематических предпочтений."
+
+msgid "Showing keyword matches. Upgrade to Premium Archive for semantic search and adaptive For You ranking."
+msgstr ""
+"Показаны совпадения по ключевым словам. Перейдите на Premium Archive для семантического поиска и "
+"адаптивного ранжирования «Для вас»."
+
 #, python-format
 msgid "Showing stories between <b>%(start_date)s</b> and <b>%(end_date)s</b>"
 msgstr "Показаны статьи за период с <b>%(start_date)s</b> по <b>%(end_date)s</b>"
@@ -9294,6 +9400,9 @@ msgstr "Показаны статьи за <b>%(date)s</b>"
 
 msgid "Shows a toolbar button with your unread count"
 msgstr "Показывает на панели инструментов кнопку с количеством непрочитанных статей"
+
+msgid "Shuffle"
+msgstr "Перемешать"
 
 msgid "Side thumb"
 msgstr "Боковая миниатюра"
@@ -9479,6 +9588,9 @@ msgstr "Социальные связи"
 msgid "Social features"
 msgstr "Социальные функции"
 
+msgid "Society & History"
+msgstr "Общество и история"
+
 msgid "Soft"
 msgstr "Мягкий"
 
@@ -9568,6 +9680,9 @@ msgstr "Сортировать "
 
 msgid "Sort By"
 msgstr "Сортировать по"
+
+msgid "Sort essays"
+msgstr "Сортировать эссе"
 
 msgid "Sort the river oldest-first or newest-first from the feed options popover."
 msgstr "В параметрах ленты выберите сортировку от старых к новым или от новых к старым."
@@ -10299,6 +10414,11 @@ msgstr "Технологии"
 msgid "Temporarily turn off feeds"
 msgstr "Временно отключить ленты"
 
+msgid "Tens of thousands of enduring essays and blogs, tagged by theme and tuned to what holds your attention."
+msgstr ""
+"Десятки тысяч актуальных эссе и блогов, размеченных по темам и подобранных с учётом того, что удерживает "
+"ваше внимание."
+
 msgid "Terminal"
 msgstr "Терминал"
 
@@ -10559,8 +10679,14 @@ msgstr "Тема: светлая"
 msgid "Theme: Sepia"
 msgstr "Тема: сепия"
 
+msgid "Themes"
+msgstr "Темы"
+
 msgid "Themes & Customization"
 msgstr "Темы и настройка внешнего вида"
+
+msgid "Themes & Tags"
+msgstr "Темы и теги"
 
 #, python-format
 msgid "Then from %(source)s"
@@ -10820,6 +10946,12 @@ msgstr "Период времени"
 msgid "Time: %(value_1)s"
 msgstr "Время: %(value_1)s"
 
+msgid "Timeless Reads"
+msgstr "Вневременные статьи"
+
+msgid "Timeless Reads on NewsBlur"
+msgstr "Вневременные статьи на NewsBlur"
+
 msgid "Timeline"
 msgstr "Хронология"
 
@@ -10975,6 +11107,9 @@ msgstr "Популярные домены"
 msgid "Top Level"
 msgstr "Верхний уровень"
 
+msgid "Top Saved"
+msgstr "Самые сохраняемые"
+
 msgid "Top banner"
 msgstr "Верхний баннер"
 
@@ -11003,6 +11138,9 @@ msgid "Train NewsBlur to show you what you want and hide what you don't. You're 
 msgstr ""
 "Обучите NewsBlur показывать то, что вам интересно, и скрывать остальное. Вы управляете лентой, а не "
 "алгоритм."
+
+msgid "Train Timeless Reads"
+msgstr "Обучить «Вневременным статьям»"
 
 msgid "Train across folders or globally on Premium Archive"
 msgstr "Обучайте систему на материалах из папок или глобально с Premium Archive"
@@ -11420,6 +11558,9 @@ msgstr "Перейти на платный тариф"
 #, python-format
 msgid "Upgrade to %(value_1)s"
 msgstr "Перейти на %(value_1)s"
+
+msgid "Upgrade to Archive"
+msgstr "Перейти на Archive"
 
 msgid "Upgrade to Archive or Pro"
 msgstr "Перейдите на Archive или Pro"

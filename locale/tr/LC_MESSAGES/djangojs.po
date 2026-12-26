@@ -468,6 +468,11 @@ msgid_plural "%(count)s replies"
 msgstr[0] "%(count)s yanıt"
 
 #, python-format
+msgid "%(count)s save"
+msgid_plural "%(count)s saves"
+msgstr[0] "%(count)s kaydetme"
+
+#, python-format
 msgid "%(count)s saved"
 msgid_plural "%(count)s saved"
 msgstr[0] "%(count)s kaydedilmiş"
@@ -1266,6 +1271,9 @@ msgstr "10 saat"
 msgid "12-hour"
 msgstr "12 saat"
 
+msgid "15m+"
+msgstr "15 dk+"
+
 msgid "16:10 floating"
 msgstr "16:10 kayan"
 
@@ -1305,6 +1313,9 @@ msgstr "%50/%50 zikzak"
 msgid "5× faster feed updates"
 msgstr "5 kat daha hızlı akış güncellemeleri"
 
+msgid "5–15m"
+msgstr "5–15 dk"
+
 #, python-format
 msgid "< %(count)s story/month"
 msgid_plural "< %(count)s stories/month"
@@ -1316,6 +1327,9 @@ msgstr "< %(value_1)s/ay"
 
 msgid "< 30 stories/month"
 msgstr "< 30 haber/ay"
+
+msgid "<5m"
+msgstr "<5 dk"
 
 #, python-format
 msgid "<b>%(value_1)s day</b> &mdash; exceeds your plan limit of %(value_3)s days"
@@ -1391,6 +1405,9 @@ msgstr "Bu sitedeki bir metin sınıflandırıcısı ayda bir krediden az kullan
 
 msgid "A to Z"
 msgstr "A'dan Z'ye"
+
+msgid "AI"
+msgstr "Yapay zekâ"
 
 msgid "AI Model"
 msgstr "Yapay zekâ modeli"
@@ -1479,6 +1496,9 @@ msgstr "Site Ekle &amp; Haber Paylaş Yer İmi Uygulaması"
 
 msgid "Add a classifier"
 msgstr "Sınıflandırıcı ekle"
+
+msgid "Add a custom theme (e.g. urbanism, craft)…"
+msgstr "Özel bir tema ekleyin (ör. şehircilik, el sanatları)…"
 
 msgid "Add a forwarding address"
 msgstr "Yönlendirme adresi ekle"
@@ -1809,6 +1829,9 @@ msgstr "Orada başka bir klasör zaten bu ada sahip."
 
 msgid "Any"
 msgstr "Herhangi bir tarih"
+
+msgid "Any length"
+msgstr "Her uzunlukta"
 
 msgid ""
 "Any public web page: Twitter profiles, Reddit threads, GitHub repos, product pages, job boards, government "
@@ -2232,6 +2255,9 @@ msgstr "Yeni bilim kurgu ve fantastik kitapları hakkında incelemeler"
 msgid "Bookmarklet"
 msgstr "Yer imi uygulaması"
 
+msgid "Boosted — click to mute this topic"
+msgstr "Öne çıkarıldı — bu konuyu sessize almak için tıklayın"
+
 msgid "Borderless"
 msgstr "Kenarlıksız"
 
@@ -2328,6 +2354,9 @@ msgstr "Madde işaretleri"
 
 msgid "Bullets"
 msgstr "Madde işaretleri"
+
+msgid "Business & Economics"
+msgstr "İşletme ve Ekonomi"
 
 msgid "Buttons"
 msgstr "Düğmeler"
@@ -2686,6 +2715,9 @@ msgstr ""
 msgid "Click to block"
 msgstr "Engellemek için tıklayın"
 
+msgid "Click to boost this topic"
+msgstr "Bu konuyu öne çıkarmak için tıklayın"
+
 msgid "Click to rebind shortcut"
 msgstr "Kısayolu yeniden atamak için tıklayın"
 
@@ -2807,6 +2839,9 @@ msgstr "Kompakt aralık: daha sıkışık"
 
 msgid "Complete data ownership"
 msgstr "Veriler üzerinde tam sahiplik"
+
+msgid "Computing & Math"
+msgstr "Bilgisayar ve Matematik"
 
 msgid "Concentric card"
 msgstr "Eş merkezli kart"
@@ -3055,6 +3090,9 @@ msgstr "Yaratıcı"
 msgid "Credit"
 msgstr "Kredi"
 
+msgid "Culture & Arts"
+msgstr "Kültür ve Sanat"
+
 msgid "Current plan"
 msgstr "Geçerli plan"
 
@@ -3224,6 +3262,9 @@ msgstr "Tüm kopyaları reddet"
 msgid "Decrease focus level"
 msgstr "Odak düzeyini azalt"
 
+msgid "Deep Dives"
+msgstr "Derinlemesine incelemeler"
+
 msgid "Deep reads the community gave real time to"
 msgstr "Topluluğun zaman ayırdığı kapsamlı okumalar"
 
@@ -3320,6 +3361,9 @@ msgid "Describing the feeds you want is a Premium Archive feature. Upgrade to se
 msgstr ""
 "İstediğiniz akışları açıklama özelliği Premium Archive'a özeldir. Açıklamaya göre arama yapmak için Premium"
 " Archive'a yükseltin."
+
+msgid "Design & Internet"
+msgstr "Tasarım ve İnternet"
 
 msgctxt "summary length"
 msgid "Detailed"
@@ -3728,6 +3772,12 @@ msgstr "Daha da geek işi"
 msgid "Evening"
 msgstr "Akşam"
 
+msgid "Evergreen essays and enduring long-form writing"
+msgstr "Zamansız denemeler ve kalıcı uzun biçimli yazılar"
+
+msgid "Evergreen essays in this collection, ranked by lasting craft and your reading signals."
+msgstr "Bu koleksiyondaki zamana meydan okuyan denemeler, kalıcı ustalıkları ve okuma tercihlerinize göre sıralanır."
+
 msgid "Every"
 msgstr "Her"
 
@@ -4100,6 +4150,9 @@ msgstr "İşlemleri veya tuşları filtrele…"
 msgid "Filter by date range"
 msgstr "Tarih aralığına göre filtrele"
 
+msgid "Filter by keyword (Archive unlocks semantic search)…"
+msgstr "Anahtar kelimeye göre filtrele (Anlamsal arama için Archive gerekir)…"
+
 msgid "Filter by site or classifier..."
 msgstr "Siteye veya sınıflandırıcıya göre filtrele..."
 
@@ -4372,6 +4425,9 @@ msgstr "Mac için"
 
 msgid "For Safari on Mac"
 msgstr "Mac'te Safari için"
+
+msgid "For You"
+msgstr "Size Özel"
 
 msgid "Force all tall stories to have a max height"
 msgstr "Tüm uzun haberler için maksimum yükseklik sınırı belirle"
@@ -5463,6 +5519,9 @@ msgstr "Sola hizalı"
 msgid "Length"
 msgstr "Uzunluk"
 
+msgid "Less like this"
+msgstr "Bundan daha az"
+
 msgid "Less than 1"
 msgstr "1'den az"
 
@@ -5474,6 +5533,9 @@ msgstr "Hadi başlayalım "
 
 msgid "Let's get some sites to read."
 msgstr "Okumak için birkaç site bulalım."
+
+msgid "Life & Mind"
+msgstr "Yaşam ve Zihin"
 
 msgid "Light"
 msgstr "Açık"
@@ -5969,6 +6031,9 @@ msgstr "Doğal dil sınıflandırıcıları için ayda daha fazla kredi"
 msgid "More from Reddit"
 msgstr "Reddit'ten daha fazlası"
 
+msgid "More like this"
+msgstr "Bunun gibiler"
+
 msgid "More voices"
 msgstr "Daha fazla ses"
 
@@ -6064,6 +6129,9 @@ msgstr "Siteleri sessize al"
 msgid "Mute this site"
 msgstr "Bu siteyi sessize al"
 
+msgid "Mute this theme"
+msgstr "Bu temayı sessize al"
+
 msgid "Muted"
 msgstr "Sessize alındı"
 
@@ -6079,6 +6147,9 @@ msgstr "Sessize alındı · %(time)s sonra ses açılacak"
 
 msgid "Muted · unmuting soon"
 msgstr "Sessize alındı · yakında sessizden çıkarılacak"
+
+msgid "Muted — click to clear"
+msgstr "Sessize alındı — temizlemek için tıklayın"
 
 msgid "My shared stories are public and anybody can reply to me"
 msgstr "Paylaştığım haberler herkese açık ve herkes bana yanıt verebilir"
@@ -7223,6 +7294,9 @@ msgstr "Site başına"
 msgid "Per-feed notification settings"
 msgstr "Akış bazında bildirim ayarları"
 
+msgid "Personal Essays"
+msgstr "Kişisel Denemeler"
+
 msgid "Personal blogs about restoring old houses"
 msgstr "Eski evleri yenileme üzerine kişisel bloglar"
 
@@ -7778,6 +7852,9 @@ msgstr "Kaydedilmiş haber vurgularını okumak %(link_start)spremium bir özell
 
 msgid "Reading saved story..."
 msgstr "Kaydedilen haber okunuyor..."
+
+msgid "Reading time"
+msgstr "Okuma süresi"
 
 msgid "Reading view"
 msgstr "Okuma görünümü"
@@ -8361,6 +8438,9 @@ msgstr ""
 msgid "Science"
 msgstr "Bilim"
 
+msgid "Science & Nature"
+msgstr "Bilim ve Doğa"
+
 msgid "Scientists explaining new research in plain language"
 msgstr "Yeni araştırmaları sade bir dille açıklayan bilim insanları"
 
@@ -8424,6 +8504,9 @@ msgstr "Arama ve iletişim kutuları"
 msgid "Search All Site Stories"
 msgstr "Tüm Sitelerin Haberlerinde Ara"
 
+msgid "Search Timeless Reads"
+msgstr "Zamansız Okumalarda Ara"
+
 msgid "Search YouTube channels..."
 msgstr "YouTube kanallarında ara..."
 
@@ -8441,6 +8524,9 @@ msgstr "Arşivlerde ara..."
 
 msgid "Search by name, keyword, or paste a URL..."
 msgstr "Ada, anahtar kelimeyle arayın veya bir URL yapıştırın..."
+
+msgid "Search essays by theme, idea, or question…"
+msgstr "Temaya, fikre veya soruya göre deneme arayın…"
 
 msgid "Search everything with: newsblur stories search \"machine learning\""
 msgstr "Her şeyi şu komutla arayın: newsblur stories search \"machine learning\""
@@ -8648,6 +8734,9 @@ msgstr "Haber başlıkları listesinden bir haber seçmek, onu okunmuş olarak i
 msgid "Self-Hosted"
 msgstr "Kendi Sunucunuzda Barındırılan"
 
+msgid "Semantic"
+msgstr "Anlamsal"
+
 msgid "Semantic matching finds stories about the same topic with different headlines"
 msgstr "Anlamsal eşleştirme, farklı başlıklarla aynı konudaki haberleri bulur"
 
@@ -8812,6 +8901,9 @@ msgstr "Alışveriş"
 msgid "Short"
 msgstr "Kısa"
 
+msgid "Short Reads"
+msgstr "Kısa Okumalar"
+
 msgid "Shorten all"
 msgstr "Tümünü kısalt"
 
@@ -8900,6 +8992,16 @@ msgstr "Araç ipuçlarını göster"
 msgid "Show unread counts in the window title"
 msgstr "Okunmamış sayılarını pencere başlığında göster"
 
+msgid "Showing Top Saved essays. Upgrade to Premium Archive for adaptive For You ranking and custom theme steering."
+msgstr ""
+"En çok kaydedilen denemeler gösteriliyor. Sana Özel sıralaması ve özel tema yönlendirmesi için Premium "
+"Archive'a yükseltin."
+
+msgid "Showing keyword matches. Upgrade to Premium Archive for semantic search and adaptive For You ranking."
+msgstr ""
+"Anahtar kelime eşleşmeleri gösteriliyor. Anlamsal arama ve uyarlanabilir Sana Özel sıralaması için Premium "
+"Archive'a yükseltin."
+
 #, python-format
 msgid "Showing stories between <b>%(start_date)s</b> and <b>%(end_date)s</b>"
 msgstr "<b>%(start_date)s</b> ile <b>%(end_date)s</b> arasındaki haberler gösteriliyor"
@@ -8918,6 +9020,9 @@ msgstr "<b>%(date)s</b> tarihli haberler gösteriliyor"
 
 msgid "Shows a toolbar button with your unread count"
 msgstr "Okunmamış sayınızı gösteren bir araç çubuğu düğmesi ekler"
+
+msgid "Shuffle"
+msgstr "Karıştır"
 
 msgid "Side thumb"
 msgstr "Yan küçük resim"
@@ -9101,6 +9206,9 @@ msgstr "Sosyal Bağlantılar"
 msgid "Social features"
 msgstr "Sosyal özellikler"
 
+msgid "Society & History"
+msgstr "Toplum ve Tarih"
+
 msgid "Soft"
 msgstr "Yumuşak"
 
@@ -9190,6 +9298,9 @@ msgstr "Sırala "
 
 msgid "Sort By"
 msgstr "Sıralama ölçütü"
+
+msgid "Sort essays"
+msgstr "Denemeleri sırala"
 
 msgid "Sort the river oldest-first or newest-first from the feed options popover."
 msgstr "Haber Akışını, akış seçenekleri menüsünden eskiden yeniye veya yeniden eskiye sıralayın."
@@ -9903,6 +10014,9 @@ msgstr "Teknoloji"
 msgid "Temporarily turn off feeds"
 msgstr "Akışları geçici olarak kapat"
 
+msgid "Tens of thousands of enduring essays and blogs, tagged by theme and tuned to what holds your attention."
+msgstr "On binlerce kalıcı deneme ve blog yazısı; temalara göre etiketlenir ve ilginizi çekenlere göre seçilir."
+
 msgid "Terminal"
 msgstr "Terminal"
 
@@ -10159,8 +10273,14 @@ msgstr "Tema: Açık"
 msgid "Theme: Sepia"
 msgstr "Tema: Sepya"
 
+msgid "Themes"
+msgstr "Temalar"
+
 msgid "Themes & Customization"
 msgstr "Temalar ve Özelleştirme"
+
+msgid "Themes & Tags"
+msgstr "Temalar ve Etiketler"
 
 #, python-format
 msgid "Then from %(source)s"
@@ -10414,6 +10534,12 @@ msgstr "Zaman aralığı"
 msgid "Time: %(value_1)s"
 msgstr "Zaman: %(value_1)s"
 
+msgid "Timeless Reads"
+msgstr "Zamansız Haberler"
+
+msgid "Timeless Reads on NewsBlur"
+msgstr "NewsBlur Zamansız Okumalar"
+
 msgid "Timeline"
 msgstr "Zaman çizelgesi"
 
@@ -10567,6 +10693,9 @@ msgstr "En Popüler Alan Adları"
 msgid "Top Level"
 msgstr "En üst düzey"
 
+msgid "Top Saved"
+msgstr "En Çok Kaydedilenler"
+
 msgid "Top banner"
 msgstr "Üst başlık"
 
@@ -10595,6 +10724,9 @@ msgid "Train NewsBlur to show you what you want and hide what you don't. You're 
 msgstr ""
 "NewsBlur'ı, görmek istediklerinizi gösterip istemediklerinizi gizleyecek şekilde eğitin. Kontrol sizde, "
 "algoritmada değil."
+
+msgid "Train Timeless Reads"
+msgstr "Zamansız Haberleri Eğit"
 
 msgid "Train across folders or globally on Premium Archive"
 msgstr "Premium Archive ile klasörler genelinde veya tüm içeriklerinizde eğitim yapın"
@@ -10990,6 +11122,9 @@ msgstr "Yükselt"
 #, python-format
 msgid "Upgrade to %(value_1)s"
 msgstr "%(value_1)s paketine yükseltin"
+
+msgid "Upgrade to Archive"
+msgstr "Archive'a yükselt"
 
 msgid "Upgrade to Archive or Pro"
 msgstr "Archive'a veya Pro'ya yükseltin"

@@ -464,6 +464,11 @@ msgid_plural "%(count)s replies"
 msgstr[0] "%(count)s 則回覆"
 
 #, python-format
+msgid "%(count)s save"
+msgid_plural "%(count)s saves"
+msgstr[0] "%(count)s 次儲存"
+
+#, python-format
 msgid "%(count)s saved"
 msgid_plural "%(count)s saved"
 msgstr[0] "%(count)s 篇已儲存文章"
@@ -1254,6 +1259,9 @@ msgstr "10 小時"
 msgid "12-hour"
 msgstr "12 小時"
 
+msgid "15m+"
+msgstr "15 分鐘以上"
+
 msgid "16:10 floating"
 msgstr "16:10 浮動"
 
@@ -1293,6 +1301,9 @@ msgstr "50/50 鋸齒形"
 msgid "5× faster feed updates"
 msgstr "訂閱來源更新速度快 5 倍"
 
+msgid "5–15m"
+msgstr "5–15 分鐘"
+
 #, python-format
 msgid "< %(count)s story/month"
 msgid_plural "< %(count)s stories/month"
@@ -1304,6 +1315,9 @@ msgstr "每月少於 %(value_1)s 篇"
 
 msgid "< 30 stories/month"
 msgstr "每月少於 30 篇文章"
+
+msgid "<5m"
+msgstr "5 分鐘內"
 
 #, python-format
 msgid "<b>%(value_1)s day</b> &mdash; exceeds your plan limit of %(value_3)s days"
@@ -1379,6 +1393,9 @@ msgstr "此網站的文字分類器每月使用不到 1 點額度。"
 
 msgid "A to Z"
 msgstr "A 到 Z"
+
+msgid "AI"
+msgstr "AI"
 
 msgid "AI Model"
 msgstr "AI 模型"
@@ -1467,6 +1484,9 @@ msgstr "新增網站 &amp; 分享文章書籤小工具"
 
 msgid "Add a classifier"
 msgstr "新增分類器"
+
+msgid "Add a custom theme (e.g. urbanism, craft)…"
+msgstr "新增自訂主題（例如都市主義、工藝）…"
 
 msgid "Add a forwarding address"
 msgstr "新增轉寄地址"
@@ -1787,6 +1807,9 @@ msgstr "另一個資料夾已使用這個名稱。"
 
 msgid "Any"
 msgstr "不限"
+
+msgid "Any length"
+msgstr "不限長度"
 
 msgid ""
 "Any public web page: Twitter profiles, Reddit threads, GitHub repos, product pages, job boards, government "
@@ -2204,6 +2227,9 @@ msgstr "新科幻與奇幻小說書評"
 msgid "Bookmarklet"
 msgstr "書籤小工具"
 
+msgid "Boosted — click to mute this topic"
+msgstr "已提高排序 — 點選即可將此主題設為靜音"
+
 msgid "Borderless"
 msgstr "無邊框"
 
@@ -2296,6 +2322,9 @@ msgstr "條列式重點"
 
 msgid "Bullets"
 msgstr "重點條列"
+
+msgid "Business & Economics"
+msgstr "商業與經濟"
 
 msgid "Buttons"
 msgstr "按鈕"
@@ -2644,6 +2673,9 @@ msgstr "點選文章上方的放大鏡，或按 /，即可搜尋文章標題、�
 msgid "Click to block"
 msgstr "點擊以封鎖"
 
+msgid "Click to boost this topic"
+msgstr "點選即可提高此主題的排序"
+
 msgid "Click to rebind shortcut"
 msgstr "點擊以重新設定快速鍵"
 
@@ -2763,6 +2795,9 @@ msgstr "緊湊間距：更密集"
 
 msgid "Complete data ownership"
 msgstr "完整掌控資料"
+
+msgid "Computing & Math"
+msgstr "計算與數學"
 
 msgid "Concentric card"
 msgstr "同心卡片"
@@ -2997,6 +3032,9 @@ msgstr "創意"
 msgid "Credit"
 msgstr "獲得的回饋"
 
+msgid "Culture & Arts"
+msgstr "文化與藝術"
+
 msgid "Current plan"
 msgstr "目前方案"
 
@@ -3162,6 +3200,9 @@ msgstr "拒絕所有副本"
 msgid "Decrease focus level"
 msgstr "降低焦點等級"
 
+msgid "Deep Dives"
+msgstr "深入探討"
+
 msgid "Deep reads the community gave real time to"
 msgstr "社群投入時間深入閱讀的文章"
 
@@ -3256,6 +3297,9 @@ msgstr "描述你想閱讀的內容，讓 NewsBlur 找出符合條件的訂閱�
 
 msgid "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description."
 msgstr "描述你想要的訂閱來源是 Premium Archive 功能。升級即可依描述搜尋。"
+
+msgid "Design & Internet"
+msgstr "設計與網路"
 
 msgctxt "summary length"
 msgid "Detailed"
@@ -3654,6 +3698,12 @@ msgstr "更極客風"
 msgid "Evening"
 msgstr "晚上"
 
+msgid "Evergreen essays and enduring long-form writing"
+msgstr "常讀常新的文章與歷久彌新的長篇作品"
+
+msgid "Evergreen essays in this collection, ranked by lasting craft and your reading signals."
+msgstr "此合集中的常青隨筆，依據持久的寫作品質和你的閱讀訊號排序。"
+
 msgid "Every"
 msgstr "每"
 
@@ -4018,6 +4068,9 @@ msgstr "篩選操作或按鍵…"
 msgid "Filter by date range"
 msgstr "依日期範圍篩選"
 
+msgid "Filter by keyword (Archive unlocks semantic search)…"
+msgstr "依關鍵字篩選（升級至 Archive 即可使用語意搜尋）…"
+
 msgid "Filter by site or classifier..."
 msgstr "依網站或分類器篩選…"
 
@@ -4282,6 +4335,9 @@ msgstr "適用於 Mac"
 
 msgid "For Safari on Mac"
 msgstr "適用於 Mac 上的 Safari"
+
+msgid "For You"
+msgstr "為你推薦"
 
 msgid "Force all tall stories to have a max height"
 msgstr "強制所有過高的文章限制最大高度"
@@ -5355,6 +5411,9 @@ msgstr "靠左對齊"
 msgid "Length"
 msgstr "長度"
 
+msgid "Less like this"
+msgstr "較少類似內容"
+
 msgid "Less than 1"
 msgstr "少於 1"
 
@@ -5366,6 +5425,9 @@ msgstr "開始使用"
 
 msgid "Let's get some sites to read."
 msgstr "來找些網站閱讀吧。"
+
+msgid "Life & Mind"
+msgstr "生活與心智"
 
 msgid "Light"
 msgstr "淺色"
@@ -5853,6 +5915,9 @@ msgstr "每月增加自然語言分類器點數"
 msgid "More from Reddit"
 msgstr "更多 Reddit 內容"
 
+msgid "More like this"
+msgstr "更多類似內容"
+
 msgid "More voices"
 msgstr "更多語音"
 
@@ -5948,6 +6013,9 @@ msgstr "靜音網站"
 msgid "Mute this site"
 msgstr "靜音此網站"
 
+msgid "Mute this theme"
+msgstr "將此主題設為靜音"
+
 msgid "Muted"
 msgstr "已靜音"
 
@@ -5963,6 +6031,9 @@ msgstr "已靜音 · 將於 %(time)s 解除靜音"
 
 msgid "Muted · unmuting soon"
 msgstr "已靜音 · 即將取消靜音"
+
+msgid "Muted — click to clear"
+msgstr "已靜音 — 點選即可清除"
 
 msgid "My shared stories are public and anybody can reply to me"
 msgstr "我的分享文章為公開內容，任何人都可以回覆我"
@@ -7079,6 +7150,9 @@ msgstr "依網站"
 msgid "Per-feed notification settings"
 msgstr "個別訂閱來源通知設定"
 
+msgid "Personal Essays"
+msgstr "個人隨筆"
+
 msgid "Personal blogs about restoring old houses"
 msgstr "分享老屋修復的個人部落格"
 
@@ -7624,6 +7698,9 @@ msgstr "閱讀已儲存文章的重點摘要是 %(link_start)s進階功能%(link
 
 msgid "Reading saved story..."
 msgstr "正在讀取已儲存的文章…"
+
+msgid "Reading time"
+msgstr "閱讀時間"
 
 msgid "Reading view"
 msgstr "閱讀檢視"
@@ -8195,6 +8272,9 @@ msgstr "排程簡報需要 Premium Archive 訂閱方案。依你目前的方案�
 msgid "Science"
 msgstr "科學"
 
+msgid "Science & Nature"
+msgstr "科學與自然"
+
 msgid "Scientists explaining new research in plain language"
 msgstr "科學家以淺白文字解說最新研究"
 
@@ -8258,6 +8338,9 @@ msgstr "搜尋與對話框"
 msgid "Search All Site Stories"
 msgstr "搜尋所有網站文章"
 
+msgid "Search Timeless Reads"
+msgstr "搜尋永恆閱讀"
+
 msgid "Search YouTube channels..."
 msgstr "搜尋 YouTube 頻道…"
 
@@ -8275,6 +8358,9 @@ msgstr "搜尋封存內容…"
 
 msgid "Search by name, keyword, or paste a URL..."
 msgstr "依名稱、關鍵字搜尋，或貼上網址…"
+
+msgid "Search essays by theme, idea, or question…"
+msgstr "依主題、想法或問題搜尋隨筆…"
 
 msgid "Search everything with: newsblur stories search \"machine learning\""
 msgstr "使用以下方式搜尋所有內容：newsblur stories search \"machine learning\""
@@ -8471,6 +8557,9 @@ msgstr "在文章標題列表中選取文章，即會將它標記為已讀。"
 msgid "Self-Hosted"
 msgstr "自架"
 
+msgid "Semantic"
+msgstr "語意"
+
 msgid "Semantic matching finds stories about the same topic with different headlines"
 msgstr "語意比對會找出標題不同但主題相同的文章"
 
@@ -8629,6 +8718,9 @@ msgstr "購物"
 msgid "Short"
 msgstr "矮"
 
+msgid "Short Reads"
+msgstr "短篇閱讀"
+
 msgid "Shorten all"
 msgstr "全部縮短"
 
@@ -8717,6 +8809,12 @@ msgstr "顯示工具提示"
 msgid "Show unread counts in the window title"
 msgstr "在視窗標題中顯示未讀數量"
 
+msgid "Showing Top Saved essays. Upgrade to Premium Archive for adaptive For You ranking and custom theme steering."
+msgstr "正在顯示最多人儲存的文章。升級至 Premium Archive，即可使用自適應「為你推薦」排序和自訂主題調整。"
+
+msgid "Showing keyword matches. Upgrade to Premium Archive for semantic search and adaptive For You ranking."
+msgstr "正在顯示符合關鍵字的文章。升級至 Premium Archive，即可使用語意搜尋和自適應「為你推薦」排序。"
+
 #, python-format
 msgid "Showing stories between <b>%(start_date)s</b> and <b>%(end_date)s</b>"
 msgstr "顯示 <b>%(start_date)s</b> 至 <b>%(end_date)s</b> 之間的文章"
@@ -8735,6 +8833,9 @@ msgstr "顯示 <b>%(date)s</b> 的文章"
 
 msgid "Shows a toolbar button with your unread count"
 msgstr "顯示含未讀數量的工具列按鈕"
+
+msgid "Shuffle"
+msgstr "隨機"
 
 msgid "Side thumb"
 msgstr "側邊縮圖"
@@ -8918,6 +9019,9 @@ msgstr "社群連結"
 msgid "Social features"
 msgstr "社交功能"
 
+msgid "Society & History"
+msgstr "社會與歷史"
+
 msgid "Soft"
 msgstr "柔和"
 
@@ -9007,6 +9111,9 @@ msgstr "排序 "
 
 msgid "Sort By"
 msgstr "排序方式"
+
+msgid "Sort essays"
+msgstr "排序文章"
 
 msgid "Sort the river oldest-first or newest-first from the feed options popover."
 msgstr "在訂閱來源選項彈出視窗中，將新聞流排序為由舊至新或由新至舊。"
@@ -9716,6 +9823,9 @@ msgstr "科技"
 msgid "Temporarily turn off feeds"
 msgstr "暫時關閉訂閱來源"
 
+msgid "Tens of thousands of enduring essays and blogs, tagged by theme and tuned to what holds your attention."
+msgstr "數萬篇歷久彌新的文章與部落格，依主題分類，並根據你的閱讀喜好調整。"
+
 msgid "Terminal"
 msgstr "終端機"
 
@@ -9954,8 +10064,14 @@ msgstr "佈景主題：淺色"
 msgid "Theme: Sepia"
 msgstr "佈景主題：棕褐色"
 
+msgid "Themes"
+msgstr "主題"
+
 msgid "Themes & Customization"
 msgstr "佈景主題與自訂"
+
+msgid "Themes & Tags"
+msgstr "主題與標籤"
 
 #, python-format
 msgid "Then from %(source)s"
@@ -10191,6 +10307,12 @@ msgstr "時間範圍"
 msgid "Time: %(value_1)s"
 msgstr "時間：%(value_1)s"
 
+msgid "Timeless Reads"
+msgstr "常青文章"
+
+msgid "Timeless Reads on NewsBlur"
+msgstr "NewsBlur 上的歷久彌新文章"
+
 msgid "Timeline"
 msgstr "時間軸"
 
@@ -10340,6 +10462,9 @@ msgstr "熱門網域"
 msgid "Top Level"
 msgstr "頂層"
 
+msgid "Top Saved"
+msgstr "最多人儲存"
+
 msgid "Top banner"
 msgstr "頂端橫幅"
 
@@ -10366,6 +10491,9 @@ msgstr "訓練 &amp; 篩選"
 
 msgid "Train NewsBlur to show you what you want and hide what you don't. You're in control, not an algorithm."
 msgstr "訓練 NewsBlur，讓它顯示你想看的內容，並隱藏你不想看的內容。由你掌控，而不是由演算法決定。"
+
+msgid "Train Timeless Reads"
+msgstr "訓練常青文章"
 
 msgid "Train across folders or globally on Premium Archive"
 msgstr "在資料夾或全域範圍內，使用 Premium Archive 進行訓練"
@@ -10753,6 +10881,9 @@ msgstr "升級"
 #, python-format
 msgid "Upgrade to %(value_1)s"
 msgstr "升級至 %(value_1)s"
+
+msgid "Upgrade to Archive"
+msgstr "升級至 Archive"
 
 msgid "Upgrade to Archive or Pro"
 msgstr "升級至 Archive 或 Pro"

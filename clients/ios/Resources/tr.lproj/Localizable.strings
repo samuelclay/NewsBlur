@@ -83,6 +83,7 @@
 "%@ per folder" = "Klasör başına %@";
 "%@ public comments" = "%@ herkese açık yorum";
 "%@ queries · Index + open web" = "%@ sorgu · Dizin + açık web";
+"%@ saves" = "%@ kaydediyor";
 "%@ searches" = "%@ arama";
 "%@ set to add" = "Eklenecek %@ kümesi";
 "%@ set to keep" = "%@ korunacak olarak ayarlandı";
@@ -142,6 +143,7 @@
 "100 stories" = "100 haber";
 "12 color flavors with light and dark variants." = "Açık ve koyu seçenekleriyle 12 renk çeşidi.";
 "15 stories" = "15 haber";
+"15m+" = "15 dk+";
 "2,000 stories" = "2.000 haber";
 "20 stories" = "20 haber";
 "2x daily" = "Günde 2 kez";
@@ -152,6 +154,7 @@
 "5,000 stories" = "5.000 haber";
 "50 / 50 zigzag" = "50 / 50 zikzak";
 "500 stories" = "500 haber";
+"5–15m" = "5–15 dk";
 "60 / 40 feature" = "60 / 40 özelliği";
 "< 1 min left" = "< 1 dk kaldı";
 "< 15/month" = "< 15/ay";
@@ -159,6 +162,7 @@
 "< 5/month" = "< 5/ay";
 "< 60/month" = "< 60/ay";
 "< 90/month" = "< 90/ay";
+"<5m" = "<5dk";
 "A clearer, closer sound" = "Daha net ve yakından gelen bir ses";
 "A few [how many new sites to suggest for each folder: the fewest]" = "Az sayıda";
 "A folder it needs was renamed, moved or deleted after the proposal was made." = "Gerekli bir klasör, öneri oluşturulduktan sonra yeniden adlandırılmış, taşınmış veya silinmiş.";
@@ -168,6 +172,7 @@
 "A proposal is already being made." = "Zaten bir öneri hazırlanıyor.";
 "A text classifier on this site uses about %2$@ credits a month." = "Bu sitedeki bir metin sınıflandırıcı ayda yaklaşık %2$@ kredi kullanır.";
 "A text classifier on this site uses less than one credit a month." = "Bu sitedeki bir metin sınıflandırıcı ayda bir krediden az kullanır.";
+"AI" = "Yapay zekâ";
 "AI finds the stories" = "Haberleri yapay zekâ bulur";
 "AI is looking through your sites" = "Yapay zekâ sitelerinizi inceliyor";
 "AI is revising the proposal" = "Yapay zekâ öneriyi yeniden düzenliyor";
@@ -273,6 +278,7 @@
 "Analyzing images..." = "Görseller analiz ediliyor...";
 "Animation" = "Animasyon";
 "Another folder there already has this name." = "Burada aynı ada sahip başka bir klasör zaten var.";
+"Any" = "Herhangi biri";
 "Anything the AI should know" = "Yapay zekânın bilmesi gereken başka bir şey var mı?";
 "App Badge" = "Uygulama rozeti";
 "App Icon" = "Uygulama Simgesi";
@@ -289,6 +295,7 @@
 "Applying it on %@ stopped partway, so some of your folders may have changed." = "%@ üzerinde uygulanırken işlem yarıda kaldı; bu nedenle bazı klasörleriniz değişmiş olabilir.";
 "Applying it stopped partway, so some of your folders may have changed." = "Uygulama yarıda durdu; bu nedenle bazı klasörleriniz değişmiş olabilir.";
 "Applying..." = "Uygulanıyor...";
+"Archive" = "Arşiv";
 "Arctic Cyan" = "Arktik Camgöbeği";
 "Are you sure you wish to delete %@?" = "%@ öğesini silmek istediğinizden emin misiniz?";
 "Are you sure you wish to mute %@?" = "%@ öğesini sessize almak istediğinizden emin misiniz?";
@@ -349,6 +356,7 @@
 "Broadsheet" = "Gazete sayfası";
 "Bullets" = "Madde işaretleri";
 "Bundle folder name" = "Paket klasörünün adı";
+"Business & Economics" = "İş ve Ekonomi";
 "Buttons" = "Düğmeler";
 "By %@" = "%@ tarafından";
 "By folder" = "Klasöre göre";
@@ -429,6 +437,7 @@
 "Compact" = "Kompakt";
 "Compact media" = "Kompakt medya";
 "Compact tiles" = "Kompakt kutucuklar";
+"Computing & Math" = "Bilgi İşlem ve Matematik";
 "Configure" = "Yapılandır";
 "Confirm mark read" = "Okundu olarak işaretlemeyi onayla";
 "Connect AI agents with MCP server and CLI" = "Yapay zekâ ajanlarını MCP sunucusu ve CLI ile bağlayın";
@@ -473,6 +482,7 @@
 "Create account" = "Hesap oluştur";
 "Create an account" = "Hesap oluştur";
 "Crisp edge" = "Keskin kenar";
+"Culture & Arts" = "Kültür ve Sanat";
 "Curl" = "Kıvrılma";
 "Current plan" = "Geçerli plan";
 "Custom" = "Özel";
@@ -508,6 +518,7 @@
 "Dead sites it muted are unmuted." = "Sessize alınan çalışmayan sitelerin sessizi açılır.";
 "Dead sites that stopped publishing or keep failing" = "Yayın yapmayı bırakan veya sürekli hata veren çalışmayan siteler";
 "Decline all copies" = "Tüm kopyaları reddet";
+"Deep Dives" = "Derinlemesine İncelemeler";
 "Default" = "Varsayılan";
 "Default browser" = "Varsayılan tarayıcı";
 "Delete" = "Sil";
@@ -540,6 +551,7 @@
 "Describe topics, get matching feeds" = "Konuları anlatın, eşleşen akışları bulun";
 "Describe what you want to read and NewsBlur finds matching feeds" = "Okumak istediklerinizi tarif edin, eşleşen akışları NewsBlur bulsun";
 "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "İstediğiniz akışları açıklama özelliği Premium Archive'a özeldir. Açıklamaya göre arama yapmak için Premium Archive'a yükseltin.";
+"Design & Internet" = "Tasarım ve İnternet";
 "Digest Stack" = "Özet Yığını";
 "Dim" = "Loş";
 "Discover" = "Keşfet";
@@ -651,6 +663,7 @@
 "Film Photo" = "Film Fotoğrafı";
 "Film photography with notes on cameras and film stocks" = "Fotoğraf makineleri ve film türleri hakkında notlarla analog fotoğrafçılık";
 "Filter" = "Filtre";
+"Filter by keyword..." = "Anahtar kelimeye göre filtrele...";
 "Filter stories by date range" = "Haberleri tarih aralığına göre filtrele";
 "Final preview [a view of the review that shows every folder and site as they will be after applying]" = "Son önizleme";
 "Find %@ in the voice list" = "Ses listesinde %@ sesini bul";
@@ -705,6 +718,7 @@
 "Font..." = "Yazı tipi...";
 "Font…" = "Yazı tipi…";
 "Footer" = "Altbilgi";
+"For You" = "Size Özel";
 "Forgot Password?" = "Şifrenizi mi unuttunuz?";
 "Forgot your password?" = "Şifrenizi mi unuttunuz?";
 "Forward %@ seconds" = "%@ saniye ileri";
@@ -765,6 +779,7 @@
 "Hide Reading Footer" = "Okuma Altbilgisini Gizle";
 "Hide Sidebar" = "Kenar çubuğunu gizle";
 "Hide Story Titles" = "Haber başlıklarını gizle";
+"Hide Tags" = "Etiketleri Gizle";
 "Hide Text" = "Metni Gizle";
 "Hide [training level]" = "Gizle";
 "Hide beats any number of likes:" = "“Gizle”, istediğiniz sayıda beğeninin önüne geçer:";
@@ -885,8 +900,10 @@
 "Left thumb" = "Sol başparmak";
 "Length" = "Uzunluk";
 "Length & Style" = "Uzunluk ve Stil";
+"Less like this" = "Bunun gibi daha az";
 "Less than 1" = "1'den az";
 "Let NewsBlur organize your sites" = "NewsBlur sitelerinizi düzenlesin";
+"Life & Mind" = "Yaşam ve Zihin";
 "Light" = "Açık";
 "Light appearance" = "Açık görünüm";
 "Light spread" = "Hafif dağınık";
@@ -1021,6 +1038,7 @@
 "Monthly limit" = "Aylık sınır";
 "Monthly listening" = "Aylık dinleme";
 "More credits a month for natural language classifiers" = "Doğal dil sınıflandırıcıları için ayda daha fazla kredi";
+"More like this" = "Bunun gibi daha fazlası";
 "More stories take more disk space, but otherwise have no noticeable effect on performance." = "Daha fazla haber daha çok disk alanı kaplar; bunun dışında performansı fark edilir biçimde etkilemez.";
 "More voices" = "Daha fazla ses";
 "Morning" = "Sabah";
@@ -1239,6 +1257,7 @@
 "Paused" = "Duraklatıldı";
 "Percentage of the visible story scrolled by Space or Shift-Space" = "Boşluk veya Shift-Boşluk ile görüntülenen haberin kaydırılacağı yüzde";
 "Permanently delete account" = "Hesabı kalıcı olarak sil";
+"Personal Essays" = "Kişisel Denemeler";
 "Personal blogs about restoring old houses" = "Eski evleri restore etmeyi anlatan kişisel bloglar";
 "Photo + footer" = "Fotoğraf + alt bilgi";
 "Photo left" = "Fotoğraf solda";
@@ -1469,15 +1488,18 @@
 "Schedule" = "Zamanla";
 "Sci-Fi & Books" = "Bilim Kurgu ve Kitaplar";
 "Science" = "Bilim";
+"Science & Nature" = "Bilim ve Doğa";
 "Scientists explaining new research in plain language" = "Yeni araştırmaları herkesin anlayacağı bir dille açıklayan bilim insanları";
 "Scroll" = "Kaydır";
 "Scroll horizontally" = "Yatay kaydır";
 "Scroll to Comments" = "Yorumlara kaydır";
 "Scroll to comments" = "Yorumlara kaydır";
 "Seam pill" = "Dikiş seçeneği";
+"Search" = "Ara";
 "Search YouTube channels..." = "YouTube kanallarında ara...";
 "Search again" = "Yeniden ara";
 "Search by email or username" = "E-posta veya kullanıcı adına göre arayın";
+"Search essays by theme, idea..." = "Denemeleri tema veya fikre göre arayın...";
 "Search feeds" = "Akışlarda ara";
 "Search interests and sites" = "İlgi alanlarında ve sitelerde ara";
 "Search is only available to\npremium subscribers" = "Arama yalnızca\nPremium abonelerine açıktır";
@@ -1504,6 +1526,7 @@
 "Select text in the story above to quote" = "Alıntılamak için yukarıdaki haberdeki metni seçin";
 "Selected" = "Seçili";
 "Selected voice" = "Seçili ses";
+"Semantic" = "Anlamsal";
 "Send" = "Gönder";
 "Send This Story To..." = "Bu haberi şuraya gönder...";
 "Send To…" = "Şuraya gönder…";
@@ -1537,6 +1560,7 @@
 "Sharp corners" = "Keskin köşeler";
 "Shelf" = "Raf";
 "Short" = "Kısa";
+"Short Reads" = "Kısa Okumalar";
 "Short [grid height]" = "Kısa";
 "Short [preview length]" = "Kısa";
 "Show" = "Göster";
@@ -1554,6 +1578,7 @@
 "Show Sidebar" = "Kenar çubuğunu göster";
 "Show Sites" = "Siteleri göster";
 "Show Story Titles" = "Haber Başlıklarını Göster";
+"Show Timeless Reads" = "Zamansız Okumaları Göster";
 "Show Train" = "Eğitimi göster";
 "Show Widely Read Stories" = "Çok Okunan Haberleri Göster";
 "Show actions" = "İşlemleri göster";
@@ -1577,6 +1602,7 @@
 "Show without icons" = "Simgeler olmadan göster";
 "Shows an \"N new stories\" pill when stories arrive in the open feed or folder." = "Açık akışa veya klasöre yeni haberler geldiğinde “N yeni haber” rozeti gösterir.";
 "Shows the music settings" = "Müzik ayarlarını gösterir";
+"Shuffle" = "Karıştır";
 "Side thumb" = "Yan başparmak";
 "Sidebar" = "Kenar çubuğu";
 "Sidecar" = "Yan panel";
@@ -1623,6 +1649,7 @@
 "Small Right" = "Sağda Küçük";
 "Small [text size]" = "Küçük";
 "Smoked glass" = "Füme cam";
+"Society & History" = "Toplum ve Tarih";
 "Soft" = "Yumuşak";
 "Soft tiles" = "Yumuşak döşemeler";
 "Soft tint" = "Yumuşak renk tonu";
@@ -1828,6 +1855,7 @@
 "Theme" = "Tema";
 "Theme variant for dark mode" = "Koyu mod tema çeşidi";
 "Theme variant for light mode" = "Açık mod için tema çeşidi";
+"Themes & Tags" = "Temalar ve Etiketler";
 "Then from %@" = "Ardından %@";
 "Then from this list" = "Ardından bu listeden";
 "There was nothing for the AI to organize. Open more of your folders, or choose Reorganize so it can add folders." = "Yapay zekânın düzenleyeceği bir şey yoktu. Daha fazla klasörünüzü açın veya yeni klasörler eklemesi için Yeniden düzenle'yi seçin.";
@@ -1861,6 +1889,7 @@
 "Tile cards" = "Döşeme kartları";
 "Time left" = "Kalan süre";
 "Time left in story" = "Haberde kalan süre";
+"Timeless Reads" = "Zamansız Okumalar";
 "Timeline" = "Zaman çizelgesi";
 "Tint" = "Ton";
 "Tinted" = "Renkli";
@@ -1886,6 +1915,7 @@
 "Toolbar" = "Araç çubuğu";
 "Top" = "Üst";
 "Top Level" = "En Üst Düzey";
+"Top Saved" = "En Çok Kaydedilenler";
 "Top banner" = "Üst banner";
 "Top color rail" = "Üst renk şeridi";
 "Top level" = "En üst düzey";
@@ -1994,6 +2024,7 @@
 "Upgrade to Premium Archive" = "Premium Archive'a yükselt";
 "Upgrade to Premium Archive Extra" = "Premium Archive Ekstra’ya yükselt";
 "Upgrade to Premium Archive for %@ credits a month." = "Ayda %@ kredi karşılığında Premium Archive'a yükseltin.";
+"Upgrade to Premium Archive for semantic search and adaptive For You ranking." = "Anlamsal arama ve uyarlanabilir Sana Özel sıralaması için Premium Archive'a yükseltin.";
 "Upgrade to Premium Pro" = "Premium Pro'ya yükselt";
 "Upright serif" = "Dik serif";
 "Usage billing" = "Kullanım başına faturalandırma";

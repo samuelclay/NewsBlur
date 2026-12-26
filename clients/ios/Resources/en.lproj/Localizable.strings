@@ -83,6 +83,7 @@
 "%@ per folder" = "%@ per folder";
 "%@ public comments" = "%@ public comments";
 "%@ queries · Index + open web" = "%@ queries · Index + open web";
+"%@ saves" = "%@ saves";
 "%@ searches" = "%@ searches";
 "%@ set to add" = "%@ set to add";
 "%@ set to keep" = "%@ set to keep";
@@ -142,6 +143,7 @@
 "100 stories" = "100 stories";
 "12 color flavors with light and dark variants." = "12 color flavors with light and dark variants.";
 "15 stories" = "15 stories";
+"15m+" = "15m+";
 "2,000 stories" = "2,000 stories";
 "20 stories" = "20 stories";
 "2x daily" = "2x daily";
@@ -152,6 +154,7 @@
 "5,000 stories" = "5,000 stories";
 "50 / 50 zigzag" = "50 / 50 zigzag";
 "500 stories" = "500 stories";
+"5–15m" = "5–15m";
 "60 / 40 feature" = "60 / 40 feature";
 "< 1 min left" = "< 1 min left";
 "< 15/month" = "< 15/month";
@@ -159,6 +162,7 @@
 "< 5/month" = "< 5/month";
 "< 60/month" = "< 60/month";
 "< 90/month" = "< 90/month";
+"<5m" = "<5m";
 "A clearer, closer sound" = "A clearer, closer sound";
 "A few [how many new sites to suggest for each folder: the fewest]" = "A few";
 "A folder it needs was renamed, moved or deleted after the proposal was made." = "A folder it needs was renamed, moved or deleted after the proposal was made.";
@@ -168,6 +172,7 @@
 "A proposal is already being made." = "A proposal is already being made.";
 "A text classifier on this site uses about %2$@ credits a month." = "A text classifier on this site uses about %2$@ credits a month.";
 "A text classifier on this site uses less than one credit a month." = "A text classifier on this site uses less than one credit a month.";
+"AI" = "AI";
 "AI finds the stories" = "AI finds the stories";
 "AI is looking through your sites" = "AI is looking through your sites";
 "AI is revising the proposal" = "AI is revising the proposal";
@@ -273,6 +278,7 @@
 "Analyzing images..." = "Analyzing images...";
 "Animation" = "Animation";
 "Another folder there already has this name." = "Another folder there already has this name.";
+"Any" = "Any";
 "Anything the AI should know" = "Anything the AI should know";
 "App Badge" = "App Badge";
 "App Icon" = "App Icon";
@@ -289,6 +295,7 @@
 "Applying it on %@ stopped partway, so some of your folders may have changed." = "Applying it on %@ stopped partway, so some of your folders may have changed.";
 "Applying it stopped partway, so some of your folders may have changed." = "Applying it stopped partway, so some of your folders may have changed.";
 "Applying..." = "Applying...";
+"Archive" = "Archive";
 "Arctic Cyan" = "Arctic Cyan";
 "Are you sure you wish to delete %@?" = "Are you sure you wish to delete %@?";
 "Are you sure you wish to mute %@?" = "Are you sure you wish to mute %@?";
@@ -349,6 +356,7 @@
 "Broadsheet" = "Broadsheet";
 "Bullets" = "Bullets";
 "Bundle folder name" = "Bundle folder name";
+"Business & Economics" = "Business & Economics";
 "Buttons" = "Buttons";
 "By %@" = "By %@";
 "By folder" = "By folder";
@@ -429,6 +437,7 @@
 "Compact" = "Compact";
 "Compact media" = "Compact media";
 "Compact tiles" = "Compact tiles";
+"Computing & Math" = "Computing & Math";
 "Configure" = "Configure";
 "Confirm mark read" = "Confirm mark read";
 "Connect AI agents with MCP server and CLI" = "Connect AI agents with MCP server and CLI";
@@ -473,6 +482,7 @@
 "Create account" = "Create account";
 "Create an account" = "Create an account";
 "Crisp edge" = "Crisp edge";
+"Culture & Arts" = "Culture & Arts";
 "Curl" = "Curl";
 "Current plan" = "Current plan";
 "Custom" = "Custom";
@@ -508,6 +518,7 @@
 "Dead sites it muted are unmuted." = "Dead sites it muted are unmuted.";
 "Dead sites that stopped publishing or keep failing" = "Dead sites that stopped publishing or keep failing";
 "Decline all copies" = "Decline all copies";
+"Deep Dives" = "Deep Dives";
 "Default" = "Default";
 "Default browser" = "Default browser";
 "Delete" = "Delete";
@@ -540,6 +551,7 @@
 "Describe topics, get matching feeds" = "Describe topics, get matching feeds";
 "Describe what you want to read and NewsBlur finds matching feeds" = "Describe what you want to read and NewsBlur finds matching feeds";
 "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description.";
+"Design & Internet" = "Design & Internet";
 "Digest Stack" = "Digest Stack";
 "Dim" = "Dim";
 "Discover" = "Discover";
@@ -651,6 +663,7 @@
 "Film Photo" = "Film Photo";
 "Film photography with notes on cameras and film stocks" = "Film photography with notes on cameras and film stocks";
 "Filter" = "Filter";
+"Filter by keyword..." = "Filter by keyword...";
 "Filter stories by date range" = "Filter stories by date range";
 "Final preview [a view of the review that shows every folder and site as they will be after applying]" = "Final preview";
 "Find %@ in the voice list" = "Find %@ in the voice list";
@@ -705,6 +718,7 @@
 "Font..." = "Font...";
 "Font…" = "Font…";
 "Footer" = "Footer";
+"For You" = "For You";
 "Forgot Password?" = "Forgot Password?";
 "Forgot your password?" = "Forgot your password?";
 "Forward %@ seconds" = "Forward %@ seconds";
@@ -765,6 +779,7 @@
 "Hide Reading Footer" = "Hide Reading Footer";
 "Hide Sidebar" = "Hide Sidebar";
 "Hide Story Titles" = "Hide Story Titles";
+"Hide Tags" = "Hide Tags";
 "Hide Text" = "Hide Text";
 "Hide [training level]" = "Hide";
 "Hide beats any number of likes:" = "Hide beats any number of likes:";
@@ -885,8 +900,10 @@
 "Left thumb" = "Left thumb";
 "Length" = "Length";
 "Length & Style" = "Length & Style";
+"Less like this" = "Less like this";
 "Less than 1" = "Less than 1";
 "Let NewsBlur organize your sites" = "Let NewsBlur organize your sites";
+"Life & Mind" = "Life & Mind";
 "Light" = "Light";
 "Light appearance" = "Light appearance";
 "Light spread" = "Light spread";
@@ -1021,6 +1038,7 @@
 "Monthly limit" = "Monthly limit";
 "Monthly listening" = "Monthly listening";
 "More credits a month for natural language classifiers" = "More credits a month for natural language classifiers";
+"More like this" = "More like this";
 "More stories take more disk space, but otherwise have no noticeable effect on performance." = "More stories take more disk space, but otherwise have no noticeable effect on performance.";
 "More voices" = "More voices";
 "Morning" = "Morning";
@@ -1239,6 +1257,7 @@
 "Paused" = "Paused";
 "Percentage of the visible story scrolled by Space or Shift-Space" = "Percentage of the visible story scrolled by Space or Shift-Space";
 "Permanently delete account" = "Permanently delete account";
+"Personal Essays" = "Personal Essays";
 "Personal blogs about restoring old houses" = "Personal blogs about restoring old houses";
 "Photo + footer" = "Photo + footer";
 "Photo left" = "Photo left";
@@ -1469,15 +1488,18 @@
 "Schedule" = "Schedule";
 "Sci-Fi & Books" = "Sci-Fi & Books";
 "Science" = "Science";
+"Science & Nature" = "Science & Nature";
 "Scientists explaining new research in plain language" = "Scientists explaining new research in plain language";
 "Scroll" = "Scroll";
 "Scroll horizontally" = "Scroll horizontally";
 "Scroll to Comments" = "Scroll to Comments";
 "Scroll to comments" = "Scroll to comments";
 "Seam pill" = "Seam pill";
+"Search" = "Search";
 "Search YouTube channels..." = "Search YouTube channels...";
 "Search again" = "Search again";
 "Search by email or username" = "Search by email or username";
+"Search essays by theme, idea..." = "Search essays by theme, idea...";
 "Search feeds" = "Search feeds";
 "Search interests and sites" = "Search interests and sites";
 "Search is only available to\npremium subscribers" = "Search is only available to\npremium subscribers";
@@ -1504,6 +1526,7 @@
 "Select text in the story above to quote" = "Select text in the story above to quote";
 "Selected" = "Selected";
 "Selected voice" = "Selected voice";
+"Semantic" = "Semantic";
 "Send" = "Send";
 "Send This Story To..." = "Send This Story To...";
 "Send To…" = "Send To…";
@@ -1537,6 +1560,7 @@
 "Sharp corners" = "Sharp corners";
 "Shelf" = "Shelf";
 "Short" = "Short";
+"Short Reads" = "Short Reads";
 "Short [grid height]" = "Short";
 "Short [preview length]" = "Short";
 "Show" = "Show";
@@ -1554,6 +1578,7 @@
 "Show Sidebar" = "Show Sidebar";
 "Show Sites" = "Show Sites";
 "Show Story Titles" = "Show Story Titles";
+"Show Timeless Reads" = "Show Timeless Reads";
 "Show Train" = "Show Train";
 "Show Widely Read Stories" = "Show Widely Read Stories";
 "Show actions" = "Show actions";
@@ -1577,6 +1602,7 @@
 "Show without icons" = "Show without icons";
 "Shows an \"N new stories\" pill when stories arrive in the open feed or folder." = "Shows an \"N new stories\" pill when stories arrive in the open feed or folder.";
 "Shows the music settings" = "Shows the music settings";
+"Shuffle" = "Shuffle";
 "Side thumb" = "Side thumb";
 "Sidebar" = "Sidebar";
 "Sidecar" = "Sidecar";
@@ -1623,6 +1649,7 @@
 "Small Right" = "Small Right";
 "Small [text size]" = "Small";
 "Smoked glass" = "Smoked glass";
+"Society & History" = "Society & History";
 "Soft" = "Soft";
 "Soft tiles" = "Soft tiles";
 "Soft tint" = "Soft tint";
@@ -1828,6 +1855,7 @@
 "Theme" = "Theme";
 "Theme variant for dark mode" = "Theme variant for dark mode";
 "Theme variant for light mode" = "Theme variant for light mode";
+"Themes & Tags" = "Themes & Tags";
 "Then from %@" = "Then from %@";
 "Then from this list" = "Then from this list";
 "There was nothing for the AI to organize. Open more of your folders, or choose Reorganize so it can add folders." = "There was nothing for the AI to organize. Open more of your folders, or choose Reorganize so it can add folders.";
@@ -1861,6 +1889,7 @@
 "Tile cards" = "Tile cards";
 "Time left" = "Time left";
 "Time left in story" = "Time left in story";
+"Timeless Reads" = "Timeless Reads";
 "Timeline" = "Timeline";
 "Tint" = "Tint";
 "Tinted" = "Tinted";
@@ -1886,6 +1915,7 @@
 "Toolbar" = "Toolbar";
 "Top" = "Top";
 "Top Level" = "Top Level";
+"Top Saved" = "Top Saved";
 "Top banner" = "Top banner";
 "Top color rail" = "Top color rail";
 "Top level" = "Top level";
@@ -1994,6 +2024,7 @@
 "Upgrade to Premium Archive" = "Upgrade to Premium Archive";
 "Upgrade to Premium Archive Extra" = "Upgrade to Premium Archive Extra";
 "Upgrade to Premium Archive for %@ credits a month." = "Upgrade to Premium Archive for %@ credits a month.";
+"Upgrade to Premium Archive for semantic search and adaptive For You ranking." = "Upgrade to Premium Archive for semantic search and adaptive For You ranking.";
 "Upgrade to Premium Pro" = "Upgrade to Premium Pro";
 "Upright serif" = "Upright serif";
 "Usage billing" = "Usage billing";

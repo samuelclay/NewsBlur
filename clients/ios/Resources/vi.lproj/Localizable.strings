@@ -83,6 +83,7 @@
 "%@ per folder" = "%@ mỗi thư mục";
 "%@ public comments" = "%@ bình luận công khai";
 "%@ queries · Index + open web" = "%@ truy vấn · Chỉ mục + web mở";
+"%@ saves" = "%@ lượt lưu";
 "%@ searches" = "%@ lượt tìm kiếm";
 "%@ set to add" = "Đã chọn thêm %@";
 "%@ set to keep" = "Đã chọn giữ lại %@";
@@ -142,6 +143,7 @@
 "100 stories" = "100 bài viết";
 "12 color flavors with light and dark variants." = "12 bảng màu với các biến thể sáng và tối.";
 "15 stories" = "15 bài viết";
+"15m+" = "Từ 15 phút";
 "2,000 stories" = "2.000 bài viết";
 "20 stories" = "20 bài viết";
 "2x daily" = "2 lần mỗi ngày";
@@ -152,6 +154,7 @@
 "5,000 stories" = "5.000 bài viết";
 "50 / 50 zigzag" = "50 / 50 răng cưa";
 "500 stories" = "500 bài viết";
+"5–15m" = "5–15 phút";
 "60 / 40 feature" = "Tính năng 60 / 40";
 "< 1 min left" = "Còn dưới 1 phút";
 "< 15/month" = "< 15/tháng";
@@ -159,6 +162,7 @@
 "< 5/month" = "< 5/tháng";
 "< 60/month" = "< 60/tháng";
 "< 90/month" = "< 90/tháng";
+"<5m" = "<5 phút";
 "A clearer, closer sound" = "Âm thanh rõ và gần hơn";
 "A few [how many new sites to suggest for each folder: the fewest]" = "Một vài";
 "A folder it needs was renamed, moved or deleted after the proposal was made." = "Một thư mục cần dùng đã được đổi tên, di chuyển hoặc xóa sau khi đề xuất được tạo.";
@@ -168,6 +172,7 @@
 "A proposal is already being made." = "Đang tạo đề xuất.";
 "A text classifier on this site uses about %2$@ credits a month." = "Một bộ phân loại văn bản trên trang web này dùng khoảng %2$@ tín dụng mỗi tháng.";
 "A text classifier on this site uses less than one credit a month." = "Một bộ phân loại văn bản trên trang web này dùng chưa đến 1 tín dụng mỗi tháng.";
+"AI" = "AI";
 "AI finds the stories" = "AI tìm các bài viết";
 "AI is looking through your sites" = "AI đang xem qua các trang web của bạn";
 "AI is revising the proposal" = "AI đang chỉnh sửa đề xuất";
@@ -273,6 +278,7 @@
 "Analyzing images..." = "Đang phân tích hình ảnh...";
 "Animation" = "Hoạt ảnh";
 "Another folder there already has this name." = "Đã có thư mục khác ở đó mang tên này.";
+"Any" = "Bất kỳ";
 "Anything the AI should know" = "AI cần biết điều gì?";
 "App Badge" = "Huy hiệu ứng dụng";
 "App Icon" = "Biểu tượng ứng dụng";
@@ -289,6 +295,7 @@
 "Applying it on %@ stopped partway, so some of your folders may have changed." = "Quá trình áp dụng trên %@ đã dừng giữa chừng, nên một số thư mục của bạn có thể đã thay đổi.";
 "Applying it stopped partway, so some of your folders may have changed." = "Quá trình áp dụng đã dừng giữa chừng, nên một số thư mục của bạn có thể đã thay đổi.";
 "Applying..." = "Đang áp dụng...";
+"Archive" = "Archive";
 "Arctic Cyan" = "Xanh lục lam Bắc Cực";
 "Are you sure you wish to delete %@?" = "Bạn có chắc chắn muốn xóa %@ không?";
 "Are you sure you wish to mute %@?" = "Bạn có chắc muốn tắt tiếng %@ không?";
@@ -349,6 +356,7 @@
 "Broadsheet" = "Báo khổ lớn";
 "Bullets" = "Dấu đầu dòng";
 "Bundle folder name" = "Tên thư mục gói";
+"Business & Economics" = "Kinh doanh & kinh tế";
 "Buttons" = "Nút";
 "By %@" = "Bởi %@";
 "By folder" = "Theo thư mục";
@@ -429,6 +437,7 @@
 "Compact" = "Gọn";
 "Compact media" = "Phương tiện gọn";
 "Compact tiles" = "Ô thu gọn";
+"Computing & Math" = "Tin học & Toán học";
 "Configure" = "Cấu hình";
 "Confirm mark read" = "Xác nhận đánh dấu đã đọc";
 "Connect AI agents with MCP server and CLI" = "Kết nối tác nhân AI với máy chủ MCP và CLI";
@@ -473,6 +482,7 @@
 "Create account" = "Tạo tài khoản";
 "Create an account" = "Tạo tài khoản";
 "Crisp edge" = "Viền sắc nét";
+"Culture & Arts" = "Văn hóa & nghệ thuật";
 "Curl" = "Cuộn";
 "Current plan" = "Gói hiện tại";
 "Custom" = "Tùy chỉnh";
@@ -508,6 +518,7 @@
 "Dead sites it muted are unmuted." = "Đã bật tiếng lại cho các trang web không còn hoạt động mà AI đã tắt tiếng.";
 "Dead sites that stopped publishing or keep failing" = "Trang web không còn hoạt động do ngừng xuất bản hoặc liên tục gặp lỗi";
 "Decline all copies" = "Từ chối tất cả bản sao";
+"Deep Dives" = "Phân tích chuyên sâu";
 "Default" = "Mặc định";
 "Default browser" = "Trình duyệt mặc định";
 "Delete" = "Xóa";
@@ -540,6 +551,7 @@
 "Describe topics, get matching feeds" = "Mô tả chủ đề, nhận các nguồn cấp phù hợp";
 "Describe what you want to read and NewsBlur finds matching feeds" = "Mô tả nội dung bạn muốn đọc và NewsBlur sẽ tìm các nguồn cấp phù hợp";
 "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "Mô tả nguồn cấp bạn muốn là tính năng của gói Premium Archive. Nâng cấp để tìm kiếm theo mô tả.";
+"Design & Internet" = "Thiết kế & Internet";
 "Digest Stack" = "Chồng bản tóm tắt";
 "Dim" = "Tối mờ";
 "Discover" = "Khám phá";
@@ -651,6 +663,7 @@
 "Film Photo" = "Ảnh phim";
 "Film photography with notes on cameras and film stocks" = "Nhiếp ảnh phim cùng ghi chú về máy ảnh và các loại phim";
 "Filter" = "Lọc";
+"Filter by keyword..." = "Lọc theo từ khóa...";
 "Filter stories by date range" = "Lọc bài viết theo khoảng ngày";
 "Final preview [a view of the review that shows every folder and site as they will be after applying]" = "Xem trước cuối cùng";
 "Find %@ in the voice list" = "Tìm %@ trong danh sách giọng đọc";
@@ -705,6 +718,7 @@
 "Font..." = "Phông chữ...";
 "Font…" = "Phông chữ…";
 "Footer" = "Chân trang";
+"For You" = "Dành cho bạn";
 "Forgot Password?" = "Quên mật khẩu?";
 "Forgot your password?" = "Bạn quên mật khẩu?";
 "Forward %@ seconds" = "Tiến %@ giây";
@@ -765,6 +779,7 @@
 "Hide Reading Footer" = "Ẩn chân trang đọc";
 "Hide Sidebar" = "Ẩn thanh bên";
 "Hide Story Titles" = "Ẩn tiêu đề bài viết";
+"Hide Tags" = "Ẩn thẻ";
 "Hide Text" = "Ẩn văn bản";
 "Hide [training level]" = "Ẩn";
 "Hide beats any number of likes:" = "“Ẩn” có giá trị hơn bất kỳ số lượt thích nào:";
@@ -885,8 +900,10 @@
 "Left thumb" = "Ngón cái bên trái";
 "Length" = "Độ dài";
 "Length & Style" = "Độ dài & phong cách";
+"Less like this" = "Ít nội dung tương tự";
 "Less than 1" = "Chưa đến 1";
 "Let NewsBlur organize your sites" = "Để NewsBlur sắp xếp các trang web của bạn";
+"Life & Mind" = "Đời sống & tâm trí";
 "Light" = "Sáng";
 "Light appearance" = "Giao diện sáng";
 "Light spread" = "Tỏa sáng nhẹ";
@@ -1021,6 +1038,7 @@
 "Monthly limit" = "Giới hạn hàng tháng";
 "Monthly listening" = "Thời lượng nghe hàng tháng";
 "More credits a month for natural language classifiers" = "Thêm tín dụng hàng tháng cho bộ phân loại ngôn ngữ tự nhiên";
+"More like this" = "Tương tự nội dung này";
 "More stories take more disk space, but otherwise have no noticeable effect on performance." = "Nhiều bài viết hơn sẽ chiếm thêm dung lượng đĩa, nhưng ngoài ra không ảnh hưởng đáng kể đến hiệu năng.";
 "More voices" = "Thêm giọng đọc";
 "Morning" = "Buổi sáng";
@@ -1239,6 +1257,7 @@
 "Paused" = "Đã tạm dừng";
 "Percentage of the visible story scrolled by Space or Shift-Space" = "Tỷ lệ phần trăm bài viết đang hiển thị được cuộn bằng phím cách hoặc Shift-Phím cách";
 "Permanently delete account" = "Xóa tài khoản vĩnh viễn";
+"Personal Essays" = "Bài luận cá nhân";
 "Personal blogs about restoring old houses" = "Blog cá nhân về việc cải tạo nhà cũ";
 "Photo + footer" = "Ảnh + chân trang";
 "Photo left" = "Ảnh bên trái";
@@ -1469,15 +1488,18 @@
 "Schedule" = "Lịch";
 "Sci-Fi & Books" = "Khoa học viễn tưởng & sách";
 "Science" = "Khoa học";
+"Science & Nature" = "Khoa học & thiên nhiên";
 "Scientists explaining new research in plain language" = "Các nhà khoa học giải thích nghiên cứu mới bằng ngôn ngữ dễ hiểu";
 "Scroll" = "Cuộn";
 "Scroll horizontally" = "Cuộn ngang";
 "Scroll to Comments" = "Cuộn đến phần bình luận";
 "Scroll to comments" = "Cuộn đến phần bình luận";
 "Seam pill" = "Nhãn hình viên thuốc trên đường phân cách";
+"Search" = "Tìm kiếm";
 "Search YouTube channels..." = "Tìm kênh YouTube...";
 "Search again" = "Tìm kiếm lại";
 "Search by email or username" = "Tìm theo email hoặc tên người dùng";
+"Search essays by theme, idea..." = "Tìm bài luận theo giao diện, ý tưởng...";
 "Search feeds" = "Tìm kiếm nguồn cấp";
 "Search interests and sites" = "Tìm kiếm chủ đề quan tâm và trang web";
 "Search is only available to\npremium subscribers" = "Tìm kiếm chỉ dành cho người đăng ký\nPremium";
@@ -1504,6 +1526,7 @@
 "Select text in the story above to quote" = "Chọn văn bản trong bài viết phía trên để trích dẫn";
 "Selected" = "Đã chọn";
 "Selected voice" = "Giọng đọc đã chọn";
+"Semantic" = "Ngữ nghĩa";
 "Send" = "Gửi";
 "Send This Story To..." = "Gửi bài viết này đến...";
 "Send To…" = "Gửi đến…";
@@ -1537,6 +1560,7 @@
 "Sharp corners" = "Góc nhọn";
 "Shelf" = "Kệ";
 "Short" = "Ngắn";
+"Short Reads" = "Bài đọc ngắn";
 "Short [grid height]" = "Thấp";
 "Short [preview length]" = "Ngắn";
 "Show" = "Hiển thị";
@@ -1554,6 +1578,7 @@
 "Show Sidebar" = "Hiển thị thanh bên";
 "Show Sites" = "Hiển thị trang web";
 "Show Story Titles" = "Hiển thị tiêu đề bài viết";
+"Show Timeless Reads" = "Hiện Bài đọc vượt thời gian";
 "Show Train" = "Hiện Huấn luyện";
 "Show Widely Read Stories" = "Hiển thị bài viết được đọc nhiều";
 "Show actions" = "Hiện hành động";
@@ -1577,6 +1602,7 @@
 "Show without icons" = "Hiển thị không có biểu tượng";
 "Shows an \"N new stories\" pill when stories arrive in the open feed or folder." = "Hiển thị nhãn “N bài viết mới” khi có bài viết mới trong nguồn cấp hoặc thư mục đang mở.";
 "Shows the music settings" = "Hiện cài đặt nhạc";
+"Shuffle" = "Xáo trộn";
 "Side thumb" = "Hình thu nhỏ bên cạnh";
 "Sidebar" = "Thanh bên";
 "Sidecar" = "Sidecar";
@@ -1623,6 +1649,7 @@
 "Small Right" = "Nhỏ bên phải";
 "Small [text size]" = "Nhỏ";
 "Smoked glass" = "Kính khói";
+"Society & History" = "Xã hội & Lịch sử";
 "Soft" = "Mềm";
 "Soft tiles" = "Ô vuông mềm mại";
 "Soft tint" = "Tông màu nhạt";
@@ -1828,6 +1855,7 @@
 "Theme" = "Giao diện";
 "Theme variant for dark mode" = "Biến thể giao diện cho chế độ tối";
 "Theme variant for light mode" = "Biến thể giao diện cho chế độ sáng";
+"Themes & Tags" = "Giao diện & thẻ";
 "Then from %@" = "Tiếp theo từ %@";
 "Then from this list" = "Tiếp theo từ danh sách này";
 "There was nothing for the AI to organize. Open more of your folders, or choose Reorganize so it can add folders." = "AI không có gì để sắp xếp. Hãy mở thêm thư mục hoặc chọn Sắp xếp lại để AI có thể thêm thư mục.";
@@ -1861,6 +1889,7 @@
 "Tile cards" = "Thẻ ô";
 "Time left" = "Thời gian còn lại";
 "Time left in story" = "Thời gian còn lại trong bài viết";
+"Timeless Reads" = "Bài đọc vượt thời gian";
 "Timeline" = "Dòng thời gian";
 "Tint" = "Tông màu";
 "Tinted" = "Nhuốm màu";
@@ -1886,6 +1915,7 @@
 "Toolbar" = "Thanh công cụ";
 "Top" = "Trên cùng";
 "Top Level" = "Cấp cao nhất";
+"Top Saved" = "Bài viết đã lưu hàng đầu";
 "Top banner" = "Biểu ngữ trên cùng";
 "Top color rail" = "Dải màu phía trên";
 "Top level" = "Cấp cao nhất";
@@ -1994,6 +2024,7 @@
 "Upgrade to Premium Archive" = "Nâng cấp lên Premium Archive";
 "Upgrade to Premium Archive Extra" = "Nâng cấp lên Premium Archive Extra";
 "Upgrade to Premium Archive for %@ credits a month." = "Nâng cấp lên gói Premium Archive để nhận %@ tín dụng mỗi tháng.";
+"Upgrade to Premium Archive for semantic search and adaptive For You ranking." = "Nâng cấp lên Premium Archive để dùng tìm kiếm ngữ nghĩa và xếp hạng For You thích ứng.";
 "Upgrade to Premium Pro" = "Nâng cấp lên Premium Pro";
 "Upright serif" = "Phông serif đứng";
 "Usage billing" = "Tính phí theo mức sử dụng";

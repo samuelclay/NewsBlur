@@ -464,6 +464,11 @@ msgid_plural "%(count)s replies"
 msgstr[0] "%(count)s câu trả lời"
 
 #, python-format
+msgid "%(count)s save"
+msgid_plural "%(count)s saves"
+msgstr[0] "%(count)s lượt lưu"
+
+#, python-format
 msgid "%(count)s saved"
 msgid_plural "%(count)s saved"
 msgstr[0] "%(count)s đã lưu"
@@ -1260,6 +1265,9 @@ msgstr "10 giờ"
 msgid "12-hour"
 msgstr "12 giờ"
 
+msgid "15m+"
+msgstr "15 phút trở lên"
+
 msgid "16:10 floating"
 msgstr "16:10 nổi"
 
@@ -1299,6 +1307,9 @@ msgstr "Zíc zắc 50/50"
 msgid "5× faster feed updates"
 msgstr "Cập nhật nguồn cấp dữ liệu nhanh hơn 5 lần"
 
+msgid "5–15m"
+msgstr "5–15 phút"
+
 #, python-format
 msgid "< %(count)s story/month"
 msgid_plural "< %(count)s stories/month"
@@ -1310,6 +1321,9 @@ msgstr "< %(value_1)s/tháng"
 
 msgid "< 30 stories/month"
 msgstr "< 30 bài/tháng"
+
+msgid "<5m"
+msgstr "Dưới 5 phút"
 
 #, python-format
 msgid "<b>%(value_1)s day</b> &mdash; exceeds your plan limit of %(value_3)s days"
@@ -1387,6 +1401,9 @@ msgstr "Một bộ phân loại văn bản trên trang web này dùng chưa đ�
 
 msgid "A to Z"
 msgstr "A đến Z"
+
+msgid "AI"
+msgstr "AI"
 
 msgid "AI Model"
 msgstr "Mô hình AI"
@@ -1475,6 +1492,9 @@ msgstr "Bookmarklet Thêm trang web &amp; Chia sẻ bài viết"
 
 msgid "Add a classifier"
 msgstr "Thêm bộ phân loại"
+
+msgid "Add a custom theme (e.g. urbanism, craft)…"
+msgstr "Thêm giao diện tùy chỉnh (ví dụ: đô thị học, thủ công)…"
 
 msgid "Add a forwarding address"
 msgstr "Thêm địa chỉ chuyển tiếp"
@@ -1803,6 +1823,9 @@ msgstr "Một thư mục khác ở đó đã có tên này."
 
 msgid "Any"
 msgstr "Bất kỳ"
+
+msgid "Any length"
+msgstr "Độ dài bất kỳ"
 
 msgid ""
 "Any public web page: Twitter profiles, Reddit threads, GitHub repos, product pages, job boards, government "
@@ -2224,6 +2247,9 @@ msgstr "Đánh giá sách khoa học viễn tưởng và kỳ ảo mới"
 msgid "Bookmarklet"
 msgstr "Bookmarklet"
 
+msgid "Boosted — click to mute this topic"
+msgstr "Đã tăng ưu tiên — nhấp để tắt tiếng chủ đề này"
+
 msgid "Borderless"
 msgstr "Không viền"
 
@@ -2320,6 +2346,9 @@ msgstr "Gạch đầu dòng"
 
 msgid "Bullets"
 msgstr "Gạch đầu dòng"
+
+msgid "Business & Economics"
+msgstr "Kinh doanh & Kinh tế"
 
 msgid "Buttons"
 msgstr "Nút"
@@ -2676,6 +2705,9 @@ msgstr ""
 msgid "Click to block"
 msgstr "Nhấp để chặn"
 
+msgid "Click to boost this topic"
+msgstr "Nhấp để tăng ưu tiên chủ đề này"
+
 msgid "Click to rebind shortcut"
 msgstr "Nhấp để gán lại phím tắt"
 
@@ -2795,6 +2827,9 @@ msgstr "Khoảng cách gọn: dày đặc hơn"
 
 msgid "Complete data ownership"
 msgstr "Toàn quyền sở hữu dữ liệu"
+
+msgid "Computing & Math"
+msgstr "Máy tính & Toán học"
 
 msgid "Concentric card"
 msgstr "Thẻ đồng tâm"
@@ -3041,6 +3076,9 @@ msgstr "Sáng tạo"
 msgid "Credit"
 msgstr "Tín dụng"
 
+msgid "Culture & Arts"
+msgstr "Văn hóa & nghệ thuật"
+
 msgid "Current plan"
 msgstr "Gói hiện tại"
 
@@ -3211,6 +3249,9 @@ msgstr "Từ chối tất cả bản sao"
 msgid "Decrease focus level"
 msgstr "Giảm mức Tập trung"
 
+msgid "Deep Dives"
+msgstr "Chuyên sâu"
+
 msgid "Deep reads the community gave real time to"
 msgstr "Những bài đọc chuyên sâu mà cộng đồng thực sự dành thời gian đọc"
 
@@ -3305,6 +3346,9 @@ msgstr "Mô tả nội dung bạn muốn đọc để NewsBlur tìm các nguồn
 
 msgid "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description."
 msgstr "Mô tả nguồn cấp bạn muốn là tính năng của gói Premium Archive. Nâng cấp để tìm kiếm theo mô tả."
+
+msgid "Design & Internet"
+msgstr "Thiết kế & internet"
 
 msgctxt "summary length"
 msgid "Detailed"
@@ -3711,6 +3755,14 @@ msgstr "Còn chuyên sâu hơn"
 msgid "Evening"
 msgstr "Buổi chiều"
 
+msgid "Evergreen essays and enduring long-form writing"
+msgstr "Bài luận vượt thời gian và những bài viết dài trường tồn"
+
+msgid "Evergreen essays in this collection, ranked by lasting craft and your reading signals."
+msgstr ""
+"Các bài luận vượt thời gian trong bộ sưu tập này, được xếp hạng dựa trên chất lượng bền vững và tín hiệu "
+"đọc của bạn."
+
 msgid "Every"
 msgstr "Mỗi"
 
@@ -4079,6 +4131,9 @@ msgstr "Lọc thao tác hoặc phím…"
 msgid "Filter by date range"
 msgstr "Lọc theo khoảng thời gian"
 
+msgid "Filter by keyword (Archive unlocks semantic search)…"
+msgstr "Lọc theo từ khóa (Archive mở khóa tính năng tìm kiếm ngữ nghĩa)…"
+
 msgid "Filter by site or classifier..."
 msgstr "Lọc theo trang web hoặc bộ phân loại..."
 
@@ -4349,6 +4404,9 @@ msgstr "Dành cho Mac"
 
 msgid "For Safari on Mac"
 msgstr "Dành cho Safari trên Mac"
+
+msgid "For You"
+msgstr "Dành cho bạn"
 
 msgid "Force all tall stories to have a max height"
 msgstr "Buộc tất cả bài viết dài có chiều cao tối đa"
@@ -5440,6 +5498,9 @@ msgstr "Căn trái"
 msgid "Length"
 msgstr "Độ dài"
 
+msgid "Less like this"
+msgstr "Ít nội dung như thế này hơn"
+
 msgid "Less than 1"
 msgstr "Dưới 1"
 
@@ -5451,6 +5512,9 @@ msgstr "Bắt đầu thôi "
 
 msgid "Let's get some sites to read."
 msgstr "Hãy tìm một vài trang web để đọc."
+
+msgid "Life & Mind"
+msgstr "Cuộc sống & tâm trí"
 
 msgid "Light"
 msgstr "Sáng"
@@ -5946,6 +6010,9 @@ msgstr "Thêm tín dụng mỗi tháng cho bộ phân loại ngôn ngữ tự nh
 msgid "More from Reddit"
 msgstr "Thêm từ Reddit"
 
+msgid "More like this"
+msgstr "Nhiều nội dung như thế này hơn"
+
 msgid "More voices"
 msgstr "Thêm giọng đọc"
 
@@ -6041,6 +6108,9 @@ msgstr "Tắt tiếng trang web"
 msgid "Mute this site"
 msgstr "Tắt tiếng trang web này"
 
+msgid "Mute this theme"
+msgstr "Tắt tiếng giao diện này"
+
 msgid "Muted"
 msgstr "Đã tắt tiếng"
 
@@ -6056,6 +6126,9 @@ msgstr "Đã tắt tiếng · tự bật lại sau %(time)s"
 
 msgid "Muted · unmuting soon"
 msgstr "Đã tắt tiếng · sắp bật lại"
+
+msgid "Muted — click to clear"
+msgstr "Đã tắt tiếng — nhấp để xóa"
 
 msgid "My shared stories are public and anybody can reply to me"
 msgstr "Bài viết tôi chia sẻ ở chế độ công khai và bất kỳ ai cũng có thể trả lời tôi"
@@ -7194,6 +7267,9 @@ msgstr "Theo trang web"
 msgid "Per-feed notification settings"
 msgstr "Cài đặt thông báo cho từng nguồn cấp"
 
+msgid "Personal Essays"
+msgstr "Bài luận cá nhân"
+
 msgid "Personal blogs about restoring old houses"
 msgstr "Blog cá nhân về việc phục dựng những ngôi nhà cổ"
 
@@ -7743,6 +7819,9 @@ msgstr "Đọc phần nổi bật của bài viết đã lưu là một %(link_s
 
 msgid "Reading saved story..."
 msgstr "Đang đọc bài viết đã lưu..."
+
+msgid "Reading time"
+msgstr "Thời gian đọc"
 
 msgid "Reading view"
 msgstr "Chế độ đọc"
@@ -8324,6 +8403,9 @@ msgstr ""
 msgid "Science"
 msgstr "Khoa học"
 
+msgid "Science & Nature"
+msgstr "Khoa học & thiên nhiên"
+
 msgid "Scientists explaining new research in plain language"
 msgstr "Các nhà khoa học giải thích nghiên cứu mới bằng ngôn ngữ dễ hiểu"
 
@@ -8387,6 +8469,9 @@ msgstr "Tìm kiếm và hộp thoại"
 msgid "Search All Site Stories"
 msgstr "Tìm trong bài viết từ mọi trang web"
 
+msgid "Search Timeless Reads"
+msgstr "Tìm kiếm Bài đọc vượt thời gian"
+
 msgid "Search YouTube channels..."
 msgstr "Tìm kiếm kênh YouTube..."
 
@@ -8404,6 +8489,9 @@ msgstr "Tìm kiếm trong kho lưu trữ..."
 
 msgid "Search by name, keyword, or paste a URL..."
 msgstr "Tìm kiếm theo tên, từ khóa hoặc dán URL..."
+
+msgid "Search essays by theme, idea, or question…"
+msgstr "Tìm bài luận theo giao diện, ý tưởng hoặc câu hỏi…"
 
 msgid "Search everything with: newsblur stories search \"machine learning\""
 msgstr "Tìm kiếm mọi thứ bằng: newsblur stories search \"machine learning\""
@@ -8609,6 +8697,9 @@ msgstr "Chọn một bài viết trong danh sách tiêu đề sẽ đánh dấu 
 msgid "Self-Hosted"
 msgstr "Tự lưu trữ"
 
+msgid "Semantic"
+msgstr "Ngữ nghĩa"
+
 msgid "Semantic matching finds stories about the same topic with different headlines"
 msgstr "Tính năng so khớp ngữ nghĩa tìm các bài viết về cùng chủ đề nhưng có tiêu đề khác nhau"
 
@@ -8773,6 +8864,9 @@ msgstr "Mua sắm"
 msgid "Short"
 msgstr "Ngắn"
 
+msgid "Short Reads"
+msgstr "Bài đọc ngắn"
+
 msgid "Shorten all"
 msgstr "Rút gọn tất cả"
 
@@ -8861,6 +8955,16 @@ msgstr "Hiển thị chú giải công cụ"
 msgid "Show unread counts in the window title"
 msgstr "Hiển thị số bài chưa đọc trên tiêu đề cửa sổ"
 
+msgid "Showing Top Saved essays. Upgrade to Premium Archive for adaptive For You ranking and custom theme steering."
+msgstr ""
+"Đang hiển thị các bài luận được lưu nhiều nhất. Nâng cấp lên Premium Archive để dùng xếp hạng For You thích"
+" ứng và tùy chỉnh định hướng giao diện."
+
+msgid "Showing keyword matches. Upgrade to Premium Archive for semantic search and adaptive For You ranking."
+msgstr ""
+"Đang hiển thị kết quả khớp từ khóa. Nâng cấp lên Premium Archive để dùng tìm kiếm ngữ nghĩa và xếp hạng For"
+" You thích ứng."
+
 #, python-format
 msgid "Showing stories between <b>%(start_date)s</b> and <b>%(end_date)s</b>"
 msgstr "Đang hiển thị bài viết từ <b>%(start_date)s</b> đến <b>%(end_date)s</b>"
@@ -8879,6 +8983,9 @@ msgstr "Đang hiển thị bài viết vào <b>%(date)s</b>"
 
 msgid "Shows a toolbar button with your unread count"
 msgstr "Hiển thị nút trên thanh công cụ kèm số bài chưa đọc"
+
+msgid "Shuffle"
+msgstr "Xáo trộn"
 
 msgid "Side thumb"
 msgstr "Hình thu nhỏ bên"
@@ -9062,6 +9169,9 @@ msgstr "Kết nối mạng xã hội"
 msgid "Social features"
 msgstr "Tính năng mạng xã hội"
 
+msgid "Society & History"
+msgstr "Xã hội & Lịch sử"
+
 msgid "Soft"
 msgstr "Mềm"
 
@@ -9151,6 +9261,9 @@ msgstr "Sắp xếp "
 
 msgid "Sort By"
 msgstr "Sắp xếp theo"
+
+msgid "Sort essays"
+msgstr "Sắp xếp bài luận"
 
 msgid "Sort the river oldest-first or newest-first from the feed options popover."
 msgstr "Sắp xếp dòng tin từ cũ đến mới hoặc từ mới đến cũ trong menu tùy chọn nguồn cấp."
@@ -9864,6 +9977,11 @@ msgstr "Công nghệ"
 msgid "Temporarily turn off feeds"
 msgstr "Tạm thời tắt nguồn cấp"
 
+msgid "Tens of thousands of enduring essays and blogs, tagged by theme and tuned to what holds your attention."
+msgstr ""
+"Hàng chục nghìn bài luận và blog lâu bền, được gắn thẻ theo giao diện và điều chỉnh phù hợp với những gì "
+"thu hút bạn."
+
 msgid "Terminal"
 msgstr "Thiết bị đầu cuối"
 
@@ -10119,8 +10237,14 @@ msgstr "Giao diện: Sáng"
 msgid "Theme: Sepia"
 msgstr "Giao diện: Nâu đỏ"
 
+msgid "Themes"
+msgstr "Giao diện"
+
 msgid "Themes & Customization"
 msgstr "Giao diện & Tùy chỉnh"
+
+msgid "Themes & Tags"
+msgstr "Giao diện & thẻ"
 
 #, python-format
 msgid "Then from %(source)s"
@@ -10374,6 +10498,12 @@ msgstr "Khoảng thời gian"
 msgid "Time: %(value_1)s"
 msgstr "Thời gian: %(value_1)s"
 
+msgid "Timeless Reads"
+msgstr "Bài đọc vượt thời gian"
+
+msgid "Timeless Reads on NewsBlur"
+msgstr "Bài viết vượt thời gian về NewsBlur"
+
 msgid "Timeline"
 msgstr "Dòng thời gian"
 
@@ -10525,6 +10655,9 @@ msgstr "Tên miền hàng đầu"
 msgid "Top Level"
 msgstr "Cấp cao nhất"
 
+msgid "Top Saved"
+msgstr "Được lưu nhiều nhất"
+
 msgid "Top banner"
 msgstr "Biểu ngữ trên cùng"
 
@@ -10553,6 +10686,9 @@ msgid "Train NewsBlur to show you what you want and hide what you don't. You're 
 msgstr ""
 "Huấn luyện NewsBlur để hiển thị nội dung bạn muốn và ẩn nội dung bạn không muốn. Bạn nắm quyền kiểm soát, "
 "không phải thuật toán."
+
+msgid "Train Timeless Reads"
+msgstr "Huấn luyện bài đọc vượt thời gian"
 
 msgid "Train across folders or globally on Premium Archive"
 msgstr "Huấn luyện trên nhiều thư mục hoặc trên toàn bộ nội dung với Premium Archive"
@@ -10948,6 +11084,9 @@ msgstr "Nâng cấp"
 #, python-format
 msgid "Upgrade to %(value_1)s"
 msgstr "Nâng cấp lên %(value_1)s"
+
+msgid "Upgrade to Archive"
+msgstr "Nâng cấp lên Archive"
 
 msgid "Upgrade to Archive or Pro"
 msgstr "Nâng cấp lên Archive hoặc Pro"
