@@ -1,0 +1,70 @@
+{
+  "checked_at": "2026-12-26T00:39:28.102Z",
+  "release_version": "18.0",
+  "release_commit": "321b5fae98f063cb2679f1ae3c9382aa96f7a361",
+  "release_notes_source": "18.0",
+  "apple_source_tag": "iOS_18.0_366",
+  "ios": {
+    "version": "18.0",
+    "build": "366",
+    "version_id": "b725df7f-d99d-45d2-b218-ec4551a7f065",
+    "build_id": "2f901cfc-b167-41ba-a74f-0d58d3e42e80",
+    "replaced_submission_id": "a2166137-e577-406d-b73e-a2bc9a2584c7",
+    "submission_id": "c5eac547-4ad3-440c-a077-0a95b83b7bec",
+    "submitted_at": "2026-12-26T00:37:30.376Z",
+    "state": "WAITING_FOR_REVIEW",
+    "version_state": "WAITING_FOR_REVIEW",
+    "release_type": "AFTER_APPROVAL",
+    "localized_release_notes": 21,
+    "localized_fields_verified": [
+      "description",
+      "keywords",
+      "promotionalText",
+      "whatsNew"
+    ],
+    "review_notes_verified": true,
+    "submission_items": [
+      "iOS App 18.0 (366)"
+    ]
+  },
+  "macos": {
+    "version": "18.0",
+    "build": "366",
+    "version_id": "d02a54df-81a9-4d38-b4a3-0fd52f05619b",
+    "build_id": "2f264214-b177-4702-8d62-80b5f5b0b6e2",
+    "replaced_submission_id": "15375a21-0508-46f0-b2b5-9b6c3caa1206",
+    "submission_id": "eb2544c7-1131-4ea1-bd0e-ccef78ca76ac",
+    "submitted_at": "2026-12-26T00:38:49.9Z",
+    "state": "WAITING_FOR_REVIEW",
+    "version_state": "WAITING_FOR_REVIEW",
+    "release_type": "AFTER_APPROVAL",
+    "localized_release_notes": 21,
+    "localized_fields_verified": [
+      "description",
+      "keywords",
+      "promotionalText",
+      "whatsNew"
+    ],
+    "review_notes_verified": true,
+    "submission_items": [
+      "macOS App 18.0 (366)"
+    ]
+  },
+  "android": {
+    "release_tag": "Android_18.0.1",
+    "release_commit": "946fbdfa52bbdae2348482d47fda41d0d3a42116",
+    "version_code": 309,
+    "version_name": "18.0.1",
+    "track": "production",
+    "rollout_percentage": 100,
+    "state": "Latest production release",
+    "localized_release_notes": 21,
+    "bundle_sha256": "c26864a7c0e2a2d6a3406fa6a88ae7842d5845f17915bbe932eb541adfbe8222"
+  },
+  "apple_build": "Xcode 27.3, Release configuration with SWIFT_COMPILATION_MODE=singlefile and release optimization. The Mac Catalyst build supports Intel and Apple silicon.",
+  "verification": {
+    "ios_ci": "https://github.com/samuelclay/NewsBlur/actions/runs/51869999146",
+    "test_commit": "321b5fae98f063cb2679f1ae3c9382aa96f7a361",
+    "app_code_matches_release": true
+  }
+}
