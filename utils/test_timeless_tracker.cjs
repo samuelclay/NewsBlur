@@ -714,3 +714,55 @@ test('timeless_tracker computes desktop multi-story depth relative to the active
     assert.equal(sent[1].story_hash, '2851:desk5');
     assert.equal(sent[1].depth, 0.5);
 });
+
+test('timeless_tracker samples live save/share state on flush including brief save-and-leave sessions', () => {
+    const src = fs.readFileSync(
+        path.join(__dirname, '..', 'media/js/newsblur/views/timeless_filter_view.js'),
+        'utf8'
+    );
+    let now = 500000;
+    const sent = [];
+    const jq = () => ({ on() { return this; }, off() { return this; } });
+    const ctx = {
+        Date: { now: () => now },
+        $: jq,
+        _: {},
+        Backbone: { View: { extend: () => function () {} } },
+        document: { hidden: false },
+        window: {},
+        navigator: {},
+        NEWSBLUR: {
+            Globals: { is_authenticated: true },
+            assets: { record_timeless_telemetry: (payload) => sent.push(payload) },
+            Views: {}
+        }
+    };
+    vm.runInNewContext(src, ctx);
+    const tracker = ctx.NEWSBLUR.timeless_tracker;
+
+    const attrs = { story_hash: '42:save1', timeless: { theme: 'ai' }, starred: false, shared: false };
+    const story = { get: (k) => attrs[k] };
+
+    tracker.start_reading(story);
+    now += 250; // brief save-and-leave (< 600ms)
+    attrs.starred = true;
+    tracker.flush();
+
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].story_hash, '42:save1');
+    assert.equal(sent[0].saved, 'true');
+    assert.equal(sent[0].shared, 'false');
+
+    // Also verify sharing after opening an essay is captured on flush.
+    const attrs2 = { story_hash: '42:share2', timeless: { theme: 'ai' }, starred: false, shared: false };
+    const story2 = { get: (k) => attrs2[k] };
+    tracker.start_reading(story2);
+    now += 1200;
+    attrs2.shared = true;
+    tracker.flush();
+
+    assert.equal(sent.length, 2);
+    assert.equal(sent[1].story_hash, '42:share2');
+    assert.equal(sent[1].saved, 'false');
+    assert.equal(sent[1].shared, 'true');
+});

@@ -329,7 +329,9 @@ THEME_COUNTS_CACHE_KEY = "tl:theme_counts:v1"
 THEME_COUNTS_CACHE_TTL = 900
 TIMELESS_READ_KEY_PREFIX = "TLRS:"
 TIMELESS_FEED_IDS_CACHE_KEY = "TL:feed_ids:v1"
-TIMELESS_FEED_IDS_CACHE_TTL = 3600
+TIMELESS_FEED_IDS_LOCK_KEY = "TL:feed_ids:lock:v1"
+TIMELESS_FEED_IDS_CACHE_TTL = 86400
+TIMELESS_FEED_IDS_LOCK_TTL = 30
 TIMELESS_FEED_IDS_WARM_SENTINEL = "__warm__"
 
 
@@ -933,21 +935,15 @@ class MTimelessStory(mongo.Document):
 
     @classmethod
     def register_timeless_feed_id(cls, feed_id):
-        """Add `feed_id` to the warm Redis Timeless feed-ID set (no-op when cache is cold)."""
+        """Unconditionally record `feed_id` in the Redis Timeless feed-ID set (without __warm__)."""
         if not feed_id:
             return
         try:
             r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
-            # apps/timeless/models.py: Atomically append only when the set is already warm so
-            # we never leave a partial set that omits existing Timeless feeds.
-            r.eval(
-                "if redis.call('SISMEMBER', KEYS[1], ARGV[1]) == 1 then "
-                "redis.call('SADD', KEYS[1], ARGV[2]) end",
-                1,
-                TIMELESS_FEED_IDS_CACHE_KEY,
-                TIMELESS_FEED_IDS_WARM_SENTINEL,
-                str(feed_id),
-            )
+            # apps/timeless/models.py: Always SADD the feed ID without setting __warm__ so a
+            # cold key is still rebuilt in full, and a concurrent save during rebuild is
+            # preserved by Redis set union rather than lost until the next expiry.
+            r.sadd(TIMELESS_FEED_IDS_CACHE_KEY, str(feed_id))
         except Exception as exc:
             logging.debug(f" ***> Timeless feed-ID cache update failed ({feed_id}): {exc}")
 
@@ -983,7 +979,13 @@ class MTimelessStory(mongo.Document):
 
             if flags[0]:
                 matching_fids = {fid for fid, hit in zip(distinct_fids, flags[1:]) if hit}
-            else:
+                return [h for h, fid_str in parsed if fid_str in matching_fids]
+
+            # apps/timeless/models.py: Single-flight lock prevents hourly/cold distinct() bursts
+            # across concurrent web workers; non-winners fall back to the covered $in lookup.
+            if not r_read.set(TIMELESS_FEED_IDS_LOCK_KEY, "1", nx=True, ex=TIMELESS_FEED_IDS_LOCK_TTL):
+                return list(story_hashes)
+            try:
                 all_fids = [
                     str(fid) for fid in cls._get_collection().distinct("story_feed_id") if fid is not None
                 ]
@@ -992,10 +994,17 @@ class MTimelessStory(mongo.Document):
                 for start in range(0, len(all_fids), 500):
                     warm_pipe.sadd(TIMELESS_FEED_IDS_CACHE_KEY, *all_fids[start : start + 500])
                 warm_pipe.expire(TIMELESS_FEED_IDS_CACHE_KEY, TIMELESS_FEED_IDS_CACHE_TTL)
-                warm_pipe.execute()
-                all_fid_set = set(all_fids)
-                matching_fids = {fid for fid in distinct_fids if fid in all_fid_set}
-            return [h for h, fid_str in parsed if fid_str in matching_fids]
+                for fid_str in distinct_fids:
+                    warm_pipe.sismember(TIMELESS_FEED_IDS_CACHE_KEY, fid_str)
+                warm_results = warm_pipe.execute()
+                hit_flags = warm_results[-len(distinct_fids) :]
+                matching_fids = {fid for fid, hit in zip(distinct_fids, hit_flags) if hit}
+                return [h for h, fid_str in parsed if fid_str in matching_fids]
+            finally:
+                try:
+                    r_read.delete(TIMELESS_FEED_IDS_LOCK_KEY)
+                except Exception:
+                    pass
         except Exception as exc:
             logging.debug(f" ***> Timeless feed-ID cache lookup failed: {exc}")
             return list(story_hashes)

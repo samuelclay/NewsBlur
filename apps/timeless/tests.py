@@ -1345,7 +1345,7 @@ class Test_TimelessReviewGuards(TimelessTestBase):
 
         def guarded_objects(*args, **kwargs):
             captured_kwargs.append(dict(kwargs))
-            if "story_permalink" in kwargs and "story_feed_id" not in kwargs:
+            if any(k.startswith("story_permalink") for k in kwargs) and "story_feed_id" not in kwargs:
                 raise AssertionError("Unindexed global MStory lookup by story_permalink")
             return orig_objects(*args, **kwargs)
 
@@ -1357,9 +1357,10 @@ class Test_TimelessReviewGuards(TimelessTestBase):
             )
         self.assertTrue(created)
         self.assertEqual(doc.story_feed_id, self.feed.pk)
-        permalink_queries = [q for q in captured_kwargs if "story_permalink" in q]
+        permalink_queries = [q for q in captured_kwargs if any(k.startswith("story_permalink") for k in q)]
         self.assertEqual(len(permalink_queries), 1)
         self.assertEqual(permalink_queries[0]["story_feed_id"], self.feed.pk)
+        self.assertTrue(all(q.get("story_feed_id") == self.feed.pk for q in captured_kwargs))
 
     def test_poll_timeless_batches_deletes_deactivated_essays_from_elasticsearch(self):
         from apps.timeless.tasks import PollTimelessBatches
@@ -4285,13 +4286,17 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         from apps.briefing.scoring import fetch_stories_by_hash
         from apps.reader.models import RUserStory
         from apps.rss_feeds.models import MStory
-        from apps.timeless.models import TIMELESS_FEED_IDS_CACHE_KEY
+        from apps.timeless.models import TIMELESS_FEED_IDS_CACHE_KEY, TIMELESS_FEED_IDS_LOCK_KEY
 
         r_story = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
-        r_story.delete(TIMELESS_FEED_IDS_CACHE_KEY)
+        r_story.delete(TIMELESS_FEED_IDS_CACHE_KEY, TIMELESS_FEED_IDS_LOCK_KEY)
+        self.addCleanup(r_story.delete, TIMELESS_FEED_IDS_CACHE_KEY, TIMELESS_FEED_IDS_LOCK_KEY)
 
         # Warm the Timeless feed-ID Redis cache via a Timeless mark-read first.
         tl_essay = self.make_story("redis-prefilter-tl", title="Redis Prefilter Timeless")
+        # Before the warm sentinel exists, unconditional register_timeless_feed_id() adds the
+        # feed ID without marking the set warm, so the first read still rebuilds in full.
+        self.assertTrue(r_story.sismember(TIMELESS_FEED_IDS_CACHE_KEY, str(tl_essay.story_feed_id)))
         RUserStory.mark_story_hashes_read(self.user.pk, [tl_essay.story_hash], username=self.user.username)
         self.assertTrue(r_story.sismember(TIMELESS_FEED_IDS_CACHE_KEY, str(tl_essay.story_feed_id)))
 
@@ -4303,9 +4308,17 @@ class Test_TimelessReviewGuards(TimelessTestBase):
             num_subscribers=10,
             fetched_once=True,
         )
-        normal_hash = f"{normal_feed.pk}:normal123"
+        normal_hash = f"{normal_feed.pk}:abcdef"
         with patch.object(MTimelessStory, "_get_collection", side_effect=AssertionError("Mongo called!")):
             RUserStory.mark_story_hashes_read(self.user.pk, [normal_hash], username=self.user.username)
+
+        # When the cache is cold and another worker holds the rebuild lock, non-winners skip
+        # distinct() and fail open to the caller's story_hashes without stampeding Mongo.
+        r_story.delete(TIMELESS_FEED_IDS_CACHE_KEY)
+        r_story.set(TIMELESS_FEED_IDS_LOCK_KEY, "1", ex=30)
+        with patch.object(MTimelessStory, "_get_collection", side_effect=AssertionError("distinct called!")):
+            self.assertEqual(MTimelessStory.filter_hashes_in_timeless_feeds([normal_hash]), [normal_hash])
+        r_story.delete(TIMELESS_FEED_IDS_LOCK_KEY)
 
         # Inactive Timeless essays must not be returned by MStory.find_story or briefing scoring.
         inactive = self.make_story("inactive-fallback-guard", title="Inactive Essay")
@@ -4314,3 +4327,59 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         found, _ = MStory.find_story(inactive.story_feed_id, inactive.story_hash)
         self.assertIsNone(found)
         self.assertNotIn(inactive.story_hash, fetch_stories_by_hash([inactive.story_hash]))
+
+    def test_upsert_adopts_live_mstory_with_trailing_slash_and_tracking_params(self):
+        from apps.rss_feeds.models import MStory
+        from apps.timeless.ingest import upsert_timeless_candidate
+
+        pub_feed = Feed.objects.create(
+            feed_address="https://slashpub.example/feed.xml",
+            feed_link="https://slashpub.example/",
+            feed_title="Slash Pub",
+            num_subscribers=50,
+            active_subscribers=40,
+            fetched_once=True,
+        )
+        slash_mstory = MStory(
+            story_feed_id=pub_feed.pk,
+            story_date=datetime.datetime(2024, 3, 10, 12, 0, 0),
+            story_title="Trailing Slash Essay",
+            story_author_name="Ada Author",
+            story_permalink="https://slashpub.example/essays/trailing-slash/",
+            story_guid="tag:slashpub.example,2024:slash-1",
+            story_content="<p>Full essay body.</p>",
+        )
+        slash_mstory.save()
+        self.addCleanup(slash_mstory.delete)
+
+        utm_mstory = MStory(
+            story_feed_id=pub_feed.pk,
+            story_date=datetime.datetime(2024, 3, 11, 12, 0, 0),
+            story_title="Tracking Params Essay",
+            story_author_name="Grace Author",
+            story_permalink="https://slashpub.example/essays/with-utm/?utm_source=rss&utm_medium=feed",
+            story_guid="tag:slashpub.example,2024:utm-2",
+            story_content="<p>Another essay body.</p>",
+        )
+        utm_mstory.save()
+        self.addCleanup(utm_mstory.delete)
+
+        doc1, created1 = upsert_timeless_candidate(
+            url="https://slashpub.example/essays/trailing-slash",
+            title="Trailing Slash Essay",
+            source="flaneur",
+        )
+        self.assertTrue(created1)
+        self.assertEqual(doc1.story_hash, slash_mstory.story_hash)
+        self.assertEqual(doc1.story_guid, slash_mstory.story_guid)
+        self.assertEqual(doc1.story_author_name, "Ada Author")
+
+        doc2, created2 = upsert_timeless_candidate(
+            url="https://slashpub.example/essays/with-utm",
+            title="Tracking Params Essay",
+            source="backlink",
+        )
+        self.assertTrue(created2)
+        self.assertEqual(doc2.story_hash, utm_mstory.story_hash)
+        self.assertEqual(doc2.story_guid, utm_mstory.story_guid)
+        self.assertEqual(doc2.story_author_name, "Grace Author")

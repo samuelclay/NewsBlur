@@ -182,6 +182,69 @@ def _legacy_permalink_candidates(raw_url, canon_url):
     return seen
 
 
+def _find_matching_mstory(feed_id, raw_url, canon_url):
+    """Find a live MStory in `feed_id` matching `canon_url` across slash/scheme/tracking variants."""
+    if not feed_id or not canon_url:
+        return None
+    variants = list(_legacy_permalink_candidates(raw_url, canon_url))
+    if raw_url and raw_url not in variants:
+        variants.append(raw_url)
+
+    expanded = []
+    for v in variants:
+        if v not in expanded:
+            expanded.append(v)
+        try:
+            vp = urlparse(v)
+            path = vp.path or "/"
+            alt_paths = [path]
+            if path != "/" and not path.endswith("/"):
+                alt_paths.append(path + "/")
+            elif path != "/" and path.endswith("/"):
+                alt_paths.append(path.rstrip("/"))
+            schemes = [vp.scheme, "http" if vp.scheme == "https" else "https"]
+            host = vp.netloc
+            hosts = [host]
+            if host.startswith("www."):
+                hosts.append(host[4:])
+            else:
+                hosts.append("www." + host)
+            for sc in schemes:
+                for h in hosts:
+                    for p in alt_paths:
+                        cand = urlunparse((sc, h, p, "", vp.query, ""))
+                        if cand not in expanded and canonicalize_url(cand) == canon_url:
+                            expanded.append(cand)
+        except ValueError:
+            continue
+
+    match = (
+        MStory.objects(story_feed_id=feed_id, story_permalink__in=expanded).order_by("-story_date").first()
+    )
+    if match:
+        return match
+
+    # apps/timeless/ingest.py: Check the feed's bounded live MStory window (indexed on
+    # story_feed_id + -story_date) so RSS permalinks carrying tracking params (e.g. utm_source)
+    # still adopt the original MStory identity instead of minting a replacement hash.
+    for cand in (
+        MStory.objects(story_feed_id=feed_id)
+        .only(
+            "story_hash",
+            "story_feed_id",
+            "story_guid",
+            "story_permalink",
+            "story_author_name",
+            "story_title",
+            "story_date",
+        )
+        .order_by("-story_date")[:500]
+    ):
+        if cand.story_permalink and canonicalize_url(cand.story_permalink) == canon_url:
+            return cand
+    return None
+
+
 def upsert_timeless_candidate(
     url,
     title="",
@@ -278,11 +341,7 @@ def upsert_timeless_candidate(
         if not feed:
             return None, False
         if is_public_adoptable_feed(feed):
-            mstory = (
-                MStory.objects(story_feed_id=feed.pk, story_permalink=canon_url)
-                .order_by("-story_date")
-                .first()
-            )
+            mstory = _find_matching_mstory(feed.pk, url, canon_url)
 
     if mstory and feed:
         feed_id = int(mstory.story_feed_id)

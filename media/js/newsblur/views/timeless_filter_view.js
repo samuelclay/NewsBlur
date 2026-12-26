@@ -56,8 +56,10 @@ NEWSBLUR.timeless_tracker = {
             max_depth: 0,
             rereads: is_bfcache_resume ? Math.max(0, seen_count - 1) : seen_count,
             opened: true,
-            saved: !!story.get('starred'),
-            shared: !!story.get('shared')
+            started_saved: !!story.get('starred'),
+            started_shared: !!story.get('shared'),
+            saved: false,
+            shared: false
         };
     },
 
@@ -215,7 +217,13 @@ NEWSBLUR.timeless_tracker = {
         var entry = this.current;
         this.current = null;
         var elapsed = Math.max(0, Math.round(entry.active_ms));
-        if (elapsed < 600) return;
+        // timeless_filter_view.js: Re-sample the live story model on flush so saves and shares
+        // made during the reading session are always reported (even on a brief save-and-leave).
+        var story = entry.story;
+        var saved = !!(entry.saved || (story && story.get && story.get('starred')));
+        var shared = !!(entry.shared || (story && story.get && story.get('shared')));
+        var newly_acted = (saved && !entry.started_saved) || (shared && !entry.started_shared);
+        if (elapsed < 600 && !newly_acted) return;
 
         var payload = {
             story_hash: entry.story_hash,
@@ -224,8 +232,8 @@ NEWSBLUR.timeless_tracker = {
             depth: Math.round(entry.max_depth * 1000) / 1000,
             rereads: entry.rereads,
             opened: entry.opened ? 'true' : 'false',
-            saved: entry.saved ? 'true' : 'false',
-            shared: entry.shared ? 'true' : 'false'
+            saved: saved ? 'true' : 'false',
+            shared: shared ? 'true' : 'false'
         };
 
         if (use_beacon && navigator.sendBeacon) {
