@@ -73,7 +73,7 @@ def build_feature_catalog():
         {
             "name": "Email Newsletters",
             "desc": "Read email newsletters in your reader, out of your inbox",
-            "url": _url("features", "newsletters"),
+            "url": _url("feature-newsletters"),
             "icon": "img/icons/nouns/email.svg",
             "accent": "pink",
             "img": "img/features/newsletters-feed.webp",
@@ -81,7 +81,7 @@ def build_feature_catalog():
         {
             "name": "Discover & Describe",
             "desc": "Find related feeds or describe what you want in English",
-            "url": _url("features", "describe-feeds"),
+            "url": _url("feature-discover"),
             "icon": "img/icons/nouns/discover.svg",
             "accent": "teal",
             "img": "img/features/discover-describe.webp",
@@ -89,7 +89,7 @@ def build_feature_catalog():
         {
             "name": "YouTube Channels",
             "desc": "Follow channels chronologically without recommendations",
-            "url": _url("features", "youtube"),
+            "url": _url("feature-youtube"),
             "icon": "img/icons/phosphor-fill/youtube-logo-fill.svg",
             "accent": "coral",
             "img": "img/features/youtube-story.webp",
@@ -97,7 +97,7 @@ def build_feature_catalog():
         {
             "name": "Reddit & X Feeds",
             "desc": "Follow subreddits and X accounts alongside your blogs",
-            "url": _url("features", "reddit-and-x"),
+            "url": _url("feature-reddit-and-x"),
             "icon": "img/icons/phosphor-fill/reddit-logo-fill.svg",
             "accent": "coral",
             "img": "img/features/reddit-x-reader.webp",
@@ -105,7 +105,7 @@ def build_feature_catalog():
         {
             "name": "Reorganize with AI",
             "desc": "Group messy subscriptions into clean folders automatically",
-            "url": _url("features", "reorganize"),
+            "url": _url("feature-reorganize"),
             "icon": "img/icons/nouns/dialog-organize.svg",
             "accent": "amber",
             "img": "img/features/reorganize-review.webp",
@@ -113,7 +113,7 @@ def build_feature_catalog():
         {
             "name": "Saved Stories & Tags",
             "desc": "Highlight quotes, save articles, and organize with tags",
-            "url": _url("features", "saved"),
+            "url": _url("feature-saved-stories"),
             "icon": "img/icons/nouns/tag.svg",
             "accent": "green",
             "img": "img/features/saved-stories-highlight.webp",
@@ -121,7 +121,7 @@ def build_feature_catalog():
         {
             "name": "Story Archive",
             "desc": "Every story kept and searchable forever, never expires",
-            "url": _url("features", "archive"),
+            "url": _url("feature-archive"),
             "icon": "img/icons/nouns/archive.svg",
             "accent": "amber",
             "img": "img/features/archive-backfill.webp",
@@ -129,7 +129,7 @@ def build_feature_catalog():
         {
             "name": "Full-Text Search",
             "desc": "Instantly search across every subscription and folder",
-            "url": _url("features", "search"),
+            "url": _url("feature-search"),
             "icon": "img/icons/nouns/search.svg",
             "accent": "teal",
             "img": "img/features/search.jpg",
@@ -137,7 +137,7 @@ def build_feature_catalog():
         {
             "name": "MCP Server & CLI",
             "desc": "Connect Claude & AI agents or script from the terminal",
-            "url": _url("features", "mcp"),
+            "url": _url("feature-mcp"),
             "icon": "img/icons/nouns/cli-terminal.svg",
             "accent": "slate",
             "img": "img/features/mcp-answer.webp",
@@ -225,7 +225,7 @@ def build_feature_catalog():
         {
             "name": "Third-Party Apps",
             "desc": "Sync with Reeder, ReadKit, Unread, NetNewsWire & more",
-            "url": _url("features", "apps"),
+            "url": _url("integrations"),
             "icon": "img/icons/phosphor-fill/device-mobile-fill.svg",
             "accent": "teal",
             "img": "img/features/integrations-apps.webp",
@@ -233,7 +233,7 @@ def build_feature_catalog():
         {
             "name": "IFTTT & Zapier",
             "desc": "Connect saved stories and feeds to hundreds of services",
-            "url": _url("features", "integrations"),
+            "url": _url("integrations"),
             "icon": "img/icons/phosphor-fill/plug-fill.svg",
             "accent": "indigo",
             "img": "img/features/integrations-ifttt.webp",
@@ -836,10 +836,13 @@ def build_faq_catalog():
 
     alternatives = [
         {"label": "Feedly Alternative", "url": _url("alt-feedly")},
+        {"label": "Inoreader Alternative", "url": _url("alt-inoreader")},
+        {"label": "Flipboard & Google News", "url": _url("alt-flipboard-google-news")},
         {"label": "Google Reader Alternative", "url": _url("alt-google-reader")},
         {"label": "Open Source RSS", "url": _url("alt-open-source")},
-        {"label": "Inoreader Alternative", "url": _url("alt-inoreader")},
         {"label": "Self-Hosted RSS", "url": _url("alt-self-hosted")},
+        {"label": "Compare All RSS Readers", "url": _url("compare-rss-readers")},
+        {"label": "Best RSS Reader Guide", "url": _url("best-rss-reader")},
     ]
 
     return {
@@ -848,6 +851,140 @@ def build_faq_catalog():
         "alternatives": alternatives,
         "faq_url": _url("faq"),
     }
+
+
+def build_welcome_json_ld(faq_catalog):
+    """Build JSON-LD blocks (Organization, WebSite, SoftwareApplication, FAQPage) for templates/reader/welcome.xhtml."""
+    import json
+
+    def _dump(payload):
+        return json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
+
+    organization = {
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        "name": "NewsBlur",
+        "url": "https://www.newsblur.com",
+        "logo": "https://www.newsblur.com/media/img/logo_newsblur_512.png",
+        "foundingDate": "2009",
+        "founder": {
+            "@type": "Person",
+            "name": "Samuel Clay",
+            "url": "https://www.samuelclay.com",
+        },
+        "sameAs": [
+            "https://github.com/samuelclay/NewsBlur",
+            "https://x.com/newsblur",
+            "https://mastodon.social/@newsblur",
+            "https://blog.newsblur.com",
+            "https://apps.apple.com/app/newsblur/id463981119",
+            "https://play.google.com/store/apps/details?id=com.newsblur",
+        ],
+        "description": "Independent, open-source personal RSS and news reader built by Samuel Clay since 2009.",
+    }
+
+    website = {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "NewsBlur",
+        "url": "https://www.newsblur.com",
+        "description": (
+            "Personal RSS and news reader with intelligence training, Web Feeds, email newsletters, "
+            "Ask AI, Daily Briefing, Listen, and open-source apps."
+        ),
+    }
+
+    software = {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "NewsBlur",
+        "applicationCategory": "NewsApplication",
+        "applicationSubCategory": "RSS Reader",
+        "operatingSystem": "Web, iOS, iPadOS, macOS, Android, Windows, Linux",
+        "softwareVersion": "18.0",
+        "isAccessibleForFree": True,
+        "url": "https://www.newsblur.com",
+        "downloadUrl": "https://apps.apple.com/app/newsblur/id463981119",
+        "license": "https://opensource.org/licenses/MIT",
+        "description": (
+            "Open-source personal RSS and news reader with intelligence training, Web Feeds for sites "
+            "without RSS, email newsletters, YouTube, Reddit, X, Ask AI, Daily Briefing, Listen read-aloud, "
+            "and a hosted MCP server and CLI."
+        ),
+        "featureList": [
+            "RSS, Atom, YouTube, Reddit, X, and email newsletter feeds",
+            "Web Feeds for following websites without RSS",
+            "Intelligence training with Like, Dislike, Hide, natural language, and regex classifiers",
+            "Ask AI summaries and Daily Briefing with Claude, GPT, Gemini, and Grok",
+            "Listen read-aloud in 21 languages and built-in podcast player",
+            "Story Clustering to group duplicate news stories",
+            "Full-text search and permanent Story Archive",
+            "Native offline apps for iPhone, iPad, Mac, and Android plus Mobile Web",
+            "Hosted MCP server (28 tools) and command-line interface for AI agents",
+            "MIT open source and self-hostable via Docker Compose",
+        ],
+        "offers": [
+            {"@type": "Offer", "name": "Free", "price": "0", "priceCurrency": "USD"},
+            {
+                "@type": "Offer",
+                "name": "Premium",
+                "price": "36",
+                "priceCurrency": "USD",
+                "priceSpecification": {
+                    "@type": "UnitPriceSpecification",
+                    "price": "36",
+                    "priceCurrency": "USD",
+                    "unitCode": "ANN",
+                },
+            },
+            {
+                "@type": "Offer",
+                "name": "Premium Archive",
+                "price": "99",
+                "priceCurrency": "USD",
+                "priceSpecification": {
+                    "@type": "UnitPriceSpecification",
+                    "price": "99",
+                    "priceCurrency": "USD",
+                    "unitCode": "ANN",
+                },
+            },
+            {
+                "@type": "Offer",
+                "name": "Premium Pro",
+                "price": "29",
+                "priceCurrency": "USD",
+                "priceSpecification": {
+                    "@type": "UnitPriceSpecification",
+                    "price": "29",
+                    "priceCurrency": "USD",
+                    "unitCode": "MON",
+                },
+            },
+        ],
+    }
+
+    faq_entities = [
+        {
+            "@type": "Question",
+            "name": item["q"],
+            "acceptedAnswer": {"@type": "Answer", "text": item["a"]},
+        }
+        for item in (faq_catalog or {}).get("items", [])
+        if item.get("q") and item.get("a")
+    ]
+    blocks = [_dump(organization), _dump(website), _dump(software)]
+    if faq_entities:
+        blocks.append(
+            _dump(
+                {
+                    "@context": "https://schema.org",
+                    "@type": "FAQPage",
+                    "mainEntity": faq_entities,
+                }
+            )
+        )
+    return blocks
 
 
 def _build_spark_bars(values, max_value, is_float=False):
