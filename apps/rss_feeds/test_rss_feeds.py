@@ -8369,9 +8369,15 @@ class Test_ScrapingBeeProxy(TestCase):
             struct.pack("=120xQQ", 800, 1200),
             struct.pack("=120xQQ", 1100, 1600),
         ]
+
+        class DeniedBody(httpx.ByteStream):
+            def close(self):
+                # HTTPX drops the socket when utils/kasaro.py skips the 403 body.
+                stream.get_extra_info.return_value.getsockopt.side_effect = OSError("socket closed")
+
         transport.side_effect = [
             httpx.Response(302, headers={"Location": "/feed"}, extensions={"network_stream": stream}),
-            httpx.Response(403, extensions={"network_stream": stream}),
+            httpx.Response(403, stream=DeniedBody(b"denied"), extensions={"network_stream": stream}),
         ]
         self.assertIsNone(fetch_kasaro("https://example.org/start", source="feed"))
         self.assertEqual(int(stats.hget(f"kasaroTraffic:{day}", "overhead")), 2700)

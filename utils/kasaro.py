@@ -66,9 +66,14 @@ def _connection_bytes(response, totals):
 def _metered_get(client, url, source, headers, timeout, totals):
     """Count each hop, including failed connections. HTTPX counts raw body bytes before decoding."""
     response = None
+    measured = None
     try:
         with client.stream("GET", url, headers=headers, timeout=timeout) as response:
-            yield response
+            try:
+                yield response
+            finally:
+                # HTTPX closes the socket on exit if fetch_kasaro skipped the body.
+                measured = _connection_bytes(response, totals)
     finally:
         # Keep bandwidth separate from the credit budgets in apps/statistics/rscrapingbee.py.
         status = response.status_code if response is not None else "error"
@@ -78,7 +83,6 @@ def _metered_get(client, url, source, headers, timeout, totals):
         traffic = f"kasaroTraffic:{today}"
         denied = f"kasaroForbidden:{today}"
         host = urlsplit(url).hostname
-        measured = _connection_bytes(response, totals) if response is not None else None
         try:
             pipe = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL).pipeline()
             pipe.hincrby(calls, f"{source}:{status}", 1)
