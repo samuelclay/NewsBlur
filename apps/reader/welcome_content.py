@@ -836,12 +836,12 @@ def build_faq_catalog():
     ]
 
     alternatives = [
-        {"label": "Feedly Alternative", "url": _url("alt-feedly")},
-        {"label": "Inoreader Alternative", "url": _url("alt-inoreader")},
+        {"label": _("Feedly Alternative"), "url": _url("alt-feedly")},
+        {"label": _("Inoreader Alternative"), "url": _url("alt-inoreader")},
         {"label": _("Flipboard & Google News"), "url": _url("alt-flipboard-google-news")},
-        {"label": "Google Reader Alternative", "url": _url("alt-google-reader")},
-        {"label": "Open Source RSS", "url": _url("alt-open-source")},
-        {"label": "Self-Hosted RSS", "url": _url("alt-self-hosted")},
+        {"label": _("Google Reader Alternative"), "url": _url("alt-google-reader")},
+        {"label": _("Open Source RSS"), "url": _url("alt-open-source")},
+        {"label": _("Self-Hosted RSS"), "url": _url("alt-self-hosted")},
         {"label": _("Compare All RSS Readers"), "url": _url("compare-rss-readers")},
         {"label": _("Best RSS Reader Guide"), "url": _url("best-rss-reader")},
     ]

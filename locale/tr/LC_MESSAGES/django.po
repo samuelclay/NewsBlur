@@ -4770,6 +4770,9 @@ msgstr ""
 msgid "Feedly AI Feeds, Pro+ and Enterprise"
 msgstr "Feedly AI Feeds, Pro+ ve Enterprise"
 
+msgid "Feedly Alternative"
+msgstr "Feedly Alternatifi"
+
 msgid "Feedly Alternative: NewsBlur vs Feedly Compared | NewsBlur"
 msgstr "Feedly Alternatifi: NewsBlur ve Feedly Karşılaştırması | NewsBlur"
 
@@ -5815,6 +5818,9 @@ msgstr "Google Haberler"
 
 msgid "Google Reader API, Fever API"
 msgstr "Google Reader API, Fever API"
+
+msgid "Google Reader Alternative"
+msgstr "Google Reader alternatifi"
 
 msgid "Google Reader Alternative, Running Since 2009 | NewsBlur"
 msgstr "2009'dan Beri Çalışan Google Reader Alternatifi | NewsBlur"
@@ -6876,6 +6882,9 @@ msgstr "Seyrek Güncellenen Sitelerin Haberleri"
 
 msgid "Infrequent Site Stories view highlighting blogs that publish rarely"
 msgstr "Seyrek Güncellenen Sitelerin Haberleri görünümü, seyrek yayın yapan blogları öne çıkarır"
+
+msgid "Inoreader Alternative"
+msgstr "Inoreader Alternatifi"
 
 msgid "Inoreader Alternative: NewsBlur vs Inoreader | NewsBlur"
 msgstr "Inoreader alternatifi: NewsBlur ve Inoreader karşılaştırması | NewsBlur"
@@ -10250,6 +10259,9 @@ msgstr ""
 msgid "Open Source"
 msgstr "Açık kaynak"
 
+msgid "Open Source RSS"
+msgstr "Açık Kaynak RSS"
+
 msgid "Open Source RSS Readers: NewsBlur vs FreshRSS | NewsBlur"
 msgstr "Açık Kaynak RSS Okuyucuları: NewsBlur ve FreshRSS | NewsBlur"
 
@@ -12649,6 +12661,9 @@ msgstr "Bir haberde seçili metin ve Vurgula, Eğit, Alıntıla, Sitede ara ve K
 
 msgid "Selecting body text in a story to create a full-text training classifier"
 msgstr "Tam metin sınıflandırıcısı oluşturmak için haber metnini seçme"
+
+msgid "Self-Hosted RSS"
+msgstr "Kendi Sunucunuzda RSS"
 
 msgid "Self-Hosted RSS Reader: Run NewsBlur with Docker | NewsBlur"
 msgstr "Kendi Sunucunuzda RSS Okuyucu: Docker ile NewsBlur çalıştırın | NewsBlur"

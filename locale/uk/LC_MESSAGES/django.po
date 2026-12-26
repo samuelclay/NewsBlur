@@ -4843,6 +4843,9 @@ msgstr ""
 msgid "Feedly AI Feeds, Pro+ and Enterprise"
 msgstr "Стрічки Feedly AI, Pro+ та Enterprise"
 
+msgid "Feedly Alternative"
+msgstr "Альтернатива Feedly"
+
 msgid "Feedly Alternative: NewsBlur vs Feedly Compared | NewsBlur"
 msgstr "Альтернатива Feedly: порівняння NewsBlur і Feedly | NewsBlur"
 
@@ -5902,6 +5905,9 @@ msgstr "Google News"
 
 msgid "Google Reader API, Fever API"
 msgstr "Google Reader API, Fever API"
+
+msgid "Google Reader Alternative"
+msgstr "Альтернатива Google Reader"
 
 msgid "Google Reader Alternative, Running Since 2009 | NewsBlur"
 msgstr "Альтернатива Google Reader, працює з 2009 року | NewsBlur"
@@ -6975,6 +6981,9 @@ msgstr "Статті з нечасто оновлюваних сайтів"
 
 msgid "Infrequent Site Stories view highlighting blogs that publish rarely"
 msgstr "Режим «Статті з нечасто оновлюваних сайтів» виділяє блоги, які публікують рідко"
+
+msgid "Inoreader Alternative"
+msgstr "Альтернатива Inoreader"
 
 msgid "Inoreader Alternative: NewsBlur vs Inoreader | NewsBlur"
 msgstr "Альтернатива Inoreader: NewsBlur проти Inoreader | NewsBlur"
@@ -10378,6 +10387,9 @@ msgstr ""
 msgid "Open Source"
 msgstr "Відкритий код"
 
+msgid "Open Source RSS"
+msgstr "RSS із відкритим кодом"
+
 msgid "Open Source RSS Readers: NewsBlur vs FreshRSS | NewsBlur"
 msgstr "RSS-рідери з відкритим кодом: NewsBlur проти FreshRSS | NewsBlur"
 
@@ -12795,6 +12807,9 @@ msgstr "Виділений текст у статті з меню: «Виділ�
 
 msgid "Selecting body text in a story to create a full-text training classifier"
 msgstr "Вибір тексту статті для створення класифікатора навчання на повному тексті"
+
+msgid "Self-Hosted RSS"
+msgstr "RSS на власному сервері"
 
 msgid "Self-Hosted RSS Reader: Run NewsBlur with Docker | NewsBlur"
 msgstr "RSS-рідер на власному сервері: запустіть NewsBlur за допомогою Docker | NewsBlur"

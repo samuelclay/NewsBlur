@@ -4742,6 +4742,9 @@ msgstr ""
 msgid "Feedly AI Feeds, Pro+ and Enterprise"
 msgstr "Nguồn cấp AI, Pro+ và Enterprise của Feedly"
 
+msgid "Feedly Alternative"
+msgstr "Lựa chọn thay thế Feedly"
+
 msgid "Feedly Alternative: NewsBlur vs Feedly Compared | NewsBlur"
 msgstr "Giải pháp thay thế Feedly: So sánh NewsBlur với Feedly | NewsBlur"
 
@@ -5795,6 +5798,9 @@ msgstr "Google News"
 msgid "Google Reader API, Fever API"
 msgstr "Google Reader API, Fever API"
 
+msgid "Google Reader Alternative"
+msgstr "Giải pháp thay thế Google Reader"
+
 msgid "Google Reader Alternative, Running Since 2009 | NewsBlur"
 msgstr "Giải pháp thay thế Google Reader, hoạt động từ năm 2009 | NewsBlur"
 
@@ -6847,6 +6853,9 @@ msgstr "Bài viết từ trang ít cập nhật"
 
 msgid "Infrequent Site Stories view highlighting blogs that publish rarely"
 msgstr "Chế độ xem Bài viết từ trang ít cập nhật, làm nổi bật các blog hiếm khi đăng bài"
+
+msgid "Inoreader Alternative"
+msgstr "Giải pháp thay thế Inoreader"
 
 msgid "Inoreader Alternative: NewsBlur vs Inoreader | NewsBlur"
 msgstr "Giải pháp thay thế Inoreader: NewsBlur so với Inoreader | NewsBlur"
@@ -10206,6 +10215,9 @@ msgstr ""
 msgid "Open Source"
 msgstr "Mã nguồn mở"
 
+msgid "Open Source RSS"
+msgstr "RSS mã nguồn mở"
+
 msgid "Open Source RSS Readers: NewsBlur vs FreshRSS | NewsBlur"
 msgstr "Trình đọc RSS mã nguồn mở: NewsBlur và FreshRSS | NewsBlur"
 
@@ -12592,6 +12604,9 @@ msgstr ""
 
 msgid "Selecting body text in a story to create a full-text training classifier"
 msgstr "Chọn văn bản nội dung trong bài viết để tạo bộ phân loại huấn luyện toàn văn"
+
+msgid "Self-Hosted RSS"
+msgstr "RSS tự lưu trữ"
 
 msgid "Self-Hosted RSS Reader: Run NewsBlur with Docker | NewsBlur"
 msgstr "Trình đọc RSS tự lưu trữ: Chạy NewsBlur bằng Docker | NewsBlur"

@@ -4330,6 +4330,9 @@ msgstr "Feedbinは、すっきりとしたシンプルな読書体験を重視�
 msgid "Feedly AI Feeds, Pro+ and Enterprise"
 msgstr "Feedly AI Feeds、Pro+、Enterprise"
 
+msgid "Feedly Alternative"
+msgstr "Feedlyの代替サービス"
+
 msgid "Feedly Alternative: NewsBlur vs Feedly Compared | NewsBlur"
 msgstr "Feedlyの代替サービス：NewsBlurとFeedlyを比較 | NewsBlur"
 
@@ -5295,6 +5298,9 @@ msgstr "Google ニュース"
 msgid "Google Reader API, Fever API"
 msgstr "Google Reader API、Fever API"
 
+msgid "Google Reader Alternative"
+msgstr "Google Readerの代替サービス"
+
 msgid "Google Reader Alternative, Running Since 2009 | NewsBlur"
 msgstr "2009年から続くGoogle Readerの代替サービス | NewsBlur"
 
@@ -6241,6 +6247,9 @@ msgstr "更新頻度の低いサイトの記事"
 
 msgid "Infrequent Site Stories view highlighting blogs that publish rarely"
 msgstr "更新頻度の低いサイトの記事ビュー。まれにしか公開しないブログを紹介します"
+
+msgid "Inoreader Alternative"
+msgstr "Inoreaderの代替サービス"
 
 msgid "Inoreader Alternative: NewsBlur vs Inoreader | NewsBlur"
 msgstr "Inoreaderの代替：NewsBlurとInoreaderを比較 | NewsBlur"
@@ -7764,7 +7773,7 @@ msgid "NewsBlur desktop web reader showing Blogs in Lead + Stream style"
 msgstr "NewsBlur Lead + Streamスタイルでブログを表示するデスクトップウェブリーダー"
 
 msgid "NewsBlur desktop web reader showing Photoblogs in Cover Story style"
-msgstr ""
+msgstr "NewsBlur カバースタイルでフォトブログを表示するデスクトップ版ウェブリーダー"
 
 msgid "NewsBlur desktop web reader showing feed list and All Site Stories grid"
 msgstr "NewsBlur フィード一覧とすべてのサイトの記事のグリッドを表示するデスクトップウェブリーダー"
@@ -9228,6 +9237,9 @@ msgstr "設定を開き、「記事」を選択して「YouTube字幕」にチ�
 
 msgid "Open Source"
 msgstr "オープンソース"
+
+msgid "Open Source RSS"
+msgstr "オープンソースのRSSリーダー"
 
 msgid "Open Source RSS Readers: NewsBlur vs FreshRSS | NewsBlur"
 msgstr "オープンソースのRSSリーダー：NewsBlurとFreshRSSを比較 | NewsBlur"
@@ -11412,6 +11424,9 @@ msgstr "記事内のテキストを選択すると、ハイライト、学習、
 
 msgid "Selecting body text in a story to create a full-text training classifier"
 msgstr "記事本文のテキストを選択して、全文を対象とする学習用分類器を作成"
+
+msgid "Self-Hosted RSS"
+msgstr "セルフホストRSS"
 
 msgid "Self-Hosted RSS Reader: Run NewsBlur with Docker | NewsBlur"
 msgstr "セルフホスト型RSSリーダー：DockerでNewsBlurを実行 | NewsBlur"

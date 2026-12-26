@@ -4825,6 +4825,9 @@ msgstr ""
 msgid "Feedly AI Feeds, Pro+ and Enterprise"
 msgstr "خلاصات Feedly AI وPro+ وEnterprise"
 
+msgid "Feedly Alternative"
+msgstr "بديل Feedly"
+
 msgid "Feedly Alternative: NewsBlur vs Feedly Compared | NewsBlur"
 msgstr "بديل Feedly: مقارنة NewsBlur وFeedly | NewsBlur"
 
@@ -5858,6 +5861,9 @@ msgstr "Google News"
 
 msgid "Google Reader API, Fever API"
 msgstr "واجهة Google Reader API وواجهة Fever API"
+
+msgid "Google Reader Alternative"
+msgstr "بديل Google Reader"
 
 msgid "Google Reader Alternative, Running Since 2009 | NewsBlur"
 msgstr "بديل Google Reader، يعمل منذ 2009 | NewsBlur"
@@ -6898,6 +6904,9 @@ msgstr "قصص المواقع قليلة التحديث"
 
 msgid "Infrequent Site Stories view highlighting blogs that publish rarely"
 msgstr "عرض قصص المواقع قليلة التحديث، ويبرز المدونات التي نادرًا ما تنشر"
+
+msgid "Inoreader Alternative"
+msgstr "بديل Inoreader"
 
 msgid "Inoreader Alternative: NewsBlur vs Inoreader | NewsBlur"
 msgstr "بديل Inoreader: NewsBlur مقابل Inoreader | NewsBlur"
@@ -10229,6 +10238,9 @@ msgstr ""
 msgid "Open Source"
 msgstr "مفتوح المصدر"
 
+msgid "Open Source RSS"
+msgstr "RSS مفتوح المصدر"
+
 msgid "Open Source RSS Readers: NewsBlur vs FreshRSS | NewsBlur"
 msgstr "قارئات RSS مفتوحة المصدر: NewsBlur مقابل FreshRSS | NewsBlur"
 
@@ -12580,6 +12592,9 @@ msgstr "نص محدد في قصة مع قائمة تتيح التمييز، وا
 
 msgid "Selecting body text in a story to create a full-text training classifier"
 msgstr "تحديد نص المتن في قصة لإنشاء مصنّف تدريب للنص الكامل"
+
+msgid "Self-Hosted RSS"
+msgstr "استضافة RSS ذاتيًا"
 
 msgid "Self-Hosted RSS Reader: Run NewsBlur with Docker | NewsBlur"
 msgstr "قارئ RSS مستضاف ذاتيًا: شغّل NewsBlur باستخدام Docker | NewsBlur"

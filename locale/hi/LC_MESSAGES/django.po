@@ -4766,6 +4766,9 @@ msgstr ""
 msgid "Feedly AI Feeds, Pro+ and Enterprise"
 msgstr "Feedly AI Feeds, Pro+ और Enterprise"
 
+msgid "Feedly Alternative"
+msgstr "Feedly का विकल्प"
+
 msgid "Feedly Alternative: NewsBlur vs Feedly Compared | NewsBlur"
 msgstr "Feedly का विकल्प: NewsBlur बनाम Feedly की तुलना | NewsBlur"
 
@@ -5804,6 +5807,9 @@ msgstr "Google News"
 
 msgid "Google Reader API, Fever API"
 msgstr "Google Reader API, Fever API"
+
+msgid "Google Reader Alternative"
+msgstr "Google Reader का विकल्प"
 
 msgid "Google Reader Alternative, Running Since 2009 | NewsBlur"
 msgstr "2009 से चल रहा Google Reader का विकल्प | NewsBlur"
@@ -6864,6 +6870,9 @@ msgstr "कम प्रकाशित होने वाली साइट�
 
 msgid "Infrequent Site Stories view highlighting blogs that publish rarely"
 msgstr "कम प्रकाशित होने वाली साइटों के लेख दृश्य में कम प्रकाशित होने वाले ब्लॉग हाइलाइट होते हैं"
+
+msgid "Inoreader Alternative"
+msgstr "Inoreader का विकल्प"
 
 msgid "Inoreader Alternative: NewsBlur vs Inoreader | NewsBlur"
 msgstr "Inoreader का विकल्प: NewsBlur बनाम Inoreader | NewsBlur"
@@ -10193,6 +10202,9 @@ msgstr ""
 msgid "Open Source"
 msgstr "ओपन सोर्स"
 
+msgid "Open Source RSS"
+msgstr "ओपन सोर्स RSS"
+
 msgid "Open Source RSS Readers: NewsBlur vs FreshRSS | NewsBlur"
 msgstr "ओपन सोर्स RSS रीडर: NewsBlur बनाम FreshRSS | NewsBlur"
 
@@ -12581,6 +12593,9 @@ msgstr ""
 
 msgid "Selecting body text in a story to create a full-text training classifier"
 msgstr "पूरा लेख प्रशिक्षित करने वाला क्लासिफ़ायर बनाने के लिए लेख के मुख्य पाठ का चयन करना"
+
+msgid "Self-Hosted RSS"
+msgstr "स्वयं-होस्टेड RSS"
 
 msgid "Self-Hosted RSS Reader: Run NewsBlur with Docker | NewsBlur"
 msgstr "स्वयं होस्ट किया जाने वाला RSS रीडर: Docker के साथ NewsBlur चलाएँ | NewsBlur"

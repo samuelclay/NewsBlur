@@ -4307,6 +4307,9 @@ msgstr "Feedbin 专注于简洁、精简的阅读体验。NewsBlur 还提供训�
 msgid "Feedly AI Feeds, Pro+ and Enterprise"
 msgstr "Feedly AI 订阅源、Pro+ 和 Enterprise"
 
+msgid "Feedly Alternative"
+msgstr "Feedly 替代品"
+
 msgid "Feedly Alternative: NewsBlur vs Feedly Compared | NewsBlur"
 msgstr "Feedly 替代品：NewsBlur 与 Feedly 对比 | NewsBlur"
 
@@ -5264,6 +5267,9 @@ msgstr "Google 新闻"
 msgid "Google Reader API, Fever API"
 msgstr "Google Reader API、Fever API"
 
+msgid "Google Reader Alternative"
+msgstr "Google Reader 替代品"
+
 msgid "Google Reader Alternative, Running Since 2009 | NewsBlur"
 msgstr "自 2009 年起运行的 Google Reader 替代品 | NewsBlur"
 
@@ -6219,6 +6225,9 @@ msgstr "低频网站文章"
 
 msgid "Infrequent Site Stories view highlighting blogs that publish rarely"
 msgstr "低频网站文章视图，突出显示发布频率较低的博客"
+
+msgid "Inoreader Alternative"
+msgstr "Inoreader 替代方案"
 
 msgid "Inoreader Alternative: NewsBlur vs Inoreader | NewsBlur"
 msgstr "Inoreader 替代品：NewsBlur 与 Inoreader 对比 | NewsBlur"
@@ -9200,6 +9209,9 @@ msgstr "打开“偏好设置”，选择“文章”，然后勾选“YouTube �
 msgid "Open Source"
 msgstr "开源"
 
+msgid "Open Source RSS"
+msgstr "开源 RSS"
+
 msgid "Open Source RSS Readers: NewsBlur vs FreshRSS | NewsBlur"
 msgstr "开源 RSS 阅读器：NewsBlur 与 FreshRSS 对比 | NewsBlur"
 
@@ -11368,6 +11380,9 @@ msgstr "在文章中选中文字后，会显示包含“高亮”“训练”“
 
 msgid "Selecting body text in a story to create a full-text training classifier"
 msgstr "选中文章正文中的文本，以创建全文训练分类器"
+
+msgid "Self-Hosted RSS"
+msgstr "自托管 RSS"
 
 msgid "Self-Hosted RSS Reader: Run NewsBlur with Docker | NewsBlur"
 msgstr "自托管 RSS 阅读器：使用 Docker 运行 NewsBlur | NewsBlur"

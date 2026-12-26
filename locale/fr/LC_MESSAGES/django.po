@@ -4884,6 +4884,9 @@ msgstr ""
 msgid "Feedly AI Feeds, Pro+ and Enterprise"
 msgstr "Flux IA, Pro+ et Enterprise de Feedly"
 
+msgid "Feedly Alternative"
+msgstr "Alternative à Feedly"
+
 msgid "Feedly Alternative: NewsBlur vs Feedly Compared | NewsBlur"
 msgstr "Alternative à Feedly : comparaison entre NewsBlur et Feedly | NewsBlur"
 
@@ -5967,6 +5970,9 @@ msgstr "Google Actualités"
 msgid "Google Reader API, Fever API"
 msgstr "API Google Reader, API Fever"
 
+msgid "Google Reader Alternative"
+msgstr "Une alternative à Google Reader"
+
 msgid "Google Reader Alternative, Running Since 2009 | NewsBlur"
 msgstr "Alternative à Google Reader, en activité depuis 2009 | NewsBlur"
 
@@ -7049,6 +7055,9 @@ msgstr "Articles des sites peu actifs"
 
 msgid "Infrequent Site Stories view highlighting blogs that publish rarely"
 msgstr "Vue Articles des sites peu actifs, mettant en évidence les blogs qui publient rarement"
+
+msgid "Inoreader Alternative"
+msgstr "Alternative à Inoreader"
 
 msgid "Inoreader Alternative: NewsBlur vs Inoreader | NewsBlur"
 msgstr "Alternative à Inoreader : NewsBlur vs Inoreader | NewsBlur"
@@ -10504,6 +10513,9 @@ msgstr ""
 msgid "Open Source"
 msgstr "Open source"
 
+msgid "Open Source RSS"
+msgstr "RSS open source"
+
 msgid "Open Source RSS Readers: NewsBlur vs FreshRSS | NewsBlur"
 msgstr "Lecteurs RSS open source : NewsBlur ou FreshRSS | NewsBlur"
 
@@ -12971,6 +12983,9 @@ msgstr ""
 
 msgid "Selecting body text in a story to create a full-text training classifier"
 msgstr "Sélectionner le texte du corps d’un article pour créer un classificateur d’entraînement en texte intégral"
+
+msgid "Self-Hosted RSS"
+msgstr "RSS auto-hébergé"
 
 msgid "Self-Hosted RSS Reader: Run NewsBlur with Docker | NewsBlur"
 msgstr "Lecteur RSS auto-hébergé : exécutez NewsBlur avec Docker | NewsBlur"

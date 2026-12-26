@@ -4677,6 +4677,9 @@ msgstr ""
 msgid "Feedly AI Feeds, Pro+ and Enterprise"
 msgstr "ฟีด AI, Pro+ และ Enterprise ของ Feedly"
 
+msgid "Feedly Alternative"
+msgstr "ทางเลือกแทน Feedly"
+
 msgid "Feedly Alternative: NewsBlur vs Feedly Compared | NewsBlur"
 msgstr "ทางเลือกแทน Feedly: เปรียบเทียบ NewsBlur กับ Feedly | NewsBlur"
 
@@ -5708,6 +5711,9 @@ msgstr "Google News"
 
 msgid "Google Reader API, Fever API"
 msgstr "Google Reader API, Fever API"
+
+msgid "Google Reader Alternative"
+msgstr "ทางเลือกแทน Google Reader"
 
 msgid "Google Reader Alternative, Running Since 2009 | NewsBlur"
 msgstr "ทางเลือกแทน Google Reader ใช้งานมาตั้งแต่ปี 2009 | NewsBlur"
@@ -6753,6 +6759,9 @@ msgstr "บทความจากเว็บไซต์ที่ไม่ค
 
 msgid "Infrequent Site Stories view highlighting blogs that publish rarely"
 msgstr "มุมมองบทความจากเว็บไซต์ที่อัปเดตไม่บ่อย ซึ่งเน้นบล็อกที่เผยแพร่ไม่บ่อย"
+
+msgid "Inoreader Alternative"
+msgstr "ทางเลือกแทน Inoreader"
 
 msgid "Inoreader Alternative: NewsBlur vs Inoreader | NewsBlur"
 msgstr "ทางเลือกแทน Inoreader: NewsBlur เทียบกับ Inoreader | NewsBlur"
@@ -10062,6 +10071,9 @@ msgstr ""
 msgid "Open Source"
 msgstr "โอเพนซอร์ส"
 
+msgid "Open Source RSS"
+msgstr "RSS โอเพนซอร์ส"
+
 msgid "Open Source RSS Readers: NewsBlur vs FreshRSS | NewsBlur"
 msgstr "โปรแกรมอ่าน RSS แบบโอเพนซอร์ส: NewsBlur เทียบกับ FreshRSS | NewsBlur"
 
@@ -12424,6 +12436,9 @@ msgstr "ข้อความที่เลือกในบทความ �
 
 msgid "Selecting body text in a story to create a full-text training classifier"
 msgstr "เลือกข้อความในเนื้อหาบทความเพื่อสร้างตัวจำแนกสำหรับฝึกกับข้อความเต็ม"
+
+msgid "Self-Hosted RSS"
+msgstr "RSS แบบโฮสต์เอง"
 
 msgid "Self-Hosted RSS Reader: Run NewsBlur with Docker | NewsBlur"
 msgstr "โปรแกรมอ่าน RSS ที่โฮสต์เอง: เรียกใช้ NewsBlur ด้วย Docker | NewsBlur"

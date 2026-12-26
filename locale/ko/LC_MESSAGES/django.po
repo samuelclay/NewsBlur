@@ -4422,6 +4422,9 @@ msgstr ""
 msgid "Feedly AI Feeds, Pro+ and Enterprise"
 msgstr "Feedly AI 피드, Pro+ 및 Enterprise"
 
+msgid "Feedly Alternative"
+msgstr "Feedly 대안"
+
 msgid "Feedly Alternative: NewsBlur vs Feedly Compared | NewsBlur"
 msgstr "Feedly 대안: NewsBlur와 Feedly 비교 | NewsBlur"
 
@@ -5401,6 +5404,9 @@ msgstr "Google 뉴스"
 
 msgid "Google Reader API, Fever API"
 msgstr "Google Reader API, Fever API"
+
+msgid "Google Reader Alternative"
+msgstr "Google Reader 대안"
 
 msgid "Google Reader Alternative, Running Since 2009 | NewsBlur"
 msgstr "2009년부터 운영 중인 Google Reader 대안 | NewsBlur"
@@ -6385,6 +6391,9 @@ msgstr "업데이트가 드문 사이트의 스토리"
 
 msgid "Infrequent Site Stories view highlighting blogs that publish rarely"
 msgstr "업데이트가 드문 블로그를 보여 주는 업데이트가 드문 사이트의 스토리 보기"
+
+msgid "Inoreader Alternative"
+msgstr "Inoreader 대안"
 
 msgid "Inoreader Alternative: NewsBlur vs Inoreader | NewsBlur"
 msgstr "Inoreader 대안: NewsBlur vs Inoreader | NewsBlur"
@@ -9482,6 +9491,9 @@ msgstr "환경설정을 열고 ‘스토리’를 선택한 다음 ‘YouTube �
 msgid "Open Source"
 msgstr "오픈 소스"
 
+msgid "Open Source RSS"
+msgstr "오픈 소스 RSS"
+
 msgid "Open Source RSS Readers: NewsBlur vs FreshRSS | NewsBlur"
 msgstr "오픈소스 RSS 리더: NewsBlur와 FreshRSS 비교 | NewsBlur"
 
@@ -11708,6 +11720,9 @@ msgstr "스토리에서 텍스트를 선택하면 하이라이트, 학습, 인�
 
 msgid "Selecting body text in a story to create a full-text training classifier"
 msgstr "스토리 본문 텍스트를 선택해 전체 텍스트 학습 분류기를 만듭니다"
+
+msgid "Self-Hosted RSS"
+msgstr "셀프 호스팅 RSS"
 
 msgid "Self-Hosted RSS Reader: Run NewsBlur with Docker | NewsBlur"
 msgstr "자체 호스팅 RSS 리더: Docker로 NewsBlur 실행하기 | NewsBlur"

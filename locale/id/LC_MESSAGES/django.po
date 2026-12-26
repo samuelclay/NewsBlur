@@ -4799,6 +4799,9 @@ msgstr ""
 msgid "Feedly AI Feeds, Pro+ and Enterprise"
 msgstr "Feed AI Feedly, Pro+, dan Enterprise"
 
+msgid "Feedly Alternative"
+msgstr "Alternatif Feedly"
+
 msgid "Feedly Alternative: NewsBlur vs Feedly Compared | NewsBlur"
 msgstr "Alternatif Feedly: Perbandingan NewsBlur dengan Feedly | NewsBlur"
 
@@ -5850,6 +5853,9 @@ msgstr "Google News"
 
 msgid "Google Reader API, Fever API"
 msgstr "Google Reader API, Fever API"
+
+msgid "Google Reader Alternative"
+msgstr "Alternatif Google Reader"
 
 msgid "Google Reader Alternative, Running Since 2009 | NewsBlur"
 msgstr "Alternatif Google Reader, Beroperasi Sejak 2009 | NewsBlur"
@@ -6919,6 +6925,9 @@ msgstr "Artikel Situs yang Jarang Diperbarui"
 
 msgid "Infrequent Site Stories view highlighting blogs that publish rarely"
 msgstr "Tampilan Artikel Situs yang Jarang Diperbarui menyoroti blog yang jarang menerbitkan artikel"
+
+msgid "Inoreader Alternative"
+msgstr "Alternatif Inoreader"
 
 msgid "Inoreader Alternative: NewsBlur vs Inoreader | NewsBlur"
 msgstr "Alternatif Inoreader: NewsBlur vs Inoreader | NewsBlur"
@@ -10305,6 +10314,9 @@ msgstr ""
 msgid "Open Source"
 msgstr "Sumber Terbuka"
 
+msgid "Open Source RSS"
+msgstr "RSS Sumber Terbuka"
+
 msgid "Open Source RSS Readers: NewsBlur vs FreshRSS | NewsBlur"
 msgstr "Aplikasi Pembaca RSS Sumber Terbuka: NewsBlur vs FreshRSS | NewsBlur"
 
@@ -12708,6 +12720,9 @@ msgstr "Teks yang dipilih dalam artikel dengan menu yang menawarkan Sorot, Latih
 
 msgid "Selecting body text in a story to create a full-text training classifier"
 msgstr "Memilih teks isi artikel untuk membuat pengklasifikasi pelatihan teks lengkap"
+
+msgid "Self-Hosted RSS"
+msgstr "RSS yang Di-host Sendiri"
 
 msgid "Self-Hosted RSS Reader: Run NewsBlur with Docker | NewsBlur"
 msgstr "Pembaca RSS yang Dihosting Sendiri: Jalankan NewsBlur dengan Docker | NewsBlur"
