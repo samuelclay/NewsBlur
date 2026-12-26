@@ -354,14 +354,14 @@ class ReaderAppearance: NSObject {
         // Story titles (List — st_*)
         "st_row": "standard", "st_variant": "default",
         "st_title": "bold", "st_size": "m", "st_color": "black",
-        "st_place": "below", "st_meta": "site", "st_siteicon": "on", "st_site": "on", "st_author": "on",
+        "st_place": "below", "st_order": "author-date", "st_meta": "site", "st_siteicon": "on", "st_site": "on", "st_author": "on",
         "st_time": "on", "st_dot": "on", "st_msize": "m", "st_mcolor": "light", "st_mweight": "regular",
         "st_psize": "s", "st_pcolor": "gray", "st_pweight": "regular", "st_image": "tall", "st_bar": "inset",
         "st_read": "dim",
         // Story titles (Split — ss_*, completely independent from List)
         "ss_row": "standard", "ss_variant": "default",
         "ss_title": "bold", "ss_size": "m", "ss_color": "black",
-        "ss_place": "below", "ss_meta": "site", "ss_siteicon": "on", "ss_site": "on", "ss_author": "on",
+        "ss_place": "below", "ss_order": "author-date", "ss_meta": "site", "ss_siteicon": "on", "ss_site": "on", "ss_author": "on",
         "ss_time": "on", "ss_dot": "on", "ss_msize": "m", "ss_mcolor": "light", "ss_mweight": "regular",
         "ss_psize": "s", "ss_pcolor": "gray", "ss_pweight": "regular", "ss_image": "tall", "ss_bar": "inset",
         "ss_read": "dim",
@@ -592,6 +592,8 @@ class ReaderAppearance: NSObject {
         titleFontSizeKey: feedFontSizeKey,
         titleSpacingKey: feedSpacingKey,
         splitFontSizeKey: feedFontSizeKey,
+        splitPreviewTextKey: previewTextKey,
+        splitPreviewImageKey: previewImageKey,
     ]
 
     private static var defaults: UserDefaults { UserDefaults.standard }
@@ -1302,10 +1304,10 @@ class ReaderAppearance: NSObject {
         case .feeds:
             return []
         case .split:
-            return ["ss_bar", "ss_place", "ss_meta", "ss_size", "ss_color",
+            return ["ss_bar", "ss_meta", "ss_size", "ss_color",
                     "ss_mcolor", "ss_msize", "ss_mweight", "ss_psize", "ss_pcolor", "ss_pweight"]
         case .titles:
-            return ["st_bar", "st_place", "st_meta", "st_size", "st_color",
+            return ["st_bar", "st_meta", "st_size", "st_color",
                     "st_mcolor", "st_msize", "st_mweight", "st_psize", "st_pcolor", "st_pweight"]
         case .magazine:
             return ["sm_bar", "sm_size", "sm_color", "sm_mcolor", "sm_msize", "sm_pcolor", "sm_psize"]
@@ -1641,6 +1643,23 @@ class ReaderAppearance: NSObject {
         return resolved
     }
 
+    /// ReaderAppearance.swift: UserDefaults.standard.string(forKey:) falls back to Settings.bundle's
+    /// registration defaults (e.g. story_list_preview_text_size = "short", story_list_preview_images_size = "large_right").
+    /// Checking the persistent domain ensures Split inherits only values the reader explicitly saved.
+    private static func explicitlyStoredString(forKey key: String) -> String? {
+        if let domainName = Bundle.main.bundleIdentifier,
+           let persistent = defaults.persistentDomain(forName: domainName) {
+            if let raw = persistent[key] as? String, !raw.isEmpty {
+                return raw
+            }
+            return nil
+        }
+        if let raw = defaults.string(forKey: key), !raw.isEmpty {
+            return raw
+        }
+        return nil
+    }
+
     private static func uncachedGlobalValue(_ key: String) -> String {
         if let area = areaForStyleKey(key) {
             return resolveStyleAndVariant(area: area,
@@ -1671,9 +1690,15 @@ class ReaderAppearance: NSObject {
             return legacy
         }
         if let parent = inherited[key] {
-            let inheritedVal = uncachedGlobalValue(parent)
-            if !inheritedVal.isEmpty {
-                return inheritedVal
+            if key == splitPreviewTextKey || key == splitPreviewImageKey {
+                if let explicitParent = explicitlyStoredString(forKey: parent) {
+                    return explicitParent
+                }
+            } else {
+                let inheritedVal = uncachedGlobalValue(parent)
+                if !inheritedVal.isEmpty {
+                    return inheritedVal
+                }
             }
         }
         return defaultValues[key] ?? ""
@@ -1848,7 +1873,21 @@ class ReaderAppearance: NSObject {
             shareWithWidget()
             return
         }
-        defaults.set(newValue, forKey: key)
+        var targetValue = newValue
+        // ReaderAppearance.swift: when Preview is hidden on a stacked style whose baseline puts
+        // the byline in the middle (e.g. Index), Middle is hidden so choosing Below restores baseline.
+        if (key == "st_place" || key == "ss_place"), targetValue == "below" {
+            let targetArea: ReaderAppearanceArea = (key == "ss_place") ? .split : .titles
+            let activeStyle = currentStyle(for: targetArea)
+            let activeVariant = currentVariant(for: targetArea)
+            let previewVal = value(linearKey(previewTextKey, for: targetArea))
+            let previewHidden = (previewVal == "title" || previewVal == "none")
+            let baseline = styleBaseline(for: targetArea, style: activeStyle, variant: activeVariant)
+            if activeStyle.name != "wire" && previewHidden && baseline[key] == "between" {
+                targetValue = "between"
+            }
+        }
+        defaults.set(targetValue, forKey: key)
         if key == "sd_bar" {
             defaults.set(newValue == "off" ? "off" : "on", forKey: "sd_sticky")
         } else if key == "sd_sticky" {
@@ -1898,6 +1937,9 @@ class ReaderAppearance: NSObject {
     private static func handleImageTierSet(_ newValue: String, area: ReaderAppearanceArea) {
         let ipKey = linearKey(previewImageKey, for: area)
         let imgKey = linearKey("st_image", for: area)
+        if area == .titles {
+            pinInherited(for: previewImageKey)
+        }
         let style = currentStyle(for: area)
         let variant = currentVariant(for: area)
         let curIp = value(ipKey)
@@ -2010,7 +2052,7 @@ class ReaderAppearance: NSObject {
 
     // MARK: - Widget
 
-    private static let widgetStyleKeys = ["st_title", "st_size", "st_color", "st_place", "st_meta", "st_siteicon", "st_site", "st_author",
+    private static let widgetStyleKeys = ["st_title", "st_size", "st_color", "st_place", "st_order", "st_meta", "st_siteicon", "st_site", "st_author",
                                           "st_time", "st_msize", "st_mcolor", "st_mweight", "st_bar"]
 
     @objc static func shareWithWidget() {
@@ -2024,10 +2066,27 @@ class ReaderAppearance: NSObject {
         WidgetCenter.shared.reloadAllTimelines()
     }
 
+    /// ReaderAppearance.swift: Story title preview and Preview images in Settings/Preferences apply to
+    /// both List and Split so turning previews off in Preferences always takes effect immediately.
+    static func syncPreferencesPreviewChange(key: String, value newValue: String) {
+        guard key == previewTextKey || key == previewImageKey else { return }
+        let splitKey = (key == previewTextKey) ? splitPreviewTextKey : splitPreviewImageKey
+        defaults.set(newValue, forKey: key)
+        defaults.set(newValue, forKey: splitKey)
+        pinCustomizeKey(key, area: .titles)
+        pinCustomizeKey(splitKey, area: .split)
+        invalidateCache()
+        NotificationCenter.default.post(name: didChangeNotification, object: key)
+        shareWithWidget()
+    }
+
     private static func pinInherited(for parentKey: String) {
         for (child, parent) in inherited where parent == parentKey {
             if (defaults.string(forKey: child) ?? "").isEmpty {
-                defaults.set(value(parent), forKey: child)
+                let inheritedVal = uncachedGlobalValue(child)
+                if !inheritedVal.isEmpty {
+                    defaults.set(inheritedVal, forKey: child)
+                }
             }
         }
     }
@@ -2374,14 +2433,57 @@ class ReaderAppearance: NSObject {
         return linearValue("st_place")
     }
 
+    /// True when the row renders a byline band above the story title: either `st_place == "above"`, or
+    /// `st_place == "split"` in a river/folder view where the site name sits above the title (matching classic NewsBlur).
+    /// Single-feed views and lists with Site name turned off omit the top band in Split mode.
+    @objc(storyRowHasTopBylineWithRiver:layoutActive:)
+    static func storyRowHasTopByline(river: Bool, layoutActive: Bool = true) -> Bool {
+        let place = storyMetaPlace(river: river, layoutActive: layoutActive)
+        if place == "above" { return true }
+        if place == "split" {
+            let frontPageHasWordmark = layoutActive && StoryRowLayout.siteLeavesByline && river && isLinearOn("st_site")
+            return river && isLinearOn("st_site") && !frontPageHasWordmark
+        }
+        return false
+    }
+
+    /// True when the row renders a byline band below the title/preview: `below`, or `split` when a bottom
+    /// line has author/date (or favicon in single-feed / site-name-off views).
+    @objc(storyRowHasBottomBylineWithRiver:layoutActive:)
+    static func storyRowHasBottomByline(river: Bool, layoutActive: Bool = true) -> Bool {
+        let place = storyMetaPlace(river: river, layoutActive: layoutActive)
+        if place == "below" { return true }
+        if place == "split" {
+            if storyRowHasTopByline(river: river, layoutActive: layoutActive) {
+                return bylineHasAuthorOrTime(layoutActive: layoutActive)
+            }
+            return storyMetaVisible(river: river, layoutActive: layoutActive)
+        }
+        return false
+    }
+
+    /// True when the reader chose `Date · Author` (`"date-author"`) for story title bylines.
+    @objc static var bylineOrderIsDateFirst: Bool {
+        linearValue("st_order") == "date-author"
+    }
+
     @objc(storyRowTopPaddingWithRiver:comfortMargin:)
     static func storyRowTopPadding(river: Bool, comfortMargin: CGFloat) -> CGFloat {
-        (storyMetaPlace(river: river) == "above" ? 20 : -10) + comfortMargin
+        (storyRowHasTopByline(river: river, layoutActive: true) ? 20 : -10) + comfortMargin
     }
 
     @objc(storyRowBottomReserveForPlace:)
     static func storyRowBottomReserve(place: String) -> CGFloat {
-        place == "below" ? 18 : 4
+        (place == "below" || place == "split") ? 18 : 4
+    }
+
+    @objc(storyRowBottomReserveForPlace:river:layoutActive:)
+    static func storyRowBottomReserve(place: String, river: Bool, layoutActive: Bool = true) -> CGFloat {
+        if place == "below" { return 18 }
+        if place == "split" {
+            return storyRowHasBottomByline(river: river, layoutActive: layoutActive) ? 18 : 4
+        }
+        return 4
     }
 
     @objc(storyRowBetweenReserveForPlace:)
@@ -2395,6 +2497,13 @@ class ReaderAppearance: NSObject {
         case "above": return 16
         case "between": return 4
         case "below": return 0
+        case "split":
+            let hasTop = storyRowHasTopByline(river: river, layoutActive: layoutActive)
+            let hasBottom = storyRowHasBottomByline(river: river, layoutActive: layoutActive)
+            if hasTop && hasBottom { return 20 }
+            if hasTop { return 16 }
+            if hasBottom { return 0 }
+            return -14
         default: return -14
         }
     }
@@ -2509,7 +2618,7 @@ class ReaderAppearance: NSObject {
 
     @objc static var storyLayoutSignature: String {
         let area = activeLinearArea
-        let keys = ["st_row", "st_variant", "st_title", "st_size", "st_place", "st_siteicon", "st_site", "st_author", "st_time", "st_dot",
+        let keys = ["st_row", "st_variant", "st_title", "st_size", "st_place", "st_order", "st_siteicon", "st_site", "st_author", "st_time", "st_dot",
                     "st_psize", "st_pweight", "st_image", "st_bar", "st_read",
                     titleFontSizeKey, titleSpacingKey, previewTextKey, previewImageKey]
         return "\(area.rawValue):" + keys.map { value($0, area: area) }.joined(separator: ",")
@@ -3536,6 +3645,10 @@ class ReaderAppearance: NSObject {
         clearPinnedCustomizeKeys(for: area)
         let baseline = styleBaseline(for: area, style: style, variant: variant)
         if area == .feeds { pinInherited(for: feedSpacingKey) }
+        if area == .titles {
+            pinInherited(for: previewTextKey)
+            pinInherited(for: previewImageKey)
+        }
         for key in presetKeys(for: area) {
             if let val = baseline[key] {
                 defaults.set(val, forKey: key)
@@ -3630,6 +3743,9 @@ class ReaderAppearance: NSObject {
             guard let expectedNew = newBaseline[key] else { continue }
             let expectedOld = oldBaseline[key]
             if newVariant.values[key] != nil || value(key) == expectedOld {
+                if area == .titles && (key == previewTextKey || key == previewImageKey) {
+                    pinInherited(for: key)
+                }
                 defaults.set(expectedNew, forKey: key)
                 if area == .detail && key == "sd_bar" {
                     defaults.set(expectedNew == "off" ? "off" : "on", forKey: "sd_sticky")
@@ -3671,6 +3787,9 @@ class ReaderAppearance: NSObject {
             let vKey = variantKey(for: area)
             for key in presetKeys(for: area) where key != sKey && key != vKey {
                 if let val = gBaseline[key] {
+                    if area == .titles && (key == previewTextKey || key == previewImageKey) {
+                        pinInherited(for: key)
+                    }
                     defaults.set(val, forKey: key)
                 }
             }
@@ -3814,6 +3933,69 @@ class ReaderAppearance: NSObject {
             var rows: [ReaderAppearanceSetting] = [
                 ReaderAppearanceSetting(key: key("st_show"), title: NBLocalization.text("Show"), options: showChips, isShowRow: true),
             ]
+            let fixedPlace = ["timeline", "dateline", "block", "cover", "duplex"].contains(style.name)
+                || (style.name == "gazette" && variant.id == "front-page")
+                || (style.name == "card" && variant.id == "banner")
+            let hasSite = isOn(key("st_siteicon")) || (river && isOn(key("st_site")))
+            let hasByline = style.name == "wire"
+                ? hasSite
+                : (hasSite || isOn(key("st_author")) || isOn(key("st_time")))
+            if !fixedPlace && hasByline {
+                let placeKey = key("st_place")
+                let curPlace = value(placeKey)
+                let basePlace = baseline[placeKey] ?? defaultValues[placeKey] ?? "below"
+                let previewVal = value(key(previewTextKey))
+                let hideMiddle = style.name == "wire" || previewVal == "title" || previewVal == "none"
+                let placeOpts: [ReaderAppearanceOption]
+                if style.name == "wire" {
+                    placeOpts = [
+                        option("above", NBLocalization.text("Start")),
+                        option("below", NBLocalization.text("End")),
+                    ]
+                } else if hideMiddle {
+                    placeOpts = [
+                        option("above", NBLocalization.text("Above")),
+                        option("below", NBLocalization.text("Below")),
+                        option("split", NBLocalization.text("Split")),
+                    ]
+                } else {
+                    placeOpts = [
+                        option("above", NBLocalization.text("Above")),
+                        option("between", NBLocalization.text("Middle")),
+                        option("below", NBLocalization.text("Below")),
+                        option("split", NBLocalization.text("Split")),
+                    ]
+                }
+                let displayedPlace: String
+                if style.name == "wire" {
+                    displayedPlace = (curPlace == "above") ? "above" : "below"
+                } else {
+                    displayedPlace = (hideMiddle && curPlace == "between") ? "below" : curPlace
+                }
+                let defaultPlace: String
+                if style.name == "wire" {
+                    defaultPlace = (basePlace == "above") ? "above" : "below"
+                } else {
+                    defaultPlace = (hideMiddle && basePlace == "between") ? "below" : basePlace
+                }
+                rows.append(ReaderAppearanceSetting(
+                    key: placeKey,
+                    title: NBLocalization.text("Byline"),
+                    options: placeOpts,
+                    isSpectrum: true,
+                    displayedValue: displayedPlace,
+                    defaultOptionValue: defaultPlace
+                ))
+            }
+            let canReorderByline = isOn(key("st_author")) && isOn(key("st_time"))
+                && style.name != "dateline"
+                && value(key("st_meta")) != "time"
+            if canReorderByline {
+                rows.append(spectrum(key("st_order"), title: NBLocalization.text("Order"), options: [
+                    option("author-date", NBLocalization.text("Author · Date")),
+                    option("date-author", NBLocalization.text("Date · Author")),
+                ]))
+            }
             if style.name != "cover" {
                 rows.append(spectrum(key(previewTextKey), title: NBLocalization.text("Preview"),
                                      options: previewOptions(shortValue: "short", longValue: "long")))

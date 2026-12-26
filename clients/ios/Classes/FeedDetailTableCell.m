@@ -427,21 +427,30 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
     return UIColorFromLightSepiaMediumDarkRGB(0xA88246, 0x9B7540, 0xD2A76B, 0xD2A76B);
 }
 
+typedef NS_ENUM(NSInteger, NBBylineParts) {
+    NBBylinePartsAll = 0,
+    NBBylinePartsSiteOnly = 1,
+    NBBylinePartsAuthorAndTimeOnly = 2,
+};
+
 - (void)drawRect:(CGRect)r {
     if (!cell) {
         return;
     }
     
     BOOL isHighlighted = cell.highlighted || cell.selected;
-    // FeedDetailTableCell.m: the byline leads the row only when the Story titles choices (ReaderAppearance.swift)
-    // put it above the title; otherwise the title starts the row.
+    // FeedDetailTableCell.m: the byline leads the row when Story titles choices (ReaderAppearance.swift)
+    // put it above the title, or in Split mode when the river site header leads above the title.
     BOOL isRiver = cell.isRiverOrSocial;
     BOOL layoutActive = cell.storyTextLayoutCache != nil;
     NSString *metaPlace = [ReaderAppearance storyMetaPlaceWithRiver:isRiver layoutActive:layoutActive];
     BOOL metaAbove = [metaPlace isEqualToString:@"above"];
     BOOL metaBetween = [metaPlace isEqualToString:@"between"];
-    CGFloat riverPadding = metaAbove ? 20 : -10;
-    CGFloat riverPreview = metaAbove ? 6 : 4;
+    BOOL metaSplit = [metaPlace isEqualToString:@"split"];
+    BOOL splitHasTop = metaSplit && [ReaderAppearance storyRowHasTopBylineWithRiver:isRiver layoutActive:layoutActive];
+    BOOL hasTopByline = metaAbove || splitHasTop;
+    CGFloat riverPadding = hasTopByline ? 20 : -10;
+    CGFloat riverPreview = hasTopByline ? 6 : 4;
 
     CGContextRef context = UIGraphicsGetCurrentContext();
     if (cell.isClusterStory) {
@@ -716,10 +725,18 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
         UIColor *metaColor = [ReaderAppearance storyColorForKey:@"st_mcolor" read:NO background:bg];
         UIColor *siteInk = [ReaderAppearance rowInkForColor:[StoryRowLayout siteInkForColor:siteColor]
                                                      tone:@"gray" read:NO background:bg];
-        CGFloat rightEdge = r.size.width - 12;
+        __block CGFloat rightEdge = r.size.width - 12;
+        BOOL siteAtStart = [[ReaderAppearance linearChoiceForKey:@"st_place"] isEqualToString:@"above"];
+        BOOL showSiteName = isRiver && [ReaderAppearance isLinearOn:@"st_site"] && cell.siteTitle.length > 0;
+        UIImage *siteIcon = [ReaderAppearance isLinearOn:@"st_siteicon"] ? [cell roundedSiteFaviconImage] : nil;
+        BOOL showAuthor = [ReaderAppearance isLinearOn:@"st_author"] && cell.storyAuthor.length > 0;
+        BOOL showWireDate = [ReaderAppearance isLinearOn:@"st_time"];
+        BOOL wireDateFirst = [ReaderAppearance bylineOrderIsDateFirst] && showAuthor && showWireDate;
 
-        if ([ReaderAppearance isLinearOn:@"st_time"]) {
-            NSString *date = cell.storyDate ?: [Utilities formatShortDateFromTimestamp:cell.storyTimestamp];
+        FeedDetailTableCell *rowCell = self->cell;
+        void (^drawWireDate)(void) = ^{
+            if (!showWireDate) return;
+            NSString *date = rowCell.storyDate ?: [Utilities formatShortDateFromTimestamp:rowCell.storyTimestamp];
             if (date.length) {
                 UIFont *tabFont = [UIFont monospacedDigitSystemFontOfSize:metaFont.pointSize weight:UIFontWeightRegular];
                 CGFloat dateW = MIN(72, ceil([date sizeWithAttributes:@{NSFontAttributeName: tabFont}].width));
@@ -727,29 +744,75 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
                 [date drawInRect:dateRect withAttributes:@{NSFontAttributeName: tabFont, NSForegroundColorAttributeName: metaColor}];
                 rightEdge -= dateW + 8;
             }
+        };
+        void (^drawWireAuthor)(void) = ^{
+            if (!showAuthor) return;
+            CGFloat reservedForSiteAndTitle = (showSiteName ? 190.0 : 120.0);
+            CGFloat authorBudget = rightEdge - x - reservedForSiteAndTitle;
+            if (authorBudget >= 36.0) {
+                CGFloat maxAuthorW = MIN(authorBudget, MIN(r.size.width > 520 ? 140.0 : 96.0, r.size.width * 0.22));
+                CGFloat authorW = MIN(maxAuthorW, ceil([rowCell.storyAuthor sizeWithAttributes:@{NSFontAttributeName: metaFont}].width));
+                NSMutableParagraphStyle *authorStyle = [[NSMutableParagraphStyle defaultParagraphStyle] mutableCopy];
+                authorStyle.lineBreakMode = NSLineBreakByTruncatingTail;
+                authorStyle.alignment = self.nb_leadingTextAlignment;
+                CGRect authorRect = [self nb_directionalRect:CGRectMake(rightEdge - authorW, midY - ceil(metaFont.lineHeight) / 2, authorW, ceil(metaFont.lineHeight)) within:r];
+                [rowCell.storyAuthor drawInRect:authorRect withAttributes:@{NSFontAttributeName: metaFont, NSForegroundColorAttributeName: metaColor, NSParagraphStyleAttributeName: authorStyle}];
+                rightEdge -= authorW + 8;
+            }
+        };
+        if (wireDateFirst) {
+            drawWireAuthor();
+            drawWireDate();
+        } else {
+            drawWireDate();
+            drawWireAuthor();
         }
-        BOOL showSiteName = isRiver && [ReaderAppearance isLinearOn:@"st_site"] && cell.siteTitle.length > 0;
-        UIImage *siteIcon = [ReaderAppearance isLinearOn:@"st_siteicon"] ? [cell roundedSiteFaviconImage] : nil;
         if (showSiteName || siteIcon) {
-            if (showSiteName) {
-                CGFloat maxSiteW = MIN(110, r.size.width * 0.24);
-                CGFloat siteW = MIN(maxSiteW, ceil([cell.siteTitle sizeWithAttributes:@{NSFontAttributeName: siteFont}].width));
-                NSMutableParagraphStyle *siteStyle = [[NSMutableParagraphStyle defaultParagraphStyle] mutableCopy];
-                siteStyle.lineBreakMode = NSLineBreakByTruncatingTail;
-                CGRect siteRect = [self nb_directionalRect:CGRectMake(rightEdge - siteW, midY - ceil(siteFont.lineHeight) / 2, siteW, ceil(siteFont.lineHeight)) within:r];
-                [cell.siteTitle drawInRect:siteRect withAttributes:@{NSFontAttributeName: siteFont, NSForegroundColorAttributeName: siteInk, NSParagraphStyleAttributeName: siteStyle}];
-                rightEdge -= siteW;
-            }
-            if (siteIcon) {
+            if (siteAtStart) {
+                // Wire Start (st_place == "above"): Feed leads in a clean aligned column before Title and Preview.
                 CGFloat iconSize = 13.0;
-                CGFloat iconGap = showSiteName ? 4.0 : 0.0;
-                CGRect iconRect = [self nb_directionalRect:CGRectMake(rightEdge - iconGap - iconSize, midY - iconSize / 2.0, iconSize, iconSize) within:r];
-                [siteIcon drawInRect:iconRect
-                           blendMode:0
-                               alpha:1.0f];
-                rightEdge -= iconGap + iconSize;
+                if (showSiteName) {
+                    CGFloat colW = r.size.width > 520 ? MIN(156.0, floor(r.size.width * 0.17)) : MIN(116.0, floor(r.size.width * 0.26));
+                    CGFloat colGap = r.size.width > 520 ? 12.0 : 10.0;
+                    CGFloat curX = x;
+                    if (siteIcon) {
+                        CGRect iconRect = [self nb_directionalRect:CGRectMake(curX, midY - iconSize / 2.0, iconSize, iconSize) within:r];
+                        [siteIcon drawInRect:iconRect blendMode:0 alpha:1.0f];
+                        curX += iconSize + 4.0;
+                    }
+                    CGFloat textW = MAX(16.0, colW - (curX - x) - colGap);
+                    NSMutableParagraphStyle *siteStyle = [[NSMutableParagraphStyle defaultParagraphStyle] mutableCopy];
+                    siteStyle.lineBreakMode = NSLineBreakByTruncatingTail;
+                    siteStyle.alignment = self.nb_leadingTextAlignment;
+                    CGRect siteRect = [self nb_directionalRect:CGRectMake(curX, midY - ceil(siteFont.lineHeight) / 2, textW, ceil(siteFont.lineHeight)) within:r];
+                    [cell.siteTitle drawInRect:siteRect withAttributes:@{NSFontAttributeName: siteFont, NSForegroundColorAttributeName: siteInk, NSParagraphStyleAttributeName: siteStyle}];
+                    x += colW;
+                } else if (siteIcon) {
+                    CGRect iconRect = [self nb_directionalRect:CGRectMake(x, midY - iconSize / 2.0, iconSize, iconSize) within:r];
+                    [siteIcon drawInRect:iconRect blendMode:0 alpha:1.0f];
+                    x += iconSize + 8.0;
+                }
+            } else {
+                if (showSiteName) {
+                    CGFloat maxSiteW = MIN(r.size.width > 520 ? 150.0 : 110.0, r.size.width * 0.24);
+                    CGFloat siteW = MIN(maxSiteW, ceil([cell.siteTitle sizeWithAttributes:@{NSFontAttributeName: siteFont}].width));
+                    NSMutableParagraphStyle *siteStyle = [[NSMutableParagraphStyle defaultParagraphStyle] mutableCopy];
+                    siteStyle.lineBreakMode = NSLineBreakByTruncatingTail;
+                    CGRect siteRect = [self nb_directionalRect:CGRectMake(rightEdge - siteW, midY - ceil(siteFont.lineHeight) / 2, siteW, ceil(siteFont.lineHeight)) within:r];
+                    [cell.siteTitle drawInRect:siteRect withAttributes:@{NSFontAttributeName: siteFont, NSForegroundColorAttributeName: siteInk, NSParagraphStyleAttributeName: siteStyle}];
+                    rightEdge -= siteW;
+                }
+                if (siteIcon) {
+                    CGFloat iconSize = 13.0;
+                    CGFloat iconGap = showSiteName ? 4.0 : 0.0;
+                    CGRect iconRect = [self nb_directionalRect:CGRectMake(rightEdge - iconGap - iconSize, midY - iconSize / 2.0, iconSize, iconSize) within:r];
+                    [siteIcon drawInRect:iconRect
+                               blendMode:0
+                                   alpha:1.0f];
+                    rightEdge -= iconGap + iconSize;
+                }
+                rightEdge -= 10;
             }
-            rightEdge -= 10;
         }
 
         CGFloat availW = MAX(20, rightEdge - x);
@@ -1035,7 +1098,7 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
     UIColor *siteInk = [ReaderAppearance rowInkForColor:[StoryRowLayout siteInkForColor:siteColor]
                                                  tone:@"gray" read:NO background:textSurface];
     if (isCover) textColor = [ReaderAppearance overlayColorForTone:[ReaderAppearance linearChoiceForKey:@"st_color"] read:NO];
-    CGFloat bottomReserve = [ReaderAppearance storyRowBottomReserveForPlace:metaPlace];
+    CGFloat bottomReserve = [ReaderAppearance storyRowBottomReserveForPlace:metaPlace river:isRiver layoutActive:layoutActive];
     CGFloat betweenReserve = [ReaderAppearance storyRowBetweenReserveForPlace:metaPlace];
     // FeedDetailTableCell.m: what a row layout adds around the text (StoryRowLayout.swift): a line over the title
     // and an image under the text. The text is placed in the height that is left, which is the height
@@ -1063,10 +1126,10 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
         storyTitleY = 14 + riverPadding - (theSize.height/font.pointSize*2);
     }
     if (cell.storyContent && cell.storyContent.length > 0) {
-        CGFloat topEdge = metaAbove ? riverPadding : 0;
+        CGFloat topEdge = hasTopByline ? riverPadding : 0;
         // FeedDetailTableCell.m keeps the title close under a byline that leads the row.
-        storyTitleY = (int)(topEdge + (metaAbove ? MIN(contentGap, 6) : contentGap));
-    } else if (!cell.storyContent && metaAbove) {
+        storyTitleY = (int)(topEdge + (hasTopByline ? MIN(contentGap, 6) : contentGap));
+    } else if (!cell.storyContent && hasTopByline) {
         CGFloat dateY = textHeight - bottomReserve - comfortMargin;
         CGFloat centeredY = riverPadding + (dateY - riverPadding - theSize.height) / 2;
         storyTitleY = (int)MAX(centeredY, riverPadding);
@@ -1182,8 +1245,8 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
         [self drawImage:bandImage covering:bandRect radius:StoryRowLayout.bandRadius alpha:1.0f];
     }
 
-    // FeedDetailTableCell.m: one byline carries the site, author and time, wherever the Story titles choices
-    // (ReaderAppearance.swift) place it.
+    // FeedDetailTableCell.m: draw either a split header (site above, author/date below) or a single combined
+    // byline wherever the Story titles choices (ReaderAppearance.swift) place it.
     CGFloat bylineY = -1;
     if (metaPlace.length) {
         UIColor *siteNameColor = [ReaderAppearance bylineColorIsStrong] ? metaColor :
@@ -1195,21 +1258,39 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
             metaColor = [ReaderAppearance overlayColorForTone:[ReaderAppearance linearChoiceForKey:@"st_mcolor"]];
             siteNameColor = metaColor;
         }
-        CGFloat metaY = r.size.height - 18 - comfortMargin;
-        CGFloat metaX = leftMargin;
-        CGFloat metaWidth = dateRect.size.width - 12;
-        if (metaAbove) {
-            metaY = floor((20 + comfortMargin) / 2) - 2;
-            metaX = storyTitleX;
-            metaWidth = rect.size.width - storyTitleX + leftMargin;
-        } else if (metaBetween) {
-            metaY = storyTitleY + theSize.height + 4;
-            metaX = storyTitleX;
-            metaWidth = rect.size.width - storyTitleX + leftMargin;
+        if (splitHasTop) {
+            CGFloat topY = floor((20 + comfortMargin) / 2) - 2;
+            CGFloat topX = leftMargin;
+            CGFloat topWidth = rect.size.width;
+            bylineY = topY;
+            [self drawBylineAt:CGPointMake(topX, topY) width:topWidth within:r
+                     metaColor:metaColor siteColor:siteNameColor chipColor:siteColor chipInk:siteInk
+                         parts:NBBylinePartsSiteOnly];
+
+            CGFloat bottomY = r.size.height - 18 - comfortMargin;
+            CGFloat bottomX = leftMargin;
+            CGFloat bottomWidth = dateRect.size.width - 12;
+            [self drawBylineAt:CGPointMake(bottomX, bottomY) width:bottomWidth within:r
+                     metaColor:metaColor siteColor:siteNameColor chipColor:siteColor chipInk:siteInk
+                         parts:NBBylinePartsAuthorAndTimeOnly];
+        } else {
+            CGFloat metaY = r.size.height - 18 - comfortMargin;
+            CGFloat metaX = leftMargin;
+            CGFloat metaWidth = dateRect.size.width - 12;
+            if (metaAbove) {
+                metaY = floor((20 + comfortMargin) / 2) - 2;
+                metaX = storyTitleX;
+                metaWidth = rect.size.width - storyTitleX + leftMargin;
+            } else if (metaBetween) {
+                metaY = storyTitleY + theSize.height + 4;
+                metaX = storyTitleX;
+                metaWidth = rect.size.width - storyTitleX + leftMargin;
+            }
+            bylineY = metaY;
+            [self drawBylineAt:CGPointMake(metaX, metaY) width:metaWidth within:r
+                     metaColor:metaColor siteColor:siteNameColor chipColor:siteColor chipInk:siteInk
+                         parts:NBBylinePartsAll];
         }
-        bylineY = metaY;
-        [self drawBylineAt:CGPointMake(metaX, metaY) width:metaWidth within:r
-                 metaColor:metaColor siteColor:siteNameColor chipColor:siteColor chipInk:siteInk];
     }
     paragraphStyle.alignment = NSTextAlignmentLeft;
     
@@ -1260,7 +1341,7 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
         CGFloat storyIndicatorY = storyTitleFrame.origin.y + (fontDescriptor.pointSize / 2);
         BOOL isInbox = [rowLayout isEqualToString:@"inbox"];
         // Inbox: the mark sits beside the sender, on the row's first line.
-        if (isInbox && metaAbove && bylineY >= 0) storyIndicatorY = bylineY + 6;
+        if (isInbox && hasTopByline && bylineY >= 0) storyIndicatorY = bylineY + 6;
 
         CFTimeInterval indicatorDrawStarted = [ReaderPerformance start];
         UIImage *unreadIcon;
@@ -1549,13 +1630,15 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
     CGContextRestoreGState(context);
 }
 
-// FeedDetailTableCell.m: the byline reads site, author, time. The site appears only where several sites are mixed.
+// FeedDetailTableCell.m: the byline reads site, author, time (or site, time, author when st_order/ss_order is
+// "date-author"), or only the site/author+time half when Split places them above and below the row.
 // Its style (ReaderAppearance.swift) makes the site stand out, keeps everything quiet, sets the site in small
 // capitals, or moves the time to the trailing edge. The byline's size choice scales its text around the line's
 // middle, so the row's measurements (StoryTextLayoutCache.swift) do not depend on it.
 - (void)drawBylineAt:(CGPoint)origin width:(CGFloat)width within:(CGRect)r
            metaColor:(UIColor *)metaColor siteColor:(UIColor *)siteColor
-           chipColor:(UIColor *)chipColor chipInk:(UIColor *)chipInk {
+           chipColor:(UIColor *)chipColor chipInk:(UIColor *)chipInk
+               parts:(NBBylineParts)parts {
     // FeedDetailTableCell.m: a row layout (StoryRowLayout.swift) can take the site or the time out of the byline to
     // draw it elsewhere, drop the site's icon, and set the line its own way: Reader and Gazette carry capitals
     // through the whole line, Inbox enlarges the sender, Terminal writes the site's address, the author in lower
@@ -1569,17 +1652,21 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
     NSString *style = [ReaderAppearance linearChoiceForKey:@"st_meta"];
     BOOL capsThrough = [style isEqualToString:@"caps"] &&
         ([rowLayout isEqualToString:@"reader"] || [rowLayout isEqualToString:@"gazette"]);
-    BOOL showSite = cell.isRiverOrSocial && [ReaderAppearance isLinearOn:@"st_site"] && cell.siteTitle.length > 0 && !siteIsKicker;
+    BOOL includeSite = (parts != NBBylinePartsAuthorAndTimeOnly);
+    BOOL includeAuthorAndTime = (parts != NBBylinePartsSiteOnly);
+    BOOL showSite = includeSite && cell.isRiverOrSocial && [ReaderAppearance isLinearOn:@"st_site"] && cell.siteTitle.length > 0 && !siteIsKicker;
     BOOL authorEnabled = [ReaderAppearance isLinearOn:@"st_author"];
-    BOOL showAuthor = authorEnabled && cell.storyAuthor.length > 0;
-    BOOL showTime = [ReaderAppearance isLinearOn:@"st_time"] && ![rowLayout isEqualToString:@"dateline"];
-    UIImage *siteIcon = (!siteIsKicker && [ReaderAppearance isLinearOn:@"st_siteicon"] &&
+    BOOL timeEnabled = [ReaderAppearance isLinearOn:@"st_time"] && ![rowLayout isEqualToString:@"dateline"];
+    BOOL showAuthor = includeAuthorAndTime && authorEnabled && cell.storyAuthor.length > 0;
+    BOOL showTime = includeAuthorAndTime && timeEnabled;
+    UIImage *siteIcon = (includeSite && !siteIsKicker && [ReaderAppearance isLinearOn:@"st_siteicon"] &&
                          ([rowLayout isEqualToString:@"standard"] || ![StoryRowLayout hidesBylineFavicon]))
         ? [cell roundedSiteFaviconImage] : nil;
     BOOL showIcon = siteIcon != nil;
     BOOL timeTrailing = showTime && [style isEqualToString:@"time"];
+    BOOL dateFirst = [ReaderAppearance bylineOrderIsDateFirst] && !timeTrailing;
     BOOL rightToLeft = self.nb_isRightToLeft;
-    BOOL siteOnly = showSite && !authorEnabled && !showTime;
+    BOOL siteOnly = showSite && !authorEnabled && !timeEnabled;
     UIFont *regularFont = [ReaderAppearance bylineFontStrong:NO];
     UIFont *strongFont = siteOnly ? regularFont : [ReaderAppearance bylineFontStrong:YES];
     CGFloat lineHeight = MAX(15.0, ceil(regularFont.lineHeight));
@@ -1714,13 +1801,24 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
         siteText = [[NSAttributedString alloc] initWithString:siteTitle attributes:site];
         [line appendAttributedString:siteText];
     }
-    if (authorText) {
-        if (line.length) [line appendAttributedString:separator];
-        [line appendAttributedString:authorText];
-    }
-    if (timeText) {
-        if (line.length) [line appendAttributedString:separator];
-        [line appendAttributedString:timeText];
+    if (dateFirst) {
+        if (timeText) {
+            if (line.length) [line appendAttributedString:separator];
+            [line appendAttributedString:timeText];
+        }
+        if (authorText) {
+            if (line.length) [line appendAttributedString:separator];
+            [line appendAttributedString:authorText];
+        }
+    } else {
+        if (authorText) {
+            if (line.length) [line appendAttributedString:separator];
+            [line appendAttributedString:authorText];
+        }
+        if (timeText) {
+            if (line.length) [line appendAttributedString:separator];
+            [line appendAttributedString:timeText];
+        }
     }
     if (!line.length || remaining <= 0) return;
     void (^draw)(NSAttributedString *, CGFloat, CGFloat) = ^(NSAttributedString *text, CGFloat start, CGFloat span) {
@@ -1742,6 +1840,28 @@ static UIImage *NBResolvedStoryImage(FeedDetailTableCell *cell, NewsBlurAppDeleg
     NSAttributedString *dot = isTerminal ? nil : [[NSAttributedString alloc] initWithString:@"·" attributes:regular];
     CGFloat dotWidth = dot ? ceil(dot.size.width) : 0;
     CGFloat dotInset = floor((gap - dotWidth) / 2);
+    if (dateFirst) {
+        if (siteText && (timeText || authorText)) {
+            CGFloat siteWidth = MIN(ceil(siteText.size.width), siteLimit);
+            draw(siteText, x, siteWidth);
+            draw(dot, x + siteWidth + dotInset, dotWidth);
+            x += siteWidth + gap;
+            remaining -= siteWidth + gap;
+        }
+        if (timeText) {
+            CGFloat drawnTimeWidth = MIN(timeWidth, remaining);
+            draw(timeText, x, drawnTimeWidth);
+            if (authorText && remaining > drawnTimeWidth + gap) {
+                draw(dot, x + drawnTimeWidth + dotInset, dotWidth);
+                x += drawnTimeWidth + gap;
+                remaining -= drawnTimeWidth + gap;
+                draw(authorText, x, remaining);
+            }
+            return;
+        }
+        draw(authorText ?: siteText, x, remaining);
+        return;
+    }
     if (siteText && authorText) {
         CGFloat siteWidth = MIN(ceil(siteText.size.width), siteLimit);
         draw(siteText, x, siteWidth);

@@ -79,6 +79,8 @@ struct WidgetStoryStyle {
     }
 
     var bylineAboveTitle: Bool { value("st_place", "below") == "above" }
+    var bylineIsSplit: Bool { value("st_place", "below") == "split" }
+    var bylineDateFirst: Bool { value("st_order", "author-date") == "date-author" }
     var bylineStyle: String { value("st_meta", "site") }
     var showsSiteIcon: Bool { values["st_siteicon"] != nil ? value("st_siteicon", "on") != "off" : showsSite }
     var showsSite: Bool { value("st_site", "on") != "off" }
@@ -119,22 +121,27 @@ struct WidgetStoryView: View {
         return (site, [author].filter { !$0.isEmpty }, time)
     }
 
-    /// WidgetStoryView.swift: one line of site, author and time, written the way the Story titles
-    /// "Style" choice asks: site in bold, all quiet, time on the right, or capitals.
-    @ViewBuilder private var byline: some View {
+    /// WidgetStoryView.swift: renders either the combined byline or, in Split mode, the site header above
+    /// and author/date below.
+    @ViewBuilder private func bylineView(includeSite: Bool, includeAuthorAndTime: Bool) -> some View {
         let style = cache.style
         let parts = bylineParts
+        let site = includeSite ? parts.site : ""
+        let author = includeAuthorAndTime ? parts.rest : []
+        let time = includeAuthorAndTime ? parts.time : ""
         let capitals = style.bylineStyle == "caps"
         let size: CGFloat = (capitals ? 9 : 10) * style.bylineScale
-        let timeOnRight = style.bylineStyle == "time"
+        let timeOnRight = includeAuthorAndTime && style.bylineStyle == "time"
         // WidgetStoryView.swift: as in FeedDetailTableCell.m, the site is bold unless the byline is all quiet or capitals.
         let boldSite = style.bylineStyle == "site" || style.bylineStyle == "time"
-        let trailing = parts.rest + (timeOnRight || parts.time.isEmpty ? [] : [parts.time])
-        let lead = parts.site.isEmpty ? trailing.joined(separator: " · ") :
+        let trailing: [String] = (timeOnRight || time.isEmpty)
+            ? author
+            : (style.bylineDateFirst ? ([time] + author) : (author + [time]))
+        let lead = site.isEmpty ? trailing.joined(separator: " · ") :
             ([""] + trailing).joined(separator: " · ")
 
-        let siteIconImage = style.showsSiteIcon ? cache.feed(for: story).flatMap { cache.cachedFeedImage(for: $0.id) } : nil
-        let hasBylineText = !(parts.site.isEmpty && trailing.isEmpty && (!timeOnRight || parts.time.isEmpty))
+        let siteIconImage = (includeSite && style.showsSiteIcon) ? cache.feed(for: story).flatMap { cache.cachedFeedImage(for: $0.id) } : nil
+        let hasBylineText = !(site.isEmpty && trailing.isEmpty && (!timeOnRight || time.isEmpty))
 
         if style.showsByline && (siteIconImage != nil || hasBylineText) {
             HStack(spacing: 4) {
@@ -145,7 +152,7 @@ struct WidgetStoryView: View {
                 }
 
                 if hasBylineText {
-                    (Text(capitals ? parts.site.uppercased() : parts.site)
+                    (Text(capitals ? site.uppercased() : site)
                         .font(.custom(style.bylineFontName(strong: boldSite), size: size))
                         .foregroundColor(boldSite ? style.bylineSiteColor : style.bylineColor)
                      + Text(capitals ? lead.uppercased() : lead)
@@ -155,16 +162,24 @@ struct WidgetStoryView: View {
                         .lineLimit(1)
                 }
 
-                if timeOnRight && !parts.time.isEmpty {
+                if timeOnRight && !time.isEmpty {
                     Spacer(minLength: 4)
 
-                    Text(parts.time)
+                    Text(time)
                         .font(.custom(style.bylineFontName(strong: false), size: size))
                         .foregroundColor(style.bylineColor)
                         .lineLimit(1)
                 }
             }
         }
+    }
+
+    @ViewBuilder private var byline: some View {
+        bylineView(includeSite: true, includeAuthorAndTime: true)
+    }
+
+    private var splitHasTopSite: Bool {
+        cache.style.bylineIsSplit && cache.style.showsSite && !bylineParts.site.isEmpty
     }
 
     var body: some View {
@@ -196,7 +211,9 @@ struct WidgetStoryView: View {
                     }
                     
                     VStack(alignment: .leading, spacing: 3) {
-                        if cache.style.bylineAboveTitle {
+                        if splitHasTopSite {
+                            bylineView(includeSite: true, includeAuthorAndTime: false)
+                        } else if cache.style.bylineAboveTitle {
                             byline
                         }
 
@@ -206,7 +223,9 @@ struct WidgetStoryView: View {
                             .lineLimit(2)
                             .frame(maxWidth: .infinity, alignment: .leading)
 
-                        if !cache.style.bylineAboveTitle {
+                        if splitHasTopSite {
+                            bylineView(includeSite: false, includeAuthorAndTime: true)
+                        } else if !cache.style.bylineAboveTitle {
                             byline
                         }
                     }

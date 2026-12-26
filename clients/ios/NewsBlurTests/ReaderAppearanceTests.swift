@@ -1431,7 +1431,7 @@ final class Test_StoryHeaderLayouts: XCTestCase {
 
 /// ReaderAppearanceTests.swift: drawing regressions for Dateline's clock toggle (#17) and Large's two-line names (#18).
 @MainActor final class Test_ReaderLayoutDrawing: XCTestCase {
-    private let keys = ["st_row", "st_variant", "st_title", "st_size", "st_time", "st_siteicon", "st_site", "st_author", "st_place", "st_dot", "st_bar",
+    private let keys = ["st_row", "st_variant", "st_title", "st_size", "st_time", "st_siteicon", "st_site", "st_author", "st_place", "st_order", "st_dot", "st_bar",
                         "st_meta", "st_mcolor", "st_mweight", "st_msize", "st_read", "st_image", "st_psize",
                         "story_list_preview_images_size", "story_list_preview_text_size", "story_title_spacing",
                         "fl_list", "fl_variant", "fl_lines", "fl_counts", "fl_favicons", "fl_foldericons",
@@ -1518,6 +1518,88 @@ final class Test_StoryHeaderLayouts: XCTestCase {
         XCTAssertEqual(ReaderAppearance.storyMetaPlace(river: false), "")
         ReaderAppearance.set("on", for: "st_author")
         XCTAssertEqual(ReaderAppearance.storyMetaPlace(river: true), "between")
+    }
+
+    func test_splitBylineDrawsSiteAboveAndDateAuthorBelowWithCustomizableOrder() {
+        let savedAreaOverride = ReaderAppearance.activeTitlesAreaOverride
+        defer { ReaderAppearance.activeTitlesAreaOverride = savedAreaOverride }
+        ReaderAppearance.activeTitlesAreaOverride = .titles
+
+        ReaderAppearance.applyGlobalStyle(named: "standard", area: .titles)
+        ReaderAppearance.set("split", for: "st_place")
+        ReaderAppearance.set("on", for: "st_siteicon")
+        ReaderAppearance.set("on", for: "st_site")
+        ReaderAppearance.set("on", for: "st_author")
+        ReaderAppearance.set("on", for: "st_time")
+        ReaderAppearance.set("author-date", for: "st_order")
+
+        // Use a bright green site favicon so we can verify it renders in the top band for river Split,
+        // and in the bottom band (not top) for single-feed Split.
+        let greenIcon = UIColor(red: 0.05, green: 0.85, blue: 0.15, alpha: 1)
+        let riverAuthorDate = renderStoryRow(icon: greenIcon, river: true).image
+        let topBand = CGRect(x: 20, y: 0, width: 280, height: 30)
+        let bottomBand = CGRect(x: 20, y: 38, width: 280, height: 34)
+
+        func greenPixelCount(in image: UIImage, rect: CGRect) -> Int {
+            guard let cg = image.cgImage else { return 0 }
+            let w = cg.width, h = cg.height
+            var buf = [UInt8](repeating: 0, count: w * h * 4)
+            guard let ctx = CGContext(data: &buf, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                      space: CGColorSpaceCreateDeviceRGB(),
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return 0 }
+            ctx.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
+            var count = 0
+            let minX = max(0, Int(rect.minX)), maxX = min(w, Int(rect.maxX))
+            let minY = max(0, Int(rect.minY)), maxY = min(h, Int(rect.maxY))
+            for y in minY..<maxY {
+                for x in minX..<maxX {
+                    let i = (y * w + x) * 4
+                    if Int(buf[i + 1]) > 140 && Int(buf[i]) < 90 && Int(buf[i + 2]) < 90 { count += 1 }
+                }
+            }
+            return count
+        }
+
+        func bandBytes(in image: UIImage, rect: CGRect) -> [UInt8] {
+            guard let cg = image.cgImage else { return [] }
+            let w = cg.width, h = cg.height
+            var buf = [UInt8](repeating: 0, count: w * h * 4)
+            guard let ctx = CGContext(data: &buf, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                      space: CGColorSpaceCreateDeviceRGB(),
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return [] }
+            ctx.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
+            var out: [UInt8] = []
+            let minX = max(0, Int(rect.minX)), maxX = min(w, Int(rect.maxX))
+            let minY = max(0, Int(rect.minY)), maxY = min(h, Int(rect.maxY))
+            out.reserveCapacity((maxY - minY) * (maxX - minX) * 4)
+            for y in minY..<maxY {
+                let start = (y * w + minX) * 4
+                let end = (y * w + maxX) * 4
+                out.append(contentsOf: buf[start..<end])
+            }
+            return out
+        }
+
+        // River Split: favicon is in the top band (with site title) and NOT duplicated in the bottom band.
+        XCTAssertGreaterThan(greenPixelCount(in: riverAuthorDate, rect: topBand), 50,
+                             "Split river row must draw the site favicon in the top band above the title")
+        XCTAssertEqual(greenPixelCount(in: riverAuthorDate, rect: bottomBand), 0,
+                       "Split river row must not duplicate the site favicon in the bottom author/date band")
+
+        // Flipping Order to Date · Author visibly changes the bottom band without altering the top site band.
+        ReaderAppearance.set("date-author", for: "st_order")
+        let riverDateAuthor = renderStoryRow(icon: greenIcon, river: true).image
+        XCTAssertEqual(bandBytes(in: riverAuthorDate, rect: topBand), bandBytes(in: riverDateAuthor, rect: topBand),
+                       "Changing byline order must keep the top site band identical in Split mode")
+        XCTAssertNotEqual(bandBytes(in: riverAuthorDate, rect: bottomBand), bandBytes(in: riverDateAuthor, rect: bottomBand),
+                          "Changing byline order between Author · Date and Date · Author must update the bottom band")
+
+        // Single-feed Split: NO top header band; favicon + date/author render cleanly in the bottom band.
+        let singleFeedSplit = renderStoryRow(icon: greenIcon, river: false).image
+        XCTAssertEqual(greenPixelCount(in: singleFeedSplit, rect: topBand), 0,
+                       "Split single-feed row must not render a top site header band")
+        XCTAssertGreaterThan(greenPixelCount(in: singleFeedSplit, rect: bottomBand), 50,
+                             "Split single-feed row must place favicon with Date/Author in the bottom band")
     }
 
     private func renderStoryRow(icon: UIColor? = nil, timestamp: Int = 1_800_000_000, domain: String = "",
@@ -4814,6 +4896,553 @@ final class Test_ReaderAppearanceScopeAndSync: XCTestCase {
         XCTAssertEqual(model.titlesViewMode, .split)
         XCTAssertEqual(model.lastTitlesArea, .split)
     }
+
+    func test_bylinePositionWorksOnStackedStylesAndWireAndHidesOnFixedLayouts() {
+        let defaults = UserDefaults.standard
+        let trackedKeys = [
+            "st_row", "st_variant", "st_place", "st_siteicon", "st_site", "st_author", "st_time",
+            "ss_row", "ss_variant", "ss_place", "ss_siteicon", "ss_site", "ss_author", "ss_time",
+            ReaderAppearance.previewTextKey, ReaderAppearance.previewImageKey,
+            ReaderAppearance.splitPreviewTextKey, ReaderAppearance.splitPreviewImageKey,
+            ReaderAppearance.pinnedCustomizeKeysDefaultsKey,
+        ]
+        var backup: [String: Any] = [:]
+        for k in trackedKeys {
+            if let v = defaults.object(forKey: k) { backup[k] = v }
+        }
+        defer {
+            for k in trackedKeys {
+                if let v = backup[k] { defaults.set(v, forKey: k) } else { defaults.removeObject(forKey: k) }
+            }
+            ReaderAppearance.activeScopeOverride = nil
+        }
+        ReaderAppearance.activeScopeOverride = nil
+        ReaderAppearance.applyGlobalStyle(named: "standard", area: .titles)
+        ReaderAppearance.applyGlobalStyle(named: "standard", area: .split)
+
+        func placeSetting(for area: ReaderAppearanceArea, river: Bool = true) -> ReaderAppearanceSetting? {
+            let key = (area == .split) ? "ss_place" : "st_place"
+            return ReaderAppearance.groups(for: area, river: river).flatMap(\.settings).first { $0.key == key }
+        }
+
+        // Standard: Above / Middle / Below / Split shown, Below active, Split & List independent.
+        let stdPlace = placeSetting(for: .titles)
+        XCTAssertNotNil(stdPlace)
+        XCTAssertEqual(stdPlace?.options.map(\.value), ["above", "between", "below", "split"])
+        XCTAssertEqual(stdPlace?.displayedValue, "below")
+        XCTAssertFalse(ReaderAppearance.isModified(for: .titles))
+
+        ReaderAppearance.set("above", for: "st_place")
+        XCTAssertEqual(ReaderAppearance.value("st_place"), "above")
+        XCTAssertEqual(ReaderAppearance.value("ss_place"), "below")
+        XCTAssertTrue(ReaderAppearance.isModified(for: .titles))
+        XCTAssertFalse(ReaderAppearance.isModified(for: .split))
+
+        ReaderAppearance.resetStyle(for: .titles)
+        XCTAssertEqual(ReaderAppearance.value("st_place"), "below")
+        XCTAssertFalse(ReaderAppearance.isModified(for: .titles))
+
+        // Wire: shows Start / End (hides Middle), defaults to End, honors Start and hides when site icon & name are off.
+        ReaderAppearance.applyGlobalStyle(named: "wire", area: .titles)
+        let wirePlace = placeSetting(for: .titles)
+        XCTAssertEqual(wirePlace?.options.map(\.value), ["above", "below"])
+        XCTAssertEqual(wirePlace?.options.map(\.title), ["Start", "End"])
+        XCTAssertEqual(wirePlace?.displayedValue, "below")
+
+        ReaderAppearance.set("above", for: "st_place")
+        XCTAssertEqual(ReaderAppearance.value("st_place"), "above")
+        XCTAssertEqual(placeSetting(for: .titles)?.displayedValue, "above")
+
+        ReaderAppearance.set("off", for: "st_siteicon")
+        ReaderAppearance.set("off", for: "st_site")
+        XCTAssertNil(placeSetting(for: .titles), "Wire hides Byline row when neither site icon nor site name is shown")
+        ReaderAppearance.set("on", for: "st_site")
+        XCTAssertNotNil(placeSetting(for: .titles))
+
+        // Index (baseline st_place=between, preview=title): hides Middle, keeps Split, displays Below, and Above -> Below restores between.
+        ReaderAppearance.applyGlobalStyle(named: "index", area: .titles)
+        let indexPlace = placeSetting(for: .titles)
+        XCTAssertEqual(indexPlace?.options.map(\.value), ["above", "below", "split"])
+        XCTAssertEqual(indexPlace?.displayedValue, "below")
+        XCTAssertFalse(ReaderAppearance.isModified(for: .titles))
+        ReaderAppearance.set("above", for: "st_place")
+        XCTAssertTrue(ReaderAppearance.isModified(for: .titles))
+        ReaderAppearance.set("below", for: "st_place")
+        XCTAssertEqual(ReaderAppearance.value("st_place"), "between")
+        XCTAssertFalse(ReaderAppearance.isModified(for: .titles))
+
+        // Fixed-geometry styles hide Byline; Gazette Broadsheet & Card Side thumb keep it.
+        let expectedVisibility: [(String, String, Bool)] = [
+            ("gazette", "default", true),
+            ("gazette", "front-page", false),
+            ("card", "default", true),
+            ("card", "banner", false),
+            ("timeline", "default", false),
+            ("dateline", "default", false),
+            ("block", "default", false),
+            ("cover", "default", false),
+            ("duplex", "default", false),
+        ]
+        for (style, variant, shouldShow) in expectedVisibility {
+            ReaderAppearance.applyGlobalStyle(named: style, area: .titles, variantId: variant)
+            XCTAssertEqual(placeSetting(for: .titles) != nil, shouldShow, "\(style):\(variant) Byline visibility")
+        }
+    }
+
+    @MainActor
+    func test_splitBylineAndCustomizableOrderAcrossListAndSplit() {
+        let defaults = UserDefaults.standard
+        let trackedKeys = [
+            "st_row", "st_variant", "st_place", "st_order", "st_meta", "st_siteicon", "st_site", "st_author", "st_time",
+            "ss_row", "ss_variant", "ss_place", "ss_order", "ss_meta", "ss_siteicon", "ss_site", "ss_author", "ss_time",
+            ReaderAppearance.previewTextKey, ReaderAppearance.splitPreviewTextKey,
+            ReaderAppearance.pinnedCustomizeKeysDefaultsKey,
+        ]
+        var backup: [String: Any] = [:]
+        for k in trackedKeys {
+            if let v = defaults.object(forKey: k) { backup[k] = v }
+        }
+        let savedAreaOverride = ReaderAppearance.activeTitlesAreaOverride
+        let savedScopeOverride = ReaderAppearance.activeScopeOverride
+        defer {
+            for k in trackedKeys {
+                if let v = backup[k] { defaults.set(v, forKey: k) } else { defaults.removeObject(forKey: k) }
+            }
+            ReaderAppearance.activeTitlesAreaOverride = savedAreaOverride
+            ReaderAppearance.activeScopeOverride = savedScopeOverride
+        }
+
+        ReaderAppearance.activeScopeOverride = nil
+        ReaderAppearance.activeTitlesAreaOverride = .titles
+        ReaderAppearance.applyGlobalStyle(named: "standard", area: .titles)
+        ReaderAppearance.applyGlobalStyle(named: "standard", area: .split)
+
+        func setting(_ key: String, for area: ReaderAppearanceArea, river: Bool = true) -> ReaderAppearanceSetting? {
+            ReaderAppearance.groups(for: area, river: river).flatMap(\.settings).first { $0.key == key }
+        }
+
+        // 1. Order control appears directly after Byline when both Author & Date are on, and defaults to Author · Date.
+        let listSettings = ReaderAppearance.groups(for: .titles, river: true).flatMap(\.settings).map(\.key)
+        let placeIdx = listSettings.firstIndex(of: "st_place")
+        let orderIdx = listSettings.firstIndex(of: "st_order")
+        XCTAssertNotNil(placeIdx)
+        XCTAssertEqual(orderIdx, placeIdx.map { $0 + 1 }, "Order row must sit directly under Byline")
+        let orderSetting = setting("st_order", for: .titles)
+        XCTAssertEqual(orderSetting?.options.map(\.value), ["author-date", "date-author"])
+        XCTAssertEqual(orderSetting?.defaultOptionValue, "author-date")
+        XCTAssertFalse(ReaderAppearance.bylineOrderIsDateFirst)
+
+        // Switching Order to date-author stays independent between List (st_order) and Split (ss_order).
+        ReaderAppearance.set("date-author", for: "st_order")
+        XCTAssertTrue(ReaderAppearance.bylineOrderIsDateFirst)
+        XCTAssertEqual(ReaderAppearance.value("st_order"), "date-author")
+        XCTAssertEqual(ReaderAppearance.value("ss_order"), "author-date")
+        XCTAssertTrue(ReaderAppearance.isModified(for: .titles))
+        XCTAssertFalse(ReaderAppearance.isModified(for: .split))
+
+        ReaderAppearance.activeTitlesAreaOverride = .split
+        XCTAssertFalse(ReaderAppearance.bylineOrderIsDateFirst)
+        ReaderAppearance.set("date-author", for: "ss_order")
+        XCTAssertTrue(ReaderAppearance.bylineOrderIsDateFirst)
+        ReaderAppearance.resetStyle(for: .split)
+        XCTAssertEqual(ReaderAppearance.value("ss_order"), "author-date")
+        XCTAssertFalse(ReaderAppearance.bylineOrderIsDateFirst)
+
+        // 2. Order visibility rules: hidden when Author off, Date off, Dateline, or st_meta == time (Inbox/Chip).
+        ReaderAppearance.activeTitlesAreaOverride = .titles
+        ReaderAppearance.set("off", for: "st_author")
+        XCTAssertNil(setting("st_order", for: .titles), "Order must hide when Author is off")
+        ReaderAppearance.set("on", for: "st_author")
+        ReaderAppearance.set("off", for: "st_time")
+        XCTAssertNil(setting("st_order", for: .titles), "Order must hide when Date is off")
+        ReaderAppearance.set("on", for: "st_time")
+        XCTAssertNotNil(setting("st_order", for: .titles))
+
+        ReaderAppearance.applyGlobalStyle(named: "dateline", area: .titles)
+        XCTAssertNil(setting("st_order", for: .titles), "Dateline puts Date in the clock rail so Order hides")
+        ReaderAppearance.applyGlobalStyle(named: "inbox", area: .titles)
+        ReaderAppearance.set("on", for: "st_author")
+        XCTAssertNil(setting("st_order", for: .titles), "Inbox pins Date to trailing edge (st_meta=time) so Order hides")
+
+        // Wire hides Split in Byline and collapses stored "split" to End ("below").
+        ReaderAppearance.applyGlobalStyle(named: "wire", area: .titles)
+        ReaderAppearance.set("on", for: "st_site")
+        ReaderAppearance.set("split", for: "st_place")
+        let wirePlace = setting("st_place", for: .titles)
+        XCTAssertEqual(wirePlace?.options.map(\.value), ["above", "below"])
+        XCTAssertEqual(wirePlace?.displayedValue, "below")
+
+        // 3. Split geometry: river reserves BOTH top site band and bottom author/date band;
+        // single-feed and site-name-off omit top band and match Below cleanly.
+        ReaderAppearance.applyGlobalStyle(named: "standard", area: .titles)
+        let style = NSMutableParagraphStyle()
+        style.lineBreakMode = .byWordWrapping
+        style.lineHeightMultiple = 0.95
+
+        let belowHeightRiver = StoryTextLayoutRequest(
+            title: "Classic NewsBlur layout headline", preview: "Preview text snippet for height check.",
+            contentWidth: 280, fontPointSize: 13, textSize: 2, shortTitles: false, river: true,
+            comfortMargin: 10, riverPadding: ReaderAppearance.storyRowTopPadding(river: true, comfortMargin: 10),
+            hasImage: false, read: false, paragraphStyle: style
+        ).measure().fittedHeight
+
+        ReaderAppearance.set("split", for: "st_place")
+        XCTAssertTrue(ReaderAppearance.storyRowHasTopByline(river: true, layoutActive: true))
+        XCTAssertTrue(ReaderAppearance.storyRowHasBottomByline(river: true, layoutActive: true))
+        XCTAssertEqual(ReaderAppearance.storyRowTopPadding(river: true, comfortMargin: 10), 30)
+        XCTAssertEqual(ReaderAppearance.storyRowBottomReserve(place: "split", river: true, layoutActive: true), 18)
+        XCTAssertEqual(ReaderAppearance.storyRowHeightAdjustment(river: true, layoutActive: true), 20)
+
+        let splitHeightRiver = StoryTextLayoutRequest(
+            title: "Classic NewsBlur layout headline", preview: "Preview text snippet for height check.",
+            contentWidth: 280, fontPointSize: 13, textSize: 2, shortTitles: false, river: true,
+            comfortMargin: 10, riverPadding: ReaderAppearance.storyRowTopPadding(river: true, comfortMargin: 10),
+            hasImage: false, read: false, paragraphStyle: style
+        ).measure().fittedHeight
+        XCTAssertGreaterThan(splitHeightRiver, belowHeightRiver, "Split in river view must reserve space for both top site row and bottom author/date row")
+
+        // Single-feed view in Split mode: NO top band (matches classic NewsBlur).
+        XCTAssertFalse(ReaderAppearance.storyRowHasTopByline(river: false, layoutActive: true))
+        XCTAssertTrue(ReaderAppearance.storyRowHasBottomByline(river: false, layoutActive: true))
+        XCTAssertEqual(ReaderAppearance.storyRowTopPadding(river: false, comfortMargin: 10), 0)
+        XCTAssertEqual(ReaderAppearance.storyRowBottomReserve(place: "split", river: false, layoutActive: true), 18)
+        XCTAssertEqual(ReaderAppearance.storyRowHeightAdjustment(river: false, layoutActive: true), 0)
+
+        // River view with Site name off in Split mode: NO empty top band.
+        ReaderAppearance.set("off", for: "st_site")
+        XCTAssertFalse(ReaderAppearance.storyRowHasTopByline(river: true, layoutActive: true))
+        XCTAssertTrue(ReaderAppearance.storyRowHasBottomByline(river: true, layoutActive: true))
+
+        // River view with Site name on and Author + Date off: top band only, no empty bottom reserve.
+        ReaderAppearance.set("on", for: "st_site")
+        ReaderAppearance.set("off", for: "st_author")
+        ReaderAppearance.set("off", for: "st_time")
+        XCTAssertTrue(ReaderAppearance.storyRowHasTopByline(river: true, layoutActive: true))
+        XCTAssertFalse(ReaderAppearance.storyRowHasBottomByline(river: true, layoutActive: true))
+        XCTAssertEqual(ReaderAppearance.storyRowBottomReserve(place: "split", river: true, layoutActive: true), 4)
+        XCTAssertEqual(ReaderAppearance.storyRowHeightAdjustment(river: true, layoutActive: true), 16)
+    }
+
+    func test_splitInheritsExplicitPreviewPreferencesAndPreferencesSyncUpdatesBothAreas() {
+        let defaults = UserDefaults.standard
+        let trackedKeys = [
+            ReaderAppearance.previewTextKey, ReaderAppearance.previewImageKey,
+            ReaderAppearance.splitPreviewTextKey, ReaderAppearance.splitPreviewImageKey,
+            "st_image", "ss_image", ReaderAppearance.pinnedCustomizeKeysDefaultsKey,
+        ]
+        var backup: [String: Any] = [:]
+        for k in trackedKeys {
+            if let v = defaults.object(forKey: k) { backup[k] = v }
+        }
+        defer {
+            for k in trackedKeys {
+                if let v = backup[k] { defaults.set(v, forKey: k) } else { defaults.removeObject(forKey: k) }
+            }
+            ReaderAppearance.activeScopeOverride = nil
+        }
+        ReaderAppearance.activeScopeOverride = nil
+        defaults.removeObject(forKey: ReaderAppearance.splitPreviewTextKey)
+        defaults.removeObject(forKey: ReaderAppearance.splitPreviewImageKey)
+        defaults.set("title", forKey: ReaderAppearance.previewTextKey)
+        defaults.set("none", forKey: ReaderAppearance.previewImageKey)
+
+        // Split inherits explicitly saved List preview preferences when ss_* keys are unset.
+        XCTAssertEqual(ReaderAppearance.value(ReaderAppearance.splitPreviewTextKey), "title")
+        XCTAssertEqual(ReaderAppearance.value(ReaderAppearance.splitPreviewImageKey), "none")
+        XCTAssertEqual(ReaderAppearance.virtualValue(for: "ss_image_tier"), "none")
+
+        // Mutating List image/preview via Style menu pins Split's inherited values first so Split stays independent.
+        ReaderAppearance.set("medium", for: "st_image_tier")
+        XCTAssertEqual(ReaderAppearance.value(ReaderAppearance.previewImageKey), "small_right")
+        XCTAssertEqual(ReaderAppearance.value(ReaderAppearance.splitPreviewImageKey), "none")
+
+        ReaderAppearance.set("long", for: ReaderAppearance.previewTextKey)
+        XCTAssertEqual(ReaderAppearance.value(ReaderAppearance.previewTextKey), "long")
+        XCTAssertEqual(ReaderAppearance.value(ReaderAppearance.splitPreviewTextKey), "title")
+
+        // Changing Preview images or Story title preview in Preferences syncs both List and Split.
+        ReaderAppearance.syncPreferencesPreviewChange(key: ReaderAppearance.previewImageKey, value: "none")
+        ReaderAppearance.syncPreferencesPreviewChange(key: ReaderAppearance.previewTextKey, value: "title")
+        XCTAssertEqual(ReaderAppearance.value(ReaderAppearance.previewImageKey), "none")
+        XCTAssertEqual(ReaderAppearance.value(ReaderAppearance.splitPreviewImageKey), "none")
+        XCTAssertEqual(ReaderAppearance.value(ReaderAppearance.previewTextKey), "title")
+        XCTAssertEqual(ReaderAppearance.value(ReaderAppearance.splitPreviewTextKey), "title")
+    }
+
+    @MainActor
+    func test_duoFullscreenViewSwitcherExitsFullscreenForListMagazineGrid() {
+        guard #available(iOS 16.0, *) else { return }
+        guard let app = NewsBlurAppDelegate.shared else {
+            XCTFail("Expected shared NewsBlurAppDelegate")
+            return
+        }
+
+        let defaults = UserDefaults.standard
+        let feedKey = "duo-switcher-test:story_titles_position"
+        let passiveFeedKey = "duo-switcher-passive:story_titles_position"
+        let globalPosKey = "story_titles_position"
+        let testAccount = "duo-switcher-user"
+        let duoFullscreenKey = DetailViewController.Key.duoFullscreenReader(forAccount: testAccount)
+        let savedDefaults: [String: Any?] = [
+            feedKey: defaults.object(forKey: feedKey),
+            passiveFeedKey: defaults.object(forKey: passiveFeedKey),
+            globalPosKey: defaults.object(forKey: globalPosKey),
+            duoFullscreenKey: defaults.object(forKey: duoFullscreenKey),
+        ]
+
+        let savedDetail = app.detailViewController
+        let savedSplit = app.splitViewController
+        let savedFeeds = app.feedsViewController
+        let savedFeedsNav = app.feedsNavigationController
+        let savedCollection = app.storiesCollection
+        let savedActiveStory = app.activeStory
+        let savedUsername = app.activeUsername
+        let savedScopeOverride = ReaderAppearance.activeScopeOverride
+        let savedAreaOverride = ReaderAppearance.activeTitlesAreaOverride
+        let savedPoster = ReaderAppearance.viewSettingPoster
+
+        defer {
+            for (k, v) in savedDefaults {
+                if let v { defaults.set(v, forKey: k) } else { defaults.removeObject(forKey: k) }
+            }
+            app.detailViewController = savedDetail
+            app.splitViewController = savedSplit
+            app.feedsViewController = savedFeeds
+            app.feedsNavigationController = savedFeedsNav
+            app.storiesCollection = savedCollection
+            app.activeStory = savedActiveStory
+            app.activeUsername = savedUsername
+            ReaderAppearance.activeScopeOverride = savedScopeOverride
+            ReaderAppearance.activeTitlesAreaOverride = savedAreaOverride
+            ReaderAppearance.viewSettingPoster = savedPoster
+            ReaderAppearance.syncActiveTitlesArea()
+            ReaderAppearance.refreshActiveScope()
+        }
+
+        ReaderAppearance.activeScopeOverride = nil
+        ReaderAppearance.activeTitlesAreaOverride = nil
+        ReaderAppearance.viewSettingPoster = { _, _, completion in completion(true) }
+
+        defaults.set(DetailViewController.LayoutValue.left, forKey: globalPosKey)
+        defaults.set(DetailViewController.LayoutValue.left, forKey: feedKey)
+        defaults.set(DetailViewController.LayoutValue.grid, forKey: passiveFeedKey)
+        defaults.removeObject(forKey: duoFullscreenKey)
+
+        let detail = DuoViewSwitcherTestDetailController()
+        let split = DuoViewSwitcherTestSplitController(style: .doubleColumn)
+        let feeds = DuoViewSwitcherTestFeedsController()
+        let titles = DuoViewSwitcherTestFeedDetailController()
+        let pages = DuoViewSwitcherTestStoryPagesController()
+        let collection = StoriesCollection()
+        collection.appDelegate = app
+        collection.activeFeed = ["id": "duo-switcher-test", "feed_title": "Switcher Test"]
+
+        app.activeUsername = testAccount
+        app.storiesCollection = collection
+        app.activeStory = ["story_hash": "duo-switcher-test:1"]
+        app.detailViewController = detail
+        app.splitViewController = split
+        app.feedsViewController = feeds
+        app.feedsNavigationController = UINavigationController(rootViewController: feeds)
+
+        detail.appDelegate = app
+        detail.isCompact = false
+        detail.simulatedSplit = split
+        detail.feedDetailViewController = titles
+        detail.storyPagesViewController = pages
+        detail.listStoryPagesViewController = pages
+        titles.appDelegate = app
+        titles.storiesCollection = collection
+        feeds.appDelegate = app
+        pages.appDelegate = app
+
+        detail.loadViewIfNeeded()
+        let leftHost = UIView(frame: CGRect(x: 0, y: 0, width: 320, height: 800))
+        let topHost = UIView(frame: CGRect(x: 321, y: 0, width: 600, height: 800))
+        let bottomHost = UIView(frame: CGRect(x: 0, y: 400, width: 920, height: 400))
+        let vDivider = UIView(frame: CGRect(x: 320, y: 0, width: 5, height: 800))
+        let hDivider = UIView(frame: CGRect(x: 0, y: 400, width: 920, height: 5))
+        for v in [leftHost, topHost, bottomHost, vDivider, hDivider] {
+            v.translatesAutoresizingMaskIntoConstraints = false
+            detail.view.addSubview(v)
+        }
+        detail.leftContainerView = leftHost
+        detail.topContainerView = topHost
+        detail.bottomContainerView = bottomHost
+        detail.verticalDividerView = vDivider
+        detail.horizontalDividerView = hDivider
+        let vLeading = vDivider.leadingAnchor.constraint(equalTo: detail.view.leadingAnchor, constant: 320)
+        let hBottom = hDivider.bottomAnchor.constraint(equalTo: detail.view.bottomAnchor, constant: -6)
+        let topTop = topHost.topAnchor.constraint(equalTo: detail.view.topAnchor)
+        detail.verticalDividerViewLeadingConstraint = vLeading
+        detail.horizontalDividerViewBottomConstraint = hBottom
+        detail.topContainerTopConstraint = topTop
+        NSLayoutConstraint.activate([vLeading, hBottom, topTop])
+
+        detail.addChild(titles)
+        leftHost.addSubview(titles.view)
+        titles.didMove(toParent: detail)
+        detail.addChild(pages)
+        topHost.addSubview(pages.view)
+        pages.didMove(toParent: detail)
+
+        ReaderAppearance.refreshActiveScope()
+        ReaderAppearance.syncActiveTitlesArea()
+
+        // Enter Duo Fullscreen Reader on unfolded Duo.
+        var expectedSplitBehavior = split.preferredSplitBehavior
+        var expectedPresentsWithGesture = split.presentsWithGesture
+        var expectedDisplayModeButtonVisibility = split.displayModeButtonVisibility
+        detail.toggleTemporaryFullScreen(nil)
+        XCTAssertTrue(detail.isDuoFullscreenReader)
+        XCTAssertTrue(defaults.bool(forKey: duoFullscreenKey))
+        XCTAssertEqual(detail.layout, .left)
+        XCTAssertEqual(split.preferredSplitBehavior, .overlay)
+        XCTAssertTrue(split.presentsWithGesture)
+        XCTAssertEqual(split.displayModeButtonVisibility, .never)
+        XCTAssertTrue(app.feedsNavigationController.viewControllers.contains { $0 === detail.feedDetailViewController },
+                      "Entering Duo Fullscreen mounts Story Titles onto the primary overlay stack")
+
+        // Passive feed switch to a feed stored as Grid must NOT exit Duo Fullscreen.
+        collection.activeFeed = ["id": "duo-switcher-passive", "feed_title": "Passive Grid Feed"]
+        XCTAssertTrue(detail.isDuoFullscreenReader, "Passive feed switch must retain Duo Fullscreen")
+        XCTAssertEqual(detail.layout, .left)
+
+        // Switch back to our test feed and explicitly tap Split while in Duo Fullscreen -> stays in Duo Fullscreen.
+        collection.activeFeed = ["id": "duo-switcher-test", "feed_title": "Switcher Test"]
+        ReaderAppearance.refreshActiveScope()
+        ReaderAppearance.syncActiveTitlesArea()
+        let model = ReaderAppearanceModel(area: .split)
+        XCTAssertEqual(model.titlesViewMode, .split)
+        model.selectTitlesView(.split, compactPhone: false)
+        XCTAssertTrue(detail.isDuoFullscreenReader, "Tapping Split while in Duo Fullscreen keeps Duo Fullscreen")
+        XCTAssertEqual(model.titlesViewMode, .split)
+
+        // Explicitly tapping Magazine, Grid, and List while in Duo Fullscreen MUST exit Duo Fullscreen and switch layout.
+        for (mode, expectedLayout, expectedArea) in [
+            (ReaderTitlesViewMode.magazine, DetailViewController.Layout.magazine, ReaderAppearanceArea.magazine),
+            (ReaderTitlesViewMode.grid, DetailViewController.Layout.grid, ReaderAppearanceArea.grid),
+            (ReaderTitlesViewMode.list, DetailViewController.Layout.list, ReaderAppearanceArea.titles),
+        ] {
+            if !detail.isDuoFullscreenReader {
+                defaults.set(DetailViewController.LayoutValue.left, forKey: feedKey)
+                detail.updateLayout(reload: false, fetchFeeds: false)
+                expectedSplitBehavior = split.preferredSplitBehavior
+                expectedPresentsWithGesture = split.presentsWithGesture
+                expectedDisplayModeButtonVisibility = split.displayModeButtonVisibility
+                detail.toggleTemporaryFullScreen(nil)
+                XCTAssertTrue(detail.isDuoFullscreenReader)
+            }
+            model.selectTitlesView(mode, compactPhone: false)
+            XCTAssertFalse(detail.isDuoFullscreenReader, "Selecting \(mode) must exit Duo Fullscreen")
+            XCTAssertFalse(defaults.bool(forKey: duoFullscreenKey), "Exiting Duo Fullscreen via \(mode) must persist false")
+            XCTAssertEqual(detail.layout, expectedLayout, "Detail layout must become \(expectedLayout) for \(mode)")
+            XCTAssertEqual(ReaderAppearance.activeTitlesArea, expectedArea, "activeTitlesArea must become \(expectedArea)")
+            XCTAssertEqual(model.titlesViewMode, mode, "Style sheet View switcher must remain on \(mode)")
+            XCTAssertEqual(model.area, expectedArea, "Style sheet area must become \(expectedArea)")
+            XCTAssertEqual(app.feedsNavigationController.viewControllers.count, 1,
+                           "Exiting Duo Fullscreen via \(mode) must clear Story Titles from feedsNavigationController")
+            XCTAssertEqual(split.preferredSplitBehavior, expectedSplitBehavior)
+            XCTAssertEqual(split.presentsWithGesture, expectedPresentsWithGesture)
+            XCTAssertEqual(split.displayModeButtonVisibility, expectedDisplayModeButtonVisibility)
+        }
+
+        // Direct DetailViewController.layout setter exits Duo Fullscreen for Grid/Top/Bottom and preserves it for Left.
+        for targetLayout in [DetailViewController.Layout.grid, .top, .bottom] {
+            defaults.set(DetailViewController.LayoutValue.left, forKey: feedKey)
+            detail.updateLayout(reload: false, fetchFeeds: false)
+            detail.toggleTemporaryFullScreen(nil)
+            XCTAssertTrue(detail.isDuoFullscreenReader)
+
+            detail.layout = .left
+            XCTAssertTrue(detail.isDuoFullscreenReader, "Setting layout = .left must keep Duo Fullscreen")
+
+            detail.layout = targetLayout
+            XCTAssertFalse(detail.isDuoFullscreenReader, "Setting layout = \(targetLayout) must exit Duo Fullscreen")
+            XCTAssertFalse(defaults.bool(forKey: duoFullscreenKey))
+            XCTAssertEqual(detail.layout, targetLayout)
+        }
+
+        // clearLayoutOverrideForActiveFeed exits Duo Fullscreen when global default is non-left, and keeps it for left.
+        defaults.set(DetailViewController.LayoutValue.grid, forKey: globalPosKey)
+        defaults.set(DetailViewController.LayoutValue.left, forKey: feedKey)
+        detail.updateLayout(reload: false, fetchFeeds: false)
+        detail.toggleTemporaryFullScreen(nil)
+        XCTAssertTrue(detail.isDuoFullscreenReader)
+        model.clearLayoutOverride(compactPhone: false)
+        XCTAssertFalse(detail.isDuoFullscreenReader, "Clearing override to a Grid global default must exit Duo Fullscreen")
+        XCTAssertEqual(detail.layout, .grid)
+        XCTAssertEqual(model.titlesViewMode, .grid)
+
+        defaults.set(DetailViewController.LayoutValue.left, forKey: globalPosKey)
+        defaults.set(DetailViewController.LayoutValue.left, forKey: feedKey)
+        detail.updateLayout(reload: false, fetchFeeds: false)
+        detail.toggleTemporaryFullScreen(nil)
+        XCTAssertTrue(detail.isDuoFullscreenReader)
+        model.clearLayoutOverride(compactPhone: false)
+        XCTAssertTrue(detail.isDuoFullscreenReader, "Clearing override to a Split global default keeps Duo Fullscreen")
+
+        // makeLayoutDefaultForActiveFeed exits Duo Fullscreen for Magazine and keeps it for Split.
+        ReaderTitlesViewMode.makeLayoutDefaultForActiveFeed(.split, compactPhone: false)
+        XCTAssertTrue(detail.isDuoFullscreenReader, "Promoting Split as default must keep Duo Fullscreen")
+        ReaderTitlesViewMode.makeLayoutDefaultForActiveFeed(.magazine, compactPhone: false)
+        XCTAssertFalse(detail.isDuoFullscreenReader, "Promoting Magazine as default must exit Duo Fullscreen")
+        XCTAssertEqual(detail.layout, .magazine)
+        XCTAssertEqual(defaults.string(forKey: globalPosKey), DetailViewController.LayoutValue.magazine)
+
+        // Restore global default to left before testing non-fullscreen live switches.
+        defaults.set(DetailViewController.LayoutValue.left, forKey: globalPosKey)
+
+        // Switching across Split -> List -> Magazine -> Grid -> Split outside Duo Fullscreen updates live layout cleanly.
+        for (mode, expectedLayout, expectedArea) in [
+            (ReaderTitlesViewMode.split, DetailViewController.Layout.left, ReaderAppearanceArea.split),
+            (ReaderTitlesViewMode.list, DetailViewController.Layout.list, ReaderAppearanceArea.titles),
+            (ReaderTitlesViewMode.magazine, DetailViewController.Layout.magazine, ReaderAppearanceArea.magazine),
+            (ReaderTitlesViewMode.grid, DetailViewController.Layout.grid, ReaderAppearanceArea.grid),
+            (ReaderTitlesViewMode.split, DetailViewController.Layout.left, ReaderAppearanceArea.split),
+        ] {
+            model.selectTitlesView(mode, compactPhone: false)
+            XCTAssertEqual(detail.layout, expectedLayout, "Non-fullscreen switch to \(mode) must set layout \(expectedLayout)")
+            XCTAssertEqual(ReaderAppearance.activeTitlesArea, expectedArea)
+            XCTAssertEqual(model.titlesViewMode, mode)
+            XCTAssertEqual(model.area, expectedArea)
+        }
+    }
+}
+
+@MainActor private final class DuoViewSwitcherTestSplitController: SplitViewController {
+    override var isFeedsListHidden: Bool { true }
+    override func show(_ column: UISplitViewController.Column) {}
+    override func hide(_ column: UISplitViewController.Column) {}
+}
+
+@MainActor private final class DuoViewSwitcherTestDetailController: DetailViewController {
+    weak var simulatedSplit: UISplitViewController?
+    override var isPhone: Bool { true }
+    override var splitViewController: UISplitViewController? { simulatedSplit }
+    override func viewDidLoad() {}
+    override func updateTheme() {}
+}
+
+@MainActor private final class DuoViewSwitcherTestFeedsController: FeedsViewController {
+    override func loadOfflineFeeds(_ force: Bool) {}
+}
+
+@MainActor private final class DuoViewSwitcherTestFeedDetailController: FeedDetailViewController {
+    override func viewDidLoad() {}
+    override func changedLayout() {}
+    override func reloadWithSizing() {}
+    override func updateSidebarButton(for displayMode: UISplitViewController.DisplayMode) {}
+    override func updateDuoFullscreenSidebarGestures() {}
+    override func ensureStoryTitlesPresentedIfVisible(allowDuringTransitionCompletion: Bool = false) {}
+}
+
+@MainActor private final class DuoViewSwitcherTestStoryPagesController: StoryPagesViewController {
+    override func viewDidLoad() {}
+    override func updateStoryTitleNavigationButtons() {}
+    override func updateDuoPagedReaderMode() {}
+    override func updateDuoStatusBarAppearance(animated: Bool) {}
+    override func setNeedsStatusBarAppearanceUpdate() {}
 }
 
 private final class FadeShellTestAppDelegate: NewsBlurAppDelegate {

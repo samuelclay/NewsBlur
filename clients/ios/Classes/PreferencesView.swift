@@ -1335,6 +1335,9 @@ class PreferencesViewModel: ObservableObject {
 
     func valueChanged(key: String, value: Any) {
         if key == "reduce_motion" { ReaderMotion.preferencesDidChange() }
+        if key == ReaderAppearance.previewTextKey || key == ReaderAppearance.previewImageKey {
+            ReaderAppearance.syncPreferencesPreviewChange(key: key, value: "\(value)")
+        }
         if key == RealtimeNewStories.settingKey {
             MainActor.assumeIsolated { RealtimeUpdates.shared.newStoriesSettingDidChange() }
         }
@@ -1889,6 +1892,18 @@ struct MultiValueItemView: View {
 
     private func loadCurrentValue() {
         let defaults = UserDefaults.standard
+
+        if key == ReaderAppearance.previewTextKey || key == ReaderAppearance.previewImageKey {
+            let effective = ReaderAppearance.linearValue(key)
+            if !effective.isEmpty {
+                for (index, value) in values.enumerated() {
+                    if "\(value)" == effective {
+                        selectedIndex = index
+                        return
+                    }
+                }
+            }
+        }
 
         if let storedValue = defaults.object(forKey: key) {
             let storedString = "\(storedValue)"
