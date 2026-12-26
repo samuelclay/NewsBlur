@@ -1,0 +1,188 @@
+{% extends 'static/manual_base.xhtml' %}
+{% load i18n %}
+{% comment %}alt_flipboard_google_news.xhtml: NewsBlur as an alternative to Flipboard, Google News and Apple News, covering visual Magazine/Grid reading without ads or algorithms and replacing Google News Alerts with Saved Searches and training notifications. Its search title, description and questions are in apps/static/manual_copy.py.{% endcomment %}
+{% block manual_bodyclass %}NB-manual-alt-flipboard-google-news{% endblock %}
+
+{% block manual_eyebrow %}
+<div class="NB-manual-eyebrow"><span>{% trans "Compare" %}</span><span>{% trans "Flipboard & Google News" %}</span></div>
+{% endblock %}
+
+{% block manual_title %}{% trans "Flipboard and Google News alternative without ads or algorithms" %}{% endblock %}
+
+{% block manual_lede %}{% blocktrans trimmed %}
+Flipboard, Google News and Apple News decide which headlines you see and mix ads into your feed. NewsBlur gives you Magazine and Grid layouts, keyword alerts and daily briefings built only from the publications you pick.
+{% endblocktrans %}{% endblock %}
+
+{% block manual_points %}
+{% url "features" as features_url %}
+{% url "feature-intelligence-training" as training_url %}
+{% url "feature-search" as search_url %}
+{% url "feature-discover" as discover_url %}
+<ul class="NB-manual-points">
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/nouns/layout-magazine.svg)" aria-hidden="true"></span></span>
+        <b><a href="{{ features_url }}#layouts">{% trans "Magazine and Grid views" %}</a></b>
+        <span>{% trans "Visual, photo-forward layouts like Flipboard, plus clean List and Split views per site." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/nouns/train.svg)" aria-hidden="true"></span></span>
+        <b><a href="{{ training_url }}">{% trans "You control the ranking" %}</a></b>
+        <span>{% trans "Read chronologically, highlight favorite authors and topics, and hide clickbait permanently." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/bell-ringing-fill.svg)" aria-hidden="true"></span></span>
+        <b><a href="{{ search_url }}">{% trans "Replace Google News Alerts" %}</a></b>
+        <span>{% trans "Track multiple keywords with Saved Searches and get instant alerts on trained topics." %}</span>
+    </li>
+    <li>
+        <span class="NB-manual-point-icon"><span class="NB-manual-icon" style="--nbm-icon: url({{ MEDIA_URL }}img/icons/phosphor-fill/hand-heart-fill.svg)" aria-hidden="true"></span></span>
+        <b><a href="{{ discover_url }}">{% trans "Zero ads, reader funded" %}</a></b>
+        <span>{% trans "No promoted stories, no engagement bait and no ad tracking across your reading history." %}</span>
+    </li>
+</ul>
+{% endblock %}
+
+{% block manual_body %}
+{% url "feature-intelligence-training" as training_url %}
+{% url "feature-daily-briefing" as briefing_url %}
+{% url "feature-story-clustering" as clustering_url %}
+{% url "feature-search" as search_url %}
+{% url "feature-discover" as discover_url %}
+{% url "feature-newsletters" as newsletters_url %}
+{% url "feature-listen" as listen_url %}
+{% url "feature-native-apps" as apps_url %}
+{% url "alt-open-source" as open_source_url %}
+{% url "pricing" as pricing_url %}
+{% url "features" as features_url %}
+
+<section class="NB-manual-section" id="vs">
+    <h2>{% trans "NewsBlur vs Flipboard, Google News and Apple News" %}</h2>
+    <p>{% blocktrans trimmed %}
+    Algorithmic news apps optimize for clicks and ad impressions. NewsBlur lets you pick the exact newspapers, independent blogs, newsletters, subreddits and YouTube channels you trust, then formats them cleanly across every device.
+    {% endblocktrans %}</p>
+    <div class="NB-manual-card">
+        <table class="NB-manual-table NB-manual-vs NB-manual-vs-wide">
+            <thead>
+                <tr>
+                    <th scope="col">{% trans "Feature" %}</th>
+                    <th scope="col">NewsBlur</th>
+                    <th scope="col">Flipboard</th>
+                    <th scope="col">Google News</th>
+                    <th scope="col">Apple News</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <th scope="row">{% trans "Who picks the stories" %}</th>
+                    <td>{% trans "You choose every source and train rules" %}</td>
+                    <td>{% trans "Algorithm + topic magazines" %}</td>
+                    <td>{% trans "Algorithmic personalization" %}</td>
+                    <td>{% trans "Editors + algorithm" %}</td>
+                </tr>
+                <tr>
+                    <th scope="row">{% trans "Ads in your feed" %}</th>
+                    <td>{% trans "Never" %}</td>
+                    <td>{% trans "Yes" %}</td>
+                    <td>{% trans "Yes" %}</td>
+                    <td>{% trans "Yes, even on paid Apple News+" %}</td>
+                </tr>
+                <tr>
+                    <th scope="row"><a href="{{ features_url }}#layouts">{% trans "Visual layouts" %}</a></th>
+                    <td>{% trans "Magazine, Grid, Split, List and Full, per site" %}</td>
+                    <td>{% trans "Magazine flip cards" %}</td>
+                    <td>{% trans "Headline cards" %}</td>
+                    <td>{% trans "Magazine cards" %}</td>
+                </tr>
+                <tr>
+                    <th scope="row"><a href="{{ clustering_url }}">{% trans "Grouping duplicate coverage" %}</a></th>
+                    <td>{% trans "Story Clustering groups coverage across your feeds" %}</td>
+                    <td>{% trans "No" %}</td>
+                    <td>{% trans "Full Coverage clusters" %}</td>
+                    <td>{% trans "Limited" %}</td>
+                </tr>
+                <tr>
+                    <th scope="row"><a href="{{ search_url }}">{% trans "Keyword & topic alerts" %}</a></th>
+                    <td>{% trans "Saved Searches + per-classifier alerts" %}</td>
+                    <td>{% trans "No" %}</td>
+                    <td>{% trans "Google Alerts (separate service)" %}</td>
+                    <td>{% trans "No" %}</td>
+                </tr>
+                <tr>
+                    <th scope="row"><a href="{{ newsletters_url }}">{% trans "Newsletters, YouTube & Reddit" %}</a></th>
+                    <td>{% trans "Built in alongside any blog or RSS feed" %}</td>
+                    <td>{% trans "Limited partner publishers" %}</td>
+                    <td>{% trans "Indexed news sites only" %}</td>
+                    <td>{% trans "Partner publishers only" %}</td>
+                </tr>
+                <tr>
+                    <th scope="row"><a href="{{ apps_url }}">{% trans "Platforms & offline" %}</a></th>
+                    <td>{% trans "Web, iOS, iPad, Mac, Android with offline reading" %}</td>
+                    <td>{% trans "Web, iOS, Android" %}</td>
+                    <td>{% trans "Web, iOS, Android" %}</td>
+                    <td>{% trans "Apple devices only" %}</td>
+                </tr>
+                <tr>
+                    <th scope="row"><a href="{{ open_source_url }}">{% trans "Open source & OPML export" %}</a></th>
+                    <td>{% trans "MIT open source, export anytime" %}</td>
+                    <td>{% trans "Proprietary, no OPML" %}</td>
+                    <td>{% trans "Proprietary, no OPML" %}</td>
+                    <td>{% trans "Proprietary, no OPML" %}</td>
+                </tr>
+                <tr>
+                    <th scope="row"><a href="{{ pricing_url }}">{% trans "Pricing" %}</a></th>
+                    <td>{% trans "Free (64 sites), Premium $36/yr" %}</td>
+                    <td>{% trans "Free (ad-supported)" %}</td>
+                    <td>{% trans "Free (ad-supported)" %}</td>
+                    <td>{% trans "Free / $12.99/mo Apple News+" %}</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="NB-manual-section" id="replace-alerts">
+    <h2>{% trans "Replacing Flipboard magazines and Google News Alerts" %}</h2>
+    <div class="NB-manual-steps">
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">1</span>
+                <h3>{% trans "Pick topics without algorithmic drift" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Open <a href="{{ discover_url }}">Add + Discover Sites</a> to browse over 63,000 verified news sites, blogs, podcasts, newsletters, YouTube channels and subreddits by category, or use Describe Feeds to type what you want to follow in plain English.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">2</span>
+                <h3>{% trans "Switch any folder to Magazine or Grid layout" %}</h3>
+                <p>{% blocktrans trimmed %}
+                If you liked Flipboard's visual browsing, choose <b>Magazine</b> or <b>Grid</b> layout for a folder or site. Keep dense tech or financial feeds in <b>List</b> or <b>Split</b> view and photo-rich magazines in <b>Grid</b>.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
+        <div class="NB-manual-step">
+            <div class="NB-manual-step-text">
+                <span class="NB-manual-step-number" aria-hidden="true">3</span>
+                <h3>{% trans "Monitor multiple keywords instead of Google Alerts" %}</h3>
+                <p>{% blocktrans trimmed %}
+                Add any Google News RSS search URL as a feed, or use <a href="{{ search_url }}">Saved Searches</a> and <a href="{{ training_url }}">intelligence training</a> (including natural language and regex rules) across your own curated sources. Turn on notifications for Focus stories or specific classifiers so alerts arrive by push or email, or get a scheduled <a href="{{ briefing_url }}">Daily Briefing</a>.
+                {% endblocktrans %}</p>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block manual_related %}
+<section class="NB-manual-section" id="keep-reading">
+    <h2>{% trans "Keep reading" %}</h2>
+    <ul class="NB-manual-related">
+        <li><a href="{% url "best-rss-reader" %}">{% trans "Best RSS readers and personal news apps in 2026" %}</a></li>
+        <li><a href="{% url "alt-feedly" %}">{% trans "NewsBlur as a Feedly alternative" %}</a></li>
+        <li><a href="{% url "feature-daily-briefing" %}">{% trans "Daily Briefing: a daily summary of your top stories" %}</a></li>
+        <li><a href="{% url "feature-story-clustering" %}">{% trans "Story Clustering: group duplicate news coverage" %}</a></li>
+        <li><a href="{% url "pricing" %}">{% trans "NewsBlur pricing and plans" %}</a></li>
+    </ul>
+</section>
+{% endblock %}

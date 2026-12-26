@@ -59,6 +59,9 @@ GROUPS = (
         (
             ManualPage("features", _("All features")),
             ManualPage("what-is-rss", _("What Is RSS?"), icon="book-open-text", color="orange"),
+            ManualPage(
+                "best-rss-reader", _("Best RSS Readers"), icon="discover", color="teal", intent="discover"
+            ),
             ManualPage("faq", _("FAQ")),
         ),
     ),
@@ -143,8 +146,10 @@ GROUPS = (
         "compare",
         _("Compare"),
         (
+            ManualPage("compare-rss-readers", _("Compare all readers"), intent="import"),
             ManualPage("alt-feedly", _("Feedly alternative"), intent="import"),
             ManualPage("alt-inoreader", _("Inoreader alternative"), intent="import"),
+            ManualPage("alt-flipboard-google-news", _("Flipboard & Google News"), intent="discover"),
             ManualPage("alt-google-reader", _("Google Reader alternative"), intent="import"),
             ManualPage("compare-readwise", _("vs Readwise Reader"), intent="import"),
             ManualPage("compare-the-old-reader", _("vs The Old Reader"), intent="import"),
@@ -161,6 +166,7 @@ GROUPS = (
             ManualPage("ios-static", _("iPhone & iPad"), intent="apps"),
             ManualPage("mac-static", _("Mac"), intent="apps"),
             ManualPage("android-static", _("Android"), intent="apps"),
+            ManualPage("web-windows-linux", _("Web, Windows & Linux"), intent="apps"),
         ),
         collapsed=True,
     ),
