@@ -233,6 +233,10 @@ jobs:
           # XCTest keeps both attempts as Repetition nodes in the uploaded .xcresult.
           for bundle in TestResults/NewsBlurUI*.xcresult; do
             [ -d "$bundle" ] || continue
+            if [ ! -f "$bundle/Info.plist" ]; then
+              echo "XCTest stopped before it finished writing the UI test results. Retry counts are unavailable." | tee -a "$GITHUB_STEP_SUMMARY"
+              continue
+            fi
             xcrun xcresulttool get test-results tests --path "$bundle" | jq -r '
               [.. | objects | select(.nodeType == "Test Case")
                | [.children[]? | select(.nodeType == "Repetition") | .result] as $runs
