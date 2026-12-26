@@ -3739,6 +3739,16 @@ def mark_all_as_read(request):
                     if hasattr(sub, "feed_id"):
                         updated_feed_ids.append(sub.feed_id)
 
+    # apps/reader/views.py: Mirror multi-day mark_all_as_read cutoffs into durable Timeless TLRS
+    # read state (days == 0 already goes through sub.mark_feed_read above).
+    if updated_feed_ids:
+        try:
+            from apps.timeless.models import persist_timeless_feed_cutoff_read
+
+            persist_timeless_feed_cutoff_read(request.user.pk, updated_feed_ids, read_date)
+        except Exception as exc:
+            logging.debug(f" ***> Timeless mark_all_as_read sync failed (user={request.user.pk}): {exc}")
+
     # Clean up manual unread entries (uU keys) for archive users.
     # mark_stories_as_unread populates uU for stories beyond unread_cutoff,
     # but mark_all_as_read needs to clear those that fall before the new read_date.
