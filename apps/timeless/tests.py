@@ -4387,6 +4387,22 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         old_tag_guid_mstory.save()
         self.addCleanup(old_tag_guid_mstory.delete)
 
+        # Insert 55 newer stories inside the +14d window after old_tag_guid_mstory so an
+        # uncentered -story_date[:50] query would push the target essay past the cap.
+        busy_fillers = []
+        for idx in range(55):
+            filler = MStory(
+                story_feed_id=pub_feed.pk,
+                story_date=datetime.datetime(2019, 6, 16, 0, 0, 0) + datetime.timedelta(hours=idx * 4),
+                story_title=f"Busy Post {idx}",
+                story_permalink=f"https://slashpub.example/news/busy-{idx}",
+                story_guid=f"tag:slashpub.example,2019:busy-{idx}",
+                story_content="<p>Filler</p>",
+            )
+            filler.save()
+            busy_fillers.append(filler)
+        self.addCleanup(lambda: [f.delete() for f in busy_fillers])
+
         domain_cache = {}
         orig_mstory_objects = MStory.objects
         window_scans = {"count": 0}

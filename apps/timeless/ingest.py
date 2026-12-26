@@ -261,21 +261,31 @@ def _find_matching_mstory(feed_id, raw_url, canon_url, story_date=None, domain_c
             ):
                 return cand
 
-    # Tier 2: Bounded `(story_feed_id, -story_date)` window when a candidate publication date is known.
+    # Tier 2: Bounded `(story_feed_id, -story_date)` lookups centered on `story_date` (25 closest
+    # at/after + 25 closest before within ±14 days) so busy feeds publishing >50 stories between
+    # `story_date` and `story_date + 14d` never push the matching essay past the slice limit.
     if isinstance(story_date, datetime.datetime):
         date_start = story_date - datetime.timedelta(days=14)
         date_end = story_date + datetime.timedelta(days=14)
-        for cand in (
+        for queryset in (
             MStory.objects(
                 story_feed_id=feed_id,
-                story_date__gte=date_start,
+                story_date__gte=story_date,
                 story_date__lte=date_end,
             )
             .only(*MSTORY_LOOKUP_FIELDS)
-            .order_by("-story_date")[:50]
+            .order_by("story_date")[:25],
+            MStory.objects(
+                story_feed_id=feed_id,
+                story_date__lt=story_date,
+                story_date__gte=date_start,
+            )
+            .only(*MSTORY_LOOKUP_FIELDS)
+            .order_by("-story_date")[:25],
         ):
-            if cand.story_permalink and canonicalize_url(cand.story_permalink) == canon_url:
-                return cand
+            for cand in queryset:
+                if cand.story_permalink and canonicalize_url(cand.story_permalink) == canon_url:
+                    return cand
 
     # Tier 3: Bounded newest-500 window cached once per feed inside `domain_cache`.
     if cached_feed_map is not None:
