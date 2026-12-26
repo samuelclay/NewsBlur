@@ -139,6 +139,13 @@
     <string name="reader_style_two_line_names">Two-line names</string>
     <string name="reader_style_unread_dot">Unread dot</string>
     <string name="reader_style_larger_lede">Larger lede</string>
+    <string name="reader_style_customize_header">Customize Header</string>
+    <string name="reader_style_customize_story">Customize Story</string>
+    <string name="reader_style_header_pad">Header pad</string>
+    <string name="reader_style_line_space">Line space</string>
+    <string name="reader_style_snug">Snug</string>
+    <string name="reader_style_normal">Normal</string>
+    <string name="reader_style_loose">Loose</string>
     <string name="reader_style_sticky_bar">Sticky bar</string>
     <string name="reader_style_caps">Caps</string>
     <string name="reader_style_width">Width</string>

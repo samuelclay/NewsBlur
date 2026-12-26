@@ -577,9 +577,33 @@ class Test_ReaderAppearance {
 
     @Test
     fun test_detail_tint_control_defaults_and_body_classes() {
-        val customizeKeys = appearance.groups(ReaderAppearanceArea.DETAIL).first().settings.map { it.key }
-        assertEquals(listOf("sd_show", "sd_tags_tier", "sd_tweight", "sd_spacing", "sd_tint", ReaderAppearance.READING_FONT), customizeKeys)
-        val tintOptions = appearance.groups(ReaderAppearanceArea.DETAIL).first().settings.first { it.key == "sd_tint" }.options.map { it.value }
+        val detailGroups = appearance.groups(ReaderAppearanceArea.DETAIL)
+        assertEquals(
+            listOf(
+                R.string.reader_style_customize_header,
+                R.string.reader_style_customize_story,
+                R.string.reader_style_group_feed_bar,
+                R.string.reader_style_group_actions,
+            ),
+            detailGroups.map { it.title },
+        )
+        val headerKeys = detailGroups[0].settings.map { it.key }
+        assertEquals(listOf("sd_show", "sd_tags_tier", "sd_tweight", "sd_spacing", "sd_tint"), headerKeys)
+        assertEquals(
+            listOf("sd_date", "sd_author"),
+            detailGroups[0].settings.first { it.key == "sd_show" }.options.map { it.value },
+        )
+        assertEquals(R.string.reader_style_header_pad, detailGroups[0].settings.first { it.key == "sd_spacing" }.title)
+        val storyKeys = detailGroups[1].settings.map { it.key }
+        assertEquals(
+            listOf(ReaderAppearance.READING_TEXT_SIZE, ReaderAppearance.STORY_LINE_SPACING, ReaderAppearance.READING_FONT, "sd_story_show"),
+            storyKeys,
+        )
+        assertEquals(
+            listOf("sd_lede"),
+            detailGroups[1].settings.first { it.key == "sd_story_show" }.options.map { it.value },
+        )
+        val tintOptions = detailGroups[0].settings.first { it.key == "sd_tint" }.options.map { it.value }
         assertEquals(listOf("none", "light", "dark"), tintOptions)
 
         val expectedDefaults =
@@ -681,15 +705,18 @@ class Test_ReaderAppearance {
             assertEquals("$key must normalize legacy semibold to bold", "bold", appearance.value(key))
         }
 
-        // Story Detail Customize group includes Font with all 8 Android reading fonts; changing it does not mark
-        // Modified and survives switching Story Detail styles.
-        val fontSetting =
+        // Story Detail Customize Story group includes Text size, Line space, Font (all 8 Android reading fonts),
+        // and Larger lede; changing Text size, Line space, or Font does not mark Modified and survives style switches.
+        val storyGroup =
             appearance
                 .groups(ReaderAppearanceArea.DETAIL)
-                .first()
-                .settings
-                .firstOrNull { it.key == ReaderAppearance.READING_FONT }
-        assertNotNull("Story Detail Customize group must include Font", fontSetting)
+                .first { it.title == R.string.reader_style_customize_story }
+        val textSizeSetting = storyGroup.settings.firstOrNull { it.key == ReaderAppearance.READING_TEXT_SIZE }
+        assertEquals(listOf("xs", "s", "m", "l", "xl", "xxl"), textSizeSetting?.options?.map { it.value })
+        val lineSpaceSetting = storyGroup.settings.firstOrNull { it.key == ReaderAppearance.STORY_LINE_SPACING }
+        assertEquals(listOf("xs", "s", "m", "l", "xl"), lineSpaceSetting?.options?.map { it.value })
+        val fontSetting = storyGroup.settings.firstOrNull { it.key == ReaderAppearance.READING_FONT }
+        assertNotNull("Story Detail Customize Story group must include Font", fontSetting)
         assertEquals(
             listOf("DEFAULT", "GOTHAM_NARROW", "CHRONICLE", "NOTO_SANS", "NOTO_SERIF", "OPEN_SANS_CONDENSED", "ROBOTO", "ANONYMOUS_PRO"),
             fontSetting!!.options.map { it.value },
@@ -698,11 +725,18 @@ class Test_ReaderAppearance {
         appearance.applyStyle("standard", ReaderAppearanceArea.DETAIL)
         assertFalse(appearance.isModified(ReaderAppearanceArea.DETAIL))
         appearance.set(ReaderAppearance.READING_FONT, "CHRONICLE")
+        appearance.set(ReaderAppearance.READING_TEXT_SIZE, "xl")
+        appearance.set(ReaderAppearance.STORY_LINE_SPACING, "l")
         assertEquals("CHRONICLE", appearance.value(ReaderAppearance.READING_FONT))
-        assertFalse("Changing Font must not mark Style as modified", appearance.isModified(ReaderAppearanceArea.DETAIL))
+        assertEquals("xl", appearance.value(ReaderAppearance.READING_TEXT_SIZE))
+        assertEquals("l", appearance.value(ReaderAppearance.STORY_LINE_SPACING))
+        assertTrue(appearance.storyBodyClasses().split(' ').contains("NB-sd-line-spacing-l"))
+        assertFalse("Changing Font, Text size, or Line space must not mark Style as modified", appearance.isModified(ReaderAppearanceArea.DETAIL))
 
         appearance.applyStyle("gazette", ReaderAppearanceArea.DETAIL)
         assertEquals("CHRONICLE", appearance.value(ReaderAppearance.READING_FONT))
+        assertEquals("xl", appearance.value(ReaderAppearance.READING_TEXT_SIZE))
+        assertEquals("l", appearance.value(ReaderAppearance.STORY_LINE_SPACING))
         assertFalse(appearance.isModified(ReaderAppearanceArea.DETAIL))
     }
 

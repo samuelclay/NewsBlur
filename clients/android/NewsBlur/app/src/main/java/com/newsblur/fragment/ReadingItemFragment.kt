@@ -443,6 +443,14 @@ class ReadingItemFragment :
                 reloadStoryContent()
                 return@Listener
             }
+            if (key == ReaderAppearance.READING_TEXT_SIZE) {
+                ensureReadingWebview().setTextSize(prefsRepo.getReadingTextSize())
+                return@Listener
+            }
+            if (key == ReaderAppearance.STORY_LINE_SPACING) {
+                applyStoryBodyClasses()
+                return@Listener
+            }
             // The story's buttons and sharing services are account preferences the Style screen also changes.
             val isStoryChoice = key != null && (key.startsWith("sd_") || key.startsWith("show_sideoption_") || key.startsWith("story_share_"))
             if (key == null || isStoryChoice) applyStoryStyle()
@@ -3016,6 +3024,7 @@ class ReadingItemFragment :
         val textSize = readingTextSize.size
         prefsRepo.setReadingTextSize(textSize)
         ensureReadingWebview().setTextSize(textSize)
+        ReaderAppearance.notifyStoryChoiceChanged(ReaderAppearance.READING_TEXT_SIZE)
     }
 
     private fun setReadingFont(font: String) {
