@@ -145,6 +145,12 @@ object TimelessReadsState {
     val metaVersion: StateFlow<Int> = _metaVersion.asStateFlow()
 
     @JvmStatic
+    fun requiresPremiumForStorySearch(
+        feedSet: FeedSet?,
+        hasSubscription: Boolean,
+    ): Boolean = !hasSubscription && feedSet?.isTimelessReads != true
+
+    @JvmStatic
     fun themeNameForSlug(slug: String?): String? {
         if (slug.isNullOrBlank()) return null
         return SIDEBAR_ITEMS.firstOrNull { it.slug == slug }?.name

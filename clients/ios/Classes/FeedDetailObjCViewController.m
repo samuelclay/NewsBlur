@@ -4022,6 +4022,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     if (!storiesCollection.storyCount) {
         if ([results objectForKey:@"message"] && ![[results objectForKey:@"message"] isKindOfClass:[NSNull class]]) {
             BOOL isPremiumNotice = !appDelegate.isPremium &&
+                ![TimelessReadsStore isTimelessFolder:storiesCollection.activeFolder] &&
                 (storiesCollection.searchQuery != nil ||
                  (storiesCollection.isSavedView && (storiesCollection.isHighlightsView || storiesCollection.activeSavedStoryTag != nil)));
             if (isPremiumNotice) {

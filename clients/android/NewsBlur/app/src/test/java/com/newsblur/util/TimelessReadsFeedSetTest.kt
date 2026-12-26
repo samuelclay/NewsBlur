@@ -446,4 +446,12 @@ class TimelessReadsFeedSetTest {
         assertFalse(TimelessReadingTimer.shouldFlushOnDestroy(isChangingConfigurations = true, isRecreating = true))
         assertTrue(TimelessReadingTimer.shouldFlushOnDestroy(isChangingConfigurations = false, isRecreating = false))
     }
+
+    @Test
+    fun timelessReadsExemptsFreeAccountsFromPremiumStorySearchGate() {
+        assertFalse(TimelessReadsState.requiresPremiumForStorySearch(FeedSet.timelessReads(), hasSubscription = false))
+        assertFalse(TimelessReadsState.requiresPremiumForStorySearch(FeedSet.timelessTheme("ai"), hasSubscription = false))
+        assertTrue(TimelessReadsState.requiresPremiumForStorySearch(FeedSet.singleFeed("123"), hasSubscription = false))
+        assertFalse(TimelessReadsState.requiresPremiumForStorySearch(FeedSet.singleFeed("123"), hasSubscription = true))
+    }
 }

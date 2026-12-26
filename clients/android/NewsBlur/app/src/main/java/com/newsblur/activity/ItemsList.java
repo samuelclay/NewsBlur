@@ -1439,10 +1439,12 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
         String q = normalizeStorySearchQuery(binding.itemlistSearchQuery.getText());
         if (q == null) {
             updateFleuron(false);
-        } else if (!prefsRepo.hasSubscription()) {
+        } else if (com.newsblur.util.TimelessReadsState.requiresPremiumForStorySearch(fs, prefsRepo.hasSubscription())) {
             setStorySearchRefreshInFlight(false);
             updateFleuron(true);
             return;
+        } else if (fs.isTimelessReads()) {
+            updateFleuron(false);
         }
 
         String oldQuery = fs.getSearchQuery();
