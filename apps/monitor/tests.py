@@ -1,11 +1,14 @@
 import datetime
+import os
 import re
+import tempfile
 import uuid
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
 from django.test import TestCase, override_settings
 from django.test.client import Client
+from prometheus_client import multiprocess, values
 from prometheus_client.parser import text_string_to_metric_families
 
 from apps.profile.models import Profile
@@ -32,6 +35,17 @@ from apps.statistics.rscrapingbee import RScrapingBee
 class Test_KasaroMonitor(TestCase):
     def test_only_the_scraper_can_read_destination_stats(self):
         self.assertEqual(self.client.get("/monitor/kasaro-usage").status_code, 403)
+
+    def test_scrape_does_not_republish_private_metrics_on_each_gunicorn_worker(self):
+        with tempfile.TemporaryDirectory() as directory, patch.dict(
+            os.environ, PROMETHEUS_MULTIPROC_DIR=directory
+        ), patch.object(values, "ValueClass", values.MultiProcessValue()):
+            response = self.client.get(
+                "/monitor/kasaro-usage", HTTP_AUTHORIZATION="OAuthMetrics test-monitor"
+            )
+            self.assertContains(response, "kasaro_estimated_used_bytes")
+            worker = multiprocess.MultiProcessCollector(None, path=directory)
+            self.assertFalse(any(metric.name.startswith("kasaro_") for metric in worker.collect()))
 
     def test_estimate_spans_midnight_and_expires_with_the_grant(self):
         from apps.monitor.views import newsblur_kasaro as monitor

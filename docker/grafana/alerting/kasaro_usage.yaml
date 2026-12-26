@@ -14,7 +14,7 @@ groups:
             relativeTimeRange: {from: 300, to: 0}
             datasourceUid: U1-fPO3Mk
             model:
-              expr: '100 * kasaro_estimated_remaining_bytes / kasaro_allowance_bytes + 100 * (kasaro_seconds_left == bool 0)'
+              expr: '100 * kasaro_estimated_remaining_bytes{job="kasaro_usage"} / kasaro_allowance_bytes{job="kasaro_usage"} + 100 * (kasaro_seconds_left{job="kasaro_usage"} == bool 0)'
               refId: A
               intervalMs: 60000
               maxDataPoints: 300
@@ -59,7 +59,7 @@ groups:
             relativeTimeRange: {from: 300, to: 0}
             datasourceUid: U1-fPO3Mk
             model:
-              expr: '100 * kasaro_forecast_bytes / kasaro_allowance_bytes * (kasaro_seconds_left > bool 0)'
+              expr: '100 * kasaro_forecast_bytes{job="kasaro_usage"} / kasaro_allowance_bytes{job="kasaro_usage"} * (kasaro_seconds_left{job="kasaro_usage"} > bool 0)'
               refId: A
               intervalMs: 60000
               maxDataPoints: 300
@@ -104,7 +104,7 @@ groups:
             relativeTimeRange: {from: 300, to: 0}
             datasourceUid: U1-fPO3Mk
             model:
-              expr: 'kasaro_seconds_left / 86400 + 10 * (kasaro_seconds_left == bool 0)'
+              expr: 'kasaro_seconds_left{job="kasaro_usage"} / 86400 + 10 * (kasaro_seconds_left{job="kasaro_usage"} == bool 0)'
               refId: A
               intervalMs: 60000
               maxDataPoints: 300

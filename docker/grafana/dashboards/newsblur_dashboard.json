@@ -27765,7 +27765,7 @@
       "uid": "U1-fPO3Mk"
      },
      "refId": "A",
-     "expr": "kasaro_estimated_remaining_bytes",
+     "expr": "kasaro_estimated_remaining_bytes{job=\"kasaro_usage\"}",
      "legendFormat": "",
      "instant": true,
      "range": false
@@ -27840,7 +27840,7 @@
       "uid": "U1-fPO3Mk"
      },
      "refId": "A",
-     "expr": "100 * kasaro_estimated_used_bytes / kasaro_allowance_bytes",
+     "expr": "100 * kasaro_estimated_used_bytes{job=\"kasaro_usage\"} / kasaro_allowance_bytes{job=\"kasaro_usage\"}",
      "legendFormat": "",
      "instant": true,
      "range": false
@@ -27915,7 +27915,7 @@
       "uid": "U1-fPO3Mk"
      },
      "refId": "A",
-     "expr": "kasaro_forecast_bytes",
+     "expr": "kasaro_forecast_bytes{job=\"kasaro_usage\"}",
      "legendFormat": "",
      "instant": true,
      "range": false
@@ -27990,7 +27990,7 @@
       "uid": "U1-fPO3Mk"
      },
      "refId": "A",
-     "expr": "kasaro_seconds_left / 86400",
+     "expr": "kasaro_seconds_left{job=\"kasaro_usage\"} / 86400",
      "legendFormat": "",
      "instant": true,
      "range": false
