@@ -43,7 +43,7 @@ function harness(options = {}) {
     view.remove = () => { view.el.isConnected = false; };
     view.get_render_params = () => ({});
     for (const name of ['setup_classes', 'toggle_classes', 'toggle_read_status', 'toggle_intelligence',
-        'generate_gradients', 'render_comments', 'render_cluster_stories', 'render_briefing_admin_badge',
+        'generate_gradients', 'render_comments', 'render_cluster_stories',
         'attach_handlers', 'update_sideoptions_sticky_state']) view[name] = () => {};
     const observed = [], animations = [], parts = [];
     function part(top = 0) {

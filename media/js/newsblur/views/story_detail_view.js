@@ -157,7 +157,6 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         this.mark_lead_image();
         this.render_comments();
         this.render_cluster_stories();
-        this.render_briefing_admin_badge();
         this.attach_handlers();
         NEWSBLUR.motion.article_parts(this.el);
         // story_detail_view.js preserves appearance state without observing every unselected article forever.
@@ -1369,26 +1368,6 @@ NEWSBLUR.Views.StoryDetailView = Backbone.View.extend({
         if (this.model.story_save_view === this.save_view) delete this.model.story_save_view;
         if (this.model.story_share_view === this.share_view) delete this.model.story_share_view;
         this.remove();
-    },
-
-    render_briefing_admin_badge: function () {
-        if (!NEWSBLUR.reader.flags.briefing_admin_view) return;
-        var user_profile = this.model.get('briefing_admin_user_profile');
-        if (!user_profile) return;
-
-        var user_model = new NEWSBLUR.Models.User(user_profile);
-        var badge = new NEWSBLUR.Views.SocialProfileBadge({
-            model: user_model
-        });
-        var curated_count = this.model.get('briefing_admin_curated_count') || 0;
-
-        var $badge_container = $.make('div', { className: 'NB-briefing-admin-badge' }, [
-            badge,
-            $.make('div', { className: 'NB-briefing-admin-meta' }, [
-                interpolate(ngettext("%(count)s curated story", "%(count)s curated stories", curated_count), {count: Inflector.commas(curated_count)}, true)
-            ])
-        ]);
-        this.$('.NB-feed-story-content').before($badge_container);
     },
 
     render_intelligence: function (options) {

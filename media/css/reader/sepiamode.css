@@ -5867,15 +5867,6 @@ body:where(.NB-sepia) {
     color: var(--nb-sepia-700);
 }
 
-:where(.NB-sepia) .NB-briefing-admin-meta {
-    color: var(--nb-sepia-500);
-}
-
-:where(.NB-sepia) .NB-briefing-admin-badge {
-    border-bottom-color: var(--nb-sepia-250);
-    background-color: var(--nb-sepia-50);
-}
-
 :where(.NB-sepia) .NB-briefing-onboarding-view {
     background-color: var(--nb-sepia-100);
     background-image: linear-gradient(180deg, var(--nb-sepia-50) 0%, var(--nb-sepia-100) 100%);

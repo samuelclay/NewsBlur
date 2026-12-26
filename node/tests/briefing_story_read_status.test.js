@@ -72,7 +72,7 @@ test('the manual footer only offers marking for persistent stories, including un
         });
         return rendered.includes('NB-feed-story-toggle-read');
     }
-    assert.equal(has_button('briefing-admin:243', 0), false);
+    assert.equal(has_button('synthetic:243', 0), false);
     assert.equal(has_button('362:123abc', 362), true);
 });
 
