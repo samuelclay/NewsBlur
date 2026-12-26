@@ -520,12 +520,12 @@
     white-space: nowrap;
 }
 
-/* timeless_reads.css: keep More/Less like this fixed on the left beside a wrapping topic-tags column */
+/* timeless_reads.css: keep More/Less like this beside wrapping tags when wide, and wrap tags full-width below on narrow panes */
 .NB-timeless-story-controls {
     display: flex;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     align-items: flex-start;
-    gap: 10px;
+    gap: 8px 10px;
 }
 
 /* timeless_reads.css: Compact segmented More like this / Less like this thumbs control */
@@ -598,13 +598,13 @@
     color: #ffffff;
 }
 
-/* timeless_reads.css: Classifier topic tag pills in their own wrapping flex column */
+/* timeless_reads.css: Classifier topic tag pills sit beside feedback when >= 280px fits, otherwise wrap full-width below */
 .NB-timeless-story-topics {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 6px;
-    flex: 1 1 0%;
+    flex: 1 1 280px;
     min-width: 0;
 }
 
@@ -618,11 +618,19 @@
     background: var(--tl-tag-bg);
     color: var(--tl-tag-text);
     font: 500 11.5px/1.25 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
+    white-space: nowrap;
+    max-width: 100%;
     cursor: pointer;
     user-select: none;
     transition-property: background-color, color, transform, opacity;
     transition-duration: 140ms;
     transition-timing-function: ease;
+}
+
+.NB-timeless-story-topic > span:first-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .NB-timeless-story-topic:active {
@@ -632,6 +640,7 @@
 .NB-timeless-story-topic .NB-timeless-topic-ico {
     width: 11px;
     height: 11px;
+    flex-shrink: 0;
     opacity: 0.42;
     transition-property: opacity;
     transition-duration: 140ms;
