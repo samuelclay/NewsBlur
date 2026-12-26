@@ -60,6 +60,15 @@ scrape_configs:
       relabel_configs:
         - target_label: instance
           replacement: '{{ monitor_server }}:443'
+    - job_name: 'kasaro_usage'
+      scrape_interval: 1m
+      static_configs:
+        - targets: ['{{ monitor_server }}']
+      authorization:
+        type: OAuthMetrics
+        credentials_file: /etc/prometheus/oauth-metrics-token
+      metrics_path: /monitor/kasaro-usage
+      scheme: https
     - job_name: 'scrapingbee_usage'
       static_configs:
         - targets: ['{{ monitor_server }}']

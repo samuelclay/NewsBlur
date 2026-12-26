@@ -1,6 +1,7 @@
 import datetime
 import ipaddress
 import socket
+import struct
 import subprocess
 import sys
 import zlib
@@ -8347,6 +8348,35 @@ class Test_ScrapingBeeProxy(TestCase):
         self.assertEqual(int(stats.hget(calls, "feed:302") or 0), 1)
         self.assertEqual(stats.zscore(hosts, "cdn.example.org"), len(body))
         self.assertGreater(stats.ttl(hosts), 0)
+
+    @override_settings(KASARO_API_KEY="test-key")
+    @patch("utils.url_safety._resolve_hostname", return_value={ipaddress.ip_address("93.184.216.34")})
+    @patch("httpx.HTTPTransport.handle_request")
+    @patch("utils.kasaro.date")
+    def test_reused_proxy_socket_charges_the_handshake_once_and_attributes_the_denial(
+        self, clock, transport, dns
+    ):
+        from utils.kasaro import fetch_kasaro
+
+        day = clock.today.return_value = datetime.date(2001, 2, 4)
+        stats = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL)
+        self.addCleanup(
+            stats.delete,
+            *(f"kasaro{key}:{day}" for key in ("Traffic", "Bytes", "Calls", "DomainBytes", "Forbidden")),
+        )
+        stream = MagicMock()
+        stream.get_extra_info.return_value.getsockopt.side_effect = [
+            struct.pack("=120xQQ", 800, 1200),
+            struct.pack("=120xQQ", 1100, 1600),
+        ]
+        transport.side_effect = [
+            httpx.Response(302, headers={"Location": "/feed"}, extensions={"network_stream": stream}),
+            httpx.Response(403, extensions={"network_stream": stream}),
+        ]
+        self.assertIsNone(fetch_kasaro("https://example.org/start", source="feed"))
+        self.assertEqual(int(stats.hget(f"kasaroTraffic:{day}", "overhead")), 2700)
+        self.assertEqual(stats.zscore(f"kasaroForbidden:{day}", "example.org"), 1)
+        self.assertGreater(stats.ttl(f"kasaroCalls:{day}"), 60 * 86400)
 
     @override_settings(KASARO_API_KEY="test-key")
     @patch("utils.url_safety._resolve_hostname", return_value={ipaddress.ip_address("93.184.216.34")})

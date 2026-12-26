@@ -1,6 +1,9 @@
 """Residential backup for public feeds and pages when ScrapingBee fails."""
 
 import re
+import socket
+import struct
+import sys
 import time
 from contextlib import contextmanager
 from datetime import date
@@ -39,8 +42,28 @@ def scrapingbee_origin_status(response):
         return None
 
 
+def _connection_bytes(response, totals):
+    """Approximate two-way tunnel traffic, counting a reused connection only once."""
+    stream = response.extensions.get("network_stream")
+    if not stream or sys.platform != "linux":
+        return None
+    try:
+        # Linux uapi/linux/tcp.h: tcpi_bytes_acked and tcpi_bytes_received.
+        # The socket also counts the outer proxy handshake, so this runs high.
+        sock = stream.get_extra_info("socket")
+        if sock is None:
+            return None
+        info = sock.getsockopt(socket.IPPROTO_TCP, socket.TCP_INFO, 136)
+        current = sum(struct.unpack_from("=QQ", info, 120))
+        delta = current - totals.get(sock, 0)
+        totals[sock] = current
+        return delta
+    except (OSError, AttributeError, struct.error):
+        return None
+
+
 @contextmanager
-def _metered_get(client, url, source, headers, timeout):
+def _metered_get(client, url, source, headers, timeout, totals):
     """Count each hop, including failed connections. HTTPX counts raw body bytes before decoding."""
     response = None
     try:
@@ -52,13 +75,25 @@ def _metered_get(client, url, source, headers, timeout):
         size = response.num_bytes_downloaded if response is not None else 0
         today = date.today()
         calls, sizes, hosts = f"kasaroCalls:{today}", f"kasaroBytes:{today}", f"kasaroDomainBytes:{today}"
+        traffic = f"kasaroTraffic:{today}"
+        denied = f"kasaroForbidden:{today}"
+        host = urlsplit(url).hostname
+        measured = _connection_bytes(response, totals) if response is not None else None
         try:
             pipe = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL).pipeline()
             pipe.hincrby(calls, f"{source}:{status}", 1)
             pipe.hincrby(sizes, source, size)
-            pipe.zincrby(hosts, size, urlsplit(url).hostname)
-            for key in (calls, sizes, hosts):
-                pipe.expire(key, 35 * 86400)
+            pipe.zincrby(hosts, size, host)
+            if measured is not None:
+                pipe.hincrby(traffic, "overhead", max(0, measured - size))
+                pipe.hincrby(traffic, "measured", 1)
+            if status == 403:
+                pipe.zincrby(denied, 1, host)
+                pipe.expire(denied, 35 * 86400)
+            # Keep daily totals through the whole grant in newsblur_kasaro.py.
+            for key in (calls, sizes, traffic):
+                pipe.expire(key, 90 * 86400)
+            pipe.expire(hosts, 35 * 86400)
             pipe.execute()
         except redis.RedisError:
             logging.debug("   ***> Kasaro statistics unavailable")
@@ -100,12 +135,13 @@ def fetch_kasaro(url, *, source, headers=None, feed=None):
         if not _public_destination(url):
             return None
         proxy = httpx.Proxy("https://proxy.kasaro.com:443", auth=("v1_rotate", key))
+        totals = {}
         with httpx.Client(proxy=proxy, trust_env=False, follow_redirects=False) as client:
             for _ in range(MAX_REDIRECTS + 1):
                 remaining = deadline - time.monotonic()
                 if remaining <= 0:
                     return None
-                with _metered_get(client, url, source, headers, remaining) as response:
+                with _metered_get(client, url, source, headers, remaining, totals) as response:
                     if response.has_redirect_location:
                         next_url = urljoin(str(response.url), response.headers["location"])
                         if not _public_destination(next_url):

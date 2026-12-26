@@ -4,8 +4,9 @@ import uuid
 from unittest.mock import patch
 
 from django.contrib.auth.models import User
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.test.client import Client
+from prometheus_client.parser import text_string_to_metric_families
 
 from apps.profile.models import Profile
 from apps.reorganize import rollout, usage
@@ -25,6 +26,51 @@ from apps.reorganize.models import (
 from apps.statistics.models import MStatistics
 from apps.statistics.rllm_costs import RLLMCosts
 from apps.statistics.rscrapingbee import RScrapingBee
+
+
+@override_settings(OAUTH_METRICS_TOKEN="test-monitor")
+class Test_KasaroMonitor(TestCase):
+    def test_only_the_scraper_can_read_destination_stats(self):
+        self.assertEqual(self.client.get("/monitor/kasaro-usage").status_code, 403)
+
+    def test_estimate_spans_midnight_and_expires_with_the_grant(self):
+        from apps.monitor.views import newsblur_kasaro as monitor
+
+        db = RScrapingBee._redis()
+        start = datetime.date(2002, 1, 1)
+        end = datetime.date(2002, 3, 2)
+        first = "kasaroBytes:2002-01-01"
+        last = "kasaroBytes:2002-03-01"
+        traffic = "kasaroTraffic:2002-03-01"
+        calls = "kasaroCalls:2002-03-01"
+        self.addCleanup(db.delete, first, last, traffic, calls)
+        db.hset(first, "feed", 100000000000)
+        db.hset(last, "webfeed", 2000000)
+        db.hset(traffic, mapping={"overhead": 12000, "measured": 1})
+        db.hset(calls, mapping={"webfeed:200": 1, "feed:error": 1})
+
+        def scrape(now):
+            with patch.object(monitor, "utcnow", return_value=now):
+                response = self.client.get(
+                    "/monitor/kasaro-usage", HTTP_AUTHORIZATION="OAuthMetrics test-monitor"
+                )
+            self.assertEqual(response.status_code, 200)
+            return {
+                sample.name: sample.value
+                for family in text_string_to_metric_families(response.content.decode())
+                for sample in family.samples
+                if not sample.labels
+            }
+
+        with patch.object(monitor, "START", start), patch.object(monitor, "END", end):
+            metrics = scrape(datetime.datetime(2002, 3, 1, 12))
+            used = 100000000000 + 2000000 + 12000 + 16384
+            self.assertEqual(metrics["kasaro_estimated_used_bytes"], used)
+            self.assertEqual(metrics["kasaro_estimated_remaining_bytes"], 250000000000 - used)
+            self.assertAlmostEqual(
+                metrics["kasaro_forecast_bytes"], used + (used - 100000000000) / 13, places=3
+            )
+            self.assertEqual(scrape(datetime.datetime(2002, 3, 2))["kasaro_estimated_remaining_bytes"], 0)
 
 
 class Test_ScrapingBeeMonitor(TestCase):
