@@ -20,12 +20,15 @@ import com.newsblur.util.ReaderTextStyle
 import com.newsblur.util.SpacingStyle
 import com.newsblur.util.StoryButton
 import com.newsblur.util.StoryButtonLayout
+import com.newsblur.util.StoryContentPreviewStyle
 import com.newsblur.util.StoryGridCardLayout
 import com.newsblur.util.StoryHeaderLayout
 import com.newsblur.util.StoryListStyle
 import com.newsblur.util.StoryMagazineLayout
 import com.newsblur.util.StoryRowLayout
 import com.newsblur.util.StorySharingService
+import com.newsblur.util.ThumbnailStyle
+import com.newsblur.widget.WidgetStoryRow
 import io.mockk.every
 import io.mockk.mockk
 import org.junit.After
@@ -577,9 +580,33 @@ class Test_ReaderAppearance {
 
     @Test
     fun test_detail_tint_control_defaults_and_body_classes() {
-        val customizeKeys = appearance.groups(ReaderAppearanceArea.DETAIL).first().settings.map { it.key }
-        assertEquals(listOf("sd_show", "sd_tags_tier", "sd_tweight", "sd_spacing", "sd_tint", ReaderAppearance.READING_FONT), customizeKeys)
-        val tintOptions = appearance.groups(ReaderAppearanceArea.DETAIL).first().settings.first { it.key == "sd_tint" }.options.map { it.value }
+        val detailGroups = appearance.groups(ReaderAppearanceArea.DETAIL)
+        assertEquals(
+            listOf(
+                R.string.reader_style_customize_header,
+                R.string.reader_style_customize_story,
+                R.string.reader_style_group_feed_bar,
+                R.string.reader_style_group_actions,
+            ),
+            detailGroups.map { it.title },
+        )
+        val headerKeys = detailGroups[0].settings.map { it.key }
+        assertEquals(listOf("sd_show", "sd_tags_tier", "sd_tweight", "sd_spacing", "sd_tint"), headerKeys)
+        assertEquals(
+            listOf("sd_date", "sd_author"),
+            detailGroups[0].settings.first { it.key == "sd_show" }.options.map { it.value },
+        )
+        assertEquals(R.string.reader_style_header_pad, detailGroups[0].settings.first { it.key == "sd_spacing" }.title)
+        val storyKeys = detailGroups[1].settings.map { it.key }
+        assertEquals(
+            listOf(ReaderAppearance.READING_TEXT_SIZE, ReaderAppearance.STORY_LINE_SPACING, ReaderAppearance.READING_FONT, "sd_story_show"),
+            storyKeys,
+        )
+        assertEquals(
+            listOf("sd_lede"),
+            detailGroups[1].settings.first { it.key == "sd_story_show" }.options.map { it.value },
+        )
+        val tintOptions = detailGroups[0].settings.first { it.key == "sd_tint" }.options.map { it.value }
         assertEquals(listOf("none", "light", "dark"), tintOptions)
 
         val expectedDefaults =
@@ -681,15 +708,18 @@ class Test_ReaderAppearance {
             assertEquals("$key must normalize legacy semibold to bold", "bold", appearance.value(key))
         }
 
-        // Story Detail Customize group includes Font with all 8 Android reading fonts; changing it does not mark
-        // Modified and survives switching Story Detail styles.
-        val fontSetting =
+        // Story Detail Customize Story group includes Text size, Line space, Font (all 8 Android reading fonts),
+        // and Larger lede; changing Text size, Line space, or Font does not mark Modified and survives style switches.
+        val storyGroup =
             appearance
                 .groups(ReaderAppearanceArea.DETAIL)
-                .first()
-                .settings
-                .firstOrNull { it.key == ReaderAppearance.READING_FONT }
-        assertNotNull("Story Detail Customize group must include Font", fontSetting)
+                .first { it.title == R.string.reader_style_customize_story }
+        val textSizeSetting = storyGroup.settings.firstOrNull { it.key == ReaderAppearance.READING_TEXT_SIZE }
+        assertEquals(listOf("xs", "s", "m", "l", "xl", "xxl"), textSizeSetting?.options?.map { it.value })
+        val lineSpaceSetting = storyGroup.settings.firstOrNull { it.key == ReaderAppearance.STORY_LINE_SPACING }
+        assertEquals(listOf("xs", "s", "m", "l", "xl"), lineSpaceSetting?.options?.map { it.value })
+        val fontSetting = storyGroup.settings.firstOrNull { it.key == ReaderAppearance.READING_FONT }
+        assertNotNull("Story Detail Customize Story group must include Font", fontSetting)
         assertEquals(
             listOf("DEFAULT", "GOTHAM_NARROW", "CHRONICLE", "NOTO_SANS", "NOTO_SERIF", "OPEN_SANS_CONDENSED", "ROBOTO", "ANONYMOUS_PRO"),
             fontSetting!!.options.map { it.value },
@@ -698,11 +728,18 @@ class Test_ReaderAppearance {
         appearance.applyStyle("standard", ReaderAppearanceArea.DETAIL)
         assertFalse(appearance.isModified(ReaderAppearanceArea.DETAIL))
         appearance.set(ReaderAppearance.READING_FONT, "CHRONICLE")
+        appearance.set(ReaderAppearance.READING_TEXT_SIZE, "xl")
+        appearance.set(ReaderAppearance.STORY_LINE_SPACING, "l")
         assertEquals("CHRONICLE", appearance.value(ReaderAppearance.READING_FONT))
-        assertFalse("Changing Font must not mark Style as modified", appearance.isModified(ReaderAppearanceArea.DETAIL))
+        assertEquals("xl", appearance.value(ReaderAppearance.READING_TEXT_SIZE))
+        assertEquals("l", appearance.value(ReaderAppearance.STORY_LINE_SPACING))
+        assertTrue(appearance.storyBodyClasses().split(' ').contains("NB-sd-line-spacing-l"))
+        assertFalse("Changing Font, Text size, or Line space must not mark Style as modified", appearance.isModified(ReaderAppearanceArea.DETAIL))
 
         appearance.applyStyle("gazette", ReaderAppearanceArea.DETAIL)
         assertEquals("CHRONICLE", appearance.value(ReaderAppearance.READING_FONT))
+        assertEquals("xl", appearance.value(ReaderAppearance.READING_TEXT_SIZE))
+        assertEquals("l", appearance.value(ReaderAppearance.STORY_LINE_SPACING))
         assertFalse(appearance.isModified(ReaderAppearanceArea.DETAIL))
     }
 
@@ -1356,5 +1393,197 @@ class Test_ReaderAppearance {
         assertTrue(repo.syncViewSettings(clearedServer))
         assertFalse(repo.hasStoryListStyleOverride(cooking))
         assertEquals(StoryListStyle.MAGAZINE, repo.getStoryListStyle(cooking))
+    }
+
+    @Test
+    fun test_byline_position_works_on_stacked_wire_and_pullquote_and_hides_on_fixed_or_empty_bylines() {
+        fun placeSetting(singleFeed: Boolean = false) =
+            appearance
+                .groups(ReaderAppearanceArea.TITLES, singleFeed = singleFeed)
+                .flatMap { it.settings }
+                .firstOrNull { it.key == "st_place" }
+
+        // Standard exposes Byline right under Show with Above, Middle, Below, Split and default dot on Below.
+        appearance.applyStyle("standard", ReaderAppearanceArea.TITLES)
+        val keys =
+            appearance
+                .groups(ReaderAppearanceArea.TITLES, singleFeed = false)
+                .flatMap { it.settings }
+                .map { it.key }
+        assertEquals("st_place", keys[keys.indexOf("st_show") + 1])
+        val standardPlace = placeSetting()
+        assertNotNull(standardPlace)
+        assertEquals(listOf("above", "between", "below", "split"), standardPlace!!.options.map { it.value })
+        assertEquals("below", standardPlace.defaultOptionValue)
+
+        // Standard with preview hidden collapses Middle while keeping Split.
+        appearance.set(ReaderAppearance.PREVIEW_TEXT, "title")
+        assertEquals(listOf("above", "below", "split"), placeSetting()!!.options.map { it.value })
+        appearance.resetStyle(ReaderAppearanceArea.TITLES)
+
+        // Wire and Pull Quote are no longer fixed-place layouts, so StoryRowLayout leaves st_place to the reader.
+        assertNull(StoryRowLayout.WIRE.effectivePlace("default"))
+        assertNull(StoryRowLayout.WIRE.effectivePlace("titles-only"))
+        assertNull(StoryRowLayout.PULLQUOTE.effectivePlace("default"))
+
+        // Wire omits Split and treats any stored "split" value as "below".
+        appearance.applyStyle("wire", ReaderAppearanceArea.TITLES, "default")
+        val wirePlace = placeSetting()!!
+        assertEquals(listOf("above", "between", "below"), wirePlace.options.map { it.value })
+        assertEquals("below", wirePlace.selectedValue("split"))
+        appearance.set("st_place", "above")
+        assertEquals("above", appearance.value("st_place"))
+        assertTrue(appearance.isModified(ReaderAppearanceArea.TITLES))
+        appearance.resetStyle(ReaderAppearanceArea.TITLES)
+        assertEquals("below", appearance.value("st_place"))
+        assertFalse(appearance.isModified(ReaderAppearanceArea.TITLES))
+
+        // Wire: Titles only collapses Middle and omits Split (Above / Below).
+        appearance.applyVariant("titles-only", ReaderAppearanceArea.TITLES)
+        val wireTitlesOnlyPlace = placeSetting()!!
+        assertEquals(listOf("above", "below"), wireTitlesOnlyPlace.options.map { it.value })
+        assertEquals("below", wireTitlesOnlyPlace.selectedValue("split"))
+
+        // Index defaults to preview=title and st_place=between: collapses Middle, keeps Split, selects Below, and restores between on Below.
+        appearance.applyStyle("index", ReaderAppearanceArea.TITLES)
+        assertFalse(appearance.isModified(ReaderAppearanceArea.TITLES))
+        val indexPlace = placeSetting()!!
+        assertEquals(listOf("above", "below", "split"), indexPlace.options.map { it.value })
+        assertEquals("below", indexPlace.selectedValue(appearance.value("st_place")))
+        assertEquals("below", indexPlace.defaultOptionValue)
+        appearance.set("st_place", "split")
+        assertEquals("split", appearance.value("st_place"))
+        assertEquals("split", indexPlace.selectedValue(appearance.value("st_place")))
+        assertTrue(appearance.isModified(ReaderAppearanceArea.TITLES))
+        appearance.set("st_place", "below")
+        assertEquals("between", appearance.value("st_place"))
+        assertFalse("Returning Index to Below with preview hidden must restore unmodified between baseline", appearance.isModified(ReaderAppearanceArea.TITLES))
+
+        // Fixed-geometry layouts hide the Byline position row completely.
+        val fixedLayouts =
+            listOf(
+                "timeline" to "default",
+                "dateline" to "default",
+                "block" to "default",
+                "cover" to "default",
+                "duplex" to "default",
+                "gazette" to "front-page",
+                "card" to "banner",
+            )
+        for ((styleName, variantId) in fixedLayouts) {
+            appearance.applyStyle(styleName, ReaderAppearanceArea.TITLES, variantId)
+            assertNotNull("$styleName:$variantId must have a fixed effectivePlace", StoryRowLayout.of(styleName).effectivePlace(variantId))
+            assertNull("$styleName:$variantId must hide Byline position", placeSetting())
+        }
+
+        // Hiding all visible byline pieces hides Byline position (including single-feed where st_site is not shown).
+        appearance.applyStyle("standard", ReaderAppearanceArea.TITLES)
+        appearance.set("st_siteicon", "off")
+        appearance.set("st_author", "off")
+        appearance.set("st_time", "off")
+        assertNotNull("River with st_site=on still has a movable byline", placeSetting(singleFeed = false))
+        assertNull("Single-feed with icon/author/time off has no movable byline", placeSetting(singleFeed = true))
+        appearance.set("st_site", "off")
+        assertNull("River with all byline parts off hides Byline position", placeSetting(singleFeed = false))
+
+        // st_place is customizable across per-feed style overrides (not trapped in STRUCTURAL_KEYS).
+        appearance.applyGlobalStyle("standard", ReaderAppearanceArea.TITLES)
+        ReaderAppearance.setActiveScope(ReaderAppearanceScope("42", "The Verge", ReaderAppearanceScope.KIND_FEED))
+        appearance.applyStyle("inbox", ReaderAppearanceArea.TITLES)
+        assertEquals("above", appearance.value("st_place"))
+        appearance.set("st_place", "below")
+        assertEquals("below", appearance.value("st_place"))
+        appearance.resetStyle(ReaderAppearanceArea.TITLES)
+        assertEquals("above", appearance.value("st_place"))
+    }
+
+    @Test
+    fun test_preview_and_thumbnail_setters_pin_across_per_feed_overrides_so_settings_always_take_effect() {
+        appearance.applyGlobalStyle("pullquote", ReaderAppearanceArea.TITLES)
+        assertEquals(ThumbnailStyle.OFF, appearance.titleThumbnailStyle)
+
+        // Feed 42 overrides style to Standard (which wants RIGHT_LARGE thumbnails and MEDIUM previews).
+        ReaderAppearance.setActiveScope(ReaderAppearanceScope("42", "The Verge", ReaderAppearanceScope.KIND_FEED))
+        appearance.applyStyle("standard", ReaderAppearanceArea.TITLES)
+        assertEquals(ThumbnailStyle.RIGHT_LARGE, appearance.titleThumbnailStyle)
+        assertEquals(StoryContentPreviewStyle.MEDIUM, appearance.titlePreviewStyle)
+
+        // Explicitly choosing Off / None via Settings/menu setters pins both keys so thumbnails and previews hide on Feed 42 too.
+        appearance.setTitleThumbnailStyle(ThumbnailStyle.OFF)
+        appearance.setTitlePreviewStyle(StoryContentPreviewStyle.NONE)
+        assertEquals(ThumbnailStyle.OFF, appearance.titleThumbnailStyle)
+        assertEquals(StoryContentPreviewStyle.NONE, appearance.titlePreviewStyle)
+        assertEquals("none", appearance.value(ReaderAppearance.PREVIEW_IMAGE))
+        assertEquals("title", appearance.value(ReaderAppearance.PREVIEW_TEXT))
+    }
+
+    @Test
+    fun test_byline_order_setting_visibility_defaults_overrides_and_icons() {
+        fun titleSettings(singleFeed: Boolean = false) =
+            appearance
+                .groups(ReaderAppearanceArea.TITLES, singleFeed = singleFeed)
+                .flatMap { it.settings }
+
+        fun orderSetting(singleFeed: Boolean = false) =
+            titleSettings(singleFeed).firstOrNull { it.key == "st_order" }
+
+        // Default is author-date, included in TITLES preset keys and widget style keys, with icons mapped.
+        appearance.applyStyle("standard", ReaderAppearanceArea.TITLES)
+        assertEquals("author-date", appearance.value("st_order"))
+        assertTrue("st_order" in ReaderAppearance.presetKeys(ReaderAppearanceArea.TITLES))
+        assertTrue("st_order" in WidgetStoryRow.STYLE_KEYS)
+        assertEquals(R.drawable.ic_reader_style_byline, ReaderStyleIcons.setting("st_order"))
+        assertEquals(R.drawable.ic_reader_style_place_split, ReaderStyleIcons.option("st_place", "split"))
+
+        // Placed directly under Byline (st_place) on Standard when both Author and Date are on.
+        val keys = titleSettings().map { it.key }
+        assertEquals("st_order", keys[keys.indexOf("st_place") + 1])
+        val standardOrder = orderSetting()!!
+        assertEquals(listOf("author-date", "date-author"), standardOrder.options.map { it.value })
+        assertEquals("author-date", standardOrder.defaultOptionValue)
+
+        // Turning off Author or Date hides Order immediately.
+        appearance.set("st_author", "off")
+        assertNull("Author off must hide Order", orderSetting())
+        appearance.set("st_author", "on")
+        assertNotNull(orderSetting())
+        appearance.set("st_time", "off")
+        assertNull("Date off must hide Order", orderSetting())
+        appearance.set("st_time", "on")
+        assertNotNull(orderSetting())
+
+        // Fixed-place layouts with Author + Date on place Order directly under Show.
+        for ((styleName, variantId) in listOf("timeline" to "default", "block" to "default", "gazette" to "front-page")) {
+            appearance.applyStyle(styleName, ReaderAppearanceArea.TITLES, variantId)
+            val fixedKeys = titleSettings().map { it.key }
+            assertFalse("$styleName:$variantId hides st_place", "st_place" in fixedKeys)
+            assertEquals("$styleName:$variantId places st_order right under st_show", "st_order", fixedKeys[fixedKeys.indexOf("st_show") + 1])
+        }
+
+        // Dateline hides Order even when both Author and Date are on (date lives in the clock column).
+        appearance.applyStyle("dateline", ReaderAppearanceArea.TITLES)
+        assertTrue(appearance.isOn("st_author") && appearance.isOn("st_time"))
+        assertNull("Dateline must hide Order", orderSetting())
+
+        // st_meta == "time" styles (Inbox, Chip) hide Order even after enabling Author (date is right-aligned).
+        for (styleName in listOf("inbox", "chip")) {
+            appearance.applyStyle(styleName, ReaderAppearanceArea.TITLES)
+            appearance.set("st_author", "on")
+            assertEquals("time", appearance.value("st_meta"))
+            assertNull("$styleName (st_meta=time) must hide Order", orderSetting())
+        }
+
+        // st_order is customizable across per-feed style overrides (not trapped in STRUCTURAL_KEYS) and Reset restores author-date.
+        appearance.applyGlobalStyle("standard", ReaderAppearanceArea.TITLES)
+        val beforeSnapshot = WidgetStoryRow.styleSnapshot(appearance)
+        appearance.set("st_order", "date-author")
+        assertTrue(appearance.isModified(ReaderAppearanceArea.TITLES))
+        assertNotEquals("Widget styleSnapshot must detect st_order change", beforeSnapshot, WidgetStoryRow.styleSnapshot(appearance))
+
+        ReaderAppearance.setActiveScope(ReaderAppearanceScope("42", "The Verge", ReaderAppearanceScope.KIND_FEED))
+        appearance.applyStyle("gazette", ReaderAppearanceArea.TITLES)
+        assertEquals("Per-feed override must preserve customized st_order", "date-author", appearance.value("st_order"))
+        appearance.resetStyle(ReaderAppearanceArea.TITLES)
+        assertEquals("Reset must restore st_order to author-date", "author-date", appearance.value("st_order"))
     }
 }

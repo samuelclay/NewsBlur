@@ -131,60 +131,117 @@ internal class WidgetStoryRow(
         SLOTS.values.forEach { row.removeAllViews(it) }
 
         val style = appearance.value("st_meta")
+        val order = appearance.value("st_order")
+        val place = appearance.value("st_place")
         val isCaps = style == "caps"
+        val isHeavy = ReaderTextStyle.isHeavy(appearance.value("st_mweight"))
         val showSiteIcon = appearance.isOn("st_siteicon")
         val site = parts.site?.takeIf { appearance.isOn("st_site") && it.isNotBlank() }
         val author = parts.author?.takeIf { appearance.isOn("st_author") && it.isNotBlank() }
         val time = parts.time?.takeIf { appearance.isOn("st_time") && it.isNotBlank() }
-        val timeOnRight = style == "time" && time != null && (site != null || author != null || showSiteIcon)
+        val size = (if (isCaps) 10.5f else 12f) * ReaderTextStyle.scale(appearance.value("st_msize"))
+        val color = tone("st_mcolor")
 
-        val text = SpannableStringBuilder()
-        if (site != null) {
-            text.append(if (isCaps) site.uppercase(Locale.getDefault()) else site)
+        fun buildBylineView(
+            text: CharSequence,
+            dateText: String?,
+            showsIcon: Boolean,
+        ): RemoteViews =
+            RemoteViews(context.packageName, R.layout.view_widget_story_byline).apply {
+                setTextColor(R.id.story_item_byline, color)
+                setTextColor(R.id.story_item_date, color)
+                setTextViewText(R.id.story_item_byline, text)
+                setTextViewTextSize(R.id.story_item_byline, TypedValue.COMPLEX_UNIT_SP, size)
+                setTextViewText(R.id.story_item_date, dateText.orEmpty())
+                setTextViewTextSize(R.id.story_item_date, TypedValue.COMPLEX_UNIT_SP, size)
+                setViewVisibility(R.id.story_item_date, if (!dateText.isNullOrEmpty()) View.VISIBLE else View.GONE)
+                setViewVisibility(R.id.story_item_feedicon, if (showsIcon) View.VISIBLE else View.GONE)
+            }
+
+        fun appendStyledSite(
+            target: SpannableStringBuilder,
+            siteName: String,
+        ) {
+            target.append(if (isCaps) siteName.uppercase(Locale.getDefault()) else siteName)
             if (style == "site" || style == "time") {
-                text.setSpan(StyleSpan(Typeface.BOLD), 0, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                target.setSpan(StyleSpan(Typeface.BOLD), 0, target.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 // The site name stands out in the title's color while the byline keeps the color it has always had.
                 if (appearance.value("st_mcolor") == "light") {
-                    text.setSpan(
+                    target.setSpan(
                         ForegroundColorSpan(ContextCompat.getColor(context, R.color.widget_story_title)),
                         0,
-                        text.length,
+                        target.length,
                         Spanned.SPAN_EXCLUSIVE_EXCLUSIVE,
                     )
                 }
             }
         }
-        listOfNotNull(author, time.takeIf { !timeOnRight }).forEach { part ->
+
+        // Split mode puts the favicon and site name above the title, and author/date below when present.
+        if (place == "split" && appearance.value("st_row") != "wire" && site != null) {
+            val topText = SpannableStringBuilder()
+            appendStyledSite(topText, site)
+            if (isHeavy) {
+                topText.setSpan(StyleSpan(Typeface.BOLD), 0, topText.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+            val topByline = buildBylineView(topText, dateText = null, showsIcon = showSiteIcon)
+            row.addView(R.id.story_item_byline_above, topByline)
+
+            val bottomTimeOnRight = style == "time" && time != null && author != null
+            val bottomParts = orderedMetaParts(order, author, time.takeIf { !bottomTimeOnRight })
+            val bottomText = SpannableStringBuilder()
+            bottomParts.forEach { part ->
+                if (bottomText.isNotEmpty()) bottomText.append(SEPARATOR)
+                bottomText.append(if (isCaps) part.uppercase(Locale.getDefault()) else part)
+            }
+            if (bottomText.isNotEmpty() || bottomTimeOnRight) {
+                if (isHeavy) {
+                    bottomText.setSpan(StyleSpan(Typeface.BOLD), 0, bottomText.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                }
+                val bottomByline =
+                    buildBylineView(
+                        text = bottomText,
+                        dateText = if (bottomTimeOnRight) time else null,
+                        showsIcon = false,
+                    )
+                row.addView(R.id.story_item_byline_below, bottomByline)
+            }
+            return topByline.takeIf { showSiteIcon }
+        }
+
+        val timeOnRight = style == "time" && time != null && (site != null || author != null || showSiteIcon)
+        val text = SpannableStringBuilder()
+        if (site != null) {
+            appendStyledSite(text, site)
+        }
+        orderedMetaParts(order, author, time.takeIf { !timeOnRight }).forEach { part ->
             if (text.isNotEmpty()) text.append(SEPARATOR)
             text.append(if (isCaps) part.uppercase(Locale.getDefault()) else part)
         }
         if (text.isEmpty() && !showSiteIcon && !timeOnRight) return null
-        if (ReaderTextStyle.isHeavy(appearance.value("st_mweight"))) {
+        if (isHeavy) {
             text.setSpan(StyleSpan(Typeface.BOLD), 0, text.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
 
-        val byline = RemoteViews(context.packageName, R.layout.view_widget_story_byline)
-        val size = (if (isCaps) 10.5f else 12f) * ReaderTextStyle.scale(appearance.value("st_msize"))
-        val color = tone("st_mcolor")
-        byline.setTextColor(R.id.story_item_byline, color)
-        byline.setTextColor(R.id.story_item_date, color)
-        byline.setTextViewText(R.id.story_item_byline, text)
-        byline.setTextViewTextSize(R.id.story_item_byline, TypedValue.COMPLEX_UNIT_SP, size)
-        byline.setTextViewText(R.id.story_item_date, if (timeOnRight) time else "")
-        byline.setTextViewTextSize(R.id.story_item_date, TypedValue.COMPLEX_UNIT_SP, size)
-        byline.setViewVisibility(R.id.story_item_date, if (timeOnRight) View.VISIBLE else View.GONE)
-        byline.setViewVisibility(R.id.story_item_feedicon, if (showSiteIcon) View.VISIBLE else View.GONE)
-        row.addView(SLOTS[appearance.value("st_place")] ?: R.id.story_item_byline_below, byline)
+        val byline = buildBylineView(text, dateText = if (timeOnRight) time else null, showsIcon = showSiteIcon)
+        row.addView(SLOTS[place] ?: R.id.story_item_byline_below, byline)
         return byline.takeIf { showSiteIcon }
     }
 
     companion object {
         val STYLE_KEYS =
             setOf(
-                "st_title", "st_size", "st_color", "st_place", "st_meta", "st_siteicon", "st_site", "st_author", "st_time", "st_bar",
+                "st_title", "st_size", "st_color", "st_place", "st_order", "st_meta", "st_siteicon", "st_site", "st_author", "st_time", "st_bar",
                 "st_msize", "st_mcolor", "st_mweight", "st_psize", "st_pcolor", "st_pweight",
                 ReaderAppearance.PREVIEW_TEXT, ReaderAppearance.PREVIEW_IMAGE,
             )
+
+        /** Orders author and inline time according to `st_order` for WidgetStoryRow.kt. */
+        internal fun orderedMetaParts(
+            order: String,
+            author: String?,
+            inlineTime: String?,
+        ): List<String> = if (order == "date-author") listOfNotNull(inlineTime, author) else listOfNotNull(author, inlineTime)
 
         /** Every choice a widget row is drawn from, to tell whether a widget needs redrawing. */
         fun styleSnapshot(appearance: ReaderAppearance): String = STYLE_KEYS.joinToString("|") { appearance.value(it) }

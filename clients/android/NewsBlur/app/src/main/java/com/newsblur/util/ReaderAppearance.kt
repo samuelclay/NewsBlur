@@ -104,6 +104,7 @@ data class ReaderAppearanceSetting(
             isSupplemental || options.any { it.value == stored } -> stored
             key == "sg_cols" -> "2"
             key == "sd_meta" && stored == "stacked" -> "author"
+            key == "st_place" && (stored == "between" || stored == "split") && options.any { it.value == "below" } -> "below"
             stored == "semibold" && options.any { it.value == "bold" } -> "bold"
             else -> options.firstOrNull()?.value ?: stored
         }
@@ -359,6 +360,11 @@ class ReaderAppearance(
                 val stored = prefs.getString(PrefConstants.READING_FONT, null)
                 if (stored != null && stored in READING_FONT_VALUES) stored else "DEFAULT"
             }
+            READING_TEXT_SIZE -> readingSizeValue(prefs.getFloat(PrefConstants.PREFERENCE_TEXT_SIZE, 1f))
+            STORY_LINE_SPACING -> {
+                val stored = prefs.getString(STORY_LINE_SPACING, null)
+                if (stored != null && stored in STORY_LINE_SPACING_VALUES) stored else "m"
+            }
             else -> {
                 val area = areaForStyleKey(key)
                 if (area != null) {
@@ -440,6 +446,7 @@ class ReaderAppearance(
                     if (tags == "link") "caps" else tags
                 }
             }
+            READING_TEXT_SIZE, STORY_LINE_SPACING -> "m"
             else -> baseline[key]
         }
 
@@ -507,12 +514,21 @@ class ReaderAppearance(
             notifyChanged(key)
             return
         }
-        write(key, newValue)
+        var resolvedValue = newValue
+        if (key == "st_place" && newValue == "below") {
+            val style = currentStyle(ReaderAppearanceArea.TITLES)
+            val variant = currentVariant(ReaderAppearanceArea.TITLES)
+            val previewHidden = value(PREVIEW_TEXT) == "title" || (style.name == "wire" && variant.id == "titles-only")
+            if (previewHidden && styleBaseline(ReaderAppearanceArea.TITLES, style, variant)["st_place"] == "between") {
+                resolvedValue = "between"
+            }
+        }
+        write(key, resolvedValue)
         if (key == "sd_bar") {
-            write("sd_sticky", if (newValue == "off") "off" else "on")
+            write("sd_sticky", if (resolvedValue == "off") "off" else "on")
         } else if (key == "sd_sticky") {
             val base = styleBaseline(ReaderAppearanceArea.DETAIL, currentStyle(ReaderAppearanceArea.DETAIL), currentVariant(ReaderAppearanceArea.DETAIL))
-            val targetBar = if (newValue == "off") "off" else (base["sd_bar"] ?: "top")
+            val targetBar = if (resolvedValue == "off") "off" else (base["sd_bar"] ?: "top")
             write("sd_bar", targetBar)
             recordPinnedCustomizeKey("sd_bar", ReaderAppearanceArea.DETAIL)
         }
@@ -643,6 +659,8 @@ class ReaderAppearance(
             TITLE_SIZE -> prefs.edit { putFloat(STORY_LIST_TEXT_SIZE_PREF, sizeFor(newValue)) }
             TITLE_SPACING -> prefs.edit { putString(STORY_LIST_SPACING_PREF, spacingName(newValue)) }
             READING_FONT -> prefs.edit { putString(PrefConstants.READING_FONT, newValue) }
+            READING_TEXT_SIZE -> prefs.edit { putFloat(PrefConstants.PREFERENCE_TEXT_SIZE, readingSizeFor(newValue)) }
+            STORY_LINE_SPACING -> prefs.edit { putString(STORY_LINE_SPACING, newValue) }
             else -> {
                 val iconKey =
                     when (key) {
@@ -676,11 +694,27 @@ class ReaderAppearance(
 
     fun setTitleSpacingStyle(style: SpacingStyle) = set(TITLE_SPACING, style.prefValue)
 
+    fun setTitlePreviewStyle(style: StoryContentPreviewStyle) {
+        val mapped = PREVIEW_TEXT_STYLES.entries.firstOrNull { it.value == style.name }?.key ?: return
+        set(PREVIEW_TEXT, mapped)
+    }
+
+    fun setTitleThumbnailStyle(style: ThumbnailStyle) {
+        val mapped = PREVIEW_IMAGE_STYLES.entries.firstOrNull { it.value == style.name }?.key ?: return
+        set(PREVIEW_IMAGE, mapped)
+    }
+
     // Typed answers for the story list (StoryViewAdapter.kt).
 
     val titleTextSize: Float get() = sizeFor(value(TITLE_SIZE))
 
     val titleSpacingStyle: SpacingStyle get() = SpacingStyle.fromStored(value(TITLE_SPACING))
+
+    val titlePreviewStyle: StoryContentPreviewStyle
+        get() = StoryContentPreviewStyle.valueOf(PREVIEW_TEXT_STYLES[value(PREVIEW_TEXT)] ?: StoryContentPreviewStyle.MEDIUM.name)
+
+    val titleThumbnailStyle: ThumbnailStyle
+        get() = ThumbnailStyle.valueOf(PREVIEW_IMAGE_STYLES[value(PREVIEW_IMAGE)] ?: ThumbnailStyle.RIGHT_LARGE.name)
 
     val feedSpacingStyle: SpacingStyle get() = SpacingStyle.fromStored(value(FEED_SPACING))
 
@@ -697,6 +731,11 @@ class ReaderAppearance(
     private fun sizeValue(size: Float): String = ListTextSize.fromSize(size).name.lowercase()
 
     private fun sizeFor(value: String): Float = ListTextSize.entries.firstOrNull { it.name.lowercase() == value }?.size ?: 1f
+
+    private fun readingSizeValue(size: Float): String = ReadingTextSize.fromSize(size).name.lowercase()
+
+    private fun readingSizeFor(value: String): Float =
+        ReadingTextSize.entries.firstOrNull { it.name.lowercase() == value }?.size ?: 1f
 
     private fun spacingValue(stored: String?): String = SpacingStyle.fromStored(stored).prefValue
 
@@ -1279,8 +1318,46 @@ class ReaderAppearance(
                             option("large", R.string.reader_style_large),
                         )
                     }
+                val hasByline =
+                    isOn("st_siteicon") || (isRiver && isOn("st_site")) || isOn("st_author") || isOn("st_time")
+                val previewHidden =
+                    value(PREVIEW_TEXT) == "title" || (style.name == "wire" && variant.id == "titles-only")
+                val showBylinePlace =
+                    StoryRowLayout.of(style.name).effectivePlace(variant.id) == null && hasByline
+                val showBylineOrder =
+                    isOn("st_author") && isOn("st_time") && style.name != "dateline" && value("st_meta") != "time"
                 val rows = buildList {
                     add(ReaderAppearanceSetting("st_show", R.string.reader_style_show, showChips, isShowRow = true))
+                    if (showBylinePlace) {
+                        val supportsSplit = style.name != "wire"
+                        val placeOptions =
+                            buildList {
+                                add(option("above", R.string.reader_style_above))
+                                if (!previewHidden) add(option("between", R.string.reader_style_middle))
+                                add(option("below", R.string.reader_style_below))
+                                if (supportsSplit) add(option("split", R.string.reader_style_split))
+                            }
+                        val placeDefault =
+                            baseline["st_place"]?.let { basePlace ->
+                                when {
+                                    previewHidden && basePlace == "between" -> "below"
+                                    !supportsSplit && basePlace == "split" -> "below"
+                                    else -> basePlace
+                                }
+                            }
+                        add(
+                            ReaderAppearanceSetting(
+                                key = "st_place",
+                                title = R.string.reader_style_group_byline,
+                                options = placeOptions,
+                                isSpectrum = true,
+                                defaultOptionValue = placeDefault,
+                            ),
+                        )
+                    }
+                    if (showBylineOrder) {
+                        add(spectrum("st_order", R.string.reader_style_order, bylineOrderOptions))
+                    }
                     if (style.name != "cover") {
                         add(spectrum(PREVIEW_TEXT, R.string.reader_style_group_preview, titlePreviewOptions))
                     }
@@ -1403,15 +1480,18 @@ class ReaderAppearance(
             }
 
             ReaderAppearanceArea.DETAIL -> {
-                val showChips =
+                val headerShowChips =
                     listOf(
                         option("sd_date", R.string.reader_style_date),
                         option("sd_author", R.string.reader_style_author),
+                    )
+                val storyShowChips =
+                    listOf(
                         option("sd_lede", R.string.reader_style_larger_lede),
                     )
-                val customizeRows =
+                val headerCustomizeRows =
                     listOf(
-                        ReaderAppearanceSetting("sd_show", R.string.reader_style_show, showChips, isShowRow = true),
+                        ReaderAppearanceSetting("sd_show", R.string.reader_style_show, headerShowChips, isShowRow = true),
                         spectrum(
                             "sd_tags_tier",
                             R.string.reader_style_group_tags,
@@ -1425,7 +1505,7 @@ class ReaderAppearance(
                             isVirtual = true,
                         ),
                         spectrum("sd_tweight", R.string.reader_style_group_title, weightOptions),
-                        spectrum("sd_spacing", R.string.reader_style_density, densityOptions),
+                        spectrum("sd_spacing", R.string.reader_style_header_pad, densityOptions),
                         spectrum(
                             "sd_tint",
                             R.string.reader_style_tint,
@@ -1435,7 +1515,13 @@ class ReaderAppearance(
                                 option("dark", R.string.reader_style_dark_tint),
                             ),
                         ),
+                    )
+                val storyCustomizeRows =
+                    listOf(
+                        spectrum(READING_TEXT_SIZE, R.string.menu_text_size, readingSizeOptions),
+                        spectrum(STORY_LINE_SPACING, R.string.reader_style_line_space, lineSpacingOptions),
                         ReaderAppearanceSetting(READING_FONT, R.string.menu_font, readingFontOptions),
+                        ReaderAppearanceSetting("sd_story_show", R.string.reader_style_show, storyShowChips, isShowRow = true),
                     )
                 val barMode = feedBarMode
                 val isStandardHeader = !storyHeaderDrawsSite
@@ -1543,7 +1629,8 @@ class ReaderAppearance(
                     )
                 }
                 listOf(
-                    ReaderAppearanceGroup(R.string.reader_style_customize, customizeRows),
+                    ReaderAppearanceGroup(R.string.reader_style_customize_header, headerCustomizeRows),
+                    ReaderAppearanceGroup(R.string.reader_style_customize_story, storyCustomizeRows),
                     ReaderAppearanceGroup(R.string.reader_style_group_feed_bar, feedBarRows),
                     ReaderAppearanceGroup(R.string.reader_style_group_actions, actionRows),
                 )
@@ -1568,6 +1655,7 @@ class ReaderAppearance(
                 .map { "NB-" + it.replace('_', '-') + "-" + value(it) }
                 .toMutableList()
         classes.add(if (isFeedBarSticky) "NB-sd-sticky-on" else "NB-sd-sticky-off")
+        classes.add("NB-sd-line-spacing-" + value(STORY_LINE_SPACING))
         return classes.joinToString(" ")
     }
 
@@ -1599,6 +1687,8 @@ class ReaderAppearance(
         const val TITLE_SIZE = "title_size"
         const val TITLE_SPACING = "title_spacing"
         const val READING_FONT = PrefConstants.READING_FONT
+        const val READING_TEXT_SIZE = PrefConstants.PREFERENCE_TEXT_SIZE
+        const val STORY_LINE_SPACING = "story_line_spacing"
         const val PINNED_CUSTOMIZE_KEYS_PREF = "nb_pinned_customize_keys"
 
         /** Active feed/folder/view scope for per-feed/folder style override resolution. */
@@ -1639,6 +1729,8 @@ class ReaderAppearance(
                 "sg_height",
                 "sd_sticky",
                 READING_FONT,
+                READING_TEXT_SIZE,
+                STORY_LINE_SPACING,
             )
 
         // Style-internal keys absent from the Customize UI; always read from the active override baseline.
@@ -1646,7 +1738,7 @@ class ReaderAppearance(
             mapOf(
                 ReaderAppearanceArea.TITLES to
                     setOf(
-                        "st_bar", "st_place", "st_meta", "st_size", "st_color",
+                        "st_bar", "st_meta", "st_size", "st_color",
                         "st_mcolor", "st_msize", "st_mweight", "st_psize", "st_pcolor", "st_pweight",
                     ),
                 ReaderAppearanceArea.MAGAZINE to
@@ -1822,7 +1914,7 @@ class ReaderAppearance(
                 // Story titles (Split/List)
                 "st_row" to "standard", "st_variant" to "default",
                 "st_title" to "bold", "st_size" to "m", "st_color" to "black",
-                "st_place" to "below", "st_meta" to "site", "st_siteicon" to "on", "st_site" to "on",
+                "st_place" to "below", "st_order" to "author-date", "st_meta" to "site", "st_siteicon" to "on", "st_site" to "on",
                 "st_author" to "on", "st_time" to "on", "st_dot" to "on",
                 "st_msize" to "m", "st_mcolor" to "light", "st_mweight" to "regular",
                 "st_psize" to "s", "st_pcolor" to "gray", "st_pweight" to "regular",
@@ -2760,6 +2852,19 @@ class ReaderAppearance(
 
         private val sizeOptions = ListTextSize.entries.map { ReaderAppearanceOption(it.name.lowercase(), label = it.name) }
 
+        private val readingSizeOptions = ReadingTextSize.entries.map { ReaderAppearanceOption(it.name.lowercase(), label = it.name) }
+
+        private val STORY_LINE_SPACING_VALUES = setOf("xs", "s", "m", "l", "xl")
+
+        private val lineSpacingOptions =
+            listOf(
+                option("xs", R.string.reader_style_tight),
+                option("s", R.string.reader_style_snug),
+                option("m", R.string.reader_style_normal),
+                option("l", R.string.reader_style_loose),
+                option("xl", R.string.reader_style_airy),
+            )
+
         private val LEGACY_TITLE_WEIGHTS = mapOf("quiet" to "bold", "larger" to "bold")
 
         private val LEGACY_COMPANIONS =
@@ -2810,6 +2915,12 @@ class ReaderAppearance(
                 option("fade", R.string.reader_style_faded),
                 option("dim", R.string.reader_style_dim),
                 option("ghost", R.string.reader_style_ghost),
+            )
+
+        private val bylineOrderOptions =
+            listOf(
+                option("author-date", R.string.reader_style_author_date),
+                option("date-author", R.string.reader_style_date_author),
             )
 
         private val titlePreviewOptions =
@@ -2880,6 +2991,18 @@ class ReaderAppearance(
                                     ),
                                     isShowRow = true,
                                 ),
+                                ReaderAppearanceSetting(
+                                    "st_place",
+                                    R.string.reader_style_group_byline,
+                                    listOf(
+                                        option("above", R.string.reader_style_above),
+                                        option("between", R.string.reader_style_middle),
+                                        option("below", R.string.reader_style_below),
+                                        option("split", R.string.reader_style_split),
+                                    ),
+                                    isSpectrum = true,
+                                ),
+                                ReaderAppearanceSetting("st_order", R.string.reader_style_order, bylineOrderOptions, isSpectrum = true),
                                 ReaderAppearanceSetting(PREVIEW_TEXT, R.string.reader_style_group_preview, titlePreviewOptions, isSpectrum = true),
                                 ReaderAppearanceSetting(
                                     "st_image_tier",
@@ -3007,7 +3130,7 @@ class ReaderAppearance(
                 ReaderAppearanceArea.DETAIL ->
                     listOf(
                         ReaderAppearanceGroup(
-                            R.string.reader_style_customize,
+                            R.string.reader_style_customize_header,
                             listOf(
                                 ReaderAppearanceSetting(
                                     "sd_show",
@@ -3015,7 +3138,6 @@ class ReaderAppearance(
                                     listOf(
                                         option("sd_date", R.string.reader_style_date),
                                         option("sd_author", R.string.reader_style_author),
-                                        option("sd_lede", R.string.reader_style_larger_lede),
                                     ),
                                     isShowRow = true,
                                 ),
@@ -3033,7 +3155,7 @@ class ReaderAppearance(
                                     isVirtual = true,
                                 ),
                                 ReaderAppearanceSetting("sd_tweight", R.string.reader_style_group_title, weightOptions, isSpectrum = true),
-                                ReaderAppearanceSetting("sd_spacing", R.string.reader_style_density, densityOptions, isSpectrum = true),
+                                ReaderAppearanceSetting("sd_spacing", R.string.reader_style_header_pad, densityOptions, isSpectrum = true),
                                 ReaderAppearanceSetting(
                                     "sd_tint",
                                     R.string.reader_style_tint,
@@ -3044,7 +3166,32 @@ class ReaderAppearance(
                                     ),
                                     isSpectrum = true,
                                 ),
+                            ),
+                        ),
+                        ReaderAppearanceGroup(
+                            R.string.reader_style_customize_story,
+                            listOf(
+                                ReaderAppearanceSetting(
+                                    READING_TEXT_SIZE,
+                                    R.string.menu_text_size,
+                                    readingSizeOptions,
+                                    isSpectrum = true,
+                                    defaultOptionValue = "m",
+                                ),
+                                ReaderAppearanceSetting(
+                                    STORY_LINE_SPACING,
+                                    R.string.reader_style_line_space,
+                                    lineSpacingOptions,
+                                    isSpectrum = true,
+                                    defaultOptionValue = "m",
+                                ),
                                 ReaderAppearanceSetting(READING_FONT, R.string.menu_font, readingFontOptions),
+                                ReaderAppearanceSetting(
+                                    "sd_story_show",
+                                    R.string.reader_style_show,
+                                    listOf(option("sd_lede", R.string.reader_style_larger_lede)),
+                                    isShowRow = true,
+                                ),
                             ),
                         ),
                         ReaderAppearanceGroup(

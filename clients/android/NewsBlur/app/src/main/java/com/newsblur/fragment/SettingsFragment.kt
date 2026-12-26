@@ -46,8 +46,11 @@ import com.newsblur.util.LanguageSettings
 import com.newsblur.util.MarkStoryReadBehavior
 import com.newsblur.util.NotificationUtils
 import com.newsblur.util.PrefConstants
+import com.newsblur.util.ReaderAppearance
 import com.newsblur.util.StoryButton
 import com.newsblur.util.StoryClusterDisplayDecision
+import com.newsblur.util.StoryContentPreviewStyle
+import com.newsblur.util.ThumbnailStyle
 import com.newsblur.util.UIUtils
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
@@ -197,6 +200,15 @@ class SettingsFragment : Fragment() {
     ) {
         if (key == PrefConstants.STORY_MARK_READ_BEHAVIOR) {
             prefsRepo.setMarkStoryReadBehavior(MarkStoryReadBehavior.valueOf(value))
+        } else if (key == PrefConstants.STORIES_SHOW_PREVIEWS_STYLE) {
+            // SettingsFragment.kt routes preview/thumbnail edits through ReaderAppearance so pinned keys and open lists update.
+            runCatching { StoryContentPreviewStyle.valueOf(value) }
+                .onSuccess { ReaderAppearance(requireContext()).setTitlePreviewStyle(it) }
+                .onFailure { sharedPreferences.edit { putString(key, value) } }
+        } else if (key == PrefConstants.STORIES_THUMBNAIL_STYLE) {
+            runCatching { ThumbnailStyle.valueOf(value) }
+                .onSuccess { ReaderAppearance(requireContext()).setTitleThumbnailStyle(it) }
+                .onFailure { sharedPreferences.edit { putString(key, value) } }
         } else if (key == ListenPrefKeys.SPEED) {
             value.toDoubleOrNull()?.let(listenManager::setSpeed)
         } else if (key == ListenPrefKeys.DELIVERY) {

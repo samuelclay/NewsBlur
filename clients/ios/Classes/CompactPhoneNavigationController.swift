@@ -566,6 +566,31 @@ final class CompactPhoneNavigationController: UINavigationController, UINavigati
             (topViewController is FeedsObjCViewController || topViewController is FeedDetailObjCViewController)
     }
 
+    override func pushViewController(_ viewController: UIViewController, animated: Bool) {
+        prepareVerticalToolbarIfNeeded(for: viewController)
+        super.pushViewController(viewController, animated: animated)
+    }
+
+    override func setViewControllers(_ viewControllers: [UIViewController], animated: Bool) {
+        for controller in viewControllers {
+            prepareVerticalToolbarIfNeeded(for: controller)
+        }
+        super.setViewControllers(viewControllers, animated: animated)
+    }
+
+    private func prepareVerticalToolbarIfNeeded(for controller: UIViewController) {
+        // CompactPhoneNavigationController.swift ensures vertical toolbarItems are populated before UIKit
+        // reads them to plan a push or stack transition on iPhone Duo.
+        guard Utilities.usesSystemVerticalBar(traitCollection) else { return }
+        if let stories = controller as? FeedDetailObjCViewController {
+            stories.loadViewIfNeeded()
+            stories.configureAdaptiveStoryToolbar()
+        } else if let pages = controller as? StoryPagesObjCViewController {
+            pages.loadViewIfNeeded()
+            pages.prepareVerticalReaderToolbarForNavigationPush()
+        }
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         compactNavigationBar.translatesAutoresizingMaskIntoConstraints = false

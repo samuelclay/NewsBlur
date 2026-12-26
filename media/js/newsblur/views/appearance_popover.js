@@ -34,6 +34,8 @@ NEWSBLUR.Appearance = {
         var icons = {
             preset: this.svg('<path d="M8 1.8l1.7 3.8 4.1.4-3.1 2.8.9 4.1L8 10.8l-3.6 2.1.9-4.1L2.2 6l4.1-.4z"/>'),
             title: this.shapes([[2, 3, 12, 3.2, 1], [2, 8.5, 9, 1.6, .8, .45], [2, 11.5, 6, 1.6, .8, .45]]),
+            place: this.shapes([[2, 3, 12, 2, 1, .4], [2, 7, 12, 2, 1, .4], [2, 11, 7, 2, 1]]),
+            order: this.svg('<path d="M2.5 5.5h11M10.5 3l3 2.5-3 2.5M13.5 10.5h-11M5.5 8l-3 2.5 3 2.5" ' + line + '/>'),
             show: this.svg('<path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8s-2.4 4.5-6.5 4.5S1.5 8 1.5 8z" ' + line + '/><circle cx="8" cy="8" r="2"/>'),
             preview: this.shapes([[2, 3, 12, 1.6, .8], [2, 6, 12, 1.6, .8, .5], [2, 9, 12, 1.6, .8, .5], [2, 12, 8, 1.6, .8, .5]]),
             image: this.svg('<rect x="2" y="3" width="12" height="10" rx="2" ' + line + '/><path d="M4.2 11l2.8-3.4 2 2.1 1.4-1.4 1.6 2.7z"/>'),
@@ -118,6 +120,16 @@ NEWSBLUR.Appearance = {
             ['small', gettext('Short')],
             ['medium', gettext('Medium')],
             ['large', gettext('Long')]
+        ];
+        var byline_places = [
+            ['above', gettext('Above')],
+            ['between', gettext('Middle')],
+            ['below', gettext('Below')],
+            ['split', gettext('Split')]
+        ];
+        var byline_orders = [
+            ['author-date', gettext('Author · Date')],
+            ['date-author', gettext('Date · Author')]
         ];
         var feed_font = {
             pref: 'feed_font',
@@ -941,7 +953,6 @@ NEWSBLUR.Appearance = {
                     { key: 'variant', def: 'default', values: all_variants(split_styles) },
                     { key: 'size', def: 'm', values: _.pluck(sizes, 0) },
                     { key: 'color', def: 'black', values: tones },
-                    { key: 'place', def: 'below', values: ['below', 'between', 'above'] },
                     { key: 'meta', def: 'site', values: ['site', 'quiet', 'time', 'caps'] },
                     { key: 'msize', def: 'm', values: _.pluck(sizes, 0) },
                     { key: 'mcolor', def: 'light', values: tones },
@@ -951,8 +962,8 @@ NEWSBLUR.Appearance = {
                     { key: 'pweight', def: 'regular', values: _.pluck(weights, 0) },
                     { key: 'image', def: 'tall', values: ['tall', 'square', 'wide'] },
                     { key: 'bar', def: 'inset', values: ['inset', 'bar', 'two-tone', 'hair', 'none'] },
-                    { pref: 'ss_image_preview', def: 'small-right', reset: true, values: ['none', 'small-left', 'large-left', 'large-right', 'small-right'] },
-                    { pref: 'ss_list_style', def: 'stacked', values: ['stacked', 'single'] }
+                    { pref: 'ss_image_preview', def: 'small-right', inherit: 'image_preview', reset: true, values: ['none', 'small-left', 'large-left', 'large-right', 'small-right'] },
+                    { pref: 'ss_list_style', def: 'stacked', inherit: 'list_style', values: ['stacked', 'single'] }
                 ],
                 groups: [
                     { title: gettext('Customize'), controls: [
@@ -963,7 +974,9 @@ NEWSBLUR.Appearance = {
                             { key: 'time', def: 'on', label: gettext('Date'), icon: 'clock' },
                             { key: 'dot', def: 'on', label: gettext('Unread dot'), icon: 'dot' }
                         ] },
-                        { pref: 'ss_content_preview', def: 'medium', reset: true, spectrum: true, label: gettext('Preview'), icon: 'preview', options: preview_lengths },
+                        { key: 'place', def: 'below', spectrum: true, label: gettext('Byline'), icon: 'place', options: byline_places },
+                        { key: 'order', def: 'author-date', spectrum: true, label: gettext('Order'), icon: 'order', options: byline_orders },
+                        { pref: 'ss_content_preview', def: 'medium', inherit: 'show_content_preview', reset: true, spectrum: true, label: gettext('Preview'), icon: 'preview', options: preview_lengths },
                         { virtual: 'ss_image_tier', spectrum: true, label: gettext('Image'), icon: 'image', options: [
                             ['none', gettext('Hide'), null, false, null, true],
                             ['small', gettext('Small')],
@@ -1001,7 +1014,6 @@ NEWSBLUR.Appearance = {
                     { key: 'variant', def: 'default', values: all_variants(title_styles) },
                     { key: 'size', def: 'm', values: _.pluck(sizes, 0) },
                     { key: 'color', def: 'black', values: tones },
-                    { key: 'place', def: 'below', values: ['below', 'between', 'above'] },
                     { key: 'meta', def: 'site', values: ['site', 'quiet', 'time', 'caps'] },
                     { key: 'msize', def: 'm', values: _.pluck(sizes, 0) },
                     { key: 'mcolor', def: 'light', values: tones },
@@ -1023,6 +1035,8 @@ NEWSBLUR.Appearance = {
                             { key: 'time', def: 'on', label: gettext('Date'), icon: 'clock' },
                             { key: 'dot', def: 'on', label: gettext('Unread dot'), icon: 'dot' }
                         ] },
+                        { key: 'place', def: 'below', spectrum: true, label: gettext('Byline'), icon: 'place', options: byline_places },
+                        { key: 'order', def: 'author-date', spectrum: true, label: gettext('Order'), icon: 'order', options: byline_orders },
                         { pref: 'show_content_preview', def: 'medium', reset: true, spectrum: true, label: gettext('Preview'), icon: 'preview', options: preview_lengths },
                         { virtual: 'st_image_tier', spectrum: true, label: gettext('Image'), icon: 'image', options: [
                             ['none', gettext('Hide'), null, false, null, true],
@@ -1191,11 +1205,10 @@ NEWSBLUR.Appearance = {
                     { key: 'labels', def: 'on', values: ['on', 'off'] }
                 ],
                 groups: [
-                    { title: gettext('Customize'), controls: [
+                    { title: gettext('Customize Header'), controls: [
                         { label: gettext('Show'), icon: 'show', toggles: [
                             { key: 'date', def: 'on', label: gettext('Date'), icon: 'clock' },
-                            { key: 'author', def: 'on', label: gettext('Author'), icon: 'author' },
-                            { key: 'lede', def: 'off', label: gettext('Larger lede'), icon: 'lede' }
+                            { key: 'author', def: 'on', label: gettext('Author'), icon: 'author' }
                         ] },
                         { virtual: 'sd_tags_tier', spectrum: true, label: gettext('Tags'), icon: 'tags', options: [
                             ['off', gettext('Hide'), null, false, null, true],
@@ -1205,19 +1218,27 @@ NEWSBLUR.Appearance = {
                             ['pill', gettext('Filled')]
                         ] },
                         { key: 'tweight', def: 'bold', spectrum: true, label: gettext('Title'), icon: 'weight', options: weights },
-                        { pref: 'story_size', def: 'm', update: 'update_story_font_size', spectrum: true, label: gettext('Text size'), icon: 'size', options: sizes },
-                        { pref: 'story_line_spacing', def: 'm', update: 'update_line_spacing', spectrum: true, label: gettext('Line space'), icon: 'leading', options: [
-                            ['xs', gettext('Tight')], ['s', gettext('Snug')], ['m', gettext('Normal')], ['l', gettext('Loose')], ['xl', gettext('Airy')]
-                        ] },
                         { key: 'spacing', def: 'comfortable', spectrum: true, label: gettext('Header pad'), icon: 'density', options: densities },
                         { key: 'tint', def: 'none', spectrum: true, label: gettext('Tint'), icon: 'tint', options: [
                             ['none', gettext('No tint'), null, false, null, true],
                             ['light', gettext('Light tint')],
                             ['dark', gettext('Dark tint')]
+                        ] }
+                    ] },
+                    { title: gettext('Customize Story'), controls: [
+                        { pref: 'story_size', def: 'm', update: 'update_story_font_size', spectrum: true, label: gettext('Text size'), icon: 'size', options: sizes },
+                        { pref: 'story_line_spacing', def: 'm', update: 'update_line_spacing', spectrum: true, label: gettext('Line space'), icon: 'leading', options: [
+                            ['xs', gettext('Tight')], ['s', gettext('Snug')], ['m', gettext('Normal')], ['l', gettext('Loose')], ['xl', gettext('Airy')]
+                        ] },
+                        { key: 'image_scale', def: '100', keep_on_preset: true, spectrum: true, label: gettext('Image size'), icon: 'image', options: [
+                            ['25', '25%'], ['50', '50%'], ['75', '75%'], ['100', '100%']
                         ] },
                         { pref: 'story_styling', keep_on_preset: true, update: 'update_font_family', label: gettext('Font'), icon: 'font', wraps: true, options: [
                             ['sans-serif', 'Helvetica'], ['serif', 'Palatino'], ['gotham', 'Gotham Narrow', null, true],
                             ['sentinel', 'Sentinel', null, true], ['whitney', 'Whitney', null, true], ['chronicle', 'Chronicle', null, true]
+                        ] },
+                        { label: gettext('Show'), icon: 'show', toggles: [
+                            { key: 'lede', def: 'off', label: gettext('Larger lede'), icon: 'lede' }
                         ] },
                         { pref: 'story_position', keep_on_preset: true, update: 'update_story_position', spectrum: true, label: gettext('Position'), icon: 'position', options: [
                             ['stretch', gettext('Full')], ['left', start_label], ['center', gettext('Center')], ['right', end_label]
@@ -1297,6 +1318,7 @@ NEWSBLUR.Appearance = {
                     pref: item.pref,
                     def: item.def,
                     values: item.values,
+                    inherit: item.inherit,
                     reset: !!item.reset,
                     keep_on_preset: !!item.keep_on_preset
                 });
@@ -1461,8 +1483,8 @@ NEWSBLUR.Appearance = {
     // preset-owned Feed bar options so per-feed/folder style overrides always render with their
     // authentic layout, typography, and curated Feed bar defaults unless explicitly customized.
     STRUCTURAL_PREFS: {
-        split: ['ss_bar', 'ss_place', 'ss_meta', 'ss_size', 'ss_color', 'ss_mcolor', 'ss_msize', 'ss_mweight', 'ss_psize', 'ss_pcolor', 'ss_pweight'],
-        titles: ['st_bar', 'st_place', 'st_meta', 'st_size', 'st_color', 'st_mcolor', 'st_msize', 'st_mweight', 'st_psize', 'st_pcolor', 'st_pweight'],
+        split: ['ss_bar', 'ss_meta', 'ss_size', 'ss_color', 'ss_mcolor', 'ss_msize', 'ss_mweight', 'ss_psize', 'ss_pcolor', 'ss_pweight'],
+        titles: ['st_bar', 'st_meta', 'st_size', 'st_color', 'st_mcolor', 'st_msize', 'st_mweight', 'st_psize', 'st_pcolor', 'st_pweight'],
         magazine: ['sm_bar', 'sm_size', 'sm_color', 'sm_mcolor', 'sm_msize', 'sm_pcolor', 'sm_psize'],
         grid: ['sg_bar', 'sg_size', 'sg_color', 'sg_mcolor', 'sg_msize', 'sg_pcolor', 'sg_psize'],
         detail: ['sd_meta', 'sd_tsize', 'sd_tcolor', 'sd_msize', 'sd_mcolor', 'sd_mweight', 'sd_gsize', 'sd_gcolor', 'sd_gweight', 'sd_tagsat',
@@ -1754,7 +1776,9 @@ NEWSBLUR.Appearance = {
     global_value: function (setting) {
         var value = NEWSBLUR.Preferences[setting.pref];
         if (setting.switched) return (setting.pref == 'show_sideoption_listen' ? value !== false : !!value) ? 'on' : 'off';
-        if (setting.inherit && !value) value = NEWSBLUR.Preferences[setting.inherit];
+        if (setting.inherit && (value === undefined || value === null || value === '')) {
+            value = NEWSBLUR.Preferences[setting.inherit];
+        }
         if (setting.pref == 'sg_cols') {
             if (value === undefined || value === null || value === '') {
                 var legacy_cols = NEWSBLUR.Preferences.grid_columns;
@@ -1820,6 +1844,7 @@ NEWSBLUR.Appearance = {
             return setting.def;
         }
         if (value == 'semibold' && setting.values && _.contains(setting.values, 'bold') && !_.contains(setting.values, 'semibold')) return 'bold';
+        if (setting.own && typeof value === 'number') value = String(value);
         if (setting.own && !_.contains(setting.values, value)) return setting.def;
         if (setting.pref == 'show_content_preview') {
             if (value === true || value === 1 || value === '1' || value === 'true') return 'medium';
@@ -1965,6 +1990,17 @@ NEWSBLUR.Appearance = {
         if (!setting.keep_on_preset) {
             this.pin_customize_key(area_name, pref);
         }
+        // appearance_popover.js: when Preview is hidden on a stacked style whose baseline puts
+        // the byline in the middle (e.g. Index), Middle is hidden so clicking Below restores baseline.
+        if ((pref == 'st_place' || pref == 'ss_place') && value == 'below') {
+            var preview_pref = pref == 'ss_place' ? 'ss_content_preview' : 'show_content_preview';
+            var active_style = this.current_style(area_name);
+            var active_variant = this.current_variant(area_name);
+            var active_baseline = this.style_baseline(area_name, active_style, active_variant);
+            if (active_style.name != 'wire' && this.effective_pref(preview_pref, area_name) == 'title' && active_baseline[pref] == 'between') {
+                value = 'between';
+            }
+        }
         if (!setting.own && (/^\d+$/).test(value)) value = parseInt(value, 10);
         if (setting.update) {
             NEWSBLUR.StoryOptionsPopover.prototype[setting.update](value);
@@ -2034,6 +2070,11 @@ NEWSBLUR.Appearance = {
         if (area_name == 'feeds' && ('density' in changed || 'feed_size' in changed)) {
             if ('density' in changed) this.pin_inherited('density');
             if ('feed_size' in changed) this.pin_inherited('feed_size');
+        }
+        if (area_name == 'titles') {
+            _.each(['show_content_preview', 'image_preview', 'list_style'], function (pref) {
+                if (pref in changed) self.pin_inherited(pref);
+            });
         }
         if (area_name == 'detail' && 'sd_bar' in changed) {
             changed.sd_sticky = changed.sd_bar == 'off' ? 'off' : 'on';
@@ -2163,6 +2204,11 @@ NEWSBLUR.Appearance = {
                 }
             }
         });
+        if (area_name == 'titles') {
+            _.each(['show_content_preview', 'image_preview', 'list_style'], function (pref) {
+                if (pref in changed) self.pin_inherited(pref);
+            });
+        }
         if (area_name == 'detail' && 'sd_bar' in changed) {
             changed.sd_sticky = changed.sd_bar == 'off' ? 'off' : 'on';
         }
@@ -2205,6 +2251,11 @@ NEWSBLUR.Appearance = {
                     changed[setting.pref] = target;
                 }
             });
+            if (area_name == 'titles') {
+                _.each(['show_content_preview', 'image_preview', 'list_style'], function (pref) {
+                    if (pref in changed) self.pin_inherited(pref);
+                });
+            }
             if (area_name == 'detail' && 'sd_bar' in changed) {
                 changed.sd_sticky = changed.sd_bar == 'off' ? 'off' : 'on';
             }
@@ -2301,6 +2352,7 @@ NEWSBLUR.Appearance = {
         }
         var self = this;
         _.each(_.keys(changed), function (pref) {
+            self.pin_inherited(pref);
             self.pin_customize_key(area_name, pref);
         });
         this.save_changes(changed);
@@ -2910,6 +2962,26 @@ NEWSBLUR.Appearance = {
                 $option.attr({ 'aria-label': label, title: label });
                 $option.find('span').each(function () { this.textContent = label; });
             }
+            if (pref == 'ss_place' || pref == 'st_place') {
+                var is_wire_place = style.name == 'wire';
+                var place_preview_pref = pref == 'ss_place' ? 'ss_content_preview' : 'show_content_preview';
+                var hide_middle = is_wire_place || values[place_preview_pref] == 'title';
+                var hide_split = is_wire_place;
+                var place_label = is_wire_place ?
+                    (choice == 'above' ? gettext('Start') : choice == 'below' ? gettext('End') : choice == 'split' ? gettext('Split') : gettext('Middle')) :
+                    (choice == 'above' ? gettext('Above') : choice == 'between' ? gettext('Middle') : choice == 'split' ? gettext('Split') : gettext('Below'));
+                $option.attr({ 'aria-label': place_label, title: place_label });
+                $option.find('span').each(function () { this.textContent = place_label; });
+                var place_visible = (!hide_middle || choice != 'between') && (!hide_split || choice != 'split');
+                $option.toggle(place_visible);
+                if (!place_visible) active = false;
+                if (choice == 'below') {
+                    if (hide_middle && String(value) == 'between') active = true;
+                    if (hide_middle && String(expected) == 'between') is_def = true;
+                    if (hide_split && String(value) == 'split') active = true;
+                    if (hide_split && String(expected) == 'split') is_def = true;
+                }
+            }
             if (pref == 'ss_site' || pref == 'st_site' || pref == 'sg_site' || pref == 'sm_site') {
                 $option.toggle(!!site_name);
             }
@@ -2956,10 +3028,24 @@ NEWSBLUR.Appearance = {
                 .attr('aria-pressed', visible && active ? 'true' : 'false');
         });
 
+        var fixed_titles_place = this.is_linear_area(area_name) && (
+            _.contains(['timeline', 'dateline', 'block', 'cover', 'duplex'], style.name) ||
+            (style.name == 'gazette' && variant.id == 'front-page') ||
+            (style.name == 'card' && variant.id == 'banner')
+        );
         // Contextual control visibility per area.
         if (area_name == 'feeds') {
             $root.find('.NB-appearance-control-feed_font').toggle(style.name != 'terminal');
         } else if (area_name == 'split') {
+            var split_single = values.ss_list_style == 'single' && !$('body').hasClass('NB-mobile');
+            var split_has_site = values.ss_siteicon == 'on' || (site_name && values.ss_site == 'on');
+            var split_has_byline = style.name == 'wire' ?
+                split_has_site :
+                (split_has_site || values.ss_author == 'on' || values.ss_time == 'on');
+            $root.find('.NB-appearance-control-ss_place').toggle(!fixed_titles_place && !split_single && split_has_byline);
+            var split_order_visible = values.ss_author == 'on' && values.ss_time == 'on' &&
+                style.name != 'dateline' && values.ss_meta != 'time' && !split_single;
+            $root.find('.NB-appearance-control-ss_order').toggle(split_order_visible);
             $root.find('.NB-appearance-control-ss_image_tier').toggle(style.name != 'wire');
             $root.find('.NB-appearance-control-ss_content_preview').toggle(style.name != 'cover');
             $root.find('.NB-appearance-control-ss_font').toggle(style.name != 'terminal');
@@ -2975,6 +3061,15 @@ NEWSBLUR.Appearance = {
             }
             $root.find('.NB-appearance-control-ss_column').toggle(split_column_visible);
         } else if (area_name == 'titles') {
+            var titles_single = values.list_style == 'single' && !$('body').hasClass('NB-mobile');
+            var titles_has_site = values.st_siteicon == 'on' || (site_name && values.st_site == 'on');
+            var titles_has_byline = style.name == 'wire' ?
+                titles_has_site :
+                (titles_has_site || values.st_author == 'on' || values.st_time == 'on');
+            $root.find('.NB-appearance-control-st_place').toggle(!fixed_titles_place && !titles_single && titles_has_byline);
+            var titles_order_visible = values.st_author == 'on' && values.st_time == 'on' &&
+                style.name != 'dateline' && values.st_meta != 'time' && !titles_single;
+            $root.find('.NB-appearance-control-st_order').toggle(titles_order_visible);
             $root.find('.NB-appearance-control-st_image_tier').toggle(style.name != 'wire');
             $root.find('.NB-appearance-control-show_content_preview').toggle(style.name != 'cover');
             $root.find('.NB-appearance-control-feed_font').toggle(style.name != 'terminal');
@@ -3241,8 +3336,9 @@ NEWSBLUR.Appearance = {
         var self = this;
         _.each(['titles', 'split'], function (area_name) {
             _.each(self.settings(area_name), function (setting) {
-                if (setting.inherit == pref && !NEWSBLUR.Preferences[setting.pref]) {
-                    var inherited = NEWSBLUR.Preferences[pref] !== undefined ? NEWSBLUR.Preferences[pref] : setting.def;
+                var current = NEWSBLUR.Preferences[setting.pref];
+                if (setting.inherit == pref && (current === undefined || current === null || current === '')) {
+                    var inherited = self.global_value(setting);
                     if (inherited !== undefined) {
                         NEWSBLUR.assets.preference(setting.pref, inherited);
                     }

@@ -75,8 +75,8 @@ import UIKit
         titleFont = ReaderAppearance.titleFont(size: fontPointSize + 1, read: read, layoutActive: layoutActive)
         previewFont = ReaderAppearance.previewFont(size: fontPointSize - 1, layoutActive: layoutActive)
         let metaPlace = ReaderAppearance.storyMetaPlace(river: river, layoutActive: layoutActive)
-        topLine = metaPlace == "above"
-        bottomReserve = ReaderAppearance.storyRowBottomReserve(place: metaPlace)
+        topLine = ReaderAppearance.storyRowHasTopByline(river: river, layoutActive: layoutActive)
+        bottomReserve = ReaderAppearance.storyRowBottomReserve(place: metaPlace, river: river, layoutActive: layoutActive)
         betweenReserve = ReaderAppearance.storyRowBetweenReserve(place: metaPlace)
         compact = ReaderAppearance.titleSpacingIsCompact
         self.textSize = textSize

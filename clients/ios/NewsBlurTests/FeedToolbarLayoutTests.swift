@@ -1848,6 +1848,182 @@ extension XCTestCase {
         XCTAssertTrue(title.isDescendant(of: bar), "The title must remain visible while its stories scroll")
     }
 
+    func test_duoClosedSidebarControlsDoNotRepopAcrossPushAndPop() async throws {
+        guard #available(iOS 27.1, *) else {
+            throw XCTSkip("Duo vertical sidebar requires iOS 27.1+")
+        }
+        let app = try XCTUnwrap(UIApplication.shared.delegate as? NewsBlurAppDelegate)
+        let feeds = try XCTUnwrap(app.feedsViewController)
+        guard Utilities.usesSystemVerticalBar(feeds.navigationController?.traitCollection ?? feeds.traitCollection) else {
+            throw XCTSkip("Run on a closed iPhone Duo simulator with verticalBarEdge")
+        }
+        let navigation = try XCTUnwrap(feeds.navigationController)
+        let stories = try XCTUnwrap(app.feedDetailViewController)
+        let pages = try XCTUnwrap(app.storyPagesViewController)
+        let window = try XCTUnwrap(feeds.view.window ?? navigation.view.window ?? app.window)
+
+        // Dismiss any initial unauthenticated login modal so the test exercises the real navigation stack.
+        for _ in 0..<40 {
+            if let presenter = app.loginViewController?.presentingViewController ?? window.rootViewController?.presentedViewController {
+                presenter.dismiss(animated: false)
+                break
+            }
+            try await Task.sleep(nanoseconds: 100_000_000)
+        }
+        try await Task.sleep(nanoseconds: 250_000_000)
+        app.loginViewController?.presentingViewController?.dismiss(animated: false)
+        window.rootViewController?.presentedViewController?.dismiss(animated: false)
+        navigation.presentedViewController?.dismiss(animated: false)
+
+        app.showFeedsList(animated: false)
+        try await waitForSettledView(feeds)
+
+        // Select a river source so Story Titles keeps its full set of vertical actions.
+        app.storiesCollection.isRiverView = true
+        app.storiesCollection.activeFolder = "everything"
+        feeds.view.layoutIfNeeded()
+        try await Task.sleep(nanoseconds: 300_000_000)
+        if let presenter = app.loginViewController?.presentingViewController {
+            presenter.dismiss(animated: false)
+            try await Task.sleep(nanoseconds: 200_000_000)
+        }
+        defer { app.showFeedsList(animated: false) }
+
+        func railSnapshot() -> (pills: Int, buttons: [(y: CGFloat, width: Int)], readerEntranceAnims: [String]) {
+            var pills = 0
+            var buttons: [(y: CGFloat, width: Int)] = []
+            var anims: [String] = []
+            func walk(_ v: UIView) {
+                let cls = String(describing: type(of: v))
+                if cls.contains("PlatformGlassInteractionView") {
+                    pills += 1
+                } else if cls == "_UIButtonBarButton" {
+                    let f = v.convert(v.bounds, to: window)
+                    buttons.append((f.minY, Int(round(f.width))))
+                }
+                if let keys = v.layer.animationKeys(), keys.contains("readerEntrance") {
+                    let f = v.convert(v.bounds, to: window)
+                    if f.minX >= window.bounds.width - 95 {
+                        anims.append(cls)
+                    }
+                }
+                for c in v.subviews { walk(c) }
+            }
+            walk(window)
+            buttons.sort { $0.y < $1.y }
+            return (pills, buttons, anims)
+        }
+
+        // 1. Push Feeds -> Story Titles (quick realistic cadence: ~450ms before opening a story)
+        navigation.pushViewController(stories, animated: true)
+        let storiesAtPushStart = stories.toolbarItems?.count ?? 0
+        try await Task.sleep(nanoseconds: 450_000_000)
+        let storiesHeaderHiddenBeforePages = stories.storyTitlesHeaderBar?.headerContainer.isHidden ?? true
+
+        // 2. Push Story Titles -> Story Detail
+        navigation.pushViewController(pages, animated: true)
+        let pagesAtPushStart = pages.toolbarItems?.count ?? 0
+        var storiesFlashedHorizontalOnPushPages = false
+        var readerEntranceOnVerticalRail: [String] = []
+        for _ in 0..<11 {
+            try await Task.sleep(nanoseconds: 50_000_000)
+            if stories.storyTitlesHeaderBar?.headerContainer.isHidden == false {
+                storiesFlashedHorizontalOnPushPages = true
+            }
+            readerEntranceOnVerticalRail.append(contentsOf: railSnapshot().readerEntranceAnims)
+        }
+
+        // 3. Pop Story Detail -> Story Titles
+        let storiesBeforePopFromPages = stories.toolbarItems?.count ?? 0
+        navigation.popViewController(animated: true)
+        let storiesAtPopFromPagesStart = stories.toolbarItems?.count ?? 0
+        var popToStoriesLateRepopSamples: [String] = []
+        for step in 1...24 {
+            try await Task.sleep(nanoseconds: 50_000_000)
+            let snap = railSnapshot()
+            let tms = step * 50
+            // Once UIKit settles to Story Titles' 7 resting controls (Back at top + 6 toolbar actions below),
+            // none of the toolbar action buttons (below the Back button) should collapse and repop.
+            if tms >= 550 && snap.buttons.count == 7 {
+                let toolbarWidths = snap.buttons.dropFirst().map(\.width)
+                if toolbarWidths.contains(where: { $0 < 20 }) {
+                    popToStoriesLateRepopSamples.append("\(tms)ms(ws=\(snap.buttons.map(\.width)))")
+                }
+            }
+        }
+
+        // 4. Pop Story Titles -> Feed Titles
+        let feedsBeforePop = feeds.toolbarItems?.count ?? 0
+        navigation.popViewController(animated: true)
+        var storiesFlashedHorizontalOnPopToFeeds = false
+        var popToFeedsLateRepopSamples: [String] = []
+        for step in 1...24 {
+            try await Task.sleep(nanoseconds: 50_000_000)
+            if step <= 8 && stories.storyTitlesHeaderBar?.headerContainer.isHidden == false {
+                storiesFlashedHorizontalOnPopToFeeds = true
+            }
+            let snap = railSnapshot()
+            let tms = step * 50
+            // Once UIKit settles to Feeds' 7 resting controls (+, 4 intelligence filters, style, settings),
+            // none of them should collapse and repop.
+            if tms >= 550 && snap.buttons.count == 7 {
+                let widths = snap.buttons.map(\.width)
+                if widths.contains(where: { $0 < 20 }) {
+                    popToFeedsLateRepopSamples.append("\(tms)ms(ws=\(widths))")
+                }
+            }
+        }
+
+        // 5. Subsequent Push Feeds -> Story Titles (after popping back to Feeds)
+        let storiesBeforeSecondPush = stories.toolbarItems?.count ?? 0
+        navigation.pushViewController(stories, animated: true)
+        let storiesAtSecondPushStart = stories.toolbarItems?.count ?? 0
+        try await Task.sleep(nanoseconds: 450_000_000)
+
+        let feedsIDs = (feeds.toolbarItems ?? []).compactMap(\.identifier)
+        let storiesIDs = (stories.toolbarItems ?? []).compactMap(\.identifier)
+        let pagesIDs = (pages.toolbarItems ?? []).compactMap(\.identifier)
+        XCTAssertEqual(feedsIDs.count, feeds.toolbarItems?.count ?? 0,
+                       "Every vertical Feed Titles bar button item must have a distinct transition identifier")
+        XCTAssertEqual(storiesIDs.count, stories.toolbarItems?.count ?? 0,
+                       "Every vertical Story Titles bar button item must have a distinct transition identifier")
+        XCTAssertEqual(pagesIDs.count, pages.toolbarItems?.count ?? 0,
+                       "Every vertical Story Detail bar button item must have a distinct transition identifier")
+        XCTAssertTrue(Set(feedsIDs).isDisjoint(with: Set(storiesIDs)),
+                      "Feed Titles and Story Titles vertical toolbar items must not share transition identifiers")
+        XCTAssertTrue(Set(storiesIDs).isDisjoint(with: Set(pagesIDs)),
+                      "Story Titles and Story Detail vertical toolbar items must not share transition identifiers")
+        XCTAssertTrue(Set(feedsIDs).isDisjoint(with: Set(pagesIDs)),
+                      "Feed Titles and Story Detail vertical toolbar items must not share transition identifiers")
+
+        XCTAssertTrue(storiesHeaderHiddenBeforePages,
+                      "Story Titles horizontal bottom bar must stay hidden while vertical bar is active")
+        XCTAssertFalse(storiesFlashedHorizontalOnPushPages,
+                       "Story Titles must not flash its horizontal bottom bar when pushing Story Detail")
+        XCTAssertFalse(storiesFlashedHorizontalOnPopToFeeds,
+                       "Story Titles must not flash its horizontal bottom bar when popping back to Feeds")
+        XCTAssertGreaterThan(storiesAtPushStart, 0,
+                             "Story Titles must have vertical toolbarItems ready before push transition starts")
+        XCTAssertGreaterThan(storiesBeforePopFromPages, 0,
+                             "Story Titles must retain vertical toolbarItems while covered by Story Detail")
+        XCTAssertGreaterThan(storiesAtPopFromPagesStart, 0,
+                             "Story Titles must already have vertical toolbarItems at start of pop from Story Detail")
+        XCTAssertGreaterThan(feedsBeforePop, 0,
+                             "Feed Titles must retain vertical toolbarItems while covered by Story Titles")
+        XCTAssertGreaterThan(storiesBeforeSecondPush, 0,
+                             "Story Titles must retain vertical toolbarItems after popping back to Feeds")
+        XCTAssertGreaterThan(storiesAtSecondPushStart, 0,
+                             "Story Titles must have vertical toolbarItems ready at start of subsequent push")
+        XCTAssertGreaterThan(pagesAtPushStart, 0,
+                             "Story Detail must have vertical toolbarItems ready at start of push")
+        XCTAssertTrue(popToStoriesLateRepopSamples.isEmpty,
+                      "Story Titles vertical sidebar controls must not collapse and repop after transition settles: \(popToStoriesLateRepopSamples)")
+        XCTAssertTrue(popToFeedsLateRepopSamples.isEmpty,
+                      "Feed Titles vertical sidebar controls (intelligence + style) must not collapse and repop after popping from Story Titles: \(popToFeedsLateRepopSamples)")
+        XCTAssertTrue(readerEntranceOnVerticalRail.isEmpty,
+                      "ReaderMotion must not animate UIKit's native vertical sidebar controls: \(readerEntranceOnVerticalRail)")
+    }
+
     func test_livePadReselectingFeedClearsPreviousReader() async throws {
         let (app, feeds, window) = try await livePadDialogFixture()
         captureLiveDialog(window, name: "reselection-before")

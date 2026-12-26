@@ -2405,8 +2405,6 @@ final class Test_DuoPagedReader: XCTestCase {
         window.rootViewController = navigation
         window.isHidden = false
         window.layoutIfNeeded()
-        // Allow UIKit's initial window appearance transition to settle before testing animated pushes.
-        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.05))
         defer {
             window.rootViewController = nil
             window.isHidden = true
@@ -2417,6 +2415,18 @@ final class Test_DuoPagedReader: XCTestCase {
             app.splitViewController = nil
         }
 
+        // DuoPagedReaderTests.swift waits for UIKit to finish the previous push or pop.
+        // topViewController changes before the outgoing controller finishes disappearing.
+        func waitForNavigation(to destination: UIViewController) {
+            let settled = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+                navigation.topViewController === destination &&
+                    destination.viewIfLoaded?.window === window &&
+                    navigation.transitionCoordinator == nil && destination.transitionCoordinator == nil
+            }, object: nil)
+            wait(for: [settled], timeout: SimulatorTestTiming.realWorkTimeout)
+        }
+
+        waitForNavigation(to: feeds)
         // Enter Duo fullscreen and open Story Titles overlay.
         detail.toggleTemporaryFullScreen(nil)
         XCTAssertTrue(detail.isDuoFullscreenReader)
@@ -2424,10 +2434,12 @@ final class Test_DuoPagedReader: XCTestCase {
         detail.toggleStoryTitles(nil)
         XCTAssertTrue(navigation.topViewController === titles)
         XCTAssertEqual(detail.fullscreenSidebarPresentation, .storyTitles)
+        waitForNavigation(to: titles)
 
         // Sub-case A: User interactively pops back to Feeds (without tapping "‹ Feeds"),
         // then taps a Feed so loadingFeed() -> updateLayout() runs BEFORE dismissFullscreenSidebarOverlayAfterFeedSelection().
         navigation.popToRootViewController(animated: false)
+        waitForNavigation(to: feeds)
         navigation.setNavigationBarHidden(true, animated: false)
         titles.navigationItem.titleView = nil
         navigation.resetRecords()
@@ -2450,15 +2462,13 @@ final class Test_DuoPagedReader: XCTestCase {
         XCTAssertFalse(navigation.navBarHiddenRecords.contains { !$0.hidden && !$0.animated },
                        "Revealing a hidden Feeds navigation bar during an animated push must animate, not snap with animated: false")
 
-        let pushADeadline = Date(timeIntervalSinceNow: 1.0)
-        while (navigation.topViewController !== titles || navigation.transitionCoordinator != nil) && Date() < pushADeadline {
-            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.02))
-        }
+        waitForNavigation(to: titles)
         XCTAssertTrue(navigation.topViewController === titles)
 
         // Sub-case B: Primary sidebar visible in .oneBesideSecondary (e.g. folded / tiled posture),
         // selecting a folder / All Site Stories must STILL push animated.
         navigation.popToRootViewController(animated: false)
+        waitForNavigation(to: feeds)
         navigation.setNavigationBarHidden(true, animated: false)
         titles.navigationItem.titleView = nil
         split.simulatedDisplayMode = .oneBesideSecondary
@@ -2474,10 +2484,7 @@ final class Test_DuoPagedReader: XCTestCase {
         XCTAssertTrue(navigation.setViewControllersRecords.isEmpty)
         XCTAssertFalse(navigation.navBarHiddenRecords.contains { !$0.hidden && !$0.animated })
 
-        let pushBDeadline = Date(timeIntervalSinceNow: 1.0)
-        while (navigation.topViewController !== titles || navigation.transitionCoordinator != nil) && Date() < pushBDeadline {
-            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.02))
-        }
+        waitForNavigation(to: titles)
         XCTAssertTrue(navigation.topViewController === titles)
     }
 

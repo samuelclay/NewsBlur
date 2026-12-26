@@ -1780,24 +1780,35 @@ final class ReaderUITests: XCTestCase {
         XCTAssertTrue(isVisibleOnScreen(fixtureStorySurface()))
     }
 
+    private func swipeDirectAction(experimental: Bool, right: Bool) {
+        // StoryTitleSwipePreference.swift accepts a full swipe for direct actions.
+        // MCSwipeTableViewCell.m needs a bounded drag to avoid its second action.
+        guard experimental else {
+            swipeFirstStory(right: right)
+            return
+        }
+        let row = storyRow("ui-story-swift-1")
+        guard waitForStableVisibleFrame(of: row) != nil else { return }
+        if right {
+            row.swipeRight(velocity: .slow)
+        } else {
+            row.swipeLeft(velocity: .slow)
+        }
+    }
+
     private func verifyShareSwipes(experimental: Bool) {
         for right in [true, false] {
             launchSwipes(experimental: experimental, right: right ? "share" : "back", left: right ? "menu" : "share")
-            if experimental {
-                // StoryTitleSwipePreference.swift handles Share as a direct swipe, with no menu to leave open.
-                let row = storyRow("ui-story-swift-1")
-                guard waitForStableVisibleFrame(of: row) != nil else { return }
-                if right {
-                    row.swipeRight(velocity: .slow)
-                } else {
-                    row.swipeLeft(velocity: .slow)
-                }
-            } else {
-                swipeFirstStory(right: right)
-            }
+            swipeDirectAction(experimental: experimental, right: right)
             // ReaderUITests.swift accepts the system share sheet's activity cell accessibility type.
-            XCTAssertTrue(app.descendants(matching: .any)["Copy Link"].firstMatch.waitForExistence(timeout: 8), app.debugDescription)
+            let copyLink = app.descendants(matching: .any)["Copy Link"].firstMatch
+            XCTAssertTrue(copyLink.waitForExistence(timeout: 8), app.debugDescription)
             attachScreenshot(named: right ? "swipe-right-share" : "swipe-left-share")
+            if right {
+                // ReaderUITests.swift dismisses the system sheet before relaunching with the opposite mapping.
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap()
+                XCTAssertTrue(copyLink.waitForNonExistence(timeout: 8))
+            }
         }
     }
 
@@ -1821,24 +1832,24 @@ final class ReaderUITests: XCTestCase {
             return UIImage(cgImage: image.cgImage!.cropping(to: crop)!).pngData()!
         }
         let initialRowImage = experimental ? rowImageData() : nil
-        swipeRow(in: rowFrame, right: !reversed)
+        swipeDirectAction(experimental: experimental, right: !reversed)
         assertFirstStoryState("Unread, Saved")
         attachScreenshot(named: experimental ? "experimental-classic-saved" : "classic-saved")
         if let initialRowImage {
             XCTAssertNotEqual(rowImageData(), initialRowImage, "ReaderUITests.swift requires a visible saved indicator")
         }
-        swipeRow(in: rowFrame, right: !reversed)
+        swipeDirectAction(experimental: experimental, right: !reversed)
         assertFirstStoryState("Unread, Unsaved")
         if let initialRowImage {
             XCTAssertEqual(rowImageData(), initialRowImage, "ReaderUITests.swift requires the saved indicator to disappear")
         }
-        swipeRow(in: rowFrame, right: reversed)
+        swipeDirectAction(experimental: experimental, right: reversed)
         assertFirstStoryState("Read, Unsaved")
         attachScreenshot(named: experimental ? "experimental-classic-read" : "classic-read")
         if let initialRowImage {
             XCTAssertNotEqual(rowImageData(), initialRowImage, "ReaderUITests.swift requires visible read-state dimming")
         }
-        swipeRow(in: rowFrame, right: reversed)
+        swipeDirectAction(experimental: experimental, right: reversed)
         assertFirstStoryState("Unread, Unsaved")
         if let initialRowImage {
             XCTAssertEqual(rowImageData(), initialRowImage, "ReaderUITests.swift requires unread appearance to return")
@@ -1886,17 +1897,11 @@ final class ReaderUITests: XCTestCase {
         let feedsList = app.tables["feeds-list"].firstMatch
         XCTAssertTrue(feedsList.waitForExistence(timeout: 10))
 
-        // FolderTitleView.m's button can also appear in a hidden table accessibility copy.
-        let cultureFolders = app.buttons.matching(identifier: "folder-header-culture")
-        var cultureFolder: XCUIElement?
-        let hittableFolder = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-            cultureFolder = cultureFolders.allElementsBoundByIndex.first { $0.isHittable }
-            return cultureFolder != nil
-        }, object: nil)
-        XCTAssertEqual(XCTWaiter().wait(for: [hittableFolder], timeout: 10), .completed,
-                       "Culture folder has no hittable accessibility match")
-        guard let cultureFolder else { return }
+        // FolderTitleView.m's live button is inside the header. The table can also expose a stale direct copy.
+        let cultureFolder = feedsList.otherElements.buttons.matching(identifier: "folder-header-culture").firstMatch
         guard let folderFrame = waitForStableVisibleFrame(of: cultureFolder) else { return }
+        XCTAssertTrue(cultureFolder.wait(for: \.isHittable, toEqual: true, timeout: 10),
+                      "Culture folder header must be tappable")
         app.coordinate(withNormalizedOffset: .zero)
             .withOffset(CGVector(dx: folderFrame.midX, dy: folderFrame.midY)).tap()
 
@@ -2378,8 +2383,7 @@ final class ReaderUITests: XCTestCase {
         }
         let start = story.coordinate(withNormalizedOffset: CGVector(dx: 0.65, dy: 0.5))
         let peek = start.withOffset(CGVector(dx: -40, dy: 0))
-        start.press(forDuration: 0.2, thenDragTo: peek,
-                    withVelocity: XCUIGestureVelocity(rawValue: 40), thenHoldForDuration: 0.5)
+        dragArticle(from: start, to: peek)
         XCTAssertTrue(waitForTraverseFadeAlpha { $0 > 0.99 })
         XCTAssertTrue(waitForLabel("Swift Fixture Story One", on: currentStoryProbe()))
         attachScreenshot(named: "traversal-revealed-by-cancelled-peek")
@@ -2387,8 +2391,7 @@ final class ReaderUITests: XCTestCase {
         dragUp(on: story, distance: 150)
         XCTAssertTrue(waitForTraverseFadeAlpha { $0 < 0.01 })
         let upward = start.withOffset(CGVector(dx: 0, dy: 140))
-        start.press(forDuration: 0.2, thenDragTo: upward,
-                    withVelocity: XCUIGestureVelocity(rawValue: 100), thenHoldForDuration: 0.5)
+        dragArticle(from: start, to: upward)
         XCTAssertTrue(waitForTraverseFadeAlpha { $0 > 0.99 })
         attachScreenshot(named: "traversal-revealed-by-upward-scroll")
     }
@@ -2433,7 +2436,7 @@ final class ReaderUITests: XCTestCase {
         attachScreenshot(named: "navigation-held-at-story-end")
 
         // ReaderUITests.swift rests inside the last 150 points, where phones attach navigation to the article end.
-        dragUp(on: story, distance: -60, velocity: 150)
+        dragUp(on: story, distance: -60)
         assertNavigationHeld("Resting just short of the end")
         attachScreenshot(named: "navigation-held-just-short-of-story-end")
     }
@@ -2982,7 +2985,7 @@ final class ReaderUITests: XCTestCase {
         start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
     }
 
-    private func dragUp(on element: XCUIElement, distance: CGFloat, velocity: CGFloat = 40) {
+    private func dragUp(on element: XCUIElement, distance: CGFloat) {
         XCTAssertTrue(element.exists)
 
         let frame = element.frame
@@ -2995,9 +2998,14 @@ final class ReaderUITests: XCTestCase {
         let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0))
             .withOffset(CGVector(dx: frame.midX, dy: endY))
 
-        // ReaderUITests.swift measures partial fade from a short drag without release momentum.
-        start.press(forDuration: 0.2, thenDragTo: end,
-                    withVelocity: XCUIGestureVelocity(rawValue: velocity), thenHoldForDuration: 0.5)
+        dragArticle(from: start, to: end)
+    }
+
+    private func dragArticle(from start: XCUICoordinate, to end: XCUICoordinate) {
+        // ReaderUITests.swift starts moving before WebKit selects text, then holds at the
+        // destination so momentum cannot turn a partial fade or a peek into a full swipe.
+        start.press(forDuration: 0.05, thenDragTo: end,
+                    withVelocity: XCUIGestureVelocity(rawValue: 150), thenHoldForDuration: 0.5)
     }
 
     private func launch(on screen: String, storyTitlesStyle: String? = nil) {

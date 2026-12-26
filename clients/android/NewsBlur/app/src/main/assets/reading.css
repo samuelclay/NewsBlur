@@ -11,6 +11,13 @@ body {
     padding: 12px !important;
 }
 
+/* reading.css: Story Line space (ReaderAppearance.STORY_LINE_SPACING: xs..xl). */
+body.NB-sd-line-spacing-xs { --sd-line-spacing: 1.28; }
+body.NB-sd-line-spacing-s { --sd-line-spacing: 1.38; }
+body.NB-sd-line-spacing-m { --sd-line-spacing: 1.5; }
+body.NB-sd-line-spacing-l { --sd-line-spacing: 1.66; }
+body.NB-sd-line-spacing-xl { --sd-line-spacing: 1.85; }
+
 .NB-story, .NB-youtube-player {
     max-width: 100% !important;
     height: auto !important;

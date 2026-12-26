@@ -1047,6 +1047,72 @@ test('story Feed bar options are preset-owned across all 17 Story styles, honor 
     assert.equal(bar_options.find((o) => o.v === 'scroll').visible, false, 'On scroll option must hide for Standard');
 });
 
+test('story Image size defaults to 100%, toggles body classes cleanly, and persists across presets and resets', () => {
+    const env = load_appearance_env({
+        preferences: { sd_header: 'standard', sd_variant: 'default' },
+        reader: { active_feed: null },
+    });
+    env.Appearance.choose_style('detail', 'standard');
+
+    // Story style groups separate Customize Header from Customize Story cleanly.
+    const detail_groups = env.Appearance.areas().detail.groups;
+    assert.deepEqual(
+        Array.from(detail_groups, (g) => g.title),
+        ['Customize Header', 'Customize Story', 'Feed bar', 'Actions', 'Split layout']
+    );
+    assert.deepEqual(
+        Array.from(detail_groups[0].controls, (c) => c.label),
+        ['Show', 'Tags', 'Title', 'Header pad', 'Tint']
+    );
+    assert.deepEqual(
+        Array.from(detail_groups[1].controls, (c) => c.label),
+        ['Text size', 'Line space', 'Image size', 'Font', 'Show', 'Position']
+    );
+
+    const image_setting = env.Appearance.settings('detail').find((s) => s.pref === 'sd_image_scale');
+    assert.ok(image_setting, 'detail sd_image_scale setting must exist');
+    assert.deepEqual(Array.from(image_setting.values), ['25', '50', '75', '100']);
+    assert.equal(image_setting.def, '100');
+    assert.equal(image_setting.keep_on_preset, true);
+    assert.equal(env.Appearance.value(image_setting), '100');
+
+    env.Appearance.apply();
+    assert.ok(env.body_classes.has('NB-sd-image_scale-100'));
+    assert.ok(!env.body_classes.has('NB-sd-image_scale-50'));
+
+    for (const step of ['75', '50', '25', '100']) {
+        env.Appearance.change('detail', 'sd_image_scale', step);
+        env.Appearance.apply();
+        assert.equal(env.preferences.sd_image_scale, step);
+        assert.equal(env.Appearance.is_modified('detail'), false, 'Image size is keep_on_preset and must not mark Modified');
+        for (const other of ['25', '50', '75', '100']) {
+            assert.equal(
+                env.body_classes.has(`NB-sd-image_scale-${other}`),
+                other === step,
+                `only NB-sd-image_scale-${step} should be active`
+            );
+        }
+    }
+
+    // Persists across style switches, variant switches, style resets, and per-feed overrides.
+    env.Appearance.change('detail', 'sd_image_scale', '50');
+    env.Appearance.choose_style('detail', 'overlap');
+    assert.equal(env.preferences.sd_image_scale, '50');
+    env.Appearance.choose_variant('detail', 'no-pill');
+    assert.equal(env.preferences.sd_image_scale, '50');
+    env.Appearance.reset_style('detail');
+    assert.equal(env.preferences.sd_image_scale, '50');
+
+    const scoped = load_appearance_env({
+        preferences: { sd_header: 'standard', sd_image_scale: 50 },
+        reader: { active_feed: '3281' },
+    });
+    scoped.Appearance.choose_style('detail', 'cover');
+    assert.equal(scoped.Appearance.effective_pref('sd_image_scale', 'detail'), '50', 'numeric stored value must resolve cleanly across scoped styles');
+    scoped.Appearance.apply();
+    assert.ok(scoped.body_classes.has('NB-sd-image_scale-50'));
+});
+
 test('sticky Style selection, Per-Style Variants, inline Reset, and 5-step Density work across all 5 areas', () => {
     const env = load_appearance_env({
         preferences: {
@@ -1721,4 +1787,441 @@ test('assetmodel.js style_override, set_style_override, and clear_style_override
             feed_id: '42',
         },
     });
+});
+
+test('Byline position (st_place / ss_place) works on stacked styles and Wire, adapts labels, and hides on fixed layouts', () => {
+    const env = load_appearance_env({
+        preferences: {
+            story_layout: 'list',
+            st_row: 'standard',
+            st_variant: 'default',
+            st_place: 'below',
+            st_title: 'bold',
+            st_color: 'black',
+            st_mcolor: 'light',
+            st_pcolor: 'gray',
+            st_bar: 'inset',
+            st_read: 'dim',
+            st_siteicon: 'on',
+            st_site: 'on',
+            st_author: 'on',
+            st_time: 'on',
+            show_content_preview: 'medium',
+            image_preview: 'small-right',
+            list_style: 'stacked',
+        },
+        reader: { story_layout: 'list', active_feed: null, flags: { river_view: true } },
+    });
+
+    const menu = env.Appearance.attach({ append() {} }, 'titles');
+    const place_row = () => menu.find_all((n) => n.hasClass('NB-appearance-control-st_place'))[0];
+    const place_opt = (val) =>
+        menu.find_all((n) => n.hasClass('NB-appearance-option') && n.attr('data-pref') === 'st_place' && n.attr('data-value') === val)[0];
+
+    // Standard: Above / Middle / Below all visible, Below active and unmodified.
+    assert.equal(place_row().visible, true);
+    assert.equal(place_opt('above').attr('aria-label'), 'Above');
+    assert.equal(place_opt('between').visible, true);
+    assert.equal(place_opt('between').attr('aria-label'), 'Middle');
+    assert.equal(place_opt('below').attr('aria-label'), 'Below');
+    assert.equal(place_opt('below').hasClass('NB-active'), true);
+    assert.equal(env.Appearance.is_modified('titles'), false);
+
+    // Clicking Above switches st_place, updates body class, marks Modified; Reset restores Below.
+    env.Appearance.change('titles', 'st_place', 'above');
+    env.Appearance.apply();
+    env.Appearance.mark(menu, 'titles');
+    assert.equal(env.body_classes.has('NB-st-place-above'), true);
+    assert.equal(place_opt('above').hasClass('NB-active'), true);
+    assert.equal(env.Appearance.is_modified('titles'), true);
+
+    env.Appearance.reset_style('titles');
+    env.Appearance.apply();
+    env.Appearance.mark(menu, 'titles');
+    assert.equal(env.body_classes.has('NB-st-place-below'), true);
+    assert.equal(env.Appearance.is_modified('titles'), false);
+
+    // Wire: shows Start / End (hides Middle), defaults to End, supports Start (NB-st-place-above).
+    env.Appearance.choose_style('titles', 'wire');
+    env.Appearance.apply();
+    env.Appearance.mark(menu, 'titles');
+    assert.equal(place_row().visible, true);
+    assert.equal(place_opt('above').attr('aria-label'), 'Start');
+    assert.equal(place_opt('between').visible, false);
+    assert.equal(place_opt('below').attr('aria-label'), 'End');
+    assert.equal(place_opt('below').hasClass('NB-active'), true);
+
+    env.Appearance.change('titles', 'st_place', 'above');
+    env.Appearance.apply();
+    env.Appearance.mark(menu, 'titles');
+    assert.equal(env.body_classes.has('NB-st-row-wire'), true);
+    assert.equal(env.body_classes.has('NB-st-place-above'), true);
+    assert.equal(place_opt('above').hasClass('NB-active'), true);
+
+    // Wire hides Byline row only when both Site icon and Site name are off.
+    env.Appearance.change('titles', 'st_siteicon', 'off');
+    env.Appearance.change('titles', 'st_site', 'off');
+    env.Appearance.mark(menu, 'titles');
+    assert.equal(place_row().visible, false);
+    env.Appearance.change('titles', 'st_site', 'on');
+    env.Appearance.mark(menu, 'titles');
+    assert.equal(place_row().visible, true);
+
+    // Index (baseline st_place=between, preview=title): hides Middle, treats Below as active, and
+    // clicking Above -> Below restores Index's baseline ('between') cleanly without staying Modified.
+    env.Appearance.choose_style('titles', 'index');
+    env.Appearance.mark(menu, 'titles');
+    assert.equal(place_row().visible, true);
+    assert.equal(place_opt('between').visible, false);
+    assert.equal(place_opt('below').hasClass('NB-active'), true);
+    env.Appearance.change('titles', 'st_place', 'above');
+    assert.equal(env.Appearance.is_modified('titles'), true);
+    env.Appearance.change('titles', 'st_place', 'below');
+    assert.equal(env.Appearance.effective_pref('st_place', 'titles'), 'between');
+    assert.equal(env.Appearance.is_modified('titles'), false);
+
+    // Fixed-geometry styles hide Byline; Gazette Broadsheet shows it while Front Page photo hides it.
+    for (const [style_name, variant_id, expected_visible] of [
+        ['gazette', 'default', true],
+        ['gazette', 'front-page', false],
+        ['card', 'default', true],
+        ['card', 'banner', false],
+        ['timeline', 'default', false],
+        ['dateline', 'default', false],
+        ['block', 'default', false],
+        ['cover', 'default', false],
+        ['duplex', 'default', false],
+    ]) {
+        env.Appearance.choose_style('titles', style_name, variant_id);
+        env.Appearance.mark(menu, 'titles');
+        assert.equal(
+            place_row().visible,
+            expected_visible,
+            `${style_name}:${variant_id} Byline row visibility should be ${expected_visible}`
+        );
+    }
+
+    // CSS safeguards: stacked NB-st-place rules exclude Wire & fixed rows; Wire allows Author and
+    // places feed before title under NB-st-place-above.
+    const options_css = fs.readFileSync(path.join(root, 'media/css/reader/story_titles_options.css'), 'utf8');
+    const rows_css = fs.readFileSync(path.join(root, 'media/css/reader/story_titles_rows.css'), 'utf8');
+    assert.match(options_css, /body\.NB-st-place-above:where\(:not\(\.NB-st-row-wire,/);
+    assert.match(options_css, /body\.NB-image-preview-none\s*&\s*\.NB-storytitles-story-image-container/);
+    assert.match(rows_css, /body\.NB-st-row-wire\.NB-st-place-above[\s\S]*--st-areas:\s*"dot feed title preview flags author date"/);
+    assert.doesNotMatch(rows_css, /NB-st-row-wire[\s\S]{0,1200}& \.NB-storytitles-author,\s*\n\s*& \.NB-storytitles-byline \.NB-middot\s*\{\s*display:\s*none/);
+});
+
+test('Split inherits legacy image_preview=none and show_content_preview=0 until Split sets its own, and List edits pin Split first', () => {
+    const env = load_appearance_env({
+        preferences: {
+            story_layout: 'split',
+            st_row: 'standard',
+            show_content_preview: 0,
+            image_preview: 'none',
+            list_style: 'stacked',
+        },
+        reader: { story_layout: 'split', active_feed: '42' },
+    });
+
+    // Unset ss_image_preview / ss_content_preview inherit legacy Preferences values in Split.
+    assert.equal(env.Appearance.linear_pref('image_preview', 'split'), 'none');
+    assert.equal(env.Appearance.linear_pref('show_content_preview', 'split'), 'title');
+    env.Appearance.apply();
+    assert.equal(env.body_classes.has('NB-image-preview-none'), true);
+    assert.equal(env.body_classes.has('NB-content-preview-title'), true);
+
+    const split_menu = env.Appearance.attach({ append() {} }, 'split');
+    const hide_img = split_menu.find_all(
+        (n) => n.attr('data-virtual') === 'ss_image_tier' && n.attr('data-value') === 'none'
+    )[0];
+    assert.equal(hide_img.hasClass('NB-active'), true);
+
+    // Turning images on in List pins Split's inherited 'none' first so Split stays image-free.
+    env.Appearance.change_virtual('titles', 'st_image_tier', 'medium');
+    assert.equal(env.Appearance.effective_pref('image_preview', 'titles'), 'small-right');
+    assert.equal(env.Appearance.effective_pref('ss_image_preview', 'split'), 'none');
+
+    // Turning preview on in List pins Split's inherited 'title' first so Split stays title-only.
+    env.Appearance.change('titles', 'show_content_preview', 'large');
+    assert.equal(env.Appearance.effective_pref('show_content_preview', 'titles'), 'large');
+    assert.equal(env.Appearance.effective_pref('ss_content_preview', 'split'), 'title');
+});
+
+test('Split byline (st_place / ss_place = split) stays visible when preview hides, collapses to End on Wire, and projects independently across Split and List', () => {
+    const env = load_appearance_env({
+        preferences: {
+            story_layout: 'list',
+            view_settings: {},
+            st_row: 'standard',
+            st_variant: 'default',
+            st_place: 'below',
+            st_order: 'author-date',
+            st_title: 'bold',
+            st_color: 'black',
+            st_mcolor: 'light',
+            st_pcolor: 'gray',
+            st_bar: 'inset',
+            st_read: 'dim',
+            st_siteicon: 'on',
+            st_site: 'on',
+            st_author: 'on',
+            st_time: 'on',
+            show_content_preview: 'medium',
+            image_preview: 'small-right',
+            list_style: 'stacked',
+            ss_row: 'standard',
+            ss_variant: 'default',
+            ss_place: 'below',
+            ss_order: 'author-date',
+            ss_content_preview: 'medium',
+            ss_image_preview: 'small-right',
+            ss_list_style: 'stacked',
+        },
+        reader: { story_layout: 'list', active_feed: null, flags: { river_view: true } },
+    });
+
+    const list_menu = env.Appearance.attach({ append() {} }, 'titles');
+    const place_opt = (menu, pref, val) =>
+        menu.find_all((n) => n.hasClass('NB-appearance-option') && n.attr('data-pref') === pref && n.attr('data-value') === val)[0];
+
+    // Standard keeps Below as default and offers Above / Middle / Below / Split when preview is shown.
+    assert.equal(env.Appearance.effective_pref('st_place', 'titles'), 'below');
+    assert.equal(place_opt(list_menu, 'st_place', 'split').visible, true);
+    assert.equal(place_opt(list_menu, 'st_place', 'split').attr('aria-label'), 'Split');
+    assert.equal(place_opt(list_menu, 'st_place', 'below').hasClass('NB-active'), true);
+    assert.equal(env.Appearance.is_modified('titles'), false);
+
+    // Selecting Split emits NB-st-place-split, marks Modified, and survives hiding preview (while Middle hides).
+    env.Appearance.change('titles', 'st_place', 'split');
+    env.Appearance.apply();
+    env.Appearance.mark(list_menu, 'titles');
+    assert.equal(env.body_classes.has('NB-st-place-split'), true);
+    assert.equal(env.body_classes.has('NB-st-place-below'), false);
+    assert.equal(place_opt(list_menu, 'st_place', 'split').hasClass('NB-active'), true);
+    assert.equal(env.Appearance.is_modified('titles'), true);
+
+    env.Appearance.change('titles', 'show_content_preview', 'title');
+    env.Appearance.mark(list_menu, 'titles');
+    assert.equal(place_opt(list_menu, 'st_place', 'between').visible, false);
+    assert.equal(place_opt(list_menu, 'st_place', 'split').visible, true);
+    assert.equal(place_opt(list_menu, 'st_place', 'split').hasClass('NB-active'), true);
+    assert.equal(place_opt(list_menu, 'st_place', 'below').hasClass('NB-active'), false);
+
+    // Split and List placements stay independent and emit zero NB-ss-* classes.
+    assert.equal(env.Appearance.effective_pref('ss_place', 'split'), 'below');
+    env.reader.story_layout = 'split';
+    env.Appearance.apply();
+    assert.equal(env.body_classes.has('NB-st-place-below'), true);
+    assert.equal(env.body_classes.has('NB-st-place-split'), false);
+    assert.equal([...env.body_classes].some((c) => c.startsWith('NB-ss-')), false);
+
+    // On Wire with a stored 'split' placement (e.g. per-feed Wire override while global List is 'split'),
+    // Wire hides both Middle and Split and highlights End ('below').
+    env.reader.story_layout = 'list';
+    env.reader.active_feed = 'river:News';
+    env.Appearance.choose_style('titles', 'wire');
+    env.Appearance.apply();
+    env.Appearance.mark(list_menu, 'titles');
+    assert.equal(env.Appearance.current_style('titles').name, 'wire');
+    assert.equal(env.Appearance.effective_pref('st_place', 'titles'), 'split');
+    assert.equal(place_opt(list_menu, 'st_place', 'above').attr('aria-label'), 'Start');
+    assert.equal(place_opt(list_menu, 'st_place', 'below').attr('aria-label'), 'End');
+    assert.equal(place_opt(list_menu, 'st_place', 'between').visible, false);
+    assert.equal(place_opt(list_menu, 'st_place', 'split').visible, false);
+    assert.equal(place_opt(list_menu, 'st_place', 'split').hasClass('NB-active'), false);
+    assert.equal(place_opt(list_menu, 'st_place', 'below').hasClass('NB-active'), true);
+
+    // Reset restores Standard's 'below' cleanly.
+    env.reader.active_feed = null;
+    env.Appearance.reset_style('titles');
+    env.Appearance.apply();
+    assert.equal(env.Appearance.effective_pref('st_place', 'titles'), 'below');
+    assert.equal(env.body_classes.has('NB-st-place-below'), true);
+    assert.equal(env.Appearance.is_modified('titles'), false);
+});
+
+test('Author/Date Order (st_order / ss_order) placement, visibility rules, Split/List independence, and per-feed override customizability', () => {
+    const env = load_appearance_env({
+        preferences: {
+            story_layout: 'list',
+            view_settings: {},
+            st_row: 'standard',
+            st_variant: 'default',
+            st_place: 'below',
+            st_order: 'author-date',
+            st_title: 'bold',
+            st_color: 'black',
+            st_mcolor: 'light',
+            st_pcolor: 'gray',
+            st_bar: 'inset',
+            st_read: 'dim',
+            st_siteicon: 'on',
+            st_site: 'on',
+            st_author: 'on',
+            st_time: 'on',
+            show_content_preview: 'medium',
+            image_preview: 'small-right',
+            list_style: 'stacked',
+            ss_row: 'standard',
+            ss_variant: 'default',
+            ss_place: 'below',
+            ss_order: 'author-date',
+            ss_author: 'on',
+            ss_time: 'on',
+            ss_list_style: 'stacked',
+        },
+        reader: { story_layout: 'list', active_feed: null, flags: { river_view: true } },
+    });
+
+    // Order sits directly under Byline in both Split and List Customize groups, and neither place nor order is structural.
+    for (const [area, place_key, order_key] of [
+        ['split', 'ss_place', 'ss_order'],
+        ['titles', 'st_place', 'st_order'],
+    ]) {
+        const controls = env.Appearance.areas()[area].groups[0].controls;
+        const place_idx = controls.findIndex((c) => c.key === 'place');
+        const order_idx = controls.findIndex((c) => c.key === 'order');
+        assert.equal(order_idx, place_idx + 1, `${area}: Order must sit directly under Byline`);
+        assert.equal(controls[order_idx].label, 'Order');
+        assert.deepEqual(
+            Array.from(controls[order_idx].options, (o) => o[0]),
+            ['author-date', 'date-author']
+        );
+        assert.equal(env.Appearance.STRUCTURAL_PREFS[area].includes(place_key), false);
+        assert.equal(env.Appearance.STRUCTURAL_PREFS[area].includes(order_key), false);
+    }
+
+    const list_menu = env.Appearance.attach({ append() {} }, 'titles');
+    const order_row = () => list_menu.find_all((n) => n.hasClass('NB-appearance-control-st_order'))[0];
+    const order_opt = (val) =>
+        list_menu.find_all((n) => n.hasClass('NB-appearance-option') && n.attr('data-pref') === 'st_order' && n.attr('data-value') === val)[0];
+
+    // Standard with Author & Date on: Order visible, defaults to author-date.
+    assert.equal(order_row().visible, true);
+    assert.equal(order_opt('author-date').hasClass('NB-active'), true);
+    assert.equal(order_opt('date-author').hasClass('NB-active'), false);
+    assert.equal(env.Appearance.is_modified('titles'), false);
+
+    // Switching Order updates body class, marks Modified, and stays independent from ss_order.
+    env.Appearance.change('titles', 'st_order', 'date-author');
+    env.Appearance.apply();
+    env.Appearance.mark(list_menu, 'titles');
+    assert.equal(env.body_classes.has('NB-st-order-date-author'), true);
+    assert.equal(env.body_classes.has('NB-st-order-author-date'), false);
+    assert.equal(order_opt('date-author').hasClass('NB-active'), true);
+    assert.equal(env.Appearance.is_modified('titles'), true);
+    assert.equal(env.Appearance.effective_pref('ss_order', 'split'), 'author-date');
+
+    env.reader.story_layout = 'split';
+    env.Appearance.apply();
+    assert.equal(env.body_classes.has('NB-st-order-author-date'), true);
+    assert.equal(env.body_classes.has('NB-st-order-date-author'), false);
+    assert.equal([...env.body_classes].some((c) => c.startsWith('NB-ss-')), false);
+
+    env.Appearance.change('split', 'ss_order', 'date-author');
+    env.Appearance.apply();
+    assert.equal(env.body_classes.has('NB-st-order-date-author'), true);
+
+    // Back in List: verify Order visibility rules across toggles, styles, and single-line List.
+    env.reader.story_layout = 'list';
+    env.Appearance.apply();
+
+    // Hides when Author is off or Date is off.
+    env.Appearance.change('titles', 'st_author', 'off');
+    env.Appearance.mark(list_menu, 'titles');
+    assert.equal(order_row().visible, false, 'Order hides when Author is off');
+    env.Appearance.change('titles', 'st_author', 'on');
+    env.Appearance.change('titles', 'st_time', 'off');
+    env.Appearance.mark(list_menu, 'titles');
+    assert.equal(order_row().visible, false, 'Order hides when Date is off');
+    env.Appearance.change('titles', 'st_time', 'on');
+    env.Appearance.mark(list_menu, 'titles');
+    assert.equal(order_row().visible, true, 'Order reappears when both Author and Date are on');
+
+    // Hides on Dateline even with Author & Date on.
+    env.Appearance.choose_style('titles', 'dateline');
+    env.Appearance.mark(list_menu, 'titles');
+    assert.equal(order_row().visible, false, 'Order hides on Dateline');
+
+    // Hides on Inbox and Chip (st_meta == 'time'), even when Author is turned on.
+    for (const time_style of ['inbox', 'chip']) {
+        env.Appearance.choose_style('titles', time_style);
+        env.Appearance.change('titles', 'st_author', 'on');
+        env.Appearance.mark(list_menu, 'titles');
+        assert.equal(order_row().visible, false, `Order hides on ${time_style} (st_meta=time) even with Author on`);
+    }
+
+    // Wire: hidden by default (st_author=off), shown when Author is turned on.
+    env.Appearance.choose_style('titles', 'wire');
+    env.Appearance.mark(list_menu, 'titles');
+    assert.equal(order_row().visible, false, 'Order hides on Wire when Author is off');
+    env.Appearance.change('titles', 'st_author', 'on');
+    env.Appearance.mark(list_menu, 'titles');
+    assert.equal(order_row().visible, true, 'Order shows on Wire when Author and Date are both on');
+
+    // Fixed-geometry styles with inline Author + Date show Order when Author & Date are on.
+    for (const [style_name, variant_id] of [
+        ['timeline', 'default'],
+        ['block', 'default'],
+        ['gazette', 'front-page'],
+        ['cover', 'default'],
+        ['card', 'banner'],
+        ['duplex', 'default'],
+    ]) {
+        env.Appearance.choose_style('titles', style_name, variant_id);
+        env.Appearance.change('titles', 'st_author', 'on');
+        env.Appearance.change('titles', 'st_time', 'on');
+        env.Appearance.mark(list_menu, 'titles');
+        assert.equal(order_row().visible, true, `Order shows on ${style_name}:${variant_id} when Author & Date are on`);
+    }
+
+    // Desktop single-line List hides Order; mobile ignores single-line List so Order stays visible.
+    env.Appearance.choose_style('titles', 'standard');
+    env.preferences.list_style = 'single';
+    env.Appearance.mark(list_menu, 'titles');
+    assert.equal(order_row().visible, false, 'Order hides in desktop single-line List');
+    env.body_classes.add('NB-mobile');
+    env.Appearance.mark(list_menu, 'titles');
+    assert.equal(order_row().visible, true, 'Order stays visible on mobile even if list_style=single');
+    env.body_classes.delete('NB-mobile');
+    env.preferences.list_style = 'stacked';
+
+    // Per-feed override customizability: customized st_place='split' and st_order='date-author'
+    // carry across a per-feed Gazette override, and Reset restores Gazette's baseline while keeping the override.
+    env.Appearance.choose_style('titles', 'standard');
+    env.Appearance.change('titles', 'st_place', 'split');
+    env.Appearance.change('titles', 'st_order', 'date-author');
+    env.reader.active_feed = 'river:Design';
+    env.Appearance.choose_style('titles', 'gazette');
+    assert.equal(env.Appearance.current_style('titles').name, 'gazette');
+    assert.equal(env.Appearance.effective_pref('st_place', 'titles'), 'split');
+    assert.equal(env.Appearance.effective_pref('st_order', 'titles'), 'date-author');
+    assert.equal(env.Appearance.is_modified('titles'), true);
+
+    env.Appearance.reset_style('titles');
+    assert.equal(env.Appearance.current_style('titles').name, 'gazette');
+    assert.equal(env.Appearance.effective_pref('st_place', 'titles'), 'above');
+    assert.equal(env.Appearance.effective_pref('st_order', 'titles'), 'author-date');
+    assert.equal(env.Appearance.is_modified('titles'), false);
+});
+
+test('Split byline and Date · Author order DOM wrapper and CSS selectors cover stacked rows, Wire, Front Page, Section, Terminal, and narrow panes', () => {
+    const title_view_js = fs.readFileSync(path.join(root, 'media/js/newsblur/views/story_title_view.js'), 'utf8');
+    const titles_css = fs.readFileSync(path.join(root, 'media/css/reader/story_titles.css'), 'utf8');
+    const options_css = fs.readFileSync(path.join(root, 'media/css/reader/story_titles_options.css'), 'utf8');
+    const rows_css = fs.readFileSync(path.join(root, 'media/css/reader/story_titles_rows.css'), 'utf8');
+
+    assert.match(title_view_js, /<div class="NB-storytitles-byline">[\s\S]*?<div class="NB-storytitles-meta">[\s\S]*?NB-storytitles-author[\s\S]*?story_date[\s\S]*?NB-storytitles-flags/);
+    assert.match(titles_css, /\.NB-storytitles-meta\s*\{\s*display:\s*contents;\s*\}/);
+    assert.match(titles_css, /content:\s*var\(--st-sep,\s*"\\00B7"\)/);
+
+    assert.match(options_css, /body\.NB-st-place-split:not\(\.NB-st-site-off\):where\(:not\(\.NB-st-row-wire,[\s\S]*?\.NB-story-title\.NB-is-river[\s\S]*?"dot feed image"[\s\S]*?"image dot feed"[\s\S]*?& \.NB-storytitles-meta\s*\{[\s\S]*?grid-template-areas:\s*"author date flags"/);
+    assert.match(options_css, /body\.NB-st-order-date-author:not\(\.NB-st-meta-time\):not\(\.NB-st-row-dateline\):not\(\.NB-st-row-wire\)[\s\S]*?grid-template-areas:\s*"feed date author flags"/);
+    assert.match(options_css, /body\.NB-st-place-split\.NB-st-order-date-author:not\(\.NB-st-site-off\):not\(\.NB-st-meta-time\)[\s\S]*?grid-template-areas:\s*"date author flags"/);
+
+    assert.match(rows_css, /body\.NB-st-row-wire\.NB-st-place-above[\s\S]*?body\.NB-st-order-date-author &[\s\S]*?--st-areas:\s*"dot feed title preview flags date author"/);
+    assert.match(rows_css, /body\.NB-st-row-terminal &\s*\{\s*--st-sep:\s*"";/);
+    assert.match(rows_css, /NB-st-row-front[\s\S]*?body\.NB-st-order-date-author &[\s\S]*?"dot date\s+author\s+flags"/);
+    assert.match(rows_css, /NB-st-row-section[\s\S]*?body\.NB-st-order-date-author:not\(\.NB-st-meta-time\) &:has\(\.NB-storytitles-kicker-site\) \.story_date::before/);
+    assert.match(rows_css, /@container story-meta \(width < 17em\)/);
 });

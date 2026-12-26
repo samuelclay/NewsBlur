@@ -68,6 +68,7 @@ object ReaderStyleIcons {
             // The story titles' weight keeps the name it had before every text had one.
             "st_title" to R.drawable.ic_reader_style_weight,
             "st_place" to R.drawable.ic_reader_style_place_below,
+            "st_order" to R.drawable.ic_reader_style_byline,
             "st_meta" to R.drawable.ic_reader_style_byline,
             ReaderAppearance.PREVIEW_TEXT to R.drawable.ic_reader_style_preview,
             ReaderAppearance.PREVIEW_IMAGE to R.drawable.ic_reader_style_image,
@@ -97,6 +98,7 @@ object ReaderStyleIcons {
             "sm_spacing" to R.drawable.ic_reader_style_density_comfortable,
             "sd_header" to R.drawable.ic_reader_style_title,
             "sd_show" to R.drawable.ic_reader_style_show,
+            "sd_story_show" to R.drawable.ic_reader_style_show,
             "sd_bar" to R.drawable.ic_reader_style_sticky,
             "sd_bar_color" to R.drawable.ic_reader_style_color,
             "sd_bar_size" to R.drawable.ic_reader_style_size,
@@ -104,6 +106,8 @@ object ReaderStyleIcons {
             "sd_tags_tier" to R.drawable.ic_reader_style_tags,
             "sd_spacing" to R.drawable.ic_reader_style_density_comfortable,
             "sd_tint" to R.drawable.ic_reader_style_tint,
+            ReaderAppearance.READING_TEXT_SIZE to R.drawable.ic_reader_style_size,
+            ReaderAppearance.STORY_LINE_SPACING to R.drawable.ic_reader_style_density_comfortable,
             ReaderAppearance.READING_FONT to R.drawable.ic_reader_style_font,
             "sd_meta" to R.drawable.ic_reader_style_byline,
             "sd_tags" to R.drawable.ic_reader_style_tags,
@@ -192,6 +196,7 @@ object ReaderStyleIcons {
                     "below" to R.drawable.ic_reader_style_place_below,
                     "between" to R.drawable.ic_reader_style_place_between,
                     "above" to R.drawable.ic_reader_style_place_above,
+                    "split" to R.drawable.ic_reader_style_place_split,
                 ),
             ReaderAppearance.PREVIEW_TEXT to
                 mapOf(

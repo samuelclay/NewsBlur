@@ -192,5 +192,6 @@
 - (void)clearTimelessSearchAndReload;
 - (void)deactivateSearch;
 - (void)updateStoryTitlesHeaderPillState;
+- (void)configureAdaptiveStoryToolbar;
 
 @end

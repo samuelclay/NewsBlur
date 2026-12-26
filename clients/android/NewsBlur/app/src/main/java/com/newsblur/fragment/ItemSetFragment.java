@@ -243,7 +243,8 @@ public class ItemSetFragment extends NbFragment {
         ReaderAppearance appearance = new ReaderAppearance(requireContext());
         adapter.setTextSize(appearance.getTitleTextSize());
         adapter.setSpacingStyle(appearance.getTitleSpacingStyle());
-        adapter.setThumbnailStyle(prefsRepo.getThumbnailStyle());
+        adapter.setThumbnailStyle(appearance.getTitleThumbnailStyle());
+        adapter.syncAppearance();
         StoryListStyle listStyle = prefsRepo.getStoryListStyle(getFeedSet());
         if (listStyle.isGrid() || listStyle.isMagazine() || (key != null && (key.startsWith("sg_") || key.startsWith("sm_")))) {
             updateListStyle();
@@ -256,6 +257,9 @@ public class ItemSetFragment extends NbFragment {
     public void onResume() {
         super.onResume();
         ReaderAppearance.Companion.addListener(appearanceListener);
+        if (adapter != null && adapter.syncAppearance()) {
+            adapter.notifyAllItemsChanged();
+        }
         fleuronResized = false;
         updateLoadingIndicators();
     }
@@ -1357,7 +1361,7 @@ public class ItemSetFragment extends NbFragment {
     }
 
     public void updateThumbnailStyle() {
-        ThumbnailStyle thumbnailStyle = prefsRepo.getThumbnailStyle();
+        ThumbnailStyle thumbnailStyle = new ReaderAppearance(requireContext()).getTitleThumbnailStyle();
         adapter.setThumbnailStyle(thumbnailStyle);
         adapter.notifyAllItemsChanged();
     }
