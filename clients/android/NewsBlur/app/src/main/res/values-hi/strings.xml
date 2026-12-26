@@ -89,6 +89,10 @@
     <string name="reader_style_weight">मोटाई</string>
     <string name="reader_style_unread_weight">अपठित लेख का वज़न</string>
     <string name="reader_style_position">स्थिति</string>
+    <string name="reader_style_above">ऊपर</string>
+    <string name="reader_style_middle">बीच में</string>
+    <string name="reader_style_below">नीचे</string>
+    <string name="reader_style_split">विभाजित</string>
     <string name="reader_style_below_preview">पूर्वावलोकन के नीचे</string>
     <string name="reader_style_under_title">शीर्षक के नीचे</string>
     <string name="reader_style_above_title">शीर्षक के ऊपर</string>
@@ -109,6 +113,7 @@
     <string name="reader_style_darker">ज़्यादा गहरा</string>
     <string name="reader_style_smaller">छोटा</string>
     <string name="reader_style_placement">स्थान</string>
+    <string name="reader_style_image_side">चित्र की ओर</string>
     <string name="reader_style_small_left">बाईं ओर छोटा</string>
     <string name="reader_style_large_left">बड़ा बायाँ</string>
     <string name="reader_style_large_right">बड़ा दायाँ</string>
@@ -175,6 +180,13 @@
     <string name="reader_style_two_line_names">दो-पंक्ति वाले नाम</string>
     <string name="reader_style_unread_dot">अपठित बिंदु</string>
     <string name="reader_style_larger_lede">बड़ा शुरुआती अंश</string>
+    <string name="reader_style_customize_header">हेडर को अनुकूलित करें</string>
+    <string name="reader_style_customize_story">लेख को अनुकूलित करें</string>
+    <string name="reader_style_header_pad">हेडर पैड</string>
+    <string name="reader_style_line_space">पंक्ति अंतराल</string>
+    <string name="reader_style_snug">कम अंतर वाला</string>
+    <string name="reader_style_normal">सामान्य</string>
+    <string name="reader_style_loose">ढीला</string>
     <string name="reader_style_sticky_bar">स्टिकी बार</string>
     <string name="reader_style_caps">कैप्स</string>
     <string name="reader_style_width">चौड़ाई</string>
@@ -853,6 +865,8 @@
     <string name="settings_enable_row_good_reads_sum">‘अच्छे लेख’ फ़ोल्डर दिखाएँ</string>
     <string name="settings_cat_story_list">लेख सूची</string>
     <string name="settings_cat_story_layout">लेख लेआउट</string>
+    <string name="settings_customize_story_titles_style">लेख के शीर्षक स्टाइल में अनुकूलित करें</string>
+    <string name="settings_customize_story_titles_style_sum">पाठ पूर्वावलोकन, चित्र पूर्वावलोकन, चित्र की ओर, घनत्व और पंक्ति शैलियाँ</string>
     <string name="settings_app_icon">ऐप आइकन</string>
     <string name="settings_app_icon_choose">आइकन चुनें</string>
     <string name="settings_app_icon_summary">हल्के और गहरे रंगों के विकल्पों के साथ 12 रंग रूप।</string>

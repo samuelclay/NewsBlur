@@ -174,6 +174,7 @@
 "ALL" = "TÜMÜ";
 "About %@ this month at your pace." = "Bu hızla bu ay yaklaşık %@ kullanırsınız.";
 "About NewsBlur" = "NewsBlur Hakkında";
+"Above" = "Üstte";
 "Accent [voice filter]" = "Aksan";
 "Accept all" = "Tümünü kabul et";
 "Account" = "Hesap";
@@ -308,6 +309,7 @@
 "Authenticating" = "Kimlik doğrulanıyor";
 "Author" = "Yazar";
 "Author avatar" = "Yazar avatarı";
+"Author · Date" = "Yazar · Tarih";
 "Auto" = "Otomatik";
 "Auto follows system appearance" = "Sistem görünümünü otomatik izler";
 "Auto scroll" = "Otomatik kaydırma";
@@ -324,6 +326,7 @@
 "Back to review" = "İncelemeye dön";
 "Back to story titles" = "Haber başlıklarına dön";
 "Based on your interests" = "İlgi alanlarınıza göre";
+"Below" = "Altta";
 "Bento Tile" = "Bento kutucuğu";
 "Bike touring and long-distance cycling trip reports" = "Bisiklet turları ve uzun mesafeli bisiklet gezisi günlükleri";
 "Billed at %1$@¢ each: %2$@." = "Her biri %1$@¢ üzerinden faturalandırılan: %2$@.";
@@ -483,8 +486,11 @@
 "Custom feed title" = "Özel akış başlığı";
 "Custom server" = "Özel sunucu";
 "Customize" = "Özelleştir";
+"Customize Header" = "Üstbilgiyi Özelleştir";
+"Customize Story" = "Haberi Özelleştir";
 "Customize actions…" = "İşlemleri özelleştir…";
 "Customize auto-read by site or folder" = "Otomatik okuma ayarlarını siteye veya klasöre göre özelleştir";
+"Customize story titles in Style" = "Haber başlıklarını Stil bölümünde özelleştirin";
 "Cycling" = "Bisiklet sürme";
 "Daily" = "Günlük";
 "Daily Briefing" = "Günlük Özet";
@@ -503,6 +509,7 @@
 "Dashed log" = "Kesik çizgili kayıt";
 "Dashed rail" = "Kesik çizgili ray";
 "Date" = "Tarih";
+"Date · Author" = "Tarih · Yazar";
 "Dateline" = "Tarih satırı";
 "Dead sites" = "Etkin olmayan siteler";
 "Dead sites it muted are unmuted." = "Sessize alınan çalışmayan sitelerin sessizi açılır.";
@@ -588,6 +595,7 @@
 "Email" = "E-posta";
 "Ember Orange" = "Kor Turuncusu";
 "Enabled" = "Etkin";
+"End" = "Son";
 "End of feed" = "Akışın sonu";
 "Engineers writing about how large systems fail" = "Büyük sistemlerin nasıl arızalandığını yazan mühendisler";
 "Enter URL phrase..." = "URL ifadesi girin...";
@@ -756,6 +764,7 @@
 "Grid Height" = "Izgara yüksekliği";
 "Grid styles" = "Izgara stilleri";
 "Hairline rule" = "İnce çizgi";
+"Header pad" = "Başlık boşluğu";
 "Headlines" = "Başlıklar";
 "Height" = "Yükseklik";
 "Hero + pairs" = "Öne çıkan + ikililer";
@@ -790,6 +799,7 @@
 "Image Classifier" = "Görsel Sınıflandırıcı";
 "Image actions" = "Görsel işlemleri";
 "Image classifier" = "Görsel sınıflandırıcı";
+"Image side" = "Görsel tarafı";
 "Images" = "Görseller";
 "Images from %@ days ago" = "%@ gün önceki görseller";
 "Images from %@ hours ago" = "Görseller %@ saat öncesinden";
@@ -863,8 +873,6 @@
 "L" = "L";
 "Language" = "Dil";
 "Large" = "Büyük";
-"Large Left" = "Solda Büyük";
-"Large Right" = "Sağda Büyük";
 "Large [text size]" = "Büyük";
 "Larger lede" = "Daha büyük spot";
 "Last used" = "Son kullanılan";
@@ -893,6 +901,7 @@
 "Light tint" = "Açık ton";
 "Like" = "Beğen";
 "Like beats any number of dislikes:" = "Bir beğeni, istediğiniz sayıda beğenmemenin önüne geçer:";
+"Line space" = "Satır aralığı";
 "Linen" = "Keten";
 "List" = "Liste";
 "List style" = "Liste stili";
@@ -935,7 +944,6 @@
 "Login as…" = "Şu kullanıcı olarak giriş yap…";
 "Login: %@" = "Giriş: %@";
 "Logout" = "Çıkış yap";
-"Long" = "Uzun";
 "Long Reads" = "Uzun Okumalar";
 "Long [preview length]" = "Uzun";
 "Long essays about cities, housing and public transit" = "Şehirler, konut ve toplu taşıma hakkında uzun yazılar";
@@ -945,6 +953,7 @@
 "Long reads for later" = "Daha sonra okunacak uzun yazılar";
 "Longer articles worth setting time aside for" = "Zaman ayırmaya değer uzun makaleler";
 "Lookbook" = "Görsel seçki";
+"Loose" = "Gevşek";
 "Lower music while voice speaks" = "Ses konuşurken müziğin sesini kıs";
 "Magazine" = "Dergi";
 "Magazine styles" = "Dergi stilleri";
@@ -1013,6 +1022,7 @@
 "Merge" = "Birleştir";
 "Merge %1$@ into %2$@" = "%1$@ öğesini %2$@ ile birleştir";
 "Meter" = "Ölçer";
+"Middle" = "Orta";
 "Mode" = "Mod";
 "Model" = "Model";
 "Modified" = "Değiştirildi";
@@ -1142,7 +1152,6 @@
 "No unread stories" = "Okunmamış haber yok";
 "No usage billing charges yet." = "Henüz kullanıma dayalı faturalandırma ücreti yok.";
 "No voices match these filters" = "Bu filtrelere uyan ses yok";
-"None" = "Hiçbiri";
 "None [how many new sites to suggest for each folder: none at all]" = "Hiçbiri";
 "None left until %@" = "%@ tarihine kadar kredi kalmadı";
 "None of your folders is over %@ now." = "Şu anda hiçbir klasörünüz %@ sınırını aşmıyor.";
@@ -1289,7 +1298,6 @@
 "Preset" = "Ön ayar";
 "Preview" = "Önizleme";
 "Preview ended. Premium Archive unlocks full stories" = "Önizleme sona erdi. Premium Archive, haberlerin tamamının kilidini açar";
-"Preview images" = "Önizleme görselleri";
 "Preview this voice" = "Bu sesi önizle";
 "Preview · %@ left" = "Önizleme · %@ kaldı";
 "Preview — not yet subscribed" = "Önizleme — henüz abone olunmadı";
@@ -1425,6 +1433,7 @@
 "Revised as you asked: “%@”" = "İstediğiniz gibi düzenlendi: “%@”";
 "Revising..." = "Düzenleniyor...";
 "Rich" = "Zengin";
+"Right" = "Sağ";
 "Right Footer" = "Sağ altbilgi";
 "Right footer hidden. Tap to show reading progress." = "Sağ altbilgi gizli. Okuma ilerlemesini göstermek için dokunun.";
 "River of News (reading by folder)" = "Haber Akışı (klasöre göre okuma)";
@@ -1536,7 +1545,6 @@
 "Sharing" = "Paylaşılıyor";
 "Sharp corners" = "Keskin köşeler";
 "Shelf" = "Raf";
-"Short" = "Kısa";
 "Short [grid height]" = "Kısa";
 "Short [preview length]" = "Kısa";
 "Show" = "Göster";
@@ -1619,10 +1627,9 @@
 "Slim stripe" = "İnce şerit";
 "Slower" = "Daha yavaş";
 "Small" = "Küçük";
-"Small Left" = "Solda Küçük";
-"Small Right" = "Sağda Küçük";
 "Small [text size]" = "Küçük";
 "Smoked glass" = "Füme cam";
+"Snug" = "Sıkı";
 "Soft" = "Yumuşak";
 "Soft tiles" = "Yumuşak döşemeler";
 "Soft tint" = "Yumuşak renk tonu";
@@ -1663,6 +1670,7 @@
 "Stale %@" = "Güncelliğini yitiren: %@";
 "Stale — last story %@" = "Eski — son haber %@";
 "Standard" = "Standart";
+"Start" = "Başlangıç";
 "Start fresh" = "Baştan başla";
 "Start music in the Music app or Spotify and Listen reads over it. That app's controls take over the lock screen." = "Music uygulamasında veya Spotify'da müzik başlatın; Dinle özelliği müziğin üzerine haberleri okur. Kilit ekranındaki kontrolleri o uygulama yönetir.";
 "Start reading" = "Okumaya başla";
@@ -1723,7 +1731,6 @@
 "Story settings" = "Haber ayarları";
 "Story styles" = "Haber stilleri";
 "Story title" = "Haber başlığı";
-"Story title preview" = "Haber başlığı önizlemesi";
 "Story titles" = "Haber başlıkları";
 "Story titles layout" = "Haber başlıkları düzeni";
 "Story view" = "Haber görünümü";
@@ -1797,6 +1804,8 @@
 "Text from last hour" = "Son bir saatin metni";
 "Text from yesterday" = "Dünden kalan metin";
 "Text only" = "Yalnızca metin";
+"Text previews, image previews, image side, density, and row styles" = "Metin önizlemeleri, görsel önizlemeleri, görsel tarafı, yoğunluk ve satır stilleri";
+"Text size" = "Metin boyutu";
 "Text view" = "Metin görünümü";
 "Text view conveniently extracts the story" = "Metin görünümü, haberin içeriğini kolayca ayıklar";
 "Texture" = "Doku";

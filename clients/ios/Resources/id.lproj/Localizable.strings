@@ -174,6 +174,7 @@
 "ALL" = "SEMUA";
 "About %@ this month at your pace." = "Sekitar %@ bulan ini dengan laju penggunaan Anda.";
 "About NewsBlur" = "Tentang NewsBlur";
+"Above" = "Di Atas";
 "Accent [voice filter]" = "Aksen";
 "Accept all" = "Terima semua";
 "Account" = "Akun";
@@ -308,6 +309,7 @@
 "Authenticating" = "Mengautentikasi";
 "Author" = "Penulis";
 "Author avatar" = "Avatar penulis";
+"Author · Date" = "Penulis · Tanggal";
 "Auto" = "Otomatis";
 "Auto follows system appearance" = "Otomatis mengikuti tampilan sistem";
 "Auto scroll" = "Gulir otomatis";
@@ -324,6 +326,7 @@
 "Back to review" = "Kembali ke tinjauan";
 "Back to story titles" = "Kembali ke judul artikel";
 "Based on your interests" = "Berdasarkan minat Anda";
+"Below" = "Di Bawah";
 "Bento Tile" = "Ubin Bento";
 "Bike touring and long-distance cycling trip reports" = "Tur sepeda dan laporan perjalanan bersepeda jarak jauh";
 "Billed at %1$@¢ each: %2$@." = "Ditagih %1$@¢ per kredit: %2$@.";
@@ -483,8 +486,11 @@
 "Custom feed title" = "Judul feed kustom";
 "Custom server" = "Server khusus";
 "Customize" = "Sesuaikan";
+"Customize Header" = "Sesuaikan Header";
+"Customize Story" = "Sesuaikan Artikel";
 "Customize actions…" = "Sesuaikan tindakan…";
 "Customize auto-read by site or folder" = "Sesuaikan tandai otomatis sebagai telah dibaca per situs atau folder";
+"Customize story titles in Style" = "Sesuaikan judul artikel di Gaya";
 "Cycling" = "Bersepeda";
 "Daily" = "Harian";
 "Daily Briefing" = "Ringkasan Harian";
@@ -503,6 +509,7 @@
 "Dashed log" = "Log bergaris putus-putus";
 "Dashed rail" = "Rel putus-putus";
 "Date" = "Tanggal";
+"Date · Author" = "Tanggal · Penulis";
 "Dateline" = "Baris tanggal";
 "Dead sites" = "Situs yang tidak aktif";
 "Dead sites it muted are unmuted." = "Situs tidak aktif yang dibisukannya kini dibatalkan bisukannya.";
@@ -588,6 +595,7 @@
 "Email" = "Email";
 "Ember Orange" = "Oranye Bara";
 "Enabled" = "Diaktifkan";
+"End" = "Akhir";
 "End of feed" = "Akhir feed";
 "Engineers writing about how large systems fail" = "Insinyur menulis tentang penyebab kegagalan sistem berskala besar";
 "Enter URL phrase..." = "Masukkan frasa URL...";
@@ -756,6 +764,7 @@
 "Grid Height" = "Tinggi Kisi";
 "Grid styles" = "Gaya kisi";
 "Hairline rule" = "Garis tipis";
+"Header pad" = "Bantalan header";
 "Headlines" = "Judul berita";
 "Height" = "Tinggi";
 "Hero + pairs" = "Hero + pasangan";
@@ -790,6 +799,7 @@
 "Image Classifier" = "Pengklasifikasi Gambar";
 "Image actions" = "Tindakan gambar";
 "Image classifier" = "Pengklasifikasi gambar";
+"Image side" = "Sisi gambar";
 "Images" = "Gambar";
 "Images from %@ days ago" = "Gambar dari %@ hari yang lalu";
 "Images from %@ hours ago" = "Gambar dari %@ jam yang lalu";
@@ -863,8 +873,6 @@
 "L" = "L";
 "Language" = "Bahasa";
 "Large" = "Besar";
-"Large Left" = "Besar Kiri";
-"Large Right" = "Besar Kanan";
 "Large [text size]" = "Besar";
 "Larger lede" = "Teks pengantar lebih besar";
 "Last used" = "Terakhir digunakan";
@@ -893,6 +901,7 @@
 "Light tint" = "Warna lembut";
 "Like" = "Suka";
 "Like beats any number of dislikes:" = "Satu suka mengalahkan berapa pun jumlah tidak suka:";
+"Line space" = "Jarak baris";
 "Linen" = "Linen";
 "List" = "Daftar";
 "List style" = "Gaya daftar";
@@ -935,7 +944,6 @@
 "Login as…" = "Masuk sebagai…";
 "Login: %@" = "Login: %@";
 "Logout" = "Keluar";
-"Long" = "Panjang";
 "Long Reads" = "Bacaan Panjang";
 "Long [preview length]" = "Panjang";
 "Long essays about cities, housing and public transit" = "Esai panjang tentang kota, perumahan, dan transportasi umum";
@@ -945,6 +953,7 @@
 "Long reads for later" = "Bacaan panjang untuk nanti";
 "Longer articles worth setting time aside for" = "Artikel panjang yang layak diluangkan waktu untuk membacanya";
 "Lookbook" = "Buku Gaya";
+"Loose" = "Renggang";
 "Lower music while voice speaks" = "Kecilkan volume musik saat suara berbicara";
 "Magazine" = "Majalah";
 "Magazine styles" = "Gaya majalah";
@@ -1013,6 +1022,7 @@
 "Merge" = "Gabungkan";
 "Merge %1$@ into %2$@" = "Gabungkan %1$@ ke dalam %2$@";
 "Meter" = "Meter";
+"Middle" = "Tengah";
 "Mode" = "Mode";
 "Model" = "Model";
 "Modified" = "Diubah";
@@ -1142,7 +1152,6 @@
 "No unread stories" = "Tidak ada artikel yang belum dibaca";
 "No usage billing charges yet." = "Belum ada biaya penagihan berdasarkan penggunaan.";
 "No voices match these filters" = "Tidak ada suara yang cocok dengan filter ini";
-"None" = "Tidak ada";
 "None [how many new sites to suggest for each folder: none at all]" = "Tidak ada";
 "None left until %@" = "Tidak ada yang tersisa hingga %@";
 "None of your folders is over %@ now." = "Tidak ada folder Anda yang melebihi %@ saat ini.";
@@ -1289,7 +1298,6 @@
 "Preset" = "Prasetel";
 "Preview" = "Pratinjau";
 "Preview ended. Premium Archive unlocks full stories" = "Pratinjau berakhir. Premium Archive membuka akses ke artikel lengkap";
-"Preview images" = "Gambar pratinjau";
 "Preview this voice" = "Pratinjau suara ini";
 "Preview · %@ left" = "Pratinjau · tersisa %@";
 "Preview — not yet subscribed" = "Pratinjau — belum berlangganan";
@@ -1425,6 +1433,7 @@
 "Revised as you asked: “%@”" = "Direvisi sesuai permintaan Anda: “%@”";
 "Revising..." = "Merevisi...";
 "Rich" = "Kaya";
+"Right" = "Kanan";
 "Right Footer" = "Footer kanan";
 "Right footer hidden. Tap to show reading progress." = "Footer kanan tersembunyi. Ketuk untuk menampilkan progres membaca.";
 "River of News (reading by folder)" = "Aliran Berita (membaca berdasarkan folder)";
@@ -1536,7 +1545,6 @@
 "Sharing" = "Membagikan";
 "Sharp corners" = "Sudut tajam";
 "Shelf" = "Rak";
-"Short" = "Pendek";
 "Short [grid height]" = "Pendek";
 "Short [preview length]" = "Pendek";
 "Show" = "Tampilkan";
@@ -1619,10 +1627,9 @@
 "Slim stripe" = "Garis tipis";
 "Slower" = "Lebih lambat";
 "Small" = "Kecil";
-"Small Left" = "Kiri Kecil";
-"Small Right" = "Kanan Kecil";
 "Small [text size]" = "Kecil";
 "Smoked glass" = "Kaca asap";
+"Snug" = "Rapat";
 "Soft" = "Lembut";
 "Soft tiles" = "Ubin lembut";
 "Soft tint" = "Warna lembut";
@@ -1663,6 +1670,7 @@
 "Stale %@" = "Kedaluwarsa %@";
 "Stale — last story %@" = "Usang — artikel terakhir %@";
 "Standard" = "Standar";
+"Start" = "Mulai";
 "Start fresh" = "Mulai dari awal";
 "Start music in the Music app or Spotify and Listen reads over it. That app's controls take over the lock screen." = "Putar musik di aplikasi Musik atau Spotify, lalu Listen akan membacakan berita di atasnya. Kontrol aplikasi tersebut akan mengambil alih layar terkunci.";
 "Start reading" = "Mulai membaca";
@@ -1723,7 +1731,6 @@
 "Story settings" = "Pengaturan artikel";
 "Story styles" = "Gaya artikel";
 "Story title" = "Judul artikel";
-"Story title preview" = "Pratinjau judul artikel";
 "Story titles" = "Judul artikel";
 "Story titles layout" = "Tata letak judul artikel";
 "Story view" = "Tampilan artikel";
@@ -1797,6 +1804,8 @@
 "Text from last hour" = "Teks dari satu jam terakhir";
 "Text from yesterday" = "Teks dari kemarin";
 "Text only" = "Teks saja";
+"Text previews, image previews, image side, density, and row styles" = "Pratinjau teks, pratinjau gambar, posisi gambar, kerapatan, dan gaya baris";
+"Text size" = "Ukuran teks";
 "Text view" = "Tampilan teks";
 "Text view conveniently extracts the story" = "Tampilan Teks mengekstrak isi artikel dengan praktis";
 "Texture" = "Tekstur";

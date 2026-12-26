@@ -174,6 +174,7 @@
 "ALL" = "הכול";
 "About %@ this month at your pace." = "בקצב שלך, החודש צפויים לשמש בערך %@.";
 "About NewsBlur" = "על NewsBlur";
+"Above" = "מעל";
 "Accent [voice filter]" = "מבטא";
 "Accept all" = "אישור הכול";
 "Account" = "חשבון";
@@ -308,6 +309,7 @@
 "Authenticating" = "מתבצע אימות";
 "Author" = "מחבר";
 "Author avatar" = "תמונת אווטאר של המחבר";
+"Author · Date" = "מחבר · תאריך";
 "Auto" = "אוטומטי";
 "Auto follows system appearance" = "אוטומטי: בהתאם למראה המערכת";
 "Auto scroll" = "גלילה אוטומטית";
@@ -324,6 +326,7 @@
 "Back to review" = "חזרה לסקירה";
 "Back to story titles" = "חזרה לכותרות הכתבות";
 "Based on your interests" = "על סמך תחומי העניין שלך";
+"Below" = "מתחת";
 "Bento Tile" = "אריח בנטו";
 "Bike touring and long-distance cycling trip reports" = "יומני מסעות מטיולי אופניים ומרכיבות למרחקים ארוכים";
 "Billed at %1$@¢ each: %2$@." = "חיוב של %1$@¢ לכל קרדיט: %2$@.";
@@ -483,8 +486,11 @@
 "Custom feed title" = "כותרת פיד מותאמת אישית";
 "Custom server" = "שרת מותאם אישית";
 "Customize" = "התאמה אישית";
+"Customize Header" = "התאמה אישית של הכותרת העליונה";
+"Customize Story" = "התאמה אישית של הכתבה";
 "Customize actions…" = "התאמה אישית של פעולות…";
 "Customize auto-read by site or folder" = "התאמה אישית של סימון אוטומטי כנקרא לפי אתר או תיקייה";
+"Customize story titles in Style" = "התאמה אישית של כותרות כתבות בסגנון";
 "Cycling" = "רכיבה על אופניים";
 "Daily" = "יומי";
 "Daily Briefing" = "תדריך יומי";
@@ -503,6 +509,7 @@
 "Dashed log" = "יומן מקווקו";
 "Dashed rail" = "מסילה מקווקוות";
 "Date" = "תאריך";
+"Date · Author" = "תאריך · מחבר";
 "Dateline" = "תאריך ומקום";
 "Dead sites" = "אתרים לא פעילים";
 "Dead sites it muted are unmuted." = "השתקת האתרים הלא פעילים בוטלה.";
@@ -588,6 +595,7 @@
 "Email" = "אימייל";
 "Ember Orange" = "כתום גחלים";
 "Enabled" = "מופעל";
+"End" = "סוף";
 "End of feed" = "סוף הפיד";
 "Engineers writing about how large systems fail" = "מהנדסים כותבים על כשלים במערכות גדולות";
 "Enter URL phrase..." = "הקלדת ביטוי כתובת URL...";
@@ -756,6 +764,7 @@
 "Grid Height" = "גובה הרשת";
 "Grid styles" = "סגנונות רשת";
 "Hairline rule" = "קו דקיק";
+"Header pad" = "ריפוד הכותרת";
 "Headlines" = "כותרות";
 "Height" = "גובה";
 "Hero + pairs" = "ראשי + זוגות";
@@ -790,6 +799,7 @@
 "Image Classifier" = "מסווג תמונות";
 "Image actions" = "פעולות תמונה";
 "Image classifier" = "מסווג תמונות";
+"Image side" = "צד התמונה";
 "Images" = "תמונות";
 "Images from %@ days ago" = "תמונות מלפני %@ ימים";
 "Images from %@ hours ago" = "תמונות מלפני %@ שעות";
@@ -863,8 +873,6 @@
 "L" = "L";
 "Language" = "שפה";
 "Large" = "גדול";
-"Large Left" = "גדול משמאל";
-"Large Right" = "גדול מימין";
 "Large [text size]" = "גדול";
 "Larger lede" = "פתיח גדול יותר";
 "Last used" = "בשימוש לאחרונה";
@@ -893,6 +901,7 @@
 "Light tint" = "גוון בהיר";
 "Like" = "אהבתי";
 "Like beats any number of dislikes:" = "לייק גובר על כל מספר של דיסלייקים:";
+"Line space" = "ריווח בין שורות";
 "Linen" = "פשתן";
 "List" = "רשימה";
 "List style" = "סגנון רשימה";
@@ -935,7 +944,6 @@
 "Login as…" = "התחברות בתור…";
 "Login: %@" = "התחברות: %@";
 "Logout" = "התנתקות";
-"Long" = "ארוך";
 "Long Reads" = "קריאות ארוכות";
 "Long [preview length]" = "ארוך";
 "Long essays about cities, housing and public transit" = "מסות ארוכות על ערים, דיור ותחבורה ציבורית";
@@ -945,6 +953,7 @@
 "Long reads for later" = "כתבות ארוכות לקריאה מאוחר יותר";
 "Longer articles worth setting time aside for" = "כתבות ארוכות שכדאי לפנות להן זמן";
 "Lookbook" = "אלבום השראה";
+"Loose" = "רפוי";
 "Lower music while voice speaks" = "הנמכת המוזיקה בזמן שהקריינות מדברת";
 "Magazine" = "מגזין";
 "Magazine styles" = "סגנונות מגזין";
@@ -1013,6 +1022,7 @@
 "Merge" = "מיזוג";
 "Merge %1$@ into %2$@" = "מיזוג %1$@ לתוך %2$@";
 "Meter" = "מד";
+"Middle" = "אמצע";
 "Mode" = "מצב";
 "Model" = "מודל";
 "Modified" = "שונה";
@@ -1142,7 +1152,6 @@
 "No unread stories" = "אין כתבות שלא נקראו";
 "No usage billing charges yet." = "עדיין אין חיובים לפי שימוש.";
 "No voices match these filters" = "אין קולות שתואמים למסננים האלה";
-"None" = "ללא";
 "None [how many new sites to suggest for each folder: none at all]" = "ללא";
 "None left until %@" = "לא נותרו קרדיטים עד %@";
 "None of your folders is over %@ now." = "אף אחת מהתיקיות שלך לא חורגת כעת מ־%@.";
@@ -1289,7 +1298,6 @@
 "Preset" = "הגדרה מוגדרת מראש";
 "Preview" = "תצוגה מקדימה";
 "Preview ended. Premium Archive unlocks full stories" = "התצוגה המקדימה הסתיימה. Premium Archive פותח גישה לכתבות המלאות";
-"Preview images" = "תמונות תצוגה מקדימה";
 "Preview this voice" = "תצוגה מקדימה של הקול הזה";
 "Preview · %@ left" = "תצוגה מקדימה · נותר %@";
 "Preview — not yet subscribed" = "תצוגה מקדימה — עדיין לא נרשמת כמנוי";
@@ -1425,6 +1433,7 @@
 "Revised as you asked: “%@”" = "עודכן לפי בקשתך: ״%@״";
 "Revising..." = "עדכון...";
 "Rich" = "עשיר";
+"Right" = "ימין";
 "Right Footer" = "כותרת תחתונה ימנית";
 "Right footer hidden. Tap to show reading progress." = "הכותרת התחתונה הימנית מוסתרת. הקישו כדי להציג את התקדמות הקריאה.";
 "River of News (reading by folder)" = "זרם החדשות (קריאה לפי תיקייה)";
@@ -1536,7 +1545,6 @@
 "Sharing" = "משתף";
 "Sharp corners" = "פינות חדות";
 "Shelf" = "מדף";
-"Short" = "קצר";
 "Short [grid height]" = "נמוך";
 "Short [preview length]" = "קצר";
 "Show" = "הצגה";
@@ -1619,10 +1627,9 @@
 "Slim stripe" = "פס דק";
 "Slower" = "איטי יותר";
 "Small" = "קטן";
-"Small Left" = "קטן משמאל";
-"Small Right" = "קטן מימין";
 "Small [text size]" = "קטן";
 "Smoked glass" = "זכוכית מעושנת";
+"Snug" = "צמוד";
 "Soft" = "רך";
 "Soft tiles" = "אריחים רכים";
 "Soft tint" = "גוון עדין";
@@ -1663,6 +1670,7 @@
 "Stale %@" = "מיושן: %@";
 "Stale — last story %@" = "לא מעודכן — הכתבה האחרונה %@";
 "Standard" = "רגיל";
+"Start" = "התחלה";
 "Start fresh" = "התחלה מחדש";
 "Start music in the Music app or Spotify and Listen reads over it. That app's controls take over the lock screen." = "הפעילו מוזיקה באפליקציית Music או ב-Spotify, ו-Listen יקרא מעליה. הפקדים של אותה אפליקציה ישתלטו על מסך הנעילה.";
 "Start reading" = "התחל לקרוא";
@@ -1723,7 +1731,6 @@
 "Story settings" = "הגדרות כתבה";
 "Story styles" = "עיצובי כתבות";
 "Story title" = "כותרת הכתבה";
-"Story title preview" = "תצוגה מקדימה של כותרת הכתבה";
 "Story titles" = "כותרות כתבות";
 "Story titles layout" = "פריסת כותרות הכתבות";
 "Story view" = "תצוגת כתבה";
@@ -1797,6 +1804,8 @@
 "Text from last hour" = "טקסט מהשעה האחרונה";
 "Text from yesterday" = "טקסט מאתמול";
 "Text only" = "טקסט בלבד";
+"Text previews, image previews, image side, density, and row styles" = "תצוגות מקדימות של טקסט ותמונות, צד התמונה, צפיפות וסגנונות שורות";
+"Text size" = "גודל הטקסט";
 "Text view" = "תצוגת טקסט";
 "Text view conveniently extracts the story" = "תצוגת הטקסט מחלצת את הכתבה בנוחות";
 "Texture" = "מרקם";

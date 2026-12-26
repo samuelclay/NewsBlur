@@ -1421,6 +1421,9 @@ msgstr "API istekleri"
 msgid "About %(cost)s this month at your pace."
 msgstr "Bu ay, mevcut hızınızla yaklaşık %(cost)s."
 
+msgid "Above"
+msgstr "Üst"
+
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "Elbette. Eğiticiyi açın ve sıfırlamak için beğeni ya da beğenmeme işaretlerini kaldırın."
 
@@ -2045,6 +2048,9 @@ msgstr "Yazar filtreleri bu görünümde hiç haber bulamadı."
 msgid "Author name"
 msgstr "Yazar adı"
 
+msgid "Author · Date"
+msgstr "Yazar · Tarih"
+
 msgid "Author: "
 msgstr "Yazar: "
 
@@ -2142,6 +2148,9 @@ msgstr "Eğitimi başlat"
 
 msgid "Behavior"
 msgstr "Davranış"
+
+msgid "Below"
+msgstr "Aşağıda"
 
 msgid "Below the story"
 msgstr "Haberin altında"
@@ -2770,9 +2779,6 @@ msgstr "Sütunlar"
 msgid "Comfortable"
 msgstr "Rahat"
 
-msgid "Comfortable spacing: less dense"
-msgstr "Rahat aralık: daha seyrek"
-
 msgid "Commands output JSON you can pipe straight to jq."
 msgstr "Komutlar, doğrudan jq'ya aktarabileceğiniz JSON çıktısı verir."
 
@@ -2801,9 +2807,6 @@ msgstr "Kompakt kayıt defteri"
 
 msgid "Compact media"
 msgstr "Kompakt medya"
-
-msgid "Compact spacing: more dense"
-msgstr "Kompakt aralık: daha sıkışık"
 
 msgid "Complete data ownership"
 msgstr "Veriler üzerinde tam sahiplik"
@@ -3101,11 +3104,23 @@ msgstr "Özel simge"
 msgid "Customize"
 msgstr "Özelleştir"
 
+msgid "Customize Header"
+msgstr "Üst Bilgiyi Özelleştir"
+
+msgid "Customize Story"
+msgstr "Haberi Özelleştir"
+
 msgid "Customize auto-read by site or folder"
 msgstr "Otomatik okumayı siteye veya klasöre göre özelleştirin"
 
 msgid "Customize briefing sections and delivery schedule"
 msgstr "Özet bölümlerini ve gönderim zamanlamasını özelleştirin"
+
+msgid "Customize in Style →"
+msgstr "Stil bölümünden özelleştirin →"
+
+msgid "Customize story titles in Style →"
+msgstr "Haber başlıklarını Stil bölümünde özelleştirin →"
 
 msgid "Customize with Claude Code"
 msgstr "Claude Code ile özelleştirin"
@@ -3192,6 +3207,9 @@ msgstr "Kesik çizgili tel"
 
 msgid "Date"
 msgstr "Tarih"
+
+msgid "Date · Author"
+msgstr "Tarih · Yazar"
 
 #, python-format
 msgid "Date: %(value_1)s → %(value_2)s"
@@ -3300,6 +3318,9 @@ msgstr "Sunum"
 
 msgid "Density"
 msgstr "Yoğunluk"
+
+msgid "Density, fonts, and row styles live in the Style menu"
+msgstr "Yoğunluk, yazı tipleri ve satır stilleri Stil menüsünde bulunur"
 
 msgid "Describe"
 msgstr "Tarif edin"
@@ -3432,12 +3453,6 @@ msgstr "Çift tıklamada işlem yapma"
 
 msgid "Don't see your subreddit? Subscribe directly by name."
 msgstr "Subreddit'inizi göremiyor musunuz? Adını yazarak doğrudan abone olun."
-
-msgid "Don't show a preview, only show the story title"
-msgstr "Önizlemeyi gösterme, yalnızca haber başlığını göster"
-
-msgid "Don't show a thumbnail"
-msgstr "Küçük resim gösterme"
 
 msgid "Don't split folders for their size"
 msgstr "Klasörleri boyutlarına göre bölme"
@@ -3632,6 +3647,9 @@ msgstr "Sosyal özellikleri etkinleştir"
 
 msgid "Enable the sites you want"
 msgstr "İstediğiniz siteleri etkinleştirin"
+
+msgid "End"
+msgstr "Son"
 
 msgid "Engineers writing about how large systems fail"
 msgstr "Büyük sistemlerin nasıl arızalandığını anlatan mühendisler"
@@ -4988,11 +5006,14 @@ msgstr "Görsel sınıflandırıcı"
 msgid "Image must be smaller than 5MB"
 msgstr "Görsel 5 MB'tan küçük olmalıdır"
 
-msgid "Image preview"
-msgstr "Görsel önizlemesi"
-
 msgid "Image prompt"
 msgstr "Görsel istemi"
+
+msgid "Image side"
+msgstr "Görsel tarafı"
+
+msgid "Image size"
+msgstr "Görsel boyutu"
 
 msgid "Images"
 msgstr "Görseller"
@@ -5375,18 +5396,6 @@ msgstr "Dil ve saat"
 
 msgid "Large"
 msgstr "Büyük"
-
-msgid "Large image thumbnail on the left"
-msgstr "Solda büyük görsel"
-
-msgid "Large image thumbnail on the right"
-msgstr "Sağda büyük görsel"
-
-msgid "Large, left"
-msgstr "Büyük, sol"
-
-msgid "Large, right"
-msgstr "Büyük, sağda"
 
 msgid "Larger lede"
 msgstr "Daha büyük giriş metni"
@@ -5929,6 +5938,9 @@ msgstr "Ölçer"
 
 msgid "Microphone blocked - click the lock icon in your browser's address bar to enable"
 msgstr "Mikrofon engellendi - etkinleştirmek için tarayıcınızın adres çubuğundaki kilit simgesine tıklayın"
+
+msgid "Middle"
+msgstr "Orta"
 
 msgid "Misc"
 msgstr "Diğer"
@@ -7075,6 +7087,9 @@ msgstr "Seçenek 4:"
 msgid "Options"
 msgstr "Seçenekler"
 
+msgid "Order"
+msgstr "Sıralama"
+
 msgid "Order: Newest first"
 msgstr "Sıralama: En yeniden eskiye"
 
@@ -7497,6 +7512,9 @@ msgstr "Bu sesi önizle"
 msgid "Previewing %(seconds)s second. Premium Archive unlocks full stories"
 msgid_plural "Previewing %(seconds)s seconds. Premium Archive unlocks full stories"
 msgstr[0] "%(seconds)s saniyelik önizleme. Premium Archive haberlerin tamamının sesli okunmasını sağlar"
+
+msgid "Previews & style"
+msgstr "Önizlemeler ve stil"
 
 msgid "Previous folder"
 msgstr "Önceki klasör"
@@ -8187,9 +8205,6 @@ msgstr "Yuvarlak haplar"
 msgid "Row wash"
 msgstr "Satır gölgelendirmesi"
 
-msgid "Rows in the sidebar and the story list"
-msgstr "Kenar çubuğundaki ve haber listesindeki satırlar"
-
 msgid "Ruled card"
 msgstr "Çizgili kart"
 
@@ -8827,9 +8842,6 @@ msgstr "Göster"
 msgid "Show Folders"
 msgstr "Klasörleri Göster"
 
-msgid "Show a preview of the story"
-msgstr "Haberin önizlemesini göster"
-
 msgid "Show all animations"
 msgstr "Tüm animasyonları göster"
 
@@ -9071,18 +9083,6 @@ msgstr "Küçük"
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "Abone sayısı en hızlı artan küçük yayın akışları"
 
-msgid "Small image thumbnail on the left"
-msgstr "Solda küçük görsel"
-
-msgid "Small image thumbnail on the right"
-msgstr "Sağda küçük görsel"
-
-msgid "Small, left"
-msgstr "Küçük, solda"
-
-msgid "Small, right"
-msgstr "Küçük, sağda"
-
 msgid "Smoked glass"
 msgstr "Füme cam"
 
@@ -9215,8 +9215,8 @@ msgstr "Boşluk tuşu eylemi"
 msgid "Space bar page down distance as percentage of screen"
 msgstr "Boşluk çubuğuyla sayfa aşağı kaydırma mesafesi (ekran yüzdesi)"
 
-msgid "Spacing"
-msgstr "Aralık"
+msgid "Spacing & fonts"
+msgstr "Boşluklar ve yazı tipleri"
 
 msgid "Spanish"
 msgstr "İspanyolca"
@@ -9336,6 +9336,9 @@ msgstr "Geçerli haberi yıldızla veya yıldızını kaldır"
 
 msgid "Stars"
 msgstr "Yıldızlar"
+
+msgid "Start"
+msgstr "Başlangıç"
 
 msgid "Start Training Site by Site"
 msgstr "Site Site Eğitmeye Başla"
@@ -9557,9 +9560,6 @@ msgstr "Haber kartları kendi ekranında açılır"
 
 msgid "Story clustering"
 msgstr "Haber kümeleme"
-
-msgid "Story content preview"
-msgstr "Haber içeriği önizlemesi"
 
 msgid "Story highlights"
 msgstr "Haber öne çıkanları"
@@ -9949,6 +9949,9 @@ msgstr "Metin filtreleri bu görünümde haber bulamadı."
 
 msgid "Text only"
 msgstr "Yalnızca metin"
+
+msgid "Text previews, image previews, image side, and row styles live in the Style menu"
+msgstr "Metin önizlemeleri, görsel önizlemeleri, görsel tarafı ve satır stilleri Stil menüsünde bulunur"
 
 msgid "Text size"
 msgstr "Metin boyutu"
@@ -10455,9 +10458,6 @@ msgstr "Başlık İfadeleri"
 
 msgid "Title Regex"
 msgstr "Başlık Düzenli İfadesi"
-
-msgid "Title and preview"
-msgstr "Başlık ve önizleme"
 
 #, python-format
 msgid "Title filters found no stories in %(context)s."

@@ -1415,6 +1415,9 @@ msgstr "คำขอ API"
 msgid "About %(cost)s this month at your pace."
 msgstr "คาดว่าจะใช้ประมาณ %(cost)s ในเดือนนี้ตามอัตราการใช้งานของคุณ"
 
+msgid "Above"
+msgstr "ด้านบน"
+
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "ได้แน่นอน เปิดเครื่องมือฝึก แล้วลบเครื่องหมายชอบหรือไม่ชอบเพื่อรีเซ็ต"
 
@@ -2035,6 +2038,9 @@ msgstr "ตัวกรองผู้เขียนไม่พบบทคว
 msgid "Author name"
 msgstr "ชื่อผู้เขียน"
 
+msgid "Author · Date"
+msgstr "ผู้เขียน · วันที่"
+
 msgid "Author: "
 msgstr "ผู้เขียน: "
 
@@ -2132,6 +2138,9 @@ msgstr "เริ่มฝึก"
 
 msgid "Behavior"
 msgstr "ลักษณะการทำงาน"
+
+msgid "Below"
+msgstr "ด้านล่าง"
 
 msgid "Below the story"
 msgstr "ใต้บทความ"
@@ -2754,9 +2763,6 @@ msgstr "คอลัมน์"
 msgid "Comfortable"
 msgstr "สบายตา"
 
-msgid "Comfortable spacing: less dense"
-msgstr "ระยะห่างสบายตา: แน่นน้อยลง"
-
 msgid "Commands output JSON you can pipe straight to jq."
 msgstr "คำสั่งจะแสดงผลเป็น JSON ซึ่งส่งต่อเข้า jq ได้โดยตรง"
 
@@ -2783,9 +2789,6 @@ msgstr "บัญชีรายการแบบกะทัดรัด"
 
 msgid "Compact media"
 msgstr "สื่อขนาดกะทัดรัด"
-
-msgid "Compact spacing: more dense"
-msgstr "ระยะห่างกะทัดรัด: แน่นขึ้น"
 
 msgid "Complete data ownership"
 msgstr "เป็นเจ้าของข้อมูลได้อย่างเต็มที่"
@@ -3079,11 +3082,23 @@ msgstr "ไอคอนกำหนดเอง"
 msgid "Customize"
 msgstr "ปรับแต่ง"
 
+msgid "Customize Header"
+msgstr "ปรับแต่งส่วนหัว"
+
+msgid "Customize Story"
+msgstr "ปรับแต่งบทความ"
+
 msgid "Customize auto-read by site or folder"
 msgstr "ปรับแต่งการทำเครื่องหมายว่าอ่านอัตโนมัติตามเว็บไซต์หรือโฟลเดอร์"
 
 msgid "Customize briefing sections and delivery schedule"
 msgstr "ปรับแต่งส่วนต่างๆ ของสรุปข่าวและกำหนดเวลาส่ง"
+
+msgid "Customize in Style →"
+msgstr "ปรับแต่งใน Style →"
+
+msgid "Customize story titles in Style →"
+msgstr "ปรับแต่งชื่อบทความได้ที่ รูปแบบ →"
 
 msgid "Customize with Claude Code"
 msgstr "ปรับแต่งด้วย Claude Code"
@@ -3170,6 +3185,9 @@ msgstr "เส้นโครงแบบประ"
 
 msgid "Date"
 msgstr "วันที่"
+
+msgid "Date · Author"
+msgstr "วันที่ · ผู้เขียน"
 
 #, python-format
 msgid "Date: %(value_1)s → %(value_2)s"
@@ -3278,6 +3296,9 @@ msgstr "การนำเสนอ"
 
 msgid "Density"
 msgstr "ความหนาแน่น"
+
+msgid "Density, fonts, and row styles live in the Style menu"
+msgstr "ปรับความหนาแน่น แบบอักษร และรูปแบบแถวได้ในเมนู Style"
 
 msgid "Describe"
 msgstr "อธิบาย"
@@ -3408,12 +3429,6 @@ msgstr "ไม่ต้องทำอะไรเมื่อดับเบิ
 
 msgid "Don't see your subreddit? Subscribe directly by name."
 msgstr "ไม่พบ subreddit ที่ต้องการใช่ไหม สมัครโดยระบุชื่อได้โดยตรง"
-
-msgid "Don't show a preview, only show the story title"
-msgstr "ไม่ต้องแสดงตัวอย่าง แสดงเฉพาะชื่อเรื่อง"
-
-msgid "Don't show a thumbnail"
-msgstr "ไม่ต้องแสดงภาพขนาดย่อ"
 
 msgid "Don't split folders for their size"
 msgstr "ไม่แบ่งโฟลเดอร์ตามขนาด"
@@ -3602,6 +3617,9 @@ msgstr "เปิดใช้ฟีเจอร์โซเชียล"
 
 msgid "Enable the sites you want"
 msgstr "เปิดใช้งานเว็บไซต์ที่คุณต้องการ"
+
+msgid "End"
+msgstr "สิ้นสุด"
 
 msgid "Engineers writing about how large systems fail"
 msgstr "วิศวกรเขียนเกี่ยวกับความล้มเหลวของระบบขนาดใหญ่"
@@ -4948,11 +4966,14 @@ msgstr "ตัวจำแนกรูปภาพ"
 msgid "Image must be smaller than 5MB"
 msgstr "รูปภาพต้องมีขนาดเล็กกว่า 5MB"
 
-msgid "Image preview"
-msgstr "ตัวอย่างรูปภาพ"
-
 msgid "Image prompt"
 msgstr "พรอมต์รูปภาพ"
+
+msgid "Image side"
+msgstr "ตำแหน่งรูปภาพ"
+
+msgid "Image size"
+msgstr "ขนาดรูปภาพ"
 
 msgid "Images"
 msgstr "รูปภาพ"
@@ -5331,18 +5352,6 @@ msgstr "ภาษาและเวลา"
 
 msgid "Large"
 msgstr "ใหญ่"
-
-msgid "Large image thumbnail on the left"
-msgstr "ภาพขนาดใหญ่ทางซ้าย"
-
-msgid "Large image thumbnail on the right"
-msgstr "ภาพขนาดย่อขนาดใหญ่ทางด้านขวา"
-
-msgid "Large, left"
-msgstr "ใหญ่ ซ้าย"
-
-msgid "Large, right"
-msgstr "ใหญ่ อยู่ด้านขวา"
 
 msgid "Larger lede"
 msgstr "ข้อความเกริ่นนำขนาดใหญ่ขึ้น"
@@ -5883,6 +5892,9 @@ msgstr "มาตรวัด"
 
 msgid "Microphone blocked - click the lock icon in your browser's address bar to enable"
 msgstr "ไมโครโฟนถูกบล็อก — คลิกไอคอนแม่กุญแจในแถบที่อยู่ของเบราว์เซอร์เพื่อเปิดใช้งาน"
+
+msgid "Middle"
+msgstr "ตรงกลาง"
 
 msgid "Misc"
 msgstr "เบ็ดเตล็ด"
@@ -7013,6 +7025,9 @@ msgstr "ตัวเลือก 4:"
 msgid "Options"
 msgstr "ตัวเลือก"
 
+msgid "Order"
+msgstr "ลำดับ"
+
 msgid "Order: Newest first"
 msgstr "เรียงลำดับ: ใหม่ที่สุดก่อน"
 
@@ -7423,6 +7438,9 @@ msgstr "ลองฟังเสียงนี้"
 msgid "Previewing %(seconds)s second. Premium Archive unlocks full stories"
 msgid_plural "Previewing %(seconds)s seconds. Premium Archive unlocks full stories"
 msgstr[0] "กำลังดูตัวอย่าง %(seconds)s วินาที Premium Archive ปลดล็อกบทความฉบับเต็ม"
+
+msgid "Previews & style"
+msgstr "ตัวอย่างและรูปแบบ"
 
 msgid "Previous folder"
 msgstr "โฟลเดอร์ก่อนหน้า"
@@ -8111,9 +8129,6 @@ msgstr "ปุ่มทรงแคปซูลมุมมน"
 msgid "Row wash"
 msgstr "แถบสีแถว"
 
-msgid "Rows in the sidebar and the story list"
-msgstr "แถวในแถบด้านข้างและรายการบทความ"
-
 msgid "Ruled card"
 msgstr "การ์ดมีเส้นบรรทัด"
 
@@ -8740,9 +8755,6 @@ msgstr "แสดง"
 msgid "Show Folders"
 msgstr "แสดงโฟลเดอร์"
 
-msgid "Show a preview of the story"
-msgstr "แสดงตัวอย่างบทความ"
-
 msgid "Show all animations"
 msgstr "แสดงภาพเคลื่อนไหวทั้งหมด"
 
@@ -8984,18 +8996,6 @@ msgstr "เล็ก"
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "ฟีดขนาดเล็กที่มีฐานผู้ติดตามเติบโตเร็วที่สุด"
 
-msgid "Small image thumbnail on the left"
-msgstr "ภาพขนาดย่อเล็กทางซ้าย"
-
-msgid "Small image thumbnail on the right"
-msgstr "ภาพขนาดย่อเล็กทางด้านขวา"
-
-msgid "Small, left"
-msgstr "เล็ก อยู่ด้านซ้าย"
-
-msgid "Small, right"
-msgstr "เล็ก, ขวา"
-
 msgid "Smoked glass"
 msgstr "กระจกสีชา"
 
@@ -9128,8 +9128,8 @@ msgstr "การทำงานของแป้นเว้นวรรค"
 msgid "Space bar page down distance as percentage of screen"
 msgstr "ระยะเลื่อนลงหนึ่งหน้าด้วย Spacebar เป็นเปอร์เซ็นต์ของหน้าจอ"
 
-msgid "Spacing"
-msgstr "ระยะห่าง"
+msgid "Spacing & fonts"
+msgstr "ระยะห่างและแบบอักษร"
 
 msgid "Spanish"
 msgstr "ภาษาสเปน"
@@ -9247,6 +9247,9 @@ msgstr "ติดดาวหรือเลิกติดดาวบทคว
 
 msgid "Stars"
 msgstr "ดาว"
+
+msgid "Start"
+msgstr "เริ่มต้น"
 
 msgid "Start Training Site by Site"
 msgstr "เริ่มฝึกทีละเว็บไซต์"
@@ -9468,9 +9471,6 @@ msgstr "การ์ดบทความเปิดในหน้าของ
 
 msgid "Story clustering"
 msgstr "การจัดกลุ่มบทความ"
-
-msgid "Story content preview"
-msgstr "ตัวอย่างเนื้อหาบทความ"
 
 msgid "Story highlights"
 msgstr "ไฮไลต์บทความ"
@@ -9858,6 +9858,9 @@ msgstr "ตัวกรองข้อความไม่พบบทควา
 
 msgid "Text only"
 msgstr "ข้อความเท่านั้น"
+
+msgid "Text previews, image previews, image side, and row styles live in the Style menu"
+msgstr "ตัวอย่างข้อความ ตัวอย่างรูปภาพ ตำแหน่งรูปภาพ และรูปแบบแถวอยู่ในเมนู Style"
 
 msgid "Text size"
 msgstr "ขนาดข้อความ"
@@ -10356,9 +10359,6 @@ msgstr "วลีในชื่อเรื่อง"
 
 msgid "Title Regex"
 msgstr "Regex ของชื่อเรื่อง"
-
-msgid "Title and preview"
-msgstr "ชื่อเรื่องและตัวอย่าง"
 
 #, python-format
 msgid "Title filters found no stories in %(context)s."

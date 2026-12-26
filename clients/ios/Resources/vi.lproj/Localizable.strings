@@ -174,6 +174,7 @@
 "ALL" = "TẤT CẢ";
 "About %@ this month at your pace." = "Với tốc độ hiện tại, tháng này bạn sẽ dùng khoảng %@.";
 "About NewsBlur" = "Giới thiệu về NewsBlur";
+"Above" = "Phía trên";
 "Accent [voice filter]" = "Giọng vùng miền";
 "Accept all" = "Chấp nhận tất cả";
 "Account" = "Tài khoản";
@@ -308,6 +309,7 @@
 "Authenticating" = "Đang xác thực";
 "Author" = "Tác giả";
 "Author avatar" = "Ảnh đại diện tác giả";
+"Author · Date" = "Tác giả · Ngày";
 "Auto" = "Tự động";
 "Auto follows system appearance" = "Tự động theo giao diện hệ thống";
 "Auto scroll" = "Tự động cuộn";
@@ -324,6 +326,7 @@
 "Back to review" = "Quay lại xem xét";
 "Back to story titles" = "Quay lại tiêu đề bài viết";
 "Based on your interests" = "Dựa trên sở thích của bạn";
+"Below" = "Phía dưới";
 "Bento Tile" = "Ô Bento";
 "Bike touring and long-distance cycling trip reports" = "Du lịch bằng xe đạp và ký sự những chuyến đạp xe đường dài";
 "Billed at %1$@¢ each: %2$@." = "Tính phí %1$@¢ mỗi tín dụng: %2$@.";
@@ -483,8 +486,11 @@
 "Custom feed title" = "Tiêu đề nguồn cấp tùy chỉnh";
 "Custom server" = "Máy chủ tùy chỉnh";
 "Customize" = "Tùy chỉnh";
+"Customize Header" = "Tùy chỉnh đầu trang";
+"Customize Story" = "Tùy chỉnh bài viết";
 "Customize actions…" = "Tùy chỉnh thao tác…";
 "Customize auto-read by site or folder" = "Tùy chỉnh chế độ tự động đánh dấu đã đọc theo trang hoặc thư mục";
+"Customize story titles in Style" = "Tùy chỉnh tiêu đề bài viết trong mục Kiểu dáng";
 "Cycling" = "Đạp xe";
 "Daily" = "Hằng ngày";
 "Daily Briefing" = "Bản tin hằng ngày";
@@ -503,6 +509,7 @@
 "Dashed log" = "Nhật ký nét đứt";
 "Dashed rail" = "Thanh gạch nét đứt";
 "Date" = "Ngày";
+"Date · Author" = "Ngày · Tác giả";
 "Dateline" = "Ngày tháng";
 "Dead sites" = "Trang web ngừng hoạt động";
 "Dead sites it muted are unmuted." = "Đã bật tiếng lại cho các trang web không còn hoạt động mà AI đã tắt tiếng.";
@@ -588,6 +595,7 @@
 "Email" = "Email";
 "Ember Orange" = "Cam than hồng";
 "Enabled" = "Đã bật";
+"End" = "Kết thúc";
 "End of feed" = "Cuối nguồn cấp";
 "Engineers writing about how large systems fail" = "Kỹ sư viết về cách các hệ thống lớn gặp sự cố";
 "Enter URL phrase..." = "Nhập cụm URL…";
@@ -756,6 +764,7 @@
 "Grid Height" = "Chiều cao lưới";
 "Grid styles" = "Kiểu lưới";
 "Hairline rule" = "Đường kẻ mảnh";
+"Header pad" = "Khoảng đệm đầu trang";
 "Headlines" = "Tiêu đề";
 "Height" = "Chiều cao";
 "Hero + pairs" = "Bài nổi bật + các cặp";
@@ -790,6 +799,7 @@
 "Image Classifier" = "Bộ phân loại hình ảnh";
 "Image actions" = "Thao tác với hình ảnh";
 "Image classifier" = "Bộ phân loại hình ảnh";
+"Image side" = "Vị trí ảnh";
 "Images" = "Hình ảnh";
 "Images from %@ days ago" = "Hình ảnh từ %@ ngày trước";
 "Images from %@ hours ago" = "Hình ảnh từ %@ giờ trước";
@@ -863,8 +873,6 @@
 "L" = "L";
 "Language" = "Ngôn ngữ";
 "Large" = "Lớn";
-"Large Left" = "Lớn bên trái";
-"Large Right" = "Lớn bên phải";
 "Large [text size]" = "Lớn";
 "Larger lede" = "Đoạn mở đầu dài hơn";
 "Last used" = "Dùng gần đây nhất";
@@ -893,6 +901,7 @@
 "Light tint" = "Màu phủ nhạt";
 "Like" = "Thích";
 "Like beats any number of dislikes:" = "Một lượt thích có giá trị hơn bất kỳ số lượt không thích nào:";
+"Line space" = "Khoảng cách dòng";
 "Linen" = "Vải lanh";
 "List" = "Danh sách";
 "List style" = "Kiểu danh sách";
@@ -935,7 +944,6 @@
 "Login as…" = "Đăng nhập với tư cách…";
 "Login: %@" = "Đăng nhập: %@";
 "Logout" = "Đăng xuất";
-"Long" = "Dài";
 "Long Reads" = "Bài đọc dài";
 "Long [preview length]" = "Dài";
 "Long essays about cities, housing and public transit" = "Những bài luận dài về thành phố, nhà ở và giao thông công cộng";
@@ -945,6 +953,7 @@
 "Long reads for later" = "Bài đọc dài để xem sau";
 "Longer articles worth setting time aside for" = "Bài viết dài đáng dành thời gian đọc";
 "Lookbook" = "Lookbook";
+"Loose" = "Thoáng";
 "Lower music while voice speaks" = "Giảm âm lượng nhạc khi giọng nói phát";
 "Magazine" = "Tạp chí";
 "Magazine styles" = "Kiểu tạp chí";
@@ -1013,6 +1022,7 @@
 "Merge" = "Gộp";
 "Merge %1$@ into %2$@" = "Gộp %1$@ vào %2$@";
 "Meter" = "Đồng hồ đo";
+"Middle" = "Ở giữa";
 "Mode" = "Chế độ";
 "Model" = "Mô hình";
 "Modified" = "Đã sửa đổi";
@@ -1142,7 +1152,6 @@
 "No unread stories" = "Không có bài viết chưa đọc";
 "No usage billing charges yet." = "Chưa có phí thanh toán theo mức sử dụng nào.";
 "No voices match these filters" = "Không có giọng đọc nào khớp với các bộ lọc này";
-"None" = "Không có";
 "None [how many new sites to suggest for each folder: none at all]" = "Không có";
 "None left until %@" = "Không còn tín dụng cho đến %@";
 "None of your folders is over %@ now." = "Hiện không có thư mục nào của bạn vượt quá %@.";
@@ -1289,7 +1298,6 @@
 "Preset" = "Cài đặt sẵn";
 "Preview" = "Bản xem trước";
 "Preview ended. Premium Archive unlocks full stories" = "Đã hết phần nghe thử. Premium Archive mở khóa toàn bộ bài viết";
-"Preview images" = "Ảnh xem trước";
 "Preview this voice" = "Nghe thử giọng này";
 "Preview · %@ left" = "Nghe thử · còn %@";
 "Preview — not yet subscribed" = "Xem trước — chưa đăng ký";
@@ -1425,6 +1433,7 @@
 "Revised as you asked: “%@”" = "Đã chỉnh sửa theo yêu cầu của bạn: “%@”";
 "Revising..." = "Đang chỉnh sửa...";
 "Rich" = "Phong phú";
+"Right" = "Bên phải";
 "Right Footer" = "Chân trang bên phải";
 "Right footer hidden. Tap to show reading progress." = "Chân trang bên phải đang ẩn. Nhấn để hiển thị tiến độ đọc.";
 "River of News (reading by folder)" = "Dòng tin (đọc theo thư mục)";
@@ -1536,7 +1545,6 @@
 "Sharing" = "Đang chia sẻ";
 "Sharp corners" = "Góc nhọn";
 "Shelf" = "Kệ";
-"Short" = "Ngắn";
 "Short [grid height]" = "Thấp";
 "Short [preview length]" = "Ngắn";
 "Show" = "Hiển thị";
@@ -1619,10 +1627,9 @@
 "Slim stripe" = "Sọc mảnh";
 "Slower" = "Chậm hơn";
 "Small" = "Nhỏ";
-"Small Left" = "Nhỏ bên trái";
-"Small Right" = "Nhỏ bên phải";
 "Small [text size]" = "Nhỏ";
 "Smoked glass" = "Kính khói";
+"Snug" = "Khít";
 "Soft" = "Mềm";
 "Soft tiles" = "Ô vuông mềm mại";
 "Soft tint" = "Tông màu nhạt";
@@ -1663,6 +1670,7 @@
 "Stale %@" = "Lâu không cập nhật %@";
 "Stale — last story %@" = "Đã cũ — bài viết cuối cùng %@";
 "Standard" = "Tiêu chuẩn";
+"Start" = "Bắt đầu";
 "Start fresh" = "Làm lại từ đầu";
 "Start music in the Music app or Spotify and Listen reads over it. That app's controls take over the lock screen." = "Phát nhạc bằng ứng dụng Nhạc hoặc Spotify, rồi Listen sẽ đọc đè lên nhạc. Các nút điều khiển của ứng dụng đó sẽ thay thế các nút trên màn hình khóa.";
 "Start reading" = "Bắt đầu đọc";
@@ -1723,7 +1731,6 @@
 "Story settings" = "Cài đặt bài viết";
 "Story styles" = "Kiểu bài viết";
 "Story title" = "Tiêu đề bài viết";
-"Story title preview" = "Xem trước tiêu đề bài viết";
 "Story titles" = "Tiêu đề bài viết";
 "Story titles layout" = "Bố cục tiêu đề bài viết";
 "Story view" = "Chế độ xem bài viết";
@@ -1797,6 +1804,8 @@
 "Text from last hour" = "Văn bản trong giờ qua";
 "Text from yesterday" = "Văn bản từ hôm qua";
 "Text only" = "Chỉ văn bản";
+"Text previews, image previews, image side, density, and row styles" = "Bản xem trước văn bản, bản xem trước ảnh, vị trí ảnh, mật độ và kiểu hàng";
+"Text size" = "Cỡ chữ";
 "Text view" = "Chế độ xem văn bản";
 "Text view conveniently extracts the story" = "Chế độ xem Văn bản trích xuất nội dung bài viết một cách tiện lợi";
 "Texture" = "Kết cấu";

@@ -1530,6 +1530,9 @@ msgstr "בקשות API"
 msgid "About %(cost)s this month at your pace."
 msgstr "בערך %(cost)s החודש בקצב הנוכחי."
 
+msgid "Above"
+msgstr "מעל"
+
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "בהחלט. פתחו את כלי האימון והסירו כל סימון של אגודל למעלה או למטה כדי לאפס אותו."
 
@@ -2163,6 +2166,9 @@ msgstr "מסנני מחברים לא מצאו כתבות בתצוגה הזו."
 msgid "Author name"
 msgstr "שם המחבר"
 
+msgid "Author · Date"
+msgstr "מחבר · תאריך"
+
 msgid "Author: "
 msgstr "מחבר: "
 
@@ -2261,6 +2267,9 @@ msgstr "התחלת אימון"
 
 msgid "Behavior"
 msgstr "התנהגות"
+
+msgid "Below"
+msgstr "מתחת"
 
 msgid "Below the story"
 msgstr "מתחת לכתבה"
@@ -2883,9 +2892,6 @@ msgstr "עמודות"
 msgid "Comfortable"
 msgstr "מרווח"
 
-msgid "Comfortable spacing: less dense"
-msgstr "מרווח נוח: פחות צפוף"
-
 msgid "Commands output JSON you can pipe straight to jq."
 msgstr "הפקודות מפיקות JSON שאפשר להעביר ישירות ל-jq."
 
@@ -2912,9 +2918,6 @@ msgstr "יומן קומפקטי"
 
 msgid "Compact media"
 msgstr "מדיה קומפקטית"
-
-msgid "Compact spacing: more dense"
-msgstr "מרווחים צפופים: קומפקטי יותר"
 
 msgid "Complete data ownership"
 msgstr "בעלות מלאה על הנתונים"
@@ -3208,11 +3211,23 @@ msgstr "סמל מותאם אישית"
 msgid "Customize"
 msgstr "התאמה אישית"
 
+msgid "Customize Header"
+msgstr "התאמה אישית של הכותרת"
+
+msgid "Customize Story"
+msgstr "התאמה אישית של הכתבה"
+
 msgid "Customize auto-read by site or folder"
 msgstr "התאימו אישית קריאה אוטומטית לפי אתר או תיקייה"
 
 msgid "Customize briefing sections and delivery schedule"
 msgstr "התאימו אישית את מקטעי התדריך ואת לוח הזמנים לשליחה"
+
+msgid "Customize in Style →"
+msgstr "התאמה אישית בתפריט הסגנון →"
+
+msgid "Customize story titles in Style →"
+msgstr "התאמה אישית של כותרות כתבות ב״סגנון״ ←"
 
 msgid "Customize with Claude Code"
 msgstr "התאמה אישית באמצעות Claude Code"
@@ -3299,6 +3314,9 @@ msgstr "קווים מקווקווים"
 
 msgid "Date"
 msgstr "תאריך"
+
+msgid "Date · Author"
+msgstr "תאריך · מחבר"
 
 #, python-format
 msgid "Date: %(value_1)s → %(value_2)s"
@@ -3408,6 +3426,9 @@ msgstr "הקראה"
 
 msgid "Density"
 msgstr "צפיפות"
+
+msgid "Density, fonts, and row styles live in the Style menu"
+msgstr "צפיפות, גופנים וסגנונות שורות נמצאים בתפריט הסגנון"
 
 msgid "Describe"
 msgstr "תיאור"
@@ -3538,12 +3559,6 @@ msgstr "אל תבצעו פעולה בלחיצה כפולה"
 
 msgid "Don't see your subreddit? Subscribe directly by name."
 msgstr "לא מצאת את ה-subreddit שלך? הירשם אליו ישירות לפי שם."
-
-msgid "Don't show a preview, only show the story title"
-msgstr "אל תציג תצוגה מקדימה, הצג רק את כותרת הכתבה"
-
-msgid "Don't show a thumbnail"
-msgstr "אל תציג תמונה ממוזערת"
 
 msgid "Don't split folders for their size"
 msgstr "לא לפצל תיקיות לפי הגודל שלהן"
@@ -3731,6 +3746,9 @@ msgstr "הפעלת תכונות חברתיות"
 
 msgid "Enable the sites you want"
 msgstr "יש להפעיל את האתרים הרצויים"
+
+msgid "End"
+msgstr "סיום"
 
 msgid "Engineers writing about how large systems fail"
 msgstr "מהנדסים כותבים על כשלים במערכות גדולות"
@@ -5081,11 +5099,14 @@ msgstr "מסווג תמונות"
 msgid "Image must be smaller than 5MB"
 msgstr "התמונה חייבת להיות קטנה מ-5MB"
 
-msgid "Image preview"
-msgstr "תצוגה מקדימה של תמונה"
-
 msgid "Image prompt"
 msgstr "הנחיה לתמונה"
+
+msgid "Image side"
+msgstr "מיקום התמונה"
+
+msgid "Image size"
+msgstr "גודל התמונה"
 
 msgid "Images"
 msgstr "תמונות"
@@ -5470,18 +5491,6 @@ msgstr "שפה ושעה"
 
 msgid "Large"
 msgstr "גדול"
-
-msgid "Large image thumbnail on the left"
-msgstr "תמונה ממוזערת גדולה משמאל"
-
-msgid "Large image thumbnail on the right"
-msgstr "תמונה ממוזערת גדולה מימין"
-
-msgid "Large, left"
-msgstr "גדול, משמאל"
-
-msgid "Large, right"
-msgstr "גדול, מימין"
 
 msgid "Larger lede"
 msgstr "פתיח גדול יותר"
@@ -6029,6 +6038,9 @@ msgstr "מד"
 
 msgid "Microphone blocked - click the lock icon in your browser's address bar to enable"
 msgstr "הגישה למיקרופון חסומה — לחצו על סמל המנעול בשורת הכתובת של הדפדפן כדי לאפשר אותה"
+
+msgid "Middle"
+msgstr "אמצע"
 
 msgid "Misc"
 msgstr "שונות"
@@ -7175,6 +7187,9 @@ msgstr "אפשרות 4:"
 msgid "Options"
 msgstr "אפשרויות"
 
+msgid "Order"
+msgstr "סדר"
+
 msgid "Order: Newest first"
 msgstr "סדר: מהחדש לישן"
 
@@ -7592,6 +7607,9 @@ msgid "Previewing %(seconds)s second. Premium Archive unlocks full stories"
 msgid_plural "Previewing %(seconds)s seconds. Premium Archive unlocks full stories"
 msgstr[0] "תצוגה מקדימה של %(seconds)s שנייה. Premium Archive פותח גישה לכתבות המלאות"
 msgstr[1] "תצוגה מקדימה של %(seconds)s שניות. Premium Archive פותח גישה לכתבות המלאות"
+
+msgid "Previews & style"
+msgstr "תצוגות מקדימות וסגנון"
 
 msgid "Previous folder"
 msgstr "התיקייה הקודמת"
@@ -8282,9 +8300,6 @@ msgstr "גלולות עגולות"
 msgid "Row wash"
 msgstr "הצללת שורה"
 
-msgid "Rows in the sidebar and the story list"
-msgstr "שורות בסרגל הצד וברשימת הכתבות"
-
 msgid "Ruled card"
 msgstr "כרטיס עם קווים"
 
@@ -8915,9 +8930,6 @@ msgstr "הצג"
 msgid "Show Folders"
 msgstr "הצג תיקיות"
 
-msgid "Show a preview of the story"
-msgstr "הצגת תצוגה מקדימה של הכתבה"
-
 msgid "Show all animations"
 msgstr "הצגת כל ההנפשות"
 
@@ -9160,18 +9172,6 @@ msgstr "קטן"
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "פידים קטנים עם בסיס המנויים שצומח הכי מהר"
 
-msgid "Small image thumbnail on the left"
-msgstr "תמונה ממוזערת קטנה משמאל"
-
-msgid "Small image thumbnail on the right"
-msgstr "תמונה ממוזערת קטנה מימין"
-
-msgid "Small, left"
-msgstr "קטן, משמאל"
-
-msgid "Small, right"
-msgstr "קטן, מימין"
-
 msgid "Smoked glass"
 msgstr "זכוכית מעושנת"
 
@@ -9304,8 +9304,8 @@ msgstr "פעולת מקש הרווח"
 msgid "Space bar page down distance as percentage of screen"
 msgstr "מרחק הגלילה מטה של העמוד באמצעות מקש הרווח, באחוזים מגובה המסך"
 
-msgid "Spacing"
-msgstr "מרווחים"
+msgid "Spacing & fonts"
+msgstr "ריווח וגופנים"
 
 msgid "Spanish"
 msgstr "ספרדית"
@@ -9427,6 +9427,9 @@ msgstr "הוספה או הסרה של כוכב מהכתבה הנוכחית"
 
 msgid "Stars"
 msgstr "כוכבים"
+
+msgid "Start"
+msgstr "התחלה"
 
 msgid "Start Training Site by Site"
 msgstr "התחל אימון אתר אחר אתר"
@@ -9650,9 +9653,6 @@ msgstr "כרטיסי כתבות נפתחים במסך משלהם"
 
 msgid "Story clustering"
 msgstr "קיבוץ כתבות"
-
-msgid "Story content preview"
-msgstr "תצוגה מקדימה של תוכן הכתבה"
 
 msgid "Story highlights"
 msgstr "הדגשות בכתבה"
@@ -10043,6 +10043,9 @@ msgstr "מסנני הטקסט לא מצאו כתבות בתצוגה זו."
 
 msgid "Text only"
 msgstr "טקסט בלבד"
+
+msgid "Text previews, image previews, image side, and row styles live in the Style menu"
+msgstr "תצוגות מקדימות של טקסט ותמונות, מיקום התמונה וסגנונות שורות נמצאים בתפריט הסגנון"
 
 msgid "Text size"
 msgstr "גודל הטקסט"
@@ -10532,9 +10535,6 @@ msgstr "ביטויים בכותרת"
 
 msgid "Title Regex"
 msgstr "ביטוי רגולרי לכותרת"
-
-msgid "Title and preview"
-msgstr "כותרת ותצוגה מקדימה"
 
 #, python-format
 msgid "Title filters found no stories in %(context)s."
