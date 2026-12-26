@@ -151,12 +151,18 @@ NEWSBLUR.Views.MobileLayout = Backbone.View.extend({
         });
 
         var entry = this.utils.read_history_state(window.history.state, window.location.pathname);
+        var active_story = NEWSBLUR.reader.active_story ||
+            (NEWSBLUR.assets.stories.selected && NEWSBLUR.assets.stories.selected());
+        var active_hash = active_story && active_story.get && active_story.get('story_hash');
         var suspended = this.suspended_story &&
-            this.suspended_story.feed_id === NEWSBLUR.reader.active_feed ? this.suspended_story : null;
+            this.suspended_story.feed_id === NEWSBLUR.reader.active_feed &&
+            (!active_hash || active_hash === this.suspended_story.story_hash)
+            ? this.suspended_story : null;
         var restore_hash = (suspended && suspended.story_hash) ||
-            (entry.screen === 'story' && entry.story_hash);
+            (entry.screen === 'story' && (active_hash || entry.story_hash));
         var restore_story = restore_hash && NEWSBLUR.assets.stories.get_by_story_hash(restore_hash);
-        var restore_scroll = suspended ? suspended.scroll_top : 0;
+        var restore_scroll = (suspended && restore_story &&
+            restore_story.get('story_hash') === suspended.story_hash) ? suspended.scroll_top : 0;
         var restore_titles_scroll = this.suspended_titles_scroll;
         this.suspended_story = null;
         this.suspended_titles_scroll = null;
@@ -732,7 +738,14 @@ NEWSBLUR.Views.MobileLayout = Backbone.View.extend({
     },
 
     story_selected: function (story, selected) {
-        if (!this.active || !selected) return;
+        if (!selected) return;
+        if (!this.active) {
+            if (this.suspended_story && story &&
+                story.get('story_hash') !== this.suspended_story.story_hash) {
+                this.suspended_story = null;
+            }
+            return;
+        }
         // handle_story_button: Next unread may load the next feed first, hence the long wait.
         var open_on_select = this.open_on_select && Date.now() - this.open_on_select < 20000;
         this.open_on_select = null;

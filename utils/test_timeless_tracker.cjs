@@ -766,3 +766,127 @@ test('timeless_tracker samples live save/share state on flush including brief sa
     assert.equal(sent[1].saved, 'false');
     assert.equal(sent[1].shared, 'true');
 });
+
+test('mobile_layout_view discards suspended story state when desktop selects a different story', () => {
+    const src = fs.readFileSync(
+        path.join(__dirname, '..', 'media/js/newsblur/views/mobile_layout_view.js'),
+        'utf8'
+    );
+    const storyA = { get: (k) => (k === 'story_hash' ? '10:storyA' : null) };
+    const storyB = { get: (k) => (k === 'story_hash' ? '10:storyB' : null) };
+    const storiesByHash = { '10:storyA': storyA, '10:storyB': storyB };
+    const opened = [];
+    const tagged = [];
+    let currentScroller = { scrollTop: 420 };
+    let historyState = { nb_mobile: { screen: 'story', story_hash: '10:storyA', depth: 1 } };
+
+    const makeEl = () => ({
+        addClass() { return this; },
+        removeClass() { return this; },
+        css() { return this; },
+        find() { return this; },
+        off() { return this; },
+        on() { return this; },
+        0: { style: { removeProperty() {} } }
+    });
+
+    const ctx = {
+        clearTimeout() {},
+        setTimeout() { return 1; },
+        $: () => makeEl(),
+        _: { each: (obj, fn) => Object.values(obj).forEach(fn) },
+        Backbone: { View: { extend: (proto) => proto } },
+        document: { hidden: false },
+        window: {
+            innerWidth: 390,
+            history: { get state() { return historyState; } },
+            location: { pathname: '/timeless/ai' },
+            requestAnimationFrame: (fn) => fn()
+        },
+        NEWSBLUR: {
+            Globals: { is_anonymous: false },
+            reader: {
+                active_feed: 'timeless:ai',
+                active_story: storyA,
+                flags: { mobile: true, splash_page_frontmost: false },
+                layout: {},
+                resize_window() {}
+            },
+            assets: {
+                stories: {
+                    length: 2,
+                    get_by_story_hash: (h) => storiesByHash[h] || null,
+                    selected: () => ctx.NEWSBLUR.reader.active_story
+                }
+            },
+            Views: {}
+        }
+    };
+    vm.runInNewContext(src, ctx);
+    const proto = ctx.NEWSBLUR.Views.MobileLayout;
+
+    const view = Object.assign(Object.create(proto), {
+        active: true,
+        screen: 'story',
+        $body: makeEl(),
+        $screens: { feeds: makeEl(), titles: makeEl(), story: makeEl() },
+        utils: {
+            read_history_state: (st) => ({
+                screen: st.nb_mobile.screen,
+                story_hash: st.nb_mobile.story_hash,
+                depth: st.nb_mobile.depth,
+                tagged: true
+            })
+        },
+        story_pager: {
+            story: storyA,
+            story_hash() { return this.story ? this.story.get('story_hash') : null; },
+            open(s) { this.story = s; opened.push(s.get('story_hash')); },
+            close() { this.story = null; }
+        },
+        finish_transition() {},
+        leave_page_scroll() {},
+        close_sideoption_sheet() {},
+        screen_body_classes() { return ''; },
+        own_scroll_restoration() {},
+        release_scroll_restoration() {},
+        measure_browser_chrome() {},
+        restore_parent() {},
+        refresh_story_layout() {},
+        set_screen(s) { this.screen = s; },
+        tag_entry(screen, hash) {
+            tagged.push({ screen, hash });
+            historyState = { nb_mobile: { screen, story_hash: hash, depth: 1 } };
+        },
+        update_titles_bar() {},
+        dock_player() {},
+        sync_page_scroll() {},
+        page_scroller() { return currentScroller; }
+    });
+
+    // 1. Widen window while reading storyA scrolled to 420px.
+    view.deactivate();
+    assert.equal(view.suspended_story.story_hash, '10:storyA');
+    assert.equal(view.suspended_story.scroll_top, 420);
+
+    // 2. While on desktop, user selects storyB in the same feed.
+    ctx.NEWSBLUR.reader.active_story = storyB;
+    view.story_selected(storyB, true);
+    assert.equal(view.suspended_story, null);
+
+    // 3. Narrow window back to mobile: must open storyB at scrollTop 0, not stale storyA at 420.
+    currentScroller = { scrollTop: 0 };
+    view.activate();
+    assert.deepEqual(opened, ['10:storyB']);
+    assert.equal(currentScroller.scrollTop, 0);
+    assert.equal(tagged[0].hash, '10:storyB');
+
+    // 4. Widening and narrowing back without changing desktop selection still restores scroll position.
+    currentScroller = { scrollTop: 310 };
+    view.deactivate();
+    assert.equal(view.suspended_story.story_hash, '10:storyB');
+    currentScroller = { scrollTop: 0 };
+    view.activate();
+    assert.deepEqual(opened, ['10:storyB', '10:storyB']);
+    assert.equal(currentScroller.scrollTop, 310);
+});
