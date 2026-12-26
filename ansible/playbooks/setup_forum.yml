@@ -7,6 +7,17 @@
     update_apt_cache: yes
     motd_role: app
 
+  pre_tasks:
+    - name: Monitor standalone Discourse without managing its containers or networking
+      when: "'standalone_forums' in group_names"
+      block:
+        - import_tasks: roles/node-exporter/tasks/standalone.yml
+          become: yes
+          tags: [node-exporter, metrics]
+
+        - meta: end_host
+          tags: always
+
   roles:
     - { role: "base", tags: "base" }
     - { role: "ufw", tags: "ufw" }
