@@ -505,7 +505,21 @@ final class DiscoverSitesUITests: XCTestCase {
         app.launchArguments = ["-newsblur-ui-testing", "-newsblur-ui-test-screen", "discover-sites",
                                "-newsblur-ui-test-theme", theme, "-ApplePersistenceIgnoreState", "YES"] + arguments
         app.launch()
-        XCTAssertTrue(app.buttons["discover-tab-search"].waitForExistence(timeout: 15))
+        // DiscoverTabBarView.swift exposes its buttons while the sheet is still sliding into place.
+        // Wait for the initial tab to settle before using its height to aim a horizontal drag.
+        let search = app.buttons["discover-tab-search"]
+        var previous: CGRect?
+        let settled = NSPredicate { _, _ in
+            guard self.isOnscreen(search), search.isHittable else {
+                previous = nil
+                return false
+            }
+            let frame = search.frame
+            defer { previous = frame }
+            return previous == frame
+        }
+        let ready = XCTNSPredicateExpectation(predicate: settled, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 30), .completed, "Discover tabs did not settle")
     }
 
     private func selectTab(_ name: String) {
@@ -516,8 +530,11 @@ final class DiscoverSitesUITests: XCTestCase {
                 .allElementsBoundByIndex.first { isOnscreen($0) }
             guard let visible else { XCTFail("No visible Discover tabs"); return }
             let y = visible.frame.midY / app.frame.height
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: y))
-                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: y)))
+            // AddSiteUITests.swift can overshoot a partially visible tab in a landscape sheet.
+            let scrollBack = tab.exists && tab.frame.midX < app.frame.midX
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: scrollBack ? 0.25 : 0.75, dy: y))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: scrollBack ? 0.75 : 0.25, dy: y))
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.15)
         }
         guard isOnscreen(tab) else {
             XCTFail("\(name) must be reachable without leaving Discover")

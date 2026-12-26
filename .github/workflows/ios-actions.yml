@@ -125,7 +125,7 @@ jobs:
   ios-ui-tests:
     name: iOS UI Tests
     runs-on: macos-latest
-    timeout-minutes: 120
+    timeout-minutes: 155
     defaults:
       run:
         working-directory: clients/ios
@@ -208,7 +208,9 @@ jobs:
       - name: Run iOS UI tests
         if: ${{ github.event_name != 'pull_request' }}
         continue-on-error: true
-        timeout-minutes: 100
+        # ios-actions.yml runs the full suite serially. A slow runner reached the last
+        # onboarding tests at 100 minutes and was killed before XCTest closed its result bundle.
+        timeout-minutes: 130
         run: |
           xcodebuild test-without-building \
             -project NewsBlur.xcodeproj \
