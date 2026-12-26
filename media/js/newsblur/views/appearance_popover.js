@@ -1191,11 +1191,10 @@ NEWSBLUR.Appearance = {
                     { key: 'labels', def: 'on', values: ['on', 'off'] }
                 ],
                 groups: [
-                    { title: gettext('Customize'), controls: [
+                    { title: gettext('Customize Header'), controls: [
                         { label: gettext('Show'), icon: 'show', toggles: [
                             { key: 'date', def: 'on', label: gettext('Date'), icon: 'clock' },
-                            { key: 'author', def: 'on', label: gettext('Author'), icon: 'author' },
-                            { key: 'lede', def: 'off', label: gettext('Larger lede'), icon: 'lede' }
+                            { key: 'author', def: 'on', label: gettext('Author'), icon: 'author' }
                         ] },
                         { virtual: 'sd_tags_tier', spectrum: true, label: gettext('Tags'), icon: 'tags', options: [
                             ['off', gettext('Hide'), null, false, null, true],
@@ -1205,19 +1204,27 @@ NEWSBLUR.Appearance = {
                             ['pill', gettext('Filled')]
                         ] },
                         { key: 'tweight', def: 'bold', spectrum: true, label: gettext('Title'), icon: 'weight', options: weights },
-                        { pref: 'story_size', def: 'm', update: 'update_story_font_size', spectrum: true, label: gettext('Text size'), icon: 'size', options: sizes },
-                        { pref: 'story_line_spacing', def: 'm', update: 'update_line_spacing', spectrum: true, label: gettext('Line space'), icon: 'leading', options: [
-                            ['xs', gettext('Tight')], ['s', gettext('Snug')], ['m', gettext('Normal')], ['l', gettext('Loose')], ['xl', gettext('Airy')]
-                        ] },
                         { key: 'spacing', def: 'comfortable', spectrum: true, label: gettext('Header pad'), icon: 'density', options: densities },
                         { key: 'tint', def: 'none', spectrum: true, label: gettext('Tint'), icon: 'tint', options: [
                             ['none', gettext('No tint'), null, false, null, true],
                             ['light', gettext('Light tint')],
                             ['dark', gettext('Dark tint')]
+                        ] }
+                    ] },
+                    { title: gettext('Customize Story'), controls: [
+                        { pref: 'story_size', def: 'm', update: 'update_story_font_size', spectrum: true, label: gettext('Text size'), icon: 'size', options: sizes },
+                        { pref: 'story_line_spacing', def: 'm', update: 'update_line_spacing', spectrum: true, label: gettext('Line space'), icon: 'leading', options: [
+                            ['xs', gettext('Tight')], ['s', gettext('Snug')], ['m', gettext('Normal')], ['l', gettext('Loose')], ['xl', gettext('Airy')]
+                        ] },
+                        { key: 'image_scale', def: '100', keep_on_preset: true, spectrum: true, label: gettext('Image size'), icon: 'image', options: [
+                            ['25', '25%'], ['50', '50%'], ['75', '75%'], ['100', '100%']
                         ] },
                         { pref: 'story_styling', keep_on_preset: true, update: 'update_font_family', label: gettext('Font'), icon: 'font', wraps: true, options: [
                             ['sans-serif', 'Helvetica'], ['serif', 'Palatino'], ['gotham', 'Gotham Narrow', null, true],
                             ['sentinel', 'Sentinel', null, true], ['whitney', 'Whitney', null, true], ['chronicle', 'Chronicle', null, true]
+                        ] },
+                        { label: gettext('Show'), icon: 'show', toggles: [
+                            { key: 'lede', def: 'off', label: gettext('Larger lede'), icon: 'lede' }
                         ] },
                         { pref: 'story_position', keep_on_preset: true, update: 'update_story_position', spectrum: true, label: gettext('Position'), icon: 'position', options: [
                             ['stretch', gettext('Full')], ['left', start_label], ['center', gettext('Center')], ['right', end_label]
@@ -1820,6 +1827,7 @@ NEWSBLUR.Appearance = {
             return setting.def;
         }
         if (value == 'semibold' && setting.values && _.contains(setting.values, 'bold') && !_.contains(setting.values, 'semibold')) return 'bold';
+        if (setting.own && typeof value === 'number') value = String(value);
         if (setting.own && !_.contains(setting.values, value)) return setting.def;
         if (setting.pref == 'show_content_preview') {
             if (value === true || value === 1 || value === '1' || value === 'true') return 'medium';

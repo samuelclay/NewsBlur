@@ -1047,6 +1047,72 @@ test('story Feed bar options are preset-owned across all 17 Story styles, honor 
     assert.equal(bar_options.find((o) => o.v === 'scroll').visible, false, 'On scroll option must hide for Standard');
 });
 
+test('story Image size defaults to 100%, toggles body classes cleanly, and persists across presets and resets', () => {
+    const env = load_appearance_env({
+        preferences: { sd_header: 'standard', sd_variant: 'default' },
+        reader: { active_feed: null },
+    });
+    env.Appearance.choose_style('detail', 'standard');
+
+    // Story style groups separate Customize Header from Customize Story cleanly.
+    const detail_groups = env.Appearance.areas().detail.groups;
+    assert.deepEqual(
+        Array.from(detail_groups, (g) => g.title),
+        ['Customize Header', 'Customize Story', 'Feed bar', 'Actions', 'Split layout']
+    );
+    assert.deepEqual(
+        Array.from(detail_groups[0].controls, (c) => c.label),
+        ['Show', 'Tags', 'Title', 'Header pad', 'Tint']
+    );
+    assert.deepEqual(
+        Array.from(detail_groups[1].controls, (c) => c.label),
+        ['Text size', 'Line space', 'Image size', 'Font', 'Show', 'Position']
+    );
+
+    const image_setting = env.Appearance.settings('detail').find((s) => s.pref === 'sd_image_scale');
+    assert.ok(image_setting, 'detail sd_image_scale setting must exist');
+    assert.deepEqual(Array.from(image_setting.values), ['25', '50', '75', '100']);
+    assert.equal(image_setting.def, '100');
+    assert.equal(image_setting.keep_on_preset, true);
+    assert.equal(env.Appearance.value(image_setting), '100');
+
+    env.Appearance.apply();
+    assert.ok(env.body_classes.has('NB-sd-image_scale-100'));
+    assert.ok(!env.body_classes.has('NB-sd-image_scale-50'));
+
+    for (const step of ['75', '50', '25', '100']) {
+        env.Appearance.change('detail', 'sd_image_scale', step);
+        env.Appearance.apply();
+        assert.equal(env.preferences.sd_image_scale, step);
+        assert.equal(env.Appearance.is_modified('detail'), false, 'Image size is keep_on_preset and must not mark Modified');
+        for (const other of ['25', '50', '75', '100']) {
+            assert.equal(
+                env.body_classes.has(`NB-sd-image_scale-${other}`),
+                other === step,
+                `only NB-sd-image_scale-${step} should be active`
+            );
+        }
+    }
+
+    // Persists across style switches, variant switches, style resets, and per-feed overrides.
+    env.Appearance.change('detail', 'sd_image_scale', '50');
+    env.Appearance.choose_style('detail', 'overlap');
+    assert.equal(env.preferences.sd_image_scale, '50');
+    env.Appearance.choose_variant('detail', 'no-pill');
+    assert.equal(env.preferences.sd_image_scale, '50');
+    env.Appearance.reset_style('detail');
+    assert.equal(env.preferences.sd_image_scale, '50');
+
+    const scoped = load_appearance_env({
+        preferences: { sd_header: 'standard', sd_image_scale: 50 },
+        reader: { active_feed: '3281' },
+    });
+    scoped.Appearance.choose_style('detail', 'cover');
+    assert.equal(scoped.Appearance.effective_pref('sd_image_scale', 'detail'), '50', 'numeric stored value must resolve cleanly across scoped styles');
+    scoped.Appearance.apply();
+    assert.ok(scoped.body_classes.has('NB-sd-image_scale-50'));
+});
+
 test('sticky Style selection, Per-Style Variants, inline Reset, and 5-step Density work across all 5 areas', () => {
     const env = load_appearance_env({
         preferences: {
