@@ -3950,9 +3950,9 @@ class ReaderAppearance: NSObject {
     private static func previewOptions(shortValue: String, longValue: String) -> [ReaderAppearanceOption] {
         [
             option("title", NBLocalization.text("Hide"), isHide: true),
-            option(shortValue, NBLocalization.text("Short")),
-            option("medium", NBLocalization.text("Medium")),
-            option(longValue, NBLocalization.text("Long")),
+            option(shortValue, NBLocalization.text("Short", context: "preview length")),
+            option("medium", NBLocalization.text("Medium", context: "preview length")),
+            option(longValue, NBLocalization.text("Long", context: "preview length")),
         ]
     }
 
