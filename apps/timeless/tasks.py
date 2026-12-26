@@ -114,14 +114,17 @@ def FitTimelessValueModel():
 
 
 @app.task(name="migrate-timeless-merge-read-state", time_limit=10 * 60)
-def MigrateTimelessMergeReadState(hash_map, original_feed_id, exclude_user_ids=None):
-    """Post-merge sweep migrating Redis RS/lRS hashes for Timeless readers outside the merge lock."""
+def MigrateTimelessMergeReadState(
+    hash_map, original_feed_id, exclude_user_ids=None, include_all_profiles=True
+):
+    """Post-merge / post-GUID-change sweep migrating Redis RS/TLRS/lRS hashes outside the merge lock."""
     from apps.timeless.models import MTimelessUserProfile
 
     swept = MTimelessUserProfile.sweep_redis_read_hashes_after_merge(
         hash_map=hash_map,
         original_feed_id=original_feed_id,
         exclude_user_ids=exclude_user_ids,
+        include_all_profiles=include_all_profiles,
     )
     logging.debug(
         f" ---> MigrateTimelessMergeReadState finished for feed {original_feed_id}: {swept} users checked"

@@ -4767,8 +4767,10 @@ class Test_TimelessReviewGuards(TimelessTestBase):
             f"lRS:{self.user.pk}",
             f"{TIMELESS_READ_KEY_PREFIX}{self.user.pk}",
             f"{TIMELESS_READ_FEED_USERS_PREFIX}{pub_feed.pk}",
+            f"TLsweep:guid:{old_hash}",
             f"F:{pub_feed.pk}",
         ):
+            r_story.delete(key)
             self.addCleanup(r_story.delete, key)
 
         # Profile-less reader reads via publisher feed, then trims into TLRS-only.
@@ -4790,6 +4792,7 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         mock_del.assert_called_once_with(old_hash)
         mock_idx.assert_called_once()
         self.assertEqual(len(queued_kwargs), 1)
+        self.assertIs(queued_kwargs[0].get("include_all_profiles"), False)
         MTimelessUserProfile.sweep_redis_read_hashes_after_merge(**queued_kwargs[0])
 
         self.assertIsNone(MTimelessStory.objects(story_hash=old_hash).first())
@@ -4807,3 +4810,146 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         self.assertEqual(filter_unread_story_hashes(reader.pk, [new_hash]), [])
         # Same-feed GUID migration must NOT delete TLRS:feed_users:<pub_feed.pk>.
         self.assertTrue(r_story.sismember(f"{TIMELESS_READ_FEED_USERS_PREFIX}{pub_feed.pk}", str(reader.pk)))
+
+    def test_update_story_with_new_guid_survives_timeless_error_and_saves_story(self):
+        import feedparser
+        from mongoengine import OperationError
+        from redis.exceptions import LockError
+
+        from apps.rss_feeds.models import MStory
+        from apps.timeless.models import MTimelessStory
+
+        pub_feed = Feed.objects.create(
+            feed_address="https://guiderr.example/feed.xml",
+            feed_link="https://guiderr.example/",
+            feed_title="GUID Error Pub",
+            num_subscribers=50,
+            active_subscribers=40,
+            fetched_once=True,
+        )
+
+        old_guid = "tag:guiderr.example,2024:v1"
+        new_guid = "tag:guiderr.example,2024:v2"
+        base_body = (
+            "<p>" + ("A long-lived essay paragraph about software craft and clear writing. " * 4) + "</p>"
+        )
+        mstory = MStory(
+            story_feed_id=pub_feed.pk,
+            story_date=datetime.datetime(2024, 5, 2, 12, 0, 0),
+            story_title="GUID Error Essay",
+            story_author_name="Author",
+            story_permalink="https://guiderr.example/essays/guid-error",
+            story_guid=old_guid,
+            story_content=base_body,
+        )
+        mstory.save()
+        self.addCleanup(mstory.delete)
+
+        old_hash = mstory.story_hash
+        new_hash = MStory.ensure_story_hash(new_guid, pub_feed.pk)
+
+        essay = self.make_story("guid-err", title="GUID Error Essay", domain="guiderr.example")
+        essay.story_feed_id = pub_feed.pk
+        essay.story_guid = old_guid
+        essay.story_hash = old_hash
+        essay.save()
+        MTimelessStory.register_timeless_feed_id(pub_feed.pk)
+
+        updated_entry = feedparser.FeedParserDict(
+            story_hash=new_hash,
+            guid=new_guid,
+            id=new_guid,
+            title="GUID Error Essay",
+            link=mstory.story_permalink,
+            author="Author",
+            story_content=base_body,
+            tags=[],
+            published=mstory.story_date,
+        )
+
+        with patch(
+            "apps.timeless.models.MTimelessStory.switch_story_guid",
+            side_effect=OperationError("simulated timeless mongo failure"),
+        ) as mock_switch:
+            ret = pub_feed.add_update_stories([updated_entry], existing_stories={mstory.story_hash: mstory})
+
+        mock_switch.assert_called_once()
+        self.assertEqual(ret["updated"], 1)
+        mstory.reload()
+        self.assertEqual(mstory.story_guid, new_guid)
+        self.assertEqual(mstory.story_hash, new_hash)
+
+        # Lease loss inside Timeless remapping must still propagate as LockError.
+        third_guid = "tag:guiderr.example,2024:v3"
+        essay.story_guid = new_guid
+        essay.story_hash = new_hash
+        essay.save()
+        with patch(
+            "apps.timeless.models.MTimelessUserProfile.remap_story_hashes",
+            side_effect=LockError("lease lost"),
+        ):
+            with self.assertRaises(LockError):
+                pub_feed.update_story_with_new_guid(mstory, third_guid)
+
+    def test_switch_story_guid_dedupes_dispatch_and_skips_global_profile_walk(self):
+        import redis
+        from django.conf import settings
+        from django.contrib.auth.models import User
+
+        from apps.rss_feeds.models import MStory
+        from apps.timeless.models import MTimelessStory, MTimelessUserProfile
+
+        unrelated_user = User.objects.create_user(username="tl_unrelated_guid_profile", password="pw")
+        self.addCleanup(unrelated_user.delete)
+        unrelated_profile = MTimelessUserProfile.get_or_create(unrelated_user.pk)
+        unrelated_profile.save()
+
+        pub_feed = Feed.objects.create(
+            feed_address="https://guiddedupe.example/feed.xml",
+            feed_link="https://guiddedupe.example/",
+            feed_title="GUID Dedupe Pub",
+            num_subscribers=50,
+            active_subscribers=40,
+            fetched_once=True,
+        )
+        old_guid = "tag:guiddedupe.example,2024:v1"
+        new_guid = "tag:guiddedupe.example,2024:v2"
+        old_hash = MStory.ensure_story_hash(old_guid, pub_feed.pk)
+        new_hash = MStory.ensure_story_hash(new_guid, pub_feed.pk)
+
+        r_story = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+        dedupe_key = f"TLsweep:guid:{old_hash}"
+        r_story.delete(dedupe_key)
+        self.addCleanup(r_story.delete, dedupe_key)
+
+        essay = self.make_story("guid-dedupe", title="GUID Dedupe Essay", domain="guiddedupe.example")
+        essay.story_feed_id = pub_feed.pk
+        essay.story_guid = old_guid
+        essay.story_hash = old_hash
+        essay.save()
+
+        queued_kwargs = []
+        with patch(
+            "apps.timeless.tasks.MigrateTimelessMergeReadState.apply_async",
+            side_effect=lambda kwargs=None, **_: queued_kwargs.append(kwargs or {}),
+        ):
+            self.assertTrue(MTimelessStory.switch_story_guid(pub_feed.pk, old_hash, new_hash, new_guid))
+            # Simulate a duplicate retry for the same old_hash within the dedupe TTL window.
+            essay.reload()
+            essay.story_hash = old_hash
+            essay.story_guid = old_guid
+            essay.save()
+            self.assertTrue(MTimelessStory.switch_story_guid(pub_feed.pk, old_hash, new_hash, new_guid))
+
+        self.assertEqual(len(queued_kwargs), 1)
+        self.assertIs(queued_kwargs[0].get("include_all_profiles"), False)
+
+        # Executing the GUID-scoped sweep must not walk unrelated MTimelessUserProfile records.
+        with patch.object(
+            MTimelessUserProfile,
+            "_migrate_redis_read_hashes",
+            wraps=MTimelessUserProfile._migrate_redis_read_hashes,
+        ) as mock_migrate:
+            swept = MTimelessUserProfile.sweep_redis_read_hashes_after_merge(**queued_kwargs[0])
+        self.assertEqual(swept, 0)
+        mock_migrate.assert_not_called()

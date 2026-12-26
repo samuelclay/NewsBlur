@@ -1184,6 +1184,7 @@ class MTimelessStory(mongo.Document):
             sync_user_ids.update(remapped_uids)
             renew_merge_feeds_locks()
 
+        guid_sweep_dedupe_key = f"TLsweep:guid:{old_hash}"
         was_indexed = bool(story.indexed_at)
         was_active = bool(story.is_active)
         existing = cls.objects(story_hash=new_hash).first()
@@ -1196,7 +1197,13 @@ class MTimelessStory(mongo.Document):
                     SearchTimelessStory.delete_story(old_hash)
                 except Exception as exc:
                     logging.debug(f" ***> Timeless ES delete failed on GUID change ({old_hash}): {exc}")
-            MTimelessUserProfile.queue_redis_read_hash_sweep({old_hash: new_hash}, feed_id, sync_user_ids)
+            MTimelessUserProfile.queue_redis_read_hash_sweep(
+                {old_hash: new_hash},
+                feed_id,
+                sync_user_ids,
+                include_all_profiles=False,
+                dedupe_key=guid_sweep_dedupe_key,
+            )
             return True
 
         story.story_guid = new_story_guid or story.story_guid
@@ -1215,7 +1222,13 @@ class MTimelessStory(mongo.Document):
                     SearchTimelessStory.delete_story(old_hash)
                 except Exception as exc:
                     logging.debug(f" ***> Timeless ES delete failed on GUID collision ({old_hash}): {exc}")
-            MTimelessUserProfile.queue_redis_read_hash_sweep({old_hash: new_hash}, feed_id, sync_user_ids)
+            MTimelessUserProfile.queue_redis_read_hash_sweep(
+                {old_hash: new_hash},
+                feed_id,
+                sync_user_ids,
+                include_all_profiles=False,
+                dedupe_key=guid_sweep_dedupe_key,
+            )
             return True
 
         if was_indexed:
@@ -1233,7 +1246,13 @@ class MTimelessStory(mongo.Document):
                 story.indexed_at = None
                 story.save()
 
-        MTimelessUserProfile.queue_redis_read_hash_sweep({old_hash: new_hash}, feed_id, sync_user_ids)
+        MTimelessUserProfile.queue_redis_read_hash_sweep(
+            {old_hash: new_hash},
+            feed_id,
+            sync_user_ids,
+            include_all_profiles=False,
+            dedupe_key=guid_sweep_dedupe_key,
+        )
         return True
 
     @classmethod
@@ -1489,11 +1508,30 @@ class MTimelessUserProfile(mongo.Document):
         return False
 
     @classmethod
-    def queue_redis_read_hash_sweep(cls, hash_map, original_feed_id, exclude_user_ids=None):
+    def queue_redis_read_hash_sweep(
+        cls,
+        hash_map,
+        original_feed_id,
+        exclude_user_ids=None,
+        include_all_profiles=True,
+        dedupe_key=None,
+        dedupe_ttl=3600,
+    ):
         """Dispatch the post-merge / post-GUID-change Celery sweep for residual Redis read keys."""
         if not hash_map or original_feed_id is None:
-            return
+            return False
         from apps.timeless.tasks import MigrateTimelessMergeReadState
+
+        r_dedupe = None
+        dedupe_claimed = False
+        if dedupe_key:
+            try:
+                r_dedupe = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+                if not r_dedupe.set(dedupe_key, 1, nx=True, ex=dedupe_ttl):
+                    return False
+                dedupe_claimed = True
+            except Exception as exc:
+                logging.debug(f" ***> Timeless sweep dedupe check failed ({dedupe_key}): {exc}")
 
         try:
             MigrateTimelessMergeReadState.apply_async(
@@ -1501,12 +1539,20 @@ class MTimelessUserProfile(mongo.Document):
                     "hash_map": hash_map,
                     "original_feed_id": original_feed_id,
                     "exclude_user_ids": sorted(exclude_user_ids or ()),
+                    "include_all_profiles": bool(include_all_profiles),
                 }
             )
+            return True
         except Exception as exc:
+            if dedupe_claimed and r_dedupe is not None:
+                try:
+                    r_dedupe.delete(dedupe_key)
+                except Exception:
+                    pass
             logging.debug(
                 f" ***> Timeless async Redis read-state sweep dispatch failed ({original_feed_id}): {exc}"
             )
+            return False
 
     @classmethod
     def remap_story_hashes(
@@ -1579,8 +1625,10 @@ class MTimelessUserProfile(mongo.Document):
         return len(updated_profiles)
 
     @classmethod
-    def sweep_redis_read_hashes_after_merge(cls, hash_map, original_feed_id, exclude_user_ids=None):
-        """Post-merge Celery sweep: migrate residual Redis RS/TLRS/lRS keys across profiles and merged feed owners."""
+    def sweep_redis_read_hashes_after_merge(
+        cls, hash_map, original_feed_id, exclude_user_ids=None, include_all_profiles=True
+    ):
+        """Post-merge / post-GUID-change Celery sweep migrating residual Redis RS/TLRS/lRS keys."""
         if not hash_map or original_feed_id is None:
             return 0
         from pymongo.errors import PyMongoError
@@ -1588,34 +1636,35 @@ class MTimelessUserProfile(mongo.Document):
         from apps.rss_feeds.models import MStory
 
         swept_user_ids = set(exclude_user_ids or ())
-        coll = cls._get_collection()
-        batch = []
         swept_users = 0
         chunk_limit = max(1, min(200, 2000 // max(1, len(hash_map))))
-        try:
-            # apps/timeless/models.py: Filter and hint on user_id with _id excluded so MongoDB
-            # executes a covered IXSCAN (totalDocsExamined: 0) instead of a full COLLSCAN.
-            cls.ensure_indexes()
-            cursor = (
-                coll.find({"user_id": {"$gt": 0}}, {"user_id": 1, "_id": 0})
-                .hint([("user_id", 1)])
-                .batch_size(500)
-            )
-            for doc in cursor:
-                uid = doc.get("user_id")
-                if not uid or uid in swept_user_ids:
-                    continue
-                swept_user_ids.add(uid)
-                batch.append(uid)
-                if len(batch) >= chunk_limit:
+        if include_all_profiles:
+            coll = cls._get_collection()
+            batch = []
+            try:
+                # apps/timeless/models.py: Filter and hint on user_id with _id excluded so MongoDB
+                # executes a covered IXSCAN (totalDocsExamined: 0) instead of a full COLLSCAN.
+                cls.ensure_indexes()
+                cursor = (
+                    coll.find({"user_id": {"$gt": 0}}, {"user_id": 1, "_id": 0})
+                    .hint([("user_id", 1)])
+                    .batch_size(500)
+                )
+                for doc in cursor:
+                    uid = doc.get("user_id")
+                    if not uid or uid in swept_user_ids:
+                        continue
+                    swept_user_ids.add(uid)
+                    batch.append(uid)
+                    if len(batch) >= chunk_limit:
+                        cls._migrate_redis_read_hashes(batch, hash_map, original_feed_id, renew_locks=False)
+                        swept_users += len(batch)
+                        batch = []
+                if batch:
                     cls._migrate_redis_read_hashes(batch, hash_map, original_feed_id, renew_locks=False)
                     swept_users += len(batch)
-                    batch = []
-            if batch:
-                cls._migrate_redis_read_hashes(batch, hash_map, original_feed_id, renew_locks=False)
-                swept_users += len(batch)
-        except PyMongoError as exc:
-            logging.debug(f" ***> Timeless post-merge Redis sweep failed ({original_feed_id}): {exc}")
+            except PyMongoError as exc:
+                logging.debug(f" ***> Timeless post-merge Redis sweep failed ({original_feed_id}): {exc}")
 
         # apps/timeless/models.py: Also sweep profile-less durable-read owners registered per
         # source feed (`TLRS:feed_users:<source_feed_id>`), keeping work bounded to readers of
