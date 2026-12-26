@@ -65,7 +65,14 @@
     <string name="reader_style_group_story_text">Artikeltext</string>
     <string name="reader_style_group_story_header">Artikelkopf</string>
     <string name="reader_style_group_tags">Tags</string>
+    <string name="reader_style_group_feed_bar">Feed-Leiste</string>
     <string name="reader_style_group_actions">Aktionen</string>
+    <string name="reader_style_sticky">Fixiert</string>
+    <string name="reader_style_off">Aus</string>
+    <string name="reader_style_on_scroll">Beim Scrollen</string>
+    <string name="reader_style_rich">Reichhaltig</string>
+    <string name="reader_style_slim">Schlank</string>
+    <string name="reader_style_story_title">Artikeltitel</string>
     <string name="reader_style_unread_counts">Ungelesen-Zähler</string>
     <string name="reader_style_square">Quadratisch</string>
     <string name="reader_style_round">Rund</string>

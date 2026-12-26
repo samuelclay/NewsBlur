@@ -65,7 +65,14 @@
     <string name="reader_style_group_story_text">Artikeltekst</string>
     <string name="reader_style_group_story_header">Artikelkop</string>
     <string name="reader_style_group_tags">Tags</string>
+    <string name="reader_style_group_feed_bar">Feedbalk</string>
     <string name="reader_style_group_actions">Acties</string>
+    <string name="reader_style_sticky">Vastgezet</string>
+    <string name="reader_style_off">Uit</string>
+    <string name="reader_style_on_scroll">Bij scrollen</string>
+    <string name="reader_style_rich">Rijk</string>
+    <string name="reader_style_slim">Smal</string>
+    <string name="reader_style_story_title">Artikeltitel</string>
     <string name="reader_style_unread_counts">Aantallen ongelezen artikelen</string>
     <string name="reader_style_square">Vierkant</string>
     <string name="reader_style_round">Rond</string>

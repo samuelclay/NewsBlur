@@ -394,7 +394,7 @@
 "Cinema stack" = "מחסנית קולנוע";
 "Cities & Transit" = "ערים ותחבורה ציבורית";
 "Classic frame" = "מסגרת קלאסית";
-"Classic strip" = "רצועה קלאסית";
+"Classic gradient" = "מדרג קלאסי";
 "Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit." = "המסווגים ופידי X מושהים כשחיוב לפי שימוש מגיע למגבלה. השאירו ריק כדי לא להגדיר מגבלה.";
 "Clean hairline" = "קו שיער נקי";
 "Clean mono" = "מונוכרום נקי";
@@ -417,6 +417,7 @@
 "Cluster matches" = "התאמות באשכול";
 "Cluster related stories" = "קיבוץ כתבות קשורות";
 "Collapsed" = "מכווץ";
+"Color" = "צבע";
 "Color Header" = "צביעת הכותרת";
 "Color Pull-Card" = "כרטיס משיכה צבעוני";
 "Color dots" = "נקודות צבע";
@@ -632,6 +633,7 @@
 "Feed List" = "רשימת פידים";
 "Feed Title" = "כותרת הפיד";
 "Feed and story list" = "רשימת הפידים והכתבות";
+"Feed bar" = "סרגל הפידים";
 "Feed list" = "רשימת פידים";
 "Feed list order" = "סדר רשימת הפידים";
 "Feed name" = "שם הפיד";
@@ -670,7 +672,7 @@
 "Finished" = "הסתיים";
 "First story" = "הכתבה הראשונה";
 "Flat" = "שטוח";
-"Flat Band + date" = "פס שטוח + תאריך";
+"Flat band" = "פס שטוח";
 "Flat outlined" = "מתאר שטוח";
 "Flipboard Mosaic" = "פסיפס Flipboard";
 "Focus" = "מיקוד";
@@ -1175,6 +1177,7 @@
 "On folders and sites" = "על תיקיות ואתרים";
 "On folders only" = "בתיקיות בלבד";
 "On its way..." = "בדרך...";
+"On scroll" = "בגלילה";
 "On scroll or selection" = "בעת גלילה או בחירה";
 "Once you propose again, your last reorganization can no longer be undone." = "ברגע שתציע שוב, לא יהיה אפשר עוד לבטל את הארגון מחדש האחרון.";
 "One" = "אחת";
@@ -1421,6 +1424,7 @@
 "Revise proposal" = "עריכת ההצעה";
 "Revised as you asked: “%@”" = "עודכן לפי בקשתך: ״%@״";
 "Revising..." = "עדכון...";
+"Rich" = "עשיר";
 "Right Footer" = "כותרת תחתונה ימנית";
 "Right footer hidden. Tap to show reading progress." = "הכותרת התחתונה הימנית מוסתרת. הקישו כדי להציג את התקדמות הקריאה.";
 "River of News (reading by folder)" = "זרם החדשות (קריאה לפי תיקייה)";
@@ -1611,6 +1615,7 @@
 "Skip this step" = "דלג על השלב הזה";
 "Skipped [a state shown on a site in the preview of the folders after applying: the reader turned down this suggested site, so it is not added]" = "נדחה";
 "Slate Gray" = "אפור צפחה";
+"Slim" = "מצומצם";
 "Slim stripe" = "פס דק";
 "Slower" = "איטי יותר";
 "Small" = "קטן";
@@ -1618,6 +1623,7 @@
 "Small Right" = "קטן מימין";
 "Small [text size]" = "קטן";
 "Smoked glass" = "זכוכית מעושנת";
+"Soft" = "רך";
 "Soft tiles" = "אריחים רכים";
 "Soft tint" = "גוון עדין";
 "Soft wash" = "שטיפה רכה";
@@ -1674,7 +1680,7 @@
 "Steady" = "יציב";
 "Steady [listen delivery]" = "יציב";
 "Step %@ of %@" = "שלב %@ מתוך %@";
-"Sticky bar" = "סרגל צף";
+"Sticky" = "דביק";
 "Stop autoscroll" = "עצירת גלילה אוטומטית";
 "Stop listening" = "הפסקת ההאזנה";
 "Stop preview" = "הפסקת התצוגה המקדימה";
@@ -1769,6 +1775,7 @@
 "Tag" = "תגית";
 "Tag square" = "תגית מרובעת";
 "Tags" = "תגיות";
+"Tall" = "גבוה";
 "Tall [grid height]" = "גבוה";
 "Tall showcase" = "תצוגת Showcase גבוהה";
 "Tap either bottom footer while reading to cycle through options." = "הקישו על אחת הכותרות התחתונות בזמן הקריאה כדי לעבור בין האפשרויות.";

@@ -17,15 +17,18 @@ class StaticSitemap(Sitemap):
             "contact",
             "faq",
             "what-is-rss",
+            "best-rss-reader",
             "integrations",
             "api",
             "compare-readwise",
             "compare-the-old-reader",
+            "compare-rss-readers",
             "alt-open-source",
             "alt-self-hosted",
             "alt-google-reader",
             "alt-feedly",
             "alt-inoreader",
+            "alt-flipboard-google-news",
             "compare-feedbin",
             "feature-intelligence-training",
             "feature-ask-ai",
@@ -54,6 +57,7 @@ class StaticSitemap(Sitemap):
             "ios-static",
             "mac-static",
             "android-static",
+            "web-windows-linux",
         ]
 
     def location(self, item):

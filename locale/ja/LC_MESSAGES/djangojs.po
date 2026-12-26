@@ -225,11 +225,6 @@ msgid_plural "%(count)s credits a month for natural language classifiers"
 msgstr[0] "自然言語分類器用の月間%(count)sクレジット"
 
 #, python-format
-msgid "%(count)s curated story"
-msgid_plural "%(count)s curated stories"
-msgstr[0] "厳選記事%(count)s件"
-
-#, python-format
 msgid "%(count)s customized"
 msgid_plural "%(count)s customized"
 msgstr[0] "%(count)s件をカスタマイズ"
@@ -2234,9 +2229,6 @@ msgstr "簡潔"
 msgid "Briefing"
 msgstr "ブリーフィング"
 
-msgid "Briefing Admin"
-msgstr "ブリーフィング管理"
-
 msgid "Briefing Preferences"
 msgstr "ブリーフィング設定"
 
@@ -2562,8 +2554,8 @@ msgid ""
 "preferences (,)."
 msgstr "クラシックなNewsBlurキーに、表示切り替え（1～4）、フォルダー（[ / ]）、テキスト表示（w）、テーマ（d）、設定（,）のデフォルトキーを追加。"
 
-msgid "Classic strip"
-msgstr "クラシックストリップ"
+msgid "Classic gradient"
+msgstr "クラシックなグラデーション"
 
 msgid "Classic upright"
 msgstr "クラシック縦型"
@@ -3920,6 +3912,9 @@ msgstr "フィードアイコン"
 msgid "Feed Push"
 msgstr "フィードプッシュ"
 
+msgid "Feed bar"
+msgstr "フィードバー"
+
 msgid "Feed opens:"
 msgstr "フィードを開いた回数："
 
@@ -4135,8 +4130,8 @@ msgstr "このサイトの問題を修正"
 msgid "Flat"
 msgstr "フラット"
 
-msgid "Flat Band + date"
-msgstr "フラットバンド＋日付"
+msgid "Flat band"
+msgstr "フラットバンド"
 
 msgid "Flat cards"
 msgstr "フラットカード"
@@ -4716,6 +4711,9 @@ msgstr[0] "最初の %(count)s 秒を読み上げます。プレミアムアー�
 
 msgid "Hearts"
 msgstr "ハート"
+
+msgid "Height"
+msgstr "高さ"
 
 msgid "Here's what happens next:"
 msgstr "これからの流れ："
@@ -6638,6 +6636,9 @@ msgstr "プレミアムでは最近の記事を検索できます。プレミア
 msgid "On reload"
 msgstr "再読み込み時"
 
+msgid "On scroll"
+msgstr "スクロール時"
+
 msgid "Once you propose again, your last reorganization can no longer be undone."
 msgstr "もう一度提案すると、前回の再編成は取り消せなくなります。"
 
@@ -7986,6 +7987,9 @@ msgstr "修正中…"
 msgid "Rewinding..."
 msgstr "巻き戻しています…"
 
+msgid "Rich"
+msgstr "リッチ"
+
 msgid "Rich cards for alternative sources"
 msgstr "代替ソースのリッチカード"
 
@@ -8872,6 +8876,9 @@ msgctxt ""
 msgid "Skipped"
 msgstr "スキップ"
 
+msgid "Slim"
+msgstr "スリム"
+
 msgid "Slim stripe"
 msgstr "細いストライプ"
 
@@ -8910,6 +8917,9 @@ msgstr "ソーシャル接続"
 
 msgid "Social features"
 msgstr "ソーシャル機能"
+
+msgid "Soft"
+msgstr "ソフト"
 
 msgid "Soft tinted"
 msgstr "淡い色合い"
@@ -9225,8 +9235,8 @@ msgstr "オリジナル表示、フィード表示、テキスト表示、記事
 msgid "Step right across Original, Feed, Text, and Story views"
 msgstr "元のサイト、フィード、テキスト、記事の各表示を順に切り替える"
 
-msgid "Sticky bar"
-msgstr "固定バー"
+msgid "Sticky"
+msgstr "固定"
 
 msgid "Stop any time you like."
 msgstr "いつでも停止できます。"
@@ -9386,6 +9396,9 @@ msgstr "記事のプレビュー"
 
 msgid "Story shows in Focus view"
 msgstr "記事がフォーカスビューに表示されます"
+
+msgid "Story title"
+msgstr "記事のタイトル"
 
 msgid "Story titles"
 msgstr "記事のタイトル"
@@ -9681,6 +9694,9 @@ msgstr "タグ:"
 
 msgid "Take action: mark as read, save with tags and notes, subscribe, share"
 msgstr "操作：既読にする、タグやメモを付けて保存する、購読する、共有する"
+
+msgid "Tall"
+msgstr "高い"
 
 msgid "Tall cinema"
 msgstr "縦長シネマ"
@@ -10573,9 +10589,6 @@ msgstr "フォローを解除しています…"
 
 msgid "Unhighlight"
 msgstr "ハイライトを解除"
-
-msgid "Unknown"
-msgstr "不明"
 
 msgid "Unknown Feed"
 msgstr "不明なフィード"

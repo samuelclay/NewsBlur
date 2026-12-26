@@ -394,7 +394,7 @@
 "Cinema stack" = "Bộ giao diện điện ảnh";
 "Cities & Transit" = "Đô thị và giao thông công cộng";
 "Classic frame" = "Khung cổ điển";
-"Classic strip" = "Dải cổ điển";
+"Classic gradient" = "Dải chuyển sắc cổ điển";
 "Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit." = "Bộ phân loại và nguồn cấp X sẽ tạm dừng khi mức sử dụng chạm giới hạn này. Để trống nếu không muốn đặt giới hạn.";
 "Clean hairline" = "Tóc mảnh gọn gàng";
 "Clean mono" = "Đơn sắc tối giản";
@@ -417,6 +417,7 @@
 "Cluster matches" = "Các kết quả khớp trong cụm";
 "Cluster related stories" = "Nhóm các bài viết liên quan";
 "Collapsed" = "Đã thu gọn";
+"Color" = "Màu sắc";
 "Color Header" = "Tô màu tiêu đề";
 "Color Pull-Card" = "Thẻ kéo màu";
 "Color dots" = "Chấm màu";
@@ -632,6 +633,7 @@
 "Feed List" = "Danh sách nguồn cấp";
 "Feed Title" = "Tiêu đề nguồn cấp dữ liệu";
 "Feed and story list" = "Nguồn cấp và danh sách bài viết";
+"Feed bar" = "Thanh nguồn cấp";
 "Feed list" = "Danh sách nguồn cấp";
 "Feed list order" = "Thứ tự danh sách nguồn cấp";
 "Feed name" = "Tên nguồn cấp";
@@ -670,7 +672,7 @@
 "Finished" = "Đã xong";
 "First story" = "Bài viết đầu tiên";
 "Flat" = "Phẳng";
-"Flat Band + date" = "Dải phẳng + ngày";
+"Flat band" = "Dải phẳng";
 "Flat outlined" = "Viền phẳng";
 "Flipboard Mosaic" = "Flipboard Mosaic";
 "Focus" = "Tập trung";
@@ -1175,6 +1177,7 @@
 "On folders and sites" = "Trên thư mục và trang web";
 "On folders only" = "Chỉ trên thư mục";
 "On its way..." = "Đang tải...";
+"On scroll" = "Khi cuộn";
 "On scroll or selection" = "Khi cuộn hoặc chọn";
 "Once you propose again, your last reorganization can no longer be undone." = "Khi bạn đề xuất lại, bạn sẽ không thể hoàn tác lần sắp xếp lại gần nhất.";
 "One" = "Một";
@@ -1421,6 +1424,7 @@
 "Revise proposal" = "Chỉnh sửa đề xuất";
 "Revised as you asked: “%@”" = "Đã chỉnh sửa theo yêu cầu của bạn: “%@”";
 "Revising..." = "Đang chỉnh sửa...";
+"Rich" = "Phong phú";
 "Right Footer" = "Chân trang bên phải";
 "Right footer hidden. Tap to show reading progress." = "Chân trang bên phải đang ẩn. Nhấn để hiển thị tiến độ đọc.";
 "River of News (reading by folder)" = "Dòng tin (đọc theo thư mục)";
@@ -1611,6 +1615,7 @@
 "Skip this step" = "Bỏ qua bước này";
 "Skipped [a state shown on a site in the preview of the folders after applying: the reader turned down this suggested site, so it is not added]" = "Đã bỏ qua";
 "Slate Gray" = "Xám đá phiến";
+"Slim" = "Gọn";
 "Slim stripe" = "Sọc mảnh";
 "Slower" = "Chậm hơn";
 "Small" = "Nhỏ";
@@ -1618,6 +1623,7 @@
 "Small Right" = "Nhỏ bên phải";
 "Small [text size]" = "Nhỏ";
 "Smoked glass" = "Kính khói";
+"Soft" = "Mềm";
 "Soft tiles" = "Ô vuông mềm mại";
 "Soft tint" = "Tông màu nhạt";
 "Soft wash" = "Phủ màu nhẹ";
@@ -1674,7 +1680,7 @@
 "Steady" = "Đều đặn";
 "Steady [listen delivery]" = "Đều đặn";
 "Step %@ of %@" = "Bước %@ trên %@";
-"Sticky bar" = "Thanh cố định";
+"Sticky" = "Ghim";
 "Stop autoscroll" = "Dừng cuộn tự động";
 "Stop listening" = "Dừng nghe";
 "Stop preview" = "Dừng nghe thử";
@@ -1769,6 +1775,7 @@
 "Tag" = "Thẻ";
 "Tag square" = "Hình vuông thẻ";
 "Tags" = "Thẻ";
+"Tall" = "Cao";
 "Tall [grid height]" = "Cao";
 "Tall showcase" = "Giao diện trưng bày dọc";
 "Tap either bottom footer while reading to cycle through options." = "Khi đọc, nhấn vào một trong hai chân trang bên dưới để chuyển đổi tùy chọn.";

@@ -29,7 +29,27 @@ REDIS_VISIT_PAGE_TOTAL = "seo:visits:page:total"
 REDIS_VISIT_CHANNEL_TOTAL = "seo:visits:channel:total"
 REDIS_VISIT_PAGE_DAY_PREFIX = "seo:visits:page:day:"
 REDIS_VISIT_CHANNEL_DAY_PREFIX = "seo:visits:channel:day:"
+REDIS_AI_CRAWL_BOT_TOTAL = "seo:ai_crawl:bot:total"
+REDIS_AI_CRAWL_BOT_DAY_PREFIX = "seo:ai_crawl:bot:day:"
+REDIS_AI_CRAWL_PAGE_TOTAL = "seo:ai_crawl:page:total"
+REDIS_AI_CRAWL_PAGE_DAY_PREFIX = "seo:ai_crawl:page:day:"
+REDIS_LLMS_TXT_TOTAL = "seo:llms_txt:total"
+REDIS_LLMS_TXT_DAY_PREFIX = "seo:llms_txt:day:"
 REDIS_DAILY_TTL_SECONDS = 90 * 24 * 60 * 60  # 90 days
+
+# Only the main public site counts toward SEO landing visits; blurblog subdomains
+# (`<username>.newsblur.com`) route through `index` too and must not inflate `home` visits.
+PUBLIC_SITE_SUBDOMAINS = frozenset(("", "www"))
+NON_INDEXABLE_SUBDOMAINS = frozenset(("staging", "hstaging", "dev", "beta"))
+NOINDEX_URL_NAMES = frozenset(
+    (
+        "profile-delete-account",
+        "profile-forgot-password",
+        "profile-forgot-password-return",
+        "opml-upload",
+        "opml-export",
+    )
+)
 
 # Strictly bounded channel enum for Prometheus labels (apps/static/acquisition.py).
 CHANNELS = (
@@ -42,6 +62,29 @@ CHANNELS = (
     "direct",
     "app",
 )
+
+# Strictly bounded AI crawler labels for AEO Prometheus tracking (apps/static/acquisition.py).
+AI_CRAWLERS = (
+    "oai_searchbot",
+    "chatgpt_user",
+    "gptbot",
+    "claude_searchbot",
+    "claude_user",
+    "claudebot",
+    "perplexitybot",
+    "perplexity_user",
+    "google_extended",
+    "applebot",
+    "meta_external",
+    "amazonbot",
+    "ccbot",
+)
+
+LLMS_FILES = ("llms_txt", "llms_full_txt")
+URL_NAME_TO_LLMS_FILE = {
+    "llms-txt": "llms_txt",
+    "llms-full-txt": "llms_full_txt",
+}
 
 # Strictly bounded canonical landing-page keys mapped from Django url_name and GSC paths.
 URL_NAME_TO_PAGE = {
@@ -72,6 +115,7 @@ URL_NAME_TO_PAGE = {
     "pricing-pro": "pricing_pro",
     "faq": "faq",
     "what-is-rss": "what_is_rss",
+    "best-rss-reader": "best_rss_reader",
     "integrations": "integrations",
     # acquisition.py: /compare/feedly and /compare/inoreader now redirect to the alternative pages, so no new
     # visit lands on them. Their keys stay here and in PATH_TO_PAGE so accounts that signed up from them, and
@@ -81,14 +125,17 @@ URL_NAME_TO_PAGE = {
     "compare-readwise": "compare_readwise",
     "compare-the-old-reader": "compare_the_old_reader",
     "compare-feedbin": "compare_feedbin",
+    "compare-rss-readers": "compare_rss_readers",
     "alt-feedly": "alt_feedly",
     "alt-google-reader": "alt_google_reader",
     "alt-open-source": "alt_open_source",
     "alt-inoreader": "alt_inoreader",
     "alt-self-hosted": "alt_self_hosted",
+    "alt-flipboard-google-news": "alt_flipboard_google_news",
     "ios-static": "ios",
     "mac-static": "mac",
     "android-static": "android",
+    "web-windows-linux": "web_windows_linux",
     "about": "about",
     "press": "press",
     "api": "api",
@@ -122,30 +169,35 @@ PATH_TO_PAGE = {
     "/pricing/pro": "pricing_pro",
     "/faq": "faq",
     "/what-is-rss": "what_is_rss",
+    "/best-rss-reader": "best_rss_reader",
     "/integrations": "integrations",
     "/compare/feedly": "compare_feedly",
     "/compare/inoreader": "compare_inoreader",
     "/compare/readwise-reader": "compare_readwise",
     "/compare/the-old-reader": "compare_the_old_reader",
     "/compare/feedbin": "compare_feedbin",
+    "/compare/rss-readers": "compare_rss_readers",
     "/alternative/feedly": "alt_feedly",
     "/alternative/google-reader": "alt_google_reader",
     "/alternative/open-source-rss-reader": "alt_open_source",
     "/alternative/inoreader": "alt_inoreader",
     "/alternative/self-hosted-rss-reader": "alt_self_hosted",
+    "/alternative/flipboard-and-google-news": "alt_flipboard_google_news",
     "/ios": "ios",
     "/iphone": "ios",
     "/ipad": "ios",
     "/mac": "mac",
     "/macos": "mac",
     "/android": "android",
+    "/web-windows-linux": "web_windows_linux",
     "/about": "about",
     "/press": "press",
     "/api": "api",
     "/contact": "contact",
 }
 
-TRACKED_PAGES = tuple(dict.fromkeys(URL_NAME_TO_PAGE.values())) + ("other",)
+TRACKED_PAGES = tuple(dict.fromkeys(URL_NAME_TO_PAGE.values())) + ("app", "other")
+AI_CRAWL_PAGES = tuple(dict.fromkeys(URL_NAME_TO_PAGE.values())) + LLMS_FILES
 
 PAID_TIERS = ("premium", "archive", "archive_extra", "pro")
 
@@ -164,12 +216,39 @@ BOT_UA_RE = re.compile(
     r"(bot\b|crawler|spider|slurp|mediapartners|bingpreview|headless|phantomjs|puppeteer|"
     r"playwright|selenium|curl/|wget/|python-requests|python-urllib|httpx/|aiohttp|go-http-client|"
     r"java/|okhttp|libwww|lwp-trivial|scrapy|prometheus|nagios|pingdom|uptimerobot|statuscake|"
-    r"datadog|newrelic|haproxy|kube-probe|lighthouse|pagespeed|gtmetrix|facebookexternalhit|"
-    r"facebot|twitterbot|slackbot|discordbot|whatsapp|telegrambot|linkedinbot|pinterest|"
-    r"applebot|gptbot|oai-searchbot|chatgpt-user|claudebot|anthropic-ai|perplexitybot|"
+    r"uptime-kuma|datadog|newrelic|haproxy|kube-probe|lighthouse|pagespeed|gtmetrix|"
+    r"facebookexternalhit|facebot|twitterbot|slackbot|discordbot|whatsapp|telegrambot|linkedinbot|"
+    r"pinterest|applebot|gptbot|oai-searchbot|chatgpt-user|claude-searchbot|claude-user|claudebot|"
+    r"anthropic-ai|perplexitybot|perplexity-user|google-extended|duckassistbot|mistralai-user|"
+    r"cohere-ai|youbot|diffbot|omgili|timpibot|imagesiftbot|amazonbot|meta-external|meta-webindexer|"
     r"bytespider|ahrefsbot|semrushbot|mj12bot|dotbot|yandex|baiduspider|sogou|duckduckbot|"
-    r"petalbot|ccbot|ia_archiver|archive\.org_bot|newsblur feed fetcher|newsblur page fetcher)",
+    r"petalbot|ccbot|ia_archiver|archive\.org_bot|barkrowler|seranking|aiwebindex|usscan|"
+    r"netsvc|5wh\.news|rust-rescue|axios/|undici|node-fetch|guzzle|feedfetcher|feedparser|"
+    r"freshrss|miniflux|netnewswire|zgrab|censys|shodan|masscan|nuclei|nikto|sqlmap|wpscan|"
+    r"newsblur feed fetcher|newsblur page fetcher|\b(?:scan|probe|monitor|checker|validator|"
+    r"fetcher|indexer|scraper)\b)",
     re.IGNORECASE,
+)
+
+BROWSER_UA_RE = re.compile(
+    r"(AppleWebKit/|Gecko/|Chrome/|Firefox/|Safari/|Edg/|OPR/|CriOS/|FxiOS/|SamsungBrowser/|Trident/|MSIE )",
+    re.IGNORECASE,
+)
+
+AI_CRAWLER_PATTERNS = (
+    ("oai_searchbot", re.compile(r"OAI-SearchBot", re.IGNORECASE)),
+    ("chatgpt_user", re.compile(r"ChatGPT-User", re.IGNORECASE)),
+    ("gptbot", re.compile(r"GPTBot", re.IGNORECASE)),
+    ("claude_searchbot", re.compile(r"Claude-SearchBot", re.IGNORECASE)),
+    ("claude_user", re.compile(r"Claude-User", re.IGNORECASE)),
+    ("claudebot", re.compile(r"ClaudeBot|anthropic-ai", re.IGNORECASE)),
+    ("perplexity_user", re.compile(r"Perplexity-User", re.IGNORECASE)),
+    ("perplexitybot", re.compile(r"PerplexityBot", re.IGNORECASE)),
+    ("google_extended", re.compile(r"Google-Extended", re.IGNORECASE)),
+    ("applebot", re.compile(r"Applebot", re.IGNORECASE)),
+    ("meta_external", re.compile(r"meta-external(?:agent|fetcher)|meta-webindexer", re.IGNORECASE)),
+    ("amazonbot", re.compile(r"Amazonbot", re.IGNORECASE)),
+    ("ccbot", re.compile(r"CCBot", re.IGNORECASE)),
 )
 
 AI_SEARCH_HOSTS = (
@@ -177,11 +256,21 @@ AI_SEARCH_HOSTS = (
     "chat.openai.com",
     "perplexity.ai",
     "claude.ai",
+    "claude.com",
     "gemini.google.com",
     "copilot.microsoft.com",
+    "meta.ai",
+    "grok.com",
+    "chat.mistral.ai",
+    "deepseek.com",
+    "poe.com",
+    "searchgpt.com",
     "phind.com",
     "you.com",
     "kagi.com",
+    "andi.co",
+    "felo.ai",
+    "genspark.ai",
 )
 
 ORGANIC_SEARCH_HOSTS = (
@@ -236,13 +325,41 @@ NOISE_QUERY_RE = re.compile(
     r"do not call any more tools|symbols_analyzed)",
     re.IGNORECASE,
 )
+BRANDED_QUERY_RE = re.compile(r"\b(?:news\s*blur|newsbluer|newblur|newsblue)\b", re.IGNORECASE)
+
+
+def classify_ai_crawler(user_agent: str) -> str:
+    """Return a bounded AI crawler label if the User-Agent matches a known AI bot, else ''."""
+    ua = (user_agent or "").strip()
+    if not ua:
+        return ""
+    for label, pattern in AI_CRAWLER_PATTERNS:
+        if pattern.search(ua):
+            return label
+    return ""
 
 
 def is_bot_user_agent(user_agent: str) -> bool:
     ua = (user_agent or "").strip()
     if not ua:
         return True
-    return bool(BOT_UA_RE.search(ua))
+    if BOT_UA_RE.search(ua):
+        return True
+    # Reject bare "Mozilla/5.0", "node", and non-browser probes that omit a real rendering engine token.
+    if not BROWSER_UA_RE.search(ua):
+        return True
+    return False
+
+
+def _extract_subdomain(request) -> str:
+    """Return the lowercase subdomain for request, falling back to HTTP_HOST for *.newsblur.com."""
+    sub = (getattr(request, "subdomain", None) or "").lower().strip(".")
+    if sub:
+        return sub
+    host = (request.META.get("HTTP_HOST") or "").split(":", 1)[0].lower().strip(".")
+    if host.endswith(".newsblur.com"):
+        return host[: -len(".newsblur.com")]
+    return ""
 
 
 def canonical_page_for_url_name(url_name: str) -> str:
@@ -435,6 +552,48 @@ def record_public_visit(page: str, channel: str, now=None) -> None:
         pass
 
 
+def record_ai_crawler_hit(bot: str, page: str, now=None) -> None:
+    """Increment bounded Redis counters for an AI crawler fetch of a public page or llms.txt file."""
+    if bot not in AI_CRAWLERS:
+        return
+    if page not in AI_CRAWL_PAGES:
+        page = "other"
+    now = now or datetime.datetime.utcnow()
+    day_key = now.strftime("%Y-%m-%d")
+    bot_day_key = f"{REDIS_AI_CRAWL_BOT_DAY_PREFIX}{day_key}"
+    page_day_key = f"{REDIS_AI_CRAWL_PAGE_DAY_PREFIX}{day_key}"
+    try:
+        r = _analytics_redis()
+        pipe = r.pipeline(transaction=False)
+        pipe.hincrby(REDIS_AI_CRAWL_BOT_TOTAL, bot, 1)
+        pipe.hincrby(REDIS_AI_CRAWL_PAGE_TOTAL, page, 1)
+        pipe.hincrby(bot_day_key, bot, 1)
+        pipe.expire(bot_day_key, REDIS_DAILY_TTL_SECONDS)
+        pipe.hincrby(page_day_key, page, 1)
+        pipe.expire(page_day_key, REDIS_DAILY_TTL_SECONDS)
+        pipe.execute()
+    except redis.RedisError:
+        pass
+
+
+def record_llms_txt_fetch(file_key: str, now=None) -> None:
+    """Increment bounded Redis counters when /llms.txt or /llms-full.txt is requested."""
+    if file_key not in LLMS_FILES:
+        return
+    now = now or datetime.datetime.utcnow()
+    day_key = now.strftime("%Y-%m-%d")
+    file_day_key = f"{REDIS_LLMS_TXT_DAY_PREFIX}{day_key}"
+    try:
+        r = _analytics_redis()
+        pipe = r.pipeline(transaction=False)
+        pipe.hincrby(REDIS_LLMS_TXT_TOTAL, file_key, 1)
+        pipe.hincrby(file_day_key, file_key, 1)
+        pipe.expire(file_day_key, REDIS_DAILY_TTL_SECONDS)
+        pipe.execute()
+    except redis.RedisError:
+        pass
+
+
 def clear_acquisition_cookie(response) -> None:
     response.delete_cookie(
         ACQ_COOKIE_NAME,
@@ -443,22 +602,46 @@ def clear_acquisition_cookie(response) -> None:
 
 
 class AcquisitionMiddleware(MiddlewareMixin):
-    """Capture first-touch landing attribution (`nb_acq`) and count anonymous human visits on public pages."""
+    """Capture first-touch landing attribution (`nb_acq`), enforce noindex on staging/utility routes,
+    track AI crawler and /llms.txt fetches, and count anonymous human visits on public pages."""
 
     def process_response(self, request, response):
+        subdomain = _extract_subdomain(request)
+        match = getattr(request, "resolver_match", None)
+        url_name = getattr(match, "url_name", None) if match else None
+
+        # Never let staging/dev hosts or account utility routes enter search indexes.
+        if subdomain in NON_INDEXABLE_SUBDOMAINS or url_name in NOINDEX_URL_NAMES:
+            response["X-Robots-Tag"] = "noindex, nofollow"
+
         if request.method != "GET" or response.status_code != 200:
             return response
+        if subdomain not in PUBLIC_SITE_SUBDOMAINS:
+            return response
+
+        ua = request.META.get("HTTP_USER_AGENT", "")
+        llms_file = URL_NAME_TO_LLMS_FILE.get(url_name or "")
+        if llms_file:
+            record_llms_txt_fetch(llms_file)
+            ai_bot = classify_ai_crawler(ua)
+            if ai_bot:
+                record_ai_crawler_hit(bot=ai_bot, page=llms_file)
+            return response
+
         user = getattr(request, "user", None)
         if user is not None and user.is_authenticated:
             return response
 
-        match = getattr(request, "resolver_match", None)
-        url_name = getattr(match, "url_name", None) if match else None
         page = canonical_page_for_url_name(url_name)
         if not page:
             return response
 
-        if is_bot_user_agent(request.META.get("HTTP_USER_AGENT", "")):
+        ai_bot = classify_ai_crawler(ua)
+        if ai_bot:
+            record_ai_crawler_hit(bot=ai_bot, page=page)
+            return response
+
+        if is_bot_user_agent(ua):
             return response
 
         existing = decode_acquisition_cookie(request.COOKIES.get(ACQ_COOKIE_NAME))
@@ -570,7 +753,7 @@ class MUserAcquisition(mongo.Document):
                     extract_referrer_host(request.META.get("HTTP_REFERER", "")) if request is not None else ""
                 )
                 if is_api:
-                    landing_page = "other"
+                    landing_page = "app"
                     channel = "app"
                 else:
                     landing_page = canonical_page_for_path(path) if path else "home"
@@ -652,6 +835,7 @@ class MGscSnapshot(mongo.Document):
     totals = mongo.DictField(default=dict)
     by_host = mongo.DictField(default=dict)
     by_page = mongo.DictField(default=dict)
+    by_brand = mongo.DictField(default=dict)
     questions = mongo.DictField(default=dict)
     newsletters_indexed = mongo.DictField(default=dict)
     daily_rows = mongo.ListField(default=list)
@@ -782,7 +966,33 @@ def collect_gsc_snapshot(window_days: int = 28, site_url: str = None, today=None
         "split_pages": sum(1 for item in aggregated_questions if "split_pages" in item["flags"]),
     }
 
-    # 3. Daily totals for the last 7 settled days in GSC.
+    # 3. Branded vs. non-branded search performance (excluding consent-banner noise).
+    query_page_rows = search_console.fetch_analytics_rows(
+        service=service,
+        credentials_info=credentials_info,
+        site_url=resolved_site,
+        start_date=start_date,
+        end_date=end_date,
+        dimensions=["query", "page"],
+    )
+    brand_buckets = {"branded": [], "non_branded": [], "www_non_branded": []}
+    for row in query_page_rows:
+        keys = row.get("keys") or []
+        if not keys:
+            continue
+        query_text = keys[0]
+        page_url = keys[1] if len(keys) > 1 else ""
+        if not _is_valid_question_query(query_text):
+            continue
+        if BRANDED_QUERY_RE.search(query_text):
+            brand_buckets["branded"].append(row)
+        else:
+            brand_buckets["non_branded"].append(row)
+            if _classify_gsc_host(page_url) == "www":
+                brand_buckets["www_non_branded"].append(row)
+    by_brand = {segment: _rollup_metrics(rows) for segment, rows in brand_buckets.items()}
+
+    # 4. Daily totals for the last 7 settled days in GSC.
     week_start, week_end = search_console.resolve_date_range(days=7, today=today)
     date_rows = search_console.fetch_analytics_rows(
         service=service,
@@ -819,6 +1029,7 @@ def collect_gsc_snapshot(window_days: int = 28, site_url: str = None, today=None
         set__totals=totals,
         set__by_host=by_host,
         set__by_page=by_page,
+        set__by_brand=by_brand,
         set__questions=questions,
         set__newsletters_indexed=newsletters_indexed,
         set__daily_rows=daily_rows,

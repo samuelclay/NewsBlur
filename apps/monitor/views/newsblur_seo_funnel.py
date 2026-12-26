@@ -16,8 +16,17 @@ from django.views import View
 from apps.monitor.views.newsblur_languages import PAYMENT_PROVIDERS
 from apps.profile.models import PaymentHistory
 from apps.static.acquisition import (
+    AI_CRAWL_PAGES,
+    AI_CRAWLERS,
     CHANNELS,
+    LLMS_FILES,
     PAID_TIERS,
+    REDIS_AI_CRAWL_BOT_DAY_PREFIX,
+    REDIS_AI_CRAWL_BOT_TOTAL,
+    REDIS_AI_CRAWL_PAGE_DAY_PREFIX,
+    REDIS_AI_CRAWL_PAGE_TOTAL,
+    REDIS_LLMS_TXT_DAY_PREFIX,
+    REDIS_LLMS_TXT_TOTAL,
     REDIS_VISIT_CHANNEL_DAY_PREFIX,
     REDIS_VISIT_CHANNEL_TOTAL,
     REDIS_VISIT_PAGE_DAY_PREFIX,
@@ -29,12 +38,20 @@ from apps.static.acquisition import (
 from apps.statistics.models import MStatistics
 
 GSC_HOSTS = ("www", "blog", "forum", "other")
+GSC_BRAND_SEGMENTS = ("branded", "non_branded", "www_non_branded")
 GSC_CORE_METRICS = ("impressions", "clicks", "ctr", "position")
 GSC_QUESTION_METRICS = ("queries", "impressions", "clicks", "ctr", "position", "low_ctr", "split_pages")
 GSC_NEWSLETTER_METRICS = ("pages", "impressions", "clicks")
 FUNNEL_STAGES = ("signup", "activated", "paid")
 FUNNEL_WINDOWS = ("24h", "7d", "28d", "all")
 BREAKDOWN_WINDOWS = ("28d", "all")
+
+# Major SEO & product launches denoted on Grafana charts (apps/monitor/views/newsblur_seo_funnel.py).
+SEO_LAUNCH_MILESTONES = (
+    ("seo_search_console_2026_12_11", "SEO & Search Console Launch (PR #2326)", 1797049128),
+    ("reader_redesign_2026_12_25", "Reader Redesign & Manual SEO Launch (PR #2256)", 1798211472),
+    ("seo_aeo_upgrade_2026_12_26", "SEO/AEO Upgrade (llms.txt, New Guides & Clean Funnel)", 1798261200),
+)
 
 
 def _decode_hash(raw_hash):
@@ -103,6 +120,68 @@ def _collect_visit_metrics(now):
     return page_totals, channel_totals, channel_windows, page_windows
 
 
+def _collect_aeo_metrics(now):
+    bot_totals = {bot: 0 for bot in AI_CRAWLERS}
+    bot_windows = {w: {bot: 0 for bot in AI_CRAWLERS} for w in ("24h", "7d", "28d")}
+    page_windows_28d = {page: 0 for page in AI_CRAWL_PAGES}
+    llms_totals = {f: 0 for f in LLMS_FILES}
+    llms_windows = {w: {f: 0 for f in LLMS_FILES} for w in ("24h", "7d", "28d")}
+
+    try:
+        r = redis.Redis(connection_pool=settings.REDIS_ANALYTICS_POOL)
+        pipe = r.pipeline(transaction=False)
+        pipe.hgetall(REDIS_AI_CRAWL_BOT_TOTAL)
+        pipe.hgetall(REDIS_LLMS_TXT_TOTAL)
+        days = [(now - datetime.timedelta(days=offset)).strftime("%Y-%m-%d") for offset in range(28)]
+        for day in days:
+            pipe.hgetall(f"{REDIS_AI_CRAWL_BOT_DAY_PREFIX}{day}")
+        for day in days:
+            pipe.hgetall(f"{REDIS_AI_CRAWL_PAGE_DAY_PREFIX}{day}")
+        for day in days:
+            pipe.hgetall(f"{REDIS_LLMS_TXT_DAY_PREFIX}{day}")
+        results = pipe.execute()
+    except redis.RedisError:
+        return bot_totals, bot_windows, page_windows_28d, llms_totals, llms_windows
+
+    for bot, count in _decode_hash(results[0]).items():
+        if bot in bot_totals:
+            bot_totals[bot] = count
+    for f, count in _decode_hash(results[1]).items():
+        if f in llms_totals:
+            llms_totals[f] = count
+
+    bot_day_hashes = results[2 : 2 + 28]
+    page_day_hashes = results[2 + 28 : 2 + 56]
+    llms_day_hashes = results[2 + 56 : 2 + 84]
+
+    for idx, raw in enumerate(bot_day_hashes):
+        for bot, count in _decode_hash(raw).items():
+            if bot not in bot_totals:
+                continue
+            if idx == 0:
+                bot_windows["24h"][bot] += count
+            if idx < 7:
+                bot_windows["7d"][bot] += count
+            bot_windows["28d"][bot] += count
+
+    for raw in page_day_hashes:
+        for page, count in _decode_hash(raw).items():
+            if page in page_windows_28d:
+                page_windows_28d[page] += count
+
+    for idx, raw in enumerate(llms_day_hashes):
+        for f, count in _decode_hash(raw).items():
+            if f not in llms_totals:
+                continue
+            if idx == 0:
+                llms_windows["24h"][f] += count
+            if idx < 7:
+                llms_windows["7d"][f] += count
+            llms_windows["28d"][f] += count
+
+    return bot_totals, bot_windows, page_windows_28d, llms_totals, llms_windows
+
+
 def _collect_funnel_metrics(now):
     cutoff_24h = now - datetime.timedelta(hours=24)
     cutoff_7d = now - datetime.timedelta(days=7)
@@ -147,6 +226,31 @@ def _collect_funnel_metrics(now):
         )
         return pipeline
 
+    def _group_by_page(match_filter):
+        # Historical in-app signups stored landing_page="other" with channel="app"; normalize them to "app"
+        # so mobile API signups do not drown out web landing pages (apps/monitor/views/newsblur_seo_funnel.py).
+        normalized_page = {
+            "$cond": [
+                {"$and": [{"$eq": ["$channel", "app"]}, {"$eq": ["$landing_page", "other"]}]},
+                "app",
+                "$landing_page",
+            ]
+        }
+        pipeline = []
+        if match_filter:
+            pipeline.append({"$match": match_filter})
+        pipeline.append(
+            {
+                "$group": {
+                    "_id": normalized_page,
+                    "signup": {"$sum": 1},
+                    "activated": {"$sum": {"$cond": [is_activated, 1, 0]}},
+                    "paid": {"$sum": {"$cond": [is_paid, 1, 0]}},
+                }
+            }
+        )
+        return pipeline
+
     def _group_tier_channel(match_filter):
         match = {"paid_date": {"$type": "date"}}
         if match_filter:
@@ -164,8 +268,8 @@ def _collect_funnel_metrics(now):
             "overall_all": _window_stage_counts({}),
             "channel_28d": _group_by_dim("channel", {"created_date": {"$gte": cutoff_28d}}),
             "channel_all": _group_by_dim("channel", None),
-            "page_28d": _group_by_dim("landing_page", {"created_date": {"$gte": cutoff_28d}}),
-            "page_all": _group_by_dim("landing_page", None),
+            "page_28d": _group_by_page({"created_date": {"$gte": cutoff_28d}}),
+            "page_all": _group_by_page(None),
             "tier_28d": _group_tier_channel({"created_date": {"$gte": cutoff_28d}}),
             "tier_all": _group_tier_channel(None),
         }
@@ -226,10 +330,11 @@ def _collect_funnel_metrics(now):
                 for doc in MUserAcquisition.objects(user_id__in=chunk).only(
                     "user_id", "channel", "landing_page"
                 ):
-                    acq_map[doc.user_id] = (
-                        doc.channel if doc.channel in CHANNELS else "direct",
-                        doc.landing_page if doc.landing_page in TRACKED_PAGES else "other",
-                    )
+                    ch = doc.channel if doc.channel in CHANNELS else "direct"
+                    raw_page = doc.landing_page if doc.landing_page in TRACKED_PAGES else "other"
+                    if ch == "app" and raw_page == "other":
+                        raw_page = "app"
+                    acq_map[doc.user_id] = (ch, raw_page)
             for row in payment_rows:
                 mapped = acq_map.get(row["user_id"])
                 if not mapped:
@@ -255,6 +360,7 @@ def seo_funnel_metrics(now=None) -> str:
     totals = snapshot.totals if snapshot and snapshot.totals else {}
     by_host = snapshot.by_host if snapshot and snapshot.by_host else {}
     by_page_gsc = snapshot.by_page if snapshot and snapshot.by_page else {}
+    by_brand_gsc = snapshot.by_brand if snapshot and snapshot.by_brand else {}
     questions = snapshot.questions if snapshot and snapshot.questions else {}
     newsletters = snapshot.newsletters_indexed if snapshot and snapshot.newsletters_indexed else {}
     last_ts = (
@@ -283,11 +389,22 @@ def seo_funnel_metrics(now=None) -> str:
         ]
     )
     for page in TRACKED_PAGES:
-        if page == "other":
+        if page in ("app", "other"):
             continue
         page_data = by_page_gsc.get(page) or {}
         for metric in GSC_CORE_METRICS:
             lines.append(f'seo_gsc_page{{page="{page}",metric="{metric}"}} {page_data.get(metric, 0)}')
+
+    lines.extend(
+        [
+            "# HELP seo_gsc_brand Rolling 28-day Google Search Console metrics split by branded vs. non-branded queries.",
+            "# TYPE seo_gsc_brand gauge",
+        ]
+    )
+    for segment in GSC_BRAND_SEGMENTS:
+        seg_data = by_brand_gsc.get(segment) or {}
+        for metric in GSC_CORE_METRICS:
+            lines.append(f'seo_gsc_brand{{segment="{segment}",metric="{metric}"}} {seg_data.get(metric, 0)}')
 
     lines.extend(
         [
@@ -312,8 +429,64 @@ def seo_funnel_metrics(now=None) -> str:
             "# HELP seo_gsc_last_success_timestamp Unix timestamp of the last successful GSC snapshot.",
             "# TYPE seo_gsc_last_success_timestamp gauge",
             f"seo_gsc_last_success_timestamp {last_ts}",
+            "# HELP seo_launch_milestone_timestamp Unix timestamps of major NewsBlur SEO and product launches.",
+            "# TYPE seo_launch_milestone_timestamp gauge",
         ]
     )
+    for milestone_key, label, ts in SEO_LAUNCH_MILESTONES:
+        escaped_label = label.replace("\\", "\\\\").replace('"', '\\"')
+        lines.append(
+            f'seo_launch_milestone_timestamp{{milestone="{milestone_key}",label="{escaped_label}"}} {ts}'
+        )
+
+    # 1b. AEO: AI crawler hits and /llms.txt fetches from Redis.
+    bot_totals, bot_windows, ai_page_28d, llms_totals, llms_windows = _collect_aeo_metrics(now)
+    lines.extend(
+        [
+            "# HELP seo_ai_crawler_hits_total Monotonic count of AI crawler fetches of public pages and llms.txt.",
+            "# TYPE seo_ai_crawler_hits_total counter",
+        ]
+    )
+    for bot in AI_CRAWLERS:
+        lines.append(f'seo_ai_crawler_hits_total{{bot="{bot}"}} {bot_totals[bot]}')
+
+    lines.extend(
+        [
+            "# HELP seo_ai_crawler_hits_window Rolling AI crawler fetches by bot over 24h, 7d, and 28d.",
+            "# TYPE seo_ai_crawler_hits_window gauge",
+        ]
+    )
+    for w in ("24h", "7d", "28d"):
+        for bot in AI_CRAWLERS:
+            lines.append(f'seo_ai_crawler_hits_window{{window="{w}",bot="{bot}"}} {bot_windows[w][bot]}')
+
+    lines.extend(
+        [
+            "# HELP seo_ai_crawler_pages_window Rolling 28-day AI crawler fetches per public page.",
+            "# TYPE seo_ai_crawler_pages_window gauge",
+        ]
+    )
+    for page in AI_CRAWL_PAGES:
+        lines.append(f'seo_ai_crawler_pages_window{{window="28d",page="{page}"}} {ai_page_28d[page]}')
+
+    lines.extend(
+        [
+            "# HELP seo_llms_txt_requests_total Monotonic count of requests to /llms.txt and /llms-full.txt.",
+            "# TYPE seo_llms_txt_requests_total counter",
+        ]
+    )
+    for f in LLMS_FILES:
+        lines.append(f'seo_llms_txt_requests_total{{file="{f}"}} {llms_totals[f]}')
+
+    lines.extend(
+        [
+            "# HELP seo_llms_txt_requests_window Rolling requests to /llms.txt and /llms-full.txt over 24h, 7d, and 28d.",
+            "# TYPE seo_llms_txt_requests_window gauge",
+        ]
+    )
+    for w in ("24h", "7d", "28d"):
+        for f in LLMS_FILES:
+            lines.append(f'seo_llms_txt_requests_window{{window="{w}",file="{f}"}} {llms_windows[w][f]}')
 
     # 2. Stage 1: Anonymous human public-page visits from Redis.
     page_totals, channel_totals, channel_windows, page_windows = _collect_visit_metrics(now)

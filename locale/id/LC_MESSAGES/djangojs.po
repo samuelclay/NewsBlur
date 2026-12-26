@@ -238,12 +238,6 @@ msgstr[0] "%(count)s kredit per bulan untuk pengklasifikasi bahasa alami"
 msgstr[1] "%(count)s kredit per bulan untuk pengklasifikasi bahasa alami"
 
 #, python-format
-msgid "%(count)s curated story"
-msgid_plural "%(count)s curated stories"
-msgstr[0] "%(count)s artikel pilihan"
-msgstr[1] "%(count)s artikel pilihan"
-
-#, python-format
 msgid "%(count)s customized"
 msgid_plural "%(count)s customized"
 msgstr[0] "%(count)s disesuaikan"
@@ -2400,9 +2394,6 @@ msgstr "Ringkas"
 msgid "Briefing"
 msgstr "Ringkasan"
 
-msgid "Briefing Admin"
-msgstr "Admin Ringkasan"
-
 msgid "Briefing Preferences"
 msgstr "Preferensi Ringkasan"
 
@@ -2737,8 +2728,8 @@ msgstr ""
 "Tombol NewsBlur klasik beserta setelan bawaan untuk tampilan (1–4), folder ([ / ]), tampilan teks (w), tema"
 " (d), dan preferensi (,)."
 
-msgid "Classic strip"
-msgstr "Strip klasik"
+msgid "Classic gradient"
+msgstr "Gradien klasik"
 
 msgid "Classic upright"
 msgstr "Tegak klasik"
@@ -4138,6 +4129,9 @@ msgstr "Ikon Feed"
 msgid "Feed Push"
 msgstr "Feed Push"
 
+msgid "Feed bar"
+msgstr "Bilah feed"
+
 msgid "Feed opens:"
 msgstr "Feed dibuka:"
 
@@ -4359,8 +4353,8 @@ msgstr "Perbaiki situs yang bermasalah ini"
 msgid "Flat"
 msgstr "Rata"
 
-msgid "Flat Band + date"
-msgstr "Pita Rata + tanggal"
+msgid "Flat band"
+msgstr "Pita datar"
 
 msgid "Flat cards"
 msgstr "Kartu datar"
@@ -4955,6 +4949,9 @@ msgstr[1] "Dengarkan bagian pertama selama %(count)s detik dibacakan. Premium Ar
 
 msgid "Hearts"
 msgstr "Hati"
+
+msgid "Height"
+msgstr "Tinggi"
 
 msgid "Here's what happens next:"
 msgstr "Berikut yang akan terjadi selanjutnya:"
@@ -6924,6 +6921,9 @@ msgstr ""
 msgid "On reload"
 msgstr "Saat dimuat ulang"
 
+msgid "On scroll"
+msgstr "Saat menggulir"
+
 msgid "Once you propose again, your last reorganization can no longer be undone."
 msgstr "Setelah Anda mengajukan usulan lagi, penataan ulang terakhir tidak dapat dibatalkan lagi."
 
@@ -8313,6 +8313,9 @@ msgstr "Merevisi..."
 msgid "Rewinding..."
 msgstr "Memutar kembali..."
 
+msgid "Rich"
+msgstr "Kaya"
+
 msgid "Rich cards for alternative sources"
 msgstr "Kartu lengkap untuk sumber alternatif"
 
@@ -9230,6 +9233,9 @@ msgctxt ""
 msgid "Skipped"
 msgstr "Dilewati"
 
+msgid "Slim"
+msgstr "Ramping"
+
 msgid "Slim stripe"
 msgstr "Garis tipis"
 
@@ -9268,6 +9274,9 @@ msgstr "Koneksi Sosial"
 
 msgid "Social features"
 msgstr "Fitur sosial"
+
+msgid "Soft"
+msgstr "Lembut"
 
 msgid "Soft tinted"
 msgstr "Warna lembut"
@@ -9588,8 +9597,8 @@ msgstr "Beralih ke kiri antara Tampilan Asli, Feed, Teks, dan Artikel"
 msgid "Step right across Original, Feed, Text, and Story views"
 msgstr "Pindah ke kanan di antara Tampilan Asli, Feed, Teks, dan Artikel"
 
-msgid "Sticky bar"
-msgstr "Bilah melekat"
+msgid "Sticky"
+msgstr "Lengket"
 
 msgid "Stop any time you like."
 msgstr "Berhenti kapan saja."
@@ -9750,6 +9759,9 @@ msgstr "Pratinjau artikel"
 
 msgid "Story shows in Focus view"
 msgstr "Artikel ditampilkan dalam tampilan Fokus"
+
+msgid "Story title"
+msgstr "Judul artikel"
 
 msgid "Story titles"
 msgstr "Judul artikel"
@@ -10052,6 +10064,9 @@ msgstr "Tag:"
 
 msgid "Take action: mark as read, save with tags and notes, subscribe, share"
 msgstr "Lakukan tindakan: tandai telah dibaca, simpan dengan tag dan catatan, berlangganan, bagikan"
+
+msgid "Tall"
+msgstr "Tinggi"
 
 msgid "Tall cinema"
 msgstr "Bioskop tinggi"
@@ -10996,9 +11011,6 @@ msgstr "Berhenti mengikuti..."
 
 msgid "Unhighlight"
 msgstr "Hapus sorotan"
-
-msgid "Unknown"
-msgstr "Tidak diketahui"
 
 msgid "Unknown Feed"
 msgstr "Feed tidak dikenal"

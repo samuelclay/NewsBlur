@@ -394,7 +394,7 @@
 "Cinema stack" = "Tumpukan bioskop";
 "Cities & Transit" = "Kota & Transportasi Umum";
 "Classic frame" = "Bingkai klasik";
-"Classic strip" = "Strip klasik";
+"Classic gradient" = "Gradien klasik";
 "Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit." = "Pengklasifikasi dan feed X dijeda saat penagihan penggunaan mencapai batas ini. Kosongkan untuk tanpa batas.";
 "Clean hairline" = "Garis rambut rapi";
 "Clean mono" = "Monokrom sederhana";
@@ -417,6 +417,7 @@
 "Cluster matches" = "Kecocokan klaster";
 "Cluster related stories" = "Kelompokkan artikel terkait";
 "Collapsed" = "Diciutkan";
+"Color" = "Warna";
 "Color Header" = "Warna Header";
 "Color Pull-Card" = "Kartu Tarik Berwarna";
 "Color dots" = "Titik warna";
@@ -632,6 +633,7 @@
 "Feed List" = "Daftar Feed";
 "Feed Title" = "Judul Feed";
 "Feed and story list" = "Feed dan daftar artikel";
+"Feed bar" = "Bilah feed";
 "Feed list" = "Daftar feed";
 "Feed list order" = "Urutan daftar feed";
 "Feed name" = "Nama feed";
@@ -670,7 +672,7 @@
 "Finished" = "Selesai";
 "First story" = "Artikel pertama";
 "Flat" = "Datar";
-"Flat Band + date" = "Pita Datar + tanggal";
+"Flat band" = "Pita datar";
 "Flat outlined" = "Garis luar datar";
 "Flipboard Mosaic" = "Mosaik Flipboard";
 "Focus" = "Fokus";
@@ -1175,6 +1177,7 @@
 "On folders and sites" = "Di folder dan situs";
 "On folders only" = "Hanya pada folder";
 "On its way..." = "Sedang dimuat...";
+"On scroll" = "Saat menggulir";
 "On scroll or selection" = "Saat menggulir atau memilih";
 "Once you propose again, your last reorganization can no longer be undone." = "Jika Anda mengajukan usulan lagi, penataan ulang terakhir tidak dapat dibatalkan lagi.";
 "One" = "Satu";
@@ -1421,6 +1424,7 @@
 "Revise proposal" = "Revisi usulan";
 "Revised as you asked: “%@”" = "Direvisi sesuai permintaan Anda: “%@”";
 "Revising..." = "Merevisi...";
+"Rich" = "Kaya";
 "Right Footer" = "Footer kanan";
 "Right footer hidden. Tap to show reading progress." = "Footer kanan tersembunyi. Ketuk untuk menampilkan progres membaca.";
 "River of News (reading by folder)" = "Aliran Berita (membaca berdasarkan folder)";
@@ -1611,6 +1615,7 @@
 "Skip this step" = "Lewati langkah ini";
 "Skipped [a state shown on a site in the preview of the folders after applying: the reader turned down this suggested site, so it is not added]" = "Dilewati";
 "Slate Gray" = "Abu-abu Slate";
+"Slim" = "Ringkas";
 "Slim stripe" = "Garis tipis";
 "Slower" = "Lebih lambat";
 "Small" = "Kecil";
@@ -1618,6 +1623,7 @@
 "Small Right" = "Kanan Kecil";
 "Small [text size]" = "Kecil";
 "Smoked glass" = "Kaca asap";
+"Soft" = "Lembut";
 "Soft tiles" = "Ubin lembut";
 "Soft tint" = "Warna lembut";
 "Soft wash" = "Sapuan lembut";
@@ -1674,7 +1680,7 @@
 "Steady" = "Stabil";
 "Steady [listen delivery]" = "Stabil";
 "Step %@ of %@" = "Langkah %@ dari %@";
-"Sticky bar" = "Bilah tetap";
+"Sticky" = "Tetap di atas";
 "Stop autoscroll" = "Hentikan gulir otomatis";
 "Stop listening" = "Hentikan mendengarkan";
 "Stop preview" = "Hentikan pratinjau";
@@ -1769,6 +1775,7 @@
 "Tag" = "Tag";
 "Tag square" = "Kotak tag";
 "Tags" = "Tag";
+"Tall" = "Tinggi";
 "Tall [grid height]" = "Tinggi";
 "Tall showcase" = "Tampilan unggulan tinggi";
 "Tap either bottom footer while reading to cycle through options." = "Ketuk salah satu footer di bagian bawah saat membaca untuk berganti opsi.";

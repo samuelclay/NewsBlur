@@ -225,11 +225,6 @@ msgid_plural "%(count)s credits a month for natural language classifiers"
 msgstr[0] "%(count)s tín dụng mỗi tháng cho bộ phân loại ngôn ngữ tự nhiên"
 
 #, python-format
-msgid "%(count)s curated story"
-msgid_plural "%(count)s curated stories"
-msgstr[0] "%(count)s bài viết được tuyển chọn"
-
-#, python-format
 msgid "%(count)s customized"
 msgid_plural "%(count)s customized"
 msgstr[0] "%(count)s mục đã tùy chỉnh"
@@ -2254,9 +2249,6 @@ msgstr "Sơ lược"
 msgid "Briefing"
 msgstr "Bản tin tóm lược"
 
-msgid "Briefing Admin"
-msgstr "Quản trị viên Bản tin"
-
 msgid "Briefing Preferences"
 msgstr "Tùy chọn bản tin tóm tắt"
 
@@ -2588,8 +2580,8 @@ msgstr ""
 "Các phím NewsBlur cổ điển cùng cấu hình mặc định cho chế độ xem (1–4), thư mục ([ / ]), chế độ xem văn bản "
 "(w), giao diện (d) và tùy chọn (,)."
 
-msgid "Classic strip"
-msgstr "Dải cổ điển"
+msgid "Classic gradient"
+msgstr "Dải màu chuyển cổ điển"
 
 msgid "Classic upright"
 msgstr "Cổ điển, dọc"
@@ -3979,6 +3971,9 @@ msgstr "Biểu tượng nguồn cấp"
 msgid "Feed Push"
 msgstr "Đẩy nguồn cấp"
 
+msgid "Feed bar"
+msgstr "Thanh nguồn cấp"
+
 msgid "Feed opens:"
 msgstr "Mở nguồn cấp dữ liệu:"
 
@@ -4200,8 +4195,8 @@ msgstr "Khắc phục trang web hoạt động không đúng"
 msgid "Flat"
 msgstr "Phẳng"
 
-msgid "Flat Band + date"
-msgstr "Dải phẳng + ngày"
+msgid "Flat band"
+msgstr "Dải phẳng"
 
 msgid "Flat cards"
 msgstr "Thẻ phẳng"
@@ -4789,6 +4784,9 @@ msgstr[0] "Nghe đọc thành tiếng %(count)s giây đầu tiên. Premium Arch
 
 msgid "Hearts"
 msgstr "Tim"
+
+msgid "Height"
+msgstr "Chiều cao"
 
 msgid "Here's what happens next:"
 msgstr "Tiếp theo sẽ diễn ra như sau:"
@@ -6739,6 +6737,9 @@ msgstr ""
 msgid "On reload"
 msgstr "Khi tải lại"
 
+msgid "On scroll"
+msgstr "Khi cuộn"
+
 msgid "Once you propose again, your last reorganization can no longer be undone."
 msgstr "Khi bạn đề xuất lại, bạn sẽ không thể hoàn tác lần sắp xếp lại gần nhất."
 
@@ -8109,6 +8110,9 @@ msgstr "Đang chỉnh sửa..."
 msgid "Rewinding..."
 msgstr "Đang tua lại..."
 
+msgid "Rich"
+msgstr "Phong phú"
+
 msgid "Rich cards for alternative sources"
 msgstr "Thẻ chi tiết cho các nguồn khác"
 
@@ -9016,6 +9020,9 @@ msgctxt ""
 msgid "Skipped"
 msgstr "Đã bỏ qua"
 
+msgid "Slim"
+msgstr "Gọn"
+
 msgid "Slim stripe"
 msgstr "Sọc mảnh"
 
@@ -9054,6 +9061,9 @@ msgstr "Kết nối mạng xã hội"
 
 msgid "Social features"
 msgstr "Tính năng mạng xã hội"
+
+msgid "Soft"
+msgstr "Mềm"
 
 msgid "Soft tinted"
 msgstr "Có tông màu nhạt"
@@ -9371,8 +9381,8 @@ msgstr "Chuyển sang trái giữa các chế độ xem gốc, nguồn cấp, v�
 msgid "Step right across Original, Feed, Text, and Story views"
 msgstr "Chuyển sang phải giữa các chế độ xem Gốc, Nguồn cấp, Văn bản và Bài viết"
 
-msgid "Sticky bar"
-msgstr "Thanh cố định"
+msgid "Sticky"
+msgstr "Dính"
 
 msgid "Stop any time you like."
 msgstr "Bạn có thể dừng bất cứ lúc nào."
@@ -9532,6 +9542,9 @@ msgstr "Bản xem trước bài viết"
 
 msgid "Story shows in Focus view"
 msgstr "Bài viết xuất hiện trong chế độ xem Tập trung"
+
+msgid "Story title"
+msgstr "Tiêu đề bài viết"
 
 msgid "Story titles"
 msgstr "Tiêu đề bài viết"
@@ -9829,6 +9842,9 @@ msgstr "Thẻ:"
 
 msgid "Take action: mark as read, save with tags and notes, subscribe, share"
 msgstr "Thực hiện thao tác: đánh dấu đã đọc, lưu kèm thẻ và ghi chú, đăng ký, chia sẻ"
+
+msgid "Tall"
+msgstr "Cao"
 
 msgid "Tall cinema"
 msgstr "Rạp chiếu dọc"
@@ -10762,9 +10778,6 @@ msgstr "Đang bỏ theo dõi..."
 
 msgid "Unhighlight"
 msgstr "Bỏ tô sáng"
-
-msgid "Unknown"
-msgstr "Không xác định"
 
 msgid "Unknown Feed"
 msgstr "Nguồn cấp dữ liệu không xác định"

@@ -34,6 +34,9 @@ msgid ""
 "instead."
 msgstr "«%(value)s» ya está entrenado para todos los sitios o en otra carpeta. Cambia el ámbito de ese clasificador."
 
+msgid "$15/yr hosted"
+msgstr "Alojado por 15 USD al año"
+
 msgid "$29 a month"
 msgstr "$29 al mes"
 
@@ -49,8 +52,23 @@ msgstr "36 $ al año, 1.024 sitios"
 msgid "$36/year"
 msgstr "$36/año"
 
+msgid "$36/yr (Premium), $99/yr (Archive), $29/mo (Pro)"
+msgstr "36 $/año (Premium), 99 $/año (Archive), 29 $/mes (Pro)"
+
+msgid "$70/yr"
+msgstr "70 $/año"
+
+msgid "$72/yr (Pro), $144/yr (Pro+)"
+msgstr "72 $/año (Pro), 144 $/año (Pro+)"
+
+msgid "$90/yr (Pro)"
+msgstr "90 $/año (Pro)"
+
 msgid "$96 a year, or $120 with Readwise highlights"
 msgstr "96 $ al año, o 120 $ con los destacados de Readwise"
+
+msgid "$96/yr"
+msgstr "96 $/año"
 
 msgid "$99 a year"
 msgstr "99 $ al año"
@@ -445,6 +463,9 @@ msgstr ""
 msgid "14,000 RSS feeds in categories like Technology, Science, News and Business"
 msgstr "14.000 feeds RSS en categorías como Tecnología, Ciencia, Noticias y Negocios"
 
+msgid "150 feeds"
+msgstr "150 feeds"
+
 msgid "150 sources"
 msgstr "150 fuentes"
 
@@ -454,11 +475,17 @@ msgstr "Favicon de 16×16"
 msgid "2 credits"
 msgstr "2 créditos"
 
+msgid "2 to 4 GB (full stack)"
+msgstr "De 2 a 4 GB (stack completo)"
+
 msgid "2009 by Samuel Clay (Y Combinator, 2012)"
 msgstr "2009, por Samuel Clay (Y Combinator, 2012)"
 
 msgid "2024 to 2026"
 msgstr "2024 a 2026"
+
+msgid "2026"
+msgstr "2026"
 
 msgid "21 interface languages, with right to left layouts for Arabic and Hebrew"
 msgstr "21 idiomas de interfaz, con diseños de derecha a izquierda para árabe y hebreo"
@@ -516,6 +543,9 @@ msgstr "Vistas previas de 60 segundos"
 
 msgid "63,000 feeds to browse"
 msgstr "63.000 feeds para explorar"
+
+msgid "64 sites + 30-day Premium trial"
+msgstr "64 sitios + prueba de Premium de 30 días"
 
 msgid "64 sites free, and Premium at $36 a year. Feedbin has one plan at $70 a year."
 msgstr "64 sitios gratis y Premium por 36 $ al año. Feedbin tiene un único plan por 70 $ al año."
@@ -1052,6 +1082,18 @@ msgstr ""
 msgid "A free plan"
 msgstr "Un plan gratis"
 
+msgid "A full desktop news reader on Windows and Linux"
+msgstr "Un lector de noticias completo para Windows y Linux"
+
+msgid ""
+"A good RSS reader puts the blogs, news sites, newsletters, YouTube channels and podcasts you choose into "
+"one chronological feed without algorithms. Here is how the leading news readers compare on price, training,"
+" offline reading, AI and open source code."
+msgstr ""
+"Un buen lector de noticias reúne en un solo feed cronológico, sin algoritmos, los blogs, sitios de "
+"noticias, boletines, canales de YouTube y podcasts que elijas. Así se comparan los principales lectores de "
+"noticias en precio, entrenamiento, lectura sin conexión, IA y código abierto."
+
 msgid "A home screen widget"
 msgstr "Un widget para la pantalla de inicio"
 
@@ -1132,6 +1174,16 @@ msgstr ""
 
 msgid "A public or private blurblog with comments"
 msgstr "Un blurblog público o privado con comentarios"
+
+#, python-format
+msgid ""
+"A read-it-later workspace built around PDFs, EPUBs and spaced-repetition review at $96 a year with no free "
+"plan. Many readers triage feeds in NewsBlur and send saved stories to Readwise. See <a "
+"href=\"%(readwise_url)s\">NewsBlur vs Readwise Reader</a>."
+msgstr ""
+"Un espacio de trabajo para leer más tarde, centrado en PDF, EPUB y repasos con repetición espaciada, por 96"
+" $ al año y sin plan gratuito. Muchos lectores organizan sus feeds en NewsBlur y envían los artículos "
+"guardados a Readwise. Consulta <a href=\"%(readwise_url)s\">NewsBlur frente a Readwise Reader</a>."
 
 msgid "A reader that gets out of the way"
 msgstr "Un lector que no estorba"
@@ -1307,6 +1359,9 @@ msgstr "Un resumen escrito de tus artículos destacados, según el horario que e
 msgid "AI"
 msgstr "IA"
 
+msgid "AI Assistant (Pro+)"
+msgstr "Asistente de IA (Pro+)"
+
 msgid "AI Assistant, Pro+ and Enterprise"
 msgstr "Asistente de IA, Pro+ y Enterprise"
 
@@ -1350,6 +1405,9 @@ msgstr "Filtro de imágenes con IA"
 msgid "AI on your own keys"
 msgstr "IA con tus propias claves"
 
+msgid "AI on your terms and AI agent tools"
+msgstr "IA a tu manera y herramientas para agentes de IA"
+
 msgid ""
 "AI proposes a clean arrangement of your folders and subscriptions, and nothing changes until you review and"
 " press Apply."
@@ -1367,6 +1425,9 @@ msgstr ""
 
 msgid "AI skill"
 msgstr "Habilidad de IA"
+
+msgid "AI summaries (Pro)"
+msgstr "Resúmenes con IA (Pro)"
 
 msgctxt "notification email classifier match"
 msgid "AI text filter"
@@ -1423,6 +1484,9 @@ msgstr "En todos tus feeds, con todos los ajustes"
 msgid "Actions"
 msgstr "Acciones"
 
+msgid "Actions (basic rules)"
+msgstr "Acciones (reglas básicas)"
+
 msgid "Active community"
 msgstr "Comunidad activa"
 
@@ -1455,6 +1519,19 @@ msgstr "Añade NewsBlur a tu cliente de IA"
 msgid "Add a site"
 msgstr "Añadir un sitio"
 
+#, python-format
+msgid ""
+"Add any Google News RSS search URL as a feed, or use <a href=\"%(search_url)s\">Saved Searches</a> and <a "
+"href=\"%(training_url)s\">intelligence training</a> (including natural language and regex rules) across "
+"your own curated sources. Turn on notifications for Focus stories or specific classifiers so alerts arrive "
+"by push or email, or get a scheduled <a href=\"%(briefing_url)s\">Daily Briefing</a>."
+msgstr ""
+"Añade cualquier URL de búsqueda RSS de Google News como feed o usa <a href=\"%(search_url)s\">Búsquedas "
+"guardadas</a> y <a href=\"%(training_url)s\">entrenamiento de inteligencia</a> (incluidas reglas en "
+"lenguaje natural y regex) con tus propias fuentes seleccionadas. Activa las notificaciones para artículos "
+"de Enfoque o clasificadores específicos y recibe alertas por notificación push o correo electrónico, o "
+"programa un <a href=\"%(briefing_url)s\">Resumen diario</a>."
+
 msgid "Add the AI skill"
 msgstr "Añadir la habilidad de IA"
 
@@ -1484,6 +1561,9 @@ msgstr "Añade texto completo y entrenamiento por carpeta y global"
 
 msgid "Adds regular expressions"
 msgstr "Añade expresiones regulares"
+
+msgid "Ads in your feed"
+msgstr "Anuncios en tu feed"
 
 msgid "Advertising"
 msgstr "Publicidad"
@@ -1521,11 +1601,32 @@ msgstr "Después de años con el precio anterior, NewsBlur Premium pasará a cos
 msgid "Alerts by idea, not keyword"
 msgstr "Alertas por ideas, no por palabras clave"
 
+msgid "Algorithm + topic magazines"
+msgstr "Algoritmo + revistas temáticas"
+
+msgid "Algorithmic AI Feeds (Pro+)"
+msgstr "Feeds de IA algorítmicos (Pro+)"
+
+msgid ""
+"Algorithmic news apps optimize for clicks and ad impressions. NewsBlur lets you pick the exact newspapers, "
+"independent blogs, newsletters, subreddits and YouTube channels you trust, then formats them cleanly across"
+" every device."
+msgstr ""
+"Las apps de noticias algorítmicas optimizan los clics y las impresiones de anuncios. NewsBlur te permite "
+"elegir exactamente los periódicos, blogs independientes, boletines, subreddits y canales de YouTube en los "
+"que confías, y después los presenta de forma clara en todos tus dispositivos."
+
+msgid "Algorithmic personalization"
+msgstr "Personalización algorítmica"
+
 msgid "All"
 msgstr "Todo"
 
 msgid "All 10,000 feeds, Premium Pro"
 msgstr "Los 10.000 feeds, Premium Pro"
+
+msgid "All RSS Readers"
+msgstr "Todos los lectores RSS"
 
 msgid "All Shared Stories"
 msgstr "Todos los artículos compartidos"
@@ -1923,8 +2024,21 @@ msgstr "Iconos de aplicaciones de cuatro lectores de terceros que se sincronizan
 msgid "Appearance"
 msgstr "Apariencia"
 
+msgid ""
+"Apple News only runs on Apple devices, limits you to partner publishers and shows ads even on paid Apple "
+"News+ ($12.99/month). NewsBlur works on Apple, Android, Windows, Linux and the web, follows any public site"
+" or newsletter, has zero ads and starts free (Premium is $36 a year)."
+msgstr ""
+"Apple News solo funciona en dispositivos Apple, te limita a sus editores asociados y muestra anuncios "
+"incluso con la suscripción de pago Apple News+ (12,99 $ al mes). NewsBlur funciona en Apple, Android, "
+"Windows, Linux y la web, sigue cualquier sitio público o boletín, no tiene anuncios y ofrece un plan "
+"gratuito (Premium cuesta 36 $ al año)."
+
 msgid "Apple devices"
 msgstr "Dispositivos Apple"
+
+msgid "Apple devices only"
+msgstr "Solo dispositivos Apple"
 
 msgid "Application website"
 msgstr "Sitio web de la aplicación"
@@ -1964,6 +2078,9 @@ msgstr "Aplicaciones y servicios compatibles con NewsBlur"
 
 msgid "Archive"
 msgstr "Archive"
+
+msgid "Archive $99/yr, Pro $29/mo"
+msgstr "Archive 99 $/año, Pro 29 $/mes"
 
 msgid "Archive & Community"
 msgstr "Archivo y comunidad"
@@ -2022,6 +2139,9 @@ msgstr ""
 
 msgid "Ask AI"
 msgstr "Preguntar a la IA"
+
+msgid "Ask AI & Daily Briefing"
+msgstr "Preguntar a la IA y resumen diario"
 
 msgid "Ask AI about a story"
 msgstr "Preguntar a la IA sobre un artículo"
@@ -2299,6 +2419,36 @@ msgstr ""
 "href=\"%(apps_url)s\"></a>, su API abierta de sincronización funciona con Reeder, ReadKit, Unread, "
 "NetNewsWire, Fiery Feeds, lire y decenas de aplicaciones más."
 
+msgid "Best RSS Reader Guide"
+msgstr "Guía de los mejores lectores RSS"
+
+msgid "Best RSS Readers"
+msgstr "Los mejores lectores de RSS"
+
+msgid "Best RSS Readers and Personal News Apps (2026) | NewsBlur"
+msgstr "Los mejores lectores RSS y apps de noticias personalizadas (2026) | NewsBlur"
+
+msgid "Best RSS readers and personal news apps in 2026"
+msgstr "Los mejores lectores RSS y aplicaciones personales de noticias de 2026"
+
+msgid "Best all-around personal news reader: NewsBlur"
+msgstr "El mejor lector de noticias personal para todo: NewsBlur"
+
+msgid "Best for PDFs and long-form highlights: Readwise Reader"
+msgstr "Ideal para PDF y resaltados extensos: Readwise Reader"
+
+msgid "Best for complex automation rules: Inoreader"
+msgstr "Mejor para reglas de automatización complejas: Inoreader"
+
+msgid "Best for free Apple-only local sync: NetNewsWire"
+msgstr "La mejor opción para sincronización local gratuita solo en dispositivos Apple: NetNewsWire"
+
+msgid "Best lightweight self-hosted servers: FreshRSS and Miniflux"
+msgstr "Los mejores servidores ligeros autoalojados: FreshRSS y Miniflux"
+
+msgid "Best minimal paid reader: Feedbin"
+msgstr "El mejor lector de pago minimalista: Feedbin"
+
 msgid "Beyond RSS"
 msgstr "Más allá del RSS"
 
@@ -2437,14 +2587,36 @@ msgstr "Diseñado para"
 msgid "Built for each platform, never a web wrapper."
 msgstr "Diseñado para cada plataforma, nunca como una versión web envuelta en una aplicación."
 
+#, python-format
+msgid ""
+"Built for people who follow dozens or thousands of blogs, news sites, <a "
+"href=\"%(newsletters_url)s\">newsletters</a>, <a href=\"%(youtube_url)s\">YouTube channels</a>, <a "
+"href=\"%(reddit_url)s\">subreddits</a> and <a href=\"%(web_feeds_url)s\">sites without RSS</a>. Includes "
+"visual <a href=\"%(training_url)s\">intelligence training</a>, <a href=\"%(briefing_url)s\">Daily "
+"Briefing</a>, <a href=\"%(listen_url)s\">Listen</a> read-aloud, native apps on every platform and MIT open "
+"source code, free for 64 sites and $36 a year for Premium."
+msgstr ""
+"Diseñado para quienes siguen decenas o miles de blogs, sitios de noticias, <a "
+"href=\"%(newsletters_url)s\">boletines</a>, <a href=\"%(youtube_url)s\">canales de YouTube</a>, <a "
+"href=\"%(reddit_url)s\">subreddits</a> y <a href=\"%(web_feeds_url)s\">sitios sin RSS</a>. Incluye <a "
+"href=\"%(training_url)s\">entrenamiento visual de inteligencia</a>, <a href=\"%(briefing_url)s\">Resumen "
+"diario</a>, lectura en voz alta con <a href=\"%(listen_url)s\">Escuchar</a>, aplicaciones nativas para "
+"todas las plataformas y código abierto con licencia MIT. Gratis para 64 sitios y 36 $ al año con Premium."
+
 msgid "Built for serious reading."
 msgstr "Diseñado para leer en profundidad."
 
 msgid "Built from your feeds"
 msgstr "Creado a partir de tus feeds"
 
+msgid "Built in (use your own AI keys self-hosted)"
+msgstr "Integrado (usa tus propias claves de IA en tu servidor)"
+
 msgid "Built in San Francisco and Western Massachusetts by"
 msgstr "Creado en San Francisco y el oeste de Massachusetts por"
+
+msgid "Built in alongside any blog or RSS feed"
+msgstr "Integrado junto a cualquier blog o feed RSS"
 
 msgid "Built with"
 msgstr "Construido con"
@@ -2545,6 +2717,9 @@ msgstr "¿Puedo importar OPML en mi iPhone o teléfono Android?"
 msgid "Can I import my feeds from another reader?"
 msgstr "¿Puedo importar mis feeds de otro lector?"
 
+msgid "Can I install NewsBlur as a desktop app on Windows or Chromebook?"
+msgstr "¿Puedo instalar NewsBlur como aplicación de escritorio en Windows o Chromebook?"
+
 msgid "Can I keep using Reeder or NetNewsWire with NewsBlur?"
 msgstr "¿Puedo seguir usando Reeder o NetNewsWire con NewsBlur?"
 
@@ -2557,11 +2732,17 @@ msgstr "¿Puedo marcar automáticamente como leídos los artículos duplicados?"
 msgid "Can I move between newsblur.com and my own server?"
 msgstr "¿Puedo alternar entre newsblur.com y mi propio servidor?"
 
+msgid "Can I move my subscriptions between RSS readers later?"
+msgstr "¿Puedo transferir mis suscripciones entre lectores RSS más adelante?"
+
 msgid "Can I read RSS feeds offline on Android?"
 msgstr "¿Puedo leer feeds RSS sin conexión en Android?"
 
 msgid "Can I read RSS feeds offline on my iPhone?"
 msgstr "¿Puedo leer feeds RSS sin conexión en mi iPhone?"
+
+msgid "Can I read Substack and email newsletters in NewsBlur on Windows or Linux?"
+msgstr "¿Puedo leer Substack y boletines por correo electrónico en NewsBlur en Windows o Linux?"
 
 msgid "Can I read Substack newsletters in NewsBlur?"
 msgstr "¿Puedo leer boletines de Substack en NewsBlur?"
@@ -2628,6 +2809,9 @@ msgstr "¿Puedo usar Preguntar a la IA en cualquier artículo?"
 
 msgid "Can I use Google Reader's keyboard shortcuts in NewsBlur?"
 msgstr "¿Puedo usar los atajos de teclado de Google Reader en NewsBlur?"
+
+msgid "Can I use NetNewsWire on Android or Windows?"
+msgstr "¿Puedo usar NetNewsWire en Android o Windows?"
 
 msgid "Can I use NewsBlur and Readwise together?"
 msgstr "¿Puedo usar NewsBlur y Readwise a la vez?"
@@ -2756,6 +2940,19 @@ msgstr "Director de Moral"
 msgid "Choice"
 msgstr "Opción"
 
+#, python-format
+msgid ""
+"Choose <a href=\"%(readwise_url)s\">Readwise Reader</a> if PDFs, EPUBs and spaced-repetition highlights are"
+" your priority, or combine it with NewsBlur via IFTTT, Zapier or tag RSS feeds. For a closer Google Reader "
+"match with modern apps and training, see <a href=\"%(old_reader_url)s\">NewsBlur vs The Old Reader</a> and "
+"<a href=\"%(google_reader_url)s\">Google Reader alternative</a>."
+msgstr ""
+"Elige <a href=\"%(readwise_url)s\">Readwise Reader</a> si tu prioridad son los PDF, EPUB y los subrayados "
+"con repetición espaciada, o combínalo con NewsBlur mediante IFTTT, Zapier o feeds RSS de etiquetas. Para "
+"una experiencia más parecida a Google Reader, con aplicaciones modernas y entrenamiento, consulta <a "
+"href=\"%(old_reader_url)s\">NewsBlur frente a The Old Reader</a> y <a "
+"href=\"%(google_reader_url)s\">alternativa a Google Reader</a>."
+
 msgid ""
 "Choose <b>Quote</b> instead and the passage drops into the share dialog as a blockquote above your comment,"
 " and your blurblog shows it set apart. Quote works on the web."
@@ -2793,6 +2990,17 @@ msgid ""
 msgstr ""
 "Elige un idioma en el menú NewsBlur o sigue el idioma de tu Mac. El árabe y el hebreo se leen de derecha a "
 "izquierda, y los artículos se mantienen tal como se publicaron."
+
+#, python-format
+msgid ""
+"Choose between <a href=\"%(briefing_url)s\">Daily Briefing</a> summaries, Ask AI with Claude, GPT, Gemini "
+"or Grok, or connect Claude Code and Codex directly through the <a href=\"%(mcp_url)s\">NewsBlur MCP server "
+"and CLI</a>. Never let a reader train AI models on your reading history."
+msgstr ""
+"Elige entre resúmenes de <a href=\"%(briefing_url)s\">Resumen diario</a>, Preguntar a la IA con Claude, "
+"GPT, Gemini o Grok, o conecta Claude Code y Codex directamente mediante el servidor MCP y la CLI <a "
+"href=\"%(mcp_url)s\">NewsBlur</a>. Nunca permitas que un lector entrene modelos de IA con tu historial de "
+"lectura."
 
 msgid ""
 "Choose by how many sites you follow and the features you want. Free follows 64 sites. Premium follows 1,024"
@@ -2877,6 +3085,9 @@ msgstr ""
 msgid "Claude, Cursor, Windsurf, Codex and other AI agents, with 28 tools"
 msgstr "Claude, Cursor, Windsurf, Codex y otros agentes de IA, con 28 herramientas"
 
+msgid "Claude, GPT, Gemini or Grok (Archive & Pro)"
+msgstr "Claude, GPT, Gemini o Grok (Archive y Pro)"
+
 msgid "Claude, GPT, Gemini or Grok, 100 a day on Archive and Pro"
 msgstr "Claude, GPT, Gemini o Grok, 100 al día en Archive y Pro"
 
@@ -2885,6 +3096,18 @@ msgstr "Claude, GPT, Gemini o Grok; resúmenes programados, Archivo y Pro"
 
 msgid "Clean out years of quiet feeds"
 msgstr "Limpia años de feeds inactivos"
+
+#, python-format
+msgid ""
+"Clean web and iOS reading, email newsletters and podcasts on one $70 a year plan with no free tier. No "
+"training filters, Mac app or Android app. See <a href=\"%(feedbin_url)s\">NewsBlur vs Feedbin</a>."
+msgstr ""
+"Lectura limpia en la web y en iOS, boletines por correo electrónico y pódcasts con un único plan de 70 $ al"
+" año, sin opción gratuita. Sin filtros de entrenamiento, app para Mac ni app para Android. Consulta <a "
+"href=\"%(feedbin_url)s\">NewsBlur frente a Feedbin</a>."
+
+msgid "Clear 2026 pricing"
+msgstr "Precios claros para 2026"
 
 msgid "Clear a story everywhere"
 msgstr "Quitar un artículo de todas partes"
@@ -3064,6 +3287,9 @@ msgstr "Comando"
 msgid "Command-Line RSS Reader: The NewsBlur CLI | NewsBlur"
 msgstr "Lector RSS de línea de comandos: la CLI de NewsBlur | NewsBlur"
 
+msgid "Command-line reader for Linux"
+msgstr "Lector de línea de comandos para Linux"
+
 msgid "Commands"
 msgstr "Comandos"
 
@@ -3085,6 +3311,15 @@ msgstr "Blogs de empresas sin RSS"
 msgid "Compare"
 msgstr "Comparar"
 
+msgid "Compare All RSS Readers"
+msgstr "Comparar todos los lectores RSS"
+
+msgid "Compare Feedly vs Feedbin vs Inoreader vs NewsBlur"
+msgstr "Compara Feedly, Feedbin, Inoreader y NewsBlur"
+
+msgid "Compare MIT-licensed NewsBlur against FreshRSS, Miniflux and Tiny Tiny RSS."
+msgstr "Compara NewsBlur, con licencia MIT, con FreshRSS, Miniflux y Tiny Tiny RSS."
+
 msgid "Compare NewsBlur"
 msgstr "Compara NewsBlur"
 
@@ -3093,6 +3328,12 @@ msgstr "Comparar los planes de NewsBlur"
 
 msgid "Compare NewsBlur's plans"
 msgstr "Compara los planes de NewsBlur"
+
+msgid "Compare RSS Readers: Feedly vs Feedbin vs Inoreader | NewsBlur"
+msgstr "Compara lectores RSS: Feedly vs Feedbin vs Inoreader | NewsBlur"
+
+msgid "Compare RSS readers: Feedly vs Feedbin vs Inoreader vs NewsBlur"
+msgstr "Compara lectores RSS: Feedly vs. Feedbin vs. Inoreader vs. NewsBlur"
 
 msgid "Compare all 4 plans"
 msgstr "Compara los 4 planes"
@@ -3106,11 +3347,28 @@ msgstr "Comparar todos los planes y consultar las preguntas frecuentes"
 msgid "Compare all plans side by side"
 msgstr "Compara todos los planes en paralelo"
 
+msgid "Compare all readers"
+msgstr "Comparar todos los lectores"
+
 msgid "Compare plans"
 msgstr "Comparar planes"
 
+msgid ""
+"Compare the best RSS readers and news apps in 2026: NewsBlur, Feedly, Inoreader, Feedbin, Readwise Reader, "
+"NetNewsWire, FreshRSS and Miniflux on price, offline reading, AI and open source."
+msgstr ""
+"Compara los mejores lectores RSS y apps de noticias de 2026: NewsBlur, Feedly, Inoreader, Feedbin, Readwise"
+" Reader, NetNewsWire, FreshRSS y Miniflux en precio, lectura sin conexión, IA y código abierto."
+
 msgid "Compare the coverage"
 msgstr "Comparar la cobertura"
+
+msgid ""
+"Comparing hosted RSS readers, open source self-hosted servers and Apple sync apps side by side, with 2026 "
+"prices, features and how they work together."
+msgstr ""
+"Compara lectores RSS alojados, servidores autohospedados de código abierto y aplicaciones de sincronización"
+" de Apple, con precios y funciones de 2026 y cómo funcionan juntos."
 
 msgid "Complete folder-feed hierarchy"
 msgstr "Jerarquía completa de carpetas y feeds"
@@ -3292,6 +3550,16 @@ msgid "Create OAuth applications"
 msgstr "Crear aplicaciones OAuth"
 
 msgid ""
+"Create Saved Searches in NewsBlur to turn any keyword or phrase search across your feeds into a live feed, "
+"or add training rules with per-classifier notifications on Premium Archive and Premium Pro. You can also "
+"subscribe directly to Google News RSS search feeds."
+msgstr ""
+"Crea búsquedas guardadas en NewsBlur para convertir cualquier búsqueda por palabra clave o frase en tus "
+"feeds en un feed actualizado en tiempo real, o añade reglas de entrenamiento con notificaciones por "
+"clasificador en los planes Premium Archive y Premium Pro. También puedes suscribirte directamente a feeds "
+"de búsqueda RSS de Google News."
+
+msgid ""
 "Create a free NewsBlur account, open the <b>Manage</b> menu, choose <b>Import or upload sites</b>, click "
 "<b>Upload OPML File</b> and pick the file. NewsBlur imports your sites in the background and emails you "
 "when it finishes."
@@ -3334,6 +3602,18 @@ msgstr "Créditos por encima de 1.000"
 
 msgid "Crisp"
 msgstr "Nítido"
+
+#, python-format
+msgid ""
+"Current 2026 plans and capabilities across the most widely used RSS and news reader apps. For deeper "
+"breakdowns, see <a href=\"%(compare_all_url)s\">Compare all RSS readers</a>."
+msgstr ""
+"Planes y funciones actuales de 2026 de las aplicaciones de lectura de noticias y RSS más utilizadas. Para "
+"ver comparativas más detalladas, consulta <a href=\"%(compare_all_url)s\">Compara todos los lectores de "
+"RSS</a>."
+
+msgid "Custom / Pro add-ons"
+msgstr "Complementos personalizados / Pro"
 
 msgid "Custom RSS feeds for folders and saved stories"
 msgstr "Feeds RSS personalizados para carpetas y artículos guardados"
@@ -3387,6 +3667,9 @@ msgstr ""
 "Configuración del resumen diario con la frecuencia en Diario y Mañana, la longitud del resumen en 5 "
 "artículos y los estilos de redacción Viñetas, Editorial y Titulares"
 
+msgid "Daily Briefing: a daily summary of your top stories"
+msgstr "Resumen diario: un resumen diario de tus artículos destacados"
+
 msgid "Daily briefing"
 msgstr "Resumen diario"
 
@@ -3431,6 +3714,9 @@ msgstr "Grave"
 
 msgid "Deep highlighting and annotation"
 msgstr "Resaltado y anotación profundos"
+
+msgid "Deep-dive comparisons"
+msgstr "Comparaciones detalladas"
 
 msgid "Default"
 msgstr "Predeterminado"
@@ -3676,6 +3962,9 @@ msgstr "¿Tiene NewsBlur un tema negro para pantallas OLED?"
 msgid "Does NewsBlur have a dark mode?"
 msgstr "¿NewsBlur tiene modo oscuro?"
 
+msgid "Does NewsBlur have a magazine layout like Flipboard?"
+msgstr "¿NewsBlur tiene un diseño de revista como Flipboard?"
+
 msgid "Does NewsBlur have a podcast player?"
 msgstr "¿NewsBlur tiene reproductor de podcasts?"
 
@@ -3712,11 +4001,17 @@ msgstr "¿NewsBlur permite reproducir podcasts como Feedbin?"
 msgid "Does NewsBlur support regex filters and web feeds like Inoreader?"
 msgstr "¿NewsBlur admite filtros regex y feeds web como Inoreader?"
 
+msgid "Does NewsBlur sync with third-party desktop apps on Windows or Mac?"
+msgstr "¿NewsBlur se sincroniza con aplicaciones de escritorio de terceros en Windows o Mac?"
+
 msgid "Does NewsBlur use my reading to train AI?"
 msgstr "¿NewsBlur usa mis hábitos de lectura para entrenar la IA?"
 
 msgid "Does NewsBlur work on Android tablets and foldables?"
 msgstr "¿Funciona NewsBlur en tabletas y teléfonos plegables con Android?"
+
+msgid "Does NewsBlur work on Linux?"
+msgstr "¿Funciona NewsBlur en Linux?"
 
 msgid "Does NewsBlur work with IFTTT and Zapier?"
 msgstr "¿NewsBlur funciona con IFTTT y Zapier?"
@@ -3744,6 +4039,9 @@ msgstr "¿La API de NewsBlur tiene límites de uso?"
 
 msgid "Does the NewsBlur iPhone app sync with the web?"
 msgstr "¿La app para NewsBlur iPhone se sincroniza con la web?"
+
+msgid "Does the NewsBlur web reader work offline?"
+msgstr "¿Funciona sin conexión el lector web de NewsBlur?"
 
 #, python-format
 msgid "Don't want any more emails from this story? <a href=\"%(mute_url)s\">Mute this conversation</a>."
@@ -3935,6 +4233,9 @@ msgstr "Editar"
 msgid "Edit application"
 msgstr "Editar aplicación"
 
+msgid "Editors + algorithm"
+msgstr "Editores + algoritmo"
+
 msgid "Eight preset topics"
 msgstr "Ocho temas predefinidos"
 
@@ -4012,6 +4313,9 @@ msgstr "Introduce tu dirección de correo electrónico y te enviaremos un enlace
 msgid "Enterprise market reports only"
 msgstr "Solo informes de mercado empresarial"
 
+msgid "Enterprise threat-intel MCP"
+msgstr "MCP de inteligencia sobre amenazas empresariales"
+
 msgid "Enterprise, price on request"
 msgstr "Empresas, precio a consultar"
 
@@ -4061,6 +4365,14 @@ msgid ""
 msgstr ""
 "Todas las funciones de NewsBlur: RSS, boletines, feeds de YouTube, Reddit y X, entrenamiento, IA, búsqueda,"
 " archivo de artículos y apps para iPhone, iPad, Mac y Android."
+
+#, python-format
+msgid ""
+"Every account gets a private <a href=\"%(newsletters_url)s\">@newsletters.newsblur.com</a> address for "
+"Substack, Beehiiv, Ghost and Gmail-forwarded newsletters, alongside <a href=\"%(youtube_url)s\">YouTube "
+"channels</a>, <a href=\"%(reddit_url)s\">subreddits</a>, podcasts and <a href=\"%(web_feeds_url)s\">Web "
+"Feeds</a> for sites without RSS."
+msgstr ""
 
 msgid "Every account, including Free, comes with a unique newsletter email address."
 msgstr "Todas las cuentas, incluso las gratuitas, incluyen una dirección de correo electrónico única para boletines."
@@ -4142,6 +4454,15 @@ msgstr ""
 "Todos los planes, incluido Free, permiten previsualizar el Resumen diario con algunos artículos destacados."
 " Los resúmenes completos, con todas las secciones, secciones por palabras clave y entrega programada, "
 "requieren Premium Archive (99 $ al año) o Premium Pro (29 $ al mes)."
+
+msgid ""
+"Every reader below pulls standard RSS and Atom feeds and lets you export an OPML file if you move later. "
+"They differ mainly in filtering, platform support, pricing and whether you want a hosted service or a self-"
+"hosted server."
+msgstr ""
+"Todos los lectores de abajo admiten feeds RSS y Atom estándar y permiten exportar un archivo OPML por si "
+"más adelante cambias de lector. Se diferencian principalmente en los filtros, las plataformas compatibles, "
+"el precio y si prefieres un servicio alojado o un servidor autogestionado."
 
 #, python-format
 msgid ""
@@ -4340,6 +4661,9 @@ msgstr ""
 "elige Importar o subir sitios y haz clic en Subir archivo OPML. Se añadirán tus sitios y carpetas, y "
 "NewsBlur te enviará un correo electrónico cuando termine la importación."
 
+msgid "Export your OPML subscriptions any time or run NewsBlur yourself under the MIT license."
+msgstr "Exporta tus suscripciones OPML cuando quieras o ejecuta NewsBlur tú mismo con la licencia MIT."
+
 #, python-format
 msgid ""
 "Export your sites as an OPML file from the reader you use now. The <a href=\"%(import_url)s\">import "
@@ -4353,6 +4677,9 @@ msgstr "Exporta tus suscripciones de Inoreader"
 
 msgid "Export, upload, and your folders are waiting in NewsBlur."
 msgstr "Exporta y sube el archivo; tus carpetas te estarán esperando en NewsBlur."
+
+msgid "Extensions only"
+msgstr "Solo extensiones"
 
 msgid "Extracted"
 msgstr "Extraído"
@@ -4498,11 +4825,27 @@ msgstr ""
 msgid "Feedly AI Feeds, Pro+ and Enterprise"
 msgstr "Feeds de IA, Pro+ y Enterprise de Feedly"
 
+msgid "Feedly Alternative"
+msgstr "Alternativa a Feedly"
+
 msgid "Feedly Alternative: NewsBlur vs Feedly Compared | NewsBlur"
 msgstr "Alternativa a Feedly: comparación entre NewsBlur y Feedly | NewsBlur"
 
 msgid "Feedly alternative"
 msgstr "Alternativa a Feedly"
+
+msgid "Feedly vs Feedbin vs NewsBlur: which should I pick?"
+msgstr "Feedly vs Feedbin vs NewsBlur: ¿cuál debería elegir?"
+
+msgid ""
+"Feedly, Feedbin, Inoreader and NewsBlur are the four major cloud RSS services that fetch feeds for you and "
+"sync across devices. Feedbin focuses on minimal design, Feedly on enterprise AI feeds, Inoreader on rule "
+"automation, and NewsBlur on reader-controlled training, open source code and full cross-platform apps."
+msgstr ""
+"Feedly, Feedbin, Inoreader y NewsBlur son los cuatro principales servicios RSS en la nube que buscan feeds "
+"por ti y los sincronizan entre dispositivos. Feedbin se centra en un diseño minimalista; Feedly, en feeds "
+"de IA para empresas; Inoreader, en la automatización de reglas; y NewsBlur, en el entrenamiento controlado "
+"por el lector, el código abierto y aplicaciones completas para todas las plataformas."
 
 msgid "Feedly, Inoreader, Feedbin, The Old Reader and any other reader"
 msgstr "Feedly, Inoreader, Feedbin, The Old Reader y cualquier otro lector"
@@ -4595,8 +4938,14 @@ msgstr "Filtra tus feeds por palabra clave, autor, etiqueta o tema"
 msgid "Filtering"
 msgstr "Filtrado"
 
+msgid "Filtering & training"
+msgstr "Filtrado y entrenamiento"
+
 msgid "Filtering and AI"
 msgstr "Filtros e IA"
+
+msgid "Filters, rules and regex (Pro)"
+msgstr "Filtros, reglas y expresiones regulares (Pro)"
 
 msgid ""
 "Final preview marks where each site came from and which you skipped. Press <b>Apply</b> and your folders "
@@ -4692,6 +5041,27 @@ msgstr "Se corrigieron todos los problemas de iOS 8 (paneles de preferencias, ve
 
 msgid "Fixing rotation issues so you can watch a video and rotate without losing position."
 msgstr "Solucionando problemas de rotación para que puedas ver un video y rotar sin perder la posición."
+
+msgid "Flipboard & Google News"
+msgstr "Flipboard y Google News"
+
+msgid "Flipboard & Google News Alternative Without Ads | NewsBlur"
+msgstr "Alternativa a Flipboard y Google News sin anuncios | NewsBlur"
+
+msgid "Flipboard and Google News alternative"
+msgstr "Alternativa a Flipboard y Google News"
+
+msgid "Flipboard and Google News alternative without ads or algorithms"
+msgstr "Alternativa a Flipboard y Google News sin anuncios ni algoritmos"
+
+msgid ""
+"Flipboard, Google News and Apple News decide which headlines you see and mix ads into your feed. NewsBlur "
+"gives you Magazine and Grid layouts, keyword alerts and daily briefings built only from the publications "
+"you pick."
+msgstr ""
+"Flipboard, Google News y Apple News deciden qué titulares ves y mezclan anuncios en tu feed. NewsBlur te "
+"ofrece diseños de revista y cuadrícula, alertas de palabras clave y resúmenes diarios basados únicamente en"
+" las publicaciones que eliges."
 
 msgid "Focus"
 msgstr "Enfoque"
@@ -4878,6 +5248,9 @@ msgstr "Siguiendo"
 msgid "Following many sites, with training to sort them"
 msgstr "Seguir muchos sitios y ordenarlos con entrenamiento"
 
+msgid "Following sites that dropped RSS"
+msgstr "Seguir sitios que dejaron de ofrecer RSS"
+
 msgid "Footer links"
 msgstr "Enlaces del pie de página"
 
@@ -4918,6 +5291,19 @@ msgstr ""
 "Premium Archive Extra cuesta 159 $ al año e incluye 10 horas mensuales de Escuchar. Premium Pro añade 10 "
 "horas semanales de Escuchar, 1.000 créditos al mes, clasificadores regex y aplicaciones OAuth. En <a "
 "href=\"%(pricing_url)s\">Precios</a> puedes comparar todos los planes."
+
+msgid ""
+"For most readers who want full control over blogs, news sites, newsletters, YouTube and podcasts without "
+"algorithms, NewsBlur offers intelligence training, native apps for iPhone, iPad, Mac and Android, optional "
+"AI briefings, Listen read-aloud and MIT open source code, free for 64 sites and $36 a year for Premium. "
+"Feedbin ($70/yr) is minimal, Inoreader ($90/yr) excels at rule automation, and NetNewsWire is free on Apple"
+" devices."
+msgstr ""
+"Para la mayoría de los lectores que quieren controlar por completo blogs, sitios de noticias, boletines, "
+"YouTube y pódcast sin algoritmos, NewsBlur ofrece entrenamiento de inteligencia, apps nativas para iPhone, "
+"iPad, Mac y Android, resúmenes opcionales con IA, lectura en voz alta con Listen y código abierto bajo "
+"licencia MIT. Es gratis para 64 sitios y cuesta 36 $ al año con Premium. Feedbin (70 $/año) es minimalista,"
+" Inoreader (90 $/año) destaca en la automatización de reglas y NetNewsWire es gratis en dispositivos Apple."
 
 msgid "For natural language classifiers and X feeds, spent before any usage billing."
 msgstr "Para clasificadores de lenguaje natural y feeds X, consumido antes de que se facture el uso."
@@ -4972,8 +5358,20 @@ msgstr "Cuatro veces el límite de Premium."
 msgid "Free"
 msgstr "Gratis"
 
+msgid "Free (64 sites), Premium $36/yr"
+msgstr "Gratis (64 sitios), Premium: 36 $/año"
+
+msgid "Free (ad-supported)"
+msgstr "Gratis (con publicidad)"
+
+msgid "Free (self-hosted)"
+msgstr "Gratis (alojado en tu propio servidor)"
+
 msgid "Free + Archive"
 msgstr "Gratis + Archive"
+
+msgid "Free / $12.99/mo Apple News+"
+msgstr "Gratis / 12,99 $/mes Apple News+"
 
 msgid "Free account"
 msgstr "Cuenta gratuita"
@@ -5062,6 +5460,17 @@ msgstr ""
 msgid "Free on every plan"
 msgstr "Gratis en todos los planes"
 
+msgid "Free plan"
+msgstr "Plan gratuito"
+
+msgid ""
+"Free, open source and fast on Mac, iPhone and iPad, with no Windows, Linux or Android app. NetNewsWire also"
+" syncs directly with a free or paid NewsBlur account when you want cross-platform web and Android sync."
+msgstr ""
+"Gratis, de código abierto y rápido en Mac, iPhone y iPad, sin aplicación para Windows, Linux ni Android. "
+"NetNewsWire también se sincroniza directamente con una cuenta gratuita o de pago de NewsBlur cuando quieras"
+" sincronizar la web y Android entre plataformas."
+
 msgid "Frequently asked questions"
 msgstr "Preguntas frecuentes"
 
@@ -5075,6 +5484,9 @@ msgstr ""
 "minimalista en miniflux.app, centrado en la lectura ligera de feeds. NewsBlur funciona en newsblur.com, con"
 " un plan gratuito para 64 sitios y planes de pago desde 36 $ al año; además, puedes <a "
 "href=\"%(self_hosted_url)s\">autoalojarlo</a>."
+
+msgid "FreshRSS vs Miniflux vs NewsBlur: which open source RSS reader is best?"
+msgstr "FreshRSS vs. Miniflux vs. NewsBlur: ¿cuál es el mejor lector RSS de código abierto?"
 
 msgid ""
 "FreshRSS, Miniflux and Tiny Tiny RSS are lighter to run. NewsBlur asks more of your server and gives you "
@@ -5275,11 +5687,17 @@ msgstr ""
 "cuánto creció tu archivo. Aquí se recuperaron las primeras publicaciones de un blog, de marzo de 2000, "
 "ordenadas de la más antigua a la más reciente."
 
+msgid "Full Coverage clusters"
+msgstr "Grupos de cobertura completa"
+
 msgid "Full article from source"
 msgstr "Artículo completo de la fuente"
 
 msgid "Full briefings, every section and keyword, on a schedule"
 msgstr "Resúmenes completos, todas las secciones y palabras clave, según un horario"
+
+msgid "Full desktop reader in Chrome, Edge, Firefox and Safari, or installed as an app window."
+msgstr "Lector de escritorio completo en Chrome, Edge, Firefox y Safari, o instalado como ventana de aplicación."
 
 msgid "Full stack, 2 to 4 GB"
 msgstr "Pila completa, de 2 a 4 GB"
@@ -5357,6 +5775,9 @@ msgstr "Obtener Premium Archive"
 
 msgid "Get Premium Pro"
 msgstr "Obtener Premium Pro"
+
+msgid "Get a daily summary of your own feeds or ask AI about a story, or turn AI off completely."
+msgstr "Recibe un resumen diario de tus feeds o pregunta a la IA sobre un artículo, o desactiva la IA por completo."
 
 msgid "Get answers from your own feeds"
 msgstr "Obtén respuestas de tus propios feeds"
@@ -5456,11 +5877,17 @@ msgstr "Extras y aplicaciones"
 msgid "Google"
 msgstr "Google"
 
+msgid "Google Alerts (separate service)"
+msgstr "Google Alerts (servicio independiente)"
+
 msgid "Google News"
 msgstr "Google News"
 
 msgid "Google Reader API, Fever API"
 msgstr "API de Google Reader, API de Fever"
+
+msgid "Google Reader Alternative"
+msgstr "Alternativa a Google Reader"
 
 msgid "Google Reader Alternative, Running Since 2009 | NewsBlur"
 msgstr "Alternativa a Google Reader, en funcionamiento desde 2009 | NewsBlur"
@@ -5510,6 +5937,12 @@ msgstr "Agrupa artículos duplicados en tus feeds RSS | NewsBlur"
 msgid "Group duplicate stories across your RSS feeds"
 msgstr "Agrupa artículos duplicados de tus feeds RSS"
 
+msgid "Grouping duplicate coverage"
+msgstr "Agrupación de artículos duplicados"
+
+msgid "Grouping favorite topics in one feed"
+msgstr "Agrupar temas favoritos en un solo feed"
+
 msgid "Guide"
 msgstr "Guía"
 
@@ -5522,6 +5955,9 @@ msgstr "Ve a <a href=\"https://%(domain)s\">NewsBlur</a> y empieza a leer."
 
 msgid "Head over to NewsBlur and get reading:"
 msgstr "Ve a NewsBlur y empieza a leer:"
+
+msgid "Headline cards"
+msgstr "Tarjetas de titulares"
 
 msgid "Headline features"
 msgstr "Funciones destacadas"
@@ -5698,6 +6134,15 @@ msgstr ""
 "Espero que todo funcione bien en NewsBlur. Avísame si detectas algún problema. Dependo de personas como tú,"
 " que saben escribirme por correo electrónico, para que sean mis ojos y oídos en el sitio."
 
+msgid "Hosted 28-tool MCP + CLI"
+msgstr "MCP alojado con 28 herramientas + CLI"
+
+msgid "Hosted and open source"
+msgstr "Alojado y de código abierto"
+
+msgid "Hosted readers: NewsBlur vs Feedly vs Feedbin vs Inoreader"
+msgstr "Lectores alojados: NewsBlur frente a Feedly, Feedbin e Inoreader"
+
 msgid "Hosted, or on your server"
 msgstr "Alojado o en tu servidor"
 
@@ -5777,6 +6222,9 @@ msgstr "¿Cómo encuentro la URL del feed RSS de un sitio web?"
 msgid "How do I find an old article in my RSS reader?"
 msgstr "¿Cómo encuentro un artículo antiguo en mi lector RSS?"
 
+msgid "How do I find good news sources if I am leaving Flipboard or Google News?"
+msgstr "¿Cómo encuentro buenas fuentes de noticias si dejo Flipboard o Google News?"
+
 msgid "How do I find sites similar to one I already read?"
 msgstr "¿Cómo encuentro sitios similares a uno que ya leo?"
 
@@ -5829,6 +6277,9 @@ msgstr "¿Cómo leo boletines en un lector RSS?"
 
 msgid "How do I register a NewsBlur OAuth application?"
 msgstr "¿Cómo registro una aplicación OAuth de NewsBlur?"
+
+msgid "How do I replace Google News Alerts and track multiple keywords?"
+msgstr "¿Cómo puedo sustituir las alertas de Google Noticias y seguir varias palabras clave?"
 
 msgid "How do I search across all my feeds?"
 msgstr "¿Cómo busco en todos mis feeds?"
@@ -5886,6 +6337,9 @@ msgstr "¿Cómo se comparan las licencias de código abierto de NewsBlur, FreshR
 
 msgid "How does Describe find feeds from a description?"
 msgstr "¿Cómo encuentra feeds Describe a partir de una descripción?"
+
+msgid "How does NewsBlur compare to Apple News?"
+msgstr "¿En qué se diferencia NewsBlur de Apple News?"
 
 msgid "How does NewsBlur decide what goes in my briefing?"
 msgstr "¿Cómo decide NewsBlur qué incluir en mi resumen?"
@@ -6134,6 +6588,19 @@ msgstr ""
 "Si añadiste un widget NewsBlur antes de NewsBlur 16, elimínalo y vuelve a añadirlo para que muestre "
 "cualquier carpeta o sitio."
 
+#, python-format
+msgid ""
+"If you are choosing between FreshRSS and Miniflux, both are lightweight self-hosted servers that run on "
+"minimal hardware and pair with third-party apps. NewsBlur is MIT open source too, and lets you choose "
+"between the official hosted service at newsblur.com or <a href=\"%(self_hosted_url)s\">self-hosting with "
+"Docker Compose</a> with official apps, training, Listen and AI included."
+msgstr ""
+"Si estás decidiendo entre FreshRSS y Miniflux, ambos son servidores ligeros autohospedados que funcionan en"
+" equipos básicos y se integran con aplicaciones de terceros. NewsBlur también es de código abierto con "
+"licencia MIT y te permite elegir entre el servicio oficial alojado en newsblur.com o <a "
+"href=\"%(self_hosted_url)s\">el autoalojamiento con Docker Compose</a>, con las aplicaciones oficiales, "
+"entrenamiento, escucha e IA incluidos."
+
 msgid "If you downgrade"
 msgstr "Si cambias a un plan inferior"
 
@@ -6178,6 +6645,15 @@ msgstr ""
 "Inoreader, que se ajusta a Inoreader tanto como permiten las funciones de NewsBlur. Cambiar teclas y "
 "ajustes preestablecidos está incluido en Premium."
 
+msgid ""
+"If you liked Flipboard's visual browsing, choose <b>Magazine</b> or <b>Grid</b> layout for a folder or "
+"site. Keep dense tech or financial feeds in <b>List</b> or <b>Split</b> view and photo-rich magazines in "
+"<b>Grid</b>."
+msgstr ""
+"Si te gustaba la exploración visual de Flipboard, elige el diseño <b>Revista</b> o <b>Cuadrícula</b> para "
+"una carpeta o un sitio. Mantén los feeds densos de tecnología o finanzas en la vista <b>Lista</b> o "
+"<b>Dividida</b> y las revistas con muchas fotos en <b>Cuadrícula</b>."
+
 msgid "If you see example.com"
 msgstr "Si ves example.com"
 
@@ -6188,6 +6664,15 @@ msgstr ""
 "Si aún recuerdas los atajos de Google Reader, pulsa <b>?</b> en NewsBlur y elige el ajuste preestablecido "
 "de Google Reader en el cuadro de diálogo de atajos de teclado. Cambiar las teclas y los ajustes "
 "preestablecidos está incluido en Premium."
+
+#, python-format
+msgid ""
+"If you use NetNewsWire or Reeder on Apple devices and need Windows, Linux or Android access too, connect "
+"them to NewsBlur's <a href=\"%(integrations_url)s\">open sync API</a> on any plan, including Free."
+msgstr ""
+"Si usas NetNewsWire o Reeder en dispositivos Apple y también necesitas acceder desde Windows, Linux o "
+"Android, conéctalos a la NewsBlur<a href=\"%(integrations_url)s\">API abierta de sincronización</a> de "
+"cualquier plan, incluido el gratuito."
 
 msgid ""
 "If you would rather not, that is completely fine. Your current subscription will simply come to an end at "
@@ -6235,6 +6720,9 @@ msgstr "Importar OPML"
 
 msgid "Import OPML Into an RSS Reader, Export Anytime | NewsBlur"
 msgstr "Importa OPML en un lector RSS y exporta cuando quieras | NewsBlur"
+
+msgid "Import OPML from Feedly, Inoreader or any reader"
+msgstr "Importar OPML desde Feedly, Inoreader o cualquier lector"
 
 msgid "Import OPML from any RSS reader"
 msgstr "Importar OPML desde cualquier lector RSS"
@@ -6441,6 +6929,9 @@ msgstr ""
 msgid "Included"
 msgstr "Incluido"
 
+msgid "Included ($70/yr)"
+msgstr "Incluido (70 $/año)"
+
 msgid "Included, across your whole archive"
 msgstr "Incluido en todo tu archivo"
 
@@ -6452,6 +6943,9 @@ msgstr "Incluido, con sondeo rápido"
 
 msgid "Independent since 2009"
 msgstr "Independiente desde 2009"
+
+msgid "Indexed news sites only"
+msgstr "Solo sitios de noticias indexados"
 
 msgid ""
 "Individual public profiles only, not lists, search feeds or protected accounts. Long posts, expanded links,"
@@ -6472,17 +6966,37 @@ msgstr "Artículos de sitios poco activos"
 msgid "Infrequent Site Stories view highlighting blogs that publish rarely"
 msgstr "Vista de Artículos de sitios poco activos que destaca los blogs que publican con poca frecuencia"
 
+msgid "Inoreader Alternative"
+msgstr "Alternativa a Inoreader"
+
 msgid "Inoreader Alternative: NewsBlur vs Inoreader | NewsBlur"
 msgstr "Alternativa a Inoreader: NewsBlur vs Inoreader | NewsBlur"
 
 msgid "Inoreader alternative"
 msgstr "Alternativa a Inoreader"
 
+msgid "Inoreader vs Feedly vs NewsBlur: how do prices compare?"
+msgstr "Inoreader vs. Feedly vs. NewsBlur: ¿cómo se comparan los precios?"
+
 msgid "Install"
 msgstr "Instalar"
 
 msgid "Install and log in"
 msgstr "Instalar e iniciar sesión"
+
+msgid "Install as a desktop app window"
+msgstr "Instalar como ventana de aplicación de escritorio"
+
+#, python-format
+msgid ""
+"Install the <a href=\"%(cli_url)s\">NewsBlur CLI</a> with <code>pip install newsblur-cli</code> to list, "
+"read, save and search stories with <code>--json</code> output for scripts, or connect AI coding agents "
+"through the <a href=\"%(mcp_url)s\">MCP server</a>."
+msgstr ""
+"Instala la herramienta CLI de <a href=\"%(cli_url)s\">NewsBlur</a> con <code>pip install newsblur-"
+"cli</code> para listar, leer, guardar y buscar artículos, y obtener resultados en formato "
+"<code>--json</code> para scripts, o conecta agentes de programación con IA a través del <a "
+"href=\"%(mcp_url)s\">servidor MCP</a>."
 
 msgid "Install the NewsBlur app"
 msgstr "Instala la aplicación NewsBlur"
@@ -6633,6 +7147,9 @@ msgstr "¿Es de código abierto NewsBlur para Mac?"
 msgid "Is NewsBlur free like Google Reader?"
 msgstr "¿NewsBlur es gratis, como Google Reader?"
 
+msgid "Is NewsBlur free?"
+msgstr "¿Es NewsBlur gratis?"
+
 msgid "Is NewsBlur free? What are the free tier limits?"
 msgstr "¿NewsBlur es gratis? ¿Cuáles son los límites del plan gratuito?"
 
@@ -6675,6 +7192,9 @@ msgstr "¿La aplicación de NewsBlur para iOS es de código abierto?"
 
 msgid "Is the NewsBlur iPhone app free?"
 msgstr "¿La aplicación de NewsBlur para iPhone es gratis?"
+
+msgid "Is the NewsBlur web reader free?"
+msgstr "¿Es gratis el lector web de NewsBlur?"
 
 msgid "Is there a Feedly alternative with AI?"
 msgstr "¿Hay alguna alternativa a Feedly con IA?"
@@ -6880,6 +7400,9 @@ msgstr "Atajos de teclado"
 msgid "Keyboard shortcuts reference modal with customizable key bindings"
 msgstr "Ventana de referencia de atajos de teclado con combinaciones de teclas personalizables"
 
+msgid "Keyword & topic alerts"
+msgstr "Alertas de palabras clave y temas"
+
 msgid "Keywords"
 msgstr "Palabras clave"
 
@@ -6909,6 +7432,9 @@ msgstr "Abrir entrenador"
 
 msgid "Layouts"
 msgstr "Diseños"
+
+msgid "Layouts, themes and keyboard presets"
+msgstr "Diseños, temas y ajustes preestablecidos de teclado"
 
 msgid "Less motion"
 msgstr "Menos movimiento"
@@ -7049,11 +7575,17 @@ msgstr "El límite debe ser una cantidad positiva"
 msgid "Limited"
 msgstr "Limitado"
 
+msgid "Limited partner publishers"
+msgstr "Editores asociados limitados"
+
 msgid "Line up an evening of videos"
 msgstr "Prepara una tarde de vídeos"
 
 msgid "Link"
 msgstr "Enlace"
+
+msgid "Linux terminal, mobile offline reading and third-party apps"
+msgstr "Terminal de Linux, lectura sin conexión en el teléfono y aplicaciones de terceros"
 
 msgid "Listen"
 msgstr "Escuchar"
@@ -7068,6 +7600,9 @@ msgid "Listen and podcasts, Ask AI, Daily Briefing, Describe Feeds, full-text se
 msgstr ""
 "Escucha y podcasts, Preguntar a la IA, Resumen diario, Describir feeds, búsqueda de texto completo y "
 "entrenamiento de inteligencia"
+
+msgid "Listen in 21 languages + podcasts"
+msgstr "Escucha en 21 idiomas y podcasts"
 
 msgid "Listen on a walk"
 msgstr "Escuchar mientras caminas"
@@ -7214,6 +7749,16 @@ msgstr "Lecturas largas para más tarde"
 msgid "Longer articles, picked by word count"
 msgstr "Artículos más largos, seleccionados por número de palabras"
 
+#, python-format
+msgid ""
+"Look for background caching of full article text and images on iOS and Android, paired with instant sync on"
+" <a href=\"%(web_platforms_url)s\">web, Windows, Linux and Mac</a>. Reading a story on your phone should "
+"mark it read everywhere."
+msgstr ""
+"Busca el almacenamiento en caché en segundo plano del texto completo de los artículos y las imágenes en iOS"
+" y Android, junto con la sincronización instantánea en <a href=\"%(web_platforms_url)s\">web, Windows, "
+"Linux y Mac</a>. Leer un artículo en tu teléfono debería marcarlo como leído en todas partes."
+
 msgid "Looks like"
 msgstr "Tiene pinta de"
 
@@ -7228,6 +7773,9 @@ msgstr "Servidor MCP"
 
 msgid "MCP server"
 msgstr "servidor MCP"
+
+msgid "MCP server & CLI"
+msgstr "Servidor MCP y CLI"
 
 msgid "MCP server access requires a Premium Archive ($99/year) or Premium Pro ($29/month) subscription."
 msgstr "El acceso al servidor MCP requiere una suscripción Premium Archive ($99/año) o Premium Pro ($29/mes)."
@@ -7263,6 +7811,9 @@ msgstr ""
 msgid "MIT licensed"
 msgstr "Con licencia MIT"
 
+msgid "MIT open source, export anytime"
+msgstr "Código abierto con licencia MIT, exporta cuando quieras"
+
 msgid "Mac"
 msgstr "Mac"
 
@@ -7271,6 +7822,18 @@ msgstr "Atajo de Mac"
 
 msgid "Made for the keyboard"
 msgstr "Diseñado para el teclado"
+
+msgid "Magazine and Grid views"
+msgstr "Vistas de revista y cuadrícula"
+
+msgid "Magazine cards"
+msgstr "Tarjetas estilo revista"
+
+msgid "Magazine flip cards"
+msgstr "Tarjetas con efecto de revista"
+
+msgid "Magazine, Grid, Split, List and Full, per site"
+msgstr "Revista, Cuadrícula, Dividida, Lista y Completa, por sitio"
 
 msgid "Main"
 msgstr "Principal"
@@ -7335,6 +7898,20 @@ msgstr "Combinar carpetas que se solapan"
 msgid "Middle aged"
 msgstr "De mediana edad"
 
+msgid ""
+"Miniflux (~128 MB RAM, Apache 2.0) and FreshRSS (~256 MB RAM, AGPL-3.0) are lightweight self-hosted servers"
+" that rely on third-party mobile apps. NewsBlur (MIT) needs 2 to 4 GB of RAM to self-host, offers an "
+"official hosted service with a free plan, and includes official iOS, Mac and Android apps, training, "
+"Listen, AI and MCP."
+msgstr ""
+"Miniflux (~128 MB de RAM, Apache 2.0) y FreshRSS (~256 MB de RAM, AGPL-3.0) son servidores ligeros "
+"autohospedados que dependen de aplicaciones móviles de terceros. NewsBlur (MIT) necesita entre 2 y 4 GB de "
+"RAM para alojarse por cuenta propia, ofrece un servicio oficial alojado con un plan gratuito e incluye "
+"aplicaciones oficiales para iOS, Mac y Android, entrenamiento, Listen, IA y MCP."
+
+msgid "Minimal by design"
+msgstr "Diseño minimalista"
+
 msgid "Minimal, a Go binary, about 128 MB"
 msgstr "Minimalista, binario de Go, unos 128 MB"
 
@@ -7386,6 +7963,9 @@ msgstr "Falta el nombre de usuario."
 msgid "Mobile Web"
 msgstr "Web móvil"
 
+msgid "Mobile Web with zero install"
+msgstr "Web móvil sin instalar nada"
+
 msgid "Mobile web reader"
 msgstr "Lector web para teléfono"
 
@@ -7403,6 +7983,16 @@ msgstr "Moderado: PHP y PostgreSQL, unos 512 MB"
 
 msgid "Moderation Queue"
 msgstr "Cola de moderación"
+
+#, python-format
+msgid ""
+"Modern readers go beyond classic RSS. NewsBlur includes <a href=\"%(web_feeds_url)s\">Web Feeds</a> for "
+"pages without RSS, a built-in <a href=\"%(newsletters_url)s\">@newsletters.newsblur.com</a> inbox, <a "
+"href=\"%(youtube_url)s\">YouTube channels</a> and <a href=\"%(reddit_url)s\">Reddit and X feeds</a>."
+msgstr ""
+
+msgid "Monitor multiple keywords instead of Google Alerts"
+msgstr "Supervisa varias palabras clave en lugar de usar Google Alerts"
 
 msgid "Monitor when a tool or service ships updates."
 msgstr "Recibe avisos cuando una herramienta o un servicio publique actualizaciones."
@@ -7480,6 +8070,9 @@ msgstr "Mover y renombrar feeds"
 msgid "Move between hosted and self-hosted"
 msgstr "Cambiar entre alojamiento gestionado y autogestionado"
 
+msgid "Move subscriptions and folders between any of these readers in minutes."
+msgstr "Migra suscripciones y carpetas entre cualquiera de estos lectores en pocos minutos."
+
 msgid "Move what's already in Gmail"
 msgstr "Traslada lo que ya tienes en Gmail"
 
@@ -7543,6 +8136,9 @@ msgstr ""
 "Aplicaciones nativas de NewsBlur para iPhone, iPad, Mac y Android, además de un lector web para teléfonos. "
 "Lee sin conexión, añade widgets y mantén todo sincronizado en todos tus dispositivos. Descarga gratuita."
 
+msgid "Native apps for iPhone, iPad, Mac and Android"
+msgstr "Apps nativas para iPhone, iPad, Mac y Android"
+
 msgid ""
 "Native apps for iPhone, iPad, Mac and Android, with offline reading, widgets and live sync with the web "
 "reader."
@@ -7554,6 +8150,11 @@ msgid "Native controls for sending a story to other services (mail, safari, chro
 msgstr ""
 "Controles nativos para enviar un artículo a otros servicios (correo, safari, chrome, evernote, instapaper, "
 "etc.)."
+
+msgid "Native iPhone, iPad, Mac and Android apps cache stories and images for flights and commutes."
+msgstr ""
+"Las apps nativas para iPhone, iPad, Mac y Android guardan en caché artículos e imágenes para los vuelos y "
+"los trayectos diarios."
 
 msgid "Native on every device"
 msgstr "Nativo en todos tus dispositivos"
@@ -7585,6 +8186,15 @@ msgstr "¿Necesitas más de 1 hora de escucha al mes? ¿Qué es Premium Archive 
 msgid "Need the most? Meet Premium Pro."
 msgstr "¿Necesitas lo máximo? Descubre Premium Pro."
 
+msgid ""
+"NetNewsWire only runs on Mac, iPhone and iPad. Connecting NetNewsWire to a free or paid NewsBlur account "
+"lets you keep NetNewsWire on Apple devices while reading synced feeds in NewsBlur on Android, Windows, "
+"Linux and the web."
+msgstr ""
+"NetNewsWire solo funciona en Mac, iPhone y iPad. Si conectas NetNewsWire a una cuenta gratuita o de pago de"
+" NewsBlur, podrás seguir usando NetNewsWire en dispositivos Apple y leer feeds sincronizados en NewsBlur en"
+" Android, Windows, Linux y la web."
+
 #, python-format
 msgid ""
 "NetNewsWire, Reeder, ReadKit, Unread, lire, Fiery Feeds, Newsify and more sync with your NewsBlur account. "
@@ -7595,6 +8205,9 @@ msgstr ""
 
 msgid "Neutral"
 msgstr "Neutra"
+
+msgid "Never"
+msgstr "Nunca"
 
 msgid "New Application"
 msgstr "Nueva aplicación"
@@ -7708,39 +8321,48 @@ msgid "NewsBlur - Connecting..."
 msgstr "NewsBlur - Conectando..."
 
 msgid ""
-"NewsBlur 17 for Android is a free, native RSS reader with home screen widgets, a side by side layout for "
+"NewsBlur 18 for Android is a free, native RSS reader with home screen widgets, a side by side layout for "
 "tablets and foldables, offline reading, Listen, Ask AI and Daily Briefing. Your sites, folders, training "
 "and saved stories stay in sync with the web, iPhone, iPad and Mac."
 msgstr ""
-"NewsBlur 17 para Android es un lector RSS nativo y gratuito con widgets para la pantalla de inicio, diseño "
-"en paralelo para tabletas y dispositivos plegables, lectura sin conexión, Escuchar, Preguntar a la IA y "
-"Resumen diario. Tus sitios, carpetas, entrenamiento y artículos guardados se sincronizan con la web, el "
-"iPhone, el iPad y el Mac."
+"NewsBlur 18 para Android es un lector RSS nativo y gratuito con widgets para la pantalla de inicio, diseño "
+"en paralelo para tablets y dispositivos plegables, lectura sin conexión, Escuchar, Preguntar a la IA y "
+"Resumen diario. Tus sitios, carpetas, entrenamiento y artículos guardados se sincronizan con la web, "
+"iPhone, iPad y Mac."
 
 msgid ""
-"NewsBlur 17 for iPhone and iPad is a free, native RSS reader with offline reading, a home screen widget, "
+"NewsBlur 18 for iPhone and iPad is a free, native RSS reader with offline reading, a home screen widget, "
 "Listen, Ask AI and Daily Briefing. Your sites, folders, training and saved stories stay in sync with the "
 "web, Mac and Android."
 msgstr ""
-"NewsBlur 17 para iPhone y iPad es un lector de RSS nativo y gratuito con lectura sin conexión, un widget "
-"para la pantalla de inicio, Escuchar, Preguntar a la IA y Resumen diario. Tus sitios, carpetas, "
-"entrenamiento y artículos guardados se mantienen sincronizados con la web, Mac y Android."
+"NewsBlur 18 para iPhone y iPad es un lector RSS nativo y gratuito con lectura sin conexión, un widget para "
+"la pantalla de inicio, Escuchar, Preguntar a la IA y Resumen diario. Tus sitios, carpetas, entrenamiento y "
+"artículos guardados se sincronizan con la web, Mac y Android."
 
 msgid ""
-"NewsBlur 17 is a native app on iPhone, iPad, Mac and Android, and newsblur.com is a mobile reader in any "
+"NewsBlur 18 is a native app on iPhone, iPad, Mac and Android, and newsblur.com is a mobile reader in any "
 "phone's browser. Your sites, folders, training and saved stories stay in sync everywhere."
 msgstr ""
-"NewsBlur 17 es una aplicación nativa para iPhone, iPad, Mac y Android, y newsblur.com es un lector móvil en"
-" el navegador de cualquier teléfono. Tus sitios, carpetas, entrenamiento y artículos guardados se "
-"sincronizan en todas partes."
+"NewsBlur 18 es una aplicación nativa para iPhone, iPad, Mac y Android, y newsblur.com es un lector móvil "
+"que funciona en el navegador de cualquier teléfono. Tus sitios, carpetas, entrenamientos y artículos "
+"guardados se mantienen sincronizados en todas partes."
 
 msgid ""
-"NewsBlur 17 puts one translucent sidebar and toolbar around a rounded reading area, and new windows open "
+"NewsBlur 18 lets you choose Split, Full, List, Grid or Magazine layouts per site, four themes (Light, Warm,"
+" Gray and Dark with automatic system switching), and keyboard shortcut presets matching NewsBlur, Google "
+"Reader, Feedly, Inoreader or Vim."
+msgstr ""
+"NewsBlur 18 te permite elegir los diseños Dividido, Completo, Lista, Cuadrícula o Revista para cada sitio, "
+"cuatro temas (Claro, Cálido, Gris y Oscuro, con cambio automático según el sistema) y preajustes de atajos "
+"de teclado compatibles con NewsBlur, Google Reader, Feedly, Inoreader o Vim."
+
+msgid ""
+"NewsBlur 18 puts one translucent sidebar and toolbar around a rounded reading area, and new windows open "
 "with all three panes. The feed list can hide while you read, and trackpad swipes move between stories."
 msgstr ""
-"NewsBlur 17 coloca una barra lateral y una barra de herramientas translúcidas alrededor de un área de "
-"lectura redondeada; las ventanas nuevas se abren con los tres paneles. La lista de feeds puede ocultarse "
-"mientras lees, y puedes deslizar el dedo por el trackpad para pasar de un artículo a otro."
+"NewsBlur 18 coloca una barra lateral y una barra de herramientas translúcidas alrededor de un área de "
+"lectura con esquinas redondeadas, y las ventanas nuevas se abren con los tres paneles. La lista de feeds "
+"puede ocultarse mientras lees y los gestos en el trackpad te permiten pasar de un artículo a otro."
 
 msgid "NewsBlur API"
 msgstr "API de NewsBlur"
@@ -7755,6 +8377,9 @@ msgid "NewsBlur Ask AI showing one-sentence summaries of the same story from fou
 msgstr ""
 "NewsBlur Preguntar a la IA muestra resúmenes de una frase del mismo artículo, generados por cuatro modelos "
 "de IA"
+
+msgid "NewsBlur CLI: command-line RSS reader"
+msgstr "NewsBlur CLI: lector RSS de línea de comandos"
 
 msgid "NewsBlur Daily Briefing personalized AI summary organized into sections"
 msgstr "Resumen diario de NewsBlur personalizado y generado por IA, organizado en secciones"
@@ -7857,11 +8482,25 @@ msgstr ""
 "aplicaciones OAuth. En <a href=\"%(pricing_url)s\">Precios</a> puedes comparar todos los planes."
 
 msgid ""
+"NewsBlur Premium is $36 a year for 1,024 sites, Feedly Pro is $72 a year, and Inoreader Pro is $90 a year "
+"for 2,500 feeds. For AI, Web Feeds and permanent story archiving, NewsBlur Premium Archive is $99 a year "
+"against $144 for Feedly Pro+."
+msgstr ""
+"NewsBlur Premium cuesta 36 $ al año para 1.024 sitios; Feedly Pro cuesta 72 $ al año, e Inoreader Pro, 90 $"
+" al año para 2.500 feeds. En cuanto a IA, feeds web y archivo permanente de artículos, NewsBlur Premium "
+"Archive cuesta 99 $ al año, frente a los 144 $ de Feedly Pro+."
+
+msgid ""
 "NewsBlur Premium is $36 a year: 1,024 sites updated up to 5x more often, full-text search, River of News, "
 "Text view, saved story tags and 10 credits a month."
 msgstr ""
 "NewsBlur Premium cuesta 36 $ al año: 1.024 sitios que se actualizan hasta 5 veces más a menudo, búsqueda en"
 " texto completo, Río de noticias, Vista de texto, etiquetas para artículos guardados y 10 créditos al mes."
+
+msgid "NewsBlur Premium is $36/yr against $70 for Feedbin, $72 for Feedly Pro and $90 for Inoreader Pro."
+msgstr ""
+"NewsBlur Premium cuesta 36 $ al año, frente a los 70 $ de Feedbin, los 72 $ de Feedly Pro y los 90 $ de "
+"Inoreader Pro."
 
 msgid "NewsBlur Premium: 1,024 Sites, Search and River of News"
 msgstr "NewsBlur Premium: 1.024 sitios, búsqueda y Río de noticias"
@@ -7913,6 +8552,9 @@ msgstr "NewsBlur como alternativa a Feedly"
 
 msgid "NewsBlur as a Feedly alternative: what's different and how to switch"
 msgstr "NewsBlur como alternativa a Feedly: qué cambia y cómo cambiarte"
+
+msgid "NewsBlur as a Flipboard and Google News alternative"
+msgstr "NewsBlur como alternativa a Flipboard y Google News"
 
 msgid "NewsBlur as a Google Reader alternative"
 msgstr "NewsBlur como alternativa a Google Reader"
@@ -8100,6 +8742,21 @@ msgid "NewsBlur for iPhone and iPad"
 msgstr "NewsBlur para iPhone y iPad"
 
 msgid ""
+"NewsBlur gives every account, including Free, a unique @newsletters.newsblur.com address. Feedbin includes "
+"newsletter addresses at $70 a year, Inoreader includes them on Pro ($90/yr), and Feedly requires Pro+ "
+"($144/yr)."
+msgstr ""
+
+msgid ""
+"NewsBlur gives you photo-forward Magazine and Grid layouts like Flipboard, with zero ads, no algorithmic "
+"ranking and full control over which publications, newsletters and YouTube channels appear. Free for 64 "
+"sites and $36 a year for Premium."
+msgstr ""
+"NewsBlur te ofrece diseños visuales tipo revista y cuadrícula, como Flipboard, sin anuncios ni "
+"clasificación algorítmica y con control total sobre las publicaciones, los boletines y los canales de "
+"YouTube que aparecen. Gratis para 64 sitios y 36 $ al año con Premium."
+
+msgid ""
 "NewsBlur has a free plan for 64 sites and a 30 day Premium trial, then Premium at $36 a year for 1,024 "
 "sites, Premium Archive at $99 a year for 4,096 sites and Premium Pro at $29 a month for 10,000 sites. "
 "Feedbin has no free plan and one plan at $70 a year."
@@ -8155,10 +8812,10 @@ msgid "NewsBlur has its own apps for iPhone, iPad, Mac and Android. Inoreader ha
 msgstr "NewsBlur tiene apps propias para iPhone, iPad, Mac y Android. Inoreader no tiene una app nativa para Mac."
 
 msgid ""
-"NewsBlur has native apps for iPhone, iPad, Mac and Android, currently version 17. In a phone's browser, "
+"NewsBlur has native apps for iPhone, iPad, Mac and Android, currently version 18. In a phone's browser, "
 "newsblur.com becomes a mobile reader at 768 pixels wide or narrower, with no separate /m/ site."
 msgstr ""
-"NewsBlur tiene aplicaciones nativas para iPhone, iPad, Mac y Android, actualmente en la versión 17. En el "
+"NewsBlur tiene aplicaciones nativas para iPhone, iPad, Mac y Android, actualmente en la versión 18. En el "
 "navegador de un teléfono, newsblur.com se convierte en un lector móvil con un ancho de 768 píxeles o menos,"
 " sin un sitio /m/ independiente."
 
@@ -8188,6 +8845,22 @@ msgstr "NewsBlur Aplicación para iPhone que muestra la lista de artículos de B
 
 msgid "NewsBlur iPhone app showing feed list"
 msgstr "NewsBlur Aplicación para iPhone que muestra la lista de feeds"
+
+msgid ""
+"NewsBlur imports OPML files from Feedly, Inoreader, Feedbin, The Old Reader and Google Reader in seconds on"
+" every plan, keeping your folders and supporting Feedly and Inoreader keyboard shortcut presets."
+msgstr ""
+"NewsBlur importa archivos OPML de Feedly, Inoreader, Feedbin, The Old Reader y Google Reader en segundos "
+"con cualquier plan, conserva tus carpetas y admite los preajustes de atajos de teclado de Feedly e "
+"Inoreader."
+
+msgid ""
+"NewsBlur includes a hosted MCP server at https://newsblur.com/mcp/ with 28 tools and OAuth 2.0 for Claude, "
+"Codex and Cursor, plus a standalone CLI tool with a readonly safety mode and an AI agent skill."
+msgstr ""
+"NewsBlur incluye un servidor MCP alojado en https://newsblur.com/mcp/ con 28 herramientas y OAuth 2.0 para "
+"Claude, Codex y Cursor, además de una herramienta CLI independiente con un modo de seguridad de solo "
+"lectura y una habilidad para agentes de IA."
 
 msgid "NewsBlur integrations: third-party apps, IFTTT, Zapier and more"
 msgstr "Integraciones NewsBlur: aplicaciones de terceros, IFTTT, Zapier y más"
@@ -8420,6 +9093,9 @@ msgstr "NewsBlur en una tableta Android"
 msgid "NewsBlur on Mac"
 msgstr "NewsBlur en Mac"
 
+msgid "NewsBlur on Web, Windows and Linux"
+msgstr "NewsBlur en la web, Windows y Linux"
+
 msgid "NewsBlur on an Android tablet with Engadget's story list beside the open story"
 msgstr "NewsBlur en una tableta Android, con la lista de artículos de Engadget junto al artículo abierto"
 
@@ -8434,6 +9110,15 @@ msgstr "NewsBlur en iPad, con la lista de feeds junto a los artículos de la car
 
 msgid "NewsBlur on iPhone"
 msgstr "NewsBlur en iPhone"
+
+msgid ""
+"NewsBlur organizes any mix of blogs, news sites, email newsletters, YouTube channels and subreddits into "
+"topic folders, reads an entire folder in chronological order with River of News, and uses Story Clustering "
+"to fold duplicate headlines together."
+msgstr ""
+"NewsBlur organiza cualquier combinación de blogs, sitios de noticias, boletines por correo electrónico, "
+"canales de YouTube y subreddits en carpetas por tema; permite leer una carpeta entera en orden cronológico "
+"con Río de noticias y agrupa los titulares duplicados con la agrupación de artículos."
 
 msgid "NewsBlur password"
 msgstr "Contraseña de NewsBlur"
@@ -8483,6 +9168,15 @@ msgstr ""
 "reproducción junto con tus episodios de podcast."
 
 msgid ""
+"NewsBlur replaces Google News's opaque ranking with chronological feeds from the outlets you choose, Story "
+"Clustering to group duplicate coverage of the same event, and intelligence training so you highlight topics"
+" you care about and hide the rest."
+msgstr ""
+"NewsBlur sustituye la clasificación opaca de Google News por feeds cronológicos de los medios que elijas, "
+"agrupación de artículos para reunir la cobertura duplicada de un mismo suceso y entrenamiento de "
+"inteligencia para destacar los temas que te interesan y ocultar el resto."
+
+msgid ""
 "NewsBlur runs a full stack of Django, Celery, Node.js, PostgreSQL, MongoDB, Redis and Elasticsearch, and "
 "needs 2 to 4 GB of RAM. Miniflux, a Go binary with PostgreSQL at about 128 MB, and FreshRSS, PHP with "
 "SQLite at about 256 MB, are much lighter."
@@ -8490,6 +9184,24 @@ msgstr ""
 "NewsBlur ejecuta una pila completa de Django, Celery, Node.js, PostgreSQL, MongoDB, Redis y Elasticsearch, "
 "y necesita de 2 a 4 GB de RAM. Miniflux, un binario de Go con PostgreSQL que ocupa unos 128 MB, y FreshRSS,"
 " PHP con SQLite que ocupa unos 256 MB, son mucho más ligeros."
+
+msgid ""
+"NewsBlur runs as a full desktop web reader in Edge, Chrome and Firefox on Windows and installs as a "
+"standalone taskbar app window. Free accounts follow up to 64 sites with keyboard shortcuts, email "
+"newsletters, YouTube, Reddit and dark mode, synced with iPhone and Android."
+msgstr ""
+"NewsBlur funciona como un lector web de escritorio completo en Edge, Chrome y Firefox para Windows, y se "
+"instala como una ventana de aplicación independiente en la barra de tareas. Las cuentas gratuitas pueden "
+"seguir hasta 64 sitios, usar atajos de teclado, boletines por correo electrónico, YouTube, Reddit y el modo"
+" oscuro, con sincronización con iPhone y Android."
+
+msgid ""
+"NewsBlur runs in any browser or installable web app on Windows, Linux and Chromebook, includes a command-"
+"line client for Linux, and syncs live with native apps for iPhone, iPad, Mac and Android."
+msgstr ""
+"NewsBlur funciona en cualquier navegador o como app web instalable en Windows, Linux y Chromebook, incluye "
+"un cliente de línea de comandos para Linux y se sincroniza en tiempo real con las apps nativas para iPhone,"
+" iPad, Mac y Android."
 
 msgid ""
 "NewsBlur scores each story by trending read time, feed engagement, how often you read its site, your "
@@ -8570,6 +9282,12 @@ msgid ""
 msgstr ""
 "NewsBlur frente a Feedly: entrenamiento bajo tu control, Premium por 36 $ al año frente a los 72 $ de "
 "Feedly Pro, código abierto y una app nativa para Mac. Importa tu archivo OPML de Feedly."
+
+msgid "NewsBlur vs Flipboard and Google News"
+msgstr "NewsBlur frente a Flipboard y Google News"
+
+msgid "NewsBlur vs Flipboard, Google News and Apple News"
+msgstr "NewsBlur frente a Flipboard, Google News y Apple News"
 
 msgid "NewsBlur vs FreshRSS, Miniflux and Tiny Tiny RSS"
 msgstr "NewsBlur frente a FreshRSS, Miniflux y Tiny Tiny RSS"
@@ -8657,8 +9375,25 @@ msgstr ""
 "Gemini o Grok, hasta 100 al día con Premium Archive y Premium Pro, y el Resumen diario redacta tus "
 "artículos principales según un horario. NewsBlur no usa lo que lees ni tus preguntas para entrenar modelos."
 
+msgid ""
+"NewsBlur's Daily Briefing summarizes the top stories from your own RSS feeds once, twice or three times a "
+"day, or weekly, in sections you pick, delivered in the sidebar or by email so you can catch up in minutes "
+"without scrolling."
+msgstr ""
+"El resumen diario de NewsBlur resume los artículos más destacados de tus feeds RSS una, dos o tres veces al"
+" día, o semanalmente, en las secciones que elijas. Recíbelo en la barra lateral o por correo electrónico "
+"para ponerte al día en unos minutos sin desplazarte por la página."
+
 msgid "NewsBlur's five story layouts: Full, Split, List, Grid, and Magazine"
 msgstr "Los cinco diseños de artículos de NewsBlur: Completo, Dividido, Lista, Cuadrícula y Revista"
+
+msgid ""
+"NewsBlur's free iPhone, iPad, Mac and Android apps cache full article text and images in the background for"
+" offline reading on flights or commutes, then sync your read and saved stories when you reconnect."
+msgstr ""
+"Las aplicaciones gratuitas de NewsBlur para iPhone, iPad, Mac y Android guardan en caché el texto completo "
+"de los artículos y las imágenes en segundo plano para que puedas leer sin conexión durante vuelos o "
+"trayectos, y luego sincronizan tus artículos leídos y guardados cuando vuelves a conectarte."
 
 msgid ""
 "NewsBlur's free plan follows 64 sites, with a 30 day Premium trial for every new account, while Inoreader's"
@@ -8669,6 +9404,16 @@ msgstr ""
 "cuentas nuevas, mientras que el plan gratuito de Inoreader sigue 150 fuentes. Premium cuesta 36 $ al año "
 "para 1.024 sitios, frente a los 90 $ al año de Inoreader Pro por 2.500 feeds. Premium Archive cuesta 99 $ "
 "al año para 4.096 sitios y Premium Pro, 29 $ al mes para 10.000 sitios."
+
+msgid ""
+"NewsBlur's free plan follows up to 64 sites across the web, iPhone, iPad, Mac and Android, including Reddit"
+" feeds, YouTube channels, email newsletters, podcasts and basic intelligence training, plus a 30 day "
+"Premium trial. NetNewsWire is free on Apple devices, and FreshRSS and Miniflux are free if you self-host."
+msgstr ""
+"El plan gratuito de NewsBlur sigue hasta 64 sitios en la web, iPhone, iPad, Mac y Android. Incluye feeds de"
+" Reddit, canales de YouTube, boletines por correo electrónico, podcasts y entrenamiento de inteligencia "
+"básico, además de una prueba de Premium de 30 días. NetNewsWire es gratis en dispositivos Apple, y FreshRSS"
+" y Miniflux son gratis si los autohospedas."
 
 msgid ""
 "NewsBlur's free plan follows up to 64 sites on the web, Mobile Web, iOS, Mac and Android, with training by "
@@ -8753,8 +9498,8 @@ msgstr ""
 "href=\"%(self_hosted_url)s\">ejecutar tu propia copia con Docker</a>. Inoreader es de código cerrado y no "
 "ofrece la opción de alojarlo por tu cuenta."
 
-msgid "NewsBlur: Personal News Reader with Intelligence Training"
-msgstr "NewsBlur: lector de noticias personal con entrenamiento de inteligencia"
+msgid "NewsBlur: Personal RSS & News Reader with Intelligence Training"
+msgstr "NewsBlur: lector personal de RSS y noticias con entrenamiento de inteligencia"
 
 msgid "Newsletters"
 msgstr "Boletines"
@@ -8764,6 +9509,9 @@ msgstr "También boletines y Reddit"
 
 msgid "Newsletters land in your reader instead of piling up in your email."
 msgstr "Los boletines llegan a tu lector en lugar de acumularse en tu correo electrónico."
+
+msgid "Newsletters, YouTube & Reddit"
+msgstr "Boletines, YouTube y Reddit"
 
 msgid "Newsletters, read to you"
 msgstr "Boletines, leídos en voz alta"
@@ -8844,8 +9592,16 @@ msgstr "No hay artículos nuevos"
 msgid "No new story in two years"
 msgstr "Sin artículos nuevos en dos años"
 
+msgid "No opaque algorithms"
+msgstr "Sin algoritmos opacos"
+
 msgid "No plan between Free and Pro"
 msgstr "Ningún plan entre Free y Pro"
+
+msgid "No promoted stories, no engagement bait and no ad tracking across your reading history."
+msgstr ""
+"Sin artículos promocionados, cebos para generar interacción ni seguimiento de anuncios en tu historial de "
+"lectura."
 
 msgid "No social features"
 msgstr "Sin funciones sociales"
@@ -8964,6 +9720,12 @@ msgstr ""
 "No. El artículo y tu pregunta solo se envían al proveedor de IA que elegiste. NewsBlur no usa lo que lees "
 "ni tus preguntas para entrenar modelos ni para ningún otro fin."
 
+msgid "None (14-day trial)"
+msgstr "Ninguno (prueba de 14 días)"
+
+msgid "None (30-day trial)"
+msgstr "Ninguno (prueba de 30 días)"
+
 msgid "None, usage billing only"
 msgstr "Ninguno, solo facturación por uso"
 
@@ -9074,6 +9836,9 @@ msgstr ""
 "una selección de cobertura de prensa sobre NewsBlur, el lector de noticias independiente y personal que "
 "Samuel Clay desarrolla desde 2009."
 
+msgid "Official mobile & Mac apps"
+msgstr "Apps oficiales para teléfono y Mac"
+
 msgid "Official native apps"
 msgstr "Aplicaciones nativas oficiales"
 
@@ -9082,6 +9847,12 @@ msgstr "Apps oficiales de código abierto"
 
 msgid "Offline reading"
 msgstr "Lectura sin conexión"
+
+msgid "Offline reading and cross-device sync"
+msgstr "Lectura sin conexión y sincronización entre dispositivos"
+
+msgid "Offline reading in native apps"
+msgstr "Lectura sin conexión en aplicaciones nativas"
 
 msgid ""
 "Offline stories stay within the Stories to store limit you set, and <b>Delete offline stories</b> in "
@@ -9372,6 +10143,9 @@ msgstr "Un feed por remitente"
 msgid "One folder, five stories"
 msgstr "Una carpeta, cinco artículos"
 
+msgid "One inbox for RSS, Substack newsletters and YouTube"
+msgstr "Una sola bandeja de entrada para RSS, boletines de Substack y YouTube"
+
 msgid "One key to save"
 msgstr "Una tecla para guardar"
 
@@ -9380,6 +10154,9 @@ msgstr "Un «Me gusta» gana a cualquier «No me gusta», y «Ocultar» gana a t
 
 msgid "One person's posts"
 msgstr "Publicaciones de una persona"
+
+msgid "One plan only"
+msgstr "Un solo plan"
 
 msgid "One plan, $70 a year"
 msgstr "Un plan, 70 $ al año"
@@ -9450,6 +10227,16 @@ msgstr ""
 "antecedentes o verificar los datos. Elige tu modelo de IA y haz preguntas de seguimiento. Tu <a "
 "href=\"%(briefing_url)s\">Resumen diario</a> programado está en la lista de feeds."
 
+#, python-format
+msgid ""
+"Open <a href=\"%(discover_url)s\">Add + Discover Sites</a> to browse over 63,000 verified news sites, "
+"blogs, podcasts, newsletters, YouTube channels and subreddits by category, or use Describe Feeds to type "
+"what you want to follow in plain English."
+msgstr ""
+"Abre <a href=\"%(discover_url)s\">Añadir + Descubrir sitios</a> para explorar más de 63 000 sitios de "
+"noticias verificados, blogs, podcasts, boletines, canales de YouTube y subreddits por categoría, o usa "
+"Describir feeds para escribir en lenguaje sencillo qué quieres seguir."
+
 msgid ""
 "Open <b>Account</b> or <b>Preferences</b> and click <b>Download OPML</b> next to <b>Backup your sites</b>. "
 "One file holds every site and folder, for another reader or a backup."
@@ -9491,6 +10278,15 @@ msgstr ""
 "publicaciones de blogs."
 
 msgid ""
+"Open <b>newsblur.com</b> in Edge or Chrome on Windows, Linux or Chromebook and choose <b>Install "
+"NewsBlur</b> (or <b>Apps &gt; Install this site as an app</b>) to pin NewsBlur to your taskbar or dock in "
+"its own window, with desktop notifications and full keyboard shortcuts."
+msgstr ""
+"Abre <b>newsblur.com</b> en Edge o Chrome en Windows, Linux o Chromebook y elige <b>Install NewsBlur</b> (o"
+" <b>Apps &gt; Install this site as an app</b>) para fijar NewsBlur a la barra de tareas o al dock en una "
+"ventana propia, con notificaciones de escritorio y todos los atajos de teclado."
+
+msgid ""
 "Open Account or Preferences and click Download OPML next to Backup your sites. You get every site and "
 "folder, ready for another reader or as a backup."
 msgstr ""
@@ -9505,6 +10301,15 @@ msgstr ""
 "Abre Añadir + Descubrir sitios desde el signo + de la parte inferior de la barra lateral y busca el tema. "
 "Incluye todos los tipos de feeds, así que «cocina» devuelve blogs, canales de YouTube, subreddits y "
 "podcasts. También puedes explorar la pestaña Popular por categoría."
+
+msgid ""
+"Open Add + Discover Sites in NewsBlur to browse over 63,000 verified news sites, blogs, newsletters, "
+"podcasts, YouTube channels and subreddits by topic, or use Describe Feeds to describe what you want to read"
+" in plain English."
+msgstr ""
+"Abre Añadir + Descubrir sitios en NewsBlur para explorar más de 63 000 sitios de noticias verificados, "
+"blogs, boletines, podcasts, canales de YouTube y subreddits por tema, o usa Describir feeds para explicar "
+"en inglés sencillo qué quieres leer."
 
 msgid ""
 "Open All Site Stories and type in the search bar, or press /. Open a folder or site first to search just "
@@ -9555,6 +10360,9 @@ msgstr ""
 msgid "Open Source"
 msgstr "Código abierto"
 
+msgid "Open Source RSS"
+msgstr "RSS de código abierto"
+
 msgid "Open Source RSS Readers: NewsBlur vs FreshRSS | NewsBlur"
 msgstr "Lectores RSS de código abierto: NewsBlur frente a FreshRSS | NewsBlur"
 
@@ -9594,11 +10402,30 @@ msgstr "Ábrelo en tu navegador"
 msgid "Open menu"
 msgstr "Abrir menú"
 
+msgid ""
+"Open newsblur.com in any phone browser at 768 pixels wide or narrower and it switches to a touch-friendly "
+"mobile reader with sliding panes and story swiping."
+msgstr ""
+"Abre newsblur.com en el navegador de cualquier teléfono con un ancho de 768 píxeles o menos y se convertirá"
+" en un lector móvil táctil con paneles deslizables y navegación por artículos mediante gestos."
+
 msgid "Open source"
 msgstr "Código abierto"
 
+msgid "Open source & OPML export"
+msgstr "Código abierto y exportación OPML"
+
+msgid "Open source & self-hosted: NewsBlur vs FreshRSS vs Miniflux"
+msgstr "Código abierto y autoalojado: NewsBlur vs. FreshRSS vs. Miniflux"
+
+msgid "Open source RSS readers: NewsBlur, FreshRSS, Miniflux and TT-RSS"
+msgstr "Lectores RSS de código abierto: NewsBlur, FreshRSS, Miniflux y TT-RSS"
+
 msgid "Open source RSS readers: NewsBlur, FreshRSS, Miniflux and Tiny Tiny RSS compared"
 msgstr "Lectores RSS de código abierto: comparación de NewsBlur, FreshRSS, Miniflux y Tiny Tiny RSS"
+
+msgid "Open source and portable"
+msgstr "De código abierto y portátil"
 
 msgid "Open source doesn't have to mean bare-bones"
 msgstr "El código abierto no tiene por qué ser básico"
@@ -9661,6 +10488,9 @@ msgstr "Excluirse de la vista Original"
 msgid "Optional"
 msgstr "Opcional"
 
+msgid "Optional AI briefings"
+msgstr "Resúmenes opcionales con IA"
+
 msgid "Optionally mark duplicates read when you read one."
 msgstr "Si quieres, marca los duplicados como leídos cuando leas uno."
 
@@ -9693,6 +10523,15 @@ msgstr "Organizar sitios"
 
 msgid "Organize and train"
 msgstr "Organizar y entrenar"
+
+msgid ""
+"Organize blogs, news sites, newsletters and podcasts into topic folders and read each folder as a single "
+"chronological stream with River of News. Story Clustering folds duplicate coverage of the same event "
+"together so you read it once."
+msgstr ""
+"Organiza blogs, sitios de noticias, boletines y podcasts en carpetas por tema, y lee cada carpeta como un "
+"único flujo cronológico con el Río de noticias. La agrupación de artículos reúne la cobertura duplicada de "
+"un mismo acontecimiento para que lo leas una sola vez."
 
 msgid "Organize your RSS feeds into folders with AI"
 msgstr "Organiza tus feeds RSS en carpetas con IA"
@@ -9751,11 +10590,28 @@ msgstr "Financiado por los lectores"
 msgid "Paid plans"
 msgstr "Planes de pago"
 
+msgid "Paid starting price"
+msgstr "Precio inicial de pago"
+
+#, python-format
+msgid ""
+"Pair your desktop browser with the free native apps for <a href=\"%(ios_url)s\">iPhone and iPad</a>, <a "
+"href=\"%(mac_url)s\">Mac</a> and <a href=\"%(android_url)s\">Android</a>, which download stories and images"
+" in the background for offline reading and sync changes once you reconnect."
+msgstr ""
+"Vincula el navegador de tu equipo con las aplicaciones nativas gratuitas para <a "
+"href=\"%(ios_url)s\">iPhone y iPad</a>, <a href=\"%(mac_url)s\">Mac</a> y <a "
+"href=\"%(android_url)s\">Android</a>, que descargan artículos e imágenes en segundo plano para leer sin "
+"conexión y sincronizan los cambios cuando vuelves a conectarte."
+
 msgid "Parameter"
 msgstr "Parámetro"
 
 msgid "Part of the story's link, like /sponsored/"
 msgstr "Parte del enlace del artículo, como /sponsored/"
+
+msgid "Partner publishers only"
+msgstr "Solo editoriales asociadas"
 
 #, python-format
 msgid "Pass <code>%(server_flag)s</code> to any command, or set the <code>%(variable)s</code> environment variable."
@@ -9890,6 +10746,18 @@ msgstr ""
 "quieras. El contenido de los artículos se envía al proveedor elegido, y NewsBlur no usa tus datos para "
 "entrenar modelos ni para nada que no sea tu resumen."
 
+msgid ""
+"Pick Feedbin ($70/yr, no free plan) for a minimal web and iOS reader. Pick Feedly ($72/yr Pro, $144/yr "
+"Pro+) if you want team boards or enterprise threat-intel feeds. Pick NewsBlur (Free for 64 sites, $36/yr "
+"Premium, $99/yr Archive) if you want half the price, visual intelligence training, Listen, native Mac and "
+"Android apps, Ask AI and MIT open source code."
+msgstr ""
+"Elige Feedbin (70 $ al año, sin plan gratuito) para un lector web y de iOS minimalista. Elige Feedly (72 $ "
+"al año Pro, 144 $ al año Pro+) si quieres tableros de equipo o feeds de inteligencia de amenazas "
+"empresariales. Elige NewsBlur (gratis para 64 sitios, 36 $ al año Premium, 99 $ al año Archive) si quieres "
+"pagar la mitad, entrenamiento visual de inteligencia, Escuchar, apps nativas para Mac y Android, Preguntar "
+"a la IA y código abierto con licencia MIT."
+
 msgid "Pick Weekly with Long reads for later turned on."
 msgstr "Elige Semanal y activa Lecturas largas para más tarde."
 
@@ -9915,6 +10783,9 @@ msgstr "Elige una voz y una velocidad"
 msgid "Pick the sites the widget shows, on a card or a transparent background."
 msgstr "Elige los sitios que muestra el widget, en una tarjeta o con fondo transparente."
 
+msgid "Pick topics without algorithmic drift"
+msgstr "Elige temas sin desviaciones algorítmicas"
+
 msgid "Pick up on one device where you left off on another."
 msgstr "Continúa en un dispositivo donde lo dejaste en otro."
 
@@ -9935,6 +10806,9 @@ msgstr "Planes y precios"
 
 msgid "Platforms"
 msgstr "Plataformas"
+
+msgid "Platforms & offline"
+msgstr "Plataformas y uso sin conexión"
 
 msgid "Play podcasts in the same player"
 msgstr "Reproduce podcasts en el mismo reproductor"
@@ -9975,6 +10849,9 @@ msgstr "Escribe «DELETE» para confirmar la eliminación."
 msgid "Plugin only"
 msgstr "Solo para complementos"
 
+msgid "Plugins only"
+msgstr "Solo complementos"
+
 msgid "Plus an email backup of your subscriptions from before."
 msgstr "Además, una copia de seguridad por correo electrónico de tus suscripciones anteriores."
 
@@ -9986,6 +10863,9 @@ msgstr "Podcasts"
 
 msgid "Podcasts and videos too"
 msgstr "También podcasts y videos"
+
+msgid "Podcasts only"
+msgstr "Solo podcasts"
 
 msgid "Podcasts, and text to speech, 5 stories a day on Free"
 msgstr "Podcasts y texto a voz: 5 artículos al día con el plan Free"
@@ -10056,6 +10936,9 @@ msgstr "PostgreSQL, MongoDB, Redis y Elasticsearch"
 
 msgid "Power"
 msgstr "Potencia"
+
+msgid "Power / AI tier"
+msgstr "Nivel avanzado / IA"
 
 msgid "Preferences"
 msgstr "Preferencias"
@@ -10368,6 +11251,9 @@ msgstr "Límites de Premium"
 msgid "Premium, $36 a year, 1,024 sites"
 msgstr "Premium, 36 $ al año, 1.024 sitios"
 
+msgid "Premium: $36/yr (1,024 sites)"
+msgstr "Premium: 36 $/año (1.024 sitios)"
+
 msgid "Press"
 msgstr "Prensa"
 
@@ -10477,12 +11363,21 @@ msgstr "Opciones de privacidad para tu blurblog"
 msgid "Pro"
 msgstr "Pro"
 
+msgid "Pro ($90/yr)"
+msgstr "Pro (90 $/año)"
+
 msgid ""
 "Pro's fetching, 10 hours a week of Listen and 1,000 credits a month carry ongoing operating costs, so Pro "
 "is billed monthly at $29 a month."
 msgstr ""
 "La obtención de feeds de Pro, 10 horas semanales de escucha y 1.000 créditos al mes generan costos "
 "operativos continuos, por lo que Pro se factura mensualmente a $29 al mes."
+
+msgid "Pro+ $144/yr, Enterprise custom"
+msgstr "Pro+ 144 $/año, Enterprise con precio personalizado"
+
+msgid "Pro+ ($144/yr)"
+msgstr "Pro+ (144 $/año)"
 
 msgid "Pro+, $144 a year"
 msgstr "Pro+, 144 $ al año"
@@ -10495,6 +11390,12 @@ msgstr "Pro, 90 $ al año, 2500 feeds"
 
 msgid "Pro, with up to 100 boosted feeds, or a Custom plan"
 msgstr "Pro, con hasta 100 feeds potenciados, o un plan personalizado"
+
+msgid "Pro: $72/yr"
+msgstr "Pro: 72 $/año"
+
+msgid "Pro: $90/yr (2,500 feeds)"
+msgstr "Pro: 90 $/año (2.500 feeds)"
 
 msgid "Processing question"
 msgstr "Procesando pregunta"
@@ -10528,6 +11429,9 @@ msgstr "Propone un nuevo conjunto de carpetas y conserva las carpetas bloqueadas
 
 msgid "Proprietary"
 msgstr "Propietario"
+
+msgid "Proprietary, no OPML"
+msgstr "Propietario, sin OPML"
 
 msgid "Public X profiles"
 msgstr "Perfiles públicos de X"
@@ -10594,6 +11498,9 @@ msgstr "API REST"
 msgid "REST API and OAuth"
 msgstr "API REST y OAuth"
 
+msgid "RSS Builder (Pro+)"
+msgstr "Creador de RSS (Pro+)"
+
 msgid "RSS Builder, Pro+"
 msgstr "Constructor de RSS, Pro+"
 
@@ -10614,6 +11521,9 @@ msgstr "Lector de RSS con búsqueda de texto completo en feeds | NewsBlur"
 
 msgid "RSS Reader for Mac with Widgets and Notifications | NewsBlur"
 msgstr "Lector RSS para Mac con widgets y notificaciones | NewsBlur"
+
+msgid "RSS Reader for Web, Windows and Linux | NewsBlur"
+msgstr "Lector RSS para web, Windows y Linux | NewsBlur"
 
 msgid "RSS Reader for iPhone and iPad, Free Download | NewsBlur"
 msgstr "Lector RSS para iPhone y iPad, descarga gratuita | NewsBlur"
@@ -10655,6 +11565,9 @@ msgstr "Aplicaciones de lectura RSS para iPhone, iPad, Mac y Android"
 msgid "RSS reader for Mac"
 msgstr "Lector RSS para Mac"
 
+msgid "RSS reader for Web, Windows and Linux"
+msgstr "Lector RSS para la web, Windows y Linux"
+
 msgid "RSS reader for iPhone and iPad"
 msgstr "Lector de RSS para iPhone y iPad"
 
@@ -10669,6 +11582,9 @@ msgstr ""
 
 msgid "RSS, Atom and JSON only"
 msgstr "Solo RSS, Atom y JSON"
+
+msgid "RSS, Substack, YouTube & Reddit"
+msgstr "RSS, Substack, YouTube y Reddit"
 
 msgid "Raise or remove the limit"
 msgstr "Aumentar o quitar el límite"
@@ -10702,6 +11618,9 @@ msgstr ""
 msgid "Read Stories"
 msgstr "Artículos leídos"
 
+msgid "Read Substack and email newsletters in an RSS reader"
+msgstr "Lee Substack y boletines por correo electrónico en un lector RSS"
+
 msgid "Read a blog from the start"
 msgstr "Leer un blog desde el principio"
 
@@ -10724,6 +11643,14 @@ msgstr "Lee y busca en tus feeds"
 msgid "Read and train your email newsletters"
 msgstr "Lee y entrena tus boletines por correo electrónico"
 
+msgid "Read blogs, email newsletters, podcasts and videos in one cross-platform inbox."
+msgstr "Lee blogs, boletines por correo electrónico, podcasts y vídeos en una bandeja de entrada multiplataforma."
+
+msgid "Read chronologically, highlight favorite authors and topics, and hide clickbait permanently."
+msgstr ""
+"Lee los artículos en orden cronológico, destaca a tus autores y temas favoritos y oculta para siempre los "
+"titulares engañosos."
+
 msgid "Read each sender as a feed"
 msgstr "Leer cada remitente como un feed"
 
@@ -10739,6 +11666,9 @@ msgstr ""
 
 msgid "Read every site in a folder as one scrolling stream."
 msgstr "Lee todos los sitios de una carpeta en un único flujo con desplazamiento."
+
+msgid "Read from the terminal on Linux and macOS"
+msgstr "Leer desde la terminal en Linux y macOS"
 
 msgid "Read guide"
 msgstr "Leer la guía"
@@ -10775,6 +11705,9 @@ msgstr "Leer más en el blog de NewsBlur"
 
 msgid "Read offline"
 msgstr "Leer sin conexión"
+
+msgid "Read offline everywhere"
+msgstr "Lee sin conexión en todas partes"
 
 msgid "Read on How-To Geek"
 msgstr "Leer en How-To Geek"
@@ -10859,6 +11792,12 @@ msgstr ""
 "Lee, busca y crea scripts para tus feeds RSS desde la terminal con 25 comandos, salida --json para jq, un "
 "modo de solo lectura para agentes de IA y una habilidad de IA."
 
+msgid "Read, search, script and pipe stories to jq with newsblur-cli in any terminal."
+msgstr "Lee, busca, crea scripts y canaliza artículos a jq con newsblur-cli desde cualquier terminal."
+
+msgid "Read-aloud & podcasts"
+msgstr "Lectura en voz alta y pódcast"
+
 msgid "Read-later, RSS and highlights in one app"
 msgstr "Leer más tarde, RSS y destacados en una sola app"
 
@@ -10924,6 +11863,9 @@ msgstr "Se puede leer sin conexión"
 
 msgid "Readwise Reader Alternative: NewsBlur vs Readwise | NewsBlur"
 msgstr "Alternativa a Readwise Reader: NewsBlur frente a Readwise | NewsBlur"
+
+msgid "Readwise Reader and The Old Reader"
+msgstr "Readwise Reader y The Old Reader"
 
 msgid ""
 "Readwise Reader clips and saves web pages one at a time. NewsBlur's Web Feeds find the repeating story "
@@ -11030,6 +11972,35 @@ msgstr "Canjear un código de regalo"
 
 msgid "Redirect Uris"
 msgstr "URIs de redirección"
+
+#, python-format
+msgid ""
+"Reeder and NetNewsWire are native Apple client apps, not cloud feed backends. Connect either one to your "
+"NewsBlur account through the <a href=\"%(integrations_url)s\">open sync API</a> (free on every plan) so "
+"your feeds, read state and training stay synced across iPhone, Mac, Windows, Linux and Android."
+msgstr ""
+"Reeder y NetNewsWire son aplicaciones cliente nativas de Apple, no servicios en la nube para gestionar "
+"feeds. Conecta cualquiera de ellas a tu cuenta de NewsBlur mediante la <a href=\"%(integrations_url)s\">API"
+" de sincronización abierta</a> (gratis en todos los planes) para que tus feeds, el estado de lectura y el "
+"entrenamiento se sincronicen en iPhone, Mac, Windows, Linux y Android."
+
+msgid "Reeder and NetNewsWire sync with NewsBlur"
+msgstr "Reeder y NetNewsWire se sincronizan con NewsBlur"
+
+msgid ""
+"Reeder is a native Apple client app rather than a cloud feed fetcher. Instead of choosing between Reeder "
+"and NewsBlur, connect Reeder to your NewsBlur account for free through the open sync API so your feeds sync"
+" across Apple, web and Android."
+msgstr ""
+"Reeder es una aplicación nativa para dispositivos Apple, no un lector de feeds en la nube. En lugar de "
+"elegir entre Reeder y NewsBlur, conecta Reeder a tu cuenta de NewsBlur gratis mediante la API abierta de "
+"sincronización para sincronizar tus feeds en Apple, la web y Android."
+
+msgid "Reeder vs Feedly vs NewsBlur: how do they work together?"
+msgstr "Reeder, Feedly y NewsBlur: ¿cómo funcionan juntos?"
+
+msgid "Reeder, NetNewsWire and Readwise Reader"
+msgstr "Reeder, NetNewsWire y Readwise Reader"
 
 msgid "Reeder, NetNewsWire and other apps sync with NewsBlur too."
 msgstr "Reeder, NetNewsWire y otras aplicaciones también se sincronizan con NewsBlur."
@@ -11176,6 +12147,19 @@ msgstr ""
 msgid "Reorganize with AI previewing proposed folder moves before applying"
 msgstr "Reorganiza con una vista previa de la IA de los cambios de carpeta propuestos antes de aplicarlos"
 
+msgid ""
+"Replace Flipboard, Google News and Apple News with an ad-free, chronological news reader. Magazine and Grid"
+" views, keyword alerts and daily briefings from sources you pick."
+msgstr ""
+"Reemplaza Flipboard, Google News y Apple News por un lector de noticias cronológico y sin anuncios. Vistas "
+"de revista y cuadrícula, alertas por palabras clave y resúmenes diarios de las fuentes que elijas."
+
+msgid "Replace Google News Alerts"
+msgstr "Una alternativa a las alertas de Google News"
+
+msgid "Replacing Flipboard magazines and Google News Alerts"
+msgstr "Sustituye las revistas de Flipboard y las alertas de Google News"
+
 msgid "Reply comments cannot be empty."
 msgstr "Los comentarios de respuesta no pueden estar vacíos."
 
@@ -11303,6 +12287,16 @@ msgstr ""
 "Ejecuta npx skills add samuelclay/newsblur-cli-skill para enseñar a tu agente todos los comandos y "
 "opciones, en Claude Code, Cursor, Windsurf o cualquier herramienta compatible con el estándar Skills."
 
+#, python-format
+msgid ""
+"Run on 128 to 256 MB of RAM on a small VPS or Raspberry Pi, with third-party mobile clients. NewsBlur can "
+"also be <a href=\"%(self_hosted_url)s\">self-hosted with Docker Compose</a> when you want training, AI and "
+"official apps."
+msgstr ""
+"Funciona con entre 128 y 256 MB de RAM en un VPS pequeño o una Raspberry Pi, con clientes móviles de "
+"terceros. NewsBlur también se puede <a href=\"%(self_hosted_url)s\">alojar en tu propio servidor con Docker"
+" Compose</a> si quieres entrenamiento, IA y aplicaciones oficiales."
+
 msgid "Run your own NewsBlur with complete data ownership and customize with Claude Code."
 msgstr "Ejecuta tu propio NewsBlur con control total de tus datos y personalízalo con Claude Code."
 
@@ -11318,6 +12312,9 @@ msgstr ""
 "~/.config/newsblur/. newsblur auth readonly --on bloquea todas las escrituras (guardar, compartir, "
 "entrenar, suscribirse y marcar como leído); al desactivarlo, se cierra tu sesión y tendrás que iniciar "
 "sesión desde el navegador."
+
+msgid "Runs on Windows, Linux & ChromeOS"
+msgstr "Funciona en Windows, Linux y ChromeOS"
 
 msgid "SQLite, MySQL or PostgreSQL"
 msgstr "SQLite, MySQL o PostgreSQL"
@@ -11440,6 +12437,9 @@ msgstr ""
 
 msgid "Saved Searches"
 msgstr "Búsquedas guardadas"
+
+msgid "Saved Searches + per-classifier alerts"
+msgstr "Búsquedas guardadas + alertas por clasificador"
 
 msgid "Saved Stories"
 msgstr "Artículos guardados"
@@ -11741,6 +12741,11 @@ msgstr "Consulta el tamaño de un artículo"
 msgid "See it in action"
 msgstr "Míralo en acción"
 
+msgid "See which readers filter by training, regex or AI, and which keep reading strictly minimal."
+msgstr ""
+"Descubre qué lectores filtran mediante entrenamiento, expresiones regulares o IA y cuáles mantienen la "
+"lectura estrictamente minimalista."
+
 msgid "See which sites ran it and switch to their version."
 msgstr "Mira qué sitios lo publicaron y cambia a su versión."
 
@@ -11771,6 +12776,9 @@ msgstr ""
 msgid "Selecting body text in a story to create a full-text training classifier"
 msgstr "Seleccionar texto del cuerpo de un artículo para crear un clasificador de entrenamiento de texto completo"
 
+msgid "Self-Hosted RSS"
+msgstr "RSS autoalojado"
+
 msgid "Self-Hosted RSS Reader: Run NewsBlur with Docker | NewsBlur"
 msgstr "Lector RSS autohospedado: ejecuta NewsBlur con Docker | NewsBlur"
 
@@ -11782,6 +12790,9 @@ msgstr "Alojado por cuenta propia"
 
 msgid "Self-hosted NewsBlur"
 msgstr "NewsBlur autohospedado"
+
+msgid "Self-hosted RAM"
+msgstr "RAM para alojarlo por cuenta propia"
 
 msgid "Self-hosted RSS reader: run NewsBlur on your own server with Docker"
 msgstr "Lector RSS autohospedado: ejecuta NewsBlur en tu propio servidor con Docker"
@@ -11966,6 +12977,16 @@ msgstr "Cerró en 2013"
 
 msgid "Side by side on tablets and foldables"
 msgstr "Vista lado a lado en tabletas y dispositivos plegables"
+
+msgid ""
+"Side-by-side 2026 comparison of Feedly, Feedbin, Inoreader, NewsBlur, FreshRSS, Miniflux, Readwise Reader, "
+"Reeder and NetNewsWire on price, features and open source."
+msgstr ""
+"Comparativa de 2026 de Feedly, Feedbin, Inoreader, NewsBlur, FreshRSS, Miniflux, Readwise Reader, Reeder y "
+"NetNewsWire en precio, funciones y código abierto."
+
+msgid "Side-by-side comparison of top RSS readers"
+msgstr "Comparativa de los mejores lectores RSS"
 
 msgid "Sign Up"
 msgstr "Registrarse"
@@ -12215,6 +13236,9 @@ msgstr "Estándar"
 msgid "Standard Users"
 msgstr "Usuarios estándar"
 
+msgid "Standard paid plan"
+msgstr "Plan de pago estándar"
+
 msgid "Start Listen to hear the current story read aloud"
 msgstr "Pulsa Iniciar escucha para oír en voz alta el artículo actual"
 
@@ -12243,6 +13267,9 @@ msgstr ""
 "Cuando quieras usar tu propio servidor, haz clic en <b>Download OPML</b> en <b>Account</b> y sube el "
 "archivo a tu servidor. Si te cansas de mantenerlo, el mismo archivo te permite volver. En <a "
 "href=\"%(pricing_url)s\">Pricing</a> encontrarás los planes alojados."
+
+msgid "Start reading on Windows or Linux and pick up offline on iPhone, iPad, Mac or Android."
+msgstr "Empieza a leer en Windows o Linux y continúa sin conexión en iPhone, iPad, Mac o Android."
 
 #, python-format
 msgid ""
@@ -12434,6 +13461,9 @@ msgstr "Agrupación de artículos en todos tus feeds"
 msgid "Story Clustering grouping duplicate headlines from multiple sites under one story"
 msgstr "Agrupación de artículos: agrupa titulares duplicados de varios sitios en un solo artículo"
 
+msgid "Story Clustering groups coverage across your feeds"
+msgstr "La agrupación de artículos reúne la cobertura de tus feeds"
+
 msgid "Story Clustering groups them and can mark the copies read"
 msgstr "La agrupación de artículos los agrupa y puede marcar como leídas las copias"
 
@@ -12443,6 +13473,9 @@ msgid ""
 msgstr ""
 "Agrupación de artículos en Preferencias, con «Activar la agrupación de artículos» seleccionado, una casilla"
 " «Marcar los duplicados como leídos» y «Desactivar la agrupación de artículos» debajo"
+
+msgid "Story Clustering: group duplicate news coverage"
+msgstr "Agrupación de artículos: agrupa la cobertura duplicada de noticias"
 
 msgid "Story Shared"
 msgid_plural "Stories Shared"
@@ -12479,6 +13512,14 @@ msgstr "No se encontró el artículo."
 
 msgid "Story unshared."
 msgstr "Se dejó de compartir el artículo."
+
+#, python-format
+msgid ""
+"Strong rule builder and generous 150-feed free tier, with Pro at $90 a year. Closed source and no native "
+"Mac app. See <a href=\"%(inoreader_url)s\">NewsBlur vs Inoreader</a>."
+msgstr ""
+"Creador de reglas potente y generoso plan gratuito con 150 feeds; Pro cuesta 90 $ al año. Código cerrado y "
+"sin app nativa para Mac. Consulta <a href=\"%(inoreader_url)s\">NewsBlur frente a Inoreader</a>."
 
 msgid "Structured output"
 msgstr "Salida estructurada"
@@ -12627,6 +13668,9 @@ msgstr "Soporte"
 msgid "Support by email, and the forum for questions and ideas."
 msgstr "Asistencia por correo electrónico y un foro para preguntas e ideas."
 
+msgid "Switch any folder to Magazine or Grid layout"
+msgstr "Cambia cualquier carpeta al diseño de revista o cuadrícula"
+
 msgid "Switch any time, or ask another model the same question."
 msgstr "Cambia cuando quieras o haz la misma pregunta a otro modelo."
 
@@ -12650,6 +13694,9 @@ msgstr ""
 msgid "Switch to this Credit Card"
 msgstr "Cambiar a esta tarjeta de crédito"
 
+msgid "Switch with one OPML file"
+msgstr "Cámbiate con un solo archivo OPML"
+
 msgid "Switched to Premium"
 msgstr "Has cambiado a Premium"
 
@@ -12658,6 +13705,12 @@ msgstr "Has cambiado a Premium Archive"
 
 msgid "Switched to Premium Archive Extra"
 msgstr "Has cambiado a Premium Archive Extra"
+
+msgid "Sync with NetNewsWire, Reeder and desktop clients"
+msgstr "Sincroniza con NetNewsWire, Reeder y clientes de escritorio"
+
+msgid "Synced across every screen"
+msgstr "Sincronizado en todas las pantallas"
 
 msgid "Tab"
 msgstr "Pestaña"
@@ -12765,6 +13818,9 @@ msgid "Text view fetches the full story from a summary-only feed, and Original S
 msgstr ""
 "La Vista de texto obtiene el artículo completo de un feed que solo incluye resúmenes, y la Vista original "
 "muestra el sitio web."
+
+msgid "Text-to-speech + podcasts"
+msgstr "Texto a voz y pódcast"
 
 msgid "Thank you for being a premium member. It genuinely keeps NewsBlur going."
 msgstr "Gracias por ser miembro premium. De verdad, eso mantiene NewsBlur en marcha."
@@ -13709,6 +14765,14 @@ msgstr ""
 msgid "The web reader"
 msgstr "El lector web"
 
+msgid ""
+"The web reader syncs live while connected. For full offline reading with cached article text and images on "
+"flights or commutes, pair it with the free native NewsBlur apps on iPhone, iPad, Mac and Android."
+msgstr ""
+"El lector web se sincroniza en tiempo real mientras tengas conexión. Para leer sin conexión, con texto e "
+"imágenes de los artículos guardados en caché durante vuelos o desplazamientos, combínalo con las apps "
+"nativas gratuitas de NewsBlur para iPhone, iPad, Mac y Android."
+
 msgid "The web reader, the native apps, the MCP server, the CLI and every backend service."
 msgstr "El lector web, las aplicaciones nativas, el servidor MCP, la CLI y todos los servicios del backend."
 
@@ -13813,6 +14877,9 @@ msgstr ""
 
 msgid "They'll be able to sign up or log in and activate their subscription instantly."
 msgstr "Podrán registrarse o iniciar sesión y activar su suscripción al instante."
+
+msgid "Third-party MCP only"
+msgstr "Solo MCP de terceros"
 
 msgid "Third-party MCP servers only"
 msgstr "Solo servidores MCP de terceros"
@@ -14077,6 +15144,9 @@ msgstr "Seguimiento de cambios, que muestra en verde y rojo las modificaciones r
 msgid "Track changes in a story"
 msgstr "Seguir los cambios de un artículo"
 
+msgid "Track multiple keywords with Saved Searches and get instant alerts on trained topics."
+msgstr "Sigue varias palabras clave con Búsquedas guardadas y recibe alertas instantáneas sobre temas entrenados."
+
 msgid "Track new postings on a company's careers page."
 msgstr "Sigue las nuevas publicaciones en la página de empleo de una empresa."
 
@@ -14201,11 +15271,17 @@ msgstr ""
 " completo, las URL y las descripciones en lenguaje sencillo que elijas; además, cada artículo resalta la "
 "regla que coincidió. Consulta <a href=\"%(training_url)s\">Entrenamiento de inteligencia</a>."
 
+msgid "Training vs rules vs minimal"
+msgstr "Entrenamiento vs. reglas vs. minimalismo"
+
 msgid "Training you can read"
 msgstr "Entrenamiento que puedes leer"
 
 msgid "Training you can see"
 msgstr "Entrenamiento que puedes ver"
+
+msgid "Training, AI, Listen & MCP"
+msgstr "Entrenamiento, IA, escucha y MCP"
 
 msgid "Training, Listen, Ask AI, Web Feeds and Story Clustering are all in the open code."
 msgstr ""
@@ -14533,6 +15609,22 @@ msgstr ""
 "Usa NewsBlur en 21 idiomas, con diseños de derecha a izquierda para árabe y hebreo, y elige entre los temas"
 " Claro, Cálido, Gris u Oscuro."
 
+msgid ""
+"Use NewsBlur in any browser on Windows, Linux or Chromebook, install it as a standalone desktop web app, or"
+" read from the Linux terminal with the NewsBlur CLI. Everything stays in sync with your iPhone, iPad, Mac "
+"and Android apps."
+msgstr ""
+"Usa NewsBlur en cualquier navegador de Windows, Linux o Chromebook, instálalo como aplicación web de "
+"escritorio independiente o lee desde la terminal de Linux con la CLI NewsBlur. Todo se mantiene "
+"sincronizado con tus aplicaciones de iPhone, iPad, Mac y Android."
+
+msgid ""
+"Use NewsBlur on Windows, Linux, Chromebook and any browser as a fast web app or desktop PWA, or read in the"
+" Linux terminal with newsblur-cli. Syncs with iOS, Mac and Android."
+msgstr ""
+"Usa NewsBlur en Windows, Linux, Chromebook y cualquier navegador como una app web rápida o una PWA de "
+"escritorio, o lee desde la terminal de Linux con newsblur-cli. Se sincroniza con iOS, Mac y Android."
+
 msgid "Use POST"
 msgstr "Usar POST"
 
@@ -14626,11 +15718,22 @@ msgstr ""
 "Visita el popular blurblog: <a href=\"https://popular.newsblur.com\" style=\"text-decoration:none\">The "
 "People Have Spoken</a>."
 
+msgid "Visual layouts"
+msgstr "Diseños visuales"
+
 msgid "Visual training, AI on your own keys and regex"
 msgstr "Entrenamiento visual, IA con tus propias claves y expresiones regulares"
 
+msgid "Visual training, Hide, AI classifiers, regex"
+msgstr "Entrenamiento visual, Ocultar, clasificadores de IA y regex"
+
 msgid "Visual training, Hide, natural language classifiers and regex"
 msgstr "Entrenamiento visual, Ocultar, clasificadores en lenguaje natural y regex"
+
+msgid "Visual, photo-forward layouts like Flipboard, plus clean List and Split views per site."
+msgstr ""
+"Diseños visuales centrados en las fotos, como Flipboard, además de vistas limpias de lista y dividida para "
+"cada sitio."
 
 msgid ""
 "Voices come from ElevenLabs: ten recommended per language, and the rest searchable by gender, age, accent "
@@ -14724,6 +15827,9 @@ msgstr "Los feeds web requieren una suscripción a Premium Archive."
 msgid "Web Feeds"
 msgstr "Feeds web"
 
+msgid "Web Feeds (Archive & Pro)"
+msgstr "Feeds web (Archive y Pro)"
+
 msgid "Web Feeds detecting repeating story patterns on a website without RSS"
 msgstr "Los feeds web detectan patrones repetidos de artículos en sitios web que no tienen RSS"
 
@@ -14756,8 +15862,14 @@ msgstr ""
 "Los feeds web, que siguen cualquier sitio web incluso sin un feed RSS, están incluidos en los planes "
 "Premium Archive y Premium Pro."
 
+msgid "Web feeds (Pro)"
+msgstr "Feeds web (Pro)"
+
 msgid "Web feeds, Pro"
 msgstr "Feeds web, Pro"
+
+msgid "Web only (third-party mobile apps)"
+msgstr "Solo en la web (aplicaciones móviles de terceros)"
 
 msgid "Web reader themes: Light, Warm, Gray, and Dark"
 msgstr "Temas del lector web: claro, cálido, gris y oscuro"
@@ -14768,17 +15880,38 @@ msgstr "Vistas web"
 msgid "Web, Mobile Web, iOS, Mac & Android"
 msgstr "Web, web móvil, iOS, Mac y Android"
 
+msgid "Web, Mobile Web, iOS, iPad, Mac, Android"
+msgstr "Web, web móvil, iOS, iPad, Mac, Android"
+
 msgid "Web, Mobile Web, iPhone, iPad, Mac and Android"
 msgstr "Web, web móvil, iPhone, iPad, Mac y Android"
 
 msgid "Web, Mobile Web, iPhone, iPad, Mac and Android, plus third-party apps"
 msgstr "Web, web móvil, iPhone, iPad, Mac y Android, además de aplicaciones de terceros"
 
+msgid "Web, Windows & Linux"
+msgstr "Web, Windows y Linux"
+
 msgid "Web, iOS and Android, no native Mac app"
 msgstr "Web, iOS y Android; no hay app nativa para Mac"
 
+msgid "Web, iOS, Android"
+msgstr "Web, iOS y Android"
+
+msgid "Web, iOS, Android (no Mac app)"
+msgstr "Web, iOS, Android (sin app para Mac)"
+
 msgid "Web, iOS, Android and a desktop app, its own apps only"
 msgstr "Web, iOS, Android y una aplicación de escritorio; solo sus propias aplicaciones"
+
+msgid "Web, iOS, iPad"
+msgstr "Web, iOS, iPad"
+
+msgid "Web, iOS, iPad, Mac, Android"
+msgstr "Web, iOS, iPad, Mac y Android"
+
+msgid "Web, iOS, iPad, Mac, Android with offline reading"
+msgstr "Web, iOS, iPad, Mac y Android con lectura sin conexión"
 
 msgid "Web, iPhone and iPad"
 msgstr "Web, iPhone y iPad"
@@ -14936,8 +16069,17 @@ msgstr "¿Con qué está creado NewsBlur?"
 msgid "What is RSS?"
 msgstr "¿Qué es RSS?"
 
+msgid "What is a good Google News alternative without algorithms?"
+msgstr "¿Cuál es una buena alternativa a Google News sin algoritmos?"
+
+msgid "What is a user-friendly news feed app with offline reading?"
+msgstr "¿Cuál es una aplicación de feeds de noticias fácil de usar que permita leer sin conexión?"
+
 msgid "What is an OPML file?"
 msgstr "¿Qué es un archivo OPML?"
+
+msgid "What is an RSS feed and how do RSS readers work?"
+msgstr "¿Qué es un feed RSS y cómo funcionan los lectores RSS?"
 
 msgid "What is an RSS feed?"
 msgstr "¿Qué es un feed RSS?"
@@ -14956,6 +16098,18 @@ msgstr "Qué está abierto"
 
 msgid "What is the best Feedly alternative?"
 msgstr "¿Cuál es la mejor alternativa a Feedly?"
+
+msgid "What is the best Flipboard alternative without ads?"
+msgstr "¿Cuál es la mejor alternativa a Flipboard sin anuncios?"
+
+msgid "What is the best RSS reader in 2026?"
+msgstr "¿Cuál es el mejor lector de RSS en 2026?"
+
+msgid "What is the best free RSS reader?"
+msgstr "¿Cuál es el mejor lector RSS gratuito?"
+
+msgid "What is the best free news and RSS reader for Windows in 2026?"
+msgstr "¿Cuál es el mejor lector gratuito de noticias y RSS para Windows en 2026?"
 
 msgid "What is the closest Google Reader replacement still being developed?"
 msgstr "¿Cuál es la alternativa a Google Reader más parecida que aún sigue en desarrollo?"
@@ -15028,6 +16182,9 @@ msgstr "¿Qué sitios puedo seguir con los feeds web?"
 
 msgid "What the AI sees"
 msgstr "Qué ve la IA"
+
+msgid "What to look for in a modern news reader"
+msgstr "Qué buscar en un lector de noticias moderno"
 
 msgid "What you can do with a newsletter feed"
 msgstr "Qué puedes hacer con un feed de boletines"
@@ -15191,8 +16348,29 @@ msgstr "¿Qué plan de NewsBlur incluye feeds web?"
 msgid "Which NewsBlur plan should I choose?"
 msgstr "¿Qué plan de NewsBlur debería elegir?"
 
+msgid "Which RSS reader fits how you read"
+msgstr "Qué lector RSS se adapta a tu forma de leer"
+
+msgid "Which RSS reader has the best email newsletter support?"
+msgstr "¿Qué lector RSS ofrece la mejor compatibilidad con boletines por correo electrónico?"
+
+msgid "Which RSS reader is best for switching away from Feedly or Inoreader?"
+msgstr "¿Qué lector RSS es mejor para dejar Feedly o Inoreader?"
+
+msgid "Which RSS reader works best on Windows, Linux, Mac, iPhone and Android?"
+msgstr "¿Qué lector RSS funciona mejor en Windows, Linux, Mac, iPhone y Android?"
+
+msgid "Which RSS readers support AI agents and MCP?"
+msgstr "¿Qué lectores RSS son compatibles con agentes de IA y MCP?"
+
 msgid "Which X accounts work"
 msgstr "Qué cuentas de X funcionan"
+
+msgid "Which daily news briefing works if I only want a few essential stories a day?"
+msgstr "¿Qué resumen diario de noticias funciona si solo quiero leer unos pocos artículos esenciales al día?"
+
+msgid "Which news feed app groups favorite topics into one chronological feed?"
+msgstr "¿Qué app de noticias agrupa tus temas favoritos en un único feed cronológico?"
 
 msgid "Which open source RSS readers also offer an official hosted service?"
 msgstr "¿Qué lectores RSS de código abierto también ofrecen un servicio oficial alojado?"
@@ -15220,6 +16398,9 @@ msgstr "¿Con quién puedo contactar para hacer una entrevista sobre NewsBlur?"
 
 msgid "Who makes NewsBlur?"
 msgstr "¿Quién crea NewsBlur?"
+
+msgid "Who picks the stories"
+msgstr "Quién elige los artículos"
 
 msgid "Who runs NewsBlur?"
 msgstr "¿Quién está detrás de NewsBlur?"
@@ -15444,6 +16625,21 @@ msgstr "Año"
 msgid "Yes"
 msgstr "Sí"
 
+msgid "Yes ($15/yr, minimal)"
+msgstr "Sí (15 $/año, mínimo)"
+
+msgid "Yes (AGPL-3.0)"
+msgstr "Sí (AGPL-3.0)"
+
+msgid "Yes (Apache 2.0)"
+msgstr "Sí (Apache 2.0)"
+
+msgid "Yes (MIT)"
+msgstr "Sí (MIT)"
+
+msgid "Yes (MIT, hosted or Docker)"
+msgstr "Sí (MIT, alojado o Docker)"
+
 msgid ""
 "Yes, any public X profile, on any plan including Free. Turn on usage billing in Account, Usage credits on "
 "the web, then paste an x.com or twitter.com address into Add Site."
@@ -15458,6 +16654,12 @@ msgstr ""
 "Sí, ambos son de código abierto con licencia MIT. Es posible alojar Feedbin por tu cuenta, pero no "
 "ofrecemos asistencia para ello; en cambio, NewsBlur documenta cómo instalar todo el servicio con Docker "
 "Compose."
+
+msgid "Yes, even on paid Apple News+"
+msgstr "Sí, incluso con la suscripción de pago Apple News+"
+
+msgid "Yes, free tier + paid plans"
+msgstr "Sí, nivel gratuito y planes de pago"
 
 msgid ""
 "Yes, including folders inside folders and your site names. A folder matching one of yours merges into it, "
@@ -15679,6 +16881,13 @@ msgstr ""
 "para jq o scripts."
 
 msgid ""
+"Yes. Every major RSS reader supports OPML export and import. In NewsBlur, download your OPML backup any "
+"time on every plan, including Free."
+msgstr ""
+"Sí. Todos los lectores RSS importantes permiten exportar e importar OPML. En NewsBlur, puedes descargar una"
+" copia de seguridad OPML cuando quieras con cualquier plan, incluido el gratuito."
+
+msgid ""
 "Yes. Every major blog platform, including WordPress, Ghost, Substack and Medium, publishes RSS feeds, and "
 "so do podcasts, YouTube channels, GitHub repositories, academic journals and thousands of independent "
 "newsrooms."
@@ -15716,6 +16925,20 @@ msgstr ""
 "Sí. Todos los vídeos de menos de tres minutos se etiquetan como vídeo corto. Oculta esa etiqueta en el "
 "Entrenador de inteligencia y permanecerán ocultos. Con Premium Archive y Premium Pro, una regla puede "
 "aplicarse a todos los canales."
+
+msgid ""
+"Yes. Follow up to 64 sites free forever across the web, iPhone, iPad, Mac and Android, with a 30 day "
+"Premium trial and no ads."
+msgstr ""
+"Sí. Sigue hasta 64 sitios gratis para siempre desde la web, iPhone, iPad, Mac y Android, con una prueba de "
+"Premium de 30 días y sin anuncios."
+
+msgid ""
+"Yes. Follow up to 64 sites free forever, with a 30 day Premium trial for up to 1,024 sites, full-text "
+"search and River of News."
+msgstr ""
+"Sí. Sigue hasta 64 sitios gratis para siempre, con una prueba de Premium de 30 días para hasta 1.024 "
+"sitios, búsqueda de texto completo y Río de noticias."
 
 msgid ""
 "Yes. In NewsBlur, open the Manage menu, choose Import or upload sites and click Upload OPML File, then pick"
@@ -15773,12 +16996,12 @@ msgstr ""
 " el menú de Android."
 
 msgid ""
-"Yes. NewsBlur 17 came out for iPhone, iPad, Mac and Android in November 2026, and the web reader keeps "
-"adding features, like restyling feeds and stories and custom keyboard shortcuts in December 2026."
+"Yes. NewsBlur 18 came out for iPhone, iPad, Mac, Android and the web in December 2026 with a redesigned "
+"reader, customizable feed and story styles, custom keyboard shortcuts, Listen and AI briefings."
 msgstr ""
-"Sí. NewsBlur 17 salió para iPhone, iPad, Mac y Android en noviembre de 2026, y el lector web sigue "
-"incorporando funciones, como personalizar el estilo de los feeds y los artículos y añadir atajos de teclado"
-" personalizados en diciembre de 2026."
+"Sí. NewsBlur 18 se lanzó para iPhone, iPad, Mac, Android y la web en diciembre de 2026, con un lector "
+"rediseñado, estilos personalizables para feeds y artículos, atajos de teclado personalizados, Listen y "
+"resúmenes con IA."
 
 msgid ""
 "Yes. NewsBlur Premium Archive keeps every story from every site you follow, forever, and back-fills a "
@@ -15822,6 +17045,13 @@ msgid ""
 msgstr ""
 "Sí. NewsBlur para Mac es de código abierto con licencia MIT, en el mismo repositorio de GitHub que las apps"
 " para iPhone, iPad y Android, y el lector web."
+
+msgid ""
+"Yes. NewsBlur includes five story layouts (Magazine, Grid, Split, List and Full) that you can set "
+"differently for each folder or site across the web, iOS, iPad, Mac and Android."
+msgstr ""
+"Sí. NewsBlur incluye cinco diseños de artículos (Revista, Cuadrícula, Dividido, Lista y Completo) que "
+"puedes configurar de forma distinta para cada carpeta o sitio en la web, iOS, iPad, Mac y Android."
 
 msgid ""
 "Yes. NewsBlur is free on Google Play, and a free account follows up to 64 sites. New accounts start with a "
@@ -15900,6 +17130,13 @@ msgid "Yes. NewsBlur's iPhone, iPad, Mac and Android apps are open source and de
 msgstr "Sí. Las apps para iPhone, iPad, Mac y Android de NewsBlur son de código abierto y se desarrollan en GitHub."
 
 msgid ""
+"Yes. NewsBlur's open REST API is free on every plan and syncs with Reeder, NetNewsWire, ReadKit, Unread, "
+"Fiery Feeds and other compatible clients."
+msgstr ""
+"Sí. La API REST abierta de NewsBlur es gratuita con todos los planes y se sincroniza con Reeder, "
+"NetNewsWire, ReadKit, Unread, Fiery Feeds y otros clientes compatibles."
+
+msgid ""
 "Yes. NewsBlur's open source REST API covers a reader's sites, folders, unread counts, stories, saved "
 "stories and intelligence classifiers. NewsBlur's own apps use it, and it works on every plan with no API "
 "key, though every request must be signed in."
@@ -15954,6 +17191,14 @@ msgstr ""
 "leer o solo los artículos de Enfoque y activa iOS, que también incluye la aplicación para Mac. Las "
 "notificaciones están disponibles en Premium y planes superiores, y las notificaciones por clasificador, en "
 "Premium Archive y Premium Pro."
+
+msgid ""
+"Yes. Open newsblur.com in Edge or Chrome and click Install NewsBlur in the address bar or browser menu to "
+"run it in its own window with desktop notifications and full keyboard navigation."
+msgstr ""
+"Sí. Abre newsblur.com en Edge o Chrome y haz clic en Instalar NewsBlur en la barra de direcciones o en el "
+"menú del navegador para ejecutarlo en su propia ventana, con notificaciones de escritorio y navegación "
+"completa con el teclado."
 
 msgid ""
 "Yes. Open the Manage menu, choose Import or upload sites and upload an OPML file from Feedly, Inoreader, "
@@ -16180,6 +17425,12 @@ msgid ""
 msgstr ""
 
 msgid ""
+"Yes. Subscribe to Substack, Beehiiv, Ghost or any email newsletter with your unique "
+"@newsletters.newsblur.com address, or auto-forward from Gmail, and read them beside your RSS feeds on every"
+" device."
+msgstr ""
+
+msgid ""
 "Yes. The Android app is open source under the MIT license, in the same GitHub repository as the rest of "
 "NewsBlur."
 msgstr ""
@@ -16289,6 +17540,15 @@ msgstr ""
 "Sí. Puedes mejorar o bajar de plan cuando quieras. Al mejorar, el precio se prorratea, así que solo pagas "
 "la diferencia. Quienes usan Listen mucho también pueden elegir Premium Archive Extra, por 159 $ al año, con"
 " 10 horas mensuales de Listen."
+
+msgid ""
+"Yes. Use NewsBlur in any Linux browser, install it as a Chrome or Chromium web app, or read and script "
+"feeds directly in the terminal with newsblur-cli. You can also self-host NewsBlur on Linux with Docker "
+"Compose."
+msgstr ""
+"Sí. Usa NewsBlur en cualquier navegador de Linux, instálalo como aplicación web de Chrome o Chromium, o lee"
+" y procesa feeds directamente desde la terminal con newsblur-cli. También puedes alojar tu propia instancia"
+" de NewsBlur en Linux con Docker Compose."
 
 msgid ""
 "Yes. You can charge for an app or service that uses the API, as long as it cites NewsBlur as the source of "
@@ -16415,6 +17675,15 @@ msgstr "No puedes marcar como favorito tu propio comentario en un artículo comp
 
 msgid "You cannot share newsletters. Somebody could unsubscribe you!"
 msgstr "No puedes compartir boletines. ¡Alguien podría cancelar tu suscripción!"
+
+msgid "You choose every source and group topics into folders. Train feeds to highlight or hide stories."
+msgstr "Elige todas tus fuentes y agrupa los temas en carpetas. Entrena los feeds para destacar u ocultar artículos."
+
+msgid "You choose every source and train rules"
+msgstr "Tú eliges cada fuente y entrenas las reglas"
+
+msgid "You control the ranking"
+msgstr "Tú controlas la clasificación"
 
 msgid "You decide what to read"
 msgstr "Tú decides qué leer"
@@ -17281,6 +18550,9 @@ msgstr ""
 msgid "Your usage credits reached your monthly limit. Raise or remove it in Usage credits."
 msgstr "Has alcanzado el límite mensual de créditos de uso. Auméntalo o elimínalo en Créditos de uso."
 
+msgid "Zero ads, reader funded"
+msgstr "Sin anuncios, financiado por los lectores"
+
 msgid "Zoom Android Phone screenshot"
 msgstr "Captura de pantalla de Zoom en un teléfono Android"
 
@@ -17347,6 +18619,18 @@ msgstr "iOS 8 es la versión mínima compatible con esta publicación."
 
 msgid "iOS 9-ified"
 msgstr "Estilo iOS 9"
+
+msgid "iOS, Android (no Mac)"
+msgstr "iOS, Android (sin Mac)"
+
+msgid "iOS, iPad (no Mac or Android)"
+msgstr "iOS, iPad (sin Mac ni Android)"
+
+msgid "iOS, iPad, Mac, Android"
+msgstr "iOS, iPad, Mac, Android"
+
+msgid "iOS, iPad, Mac, Android, Mobile Web"
+msgstr "iOS, iPad, Mac, Android y web móvil"
 
 msgid "iPhone & iPad"
 msgstr "iPhone y iPad"
@@ -17443,4 +18727,13 @@ msgstr "frente a Readwise Reader"
 
 msgid "vs The Old Reader"
 msgstr "frente a The Old Reader"
+
+msgid "~128 MB (Go + PostgreSQL)"
+msgstr "~128 MB (Go + PostgreSQL)"
+
+msgid "~256 MB (PHP + SQLite)"
+msgstr "~256 MB (PHP + SQLite)"
+
+msgid "~512 MB (PHP + PostgreSQL)"
+msgstr "~512 MB (PHP + PostgreSQL)"
 

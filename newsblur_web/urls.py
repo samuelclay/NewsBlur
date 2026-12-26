@@ -131,7 +131,17 @@ urlpatterns = [
     url(r"^alternative/google-reader/?", static_views.alt_google_reader, name="alt-google-reader"),
     url(r"^alternative/feedly/?", static_views.alt_feedly, name="alt-feedly"),
     url(r"^alternative/inoreader/?", static_views.alt_inoreader, name="alt-inoreader"),
+    url(
+        r"^alternative/flipboard-and-google-news/?$",
+        static_views.alt_flipboard_google_news,
+        name="alt-flipboard-google-news",
+    ),
     url(r"^compare/feedbin/?", static_views.compare_feedbin, name="compare-feedbin"),
+    url(r"^compare/rss-readers/?$", static_views.compare_rss_readers, name="compare-rss-readers"),
+    url(r"^best-rss-reader/?$", static_views.best_rss_reader, name="best-rss-reader"),
+    url(r"^web-windows-linux/?$", static_views.web_windows_linux, name="web-windows-linux"),
+    url(r"^llms\.txt$", static_views.llms_txt, name="llms-txt"),
+    url(r"^llms-full\.txt$", static_views.llms_full_txt, name="llms-full-txt"),
     url(
         r"^sitemap\.xml$",
         sitemap,

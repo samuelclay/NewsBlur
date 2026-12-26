@@ -394,7 +394,7 @@
 "Cinema stack" = "Кінематографічна стопка";
 "Cities & Transit" = "Міста й транспорт";
 "Classic frame" = "Класична рамка";
-"Classic strip" = "Класична стрічка";
+"Classic gradient" = "Класичний градієнт";
 "Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit." = "Класифікатори та стрічки X призупиняються, коли оплата за використання досягає цього ліміту. Залиште поле порожнім, щоб не встановлювати ліміт.";
 "Clean hairline" = "Тонка лінія";
 "Clean mono" = "Чистий монохром";
@@ -417,6 +417,7 @@
 "Cluster matches" = "Збіги в групах";
 "Cluster related stories" = "Групувати пов’язані статті";
 "Collapsed" = "Згорнуто";
+"Color" = "Колір";
 "Color Header" = "Кольоровий заголовок";
 "Color Pull-Card" = "Картка витягування кольорів";
 "Color dots" = "Кольорові крапки";
@@ -632,6 +633,7 @@
 "Feed List" = "Список стрічок";
 "Feed Title" = "Назва стрічки";
 "Feed and story list" = "Список стрічок і статей";
+"Feed bar" = "Панель стрічок";
 "Feed list" = "Список стрічок";
 "Feed list order" = "Порядок стрічок";
 "Feed name" = "Назва стрічки";
@@ -670,7 +672,7 @@
 "Finished" = "Завершено";
 "First story" = "Перша стаття";
 "Flat" = "Плоский";
-"Flat Band + date" = "Плоска стрічка + дата";
+"Flat band" = "Плаский ремінець";
 "Flat outlined" = "Плоский контур";
 "Flipboard Mosaic" = "Мозаїка Flipboard";
 "Focus" = "Фокус";
@@ -1175,6 +1177,7 @@
 "On folders and sites" = "Для папок і сайтів";
 "On folders only" = "Лише для папок";
 "On its way..." = "Уже в дорозі...";
+"On scroll" = "Під час прокручування";
 "On scroll or selection" = "Під час прокручування або вибору";
 "Once you propose again, your last reorganization can no longer be undone." = "Якщо ви знову запропонуєте реорганізацію, скасувати попередню вже не вдасться.";
 "One" = "Один";
@@ -1421,6 +1424,7 @@
 "Revise proposal" = "Переробити пропозицію";
 "Revised as you asked: “%@”" = "Змінено за вашим запитом: «%@»";
 "Revising..." = "Перегляд змін…";
+"Rich" = "Насичений";
 "Right Footer" = "Правий нижній колонтитул";
 "Right footer hidden. Tap to show reading progress." = "Правий нижній колонтитул приховано. Торкніться, щоб показати прогрес читання.";
 "River of News (reading by folder)" = "Потік новин (читання за папками)";
@@ -1611,6 +1615,7 @@
 "Skip this step" = "Пропустити цей крок";
 "Skipped [a state shown on a site in the preview of the folders after applying: the reader turned down this suggested site, so it is not added]" = "Пропущено";
 "Slate Gray" = "Сланцево-сірий";
+"Slim" = "Компактний";
 "Slim stripe" = "Вузька смуга";
 "Slower" = "Повільніше";
 "Small" = "Малий";
@@ -1618,6 +1623,7 @@
 "Small Right" = "Маленький праворуч";
 "Small [text size]" = "Малий";
 "Smoked glass" = "Димчасте скло";
+"Soft" = "М’який";
 "Soft tiles" = "М’які плитки";
 "Soft tint" = "М’який відтінок";
 "Soft wash" = "М’яке розмиття";
@@ -1674,7 +1680,7 @@
 "Steady" = "Рівний";
 "Steady [listen delivery]" = "Рівний";
 "Step %@ of %@" = "Крок %@ із %@";
-"Sticky bar" = "Закріплена панель";
+"Sticky" = "Закріпити";
 "Stop autoscroll" = "Зупинити автопрокручування";
 "Stop listening" = "Зупинити прослуховування";
 "Stop preview" = "Зупинити попередній перегляд";
@@ -1769,6 +1775,7 @@
 "Tag" = "Тег";
 "Tag square" = "Квадратний тег";
 "Tags" = "Теги";
+"Tall" = "Високий";
 "Tall [grid height]" = "Високий";
 "Tall showcase" = "Висока вітрина";
 "Tap either bottom footer while reading to cycle through options." = "Під час читання торкніться будь-якого нижнього колонтитула, щоб перемикати варіанти.";
