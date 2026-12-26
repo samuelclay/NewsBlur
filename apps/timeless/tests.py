@@ -5015,3 +5015,228 @@ class Test_TimelessReviewGuards(TimelessTestBase):
             swept = MTimelessUserProfile.sweep_redis_read_hashes_after_merge(**queued_kwargs[0])
         self.assertEqual(swept, 0)
         mock_migrate.assert_not_called()
+
+    def test_async_retry_sweep_still_migrates_redis_read_state_when_profile_remap_raises(self):
+        import redis
+        from django.conf import settings
+        from django.contrib.auth.models import User
+        from mongoengine import OperationError
+
+        from apps.reader.models import RUserStory
+        from apps.rss_feeds.models import MStory
+        from apps.timeless.models import (
+            TIMELESS_READ_FEED_USERS_PREFIX,
+            TIMELESS_READ_KEY_PREFIX,
+            MTimelessStory,
+            MTimelessUserProfile,
+            filter_unread_story_hashes,
+        )
+
+        reader = User.objects.create_user(username="tl_retry_sweep_reader", password="pw")
+        self.addCleanup(reader.delete)
+
+        pub_feed = Feed.objects.create(
+            feed_address="https://retrysweep.example/feed.xml",
+            feed_link="https://retrysweep.example/",
+            feed_title="Retry Sweep Pub",
+            num_subscribers=20,
+            active_subscribers=15,
+            fetched_once=True,
+        )
+        old_hash = MStory.ensure_story_hash("tag:retrysweep.example,2024:v1", pub_feed.pk)
+        new_hash = MStory.ensure_story_hash("tag:retrysweep.example,2024:v2", pub_feed.pk)
+
+        essay = self.make_story("retry-sweep", title="Retry Sweep Essay", domain="retrysweep.example")
+        essay.story_feed_id = pub_feed.pk
+        essay.story_hash = old_hash
+        essay.save()
+        MTimelessStory.register_timeless_feed_id(pub_feed.pk)
+
+        r_story = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+        for key in (
+            f"RS:{reader.pk}",
+            f"RS:{reader.pk}:{pub_feed.pk}",
+            f"lRS:{reader.pk}",
+            f"{TIMELESS_READ_KEY_PREFIX}{reader.pk}",
+            f"{TIMELESS_READ_FEED_USERS_PREFIX}{pub_feed.pk}",
+        ):
+            r_story.delete(key)
+            self.addCleanup(r_story.delete, key)
+
+        RUserStory.mark_story_hashes_read(reader.pk, [old_hash])
+        self.assertTrue(r_story.sismember(f"RS:{reader.pk}", old_hash))
+        self.assertTrue(r_story.sismember(f"{TIMELESS_READ_KEY_PREFIX}{reader.pk}", old_hash))
+
+        with patch(
+            "apps.timeless.models.MTimelessUserProfile.remap_story_hashes",
+            side_effect=OperationError("mongo still unavailable"),
+        ):
+            MTimelessUserProfile.sweep_redis_read_hashes_after_merge(
+                hash_map={old_hash: new_hash},
+                original_feed_id=pub_feed.pk,
+                include_all_profiles=False,
+                remap_profiles=True,
+            )
+
+        self.assertTrue(r_story.sismember(f"RS:{reader.pk}", new_hash))
+        self.assertTrue(r_story.sismember(f"{TIMELESS_READ_KEY_PREFIX}{reader.pk}", new_hash))
+        self.assertEqual(filter_unread_story_hashes(reader.pk, [new_hash]), [])
+
+    def test_upsert_reconciles_flaneur_url_hash_to_supplied_rss_identity_and_migrates_state(self):
+        import redis
+        from django.conf import settings
+
+        from apps.reader.models import RUserStory
+        from apps.rss_feeds.models import MStarredStory, MStory
+        from apps.timeless.ingest import upsert_timeless_candidate
+        from apps.timeless.models import (
+            TIMELESS_READ_FEED_USERS_PREFIX,
+            TIMELESS_READ_KEY_PREFIX,
+            MTimelessStory,
+            MTimelessUserProfile,
+        )
+        from apps.timeless.views import _enrich_stories_for_user
+
+        pub_feed = Feed.objects.create(
+            feed_address="https://reconcile.example/feed.xml",
+            feed_link="https://reconcile.example/",
+            feed_title="Reconcile Journal",
+            num_subscribers=80,
+            active_subscribers=60,
+            fetched_once=True,
+        )
+        agg_feed = Feed.objects.create(
+            feed_address="https://otheragg.example/feed.xml",
+            feed_link="https://otheragg.example/",
+            feed_title="Other Aggregator",
+            num_subscribers=20,
+            active_subscribers=10,
+            fetched_once=True,
+        )
+
+        permalink = "https://reconcile.example/essays/durable-craft"
+        rss_guid = "tag:reconcile.example,2019:post-42"
+        rss_hash = MStory.ensure_story_hash(rss_guid, pub_feed.pk)
+
+        # Step 1: Flaneur ingests the essay first after its original MStory aged out,
+        # so it initially gets a URL-derived hash/GUID.
+        doc, created = upsert_timeless_candidate(
+            url=permalink,
+            title="Durable Craft",
+            source="flaneur",
+            flaneur_saves=10,
+            words=1200,
+        )
+        self.assertTrue(created)
+        url_hash = doc.story_hash
+        self.assertNotEqual(url_hash, rss_hash)
+        self.assertEqual(doc.story_guid, permalink)
+        doc.fetch_status = "fetched"
+        doc.set_sanitized_content("<p>Durable craft essay body for reconciliation test.</p>")
+        doc.sync_derived_fields()
+        doc.indexed_at = datetime.datetime.utcnow()
+        doc.save()
+        self.assertTrue(doc.is_active)
+
+        # User had previously starred the RSS essay AND later voted/read the URL-hash Timeless copy.
+        starred = MStarredStory(
+            user_id=self.user.pk,
+            story_feed_id=pub_feed.pk,
+            story_date=datetime.datetime(2019, 6, 1, 12, 0, 0),
+            story_title="Durable Craft",
+            story_permalink=permalink,
+            story_guid=rss_guid,
+            story_hash=rss_hash,
+            story_content="<p>Saved body</p>",
+        )
+        starred.save()
+        self.addCleanup(starred.delete)
+
+        profile = MTimelessUserProfile.get_or_create(self.user.pk)
+        profile.set_vote(url_hash, 1)
+        profile.mark_seen([url_hash])
+        profile.save()
+
+        r_story = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+        for key in (
+            f"RS:{self.user.pk}",
+            f"RS:{self.user.pk}:{pub_feed.pk}",
+            f"lRS:{self.user.pk}",
+            f"{TIMELESS_READ_KEY_PREFIX}{self.user.pk}",
+            f"{TIMELESS_READ_FEED_USERS_PREFIX}{pub_feed.pk}",
+            f"{TIMELESS_READ_FEED_USERS_PREFIX}{doc.story_feed_id}",
+            f"TLsweep:guid:{url_hash}:{rss_hash}",
+        ):
+            r_story.delete(key)
+            self.addCleanup(r_story.delete, key)
+
+        RUserStory.mark_story_hashes_read(self.user.pk, [url_hash])
+
+        # Step 2: sync_newsblur_evergreen discovers the saved RSS copy and supplies existing_identity.
+        queued = []
+        with patch(
+            "apps.timeless.search.SearchTimelessStory.delete_story", return_value=True
+        ) as mock_del, patch(
+            "apps.timeless.search.SearchTimelessStory.index_story", return_value=True
+        ) as mock_idx, patch(
+            "apps.timeless.tasks.MigrateTimelessMergeReadState.apply_async",
+            side_effect=lambda kwargs=None, **_: queued.append(kwargs or {}),
+        ):
+            reconciled, created2 = upsert_timeless_candidate(
+                url=permalink,
+                title="Durable Craft",
+                source="newsblur",
+                newsblur_saves=4,
+                existing_identity={
+                    "story_feed_id": pub_feed.pk,
+                    "story_hash": rss_hash,
+                    "story_guid": rss_guid,
+                    "story_author_name": "Jane Author",
+                },
+            )
+
+        self.assertFalse(created2)
+        self.assertEqual(reconciled.story_hash, rss_hash)
+        self.assertEqual(reconciled.story_feed_id, pub_feed.pk)
+        self.assertEqual(reconciled.story_guid, rss_guid)
+        self.assertEqual(reconciled.newsblur_saves, 4)
+        self.assertEqual(reconciled.flaneur_saves, 10)
+        self.assertIsNone(MTimelessStory.objects(story_hash=url_hash).first())
+        mock_del.assert_called_once_with(url_hash)
+        mock_idx.assert_called_once()
+        self.assertEqual(len(queued), 1)
+        self.assertIs(queued[0].get("include_all_profiles"), False)
+
+        profile.reload()
+        self.assertEqual(profile.votes.get(rss_hash), 1)
+        self.assertNotIn(url_hash, profile.votes)
+        self.assertIn(rss_hash, profile.seen_hashes)
+
+        # _enrich_stories_for_user now matches the pre-existing MStarredStory and read state.
+        from django.test import RequestFactory
+
+        req = RequestFactory().get("/timeless/stories")
+        req.user = self.user
+        enriched, _feeds, _classifiers, _profiles = _enrich_stories_for_user(
+            [reconciled], req, self.user, user_votes=profile.votes
+        )
+        self.assertEqual(len(enriched), 1)
+        self.assertTrue(enriched[0]["starred"])
+        self.assertEqual(enriched[0]["read_status"], 1)
+
+        # A subsequent unrelated aggregator link must NOT hijack the reconciled RSS identity.
+        agg_hash = MStory.ensure_story_hash("agg:item-99", agg_feed.pk)
+        unchanged, created3 = upsert_timeless_candidate(
+            url=permalink,
+            title="Durable Craft",
+            source="newsblur",
+            newsblur_saves=2,
+            existing_identity={
+                "story_feed_id": agg_feed.pk,
+                "story_hash": agg_hash,
+                "story_guid": "agg:item-99",
+            },
+        )
+        self.assertFalse(created3)
+        self.assertEqual(unchanged.story_hash, rss_hash)
+        self.assertEqual(unchanged.story_feed_id, pub_feed.pk)

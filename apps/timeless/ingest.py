@@ -329,6 +329,311 @@ def _find_matching_mstory(feed_id, raw_url, canon_url, story_date=None, domain_c
     return None
 
 
+def _is_url_derived_identity_fields(story_feed_id, story_hash, story_guid, story_permalink):
+    """Return True when a Timeless story still uses a URL-derived hash/GUID rather than a distinct RSS GUID."""
+    if not story_permalink:
+        return True
+    if story_guid and story_guid == story_permalink:
+        return True
+    if story_feed_id and story_hash:
+        try:
+            if story_hash == compute_timeless_story_hash(int(story_feed_id), story_permalink):
+                return True
+        except (TypeError, ValueError):
+            pass
+    return False
+
+
+def _resolve_supplied_rss_identity(existing_mstory, existing_identity, canon_url):
+    """Validate a supplied MStory or saved-story RSS identity against public adoptability rules."""
+    if existing_mstory is not None:
+        cand_feed = (
+            Feed.objects.filter(pk=int(existing_mstory.story_feed_id))
+            .only("pk", "feed_title", "feed_address", "feed_link", "branch_from_feed_id", "num_subscribers")
+            .first()
+        )
+        if is_public_adoptable_feed(cand_feed):
+            return {
+                "feed": cand_feed,
+                "feed_id": int(existing_mstory.story_feed_id),
+                "story_hash": str(existing_mstory.story_hash),
+                "story_guid": existing_mstory.story_guid or canon_url,
+                "author_name": existing_mstory.story_author_name or "",
+                "mstory": existing_mstory,
+            }
+
+    if existing_identity and existing_identity.get("story_feed_id") and existing_identity.get("story_hash"):
+        # apps/timeless/ingest.py: When an evergreen MStarredStory's MStory has aged out,
+        # preserve its original public feed/hash/GUID identity so existing saves, highlights,
+        # shares, and read state stay attached instead of minting a replacement URL hash.
+        cand_feed = (
+            Feed.objects.filter(pk=int(existing_identity["story_feed_id"]))
+            .only("pk", "feed_title", "feed_address", "feed_link", "branch_from_feed_id", "num_subscribers")
+            .first()
+        )
+        if is_public_adoptable_feed(cand_feed):
+            ident_hash = str(existing_identity["story_hash"])
+            if ident_hash.startswith(f"{cand_feed.pk}:"):
+                return {
+                    "feed": cand_feed,
+                    "feed_id": int(cand_feed.pk),
+                    "story_hash": ident_hash,
+                    "story_guid": existing_identity.get("story_guid") or canon_url,
+                    "author_name": existing_identity.get("story_author_name") or "",
+                    "mstory": None,
+                }
+
+    return None
+
+
+def _should_reconcile_existing_identity(existing, supplied, domain):
+    """Return True when an existing Timeless doc should adopt a validated RSS identity."""
+    if not supplied:
+        return False
+    target_feed = supplied["feed"]
+    target_feed_id = supplied["feed_id"]
+    target_hash = supplied["story_hash"]
+    if existing.story_hash == target_hash and existing.story_feed_id == target_feed_id:
+        return False
+
+    url_derived = _is_url_derived_identity_fields(
+        existing.story_feed_id,
+        existing.story_hash,
+        existing.story_guid,
+        existing.story_permalink,
+    )
+    if existing.story_feed_id == target_feed_id:
+        return url_derived
+
+    existing_feed = (
+        Feed.objects.filter(pk=int(existing.story_feed_id))
+        .only("pk", "feed_address", "feed_link", "branch_from_feed_id", "num_subscribers")
+        .first()
+        if existing.story_feed_id
+        else None
+    )
+    if not is_public_adoptable_feed(existing_feed):
+        return True
+    if not url_derived:
+        return False
+
+    # Avoid letting an unrelated aggregator feed hijack a URL-GUID essay already on its publisher's feed.
+    target_domain = extract_domain(target_feed.feed_link or target_feed.feed_address or "")
+    existing_domain = extract_domain(existing_feed.feed_link or existing_feed.feed_address or "")
+    return target_domain == domain or existing_domain != domain
+
+
+def _reconcile_existing_timeless_identity(
+    existing,
+    supplied,
+    domain,
+    site_name=None,
+    flaneur_saves=None,
+    newsblur_saves=None,
+    external_id=None,
+):
+    """Reconcile an existing MTimelessStory's saves/metadata and migrate to a validated RSS identity."""
+    import mongoengine as mongo
+
+    from apps.timeless.models import MTimelessUserProfile
+    from apps.timeless.search import SearchTimelessStory
+
+    changed = False
+    saves_changed = False
+    if flaneur_saves is not None and int(flaneur_saves) > int(existing.flaneur_saves or 0):
+        existing.flaneur_saves = int(flaneur_saves)
+        changed = True
+        saves_changed = True
+    if newsblur_saves is not None and int(newsblur_saves) > int(existing.newsblur_saves or 0):
+        existing.newsblur_saves = int(newsblur_saves)
+        changed = True
+        saves_changed = True
+    if external_id and not existing.external_id:
+        existing.external_id = external_id
+        changed = True
+
+    if (
+        supplied
+        and existing.story_hash == supplied["story_hash"]
+        and existing.story_feed_id == supplied["feed_id"]
+    ):
+        if supplied["story_guid"] and existing.story_guid != supplied["story_guid"]:
+            existing.story_guid = supplied["story_guid"]
+            changed = True
+        if supplied["author_name"] and not existing.story_author_name:
+            existing.story_author_name = sanitize_plain_text(supplied["author_name"])
+            changed = True
+        if changed:
+            existing.sync_derived_fields()
+            if saves_changed:
+                existing.indexed_at = None
+            existing.save()
+        return existing
+
+    if not _should_reconcile_existing_identity(existing, supplied, domain):
+        if changed:
+            existing.sync_derived_fields()
+            if saves_changed:
+                # apps/timeless/ingest.py: Clear indexed_at when saves_count increases so
+                # SyncTimelessCorpus updates Top Saved ordering in Elasticsearch.
+                existing.indexed_at = None
+            existing.save()
+        return existing
+
+    old_hash = existing.story_hash
+    target_feed = supplied["feed"]
+    target_feed_id = supplied["feed_id"]
+    target_hash = supplied["story_hash"]
+    target_guid = supplied["story_guid"]
+    target_mstory = supplied["mstory"]
+    was_indexed = bool(existing.indexed_at)
+    was_active = bool(existing.is_active)
+
+    def _merge_into_conflict(conflict):
+        c_changed = False
+        if int(existing.flaneur_saves or 0) > int(conflict.flaneur_saves or 0):
+            conflict.flaneur_saves = int(existing.flaneur_saves or 0)
+            c_changed = True
+        if int(existing.newsblur_saves or 0) > int(conflict.newsblur_saves or 0):
+            conflict.newsblur_saves = int(existing.newsblur_saves or 0)
+            c_changed = True
+        if existing.external_id and not conflict.external_id:
+            conflict.external_id = existing.external_id
+            c_changed = True
+        if existing.story_content_z and not conflict.story_content_z:
+            conflict.set_sanitized_content(
+                existing.story_content, already_sanitized=bool(existing.content_sanitized)
+            )
+            conflict.fetch_status = existing.fetch_status
+            conflict.word_count = existing.word_count
+            conflict.opening_chars = existing.opening_chars
+            c_changed = True
+        if c_changed:
+            conflict.sync_derived_fields()
+            conflict.indexed_at = None
+            conflict.save()
+        existing.delete()
+        if was_active:
+            MTimelessStory.invalidate_theme_counts_cache()
+        if was_indexed:
+            try:
+                SearchTimelessStory.delete_story(old_hash)
+            except Exception as exc:
+                logging.debug(f" ***> Timeless ES delete failed on identity merge ({old_hash}): {exc}")
+        sync_uids = set()
+        remap_failed = False
+        try:
+            _, sync_uids = MTimelessUserProfile.remap_story_hashes(
+                {old_hash: target_hash},
+                original_feed_id=target_feed_id,
+                queue_sweep=False,
+                return_sync_user_ids=True,
+                renew_locks=False,
+            )
+        except Exception as exc:
+            remap_failed = True
+            logging.info(
+                f" ***> Timeless identity merge profile remap failed ({old_hash}->{target_hash}): {exc}"
+            )
+        MTimelessUserProfile.queue_redis_read_hash_sweep(
+            {old_hash: target_hash},
+            target_feed_id,
+            sync_uids,
+            include_all_profiles=remap_failed,
+            remap_profiles=remap_failed,
+            dedupe_key=(
+                f"TLsweep:guid:retry:{old_hash}:{target_hash}"
+                if remap_failed
+                else f"TLsweep:guid:{old_hash}:{target_hash}"
+            ),
+        )
+        MTimelessStory.register_timeless_feed_id(target_feed_id)
+        return conflict
+
+    conflict = MTimelessStory.objects(story_hash=target_hash).first()
+    if conflict and conflict.pk != existing.pk:
+        return _merge_into_conflict(conflict)
+
+    existing.story_feed_id = target_feed_id
+    existing.story_hash = target_hash
+    existing.story_guid = target_guid
+    existing.tagging_batch_id = None
+    existing.tagging_claimed_at = None
+    if supplied["author_name"] and not existing.story_author_name:
+        existing.story_author_name = sanitize_plain_text(supplied["author_name"])
+    resolved_site = sanitize_plain_text(site_name or target_feed.feed_title or domain) or domain
+    if resolved_site and (not existing.site_name or existing.site_name == domain):
+        existing.site_name = resolved_site
+    if existing.fetch_status != "fetched" and target_mstory is not None:
+        mstory_html = _read_mstory_html(target_mstory)
+        if mstory_html:
+            existing.set_sanitized_content(mstory_html)
+            plain = strip_html_text(existing.story_content)
+            wc = len(plain.split())
+            if wc >= 250:
+                existing.word_count = wc
+                existing.opening_chars = min(len(plain), 900)
+                existing.image_urls = list(target_mstory.image_urls or [])[:10]
+                existing.fetch_status = "fetched"
+    existing.sync_derived_fields()
+    existing.updated_at = datetime.datetime.utcnow()
+    try:
+        existing.save()
+    except mongo.NotUniqueError:
+        conflict = MTimelessStory.objects(story_hash=target_hash).first()
+        if conflict and conflict.pk != existing.pk:
+            return _merge_into_conflict(conflict)
+        raise
+
+    if was_indexed:
+        try:
+            SearchTimelessStory.delete_story(old_hash)
+            if existing.is_active and SearchTimelessStory.index_story(existing):
+                existing.indexed_at = datetime.datetime.utcnow()
+            else:
+                existing.indexed_at = None
+            existing.save()
+        except Exception as exc:
+            logging.debug(
+                f" ***> Timeless ES reindex failed on identity reconcile ({old_hash}->{target_hash}): {exc}"
+            )
+            existing.indexed_at = None
+            existing.save()
+    elif saves_changed:
+        existing.indexed_at = None
+        existing.save()
+
+    sync_uids = set()
+    remap_failed = False
+    try:
+        _, sync_uids = MTimelessUserProfile.remap_story_hashes(
+            {old_hash: target_hash},
+            original_feed_id=target_feed_id,
+            queue_sweep=False,
+            return_sync_user_ids=True,
+            renew_locks=False,
+        )
+    except Exception as exc:
+        remap_failed = True
+        logging.info(
+            f" ***> Timeless identity reconcile profile remap failed ({old_hash}->{target_hash}): {exc}"
+        )
+    MTimelessUserProfile.queue_redis_read_hash_sweep(
+        {old_hash: target_hash},
+        target_feed_id,
+        sync_uids,
+        include_all_profiles=remap_failed,
+        remap_profiles=remap_failed,
+        dedupe_key=(
+            f"TLsweep:guid:retry:{old_hash}:{target_hash}"
+            if remap_failed
+            else f"TLsweep:guid:{old_hash}:{target_hash}"
+        ),
+    )
+    MTimelessStory.register_timeless_feed_id(target_feed_id)
+    return existing
+
+
 def upsert_timeless_candidate(
     url,
     title="",
@@ -353,70 +658,34 @@ def upsert_timeless_candidate(
     if not domain:
         return None, False
 
+    supplied = _resolve_supplied_rss_identity(existing_mstory, existing_identity, canon_url)
+
     lookup_urls = _legacy_permalink_candidates(url, canon_url)
     existing = MTimelessStory.objects(story_permalink__in=lookup_urls).first()
+    if not existing and supplied and supplied.get("story_hash"):
+        existing = MTimelessStory.objects(story_hash=supplied["story_hash"]).first()
     if not existing and existing_identity and existing_identity.get("story_hash"):
         existing = MTimelessStory.objects(story_hash=str(existing_identity["story_hash"])).first()
     if existing:
-        changed = False
-        saves_changed = False
-        if flaneur_saves is not None and int(flaneur_saves) > int(existing.flaneur_saves or 0):
-            existing.flaneur_saves = int(flaneur_saves)
-            changed = True
-            saves_changed = True
-        if newsblur_saves is not None and int(newsblur_saves) > int(existing.newsblur_saves or 0):
-            existing.newsblur_saves = int(newsblur_saves)
-            changed = True
-            saves_changed = True
-        if external_id and not existing.external_id:
-            existing.external_id = external_id
-            changed = True
-        if changed:
-            existing.sync_derived_fields()
-            if saves_changed:
-                # apps/timeless/ingest.py: Clear indexed_at when saves_count increases so
-                # SyncTimelessCorpus updates Top Saved ordering in Elasticsearch.
-                existing.indexed_at = None
-            existing.save()
-        return existing, False
+        reconciled = _reconcile_existing_timeless_identity(
+            existing,
+            supplied=supplied,
+            domain=domain,
+            site_name=site_name,
+            flaneur_saves=flaneur_saves,
+            newsblur_saves=newsblur_saves,
+            external_id=external_id,
+        )
+        return reconciled, False
 
     # Check if NewsBlur already has a public, non-branched MStory with this permalink.
     # Private feed branches, newsletters, and webfeeds may carry personal tokens or
     # subscriber-only content and must never be reused for the public Timeless corpus.
     # apps/timeless/ingest.py: Resolve the feed first so any MStory lookup is constrained
     # by the indexed story_feed_id key and never scans the global stories collection.
-    mstory = None
-    feed = None
-    adopted_identity = None
-    if existing_mstory is not None:
-        cand_feed = (
-            Feed.objects.filter(pk=int(existing_mstory.story_feed_id))
-            .only("pk", "feed_title", "feed_address", "branch_from_feed_id", "num_subscribers")
-            .first()
-        )
-        if is_public_adoptable_feed(cand_feed):
-            mstory = existing_mstory
-            feed = cand_feed
-
-    if (
-        not mstory
-        and existing_identity
-        and existing_identity.get("story_feed_id")
-        and existing_identity.get("story_hash")
-    ):
-        # apps/timeless/ingest.py: When an evergreen MStarredStory's MStory has aged out,
-        # preserve its original public feed/hash/GUID identity so existing saves, highlights,
-        # shares, and read state stay attached instead of minting a replacement URL hash.
-        cand_feed = (
-            Feed.objects.filter(pk=int(existing_identity["story_feed_id"]))
-            .only("pk", "feed_title", "feed_address", "branch_from_feed_id", "num_subscribers")
-            .first()
-        )
-        if is_public_adoptable_feed(cand_feed):
-            ident_hash = str(existing_identity["story_hash"])
-            if ident_hash.startswith(f"{cand_feed.pk}:"):
-                feed = cand_feed
-                adopted_identity = existing_identity
+    mstory = supplied["mstory"] if supplied else None
+    feed = supplied["feed"] if supplied else None
+    adopted_identity = supplied if (supplied and not mstory) else None
 
     if not mstory and not adopted_identity:
         feed = resolve_feed_for_domain(
@@ -445,7 +714,7 @@ def upsert_timeless_candidate(
         if MTimelessStory.objects(story_hash=story_hash).first():
             return MTimelessStory.objects(story_hash=story_hash).first(), False
         story_guid = adopted_identity.get("story_guid") or canon_url
-        author_name = adopted_identity.get("story_author_name") or ""
+        author_name = adopted_identity.get("author_name") or ""
         resolved_site_name = site_name or feed.feed_title or domain
     else:
         feed_id = int(feed.pk)
@@ -690,7 +959,14 @@ def sync_newsblur_evergreen(limit=500, min_saves=2, min_words=450):
                 if or_existing:
                     for doc in timeless_coll.find(
                         {"$or": or_existing},
-                        {"story_hash": 1, "story_permalink": 1, "newsblur_saves": 1, "_id": 0},
+                        {
+                            "story_hash": 1,
+                            "story_permalink": 1,
+                            "story_feed_id": 1,
+                            "story_guid": 1,
+                            "newsblur_saves": 1,
+                            "_id": 0,
+                        },
                     ):
                         if doc.get("story_hash"):
                             existing_by_hash[doc["story_hash"]] = doc
@@ -708,10 +984,18 @@ def sync_newsblur_evergreen(limit=500, min_saves=2, min_words=450):
                     if existing:
                         saves_val = int(row.get("saves") or 0)
                         prev_nb = int(existing.get("newsblur_saves") or 0)
-                        if saves_val > prev_nb:
-                            # Refresh through upsert_timeless_candidate below so sync_derived_fields()
-                            # and indexed_at=None stay on the single merge path without consuming
-                            # one of this feed's per_feed_top discovery slots.
+                        needs_identity_reconcile = existing.get("story_hash") != row[
+                            "_id"
+                        ] and _is_url_derived_identity_fields(
+                            existing.get("story_feed_id"),
+                            existing.get("story_hash"),
+                            existing.get("story_guid"),
+                            existing.get("story_permalink"),
+                        )
+                        if saves_val > prev_nb or needs_identity_reconcile:
+                            # Refresh through upsert_timeless_candidate below so sync_derived_fields(),
+                            # RSS identity reconciliation, and indexed_at=None stay on the single merge
+                            # path without consuming one of this feed's per_feed_top discovery slots.
                             refresh_rows.append(row)
                         continue
                     new_for_feed.append(row)
