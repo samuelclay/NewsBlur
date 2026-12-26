@@ -67,9 +67,13 @@ struct TimelessThemeItem: Identifiable, Hashable {
         let storyHash: String
         let dwellMs: Int
         let depth: Double
+        let completedAt: Date
+        let wasSent: Bool
         var saved: Bool
         var shared: Bool
     }
+
+    private static let maxFollowupWindowSeconds: TimeInterval = 15.0
 
     private var activeReadingHash: String?
     private var activeReadingStart: Date?
@@ -85,6 +89,7 @@ struct TimelessThemeItem: Identifiable, Hashable {
     private var isReaderVisible: Bool = false
 
     internal var postTelemetryHandler: ((String, [String: Any]) -> Void)?
+    internal var nowProvider: () -> Date = { Date() }
 
     private override init() {
         super.init()
@@ -514,6 +519,10 @@ struct TimelessThemeItem: Identifiable, Hashable {
             return
         }
         guard value, var last = lastCompletedObservation, last.storyHash == storyHash else { return }
+        if nowProvider().timeIntervalSince(last.completedAt) > Self.maxFollowupWindowSeconds {
+            lastCompletedObservation = nil
+            return
+        }
         let alreadyRecorded = isSavedUpdate ? last.saved : last.shared
         guard !alreadyRecorded else { return }
         if isSavedUpdate {
@@ -521,14 +530,15 @@ struct TimelessThemeItem: Identifiable, Hashable {
         } else {
             last.shared = true
         }
-        lastCompletedObservation = last
+        lastCompletedObservation = nil
         submitTelemetry(
             appDelegate: appDelegate,
             storyHash: last.storyHash,
             dwellMs: last.dwellMs,
             depth: last.depth,
             saved: last.saved,
-            shared: last.shared
+            shared: last.shared,
+            followup: last.wasSent
         )
     }
 
@@ -560,21 +570,25 @@ struct TimelessThemeItem: Identifiable, Hashable {
         activeHasExplicitSaved = false
         activeHasExplicitShared = false
         let dwellMs = Int(totalSeconds * 1000)
+        let shouldSend = dwellMs >= 600 || newlyActed
         lastCompletedObservation = CompletedObservation(
             storyHash: hash,
             dwellMs: dwellMs,
             depth: measuredDepth,
+            completedAt: nowProvider(),
+            wasSent: shouldSend,
             saved: saved,
             shared: shared
         )
-        guard dwellMs >= 600 || newlyActed else { return }
+        guard shouldSend else { return }
         submitTelemetry(
             appDelegate: appDelegate,
             storyHash: hash,
             dwellMs: dwellMs,
             depth: measuredDepth,
             saved: saved,
-            shared: shared
+            shared: shared,
+            followup: false
         )
     }
 
@@ -584,11 +598,12 @@ struct TimelessThemeItem: Identifiable, Hashable {
         dwellMs: Int,
         depth: Double,
         saved: Bool,
-        shared: Bool
+        shared: Bool,
+        followup: Bool
     ) {
         let baseURL = appDelegate?.url ?? ""
         let urlString = "\(baseURL)/timeless/telemetry"
-        let params: [String: Any] = [
+        var params: [String: Any] = [
             "story_hash": storyHash,
             "dwell_ms": dwellMs,
             "read_ms": dwellMs,
@@ -597,6 +612,9 @@ struct TimelessThemeItem: Identifiable, Hashable {
             "saved": saved ? "true" : "false",
             "shared": shared ? "true" : "false",
         ]
+        if followup {
+            params["followup"] = "true"
+        }
         if let handler = postTelemetryHandler {
             handler(urlString, params)
             return
@@ -618,6 +636,7 @@ struct TimelessThemeItem: Identifiable, Hashable {
         activeHasExplicitShared = false
         lastCompletedObservation = nil
         postTelemetryHandler = nil
+        nowProvider = { Date() }
     }
 
     internal func advanceActiveSecondsForTesting(_ seconds: TimeInterval) {

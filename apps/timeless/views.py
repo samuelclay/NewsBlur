@@ -1277,12 +1277,93 @@ def record_timeless_telemetry(request):
     opened = is_true(request.POST.get("opened", False))
     saved = is_true(request.POST.get("saved", False))
     shared = is_true(request.POST.get("shared", False))
+    followup = is_true(request.POST.get("followup", False))
 
     MTimelessUserProfile.get_or_create(user.pk)
     now = datetime.datetime.utcnow()
+    now_ts = int(now.timestamp())
     coll = MTimelessUserProfile._get_collection()
-    snap = coll.find_one({"user_id": user.pk}, {"votes": 1}) or {}
+    projection = {"votes": 1, "recent_trace": 1} if followup else {"votes": 1}
+    snap = coll.find_one({"user_id": user.pk}, projection) or {}
     vote = int((snap.get("votes") or {}).get(story_hash, 0))
+
+    # apps/timeless/views.py: When a native client sends a follow-up save/share confirmation
+    # right after an already-flushed read, patch that recent trace event in place and apply
+    # only the signal delta so the same read is never double-recorded in recent_trace or taste_z.
+    if followup and (saved or shared):
+        for _ in range(2):
+            trace = list(snap.get("recent_trace") or [])
+            match_idx = None
+            for idx in range(len(trace) - 1, -1, -1):
+                entry = trace[idx]
+                if entry.get("story_hash") == story_hash and (now_ts - int(entry.get("ts") or 0)) <= 120:
+                    match_idx = idx
+                    break
+            if match_idx is None:
+                break
+            existing = trace[match_idx]
+            sig_before = continuous_signals(trace)
+            y_before = sig_before["y"][match_idx] if match_idx < len(sig_before["y"]) else 0.0
+            credit_before = dwell_credit(y_before)
+
+            set_fields = {"updated_at": now}
+            changed = False
+            if saved and not existing.get("saved"):
+                set_fields[f"recent_trace.{match_idx}.saved"] = True
+                changed = True
+            if shared and not existing.get("shared"):
+                set_fields[f"recent_trace.{match_idx}.shared"] = True
+                changed = True
+
+            updated_doc = None
+            if changed:
+                updated_doc = coll.find_one_and_update(
+                    {
+                        "user_id": user.pk,
+                        f"recent_trace.{match_idx}.story_hash": story_hash,
+                        f"recent_trace.{match_idx}.ts": existing.get("ts"),
+                    },
+                    {"$set": set_fields},
+                    return_document=ReturnDocument.AFTER,
+                )
+                if updated_doc is None:
+                    snap = coll.find_one({"user_id": user.pk}, {"votes": 1, "recent_trace": 1}) or {}
+                    continue
+
+            final_trace = (updated_doc or {}).get("recent_trace") if updated_doc is not None else trace
+            sig_after = continuous_signals(final_trace or [])
+            y_after = sig_after["y"][match_idx] if match_idx < len(sig_after["y"]) else y_before
+            credit_after = dwell_credit(y_after)
+            if changed:
+                delta_weight = _telemetry_taste_weight(y_after) - _telemetry_taste_weight(y_before)
+                if delta_weight:
+                    _atomic_update_taste_z(coll, user.pk, story.taste_z, delta_weight, now)
+                credit_delta = round(credit_after - credit_before, 4)
+                if credit_delta:
+                    try:
+                        r_stats = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL)
+                        dedupe_key = f"tl:telem:{user.pk}:{story_hash}"
+                        raw_ts = r_stats.get(dedupe_key)
+                        if isinstance(raw_ts, bytes):
+                            raw_ts = raw_ts.decode("utf-8", errors="ignore")
+                        if raw_ts == str(existing.get("ts")):
+                            MTimelessStory.objects(story_hash=story_hash).update_one(
+                                inc__dwell_sum=credit_delta
+                            )
+                    except Exception:
+                        pass
+            profile = MTimelessUserProfile.objects(
+                user_id=user.pk
+            ).first() or MTimelessUserProfile.get_or_create(user.pk)
+            return {
+                "code": 1,
+                "story_hash": story_hash,
+                "signal": round(y_after, 4),
+                "dwell_credit": credit_after,
+                "bounced": bool(existing.get("bounced")),
+                "profile": profile.to_client_dict(),
+            }
+
     outcome = (
         read_outcome(read_ms=read_ms or dwell_ms, depth=depth, words=story.word_count, vote=vote)
         if opened
@@ -1306,7 +1387,7 @@ def record_timeless_telemetry(request):
         "minutes": story.reading_minutes,
         "site": story.site_domain,
         "taste_z": story.taste_z,
-        "ts": int(now.timestamp()),
+        "ts": now_ts,
     }
     # apps/timeless/views.py: Update recent_trace and seen_hashes atomically (no full-document
     # save) so overlapping telemetry or feedback POSTs never clobber each other's writes.
@@ -1341,7 +1422,7 @@ def record_timeless_telemetry(request):
     try:
         r_stats = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL)
         dedupe_key = f"tl:telem:{user.pk}:{story_hash}"
-        should_count_global = bool(r_stats.set(dedupe_key, "1", nx=True, ex=86400))
+        should_count_global = bool(r_stats.set(dedupe_key, str(now_ts), nx=True, ex=86400))
     except Exception:
         should_count_global = False
 

@@ -4364,15 +4364,32 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         utm_mstory.save()
         self.addCleanup(utm_mstory.delete)
 
+        old_mstory = MStory(
+            story_feed_id=pub_feed.pk,
+            story_date=datetime.datetime(2020, 1, 5, 12, 0, 0),
+            story_title="Old Evergreen Essay",
+            story_author_name="Alan Author",
+            story_permalink="https://slashpub.example/essays/old-evergreen/",
+            story_guid="tag:slashpub.example,2020:old-0",
+            story_content="<p>Classic body outside recent window.</p>",
+        )
+        old_mstory.save()
+        self.addCleanup(old_mstory.delete)
+
         domain_cache = {}
         orig_mstory_objects = MStory.objects
-        mstory_queries = {"count": 0}
+        window_scans = {"count": 0}
 
         def _counting_mstory_objects(*args, **kwargs):
-            mstory_queries["count"] += 1
+            if "story_permalink__in" not in kwargs:
+                window_scans["count"] += 1
             return orig_mstory_objects(*args, **kwargs)
 
-        with patch.object(MStory, "objects", side_effect=_counting_mstory_objects):
+        # Restrict window scan to 2 newest stories so old_mstory sits outside the window
+        # and must still be adopted via the indexed story_permalink__in lookup.
+        with patch("apps.timeless.ingest.MSTORY_CANON_SCAN_WINDOW", 2), patch.object(
+            MStory, "objects", side_effect=_counting_mstory_objects
+        ):
             doc1, created1 = upsert_timeless_candidate(
                 url="https://slashpub.example/essays/trailing-slash",
                 title="Trailing Slash Essay",
@@ -4391,6 +4408,12 @@ class Test_TimelessReviewGuards(TimelessTestBase):
                 source="flaneur",
                 domain_cache=domain_cache,
             )
+            doc4, created4 = upsert_timeless_candidate(
+                url="https://slashpub.example/essays/old-evergreen",
+                title="Old Evergreen Essay",
+                source="flaneur",
+                domain_cache=domain_cache,
+            )
         self.assertTrue(created1)
         self.assertEqual(doc1.story_hash, slash_mstory.story_hash)
         self.assertEqual(doc1.story_guid, slash_mstory.story_guid)
@@ -4402,4 +4425,73 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         self.assertEqual(doc2.story_author_name, "Grace Author")
 
         self.assertTrue(created3)
-        self.assertEqual(mstory_queries["count"], 1)
+        self.assertTrue(created4)
+        self.assertEqual(doc4.story_hash, old_mstory.story_hash)
+        self.assertEqual(doc4.story_guid, old_mstory.story_guid)
+        self.assertEqual(doc4.story_author_name, "Alan Author")
+        self.assertEqual(window_scans["count"], 1)
+
+    def test_telemetry_followup_updates_existing_trace_in_place(self):
+        import json
+
+        import redis
+        from django.conf import settings
+
+        from apps.timeless.models import MTimelessUserProfile
+        from apps.timeless.ranker import dwell_credit
+
+        story = self.make_story("followup-share", title="Followup Essay", theme="ai", minutes=6)
+        story.taste_z = "1.0,0.0,0.0,0.0"
+        story.save()
+        self.client.force_login(self.user)
+
+        r_stats = redis.Redis(connection_pool=settings.REDIS_STATISTICS_POOL)
+        dedupe_key = f"tl:telem:{self.user.pk}:{story.story_hash}"
+        r_stats.delete(dedupe_key)
+        self.addCleanup(lambda: r_stats.delete(dedupe_key))
+
+        # Initial exit POST before share request returned -> recorded as a bounce.
+        resp1 = self.client.post(
+            "/timeless/telemetry",
+            {
+                "story_hash": story.story_hash,
+                "dwell_ms": "2000",
+                "read_ms": "2000",
+                "depth": "0.05",
+                "opened": "true",
+                "saved": "false",
+                "shared": "false",
+            },
+        )
+        self.assertEqual(resp1.status_code, 200)
+        data1 = json.loads(resp1.content)
+        self.assertTrue(data1["bounced"])
+        self.assertEqual(data1["signal"], -1.0)
+
+        # Follow-up share confirmation updates that trace entry in place without appending
+        # a second read or incrementing global shown_count/dwell_n again.
+        resp2 = self.client.post(
+            "/timeless/telemetry",
+            {
+                "story_hash": story.story_hash,
+                "dwell_ms": "2000",
+                "read_ms": "2000",
+                "depth": "0.05",
+                "opened": "true",
+                "saved": "false",
+                "shared": "true",
+                "followup": "true",
+            },
+        )
+        self.assertEqual(resp2.status_code, 200)
+        data2 = json.loads(resp2.content)
+        self.assertEqual(data2["signal"], 1.1)
+
+        profile = MTimelessUserProfile.objects(user_id=self.user.pk).first()
+        self.assertEqual(len(profile.recent_trace), 1)
+        self.assertTrue(profile.recent_trace[0]["shared"])
+
+        story.reload()
+        self.assertEqual(story.shown_count, 1)
+        self.assertEqual(story.dwell_n, 1)
+        self.assertAlmostEqual(story.dwell_sum, dwell_credit(1.1), places=3)

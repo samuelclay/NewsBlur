@@ -132,7 +132,7 @@ final class TimelessReadsTelemetryTests: XCTestCase {
         XCTAssertEqual(posted.count, 1)
         XCTAssertEqual(posted[0].1["shared"] as? String, "true")
 
-        // Share completing right after a brief exit still emits shared=true exactly once.
+        // Share completing right after a brief (unsent) exit emits a single non-followup POST.
         let storyB = makeTimelessStory(hash: "2851:share2")
         appDelegate.activeStory = storyB
         store.startReading(story: storyB as NSDictionary, appDelegate: appDelegate)
@@ -145,5 +145,36 @@ final class TimelessReadsTelemetryTests: XCTestCase {
         XCTAssertEqual(posted[1].1["story_hash"] as? String, "2851:share2")
         XCTAssertEqual(posted[1].1["shared"] as? String, "true")
         XCTAssertEqual(posted[1].1["saved"] as? String, "false")
+        XCTAssertNil(posted[1].1["followup"])
+
+        // Share completing right after an already-sent read marks followup=true so the server
+        // patches the existing trace event instead of appending a duplicate read.
+        var clock = Date(timeIntervalSince1970: 1_000)
+        store.nowProvider = { clock }
+        let storyC = makeTimelessStory(hash: "2851:share3")
+        appDelegate.activeStory = storyC
+        store.startReading(story: storyC as NSDictionary, appDelegate: appDelegate)
+        store.advanceActiveSecondsForTesting(2.0)
+        store.flushTelemetry(appDelegate: appDelegate)
+        XCTAssertEqual(posted.count, 3)
+        XCTAssertNil(posted[2].1["followup"])
+
+        clock = clock.addingTimeInterval(2.0)
+        store.recordShared(true, forStoryHash: "2851:share3", appDelegate: appDelegate)
+        XCTAssertEqual(posted.count, 4)
+        XCTAssertEqual(posted[3].1["followup"] as? String, "true")
+        XCTAssertEqual(posted[3].1["shared"] as? String, "true")
+
+        // Stale saves/shares outside the 15s post-exit window must not emit a follow-up.
+        let storyD = makeTimelessStory(hash: "2851:share4")
+        appDelegate.activeStory = storyD
+        store.startReading(story: storyD as NSDictionary, appDelegate: appDelegate)
+        store.advanceActiveSecondsForTesting(2.0)
+        store.flushTelemetry(appDelegate: appDelegate)
+        XCTAssertEqual(posted.count, 5)
+
+        clock = clock.addingTimeInterval(30.0)
+        store.recordSaved(true, forStoryHash: "2851:share4", appDelegate: appDelegate)
+        XCTAssertEqual(posted.count, 5)
     }
 }
