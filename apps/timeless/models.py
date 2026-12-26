@@ -382,6 +382,46 @@ def get_read_timeless_story_hashes(user_id, story_hashes, r=None):
     return read_set
 
 
+def persist_timeless_feed_cutoff_read(user_id, feed_ids, cutoff_date):
+    """Persist Timeless story hashes covered by a publisher bulk mark-read cutoff into durable TLRS."""
+    if not user_id or not feed_ids or not cutoff_date:
+        return 0
+    if getattr(cutoff_date, "tzinfo", None) is not None:
+        cutoff_date = cutoff_date.astimezone(datetime.timezone.utc).replace(tzinfo=None)
+    # apps/timeless/models.py: Prefilter through the Redis Timeless feed-ID set so ordinary
+    # feeds pay zero MongoDB queries on mark_feed_read / mark_all_as_read.
+    probe_hashes = []
+    for fid in set(feed_ids):
+        try:
+            fid_int = int(fid)
+        except (TypeError, ValueError):
+            continue
+        if fid_int > 0:
+            probe_hashes.append(f"{fid_int}:000000")
+    timeless_probes = MTimelessStory.filter_hashes_in_timeless_feeds(probe_hashes)
+    if not timeless_probes:
+        return 0
+    timeless_feed_ids = [int(h.split(":", 1)[0]) for h in timeless_probes]
+    try:
+        hashes = list(
+            MTimelessStory.objects(
+                story_feed_id__in=timeless_feed_ids,
+                story_date__lte=cutoff_date,
+            )
+            .only("story_hash")
+            .scalar("story_hash")
+        )
+    except Exception as exc:
+        logging.debug(
+            f" ***> Timeless bulk mark-read lookup failed (user={user_id}, feeds={timeless_feed_ids}): {exc}"
+        )
+        return 0
+    if not hashes:
+        return 0
+    persist_timeless_read_hashes(user_id, hashes)
+    return len(hashes)
+
+
 def filter_unread_story_hashes(user_id, story_hashes):
     """Return the subset of `story_hashes` not marked read in RS:{user_id} or TLRS:{user_id}."""
     if not user_id or not story_hashes:
@@ -1069,68 +1109,113 @@ class MTimelessStory(mongo.Document):
             " ---> Switching %s Timeless stories from feed %s to %s"
             % (len(dup_stories), duplicate_feed_id, original_feed_id)
         )
+        plan = []
         hash_map = {}
         domains = set()
-        now = datetime.datetime.utcnow()
-
         for story in dup_stories:
-            renew_merge_feeds_locks()
             old_hash = story.story_hash
             guid = story.story_guid or story.story_permalink
             new_hash = MStory.feed_guid_hash_unsaved(original_feed_id, guid)
             if story.site_domain:
                 domains.add(story.site_domain)
-
-            if new_hash == old_hash:
-                story.story_feed_id = original_feed_id
-                story.updated_at = now
-                story.save()
-                continue
-
-            existing = cls.objects(story_hash=new_hash).first()
-            was_indexed = bool(story.indexed_at)
-            if existing and existing.pk != story.pk:
-                # Survivor already holds an essay with this feed+guid identity; drop duplicate.
+            plan.append((story, old_hash, new_hash))
+            if new_hash != old_hash:
                 hash_map[old_hash] = new_hash
-                story.delete()
+
+        # apps/timeless/models.py: Remap matching profiles and sync Redis read state BEFORE
+        # moving any MTimelessStory off duplicate_feed_id, so a Mongo error or lost merge lease
+        # leaves every row queryable on duplicate_feed_id for a clean retry of switch_feed().
+        sync_uids = set()
+        if hash_map:
+            _, sync_uids = MTimelessUserProfile.remap_story_hashes(
+                hash_map,
+                original_feed_id=original_feed_id,
+                queue_sweep=False,
+                return_sync_user_ids=True,
+                renew_locks=True,
+            )
+            renew_merge_feeds_locks()
+
+        now = datetime.datetime.utcnow()
+        moved_hash_map = {}
+        sweep_queued = False
+        try:
+            for story, old_hash, new_hash in plan:
+                renew_merge_feeds_locks()
+                if new_hash == old_hash:
+                    story.story_feed_id = original_feed_id
+                    story.updated_at = now
+                    story.save()
+                    continue
+
+                existing = cls.objects(story_hash=new_hash).first()
+                was_indexed = bool(story.indexed_at)
+                was_active = bool(story.is_active)
+                if existing and existing.pk != story.pk:
+                    # Survivor already holds an essay with this feed+guid identity; drop duplicate.
+                    story.delete()
+                    moved_hash_map[old_hash] = new_hash
+                    if was_active:
+                        cls.invalidate_theme_counts_cache()
+                    if was_indexed:
+                        try:
+                            SearchTimelessStory.delete_story(old_hash)
+                        except Exception as exc:
+                            logging.debug(
+                                f" ***> Timeless ES delete failed on feed merge ({old_hash}): {exc}"
+                            )
+                    continue
+
+                story.story_feed_id = original_feed_id
+                story.story_hash = new_hash
+                story.tagging_batch_id = None
+                story.tagging_claimed_at = None
+                story.updated_at = now
+                try:
+                    story.save()
+                except mongo.NotUniqueError:
+                    story.delete()
+                    moved_hash_map[old_hash] = new_hash
+                    if was_active:
+                        cls.invalidate_theme_counts_cache()
+                    if was_indexed:
+                        try:
+                            SearchTimelessStory.delete_story(old_hash)
+                        except Exception as exc:
+                            logging.debug(
+                                f" ***> Timeless ES delete failed on feed merge collision ({old_hash}): {exc}"
+                            )
+                    continue
+                moved_hash_map[old_hash] = new_hash
+
                 if was_indexed:
                     try:
                         SearchTimelessStory.delete_story(old_hash)
-                    except Exception as exc:
-                        logging.debug(f" ***> Timeless ES delete failed on feed merge ({old_hash}): {exc}")
-                continue
-
-            story.story_feed_id = original_feed_id
-            story.story_hash = new_hash
-            story.tagging_batch_id = None
-            story.tagging_claimed_at = None
-            story.updated_at = now
-            story.save()
-            hash_map[old_hash] = new_hash
-
-            if was_indexed:
-                try:
-                    SearchTimelessStory.delete_story(old_hash)
-                    if story.is_active:
-                        if SearchTimelessStory.index_story(story):
-                            story.indexed_at = datetime.datetime.utcnow()
-                            story.save()
+                        if story.is_active:
+                            if SearchTimelessStory.index_story(story):
+                                story.indexed_at = datetime.datetime.utcnow()
+                                story.save()
+                            else:
+                                story.indexed_at = None
+                                story.save()
                         else:
                             story.indexed_at = None
                             story.save()
-                    else:
+                    except Exception as exc:
+                        logging.debug(
+                            f" ***> Timeless ES reindex failed on feed merge ({old_hash}->{new_hash}): {exc}"
+                        )
                         story.indexed_at = None
                         story.save()
-                except Exception as exc:
-                    logging.debug(
-                        f" ***> Timeless ES reindex failed on feed merge ({old_hash}->{new_hash}): {exc}"
-                    )
-                    story.indexed_at = None
-                    story.save()
 
-        if hash_map:
-            MTimelessUserProfile.remap_story_hashes(hash_map, original_feed_id=original_feed_id)
-        cls.register_timeless_feed_id(original_feed_id)
+            if moved_hash_map:
+                MTimelessUserProfile.queue_redis_read_hash_sweep(moved_hash_map, original_feed_id, sync_uids)
+                sweep_queued = True
+            cls.register_timeless_feed_id(original_feed_id)
+        finally:
+            if moved_hash_map and not sweep_queued:
+                MTimelessUserProfile.queue_redis_read_hash_sweep(moved_hash_map, original_feed_id, sync_uids)
+                cls.register_timeless_feed_id(original_feed_id)
 
         if domains:
             try:
@@ -1781,12 +1866,17 @@ class MTimelessUserProfile(mongo.Document):
                 )
 
         if raise_on_error:
-            first_error = remap_error or profile_sweep_error or tlrs_sweep_error
+            transient_types = (PyMongoError, OperationError, RedisError)
+            errors = [e for e in (remap_error, profile_sweep_error, tlrs_sweep_error) if e is not None]
+            transient = [e for e in errors if isinstance(e, transient_types)]
+            first_error = (transient or errors or [None])[0]
             if first_error is not None:
                 raise TimelessSweepRetryError(
                     cause=first_error,
-                    retry_all_profiles=bool(include_all_profiles and profile_sweep_error is not None),
-                    retry_remap=bool(remap_profiles and remap_error is not None),
+                    retry_all_profiles=bool(
+                        include_all_profiles and isinstance(profile_sweep_error, transient_types)
+                    ),
+                    retry_remap=bool(remap_profiles and isinstance(remap_error, transient_types)),
                 )
 
         return swept_users

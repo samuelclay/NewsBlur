@@ -5150,6 +5150,28 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         self.assertIs(captured_retry["kwargs"]["include_all_profiles"], True)
         self.assertIs(captured_retry["kwargs"]["remap_profiles"], False)
 
+        # A non-transient remap failure (e.g. ValueError) must not mask a transient profile-sweep
+        # failure; the task must retry the transient sweep with retry_remap=False.
+        captured_retry.clear()
+        with patch(
+            "apps.timeless.models.MTimelessUserProfile.remap_story_hashes",
+            side_effect=ValueError("bad hash payload"),
+        ), patch.object(
+            MTimelessUserProfile, "ensure_indexes", side_effect=PyMongoError("mongo cursor failed")
+        ), patch.object(
+            MigrateTimelessMergeReadState, "retry", side_effect=_fake_retry
+        ):
+            with self.assertRaises(_RetrySentinel):
+                MigrateTimelessMergeReadState.run(
+                    hash_map={old_hash: new_hash},
+                    original_feed_id=pub_feed.pk,
+                    include_all_profiles=True,
+                    remap_profiles=True,
+                )
+        self.assertIsInstance(captured_retry["exc"], PyMongoError)
+        self.assertIs(captured_retry["kwargs"]["include_all_profiles"], True)
+        self.assertIs(captured_retry["kwargs"]["remap_profiles"], False)
+
     def test_upsert_reconciles_flaneur_url_hash_to_supplied_rss_identity_and_migrates_state(self):
         import redis
         from django.conf import settings
@@ -5436,3 +5458,168 @@ class Test_TimelessReviewGuards(TimelessTestBase):
 
         self.assertEqual(res["updated"], 0)
         mock_upsert.assert_not_called()
+
+    def test_publisher_mark_feed_read_and_mark_all_read_sync_timeless_read_state(self):
+        import redis
+        from django.conf import settings
+        from django.test import RequestFactory
+
+        from apps.reader.models import RUserStory, UserSubscription
+        from apps.rss_feeds.models import MStory
+        from apps.timeless.models import (
+            TIMELESS_READ_FEED_USERS_PREFIX,
+            TIMELESS_READ_KEY_PREFIX,
+            MTimelessStory,
+            filter_unread_story_hashes,
+        )
+        from apps.timeless.views import _enrich_stories_for_user
+
+        pub_feed = Feed.objects.create(
+            feed_address="https://bulkread.example/feed.xml",
+            feed_link="https://bulkread.example/",
+            feed_title="Bulk Read Pub",
+            num_subscribers=50,
+            active_subscribers=40,
+            fetched_once=True,
+        )
+        sub = UserSubscription.objects.create(
+            user=self.user,
+            feed=pub_feed,
+            mark_read_date=datetime.datetime(2020, 1, 1, 0, 0, 0),
+            oldest_unread_story_date=datetime.datetime(2020, 1, 1, 0, 0, 0),
+        )
+
+        old_date = datetime.datetime(2024, 1, 10, 12, 0, 0)
+        mid_date = datetime.datetime(2024, 6, 10, 12, 0, 0)
+        new_date = datetime.datetime.utcnow() - datetime.timedelta(hours=2)
+
+        old_essay = self.make_story("bulk-old", title="Old Essay", domain="bulkread.example")
+        old_essay.story_feed_id = pub_feed.pk
+        old_essay.story_hash = MStory.ensure_story_hash("bulk:old", pub_feed.pk)
+        old_essay.story_date = old_date
+        old_essay.save()
+
+        mid_essay = self.make_story("bulk-mid", title="Mid Essay", domain="bulkread.example")
+        mid_essay.story_feed_id = pub_feed.pk
+        mid_essay.story_hash = MStory.ensure_story_hash("bulk:mid", pub_feed.pk)
+        mid_essay.story_date = mid_date
+        mid_essay.save()
+
+        new_essay = self.make_story("bulk-new", title="New Essay", domain="bulkread.example")
+        new_essay.story_feed_id = pub_feed.pk
+        new_essay.story_hash = MStory.ensure_story_hash("bulk:new", pub_feed.pk)
+        new_essay.story_date = new_date
+        new_essay.save()
+        MTimelessStory.register_timeless_feed_id(pub_feed.pk)
+
+        r_story = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+        for key in (
+            f"RS:{self.user.pk}",
+            f"RS:{self.user.pk}:{pub_feed.pk}",
+            f"lRS:{self.user.pk}",
+            f"{TIMELESS_READ_KEY_PREFIX}{self.user.pk}",
+            f"{TIMELESS_READ_FEED_USERS_PREFIX}{pub_feed.pk}",
+        ):
+            r_story.delete(key)
+            self.addCleanup(r_story.delete, key)
+
+        # 1) Mark feed read up through old_date -> old_essay becomes read in Timeless; mid/new stay unread.
+        sub.mark_feed_read(cutoff_date=old_date, force=True)
+        self.assertEqual(
+            filter_unread_story_hashes(
+                self.user.pk, [old_essay.story_hash, mid_essay.story_hash, new_essay.story_hash]
+            ),
+            [mid_essay.story_hash, new_essay.story_hash],
+        )
+        req = RequestFactory().get("/timeless/stories")
+        req.user = self.user
+        enriched, _, _, _ = _enrich_stories_for_user([old_essay, mid_essay], req, self.user)
+        by_hash = {s["story_hash"]: s["read_status"] for s in enriched}
+        self.assertEqual(by_hash[old_essay.story_hash], 1)
+        self.assertEqual(by_hash[mid_essay.story_hash], 0)
+
+        # 2) mark_all_as_read(days=1) marks mid_essay (older than 1 day) read while keeping 2h-old new_essay unread.
+        self.client.force_login(self.user)
+        resp = self.client.post("/reader/mark_all_as_read", {"days": 1})
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(
+            filter_unread_story_hashes(
+                self.user.pk, [old_essay.story_hash, mid_essay.story_hash, new_essay.story_hash]
+            ),
+            [new_essay.story_hash],
+        )
+
+        # 3) Explicitly marking old_essay unread afterward removes it from TLRS so it returns to Unread.
+        RUserStory.mark_story_hash_unread(self.user, old_essay.story_hash)
+        self.assertEqual(
+            filter_unread_story_hashes(self.user.pk, [old_essay.story_hash, mid_essay.story_hash]),
+            [old_essay.story_hash],
+        )
+
+    def test_switch_feed_preserves_dup_stories_on_remap_error_and_recovers_on_retry(self):
+        from redis.exceptions import LockError
+
+        from apps.rss_feeds.models import MStory
+        from apps.timeless.models import MTimelessStory, MTimelessUserProfile
+
+        orig_feed = Feed.objects.create(
+            feed_address="https://mergekeep.example/feed.xml",
+            feed_link="https://mergekeep.example/",
+            feed_title="Merge Keep",
+            num_subscribers=100,
+            active_subscribers=80,
+            fetched_once=True,
+        )
+        dup_feed = Feed.objects.create(
+            feed_address="https://mergedup.example/feed.xml",
+            feed_link="https://mergedup.example/",
+            feed_title="Merge Dup",
+            num_subscribers=20,
+            active_subscribers=10,
+            fetched_once=True,
+        )
+
+        guid = "tag:mergedup.example,2024:essay-1"
+        old_hash = MStory.feed_guid_hash_unsaved(dup_feed.pk, guid)
+        new_hash = MStory.feed_guid_hash_unsaved(orig_feed.pk, guid)
+
+        essay = self.make_story("merge-retry", title="Merge Retry Essay", domain="mergekeep.example")
+        essay.story_feed_id = dup_feed.pk
+        essay.story_guid = guid
+        essay.story_hash = old_hash
+        essay.save()
+
+        profile = MTimelessUserProfile.get_or_create(self.user.pk)
+        profile.set_vote(old_hash, 1)
+        profile.mark_seen([old_hash])
+        profile.save()
+
+        # First attempt loses the merge lock during remap_story_hashes: dup story must NOT have moved yet.
+        with patch(
+            "apps.timeless.models.MTimelessUserProfile.remap_story_hashes",
+            side_effect=LockError("lease lost during profile remap"),
+        ):
+            with self.assertRaises(LockError):
+                MTimelessStory.switch_feed(orig_feed.pk, dup_feed.pk)
+
+        still_dup = MTimelessStory.objects(story_feed_id=dup_feed.pk, story_hash=old_hash).first()
+        self.assertIsNotNone(still_dup)
+        self.assertIsNone(MTimelessStory.objects(story_hash=new_hash).first())
+
+        # Second attempt succeeds cleanly: remaps profiles, moves the story, and queues the Redis sweep.
+        queued = []
+        with patch(
+            "apps.timeless.tasks.MigrateTimelessMergeReadState.apply_async",
+            side_effect=lambda kwargs=None, **_: queued.append(kwargs or {}),
+        ):
+            switched = MTimelessStory.switch_feed(orig_feed.pk, dup_feed.pk)
+
+        self.assertEqual(switched, 1)
+        self.assertIsNone(MTimelessStory.objects(story_feed_id=dup_feed.pk).first())
+        self.assertIsNotNone(MTimelessStory.objects(story_feed_id=orig_feed.pk, story_hash=new_hash).first())
+        self.assertEqual(len(queued), 1)
+        self.assertEqual(queued[0]["hash_map"], {old_hash: new_hash})
+        profile.reload()
+        self.assertEqual(profile.votes.get(new_hash), 1)
+        self.assertNotIn(old_hash, profile.votes)
+        self.assertIn(new_hash, profile.seen_hashes)
