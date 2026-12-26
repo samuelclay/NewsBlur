@@ -821,6 +821,9 @@
     appDelegate.isTryFeedView = NO;
     [self reorientPages];
     previousPage.view.hidden = NO;
+    if (appDelegate.activeStory) {
+        [[TimelessReadsStore shared] startReadingWithStory:appDelegate.activeStory appDelegate:appDelegate];
+    }
     [self alignScrollViewToCurrentPageIfNeeded];
     // Correct viewport width on all pages now that the view is at its final size.
     [appDelegate adjustStoryDetailWebView];
@@ -928,7 +931,27 @@
 
     [[ReadTimeTracker shared] harvestAndFlush];
     [currentPage recordTimelessScrollDepth];
-    [[TimelessReadsStore shared] flushTelemetryWithAppDelegate:appDelegate];
+    // StoryPagesObjCViewController.m: Pause telemetry across temporary pushes/modals (e.g.
+    // OriginalStoryViewController in-app browser) so returning resumes the same observation;
+    // flush only when genuinely leaving the reader.
+    BOOL isLeavingReader = self.isMovingFromParentViewController || self.isBeingDismissed;
+    NewsBlurAppDelegate *app = appDelegate;
+    if (isLeavingReader && !self.transitionCoordinator.isInteractive) {
+        [[TimelessReadsStore shared] flushTelemetryWithAppDelegate:app];
+    } else {
+        [[TimelessReadsStore shared] pauseReading];
+        if (isLeavingReader && self.transitionCoordinator.isInteractive) {
+            [self.transitionCoordinator animateAlongsideTransition:nil completion:^(id<UIViewControllerTransitionCoordinatorContext> context) {
+                if (context.isCancelled) {
+                    if (app.activeStory) {
+                        [[TimelessReadsStore shared] startReadingWithStory:app.activeStory appDelegate:app];
+                    }
+                } else {
+                    [[TimelessReadsStore shared] flushTelemetryWithAppDelegate:app];
+                }
+            }];
+        }
+    }
 
     previousPage.view.hidden = YES;
     UINavigationController *navController = self.navigationController ?: appDelegate.detailViewController.parentNavigationController;

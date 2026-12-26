@@ -319,6 +319,18 @@ def subject_to_theme_and_name(subject_id):
     return None, None
 
 
+def match_exact_theme(value):
+    """Return canonical theme slug ONLY for explicit theme slugs or display names (never subtopics)."""
+    if not value:
+        return None
+    cleaned = str(value).strip().lower()
+    if cleaned in THEME_BY_SLUG:
+        return cleaned
+    if cleaned in THEME_NAME_TO_SLUG:
+        return THEME_NAME_TO_SLUG[cleaned]
+    return None
+
+
 def normalize_theme(value):
     """Normalize a theme slug or display name into one of THEME_SLUGS, or None."""
     if not value:

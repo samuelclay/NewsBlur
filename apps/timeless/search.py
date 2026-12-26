@@ -12,7 +12,7 @@ import urllib3
 from django.conf import settings
 
 from apps.timeless.models import MTimelessStory, strip_html_text
-from apps.timeless.taxonomy import FORMAT_BY_SLUG, READING_TIME_BUCKETS, normalize_theme
+from apps.timeless.taxonomy import FORMAT_BY_SLUG, READING_TIME_BUCKETS, match_exact_theme, normalize_theme
 from utils import log as logging
 
 SEARCH_EXCLUDE_CAP = 2000
@@ -201,7 +201,9 @@ class SearchTimelessStory:
             cleaned = str(tag).strip()
             if not cleaned:
                 continue
-            theme_match = normalize_theme(cleaned)
+            # apps/timeless/search.py: Only broaden to a parent theme when the tag explicitly
+            # names a top-level theme slug or display name; subtopics like Biology stay narrow.
+            theme_match = match_exact_theme(cleaned)
             should = [
                 {"match_phrase": {"subtopics": cleaned}},
                 {"match_phrase": {"style_tags": cleaned}},
@@ -215,8 +217,8 @@ class SearchTimelessStory:
             cleaned = str(muted).strip()
             if not cleaned:
                 continue
-            theme_match = normalize_theme(cleaned)
-            if theme_match and cleaned.lower() in (theme_match,):
+            theme_match = match_exact_theme(cleaned)
+            if theme_match:
                 must_not.append({"term": {"theme": theme_match}})
             else:
                 must_not.append({"match_phrase": {"subtopics": cleaned}})
@@ -390,7 +392,7 @@ class SearchTimelessStory:
                 {"story_tags": regex},
                 {"story_title": regex},
             ]
-            theme_match = normalize_theme(cleaned)
+            theme_match = match_exact_theme(cleaned)
             if theme_match:
                 or_list.append({"theme": theme_match})
             and_clauses.append({"$or": or_list})
@@ -400,8 +402,8 @@ class SearchTimelessStory:
             if not cleaned:
                 continue
             regex = {"$regex": f"^{re.escape(cleaned)}$", "$options": "i"}
-            theme_match = normalize_theme(cleaned)
-            if theme_match and cleaned.lower() == theme_match:
+            theme_match = match_exact_theme(cleaned)
+            if theme_match:
                 and_clauses.append({"theme": {"$ne": theme_match}})
             else:
                 and_clauses.append({"subtopics": {"$not": regex}})

@@ -2680,10 +2680,14 @@ class RUserStory:
             story_hashes = [story_hashes]
 
         single_story = len(story_hashes) == 1
+        normalized_hashes = []
 
         for story_hash in story_hashes:
             feed_id, _ = MStory.split_story_hash(story_hash)
             feed_ids.add(feed_id)
+            ensured_hash = MStory.ensure_story_hash(story_hash, story_feed_id=feed_id)
+            if ensured_hash:
+                normalized_hashes.append(ensured_hash)
 
             if single_story:
                 cls.aggregate_mark_read(feed_id)
@@ -2701,7 +2705,27 @@ class RUserStory:
                 r=p,
                 username=username,
                 ps=ps,
+                check_timeless=False,
             )
+
+        if normalized_hashes:
+            # apps/reader/models.py: Persist durable TLRS:<user_id> read flags for Timeless
+            # essays on mark-read so unsubscribed readers keep read state after RS expires.
+            try:
+                from apps.timeless.models import TIMELESS_READ_KEY_PREFIX, MTimelessStory
+
+                timeless_hashes = [
+                    doc["story_hash"]
+                    for doc in MTimelessStory._get_collection().find(
+                        {"story_hash": {"$in": list(set(normalized_hashes))}},
+                        {"story_hash": 1, "_id": 0},
+                    )
+                    if doc.get("story_hash")
+                ]
+                if timeless_hashes:
+                    p.sadd(f"{TIMELESS_READ_KEY_PREFIX}{user_id}", *timeless_hashes)
+            except Exception as exc:
+                logging.debug(f" ***> Timeless mark_story_hashes_read lookup failed ({user_id}): {exc}")
 
         p.execute()
 
@@ -2762,6 +2786,7 @@ class RUserStory:
         r=None,
         username=None,
         ps=None,
+        check_timeless=True,
     ):
         if not r:
             r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
@@ -2780,6 +2805,17 @@ class RUserStory:
 
         read_story_key = "RS:%s:%s" % (user_id, story_feed_id)
         redis_commands(read_story_key)
+
+        if check_timeless:
+            # apps/reader/models.py: Persist durable TLRS:<user_id> read flag for direct single-story
+            # mark_read calls on Timeless essays so read state outlives expiring RS keys.
+            try:
+                from apps.timeless.models import TIMELESS_READ_KEY_PREFIX, MTimelessStory
+
+                if MTimelessStory._get_collection().find_one({"story_hash": story_hash}, {"_id": 1}):
+                    r.sadd(f"{TIMELESS_READ_KEY_PREFIX}{user_id}", story_hash)
+            except Exception as exc:
+                logging.debug(f" ***> Timeless mark_read lookup failed ({user_id}): {exc}")
 
         if ps and username:
             ps.publish(username, "story:read:%s" % story_hash)

@@ -67,6 +67,7 @@ struct TimelessThemeItem: Identifiable, Hashable {
     private var activeReadingStart: Date?
     private var activeAccumulatedSeconds: TimeInterval = 0
     private var activeMaxScrollDepth: Double = 0.0
+    private var isReaderVisible: Bool = false
 
     private override init() {
         super.init()
@@ -105,7 +106,7 @@ struct TimelessThemeItem: Identifiable, Hashable {
     }
 
     private func resumeReadingTimer() {
-        guard activeReadingHash != nil, activeReadingStart == nil else { return }
+        guard isReaderVisible, activeReadingHash != nil, activeReadingStart == nil else { return }
         if UIApplication.shared.applicationState == .active {
             activeReadingStart = Date()
         }
@@ -408,15 +409,24 @@ struct TimelessThemeItem: Identifiable, Hashable {
     func startReading(story: NSDictionary?, appDelegate: NewsBlurAppDelegate) {
         let nextHash = (story?["timeless"] != nil) ? (story?["story_hash"] as? String) : nil
         if let nextHash, nextHash == activeReadingHash {
+            isReaderVisible = true
             resumeReadingTimer()
             return
         }
         flushTelemetry(appDelegate: appDelegate)
         guard let nextHash else { return }
+        isReaderVisible = true
         activeReadingHash = nextHash
         activeAccumulatedSeconds = 0
         activeMaxScrollDepth = 0.0
         activeReadingStart = (UIApplication.shared.applicationState == .active) ? Date() : nil
+    }
+
+    // TimelessReads.swift: Pause the active observation without flushing when the reader is
+    // temporarily covered by the in-app browser or a modal sheet so returning resumes seamlessly.
+    func pauseReading() {
+        isReaderVisible = false
+        pauseReadingTimer()
     }
 
     // TimelessReads.swift: Track maximum scroll progress for the active essay only so telemetry
@@ -438,6 +448,7 @@ struct TimelessThemeItem: Identifiable, Hashable {
         pauseReadingTimer()
         let totalSeconds = activeAccumulatedSeconds
         let measuredDepth = max(activeMaxScrollDepth, min(1.0, max(0.0, depth)))
+        isReaderVisible = false
         activeReadingHash = nil
         activeReadingStart = nil
         activeAccumulatedSeconds = 0

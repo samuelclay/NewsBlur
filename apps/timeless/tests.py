@@ -3829,8 +3829,8 @@ class Test_TimelessReviewGuards(TimelessTestBase):
             self.assertEqual(flaky_calls["count"], 2)
             self.assertIn("Full extracted essay prose", str(recovered))
 
-        # A full-content essay where TextImporter extracts text no longer than story_content_z
-        # must cache story_content_z so repeated Text opens don't re-fetch the publisher.
+        # A full-content essay where TextImporter extracts a substantial body no longer than
+        # story_content_z caches story_content_z so repeated Text opens don't re-fetch.
         full_html = "<article><p>" + ("Already complete essay text. " * 80) + "</p></article>"
         full_essay = self.make_story(
             "full-content-essay",
@@ -3844,7 +3844,7 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         def _not_longer_fetch(self_importer, return_document=False):
             not_longer_calls["count"] += 1
             return self_importer.process_content(
-                "<article><p>Already complete essay text.</p></article>",
+                "<article><p>" + ("Already complete essay text. " * 60) + "</p></article>",
                 "Full Content Essay",
                 full_essay.story_permalink,
                 image=None,
@@ -3864,6 +3864,46 @@ class Test_TimelessReviewGuards(TimelessTestBase):
             self.assertEqual(not_longer_calls["count"], 1)
             self.assertIn("Already complete essay text.", ntext2.decode("utf-8"))
         self.assertIsNone(MStory.objects(story_hash=full_essay.story_hash).first())
+
+        # A short teaser or truncated partial extraction must NOT permanently cache story_content_z
+        # so the next Text view open retries extraction.
+        teaser_essay = self.make_story("teaser-essay", title="Teaser Essay")
+        teaser_essay.story_content_z = zlib.compress(
+            ("<p>" + ("Short RSS teaser blurb. " * 6) + "</p>").encode("utf-8")
+        )
+        teaser_essay.original_text_z = None
+        teaser_essay.save()
+        teaser_calls = {"count": 0}
+
+        def _short_partial_then_full(self_importer, return_document=False):
+            teaser_calls["count"] += 1
+            if teaser_calls["count"] == 1:
+                return self_importer.process_content(
+                    "<p>Short</p>",
+                    "Teaser Essay",
+                    teaser_essay.story_permalink,
+                    image=None,
+                    return_document=return_document,
+                )
+            return self_importer.process_content(
+                long_html,
+                "Teaser Essay",
+                teaser_essay.story_permalink,
+                image=None,
+                return_document=return_document,
+            )
+
+        with patch("apps.rss_feeds.text_importer.TextImporter.fetch", new=_short_partial_then_full):
+            tproj1, _ = MStory.find_story(teaser_essay.story_feed_id, teaser_essay.story_hash)
+            self.assertIsNone(tproj1.fetch_original_text())
+            self.assertEqual(teaser_calls["count"], 1)
+            teaser_essay.reload()
+            self.assertIsNone(teaser_essay.original_text_z)
+
+            tproj2, _ = MStory.find_story(teaser_essay.story_feed_id, teaser_essay.story_hash)
+            ttext2 = tproj2.fetch_original_text()
+            self.assertEqual(teaser_calls["count"], 2)
+            self.assertIn("Full extracted essay prose", str(ttext2))
 
     def test_sync_newsblur_evergreen_preserves_expired_starred_story_identity(self):
         from apps.rss_feeds.models import MStarredStory
@@ -3985,3 +4025,86 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         trace_hashes = [ev.get("story_hash") for ev in profile.recent_trace]
         self.assertIn(new_hash, trace_hashes)
         self.assertIn(unrelated.story_hash, trace_hashes)
+
+    def test_unsubscribed_timeless_mark_read_persists_in_tlrs_after_rs_expires(self):
+        import redis
+        from django.conf import settings
+
+        from apps.reader.models import RUserStory
+        from apps.timeless.models import (
+            TIMELESS_READ_KEY_PREFIX,
+            filter_unread_story_hashes,
+            get_read_timeless_story_hashes,
+        )
+
+        essay1 = self.make_story("unsub-read-batch", title="Unsub Read Batch")
+        essay2 = self.make_story("unsub-read-single", title="Unsub Read Single")
+        r_story = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+        tlrs_key = f"{TIMELESS_READ_KEY_PREFIX}{self.user.pk}"
+        r_story.delete(
+            tlrs_key,
+            f"RS:{self.user.pk}",
+            f"RS:{self.user.pk}:{essay1.story_feed_id}",
+            f"RS:{self.user.pk}:{essay2.story_feed_id}",
+        )
+
+        RUserStory.mark_story_hashes_read(self.user.pk, [essay1.story_hash], username=self.user.username)
+        RUserStory.mark_read(self.user.pk, essay2.story_feed_id, essay2.story_hash)
+
+        self.assertEqual(r_story.ttl(tlrs_key), -1)
+        self.assertTrue(r_story.sismember(tlrs_key, essay1.story_hash))
+        self.assertTrue(r_story.sismember(tlrs_key, essay2.story_hash))
+
+        # Simulate expiring RS:<uid> keys lapsing for an unsubscribed reader.
+        r_story.delete(
+            f"RS:{self.user.pk}",
+            f"RS:{self.user.pk}:{essay1.story_feed_id}",
+            f"RS:{self.user.pk}:{essay2.story_feed_id}",
+        )
+        self.assertEqual(
+            get_read_timeless_story_hashes(self.user.pk, [essay1.story_hash, essay2.story_hash]),
+            {essay1.story_hash, essay2.story_hash},
+        )
+        self.assertEqual(
+            filter_unread_story_hashes(self.user.pk, [essay1.story_hash, essay2.story_hash]),
+            [],
+        )
+
+        RUserStory.mark_unread(self.user.pk, essay1.story_feed_id, essay1.story_hash)
+        self.assertEqual(
+            filter_unread_story_hashes(self.user.pk, [essay1.story_hash, essay2.story_hash]),
+            [essay1.story_hash],
+        )
+
+    def test_subtopic_tag_filter_stays_narrower_than_parent_theme(self):
+        from apps.timeless.search import SearchTimelessStory
+
+        bio_essay = self.make_story(
+            "bio-narrow-essay",
+            title="Cellular Origami",
+            theme="science",
+            subtopics=["Biology"],
+        )
+        phys_essay = self.make_story(
+            "phys-narrow-essay",
+            title="Quantum Lattices",
+            theme="science",
+            subtopics=["Physics"],
+        )
+
+        es_bio_filters, _ = SearchTimelessStory._build_filters(tags=["Biology"])
+        self.assertNotIn("'theme': 'science'", str(es_bio_filters))
+        es_theme_filters, _ = SearchTimelessStory._build_filters(tags=["Science & Nature"])
+        self.assertIn("'theme': 'science'", str(es_theme_filters))
+
+        bio_hits = SearchTimelessStory.mongo_fallback_query(tags=["Biology"])
+        self.assertIn(bio_essay.story_hash, bio_hits)
+        self.assertNotIn(phys_essay.story_hash, bio_hits)
+
+        science_hits = SearchTimelessStory.mongo_fallback_query(tags=["Science & Nature"])
+        self.assertIn(bio_essay.story_hash, science_hits)
+        self.assertIn(phys_essay.story_hash, science_hits)
+
+        muted_bio_hits = SearchTimelessStory.mongo_fallback_query(theme="science", muted_themes=["Biology"])
+        self.assertNotIn(bio_essay.story_hash, muted_bio_hits)
+        self.assertIn(phys_essay.story_hash, muted_bio_hits)

@@ -532,7 +532,15 @@ class TextImporter:
                 warn_color=False,
             )
         else:
-            if content and not full_content_is_longer:
+            # text_importer.py: Only mark fetched_not_longer when both the existing story
+            # content looks like a full article (>= 1500 chars, not a teaser) and the
+            # extractor returned a substantial body (>= half its length), never a short stub.
+            if (
+                content
+                and not full_content_is_longer
+                and len(original_story_content) >= 1500
+                and len(content) >= len(original_story_content) // 2
+            ):
                 self.fetched_not_longer = True
             logging.user(
                 self.request,
