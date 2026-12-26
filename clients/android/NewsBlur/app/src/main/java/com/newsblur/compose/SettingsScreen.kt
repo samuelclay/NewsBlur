@@ -191,8 +191,6 @@ data class SettingsUiState(
     val isArchive: Boolean = false,
     val clusterMarkReadEnabled: Boolean = false,
     val clusterMarkReadSaving: Boolean = false,
-    val storyContentPreviewStyle: String = StoryContentPreviewStyle.MEDIUM.name,
-    val thumbnailStyle: String = ThumbnailStyle.RIGHT_LARGE.name,
     val storyToolbarPosition: String = "bottom",
     val markStoryReadBehavior: String = MarkStoryReadBehavior.IMMEDIATELY.name,
     val defaultBrowser: String = DefaultBrowser.SYSTEM_DEFAULT.name,
@@ -274,8 +272,6 @@ fun buildSettingsUiState(
         clusterMode = StoryClusterDisplayDecision.clusterMode(prefsRepo),
         isArchive = prefsRepo.getIsArchive(),
         clusterMarkReadEnabled = prefsRepo.isClusterMarkReadEnabled(),
-        storyContentPreviewStyle = prefsRepo.getStoryContentPreviewStyle().name,
-        thumbnailStyle = prefsRepo.getThumbnailStyle().name,
         storyToolbarPosition = if (prefsRepo.isStoryToolbarAtBottom()) "bottom" else "top",
         markStoryReadBehavior = prefsRepo.getMarkStoryReadBehavior().name,
         defaultBrowser = prefsRepo.getDefaultBrowser().name,
@@ -324,6 +320,7 @@ fun SettingsScreen(
     onAppIconUpgrade: () -> Unit,
     onDeleteOfflineStories: () -> Unit,
     onListenVoices: () -> Unit = {},
+    onOpenStoryTitlesStyle: () -> Unit = {},
 ) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val palette = settingsPalette(state.theme, state.themeLightVariant, state.themeDarkVariant)
@@ -408,57 +405,6 @@ fun SettingsScreen(
         MarkStoryReadBehavior.options(MarkStoryReadBehavior.entries.firstOrNull { it.name == state.markStoryReadBehavior }).map {
             ChoiceOption(it.name, stringResource(it.labelRes))
         }
-    val contentPreviewOptions =
-        listOf(
-            ChoiceOption(
-                StoryContentPreviewStyle.NONE.name,
-                stringResource(R.string.story_content_preview_none),
-                stringResource(R.string.story_content_preview_none),
-            ),
-            ChoiceOption(
-                StoryContentPreviewStyle.SMALL.name,
-                stringResource(R.string.story_content_preview_small),
-                stringResource(R.string.story_content_preview_small),
-            ),
-            ChoiceOption(
-                StoryContentPreviewStyle.MEDIUM.name,
-                stringResource(R.string.story_content_preview_medium),
-                stringResource(R.string.story_content_preview_medium),
-            ),
-            ChoiceOption(
-                StoryContentPreviewStyle.LARGE.name,
-                stringResource(R.string.story_content_preview_large),
-                stringResource(R.string.story_content_preview_large),
-            ),
-        )
-    val thumbnailOptions =
-        listOf(
-            ChoiceOption(
-                ThumbnailStyle.OFF.name,
-                stringResource(R.string.story_thumbnail_no_image_preview),
-                stringResource(R.string.settings_preview_images_segment_off),
-            ),
-            ChoiceOption(
-                ThumbnailStyle.LEFT_SMALL.name,
-                stringResource(R.string.story_thumbnail_left_hand_small),
-                stringResource(R.string.settings_preview_images_segment_left_small),
-            ),
-            ChoiceOption(
-                ThumbnailStyle.LEFT_LARGE.name,
-                stringResource(R.string.story_thumbnail_left_hand_large),
-                stringResource(R.string.settings_preview_images_segment_left_large),
-            ),
-            ChoiceOption(
-                ThumbnailStyle.RIGHT_SMALL.name,
-                stringResource(R.string.story_thumbnail_right_hand_small),
-                stringResource(R.string.settings_preview_images_segment_right_small),
-            ),
-            ChoiceOption(
-                ThumbnailStyle.RIGHT_LARGE.name,
-                stringResource(R.string.story_thumbnail_right_hand_large),
-                stringResource(R.string.settings_preview_images_segment_right_large),
-            ),
-        )
     val browserOptions =
         listOf(
             ChoiceOption(DefaultBrowser.SYSTEM_DEFAULT.name, "System default"),
@@ -543,7 +489,6 @@ fun SettingsScreen(
         )
     val confirmMarkReadTitle = stringResource(R.string.settings_confirm_mark_all_read).stripTrailingEllipsis()
     val markStoryReadTitle = stringResource(R.string.settings_mark_story_read_title)
-    val previewImagesTitle = stringResource(R.string.settings_preview_images_title)
     val defaultBrowserTitle = stringResource(R.string.default_browser).stripTrailingEllipsis()
     val listenSpeedTitle = stringResource(R.string.settings_listen_speed)
     // SettingsScreen.kt offers the presets, plus a custom rate set from the player so it still reads as chosen.
@@ -864,24 +809,13 @@ fun SettingsScreen(
                 onSelected = { onStringChanged(PrefConstants.STORY_TOOLBAR_POSITION, it) },
             )
             RowDivider(palette)
-            SegmentedSettingsRow(
-                title = stringResource(R.string.settings_content_preview).stripTrailingEllipsis(),
-                icon = Icons.AutoMirrored.Rounded.ShortText,
-                iconColor = NewsblurOrange,
-                selectedValue = state.storyContentPreviewStyle,
-                options = contentPreviewOptions,
+            ActionSettingsRow(
+                title = stringResource(R.string.settings_customize_story_titles_style),
+                icon = Icons.Rounded.Palette,
+                iconColor = NewsblurBlue,
+                subtitle = stringResource(R.string.settings_customize_story_titles_style_sum),
                 palette = palette,
-                onSelected = { onStringChanged(PrefConstants.STORIES_SHOW_PREVIEWS_STYLE, it) },
-            )
-            RowDivider(palette)
-            SegmentedSettingsRow(
-                title = previewImagesTitle,
-                icon = Icons.Rounded.Photo,
-                iconColor = NewsblurGreen,
-                selectedValue = state.thumbnailStyle,
-                options = thumbnailOptions,
-                palette = palette,
-                onSelected = { onStringChanged(PrefConstants.STORIES_THUMBNAIL_STYLE, it) },
+                onClick = onOpenStoryTitlesStyle,
             )
         }
 

@@ -96,6 +96,43 @@ void drawLinearGradient(CGContextRef context, CGRect rect, CGColorRef startColor
     return NO;
 }
 
++ (NSArray<NSValue *> *)occlusionReservedRegionsInView:(UIView *)view {
+    // Utilities.m bridges UIView.reservedRegions(ofKind: .occlusion) so earlier SDKs and Mac Catalyst still build.
+#if !TARGET_OS_MACCATALYST && __IPHONE_OS_VERSION_MAX_ALLOWED >= 270100
+    if (@available(iOS 27.1, *)) {
+        NSArray<UIViewReservedRegion *> *regions =
+            [view reservedRegionsOfKind:[UIViewReservedRegionKind occlusionRegionKind]
+                                options:UIViewReservedRegionQueryOptionsNone];
+        NSMutableArray<NSValue *> *frames = [NSMutableArray arrayWithCapacity:regions.count];
+        for (UIViewReservedRegion *region in regions) {
+            CGRect rect = region.frame;
+            if (!region.isActive || CGRectIsNull(rect) || CGRectIsInfinite(rect)) continue;
+            if (rect.size.width <= 0 || rect.size.height <= 0) continue;
+            [frames addObject:[NSValue valueWithCGRect:rect]];
+        }
+        return [frames copy];
+    }
+#endif
+    return @[];
+}
+
++ (void)configureCompactHorizontalBarItem:(UIBarButtonItem *)item compact:(BOOL)compact {
+    // Utilities.m bridges iOS 26/27 horizontal bar compaction so earlier SDKs and Mac Catalyst still build.
+#if !TARGET_OS_MACCATALYST && __IPHONE_OS_VERSION_MAX_ALLOWED >= 260000
+    if (@available(iOS 26.0, *)) {
+        item.hidesSharedBackground = compact;
+    }
+#endif
+#if !TARGET_OS_MACCATALYST && __IPHONE_OS_VERSION_MAX_ALLOWED >= 270000
+    if (@available(iOS 27.0, *)) {
+        item.paddingRemoved = compact;
+        item.visibilityPriority = compact
+            ? UIBarButtonItemVisibilityPriorityHigh
+            : UIBarButtonItemVisibilityPriorityStandard;
+    }
+#endif
+}
+
 + (nullable id<UIInteraction>)installHingeInteractionOnView:(UIView *)view
                                                     handler:(void (^)(NBDuoHingeStatus status, CGFloat angleRadians, BOOL available))handler {
     // Utilities.m bridges UIHingeInteraction so Duo posture logic stays in Swift while compiling cleanly on older SDKs.

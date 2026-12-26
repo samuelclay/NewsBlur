@@ -543,6 +543,7 @@ class ReaderAppearance: NSObject {
         case titleSpacingKey: return splitSpacingKey
         case titleFontSizeKey: return splitFontSizeKey
         case "st_image_tier": return "ss_image_tier"
+        case "st_image_side": return "ss_image_side"
         case "st_show": return "ss_show"
         default:
             if key.hasPrefix("st_") {
@@ -1689,6 +1690,24 @@ class ReaderAppearance: NSObject {
         if let legacy = legacyValue(key) {
             return legacy
         }
+        // ReaderAppearance.swift: preserve legacy Preferences hide-preview, hide-image, and spacing choices
+        // across Magazine and Grid until the reader explicitly customizes those views.
+        if key == "sm_preview" || key == "sg_preview" {
+            if let explicitPreview = explicitlyStoredString(forKey: previewTextKey),
+               explicitPreview == "title" || explicitPreview == "none" {
+                return "title"
+            }
+        }
+        if key == "sm_image" || key == "sg_aspect" {
+            if explicitlyStoredString(forKey: previewImageKey) == "none" {
+                return "none"
+            }
+        }
+        if key == "sm_spacing" || key == "sg_spacing" {
+            if let explicitSpacing = explicitlyStoredString(forKey: feedSpacingKey) {
+                return explicitSpacing
+            }
+        }
         if let parent = inherited[key] {
             if key == splitPreviewTextKey || key == splitPreviewImageKey {
                 if let explicitParent = explicitlyStoredString(forKey: parent) {
@@ -1975,12 +1994,45 @@ class ReaderAppearance: NSObject {
         }
     }
 
+    private static func imageSideValue(for area: ReaderAppearanceArea) -> String {
+        let ip = value(linearKey(previewImageKey, for: area))
+        return ip.hasSuffix("_left") ? "left" : "right"
+    }
+
+    private static func imageSideDefault(for area: ReaderAppearanceArea, baseline: [String: String]) -> String {
+        let ipKey = linearKey(previewImageKey, for: area)
+        let ip = baseline[ipKey] ?? "small_right"
+        return ip.hasSuffix("_left") ? "left" : "right"
+    }
+
+    private static func handleImageSideSet(_ newValue: String, area: ReaderAppearanceArea) {
+        let ipKey = linearKey(previewImageKey, for: area)
+        if area == .titles {
+            pinInherited(for: previewImageKey)
+        }
+        let curIp = value(ipKey)
+        guard !curIp.isEmpty, curIp != "none" else { return }
+        let size = curIp.hasPrefix("large_") ? "large" : "small"
+        let side = (newValue == "left") ? "left" : "right"
+        defaults.set("\(size)_\(side)", forKey: ipKey)
+        pinCustomizeKey(ipKey, area: area)
+        invalidateCache()
+        NotificationCenter.default.post(name: didChangeNotification, object: ipKey)
+        if area == .titles {
+            shareWithWidget()
+        }
+    }
+
     static func virtualValue(for key: String) -> String {
         switch key {
         case "st_image_tier":
             return imageTierValue(for: .titles)
         case "ss_image_tier":
             return imageTierValue(for: .split)
+        case "st_image_side":
+            return imageSideValue(for: .titles)
+        case "ss_image_side":
+            return imageSideValue(for: .split)
         case "sm_image_toggle":
             return value("sm_image") == "none" ? "none" : "show"
         case "sd_tags_tier":
@@ -1998,6 +2050,10 @@ class ReaderAppearance: NSObject {
             return imageTierDefault(for: .titles, baseline: baseline)
         case "ss_image_tier":
             return imageTierDefault(for: .split, baseline: baseline)
+        case "st_image_side":
+            return imageSideDefault(for: .titles, baseline: baseline)
+        case "ss_image_side":
+            return imageSideDefault(for: .split, baseline: baseline)
         case "sm_image_toggle":
             return baseline["sm_image"] == "none" ? "none" : "show"
         case "sd_tags_tier":
@@ -2016,6 +2072,12 @@ class ReaderAppearance: NSObject {
             return true
         case "ss_image_tier":
             handleImageTierSet(newValue, area: .split)
+            return true
+        case "st_image_side":
+            handleImageSideSet(newValue, area: .titles)
+            return true
+        case "ss_image_side":
+            handleImageSideSet(newValue, area: .split)
             return true
         case "sm_image_toggle":
             if newValue == "none" {
@@ -2087,6 +2149,25 @@ class ReaderAppearance: NSObject {
                 if !inheritedVal.isEmpty {
                     defaults.set(inheritedVal, forKey: child)
                 }
+            }
+        }
+        if parentKey == previewTextKey,
+           let explicitPreview = explicitlyStoredString(forKey: previewTextKey),
+           explicitPreview == "title" || explicitPreview == "none" {
+            for cardKey in ["sm_preview", "sg_preview"] where (defaults.string(forKey: cardKey) ?? "").isEmpty {
+                defaults.set("title", forKey: cardKey)
+            }
+        }
+        if parentKey == previewImageKey,
+           explicitlyStoredString(forKey: previewImageKey) == "none" {
+            for cardKey in ["sm_image", "sg_aspect"] where (defaults.string(forKey: cardKey) ?? "").isEmpty {
+                defaults.set("none", forKey: cardKey)
+            }
+        }
+        if parentKey == feedSpacingKey,
+           let explicitSpacing = explicitlyStoredString(forKey: feedSpacingKey) {
+            for cardKey in ["sm_spacing", "sg_spacing"] where (defaults.string(forKey: cardKey) ?? "").isEmpty {
+                defaults.set(explicitSpacing, forKey: cardKey)
             }
         }
     }
@@ -3869,9 +3950,9 @@ class ReaderAppearance: NSObject {
     private static func previewOptions(shortValue: String, longValue: String) -> [ReaderAppearanceOption] {
         [
             option("title", NBLocalization.text("Hide"), isHide: true),
-            option(shortValue, NBLocalization.text("Short")),
-            option("medium", NBLocalization.text("Medium")),
-            option(longValue, NBLocalization.text("Long")),
+            option(shortValue, NBLocalization.text("Short", context: "preview length")),
+            option("medium", NBLocalization.text("Medium", context: "preview length")),
+            option(longValue, NBLocalization.text("Long", context: "preview length")),
         ]
     }
 
@@ -3922,7 +4003,8 @@ class ReaderAppearance: NSObject {
                 option(key("st_time"), NBLocalization.text("Date"), iconName: "clock"),
                 option(key("st_dot"), NBLocalization.text("Unread dot"), iconName: "dot"),
             ]
-            let imageOpts: [ReaderAppearanceOption] = StoryRowLayout.usesFixedImageFrame(for: area)
+            let usesFixedFrame = StoryRowLayout.usesFixedImageFrame(for: area)
+            let imageOpts: [ReaderAppearanceOption] = usesFixedFrame
                 ? [option("none", NBLocalization.text("Hide"), isHide: true), option("show", NBLocalization.text("Show"))]
                 : [
                     option("none", NBLocalization.text("Hide"), isHide: true),
@@ -4002,6 +4084,21 @@ class ReaderAppearance: NSObject {
             }
             if style.name != "wire" {
                 rows.append(spectrum(key("st_image_tier"), title: NBLocalization.text("Image"), options: imageOpts, isVirtual: true))
+                let showsImageSide = !usesFixedFrame
+                    && style.name != "timeline"
+                    && !(style.name == "gazette" && variant.id == "front-page")
+                    && style.name != "dateline"
+                    && style.name != "block"
+                    && value(key(previewImageKey)) != "none"
+                if showsImageSide {
+                    // ReaderAppearance.swift: FeedDetailTableCell.m mirrors story rows in RTL, so "left" sits on the physical right.
+                    let startLabel = NBLocalization.isRightToLeft ? NBLocalization.text("Right") : NBLocalization.text("Left")
+                    let endLabel = NBLocalization.isRightToLeft ? NBLocalization.text("Left") : NBLocalization.text("Right")
+                    rows.append(spectrum(key("st_image_side"), title: NBLocalization.text("Image side"), options: [
+                        option("left", startLabel),
+                        option("right", endLabel),
+                    ], isVirtual: true))
+                }
             }
             rows += [
                 spectrum(key("st_title"), title: NBLocalization.text("Title"), options: weightOptions),

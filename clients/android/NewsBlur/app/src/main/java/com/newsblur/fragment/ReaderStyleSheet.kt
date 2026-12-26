@@ -53,6 +53,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -907,10 +909,22 @@ private fun SpectrumRow(
                     .padding(2.dp),
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
+            val isRtl = LocalLayoutDirection.current == LayoutDirection.Rtl
             setting.options.forEach { option ->
                 val isSelected = option.value == selectedVal
                 val isDefault = option.value == setting.defaultOptionValue
-                val title = option.label ?: stringResource(option.title)
+                // ReaderStyleSheet.kt: view_story_row.xml mirrors start/end thumbnails in RTL, so show physical side labels.
+                val titleRes =
+                    if (setting.key == "st_image_side" && isRtl) {
+                        when (option.value) {
+                            "left" -> R.string.reader_style_right
+                            "right" -> R.string.reader_style_left
+                            else -> option.title
+                        }
+                    } else {
+                        option.title
+                    }
+                val title = option.label ?: stringResource(titleRes)
                 val ink =
                     when {
                         isSelected -> colors.onChipSelected

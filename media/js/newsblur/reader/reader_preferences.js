@@ -196,10 +196,8 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
         return this.make_tab('general', [
             this.make_group(gettext('Appearance'), [
                 this.make_row('NB-preference-appearance', gettext('Theme'), null, this.make_theme_chooser()),
-                this.make_row('NB-preference-density', gettext('Spacing'), gettext('Rows in the sidebar and the story list'), this.make_cards('density', [
-                    { value: 'compact', caption: gettext('Compact'), art: 'density-compact', tip: gettext('Compact spacing: more dense') },
-                    { value: 'comfortable', caption: gettext('Comfortable'), art: 'density-comfortable', tip: gettext('Comfortable spacing: less dense') }
-                ])),
+                this.make_row('NB-preference-style-link-general', gettext('Spacing & fonts'), gettext('Density, fonts, and row styles live in the Style menu'),
+                    $.make('a', { className: 'NB-pref-action NB-splash-link NB-link-open-style', 'data-area': 'feeds', href: '#' }, gettext('Customize in Style →'))),
                 // reader_preferences.js: Motion is two stored preferences, animations and reduce_motion.
                 // None turns animations off, Reduced keeps them with reduce_motion on, Full is neither.
                 this.make_row('NB-preference-motion', gettext('Motion'), gettext('How panes and stories move'), [
@@ -253,8 +251,6 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
     },
 
     make_feeds_tab: function () {
-        // rtl_css.py mirrors the saved thumbnail side. The pictures and captions use physical sides.
-        var rtl = NEWSBLUR.utils.is_rtl();
         return this.make_tab('feeds', [
             this.make_group(gettext('Sidebar'), [
                 this.make_row('NB-preference-feedorder', gettext('Site order'), null, this.make_cards('feed_order', [
@@ -315,17 +311,8 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
                         ])
                     ])
                 ]),
-                this.make_row('NB-preference-showcontentpreview', gettext('Story content preview'), null, this.make_cards('show_content_preview', [
-                    { value: 1, caption: gettext('Title and preview'), art: 'preview-on', tip: gettext('Show a preview of the story') },
-                    { value: 0, caption: gettext('Title only'), art: 'preview-off', tip: gettext('Don\'t show a preview, only show the story title') }
-                ])),
-                this.make_row('NB-preference-showimagepreview', gettext('Image preview'), null, this.make_cards('image_preview', [
-                    { value: rtl ? 'small-right' : 'small-left', caption: gettext('Small, left'), art: 'image-small-left', tip: gettext('Small image thumbnail on the left') },
-                    { value: rtl ? 'small-left' : 'small-right', caption: gettext('Small, right'), art: 'image-small-right', tip: gettext('Small image thumbnail on the right') },
-                    { value: rtl ? 'large-right' : 'large-left', caption: gettext('Large, left'), art: 'image-large-left', tip: gettext('Large image thumbnail on the left') },
-                    { value: rtl ? 'large-left' : 'large-right', caption: gettext('Large, right'), art: 'image-large-right', tip: gettext('Large image thumbnail on the right') },
-                    { value: 'none', caption: gettext('None'), art: 'image-none', tip: gettext('Don\'t show a thumbnail') }
-                ])),
+                this.make_row('NB-preference-style-link-titles', gettext('Previews & style'), gettext('Text previews, image previews, image side, and row styles live in the Style menu'),
+                    $.make('a', { className: 'NB-pref-action NB-splash-link NB-link-open-style', 'data-area': 'titles', href: '#' }, gettext('Customize story titles in Style →'))),
                 this.make_row('NB-preference-realtimenewstories', gettext('New stories'), gettext('Show new stories as they arrive'), this.make_cards('realtime_new_stories', [
                     { value: 'true', caption: gettext('In a pill'), art: 'pill-on', tip: gettext('Offer them in an "N new stories" pill') },
                     { value: 'false', caption: gettext('On reload'), art: 'pill-off', tip: gettext('Only show them when the list reloads') }
@@ -949,30 +936,6 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
                 return false;
             }
         });
-        $('input[name=density]', $modal).each(function () {
-            if ($(this).val() == "" + NEWSBLUR.Preferences.density) {
-                $(this).prop('checked', true);
-                return false;
-            }
-        });
-        var active_content_preview = (NEWSBLUR.Appearance && NEWSBLUR.Appearance.linear_pref('show_content_preview')) ||
-            NEWSBLUR.Preferences.show_content_preview;
-        var content_preview_val = (active_content_preview === 'title' || active_content_preview === 0 ||
-            active_content_preview === '0' || active_content_preview === false) ? '0' : '1';
-        $('input[name=show_content_preview]', $modal).each(function () {
-            if ($(this).val() == content_preview_val) {
-                $(this).prop('checked', true);
-                return false;
-            }
-        });
-        var active_image_preview = (NEWSBLUR.Appearance && NEWSBLUR.Appearance.linear_pref('image_preview')) ||
-            NEWSBLUR.Preferences.image_preview || 'none';
-        $('input[name=image_preview]', $modal).each(function () {
-            if ($(this).val() == active_image_preview) {
-                $(this).prop('checked', true);
-                return false;
-            }
-        });
         $('input[name=doubleclick_feed]', $modal).each(function () {
             if ($(this).val() == NEWSBLUR.Preferences.doubleclick_feed) {
                 $(this).prop('checked', true);
@@ -1060,7 +1023,10 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
         this.update_story_sideoption_sticky_preference();
         _.each(["email", "save", "train", "share", "related", "ask_ai", "listen"], function (sideoption) {
             var sideoption_name = "show_sideoption_" + sideoption;
-            $('input#NB-preference-story-sideoption-' + sideoption, $modal).prop('checked', NEWSBLUR.Preferences[sideoption_name]);
+            var checked = sideoption == 'listen' ?
+                NEWSBLUR.Preferences[sideoption_name] !== false :
+                !!NEWSBLUR.Preferences[sideoption_name];
+            $('input#NB-preference-story-sideoption-' + sideoption, $modal).prop('checked', checked);
         });
         $('input[name=highlights]', $modal).each(function () {
             if ($(this).val() == "" + NEWSBLUR.Preferences.highlights) {
@@ -1373,28 +1339,10 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
         this.saving = true;
 
         // reader_preferences.js: story titles follow the feed list's font, size and spacing until
-        // they have their own (views/appearance_popover.js pin_inherited), so a change made here
-        // to the feed list's leaves the story titles as they were.
+        // they have their own (views/appearance_popover.js pin_inherited).
         _.each(['feed_size', 'density', 'feed_font'], function (pref) {
-            if (pref in changed) NEWSBLUR.Appearance.pin_inherited(pref);
+            if (pref in changed && NEWSBLUR.Appearance) NEWSBLUR.Appearance.pin_inherited(pref);
         });
-
-        // reader_preferences.js: Story content preview and Image preview in Preferences apply to
-        // both Split and List story titles so turning previews off here always takes effect.
-        if (NEWSBLUR.Appearance) {
-            if ('show_content_preview' in changed) {
-                var preview_pref = (changed['show_content_preview'] == '0' || changed['show_content_preview'] === false || changed['show_content_preview'] == 'title') ? 'title' : 'medium';
-                changed['show_content_preview'] = preview_pref;
-                changed['ss_content_preview'] = preview_pref;
-                NEWSBLUR.Appearance.pin_customize_key('titles', 'show_content_preview');
-                NEWSBLUR.Appearance.pin_customize_key('split', 'ss_content_preview');
-            }
-            if ('image_preview' in changed) {
-                changed['ss_image_preview'] = changed['image_preview'];
-                NEWSBLUR.Appearance.pin_customize_key('titles', 'image_preview');
-                NEWSBLUR.Appearance.pin_customize_key('split', 'ss_image_preview');
-            }
-        }
 
         this.model.save_preferences(changed, function (data) {
             self.saving = false;
@@ -1454,6 +1402,18 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
         if (changed['realtime_new_stories'] === false) {
             // reader_preferences.js: turning the pill off drops the stories it was holding.
             NEWSBLUR.reader.clear_realtime_new_stories();
+        }
+        if (_.any(['default_order', 'default_read_filter', 'story_clustering'], function (name) { return name in changed; })) {
+            if (NEWSBLUR.reader.active_feed && NEWSBLUR.reader.reload_feed) {
+                NEWSBLUR.reader.reload_feed();
+            }
+        }
+        if (_.any(Object.keys(changed), function (name) { return name.indexOf('show_sideoption_') === 0 || name.indexOf('story_share_') === 0; })) {
+            $('.NB-feed-story').each(function () {
+                if (this.nb_story_detail_view && this.nb_story_detail_view.refresh_sideoptions) {
+                    this.nb_story_detail_view.refresh_sideoptions();
+                }
+            });
         }
     },
 
@@ -1516,11 +1476,33 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
         $('.NB-preference-story-sideoption-sticky', this.$modal).toggle(placement == 'right');
     },
 
+    close_and_open_style: function (area) {
+        this.close(function () {
+            if (!NEWSBLUR.Appearance) return;
+            var $feeds_trigger = $('.NB-appearance-trigger-feeds').filter(':visible').first();
+            var fallback = $feeds_trigger.length ? {
+                anchor: function () { return $('.NB-appearance-trigger-feeds').filter(':visible').first(); },
+                placement: '-bottom',
+                offset: { top: $feeds_trigger.outerHeight(), left: 0 },
+                overlay_top: true,
+                overlay_bottom: false
+            } : null;
+            NEWSBLUR.Appearance.open_area(area || 'titles', fallback);
+        });
+    },
+
     clear_overrides: function (type) {
         var $sublabel = $('.NB-clear-overrides-' + type, this.$modal);
         $sublabel.text(gettext('Resetting...')).removeClass('NB-splash-link');
         NEWSBLUR.assets.clear_view_settings(type, _.bind(function (data) {
             $sublabel.text(interpolate(ngettext("Cleared %(count)s override.", "Cleared %(count)s overrides.", data.removed), {count: data.removed}, true));
+            if (type == 'layout' && NEWSBLUR.reader.apply_story_styling) {
+                NEWSBLUR.reader.apply_story_styling(true);
+            } else if (type == 'order' && NEWSBLUR.reader.active_feed && NEWSBLUR.reader.reload_feed) {
+                NEWSBLUR.reader.reload_feed();
+            } else if (type == 'view' && NEWSBLUR.reader.active_feed && NEWSBLUR.reader.switch_to_correct_view) {
+                NEWSBLUR.reader.switch_to_correct_view();
+            }
         }, this));
     },
 
@@ -1554,6 +1536,10 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
             e.preventDefault();
 
             self.save_preferences();
+        });
+        $.targetIs(e, { tagSelector: '.NB-link-open-style' }, function ($t, $p) {
+            e.preventDefault();
+            self.close_and_open_style($t.attr('data-area'));
         });
         $.targetIs(e, { tagSelector: '.NB-link-account-email-settings' }, function ($t, $p) {
             e.preventDefault();

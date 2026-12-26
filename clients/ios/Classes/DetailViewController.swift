@@ -2793,8 +2793,10 @@ class DetailViewController: BaseViewController {
         
         let currentFeedsWidth = splitViewController?.primaryColumnWidth ?? 320
         
-        // SplitViewController.swift saves explicit divider drags. Keep the preferred width through temporary layout clamps.
-        if (splitViewController as? SplitViewController)?.preservesPreferredSidebarWidth != true,
+        // SplitViewController.swift saves explicit divider drags. Keep the preferred width through temporary layout clamps
+        // and never overwrite it with the full closed width while collapsed.
+        if !isCompact, splitViewController?.isCollapsed != true,
+           (splitViewController as? SplitViewController)?.preservesPreferredSidebarWidth != true,
            currentFeedsWidth != feedsWidth {
             feedsWidth = currentFeedsWidth
         }

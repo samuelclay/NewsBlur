@@ -2225,3 +2225,87 @@ test('Split byline and Date · Author order DOM wrapper and CSS selectors cover 
     assert.match(rows_css, /NB-st-row-section[\s\S]*?body\.NB-st-order-date-author:not\(\.NB-st-meta-time\) &:has\(\.NB-storytitles-kicker-site\) \.story_date::before/);
     assert.match(rows_css, /@container story-meta \(width < 17em\)/);
 });
+
+
+test('Image side (st_image_side / ss_image_side) switches Left/Right independently, hides when Image is hidden or fixed, and legacy Preferences inherit across Split, List, Magazine, and Grid', () => {
+    const env = load_appearance_env({
+        preferences: {
+            density: 'compact',
+            show_content_preview: 0,
+            image_preview: 'none',
+            story_layout: 'split',
+            st_row: 'standard',
+            sm_layout: 'standard',
+            sg_card: 'standard',
+            sm_preview: undefined,
+            sg_preview: undefined,
+            sm_image: undefined,
+            sg_aspect: undefined,
+        },
+        story_layout: 'split',
+    });
+
+    // Legacy Preferences (density=compact, show_content_preview=0, image_preview=none) inherit across Split, List, Magazine, and Grid.
+    assert.equal(env.Appearance.effective_pref('story_title_density', 'titles'), 'compact');
+    assert.equal(env.Appearance.effective_pref('ss_density', 'split'), 'compact');
+    assert.equal(env.Appearance.effective_pref('sm_spacing', 'magazine'), 'compact');
+    assert.equal(env.Appearance.effective_pref('sg_spacing', 'grid'), 'compact');
+
+    assert.equal(env.Appearance.effective_pref('show_content_preview', 'titles'), 'title');
+    assert.equal(env.Appearance.effective_pref('ss_content_preview', 'split'), 'title');
+    assert.equal(env.Appearance.effective_pref('sm_preview', 'magazine'), 'title');
+    assert.equal(env.Appearance.effective_pref('sg_preview', 'grid'), 'title');
+
+    assert.equal(env.Appearance.effective_pref('image_preview', 'titles'), 'none');
+    assert.equal(env.Appearance.effective_pref('ss_image_preview', 'split'), 'none');
+    assert.equal(env.Appearance.effective_pref('sm_image', 'magazine'), 'none');
+    assert.equal(env.Appearance.effective_pref('sg_aspect', 'grid'), 'none');
+
+    // Changing List preview/image pins Magazine & Grid inherited values first so they stay hidden.
+    env.Appearance.change('titles', 'show_content_preview', 'medium');
+    env.Appearance.change_virtual('titles', 'st_image_tier', 'large');
+    assert.equal(env.Appearance.effective_pref('sm_preview', 'magazine'), 'title');
+    assert.equal(env.Appearance.effective_pref('sg_preview', 'grid'), 'title');
+    assert.equal(env.Appearance.effective_pref('sm_image', 'magazine'), 'none');
+    assert.equal(env.Appearance.effective_pref('sg_aspect', 'grid'), 'none');
+    assert.equal(env.Appearance.effective_pref('image_preview', 'titles'), 'large-right');
+    assert.equal(env.Appearance.effective_pref('ss_image_preview', 'split'), 'none');
+
+    // Image side control visibility & Left/Right switching in List and Split.
+    const list_menu = env.Appearance.attach({ append() {} }, 'titles');
+    const side_row = (menu, key) => menu.find_all((n) => n.hasClass(`NB-appearance-control-${key}`))[0];
+    env.Appearance.mark(list_menu, 'titles');
+    assert.equal(side_row(list_menu, 'st_image_side').visible, true, 'Image side shows when List has a side image');
+
+    env.Appearance.change_virtual('titles', 'st_image_side', 'left');
+    assert.equal(env.Appearance.effective_pref('image_preview', 'titles'), 'large-left', 'Switching to Left preserves large size');
+    assert.equal(env.Appearance.effective_pref('ss_image_preview', 'split'), 'none', 'Split stays independent');
+
+    // Hiding Image hides Image side.
+    env.Appearance.change_virtual('titles', 'st_image_tier', 'none');
+    env.Appearance.mark(list_menu, 'titles');
+    assert.equal(side_row(list_menu, 'st_image_side').visible, false, 'Image side hides when Image is Hide');
+
+    // Fixed-frame layouts and Wire hide Image side even when Image is shown.
+    for (const [style_name, variant_id] of [
+        ['wire', 'default'],
+        ['timeline', 'default'],
+        ['cover', 'default'],
+        ['duplex', 'default'],
+        ['gazette', 'front-page'],
+        ['card', 'banner'],
+    ]) {
+        env.Appearance.choose_style('titles', style_name, variant_id);
+        env.Appearance.mark(list_menu, 'titles');
+        assert.equal(side_row(list_menu, 'st_image_side').visible, false, `Image side hides on ${style_name}:${variant_id}`);
+    }
+
+    // Split image side works independently.
+    const split_menu = env.Appearance.attach({ append() {} }, 'split');
+    env.Appearance.choose_style('split', 'standard');
+    env.Appearance.change_virtual('split', 'ss_image_tier', 'small');
+    env.Appearance.mark(split_menu, 'split');
+    assert.equal(side_row(split_menu, 'ss_image_side').visible, true);
+    env.Appearance.change_virtual('split', 'ss_image_side', 'left');
+    assert.equal(env.Appearance.effective_pref('ss_image_preview', 'split'), 'small-left');
+});

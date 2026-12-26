@@ -983,6 +983,10 @@ NEWSBLUR.Appearance = {
                             ['medium', gettext('Medium')],
                             ['large', gettext('Large')]
                         ] },
+                        { virtual: 'ss_image_side', spectrum: true, label: gettext('Image side'), icon: 'position', options: [
+                            ['left', start_label],
+                            ['right', end_label]
+                        ] },
                         { key: 'title', def: 'bold', spectrum: true, label: gettext('Title'), icon: 'weight', options: weights },
                         { key: 'read', def: 'dim', spectrum: true, label: gettext('Read stories'), icon: 'read', options: read_styles },
                         split_density,
@@ -1044,6 +1048,10 @@ NEWSBLUR.Appearance = {
                             ['medium', gettext('Medium')],
                             ['large', gettext('Large')]
                         ] },
+                        { virtual: 'st_image_side', spectrum: true, label: gettext('Image side'), icon: 'position', options: [
+                            ['left', start_label],
+                            ['right', end_label]
+                        ] },
                         { key: 'title', def: 'bold', spectrum: true, label: gettext('Title'), icon: 'weight', options: weights },
                         { key: 'read', def: 'dim', spectrum: true, label: gettext('Read stories'), icon: 'read', options: read_styles },
                         title_density,
@@ -1097,7 +1105,7 @@ NEWSBLUR.Appearance = {
                         ] },
                         { key: 'title', def: 'bold', spectrum: true, label: gettext('Title'), icon: 'weight', options: weights },
                         { key: 'read', def: 'dim', spectrum: true, label: gettext('Read stories'), icon: 'read', options: read_styles },
-                        { key: 'spacing', def: 'comfortable', spectrum: true, label: gettext('Density'), icon: 'density', options: densities },
+                        { key: 'spacing', def: 'comfortable', inherit: 'density', spectrum: true, label: gettext('Density'), icon: 'density', options: densities },
                         { key: 'column', def: 'center', keep_on_preset: true, spectrum: true, label: gettext('Column'), icon: 'position', options: [
                             ['left', start_label], ['center', gettext('Center')], ['right', end_label], ['wide', gettext('Wide')]
                         ] },
@@ -1152,7 +1160,7 @@ NEWSBLUR.Appearance = {
                         ] },
                         { key: 'title', def: 'bold', spectrum: true, label: gettext('Title'), icon: 'weight', options: weights },
                         { key: 'read', def: 'dim', spectrum: true, label: gettext('Read stories'), icon: 'read', options: read_styles },
-                        { key: 'spacing', def: 'comfortable', spectrum: true, label: gettext('Density'), icon: 'density', options: densities },
+                        { key: 'spacing', def: 'comfortable', inherit: 'density', spectrum: true, label: gettext('Density'), icon: 'density', options: densities },
                         { key: 'cols', def: 'auto', keep_on_preset: true, spectrum: true, label: gettext('Columns'), icon: 'grid', options: [
                             ['auto', gettext('Auto')], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']
                         ] },
@@ -1365,6 +1373,7 @@ NEWSBLUR.Appearance = {
                         values: _.pluck(control.options, 0),
                         own: true,
                         prefix: area.prefix,
+                        inherit: control.inherit,
                         keep_on_preset: !!control.keep_on_preset
                     });
                 } else if (control.pref) {
@@ -1778,6 +1787,21 @@ NEWSBLUR.Appearance = {
         if (setting.switched) return (setting.pref == 'show_sideoption_listen' ? value !== false : !!value) ? 'on' : 'off';
         if (setting.inherit && (value === undefined || value === null || value === '')) {
             value = NEWSBLUR.Preferences[setting.inherit];
+        }
+        // appearance_popover.js: preserve legacy Preferences -> Feeds hide-preview / hide-image
+        // choices in Magazine and Grid until the reader explicitly customizes those views.
+        if ((setting.pref == 'sm_preview' || setting.pref == 'sg_preview') && (value === undefined || value === null || value === '')) {
+            var legacy_preview = NEWSBLUR.Preferences.show_content_preview;
+            if (legacy_preview === 'title' || legacy_preview === 0 || legacy_preview === '0' ||
+                legacy_preview === false || legacy_preview === 'false') {
+                return 'title';
+            }
+        }
+        if ((setting.pref == 'sm_image' || setting.pref == 'sg_aspect') && (value === undefined || value === null || value === '')) {
+            var legacy_image = NEWSBLUR.Preferences.image_preview;
+            if (legacy_image === 'none' || legacy_image === false || legacy_image === 'false') {
+                return 'none';
+            }
         }
         if (setting.pref == 'sg_cols') {
             if (value === undefined || value === null || value === '') {
@@ -2276,6 +2300,11 @@ NEWSBLUR.Appearance = {
             if (values[is_split ? 'ss_image' : 'st_image'] == 'square') return 'small';
             return 'medium';
         }
+        if (virtual_key == 'st_image_side' || virtual_key == 'ss_image_side') {
+            var side_is_split = virtual_key == 'ss_image_side';
+            var side_ip = String(values[side_is_split ? 'ss_image_preview' : 'image_preview'] || 'small-right');
+            return side_ip.indexOf('-left') !== -1 ? 'left' : 'right';
+        }
         if (virtual_key == 'sm_image_toggle') {
             return values.sm_image == 'none' ? 'none' : 'show';
         }
@@ -2294,6 +2323,11 @@ NEWSBLUR.Appearance = {
             if (ip.indexOf('large-') === 0) return 'large';
             if (baseline[is_split ? 'ss_image' : 'st_image'] == 'square') return 'small';
             return 'medium';
+        }
+        if (virtual_key == 'st_image_side' || virtual_key == 'ss_image_side') {
+            var side_is_split = virtual_key == 'ss_image_side';
+            var side_ip = String(baseline[side_is_split ? 'ss_image_preview' : 'image_preview'] || 'small-right');
+            return side_ip.indexOf('-left') !== -1 ? 'left' : 'right';
         }
         if (virtual_key == 'sm_image_toggle') {
             return baseline.sm_image == 'none' ? 'none' : 'show';
@@ -2333,6 +2367,16 @@ NEWSBLUR.Appearance = {
                 changed[shape_pref] = 'tall';
             }
             reset = true;
+        } else if (virtual_key == 'st_image_side' || virtual_key == 'ss_image_side') {
+            var side_is_split = virtual_key == 'ss_image_side';
+            var side_area = side_is_split ? 'split' : 'titles';
+            var side_ip_pref = side_is_split ? 'ss_image_preview' : 'image_preview';
+            var existing_ip = String(this.effective_pref(side_ip_pref, side_area) || 'small-right');
+            if (existing_ip != 'none') {
+                var size = existing_ip.indexOf('large-') === 0 ? 'large' : 'small';
+                changed[side_ip_pref] = size + '-' + (value == 'left' ? 'left' : 'right');
+                reset = true;
+            }
         } else if (virtual_key == 'sm_image_toggle') {
             if (value == 'none') {
                 changed.sm_image = 'none';
@@ -3047,6 +3091,9 @@ NEWSBLUR.Appearance = {
                 style.name != 'dateline' && values.ss_meta != 'time' && !split_single;
             $root.find('.NB-appearance-control-ss_order').toggle(split_order_visible);
             $root.find('.NB-appearance-control-ss_image_tier').toggle(style.name != 'wire');
+            $root.find('.NB-appearance-control-ss_image_side').toggle(
+                style.name != 'wire' && !fixed_titles_image && values.ss_image_preview != 'none'
+            );
             $root.find('.NB-appearance-control-ss_content_preview').toggle(style.name != 'cover');
             $root.find('.NB-appearance-control-ss_font').toggle(style.name != 'terminal');
             $root.find('.NB-appearance-control-story_pane_anchor').toggle(!$('body').hasClass('NB-mobile'));
@@ -3071,6 +3118,9 @@ NEWSBLUR.Appearance = {
                 style.name != 'dateline' && values.st_meta != 'time' && !titles_single;
             $root.find('.NB-appearance-control-st_order').toggle(titles_order_visible);
             $root.find('.NB-appearance-control-st_image_tier').toggle(style.name != 'wire');
+            $root.find('.NB-appearance-control-st_image_side').toggle(
+                style.name != 'wire' && !fixed_titles_image && values.image_preview != 'none'
+            );
             $root.find('.NB-appearance-control-show_content_preview').toggle(style.name != 'cover');
             $root.find('.NB-appearance-control-feed_font').toggle(style.name != 'terminal');
             var titles_column_visible = !$('body').hasClass('NB-mobile');
@@ -3334,13 +3384,26 @@ NEWSBLUR.Appearance = {
 
     pin_inherited: function (pref) {
         var self = this;
-        _.each(['titles', 'split'], function (area_name) {
+        _.each(['titles', 'split', 'magazine', 'grid'], function (area_name) {
             _.each(self.settings(area_name), function (setting) {
                 var current = NEWSBLUR.Preferences[setting.pref];
-                if (setting.inherit == pref && (current === undefined || current === null || current === '')) {
+                var is_unset = current === undefined || current === null || current === '';
+                if (!is_unset) return;
+                if (setting.inherit == pref) {
                     var inherited = self.global_value(setting);
                     if (inherited !== undefined) {
                         NEWSBLUR.assets.preference(setting.pref, inherited);
+                    }
+                } else if (pref == 'show_content_preview' && (setting.pref == 'sm_preview' || setting.pref == 'sg_preview')) {
+                    var legacy_preview = NEWSBLUR.Preferences.show_content_preview;
+                    if (legacy_preview === 'title' || legacy_preview === 0 || legacy_preview === '0' ||
+                        legacy_preview === false || legacy_preview === 'false') {
+                        NEWSBLUR.assets.preference(setting.pref, 'title');
+                    }
+                } else if (pref == 'image_preview' && (setting.pref == 'sm_image' || setting.pref == 'sg_aspect')) {
+                    var legacy_image = NEWSBLUR.Preferences.image_preview;
+                    if (legacy_image === 'none' || legacy_image === false || legacy_image === 'false') {
+                        NEWSBLUR.assets.preference(setting.pref, 'none');
                     }
                 }
             });

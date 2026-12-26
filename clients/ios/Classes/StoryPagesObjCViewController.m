@@ -180,37 +180,59 @@
     [self ensureTemporaryFullScreenButton];
     [self.storyActionsToolbarButton update];
 
+    DetailViewController *detail = self.appDelegate.detailViewController;
+    UINavigationItem *storiesNavigationItem = detail.storiesNavigationItem;
+
     if (self.usesVerticalReaderToolbar) {
         // StoryPagesObjCViewController.m places reader actions in the system bar instead of custom navigation views.
-        self.appDelegate.detailViewController.storiesNavigationItem.rightBarButtonItems = nil;
+        if (storiesNavigationItem.rightBarButtonItems != nil) {
+            storiesNavigationItem.rightBarButtonItems = nil;
+        }
         [self updateDuoFullscreenButton];
+        return;
+    }
+
+    BOOL isExpandedDuoHorizontal = self.isPhone && !self.isPhoneOrCompact && !self.isMac;
+    if (isExpandedDuoHorizontal &&
+        (detail.showsStoryTitlesBesideTiledFeeds ||
+         [self hasHiddenReaderAncestor] ||
+         !detail.hasVisibleStoryForSidebarLayout)) {
+        // StoryPagesObjCViewController.m hides Story Detail bar items when Story Detail is not visible on expanded Duo
+        // (Tiled Feeds + Titles, unselected source, or Grid/Magazine/List without an open story).
+        if (storiesNavigationItem.rightBarButtonItems.count > 0) {
+            storiesNavigationItem.rightBarButtonItems = nil;
+            UINavigationController *detailNavigation = detail.navigationController;
+            if ([detailNavigation isKindOfClass:DetailNavigationController.class]) {
+                [(DetailNavigationController *)detailNavigation updateFeedsTitleAfterSidebarUpdate];
+            }
+        }
         return;
     }
 
     NSMutableArray *items = [NSMutableArray array];
     self.temporaryFullScreenButton.hidden = NO;
-    [items addObject:originalStoryButton];
-    [items addObject:fontSettingsButton];
+    if (originalStoryButton) [items addObject:originalStoryButton];
+    if (fontSettingsButton) [items addObject:fontSettingsButton];
     // StoryPagesObjCViewController.m: right items fill in from the right edge, so Style lands left of the gear.
-    [items addObject:self.styleBarButton];
+    if (self.styleBarButton) [items addObject:self.styleBarButton];
     if (!self.isMac && self.storyActionsBarButton) {
         [items addObject:self.storyActionsBarButton];
     }
 
-    // Temporary full-screen toggle button (iPad only, not Mac).
+    // Temporary full-screen toggle button (iPad / expanded Duo, not Mac).
     if (!self.isPhoneOrCompact && !self.isMac) {
-        BOOL isTemporaryFullScreen = self.appDelegate.detailViewController.isTemporaryFullScreen || self.appDelegate.detailViewController.isDuoFullscreenReader;
+        BOOL isTemporaryFullScreen = detail.isTemporaryFullScreen || detail.isDuoFullscreenReader;
         NSString *behavior = [[NSUserDefaults standardUserDefaults] stringForKey:@"split_behavior"] ?: @"auto";
         BOOL isUserOverlayMode = [behavior isEqualToString:@"overlay"];
 
         BOOL shouldShowTemporaryFullScreenButton =
-            [StoryDetailFullscreenButtonDecision showsTemporaryFullscreenButtonWithStoryDetailVisible:self.appDelegate.detailViewController.hasVisibleStoryForSidebarLayout
+            [StoryDetailFullscreenButtonDecision showsTemporaryFullscreenButtonWithStoryDetailVisible:detail.hasVisibleStoryForSidebarLayout
                                                                                     isPhoneOrCompact:self.isPhoneOrCompact
                                                                                                isMac:self.isMac
                                                                                    isUserOverlayMode:isUserOverlayMode
                                                                                isTemporaryFullScreen:isTemporaryFullScreen];
 
-        if (shouldShowTemporaryFullScreenButton) {
+        if (shouldShowTemporaryFullScreenButton && self.temporaryFullScreenButton) {
             NSString *iconName = isTemporaryFullScreen
                 ? @"arrow.down.right.and.arrow.up.left"
                 : @"arrow.up.left.and.arrow.down.right";
@@ -220,11 +242,47 @@
         }
     }
 
-    if (!self.appDelegate.detailViewController.storyTitlesOnLeft) {
+    // StoryPagesObjCViewController.m omits Mark Read on expanded Duo because StoryTitlesHeaderBar provides it.
+    if (!detail.storyTitlesOnLeft && !isExpandedDuoHorizontal && markReadBarButton) {
         [items addObject:markReadBarButton];
     }
 
-    self.appDelegate.detailViewController.storiesNavigationItem.rightBarButtonItems = items;
+    if (originalStoryButton && !originalStoryButton.title.length) {
+        originalStoryButton.title = [NBLocalization text:@"Show original story"];
+    }
+    if (fontSettingsButton && !fontSettingsButton.title.length) {
+        fontSettingsButton.title = [NBLocalization text:@"Story settings"];
+    }
+    if (self.styleBarButton && !self.styleBarButton.title.length) {
+        self.styleBarButton.title = [NBLocalization text:@"Style"];
+    }
+    if (self.temporaryFullScreenButton && !self.temporaryFullScreenButton.title.length) {
+        self.temporaryFullScreenButton.title = [NBLocalization text:@"Toggle Full Screen"];
+    }
+    for (UIBarButtonItem *barItem in items) {
+        [Utilities configureCompactHorizontalBarItem:barItem compact:isExpandedDuoHorizontal];
+        if (isExpandedDuoHorizontal && barItem == self.temporaryFullScreenButton) {
+#if !TARGET_OS_MACCATALYST && __IPHONE_OS_VERSION_MAX_ALLOWED >= 260000
+            if (@available(iOS 26.0, *)) {
+                barItem.sharesBackground = YES;
+            }
+#endif
+#if !TARGET_OS_MACCATALYST && __IPHONE_OS_VERSION_MAX_ALLOWED >= 270100
+            if (@available(iOS 27.1, *)) {
+                // StoryPagesObjCViewController.m resets vertical axis preference after rotating Open Landscape -> Open Portrait.
+                barItem.axisBehavior = UIBarButtonItemAxisBehaviorAutomatic;
+            }
+#endif
+        }
+    }
+
+    if (![storiesNavigationItem.rightBarButtonItems isEqualToArray:items]) {
+        storiesNavigationItem.rightBarButtonItems = items;
+        UINavigationController *detailNavigation = detail.navigationController;
+        if ([detailNavigation isKindOfClass:DetailNavigationController.class]) {
+            [(DetailNavigationController *)detailNavigation updateFeedsTitleAfterSidebarUpdate];
+        }
+    }
 }
 
 - (void)setupStoryTitlesEdgeRevealGesture {
@@ -1049,10 +1107,25 @@
         self->inRotation = NO;
         
         [self updateStatusBarState];
+        [self updateReaderToolbarPresentation];
+        [self updateStoryTitleNavigationButtons];
 
         [self.view setNeedsLayout];
         [self.view layoutIfNeeded];
     }];
+}
+
+- (void)traitCollectionDidChange:(UITraitCollection *)previousTraitCollection {
+    [super traitCollectionDidChange:previousTraitCollection];
+    if (!self.isViewLoaded || !self.view.window) return;
+    BOOL verticalBarChanged = [Utilities usesSystemVerticalBar:self.traitCollection] !=
+        [Utilities usesSystemVerticalBar:previousTraitCollection];
+    if (verticalBarChanged ||
+        self.traitCollection.horizontalSizeClass != previousTraitCollection.horizontalSizeClass ||
+        self.traitCollection.verticalSizeClass != previousTraitCollection.verticalSizeClass) {
+        [self updateReaderToolbarPresentation];
+        [self updateStoryTitleNavigationButtons];
+    }
 }
 
 - (void)layoutForInterfaceOrientation:(UIInterfaceOrientation)interfaceOrientation {
@@ -1239,6 +1312,16 @@
 
 - (void)updateDuoFullscreenButton {
     if (!self.usesVerticalReaderToolbar) return;
+#if !TARGET_OS_MACCATALYST && __IPHONE_OS_VERSION_MAX_ALLOWED >= 270100
+    if (@available(iOS 27.1, *)) {
+        // StoryPagesObjCViewController.m restores vertical rail behavior after rotating Open Portrait -> Open Landscape.
+        self.temporaryFullScreenButton.axisBehavior = UIBarButtonItemAxisBehaviorVerticalPreferred;
+        self.temporaryFullScreenButton.hidesSharedBackground = NO;
+        self.temporaryFullScreenButton.sharesBackground = NO;
+        self.temporaryFullScreenButton.paddingRemoved = NO;
+        self.temporaryFullScreenButton.visibilityPriority = UIBarButtonItemVisibilityPriorityHigh;
+    }
+#endif
     DetailViewController *detail = self.appDelegate.detailViewController;
     BOOL canToggle = detail.canToggleDuoFullscreenReader;
     if (self.temporaryFullScreenButton.hidden != !canToggle) {

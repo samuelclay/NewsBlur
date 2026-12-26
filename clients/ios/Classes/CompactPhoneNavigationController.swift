@@ -105,6 +105,7 @@ final class DetailNavigationController: UINavigationController {
     private weak var feedsTitleOwner: DetailViewController?
     private var feedsTitleView: ExpandedFeedsNavigationTitleView?
     private var feedsTitleItem: UIBarButtonItem?
+    private var suppressedSidebarItem: UIBarButtonItem?
     private let centeredTitlePlaceholder = UIView(frame: CGRect(x: 0, y: 0, width: 1, height: 1))
     private weak var titleHeaderScrollOwner: DetailViewController?
     private weak var titleHeaderScrollView: UIScrollView?
@@ -270,33 +271,117 @@ final class DetailNavigationController: UINavigationController {
             item.titleView = centeredTitlePlaceholder
         }
         guard let leadingItem = feedsTitleItem else { return }
+        let usesVerticalBar = Utilities.usesSystemVerticalBar(traitCollection)
+        Utilities.configureCompactHorizontalBarItem(leadingItem, compact: !usesVerticalBar)
+        if #available(iOS 26.0, *) {
+            leadingItem.hidesSharedBackground = true
+            leadingItem.sharesBackground = false
+        }
         let settingsItem = detail.feedDetailViewController?.settingsBarButton
+        let sidebarItem = detail.feedDetailViewController?.sidebarBarButton
+        let suppressHorizontalSidebar = !usesVerticalBar && !detail.isDuoFullscreenReader &&
+            !detail.areStoryTitlesCollapsed && !detail.isDiscoverSitesVisible
         var otherItems = (item.leftBarButtonItems ?? []).filter { $0 !== leadingItem }
+        if suppressHorizontalSidebar, let sidebarItem, otherItems.contains(where: { $0 === sidebarItem }) {
+            otherItems.removeAll { $0 === sidebarItem }
+            suppressedSidebarItem = sidebarItem
+        } else if !suppressHorizontalSidebar, let restored = suppressedSidebarItem {
+            if !otherItems.contains(where: { $0 === restored }) {
+                otherItems.insert(restored, at: 0)
+            }
+            suppressedSidebarItem = nil
+        }
         if let settingsItem, otherItems.contains(where: { $0 === settingsItem }) {
             otherItems.removeAll { $0 === settingsItem }
             otherItems.append(settingsItem)
         }
         let availableWidth = navigationBar.bounds.width - navigationBar.safeAreaInsets.left - navigationBar.safeAreaInsets.right
         // CompactPhoneNavigationController.swift includes UIKit's additional bar margins when the tiled story column occupies the entire horizontal bar.
-        let barContentWidth = navigationBar.layoutMarginsGuide.layoutFrame.width
+        let layoutFrame = navigationBar.layoutMarginsGuide.layoutFrame
+        let barContentWidth = layoutFrame.width
         var columnWidth = min(availableWidth, barContentWidth > 0 ? barContentWidth : availableWidth)
         var columnCenter = navigationBar.safeAreaInsets.left + availableWidth / 2
+        var storiesColumnFrame: CGRect?
         if let storiesView = detail.feedDetailViewController?.viewIfLoaded,
            storiesView.window === view.window, !storiesView.isHidden, storiesView.bounds.width > 0 {
             let columnFrame = storiesView.convert(storiesView.bounds, to: navigationBar)
+            storiesColumnFrame = columnFrame
             columnWidth = min(columnWidth, columnFrame.width)
             columnCenter = columnFrame.midX
         }
-        // CompactPhoneNavigationController.swift reserves horizontal space for custom title actions while native actions occupy Duo's side rail.
-        let horizontalItems = Utilities.usesSystemVerticalBar(traitCollection)
-            ? otherItems.filter { $0.customView != nil } : otherItems
-        let otherItemsWidth = horizontalItems.reduce(CGFloat.zero) { width, button in
-            width + max(44, button.customView?.intrinsicContentSize.width ?? 44) + 8
+        let maximumWidth: CGFloat
+        if usesVerticalBar {
+            // CompactPhoneNavigationController.swift reserves horizontal space for custom title actions while native actions occupy Duo's side rail.
+            let horizontalItems = otherItems.filter { $0.customView != nil }
+            let otherItemsWidth = horizontalItems.reduce(CGFloat.zero) { width, button in
+                width + max(44, button.customView?.intrinsicContentSize.width ?? 44) + 8
+            }
+            maximumWidth = max(44, columnWidth - 32 - otherItemsWidth)
+        } else {
+            // CompactPhoneNavigationController.swift measures Duo Open Portrait's unoccluded horizontal navigation bar
+            // and reserves width for both left actions and right Story Detail actions so UIKit never collapses into "...".
+            let safeMinX = navigationBar.safeAreaInsets.left
+            let safeMaxX = navigationBar.bounds.width - navigationBar.safeAreaInsets.right
+            var barMinX = layoutFrame.width > 0 ? max(safeMinX, layoutFrame.minX) : safeMinX
+            var barMaxX = layoutFrame.width > 0 ? min(safeMaxX, layoutFrame.maxX) : safeMaxX
+            let barOcclusions = Utilities.occlusionReservedRegions(in: navigationBar).map(\.cgRectValue)
+            for occlusion in barOcclusions where !occlusion.isEmpty {
+                guard occlusion.maxY > navigationBar.bounds.minY && occlusion.minY < navigationBar.bounds.maxY else { continue }
+                if occlusion.midX >= navigationBar.bounds.midX {
+                    barMaxX = min(barMaxX, occlusion.minX)
+                } else {
+                    barMinX = max(barMinX, occlusion.maxX)
+                }
+            }
+            let unoccludedBarWidth = max(0, barMaxX - barMinX)
+            let visibleOtherItems = otherItems.filter { !$0.isHidden }
+            let visibleRightItems = (item.rightBarButtonItems ?? []).filter { !$0.isHidden }
+            // CompactPhoneNavigationController.swift ensures otherItems also have compact horizontal styling
+            // even when installed before DetailNavigationController took ownership (e.g. unit tests or rotation).
+            for other in visibleOtherItems {
+                Utilities.configureCompactHorizontalBarItem(other, compact: true)
+            }
+            // CompactPhoneNavigationController.swift uses the measured iOS 26/27 borderless horizontal item pitch
+            // (12pt inter-item gap, 30pt+ customView width, 44pt native image hit target).
+            func horizontalFootprint(of items: [UIBarButtonItem], leadingGap: CGFloat) -> CGFloat {
+                guard !items.isEmpty else { return 0 }
+                var total = leadingGap
+                for (index, button) in items.enumerated() {
+                    if index > 0 { total += 12 }
+                    if let custom = button.customView {
+                        let intrinsic = custom.intrinsicContentSize.width
+                        let rawWidth = intrinsic > 0 ? intrinsic : (custom.bounds.width > 0 ? custom.bounds.width : 30)
+                        total += max(30, rawWidth)
+                    } else {
+                        total += 44
+                    }
+                }
+                return total
+            }
+            let otherItemsWidth = horizontalFootprint(of: visibleOtherItems, leadingGap: 12)
+            let rightItemsWidth = horizontalFootprint(of: visibleRightItems, leadingGap: 0)
+            let interGroupGap: CGFloat = visibleRightItems.isEmpty ? 16 : 20
+            let barBudget = unoccludedBarWidth - otherItemsWidth - rightItemsWidth - interGroupGap
+            let columnBudget: CGFloat
+            if let columnFrame = storiesColumnFrame {
+                let columnEnd = min(barMaxX, columnFrame.maxX - 12)
+                columnBudget = (columnEnd - barMinX) - otherItemsWidth
+            } else {
+                columnBudget = barBudget
+            }
+            maximumWidth = max(44, min(columnBudget, barBudget))
         }
-        feedsTitleView?.update(plainTitle: item.title ?? detail.title, navigationBar: navigationBar,
-                               maximumWidth: max(44, columnWidth - 32 - otherItemsWidth), columnCenter: columnCenter)
+        let widthChanged = feedsTitleView?.update(plainTitle: item.title ?? detail.title, navigationBar: navigationBar,
+                                                  maximumWidth: maximumWidth, columnCenter: columnCenter) ?? false
         let desiredItems = [leadingItem] + otherItems
+        let isOverflowingOrDetached = item.overflowPresentationSource != nil ||
+            (feedsTitleView?.superview != nil && feedsTitleView?.isDescendant(of: navigationBar) == false)
         if item.leftBarButtonItems != desiredItems {
+            item.setLeftBarButtonItems(desiredItems, animated: false)
+        } else if widthChanged && isOverflowingOrDetached {
+            // CompactPhoneNavigationController.swift re-syncs leftBarButtonItems so UIKit drops stale detached
+            // _UIButtonBarButton measurements and exits overflow once maximumWidth shrinks.
+            item.setLeftBarButtonItems(otherItems, animated: false)
             item.setLeftBarButtonItems(desiredItems, animated: false)
         }
     }
@@ -304,7 +389,10 @@ final class DetailNavigationController: UINavigationController {
     private func restoreFeedsTitle() {
         if let item = feedsTitleOwner?.navigationItem, let title = feedsTitleView {
             if let leadingItem = feedsTitleItem {
-                let remaining = (item.leftBarButtonItems ?? []).filter { $0 !== leadingItem }
+                var remaining = (item.leftBarButtonItems ?? []).filter { $0 !== leadingItem }
+                if let restored = suppressedSidebarItem, !remaining.contains(where: { $0 === restored }) {
+                    remaining.insert(restored, at: 0)
+                }
                 item.setLeftBarButtonItems(remaining, animated: false)
             }
             let source = title.releaseSourceTitle()
@@ -316,6 +404,7 @@ final class DetailNavigationController: UINavigationController {
         feedsTitleOwner = nil
         feedsTitleView = nil
         feedsTitleItem = nil
+        suppressedSidebarItem = nil
     }
 }
 
@@ -442,6 +531,7 @@ final class DetailNavigationController: UINavigationController {
     private let spacing: CGFloat = 12
     private var maximumWidth: CGFloat = 0
     private var lastPreferredSize: CGSize = .zero
+    private var widthConstraint: NSLayoutConstraint?
     private weak var titleCoordinateView: UIView?
     private var columnCenter: CGFloat = 0
     private var sourceRendering: OriginalColorFeedTitleRendering?
@@ -450,6 +540,10 @@ final class DetailNavigationController: UINavigationController {
         self.sourceTitle = sourceTitle
         originalSourceFrame = sourceTitle?.frame
         super.init(frame: .zero)
+        translatesAutoresizingMaskIntoConstraints = false
+        let height = heightAnchor.constraint(equalToConstant: 44)
+        height.priority = UILayoutPriority(999)
+        height.isActive = true
         var configuration = UIButton.Configuration.plain()
         configuration.title = NBLocalization.text("Feeds")
         configuration.image = UIImage(systemName: "chevron.backward")
@@ -488,7 +582,8 @@ final class DetailNavigationController: UINavigationController {
         return CGSize(width: size.width > 0 ? min(size.width, preferred.width) : preferred.width, height: preferred.height)
     }
 
-    func update(plainTitle: String?, navigationBar: UINavigationBar, maximumWidth: CGFloat, columnCenter: CGFloat) {
+    @discardableResult
+    func update(plainTitle: String?, navigationBar: UINavigationBar, maximumWidth: CGFloat, columnCenter: CGFloat) -> Bool {
         sourceRendering?.update()
         if plainTitleLabel.text != plainTitle { plainTitleLabel.text = plainTitle }
         let attributes = navigationBar.titleTextAttributes ?? navigationBar.standardAppearance.titleTextAttributes
@@ -502,13 +597,23 @@ final class DetailNavigationController: UINavigationController {
             setNeedsLayout()
         }
         let preferred = intrinsicContentSize
-        if lastPreferredSize != preferred {
+        let sizeChanged = lastPreferredSize != preferred || widthConstraint == nil
+        if sizeChanged {
             lastPreferredSize = preferred
             invalidateIntrinsicContentSize()
-            if bounds.isEmpty { frame.size = preferred }
+            if widthConstraint == nil {
+                let constraint = widthAnchor.constraint(equalToConstant: preferred.width)
+                constraint.priority = UILayoutPriority(999)
+                constraint.isActive = true
+                widthConstraint = constraint
+            } else {
+                widthConstraint?.constant = preferred.width
+            }
+            navigationBar.setNeedsLayout()
         }
         // CompactPhoneNavigationController.swift also relays live source text/font changes when the full-column item's width stays constant.
         setNeedsLayout()
+        return sizeChanged
     }
 
     override func layoutSubviews() {
@@ -517,11 +622,24 @@ final class DetailNavigationController: UINavigationController {
         feedsButton.frame = CGRect(x: 0, y: (bounds.height - 44) / 2, width: width, height: 44)
         let size = contentSize
         let center = titleCoordinateView.map { convert(CGPoint(x: columnCenter, y: 0), from: $0).x } ?? bounds.midX
-        // CompactPhoneNavigationController.swift truncates symmetrically around the actual column center, leaving both native actions usable.
-        let halfSpace = max(0, min(center - width - spacing, bounds.width - center))
-        let titleWidth = min(size.width, halfSpace * 2)
-        content.frame = CGRect(x: center - titleWidth / 2, y: (bounds.height - size.height) / 2,
-                               width: titleWidth, height: size.height)
+        let effectiveSpacing: CGFloat = bounds.width < 220 ? 6 : spacing
+        let availableStart = width + effectiveSpacing
+        let availableWidth = max(0, bounds.width - availableStart)
+        // CompactPhoneNavigationController.swift preserves symmetric centering around the story column whenever
+        // it fits meaningfully, and shifts into the available space when narrow columns or bar occlusions would crush the title.
+        let halfSpace = max(0, min(center - availableStart, bounds.width - center))
+        let symmetricWidth = halfSpace * 2
+        if symmetricWidth >= min(size.width, 60) {
+            let titleWidth = min(size.width, symmetricWidth)
+            content.frame = CGRect(x: center - titleWidth / 2, y: (bounds.height - size.height) / 2,
+                                   width: titleWidth, height: size.height)
+        } else {
+            let titleWidth = min(size.width, availableWidth)
+            let idealX = center - titleWidth / 2
+            let clampedX = min(max(idealX, availableStart), bounds.width - titleWidth)
+            content.frame = CGRect(x: clampedX, y: (bounds.height - size.height) / 2,
+                                   width: titleWidth, height: size.height)
+        }
         sourceRendering?.layout()
     }
 

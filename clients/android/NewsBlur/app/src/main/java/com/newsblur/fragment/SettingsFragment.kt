@@ -47,6 +47,7 @@ import com.newsblur.util.MarkStoryReadBehavior
 import com.newsblur.util.NotificationUtils
 import com.newsblur.util.PrefConstants
 import com.newsblur.util.ReaderAppearance
+import com.newsblur.util.ReaderAppearanceArea
 import com.newsblur.util.StoryButton
 import com.newsblur.util.StoryClusterDisplayDecision
 import com.newsblur.util.StoryContentPreviewStyle
@@ -145,6 +146,7 @@ class SettingsFragment : Fragment() {
                         onAppIconUpgrade = ::showSubscription,
                         onDeleteOfflineStories = ::deleteOfflineStories,
                         onListenVoices = ::openListenVoices,
+                        onOpenStoryTitlesStyle = ::openStoryTitlesStyle,
                     )
                 }
             }
@@ -269,6 +271,13 @@ class SettingsFragment : Fragment() {
             parentFragmentManager,
             storyHash = null,
             language = ListenVoiceSettingsViewModel.languageFor(java.util.Locale.getDefault()),
+        )
+    }
+
+    private fun openStoryTitlesStyle() {
+        ReaderStyleSheet.show(
+            parentFragmentManager,
+            ReaderAppearanceArea.forStoryListStyle(prefsRepo.getDefaultStoryListStyle()),
         )
     }
 

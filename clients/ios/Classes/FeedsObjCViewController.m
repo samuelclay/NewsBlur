@@ -2829,6 +2829,13 @@ static BOOL NBBoolPreferenceValue(id value) {
         [self.appDelegate.feedsNavigationController dismissViewControllerAnimated:YES completion:^{
             [self.appDelegate showPremiumDialog];
         }];
+    } else if ([key isEqualToString:@"open_titles_style"]) {
+        [self.appDelegate.feedsNavigationController dismissViewControllerAnimated:YES completion:^{
+            [ReaderAppearancePresenter presentArea:ReaderAppearanceAreaTitles
+                                fromViewController:self.appDelegate.splitViewController
+                                        sourceView:nil
+                                     barButtonItem:nil];
+        }];
     }
 }
 
