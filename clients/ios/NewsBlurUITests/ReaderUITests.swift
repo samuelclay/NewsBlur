@@ -2378,8 +2378,7 @@ final class ReaderUITests: XCTestCase {
         }
         let start = story.coordinate(withNormalizedOffset: CGVector(dx: 0.65, dy: 0.5))
         let peek = start.withOffset(CGVector(dx: -40, dy: 0))
-        start.press(forDuration: 0.2, thenDragTo: peek,
-                    withVelocity: XCUIGestureVelocity(rawValue: 40), thenHoldForDuration: 0.5)
+        dragArticle(from: start, to: peek)
         XCTAssertTrue(waitForTraverseFadeAlpha { $0 > 0.99 })
         XCTAssertTrue(waitForLabel("Swift Fixture Story One", on: currentStoryProbe()))
         attachScreenshot(named: "traversal-revealed-by-cancelled-peek")
@@ -2387,8 +2386,7 @@ final class ReaderUITests: XCTestCase {
         dragUp(on: story, distance: 150)
         XCTAssertTrue(waitForTraverseFadeAlpha { $0 < 0.01 })
         let upward = start.withOffset(CGVector(dx: 0, dy: 140))
-        start.press(forDuration: 0.2, thenDragTo: upward,
-                    withVelocity: XCUIGestureVelocity(rawValue: 100), thenHoldForDuration: 0.5)
+        dragArticle(from: start, to: upward)
         XCTAssertTrue(waitForTraverseFadeAlpha { $0 > 0.99 })
         attachScreenshot(named: "traversal-revealed-by-upward-scroll")
     }
@@ -2433,7 +2431,7 @@ final class ReaderUITests: XCTestCase {
         attachScreenshot(named: "navigation-held-at-story-end")
 
         // ReaderUITests.swift rests inside the last 150 points, where phones attach navigation to the article end.
-        dragUp(on: story, distance: -60, velocity: 150)
+        dragUp(on: story, distance: -60)
         assertNavigationHeld("Resting just short of the end")
         attachScreenshot(named: "navigation-held-just-short-of-story-end")
     }
@@ -2982,7 +2980,7 @@ final class ReaderUITests: XCTestCase {
         start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
     }
 
-    private func dragUp(on element: XCUIElement, distance: CGFloat, velocity: CGFloat = 40) {
+    private func dragUp(on element: XCUIElement, distance: CGFloat) {
         XCTAssertTrue(element.exists)
 
         let frame = element.frame
@@ -2995,9 +2993,14 @@ final class ReaderUITests: XCTestCase {
         let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0))
             .withOffset(CGVector(dx: frame.midX, dy: endY))
 
-        // ReaderUITests.swift measures partial fade from a short drag without release momentum.
-        start.press(forDuration: 0.2, thenDragTo: end,
-                    withVelocity: XCUIGestureVelocity(rawValue: velocity), thenHoldForDuration: 0.5)
+        dragArticle(from: start, to: end)
+    }
+
+    private func dragArticle(from start: XCUICoordinate, to end: XCUICoordinate) {
+        // ReaderUITests.swift starts moving before WebKit selects text, then holds at the
+        // destination so momentum cannot turn a partial fade or a peek into a full swipe.
+        start.press(forDuration: 0.05, thenDragTo: end,
+                    withVelocity: XCUIGestureVelocity(rawValue: 150), thenHoldForDuration: 0.5)
     }
 
     private func launch(on screen: String, storyTitlesStyle: String? = nil) {
