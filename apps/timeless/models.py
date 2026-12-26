@@ -865,6 +865,7 @@ class MTimelessStory(mongo.Document):
             ("is_active", "theme", "-saves_count"),
             ("is_active", "style_tags", "-saves_count"),
             ("is_active", "reading_minutes", "-saves_count"),
+            ("is_active", "indexed_at"),
             "site_domain",
             "fetch_status",
             "tagged_at",

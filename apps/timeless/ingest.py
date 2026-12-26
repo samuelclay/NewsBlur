@@ -570,7 +570,7 @@ def _migrate_saved_and_shared_stories(old_feed_id, old_hash, target_feed_id, tar
                 if _is_same_story_doc(by_guid, starred):
                     _merge_starred_into(by_guid, starred)
                 else:
-                    logging.info(
+                    logging.warning(
                         f" ***> Timeless starred migration skipped due to unrelated story_guid collision "
                         f"(user={starred.user_id}, {old_hash}->{target_hash}, guid={target_guid})"
                     )
@@ -595,7 +595,7 @@ def _migrate_saved_and_shared_stories(old_feed_id, old_hash, target_feed_id, tar
                     if _is_same_story_doc(by_guid, starred):
                         _merge_starred_into(by_guid, starred)
                     else:
-                        logging.info(
+                        logging.warning(
                             f" ***> Timeless starred migration skipped due to concurrent unrelated "
                             f"story_guid collision (user={starred.user_id}, {old_hash}->{target_hash})"
                         )
@@ -725,7 +725,7 @@ def _migrate_saved_and_shared_stories(old_feed_id, old_hash, target_feed_id, tar
                 if _is_same_story_doc(by_guid, shared):
                     _merge_shared_into(by_guid, shared)
                 else:
-                    logging.info(
+                    logging.warning(
                         f" ***> Timeless shared migration skipped due to unrelated story_guid collision "
                         f"(user={shared.user_id}, {old_hash}->{target_hash}, guid={target_guid})"
                     )
@@ -762,7 +762,7 @@ def _migrate_saved_and_shared_stories(old_feed_id, old_hash, target_feed_id, tar
                     if _is_same_story_doc(by_guid, shared):
                         _merge_shared_into(by_guid, shared)
                     else:
-                        logging.info(
+                        logging.warning(
                             f" ***> Timeless shared migration skipped due to concurrent unrelated "
                             f"story_guid collision (user={shared.user_id}, {old_hash}->{target_hash})"
                         )

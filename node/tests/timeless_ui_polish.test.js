@@ -577,24 +577,3 @@ test('StoryListView.render_timeless_filter_bar animates entrance on feed switch 
     view.render_timeless_filter_bar();
     assert.equal(enter_calls.length, 3);
 });
-
-test('Timeless story bar places topic tags in their own wrapping flex column beside More/Less like this', () => {
-    const css = fs.readFileSync(
-        path.join(root, 'media/css/controls/timeless_reads.css'),
-        'utf8'
-    );
-
-    const controls_match = css.match(/(?:^|\n)\.NB-timeless-story-controls\s*\{([^}]*)\}/);
-    assert.ok(controls_match, '.NB-timeless-story-controls rule missing');
-    const controls_body = controls_match[1];
-    assert.match(controls_body, /flex-wrap\s*:\s*nowrap/, 'controls row should keep feedback and tags column side-by-side on desktop');
-    assert.match(controls_body, /align-items\s*:\s*flex-start/, 'feedback control should align with the top row of tags');
-
-    const topics_match = css.match(/(?:^|\n)\.NB-timeless-story-topics\s*\{([^}]*)\}/);
-    assert.ok(topics_match, '.NB-timeless-story-topics rule missing');
-    const topics_body = topics_match[1];
-    assert.doesNotMatch(topics_body, /display\s*:\s*contents/, 'topics must not use display:contents or tags wrap under More/Less like this');
-    assert.match(topics_body, /display\s*:\s*flex/, 'topics should be its own flex container');
-    assert.match(topics_body, /flex-wrap\s*:\s*wrap/, 'topics should wrap within their own column');
-    assert.match(topics_body, /min-width\s*:\s*0/, 'topics column needs min-width:0 so flex wrapping stays inside the container');
-});

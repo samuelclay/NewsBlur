@@ -37,10 +37,17 @@ def SyncTimelessCorpus(flaneur_limit=500, newsblur_limit=200, fetch_limit=300, e
             story.save()
             indexed += 1
 
+    removed = 0
+    for story in MTimelessStory.objects(is_active=False, indexed_at__ne=None).limit(500):
+        if SearchTimelessStory.delete_story(story.story_hash):
+            story.indexed_at = None
+            story.save()
+            removed += 1
+
     MTimelessStory.invalidate_theme_counts_cache()
 
     logging.debug(
-        " ---> SyncTimelessCorpus finished: flaneur=%s nb=%s links=%s fetch=%s batch=%s embed=%s indexed=%s"
+        " ---> SyncTimelessCorpus finished: flaneur=%s nb=%s links=%s fetch=%s batch=%s embed=%s indexed=%s removed=%s"
         % (
             flaneur_res,
             nb_res,
@@ -49,6 +56,7 @@ def SyncTimelessCorpus(flaneur_limit=500, newsblur_limit=200, fetch_limit=300, e
             batch_job.batch_id if batch_job else None,
             embed_res,
             indexed,
+            removed,
         )
     )
     return {
@@ -59,6 +67,7 @@ def SyncTimelessCorpus(flaneur_limit=500, newsblur_limit=200, fetch_limit=300, e
         "batch_id": batch_job.batch_id if batch_job else None,
         "embed": embed_res,
         "indexed": indexed,
+        "removed": removed,
     }
 
 
@@ -75,13 +84,6 @@ def PollTimelessBatches():
     if res.get("processed"):
         for story in MTimelessStory.objects(tagged_at__ne=None).order_by("-tagged_at").limit(1000):
             if not story.is_active:
-                # apps/timeless/tasks.py: Remove essays deactivated by Haiku tagging from ES
-                # so stale is_active=True docs don't consume search slots.
-                if story.indexed_at:
-                    if SearchTimelessStory.delete_story(story.story_hash):
-                        story.indexed_at = None
-                        story.save()
-                        removed += 1
                 continue
             if story.indexed_at and story.tagged_at and story.indexed_at >= story.tagged_at:
                 continue
@@ -89,6 +91,16 @@ def PollTimelessBatches():
                 story.indexed_at = datetime.datetime.utcnow()
                 story.save()
                 indexed += 1
+
+    # apps/timeless/tasks.py: Always retry pending ES deletions for deactivated essays even when
+    # no new batch results arrived, so temporary ES outages never strand inactive docs in search.
+    for story in MTimelessStory.objects(is_active=False, indexed_at__ne=None).limit(500):
+        if SearchTimelessStory.delete_story(story.story_hash):
+            story.indexed_at = None
+            story.save()
+            removed += 1
+
+    if res.get("processed") or indexed or removed:
         MTimelessStory.invalidate_theme_counts_cache()
     res["indexed"] = indexed
     res["removed"] = removed

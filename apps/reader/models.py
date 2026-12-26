@@ -1673,16 +1673,19 @@ class UserSubscription(models.Model):
 
         # apps/reader/models.py: Preserve read state for Timeless Reads essays (which are absent
         # from F:<feed_id> or aged out of the normal feed window) in the durable TLRS:<user_id>
-        # set before trimming RS:<user_id>:<feed_id> and RS:<user_id>.
+        # set before trimming RS:<user_id>:<feed_id> and RS:<user_id>. Prefilter via the cached
+        # Timeless feed-id set so ordinary RSS feeds never incur a MongoDB lookup.
         try:
             from apps.timeless.models import MTimelessStory, persist_timeless_read_hashes
 
             stale_list = [h.decode("utf-8") if isinstance(h, bytes) else h for h in stale_story_hashes]
-            timeless_stale = MTimelessStory.objects(
-                story_feed_id=self.feed_id, story_hash__in=stale_list
-            ).distinct("story_hash")
-            if timeless_stale:
-                persist_timeless_read_hashes(self.user_id, timeless_stale, r=r)
+            candidate_hashes = MTimelessStory.filter_hashes_in_timeless_feeds(stale_list)
+            if candidate_hashes:
+                timeless_stale = MTimelessStory.objects(
+                    story_feed_id=self.feed_id, story_hash__in=candidate_hashes
+                ).distinct("story_hash")
+                if timeless_stale:
+                    persist_timeless_read_hashes(self.user_id, timeless_stale, r=r)
         except Exception as exc:
             logging.debug(
                 f" ***> Timeless read preservation failed during trim_read_stories ({self.feed_id}): {exc}"

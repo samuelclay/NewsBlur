@@ -6110,3 +6110,112 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         MTimelessUserProfile._migrate_redis_read_hashes([reader.pk], {hash_b: hash_c}, feed_c.pk)
         self.assertTrue(r_story.sismember(f"{TIMELESS_READ_KEY_PREFIX}{reader.pk}", hash_b))
         self.assertFalse(r_story.sismember(f"{TIMELESS_READ_KEY_PREFIX}{reader.pk}", hash_c))
+
+    def test_trim_read_stories_skips_timeless_mongo_lookup_for_ordinary_feeds(self):
+        import redis
+        from django.conf import settings
+
+        from apps.reader.models import UserSubscription
+        from apps.rss_feeds.models import MStory
+        from apps.timeless.models import TIMELESS_FEED_IDS_CACHE_KEY, TIMELESS_READ_KEY_PREFIX, MTimelessStory
+
+        ordinary_feed = Feed.objects.create(
+            feed_address="https://ordinary-trim.example/rss",
+            feed_link="https://ordinary-trim.example/",
+            feed_title="Ordinary Trim Feed",
+            num_subscribers=20,
+            active_subscribers=15,
+            fetched_once=True,
+        )
+        timeless_feed = Feed.objects.create(
+            feed_address="https://timeless-trim.example/rss",
+            feed_link="https://timeless-trim.example/",
+            feed_title="Timeless Trim Feed",
+            num_subscribers=40,
+            active_subscribers=30,
+            fetched_once=True,
+        )
+        sub_ordinary = UserSubscription.objects.create(user=self.user, feed=ordinary_feed)
+        sub_timeless = UserSubscription.objects.create(user=self.user, feed=timeless_feed)
+
+        ordinary_hash = MStory.ensure_story_hash("https://ordinary-trim.example/1", ordinary_feed.pk)
+        timeless_guid = "https://timeless-trim.example/essays/durable"
+        timeless_hash = MStory.ensure_story_hash(timeless_guid, timeless_feed.pk)
+
+        doc = MTimelessStory(
+            story_hash=timeless_hash,
+            story_feed_id=timeless_feed.pk,
+            story_guid=timeless_guid,
+            story_permalink=timeless_guid,
+            site_domain="timeless-trim.example",
+            site_name="Timeless Trim Feed",
+            story_title="Durable Essay",
+            story_date=datetime.datetime(2020, 6, 1, 12, 0, 0),
+            fetch_status="fetched",
+            is_active=True,
+        )
+        doc.set_sanitized_content("<p>Durable essay body.</p>")
+        doc.sync_derived_fields()
+        doc.save()
+
+        r_story = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+        keys_to_clean = [
+            f"RS:{self.user.pk}",
+            f"RS:{self.user.pk}:{ordinary_feed.pk}",
+            f"RS:{self.user.pk}:{timeless_feed.pk}",
+            f"F:{ordinary_feed.pk}",
+            f"F:{timeless_feed.pk}",
+            f"{TIMELESS_READ_KEY_PREFIX}{self.user.pk}",
+            TIMELESS_FEED_IDS_CACHE_KEY,
+        ]
+        r_story.delete(*keys_to_clean)
+        self.addCleanup(lambda: r_story.delete(*keys_to_clean))
+
+        r_story.sadd(f"RS:{self.user.pk}", ordinary_hash, timeless_hash)
+        r_story.sadd(f"RS:{self.user.pk}:{ordinary_feed.pk}", ordinary_hash)
+        r_story.sadd(f"RS:{self.user.pk}:{timeless_feed.pk}", timeless_hash)
+
+        # Warm the Timeless feed-id set from real MongoDB before verifying ordinary feeds skip Mongo.
+        self.assertEqual(MTimelessStory.filter_hashes_in_timeless_feeds([timeless_hash]), [timeless_hash])
+        mongo_calls = []
+        with patch.object(
+            MTimelessStory,
+            "objects",
+            side_effect=lambda *args, **kwargs: mongo_calls.append((args, kwargs)) or [],
+        ):
+            sub_ordinary.trim_read_stories(r=r_story)
+        self.assertEqual(mongo_calls, [])
+        self.assertFalse(r_story.sismember(f"RS:{self.user.pk}:{ordinary_feed.pk}", ordinary_hash))
+        self.assertFalse(r_story.sismember(f"{TIMELESS_READ_KEY_PREFIX}{self.user.pk}", ordinary_hash))
+
+        # Timeless feed still preserves its stale read hash into durable TLRS before trimming RS.
+        sub_timeless.trim_read_stories(r=r_story)
+        self.assertFalse(r_story.sismember(f"RS:{self.user.pk}:{timeless_feed.pk}", timeless_hash))
+        self.assertTrue(r_story.sismember(f"{TIMELESS_READ_KEY_PREFIX}{self.user.pk}", timeless_hash))
+
+    def test_poll_timeless_batches_retries_inactive_es_cleanup_when_processed_is_zero(self):
+        from apps.timeless.models import MTimelessStory
+        from apps.timeless.tasks import PollTimelessBatches
+
+        story = self.make_story("pending-es-delete", title="Deactivated Essay")
+        story.is_active = False
+        story.indexed_at = datetime.datetime(2025, 1, 1, 12, 0, 0)
+        story.save()
+
+        deleted_hashes = []
+        with patch(
+            "apps.timeless.enrich.poll_haiku_batches", return_value={"processed": 0, "batches": 0}
+        ), patch(
+            "apps.timeless.search.SearchTimelessStory.delete_story",
+            side_effect=lambda h: deleted_hashes.append(h) or True,
+        ), patch.object(
+            MTimelessStory, "invalidate_theme_counts_cache"
+        ) as mock_invalidate:
+            res = PollTimelessBatches()
+
+        self.assertEqual(deleted_hashes, [story.story_hash])
+        self.assertEqual(res["removed"], 1)
+        self.assertEqual(res["indexed"], 0)
+        story.reload()
+        self.assertIsNone(story.indexed_at)
+        mock_invalidate.assert_called_once()
