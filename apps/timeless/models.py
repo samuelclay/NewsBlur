@@ -1151,6 +1151,7 @@ class MTimelessStory(mongo.Document):
         new_story_guid,
         story=None,
         remap_profiles=True,
+        force_full_sweep=False,
         exclude_user_ids=None,
     ):
         """Remap an adopted Timeless story, its ES doc, and user read/profile state on RSS GUID change."""
@@ -1176,6 +1177,7 @@ class MTimelessStory(mongo.Document):
             return True
 
         sync_user_ids = set(exclude_user_ids or ())
+        profiles_remap_failed = False
         if remap_profiles:
             try:
                 _, remapped_uids = MTimelessUserProfile.remap_story_hashes(
@@ -1188,12 +1190,18 @@ class MTimelessStory(mongo.Document):
             except LockError:
                 raise
             except Exception as exc:
-                logging.debug(
+                profiles_remap_failed = True
+                logging.info(
                     f" ***> Timeless GUID profile remap failed ({feed_id}, {old_hash}->{new_hash}): {exc}"
                 )
             renew_merge_feeds_locks()
 
-        guid_sweep_dedupe_key = f"TLsweep:guid:{old_hash}:{new_hash}"
+        need_full_sweep = bool(force_full_sweep or profiles_remap_failed)
+        guid_sweep_dedupe_key = (
+            f"TLsweep:guid:retry:{old_hash}:{new_hash}"
+            if need_full_sweep
+            else f"TLsweep:guid:{old_hash}:{new_hash}"
+        )
         was_indexed = bool(story.indexed_at)
         was_active = bool(story.is_active)
         existing = cls.objects(story_hash=new_hash).first()
@@ -1210,7 +1218,8 @@ class MTimelessStory(mongo.Document):
                 {old_hash: new_hash},
                 feed_id,
                 sync_user_ids,
-                include_all_profiles=False,
+                include_all_profiles=need_full_sweep,
+                remap_profiles=profiles_remap_failed,
                 dedupe_key=guid_sweep_dedupe_key,
             )
             return True
@@ -1235,7 +1244,8 @@ class MTimelessStory(mongo.Document):
                 {old_hash: new_hash},
                 feed_id,
                 sync_user_ids,
-                include_all_profiles=False,
+                include_all_profiles=need_full_sweep,
+                remap_profiles=profiles_remap_failed,
                 dedupe_key=guid_sweep_dedupe_key,
             )
             return True
@@ -1259,7 +1269,8 @@ class MTimelessStory(mongo.Document):
             {old_hash: new_hash},
             feed_id,
             sync_user_ids,
-            include_all_profiles=False,
+            include_all_profiles=need_full_sweep,
+            remap_profiles=profiles_remap_failed,
             dedupe_key=guid_sweep_dedupe_key,
         )
         return True
@@ -1523,6 +1534,7 @@ class MTimelessUserProfile(mongo.Document):
         original_feed_id,
         exclude_user_ids=None,
         include_all_profiles=True,
+        remap_profiles=False,
         dedupe_key=None,
         dedupe_ttl=3600,
     ):
@@ -1543,14 +1555,15 @@ class MTimelessUserProfile(mongo.Document):
                 logging.debug(f" ***> Timeless sweep dedupe check failed ({dedupe_key}): {exc}")
 
         try:
-            MigrateTimelessMergeReadState.apply_async(
-                kwargs={
-                    "hash_map": hash_map,
-                    "original_feed_id": original_feed_id,
-                    "exclude_user_ids": sorted(exclude_user_ids or ()),
-                    "include_all_profiles": bool(include_all_profiles),
-                }
-            )
+            task_kwargs = {
+                "hash_map": hash_map,
+                "original_feed_id": original_feed_id,
+                "exclude_user_ids": sorted(exclude_user_ids or ()),
+                "include_all_profiles": bool(include_all_profiles),
+            }
+            if remap_profiles:
+                task_kwargs["remap_profiles"] = True
+            MigrateTimelessMergeReadState.apply_async(kwargs=task_kwargs)
             return True
         except Exception as exc:
             if dedupe_claimed and r_dedupe is not None:
@@ -1558,14 +1571,19 @@ class MTimelessUserProfile(mongo.Document):
                     r_dedupe.delete(dedupe_key)
                 except Exception:
                     pass
-            logging.debug(
+            logging.info(
                 f" ***> Timeless async Redis read-state sweep dispatch failed ({original_feed_id}): {exc}"
             )
             return False
 
     @classmethod
     def remap_story_hashes(
-        cls, hash_map, original_feed_id=None, queue_sweep=True, return_sync_user_ids=False
+        cls,
+        hash_map,
+        original_feed_id=None,
+        queue_sweep=True,
+        return_sync_user_ids=False,
+        renew_locks=True,
     ):
         """Rewrite matching profile hash references and Redis read history after a feed merge."""
         if not hash_map:
@@ -1585,7 +1603,8 @@ class MTimelessUserProfile(mongo.Document):
         # multikey index (seen_hashes, voted_hashes, recent_trace.story_hash) so MongoDB uses
         # IXSCAN instead of a collection scan.
         for start in range(0, len(old_hashes), chunk_size):
-            renew_merge_feeds_locks()
+            if renew_locks:
+                renew_merge_feeds_locks()
             batch = old_hashes[start : start + chunk_size]
             or_clauses = [
                 {"seen_hashes": {"$in": batch}},
@@ -1596,7 +1615,7 @@ class MTimelessUserProfile(mongo.Document):
                 coll.find({"$or": or_clauses}, {"_id": 1, "user_id": 1}),
                 1,
             ):
-                if idx % 200 == 0:
+                if renew_locks and idx % 200 == 0:
                     renew_merge_feeds_locks()
                 profile_id = doc["_id"]
                 if profile_id in seen_profile_ids:
@@ -1622,7 +1641,9 @@ class MTimelessUserProfile(mongo.Document):
                     f" ***> Timeless starred user lookup failed on feed merge ({original_feed_id}): {exc}"
                 )
             if sync_user_ids:
-                cls._migrate_redis_read_hashes(sync_user_ids, hash_map, original_feed_id, renew_locks=True)
+                cls._migrate_redis_read_hashes(
+                    sync_user_ids, hash_map, original_feed_id, renew_locks=renew_locks
+                )
 
             # Queue a covered-index post-merge sweep outside the merge lock for any reader whose
             # old hash exists only in Redis RS:<uid> (list-view mark-read or aged-out seen_hashes).
@@ -1635,7 +1656,12 @@ class MTimelessUserProfile(mongo.Document):
 
     @classmethod
     def sweep_redis_read_hashes_after_merge(
-        cls, hash_map, original_feed_id, exclude_user_ids=None, include_all_profiles=True
+        cls,
+        hash_map,
+        original_feed_id,
+        exclude_user_ids=None,
+        include_all_profiles=True,
+        remap_profiles=False,
     ):
         """Post-merge / post-GUID-change Celery sweep migrating residual Redis RS/TLRS/lRS keys."""
         if not hash_map or original_feed_id is None:
@@ -1645,6 +1671,15 @@ class MTimelessUserProfile(mongo.Document):
         from apps.rss_feeds.models import MStory
 
         swept_user_ids = set(exclude_user_ids or ())
+        if remap_profiles:
+            _, remapped_uids = cls.remap_story_hashes(
+                hash_map,
+                original_feed_id=original_feed_id,
+                queue_sweep=False,
+                return_sync_user_ids=True,
+                renew_locks=False,
+            )
+            swept_user_ids.update(remapped_uids)
         swept_users = 0
         chunk_limit = max(1, min(200, 2000 // max(1, len(hash_map))))
         if include_all_profiles:

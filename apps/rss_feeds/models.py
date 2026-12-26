@@ -2441,7 +2441,7 @@ class Feed(models.Model):
         except LockError:
             raise
         except Exception as exc:
-            logging.debug(f" ***> Timeless pre-GUID-change lookup failed ({self.pk}, {old_hash}): {exc}")
+            logging.info(f" ***> Timeless pre-GUID-change lookup failed ({self.pk}, {old_hash}): {exc}")
         if timeless_story and new_hash != old_hash:
             try:
                 _, timeless_sync_uids = MTimelessUserProfile.remap_story_hashes(
@@ -2454,7 +2454,7 @@ class Feed(models.Model):
             except LockError:
                 raise
             except Exception as exc:
-                logging.debug(
+                logging.info(
                     f" ***> Timeless pre-GUID-change remap failed ({self.pk}, {old_hash}->{new_hash}): {exc}"
                 )
         renew_merge_feeds_locks()
@@ -2480,12 +2480,13 @@ class Feed(models.Model):
                     new_story_guid,
                     story=timeless_story,
                     remap_profiles=not timeless_profiles_remapped,
+                    force_full_sweep=not timeless_profiles_remapped,
                     exclude_user_ids=timeless_sync_uids,
                 )
             except LockError:
                 raise
             except Exception as exc:
-                logging.debug(f" ***> Timeless GUID switch failed ({self.pk}, {old_hash}->{new_hash}): {exc}")
+                logging.info(f" ***> Timeless GUID switch failed ({self.pk}, {old_hash}->{new_hash}): {exc}")
 
     def save_popular_tags(self, feed_tags=None, verbose=False):
         if not feed_tags:

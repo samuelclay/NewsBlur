@@ -4891,25 +4891,54 @@ class Test_TimelessReviewGuards(TimelessTestBase):
             with self.assertRaises(LockError):
                 pub_feed.update_story_with_new_guid(mstory, third_guid)
 
-        # A non-lock failure during remap_story_hashes must still move MTimelessStory to the new hash.
+        # A non-lock failure during remap_story_hashes must still move MTimelessStory to the new hash
+        # and queue an async Celery retry that repairs profile docs outside the fetch lease.
         import redis
         from django.conf import settings
+
+        from apps.timeless.models import MTimelessUserProfile
+
+        profile = MTimelessUserProfile.get_or_create(self.user.pk)
+        profile.set_vote(new_hash, 1)
+        profile.mark_seen([new_hash])
+        profile.save()
 
         fourth_guid = "tag:guiderr.example,2024:v4"
         fourth_hash = MStory.ensure_story_hash(fourth_guid, pub_feed.pk)
         r_story = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
-        fourth_dedupe_key = f"TLsweep:guid:{new_hash}:{fourth_hash}"
-        r_story.delete(fourth_dedupe_key)
-        self.addCleanup(r_story.delete, fourth_dedupe_key)
+        for key in (
+            f"TLsweep:guid:{new_hash}:{fourth_hash}",
+            f"TLsweep:guid:retry:{new_hash}:{fourth_hash}",
+            f"RS:{self.user.pk}",
+            f"RS:{self.user.pk}:{pub_feed.pk}",
+            f"lRS:{self.user.pk}",
+        ):
+            r_story.delete(key)
+            self.addCleanup(r_story.delete, key)
+
+        queued_retry = []
         with patch(
             "apps.timeless.models.MTimelessUserProfile.remap_story_hashes",
             side_effect=OperationError("profile store unavailable"),
-        ) as mock_remap, patch("apps.timeless.tasks.MigrateTimelessMergeReadState.apply_async"):
+        ) as mock_remap, patch(
+            "apps.timeless.tasks.MigrateTimelessMergeReadState.apply_async",
+            side_effect=lambda kwargs=None, **_: queued_retry.append(kwargs or {}),
+        ):
             pub_feed.update_story_with_new_guid(mstory, fourth_guid)
         # Called pre-destructively and retried inside switch_story_guid (remap_profiles=True).
         self.assertEqual(mock_remap.call_count, 2)
         self.assertIsNotNone(MTimelessStory.objects(story_hash=fourth_hash).first())
         self.assertIsNone(MTimelessStory.objects(story_hash=new_hash).first())
+        self.assertEqual(len(queued_retry), 1)
+        self.assertIs(queued_retry[0].get("remap_profiles"), True)
+        self.assertIs(queued_retry[0].get("include_all_profiles"), True)
+
+        # Running the queued Celery retry repairs the profile document outside the fetch lease.
+        MTimelessUserProfile.sweep_redis_read_hashes_after_merge(**queued_retry[0])
+        profile.reload()
+        self.assertEqual(profile.votes.get(fourth_hash), 1)
+        self.assertNotIn(new_hash, profile.votes)
+        self.assertIn(fourth_hash, profile.seen_hashes)
 
     def test_switch_story_guid_dedupes_dispatch_and_skips_global_profile_walk(self):
         import redis
