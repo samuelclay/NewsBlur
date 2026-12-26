@@ -546,23 +546,10 @@ def _migrate_saved_and_shared_stories(old_feed_id, old_hash, target_feed_id, tar
         source_doc.delete()
         recount_user_ids.add(source_doc.user_id)
 
-    def _migrate_starred_keep_guid(starred_doc):
-        """Update feed/hash in place without changing story_guid when an unrelated story owns target_guid."""
-        MStarredStory._get_collection().update_one(
-            {"_id": starred_doc.pk},
-            {
-                "$set": {
-                    "story_feed_id": target_feed_id,
-                    "story_hash": target_hash,
-                    "starred_updated": datetime.datetime.now(),
-                }
-            },
-        )
-        if old_feed_id != target_feed_id:
-            recount_user_ids.add(starred_doc.user_id)
-
     try:
-        old_starred = list(MStarredStory.objects(story_feed_id=old_feed_id, story_hash=old_hash))
+        # apps/timeless/ingest.py: Query by story_hash (indexed on MStarredStory) instead of
+        # scanning every save on a popular publisher feed via story_feed_id.
+        old_starred = list(MStarredStory.objects(story_hash=old_hash, user_id__gt=0))
     except Exception as exc:
         logging.info(
             f" ***> Timeless starred lookup failed on identity reconcile ({old_hash}->{target_hash}): {exc}"
@@ -583,7 +570,10 @@ def _migrate_saved_and_shared_stories(old_feed_id, old_hash, target_feed_id, tar
                 if _is_same_story_doc(by_guid, starred):
                     _merge_starred_into(by_guid, starred)
                 else:
-                    _migrate_starred_keep_guid(starred)
+                    logging.info(
+                        f" ***> Timeless starred migration skipped due to unrelated story_guid collision "
+                        f"(user={starred.user_id}, {old_hash}->{target_hash}, guid={target_guid})"
+                    )
                 continue
             starred_old_guid = starred.story_guid
             starred_old_hash = starred.story_hash
@@ -605,7 +595,11 @@ def _migrate_saved_and_shared_stories(old_feed_id, old_hash, target_feed_id, tar
                     if _is_same_story_doc(by_guid, starred):
                         _merge_starred_into(by_guid, starred)
                     else:
-                        _migrate_starred_keep_guid(starred)
+                        logging.info(
+                            f" ***> Timeless starred migration skipped due to concurrent unrelated "
+                            f"story_guid collision (user={starred.user_id}, {old_hash}->{target_hash})"
+                        )
+                        continue
                 else:
                     raise
             if old_feed_id != target_feed_id:
@@ -699,51 +693,6 @@ def _migrate_saved_and_shared_stories(old_feed_id, old_hash, target_feed_id, tar
             target_doc.feed_guid_hash,
         )
 
-    def _migrate_shared_keep_guid(
-        shared_doc, s_old_fid, s_old_guid, s_old_guid_hash, s_old_hash, s_old_fg_hash
-    ):
-        """Update feed/hash in place without changing story_guid when an unrelated story owns target_guid."""
-        MSharedStory._get_collection().update_one(
-            {"_id": shared_doc.pk},
-            {
-                "$set": {
-                    "story_feed_id": target_feed_id,
-                    "story_hash": target_hash,
-                }
-            },
-        )
-        shared_doc.story_feed_id = target_feed_id
-        shared_doc.story_hash = target_hash
-        _sync_shared_target_hash_redis(shared_doc)
-        if s_old_fid != target_feed_id:
-            try:
-                MActivity.new_shared_story(
-                    user_id=shared_doc.user_id,
-                    source_user_id=shared_doc.source_user_id,
-                    story_title=shared_doc.story_title,
-                    comments=shared_doc.comments,
-                    story_feed_id=target_feed_id,
-                    story_id=s_old_guid,
-                    share_date=shared_doc.shared_date,
-                )
-            except Exception as exc:
-                logging.debug(
-                    f" ***> Timeless kept-guid shared MActivity sync failed (user={shared_doc.user_id}): {exc}"
-                )
-        _cleanup_old_shared_side_effects(
-            shared_doc.user_id,
-            s_old_fid,
-            s_old_guid,
-            s_old_guid_hash,
-            s_old_hash,
-            s_old_fg_hash,
-            target_feed_id,
-            s_old_guid,
-            target_hash_suffix or s_old_guid_hash,
-            target_hash,
-            target_hash,
-        )
-
     try:
         old_shared = list(
             MSharedStory.objects(story_feed_id=old_feed_id, story_hash=old_hash).hint([("story_hash", 1)])
@@ -776,8 +725,9 @@ def _migrate_saved_and_shared_stories(old_feed_id, old_hash, target_feed_id, tar
                 if _is_same_story_doc(by_guid, shared):
                     _merge_shared_into(by_guid, shared)
                 else:
-                    _migrate_shared_keep_guid(
-                        shared, s_old_fid, s_old_guid, s_old_guid_hash, s_old_hash, s_old_fg_hash
+                    logging.info(
+                        f" ***> Timeless shared migration skipped due to unrelated story_guid collision "
+                        f"(user={shared.user_id}, {old_hash}->{target_hash}, guid={target_guid})"
                     )
                 continue
             shared.story_feed_id = target_feed_id
@@ -812,9 +762,11 @@ def _migrate_saved_and_shared_stories(old_feed_id, old_hash, target_feed_id, tar
                     if _is_same_story_doc(by_guid, shared):
                         _merge_shared_into(by_guid, shared)
                     else:
-                        _migrate_shared_keep_guid(
-                            shared, s_old_fid, s_old_guid, s_old_guid_hash, s_old_hash, s_old_fg_hash
+                        logging.info(
+                            f" ***> Timeless shared migration skipped due to concurrent unrelated "
+                            f"story_guid collision (user={shared.user_id}, {old_hash}->{target_hash})"
                         )
+                        continue
                 else:
                     raise
         except Exception as exc:

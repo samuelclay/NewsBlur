@@ -5932,17 +5932,181 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         self.assertIn("Second share note", r2_shares[0].comments)
         self.assertEqual(set(r2_shares[0].liking_users), {self.user.pk, reader_only_url.pk})
 
-        # Reader 3's unrelated save on other_feed is untouched, while their Timeless save
-        # still migrates its feed/hash so Timeless enrichment finds it.
+        # Reader 3's unrelated save on other_feed is untouched, and their conflicting Timeless
+        # save is left on its valid URL-derived identity (never written with a mismatched hash
+        # that MStarredStory.save() would silently overwrite).
         r3_stars = list(MStarredStory.objects(user_id=reader_unrelated_guid.pk))
         self.assertEqual(len(r3_stars), 2)
         by_feed = {st.story_feed_id: st for st in r3_stars}
         self.assertEqual(by_feed[other_feed.pk].user_tags, ["other"])
         self.assertEqual(by_feed[other_feed.pk].story_guid, rss_guid)
-        self.assertEqual(by_feed[pub_feed.pk].story_hash, rss_hash)
-        self.assertEqual(by_feed[pub_feed.pk].user_tags, ["preserved"])
-        req3 = RequestFactory().get("/timeless/stories")
-        req3.user = reader_unrelated_guid
-        enriched3, _, _, _ = _enrich_stories_for_user([reconciled], req3, reader_unrelated_guid)
-        self.assertTrue(enriched3[0]["starred"])
-        self.assertEqual(enriched3[0]["user_tags"], ["preserved"])
+        untouched = by_feed[url_feed_id]
+        self.assertEqual(untouched.story_hash, url_hash)
+        self.assertEqual(untouched.story_guid, permalink)
+        self.assertEqual(untouched.user_tags, ["preserved"])
+        # Editing and saving the untouched copy must keep its hash valid and never raise NotUniqueError.
+        untouched.user_tags = ["preserved", "edited"]
+        untouched.save()
+        untouched.reload()
+        self.assertEqual(untouched.story_hash, url_hash)
+
+        # MStarredStory lookup by story_hash must use the dedicated story_hash_1 index (no feed scan).
+        MStarredStory.ensure_indexes()
+        explain = MStarredStory.objects(story_hash=rss_hash, user_id__gt=0).explain()
+        winning = explain.get("queryPlanner", {}).get("winningPlan", {})
+        self.assertIn("story_hash_1", str(winning))
+
+    def test_chained_hash_migrations_out_of_order_sweep_resolves_to_terminal_hash(self):
+        import redis
+        from django.conf import settings
+        from django.contrib.auth.models import User
+
+        from apps.rss_feeds.models import MStory
+        from apps.timeless.models import (
+            TIMELESS_HASH_REDIRECT_PREFIX,
+            TIMELESS_READ_FEED_USERS_PREFIX,
+            TIMELESS_READ_KEY_PREFIX,
+            MTimelessStory,
+            MTimelessUserProfile,
+            filter_unread_story_hashes,
+            persist_timeless_read_hashes,
+        )
+
+        reader = User.objects.create_user(username="tl_chained_sweep_reader", password="pw")
+        self.addCleanup(reader.delete)
+
+        feed_a = Feed.objects.create(
+            feed_address="https://chain-a.example/rss",
+            feed_link="https://chain-a.example/",
+            feed_title="Chain A",
+            num_subscribers=25,
+            active_subscribers=20,
+            fetched_once=True,
+        )
+        feed_b = Feed.objects.create(
+            feed_address="https://chain-b.example/rss",
+            feed_link="https://chain-b.example/",
+            feed_title="Chain B",
+            num_subscribers=35,
+            active_subscribers=30,
+            fetched_once=True,
+        )
+        feed_c = Feed.objects.create(
+            feed_address="https://chain-c.example/rss",
+            feed_link="https://chain-c.example/",
+            feed_title="Chain C",
+            num_subscribers=55,
+            active_subscribers=45,
+            fetched_once=True,
+        )
+
+        guid = "https://chain-a.example/essays/chained"
+        hash_a = MStory.ensure_story_hash(guid, feed_a.pk)
+        hash_b = MStory.ensure_story_hash(guid, feed_b.pk)
+        hash_c = MStory.ensure_story_hash(guid, feed_c.pk)
+
+        doc = MTimelessStory(
+            story_hash=hash_a,
+            story_feed_id=feed_a.pk,
+            story_guid=guid,
+            story_permalink=guid,
+            site_domain="chain-a.example",
+            site_name="Chain A",
+            story_title="Chained Essay",
+            story_date=datetime.datetime(2021, 5, 1, 12, 0, 0),
+            fetch_status="fetched",
+            is_active=True,
+        )
+        doc.set_sanitized_content("<p>Chained essay body.</p>")
+        doc.sync_derived_fields()
+        doc.save()
+        r_story = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+        r_story.delete(
+            f"{TIMELESS_READ_KEY_PREFIX}{reader.pk}",
+            f"RS:{reader.pk}",
+            f"RS:{reader.pk}:{feed_a.pk}",
+            f"RS:{reader.pk}:{feed_b.pk}",
+            f"RS:{reader.pk}:{feed_c.pk}",
+            f"lRS:{reader.pk}",
+            f"{TIMELESS_READ_FEED_USERS_PREFIX}{feed_a.pk}",
+            f"{TIMELESS_READ_FEED_USERS_PREFIX}{feed_b.pk}",
+            f"{TIMELESS_READ_FEED_USERS_PREFIX}{feed_c.pk}",
+            f"{TIMELESS_HASH_REDIRECT_PREFIX}{hash_a}",
+            f"{TIMELESS_HASH_REDIRECT_PREFIX}{hash_b}",
+            f"{TIMELESS_HASH_REDIRECT_PREFIX}{hash_c}",
+        )
+        self.addCleanup(
+            lambda: r_story.delete(
+                f"{TIMELESS_READ_KEY_PREFIX}{reader.pk}",
+                f"RS:{reader.pk}",
+                f"RS:{reader.pk}:{feed_a.pk}",
+                f"RS:{reader.pk}:{feed_b.pk}",
+                f"RS:{reader.pk}:{feed_c.pk}",
+                f"lRS:{reader.pk}",
+                f"{TIMELESS_READ_FEED_USERS_PREFIX}{feed_a.pk}",
+                f"{TIMELESS_READ_FEED_USERS_PREFIX}{feed_b.pk}",
+                f"{TIMELESS_READ_FEED_USERS_PREFIX}{feed_c.pk}",
+                f"{TIMELESS_HASH_REDIRECT_PREFIX}{hash_a}",
+                f"{TIMELESS_HASH_REDIRECT_PREFIX}{hash_b}",
+                f"{TIMELESS_HASH_REDIRECT_PREFIX}{hash_c}",
+            )
+        )
+
+        # Profile-less reader marks A read (durable TLRS + RS + lRS, no MTimelessUserProfile).
+        persist_timeless_read_hashes(reader.pk, [hash_a], r=r_story)
+        r_story.sadd(f"RS:{reader.pk}", hash_a)
+        r_story.sadd(f"RS:{reader.pk}:{feed_a.pk}", hash_a)
+        r_story.rpush(f"lRS:{reader.pk}", hash_a)
+        self.assertIsNone(MTimelessUserProfile.objects(user_id=reader.pk).first())
+
+        queued = []
+        with patch(
+            "apps.timeless.tasks.MigrateTimelessMergeReadState.apply_async",
+            side_effect=lambda kwargs=None, **_: queued.append(dict(kwargs or {})),
+        ):
+            # Merge 1: feed_a -> feed_b (A -> B), sweep stays queued/delayed.
+            MTimelessStory.switch_feed(feed_b.pk, feed_a.pk)
+            # Merge 2: feed_b -> feed_c (B -> C), sweep runs FIRST before Merge 1's sweep!
+            MTimelessStory.switch_feed(feed_c.pk, feed_b.pk)
+
+        self.assertEqual(len(queued), 2)
+        sweep_ab, sweep_bc = queued[0], queued[1]
+
+        # Run B -> C sweep FIRST, then delayed A -> B sweep SECOND.
+        MTimelessUserProfile.sweep_redis_read_hashes_after_merge(**sweep_bc)
+        MTimelessUserProfile.sweep_redis_read_hashes_after_merge(**sweep_ab)
+
+        # Durable TLRS, RS, feed-scoped RS, lRS, and TLRS:feed_users must all land on terminal C!
+        self.assertFalse(r_story.sismember(f"{TIMELESS_READ_KEY_PREFIX}{reader.pk}", hash_a))
+        self.assertFalse(r_story.sismember(f"{TIMELESS_READ_KEY_PREFIX}{reader.pk}", hash_b))
+        self.assertTrue(r_story.sismember(f"{TIMELESS_READ_KEY_PREFIX}{reader.pk}", hash_c))
+        self.assertTrue(r_story.sismember(f"RS:{reader.pk}", hash_c))
+        self.assertTrue(r_story.sismember(f"RS:{reader.pk}:{feed_c.pk}", hash_c))
+        self.assertFalse(r_story.sismember(f"RS:{reader.pk}:{feed_b.pk}", hash_b))
+        self.assertTrue(r_story.sismember(f"{TIMELESS_READ_FEED_USERS_PREFIX}{feed_c.pk}", str(reader.pk)))
+        self.assertEqual(filter_unread_story_hashes(reader.pk, [hash_c]), [])
+        lrs_vals = [
+            v.decode("utf-8") if isinstance(v, bytes) else str(v)
+            for v in r_story.lrange(f"lRS:{reader.pk}", 0, -1)
+        ]
+        self.assertEqual(lrs_vals, [hash_c])
+
+        # Delayed recording of A->B must NOT wipe an already-recorded forward B->C redirect.
+        MTimelessUserProfile.record_hash_redirects({hash_a: hash_b}, r=r_story)
+        self.assertEqual(
+            MTimelessUserProfile.resolve_terminal_hash_map({hash_a: hash_b}, r=r_story),
+            {hash_a: hash_c},
+        )
+
+        # Flip-back cycle safety: if C flips back to B, a delayed B->C sweep must resolve B->B
+        # (no-op) and must not move B back to stale C.
+        MTimelessUserProfile.record_hash_redirects({hash_c: hash_b}, r=r_story)
+        self.assertEqual(
+            MTimelessUserProfile.resolve_terminal_hash_map({hash_b: hash_c}, r=r_story),
+            {hash_b: hash_b},
+        )
+        r_story.srem(f"{TIMELESS_READ_KEY_PREFIX}{reader.pk}", hash_c)
+        r_story.sadd(f"{TIMELESS_READ_KEY_PREFIX}{reader.pk}", hash_b)
+        MTimelessUserProfile._migrate_redis_read_hashes([reader.pk], {hash_b: hash_c}, feed_c.pk)
+        self.assertTrue(r_story.sismember(f"{TIMELESS_READ_KEY_PREFIX}{reader.pk}", hash_b))
+        self.assertFalse(r_story.sismember(f"{TIMELESS_READ_KEY_PREFIX}{reader.pk}", hash_c))

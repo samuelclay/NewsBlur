@@ -330,6 +330,8 @@ THEME_COUNTS_CACHE_KEY = "tl:theme_counts:v1"
 THEME_COUNTS_CACHE_TTL = 900
 TIMELESS_READ_KEY_PREFIX = "TLRS:"
 TIMELESS_READ_FEED_USERS_PREFIX = "TLRS:feed_users:"
+TIMELESS_HASH_REDIRECT_PREFIX = "TLRS:remap:"
+TIMELESS_HASH_REDIRECT_TTL = 30 * 24 * 60 * 60
 TIMELESS_FEED_IDS_CACHE_KEY = "TL:feed_ids:v1"
 TIMELESS_FEED_IDS_LOCK_KEY = "TL:feed_ids:lock:v1"
 TIMELESS_FEED_IDS_CACHE_TTL = 86400
@@ -1638,6 +1640,85 @@ class MTimelessUserProfile(mongo.Document):
         return False
 
     @classmethod
+    def record_hash_redirects(cls, hash_map, r=None):
+        """Record old_hash -> new_hash redirects so out-of-order sweeps resolve chained migrations."""
+        if not hash_map:
+            return
+        pairs = [(old_h, new_h) for old_h, new_h in hash_map.items() if old_h and new_h and old_h != new_h]
+        if not pairs:
+            return
+        try:
+            if r is None:
+                r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+            old_keys_set = {old_h for old_h, _ in pairs}
+            # Only clear an existing redirect on new_h if it cycles back to old_h (e.g. A->B
+            # followed by B->A); never wipe a forward chain (e.g. concurrent B->C) on new_h.
+            targets_to_old = {}
+            for old_h, new_h in pairs:
+                if new_h not in old_keys_set:
+                    targets_to_old.setdefault(new_h, set()).add(old_h)
+            clear_targets = []
+            if targets_to_old:
+                existing_target_terminals = cls.resolve_terminal_hash_map({t: t for t in targets_to_old}, r=r)
+                for target_h, sources in targets_to_old.items():
+                    if existing_target_terminals.get(target_h) in sources:
+                        clear_targets.append(target_h)
+            for start in range(0, len(pairs), 500):
+                chunk = pairs[start : start + 500]
+                pipe = r.pipeline()
+                for old_h, new_h in chunk:
+                    pipe.set(f"{TIMELESS_HASH_REDIRECT_PREFIX}{old_h}", new_h, ex=TIMELESS_HASH_REDIRECT_TTL)
+                pipe.execute()
+            for start in range(0, len(clear_targets), 500):
+                chunk = clear_targets[start : start + 500]
+                r.delete(*[f"{TIMELESS_HASH_REDIRECT_PREFIX}{h}" for h in chunk])
+        except Exception as exc:
+            logging.debug(f" ***> Timeless hash redirect recording failed: {exc}")
+
+    @classmethod
+    def resolve_terminal_hash_map(cls, hash_map, r=None, max_hops=16):
+        """Follow TLRS:remap:<hash> redirects so delayed sweeps never write obsolete intermediate hashes."""
+        if not hash_map:
+            return {}
+        resolved = dict(hash_map)
+        try:
+            if r is None:
+                r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+            # Track visited destinations per source key (excluding the source key itself so a
+            # flip-back chain A->B->A resolves back to A and is skipped as a no-op).
+            visited = {old_h: {new_h} for old_h, new_h in resolved.items() if new_h}
+            active_keys = [k for k, v in resolved.items() if v]
+            for _ in range(max_hops):
+                if not active_keys:
+                    break
+                unique_targets = list(dict.fromkeys(resolved[k] for k in active_keys if resolved.get(k)))
+                if not unique_targets:
+                    break
+                next_by_target = {}
+                for start in range(0, len(unique_targets), 500):
+                    chunk = unique_targets[start : start + 500]
+                    raw_vals = r.mget([f"{TIMELESS_HASH_REDIRECT_PREFIX}{h}" for h in chunk])
+                    for src_h, raw_v in zip(chunk, raw_vals):
+                        if raw_v:
+                            nxt = raw_v.decode("utf-8") if isinstance(raw_v, bytes) else str(raw_v)
+                            if nxt and nxt != src_h:
+                                next_by_target[src_h] = nxt
+                if not next_by_target:
+                    break
+                next_active = []
+                for k in active_keys:
+                    cur = resolved[k]
+                    nxt = next_by_target.get(cur)
+                    if nxt and nxt not in visited[k]:
+                        visited[k].add(nxt)
+                        resolved[k] = nxt
+                        next_active.append(k)
+                active_keys = next_active
+        except Exception as exc:
+            logging.debug(f" ***> Timeless hash redirect resolution failed: {exc}")
+        return resolved
+
+    @classmethod
     def queue_redis_read_hash_sweep(
         cls,
         hash_map,
@@ -1652,6 +1733,10 @@ class MTimelessUserProfile(mongo.Document):
         if not hash_map or original_feed_id is None:
             return False
         from apps.timeless.tasks import MigrateTimelessMergeReadState
+
+        # apps/timeless/models.py: Record redirects before dedupe or dispatch so any delayed
+        # earlier sweep (A->B) running after a subsequent migration (B->C) resolves directly to C.
+        cls.record_hash_redirects(hash_map)
 
         r_dedupe = None
         dedupe_claimed = False
@@ -1702,6 +1787,15 @@ class MTimelessUserProfile(mongo.Document):
 
         from apps.rss_feeds.models import MStarredStory, renew_merge_feeds_locks
 
+        resolved_map = {
+            old_h: new_h
+            for old_h, new_h in cls.resolve_terminal_hash_map(hash_map).items()
+            if old_h and new_h and old_h != new_h
+        }
+        if not resolved_map:
+            return (0, set()) if return_sync_user_ids else 0
+        hash_map = resolved_map
+
         old_hashes = list(hash_map.keys())
         updated_profiles = set()
         seen_profile_ids = set()
@@ -1742,9 +1836,7 @@ class MTimelessUserProfile(mongo.Document):
             # + starred users) so merge_feeds_locked never sweeps all Timeless profiles under lock.
             new_hashes = list(set(hash_map.values()))
             try:
-                starred_uids = MStarredStory.objects(
-                    story_feed_id=original_feed_id, story_hash__in=new_hashes
-                ).distinct("user_id")
+                starred_uids = MStarredStory.objects(story_hash__in=new_hashes).distinct("user_id")
                 sync_user_ids.update(uid for uid in starred_uids if uid)
             except PyMongoError as exc:
                 logging.debug(
@@ -1783,14 +1875,19 @@ class MTimelessUserProfile(mongo.Document):
 
         from apps.rss_feeds.models import MStory
 
+        resolved_hash_map = {
+            old_h: new_h
+            for old_h, new_h in cls.resolve_terminal_hash_map(hash_map).items()
+            if old_h and new_h and old_h != new_h
+        }
         swept_user_ids = set(exclude_user_ids or ())
         remap_error = None
         profile_sweep_error = None
         tlrs_sweep_error = None
-        if remap_profiles:
+        if remap_profiles and resolved_hash_map:
             try:
                 _, remapped_uids = cls.remap_story_hashes(
-                    hash_map,
+                    resolved_hash_map,
                     original_feed_id=original_feed_id,
                     queue_sweep=False,
                     return_sync_user_ids=True,
@@ -1803,8 +1900,8 @@ class MTimelessUserProfile(mongo.Document):
                 remap_error = exc
                 logging.info(f" ***> Timeless async GUID profile remap failed ({original_feed_id}): {exc}")
         swept_users = 0
-        chunk_limit = max(1, min(200, 2000 // max(1, len(hash_map))))
-        if include_all_profiles:
+        chunk_limit = max(1, min(200, 2000 // max(1, len(resolved_hash_map or hash_map))))
+        if include_all_profiles and resolved_hash_map:
             coll = cls._get_collection()
             batch = []
             try:
@@ -1823,11 +1920,15 @@ class MTimelessUserProfile(mongo.Document):
                     swept_user_ids.add(uid)
                     batch.append(uid)
                     if len(batch) >= chunk_limit:
-                        cls._migrate_redis_read_hashes(batch, hash_map, original_feed_id, renew_locks=False)
+                        cls._migrate_redis_read_hashes(
+                            batch, resolved_hash_map, original_feed_id, renew_locks=False
+                        )
                         swept_users += len(batch)
                         batch = []
                 if batch:
-                    cls._migrate_redis_read_hashes(batch, hash_map, original_feed_id, renew_locks=False)
+                    cls._migrate_redis_read_hashes(
+                        batch, resolved_hash_map, original_feed_id, renew_locks=False
+                    )
                     swept_users += len(batch)
             except (PyMongoError, OperationError, RedisError) as exc:
                 profile_sweep_error = exc
@@ -1844,35 +1945,44 @@ class MTimelessUserProfile(mongo.Document):
                     source_feed_ids.add(int(fid))
                 except (TypeError, ValueError):
                     continue
+        terminal_feed_ids = {int(original_feed_id)}
+        for new_h in resolved_hash_map.values():
+            fid, _ = MStory.split_story_hash(new_h)
+            if fid:
+                try:
+                    terminal_feed_ids.add(int(fid))
+                except (TypeError, ValueError):
+                    continue
 
         if source_feed_ids:
             try:
                 r_story = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
                 for src_fid in sorted(source_feed_ids):
                     src_key = f"{TIMELESS_READ_FEED_USERS_PREFIX}{src_fid}"
-                    tlrs_batch = []
-                    for raw_uid in r_story.sscan_iter(src_key, count=500):
-                        uid_str = raw_uid.decode("utf-8") if isinstance(raw_uid, bytes) else str(raw_uid)
-                        try:
-                            uid = int(uid_str)
-                        except (TypeError, ValueError):
-                            continue
-                        if uid <= 0 or uid in swept_user_ids:
-                            continue
-                        swept_user_ids.add(uid)
-                        tlrs_batch.append(uid)
-                        if len(tlrs_batch) >= chunk_limit:
+                    if resolved_hash_map:
+                        tlrs_batch = []
+                        for raw_uid in r_story.sscan_iter(src_key, count=500):
+                            uid_str = raw_uid.decode("utf-8") if isinstance(raw_uid, bytes) else str(raw_uid)
+                            try:
+                                uid = int(uid_str)
+                            except (TypeError, ValueError):
+                                continue
+                            if uid <= 0 or uid in swept_user_ids:
+                                continue
+                            swept_user_ids.add(uid)
+                            tlrs_batch.append(uid)
+                            if len(tlrs_batch) >= chunk_limit:
+                                cls._migrate_redis_read_hashes(
+                                    tlrs_batch, resolved_hash_map, original_feed_id, renew_locks=False
+                                )
+                                swept_users += len(tlrs_batch)
+                                tlrs_batch = []
+                        if tlrs_batch:
                             cls._migrate_redis_read_hashes(
-                                tlrs_batch, hash_map, original_feed_id, renew_locks=False
+                                tlrs_batch, resolved_hash_map, original_feed_id, renew_locks=False
                             )
                             swept_users += len(tlrs_batch)
-                            tlrs_batch = []
-                    if tlrs_batch:
-                        cls._migrate_redis_read_hashes(
-                            tlrs_batch, hash_map, original_feed_id, renew_locks=False
-                        )
-                        swept_users += len(tlrs_batch)
-                    if src_fid != int(original_feed_id):
+                    if src_fid not in terminal_feed_ids:
                         # Remove obsolete source-feed registry once no Timeless stories remain on it.
                         if MTimelessStory.objects(story_feed_id=src_fid).only("story_hash").first() is None:
                             r_story.delete(src_key)
@@ -1899,13 +2009,29 @@ class MTimelessUserProfile(mongo.Document):
         return swept_users
 
     @classmethod
-    def _migrate_redis_read_hashes(cls, user_ids, hash_map, original_feed_id, renew_locks=True):
-        """Migrate RS:<uid>, RS:<uid>:<feed>, and lRS:<uid> for readers of merged Timeless feeds."""
-        from apps.rss_feeds.models import Feed, renew_merge_feeds_locks
+    def _migrate_redis_read_hashes(
+        cls, user_ids, hash_map, original_feed_id, renew_locks=True, _follow_depth=0
+    ):
+        """Migrate RS:<uid>, RS:<uid>:<feed>, TLRS:<uid>, and lRS:<uid> to terminal migrated hashes."""
+        from apps.rss_feeds.models import Feed, MStory, renew_merge_feeds_locks
 
         r = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
-        old_hashes = list(hash_map.keys())
-        expire_seconds = Feed.days_of_story_hashes_for_feed(original_feed_id) * 24 * 60 * 60
+        resolved_map = {
+            old_h: new_h
+            for old_h, new_h in cls.resolve_terminal_hash_map(hash_map, r=r).items()
+            if old_h and new_h and old_h != new_h
+        }
+        if not resolved_map:
+            return
+        old_hashes = list(resolved_map.keys())
+        target_feed_by_hash = {}
+        expire_by_feed = {}
+        for new_h in set(resolved_map.values()):
+            parsed_fid, _ = MStory.split_story_hash(new_h)
+            target_fid = int(parsed_fid) if parsed_fid else int(original_feed_id)
+            target_feed_by_hash[new_h] = target_fid
+            if target_fid not in expire_by_feed:
+                expire_by_feed[target_fid] = Feed.days_of_story_hashes_for_feed(target_fid) * 24 * 60 * 60
         # Read lRS once with LRANGE (O(n)) instead of repeated LINDEX calls (O(n^2)), and LSET
         # only indexes whose hash migrated.
         lrs_replace_lua = """
@@ -1943,6 +2069,8 @@ class MTimelessUserProfile(mongo.Document):
             write_pipe = r.pipeline()
             has_writes = False
             lrs_updates = []
+            written_uids = set()
+            written_targets = set()
             stride = len(old_hashes) * 2
             for u_idx, uid in enumerate(uid_batch):
                 slice_res = results[u_idx * stride : (u_idx + 1) * stride]
@@ -1955,31 +2083,58 @@ class MTimelessUserProfile(mongo.Document):
                         matched_tlrs.append(old_h)
                 if matched_rs:
                     has_writes = True
+                    written_uids.add(uid)
                     read_user_key = f"RS:{uid}"
-                    read_feed_key = f"RS:{uid}:{original_feed_id}"
+                    max_expire = 0
+                    touched_feed_ids = set()
                     for old_h in matched_rs:
-                        new_h = hash_map[old_h]
+                        new_h = resolved_map[old_h]
+                        target_fid = target_feed_by_hash[new_h]
+                        written_targets.add(new_h)
+                        touched_feed_ids.add(target_fid)
+                        max_expire = max(max_expire, expire_by_feed[target_fid])
                         write_pipe.sadd(read_user_key, new_h)
-                        write_pipe.sadd(read_feed_key, new_h)
-                    write_pipe.expire(read_user_key, expire_seconds)
-                    write_pipe.expire(read_feed_key, expire_seconds)
+                        write_pipe.sadd(f"RS:{uid}:{target_fid}", new_h)
+                    write_pipe.expire(read_user_key, max_expire)
+                    for target_fid in touched_feed_ids:
+                        write_pipe.expire(f"RS:{uid}:{target_fid}", expire_by_feed[target_fid])
                 if matched_tlrs:
                     has_writes = True
+                    written_uids.add(uid)
                     tlrs_key = f"{TIMELESS_READ_KEY_PREFIX}{uid}"
+                    touched_feed_ids = set()
                     for old_h in matched_tlrs:
+                        new_h = resolved_map[old_h]
+                        written_targets.add(new_h)
+                        touched_feed_ids.add(target_feed_by_hash[new_h])
                         write_pipe.srem(tlrs_key, old_h)
-                        write_pipe.sadd(tlrs_key, hash_map[old_h])
-                    write_pipe.sadd(f"{TIMELESS_READ_FEED_USERS_PREFIX}{original_feed_id}", str(uid))
+                        write_pipe.sadd(tlrs_key, new_h)
+                    for target_fid in touched_feed_ids:
+                        write_pipe.sadd(f"{TIMELESS_READ_FEED_USERS_PREFIX}{target_fid}", str(uid))
                 matched_all = list(dict.fromkeys(matched_rs + matched_tlrs))
                 if matched_all:
                     lua_args = []
                     for old_h in matched_all:
-                        lua_args.extend([old_h, hash_map[old_h]])
+                        lua_args.extend([old_h, resolved_map[old_h]])
                     lrs_updates.append((f"lRS:{uid}", lua_args))
             if has_writes:
                 write_pipe.execute()
                 for lrs_key, lua_args in lrs_updates:
                     r.eval(lrs_replace_lua, 1, lrs_key, *lua_args)
+                # apps/timeless/models.py: Re-check redirects after writing so if a subsequent
+                # migration (B->C) recorded its redirect concurrently while this batch was writing B,
+                # these users immediately advance to C instead of stranding B.
+                if written_targets and _follow_depth < 4:
+                    post_map = cls.resolve_terminal_hash_map({t: t for t in written_targets}, r=r)
+                    chained = {src: dst for src, dst in post_map.items() if dst and dst != src}
+                    if chained:
+                        cls._migrate_redis_read_hashes(
+                            written_uids,
+                            chained,
+                            original_feed_id,
+                            renew_locks=renew_locks,
+                            _follow_depth=_follow_depth + 1,
+                        )
 
     def set_vote(self, story_hash, value):
         votes = dict(self.votes or {})
