@@ -125,8 +125,14 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
             return story.el;
         });
         this.$el.html($stories);
-        NEWSBLUR.motion.watch(this, stories, this.$story_titles[0], NEWSBLUR.reader.active_feed, { animate_on_scroll: false });
-        this.render_explainer();
+        // story_titles_view.js: Mount the explainer and Timeless filter bar before motion.watch
+        // measures layout so the header fades and slides in as part of the same wave as the stories.
+        var header_records = this.render_explainer() || [];
+        var watched = stories.slice();
+        if (header_records.length) {
+            watched.unshift.apply(watched, header_records);
+        }
+        NEWSBLUR.motion.watch(this, watched, this.$story_titles[0], NEWSBLUR.reader.active_feed, { animate_on_scroll: false });
         // console.log(['Rendered story titles', this.$el, $stories]);
         this.end_loading();
         this.fill_out();
@@ -145,38 +151,59 @@ NEWSBLUR.Views.StoryTitlesView = Backbone.View.extend({
             this.options.on_discover_story || this.options.on_trending_feed ||
             this.options.in_trending_view || this.options.in_popover ||
             this.options.in_add_site_view) {
-            return;
+            return [];
         }
 
-        var explainer = this.explainers[NEWSBLUR.reader.active_feed];
+        var active_feed = NEWSBLUR.reader.active_feed;
+        var explainer = this.explainers[active_feed];
         if (!explainer && NEWSBLUR.reader.is_timeless_feed()) {
             explainer = {
-                label: NEWSBLUR.reader.feed_title(NEWSBLUR.reader.active_feed),
+                label: NEWSBLUR.reader.feed_title(active_feed),
                 explanation: gettext('Evergreen essays in this collection, ranked by lasting craft and your reading signals.')
             };
         }
 
+        var filter_record = null;
         if (NEWSBLUR.reader.is_timeless_feed()) {
             this.render_timeless_filter_bar({ prepend: true });
+            if (this.timeless_filter_view && this.timeless_filter_view.el) {
+                filter_record = {
+                    el: this.timeless_filter_view.el,
+                    model: { id: 'timeless-filter:' + active_feed }
+                };
+            }
         }
 
-        if (!explainer) return;
+        // story_titles_view.js: Return prepended header records in top-to-bottom DOM order
+        // (explainer above Timeless filter bar) so motion.watch cascades them into the story rows.
+        var header_records = [];
+        if (explainer) {
+            var $label = $.make('div', { className: 'NB-story-titles-explainer-label' }).text(explainer.label || '');
+            var $body = $.make('div', { className: 'NB-story-titles-explainer-body' }).text(explainer.explanation || '');
+            var $explainer = $.make('div', { className: 'NB-story-titles-explainer' }, [
+                $.make('div', { className: 'NB-story-titles-explainer-header' }, [
+                    $.make('img', {
+                        className: 'NB-story-titles-explainer-icon',
+                        src: $.favicon(active_feed)
+                    }),
+                    $label,
+                    $.make('div', { className: 'NB-story-titles-explainer-rule' })
+                ]),
+                $body
+            ]);
 
-        var $label = $.make('div', { className: 'NB-story-titles-explainer-label' }).text(explainer.label || '');
-        var $body = $.make('div', { className: 'NB-story-titles-explainer-body' }).text(explainer.explanation || '');
-        var $explainer = $.make('div', { className: 'NB-story-titles-explainer' }, [
-            $.make('div', { className: 'NB-story-titles-explainer-header' }, [
-                $.make('img', {
-                    className: 'NB-story-titles-explainer-icon',
-                    src: $.favicon(NEWSBLUR.reader.active_feed)
-                }),
-                $label,
-                $.make('div', { className: 'NB-story-titles-explainer-rule' })
-            ]),
-            $body
-        ]);
+            this.$el.prepend($explainer);
+            header_records.push({
+                el: $explainer[0],
+                model: { id: 'explainer:' + active_feed }
+            });
+        }
 
-        this.$el.prepend($explainer);
+        if (filter_record) {
+            header_records.push(filter_record);
+        }
+
+        return header_records;
     },
 
     // story_titles_view.js: Re-render the Timeless Reads filter bar in place when header search

@@ -125,6 +125,8 @@
     --tl-accent-bg: #e4eddb;
     --tl-less: #bc4248;
     --tl-less-bg: #f6e4e5;
+    /* timeless_reads.css: span all grid tracks in Grid and Magazine story-title layouts */
+    grid-column: 1 / -1;
     padding: 10px 12px;
     background: var(--tl-bg);
     border-bottom: 1px solid var(--tl-border);
@@ -510,19 +512,19 @@
     white-space: nowrap;
 }
 
+/* timeless_reads.css: keep More/Less like this fixed on the left beside a wrapping topic-tags column */
 .NB-timeless-story-controls {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 6px;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    gap: 10px;
 }
 
-/* Compact segmented More like this / Less like this thumbs control */
+/* timeless_reads.css: Compact segmented More like this / Less like this thumbs control */
 .NB-timeless-feedback {
     display: inline-flex;
     align-items: center;
     flex-shrink: 0;
-    margin-right: 4px;
     border-radius: 4px;
     overflow: hidden;
     background: var(--tl-ctrl-bg);
@@ -588,9 +590,14 @@
     color: #ffffff;
 }
 
-/* Classifier topic tag pills */
+/* timeless_reads.css: Classifier topic tag pills in their own wrapping flex column */
 .NB-timeless-story-topics {
-    display: contents;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    flex: 1 1 0%;
+    min-width: 0;
 }
 
 .NB-timeless-story-topic {
@@ -660,6 +667,17 @@
 body.NB-mobile .NB-timeless-story-bar {
     padding: 10px 14px 11px 14px;
     border-left-width: 0;
+}
+
+/* timeless_reads.css: stack feedback control above wrapping tags on narrow phone viewports */
+body.NB-mobile .NB-timeless-story-controls {
+    flex-direction: column;
+    gap: 8px;
+}
+
+body.NB-mobile .NB-timeless-story-topics {
+    flex: 0 1 auto;
+    width: 100%;
 }
 
 body.NB-mobile .NB-timeless-feedback-vote {

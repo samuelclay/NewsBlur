@@ -468,7 +468,8 @@ test('Timeless taxonomy labels prefer localized gettext strings over raw English
     const jq = () => ({
         empty() { return this; },
         append(rows) { appended = rows; return this; },
-        css() { return this; }
+        css() { return this; },
+        find() { return { length: 0 }; }
     });
     jq.make = (tag, attrs, children) => ({ tag, attrs: attrs || {}, children });
     const feedList = vm.runInNewContext(makeSnippet, {

@@ -120,6 +120,7 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
             if (this.timeless_filter_view) {
                 this.timeless_filter_view.$el.detach();
             }
+            this._timeless_motion_scope = null;
             return;
         }
         if (!this.timeless_filter_view) {
@@ -130,6 +131,14 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
             this.$el.prepend(this.timeless_filter_view.el);
         }
         this.timeless_filter_view.delegateEvents();
+        // story_list_view.js: Match the story-titles header entrance on feed switches while
+        // keeping the bar steady across same-feed filter reloads.
+        if (this._timeless_motion_scope !== NEWSBLUR.reader.active_feed) {
+            this._timeless_motion_scope = NEWSBLUR.reader.active_feed;
+            if (NEWSBLUR.motion && NEWSBLUR.motion.enter) {
+                NEWSBLUR.motion.enter(this.timeless_filter_view.el, 0, 16, 175);
+            }
+        }
     },
 
     add: function (options) {
@@ -207,6 +216,11 @@ NEWSBLUR.Views.StoryListView = Backbone.View.extend({
     clear: function () {
         this.destroy_story_views();
         this.$el.empty();
+        // story_list_view.js: Reset the Timeless filter entrance scope only when leaving
+        // Timeless so same-feed filter reloads do not replay the header animation.
+        if (!NEWSBLUR.reader || !NEWSBLUR.reader.is_timeless_feed()) {
+            this._timeless_motion_scope = null;
+        }
         this.collection.page_fill_outs = 0;
         this.collection.no_more_stories = false;
         this.clear_explainer();

@@ -120,28 +120,58 @@ test('a cancelled reduced-motion swipe returns scrolling to the page immediately
 
 test('the registered resize handlers skip mobile height changes but deliver width changes and desktop resizes', () => {
     const c = fixture();
+    const mobile_layout_proto = c.NEWSBLUR.Views.MobileLayout;
     const listeners = [];
     const jquery_listeners = [];
     c.window.innerWidth = 393;
     c.window.addEventListener = (name, callback) => { if (name === 'resize') listeners.push(callback); };
-    c.$ = target => ({ bind(name, callback) {
-        if (target === c.window && name === 'resize.reader') jquery_listeners.push(callback);
-        return this;
-    } });
+    c.document.addEventListener = () => {};
+    c.$ = target => ({
+        bind(name, callback) {
+            if (target === c.window && name === 'resize.reader') jquery_listeners.push(callback);
+            return this;
+        },
+        find() { return this; }
+    });
     c.$.rescope = (callback, owner) => callback.bind(owner);
     c._.throttle = callback => callback;
-    c.NEWSBLUR.AssetModel = function () {};
-    // mobile_scroll_restoration.test.js stops after init registers its real handlers; no live feed or dashboard is needed.
+    c.NEWSBLUR.AssetModel = function () { this.feeds = { bind() {} }; };
+    const stub_view = function () { this.render = () => this; };
+    c.NEWSBLUR.Views = new Proxy({}, { get: () => stub_view });
+    c.NEWSBLUR.utils = { watch_tips() {} };
+    // mobile_scroll_restoration.test.js runs init through its real resize.reader binding; no live feed or dashboard is needed.
     const reader = Object.create(c.NEWSBLUR.Reader);
     let layouts = 0;
-    Object.assign(reader, { handle_keystrokes() {}, check_and_load_ssl: () => true, resize_window() { layouts += 1; } });
+    Object.assign(reader, {
+        handle_keystrokes() {},
+        check_and_load_ssl: () => false,
+        load_javascript_elements_on_page() {},
+        apply_resizable_layout() {},
+        add_body_classes() {},
+        apply_saved_feed_list_filter() {},
+        clear_realtime_new_stories() {},
+        handle_mouse_indicator_hover() {},
+        handle_login_and_signup_forms() {},
+        handle_wakeup() {},
+        apply_story_styling() {},
+        setup_dashboard_graphs() {},
+        setup_feedback_table() {},
+        setup_howitworks_hovers() {},
+        setup_unfetched_feed_check() {},
+        switch_story_layout() {},
+        load_delayed_stylesheets() {},
+        load_theme() {},
+        setup_read_time_tracker() {},
+        setup_classifier_filter_popstate() {},
+        resize_window() { layouts += 1; }
+    });
     // reader.js closes over jQuery when loaded, so supply the registration fixture before evaluating its module.
     c.jQuery = c.$;
     vm.runInContext(fs.readFileSync(path.resolve(__dirname, '../../media/js/newsblur/reader/reader.js'), 'utf8'), c);
     // mobile_scroll_restoration.test.js models nav_dropdown.js registering jQuery's shared dispatcher at DOM ready, before reader.init.
     listeners.push(event => jquery_listeners.forEach(callback => callback(event)));
     c.NEWSBLUR.Reader.init.call(reader, {});
-    const mobile = c.NEWSBLUR.app.mobile = Object.create(c.NEWSBLUR.Views.MobileLayout);
+    const mobile = c.NEWSBLUR.app.mobile = Object.create(mobile_layout_proto);
     Object.assign(mobile, { resize_width: 393, page_scroll_screen: 'titles' });
     function resize(width) {
         c.window.innerWidth = width;
