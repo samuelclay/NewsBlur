@@ -2418,7 +2418,6 @@ class Feed(models.Model):
     def update_story_with_new_guid(self, existing_story, new_story_guid):
         from apps.reader.models import RUserStory
         from apps.social.models import MSharedStory
-        from apps.timeless.models import MTimelessStory, MTimelessUserProfile
 
         old_hash = existing_story.story_hash
         new_hash = MStory.ensure_story_hash(new_story_guid, self.pk)
@@ -2429,34 +2428,6 @@ class Feed(models.Model):
         # read-state copies the walk already made are idempotent) instead of inserting a
         # duplicate with no read state.
         RUserStory.switch_hash(feed=self, old_hash=old_hash, new_hash=new_hash)
-        # apps/rss_feeds/models.py: Prefilter against the Redis Timeless feed set so ordinary
-        # feeds pay zero MongoDB queries, while adopted Timeless essays walk profiles before
-        # destructive writes and update the story record under the same fetch lease.
-        timeless_story = None
-        timeless_sync_uids = set()
-        timeless_profiles_remapped = False
-        try:
-            if MTimelessStory.filter_hashes_in_timeless_feeds([old_hash]):
-                timeless_story = MTimelessStory.objects(story_hash=old_hash).first()
-        except LockError:
-            raise
-        except Exception as exc:
-            logging.info(f" ***> Timeless pre-GUID-change lookup failed ({self.pk}, {old_hash}): {exc}")
-        if timeless_story and new_hash != old_hash:
-            try:
-                _, timeless_sync_uids = MTimelessUserProfile.remap_story_hashes(
-                    {old_hash: new_hash},
-                    original_feed_id=self.pk,
-                    queue_sweep=False,
-                    return_sync_user_ids=True,
-                )
-                timeless_profiles_remapped = True
-            except LockError:
-                raise
-            except Exception as exc:
-                logging.info(
-                    f" ***> Timeless pre-GUID-change remap failed ({self.pk}, {old_hash}->{new_hash}): {exc}"
-                )
         renew_merge_feeds_locks()
         existing_story.remove_from_redis()
         existing_story.remove_from_search_index()
@@ -2470,22 +2441,6 @@ class Feed(models.Model):
             except NotUniqueError:
                 # Story is already shared, skip.
                 pass
-
-        if timeless_story:
-            try:
-                MTimelessStory.switch_story_guid(
-                    self.pk,
-                    old_hash,
-                    new_hash,
-                    new_story_guid,
-                    story=timeless_story,
-                    remap_profiles=not timeless_profiles_remapped,
-                    exclude_user_ids=timeless_sync_uids,
-                )
-            except LockError:
-                raise
-            except Exception as exc:
-                logging.info(f" ***> Timeless GUID switch failed ({self.pk}, {old_hash}->{new_hash}): {exc}")
 
     def save_popular_tags(self, feed_tags=None, verbose=False):
         if not feed_tags:
@@ -5308,9 +5263,7 @@ class MStarredStory(mongo.DynamicDocument):
             ("user_id", "story_feed_id"),
             ("user_id", "story_hash"),
             "story_feed_id",
-            "story_hash",
         ],
-        "index_background": True,
         "ordering": ["-starred_date"],
         "allow_inheritance": False,
         "strict": False,
@@ -6904,10 +6857,6 @@ def merge_feeds_locked(original_feed_id, duplicate_feed_id, force=False, preserv
     # deletes or rewrites something, so nothing is written under a lease that ran out.
     MStarredStory.switch_feed(original_feed.pk, duplicate_feed.pk)
     MStarredStoryCounts.switch_feed(original_feed.pk, duplicate_feed.pk)
-
-    from apps.timeless.models import MTimelessStory
-
-    MTimelessStory.switch_feed(original_feed.pk, duplicate_feed.pk)
 
     # Switch notification settings to the new feed
     MUserFeedNotification.switch_feed(original_feed.pk, duplicate_feed.pk)
