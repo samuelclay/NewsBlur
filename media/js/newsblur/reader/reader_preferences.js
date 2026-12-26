@@ -948,14 +948,20 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
                 return false;
             }
         });
+        var active_content_preview = (NEWSBLUR.Appearance && NEWSBLUR.Appearance.linear_pref('show_content_preview')) ||
+            NEWSBLUR.Preferences.show_content_preview;
+        var content_preview_val = (active_content_preview === 'title' || active_content_preview === 0 ||
+            active_content_preview === '0' || active_content_preview === false) ? '0' : '1';
         $('input[name=show_content_preview]', $modal).each(function () {
-            if ($(this).val() == NEWSBLUR.Preferences.show_content_preview) {
+            if ($(this).val() == content_preview_val) {
                 $(this).prop('checked', true);
                 return false;
             }
         });
+        var active_image_preview = (NEWSBLUR.Appearance && NEWSBLUR.Appearance.linear_pref('image_preview')) ||
+            NEWSBLUR.Preferences.image_preview || 'none';
         $('input[name=image_preview]', $modal).each(function () {
-            if ($(this).val() == NEWSBLUR.Preferences.image_preview) {
+            if ($(this).val() == active_image_preview) {
                 $(this).prop('checked', true);
                 return false;
             }
@@ -1365,6 +1371,23 @@ _.extend(NEWSBLUR.ReaderPreferences.prototype, {
         _.each(['feed_size', 'density', 'feed_font'], function (pref) {
             if (pref in changed) NEWSBLUR.Appearance.pin_inherited(pref);
         });
+
+        // reader_preferences.js: Story content preview and Image preview in Preferences apply to
+        // both Split and List story titles so turning previews off here always takes effect.
+        if (NEWSBLUR.Appearance) {
+            if ('show_content_preview' in changed) {
+                var preview_pref = (changed['show_content_preview'] == '0' || changed['show_content_preview'] === false || changed['show_content_preview'] == 'title') ? 'title' : 'medium';
+                changed['show_content_preview'] = preview_pref;
+                changed['ss_content_preview'] = preview_pref;
+                NEWSBLUR.Appearance.pin_customize_key('titles', 'show_content_preview');
+                NEWSBLUR.Appearance.pin_customize_key('split', 'ss_content_preview');
+            }
+            if ('image_preview' in changed) {
+                changed['ss_image_preview'] = changed['image_preview'];
+                NEWSBLUR.Appearance.pin_customize_key('titles', 'image_preview');
+                NEWSBLUR.Appearance.pin_customize_key('split', 'ss_image_preview');
+            }
+        }
 
         this.model.save_preferences(changed, function (data) {
             self.saving = false;

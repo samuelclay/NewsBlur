@@ -262,23 +262,25 @@ NEWSBLUR.Views.StoryTitleView = Backbone.View.extend({
                             <% } %>\
                         </div>\
                     <% } %>\
-                    <% if (story.story_authors()) { %><span class="NB-middot">&middot;</span><% } %>\
-                    <span class="NB-storytitles-author" dir="auto"><%= story.story_authors() %></span>\
-                    <div class="NB-story-title-<%= row_layout %>-bottom">\
-                        <span class="story_date NB-hidden-fade"><span class="NB-storytitles-date-short" dir="auto"><%= story.formatted_short_date() %></span><span class="NB-storytitles-stamp" dir="ltr"><%- row.stamp %></span></span>\
-                    </div>\
-                    <div class="NB-storytitles-flags">\
-                        <div class="NB-storytitles-star"></div>\
-                        <div class="NB-storytitles-share"></div>\
-                        <% if (story.get("comment_count_friends")) { %>\
-                            <div class="NB-storytitles-shares">\
-                                <% _.each(story.get("commented_by_friends"), function(user_id) { %>\
-                                    <% if (NEWSBLUR.assets.user_profiles.find(user_id)) { %>\
-                                        <img class="NB-user-avatar" src="<%= NEWSBLUR.assets.user_profiles.find(user_id).get("photo_url") %>">\
-                                    <% } %>\
-                                <% }) %>\
-                            </div>\
-                        <% } %>\
+                    <div class="NB-storytitles-meta">\
+                        <% if (story.story_authors()) { %><span class="NB-middot">&middot;</span><% } %>\
+                        <span class="NB-storytitles-author" dir="auto"><%= story.story_authors() %></span>\
+                        <div class="NB-story-title-<%= row_layout %>-bottom">\
+                            <span class="story_date NB-hidden-fade"><span class="NB-storytitles-date-short" dir="auto"><%= story.formatted_short_date() %></span><span class="NB-storytitles-stamp" dir="ltr"><%- row.stamp %></span></span>\
+                        </div>\
+                        <div class="NB-storytitles-flags">\
+                            <div class="NB-storytitles-star"></div>\
+                            <div class="NB-storytitles-share"></div>\
+                            <% if (story.get("comment_count_friends")) { %>\
+                                <div class="NB-storytitles-shares">\
+                                    <% _.each(story.get("commented_by_friends"), function(user_id) { %>\
+                                        <% if (NEWSBLUR.assets.user_profiles.find(user_id)) { %>\
+                                            <img class="NB-user-avatar" src="<%= NEWSBLUR.assets.user_profiles.find(user_id).get("photo_url") %>">\
+                                        <% } %>\
+                                    <% }) %>\
+                                </div>\
+                            <% } %>\
+                        </div>\
                     </div>\
                 </div>\
             </a>\

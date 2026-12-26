@@ -139,3 +139,71 @@ test('a new language does not reload the page over a change that failed to save'
     assert.deepEqual(fixture.sent()[2], { feed_order: 'MOSTUSED' });
     assert.equal(fixture.reloads(), 1);
 });
+
+test('changing image_preview or show_content_preview in Preferences syncs both Split and List prefs when Appearance is loaded', () => {
+    const pinned = [];
+    const requests = [];
+    const noop = () => {};
+    const element = {};
+    for (const method of ['text', 'addClass', 'toggleClass']) element[method] = () => element;
+    const context = {
+        NEWSBLUR: {
+            Modal: function () {},
+            Globals: { is_premium: true, is_archive: true },
+            Preferences: { show_content_preview: 'medium', image_preview: 'small-right', ss_content_preview: 'medium', ss_image_preview: 'small-right' },
+            Appearance: {
+                pin_inherited: noop,
+                pin_customize_key: (area, pref) => pinned.push(`${area}:${pref}`),
+            },
+            reader: {
+                switch_feed_view_unread_view: noop, apply_story_styling: noop, apply_tipsy_titles: noop,
+                adjust_for_narrow_window: noop, add_body_classes: noop, check_and_load_ssl: noop,
+                force_feeds_refresh: noop, clear_realtime_new_stories: noop,
+            },
+            app: {
+                story_list: { show_stories_preference_in_feed_view: noop },
+                sidebar_header: { count: noop },
+                feed_list: { make_feeds: noop, make_social_feeds: noop, toggle_filter_feeds: noop },
+            },
+            utils: { hide_tip: noop },
+        },
+        _: {
+            extend: Object.assign, bind: (fn, self) => fn.bind(self),
+            each: (object, fn) => Object.keys(object).forEach(key => fn(object[key], key)),
+            isEqual: (a, b) => a === b, isEmpty: object => Object.keys(object).length === 0,
+            isNumber: value => typeof value === 'number',
+            any: (list, fn) => list.some(fn),
+        },
+        $: Object.assign(() => element, { extend: Object.assign }),
+        gettext: text => text,
+        window: { location: { reload: noop } },
+        clearTimeout: noop,
+        setTimeout: noop,
+    };
+    vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../media/js/newsblur/reader/reader_preferences.js'), 'utf8'), context);
+    const dialog = Object.create(context.NEWSBLUR.ReaderPreferences.prototype);
+    const form = { show_content_preview: '1', image_preview: 'small-right' };
+    dialog.serialize_preferences = () => Object.assign({}, form);
+    dialog.original_preferences = Object.assign({}, form);
+    dialog.set_status = noop;
+    dialog.model = {
+        save_preferences(changed, done) { requests.push(Object.assign({}, changed)); done({ code: 1 }); },
+    };
+
+    form.show_content_preview = '0';
+    form.image_preview = 'none';
+    dialog.save_preferences();
+
+    assert.deepEqual(requests[0], {
+        show_content_preview: 'title',
+        ss_content_preview: 'title',
+        image_preview: 'none',
+        ss_image_preview: 'none',
+    });
+    assert.deepEqual(pinned, [
+        'titles:show_content_preview',
+        'split:ss_content_preview',
+        'titles:image_preview',
+        'split:ss_image_preview',
+    ]);
+});
