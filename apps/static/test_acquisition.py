@@ -664,6 +664,11 @@ class Test_SignupIntent(TestCase):
         homepage = self._visit(reverse("index") + "?intent=reddit_x").content.decode("utf-8")
         self.assertEqual(self._sign_up_note(homepage), "Reddit &amp; X Feeds")
 
+        # best-rss-reader sits earlier in GROUPS with intent="discover", but the signup note
+        # must still name the feature page that ?intent=discover opens.
+        discover_homepage = self._visit(reverse("index") + "?intent=discover").content.decode("utf-8")
+        self.assertEqual(self._sign_up_note(discover_homepage), "Discover &amp; Describe")
+
     def test_social_sign_up_keeps_the_intent_carried_through_the_provider(self):
         """Apple posts back without the browser's cookies, so the intent has to survive in the state that
         apps/profile/web_social_auth.py stashes before leaving for the provider."""

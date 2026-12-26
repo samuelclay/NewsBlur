@@ -276,10 +276,14 @@ def intent_label(intent):
     None for the plan intents: they open the plans, which is no one feature to name."""
     if not intent:
         return None
+    fallback = None
     for page in ORDERED_PAGES:
         if page.intent == intent and page.group.key != "plans":
-            return page.label
-    return None
+            if page.group.crumb_url_name == "features":
+                return page.label
+            if fallback is None:
+                fallback = page.label
+    return fallback
 
 
 def sidebar(current):
