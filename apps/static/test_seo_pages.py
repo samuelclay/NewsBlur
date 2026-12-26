@@ -281,6 +281,20 @@ class Test_ManualPages(TestCase):
         self.assertIn("What is the best RSS reader in 2026?", full_body)
         self.assertNotIn("<p>", full_body)
 
+        # Verify the production in-memory cache stores and serves /llms-full.txt on repeat hits.
+        from unittest.mock import patch
+
+        from apps.static import llms
+
+        llms._llms_cache.clear()
+        with override_settings(DEBUG=False):
+            first = llms.render_llms_full_txt()
+            self.assertIn("full", llms._llms_cache)
+            with patch("apps.static.views._load_faq_data", side_effect=AssertionError("should use cache")):
+                second = llms.render_llms_full_txt()
+            self.assertEqual(first, second)
+        llms._llms_cache.clear()
+
     def test_homepage_emits_rss_title_full_json_ld_and_direct_feature_links(self):
         """The homepage must target RSS in its title, emit Organization/WebSite/SoftwareApplication/FAQPage
         JSON-LD matching its visible FAQs, and link directly to dedicated /features/* pages."""

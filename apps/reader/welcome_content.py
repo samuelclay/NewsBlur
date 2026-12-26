@@ -3,6 +3,7 @@
 from functools import lru_cache
 
 from django.urls import reverse
+from django.utils.translation import gettext as _
 
 
 def _url(name, anchor=""):
@@ -837,12 +838,12 @@ def build_faq_catalog():
     alternatives = [
         {"label": "Feedly Alternative", "url": _url("alt-feedly")},
         {"label": "Inoreader Alternative", "url": _url("alt-inoreader")},
-        {"label": "Flipboard & Google News", "url": _url("alt-flipboard-google-news")},
+        {"label": _("Flipboard & Google News"), "url": _url("alt-flipboard-google-news")},
         {"label": "Google Reader Alternative", "url": _url("alt-google-reader")},
         {"label": "Open Source RSS", "url": _url("alt-open-source")},
         {"label": "Self-Hosted RSS", "url": _url("alt-self-hosted")},
-        {"label": "Compare All RSS Readers", "url": _url("compare-rss-readers")},
-        {"label": "Best RSS Reader Guide", "url": _url("best-rss-reader")},
+        {"label": _("Compare All RSS Readers"), "url": _url("compare-rss-readers")},
+        {"label": _("Best RSS Reader Guide"), "url": _url("best-rss-reader")},
     ]
 
     return {

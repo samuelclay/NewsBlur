@@ -92,10 +92,11 @@ def render_llms_txt() -> str:
 
 def render_llms_full_txt(faq_data=None) -> str:
     """Render the complete /llms-full.txt reference including plans, comparisons, MCP/CLI, and all Q&As."""
-    if "full" in _llms_cache and not settings.DEBUG and faq_data is None:
+    use_cache = faq_data is None
+    if use_cache and "full" in _llms_cache and not settings.DEBUG:
         return _llms_cache["full"]
 
-    if faq_data is None:
+    if use_cache:
         from apps.static.views import _load_faq_data
 
         faq_data = _load_faq_data()
@@ -172,6 +173,6 @@ def render_llms_full_txt(faq_data=None) -> str:
 
         content = "\n".join(lines)
 
-    if faq_data is None:
+    if use_cache:
         _llms_cache["full"] = content
     return content
