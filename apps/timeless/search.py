@@ -230,6 +230,18 @@ class SearchTimelessStory:
         return filters, must_not
 
     @classmethod
+    def is_index_empty(cls):
+        """Return True when the Timeless ES index is absent, unreachable, or holds zero documents."""
+        try:
+            es = cls.ES()
+            if not es.indices.exists(cls.index_name()):
+                return True
+            res = es.count(index=cls.index_name(), request_timeout=cls.REQUEST_TIMEOUT)
+            return int(res.get("count", 0) or 0) == 0
+        except Exception:
+            return True
+
+    @classmethod
     def query_hashes(
         cls,
         query_text=None,
@@ -339,8 +351,18 @@ class SearchTimelessStory:
             if cls.doc_type():
                 kwargs["doc_type"] = cls.doc_type()
             res = cls.ES().search(**kwargs)
-            hits = res.get("hits", {}).get("hits", [])
-            return [h["_id"] for h in hits]
+            hits_obj = res.get("hits", {})
+            hits = hits_obj.get("hits", [])
+            if hits:
+                return [h["_id"] for h in hits]
+            total = hits_obj.get("total", 0)
+            if isinstance(total, dict):
+                total = total.get("value", 0)
+            if int(total or 0) == 0 and cls.is_index_empty():
+                # apps/timeless/search.py: Treat a reachable but unpopulated ES index the same as
+                # unavailable ES so page 2+ and chunk 2+ stay on the MongoDB fallback.
+                return None
+            return []
         except Exception as e:
             logging.debug(f" ***> ~FRTimeless ES query fallback to Mongo: {e}")
             return None

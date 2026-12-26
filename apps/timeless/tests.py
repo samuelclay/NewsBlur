@@ -5082,6 +5082,74 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         self.assertTrue(r_story.sismember(f"{TIMELESS_READ_KEY_PREFIX}{reader.pk}", new_hash))
         self.assertEqual(filter_unread_story_hashes(reader.pk, [new_hash]), [])
 
+        # Calling the Celery task with include_all_profiles=True retries with include_all_profiles=False
+        # so the global Redis sweep is not repeated on retries.
+        from apps.timeless.tasks import MigrateTimelessMergeReadState
+
+        class _RetrySentinel(Exception):
+            pass
+
+        captured_retry = {}
+
+        def _fake_retry(exc=None, kwargs=None, countdown=None):
+            captured_retry["exc"] = exc
+            captured_retry["kwargs"] = kwargs
+            captured_retry["countdown"] = countdown
+            raise _RetrySentinel()
+
+        with patch(
+            "apps.timeless.models.MTimelessUserProfile.remap_story_hashes",
+            side_effect=OperationError("mongo still unavailable"),
+        ), patch.object(MigrateTimelessMergeReadState, "retry", side_effect=_fake_retry):
+            with self.assertRaises(_RetrySentinel):
+                MigrateTimelessMergeReadState.run(
+                    hash_map={old_hash: new_hash},
+                    original_feed_id=pub_feed.pk,
+                    include_all_profiles=True,
+                    remap_profiles=True,
+                )
+
+        self.assertIs(captured_retry["kwargs"]["include_all_profiles"], False)
+        self.assertIs(captured_retry["kwargs"]["remap_profiles"], True)
+        self.assertGreaterEqual(captured_retry["countdown"], 10)
+
+        # Transient RedisError during the TLRS:feed_users scan must also propagate so Celery retries
+        # without repeating an already-completed global profile sweep.
+        from redis.exceptions import RedisError
+
+        captured_retry.clear()
+        with patch("redis.Redis.sscan_iter", side_effect=RedisError("redis blip")), patch.object(
+            MigrateTimelessMergeReadState, "retry", side_effect=_fake_retry
+        ):
+            with self.assertRaises(_RetrySentinel):
+                MigrateTimelessMergeReadState.run(
+                    hash_map={old_hash: new_hash},
+                    original_feed_id=pub_feed.pk,
+                    include_all_profiles=True,
+                    remap_profiles=False,
+                )
+        self.assertIsInstance(captured_retry["exc"], RedisError)
+        self.assertIs(captured_retry["kwargs"]["include_all_profiles"], False)
+        self.assertIs(captured_retry["kwargs"]["remap_profiles"], False)
+
+        # Transient PyMongoError during the global profile sweep must retry with include_all_profiles=True.
+        from pymongo.errors import PyMongoError
+
+        captured_retry.clear()
+        with patch.object(
+            MTimelessUserProfile, "ensure_indexes", side_effect=PyMongoError("mongo cursor failed")
+        ), patch.object(MigrateTimelessMergeReadState, "retry", side_effect=_fake_retry):
+            with self.assertRaises(_RetrySentinel):
+                MigrateTimelessMergeReadState.run(
+                    hash_map={old_hash: new_hash},
+                    original_feed_id=pub_feed.pk,
+                    include_all_profiles=True,
+                    remap_profiles=False,
+                )
+        self.assertIsInstance(captured_retry["exc"], PyMongoError)
+        self.assertIs(captured_retry["kwargs"]["include_all_profiles"], True)
+        self.assertIs(captured_retry["kwargs"]["remap_profiles"], False)
+
     def test_upsert_reconciles_flaneur_url_hash_to_supplied_rss_identity_and_migrates_state(self):
         import redis
         from django.conf import settings
@@ -5240,3 +5308,131 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         self.assertFalse(created3)
         self.assertEqual(unchanged.story_hash, rss_hash)
         self.assertEqual(unchanged.story_feed_id, pub_feed.pk)
+
+    def test_empty_es_index_preserves_mongo_fallback_across_pages_and_chunks(self):
+        from apps.timeless.search import SearchTimelessStory
+
+        created = [
+            self.make_story(
+                f"unindexed-{i:02d}",
+                title=f"Unindexed Essay {i:02d}",
+                saves=200 - i,
+            )
+            for i in range(15)
+        ]
+        all_hashes = {s.story_hash for s in created}
+
+        class _FakeIndices:
+            def exists(self, _name):
+                return True
+
+        class _FakeES:
+            def __init__(self, doc_count):
+                self.doc_count = doc_count
+                self.indices = _FakeIndices()
+
+            def search(self, **_kwargs):
+                return {"hits": {"total": {"value": 0}, "hits": []}}
+
+            def count(self, **_kwargs):
+                return {"count": self.doc_count}
+
+        self.client.force_login(self.user)
+        empty_es = _FakeES(doc_count=0)
+        with patch.object(SearchTimelessStory, "ES", return_value=empty_es), patch(
+            "apps.timeless.views.SHUFFLE_CHUNK_SIZE", 6
+        ):
+            # Stateless Top Saved paginates past page 1 via Mongo fallback while ES index is empty.
+            top_seen = []
+            for page in (1, 2, 3):
+                resp = self.client.get("/timeless/stories", {"sort": "top", "page": page, "limit": 5})
+                self.assertEqual(resp.status_code, 200)
+                top_seen.extend(s["story_hash"] for s in resp.json()["stories"])
+            self.assertEqual(len(top_seen), 15)
+            self.assertEqual(set(top_seen), all_hashes)
+
+            # Chunked Shuffle advances across multiple chunks (nonzero scan_offset) via Mongo fallback.
+            shuffle_seen = []
+            scan_offset = 0
+            for page in range(1, 6):
+                params = {"sort": "shuffle", "page": page, "limit": 5, "shuffle_seed": "empty-es"}
+                if scan_offset:
+                    params["scan_offset"] = scan_offset
+                if shuffle_seen:
+                    params["exclude_hashes[]"] = shuffle_seen[-6:]
+                resp = self.client.get("/timeless/stories", params)
+                self.assertEqual(resp.status_code, 200)
+                payload = resp.json()
+                batch = [s["story_hash"] for s in payload["stories"]]
+                shuffle_seen.extend(batch)
+                scan_offset = payload.get("next_scan_offset") or 0
+                if not payload.get("has_more"):
+                    break
+            self.assertEqual(set(shuffle_seen), all_hashes)
+
+        # Once ES is populated, an empty search response must return [] (not None) so pagination stops.
+        populated_es = _FakeES(doc_count=50)
+        with patch.object(SearchTimelessStory, "ES", return_value=populated_es):
+            self.assertEqual(SearchTimelessStory.query_hashes(offset=20, limit=10), [])
+
+    def test_sync_newsblur_evergreen_skips_unrelated_aggregator_reconcile_loops(self):
+        from django.contrib.auth.models import User
+
+        from apps.rss_feeds.models import MStarredStory, MStory
+        from apps.timeless.ingest import sync_newsblur_evergreen, upsert_timeless_candidate
+
+        u2 = User.objects.create_user(username="tl_aggloop_u2", password="pw")
+        self.addCleanup(u2.delete)
+
+        pub_feed = Feed.objects.create(
+            feed_address="https://reconcileloop.example/feed.xml",
+            feed_link="https://reconcileloop.example/",
+            feed_title="Reconcile Loop Pub",
+            num_subscribers=40,
+            active_subscribers=30,
+            active=True,
+            fetched_once=True,
+        )
+        agg_feed = Feed.objects.create(
+            feed_address="https://aggloop.example/feed.xml",
+            feed_link="https://aggloop.example/",
+            feed_title="Agg Loop",
+            num_subscribers=200,
+            active_subscribers=150,
+            active=True,
+            fetched_once=True,
+        )
+        permalink = "https://reconcileloop.example/essays/steady"
+        doc, created = upsert_timeless_candidate(
+            url=permalink,
+            title="Steady Essay",
+            source="flaneur",
+            flaneur_saves=5,
+            newsblur_saves=5,
+            words=900,
+        )
+        self.assertTrue(created)
+        self.assertEqual(doc.story_feed_id, pub_feed.pk)
+
+        agg_hash = MStory.ensure_story_hash("aggloop:item-1", agg_feed.pk)
+        for uid in (self.user.pk, u2.pk):
+            st = MStarredStory(
+                user_id=uid,
+                story_feed_id=agg_feed.pk,
+                story_date=datetime.datetime(2024, 2, 1, 12, 0, 0),
+                story_title="Steady Essay",
+                story_permalink=permalink,
+                story_guid="aggloop:item-1",
+                story_hash=agg_hash,
+                story_content="<p>Body</p>",
+            )
+            st.save()
+            self.addCleanup(st.delete)
+
+        with patch(
+            "apps.timeless.ingest.upsert_timeless_candidate", wraps=upsert_timeless_candidate
+        ) as mock_upsert:
+            res = sync_newsblur_evergreen(limit=5, min_saves=2)
+
+        self.assertEqual(res["updated"], 0)
+        mock_upsert.assert_not_called()

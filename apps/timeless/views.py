@@ -456,22 +456,27 @@ def load_timeless_stories_payload(request, default_sort=None):
     scanned_raw_end = scan_offset
     window_start_raw_offset = scan_offset
 
+    use_mongo_fallback = False
+
     def _fetch_candidate_batch(batch_offset, batch_limit, apply_exclude=True):
+        nonlocal use_mongo_fallback
         batch_exclude = retrieval_exclude if apply_exclude else None
-        hashes = SearchTimelessStory.query_hashes(
-            query_text=query_text or None,
-            query_vector=query_vector,
-            theme=theme_slug,
-            format_shortcut=format_slug,
-            tags=tags,
-            reading_time=reading_time,
-            muted_themes=muted_themes,
-            exclude_hashes=batch_exclude,
-            offset=batch_offset,
-            limit=batch_limit,
-        )
-        if hashes is None or (batch_offset == 0 and not hashes):
-            hashes = SearchTimelessStory.mongo_fallback_query(
+        hashes = None
+        if not use_mongo_fallback:
+            hashes = SearchTimelessStory.query_hashes(
+                query_text=query_text or None,
+                query_vector=query_vector,
+                theme=theme_slug,
+                format_shortcut=format_slug,
+                tags=tags,
+                reading_time=reading_time,
+                muted_themes=muted_themes,
+                exclude_hashes=batch_exclude,
+                offset=batch_offset,
+                limit=batch_limit,
+            )
+        if use_mongo_fallback or hashes is None or (batch_offset == 0 and not hashes):
+            fallback_hashes = SearchTimelessStory.mongo_fallback_query(
                 query_text=query_text or None,
                 theme=theme_slug,
                 format_shortcut=format_slug,
@@ -482,6 +487,9 @@ def load_timeless_stories_payload(request, default_sort=None):
                 offset=batch_offset,
                 limit=batch_limit,
             )
+            if hashes is None or fallback_hashes:
+                use_mongo_fallback = True
+            return fallback_hashes or []
         return hashes or []
 
     if chunked_mode:
