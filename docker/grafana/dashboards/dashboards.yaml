@@ -1,12 +1,6 @@
 apiVersion: 1
 
 providers:
-  - name: Kasaro Proxy Traffic
-    allowUiUpdates: true
-    type: file
-    options:
-      path: /etc/grafana/provisioning/dashboards/kasaro_dashboard.json
-      foldersFromFilesStructure: true
   - name: NewsBlur Dashboard
     allowUiUpdates: true
     type: file
