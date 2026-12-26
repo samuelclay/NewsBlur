@@ -118,13 +118,13 @@ def FitTimelessValueModel():
 
 
 @app.task(
+    bind=True,
     name="migrate-timeless-merge-read-state",
     time_limit=10 * 60,
-    autoretry_for=(PyMongoError, OperationError, RedisError),
-    retry_backoff=True,
     max_retries=3,
 )
 def MigrateTimelessMergeReadState(
+    self,
     hash_map,
     original_feed_id,
     exclude_user_ids=None,
@@ -133,16 +133,31 @@ def MigrateTimelessMergeReadState(
     **_extra,
 ):
     """Post-merge / post-GUID-change sweep migrating Redis RS/TLRS/lRS hashes outside the merge lock."""
-    from apps.timeless.models import MTimelessUserProfile
+    from apps.timeless.models import MTimelessUserProfile, TimelessSweepRetryError
 
-    swept = MTimelessUserProfile.sweep_redis_read_hashes_after_merge(
-        hash_map=hash_map,
-        original_feed_id=original_feed_id,
-        exclude_user_ids=exclude_user_ids,
-        include_all_profiles=include_all_profiles,
-        remap_profiles=remap_profiles,
-        raise_on_remap_error=True,
-    )
+    try:
+        swept = MTimelessUserProfile.sweep_redis_read_hashes_after_merge(
+            hash_map=hash_map,
+            original_feed_id=original_feed_id,
+            exclude_user_ids=exclude_user_ids,
+            include_all_profiles=include_all_profiles,
+            remap_profiles=remap_profiles,
+            raise_on_error=True,
+        )
+    except TimelessSweepRetryError as exc:
+        if not isinstance(exc.cause, (PyMongoError, OperationError, RedisError)):
+            raise exc.cause
+        # apps/timeless/tasks.py: Retry only the phase(s) that failed so a completed global
+        # profile sweep is never repeated while transient Redis/Mongo sweep failures still retry.
+        retry_kwargs = {
+            "hash_map": hash_map,
+            "original_feed_id": original_feed_id,
+            "exclude_user_ids": exclude_user_ids,
+            "include_all_profiles": exc.retry_all_profiles,
+            "remap_profiles": exc.retry_remap,
+        }
+        countdown = min(300, 10 * (2 ** int(getattr(self.request, "retries", 0) or 0)))
+        raise self.retry(exc=exc.cause, kwargs=retry_kwargs, countdown=countdown)
     logging.debug(
         f" ---> MigrateTimelessMergeReadState finished for feed {original_feed_id}: {swept} users checked"
     )

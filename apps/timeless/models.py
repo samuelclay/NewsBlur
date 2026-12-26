@@ -1385,6 +1385,16 @@ class MTimelessStory(mongo.Document):
         return hashes
 
 
+class TimelessSweepRetryError(Exception):
+    """Structured transient failure from sweep_redis_read_hashes_after_merge for targeted Celery retry."""
+
+    def __init__(self, cause, retry_all_profiles=False, retry_remap=False):
+        super().__init__(str(cause))
+        self.cause = cause
+        self.retry_all_profiles = bool(retry_all_profiles)
+        self.retry_remap = bool(retry_remap)
+
+
 class MTimelessUserProfile(mongo.Document):
     """Per-user adaptive taste vector, theme boosts/mutes, votes, and session trace."""
 
@@ -1660,18 +1670,21 @@ class MTimelessUserProfile(mongo.Document):
         exclude_user_ids=None,
         include_all_profiles=True,
         remap_profiles=False,
-        raise_on_remap_error=False,
+        raise_on_error=False,
     ):
         """Post-merge / post-GUID-change Celery sweep migrating residual Redis RS/TLRS/lRS keys."""
         if not hash_map or original_feed_id is None:
             return 0
+        from mongoengine import OperationError
         from pymongo.errors import PyMongoError
-        from redis.exceptions import LockError
+        from redis.exceptions import LockError, RedisError
 
         from apps.rss_feeds.models import MStory
 
         swept_user_ids = set(exclude_user_ids or ())
         remap_error = None
+        profile_sweep_error = None
+        tlrs_sweep_error = None
         if remap_profiles:
             try:
                 _, remapped_uids = cls.remap_story_hashes(
@@ -1714,8 +1727,9 @@ class MTimelessUserProfile(mongo.Document):
                 if batch:
                     cls._migrate_redis_read_hashes(batch, hash_map, original_feed_id, renew_locks=False)
                     swept_users += len(batch)
-            except PyMongoError as exc:
-                logging.debug(f" ***> Timeless post-merge Redis sweep failed ({original_feed_id}): {exc}")
+            except (PyMongoError, OperationError, RedisError) as exc:
+                profile_sweep_error = exc
+                logging.info(f" ***> Timeless post-merge Redis sweep failed ({original_feed_id}): {exc}")
 
         # apps/timeless/models.py: Also sweep profile-less durable-read owners registered per
         # source feed (`TLRS:feed_users:<source_feed_id>`), keeping work bounded to readers of
@@ -1761,12 +1775,19 @@ class MTimelessUserProfile(mongo.Document):
                         if MTimelessStory.objects(story_feed_id=src_fid).only("story_hash").first() is None:
                             r_story.delete(src_key)
             except Exception as exc:
-                logging.debug(
+                tlrs_sweep_error = exc
+                logging.info(
                     f" ***> Timeless post-merge TLRS:feed_users sweep failed ({original_feed_id}): {exc}"
                 )
 
-        if raise_on_remap_error and remap_error is not None:
-            raise remap_error
+        if raise_on_error:
+            first_error = remap_error or profile_sweep_error or tlrs_sweep_error
+            if first_error is not None:
+                raise TimelessSweepRetryError(
+                    cause=first_error,
+                    retry_all_profiles=bool(include_all_profiles and profile_sweep_error is not None),
+                    retry_remap=bool(remap_profiles and remap_error is not None),
+                )
 
         return swept_users
 
