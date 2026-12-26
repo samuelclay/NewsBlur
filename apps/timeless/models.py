@@ -2218,6 +2218,10 @@ class MTimelessValueModel(mongo.Document):
         }
 
 
+MAX_IDENTITY_MIGRATION_ATTEMPTS = 10
+PREPARING_MIGRATION_STALE_SECONDS = 600
+
+
 class MTimelessIdentityMigration(mongo.Document):
     """Durable retry log for saved/shared story migrations during Timeless RSS identity reconciliation."""
 
@@ -2226,6 +2230,7 @@ class MTimelessIdentityMigration(mongo.Document):
     target_feed_id = mongo.IntField(required=True)
     target_hash = mongo.StringField(required=True)
     target_guid = mongo.StringField(required=True)
+    status = mongo.StringField(choices=["preparing", "pending", "exhausted"], default="preparing")
     attempts = mongo.IntField(default=0)
     last_error = mongo.StringField(default="")
     created_at = mongo.DateTimeField(default=datetime.datetime.utcnow)
@@ -2235,7 +2240,7 @@ class MTimelessIdentityMigration(mongo.Document):
         "collection": "timeless_identity_migrations",
         "indexes": [
             {"fields": ("old_hash", "target_hash"), "unique": True},
-            "created_at",
+            ("status", "updated_at"),
         ],
         "allow_inheritance": False,
         "strict": False,

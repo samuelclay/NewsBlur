@@ -6254,8 +6254,12 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         from mongoengine import OperationError
 
         from apps.rss_feeds.models import MStarredStory, MStarredStoryCounts, MStory
-        from apps.timeless.ingest import retry_pending_identity_migrations, upsert_timeless_candidate
-        from apps.timeless.models import MTimelessIdentityMigration
+        from apps.timeless.ingest import (
+            _record_pending_identity_migration,
+            retry_pending_identity_migrations,
+            upsert_timeless_candidate,
+        )
+        from apps.timeless.models import MAX_IDENTITY_MIGRATION_ATTEMPTS, MTimelessIdentityMigration
         from apps.timeless.views import _enrich_stories_for_user
 
         reader = User.objects.create_user(username="tl_retry_save_reader", password="pw")
@@ -6304,7 +6308,22 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         star.save()
         self.addCleanup(lambda: MStarredStory.objects(user_id=reader.pk).delete())
         self.addCleanup(lambda: MStarredStoryCounts.objects(user_id=reader.pk).delete())
-        self.addCleanup(lambda: MTimelessIdentityMigration.objects(old_hash=url_hash).delete())
+        self.addCleanup(lambda: MTimelessIdentityMigration.objects().delete())
+
+        # An in-progress "preparing" record whose old_hash is still live must be deferred (NOT
+        # deleted) when a concurrent sweep runs during reconciliation.
+        prep_rec = _record_pending_identity_migration(
+            url_feed_id, url_hash, pub_feed.pk, rss_hash, rss_guid, status="preparing"
+        )
+        self.assertIsNotNone(prep_rec)
+        concurrent_sweep = retry_pending_identity_migrations(limit=50)
+        self.assertEqual(concurrent_sweep["completed"], 0)
+        self.assertEqual(concurrent_sweep["remaining"], 1)
+        self.assertIsNotNone(
+            MTimelessIdentityMigration.objects(old_hash=url_hash, target_hash=rss_hash).first()
+        )
+        star.reload()
+        self.assertEqual(star.story_hash, url_hash)
 
         queued_kwargs = []
         # Simulate a transient MongoDB error inside MStarredStory.save() during initial migration.
@@ -6329,18 +6348,57 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         self.assertEqual(reconciled.story_hash, rss_hash)
         self.assertTrue(queued_kwargs[0].get("retry_saved_shared"))
 
-        # Durable migration record was persisted before mutation and retained on transient failure.
+        # Durable migration record was promoted to pending and retained on transient failure.
         pending = MTimelessIdentityMigration.objects(old_hash=url_hash, target_hash=rss_hash).first()
         self.assertIsNotNone(pending)
+        self.assertEqual(pending.status, "pending")
         self.assertEqual(pending.attempts, 1)
         star.reload()
         self.assertEqual(star.story_hash, url_hash)
 
-        # Replay migrates the saved copy cleanly and removes the pending migration record.
-        retry_res = retry_pending_identity_migrations(limit=50)
+        # Failing older record rotates behind newer ones by updated_at (limit=1 does not starve)
+        # even while still pending, and marks itself exhausted once MAX_IDENTITY_MIGRATION_ATTEMPTS hits.
+        bad_old_hash = f"{url_feed_id}:bad001"
+        bad_target_hash = f"{pub_feed.pk}:bad002"
+        older_ts = datetime.datetime.utcnow() - datetime.timedelta(minutes=30)
+        bad_rec = MTimelessIdentityMigration(
+            old_feed_id=url_feed_id,
+            old_hash=bad_old_hash,
+            target_feed_id=pub_feed.pk,
+            target_hash=bad_target_hash,
+            target_guid="tag:retry-mig.example,2021:bad",
+            status="pending",
+            attempts=1,
+            created_at=older_ts,
+            updated_at=older_ts,
+        )
+        bad_rec.save()
+
+        # Pass 1 (limit=1): bad_rec has older updated_at, fails, stays pending, and rotates to back.
+        with patch("apps.timeless.ingest._migrate_saved_and_shared_stories", return_value=False):
+            pass1 = retry_pending_identity_migrations(limit=1)
+        self.assertEqual(pass1["remaining"], 1)
+        bad_rec.reload()
+        self.assertEqual(bad_rec.status, "pending")
+        self.assertEqual(bad_rec.attempts, 2)
+        self.assertGreater(bad_rec.updated_at, pending.updated_at)
+
+        # Pass 2 (limit=1): pending record is now first in updated_at order and migrates the star!
+        retry_res = retry_pending_identity_migrations(limit=1)
         self.assertEqual(retry_res["completed"], 1)
         self.assertEqual(retry_res["remaining"], 0)
         self.assertIsNone(MTimelessIdentityMigration.objects(old_hash=url_hash, target_hash=rss_hash).first())
+
+        # Exhaustion cap stops permanently failing records after MAX_IDENTITY_MIGRATION_ATTEMPTS.
+        MTimelessIdentityMigration.objects(pk=bad_rec.pk).update_one(
+            set__attempts=MAX_IDENTITY_MIGRATION_ATTEMPTS - 1
+        )
+        with patch("apps.timeless.ingest._migrate_saved_and_shared_stories", return_value=False):
+            retry_pending_identity_migrations(limit=1)
+        bad_rec.reload()
+        self.assertEqual(bad_rec.status, "exhausted")
+        self.assertEqual(bad_rec.attempts, MAX_IDENTITY_MIGRATION_ATTEMPTS)
+        self.assertEqual(retry_pending_identity_migrations(limit=10), {"completed": 0, "remaining": 0})
 
         star.reload()
         self.assertEqual(star.story_hash, rss_hash)

@@ -166,7 +166,9 @@ def MigrateTimelessMergeReadState(
     saved_shared_remaining = 0
     if retry_saved_shared:
         try:
-            saved_shared_remaining = retry_pending_identity_migrations(limit=50).get("remaining", 0)
+            saved_shared_remaining = retry_pending_identity_migrations(
+                limit=50, old_hashes=list((hash_map or {}).keys())
+            ).get("remaining", 0)
         except Exception as exc:
             saved_shared_remaining = 1
             logging.info(

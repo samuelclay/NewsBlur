@@ -787,7 +787,9 @@ def _migrate_saved_and_shared_stories(old_feed_id, old_hash, target_feed_id, tar
     return all_ok
 
 
-def _record_pending_identity_migration(old_feed_id, old_hash, target_feed_id, target_hash, target_guid):
+def _record_pending_identity_migration(
+    old_feed_id, old_hash, target_feed_id, target_hash, target_guid, status="preparing"
+):
     """Persist a durable migration record before rewriting a Timeless story's identity."""
     if not old_feed_id or not old_hash or not target_feed_id or not target_hash or not target_guid:
         return None
@@ -798,6 +800,7 @@ def _record_pending_identity_migration(old_feed_id, old_hash, target_feed_id, ta
         set__old_feed_id=int(old_feed_id),
         set__target_feed_id=int(target_feed_id),
         set__target_guid=target_guid,
+        set__status=status,
         set__updated_at=now,
         set_on_insert__created_at=now,
         set_on_insert__attempts=0,
@@ -811,48 +814,91 @@ def _complete_or_retain_identity_migration(
     migration_rec, old_feed_id, old_hash, target_feed_id, target_hash, target_guid
 ):
     """Run saved/shared migration and delete the durable record only once every copy succeeds."""
-    from apps.timeless.models import MTimelessIdentityMigration
+    from apps.timeless.models import MAX_IDENTITY_MIGRATION_ATTEMPTS, MTimelessIdentityMigration
 
     migrated_ok = _migrate_saved_and_shared_stories(
         old_feed_id, old_hash, target_feed_id, target_hash, target_guid
     )
     if migrated_ok:
-        if migration_rec is not None:
-            try:
+        try:
+            if migration_rec is not None:
                 migration_rec.delete()
-            except Exception as exc:
-                logging.debug(
-                    f" ***> Timeless identity migration record cleanup failed ({old_hash}->{target_hash}): {exc}"
-                )
+            else:
+                MTimelessIdentityMigration.objects(old_hash=old_hash, target_hash=target_hash).delete()
+        except Exception as exc:
+            logging.debug(
+                f" ***> Timeless identity migration record cleanup failed ({old_hash}->{target_hash}): {exc}"
+            )
         return True
 
+    now = datetime.datetime.utcnow()
+    prev_attempts = int(getattr(migration_rec, "attempts", 0) or 0)
+    next_attempts = prev_attempts + 1
+    next_status = "exhausted" if next_attempts >= MAX_IDENTITY_MIGRATION_ATTEMPTS else "pending"
     try:
+        # apps/timeless/ingest.py: Always upsert the full record on failure so a missing record
+        # can never drop a retry, and bump updated_at so failed records rotate behind newer ones.
         MTimelessIdentityMigration.objects(old_hash=old_hash, target_hash=target_hash).update_one(
-            inc__attempts=1,
-            set__updated_at=datetime.datetime.utcnow(),
+            set__old_feed_id=int(old_feed_id),
+            set__target_feed_id=int(target_feed_id),
+            set__target_guid=target_guid,
+            set__status=next_status,
+            set__attempts=next_attempts,
+            set__updated_at=now,
             set__last_error="Transient failure during saved/shared story migration",
+            set_on_insert__created_at=now,
+            upsert=True,
         )
+        if next_status == "exhausted":
+            logging.warning(
+                f" ***> Timeless identity migration exhausted after {next_attempts} attempts "
+                f"({old_hash}->{target_hash})"
+            )
     except Exception as exc:
         logging.debug(
-            f" ***> Timeless identity migration retry update failed ({old_hash}->{target_hash}): {exc}"
+            f" ***> Timeless identity migration retry upsert failed ({old_hash}->{target_hash}): {exc}"
         )
     return False
 
 
-def retry_pending_identity_migrations(limit=200):
+def retry_pending_identity_migrations(limit=200, old_hashes=None):
     """Replay durable MTimelessIdentityMigration records whose saved/shared migration failed transiently."""
-    from apps.timeless.models import MTimelessIdentityMigration, MTimelessUserProfile
+    from apps.timeless.models import (
+        PREPARING_MIGRATION_STALE_SECONDS,
+        MTimelessIdentityMigration,
+        MTimelessUserProfile,
+    )
 
     completed = 0
     remaining = 0
-    for rec in MTimelessIdentityMigration.objects().order_by("created_at").limit(limit):
-        # apps/timeless/ingest.py: If the corpus rewrite itself aborted after persisting rec,
-        # old_hash is still a live MTimelessStory; drop the stale record instead of moving saves
-        # away from a live story.
-        if MTimelessStory.objects(story_hash=rec.old_hash).only("story_hash").first() is not None:
-            rec.delete()
-            completed += 1
-            continue
+    now = datetime.datetime.utcnow()
+    stale_cutoff = now - datetime.timedelta(seconds=PREPARING_MIGRATION_STALE_SECONDS)
+    query = {"status__in": ["pending", "preparing"]}
+    if old_hashes:
+        query["old_hash__in"] = list(dict.fromkeys(h for h in old_hashes if h))
+        if not query["old_hash__in"]:
+            return {"completed": 0, "remaining": 0}
+
+    # apps/timeless/ingest.py: Order by updated_at ascending (oldest attempt first) so failing
+    # records rotate to the back and never starve newer migrations.
+    for rec in MTimelessIdentityMigration.objects(**query).order_by("updated_at").limit(limit):
+        rec_status = getattr(rec, "status", "pending") or "pending"
+        old_story_live = (
+            MTimelessStory.objects(story_hash=rec.old_hash).only("story_hash").first() is not None
+        )
+        if rec_status == "preparing":
+            # Defer active reconciliations still in progress; only inspect old_hash once preparing
+            # is older than the stale grace window (indicating an aborted/crashed worker).
+            if not rec.updated_at or rec.updated_at >= stale_cutoff:
+                remaining += 1
+                continue
+            if old_story_live:
+                rec.delete()
+                completed += 1
+                continue
+            # Crash happened after corpus rewrite committed and before status switched to pending.
+            rec.status = "pending"
+
         t_feed_id = rec.target_feed_id
         t_hash = rec.target_hash
         t_guid = rec.target_guid
@@ -862,6 +908,11 @@ def retry_pending_identity_migrations(limit=200):
         if terminal_hash == rec.old_hash:
             rec.delete()
             completed += 1
+            continue
+        if old_story_live:
+            # Defer without deleting while old_hash still exists; bump updated_at to rotate back.
+            MTimelessIdentityMigration.objects(pk=rec.pk).update_one(set__updated_at=now)
+            remaining += 1
             continue
         if terminal_hash != t_hash:
             terminal_story = (
@@ -980,6 +1031,14 @@ def _reconcile_existing_timeless_identity(
             conflict.indexed_at = None
             conflict.save()
         existing.delete()
+        try:
+            migration_rec = _record_pending_identity_migration(
+                old_feed_id, old_hash, target_feed_id, target_hash, target_guid, status="pending"
+            )
+        except Exception as exc:
+            logging.debug(
+                f" ***> Timeless identity merge pending-status update failed ({old_hash}->{target_hash}): {exc}"
+            )
         if was_active:
             MTimelessStory.invalidate_theme_counts_cache()
         if was_indexed:
@@ -1056,6 +1115,14 @@ def _reconcile_existing_timeless_identity(
             return _merge_into_conflict(conflict)
         raise
 
+    try:
+        migration_rec = _record_pending_identity_migration(
+            old_feed_id, old_hash, target_feed_id, target_hash, target_guid, status="pending"
+        )
+    except Exception as exc:
+        logging.debug(
+            f" ***> Timeless identity reconcile pending-status update failed ({old_hash}->{target_hash}): {exc}"
+        )
     if was_indexed:
         try:
             SearchTimelessStory.delete_story(old_hash)
