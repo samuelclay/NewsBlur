@@ -5523,7 +5523,27 @@ class Test_TimelessReviewGuards(TimelessTestBase):
             r_story.delete(key)
             self.addCleanup(r_story.delete, key)
 
-        # 1) Mark feed read up through old_date -> old_essay becomes read in Timeless; mid/new stay unread.
+        # 0) Recount-driven mark_feed_read via calculate_feed_scores() reaching zero unread
+        # (which calls mark_feed_read() with force=False) must NOT mark older Timeless essays read.
+        sub.needs_unread_recalc = True
+        sub.save()
+        sub.calculate_feed_scores(silent=True, force=True)
+        sub.needs_unread_recalc = True
+        sub.save()
+        sub.mark_feed_read(cutoff_date=old_date, force=False)
+        self.assertEqual(
+            filter_unread_story_hashes(
+                self.user.pk, [old_essay.story_hash, mid_essay.story_hash, new_essay.story_hash]
+            ),
+            [old_essay.story_hash, mid_essay.story_hash, new_essay.story_hash],
+        )
+        self.assertFalse(r_story.sismember(f"{TIMELESS_READ_KEY_PREFIX}{self.user.pk}", old_essay.story_hash))
+        # Reset mark_read_date back before old_date so subsequent explicit bulk-read steps advance it.
+        sub.mark_read_date = datetime.datetime(2020, 1, 1, 0, 0, 0)
+        sub.oldest_unread_story_date = datetime.datetime(2020, 1, 1, 0, 0, 0)
+        sub.save()
+
+        # 1) Explicit mark_feed_read(force=True) through old_date -> old_essay becomes read in Timeless; mid/new stay unread.
         sub.mark_feed_read(cutoff_date=old_date, force=True)
         self.assertEqual(
             filter_unread_story_hashes(

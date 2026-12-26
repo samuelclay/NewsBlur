@@ -355,9 +355,12 @@ def persist_timeless_read_hashes(user_id, story_hashes, r=None):
             feed_ids.add(fid)
 
     r_story = r or redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
-    pipe = r_story.pipeline()
-    pipe.sadd(f"{TIMELESS_READ_KEY_PREFIX}{user_id}", *story_hashes)
+    hash_list = list(story_hashes)
+    tlrs_key = f"{TIMELESS_READ_KEY_PREFIX}{user_id}"
     uid_str = str(user_id)
+    pipe = r_story.pipeline()
+    for start in range(0, len(hash_list), 500):
+        pipe.sadd(tlrs_key, *hash_list[start : start + 500])
     for fid in feed_ids:
         pipe.sadd(f"{TIMELESS_READ_FEED_USERS_PREFIX}{fid}", uid_str)
     pipe.execute()
@@ -402,24 +405,38 @@ def persist_timeless_feed_cutoff_read(user_id, feed_ids, cutoff_date):
     if not timeless_probes:
         return 0
     timeless_feed_ids = [int(h.split(":", 1)[0]) for h in timeless_probes]
+    r_story = redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+    coll = MTimelessStory._get_collection()
+    persisted = 0
     try:
-        hashes = list(
-            MTimelessStory.objects(
-                story_feed_id__in=timeless_feed_ids,
-                story_date__lte=cutoff_date,
-            )
-            .only("story_hash")
-            .scalar("story_hash")
-        )
+        # apps/timeless/models.py: Stream story_hash in bounded Mongo + Redis SADD batches
+        # so multi-feed Mark All Read never materializes or transmits an unbounded hash list.
+        for fid_start in range(0, len(timeless_feed_ids), 200):
+            fid_chunk = timeless_feed_ids[fid_start : fid_start + 200]
+            cursor = coll.find(
+                {
+                    "story_feed_id": {"$in": fid_chunk},
+                    "story_date": {"$lte": cutoff_date},
+                },
+                {"story_hash": 1, "_id": 0},
+            ).batch_size(500)
+            batch = []
+            for doc in cursor:
+                h = doc.get("story_hash")
+                if h:
+                    batch.append(h)
+                if len(batch) >= 500:
+                    persist_timeless_read_hashes(user_id, batch, r=r_story)
+                    persisted += len(batch)
+                    batch = []
+            if batch:
+                persist_timeless_read_hashes(user_id, batch, r=r_story)
+                persisted += len(batch)
     except Exception as exc:
         logging.debug(
             f" ***> Timeless bulk mark-read lookup failed (user={user_id}, feeds={timeless_feed_ids}): {exc}"
         )
-        return 0
-    if not hashes:
-        return 0
-    persist_timeless_read_hashes(user_id, hashes)
-    return len(hashes)
+    return persisted
 
 
 def filter_unread_story_hashes(user_id, story_hashes):

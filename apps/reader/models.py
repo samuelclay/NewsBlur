@@ -1821,12 +1821,10 @@ class UserSubscription(models.Model):
                 cutoff_date = datetime.datetime.utcnow()
                 recount = False
 
-        cutoff_advanced = False
         if cutoff_date > self.mark_read_date or cutoff_date > self.oldest_unread_story_date:
             self.last_read_date = cutoff_date
             self.mark_read_date = cutoff_date
             self.oldest_unread_story_date = cutoff_date
-            cutoff_advanced = True
         else:
             logging.user(
                 self.user,
@@ -1858,9 +1856,10 @@ class UserSubscription(models.Model):
 
         self.save()
 
-        # apps/reader/models.py: Mirror publisher bulk mark-read cutoffs into durable TLRS so
-        # adopted Timeless essays covered by Mark Feed/Folder Read do not stay unread in Timeless.
-        if cutoff_advanced or force:
+        # apps/reader/models.py: Mirror explicit user bulk mark-read actions (force=True from
+        # mark_feed_as_read / mark_all_as_read) into durable TLRS; recount-driven calls
+        # (calculate_feed_scores with force=False) must never mark older Timeless essays read.
+        if force:
             try:
                 from apps.timeless.models import persist_timeless_feed_cutoff_read
 
