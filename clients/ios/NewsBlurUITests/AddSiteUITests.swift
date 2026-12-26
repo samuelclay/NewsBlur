@@ -501,7 +501,12 @@ final class DiscoverSitesUITests: XCTestCase {
         return components
     }
 
-    private func launch(theme: String = "light", arguments: [String] = []) {
+    private func launch(orientation: UIDeviceOrientation? = nil, theme: String = "light", arguments: [String] = []) {
+        if let orientation, XCUIDevice.shared.orientation != orientation {
+            // AddSiteUITests.swift must not terminate the previous fixture midway through rotation.
+            app.terminate()
+            XCUIDevice.shared.orientation = orientation
+        }
         app.launchArguments = ["-newsblur-ui-testing", "-newsblur-ui-test-screen", "discover-sites",
                                "-newsblur-ui-test-theme", theme, "-ApplePersistenceIgnoreState", "YES"] + arguments
         app.launch()
@@ -510,13 +515,15 @@ final class DiscoverSitesUITests: XCTestCase {
         let search = app.buttons["discover-tab-search"]
         var previous: CGRect?
         let settled = NSPredicate { _, _ in
-            guard self.isOnscreen(search), search.isHittable else {
+            let bounds = self.app.frame
+            let oriented = orientation.map { $0.isLandscape == (bounds.width > bounds.height) } ?? true
+            guard oriented, self.isOnscreen(search) else {
                 previous = nil
                 return false
             }
             let frame = search.frame
             defer { previous = frame }
-            return previous == frame
+            return previous == frame && search.isHittable
         }
         let ready = XCTNSPredicateExpectation(predicate: settled, object: nil)
         XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 30), .completed, "Discover tabs did not settle")
@@ -659,9 +666,8 @@ final class DiscoverSitesUITests: XCTestCase {
     }
 
     func test_searchAndViewModeRemainUsableAtLargestAccessibilityTextSize() {
-        XCUIDevice.shared.orientation = .portrait
-        launch(arguments: ["-UIPreferredContentSizeCategoryName",
-                           UIContentSizeCategory.accessibilityExtraExtraExtraLarge.rawValue])
+        launch(orientation: .portrait, arguments: ["-UIPreferredContentSizeCategoryName",
+                                                  UIContentSizeCategory.accessibilityExtraExtraExtraLarge.rawValue])
         let search = app.textFields["discover-search-field"]
         XCTAssertTrue(search.waitForExistence(timeout: 10))
         XCTAssertGreaterThan(search.frame.height, 40, "The fixture must apply the largest accessibility text size")
@@ -694,8 +700,7 @@ final class DiscoverSitesUITests: XCTestCase {
     }
 
     func test_webFeedSelectsAndSubscribesToSecondVariant() {
-        XCUIDevice.shared.orientation = .landscapeLeft
-        launch()
+        launch(orientation: .landscapeLeft)
         selectTab("webFeed")
         enter("https://ui-test.newsblur.example/articles", in: app.textFields["Enter a web page URL..."])
         app.buttons["Analyze"].tap()
@@ -732,8 +737,7 @@ final class DiscoverSitesUITests: XCTestCase {
     }
 
     func test_googleNewsTopicSubscription() {
-        XCUIDevice.shared.orientation = .landscapeLeft
-        launch()
+        launch(orientation: .landscapeLeft)
         XCTAssertGreaterThan(app.frame.width, app.frame.height, "The Google News subscription controls must be reachable in landscape")
         selectTab("googleNews")
         let technology = app.buttons["Technology"].firstMatch
@@ -783,8 +787,7 @@ final class DiscoverSitesUITests: XCTestCase {
     }
 
     func test_previewResolvesUnlinkedFeedAndOpensReader() {
-        XCUIDevice.shared.orientation = .landscapeLeft
-        launch()
+        launch(orientation: .landscapeLeft)
         XCTAssertGreaterThan(app.frame.width, app.frame.height, "The Popular Try action must be reachable in landscape")
         selectTab("popular")
         let preview = app.buttons["Try The Daily Perspective"]
@@ -803,8 +806,7 @@ final class DiscoverSitesUITests: XCTestCase {
     }
 
     func test_emptyPreviewAutomaticallyFetchesStoriesWithVisibleProgress() {
-        XCUIDevice.shared.orientation = .landscapeLeft
-        launch(arguments: ["-newsblur-ui-test-empty-try-feed"])
+        launch(orientation: .landscapeLeft, arguments: ["-newsblur-ui-test-empty-try-feed"])
         selectTab("popular")
         let preview = app.buttons["Try The Daily Perspective"]
         XCTAssertTrue(preview.waitForExistence(timeout: 10))
@@ -819,8 +821,7 @@ final class DiscoverSitesUITests: XCTestCase {
     }
 
     func test_discoveryListPreviewsIncludeStoryExcerpts() {
-        XCUIDevice.shared.orientation = .landscapeLeft
-        launch()
+        launch(orientation: .landscapeLeft)
         selectTab("popular")
         app.buttons["discover-view-mode-list"].tap()
         let preview = discoveryStoryPreview("ui-story-swift-2")
@@ -832,8 +833,7 @@ final class DiscoverSitesUITests: XCTestCase {
     }
 
     func test_discoveryStoryPreviewOpensAndHighlightsExactStory() {
-        XCUIDevice.shared.orientation = .landscapeLeft
-        launch()
+        launch(orientation: .landscapeLeft)
         selectTab("popular")
         app.buttons["discover-view-mode-list"].tap()
         let previewTitle = discoveryStoryPreview("ui-story-swift-2")
@@ -852,8 +852,7 @@ final class DiscoverSitesUITests: XCTestCase {
     }
 
     func test_discoveryStoryPreviewOpensExactStoryWhenInitialFeedIsEmpty() {
-        XCUIDevice.shared.orientation = .landscapeLeft
-        launch(arguments: ["-newsblur-ui-test-empty-try-feed"])
+        launch(orientation: .landscapeLeft, arguments: ["-newsblur-ui-test-empty-try-feed"])
         selectTab("popular")
         app.buttons["discover-view-mode-list"].tap()
         let preview = discoveryStoryPreview("ui-story-swift-2")
@@ -1034,8 +1033,7 @@ final class DiscoverSitesUITests: XCTestCase {
     }
 
     func test_inlineFolderPickersShareSelectionAcrossSources() {
-        XCUIDevice.shared.orientation = .landscapeLeft
-        launch()
+        launch(orientation: .landscapeLeft)
         XCTAssertFalse(app.buttons["discover-folder-picker"].exists)
         let pickers = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "discover-folder-picker-"))
         let picker = pickers.firstMatch

@@ -1780,21 +1780,26 @@ final class ReaderUITests: XCTestCase {
         XCTAssertTrue(isVisibleOnScreen(fixtureStorySurface()))
     }
 
+    private func swipeDirectAction(experimental: Bool, right: Bool) {
+        // StoryTitleSwipePreference.swift accepts a full swipe for direct actions.
+        // MCSwipeTableViewCell.m needs a bounded drag to avoid its second action.
+        guard experimental else {
+            swipeFirstStory(right: right)
+            return
+        }
+        let row = storyRow("ui-story-swift-1")
+        guard waitForStableVisibleFrame(of: row) != nil else { return }
+        if right {
+            row.swipeRight(velocity: .slow)
+        } else {
+            row.swipeLeft(velocity: .slow)
+        }
+    }
+
     private func verifyShareSwipes(experimental: Bool) {
         for right in [true, false] {
             launchSwipes(experimental: experimental, right: right ? "share" : "back", left: right ? "menu" : "share")
-            if experimental {
-                // StoryTitleSwipePreference.swift handles Share as a direct swipe, with no menu to leave open.
-                let row = storyRow("ui-story-swift-1")
-                guard waitForStableVisibleFrame(of: row) != nil else { return }
-                if right {
-                    row.swipeRight(velocity: .slow)
-                } else {
-                    row.swipeLeft(velocity: .slow)
-                }
-            } else {
-                swipeFirstStory(right: right)
-            }
+            swipeDirectAction(experimental: experimental, right: right)
             // ReaderUITests.swift accepts the system share sheet's activity cell accessibility type.
             let copyLink = app.descendants(matching: .any)["Copy Link"].firstMatch
             XCTAssertTrue(copyLink.waitForExistence(timeout: 8), app.debugDescription)
@@ -1827,24 +1832,24 @@ final class ReaderUITests: XCTestCase {
             return UIImage(cgImage: image.cgImage!.cropping(to: crop)!).pngData()!
         }
         let initialRowImage = experimental ? rowImageData() : nil
-        swipeRow(in: rowFrame, right: !reversed)
+        swipeDirectAction(experimental: experimental, right: !reversed)
         assertFirstStoryState("Unread, Saved")
         attachScreenshot(named: experimental ? "experimental-classic-saved" : "classic-saved")
         if let initialRowImage {
             XCTAssertNotEqual(rowImageData(), initialRowImage, "ReaderUITests.swift requires a visible saved indicator")
         }
-        swipeRow(in: rowFrame, right: !reversed)
+        swipeDirectAction(experimental: experimental, right: !reversed)
         assertFirstStoryState("Unread, Unsaved")
         if let initialRowImage {
             XCTAssertEqual(rowImageData(), initialRowImage, "ReaderUITests.swift requires the saved indicator to disappear")
         }
-        swipeRow(in: rowFrame, right: reversed)
+        swipeDirectAction(experimental: experimental, right: reversed)
         assertFirstStoryState("Read, Unsaved")
         attachScreenshot(named: experimental ? "experimental-classic-read" : "classic-read")
         if let initialRowImage {
             XCTAssertNotEqual(rowImageData(), initialRowImage, "ReaderUITests.swift requires visible read-state dimming")
         }
-        swipeRow(in: rowFrame, right: reversed)
+        swipeDirectAction(experimental: experimental, right: reversed)
         assertFirstStoryState("Unread, Unsaved")
         if let initialRowImage {
             XCTAssertEqual(rowImageData(), initialRowImage, "ReaderUITests.swift requires unread appearance to return")
