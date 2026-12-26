@@ -221,6 +221,10 @@ return requeues
 # utils/feed_fetcher.py
 BLOCKED_BY_USER_AGENT_STATUSES = (401, 403, 406, 451, 503)
 
+# On these hosts the browser suffix in apps/rss_feeds/models.py consistently
+# turns a working RSS request into a 403. Other hosts can earn a temporary preference.
+PLAIN_USER_AGENT_HOSTS = {"mymodernmet.com", "dice.camp", "mastodon.macstories.net", "mastodon.gamedev.place"}
+
 # Forbidden feeds are fetched through ScrapingBee, which bills a credit per successful
 # request. Once a feed has failed this many fetches in a row (errors_since_good), the
 # paid proxies are skipped, with a small chance to retry so a recovered feed is noticed.
@@ -325,6 +329,7 @@ class FetchFeed:
         self.options = options
         self.fpf = None
         self.raw_feed = None
+        self.plain_ua_recovery = None
         # Validators from whichever proxy returned the feed, see utils/feed_fetcher.py.
         self.proxy_validators = {}
         # Set by should_skip_paid_proxy when the host is over its daily credit cap, so the
@@ -348,6 +353,38 @@ class FetchFeed:
         self.skipped_for_user_budget = False
         # The subscribers a billed proxy fetch is charged to, looked up by should_skip_paid_proxy
         self.proxy_user_ids = None
+
+    def prefer_plain_user_agent(self, address):
+        host = urllib.parse.urlsplit(address).hostname
+        if host in PLAIN_USER_AGENT_HOSTS:
+            return True
+        if not host or host.endswith(".tumblr.com") or "openrss.org" in host:
+            return False
+        try:
+            return cache.get(f"plain-feed-ua:{host}", False)
+        except redis.RedisError:
+            return False
+
+    def remember_plain_user_agent(self):
+        # A 200 may be an HTML challenge, and a redirect may be another
+        # publisher's feed. Only learn from a verified, same-host recovery.
+        response = self.plain_ua_recovery
+        if (
+            response.status_code != 200
+            or not self.fpf
+            or not self.fpf.get("version")
+            or not self.fpf.get("entries")
+            or self.options.get("archive_page")
+            or "text/html" in response.headers.get("Content-Type", "").lower()
+        ):
+            return
+        host = urllib.parse.urlsplit(self.feed.feed_address).hostname
+        if not host or urllib.parse.urlsplit(response.url).hostname != host:
+            return
+        try:
+            cache.set(f"plain-feed-ua:{host}", True, timeout=7 * 86400)
+        except redis.RedisError:
+            logging.debug("   ***> Could not cache plain feed user agent for %s" % host)
 
     def openrss_corrected_address(self, address):
         """Rewrite a legacy Open RSS preview address to its actual /feed/ form.
@@ -621,7 +658,9 @@ class FetchFeed:
         raw_feed = None
         if not self.fpf:
             try:
-                headers = self.feed.fetch_headers()
+                self.plain_ua_recovery = None
+                plain_first = self.prefer_plain_user_agent(address)
+                headers = self.feed.fetch_headers(plain=plain_first)
                 if etag:
                     headers["If-None-Match"] = etag
                 if modified:
@@ -829,22 +868,24 @@ class FetchFeed:
                         and raw_feed.status_code in BLOCKED_BY_USER_AGENT_STATUSES
                         and "openrss.org" not in self.feed.feed_address
                     ):
-                        # Forum #13835: bugs.kde.org refuses any User-Agent that carries a
-                        # desktop browser string, which both the default UA and the fake
-                        # header retry above do, and serves the plain NewsBlur UA. That plain
-                        # UA was only ever tried in fetch_forbidden, which a feed reaches after
-                        # a paid proxy fetch succeeded once, so a one-subscriber feed over its
-                        # proxy budget sat at 403 forever. One more direct request is cheaper
-                        # than a proxy credit and needs no budget. utils/feed_fetcher.py
+                        # Keep the same three attempts when a site's preference changes.
+                        # Forum #13835 needs the plain UA, while another feed on the same
+                        # host may still need the default one. utils/feed_fetcher.py
                         logging.debug(
-                            "   ***> [%-30s] ~FRFeed fetch was %s with a browser UA too, trying the plain one"
-                            % (self.feed.log_title[:30], raw_feed.status_code)
+                            "   ***> [%-30s] ~FRFeed fetch returned %s, trying the %s user agent"
+                            % (
+                                self.feed.log_title[:30],
+                                raw_feed.status_code,
+                                "default" if plain_first else "plain",
+                            )
                         )
                         raw_feed = direct_get(
                             retry_address,
-                            headers=self.feed.fetch_headers(plain=True),
+                            headers=self.feed.fetch_headers(plain=not plain_first),
                             timeout=15,
                         )
+                        if not plain_first:
+                            self.plain_ua_recovery = raw_feed
 
                 # Detect bot challenge pages (e.g., Anubis) that return 200 + text/html
                 # instead of RSS/XML. The fake browser UA in our default User-Agent
@@ -859,7 +900,7 @@ class FetchFeed:
                             or "checking your browser" in body_preview
                             or "cf-browser-verification" in body_preview
                         )
-                        if is_bot_challenge:
+                        if is_bot_challenge and not plain_first and self.plain_ua_recovery is None:
                             if direct_timeout:
                                 raise direct_timeout
                             logging.debug(
@@ -871,6 +912,7 @@ class FetchFeed:
                                 headers=self.feed.fetch_headers(plain=True),
                                 timeout=15,
                             )
+                            self.plain_ua_recovery = raw_feed
 
                 json_feed_content_type = any(
                     json_feed in raw_feed.headers.get("Content-Type", "")
@@ -978,6 +1020,9 @@ class FetchFeed:
                     % (self.feed.log_title[:30], str(e))
                 )
                 # raise e
+
+        if self.plain_ua_recovery is not None:
+            self.remember_plain_user_agent()
 
         # utils/feed_fetcher.py: feedparser's URL retries have no request timeout. After a
         # direct timeout they can use up all 45 seconds before the budgeted proxy runs.
@@ -1392,7 +1437,9 @@ class FetchFeed:
                     )
                     self.feed.is_forbidden = False
                     self.feed = self.feed.save()
-                    return plain_resp.status_code, smart_str(plain_resp.content)
+                    body = smart_str(plain_resp.content)
+                    self.plain_ua_recovery = plain_resp
+                    return plain_resp.status_code, body
         except Exception:
             pass
 

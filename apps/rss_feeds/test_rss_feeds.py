@@ -4,6 +4,7 @@ import socket
 import struct
 import subprocess
 import sys
+import time
 import zlib
 from unittest.mock import ANY, MagicMock, patch
 
@@ -14,6 +15,7 @@ import requests
 from django.conf import settings
 from django.contrib.auth.models import User
 from django.core import management
+from django.core.cache.backends.locmem import LocMemCache
 from django.core.management.base import CommandError
 from django.test import SimpleTestCase, TestCase, TransactionTestCase, override_settings
 from django.test.client import Client
@@ -8921,6 +8923,9 @@ class Test_PlainUserAgentRetryOnBlockedFetch(TestCase):
     )
 
     def setUp(self):
+        preferences = patch("utils.feed_fetcher.cache", LocMemCache(self.id(), {}))
+        preferences.start()
+        self.addCleanup(preferences.stop)
         self.feed = Feed.objects.create(
             feed_address=self.ADDRESS, feed_link="https://bugs.example.org/", feed_title="Bug List"
         )
@@ -8961,6 +8966,29 @@ class Test_PlainUserAgentRetryOnBlockedFetch(TestCase):
 
     @patch("utils.feed_fetcher.validate_public_url")
     @patch("utils.feed_fetcher.random.random", return_value=0.5)
+    def test_browser_sensitive_feed_revalidates_without_failed_attempts(self, mock_random, mock_validate):
+        from utils.feed_fetcher import FEED_SAME
+
+        self.feed.feed_address = "https://dice.camp/@example.rss"
+        self.feed.fetched_once = self.feed.known_good = True
+        self.feed.etag = '"previous"'
+        self.feed.save()
+
+        def publisher(url, headers, **kwargs):
+            if "Mozilla/" in headers["User-Agent"]:
+                return self._response(403, self.FORBIDDEN, "text/html")
+            if headers.get("If-None-Match") == self.feed.etag:
+                return self._response(304, b"", "application/atom+xml")
+            return self._response(200, self.ATOM, "application/atom+xml")
+
+        # The worker thread in utils/feed_fetcher.py cannot see the uncommitted test feed.
+        with patch.object(Feed, "save", return_value=self.feed), patch.object(Feed, "save_feed_history"):
+            result, _, requests_made = self._fetch(publisher)
+        self.assertEqual(result, FEED_SAME)
+        self.assertEqual(requests_made.call_count, 1)
+
+    @patch("utils.feed_fetcher.validate_public_url")
+    @patch("utils.feed_fetcher.random.random", return_value=0.5)
     @patch("utils.feed_fetcher.FetchFeed.should_skip_paid_proxy", return_value=True)
     def test_a_site_that_refuses_browser_user_agents_is_fetched_with_the_plain_one(
         self, mock_skip, mock_random, mock_validate
@@ -8980,6 +9008,30 @@ class Test_PlainUserAgentRetryOnBlockedFetch(TestCase):
         self.assertEqual(self.user_agents[2], self.feed.plain_user_agent)
         # a direct fetch that works is not a forbidden feed
         self.assertFalse(Feed.objects.get(pk=self.feed.pk).is_forbidden)
+
+        # Another feed on this host should benefit without extending the week indefinitely.
+        self.feed.feed_address = "https://bugs.example.org/other.atom"
+        self.feed.save()
+        now = time.time()
+        for days, attempts in [(6, 1), (8, 3)]:
+            with patch("time.time", return_value=now + days * 86400):
+                result, fpf, mock_get = self._fetch(self._blocks_browser_user_agents())
+            self.assertEqual(result, FEED_OK)
+            self.assertEqual(mock_get.call_count, attempts)
+
+    @patch("utils.feed_fetcher.validate_public_url")
+    @patch("utils.feed_fetcher.random.random", return_value=0.5)
+    def test_a_redirect_or_error_page_cannot_teach_the_original_host(self, mock_random, mock_validate):
+        blocked = self._response(403, self.FORBIDDEN, "text/html")
+        redirected = self._response(200, self.ATOM, "application/atom+xml")
+        redirected.url = "https://elsewhere.example.org/feed"
+        challenge = self._response(200, b"<html>Checking your browser</html>", "text/html")
+        error_page = self._response(200, self.FORBIDDEN, "text/html")
+        for responses in ([blocked, blocked, redirected], [challenge, error_page]):
+            _, _, retry = self._fetch(responses)
+            self.assertEqual(retry.call_args.kwargs["headers"]["User-Agent"], self.feed.plain_user_agent)
+            _, _, get = self._fetch([self._response(200, self.ATOM, "application/atom+xml")])
+            self.assertEqual(get.call_args.kwargs["headers"]["User-Agent"], self.feed.user_agent)
 
     @patch("utils.feed_fetcher.validate_public_url")
     @patch("utils.feed_fetcher.random.random", return_value=0.5)
@@ -9051,6 +9103,9 @@ class Test_Http2RetryOnUpgradeRequired(TestCase):
     )
 
     def setUp(self):
+        preferences = patch("utils.feed_fetcher.cache", LocMemCache(self.id(), {}))
+        preferences.start()
+        self.addCleanup(preferences.stop)
         self.feed = Feed.objects.create(
             feed_address=self.ADDRESS, feed_link="https://www.comic.example.com/", feed_title="Comic"
         )
