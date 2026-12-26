@@ -847,6 +847,36 @@ final class Test_StoryHeaderLayouts: XCTestCase {
                                "The sticky standard:\(variant) bar must follow the visible toolbar edge")
             }
         }
+
+        // Overlap (On scroll) must stay completely hidden while the header card bottom is still below
+        // the bar's bottom edge — even when StoryToolbar has slid offscreen and targetY < contentInset.top.
+        app.detailViewController = detail
+        defer { app.detailViewController = nil }
+        let toolbarH = toolbar.bounds.height
+        ReaderAppearance.applyPreset(named: "overlap", area: .detail)
+        webView.scrollView.contentInset = UIEdgeInsets(top: toolbarH, left: 0, bottom: 0, right: 0)
+        page.setValue(180.0, forKey: "measuredHeaderHeight")
+        page.drawFeedGradient()
+        let overlapBar = try XCTUnwrap(page.feedTitleGradient as? StoryBandFeedBarView)
+        pages.setToolbarOffset(toolbarH) // toolbar hidden -> targetY == 0
+
+        // Card bottom in webView = 180 - 140 = 40pt > bar bottom (0 + 34 = 34pt): bar must stay hidden.
+        webView.scrollView.contentOffset = CGPoint(x: 0, y: 140)
+        page.updateFeedTitleGradientPosition()
+        XCTAssertTrue(overlapBar.isHidden,
+                      "On scroll bar must not reveal early over the Overlap header when StoryToolbar slides away")
+
+        // Card bottom = 180 - 156 = 24pt (inside 0..34pt): bar uncovers only the bottom 10pt below the card.
+        webView.scrollView.contentOffset = CGPoint(x: 0, y: 156)
+        page.updateFeedTitleGradientPosition()
+        XCTAssertFalse(overlapBar.isHidden, "On scroll bar should start revealing once header bottom crosses bar bottom")
+        XCTAssertNotNil(overlapBar.layer.mask, "Partial reveal must mask the portion still covered by the Overlap card")
+
+        // Card bottom = 180 - 182 = -2pt: full bar revealed, no mask.
+        webView.scrollView.contentOffset = CGPoint(x: 0, y: 182)
+        page.updateFeedTitleGradientPosition()
+        XCTAssertFalse(overlapBar.isHidden)
+        XCTAssertNil(overlapBar.layer.mask, "Full On scroll bar should have no mask once the Overlap card clears top")
     }
 
     // StoryHeaderLayout.swift: Band's river feed bar lives inside WKWebView above its scrollView and moves
@@ -946,6 +976,32 @@ final class Test_StoryHeaderLayouts: XCTestCase {
         ) as? String
         XCTAssertEqual(topBarInlineDisplay, "none", "Dateline in River Top mode must omit duplicate inline site")
 
+        // Overlap without a lead image keeps its 12px top margin inside #NB-header-container (flow-root)
+        // so the measured document bottom edge never reveals the On scroll feed bar early over the card.
+        ReaderAppearance.applyPreset(named: "overlap", area: .detail)
+        _ = try await webView.evaluateJavaScript(ReaderAppearance.storyBodyClassScript)
+        let overlapHeights = try await webView.evaluateJavaScript("""
+            (function(){
+                var el = document.getElementById('NB-header-container');
+                var inner = el.querySelector('.NB-header-inner');
+                var rootTop = document.documentElement.getBoundingClientRect().top;
+                return {
+                    containerTop: el.getBoundingClientRect().top - rootTop,
+                    containerHeight: el.getBoundingClientRect().height,
+                    innerBottom: inner.getBoundingClientRect().bottom - rootTop,
+                    innerHeight: inner.getBoundingClientRect().height
+                };
+            })()
+        """) as? [String: Double]
+        let containerH = try XCTUnwrap(overlapHeights?["containerHeight"])
+        let innerBottom = try XCTUnwrap(overlapHeights?["innerBottom"])
+        let innerH = try XCTUnwrap(overlapHeights?["innerHeight"])
+        XCTAssertGreaterThanOrEqual(containerH, innerH + 10.0,
+                                    "Overlap no-image #NB-header-container must contain its 12px top margin")
+        XCTAssertEqual(containerH, innerBottom, accuracy: 1.0,
+                       "Overlap no-image container bottom must match inner card bottom in document coordinates")
+
+        ReaderAppearance.applyPreset(named: "dateline", area: .detail)
         ReaderAppearance.set("off", for: "sd_bar")
         _ = try await webView.evaluateJavaScript(ReaderAppearance.storyBodyClassScript)
         let topSiteDisplay = try await webView.evaluateJavaScript(
@@ -1213,7 +1269,7 @@ final class Test_StoryHeaderLayouts: XCTestCase {
         <html>
         <head><style>\(css)</style></head>
         <body id="story_pane" class="\(bodyClass) NB-river NB-line-spacing-medium \(ReaderAppearance.storyBodyClasses)">
-          \(header)
+          <div id="NB-header-container">\(header)</div>
           <div id="NB-story" class="NB-story"><p>First paragraph of the story body.</p><p>Second paragraph of the story body.</p></div>
         </body>
         </html>
