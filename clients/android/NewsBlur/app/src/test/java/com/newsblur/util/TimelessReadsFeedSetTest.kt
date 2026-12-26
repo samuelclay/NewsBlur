@@ -438,4 +438,12 @@ class TimelessReadsFeedSetTest {
             TimelessReadsState.detachReadingTimer(timer)
         }
     }
+
+    @Test
+    fun readingTimerSkipsDestroyFlushDuringActivityRecreation() {
+        assertFalse(TimelessReadingTimer.shouldFlushOnDestroy(isChangingConfigurations = true, isRecreating = false))
+        assertFalse(TimelessReadingTimer.shouldFlushOnDestroy(isChangingConfigurations = false, isRecreating = true))
+        assertFalse(TimelessReadingTimer.shouldFlushOnDestroy(isChangingConfigurations = true, isRecreating = true))
+        assertTrue(TimelessReadingTimer.shouldFlushOnDestroy(isChangingConfigurations = false, isRecreating = false))
+    }
 }

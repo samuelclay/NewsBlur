@@ -753,4 +753,11 @@ class TimelessReadingTimer {
             null
         }
     }
+
+    companion object {
+        fun shouldFlushOnDestroy(
+            isChangingConfigurations: Boolean,
+            isRecreating: Boolean,
+        ): Boolean = !isChangingConfigurations && !isRecreating
+    }
 }

@@ -36,6 +36,7 @@ class TimelessReadsReading : Reading() {
     private val currentHashFlow = MutableStateFlow<String?>(null)
     private val readingTimer = TimelessReadingTimer()
     private val telemetryScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var isRecreating = false
 
     override fun onCreate(savedInstanceBundle: Bundle?) {
         super.onCreate(savedInstanceBundle)
@@ -154,6 +155,14 @@ class TimelessReadsReading : Reading() {
         super.onPause()
     }
 
+    override fun recreate() {
+        // TimelessReadsReading.kt: Theme changes call UIUtils.restartActivity -> Activity.recreate(),
+        // which preserves the timer via onSaveInstanceState; suppress onDestroy flushing so the
+        // replacement activity finishes the single observation instead of recording a premature bounce.
+        isRecreating = true
+        super.recreate()
+    }
+
     override fun onStop() {
         if (isFinishing) {
             flushCurrentStoryTelemetry()
@@ -162,7 +171,9 @@ class TimelessReadsReading : Reading() {
     }
 
     override fun onDestroy() {
-        flushCurrentStoryTelemetry()
+        if (TimelessReadingTimer.shouldFlushOnDestroy(isChangingConfigurations, isRecreating)) {
+            flushCurrentStoryTelemetry()
+        }
         TimelessReadsState.detachReadingTimer(readingTimer)
         super.onDestroy()
     }
