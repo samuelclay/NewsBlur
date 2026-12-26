@@ -1666,6 +1666,9 @@ msgstr "Запити API"
 msgid "About %(cost)s this month at your pace."
 msgstr "За поточного темпу цього місяця — близько %(cost)s."
 
+msgid "Above"
+msgstr "Зверху"
+
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "Авжеж. Відкрийте тренер і видаліть будь-які позитивні чи негативні оцінки, щоб скинути його."
 
@@ -2322,6 +2325,9 @@ msgstr "Фільтри авторів не знайшли статей у цьо
 msgid "Author name"
 msgstr "Ім’я автора"
 
+msgid "Author · Date"
+msgstr "Автор · дата"
+
 msgid "Author: "
 msgstr "Автор: "
 
@@ -2421,6 +2427,9 @@ msgstr "Почати навчання"
 
 msgid "Behavior"
 msgstr "Поведінка"
+
+msgid "Below"
+msgstr "Знизу"
 
 msgid "Below the story"
 msgstr "Під статтею"
@@ -3053,9 +3062,6 @@ msgstr "Колонки"
 msgid "Comfortable"
 msgstr "Комфортний"
 
-msgid "Comfortable spacing: less dense"
-msgstr "Зручний інтервал: менш щільно"
-
 msgid "Commands output JSON you can pipe straight to jq."
 msgstr "Команди виводять JSON, який можна одразу передати в jq."
 
@@ -3084,9 +3090,6 @@ msgstr "Компактний журнал"
 
 msgid "Compact media"
 msgstr "Компактні медіа"
-
-msgid "Compact spacing: more dense"
-msgstr "Компактні інтервали: щільніше"
 
 msgid "Complete data ownership"
 msgstr "Повне володіння даними"
@@ -3380,11 +3383,23 @@ msgstr "Власна піктограма"
 msgid "Customize"
 msgstr "Налаштувати"
 
+msgid "Customize Header"
+msgstr "Налаштувати заголовок"
+
+msgid "Customize Story"
+msgstr "Налаштувати статтю"
+
 msgid "Customize auto-read by site or folder"
 msgstr "Налаштування автоматичного позначення прочитаним для сайтів або папок"
 
 msgid "Customize briefing sections and delivery schedule"
 msgstr "Налаштуйте розділи огляду та графік надсилання"
+
+msgid "Customize in Style →"
+msgstr "Налаштувати в меню «Стиль» →"
+
+msgid "Customize story titles in Style →"
+msgstr "Налаштуйте заголовки статей у розділі «Стиль» →"
 
 msgid "Customize with Claude Code"
 msgstr "Налаштуйте за допомогою Claude Code"
@@ -3474,6 +3489,9 @@ msgstr "Пунктирний дріт"
 
 msgid "Date"
 msgstr "Дата"
+
+msgid "Date · Author"
+msgstr "Дата · автор"
 
 #, python-format
 msgid "Date: %(value_1)s → %(value_2)s"
@@ -3584,6 +3602,9 @@ msgstr "Подача"
 
 msgid "Density"
 msgstr "Щільність"
+
+msgid "Density, fonts, and row styles live in the Style menu"
+msgstr "Щільність, шрифти й стилі рядків — у меню «Стиль»"
 
 msgid "Describe"
 msgstr "Описати"
@@ -3716,12 +3737,6 @@ msgstr "Нічого не робити під час подвійного кла
 
 msgid "Don't see your subreddit? Subscribe directly by name."
 msgstr "Не бачите потрібний сабреддіт? Підпишіться безпосередньо за назвою."
-
-msgid "Don't show a preview, only show the story title"
-msgstr "Не показувати попередній перегляд, відображати лише заголовок статті"
-
-msgid "Don't show a thumbnail"
-msgstr "Не показувати мініатюру"
 
 msgid "Don't split folders for their size"
 msgstr "Не розділяти папки за розміром"
@@ -3920,6 +3935,9 @@ msgstr "Увімкнути соціальні функції"
 
 msgid "Enable the sites you want"
 msgstr "Увімкніть потрібні сайти"
+
+msgid "End"
+msgstr "Кінець"
 
 msgid "Engineers writing about how large systems fail"
 msgstr "Інженери про те, як виходять з ладу великі системи"
@@ -5284,11 +5302,14 @@ msgstr "Класифікатор зображень"
 msgid "Image must be smaller than 5MB"
 msgstr "Розмір зображення має бути меншим за 5 МБ"
 
-msgid "Image preview"
-msgstr "Попередній перегляд зображення"
-
 msgid "Image prompt"
 msgstr "Запит для зображення"
+
+msgid "Image side"
+msgstr "Розташування зображення"
+
+msgid "Image size"
+msgstr "Розмір зображення"
 
 msgid "Images"
 msgstr "Зображення"
@@ -5675,18 +5696,6 @@ msgstr "Мова й час"
 
 msgid "Large"
 msgstr "Великий"
-
-msgid "Large image thumbnail on the left"
-msgstr "Велика мініатюра ліворуч"
-
-msgid "Large image thumbnail on the right"
-msgstr "Велика мініатюра зображення праворуч"
-
-msgid "Large, left"
-msgstr "Великий, ліворуч"
-
-msgid "Large, right"
-msgstr "Великий, праворуч"
 
 msgid "Larger lede"
 msgstr "Більший лід"
@@ -6244,6 +6253,9 @@ msgstr "Вимірювач"
 
 msgid "Microphone blocked - click the lock icon in your browser's address bar to enable"
 msgstr "Мікрофон заблоковано — натисніть значок замка в адресному рядку браузера, щоб увімкнути його"
+
+msgid "Middle"
+msgstr "Посередині"
 
 msgid "Misc"
 msgstr "Різне"
@@ -7418,6 +7430,9 @@ msgstr "Варіант 4:"
 msgid "Options"
 msgstr "Параметри"
 
+msgid "Order"
+msgstr "Порядок"
+
 msgid "Order: Newest first"
 msgstr "Порядок: спочатку найновіші"
 
@@ -7840,6 +7855,9 @@ msgid_plural "Previewing %(seconds)s seconds. Premium Archive unlocks full stori
 msgstr[0] "Попереднє прослуховування — %(seconds)s секунду. Premium Archive дає змогу слухати повні версії статей"
 msgstr[1] "Попереднє прослуховування — %(seconds)s секунди. Premium Archive дає змогу слухати повні версії статей"
 msgstr[2] "Попереднє прослуховування — %(seconds)s секунд. Premium Archive дає змогу слухати повні версії статей"
+
+msgid "Previews & style"
+msgstr "Попередній перегляд і стиль"
 
 msgid "Previous folder"
 msgstr "Попередня папка"
@@ -8542,9 +8560,6 @@ msgstr "Круглі пігулки"
 msgid "Row wash"
 msgstr "Заливка рядка"
 
-msgid "Rows in the sidebar and the story list"
-msgstr "Рядки на бічній панелі та у списку статей"
-
 msgid "Ruled card"
 msgstr "Картка в лінійку"
 
@@ -9193,9 +9208,6 @@ msgstr "Показати"
 msgid "Show Folders"
 msgstr "Показувати папки"
 
-msgid "Show a preview of the story"
-msgstr "Показувати попередній перегляд статті"
-
 msgid "Show all animations"
 msgstr "Показувати всі анімації"
 
@@ -9439,18 +9451,6 @@ msgstr "Малий"
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "Невеликі стрічки з найшвидшим зростанням кількості підписників"
 
-msgid "Small image thumbnail on the left"
-msgstr "Мала мініатюра ліворуч"
-
-msgid "Small image thumbnail on the right"
-msgstr "Мала мініатюра праворуч"
-
-msgid "Small, left"
-msgstr "Малий, ліворуч"
-
-msgid "Small, right"
-msgstr "Малий, праворуч"
-
 msgid "Smoked glass"
 msgstr "Димчасте скло"
 
@@ -9583,8 +9583,8 @@ msgstr "Дія клавіші пробілу"
 msgid "Space bar page down distance as percentage of screen"
 msgstr "Відстань прокручування сторінки пробілом у відсотках від екрана"
 
-msgid "Spacing"
-msgstr "Інтервал"
+msgid "Spacing & fonts"
+msgstr "Інтервали й шрифти"
 
 msgid "Spanish"
 msgstr "Іспанська"
@@ -9710,6 +9710,9 @@ msgstr "Позначити поточну статтю зірочкою або �
 
 msgid "Stars"
 msgstr "Зірочки"
+
+msgid "Start"
+msgstr "Початок"
 
 msgid "Start Training Site by Site"
 msgstr "Навчати окремо для кожного сайту"
@@ -9935,9 +9938,6 @@ msgstr "Картки статей відкриваються на окремом
 
 msgid "Story clustering"
 msgstr "Групування статей"
-
-msgid "Story content preview"
-msgstr "Попередній перегляд вмісту статті"
 
 msgid "Story highlights"
 msgstr "Ключові фрагменти статті"
@@ -10335,6 +10335,9 @@ msgstr "Текстові фільтри не знайшли статей у ць
 
 msgid "Text only"
 msgstr "Лише текст"
+
+msgid "Text previews, image previews, image side, and row styles live in the Style menu"
+msgstr "Текстові й графічні попередні перегляди, розташування зображення та стилі рядків — у меню «Стиль»"
 
 msgid "Text size"
 msgstr "Розмір тексту"
@@ -10851,9 +10854,6 @@ msgstr "Фрази в заголовках"
 
 msgid "Title Regex"
 msgstr "Регулярний вираз для заголовка"
-
-msgid "Title and preview"
-msgstr "Заголовок і попередній перегляд"
 
 #, python-format
 msgid "Title filters found no stories in %(context)s."

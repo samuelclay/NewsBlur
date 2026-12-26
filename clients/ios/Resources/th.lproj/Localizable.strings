@@ -174,6 +174,7 @@
 "ALL" = "ทั้งหมด";
 "About %@ this month at your pace." = "เดือนนี้จะใช้ประมาณ %@ หากใช้อัตรานี้";
 "About NewsBlur" = "เกี่ยวกับ NewsBlur";
+"Above" = "ด้านบน";
 "Accent [voice filter]" = "สำเนียง";
 "Accept all" = "ยอมรับทั้งหมด";
 "Account" = "บัญชี";
@@ -308,6 +309,7 @@
 "Authenticating" = "กำลังตรวจสอบสิทธิ์";
 "Author" = "ผู้เขียน";
 "Author avatar" = "รูปประจำตัวผู้เขียน";
+"Author · Date" = "ผู้เขียน · วันที่";
 "Auto" = "อัตโนมัติ";
 "Auto follows system appearance" = "ปรับตามรูปลักษณ์ของระบบโดยอัตโนมัติ";
 "Auto scroll" = "เลื่อนอัตโนมัติ";
@@ -324,6 +326,7 @@
 "Back to review" = "กลับไปตรวจสอบ";
 "Back to story titles" = "กลับไปยังชื่อเรื่อง";
 "Based on your interests" = "อิงตามความสนใจของคุณ";
+"Below" = "ด้านล่าง";
 "Bento Tile" = "ไทล์เบนโตะ";
 "Bike touring and long-distance cycling trip reports" = "การท่องเที่ยวด้วยจักรยานและบันทึกการเดินทางระยะไกล";
 "Billed at %1$@¢ each: %2$@." = "คิดค่าบริการหน่วยละ %1$@¢: %2$@";
@@ -483,8 +486,11 @@
 "Custom feed title" = "ชื่อฟีดที่กำหนดเอง";
 "Custom server" = "เซิร์ฟเวอร์กำหนดเอง";
 "Customize" = "ปรับแต่ง";
+"Customize Header" = "ปรับแต่งส่วนหัว";
+"Customize Story" = "ปรับแต่งบทความ";
 "Customize actions…" = "ปรับแต่งการดำเนินการ…";
 "Customize auto-read by site or folder" = "ปรับแต่งการทำเครื่องหมายว่าอ่านอัตโนมัติตามเว็บไซต์หรือโฟลเดอร์";
+"Customize story titles in Style" = "ปรับแต่งชื่อบทความในรูปแบบ";
 "Cycling" = "การปั่นจักรยาน";
 "Daily" = "รายวัน";
 "Daily Briefing" = "สรุปข่าวประจำวัน";
@@ -503,6 +509,7 @@
 "Dashed log" = "บันทึกแบบเส้นประ";
 "Dashed rail" = "แถบเส้นประ";
 "Date" = "วันที่";
+"Date · Author" = "วันที่ · ผู้เขียน";
 "Dateline" = "วันที่และสถานที่";
 "Dead sites" = "เว็บไซต์ที่ใช้งานไม่ได้";
 "Dead sites it muted are unmuted." = "เปิดเสียงเว็บไซต์ที่ไม่มีการอัปเดตซึ่ง AI ปิดเสียงไว้แล้ว";
@@ -588,6 +595,7 @@
 "Email" = "อีเมล";
 "Ember Orange" = "สีส้มถ่านคุ";
 "Enabled" = "เปิดใช้งาน";
+"End" = "จบ";
 "End of feed" = "ท้ายฟีด";
 "Engineers writing about how large systems fail" = "วิศวกรเขียนถึงสาเหตุที่ระบบขนาดใหญ่ล้มเหลว";
 "Enter URL phrase..." = "ป้อนวลี URL...";
@@ -756,6 +764,7 @@
 "Grid Height" = "ความสูงของตาราง";
 "Grid styles" = "รูปแบบตาราง";
 "Hairline rule" = "เส้นคั่นบาง";
+"Header pad" = "ระยะขอบส่วนหัว";
 "Headlines" = "พาดหัวข่าว";
 "Height" = "ความสูง";
 "Hero + pairs" = "ภาพเด่น + ภาพคู่";
@@ -790,6 +799,7 @@
 "Image Classifier" = "ตัวจำแนกรูปภาพ";
 "Image actions" = "การดำเนินการกับรูปภาพ";
 "Image classifier" = "ตัวจำแนกรูปภาพ";
+"Image side" = "ตำแหน่งรูปภาพ";
 "Images" = "รูปภาพ";
 "Images from %@ days ago" = "รูปภาพจาก %@ วันที่แล้ว";
 "Images from %@ hours ago" = "รูปภาพจากเมื่อ %@ ชั่วโมงที่แล้ว";
@@ -863,8 +873,6 @@
 "L" = "L";
 "Language" = "ภาษา";
 "Large" = "ใหญ่";
-"Large Left" = "ขนาดใหญ่ด้านซ้าย";
-"Large Right" = "ขนาดใหญ่ด้านขวา";
 "Large [text size]" = "ใหญ่";
 "Larger lede" = "ข้อความเกริ่นนำขนาดใหญ่ขึ้น";
 "Last used" = "ใช้ล่าสุด";
@@ -893,6 +901,7 @@
 "Light tint" = "สีอ่อน";
 "Like" = "ชอบ";
 "Like beats any number of dislikes:" = "การกดถูกใจมีน้ำหนักมากกว่าการกดไม่ถูกใจจำนวนเท่าใดก็ได้:";
+"Line space" = "ระยะห่างระหว่างบรรทัด";
 "Linen" = "ผ้าลินิน";
 "List" = "รายการ";
 "List style" = "รูปแบบรายการ";
@@ -935,7 +944,6 @@
 "Login as…" = "เข้าสู่ระบบในชื่อ…";
 "Login: %@" = "เข้าสู่ระบบ: %@";
 "Logout" = "ออกจากระบบ";
-"Long" = "ยาว";
 "Long Reads" = "บทความอ่านยาว";
 "Long [preview length]" = "ยาว";
 "Long essays about cities, housing and public transit" = "บทความยาวเกี่ยวกับเมือง ที่อยู่อาศัย และระบบขนส่งสาธารณะ";
@@ -945,6 +953,7 @@
 "Long reads for later" = "บทความยาวไว้อ่านทีหลัง";
 "Longer articles worth setting time aside for" = "บทความยาวที่ควรหาเวลาอ่าน";
 "Lookbook" = "Lookbook";
+"Loose" = "ห่าง";
 "Lower music while voice speaks" = "ลดเสียงเพลงขณะเสียงพูด";
 "Magazine" = "นิตยสาร";
 "Magazine styles" = "สไตล์นิตยสาร";
@@ -1013,6 +1022,7 @@
 "Merge" = "รวม";
 "Merge %1$@ into %2$@" = "รวม %1$@ เข้ากับ %2$@";
 "Meter" = "มิเตอร์";
+"Middle" = "ตรงกลาง";
 "Mode" = "โหมด";
 "Model" = "โมเดล";
 "Modified" = "แก้ไขแล้ว";
@@ -1142,7 +1152,6 @@
 "No unread stories" = "ไม่มีบทความที่ยังไม่อ่าน";
 "No usage billing charges yet." = "ยังไม่มีค่าบริการตามการใช้งาน";
 "No voices match these filters" = "ไม่มีเสียงที่ตรงกับตัวกรองเหล่านี้";
-"None" = "ไม่มี";
 "None [how many new sites to suggest for each folder: none at all]" = "ไม่มี";
 "None left until %@" = "ไม่เหลือจนถึง %@";
 "None of your folders is over %@ now." = "ตอนนี้ไม่มีโฟลเดอร์ใดมีจำนวนเกิน %@";
@@ -1289,7 +1298,6 @@
 "Preset" = "ค่าที่ตั้งไว้ล่วงหน้า";
 "Preview" = "ตัวอย่าง";
 "Preview ended. Premium Archive unlocks full stories" = "ตัวอย่างสิ้นสุดแล้ว Premium Archive ปลดล็อกบทความฉบับเต็ม";
-"Preview images" = "ภาพตัวอย่าง";
 "Preview this voice" = "ลองฟังเสียงนี้";
 "Preview · %@ left" = "ตัวอย่าง · เหลือ %@";
 "Preview — not yet subscribed" = "ดูตัวอย่าง — ยังไม่ได้สมัครรับข้อมูล";
@@ -1425,6 +1433,7 @@
 "Revised as you asked: “%@”" = "แก้ไขตามที่ขอแล้ว: “%@”";
 "Revising..." = "กำลังปรับแก้…";
 "Rich" = "แบบเต็ม";
+"Right" = "ขวา";
 "Right Footer" = "ส่วนท้ายด้านขวา";
 "Right footer hidden. Tap to show reading progress." = "ซ่อนแถบด้านล่างฝั่งขวา แตะเพื่อแสดงความคืบหน้าในการอ่าน";
 "River of News (reading by folder)" = "ฟีดข่าวรวม (อ่านตามโฟลเดอร์)";
@@ -1536,7 +1545,6 @@
 "Sharing" = "กำลังแชร์";
 "Sharp corners" = "มุมคม";
 "Shelf" = "ชั้นวาง";
-"Short" = "สั้น";
 "Short [grid height]" = "สั้น";
 "Short [preview length]" = "สั้น";
 "Show" = "แสดง";
@@ -1619,10 +1627,9 @@
 "Slim stripe" = "แถบบาง";
 "Slower" = "ช้าลง";
 "Small" = "เล็ก";
-"Small Left" = "ขนาดเล็กด้านซ้าย";
-"Small Right" = "ขนาดเล็กด้านขวา";
 "Small [text size]" = "เล็ก";
 "Smoked glass" = "กระจกสีชา";
+"Snug" = "ชิด";
 "Soft" = "นุ่มนวล";
 "Soft tiles" = "ไทล์นุ่ม";
 "Soft tint" = "โทนอ่อน";
@@ -1663,6 +1670,7 @@
 "Stale %@" = "ไม่อัปเดตตั้งแต่ %@";
 "Stale — last story %@" = "ไม่มีการอัปเดต — บทความล่าสุดเมื่อ %@";
 "Standard" = "มาตรฐาน";
+"Start" = "เริ่มต้น";
 "Start fresh" = "เริ่มใหม่";
 "Start music in the Music app or Spotify and Listen reads over it. That app's controls take over the lock screen." = "เปิดเพลงในแอป Music หรือ Spotify แล้ว Listen จะอ่านทับเพลง แอปนั้นจะควบคุมหน้าจอล็อก";
 "Start reading" = "เริ่มอ่าน";
@@ -1723,7 +1731,6 @@
 "Story settings" = "การตั้งค่าบทความ";
 "Story styles" = "รูปแบบบทความ";
 "Story title" = "ชื่อบทความ";
-"Story title preview" = "ตัวอย่างชื่อเรื่อง";
 "Story titles" = "ชื่อเรื่อง";
 "Story titles layout" = "รูปแบบชื่อบทความ";
 "Story view" = "มุมมองบทความ";
@@ -1797,6 +1804,8 @@
 "Text from last hour" = "ข้อความจากชั่วโมงที่ผ่านมา";
 "Text from yesterday" = "ข้อความจากเมื่อวาน";
 "Text only" = "ข้อความเท่านั้น";
+"Text previews, image previews, image side, density, and row styles" = "ตัวอย่างข้อความ ตัวอย่างรูปภาพ ตำแหน่งรูปภาพ ความหนาแน่น และรูปแบบแถว";
+"Text size" = "ขนาดข้อความ";
 "Text view" = "มุมมองข้อความ";
 "Text view conveniently extracts the story" = "มุมมองข้อความช่วยดึงเนื้อหาบทความออกมา";
 "Texture" = "พื้นผิว";

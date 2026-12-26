@@ -174,6 +174,7 @@
 "ALL" = "सभी";
 "About %@ this month at your pace." = "इसी रफ़्तार से, इस महीने लगभग %@।";
 "About NewsBlur" = "NewsBlur के बारे में";
+"Above" = "ऊपर";
 "Accent [voice filter]" = "उच्चारण";
 "Accept all" = "सभी स्वीकार करें";
 "Account" = "खाता";
@@ -308,6 +309,7 @@
 "Authenticating" = "प्रमाणीकरण हो रहा है";
 "Author" = "लेखक";
 "Author avatar" = "लेखक का अवतार";
+"Author · Date" = "लेखक · तारीख";
 "Auto" = "स्वचालित";
 "Auto follows system appearance" = "सिस्टम की दिखावट का अपने-आप अनुसरण करता है";
 "Auto scroll" = "ऑटो स्क्रॉल";
@@ -324,6 +326,7 @@
 "Back to review" = "समीक्षा पर वापस जाएँ";
 "Back to story titles" = "लेख शीर्षकों पर वापस जाएँ";
 "Based on your interests" = "आपकी रुचियों के आधार पर";
+"Below" = "नीचे";
 "Bento Tile" = "बेंटो टाइल";
 "Bike touring and long-distance cycling trip reports" = "बाइक से लंबी यात्राओं और लंबी दूरी की साइकिलिंग के यात्रा-वृत्तांत";
 "Billed at %1$@¢ each: %2$@." = "हर एक का बिल %1$@¢ की दर से: %2$@।";
@@ -483,8 +486,11 @@
 "Custom feed title" = "कस्टम फ़ीड शीर्षक";
 "Custom server" = "कस्टम सर्वर";
 "Customize" = "अनुकूलित करें";
+"Customize Header" = "हेडर को अनुकूलित करें";
+"Customize Story" = "लेख को अनुकूलित करें";
 "Customize actions…" = "कार्रवाइयाँ अनुकूलित करें…";
 "Customize auto-read by site or folder" = "साइट या फ़ोल्डर के अनुसार स्वतः-पढ़ने की सुविधा अनुकूलित करें";
+"Customize story titles in Style" = "स्टाइल में लेख के शीर्षक अनुकूलित करें";
 "Cycling" = "साइकिल चलाना";
 "Daily" = "दैनिक";
 "Daily Briefing" = "दैनिक ब्रीफ़िंग";
@@ -503,6 +509,7 @@
 "Dashed log" = "डैश वाली लॉग शैली";
 "Dashed rail" = "धारीदार रेल";
 "Date" = "तारीख";
+"Date · Author" = "तारीख · लेखक";
 "Dateline" = "तिथि-पंक्ति";
 "Dead sites" = "बंद हो चुकी साइटें";
 "Dead sites it muted are unmuted." = "उसके द्वारा म्यूट की गई निष्क्रिय साइटें अनम्यूट की गई हैं।";
@@ -588,6 +595,7 @@
 "Email" = "ईमेल";
 "Ember Orange" = "एम्बर ऑरेंज";
 "Enabled" = "सक्षम";
+"End" = "समाप्त करें";
 "End of feed" = "फ़ीड का अंत";
 "Engineers writing about how large systems fail" = "इंजीनियर बड़े सिस्टम की विफलताओं के बारे में लिखते हुए";
 "Enter URL phrase..." = "URL वाक्यांश दर्ज करें...";
@@ -756,6 +764,7 @@
 "Grid Height" = "ग्रिड की ऊँचाई";
 "Grid styles" = "ग्रिड शैलियाँ";
 "Hairline rule" = "बारीक रेखा";
+"Header pad" = "हेडर पैडिंग";
 "Headlines" = "शीर्षक";
 "Height" = "ऊँचाई";
 "Hero + pairs" = "मुख्य लेख + जोड़ियाँ";
@@ -790,6 +799,7 @@
 "Image Classifier" = "छवि क्लासिफ़ायर";
 "Image actions" = "छवि कार्रवाइयाँ";
 "Image classifier" = "छवि क्लासिफ़ायर";
+"Image side" = "चित्र की ओर";
 "Images" = "छवियाँ";
 "Images from %@ days ago" = "%@ दिन पहले की छवियाँ";
 "Images from %@ hours ago" = "%@ घंटे पहले की छवियाँ";
@@ -863,8 +873,6 @@
 "L" = "L";
 "Language" = "भाषा";
 "Large" = "बड़ा";
-"Large Left" = "बड़ा बायाँ";
-"Large Right" = "बड़ा दायाँ";
 "Large [text size]" = "बड़ा";
 "Larger lede" = "बड़ा शुरुआती अंश";
 "Last used" = "आख़िरी बार इस्तेमाल किया गया";
@@ -893,6 +901,7 @@
 "Light tint" = "हल्का रंग";
 "Like" = "पसंद करें";
 "Like beats any number of dislikes:" = "एक पसंद कितनी भी नापसंद पर भारी पड़ती है:";
+"Line space" = "पंक्ति अंतराल";
 "Linen" = "लिनन";
 "List" = "सूची";
 "List style" = "सूची शैली";
@@ -935,7 +944,6 @@
 "Login as…" = "इस रूप में लॉग इन करें…";
 "Login: %@" = "लॉगिन: %@";
 "Logout" = "लॉग आउट";
-"Long" = "लंबा";
 "Long Reads" = "लंबे लेख";
 "Long [preview length]" = "लंबा";
 "Long essays about cities, housing and public transit" = "शहरों, आवास और सार्वजनिक परिवहन पर लंबे निबंध";
@@ -945,6 +953,7 @@
 "Long reads for later" = "बाद में पढ़ने के लिए लंबे लेख";
 "Longer articles worth setting time aside for" = "लंबे लेख, जिन्हें पढ़ने के लिए समय निकालना सार्थक है";
 "Lookbook" = "लुकबुक";
+"Loose" = "ढीला";
 "Lower music while voice speaks" = "आवाज़ बोलते समय संगीत धीमा करें";
 "Magazine" = "पत्रिका";
 "Magazine styles" = "पत्रिका शैलियाँ";
@@ -1013,6 +1022,7 @@
 "Merge" = "मर्ज करें";
 "Merge %1$@ into %2$@" = "%1$@ को %2$@ में मिलाएँ";
 "Meter" = "मीटर";
+"Middle" = "बीच में";
 "Mode" = "मोड";
 "Model" = "मॉडल";
 "Modified" = "संशोधित";
@@ -1142,7 +1152,6 @@
 "No unread stories" = "कोई अपठित लेख नहीं";
 "No usage billing charges yet." = "अभी तक उपयोग-आधारित बिलिंग का कोई शुल्क नहीं लगा।";
 "No voices match these filters" = "इन फ़िल्टरों से मेल खाने वाली कोई आवाज़ नहीं है";
-"None" = "कोई नहीं";
 "None [how many new sites to suggest for each folder: none at all]" = "कोई नहीं";
 "None left until %@" = "%@ तक कोई क्रेडिट बाकी नहीं";
 "None of your folders is over %@ now." = "अब आपके किसी भी फ़ोल्डर में %@ से ज़्यादा नहीं है।";
@@ -1289,7 +1298,6 @@
 "Preset" = "प्रीसेट";
 "Preview" = "पूर्वावलोकन";
 "Preview ended. Premium Archive unlocks full stories" = "पूर्वावलोकन समाप्त हुआ। Premium Archive से पूरा लेख अनलॉक होता है";
-"Preview images" = "पूर्वावलोकन छवियाँ";
 "Preview this voice" = "इस आवाज़ का पूर्वावलोकन करें";
 "Preview · %@ left" = "पूर्वावलोकन · %@ शेष";
 "Preview — not yet subscribed" = "पूर्वावलोकन — अभी सदस्यता नहीं ली गई";
@@ -1425,6 +1433,7 @@
 "Revised as you asked: “%@”" = "आपके कहे अनुसार संशोधित: “%@”";
 "Revising..." = "संशोधित किया जा रहा है…";
 "Rich" = "समृद्ध";
+"Right" = "दाएँ";
 "Right Footer" = "दायाँ फ़ुटर";
 "Right footer hidden. Tap to show reading progress." = "दायाँ फ़ुटर छिपा हुआ है। पढ़ने की प्रगति दिखाने के लिए टैप करें।";
 "River of News (reading by folder)" = "समाचार धारा (फ़ोल्डर के अनुसार पढ़ना)";
@@ -1536,7 +1545,6 @@
 "Sharing" = "साझा किया जा रहा है";
 "Sharp corners" = "नुकीले कोने";
 "Shelf" = "शेल्फ़";
-"Short" = "छोटा";
 "Short [grid height]" = "छोटा";
 "Short [preview length]" = "छोटा";
 "Show" = "दिखाएँ";
@@ -1619,10 +1627,9 @@
 "Slim stripe" = "पतली पट्टी";
 "Slower" = "धीमा";
 "Small" = "छोटा";
-"Small Left" = "छोटा बायाँ";
-"Small Right" = "छोटा दायाँ";
 "Small [text size]" = "छोटा";
 "Smoked glass" = "धुएँ जैसा काँच";
+"Snug" = "कम अंतर वाला";
 "Soft" = "नरम";
 "Soft tiles" = "नरम टाइलें";
 "Soft tint" = "हल्का रंग";
@@ -1663,6 +1670,7 @@
 "Stale %@" = "पुराना %@";
 "Stale — last story %@" = "पुराना — आख़िरी लेख %@";
 "Standard" = "मानक";
+"Start" = "शुरुआत";
 "Start fresh" = "नई शुरुआत करें";
 "Start music in the Music app or Spotify and Listen reads over it. That app's controls take over the lock screen." = "Music ऐप या Spotify में संगीत शुरू करें और Listen उसके ऊपर पढ़ेगा। लॉक स्क्रीन पर उस ऐप के कंट्रोल सक्रिय हो जाएँगे।";
 "Start reading" = "पढ़ना शुरू करें";
@@ -1723,7 +1731,6 @@
 "Story settings" = "लेख की सेटिंग";
 "Story styles" = "लेख की शैलियाँ";
 "Story title" = "लेख का शीर्षक";
-"Story title preview" = "लेख के शीर्षक का पूर्वावलोकन";
 "Story titles" = "लेख के शीर्षक";
 "Story titles layout" = "लेख शीर्षक लेआउट";
 "Story view" = "लेख दृश्य";
@@ -1797,6 +1804,8 @@
 "Text from last hour" = "पिछले घंटे का टेक्स्ट";
 "Text from yesterday" = "कल का टेक्स्ट";
 "Text only" = "केवल टेक्स्ट";
+"Text previews, image previews, image side, density, and row styles" = "पाठ पूर्वावलोकन, चित्र पूर्वावलोकन, चित्र की ओर, घनत्व और पंक्ति शैलियाँ";
+"Text size" = "पाठ का आकार";
 "Text view" = "पाठ दृश्य";
 "Text view conveniently extracts the story" = "टेक्स्ट दृश्य लेख को सुविधाजनक रूप से निकालता है";
 "Texture" = "बनावट";

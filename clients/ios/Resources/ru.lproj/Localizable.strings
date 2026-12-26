@@ -174,6 +174,7 @@
 "ALL" = "ВСЁ";
 "About %@ this month at your pace." = "При таком темпе за этот месяц будет использовано около %@.";
 "About NewsBlur" = "О NewsBlur";
+"Above" = "Сверху";
 "Accent [voice filter]" = "Акцент";
 "Accept all" = "Принять всё";
 "Account" = "Аккаунт";
@@ -308,6 +309,7 @@
 "Authenticating" = "Проверка подлинности";
 "Author" = "Автор";
 "Author avatar" = "Аватар автора";
+"Author · Date" = "Автор · дата";
 "Auto" = "Авто";
 "Auto follows system appearance" = "Автоматически подстраиваться под тему системы";
 "Auto scroll" = "Автопрокрутка";
@@ -324,6 +326,7 @@
 "Back to review" = "Вернуться к проверке";
 "Back to story titles" = "Вернуться к заголовкам статей";
 "Based on your interests" = "На основе ваших интересов";
+"Below" = "Снизу";
 "Bento Tile" = "Плитка Bento";
 "Bike touring and long-distance cycling trip reports" = "Велопутешествия и отчёты о дальних поездках на велосипеде";
 "Billed at %1$@¢ each: %2$@." = "Оплата по %1$@¢ за кредит: %2$@.";
@@ -483,8 +486,11 @@
 "Custom feed title" = "Своё название ленты";
 "Custom server" = "Пользовательский сервер";
 "Customize" = "Настроить";
+"Customize Header" = "Настроить заголовок";
+"Customize Story" = "Настроить статью";
 "Customize actions…" = "Настроить действия…";
 "Customize auto-read by site or folder" = "Настроить автоматическую отметку прочитанного для сайта или папки";
+"Customize story titles in Style" = "Настроить заголовки статей в разделе «Стиль»";
 "Cycling" = "Велоспорт";
 "Daily" = "Ежедневно";
 "Daily Briefing" = "Ежедневная сводка";
@@ -503,6 +509,7 @@
 "Dashed log" = "Пунктирный журнал";
 "Dashed rail" = "Пунктирная направляющая";
 "Date" = "Дата";
+"Date · Author" = "Дата · автор";
 "Dateline" = "Дата";
 "Dead sites" = "Неактивные сайты";
 "Dead sites it muted are unmuted." = "Неработающие сайты, отключённые ИИ, снова включены.";
@@ -588,6 +595,7 @@
 "Email" = "Электронная почта";
 "Ember Orange" = "Огненно-оранжевый";
 "Enabled" = "Включено";
+"End" = "Конец";
 "End of feed" = "Конец ленты";
 "Engineers writing about how large systems fail" = "Инженеры пишут о том, как выходят из строя крупные системы";
 "Enter URL phrase..." = "Введите часть URL…";
@@ -756,6 +764,7 @@
 "Grid Height" = "Высота сетки";
 "Grid styles" = "Стили сетки";
 "Hairline rule" = "Тонкая линия";
+"Header pad" = "Отступ заголовка";
 "Headlines" = "Заголовки";
 "Height" = "Высота";
 "Hero + pairs" = "Обложка и пары";
@@ -790,6 +799,7 @@
 "Image Classifier" = "Классификатор изображений";
 "Image actions" = "Действия с изображениями";
 "Image classifier" = "Классификатор изображений";
+"Image side" = "Расположение изображения";
 "Images" = "Изображения";
 "Images from %@ days ago" = "Изображения за %@ дней назад";
 "Images from %@ hours ago" = "Изображения за %@ ч. назад";
@@ -863,8 +873,6 @@
 "L" = "L";
 "Language" = "Язык";
 "Large" = "Крупный";
-"Large Left" = "Большой слева";
-"Large Right" = "Большой справа";
 "Large [text size]" = "Крупный";
 "Larger lede" = "Более крупный анонс";
 "Last used" = "В прошлый раз";
@@ -893,6 +901,7 @@
 "Light tint" = "Лёгкий оттенок";
 "Like" = "Нравится";
 "Like beats any number of dislikes:" = "Одна отметка «нравится» перевешивает любое количество отметок «не нравится»:";
+"Line space" = "Межстрочный интервал";
 "Linen" = "Лён";
 "List" = "Список";
 "List style" = "Стиль списка";
@@ -935,7 +944,6 @@
 "Login as…" = "Войти как…";
 "Login: %@" = "Вход: %@";
 "Logout" = "Выйти";
-"Long" = "Длинный";
 "Long Reads" = "Длинные статьи";
 "Long [preview length]" = "Длинный";
 "Long essays about cities, housing and public transit" = "Большие эссе о городах, жилье и общественном транспорте";
@@ -945,6 +953,7 @@
 "Long reads for later" = "Длинные статьи на потом";
 "Longer articles worth setting time aside for" = "Длинные статьи, на которые стоит выделить время";
 "Lookbook" = "Лукбук";
+"Loose" = "Свободный";
 "Lower music while voice speaks" = "Уменьшать громкость музыки, когда звучит голос";
 "Magazine" = "Журнал";
 "Magazine styles" = "Стили журнала";
@@ -1013,6 +1022,7 @@
 "Merge" = "Объединить";
 "Merge %1$@ into %2$@" = "Объединить %1$@ с %2$@";
 "Meter" = "Индикатор";
+"Middle" = "Посередине";
 "Mode" = "Режим";
 "Model" = "Модель";
 "Modified" = "Изменено";
@@ -1142,7 +1152,6 @@
 "No unread stories" = "Нет непрочитанных статей";
 "No usage billing charges yet." = "Списаний за использование пока нет.";
 "No voices match these filters" = "Нет голосов, подходящих под эти фильтры";
-"None" = "Нет";
 "None [how many new sites to suggest for each folder: none at all]" = "Нет";
 "None left until %@" = "До %@ ничего не осталось";
 "None of your folders is over %@ now." = "Теперь ни одна из ваших папок не превышает лимит %@.";
@@ -1289,7 +1298,6 @@
 "Preset" = "Предустановка";
 "Preview" = "Предпросмотр";
 "Preview ended. Premium Archive unlocks full stories" = "Предварительный просмотр завершён. Premium Archive открывает полный текст статей";
-"Preview images" = "Миниатюры изображений";
 "Preview this voice" = "Прослушать образец этого голоса";
 "Preview · %@ left" = "Прослушать · осталось %@";
 "Preview — not yet subscribed" = "Предварительный просмотр — подписка ещё не оформлена";
@@ -1425,6 +1433,7 @@
 "Revised as you asked: “%@”" = "Изменено по вашему запросу: «%@»";
 "Revising..." = "Изменение...";
 "Rich" = "Насыщенный";
+"Right" = "Справа";
 "Right Footer" = "Правый нижний колонтитул";
 "Right footer hidden. Tap to show reading progress." = "Нижняя панель справа скрыта. Нажмите, чтобы показать ход чтения.";
 "River of News (reading by folder)" = "Поток новостей (чтение по папкам)";
@@ -1536,7 +1545,6 @@
 "Sharing" = "Публикация";
 "Sharp corners" = "Острые углы";
 "Shelf" = "Полка";
-"Short" = "Короткий";
 "Short [grid height]" = "Низкая";
 "Short [preview length]" = "Короткий";
 "Show" = "Показать";
@@ -1619,10 +1627,9 @@
 "Slim stripe" = "Узкая полоса";
 "Slower" = "Медленнее";
 "Small" = "Маленький";
-"Small Left" = "Маленький слева";
-"Small Right" = "Маленький справа";
 "Small [text size]" = "Мелкий";
 "Smoked glass" = "Дымчатое стекло";
+"Snug" = "Компактный";
 "Soft" = "Мягкий";
 "Soft tiles" = "Мягкие плитки";
 "Soft tint" = "Мягкий оттенок";
@@ -1663,6 +1670,7 @@
 "Stale %@" = "Устарело: %@";
 "Stale — last story %@" = "Неактивен — последняя публикация %@";
 "Standard" = "Стандартный";
+"Start" = "В начале";
 "Start fresh" = "Начать заново";
 "Start music in the Music app or Spotify and Listen reads over it. That app's controls take over the lock screen." = "Включите музыку в приложении «Музыка» или Spotify — Listen будет читать поверх неё. Элементы управления этого приложения появятся на экране блокировки.";
 "Start reading" = "Начать чтение";
@@ -1723,7 +1731,6 @@
 "Story settings" = "Настройки статьи";
 "Story styles" = "Стили статей";
 "Story title" = "Заголовок статьи";
-"Story title preview" = "Предпросмотр заголовка статьи";
 "Story titles" = "Заголовки статей";
 "Story titles layout" = "Отображение заголовков статей";
 "Story view" = "Просмотр статьи";
@@ -1797,6 +1804,8 @@
 "Text from last hour" = "Текст за последний час";
 "Text from yesterday" = "Текст за вчера";
 "Text only" = "Только текст";
+"Text previews, image previews, image side, density, and row styles" = "Текстовые и графические превью, расположение изображения, плотность и стиль строк";
+"Text size" = "Размер текста";
 "Text view" = "Текстовый вид";
 "Text view conveniently extracts the story" = "Вид «Текст» удобно извлекает текст статьи";
 "Texture" = "Текстура";

@@ -1409,6 +1409,9 @@ msgstr "API 要求"
 msgid "About %(cost)s this month at your pace."
 msgstr "依照目前的使用速度，本月約為 %(cost)s。"
 
+msgid "Above"
+msgstr "上方"
+
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "當然可以。開啟訓練器，移除任何讚或倒讚即可重設。"
 
@@ -2017,6 +2020,9 @@ msgstr "作者篩選器在此檢視中找不到文章。"
 msgid "Author name"
 msgstr "作者名稱"
 
+msgid "Author · Date"
+msgstr "作者 · 日期"
+
 msgid "Author: "
 msgstr "作者："
 
@@ -2114,6 +2120,9 @@ msgstr "開始訓練"
 
 msgid "Behavior"
 msgstr "行為"
+
+msgid "Below"
+msgstr "下方"
 
 msgid "Below the story"
 msgstr "文章下方"
@@ -2728,9 +2737,6 @@ msgstr "欄"
 msgid "Comfortable"
 msgstr "舒適"
 
-msgid "Comfortable spacing: less dense"
-msgstr "舒適間距：較不密集"
-
 msgid "Commands output JSON you can pipe straight to jq."
 msgstr "指令會輸出 JSON，可直接透過管線傳給 jq。"
 
@@ -2757,9 +2763,6 @@ msgstr "精簡帳本"
 
 msgid "Compact media"
 msgstr "精簡媒體"
-
-msgid "Compact spacing: more dense"
-msgstr "緊湊間距：更密集"
 
 msgid "Complete data ownership"
 msgstr "完整掌控資料"
@@ -3043,11 +3046,23 @@ msgstr "自訂圖示"
 msgid "Customize"
 msgstr "自訂"
 
+msgid "Customize Header"
+msgstr "自訂標頭"
+
+msgid "Customize Story"
+msgstr "自訂文章"
+
 msgid "Customize auto-read by site or folder"
 msgstr "依網站或資料夾自訂自動標記為已讀"
 
 msgid "Customize briefing sections and delivery schedule"
 msgstr "自訂簡報區段和寄送時間"
+
+msgid "Customize in Style →"
+msgstr "在「樣式」中自訂 →"
+
+msgid "Customize story titles in Style →"
+msgstr "在「樣式」中自訂文章標題 →"
 
 msgid "Customize with Claude Code"
 msgstr "使用 Claude Code 自訂"
@@ -3130,6 +3145,9 @@ msgstr "虛線線框"
 
 msgid "Date"
 msgstr "日期"
+
+msgid "Date · Author"
+msgstr "日期 · 作者"
 
 #, python-format
 msgid "Date: %(value_1)s → %(value_2)s"
@@ -3238,6 +3256,9 @@ msgstr "語音表現"
 
 msgid "Density"
 msgstr "密度"
+
+msgid "Density, fonts, and row styles live in the Style menu"
+msgstr "密度、字型和列樣式可在「樣式」選單中調整"
 
 msgid "Describe"
 msgstr "描述"
@@ -3368,12 +3389,6 @@ msgstr "按兩下時不執行任何動作"
 
 msgid "Don't see your subreddit? Subscribe directly by name."
 msgstr "找不到你的 subreddit？直接輸入名稱訂閱。"
-
-msgid "Don't show a preview, only show the story title"
-msgstr "不要顯示預覽，只顯示文章標題"
-
-msgid "Don't show a thumbnail"
-msgstr "不要顯示縮圖"
 
 msgid "Don't split folders for their size"
 msgstr "不要依資料夾大小拆分"
@@ -3560,6 +3575,9 @@ msgstr "啟用社交功能"
 
 msgid "Enable the sites you want"
 msgstr "啟用你想要的網站"
+
+msgid "End"
+msgstr "結束"
 
 msgid "Engineers writing about how large systems fail"
 msgstr "工程師撰寫的大型系統失效分析"
@@ -4890,11 +4908,14 @@ msgstr "圖片分類器"
 msgid "Image must be smaller than 5MB"
 msgstr "圖片必須小於 5MB"
 
-msgid "Image preview"
-msgstr "圖片預覽"
-
 msgid "Image prompt"
 msgstr "圖片提示"
+
+msgid "Image side"
+msgstr "圖片位置"
+
+msgid "Image size"
+msgstr "圖片大小"
 
 msgid "Images"
 msgstr "圖片"
@@ -5267,18 +5288,6 @@ msgstr "語言與時間"
 
 msgid "Large"
 msgstr "大"
-
-msgid "Large image thumbnail on the left"
-msgstr "左側顯示大型圖片縮圖"
-
-msgid "Large image thumbnail on the right"
-msgstr "右側顯示大型圖片縮圖"
-
-msgid "Large, left"
-msgstr "大型，靠左"
-
-msgid "Large, right"
-msgstr "大，靠右"
 
 msgid "Larger lede"
 msgstr "較大的導讀文字"
@@ -5813,6 +5822,9 @@ msgstr "儀表"
 
 msgid "Microphone blocked - click the lock icon in your browser's address bar to enable"
 msgstr "麥克風遭到封鎖——請點擊瀏覽器網址列中的鎖頭圖示以啟用"
+
+msgid "Middle"
+msgstr "中間"
 
 msgid "Misc"
 msgstr "其他"
@@ -6939,6 +6951,9 @@ msgstr "選項 4："
 msgid "Options"
 msgstr "選項"
 
+msgid "Order"
+msgstr "順序"
+
 msgid "Order: Newest first"
 msgstr "排序：最新優先"
 
@@ -7347,6 +7362,9 @@ msgstr "預覽此語音"
 msgid "Previewing %(seconds)s second. Premium Archive unlocks full stories"
 msgid_plural "Previewing %(seconds)s seconds. Premium Archive unlocks full stories"
 msgstr[0] "正在預覽 %(seconds)s 秒。Premium Archive 可解鎖完整文章"
+
+msgid "Previews & style"
+msgstr "預覽與樣式"
 
 msgid "Previous folder"
 msgstr "上一個資料夾"
@@ -8029,9 +8047,6 @@ msgstr "圓角膠囊"
 msgid "Row wash"
 msgstr "列底色"
 
-msgid "Rows in the sidebar and the story list"
-msgstr "側邊欄和文章列表中的列"
-
 msgid "Ruled card"
 msgstr "線框卡片"
 
@@ -8644,9 +8659,6 @@ msgstr "顯示"
 msgid "Show Folders"
 msgstr "顯示資料夾"
 
-msgid "Show a preview of the story"
-msgstr "顯示文章預覽"
-
 msgid "Show all animations"
 msgstr "顯示所有動畫"
 
@@ -8888,18 +8900,6 @@ msgstr "小"
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "訂閱者人數成長最快的小型訂閱來源"
 
-msgid "Small image thumbnail on the left"
-msgstr "左側顯示小型圖片縮圖"
-
-msgid "Small image thumbnail on the right"
-msgstr "右側顯示小型圖片縮圖"
-
-msgid "Small, left"
-msgstr "小，靠左"
-
-msgid "Small, right"
-msgstr "小型，右側"
-
 msgid "Smoked glass"
 msgstr "煙燻玻璃"
 
@@ -9032,8 +9032,8 @@ msgstr "空白鍵動作"
 msgid "Space bar page down distance as percentage of screen"
 msgstr "空白鍵向下翻頁的距離，占螢幕的百分比"
 
-msgid "Spacing"
-msgstr "間距"
+msgid "Spacing & fonts"
+msgstr "間距與字型"
 
 msgid "Spanish"
 msgstr "西班牙文"
@@ -9151,6 +9151,9 @@ msgstr "為目前文章加上或移除星號"
 
 msgid "Stars"
 msgstr "星星"
+
+msgid "Start"
+msgstr "開始"
 
 msgid "Start Training Site by Site"
 msgstr "逐一訓練網站"
@@ -9372,9 +9375,6 @@ msgstr "文章卡片會在獨立畫面中開啟"
 
 msgid "Story clustering"
 msgstr "文章分群"
-
-msgid "Story content preview"
-msgstr "文章內容預覽"
 
 msgid "Story highlights"
 msgstr "文章重點"
@@ -9762,6 +9762,9 @@ msgstr "文字篩選器在此檢視中找不到任何文章。"
 
 msgid "Text only"
 msgstr "僅文字"
+
+msgid "Text previews, image previews, image side, and row styles live in the Style menu"
+msgstr "文字預覽、圖片預覽、圖片位置和列樣式位於「樣式」選單"
 
 msgid "Text size"
 msgstr "文字大小"
@@ -10232,9 +10235,6 @@ msgstr "標題詞組"
 
 msgid "Title Regex"
 msgstr "標題正規表示式"
-
-msgid "Title and preview"
-msgstr "標題與預覽"
 
 #, python-format
 msgid "Title filters found no stories in %(context)s."

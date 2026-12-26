@@ -1538,6 +1538,9 @@ msgstr "API अनुरोध"
 msgid "About %(cost)s this month at your pace."
 msgstr "आपकी मौजूदा गति से इस महीने लगभग %(cost)s।"
 
+msgid "Above"
+msgstr "ऊपर"
+
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "बिल्कुल। ट्रेनर खोलें और उसे रीसेट करने के लिए कोई भी थम्स अप या थम्स डाउन हटा दें।"
 
@@ -2177,6 +2180,9 @@ msgstr "लेखक फ़िल्टर को इस दृश्य मे�
 msgid "Author name"
 msgstr "लेखक का नाम"
 
+msgid "Author · Date"
+msgstr "लेखक · तारीख"
+
 msgid "Author: "
 msgstr "लेखक: "
 
@@ -2275,6 +2281,9 @@ msgstr "प्रशिक्षण शुरू करें"
 
 msgid "Behavior"
 msgstr "व्यवहार"
+
+msgid "Below"
+msgstr "नीचे"
 
 msgid "Below the story"
 msgstr "लेख के नीचे"
@@ -2901,9 +2910,6 @@ msgstr "स्तंभ"
 msgid "Comfortable"
 msgstr "आरामदायक"
 
-msgid "Comfortable spacing: less dense"
-msgstr "आरामदायक अंतर: कम सघन"
-
 msgid "Commands output JSON you can pipe straight to jq."
 msgstr "कमांड JSON आउटपुट देते हैं, जिसे सीधे jq में पाइप कर सकते हैं।"
 
@@ -2930,9 +2936,6 @@ msgstr "कॉम्पैक्ट लेज़र"
 
 msgid "Compact media"
 msgstr "कॉम्पैक्ट मीडिया"
-
-msgid "Compact spacing: more dense"
-msgstr "सघन अंतराल: अधिक सघन"
 
 msgid "Complete data ownership"
 msgstr "डेटा पर पूरा स्वामित्व"
@@ -3226,11 +3229,23 @@ msgstr "कस्टम आइकन"
 msgid "Customize"
 msgstr "अनुकूलित करें"
 
+msgid "Customize Header"
+msgstr "हेडर को अनुकूलित करें"
+
+msgid "Customize Story"
+msgstr "लेख को अनुकूलित करें"
+
 msgid "Customize auto-read by site or folder"
 msgstr "साइट या फ़ोल्डर के अनुसार ऑटो-रीड कस्टमाइज़ करें"
 
 msgid "Customize briefing sections and delivery schedule"
 msgstr "ब्रीफ़िंग के अनुभाग और डिलीवरी शेड्यूल अनुकूलित करें"
+
+msgid "Customize in Style →"
+msgstr "स्टाइल में अनुकूलित करें →"
+
+msgid "Customize story titles in Style →"
+msgstr "स्टाइल में लेख के शीर्षक अनुकूलित करें →"
 
 msgid "Customize with Claude Code"
 msgstr "Claude Code से अनुकूलित करें"
@@ -3317,6 +3332,9 @@ msgstr "डैश वाली वायर"
 
 msgid "Date"
 msgstr "तारीख"
+
+msgid "Date · Author"
+msgstr "तारीख · लेखक"
 
 #, python-format
 msgid "Date: %(value_1)s → %(value_2)s"
@@ -3426,6 +3444,9 @@ msgstr "प्रस्तुति"
 
 msgid "Density"
 msgstr "घनत्व"
+
+msgid "Density, fonts, and row styles live in the Style menu"
+msgstr "घनत्व, फ़ॉन्ट और पंक्ति शैलियाँ स्टाइल मेनू में हैं"
 
 msgid "Describe"
 msgstr "वर्णन करें"
@@ -3558,12 +3579,6 @@ msgstr "डबल-क्लिक पर कुछ न करें"
 
 msgid "Don't see your subreddit? Subscribe directly by name."
 msgstr "अपना सबरेडिट नहीं दिख रहा? नाम से सीधे सदस्यता लें।"
-
-msgid "Don't show a preview, only show the story title"
-msgstr "पूर्वावलोकन न दिखाएँ, सिर्फ़ लेख का शीर्षक दिखाएँ"
-
-msgid "Don't show a thumbnail"
-msgstr "थंबनेल न दिखाएँ"
 
 msgid "Don't split folders for their size"
 msgstr "फ़ोल्डरों को उनके आकार के आधार पर न बाँटें"
@@ -3757,6 +3772,9 @@ msgstr "सोशल सुविधाएँ चालू करें"
 
 msgid "Enable the sites you want"
 msgstr "अपनी पसंद की साइटें सक्षम करें"
+
+msgid "End"
+msgstr "समाप्त करें"
 
 msgid "Engineers writing about how large systems fail"
 msgstr "इंजीनियर बड़े सिस्टम कैसे विफल होते हैं, इस बारे में लिखते हैं"
@@ -5113,11 +5131,14 @@ msgstr "छवि क्लासिफ़ायर"
 msgid "Image must be smaller than 5MB"
 msgstr "तस्वीर 5MB से छोटी होनी चाहिए"
 
-msgid "Image preview"
-msgstr "छवि पूर्वावलोकन"
-
 msgid "Image prompt"
 msgstr "छवि प्रॉम्प्ट"
+
+msgid "Image side"
+msgstr "चित्र की ओर"
+
+msgid "Image size"
+msgstr "चित्र का आकार"
 
 msgid "Images"
 msgstr "छवियाँ"
@@ -5500,18 +5521,6 @@ msgstr "भाषा और समय"
 
 msgid "Large"
 msgstr "बड़ा"
-
-msgid "Large image thumbnail on the left"
-msgstr "बाईं ओर बड़ा छवि थंबनेल"
-
-msgid "Large image thumbnail on the right"
-msgstr "दाईं ओर बड़ा थंबनेल"
-
-msgid "Large, left"
-msgstr "बड़ा, बाईं ओर"
-
-msgid "Large, right"
-msgstr "बड़ा, दाईं ओर"
 
 msgid "Larger lede"
 msgstr "बड़ा परिचयात्मक पाठ"
@@ -6061,6 +6070,9 @@ msgstr "मीटर"
 
 msgid "Microphone blocked - click the lock icon in your browser's address bar to enable"
 msgstr "माइक्रोफ़ोन ब्लॉक है - इसे चालू करने के लिए अपने ब्राउज़र के एड्रेस बार में लॉक आइकन पर क्लिक करें"
+
+msgid "Middle"
+msgstr "बीच में"
 
 msgid "Misc"
 msgstr "विविध"
@@ -7219,6 +7231,9 @@ msgstr "विकल्प 4:"
 msgid "Options"
 msgstr "विकल्प"
 
+msgid "Order"
+msgstr "क्रम"
+
 msgid "Order: Newest first"
 msgstr "क्रम: नवीनतम पहले"
 
@@ -7636,6 +7651,9 @@ msgid "Previewing %(seconds)s second. Premium Archive unlocks full stories"
 msgid_plural "Previewing %(seconds)s seconds. Premium Archive unlocks full stories"
 msgstr[0] "%(seconds)s सेकंड का प्रीव्यू चल रहा है। Premium Archive से पूरे लेख सुनने की सुविधा मिलती है"
 msgstr[1] "%(seconds)s सेकंड का प्रीव्यू चल रहा है। Premium Archive से पूरे लेख सुनने की सुविधा मिलती है"
+
+msgid "Previews & style"
+msgstr "पूर्वावलोकन और शैली"
 
 msgid "Previous folder"
 msgstr "पिछला फ़ोल्डर"
@@ -8332,9 +8350,6 @@ msgstr "गोल किनारे वाले पिल"
 msgid "Row wash"
 msgstr "पंक्ति का हल्का रंग"
 
-msgid "Rows in the sidebar and the story list"
-msgstr "साइडबार और लेख सूची की पंक्तियाँ"
-
 msgid "Ruled card"
 msgstr "रेखांकित कार्ड"
 
@@ -8970,9 +8985,6 @@ msgstr "दिखाएँ"
 msgid "Show Folders"
 msgstr "फ़ोल्डर दिखाएँ"
 
-msgid "Show a preview of the story"
-msgstr "लेख का पूर्वावलोकन दिखाएँ"
-
 msgid "Show all animations"
 msgstr "सभी एनिमेशन दिखाएँ"
 
@@ -9215,18 +9227,6 @@ msgstr "छोटा"
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "सबसे तेज़ी से बढ़ते सब्सक्राइबर वाली छोटी फ़ीड"
 
-msgid "Small image thumbnail on the left"
-msgstr "बाईं ओर छोटा छवि थंबनेल"
-
-msgid "Small image thumbnail on the right"
-msgstr "दाईं ओर छोटा छवि थंबनेल"
-
-msgid "Small, left"
-msgstr "छोटा, बाईं ओर"
-
-msgid "Small, right"
-msgstr "छोटा, दाईं ओर"
-
 msgid "Smoked glass"
 msgstr "धुँधला काँच"
 
@@ -9359,8 +9359,8 @@ msgstr "स्पेस बार की क्रिया"
 msgid "Space bar page down distance as percentage of screen"
 msgstr "स्पेसबार से पेज नीचे करने की दूरी, स्क्रीन के प्रतिशत के रूप में"
 
-msgid "Spacing"
-msgstr "अंतराल"
+msgid "Spacing & fonts"
+msgstr "अंतराल और फ़ॉन्ट"
 
 msgid "Spanish"
 msgstr "स्पैनिश"
@@ -9482,6 +9482,9 @@ msgstr "मौजूदा लेख को तारांकित करे�
 
 msgid "Stars"
 msgstr "स्टार"
+
+msgid "Start"
+msgstr "शुरुआत"
 
 msgid "Start Training Site by Site"
 msgstr "हर साइट के लिए अलग-अलग प्रशिक्षण शुरू करें"
@@ -9705,9 +9708,6 @@ msgstr "लेख कार्ड अपनी अलग स्क्रीन �
 
 msgid "Story clustering"
 msgstr "लेख क्लस्टरिंग"
-
-msgid "Story content preview"
-msgstr "लेख सामग्री का पूर्वावलोकन"
 
 msgid "Story highlights"
 msgstr "लेख की हाइलाइट्स"
@@ -10100,6 +10100,9 @@ msgstr "इस दृश्य में टेक्स्ट फ़िल्�
 
 msgid "Text only"
 msgstr "केवल टेक्स्ट"
+
+msgid "Text previews, image previews, image side, and row styles live in the Style menu"
+msgstr "पाठ पूर्वावलोकन, चित्र पूर्वावलोकन, चित्र की ओर और पंक्ति शैलियाँ स्टाइल मेनू में हैं"
 
 msgid "Text size"
 msgstr "पाठ का आकार"
@@ -10609,9 +10612,6 @@ msgstr "शीर्षक के वाक्यांश"
 
 msgid "Title Regex"
 msgstr "शीर्षक रेगेक्स"
-
-msgid "Title and preview"
-msgstr "शीर्षक और पूर्वावलोकन"
 
 #, python-format
 msgid "Title filters found no stories in %(context)s."

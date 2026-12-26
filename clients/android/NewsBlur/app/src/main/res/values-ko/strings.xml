@@ -89,6 +89,10 @@
     <string name="reader_style_weight">굵기</string>
     <string name="reader_style_unread_weight">읽지 않은 스토리 강조도</string>
     <string name="reader_style_position">위치</string>
+    <string name="reader_style_above">위</string>
+    <string name="reader_style_middle">가운데</string>
+    <string name="reader_style_below">아래</string>
+    <string name="reader_style_split">분할</string>
     <string name="reader_style_below_preview">미리보기 아래</string>
     <string name="reader_style_under_title">제목 아래</string>
     <string name="reader_style_above_title">제목 위</string>
@@ -109,6 +113,7 @@
     <string name="reader_style_darker">더 어둡게</string>
     <string name="reader_style_smaller">더 작게</string>
     <string name="reader_style_placement">배치</string>
+    <string name="reader_style_image_side">이미지 위치</string>
     <string name="reader_style_small_left">왼쪽 작게</string>
     <string name="reader_style_large_left">왼쪽 크게</string>
     <string name="reader_style_large_right">오른쪽 크게</string>
@@ -175,6 +180,13 @@
     <string name="reader_style_two_line_names">두 줄 이름</string>
     <string name="reader_style_unread_dot">읽지 않음 표시 점</string>
     <string name="reader_style_larger_lede">더 큰 리드 문구</string>
+    <string name="reader_style_customize_header">헤더 사용자 지정</string>
+    <string name="reader_style_customize_story">스토리 사용자 지정</string>
+    <string name="reader_style_header_pad">헤더 여백</string>
+    <string name="reader_style_line_space">줄 간격</string>
+    <string name="reader_style_snug">좁게</string>
+    <string name="reader_style_normal">보통</string>
+    <string name="reader_style_loose">넉넉하게</string>
     <string name="reader_style_sticky_bar">고정 막대</string>
     <string name="reader_style_caps">대문자</string>
     <string name="reader_style_width">너비</string>
@@ -845,6 +857,8 @@
     <string name="settings_enable_row_good_reads_sum">좋은 글 폴더 표시</string>
     <string name="settings_cat_story_list">스토리 목록</string>
     <string name="settings_cat_story_layout">스토리 레이아웃</string>
+    <string name="settings_customize_story_titles_style">스타일에서 스토리 제목 사용자 지정</string>
+    <string name="settings_customize_story_titles_style_sum">텍스트 미리보기, 이미지 미리보기, 이미지 위치, 밀도 및 행 스타일</string>
     <string name="settings_app_icon">앱 아이콘</string>
     <string name="settings_app_icon_choose">아이콘 선택</string>
     <string name="settings_app_icon_summary">밝은 모드와 어두운 모드로 제공되는 12가지 색상 스타일입니다.</string>

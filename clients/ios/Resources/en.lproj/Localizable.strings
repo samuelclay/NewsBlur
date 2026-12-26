@@ -174,6 +174,7 @@
 "ALL" = "ALL";
 "About %@ this month at your pace." = "About %@ this month at your pace.";
 "About NewsBlur" = "About NewsBlur";
+"Above" = "Above";
 "Accent [voice filter]" = "Accent";
 "Accept all" = "Accept all";
 "Account" = "Account";
@@ -308,6 +309,7 @@
 "Authenticating" = "Authenticating";
 "Author" = "Author";
 "Author avatar" = "Author avatar";
+"Author · Date" = "Author · Date";
 "Auto" = "Auto";
 "Auto follows system appearance" = "Auto follows system appearance";
 "Auto scroll" = "Auto scroll";
@@ -324,6 +326,7 @@
 "Back to review" = "Back to review";
 "Back to story titles" = "Back to story titles";
 "Based on your interests" = "Based on your interests";
+"Below" = "Below";
 "Bento Tile" = "Bento Tile";
 "Bike touring and long-distance cycling trip reports" = "Bike touring and long-distance cycling trip reports";
 "Billed at %1$@¢ each: %2$@." = "Billed at %1$@¢ each: %2$@.";
@@ -483,8 +486,11 @@
 "Custom feed title" = "Custom feed title";
 "Custom server" = "Custom server";
 "Customize" = "Customize";
+"Customize Header" = "Customize Header";
+"Customize Story" = "Customize Story";
 "Customize actions…" = "Customize actions…";
 "Customize auto-read by site or folder" = "Customize auto-read by site or folder";
+"Customize story titles in Style" = "Customize story titles in Style";
 "Cycling" = "Cycling";
 "Daily" = "Daily";
 "Daily Briefing" = "Daily Briefing";
@@ -503,6 +509,7 @@
 "Dashed log" = "Dashed log";
 "Dashed rail" = "Dashed rail";
 "Date" = "Date";
+"Date · Author" = "Date · Author";
 "Dateline" = "Dateline";
 "Dead sites" = "Dead sites";
 "Dead sites it muted are unmuted." = "Dead sites it muted are unmuted.";
@@ -588,6 +595,7 @@
 "Email" = "Email";
 "Ember Orange" = "Ember Orange";
 "Enabled" = "Enabled";
+"End" = "End";
 "End of feed" = "End of feed";
 "Engineers writing about how large systems fail" = "Engineers writing about how large systems fail";
 "Enter URL phrase..." = "Enter URL phrase...";
@@ -756,6 +764,7 @@
 "Grid Height" = "Grid Height";
 "Grid styles" = "Grid styles";
 "Hairline rule" = "Hairline rule";
+"Header pad" = "Header pad";
 "Headlines" = "Headlines";
 "Height" = "Height";
 "Hero + pairs" = "Hero + pairs";
@@ -790,6 +799,7 @@
 "Image Classifier" = "Image Classifier";
 "Image actions" = "Image actions";
 "Image classifier" = "Image classifier";
+"Image side" = "Image side";
 "Images" = "Images";
 "Images from %@ days ago" = "Images from %@ days ago";
 "Images from %@ hours ago" = "Images from %@ hours ago";
@@ -863,8 +873,6 @@
 "L" = "L";
 "Language" = "Language";
 "Large" = "Large";
-"Large Left" = "Large Left";
-"Large Right" = "Large Right";
 "Large [text size]" = "Large";
 "Larger lede" = "Larger lede";
 "Last used" = "Last used";
@@ -893,6 +901,7 @@
 "Light tint" = "Light tint";
 "Like" = "Like";
 "Like beats any number of dislikes:" = "Like beats any number of dislikes:";
+"Line space" = "Line space";
 "Linen" = "Linen";
 "List" = "List";
 "List style" = "List style";
@@ -935,7 +944,6 @@
 "Login as…" = "Login as…";
 "Login: %@" = "Login: %@";
 "Logout" = "Logout";
-"Long" = "Long";
 "Long Reads" = "Long Reads";
 "Long [preview length]" = "Long";
 "Long essays about cities, housing and public transit" = "Long essays about cities, housing and public transit";
@@ -945,6 +953,7 @@
 "Long reads for later" = "Long reads for later";
 "Longer articles worth setting time aside for" = "Longer articles worth setting time aside for";
 "Lookbook" = "Lookbook";
+"Loose" = "Loose";
 "Lower music while voice speaks" = "Lower music while voice speaks";
 "Magazine" = "Magazine";
 "Magazine styles" = "Magazine styles";
@@ -1013,6 +1022,7 @@
 "Merge" = "Merge";
 "Merge %1$@ into %2$@" = "Merge %1$@ into %2$@";
 "Meter" = "Meter";
+"Middle" = "Middle";
 "Mode" = "Mode";
 "Model" = "Model";
 "Modified" = "Modified";
@@ -1142,7 +1152,6 @@
 "No unread stories" = "No unread stories";
 "No usage billing charges yet." = "No usage billing charges yet.";
 "No voices match these filters" = "No voices match these filters";
-"None" = "None";
 "None [how many new sites to suggest for each folder: none at all]" = "None";
 "None left until %@" = "None left until %@";
 "None of your folders is over %@ now." = "None of your folders is over %@ now.";
@@ -1289,7 +1298,6 @@
 "Preset" = "Preset";
 "Preview" = "Preview";
 "Preview ended. Premium Archive unlocks full stories" = "Preview ended. Premium Archive unlocks full stories";
-"Preview images" = "Preview images";
 "Preview this voice" = "Preview this voice";
 "Preview · %@ left" = "Preview · %@ left";
 "Preview — not yet subscribed" = "Preview — not yet subscribed";
@@ -1425,6 +1433,7 @@
 "Revised as you asked: “%@”" = "Revised as you asked: “%@”";
 "Revising..." = "Revising...";
 "Rich" = "Rich";
+"Right" = "Right";
 "Right Footer" = "Right Footer";
 "Right footer hidden. Tap to show reading progress." = "Right footer hidden. Tap to show reading progress.";
 "River of News (reading by folder)" = "River of News (reading by folder)";
@@ -1536,7 +1545,6 @@
 "Sharing" = "Sharing";
 "Sharp corners" = "Sharp corners";
 "Shelf" = "Shelf";
-"Short" = "Short";
 "Short [grid height]" = "Short";
 "Short [preview length]" = "Short";
 "Show" = "Show";
@@ -1619,10 +1627,9 @@
 "Slim stripe" = "Slim stripe";
 "Slower" = "Slower";
 "Small" = "Small";
-"Small Left" = "Small Left";
-"Small Right" = "Small Right";
 "Small [text size]" = "Small";
 "Smoked glass" = "Smoked glass";
+"Snug" = "Snug";
 "Soft" = "Soft";
 "Soft tiles" = "Soft tiles";
 "Soft tint" = "Soft tint";
@@ -1663,6 +1670,7 @@
 "Stale %@" = "Stale %@";
 "Stale — last story %@" = "Stale — last story %@";
 "Standard" = "Standard";
+"Start" = "Start";
 "Start fresh" = "Start fresh";
 "Start music in the Music app or Spotify and Listen reads over it. That app's controls take over the lock screen." = "Start music in the Music app or Spotify and Listen reads over it. That app's controls take over the lock screen.";
 "Start reading" = "Start reading";
@@ -1723,7 +1731,6 @@
 "Story settings" = "Story settings";
 "Story styles" = "Story styles";
 "Story title" = "Story title";
-"Story title preview" = "Story title preview";
 "Story titles" = "Story titles";
 "Story titles layout" = "Story titles layout";
 "Story view" = "Story view";
@@ -1797,6 +1804,8 @@
 "Text from last hour" = "Text from last hour";
 "Text from yesterday" = "Text from yesterday";
 "Text only" = "Text only";
+"Text previews, image previews, image side, density, and row styles" = "Text previews, image previews, image side, density, and row styles";
+"Text size" = "Text size";
 "Text view" = "Text view";
 "Text view conveniently extracts the story" = "Text view conveniently extracts the story";
 "Texture" = "Texture";

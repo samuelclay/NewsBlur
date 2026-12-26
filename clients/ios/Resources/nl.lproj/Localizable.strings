@@ -174,6 +174,7 @@
 "ALL" = "ALLES";
 "About %@ this month at your pace." = "In dit tempo ongeveer %@ deze maand.";
 "About NewsBlur" = "Over NewsBlur";
+"Above" = "Boven";
 "Accent [voice filter]" = "Accent";
 "Accept all" = "Alles accepteren";
 "Account" = "Account";
@@ -308,6 +309,7 @@
 "Authenticating" = "Authenticeren";
 "Author" = "Auteur";
 "Author avatar" = "Avatar van de auteur";
+"Author · Date" = "Auteur · datum";
 "Auto" = "Automatisch";
 "Auto follows system appearance" = "Volgt automatisch de systeemweergave";
 "Auto scroll" = "Automatisch scrollen";
@@ -324,6 +326,7 @@
 "Back to review" = "Terug naar controleren";
 "Back to story titles" = "Terug naar de artikeltitels";
 "Based on your interests" = "Op basis van je interesses";
+"Below" = "Onder";
 "Bento Tile" = "Bento-tegel";
 "Bike touring and long-distance cycling trip reports" = "Fietstochten en reisverslagen van langeafstandsritten";
 "Billed at %1$@¢ each: %2$@." = "Gefactureerd tegen %1$@¢ per stuk: %2$@.";
@@ -483,8 +486,11 @@
 "Custom feed title" = "Aangepaste feedtitel";
 "Custom server" = "Aangepaste server";
 "Customize" = "Aanpassen";
+"Customize Header" = "Koptekst aanpassen";
+"Customize Story" = "Artikel aanpassen";
 "Customize actions…" = "Acties aanpassen…";
 "Customize auto-read by site or folder" = "Automatisch als gelezen markeren per site of map aanpassen";
+"Customize story titles in Style" = "Artikeltitels aanpassen in Stijl";
 "Cycling" = "Fietsen";
 "Daily" = "Dagelijks";
 "Daily Briefing" = "Dagelijkse briefing";
@@ -503,6 +509,7 @@
 "Dashed log" = "Gestreept logboek";
 "Dashed rail" = "Gestreepte lijn";
 "Date" = "Datum";
+"Date · Author" = "Datum · auteur";
 "Dateline" = "Datumregel";
 "Dead sites" = "Inactieve sites";
 "Dead sites it muted are unmuted." = "Inactieve sites die de AI had gedempt, zijn niet meer gedempt.";
@@ -588,6 +595,7 @@
 "Email" = "E-mail";
 "Ember Orange" = "Gloeiend oranje";
 "Enabled" = "Ingeschakeld";
+"End" = "Einde";
 "End of feed" = "Einde van de feed";
 "Engineers writing about how large systems fail" = "Ingenieurs die schrijven over hoe grote systemen falen";
 "Enter URL phrase..." = "Voer een URL-frase in...";
@@ -756,6 +764,7 @@
 "Grid Height" = "Rasterhoogte";
 "Grid styles" = "Rasterstijlen";
 "Hairline rule" = "Dunne lijn";
+"Header pad" = "Kopruimte";
 "Headlines" = "Koppen";
 "Height" = "Hoogte";
 "Hero + pairs" = "Uitgelicht + duo’s";
@@ -790,6 +799,7 @@
 "Image Classifier" = "Imageclassifier";
 "Image actions" = "Afbeeldingsacties";
 "Image classifier" = "Afbeeldingsclassifier";
+"Image side" = "Afbeeldingszijde";
 "Images" = "Afbeeldingen";
 "Images from %@ days ago" = "Afbeeldingen van %@ dagen geleden";
 "Images from %@ hours ago" = "Afbeeldingen van %@ uur geleden";
@@ -863,8 +873,6 @@
 "L" = "L";
 "Language" = "Taal";
 "Large" = "Groot";
-"Large Left" = "Groot links";
-"Large Right" = "Groot rechts";
 "Large [text size]" = "Groot";
 "Larger lede" = "Grotere intro";
 "Last used" = "Laatst gebruikt";
@@ -893,6 +901,7 @@
 "Light tint" = "Lichte tint";
 "Like" = "Vind ik leuk";
 "Like beats any number of dislikes:" = "Een like weegt zwaarder dan hoeveel dislikes dan ook:";
+"Line space" = "Regelafstand";
 "Linen" = "Linnen";
 "List" = "Lijst";
 "List style" = "Lijststijl";
@@ -935,7 +944,6 @@
 "Login as…" = "Inloggen als…";
 "Login: %@" = "Inloggen: %@";
 "Logout" = "Uitloggen";
-"Long" = "Lang";
 "Long Reads" = "Lange artikelen";
 "Long [preview length]" = "Lang";
 "Long essays about cities, housing and public transit" = "Lange essays over steden, huisvesting en openbaar vervoer";
@@ -945,6 +953,7 @@
 "Long reads for later" = "Lange artikelen voor later";
 "Longer articles worth setting time aside for" = "Langere artikelen die het waard zijn om tijd voor vrij te maken";
 "Lookbook" = "Lookbook";
+"Loose" = "Ruim";
 "Lower music while voice speaks" = "Muziek zachter zetten wanneer de stem spreekt";
 "Magazine" = "Tijdschrift";
 "Magazine styles" = "Tijdschriftstijlen";
@@ -1013,6 +1022,7 @@
 "Merge" = "Samenvoegen";
 "Merge %1$@ into %2$@" = "Voeg %1$@ samen met %2$@";
 "Meter" = "Meter";
+"Middle" = "Midden";
 "Mode" = "Modus";
 "Model" = "Model";
 "Modified" = "Gewijzigd";
@@ -1142,7 +1152,6 @@
 "No unread stories" = "Geen ongelezen artikelen";
 "No usage billing charges yet." = "Er zijn nog geen kosten voor facturering op basis van gebruik.";
 "No voices match these filters" = "Geen stemmen komen overeen met deze filters";
-"None" = "Geen";
 "None [how many new sites to suggest for each folder: none at all]" = "Geen";
 "None left until %@" = "Niets over tot %@";
 "None of your folders is over %@ now." = "Geen van je mappen overschrijdt nu %@.";
@@ -1289,7 +1298,6 @@
 "Preset" = "Voorinstelling";
 "Preview" = "Voorbeeld";
 "Preview ended. Premium Archive unlocks full stories" = "De voorvertoning is afgelopen. Premium Archive geeft toegang tot volledige artikelen";
-"Preview images" = "Voorbeeldafbeeldingen";
 "Preview this voice" = "Deze stem beluisteren";
 "Preview · %@ left" = "Voorbeeld · %@ resterend";
 "Preview — not yet subscribed" = "Voorbeeld — nog niet geabonneerd";
@@ -1425,6 +1433,7 @@
 "Revised as you asked: “%@”" = "Aangepast zoals je vroeg: “%@”";
 "Revising..." = "Bezig met aanpassen...";
 "Rich" = "Rijk";
+"Right" = "Rechts";
 "Right Footer" = "Rechtervoettekst";
 "Right footer hidden. Tap to show reading progress." = "Rechtervoettekst verborgen. Tik om de leesvoortgang te tonen.";
 "River of News (reading by folder)" = "Nieuwsstroom (lezen per map)";
@@ -1536,7 +1545,6 @@
 "Sharing" = "Delen";
 "Sharp corners" = "Scherpe hoeken";
 "Shelf" = "Plank";
-"Short" = "Kort";
 "Short [grid height]" = "Laag";
 "Short [preview length]" = "Kort";
 "Show" = "Tonen";
@@ -1619,10 +1627,9 @@
 "Slim stripe" = "Smalle streep";
 "Slower" = "Langzamer";
 "Small" = "Klein";
-"Small Left" = "Klein links";
-"Small Right" = "Klein rechts";
 "Small [text size]" = "Klein";
 "Smoked glass" = "Rookglas";
+"Snug" = "Compact";
 "Soft" = "Zacht";
 "Soft tiles" = "Zachte tegels";
 "Soft tint" = "Zachte tint";
@@ -1663,6 +1670,7 @@
 "Stale %@" = "Inactief %@";
 "Stale — last story %@" = "Inactief — laatste artikel %@";
 "Standard" = "Standaard";
+"Start" = "Begin";
 "Start fresh" = "Opnieuw beginnen";
 "Start music in the Music app or Spotify and Listen reads over it. That app's controls take over the lock screen." = "Start muziek in de Muziek-app of Spotify; Luisteren leest eroverheen. De bediening van die app verschijnt op het toegangsscherm.";
 "Start reading" = "Begin met lezen";
@@ -1723,7 +1731,6 @@
 "Story settings" = "Artikelinstellingen";
 "Story styles" = "Artikelstijlen";
 "Story title" = "Artikeltitel";
-"Story title preview" = "Voorbeeld van artikeltitel";
 "Story titles" = "Artikeltitels";
 "Story titles layout" = "Indeling van artikeltitels";
 "Story view" = "Artikelweergave";
@@ -1797,6 +1804,8 @@
 "Text from last hour" = "Tekst van het afgelopen uur";
 "Text from yesterday" = "Tekst van gisteren";
 "Text only" = "Alleen tekst";
+"Text previews, image previews, image side, density, and row styles" = "Tekstvoorbeelden, afbeeldingsvoorbeelden, afbeeldingszijde, dichtheid en rijstijlen";
+"Text size" = "Tekengrootte";
 "Text view" = "Tekstweergave";
 "Text view conveniently extracts the story" = "De tekstweergave haalt het artikel handig op";
 "Texture" = "Textuur";

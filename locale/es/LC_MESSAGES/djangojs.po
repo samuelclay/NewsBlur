@@ -1536,6 +1536,9 @@ msgstr "Solicitudes a la API"
 msgid "About %(cost)s this month at your pace."
 msgstr "A este ritmo, usarás aproximadamente %(cost)s este mes."
 
+msgid "Above"
+msgstr "Arriba"
+
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "Por supuesto. Abre el entrenador y quita cualquier pulgar arriba o abajo para restablecerlo."
 
@@ -2179,6 +2182,9 @@ msgstr "Los filtros de autor no encontraron artículos en esta vista."
 msgid "Author name"
 msgstr "Nombre del autor"
 
+msgid "Author · Date"
+msgstr "Autor · fecha"
+
 msgid "Author: "
 msgstr "Autor: "
 
@@ -2277,6 +2283,9 @@ msgstr "Comenzar entrenamiento"
 
 msgid "Behavior"
 msgstr "Comportamiento"
+
+msgid "Below"
+msgstr "Debajo"
 
 msgid "Below the story"
 msgstr "Debajo del artículo"
@@ -2905,9 +2914,6 @@ msgstr "Columnas"
 msgid "Comfortable"
 msgstr "Cómodo"
 
-msgid "Comfortable spacing: less dense"
-msgstr "Espaciado cómodo: menos denso"
-
 msgid "Commands output JSON you can pipe straight to jq."
 msgstr "Los comandos generan JSON que puedes enviar directamente a jq."
 
@@ -2934,9 +2940,6 @@ msgstr "Registro compacto"
 
 msgid "Compact media"
 msgstr "Multimedia compacta"
-
-msgid "Compact spacing: more dense"
-msgstr "Espaciado compacto: más denso"
 
 msgid "Complete data ownership"
 msgstr "Propiedad total de los datos"
@@ -3234,11 +3237,23 @@ msgstr "Icono personalizado"
 msgid "Customize"
 msgstr "Personalizar"
 
+msgid "Customize Header"
+msgstr "Personalizar encabezado"
+
+msgid "Customize Story"
+msgstr "Personalizar artículo"
+
 msgid "Customize auto-read by site or folder"
 msgstr "Personalizar lectura automática por sitio o carpeta"
 
 msgid "Customize briefing sections and delivery schedule"
 msgstr "Personaliza las secciones del resumen y el horario de envío"
+
+msgid "Customize in Style →"
+msgstr "Personalizar con estilo →"
+
+msgid "Customize story titles in Style →"
+msgstr "Personaliza los títulos de los artículos en Estilo →"
 
 msgid "Customize with Claude Code"
 msgstr "Personalizar con Claude Code"
@@ -3328,6 +3343,9 @@ msgstr "Cable discontinuo"
 
 msgid "Date"
 msgstr "Fecha"
+
+msgid "Date · Author"
+msgstr "Fecha · Autor"
 
 #, python-format
 msgid "Date: %(value_1)s → %(value_2)s"
@@ -3437,6 +3455,9 @@ msgstr "Locución"
 
 msgid "Density"
 msgstr "Densidad"
+
+msgid "Density, fonts, and row styles live in the Style menu"
+msgstr "La densidad, las fuentes y los estilos de fila están en el menú Estilo"
 
 msgid "Describe"
 msgstr "Describir"
@@ -3569,12 +3590,6 @@ msgstr "No hacer nada al hacer doble clic"
 
 msgid "Don't see your subreddit? Subscribe directly by name."
 msgstr "¿No encuentras tu subreddit? Suscríbete directamente por nombre."
-
-msgid "Don't show a preview, only show the story title"
-msgstr "No mostrar vista previa, solo mostrar el título del artículo"
-
-msgid "Don't show a thumbnail"
-msgstr "No mostrar una miniatura"
 
 msgid "Don't split folders for their size"
 msgstr "No dividir carpetas por su tamaño"
@@ -3770,6 +3785,9 @@ msgstr "Activar funciones sociales"
 
 msgid "Enable the sites you want"
 msgstr "Habilita los sitios que quieras"
+
+msgid "End"
+msgstr "Final"
 
 msgid "Engineers writing about how large systems fail"
 msgstr "Ingenieros que escriben sobre cómo fallan los sistemas a gran escala"
@@ -5137,11 +5155,14 @@ msgstr "Clasificador de imágenes"
 msgid "Image must be smaller than 5MB"
 msgstr "La imagen debe ser menor a 5MB"
 
-msgid "Image preview"
-msgstr "Vista previa de imagen"
-
 msgid "Image prompt"
 msgstr "Instrucción para la imagen"
+
+msgid "Image side"
+msgstr "Lado de la imagen"
+
+msgid "Image size"
+msgstr "Tamaño de imagen"
 
 msgid "Images"
 msgstr "Imágenes"
@@ -5526,18 +5547,6 @@ msgstr "Idioma y hora"
 
 msgid "Large"
 msgstr "Grande"
-
-msgid "Large image thumbnail on the left"
-msgstr "Miniatura de imagen grande a la izquierda"
-
-msgid "Large image thumbnail on the right"
-msgstr "Miniatura de imagen grande a la derecha"
-
-msgid "Large, left"
-msgstr "Grande, a la izquierda"
-
-msgid "Large, right"
-msgstr "Grande, a la derecha"
 
 msgid "Larger lede"
 msgstr "Entradilla más grande"
@@ -6090,6 +6099,9 @@ msgid "Microphone blocked - click the lock icon in your browser's address bar to
 msgstr ""
 "Micrófono bloqueado - haz clic en el ícono del candado en la barra de direcciones de tu navegador para "
 "habilitarlo"
+
+msgid "Middle"
+msgstr "Centro"
 
 msgid "Misc"
 msgstr "Varios"
@@ -7250,6 +7262,9 @@ msgstr "Opción 4:"
 msgid "Options"
 msgstr "Opciones"
 
+msgid "Order"
+msgstr "Orden"
+
 msgid "Order: Newest first"
 msgstr "Orden: más recientes primero"
 
@@ -7667,6 +7682,9 @@ msgid "Previewing %(seconds)s second. Premium Archive unlocks full stories"
 msgid_plural "Previewing %(seconds)s seconds. Premium Archive unlocks full stories"
 msgstr[0] "Vista previa de %(seconds)s segundo. Premium Archive permite escuchar artículos completos"
 msgstr[1] "Vista previa de %(seconds)s segundos. Premium Archive permite escuchar artículos completos"
+
+msgid "Previews & style"
+msgstr "Vistas previas y estilo"
 
 msgid "Previous folder"
 msgstr "Carpeta anterior"
@@ -8368,9 +8386,6 @@ msgstr "Píldoras redondeadas"
 msgid "Row wash"
 msgstr "Resaltado de fila"
 
-msgid "Rows in the sidebar and the story list"
-msgstr "Filas en la barra lateral y en la lista de artículos"
-
 msgid "Ruled card"
 msgstr "Tarjeta con líneas"
 
@@ -9016,9 +9031,6 @@ msgstr "Mostrar"
 msgid "Show Folders"
 msgstr "Mostrar carpetas"
 
-msgid "Show a preview of the story"
-msgstr "Mostrar una vista previa del artículo"
-
 msgid "Show all animations"
 msgstr "Mostrar todas las animaciones"
 
@@ -9261,18 +9273,6 @@ msgstr "Pequeño"
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "Feeds pequeños con la base de suscriptores de más rápido crecimiento"
 
-msgid "Small image thumbnail on the left"
-msgstr "Miniatura de imagen pequeña a la izquierda"
-
-msgid "Small image thumbnail on the right"
-msgstr "Miniatura pequeña a la derecha"
-
-msgid "Small, left"
-msgstr "Pequeño, a la izquierda"
-
-msgid "Small, right"
-msgstr "Pequeño, a la derecha"
-
 msgid "Smoked glass"
 msgstr "Vidrio ahumado"
 
@@ -9405,8 +9405,8 @@ msgstr "Acción de la barra espaciadora"
 msgid "Space bar page down distance as percentage of screen"
 msgstr "Distancia de desplazamiento hacia abajo con la barra espaciadora, como porcentaje de la pantalla"
 
-msgid "Spacing"
-msgstr "Espaciado"
+msgid "Spacing & fonts"
+msgstr "Espaciado y fuentes"
 
 msgid "Spanish"
 msgstr "Español"
@@ -9528,6 +9528,9 @@ msgstr "Añadir o quitar la estrella del artículo actual"
 
 msgid "Stars"
 msgstr "Estrellas"
+
+msgid "Start"
+msgstr "Inicio"
 
 msgid "Start Training Site by Site"
 msgstr "Empezar a entrenar sitio por sitio"
@@ -9753,9 +9756,6 @@ msgstr "Las tarjetas de artículos se abren en su propia pantalla"
 
 msgid "Story clustering"
 msgstr "Agrupación de artículos"
-
-msgid "Story content preview"
-msgstr "Vista previa del contenido del artículo"
 
 msgid "Story highlights"
 msgstr "Destacados del artículo"
@@ -10152,6 +10152,11 @@ msgstr "Los filtros de texto no encontraron artículos en esta vista."
 
 msgid "Text only"
 msgstr "Solo texto"
+
+msgid "Text previews, image previews, image side, and row styles live in the Style menu"
+msgstr ""
+"Las vistas previas de texto e imágenes, la posición de las imágenes y los estilos de fila están en el menú "
+"Estilo"
 
 msgid "Text size"
 msgstr "Tamaño del texto"
@@ -10670,9 +10675,6 @@ msgstr "Frases de título"
 
 msgid "Title Regex"
 msgstr "Regex de título"
-
-msgid "Title and preview"
-msgstr "Título y adelanto"
 
 #, python-format
 msgid "Title filters found no stories in %(context)s."

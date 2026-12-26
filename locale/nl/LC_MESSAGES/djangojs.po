@@ -1536,6 +1536,9 @@ msgstr "API-verzoeken"
 msgid "About %(cost)s this month at your pace."
 msgstr "Bij je huidige tempo komt dat deze maand neer op ongeveer %(cost)s."
 
+msgid "Above"
+msgstr "Boven"
+
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "Zeker. Open de trainer en verwijder eventuele duimpjes omhoog of omlaag om deze opnieuw in te stellen."
 
@@ -2175,6 +2178,9 @@ msgstr "Auteursfilters hebben in deze weergave geen artikelen gevonden."
 msgid "Author name"
 msgstr "Naam van de auteur"
 
+msgid "Author · Date"
+msgstr "Auteur · datum"
+
 msgid "Author: "
 msgstr "Auteur: "
 
@@ -2273,6 +2279,9 @@ msgstr "Training starten"
 
 msgid "Behavior"
 msgstr "Gedrag"
+
+msgid "Below"
+msgstr "Onder"
 
 msgid "Below the story"
 msgstr "Onder het artikel"
@@ -2901,9 +2910,6 @@ msgstr "Kolommen"
 msgid "Comfortable"
 msgstr "Comfortabel"
 
-msgid "Comfortable spacing: less dense"
-msgstr "Comfortabele afstand: minder dicht op elkaar"
-
 msgid "Commands output JSON you can pipe straight to jq."
 msgstr "Opdrachten geven JSON als uitvoer, die je rechtstreeks kunt doorsturen naar jq."
 
@@ -2932,9 +2938,6 @@ msgstr "Compact grootboek"
 
 msgid "Compact media"
 msgstr "Compacte media"
-
-msgid "Compact spacing: more dense"
-msgstr "Compacte afstand: dichter op elkaar"
 
 msgid "Complete data ownership"
 msgstr "Volledig eigenaarschap over je gegevens"
@@ -3230,11 +3233,23 @@ msgstr "Aangepast pictogram"
 msgid "Customize"
 msgstr "Aanpassen"
 
+msgid "Customize Header"
+msgstr "Koptekst aanpassen"
+
+msgid "Customize Story"
+msgstr "Artikel aanpassen"
+
 msgid "Customize auto-read by site or folder"
 msgstr "Automatisch als gelezen markeren per site of map aanpassen"
 
 msgid "Customize briefing sections and delivery schedule"
 msgstr "Briefingsecties en bezorgschema aanpassen"
+
+msgid "Customize in Style →"
+msgstr "Aanpassen in Stijl →"
+
+msgid "Customize story titles in Style →"
+msgstr "Artikeltitels aanpassen in Stijl →"
 
 msgid "Customize with Claude Code"
 msgstr "Aanpassen met Claude Code"
@@ -3324,6 +3339,9 @@ msgstr "Gestippelde draad"
 
 msgid "Date"
 msgstr "Datum"
+
+msgid "Date · Author"
+msgstr "Datum · auteur"
 
 #, python-format
 msgid "Date: %(value_1)s → %(value_2)s"
@@ -3433,6 +3451,9 @@ msgstr "Bezorging"
 
 msgid "Density"
 msgstr "Dichtheid"
+
+msgid "Density, fonts, and row styles live in the Style menu"
+msgstr "Dichtheid, lettertypen en rijstijlen vind je in het menu Stijl"
 
 msgid "Describe"
 msgstr "Beschrijven"
@@ -3563,12 +3584,6 @@ msgstr "Doe niets bij dubbelklikken"
 
 msgid "Don't see your subreddit? Subscribe directly by name."
 msgstr "Staat je subreddit er niet bij? Abonneer je direct op naam."
-
-msgid "Don't show a preview, only show the story title"
-msgstr "Geen voorbeeld weergeven, alleen de titel van het artikel"
-
-msgid "Don't show a thumbnail"
-msgstr "Geen miniatuur tonen"
 
 msgid "Don't split folders for their size"
 msgstr "Mappen niet splitsen op basis van hun grootte"
@@ -3760,6 +3775,9 @@ msgstr "Sociale functies inschakelen"
 
 msgid "Enable the sites you want"
 msgstr "Schakel de gewenste sites in"
+
+msgid "End"
+msgstr "Einde"
 
 msgid "Engineers writing about how large systems fail"
 msgstr "Ingenieurs schrijven over hoe grote systemen falen"
@@ -5122,11 +5140,14 @@ msgstr "Afbeeldingsclassifier"
 msgid "Image must be smaller than 5MB"
 msgstr "De afbeelding moet kleiner zijn dan 5 MB"
 
-msgid "Image preview"
-msgstr "Afbeeldingsvoorbeeld"
-
 msgid "Image prompt"
 msgstr "Afbeeldingsprompt"
+
+msgid "Image side"
+msgstr "Afbeeldingspositie"
+
+msgid "Image size"
+msgstr "Afbeeldingsgrootte"
 
 msgid "Images"
 msgstr "Afbeeldingen"
@@ -5509,18 +5530,6 @@ msgstr "Taal en tijd"
 
 msgid "Large"
 msgstr "Groot"
-
-msgid "Large image thumbnail on the left"
-msgstr "Grote miniatuurafbeelding links"
-
-msgid "Large image thumbnail on the right"
-msgstr "Grote miniatuurafbeelding rechts"
-
-msgid "Large, left"
-msgstr "Groot, links"
-
-msgid "Large, right"
-msgstr "Groot, rechts"
 
 msgid "Larger lede"
 msgstr "Grotere intro"
@@ -6071,6 +6080,9 @@ msgstr "Meter"
 
 msgid "Microphone blocked - click the lock icon in your browser's address bar to enable"
 msgstr "Microfoon geblokkeerd - klik op het slotpictogram in de adresbalk van je browser om toegang toe te staan"
+
+msgid "Middle"
+msgstr "Midden"
 
 msgid "Misc"
 msgstr "Diversen"
@@ -7233,6 +7245,9 @@ msgstr "Optie 4:"
 msgid "Options"
 msgstr "Opties"
 
+msgid "Order"
+msgstr "Volgorde"
+
 msgid "Order: Newest first"
 msgstr "Volgorde: nieuwste eerst"
 
@@ -7652,6 +7667,9 @@ msgid "Previewing %(seconds)s second. Premium Archive unlocks full stories"
 msgid_plural "Previewing %(seconds)s seconds. Premium Archive unlocks full stories"
 msgstr[0] "Preview van %(seconds)s seconde. Met Premium Archive kun je volledige artikelen ontgrendelen"
 msgstr[1] "Preview van %(seconds)s seconden. Met Premium Archive kun je volledige artikelen ontgrendelen"
+
+msgid "Previews & style"
+msgstr "Voorbeelden en stijl"
 
 msgid "Previous folder"
 msgstr "Vorige map"
@@ -8352,9 +8370,6 @@ msgstr "Ronde pillen"
 msgid "Row wash"
 msgstr "Rijaccent"
 
-msgid "Rows in the sidebar and the story list"
-msgstr "Rijen in de zijbalk en de artikellijst"
-
 msgid "Ruled card"
 msgstr "Kaart met lijnen"
 
@@ -8995,9 +9010,6 @@ msgstr "Weergeven"
 msgid "Show Folders"
 msgstr "Mappen tonen"
 
-msgid "Show a preview of the story"
-msgstr "Een voorbeeld van het artikel weergeven"
-
 msgid "Show all animations"
 msgstr "Alle animaties weergeven"
 
@@ -9240,18 +9252,6 @@ msgstr "Klein"
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "Kleine feeds met het snelst groeiende aantal abonnees"
 
-msgid "Small image thumbnail on the left"
-msgstr "Kleine miniatuurafbeelding links"
-
-msgid "Small image thumbnail on the right"
-msgstr "Kleine miniatuurafbeelding rechts"
-
-msgid "Small, left"
-msgstr "Klein, links"
-
-msgid "Small, right"
-msgstr "Klein, rechts"
-
 msgid "Smoked glass"
 msgstr "Rookglas"
 
@@ -9384,8 +9384,8 @@ msgstr "Actie voor de spatiebalk"
 msgid "Space bar page down distance as percentage of screen"
 msgstr "Afstand voor omlaag bladeren met de spatiebalk, als percentage van het scherm"
 
-msgid "Spacing"
-msgstr "Tussenruimte"
+msgid "Spacing & fonts"
+msgstr "Afstand en lettertypen"
 
 msgid "Spanish"
 msgstr "Spaans"
@@ -9509,6 +9509,9 @@ msgstr "Geef het huidige artikel een ster of verwijder de ster"
 
 msgid "Stars"
 msgstr "Sterren"
+
+msgid "Start"
+msgstr "Begin"
 
 msgid "Start Training Site by Site"
 msgstr "Training starten, site voor site"
@@ -9732,9 +9735,6 @@ msgstr "Artikelkaarten openen op een eigen scherm"
 
 msgid "Story clustering"
 msgstr "Artikelen groeperen"
-
-msgid "Story content preview"
-msgstr "Voorbeeld van artikelinhoud"
 
 msgid "Story highlights"
 msgstr "Artikelmarkeringen"
@@ -10129,6 +10129,9 @@ msgstr "Tekstfilters hebben geen artikelen in deze weergave gevonden."
 
 msgid "Text only"
 msgstr "Alleen tekst"
+
+msgid "Text previews, image previews, image side, and row styles live in the Style menu"
+msgstr "Tekstvoorbeelden, afbeeldingsvoorbeelden, afbeeldingspositie en rijstijlen vind je in het menu Stijl"
 
 msgid "Text size"
 msgstr "Tekstgrootte"
@@ -10644,9 +10647,6 @@ msgstr "Woordgroepen in titel"
 
 msgid "Title Regex"
 msgstr "Titelregex"
-
-msgid "Title and preview"
-msgstr "Titel en voorproefje"
 
 #, python-format
 msgid "Title filters found no stories in %(context)s."

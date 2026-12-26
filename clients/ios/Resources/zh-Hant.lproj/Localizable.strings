@@ -174,6 +174,7 @@
 "ALL" = "全部";
 "About %@ this month at your pace." = "依目前的使用速度，本月大約會用掉 %@。";
 "About NewsBlur" = "關於 NewsBlur";
+"Above" = "上方";
 "Accent [voice filter]" = "口音";
 "Accept all" = "全部接受";
 "Account" = "帳戶";
@@ -308,6 +309,7 @@
 "Authenticating" = "正在驗證";
 "Author" = "作者";
 "Author avatar" = "作者大頭貼";
+"Author · Date" = "作者 · 日期";
 "Auto" = "自動";
 "Auto follows system appearance" = "自動跟隨系統外觀";
 "Auto scroll" = "自動捲動";
@@ -324,6 +326,7 @@
 "Back to review" = "返回檢視";
 "Back to story titles" = "返回文章標題";
 "Based on your interests" = "根據你的興趣";
+"Below" = "下方";
 "Bento Tile" = "便當盒方塊";
 "Bike touring and long-distance cycling trip reports" = "單車旅行與長途騎乘遊記";
 "Billed at %1$@¢ each: %2$@." = "每點收取 %1$@¢：%2$@。";
@@ -483,8 +486,11 @@
 "Custom feed title" = "自訂訂閱來源標題";
 "Custom server" = "自訂伺服器";
 "Customize" = "自訂";
+"Customize Header" = "自訂標頭";
+"Customize Story" = "自訂文章";
 "Customize actions…" = "自訂操作…";
 "Customize auto-read by site or folder" = "依網站或資料夾自訂自動標記為已讀";
+"Customize story titles in Style" = "在「樣式」中自訂文章標題";
 "Cycling" = "騎自行車";
 "Daily" = "每日";
 "Daily Briefing" = "每日簡報";
@@ -503,6 +509,7 @@
 "Dashed log" = "虛線記錄";
 "Dashed rail" = "虛線導覽列";
 "Date" = "日期";
+"Date · Author" = "日期 · 作者";
 "Dateline" = "日期行";
 "Dead sites" = "失效的網站";
 "Dead sites it muted are unmuted." = "已取消靜音先前靜音的失效網站。";
@@ -588,6 +595,7 @@
 "Email" = "電子郵件";
 "Ember Orange" = "餘燼橘";
 "Enabled" = "已啟用";
+"End" = "結束";
 "End of feed" = "訂閱來源結尾";
 "Engineers writing about how large systems fail" = "工程師撰文探討大型系統如何故障";
 "Enter URL phrase..." = "輸入網址詞組…";
@@ -756,6 +764,7 @@
 "Grid Height" = "格狀檢視高度";
 "Grid styles" = "格狀樣式";
 "Hairline rule" = "細線";
+"Header pad" = "標題間距";
 "Headlines" = "標題";
 "Height" = "高度";
 "Hero + pairs" = "主圖＋成對項目";
@@ -790,6 +799,7 @@
 "Image Classifier" = "圖片分類器";
 "Image actions" = "圖片操作";
 "Image classifier" = "圖片分類器";
+"Image side" = "圖片側";
 "Images" = "圖片";
 "Images from %@ days ago" = "%@ 天前的圖片";
 "Images from %@ hours ago" = "%@ 小時前的圖片";
@@ -863,8 +873,6 @@
 "L" = "L";
 "Language" = "語言";
 "Large" = "大型";
-"Large Left" = "大型靠左";
-"Large Right" = "大型靠右";
 "Large [text size]" = "大";
 "Larger lede" = "較大的導讀段落";
 "Last used" = "上次使用";
@@ -893,6 +901,7 @@
 "Light tint" = "淺色調";
 "Like" = "喜歡";
 "Like beats any number of dislikes:" = "「喜歡」勝過任意數量的「不喜歡」：";
+"Line space" = "行距";
 "Linen" = "亞麻布";
 "List" = "清單";
 "List style" = "清單樣式";
@@ -935,7 +944,6 @@
 "Login as…" = "以……身分登入";
 "Login: %@" = "登入：%@";
 "Logout" = "登出";
-"Long" = "長";
 "Long Reads" = "長篇閱讀";
 "Long [preview length]" = "長";
 "Long essays about cities, housing and public transit" = "關於城市、住宅與大眾運輸的長篇文章";
@@ -945,6 +953,7 @@
 "Long reads for later" = "留待稍後閱讀的長篇文章";
 "Longer articles worth setting time aside for" = "值得預留時間閱讀的長篇文章";
 "Lookbook" = "Lookbook";
+"Loose" = "寬鬆";
 "Lower music while voice speaks" = "語音播放時降低音樂音量";
 "Magazine" = "雜誌";
 "Magazine styles" = "雜誌樣式";
@@ -1013,6 +1022,7 @@
 "Merge" = "合併";
 "Merge %1$@ into %2$@" = "將 %1$@ 合併至 %2$@";
 "Meter" = "儀表";
+"Middle" = "中間";
 "Mode" = "模式";
 "Model" = "模型";
 "Modified" = "已修改";
@@ -1142,7 +1152,6 @@
 "No unread stories" = "沒有未讀文章";
 "No usage billing charges yet." = "目前尚未產生用量計費費用。";
 "No voices match these filters" = "沒有符合這些篩選條件的語音";
-"None" = "無";
 "None [how many new sites to suggest for each folder: none at all]" = "無";
 "None left until %@" = "距離 %@ 前已無剩餘點數";
 "None of your folders is over %@ now." = "目前沒有資料夾超過 %@。";
@@ -1289,7 +1298,6 @@
 "Preset" = "預設";
 "Preview" = "預覽";
 "Preview ended. Premium Archive unlocks full stories" = "預覽已結束。Premium Archive 可解鎖完整文章";
-"Preview images" = "預覽圖片";
 "Preview this voice" = "預覽此語音";
 "Preview · %@ left" = "預覽 · 剩餘 %@";
 "Preview — not yet subscribed" = "預覽 — 尚未訂閱";
@@ -1425,6 +1433,7 @@
 "Revised as you asked: “%@”" = "已依照你的要求修改：「%@」";
 "Revising..." = "正在修改…";
 "Rich" = "豐富";
+"Right" = "右側";
 "Right Footer" = "右側頁尾";
 "Right footer hidden. Tap to show reading progress." = "右側頁尾已隱藏。點一下即可顯示閱讀進度。";
 "River of News (reading by folder)" = "新聞流（依資料夾閱讀）";
@@ -1536,7 +1545,6 @@
 "Sharing" = "分享中";
 "Sharp corners" = "銳利邊角";
 "Shelf" = "書架";
-"Short" = "短";
 "Short [grid height]" = "矮";
 "Short [preview length]" = "短";
 "Show" = "顯示";
@@ -1619,10 +1627,9 @@
 "Slim stripe" = "細條紋";
 "Slower" = "較慢";
 "Small" = "小";
-"Small Left" = "小型靠左";
-"Small Right" = "小型靠右";
 "Small [text size]" = "小";
 "Smoked glass" = "煙燻玻璃";
+"Snug" = "緊密";
 "Soft" = "柔和";
 "Soft tiles" = "柔和方塊";
 "Soft tint" = "柔和色調";
@@ -1663,6 +1670,7 @@
 "Stale %@" = "過時 %@";
 "Stale — last story %@" = "已停更 — 最後一篇文章發布於 %@";
 "Standard" = "標準";
+"Start" = "開始";
 "Start fresh" = "重新開始";
 "Start music in the Music app or Spotify and Listen reads over it. That app's controls take over the lock screen." = "在「音樂」App 或 Spotify 播放音樂，Listen 會在音樂上方朗讀。該 App 的控制項會接管鎖定畫面。";
 "Start reading" = "開始閱讀";
@@ -1723,7 +1731,6 @@
 "Story settings" = "文章設定";
 "Story styles" = "文章樣式";
 "Story title" = "文章標題";
-"Story title preview" = "文章標題預覽";
 "Story titles" = "文章標題";
 "Story titles layout" = "文章標題版面";
 "Story view" = "文章檢視";
@@ -1797,6 +1804,8 @@
 "Text from last hour" = "過去一小時的文字";
 "Text from yesterday" = "昨天的文字";
 "Text only" = "純文字";
+"Text previews, image previews, image side, density, and row styles" = "文字預覽、圖片預覽、圖片位置、密度和列樣式";
+"Text size" = "文字大小";
 "Text view" = "文字檢視";
 "Text view conveniently extracts the story" = "文字檢視會方便地擷取文章內容";
 "Texture" = "紋理";

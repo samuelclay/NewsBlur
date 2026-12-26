@@ -1409,6 +1409,9 @@ msgstr "API リクエスト数"
 msgid "About %(cost)s this month at your pace."
 msgstr "現在のペースでは、今月は約%(cost)sです。"
 
+msgid "Above"
+msgstr "上"
+
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "もちろんです。トレーナーを開いて、付けた高評価や低評価を外せばリセットできます。"
 
@@ -2017,6 +2020,9 @@ msgstr "著者フィルターにより、この表示に記事が見つかりま
 msgid "Author name"
 msgstr "著者名"
 
+msgid "Author · Date"
+msgstr "著者・日付"
+
 msgid "Author: "
 msgstr "著者："
 
@@ -2114,6 +2120,9 @@ msgstr "学習を開始"
 
 msgid "Behavior"
 msgstr "動作"
+
+msgid "Below"
+msgstr "下"
 
 msgid "Below the story"
 msgstr "記事の下"
@@ -2728,9 +2737,6 @@ msgstr "列"
 msgid "Comfortable"
 msgstr "ゆったり"
 
-msgid "Comfortable spacing: less dense"
-msgstr "ゆったりした間隔：密度を下げる"
-
 msgid "Commands output JSON you can pipe straight to jq."
 msgstr "コマンドは、jqにそのまま渡せるJSONを出力します。"
 
@@ -2757,9 +2763,6 @@ msgstr "コンパクトな台帳"
 
 msgid "Compact media"
 msgstr "コンパクトメディア"
-
-msgid "Compact spacing: more dense"
-msgstr "コンパクトな間隔：より高密度"
 
 msgid "Complete data ownership"
 msgstr "データを完全に自分で管理"
@@ -3043,11 +3046,23 @@ msgstr "カスタムアイコン"
 msgid "Customize"
 msgstr "カスタマイズ"
 
+msgid "Customize Header"
+msgstr "ヘッダーをカスタマイズ"
+
+msgid "Customize Story"
+msgstr "記事をカスタマイズ"
+
 msgid "Customize auto-read by site or folder"
 msgstr "サイトまたはフォルダーごとに自動既読をカスタマイズ"
 
 msgid "Customize briefing sections and delivery schedule"
 msgstr "ブリーフィングのセクションと配信スケジュールをカスタマイズ"
+
+msgid "Customize in Style →"
+msgstr "スタイルでカスタマイズ →"
+
+msgid "Customize story titles in Style →"
+msgstr "スタイルで記事のタイトルをカスタマイズ →"
 
 msgid "Customize with Claude Code"
 msgstr "Claude Codeでカスタマイズ"
@@ -3130,6 +3145,9 @@ msgstr "破線のワイヤー"
 
 msgid "Date"
 msgstr "日付"
+
+msgid "Date · Author"
+msgstr "日付・著者"
 
 #, python-format
 msgid "Date: %(value_1)s → %(value_2)s"
@@ -3238,6 +3256,9 @@ msgstr "話し方"
 
 msgid "Density"
 msgstr "表示密度"
+
+msgid "Density, fonts, and row styles live in the Style menu"
+msgstr "密度、フォント、行のスタイルはスタイルメニューから設定できます"
 
 msgid "Describe"
 msgstr "説明"
@@ -3368,12 +3389,6 @@ msgstr "ダブルクリック時に何もしない"
 
 msgid "Don't see your subreddit? Subscribe directly by name."
 msgstr "お探しのサブレディットが見つかりませんか？名前を指定して直接登録できます。"
-
-msgid "Don't show a preview, only show the story title"
-msgstr "プレビューを表示せず、記事のタイトルだけを表示"
-
-msgid "Don't show a thumbnail"
-msgstr "サムネイルを表示しない"
 
 msgid "Don't split folders for their size"
 msgstr "サイズではフォルダーを分割しない"
@@ -3560,6 +3575,9 @@ msgstr "ソーシャル機能を有効にする"
 
 msgid "Enable the sites you want"
 msgstr "利用したいサイトを有効にする"
+
+msgid "End"
+msgstr "最後"
 
 msgid "Engineers writing about how large systems fail"
 msgstr "大規模システムの障害について書くエンジニア"
@@ -4890,11 +4908,14 @@ msgstr "画像分類器"
 msgid "Image must be smaller than 5MB"
 msgstr "画像は5MB未満である必要があります"
 
-msgid "Image preview"
-msgstr "画像プレビュー"
-
 msgid "Image prompt"
 msgstr "画像プロンプト"
+
+msgid "Image side"
+msgstr "画像の位置"
+
+msgid "Image size"
+msgstr "画像サイズ"
 
 msgid "Images"
 msgstr "画像"
@@ -5267,18 +5288,6 @@ msgstr "言語と時刻"
 
 msgid "Large"
 msgstr "大"
-
-msgid "Large image thumbnail on the left"
-msgstr "左側に大きな画像サムネイル"
-
-msgid "Large image thumbnail on the right"
-msgstr "右側に大きな画像サムネイル"
-
-msgid "Large, left"
-msgstr "大きく、左側"
-
-msgid "Large, right"
-msgstr "大きく、右"
 
 msgid "Larger lede"
 msgstr "リード文を大きく"
@@ -5813,6 +5822,9 @@ msgstr "メーター"
 
 msgid "Microphone blocked - click the lock icon in your browser's address bar to enable"
 msgstr "マイクがブロックされています。有効にするには、ブラウザーのアドレスバーにある鍵アイコンをクリックしてください"
+
+msgid "Middle"
+msgstr "中央"
 
 msgid "Misc"
 msgstr "その他"
@@ -6939,6 +6951,9 @@ msgstr "オプション4："
 msgid "Options"
 msgstr "オプション"
 
+msgid "Order"
+msgstr "順序"
+
 msgid "Order: Newest first"
 msgstr "並び順：新しい順"
 
@@ -7347,6 +7362,9 @@ msgstr "この音声を試聴"
 msgid "Previewing %(seconds)s second. Premium Archive unlocks full stories"
 msgid_plural "Previewing %(seconds)s seconds. Premium Archive unlocks full stories"
 msgstr[0] "%(seconds)s秒のプレビュー中です。プレミアムアーカイブでは記事全文を利用できます"
+
+msgid "Previews & style"
+msgstr "プレビューとスタイル"
 
 msgid "Previous folder"
 msgstr "前のフォルダー"
@@ -8029,9 +8047,6 @@ msgstr "丸いピル型"
 msgid "Row wash"
 msgstr "行の背景"
 
-msgid "Rows in the sidebar and the story list"
-msgstr "サイドバーと記事一覧の行"
-
 msgid "Ruled card"
 msgstr "罫線付きカード"
 
@@ -8644,9 +8659,6 @@ msgstr "表示"
 msgid "Show Folders"
 msgstr "フォルダーを表示"
 
-msgid "Show a preview of the story"
-msgstr "記事のプレビューを表示"
-
 msgid "Show all animations"
 msgstr "すべてのアニメーションを表示"
 
@@ -8888,18 +8900,6 @@ msgstr "小"
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "購読者数が最も急速に増えている小規模フィード"
 
-msgid "Small image thumbnail on the left"
-msgstr "左側に小さなサムネイルを表示"
-
-msgid "Small image thumbnail on the right"
-msgstr "右側に小さなサムネイル画像"
-
-msgid "Small, left"
-msgstr "小さく、左"
-
-msgid "Small, right"
-msgstr "小、右"
-
 msgid "Smoked glass"
 msgstr "スモークガラス"
 
@@ -9032,8 +9032,8 @@ msgstr "スペースキーの動作"
 msgid "Space bar page down distance as percentage of screen"
 msgstr "スペースバーでページを下にスクロールする距離（画面に対する割合）"
 
-msgid "Spacing"
-msgstr "間隔"
+msgid "Spacing & fonts"
+msgstr "間隔とフォント"
 
 msgid "Spanish"
 msgstr "スペイン語"
@@ -9151,6 +9151,9 @@ msgstr "現在の記事にスターを付ける／外す"
 
 msgid "Stars"
 msgstr "スター"
+
+msgid "Start"
+msgstr "先頭"
 
 msgid "Start Training Site by Site"
 msgstr "サイトごとに学習を開始"
@@ -9372,9 +9375,6 @@ msgstr "記事カードを個別の画面で開く"
 
 msgid "Story clustering"
 msgstr "記事のグループ化"
-
-msgid "Story content preview"
-msgstr "記事本文のプレビュー"
 
 msgid "Story highlights"
 msgstr "記事のハイライト"
@@ -9762,6 +9762,9 @@ msgstr "このビューではテキストフィルターに一致する記事が
 
 msgid "Text only"
 msgstr "テキストのみ"
+
+msgid "Text previews, image previews, image side, and row styles live in the Style menu"
+msgstr "テキストのプレビュー、画像のプレビュー、画像の位置、行のスタイルはスタイルメニューから設定できます"
 
 msgid "Text size"
 msgstr "文字サイズ"
@@ -10234,9 +10237,6 @@ msgstr "タイトルのフレーズ"
 
 msgid "Title Regex"
 msgstr "タイトルの正規表現"
-
-msgid "Title and preview"
-msgstr "タイトルとプレビュー"
 
 #, python-format
 msgid "Title filters found no stories in %(context)s."

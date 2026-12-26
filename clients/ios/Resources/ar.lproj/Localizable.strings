@@ -174,6 +174,7 @@
 "ALL" = "الكل";
 "About %@ this month at your pace." = "حوالي %@ هذا الشهر حسب وتيرتك.";
 "About NewsBlur" = "حول NewsBlur";
+"Above" = "أعلى";
 "Accent [voice filter]" = "اللهجة";
 "Accept all" = "قبول الكل";
 "Account" = "الحساب";
@@ -308,6 +309,7 @@
 "Authenticating" = "جارٍ التحقق من الهوية";
 "Author" = "الكاتب";
 "Author avatar" = "الصورة الرمزية للكاتب";
+"Author · Date" = "الكاتب · التاريخ";
 "Auto" = "تلقائي";
 "Auto follows system appearance" = "اتباع مظهر النظام تلقائيًا";
 "Auto scroll" = "التمرير التلقائي";
@@ -324,6 +326,7 @@
 "Back to review" = "العودة إلى المراجعة";
 "Back to story titles" = "العودة إلى عناوين القصص";
 "Based on your interests" = "بناءً على اهتماماتك";
+"Below" = "أسفل";
 "Bento Tile" = "مربع Bento";
 "Bike touring and long-distance cycling trip reports" = "تقارير عن جولات بالدراجات ورحلات طويلة المسافات";
 "Billed at %1$@¢ each: %2$@." = "تُحتسب الرسوم بسعر %1$@ سنتًا لكل رصيد: %2$@.";
@@ -483,8 +486,11 @@
 "Custom feed title" = "عنوان خلاصة مخصّص";
 "Custom server" = "خادم مخصص";
 "Customize" = "تخصيص";
+"Customize Header" = "تخصيص الترويسة";
+"Customize Story" = "تخصيص القصة";
 "Customize actions…" = "تخصيص الإجراءات…";
 "Customize auto-read by site or folder" = "تخصيص وضع علامة «مقروءة» تلقائيًا حسب الموقع أو المجلد";
+"Customize story titles in Style" = "تخصيص عناوين القصص في النمط";
 "Cycling" = "ركوب الدراجات";
 "Daily" = "يوميًا";
 "Daily Briefing" = "الموجز اليومي";
@@ -503,6 +509,7 @@
 "Dashed log" = "سجل بخطوط متقطعة";
 "Dashed rail" = "مسار متقطع";
 "Date" = "التاريخ";
+"Date · Author" = "التاريخ · الكاتب";
 "Dateline" = "سطر التاريخ";
 "Dead sites" = "مواقع متوقفة";
 "Dead sites it muted are unmuted." = "أُلغى كتم المواقع المتوقفة التي كتمها.";
@@ -588,6 +595,7 @@
 "Email" = "البريد الإلكتروني";
 "Ember Orange" = "برتقالي الجمر";
 "Enabled" = "مفعّل";
+"End" = "نهاية";
 "End of feed" = "نهاية الخلاصة";
 "Engineers writing about how large systems fail" = "مهندسون يكتبون عن أسباب تعطل الأنظمة الكبيرة";
 "Enter URL phrase..." = "أدخل عبارة URL...";
@@ -756,6 +764,7 @@
 "Grid Height" = "ارتفاع الشبكة";
 "Grid styles" = "أنماط الشبكة";
 "Hairline rule" = "خط رفيع جدًا";
+"Header pad" = "مساحة الترويسة";
 "Headlines" = "العناوين";
 "Height" = "الارتفاع";
 "Hero + pairs" = "البطل + أزواج";
@@ -790,6 +799,7 @@
 "Image Classifier" = "مصنّف الصور";
 "Image actions" = "إجراءات الصور";
 "Image classifier" = "مصنّف الصور";
+"Image side" = "موضع الصورة";
 "Images" = "الصور";
 "Images from %@ days ago" = "صور منذ %@ يومًا";
 "Images from %@ hours ago" = "الصور منذ %@ ساعة";
@@ -863,8 +873,6 @@
 "L" = "L";
 "Language" = "اللغة";
 "Large" = "كبير";
-"Large Left" = "كبير إلى اليسار";
-"Large Right" = "كبير إلى اليمين";
 "Large [text size]" = "كبير";
 "Larger lede" = "مقدمة أكبر";
 "Last used" = "آخر استخدام";
@@ -893,6 +901,7 @@
 "Light tint" = "لون خفيف";
 "Like" = "إعجاب";
 "Like beats any number of dislikes:" = "الإعجاب يتغلب على أي عدد من حالات عدم الإعجاب:";
+"Line space" = "تباعد الأسطر";
 "Linen" = "كتان";
 "List" = "قائمة";
 "List style" = "نمط القائمة";
@@ -935,7 +944,6 @@
 "Login as…" = "تسجيل الدخول باسم…";
 "Login: %@" = "تسجيل الدخول: %@";
 "Logout" = "تسجيل الخروج";
-"Long" = "طويل";
 "Long Reads" = "قراءات طويلة";
 "Long [preview length]" = "طويل";
 "Long essays about cities, housing and public transit" = "مقالات طويلة عن المدن والإسكان ووسائل النقل العام";
@@ -945,6 +953,7 @@
 "Long reads for later" = "قراءات طويلة لوقت لاحق";
 "Longer articles worth setting time aside for" = "مقالات أطول تستحق تخصيص وقت لقراءتها";
 "Lookbook" = "دفتر الإطلالات";
+"Loose" = "واسع";
 "Lower music while voice speaks" = "خفض مستوى الموسيقى أثناء التحدث";
 "Magazine" = "مجلة";
 "Magazine styles" = "أنماط المجلة";
@@ -1013,6 +1022,7 @@
 "Merge" = "دمج";
 "Merge %1$@ into %2$@" = "دمج %1$@ في %2$@";
 "Meter" = "مقياس";
+"Middle" = "الوسط";
 "Mode" = "الوضع";
 "Model" = "النموذج";
 "Modified" = "معدّل";
@@ -1142,7 +1152,6 @@
 "No unread stories" = "لا توجد قصص غير مقروءة";
 "No usage billing charges yet." = "لا توجد رسوم فوترة حسب الاستخدام حتى الآن.";
 "No voices match these filters" = "لا توجد أصوات تطابق عوامل التصفية هذه";
-"None" = "لا شيء";
 "None [how many new sites to suggest for each folder: none at all]" = "لا شيء";
 "None left until %@" = "لم يتبقَّ شيء حتى %@";
 "None of your folders is over %@ now." = "لا يتجاوز أي من مجلداتك %@ الآن.";
@@ -1289,7 +1298,6 @@
 "Preset" = "إعداد مسبق";
 "Preview" = "معاينة";
 "Preview ended. Premium Archive unlocks full stories" = "انتهت المعاينة. يتيح لك Premium Archive فتح القصص كاملة";
-"Preview images" = "صور المعاينة";
 "Preview this voice" = "معاينة هذا الصوت";
 "Preview · %@ left" = "معاينة · تبقّى %@";
 "Preview — not yet subscribed" = "معاينة — لم تشترك بعد";
@@ -1425,6 +1433,7 @@
 "Revised as you asked: “%@”" = "تم التعديل حسب طلبك: «%@»";
 "Revising..." = "جارٍ التعديل...";
 "Rich" = "غني";
+"Right" = "يمين";
 "Right Footer" = "التذييل الأيمن";
 "Right footer hidden. Tap to show reading progress." = "التذييل الأيمن مخفي. اضغط لإظهار تقدم القراءة.";
 "River of News (reading by folder)" = "تدفّق الأخبار (القراءة حسب المجلد)";
@@ -1536,7 +1545,6 @@
 "Sharing" = "جارٍ المشاركة";
 "Sharp corners" = "زوايا حادة";
 "Shelf" = "رف";
-"Short" = "قصير";
 "Short [grid height]" = "قصير";
 "Short [preview length]" = "قصير";
 "Show" = "عرض";
@@ -1619,10 +1627,9 @@
 "Slim stripe" = "شريط رفيع";
 "Slower" = "أبطأ";
 "Small" = "صغير";
-"Small Left" = "صغير إلى اليسار";
-"Small Right" = "صغير إلى اليمين";
 "Small [text size]" = "صغير";
 "Smoked glass" = "زجاج مدخّن";
+"Snug" = "متقارب";
 "Soft" = "ناعم";
 "Soft tiles" = "بلاطات ناعمة";
 "Soft tint" = "لون خفيف";
@@ -1663,6 +1670,7 @@
 "Stale %@" = "قديم %@";
 "Stale — last story %@" = "قديم — آخر قصة %@";
 "Standard" = "قياسي";
+"Start" = "البداية";
 "Start fresh" = "ابدأ من جديد";
 "Start music in the Music app or Spotify and Listen reads over it. That app's controls take over the lock screen." = "ابدأ تشغيل الموسيقى في تطبيق «الموسيقى» أو Spotify، وسيقرأ «استمع» فوقها. ستظهر عناصر التحكم الخاصة بهذا التطبيق على شاشة القفل.";
 "Start reading" = "ابدأ القراءة";
@@ -1723,7 +1731,6 @@
 "Story settings" = "إعدادات القصة";
 "Story styles" = "أنماط القصص";
 "Story title" = "عنوان القصة";
-"Story title preview" = "معاينة عنوان القصة";
 "Story titles" = "عناوين القصص";
 "Story titles layout" = "تخطيط عناوين القصص";
 "Story view" = "عرض القصة";
@@ -1797,6 +1804,8 @@
 "Text from last hour" = "نص من الساعة الماضية";
 "Text from yesterday" = "نص من الأمس";
 "Text only" = "نص فقط";
+"Text previews, image previews, image side, density, and row styles" = "معاينات النص والصور، وموضع الصورة، والكثافة، وأنماط الصفوف";
+"Text size" = "حجم النص";
 "Text view" = "عرض نصي";
 "Text view conveniently extracts the story" = "يستخرج عرض النص القصة كاملةً بسهولة";
 "Texture" = "الملمس";

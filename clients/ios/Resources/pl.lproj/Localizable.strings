@@ -174,6 +174,7 @@
 "ALL" = "WSZYSTKIE";
 "About %@ this month at your pace." = "Przy obecnym tempie w tym miesiącu będzie to około %@.";
 "About NewsBlur" = "O NewsBlur";
+"Above" = "Powyżej";
 "Accent [voice filter]" = "Akcent";
 "Accept all" = "Zaakceptuj wszystkie";
 "Account" = "Konto";
@@ -308,6 +309,7 @@
 "Authenticating" = "Uwierzytelnianie";
 "Author" = "Autor";
 "Author avatar" = "Awatar autora";
+"Author · Date" = "Autor · data";
 "Auto" = "Automatycznie";
 "Auto follows system appearance" = "Automatycznie dopasowuje się do wyglądu systemu";
 "Auto scroll" = "Automatyczne przewijanie";
@@ -324,6 +326,7 @@
 "Back to review" = "Wróć do przeglądu";
 "Back to story titles" = "Wróć do tytułów artykułów";
 "Based on your interests" = "Na podstawie Twoich zainteresowań";
+"Below" = "Poniżej";
 "Bento Tile" = "Kafelek Bento";
 "Bike touring and long-distance cycling trip reports" = "Relacje z wypraw rowerowych i długodystansowych podróży rowerowych";
 "Billed at %1$@¢ each: %2$@." = "Opłata %1$@¢ za sztukę: %2$@.";
@@ -483,8 +486,11 @@
 "Custom feed title" = "Niestandardowy tytuł kanału";
 "Custom server" = "Własny serwer";
 "Customize" = "Dostosuj";
+"Customize Header" = "Dostosuj nagłówek";
+"Customize Story" = "Dostosuj artykuł";
 "Customize actions…" = "Dostosuj działania…";
 "Customize auto-read by site or folder" = "Dostosuj automatyczne oznaczanie jako przeczytane dla witryny lub folderu";
+"Customize story titles in Style" = "Dostosuj tytuły artykułów w sekcji Styl";
 "Cycling" = "Jazda na rowerze";
 "Daily" = "Codziennie";
 "Daily Briefing" = "Codzienny przegląd";
@@ -503,6 +509,7 @@
 "Dashed log" = "Dziennik z przerywaną linią";
 "Dashed rail" = "Przerywana linia";
 "Date" = "Data";
+"Date · Author" = "Data · autor";
 "Dateline" = "Data publikacji";
 "Dead sites" = "Nieaktywne witryny";
 "Dead sites it muted are unmuted." = "Nieaktywne witryny wyciszone przez AI mają teraz wyłączone wyciszenie.";
@@ -588,6 +595,7 @@
 "Email" = "E-mail";
 "Ember Orange" = "Pomarańczowy żar";
 "Enabled" = "Włączone";
+"End" = "Koniec";
 "End of feed" = "Koniec kanału";
 "Engineers writing about how large systems fail" = "Inżynierowie piszący o awariach dużych systemów";
 "Enter URL phrase..." = "Wpisz fragment adresu URL...";
@@ -756,6 +764,7 @@
 "Grid Height" = "Wysokość siatki";
 "Grid styles" = "Style siatki";
 "Hairline rule" = "Cienka linia";
+"Header pad" = "Odstęp nagłówka";
 "Headlines" = "Nagłówki";
 "Height" = "Wysokość";
 "Hero + pairs" = "Bohater + pary";
@@ -790,6 +799,7 @@
 "Image Classifier" = "Klasyfikator obrazów";
 "Image actions" = "Działania na obrazach";
 "Image classifier" = "Klasyfikator obrazów";
+"Image side" = "Strona obrazu";
 "Images" = "Obrazy";
 "Images from %@ days ago" = "Obrazy sprzed %@ dni";
 "Images from %@ hours ago" = "Obrazy sprzed %@ godzin";
@@ -863,8 +873,6 @@
 "L" = "L";
 "Language" = "Język";
 "Large" = "Duży";
-"Large Left" = "Duży po lewej";
-"Large Right" = "Duży po prawej";
 "Large [text size]" = "Duży";
 "Larger lede" = "Większy wstęp";
 "Last used" = "Ostatnio używane";
@@ -893,6 +901,7 @@
 "Light tint" = "Jasne przyciemnienie";
 "Like" = "Lubię";
 "Like beats any number of dislikes:" = "Polubienie przeważa nad dowolną liczbą negatywnych ocen:";
+"Line space" = "Odstęp między wierszami";
 "Linen" = "Len";
 "List" = "Lista";
 "List style" = "Styl listy";
@@ -935,7 +944,6 @@
 "Login as…" = "Zaloguj jako…";
 "Login: %@" = "Login: %@";
 "Logout" = "Wyloguj";
-"Long" = "Długi";
 "Long Reads" = "Długie artykuły";
 "Long [preview length]" = "Długi";
 "Long essays about cities, housing and public transit" = "Długie eseje o miastach, mieszkalnictwie i transporcie publicznym";
@@ -945,6 +953,7 @@
 "Long reads for later" = "Dłuższe teksty na później";
 "Longer articles worth setting time aside for" = "Dłuższe artykuły, na które warto poświęcić czas";
 "Lookbook" = "Lookbook";
+"Loose" = "Luźne";
 "Lower music while voice speaks" = "Ściszaj muzykę podczas odtwarzania głosu";
 "Magazine" = "Magazyn";
 "Magazine styles" = "Style magazynowe";
@@ -1013,6 +1022,7 @@
 "Merge" = "Scal";
 "Merge %1$@ into %2$@" = "Scal %1$@ z %2$@";
 "Meter" = "Miernik";
+"Middle" = "Środek";
 "Mode" = "Tryb";
 "Model" = "Model";
 "Modified" = "Zmieniono";
@@ -1142,7 +1152,6 @@
 "No unread stories" = "Brak nieprzeczytanych artykułów";
 "No usage billing charges yet." = "Nie naliczono jeszcze żadnych opłat za zużycie.";
 "No voices match these filters" = "Żaden głos nie pasuje do tych filtrów";
-"None" = "Brak";
 "None [how many new sites to suggest for each folder: none at all]" = "Brak";
 "None left until %@" = "Nie pozostało nic do %@";
 "None of your folders is over %@ now." = "Żaden z Twoich folderów nie przekracza teraz limitu %@.";
@@ -1289,7 +1298,6 @@
 "Preset" = "Gotowy zestaw";
 "Preview" = "Podgląd";
 "Preview ended. Premium Archive unlocks full stories" = "Podgląd się skończył. Premium Archive odblokowuje pełne artykuły";
-"Preview images" = "Podglądy obrazów";
 "Preview this voice" = "Odsłuchaj próbkę tego głosu";
 "Preview · %@ left" = "Podgląd · pozostało %@";
 "Preview — not yet subscribed" = "Podgląd — jeszcze bez subskrypcji";
@@ -1425,6 +1433,7 @@
 "Revised as you asked: “%@”" = "Zmieniono zgodnie z Twoją prośbą: „%@”";
 "Revising..." = "Wprowadzanie zmian...";
 "Rich" = "Bogaty";
+"Right" = "Prawo";
 "Right Footer" = "Prawa stopka";
 "Right footer hidden. Tap to show reading progress." = "Prawa stopka jest ukryta. Dotknij, aby wyświetlić postęp czytania.";
 "River of News (reading by folder)" = "Strumień wiadomości (czytanie według folderów)";
@@ -1536,7 +1545,6 @@
 "Sharing" = "Udostępnianie";
 "Sharp corners" = "Ostre narożniki";
 "Shelf" = "Półka";
-"Short" = "Krótki";
 "Short [grid height]" = "Niski";
 "Short [preview length]" = "Krótki";
 "Show" = "Pokaż";
@@ -1619,10 +1627,9 @@
 "Slim stripe" = "Wąski pasek";
 "Slower" = "Wolniej";
 "Small" = "Mały";
-"Small Left" = "Mały po lewej";
-"Small Right" = "Mały po prawej";
 "Small [text size]" = "Mały";
 "Smoked glass" = "Przyciemnione szkło";
+"Snug" = "Dopasowane";
 "Soft" = "Delikatny";
 "Soft tiles" = "Miękkie kafelki";
 "Soft tint" = "Delikatny odcień";
@@ -1663,6 +1670,7 @@
 "Stale %@" = "Nieaktualne %@";
 "Stale — last story %@" = "Nieaktualne — ostatni artykuł %@";
 "Standard" = "Standardowy";
+"Start" = "Początek";
 "Start fresh" = "Zacznij od nowa";
 "Start music in the Music app or Spotify and Listen reads over it. That app's controls take over the lock screen." = "Włącz muzykę w aplikacji Muzyka lub Spotify, a funkcja Czytaj będzie odczytywać tekst na jej tle. Elementy sterujące tej aplikacji zastąpią te na ekranie blokady.";
 "Start reading" = "Zacznij czytać";
@@ -1723,7 +1731,6 @@
 "Story settings" = "Ustawienia artykułu";
 "Story styles" = "Style artykułów";
 "Story title" = "Tytuł artykułu";
-"Story title preview" = "Podgląd tytułu artykułu";
 "Story titles" = "Tytuły artykułów";
 "Story titles layout" = "Układ tytułów artykułów";
 "Story view" = "Widok artykułu";
@@ -1797,6 +1804,8 @@
 "Text from last hour" = "Tekst sprzed godziny";
 "Text from yesterday" = "Tekst z wczoraj";
 "Text only" = "Tylko tekst";
+"Text previews, image previews, image side, density, and row styles" = "Podgląd tekstu, podgląd obrazów, położenie obrazów, gęstość i style wierszy";
+"Text size" = "Rozmiar tekstu";
 "Text view" = "Widok tekstowy";
 "Text view conveniently extracts the story" = "Widok tekstowy wygodnie wyodrębnia treść artykułu";
 "Texture" = "Tekstura";
