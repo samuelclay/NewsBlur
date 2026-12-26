@@ -68,7 +68,7 @@ struct TimelessThemeItem: Identifiable, Hashable {
         let dwellMs: Int
         let depth: Double
         let completedAt: Date
-        let wasSent: Bool
+        var wasSent: Bool
         var saved: Bool
         var shared: Bool
     }
@@ -525,12 +525,14 @@ struct TimelessThemeItem: Identifiable, Hashable {
         }
         let alreadyRecorded = isSavedUpdate ? last.saved : last.shared
         guard !alreadyRecorded else { return }
+        let shouldSendAsFollowup = last.wasSent
         if isSavedUpdate {
             last.saved = true
         } else {
             last.shared = true
         }
-        lastCompletedObservation = nil
+        last.wasSent = true
+        lastCompletedObservation = last
         submitTelemetry(
             appDelegate: appDelegate,
             storyHash: last.storyHash,
@@ -538,7 +540,7 @@ struct TimelessThemeItem: Identifiable, Hashable {
             depth: last.depth,
             saved: last.saved,
             shared: last.shared,
-            followup: last.wasSent
+            followup: shouldSendAsFollowup
         )
     }
 

@@ -1345,8 +1345,8 @@ class Test_TimelessReviewGuards(TimelessTestBase):
 
         def guarded_objects(*args, **kwargs):
             captured_kwargs.append(dict(kwargs))
-            if any(k.startswith("story_permalink") for k in kwargs) and "story_feed_id" not in kwargs:
-                raise AssertionError("Unindexed global MStory lookup by story_permalink")
+            if any(k.startswith("story_permalink") for k in kwargs):
+                raise AssertionError("Unindexed MStory lookup by story_permalink")
             return orig_objects(*args, **kwargs)
 
         with patch.object(MStory, "objects", side_effect=guarded_objects):
@@ -1357,9 +1357,8 @@ class Test_TimelessReviewGuards(TimelessTestBase):
             )
         self.assertTrue(created)
         self.assertEqual(doc.story_feed_id, self.feed.pk)
-        permalink_queries = [q for q in captured_kwargs if any(k.startswith("story_permalink") for k in q)]
-        self.assertEqual(len(permalink_queries), 1)
-        self.assertEqual(permalink_queries[0]["story_feed_id"], self.feed.pk)
+        self.assertGreaterEqual(len(captured_kwargs), 1)
+        self.assertTrue(any("story_hash__in" in q for q in captured_kwargs))
         self.assertTrue(all(q.get("story_feed_id") == self.feed.pk for q in captured_kwargs))
 
     def test_poll_timeless_batches_deletes_deactivated_essays_from_elasticsearch(self):
@@ -4364,29 +4363,43 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         utm_mstory.save()
         self.addCleanup(utm_mstory.delete)
 
-        old_mstory = MStory(
+        old_url_guid_mstory = MStory(
             story_feed_id=pub_feed.pk,
             story_date=datetime.datetime(2020, 1, 5, 12, 0, 0),
-            story_title="Old Evergreen Essay",
+            story_title="Old URL GUID Essay",
             story_author_name="Alan Author",
             story_permalink="https://slashpub.example/essays/old-evergreen/",
-            story_guid="tag:slashpub.example,2020:old-0",
-            story_content="<p>Classic body outside recent window.</p>",
+            story_guid="https://slashpub.example/essays/old-evergreen/",
+            story_content="<p>Classic body outside recent window with URL GUID.</p>",
         )
-        old_mstory.save()
-        self.addCleanup(old_mstory.delete)
+        old_url_guid_mstory.save()
+        self.addCleanup(old_url_guid_mstory.delete)
+
+        old_tag_guid_mstory = MStory(
+            story_feed_id=pub_feed.pk,
+            story_date=datetime.datetime(2019, 6, 15, 12, 0, 0),
+            story_title="Old Tag GUID Essay",
+            story_author_name="Edsger Author",
+            story_permalink="https://slashpub.example/essays/old-tag-guid/",
+            story_guid="tag:slashpub.example,2019:old-tag",
+            story_content="<p>Classic body outside recent window with non-URL GUID.</p>",
+        )
+        old_tag_guid_mstory.save()
+        self.addCleanup(old_tag_guid_mstory.delete)
 
         domain_cache = {}
         orig_mstory_objects = MStory.objects
         window_scans = {"count": 0}
 
         def _counting_mstory_objects(*args, **kwargs):
-            if "story_permalink__in" not in kwargs:
+            if any(k.startswith("story_permalink") for k in kwargs):
+                raise AssertionError("Unindexed story_permalink scan on MStory")
+            if "story_hash__in" not in kwargs and "story_date__gte" not in kwargs:
                 window_scans["count"] += 1
             return orig_mstory_objects(*args, **kwargs)
 
-        # Restrict window scan to 2 newest stories so old_mstory sits outside the window
-        # and must still be adopted via the indexed story_permalink__in lookup.
+        # Restrict window scan to 2 newest stories so both 2019/2020 stories sit outside the
+        # window and must still match via unique story_hash__in (Tier 1) or bounded date window (Tier 2).
         with patch("apps.timeless.ingest.MSTORY_CANON_SCAN_WINDOW", 2), patch.object(
             MStory, "objects", side_effect=_counting_mstory_objects
         ):
@@ -4410,8 +4423,15 @@ class Test_TimelessReviewGuards(TimelessTestBase):
             )
             doc4, created4 = upsert_timeless_candidate(
                 url="https://slashpub.example/essays/old-evergreen",
-                title="Old Evergreen Essay",
+                title="Old URL GUID Essay",
                 source="flaneur",
+                domain_cache=domain_cache,
+            )
+            doc5, created5 = upsert_timeless_candidate(
+                url="https://slashpub.example/essays/old-tag-guid",
+                title="Old Tag GUID Essay",
+                source="flaneur",
+                story_date=datetime.datetime(2019, 6, 15, 0, 0, 0),
                 domain_cache=domain_cache,
             )
         self.assertTrue(created1)
@@ -4426,9 +4446,14 @@ class Test_TimelessReviewGuards(TimelessTestBase):
 
         self.assertTrue(created3)
         self.assertTrue(created4)
-        self.assertEqual(doc4.story_hash, old_mstory.story_hash)
-        self.assertEqual(doc4.story_guid, old_mstory.story_guid)
+        self.assertEqual(doc4.story_hash, old_url_guid_mstory.story_hash)
+        self.assertEqual(doc4.story_guid, old_url_guid_mstory.story_guid)
         self.assertEqual(doc4.story_author_name, "Alan Author")
+
+        self.assertTrue(created5)
+        self.assertEqual(doc5.story_hash, old_tag_guid_mstory.story_hash)
+        self.assertEqual(doc5.story_guid, old_tag_guid_mstory.story_guid)
+        self.assertEqual(doc5.story_author_name, "Edsger Author")
         self.assertEqual(window_scans["count"], 1)
 
     def test_telemetry_followup_updates_existing_trace_in_place(self):
@@ -4489,6 +4514,26 @@ class Test_TimelessReviewGuards(TimelessTestBase):
 
         profile = MTimelessUserProfile.objects(user_id=self.user.pk).first()
         self.assertEqual(len(profile.recent_trace), 1)
+        self.assertTrue(profile.recent_trace[0]["shared"])
+
+        # A second follow-up (e.g. save after share) patches the same entry in place without duplicating.
+        resp3 = self.client.post(
+            "/timeless/telemetry",
+            {
+                "story_hash": story.story_hash,
+                "dwell_ms": "2000",
+                "read_ms": "2000",
+                "depth": "0.05",
+                "opened": "true",
+                "saved": "true",
+                "shared": "true",
+                "followup": "true",
+            },
+        )
+        self.assertEqual(resp3.status_code, 200)
+        profile.reload()
+        self.assertEqual(len(profile.recent_trace), 1)
+        self.assertTrue(profile.recent_trace[0]["saved"])
         self.assertTrue(profile.recent_trace[0]["shared"])
 
         story.reload()

@@ -183,10 +183,29 @@ def _legacy_permalink_candidates(raw_url, canon_url):
 
 
 MSTORY_CANON_SCAN_WINDOW = 500
+MSTORY_LOOKUP_FIELDS = (
+    "story_hash",
+    "story_feed_id",
+    "story_guid",
+    "story_permalink",
+    "story_author_name",
+    "story_title",
+    "story_date",
+)
 
 
-def _find_matching_mstory(feed_id, raw_url, canon_url, domain_cache=None):
-    """Find a live MStory in `feed_id` matching `canon_url` across slash/scheme/tracking variants."""
+def _find_matching_mstory(feed_id, raw_url, canon_url, story_date=None, domain_cache=None):
+    """Find a live MStory in `feed_id` matching `canon_url` using only indexed MStory queries.
+
+    MStory indexes `(story_feed_id, -story_date)` and unique `story_hash` (`story_permalink` is
+    not indexed). We therefore resolve in three indexed tiers without ever running an unindexed
+    full-history permalink scan:
+      1. Unique `story_hash__in` lookup for URL-based RSS GUID variants (covers full history in O(1)).
+      2. Bounded `(story_feed_id, -story_date)` date-window lookup when `story_date` is known
+         (covers old essays with non-URL GUIDs in <=50 docs).
+      3. Bounded newest-`MSTORY_CANON_SCAN_WINDOW` scan cached once per feed in `domain_cache`
+         (covers recent essays with tracking-param URLs or non-URL GUIDs in O(1) after first miss).
+    """
     if not feed_id or not canon_url:
         return None
 
@@ -229,18 +248,36 @@ def _find_matching_mstory(feed_id, raw_url, canon_url, domain_cache=None):
         except ValueError:
             continue
 
-    # apps/timeless/ingest.py: Always check the indexed story_permalink__in query across the
-    # feed's full history so evergreen essays older than the newest MSTORY_CANON_SCAN_WINDOW
-    # stories still adopt their existing MStory identity.
-    match = (
-        MStory.objects(story_feed_id=feed_id, story_permalink__in=expanded).order_by("-story_date").first()
-    )
-    if match:
-        return match
+    # Tier 1: O(1) lookup on the unique `story_hash` index for URL-based RSS GUIDs across full history.
+    candidate_hashes = list({MStory.feed_guid_hash_unsaved(feed_id, v) for v in expanded})
+    if candidate_hashes:
+        for cand in (
+            MStory.objects(story_feed_id=feed_id, story_hash__in=candidate_hashes)
+            .only(*MSTORY_LOOKUP_FIELDS)
+            .order_by("-story_date")
+        ):
+            if (cand.story_permalink and canonicalize_url(cand.story_permalink) == canon_url) or (
+                cand.story_guid and canonicalize_url(cand.story_guid) == canon_url
+            ):
+                return cand
 
-    # apps/timeless/ingest.py: Only the fallback window scan for tracking-param variants (e.g.
-    # utm_source) is bounded to MSTORY_CANON_SCAN_WINDOW and cached per feed inside domain_cache
-    # so repeated candidate misses do O(1) dict lookups instead of rescanning Mongo.
+    # Tier 2: Bounded `(story_feed_id, -story_date)` window when a candidate publication date is known.
+    if isinstance(story_date, datetime.datetime):
+        date_start = story_date - datetime.timedelta(days=14)
+        date_end = story_date + datetime.timedelta(days=14)
+        for cand in (
+            MStory.objects(
+                story_feed_id=feed_id,
+                story_date__gte=date_start,
+                story_date__lte=date_end,
+            )
+            .only(*MSTORY_LOOKUP_FIELDS)
+            .order_by("-story_date")[:50]
+        ):
+            if cand.story_permalink and canonicalize_url(cand.story_permalink) == canon_url:
+                return cand
+
+    # Tier 3: Bounded newest-500 window cached once per feed inside `domain_cache`.
     if cached_feed_map is not None:
         return cached_feed_map.get(canon_url)
 
@@ -248,15 +285,7 @@ def _find_matching_mstory(feed_id, raw_url, canon_url, domain_cache=None):
         feed_map = {}
         for cand in (
             MStory.objects(story_feed_id=feed_id)
-            .only(
-                "story_hash",
-                "story_feed_id",
-                "story_guid",
-                "story_permalink",
-                "story_author_name",
-                "story_title",
-                "story_date",
-            )
+            .only(*MSTORY_LOOKUP_FIELDS)
             .order_by("-story_date")[:MSTORY_CANON_SCAN_WINDOW]
         ):
             if cand.story_permalink:
@@ -268,15 +297,7 @@ def _find_matching_mstory(feed_id, raw_url, canon_url, domain_cache=None):
 
     for cand in (
         MStory.objects(story_feed_id=feed_id)
-        .only(
-            "story_hash",
-            "story_feed_id",
-            "story_guid",
-            "story_permalink",
-            "story_author_name",
-            "story_title",
-            "story_date",
-        )
+        .only(*MSTORY_LOOKUP_FIELDS)
         .order_by("-story_date")[:MSTORY_CANON_SCAN_WINDOW]
     ):
         if cand.story_permalink and canonicalize_url(cand.story_permalink) == canon_url:
@@ -380,7 +401,13 @@ def upsert_timeless_candidate(
         if not feed:
             return None, False
         if is_public_adoptable_feed(feed):
-            mstory = _find_matching_mstory(feed.pk, url, canon_url, domain_cache=domain_cache)
+            mstory = _find_matching_mstory(
+                feed.pk,
+                url,
+                canon_url,
+                story_date=story_date,
+                domain_cache=domain_cache,
+            )
 
     if mstory and feed:
         feed_id = int(mstory.story_feed_id)
