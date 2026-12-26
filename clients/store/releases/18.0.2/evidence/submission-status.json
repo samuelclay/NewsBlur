@@ -1,0 +1,23 @@
+{
+  "checked_at": "2026-12-26T18:40:04.025Z",
+  "release_version": "18.0.2",
+  "release_commit": "905590c69f0259190177b86dbab828048d5f2b1d",
+  "release_notes_source": "18.0",
+  "android": {
+    "version_code": 310,
+    "version_name": "18.0.2",
+    "release_tag": "Android_18.0.2",
+    "bundle_sha256": "40eacb8c82a09145f79ae62a435de4fe6f455be42bee046eb346c031f0ddf123",
+    "track": "production",
+    "rollout_percentage": 100,
+    "managed_publishing": false,
+    "state": "Changes in review",
+    "quick_checks": "Completed. Google Play confirmed production release 310 (18.0.2) is in review for full rollout.",
+    "localized_release_notes": 21,
+    "release_notes_source": "309 (18.0.1)",
+    "listing_changes_in_same_review": null
+  },
+  "verification": {
+    "android_unit_tests_passed": 1611
+  }
+}
