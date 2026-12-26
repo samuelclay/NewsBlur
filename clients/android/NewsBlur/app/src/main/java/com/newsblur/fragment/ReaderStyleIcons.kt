@@ -65,6 +65,7 @@ object ReaderStyleIcons {
             "st_row" to R.drawable.ic_reader_style_list_stacked,
             "st_show" to R.drawable.ic_reader_style_show,
             "st_image_tier" to R.drawable.ic_reader_style_image,
+            "st_image_side" to R.drawable.ic_reader_style_image,
             // The story titles' weight keeps the name it had before every text had one.
             "st_title" to R.drawable.ic_reader_style_weight,
             "st_place" to R.drawable.ic_reader_style_place_below,

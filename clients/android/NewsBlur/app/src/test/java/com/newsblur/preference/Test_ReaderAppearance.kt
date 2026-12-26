@@ -12,6 +12,7 @@ import com.newsblur.util.FeedListLayout
 import com.newsblur.util.FeedSet
 import com.newsblur.util.ListTextSize
 import com.newsblur.util.MarkStoryReadBehavior
+import com.newsblur.util.PrefConstants
 import com.newsblur.util.PrefConstants.ThemeValue
 import com.newsblur.util.ReaderAppearance
 import com.newsblur.util.ReaderAppearanceArea
@@ -1585,5 +1586,65 @@ class Test_ReaderAppearance {
         assertEquals("Per-feed override must preserve customized st_order", "date-author", appearance.value("st_order"))
         appearance.resetStyle(ReaderAppearanceArea.TITLES)
         assertEquals("Reset must restore st_order to author-date", "author-date", appearance.value("st_order"))
+    }
+
+    @Test
+    fun test_image_side_switches_left_right_and_legacy_settings_inherit_across_magazine_and_grid() {
+        // Legacy Settings choices (NONE preview, OFF thumbnails, COMPACT spacing) inherit cleanly into Magazine and Grid.
+        values[PrefConstants.STORIES_SHOW_PREVIEWS_STYLE] = StoryContentPreviewStyle.NONE.name
+        values[PrefConstants.STORIES_THUMBNAIL_STYLE] = ThumbnailStyle.OFF.name
+        values[PrefConstants.SPACING_STYLE] = SpacingStyle.COMPACT.name
+
+        assertEquals("title", appearance.value("sm_preview"))
+        assertEquals("title", appearance.value("sg_preview"))
+        assertEquals("none", appearance.value("sm_image"))
+        assertEquals("none", appearance.value("sg_aspect"))
+        assertEquals("compact", appearance.value("sm_spacing"))
+        assertEquals("compact", appearance.value("sg_spacing"))
+
+        // Mutating List preview, image, or feed spacing pins Magazine & Grid inherited values first.
+        appearance.set(ReaderAppearance.PREVIEW_TEXT, "medium")
+        appearance.set("st_image_tier", "large")
+        appearance.set(ReaderAppearance.FEED_SPACING, "airy")
+        assertEquals("title", appearance.value("sm_preview"))
+        assertEquals("title", appearance.value("sg_preview"))
+        assertEquals("none", appearance.value("sm_image"))
+        assertEquals("none", appearance.value("sg_aspect"))
+        assertEquals("compact", appearance.value("sm_spacing"))
+        assertEquals("compact", appearance.value("sg_spacing"))
+        assertEquals("large_right", appearance.value(ReaderAppearance.PREVIEW_IMAGE))
+
+        fun sideSetting() =
+            appearance
+                .groups(ReaderAppearanceArea.TITLES)
+                .flatMap { it.settings }
+                .firstOrNull { it.key == "st_image_side" }
+
+        // Standard with visible image shows Image side right under Image and preserves size across Left/Right switches.
+        val keys = appearance.groups(ReaderAppearanceArea.TITLES).flatMap { it.settings }.map { it.key }
+        assertEquals("st_image_side", keys[keys.indexOf("st_image_tier") + 1])
+        assertEquals("right", appearance.virtualValue("st_image_side"))
+        appearance.set("st_image_side", "left")
+        assertEquals("large_left", appearance.value(ReaderAppearance.PREVIEW_IMAGE))
+        assertEquals("left", appearance.virtualValue("st_image_side"))
+
+        // Hiding Image hides Image side.
+        appearance.set("st_image_tier", "none")
+        assertNull("Image=Hide must hide st_image_side", sideSetting())
+
+        // Wire, fixed-frame layouts, Dateline, and Block hide Image side.
+        for ((styleName, variantId) in listOf(
+            "wire" to "default",
+            "timeline" to "default",
+            "cover" to "default",
+            "duplex" to "default",
+            "gazette" to "front-page",
+            "card" to "banner",
+            "dateline" to "default",
+            "block" to "default",
+        )) {
+            appearance.applyStyle(styleName, ReaderAppearanceArea.TITLES, variantId)
+            assertNull("$styleName:$variantId must hide st_image_side", sideSetting())
+        }
     }
 }

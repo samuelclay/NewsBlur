@@ -663,6 +663,8 @@ people together to talk about the world.</string>
 
     <string name="settings_cat_story_list">Story List</string>
     <string name="settings_cat_story_layout">Story Layout</string>
+    <string name="settings_customize_story_titles_style">Customize story titles in Style</string>
+    <string name="settings_customize_story_titles_style_sum">Text previews, image previews, image side, density, and row styles</string>
     <string name="settings_app_icon">App Icon</string>
     <string name="settings_app_icon_choose">Choose Icon</string>
     <string name="settings_app_icon_summary">12 color flavors with light and dark variants.</string>

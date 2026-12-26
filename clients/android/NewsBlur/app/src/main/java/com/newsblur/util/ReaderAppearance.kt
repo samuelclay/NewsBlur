@@ -408,6 +408,7 @@ class ReaderAppearance(
                     else -> "medium"
                 }
             }
+            "st_image_side" -> if (value(PREVIEW_IMAGE).endsWith("_left")) "left" else "right"
             "sm_image_toggle" -> if (value("sm_image") == "none") "none" else "show"
             "sd_tags_tier" -> {
                 if (!isOn("sd_showtags")) {
@@ -437,6 +438,7 @@ class ReaderAppearance(
                     else -> "medium"
                 }
             }
+            "st_image_side" -> if ((baseline[PREVIEW_IMAGE] ?: "large_right").endsWith("_left")) "left" else "right"
             "sm_image_toggle" -> if (baseline["sm_image"] == "none") "none" else "show"
             "sd_tags_tier" -> {
                 if (baseline["sd_showtags"] == "off") {
@@ -471,6 +473,14 @@ class ReaderAppearance(
             "st_siteicon" -> if (prefs.getString("st_site", null) == "off") "off" else null
             "sm_siteicon" -> if (prefs.getString("sm_site", null) == "off") "off" else null
             "sg_siteicon" -> if (prefs.getString("sg_site", null) == "off") "off" else null
+            // ReaderAppearance.kt: preserve legacy Settings hide-preview, hide-image, and spacing choices
+            // in Magazine and Grid until the reader explicitly customizes those views.
+            "sm_preview", "sg_preview" ->
+                if (prefs.getString(PrefConstants.STORIES_SHOW_PREVIEWS_STYLE, null) == StoryContentPreviewStyle.NONE.name) "title" else null
+            "sm_image", "sg_aspect" ->
+                if (prefs.getString(PrefConstants.STORIES_THUMBNAIL_STYLE, null) == ThumbnailStyle.OFF.name) "none" else null
+            "sm_spacing", "sg_spacing" ->
+                prefs.getString(PrefConstants.SPACING_STYLE, null)?.let { spacingValue(it) }
             else -> null
         }
 
@@ -582,6 +592,17 @@ class ReaderAppearance(
                 notifyChanged(PREVIEW_IMAGE)
                 return true
             }
+            "st_image_side" -> {
+                val curIp = value(PREVIEW_IMAGE)
+                if (curIp.isNotEmpty() && curIp != "none") {
+                    val size = if (curIp.startsWith("large_")) "large" else "small"
+                    val side = if (newValue == "left") "left" else "right"
+                    write(PREVIEW_IMAGE, "${size}_$side")
+                    recordPinnedCustomizeKey(PREVIEW_IMAGE, ReaderAppearanceArea.TITLES)
+                    notifyChanged(PREVIEW_IMAGE)
+                }
+                return true
+            }
             "sm_image_toggle" -> {
                 if (newValue == "none") {
                     write("sm_image", "none")
@@ -637,10 +658,28 @@ class ReaderAppearance(
         newValue: String,
     ) {
         when (key) {
-            PREVIEW_TEXT ->
-                prefs.edit { putString(PrefConstants.STORIES_SHOW_PREVIEWS_STYLE, PREVIEW_TEXT_STYLES[newValue] ?: return) }
-            PREVIEW_IMAGE ->
-                prefs.edit { putString(PrefConstants.STORIES_THUMBNAIL_STYLE, PREVIEW_IMAGE_STYLES[newValue] ?: return) }
+            PREVIEW_TEXT -> {
+                val styleName = PREVIEW_TEXT_STYLES[newValue] ?: return
+                val wasHidden = prefs.getString(PrefConstants.STORIES_SHOW_PREVIEWS_STYLE, null) == StoryContentPreviewStyle.NONE.name
+                prefs.edit {
+                    if (wasHidden) {
+                        if (prefs.getString("sm_preview", null).isNullOrEmpty()) putString("sm_preview", "title")
+                        if (prefs.getString("sg_preview", null).isNullOrEmpty()) putString("sg_preview", "title")
+                    }
+                    putString(PrefConstants.STORIES_SHOW_PREVIEWS_STYLE, styleName)
+                }
+            }
+            PREVIEW_IMAGE -> {
+                val thumbName = PREVIEW_IMAGE_STYLES[newValue] ?: return
+                val wasOff = prefs.getString(PrefConstants.STORIES_THUMBNAIL_STYLE, null) == ThumbnailStyle.OFF.name
+                prefs.edit {
+                    if (wasOff) {
+                        if (prefs.getString("sm_image", null).isNullOrEmpty()) putString("sm_image", "none")
+                        if (prefs.getString("sg_aspect", null).isNullOrEmpty()) putString("sg_aspect", "none")
+                    }
+                    putString(PrefConstants.STORIES_THUMBNAIL_STYLE, thumbName)
+                }
+            }
             FEED_SIZE -> {
                 // The story list keeps the size it was following, so the two move apart instead of together.
                 val titles = value(TITLE_SIZE)
@@ -651,8 +690,13 @@ class ReaderAppearance(
             }
             FEED_SPACING -> {
                 val titles = globalValue(TITLE_SPACING)
+                val priorFeedSpacing = prefs.getString(PrefConstants.SPACING_STYLE, null)?.let { spacingValue(it) }
                 prefs.edit {
                     putString(STORY_LIST_SPACING_PREF, spacingName(titles))
+                    if (priorFeedSpacing != null) {
+                        if (prefs.getString("sm_spacing", null).isNullOrEmpty()) putString("sm_spacing", priorFeedSpacing)
+                        if (prefs.getString("sg_spacing", null).isNullOrEmpty()) putString("sg_spacing", priorFeedSpacing)
+                    }
                     putString(PrefConstants.SPACING_STYLE, spacingName(newValue))
                 }
             }
@@ -1363,6 +1407,24 @@ class ReaderAppearance(
                     }
                     if (style.name != "wire") {
                         add(spectrum("st_image_tier", R.string.reader_style_group_image, imageOptions, isVirtual = true))
+                        val showsImageSide =
+                            !usesFixedTitleImageFrame(style.name, variant.id) &&
+                                style.name != "dateline" &&
+                                style.name != "block" &&
+                                value(PREVIEW_IMAGE) != "none"
+                        if (showsImageSide) {
+                            add(
+                                spectrum(
+                                    "st_image_side",
+                                    R.string.reader_style_image_side,
+                                    listOf(
+                                        option("left", R.string.reader_style_left),
+                                        option("right", R.string.reader_style_right),
+                                    ),
+                                    isVirtual = true,
+                                ),
+                            )
+                        }
                     }
                     add(spectrum("st_title", R.string.reader_style_group_title, weightOptions))
                     add(spectrum("st_read", R.string.reader_style_read_stories, readOptions))
