@@ -190,5 +190,6 @@
 - (IBAction)doDeactivateSearch:(id)sender;
 - (void)deactivateSearch;
 - (void)updateStoryTitlesHeaderPillState;
+- (void)configureAdaptiveStoryToolbar;
 
 @end

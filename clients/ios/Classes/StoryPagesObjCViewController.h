@@ -221,5 +221,6 @@
 - (void)finishMarkAsUnsaved:(NSDictionary *)params;
 - (BOOL)failedMarkAsUnsaved:(NSDictionary *)params;
 - (BOOL)failedMarkAsUnread:(NSDictionary *)params;
+- (void)prepareVerticalReaderToolbarForNavigationPush;
 
 @end

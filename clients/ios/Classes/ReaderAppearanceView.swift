@@ -272,6 +272,10 @@ enum ReaderTitlesViewMode: String, CaseIterable, Identifiable {
                                                 previousPositionValue: previousValue)
         }
         if canLiveSwitch {
+            // ReaderAppearanceView.swift exits Duo Fullscreen when the reader explicitly selects List, Magazine, or Grid.
+            if self != .split {
+                NewsBlurAppDelegate.shared?.detailViewController?.exitDuoFullscreenIfNeeded(forExplicitPosition: targetValue)
+            }
             NewsBlurAppDelegate.shared?.detailViewController?.updateLayout(reload: true, fetchFeeds: false)
         }
     }
@@ -286,6 +290,10 @@ enum ReaderTitlesViewMode: String, CaseIterable, Identifiable {
             ReaderAppearance.clearLayoutOverride(feedId: feedId)
         }
         if Self.canSwitchActiveFeedLayout {
+            // ReaderAppearanceView.swift exits Duo Fullscreen when reverting to a non-left global default layout.
+            let fallbackPosition = UserDefaults.standard.string(forKey: "story_titles_position")
+                ?? DetailViewController.LayoutValue.left
+            NewsBlurAppDelegate.shared?.detailViewController?.exitDuoFullscreenIfNeeded(forExplicitPosition: fallbackPosition)
             NewsBlurAppDelegate.shared?.detailViewController?.updateLayout(reload: true, fetchFeeds: false)
         }
         return defaultMode(compactPhone: compactPhone)
@@ -303,6 +311,10 @@ enum ReaderTitlesViewMode: String, CaseIterable, Identifiable {
             ReaderAppearance.clearLayoutOverride(feedId: feedId)
         }
         if Self.canSwitchActiveFeedLayout {
+            // ReaderAppearanceView.swift exits Duo Fullscreen when promoting a non-split layout as default.
+            if mode != .split {
+                NewsBlurAppDelegate.shared?.detailViewController?.exitDuoFullscreenIfNeeded(forExplicitPosition: targetGlobal)
+            }
             NewsBlurAppDelegate.shared?.detailViewController?.updateLayout(reload: true, fetchFeeds: false)
         }
     }
@@ -2259,10 +2271,11 @@ class ReaderAppearancePresenter: NSObject {
         let barButtonItem: UIBarButtonItem? = nil
         #endif
         // ReaderAppearanceView.swift: switching between Split/List and Magazine/Grid inside the Style sheet can
-        // replace FeedDetailViewController (DetailViewController.addResetFeedDetail). Hosting the sheet/popover on
-        // the stable window root keeps it open smoothly while the live feed view switches right behind it.
+        // replace FeedDetailViewController (DetailViewController.addResetFeedDetail) or swap StoryPagesObjCViewController
+        // (DetailViewController.checkViewControllers). Hosting the sheet/popover on the stable window root keeps
+        // it open smoothly while the live reader view switches right behind it.
         let hostPresenter: UIViewController
-        if presenter is FeedDetailObjCViewController,
+        if (presenter is FeedDetailObjCViewController || presenter is StoryPagesObjCViewController),
            let root = presenter.viewIfLoaded?.window?.rootViewController,
            root.presentedViewController == nil {
             hostPresenter = root

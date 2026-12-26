@@ -694,12 +694,16 @@ static BOOL NBBoolPreferenceValue(id value) {
             // bottom [Style, Settings] glass pill stay two distinct segmented groups.
             UIBarButtonItem *groupSeparator = [UIBarButtonItem fixedSpaceItem];
             groupSeparator.axisBehavior = UIBarButtonItemAxisBehaviorVerticalPreferred;
+            groupSeparator.identifier = @"feed-list-group-separator";
             self.verticalFeedToolbarItems = @[
                 add, filters[0], filters[1], filters[2], filters[3], groupSeparator, style, settings
             ];
             for (UIBarButtonItem *item in self.verticalFeedToolbarItems) {
                 item.axisBehavior = UIBarButtonItemAxisBehaviorVerticalPreferred;
                 if (item == groupSeparator) continue;
+                // FeedsObjCViewController.m assigns distinct transition identifiers so UIKit never matches
+                // feed items against identically named SF Symbols on Story Titles or Story Detail during pops.
+                item.identifier = item.accessibilityIdentifier;
                 // FeedsObjCViewController.m gives Add its own pill, groups the 4 intelligence filters together,
                 // and groups Style right above Settings in a shared bottom pill.
                 item.sharesBackground = [self.verticalIntelligenceItems containsObject:item] || item == style || item == settings;
@@ -724,18 +728,21 @@ static BOOL NBBoolPreferenceValue(id value) {
 - (void)updateVerticalFeedToolbarSelection {
 #if !TARGET_OS_MACCATALYST && __IPHONE_OS_VERSION_MAX_ALLOWED >= 270100
     if (@available(iOS 27.1, *)) {
+        UIColor *defaultTint = self.addBarButton.tintColor;
         for (UIBarButtonItem *item in self.verticalFeedToolbarItems) {
             if ([self.verticalIntelligenceItems containsObject:item] || (!item.image && !item.title)) continue;
-            if (![item.tintColor isEqual:self.addBarButton.tintColor]) {
-                item.tintColor = self.addBarButton.tintColor;
+            BOOL sameTint = (item.tintColor == defaultTint) || [item.tintColor isEqual:defaultTint];
+            if (!sameTint) {
+                item.tintColor = defaultTint;
             }
         }
         UIColor *selectionGlassTint = [IntelligenceFilterCalloutView verticalToolbarSelectionTint];
         for (UIBarButtonItem *item in self.verticalIntelligenceItems) {
             BOOL selected = item.tag == self.intelligenceControl.selectedSegmentIndex;
             if (item.selected != selected) item.selected = selected;
-            UIColor *targetTint = selected ? selectionGlassTint : self.addBarButton.tintColor;
-            if (![item.tintColor isEqual:targetTint]) {
+            UIColor *targetTint = selected ? selectionGlassTint : defaultTint;
+            BOOL sameTint = (item.tintColor == targetTint) || [item.tintColor isEqual:targetTint];
+            if (!sameTint) {
                 item.tintColor = targetTint;
             }
             UIImage *icon = [IntelligenceFilterCalloutView verticalToolbarIconForSegment:item.tag selected:selected size:16];
@@ -807,13 +814,6 @@ static BOOL NBBoolPreferenceValue(id value) {
 
     [self updateSidebarButton];
 
-    // Defer toolbar item configuration to the next run loop iteration so the toolbar
-    // has been laid out with a non-zero width, avoiding constraint conflicts.
-    dispatch_async(dispatch_get_main_queue(), ^{
-        UIInterfaceOrientation orientation = self.view.window.windowScene.interfaceOrientation;
-        [self configureFeedToolbarItemsForOrientation:orientation];
-    });
-
     NSUserDefaults *userPreferences = [NSUserDefaults standardUserDefaults];
     NSInteger intelligenceLevel = [userPreferences integerForKey:@"selectedIntelligence"];
     
@@ -834,6 +834,19 @@ static BOOL NBBoolPreferenceValue(id value) {
         self.viewShowingAllFeeds = YES;
         [self.intelligenceControl setSelectedSegmentIndex:0];
         [appDelegate setSelectedIntelligence:0];
+    }
+
+    if ([self usesVerticalFeedToolbar]) {
+        // FeedsObjCViewController.m configures vertical toolbar items synchronously so UIKit reads the
+        // settled items and selection before starting a navigation transition.
+        [self configureFeedToolbarItemsForOrientation:self.view.window.windowScene.interfaceOrientation];
+    } else {
+        // Defer toolbar item configuration to the next run loop iteration so the toolbar
+        // has been laid out with a non-zero width, avoiding constraint conflicts.
+        dispatch_async(dispatch_get_main_queue(), ^{
+            UIInterfaceOrientation orientation = self.view.window.windowScene.interfaceOrientation;
+            [self configureFeedToolbarItemsForOrientation:orientation];
+        });
     }
     
 //    [MBProgressHUD hideHUDForView:appDelegate.detailViewController.view animated:NO];

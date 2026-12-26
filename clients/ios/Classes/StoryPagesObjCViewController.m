@@ -86,6 +86,12 @@
 @property (nonatomic) BOOL lastUsedVerticalToolbar;
 @property (nonatomic) BOOL lastUsedCustomToolbar;
 @property (nonatomic) BOOL lastVerticalPagingWasHorizontal;
+@property (nonatomic, copy) NSString *appliedDuoFullscreenSymbol;
+@property (nonatomic, copy) NSString *appliedVerticalPreviousSymbol;
+@property (nonatomic, copy) NSString *appliedVerticalNextSymbol;
+@property (nonatomic) BOOL hasAppliedVerticalAutoscrollMenu;
+@property (nonatomic) BOOL appliedVerticalAutoscrollMenuActive;
+@property (nonatomic, copy) NSString *appliedVerticalAutoscrollMenuLanguage;
 @property (nonatomic, weak) UIViewController *nativeHeaderScrollOwner;
 @property (nonatomic, weak) UIScrollView *nativeHeaderScrollView;
 @property (nonatomic, weak) UIScrollView *previousHeaderScrollView;
@@ -579,6 +585,23 @@
                                              selector:@selector(duoPagedPreferencesDidChange:)
                                                  name:DuoPagedReaderPreferences.didChangeNotification
                                                object:nil];
+
+    // StoryPagesObjCViewController.m populates vertical toolbar items early so UIKit has them before push starts.
+    [self prepareVerticalReaderToolbarForNavigationPush];
+}
+
+- (void)willMoveToParentViewController:(UIViewController *)parent {
+    [super willMoveToParentViewController:parent];
+#if !TARGET_OS_MACCATALYST && __IPHONE_OS_VERSION_MAX_ALLOWED >= 270100
+    if (@available(iOS 27.1, *)) {
+        if ([parent isKindOfClass:UINavigationController.class] &&
+            [Utilities usesSystemVerticalBar:parent.traitCollection]) {
+            // StoryPagesObjCViewController.m populates vertical toolbar items synchronously on navigation attachment.
+            [self loadViewIfNeeded];
+            [self prepareVerticalReaderToolbarForNavigationPush];
+        }
+    }
+#endif
 }
 
 - (void)duoPagedPreferencesDidChange:(NSNotification *)notification {
@@ -778,7 +801,7 @@
         [self.nextPage updateContentInsetForNavigationBarAlpha:1.0 maintainVisualPosition:NO force:YES];
         [self.previousPage updateContentInsetForNavigationBarAlpha:1.0 maintainVisualPosition:NO force:YES];
     } else {
-        if (!self.isPagedChromeImmersive) {
+        if (!self.isPagedChromeImmersive && self.navigationController.navigationBarHidden) {
             [self.navigationController setNavigationBarHidden:NO animated:animated];
         }
         self.storyToolbar.hidden = YES;
@@ -851,10 +874,11 @@
 
 - (void)viewDidLayoutSubviews {
     [self updateReaderToolbarPresentation];
-    // StoryPagesObjCViewController.m starts individual controls once their persistent bars are visible.
+    // StoryPagesObjCViewController.m starts individual controls once their persistent bars are visible,
+    // leaving UIKit's native vertical sidebar chrome untouched.
     [self.traverseBar updateMotion];
     [self.storyToolbar updateMotion];
-    if (![self hasHiddenReaderAncestor] && self.view.window && self.navigationController.topViewController == (self.isPhoneOrCompact ? self : appDelegate.detailViewController)) {
+    if (!self.usesVerticalReaderToolbar && ![self hasHiddenReaderAncestor] && self.view.window && self.navigationController.topViewController == (self.isPhoneOrCompact ? self : appDelegate.detailViewController)) {
         [ReaderMotion toolbarControls:self.navigationController.navigationBar];
         [ReaderMotion toolbarControls:self.navigationController.toolbar];
     }
@@ -931,10 +955,16 @@
     navController.interactivePopGestureRecognizer.delegate = appDelegate.feedDetailViewController.standardInteractivePopGestureDelegate;
 
 #if !TARGET_OS_MACCATALYST
-    [navController setNavigationBarHidden:NO animated:YES];
+    if (navController.navigationBarHidden || self.useCustomToolbar) {
+        [navController setNavigationBarHidden:NO animated:YES];
+    }
 #endif
-    navController.navigationBar.alpha = 1.0;
-    navController.navigationBar.userInteractionEnabled = YES;
+    if (navController.navigationBar.alpha != 1.0) {
+        navController.navigationBar.alpha = 1.0;
+    }
+    if (!navController.navigationBar.userInteractionEnabled) {
+        navController.navigationBar.userInteractionEnabled = YES;
+    }
 
     self.autoscrollActive = NO;
 
@@ -1119,11 +1149,20 @@
     item.accessibilityIdentifier = identifier;
 #if !TARGET_OS_MACCATALYST && __IPHONE_OS_VERSION_MAX_ALLOWED >= 270100
     if (@available(iOS 27.1, *)) {
+        item.identifier = identifier;
         item.axisBehavior = UIBarButtonItemAxisBehaviorVerticalPreferred;
         item.sharesBackground = NO;
     }
 #endif
     return item;
+}
+
+- (void)prepareVerticalReaderToolbarForNavigationPush {
+    if (!self.storyToolbar || !self.usesVerticalReaderToolbar) return;
+    [self prepareVerticalReaderToolbar];
+    if (self.toolbarItems != self.verticalReaderToolbarItems) {
+        self.toolbarItems = self.verticalReaderToolbarItems;
+    }
 }
 
 - (void)prepareVerticalReaderToolbar {
@@ -1146,6 +1185,7 @@
     self.temporaryFullScreenButton.accessibilityIdentifier = @"reader-fullscreen";
 #if !TARGET_OS_MACCATALYST && __IPHONE_OS_VERSION_MAX_ALLOWED >= 270100
     if (@available(iOS 27.1, *)) {
+        self.temporaryFullScreenButton.identifier = @"reader-fullscreen";
         self.temporaryFullScreenButton.axisBehavior = UIBarButtonItemAxisBehaviorVerticalPreferred;
         self.temporaryFullScreenButton.visibilityPriority = UIBarButtonItemVisibilityPriorityHigh;
         self.temporaryFullScreenButton.sharesBackground = NO;
@@ -1172,12 +1212,27 @@
 - (void)updateDuoFullscreenButton {
     if (!self.usesVerticalReaderToolbar) return;
     DetailViewController *detail = self.appDelegate.detailViewController;
-    self.temporaryFullScreenButton.hidden = !detail.canToggleDuoFullscreenReader;
-    self.verticalProgressButton.hidden = detail.canToggleDuoFullscreenReader;
-    self.temporaryFullScreenButton.target = detail;
-    self.temporaryFullScreenButton.accessibilityValue = detail.isDuoFullscreenReader ? [NBLocalization text:@"On"] : [NBLocalization text:@"Off"];
+    BOOL canToggle = detail.canToggleDuoFullscreenReader;
+    if (self.temporaryFullScreenButton.hidden != !canToggle) {
+        self.temporaryFullScreenButton.hidden = !canToggle;
+    }
+    if (self.verticalProgressButton.hidden != canToggle) {
+        self.verticalProgressButton.hidden = canToggle;
+    }
+    if (self.temporaryFullScreenButton.target != detail) {
+        self.temporaryFullScreenButton.target = detail;
+    }
+    NSString *value = detail.isDuoFullscreenReader ? [NBLocalization text:@"On"] : [NBLocalization text:@"Off"];
+    BOOL sameValue = (self.temporaryFullScreenButton.accessibilityValue == value) ||
+        [self.temporaryFullScreenButton.accessibilityValue isEqualToString:value];
+    if (!sameValue) {
+        self.temporaryFullScreenButton.accessibilityValue = value;
+    }
     NSString *symbol = detail.isDuoFullscreenReader ? @"rectangle.split.2x1" : @"arrow.left.and.right";
-    self.temporaryFullScreenButton.image = [UIImage systemImageNamed:symbol];
+    if (![self.appliedDuoFullscreenSymbol isEqualToString:symbol]) {
+        self.appliedDuoFullscreenSymbol = symbol;
+        self.temporaryFullScreenButton.image = [UIImage systemImageNamed:symbol];
+    }
 }
 
 - (void)updateReaderToolbarPresentation {
@@ -1190,8 +1245,13 @@
     UIViewController *owner = self.isPhoneOrCompact ? self : appDelegate.detailViewController;
     BOOL readerHidden = [self hasHiddenReaderAncestor];
     BOOL ownsNavigationChrome = navigation.topViewController == owner && !readerHidden && !appDelegate.detailViewController.isDiscoverSitesVisible;
-    if (!ownsNavigationChrome && self.verticalToolbarOwner.toolbarItems == self.verticalReaderToolbarItems && self.verticalReaderToolbarItems) {
-        self.verticalToolbarOwner.toolbarItems = nil;
+    if (!ownsNavigationChrome && self.verticalToolbarOwner &&
+        self.verticalToolbarOwner.toolbarItems == self.verticalReaderToolbarItems && self.verticalReaderToolbarItems) {
+        // StoryPagesObjCViewController.m clears only a shared DetailViewController owner when hidden or
+        // showing Discover; compact StoryPages keeps self.toolbarItems intact to avoid nil->12 pop churn.
+        if (self.verticalToolbarOwner != self) {
+            self.verticalToolbarOwner.toolbarItems = nil;
+        }
         if (self.verticalToolbarOwner == navigation.topViewController) [navigation setToolbarHidden:YES animated:NO];
         self.verticalToolbarOwner = nil;
     }
@@ -1209,7 +1269,8 @@
         self.traverseView.hidden = YES;
         self.autoscrollView.hidden = YES;
         if (self.toolbarItems != self.verticalReaderToolbarItems) self.toolbarItems = self.verticalReaderToolbarItems;
-        if (self.verticalToolbarOwner != owner && self.verticalToolbarOwner.toolbarItems == self.verticalReaderToolbarItems) {
+        if (self.verticalToolbarOwner != owner && self.verticalToolbarOwner != self &&
+            self.verticalToolbarOwner.toolbarItems == self.verticalReaderToolbarItems) {
             self.verticalToolbarOwner.toolbarItems = nil;
         }
         if (ownsNavigationChrome) {
@@ -1234,7 +1295,10 @@
         }
         self.isNavigationBarFaded = NO;
         self.navigationBarFadeAlpha = 1;
-        self.verticalMarkReadButton.hidden = appDelegate.detailViewController.storyTitlesOnLeft;
+        BOOL hideMarkRead = appDelegate.detailViewController.storyTitlesOnLeft;
+        if (self.verticalMarkReadButton.hidden != hideMarkRead) {
+            self.verticalMarkReadButton.hidden = hideMarkRead;
+        }
     } else if (changed) {
         if (self.verticalToolbarOwner.toolbarItems == self.verticalReaderToolbarItems) self.verticalToolbarOwner.toolbarItems = nil;
         self.verticalToolbarOwner = nil;
@@ -2565,18 +2629,30 @@
     [self.autoscrollSlowerButton setBackgroundImage:[[ThemeManager themeManager] themedImage:[UIImage imageNamed:@"autoscroll_slower.png"]]  forState:UIControlStateNormal];
     [self.autoscrollFasterButton setBackgroundImage:[[ThemeManager themeManager] themedImage:[UIImage imageNamed:@"autoscroll_faster.png"]]  forState:UIControlStateNormal];
     if (self.verticalAutoscrollButton) {
-        self.verticalAutoscrollButton.hidden = !self.autoscrollAvailable;
-        __weak typeof(self) weakSelf = self;
-        UIAction *pause = [UIAction actionWithTitle:self.autoscrollActive ? [NBLocalization text:@"Pause"] : [NBLocalization text:@"Resume"]
-                                             image:[UIImage systemImageNamed:self.autoscrollActive ? @"pause" : @"play"]
-                                        identifier:nil handler:^(__kindof UIAction *action) { [weakSelf autoscrollPauseResume:nil]; }];
-        UIAction *slower = [UIAction actionWithTitle:[NBLocalization text:@"Slower"] image:[UIImage systemImageNamed:@"tortoise"]
-                                         identifier:nil handler:^(__kindof UIAction *action) { [weakSelf autoscrollSlower:nil]; }];
-        UIAction *faster = [UIAction actionWithTitle:[NBLocalization text:@"Faster"] image:[UIImage systemImageNamed:@"hare"]
-                                         identifier:nil handler:^(__kindof UIAction *action) { [weakSelf autoscrollFaster:nil]; }];
-        UIAction *stop = [UIAction actionWithTitle:[NBLocalization text:@"Stop autoscroll"] image:[UIImage systemImageNamed:@"stop"]
-                                       identifier:nil handler:^(__kindof UIAction *action) { [weakSelf autoscrollDisable:nil]; }];
-        self.verticalAutoscrollButton.menu = [UIMenu menuWithTitle:[NBLocalization text:@"Autoscroll"] children:@[pause, slower, faster, stop]];
+        BOOL hideAutoscroll = !self.autoscrollAvailable;
+        if (self.verticalAutoscrollButton.hidden != hideAutoscroll) {
+            self.verticalAutoscrollButton.hidden = hideAutoscroll;
+        }
+        BOOL menuActive = self.autoscrollActive;
+        NSString *menuLanguage = [NBLocalization resolvedLanguage];
+        if (!self.hasAppliedVerticalAutoscrollMenu ||
+            self.appliedVerticalAutoscrollMenuActive != menuActive ||
+            ![self.appliedVerticalAutoscrollMenuLanguage isEqualToString:menuLanguage]) {
+            self.hasAppliedVerticalAutoscrollMenu = YES;
+            self.appliedVerticalAutoscrollMenuActive = menuActive;
+            self.appliedVerticalAutoscrollMenuLanguage = menuLanguage;
+            __weak typeof(self) weakSelf = self;
+            UIAction *pause = [UIAction actionWithTitle:menuActive ? [NBLocalization text:@"Pause"] : [NBLocalization text:@"Resume"]
+                                                 image:[UIImage systemImageNamed:menuActive ? @"pause" : @"play"]
+                                            identifier:nil handler:^(__kindof UIAction *action) { [weakSelf autoscrollPauseResume:nil]; }];
+            UIAction *slower = [UIAction actionWithTitle:[NBLocalization text:@"Slower"] image:[UIImage systemImageNamed:@"tortoise"]
+                                             identifier:nil handler:^(__kindof UIAction *action) { [weakSelf autoscrollSlower:nil]; }];
+            UIAction *faster = [UIAction actionWithTitle:[NBLocalization text:@"Faster"] image:[UIImage systemImageNamed:@"hare"]
+                                             identifier:nil handler:^(__kindof UIAction *action) { [weakSelf autoscrollFaster:nil]; }];
+            UIAction *stop = [UIAction actionWithTitle:[NBLocalization text:@"Stop autoscroll"] image:[UIImage systemImageNamed:@"stop"]
+                                           identifier:nil handler:^(__kindof UIAction *action) { [weakSelf autoscrollDisable:nil]; }];
+            self.verticalAutoscrollButton.menu = [UIMenu menuWithTitle:[NBLocalization text:@"Autoscroll"] children:@[pause, slower, faster, stop]];
+        }
     }
 }
 
@@ -2667,9 +2743,18 @@
     self.styleBarButton.customView.tintColor = toolbarButtonTint;
     originalStoryButton.tintColor = toolbarButtonTint;
     markReadBarButton.tintColor = toolbarButtonTint;
-    self.temporaryFullScreenButton.tintColor = toolbarButtonTint;
+    BOOL sameFullScreenTint = (self.temporaryFullScreenButton.tintColor == toolbarButtonTint) ||
+        [self.temporaryFullScreenButton.tintColor isEqual:toolbarButtonTint];
+    if (!sameFullScreenTint) {
+        self.temporaryFullScreenButton.tintColor = toolbarButtonTint;
+    }
     self.subscribeButton.tintColor = toolbarButtonTint;
-    for (UIBarButtonItem *item in self.verticalReaderToolbarItems) item.tintColor = toolbarButtonTint;
+    for (UIBarButtonItem *item in self.verticalReaderToolbarItems) {
+        BOOL sameTint = (item.tintColor == toolbarButtonTint) || [item.tintColor isEqual:toolbarButtonTint];
+        if (!sameTint) {
+            item.tintColor = toolbarButtonTint;
+        }
+    }
     UIButton *settingsButton = (UIButton *)fontSettingsButton.customView;
     if ([settingsButton isKindOfClass:[UIButton class]]) {
         settingsButton.tintColor = toolbarButtonTint;
@@ -4284,8 +4369,14 @@
         (readStoryCount == 1 &&
          [[appDelegate.readStories lastObject] isEqual:[appDelegate.activeStory objectForKey:@"story_hash"]]));
     [self.traverseBar updatePreviousEnabled:prevEnabled];
-    self.verticalPreviousButton.enabled = prevEnabled;
-    self.verticalPreviousButton.image = [UIImage systemImageNamed:horizontal ? @"chevron.backward" : @"chevron.up"];
+    if (self.verticalPreviousButton.enabled != prevEnabled) {
+        self.verticalPreviousButton.enabled = prevEnabled;
+    }
+    NSString *previousSymbol = horizontal ? @"chevron.backward" : @"chevron.up";
+    if (self.verticalPreviousButton && ![self.appliedVerticalPreviousSymbol isEqualToString:previousSymbol]) {
+        self.appliedVerticalPreviousSymbol = previousSymbol;
+        self.verticalPreviousButton.image = [UIImage systemImageNamed:previousSymbol];
+    }
 
     // Next/Done button state
     buttonNext.enabled = YES;
@@ -4299,17 +4390,35 @@
         [self.loadingIndicator stopAnimating];
         self.circularProgressView.hidden = NO;
     }
-    self.verticalNextButton.title = hasMoreUnread ? [NBLocalization text:@"Next unread story"] : [NBLocalization text:@"Done"];
-    self.verticalNextButton.accessibilityLabel = self.verticalNextButton.title;
-    self.verticalNextButton.image = [UIImage systemImageNamed:hasMoreUnread ? (horizontal ? @"chevron.forward" : @"chevron.down") : @"checkmark"];
+    if (self.verticalNextButton) {
+        NSString *nextTitle = hasMoreUnread ? [NBLocalization text:@"Next unread story"] : [NBLocalization text:@"Done"];
+        if (![self.verticalNextButton.title isEqualToString:nextTitle]) {
+            self.verticalNextButton.title = nextTitle;
+        }
+        if (![self.verticalNextButton.accessibilityLabel isEqualToString:nextTitle]) {
+            self.verticalNextButton.accessibilityLabel = nextTitle;
+        }
+        NSString *nextSymbol = hasMoreUnread ? (horizontal ? @"chevron.forward" : @"chevron.down") : @"checkmark";
+        if (![self.appliedVerticalNextSymbol isEqualToString:nextSymbol]) {
+            self.appliedVerticalNextSymbol = nextSymbol;
+            self.verticalNextButton.image = [UIImage systemImageNamed:nextSymbol];
+        }
+    }
 
     // Progress indicator (reuses unreadCount above instead of scanning every feed a second time).
     float unreads = (float)unreadCount;
     float total = [appDelegate originalStoryCount];
     float progress = (total - unreads) / total;
     [self.traverseBar updateProgress:progress];
-    self.verticalProgressButton.title = [NBLocalization plural:@"%@ unread stories" count:@(unreadCount)];
-    self.verticalProgressButton.accessibilityLabel = self.verticalProgressButton.title;
+    if (self.verticalProgressButton) {
+        NSString *progressTitle = [NBLocalization plural:@"%@ unread stories" count:@(unreadCount)];
+        if (![self.verticalProgressButton.title isEqualToString:progressTitle]) {
+            self.verticalProgressButton.title = progressTitle;
+        }
+        if (![self.verticalProgressButton.accessibilityLabel isEqualToString:progressTitle]) {
+            self.verticalProgressButton.accessibilityLabel = progressTitle;
+        }
+    }
 }
 
 - (void)updateUITestStoryStateProbe {
@@ -4360,18 +4469,27 @@
     fontSettingsButton.enabled = enabled;
     self.styleBarButton.enabled = enabled;
     self.storyToolbar.styleButton.enabled = enabled;
-    self.verticalStyleButton.enabled = enabled;
+    if (self.verticalStyleButton.enabled != enabled) self.verticalStyleButton.enabled = enabled;
     self.storyActionsBarButton.enabled = enabled;
     self.storyToolbar.storyActionsButton.enabled = enabled;
-    self.verticalStoryActionsButton.enabled = enabled;
+    if (self.verticalStoryActionsButton.enabled != enabled) self.verticalStoryActionsButton.enabled = enabled;
     originalStoryButton.enabled = enabled;
-    self.verticalTextButton.enabled = enabled;
-    self.verticalTextButton.selected = storyViewController.inTextView;
-    self.verticalTextButton.title = storyViewController.inTextView ? [NBLocalization text:@"Story view"] : [NBLocalization text:@"Text view"];
-    self.verticalTextButton.accessibilityLabel = self.verticalTextButton.title;
-    self.verticalSendButton.enabled = enabled;
-    self.verticalSettingsButton.enabled = enabled;
-    self.verticalOriginalButton.enabled = enabled;
+    if (self.verticalTextButton.enabled != enabled) self.verticalTextButton.enabled = enabled;
+    if (self.verticalTextButton.selected != storyViewController.inTextView) {
+        self.verticalTextButton.selected = storyViewController.inTextView;
+    }
+    if (self.verticalTextButton) {
+        NSString *textTitle = storyViewController.inTextView ? [NBLocalization text:@"Story view"] : [NBLocalization text:@"Text view"];
+        if (![self.verticalTextButton.title isEqualToString:textTitle]) {
+            self.verticalTextButton.title = textTitle;
+        }
+        if (![self.verticalTextButton.accessibilityLabel isEqualToString:textTitle]) {
+            self.verticalTextButton.accessibilityLabel = textTitle;
+        }
+    }
+    if (self.verticalSendButton.enabled != enabled) self.verticalSendButton.enabled = enabled;
+    if (self.verticalSettingsButton.enabled != enabled) self.verticalSettingsButton.enabled = enabled;
+    if (self.verticalOriginalButton.enabled != enabled) self.verticalOriginalButton.enabled = enabled;
 
 #if TARGET_OS_MACCATALYST
     if (@available(macCatalyst 16.0, *)) {

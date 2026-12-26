@@ -303,6 +303,7 @@ class DetailViewController: BaseViewController {
                                                              compactPhone: isPhone && isPhoneOrCompact,
                                                              previousPositionValue: previousPosition)
             
+            exitDuoFullscreenIfNeeded(forExplicitPosition: targetValue)
             updateLayout(reload: true, fetchFeeds: true)
         }
     }
@@ -1214,6 +1215,74 @@ class DetailViewController: BaseViewController {
             storyPagesViewController?.viewIfLoaded?.setNeedsLayout()
             navigationController?.view.setNeedsLayout()
         }
+    }
+
+    /// DetailViewController.swift exits Duo Fullscreen Reader when the user explicitly selects a non-left
+    /// story titles layout (List, Magazine, Grid, Top, or Bottom), while keeping Duo Fullscreen active for
+    /// Split (`titles_on_left`) and passive feed switches.
+    @objc(exitDuoFullscreenIfNeededForExplicitPosition:)
+    func exitDuoFullscreenIfNeeded(forExplicitPosition positionValue: String?) {
+        guard isDuoFullscreenReader, let positionValue else { return }
+        guard [LayoutValue.list,
+               LayoutValue.magazine,
+               LayoutValue.grid,
+               LayoutValue.top,
+               LayoutValue.bottom].contains(positionValue) else { return }
+
+        clearDuoFullscreenExpansionGuard()
+        finishDuoSourceEntrance()
+        hasPendingDuoFullscreenRestoration = false
+        duoFullscreenPresentationBeforeBackground = nil
+        preCollapseDuoFullscreenPresentation = nil
+        expandedFeedsReveal = nil
+
+        duoFullscreenRequested = false
+        if let username = appDelegate.activeUsername, !username.isEmpty {
+            UserDefaults.standard.set(false, forKey: Key.duoFullscreenReader(forAccount: username))
+        }
+
+        if let split = appDelegate.splitViewController {
+            split.preferredDisplayMode = .secondaryOnly
+            if let behavior = duoPreviousSplitBehavior {
+                split.preferredSplitBehavior = behavior
+            }
+            if !split.isFeedsListHidden || split.displayMode != .secondaryOnly {
+                UIView.performWithoutAnimation {
+                    split.hide(.primary)
+                }
+            }
+        }
+        duoPreviousSplitBehavior = nil
+
+        fullscreenSidebarPresentationState = .storyTitles
+        if let titles = feedDetailViewController {
+            removeFromFeedsNavigation(viewController: titles)
+        }
+
+        navigationItem.titleView = appDelegate.makeFeedTitle(appDelegate.storiesCollection?.activeFeed)
+        feedDetailViewController?.updateDuoFullscreenSidebarGestures()
+        if let previous = duoPreviousPresentsWithGesture {
+            appDelegate.splitViewController?.presentsWithGesture = previous
+        }
+        duoPreviousPresentsWithGesture = nil
+        if let previous = duoPreviousDisplayModeButtonVisibility {
+            appDelegate.splitViewController?.displayModeButtonVisibility = previous
+        }
+        duoPreviousDisplayModeButtonVisibility = nil
+        appDelegate.splitViewController?.updateDuoEmptyReaderProtection(for: self)
+        if let split = appDelegate.splitViewController {
+            feedDetailViewController?.updateSidebarButton(for: split.displayMode)
+        }
+        storyPagesViewController?.updateStoryTitleNavigationButtons()
+        if let pages = storyPagesViewController, pages !== listStoryPagesViewController {
+            pages.updateDuoPagedReaderMode()
+        }
+        listStoryPagesViewController.updateDuoPagedReaderMode()
+        updateDuoFullBleedChrome()
+        appDelegate.splitViewController?.updateDuoFullBleedChrome()
+        storyPagesViewController?.updateDuoStatusBarAppearance(animated: false)
+        storyPagesViewController?.viewIfLoaded?.setNeedsLayout()
+        navigationController?.view.setNeedsLayout()
     }
 
     @objc var areStoryTitlesCollapsed: Bool {
@@ -3218,8 +3287,12 @@ private extension DetailViewController {
                 moveStoriesToDetailContainer()
             }
         } else {
+            let previousStoryPages = storyPagesViewController
             storyPagesViewController = gridStoryPagesViewController
             _ = storyPagesViewController?.view
+            if previousStoryPages !== gridStoryPagesViewController {
+                previousStoryPages?.updateDuoPagedReaderMode()
+            }
         }
         
         if storyTitlesInGridView {
@@ -3246,6 +3319,12 @@ private extension DetailViewController {
             horizontalDividerViewBottomConstraint.constant = -6
             horizontalDividerView?.isHidden = true
             wasGridView = true
+            // DetailViewController.swift clears full-bleed paged chrome, hidden status bar, and negative
+            // top constraint left behind when transitioning from Split or Duo 2-up Fullscreen into Grid/List/Magazine.
+            updateDuoFullBleedChrome()
+            appDelegate.splitViewController?.updateDuoFullBleedChrome()
+            storyPagesViewController?.updateDuoStatusBarAppearance(animated: false)
+            adjustTopConstraint()
         } else if layout == .left {
             if feedDetailViewController == nil {
                 addResetFeedDetail(to: leftContainerView)
