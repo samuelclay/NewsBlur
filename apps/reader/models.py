@@ -1675,14 +1675,14 @@ class UserSubscription(models.Model):
         # from F:<feed_id> or aged out of the normal feed window) in the durable TLRS:<user_id>
         # set before trimming RS:<user_id>:<feed_id> and RS:<user_id>.
         try:
-            from apps.timeless.models import TIMELESS_READ_KEY_PREFIX, MTimelessStory
+            from apps.timeless.models import MTimelessStory, persist_timeless_read_hashes
 
             stale_list = [h.decode("utf-8") if isinstance(h, bytes) else h for h in stale_story_hashes]
             timeless_stale = MTimelessStory.objects(
                 story_feed_id=self.feed_id, story_hash__in=stale_list
             ).distinct("story_hash")
             if timeless_stale:
-                r.sadd(f"{TIMELESS_READ_KEY_PREFIX}{self.user_id}", *timeless_stale)
+                persist_timeless_read_hashes(self.user_id, timeless_stale, r=r)
         except Exception as exc:
             logging.debug(
                 f" ***> Timeless read preservation failed during trim_read_stories ({self.feed_id}): {exc}"
@@ -1762,7 +1762,7 @@ class UserSubscription(models.Model):
         # RS:<user_id> during the SUNIONSTORE rebuild in the durable TLRS:<user_id> set.
         if old_count > new_total:
             try:
-                from apps.timeless.models import TIMELESS_READ_KEY_PREFIX, MTimelessStory
+                from apps.timeless.models import MTimelessStory, persist_timeless_read_hashes
 
                 current_rs = r.smembers(key)
                 dropped_list = [
@@ -1772,7 +1772,7 @@ class UserSubscription(models.Model):
                     chunk = dropped_list[start : start + 500]
                     timeless_dropped = MTimelessStory.objects(story_hash__in=chunk).distinct("story_hash")
                     if timeless_dropped:
-                        r.sadd(f"{TIMELESS_READ_KEY_PREFIX}{user_id}", *timeless_dropped)
+                        persist_timeless_read_hashes(user_id, timeless_dropped, r=r)
             except Exception as exc:
                 logging.debug(
                     f" ***> Timeless read preservation failed during trim_user_read_stories ({user_id}): {exc}"
@@ -2774,7 +2774,7 @@ class RUserStory:
         if not user_id or not unique_hashes:
             return
         try:
-            from apps.timeless.models import TIMELESS_READ_KEY_PREFIX, MTimelessStory
+            from apps.timeless.models import MTimelessStory, persist_timeless_read_hashes
 
             # apps/reader/models.py: Prefilter against the Redis-cached set of Timeless feed IDs
             # so normal RSS mark-reads pay zero MongoDB round trips.
@@ -2792,8 +2792,7 @@ class RUserStory:
                     if doc.get("story_hash")
                 )
             if timeless_hashes:
-                r_story = r or redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
-                r_story.sadd(f"{TIMELESS_READ_KEY_PREFIX}{user_id}", *timeless_hashes)
+                persist_timeless_read_hashes(user_id, timeless_hashes, r=r)
         except Exception as exc:
             logging.debug(f" ***> Timeless read persistence lookup failed ({user_id}): {exc}")
 
