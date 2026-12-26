@@ -881,6 +881,21 @@ struct TimelessFilterBarView: View {
         ThemeManager.shared.isDarkTheme ? Color(red: 0.56, green: 0.75, blue: 0.45) : Color(red: 0.27, green: 0.43, blue: 0.21)
     }
 
+    static func shouldClearSearchOnSubmit(_ query: String) -> Bool {
+        query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    private func submitSearch() {
+        if Self.shouldClearSearchOnSubmit(store.searchQuery) {
+            store.searchQuery = ""
+            if let onClearSearch {
+                onClearSearch()
+                return
+            }
+        }
+        onReload()
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             // Search bar
@@ -891,7 +906,7 @@ struct TimelessFilterBarView: View {
                 TextField(
                     store.isArchive ? NBLocalization.text("Search essays by theme, idea...") : NBLocalization.text("Filter by keyword..."),
                     text: $store.searchQuery,
-                    onCommit: { onReload() }
+                    onCommit: { submitSearch() }
                 )
                 .font(.system(size: 13))
                 .textFieldStyle(.plain)
@@ -909,7 +924,7 @@ struct TimelessFilterBarView: View {
                             .foregroundColor(.secondary)
                     }
                 }
-                Button(action: { onReload() }) {
+                Button(action: { submitSearch() }) {
                     Text(store.isArchive ? NBLocalization.text("Semantic") : NBLocalization.text("Search"))
                         .font(.system(size: 11, weight: .semibold))
                         .padding(.horizontal, 8)

@@ -217,4 +217,10 @@ final class TimelessReadsTelemetryTests: XCTestCase {
         XCTAssertTrue(htmlMany.contains("12 min read"))
         XCTAssertTrue(htmlMany.contains("1,240 saves"))
     }
+
+    func test_filterBarEmptySubmissionRoutesToClearSearch() {
+        XCTAssertTrue(TimelessFilterBarView.shouldClearSearchOnSubmit(""))
+        XCTAssertTrue(TimelessFilterBarView.shouldClearSearchOnSubmit("   \n\t "))
+        XCTAssertFalse(TimelessFilterBarView.shouldClearSearchOnSubmit("craft"))
+    }
 }
