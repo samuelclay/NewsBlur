@@ -648,30 +648,11 @@ class PreferencesViewModel: ObservableObject {
                         )
                     ),
                     PreferenceItem(
-                        title: NBLocalization.text("Story title preview"),
-                        icon: "doc.text",
-                        iconColor: .orange,
-                        type: .multiValue(
-                            key: "story_list_preview_text_size",
-                            titles: [NBLocalization.text("Title only"), NBLocalization.text("Short", context: "preview length"), NBLocalization.text("Medium", context: "preview length"), NBLocalization.text("Long", context: "preview length")],
-                            values: ["title", "short", "medium", "long"],
-                            defaultValue: "short"
-                        )
-                    ),
-                    PreferenceItem(
-                        title: NBLocalization.text("Preview images"),
-                        icon: "photo",
-                        iconColor: .green,
-                        type: .multiValue(
-                            key: "story_list_preview_images_size",
-                            // PreferencesView.swift names the side a thumbnail actually appears on: FeedDetailTableCell.m
-                            // mirrors story rows in a right-to-left interface, so "left" thumbnails sit on the right.
-                            titles: NBLocalization.isRightToLeft
-                                ? [NBLocalization.text("None"), NBLocalization.text("Small Right"), NBLocalization.text("Large Right"), NBLocalization.text("Large Left"), NBLocalization.text("Small Left")]
-                                : [NBLocalization.text("None"), NBLocalization.text("Small Left"), NBLocalization.text("Large Left"), NBLocalization.text("Large Right"), NBLocalization.text("Small Right")],
-                            values: ["none", "small_left", "large_left", "large_right", "small_right"],
-                            defaultValue: "large_right"
-                        )
+                        title: NBLocalization.text("Customize story titles in Style"),
+                        icon: "paintbrush",
+                        iconColor: .blue,
+                        type: .button(key: "open_titles_style", action: "openTitlesStyle"),
+                        subtitle: NBLocalization.text("Text previews, image previews, image side, density, and row styles")
                     )
                 ]
             ),
@@ -1335,9 +1316,6 @@ class PreferencesViewModel: ObservableObject {
 
     func valueChanged(key: String, value: Any) {
         if key == "reduce_motion" { ReaderMotion.preferencesDidChange() }
-        if key == ReaderAppearance.previewTextKey || key == ReaderAppearance.previewImageKey {
-            ReaderAppearance.syncPreferencesPreviewChange(key: key, value: "\(value)")
-        }
         if key == RealtimeNewStories.settingKey {
             MainActor.assumeIsolated { RealtimeUpdates.shared.newStoriesSettingDidChange() }
         }
@@ -1893,18 +1871,6 @@ struct MultiValueItemView: View {
     private func loadCurrentValue() {
         let defaults = UserDefaults.standard
 
-        if key == ReaderAppearance.previewTextKey || key == ReaderAppearance.previewImageKey {
-            let effective = ReaderAppearance.linearValue(key)
-            if !effective.isEmpty {
-                for (index, value) in values.enumerated() {
-                    if "\(value)" == effective {
-                        selectedIndex = index
-                        return
-                    }
-                }
-            }
-        }
-
         if let storedValue = defaults.object(forKey: key) {
             let storedString = "\(storedValue)"
             for (index, value) in values.enumerated() {
@@ -2152,11 +2118,26 @@ struct ButtonItemView: View {
             HStack(spacing: 12) {
                 PreferenceIconView(icon: item.icon, color: item.iconColor)
 
-                Text(buttonLabel.isEmpty ? item.title : buttonLabel)
-                    .font(.system(size: 15, weight: .regular))
-                    .foregroundColor(item.isCritical ? PreferencesColors.destructive : PreferencesColors.textPrimary)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(buttonLabel.isEmpty ? item.title : buttonLabel)
+                        .font(.system(size: 15, weight: .regular))
+                        .foregroundColor(item.isCritical ? PreferencesColors.destructive : PreferencesColors.textPrimary)
+
+                    if let subtitle = item.subtitle {
+                        Text(subtitle)
+                            .font(.system(size: 12))
+                            .foregroundColor(PreferencesColors.textSecondary)
+                            .lineLimit(3)
+                    }
+                }
 
                 Spacer()
+
+                if key == "open_titles_style" {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundColor(PreferencesColors.textSecondary.opacity(0.45))
+                }
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 10)

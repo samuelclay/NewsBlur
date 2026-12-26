@@ -121,6 +121,7 @@ enum ReaderAppearanceIcon {
         // Story titles. Weight is st_title there, which does not end in "weight".
         "st_show": "show",
         "st_image_tier": "image",
+        "st_image_side": "image",
         "st_row": "list-stacked",
         "st_title": "weight",
         "st_place": "place",
@@ -141,6 +142,7 @@ enum ReaderAppearanceIcon {
         // Story titles (Split — ss_*)
         "ss_show": "show",
         "ss_image_tier": "image",
+        "ss_image_side": "image",
         "ss_row": "list-stacked",
         "ss_title": "weight",
         "ss_place": "place",

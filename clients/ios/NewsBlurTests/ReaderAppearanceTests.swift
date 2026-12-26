@@ -5408,6 +5408,94 @@ final class Test_ReaderAppearanceScopeAndSync: XCTestCase {
             XCTAssertEqual(model.area, expectedArea)
         }
     }
+
+    func test_imageSideSwitchesLeftRightIndependentlyAndLegacyPreferencesInheritAcrossAllStoryViews() {
+        let defaults = UserDefaults.standard
+        let trackedKeys = [
+            "st_row", "st_variant", "ss_row", "ss_variant", "st_image", "ss_image",
+            "sm_preview", "sg_preview", "sm_image", "sg_aspect", "sm_spacing", "sg_spacing",
+            ReaderAppearance.feedSpacingKey, ReaderAppearance.titleSpacingKey, ReaderAppearance.splitSpacingKey,
+            ReaderAppearance.previewTextKey, ReaderAppearance.previewImageKey,
+            ReaderAppearance.splitPreviewTextKey, ReaderAppearance.splitPreviewImageKey,
+            ReaderAppearance.pinnedCustomizeKeysDefaultsKey,
+        ]
+        var backup: [String: Any] = [:]
+        for k in trackedKeys {
+            if let v = defaults.object(forKey: k) { backup[k] = v }
+        }
+        defer {
+            for k in trackedKeys {
+                if let v = backup[k] { defaults.set(v, forKey: k) } else { defaults.removeObject(forKey: k) }
+            }
+            ReaderAppearance.activeScopeOverride = nil
+        }
+
+        ReaderAppearance.activeScopeOverride = nil
+        for k in trackedKeys { defaults.removeObject(forKey: k) }
+
+        // Legacy explicit Preferences (title-only preview, no image, compact spacing) inherit across Split, List, Magazine, and Grid.
+        defaults.set("title", forKey: ReaderAppearance.previewTextKey)
+        defaults.set("none", forKey: ReaderAppearance.previewImageKey)
+        defaults.set("compact", forKey: ReaderAppearance.feedSpacingKey)
+
+        XCTAssertEqual(ReaderAppearance.value(ReaderAppearance.splitPreviewTextKey), "title")
+        XCTAssertEqual(ReaderAppearance.value("sm_preview"), "title")
+        XCTAssertEqual(ReaderAppearance.value("sg_preview"), "title")
+        XCTAssertEqual(ReaderAppearance.value(ReaderAppearance.splitPreviewImageKey), "none")
+        XCTAssertEqual(ReaderAppearance.value("sm_image"), "none")
+        XCTAssertEqual(ReaderAppearance.value("sg_aspect"), "none")
+        XCTAssertEqual(ReaderAppearance.value(ReaderAppearance.titleSpacingKey), "compact")
+        XCTAssertEqual(ReaderAppearance.value("sm_spacing"), "compact")
+        XCTAssertEqual(ReaderAppearance.value("sg_spacing"), "compact")
+
+        // Changing List image/preview pins Magazine & Grid inherited values before updating List.
+        ReaderAppearance.set("medium", for: ReaderAppearance.previewTextKey)
+        ReaderAppearance.set("large", for: "st_image_tier")
+        XCTAssertEqual(ReaderAppearance.value("sm_preview"), "title")
+        XCTAssertEqual(ReaderAppearance.value("sg_preview"), "title")
+        XCTAssertEqual(ReaderAppearance.value("sm_image"), "none")
+        XCTAssertEqual(ReaderAppearance.value("sg_aspect"), "none")
+        XCTAssertEqual(ReaderAppearance.value(ReaderAppearance.previewImageKey), "large_right")
+        XCTAssertEqual(ReaderAppearance.value(ReaderAppearance.splitPreviewImageKey), "none")
+
+        func sideSetting(for area: ReaderAppearanceArea) -> ReaderAppearanceSetting? {
+            let key = (area == .split) ? "ss_image_side" : "st_image_side"
+            return ReaderAppearance.groups(for: area).flatMap(\.settings).first { $0.key == key }
+        }
+
+        // Image side shows on Standard when Image is visible, switches Left/Right preserving size, and stays independent from Split.
+        XCTAssertNotNil(sideSetting(for: .titles))
+        XCTAssertNil(sideSetting(for: .split), "Split image is hidden so ss_image_side must hide")
+        ReaderAppearance.set("left", for: "st_image_side")
+        XCTAssertEqual(ReaderAppearance.value(ReaderAppearance.previewImageKey), "large_left")
+        XCTAssertEqual(ReaderAppearance.virtualValue(for: "st_image_side"), "left")
+        XCTAssertEqual(ReaderAppearance.value(ReaderAppearance.splitPreviewImageKey), "none")
+
+        // Split image side operates independently.
+        ReaderAppearance.set("small", for: "ss_image_tier")
+        XCTAssertNotNil(sideSetting(for: .split))
+        ReaderAppearance.set("left", for: "ss_image_side")
+        XCTAssertEqual(ReaderAppearance.value(ReaderAppearance.splitPreviewImageKey), "small_left")
+
+        // Hiding Image hides Image side.
+        ReaderAppearance.set("none", for: "st_image_tier")
+        XCTAssertNil(sideSetting(for: .titles))
+
+        // Wire, fixed-frame layouts, Dateline, and Block hide Image side on iOS.
+        for (style, variant) in [
+            ("wire", "default"),
+            ("timeline", "default"),
+            ("cover", "default"),
+            ("duplex", "default"),
+            ("gazette", "front-page"),
+            ("card", "banner"),
+            ("dateline", "default"),
+            ("block", "default"),
+        ] {
+            ReaderAppearance.applyGlobalStyle(named: style, area: .titles, variantId: variant)
+            XCTAssertNil(sideSetting(for: .titles), "\(style):\(variant) must hide Image side")
+        }
+    }
 }
 
 @MainActor private final class DuoViewSwitcherTestSplitController: SplitViewController {
