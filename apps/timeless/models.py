@@ -1727,6 +1727,7 @@ class MTimelessUserProfile(mongo.Document):
         exclude_user_ids=None,
         include_all_profiles=True,
         remap_profiles=False,
+        retry_saved_shared=False,
         dedupe_key=None,
         dedupe_ttl=3600,
     ):
@@ -1759,6 +1760,8 @@ class MTimelessUserProfile(mongo.Document):
             }
             if remap_profiles:
                 task_kwargs["remap_profiles"] = True
+            if retry_saved_shared:
+                task_kwargs["retry_saved_shared"] = True
             MigrateTimelessMergeReadState.apply_async(kwargs=task_kwargs)
             return True
         except Exception as exc:
@@ -2213,3 +2216,27 @@ class MTimelessValueModel(mongo.Document):
             "w": list(self.w or []),
             "se": list(self.se or []),
         }
+
+
+class MTimelessIdentityMigration(mongo.Document):
+    """Durable retry log for saved/shared story migrations during Timeless RSS identity reconciliation."""
+
+    old_feed_id = mongo.IntField(required=True)
+    old_hash = mongo.StringField(required=True)
+    target_feed_id = mongo.IntField(required=True)
+    target_hash = mongo.StringField(required=True)
+    target_guid = mongo.StringField(required=True)
+    attempts = mongo.IntField(default=0)
+    last_error = mongo.StringField(default="")
+    created_at = mongo.DateTimeField(default=datetime.datetime.utcnow)
+    updated_at = mongo.DateTimeField(default=datetime.datetime.utcnow)
+
+    meta = {
+        "collection": "timeless_identity_migrations",
+        "indexes": [
+            {"fields": ("old_hash", "target_hash"), "unique": True},
+            "created_at",
+        ],
+        "allow_inheritance": False,
+        "strict": False,
+    }

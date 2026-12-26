@@ -266,11 +266,27 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
             storyListSessionDataSource = sessionDataEntry.getStoryListSessionDataSource();
         }
 
-        if (shouldResetReadingSessionOnCreate()) {
+        boolean resetSessionOnCreate = shouldResetReadingSessionOnCreate();
+        if (resetSessionOnCreate) {
             TryFeedSessionResetter.INSTANCE.reset(syncServiceState, dbHelper, fs);
         }
 
-        onBeforePrepareReadingSession();
+        // ItemsList.java: Restore saved search query onto fs before Timeless filter sync so
+        // Activity recreation (e.g., theme change) recognizes the same session and preserves
+        // Timeless pagination exclusions and scan_offset.
+        String activeSearchQuery;
+        if (bundle != null) {
+            activeSearchQuery = bundle.getString(BUNDLE_ACTIVE_SEARCH_QUERY);
+            restoredSplitReadingStoryHash = bundle.getString(BUNDLE_SPLIT_READING_STORY_HASH);
+            if (activeSearchQuery != null) {
+                fs.setSearchQuery(activeSearchQuery);
+            }
+        } else {
+            activeSearchQuery = fs.getSearchQuery();
+        }
+
+        boolean preserveTimelessPagination = bundle != null && !resetSessionOnCreate;
+        onBeforePrepareReadingSession(preserveTimelessPagination);
 
         if (!storiesDeferred) {
             // this is not strictly necessary, since our first refresh with the fs will swap in
@@ -304,16 +320,9 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
 			transaction.commitNow();
 		}
 
-        String activeSearchQuery;
-        if (bundle != null) {
-            activeSearchQuery = bundle.getString(BUNDLE_ACTIVE_SEARCH_QUERY);
-            restoredSplitReadingStoryHash = bundle.getString(BUNDLE_SPLIT_READING_STORY_HASH);
-        } else {
-            activeSearchQuery = fs.getSearchQuery();
-        }
         if (activeSearchQuery != null) {
             fs.setSearchQuery(activeSearchQuery);
-            if (fs.isTimelessReads()) {
+            if (fs.isTimelessReads() && !preserveTimelessPagination) {
                 com.newsblur.util.TimelessReadsState.setQuery(activeSearchQuery);
             }
             binding.itemlistSearchQuery.setText(activeSearchQuery);
@@ -352,17 +361,26 @@ public abstract class ItemsList extends NbActivity implements ReadingActionListe
     }
 
     protected void onBeforePrepareReadingSession() {
-        syncTimelessFilterState();
+        onBeforePrepareReadingSession(false);
+    }
+
+    protected void onBeforePrepareReadingSession(boolean preserveTimelessPagination) {
+        syncTimelessFilterState(preserveTimelessPagination);
     }
 
     private void syncTimelessFilterState() {
+        syncTimelessFilterState(false);
+    }
+
+    private void syncTimelessFilterState(boolean preservePagination) {
         // ItemsList.java: Initialize Timeless filter state (including canonical query) for both
         // direct launches and tablet in-place switches (switchStoryList) before prepareReadingSession().
         if (fs != null && fs.isTimelessReads()) {
             com.newsblur.util.TimelessReadsState.initializeForFeedSet(
                     fs.getTimelessThemeSlug(),
                     prefsRepo.getIsArchive(),
-                    fs.getSearchQuery());
+                    fs.getSearchQuery(),
+                    preservePagination);
         }
     }
 

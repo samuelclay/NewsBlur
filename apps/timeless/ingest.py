@@ -424,9 +424,14 @@ def _should_reconcile_existing_identity(existing, supplied, domain):
 
 
 def _migrate_saved_and_shared_stories(old_feed_id, old_hash, target_feed_id, target_hash, target_guid):
-    """Migrate MStarredStory and MSharedStory copies from a URL-derived identity to a reconciled RSS identity."""
+    """Migrate MStarredStory and MSharedStory copies from a URL-derived identity to a reconciled RSS identity.
+
+    Returns True when all candidate copies completed without transient errors (permanent unrelated
+    story_guid collisions are logged and skipped cleanly), and False when any lookup or write failed
+    so the caller retains its durable MTimelessIdentityMigration record for retry.
+    """
     if not old_feed_id or not old_hash or not target_feed_id or not target_hash or not target_guid:
-        return
+        return True
     import time
 
     import mongoengine as mongo
@@ -438,6 +443,7 @@ def _migrate_saved_and_shared_stories(old_feed_id, old_hash, target_feed_id, tar
     old_feed_id = int(old_feed_id)
     target_hash_suffix = target_hash.split(":", 1)[1] if ":" in target_hash else ""
     recount_user_ids = set()
+    all_ok = True
 
     def _is_same_story_doc(candidate_doc, source_doc):
         if candidate_doc.story_hash == target_hash:
@@ -551,6 +557,7 @@ def _migrate_saved_and_shared_stories(old_feed_id, old_hash, target_feed_id, tar
         # scanning every save on a popular publisher feed via story_feed_id.
         old_starred = list(MStarredStory.objects(story_hash=old_hash, user_id__gt=0))
     except Exception as exc:
+        all_ok = False
         logging.info(
             f" ***> Timeless starred lookup failed on identity reconcile ({old_hash}->{target_hash}): {exc}"
         )
@@ -605,6 +612,7 @@ def _migrate_saved_and_shared_stories(old_feed_id, old_hash, target_feed_id, tar
             if old_feed_id != target_feed_id:
                 recount_user_ids.add(starred.user_id)
         except Exception as exc:
+            all_ok = False
             logging.info(
                 f" ***> Timeless starred migration failed (user={starred.user_id}, {old_hash}->{target_hash}): {exc}"
             )
@@ -698,6 +706,7 @@ def _migrate_saved_and_shared_stories(old_feed_id, old_hash, target_feed_id, tar
             MSharedStory.objects(story_feed_id=old_feed_id, story_hash=old_hash).hint([("story_hash", 1)])
         )
     except Exception as exc:
+        all_ok = False
         logging.info(
             f" ***> Timeless shared lookup failed on identity reconcile ({old_hash}->{target_hash}): {exc}"
         )
@@ -770,9 +779,108 @@ def _migrate_saved_and_shared_stories(old_feed_id, old_hash, target_feed_id, tar
                 else:
                     raise
         except Exception as exc:
+            all_ok = False
             logging.info(
                 f" ***> Timeless shared migration failed (user={shared.user_id}, {old_hash}->{target_hash}): {exc}"
             )
+
+    return all_ok
+
+
+def _record_pending_identity_migration(old_feed_id, old_hash, target_feed_id, target_hash, target_guid):
+    """Persist a durable migration record before rewriting a Timeless story's identity."""
+    if not old_feed_id or not old_hash or not target_feed_id or not target_hash or not target_guid:
+        return None
+    from apps.timeless.models import MTimelessIdentityMigration
+
+    now = datetime.datetime.utcnow()
+    MTimelessIdentityMigration.objects(old_hash=old_hash, target_hash=target_hash).update_one(
+        set__old_feed_id=int(old_feed_id),
+        set__target_feed_id=int(target_feed_id),
+        set__target_guid=target_guid,
+        set__updated_at=now,
+        set_on_insert__created_at=now,
+        set_on_insert__attempts=0,
+        set_on_insert__last_error="",
+        upsert=True,
+    )
+    return MTimelessIdentityMigration.objects(old_hash=old_hash, target_hash=target_hash).first()
+
+
+def _complete_or_retain_identity_migration(
+    migration_rec, old_feed_id, old_hash, target_feed_id, target_hash, target_guid
+):
+    """Run saved/shared migration and delete the durable record only once every copy succeeds."""
+    from apps.timeless.models import MTimelessIdentityMigration
+
+    migrated_ok = _migrate_saved_and_shared_stories(
+        old_feed_id, old_hash, target_feed_id, target_hash, target_guid
+    )
+    if migrated_ok:
+        if migration_rec is not None:
+            try:
+                migration_rec.delete()
+            except Exception as exc:
+                logging.debug(
+                    f" ***> Timeless identity migration record cleanup failed ({old_hash}->{target_hash}): {exc}"
+                )
+        return True
+
+    try:
+        MTimelessIdentityMigration.objects(old_hash=old_hash, target_hash=target_hash).update_one(
+            inc__attempts=1,
+            set__updated_at=datetime.datetime.utcnow(),
+            set__last_error="Transient failure during saved/shared story migration",
+        )
+    except Exception as exc:
+        logging.debug(
+            f" ***> Timeless identity migration retry update failed ({old_hash}->{target_hash}): {exc}"
+        )
+    return False
+
+
+def retry_pending_identity_migrations(limit=200):
+    """Replay durable MTimelessIdentityMigration records whose saved/shared migration failed transiently."""
+    from apps.timeless.models import MTimelessIdentityMigration, MTimelessUserProfile
+
+    completed = 0
+    remaining = 0
+    for rec in MTimelessIdentityMigration.objects().order_by("created_at").limit(limit):
+        # apps/timeless/ingest.py: If the corpus rewrite itself aborted after persisting rec,
+        # old_hash is still a live MTimelessStory; drop the stale record instead of moving saves
+        # away from a live story.
+        if MTimelessStory.objects(story_hash=rec.old_hash).only("story_hash").first() is not None:
+            rec.delete()
+            completed += 1
+            continue
+        t_feed_id = rec.target_feed_id
+        t_hash = rec.target_hash
+        t_guid = rec.target_guid
+        terminal_hash = MTimelessUserProfile.resolve_terminal_hash_map({rec.old_hash: t_hash}).get(
+            rec.old_hash, t_hash
+        )
+        if terminal_hash == rec.old_hash:
+            rec.delete()
+            completed += 1
+            continue
+        if terminal_hash != t_hash:
+            terminal_story = (
+                MTimelessStory.objects(story_hash=terminal_hash)
+                .only("story_feed_id", "story_guid", "story_hash")
+                .first()
+            )
+            if terminal_story is not None:
+                t_feed_id = int(terminal_story.story_feed_id)
+                t_hash = terminal_story.story_hash
+                t_guid = terminal_story.story_guid or t_guid
+        ok = _complete_or_retain_identity_migration(
+            rec, rec.old_feed_id, rec.old_hash, t_feed_id, t_hash, t_guid
+        )
+        if ok:
+            completed += 1
+        else:
+            remaining += 1
+    return {"completed": completed, "remaining": remaining}
 
 
 def _reconcile_existing_timeless_identity(
@@ -842,6 +950,12 @@ def _reconcile_existing_timeless_identity(
     was_indexed = bool(existing.indexed_at)
     was_active = bool(existing.is_active)
 
+    # apps/timeless/ingest.py: Persist a retryable migration record BEFORE mutating or deleting
+    # existing so a transient Mongo error during saved/shared migration can be replayed later.
+    migration_rec = _record_pending_identity_migration(
+        old_feed_id, old_hash, target_feed_id, target_hash, target_guid
+    )
+
     def _merge_into_conflict(conflict):
         c_changed = False
         if int(existing.flaneur_saves or 0) > int(conflict.flaneur_saves or 0):
@@ -873,7 +987,9 @@ def _reconcile_existing_timeless_identity(
                 SearchTimelessStory.delete_story(old_hash)
             except Exception as exc:
                 logging.debug(f" ***> Timeless ES delete failed on identity merge ({old_hash}): {exc}")
-        _migrate_saved_and_shared_stories(old_feed_id, old_hash, target_feed_id, target_hash, target_guid)
+        saved_shared_ok = _complete_or_retain_identity_migration(
+            migration_rec, old_feed_id, old_hash, target_feed_id, target_hash, target_guid
+        )
         sync_uids = set()
         remap_failed = False
         try:
@@ -895,9 +1011,10 @@ def _reconcile_existing_timeless_identity(
             sync_uids,
             include_all_profiles=remap_failed,
             remap_profiles=remap_failed,
+            retry_saved_shared=not saved_shared_ok,
             dedupe_key=(
                 f"TLsweep:guid:retry:{old_hash}:{target_hash}"
-                if remap_failed
+                if (remap_failed or not saved_shared_ok)
                 else f"TLsweep:guid:{old_hash}:{target_hash}"
             ),
         )
@@ -957,7 +1074,9 @@ def _reconcile_existing_timeless_identity(
         existing.indexed_at = None
         existing.save()
 
-    _migrate_saved_and_shared_stories(old_feed_id, old_hash, target_feed_id, target_hash, target_guid)
+    saved_shared_ok = _complete_or_retain_identity_migration(
+        migration_rec, old_feed_id, old_hash, target_feed_id, target_hash, target_guid
+    )
     sync_uids = set()
     remap_failed = False
     try:
@@ -979,9 +1098,10 @@ def _reconcile_existing_timeless_identity(
         sync_uids,
         include_all_profiles=remap_failed,
         remap_profiles=remap_failed,
+        retry_saved_shared=not saved_shared_ok,
         dedupe_key=(
             f"TLsweep:guid:retry:{old_hash}:{target_hash}"
-            if remap_failed
+            if (remap_failed or not saved_shared_ok)
             else f"TLsweep:guid:{old_hash}:{target_hash}"
         ),
     )

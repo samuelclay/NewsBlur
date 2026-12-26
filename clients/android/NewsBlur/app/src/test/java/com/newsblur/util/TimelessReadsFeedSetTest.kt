@@ -492,6 +492,68 @@ class TimelessReadsFeedSetTest {
     }
 
     @Test
+    fun initializeForFeedSetPreservesPaginationOnlyOnSameSessionRecreation() {
+        try {
+            TimelessReadsState.resetForTests()
+            TimelessReadsState.initializeForFeedSet("design", isArchive = true, initialQuery = "systems")
+            TimelessReadsState.setSort("shuffle")
+            TimelessReadsState.recordLoadedHashes(1, listOf("10:aaa", "10:bbb"))
+            TimelessReadsState.recordLoadedHashes(2, listOf("10:ccc"))
+            val response =
+                JsonParser
+                    .parseString(
+                        """
+                        {
+                          "is_archive": true,
+                          "archive_required": false,
+                          "has_more": true,
+                          "next_scan_offset": 4800,
+                          "stories": []
+                        }
+                        """.trimIndent(),
+                    ).asJsonObject
+            TimelessReadsState.captureFromStoriesResponse(response)
+
+            // Theme-change Activity recreation on the same session must preserve continuation state.
+            TimelessReadsState.initializeForFeedSet(
+                themeSlug = "design",
+                isArchive = true,
+                initialQuery = "systems",
+                preservePagination = true,
+            )
+            assertEquals(listOf("10:aaa", "10:bbb", "10:ccc"), TimelessReadsState.snapshotLoadedHashes())
+            assertEquals(4800, TimelessReadsState.snapshotNextScanOffset())
+            assertTrue(TimelessReadsState.snapshotHasMore())
+
+            // Starting a fresh session on the same theme clears continuation state.
+            TimelessReadsState.initializeForFeedSet(
+                themeSlug = "design",
+                isArchive = true,
+                initialQuery = "systems",
+                preservePagination = false,
+            )
+            assertTrue(TimelessReadsState.snapshotLoadedHashes().isEmpty())
+            assertEquals(0, TimelessReadsState.snapshotNextScanOffset())
+            assertFalse(TimelessReadsState.snapshotHasMore())
+
+            // Even with preservePagination=true, switching theme clears stale continuation state.
+            TimelessReadsState.recordLoadedHashes(1, listOf("20:ddd"))
+            TimelessReadsState.captureFromStoriesResponse(response)
+            TimelessReadsState.initializeForFeedSet(
+                themeSlug = "ai",
+                isArchive = true,
+                initialQuery = "systems",
+                preservePagination = true,
+            )
+            assertTrue(TimelessReadsState.snapshotLoadedHashes().isEmpty())
+            assertEquals(0, TimelessReadsState.snapshotNextScanOffset())
+            assertFalse(TimelessReadsState.snapshotHasMore())
+        } finally {
+            TimelessReadsState.resetForTests()
+        }
+    }
+
+    @Test
     fun storyTopicSteeringGatesNonArchiveAndRollsBackOnServerRejection() =
         runTest {
             try {

@@ -6197,11 +6197,37 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         from apps.timeless.models import MTimelessStory
         from apps.timeless.tasks import PollTimelessBatches
 
-        story = self.make_story("pending-es-delete", title="Deactivated Essay")
-        story.is_active = False
-        story.indexed_at = datetime.datetime(2025, 1, 1, 12, 0, 0)
-        story.save()
+        story1 = self.make_story("pending-es-delete-1", title="Deactivated Essay 1")
+        story1.is_active = False
+        story1.indexed_at = datetime.datetime(2025, 1, 1, 12, 0, 0)
+        story1.save()
+        story2 = self.make_story("pending-es-delete-2", title="Deactivated Essay 2")
+        story2.is_active = False
+        story2.indexed_at = datetime.datetime(2025, 1, 2, 12, 0, 0)
+        story2.save()
 
+        # During an ES outage, PollTimelessBatches must break on the first failed delete
+        # instead of retrying all pending docs and stalling cron_queue.
+        failed_calls = []
+        with patch(
+            "apps.timeless.enrich.poll_haiku_batches", return_value={"processed": 0, "batches": 0}
+        ), patch(
+            "apps.timeless.search.SearchTimelessStory.delete_story",
+            side_effect=lambda h: failed_calls.append(h) or False,
+        ), patch.object(
+            MTimelessStory, "invalidate_theme_counts_cache"
+        ) as mock_invalidate_fail:
+            res_fail = PollTimelessBatches()
+
+        self.assertEqual(len(failed_calls), 1)
+        self.assertEqual(res_fail["removed"], 0)
+        mock_invalidate_fail.assert_not_called()
+        story1.reload()
+        story2.reload()
+        self.assertIsNotNone(story1.indexed_at)
+        self.assertIsNotNone(story2.indexed_at)
+
+        # Once ES recovers, the next poll removes both pending inactive docs even when processed=0.
         deleted_hashes = []
         with patch(
             "apps.timeless.enrich.poll_haiku_batches", return_value={"processed": 0, "batches": 0}
@@ -6213,9 +6239,118 @@ class Test_TimelessReviewGuards(TimelessTestBase):
         ) as mock_invalidate:
             res = PollTimelessBatches()
 
-        self.assertEqual(deleted_hashes, [story.story_hash])
-        self.assertEqual(res["removed"], 1)
+        self.assertEqual(set(deleted_hashes), {story1.story_hash, story2.story_hash})
+        self.assertEqual(res["removed"], 2)
         self.assertEqual(res["indexed"], 0)
-        story.reload()
-        self.assertIsNone(story.indexed_at)
+        story1.reload()
+        story2.reload()
+        self.assertIsNone(story1.indexed_at)
+        self.assertIsNone(story2.indexed_at)
         mock_invalidate.assert_called_once()
+
+    def test_identity_reconcile_retains_and_retries_failed_saved_shared_migration(self):
+        from django.contrib.auth.models import User
+        from django.test import RequestFactory
+        from mongoengine import OperationError
+
+        from apps.rss_feeds.models import MStarredStory, MStarredStoryCounts, MStory
+        from apps.timeless.ingest import retry_pending_identity_migrations, upsert_timeless_candidate
+        from apps.timeless.models import MTimelessIdentityMigration
+        from apps.timeless.views import _enrich_stories_for_user
+
+        reader = User.objects.create_user(username="tl_retry_save_reader", password="pw")
+        self.addCleanup(reader.delete)
+
+        pub_feed = Feed.objects.create(
+            feed_address="https://retry-mig.example/feed.xml",
+            feed_link="https://retry-mig.example/",
+            feed_title="Retry Mig Pub",
+            num_subscribers=80,
+            active_subscribers=60,
+            fetched_once=True,
+        )
+
+        permalink = "https://retry-mig.example/essays/durable-save"
+        rss_guid = "tag:retry-mig.example,2021:essay-42"
+        rss_hash = MStory.ensure_story_hash(rss_guid, pub_feed.pk)
+
+        doc, created = upsert_timeless_candidate(
+            url=permalink,
+            title="Durable Save",
+            source="flaneur",
+            flaneur_saves=10,
+            words=1200,
+        )
+        self.assertTrue(created)
+        url_feed_id = doc.story_feed_id
+        url_hash = doc.story_hash
+        doc.fetch_status = "fetched"
+        doc.set_sanitized_content("<p>Essay body for retryable migration test.</p>")
+        doc.sync_derived_fields()
+        doc.save()
+
+        star = MStarredStory(
+            user_id=reader.pk,
+            story_feed_id=url_feed_id,
+            story_date=datetime.datetime(2021, 3, 1, 12, 0, 0),
+            story_title="Durable Save",
+            story_permalink=permalink,
+            story_guid=permalink,
+            story_hash=url_hash,
+            story_content="<p>Body</p>",
+            user_tags=["durable"],
+            highlights=["Key quote"],
+        )
+        star.save()
+        self.addCleanup(lambda: MStarredStory.objects(user_id=reader.pk).delete())
+        self.addCleanup(lambda: MStarredStoryCounts.objects(user_id=reader.pk).delete())
+        self.addCleanup(lambda: MTimelessIdentityMigration.objects(old_hash=url_hash).delete())
+
+        queued_kwargs = []
+        # Simulate a transient MongoDB error inside MStarredStory.save() during initial migration.
+        with patch.object(
+            MStarredStory, "save", side_effect=OperationError("transient mongo write error")
+        ), patch(
+            "apps.timeless.tasks.MigrateTimelessMergeReadState.apply_async",
+            side_effect=lambda kwargs=None, **_: queued_kwargs.append(dict(kwargs or {})),
+        ):
+            reconciled, _ = upsert_timeless_candidate(
+                url=permalink,
+                title="Durable Save",
+                source="newsblur",
+                newsblur_saves=4,
+                existing_identity={
+                    "story_feed_id": pub_feed.pk,
+                    "story_hash": rss_hash,
+                    "story_guid": rss_guid,
+                },
+            )
+
+        self.assertEqual(reconciled.story_hash, rss_hash)
+        self.assertTrue(queued_kwargs[0].get("retry_saved_shared"))
+
+        # Durable migration record was persisted before mutation and retained on transient failure.
+        pending = MTimelessIdentityMigration.objects(old_hash=url_hash, target_hash=rss_hash).first()
+        self.assertIsNotNone(pending)
+        self.assertEqual(pending.attempts, 1)
+        star.reload()
+        self.assertEqual(star.story_hash, url_hash)
+
+        # Replay migrates the saved copy cleanly and removes the pending migration record.
+        retry_res = retry_pending_identity_migrations(limit=50)
+        self.assertEqual(retry_res["completed"], 1)
+        self.assertEqual(retry_res["remaining"], 0)
+        self.assertIsNone(MTimelessIdentityMigration.objects(old_hash=url_hash, target_hash=rss_hash).first())
+
+        star.reload()
+        self.assertEqual(star.story_hash, rss_hash)
+        self.assertEqual(star.story_guid, rss_guid)
+        self.assertEqual(star.story_feed_id, pub_feed.pk)
+        self.assertEqual(star.user_tags, ["durable"])
+        self.assertEqual(star.highlights, ["Key quote"])
+
+        req = RequestFactory().get("/timeless/stories")
+        req.user = reader
+        enriched, _, _, _ = _enrich_stories_for_user([reconciled], req, reader)
+        self.assertTrue(enriched[0]["starred"])
+        self.assertEqual(enriched[0]["user_tags"], ["durable"])

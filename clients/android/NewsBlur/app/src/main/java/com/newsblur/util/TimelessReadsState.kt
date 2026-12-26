@@ -193,8 +193,10 @@ object TimelessReadsState {
         themeSlug: String?,
         isArchive: Boolean,
         initialQuery: String? = null,
+        preservePagination: Boolean = false,
     ) {
         val normalizedTheme = themeSlug.orEmpty()
+        val normalizedQuery = initialQuery?.trim().orEmpty()
         val current = _filters.value
         val defaultSort = if (isArchive) "for_you" else "top"
         val nextSort =
@@ -203,12 +205,22 @@ object TimelessReadsState {
                 !isArchive && current.sort == "for_you" -> "top"
                 else -> current.sort.ifEmpty { defaultSort }
             }
+        // TimelessReadsState.kt: Keep loaded exclusion hashes and scan_offset when Activity
+        // recreation (e.g., theme change or rotation) restores the same Timeless session so
+        // SyncService's surviving page counter does not trip the stateless unread-ranking cap.
+        val sameSessionFilters =
+            sortInitialized &&
+                current.theme == normalizedTheme &&
+                current.query == normalizedQuery &&
+                current.sort == nextSort
         sortInitialized = true
-        clearLoadedHashes()
+        if (!preservePagination || !sameSessionFilters) {
+            clearLoadedHashes()
+        }
         _filters.value =
             current.copy(
                 theme = normalizedTheme,
-                query = initialQuery?.trim().orEmpty(),
+                query = normalizedQuery,
                 sort = nextSort,
             )
         if (_profile.value.isArchive != isArchive) {
