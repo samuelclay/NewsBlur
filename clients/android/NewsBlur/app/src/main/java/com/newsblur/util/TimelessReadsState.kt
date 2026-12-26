@@ -155,6 +155,12 @@ object TimelessReadsState {
     ): Boolean = !hasSubscription && feedSet?.isTimelessReads != true
 
     @JvmStatic
+    fun canSteerStoryTopics(
+        profile: ProfileState,
+        prefsIsArchive: Boolean,
+    ): Boolean = if (profile.archiveRequired) profile.isArchive else (profile.isArchive || prefsIsArchive)
+
+    @JvmStatic
     fun themeNameForSlug(slug: String?): String? {
         if (slug.isNullOrBlank()) return null
         return SIDEBAR_ITEMS.firstOrNull { it.slug == slug }?.name
@@ -443,7 +449,7 @@ object TimelessReadsState {
         networkClient: NetworkClient,
         action: String,
         label: String,
-    ) {
+    ): Boolean {
         val trimmed = label.trim()
         val current = _profile.value
         val boosted = current.boostedThemes.toMutableList()
@@ -514,16 +520,36 @@ object TimelessReadsState {
                 }
                 if (trimmed.isNotEmpty()) put("label", trimmed)
             }
-        runCatching {
-            val response = networkClient.post(APIConstants.buildUrl(APIConstants.PATH_TIMELESS_INTERESTS), params)
-            val body = response.responseBody
-            if (!response.isError && !body.isNullOrBlank()) {
-                val root = JsonParser.parseString(body).takeIf { it.isJsonObject }?.asJsonObject
-                if (root != null) {
-                    applyProfilePayload(root)
-                }
+        val result =
+            runCatching {
+                networkClient.post(APIConstants.buildUrl(APIConstants.PATH_TIMELESS_INTERESTS), params)
             }
+        val response = result.getOrNull()
+        val body = response?.responseBody
+        val root =
+            if (response != null && !response.isError && !body.isNullOrBlank()) {
+                runCatching { JsonParser.parseString(body).takeIf { it.isJsonObject }?.asJsonObject }.getOrNull()
+            } else {
+                null
+            }
+        val code = root?.get("code")?.takeIf { !it.isJsonNull }?.asInt ?: 0
+        val archiveRequired = root?.get("archive_required")?.takeIf { !it.isJsonNull }?.asBoolean ?: false
+        if (root != null && code >= 0 && !archiveRequired && root.get("profile")?.isJsonObject == true) {
+            applyProfilePayload(root)
+            return true
         }
+        // TimelessReadsState.kt: Restore prior topic pills whenever the server rejects or fails the
+        // steering mutation (e.g. non-Archive code -1 / archive_required) instead of leaving stale UI.
+        _profile.value =
+            current.copy(
+                isArchive =
+                    root?.get("is_archive")?.takeIf { !it.isJsonNull }?.asBoolean
+                        ?: if (archiveRequired) false else current.isArchive,
+                archiveRequired = if (archiveRequired) true else current.archiveRequired,
+                archiveFeature =
+                    root?.get("archive_feature")?.takeIf { !it.isJsonNull }?.asString ?: current.archiveFeature,
+            )
+        return false
     }
 
     private fun applyProfilePayload(root: JsonObject) {

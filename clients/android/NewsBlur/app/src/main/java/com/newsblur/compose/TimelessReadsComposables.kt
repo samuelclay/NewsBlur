@@ -357,8 +357,10 @@ fun TimelessStoryFeedbackBar(
     theme: ThemeValue,
     meta: TimelessReadsState.StoryMeta?,
     profile: TimelessReadsState.ProfileState,
+    canSteerTopics: Boolean = profile.isArchive,
     onVote: (Int) -> Unit,
     onTopicAction: (action: String, label: String) -> Unit,
+    onRequireArchive: () -> Unit = {},
 ) {
     val palette = remember(theme) { TimelessPalette.colors(theme) }
     val currentVote = meta?.userVote ?: 0
@@ -534,7 +536,9 @@ fun TimelessStoryFeedbackBar(
                         muted = muted,
                         palette = palette,
                         onClick = {
-                            if (boosted) {
+                            if (!canSteerTopics) {
+                                onRequireArchive()
+                            } else if (boosted) {
                                 onTopicAction("mute", label)
                             } else if (muted) {
                                 onTopicAction("remove", label)

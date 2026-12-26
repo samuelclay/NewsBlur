@@ -208,18 +208,27 @@ class TimelessReadsFeedSetTest {
             TimelessReadsState.captureFromStoriesResponse(JsonParser.parseString(seed).asJsonObject)
             assertEquals(listOf("Urbanism"), TimelessReadsState.profile.value.customInterests)
 
-            // First simulate an error response so we can inspect the pure optimistic transition.
+            // Capture the optimistic transition in-flight while the network request is running,
+            // and verify an error response rolls the optimistic mutation back cleanly.
+            var inFlightCustom: List<String>? = null
+            var inFlightMuted: List<String>? = null
             val failingClient = mockk<NetworkClient>()
             val errorResponse =
                 mockk<APIResponse> {
                     every { isError } returns true
                     every { responseBody } returns ""
                 }
-            coEvery { failingClient.post(any(), any<ValueMultimap>()) } returns errorResponse
+            coEvery { failingClient.post(any(), any<ValueMultimap>()) } answers {
+                inFlightCustom = TimelessReadsState.profile.value.customInterests
+                inFlightMuted = TimelessReadsState.profile.value.mutedThemes
+                errorResponse
+            }
 
-            TimelessReadsState.updateInterest(failingClient, "mute", "urbanism")
-            assertTrue(TimelessReadsState.profile.value.customInterests.isEmpty())
-            assertEquals(listOf("urbanism"), TimelessReadsState.profile.value.mutedThemes)
+            assertFalse(TimelessReadsState.updateInterest(failingClient, "mute", "urbanism"))
+            assertEquals(emptyList<String>(), inFlightCustom)
+            assertEquals(listOf("urbanism"), inFlightMuted)
+            assertEquals(listOf("Urbanism"), TimelessReadsState.profile.value.customInterests)
+            assertTrue(TimelessReadsState.profile.value.mutedThemes.isEmpty())
 
             // Now reconcile with an authoritative server profile payload.
             val reconcilingClient = mockk<NetworkClient>()
@@ -240,7 +249,7 @@ class TimelessReadsFeedSetTest {
                 }
             coEvery { reconcilingClient.post(any(), any<ValueMultimap>()) } returns serverResponse
 
-            TimelessReadsState.updateInterest(reconcilingClient, "mute", "Urbanism")
+            assertTrue(TimelessReadsState.updateInterest(reconcilingClient, "mute", "Urbanism"))
             assertEquals(listOf("Urbanism"), TimelessReadsState.profile.value.mutedThemes)
             assertTrue(TimelessReadsState.profile.value.customInterests.isEmpty())
         }
@@ -481,4 +490,46 @@ class TimelessReadsFeedSetTest {
             TimelessReadsState.resetForTests()
         }
     }
+
+    @Test
+    fun storyTopicSteeringGatesNonArchiveAndRollsBackOnServerRejection() =
+        runTest {
+            try {
+                TimelessReadsState.resetForTests()
+                assertFalse(
+                    TimelessReadsState.canSteerStoryTopics(
+                        TimelessReadsState.ProfileState(isArchive = false),
+                        prefsIsArchive = false,
+                    ),
+                )
+                assertTrue(
+                    TimelessReadsState.canSteerStoryTopics(
+                        TimelessReadsState.ProfileState(isArchive = false),
+                        prefsIsArchive = true,
+                    ),
+                )
+                assertFalse(
+                    TimelessReadsState.canSteerStoryTopics(
+                        TimelessReadsState.ProfileState(isArchive = false, archiveRequired = true),
+                        prefsIsArchive = true,
+                    ),
+                )
+
+                val networkClient = mockk<NetworkClient>()
+                val rejectedResponse =
+                    mockk<APIResponse> {
+                        every { isError } returns false
+                        every { responseBody } returns """{"code":-1,"archive_required":true,"archive_feature":"interests"}"""
+                    }
+                coEvery { networkClient.post(any(), any<ValueMultimap>()) } returns rejectedResponse
+
+                val updated = TimelessReadsState.updateInterest(networkClient, "boost", "Systems")
+                assertFalse(updated)
+                assertTrue(TimelessReadsState.profile.value.boostedThemes.isEmpty())
+                assertTrue(TimelessReadsState.profile.value.archiveRequired)
+                assertFalse(TimelessReadsState.profile.value.isArchive)
+            } finally {
+                TimelessReadsState.resetForTests()
+            }
+        }
 }

@@ -232,15 +232,26 @@ class TimelessReadsReading : Reading() {
                             theme = resolvedTheme,
                             meta = meta,
                             profile = profile,
+                            canSteerTopics =
+                                TimelessReadsState.canSteerStoryTopics(profile, prefsRepo.getIsArchive()),
                             onVote = { vote ->
                                 lifecycleScope.launch(Dispatchers.IO) {
                                     TimelessReadsState.sendFeedback(networkClient, hash, vote)
                                 }
                             },
                             onTopicAction = { action, label ->
-                                lifecycleScope.launch(Dispatchers.IO) {
-                                    TimelessReadsState.updateInterest(networkClient, action, label)
+                                lifecycleScope.launch {
+                                    val updated =
+                                        kotlinx.coroutines.withContext(Dispatchers.IO) {
+                                            TimelessReadsState.updateInterest(networkClient, action, label)
+                                        }
+                                    if (!updated && TimelessReadsState.profile.value.archiveRequired) {
+                                        UIUtils.startSubscriptionActivity(this@TimelessReadsReading)
+                                    }
                                 }
+                            },
+                            onRequireArchive = {
+                                UIUtils.startSubscriptionActivity(this@TimelessReadsReading)
                             },
                         )
                     }
