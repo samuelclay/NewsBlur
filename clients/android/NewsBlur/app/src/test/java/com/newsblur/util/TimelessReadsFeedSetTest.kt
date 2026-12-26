@@ -454,4 +454,31 @@ class TimelessReadsFeedSetTest {
         assertTrue(TimelessReadsState.requiresPremiumForStorySearch(FeedSet.singleFeed("123"), hasSubscription = false))
         assertFalse(TimelessReadsState.requiresPremiumForStorySearch(FeedSet.singleFeed("123"), hasSubscription = true))
     }
+
+    @Test
+    fun coldArchiveRootVisitDefaultsToForYouAndPreservesExplicitTopSelection() {
+        try {
+            TimelessReadsState.resetForTests()
+            // Cold launch: Archive user opens root Timeless Reads (themeSlug == null -> "").
+            TimelessReadsState.initializeForFeedSet(null, isArchive = true)
+            assertEquals("for_you", TimelessReadsState.filters.value.sort)
+
+            // Explicit Top Saved choice survives subsequent theme and root switches.
+            TimelessReadsState.setSort("top")
+            TimelessReadsState.initializeForFeedSet("ai", isArchive = true)
+            assertEquals("top", TimelessReadsState.filters.value.sort)
+            TimelessReadsState.initializeForFeedSet(null, isArchive = true)
+            assertEquals("top", TimelessReadsState.filters.value.sort)
+
+            // Cold launch for non-Archive account defaults to Top Saved, and upgrades to For You if
+            // account archive status arrives before the user manually picks a sort.
+            TimelessReadsState.resetForTests()
+            TimelessReadsState.initializeForFeedSet(null, isArchive = false)
+            assertEquals("top", TimelessReadsState.filters.value.sort)
+            TimelessReadsState.initializeForFeedSet(null, isArchive = true)
+            assertEquals("for_you", TimelessReadsState.filters.value.sort)
+        } finally {
+            TimelessReadsState.resetForTests()
+        }
+    }
 }

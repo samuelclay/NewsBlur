@@ -141,6 +141,10 @@ object TimelessReadsState {
     private var nextScanOffset: Int = 0
     @Volatile
     private var lastHasMore: Boolean = false
+    @Volatile
+    private var sortInitialized: Boolean = false
+    @Volatile
+    private var userSelectedSort: Boolean = false
     private val _metaVersion = MutableStateFlow(0)
     val metaVersion: StateFlow<Int> = _metaVersion.asStateFlow()
 
@@ -187,12 +191,19 @@ object TimelessReadsState {
         val normalizedTheme = themeSlug.orEmpty()
         val current = _filters.value
         val defaultSort = if (isArchive) "for_you" else "top"
+        val nextSort =
+            when {
+                !sortInitialized || !userSelectedSort -> defaultSort
+                !isArchive && current.sort == "for_you" -> "top"
+                else -> current.sort.ifEmpty { defaultSort }
+            }
+        sortInitialized = true
         clearLoadedHashes()
         _filters.value =
             current.copy(
                 theme = normalizedTheme,
                 query = initialQuery?.trim().orEmpty(),
-                sort = if (current.sort == "top" && isArchive && current.theme != normalizedTheme) defaultSort else current.sort.ifEmpty { defaultSort },
+                sort = nextSort,
             )
         if (_profile.value.isArchive != isArchive) {
             _profile.value = _profile.value.copy(isArchive = isArchive)
@@ -208,7 +219,17 @@ object TimelessReadsState {
 
     fun setSort(sort: String) {
         clearLoadedHashes()
+        sortInitialized = true
+        userSelectedSort = true
         _filters.value = _filters.value.copy(sort = sort)
+    }
+
+    internal fun resetForTests() {
+        clearLoadedHashes()
+        sortInitialized = false
+        userSelectedSort = false
+        _filters.value = FilterState()
+        _profile.value = ProfileState()
     }
 
     fun setReadingTime(bucket: String) {
