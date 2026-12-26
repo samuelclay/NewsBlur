@@ -892,14 +892,16 @@ def sync_newsblur_evergreen(limit=500, min_saves=2, min_words=450):
     #    every feed in the top 200 is represented without any full-collection scan.
     remaining = limit - created_count
     if remaining > 0:
-        top_feed_ids = list(
+        top_feeds = list(
             Feed.objects.filter(branch_from_feed__isnull=True, active=True, num_subscribers__gt=1)
             .exclude(feed_address__startswith="daily-briefing:")
             .exclude(feed_address__startswith="timeless:")
             .exclude(feed_address__startswith="newsletter:")
             .order_by("-active_subscribers")
-            .values_list("pk", flat=True)[:200]
+            .values_list("pk", "feed_link", "feed_address")[:200]
         )
+        top_feed_ids = [pk for pk, _, _ in top_feeds]
+        feed_domains = {pk: extract_domain(link or addr or "") for pk, link, addr in top_feeds}
         if top_feed_ids:
             per_feed_cap = 200
             per_feed_top = 5
@@ -941,6 +943,7 @@ def sync_newsblur_evergreen(limit=500, min_saves=2, min_words=450):
                     if not canon:
                         continue
                     row["_lookup_urls"] = _legacy_permalink_candidates(permalink, canon)
+                    row["_domain"] = extract_domain(canon)
                     grouped_rows.append(row)
                 if not grouped_rows:
                     continue
@@ -984,18 +987,26 @@ def sync_newsblur_evergreen(limit=500, min_saves=2, min_words=450):
                     if existing:
                         saves_val = int(row.get("saves") or 0)
                         prev_nb = int(existing.get("newsblur_saves") or 0)
-                        needs_identity_reconcile = existing.get("story_hash") != row[
-                            "_id"
-                        ] and _is_url_derived_identity_fields(
-                            existing.get("story_feed_id"),
-                            existing.get("story_hash"),
-                            existing.get("story_guid"),
-                            existing.get("story_permalink"),
+                        same_feed_or_domain = (
+                            existing.get("story_feed_id") == feed_id
+                            or feed_domains.get(feed_id) == row["_domain"]
+                        )
+                        needs_identity_reconcile = (
+                            same_feed_or_domain
+                            and existing.get("story_hash") != row["_id"]
+                            and _is_url_derived_identity_fields(
+                                existing.get("story_feed_id"),
+                                existing.get("story_hash"),
+                                existing.get("story_guid"),
+                                existing.get("story_permalink"),
+                            )
                         )
                         if saves_val > prev_nb or needs_identity_reconcile:
                             # Refresh through upsert_timeless_candidate below so sync_derived_fields(),
                             # RSS identity reconciliation, and indexed_at=None stay on the single merge
                             # path without consuming one of this feed's per_feed_top discovery slots.
+                            row["_prev_hash"] = existing.get("story_hash")
+                            row["_prev_nb_saves"] = prev_nb
                             refresh_rows.append(row)
                         continue
                     new_for_feed.append(row)
@@ -1018,7 +1029,14 @@ def sync_newsblur_evergreen(limit=500, min_saves=2, min_words=450):
                     },
                     domain_cache=domain_cache,
                 )
-                if doc and not created:
+                if (
+                    doc
+                    and not created
+                    and (
+                        doc.story_hash != row.get("_prev_hash")
+                        or int(doc.newsblur_saves or 0) > int(row.get("_prev_nb_saves") or 0)
+                    )
+                ):
                     updated_count += 1
 
             sampled_rows.sort(key=lambda r: int(r.get("saves") or 0), reverse=True)
