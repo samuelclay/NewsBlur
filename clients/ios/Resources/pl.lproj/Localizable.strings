@@ -394,7 +394,7 @@
 "Cinema stack" = "Stos kinowy";
 "Cities & Transit" = "Miasta i transport publiczny";
 "Classic frame" = "Klasyczna ramka";
-"Classic strip" = "Klasyczny pasek";
+"Classic gradient" = "Klasyczny gradient";
 "Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit." = "Klasyfikatory i kanały X zostaną wstrzymane po osiągnięciu tego limitu rozliczeń za użycie. Pozostaw puste, aby nie ustawiać limitu.";
 "Clean hairline" = "Cienka linia";
 "Clean mono" = "Czysty monochrom";
@@ -417,6 +417,7 @@
 "Cluster matches" = "Dopasowania w grupach";
 "Cluster related stories" = "Grupuj powiązane artykuły";
 "Collapsed" = "Zwinięte";
+"Color" = "Kolor";
 "Color Header" = "Kolorowy nagłówek";
 "Color Pull-Card" = "Kolorowa karta wysuwana";
 "Color dots" = "Kolorowe kropki";
@@ -632,6 +633,7 @@
 "Feed List" = "Lista kanałów";
 "Feed Title" = "Tytuł kanału";
 "Feed and story list" = "Lista kanałów i artykułów";
+"Feed bar" = "Pasek kanałów";
 "Feed list" = "Lista kanałów";
 "Feed list order" = "Kolejność kanałów";
 "Feed name" = "Nazwa kanału";
@@ -670,7 +672,7 @@
 "Finished" = "Zakończono";
 "First story" = "Pierwszy artykuł";
 "Flat" = "Płaski";
-"Flat Band + date" = "Płaskie pasmo + data";
+"Flat band" = "Pasmo płaskie";
 "Flat outlined" = "Płaski kontur";
 "Flipboard Mosaic" = "Mozaika Flipboard";
 "Focus" = "Wyróżnione";
@@ -1175,6 +1177,7 @@
 "On folders and sites" = "W folderach i witrynach";
 "On folders only" = "Tylko w folderach";
 "On its way..." = "Już w drodze...";
+"On scroll" = "Podczas przewijania";
 "On scroll or selection" = "Podczas przewijania lub wyboru";
 "Once you propose again, your last reorganization can no longer be undone." = "Gdy ponownie utworzysz propozycję, nie będzie można już cofnąć ostatniej reorganizacji.";
 "One" = "Jedna";
@@ -1421,6 +1424,7 @@
 "Revise proposal" = "Popraw propozycję";
 "Revised as you asked: “%@”" = "Zmieniono zgodnie z Twoją prośbą: „%@”";
 "Revising..." = "Wprowadzanie zmian...";
+"Rich" = "Bogaty";
 "Right Footer" = "Prawa stopka";
 "Right footer hidden. Tap to show reading progress." = "Prawa stopka jest ukryta. Dotknij, aby wyświetlić postęp czytania.";
 "River of News (reading by folder)" = "Strumień wiadomości (czytanie według folderów)";
@@ -1611,6 +1615,7 @@
 "Skip this step" = "Pomiń ten krok";
 "Skipped [a state shown on a site in the preview of the folders after applying: the reader turned down this suggested site, so it is not added]" = "Pominięto";
 "Slate Gray" = "Łupkowy szary";
+"Slim" = "Kompaktowy";
 "Slim stripe" = "Wąski pasek";
 "Slower" = "Wolniej";
 "Small" = "Mały";
@@ -1618,6 +1623,7 @@
 "Small Right" = "Mały po prawej";
 "Small [text size]" = "Mały";
 "Smoked glass" = "Przyciemnione szkło";
+"Soft" = "Delikatny";
 "Soft tiles" = "Miękkie kafelki";
 "Soft tint" = "Delikatny odcień";
 "Soft wash" = "Delikatne rozmycie";
@@ -1674,7 +1680,7 @@
 "Steady" = "Równy";
 "Steady [listen delivery]" = "Równomierny";
 "Step %@ of %@" = "Krok %@ z %@";
-"Sticky bar" = "Przyklejony pasek";
+"Sticky" = "Przyklejony";
 "Stop autoscroll" = "Zatrzymaj automatyczne przewijanie";
 "Stop listening" = "Zatrzymaj słuchanie";
 "Stop preview" = "Zatrzymaj podgląd";
@@ -1769,6 +1775,7 @@
 "Tag" = "Tag";
 "Tag square" = "Kwadratowy tag";
 "Tags" = "Tagi";
+"Tall" = "Wysoki";
 "Tall [grid height]" = "Wysoki";
 "Tall showcase" = "Wysoka prezentacja";
 "Tap either bottom footer while reading to cycle through options." = "Podczas czytania stuknij jedną z dolnych stopek, aby przełączać dostępne opcje.";

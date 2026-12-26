@@ -36,6 +36,9 @@ msgstr ""
 "\"%(value)s\" đã được huấn luyện cho tất cả trang web hoặc nằm trong thư mục khác. Thay vào đó, hãy đổi "
 "phạm vi của bộ phân loại đó."
 
+msgid "$15/yr hosted"
+msgstr "15 USD/năm, tự lưu trữ"
+
 msgid "$29 a month"
 msgstr "29 USD mỗi tháng"
 
@@ -51,8 +54,23 @@ msgstr "36 USD mỗi năm, 1.024 trang web"
 msgid "$36/year"
 msgstr "36 USD/năm"
 
+msgid "$36/yr (Premium), $99/yr (Archive), $29/mo (Pro)"
+msgstr "36 USD/năm (Premium), 99 USD/năm (Archive), 29 USD/tháng (Pro)"
+
+msgid "$70/yr"
+msgstr "$70/năm"
+
+msgid "$72/yr (Pro), $144/yr (Pro+)"
+msgstr "72 USD/năm (Pro), 144 USD/năm (Pro+)"
+
+msgid "$90/yr (Pro)"
+msgstr "90 USD/năm (Pro)"
+
 msgid "$96 a year, or $120 with Readwise highlights"
 msgstr "96 USD mỗi năm, hoặc 120 USD kèm phần đánh dấu nổi bật từ Readwise"
+
+msgid "$96/yr"
+msgstr "96 USD/năm"
 
 msgid "$99 a year"
 msgstr "99 USD mỗi năm"
@@ -426,6 +444,9 @@ msgstr ""
 msgid "14,000 RSS feeds in categories like Technology, Science, News and Business"
 msgstr "14.000 nguồn cấp RSS thuộc các danh mục như Công nghệ, Khoa học, Tin tức và Kinh doanh"
 
+msgid "150 feeds"
+msgstr "150 nguồn cấp"
+
 msgid "150 sources"
 msgstr "150 nguồn"
 
@@ -435,11 +456,17 @@ msgstr "Favicon 16×16"
 msgid "2 credits"
 msgstr "2 tín dụng"
 
+msgid "2 to 4 GB (full stack)"
+msgstr "2 đến 4 GB (toàn bộ hệ thống)"
+
 msgid "2009 by Samuel Clay (Y Combinator, 2012)"
 msgstr "2009 bởi Samuel Clay (Y Combinator, 2012)"
 
 msgid "2024 to 2026"
 msgstr "2024 đến 2026"
+
+msgid "2026"
+msgstr "2026"
 
 msgid "21 interface languages, with right to left layouts for Arabic and Hebrew"
 msgstr "21 ngôn ngữ giao diện, có bố cục từ phải sang trái cho tiếng Ả Rập và tiếng Hebrew"
@@ -497,6 +524,9 @@ msgstr "Bản nghe thử 60 giây"
 
 msgid "63,000 feeds to browse"
 msgstr "63.000 nguồn cấp để khám phá"
+
+msgid "64 sites + 30-day Premium trial"
+msgstr "64 trang web + dùng thử Premium 30 ngày"
 
 msgid "64 sites free, and Premium at $36 a year. Feedbin has one plan at $70 a year."
 msgstr "64 trang web miễn phí và Premium giá 36 USD/năm. Feedbin có một gói giá 70 USD/năm."
@@ -1018,6 +1048,18 @@ msgstr "Một câu hỏi tiếp nối về bài viết, câu trả lời dạng 
 msgid "A free plan"
 msgstr "Gói miễn phí"
 
+msgid "A full desktop news reader on Windows and Linux"
+msgstr "Trình đọc tin tức đầy đủ trên máy tính để bàn chạy Windows và Linux"
+
+msgid ""
+"A good RSS reader puts the blogs, news sites, newsletters, YouTube channels and podcasts you choose into "
+"one chronological feed without algorithms. Here is how the leading news readers compare on price, training,"
+" offline reading, AI and open source code."
+msgstr ""
+"Một trình đọc RSS tốt tập hợp blog, trang web tin tức, bản tin email, kênh YouTube và podcast bạn chọn vào "
+"một nguồn cấp theo trình tự thời gian, không dùng thuật toán. Sau đây là so sánh các trình đọc tin tức hàng"
+" đầu về giá, huấn luyện, đọc ngoại tuyến, AI và mã nguồn mở."
+
 msgid "A home screen widget"
 msgstr "Một tiện ích trên màn hình chính"
 
@@ -1094,6 +1136,16 @@ msgstr ""
 
 msgid "A public or private blurblog with comments"
 msgstr "Blurblog công khai hoặc riêng tư có bình luận"
+
+#, python-format
+msgid ""
+"A read-it-later workspace built around PDFs, EPUBs and spaced-repetition review at $96 a year with no free "
+"plan. Many readers triage feeds in NewsBlur and send saved stories to Readwise. See <a "
+"href=\"%(readwise_url)s\">NewsBlur vs Readwise Reader</a>."
+msgstr ""
+"Không gian làm việc đọc sau, tập trung vào PDF, EPUB và ôn tập cách quãng, với giá 96 USD mỗi năm và không "
+"có gói miễn phí. Nhiều người đọc sàng lọc nguồn cấp trong NewsBlur rồi gửi bài viết đã lưu đến Readwise. "
+"Xem <a href=\"%(readwise_url)s\">NewsBlur so với Readwise Reader</a>."
 
 msgid "A reader that gets out of the way"
 msgstr "Trình đọc không làm bạn phân tâm"
@@ -1212,6 +1264,8 @@ msgid ""
 "A terminal running newsblur stories search esp32, listing ESPectre Human Detector for Feather, A Snapcast "
 "client for ESP32 and The Swiss Army Knife of Home Security"
 msgstr ""
+"Một cửa sổ dòng lệnh đang chạy lệnh tìm kiếm bài viết `newsblur stories search esp32`, liệt kê ESPectre "
+"Human Detector for Feather, A Snapcast client for ESP32 và The Swiss Army Knife of Home Security"
 
 msgid "A text classifier for security holes in open source libraries catches any phrasing."
 msgstr "Bộ phân loại văn bản phát hiện lỗ hổng bảo mật trong các thư viện mã nguồn mở, bất kể cách diễn đạt."
@@ -1264,6 +1318,9 @@ msgstr "Bản tóm tắt bằng văn bản về các bài viết nổi bật c�
 msgid "AI"
 msgstr "AI"
 
+msgid "AI Assistant (Pro+)"
+msgstr "Trợ lý AI (Pro+)"
+
 msgid "AI Assistant, Pro+ and Enterprise"
 msgstr "Trợ lý AI, Pro+ và Enterprise"
 
@@ -1307,6 +1364,9 @@ msgstr "Bộ lọc hình ảnh AI"
 msgid "AI on your own keys"
 msgstr "Dùng AI với khóa API của riêng bạn"
 
+msgid "AI on your terms and AI agent tools"
+msgstr "AI theo cách bạn muốn và công cụ tác nhân AI"
+
 msgid ""
 "AI proposes a clean arrangement of your folders and subscriptions, and nothing changes until you review and"
 " press Apply."
@@ -1324,6 +1384,9 @@ msgstr ""
 
 msgid "AI skill"
 msgstr "Kỹ năng AI"
+
+msgid "AI summaries (Pro)"
+msgstr "Tóm tắt AI (Pro)"
 
 msgctxt "notification email classifier match"
 msgid "AI text filter"
@@ -1380,6 +1443,9 @@ msgstr "Trên tất cả nguồn cấp của bạn, với mọi tùy chọn"
 msgid "Actions"
 msgstr "Thao tác"
 
+msgid "Actions (basic rules)"
+msgstr "Thao tác (quy tắc cơ bản)"
+
 msgid "Active community"
 msgstr "Cộng đồng năng động"
 
@@ -1412,6 +1478,19 @@ msgstr "Thêm NewsBlur vào ứng dụng AI của bạn"
 msgid "Add a site"
 msgstr "Thêm trang web"
 
+#, python-format
+msgid ""
+"Add any Google News RSS search URL as a feed, or use <a href=\"%(search_url)s\">Saved Searches</a> and <a "
+"href=\"%(training_url)s\">intelligence training</a> (including natural language and regex rules) across "
+"your own curated sources. Turn on notifications for Focus stories or specific classifiers so alerts arrive "
+"by push or email, or get a scheduled <a href=\"%(briefing_url)s\">Daily Briefing</a>."
+msgstr ""
+"Thêm bất kỳ URL tìm kiếm RSS nào của Google News làm nguồn cấp, hoặc dùng <a href=\"%(search_url)s\">Saved "
+"Searches</a> và <a href=\"%(training_url)s\">huấn luyện trí tuệ</a> (bao gồm quy tắc ngôn ngữ tự nhiên và "
+"biểu thức chính quy) trên các nguồn bạn tuyển chọn. Bật thông báo cho bài viết Tập trung hoặc các bộ phân "
+"loại cụ thể để nhận cảnh báo qua thông báo đẩy hoặc email, hoặc lên lịch <a href=\"%(briefing_url)s\">Bản "
+"tin hằng ngày</a>."
+
 msgid "Add the AI skill"
 msgstr "Thêm kỹ năng AI"
 
@@ -1441,6 +1520,9 @@ msgstr "Bổ sung tính năng văn bản đầy đủ và huấn luyện theo th
 
 msgid "Adds regular expressions"
 msgstr "Thêm biểu thức chính quy"
+
+msgid "Ads in your feed"
+msgstr "Quảng cáo trong nguồn cấp của bạn"
 
 msgid "Advertising"
 msgstr "Quảng cáo"
@@ -1475,11 +1557,32 @@ msgstr "Sau nhiều năm giữ mức giá cũ, gói Premium của NewsBlur sẽ 
 msgid "Alerts by idea, not keyword"
 msgstr "Cảnh báo theo ý tưởng, không theo từ khóa"
 
+msgid "Algorithm + topic magazines"
+msgstr "Thuật toán + tạp chí theo chủ đề"
+
+msgid "Algorithmic AI Feeds (Pro+)"
+msgstr "Nguồn cấp AI theo thuật toán (Pro+)"
+
+msgid ""
+"Algorithmic news apps optimize for clicks and ad impressions. NewsBlur lets you pick the exact newspapers, "
+"independent blogs, newsletters, subreddits and YouTube channels you trust, then formats them cleanly across"
+" every device."
+msgstr ""
+"Các ứng dụng tin tức dựa trên thuật toán tối ưu hóa lượt nhấp và lượt hiển thị quảng cáo. NewsBlur cho phép"
+" bạn chọn chính xác các tờ báo, blog độc lập, bản tin email, subreddit và kênh YouTube mà bạn tin tưởng, "
+"rồi hiển thị chúng gọn gàng trên mọi thiết bị."
+
+msgid "Algorithmic personalization"
+msgstr "Cá nhân hóa bằng thuật toán"
+
 msgid "All"
 msgstr "Tất cả"
 
 msgid "All 10,000 feeds, Premium Pro"
 msgstr "Tất cả 10.000 nguồn cấp, Premium Pro"
+
+msgid "All RSS Readers"
+msgstr "Tất cả trình đọc RSS"
 
 msgid "All Shared Stories"
 msgstr "Tất cả bài viết được chia sẻ"
@@ -1871,8 +1974,21 @@ msgstr "Biểu tượng ứng dụng của bốn trình đọc bên thứ ba đ�
 msgid "Appearance"
 msgstr "Giao diện"
 
+msgid ""
+"Apple News only runs on Apple devices, limits you to partner publishers and shows ads even on paid Apple "
+"News+ ($12.99/month). NewsBlur works on Apple, Android, Windows, Linux and the web, follows any public site"
+" or newsletter, has zero ads and starts free (Premium is $36 a year)."
+msgstr ""
+"Apple News chỉ chạy trên thiết bị Apple, giới hạn bạn ở các nhà xuất bản đối tác và vẫn hiển thị quảng cáo "
+"ngay cả với gói Apple News+ trả phí ($12,99/tháng). NewsBlur hoạt động trên Apple, Android, Windows, Linux "
+"và web, theo dõi mọi trang web công khai hoặc bản tin email, không có quảng cáo và có gói miễn phí (Premium"
+" giá $36/năm)."
+
 msgid "Apple devices"
 msgstr "Thiết bị Apple"
+
+msgid "Apple devices only"
+msgstr "Chỉ dành cho thiết bị Apple"
 
 msgid "Application website"
 msgstr "Trang web của ứng dụng"
@@ -1912,6 +2028,9 @@ msgstr "Ứng dụng và dịch vụ hoạt động với NewsBlur"
 
 msgid "Archive"
 msgstr "Archive"
+
+msgid "Archive $99/yr, Pro $29/mo"
+msgstr "Archive 99 USD/năm, Pro 29 USD/tháng"
 
 msgid "Archive & Community"
 msgstr "Lưu trữ & Cộng đồng"
@@ -1970,6 +2089,9 @@ msgstr ""
 
 msgid "Ask AI"
 msgstr "Hỏi AI"
+
+msgid "Ask AI & Daily Briefing"
+msgstr "Hỏi AI & Bản tin hằng ngày"
 
 msgid "Ask AI about a story"
 msgstr "Hỏi AI về bài viết"
@@ -2235,6 +2357,36 @@ msgstr ""
 "API đồng bộ mở của dịch vụ còn hoạt động với Reeder, ReadKit, Unread, NetNewsWire, Fiery Feeds, lire và "
 "hàng chục ứng dụng khác."
 
+msgid "Best RSS Reader Guide"
+msgstr "Hướng dẫn về trình đọc RSS tốt nhất"
+
+msgid "Best RSS Readers"
+msgstr "Trình đọc RSS tốt nhất"
+
+msgid "Best RSS Readers and Personal News Apps (2026) | NewsBlur"
+msgstr "Trình đọc RSS và ứng dụng tin tức cá nhân tốt nhất (2026) | NewsBlur"
+
+msgid "Best RSS readers and personal news apps in 2026"
+msgstr "Các trình đọc RSS và ứng dụng tin tức cá nhân tốt nhất năm 2026"
+
+msgid "Best all-around personal news reader: NewsBlur"
+msgstr "Trình đọc tin tức cá nhân toàn diện nhất: NewsBlur"
+
+msgid "Best for PDFs and long-form highlights: Readwise Reader"
+msgstr "Phù hợp nhất để đọc PDF và tô sáng nội dung dài: Readwise Reader"
+
+msgid "Best for complex automation rules: Inoreader"
+msgstr "Phù hợp nhất cho các quy tắc tự động hóa phức tạp: Inoreader"
+
+msgid "Best for free Apple-only local sync: NetNewsWire"
+msgstr "Lựa chọn tốt nhất để đồng bộ cục bộ miễn phí chỉ trong hệ sinh thái Apple: NetNewsWire"
+
+msgid "Best lightweight self-hosted servers: FreshRSS and Miniflux"
+msgstr "Máy chủ tự lưu trữ nhẹ tốt nhất: FreshRSS và Miniflux"
+
+msgid "Best minimal paid reader: Feedbin"
+msgstr "Trình đọc trả phí tối giản tốt nhất: Feedbin"
+
 msgid "Beyond RSS"
 msgstr "Vượt xa RSS"
 
@@ -2373,14 +2525,36 @@ msgstr "Được xây dựng cho"
 msgid "Built for each platform, never a web wrapper."
 msgstr "Được xây dựng riêng cho từng nền tảng, không phải một trình bao bọc web."
 
+#, python-format
+msgid ""
+"Built for people who follow dozens or thousands of blogs, news sites, <a "
+"href=\"%(newsletters_url)s\">newsletters</a>, <a href=\"%(youtube_url)s\">YouTube channels</a>, <a "
+"href=\"%(reddit_url)s\">subreddits</a> and <a href=\"%(web_feeds_url)s\">sites without RSS</a>. Includes "
+"visual <a href=\"%(training_url)s\">intelligence training</a>, <a href=\"%(briefing_url)s\">Daily "
+"Briefing</a>, <a href=\"%(listen_url)s\">Listen</a> read-aloud, native apps on every platform and MIT open "
+"source code, free for 64 sites and $36 a year for Premium."
+msgstr ""
+"Được thiết kế cho những người theo dõi hàng chục hoặc hàng nghìn blog, trang web tin tức, <a "
+"href=\"%(newsletters_url)s\">bản tin email</a>, <a href=\"%(youtube_url)s\">kênh YouTube</a>, <a "
+"href=\"%(reddit_url)s\">subreddit</a> và <a href=\"%(web_feeds_url)s\">trang web không có RSS</a>. Bao gồm "
+"tính năng <a href=\"%(training_url)s\">huấn luyện trí tuệ trực quan</a>, <a href=\"%(briefing_url)s\">Bản "
+"tin hằng ngày</a>, tính năng <a href=\"%(listen_url)s\">Listen</a> đọc thành tiếng, ứng dụng gốc trên mọi "
+"nền tảng và mã nguồn mở MIT; miễn phí cho 64 trang web và $36/năm với Premium."
+
 msgid "Built for serious reading."
 msgstr "Được thiết kế cho việc đọc chuyên sâu."
 
 msgid "Built from your feeds"
 msgstr "Được tạo từ các nguồn cấp của bạn"
 
+msgid "Built in (use your own AI keys self-hosted)"
+msgstr "Tích hợp sẵn (tự lưu trữ và dùng khóa AI của bạn)"
+
 msgid "Built in San Francisco and Western Massachusetts by"
 msgstr "Được xây dựng tại San Francisco và miền tây Massachusetts bởi"
+
+msgid "Built in alongside any blog or RSS feed"
+msgstr "Tích hợp sẵn cùng mọi blog hoặc nguồn cấp RSS"
 
 msgid "Built with"
 msgstr "Được xây dựng bằng"
@@ -2481,6 +2655,9 @@ msgstr "Tôi có thể nhập OPML trên iPhone hoặc điện thoại Android k
 msgid "Can I import my feeds from another reader?"
 msgstr "Tôi có thể nhập nguồn cấp từ trình đọc khác không?"
 
+msgid "Can I install NewsBlur as a desktop app on Windows or Chromebook?"
+msgstr "Tôi có thể cài NewsBlur làm ứng dụng máy tính để bàn trên Windows hoặc Chromebook không?"
+
 msgid "Can I keep using Reeder or NetNewsWire with NewsBlur?"
 msgstr "Tôi có thể tiếp tục dùng Reeder hoặc NetNewsWire với NewsBlur không?"
 
@@ -2493,11 +2670,17 @@ msgstr "Tôi có thể tự động đánh dấu các bài viết trùng lặp l
 msgid "Can I move between newsblur.com and my own server?"
 msgstr "Tôi có thể chuyển đổi giữa newsblur.com và máy chủ riêng của mình không?"
 
+msgid "Can I move my subscriptions between RSS readers later?"
+msgstr "Sau này tôi có thể chuyển các gói đăng ký giữa các trình đọc RSS không?"
+
 msgid "Can I read RSS feeds offline on Android?"
 msgstr "Tôi có thể đọc nguồn cấp RSS ngoại tuyến trên Android không?"
 
 msgid "Can I read RSS feeds offline on my iPhone?"
 msgstr "Tôi có thể đọc nguồn cấp RSS ngoại tuyến trên iPhone không?"
+
+msgid "Can I read Substack and email newsletters in NewsBlur on Windows or Linux?"
+msgstr "Tôi có thể đọc Substack và bản tin email trong NewsBlur trên Windows hoặc Linux không?"
 
 msgid "Can I read Substack newsletters in NewsBlur?"
 msgstr "Tôi có thể đọc bản tin email Substack trong NewsBlur không?"
@@ -2564,6 +2747,9 @@ msgstr "Tôi có thể dùng Hỏi AI trên bất kỳ bài viết nào không?"
 
 msgid "Can I use Google Reader's keyboard shortcuts in NewsBlur?"
 msgstr "Tôi có thể dùng phím tắt của Google Reader trong NewsBlur không?"
+
+msgid "Can I use NetNewsWire on Android or Windows?"
+msgstr "Tôi có thể dùng NetNewsWire trên Android hoặc Windows không?"
 
 msgid "Can I use NewsBlur and Readwise together?"
 msgstr "Tôi có thể dùng NewsBlur cùng với Readwise không?"
@@ -2692,6 +2878,19 @@ msgstr "Giám đốc phụ trách tinh thần"
 msgid "Choice"
 msgstr "Lựa chọn"
 
+#, python-format
+msgid ""
+"Choose <a href=\"%(readwise_url)s\">Readwise Reader</a> if PDFs, EPUBs and spaced-repetition highlights are"
+" your priority, or combine it with NewsBlur via IFTTT, Zapier or tag RSS feeds. For a closer Google Reader "
+"match with modern apps and training, see <a href=\"%(old_reader_url)s\">NewsBlur vs The Old Reader</a> and "
+"<a href=\"%(google_reader_url)s\">Google Reader alternative</a>."
+msgstr ""
+"Chọn <a href=\"%(readwise_url)s\">Readwise Reader</a> nếu ưu tiên PDF, EPUB và tô sáng để ôn tập cách "
+"quãng, hoặc kết hợp với NewsBlur qua IFTTT, Zapier hoặc nguồn cấp RSS gắn thẻ. Để có trải nghiệm gần với "
+"Google Reader hơn cùng các ứng dụng hiện đại và tính năng huấn luyện, hãy xem <a "
+"href=\"%(old_reader_url)s\">NewsBlur so với The Old Reader</a> và <a href=\"%(google_reader_url)s\">giải "
+"pháp thay thế Google Reader</a>."
+
 msgid ""
 "Choose <b>Quote</b> instead and the passage drops into the share dialog as a blockquote above your comment,"
 " and your blurblog shows it set apart. Quote works on the web."
@@ -2729,6 +2928,17 @@ msgid ""
 msgstr ""
 "Chọn ngôn ngữ từ menu NewsBlur, hoặc dùng ngôn ngữ trên máy Mac của bạn. Tiếng Ả Rập và tiếng Do Thái được "
 "đọc từ phải sang trái; bài viết vẫn giữ nguyên như khi được xuất bản."
+
+#, python-format
+msgid ""
+"Choose between <a href=\"%(briefing_url)s\">Daily Briefing</a> summaries, Ask AI with Claude, GPT, Gemini "
+"or Grok, or connect Claude Code and Codex directly through the <a href=\"%(mcp_url)s\">NewsBlur MCP server "
+"and CLI</a>. Never let a reader train AI models on your reading history."
+msgstr ""
+"Chọn bản tóm tắt <a href=\"%(briefing_url)s\">Bản tin hằng ngày</a>, Hỏi AI với Claude, GPT, Gemini hoặc "
+"Grok, hoặc kết nối trực tiếp Claude Code và Codex thông qua máy chủ MCP và CLI <a "
+"href=\"%(mcp_url)s\">NewsBlur </a>. Đừng bao giờ để ứng dụng đọc tin tức huấn luyện mô hình AI bằng lịch sử"
+" đọc của bạn."
 
 msgid ""
 "Choose by how many sites you follow and the features you want. Free follows 64 sites. Premium follows 1,024"
@@ -2814,6 +3024,9 @@ msgstr ""
 msgid "Claude, Cursor, Windsurf, Codex and other AI agents, with 28 tools"
 msgstr "Claude, Cursor, Windsurf, Codex và các tác nhân AI khác, với 28 công cụ"
 
+msgid "Claude, GPT, Gemini or Grok (Archive & Pro)"
+msgstr "Claude, GPT, Gemini hoặc Grok (Archive và Pro)"
+
 msgid "Claude, GPT, Gemini or Grok, 100 a day on Archive and Pro"
 msgstr "Claude, GPT, Gemini hoặc Grok, 100 lượt mỗi ngày trên Archive và Pro"
 
@@ -2822,6 +3035,18 @@ msgstr "Claude, GPT, Gemini hoặc Grok; bản tin theo lịch, Kho lưu trữ v
 
 msgid "Clean out years of quiet feeds"
 msgstr "Dọn dẹp các nguồn cấp đã lâu không cập nhật"
+
+#, python-format
+msgid ""
+"Clean web and iOS reading, email newsletters and podcasts on one $70 a year plan with no free tier. No "
+"training filters, Mac app or Android app. See <a href=\"%(feedbin_url)s\">NewsBlur vs Feedbin</a>."
+msgstr ""
+"Đọc trên web và iOS gọn gàng, nhận bản tin email và podcast trong một gói 70 USD mỗi năm, không có gói miễn"
+" phí. Không có bộ lọc huấn luyện, ứng dụng Mac hay ứng dụng Android. Xem <a "
+"href=\"%(feedbin_url)s\">NewsBlur so với Feedbin</a>."
+
+msgid "Clear 2026 pricing"
+msgstr "Bảng giá 2026 rõ ràng"
 
 msgid "Clear a story everywhere"
 msgstr "Xóa bài viết ở mọi nơi"
@@ -2996,6 +3221,9 @@ msgstr "Lệnh"
 msgid "Command-Line RSS Reader: The NewsBlur CLI | NewsBlur"
 msgstr "Trình đọc RSS dòng lệnh: CLI NewsBlur | NewsBlur"
 
+msgid "Command-line reader for Linux"
+msgstr "Trình đọc dòng lệnh cho Linux"
+
 msgid "Commands"
 msgstr "Lệnh"
 
@@ -3017,6 +3245,15 @@ msgstr "Blog công ty không có RSS"
 msgid "Compare"
 msgstr "So sánh"
 
+msgid "Compare All RSS Readers"
+msgstr "So sánh tất cả trình đọc RSS"
+
+msgid "Compare Feedly vs Feedbin vs Inoreader vs NewsBlur"
+msgstr "So sánh Feedly với Feedbin, Inoreader và NewsBlur"
+
+msgid "Compare MIT-licensed NewsBlur against FreshRSS, Miniflux and Tiny Tiny RSS."
+msgstr "So sánh NewsBlur được cấp phép MIT với FreshRSS, Miniflux và Tiny Tiny RSS."
+
 msgid "Compare NewsBlur"
 msgstr "So sánh NewsBlur"
 
@@ -3025,6 +3262,12 @@ msgstr "So sánh các gói NewsBlur"
 
 msgid "Compare NewsBlur's plans"
 msgstr "So sánh các gói của NewsBlur"
+
+msgid "Compare RSS Readers: Feedly vs Feedbin vs Inoreader | NewsBlur"
+msgstr "So sánh trình đọc RSS: Feedly vs Feedbin vs Inoreader | NewsBlur"
+
+msgid "Compare RSS readers: Feedly vs Feedbin vs Inoreader vs NewsBlur"
+msgstr "So sánh các trình đọc RSS: Feedly với Feedbin, Inoreader và NewsBlur"
 
 msgid "Compare all 4 plans"
 msgstr "So sánh cả 4 gói"
@@ -3038,11 +3281,28 @@ msgstr "So sánh tất cả gói và câu hỏi thường gặp"
 msgid "Compare all plans side by side"
 msgstr "So sánh tất cả gói cạnh nhau"
 
+msgid "Compare all readers"
+msgstr "So sánh tất cả trình đọc"
+
 msgid "Compare plans"
 msgstr "So sánh các gói"
 
+msgid ""
+"Compare the best RSS readers and news apps in 2026: NewsBlur, Feedly, Inoreader, Feedbin, Readwise Reader, "
+"NetNewsWire, FreshRSS and Miniflux on price, offline reading, AI and open source."
+msgstr ""
+"So sánh các trình đọc RSS và ứng dụng tin tức tốt nhất năm 2026: NewsBlur, Feedly, Inoreader, Feedbin, "
+"Readwise Reader, NetNewsWire, FreshRSS và Miniflux về giá, khả năng đọc ngoại tuyến, AI và mã nguồn mở."
+
 msgid "Compare the coverage"
 msgstr "So sánh mức độ đưa tin"
+
+msgid ""
+"Comparing hosted RSS readers, open source self-hosted servers and Apple sync apps side by side, with 2026 "
+"prices, features and how they work together."
+msgstr ""
+"So sánh trực tiếp các trình đọc RSS lưu trữ trên đám mây, máy chủ tự lưu trữ mã nguồn mở và ứng dụng đồng "
+"bộ của Apple, với giá năm 2026, tính năng và cách chúng kết hợp với nhau."
 
 msgid "Complete folder-feed hierarchy"
 msgstr "Toàn bộ cấu trúc thư mục và nguồn cấp dữ liệu"
@@ -3224,6 +3484,15 @@ msgid "Create OAuth applications"
 msgstr "Tạo ứng dụng OAuth"
 
 msgid ""
+"Create Saved Searches in NewsBlur to turn any keyword or phrase search across your feeds into a live feed, "
+"or add training rules with per-classifier notifications on Premium Archive and Premium Pro. You can also "
+"subscribe directly to Google News RSS search feeds."
+msgstr ""
+"Tạo Tìm kiếm đã lưu trong NewsBlur để biến mọi tìm kiếm từ khóa hoặc cụm từ trên các nguồn cấp của bạn "
+"thành nguồn cấp trực tiếp, hoặc thêm quy tắc huấn luyện với thông báo cho từng bộ phân loại trong Premium "
+"Archive và Premium Pro. Bạn cũng có thể đăng ký trực tiếp các nguồn cấp tìm kiếm RSS của Google News."
+
+msgid ""
 "Create a free NewsBlur account, open the <b>Manage</b> menu, choose <b>Import or upload sites</b>, click "
 "<b>Upload OPML File</b> and pick the file. NewsBlur imports your sites in the background and emails you "
 "when it finishes."
@@ -3266,6 +3535,18 @@ msgstr "Tín dụng vượt quá 1.000"
 
 msgid "Crisp"
 msgstr "Trong trẻo"
+
+#, python-format
+msgid ""
+"Current 2026 plans and capabilities across the most widely used RSS and news reader apps. For deeper "
+"breakdowns, see <a href=\"%(compare_all_url)s\">Compare all RSS readers</a>."
+msgstr ""
+"Các gói và tính năng hiện có trong năm 2026 của những ứng dụng đọc RSS và tin tức được sử dụng rộng rãi "
+"nhất. Để xem phân tích chi tiết hơn, hãy xem <a href=\"%(compare_all_url)s\">So sánh tất cả trình đọc "
+"RSS</a>."
+
+msgid "Custom / Pro add-ons"
+msgstr "Tiện ích bổ sung tùy chỉnh / Pro"
 
 msgid "Custom RSS feeds for folders and saved stories"
 msgstr "Nguồn cấp RSS tùy chỉnh cho thư mục và bài viết đã lưu"
@@ -3319,6 +3600,9 @@ msgstr ""
 "Thiết lập Bản tin hằng ngày với tần suất hằng ngày vào buổi sáng, độ dài bản tin là 5 bài viết và phong "
 "cách viết dạng gạch đầu dòng, tường thuật và tiêu đề"
 
+msgid "Daily Briefing: a daily summary of your top stories"
+msgstr "Bản tin hằng ngày: bản tóm tắt mỗi ngày về những bài viết nổi bật của bạn"
+
 msgid "Daily briefing"
 msgstr "Bản tin hằng ngày"
 
@@ -3361,6 +3645,9 @@ msgstr "Sâu"
 
 msgid "Deep highlighting and annotation"
 msgstr "Làm nổi bật và chú thích chuyên sâu"
+
+msgid "Deep-dive comparisons"
+msgstr "So sánh chuyên sâu"
 
 msgid "Default"
 msgstr "Mặc định"
@@ -3599,6 +3886,9 @@ msgstr "NewsBlur có giao diện tối dành cho màn hình OLED không?"
 msgid "Does NewsBlur have a dark mode?"
 msgstr "NewsBlur có chế độ tối không?"
 
+msgid "Does NewsBlur have a magazine layout like Flipboard?"
+msgstr "NewsBlur có bố cục tạp chí như Flipboard không?"
+
 msgid "Does NewsBlur have a podcast player?"
 msgstr "NewsBlur có trình phát podcast không?"
 
@@ -3635,11 +3925,17 @@ msgstr "NewsBlur có hỗ trợ phát podcast như Feedbin không?"
 msgid "Does NewsBlur support regex filters and web feeds like Inoreader?"
 msgstr "NewsBlur có hỗ trợ bộ lọc regex và nguồn cấp web như Inoreader không?"
 
+msgid "Does NewsBlur sync with third-party desktop apps on Windows or Mac?"
+msgstr "NewsBlur có đồng bộ với ứng dụng máy tính bên thứ ba trên Windows hoặc Mac không?"
+
 msgid "Does NewsBlur use my reading to train AI?"
 msgstr "NewsBlur có dùng lịch sử đọc của tôi để huấn luyện AI không?"
 
 msgid "Does NewsBlur work on Android tablets and foldables?"
 msgstr "NewsBlur có hoạt động trên máy tính bảng Android và điện thoại gập không?"
+
+msgid "Does NewsBlur work on Linux?"
+msgstr "NewsBlur có chạy trên Linux không?"
 
 msgid "Does NewsBlur work with IFTTT and Zapier?"
 msgstr "NewsBlur có hoạt động với IFTTT và Zapier không?"
@@ -3667,6 +3963,9 @@ msgstr "API NewsBlur có giới hạn tốc độ không?"
 
 msgid "Does the NewsBlur iPhone app sync with the web?"
 msgstr "Ứng dụng iPhone NewsBlur có đồng bộ với web không?"
+
+msgid "Does the NewsBlur web reader work offline?"
+msgstr "Trình đọc web NewsBlur có hoạt động ngoại tuyến không?"
 
 #, python-format
 msgid "Don't want any more emails from this story? <a href=\"%(mute_url)s\">Mute this conversation</a>."
@@ -3851,6 +4150,9 @@ msgstr "Chỉnh sửa"
 msgid "Edit application"
 msgstr "Chỉnh sửa ứng dụng"
 
+msgid "Editors + algorithm"
+msgstr "Biên tập viên + thuật toán"
+
 msgid "Eight preset topics"
 msgstr "Tám chủ đề có sẵn"
 
@@ -3926,6 +4228,9 @@ msgstr "Nhập địa chỉ email của bạn, chúng tôi sẽ gửi cho bạn 
 msgid "Enterprise market reports only"
 msgstr "Chỉ dành cho báo cáo thị trường doanh nghiệp"
 
+msgid "Enterprise threat-intel MCP"
+msgstr "MCP tình báo mối đe dọa cho doanh nghiệp"
+
 msgid "Enterprise, price on request"
 msgstr "Doanh nghiệp, giá theo yêu cầu"
 
@@ -3981,6 +4286,18 @@ msgid ""
 msgstr ""
 "Mọi tính năng của NewsBlur: RSS, bản tin email, nguồn cấp YouTube, Reddit và X, huấn luyện, AI, tìm kiếm, "
 "kho lưu trữ bài viết và ứng dụng cho iPhone, iPad, Mac và Android."
+
+#, python-format
+msgid ""
+"Every account gets a private <a href=\"%(newsletters_url)s\">@newsletters.newsblur.com</a> address for "
+"Substack, Beehiiv, Ghost and Gmail-forwarded newsletters, alongside <a href=\"%(youtube_url)s\">YouTube "
+"channels</a>, <a href=\"%(reddit_url)s\">subreddits</a>, podcasts and <a href=\"%(web_feeds_url)s\">Web "
+"Feeds</a> for sites without RSS."
+msgstr ""
+"Mỗi tài khoản đều có địa chỉ riêng <a href=\"%(newsletters_url)s\">@newsletters.newsblur.com</a> để nhận "
+"bản tin email từ Substack, Beehiiv, Ghost và Gmail chuyển tiếp, cùng với <a href=\"%(youtube_url)s\">kênh "
+"YouTube</a>, <a href=\"%(reddit_url)s\">subreddit</a>, podcast và <a href=\"%(web_feeds_url)s\">Nguồn cấp "
+"web</a> dành cho các trang web không có RSS."
 
 msgid "Every account, including Free, comes with a unique newsletter email address."
 msgstr "Mọi tài khoản, kể cả gói Free, đều có một địa chỉ email bản tin riêng."
@@ -4059,6 +4376,15 @@ msgstr ""
 "Mọi gói, kể cả gói Free, đều có thể xem trước Bản tin hằng ngày với một vài bài viết nổi bật. Bản tin đầy "
 "đủ với mọi mục, các mục từ khóa và lịch gửi cần có Premium Archive (99 USD mỗi năm) hoặc Premium Pro (29 "
 "USD mỗi tháng)."
+
+msgid ""
+"Every reader below pulls standard RSS and Atom feeds and lets you export an OPML file if you move later. "
+"They differ mainly in filtering, platform support, pricing and whether you want a hosted service or a self-"
+"hosted server."
+msgstr ""
+"Mọi trình đọc dưới đây đều lấy nguồn cấp RSS và Atom tiêu chuẩn, đồng thời cho phép bạn xuất tệp OPML nếu "
+"sau này chuyển sang dịch vụ khác. Điểm khác biệt chính là khả năng lọc, hỗ trợ nền tảng, giá cả và việc bạn"
+" muốn dùng dịch vụ lưu trữ hay máy chủ tự lưu trữ."
 
 #, python-format
 msgid ""
@@ -4255,6 +4581,9 @@ msgstr ""
 " web lên rồi nhấp Tải tệp OPML lên. Các trang web và thư mục của bạn sẽ được chuyển sang; NewsBlur sẽ gửi "
 "email cho bạn khi nhập xong."
 
+msgid "Export your OPML subscriptions any time or run NewsBlur yourself under the MIT license."
+msgstr "Xuất các gói đăng ký OPML của bạn bất cứ lúc nào hoặc tự chạy NewsBlur theo giấy phép MIT."
+
 #, python-format
 msgid ""
 "Export your sites as an OPML file from the reader you use now. The <a href=\"%(import_url)s\">import "
@@ -4268,6 +4597,9 @@ msgstr "Xuất các gói đăng ký của bạn từ Inoreader"
 
 msgid "Export, upload, and your folders are waiting in NewsBlur."
 msgstr "Xuất, tải lên, rồi các thư mục của bạn sẽ có sẵn trong NewsBlur."
+
+msgid "Extensions only"
+msgstr "Chỉ tiện ích mở rộng"
 
 msgid "Extracted"
 msgstr "Đã trích xuất"
@@ -4416,6 +4748,19 @@ msgstr "Giải pháp thay thế Feedly: So sánh NewsBlur với Feedly | NewsBlu
 msgid "Feedly alternative"
 msgstr "Giải pháp thay thế Feedly"
 
+msgid "Feedly vs Feedbin vs NewsBlur: which should I pick?"
+msgstr "Feedly so với Feedbin và NewsBlur: tôi nên chọn dịch vụ nào?"
+
+msgid ""
+"Feedly, Feedbin, Inoreader and NewsBlur are the four major cloud RSS services that fetch feeds for you and "
+"sync across devices. Feedbin focuses on minimal design, Feedly on enterprise AI feeds, Inoreader on rule "
+"automation, and NewsBlur on reader-controlled training, open source code and full cross-platform apps."
+msgstr ""
+"Feedly, Feedbin, Inoreader và NewsBlur là bốn dịch vụ RSS đám mây lớn, tự tải nguồn cấp và đồng bộ giữa các"
+" thiết bị. Feedbin tập trung vào thiết kế tối giản, Feedly vào nguồn cấp AI dành cho doanh nghiệp, "
+"Inoreader vào tự động hóa bằng quy tắc, còn NewsBlur tập trung vào tính năng huấn luyện do người đọc kiểm "
+"soát, mã nguồn mở và ứng dụng đa nền tảng đầy đủ."
+
 msgid "Feedly, Inoreader, Feedbin, The Old Reader and any other reader"
 msgstr "Feedly, Inoreader, Feedbin, The Old Reader và mọi trình đọc khác"
 
@@ -4507,8 +4852,14 @@ msgstr "Lọc nguồn cấp theo từ khóa, tác giả, thẻ hoặc chủ đ�
 msgid "Filtering"
 msgstr "Lọc"
 
+msgid "Filtering & training"
+msgstr "Lọc và huấn luyện"
+
 msgid "Filtering and AI"
 msgstr "Lọc và AI"
+
+msgid "Filters, rules and regex (Pro)"
+msgstr "Bộ lọc, quy tắc và biểu thức chính quy (Pro)"
 
 msgid ""
 "Final preview marks where each site came from and which you skipped. Press <b>Apply</b> and your folders "
@@ -4602,6 +4953,27 @@ msgstr "Đã khắc phục mọi vấn đề trên iOS 8 (các bảng tùy chọ
 
 msgid "Fixing rotation issues so you can watch a video and rotate without losing position."
 msgstr "Khắc phục sự cố xoay để bạn có thể xem video và xoay màn hình mà không bị mất vị trí."
+
+msgid "Flipboard & Google News"
+msgstr "Flipboard và Google News"
+
+msgid "Flipboard & Google News Alternative Without Ads | NewsBlur"
+msgstr "Lựa chọn thay thế Flipboard và Google News không quảng cáo | NewsBlur"
+
+msgid "Flipboard and Google News alternative"
+msgstr "Giải pháp thay thế Flipboard và Google News"
+
+msgid "Flipboard and Google News alternative without ads or algorithms"
+msgstr "Giải pháp thay thế Flipboard và Google News, không quảng cáo hay thuật toán"
+
+msgid ""
+"Flipboard, Google News and Apple News decide which headlines you see and mix ads into your feed. NewsBlur "
+"gives you Magazine and Grid layouts, keyword alerts and daily briefings built only from the publications "
+"you pick."
+msgstr ""
+"Flipboard, Google News và Apple News quyết định tiêu đề nào bạn thấy và xen quảng cáo vào nguồn cấp. "
+"NewsBlur cung cấp bố cục Tạp chí và Lưới, cảnh báo từ khóa và bản tin hằng ngày chỉ dựa trên các ấn phẩm "
+"bạn chọn."
 
 msgid "Focus"
 msgstr "Tập trung"
@@ -4785,6 +5157,9 @@ msgstr "Đang theo dõi"
 msgid "Following many sites, with training to sort them"
 msgstr "Theo dõi nhiều trang web và dùng tính năng huấn luyện để sắp xếp bài viết"
 
+msgid "Following sites that dropped RSS"
+msgstr "Theo dõi các trang web đã ngừng cung cấp RSS"
+
 msgid "Footer links"
 msgstr "Liên kết chân trang"
 
@@ -4825,6 +5200,19 @@ msgstr ""
 "kèm 10 giờ Nghe mỗi tháng. Premium Pro bổ sung 10 giờ Nghe mỗi tuần, 1.000 tín dụng mỗi tháng, bộ phân loại"
 " biểu thức chính quy và ứng dụng OAuth. <a href=\"%(pricing_url)s\">Bảng giá</a> hiển thị mọi gói cạnh "
 "nhau."
+
+msgid ""
+"For most readers who want full control over blogs, news sites, newsletters, YouTube and podcasts without "
+"algorithms, NewsBlur offers intelligence training, native apps for iPhone, iPad, Mac and Android, optional "
+"AI briefings, Listen read-aloud and MIT open source code, free for 64 sites and $36 a year for Premium. "
+"Feedbin ($70/yr) is minimal, Inoreader ($90/yr) excels at rule automation, and NetNewsWire is free on Apple"
+" devices."
+msgstr ""
+"Với hầu hết độc giả muốn toàn quyền kiểm soát blog, trang web tin tức, bản tin email, YouTube và podcast mà"
+" không cần thuật toán, NewsBlur cung cấp tính năng huấn luyện trí tuệ, ứng dụng gốc cho iPhone, iPad, Mac "
+"và Android, bản tin AI tùy chọn, tính năng đọc thành tiếng Listen và mã nguồn mở MIT; miễn phí cho 64 trang"
+" web và $36/năm với Premium. Feedbin ($70/năm) tối giản, Inoreader ($90/năm) nổi bật về tự động hóa quy "
+"tắc, còn NetNewsWire miễn phí trên các thiết bị Apple."
 
 msgid "For natural language classifiers and X feeds, spent before any usage billing."
 msgstr "Được tính vào khoản đã chi trước khi tính phí sử dụng cho bộ phân loại ngôn ngữ tự nhiên và các nguồn cấp X."
@@ -4879,8 +5267,20 @@ msgstr "Gấp bốn lần giới hạn của Premium."
 msgid "Free"
 msgstr "Miễn phí"
 
+msgid "Free (64 sites), Premium $36/yr"
+msgstr "Miễn phí (64 trang web), Premium $36/năm"
+
+msgid "Free (ad-supported)"
+msgstr "Miễn phí (có quảng cáo)"
+
+msgid "Free (self-hosted)"
+msgstr "Miễn phí (tự lưu trữ)"
+
 msgid "Free + Archive"
 msgstr "Miễn phí + Archive"
+
+msgid "Free / $12.99/mo Apple News+"
+msgstr "Miễn phí / Apple News+ 12,99 USD/tháng"
 
 msgid "Free account"
 msgstr "Tài khoản miễn phí"
@@ -4968,6 +5368,17 @@ msgstr ""
 msgid "Free on every plan"
 msgstr "Miễn phí với mọi gói"
 
+msgid "Free plan"
+msgstr "Gói miễn phí"
+
+msgid ""
+"Free, open source and fast on Mac, iPhone and iPad, with no Windows, Linux or Android app. NetNewsWire also"
+" syncs directly with a free or paid NewsBlur account when you want cross-platform web and Android sync."
+msgstr ""
+"Miễn phí, mã nguồn mở và chạy nhanh trên Mac, iPhone và iPad, nhưng không có ứng dụng cho Windows, Linux "
+"hoặc Android. NetNewsWire cũng đồng bộ trực tiếp với tài khoản NewsBlur miễn phí hoặc trả phí nếu bạn muốn "
+"đồng bộ web và Android đa nền tảng."
+
 msgid "Frequently asked questions"
 msgstr "Câu hỏi thường gặp"
 
@@ -4981,6 +5392,9 @@ msgstr ""
 " giản tại miniflux.app, tập trung vào việc đọc nguồn cấp nhẹ nhàng. NewsBlur vận hành newsblur.com, có gói "
 "miễn phí cho 64 trang web và các gói trả phí từ $36/năm; bạn vẫn có thể <a href=\"%(self_hosted_url)s\">tự "
 "lưu trữ</a>."
+
+msgid "FreshRSS vs Miniflux vs NewsBlur: which open source RSS reader is best?"
+msgstr "FreshRSS so với Miniflux và NewsBlur: trình đọc RSS mã nguồn mở nào tốt nhất?"
 
 msgid ""
 "FreshRSS, Miniflux and Tiny Tiny RSS are lighter to run. NewsBlur asks more of your server and gives you "
@@ -5175,11 +5589,19 @@ msgstr ""
 "nhiêu. Trong ví dụ này, những bài viết đầu tiên của một blog từ tháng 3 năm 2000 đã được khôi phục và sắp "
 "xếp từ cũ nhất đến mới nhất."
 
+msgid "Full Coverage clusters"
+msgstr "Nhóm bài viết toàn diện"
+
 msgid "Full article from source"
 msgstr "Toàn văn bài viết từ nguồn"
 
 msgid "Full briefings, every section and keyword, on a schedule"
 msgstr "Bản tin đầy đủ, mọi mục và từ khóa, theo lịch"
+
+msgid "Full desktop reader in Chrome, Edge, Firefox and Safari, or installed as an app window."
+msgstr ""
+"Trình đọc đầy đủ trên máy tính để bàn trong Chrome, Edge, Firefox và Safari, hoặc cài đặt dưới dạng cửa sổ "
+"ứng dụng."
 
 msgid "Full stack, 2 to 4 GB"
 msgstr "Toàn bộ nội dung, 2 đến 4 GB"
@@ -5260,6 +5682,11 @@ msgstr "Nhận Premium Archive"
 
 msgid "Get Premium Pro"
 msgstr "Nâng cấp lên Premium Pro"
+
+msgid "Get a daily summary of your own feeds or ask AI about a story, or turn AI off completely."
+msgstr ""
+"Nhận bản tóm tắt hằng ngày từ các nguồn cấp của riêng bạn hoặc hỏi AI về một bài viết, hoặc tắt hoàn toàn "
+"AI."
 
 msgid "Get answers from your own feeds"
 msgstr "Nhận câu trả lời từ các nguồn cấp của riêng bạn"
@@ -5359,6 +5786,9 @@ msgstr "Tiện ích & Ứng dụng"
 msgid "Google"
 msgstr "Google"
 
+msgid "Google Alerts (separate service)"
+msgstr "Google Alerts (dịch vụ riêng)"
+
 msgid "Google News"
 msgstr "Google News"
 
@@ -5413,6 +5843,12 @@ msgstr "Nhóm bài viết trùng lặp trong nguồn cấp RSS của bạn | New
 msgid "Group duplicate stories across your RSS feeds"
 msgstr "Nhóm các bài viết trùng lặp trên các nguồn cấp RSS của bạn"
 
+msgid "Grouping duplicate coverage"
+msgstr "Gom các bài viết trùng lặp về cùng chủ đề"
+
+msgid "Grouping favorite topics in one feed"
+msgstr "Gom các chủ đề yêu thích vào một nguồn cấp"
+
 msgid "Guide"
 msgstr "Hướng dẫn"
 
@@ -5425,6 +5861,9 @@ msgstr "Truy cập <a href=\"https://%(domain)s\">NewsBlur</a> và bắt đầu 
 
 msgid "Head over to NewsBlur and get reading:"
 msgstr "Truy cập NewsBlur và bắt đầu đọc:"
+
+msgid "Headline cards"
+msgstr "Thẻ tiêu đề"
 
 msgid "Headline features"
 msgstr "Các tính năng nổi bật"
@@ -5596,6 +6035,15 @@ msgstr ""
 "Mong mọi thứ trên NewsBlur vẫn hoạt động tốt. Hãy cho tôi biết nếu bạn gặp vấn đề nào. Tôi trông cậy vào "
 "những người như bạn, biết cách gửi email cho tôi để làm tai mắt cho tôi trên trang web."
 
+msgid "Hosted 28-tool MCP + CLI"
+msgstr "MCP + CLI được lưu trữ, gồm 28 công cụ"
+
+msgid "Hosted and open source"
+msgstr "Được lưu trữ và mã nguồn mở"
+
+msgid "Hosted readers: NewsBlur vs Feedly vs Feedbin vs Inoreader"
+msgstr "Trình đọc được lưu trữ: NewsBlur so với Feedly, Feedbin và Inoreader"
+
 msgid "Hosted, or on your server"
 msgstr "Được lưu trữ trên máy chủ của bạn hoặc máy chủ bên ngoài"
 
@@ -5674,6 +6122,9 @@ msgstr "Làm cách nào để tìm URL nguồn cấp RSS của một trang web?"
 msgid "How do I find an old article in my RSS reader?"
 msgstr "Làm cách nào để tìm một bài viết cũ trong trình đọc RSS của tôi?"
 
+msgid "How do I find good news sources if I am leaving Flipboard or Google News?"
+msgstr "Tôi tìm các nguồn tin tức hay ở đâu nếu rời Flipboard hoặc Google News?"
+
 msgid "How do I find sites similar to one I already read?"
 msgstr "Làm cách nào để tìm các trang web tương tự với trang tôi đã đọc?"
 
@@ -5724,6 +6175,9 @@ msgstr "Tôi đọc bản tin email trong trình đọc RSS như thế nào?"
 
 msgid "How do I register a NewsBlur OAuth application?"
 msgstr "Làm cách nào để đăng ký ứng dụng OAuth NewsBlur?"
+
+msgid "How do I replace Google News Alerts and track multiple keywords?"
+msgstr "Làm cách nào để thay Google News Alerts và theo dõi nhiều từ khóa?"
 
 msgid "How do I search across all my feeds?"
 msgstr "Làm cách nào để tìm kiếm trong tất cả nguồn cấp của tôi?"
@@ -5781,6 +6235,9 @@ msgstr "So sánh giấy phép mã nguồn mở giữa NewsBlur, FreshRSS, Minifl
 
 msgid "How does Describe find feeds from a description?"
 msgstr "Describe tìm nguồn cấp từ phần mô tả như thế nào?"
+
+msgid "How does NewsBlur compare to Apple News?"
+msgstr "NewsBlur khác Apple News như thế nào?"
 
 msgid "How does NewsBlur decide what goes in my briefing?"
 msgstr "NewsBlur chọn nội dung nào đưa vào bản tin của tôi như thế nào?"
@@ -6024,6 +6481,18 @@ msgstr ""
 "Nếu bạn đã thêm tiện ích NewsBlur trước ngày NewsBlur 16, hãy xóa rồi thêm lại để hiển thị mọi thư mục hoặc"
 " trang web."
 
+#, python-format
+msgid ""
+"If you are choosing between FreshRSS and Miniflux, both are lightweight self-hosted servers that run on "
+"minimal hardware and pair with third-party apps. NewsBlur is MIT open source too, and lets you choose "
+"between the official hosted service at newsblur.com or <a href=\"%(self_hosted_url)s\">self-hosting with "
+"Docker Compose</a> with official apps, training, Listen and AI included."
+msgstr ""
+"Nếu bạn đang chọn giữa FreshRSS và Miniflux, cả hai đều là máy chủ tự lưu trữ gọn nhẹ, chạy trên phần cứng "
+"tối thiểu và kết hợp với ứng dụng bên thứ ba. NewsBlur cũng là phần mềm mã nguồn mở theo giấy phép MIT, cho"
+" phép bạn chọn dịch vụ lưu trữ chính thức tại newsblur.com hoặc <a href=\"%(self_hosted_url)s\">tự lưu trữ "
+"bằng Docker Compose</a>, với các ứng dụng chính thức, tính năng huấn luyện, Nghe và AI."
+
 msgid "If you downgrade"
 msgstr "Nếu bạn hạ cấp"
 
@@ -6067,6 +6536,15 @@ msgstr ""
 " này mô phỏng Inoreader sát nhất có thể trong phạm vi tính năng của NewsBlur. Việc thay đổi phím và cấu "
 "hình có trong gói Premium."
 
+msgid ""
+"If you liked Flipboard's visual browsing, choose <b>Magazine</b> or <b>Grid</b> layout for a folder or "
+"site. Keep dense tech or financial feeds in <b>List</b> or <b>Split</b> view and photo-rich magazines in "
+"<b>Grid</b>."
+msgstr ""
+"Nếu bạn thích cách duyệt nội dung trực quan của Flipboard, hãy chọn bố cục <b>Tạp chí</b> hoặc <b>Lưới</b> "
+"cho thư mục hoặc trang web. Giữ các nguồn cấp công nghệ hoặc tài chính dày đặc ở chế độ xem <b>Danh "
+"sách</b> hoặc <b>Chia đôi</b>, còn các tạp chí nhiều ảnh ở <b>Lưới</b>."
+
 msgid "If you see example.com"
 msgstr "Nếu bạn thấy example.com"
 
@@ -6076,6 +6554,15 @@ msgid ""
 msgstr ""
 "Nếu bạn vẫn nhớ các phím tắt của Google Reader, nhấn <b>?</b> trong NewsBlur rồi chọn cấu hình Google "
 "Reader trong hộp thoại phím tắt. Đổi phím và cấu hình là tính năng Premium."
+
+#, python-format
+msgid ""
+"If you use NetNewsWire or Reeder on Apple devices and need Windows, Linux or Android access too, connect "
+"them to NewsBlur's <a href=\"%(integrations_url)s\">open sync API</a> on any plan, including Free."
+msgstr ""
+"Nếu bạn dùng NetNewsWire hoặc Reeder trên thiết bị Apple và cũng cần truy cập bằng Windows, Linux hoặc "
+"Android, hãy kết nối chúng với NewsBlur qua <a href=\"%(integrations_url)s\">API đồng bộ mở</a> trong mọi "
+"gói, kể cả gói miễn phí."
 
 msgid ""
 "If you would rather not, that is completely fine. Your current subscription will simply come to an end at "
@@ -6123,6 +6610,9 @@ msgstr "Nhập OPML"
 
 msgid "Import OPML Into an RSS Reader, Export Anytime | NewsBlur"
 msgstr "Nhập OPML vào trình đọc RSS, xuất bất cứ lúc nào | NewsBlur"
+
+msgid "Import OPML from Feedly, Inoreader or any reader"
+msgstr "Nhập OPML từ Feedly, Inoreader hoặc bất kỳ trình đọc nào"
 
 msgid "Import OPML from any RSS reader"
 msgstr "Nhập OPML từ bất kỳ trình đọc RSS nào"
@@ -6321,6 +6811,9 @@ msgstr ""
 msgid "Included"
 msgstr "Đã bao gồm"
 
+msgid "Included ($70/yr)"
+msgstr "Đã bao gồm (70 USD/năm)"
+
 msgid "Included, across your whole archive"
 msgstr "Đã bao gồm, áp dụng cho toàn bộ kho lưu trữ của bạn"
 
@@ -6332,6 +6825,9 @@ msgstr "Đã bao gồm, với tần suất cập nhật nhanh"
 
 msgid "Independent since 2009"
 msgstr "Độc lập từ năm 2009"
+
+msgid "Indexed news sites only"
+msgstr "Chỉ trang web tin tức được lập chỉ mục"
 
 msgid ""
 "Individual public profiles only, not lists, search feeds or protected accounts. Long posts, expanded links,"
@@ -6358,11 +6854,27 @@ msgstr "Giải pháp thay thế Inoreader: NewsBlur so với Inoreader | NewsBlu
 msgid "Inoreader alternative"
 msgstr "Lựa chọn thay thế Inoreader"
 
+msgid "Inoreader vs Feedly vs NewsBlur: how do prices compare?"
+msgstr "Inoreader và Feedly và NewsBlur: giá cả khác nhau thế nào?"
+
 msgid "Install"
 msgstr "Cài đặt"
 
 msgid "Install and log in"
 msgstr "Cài đặt và đăng nhập"
+
+msgid "Install as a desktop app window"
+msgstr "Cài đặt dưới dạng cửa sổ ứng dụng máy tính"
+
+#, python-format
+msgid ""
+"Install the <a href=\"%(cli_url)s\">NewsBlur CLI</a> with <code>pip install newsblur-cli</code> to list, "
+"read, save and search stories with <code>--json</code> output for scripts, or connect AI coding agents "
+"through the <a href=\"%(mcp_url)s\">MCP server</a>."
+msgstr ""
+"Cài đặt CLI <a href=\"%(cli_url)s\">NewsBlur</a> bằng lệnh <code>pip install newsblur-cli</code> để liệt "
+"kê, đọc, lưu và tìm kiếm bài viết với đầu ra <code>--json</code> dành cho tập lệnh, hoặc kết nối các tác "
+"nhân lập trình AI thông qua <a href=\"%(mcp_url)s\">máy chủ MCP</a>."
 
 msgid "Install the NewsBlur app"
 msgstr "Cài đặt ứng dụng NewsBlur"
@@ -6509,6 +7021,9 @@ msgstr "NewsBlur dành cho Mac có phải là mã nguồn mở không?"
 msgid "Is NewsBlur free like Google Reader?"
 msgstr "NewsBlur có miễn phí như Google Reader không?"
 
+msgid "Is NewsBlur free?"
+msgstr "NewsBlur có miễn phí không?"
+
 msgid "Is NewsBlur free? What are the free tier limits?"
 msgstr "NewsBlur có miễn phí không? Giới hạn của gói miễn phí là gì?"
 
@@ -6551,6 +7066,9 @@ msgstr "Ứng dụng iOS của NewsBlur có mã nguồn mở không?"
 
 msgid "Is the NewsBlur iPhone app free?"
 msgstr "Ứng dụng iPhone NewsBlur có miễn phí không?"
+
+msgid "Is the NewsBlur web reader free?"
+msgstr "Trình đọc web NewsBlur có miễn phí không?"
 
 msgid "Is there a Feedly alternative with AI?"
 msgstr "Có giải pháp thay thế Feedly nào tích hợp AI không?"
@@ -6754,6 +7272,9 @@ msgstr "Phím tắt"
 msgid "Keyboard shortcuts reference modal with customizable key bindings"
 msgstr "Cửa sổ tham khảo phím tắt có thể tùy chỉnh tổ hợp phím"
 
+msgid "Keyword & topic alerts"
+msgstr "Cảnh báo từ khóa và chủ đề"
+
 msgid "Keywords"
 msgstr "Từ khóa"
 
@@ -6783,6 +7304,9 @@ msgstr "Mở trình huấn luyện"
 
 msgid "Layouts"
 msgstr "Bố cục"
+
+msgid "Layouts, themes and keyboard presets"
+msgstr "Bố cục, giao diện và bộ phím tắt"
 
 msgid "Less motion"
 msgstr "Giảm chuyển động"
@@ -6918,11 +7442,17 @@ msgstr "Giới hạn phải là một giá trị dương"
 msgid "Limited"
 msgstr "Giới hạn"
 
+msgid "Limited partner publishers"
+msgstr "Các nhà xuất bản đối tác có giới hạn"
+
 msgid "Line up an evening of videos"
 msgstr "Sắp xếp một buổi tối xem video"
 
 msgid "Link"
 msgstr "Liên kết"
+
+msgid "Linux terminal, mobile offline reading and third-party apps"
+msgstr "Terminal Linux, đọc ngoại tuyến trên di động và ứng dụng của bên thứ ba"
 
 msgid "Listen"
 msgstr "Nghe"
@@ -6935,6 +7465,9 @@ msgstr "Nghe và podcast"
 
 msgid "Listen and podcasts, Ask AI, Daily Briefing, Describe Feeds, full-text search and intelligence training"
 msgstr "Nghe và podcast, Hỏi AI, Bản tin hằng ngày, Mô tả nguồn cấp, tìm kiếm toàn văn và huấn luyện trí tuệ"
+
+msgid "Listen in 21 languages + podcasts"
+msgstr "Nghe bằng 21 ngôn ngữ + podcast"
 
 msgid "Listen on a walk"
 msgstr "Nghe khi đi dạo"
@@ -7079,6 +7612,16 @@ msgstr "Bài đọc dài để xem sau"
 msgid "Longer articles, picked by word count"
 msgstr "Bài viết dài hơn, được chọn theo số từ"
 
+#, python-format
+msgid ""
+"Look for background caching of full article text and images on iOS and Android, paired with instant sync on"
+" <a href=\"%(web_platforms_url)s\">web, Windows, Linux and Mac</a>. Reading a story on your phone should "
+"mark it read everywhere."
+msgstr ""
+"Bạn có thể lưu vào bộ nhớ đệm văn bản đầy đủ và hình ảnh của bài viết trong nền trên iOS và Android, đồng "
+"thời đồng bộ tức thì với <a href=\"%(web_platforms_url)s\">web, Windows, Linux và Mac</a>. Đọc bài viết "
+"trên điện thoại sẽ đánh dấu bài đó là đã đọc ở mọi nơi."
+
 msgid "Looks like"
 msgstr "Có vẻ như"
 
@@ -7093,6 +7636,9 @@ msgstr "Máy chủ MCP"
 
 msgid "MCP server"
 msgstr "máy chủ MCP"
+
+msgid "MCP server & CLI"
+msgstr "Máy chủ MCP và CLI"
 
 msgid "MCP server access requires a Premium Archive ($99/year) or Premium Pro ($29/month) subscription."
 msgstr "Quyền truy cập máy chủ MCP yêu cầu gói Premium Archive (99 USD/năm) hoặc Premium Pro (29 USD/tháng)."
@@ -7128,6 +7674,9 @@ msgstr ""
 msgid "MIT licensed"
 msgstr "Được cấp phép theo MIT"
 
+msgid "MIT open source, export anytime"
+msgstr "Mã nguồn mở theo giấy phép MIT, xuất dữ liệu bất cứ lúc nào"
+
 msgid "Mac"
 msgstr "Mac"
 
@@ -7136,6 +7685,18 @@ msgstr "Phím tắt trên Mac"
 
 msgid "Made for the keyboard"
 msgstr "Thiết kế dành cho bàn phím"
+
+msgid "Magazine and Grid views"
+msgstr "Chế độ xem Tạp chí và Lưới"
+
+msgid "Magazine cards"
+msgstr "Thẻ kiểu tạp chí"
+
+msgid "Magazine flip cards"
+msgstr "Thẻ lật kiểu tạp chí"
+
+msgid "Magazine, Grid, Split, List and Full, per site"
+msgstr "Tạp chí, Lưới, Chia đôi, Danh sách và Toàn màn hình, tùy từng trang web"
 
 msgid "Main"
 msgstr "Chính"
@@ -7202,6 +7763,20 @@ msgstr "Gộp các thư mục trùng lặp"
 msgid "Middle aged"
 msgstr "Trung niên"
 
+msgid ""
+"Miniflux (~128 MB RAM, Apache 2.0) and FreshRSS (~256 MB RAM, AGPL-3.0) are lightweight self-hosted servers"
+" that rely on third-party mobile apps. NewsBlur (MIT) needs 2 to 4 GB of RAM to self-host, offers an "
+"official hosted service with a free plan, and includes official iOS, Mac and Android apps, training, "
+"Listen, AI and MCP."
+msgstr ""
+"Miniflux (khoảng 128 MB RAM, Apache 2.0) và FreshRSS (khoảng 256 MB RAM, AGPL-3.0) là các máy chủ tự lưu "
+"trữ gọn nhẹ, phụ thuộc vào ứng dụng di động của bên thứ ba. NewsBlur (MIT) cần 2 đến 4 GB RAM để tự lưu "
+"trữ, cung cấp dịch vụ lưu trữ chính thức có gói miễn phí, đồng thời có ứng dụng chính thức cho iOS, Mac và "
+"Android, tính năng Huấn luyện, Nghe, AI và MCP."
+
+msgid "Minimal by design"
+msgstr "Thiết kế tối giản"
+
 msgid "Minimal, a Go binary, about 128 MB"
 msgstr "Tối giản, tệp nhị phân Go, khoảng 128 MB"
 
@@ -7253,6 +7828,9 @@ msgstr "Thiếu tên người dùng."
 msgid "Mobile Web"
 msgstr "Web di động"
 
+msgid "Mobile Web with zero install"
+msgstr "Web di động, không cần cài đặt"
+
 msgid "Mobile web reader"
 msgstr "Trình đọc trên web di động"
 
@@ -7270,6 +7848,20 @@ msgstr "Mức sử dụng vừa phải, PHP và PostgreSQL, khoảng 512 MB"
 
 msgid "Moderation Queue"
 msgstr "Hàng chờ kiểm duyệt"
+
+#, python-format
+msgid ""
+"Modern readers go beyond classic RSS. NewsBlur includes <a href=\"%(web_feeds_url)s\">Web Feeds</a> for "
+"pages without RSS, a built-in <a href=\"%(newsletters_url)s\">@newsletters.newsblur.com</a> inbox, <a "
+"href=\"%(youtube_url)s\">YouTube channels</a> and <a href=\"%(reddit_url)s\">Reddit and X feeds</a>."
+msgstr ""
+"Các trình đọc hiện đại vượt xa RSS truyền thống. NewsBlur có <a href=\"%(web_feeds_url)s\">Nguồn cấp "
+"web</a> dành cho trang không có RSS, hộp thư đến tích hợp <a "
+"href=\"%(newsletters_url)s\">@newsletters.newsblur.com</a>, <a href=\"%(youtube_url)s\">kênh YouTube</a> và"
+" <a href=\"%(reddit_url)s\">nguồn cấp Reddit và X</a>."
+
+msgid "Monitor multiple keywords instead of Google Alerts"
+msgstr "Theo dõi nhiều từ khóa thay cho Google Alerts"
 
 msgid "Monitor when a tool or service ships updates."
 msgstr "Theo dõi thời điểm công cụ hoặc dịch vụ phát hành bản cập nhật."
@@ -7345,6 +7937,9 @@ msgstr "Di chuyển và đổi tên nguồn cấp dữ liệu"
 msgid "Move between hosted and self-hosted"
 msgstr "Chuyển đổi giữa dịch vụ lưu trữ và tự lưu trữ"
 
+msgid "Move subscriptions and folders between any of these readers in minutes."
+msgstr "Chuyển gói đăng ký và thư mục giữa các trình đọc này chỉ trong vài phút."
+
 msgid "Move what's already in Gmail"
 msgstr "Chuyển những gì đã có trong Gmail"
 
@@ -7410,6 +8005,9 @@ msgstr ""
 "Ứng dụng NewsBlur gốc cho iPhone, iPad, Mac và Android, cùng trình đọc web trên di động. Đọc ngoại tuyến, "
 "thêm tiện ích và đồng bộ trên mọi thiết bị. Tải xuống miễn phí."
 
+msgid "Native apps for iPhone, iPad, Mac and Android"
+msgstr "Ứng dụng gốc cho iPhone, iPad, Mac và Android"
+
 msgid ""
 "Native apps for iPhone, iPad, Mac and Android, with offline reading, widgets and live sync with the web "
 "reader."
@@ -7421,6 +8019,11 @@ msgid "Native controls for sending a story to other services (mail, safari, chro
 msgstr ""
 "Các điều khiển tích hợp để gửi bài viết đến những dịch vụ khác (mail, safari, chrome, evernote, instapaper,"
 " v.v.)."
+
+msgid "Native iPhone, iPad, Mac and Android apps cache stories and images for flights and commutes."
+msgstr ""
+"Ứng dụng gốc cho iPhone, iPad, Mac và Android lưu bộ nhớ đệm bài viết và hình ảnh để bạn dùng trên máy bay "
+"và khi đi lại."
 
 msgid "Native on every device"
 msgstr "Ứng dụng gốc trên mọi thiết bị"
@@ -7452,6 +8055,15 @@ msgstr "Bạn cần nghe hơn 1 giờ mỗi tháng? Premium Archive Extra là g�
 msgid "Need the most? Meet Premium Pro."
 msgstr "Cần nhiều nhất? Hãy khám phá Premium Pro."
 
+msgid ""
+"NetNewsWire only runs on Mac, iPhone and iPad. Connecting NetNewsWire to a free or paid NewsBlur account "
+"lets you keep NetNewsWire on Apple devices while reading synced feeds in NewsBlur on Android, Windows, "
+"Linux and the web."
+msgstr ""
+"NetNewsWire chỉ chạy trên Mac, iPhone và iPad. Kết nối NetNewsWire với tài khoản NewsBlur miễn phí hoặc trả"
+" phí để tiếp tục dùng NetNewsWire trên thiết bị Apple, đồng thời đọc các nguồn cấp đã đồng bộ trong "
+"NewsBlur trên Android, Windows, Linux và web."
+
 #, python-format
 msgid ""
 "NetNewsWire, Reeder, ReadKit, Unread, lire, Fiery Feeds, Newsify and more sync with your NewsBlur account. "
@@ -7462,6 +8074,9 @@ msgstr ""
 
 msgid "Neutral"
 msgstr "Trung tính"
+
+msgid "Never"
+msgstr "Không bao giờ"
 
 msgid "New Application"
 msgstr "Ứng dụng mới"
@@ -7573,39 +8188,47 @@ msgid "NewsBlur - Connecting..."
 msgstr "NewsBlur - Đang kết nối..."
 
 msgid ""
-"NewsBlur 17 for Android is a free, native RSS reader with home screen widgets, a side by side layout for "
+"NewsBlur 18 for Android is a free, native RSS reader with home screen widgets, a side by side layout for "
 "tablets and foldables, offline reading, Listen, Ask AI and Daily Briefing. Your sites, folders, training "
 "and saved stories stay in sync with the web, iPhone, iPad and Mac."
 msgstr ""
-"NewsBlur 17 cho Android là ứng dụng đọc RSS miễn phí, chạy nguyên bản, có tiện ích trên màn hình chính, bố "
-"cục song song cho máy tính bảng và thiết bị gập, đọc ngoại tuyến, Nghe, Hỏi AI và Bản tin hằng ngày. Các "
-"trang web, thư mục, nội dung huấn luyện và bài viết đã lưu của bạn luôn đồng bộ với web, iPhone, iPad và "
-"Mac."
+"NewsBlur 18 cho Android là trình đọc RSS miễn phí, nguyên bản, có tiện ích màn hình chính, bố cục song song"
+" cho máy tính bảng và thiết bị gập, đọc ngoại tuyến, Nghe, Hỏi AI và Bản tin hằng ngày. Các trang web, thư "
+"mục, nội dung huấn luyện và bài viết đã lưu của bạn luôn đồng bộ với web, iPhone, iPad và Mac."
 
 msgid ""
-"NewsBlur 17 for iPhone and iPad is a free, native RSS reader with offline reading, a home screen widget, "
+"NewsBlur 18 for iPhone and iPad is a free, native RSS reader with offline reading, a home screen widget, "
 "Listen, Ask AI and Daily Briefing. Your sites, folders, training and saved stories stay in sync with the "
 "web, Mac and Android."
 msgstr ""
-"NewsBlur 17 cho iPhone và iPad là trình đọc RSS miễn phí, chạy trực tiếp trên thiết bị, có thể đọc ngoại "
-"tuyến, tiện ích màn hình chính, tính năng Nghe, Hỏi AI và Bản tin hằng ngày. Trang web, thư mục, dữ liệu "
-"huấn luyện và bài viết đã lưu của bạn luôn đồng bộ với phiên bản web, Mac và Android."
+"NewsBlur 18 cho iPhone và iPad là trình đọc RSS gốc miễn phí, có chế độ đọc ngoại tuyến, tiện ích màn hình "
+"chính, Nghe, Hỏi AI và Bản tin hằng ngày. Các trang web, thư mục, nội dung huấn luyện và bài viết đã lưu "
+"của bạn luôn được đồng bộ với web, Mac và Android."
 
 msgid ""
-"NewsBlur 17 is a native app on iPhone, iPad, Mac and Android, and newsblur.com is a mobile reader in any "
+"NewsBlur 18 is a native app on iPhone, iPad, Mac and Android, and newsblur.com is a mobile reader in any "
 "phone's browser. Your sites, folders, training and saved stories stay in sync everywhere."
 msgstr ""
-"NewsBlur 17 là ứng dụng gốc trên iPhone, iPad, Mac và Android; newsblur.com là trình đọc trên thiết bị di "
-"động trong trình duyệt của mọi điện thoại. Các trang web, thư mục, nội dung Huấn luyện và bài viết đã lưu "
-"của bạn luôn được đồng bộ ở mọi nơi."
+"NewsBlur 18 là ứng dụng gốc trên iPhone, iPad, Mac và Android; newsblur.com là trình đọc trên di động dùng "
+"được trong trình duyệt của mọi điện thoại. Trang web, thư mục, nội dung huấn luyện và bài viết đã lưu của "
+"bạn luôn được đồng bộ ở mọi nơi."
 
 msgid ""
-"NewsBlur 17 puts one translucent sidebar and toolbar around a rounded reading area, and new windows open "
+"NewsBlur 18 lets you choose Split, Full, List, Grid or Magazine layouts per site, four themes (Light, Warm,"
+" Gray and Dark with automatic system switching), and keyboard shortcut presets matching NewsBlur, Google "
+"Reader, Feedly, Inoreader or Vim."
+msgstr ""
+"NewsBlur 18 cho phép bạn chọn bố cục Chia đôi, Toàn màn hình, Danh sách, Lưới hoặc Tạp chí cho từng trang "
+"web, bốn giao diện (Sáng, Ấm, Xám và Tối, tự động chuyển theo hệ thống), cùng các thiết lập phím tắt tương "
+"thích với NewsBlur, Google Reader, Feedly, Inoreader hoặc Vim."
+
+msgid ""
+"NewsBlur 18 puts one translucent sidebar and toolbar around a rounded reading area, and new windows open "
 "with all three panes. The feed list can hide while you read, and trackpad swipes move between stories."
 msgstr ""
-"NewsBlur 17 có một thanh bên và thanh công cụ trong suốt bao quanh vùng đọc bo tròn, còn cửa sổ mới mở ra "
-"với cả ba khung. Bạn có thể ẩn danh sách nguồn cấp khi đọc, và vuốt trên bàn di chuột để chuyển giữa các "
-"bài viết."
+"NewsBlur 18 có một thanh bên trong mờ và thanh công cụ bao quanh khu vực đọc bo tròn; cửa sổ mới mở ra với "
+"cả ba khung. Danh sách nguồn cấp có thể ẩn trong lúc bạn đọc, và thao tác vuốt trên bàn di chuột giúp "
+"chuyển giữa các bài viết."
 
 msgid "NewsBlur API"
 msgstr "NewsBlur API"
@@ -7618,6 +8241,9 @@ msgstr "Tài liệu API của NewsBlur"
 
 msgid "NewsBlur Ask AI showing one-sentence summaries of the same story from four AI models"
 msgstr "NewsBlur Hỏi AI hiển thị bản tóm tắt một câu của cùng bài viết từ bốn mô hình AI"
+
+msgid "NewsBlur CLI: command-line RSS reader"
+msgstr "CLI NewsBlur: trình đọc RSS dòng lệnh"
 
 msgid "NewsBlur Daily Briefing personalized AI summary organized into sections"
 msgstr "Bản tin hằng ngày được cá nhân hóa bằng AI của NewsBlur, sắp xếp thành các mục"
@@ -7720,11 +8346,25 @@ msgstr ""
 "href=\"%(pricing_url)s\">Bảng giá</a> hiển thị mọi gói cạnh nhau."
 
 msgid ""
+"NewsBlur Premium is $36 a year for 1,024 sites, Feedly Pro is $72 a year, and Inoreader Pro is $90 a year "
+"for 2,500 feeds. For AI, Web Feeds and permanent story archiving, NewsBlur Premium Archive is $99 a year "
+"against $144 for Feedly Pro+."
+msgstr ""
+"NewsBlur Premium có giá 36 USD mỗi năm cho 1.024 trang web, Feedly Pro có giá 72 USD mỗi năm và Inoreader "
+"Pro có giá 90 USD mỗi năm cho 2.500 nguồn cấp. Với AI, Nguồn cấp web và tính năng lưu trữ bài viết vĩnh "
+"viễn, NewsBlur Premium Archive có giá 99 USD mỗi năm, so với 144 USD của Feedly Pro+."
+
+msgid ""
 "NewsBlur Premium is $36 a year: 1,024 sites updated up to 5x more often, full-text search, River of News, "
 "Text view, saved story tags and 10 credits a month."
 msgstr ""
 "NewsBlur Premium có giá 36 đô la một năm: 1.024 trang web được cập nhật thường xuyên hơn đến 5 lần, tìm "
 "kiếm toàn văn, Dòng tin, Chế độ xem văn bản, thẻ cho bài viết đã lưu và 10 tín dụng mỗi tháng."
+
+msgid "NewsBlur Premium is $36/yr against $70 for Feedbin, $72 for Feedly Pro and $90 for Inoreader Pro."
+msgstr ""
+"NewsBlur Premium có giá 36 USD/năm, so với 70 USD của Feedbin, 72 USD của Feedly Pro và 90 USD của "
+"Inoreader Pro."
 
 msgid "NewsBlur Premium: 1,024 Sites, Search and River of News"
 msgstr "NewsBlur Premium: 1.024 trang web, tìm kiếm và Dòng tin"
@@ -7774,6 +8414,9 @@ msgstr "NewsBlur như một lựa chọn thay thế Feedly"
 
 msgid "NewsBlur as a Feedly alternative: what's different and how to switch"
 msgstr "NewsBlur thay thế Feedly: có gì khác và cách chuyển đổi"
+
+msgid "NewsBlur as a Flipboard and Google News alternative"
+msgstr "NewsBlur — lựa chọn thay thế Flipboard và Google News"
 
 msgid "NewsBlur as a Google Reader alternative"
 msgstr "NewsBlur như một lựa chọn thay thế Google Reader"
@@ -7956,6 +8599,24 @@ msgid "NewsBlur for iPhone and iPad"
 msgstr "NewsBlur cho iPhone và iPad"
 
 msgid ""
+"NewsBlur gives every account, including Free, a unique @newsletters.newsblur.com address. Feedbin includes "
+"newsletter addresses at $70 a year, Inoreader includes them on Pro ($90/yr), and Feedly requires Pro+ "
+"($144/yr)."
+msgstr ""
+"NewsBlur cấp cho mọi tài khoản, kể cả gói miễn phí, một địa chỉ @newsletters.newsblur.com riêng. Feedbin có"
+" địa chỉ bản tin email với giá 70 USD/năm, Inoreader bao gồm tính năng này trong gói Pro (90 USD/năm), còn "
+"Feedly yêu cầu gói Pro+ (144 USD/năm)."
+
+msgid ""
+"NewsBlur gives you photo-forward Magazine and Grid layouts like Flipboard, with zero ads, no algorithmic "
+"ranking and full control over which publications, newsletters and YouTube channels appear. Free for 64 "
+"sites and $36 a year for Premium."
+msgstr ""
+"NewsBlur cung cấp bố cục Tạp chí và Lưới nổi bật với hình ảnh như Flipboard, không quảng cáo, không xếp "
+"hạng bằng thuật toán và cho phép bạn toàn quyền chọn ấn phẩm, bản tin email và kênh YouTube nào xuất hiện. "
+"Miễn phí cho 64 trang web và 36 USD mỗi năm với Premium."
+
+msgid ""
 "NewsBlur has a free plan for 64 sites and a 30 day Premium trial, then Premium at $36 a year for 1,024 "
 "sites, Premium Archive at $99 a year for 4,096 sites and Premium Pro at $29 a month for 10,000 sites. "
 "Feedbin has no free plan and one plan at $70 a year."
@@ -8011,12 +8672,12 @@ msgid "NewsBlur has its own apps for iPhone, iPad, Mac and Android. Inoreader ha
 msgstr "NewsBlur có ứng dụng riêng cho iPhone, iPad, Mac và Android. Inoreader không có ứng dụng Mac gốc."
 
 msgid ""
-"NewsBlur has native apps for iPhone, iPad, Mac and Android, currently version 17. In a phone's browser, "
+"NewsBlur has native apps for iPhone, iPad, Mac and Android, currently version 18. In a phone's browser, "
 "newsblur.com becomes a mobile reader at 768 pixels wide or narrower, with no separate /m/ site."
 msgstr ""
-"NewsBlur có ứng dụng gốc cho iPhone, iPad, Mac và Android, hiện ở phiên bản 17. Trong trình duyệt điện "
-"thoại, newsblur.com trở thành trình đọc trên thiết bị di động khi chiều rộng màn hình từ 768 pixel trở "
-"xuống, không cần trang web /m/ riêng."
+"NewsBlur có ứng dụng gốc cho iPhone, iPad, Mac và Android, hiện ở phiên bản 18. Trên trình duyệt điện "
+"thoại, newsblur.com trở thành trình đọc dành cho di động ở chiều rộng 768 pixel trở xuống, không có trang "
+"/m/ riêng."
 
 msgid "NewsBlur has run independently for over 17 years and outlasted Google Reader."
 msgstr "NewsBlur đã hoạt động độc lập hơn 17 năm và tồn tại lâu hơn Google Reader."
@@ -8044,6 +8705,20 @@ msgstr "NewsBlur Ứng dụng iPhone hiển thị danh sách bài viết trên b
 
 msgid "NewsBlur iPhone app showing feed list"
 msgstr "NewsBlur ứng dụng iPhone đang hiển thị danh sách nguồn cấp"
+
+msgid ""
+"NewsBlur imports OPML files from Feedly, Inoreader, Feedbin, The Old Reader and Google Reader in seconds on"
+" every plan, keeping your folders and supporting Feedly and Inoreader keyboard shortcut presets."
+msgstr ""
+"NewsBlur nhập tệp OPML từ Feedly, Inoreader, Feedbin, The Old Reader và Google Reader chỉ trong vài giây ở "
+"mọi gói, giữ nguyên thư mục và hỗ trợ các thiết lập phím tắt của Feedly và Inoreader."
+
+msgid ""
+"NewsBlur includes a hosted MCP server at https://newsblur.com/mcp/ with 28 tools and OAuth 2.0 for Claude, "
+"Codex and Cursor, plus a standalone CLI tool with a readonly safety mode and an AI agent skill."
+msgstr ""
+"NewsBlur có máy chủ MCP được lưu trữ tại https://newsblur.com/mcp/ với 28 công cụ và OAuth 2.0 cho Claude, "
+"Codex và Cursor, cùng công cụ CLI độc lập có chế độ an toàn chỉ đọc và kỹ năng cho tác nhân AI."
 
 msgid "NewsBlur integrations: third-party apps, IFTTT, Zapier and more"
 msgstr "NewsBlur tích hợp: ứng dụng bên thứ ba, IFTTT, Zapier và nhiều dịch vụ khác"
@@ -8272,6 +8947,9 @@ msgstr "NewsBlur trên máy tính bảng Android"
 msgid "NewsBlur on Mac"
 msgstr "NewsBlur trên Mac"
 
+msgid "NewsBlur on Web, Windows and Linux"
+msgstr "NewsBlur trên web, Windows và Linux"
+
 msgid "NewsBlur on an Android tablet with Engadget's story list beside the open story"
 msgstr "NewsBlur trên máy tính bảng Android, với danh sách bài viết của Engadget bên cạnh bài viết đang mở"
 
@@ -8286,6 +8964,15 @@ msgstr "NewsBlur trên iPad với danh sách nguồn cấp bên cạnh các bài
 
 msgid "NewsBlur on iPhone"
 msgstr "NewsBlur trên iPhone"
+
+msgid ""
+"NewsBlur organizes any mix of blogs, news sites, email newsletters, YouTube channels and subreddits into "
+"topic folders, reads an entire folder in chronological order with River of News, and uses Story Clustering "
+"to fold duplicate headlines together."
+msgstr ""
+"NewsBlur sắp xếp mọi kết hợp blog, trang web tin tức, bản tin email, kênh YouTube và subreddit vào các thư "
+"mục theo chủ đề, đọc toàn bộ thư mục theo thứ tự thời gian bằng Dòng tin và dùng tính năng Nhóm bài viết để"
+" gộp các tiêu đề trùng lặp."
 
 msgid "NewsBlur password"
 msgstr "Mật khẩu NewsBlur"
@@ -8335,6 +9022,15 @@ msgstr ""
 "theo với các tập podcast của bạn."
 
 msgid ""
+"NewsBlur replaces Google News's opaque ranking with chronological feeds from the outlets you choose, Story "
+"Clustering to group duplicate coverage of the same event, and intelligence training so you highlight topics"
+" you care about and hide the rest."
+msgstr ""
+"NewsBlur thay thế cách xếp hạng khó hiểu của Google News bằng nguồn cấp theo thứ tự thời gian từ các ấn "
+"phẩm bạn chọn, tính năng Nhóm bài viết để gom các tin bài trùng lặp về cùng một sự kiện, cùng khả năng huấn"
+" luyện trí tuệ để làm nổi bật chủ đề bạn quan tâm và ẩn những chủ đề còn lại."
+
+msgid ""
 "NewsBlur runs a full stack of Django, Celery, Node.js, PostgreSQL, MongoDB, Redis and Elasticsearch, and "
 "needs 2 to 4 GB of RAM. Miniflux, a Go binary with PostgreSQL at about 128 MB, and FreshRSS, PHP with "
 "SQLite at about 256 MB, are much lighter."
@@ -8342,6 +9038,24 @@ msgstr ""
 "NewsBlur chạy toàn bộ hệ thống gồm Django, Celery, Node.js, PostgreSQL, MongoDB, Redis và Elasticsearch, "
 "cần 2 đến 4 GB RAM. Miniflux, một tệp thực thi Go dùng PostgreSQL với dung lượng khoảng 128 MB, và "
 "FreshRSS, PHP dùng SQLite với dung lượng khoảng 256 MB, nhẹ hơn nhiều."
+
+msgid ""
+"NewsBlur runs as a full desktop web reader in Edge, Chrome and Firefox on Windows and installs as a "
+"standalone taskbar app window. Free accounts follow up to 64 sites with keyboard shortcuts, email "
+"newsletters, YouTube, Reddit and dark mode, synced with iPhone and Android."
+msgstr ""
+"NewsBlur chạy như trình đọc web đầy đủ trên máy tính trong Edge, Chrome và Firefox trên Windows, đồng thời "
+"được cài đặt dưới dạng cửa sổ ứng dụng độc lập trên thanh tác vụ. Tài khoản miễn phí có thể theo dõi tối đa"
+" 64 trang web, dùng phím tắt, nhận bản tin email, xem YouTube, Reddit và bật chế độ tối; dữ liệu được đồng "
+"bộ với iPhone và Android."
+
+msgid ""
+"NewsBlur runs in any browser or installable web app on Windows, Linux and Chromebook, includes a command-"
+"line client for Linux, and syncs live with native apps for iPhone, iPad, Mac and Android."
+msgstr ""
+"NewsBlur chạy trên mọi trình duyệt hoặc dưới dạng ứng dụng web có thể cài đặt trên Windows, Linux và "
+"Chromebook, có ứng dụng dòng lệnh cho Linux và đồng bộ trực tiếp với các ứng dụng gốc trên iPhone, iPad, "
+"Mac và Android."
 
 msgid ""
 "NewsBlur scores each story by trending read time, feed engagement, how often you read its site, your "
@@ -8423,6 +9137,12 @@ msgid ""
 msgstr ""
 "NewsBlur so với Feedly: bạn chủ động huấn luyện, Premium giá 36 USD mỗi năm so với 72 USD cho Feedly Pro, "
 "mã nguồn mở và ứng dụng Mac gốc. Hãy nhập tệp OPML Feedly của bạn."
+
+msgid "NewsBlur vs Flipboard and Google News"
+msgstr "NewsBlur so với Flipboard và Google News"
+
+msgid "NewsBlur vs Flipboard, Google News and Apple News"
+msgstr "NewsBlur so với Flipboard, Google News và Apple News"
 
 msgid "NewsBlur vs FreshRSS, Miniflux and Tiny Tiny RSS"
 msgstr "NewsBlur so với FreshRSS, Miniflux và Tiny Tiny RSS"
@@ -8509,8 +9229,25 @@ msgstr ""
 "lần mỗi ngày với Premium Archive và Premium Pro; Bản tin hằng ngày sẽ soạn các bài viết hàng đầu theo lịch."
 " NewsBlur không dùng nội dung bạn đọc hoặc câu hỏi của bạn để huấn luyện mô hình."
 
+msgid ""
+"NewsBlur's Daily Briefing summarizes the top stories from your own RSS feeds once, twice or three times a "
+"day, or weekly, in sections you pick, delivered in the sidebar or by email so you can catch up in minutes "
+"without scrolling."
+msgstr ""
+"Bản tin hằng ngày của NewsBlur tóm tắt những bài viết nổi bật từ các nguồn cấp RSS của riêng bạn một, hai "
+"hoặc ba lần mỗi ngày, hoặc hằng tuần, theo các mục bạn chọn. Bản tin được gửi qua thanh bên hoặc email để "
+"bạn cập nhật trong vài phút mà không cần cuộn."
+
 msgid "NewsBlur's five story layouts: Full, Split, List, Grid, and Magazine"
 msgstr "Năm bố cục bài viết của NewsBlur: Đầy đủ, Chia đôi, Danh sách, Lưới và Tạp chí"
+
+msgid ""
+"NewsBlur's free iPhone, iPad, Mac and Android apps cache full article text and images in the background for"
+" offline reading on flights or commutes, then sync your read and saved stories when you reconnect."
+msgstr ""
+"Các ứng dụng miễn phí cho iPhone, iPad, Mac và Android của NewsBlur lưu toàn văn bài viết và hình ảnh ngầm "
+"để bạn đọc ngoại tuyến khi đi máy bay hoặc đi lại, rồi đồng bộ các bài đã đọc và đã lưu khi bạn kết nối "
+"lại."
 
 msgid ""
 "NewsBlur's free plan follows 64 sites, with a 30 day Premium trial for every new account, while Inoreader's"
@@ -8521,6 +9258,16 @@ msgstr ""
 "trong khi gói miễn phí của Inoreader theo dõi 150 nguồn. Premium có giá $36 mỗi năm cho 1.024 trang web, so"
 " với $90 mỗi năm cho 2.500 nguồn cấp của Inoreader Pro. Premium Archive có giá $99 mỗi năm cho 4.096 trang "
 "web và Premium Pro có giá $29 mỗi tháng cho 10.000 trang web."
+
+msgid ""
+"NewsBlur's free plan follows up to 64 sites across the web, iPhone, iPad, Mac and Android, including Reddit"
+" feeds, YouTube channels, email newsletters, podcasts and basic intelligence training, plus a 30 day "
+"Premium trial. NetNewsWire is free on Apple devices, and FreshRSS and Miniflux are free if you self-host."
+msgstr ""
+"Gói miễn phí của NewsBlur theo dõi tối đa 64 trang web trên web, iPhone, iPad, Mac và Android, bao gồm "
+"nguồn cấp Reddit, kênh YouTube, bản tin email, podcast và tính năng huấn luyện trí tuệ cơ bản, cùng bản "
+"dùng thử Premium 30 ngày. NetNewsWire miễn phí trên thiết bị Apple, còn FreshRSS và Miniflux miễn phí nếu "
+"bạn tự lưu trữ."
 
 msgid ""
 "NewsBlur's free plan follows up to 64 sites on the web, Mobile Web, iOS, Mac and Android, with training by "
@@ -8604,8 +9351,8 @@ msgstr ""
 "href=\"%(self_hosted_url)s\">tự chạy bản sao bằng Docker</a>. Inoreader là mã nguồn đóng và không có tùy "
 "chọn tự lưu trữ."
 
-msgid "NewsBlur: Personal News Reader with Intelligence Training"
-msgstr "NewsBlur: Trình đọc tin tức cá nhân với tính năng huấn luyện trí tuệ"
+msgid "NewsBlur: Personal RSS & News Reader with Intelligence Training"
+msgstr "NewsBlur: Trình đọc RSS và tin tức cá nhân với tính năng huấn luyện trí tuệ"
 
 msgid "Newsletters"
 msgstr "Bản tin email"
@@ -8615,6 +9362,9 @@ msgstr "Cả Bản tin email và Reddit nữa"
 
 msgid "Newsletters land in your reader instead of piling up in your email."
 msgstr "Bản tin email được chuyển vào trình đọc thay vì chất đống trong hộp thư của bạn."
+
+msgid "Newsletters, YouTube & Reddit"
+msgstr "Bản tin email, YouTube và Reddit"
 
 msgid "Newsletters, read to you"
 msgstr "Bản tin email, được đọc thành tiếng"
@@ -8693,8 +9443,14 @@ msgstr "Không có bài viết mới"
 msgid "No new story in two years"
 msgstr "Hai năm không có bài viết mới"
 
+msgid "No opaque algorithms"
+msgstr "Không có thuật toán mờ ám"
+
 msgid "No plan between Free and Pro"
 msgstr "Không có gói nào giữa Free và Pro"
+
+msgid "No promoted stories, no engagement bait and no ad tracking across your reading history."
+msgstr "Không có bài viết được quảng bá, nội dung câu tương tác hay theo dõi quảng cáo trong lịch sử đọc của bạn."
 
 msgid "No social features"
 msgstr "Không có tính năng mạng xã hội"
@@ -8813,6 +9569,12 @@ msgstr ""
 "Không. Bài viết và câu hỏi của bạn chỉ được gửi đến nhà cung cấp AI mà bạn đã chọn. NewsBlur không dùng nội"
 " dung bạn đọc hay câu hỏi của bạn để huấn luyện mô hình hoặc cho bất kỳ mục đích nào khác."
 
+msgid "None (14-day trial)"
+msgstr "Không có (dùng thử 14 ngày)"
+
+msgid "None (30-day trial)"
+msgstr "Không có (dùng thử 30 ngày)"
+
 msgid "None, usage billing only"
 msgstr "Không có, chỉ tính phí theo mức sử dụng"
 
@@ -8922,6 +9684,9 @@ msgstr ""
 "Logo chính thức, ảnh chụp màn hình năm 2026, thông tin công ty, thông tin liên hệ của nhà sáng lập và một "
 "số bài báo được chọn về NewsBlur, trình đọc tin tức cá nhân độc lập do Samuel Clay xây dựng từ năm 2009."
 
+msgid "Official mobile & Mac apps"
+msgstr "Ứng dụng chính thức cho di động và Mac"
+
 msgid "Official native apps"
 msgstr "Ứng dụng gốc chính thức"
 
@@ -8930,6 +9695,12 @@ msgstr "Ứng dụng mã nguồn mở chính thức"
 
 msgid "Offline reading"
 msgstr "Đọc ngoại tuyến"
+
+msgid "Offline reading and cross-device sync"
+msgstr "Đọc ngoại tuyến và đồng bộ giữa các thiết bị"
+
+msgid "Offline reading in native apps"
+msgstr "Đọc ngoại tuyến trong ứng dụng nguyên bản"
 
 msgid ""
 "Offline stories stay within the Stories to store limit you set, and <b>Delete offline stories</b> in "
@@ -9217,6 +9988,9 @@ msgstr "Mỗi người gửi một nguồn cấp"
 msgid "One folder, five stories"
 msgstr "Một thư mục, năm bài viết"
 
+msgid "One inbox for RSS, Substack newsletters and YouTube"
+msgstr "Một hộp thư đến cho RSS, bản tin email Substack và YouTube"
+
 msgid "One key to save"
 msgstr "Một phím để lưu"
 
@@ -9225,6 +9999,9 @@ msgstr "Một lượt Thích thắng mọi lượt Không thích, còn Ẩn th�
 
 msgid "One person's posts"
 msgstr "Bài đăng của một người"
+
+msgid "One plan only"
+msgstr "Chỉ có một gói"
 
 msgid "One plan, $70 a year"
 msgstr "Một gói, 70 đô la một năm"
@@ -9295,6 +10072,16 @@ msgstr ""
 "chứng thông tin. Chọn mô hình AI và đặt câu hỏi tiếp theo. <a href=\"%(briefing_url)s\">Bản tin hằng "
 "ngày</a> theo lịch của bạn nằm trong danh sách nguồn cấp."
 
+#, python-format
+msgid ""
+"Open <a href=\"%(discover_url)s\">Add + Discover Sites</a> to browse over 63,000 verified news sites, "
+"blogs, podcasts, newsletters, YouTube channels and subreddits by category, or use Describe Feeds to type "
+"what you want to follow in plain English."
+msgstr ""
+"Mở <a href=\"%(discover_url)s\">Thêm + Khám phá trang web</a> để duyệt hơn 63.000 trang web tin tức, blog, "
+"podcast, bản tin email, kênh YouTube và subreddit đã xác minh theo danh mục, hoặc dùng Mô tả nguồn cấp để "
+"nhập bằng tiếng Anh thông thường nội dung bạn muốn theo dõi."
+
 msgid ""
 "Open <b>Account</b> or <b>Preferences</b> and click <b>Download OPML</b> next to <b>Backup your sites</b>. "
 "One file holds every site and folder, for another reader or a backup."
@@ -9335,6 +10122,15 @@ msgstr ""
 "đăng blog."
 
 msgid ""
+"Open <b>newsblur.com</b> in Edge or Chrome on Windows, Linux or Chromebook and choose <b>Install "
+"NewsBlur</b> (or <b>Apps &gt; Install this site as an app</b>) to pin NewsBlur to your taskbar or dock in "
+"its own window, with desktop notifications and full keyboard shortcuts."
+msgstr ""
+"Mở <b>newsblur.com</b> trong Edge hoặc Chrome trên Windows, Linux hoặc Chromebook rồi chọn <b>Cài đặt "
+"NewsBlur</b> (hoặc <b>Ứng dụng &gt; Cài đặt trang web này dưới dạng ứng dụng</b>) để ghim NewsBlur vào "
+"thanh tác vụ hoặc thanh dock trong cửa sổ riêng, kèm thông báo trên máy tính và đầy đủ phím tắt."
+
+msgid ""
 "Open Account or Preferences and click Download OPML next to Backup your sites. You get every site and "
 "folder, ready for another reader or as a backup."
 msgstr ""
@@ -9349,6 +10145,15 @@ msgstr ""
 "Mở Thêm + Khám phá trang web từ dấu + ở cuối thanh bên rồi tìm kiếm chủ đề. Tính năng này bao gồm mọi loại "
 "nguồn cấp, nên tìm kiếm về nấu ăn sẽ trả về blog, kênh YouTube, subreddit và podcast. Hoặc duyệt các danh "
 "mục trong thẻ Phổ biến."
+
+msgid ""
+"Open Add + Discover Sites in NewsBlur to browse over 63,000 verified news sites, blogs, newsletters, "
+"podcasts, YouTube channels and subreddits by topic, or use Describe Feeds to describe what you want to read"
+" in plain English."
+msgstr ""
+"Mở Thêm + Khám phá trang web trong NewsBlur để duyệt hơn 63.000 trang web tin tức, blog, bản tin email, "
+"podcast, kênh YouTube và subreddit đã xác minh theo chủ đề, hoặc dùng Mô tả nguồn cấp để mô tả bằng tiếng "
+"Anh thông thường nội dung bạn muốn đọc."
 
 msgid ""
 "Open All Site Stories and type in the search bar, or press /. Open a folder or site first to search just "
@@ -9439,11 +10244,30 @@ msgstr "Mở trong trình duyệt"
 msgid "Open menu"
 msgstr "Mở menu"
 
+msgid ""
+"Open newsblur.com in any phone browser at 768 pixels wide or narrower and it switches to a touch-friendly "
+"mobile reader with sliding panes and story swiping."
+msgstr ""
+"Mở newsblur.com bằng trình duyệt trên điện thoại, ở chiều rộng 768 pixel trở xuống, trang web sẽ chuyển "
+"sang trình đọc di động thân thiện với thao tác chạm, có các khung trượt và thao tác vuốt bài viết."
+
 msgid "Open source"
 msgstr "Mã nguồn mở"
 
+msgid "Open source & OPML export"
+msgstr "Mã nguồn mở và xuất OPML"
+
+msgid "Open source & self-hosted: NewsBlur vs FreshRSS vs Miniflux"
+msgstr "Mã nguồn mở và tự lưu trữ: NewsBlur so với FreshRSS và Miniflux"
+
+msgid "Open source RSS readers: NewsBlur, FreshRSS, Miniflux and TT-RSS"
+msgstr "Trình đọc RSS mã nguồn mở: NewsBlur, FreshRSS, Miniflux và TT-RSS"
+
 msgid "Open source RSS readers: NewsBlur, FreshRSS, Miniflux and Tiny Tiny RSS compared"
 msgstr "So sánh các trình đọc RSS mã nguồn mở: NewsBlur, FreshRSS, Miniflux và Tiny Tiny RSS"
+
+msgid "Open source and portable"
+msgstr "Mã nguồn mở và linh hoạt"
 
 msgid "Open source doesn't have to mean bare-bones"
 msgstr "Mã nguồn mở không có nghĩa là sơ sài"
@@ -9504,6 +10328,9 @@ msgstr "Không dùng chế độ xem Bản gốc"
 msgid "Optional"
 msgstr "Không bắt buộc"
 
+msgid "Optional AI briefings"
+msgstr "Bản tin AI tùy chọn"
+
 msgid "Optionally mark duplicates read when you read one."
 msgstr "Tùy chọn đánh dấu các bài trùng lặp là đã đọc khi bạn đọc một bài."
 
@@ -9536,6 +10363,15 @@ msgstr "Sắp xếp trang web"
 
 msgid "Organize and train"
 msgstr "Sắp xếp và huấn luyện"
+
+msgid ""
+"Organize blogs, news sites, newsletters and podcasts into topic folders and read each folder as a single "
+"chronological stream with River of News. Story Clustering folds duplicate coverage of the same event "
+"together so you read it once."
+msgstr ""
+"Sắp xếp blog, trang web tin tức, bản tin email và podcast vào các thư mục chủ đề, rồi đọc từng thư mục dưới"
+" dạng một luồng theo trình tự thời gian với Dòng tin. Tính năng Nhóm bài viết gom các bài trùng lặp về cùng"
+" một sự kiện để bạn chỉ cần đọc một lần."
 
 msgid "Organize your RSS feeds into folders with AI"
 msgstr "Sắp xếp nguồn cấp RSS vào thư mục bằng AI"
@@ -9592,11 +10428,27 @@ msgstr "Được độc giả tài trợ"
 msgid "Paid plans"
 msgstr "Gói trả phí"
 
+msgid "Paid starting price"
+msgstr "Giá khởi điểm có trả phí"
+
+#, python-format
+msgid ""
+"Pair your desktop browser with the free native apps for <a href=\"%(ios_url)s\">iPhone and iPad</a>, <a "
+"href=\"%(mac_url)s\">Mac</a> and <a href=\"%(android_url)s\">Android</a>, which download stories and images"
+" in the background for offline reading and sync changes once you reconnect."
+msgstr ""
+"Ghép nối trình duyệt trên máy tính với các ứng dụng gốc miễn phí cho <a href=\"%(ios_url)s\">iPhone và "
+"iPad</a>, <a href=\"%(mac_url)s\">Mac</a> và <a href=\"%(android_url)s\">Android</a>. Các ứng dụng này tải "
+"bài viết và hình ảnh ngầm để bạn đọc ngoại tuyến, rồi đồng bộ các thay đổi khi bạn kết nối lại."
+
 msgid "Parameter"
 msgstr "Tham số"
 
 msgid "Part of the story's link, like /sponsored/"
 msgstr "Một phần trong liên kết của bài viết, chẳng hạn /sponsored/"
+
+msgid "Partner publishers only"
+msgstr "Chỉ nhà xuất bản đối tác"
 
 #, python-format
 msgid "Pass <code>%(server_flag)s</code> to any command, or set the <code>%(variable)s</code> environment variable."
@@ -9730,6 +10582,18 @@ msgstr ""
 "nào. Nội dung bài viết sẽ được gửi đến nhà cung cấp đó; NewsBlur không dùng dữ liệu của bạn để huấn luyện "
 "mô hình hay cho bất kỳ mục đích nào ngoài bản tin của bạn."
 
+msgid ""
+"Pick Feedbin ($70/yr, no free plan) for a minimal web and iOS reader. Pick Feedly ($72/yr Pro, $144/yr "
+"Pro+) if you want team boards or enterprise threat-intel feeds. Pick NewsBlur (Free for 64 sites, $36/yr "
+"Premium, $99/yr Archive) if you want half the price, visual intelligence training, Listen, native Mac and "
+"Android apps, Ask AI and MIT open source code."
+msgstr ""
+"Chọn Feedbin (70 USD/năm, không có gói miễn phí) nếu bạn muốn một trình đọc web và iOS tối giản. Chọn "
+"Feedly (72 USD/năm cho Pro, 144 USD/năm cho Pro+) nếu bạn cần bảng tin nhóm hoặc nguồn cấp thông tin tình "
+"báo về mối đe dọa cho doanh nghiệp. Chọn NewsBlur (miễn phí cho 64 trang web, 36 USD/năm cho Premium, 99 "
+"USD/năm cho Archive) nếu bạn muốn giá chỉ bằng một nửa, huấn luyện trí tuệ trực quan, tính năng Nghe, ứng "
+"dụng gốc cho Mac và Android, Hỏi AI và mã nguồn mở theo giấy phép MIT."
+
 msgid "Pick Weekly with Long reads for later turned on."
 msgstr "Chọn mục Hàng tuần và bật tùy chọn Bài đọc dài để xem sau."
 
@@ -9755,6 +10619,9 @@ msgstr "Chọn giọng đọc và tốc độ"
 msgid "Pick the sites the widget shows, on a card or a transparent background."
 msgstr "Chọn các trang web mà tiện ích hiển thị, trên thẻ hoặc với nền trong suốt."
 
+msgid "Pick topics without algorithmic drift"
+msgstr "Chọn chủ đề mà không bị thuật toán tự ý thay đổi"
+
 msgid "Pick up on one device where you left off on another."
 msgstr "Tiếp tục trên thiết bị này từ đúng chỗ bạn đã dừng trên thiết bị khác."
 
@@ -9775,6 +10642,9 @@ msgstr "Gói dịch vụ và giá"
 
 msgid "Platforms"
 msgstr "Nền tảng"
+
+msgid "Platforms & offline"
+msgstr "Nền tảng và chế độ ngoại tuyến"
 
 msgid "Play podcasts in the same player"
 msgstr "Phát podcast trong cùng một trình phát"
@@ -9815,6 +10685,9 @@ msgstr "Vui lòng nhập \"DELETE\" để xác nhận xóa."
 msgid "Plugin only"
 msgstr "Chỉ plugin"
 
+msgid "Plugins only"
+msgstr "Chỉ có plugin"
+
 msgid "Plus an email backup of your subscriptions from before."
 msgstr "Ngoài ra còn có bản sao lưu email các gói đăng ký của bạn từ trước."
 
@@ -9826,6 +10699,9 @@ msgstr "Podcast"
 
 msgid "Podcasts and videos too"
 msgstr "Cả podcast và video nữa"
+
+msgid "Podcasts only"
+msgstr "Chỉ podcast"
 
 msgid "Podcasts, and text to speech, 5 stories a day on Free"
 msgstr "Podcast và chuyển văn bản thành giọng nói, 5 bài viết mỗi ngày với gói Miễn phí"
@@ -9894,6 +10770,9 @@ msgstr "PostgreSQL, MongoDB, Redis và Elasticsearch"
 
 msgid "Power"
 msgstr "Công suất"
+
+msgid "Power / AI tier"
+msgstr "Gói Power / AI"
 
 msgid "Preferences"
 msgstr "Tùy chọn"
@@ -10201,6 +11080,9 @@ msgstr "Giới hạn của Premium"
 msgid "Premium, $36 a year, 1,024 sites"
 msgstr "Premium, 36 USD mỗi năm, 1.024 trang web"
 
+msgid "Premium: $36/yr (1,024 sites)"
+msgstr "Premium: 36 USD/năm (1.024 trang web)"
+
 msgid "Press"
 msgstr "Báo chí"
 
@@ -10308,12 +11190,21 @@ msgstr "Tùy chọn quyền riêng tư cho blurblog của bạn"
 msgid "Pro"
 msgstr "Pro"
 
+msgid "Pro ($90/yr)"
+msgstr "Pro (90 USD/năm)"
+
 msgid ""
 "Pro's fetching, 10 hours a week of Listen and 1,000 credits a month carry ongoing operating costs, so Pro "
 "is billed monthly at $29 a month."
 msgstr ""
 "Chi phí vận hành liên tục của tính năng tải bài viết của Pro, 10 giờ Listen mỗi tuần và 1.000 tín dụng mỗi "
 "tháng khiến Pro có giá 29 đô la mỗi tháng, thanh toán theo tháng."
+
+msgid "Pro+ $144/yr, Enterprise custom"
+msgstr "Pro+ 144 USD/năm, Enterprise giá tùy chỉnh"
+
+msgid "Pro+ ($144/yr)"
+msgstr "Pro+ (144 USD/năm)"
 
 msgid "Pro+, $144 a year"
 msgstr "Pro+, 144 USD một năm"
@@ -10326,6 +11217,12 @@ msgstr "Pro, 90 USD mỗi năm, 2.500 nguồn cấp"
 
 msgid "Pro, with up to 100 boosted feeds, or a Custom plan"
 msgstr "Pro, với tối đa 100 nguồn cấp được tăng cường, hoặc gói tùy chỉnh"
+
+msgid "Pro: $72/yr"
+msgstr "Gói Pro: 72 USD/năm"
+
+msgid "Pro: $90/yr (2,500 feeds)"
+msgstr "Gói Pro: 90 USD/năm (2.500 nguồn cấp)"
 
 msgid "Processing question"
 msgstr "Câu hỏi đang được xử lý"
@@ -10359,6 +11256,9 @@ msgstr "Đề xuất một bộ thư mục mới, đồng thời giữ nguyên c
 
 msgid "Proprietary"
 msgstr "Độc quyền"
+
+msgid "Proprietary, no OPML"
+msgstr "Độc quyền, không có OPML"
 
 msgid "Public X profiles"
 msgstr "Hồ sơ X công khai"
@@ -10425,6 +11325,9 @@ msgstr "API REST"
 msgid "REST API and OAuth"
 msgstr "REST API và OAuth"
 
+msgid "RSS Builder (Pro+)"
+msgstr "Trình tạo RSS (Pro+)"
+
 msgid "RSS Builder, Pro+"
 msgstr "Trình tạo RSS, Pro+"
 
@@ -10445,6 +11348,9 @@ msgstr "Trình đọc RSS có chức năng tìm kiếm toàn văn trên các ngu
 
 msgid "RSS Reader for Mac with Widgets and Notifications | NewsBlur"
 msgstr "Trình đọc RSS cho Mac có tiện ích và thông báo | NewsBlur"
+
+msgid "RSS Reader for Web, Windows and Linux | NewsBlur"
+msgstr "Trình đọc RSS cho web, Windows và Linux | NewsBlur"
 
 msgid "RSS Reader for iPhone and iPad, Free Download | NewsBlur"
 msgstr "Trình đọc RSS cho iPhone và iPad, tải miễn phí | NewsBlur"
@@ -10486,6 +11392,9 @@ msgstr "Ứng dụng đọc RSS cho iPhone, iPad, Mac và Android"
 msgid "RSS reader for Mac"
 msgstr "Trình đọc RSS cho Mac"
 
+msgid "RSS reader for Web, Windows and Linux"
+msgstr "Trình đọc RSS cho web, Windows và Linux"
+
 msgid "RSS reader for iPhone and iPad"
 msgstr "Trình đọc RSS cho iPhone và iPad"
 
@@ -10500,6 +11409,9 @@ msgstr ""
 
 msgid "RSS, Atom and JSON only"
 msgstr "Chỉ hỗ trợ RSS, Atom và JSON"
+
+msgid "RSS, Substack, YouTube & Reddit"
+msgstr "RSS, Substack, YouTube và Reddit"
 
 msgid "Raise or remove the limit"
 msgstr "Tăng hoặc bỏ giới hạn"
@@ -10533,6 +11445,9 @@ msgstr ""
 msgid "Read Stories"
 msgstr "Bài viết đã đọc"
 
+msgid "Read Substack and email newsletters in an RSS reader"
+msgstr "Đọc bản tin Substack và bản tin email trong trình đọc RSS"
+
 msgid "Read a blog from the start"
 msgstr "Đọc blog từ đầu"
 
@@ -10555,6 +11470,14 @@ msgstr "Đọc và tìm kiếm trong các nguồn cấp của bạn"
 msgid "Read and train your email newsletters"
 msgstr "Đọc và huấn luyện cho bản tin email của bạn"
 
+msgid "Read blogs, email newsletters, podcasts and videos in one cross-platform inbox."
+msgstr "Đọc blog, bản tin email, podcast và video trong một hộp thư đến đa nền tảng."
+
+msgid "Read chronologically, highlight favorite authors and topics, and hide clickbait permanently."
+msgstr ""
+"Đọc theo trình tự thời gian, đánh dấu tác giả và chủ đề yêu thích, đồng thời ẩn vĩnh viễn nội dung câu "
+"khách."
+
 msgid "Read each sender as a feed"
 msgstr "Đọc từng người gửi như một nguồn cấp"
 
@@ -10570,6 +11493,9 @@ msgstr ""
 
 msgid "Read every site in a folder as one scrolling stream."
 msgstr "Đọc mọi trang web trong thư mục thành một luồng cuộn liên tục."
+
+msgid "Read from the terminal on Linux and macOS"
+msgstr "Đọc từ terminal trên Linux và macOS"
 
 msgid "Read guide"
 msgstr "Đọc hướng dẫn"
@@ -10605,6 +11531,9 @@ msgstr "Đọc thêm trên blog NewsBlur"
 
 msgid "Read offline"
 msgstr "Đọc ngoại tuyến"
+
+msgid "Read offline everywhere"
+msgstr "Đọc ngoại tuyến ở mọi nơi"
 
 msgid "Read on How-To Geek"
 msgstr "Đọc trên How-To Geek"
@@ -10689,6 +11618,12 @@ msgstr ""
 "Đọc, tìm kiếm và viết lệnh xử lý nguồn cấp RSS từ dòng lệnh với 25 lệnh, đầu ra --json cho jq, chế độ chỉ "
 "đọc dành cho tác nhân AI và kỹ năng AI."
 
+msgid "Read, search, script and pipe stories to jq with newsblur-cli in any terminal."
+msgstr "Đọc, tìm kiếm, chạy tập lệnh và chuyển bài viết vào jq bằng newsblur-cli trong bất kỳ cửa sổ dòng lệnh nào."
+
+msgid "Read-aloud & podcasts"
+msgstr "Đọc thành tiếng và podcast"
+
 msgid "Read-later, RSS and highlights in one app"
 msgstr "Đọc sau, RSS và phần đánh dấu trong một ứng dụng"
 
@@ -10754,6 +11689,9 @@ msgstr "Đọc ngoại tuyến"
 
 msgid "Readwise Reader Alternative: NewsBlur vs Readwise | NewsBlur"
 msgstr "Giải pháp thay thế Readwise Reader: NewsBlur so với Readwise | NewsBlur"
+
+msgid "Readwise Reader and The Old Reader"
+msgstr "Readwise Reader và The Old Reader"
 
 msgid ""
 "Readwise Reader clips and saves web pages one at a time. NewsBlur's Web Feeds find the repeating story "
@@ -10859,6 +11797,35 @@ msgstr "Đổi mã quà tặng"
 
 msgid "Redirect Uris"
 msgstr "URI chuyển hướng"
+
+#, python-format
+msgid ""
+"Reeder and NetNewsWire are native Apple client apps, not cloud feed backends. Connect either one to your "
+"NewsBlur account through the <a href=\"%(integrations_url)s\">open sync API</a> (free on every plan) so "
+"your feeds, read state and training stay synced across iPhone, Mac, Windows, Linux and Android."
+msgstr ""
+"Reeder và NetNewsWire là ứng dụng khách gốc của Apple, không phải dịch vụ nguồn cấp dữ liệu trên đám mây. "
+"Kết nối một trong hai ứng dụng với tài khoản NewsBlur qua <a href=\"%(integrations_url)s\">API đồng bộ "
+"mở</a> (miễn phí ở mọi gói) để đồng bộ nguồn cấp, trạng thái đã đọc và dữ liệu huấn luyện trên iPhone, Mac,"
+" Windows, Linux và Android."
+
+msgid "Reeder and NetNewsWire sync with NewsBlur"
+msgstr "Reeder và NetNewsWire đồng bộ với NewsBlur"
+
+msgid ""
+"Reeder is a native Apple client app rather than a cloud feed fetcher. Instead of choosing between Reeder "
+"and NewsBlur, connect Reeder to your NewsBlur account for free through the open sync API so your feeds sync"
+" across Apple, web and Android."
+msgstr ""
+"Reeder là ứng dụng khách gốc của Apple, không phải dịch vụ lấy nguồn cấp từ đám mây. Thay vì phải chọn giữa"
+" Reeder và NewsBlur, hãy kết nối Reeder với tài khoản NewsBlur miễn phí qua API đồng bộ mở để đồng bộ nguồn"
+" cấp trên Apple, web và Android."
+
+msgid "Reeder vs Feedly vs NewsBlur: how do they work together?"
+msgstr "Reeder và Feedly và NewsBlur: chúng hoạt động cùng nhau như thế nào?"
+
+msgid "Reeder, NetNewsWire and Readwise Reader"
+msgstr "Reeder, NetNewsWire và Readwise Reader"
 
 msgid "Reeder, NetNewsWire and other apps sync with NewsBlur too."
 msgstr "Reeder, NetNewsWire và các ứng dụng khác cũng đồng bộ với NewsBlur."
@@ -11004,6 +11971,19 @@ msgstr ""
 msgid "Reorganize with AI previewing proposed folder moves before applying"
 msgstr "Sắp xếp lại bằng AI, xem trước các thay đổi thư mục được đề xuất trước khi áp dụng"
 
+msgid ""
+"Replace Flipboard, Google News and Apple News with an ad-free, chronological news reader. Magazine and Grid"
+" views, keyword alerts and daily briefings from sources you pick."
+msgstr ""
+"Thay Flipboard, Google News và Apple News bằng trình đọc tin tức không quảng cáo, sắp xếp theo trình tự "
+"thời gian. Chế độ xem Tạp chí và Lưới, cảnh báo từ khóa và bản tin hằng ngày từ các nguồn bạn chọn."
+
+msgid "Replace Google News Alerts"
+msgstr "Thay thế Google News Alerts"
+
+msgid "Replacing Flipboard magazines and Google News Alerts"
+msgstr "Thay thế tạp chí Flipboard và Google News Alerts"
+
 msgid "Reply comments cannot be empty."
 msgstr "Bình luận trả lời không được để trống."
 
@@ -11131,6 +12111,16 @@ msgstr ""
 "Chạy npx skills add samuelclay/newsblur-cli-skill để cung cấp cho tác nhân của bạn mọi lệnh và tùy chọn, "
 "trong Claude Code, Cursor, Windsurf hoặc bất kỳ công cụ nào hỗ trợ chuẩn Skills."
 
+#, python-format
+msgid ""
+"Run on 128 to 256 MB of RAM on a small VPS or Raspberry Pi, with third-party mobile clients. NewsBlur can "
+"also be <a href=\"%(self_hosted_url)s\">self-hosted with Docker Compose</a> when you want training, AI and "
+"official apps."
+msgstr ""
+"Chạy với 128 đến 256 MB RAM trên VPS nhỏ hoặc Raspberry Pi, cùng các ứng dụng di động bên thứ ba. Bạn cũng "
+"có thể NewsBlurtự lưu trữ bằng Docker Compose<a href=\"%(self_hosted_url)s\"></a> khi muốn dùng tính năng "
+"huấn luyện, AI và các ứng dụng chính thức."
+
 msgid "Run your own NewsBlur with complete data ownership and customize with Claude Code."
 msgstr "Chạy NewsBlur của riêng bạn với toàn quyền sở hữu dữ liệu và tùy chỉnh bằng Claude Code."
 
@@ -11145,6 +12135,9 @@ msgstr ""
 "Chạy newsblur auth login sẽ mở trình duyệt để xác thực OAuth và lưu mã thông báo tại ~/.config/newsblur/. "
 "newsblur auth readonly --on chặn mọi thao tác ghi (lưu, chia sẻ, huấn luyện, đăng ký, đánh dấu đã đọc); tắt"
 " chế độ này sẽ đăng xuất bạn và yêu cầu đăng nhập bằng trình duyệt."
+
+msgid "Runs on Windows, Linux & ChromeOS"
+msgstr "Chạy trên Windows, Linux và ChromeOS"
 
 msgid "SQLite, MySQL or PostgreSQL"
 msgstr "SQLite, MySQL hoặc PostgreSQL"
@@ -11270,6 +12263,9 @@ msgstr ""
 
 msgid "Saved Searches"
 msgstr "Tìm kiếm đã lưu"
+
+msgid "Saved Searches + per-classifier alerts"
+msgstr "Tìm kiếm đã lưu + cảnh báo theo từng bộ phân loại"
 
 msgid "Saved Stories"
 msgstr "Bài viết đã lưu"
@@ -11563,6 +12559,11 @@ msgstr "Xem kích thước của bài viết"
 msgid "See it in action"
 msgstr "Xem cách hoạt động"
 
+msgid "See which readers filter by training, regex or AI, and which keep reading strictly minimal."
+msgstr ""
+"Xem trình đọc nào lọc bằng huấn luyện, biểu thức chính quy hoặc AI, và trình đọc nào giữ trải nghiệm đọc "
+"tối giản."
+
 msgid "See which sites ran it and switch to their version."
 msgstr "Xem những trang web nào đã đăng bài đó và chuyển sang phiên bản của họ."
 
@@ -11603,6 +12604,9 @@ msgstr "Tự lưu trữ"
 
 msgid "Self-hosted NewsBlur"
 msgstr "NewsBlur tự lưu trữ"
+
+msgid "Self-hosted RAM"
+msgstr "RAM tự lưu trữ"
 
 msgid "Self-hosted RSS reader: run NewsBlur on your own server with Docker"
 msgstr "Trình đọc RSS tự lưu trữ: chạy NewsBlur trên máy chủ của riêng bạn bằng Docker"
@@ -11784,6 +12788,16 @@ msgstr "Ngừng hoạt động năm 2013"
 
 msgid "Side by side on tablets and foldables"
 msgstr "Hiển thị cạnh nhau trên máy tính bảng và thiết bị gập"
+
+msgid ""
+"Side-by-side 2026 comparison of Feedly, Feedbin, Inoreader, NewsBlur, FreshRSS, Miniflux, Readwise Reader, "
+"Reeder and NetNewsWire on price, features and open source."
+msgstr ""
+"So sánh song song năm 2026 giữa Feedly, Feedbin, Inoreader, NewsBlur, FreshRSS, Miniflux, Readwise Reader, "
+"Reeder và NetNewsWire về giá, tính năng và mã nguồn mở."
+
+msgid "Side-by-side comparison of top RSS readers"
+msgstr "So sánh song song các trình đọc RSS hàng đầu"
 
 msgid "Sign Up"
 msgstr "Đăng ký"
@@ -12027,6 +13041,9 @@ msgstr "Tiêu chuẩn"
 msgid "Standard Users"
 msgstr "Người dùng tiêu chuẩn"
 
+msgid "Standard paid plan"
+msgstr "Gói trả phí tiêu chuẩn"
+
 msgid "Start Listen to hear the current story read aloud"
 msgstr "Bắt đầu nghe để nghe bài viết hiện tại được đọc thành tiếng"
 
@@ -12055,6 +13072,9 @@ msgstr ""
 " máy chủ, hãy nhấp vào <b>Tải xuống OPML</b> trong <b>Tài khoản</b> rồi tải tệp lên máy chủ của bạn. Nếu "
 "không muốn tiếp tục bảo trì máy chủ, bạn có thể dùng chính tệp đó để quay lại. <a "
 "href=\"%(pricing_url)s\">Bảng giá</a> có các gói lưu trữ trên máy chủ."
+
+msgid "Start reading on Windows or Linux and pick up offline on iPhone, iPad, Mac or Android."
+msgstr "Bắt đầu đọc trên Windows hoặc Linux, rồi tiếp tục đọc ngoại tuyến trên iPhone, iPad, Mac hoặc Android."
 
 #, python-format
 msgid ""
@@ -12242,6 +13262,9 @@ msgstr "Nhóm bài viết trên tất cả nguồn cấp của bạn"
 msgid "Story Clustering grouping duplicate headlines from multiple sites under one story"
 msgstr "Nhóm bài viết (gom nhóm) để gộp các tiêu đề trùng lặp từ nhiều trang web vào cùng một bài viết"
 
+msgid "Story Clustering groups coverage across your feeds"
+msgstr "Tính năng nhóm bài viết gom các bài viết về cùng chủ đề từ các nguồn cấp của bạn"
+
 msgid "Story Clustering groups them and can mark the copies read"
 msgstr "Tính năng nhóm bài viết gom nhóm các bài trùng lặp và có thể đánh dấu chúng là đã đọc"
 
@@ -12251,6 +13274,9 @@ msgid ""
 msgstr ""
 "Nhóm bài viết trong Tùy chọn, với tùy chọn Bật nhóm bài viết được chọn, hộp kiểm Đánh dấu bài viết trùng "
 "lặp là đã đọc và tùy chọn Tắt nhóm bài viết bên dưới"
+
+msgid "Story Clustering: group duplicate news coverage"
+msgstr "Nhóm bài viết: gom nhóm các tin bài trùng lặp"
 
 msgid "Story Shared"
 msgid_plural "Stories Shared"
@@ -12286,6 +13312,14 @@ msgstr "Không tìm thấy bài viết."
 
 msgid "Story unshared."
 msgstr "Đã bỏ chia sẻ bài viết."
+
+#, python-format
+msgid ""
+"Strong rule builder and generous 150-feed free tier, with Pro at $90 a year. Closed source and no native "
+"Mac app. See <a href=\"%(inoreader_url)s\">NewsBlur vs Inoreader</a>."
+msgstr ""
+"Trình tạo quy tắc mạnh mẽ và gói miễn phí hào phóng với 150 nguồn cấp, gói Pro có giá 90 USD mỗi năm. Mã "
+"nguồn đóng và không có ứng dụng Mac gốc. Xem <a href=\"%(inoreader_url)s\">NewsBlur so với Inoreader</a>."
 
 msgid "Structured output"
 msgstr "Đầu ra có cấu trúc"
@@ -12430,6 +13464,9 @@ msgstr "Hỗ trợ"
 msgid "Support by email, and the forum for questions and ideas."
 msgstr "Hỗ trợ qua email và diễn đàn để đặt câu hỏi, chia sẻ ý tưởng."
 
+msgid "Switch any folder to Magazine or Grid layout"
+msgstr "Chuyển bất kỳ thư mục nào sang bố cục Tạp chí hoặc Lưới"
+
 msgid "Switch any time, or ask another model the same question."
 msgstr "Bạn có thể đổi bất cứ lúc nào hoặc hỏi cùng câu hỏi với một mô hình khác."
 
@@ -12453,6 +13490,9 @@ msgstr ""
 msgid "Switch to this Credit Card"
 msgstr "Chuyển sang thẻ tín dụng này"
 
+msgid "Switch with one OPML file"
+msgstr "Chuyển đổi bằng một tệp OPML"
+
 msgid "Switched to Premium"
 msgstr "Đã chuyển sang Premium"
 
@@ -12461,6 +13501,12 @@ msgstr "Đã chuyển sang Premium Archive"
 
 msgid "Switched to Premium Archive Extra"
 msgstr "Đã chuyển sang Premium Archive Extra"
+
+msgid "Sync with NetNewsWire, Reeder and desktop clients"
+msgstr "Đồng bộ với NetNewsWire, Reeder và ứng dụng máy tính"
+
+msgid "Synced across every screen"
+msgstr "Đồng bộ trên mọi màn hình"
 
 msgid "Tab"
 msgstr "Thẻ"
@@ -12567,6 +13613,9 @@ msgid "Text view fetches the full story from a summary-only feed, and Original S
 msgstr ""
 "Chế độ xem văn bản tải toàn bộ bài viết từ nguồn cấp dữ liệu chỉ có phần tóm tắt, còn Chế độ xem trang web "
 "gốc hiển thị chính trang web đó."
+
+msgid "Text-to-speech + podcasts"
+msgstr "Chuyển văn bản thành giọng nói và podcast"
 
 msgid "Thank you for being a premium member. It genuinely keeps NewsBlur going."
 msgstr "Cảm ơn bạn đã là thành viên Premium. Sự ủng hộ của bạn thực sự giúp NewsBlur tiếp tục hoạt động."
@@ -13493,6 +14542,14 @@ msgstr ""
 msgid "The web reader"
 msgstr "Trình đọc web"
 
+msgid ""
+"The web reader syncs live while connected. For full offline reading with cached article text and images on "
+"flights or commutes, pair it with the free native NewsBlur apps on iPhone, iPad, Mac and Android."
+msgstr ""
+"Trình đọc web đồng bộ trực tiếp khi có kết nối. Để đọc ngoại tuyến đầy đủ với văn bản bài viết và hình ảnh "
+"được lưu bộ nhớ đệm khi đi máy bay hoặc đi làm, hãy dùng cùng các ứng dụng gốc NewsBlur miễn phí trên "
+"iPhone, iPad, Mac và Android."
+
 msgid "The web reader, the native apps, the MCP server, the CLI and every backend service."
 msgstr "Trình đọc web, ứng dụng gốc, máy chủ MCP, CLI và mọi dịch vụ phụ trợ."
 
@@ -13589,6 +14646,9 @@ msgstr ""
 
 msgid "They'll be able to sign up or log in and activate their subscription instantly."
 msgstr "Họ có thể đăng ký hoặc đăng nhập và kích hoạt gói đăng ký ngay lập tức."
+
+msgid "Third-party MCP only"
+msgstr "Chỉ MCP của bên thứ ba"
 
 msgid "Third-party MCP servers only"
 msgstr "Chỉ máy chủ MCP của bên thứ ba"
@@ -13850,6 +14910,9 @@ msgstr "Theo dõi thay đổi, hiển thị các chỉnh sửa trong bài viết
 msgid "Track changes in a story"
 msgstr "Theo dõi các thay đổi trong bài viết"
 
+msgid "Track multiple keywords with Saved Searches and get instant alerts on trained topics."
+msgstr "Theo dõi nhiều từ khóa bằng Tìm kiếm đã lưu và nhận cảnh báo tức thì về các chủ đề đã huấn luyện."
+
 msgid "Track new postings on a company's careers page."
 msgstr "Theo dõi tin tuyển dụng mới trên trang tuyển dụng của công ty."
 
@@ -13972,11 +15035,17 @@ msgstr ""
 " ngữ thông thường do bạn chọn; mỗi bài viết sẽ làm nổi bật quy tắc khớp. Xem <a "
 "href=\"%(training_url)s\">Huấn luyện trí tuệ</a>."
 
+msgid "Training vs rules vs minimal"
+msgstr "Huấn luyện so với quy tắc so với tối giản"
+
 msgid "Training you can read"
 msgstr "Nội dung huấn luyện bạn có thể đọc"
 
 msgid "Training you can see"
 msgstr "Có thể xem quá trình huấn luyện"
+
+msgid "Training, AI, Listen & MCP"
+msgstr "Huấn luyện, AI, Nghe và MCP"
 
 msgid "Training, Listen, Ask AI, Web Feeds and Story Clustering are all in the open code."
 msgstr "Huấn luyện, Listen, Hỏi AI, Nguồn cấp web và Nhóm bài viết đều có trong mã nguồn mở."
@@ -14298,6 +15367,22 @@ msgstr ""
 "Dùng NewsBlur bằng 21 ngôn ngữ, có bố cục từ phải sang trái cho tiếng Ả Rập và tiếng Hebrew, cùng giao diện"
 " Sáng, Ấm, Xám hoặc Tối."
 
+msgid ""
+"Use NewsBlur in any browser on Windows, Linux or Chromebook, install it as a standalone desktop web app, or"
+" read from the Linux terminal with the NewsBlur CLI. Everything stays in sync with your iPhone, iPad, Mac "
+"and Android apps."
+msgstr ""
+"Dùng NewsBlur trên bất kỳ trình duyệt nào trên Windows, Linux hoặc Chromebook, cài đặt dưới dạng ứng dụng "
+"web độc lập trên máy tính, hoặc đọc từ dòng lệnh Linux bằng CLI NewsBlur. Mọi thứ luôn đồng bộ với ứng dụng"
+" trên iPhone, iPad, Mac và Android của bạn."
+
+msgid ""
+"Use NewsBlur on Windows, Linux, Chromebook and any browser as a fast web app or desktop PWA, or read in the"
+" Linux terminal with newsblur-cli. Syncs with iOS, Mac and Android."
+msgstr ""
+"Dùng NewsBlur trên Windows, Linux, Chromebook và mọi trình duyệt dưới dạng ứng dụng web nhanh hoặc PWA trên"
+" máy tính; hoặc đọc trong terminal Linux bằng newsblur-cli. Đồng bộ với iOS, Mac và Android."
+
 msgid "Use POST"
 msgstr "Dùng POST"
 
@@ -14388,11 +15473,22 @@ msgstr ""
 "Truy cập Blurblog nổi tiếng: <a href=\"https://popular.newsblur.com\" style=\"text-decoration:none\">The "
 "People Have Spoken</a>."
 
+msgid "Visual layouts"
+msgstr "Bố cục trực quan"
+
 msgid "Visual training, AI on your own keys and regex"
 msgstr "Huấn luyện trực quan, AI dùng khóa API của riêng bạn và biểu thức chính quy"
 
+msgid "Visual training, Hide, AI classifiers, regex"
+msgstr "Huấn luyện trực quan, Ẩn, bộ phân loại AI, biểu thức chính quy"
+
 msgid "Visual training, Hide, natural language classifiers and regex"
 msgstr "Huấn luyện trực quan, Ẩn, bộ phân loại ngôn ngữ tự nhiên và regex"
+
+msgid "Visual, photo-forward layouts like Flipboard, plus clean List and Split views per site."
+msgstr ""
+"Bố cục trực quan, ưu tiên ảnh như Flipboard, cùng chế độ xem Danh sách và Chia đôi gọn gàng cho từng trang "
+"web."
 
 msgid ""
 "Voices come from ElevenLabs: ten recommended per language, and the rest searchable by gender, age, accent "
@@ -14488,6 +15584,9 @@ msgstr "Nguồn cấp web yêu cầu gói đăng ký Premium Archive."
 msgid "Web Feeds"
 msgstr "Nguồn cấp web"
 
+msgid "Web Feeds (Archive & Pro)"
+msgstr "Nguồn cấp web (Archive & Pro)"
+
 msgid "Web Feeds detecting repeating story patterns on a website without RSS"
 msgstr "Nguồn cấp web phát hiện các mẫu bài viết lặp lại trên trang web không có RSS"
 
@@ -14520,8 +15619,14 @@ msgstr ""
 "Nguồn cấp web, cho phép theo dõi mọi trang web ngay cả khi không có RSS, nằm trong các gói Premium Archive "
 "và Premium Pro."
 
+msgid "Web feeds (Pro)"
+msgstr "Nguồn cấp web (Pro)"
+
 msgid "Web feeds, Pro"
 msgstr "Nguồn cấp web, Pro"
+
+msgid "Web only (third-party mobile apps)"
+msgstr "Chỉ trên web (ứng dụng di động của bên thứ ba)"
 
 msgid "Web reader themes: Light, Warm, Gray, and Dark"
 msgstr "Giao diện trình đọc web: Sáng, Ấm, Xám và Tối"
@@ -14532,17 +15637,38 @@ msgstr "Chế độ xem web"
 msgid "Web, Mobile Web, iOS, Mac & Android"
 msgstr "Web, web di động, iOS, Mac và Android"
 
+msgid "Web, Mobile Web, iOS, iPad, Mac, Android"
+msgstr "Web, web di động, iOS, iPad, Mac, Android"
+
 msgid "Web, Mobile Web, iPhone, iPad, Mac and Android"
 msgstr "Web, web di động, iPhone, iPad, Mac và Android"
 
 msgid "Web, Mobile Web, iPhone, iPad, Mac and Android, plus third-party apps"
 msgstr "Web, web di động, iPhone, iPad, Mac và Android, cùng các ứng dụng bên thứ ba"
 
+msgid "Web, Windows & Linux"
+msgstr "Web, Windows và Linux"
+
 msgid "Web, iOS and Android, no native Mac app"
 msgstr "Web, iOS và Android, không có ứng dụng Mac gốc"
 
+msgid "Web, iOS, Android"
+msgstr "Web, iOS, Android"
+
+msgid "Web, iOS, Android (no Mac app)"
+msgstr "Web, iOS, Android (không có ứng dụng Mac)"
+
 msgid "Web, iOS, Android and a desktop app, its own apps only"
 msgstr "Web, iOS, Android và ứng dụng máy tính để bàn; chỉ dùng ứng dụng riêng"
+
+msgid "Web, iOS, iPad"
+msgstr "Web, iOS, iPad"
+
+msgid "Web, iOS, iPad, Mac, Android"
+msgstr "Web, iOS, iPad, Mac, Android"
+
+msgid "Web, iOS, iPad, Mac, Android with offline reading"
+msgstr "Web, iOS, iPad, Mac, Android với tính năng đọc ngoại tuyến"
 
 msgid "Web, iPhone and iPad"
 msgstr "Web, iPhone và iPad"
@@ -14700,8 +15826,17 @@ msgstr "NewsBlur được xây dựng bằng gì?"
 msgid "What is RSS?"
 msgstr "RSS là gì?"
 
+msgid "What is a good Google News alternative without algorithms?"
+msgstr "Đâu là lựa chọn thay thế Google News tốt, không dùng thuật toán?"
+
+msgid "What is a user-friendly news feed app with offline reading?"
+msgstr "Ứng dụng đọc tin tức dễ dùng nào hỗ trợ đọc ngoại tuyến?"
+
 msgid "What is an OPML file?"
 msgstr "Tệp OPML là gì?"
+
+msgid "What is an RSS feed and how do RSS readers work?"
+msgstr "Nguồn cấp RSS là gì và trình đọc RSS hoạt động như thế nào?"
 
 msgid "What is an RSS feed?"
 msgstr "Nguồn cấp RSS là gì?"
@@ -14720,6 +15855,18 @@ msgstr "Nội dung đang mở"
 
 msgid "What is the best Feedly alternative?"
 msgstr "Đâu là lựa chọn thay thế Feedly tốt nhất?"
+
+msgid "What is the best Flipboard alternative without ads?"
+msgstr "Đâu là ứng dụng thay thế Flipboard tốt nhất mà không có quảng cáo?"
+
+msgid "What is the best RSS reader in 2026?"
+msgstr "Trình đọc RSS tốt nhất năm 2026 là gì?"
+
+msgid "What is the best free RSS reader?"
+msgstr "Trình đọc RSS miễn phí nào tốt nhất?"
+
+msgid "What is the best free news and RSS reader for Windows in 2026?"
+msgstr "Trình đọc tin tức và RSS miễn phí tốt nhất cho Windows năm 2026 là gì?"
 
 msgid "What is the closest Google Reader replacement still being developed?"
 msgstr "Ứng dụng nào thay thế Google Reader gần nhất và vẫn đang được phát triển?"
@@ -14792,6 +15939,9 @@ msgstr "Tôi có thể theo dõi những trang nào bằng Nguồn cấp web?"
 
 msgid "What the AI sees"
 msgstr "AI nhìn thấy gì"
+
+msgid "What to look for in a modern news reader"
+msgstr "Những điều cần tìm ở một trình đọc tin tức hiện đại"
 
 msgid "What you can do with a newsletter feed"
 msgstr "Bạn có thể làm gì với nguồn cấp bản tin email"
@@ -14955,8 +16105,29 @@ msgstr "Gói NewsBlur nào có Nguồn cấp web?"
 msgid "Which NewsBlur plan should I choose?"
 msgstr "Tôi nên chọn gói NewsBlur nào?"
 
+msgid "Which RSS reader fits how you read"
+msgstr "Trình đọc RSS phù hợp với cách bạn đọc"
+
+msgid "Which RSS reader has the best email newsletter support?"
+msgstr "Trình đọc RSS nào hỗ trợ bản tin email tốt nhất?"
+
+msgid "Which RSS reader is best for switching away from Feedly or Inoreader?"
+msgstr "Trình đọc RSS nào phù hợp nhất nếu tôi muốn chuyển từ Feedly hoặc Inoreader?"
+
+msgid "Which RSS reader works best on Windows, Linux, Mac, iPhone and Android?"
+msgstr "Trình đọc RSS nào hoạt động tốt nhất trên Windows, Linux, Mac, iPhone và Android?"
+
+msgid "Which RSS readers support AI agents and MCP?"
+msgstr "Trình đọc RSS nào hỗ trợ tác nhân AI và MCP?"
+
 msgid "Which X accounts work"
 msgstr "Những tài khoản X nào hoạt động?"
+
+msgid "Which daily news briefing works if I only want a few essential stories a day?"
+msgstr "Bản tin hằng ngày nào phù hợp nếu tôi chỉ muốn đọc vài bài viết thiết yếu mỗi ngày?"
+
+msgid "Which news feed app groups favorite topics into one chronological feed?"
+msgstr "Ứng dụng nguồn cấp tin tức nào nhóm các chủ đề yêu thích vào một nguồn cấp theo trình tự thời gian?"
 
 msgid "Which open source RSS readers also offer an official hosted service?"
 msgstr "Những trình đọc RSS mã nguồn mở nào cũng cung cấp dịch vụ lưu trữ chính thức?"
@@ -14984,6 +16155,9 @@ msgstr "Tôi liên hệ với ai để phỏng vấn về NewsBlur?"
 
 msgid "Who makes NewsBlur?"
 msgstr "Ai tạo ra NewsBlur?"
+
+msgid "Who picks the stories"
+msgstr "Ai chọn bài viết"
 
 msgid "Who runs NewsBlur?"
 msgstr "Ai điều hành NewsBlur?"
@@ -15208,6 +16382,21 @@ msgstr "Năm"
 msgid "Yes"
 msgstr "Có"
 
+msgid "Yes ($15/yr, minimal)"
+msgstr "Có (15 USD/năm, tối giản)"
+
+msgid "Yes (AGPL-3.0)"
+msgstr "Có (AGPL-3.0)"
+
+msgid "Yes (Apache 2.0)"
+msgstr "Có (Apache 2.0)"
+
+msgid "Yes (MIT)"
+msgstr "Có (MIT)"
+
+msgid "Yes (MIT, hosted or Docker)"
+msgstr "Có (MIT, tự lưu trữ hoặc Docker)"
+
 msgid ""
 "Yes, any public X profile, on any plan including Free. Turn on usage billing in Account, Usage credits on "
 "the web, then paste an x.com or twitter.com address into Add Site."
@@ -15221,6 +16410,12 @@ msgid ""
 msgstr ""
 "Có, cả hai đều là mã nguồn mở theo giấy phép MIT. Bạn có thể tự lưu trữ Feedbin nhưng không được hỗ trợ, "
 "còn NewsBlur có hướng dẫn cài đặt toàn bộ dịch vụ bằng Docker Compose."
+
+msgid "Yes, even on paid Apple News+"
+msgstr "Có, kể cả khi đã trả phí Apple News+"
+
+msgid "Yes, free tier + paid plans"
+msgstr "Có, có gói miễn phí và gói trả phí"
 
 msgid ""
 "Yes, including folders inside folders and your site names. A folder matching one of yours merges into it, "
@@ -15434,6 +16629,13 @@ msgstr ""
 "sàng dùng với jq hoặc tập lệnh."
 
 msgid ""
+"Yes. Every major RSS reader supports OPML export and import. In NewsBlur, download your OPML backup any "
+"time on every plan, including Free."
+msgstr ""
+"Có. Mọi trình đọc RSS lớn đều hỗ trợ xuất và nhập OPML. Với NewsBlur, bạn có thể tải bản sao lưu OPML bất "
+"cứ lúc nào, trong mọi gói, kể cả gói miễn phí."
+
+msgid ""
 "Yes. Every major blog platform, including WordPress, Ghost, Substack and Medium, publishes RSS feeds, and "
 "so do podcasts, YouTube channels, GitHub repositories, academic journals and thousands of independent "
 "newsrooms."
@@ -15468,6 +16670,20 @@ msgid ""
 msgstr ""
 "Đúng vậy. Mọi video dài dưới ba phút đều được gắn thẻ video ngắn. Ẩn thẻ đó trong trình huấn luyện trí tuệ "
 "để chúng luôn bị ẩn. Với Premium Archive và Premium Pro, một quy tắc có thể áp dụng cho mọi kênh."
+
+msgid ""
+"Yes. Follow up to 64 sites free forever across the web, iPhone, iPad, Mac and Android, with a 30 day "
+"Premium trial and no ads."
+msgstr ""
+"Có. Theo dõi miễn phí tối đa 64 trang web trên web, iPhone, iPad, Mac và Android mãi mãi, kèm bản dùng thử "
+"Premium 30 ngày và không có quảng cáo."
+
+msgid ""
+"Yes. Follow up to 64 sites free forever, with a 30 day Premium trial for up to 1,024 sites, full-text "
+"search and River of News."
+msgstr ""
+"Có. Theo dõi miễn phí tối đa 64 trang web mãi mãi, kèm bản dùng thử Premium 30 ngày cho tối đa 1.024 trang "
+"web, tìm kiếm toàn văn và Dòng tin."
 
 msgid ""
 "Yes. In NewsBlur, open the Manage menu, choose Import or upload sites and click Upload OPML File, then pick"
@@ -15526,12 +16742,12 @@ msgstr ""
 "Android."
 
 msgid ""
-"Yes. NewsBlur 17 came out for iPhone, iPad, Mac and Android in November 2026, and the web reader keeps "
-"adding features, like restyling feeds and stories and custom keyboard shortcuts in December 2026."
+"Yes. NewsBlur 18 came out for iPhone, iPad, Mac, Android and the web in December 2026 with a redesigned "
+"reader, customizable feed and story styles, custom keyboard shortcuts, Listen and AI briefings."
 msgstr ""
-"Có. NewsBlur 17 ra mắt cho iPhone, iPad, Mac và Android vào tháng 11 năm 2026, còn trình đọc web tiếp tục "
-"bổ sung tính năng, như tùy chỉnh giao diện nguồn cấp và bài viết, cùng các phím tắt tùy chỉnh vào tháng 12 "
-"năm 2026."
+"Có. NewsBlur 18 ra mắt cho iPhone, iPad, Mac, Android và web vào tháng 12 năm 2026, với trình đọc được "
+"thiết kế lại, kiểu hiển thị nguồn cấp và bài viết có thể tùy chỉnh, phím tắt tùy chỉnh, Listen và bản tin "
+"AI."
 
 msgid ""
 "Yes. NewsBlur Premium Archive keeps every story from every site you follow, forever, and back-fills a "
@@ -15575,6 +16791,13 @@ msgid ""
 msgstr ""
 "Có. NewsBlur cho Mac là phần mềm mã nguồn mở theo giấy phép MIT, nằm trong cùng kho GitHub với các ứng dụng"
 " iPhone, iPad, Android và trình đọc web."
+
+msgid ""
+"Yes. NewsBlur includes five story layouts (Magazine, Grid, Split, List and Full) that you can set "
+"differently for each folder or site across the web, iOS, iPad, Mac and Android."
+msgstr ""
+"Có. NewsBlur có năm bố cục bài viết (Tạp chí, Lưới, Chia đôi, Danh sách và Toàn màn hình) mà bạn có thể "
+"thiết lập riêng cho từng thư mục hoặc trang web trên web, iOS, iPad, Mac và Android."
 
 msgid ""
 "Yes. NewsBlur is free on Google Play, and a free account follows up to 64 sites. New accounts start with a "
@@ -15651,6 +16874,13 @@ msgstr ""
 "GitHub."
 
 msgid ""
+"Yes. NewsBlur's open REST API is free on every plan and syncs with Reeder, NetNewsWire, ReadKit, Unread, "
+"Fiery Feeds and other compatible clients."
+msgstr ""
+"Có. API REST mở của NewsBlur miễn phí ở mọi gói và đồng bộ với Reeder, NetNewsWire, ReadKit, Unread, Fiery "
+"Feeds cùng các ứng dụng tương thích khác."
+
+msgid ""
 "Yes. NewsBlur's open source REST API covers a reader's sites, folders, unread counts, stories, saved "
 "stories and intelligence classifiers. NewsBlur's own apps use it, and it works on every plan with no API "
 "key, though every request must be signed in."
@@ -15700,6 +16930,14 @@ msgstr ""
 "Có. Mở một trang web, chọn Trang web, Thông báo trên thanh menu, chọn mọi bài viết chưa đọc hoặc chỉ bài "
 "viết Tập trung rồi bật iOS; thiết lập này cũng áp dụng cho ứng dụng Mac. Thông báo có trong Premium trở "
 "lên; thông báo theo từng bộ phân loại có trong Premium Archive và Premium Pro."
+
+msgid ""
+"Yes. Open newsblur.com in Edge or Chrome and click Install NewsBlur in the address bar or browser menu to "
+"run it in its own window with desktop notifications and full keyboard navigation."
+msgstr ""
+"Có. Mở newsblur.com trong Edge hoặc Chrome rồi nhấp vào Cài đặt NewsBlur trên thanh địa chỉ hoặc trong menu"
+" trình duyệt để chạy ứng dụng trong cửa sổ riêng, có thông báo trên máy tính và hỗ trợ điều hướng hoàn toàn"
+" bằng bàn phím."
 
 msgid ""
 "Yes. Open the Manage menu, choose Import or upload sites and upload an OPML file from Feedly, Inoreader, "
@@ -15922,6 +17160,15 @@ msgstr ""
 " nguồn cấp riêng. Beehiiv, Ghost, Buttondown và mọi bản tin email khác cũng hoạt động tương tự."
 
 msgid ""
+"Yes. Subscribe to Substack, Beehiiv, Ghost or any email newsletter with your unique "
+"@newsletters.newsblur.com address, or auto-forward from Gmail, and read them beside your RSS feeds on every"
+" device."
+msgstr ""
+"Có. Đăng ký Substack, Beehiiv, Ghost hoặc bất kỳ bản tin email nào bằng địa chỉ @newsletters.newsblur.com "
+"riêng của bạn, hoặc tự động chuyển tiếp email từ Gmail, rồi đọc chúng cùng các nguồn cấp RSS trên mọi thiết"
+" bị."
+
+msgid ""
 "Yes. The Android app is open source under the MIT license, in the same GitHub repository as the rest of "
 "NewsBlur."
 msgstr ""
@@ -16028,6 +17275,15 @@ msgstr ""
 "Có. Bạn có thể nâng cấp hoặc hạ cấp bất cứ lúc nào; khoản nâng cấp được tính theo tỷ lệ, nên bạn chỉ trả "
 "phần chênh lệch. Người dùng Listen nhiều cũng có thể chọn Premium Archive Extra với giá 159 USD mỗi năm, "
 "gồm 10 giờ Listen mỗi tháng."
+
+msgid ""
+"Yes. Use NewsBlur in any Linux browser, install it as a Chrome or Chromium web app, or read and script "
+"feeds directly in the terminal with newsblur-cli. You can also self-host NewsBlur on Linux with Docker "
+"Compose."
+msgstr ""
+"Có. Dùng NewsBlur trên bất kỳ trình duyệt Linux nào, cài đặt dưới dạng ứng dụng web Chrome hoặc Chromium, "
+"hoặc đọc và viết tập lệnh cho nguồn cấp trực tiếp trong dòng lệnh bằng newsblur-cli. Bạn cũng có thể tự lưu"
+" trữ NewsBlur trên Linux bằng Docker Compose."
 
 msgid ""
 "Yes. You can charge for an app or service that uses the API, as long as it cites NewsBlur as the source of "
@@ -16148,6 +17404,17 @@ msgstr "Bạn không thể yêu thích bình luận của chính mình về bài
 
 msgid "You cannot share newsletters. Somebody could unsubscribe you!"
 msgstr "Bạn không thể chia sẻ bản tin. Người khác có thể hủy đăng ký của bạn!"
+
+msgid "You choose every source and group topics into folders. Train feeds to highlight or hide stories."
+msgstr ""
+"Bạn chọn từng nguồn cấp và nhóm các chủ đề vào thư mục. Huấn luyện nguồn cấp để làm nổi bật hoặc ẩn bài "
+"viết."
+
+msgid "You choose every source and train rules"
+msgstr "Bạn chọn từng nguồn cấp và huấn luyện quy tắc"
+
+msgid "You control the ranking"
+msgstr "Bạn kiểm soát thứ hạng"
 
 msgid "You decide what to read"
 msgstr "Bạn quyết định mình sẽ đọc gì"
@@ -16978,6 +18245,9 @@ msgstr ""
 msgid "Your usage credits reached your monthly limit. Raise or remove it in Usage credits."
 msgstr "Tín dụng sử dụng của bạn đã chạm giới hạn hàng tháng. Tăng hoặc xóa giới hạn trong mục Tín dụng sử dụng."
 
+msgid "Zero ads, reader funded"
+msgstr "Không quảng cáo, được người đọc tài trợ"
+
 msgid "Zoom Android Phone screenshot"
 msgstr "Ảnh chụp màn hình Zoom trên điện thoại Android"
 
@@ -17044,6 +18314,18 @@ msgstr "iOS 8 là phiên bản tối thiểu được hỗ trợ trong bản ph�
 
 msgid "iOS 9-ified"
 msgstr "Phong cách iOS 9"
+
+msgid "iOS, Android (no Mac)"
+msgstr "iOS, Android (không có Mac)"
+
+msgid "iOS, iPad (no Mac or Android)"
+msgstr "iOS, iPad (không có Mac hoặc Android)"
+
+msgid "iOS, iPad, Mac, Android"
+msgstr "iOS, iPad, Mac, Android"
+
+msgid "iOS, iPad, Mac, Android, Mobile Web"
+msgstr "iOS, iPad, Mac, Android, web di động"
 
 msgid "iPhone & iPad"
 msgstr "iPhone và iPad"
@@ -17138,4 +18420,13 @@ msgstr "so với Readwise Reader"
 
 msgid "vs The Old Reader"
 msgstr "so với The Old Reader"
+
+msgid "~128 MB (Go + PostgreSQL)"
+msgstr "~128 MB (Go + PostgreSQL)"
+
+msgid "~256 MB (PHP + SQLite)"
+msgstr "~256 MB (PHP + SQLite)"
+
+msgid "~512 MB (PHP + PostgreSQL)"
+msgstr "~512 MB (PHP + PostgreSQL)"
 

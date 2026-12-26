@@ -252,13 +252,6 @@ msgstr[1] "%(count)s кредити на місяць для класифіка�
 msgstr[2] "%(count)s кредитів на місяць для класифікаторів природної мови"
 
 #, python-format
-msgid "%(count)s curated story"
-msgid_plural "%(count)s curated stories"
-msgstr[0] "%(count)s відібрана стаття"
-msgstr[1] "%(count)s підібрані статті"
-msgstr[2] "%(count)s підібраних статей"
-
-#, python-format
 msgid "%(count)s customized"
 msgid_plural "%(count)s customized"
 msgstr[0] "%(count)s власне налаштування"
@@ -2545,9 +2538,6 @@ msgstr "Стислий"
 msgid "Briefing"
 msgstr "Огляд"
 
-msgid "Briefing Admin"
-msgstr "Адміністрування огляду"
-
 msgid "Briefing Preferences"
 msgstr "Налаштування огляду"
 
@@ -2885,8 +2875,8 @@ msgstr ""
 "Класичні клавіші NewsBlur і типові клавіші для режимів (1–4), папок ([ / ]), текстового режиму (w), теми "
 "(d) і налаштувань (,)."
 
-msgid "Classic strip"
-msgstr "Класична смужка"
+msgid "Classic gradient"
+msgstr "Класичний градієнт"
 
 msgid "Classic upright"
 msgstr "Класичний вертикальний"
@@ -4288,6 +4278,9 @@ msgstr "Значок стрічки"
 msgid "Feed Push"
 msgstr "Push-оновлення стрічки"
 
+msgid "Feed bar"
+msgstr "Панель стрічок"
+
 msgid "Feed opens:"
 msgstr "Відкриттів стрічок:"
 
@@ -4507,8 +4500,8 @@ msgstr "Виправити роботу цього сайту"
 msgid "Flat"
 msgstr "Одним списком"
 
-msgid "Flat Band + date"
-msgstr "Суцільна смуга + дата"
+msgid "Flat band"
+msgstr "Плоска смуга"
 
 msgid "Flat cards"
 msgstr "Плоскі картки"
@@ -5108,6 +5101,9 @@ msgstr[2] "Прослухати перші %(count)s секунд вголос. 
 
 msgid "Hearts"
 msgstr "Серця"
+
+msgid "Height"
+msgstr "Висота"
 
 msgid "Here's what happens next:"
 msgstr "Ось що буде далі:"
@@ -7093,6 +7089,9 @@ msgstr ""
 msgid "On reload"
 msgstr "Після перезавантаження"
 
+msgid "On scroll"
+msgstr "Під час прокручування"
+
 msgid "Once you propose again, your last reorganization can no longer be undone."
 msgstr "Коли ви знову надішлете пропозицію, останню реорганізацію вже не можна буде скасувати."
 
@@ -8501,6 +8500,9 @@ msgstr "Перегляд…"
 msgid "Rewinding..."
 msgstr "Повернення назад..."
 
+msgid "Rich"
+msgstr "Розширений"
+
 msgid "Rich cards for alternative sources"
 msgstr "Інформативні картки для альтернативних джерел"
 
@@ -9425,6 +9427,9 @@ msgctxt ""
 msgid "Skipped"
 msgstr "Пропущено"
 
+msgid "Slim"
+msgstr "Компактний"
+
 msgid "Slim stripe"
 msgstr "Вузька смуга"
 
@@ -9463,6 +9468,9 @@ msgstr "Соціальні зв’язки"
 
 msgid "Social features"
 msgstr "Соціальні функції"
+
+msgid "Soft"
+msgstr "М’який"
 
 msgid "Soft tinted"
 msgstr "З м’яким відтінком"
@@ -9788,8 +9796,8 @@ msgstr "Перейти ліворуч між режимами «Оригінал
 msgid "Step right across Original, Feed, Text, and Story views"
 msgstr "Швидко перемикайтеся між оригінальним сайтом, переглядом стрічки, текстовим режимом і переглядом статті"
 
-msgid "Sticky bar"
-msgstr "Закріплена панель"
+msgid "Sticky"
+msgstr "Закріплена"
 
 msgid "Stop any time you like."
 msgstr "Можете зупинитися будь-коли."
@@ -9951,6 +9959,9 @@ msgstr "Попередній перегляд статті"
 
 msgid "Story shows in Focus view"
 msgstr "Стаття відображається в режимі «Фокус»"
+
+msgid "Story title"
+msgstr "Заголовок статті"
 
 msgid "Story titles"
 msgstr "Заголовки статей"
@@ -10256,6 +10267,9 @@ msgstr "Теги:"
 
 msgid "Take action: mark as read, save with tags and notes, subscribe, share"
 msgstr "Виконуйте дії: позначайте як прочитане, зберігайте з тегами й нотатками, підписуйтеся та діліться"
+
+msgid "Tall"
+msgstr "Високий"
 
 msgid "Tall cinema"
 msgstr "Вертикальне кіно"
@@ -11204,9 +11218,6 @@ msgstr "Скасування підписки..."
 
 msgid "Unhighlight"
 msgstr "Зняти виділення"
-
-msgid "Unknown"
-msgstr "Невідомо"
 
 msgid "Unknown Feed"
 msgstr "Невідома стрічка"

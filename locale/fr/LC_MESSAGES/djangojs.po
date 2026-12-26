@@ -240,12 +240,6 @@ msgstr[0] "%(count)s crédit par mois pour les classificateurs en langage nature
 msgstr[1] "%(count)s crédits par mois pour les classificateurs en langage naturel"
 
 #, python-format
-msgid "%(count)s curated story"
-msgid_plural "%(count)s curated stories"
-msgstr[0] "%(count)s article sélectionné"
-msgstr[1] "%(count)s articles sélectionnés"
-
-#, python-format
 msgid "%(count)s customized"
 msgid_plural "%(count)s customized"
 msgstr[0] "%(count)s personnalisé"
@@ -2406,9 +2400,6 @@ msgstr "Bref"
 msgid "Briefing"
 msgstr "Briefing"
 
-msgid "Briefing Admin"
-msgstr "Administration du Briefing"
-
 msgid "Briefing Preferences"
 msgstr "Préférences du briefing"
 
@@ -2743,8 +2734,8 @@ msgstr ""
 "Touches classiques de NewsBlur et raccourcis par défaut pour les vues (1–4), les dossiers ([ / ]), la vue "
 "Texte (w), le thème (d) et les préférences (,)."
 
-msgid "Classic strip"
-msgstr "Bandeau classique"
+msgid "Classic gradient"
+msgstr "Dégradé classique"
 
 msgid "Classic upright"
 msgstr "Classique vertical"
@@ -4152,6 +4143,9 @@ msgstr "Icône du flux"
 msgid "Feed Push"
 msgstr "Push des flux"
 
+msgid "Feed bar"
+msgstr "Barre des flux"
+
 msgid "Feed opens:"
 msgstr "Ouverture des flux :"
 
@@ -4373,8 +4367,8 @@ msgstr "Corriger ce site récalcitrant"
 msgid "Flat"
 msgstr "Plat"
 
-msgid "Flat Band + date"
-msgstr "Bande plate + date"
+msgid "Flat band"
+msgstr "Bande plate"
 
 msgid "Flat cards"
 msgstr "Cartes plates"
@@ -4975,6 +4969,9 @@ msgstr[1] "Écoutez les %(count)s premières secondes lues à voix haute. Premiu
 
 msgid "Hearts"
 msgstr "Cœurs"
+
+msgid "Height"
+msgstr "Hauteur"
 
 msgid "Here's what happens next:"
 msgstr "Voici la suite :"
@@ -6951,6 +6948,9 @@ msgstr ""
 msgid "On reload"
 msgstr "Au rechargement"
 
+msgid "On scroll"
+msgstr "Au défilement"
+
 msgid "Once you propose again, your last reorganization can no longer be undone."
 msgstr "Si vous faites une nouvelle proposition, votre dernière réorganisation ne pourra plus être annulée."
 
@@ -8356,6 +8356,9 @@ msgstr "Révision…"
 msgid "Rewinding..."
 msgstr "Retour en arrière…"
 
+msgid "Rich"
+msgstr "Riche"
+
 msgid "Rich cards for alternative sources"
 msgstr "Des cartes enrichies pour les sources alternatives"
 
@@ -9280,6 +9283,9 @@ msgctxt ""
 msgid "Skipped"
 msgstr "Ignoré"
 
+msgid "Slim"
+msgstr "Compact"
+
 msgid "Slim stripe"
 msgstr "Bande étroite"
 
@@ -9318,6 +9324,9 @@ msgstr "Connexions sociales"
 
 msgid "Social features"
 msgstr "Fonctionnalités sociales"
+
+msgid "Soft"
+msgstr "Doux"
 
 msgid "Soft tinted"
 msgstr "Teinté doucement"
@@ -9642,8 +9651,8 @@ msgstr "Passer à gauche entre les vues Originale, Flux, Texte et Article"
 msgid "Step right across Original, Feed, Text, and Story views"
 msgstr "Passer à droite entre les vues Originale, Flux, Texte et Article"
 
-msgid "Sticky bar"
-msgstr "Barre fixe"
+msgid "Sticky"
+msgstr "Épinglé"
 
 msgid "Stop any time you like."
 msgstr "Arrêtez quand vous le souhaitez."
@@ -9804,6 +9813,9 @@ msgstr "Aperçu de l’article"
 
 msgid "Story shows in Focus view"
 msgstr "L’article apparaît parmi les articles prioritaires"
+
+msgid "Story title"
+msgstr "Titre de l’article"
 
 msgid "Story titles"
 msgstr "Titres des articles"
@@ -10108,6 +10120,9 @@ msgstr "Tags :"
 
 msgid "Take action: mark as read, save with tags and notes, subscribe, share"
 msgstr "Agissez : marquer comme lu, enregistrer avec des tags et des notes, s’abonner, partager"
+
+msgid "Tall"
+msgstr "Grand"
 
 msgid "Tall cinema"
 msgstr "Cinéma vertical"
@@ -11065,9 +11080,6 @@ msgstr "Désabonnement…"
 
 msgid "Unhighlight"
 msgstr "Supprimer la surbrillance"
-
-msgid "Unknown"
-msgstr "Inconnu"
 
 msgid "Unknown Feed"
 msgstr "Flux inconnu"

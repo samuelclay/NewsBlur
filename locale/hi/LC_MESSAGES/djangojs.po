@@ -240,12 +240,6 @@ msgstr[0] "प्राकृतिक भाषा के क्लासिफ
 msgstr[1] "प्राकृतिक भाषा के क्लासिफ़ायर के लिए हर महीने %(count)s क्रेडिट"
 
 #, python-format
-msgid "%(count)s curated story"
-msgid_plural "%(count)s curated stories"
-msgstr[0] "%(count)s चुना हुआ लेख"
-msgstr[1] "%(count)s चुने हुए लेख"
-
-#, python-format
 msgid "%(count)s customized"
 msgid_plural "%(count)s customized"
 msgstr[0] "%(count)s कस्टमाइज़ किया गया"
@@ -2396,9 +2390,6 @@ msgstr "संक्षिप्त"
 msgid "Briefing"
 msgstr "ब्रीफ़िंग"
 
-msgid "Briefing Admin"
-msgstr "ब्रीफ़िंग व्यवस्थापक"
-
 msgid "Briefing Preferences"
 msgstr "ब्रीफ़िंग प्राथमिकताएँ"
 
@@ -2733,8 +2724,8 @@ msgstr ""
 "क्लासिक NewsBlur कुंजियों के साथ दृश्यों (1–4), फ़ोल्डरों ([ / ]), टेक्स्ट दृश्य (w), थीम (d) और "
 "प्राथमिकताओं (,) के डिफ़ॉल्ट शॉर्टकट।"
 
-msgid "Classic strip"
-msgstr "क्लासिक पट्टी"
+msgid "Classic gradient"
+msgstr "क्लासिक ग्रेडिएंट"
 
 msgid "Classic upright"
 msgstr "क्लासिक सीधा"
@@ -4125,6 +4116,9 @@ msgstr "फ़ीड आइकन"
 msgid "Feed Push"
 msgstr "फ़ीड पुश"
 
+msgid "Feed bar"
+msgstr "फ़ीड बार"
+
 msgid "Feed opens:"
 msgstr "फ़ीड खुलती हैं:"
 
@@ -4344,8 +4338,8 @@ msgstr "इस गड़बड़ी करने वाली साइट क�
 msgid "Flat"
 msgstr "समतल"
 
-msgid "Flat Band + date"
-msgstr "सादा बैंड + तारीख"
+msgid "Flat band"
+msgstr "फ़्लैट बैंड"
 
 msgid "Flat cards"
 msgstr "समतल कार्ड"
@@ -4938,6 +4932,9 @@ msgstr[1] "पहले %(count)s सेकंड सुनें। Premium Arc
 
 msgid "Hearts"
 msgstr "दिल"
+
+msgid "Height"
+msgstr "ऊँचाई"
 
 msgid "Here's what happens next:"
 msgstr "आगे यह होगा:"
@@ -6901,6 +6898,9 @@ msgstr "Premium में खोज आपके हाल के लेखो�
 msgid "On reload"
 msgstr "पुनः लोड करने पर"
 
+msgid "On scroll"
+msgstr "स्क्रॉल करने पर"
+
 msgid "Once you propose again, your last reorganization can no longer be undone."
 msgstr "जब आप फिर से प्रस्ताव देंगे, तो आपके पिछले पुनर्गठन को पहले जैसा नहीं किया जा सकेगा।"
 
@@ -8290,6 +8290,9 @@ msgstr "संशोधित किया जा रहा है…"
 msgid "Rewinding..."
 msgstr "पीछे जा रहे हैं..."
 
+msgid "Rich"
+msgstr "रिच"
+
 msgid "Rich cards for alternative sources"
 msgstr "वैकल्पिक स्रोतों के लिए समृद्ध कार्ड"
 
@@ -9200,6 +9203,9 @@ msgctxt ""
 msgid "Skipped"
 msgstr "छोड़ दिया गया"
 
+msgid "Slim"
+msgstr "संक्षिप्त"
+
 msgid "Slim stripe"
 msgstr "पतली पट्टी"
 
@@ -9238,6 +9244,9 @@ msgstr "सोशल कनेक्शन"
 
 msgid "Social features"
 msgstr "सोशल सुविधाएँ"
+
+msgid "Soft"
+msgstr "नरम"
 
 msgid "Soft tinted"
 msgstr "हल्के रंग वाला"
@@ -9558,8 +9567,8 @@ msgstr "मूल दृश्य, फ़ीड दृश्य, टेक्स
 msgid "Step right across Original, Feed, Text, and Story views"
 msgstr "मूल, फ़ीड, टेक्स्ट और लेख दृश्यों के बीच दाईं ओर जाएँ"
 
-msgid "Sticky bar"
-msgstr "स्टिकी बार"
+msgid "Sticky"
+msgstr "चिपकने वाला"
 
 msgid "Stop any time you like."
 msgstr "आप जब चाहें, रुक सकते हैं।"
@@ -9720,6 +9729,9 @@ msgstr "लेख पूर्वावलोकन"
 
 msgid "Story shows in Focus view"
 msgstr "लेख फ़ोकस दृश्य में दिखाई देता है"
+
+msgid "Story title"
+msgstr "लेख का शीर्षक"
 
 msgid "Story titles"
 msgstr "लेख के शीर्षक"
@@ -10020,6 +10032,9 @@ msgstr "टैग:"
 
 msgid "Take action: mark as read, save with tags and notes, subscribe, share"
 msgstr "कार्रवाई करें: पढ़ा हुआ चिह्नित करें, टैग और नोट्स के साथ सहेजें, सदस्यता लें, साझा करें"
+
+msgid "Tall"
+msgstr "लंबा"
 
 msgid "Tall cinema"
 msgstr "लंबवत सिनेमा"
@@ -10957,9 +10972,6 @@ msgstr "अनफ़ॉलो किया जा रहा है..."
 
 msgid "Unhighlight"
 msgstr "हाइलाइट हटाएँ"
-
-msgid "Unknown"
-msgstr "अज्ञात"
 
 msgid "Unknown Feed"
 msgstr "अज्ञात फ़ीड"

@@ -229,11 +229,6 @@ msgid_plural "%(count)s credits a month for natural language classifiers"
 msgstr[0] "Doğal dil sınıflandırıcıları için ayda %(count)s kredi"
 
 #, python-format
-msgid "%(count)s curated story"
-msgid_plural "%(count)s curated stories"
-msgstr[0] "%(count)s seçilmiş haber"
-
-#, python-format
 msgid "%(count)s customized"
 msgid_plural "%(count)s customized"
 msgstr[0] "%(count)s özelleştirilmiş"
@@ -2262,9 +2257,6 @@ msgstr "Kısa"
 msgid "Briefing"
 msgstr "Özet"
 
-msgid "Briefing Admin"
-msgstr "Özet Yöneticisi"
-
 msgid "Briefing Preferences"
 msgstr "Özet Tercihleri"
 
@@ -2596,8 +2588,8 @@ msgstr ""
 "Klasik NewsBlur tuşlarına ek olarak görünümler (1–4), klasörler ([ / ]), metin görünümü (w), tema (d) ve "
 "tercihler (,) için varsayılan kısayollar."
 
-msgid "Classic strip"
-msgstr "Klasik şerit"
+msgid "Classic gradient"
+msgstr "Klasik degradeli"
 
 msgid "Classic upright"
 msgstr "Klasik dikey"
@@ -4000,6 +3992,9 @@ msgstr "Akış simgesi"
 msgid "Feed Push"
 msgstr "Feed Push"
 
+msgid "Feed bar"
+msgstr "Akış çubuğu"
+
 msgid "Feed opens:"
 msgstr "Akış açılma sayısı:"
 
@@ -4221,8 +4216,8 @@ msgstr "Sorun çıkaran bu siteyi düzelt"
 msgid "Flat"
 msgstr "Düz"
 
-msgid "Flat Band + date"
-msgstr "Düz şerit + tarih"
+msgid "Flat band"
+msgstr "Düz bant"
 
 msgid "Flat cards"
 msgstr "Düz kartlar"
@@ -4812,6 +4807,9 @@ msgstr[0] "İlk %(count)s saniyeyi sesli dinleyin. Premium Archive haberlerin ta
 
 msgid "Hearts"
 msgstr "Kalpler"
+
+msgid "Height"
+msgstr "Yükseklik"
 
 msgid "Here's what happens next:"
 msgstr "Bundan sonra olacaklar:"
@@ -6760,6 +6758,9 @@ msgstr ""
 msgid "On reload"
 msgstr "Yeniden yüklemede"
 
+msgid "On scroll"
+msgstr "Kaydırmada"
+
 msgid "Once you propose again, your last reorganization can no longer be undone."
 msgstr "Yeniden öneride bulunduğunuzda son düzenlemeniz artık geri alınamaz."
 
@@ -8144,6 +8145,9 @@ msgstr "Gözden geçiriliyor..."
 msgid "Rewinding..."
 msgstr "Geri sarılıyor..."
 
+msgid "Rich"
+msgstr "Zengin"
+
 msgid "Rich cards for alternative sources"
 msgstr "Alternatif kaynaklar için zengin kartlar"
 
@@ -9055,6 +9059,9 @@ msgctxt ""
 msgid "Skipped"
 msgstr "Atlandı"
 
+msgid "Slim"
+msgstr "Dar"
+
 msgid "Slim stripe"
 msgstr "İnce şerit"
 
@@ -9093,6 +9100,9 @@ msgstr "Sosyal Bağlantılar"
 
 msgid "Social features"
 msgstr "Sosyal özellikler"
+
+msgid "Soft"
+msgstr "Yumuşak"
 
 msgid "Soft tinted"
 msgstr "Yumuşak renk tonlu"
@@ -9410,8 +9420,8 @@ msgstr "Orijinal görünüm, Akış görünümü, Metin görünümü ve Haber g�
 msgid "Step right across Original, Feed, Text, and Story views"
 msgstr "Orijinal görünüm, Akış görünümü, Metin görünümü ve Haber görünümü arasında sağa doğru ilerleyin"
 
-msgid "Sticky bar"
-msgstr "Sabit çubuk"
+msgid "Sticky"
+msgstr "Sabit"
 
 msgid "Stop any time you like."
 msgstr "İstediğiniz zaman durdurabilirsiniz."
@@ -9571,6 +9581,9 @@ msgstr "Haber önizlemesi"
 
 msgid "Story shows in Focus view"
 msgstr "Haber Odak görünümünde gösteriliyor"
+
+msgid "Story title"
+msgstr "Haber başlığı"
 
 msgid "Story titles"
 msgstr "Haber başlıkları"
@@ -9868,6 +9881,9 @@ msgstr "Etiketler:"
 
 msgid "Take action: mark as read, save with tags and notes, subscribe, share"
 msgstr "İşlem yapın: okundu olarak işaretleyin, etiket ve notlarla kaydedin, abone olun veya paylaşın"
+
+msgid "Tall"
+msgstr "Uzun"
 
 msgid "Tall cinema"
 msgstr "Dikey sinema"
@@ -10804,9 +10820,6 @@ msgstr "Takipten çıkılıyor..."
 
 msgid "Unhighlight"
 msgstr "Vurgulamayı kaldır"
-
-msgid "Unknown"
-msgstr "Bilinmiyor"
 
 msgid "Unknown Feed"
 msgstr "Bilinmeyen Akış"

@@ -36,6 +36,9 @@ msgstr ""
 "\"%(value)s\" sudah dilatih untuk semua situs atau berada di folder lain. Ubah cakupan pengklasifikasi "
 "tersebut."
 
+msgid "$15/yr hosted"
+msgstr "$15/tahun, dihosting"
+
 msgid "$29 a month"
 msgstr "$29 per bulan"
 
@@ -51,8 +54,23 @@ msgstr "$36 per tahun, 1.024 situs"
 msgid "$36/year"
 msgstr "$36/tahun"
 
+msgid "$36/yr (Premium), $99/yr (Archive), $29/mo (Pro)"
+msgstr "$36/tahun (Premium), $99/tahun (Archive), $29/bulan (Pro)"
+
+msgid "$70/yr"
+msgstr "$70/tahun"
+
+msgid "$72/yr (Pro), $144/yr (Pro+)"
+msgstr "$72/tahun (Pro), $144/tahun (Pro+)"
+
+msgid "$90/yr (Pro)"
+msgstr "$90/tahun (Pro)"
+
 msgid "$96 a year, or $120 with Readwise highlights"
 msgstr "$96 per tahun, atau $120 dengan sorotan Readwise"
+
+msgid "$96/yr"
+msgstr "$96/tahun"
 
 msgid "$99 a year"
 msgstr "$99 per tahun"
@@ -447,6 +465,9 @@ msgstr ""
 msgid "14,000 RSS feeds in categories like Technology, Science, News and Business"
 msgstr "14.000 feed RSS dalam kategori seperti Teknologi, Sains, Berita, dan Bisnis"
 
+msgid "150 feeds"
+msgstr "150 feed"
+
 msgid "150 sources"
 msgstr "150 sumber"
 
@@ -456,11 +477,17 @@ msgstr "Favicon 16×16"
 msgid "2 credits"
 msgstr "2 kredit"
 
+msgid "2 to 4 GB (full stack)"
+msgstr "2 hingga 4 GB (stack lengkap)"
+
 msgid "2009 by Samuel Clay (Y Combinator, 2012)"
 msgstr "2009 oleh Samuel Clay (Y Combinator, 2012)"
 
 msgid "2024 to 2026"
 msgstr "2024 hingga 2026"
+
+msgid "2026"
+msgstr "2026"
 
 msgid "21 interface languages, with right to left layouts for Arabic and Hebrew"
 msgstr "21 bahasa antarmuka, dengan tata letak kanan ke kiri untuk bahasa Arab dan Ibrani"
@@ -518,6 +545,9 @@ msgstr "Pratinjau 60 detik"
 
 msgid "63,000 feeds to browse"
 msgstr "63.000 feed untuk dijelajahi"
+
+msgid "64 sites + 30-day Premium trial"
+msgstr "64 situs + uji coba Premium 30 hari"
 
 msgid "64 sites free, and Premium at $36 a year. Feedbin has one plan at $70 a year."
 msgstr "64 situs gratis, dan Premium seharga $36 per tahun. Feedbin menawarkan satu paket seharga $70 per tahun."
@@ -1048,6 +1078,18 @@ msgstr ""
 msgid "A free plan"
 msgstr "Paket gratis"
 
+msgid "A full desktop news reader on Windows and Linux"
+msgstr "Pembaca berita desktop lengkap untuk Windows dan Linux"
+
+msgid ""
+"A good RSS reader puts the blogs, news sites, newsletters, YouTube channels and podcasts you choose into "
+"one chronological feed without algorithms. Here is how the leading news readers compare on price, training,"
+" offline reading, AI and open source code."
+msgstr ""
+"Pembaca RSS yang bagus menyatukan blog, situs berita, buletin, kanal YouTube, dan podcast pilihan Anda "
+"dalam satu feed kronologis tanpa algoritma. Berikut perbandingan harga, pelatihan, membaca offline, AI, dan"
+" kode sumber terbuka dari berbagai pembaca berita terkemuka."
+
 msgid "A home screen widget"
 msgstr "Widget layar utama"
 
@@ -1126,6 +1168,16 @@ msgstr ""
 
 msgid "A public or private blurblog with comments"
 msgstr "Blurblog publik atau privat dengan komentar"
+
+#, python-format
+msgid ""
+"A read-it-later workspace built around PDFs, EPUBs and spaced-repetition review at $96 a year with no free "
+"plan. Many readers triage feeds in NewsBlur and send saved stories to Readwise. See <a "
+"href=\"%(readwise_url)s\">NewsBlur vs Readwise Reader</a>."
+msgstr ""
+"Ruang kerja baca-nanti yang berfokus pada PDF, EPUB, dan tinjauan pengulangan berjeda seharga $96 per tahun"
+" tanpa paket gratis. Banyak pembaca memilah feed di NewsBlur lalu mengirim artikel tersimpan ke Readwise. "
+"Lihat <a href=\"%(readwise_url)s\">NewsBlur vs Readwise Reader</a>."
 
 msgid "A reader that gets out of the way"
 msgstr "Pembaca yang tidak menghalangi"
@@ -1301,6 +1353,9 @@ msgstr "Ringkasan tertulis artikel pilihan Anda, sesuai jadwal yang Anda pilih."
 msgid "AI"
 msgstr "AI"
 
+msgid "AI Assistant (Pro+)"
+msgstr "Asisten AI (Pro+)"
+
 msgid "AI Assistant, Pro+ and Enterprise"
 msgstr "Asisten AI, Pro+ dan Enterprise"
 
@@ -1344,6 +1399,9 @@ msgstr "Filter gambar AI"
 msgid "AI on your own keys"
 msgstr "AI dengan kunci API Anda sendiri"
 
+msgid "AI on your terms and AI agent tools"
+msgstr "AI sesuai keinginan Anda dan alat agen AI"
+
 msgid ""
 "AI proposes a clean arrangement of your folders and subscriptions, and nothing changes until you review and"
 " press Apply."
@@ -1362,6 +1420,9 @@ msgstr ""
 
 msgid "AI skill"
 msgstr "Skill AI"
+
+msgid "AI summaries (Pro)"
+msgstr "Ringkasan AI (Pro)"
 
 msgctxt "notification email classifier match"
 msgid "AI text filter"
@@ -1418,6 +1479,9 @@ msgstr "Di semua feed Anda, dengan setiap pengaturan"
 msgid "Actions"
 msgstr "Tindakan"
 
+msgid "Actions (basic rules)"
+msgstr "Tindakan (aturan dasar)"
+
 msgid "Active community"
 msgstr "Komunitas aktif"
 
@@ -1450,6 +1514,19 @@ msgstr "Tambahkan NewsBlur ke klien AI Anda"
 msgid "Add a site"
 msgstr "Tambahkan situs"
 
+#, python-format
+msgid ""
+"Add any Google News RSS search URL as a feed, or use <a href=\"%(search_url)s\">Saved Searches</a> and <a "
+"href=\"%(training_url)s\">intelligence training</a> (including natural language and regex rules) across "
+"your own curated sources. Turn on notifications for Focus stories or specific classifiers so alerts arrive "
+"by push or email, or get a scheduled <a href=\"%(briefing_url)s\">Daily Briefing</a>."
+msgstr ""
+"Tambahkan URL pencarian Google News RSS apa pun sebagai feed, atau gunakan <a href=\"%(search_url)s\">Saved"
+" Searches</a> dan <a href=\"%(training_url)s\">pelatihan kecerdasan</a> (termasuk aturan bahasa alami dan "
+"regex) pada sumber pilihan Anda sendiri. Aktifkan notifikasi untuk artikel Fokus atau pengklasifikasi "
+"tertentu agar peringatan dikirim melalui push atau email, atau dapatkan <a "
+"href=\"%(briefing_url)s\">Ringkasan Harian</a> terjadwal."
+
 msgid "Add the AI skill"
 msgstr "Tambahkan kemampuan AI"
 
@@ -1479,6 +1556,9 @@ msgstr "Menambahkan teks lengkap, folder, dan pelatihan global"
 
 msgid "Adds regular expressions"
 msgstr "Menambahkan ekspresi reguler"
+
+msgid "Ads in your feed"
+msgstr "Iklan di feed Anda"
 
 msgid "Advertising"
 msgstr "Iklan"
@@ -1516,11 +1596,32 @@ msgstr "Setelah bertahun-tahun dengan harga lama, NewsBlur Premium beralih ke $3
 msgid "Alerts by idea, not keyword"
 msgstr "Peringatan berdasarkan gagasan, bukan kata kunci"
 
+msgid "Algorithm + topic magazines"
+msgstr "Algoritma + majalah bertopik"
+
+msgid "Algorithmic AI Feeds (Pro+)"
+msgstr "Feed AI Algoritmik (Pro+)"
+
+msgid ""
+"Algorithmic news apps optimize for clicks and ad impressions. NewsBlur lets you pick the exact newspapers, "
+"independent blogs, newsletters, subreddits and YouTube channels you trust, then formats them cleanly across"
+" every device."
+msgstr ""
+"Aplikasi berita algoritmik dioptimalkan untuk klik dan impresi iklan. NewsBlur memungkinkan Anda memilih "
+"surat kabar, blog independen, buletin, subreddit, dan kanal YouTube yang Anda percayai, lalu menampilkannya"
+" dengan rapi di semua perangkat."
+
+msgid "Algorithmic personalization"
+msgstr "Personalisasi algoritmik"
+
 msgid "All"
 msgstr "Semua"
 
 msgid "All 10,000 feeds, Premium Pro"
 msgstr "Semua 10.000 feed, Premium Pro"
+
+msgid "All RSS Readers"
+msgstr "Semua Reader RSS"
 
 msgid "All Shared Stories"
 msgstr "Semua Artikel yang Dibagikan"
@@ -1909,8 +2010,21 @@ msgstr "Ikon aplikasi dari empat pembaca pihak ketiga yang disinkronkan dengan N
 msgid "Appearance"
 msgstr "Tampilan"
 
+msgid ""
+"Apple News only runs on Apple devices, limits you to partner publishers and shows ads even on paid Apple "
+"News+ ($12.99/month). NewsBlur works on Apple, Android, Windows, Linux and the web, follows any public site"
+" or newsletter, has zero ads and starts free (Premium is $36 a year)."
+msgstr ""
+"Apple News hanya tersedia di perangkat Apple, membatasi Anda pada penerbit mitra, dan menampilkan iklan "
+"bahkan pada langganan berbayar Apple News+ ($12,99/bulan). NewsBlur berfungsi di Apple, Android, Windows, "
+"Linux, dan web, mengikuti situs publik atau buletin apa pun, tanpa iklan, dan tersedia gratis (Premium $36 "
+"per tahun)."
+
 msgid "Apple devices"
 msgstr "Perangkat Apple"
+
+msgid "Apple devices only"
+msgstr "Khusus perangkat Apple"
 
 msgid "Application website"
 msgstr "Situs web aplikasi"
@@ -1950,6 +2064,9 @@ msgstr "Aplikasi dan layanan yang berfungsi dengan NewsBlur"
 
 msgid "Archive"
 msgstr "Archive"
+
+msgid "Archive $99/yr, Pro $29/mo"
+msgstr "Archive $99/tahun, Pro $29/bulan"
 
 msgid "Archive & Community"
 msgstr "Arsip & Komunitas"
@@ -2008,6 +2125,9 @@ msgstr ""
 
 msgid "Ask AI"
 msgstr "Tanya AI"
+
+msgid "Ask AI & Daily Briefing"
+msgstr "Tanya AI & Ringkasan Harian"
 
 msgid "Ask AI about a story"
 msgstr "Tanya AI tentang artikel"
@@ -2289,6 +2409,36 @@ msgstr ""
 " sinkronisasi terbukanya dapat digunakan di Reeder, ReadKit, Unread, NetNewsWire, Fiery Feeds, lire, dan "
 "puluhan aplikasi lainnya."
 
+msgid "Best RSS Reader Guide"
+msgstr "Panduan Pembaca RSS Terbaik"
+
+msgid "Best RSS Readers"
+msgstr "Pembaca RSS Terbaik"
+
+msgid "Best RSS Readers and Personal News Apps (2026) | NewsBlur"
+msgstr "Pembaca RSS dan Aplikasi Berita Pribadi Terbaik (2026) | NewsBlur"
+
+msgid "Best RSS readers and personal news apps in 2026"
+msgstr "Pembaca RSS dan aplikasi berita pribadi terbaik pada 2026"
+
+msgid "Best all-around personal news reader: NewsBlur"
+msgstr "Pembaca berita pribadi serbaguna terbaik: NewsBlur"
+
+msgid "Best for PDFs and long-form highlights: Readwise Reader"
+msgstr "Terbaik untuk PDF dan sorotan bacaan panjang: Readwise Reader"
+
+msgid "Best for complex automation rules: Inoreader"
+msgstr "Terbaik untuk aturan otomatisasi kompleks: Inoreader"
+
+msgid "Best for free Apple-only local sync: NetNewsWire"
+msgstr "Terbaik untuk sinkronisasi lokal gratis khusus Apple: NetNewsWire"
+
+msgid "Best lightweight self-hosted servers: FreshRSS and Miniflux"
+msgstr "Server hosting mandiri ringan terbaik: FreshRSS dan Miniflux"
+
+msgid "Best minimal paid reader: Feedbin"
+msgstr "Pembaca berbayar minimalis terbaik: Feedbin"
+
 msgid "Beyond RSS"
 msgstr "Lebih dari sekadar RSS"
 
@@ -2427,14 +2577,36 @@ msgstr "Dibuat untuk"
 msgid "Built for each platform, never a web wrapper."
 msgstr "Dibuat khusus untuk setiap platform, bukan sekadar pembungkus web."
 
+#, python-format
+msgid ""
+"Built for people who follow dozens or thousands of blogs, news sites, <a "
+"href=\"%(newsletters_url)s\">newsletters</a>, <a href=\"%(youtube_url)s\">YouTube channels</a>, <a "
+"href=\"%(reddit_url)s\">subreddits</a> and <a href=\"%(web_feeds_url)s\">sites without RSS</a>. Includes "
+"visual <a href=\"%(training_url)s\">intelligence training</a>, <a href=\"%(briefing_url)s\">Daily "
+"Briefing</a>, <a href=\"%(listen_url)s\">Listen</a> read-aloud, native apps on every platform and MIT open "
+"source code, free for 64 sites and $36 a year for Premium."
+msgstr ""
+"Dirancang untuk orang yang mengikuti puluhan atau ribuan blog, situs berita, <a "
+"href=\"%(newsletters_url)s\">buletin</a>, <a href=\"%(youtube_url)s\">kanal YouTube</a>, <a "
+"href=\"%(reddit_url)s\">subreddit</a>, dan <a href=\"%(web_feeds_url)s\">situs tanpa RSS</a>. Dilengkapi <a"
+" href=\"%(training_url)s\">pelatihan kecerdasan</a> visual, <a href=\"%(briefing_url)s\">Ringkasan "
+"Harian</a>, fitur <a href=\"%(listen_url)s\">Dengarkan</a> untuk membacakan artikel, aplikasi native di "
+"setiap platform, serta kode sumber terbuka MIT; gratis untuk 64 situs dan $36 per tahun untuk Premium."
+
 msgid "Built for serious reading."
 msgstr "Dirancang untuk membaca dengan serius."
 
 msgid "Built from your feeds"
 msgstr "Dibuat dari feed Anda"
 
+msgid "Built in (use your own AI keys self-hosted)"
+msgstr "Bawaan (gunakan kunci AI Anda sendiri dengan hosting mandiri)"
+
 msgid "Built in San Francisco and Western Massachusetts by"
 msgstr "Dibuat di San Francisco dan Massachusetts Barat oleh"
+
+msgid "Built in alongside any blog or RSS feed"
+msgstr "Terintegrasi bersama blog atau feed RSS apa pun"
 
 msgid "Built with"
 msgstr "Dibuat dengan"
@@ -2535,6 +2707,9 @@ msgstr "Bisakah saya mengimpor OPML di iPhone atau ponsel Android?"
 msgid "Can I import my feeds from another reader?"
 msgstr "Bisakah saya mengimpor feed dari pembaca lain?"
 
+msgid "Can I install NewsBlur as a desktop app on Windows or Chromebook?"
+msgstr "Bisakah saya memasang NewsBlur sebagai aplikasi desktop di Windows atau Chromebook?"
+
 msgid "Can I keep using Reeder or NetNewsWire with NewsBlur?"
 msgstr "Bisakah saya tetap menggunakan Reeder atau NetNewsWire dengan NewsBlur?"
 
@@ -2547,11 +2722,17 @@ msgstr "Bisakah saya mengatur agar artikel duplikat otomatis ditandai sudah diba
 msgid "Can I move between newsblur.com and my own server?"
 msgstr "Bisakah saya berpindah antara newsblur.com dan server saya sendiri?"
 
+msgid "Can I move my subscriptions between RSS readers later?"
+msgstr "Bisakah saya memindahkan langganan antar pembaca RSS nanti?"
+
 msgid "Can I read RSS feeds offline on Android?"
 msgstr "Bisakah saya membaca feed RSS secara offline di Android?"
 
 msgid "Can I read RSS feeds offline on my iPhone?"
 msgstr "Bisakah saya membaca feed RSS secara offline di iPhone?"
+
+msgid "Can I read Substack and email newsletters in NewsBlur on Windows or Linux?"
+msgstr "Apakah saya dapat membaca Substack dan buletin email di NewsBlur pada Windows atau Linux?"
 
 msgid "Can I read Substack newsletters in NewsBlur?"
 msgstr "Bisakah saya membaca buletin Substack di NewsBlur?"
@@ -2618,6 +2799,9 @@ msgstr "Bisakah saya menggunakan Tanya AI pada artikel apa pun?"
 
 msgid "Can I use Google Reader's keyboard shortcuts in NewsBlur?"
 msgstr "Bisakah saya menggunakan pintasan keyboard Google Reader di NewsBlur?"
+
+msgid "Can I use NetNewsWire on Android or Windows?"
+msgstr "Bisakah saya menggunakan NetNewsWire di Android atau Windows?"
 
 msgid "Can I use NewsBlur and Readwise together?"
 msgstr "Bisakah saya menggunakan NewsBlur bersama Readwise?"
@@ -2746,6 +2930,19 @@ msgstr "Kepala Petugas Semangat Kerja"
 msgid "Choice"
 msgstr "Pilihan"
 
+#, python-format
+msgid ""
+"Choose <a href=\"%(readwise_url)s\">Readwise Reader</a> if PDFs, EPUBs and spaced-repetition highlights are"
+" your priority, or combine it with NewsBlur via IFTTT, Zapier or tag RSS feeds. For a closer Google Reader "
+"match with modern apps and training, see <a href=\"%(old_reader_url)s\">NewsBlur vs The Old Reader</a> and "
+"<a href=\"%(google_reader_url)s\">Google Reader alternative</a>."
+msgstr ""
+"Pilih <a href=\"%(readwise_url)s\">Readwise Reader</a> jika PDF, EPUB, dan sorotan pengulangan berjeda "
+"adalah prioritas Anda, atau gabungkan dengan NewsBlur melalui IFTTT, Zapier, atau feed RSS tag. Untuk "
+"alternatif Google Reader yang lebih serupa dengan aplikasi modern dan pelatihan, lihat <a "
+"href=\"%(old_reader_url)s\">NewsBlur vs The Old Reader</a> dan <a href=\"%(google_reader_url)s\">alternatif"
+" Google Reader</a>."
+
 msgid ""
 "Choose <b>Quote</b> instead and the passage drops into the share dialog as a blockquote above your comment,"
 " and your blurblog shows it set apart. Quote works on the web."
@@ -2782,6 +2979,17 @@ msgid ""
 msgstr ""
 "Pilih bahasa dari menu NewsBlur, atau ikuti bahasa Mac Anda. Bahasa Arab dan Ibrani dibaca dari kanan ke "
 "kiri, dan artikel tetap seperti saat diterbitkan."
+
+#, python-format
+msgid ""
+"Choose between <a href=\"%(briefing_url)s\">Daily Briefing</a> summaries, Ask AI with Claude, GPT, Gemini "
+"or Grok, or connect Claude Code and Codex directly through the <a href=\"%(mcp_url)s\">NewsBlur MCP server "
+"and CLI</a>. Never let a reader train AI models on your reading history."
+msgstr ""
+"Pilih ringkasan <a href=\"%(briefing_url)s\">Ringkasan Harian</a>, Tanya AI dengan Claude, GPT, Gemini, "
+"atau Grok, atau hubungkan Claude Code dan Codex secara langsung melalui server MCP dan CLI <a "
+"href=\"%(mcp_url)s\">NewsBlur</a>. Jangan pernah izinkan aplikasi pembaca melatih model AI menggunakan "
+"riwayat bacaan Anda."
 
 msgid ""
 "Choose by how many sites you follow and the features you want. Free follows 64 sites. Premium follows 1,024"
@@ -2867,6 +3075,9 @@ msgstr ""
 msgid "Claude, Cursor, Windsurf, Codex and other AI agents, with 28 tools"
 msgstr "Claude, Cursor, Windsurf, Codex, dan agen AI lainnya, dengan 28 alat"
 
+msgid "Claude, GPT, Gemini or Grok (Archive & Pro)"
+msgstr "Claude, GPT, Gemini, atau Grok (Archive & Pro)"
+
 msgid "Claude, GPT, Gemini or Grok, 100 a day on Archive and Pro"
 msgstr "Claude, GPT, Gemini, atau Grok, 100 kali sehari di Archive dan Pro"
 
@@ -2875,6 +3086,18 @@ msgstr "Claude, GPT, Gemini, atau Grok, serta ringkasan terjadwal, Arsip, dan Pr
 
 msgid "Clean out years of quiet feeds"
 msgstr "Bersihkan feed yang lama tidak diperbarui"
+
+#, python-format
+msgid ""
+"Clean web and iOS reading, email newsletters and podcasts on one $70 a year plan with no free tier. No "
+"training filters, Mac app or Android app. See <a href=\"%(feedbin_url)s\">NewsBlur vs Feedbin</a>."
+msgstr ""
+"Pengalaman membaca yang bersih di web dan iOS, buletin email dan podcast dalam satu paket seharga $70 per "
+"tahun tanpa paket gratis. Tanpa filter pelatihan, aplikasi Mac, atau aplikasi Android. Lihat <a "
+"href=\"%(feedbin_url)s\">NewsBlur vs Feedbin</a>."
+
+msgid "Clear 2026 pricing"
+msgstr "Harga 2026 yang jelas"
 
 msgid "Clear a story everywhere"
 msgstr "Hapus artikel di semua tempat"
@@ -3049,6 +3272,9 @@ msgstr "Perintah"
 msgid "Command-Line RSS Reader: The NewsBlur CLI | NewsBlur"
 msgstr "Pembaca RSS Baris Perintah: CLI NewsBlur | NewsBlur"
 
+msgid "Command-line reader for Linux"
+msgstr "Pembaca baris perintah untuk Linux"
+
 msgid "Commands"
 msgstr "Perintah"
 
@@ -3070,6 +3296,15 @@ msgstr "Blog perusahaan tanpa RSS"
 msgid "Compare"
 msgstr "Bandingkan"
 
+msgid "Compare All RSS Readers"
+msgstr "Bandingkan Semua Pembaca RSS"
+
+msgid "Compare Feedly vs Feedbin vs Inoreader vs NewsBlur"
+msgstr "Bandingkan Feedly vs Feedbin vs Inoreader vs NewsBlur"
+
+msgid "Compare MIT-licensed NewsBlur against FreshRSS, Miniflux and Tiny Tiny RSS."
+msgstr "Bandingkan NewsBlur berlisensi MIT dengan FreshRSS, Miniflux, dan Tiny Tiny RSS."
+
 msgid "Compare NewsBlur"
 msgstr "Bandingkan NewsBlur"
 
@@ -3078,6 +3313,12 @@ msgstr "Bandingkan paket NewsBlur"
 
 msgid "Compare NewsBlur's plans"
 msgstr "Bandingkan paket NewsBlur"
+
+msgid "Compare RSS Readers: Feedly vs Feedbin vs Inoreader | NewsBlur"
+msgstr "Bandingkan Pembaca RSS: Feedly vs Feedbin vs Inoreader | NewsBlur"
+
+msgid "Compare RSS readers: Feedly vs Feedbin vs Inoreader vs NewsBlur"
+msgstr "Bandingkan pembaca RSS: Feedly vs Feedbin vs Inoreader vs NewsBlur"
 
 msgid "Compare all 4 plans"
 msgstr "Bandingkan keempat paket"
@@ -3091,11 +3332,28 @@ msgstr "Bandingkan semua paket & FAQ"
 msgid "Compare all plans side by side"
 msgstr "Bandingkan semua paket secara berdampingan"
 
+msgid "Compare all readers"
+msgstr "Bandingkan semua reader"
+
 msgid "Compare plans"
 msgstr "Bandingkan paket"
 
+msgid ""
+"Compare the best RSS readers and news apps in 2026: NewsBlur, Feedly, Inoreader, Feedbin, Readwise Reader, "
+"NetNewsWire, FreshRSS and Miniflux on price, offline reading, AI and open source."
+msgstr ""
+"Bandingkan reader RSS dan aplikasi berita terbaik pada 2026: NewsBlur, Feedly, Inoreader, Feedbin, Readwise"
+" Reader, NetNewsWire, FreshRSS, dan Miniflux dari segi harga, membaca offline, AI, dan open source."
+
 msgid "Compare the coverage"
 msgstr "Bandingkan liputannya"
+
+msgid ""
+"Comparing hosted RSS readers, open source self-hosted servers and Apple sync apps side by side, with 2026 "
+"prices, features and how they work together."
+msgstr ""
+"Membandingkan pembaca RSS yang dihosting, server sumber terbuka yang dihosting sendiri, dan aplikasi "
+"sinkronisasi Apple secara berdampingan, termasuk harga dan fitur 2026 serta cara kerjanya bersama."
 
 msgid "Complete folder-feed hierarchy"
 msgstr "Hierarki lengkap folder dan feed"
@@ -3277,6 +3535,15 @@ msgid "Create OAuth applications"
 msgstr "Buat aplikasi OAuth"
 
 msgid ""
+"Create Saved Searches in NewsBlur to turn any keyword or phrase search across your feeds into a live feed, "
+"or add training rules with per-classifier notifications on Premium Archive and Premium Pro. You can also "
+"subscribe directly to Google News RSS search feeds."
+msgstr ""
+"Buat Pencarian Tersimpan di NewsBlur untuk mengubah pencarian kata kunci atau frasa apa pun di feed Anda "
+"menjadi feed langsung, atau tambahkan aturan pelatihan dengan notifikasi per pengklasifikasi di Premium "
+"Archive dan Premium Pro. Anda juga dapat berlangganan feed pencarian Google News RSS secara langsung."
+
+msgid ""
 "Create a free NewsBlur account, open the <b>Manage</b> menu, choose <b>Import or upload sites</b>, click "
 "<b>Upload OPML File</b> and pick the file. NewsBlur imports your sites in the background and emails you "
 "when it finishes."
@@ -3317,6 +3584,18 @@ msgstr "Kredit di atas 1.000"
 
 msgid "Crisp"
 msgstr "Jernih"
+
+#, python-format
+msgid ""
+"Current 2026 plans and capabilities across the most widely used RSS and news reader apps. For deeper "
+"breakdowns, see <a href=\"%(compare_all_url)s\">Compare all RSS readers</a>."
+msgstr ""
+"Paket dan kemampuan terkini tahun 2026 di antara aplikasi pembaca RSS dan berita yang paling banyak "
+"digunakan. Untuk perbandingan lebih terperinci, lihat <a href=\"%(compare_all_url)s\">Bandingkan semua "
+"pembaca RSS</a>."
+
+msgid "Custom / Pro add-ons"
+msgstr "Add-on Kustom / Pro"
 
 msgid "Custom RSS feeds for folders and saved stories"
 msgstr "Feed RSS khusus untuk folder dan artikel tersimpan"
@@ -3370,6 +3649,9 @@ msgstr ""
 "Pengaturan Ringkasan Harian dengan frekuensi Harian dan waktu Pagi, panjang ringkasan 5 artikel, serta gaya"
 " penulisan Poin-poin, Editorial, dan Judul"
 
+msgid "Daily Briefing: a daily summary of your top stories"
+msgstr "Ringkasan Harian: ringkasan harian artikel pilihan Anda"
+
 msgid "Daily briefing"
 msgstr "Ringkasan harian"
 
@@ -3412,6 +3694,9 @@ msgstr "Mendalam"
 
 msgid "Deep highlighting and annotation"
 msgstr "Sorotan dan anotasi mendalam"
+
+msgid "Deep-dive comparisons"
+msgstr "Perbandingan mendalam"
 
 msgid "Default"
 msgstr "Default"
@@ -3653,6 +3938,9 @@ msgstr "Apakah NewsBlur memiliki tema hitam untuk layar OLED?"
 msgid "Does NewsBlur have a dark mode?"
 msgstr "Apakah NewsBlur memiliki mode gelap?"
 
+msgid "Does NewsBlur have a magazine layout like Flipboard?"
+msgstr "Apakah NewsBlur memiliki tata letak majalah seperti Flipboard?"
+
 msgid "Does NewsBlur have a podcast player?"
 msgstr "Apakah NewsBlur memiliki pemutar podcast?"
 
@@ -3689,11 +3977,17 @@ msgstr "Apakah NewsBlur mendukung pemutaran podcast seperti Feedbin?"
 msgid "Does NewsBlur support regex filters and web feeds like Inoreader?"
 msgstr "Apakah NewsBlur mendukung filter regex dan Feed Web seperti Inoreader?"
 
+msgid "Does NewsBlur sync with third-party desktop apps on Windows or Mac?"
+msgstr "Apakah NewsBlur tersinkron dengan aplikasi desktop pihak ketiga di Windows atau Mac?"
+
 msgid "Does NewsBlur use my reading to train AI?"
 msgstr "Apakah NewsBlur menggunakan aktivitas membaca saya untuk melatih AI?"
 
 msgid "Does NewsBlur work on Android tablets and foldables?"
 msgstr "Apakah NewsBlur berfungsi di tablet Android dan perangkat lipat?"
+
+msgid "Does NewsBlur work on Linux?"
+msgstr "Apakah NewsBlur berfungsi di Linux?"
 
 msgid "Does NewsBlur work with IFTTT and Zapier?"
 msgstr "Apakah NewsBlur berfungsi dengan IFTTT dan Zapier?"
@@ -3721,6 +4015,9 @@ msgstr "Apakah API NewsBlur memiliki batas frekuensi permintaan?"
 
 msgid "Does the NewsBlur iPhone app sync with the web?"
 msgstr "Apakah aplikasi iPhone NewsBlur disinkronkan dengan web?"
+
+msgid "Does the NewsBlur web reader work offline?"
+msgstr "Apakah pembaca web NewsBlur dapat digunakan secara offline?"
 
 #, python-format
 msgid "Don't want any more emails from this story? <a href=\"%(mute_url)s\">Mute this conversation</a>."
@@ -3909,6 +4206,9 @@ msgstr "Edit"
 msgid "Edit application"
 msgstr "Edit aplikasi"
 
+msgid "Editors + algorithm"
+msgstr "Editor + algoritme"
+
 msgid "Eight preset topics"
 msgstr "Delapan topik prasetel"
 
@@ -3984,6 +4284,9 @@ msgstr "Masukkan alamat email Anda dan kami akan mengirimkan tautan untuk membua
 msgid "Enterprise market reports only"
 msgstr "Khusus laporan pasar perusahaan"
 
+msgid "Enterprise threat-intel MCP"
+msgstr "MCP intel ancaman perusahaan"
+
 msgid "Enterprise, price on request"
 msgstr "Enterprise, harga berdasarkan permintaan"
 
@@ -4037,6 +4340,18 @@ msgid ""
 msgstr ""
 "Setiap fitur NewsBlur: RSS, buletin, feed YouTube, Reddit, dan X, pelatihan, AI, pencarian, arsip artikel, "
 "serta aplikasi untuk iPhone, iPad, Mac, dan Android."
+
+#, python-format
+msgid ""
+"Every account gets a private <a href=\"%(newsletters_url)s\">@newsletters.newsblur.com</a> address for "
+"Substack, Beehiiv, Ghost and Gmail-forwarded newsletters, alongside <a href=\"%(youtube_url)s\">YouTube "
+"channels</a>, <a href=\"%(reddit_url)s\">subreddits</a>, podcasts and <a href=\"%(web_feeds_url)s\">Web "
+"Feeds</a> for sites without RSS."
+msgstr ""
+"Setiap akun mendapatkan alamat <a href=\"%(newsletters_url)s\">@newsletters.newsblur.com</a> pribadi untuk "
+"buletin Substack, Beehiiv, Ghost, dan yang diteruskan dari Gmail, serta <a href=\"%(youtube_url)s\">kanal "
+"YouTube</a>, <a href=\"%(reddit_url)s\">subreddit</a>, podcast, dan <a href=\"%(web_feeds_url)s\">Feed "
+"Web</a> untuk situs tanpa RSS."
 
 msgid "Every account, including Free, comes with a unique newsletter email address."
 msgstr "Setiap akun, termasuk akun Gratis, dilengkapi alamat email buletin unik."
@@ -4117,6 +4432,15 @@ msgstr ""
 "Semua paket, termasuk Gratis, dapat melihat pratinjau Ringkasan Harian dengan beberapa artikel teratas. "
 "Ringkasan lengkap dengan semua bagian, bagian kata kunci, dan pengiriman terjadwal memerlukan Premium "
 "Archive ($99 per tahun) atau Premium Pro ($29 per bulan)."
+
+msgid ""
+"Every reader below pulls standard RSS and Atom feeds and lets you export an OPML file if you move later. "
+"They differ mainly in filtering, platform support, pricing and whether you want a hosted service or a self-"
+"hosted server."
+msgstr ""
+"Setiap reader di bawah ini mengambil feed RSS dan Atom standar serta memungkinkan Anda mengekspor file OPML"
+" jika nanti berpindah. Perbedaan utamanya terletak pada pemfilteran, dukungan platform, harga, dan apakah "
+"Anda menginginkan layanan yang dihosting atau server yang dihosting sendiri."
 
 #, python-format
 msgid ""
@@ -4312,6 +4636,9 @@ msgstr ""
 "situs, lalu klik Unggah File OPML. Situs dan folder Anda akan ikut dipindahkan, dan NewsBlur akan mengirim "
 "email saat proses impor selesai."
 
+msgid "Export your OPML subscriptions any time or run NewsBlur yourself under the MIT license."
+msgstr "Ekspor langganan OPML Anda kapan saja atau jalankan NewsBlur sendiri di bawah lisensi MIT."
+
 #, python-format
 msgid ""
 "Export your sites as an OPML file from the reader you use now. The <a href=\"%(import_url)s\">import "
@@ -4325,6 +4652,9 @@ msgstr "Ekspor langganan Anda dari Inoreader"
 
 msgid "Export, upload, and your folders are waiting in NewsBlur."
 msgstr "Ekspor, unggah, dan folder Anda siap di NewsBlur."
+
+msgid "Extensions only"
+msgstr "Ekstensi saja"
 
 msgid "Extracted"
 msgstr "Diekstrak"
@@ -4475,6 +4805,19 @@ msgstr "Alternatif Feedly: Perbandingan NewsBlur dengan Feedly | NewsBlur"
 msgid "Feedly alternative"
 msgstr "Alternatif Feedly"
 
+msgid "Feedly vs Feedbin vs NewsBlur: which should I pick?"
+msgstr "Feedly vs. Feedbin vs. NewsBlur: mana yang sebaiknya saya pilih?"
+
+msgid ""
+"Feedly, Feedbin, Inoreader and NewsBlur are the four major cloud RSS services that fetch feeds for you and "
+"sync across devices. Feedbin focuses on minimal design, Feedly on enterprise AI feeds, Inoreader on rule "
+"automation, and NewsBlur on reader-controlled training, open source code and full cross-platform apps."
+msgstr ""
+"Feedly, Feedbin, Inoreader, dan NewsBlur adalah empat layanan RSS berbasis cloud utama yang mengambil feed "
+"untuk Anda dan menyinkronkannya di berbagai perangkat. Feedbin berfokus pada desain minimalis, Feedly pada "
+"feed AI untuk perusahaan, Inoreader pada otomatisasi aturan, dan NewsBlur pada pelatihan yang dikendalikan "
+"pembaca, kode sumber terbuka, dan aplikasi lintas platform lengkap."
+
 msgid "Feedly, Inoreader, Feedbin, The Old Reader and any other reader"
 msgstr "Feedly, Inoreader, Feedbin, The Old Reader, dan pembaca lainnya"
 
@@ -4566,8 +4909,14 @@ msgstr "Filter feed berdasarkan kata kunci, penulis, tag, atau topik"
 msgid "Filtering"
 msgstr "Pemfilteran"
 
+msgid "Filtering & training"
+msgstr "Pemfilteran & pelatihan"
+
 msgid "Filtering and AI"
 msgstr "Penyaringan dan AI"
+
+msgid "Filters, rules and regex (Pro)"
+msgstr "Filter, aturan, dan regex (Pro)"
 
 msgid ""
 "Final preview marks where each site came from and which you skipped. Press <b>Apply</b> and your folders "
@@ -4662,6 +5011,27 @@ msgstr "Semua masalah iOS 8 telah diperbaiki (panel preferensi, popover profil)"
 
 msgid "Fixing rotation issues so you can watch a video and rotate without losing position."
 msgstr "Memperbaiki masalah rotasi agar Anda dapat menonton video dan memutar layar tanpa kehilangan posisi."
+
+msgid "Flipboard & Google News"
+msgstr "Flipboard & Google News"
+
+msgid "Flipboard & Google News Alternative Without Ads | NewsBlur"
+msgstr "Alternatif Flipboard & Google News Tanpa Iklan | NewsBlur"
+
+msgid "Flipboard and Google News alternative"
+msgstr "Alternatif Flipboard dan Google News"
+
+msgid "Flipboard and Google News alternative without ads or algorithms"
+msgstr "Alternatif Flipboard dan Google News tanpa iklan atau algoritma"
+
+msgid ""
+"Flipboard, Google News and Apple News decide which headlines you see and mix ads into your feed. NewsBlur "
+"gives you Magazine and Grid layouts, keyword alerts and daily briefings built only from the publications "
+"you pick."
+msgstr ""
+"Flipboard, Google News, dan Apple News menentukan judul berita yang Anda lihat dan menyisipkan iklan ke "
+"feed Anda. NewsBlur menyediakan tata letak Magazine dan Grid, peringatan kata kunci, serta ringkasan harian"
+" yang hanya menggunakan publikasi pilihan Anda."
 
 msgid "Focus"
 msgstr "Fokus"
@@ -4844,6 +5214,9 @@ msgstr "Mengikuti"
 msgid "Following many sites, with training to sort them"
 msgstr "Mengikuti banyak situs, dengan pelatihan untuk mengurutkannya"
 
+msgid "Following sites that dropped RSS"
+msgstr "Mengikuti situs yang menghentikan RSS"
+
 msgid "Footer links"
 msgstr "Tautan footer"
 
@@ -4884,6 +5257,20 @@ msgstr ""
 "Archive Extra seharga $159 per tahun memberi Anda 10 jam Listen per bulan. Premium Pro menambahkan 10 jam "
 "Listen per minggu, 1.000 kredit per bulan, pengklasifikasi regex, dan aplikasi OAuth. <a "
 "href=\"%(pricing_url)s\">Harga</a> menampilkan semua paket berdampingan."
+
+msgid ""
+"For most readers who want full control over blogs, news sites, newsletters, YouTube and podcasts without "
+"algorithms, NewsBlur offers intelligence training, native apps for iPhone, iPad, Mac and Android, optional "
+"AI briefings, Listen read-aloud and MIT open source code, free for 64 sites and $36 a year for Premium. "
+"Feedbin ($70/yr) is minimal, Inoreader ($90/yr) excels at rule automation, and NetNewsWire is free on Apple"
+" devices."
+msgstr ""
+"Bagi sebagian besar pembaca yang ingin mengendalikan blog, situs berita, buletin, YouTube, dan podcast "
+"sepenuhnya tanpa algoritme, NewsBlur menawarkan pelatihan kecerdasan, aplikasi native untuk iPhone, iPad, "
+"Mac, dan Android, ringkasan AI opsional, fitur Dengarkan untuk membacakan artikel, serta kode sumber "
+"terbuka MIT; gratis untuk 64 situs dan $36 per tahun untuk Premium. Feedbin ($70/tahun) menawarkan "
+"pengalaman minimalis, Inoreader ($90/tahun) unggul dalam otomatisasi aturan, dan NetNewsWire gratis di "
+"perangkat Apple."
 
 msgid "For natural language classifiers and X feeds, spent before any usage billing."
 msgstr "Untuk pengklasifikasi bahasa alami dan feed X, digunakan sebelum penagihan pemakaian apa pun."
@@ -4938,8 +5325,20 @@ msgstr "Empat kali batas Premium."
 msgid "Free"
 msgstr "Gratis"
 
+msgid "Free (64 sites), Premium $36/yr"
+msgstr "Gratis (64 situs), Premium $36/tahun"
+
+msgid "Free (ad-supported)"
+msgstr "Gratis (didukung iklan)"
+
+msgid "Free (self-hosted)"
+msgstr "Gratis (dihosting sendiri)"
+
 msgid "Free + Archive"
 msgstr "Gratis + Archive"
+
+msgid "Free / $12.99/mo Apple News+"
+msgstr "Gratis / Apple News+ $12,99/bln"
 
 msgid "Free account"
 msgstr "Akun gratis"
@@ -5029,6 +5428,17 @@ msgstr ""
 msgid "Free on every plan"
 msgstr "Gratis di semua paket"
 
+msgid "Free plan"
+msgstr "Paket gratis"
+
+msgid ""
+"Free, open source and fast on Mac, iPhone and iPad, with no Windows, Linux or Android app. NetNewsWire also"
+" syncs directly with a free or paid NewsBlur account when you want cross-platform web and Android sync."
+msgstr ""
+"Gratis, bersumber terbuka, dan cepat di Mac, iPhone, dan iPad, tanpa aplikasi Windows, Linux, atau Android."
+" NetNewsWire juga menyinkronkan langsung dengan akun NewsBlur gratis atau berbayar jika Anda ingin "
+"sinkronisasi web dan Android lintas platform."
+
 msgid "Frequently asked questions"
 msgstr "Pertanyaan yang sering diajukan"
 
@@ -5042,6 +5452,9 @@ msgstr ""
 "hosting minimal di miniflux.app yang berfokus pada membaca feed dengan ringan. NewsBlur menjalankan "
 "newsblur.com, dengan paket gratis untuk 64 situs dan paket berbayar mulai $36 per tahun, dan Anda tetap "
 "dapat <a href=\"%(self_hosted_url)s\">menghosting sendiri</a>."
+
+msgid "FreshRSS vs Miniflux vs NewsBlur: which open source RSS reader is best?"
+msgstr "FreshRSS vs Miniflux vs NewsBlur: pembaca RSS sumber terbuka mana yang terbaik?"
 
 msgid ""
 "FreshRSS, Miniflux and Tiny Tiny RSS are lighter to run. NewsBlur asks more of your server and gives you "
@@ -5236,11 +5649,17 @@ msgstr ""
 "arsip Anda. Dalam contoh ini, artikel-artikel pertama sebuah blog dari Maret 2000 berhasil dipulihkan dan "
 "diurutkan dari yang terlama."
 
+msgid "Full Coverage clusters"
+msgstr "Klaster Liputan Lengkap"
+
 msgid "Full article from source"
 msgstr "Artikel lengkap dari sumber"
 
 msgid "Full briefings, every section and keyword, on a schedule"
 msgstr "Ringkasan lengkap, semua bagian dan kata kunci, sesuai jadwal"
+
+msgid "Full desktop reader in Chrome, Edge, Firefox and Safari, or installed as an app window."
+msgstr "Pembaca desktop lengkap di Chrome, Edge, Firefox, dan Safari, atau instal sebagai jendela aplikasi."
 
 msgid "Full stack, 2 to 4 GB"
 msgstr "Stack penuh, 2 hingga 4 GB"
@@ -5317,6 +5736,11 @@ msgstr "Dapatkan Premium Archive"
 
 msgid "Get Premium Pro"
 msgstr "Dapatkan Premium Pro"
+
+msgid "Get a daily summary of your own feeds or ask AI about a story, or turn AI off completely."
+msgstr ""
+"Dapatkan ringkasan harian dari feed Anda sendiri atau tanyakan kepada AI tentang sebuah artikel, atau "
+"nonaktifkan AI sepenuhnya."
 
 msgid "Get answers from your own feeds"
 msgstr "Dapatkan jawaban dari feed Anda sendiri"
@@ -5418,6 +5842,9 @@ msgstr "Fitur & Aplikasi"
 msgid "Google"
 msgstr "Google"
 
+msgid "Google Alerts (separate service)"
+msgstr "Google Alerts (layanan terpisah)"
+
 msgid "Google News"
 msgstr "Google News"
 
@@ -5472,6 +5899,12 @@ msgstr "Kelompokkan Artikel Duplikat di Feed RSS Anda | NewsBlur"
 msgid "Group duplicate stories across your RSS feeds"
 msgstr "Kelompokkan artikel duplikat di seluruh feed RSS Anda"
 
+msgid "Grouping duplicate coverage"
+msgstr "Mengelompokkan liputan duplikat"
+
+msgid "Grouping favorite topics in one feed"
+msgstr "Mengelompokkan topik favorit dalam satu feed"
+
 msgid "Guide"
 msgstr "Panduan"
 
@@ -5484,6 +5917,9 @@ msgstr "Kunjungi <a href=\"https://%(domain)s\">NewsBlur</a> dan mulailah membac
 
 msgid "Head over to NewsBlur and get reading:"
 msgstr "Kunjungi NewsBlur dan mulailah membaca:"
+
+msgid "Headline cards"
+msgstr "Kartu judul"
 
 msgid "Headline features"
 msgstr "Fitur unggulan"
@@ -5657,6 +6093,15 @@ msgstr ""
 "masalah. Saya mengandalkan orang-orang seperti Anda, yang tahu cara mengirim email kepada saya, untuk "
 "menjadi mata dan telinga saya di situs ini."
 
+msgid "Hosted 28-tool MCP + CLI"
+msgstr "MCP + CLI terhosting dengan 28 alat"
+
+msgid "Hosted and open source"
+msgstr "Dihosting dan bersumber terbuka"
+
+msgid "Hosted readers: NewsBlur vs Feedly vs Feedbin vs Inoreader"
+msgstr "Pembaca yang dihosting: NewsBlur vs Feedly vs Feedbin vs Inoreader"
+
 msgid "Hosted, or on your server"
 msgstr "Dihosting, atau di server Anda"
 
@@ -5736,6 +6181,9 @@ msgstr "Bagaimana cara menemukan URL feed RSS situs web?"
 msgid "How do I find an old article in my RSS reader?"
 msgstr "Bagaimana cara menemukan artikel lama di pembaca RSS saya?"
 
+msgid "How do I find good news sources if I am leaving Flipboard or Google News?"
+msgstr "Bagaimana cara menemukan sumber berita yang bagus jika saya beralih dari Flipboard atau Google News?"
+
 msgid "How do I find sites similar to one I already read?"
 msgstr "Bagaimana cara menemukan situs yang mirip dengan situs yang sudah saya baca?"
 
@@ -5788,6 +6236,9 @@ msgstr "Bagaimana cara membaca buletin di pembaca RSS?"
 
 msgid "How do I register a NewsBlur OAuth application?"
 msgstr "Bagaimana cara mendaftarkan aplikasi OAuth NewsBlur?"
+
+msgid "How do I replace Google News Alerts and track multiple keywords?"
+msgstr "Bagaimana cara mengganti Google News Alerts dan melacak beberapa kata kunci?"
 
 msgid "How do I search across all my feeds?"
 msgstr "Bagaimana cara mencari di semua feed saya?"
@@ -5845,6 +6296,9 @@ msgstr "Bagaimana perbandingan lisensi sumber terbuka di NewsBlur, FreshRSS, Min
 
 msgid "How does Describe find feeds from a description?"
 msgstr "Bagaimana Describe menemukan feed dari deskripsi?"
+
+msgid "How does NewsBlur compare to Apple News?"
+msgstr "Bagaimana perbandingan NewsBlur dengan Apple News?"
 
 msgid "How does NewsBlur decide what goes in my briefing?"
 msgstr "Bagaimana NewsBlur menentukan apa yang dimasukkan ke ringkasan saya?"
@@ -6098,6 +6552,19 @@ msgstr ""
 "Jika Anda menambahkan widget NewsBlur sebelum NewsBlur 16, hapus lalu tambahkan kembali agar folder atau "
 "situs apa pun dapat ditampilkan."
 
+#, python-format
+msgid ""
+"If you are choosing between FreshRSS and Miniflux, both are lightweight self-hosted servers that run on "
+"minimal hardware and pair with third-party apps. NewsBlur is MIT open source too, and lets you choose "
+"between the official hosted service at newsblur.com or <a href=\"%(self_hosted_url)s\">self-hosting with "
+"Docker Compose</a> with official apps, training, Listen and AI included."
+msgstr ""
+"Jika Anda memilih antara FreshRSS dan Miniflux, keduanya adalah server ringan yang dihosting sendiri, dapat"
+" berjalan di perangkat keras minimal, dan terhubung dengan aplikasi pihak ketiga. NewsBlur juga merupakan "
+"perangkat lunak sumber terbuka MIT, dan memungkinkan Anda memilih antara layanan resmi yang dihosting di "
+"newsblur.com atau <a href=\"%(self_hosted_url)s\">menghosting sendiri dengan Docker Compose</a> dengan "
+"aplikasi resmi, pelatihan, Dengarkan, dan AI yang disertakan."
+
 msgid "If you downgrade"
 msgstr "Jika Anda menurunkan paket"
 
@@ -6140,6 +6607,15 @@ msgstr ""
 "menyesuaikan Inoreader semirip mungkin dengan fitur NewsBlur. Mengubah tombol dan preset tersedia dengan "
 "Premium."
 
+msgid ""
+"If you liked Flipboard's visual browsing, choose <b>Magazine</b> or <b>Grid</b> layout for a folder or "
+"site. Keep dense tech or financial feeds in <b>List</b> or <b>Split</b> view and photo-rich magazines in "
+"<b>Grid</b>."
+msgstr ""
+"Jika Anda menyukai penelusuran visual Flipboard, pilih tata letak <b>Majalah</b> atau <b>Grid</b> untuk "
+"folder atau situs. Tampilkan feed teknologi atau keuangan yang padat dalam tampilan <b>Daftar</b> atau "
+"<b>Terpisah</b>, dan majalah yang kaya foto dalam <b>Grid</b>."
+
 msgid "If you see example.com"
 msgstr "Jika Anda melihat example.com"
 
@@ -6149,6 +6625,15 @@ msgid ""
 msgstr ""
 "Jika Anda masih ingat tombol Google Reader, tekan <b>?</b> di NewsBlur lalu pilih preset Google Reader di "
 "dialog Pintasan keyboard. Mengubah tombol dan preset tersedia di Premium."
+
+#, python-format
+msgid ""
+"If you use NetNewsWire or Reeder on Apple devices and need Windows, Linux or Android access too, connect "
+"them to NewsBlur's <a href=\"%(integrations_url)s\">open sync API</a> on any plan, including Free."
+msgstr ""
+"Jika Anda menggunakan NetNewsWire atau Reeder di perangkat Apple dan juga membutuhkan akses ke Windows, "
+"Linux, atau Android, hubungkan keduanya ke NewsBlur melalui <a href=\"%(integrations_url)s\">API "
+"sinkronisasi terbuka</a> pada paket apa pun, termasuk Gratis."
 
 msgid ""
 "If you would rather not, that is completely fine. Your current subscription will simply come to an end at "
@@ -6196,6 +6681,9 @@ msgstr "Impor OPML"
 
 msgid "Import OPML Into an RSS Reader, Export Anytime | NewsBlur"
 msgstr "Impor OPML ke Pembaca RSS, Ekspor Kapan Saja | NewsBlur"
+
+msgid "Import OPML from Feedly, Inoreader or any reader"
+msgstr "Impor OPML dari Feedly, Inoreader, atau pembaca mana pun"
 
 msgid "Import OPML from any RSS reader"
 msgstr "Impor OPML dari pembaca RSS mana pun"
@@ -6396,6 +6884,9 @@ msgstr ""
 msgid "Included"
 msgstr "Termasuk"
 
+msgid "Included ($70/yr)"
+msgstr "Termasuk ($70/tahun)"
+
 msgid "Included, across your whole archive"
 msgstr "Termasuk, di seluruh arsip Anda"
 
@@ -6407,6 +6898,9 @@ msgstr "Termasuk, dengan pemeriksaan cepat"
 
 msgid "Independent since 2009"
 msgstr "Independen sejak 2009"
+
+msgid "Indexed news sites only"
+msgstr "Hanya situs berita yang terindeks"
 
 msgid ""
 "Individual public profiles only, not lists, search feeds or protected accounts. Long posts, expanded links,"
@@ -6432,11 +6926,27 @@ msgstr "Alternatif Inoreader: NewsBlur vs Inoreader | NewsBlur"
 msgid "Inoreader alternative"
 msgstr "Alternatif Inoreader"
 
+msgid "Inoreader vs Feedly vs NewsBlur: how do prices compare?"
+msgstr "Inoreader vs Feedly vs NewsBlur: bagaimana perbandingan harganya?"
+
 msgid "Install"
 msgstr "Instal"
 
 msgid "Install and log in"
 msgstr "Instal dan masuk"
+
+msgid "Install as a desktop app window"
+msgstr "Instal sebagai jendela aplikasi desktop"
+
+#, python-format
+msgid ""
+"Install the <a href=\"%(cli_url)s\">NewsBlur CLI</a> with <code>pip install newsblur-cli</code> to list, "
+"read, save and search stories with <code>--json</code> output for scripts, or connect AI coding agents "
+"through the <a href=\"%(mcp_url)s\">MCP server</a>."
+msgstr ""
+"Instal CLI <a href=\"%(cli_url)s\">NewsBlur</a> dengan <code>pip install newsblur-cli</code> untuk "
+"menampilkan daftar, membaca, menyimpan, dan mencari artikel dengan keluaran <code>--json</code> untuk "
+"skrip, atau hubungkan agen coding AI melalui server <a href=\"%(mcp_url)s\">MCP</a>."
 
 msgid "Install the NewsBlur app"
 msgstr "Instal aplikasi NewsBlur"
@@ -6587,6 +7097,9 @@ msgstr "Apakah NewsBlur untuk Mac bersifat sumber terbuka?"
 msgid "Is NewsBlur free like Google Reader?"
 msgstr "Apakah NewsBlur gratis seperti Google Reader?"
 
+msgid "Is NewsBlur free?"
+msgstr "Apakah NewsBlur gratis?"
+
 msgid "Is NewsBlur free? What are the free tier limits?"
 msgstr "Apakah NewsBlur gratis? Apa batasan paket gratisnya?"
 
@@ -6629,6 +7142,9 @@ msgstr "Apakah aplikasi iOS NewsBlur bersumber terbuka?"
 
 msgid "Is the NewsBlur iPhone app free?"
 msgstr "Apakah aplikasi iPhone NewsBlur gratis?"
+
+msgid "Is the NewsBlur web reader free?"
+msgstr "Apakah pembaca web NewsBlur gratis?"
 
 msgid "Is there a Feedly alternative with AI?"
 msgstr "Apakah ada alternatif Feedly yang dilengkapi AI?"
@@ -6837,6 +7353,9 @@ msgstr "Pintasan keyboard"
 msgid "Keyboard shortcuts reference modal with customizable key bindings"
 msgstr "Dialog referensi pintasan keyboard dengan pengikatan tombol yang dapat disesuaikan"
 
+msgid "Keyword & topic alerts"
+msgstr "Notifikasi kata kunci & topik"
+
 msgid "Keywords"
 msgstr "Kata kunci"
 
@@ -6866,6 +7385,9 @@ msgstr "Buka Pelatih"
 
 msgid "Layouts"
 msgstr "Tata letak"
+
+msgid "Layouts, themes and keyboard presets"
+msgstr "Tata letak, tema, dan prasetel keyboard"
 
 msgid "Less motion"
 msgstr "Kurangi gerakan"
@@ -7004,11 +7526,17 @@ msgstr "Batas harus berupa angka positif"
 msgid "Limited"
 msgstr "Terbatas"
 
+msgid "Limited partner publishers"
+msgstr "Penerbit mitra terbatas"
+
 msgid "Line up an evening of videos"
 msgstr "Susun daftar video untuk malam hari"
 
 msgid "Link"
 msgstr "Tautan"
+
+msgid "Linux terminal, mobile offline reading and third-party apps"
+msgstr "Terminal Linux, membaca offline di perangkat seluler, dan aplikasi pihak ketiga"
 
 msgid "Listen"
 msgstr "Dengarkan"
@@ -7023,6 +7551,9 @@ msgid "Listen and podcasts, Ask AI, Daily Briefing, Describe Feeds, full-text se
 msgstr ""
 "Dengarkan dan podcast, Tanya AI, Ringkasan Harian, Deskripsikan Feed, pencarian teks lengkap, dan pelatihan"
 " kecerdasan"
+
+msgid "Listen in 21 languages + podcasts"
+msgstr "Dengarkan dalam 21 bahasa + podcast"
 
 msgid "Listen on a walk"
 msgstr "Dengarkan saat berjalan-jalan"
@@ -7167,6 +7698,16 @@ msgstr "Bacaan panjang untuk nanti"
 msgid "Longer articles, picked by word count"
 msgstr "Artikel yang lebih panjang, dipilih berdasarkan jumlah kata"
 
+#, python-format
+msgid ""
+"Look for background caching of full article text and images on iOS and Android, paired with instant sync on"
+" <a href=\"%(web_platforms_url)s\">web, Windows, Linux and Mac</a>. Reading a story on your phone should "
+"mark it read everywhere."
+msgstr ""
+"Cari fitur penyimpanan cache latar belakang untuk teks lengkap artikel dan gambar di iOS dan Android, yang "
+"dipadukan dengan sinkronisasi instan di <a href=\"%(web_platforms_url)s\">web, Windows, Linux, dan Mac</a>."
+" Membaca artikel di ponsel Anda seharusnya menandainya sebagai sudah dibaca di semua perangkat."
+
 msgid "Looks like"
 msgstr "Sepertinya"
 
@@ -7181,6 +7722,9 @@ msgstr "Server MCP"
 
 msgid "MCP server"
 msgstr "Server MCP"
+
+msgid "MCP server & CLI"
+msgstr "Server MCP & CLI"
 
 msgid "MCP server access requires a Premium Archive ($99/year) or Premium Pro ($29/month) subscription."
 msgstr "Akses server MCP memerlukan langganan Premium Archive ($99/tahun) atau Premium Pro ($29/bulan)."
@@ -7216,6 +7760,9 @@ msgstr ""
 msgid "MIT licensed"
 msgstr "Berlisensi MIT"
 
+msgid "MIT open source, export anytime"
+msgstr "Sumber terbuka MIT, ekspor kapan saja"
+
 msgid "Mac"
 msgstr "Mac"
 
@@ -7224,6 +7771,18 @@ msgstr "Pintasan Mac"
 
 msgid "Made for the keyboard"
 msgstr "Dirancang untuk keyboard"
+
+msgid "Magazine and Grid views"
+msgstr "Tampilan Majalah dan Kisi"
+
+msgid "Magazine cards"
+msgstr "Kartu bergaya majalah"
+
+msgid "Magazine flip cards"
+msgstr "Kartu flip majalah"
+
+msgid "Magazine, Grid, Split, List and Full, per site"
+msgstr "Majalah, Grid, Terpisah, Daftar, dan Penuh, untuk setiap situs"
 
 msgid "Main"
 msgstr "Utama"
@@ -7288,6 +7847,20 @@ msgstr "Gabungkan folder yang tumpang tindih"
 msgid "Middle aged"
 msgstr "Paruh baya"
 
+msgid ""
+"Miniflux (~128 MB RAM, Apache 2.0) and FreshRSS (~256 MB RAM, AGPL-3.0) are lightweight self-hosted servers"
+" that rely on third-party mobile apps. NewsBlur (MIT) needs 2 to 4 GB of RAM to self-host, offers an "
+"official hosted service with a free plan, and includes official iOS, Mac and Android apps, training, "
+"Listen, AI and MCP."
+msgstr ""
+"Miniflux (~128 MB RAM, Apache 2.0) dan FreshRSS (~256 MB RAM, AGPL-3.0) adalah server hosting mandiri "
+"ringan yang mengandalkan aplikasi seluler pihak ketiga. NewsBlur (MIT) memerlukan RAM 2 hingga 4 GB untuk "
+"hosting mandiri, menawarkan layanan hosting resmi dengan paket gratis, serta menyertakan aplikasi resmi "
+"untuk iOS, Mac, dan Android, pelatihan, Listen, AI, dan MCP."
+
+msgid "Minimal by design"
+msgstr "Dirancang agar minimalis"
+
 msgid "Minimal, a Go binary, about 128 MB"
 msgstr "Minimal, biner Go, sekitar 128 MB"
 
@@ -7339,6 +7912,9 @@ msgstr "Nama pengguna belum diisi."
 msgid "Mobile Web"
 msgstr "Web Seluler"
 
+msgid "Mobile Web with zero install"
+msgstr "Web Seluler tanpa perlu memasang aplikasi"
+
 msgid "Mobile web reader"
 msgstr "Pembaca web seluler"
 
@@ -7356,6 +7932,20 @@ msgstr "Moderat, PHP dan PostgreSQL, sekitar 512 MB"
 
 msgid "Moderation Queue"
 msgstr "Antrean Moderasi"
+
+#, python-format
+msgid ""
+"Modern readers go beyond classic RSS. NewsBlur includes <a href=\"%(web_feeds_url)s\">Web Feeds</a> for "
+"pages without RSS, a built-in <a href=\"%(newsletters_url)s\">@newsletters.newsblur.com</a> inbox, <a "
+"href=\"%(youtube_url)s\">YouTube channels</a> and <a href=\"%(reddit_url)s\">Reddit and X feeds</a>."
+msgstr ""
+"Pembaca modern menawarkan lebih dari sekadar RSS klasik. NewsBlur mencakup <a "
+"href=\"%(web_feeds_url)s\">Feed Web</a> untuk halaman tanpa RSS, kotak masuk <a "
+"href=\"%(newsletters_url)s\">@newsletters.newsblur.com</a> bawaan, <a href=\"%(youtube_url)s\">kanal "
+"YouTube</a>, serta <a href=\"%(reddit_url)s\">feed Reddit dan X</a>."
+
+msgid "Monitor multiple keywords instead of Google Alerts"
+msgstr "Pantau beberapa kata kunci sebagai alternatif Google Alerts"
 
 msgid "Monitor when a tool or service ships updates."
 msgstr "Pantau saat alat atau layanan merilis pembaruan."
@@ -7432,6 +8022,9 @@ msgstr "Pindahkan dan ganti nama feed"
 msgid "Move between hosted and self-hosted"
 msgstr "Beralih antara hosting terkelola dan hosting mandiri"
 
+msgid "Move subscriptions and folders between any of these readers in minutes."
+msgstr "Pindahkan langganan dan folder di antara reader mana pun ini dalam hitungan menit."
+
 msgid "Move what's already in Gmail"
 msgstr "Pindahkan yang sudah ada di Gmail"
 
@@ -7495,6 +8088,9 @@ msgstr ""
 "Aplikasi NewsBlur native untuk iPhone, iPad, Mac, dan Android, serta pembaca web seluler. Baca secara "
 "offline, tambahkan widget, dan tetap sinkron di semua perangkat. Gratis untuk diunduh."
 
+msgid "Native apps for iPhone, iPad, Mac and Android"
+msgstr "Aplikasi native untuk iPhone, iPad, Mac, dan Android"
+
 msgid ""
 "Native apps for iPhone, iPad, Mac and Android, with offline reading, widgets and live sync with the web "
 "reader."
@@ -7504,6 +8100,11 @@ msgstr ""
 
 msgid "Native controls for sending a story to other services (mail, safari, chrome, evernote, instapaper, etc)."
 msgstr "Kontrol bawaan untuk mengirim artikel ke layanan lain (mail, Safari, Chrome, Evernote, Instapaper, dll.)."
+
+msgid "Native iPhone, iPad, Mac and Android apps cache stories and images for flights and commutes."
+msgstr ""
+"Aplikasi native untuk iPhone, iPad, Mac, dan Android menyimpan artikel dan gambar dalam cache untuk "
+"penerbangan dan perjalanan."
 
 msgid "Native on every device"
 msgstr "Aplikasi native di setiap perangkat"
@@ -7535,6 +8136,15 @@ msgstr "Perlu Dengar lebih dari 1 jam per bulan? Apa itu Premium Archive Extra?"
 msgid "Need the most? Meet Premium Pro."
 msgstr "Butuh yang paling lengkap? Kenali Premium Pro."
 
+msgid ""
+"NetNewsWire only runs on Mac, iPhone and iPad. Connecting NetNewsWire to a free or paid NewsBlur account "
+"lets you keep NetNewsWire on Apple devices while reading synced feeds in NewsBlur on Android, Windows, "
+"Linux and the web."
+msgstr ""
+"NetNewsWire hanya tersedia di Mac, iPhone, dan iPad. Menghubungkan NetNewsWire ke akun NewsBlur gratis atau"
+" berbayar memungkinkan Anda tetap menggunakan NetNewsWire di perangkat Apple, sambil membaca feed yang "
+"tersinkron di NewsBlur pada Android, Windows, Linux, dan web."
+
 #, python-format
 msgid ""
 "NetNewsWire, Reeder, ReadKit, Unread, lire, Fiery Feeds, Newsify and more sync with your NewsBlur account. "
@@ -7545,6 +8155,9 @@ msgstr ""
 
 msgid "Neutral"
 msgstr "Netral"
+
+msgid "Never"
+msgstr "Tidak pernah"
 
 msgid "New Application"
 msgstr "Aplikasi Baru"
@@ -7657,38 +8270,47 @@ msgid "NewsBlur - Connecting..."
 msgstr "NewsBlur - Menghubungkan..."
 
 msgid ""
-"NewsBlur 17 for Android is a free, native RSS reader with home screen widgets, a side by side layout for "
+"NewsBlur 18 for Android is a free, native RSS reader with home screen widgets, a side by side layout for "
 "tablets and foldables, offline reading, Listen, Ask AI and Daily Briefing. Your sites, folders, training "
 "and saved stories stay in sync with the web, iPhone, iPad and Mac."
 msgstr ""
-"NewsBlur 17 untuk Android adalah pembaca RSS bawaan gratis dengan widget layar utama, tata letak "
+"NewsBlur 18 untuk Android adalah pembaca RSS native gratis dengan widget layar utama, tata letak "
 "berdampingan untuk tablet dan perangkat lipat, membaca offline, Dengarkan, Tanya AI, dan Ringkasan Harian. "
 "Situs, folder, pelatihan, dan artikel tersimpan Anda tetap tersinkron dengan web, iPhone, iPad, dan Mac."
 
 msgid ""
-"NewsBlur 17 for iPhone and iPad is a free, native RSS reader with offline reading, a home screen widget, "
+"NewsBlur 18 for iPhone and iPad is a free, native RSS reader with offline reading, a home screen widget, "
 "Listen, Ask AI and Daily Briefing. Your sites, folders, training and saved stories stay in sync with the "
 "web, Mac and Android."
 msgstr ""
-"NewsBlur 17 untuk iPhone dan iPad adalah pembaca RSS native gratis dengan akses membaca offline, widget "
+"NewsBlur 18 untuk iPhone dan iPad adalah pembaca RSS native gratis dengan fitur membaca offline, widget "
 "layar utama, Dengarkan, Tanya AI, dan Ringkasan Harian. Situs, folder, pelatihan, dan artikel tersimpan "
-"Anda tetap tersinkron di web, Mac, dan Android."
+"Anda tetap tersinkron dengan web, Mac, dan Android."
 
 msgid ""
-"NewsBlur 17 is a native app on iPhone, iPad, Mac and Android, and newsblur.com is a mobile reader in any "
+"NewsBlur 18 is a native app on iPhone, iPad, Mac and Android, and newsblur.com is a mobile reader in any "
 "phone's browser. Your sites, folders, training and saved stories stay in sync everywhere."
 msgstr ""
-"NewsBlur 17 adalah aplikasi native untuk iPhone, iPad, Mac, dan Android, sedangkan newsblur.com adalah "
-"pembaca seluler yang dapat digunakan di browser ponsel apa pun. Situs, folder, pelatihan, dan artikel "
-"tersimpan Anda tetap tersinkron di semua perangkat."
+"NewsBlur 18 adalah aplikasi native untuk iPhone, iPad, Mac, dan Android, sementara newsblur.com adalah "
+"pembaca seluler yang dapat digunakan di browser ponsel apa pun. Situs, folder, pelatihan, dan Artikel "
+"Tersimpan Anda tetap tersinkron di mana pun."
 
 msgid ""
-"NewsBlur 17 puts one translucent sidebar and toolbar around a rounded reading area, and new windows open "
+"NewsBlur 18 lets you choose Split, Full, List, Grid or Magazine layouts per site, four themes (Light, Warm,"
+" Gray and Dark with automatic system switching), and keyboard shortcut presets matching NewsBlur, Google "
+"Reader, Feedly, Inoreader or Vim."
+msgstr ""
+"NewsBlur 18 memungkinkan Anda memilih tata letak Split, Full, List, Grid, atau Magazine untuk setiap situs,"
+" empat tema (Light, Warm, Gray, dan Dark dengan pergantian otomatis mengikuti sistem), serta preset "
+"Pintasan keyboard yang sesuai dengan NewsBlur, Google Reader, Feedly, Inoreader, atau Vim."
+
+msgid ""
+"NewsBlur 18 puts one translucent sidebar and toolbar around a rounded reading area, and new windows open "
 "with all three panes. The feed list can hide while you read, and trackpad swipes move between stories."
 msgstr ""
-"NewsBlur 17 menempatkan satu sidebar dan bilah alat tembus cahaya di sekeliling area baca bersudut "
+"NewsBlur 18 menghadirkan satu sidebar dan toolbar tembus pandang yang membingkai area baca bersudut "
 "membulat, dan jendela baru terbuka dengan ketiga panel. Daftar feed dapat disembunyikan saat Anda membaca, "
-"dan usapan trackpad berpindah antarartikel."
+"dan gesekan trackpad berpindah antarartikel."
 
 msgid "NewsBlur API"
 msgstr "NewsBlur API"
@@ -7701,6 +8323,9 @@ msgstr "Dokumentasi API NewsBlur"
 
 msgid "NewsBlur Ask AI showing one-sentence summaries of the same story from four AI models"
 msgstr "NewsBlur Tanya AI yang menampilkan ringkasan satu kalimat dari artikel yang sama oleh empat model AI"
+
+msgid "NewsBlur CLI: command-line RSS reader"
+msgstr "NewsBlur CLI: pembaca RSS baris perintah"
 
 msgid "NewsBlur Daily Briefing personalized AI summary organized into sections"
 msgstr "Ringkasan Harian NewsBlur yang dipersonalisasi oleh AI dan disusun dalam beberapa bagian"
@@ -7803,11 +8428,25 @@ msgstr ""
 " <a href=\"%(pricing_url)s\">Harga</a> menampilkan semua paket berdampingan."
 
 msgid ""
+"NewsBlur Premium is $36 a year for 1,024 sites, Feedly Pro is $72 a year, and Inoreader Pro is $90 a year "
+"for 2,500 feeds. For AI, Web Feeds and permanent story archiving, NewsBlur Premium Archive is $99 a year "
+"against $144 for Feedly Pro+."
+msgstr ""
+"NewsBlur Premium seharga $36 per tahun untuk 1.024 situs, Feedly Pro seharga $72 per tahun, dan Inoreader "
+"Pro seharga $90 per tahun untuk 2.500 feed. Untuk AI, Feed Web, dan pengarsipan artikel permanen, NewsBlur "
+"Premium Archive seharga $99 per tahun, dibandingkan dengan $144 untuk Feedly Pro+."
+
+msgid ""
 "NewsBlur Premium is $36 a year: 1,024 sites updated up to 5x more often, full-text search, River of News, "
 "Text view, saved story tags and 10 credits a month."
 msgstr ""
 "NewsBlur Premium seharga $36 per tahun: 1.024 situs diperbarui hingga 5 kali lebih sering, pencarian teks "
 "lengkap, Aliran Berita, Tampilan Teks, tag artikel tersimpan, dan 10 kredit per bulan."
+
+msgid "NewsBlur Premium is $36/yr against $70 for Feedbin, $72 for Feedly Pro and $90 for Inoreader Pro."
+msgstr ""
+"NewsBlur Premium seharga $36/tahun, dibandingkan $70 untuk Feedbin, $72 untuk Feedly Pro, dan $90 untuk "
+"Inoreader Pro."
 
 msgid "NewsBlur Premium: 1,024 Sites, Search and River of News"
 msgstr "NewsBlur Premium: 1.024 Situs, Pencarian, dan Aliran Berita"
@@ -7859,6 +8498,9 @@ msgstr "NewsBlur sebagai alternatif Feedly"
 
 msgid "NewsBlur as a Feedly alternative: what's different and how to switch"
 msgstr "NewsBlur sebagai alternatif Feedly: apa bedanya dan cara beralih"
+
+msgid "NewsBlur as a Flipboard and Google News alternative"
+msgstr "NewsBlur sebagai alternatif Flipboard dan Google News"
 
 msgid "NewsBlur as a Google Reader alternative"
 msgstr "NewsBlur sebagai alternatif Google Reader"
@@ -8040,6 +8682,24 @@ msgid "NewsBlur for iPhone and iPad"
 msgstr "NewsBlur untuk iPhone dan iPad"
 
 msgid ""
+"NewsBlur gives every account, including Free, a unique @newsletters.newsblur.com address. Feedbin includes "
+"newsletter addresses at $70 a year, Inoreader includes them on Pro ($90/yr), and Feedly requires Pro+ "
+"($144/yr)."
+msgstr ""
+"NewsBlur memberikan alamat @newsletters.newsblur.com unik kepada setiap akun, termasuk akun Gratis. Feedbin"
+" menyertakan alamat buletin dengan harga $70 per tahun, Inoreader menyertakannya pada paket Pro "
+"($90/tahun), dan Feedly memerlukan paket Pro+ ($144/tahun)."
+
+msgid ""
+"NewsBlur gives you photo-forward Magazine and Grid layouts like Flipboard, with zero ads, no algorithmic "
+"ranking and full control over which publications, newsletters and YouTube channels appear. Free for 64 "
+"sites and $36 a year for Premium."
+msgstr ""
+"NewsBlur menghadirkan tata letak Magazine dan Grid yang menonjolkan foto seperti Flipboard, tanpa iklan, "
+"tanpa pengurutan algoritmik, serta kendali penuh atas publikasi, buletin, dan kanal YouTube yang "
+"ditampilkan. Gratis untuk 64 situs dan $36 per tahun untuk Premium."
+
+msgid ""
 "NewsBlur has a free plan for 64 sites and a 30 day Premium trial, then Premium at $36 a year for 1,024 "
 "sites, Premium Archive at $99 a year for 4,096 sites and Premium Pro at $29 a month for 10,000 sites. "
 "Feedbin has no free plan and one plan at $70 a year."
@@ -8098,10 +8758,10 @@ msgstr ""
 "Mac native."
 
 msgid ""
-"NewsBlur has native apps for iPhone, iPad, Mac and Android, currently version 17. In a phone's browser, "
+"NewsBlur has native apps for iPhone, iPad, Mac and Android, currently version 18. In a phone's browser, "
 "newsblur.com becomes a mobile reader at 768 pixels wide or narrower, with no separate /m/ site."
 msgstr ""
-"NewsBlur memiliki aplikasi native untuk iPhone, iPad, Mac, dan Android, saat ini versi 17. Di browser "
+"NewsBlur memiliki aplikasi native untuk iPhone, iPad, Mac, dan Android, saat ini versi 18. Di browser "
 "ponsel, newsblur.com menjadi pembaca seluler pada lebar 768 piksel atau kurang, tanpa situs /m/ terpisah."
 
 msgid "NewsBlur has run independently for over 17 years and outlasted Google Reader."
@@ -8132,6 +8792,21 @@ msgstr "NewsBlur Daftar artikel Blog yang ditampilkan di aplikasi iPhone"
 
 msgid "NewsBlur iPhone app showing feed list"
 msgstr "Aplikasi iPhone yang menampilkan daftar feed NewsBlur"
+
+msgid ""
+"NewsBlur imports OPML files from Feedly, Inoreader, Feedbin, The Old Reader and Google Reader in seconds on"
+" every plan, keeping your folders and supporting Feedly and Inoreader keyboard shortcut presets."
+msgstr ""
+"NewsBlur mengimpor file OPML dari Feedly, Inoreader, Feedbin, The Old Reader, dan Google Reader dalam "
+"hitungan detik di semua paket, sekaligus mempertahankan folder Anda dan mendukung preset Pintasan keyboard "
+"Feedly dan Inoreader."
+
+msgid ""
+"NewsBlur includes a hosted MCP server at https://newsblur.com/mcp/ with 28 tools and OAuth 2.0 for Claude, "
+"Codex and Cursor, plus a standalone CLI tool with a readonly safety mode and an AI agent skill."
+msgstr ""
+"NewsBlur menyertakan server MCP terhosting di https://newsblur.com/mcp/ dengan 28 alat dan OAuth 2.0 untuk "
+"Claude, Codex, dan Cursor, serta alat CLI mandiri dengan mode keamanan hanya-baca dan keterampilan agen AI."
 
 msgid "NewsBlur integrations: third-party apps, IFTTT, Zapier and more"
 msgstr "NewsBlur integrasi: aplikasi pihak ketiga, IFTTT, Zapier, dan lainnya"
@@ -8363,6 +9038,9 @@ msgstr "NewsBlur di tablet Android"
 msgid "NewsBlur on Mac"
 msgstr "NewsBlur di Mac"
 
+msgid "NewsBlur on Web, Windows and Linux"
+msgstr "NewsBlur di Web, Windows, dan Linux"
+
 msgid "NewsBlur on an Android tablet with Engadget's story list beside the open story"
 msgstr "NewsBlur di tablet Android, dengan daftar artikel Engadget di samping artikel yang terbuka"
 
@@ -8377,6 +9055,15 @@ msgstr "NewsBlur di iPad dengan daftar feed di samping artikel folder Cooking da
 
 msgid "NewsBlur on iPhone"
 msgstr "NewsBlur di iPhone"
+
+msgid ""
+"NewsBlur organizes any mix of blogs, news sites, email newsletters, YouTube channels and subreddits into "
+"topic folders, reads an entire folder in chronological order with River of News, and uses Story Clustering "
+"to fold duplicate headlines together."
+msgstr ""
+"NewsBlur mengatur berbagai kombinasi blog, situs berita, buletin email, kanal YouTube, dan subreddit ke "
+"dalam folder topik, menampilkan seluruh artikel dalam folder secara kronologis melalui Aliran Berita, serta"
+" menggunakan Pengelompokan Artikel untuk menggabungkan judul duplikat."
 
 msgid "NewsBlur password"
 msgstr "Kata sandi NewsBlur"
@@ -8427,6 +9114,15 @@ msgstr ""
 "bersama episode podcast Anda."
 
 msgid ""
+"NewsBlur replaces Google News's opaque ranking with chronological feeds from the outlets you choose, Story "
+"Clustering to group duplicate coverage of the same event, and intelligence training so you highlight topics"
+" you care about and hide the rest."
+msgstr ""
+"NewsBlur mengganti pemeringkatan Google News yang tidak transparan dengan feed kronologis dari sumber "
+"pilihan Anda, Pengelompokan Artikel untuk mengelompokkan liputan duplikat tentang peristiwa yang sama, "
+"serta pelatihan kecerdasan agar Anda dapat menyorot topik yang Anda pedulikan dan menyembunyikan sisanya."
+
+msgid ""
 "NewsBlur runs a full stack of Django, Celery, Node.js, PostgreSQL, MongoDB, Redis and Elasticsearch, and "
 "needs 2 to 4 GB of RAM. Miniflux, a Go binary with PostgreSQL at about 128 MB, and FreshRSS, PHP with "
 "SQLite at about 256 MB, are much lighter."
@@ -8434,6 +9130,24 @@ msgstr ""
 "NewsBlur menjalankan tumpukan penuh Django, Celery, Node.js, PostgreSQL, MongoDB, Redis, dan Elasticsearch,"
 " serta membutuhkan RAM 2 hingga 4 GB. Miniflux, biner Go dengan PostgreSQL yang menggunakan sekitar 128 MB,"
 " dan FreshRSS, PHP dengan SQLite yang menggunakan sekitar 256 MB, jauh lebih ringan."
+
+msgid ""
+"NewsBlur runs as a full desktop web reader in Edge, Chrome and Firefox on Windows and installs as a "
+"standalone taskbar app window. Free accounts follow up to 64 sites with keyboard shortcuts, email "
+"newsletters, YouTube, Reddit and dark mode, synced with iPhone and Android."
+msgstr ""
+"NewsBlur berjalan sebagai pembaca web desktop penuh di Edge, Chrome, dan Firefox pada Windows, serta dapat "
+"dipasang sebagai jendela aplikasi mandiri di bilah tugas. Akun gratis dapat mengikuti hingga 64 situs "
+"dengan pintasan keyboard, buletin email, YouTube, Reddit, dan mode gelap, disinkronkan dengan iPhone dan "
+"Android."
+
+msgid ""
+"NewsBlur runs in any browser or installable web app on Windows, Linux and Chromebook, includes a command-"
+"line client for Linux, and syncs live with native apps for iPhone, iPad, Mac and Android."
+msgstr ""
+"NewsBlur berjalan di browser apa pun atau sebagai aplikasi web yang dapat dipasang di Windows, Linux, dan "
+"Chromebook, dilengkapi klien baris perintah untuk Linux, serta menyinkronkan secara langsung dengan "
+"aplikasi native untuk iPhone, iPad, Mac, dan Android."
 
 msgid ""
 "NewsBlur scores each story by trending read time, feed engagement, how often you read its site, your "
@@ -8514,6 +9228,12 @@ msgid ""
 msgstr ""
 "NewsBlur dibandingkan Feedly: pelatihan yang Anda kendalikan, Premium seharga $36 per tahun dibandingkan "
 "$72 untuk Feedly Pro, sumber terbuka, dan aplikasi Mac asli. Impor file OPML Feedly Anda."
+
+msgid "NewsBlur vs Flipboard and Google News"
+msgstr "NewsBlur vs Flipboard dan Google News"
+
+msgid "NewsBlur vs Flipboard, Google News and Apple News"
+msgstr "NewsBlur vs. Flipboard, Google News, dan Apple News"
 
 msgid "NewsBlur vs FreshRSS, Miniflux and Tiny Tiny RSS"
 msgstr "NewsBlur vs FreshRSS, Miniflux, dan Tiny Tiny RSS"
@@ -8600,8 +9320,25 @@ msgstr ""
 "hingga 100 kali sehari di Premium Archive dan Premium Pro, dan Ringkasan Harian merangkum artikel pilihan "
 "Anda sesuai jadwal. NewsBlur tidak menggunakan bacaan atau pertanyaan Anda untuk melatih model."
 
+msgid ""
+"NewsBlur's Daily Briefing summarizes the top stories from your own RSS feeds once, twice or three times a "
+"day, or weekly, in sections you pick, delivered in the sidebar or by email so you can catch up in minutes "
+"without scrolling."
+msgstr ""
+"Ringkasan Harian dari NewsBlur merangkum artikel teratas dari feed RSS Anda sendiri sekali, dua kali, atau "
+"tiga kali sehari, atau setiap minggu, dalam bagian-bagian pilihan Anda. Ringkasan dikirim melalui bilah "
+"sisi atau email agar Anda dapat mengikuti perkembangan dalam hitungan menit tanpa menggulir."
+
 msgid "NewsBlur's five story layouts: Full, Split, List, Grid, and Magazine"
 msgstr "NewsBlur memiliki lima tata letak artikel: Penuh, Terpisah, Daftar, Kisi, dan Majalah"
+
+msgid ""
+"NewsBlur's free iPhone, iPad, Mac and Android apps cache full article text and images in the background for"
+" offline reading on flights or commutes, then sync your read and saved stories when you reconnect."
+msgstr ""
+"Aplikasi gratis NewsBlur untuk iPhone, iPad, Mac, dan Android menyimpan teks lengkap artikel dan gambar di "
+"latar belakang agar dapat dibaca offline saat penerbangan atau perjalanan, lalu menyinkronkan artikel yang "
+"sudah dibaca dan tersimpan setelah Anda tersambung kembali."
 
 msgid ""
 "NewsBlur's free plan follows 64 sites, with a 30 day Premium trial for every new account, while Inoreader's"
@@ -8612,6 +9349,16 @@ msgstr ""
 "sementara paket gratis Inoreader mengikuti 150 sumber. Premium seharga $36 per tahun untuk 1.024 situs, "
 "dibandingkan dengan $90 per tahun untuk 2.500 feed pada Inoreader Pro. Premium Archive seharga $99 per "
 "tahun untuk 4.096 situs dan Premium Pro seharga $29 per bulan untuk 10.000 situs."
+
+msgid ""
+"NewsBlur's free plan follows up to 64 sites across the web, iPhone, iPad, Mac and Android, including Reddit"
+" feeds, YouTube channels, email newsletters, podcasts and basic intelligence training, plus a 30 day "
+"Premium trial. NetNewsWire is free on Apple devices, and FreshRSS and Miniflux are free if you self-host."
+msgstr ""
+"Paket gratis NewsBlur mengikuti hingga 64 situs di web, iPhone, iPad, Mac, dan Android, termasuk feed "
+"Reddit, kanal YouTube, buletin email, podcast, serta pelatihan kecerdasan dasar, ditambah uji coba Premium "
+"30 hari. NetNewsWire gratis di perangkat Apple, sementara FreshRSS dan Miniflux gratis jika Anda "
+"menghostingnya sendiri."
 
 msgid ""
 "NewsBlur's free plan follows up to 64 sites on the web, Mobile Web, iOS, Mac and Android, with training by "
@@ -8695,8 +9442,8 @@ msgstr ""
 "href=\"%(self_hosted_url)s\">menjalankan salinan sendiri dengan Docker</a>. Inoreader adalah perangkat "
 "lunak sumber tertutup tanpa opsi hosting sendiri."
 
-msgid "NewsBlur: Personal News Reader with Intelligence Training"
-msgstr "NewsBlur: Pembaca Berita Pribadi dengan Pelatihan Kecerdasan"
+msgid "NewsBlur: Personal RSS & News Reader with Intelligence Training"
+msgstr "NewsBlur: Pembaca RSS & Berita Pribadi dengan Pelatihan Kecerdasan"
 
 msgid "Newsletters"
 msgstr "Buletin"
@@ -8706,6 +9453,9 @@ msgstr "Buletin dan Reddit juga"
 
 msgid "Newsletters land in your reader instead of piling up in your email."
 msgstr "Buletin masuk ke pembaca Anda, bukan menumpuk di email."
+
+msgid "Newsletters, YouTube & Reddit"
+msgstr "Buletin, YouTube & Reddit"
 
 msgid "Newsletters, read to you"
 msgstr "Buletin, dibacakan untuk Anda"
@@ -8786,8 +9536,14 @@ msgstr "Tidak ada artikel baru"
 msgid "No new story in two years"
 msgstr "Tidak ada artikel baru selama dua tahun"
 
+msgid "No opaque algorithms"
+msgstr "Tanpa algoritme yang tidak transparan"
+
 msgid "No plan between Free and Pro"
 msgstr "Tidak ada paket antara Free dan Pro"
+
+msgid "No promoted stories, no engagement bait and no ad tracking across your reading history."
+msgstr "Tanpa artikel promosi, umpan keterlibatan, atau pelacakan iklan di seluruh riwayat bacaan Anda."
 
 msgid "No social features"
 msgstr "Tanpa fitur sosial"
@@ -8908,6 +9664,12 @@ msgstr ""
 "Tidak. Artikel dan pertanyaan Anda hanya dikirim ke penyedia AI yang Anda pilih. NewsBlur tidak menggunakan"
 " riwayat baca atau pertanyaan Anda untuk melatih model atau keperluan lainnya."
 
+msgid "None (14-day trial)"
+msgstr "Tidak ada (uji coba 14 hari)"
+
+msgid "None (30-day trial)"
+msgstr "Tidak ada (uji coba 30 hari)"
+
 msgid "None, usage billing only"
 msgstr "Tidak ada, hanya penagihan berdasarkan penggunaan"
 
@@ -9017,6 +9779,9 @@ msgstr ""
 "Logo resmi, tangkapan layar 2026, fakta perusahaan, detail kontak pendiri, dan pilihan liputan pers tentang"
 " NewsBlur, pembaca berita pribadi independen yang telah dikembangkan Samuel Clay sejak 2009."
 
+msgid "Official mobile & Mac apps"
+msgstr "Aplikasi resmi untuk seluler dan Mac"
+
 msgid "Official native apps"
 msgstr "Aplikasi native resmi"
 
@@ -9025,6 +9790,12 @@ msgstr "Aplikasi resmi sumber terbuka"
 
 msgid "Offline reading"
 msgstr "Membaca offline"
+
+msgid "Offline reading and cross-device sync"
+msgstr "Membaca offline dan sinkronisasi antarperangkat"
+
+msgid "Offline reading in native apps"
+msgstr "Membaca offline di aplikasi native"
 
 msgid ""
 "Offline stories stay within the Stories to store limit you set, and <b>Delete offline stories</b> in "
@@ -9316,6 +10087,9 @@ msgstr "Satu feed per pengirim"
 msgid "One folder, five stories"
 msgstr "Satu folder, lima artikel"
 
+msgid "One inbox for RSS, Substack newsletters and YouTube"
+msgstr "Satu kotak masuk untuk RSS, buletin Substack, dan YouTube"
+
 msgid "One key to save"
 msgstr "Satu tombol untuk menyimpan"
 
@@ -9324,6 +10098,9 @@ msgstr "Satu Suka mengalahkan semua Tidak suka, dan Sembunyikan mengalahkan semu
 
 msgid "One person's posts"
 msgstr "Postingan satu orang"
+
+msgid "One plan only"
+msgstr "Hanya satu paket"
 
 msgid "One plan, $70 a year"
 msgstr "Satu paket, $70 per tahun"
@@ -9394,6 +10171,16 @@ msgstr ""
 "belakang, atau memeriksa faktanya. Pilih model AI dan ajukan pertanyaan lanjutan. <a "
 "href=\"%(briefing_url)s\">Ringkasan Harian</a> terjadwal Anda ada di daftar feed."
 
+#, python-format
+msgid ""
+"Open <a href=\"%(discover_url)s\">Add + Discover Sites</a> to browse over 63,000 verified news sites, "
+"blogs, podcasts, newsletters, YouTube channels and subreddits by category, or use Describe Feeds to type "
+"what you want to follow in plain English."
+msgstr ""
+"Buka <a href=\"%(discover_url)s\">Add + Discover Sites</a> untuk menelusuri lebih dari 63.000 situs berita,"
+" blog, podcast, buletin, kanal YouTube, dan subreddit terverifikasi berdasarkan kategori, atau gunakan "
+"Describe Feeds untuk mengetik dalam bahasa Inggris biasa tentang feed yang ingin Anda ikuti."
+
 msgid ""
 "Open <b>Account</b> or <b>Preferences</b> and click <b>Download OPML</b> next to <b>Backup your sites</b>. "
 "One file holds every site and folder, for another reader or a backup."
@@ -9434,6 +10221,15 @@ msgstr ""
 "yang disematkan di postingan blog."
 
 msgid ""
+"Open <b>newsblur.com</b> in Edge or Chrome on Windows, Linux or Chromebook and choose <b>Install "
+"NewsBlur</b> (or <b>Apps &gt; Install this site as an app</b>) to pin NewsBlur to your taskbar or dock in "
+"its own window, with desktop notifications and full keyboard shortcuts."
+msgstr ""
+"Buka <b>newsblur.com</b> di Edge atau Chrome pada Windows, Linux, atau Chromebook, lalu pilih <b>Install "
+"NewsBlur</b> (atau <b>Apps &gt; Install this site as an app</b>) untuk menyematkan NewsBlur ke bilah tugas "
+"atau dock dalam jendelanya sendiri, dengan notifikasi desktop dan pintasan keyboard lengkap."
+
+msgid ""
 "Open Account or Preferences and click Download OPML next to Backup your sites. You get every site and "
 "folder, ready for another reader or as a backup."
 msgstr ""
@@ -9448,6 +10244,15 @@ msgstr ""
 "Buka Tambahkan + Temukan Situs dari tanda + di bagian bawah bilah sisi, lalu cari topiknya. Fitur ini "
 "mencakup semua jenis feed, jadi pencarian memasak akan menampilkan blog, kanal YouTube, subreddit, dan "
 "podcast. Atau telusuri tab Populer berdasarkan kategori."
+
+msgid ""
+"Open Add + Discover Sites in NewsBlur to browse over 63,000 verified news sites, blogs, newsletters, "
+"podcasts, YouTube channels and subreddits by topic, or use Describe Feeds to describe what you want to read"
+" in plain English."
+msgstr ""
+"Buka Tambahkan + Temukan Situs di NewsBlur untuk menelusuri lebih dari 63.000 situs berita, blog, buletin, "
+"podcast, kanal YouTube, dan subreddit terverifikasi berdasarkan topik, atau gunakan Jelaskan Feed untuk "
+"menjelaskan dalam bahasa Inggris apa yang ingin Anda baca."
 
 msgid ""
 "Open All Site Stories and type in the search bar, or press /. Open a folder or site first to search just "
@@ -9538,11 +10343,30 @@ msgstr "Buka di browser Anda"
 msgid "Open menu"
 msgstr "Buka menu"
 
+msgid ""
+"Open newsblur.com in any phone browser at 768 pixels wide or narrower and it switches to a touch-friendly "
+"mobile reader with sliding panes and story swiping."
+msgstr ""
+"Buka newsblur.com di browser ponsel apa pun dengan lebar 768 piksel atau kurang. Situs akan beralih ke "
+"reader seluler yang mudah digunakan dengan sentuhan, panel geser, dan navigasi artikel dengan menggeser."
+
 msgid "Open source"
 msgstr "Sumber terbuka"
 
+msgid "Open source & OPML export"
+msgstr "Sumber terbuka dan ekspor OPML"
+
+msgid "Open source & self-hosted: NewsBlur vs FreshRSS vs Miniflux"
+msgstr "Sumber terbuka & hosting mandiri: NewsBlur vs FreshRSS vs Miniflux"
+
+msgid "Open source RSS readers: NewsBlur, FreshRSS, Miniflux and TT-RSS"
+msgstr "Pembaca RSS sumber terbuka: NewsBlur, FreshRSS, Miniflux, dan TT-RSS"
+
 msgid "Open source RSS readers: NewsBlur, FreshRSS, Miniflux and Tiny Tiny RSS compared"
 msgstr "Perbandingan pembaca RSS bersumber terbuka: NewsBlur, FreshRSS, Miniflux, dan Tiny Tiny RSS"
+
+msgid "Open source and portable"
+msgstr "Sumber terbuka dan portabel"
 
 msgid "Open source doesn't have to mean bare-bones"
 msgstr "Sumber terbuka bukan berarti fiturnya terbatas"
@@ -9603,6 +10427,9 @@ msgstr "Jangan gunakan tampilan Asli"
 msgid "Optional"
 msgstr "Opsional"
 
+msgid "Optional AI briefings"
+msgstr "Ringkasan AI opsional"
+
 msgid "Optionally mark duplicates read when you read one."
 msgstr "Tandai duplikat sebagai telah dibaca secara opsional saat Anda membaca salah satunya."
 
@@ -9635,6 +10462,15 @@ msgstr "Atur Situs"
 
 msgid "Organize and train"
 msgstr "Atur dan latih"
+
+msgid ""
+"Organize blogs, news sites, newsletters and podcasts into topic folders and read each folder as a single "
+"chronological stream with River of News. Story Clustering folds duplicate coverage of the same event "
+"together so you read it once."
+msgstr ""
+"Kelompokkan blog, situs berita, buletin, dan podcast ke dalam folder topik, lalu baca setiap folder sebagai"
+" satu aliran kronologis dengan Aliran Berita. Pengelompokan Artikel menggabungkan liputan duplikat tentang "
+"peristiwa yang sama agar Anda cukup membacanya sekali."
 
 msgid "Organize your RSS feeds into folders with AI"
 msgstr "Atur feed RSS Anda ke dalam folder dengan AI"
@@ -9693,11 +10529,28 @@ msgstr "Dibiayai oleh pembaca"
 msgid "Paid plans"
 msgstr "Paket berbayar"
 
+msgid "Paid starting price"
+msgstr "Harga awal berbayar"
+
+#, python-format
+msgid ""
+"Pair your desktop browser with the free native apps for <a href=\"%(ios_url)s\">iPhone and iPad</a>, <a "
+"href=\"%(mac_url)s\">Mac</a> and <a href=\"%(android_url)s\">Android</a>, which download stories and images"
+" in the background for offline reading and sync changes once you reconnect."
+msgstr ""
+"Pasangkan browser desktop Anda dengan aplikasi native gratis untuk <a href=\"%(ios_url)s\">iPhone dan "
+"iPad</a>, <a href=\"%(mac_url)s\">Mac</a> dan <a href=\"%(android_url)s\">Android</a>, yang mengunduh "
+"artikel dan gambar di latar belakang agar dapat dibaca offline, lalu menyinkronkan perubahan setelah Anda "
+"tersambung kembali."
+
 msgid "Parameter"
 msgstr "Parameter"
 
 msgid "Part of the story's link, like /sponsored/"
 msgstr "Bagian dari tautan artikel, seperti /sponsored/"
+
+msgid "Partner publishers only"
+msgstr "Hanya penerbit mitra"
 
 #, python-format
 msgid "Pass <code>%(server_flag)s</code> to any command, or set the <code>%(variable)s</code> environment variable."
@@ -9835,6 +10688,18 @@ msgstr ""
 "kapan saja. Konten artikel dikirim ke penyedia tersebut, dan NewsBlur tidak menggunakan data Anda untuk "
 "melatih model atau tujuan lain di luar ringkasan Anda."
 
+msgid ""
+"Pick Feedbin ($70/yr, no free plan) for a minimal web and iOS reader. Pick Feedly ($72/yr Pro, $144/yr "
+"Pro+) if you want team boards or enterprise threat-intel feeds. Pick NewsBlur (Free for 64 sites, $36/yr "
+"Premium, $99/yr Archive) if you want half the price, visual intelligence training, Listen, native Mac and "
+"Android apps, Ask AI and MIT open source code."
+msgstr ""
+"Pilih Feedbin ($70/tahun, tanpa paket gratis) untuk reader web dan iOS yang minimalis. Pilih Feedly "
+"($72/tahun Pro, $144/tahun Pro+) jika Anda menginginkan papan tim atau feed intelijen ancaman untuk "
+"perusahaan. Pilih NewsBlur (Gratis untuk 64 situs, $36/tahun Premium, $99/tahun Archive) jika Anda ingin "
+"harga setengahnya, pelatihan kecerdasan visual, Listen, aplikasi native untuk Mac dan Android, Tanya AI, "
+"serta kode open source berlisensi MIT."
+
 msgid "Pick Weekly with Long reads for later turned on."
 msgstr "Pilih Weekly dengan Bacaan Panjang untuk nanti diaktifkan."
 
@@ -9860,6 +10725,9 @@ msgstr "Pilih suara dan kecepatan"
 msgid "Pick the sites the widget shows, on a card or a transparent background."
 msgstr "Pilih situs yang ditampilkan widget, dengan kartu atau latar belakang transparan."
 
+msgid "Pick topics without algorithmic drift"
+msgstr "Pilih topik tanpa pergeseran akibat algoritme"
+
 msgid "Pick up on one device where you left off on another."
 msgstr "Lanjutkan di perangkat lain dari posisi terakhir Anda di perangkat sebelumnya."
 
@@ -9880,6 +10748,9 @@ msgstr "Paket dan harga"
 
 msgid "Platforms"
 msgstr "Platform"
+
+msgid "Platforms & offline"
+msgstr "Platform & offline"
 
 msgid "Play podcasts in the same player"
 msgstr "Putar podcast di pemutar yang sama"
@@ -9920,6 +10791,9 @@ msgstr "Ketik \"DELETE\" untuk mengonfirmasi penghapusan."
 msgid "Plugin only"
 msgstr "Plugin saja"
 
+msgid "Plugins only"
+msgstr "Hanya plugin"
+
 msgid "Plus an email backup of your subscriptions from before."
 msgstr "Ditambah cadangan email langganan Anda sebelumnya."
 
@@ -9931,6 +10805,9 @@ msgstr "Podcast"
 
 msgid "Podcasts and videos too"
 msgstr "Podcast dan video juga"
+
+msgid "Podcasts only"
+msgstr "Khusus podcast"
 
 msgid "Podcasts, and text to speech, 5 stories a day on Free"
 msgstr "Podcast dan teks ke ucapan, 5 artikel per hari di paket Gratis"
@@ -9999,6 +10876,9 @@ msgstr "PostgreSQL, MongoDB, Redis, dan Elasticsearch"
 
 msgid "Power"
 msgstr "Daya"
+
+msgid "Power / AI tier"
+msgstr "Paket Power / AI"
 
 msgid "Preferences"
 msgstr "Preferensi"
@@ -10312,6 +11192,9 @@ msgstr "Batas Premium"
 msgid "Premium, $36 a year, 1,024 sites"
 msgstr "Premium, $36 per tahun, 1.024 situs"
 
+msgid "Premium: $36/yr (1,024 sites)"
+msgstr "Premium: $36/tahun (1.024 situs)"
+
 msgid "Press"
 msgstr "Pers"
 
@@ -10420,12 +11303,21 @@ msgstr "Opsi privasi untuk blurblog Anda"
 msgid "Pro"
 msgstr "Pro"
 
+msgid "Pro ($90/yr)"
+msgstr "Pro ($90/tahun)"
+
 msgid ""
 "Pro's fetching, 10 hours a week of Listen and 1,000 credits a month carry ongoing operating costs, so Pro "
 "is billed monthly at $29 a month."
 msgstr ""
 "Biaya pengambilan data Pro, 10 jam Listen per minggu, dan 1.000 kredit per bulan menimbulkan biaya "
 "operasional berkelanjutan, sehingga Pro ditagih bulanan sebesar $29 per bulan."
+
+msgid "Pro+ $144/yr, Enterprise custom"
+msgstr "Pro+ $144/tahun, Enterprise dengan harga khusus"
+
+msgid "Pro+ ($144/yr)"
+msgstr "Pro+ ($144/tahun)"
 
 msgid "Pro+, $144 a year"
 msgstr "Pro+, $144 per tahun"
@@ -10438,6 +11330,12 @@ msgstr "Pro, $90 per tahun, 2.500 feed"
 
 msgid "Pro, with up to 100 boosted feeds, or a Custom plan"
 msgstr "Pro, dengan hingga 100 feed yang ditingkatkan, atau paket Custom"
+
+msgid "Pro: $72/yr"
+msgstr "Pro: $72/tahun"
+
+msgid "Pro: $90/yr (2,500 feeds)"
+msgstr "Pro: $90/tahun (2.500 feed)"
 
 msgid "Processing question"
 msgstr "Memproses pertanyaan"
@@ -10471,6 +11369,9 @@ msgstr "Mengusulkan kumpulan folder baru; folder yang dikunci tetap dipertahanka
 
 msgid "Proprietary"
 msgstr "Proprietari"
+
+msgid "Proprietary, no OPML"
+msgstr "Proprietari, tanpa OPML"
 
 msgid "Public X profiles"
 msgstr "Profil X publik"
@@ -10537,6 +11438,9 @@ msgstr "REST API"
 msgid "REST API and OAuth"
 msgstr "REST API dan OAuth"
 
+msgid "RSS Builder (Pro+)"
+msgstr "Pembuat RSS (Pro+)"
+
 msgid "RSS Builder, Pro+"
 msgstr "RSS Builder, Pro+"
 
@@ -10557,6 +11461,9 @@ msgstr "Pembaca RSS dengan Pencarian Teks Lengkap di Seluruh Feed | NewsBlur"
 
 msgid "RSS Reader for Mac with Widgets and Notifications | NewsBlur"
 msgstr "Pembaca RSS untuk Mac dengan Widget dan Notifikasi | NewsBlur"
+
+msgid "RSS Reader for Web, Windows and Linux | NewsBlur"
+msgstr "Pembaca RSS untuk Web, Windows, dan Linux | NewsBlur"
 
 msgid "RSS Reader for iPhone and iPad, Free Download | NewsBlur"
 msgstr "Pembaca RSS untuk iPhone dan iPad, Unduh Gratis | NewsBlur"
@@ -10598,6 +11505,9 @@ msgstr "Aplikasi pembaca RSS untuk iPhone, iPad, Mac, dan Android"
 msgid "RSS reader for Mac"
 msgstr "Pembaca RSS untuk Mac"
 
+msgid "RSS reader for Web, Windows and Linux"
+msgstr "Pembaca RSS untuk Web, Windows, dan Linux"
+
 msgid "RSS reader for iPhone and iPad"
 msgstr "Pembaca RSS untuk iPhone dan iPad"
 
@@ -10612,6 +11522,9 @@ msgstr ""
 
 msgid "RSS, Atom and JSON only"
 msgstr "Hanya RSS, Atom, dan JSON"
+
+msgid "RSS, Substack, YouTube & Reddit"
+msgstr "RSS, Substack, YouTube & Reddit"
 
 msgid "Raise or remove the limit"
 msgstr "Naikkan atau hapus batas"
@@ -10645,6 +11558,9 @@ msgstr ""
 msgid "Read Stories"
 msgstr "Artikel yang Sudah Dibaca"
 
+msgid "Read Substack and email newsletters in an RSS reader"
+msgstr "Baca Substack dan buletin email di pembaca RSS"
+
 msgid "Read a blog from the start"
 msgstr "Baca blog dari awal"
 
@@ -10667,6 +11583,12 @@ msgstr "Baca dan telusuri feed Anda"
 msgid "Read and train your email newsletters"
 msgstr "Baca dan latih buletin email Anda"
 
+msgid "Read blogs, email newsletters, podcasts and videos in one cross-platform inbox."
+msgstr "Baca blog, buletin email, podcast, dan video dalam satu kotak masuk lintas platform."
+
+msgid "Read chronologically, highlight favorite authors and topics, and hide clickbait permanently."
+msgstr "Baca secara kronologis, sorot penulis dan topik favorit, serta sembunyikan umpan klik secara permanen."
+
 msgid "Read each sender as a feed"
 msgstr "Baca setiap pengirim sebagai feed"
 
@@ -10682,6 +11604,9 @@ msgstr ""
 
 msgid "Read every site in a folder as one scrolling stream."
 msgstr "Baca setiap situs dalam folder sebagai satu aliran yang dapat digulir."
+
+msgid "Read from the terminal on Linux and macOS"
+msgstr "Baca dari terminal di Linux dan macOS"
 
 msgid "Read guide"
 msgstr "Baca panduan"
@@ -10718,6 +11643,9 @@ msgstr "Baca selengkapnya di Blog NewsBlur"
 
 msgid "Read offline"
 msgstr "Baca secara offline"
+
+msgid "Read offline everywhere"
+msgstr "Baca secara offline di mana saja"
 
 msgid "Read on How-To Geek"
 msgstr "Baca di How-To Geek"
@@ -10802,6 +11730,12 @@ msgstr ""
 "Baca, cari, dan buat skrip untuk feed RSS Anda dari terminal dengan 25 perintah, keluaran --json untuk jq, "
 "mode hanya-baca untuk agen AI, dan keterampilan AI."
 
+msgid "Read, search, script and pipe stories to jq with newsblur-cli in any terminal."
+msgstr "Baca, cari, buat skrip, dan alirkan artikel ke jq dengan newsblur-cli di terminal mana pun."
+
+msgid "Read-aloud & podcasts"
+msgstr "Dibacakan & podcast"
+
 msgid "Read-later, RSS and highlights in one app"
 msgstr "Baca nanti, RSS, dan sorotan dalam satu aplikasi"
 
@@ -10867,6 +11801,9 @@ msgstr "Dapat membaca secara offline"
 
 msgid "Readwise Reader Alternative: NewsBlur vs Readwise | NewsBlur"
 msgstr "Alternatif Readwise Reader: NewsBlur vs Readwise | NewsBlur"
+
+msgid "Readwise Reader and The Old Reader"
+msgstr "Readwise Reader dan The Old Reader"
 
 msgid ""
 "Readwise Reader clips and saves web pages one at a time. NewsBlur's Web Feeds find the repeating story "
@@ -10972,6 +11909,35 @@ msgstr "Tukarkan Kode Hadiah"
 
 msgid "Redirect Uris"
 msgstr "URI Pengalihan"
+
+#, python-format
+msgid ""
+"Reeder and NetNewsWire are native Apple client apps, not cloud feed backends. Connect either one to your "
+"NewsBlur account through the <a href=\"%(integrations_url)s\">open sync API</a> (free on every plan) so "
+"your feeds, read state and training stay synced across iPhone, Mac, Windows, Linux and Android."
+msgstr ""
+"Reeder dan NetNewsWire adalah aplikasi klien native Apple, bukan layanan backend feed cloud. Hubungkan "
+"salah satunya ke akun NewsBlur Anda melalui <a href=\"%(integrations_url)s\">API sinkronisasi terbuka</a> "
+"(gratis di semua paket) agar feed, status baca, dan pelatihan Anda tetap tersinkron di iPhone, Mac, "
+"Windows, Linux, dan Android."
+
+msgid "Reeder and NetNewsWire sync with NewsBlur"
+msgstr "Reeder dan NetNewsWire tersinkron dengan NewsBlur"
+
+msgid ""
+"Reeder is a native Apple client app rather than a cloud feed fetcher. Instead of choosing between Reeder "
+"and NewsBlur, connect Reeder to your NewsBlur account for free through the open sync API so your feeds sync"
+" across Apple, web and Android."
+msgstr ""
+"Reeder adalah aplikasi klien native Apple, bukan pengambil feed berbasis cloud. Alih-alih memilih antara "
+"Reeder dan NewsBlur, hubungkan Reeder ke akun NewsBlur Anda secara gratis melalui API sinkronisasi terbuka "
+"agar feed tersinkron di perangkat Apple, web, dan Android."
+
+msgid "Reeder vs Feedly vs NewsBlur: how do they work together?"
+msgstr "Reeder vs Feedly vs NewsBlur: bagaimana cara kerjanya bersama?"
+
+msgid "Reeder, NetNewsWire and Readwise Reader"
+msgstr "Reeder, NetNewsWire, dan Readwise Reader"
 
 msgid "Reeder, NetNewsWire and other apps sync with NewsBlur too."
 msgstr "Reeder, NetNewsWire, dan aplikasi lainnya juga disinkronkan dengan NewsBlur."
@@ -11120,6 +12086,19 @@ msgstr ""
 msgid "Reorganize with AI previewing proposed folder moves before applying"
 msgstr "Atur ulang dengan AI yang meninjau usulan pemindahan folder sebelum diterapkan"
 
+msgid ""
+"Replace Flipboard, Google News and Apple News with an ad-free, chronological news reader. Magazine and Grid"
+" views, keyword alerts and daily briefings from sources you pick."
+msgstr ""
+"Ganti Flipboard, Google News, dan Apple News dengan pembaca berita kronologis tanpa iklan. Tampilan Majalah"
+" dan Kisi, peringatan kata kunci, serta ringkasan harian dari sumber pilihan Anda."
+
+msgid "Replace Google News Alerts"
+msgstr "Gantikan Google News Alerts"
+
+msgid "Replacing Flipboard magazines and Google News Alerts"
+msgstr "Mengganti majalah Flipboard dan Google News Alerts"
+
 msgid "Reply comments cannot be empty."
 msgstr "Komentar balasan tidak boleh kosong."
 
@@ -11247,6 +12226,16 @@ msgstr ""
 "Jalankan npx skills add samuelclay/newsblur-cli-skill untuk mengajarkan setiap perintah dan flag kepada "
 "agen Anda, di Claude Code, Cursor, Windsurf, atau alat apa pun yang mendukung standar Skills."
 
+#, python-format
+msgid ""
+"Run on 128 to 256 MB of RAM on a small VPS or Raspberry Pi, with third-party mobile clients. NewsBlur can "
+"also be <a href=\"%(self_hosted_url)s\">self-hosted with Docker Compose</a> when you want training, AI and "
+"official apps."
+msgstr ""
+"Jalankan dengan RAM 128 hingga 256 MB di VPS kecil atau Raspberry Pi, dengan klien seluler pihak ketiga. "
+"NewsBlur juga dapat <a href=\"%(self_hosted_url)s\">dihosting sendiri dengan Docker Compose</a> jika Anda "
+"menginginkan pelatihan, AI, dan aplikasi resmi."
+
 msgid "Run your own NewsBlur with complete data ownership and customize with Claude Code."
 msgstr "Jalankan NewsBlur Anda sendiri dengan kendali penuh atas data, dan sesuaikan dengan Claude Code."
 
@@ -11262,6 +12251,9 @@ msgstr ""
 "~/.config/newsblur/. newsblur auth readonly --on memblokir semua perubahan (menyimpan, berbagi, pelatihan, "
 "berlangganan, menandai sebagai telah dibaca), dan menonaktifkannya akan mengeluarkan Anda sehingga Anda "
 "harus masuk melalui browser."
+
+msgid "Runs on Windows, Linux & ChromeOS"
+msgstr "Berjalan di Windows, Linux, dan ChromeOS"
 
 msgid "SQLite, MySQL or PostgreSQL"
 msgstr "SQLite, MySQL, atau PostgreSQL"
@@ -11386,6 +12378,9 @@ msgstr ""
 
 msgid "Saved Searches"
 msgstr "Pencarian Tersimpan"
+
+msgid "Saved Searches + per-classifier alerts"
+msgstr "Pencarian tersimpan + peringatan untuk setiap pengklasifikasi"
 
 msgid "Saved Stories"
 msgstr "Artikel Tersimpan"
@@ -11682,6 +12677,11 @@ msgstr "Lihat panjang artikel"
 msgid "See it in action"
 msgstr "Lihat cara kerjanya"
 
+msgid "See which readers filter by training, regex or AI, and which keep reading strictly minimal."
+msgstr ""
+"Lihat pembaca mana yang memfilter berdasarkan pelatihan, regex, atau AI, dan mana yang menjaga pengalaman "
+"membaca tetap minimal."
+
 msgid "See which sites ran it and switch to their version."
 msgstr "Lihat situs mana yang menerbitkannya dan beralih ke versi mereka."
 
@@ -11720,6 +12720,9 @@ msgstr "Dihosting sendiri"
 
 msgid "Self-hosted NewsBlur"
 msgstr "NewsBlur yang dihosting sendiri"
+
+msgid "Self-hosted RAM"
+msgstr "RAM hosting mandiri"
 
 msgid "Self-hosted RSS reader: run NewsBlur on your own server with Docker"
 msgstr "Pembaca RSS yang dihosting sendiri: jalankan NewsBlur di server Anda sendiri dengan Docker"
@@ -11904,6 +12907,16 @@ msgstr "Berhenti beroperasi pada 2013"
 
 msgid "Side by side on tablets and foldables"
 msgstr "Tampilan berdampingan di tablet dan perangkat lipat"
+
+msgid ""
+"Side-by-side 2026 comparison of Feedly, Feedbin, Inoreader, NewsBlur, FreshRSS, Miniflux, Readwise Reader, "
+"Reeder and NetNewsWire on price, features and open source."
+msgstr ""
+"Perbandingan berdampingan tahun 2026 antara Feedly, Feedbin, Inoreader, NewsBlur, FreshRSS, Miniflux, "
+"Readwise Reader, Reeder, dan NetNewsWire dari segi harga, fitur, dan sumber terbuka."
+
+msgid "Side-by-side comparison of top RSS readers"
+msgstr "Perbandingan berdampingan pembaca RSS terbaik"
 
 msgid "Sign Up"
 msgstr "Daftar"
@@ -12153,6 +13166,9 @@ msgstr "Standar"
 msgid "Standard Users"
 msgstr "Pengguna Standar"
 
+msgid "Standard paid plan"
+msgstr "Paket berbayar standar"
+
 msgid "Start Listen to hear the current story read aloud"
 msgstr "Mulai Dengarkan untuk mendengarkan artikel saat ini dibacakan"
 
@@ -12181,6 +13197,9 @@ msgstr ""
 "sendiri, klik <b>Download OPML</b> di <b>Account</b> dan unggah file ke server Anda. Jika Anda bosan "
 "mengelola server, file yang sama dapat digunakan untuk kembali. <a href=\"%(pricing_url)s\">Pricing</a> "
 "mencantumkan paket yang dihosting."
+
+msgid "Start reading on Windows or Linux and pick up offline on iPhone, iPad, Mac or Android."
+msgstr "Mulai membaca di Windows atau Linux, lalu lanjutkan secara offline di iPhone, iPad, Mac, atau Android."
 
 #, python-format
 msgid ""
@@ -12370,6 +13389,9 @@ msgstr "Pengelompokan Artikel di semua feed Anda"
 msgid "Story Clustering grouping duplicate headlines from multiple sites under one story"
 msgstr "Pengelompokan Artikel menggabungkan judul duplikat dari beberapa situs ke dalam satu artikel"
 
+msgid "Story Clustering groups coverage across your feeds"
+msgstr "Pengelompokan Artikel mengelompokkan liputan dari berbagai feed Anda"
+
 msgid "Story Clustering groups them and can mark the copies read"
 msgstr "Pengelompokan Artikel mengelompokkan artikel dan dapat menandai salinannya sebagai telah dibaca"
 
@@ -12379,6 +13401,9 @@ msgid ""
 msgstr ""
 "Pengelompokan Artikel di Preferensi, dengan Pengelompokan artikel diaktifkan dipilih, kotak centang Tandai "
 "duplikat sebagai telah dibaca, dan Nonaktifkan pengelompokan artikel di bawahnya"
+
+msgid "Story Clustering: group duplicate news coverage"
+msgstr "Pengelompokan Artikel: kelompokkan liputan berita duplikat"
 
 msgid "Story Shared"
 msgid_plural "Stories Shared"
@@ -12415,6 +13440,15 @@ msgstr "Artikel tidak ditemukan."
 
 msgid "Story unshared."
 msgstr "Berbagi artikel dibatalkan."
+
+#, python-format
+msgid ""
+"Strong rule builder and generous 150-feed free tier, with Pro at $90 a year. Closed source and no native "
+"Mac app. See <a href=\"%(inoreader_url)s\">NewsBlur vs Inoreader</a>."
+msgstr ""
+"Pembuat aturan yang andal dan paket gratis yang mencakup 150 feed, dengan Pro seharga $90 per tahun. Kode "
+"sumber tertutup dan tidak ada aplikasi native untuk Mac. Lihat <a href=\"%(inoreader_url)s\">NewsBlur vs "
+"Inoreader</a>."
 
 msgid "Structured output"
 msgstr "Output terstruktur"
@@ -12560,6 +13594,9 @@ msgstr "Dukungan"
 msgid "Support by email, and the forum for questions and ideas."
 msgstr "Dukungan melalui email, serta forum untuk pertanyaan dan ide."
 
+msgid "Switch any folder to Magazine or Grid layout"
+msgstr "Ubah folder apa pun ke tata letak Magazine atau Grid"
+
 msgid "Switch any time, or ask another model the same question."
 msgstr "Anda dapat beralih kapan saja, atau mengajukan pertanyaan yang sama kepada model lain."
 
@@ -12583,6 +13620,9 @@ msgstr ""
 msgid "Switch to this Credit Card"
 msgstr "Beralih ke kartu kredit ini"
 
+msgid "Switch with one OPML file"
+msgstr "Beralih dengan satu file OPML"
+
 msgid "Switched to Premium"
 msgstr "Beralih ke Premium"
 
@@ -12591,6 +13631,12 @@ msgstr "Beralih ke Premium Archive"
 
 msgid "Switched to Premium Archive Extra"
 msgstr "Beralih ke Premium Archive Extra"
+
+msgid "Sync with NetNewsWire, Reeder and desktop clients"
+msgstr "Sinkronkan dengan NetNewsWire, Reeder, dan klien desktop"
+
+msgid "Synced across every screen"
+msgstr "Tersinkron di semua layar"
 
 msgid "Tab"
 msgstr "Tab"
@@ -12697,6 +13743,9 @@ msgid "Text view fetches the full story from a summary-only feed, and Original S
 msgstr ""
 "Tampilan Teks mengambil artikel lengkap dari feed yang hanya berisi ringkasan, sedangkan Tampilan Asli "
 "menampilkan situs itu sendiri."
+
+msgid "Text-to-speech + podcasts"
+msgstr "Teks ke suara + podcast"
 
 msgid "Thank you for being a premium member. It genuinely keeps NewsBlur going."
 msgstr "Terima kasih telah menjadi anggota premium. Dukungan Anda sungguh membantu NewsBlur terus berjalan."
@@ -13631,6 +14680,14 @@ msgstr ""
 msgid "The web reader"
 msgstr "Pembaca web"
 
+msgid ""
+"The web reader syncs live while connected. For full offline reading with cached article text and images on "
+"flights or commutes, pair it with the free native NewsBlur apps on iPhone, iPad, Mac and Android."
+msgstr ""
+"Reader web menyinkronkan data secara langsung saat terhubung. Untuk membaca sepenuhnya secara offline "
+"dengan teks artikel dan gambar yang tersimpan saat bepergian atau naik pesawat, gunakan aplikasi native "
+"NewsBlur gratis di iPhone, iPad, Mac, dan Android."
+
 msgid "The web reader, the native apps, the MCP server, the CLI and every backend service."
 msgstr "Pembaca web, aplikasi native, server MCP, CLI, dan setiap layanan backend."
 
@@ -13730,6 +14787,9 @@ msgstr ""
 
 msgid "They'll be able to sign up or log in and activate their subscription instantly."
 msgstr "Mereka dapat mendaftar atau masuk dan langsung mengaktifkan langganan mereka."
+
+msgid "Third-party MCP only"
+msgstr "Hanya MCP pihak ketiga"
 
 msgid "Third-party MCP servers only"
 msgstr "Khusus server MCP pihak ketiga"
@@ -13994,6 +15054,11 @@ msgstr "Lacak Perubahan menampilkan suntingan pada artikel yang diterbitkan dala
 msgid "Track changes in a story"
 msgstr "Lacak perubahan pada artikel"
 
+msgid "Track multiple keywords with Saved Searches and get instant alerts on trained topics."
+msgstr ""
+"Lacak beberapa kata kunci dengan Pencarian Tersimpan dan dapatkan peringatan instan untuk topik yang "
+"dilatih."
+
 msgid "Track new postings on a company's careers page."
 msgstr "Pantau postingan baru di halaman karier perusahaan."
 
@@ -14117,11 +15182,17 @@ msgstr ""
 "bahasa sehari-hari yang Anda pilih. Setiap artikel menyoroti aturan yang cocok. Lihat <a "
 "href=\"%(training_url)s\">Pelatihan Kecerdasan</a>."
 
+msgid "Training vs rules vs minimal"
+msgstr "Pelatihan vs aturan vs minimal"
+
 msgid "Training you can read"
 msgstr "Pelatihan yang dapat Anda baca"
 
 msgid "Training you can see"
 msgstr "Pelatihan yang dapat Anda lihat"
+
+msgid "Training, AI, Listen & MCP"
+msgstr "Pelatihan, AI, Dengarkan & MCP"
 
 msgid "Training, Listen, Ask AI, Web Feeds and Story Clustering are all in the open code."
 msgstr "Pelatihan, Dengarkan, Tanya AI, Feed Web, dan Pengelompokan Artikel tersedia dalam kode terbuka."
@@ -14450,6 +15521,22 @@ msgstr ""
 "Gunakan NewsBlur dalam 21 bahasa, dengan tata letak kanan-ke-kiri untuk bahasa Arab dan Ibrani, serta tema "
 "Terang, Hangat, Abu-abu, atau Gelap."
 
+msgid ""
+"Use NewsBlur in any browser on Windows, Linux or Chromebook, install it as a standalone desktop web app, or"
+" read from the Linux terminal with the NewsBlur CLI. Everything stays in sync with your iPhone, iPad, Mac "
+"and Android apps."
+msgstr ""
+"Gunakan NewsBlur di browser apa pun pada Windows, Linux, atau Chromebook, instal sebagai aplikasi web "
+"desktop mandiri, atau baca dari terminal Linux dengan CLI NewsBlur. Semuanya tetap tersinkron dengan "
+"aplikasi iPhone, iPad, Mac, dan Android Anda."
+
+msgid ""
+"Use NewsBlur on Windows, Linux, Chromebook and any browser as a fast web app or desktop PWA, or read in the"
+" Linux terminal with newsblur-cli. Syncs with iOS, Mac and Android."
+msgstr ""
+"Gunakan NewsBlur di Windows, Linux, Chromebook, dan browser apa pun sebagai aplikasi web cepat atau PWA "
+"desktop, atau baca melalui terminal Linux dengan newsblur-cli. Sinkron dengan iOS, Mac, dan Android."
+
 msgid "Use POST"
 msgstr "Gunakan POST"
 
@@ -14541,11 +15628,22 @@ msgstr ""
 "Kunjungi Blurblog populer: <a href=\"https://popular.newsblur.com\" style=\"text-decoration:none\">The "
 "People Have Spoken</a>."
 
+msgid "Visual layouts"
+msgstr "Tata letak visual"
+
 msgid "Visual training, AI on your own keys and regex"
 msgstr "Pelatihan visual, AI dengan kunci Anda sendiri, dan regex"
 
+msgid "Visual training, Hide, AI classifiers, regex"
+msgstr "Pelatihan visual, Sembunyikan, pengklasifikasi AI, regex"
+
 msgid "Visual training, Hide, natural language classifiers and regex"
 msgstr "Pelatihan visual, Sembunyikan, pengklasifikasi bahasa alami, dan regex"
+
+msgid "Visual, photo-forward layouts like Flipboard, plus clean List and Split views per site."
+msgstr ""
+"Tata letak visual yang menonjolkan foto seperti Flipboard, serta tampilan Daftar dan Terpisah yang rapi "
+"untuk tiap situs."
 
 msgid ""
 "Voices come from ElevenLabs: ten recommended per language, and the rest searchable by gender, age, accent "
@@ -14641,6 +15739,9 @@ msgstr "Feed Web memerlukan langganan Premium Archive."
 msgid "Web Feeds"
 msgstr "Feed Web"
 
+msgid "Web Feeds (Archive & Pro)"
+msgstr "Feed Web (Archive & Pro)"
+
 msgid "Web Feeds detecting repeating story patterns on a website without RSS"
 msgstr "Feed Web yang mendeteksi pola artikel berulang di situs tanpa RSS"
 
@@ -14671,8 +15772,14 @@ msgstr "Feed Web, Reddit, dan X"
 msgid "Web Feeds, which follow any website even without an RSS feed, are part of Premium Archive and Premium Pro."
 msgstr "Feed Web, yang mengikuti situs web meski tanpa feed RSS, termasuk dalam Premium Archive dan Premium Pro."
 
+msgid "Web feeds (Pro)"
+msgstr "Feed Web (Pro)"
+
 msgid "Web feeds, Pro"
 msgstr "Feed Web, Pro"
+
+msgid "Web only (third-party mobile apps)"
+msgstr "Hanya web (aplikasi seluler pihak ketiga)"
 
 msgid "Web reader themes: Light, Warm, Gray, and Dark"
 msgstr "Tema pembaca web: Terang, Hangat, Abu-abu, dan Gelap"
@@ -14683,17 +15790,38 @@ msgstr "Tampilan web"
 msgid "Web, Mobile Web, iOS, Mac & Android"
 msgstr "Web, Web Seluler, iOS, Mac & Android"
 
+msgid "Web, Mobile Web, iOS, iPad, Mac, Android"
+msgstr "Web, Web Seluler, iOS, iPad, Mac, Android"
+
 msgid "Web, Mobile Web, iPhone, iPad, Mac and Android"
 msgstr "Web, Web Seluler, iPhone, iPad, Mac, dan Android"
 
 msgid "Web, Mobile Web, iPhone, iPad, Mac and Android, plus third-party apps"
 msgstr "Web, Web Seluler, iPhone, iPad, Mac, dan Android, serta aplikasi pihak ketiga"
 
+msgid "Web, Windows & Linux"
+msgstr "Web, Windows & Linux"
+
 msgid "Web, iOS and Android, no native Mac app"
 msgstr "Web, iOS, dan Android, tanpa aplikasi Mac native"
 
+msgid "Web, iOS, Android"
+msgstr "Web, iOS, Android"
+
+msgid "Web, iOS, Android (no Mac app)"
+msgstr "Web, iOS, Android (tanpa aplikasi Mac)"
+
 msgid "Web, iOS, Android and a desktop app, its own apps only"
 msgstr "Web, iOS, Android, dan aplikasi desktop; hanya aplikasi resminya sendiri"
+
+msgid "Web, iOS, iPad"
+msgstr "Web, iOS, iPad"
+
+msgid "Web, iOS, iPad, Mac, Android"
+msgstr "Web, iOS, iPad, Mac, Android"
+
+msgid "Web, iOS, iPad, Mac, Android with offline reading"
+msgstr "Web, iOS, iPad, Mac, dan Android dengan dukungan baca offline"
 
 msgid "Web, iPhone and iPad"
 msgstr "Web, iPhone, dan iPad"
@@ -14851,8 +15979,17 @@ msgstr "Dibangun dengan apa NewsBlur?"
 msgid "What is RSS?"
 msgstr "Apa itu RSS?"
 
+msgid "What is a good Google News alternative without algorithms?"
+msgstr "Apa alternatif Google News yang bagus tanpa algoritma?"
+
+msgid "What is a user-friendly news feed app with offline reading?"
+msgstr "Apa aplikasi feed berita yang mudah digunakan dan mendukung membaca offline?"
+
 msgid "What is an OPML file?"
 msgstr "Apa itu file OPML?"
+
+msgid "What is an RSS feed and how do RSS readers work?"
+msgstr "Apa itu feed RSS dan bagaimana cara kerja reader RSS?"
 
 msgid "What is an RSS feed?"
 msgstr "Apa itu feed RSS?"
@@ -14871,6 +16008,18 @@ msgstr "Yang sedang dibuka"
 
 msgid "What is the best Feedly alternative?"
 msgstr "Apa alternatif Feedly terbaik?"
+
+msgid "What is the best Flipboard alternative without ads?"
+msgstr "Apa alternatif Flipboard terbaik tanpa iklan?"
+
+msgid "What is the best RSS reader in 2026?"
+msgstr "Apa pembaca RSS terbaik pada 2026?"
+
+msgid "What is the best free RSS reader?"
+msgstr "Apa pembaca RSS gratis terbaik?"
+
+msgid "What is the best free news and RSS reader for Windows in 2026?"
+msgstr "Apa pembaca berita dan RSS gratis terbaik untuk Windows pada 2026?"
 
 msgid "What is the closest Google Reader replacement still being developed?"
 msgstr "Apa pengganti Google Reader terdekat yang masih dikembangkan?"
@@ -14943,6 +16092,9 @@ msgstr "Situs apa saja yang bisa saya ikuti dengan Feed Web?"
 
 msgid "What the AI sees"
 msgstr "Apa yang dilihat AI"
+
+msgid "What to look for in a modern news reader"
+msgstr "Hal yang perlu diperhatikan pada pembaca berita modern"
 
 msgid "What you can do with a newsletter feed"
 msgstr "Hal yang dapat Anda lakukan dengan feed buletin"
@@ -15106,8 +16258,29 @@ msgstr "Paket NewsBlur mana yang memiliki Feed Web?"
 msgid "Which NewsBlur plan should I choose?"
 msgstr "Paket NewsBlur mana yang sebaiknya saya pilih?"
 
+msgid "Which RSS reader fits how you read"
+msgstr "Pembaca RSS yang sesuai dengan cara Anda membaca"
+
+msgid "Which RSS reader has the best email newsletter support?"
+msgstr "Pembaca RSS mana yang memiliki dukungan buletin email terbaik?"
+
+msgid "Which RSS reader is best for switching away from Feedly or Inoreader?"
+msgstr "Pembaca RSS mana yang terbaik untuk beralih dari Feedly atau Inoreader?"
+
+msgid "Which RSS reader works best on Windows, Linux, Mac, iPhone and Android?"
+msgstr "Pembaca RSS mana yang paling baik digunakan di Windows, Linux, Mac, iPhone, dan Android?"
+
+msgid "Which RSS readers support AI agents and MCP?"
+msgstr "Pembaca RSS mana yang mendukung agen AI dan MCP?"
+
 msgid "Which X accounts work"
 msgstr "Akun X mana yang bisa digunakan"
+
+msgid "Which daily news briefing works if I only want a few essential stories a day?"
+msgstr "Ringkasan berita harian apa yang cocok jika saya hanya ingin beberapa artikel penting setiap hari?"
+
+msgid "Which news feed app groups favorite topics into one chronological feed?"
+msgstr "Aplikasi feed berita mana yang mengelompokkan topik favorit ke dalam satu feed kronologis?"
 
 msgid "Which open source RSS readers also offer an official hosted service?"
 msgstr "Pembaca RSS sumber terbuka apa yang juga menawarkan layanan hosting resmi?"
@@ -15135,6 +16308,9 @@ msgstr "Siapa yang dapat saya hubungi untuk wawancara tentang NewsBlur?"
 
 msgid "Who makes NewsBlur?"
 msgstr "Siapa yang membuat NewsBlur?"
+
+msgid "Who picks the stories"
+msgstr "Siapa yang memilih artikel"
 
 msgid "Who runs NewsBlur?"
 msgstr "Siapa yang menjalankan NewsBlur?"
@@ -15363,6 +16539,21 @@ msgstr "Tahun"
 msgid "Yes"
 msgstr "Ya"
 
+msgid "Yes ($15/yr, minimal)"
+msgstr "Ya ($15/tahun, minimal)"
+
+msgid "Yes (AGPL-3.0)"
+msgstr "Ya (AGPL-3.0)"
+
+msgid "Yes (Apache 2.0)"
+msgstr "Ya (Apache 2.0)"
+
+msgid "Yes (MIT)"
+msgstr "Ya (MIT)"
+
+msgid "Yes (MIT, hosted or Docker)"
+msgstr "Ya (MIT, dihosting atau Docker)"
+
 msgid ""
 "Yes, any public X profile, on any plan including Free. Turn on usage billing in Account, Usage credits on "
 "the web, then paste an x.com or twitter.com address into Add Site."
@@ -15376,6 +16567,12 @@ msgid ""
 msgstr ""
 "Ya, keduanya bersumber terbuka dengan lisensi MIT. Feedbin dapat dihosting sendiri, tetapi tidak didukung, "
 "sementara NewsBlur menyediakan dokumentasi instalasi seluruh layanan menggunakan Docker Compose."
+
+msgid "Yes, even on paid Apple News+"
+msgstr "Ya, bahkan di Apple News+ berbayar"
+
+msgid "Yes, free tier + paid plans"
+msgstr "Ya, tersedia paket gratis dan berbayar"
 
 msgid ""
 "Yes, including folders inside folders and your site names. A folder matching one of yours merges into it, "
@@ -15597,6 +16794,13 @@ msgstr ""
 " digunakan dengan jq atau skrip."
 
 msgid ""
+"Yes. Every major RSS reader supports OPML export and import. In NewsBlur, download your OPML backup any "
+"time on every plan, including Free."
+msgstr ""
+"Ya. Semua reader RSS utama mendukung ekspor dan impor OPML. Di NewsBlur, unduh cadangan OPML Anda kapan "
+"saja pada paket apa pun, termasuk Gratis."
+
+msgid ""
 "Yes. Every major blog platform, including WordPress, Ghost, Substack and Medium, publishes RSS feeds, and "
 "so do podcasts, YouTube channels, GitHub repositories, academic journals and thousands of independent "
 "newsrooms."
@@ -15633,6 +16837,20 @@ msgstr ""
 "Ya. Setiap video berdurasi kurang dari tiga menit diberi tag video pendek. Sembunyikan tag itu di Pelatih "
 "Kecerdasan agar video tersebut tetap tersembunyi. Dengan Premium Archive dan Premium Pro, satu aturan dapat"
 " mencakup semua kanal."
+
+msgid ""
+"Yes. Follow up to 64 sites free forever across the web, iPhone, iPad, Mac and Android, with a 30 day "
+"Premium trial and no ads."
+msgstr ""
+"Ya. Ikuti hingga 64 situs secara gratis selamanya di web, iPhone, iPad, Mac, dan Android, dengan uji coba "
+"Premium 30 hari dan tanpa iklan."
+
+msgid ""
+"Yes. Follow up to 64 sites free forever, with a 30 day Premium trial for up to 1,024 sites, full-text "
+"search and River of News."
+msgstr ""
+"Ya. Ikuti hingga 64 situs selamanya secara gratis, dengan uji coba Premium 30 hari untuk hingga 1.024 "
+"situs, pencarian teks lengkap, dan Aliran Berita."
 
 msgid ""
 "Yes. In NewsBlur, open the Manage menu, choose Import or upload sites and click Upload OPML File, then pick"
@@ -15690,12 +16908,12 @@ msgstr ""
 "Impor atau unggah situs dari menu iOS, atau Impor dan paket feed dari menu Android."
 
 msgid ""
-"Yes. NewsBlur 17 came out for iPhone, iPad, Mac and Android in November 2026, and the web reader keeps "
-"adding features, like restyling feeds and stories and custom keyboard shortcuts in December 2026."
+"Yes. NewsBlur 18 came out for iPhone, iPad, Mac, Android and the web in December 2026 with a redesigned "
+"reader, customizable feed and story styles, custom keyboard shortcuts, Listen and AI briefings."
 msgstr ""
-"Ya. NewsBlur 17 dirilis untuk iPhone, iPad, Mac, dan Android pada November 2026, dan pembaca web terus "
-"menambahkan fitur, seperti mengubah tampilan feed dan artikel serta pintasan keyboard khusus pada Desember "
-"2026."
+"Ya. NewsBlur 18 dirilis untuk iPhone, iPad, Mac, Android, dan web pada Desember 2026 dengan tampilan "
+"pembaca yang didesain ulang, gaya feed dan artikel yang dapat disesuaikan, pintasan keyboard khusus, fitur "
+"Dengarkan, serta ringkasan AI."
 
 msgid ""
 "Yes. NewsBlur Premium Archive keeps every story from every site you follow, forever, and back-fills a "
@@ -15739,6 +16957,13 @@ msgid ""
 msgstr ""
 "Ya. NewsBlur untuk Mac bersumber terbuka di bawah lisensi MIT, dalam repositori GitHub yang sama dengan "
 "aplikasi iPhone, iPad, dan Android serta pembaca web."
+
+msgid ""
+"Yes. NewsBlur includes five story layouts (Magazine, Grid, Split, List and Full) that you can set "
+"differently for each folder or site across the web, iOS, iPad, Mac and Android."
+msgstr ""
+"Ya. NewsBlur menyediakan lima tata letak artikel (Majalah, Kisi, Terpisah, Daftar, dan Penuh) yang dapat "
+"Anda atur secara berbeda untuk setiap folder atau situs di web, iOS, iPad, Mac, dan Android."
 
 msgid ""
 "Yes. NewsBlur is free on Google Play, and a free account follows up to 64 sites. New accounts start with a "
@@ -15817,6 +17042,13 @@ msgstr ""
 "GitHub."
 
 msgid ""
+"Yes. NewsBlur's open REST API is free on every plan and syncs with Reeder, NetNewsWire, ReadKit, Unread, "
+"Fiery Feeds and other compatible clients."
+msgstr ""
+"Ya. NewsBlur memiliki REST API terbuka yang gratis di semua paket dan tersinkron dengan Reeder, "
+"NetNewsWire, ReadKit, Unread, Fiery Feeds, serta klien kompatibel lainnya."
+
+msgid ""
 "Yes. NewsBlur's open source REST API covers a reader's sites, folders, unread counts, stories, saved "
 "stories and intelligence classifiers. NewsBlur's own apps use it, and it works on every plan with no API "
 "key, though every request must be signed in."
@@ -15870,6 +17102,13 @@ msgstr ""
 "Ya. Buka situs, pilih Situs, Notifikasi dari bilah menu, pilih semua artikel yang belum dibaca atau hanya "
 "artikel Fokus, lalu aktifkan iOS, yang juga mencakup aplikasi Mac. Notifikasi tersedia mulai paket Premium,"
 " sedangkan notifikasi per pengklasifikasi tersedia di Premium Archive dan Premium Pro."
+
+msgid ""
+"Yes. Open newsblur.com in Edge or Chrome and click Install NewsBlur in the address bar or browser menu to "
+"run it in its own window with desktop notifications and full keyboard navigation."
+msgstr ""
+"Ya. Buka newsblur.com di Edge atau Chrome, lalu klik Instal NewsBlur di bilah alamat atau menu browser "
+"untuk menjalankannya di jendela tersendiri dengan notifikasi desktop dan navigasi keyboard lengkap."
 
 msgid ""
 "Yes. Open the Manage menu, choose Import or upload sites and upload an OPML file from Feedly, Inoreader, "
@@ -16094,6 +17333,15 @@ msgstr ""
 "dengan cara yang sama."
 
 msgid ""
+"Yes. Subscribe to Substack, Beehiiv, Ghost or any email newsletter with your unique "
+"@newsletters.newsblur.com address, or auto-forward from Gmail, and read them beside your RSS feeds on every"
+" device."
+msgstr ""
+"Ya. Berlangganan Substack, Beehiiv, Ghost, atau buletin email apa pun menggunakan alamat unik "
+"@newsletters.newsblur.com Anda, atau teruskan email secara otomatis dari Gmail, lalu baca bersama feed RSS "
+"di semua perangkat."
+
+msgid ""
 "Yes. The Android app is open source under the MIT license, in the same GitHub repository as the rest of "
 "NewsBlur."
 msgstr ""
@@ -16202,6 +17450,15 @@ msgstr ""
 "Ya. Tingkatkan atau turunkan paket kapan saja. Biaya peningkatan dihitung secara prorata, jadi Anda hanya "
 "membayar selisihnya. Pengguna Listen berat juga dapat memilih Premium Archive Extra seharga $159 per tahun,"
 " dengan 10 jam Listen per bulan."
+
+msgid ""
+"Yes. Use NewsBlur in any Linux browser, install it as a Chrome or Chromium web app, or read and script "
+"feeds directly in the terminal with newsblur-cli. You can also self-host NewsBlur on Linux with Docker "
+"Compose."
+msgstr ""
+"Ya. Gunakan NewsBlur di browser Linux apa pun, instal sebagai aplikasi web Chrome atau Chromium, atau baca "
+"dan buat skrip untuk feed langsung di terminal dengan newsblur-cli. Anda juga dapat meng-host sendiri "
+"NewsBlur di Linux dengan Docker Compose."
 
 msgid ""
 "Yes. You can charge for an app or service that uses the API, as long as it cites NewsBlur as the source of "
@@ -16327,6 +17584,17 @@ msgstr "Anda tidak dapat memfavoritkan komentar artikel yang Anda bagikan sendir
 
 msgid "You cannot share newsletters. Somebody could unsubscribe you!"
 msgstr "Anda tidak dapat membagikan buletin. Orang lain bisa berhenti berlangganan atas nama Anda!"
+
+msgid "You choose every source and group topics into folders. Train feeds to highlight or hide stories."
+msgstr ""
+"Anda memilih setiap sumber dan mengelompokkan topik ke dalam folder. Latih feed untuk menyoroti atau "
+"menyembunyikan artikel."
+
+msgid "You choose every source and train rules"
+msgstr "Anda memilih setiap sumber dan melatih aturan"
+
+msgid "You control the ranking"
+msgstr "Anda mengendalikan pemeringkatan"
 
 msgid "You decide what to read"
 msgstr "Anda yang menentukan apa yang dibaca"
@@ -17189,6 +18457,9 @@ msgstr ""
 msgid "Your usage credits reached your monthly limit. Raise or remove it in Usage credits."
 msgstr "Kredit pemakaian Anda telah mencapai batas bulanan. Naikkan atau hapus batas tersebut di Kredit pemakaian."
 
+msgid "Zero ads, reader funded"
+msgstr "Tanpa iklan, didanai pembaca"
+
 msgid "Zoom Android Phone screenshot"
 msgstr "Tangkapan layar Zoom Ponsel Android"
 
@@ -17255,6 +18526,18 @@ msgstr "iOS 8 adalah versi minimum yang didukung untuk rilis ini."
 
 msgid "iOS 9-ified"
 msgstr "Bergaya iOS 9"
+
+msgid "iOS, Android (no Mac)"
+msgstr "iOS, Android (tanpa Mac)"
+
+msgid "iOS, iPad (no Mac or Android)"
+msgstr "iOS, iPad (tanpa Mac atau Android)"
+
+msgid "iOS, iPad, Mac, Android"
+msgstr "iOS, iPad, Mac, Android"
+
+msgid "iOS, iPad, Mac, Android, Mobile Web"
+msgstr "iOS, iPad, Mac, Android, Web Seluler"
 
 msgid "iPhone & iPad"
 msgstr "iPhone & iPad"
@@ -17351,4 +18634,13 @@ msgstr "vs Readwise Reader"
 
 msgid "vs The Old Reader"
 msgstr "dibandingkan The Old Reader"
+
+msgid "~128 MB (Go + PostgreSQL)"
+msgstr "~128 MB (Go + PostgreSQL)"
+
+msgid "~256 MB (PHP + SQLite)"
+msgstr "~256 MB (PHP + SQLite)"
+
+msgid "~512 MB (PHP + PostgreSQL)"
+msgstr "~512 MB (PHP + PostgreSQL)"
 

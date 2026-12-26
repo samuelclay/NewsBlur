@@ -238,12 +238,6 @@ msgstr[0] "%(count)s קרדיט בחודש למסווגי שפה טבעית"
 msgstr[1] "%(count)s קרדיטים בחודש למסווגי שפה טבעית"
 
 #, python-format
-msgid "%(count)s curated story"
-msgid_plural "%(count)s curated stories"
-msgstr[0] "%(count)s כתבה שנבחרה"
-msgstr[1] "%(count)s כתבות שנבחרו בקפידה"
-
-#, python-format
 msgid "%(count)s customized"
 msgid_plural "%(count)s customized"
 msgstr[0] "%(count)s מותאמים אישית"
@@ -2382,9 +2376,6 @@ msgstr "תמציתי"
 msgid "Briefing"
 msgstr "תדריך"
 
-msgid "Briefing Admin"
-msgstr "ניהול התדריך"
-
 msgid "Briefing Preferences"
 msgstr "העדפות התדריך"
 
@@ -2717,8 +2708,8 @@ msgstr ""
 "מקשי NewsBlur הקלאסיים, בתוספת ברירות מחדל לתצוגות (1–4), לתיקיות ([ / ]), לתצוגת טקסט (w), לערכת נושא (d) "
 "ולהעדפות (,)."
 
-msgid "Classic strip"
-msgstr "רצועה קלאסית"
+msgid "Classic gradient"
+msgstr "מעבר צבע קלאסי"
 
 msgid "Classic upright"
 msgstr "זקוף קלאסי"
@@ -4095,6 +4086,9 @@ msgstr "סמל הפיד"
 msgid "Feed Push"
 msgstr "דחיפת פיד"
 
+msgid "Feed bar"
+msgstr "סרגל הפידים"
+
 msgid "Feed opens:"
 msgstr "פתיחות פיד:"
 
@@ -4314,8 +4308,8 @@ msgstr "תיקון האתר שמתנהג בצורה לא תקינה"
 msgid "Flat"
 msgstr "שטוח"
 
-msgid "Flat Band + date"
-msgstr "רצועה שטוחה + תאריך"
+msgid "Flat band"
+msgstr "רצועה שטוחה"
 
 msgid "Flat cards"
 msgstr "כרטיסים שטוחים"
@@ -4906,6 +4900,9 @@ msgstr[1] "האזינו לכתבה מוקראת במשך %(count)s השניות 
 
 msgid "Hearts"
 msgstr "לבבות"
+
+msgid "Height"
+msgstr "גובה"
 
 msgid "Here's what happens next:"
 msgstr "כך זה ימשיך:"
@@ -6867,6 +6864,9 @@ msgstr "ב־Premium אפשר לחפש בכתבות האחרונות שלכם. ב
 msgid "On reload"
 msgstr "בעת טעינה מחדש"
 
+msgid "On scroll"
+msgstr "בעת גלילה"
+
 msgid "Once you propose again, your last reorganization can no longer be undone."
 msgstr "לאחר הגשת הצעה נוספת, כבר אי אפשר יהיה לבטל את הארגון מחדש האחרון."
 
@@ -8240,6 +8240,9 @@ msgstr "עורך..."
 msgid "Rewinding..."
 msgstr "חוזר אחורה..."
 
+msgid "Rich"
+msgstr "עשיר"
+
 msgid "Rich cards for alternative sources"
 msgstr "כרטיסים עשירים למקורות חלופיים"
 
@@ -9145,6 +9148,9 @@ msgctxt ""
 msgid "Skipped"
 msgstr "דולג"
 
+msgid "Slim"
+msgstr "דק"
+
 msgid "Slim stripe"
 msgstr "פס דק"
 
@@ -9183,6 +9189,9 @@ msgstr "חיבורים חברתיים"
 
 msgid "Social features"
 msgstr "תכונות חברתיות"
+
+msgid "Soft"
+msgstr "רך"
 
 msgid "Soft tinted"
 msgstr "בגוון עדין"
@@ -9503,8 +9512,8 @@ msgstr "מעבר שמאלה בין תצוגת האתר המקורי, תצוגת 
 msgid "Step right across Original, Feed, Text, and Story views"
 msgstr "מעבר ימינה בין תצוגות מקור, פיד, טקסט וכתבה"
 
-msgid "Sticky bar"
-msgstr "סרגל דביק"
+msgid "Sticky"
+msgstr "דביק"
 
 msgid "Stop any time you like."
 msgstr "אפשר להפסיק בכל עת."
@@ -9665,6 +9674,9 @@ msgstr "תצוגה מקדימה של כתבה"
 
 msgid "Story shows in Focus view"
 msgstr "הכתבה מוצגת בתצוגת המיקוד"
+
+msgid "Story title"
+msgstr "כותרת הכתבה"
 
 msgid "Story titles"
 msgstr "כותרות הכתבות"
@@ -9963,6 +9975,9 @@ msgstr "תגיות:"
 
 msgid "Take action: mark as read, save with tags and notes, subscribe, share"
 msgstr "בצעו פעולות: סמנו כנקראה, שמרו עם תגים והערות, הירשמו כמנויים ושתפו"
+
+msgid "Tall"
+msgstr "גבוה"
 
 msgid "Tall cinema"
 msgstr "קולנוע אנכי"
@@ -10876,9 +10891,6 @@ msgstr "מפסיק לעקוב..."
 
 msgid "Unhighlight"
 msgstr "הסרת הדגשה"
-
-msgid "Unknown"
-msgstr "לא ידוע"
 
 msgid "Unknown Feed"
 msgstr "פיד לא ידוע"

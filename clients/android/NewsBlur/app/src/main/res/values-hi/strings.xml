@@ -65,7 +65,14 @@
     <string name="reader_style_group_story_text">लेख का पाठ</string>
     <string name="reader_style_group_story_header">लेख का शीर्षक</string>
     <string name="reader_style_group_tags">टैग</string>
+    <string name="reader_style_group_feed_bar">फ़ीड बार</string>
     <string name="reader_style_group_actions">कार्रवाइयाँ</string>
+    <string name="reader_style_sticky">चिपचिपा</string>
+    <string name="reader_style_off">बंद</string>
+    <string name="reader_style_on_scroll">स्क्रॉल करने पर</string>
+    <string name="reader_style_rich">समृद्ध</string>
+    <string name="reader_style_slim">संक्षिप्त</string>
+    <string name="reader_style_story_title">लेख का शीर्षक</string>
     <string name="reader_style_unread_counts">अपठित लेखों की संख्या</string>
     <string name="reader_style_square">चौकोर</string>
     <string name="reader_style_round">गोल</string>

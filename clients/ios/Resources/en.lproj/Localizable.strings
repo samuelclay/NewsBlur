@@ -394,7 +394,7 @@
 "Cinema stack" = "Cinema stack";
 "Cities & Transit" = "Cities & Transit";
 "Classic frame" = "Classic frame";
-"Classic strip" = "Classic strip";
+"Classic gradient" = "Classic gradient";
 "Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit." = "Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit.";
 "Clean hairline" = "Clean hairline";
 "Clean mono" = "Clean mono";
@@ -417,6 +417,7 @@
 "Cluster matches" = "Cluster matches";
 "Cluster related stories" = "Cluster related stories";
 "Collapsed" = "Collapsed";
+"Color" = "Color";
 "Color Header" = "Color Header";
 "Color Pull-Card" = "Color Pull-Card";
 "Color dots" = "Color dots";
@@ -632,6 +633,7 @@
 "Feed List" = "Feed List";
 "Feed Title" = "Feed Title";
 "Feed and story list" = "Feed and story list";
+"Feed bar" = "Feed bar";
 "Feed list" = "Feed list";
 "Feed list order" = "Feed list order";
 "Feed name" = "Feed name";
@@ -670,7 +672,7 @@
 "Finished" = "Finished";
 "First story" = "First story";
 "Flat" = "Flat";
-"Flat Band + date" = "Flat Band + date";
+"Flat band" = "Flat band";
 "Flat outlined" = "Flat outlined";
 "Flipboard Mosaic" = "Flipboard Mosaic";
 "Focus" = "Focus";
@@ -1175,6 +1177,7 @@
 "On folders and sites" = "On folders and sites";
 "On folders only" = "On folders only";
 "On its way..." = "On its way...";
+"On scroll" = "On scroll";
 "On scroll or selection" = "On scroll or selection";
 "Once you propose again, your last reorganization can no longer be undone." = "Once you propose again, your last reorganization can no longer be undone.";
 "One" = "One";
@@ -1421,6 +1424,7 @@
 "Revise proposal" = "Revise proposal";
 "Revised as you asked: “%@”" = "Revised as you asked: “%@”";
 "Revising..." = "Revising...";
+"Rich" = "Rich";
 "Right Footer" = "Right Footer";
 "Right footer hidden. Tap to show reading progress." = "Right footer hidden. Tap to show reading progress.";
 "River of News (reading by folder)" = "River of News (reading by folder)";
@@ -1611,6 +1615,7 @@
 "Skip this step" = "Skip this step";
 "Skipped [a state shown on a site in the preview of the folders after applying: the reader turned down this suggested site, so it is not added]" = "Skipped";
 "Slate Gray" = "Slate Gray";
+"Slim" = "Slim";
 "Slim stripe" = "Slim stripe";
 "Slower" = "Slower";
 "Small" = "Small";
@@ -1618,6 +1623,7 @@
 "Small Right" = "Small Right";
 "Small [text size]" = "Small";
 "Smoked glass" = "Smoked glass";
+"Soft" = "Soft";
 "Soft tiles" = "Soft tiles";
 "Soft tint" = "Soft tint";
 "Soft wash" = "Soft wash";
@@ -1674,7 +1680,7 @@
 "Steady" = "Steady";
 "Steady [listen delivery]" = "Steady";
 "Step %@ of %@" = "Step %@ of %@";
-"Sticky bar" = "Sticky bar";
+"Sticky" = "Sticky";
 "Stop autoscroll" = "Stop autoscroll";
 "Stop listening" = "Stop listening";
 "Stop preview" = "Stop preview";
@@ -1769,6 +1775,7 @@
 "Tag" = "Tag";
 "Tag square" = "Tag square";
 "Tags" = "Tags";
+"Tall" = "Tall";
 "Tall [grid height]" = "Tall";
 "Tall showcase" = "Tall showcase";
 "Tap either bottom footer while reading to cycle through options." = "Tap either bottom footer while reading to cycle through options.";

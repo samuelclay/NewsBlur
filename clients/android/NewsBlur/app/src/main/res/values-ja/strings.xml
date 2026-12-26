@@ -65,7 +65,14 @@
     <string name="reader_style_group_story_text">記事本文</string>
     <string name="reader_style_group_story_header">記事ヘッダー</string>
     <string name="reader_style_group_tags">タグ</string>
+    <string name="reader_style_group_feed_bar">フィードバー</string>
     <string name="reader_style_group_actions">操作</string>
+    <string name="reader_style_sticky">固定</string>
+    <string name="reader_style_off">オフ</string>
+    <string name="reader_style_on_scroll">スクロール時</string>
+    <string name="reader_style_rich">リッチ</string>
+    <string name="reader_style_slim">スリム</string>
+    <string name="reader_style_story_title">記事のタイトル</string>
     <string name="reader_style_unread_counts">未読数</string>
     <string name="reader_style_square">正方形</string>
     <string name="reader_style_round">丸型</string>

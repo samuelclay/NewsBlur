@@ -394,7 +394,7 @@
 "Cinema stack" = "電影堆疊";
 "Cities & Transit" = "城市與大眾運輸";
 "Classic frame" = "經典相框";
-"Classic strip" = "經典橫列";
+"Classic gradient" = "經典漸層";
 "Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit." = "用量計費達到上限時，分類器和 X 訂閱來源會暫停。留空表示不設上限。";
 "Clean hairline" = "細緻髮絲線";
 "Clean mono" = "簡潔等寬";
@@ -417,6 +417,7 @@
 "Cluster matches" = "分群比對";
 "Cluster related stories" = "將相關文章分群";
 "Collapsed" = "已收合";
+"Color" = "顏色";
 "Color Header" = "彩色標題列";
 "Color Pull-Card" = "彩色拉卡";
 "Color dots" = "彩色圓點";
@@ -632,6 +633,7 @@
 "Feed List" = "訂閱來源清單";
 "Feed Title" = "訂閱來源標題";
 "Feed and story list" = "訂閱來源與文章清單";
+"Feed bar" = "訂閱來源列";
 "Feed list" = "訂閱來源清單";
 "Feed list order" = "訂閱來源清單排序";
 "Feed name" = "訂閱來源名稱";
@@ -670,7 +672,7 @@
 "Finished" = "已完成";
 "First story" = "第一篇文章";
 "Flat" = "扁平";
-"Flat Band + date" = "平面橫幅＋日期";
+"Flat band" = "平坦頻帶";
 "Flat outlined" = "扁平外框";
 "Flipboard Mosaic" = "Flipboard Mosaic";
 "Focus" = "焦點";
@@ -1175,6 +1177,7 @@
 "On folders and sites" = "在資料夾和網站上";
 "On folders only" = "僅限資料夾";
 "On its way..." = "馬上就好…";
+"On scroll" = "捲動時";
 "On scroll or selection" = "捲動或選取時";
 "Once you propose again, your last reorganization can no longer be undone." = "再次提出建議後，就無法復原上次的重新整理。";
 "One" = "一";
@@ -1421,6 +1424,7 @@
 "Revise proposal" = "修改提案";
 "Revised as you asked: “%@”" = "已依照你的要求修改：「%@」";
 "Revising..." = "正在修改…";
+"Rich" = "豐富";
 "Right Footer" = "右側頁尾";
 "Right footer hidden. Tap to show reading progress." = "右側頁尾已隱藏。點一下即可顯示閱讀進度。";
 "River of News (reading by folder)" = "新聞流（依資料夾閱讀）";
@@ -1611,6 +1615,7 @@
 "Skip this step" = "略過此步驟";
 "Skipped [a state shown on a site in the preview of the folders after applying: the reader turned down this suggested site, so it is not added]" = "已略過";
 "Slate Gray" = "石板灰";
+"Slim" = "精簡";
 "Slim stripe" = "細條紋";
 "Slower" = "較慢";
 "Small" = "小";
@@ -1618,6 +1623,7 @@
 "Small Right" = "小型靠右";
 "Small [text size]" = "小";
 "Smoked glass" = "煙燻玻璃";
+"Soft" = "柔和";
 "Soft tiles" = "柔和方塊";
 "Soft tint" = "柔和色調";
 "Soft wash" = "柔和暈染";
@@ -1674,7 +1680,7 @@
 "Steady" = "穩定";
 "Steady [listen delivery]" = "穩定";
 "Step %@ of %@" = "第 %@ 步，共 %@ 步";
-"Sticky bar" = "固定列";
+"Sticky" = "置頂";
 "Stop autoscroll" = "停止自動捲動";
 "Stop listening" = "停止聆聽";
 "Stop preview" = "停止預覽";
@@ -1769,6 +1775,7 @@
 "Tag" = "標籤";
 "Tag square" = "標籤方形";
 "Tags" = "標籤";
+"Tall" = "高";
 "Tall [grid height]" = "高";
 "Tall showcase" = "高挑展示";
 "Tap either bottom footer while reading to cycle through options." = "閱讀時點按底部任一頁尾，即可切換選項。";

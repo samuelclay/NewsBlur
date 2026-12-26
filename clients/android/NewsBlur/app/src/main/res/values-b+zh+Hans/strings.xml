@@ -65,7 +65,14 @@
     <string name="reader_style_group_story_text">文章文本</string>
     <string name="reader_style_group_story_header">文章标题栏</string>
     <string name="reader_style_group_tags">标签</string>
+    <string name="reader_style_group_feed_bar">订阅源栏</string>
     <string name="reader_style_group_actions">操作</string>
+    <string name="reader_style_sticky">粘性</string>
+    <string name="reader_style_off">关闭</string>
+    <string name="reader_style_on_scroll">滚动时</string>
+    <string name="reader_style_rich">丰富</string>
+    <string name="reader_style_slim">精简</string>
+    <string name="reader_style_story_title">文章标题</string>
     <string name="reader_style_unread_counts">未读数量</string>
     <string name="reader_style_square">方形</string>
     <string name="reader_style_round">圆形</string>

@@ -225,11 +225,6 @@ msgid_plural "%(count)s credits a month for natural language classifiers"
 msgstr[0] "自然语言分类器每月可用 %(count)s 点数"
 
 #, python-format
-msgid "%(count)s curated story"
-msgid_plural "%(count)s curated stories"
-msgstr[0] "%(count)s 篇精选文章"
-
-#, python-format
 msgid "%(count)s customized"
 msgid_plural "%(count)s customized"
 msgstr[0] "%(count)s 个已自定义"
@@ -2234,9 +2229,6 @@ msgstr "简要"
 msgid "Briefing"
 msgstr "简报"
 
-msgid "Briefing Admin"
-msgstr "简报管理"
-
 msgid "Briefing Preferences"
 msgstr "简报偏好设置"
 
@@ -2562,8 +2554,8 @@ msgid ""
 "preferences (,)."
 msgstr "经典 NewsBlur 按键，以及视图（1–4）、文件夹（[ / ]）、文本视图（w）、主题（d）和偏好设置（,）的默认快捷键。"
 
-msgid "Classic strip"
-msgstr "经典条带"
+msgid "Classic gradient"
+msgstr "经典渐变"
 
 msgid "Classic upright"
 msgstr "经典竖版"
@@ -3920,6 +3912,9 @@ msgstr "订阅源图标"
 msgid "Feed Push"
 msgstr "订阅源推送"
 
+msgid "Feed bar"
+msgstr "订阅源栏"
+
 msgid "Feed opens:"
 msgstr "订阅源打开次数："
 
@@ -4135,8 +4130,8 @@ msgstr "修复此异常网站"
 msgid "Flat"
 msgstr "平铺"
 
-msgid "Flat Band + date"
-msgstr "纯色条带 + 日期"
+msgid "Flat band"
+msgstr "平面色带"
 
 msgid "Flat cards"
 msgstr "平面卡片"
@@ -4716,6 +4711,9 @@ msgstr[0] "可收听前 %(count)s 秒的朗读内容。高级归档版可朗读�
 
 msgid "Hearts"
 msgstr "爱心"
+
+msgid "Height"
+msgstr "高度"
 
 msgid "Here's what happens next:"
 msgstr "接下来会发生以下情况："
@@ -6638,6 +6636,9 @@ msgstr "高级版可搜索近期文章。高级归档版则可搜索所有已归
 msgid "On reload"
 msgstr "重新加载时"
 
+msgid "On scroll"
+msgstr "滚动时"
+
 msgid "Once you propose again, your last reorganization can no longer be undone."
 msgstr "再次提交提案后，就无法撤销上一次重新整理。"
 
@@ -7986,6 +7987,9 @@ msgstr "正在修改…"
 msgid "Rewinding..."
 msgstr "正在回退…"
 
+msgid "Rich"
+msgstr "丰富"
+
 msgid "Rich cards for alternative sources"
 msgstr "替代来源的丰富卡片"
 
@@ -8872,6 +8876,9 @@ msgctxt ""
 msgid "Skipped"
 msgstr "已跳过"
 
+msgid "Slim"
+msgstr "精简"
+
 msgid "Slim stripe"
 msgstr "细窄条纹"
 
@@ -8910,6 +8917,9 @@ msgstr "社交关系"
 
 msgid "Social features"
 msgstr "社交功能"
+
+msgid "Soft"
+msgstr "柔和"
 
 msgid "Soft tinted"
 msgstr "柔和色调"
@@ -9225,8 +9235,8 @@ msgstr "向左切换视图：原始视图、订阅源视图、文本视图和文
 msgid "Step right across Original, Feed, Text, and Story views"
 msgstr "依次切换原始视图、订阅源视图、文本视图和文章视图"
 
-msgid "Sticky bar"
-msgstr "固定栏"
+msgid "Sticky"
+msgstr "置顶"
 
 msgid "Stop any time you like."
 msgstr "随时可以停止。"
@@ -9386,6 +9396,9 @@ msgstr "文章预览"
 
 msgid "Story shows in Focus view"
 msgstr "文章显示在聚焦视图中"
+
+msgid "Story title"
+msgstr "文章标题"
 
 msgid "Story titles"
 msgstr "文章标题"
@@ -9681,6 +9694,9 @@ msgstr "标签："
 
 msgid "Take action: mark as read, save with tags and notes, subscribe, share"
 msgstr "执行操作：标记为已读、添加标签和备注后保存、订阅、分享"
+
+msgid "Tall"
+msgstr "高"
 
 msgid "Tall cinema"
 msgstr "纵向影院"
@@ -10571,9 +10587,6 @@ msgstr "正在取消关注…"
 
 msgid "Unhighlight"
 msgstr "取消高亮"
-
-msgid "Unknown"
-msgstr "未知"
 
 msgid "Unknown Feed"
 msgstr "未知订阅源"

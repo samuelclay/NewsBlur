@@ -65,7 +65,14 @@
     <string name="reader_style_group_story_text">Văn bản bài viết</string>
     <string name="reader_style_group_story_header">Tiêu đề bài viết</string>
     <string name="reader_style_group_tags">Thẻ</string>
+    <string name="reader_style_group_feed_bar">Thanh nguồn cấp</string>
     <string name="reader_style_group_actions">Thao tác</string>
+    <string name="reader_style_sticky">Cố định</string>
+    <string name="reader_style_off">Tắt</string>
+    <string name="reader_style_on_scroll">Khi cuộn</string>
+    <string name="reader_style_rich">Phong phú</string>
+    <string name="reader_style_slim">Gọn</string>
+    <string name="reader_style_story_title">Tiêu đề bài viết</string>
     <string name="reader_style_unread_counts">Số bài chưa đọc</string>
     <string name="reader_style_square">Vuông</string>
     <string name="reader_style_round">Bo tròn</string>

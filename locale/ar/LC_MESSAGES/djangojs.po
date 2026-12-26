@@ -291,16 +291,6 @@ msgstr[4] "%(count)s رصيدًا شهريًا للمصنّفات باللغة �
 msgstr[5] "%(count)s رصيد شهريًا للمصنّفات باللغة الطبيعية"
 
 #, python-format
-msgid "%(count)s curated story"
-msgid_plural "%(count)s curated stories"
-msgstr[0] "%(count)s قصة منتقاة"
-msgstr[1] "%(count)s قصة منتقاة"
-msgstr[2] "%(count)s قصتان منتقاتان"
-msgstr[3] "%(count)s قصص منتقاة"
-msgstr[4] "%(count)s قصة منتقاة"
-msgstr[5] "%(count)s قصة منتقاة"
-
-#, python-format
 msgid "%(count)s customized"
 msgid_plural "%(count)s customized"
 msgstr[0] "تم تخصيص %(count)s"
@@ -2943,9 +2933,6 @@ msgstr "مختصر"
 msgid "Briefing"
 msgstr "موجز"
 
-msgid "Briefing Admin"
-msgstr "إدارة الموجز اليومي"
-
 msgid "Briefing Preferences"
 msgstr "تفضيلات الموجز"
 
@@ -3290,8 +3277,8 @@ msgstr ""
 "مفاتيح NewsBlur الكلاسيكية، بالإضافة إلى الإعدادات الافتراضية للعروض (1–4)، والمجلدات ([ / ])، وعرض النص "
 "(w)، والمظهر (d)، والتفضيلات (,)."
 
-msgid "Classic strip"
-msgstr "شريط كلاسيكي"
+msgid "Classic gradient"
+msgstr "تدرّج كلاسيكي"
 
 msgid "Classic upright"
 msgstr "كلاسيكي عمودي"
@@ -4688,6 +4675,9 @@ msgstr "أيقونة الخلاصة"
 msgid "Feed Push"
 msgstr "دفع الخلاصات"
 
+msgid "Feed bar"
+msgstr "شريط الخلاصات"
+
 msgid "Feed opens:"
 msgstr "مرات فتح الخلاصة:"
 
@@ -4905,8 +4895,8 @@ msgstr "إصلاح هذا الموقع الذي لا يعمل كما ينبغي"
 msgid "Flat"
 msgstr "مسطّح"
 
-msgid "Flat Band + date"
-msgstr "شريط مسطح + التاريخ"
+msgid "Flat band"
+msgstr "شريط مسطح"
 
 msgid "Flat cards"
 msgstr "بطاقات مسطحة"
@@ -5519,6 +5509,9 @@ msgstr[5] "استمع إلى أول %(count)s ثانية بصوت مسموع. ي
 
 msgid "Hearts"
 msgstr "القلوب"
+
+msgid "Height"
+msgstr "الارتفاع"
 
 msgid "Here's what happens next:"
 msgstr "إليك ما سيحدث بعد ذلك:"
@@ -7544,6 +7537,9 @@ msgstr "في Premium، يشمل البحث أحدث قصصك. وفي Premium Arc
 msgid "On reload"
 msgstr "عند إعادة التحميل"
 
+msgid "On scroll"
+msgstr "عند التمرير"
+
 msgid "Once you propose again, your last reorganization can no longer be undone."
 msgstr "بمجرد تقديم مقترح جديد، لن يعود بإمكانك التراجع عن آخر إعادة تنظيم."
 
@@ -8971,6 +8967,9 @@ msgstr "جارٍ التعديل..."
 msgid "Rewinding..."
 msgstr "جارٍ الرجوع..."
 
+msgid "Rich"
+msgstr "غني"
+
 msgid "Rich cards for alternative sources"
 msgstr "بطاقات غنية للمصادر البديلة"
 
@@ -9904,6 +9903,9 @@ msgctxt ""
 msgid "Skipped"
 msgstr "تم التخطي"
 
+msgid "Slim"
+msgstr "نحيف"
+
 msgid "Slim stripe"
 msgstr "شريط نحيف"
 
@@ -9942,6 +9944,9 @@ msgstr "الاتصالات الاجتماعية"
 
 msgid "Social features"
 msgstr "الميزات الاجتماعية"
+
+msgid "Soft"
+msgstr "ناعم"
 
 msgid "Soft tinted"
 msgstr "بلون خفيف"
@@ -10282,8 +10287,8 @@ msgstr "التنقل يسارًا بين عروض الموقع الأصلي وا
 msgid "Step right across Original, Feed, Text, and Story views"
 msgstr "انتقل إلى اليمين بين العرض الأصلي وعرض الخلاصة وعرض النص وعرض القصة"
 
-msgid "Sticky bar"
-msgstr "شريط ثابت"
+msgid "Sticky"
+msgstr "مثبّت"
 
 msgid "Stop any time you like."
 msgstr "يمكنك الإيقاف متى شئت."
@@ -10448,6 +10453,9 @@ msgstr "معاينة القصة"
 
 msgid "Story shows in Focus view"
 msgstr "تظهر القصة في عرض التركيز"
+
+msgid "Story title"
+msgstr "عنوان القصة"
 
 msgid "Story titles"
 msgstr "عناوين القصص"
@@ -10758,6 +10766,9 @@ msgstr "الوسوم:"
 
 msgid "Take action: mark as read, save with tags and notes, subscribe, share"
 msgstr "اتخذ إجراءً: علّم كمقروء، أو احفظ مع الوسوم والملاحظات، أو اشترك، أو شارك"
+
+msgid "Tall"
+msgstr "طويل"
 
 msgid "Tall cinema"
 msgstr "سينما عمودية"
@@ -11701,9 +11712,6 @@ msgstr "جارٍ إلغاء المتابعة..."
 
 msgid "Unhighlight"
 msgstr "إزالة التمييز"
-
-msgid "Unknown"
-msgstr "غير معروف"
 
 msgid "Unknown Feed"
 msgstr "خلاصة غير معروفة"
