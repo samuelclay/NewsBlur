@@ -590,9 +590,10 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
             return;
         }
         var x = NEWSBLUR.AICredits.x_feeds_info(state);
-        // reader_add_feed.js: a teammate's credits are the team's (apps/profile/models.py credits_payloads), whose
-        // usage billing only the team's owner turns on, so a teammate reads that in place of a link to turn it on.
+        // reader_add_feed.js: a teammate's credits are the team's (apps/profile/models.py credits_payloads
+        // is_managed_by_team_owner), while can_manage_usage_billing controls whether they can turn billing on.
         var is_teammate = !!state.is_managed_by_team_owner;
+        var can_manage_billing = NEWSBLUR.AICredits.can_manage_usage_billing(state);
         // reader_add_feed.js: What X posts cost, from the usage_credits prices the server sends.
         var text = NEWSBLUR.AICredits.x_prices_text(NEWSBLUR.AICredits.prices(state), is_teammate);
         if (!x.enabled || !text) {
@@ -600,7 +601,7 @@ NEWSBLUR.ReaderAddFeed = NEWSBLUR.ReaderPopover.extend({
             return;
         }
         $hint.empty().append(document.createTextNode(text));
-        if (!state.is_usage_billing && is_teammate) {
+        if (!state.is_usage_billing && !can_manage_billing) {
             $hint.append(document.createTextNode(' ' + gettext("Your team's usage billing is off, and only your team's owner can turn it on.")));
         } else if (!state.is_usage_billing) {
             $hint.append($.make('a', { href: '#', className: 'NB-add-open-usage-credits' }, gettext('Turn on usage billing')));

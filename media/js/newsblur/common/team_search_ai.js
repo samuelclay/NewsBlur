@@ -208,40 +208,326 @@
         };
     }
 
-    // team_search_ai.js: strips executable/active elements, inline event handlers, style attributes,
-    // srcdoc/formaction, and non-http(s) URLs from AI answers and translated story HTML to prevent XSS.
+    // team_search_ai.js: strict allowlist HTML sanitizer for AI answers and translated story HTML.
+    // Uses DOMParser in the browser and an HTML5-aware allowlist tokenizer fallback when no DOM is available.
+    // Strips all non-allowlisted tags/attributes (including event handlers and styles) and allows href/src only
+    // with http:// or https:// schemes.
+    var ALLOWED_HTML_TAGS = {
+        p: 1, br: 1, hr: 1,
+        strong: 1, b: 1, em: 1, i: 1, u: 1, s: 1, del: 1, ins: 1, mark: 1, small: 1, sub: 1, sup: 1,
+        ul: 1, ol: 1, li: 1, dl: 1, dt: 1, dd: 1,
+        h1: 1, h2: 1, h3: 1, h4: 1, h5: 1, h6: 1,
+        blockquote: 1, code: 1, pre: 1, span: 1, div: 1,
+        figure: 1, figcaption: 1,
+        table: 1, thead: 1, tbody: 1, tfoot: 1, tr: 1, th: 1, td: 1, caption: 1,
+        a: 1, img: 1
+    };
+    var VOID_HTML_TAGS = { br: 1, hr: 1, img: 1 };
+    var DROP_CONTENT_HTML_TAGS = {
+        script: 1, style: 1, iframe: 1, object: 1, embed: 1, svg: 1, math: 1,
+        form: 1, input: 1, button: 1, textarea: 1, select: 1, option: 1,
+        noscript: 1, template: 1, head: 1, title: 1, meta: 1, link: 1, base: 1
+    };
+    var DROP_VOID_HTML_TAGS = { input: 1, meta: 1, link: 1, base: 1, embed: 1 };
+    var RAW_TEXT_DROP_TAGS = { script: 1, style: 1, textarea: 1, title: 1, noscript: 1 };
+
+    function escape_html_text(str) {
+        return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
+    }
+
+    function escape_html_attr(str) {
+        return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/"/g, '&quot;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
+    }
+
+    function decode_html_entities(str) {
+        return String(str || '').replace(/&(?:#(\d+);?|#x([0-9a-f]+);?|([a-z]+);)/gi, function (match, dec, hex, named) {
+            if (dec) {
+                var code = parseInt(dec, 10);
+                return isFinite(code) && code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : '';
+            }
+            if (hex) {
+                var hcode = parseInt(hex, 16);
+                return isFinite(hcode) && hcode > 0 && hcode <= 0x10ffff ? String.fromCodePoint(hcode) : '';
+            }
+            var map = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: '\u00a0', colon: ':', tab: '\t', newline: '\n' };
+            var key = String(named || '').toLowerCase();
+            return Object.prototype.hasOwnProperty.call(map, key) ? map[key] : match;
+        });
+    }
+
+    function sanitize_url(raw, already_decoded) {
+        if (raw === null || raw === undefined) return null;
+        var val = already_decoded ? String(raw) : decode_html_entities(String(raw));
+        val = val.replace(/[\u0000-\u001F\u007F]+/g, '').trim();
+        if (!/^https?:\/\/\S/i.test(val)) return null;
+        return val;
+    }
+
+    function build_allowed_open_tag(tag, get_attr, already_decoded) {
+        var attrs = '';
+        if (tag === 'a') {
+            var href = sanitize_url(get_attr('href'), already_decoded);
+            if (href) {
+                attrs += ' href="' + escape_html_attr(href) + '" target="_blank" rel="noopener noreferrer"';
+            }
+            var a_title = get_attr('title');
+            if (a_title) {
+                attrs += ' title="' + escape_html_attr(already_decoded ? a_title : decode_html_entities(a_title)) + '"';
+            }
+        } else if (tag === 'img') {
+            var src = sanitize_url(get_attr('src'), already_decoded);
+            if (!src) return null;
+            attrs += ' src="' + escape_html_attr(src) + '"';
+            var alt = get_attr('alt');
+            if (alt !== null && alt !== undefined && alt !== '') {
+                attrs += ' alt="' + escape_html_attr(already_decoded ? alt : decode_html_entities(alt)) + '"';
+            }
+            var img_title = get_attr('title');
+            if (img_title) {
+                attrs += ' title="' + escape_html_attr(already_decoded ? img_title : decode_html_entities(img_title)) + '"';
+            }
+        } else if (tag === 'th' || tag === 'td') {
+            var colspan = get_attr('colspan');
+            if (colspan && /^\d+$/.test(String(colspan).trim())) {
+                attrs += ' colspan="' + String(colspan).trim() + '"';
+            }
+            var rowspan = get_attr('rowspan');
+            if (rowspan && /^\d+$/.test(String(rowspan).trim())) {
+                attrs += ' rowspan="' + String(rowspan).trim() + '"';
+            }
+        }
+        return '<' + tag + attrs + '>';
+    }
+
+    function serialize_dom_node(node) {
+        if (!node) return '';
+        if (node.nodeType === 3) {
+            return escape_html_text(node.nodeValue || '');
+        }
+        if (node.nodeType !== 1) {
+            return '';
+        }
+        var tag = String(node.tagName || '').toLowerCase();
+        if (DROP_CONTENT_HTML_TAGS[tag]) {
+            return '';
+        }
+        var children = '';
+        var list = node.childNodes || [];
+        if (!VOID_HTML_TAGS[tag]) {
+            for (var i = 0; i < list.length; i++) {
+                children += serialize_dom_node(list[i]);
+            }
+        }
+        if (!ALLOWED_HTML_TAGS[tag]) {
+            return children;
+        }
+        var open = build_allowed_open_tag(tag, function (name) {
+            return node.getAttribute ? node.getAttribute(name) : null;
+        }, true);
+        if (!open) return '';
+        if (VOID_HTML_TAGS[tag]) return open;
+        return open + children + '</' + tag + '>';
+    }
+
+    function sanitize_html_without_dom(html) {
+        var out = [];
+        var open_stack = [];
+        var drop_tag = null;
+        var drop_depth = 0;
+        var len = html.length;
+        var i = 0;
+
+        while (i < len) {
+            if (html.charAt(i) !== '<') {
+                var next_lt = html.indexOf('<', i);
+                var end_text = next_lt === -1 ? len : next_lt;
+                if (!drop_tag) {
+                    out.push(html.slice(i, end_text).replace(/>/g, '&gt;'));
+                }
+                i = end_text;
+                continue;
+            }
+
+            if (html.slice(i, i + 4) === '<!--') {
+                var comment_end = html.indexOf('-->', i + 4);
+                i = comment_end === -1 ? len : comment_end + 3;
+                continue;
+            }
+
+            var second = html.charAt(i + 1);
+            if (second === '!' || second === '?') {
+                var decl_end = html.indexOf('>', i + 2);
+                i = decl_end === -1 ? len : decl_end + 1;
+                continue;
+            }
+
+            var is_close = second === '/';
+            var name_start = is_close ? i + 2 : i + 1;
+            var name_end = name_start;
+            while (name_end < len && /[a-zA-Z0-9:-]/.test(html.charAt(name_end))) {
+                name_end++;
+            }
+            var tag_name = html.slice(name_start, name_end).toLowerCase();
+            var after_name = html.charAt(name_end);
+            if (!tag_name || !/^[a-z]/.test(tag_name) || (name_end < len && !/[\s/>]/.test(after_name))) {
+                if (!drop_tag) {
+                    out.push('&lt;');
+                }
+                i += 1;
+                continue;
+            }
+
+            if (is_close) {
+                var close_gt = html.indexOf('>', name_end);
+                i = close_gt === -1 ? len : close_gt + 1;
+                if (drop_tag) {
+                    if (tag_name === drop_tag) {
+                        drop_depth--;
+                        if (drop_depth <= 0) {
+                            drop_tag = null;
+                            drop_depth = 0;
+                        }
+                    }
+                    continue;
+                }
+                if (ALLOWED_HTML_TAGS[tag_name] && !VOID_HTML_TAGS[tag_name]) {
+                    var match_idx = open_stack.lastIndexOf(tag_name);
+                    if (match_idx !== -1) {
+                        while (open_stack.length > match_idx) {
+                            out.push('</' + open_stack.pop() + '>');
+                        }
+                    }
+                }
+                continue;
+            }
+
+            // Parse attributes up to '>', allowing '/' and closing quotes as HTML5 attribute separators.
+            var pos = name_end;
+            var attrs = {};
+            var self_closing = false;
+            var found_gt = false;
+            while (pos < len) {
+                while (pos < len && /[\s/]/.test(html.charAt(pos))) {
+                    if (html.charAt(pos) === '/' && html.charAt(pos + 1) === '>') {
+                        self_closing = true;
+                    }
+                    pos++;
+                }
+                if (pos >= len) break;
+                if (html.charAt(pos) === '>') {
+                    found_gt = true;
+                    pos++;
+                    break;
+                }
+                var attr_start = pos;
+                while (pos < len && !/[\s=/>]/.test(html.charAt(pos))) {
+                    pos++;
+                }
+                var attr_name = html.slice(attr_start, pos).toLowerCase();
+                while (pos < len && /\s/.test(html.charAt(pos))) {
+                    pos++;
+                }
+                var attr_val = '';
+                if (pos < len && html.charAt(pos) === '=') {
+                    pos++;
+                    while (pos < len && /\s/.test(html.charAt(pos))) {
+                        pos++;
+                    }
+                    if (pos < len) {
+                        var q = html.charAt(pos);
+                        if (q === '"' || q === "'") {
+                            pos++;
+                            var val_start = pos;
+                            var val_end = html.indexOf(q, pos);
+                            if (val_end === -1) {
+                                attr_val = html.slice(val_start);
+                                pos = len;
+                            } else {
+                                attr_val = html.slice(val_start, val_end);
+                                pos = val_end + 1;
+                            }
+                        } else {
+                            var u_start = pos;
+                            while (pos < len && !/[\s>]/.test(html.charAt(pos))) {
+                                pos++;
+                            }
+                            attr_val = html.slice(u_start, pos);
+                        }
+                    }
+                }
+                if (attr_name && !Object.prototype.hasOwnProperty.call(attrs, attr_name)) {
+                    attrs[attr_name] = attr_val;
+                }
+            }
+
+            i = pos;
+            if (!found_gt && !DROP_CONTENT_HTML_TAGS[tag_name]) {
+                continue;
+            }
+
+            if (drop_tag) {
+                if (tag_name === drop_tag && !self_closing && !DROP_VOID_HTML_TAGS[tag_name] && !RAW_TEXT_DROP_TAGS[drop_tag]) {
+                    drop_depth++;
+                }
+                continue;
+            }
+
+            if (DROP_CONTENT_HTML_TAGS[tag_name]) {
+                if (!self_closing && !DROP_VOID_HTML_TAGS[tag_name]) {
+                    drop_tag = tag_name;
+                    drop_depth = 1;
+                }
+                continue;
+            }
+
+            if (!ALLOWED_HTML_TAGS[tag_name]) {
+                continue;
+            }
+
+            var open_tag = build_allowed_open_tag(tag_name, function (name) {
+                return Object.prototype.hasOwnProperty.call(attrs, name) ? attrs[name] : null;
+            }, false);
+            if (!open_tag) {
+                continue;
+            }
+            out.push(open_tag);
+            if (!VOID_HTML_TAGS[tag_name]) {
+                open_stack.push(tag_name);
+            }
+        }
+
+        while (open_stack.length) {
+            out.push('</' + open_stack.pop() + '>');
+        }
+        return out.join('');
+    }
+
     function sanitize_ai_html(raw_html) {
         var html = String(raw_html || '');
         if (!html) return '';
-        // Remove HTML comments that could hide payloads or break tag matching.
-        html = html.replace(/<!--[\s\S]*?-->/g, '');
-        // Remove dangerous container tags and their entire contents.
-        html = html.replace(
-            /<\s*(script|style|iframe|object|embed|svg|math|form|input|button|textarea|select|noscript|template)\b[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi,
-            ''
-        );
-        // Remove unclosed/self-closing dangerous tags.
-        html = html.replace(
-            /<\s*\/?\s*(script|style|iframe|object|embed|svg|math|form|input|button|textarea|select|meta|link|base|noscript|template)\b[^>]*\/?>/gi,
-            ''
-        );
-        // Strip inline event handlers (on*="...", on*='...', on*=value).
-        html = html.replace(/\son[a-z0-9_-]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
-        // Strip style, srcdoc, formaction, and xlink:href attributes.
-        html = html.replace(/\s(?:style|srcdoc|formaction|xlink:href)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '');
-        // Allow only http:// or https:// on href and src attributes.
-        html = html.replace(/\s(href|src)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi, function (match, attr, d, s, u) {
-            var val = (d !== undefined ? d : (s !== undefined ? s : (u || ''))).replace(/[\u0000-\u001F\u007F]+/g, '').trim();
-            if (!/^https?:\/\//i.test(val)) {
-                return '';
+        if (typeof DOMParser === 'function') {
+            try {
+                var doc = new DOMParser().parseFromString(html, 'text/html');
+                if (doc && doc.body) {
+                    var out = '';
+                    var nodes = doc.body.childNodes || [];
+                    for (var i = 0; i < nodes.length; i++) {
+                        out += serialize_dom_node(nodes[i]);
+                    }
+                    return out;
+                }
+            } catch (e) {
+                // Fall back to the non-DOM allowlist tokenizer if DOMParser throws.
             }
-            var safe = val.replace(/"/g, '&quot;');
-            if (attr.toLowerCase() === 'href') {
-                return ' href="' + safe + '" target="_blank" rel="noopener noreferrer"';
-            }
-            return ' ' + attr + '="' + safe + '"';
-        });
-        return html;
+        }
+        return sanitize_html_without_dom(html);
     }
 
     // =========================================

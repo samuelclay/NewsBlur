@@ -4540,6 +4540,8 @@
         },
 
         // reader.js: open a team folder river by its folder_id (for clicking schedule/handoff/unread notices).
+        // Walks match.entry.path one level at a time from NEWSBLUR.assets.folders so a personal folder or
+        // sibling subfolder sharing the same leaf name is never opened instead.
         open_team_folder_by_id: function (folder_id) {
             var folders = NEWSBLUR.assets.team_folders || {};
             var match = null;
@@ -4552,9 +4554,21 @@
                 this.open_team_modal({ tab: 'coverage' });
                 return;
             }
-            var folder_title = match.entry.path && match.entry.path.length ?
-                match.entry.path[match.entry.path.length - 1] : match.flat_path;
-            var folder_model = NEWSBLUR.assets.get_folder(folder_title);
+            var path = match.entry.path && match.entry.path.length ? match.entry.path : null;
+            var folder_model = null;
+            if (path && NEWSBLUR.assets.folders) {
+                if (NEWSBLUR.assets.folders.folder_at_path) {
+                    folder_model = NEWSBLUR.assets.folders.folder_at_path(path);
+                } else {
+                    var items = NEWSBLUR.assets.folders;
+                    _.each(path, function (title) {
+                        folder_model = items && items.detect(function (item) {
+                            return item.is_folder() && item.get('folder_title') == title;
+                        });
+                        items = folder_model && folder_model.folders;
+                    });
+                }
+            }
             if (folder_model) {
                 this.open_river_stories(null, folder_model);
             } else {

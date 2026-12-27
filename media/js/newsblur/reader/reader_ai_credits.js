@@ -150,6 +150,17 @@ NEWSBLUR.AICredits = {
         return !!(state && state.is_managed_by_team_owner) || NEWSBLUR.Globals.team_role == 'owner';
     },
 
+    // reader_ai_credits.js: whether this account can turn usage billing on/off and edit its monthly limit
+    // (apps/profile/models.py credits_payloads can_manage_usage_billing). Falls back to !is_managed_by_team_owner
+    // for older payloads that don't include can_manage_usage_billing.
+    can_manage_usage_billing: function (state) {
+        if (!state) return false;
+        if (state.can_manage_usage_billing !== undefined && state.can_manage_usage_billing !== null) {
+            return !!state.can_manage_usage_billing;
+        }
+        return !state.is_managed_by_team_owner;
+    },
+
     // reader_ai_credits.js: what Sort by relevance's AI matching took from the month (apps/analyzer/ai_credits.py
     // _usage_credits relevance_used), 0 included, or null when there is nothing to show for it: an account without
     // Sort by relevance whose matching took nothing this month, or a server that doesn't send the figure. On a team
@@ -502,9 +513,9 @@ NEWSBLUR.AICredits = {
                 if (cost_line) description.action_note += ' ' + cost_line;
             }
         }
-        // reader_ai_credits.js: on a team the credits are the owner's, and only the owner turns usage billing on or
-        // changes its limit (apps/profile/views.py _team_billing_refusal), so a teammate reads who does instead.
-        if (state.is_managed_by_team_owner && description.action) {
+        // reader_ai_credits.js: when this account can't manage usage billing, hide the billing/limit action and
+        // say the team's owner manages it instead (apps/profile/models.py can_manage_usage_billing).
+        if (!this.can_manage_usage_billing(state) && description.action) {
             description.action = null;
             description.action_note = null;
             description.lines.push(this.team_owner_text());
@@ -918,7 +929,7 @@ NEWSBLUR.AICredits = {
     make_billing_preference: function (state, history) {
         var cents = this.format_cents(1, state);
         var $options;
-        if (state.is_managed_by_team_owner) {
+        if (!this.can_manage_usage_billing(state)) {
             $options = $.make('div', { className: 'NB-preference-options' }, [
                 $.make('div', { className: 'NB-ai-credits-line' }).text(this.team_owner_text())
             ]);

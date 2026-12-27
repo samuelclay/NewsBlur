@@ -1378,7 +1378,11 @@ _.extend(NEWSBLUR.ReaderTeam, {
                     : { username: named(details.user_id, details.username) };
                 break;
             case 'folder_unread_alerted':
-                message = gettext('Unread alert sent for %(folder)s (%(days)s days)');
+                message = ngettext(
+                    'Unread alert sent for %(folder)s (%(days)s day)',
+                    'Unread alert sent for %(folder)s (%(days)s days)',
+                    details.days || 7
+                );
                 values = { folder: folder_name(details.folder_path), days: details.days || 7 };
                 break;
             // reader_team.js: Step 19 Alerts and delivery activity entries.
@@ -1636,7 +1640,11 @@ _.extend(NEWSBLUR.ReaderTeam, {
                 break;
             case 'retention_policy_changed':
                 message = details.retention_days
-                    ? gettext('%(actor)s set team data retention to %(days)s days')
+                    ? ngettext(
+                        '%(actor)s set team data retention to %(days)s day',
+                        '%(actor)s set team data retention to %(days)s days',
+                        details.retention_days
+                    )
                     : gettext('%(actor)s set team data retention to keep forever');
                 values = { actor: actor, days: details.retention_days || 0 };
                 break;
@@ -1674,6 +1682,15 @@ _.extend(NEWSBLUR.ReaderTeam, {
                     : gettext('%(actor)s voided a purchase order invoice');
                 values = { actor: actor, invoice: details.invoice_number || '' };
                 break;
+            case 'purchase_order_paid':
+                message = details.invoice_number
+                    ? gettext('Purchase order invoice %(invoice)s was paid')
+                    : gettext('A purchase order invoice was paid');
+                values = { invoice: details.invoice_number || '' };
+                break;
+            case 'billing_portal_opened':
+                message = gettext('%(actor)s opened the team billing portal');
+                break;
             case 'api_key_created':
                 message = details.name
                     ? gettext('%(actor)s created Team API key %(name)s')
@@ -1706,11 +1723,11 @@ _.extend(NEWSBLUR.ReaderTeam, {
                 break;
             case 'automation_hook_created':
                 message = gettext('%(actor)s added a %(platform)s automation hook');
-                values = { actor: actor, platform: details.platform || 'automation' };
+                values = { actor: actor, platform: details.platform || gettext('automation') };
                 break;
             case 'automation_hook_deleted':
                 message = gettext('%(actor)s removed a %(platform)s automation hook');
-                values = { actor: actor, platform: details.platform || 'automation' };
+                values = { actor: actor, platform: details.platform || gettext('automation') };
                 break;
             case 'calendar_token_rotated':
                 message = gettext('%(actor)s rotated the on-duty schedule calendar link');
@@ -4417,7 +4434,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
                             return $.make('div', {
                                 className: 'NB-team-days-grid-gap',
                                 style: 'left: ' + gap.start_pct + '%; width: ' + gap.width_pct + '%',
-                                title: interpolate(gettext('Gap: %(range)s'), { range: helper.format_range(gap.start_minute, gap.end_minute % 1440, lang) }, true)
+                                title: interpolate(gettext('Gap: %(range)s'), { range: helper.format_range(gap.start_minute, gap.end_minute, lang) }, true)
                             });
                         }).concat(_.map(row.segments, function (seg) {
                             var tip = seg.username + ' · ' + seg.label + (seg.local_note ? ' (' + seg.local_note + ')' : '');
@@ -4622,11 +4639,15 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
         };
         if (folder.id !== null) params.folder_id = folder.id;
         if (draft.mode === 'timetable') {
-            params.shifts = JSON.stringify(draft.shifts || []);
+            var normalized_shifts = _.map(draft.shifts || [], function (shift) {
+                var range = helper.normalize_shift_range(shift.start_minute, shift.end_minute);
+                return range ? _.extend({}, shift, range) : shift;
+            });
+            params.shifts = JSON.stringify(normalized_shifts);
         } else {
             draft.turn_days = parseInt($('.NB-team-rot-days', this.$modal).val(), 10) || draft.turn_days || 7;
             var tm = helper.hhmm_to_minute($('.NB-team-rot-time', this.$modal).val());
-            if (tm !== null) draft.turn_minute = tm;
+            if (tm !== null) draft.turn_minute = tm % helper.MINUTES_PER_DAY;
             draft.turn_anchor = $('.NB-team-rot-anchor', this.$modal).val() || draft.turn_anchor;
             draft.per_turn = parseInt($('.NB-team-rot-per-turn', this.$modal).val(), 10) || 1;
             params.turn_days = draft.turn_days;
@@ -24338,7 +24359,7 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
                     test_res && $.make('div', {
                         className: 'NB-team-int-conn-test-result ' + (test_res.ok ? 'NB-status-good' : 'NB-status-bad')
                     }, _.compact([
-                        $.make('span', test_res.ok
+                        $.make('span').text(test_res.ok
                             ? (test_res.external_id
                                 ? interpolate(gettext('Test succeeded — created %(id)s.'), { id: test_res.external_id }, true)
                                 : gettext('Test connection succeeded.'))
@@ -26057,15 +26078,17 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             if (!f || !helper) return;
             var draft = this.schedule_draft_for(f);
             var uid = parseInt($('.NB-team-shift-user', this.$modal).val(), 10);
-            var start = helper.hhmm_to_minute($('.NB-team-shift-start', this.$modal).val());
-            var end = helper.hhmm_to_minute($('.NB-team-shift-end', this.$modal).val());
+            var range = helper.normalize_shift_range(
+                helper.hhmm_to_minute($('.NB-team-shift-start', this.$modal).val()),
+                helper.hhmm_to_minute($('.NB-team-shift-end', this.$modal).val())
+            );
             var days = draft.new_days || 0;
-            if (!uid || !days || start === null || end === null) {
+            if (!uid || !days || !range) {
                 this.errors['schedule:' + this.folder_key(f)] = gettext('Pick a teammate, at least one day, and valid start and end times.');
                 this.render();
                 return;
             }
-            draft.shifts.push({ user_id: uid, days: days, date: null, start_minute: start, end_minute: end });
+            draft.shifts.push({ user_id: uid, days: days, date: null, start_minute: range.start_minute, end_minute: range.end_minute });
             draft.dirty = true;
             delete this.errors['schedule:' + this.folder_key(f)];
             this.render();
@@ -26077,14 +26100,16 @@ _.extend(NEWSBLUR.ReaderTeam.prototype, NEWSBLUR.SettingsDialog, {
             var draft = this.schedule_draft_for(f);
             var date = $.trim($('.NB-team-override-date', this.$modal).val());
             var uid = parseInt($('.NB-team-override-user', this.$modal).val(), 10);
-            var start = helper.hhmm_to_minute($('.NB-team-override-start', this.$modal).val());
-            var end = helper.hhmm_to_minute($('.NB-team-override-end', this.$modal).val());
-            if (!date || !uid || start === null || end === null) {
+            var range = helper.normalize_shift_range(
+                helper.hhmm_to_minute($('.NB-team-override-start', this.$modal).val()),
+                helper.hhmm_to_minute($('.NB-team-override-end', this.$modal).val())
+            );
+            if (!date || !uid || !range) {
                 this.errors['schedule:' + this.folder_key(f)] = gettext('Choose a date, teammate, and valid times for the override.');
                 this.render();
                 return;
             }
-            draft.shifts.push({ user_id: uid, days: 0, date: date, start_minute: start, end_minute: end });
+            draft.shifts.push({ user_id: uid, days: 0, date: date, start_minute: range.start_minute, end_minute: range.end_minute });
             draft.dirty = true;
             delete this.errors['schedule:' + this.folder_key(f)];
             this.render();

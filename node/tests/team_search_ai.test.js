@@ -429,21 +429,74 @@ test('validate_folder_ask and sanitize_ai_html neutralize XSS vectors while pres
         '<a href="javascript:alert(3)">Bad JS Link</a>' +
         '<a href="data:text/html,<script>x</script>">Bad Data Link</a>' +
         '<a href="https://newsblur.com/story/1">Good Link</a>' +
-        '<img src="https://cdn.example.com/a.png" onerror="alert(4)">';
+        '<img src="https://cdn.example.com/a.png" onerror="alert(4)">' +
+        '<img/src/onerror=alert(document.cookie)>' +
+        '<img src="https://x.invalid/a.png"onerror="alert(1)">' +
+        '<a/href="javascript:alert(1)">x</a>' +
+        '<a href="&#106;avascript:alert(5)">Encoded JS Link</a>';
     const clean = lib.sanitize_ai_html(dirty);
 
     assert.doesNotMatch(clean, /<script/i);
     assert.doesNotMatch(clean, /<iframe/i);
     assert.doesNotMatch(clean, /<svg/i);
-    assert.doesNotMatch(clean, /\bonclick=/i);
-    assert.doesNotMatch(clean, /\bonerror=/i);
-    assert.doesNotMatch(clean, /\bonload=/i);
+    assert.doesNotMatch(clean, /\bonclick\b/i);
+    assert.doesNotMatch(clean, /\bonerror\b/i);
+    assert.doesNotMatch(clean, /\bonload\b/i);
     assert.doesNotMatch(clean, /\bstyle=/i);
     assert.doesNotMatch(clean, /javascript:/i);
     assert.doesNotMatch(clean, /data:text\/html/i);
+    assert.doesNotMatch(clean, /document\.cookie/i);
+    assert.doesNotMatch(clean, /alert\(/i);
     assert.match(clean, /<strong>Competitors<\/strong>/);
     assert.match(clean, /href="https:\/\/newsblur\.com\/story\/1" target="_blank" rel="noopener noreferrer"/);
     assert.match(clean, /src="https:\/\/cdn\.example\.com\/a\.png"/);
+
+    // Explicitly verify each of the three slash/quote-separator XSS bypass payloads on their own.
+    assert.equal(lib.sanitize_ai_html('<img/src/onerror=alert(document.cookie)>'), '');
+    assert.equal(
+        lib.sanitize_ai_html('<img src="https://x.invalid/a.png"onerror="alert(1)">'),
+        '<img src="https://x.invalid/a.png">'
+    );
+    assert.equal(lib.sanitize_ai_html('<a/href="javascript:alert(1)">x</a>'), '<a>x</a>');
+});
+
+test('sanitize_ai_html DOMParser allowlist path strips event handlers, disallowed tags, and non-http URLs', () => {
+    const dom_text = value => ({ nodeType: 3, nodeValue: value });
+    const dom_el = (tagName, attrs, childNodes) => ({
+        nodeType: 1,
+        tagName: tagName.toUpperCase(),
+        childNodes: childNodes || [],
+        getAttribute(name) {
+            return Object.prototype.hasOwnProperty.call(attrs || {}, name) ? attrs[name] : null;
+        },
+    });
+    const dom_context = vm.createContext({
+        NEWSBLUR: {},
+        DOMParser: function () {
+            this.parseFromString = () => ({
+                body: dom_el('body', {}, [
+                    dom_el('p', { onclick: 'alert(1)', style: 'color:red' }, [
+                        dom_text('Hello '),
+                        dom_el('strong', {}, [dom_text('Team')]),
+                    ]),
+                    dom_el('script', {}, [dom_text('alert(document.cookie)')]),
+                    dom_el('img', { src: '', onerror: 'alert(document.cookie)' }, []),
+                    dom_el('img', { src: 'https://x.invalid/a.png', onerror: 'alert(1)' }, []),
+                    dom_el('a', { href: 'javascript:alert(1)' }, [dom_text('x')]),
+                    dom_el('a', { href: 'https://newsblur.com/story/2' }, [dom_text('Safe')]),
+                ]),
+            });
+        },
+    });
+    vm.runInContext(read('media/js/newsblur/common/team_search_ai.js'), dom_context);
+    const out = dom_context.NEWSBLUR.team_search_ai.sanitize_ai_html('ignored-by-mock');
+    assert.equal(
+        out,
+        '<p>Hello <strong>Team</strong></p>' +
+        '<img src="https://x.invalid/a.png">' +
+        '<a>x</a>' +
+        '<a href="https://newsblur.com/story/2" target="_blank" rel="noopener noreferrer">Safe</a>'
+    );
 });
 
 // ======================================================

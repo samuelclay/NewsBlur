@@ -228,6 +228,16 @@ test.describe('Test_team_x_feeds_add_site_hint', () => {
             assert.deepEqual(hint.links, [{ label: 'Turn on usage billing', className: 'NB-add-open-usage-credits' }]);
         }
     });
+
+    test('a teammate who can manage usage billing keeps team wording and gets the link to turn usage billing on', () => {
+        const hint = add_site_hint(
+            credits_state({ is_managed_by_team_owner: true, can_manage_usage_billing: true, is_usage_billing: false }),
+            { team_role: 'member' }
+        );
+        assert.equal(hint.hidden, false);
+        assert.equal(hint.text, TEAM_RATES + ' Checks that find nothing new are free.');
+        assert.deepEqual(hint.links, [{ label: 'Turn on usage billing', className: 'NB-add-open-usage-credits' }]);
+    });
 });
 
 test.describe('Test_team_x_feeds_refused_add', () => {
@@ -413,6 +423,70 @@ test.describe('Test_usage_credits_sort_by_relevance', () => {
             assert.equal(credits_card(relevance_state({ relevance_used: 0, prices: at(percent) }), {}).help[1], PLAN_PAYS);
             const teammate = credits_card(relevance_state({ relevance_used: 0, prices: at(percent), is_managed_by_team_owner: true }), { team_role: 'member' });
             assert.equal(teammate.help[1], TEAM_PLAN_PAYS);
+        }
+    });
+});
+
+test.describe('Test_team_usage_billing_controls', () => {
+    test('can_manage_usage_billing grants billing controls while is_managed_by_team_owner keeps team wording', () => {
+        const member_state = relevance_state({
+            is_managed_by_team_owner: true,
+            can_manage_usage_billing: true,
+            is_billing_available: true,
+            is_usage_billing: false,
+            is_paused: true,
+            pause_reason: 'credits',
+            relevance_used: 0,
+        });
+        const page = page_context({ team_role: 'member' });
+        const panel = page.NEWSBLUR.AICredits.make_settings_panel(member_state, { invoices: [] });
+
+        // Team wording stays intact for a member when is_managed_by_team_owner is true.
+        const help = panel.find('NB-ai-credits-rates')[0].find('NB-ai-credits-limit-help').map(node => node.text());
+        assert.deepEqual(help, [TEAM_PAYS, TEAM_PLAN_PAYS + PAUSES_AT_80]);
+
+        // Billing setup controls and pause action are enabled via can_manage_usage_billing.
+        assert.equal(panel.find('NB-ai-credits-setup').length, 2);
+        const described = page.NEWSBLUR.AICredits.describe(member_state, true);
+        assert.equal(described.action, 'billing');
+        assert.ok(!described.lines.includes(page.NEWSBLUR.AICredits.team_owner_text()));
+
+        // With usage billing on, member gets limit & cancel controls while overage copy still credits the team owner.
+        const active_state = Object.assign({}, member_state, {
+            is_usage_billing: true,
+            is_paused: false,
+            pause_reason: null,
+            used: 1200,
+            overage_credits: 200,
+            monthly_limit: 50,
+            immediate_charge_usd: 25,
+            minimum_charge_usd: 1,
+        });
+        const active_panel = page.NEWSBLUR.AICredits.make_settings_panel(active_state, { invoices: [] });
+        assert.equal(active_panel.find('NB-ai-credits-limit-input').length, 1);
+        assert.equal(active_panel.find('NB-ai-credits-cancel').length, 1);
+        assert.match(page.NEWSBLUR.AICredits.figure_explain_text(active_state), /billed to your team's owner/);
+        // Teammate still never sees the owner's personal usage invoices or teammate X share breakdown.
+        assert.equal(active_panel.find('NB-ai-credits-history').length, 0);
+        assert.equal(active_panel.find('NB-ai-credits-x-teammates').length, 0);
+    });
+
+    test('when can_manage_usage_billing is false or omitted on a managed team account, billing controls stay disabled', () => {
+        for (const extra of [{ can_manage_usage_billing: false }, {}]) {
+            const state = credits_state(Object.assign({
+                is_managed_by_team_owner: true,
+                is_billing_available: true,
+                is_usage_billing: false,
+                is_paused: true,
+                pause_reason: 'credits',
+            }, extra));
+            const page = page_context({ team_role: 'member' });
+            const panel = page.NEWSBLUR.AICredits.make_settings_panel(state, { invoices: [] });
+            assert.equal(panel.find('NB-ai-credits-setup').length, 0);
+            assert.match(panel.find('NB-ai-credits-billing')[0].text(), /Your team's owner manages usage billing/);
+            const described = page.NEWSBLUR.AICredits.describe(state, true);
+            assert.equal(described.action, null);
+            assert.ok(described.lines.includes(page.NEWSBLUR.AICredits.team_owner_text()));
         }
     });
 });

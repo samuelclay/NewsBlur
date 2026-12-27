@@ -194,7 +194,7 @@ NEWSBLUR.Views.TeamSendPickerView = Backbone.View.extend({
                     placeholder: gettext('Optional. What should they look at?')
                 }, this.pick_note || '')
             ]),
-            this.error && $.make('div', { className: 'NB-team-pop-error', role: 'alert' }, this.error),
+            this.error && $.make('div', { className: 'NB-team-pop-error', role: 'alert' }).text(this.error),
             $foot
         ]));
 

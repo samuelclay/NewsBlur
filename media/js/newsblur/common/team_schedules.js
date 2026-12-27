@@ -104,14 +104,37 @@
 
     function hhmm_to_minute(value) {
         if (typeof value === 'number' && !isNaN(value)) {
-            return Math.max(0, Math.min(MINUTES_PER_DAY - 1, Math.floor(value)));
+            return Math.max(0, Math.min(MINUTES_PER_DAY, Math.floor(value)));
         }
         var match = String(value || '').trim().match(/^(\d{1,2}):(\d{2})$/);
         if (!match) return null;
         var h = parseInt(match[1], 10);
         var m = parseInt(match[2], 10);
+        if (h === 24 && m === 0) return MINUTES_PER_DAY;
         if (h < 0 || h > 23 || m < 0 || m > 59) return null;
         return h * 60 + m;
+    }
+
+    // team_schedules.js: normalize a UI shift or override range for apps/team/schedules.py (_clean_shifts):
+    // end_minute=0 ("00:00") becomes 1440 (midnight) and start === end becomes 0/1440 (all day).
+    function normalize_shift_range(start_minute, end_minute) {
+        if (start_minute === null || start_minute === undefined || end_minute === null || end_minute === undefined) {
+            return null;
+        }
+        var start = parseInt(start_minute, 10);
+        var end = parseInt(end_minute, 10);
+        if (isNaN(start) || isNaN(end) || start < 0 || start > MINUTES_PER_DAY || end < 0 || end > MINUTES_PER_DAY) {
+            return null;
+        }
+        if (start === end || (start === 0 && end === MINUTES_PER_DAY) || (start === MINUTES_PER_DAY && end === 0)) {
+            return { start_minute: 0, end_minute: MINUTES_PER_DAY };
+        }
+        if (start === MINUTES_PER_DAY) start = 0;
+        if (end === 0) end = MINUTES_PER_DAY;
+        if (start === end) {
+            return { start_minute: 0, end_minute: MINUTES_PER_DAY };
+        }
+        return { start_minute: start, end_minute: end };
     }
 
     function format_minute(minute, lang) {
@@ -131,7 +154,7 @@
     }
 
     function format_range(start_minute, end_minute, lang) {
-        if (start_minute === end_minute) return gettext('All day');
+        if (start_minute === end_minute || (start_minute === 0 && end_minute === MINUTES_PER_DAY)) return gettext('All day');
         var start_text = format_minute(start_minute, lang);
         var end_text = format_minute(end_minute, lang);
         if (end_minute < start_minute) {
@@ -183,12 +206,14 @@
     }
 
     function format_local_range_note(start_minute, end_minute, schedule_tz, viewer_tz, lang, ref_date) {
-        if (!schedule_tz || !viewer_tz || schedule_tz === viewer_tz || start_minute === end_minute) return null;
+        if (!schedule_tz || !viewer_tz || schedule_tz === viewer_tz || start_minute === end_minute ||
+            (start_minute === 0 && end_minute === MINUTES_PER_DAY)) return null;
         var local_start = convert_minute_between_zones(start_minute, schedule_tz, viewer_tz, ref_date);
         var local_end = convert_minute_between_zones(end_minute, schedule_tz, viewer_tz, ref_date);
         if (!local_start || !local_end) return null;
+        var end_min = (local_end.minute === 0 && local_start.minute !== 0) ? MINUTES_PER_DAY : local_end.minute;
         return interpolate(gettext('%(range)s your time'), {
-            range: format_range(local_start.minute, local_end.minute, lang)
+            range: format_range(local_start.minute, end_min, lang)
         }, true);
     }
 
@@ -280,8 +305,8 @@
             var username = member ? member.username : gettext('Former teammate');
             var hue = avatar_hue(username);
             var start = Math.max(0, Math.min(MINUTES_PER_DAY - 1, parseInt(s.start_minute, 10) || 0));
-            var end = Math.max(0, Math.min(MINUTES_PER_DAY - 1, parseInt(s.end_minute, 10) || 0));
-            var all_day = start === end;
+            var end = Math.max(0, Math.min(MINUTES_PER_DAY, parseInt(s.end_minute, 10) || 0));
+            var all_day = start === end || (start === 0 && end === MINUTES_PER_DAY);
             var overnight = !all_day && end < start;
             var local_note = format_local_range_note(start, end, schedule_tz, viewer_tz, lang, ref_date);
             for (var day = 0; day < 7; day++) {
@@ -780,6 +805,7 @@
         timezone_choices: timezone_choices,
         minute_to_hhmm: minute_to_hhmm,
         hhmm_to_minute: hhmm_to_minute,
+        normalize_shift_range: normalize_shift_range,
         format_minute: format_minute,
         format_range: format_range,
         convert_minute_between_zones: convert_minute_between_zones,

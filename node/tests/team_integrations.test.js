@@ -859,6 +859,105 @@ test('TeamStoryView renders inline Send to... popover, filters enabled connector
     assert.deepEqual(plain(opened_modal_opts), { tab: 'integrations' });
 });
 
+test('TeamStoryView push popover escapes untrusted external_id and pop_error via .text() so no HTML/img element is rendered', () => {
+    // Mirror media/js/vendor/jquery.newsblur.js $.make: string 3rd arg calls .html(), which parses HTML
+    // tags (such as <img onerror=...>) into child elements, whereas .text() keeps literal text with no tags.
+    function html_aware_element(tag, attributes, children) {
+        const node = element(tag);
+        node.used_html = false;
+        const parse_html_tags = str => {
+            node.used_html = true;
+            node.own += str;
+            for (const match of str.matchAll(/<([a-z][a-z0-9-]*)\b[^>]*>/gi)) {
+                node.kids.push(element(match[1].toLowerCase()));
+            }
+        };
+        node.html = value => {
+            if (value === undefined) return node.text();
+            node.kids = [];
+            node.own = '';
+            parse_html_tags(String(value));
+            return node;
+        };
+        node.text = value => {
+            if (value === undefined) return node.own + node.kids.map(kid => (typeof kid == 'string' ? kid : kid.text())).join('');
+            node.kids = [];
+            node.own = String(value);
+            return node;
+        };
+        const take = value => {
+            if (typeof value == 'string') parse_html_tags(value);
+            else if (Array.isArray(value)) value.flat(Infinity).forEach(item => { if (item || item === 0) node.kids.push(item); });
+            else if (value && value.tag) node.kids.push(value);
+            else if (value) Object.assign(node.attrs, value);
+        };
+        take(attributes);
+        if (children !== undefined) take(children);
+        return node;
+    }
+
+    const context = integrations_context(25);
+    context.$.make = html_aware_element;
+    context.NEWSBLUR.assets = Object.assign(Object.create(context.NEWSBLUR.AssetModel), {
+        team_former_readers: {},
+        team_presence: {},
+        team_root: () => ({ team_id: 7, team_name: 'Harbor Dispatch', role: 'member', members: MEMBERS }),
+        is_team_site: () => true,
+        team_site_viewers: () => MEMBERS,
+        team_folder_for_site: () => ({ id: 11, path: ['Competitors'], read_mode: 'shared' }),
+    });
+    context.NEWSBLUR.Views.Folder = { make_face: () => html_aware_element('span', { className: 'NB-team-face' }) };
+    vm.runInContext(read('media/js/newsblur/common/team_feed_list.js'), context);
+    vm.runInContext(read('media/js/newsblur/common/team_story_state.js'), context);
+    vm.runInContext(read('media/js/newsblur/views/team_story_view.js'), context);
+
+    const payload = '<img src=x onerror=alert(1)>';
+    const story_attrs = { story_hash: '301:xss', story_feed_id: 301, team_story: {} };
+    const view = Object.assign(Object.create(context.NEWSBLUR.Views.TeamStoryView.prototype), {
+        cid: 'v_push_xss',
+        model: { get: key => story_attrs[key], set: (k, v) => { story_attrs[k] = v; } },
+        $el: html_aware_element('div'),
+        open_pop: 'push',
+        push_loading: false,
+        push_sending: false,
+        push_connectors: [SAMPLE_CONNECTORS[0]],
+        push_connectors_loaded: true,
+        push_selected_id: 501,
+        push_note: '',
+        push_history: [
+            {
+                id: 901,
+                connector_id: 501,
+                connector_name: 'Intel Jira',
+                provider: 'jira',
+                story_hash: '301:xss',
+                external_id: payload,
+                external_url: 'https://harbor.atlassian.net/browse/XSS-1',
+                status: 'ok',
+                error: '',
+            },
+        ],
+        push_notice: null,
+        pop_error: payload,
+        render() {},
+    });
+
+    const pop = view.render_push_pop();
+    assert.equal(pop.find_tag('img').length, 0);
+
+    const ext_links = pop.find('NB-team-push-external-link');
+    assert.equal(ext_links.length, 1);
+    assert.equal(ext_links[0].used_html, false);
+    assert.equal(ext_links[0].text(), payload);
+    assert.equal(ext_links[0].find_tag('img').length, 0);
+
+    const err_nodes = pop.find('NB-team-pop-error');
+    assert.equal(err_nodes.length, 1);
+    assert.equal(err_nodes[0].used_html, false);
+    assert.equal(err_nodes[0].text(), payload);
+    assert.equal(err_nodes[0].find_tag('img').length, 0);
+});
+
 // ======================================================
 // = 6. Flat-Team, Lapsed Mode & All 8 Activity Sentences
 // ======================================================

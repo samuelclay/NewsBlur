@@ -699,3 +699,86 @@ test('a team site\'s menu offers Notifications for the team above the person\'s 
     const before = team_rows({ team_folders: HARBOR_FOLDERS, team_sites: { 84: 'shared' }, team_site_readers: { 84: [23, 24, 25] } });
     assert.deepEqual(before.menu(103), { place: false, menu: { extra: ['move_to_team'] } });
 });
+
+test('open_team_folder_by_id walks entry.path down NEWSBLUR.assets.folders so same-named personal or sibling folders are never opened', () => {
+    const $ = Object.assign(() => ({}), {
+        make: () => ({}),
+        extend: Object.assign,
+        isFunction: fn => typeof fn === 'function',
+        toJSON: JSON.stringify,
+        manageAjax: { create: () => ({ add() {} }) },
+    });
+    const context = {
+        NEWSBLUR: { Models: {}, Collections: {}, Views: {}, Globals: { user_id: 24 }, Preferences: { view_settings: {} } },
+        $, jQuery: $, window: { addEventListener() {} },
+        gettext: text => text,
+        ngettext: (singular, plural, count) => (count == 1 ? singular : plural),
+        interpolate: (format, values) => format.replace(/%\((\w+)\)s/g, (match, name) => String(values[name])),
+    };
+    vm.runInNewContext(read('media/js/vendor/underscore-1.4.3.js'), context);
+    vm.runInNewContext(read('media/js/vendor/backbone-1.0.0.js'), context);
+    for (const file of ['common/team_feed_list.js', 'models/folders.js', 'reader/reader.js']) {
+        vm.runInNewContext(read('media/js/newsblur/' + file), context);
+    }
+    const app = context.NEWSBLUR;
+    const team = {
+        'Harbor Dispatch': { id: 1, root: true, path: ['Harbor Dispatch'] },
+        'Harbor Dispatch - City Hall': { id: 2, path: ['Harbor Dispatch', 'City Hall'] },
+        'Harbor Dispatch - News': { id: 3, path: ['Harbor Dispatch', 'News'] },
+        'Harbor Dispatch - News - Archive': { id: 5, path: ['Harbor Dispatch', 'News', 'Archive'] },
+        'Harbor Dispatch - Sports': { id: 4, path: ['Harbor Dispatch', 'Sports'] },
+        'Harbor Dispatch - Sports - Archive': { id: 6, path: ['Harbor Dispatch', 'Sports', 'Archive'] },
+        'Harbor Dispatch - Missing - City Hall': { id: 9, path: ['Harbor Dispatch', 'Missing', 'City Hall'] },
+    };
+    app.assets = {
+        team_folders: team,
+        feeds: { get: id => ({ id, get: name => (name == 'feed_title' ? 'Feed ' + id : null) }) },
+        preference: () => 'alphabetical',
+        team_root_title() { return app.team_feed_list.root_title(this.team_folders); },
+        team_folder_for_path(folder_path) { return app.team_feed_list.entry_for_path(this.team_folders, folder_path); },
+        get_folder(name) { return this.folders.find_folder(name.toLowerCase()); },
+    };
+    // Personal "City Hall" and "Archive" exist alongside team folders with identical leaf names.
+    const folders = new app.Collections.Folders([]);
+    folders.reset([
+        { 'City Hall': [10] },
+        { 'Archive': [11] },
+        {
+            'Harbor Dispatch': [
+                { 'City Hall': [12] },
+                { 'News': [{ 'Archive': [13] }] },
+                { 'Sports': [{ 'Archive': [14] }] },
+            ],
+        },
+    ], { parse: true });
+    app.assets.folders = folders;
+
+    const rivers = [];
+    const modals = [];
+    const reader = Object.assign(Object.create(app.Reader.prototype), {
+        open_river_stories(_el, folder_model) { rivers.push(folder_model); },
+        open_team_modal(opts) { modals.push(plain(opts)); },
+    });
+
+    // Opens the team's "City Hall" (id 2), not the personal top-level "City Hall".
+    reader.open_team_folder_by_id(2);
+    assert.equal(rivers.length, 1);
+    assert.equal(rivers[0].team_folder().id, 2);
+    assert.deepEqual(plain(rivers[0].team_folder().path), ['Harbor Dispatch', 'City Hall']);
+
+    // Opens Sports -> Archive (id 6), not personal "Archive" or News -> Archive (id 5).
+    reader.open_team_folder_by_id(6);
+    assert.equal(rivers.length, 2);
+    assert.equal(rivers[1].team_folder().id, 6);
+    assert.deepEqual(plain(rivers[1].team_folder().path), ['Harbor Dispatch', 'Sports', 'Archive']);
+
+    // When the path walk fails (Missing -> City Hall, id 9), falls back to open_team_modal instead of
+    // matching the personal "City Hall" folder.
+    reader.open_team_folder_by_id(9);
+    assert.equal(rivers.length, 2);
+    assert.deepEqual(modals, [{ tab: 'folders', folder_id: 9 }]);
+
+    // Unknown folder_id falls back to the Coverage tab.
+    reader.open_team_folder_by_id(999);
+    assert.deepEqual(modals[1], { tab: 'coverage' });
+});

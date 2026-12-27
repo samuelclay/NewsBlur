@@ -226,3 +226,168 @@ test('team_notifications handles on_duty audience, escalate_minutes, and calm gr
     const cleared = notify.rule_params(1, { kind: 'folder', folder_id: 3 }, { rule_id: 5, audience: 'on_duty' }, { escalate_minutes: null });
     assert.equal(cleared.escalate_minutes, '');
 });
+
+test('hhmm_to_minute accepts 24:00, normalize_shift_range maps midnight-ending and equal-time ranges to 1440 and 0/1440, and build_week_grid renders 0/1440 all-day shifts without a 1-minute gap', () => {
+    const { sched } = load_modules();
+
+    // Parsing 24:00 -> 1440, rejecting out-of-range times
+    assert.equal(sched.hhmm_to_minute('00:00'), 0);
+    assert.equal(sched.hhmm_to_minute('24:00'), 1440);
+    assert.equal(sched.hhmm_to_minute('24:01'), null);
+    assert.equal(sched.hhmm_to_minute('25:00'), null);
+
+    // Midnight-ending shifts: 16:00 -> 00:00 and 16:00 -> 24:00 both normalize to 960..1440
+    assert.deepEqual(plain(sched.normalize_shift_range(960, 0)), { start_minute: 960, end_minute: 1440 });
+    assert.deepEqual(plain(sched.normalize_shift_range(960, 1440)), { start_minute: 960, end_minute: 1440 });
+
+    // All-day shifts: start === end (00:00..00:00 or 09:00..09:00) and 00:00..24:00 all normalize to 0..1440
+    assert.deepEqual(plain(sched.normalize_shift_range(0, 0)), { start_minute: 0, end_minute: 1440 });
+    assert.deepEqual(plain(sched.normalize_shift_range(540, 540)), { start_minute: 0, end_minute: 1440 });
+    assert.deepEqual(plain(sched.normalize_shift_range(0, 1440)), { start_minute: 0, end_minute: 1440 });
+
+    // Overnight shifts stay intact
+    assert.deepEqual(plain(sched.normalize_shift_range(1320, 360)), { start_minute: 1320, end_minute: 360 });
+
+    // build_week_grid: 0/1440 all-day weekly shift covers all 1440 minutes every day with zero gap
+    const all_day_grid = sched.build_week_grid([
+        { user_id: 11, days: 127, date: null, start_minute: 0, end_minute: 1440 }
+    ], MEMBERS, 'UTC', 'UTC', 'en');
+    assert.equal(all_day_grid.gap_hours, 0);
+    for (const row of all_day_grid.rows) {
+        assert.equal(row.covered_minutes, 1440);
+        assert.equal(row.gaps.length, 0);
+        assert.equal(row.segments.length, 1);
+        assert.equal(row.segments[0].start_minute, 0);
+        assert.equal(row.segments[0].end_minute, 1440);
+        assert.equal(row.segments[0].width_pct, 100);
+        assert.equal(row.segments[0].label, 'All day');
+    }
+
+    // build_week_grid: midnight-ending evening shift (16:00..24:00) covers Mon 960..1440 with no Tue wrap and no trailing gap
+    const evening_grid = sched.build_week_grid([
+        { user_id: 12, days: 1, date: null, start_minute: 960, end_minute: 1440 },
+        { user_id: 10, days: 0, date: '2026-12-25', start_minute: 0, end_minute: 1440 },
+        { user_id: 11, days: 0, date: '2026-12-26', start_minute: 960, end_minute: 1440 }
+    ], MEMBERS, 'UTC', 'UTC', 'en');
+    const mon = evening_grid.rows[0];
+    const tue = evening_grid.rows[1];
+    assert.equal(mon.segments.length, 1);
+    assert.equal(mon.segments[0].start_minute, 960);
+    assert.equal(mon.segments[0].end_minute, 1440);
+    assert.equal(mon.covered_minutes, 480);
+    assert.equal(mon.gaps.length, 1);
+    assert.equal(mon.gaps[0].start_minute, 0);
+    assert.equal(mon.gaps[0].end_minute, 960);
+    assert.doesNotMatch(mon.segments[0].label, /next day/i);
+    assert.equal(tue.segments.length, 0);
+
+    // Dated overrides: 0/1440 displays "All day" and 960/1440 displays without "(next day)"
+    assert.equal(evening_grid.overrides.length, 2);
+    assert.equal(evening_grid.overrides[0].label, 'All day');
+    assert.doesNotMatch(evening_grid.overrides[1].label, /next day/i);
+});
+
+test('reader_team.js shift composer, override composer, and save_folder_schedule normalize midnight-ending and all-day shifts', () => {
+    const handlers = {};
+    let field_values = {};
+    const context = {
+        NEWSBLUR: { Modal: function () {}, SettingsDialog: {}, Globals: { user_id: 10 } },
+        gettext,
+        pgettext,
+        ngettext,
+        interpolate,
+        Intl,
+        Date,
+        Math,
+        JSON,
+        parseInt,
+        isNaN,
+        String,
+        Object,
+        Array,
+        document: { documentElement: { lang: 'en' }, addEventListener() {}, removeEventListener() {} },
+        window: { addEventListener() {}, removeEventListener() {} },
+    };
+    const $modal = {
+        on(event, selector, fn) {
+            if (event === 'click') handlers[selector] = fn;
+            return $modal;
+        },
+        off() { return $modal; },
+    };
+    context.$ = Object.assign(selector => {
+        if (selector === $modal) return $modal;
+        return {
+            val: () => (selector in field_values ? field_values[selector] : ''),
+            is: () => false,
+            on() { return this; },
+            off() { return this; },
+        };
+    }, {
+        trim: v => String(v || '').trim(),
+    });
+    vm.createContext(context);
+    vm.runInContext(read('media/js/vendor/underscore-1.4.3.js'), context);
+    vm.runInContext(read('media/js/newsblur/common/settings_dialog.js'), context);
+    vm.runInContext(read('media/js/newsblur/common/team_schedules.js'), context);
+    vm.runInContext(read('media/js/newsblur/reader/reader_team.js'), context);
+
+    const saved_payloads = [];
+    const folder = { id: 42, title: 'Courts', schedule: null, assignees: [11, 12] };
+    const dialog = Object.assign(Object.create(context.NEWSBLUR.ReaderTeam.prototype), {
+        team: { id: 7, status: 'active' },
+        $modal,
+        schedule_drafts: {},
+        busy: {},
+        errors: {},
+        tab: 'folders',
+        folder_view: { folder_id: 42 },
+        folders: { listing: { folders: [folder], members: MEMBERS } },
+        model: {
+            save_team_schedule(params) { saved_payloads.push(params); },
+        },
+        render() {},
+        capture_drafts() {},
+        keep_keys_in_dialog() {},
+        set_status() {},
+        show_saved() {},
+        refresh_after_schedule_change() {},
+    });
+    dialog.bind_events();
+
+    const draft = dialog.schedule_draft_for(folder);
+    draft.mode = 'timetable';
+    draft.new_days = 31;
+
+    // Weekly shift ending at 00:00 -> 960..1440
+    field_values = { '.NB-team-shift-user': '11', '.NB-team-shift-start': '16:00', '.NB-team-shift-end': '00:00' };
+    handlers['.NB-team-shift-add'].call({}, { preventDefault() {} });
+    // Weekly shift 00:00..00:00 -> 0..1440 (all day)
+    field_values = { '.NB-team-shift-user': '12', '.NB-team-shift-start': '00:00', '.NB-team-shift-end': '00:00' };
+    handlers['.NB-team-shift-add'].call({}, { preventDefault() {} });
+    // Weekly shift 09:00..09:00 -> 0..1440 (all day)
+    field_values = { '.NB-team-shift-user': '11', '.NB-team-shift-start': '09:00', '.NB-team-shift-end': '09:00' };
+    handlers['.NB-team-shift-add'].call({}, { preventDefault() {} });
+    // Override ending at 00:00 -> 960..1440
+    field_values = { '.NB-team-override-date': '2026-12-25', '.NB-team-override-user': '11', '.NB-team-override-start': '16:00', '.NB-team-override-end': '00:00' };
+    handlers['.NB-team-override-add'].call({}, { preventDefault() {} });
+    // Override 00:00..24:00 -> 0..1440 (all day)
+    field_values = { '.NB-team-override-date': '2026-12-26', '.NB-team-override-user': '12', '.NB-team-override-start': '00:00', '.NB-team-override-end': '24:00' };
+    handlers['.NB-team-override-add'].call({}, { preventDefault() {} });
+
+    assert.deepEqual(plain(draft.shifts), [
+        { user_id: 11, days: 31, date: null, start_minute: 960, end_minute: 1440 },
+        { user_id: 12, days: 31, date: null, start_minute: 0, end_minute: 1440 },
+        { user_id: 11, days: 31, date: null, start_minute: 0, end_minute: 1440 },
+        { user_id: 11, days: 0, date: '2026-12-25', start_minute: 960, end_minute: 1440 },
+        { user_id: 12, days: 0, date: '2026-12-26', start_minute: 0, end_minute: 1440 },
+    ]);
+
+    // Also ensure save_folder_schedule normalizes any pre-existing unnormalized shift before JSON serialization
+    draft.shifts.push({ user_id: 11, days: 1, date: null, start_minute: 1080, end_minute: 0 });
+    field_values = { '.NB-team-schedule-tz': 'UTC' };
+    dialog.save_folder_schedule(folder);
+    assert.equal(saved_payloads.length, 1);
+    const sent = JSON.parse(saved_payloads[0].shifts);
+    assert.deepEqual(sent[sent.length - 1], { user_id: 11, days: 1, date: null, start_minute: 1080, end_minute: 1440 });
+});

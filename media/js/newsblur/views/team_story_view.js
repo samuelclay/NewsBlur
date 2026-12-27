@@ -664,7 +664,7 @@ NEWSBLUR.Views.TeamStoryView = Backbone.View.extend({
                 }),
                 $.make('button', { type: 'submit', className: 'NB-modal-submit-button NB-modal-submit-grey' }, gettext('Add'))
             ]),
-            this.pop_error && $.make('div', { className: 'NB-team-pop-error', role: 'alert' }, this.pop_error)
+            this.pop_error && $.make('div', { className: 'NB-team-pop-error', role: 'alert' }).text(this.pop_error)
         ]));
     },
 
@@ -823,7 +823,7 @@ NEWSBLUR.Views.TeamStoryView = Backbone.View.extend({
             $.make('div', { className: 'NB-team-pop-quiet' }, quiet_text),
             $due_field,
             $note_field,
-            this.pop_error && $.make('div', { className: 'NB-team-pop-error', role: 'alert' }, this.pop_error),
+            this.pop_error && $.make('div', { className: 'NB-team-pop-error', role: 'alert' }).text(this.pop_error),
             $foot
         ]));
     },
@@ -861,7 +861,7 @@ NEWSBLUR.Views.TeamStoryView = Backbone.View.extend({
             $.make('div', { className: 'NB-team-pop-title' }, gettext('Translate for team')),
             $.make('div', { className: 'NB-team-pop-quiet' }, gettext('Cached once per language for your whole team.')),
             this.translate_loading && $.make('div', { className: 'NB-team-pop-quiet' }, gettext('Translating story...')),
-            this.pop_error && $.make('div', { className: 'NB-team-pop-error', role: 'alert' }, this.pop_error),
+            this.pop_error && $.make('div', { className: 'NB-team-pop-error', role: 'alert' }).text(this.pop_error),
             $.make('div', { className: 'NB-team-menu NB-team-translate-menu', role: 'menu' }, rows)
         ]));
     },
@@ -922,14 +922,14 @@ NEWSBLUR.Views.TeamStoryView = Backbone.View.extend({
                     maxlength: lib ? lib.MAX_PUSH_NOTE_LENGTH : 1000,
                     placeholder: gettext('Optional context included in the created issue, card, or note…'),
                     disabled: !!this.push_sending
-                }, this.push_note || '')
+                }).text(this.push_note || '')
             ]));
 
             if (this.push_notice) {
                 body_nodes.push($.make('div', { className: 'NB-team-push-notice', role: 'status' }).text(this.push_notice));
             }
             if (this.pop_error) {
-                body_nodes.push($.make('div', { className: 'NB-team-pop-error', role: 'alert' }, this.pop_error));
+                body_nodes.push($.make('div', { className: 'NB-team-pop-error', role: 'alert' }).text(this.pop_error));
             }
 
             body_nodes.push($.make('div', { className: 'NB-team-pop-foot' }, [
@@ -951,13 +951,13 @@ NEWSBLUR.Views.TeamStoryView = Backbone.View.extend({
                 var ext_url = lib ? lib.safe_external_url(p.external_url) : '';
                 return $.make('div', { className: 'NB-team-push-history-row' }, _.compact([
                     $.make('span', { className: 'NB-team-push-history-name', dir: 'auto' }).text(p.connector_name || p.provider),
-                    $.make('span', { className: 'NB-team-admin-status-pill NB-status-' + badge.tone }, badge.label),
+                    $.make('span', { className: 'NB-team-admin-status-pill NB-status-' + badge.tone }).text(badge.label),
                     ext_url ? $.make('a', {
                         className: 'NB-team-push-external-link',
                         href: ext_url,
                         target: '_blank',
                         rel: 'noopener'
-                    }, p.external_id || gettext('Open item'))
+                    }).text(p.external_id || gettext('Open item'))
                         : (p.external_id ? $.make('code', { className: 'NB-team-push-external-id', dir: 'ltr' }).text(p.external_id) : null),
                     p.status !== 'ok' && p.error && $.make('span', { className: 'NB-team-push-history-err' }).text(p.error)
                 ]));
