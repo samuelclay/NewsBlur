@@ -1524,8 +1524,8 @@ msgstr "इस साइट पर एक टेक्स्ट क्लास�
 msgid "A to Z"
 msgstr "अ से ज्ञ"
 
-msgid "AI"
-msgstr "AI"
+msgid "AI & Machine Learning"
+msgstr "एआई और मशीन लर्निंग"
 
 msgid "AI Model"
 msgstr "AI मॉडल"
@@ -1555,6 +1555,9 @@ msgstr "API अनुरोध"
 #, python-format
 msgid "About %(cost)s this month at your pace."
 msgstr "आपकी मौजूदा गति से इस महीने लगभग %(cost)s।"
+
+msgid "Above"
+msgstr "ऊपर"
 
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "बिल्कुल। ट्रेनर खोलें और उसे रीसेट करने के लिए कोई भी थम्स अप या थम्स डाउन हटा दें।"
@@ -2092,6 +2095,9 @@ msgstr "तीर कुंजियों से स्क्रॉल कर�
 msgid "Arrows"
 msgstr "तीर"
 
+msgid "Arts, Film & Music"
+msgstr "कला, फ़िल्म और संगीत"
+
 msgid "As a reminder, use the intelligence slider to select a filter:"
 msgstr "याद दिलाने के लिए, फ़िल्टर चुनने हेतु इंटेलिजेंस स्लाइडर का उपयोग करें:"
 
@@ -2201,6 +2207,9 @@ msgstr "लेखक फ़िल्टर को इस दृश्य मे�
 msgid "Author name"
 msgstr "लेखक का नाम"
 
+msgid "Author · Date"
+msgstr "लेखक · तारीख"
+
 msgid "Author: "
 msgstr "लेखक: "
 
@@ -2300,6 +2309,9 @@ msgstr "प्रशिक्षण शुरू करें"
 msgid "Behavior"
 msgstr "व्यवहार"
 
+msgid "Below"
+msgstr "नीचे"
+
 msgid "Below the story"
 msgstr "लेख के नीचे"
 
@@ -2321,6 +2333,9 @@ msgstr "Esc बाइंड करें"
 
 msgid "Bio"
 msgstr "परिचय"
+
+msgid "Biology & Nature"
+msgstr "जीवविज्ञान और प्रकृति"
 
 msgid "Black ink badge"
 msgstr "काली स्याही वाला बैज"
@@ -2489,8 +2504,8 @@ msgstr "बुलेट पॉइंट"
 msgid "Bullets"
 msgstr "बुलेट पॉइंट"
 
-msgid "Business & Economics"
-msgstr "व्यापार और अर्थशास्त्र"
+msgid "Business & Startups"
+msgstr "व्यापार और स्टार्टअप"
 
 msgid "Buttons"
 msgstr "बटन"
@@ -2747,6 +2762,9 @@ msgstr "फ़ोल्डर आइकन चुनना"
 msgid "Choosing sites for each folder"
 msgstr "हर फ़ोल्डर के लिए साइटें चुनना"
 
+msgid "Cities & Architecture"
+msgstr "शहर और वास्तुकला"
+
 msgid ""
 "Classic NewsBlur keys plus defaults for views (1–4), folders ([ / ]), text view (w), theme (d), and "
 "preferences (,)."
@@ -2862,6 +2880,9 @@ msgstr "क्लाइंट ID"
 msgid "Client secret"
 msgstr "क्लाइंट सीक्रेट"
 
+msgid "Climate & Energy"
+msgstr "जलवायु और ऊर्जा"
+
 msgid "Clock"
 msgstr "घड़ी"
 
@@ -2934,9 +2955,6 @@ msgstr "स्तंभ"
 msgid "Comfortable"
 msgstr "आरामदायक"
 
-msgid "Comfortable spacing: less dense"
-msgstr "आरामदायक अंतर: कम सघन"
-
 msgid "Commands output JSON you can pipe straight to jq."
 msgstr "कमांड JSON आउटपुट देते हैं, जिसे सीधे jq में पाइप कर सकते हैं।"
 
@@ -2964,14 +2982,11 @@ msgstr "कॉम्पैक्ट लेज़र"
 msgid "Compact media"
 msgstr "कॉम्पैक्ट मीडिया"
 
-msgid "Compact spacing: more dense"
-msgstr "सघन अंतराल: अधिक सघन"
-
 msgid "Complete data ownership"
 msgstr "डेटा पर पूरा स्वामित्व"
 
-msgid "Computing & Math"
-msgstr "कंप्यूटिंग और गणित"
+msgid "Computing & Software"
+msgstr "कंप्यूटिंग और सॉफ़्टवेयर"
 
 msgid "Concentric card"
 msgstr "संकेंद्रित कार्ड"
@@ -3216,9 +3231,6 @@ msgstr "रचनात्मक"
 msgid "Credit"
 msgstr "श्रेय"
 
-msgid "Culture & Arts"
-msgstr "संस्कृति और कला"
-
 msgid "Current plan"
 msgstr "मौजूदा प्लान"
 
@@ -3265,11 +3277,23 @@ msgstr "कस्टम आइकन"
 msgid "Customize"
 msgstr "अनुकूलित करें"
 
+msgid "Customize Header"
+msgstr "हेडर अनुकूलित करें"
+
+msgid "Customize Story"
+msgstr "लेख अनुकूलित करें"
+
 msgid "Customize auto-read by site or folder"
 msgstr "साइट या फ़ोल्डर के अनुसार ऑटो-रीड कस्टमाइज़ करें"
 
 msgid "Customize briefing sections and delivery schedule"
 msgstr "ब्रीफ़िंग के अनुभाग और डिलीवरी शेड्यूल अनुकूलित करें"
+
+msgid "Customize in Style →"
+msgstr "स्टाइल में अनुकूलित करें →"
+
+msgid "Customize story titles in Style →"
+msgstr "शैली → में लेख के शीर्षक कस्टमाइज़ करें"
 
 msgid "Customize with Claude Code"
 msgstr "Claude Code से अनुकूलित करें"
@@ -3356,6 +3380,9 @@ msgstr "डैश वाली वायर"
 
 msgid "Date"
 msgstr "तारीख"
+
+msgid "Date · Author"
+msgstr "तारीख · लेखक"
 
 #, python-format
 msgid "Date: %(value_1)s → %(value_2)s"
@@ -3469,6 +3496,9 @@ msgstr "प्रस्तुति"
 msgid "Density"
 msgstr "घनत्व"
 
+msgid "Density, fonts, and row styles live in the Style menu"
+msgstr "घनत्व, फ़ॉन्ट और पंक्ति की शैलियाँ शैली मेनू में हैं"
+
 msgid "Describe"
 msgstr "वर्णन करें"
 
@@ -3489,8 +3519,8 @@ msgstr ""
 "आप जिन फ़ीड को चाहते हैं, उनका वर्णन करना Premium Archive की सुविधा है। वर्णन के आधार पर खोजने के लिए "
 "अपग्रेड करें।"
 
-msgid "Design & Internet"
-msgstr "डिज़ाइन और इंटरनेट"
+msgid "Design & Craft"
+msgstr "डिज़ाइन और शिल्प"
 
 msgctxt "summary length"
 msgid "Detailed"
@@ -3604,12 +3634,6 @@ msgstr "डबल-क्लिक पर कुछ न करें"
 msgid "Don't see your subreddit? Subscribe directly by name."
 msgstr "अपना सबरेडिट नहीं दिख रहा? नाम से सीधे सदस्यता लें।"
 
-msgid "Don't show a preview, only show the story title"
-msgstr "पूर्वावलोकन न दिखाएँ, सिर्फ़ लेख का शीर्षक दिखाएँ"
-
-msgid "Don't show a thumbnail"
-msgstr "थंबनेल न दिखाएँ"
-
 msgid "Don't split folders for their size"
 msgstr "फ़ोल्डरों को उनके आकार के आधार पर न बाँटें"
 
@@ -3719,6 +3743,9 @@ msgstr ""
 "साइन अप करके सब्सक्राइब करने वाले हर व्यक्ति के लिए अपनी सदस्यता पर मुफ़्त समय पाएँ। उन्हें जो प्लान चाहिए,"
 " उसके अनुसार क्रेडिट बढ़ता है—कोई सीमा नहीं।"
 
+msgid "Economics & Finance"
+msgstr "अर्थशास्त्र और वित्त"
+
 msgid "Edge emblem"
 msgstr "किनारे का प्रतीक"
 
@@ -3739,6 +3766,9 @@ msgstr "संपादकीय लेख अपनी अलग स्क्�
 
 msgid "Education"
 msgstr "शिक्षा"
+
+msgid "Education & Learning"
+msgstr "शिक्षा और सीखना"
 
 msgid "Email"
 msgstr "ईमेल"
@@ -3802,6 +3832,12 @@ msgstr "सोशल सुविधाएँ चालू करें"
 
 msgid "Enable the sites you want"
 msgstr "अपनी पसंद की साइटें सक्षम करें"
+
+msgid "End"
+msgstr "अंत"
+
+msgid "Engineering & Hardware"
+msgstr "इंजीनियरिंग और हार्डवेयर"
 
 msgid "Engineers writing about how large systems fail"
 msgstr "इंजीनियर बड़े सिस्टम कैसे विफल होते हैं, इस बारे में लिखते हैं"
@@ -4535,6 +4571,9 @@ msgstr "फ़ॉन्ट"
 msgid "Food"
 msgstr "भोजन"
 
+msgid "Food & Travel"
+msgstr "भोजन और यात्रा"
+
 msgid "For Chrome & Edge"
 msgstr "Chrome और Edge के लिए"
 
@@ -4747,6 +4786,9 @@ msgstr "गैलरी पेपर"
 
 msgid "Games"
 msgstr "गेम"
+
+msgid "Games & Sports"
+msgstr "खेल और क्रीड़ा"
 
 msgid "Gaming"
 msgstr "गेमिंग"
@@ -4981,6 +5023,9 @@ msgstr "मुख्य समाचार"
 msgid "Health"
 msgstr "स्वास्थ्य"
 
+msgid "Health & Medicine"
+msgstr "स्वास्थ्य और चिकित्सा"
+
 #, python-format
 msgid "Hear the first %(count)s second read aloud. Premium Archive reads whole stories."
 msgid_plural "Hear the first %(count)s seconds read aloud. Premium Archive reads whole stories."
@@ -5073,6 +5118,9 @@ msgstr "हाइलाइट सेटिंग्स"
 
 msgid "History"
 msgstr "इतिहास"
+
+msgid "History & Biography"
+msgstr "इतिहास और जीवनी"
 
 msgid "Hollow rings"
 msgstr "खोखले छल्ले"
@@ -5170,11 +5218,14 @@ msgstr "छवि क्लासिफ़ायर"
 msgid "Image must be smaller than 5MB"
 msgstr "तस्वीर 5MB से छोटी होनी चाहिए"
 
-msgid "Image preview"
-msgstr "छवि पूर्वावलोकन"
-
 msgid "Image prompt"
 msgstr "छवि प्रॉम्प्ट"
+
+msgid "Image side"
+msgstr "छवि की तरफ़"
+
+msgid "Image size"
+msgstr "चित्र का आकार"
 
 msgid "Images"
 msgstr "छवियाँ"
@@ -5352,6 +5403,9 @@ msgstr "इंटेलिजेंस प्रशिक्षण"
 
 msgid "Interactions"
 msgstr "इंटरैक्शन"
+
+msgid "Internet & Digital Culture"
+msgstr "इंटरनेट और डिजिटल संस्कृति"
 
 #, python-format
 msgid "Into %(folder)s, then removed"
@@ -5558,18 +5612,6 @@ msgstr "भाषा और समय"
 msgid "Large"
 msgstr "बड़ा"
 
-msgid "Large image thumbnail on the left"
-msgstr "बाईं ओर बड़ा छवि थंबनेल"
-
-msgid "Large image thumbnail on the right"
-msgstr "दाईं ओर बड़ा थंबनेल"
-
-msgid "Large, left"
-msgstr "बड़ा, बाईं ओर"
-
-msgid "Large, right"
-msgstr "बड़ा, दाईं ओर"
-
 msgid "Larger lede"
 msgstr "बड़ा परिचयात्मक पाठ"
 
@@ -5661,8 +5703,8 @@ msgstr "चलिए शुरू करें "
 msgid "Let's get some sites to read."
 msgstr "आइए, पढ़ने के लिए कुछ साइटें ढूँढ़ें।"
 
-msgid "Life & Mind"
-msgstr "जीवन और मन"
+msgid "Life & Relationships"
+msgstr "जीवन और रिश्ते"
 
 msgid "Light"
 msgstr "हल्का"
@@ -6072,6 +6114,9 @@ msgstr "मेल खाते लेख छिपे रहते हैं, �
 msgid "Matching stories show in Focus"
 msgstr "मेल खाते लेख फ़ोकस में दिखते हैं"
 
+msgid "Math & Physics"
+msgstr "गणित और भौतिकी"
+
 msgid "Maximum shortcuts reached for this action. Remove one first."
 msgstr "इस कार्रवाई के लिए अधिकतम शॉर्टकट पहुँच गए हैं। पहले एक हटाएँ।"
 
@@ -6124,6 +6169,9 @@ msgstr "मीटर"
 
 msgid "Microphone blocked - click the lock icon in your browser's address bar to enable"
 msgstr "माइक्रोफ़ोन ब्लॉक है - इसे चालू करने के लिए अपने ब्राउज़र के एड्रेस बार में लॉक आइकन पर क्लिक करें"
+
+msgid "Middle"
+msgstr "मध्य"
 
 msgid "Misc"
 msgstr "विविध"
@@ -7291,6 +7339,9 @@ msgstr "विकल्प 4:"
 msgid "Options"
 msgstr "विकल्प"
 
+msgid "Order"
+msgstr "क्रम"
+
 msgid "Order: Newest first"
 msgstr "क्रम: नवीनतम पहले"
 
@@ -7441,6 +7492,9 @@ msgstr "व्यक्तिगत निबंध"
 msgid "Personal blogs about restoring old houses"
 msgstr "पुराने घरों की मरम्मत करने के बारे में निजी ब्लॉग"
 
+msgid "Philosophy & Ideas"
+msgstr "दर्शन और विचार"
+
 msgid "Photo left"
 msgstr "फ़ोटो बाईं ओर"
 
@@ -7558,6 +7612,9 @@ msgstr "इसे --server या NEWSBLUR_SERVER एनवायरनमें
 
 msgid "Polaroid"
 msgstr "पोलरॉइड"
+
+msgid "Politics & Law"
+msgstr "राजनीति और क़ानून"
 
 msgid "Popular"
 msgstr "लोकप्रिय"
@@ -7712,6 +7769,9 @@ msgid_plural "Previewing %(seconds)s seconds. Premium Archive unlocks full stori
 msgstr[0] "%(seconds)s सेकंड का प्रीव्यू चल रहा है। Premium Archive से पूरे लेख सुनने की सुविधा मिलती है"
 msgstr[1] "%(seconds)s सेकंड का प्रीव्यू चल रहा है। Premium Archive से पूरे लेख सुनने की सुविधा मिलती है"
 
+msgid "Previews & style"
+msgstr "पूर्वावलोकन और शैली"
+
 msgid "Previous folder"
 msgstr "पिछला फ़ोल्डर"
 
@@ -7800,6 +7860,9 @@ msgstr "प्रस्ताव दिया जा रहा है…"
 
 msgid "Protected:"
 msgstr "सुरक्षित:"
+
+msgid "Psychology & Mind"
+msgstr "मनोविज्ञान और मन"
 
 msgid "Public blurblog sharing"
 msgstr "सार्वजनिक Blurblog साझा करना"
@@ -8041,6 +8104,9 @@ msgstr "हालिया होने का क्रम"
 msgid "Recent interactions"
 msgstr "हाल की गतिविधियाँ"
 
+msgid "Recent searches"
+msgstr "हाल की खोजें"
+
 msgid "Recently added feeds that are gaining subscribers"
 msgstr "हाल ही में जोड़ी गई फ़ीड, जिनके सदस्य बढ़ रहे हैं"
 
@@ -8147,6 +8213,9 @@ msgstr "लेखों के शीर्षकों के ऊपर सं�
 msgid "Related stories are only available for premium subscribers."
 msgstr "संबंधित लेख केवल प्रीमियम सदस्यों के लिए उपलब्ध हैं।"
 
+msgid "Religion & Spirituality"
+msgstr "धर्म और आध्यात्मिकता"
+
 msgid "Reload NewsBlur"
 msgstr "NewsBlur फिर से लोड करें"
 
@@ -8172,6 +8241,9 @@ msgstr "अगला सुनें सूची से हटाएँ"
 
 msgid "Remove from history"
 msgstr "इतिहास से हटाएँ"
+
+msgid "Remove from recent searches"
+msgstr "हाल की खोजों से हटाएँ"
 
 msgid "Remove quote"
 msgstr "उद्धरण हटाएँ"
@@ -8410,9 +8482,6 @@ msgstr "गोल किनारे वाले पिल"
 msgid "Row wash"
 msgstr "पंक्ति का हल्का रंग"
 
-msgid "Rows in the sidebar and the story list"
-msgstr "साइडबार और लेख सूची की पंक्तियाँ"
-
 msgid "Ruled card"
 msgstr "रेखांकित कार्ड"
 
@@ -8584,9 +8653,6 @@ msgstr ""
 msgid "Science"
 msgstr "विज्ञान"
 
-msgid "Science & Nature"
-msgstr ""
-
 msgid "Scientists explaining new research in plain language"
 msgstr "वैज्ञानिक नए शोध को सरल भाषा में समझाते हुए"
 
@@ -8667,6 +8733,9 @@ msgstr "फिर से खोजें"
 
 msgid "Search archives..."
 msgstr "आर्काइव में खोजें..."
+
+msgid "Search by description"
+msgstr "विवरण से खोजें"
 
 msgid "Search by name, keyword, or paste a URL..."
 msgstr "नाम, कीवर्ड से खोजें या URL पेस्ट करें..."
@@ -8878,9 +8947,6 @@ msgstr "लेख शीर्षकों में किसी लेख क�
 msgid "Self-Hosted"
 msgstr "स्वयं-होस्टेड"
 
-msgid "Semantic"
-msgstr "सिमैंटिक"
-
 msgid "Semantic matching finds stories about the same topic with different headlines"
 msgstr "अर्थ-आधारित मिलान अलग-अलग हेडलाइन वाले, एक ही विषय के लेख ढूँढता है"
 
@@ -9062,9 +9128,6 @@ msgstr "दिखाएँ"
 
 msgid "Show Folders"
 msgstr "फ़ोल्डर दिखाएँ"
-
-msgid "Show a preview of the story"
-msgstr "लेख का पूर्वावलोकन दिखाएँ"
 
 msgid "Show all animations"
 msgstr "सभी एनिमेशन दिखाएँ"
@@ -9321,18 +9384,6 @@ msgstr "छोटा"
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "सबसे तेज़ी से बढ़ते सब्सक्राइबर वाली छोटी फ़ीड"
 
-msgid "Small image thumbnail on the left"
-msgstr "बाईं ओर छोटा छवि थंबनेल"
-
-msgid "Small image thumbnail on the right"
-msgstr "दाईं ओर छोटा छवि थंबनेल"
-
-msgid "Small, left"
-msgstr "छोटा, बाईं ओर"
-
-msgid "Small, right"
-msgstr "छोटा, दाईं ओर"
-
 msgid "Smoked glass"
 msgstr "धुँधला काँच"
 
@@ -9351,8 +9402,8 @@ msgstr "सोशल कनेक्शन"
 msgid "Social features"
 msgstr "सोशल सुविधाएँ"
 
-msgid "Society & History"
-msgstr "समाज और इतिहास"
+msgid "Society & Institutions"
+msgstr "समाज और संस्थाएँ"
 
 msgid "Soft"
 msgstr "नरम"
@@ -9462,6 +9513,9 @@ msgstr "स्रोत"
 msgid "Source feeds"
 msgstr "स्रोत फ़ीड"
 
+msgid "Space & Astronomy"
+msgstr "अंतरिक्ष और खगोल विज्ञान"
+
 msgid "Space bar"
 msgstr "स्पेस बार"
 
@@ -9471,8 +9525,8 @@ msgstr "स्पेस बार की क्रिया"
 msgid "Space bar page down distance as percentage of screen"
 msgstr "स्पेसबार से पेज नीचे करने की दूरी, स्क्रीन के प्रतिशत के रूप में"
 
-msgid "Spacing"
-msgstr "अंतराल"
+msgid "Spacing & fonts"
+msgstr "अंतराल और फ़ॉन्ट"
 
 msgid "Spanish"
 msgstr "स्पैनिश"
@@ -9594,6 +9648,9 @@ msgstr "मौजूदा लेख को तारांकित करे�
 
 msgid "Stars"
 msgstr "स्टार"
+
+msgid "Start"
+msgstr "शुरू करें"
 
 msgid "Start Training Site by Site"
 msgstr "हर साइट के लिए अलग-अलग प्रशिक्षण शुरू करें"
@@ -9817,9 +9874,6 @@ msgstr "लेख कार्ड अपनी अलग स्क्रीन �
 
 msgid "Story clustering"
 msgstr "लेख क्लस्टरिंग"
-
-msgid "Story content preview"
-msgstr "लेख सामग्री का पूर्वावलोकन"
 
 msgid "Story highlights"
 msgstr "लेख की हाइलाइट्स"
@@ -10217,6 +10271,9 @@ msgstr "इस दृश्य में टेक्स्ट फ़िल्�
 
 msgid "Text only"
 msgstr "केवल टेक्स्ट"
+
+msgid "Text previews, image previews, image side, and row styles live in the Style menu"
+msgstr "पाठ पूर्वावलोकन, छवि पूर्वावलोकन, छवि की तरफ़ और पंक्ति शैलियाँ, शैली मेनू में हैं"
 
 msgid "Text size"
 msgstr "पाठ का आकार"
@@ -10738,9 +10795,6 @@ msgstr "शीर्षक के वाक्यांश"
 
 msgid "Title Regex"
 msgstr "शीर्षक रेगेक्स"
-
-msgid "Title and preview"
-msgstr "शीर्षक और पूर्वावलोकन"
 
 #, python-format
 msgid "Title filters found no stories in %(context)s."
@@ -11762,6 +11816,9 @@ msgstr "किसी भी वेबसाइट पर काम करता 
 
 msgid "Works with social media profiles, job boards, product pages, and more"
 msgstr "सोशल मीडिया प्रोफ़ाइल, जॉब बोर्ड, उत्पाद पेज और अन्य के साथ काम करता है"
+
+msgid "Writing & Literature"
+msgstr "लेखन और साहित्य"
 
 msgid "Writing style"
 msgstr "लेखन शैली"

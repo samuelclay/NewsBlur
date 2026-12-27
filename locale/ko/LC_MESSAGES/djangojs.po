@@ -1394,8 +1394,8 @@ msgstr "이 사이트의 텍스트 분류기는 한 달에 크레딧을 1개 미
 msgid "A to Z"
 msgstr "가나다순"
 
-msgid "AI"
-msgstr "AI"
+msgid "AI & Machine Learning"
+msgstr "AI 및 머신러닝"
 
 msgid "AI Model"
 msgstr "AI 모델"
@@ -1425,6 +1425,9 @@ msgstr "API 요청 수"
 #, python-format
 msgid "About %(cost)s this month at your pace."
 msgstr "현재 속도로 사용하면 이번 달 약 %(cost)s입니다."
+
+msgid "Above"
+msgstr "위"
 
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "물론입니다. 트레이너를 열고 좋아요나 싫어요 표시를 삭제해 초기화하세요."
@@ -1936,6 +1939,9 @@ msgstr "화살표 키로 스크롤하는 거리(픽셀)"
 msgid "Arrows"
 msgstr "화살표"
 
+msgid "Arts, Film & Music"
+msgstr "예술, 영화 및 음악"
+
 msgid "As a reminder, use the intelligence slider to select a filter:"
 msgstr "필터를 선택하려면 인텔리전스 슬라이더를 사용하세요."
 
@@ -2040,6 +2046,9 @@ msgstr "작성자 필터에 해당하는 스토리가 이 보기에서 발견되
 msgid "Author name"
 msgstr "작성자 이름"
 
+msgid "Author · Date"
+msgstr "작성자 · 날짜"
+
 msgid "Author: "
 msgstr "작성자: "
 
@@ -2138,6 +2147,9 @@ msgstr "학습 시작"
 msgid "Behavior"
 msgstr "동작"
 
+msgid "Below"
+msgstr "아래"
+
 msgid "Below the story"
 msgstr "스토리 아래"
 
@@ -2159,6 +2171,9 @@ msgstr "Esc 키 지정"
 
 msgid "Bio"
 msgstr "소개"
+
+msgid "Biology & Nature"
+msgstr "생물학 및 자연"
 
 msgid "Black ink badge"
 msgstr "검은 잉크 배지"
@@ -2323,8 +2338,8 @@ msgstr "글머리 기호"
 msgid "Bullets"
 msgstr "글머리 기호"
 
-msgid "Business & Economics"
-msgstr "비즈니스 및 경제"
+msgid "Business & Startups"
+msgstr "비즈니스 및 스타트업"
 
 msgid "Buttons"
 msgstr "버튼"
@@ -2578,6 +2593,9 @@ msgstr "폴더 아이콘 선택"
 msgid "Choosing sites for each folder"
 msgstr "폴더별 사이트 선택"
 
+msgid "Cities & Architecture"
+msgstr "도시 및 건축"
+
 msgid ""
 "Classic NewsBlur keys plus defaults for views (1–4), folders ([ / ]), text view (w), theme (d), and "
 "preferences (,)."
@@ -2688,6 +2706,9 @@ msgstr "클라이언트 ID"
 msgid "Client secret"
 msgstr "클라이언트 비밀 키"
 
+msgid "Climate & Energy"
+msgstr "기후 및 에너지"
+
 msgid "Clock"
 msgstr "시계"
 
@@ -2760,9 +2781,6 @@ msgstr "열"
 msgid "Comfortable"
 msgstr "편안하게"
 
-msgid "Comfortable spacing: less dense"
-msgstr "편안한 간격: 덜 빽빽하게"
-
 msgid "Commands output JSON you can pipe straight to jq."
 msgstr "명령어 출력은 jq에 바로 전달할 수 있는 JSON입니다."
 
@@ -2790,14 +2808,11 @@ msgstr "간결한 원장"
 msgid "Compact media"
 msgstr "간결한 미디어"
 
-msgid "Compact spacing: more dense"
-msgstr "간격 좁게: 더 촘촘하게"
-
 msgid "Complete data ownership"
 msgstr "완전한 데이터 소유권"
 
-msgid "Computing & Math"
-msgstr "컴퓨터 및 수학"
+msgid "Computing & Software"
+msgstr "컴퓨팅 및 소프트웨어"
 
 msgid "Concentric card"
 msgstr "동심원 카드"
@@ -3036,9 +3051,6 @@ msgstr "크리에이티브"
 msgid "Credit"
 msgstr "크레딧"
 
-msgid "Culture & Arts"
-msgstr "문화 및 예술"
-
 msgid "Current plan"
 msgstr "현재 요금제"
 
@@ -3085,11 +3097,23 @@ msgstr "사용자 지정 아이콘"
 msgid "Customize"
 msgstr "맞춤 설정"
 
+msgid "Customize Header"
+msgstr "헤더 사용자 지정"
+
+msgid "Customize Story"
+msgstr "스토리 맞춤 설정"
+
 msgid "Customize auto-read by site or folder"
 msgstr "사이트 또는 폴더별 자동 읽기 설정"
 
 msgid "Customize briefing sections and delivery schedule"
 msgstr "브리핑 섹션과 전송 일정을 맞춤 설정하세요"
+
+msgid "Customize in Style →"
+msgstr "스타일에서 맞춤 설정 →"
+
+msgid "Customize story titles in Style →"
+msgstr "스타일에서 스토리 제목을 맞춤 설정 →"
 
 msgid "Customize with Claude Code"
 msgstr "Claude Code로 맞춤 설정"
@@ -3172,6 +3196,9 @@ msgstr "점선 와이어"
 
 msgid "Date"
 msgstr "날짜"
+
+msgid "Date · Author"
+msgstr "날짜 · 작성자"
 
 #, python-format
 msgid "Date: %(value_1)s → %(value_2)s"
@@ -3284,6 +3311,9 @@ msgstr "전달 방식"
 msgid "Density"
 msgstr "밀도"
 
+msgid "Density, fonts, and row styles live in the Style menu"
+msgstr "밀도, 글꼴 및 행 스타일은 스타일 메뉴에서 설정할 수 있습니다"
+
 msgid "Describe"
 msgstr "설명"
 
@@ -3302,8 +3332,8 @@ msgstr "읽고 싶은 내용을 설명하면 NewsBlur에서 일치하는 피드�
 msgid "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description."
 msgstr "원하는 피드를 설명하는 기능은 프리미엄 아카이브 기능입니다. 설명으로 검색하려면 업그레이드하세요."
 
-msgid "Design & Internet"
-msgstr "디자인 및 인터넷"
+msgid "Design & Craft"
+msgstr "디자인 및 공예"
 
 msgctxt "summary length"
 msgid "Detailed"
@@ -3417,12 +3447,6 @@ msgstr "더블클릭해도 아무 작업도 하지 않음"
 msgid "Don't see your subreddit? Subscribe directly by name."
 msgstr "원하는 서브레딧이 없나요? 이름으로 직접 구독하세요."
 
-msgid "Don't show a preview, only show the story title"
-msgstr "미리보기 없이 스토리 제목만 표시"
-
-msgid "Don't show a thumbnail"
-msgstr "미리보기 이미지를 표시하지 않음"
-
 msgid "Don't split folders for their size"
 msgstr "크기에 따라 폴더를 분할하지 않기"
 
@@ -3526,6 +3550,9 @@ msgid ""
 "what they pick — no cap."
 msgstr "가입하고 구독하는 사람마다 구독 기간을 무료로 추가로 받으세요. 추가 기간은 선택한 구독에 따라 달라지며 한도는 없습니다."
 
+msgid "Economics & Finance"
+msgstr "경제 및 금융"
+
 msgid "Edge emblem"
 msgstr "가장자리 엠블럼"
 
@@ -3546,6 +3573,9 @@ msgstr "편집 스토리는 별도 화면에서 열립니다"
 
 msgid "Education"
 msgstr "교육"
+
+msgid "Education & Learning"
+msgstr "교육 및 학습"
 
 msgid "Email"
 msgstr "이메일"
@@ -3608,6 +3638,12 @@ msgstr "소셜 기능 사용"
 
 msgid "Enable the sites you want"
 msgstr "원하는 사이트를 활성화하세요"
+
+msgid "End"
+msgstr "끝"
+
+msgid "Engineering & Hardware"
+msgstr "엔지니어링 및 하드웨어"
 
 msgid "Engineers writing about how large systems fail"
 msgstr "대규모 시스템이 어떻게 실패하는지 다루는 엔지니어들의 글"
@@ -4330,6 +4366,9 @@ msgstr "글꼴"
 msgid "Food"
 msgstr "음식"
 
+msgid "Food & Travel"
+msgstr "음식 및 여행"
+
 msgid "For Chrome & Edge"
 msgstr "Chrome 및 Edge용"
 
@@ -4539,6 +4578,9 @@ msgstr "갤러리 용지"
 
 msgid "Games"
 msgstr "게임"
+
+msgid "Games & Sports"
+msgstr "게임 및 스포츠"
 
 msgid "Gaming"
 msgstr "게임"
@@ -4766,6 +4808,9 @@ msgstr "헤드라인"
 msgid "Health"
 msgstr "건강"
 
+msgid "Health & Medicine"
+msgstr "건강 및 의학"
+
 #, python-format
 msgid "Hear the first %(count)s second read aloud. Premium Archive reads whole stories."
 msgid_plural "Hear the first %(count)s seconds read aloud. Premium Archive reads whole stories."
@@ -4857,6 +4902,9 @@ msgstr "하이라이트 설정"
 
 msgid "History"
 msgstr "기록"
+
+msgid "History & Biography"
+msgstr "역사 및 전기"
 
 msgid "Hollow rings"
 msgstr "속이 빈 링"
@@ -4952,11 +5000,14 @@ msgstr "이미지 분류기"
 msgid "Image must be smaller than 5MB"
 msgstr "이미지는 5MB보다 작아야 합니다"
 
-msgid "Image preview"
-msgstr "이미지 미리보기"
-
 msgid "Image prompt"
 msgstr "이미지 프롬프트"
+
+msgid "Image side"
+msgstr "이미지 위치"
+
+msgid "Image size"
+msgstr "이미지 크기"
 
 msgid "Images"
 msgstr "이미지"
@@ -5127,6 +5178,9 @@ msgstr "인텔리전스 학습"
 
 msgid "Interactions"
 msgstr "상호작용"
+
+msgid "Internet & Digital Culture"
+msgstr "인터넷 및 디지털 문화"
 
 #, python-format
 msgid "Into %(folder)s, then removed"
@@ -5332,18 +5386,6 @@ msgstr "언어 및 시간"
 msgid "Large"
 msgstr "크게"
 
-msgid "Large image thumbnail on the left"
-msgstr "왼쪽에 큰 이미지 썸네일"
-
-msgid "Large image thumbnail on the right"
-msgstr "오른쪽에 큰 이미지 썸네일 표시"
-
-msgid "Large, left"
-msgstr "왼쪽에 크게"
-
-msgid "Large, right"
-msgstr "크게, 오른쪽"
-
 msgid "Larger lede"
 msgstr "리드 문장 크게"
 
@@ -5434,8 +5476,8 @@ msgstr "시작해 볼까요 "
 msgid "Let's get some sites to read."
 msgstr "읽을 사이트를 추가해 보세요."
 
-msgid "Life & Mind"
-msgstr "삶과 마음"
+msgid "Life & Relationships"
+msgstr "생활 및 인간관계"
 
 msgid "Light"
 msgstr "밝게"
@@ -5833,6 +5875,9 @@ msgstr "좋아요에도 일치하는 경우를 제외하면 일치하는 스토�
 msgid "Matching stories show in Focus"
 msgstr "일치하는 스토리는 집중에 표시됩니다"
 
+msgid "Math & Physics"
+msgstr "수학 및 물리학"
+
 msgid "Maximum shortcuts reached for this action. Remove one first."
 msgstr "이 작업에 설정할 수 있는 단축키가 최대 개수에 도달했습니다. 먼저 하나를 삭제하세요."
 
@@ -5883,6 +5928,9 @@ msgstr "미터"
 
 msgid "Microphone blocked - click the lock icon in your browser's address bar to enable"
 msgstr "마이크가 차단되었습니다. 사용하려면 브라우저 주소 표시줄의 자물쇠 아이콘을 클릭하세요."
+
+msgid "Middle"
+msgstr "가운데"
 
 msgid "Misc"
 msgstr "기타"
@@ -7018,6 +7066,9 @@ msgstr "옵션 4:"
 msgid "Options"
 msgstr "옵션"
 
+msgid "Order"
+msgstr "순서"
+
 msgid "Order: Newest first"
 msgstr "정렬: 최신순"
 
@@ -7164,6 +7215,9 @@ msgstr "개인 에세이"
 msgid "Personal blogs about restoring old houses"
 msgstr "오래된 집을 수리하는 개인 블로그"
 
+msgid "Philosophy & Ideas"
+msgstr "철학 및 사상"
+
 msgid "Photo left"
 msgstr "왼쪽 사진"
 
@@ -7280,6 +7334,9 @@ msgstr "--server 또는 NEWSBLUR_SERVER 환경 변수를 사용해 자체 호스
 
 msgid "Polaroid"
 msgstr "폴라로이드"
+
+msgid "Politics & Law"
+msgstr "정치 및 법률"
 
 msgid "Popular"
 msgstr "인기"
@@ -7430,6 +7487,9 @@ msgid "Previewing %(seconds)s second. Premium Archive unlocks full stories"
 msgid_plural "Previewing %(seconds)s seconds. Premium Archive unlocks full stories"
 msgstr[0] "%(seconds)s초 미리 보는 중입니다. 프리미엄 아카이브에서 전체 스토리를 이용할 수 있습니다"
 
+msgid "Previews & style"
+msgstr "미리보기 및 스타일"
+
 msgid "Previous folder"
 msgstr "이전 폴더"
 
@@ -7518,6 +7578,9 @@ msgstr "제안 작성 중..."
 
 msgid "Protected:"
 msgstr "보호됨:"
+
+msgid "Psychology & Mind"
+msgstr "심리 및 정신"
 
 msgid "Public blurblog sharing"
 msgstr "Blurblog 공개 공유"
@@ -7748,6 +7811,9 @@ msgstr "최근순"
 msgid "Recent interactions"
 msgstr "최근 상호작용"
 
+msgid "Recent searches"
+msgstr "최근 검색"
+
 msgid "Recently added feeds that are gaining subscribers"
 msgstr "최근 추가되어 구독자가 늘고 있는 피드"
 
@@ -7854,6 +7920,9 @@ msgstr "스토리 제목 위에 관련 사이트 표시"
 msgid "Related stories are only available for premium subscribers."
 msgstr "관련 스토리는 프리미엄 구독자만 이용할 수 있습니다."
 
+msgid "Religion & Spirituality"
+msgstr "종교 및 영성"
+
 msgid "Reload NewsBlur"
 msgstr "NewsBlur 새로고침"
 
@@ -7879,6 +7948,9 @@ msgstr "다음 재생 목록에서 삭제"
 
 msgid "Remove from history"
 msgstr "기록에서 삭제"
+
+msgid "Remove from recent searches"
+msgstr "최근 검색에서 삭제"
 
 msgid "Remove quote"
 msgstr "인용문 제거"
@@ -8114,9 +8186,6 @@ msgstr "둥근 알약 모양"
 msgid "Row wash"
 msgstr "행 배경"
 
-msgid "Rows in the sidebar and the story list"
-msgstr "사이드바와 스토리 목록의 행"
-
 msgid "Ruled card"
 msgstr "테두리 카드"
 
@@ -8280,9 +8349,6 @@ msgstr "예약 브리핑을 이용하려면 프리미엄 아카이브 구독이 
 msgid "Science"
 msgstr "과학"
 
-msgid "Science & Nature"
-msgstr "과학 및 자연"
-
 msgid "Scientists explaining new research in plain language"
 msgstr "새로운 연구를 쉬운 말로 설명하는 과학자들"
 
@@ -8363,6 +8429,9 @@ msgstr "다시 검색"
 
 msgid "Search archives..."
 msgstr "보관된 항목 검색..."
+
+msgid "Search by description"
+msgstr "설명으로 검색"
 
 msgid "Search by name, keyword, or paste a URL..."
 msgstr "이름이나 키워드로 검색하거나 URL을 붙여넣으세요..."
@@ -8569,9 +8638,6 @@ msgstr "스토리 제목 목록에서 스토리를 선택하면 읽음으로 표
 msgid "Self-Hosted"
 msgstr "직접 호스팅"
 
-msgid "Semantic"
-msgstr "시맨틱"
-
 msgid "Semantic matching finds stories about the same topic with different headlines"
 msgstr "의미 기반 매칭으로 제목이 달라도 같은 주제를 다룬 스토리를 찾습니다"
 
@@ -8747,9 +8813,6 @@ msgstr "표시"
 
 msgid "Show Folders"
 msgstr "폴더 표시"
-
-msgid "Show a preview of the story"
-msgstr "스토리 미리보기 표시"
 
 msgid "Show all animations"
 msgstr "모든 애니메이션 표시"
@@ -9001,18 +9064,6 @@ msgstr "작게"
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "구독자 수가 가장 빠르게 증가하는 소규모 피드"
 
-msgid "Small image thumbnail on the left"
-msgstr "왼쪽의 작은 이미지 미리보기"
-
-msgid "Small image thumbnail on the right"
-msgstr "오른쪽에 작은 이미지 미리보기"
-
-msgid "Small, left"
-msgstr "작게, 왼쪽"
-
-msgid "Small, right"
-msgstr "작게, 오른쪽"
-
 msgid "Smoked glass"
 msgstr "스모크 글라스"
 
@@ -9031,8 +9082,8 @@ msgstr "소셜 연결"
 msgid "Social features"
 msgstr "소셜 기능"
 
-msgid "Society & History"
-msgstr "사회 및 역사"
+msgid "Society & Institutions"
+msgstr "사회 및 제도"
 
 msgid "Soft"
 msgstr "부드럽게"
@@ -9142,6 +9193,9 @@ msgstr "출처"
 msgid "Source feeds"
 msgstr "소스 피드"
 
+msgid "Space & Astronomy"
+msgstr "우주 및 천문학"
+
 msgid "Space bar"
 msgstr "스페이스바"
 
@@ -9151,8 +9205,8 @@ msgstr "스페이스바 동작"
 msgid "Space bar page down distance as percentage of screen"
 msgstr "스페이스바 페이지 아래 이동 거리(화면 비율)"
 
-msgid "Spacing"
-msgstr "간격"
+msgid "Spacing & fonts"
+msgstr "간격 및 글꼴"
 
 msgid "Spanish"
 msgstr "스페인어"
@@ -9270,6 +9324,9 @@ msgstr "현재 스토리 별표 표시 또는 취소"
 
 msgid "Stars"
 msgstr "별표"
+
+msgid "Start"
+msgstr "시작"
 
 msgid "Start Training Site by Site"
 msgstr "사이트별로 학습 시작"
@@ -9491,9 +9548,6 @@ msgstr "스토리 카드를 별도 화면에서 열기"
 
 msgid "Story clustering"
 msgstr "스토리 클러스터링"
-
-msgid "Story content preview"
-msgstr "스토리 콘텐츠 미리보기"
 
 msgid "Story highlights"
 msgstr "스토리 하이라이트"
@@ -9884,6 +9938,9 @@ msgstr "이 보기에서 텍스트 필터에 해당하는 스토리가 없습니
 
 msgid "Text only"
 msgstr "텍스트만"
+
+msgid "Text previews, image previews, image side, and row styles live in the Style menu"
+msgstr "텍스트 미리보기, 이미지 미리보기, 이미지 위치 및 행 스타일은 스타일 메뉴에서 설정할 수 있습니다"
 
 msgid "Text size"
 msgstr "텍스트 크기"
@@ -10368,9 +10425,6 @@ msgstr "제목 문구"
 
 msgid "Title Regex"
 msgstr "제목 정규식"
-
-msgid "Title and preview"
-msgstr "제목 및 미리 보기"
 
 #, python-format
 msgid "Title filters found no stories in %(context)s."
@@ -11358,6 +11412,9 @@ msgstr "모든 웹사이트에서 사용 가능"
 
 msgid "Works with social media profiles, job boards, product pages, and more"
 msgstr "소셜 미디어 프로필, 채용 게시판, 제품 페이지 등에서 사용할 수 있습니다"
+
+msgid "Writing & Literature"
+msgstr "글쓰기 및 문학"
 
 msgid "Writing style"
 msgstr "글쓰기 스타일"

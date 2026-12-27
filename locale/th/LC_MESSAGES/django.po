@@ -10290,6 +10290,9 @@ msgstr "PDF และ EPUB"
 msgid "POST required"
 msgstr "ต้องใช้ POST"
 
+msgid "POST required."
+msgstr "ต้องใช้ POST"
+
 msgid "Page down or up through a story, and move on to the next or previous unread story at the end"
 msgstr "เลื่อนลงหรือขึ้นในบทความ แล้วไปยังบทความที่ยังไม่อ่านถัดไปหรือก่อนหน้าเมื่ออ่านจบ"
 
@@ -11154,6 +11157,9 @@ msgstr "กรอกอีเมลของคุณ<br>ลงในช่อ�
 
 msgid "Query is required"
 msgstr "ต้องระบุคำค้นหา"
+
+msgid "Query or clear_all is required."
+msgstr "ต้องระบุ Query หรือ clear_all"
 
 msgid "Questions"
 msgstr "คำถาม"

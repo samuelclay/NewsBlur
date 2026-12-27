@@ -1400,8 +1400,8 @@ msgstr "ตัวจำแนกข้อความบนเว็บไซต
 msgid "A to Z"
 msgstr "ก ถึง ฮ"
 
-msgid "AI"
-msgstr "AI"
+msgid "AI & Machine Learning"
+msgstr "AI และแมชชีนเลิร์นนิง"
 
 msgid "AI Model"
 msgstr "โมเดล AI"
@@ -1431,6 +1431,9 @@ msgstr "คำขอ API"
 #, python-format
 msgid "About %(cost)s this month at your pace."
 msgstr "คาดว่าจะใช้ประมาณ %(cost)s ในเดือนนี้ตามอัตราการใช้งานของคุณ"
+
+msgid "Above"
+msgstr "ด้านบน"
 
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "ได้แน่นอน เปิดเครื่องมือฝึก แล้วลบเครื่องหมายชอบหรือไม่ชอบเพื่อรีเซ็ต"
@@ -1954,6 +1957,9 @@ msgstr "ระยะเลื่อนด้วยปุ่มลูกศรเ
 msgid "Arrows"
 msgstr "ลูกศร"
 
+msgid "Arts, Film & Music"
+msgstr "ศิลปะ ภาพยนตร์ และดนตรี"
+
 msgid "As a reminder, use the intelligence slider to select a filter:"
 msgstr "โปรดใช้แถบเลื่อนระดับการคัดกรองเพื่อเลือกตัวกรอง:"
 
@@ -2058,6 +2064,9 @@ msgstr "ตัวกรองผู้เขียนไม่พบบทคว
 msgid "Author name"
 msgstr "ชื่อผู้เขียน"
 
+msgid "Author · Date"
+msgstr "ผู้เขียน · วันที่"
+
 msgid "Author: "
 msgstr "ผู้เขียน: "
 
@@ -2156,6 +2165,9 @@ msgstr "เริ่มฝึก"
 msgid "Behavior"
 msgstr "ลักษณะการทำงาน"
 
+msgid "Below"
+msgstr "ด้านล่าง"
+
 msgid "Below the story"
 msgstr "ใต้บทความ"
 
@@ -2177,6 +2189,9 @@ msgstr "กำหนดปุ่ม Esc"
 
 msgid "Bio"
 msgstr "ประวัติส่วนตัว"
+
+msgid "Biology & Nature"
+msgstr "ชีววิทยาและธรรมชาติ"
 
 msgid "Black ink badge"
 msgstr "ป้ายหมึกดำ"
@@ -2345,8 +2360,8 @@ msgstr "หัวข้อย่อย"
 msgid "Bullets"
 msgstr "หัวข้อย่อย"
 
-msgid "Business & Economics"
-msgstr "ธุรกิจและเศรษฐศาสตร์"
+msgid "Business & Startups"
+msgstr "ธุรกิจและสตาร์ตอัป"
 
 msgid "Buttons"
 msgstr "ปุ่ม"
@@ -2600,6 +2615,9 @@ msgstr "เลือกไอคอนโฟลเดอร์"
 msgid "Choosing sites for each folder"
 msgstr "เลือกเว็บไซต์สำหรับแต่ละโฟลเดอร์"
 
+msgid "Cities & Architecture"
+msgstr "เมืองและสถาปัตยกรรม"
+
 msgid ""
 "Classic NewsBlur keys plus defaults for views (1–4), folders ([ / ]), text view (w), theme (d), and "
 "preferences (,)."
@@ -2714,6 +2732,9 @@ msgstr "รหัสไคลเอนต์"
 msgid "Client secret"
 msgstr "รหัสลับไคลเอนต์"
 
+msgid "Climate & Energy"
+msgstr "ภูมิอากาศและพลังงาน"
+
 msgid "Clock"
 msgstr "นาฬิกา"
 
@@ -2786,9 +2807,6 @@ msgstr "คอลัมน์"
 msgid "Comfortable"
 msgstr "สบายตา"
 
-msgid "Comfortable spacing: less dense"
-msgstr "ระยะห่างสบายตา: แน่นน้อยลง"
-
 msgid "Commands output JSON you can pipe straight to jq."
 msgstr "คำสั่งจะแสดงผลเป็น JSON ซึ่งส่งต่อเข้า jq ได้โดยตรง"
 
@@ -2816,14 +2834,11 @@ msgstr "บัญชีรายการแบบกะทัดรัด"
 msgid "Compact media"
 msgstr "สื่อขนาดกะทัดรัด"
 
-msgid "Compact spacing: more dense"
-msgstr "ระยะห่างกะทัดรัด: แน่นขึ้น"
-
 msgid "Complete data ownership"
 msgstr "เป็นเจ้าของข้อมูลได้อย่างเต็มที่"
 
-msgid "Computing & Math"
-msgstr "คอมพิวเตอร์และคณิตศาสตร์"
+msgid "Computing & Software"
+msgstr "คอมพิวเตอร์และซอฟต์แวร์"
 
 msgid "Concentric card"
 msgstr "การ์ดวงกลมซ้อนกัน"
@@ -3068,9 +3083,6 @@ msgstr "สร้างสรรค์"
 msgid "Credit"
 msgstr "เครดิต"
 
-msgid "Culture & Arts"
-msgstr "วัฒนธรรมและศิลปะ"
-
 msgid "Current plan"
 msgstr "แพ็กเกจปัจจุบัน"
 
@@ -3117,11 +3129,23 @@ msgstr "ไอคอนกำหนดเอง"
 msgid "Customize"
 msgstr "ปรับแต่ง"
 
+msgid "Customize Header"
+msgstr "ปรับแต่งส่วนหัว"
+
+msgid "Customize Story"
+msgstr "ปรับแต่งบทความ"
+
 msgid "Customize auto-read by site or folder"
 msgstr "ปรับแต่งการทำเครื่องหมายว่าอ่านอัตโนมัติตามเว็บไซต์หรือโฟลเดอร์"
 
 msgid "Customize briefing sections and delivery schedule"
 msgstr "ปรับแต่งส่วนต่างๆ ของสรุปข่าวและกำหนดเวลาส่ง"
+
+msgid "Customize in Style →"
+msgstr "ปรับแต่งในรูปแบบ →"
+
+msgid "Customize story titles in Style →"
+msgstr "ปรับแต่งชื่อบทความในสไตล์ →"
 
 msgid "Customize with Claude Code"
 msgstr "ปรับแต่งด้วย Claude Code"
@@ -3208,6 +3232,9 @@ msgstr "เส้นโครงแบบประ"
 
 msgid "Date"
 msgstr "วันที่"
+
+msgid "Date · Author"
+msgstr "วันที่ · ผู้เขียน"
 
 #, python-format
 msgid "Date: %(value_1)s → %(value_2)s"
@@ -3320,6 +3347,9 @@ msgstr "การนำเสนอ"
 msgid "Density"
 msgstr "ความหนาแน่น"
 
+msgid "Density, fonts, and row styles live in the Style menu"
+msgstr "ปรับความหนาแน่น แบบอักษร และรูปแบบแถวได้ในเมนูรูปแบบ"
+
 msgid "Describe"
 msgstr "อธิบาย"
 
@@ -3338,8 +3368,8 @@ msgstr "อธิบายสิ่งที่คุณต้องการอ
 msgid "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description."
 msgstr "การระบุฟีดที่ต้องการเป็นฟีเจอร์ของ Premium Archive อัปเกรดเพื่อค้นหาด้วยคำอธิบาย"
 
-msgid "Design & Internet"
-msgstr "การออกแบบและอินเทอร์เน็ต"
+msgid "Design & Craft"
+msgstr "การออกแบบและงานฝีมือ"
 
 msgctxt "summary length"
 msgid "Detailed"
@@ -3453,12 +3483,6 @@ msgstr "ไม่ต้องทำอะไรเมื่อดับเบิ
 msgid "Don't see your subreddit? Subscribe directly by name."
 msgstr "ไม่พบ subreddit ที่ต้องการใช่ไหม สมัครโดยระบุชื่อได้โดยตรง"
 
-msgid "Don't show a preview, only show the story title"
-msgstr "ไม่ต้องแสดงตัวอย่าง แสดงเฉพาะชื่อเรื่อง"
-
-msgid "Don't show a thumbnail"
-msgstr "ไม่ต้องแสดงภาพขนาดย่อ"
-
 msgid "Don't split folders for their size"
 msgstr "ไม่แบ่งโฟลเดอร์ตามขนาด"
 
@@ -3564,6 +3588,9 @@ msgid ""
 "what they pick — no cap."
 msgstr "รับเวลาสมาชิกฟรีสำหรับทุกคนที่สมัครและเป็นสมาชิก เครดิตจะเพิ่มตามแพ็กเกจที่พวกเขาเลือก โดยไม่มีขีดจำกัด"
 
+msgid "Economics & Finance"
+msgstr "เศรษฐศาสตร์และการเงิน"
+
 msgid "Edge emblem"
 msgstr "ตราสัญลักษณ์ขอบ"
 
@@ -3584,6 +3611,9 @@ msgstr "บทความแบบบทบรรณาธิการเปิ
 
 msgid "Education"
 msgstr "การศึกษา"
+
+msgid "Education & Learning"
+msgstr "การศึกษาและการเรียนรู้"
 
 msgid "Email"
 msgstr "อีเมล"
@@ -3646,6 +3676,12 @@ msgstr "เปิดใช้ฟีเจอร์โซเชียล"
 
 msgid "Enable the sites you want"
 msgstr "เปิดใช้งานเว็บไซต์ที่คุณต้องการ"
+
+msgid "End"
+msgstr "สิ้นสุด"
+
+msgid "Engineering & Hardware"
+msgstr "วิศวกรรมและฮาร์ดแวร์"
 
 msgid "Engineers writing about how large systems fail"
 msgstr "วิศวกรเขียนเกี่ยวกับความล้มเหลวของระบบขนาดใหญ่"
@@ -4374,6 +4410,9 @@ msgstr "แบบอักษร"
 msgid "Food"
 msgstr "อาหาร"
 
+msgid "Food & Travel"
+msgstr "อาหารและการท่องเที่ยว"
+
 msgid "For Chrome & Edge"
 msgstr "สำหรับ Chrome และ Edge"
 
@@ -4583,6 +4622,9 @@ msgstr "กระดาษแกลเลอรี"
 
 msgid "Games"
 msgstr "เกม"
+
+msgid "Games & Sports"
+msgstr "เกมและกีฬา"
 
 msgid "Gaming"
 msgstr "เกม"
@@ -4816,6 +4858,9 @@ msgstr "พาดหัวข่าว"
 msgid "Health"
 msgstr "สุขภาพ"
 
+msgid "Health & Medicine"
+msgstr "สุขภาพและการแพทย์"
+
 #, python-format
 msgid "Hear the first %(count)s second read aloud. Premium Archive reads whole stories."
 msgid_plural "Hear the first %(count)s seconds read aloud. Premium Archive reads whole stories."
@@ -4907,6 +4952,9 @@ msgstr "การตั้งค่าไฮไลต์"
 
 msgid "History"
 msgstr "ประวัติ"
+
+msgid "History & Biography"
+msgstr "ประวัติศาสตร์และชีวประวัติ"
 
 msgid "Hollow rings"
 msgstr "วงแหวนโปร่ง"
@@ -5004,11 +5052,14 @@ msgstr "ตัวจำแนกรูปภาพ"
 msgid "Image must be smaller than 5MB"
 msgstr "รูปภาพต้องมีขนาดเล็กกว่า 5MB"
 
-msgid "Image preview"
-msgstr "ตัวอย่างรูปภาพ"
-
 msgid "Image prompt"
 msgstr "พรอมต์รูปภาพ"
+
+msgid "Image side"
+msgstr "ตำแหน่งรูปภาพ"
+
+msgid "Image size"
+msgstr "ขนาดรูปภาพ"
 
 msgid "Images"
 msgstr "รูปภาพ"
@@ -5183,6 +5234,9 @@ msgstr "การฝึกระบบอัจฉริยะ"
 
 msgid "Interactions"
 msgstr "การโต้ตอบ"
+
+msgid "Internet & Digital Culture"
+msgstr "อินเทอร์เน็ตและวัฒนธรรมดิจิทัล"
 
 #, python-format
 msgid "Into %(folder)s, then removed"
@@ -5388,18 +5442,6 @@ msgstr "ภาษาและเวลา"
 msgid "Large"
 msgstr "ใหญ่"
 
-msgid "Large image thumbnail on the left"
-msgstr "ภาพขนาดใหญ่ทางซ้าย"
-
-msgid "Large image thumbnail on the right"
-msgstr "ภาพขนาดย่อขนาดใหญ่ทางด้านขวา"
-
-msgid "Large, left"
-msgstr "ใหญ่ ซ้าย"
-
-msgid "Large, right"
-msgstr "ใหญ่ อยู่ด้านขวา"
-
 msgid "Larger lede"
 msgstr "ข้อความเกริ่นนำขนาดใหญ่ขึ้น"
 
@@ -5490,8 +5532,8 @@ msgstr "เริ่มกันเลย "
 msgid "Let's get some sites to read."
 msgstr "มาเริ่มหาเว็บไซต์ไว้อ่านกัน"
 
-msgid "Life & Mind"
-msgstr "ชีวิตและจิตใจ"
+msgid "Life & Relationships"
+msgstr "ชีวิตและความสัมพันธ์"
 
 msgid "Light"
 msgstr "สว่าง"
@@ -5895,6 +5937,9 @@ msgstr "บทความที่ตรงกันจะถูกซ่อน
 msgid "Matching stories show in Focus"
 msgstr "บทความที่ตรงกันจะแสดงในโฟกัส"
 
+msgid "Math & Physics"
+msgstr "คณิตศาสตร์และฟิสิกส์"
+
 msgid "Maximum shortcuts reached for this action. Remove one first."
 msgstr "ใช้ทางลัดสำหรับการดำเนินการนี้ครบจำนวนสูงสุดแล้ว โปรดลบรายการหนึ่งก่อน"
 
@@ -5945,6 +5990,9 @@ msgstr "มาตรวัด"
 
 msgid "Microphone blocked - click the lock icon in your browser's address bar to enable"
 msgstr "ไมโครโฟนถูกบล็อก — คลิกไอคอนแม่กุญแจในแถบที่อยู่ของเบราว์เซอร์เพื่อเปิดใช้งาน"
+
+msgid "Middle"
+msgstr "ตรงกลาง"
 
 msgid "Misc"
 msgstr "เบ็ดเตล็ด"
@@ -7084,6 +7132,9 @@ msgstr "ตัวเลือก 4:"
 msgid "Options"
 msgstr "ตัวเลือก"
 
+msgid "Order"
+msgstr "ลำดับ"
+
 msgid "Order: Newest first"
 msgstr "เรียงลำดับ: ใหม่ที่สุดก่อน"
 
@@ -7232,6 +7283,9 @@ msgstr "บทความเรียงส่วนตัว"
 msgid "Personal blogs about restoring old houses"
 msgstr "บล็อกส่วนตัวเกี่ยวกับการบูรณะบ้านเก่า"
 
+msgid "Philosophy & Ideas"
+msgstr "ปรัชญาและแนวคิด"
+
 msgid "Photo left"
 msgstr "รูปภาพด้านซ้าย"
 
@@ -7348,6 +7402,9 @@ msgstr "ชี้ไปยังอินสแตนซ์ที่โฮสต
 
 msgid "Polaroid"
 msgstr "โพลารอยด์"
+
+msgid "Politics & Law"
+msgstr "การเมืองและกฎหมาย"
 
 msgid "Popular"
 msgstr "ยอดนิยม"
@@ -7498,6 +7555,9 @@ msgid "Previewing %(seconds)s second. Premium Archive unlocks full stories"
 msgid_plural "Previewing %(seconds)s seconds. Premium Archive unlocks full stories"
 msgstr[0] "กำลังดูตัวอย่าง %(seconds)s วินาที Premium Archive ปลดล็อกบทความฉบับเต็ม"
 
+msgid "Previews & style"
+msgstr "ตัวอย่างและรูปแบบ"
+
 msgid "Previous folder"
 msgstr "โฟลเดอร์ก่อนหน้า"
 
@@ -7586,6 +7646,9 @@ msgstr "กำลังเสนอ…"
 
 msgid "Protected:"
 msgstr "ได้รับการป้องกัน:"
+
+msgid "Psychology & Mind"
+msgstr "จิตวิทยาและจิตใจ"
 
 msgid "Public blurblog sharing"
 msgstr "แชร์ blurblog แบบสาธารณะ"
@@ -7822,6 +7885,9 @@ msgstr "ความใหม่"
 msgid "Recent interactions"
 msgstr "การโต้ตอบล่าสุด"
 
+msgid "Recent searches"
+msgstr "การค้นหาล่าสุด"
+
 msgid "Recently added feeds that are gaining subscribers"
 msgstr "ฟีดที่เพิ่มเข้ามาเมื่อไม่นานนี้และกำลังมีผู้ติดตามเพิ่มขึ้น"
 
@@ -7928,6 +7994,9 @@ msgstr "เว็บไซต์ที่เกี่ยวข้องเหน
 msgid "Related stories are only available for premium subscribers."
 msgstr "บทความที่เกี่ยวข้องมีให้เฉพาะสมาชิกพรีเมียมเท่านั้น"
 
+msgid "Religion & Spirituality"
+msgstr "ศาสนาและจิตวิญญาณ"
+
 msgid "Reload NewsBlur"
 msgstr "โหลด NewsBlur ใหม่"
 
@@ -7953,6 +8022,9 @@ msgstr "นำออกจากคิวถัดไป"
 
 msgid "Remove from history"
 msgstr "นำออกจากประวัติ"
+
+msgid "Remove from recent searches"
+msgstr "นำออกจากการค้นหาล่าสุด"
 
 msgid "Remove quote"
 msgstr "ลบข้อความอ้างอิง"
@@ -8188,9 +8260,6 @@ msgstr "ปุ่มทรงแคปซูลมุมมน"
 msgid "Row wash"
 msgstr "แถบสีแถว"
 
-msgid "Rows in the sidebar and the story list"
-msgstr "แถวในแถบด้านข้างและรายการบทความ"
-
 msgid "Ruled card"
 msgstr "การ์ดมีเส้นบรรทัด"
 
@@ -8358,9 +8427,6 @@ msgstr ""
 msgid "Science"
 msgstr "วิทยาศาสตร์"
 
-msgid "Science & Nature"
-msgstr "วิทยาศาสตร์และธรรมชาติ"
-
 msgid "Scientists explaining new research in plain language"
 msgstr "นักวิทยาศาสตร์อธิบายงานวิจัยใหม่ด้วยภาษาที่เข้าใจง่าย"
 
@@ -8441,6 +8507,9 @@ msgstr "ค้นหาอีกครั้ง"
 
 msgid "Search archives..."
 msgstr "ค้นหาในคลัง…"
+
+msgid "Search by description"
+msgstr "ค้นหาตามคำอธิบาย"
 
 msgid "Search by name, keyword, or paste a URL..."
 msgstr "ค้นหาด้วยชื่อ คำสำคัญ หรือวาง URL..."
@@ -8651,9 +8720,6 @@ msgstr "การเลือกบทความในรายการชื
 msgid "Self-Hosted"
 msgstr "โฮสต์เอง"
 
-msgid "Semantic"
-msgstr "เชิงความหมาย"
-
 msgid "Semantic matching finds stories about the same topic with different headlines"
 msgstr "การจับคู่เชิงความหมายค้นหาบทความเกี่ยวกับหัวข้อเดียวกันที่ใช้พาดหัวต่างกัน"
 
@@ -8831,9 +8897,6 @@ msgstr "แสดง"
 
 msgid "Show Folders"
 msgstr "แสดงโฟลเดอร์"
-
-msgid "Show a preview of the story"
-msgstr "แสดงตัวอย่างบทความ"
 
 msgid "Show all animations"
 msgstr "แสดงภาพเคลื่อนไหวทั้งหมด"
@@ -9089,18 +9152,6 @@ msgstr "เล็ก"
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "ฟีดขนาดเล็กที่มีฐานผู้ติดตามเติบโตเร็วที่สุด"
 
-msgid "Small image thumbnail on the left"
-msgstr "ภาพขนาดย่อเล็กทางซ้าย"
-
-msgid "Small image thumbnail on the right"
-msgstr "ภาพขนาดย่อเล็กทางด้านขวา"
-
-msgid "Small, left"
-msgstr "เล็ก อยู่ด้านซ้าย"
-
-msgid "Small, right"
-msgstr "เล็ก, ขวา"
-
 msgid "Smoked glass"
 msgstr "กระจกสีชา"
 
@@ -9119,8 +9170,8 @@ msgstr "การเชื่อมต่อทางสังคม"
 msgid "Social features"
 msgstr "ฟีเจอร์โซเชียล"
 
-msgid "Society & History"
-msgstr "สังคมและประวัติศาสตร์"
+msgid "Society & Institutions"
+msgstr "สังคมและสถาบัน"
 
 msgid "Soft"
 msgstr "นุ่มนวล"
@@ -9230,6 +9281,9 @@ msgstr "แหล่งที่มา"
 msgid "Source feeds"
 msgstr "ฟีดต้นทาง"
 
+msgid "Space & Astronomy"
+msgstr "อวกาศและดาราศาสตร์"
+
 msgid "Space bar"
 msgstr "แป้นเว้นวรรค"
 
@@ -9239,8 +9293,8 @@ msgstr "การทำงานของแป้นเว้นวรรค"
 msgid "Space bar page down distance as percentage of screen"
 msgstr "ระยะเลื่อนลงหนึ่งหน้าด้วย Spacebar เป็นเปอร์เซ็นต์ของหน้าจอ"
 
-msgid "Spacing"
-msgstr "ระยะห่าง"
+msgid "Spacing & fonts"
+msgstr "ระยะห่างและแบบอักษร"
 
 msgid "Spanish"
 msgstr "ภาษาสเปน"
@@ -9358,6 +9412,9 @@ msgstr "ติดดาวหรือเลิกติดดาวบทคว
 
 msgid "Stars"
 msgstr "ดาว"
+
+msgid "Start"
+msgstr "เริ่มต้น"
 
 msgid "Start Training Site by Site"
 msgstr "เริ่มฝึกทีละเว็บไซต์"
@@ -9579,9 +9636,6 @@ msgstr "การ์ดบทความเปิดในหน้าของ
 
 msgid "Story clustering"
 msgstr "การจัดกลุ่มบทความ"
-
-msgid "Story content preview"
-msgstr "ตัวอย่างเนื้อหาบทความ"
 
 msgid "Story highlights"
 msgstr "ไฮไลต์บทความ"
@@ -9972,6 +10026,9 @@ msgstr "ตัวกรองข้อความไม่พบบทควา
 
 msgid "Text only"
 msgstr "ข้อความเท่านั้น"
+
+msgid "Text previews, image previews, image side, and row styles live in the Style menu"
+msgstr "ตัวอย่างข้อความ รูปภาพ ตำแหน่งรูปภาพ และรูปแบบแถวอยู่ในเมนูรูปแบบ"
 
 msgid "Text size"
 msgstr "ขนาดข้อความ"
@@ -10482,9 +10539,6 @@ msgstr "วลีในชื่อเรื่อง"
 
 msgid "Title Regex"
 msgstr "Regex ของชื่อเรื่อง"
-
-msgid "Title and preview"
-msgstr "ชื่อเรื่องและตัวอย่าง"
 
 #, python-format
 msgid "Title filters found no stories in %(context)s."
@@ -11484,6 +11538,9 @@ msgstr "ใช้งานได้กับทุกเว็บไซต์"
 
 msgid "Works with social media profiles, job boards, product pages, and more"
 msgstr "ใช้งานได้กับโปรไฟล์โซเชียล บอร์ดรับสมัครงาน หน้าผลิตภัณฑ์ และอื่นๆ"
+
+msgid "Writing & Literature"
+msgstr "การเขียนและวรรณกรรม"
 
 msgid "Writing style"
 msgstr "รูปแบบการเขียน"

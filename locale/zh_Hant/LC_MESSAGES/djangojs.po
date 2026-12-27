@@ -1394,8 +1394,8 @@ msgstr "此網站的文字分類器每月使用不到 1 點額度。"
 msgid "A to Z"
 msgstr "A 到 Z"
 
-msgid "AI"
-msgstr "AI"
+msgid "AI & Machine Learning"
+msgstr "人工智慧與機器學習"
 
 msgid "AI Model"
 msgstr "AI 模型"
@@ -1425,6 +1425,9 @@ msgstr "API 要求"
 #, python-format
 msgid "About %(cost)s this month at your pace."
 msgstr "依照目前的使用速度，本月約為 %(cost)s。"
+
+msgid "Above"
+msgstr "上方"
 
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "當然可以。開啟訓練器，移除任何讚或倒讚即可重設。"
@@ -1936,6 +1939,9 @@ msgstr "方向鍵捲動距離（像素）"
 msgid "Arrows"
 msgstr "箭頭"
 
+msgid "Arts, Film & Music"
+msgstr "藝術、電影與音樂"
+
 msgid "As a reminder, use the intelligence slider to select a filter:"
 msgstr "提醒你，請使用智慧程度滑桿選擇篩選條件："
 
@@ -2040,6 +2046,9 @@ msgstr "作者篩選器在此檢視中找不到文章。"
 msgid "Author name"
 msgstr "作者名稱"
 
+msgid "Author · Date"
+msgstr "作者 · 日期"
+
 msgid "Author: "
 msgstr "作者："
 
@@ -2138,6 +2147,9 @@ msgstr "開始訓練"
 msgid "Behavior"
 msgstr "行為"
 
+msgid "Below"
+msgstr "下方"
+
 msgid "Below the story"
 msgstr "文章下方"
 
@@ -2159,6 +2171,9 @@ msgstr "綁定 Esc"
 
 msgid "Bio"
 msgstr "個人簡介"
+
+msgid "Biology & Nature"
+msgstr "生物與自然"
 
 msgid "Black ink badge"
 msgstr "黑墨徽章"
@@ -2323,8 +2338,8 @@ msgstr "條列式重點"
 msgid "Bullets"
 msgstr "重點條列"
 
-msgid "Business & Economics"
-msgstr "商業與經濟"
+msgid "Business & Startups"
+msgstr "商業與新創"
 
 msgid "Buttons"
 msgstr "按鈕"
@@ -2578,6 +2593,9 @@ msgstr "正在為資料夾挑選圖示"
 msgid "Choosing sites for each folder"
 msgstr "正在為各資料夾挑選網站"
 
+msgid "Cities & Architecture"
+msgstr "城市與建築"
+
 msgid ""
 "Classic NewsBlur keys plus defaults for views (1–4), folders ([ / ]), text view (w), theme (d), and "
 "preferences (,)."
@@ -2688,6 +2706,9 @@ msgstr "用戶端 ID"
 msgid "Client secret"
 msgstr "用戶端密鑰"
 
+msgid "Climate & Energy"
+msgstr "氣候與能源"
+
 msgid "Clock"
 msgstr "時鐘"
 
@@ -2760,9 +2781,6 @@ msgstr "欄"
 msgid "Comfortable"
 msgstr "舒適"
 
-msgid "Comfortable spacing: less dense"
-msgstr "舒適間距：較不密集"
-
 msgid "Commands output JSON you can pipe straight to jq."
 msgstr "指令會輸出 JSON，可直接透過管線傳給 jq。"
 
@@ -2790,14 +2808,11 @@ msgstr "精簡帳本"
 msgid "Compact media"
 msgstr "精簡媒體"
 
-msgid "Compact spacing: more dense"
-msgstr "緊湊間距：更密集"
-
 msgid "Complete data ownership"
 msgstr "完整掌控資料"
 
-msgid "Computing & Math"
-msgstr "計算與數學"
+msgid "Computing & Software"
+msgstr "電腦與軟體"
 
 msgid "Concentric card"
 msgstr "同心卡片"
@@ -3032,9 +3047,6 @@ msgstr "創意"
 msgid "Credit"
 msgstr "獲得的回饋"
 
-msgid "Culture & Arts"
-msgstr "文化與藝術"
-
 msgid "Current plan"
 msgstr "目前方案"
 
@@ -3081,11 +3093,23 @@ msgstr "自訂圖示"
 msgid "Customize"
 msgstr "自訂"
 
+msgid "Customize Header"
+msgstr "自訂標題列"
+
+msgid "Customize Story"
+msgstr "自訂文章"
+
 msgid "Customize auto-read by site or folder"
 msgstr "依網站或資料夾自訂自動標記為已讀"
 
 msgid "Customize briefing sections and delivery schedule"
 msgstr "自訂簡報區段和寄送時間"
+
+msgid "Customize in Style →"
+msgstr "在樣式中自訂 →"
+
+msgid "Customize story titles in Style →"
+msgstr "在「樣式」中自訂文章標題 →"
 
 msgid "Customize with Claude Code"
 msgstr "使用 Claude Code 自訂"
@@ -3168,6 +3192,9 @@ msgstr "虛線線框"
 
 msgid "Date"
 msgstr "日期"
+
+msgid "Date · Author"
+msgstr "日期 · 作者"
 
 #, python-format
 msgid "Date: %(value_1)s → %(value_2)s"
@@ -3280,6 +3307,9 @@ msgstr "語音表現"
 msgid "Density"
 msgstr "密度"
 
+msgid "Density, fonts, and row styles live in the Style menu"
+msgstr "密度、字型和列樣式可在「樣式」選單中調整"
+
 msgid "Describe"
 msgstr "描述"
 
@@ -3298,8 +3328,8 @@ msgstr "描述你想閱讀的內容，讓 NewsBlur 找出符合條件的訂閱�
 msgid "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description."
 msgstr "描述你想要的訂閱來源是 Premium Archive 功能。升級即可依描述搜尋。"
 
-msgid "Design & Internet"
-msgstr "設計與網路"
+msgid "Design & Craft"
+msgstr "設計與工藝"
 
 msgctxt "summary length"
 msgid "Detailed"
@@ -3413,12 +3443,6 @@ msgstr "按兩下時不執行任何動作"
 msgid "Don't see your subreddit? Subscribe directly by name."
 msgstr "找不到你的 subreddit？直接輸入名稱訂閱。"
 
-msgid "Don't show a preview, only show the story title"
-msgstr "不要顯示預覽，只顯示文章標題"
-
-msgid "Don't show a thumbnail"
-msgstr "不要顯示縮圖"
-
 msgid "Don't split folders for their size"
 msgstr "不要依資料夾大小拆分"
 
@@ -3522,6 +3546,9 @@ msgid ""
 "what they pick — no cap."
 msgstr "每位註冊並訂閱的推薦對象，都能為你的訂閱增加免費使用時間。回饋時長依對方選擇的方案而定，沒有上限。"
 
+msgid "Economics & Finance"
+msgstr "經濟與金融"
+
 msgid "Edge emblem"
 msgstr "Edge 標誌"
 
@@ -3542,6 +3569,9 @@ msgstr "敘事風格的文章會在獨立畫面中開啟"
 
 msgid "Education"
 msgstr "教育"
+
+msgid "Education & Learning"
+msgstr "教育與學習"
 
 msgid "Email"
 msgstr "電子郵件"
@@ -3604,6 +3634,12 @@ msgstr "啟用社交功能"
 
 msgid "Enable the sites you want"
 msgstr "啟用你想要的網站"
+
+msgid "End"
+msgstr "底部"
+
+msgid "Engineering & Hardware"
+msgstr "工程與硬體"
 
 msgid "Engineers writing about how large systems fail"
 msgstr "工程師撰寫的大型系統失效分析"
@@ -4324,6 +4360,9 @@ msgstr "字型"
 msgid "Food"
 msgstr "美食"
 
+msgid "Food & Travel"
+msgstr "美食與旅遊"
+
 msgid "For Chrome & Edge"
 msgstr "適用於 Chrome 和 Edge"
 
@@ -4533,6 +4572,9 @@ msgstr "畫廊紙"
 
 msgid "Games"
 msgstr "遊戲"
+
+msgid "Games & Sports"
+msgstr "遊戲與運動"
 
 msgid "Gaming"
 msgstr "遊戲"
@@ -4760,6 +4802,9 @@ msgstr "標題"
 msgid "Health"
 msgstr "健康"
 
+msgid "Health & Medicine"
+msgstr "健康與醫療"
+
 #, python-format
 msgid "Hear the first %(count)s second read aloud. Premium Archive reads whole stories."
 msgid_plural "Hear the first %(count)s seconds read aloud. Premium Archive reads whole stories."
@@ -4851,6 +4896,9 @@ msgstr "重點標示設定"
 
 msgid "History"
 msgstr "歷史記錄"
+
+msgid "History & Biography"
+msgstr "歷史與傳記"
 
 msgid "Hollow rings"
 msgstr "空心圓環"
@@ -4946,11 +4994,14 @@ msgstr "圖片分類器"
 msgid "Image must be smaller than 5MB"
 msgstr "圖片必須小於 5MB"
 
-msgid "Image preview"
-msgstr "圖片預覽"
-
 msgid "Image prompt"
 msgstr "圖片提示"
+
+msgid "Image side"
+msgstr "圖片位置"
+
+msgid "Image size"
+msgstr "圖片大小"
 
 msgid "Images"
 msgstr "圖片"
@@ -5119,6 +5170,9 @@ msgstr "智慧訓練"
 
 msgid "Interactions"
 msgstr "互動"
+
+msgid "Internet & Digital Culture"
+msgstr "網路與數位文化"
 
 #, python-format
 msgid "Into %(folder)s, then removed"
@@ -5324,18 +5378,6 @@ msgstr "語言與時間"
 msgid "Large"
 msgstr "大"
 
-msgid "Large image thumbnail on the left"
-msgstr "左側顯示大型圖片縮圖"
-
-msgid "Large image thumbnail on the right"
-msgstr "右側顯示大型圖片縮圖"
-
-msgid "Large, left"
-msgstr "大型，靠左"
-
-msgid "Large, right"
-msgstr "大，靠右"
-
 msgid "Larger lede"
 msgstr "較大的導讀文字"
 
@@ -5426,8 +5468,8 @@ msgstr "開始使用"
 msgid "Let's get some sites to read."
 msgstr "來找些網站閱讀吧。"
 
-msgid "Life & Mind"
-msgstr "生活與心智"
+msgid "Life & Relationships"
+msgstr "生活與人際關係"
 
 msgid "Light"
 msgstr "淺色"
@@ -5825,6 +5867,9 @@ msgstr "符合條件的文章會隱藏，除非也符合喜歡條件"
 msgid "Matching stories show in Focus"
 msgstr "符合條件的文章會顯示在焦點中"
 
+msgid "Math & Physics"
+msgstr "數學與物理"
+
 msgid "Maximum shortcuts reached for this action. Remove one first."
 msgstr "此動作已達快速鍵上限，請先移除一個快速鍵。"
 
@@ -5875,6 +5920,9 @@ msgstr "儀表"
 
 msgid "Microphone blocked - click the lock icon in your browser's address bar to enable"
 msgstr "麥克風遭到封鎖——請點擊瀏覽器網址列中的鎖頭圖示以啟用"
+
+msgid "Middle"
+msgstr "中間"
 
 msgid "Misc"
 msgstr "其他"
@@ -7010,6 +7058,9 @@ msgstr "選項 4："
 msgid "Options"
 msgstr "選項"
 
+msgid "Order"
+msgstr "順序"
+
 msgid "Order: Newest first"
 msgstr "排序：最新優先"
 
@@ -7156,6 +7207,9 @@ msgstr "個人隨筆"
 msgid "Personal blogs about restoring old houses"
 msgstr "分享老屋修復的個人部落格"
 
+msgid "Philosophy & Ideas"
+msgstr "哲學與思想"
+
 msgid "Photo left"
 msgstr "左側照片"
 
@@ -7272,6 +7326,9 @@ msgstr "使用 --server 或 NEWSBLUR_SERVER 環境變數，將其指向自行託
 
 msgid "Polaroid"
 msgstr "拍立得"
+
+msgid "Politics & Law"
+msgstr "政治與法律"
 
 msgid "Popular"
 msgstr "熱門"
@@ -7422,6 +7479,9 @@ msgid "Previewing %(seconds)s second. Premium Archive unlocks full stories"
 msgid_plural "Previewing %(seconds)s seconds. Premium Archive unlocks full stories"
 msgstr[0] "正在預覽 %(seconds)s 秒。Premium Archive 可解鎖完整文章"
 
+msgid "Previews & style"
+msgstr "預覽與樣式"
+
 msgid "Previous folder"
 msgstr "上一個資料夾"
 
@@ -7510,6 +7570,9 @@ msgstr "正在提出…"
 
 msgid "Protected:"
 msgstr "受保護："
+
+msgid "Psychology & Mind"
+msgstr "心理學與心智"
 
 msgid "Public blurblog sharing"
 msgstr "公開分享至 Blurblog"
@@ -7740,6 +7803,9 @@ msgstr "新近程度"
 msgid "Recent interactions"
 msgstr "近期互動"
 
+msgid "Recent searches"
+msgstr "最近搜尋"
+
 msgid "Recently added feeds that are gaining subscribers"
 msgstr "近期新增且訂閱人數持續增加的訂閱來源"
 
@@ -7846,6 +7912,9 @@ msgstr "文章標題上方的相關網站"
 msgid "Related stories are only available for premium subscribers."
 msgstr "相關文章僅提供給付費訂閱者。"
 
+msgid "Religion & Spirituality"
+msgstr "宗教與靈性"
+
 msgid "Reload NewsBlur"
 msgstr "重新載入 NewsBlur"
 
@@ -7871,6 +7940,9 @@ msgstr "從接下來播放中移除"
 
 msgid "Remove from history"
 msgstr "從記錄中移除"
+
+msgid "Remove from recent searches"
+msgstr "從最近搜尋中移除"
 
 msgid "Remove quote"
 msgstr "移除引用"
@@ -8106,9 +8178,6 @@ msgstr "圓角膠囊"
 msgid "Row wash"
 msgstr "列底色"
 
-msgid "Rows in the sidebar and the story list"
-msgstr "側邊欄和文章列表中的列"
-
 msgid "Ruled card"
 msgstr "線框卡片"
 
@@ -8272,9 +8341,6 @@ msgstr "排程簡報需要 Premium Archive 訂閱方案。依你目前的方案�
 msgid "Science"
 msgstr "科學"
 
-msgid "Science & Nature"
-msgstr "科學與自然"
-
 msgid "Scientists explaining new research in plain language"
 msgstr "科學家以淺白文字解說最新研究"
 
@@ -8355,6 +8421,9 @@ msgstr "再次搜尋"
 
 msgid "Search archives..."
 msgstr "搜尋封存內容…"
+
+msgid "Search by description"
+msgstr "依描述搜尋"
 
 msgid "Search by name, keyword, or paste a URL..."
 msgstr "依名稱、關鍵字搜尋，或貼上網址…"
@@ -8557,9 +8626,6 @@ msgstr "在文章標題列表中選取文章，即會將它標記為已讀。"
 msgid "Self-Hosted"
 msgstr "自架"
 
-msgid "Semantic"
-msgstr "語意"
-
 msgid "Semantic matching finds stories about the same topic with different headlines"
 msgstr "語意比對會找出標題不同但主題相同的文章"
 
@@ -8735,9 +8801,6 @@ msgstr "顯示"
 
 msgid "Show Folders"
 msgstr "顯示資料夾"
-
-msgid "Show a preview of the story"
-msgstr "顯示文章預覽"
 
 msgid "Show all animations"
 msgstr "顯示所有動畫"
@@ -8989,18 +9052,6 @@ msgstr "小"
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "訂閱者人數成長最快的小型訂閱來源"
 
-msgid "Small image thumbnail on the left"
-msgstr "左側顯示小型圖片縮圖"
-
-msgid "Small image thumbnail on the right"
-msgstr "右側顯示小型圖片縮圖"
-
-msgid "Small, left"
-msgstr "小，靠左"
-
-msgid "Small, right"
-msgstr "小型，右側"
-
 msgid "Smoked glass"
 msgstr "煙燻玻璃"
 
@@ -9019,8 +9070,8 @@ msgstr "社群連結"
 msgid "Social features"
 msgstr "社交功能"
 
-msgid "Society & History"
-msgstr "社會與歷史"
+msgid "Society & Institutions"
+msgstr "社會與制度"
 
 msgid "Soft"
 msgstr "柔和"
@@ -9130,6 +9181,9 @@ msgstr "來源"
 msgid "Source feeds"
 msgstr "訂閱來源"
 
+msgid "Space & Astronomy"
+msgstr "太空與天文學"
+
 msgid "Space bar"
 msgstr "空白鍵"
 
@@ -9139,8 +9193,8 @@ msgstr "空白鍵動作"
 msgid "Space bar page down distance as percentage of screen"
 msgstr "空白鍵向下翻頁的距離，占螢幕的百分比"
 
-msgid "Spacing"
-msgstr "間距"
+msgid "Spacing & fonts"
+msgstr "間距與字型"
 
 msgid "Spanish"
 msgstr "西班牙文"
@@ -9258,6 +9312,9 @@ msgstr "為目前文章加上或移除星號"
 
 msgid "Stars"
 msgstr "星星"
+
+msgid "Start"
+msgstr "開始"
 
 msgid "Start Training Site by Site"
 msgstr "逐一訓練網站"
@@ -9479,9 +9536,6 @@ msgstr "文章卡片會在獨立畫面中開啟"
 
 msgid "Story clustering"
 msgstr "文章分群"
-
-msgid "Story content preview"
-msgstr "文章內容預覽"
 
 msgid "Story highlights"
 msgstr "文章重點"
@@ -9872,6 +9926,9 @@ msgstr "文字篩選器在此檢視中找不到任何文章。"
 
 msgid "Text only"
 msgstr "僅文字"
+
+msgid "Text previews, image previews, image side, and row styles live in the Style menu"
+msgstr "文字預覽、圖片預覽、圖片位置和列樣式都在「樣式」選單中"
 
 msgid "Text size"
 msgstr "文字大小"
@@ -10354,9 +10411,6 @@ msgstr "標題詞組"
 
 msgid "Title Regex"
 msgstr "標題正規表示式"
-
-msgid "Title and preview"
-msgstr "標題與預覽"
 
 #, python-format
 msgid "Title filters found no stories in %(context)s."
@@ -11340,6 +11394,9 @@ msgstr "適用於任何網站"
 
 msgid "Works with social media profiles, job boards, product pages, and more"
 msgstr "適用於社群媒體個人檔案、求職網站、產品頁面等"
+
+msgid "Writing & Literature"
+msgstr "寫作與文學"
 
 msgid "Writing style"
 msgstr "寫作風格"

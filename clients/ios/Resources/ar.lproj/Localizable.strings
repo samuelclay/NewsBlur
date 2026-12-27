@@ -172,13 +172,14 @@
 "A proposal is already being made." = "يجري إعداد اقتراح بالفعل.";
 "A text classifier on this site uses about %2$@ credits a month." = "يستهلك مصنّف النصوص على هذا الموقع نحو %2$@ رصيدًا شهريًا.";
 "A text classifier on this site uses less than one credit a month." = "يستهلك مصنّف النصوص في هذا الموقع أقل من رصيد واحد شهريًا.";
-"AI" = "الذكاء الاصطناعي";
+"AI & Machine Learning" = "الذكاء الاصطناعي وتعلّم الآلة";
 "AI finds the stories" = "الذكاء الاصطناعي يعثر على القصص";
 "AI is looking through your sites" = "يفحص الذكاء الاصطناعي مواقعك";
 "AI is revising the proposal" = "يُراجع الذكاء الاصطناعي المقترح";
 "ALL" = "الكل";
 "About %@ this month at your pace." = "حوالي %@ هذا الشهر حسب وتيرتك.";
 "About NewsBlur" = "حول NewsBlur";
+"Above" = "أعلى";
 "Accent [voice filter]" = "اللهجة";
 "Accept all" = "قبول الكل";
 "Account" = "الحساب";
@@ -300,6 +301,7 @@
 "Are you sure you wish to delete %@?" = "هل أنت متأكد من رغبتك في حذف %@؟";
 "Are you sure you wish to mute %@?" = "هل أنت متأكد من أنك تريد كتم %@؟";
 "Arriving %@" = "يصل %@";
+"Arts, Film & Music" = "الفنون والسينما والموسيقى";
 "Ascending" = "تصاعدي";
 "Ask" = "اسأل";
 "Ask AI" = "اسأل الذكاء الاصطناعي";
@@ -315,6 +317,7 @@
 "Authenticating" = "جارٍ التحقق من الهوية";
 "Author" = "الكاتب";
 "Author avatar" = "الصورة الرمزية للكاتب";
+"Author · Date" = "الكاتب · التاريخ";
 "Auto" = "تلقائي";
 "Auto follows system appearance" = "اتباع مظهر النظام تلقائيًا";
 "Auto scroll" = "التمرير التلقائي";
@@ -331,9 +334,11 @@
 "Back to review" = "العودة إلى المراجعة";
 "Back to story titles" = "العودة إلى عناوين القصص";
 "Based on your interests" = "بناءً على اهتماماتك";
+"Below" = "أسفل";
 "Bento Tile" = "مربع Bento";
 "Bike touring and long-distance cycling trip reports" = "تقارير عن جولات بالدراجات ورحلات طويلة المسافات";
 "Billed at %1$@¢ each: %2$@." = "تُحتسب الرسوم بسعر %1$@ سنتًا لكل رصيد: %2$@.";
+"Biology & Nature" = "الأحياء والطبيعة";
 "Black" = "أسود";
 "Block" = "حظر";
 "Blue unread dot" = "نقطة زرقاء للقصص غير المقروءة";
@@ -356,7 +361,7 @@
 "Broadsheet" = "صحيفة عريضة";
 "Bullets" = "تعداد نقطي";
 "Bundle folder name" = "اسم مجلد الحزمة";
-"Business & Economics" = "الأعمال والاقتصاد";
+"Business & Startups" = "الأعمال والشركات الناشئة";
 "Buttons" = "الأزرار";
 "By %@" = "بواسطة %@";
 "By folder" = "حسب المجلد";
@@ -400,6 +405,7 @@
 "Choosing sites for each folder" = "اختيار المواقع لكل مجلد";
 "Cinema hero" = "صورة سينمائية رئيسية";
 "Cinema stack" = "تكديس سينمائي";
+"Cities & Architecture" = "المدن والعمارة";
 "Cities & Transit" = "المدن والمواصلات";
 "Classic frame" = "إطار كلاسيكي";
 "Classic gradient" = "تدرج كلاسيكي";
@@ -414,6 +420,7 @@
 "Clear filters" = "مسح عوامل التصفية";
 "Clear search" = "مسح البحث";
 "Cleared all stories and images!" = "تم مسح جميع القصص والصور!";
+"Climate & Energy" = "المناخ والطاقة";
 "Clock" = "ساعة";
 "Close" = "إغلاق";
 "Close Original View" = "إغلاق العرض الأصلي";
@@ -437,7 +444,7 @@
 "Compact" = "مضغوط";
 "Compact media" = "وسائط مدمجة";
 "Compact tiles" = "مربعات مصغّرة";
-"Computing & Math" = "الحوسبة والرياضيات";
+"Computing & Software" = "الحوسبة والبرمجيات";
 "Configure" = "تهيئة";
 "Confirm mark read" = "تأكيد وضع علامة «مقروء»";
 "Connect AI agents with MCP server and CLI" = "اربط وكلاء الذكاء الاصطناعي بخادم MCP وواجهة سطر الأوامر";
@@ -482,7 +489,6 @@
 "Create account" = "إنشاء حساب";
 "Create an account" = "إنشاء حساب";
 "Crisp edge" = "حافة واضحة";
-"Culture & Arts" = "الثقافة والفنون";
 "Curl" = "التفاف";
 "Current plan" = "الخطة الحالية";
 "Custom" = "مخصص";
@@ -493,8 +499,11 @@
 "Custom feed title" = "عنوان خلاصة مخصّص";
 "Custom server" = "خادم مخصص";
 "Customize" = "تخصيص";
+"Customize Header" = "تخصيص الترويسة";
+"Customize Story" = "تخصيص القصة";
 "Customize actions…" = "تخصيص الإجراءات…";
 "Customize auto-read by site or folder" = "تخصيص وضع علامة «مقروءة» تلقائيًا حسب الموقع أو المجلد";
+"Customize story titles in Style" = "خصّص عناوين القصص من قائمة النمط";
 "Cycling" = "ركوب الدراجات";
 "Daily" = "يوميًا";
 "Daily Briefing" = "الموجز اليومي";
@@ -513,6 +522,7 @@
 "Dashed log" = "سجل بخطوط متقطعة";
 "Dashed rail" = "مسار متقطع";
 "Date" = "التاريخ";
+"Date · Author" = "التاريخ · الكاتب";
 "Dateline" = "سطر التاريخ";
 "Dead sites" = "مواقع متوقفة";
 "Dead sites it muted are unmuted." = "أُلغى كتم المواقع المتوقفة التي كتمها.";
@@ -551,7 +561,7 @@
 "Describe topics, get matching feeds" = "صِف المواضيع واحصل على خلاصات مطابقة";
 "Describe what you want to read and NewsBlur finds matching feeds" = "صِف ما تريد قراءته، وسيعثر NewsBlur على الخلاصات المطابقة";
 "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "يُعد وصف الخلاصات التي تريدها ميزة في Premium Archive. رقِّ للبحث حسب الوصف.";
-"Design & Internet" = "التصميم والإنترنت";
+"Design & Craft" = "التصميم والحِرف";
 "Digest Stack" = "مكدّس الموجز";
 "Dim" = "خافت";
 "Discover" = "استكشف";
@@ -583,6 +593,7 @@
 "Drag to change the feed and story list width. Double-tap to reset." = "اسحب لتغيير عرض الخلاصة وقائمة القصص. اضغط مرتين لإعادة الضبط.";
 "Duplex" = "مزدوج";
 "Each site starts with a suggested choice." = "يبدأ كل موقع باختيار مقترح.";
+"Economics & Finance" = "الاقتصاد والتمويل";
 "Edge emblem" = "شعار الحافة";
 "Edge tap" = "الضغط على الحافة";
 "Edit" = "تعديل";
@@ -594,13 +605,16 @@
 "Edited Reply" = "رد مُعدّل";
 "Editorial" = "تحريري";
 "Editorial Index" = "فهرس التحرير";
+"Education & Learning" = "التعليم والتعلّم";
 "Elevated" = "بارز";
 "Elevated cards" = "بطاقات بارزة";
 "Elevated hero" = "صورة رئيسية بارزة";
 "Email" = "البريد الإلكتروني";
 "Ember Orange" = "برتقالي الجمر";
 "Enabled" = "مفعّل";
+"End" = "النهاية";
 "End of feed" = "نهاية الخلاصة";
+"Engineering & Hardware" = "الهندسة والأجهزة";
 "Engineers writing about how large systems fail" = "مهندسون يكتبون عن أسباب تعطل الأنظمة الكبيرة";
 "Enter URL phrase..." = "أدخل عبارة URL...";
 "Enter a custom search query..." = "أدخل استعلام بحث مخصصًا...";
@@ -717,6 +731,7 @@
 "Font" = "الخط";
 "Font..." = "الخط...";
 "Font…" = "الخط…";
+"Food & Travel" = "الطعام والسفر";
 "Footer" = "التذييل";
 "For You" = "مخصص لك";
 "Forgot Password?" = "هل نسيت كلمة المرور؟";
@@ -744,6 +759,7 @@
 "Full window" = "نافذة كاملة";
 "Full-screen" = "ملء الشاشة";
 "Gallery mat" = "إطار المعرض";
+"Games & Sports" = "الألعاب والرياضة";
 "Gazette" = "الجريدة";
 "Gender [voice filter]" = "الجنس";
 "General" = "عام";
@@ -770,7 +786,9 @@
 "Grid Height" = "ارتفاع الشبكة";
 "Grid styles" = "أنماط الشبكة";
 "Hairline rule" = "خط رفيع جدًا";
+"Header pad" = "حشو الترويسة";
 "Headlines" = "العناوين";
+"Health & Medicine" = "الصحة والطب";
 "Height" = "الارتفاع";
 "Hero + pairs" = "البطل + أزواج";
 "Hidden" = "مخفي";
@@ -795,6 +813,7 @@
 "Highlight" = "تمييز";
 "Highlight the paragraph being read" = "تمييز الفقرة التي تقرؤها";
 "Highlights" = "أبرز القصص";
+"History & Biography" = "التاريخ والسير الذاتية";
 "Horizontal" = "أفقي";
 "How much emotion" = "مقدار العاطفة";
 "How much to change" = "مقدار التغيير";
@@ -805,6 +824,7 @@
 "Image Classifier" = "مصنّف الصور";
 "Image actions" = "إجراءات الصور";
 "Image classifier" = "مصنّف الصور";
+"Image side" = "موضع الصورة";
 "Images" = "الصور";
 "Images from %@ days ago" = "صور منذ %@ يومًا";
 "Images from %@ hours ago" = "الصور منذ %@ ساعة";
@@ -844,6 +864,7 @@
 "Insta-fetch stories" = "جلب القصص فورًا";
 "Instead of following system dark/light mode, automatically switch themes based on your screen brightness level. Useful for switching themes based on ambient lighting." = "بدلًا من اتباع الوضع الداكن أو الفاتح للنظام، بدّل السمات تلقائيًا حسب مستوى سطوع الشاشة. مفيد لتغيير السمات وفق الإضاءة المحيطة.";
 "Interactions" = "التفاعلات";
+"Internet & Digital Culture" = "الإنترنت والثقافة الرقمية";
 "Into %@, then removed" = "إلى %@، ثم أُزيل";
 "Invalid regex" = "تعبير نمطي غير صالح";
 "Invalid: %@" = "غير صالح: %@";
@@ -878,8 +899,6 @@
 "L" = "L";
 "Language" = "اللغة";
 "Large" = "كبير";
-"Large Left" = "كبير إلى اليسار";
-"Large Right" = "كبير إلى اليمين";
 "Large [text size]" = "كبير";
 "Larger lede" = "مقدمة أكبر";
 "Last used" = "آخر استخدام";
@@ -903,13 +922,14 @@
 "Less like this" = "أقل من هذا";
 "Less than 1" = "أقل من 1";
 "Let NewsBlur organize your sites" = "دع NewsBlur ينظّم مواقعك";
-"Life & Mind" = "الحياة والعقل";
+"Life & Relationships" = "الحياة والعلاقات";
 "Light" = "فاتح";
 "Light appearance" = "المظهر الفاتح";
 "Light spread" = "انتشار خفيف";
 "Light tint" = "لون خفيف";
 "Like" = "إعجاب";
 "Like beats any number of dislikes:" = "الإعجاب يتغلب على أي عدد من حالات عدم الإعجاب:";
+"Line space" = "تباعد الأسطر";
 "Linen" = "كتان";
 "List" = "قائمة";
 "List style" = "نمط القائمة";
@@ -952,7 +972,6 @@
 "Login as…" = "تسجيل الدخول باسم…";
 "Login: %@" = "تسجيل الدخول: %@";
 "Logout" = "تسجيل الخروج";
-"Long" = "طويل";
 "Long Reads" = "قراءات طويلة";
 "Long [preview length]" = "طويل";
 "Long essays about cities, housing and public transit" = "مقالات طويلة عن المدن والإسكان ووسائل النقل العام";
@@ -962,6 +981,7 @@
 "Long reads for later" = "قراءات طويلة لوقت لاحق";
 "Longer articles worth setting time aside for" = "مقالات أطول تستحق تخصيص وقت لقراءتها";
 "Lookbook" = "دفتر الإطلالات";
+"Loose" = "واسع";
 "Lower music while voice speaks" = "خفض مستوى الموسيقى أثناء التحدث";
 "Magazine" = "مجلة";
 "Magazine styles" = "أنماط المجلة";
@@ -1021,6 +1041,7 @@
 "Match score %@" = "درجة التطابق %@";
 "Matched “%@”" = "تطابق «%@»";
 "Matches story" = "يطابق القصة";
+"Math & Physics" = "الرياضيات والفيزياء";
 "Meadow Sage" = "مريمية المروج";
 "Medium" = "متوسط";
 "Medium [grid height]" = "متوسط";
@@ -1030,6 +1051,7 @@
 "Merge" = "دمج";
 "Merge %1$@ into %2$@" = "دمج %1$@ في %2$@";
 "Meter" = "مقياس";
+"Middle" = "الوسط";
 "Mode" = "الوضع";
 "Model" = "النموذج";
 "Modified" = "معدّل";
@@ -1160,7 +1182,6 @@
 "No unread stories" = "لا توجد قصص غير مقروءة";
 "No usage billing charges yet." = "لا توجد رسوم فوترة حسب الاستخدام حتى الآن.";
 "No voices match these filters" = "لا توجد أصوات تطابق عوامل التصفية هذه";
-"None" = "لا شيء";
 "None [how many new sites to suggest for each folder: none at all]" = "لا شيء";
 "None left until %@" = "لم يتبقَّ شيء حتى %@";
 "None of your folders is over %@ now." = "لا يتجاوز أي من مجلداتك %@ الآن.";
@@ -1259,6 +1280,7 @@
 "Permanently delete account" = "حذف الحساب نهائيًا";
 "Personal Essays" = "مقالات شخصية";
 "Personal blogs about restoring old houses" = "مدونات شخصية عن ترميم المنازل القديمة";
+"Philosophy & Ideas" = "الفلسفة والأفكار";
 "Photo + footer" = "صورة + تذييل";
 "Photo left" = "الصورة إلى اليسار";
 "Photo right" = "الصورة إلى اليمين";
@@ -1290,6 +1312,7 @@
 "Please log in to NewsBlur" = "يُرجى تسجيل الدخول إلى NewsBlur";
 "Plum Berry" = "توت برقوقي";
 "Polaroid" = "بولارويد";
+"Politics & Law" = "السياسة والقانون";
 "Positive?" = "هل أنت متأكد؟";
 "Poster" = "ملصق";
 "Poster Block" = "كتلة الملصق";
@@ -1308,7 +1331,6 @@
 "Preset" = "إعداد مسبق";
 "Preview" = "معاينة";
 "Preview ended. Premium Archive unlocks full stories" = "انتهت المعاينة. يتيح لك Premium Archive فتح القصص كاملة";
-"Preview images" = "صور المعاينة";
 "Preview this voice" = "معاينة هذا الصوت";
 "Preview · %@ left" = "معاينة · تبقّى %@";
 "Preview — not yet subscribed" = "معاينة — لم تشترك بعد";
@@ -1331,6 +1353,7 @@
 "Proposed [a mark in the list of folders a site can be sent to: the folder the AI proposed for it]" = "مقترح";
 "Proposing again replaces the proposal you are reviewing." = "سيؤدي تقديم اقتراح مرة أخرى إلى استبدال الاقتراح الذي تراجعه.";
 "Proposing..." = "جارٍ إعداد المقترح...";
+"Psychology & Mind" = "علم النفس والعقل";
 "Pullquote" = "اقتباس بارز";
 "Put %1$@ inside %2$@" = "ضع %1$@ داخل %2$@";
 "Putting the proposal together" = "جارٍ إعداد المقترح";
@@ -1372,6 +1395,7 @@
 "Reading saved stories by tag is only available to\npremium subscribers" = "قراءة القصص المحفوظة حسب الوسم متاحة فقط للمشتركين في\nPremium";
 "Reading saved story highlights is only available to\npremium subscribers" = "قراءة أبرز القصص المحفوظة متاحة للمشتركين في Premium فقط";
 "Reads your %@ stories" = "يقرأ قصصك الـ %@";
+"Recent searches" = "عمليات البحث الأخيرة";
 "Recommended for %@" = "موصى به لـ %@";
 "Recording..." = "جارٍ التسجيل...";
 "Reduce motion" = "تقليل الحركة";
@@ -1394,6 +1418,7 @@
 "Release for next story" = "أفلت للانتقال إلى القصة التالية";
 "Release for previous story" = "ارفع إصبعك للانتقال إلى القصة السابقة";
 "Release to cancel" = "أفلت للإلغاء";
+"Religion & Spirituality" = "الدين والروحانيات";
 "Reload Sites" = "إعادة تحميل المواقع";
 "Reloading..." = "جارٍ إعادة التحميل...";
 "Remove" = "إزالة";
@@ -1444,6 +1469,7 @@
 "Revised as you asked: “%@”" = "تم التعديل حسب طلبك: «%@»";
 "Revising..." = "جارٍ التعديل...";
 "Rich" = "غني";
+"Right" = "اليمين";
 "Right Footer" = "التذييل الأيمن";
 "Right footer hidden. Tap to show reading progress." = "التذييل الأيمن مخفي. اضغط لإظهار تقدم القراءة.";
 "River of News (reading by folder)" = "تدفّق الأخبار (القراءة حسب المجلد)";
@@ -1488,7 +1514,6 @@
 "Schedule" = "جدولة";
 "Sci-Fi & Books" = "الخيال العلمي والكتب";
 "Science" = "العلوم";
-"Science & Nature" = "العلوم والطبيعة";
 "Scientists explaining new research in plain language" = "علماء يشرحون أبحاثًا جديدة بلغة واضحة";
 "Scroll" = "تمرير";
 "Scroll horizontally" = "التمرير أفقيًا";
@@ -1498,6 +1523,7 @@
 "Search" = "بحث";
 "Search YouTube channels..." = "ابحث عن قنوات YouTube...";
 "Search again" = "البحث مجددًا";
+"Search by description" = "البحث حسب الوصف";
 "Search by email or username" = "ابحث بالبريد الإلكتروني أو اسم المستخدم";
 "Search essays by theme, idea..." = "ابحث عن المقالات حسب الموضوع أو الفكرة...";
 "Search feeds" = "البحث في الخلاصات";
@@ -1526,7 +1552,6 @@
 "Select text in the story above to quote" = "حدّد نصًا في القصة أعلاه لاقتباسه";
 "Selected" = "محدد";
 "Selected voice" = "الصوت المحدد";
-"Semantic" = "دلالي";
 "Send" = "إرسال";
 "Send This Story To..." = "إرسال هذه القصة إلى...";
 "Send To…" = "إرسال إلى…";
@@ -1559,7 +1584,6 @@
 "Sharing" = "جارٍ المشاركة";
 "Sharp corners" = "زوايا حادة";
 "Shelf" = "رف";
-"Short" = "قصير";
 "Short Reads" = "قراءات قصيرة";
 "Short [grid height]" = "قصير";
 "Short [preview length]" = "قصير";
@@ -1645,11 +1669,10 @@
 "Slim stripe" = "شريط رفيع";
 "Slower" = "أبطأ";
 "Small" = "صغير";
-"Small Left" = "صغير إلى اليسار";
-"Small Right" = "صغير إلى اليمين";
 "Small [text size]" = "صغير";
 "Smoked glass" = "زجاج مدخّن";
-"Society & History" = "المجتمع والتاريخ";
+"Snug" = "مضغوط";
+"Society & Institutions" = "المجتمع والمؤسسات";
 "Soft" = "ناعم";
 "Soft tiles" = "بلاطات ناعمة";
 "Soft tint" = "لون خفيف";
@@ -1669,6 +1692,7 @@
 "Sorting sites into folders" = "جارٍ ترتيب المواقع في مجلدات";
 "Source" = "المصدر";
 "Sources" = "المصادر";
+"Space & Astronomy" = "الفضاء وعلم الفلك";
 "Space and Shift-Space scroll by this percentage of the visible story. At the bottom, Space opens the next unread story. At the top, Shift-Space opens the previous story." = "يمرّر مفتاح المسافة ومفتاح المسافة مع Shift هذه النسبة من القصة الظاهرة. عند الأسفل، يفتح مفتاح المسافة القصة التالية غير المقروءة. عند الأعلى، يفتح مفتاح المسافة مع Shift القصة السابقة.";
 "Space scroll amount" = "مقدار التمرير بمفتاح المسافة";
 "Speaker boost" = "تعزيز صوت المتحدث";
@@ -1690,6 +1714,7 @@
 "Stale %@" = "قديم %@";
 "Stale — last story %@" = "قديم — آخر قصة %@";
 "Standard" = "قياسي";
+"Start" = "البدء";
 "Start fresh" = "ابدأ من جديد";
 "Start music in the Music app or Spotify and Listen reads over it. That app's controls take over the lock screen." = "ابدأ تشغيل الموسيقى في تطبيق «الموسيقى» أو Spotify، وسيقرأ «استمع» فوقها. ستظهر عناصر التحكم الخاصة بهذا التطبيق على شاشة القفل.";
 "Start reading" = "ابدأ القراءة";
@@ -1750,7 +1775,6 @@
 "Story settings" = "إعدادات القصة";
 "Story styles" = "أنماط القصص";
 "Story title" = "عنوان القصة";
-"Story title preview" = "معاينة عنوان القصة";
 "Story titles" = "عناوين القصص";
 "Story titles layout" = "تخطيط عناوين القصص";
 "Story view" = "عرض القصة";
@@ -1824,6 +1848,8 @@
 "Text from last hour" = "نص من الساعة الماضية";
 "Text from yesterday" = "نص من الأمس";
 "Text only" = "نص فقط";
+"Text previews, image previews, image side, density, and row styles" = "معاينات النص والصور، وجانب الصورة، والكثافة، وأنماط الصفوف";
+"Text size" = "حجم النص";
 "Text view" = "عرض نصي";
 "Text view conveniently extracts the story" = "يستخرج عرض النص القصة كاملةً بسهولة";
 "Texture" = "الملمس";
@@ -2097,6 +2123,7 @@
 "Working…" = "جارٍ العمل…";
 "Works on any website" = "يعمل على أي موقع";
 "Write a reply…" = "اكتب ردًا…";
+"Writing & Literature" = "الكتابة والأدب";
 "Writing style" = "أسلوب الكتابة";
 "X feeds" = "خلاصات X";
 "X feeds need usage billing on any plan. Checking an account that has nothing new is free, and replies and retweets are left out." = "تتطلب خلاصات X تفعيل الفوترة حسب الاستخدام في جميع الخطط. التحقق من حساب لا يحتوي على أي جديد مجاني، ولا تُحتسب الردود وإعادات النشر.";

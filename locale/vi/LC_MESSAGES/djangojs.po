@@ -1402,8 +1402,8 @@ msgstr "Một bộ phân loại văn bản trên trang web này dùng chưa đ�
 msgid "A to Z"
 msgstr "A đến Z"
 
-msgid "AI"
-msgstr "AI"
+msgid "AI & Machine Learning"
+msgstr "AI & học máy"
 
 msgid "AI Model"
 msgstr "Mô hình AI"
@@ -1433,6 +1433,9 @@ msgstr "Yêu cầu API"
 #, python-format
 msgid "About %(cost)s this month at your pace."
 msgstr "Theo tốc độ hiện tại, ước tính tháng này là khoảng %(cost)s."
+
+msgid "Above"
+msgstr "Phía trên"
 
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "Chắc chắn rồi. Mở công cụ huấn luyện và gỡ mọi đánh giá thích hoặc không thích để đặt lại."
@@ -1956,6 +1959,9 @@ msgstr "Khoảng cách cuộn bằng phím mũi tên tính bằng pixel"
 msgid "Arrows"
 msgstr "Mũi tên"
 
+msgid "Arts, Film & Music"
+msgstr "Nghệ thuật, phim ảnh & âm nhạc"
+
 msgid "As a reminder, use the intelligence slider to select a filter:"
 msgstr "Xin nhắc lại, hãy dùng thanh trượt mức độ thông minh để chọn bộ lọc:"
 
@@ -2060,6 +2066,9 @@ msgstr "Bộ lọc tác giả không tìm thấy bài viết nào trong chế đ
 msgid "Author name"
 msgstr "Tên tác giả"
 
+msgid "Author · Date"
+msgstr "Tác giả · Ngày"
+
 msgid "Author: "
 msgstr "Tác giả: "
 
@@ -2158,6 +2167,9 @@ msgstr "Bắt đầu huấn luyện"
 msgid "Behavior"
 msgstr "Hành vi"
 
+msgid "Below"
+msgstr "Phía dưới"
+
 msgid "Below the story"
 msgstr "Bên dưới bài viết"
 
@@ -2179,6 +2191,9 @@ msgstr "Gán phím Esc"
 
 msgid "Bio"
 msgstr "Tiểu sử"
+
+msgid "Biology & Nature"
+msgstr "Sinh học & thiên nhiên"
 
 msgid "Black ink badge"
 msgstr "Huy hiệu mực đen"
@@ -2347,8 +2362,8 @@ msgstr "Gạch đầu dòng"
 msgid "Bullets"
 msgstr "Gạch đầu dòng"
 
-msgid "Business & Economics"
-msgstr "Kinh doanh & Kinh tế"
+msgid "Business & Startups"
+msgstr "Kinh doanh & Khởi nghiệp"
 
 msgid "Buttons"
 msgstr "Nút"
@@ -2602,6 +2617,9 @@ msgstr "Chọn biểu tượng thư mục"
 msgid "Choosing sites for each folder"
 msgstr "Chọn trang web cho từng thư mục"
 
+msgid "Cities & Architecture"
+msgstr "Thành phố & Kiến trúc"
+
 msgid ""
 "Classic NewsBlur keys plus defaults for views (1–4), folders ([ / ]), text view (w), theme (d), and "
 "preferences (,)."
@@ -2720,6 +2738,9 @@ msgstr "ID ứng dụng"
 msgid "Client secret"
 msgstr "Mã bí mật ứng dụng"
 
+msgid "Climate & Energy"
+msgstr "Khí hậu & năng lượng"
+
 msgid "Clock"
 msgstr "Đồng hồ"
 
@@ -2792,9 +2813,6 @@ msgstr "Cột"
 msgid "Comfortable"
 msgstr "Thoải mái"
 
-msgid "Comfortable spacing: less dense"
-msgstr "Khoảng cách thoải mái: ít dày đặc hơn"
-
 msgid "Commands output JSON you can pipe straight to jq."
 msgstr "Các lệnh xuất JSON để bạn có thể chuyển thẳng vào jq."
 
@@ -2822,14 +2840,11 @@ msgstr "Sổ cái gọn"
 msgid "Compact media"
 msgstr "Phương tiện thu gọn"
 
-msgid "Compact spacing: more dense"
-msgstr "Khoảng cách gọn: dày đặc hơn"
-
 msgid "Complete data ownership"
 msgstr "Toàn quyền sở hữu dữ liệu"
 
-msgid "Computing & Math"
-msgstr "Máy tính & Toán học"
+msgid "Computing & Software"
+msgstr "Máy tính & Phần mềm"
 
 msgid "Concentric card"
 msgstr "Thẻ đồng tâm"
@@ -3076,9 +3091,6 @@ msgstr "Sáng tạo"
 msgid "Credit"
 msgstr "Tín dụng"
 
-msgid "Culture & Arts"
-msgstr "Văn hóa & nghệ thuật"
-
 msgid "Current plan"
 msgstr "Gói hiện tại"
 
@@ -3125,11 +3137,23 @@ msgstr "Biểu tượng tùy chỉnh"
 msgid "Customize"
 msgstr "Tùy chỉnh"
 
+msgid "Customize Header"
+msgstr "Tùy chỉnh tiêu đề"
+
+msgid "Customize Story"
+msgstr "Tùy chỉnh bài viết"
+
 msgid "Customize auto-read by site or folder"
 msgstr "Tùy chỉnh việc tự động đánh dấu đã đọc theo trang web hoặc thư mục"
 
 msgid "Customize briefing sections and delivery schedule"
 msgstr "Tùy chỉnh các mục trong bản tin tóm lược và lịch gửi"
+
+msgid "Customize in Style →"
+msgstr "Tùy chỉnh trong mục Kiểu →"
+
+msgid "Customize story titles in Style →"
+msgstr "Tùy chỉnh tiêu đề bài viết trong Kiểu dáng →"
 
 msgid "Customize with Claude Code"
 msgstr "Tùy chỉnh bằng Claude Code"
@@ -3217,6 +3241,9 @@ msgstr "Đường nét đứt"
 
 msgid "Date"
 msgstr "Ngày"
+
+msgid "Date · Author"
+msgstr "Ngày · Tác giả"
 
 #, python-format
 msgid "Date: %(value_1)s → %(value_2)s"
@@ -3329,6 +3356,9 @@ msgstr "Cách đọc"
 msgid "Density"
 msgstr "Mật độ"
 
+msgid "Density, fonts, and row styles live in the Style menu"
+msgstr "Mật độ, phông chữ và kiểu hàng nằm trong menu Kiểu"
+
 msgid "Describe"
 msgstr "Mô tả"
 
@@ -3347,8 +3377,8 @@ msgstr "Mô tả nội dung bạn muốn đọc để NewsBlur tìm các nguồn
 msgid "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description."
 msgstr "Mô tả nguồn cấp bạn muốn là tính năng của gói Premium Archive. Nâng cấp để tìm kiếm theo mô tả."
 
-msgid "Design & Internet"
-msgstr "Thiết kế & internet"
+msgid "Design & Craft"
+msgstr "Thiết kế & thủ công"
 
 msgctxt "summary length"
 msgid "Detailed"
@@ -3462,12 +3492,6 @@ msgstr "Không làm gì khi nhấp đúp"
 msgid "Don't see your subreddit? Subscribe directly by name."
 msgstr "Không tìm thấy subreddit của bạn? Hãy đăng ký trực tiếp bằng tên."
 
-msgid "Don't show a preview, only show the story title"
-msgstr "Không hiển thị bản xem trước, chỉ hiển thị tiêu đề bài viết"
-
-msgid "Don't show a thumbnail"
-msgstr "Không hiển thị ảnh thu nhỏ"
-
 msgid "Don't split folders for their size"
 msgstr "Không tách thư mục theo số lượng trang web"
 
@@ -3579,6 +3603,9 @@ msgstr ""
 "Nhận thêm thời gian miễn phí cho gói đăng ký của bạn với mỗi người đăng ký qua lời mời. Khoản tín dụng tùy "
 "theo gói họ chọn — không giới hạn."
 
+msgid "Economics & Finance"
+msgstr "Kinh tế & Tài chính"
+
 msgid "Edge emblem"
 msgstr "Huy hiệu cạnh"
 
@@ -3599,6 +3626,9 @@ msgstr "Bài viết tường thuật mở trên màn hình riêng"
 
 msgid "Education"
 msgstr "Giáo dục"
+
+msgid "Education & Learning"
+msgstr "Giáo dục & Học tập"
 
 msgid "Email"
 msgstr "Email"
@@ -3661,6 +3691,12 @@ msgstr "Bật các tính năng mạng xã hội"
 
 msgid "Enable the sites you want"
 msgstr "Bật các trang web bạn muốn"
+
+msgid "End"
+msgstr "Cuối"
+
+msgid "Engineering & Hardware"
+msgstr "Kỹ thuật & Phần cứng"
 
 msgid "Engineers writing about how large systems fail"
 msgstr "Các kỹ sư viết về cách những hệ thống lớn gặp sự cố"
@@ -4393,6 +4429,9 @@ msgstr "Phông chữ"
 msgid "Food"
 msgstr "Ẩm thực"
 
+msgid "Food & Travel"
+msgstr "Ẩm thực & Du lịch"
+
 msgid "For Chrome & Edge"
 msgstr "Dành cho Chrome & Edge"
 
@@ -4602,6 +4641,9 @@ msgstr "Giấy nền thư viện ảnh"
 
 msgid "Games"
 msgstr "Trò chơi"
+
+msgid "Games & Sports"
+msgstr "Trò chơi & Thể thao"
 
 msgid "Gaming"
 msgstr "Trò chơi"
@@ -4835,6 +4877,9 @@ msgstr "Tiêu đề tin"
 msgid "Health"
 msgstr "Sức khỏe"
 
+msgid "Health & Medicine"
+msgstr "Sức khỏe & Y học"
+
 #, python-format
 msgid "Hear the first %(count)s second read aloud. Premium Archive reads whole stories."
 msgid_plural "Hear the first %(count)s seconds read aloud. Premium Archive reads whole stories."
@@ -4926,6 +4971,9 @@ msgstr "Cài đặt phần tô sáng"
 
 msgid "History"
 msgstr "Lịch sử"
+
+msgid "History & Biography"
+msgstr "Lịch sử & tiểu sử"
 
 msgid "Hollow rings"
 msgstr "Vòng tròn rỗng"
@@ -5023,11 +5071,14 @@ msgstr "Bộ phân loại hình ảnh"
 msgid "Image must be smaller than 5MB"
 msgstr "Ảnh phải nhỏ hơn 5 MB"
 
-msgid "Image preview"
-msgstr "Xem trước hình ảnh"
-
 msgid "Image prompt"
 msgstr "Lời nhắc về hình ảnh"
+
+msgid "Image side"
+msgstr "Vị trí hình ảnh"
+
+msgid "Image size"
+msgstr "Kích thước ảnh"
 
 msgid "Images"
 msgstr "Hình ảnh"
@@ -5206,6 +5257,9 @@ msgstr "Huấn luyện trí tuệ"
 
 msgid "Interactions"
 msgstr "Tương tác"
+
+msgid "Internet & Digital Culture"
+msgstr "Internet & văn hóa số"
 
 #, python-format
 msgid "Into %(folder)s, then removed"
@@ -5411,18 +5465,6 @@ msgstr "Ngôn ngữ và thời gian"
 msgid "Large"
 msgstr "Lớn"
 
-msgid "Large image thumbnail on the left"
-msgstr "Hình thu nhỏ lớn ở bên trái"
-
-msgid "Large image thumbnail on the right"
-msgstr "Hình thu nhỏ lớn ở bên phải"
-
-msgid "Large, left"
-msgstr "Lớn, bên trái"
-
-msgid "Large, right"
-msgstr "Lớn, bên phải"
-
 msgid "Larger lede"
 msgstr "Đoạn dẫn lớn hơn"
 
@@ -5513,8 +5555,8 @@ msgstr "Bắt đầu thôi "
 msgid "Let's get some sites to read."
 msgstr "Hãy tìm một vài trang web để đọc."
 
-msgid "Life & Mind"
-msgstr "Cuộc sống & tâm trí"
+msgid "Life & Relationships"
+msgstr "Cuộc sống & Các mối quan hệ"
 
 msgid "Light"
 msgstr "Sáng"
@@ -5920,6 +5962,9 @@ msgstr "Bài viết khớp sẽ bị ẩn, trừ khi cũng khớp với Thích"
 msgid "Matching stories show in Focus"
 msgstr "Bài viết khớp sẽ hiển thị trong mục Tập trung"
 
+msgid "Math & Physics"
+msgstr "Toán học & vật lý"
+
 msgid "Maximum shortcuts reached for this action. Remove one first."
 msgstr "Đã đạt số phím tắt tối đa cho thao tác này. Hãy xóa một phím trước."
 
@@ -5970,6 +6015,9 @@ msgstr "Đồng hồ đo"
 
 msgid "Microphone blocked - click the lock icon in your browser's address bar to enable"
 msgstr "Đã chặn micrô - nhấp vào biểu tượng ổ khóa trên thanh địa chỉ của trình duyệt để bật"
+
+msgid "Middle"
+msgstr "Giữa"
 
 msgid "Misc"
 msgstr "Khác"
@@ -7123,6 +7171,9 @@ msgstr "Lựa chọn 4:"
 msgid "Options"
 msgstr "Tùy chọn"
 
+msgid "Order"
+msgstr "Thứ tự"
+
 msgid "Order: Newest first"
 msgstr "Thứ tự: Mới nhất trước"
 
@@ -7273,6 +7324,9 @@ msgstr "Bài luận cá nhân"
 msgid "Personal blogs about restoring old houses"
 msgstr "Blog cá nhân về việc phục dựng những ngôi nhà cổ"
 
+msgid "Philosophy & Ideas"
+msgstr "Triết học & Ý tưởng"
+
 msgid "Photo left"
 msgstr "Ảnh bên trái"
 
@@ -7389,6 +7443,9 @@ msgstr "Trỏ đến một phiên bản tự lưu trữ bằng --server hoặc b
 
 msgid "Polaroid"
 msgstr "Polaroid"
+
+msgid "Politics & Law"
+msgstr "Chính trị & Luật pháp"
 
 msgid "Popular"
 msgstr "Phổ biến"
@@ -7539,6 +7596,9 @@ msgid "Previewing %(seconds)s second. Premium Archive unlocks full stories"
 msgid_plural "Previewing %(seconds)s seconds. Premium Archive unlocks full stories"
 msgstr[0] "Đang nghe thử %(seconds)s giây. Premium Archive mở khóa toàn bộ bài viết"
 
+msgid "Previews & style"
+msgstr "Bản xem trước & kiểu"
+
 msgid "Previous folder"
 msgstr "Thư mục trước"
 
@@ -7627,6 +7687,9 @@ msgstr "Đang tạo đề xuất..."
 
 msgid "Protected:"
 msgstr "Được bảo vệ:"
+
+msgid "Psychology & Mind"
+msgstr "Tâm lý & tâm trí"
 
 msgid "Public blurblog sharing"
 msgstr "Chia sẻ blurblog công khai"
@@ -7863,6 +7926,9 @@ msgstr "Độ mới"
 msgid "Recent interactions"
 msgstr "Tương tác gần đây"
 
+msgid "Recent searches"
+msgstr "Tìm kiếm gần đây"
+
 msgid "Recently added feeds that are gaining subscribers"
 msgstr "Các nguồn cấp mới được thêm gần đây và đang thu hút người đăng ký"
 
@@ -7969,6 +8035,9 @@ msgstr "Trang web liên quan phía trên tiêu đề bài viết"
 msgid "Related stories are only available for premium subscribers."
 msgstr "Chỉ người đăng ký Premium mới xem được các bài viết liên quan."
 
+msgid "Religion & Spirituality"
+msgstr "Tôn giáo & Tâm linh"
+
 msgid "Reload NewsBlur"
 msgstr "Tải lại NewsBlur"
 
@@ -7994,6 +8063,9 @@ msgstr "Xóa khỏi danh sách phát tiếp theo"
 
 msgid "Remove from history"
 msgstr "Xóa khỏi lịch sử"
+
+msgid "Remove from recent searches"
+msgstr "Xóa khỏi các tìm kiếm gần đây"
 
 msgid "Remove quote"
 msgstr "Xóa trích dẫn"
@@ -8231,9 +8303,6 @@ msgstr "Dạng viên thuốc bo tròn"
 msgid "Row wash"
 msgstr "Tô nền hàng"
 
-msgid "Rows in the sidebar and the story list"
-msgstr "Các hàng trong thanh bên và danh sách bài viết"
-
 msgid "Ruled card"
 msgstr "Thẻ có đường kẻ"
 
@@ -8403,9 +8472,6 @@ msgstr ""
 msgid "Science"
 msgstr "Khoa học"
 
-msgid "Science & Nature"
-msgstr "Khoa học & thiên nhiên"
-
 msgid "Scientists explaining new research in plain language"
 msgstr "Các nhà khoa học giải thích nghiên cứu mới bằng ngôn ngữ dễ hiểu"
 
@@ -8486,6 +8552,9 @@ msgstr "Tìm kiếm lại"
 
 msgid "Search archives..."
 msgstr "Tìm kiếm trong kho lưu trữ..."
+
+msgid "Search by description"
+msgstr "Tìm theo mô tả"
 
 msgid "Search by name, keyword, or paste a URL..."
 msgstr "Tìm kiếm theo tên, từ khóa hoặc dán URL..."
@@ -8697,9 +8766,6 @@ msgstr "Chọn một bài viết trong danh sách tiêu đề sẽ đánh dấu 
 msgid "Self-Hosted"
 msgstr "Tự lưu trữ"
 
-msgid "Semantic"
-msgstr "Ngữ nghĩa"
-
 msgid "Semantic matching finds stories about the same topic with different headlines"
 msgstr "Tính năng so khớp ngữ nghĩa tìm các bài viết về cùng chủ đề nhưng có tiêu đề khác nhau"
 
@@ -8881,9 +8947,6 @@ msgstr "Hiển thị"
 
 msgid "Show Folders"
 msgstr "Hiện thư mục"
-
-msgid "Show a preview of the story"
-msgstr "Hiển thị bản xem trước bài viết"
 
 msgid "Show all animations"
 msgstr "Hiện tất cả hiệu ứng động"
@@ -9139,18 +9202,6 @@ msgstr "Nhỏ"
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "Các nguồn cấp nhỏ có lượng người đăng ký tăng nhanh nhất"
 
-msgid "Small image thumbnail on the left"
-msgstr "Hình thu nhỏ cỡ nhỏ ở bên trái"
-
-msgid "Small image thumbnail on the right"
-msgstr "Hình thu nhỏ cỡ nhỏ ở bên phải"
-
-msgid "Small, left"
-msgstr "Nhỏ, bên trái"
-
-msgid "Small, right"
-msgstr "Nhỏ, bên phải"
-
 msgid "Smoked glass"
 msgstr "Kính khói"
 
@@ -9169,8 +9220,8 @@ msgstr "Kết nối mạng xã hội"
 msgid "Social features"
 msgstr "Tính năng mạng xã hội"
 
-msgid "Society & History"
-msgstr "Xã hội & Lịch sử"
+msgid "Society & Institutions"
+msgstr "Xã hội & các thể chế"
 
 msgid "Soft"
 msgstr "Mềm"
@@ -9280,6 +9331,9 @@ msgstr "Nguồn"
 msgid "Source feeds"
 msgstr "Nguồn cấp dữ liệu"
 
+msgid "Space & Astronomy"
+msgstr "Không gian & thiên văn học"
+
 msgid "Space bar"
 msgstr "Phím cách"
 
@@ -9289,8 +9343,8 @@ msgstr "Thao tác phím cách"
 msgid "Space bar page down distance as percentage of screen"
 msgstr "Khoảng cách cuộn xuống trang bằng phím cách, tính theo phần trăm màn hình"
 
-msgid "Spacing"
-msgstr "Khoảng cách"
+msgid "Spacing & fonts"
+msgstr "Khoảng cách & phông chữ"
 
 msgid "Spanish"
 msgstr "Tiếng Tây Ban Nha"
@@ -9410,6 +9464,9 @@ msgstr "Đánh dấu sao hoặc bỏ đánh dấu sao cho bài viết hiện t�
 
 msgid "Stars"
 msgstr "Sao"
+
+msgid "Start"
+msgstr "Bắt đầu"
 
 msgid "Start Training Site by Site"
 msgstr "Bắt đầu huấn luyện từng trang một"
@@ -9631,9 +9688,6 @@ msgstr "Thẻ bài viết mở trên màn hình riêng"
 
 msgid "Story clustering"
 msgstr "Nhóm bài viết"
-
-msgid "Story content preview"
-msgstr "Xem trước nội dung bài viết"
 
 msgid "Story highlights"
 msgstr "Điểm nổi bật của bài viết"
@@ -10028,6 +10082,9 @@ msgstr "Bộ lọc văn bản không tìm thấy bài viết nào trong chế đ
 
 msgid "Text only"
 msgstr "Chỉ văn bản"
+
+msgid "Text previews, image previews, image side, and row styles live in the Style menu"
+msgstr "Bản xem trước văn bản, bản xem trước hình ảnh, vị trí hình ảnh và kiểu hàng nằm trong menu Kiểu"
 
 msgid "Text size"
 msgstr "Cỡ chữ"
@@ -10545,9 +10602,6 @@ msgstr "Cụm từ trong tiêu đề"
 
 msgid "Title Regex"
 msgstr "Biểu thức chính quy tiêu đề"
-
-msgid "Title and preview"
-msgstr "Tiêu đề và bản xem trước"
 
 #, python-format
 msgid "Title filters found no stories in %(context)s."
@@ -11564,6 +11618,9 @@ msgstr "Hoạt động trên mọi trang web"
 
 msgid "Works with social media profiles, job boards, product pages, and more"
 msgstr "Hoạt động với hồ sơ mạng xã hội, trang tuyển dụng, trang sản phẩm và nhiều nội dung khác"
+
+msgid "Writing & Literature"
+msgstr "Viết lách & văn học"
 
 msgid "Writing style"
 msgstr "Văn phong"

@@ -172,13 +172,14 @@
 "A proposal is already being made." = "正在生成提案。";
 "A text classifier on this site uses about %2$@ credits a month." = "此网站上的文本分类器每月约使用 %2$@ 个额度。";
 "A text classifier on this site uses less than one credit a month." = "此网站上的文本分类器每月使用不到 1 个额度。";
-"AI" = "AI";
+"AI & Machine Learning" = "人工智能与机器学习";
 "AI finds the stories" = "AI 帮你找到文章";
 "AI is looking through your sites" = "AI 正在查看你的网站";
 "AI is revising the proposal" = "AI 正在修改提议";
 "ALL" = "全部";
 "About %@ this month at your pace." = "按目前的使用速度，本月约需 %@。";
 "About NewsBlur" = "关于 NewsBlur";
+"Above" = "上方";
 "Accent [voice filter]" = "口音";
 "Accept all" = "全部接受";
 "Account" = "账户";
@@ -300,6 +301,7 @@
 "Are you sure you wish to delete %@?" = "确定要删除 %@ 吗？";
 "Are you sure you wish to mute %@?" = "确定要屏蔽 %@ 吗？";
 "Arriving %@" = "即将到达：%@";
+"Arts, Film & Music" = "艺术、电影与音乐";
 "Ascending" = "升序";
 "Ask" = "询问";
 "Ask AI" = "询问 AI";
@@ -315,6 +317,7 @@
 "Authenticating" = "正在验证";
 "Author" = "作者";
 "Author avatar" = "作者头像";
+"Author · Date" = "作者 · 日期";
 "Auto" = "自动";
 "Auto follows system appearance" = "自动跟随系统外观设置";
 "Auto scroll" = "自动滚动";
@@ -331,9 +334,11 @@
 "Back to review" = "返回审核";
 "Back to story titles" = "返回文章标题";
 "Based on your interests" = "根据你的兴趣";
+"Below" = "下方";
 "Bento Tile" = "便当格";
 "Bike touring and long-distance cycling trip reports" = "自行车旅行与长途骑行游记";
 "Billed at %1$@¢ each: %2$@." = "每个按 %1$@¢ 计费：%2$@。";
+"Biology & Nature" = "生物与自然";
 "Black" = "黑色";
 "Block" = "块状";
 "Blue unread dot" = "蓝色未读圆点";
@@ -356,7 +361,7 @@
 "Broadsheet" = "大报版式";
 "Bullets" = "要点";
 "Bundle folder name" = "合集文件夹名称";
-"Business & Economics" = "商业与经济";
+"Business & Startups" = "商业与初创公司";
 "Buttons" = "按钮";
 "By %@" = "作者：%@";
 "By folder" = "按文件夹";
@@ -400,6 +405,7 @@
 "Choosing sites for each folder" = "为每个文件夹选择网站";
 "Cinema hero" = "电影风格主视觉";
 "Cinema stack" = "电影堆栈";
+"Cities & Architecture" = "城市与建筑";
 "Cities & Transit" = "城市与交通";
 "Classic frame" = "经典相框";
 "Classic gradient" = "经典渐变";
@@ -414,6 +420,7 @@
 "Clear filters" = "清除筛选条件";
 "Clear search" = "清除搜索";
 "Cleared all stories and images!" = "已清除所有文章和图片！";
+"Climate & Energy" = "气候与能源";
 "Clock" = "时钟";
 "Close" = "关闭";
 "Close Original View" = "关闭原始视图";
@@ -437,7 +444,7 @@
 "Compact" = "紧凑";
 "Compact media" = "紧凑媒体";
 "Compact tiles" = "紧凑平铺";
-"Computing & Math" = "计算与数学";
+"Computing & Software" = "计算机与软件";
 "Configure" = "配置";
 "Confirm mark read" = "确认标记为已读";
 "Connect AI agents with MCP server and CLI" = "通过 MCP 服务器和 CLI 连接 AI 代理";
@@ -482,7 +489,6 @@
 "Create account" = "创建账户";
 "Create an account" = "创建账户";
 "Crisp edge" = "清晰边缘";
-"Culture & Arts" = "文化与艺术";
 "Curl" = "卷曲";
 "Current plan" = "当前套餐";
 "Custom" = "自定义";
@@ -493,8 +499,11 @@
 "Custom feed title" = "自定义订阅源标题";
 "Custom server" = "自定义服务器";
 "Customize" = "自定义";
+"Customize Header" = "自定义标题栏";
+"Customize Story" = "自定义文章";
 "Customize actions…" = "自定义操作…";
 "Customize auto-read by site or folder" = "按网站或文件夹自定义自动标记为已读";
+"Customize story titles in Style" = "在“样式”中自定义文章标题";
 "Cycling" = "骑行";
 "Daily" = "每日";
 "Daily Briefing" = "每日简报";
@@ -513,6 +522,7 @@
 "Dashed log" = "虚线日志";
 "Dashed rail" = "虚线轨道";
 "Date" = "日期";
+"Date · Author" = "日期 · 作者";
 "Dateline" = "日期行";
 "Dead sites" = "失效的网站";
 "Dead sites it muted are unmuted." = "已取消屏蔽它屏蔽的失效网站。";
@@ -551,7 +561,7 @@
 "Describe topics, get matching feeds" = "描述主题，获取匹配的订阅源";
 "Describe what you want to read and NewsBlur finds matching feeds" = "描述你想读的内容，NewsBlur 会找到匹配的订阅源";
 "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "描述你想要的订阅源是高级归档版的一项功能。升级后即可按描述搜索。";
-"Design & Internet" = "设计与互联网";
+"Design & Craft" = "设计与手工艺";
 "Digest Stack" = "摘要堆叠";
 "Dim" = "变暗";
 "Discover" = "发现";
@@ -583,6 +593,7 @@
 "Drag to change the feed and story list width. Double-tap to reset." = "拖动以调整订阅源和文章列表的宽度。轻点两次可重置。";
 "Duplex" = "双面";
 "Each site starts with a suggested choice." = "每个网站都会预先选好一个建议选项。";
+"Economics & Finance" = "经济与金融";
 "Edge emblem" = "Edge 标志";
 "Edge tap" = "边缘轻点";
 "Edit" = "编辑";
@@ -594,13 +605,16 @@
 "Edited Reply" = "已编辑的回复";
 "Editorial" = "叙述";
 "Editorial Index" = "编辑精选索引";
+"Education & Learning" = "教育与学习";
 "Elevated" = "凸起";
 "Elevated cards" = "凸起卡片";
 "Elevated hero" = "凸起主图";
 "Email" = "电子邮件";
 "Ember Orange" = "余烬橙";
 "Enabled" = "已启用";
+"End" = "末尾";
 "End of feed" = "订阅源末尾";
+"Engineering & Hardware" = "工程与硬件";
 "Engineers writing about how large systems fail" = "工程师撰写大型系统故障分析";
 "Enter URL phrase..." = "输入网址短语…";
 "Enter a custom search query..." = "输入自定义搜索查询…";
@@ -717,6 +731,7 @@
 "Font" = "字体";
 "Font..." = "字体…";
 "Font…" = "字体…";
+"Food & Travel" = "美食与旅行";
 "Footer" = "页脚";
 "For You" = "为你推荐";
 "Forgot Password?" = "忘记密码？";
@@ -744,6 +759,7 @@
 "Full window" = "整个窗口";
 "Full-screen" = "全屏";
 "Gallery mat" = "画廊衬垫";
+"Games & Sports" = "游戏与体育";
 "Gazette" = "公报";
 "Gender [voice filter]" = "性别";
 "General" = "常规";
@@ -770,7 +786,9 @@
 "Grid Height" = "网格高度";
 "Grid styles" = "网格样式";
 "Hairline rule" = "细线分隔线";
+"Header pad" = "标题栏留白";
 "Headlines" = "标题";
+"Health & Medicine" = "健康与医学";
 "Height" = "高度";
 "Hero + pairs" = "主图 + 成对布局";
 "Hidden" = "隐藏";
@@ -795,6 +813,7 @@
 "Highlight" = "高亮";
 "Highlight the paragraph being read" = "高亮显示正在朗读的段落";
 "Highlights" = "重点内容";
+"History & Biography" = "历史与传记";
 "Horizontal" = "横向";
 "How much emotion" = "情感表达程度";
 "How much to change" = "更改幅度";
@@ -805,6 +824,7 @@
 "Image Classifier" = "图像分类器";
 "Image actions" = "图片操作";
 "Image classifier" = "图像分类器";
+"Image side" = "图片位置";
 "Images" = "图片";
 "Images from %@ days ago" = "%@ 天前的图片";
 "Images from %@ hours ago" = "%@ 小时前的图片";
@@ -844,6 +864,7 @@
 "Insta-fetch stories" = "即时抓取文章";
 "Instead of following system dark/light mode, automatically switch themes based on your screen brightness level. Useful for switching themes based on ambient lighting." = "不跟随系统的深色/浅色模式，而是根据屏幕亮度自动切换主题。适合根据环境光线切换主题。";
 "Interactions" = "互动";
+"Internet & Digital Culture" = "互联网与数字文化";
 "Into %@, then removed" = "移入 %@，然后移除";
 "Invalid regex" = "正则表达式无效";
 "Invalid: %@" = "无效：%@";
@@ -878,8 +899,6 @@
 "L" = "L";
 "Language" = "语言";
 "Large" = "大";
-"Large Left" = "左侧大图";
-"Large Right" = "右侧大图";
 "Large [text size]" = "大";
 "Larger lede" = "更大的导语";
 "Last used" = "上次使用";
@@ -903,13 +922,14 @@
 "Less like this" = "减少此类内容";
 "Less than 1" = "少于 1";
 "Let NewsBlur organize your sites" = "让 NewsBlur 整理你的网站";
-"Life & Mind" = "生活与心灵";
+"Life & Relationships" = "生活与人际关系";
 "Light" = "浅色";
 "Light appearance" = "浅色外观";
 "Light spread" = "浅色扩散";
 "Light tint" = "浅色调";
 "Like" = "喜欢";
 "Like beats any number of dislikes:" = "一次“喜欢”胜过任意数量的“不喜欢”：";
+"Line space" = "行间距";
 "Linen" = "亚麻布";
 "List" = "列表";
 "List style" = "列表样式";
@@ -952,7 +972,6 @@
 "Login as…" = "以……身份登录";
 "Login: %@" = "登录：%@";
 "Logout" = "退出登录";
-"Long" = "长";
 "Long Reads" = "长篇阅读";
 "Long [preview length]" = "长";
 "Long essays about cities, housing and public transit" = "关于城市、住房和公共交通的长篇文章";
@@ -962,6 +981,7 @@
 "Long reads for later" = "稍后阅读的长文";
 "Longer articles worth setting time aside for" = "值得专门花时间阅读的长篇文章";
 "Lookbook" = "灵感画册";
+"Loose" = "宽松";
 "Lower music while voice speaks" = "语音播放时降低音乐音量";
 "Magazine" = "杂志";
 "Magazine styles" = "杂志样式";
@@ -1021,6 +1041,7 @@
 "Match score %@" = "匹配分数 %@";
 "Matched “%@”" = "匹配“%@”";
 "Matches story" = "文章中有匹配项";
+"Math & Physics" = "数学与物理";
 "Meadow Sage" = "鼠尾草绿";
 "Medium" = "中";
 "Medium [grid height]" = "中";
@@ -1030,6 +1051,7 @@
 "Merge" = "合并";
 "Merge %1$@ into %2$@" = "将 %1$@ 合并到 %2$@";
 "Meter" = "仪表";
+"Middle" = "中";
 "Mode" = "模式";
 "Model" = "模型";
 "Modified" = "已修改";
@@ -1160,7 +1182,6 @@
 "No unread stories" = "没有未读文章";
 "No usage billing charges yet." = "目前尚无按用量计费费用。";
 "No voices match these filters" = "没有语音符合这些筛选条件";
-"None" = "无";
 "None [how many new sites to suggest for each folder: none at all]" = "无";
 "None left until %@" = "距离 %@ 前已无剩余额度";
 "None of your folders is over %@ now." = "现在，你的文件夹都没有超过 %@。";
@@ -1259,6 +1280,7 @@
 "Permanently delete account" = "永久删除账户";
 "Personal Essays" = "个人随笔";
 "Personal blogs about restoring old houses" = "记录老房子修复过程的个人博客";
+"Philosophy & Ideas" = "哲学与思想";
 "Photo + footer" = "照片 + 页脚";
 "Photo left" = "照片靠左";
 "Photo right" = "照片靠右";
@@ -1290,6 +1312,7 @@
 "Please log in to NewsBlur" = "请登录 NewsBlur";
 "Plum Berry" = "李子莓果";
 "Polaroid" = "拍立得";
+"Politics & Law" = "政治与法律";
 "Positive?" = "确定吗？";
 "Poster" = "海报";
 "Poster Block" = "海报区块";
@@ -1308,7 +1331,6 @@
 "Preset" = "预设";
 "Preview" = "预览";
 "Preview ended. Premium Archive unlocks full stories" = "试听已结束。高级归档版可解锁完整文章";
-"Preview images" = "预览图片";
 "Preview this voice" = "试听此声音";
 "Preview · %@ left" = "预览 · 剩余 %@";
 "Preview — not yet subscribed" = "预览 — 尚未订阅";
@@ -1331,6 +1353,7 @@
 "Proposed [a mark in the list of folders a site can be sent to: the folder the AI proposed for it]" = "已提议";
 "Proposing again replaces the proposal you are reviewing." = "再次生成方案会替换你正在查看的方案。";
 "Proposing..." = "正在生成提案…";
+"Psychology & Mind" = "心理与心智";
 "Pullquote" = "引用";
 "Put %1$@ inside %2$@" = "将 %1$@ 放入 %2$@";
 "Putting the proposal together" = "正在整理提议";
@@ -1372,6 +1395,7 @@
 "Reading saved stories by tag is only available to\npremium subscribers" = "只有高级版订阅用户才能按标签阅读已保存的文章";
 "Reading saved story highlights is only available to\npremium subscribers" = "只有高级版订阅用户才能阅读已保存文章的摘要";
 "Reads your %@ stories" = "为你朗读 %@ 篇文章";
+"Recent searches" = "最近搜索";
 "Recommended for %@" = "为 %@ 推荐";
 "Recording..." = "正在录制…";
 "Reduce motion" = "减少动态效果";
@@ -1394,6 +1418,7 @@
 "Release for next story" = "松开以查看下一篇文章";
 "Release for previous story" = "松开以查看上一篇文章";
 "Release to cancel" = "松开以取消";
+"Religion & Spirituality" = "宗教与灵性";
 "Reload Sites" = "重新加载网站";
 "Reloading..." = "正在重新加载…";
 "Remove" = "移除";
@@ -1444,6 +1469,7 @@
 "Revised as you asked: “%@”" = "已按你的要求修改：“%@”";
 "Revising..." = "正在修改…";
 "Rich" = "丰富";
+"Right" = "右侧";
 "Right Footer" = "右侧页脚";
 "Right footer hidden. Tap to show reading progress." = "右侧页脚已隐藏。轻点以显示阅读进度。";
 "River of News (reading by folder)" = "新闻流（按文件夹阅读）";
@@ -1488,7 +1514,6 @@
 "Schedule" = "安排";
 "Sci-Fi & Books" = "科幻与书籍";
 "Science" = "科学";
-"Science & Nature" = "科学与自然";
 "Scientists explaining new research in plain language" = "科学家用通俗易懂的语言解读最新研究";
 "Scroll" = "滚动";
 "Scroll horizontally" = "横向滚动";
@@ -1498,6 +1523,7 @@
 "Search" = "搜索";
 "Search YouTube channels..." = "搜索 YouTube 频道…";
 "Search again" = "再次搜索";
+"Search by description" = "按描述搜索";
 "Search by email or username" = "按电子邮件或用户名搜索";
 "Search essays by theme, idea..." = "按主题、观点搜索文章…";
 "Search feeds" = "搜索订阅源";
@@ -1526,7 +1552,6 @@
 "Select text in the story above to quote" = "选择上方文章中的文字进行引用";
 "Selected" = "已选择";
 "Selected voice" = "已选语音";
-"Semantic" = "语义";
 "Send" = "发送";
 "Send This Story To..." = "将此文章发送到…";
 "Send To…" = "发送到…";
@@ -1559,7 +1584,6 @@
 "Sharing" = "分享中";
 "Sharp corners" = "直角";
 "Shelf" = "书架";
-"Short" = "短";
 "Short Reads" = "短篇阅读";
 "Short [grid height]" = "矮";
 "Short [preview length]" = "短";
@@ -1645,11 +1669,10 @@
 "Slim stripe" = "窄条";
 "Slower" = "更慢";
 "Small" = "小";
-"Small Left" = "左侧小图";
-"Small Right" = "右侧小图";
 "Small [text size]" = "小";
 "Smoked glass" = "烟熏玻璃";
-"Society & History" = "社会与历史";
+"Snug" = "紧凑";
+"Society & Institutions" = "社会与机构";
 "Soft" = "柔和";
 "Soft tiles" = "柔和瓷砖";
 "Soft tint" = "柔和色调";
@@ -1669,6 +1692,7 @@
 "Sorting sites into folders" = "正在将网站整理到文件夹中";
 "Source" = "来源";
 "Sources" = "来源";
+"Space & Astronomy" = "太空与天文学";
 "Space and Shift-Space scroll by this percentage of the visible story. At the bottom, Space opens the next unread story. At the top, Shift-Space opens the previous story." = "空格键和 Shift-Space 按可见文章的此百分比滚动。滚动到底部时，按空格键打开下一篇未读文章。滚动到顶部时，按 Shift-Space 打开上一篇文章。";
 "Space scroll amount" = "空格键滚动幅度";
 "Speaker boost" = "扬声器增强";
@@ -1690,6 +1714,7 @@
 "Stale %@" = "已过时：%@";
 "Stale — last story %@" = "已过时 — 最后一篇文章发布于 %@";
 "Standard" = "标准";
+"Start" = "开始";
 "Start fresh" = "重新开始";
 "Start music in the Music app or Spotify and Listen reads over it. That app's controls take over the lock screen." = "在“音乐”应用或 Spotify 中播放音乐，Listen 会在音乐上方朗读。该应用的控制项会接管锁定屏幕。";
 "Start reading" = "开始阅读";
@@ -1750,7 +1775,6 @@
 "Story settings" = "文章设置";
 "Story styles" = "文章样式";
 "Story title" = "文章标题";
-"Story title preview" = "文章标题预览";
 "Story titles" = "文章标题";
 "Story titles layout" = "文章标题布局";
 "Story view" = "文章视图";
@@ -1824,6 +1848,8 @@
 "Text from last hour" = "过去一小时的文本";
 "Text from yesterday" = "昨天的文本";
 "Text only" = "纯文本";
+"Text previews, image previews, image side, density, and row styles" = "文字预览、图片预览、图片侧边、密度和行样式";
+"Text size" = "文字大小";
 "Text view" = "文本视图";
 "Text view conveniently extracts the story" = "文本视图可便捷地提取文章内容";
 "Texture" = "纹理";
@@ -2097,6 +2123,7 @@
 "Working…" = "正在处理…";
 "Works on any website" = "适用于任何网站";
 "Write a reply…" = "写下回复…";
+"Writing & Literature" = "写作与文学";
 "Writing style" = "写作风格";
 "X feeds" = "X 订阅源";
 "X feeds need usage billing on any plan. Checking an account that has nothing new is free, and replies and retweets are left out." = "任何套餐使用 X 订阅源都需要启用按用量计费。检查没有新动态的账户不收费，回复和转发也不计入。";

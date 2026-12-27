@@ -1657,8 +1657,8 @@ msgstr "Текстовый классификатор на этом сайте �
 msgid "A to Z"
 msgstr "От А до Я"
 
-msgid "AI"
-msgstr "ИИ"
+msgid "AI & Machine Learning"
+msgstr "ИИ и машинное обучение"
 
 msgid "AI Model"
 msgstr "Модель ИИ"
@@ -1688,6 +1688,9 @@ msgstr "Запросы API"
 #, python-format
 msgid "About %(cost)s this month at your pace."
 msgstr "При вашем темпе в этом месяце получится около %(cost)s."
+
+msgid "Above"
+msgstr "Сверху"
 
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr ""
@@ -2245,6 +2248,9 @@ msgstr "Расстояние прокрутки стрелками в пиксе
 msgid "Arrows"
 msgstr "Стрелки"
 
+msgid "Arts, Film & Music"
+msgstr "Искусство, кино и музыка"
+
 msgid "As a reminder, use the intelligence slider to select a filter:"
 msgstr "Напоминаем: выберите фильтр с помощью ползунка интеллектуальной фильтрации:"
 
@@ -2351,6 +2357,9 @@ msgstr "Фильтры по авторам не нашли статей в эт�
 msgid "Author name"
 msgstr "Имя автора"
 
+msgid "Author · Date"
+msgstr "Автор · дата"
+
 msgid "Author: "
 msgstr "Автор: "
 
@@ -2451,6 +2460,9 @@ msgstr "Начать обучение"
 msgid "Behavior"
 msgstr "Поведение"
 
+msgid "Below"
+msgstr "Снизу"
+
 msgid "Below the story"
 msgstr "Под статьёй"
 
@@ -2472,6 +2484,9 @@ msgstr "Назначить Esc"
 
 msgid "Bio"
 msgstr "О себе"
+
+msgid "Biology & Nature"
+msgstr "Биология и природа"
 
 msgid "Black ink badge"
 msgstr "Значок с чёрными чернилами"
@@ -2644,8 +2659,8 @@ msgstr "Маркированный список"
 msgid "Bullets"
 msgstr "Тезисы"
 
-msgid "Business & Economics"
-msgstr "Бизнес и экономика"
+msgid "Business & Startups"
+msgstr "Бизнес и стартапы"
 
 msgid "Buttons"
 msgstr "Кнопки"
@@ -2905,6 +2920,9 @@ msgstr "Выбор значков папок"
 msgid "Choosing sites for each folder"
 msgstr "Выбор сайтов для каждой папки"
 
+msgid "Cities & Architecture"
+msgstr "Города и архитектура"
+
 msgid ""
 "Classic NewsBlur keys plus defaults for views (1–4), folders ([ / ]), text view (w), theme (d), and "
 "preferences (,)."
@@ -3023,6 +3041,9 @@ msgstr "Идентификатор клиента"
 msgid "Client secret"
 msgstr "Секретный ключ клиента"
 
+msgid "Climate & Energy"
+msgstr "Климат и энергетика"
+
 msgid "Clock"
 msgstr "Часы"
 
@@ -3095,9 +3116,6 @@ msgstr "Столбцы"
 msgid "Comfortable"
 msgstr "Комфортный"
 
-msgid "Comfortable spacing: less dense"
-msgstr "Комфортные интервалы: менее плотно"
-
 msgid "Commands output JSON you can pipe straight to jq."
 msgstr "Команды выводят JSON, который можно сразу передать в jq."
 
@@ -3127,14 +3145,11 @@ msgstr "Компактный список"
 msgid "Compact media"
 msgstr "Компактное медиа"
 
-msgid "Compact spacing: more dense"
-msgstr "Компактные интервалы: плотнее"
-
 msgid "Complete data ownership"
 msgstr "Полный контроль над данными"
 
-msgid "Computing & Math"
-msgstr "Вычисления и математика"
+msgid "Computing & Software"
+msgstr "Компьютеры и программное обеспечение"
 
 msgid "Concentric card"
 msgstr "Концентрическая карточка"
@@ -3381,9 +3396,6 @@ msgstr "Творчество"
 msgid "Credit"
 msgstr "Бонус"
 
-msgid "Culture & Arts"
-msgstr "Культура и искусство"
-
 msgid "Current plan"
 msgstr "Текущий план"
 
@@ -3430,11 +3442,23 @@ msgstr "Свой значок"
 msgid "Customize"
 msgstr "Настроить"
 
+msgid "Customize Header"
+msgstr "Настроить заголовок"
+
+msgid "Customize Story"
+msgstr "Настроить статью"
+
 msgid "Customize auto-read by site or folder"
 msgstr "Настроить автопрочтение для сайта или папки"
 
 msgid "Customize briefing sections and delivery schedule"
 msgstr "Настройте разделы сводки и расписание доставки"
+
+msgid "Customize in Style →"
+msgstr "Настроить стиль →"
+
+msgid "Customize story titles in Style →"
+msgstr "Настроить заголовки статей в разделе «Стиль» →"
 
 msgid "Customize with Claude Code"
 msgstr "Настроить с помощью Claude Code"
@@ -3522,6 +3546,9 @@ msgstr "Пунктирный провод"
 
 msgid "Date"
 msgstr "Дата"
+
+msgid "Date · Author"
+msgstr "Дата · автор"
 
 #, python-format
 msgid "Date: %(value_1)s → %(value_2)s"
@@ -3636,6 +3663,9 @@ msgstr "Подача"
 msgid "Density"
 msgstr "Плотность"
 
+msgid "Density, fonts, and row styles live in the Style menu"
+msgstr "Настройки плотности, шрифтов и стиля строк находятся в меню «Стиль»"
+
 msgid "Describe"
 msgstr "Описать"
 
@@ -3656,8 +3686,8 @@ msgstr ""
 "Описание нужных вам лент доступно в подписке Premium Archive. Перейдите на Premium Archive, чтобы искать по"
 " описанию."
 
-msgid "Design & Internet"
-msgstr "Дизайн и интернет"
+msgid "Design & Craft"
+msgstr "Дизайн и ремесло"
 
 msgctxt "summary length"
 msgid "Detailed"
@@ -3771,12 +3801,6 @@ msgstr "Не выполнять никаких действий при двой�
 msgid "Don't see your subreddit? Subscribe directly by name."
 msgstr "Не нашли нужный сабреддит? Подпишитесь на него по названию."
 
-msgid "Don't show a preview, only show the story title"
-msgstr "Не показывать предварительный просмотр, показывать только заголовок статьи"
-
-msgid "Don't show a thumbnail"
-msgstr "Не показывать миниатюру"
-
 msgid "Don't split folders for their size"
 msgstr "Не разбивать папки по размеру"
 
@@ -3886,6 +3910,9 @@ msgstr ""
 "Получайте бесплатное время подписки за каждого человека, который зарегистрируется и оформит подписку. "
 "Размер бонуса зависит от выбранного им тарифа — ограничений нет."
 
+msgid "Economics & Finance"
+msgstr "Экономика и финансы"
+
 msgid "Edge emblem"
 msgstr "Эмблема с обводкой"
 
@@ -3906,6 +3933,9 @@ msgstr "Редакционные статьи открываются на отд
 
 msgid "Education"
 msgstr "Образование"
+
+msgid "Education & Learning"
+msgstr "Образование и обучение"
 
 msgid "Email"
 msgstr "Электронная почта"
@@ -3972,6 +4002,12 @@ msgstr "Включить социальные функции"
 
 msgid "Enable the sites you want"
 msgstr "Включите нужные сайты"
+
+msgid "End"
+msgstr "Конец"
+
+msgid "Engineering & Hardware"
+msgstr "Инженерия и оборудование"
 
 msgid "Engineers writing about how large systems fail"
 msgstr "Инженеры рассказывают о сбоях крупных систем"
@@ -4708,6 +4744,9 @@ msgstr "Шрифт"
 msgid "Food"
 msgstr "Еда"
 
+msgid "Food & Travel"
+msgstr "Еда и путешествия"
+
 msgid "For Chrome & Edge"
 msgstr "Для Chrome и Edge"
 
@@ -4923,6 +4962,9 @@ msgstr "Бумага для галереи"
 
 msgid "Games"
 msgstr "Игры"
+
+msgid "Games & Sports"
+msgstr "Игры и спорт"
 
 msgid "Gaming"
 msgstr "Игры"
@@ -5158,6 +5200,9 @@ msgstr "Заголовки"
 msgid "Health"
 msgstr "Здоровье"
 
+msgid "Health & Medicine"
+msgstr "Здоровье и медицина"
+
 #, python-format
 msgid "Hear the first %(count)s second read aloud. Premium Archive reads whole stories."
 msgid_plural "Hear the first %(count)s seconds read aloud. Premium Archive reads whole stories."
@@ -5251,6 +5296,9 @@ msgstr "Настройки выделений"
 
 msgid "History"
 msgstr "История"
+
+msgid "History & Biography"
+msgstr "История и биографии"
 
 msgid "Hollow rings"
 msgstr "Полые кольца"
@@ -5350,11 +5398,14 @@ msgstr "Классификатор изображений"
 msgid "Image must be smaller than 5MB"
 msgstr "Размер изображения должен быть меньше 5 МБ"
 
-msgid "Image preview"
-msgstr "Предпросмотр изображения"
-
 msgid "Image prompt"
 msgstr "Запрос для изображения"
+
+msgid "Image side"
+msgstr "Расположение изображения"
+
+msgid "Image size"
+msgstr "Размер изображения"
 
 msgid "Images"
 msgstr "Изображения"
@@ -5535,6 +5586,9 @@ msgstr "Обучение интеллектуального фильтра"
 
 msgid "Interactions"
 msgstr "Взаимодействия"
+
+msgid "Internet & Digital Culture"
+msgstr "Интернет и цифровая культура"
 
 #, python-format
 msgid "Into %(folder)s, then removed"
@@ -5742,18 +5796,6 @@ msgstr "Язык и время"
 msgid "Large"
 msgstr "Крупный"
 
-msgid "Large image thumbnail on the left"
-msgstr "Крупная миниатюра слева"
-
-msgid "Large image thumbnail on the right"
-msgstr "Большая миниатюра справа"
-
-msgid "Large, left"
-msgstr "Большой, слева"
-
-msgid "Large, right"
-msgstr "Крупный, справа"
-
 msgid "Larger lede"
 msgstr "Более крупный лид"
 
@@ -5846,8 +5888,8 @@ msgstr "Приступим "
 msgid "Let's get some sites to read."
 msgstr "Давайте найдём сайты для чтения."
 
-msgid "Life & Mind"
-msgstr "Жизнь и разум"
+msgid "Life & Relationships"
+msgstr "Жизнь и отношения"
 
 msgid "Light"
 msgstr "Светлая"
@@ -6262,6 +6304,9 @@ msgstr "Подходящие статьи скрыты, если не совпа
 msgid "Matching stories show in Focus"
 msgstr "Подходящие статьи отображаются в режиме «Фокус»"
 
+msgid "Math & Physics"
+msgstr "Математика и физика"
+
 msgid "Maximum shortcuts reached for this action. Remove one first."
 msgstr "Достигнуто максимальное число сочетаний клавиш для этого действия. Сначала удалите одно из них."
 
@@ -6316,6 +6361,9 @@ msgstr "Индикатор"
 
 msgid "Microphone blocked - click the lock icon in your browser's address bar to enable"
 msgstr "Доступ к микрофону заблокирован — нажмите на значок замка в адресной строке браузера, чтобы разрешить его"
+
+msgid "Middle"
+msgstr "Посередине"
 
 msgid "Misc"
 msgstr "Разное"
@@ -7499,6 +7547,9 @@ msgstr "Вариант 4:"
 msgid "Options"
 msgstr "Параметры"
 
+msgid "Order"
+msgstr "Порядок"
+
 msgid "Order: Newest first"
 msgstr "Порядок: сначала новые"
 
@@ -7651,6 +7702,9 @@ msgstr "Личные эссе"
 msgid "Personal blogs about restoring old houses"
 msgstr "Личные блоги о восстановлении старых домов"
 
+msgid "Philosophy & Ideas"
+msgstr "Философия и идеи"
+
 msgid "Photo left"
 msgstr "Фото слева"
 
@@ -7769,6 +7823,9 @@ msgstr "Укажите адрес собственного сервера с п�
 
 msgid "Polaroid"
 msgstr "Полароид"
+
+msgid "Politics & Law"
+msgstr "Политика и право"
 
 msgid "Popular"
 msgstr "Популярное"
@@ -7927,6 +7984,9 @@ msgstr[0] "Предпрослушивание: %(seconds)s секунду. Premi
 msgstr[1] "Предпрослушивание: %(seconds)s секунды. Premium Archive открывает полный текст статей"
 msgstr[2] "Предпрослушивание: %(seconds)s секунд. Premium Archive открывает полный текст статей"
 
+msgid "Previews & style"
+msgstr "Предварительный просмотр и стиль"
+
 msgid "Previous folder"
 msgstr "Предыдущая папка"
 
@@ -8017,6 +8077,9 @@ msgstr "Подготовка предложения..."
 
 msgid "Protected:"
 msgstr "Защищённый:"
+
+msgid "Psychology & Mind"
+msgstr "Психология и сознание"
 
 msgid "Public blurblog sharing"
 msgstr "Публичный доступ к Blurblog"
@@ -8263,6 +8326,9 @@ msgstr "Свежесть"
 msgid "Recent interactions"
 msgstr "Недавние взаимодействия"
 
+msgid "Recent searches"
+msgstr "Недавние запросы"
+
 msgid "Recently added feeds that are gaining subscribers"
 msgstr "Недавно добавленные ленты, набирающие подписчиков"
 
@@ -8369,6 +8435,9 @@ msgstr "Похожие сайты над заголовками статей"
 msgid "Related stories are only available for premium subscribers."
 msgstr "Связанные статьи доступны только подписчикам Premium."
 
+msgid "Religion & Spirituality"
+msgstr "Религия и духовность"
+
 msgid "Reload NewsBlur"
 msgstr "Перезагрузить NewsBlur"
 
@@ -8394,6 +8463,9 @@ msgstr "Убрать из очереди «Далее»"
 
 msgid "Remove from history"
 msgstr "Удалить из истории"
+
+msgid "Remove from recent searches"
+msgstr "Удалить из последних запросов"
 
 msgid "Remove quote"
 msgstr "Удалить цитату"
@@ -8633,9 +8705,6 @@ msgstr "Круглые плашки"
 msgid "Row wash"
 msgstr "Заливка строки"
 
-msgid "Rows in the sidebar and the story list"
-msgstr "Строки на боковой панели и в списке статей"
-
 msgid "Ruled card"
 msgstr "Карточка с рамкой"
 
@@ -8809,9 +8878,6 @@ msgstr ""
 msgid "Science"
 msgstr "Наука"
 
-msgid "Science & Nature"
-msgstr "Наука и природа"
-
 msgid "Scientists explaining new research in plain language"
 msgstr "Учёные простым языком рассказывают о новых исследованиях"
 
@@ -8892,6 +8958,9 @@ msgstr "Повторить поиск"
 
 msgid "Search archives..."
 msgstr "Поиск в архивах..."
+
+msgid "Search by description"
+msgstr "Поиск по описанию"
 
 msgid "Search by name, keyword, or paste a URL..."
 msgstr "Поиск по имени или ключевому слову либо вставьте URL..."
@@ -9104,9 +9173,6 @@ msgstr "Выбор статьи в списке заголовков помеч�
 msgid "Self-Hosted"
 msgstr "На собственном сервере"
 
-msgid "Semantic"
-msgstr "Семантический"
-
 msgid "Semantic matching finds stories about the same topic with different headlines"
 msgstr "Семантический поиск находит статьи на одну тему, даже если заголовки отличаются"
 
@@ -9298,9 +9364,6 @@ msgstr "Показать"
 
 msgid "Show Folders"
 msgstr "Показывать папки"
-
-msgid "Show a preview of the story"
-msgstr "Показывать предварительный просмотр статьи"
 
 msgid "Show all animations"
 msgstr "Показывать все анимации"
@@ -9558,18 +9621,6 @@ msgstr "Мелкий"
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "Небольшие ленты с самой быстрорастущей аудиторией подписчиков"
 
-msgid "Small image thumbnail on the left"
-msgstr "Небольшая миниатюра слева"
-
-msgid "Small image thumbnail on the right"
-msgstr "Маленькая миниатюра изображения справа"
-
-msgid "Small, left"
-msgstr "Мелкий, слева"
-
-msgid "Small, right"
-msgstr "Маленький, справа"
-
 msgid "Smoked glass"
 msgstr "Дымчатое стекло"
 
@@ -9588,8 +9639,8 @@ msgstr "Социальные связи"
 msgid "Social features"
 msgstr "Социальные функции"
 
-msgid "Society & History"
-msgstr "Общество и история"
+msgid "Society & Institutions"
+msgstr "Общество и институты"
 
 msgid "Soft"
 msgstr "Мягкий"
@@ -9699,6 +9750,9 @@ msgstr "Источник"
 msgid "Source feeds"
 msgstr "Ленты источников"
 
+msgid "Space & Astronomy"
+msgstr "Космос и астрономия"
+
 msgid "Space bar"
 msgstr "Пробел"
 
@@ -9708,8 +9762,8 @@ msgstr "Действие клавиши пробела"
 msgid "Space bar page down distance as percentage of screen"
 msgstr "Расстояние прокрутки страницы вниз пробелом, в процентах от высоты экрана"
 
-msgid "Spacing"
-msgstr "Интервалы"
+msgid "Spacing & fonts"
+msgstr "Интервалы и шрифты"
 
 msgid "Spanish"
 msgstr "Испанский"
@@ -9835,6 +9889,9 @@ msgstr "Добавить или убрать звёздочку у текуще�
 
 msgid "Stars"
 msgstr "Звёзды"
+
+msgid "Start"
+msgstr "Начало"
 
 msgid "Start Training Site by Site"
 msgstr "Начать обучение для каждого сайта"
@@ -10060,9 +10117,6 @@ msgstr "Карточки статей открываются на отдельн
 
 msgid "Story clustering"
 msgstr "Группировка статей"
-
-msgid "Story content preview"
-msgstr "Предпросмотр содержимого статьи"
 
 msgid "Story highlights"
 msgstr "Выделение статей"
@@ -10465,6 +10519,9 @@ msgstr "Текстовые фильтры не нашли статей в это
 
 msgid "Text only"
 msgstr "Только текст"
+
+msgid "Text previews, image previews, image side, and row styles live in the Style menu"
+msgstr "Текстовые и графические превью, расположение изображений и стили строк находятся в меню «Стиль»"
 
 msgid "Text size"
 msgstr "Размер текста"
@@ -10993,9 +11050,6 @@ msgstr "Фразы в заголовке"
 
 msgid "Title Regex"
 msgstr "Регулярное выражение для заголовка"
-
-msgid "Title and preview"
-msgstr "Заголовок и предварительный просмотр"
 
 #, python-format
 msgid "Title filters found no stories in %(context)s."
@@ -12045,6 +12099,9 @@ msgstr "Работает на любом сайте"
 
 msgid "Works with social media profiles, job boards, product pages, and more"
 msgstr "Работает с профилями в соцсетях, досками вакансий, страницами продуктов и многим другим"
+
+msgid "Writing & Literature"
+msgstr "Письмо и литература"
 
 msgid "Writing style"
 msgstr "Стиль письма"

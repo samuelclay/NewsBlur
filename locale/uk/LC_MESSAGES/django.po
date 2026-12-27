@@ -10609,6 +10609,9 @@ msgstr "PDF і EPUB"
 msgid "POST required"
 msgstr "Потрібен метод POST"
 
+msgid "POST required."
+msgstr "Потрібен метод POST."
+
 msgid "Page down or up through a story, and move on to the next or previous unread story at the end"
 msgstr ""
 "Прокручуйте статтю сторінками вниз або вгору, а наприкінці переходьте до наступної чи попередньої "
@@ -11490,6 +11493,9 @@ msgstr "Введіть адресу<br>електронної пошти"
 
 msgid "Query is required"
 msgstr "Потрібен запит"
+
+msgid "Query or clear_all is required."
+msgstr "Потрібно вказати query або clear_all."
 
 msgid "Questions"
 msgstr "Запитання"

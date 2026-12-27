@@ -1394,8 +1394,8 @@ msgstr "此网站上的文本分类器每月使用不到 1 个额度。"
 msgid "A to Z"
 msgstr "A 到 Z"
 
-msgid "AI"
-msgstr "人工智能"
+msgid "AI & Machine Learning"
+msgstr "人工智能与机器学习"
 
 msgid "AI Model"
 msgstr "AI 模型"
@@ -1425,6 +1425,9 @@ msgstr "API 请求"
 #, python-format
 msgid "About %(cost)s this month at your pace."
 msgstr "按目前的使用速度，本月预计约为 %(cost)s。"
+
+msgid "Above"
+msgstr "上方"
 
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "当然可以。打开训练器，移除任何点赞或点踩即可重置。"
@@ -1936,6 +1939,9 @@ msgstr "方向键滚动距离（像素）"
 msgid "Arrows"
 msgstr "箭头"
 
+msgid "Arts, Film & Music"
+msgstr "艺术、电影与音乐"
+
 msgid "As a reminder, use the intelligence slider to select a filter:"
 msgstr "提醒一下，请使用智能度滑块选择筛选方式："
 
@@ -2040,6 +2046,9 @@ msgstr "作者筛选器在此视图中未找到任何文章。"
 msgid "Author name"
 msgstr "作者姓名"
 
+msgid "Author · Date"
+msgstr "作者 · 日期"
+
 msgid "Author: "
 msgstr "作者："
 
@@ -2138,6 +2147,9 @@ msgstr "开始训练"
 msgid "Behavior"
 msgstr "行为"
 
+msgid "Below"
+msgstr "下方"
+
 msgid "Below the story"
 msgstr "文章下方"
 
@@ -2159,6 +2171,9 @@ msgstr "绑定 Esc 键"
 
 msgid "Bio"
 msgstr "简介"
+
+msgid "Biology & Nature"
+msgstr "生物与自然"
 
 msgid "Black ink badge"
 msgstr "黑色墨水徽章"
@@ -2323,8 +2338,8 @@ msgstr "要点"
 msgid "Bullets"
 msgstr "要点"
 
-msgid "Business & Economics"
-msgstr "商业与经济"
+msgid "Business & Startups"
+msgstr "商业与初创企业"
 
 msgid "Buttons"
 msgstr "按钮"
@@ -2578,6 +2593,9 @@ msgstr "为文件夹选择图标"
 msgid "Choosing sites for each folder"
 msgstr "为每个文件夹选择网站"
 
+msgid "Cities & Architecture"
+msgstr "城市与建筑"
+
 msgid ""
 "Classic NewsBlur keys plus defaults for views (1–4), folders ([ / ]), text view (w), theme (d), and "
 "preferences (,)."
@@ -2688,6 +2706,9 @@ msgstr "客户端 ID"
 msgid "Client secret"
 msgstr "客户端密钥"
 
+msgid "Climate & Energy"
+msgstr "气候与能源"
+
 msgid "Clock"
 msgstr "时钟"
 
@@ -2760,9 +2781,6 @@ msgstr "列"
 msgid "Comfortable"
 msgstr "舒适"
 
-msgid "Comfortable spacing: less dense"
-msgstr "舒适间距：更疏朗"
-
 msgid "Commands output JSON you can pipe straight to jq."
 msgstr "命令会输出 JSON，可直接通过管道传给 jq。"
 
@@ -2790,14 +2808,11 @@ msgstr "紧凑账本"
 msgid "Compact media"
 msgstr "紧凑媒体"
 
-msgid "Compact spacing: more dense"
-msgstr "紧凑间距：更密集"
-
 msgid "Complete data ownership"
 msgstr "完整的数据所有权"
 
-msgid "Computing & Math"
-msgstr "计算机与数学"
+msgid "Computing & Software"
+msgstr "计算机与软件"
 
 msgid "Concentric card"
 msgstr "同心卡片"
@@ -3032,9 +3047,6 @@ msgstr "创意"
 msgid "Credit"
 msgstr "奖励"
 
-msgid "Culture & Arts"
-msgstr "文化与艺术"
-
 msgid "Current plan"
 msgstr "当前套餐"
 
@@ -3081,11 +3093,23 @@ msgstr "自定义图标"
 msgid "Customize"
 msgstr "自定义"
 
+msgid "Customize Header"
+msgstr "自定义页眉"
+
+msgid "Customize Story"
+msgstr "自定义文章"
+
 msgid "Customize auto-read by site or folder"
 msgstr "按网站或文件夹自定义自动标记为已读"
 
 msgid "Customize briefing sections and delivery schedule"
 msgstr "自定义简报版块和发送时间"
+
+msgid "Customize in Style →"
+msgstr "在样式中自定义 →"
+
+msgid "Customize story titles in Style →"
+msgstr "在“样式”中自定义文章标题 →"
 
 msgid "Customize with Claude Code"
 msgstr "使用 Claude Code 自定义"
@@ -3168,6 +3192,9 @@ msgstr "虚线线框"
 
 msgid "Date"
 msgstr "日期"
+
+msgid "Date · Author"
+msgstr "日期 · 作者"
 
 #, python-format
 msgid "Date: %(value_1)s → %(value_2)s"
@@ -3280,6 +3307,9 @@ msgstr "表达方式"
 msgid "Density"
 msgstr "密度"
 
+msgid "Density, fonts, and row styles live in the Style menu"
+msgstr "密度、字体和行样式可在“样式”菜单中设置"
+
 msgid "Describe"
 msgstr "描述"
 
@@ -3298,8 +3328,8 @@ msgstr "描述你想读的内容，让 NewsBlur 为你寻找匹配的订阅源"
 msgid "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description."
 msgstr "描述你想要的订阅源是高级归档版的一项功能。升级后即可按描述搜索。"
 
-msgid "Design & Internet"
-msgstr "设计与互联网"
+msgid "Design & Craft"
+msgstr "设计与手工艺"
 
 msgctxt "summary length"
 msgid "Detailed"
@@ -3413,12 +3443,6 @@ msgstr "双击时不执行任何操作"
 msgid "Don't see your subreddit? Subscribe directly by name."
 msgstr "没找到你的子版块？直接输入名称订阅。"
 
-msgid "Don't show a preview, only show the story title"
-msgstr "不显示预览，仅显示文章标题"
-
-msgid "Don't show a thumbnail"
-msgstr "不显示缩略图"
-
 msgid "Don't split folders for their size"
 msgstr "不按大小拆分文件夹"
 
@@ -3522,6 +3546,9 @@ msgid ""
 "what they pick — no cap."
 msgstr "每有一人注册并订阅，你就能获得订阅免费时长。奖励时长根据对方选择的套餐而定，且没有上限。"
 
+msgid "Economics & Finance"
+msgstr "经济与金融"
+
 msgid "Edge emblem"
 msgstr "边缘徽章"
 
@@ -3542,6 +3569,9 @@ msgstr "编辑精选文章会在独立屏幕中打开"
 
 msgid "Education"
 msgstr "教育"
+
+msgid "Education & Learning"
+msgstr "教育与学习"
 
 msgid "Email"
 msgstr "电子邮件"
@@ -3604,6 +3634,12 @@ msgstr "启用社交功能"
 
 msgid "Enable the sites you want"
 msgstr "启用你想要的网站"
+
+msgid "End"
+msgstr "末尾"
+
+msgid "Engineering & Hardware"
+msgstr "工程与硬件"
 
 msgid "Engineers writing about how large systems fail"
 msgstr "撰写大型系统故障分析的工程师"
@@ -4324,6 +4360,9 @@ msgstr "字体"
 msgid "Food"
 msgstr "美食"
 
+msgid "Food & Travel"
+msgstr "美食与旅行"
+
 msgid "For Chrome & Edge"
 msgstr "适用于 Chrome 和 Edge"
 
@@ -4533,6 +4572,9 @@ msgstr "画廊纸张"
 
 msgid "Games"
 msgstr "游戏"
+
+msgid "Games & Sports"
+msgstr "游戏与体育"
 
 msgid "Gaming"
 msgstr "游戏"
@@ -4760,6 +4802,9 @@ msgstr "标题"
 msgid "Health"
 msgstr "健康"
 
+msgid "Health & Medicine"
+msgstr "健康与医学"
+
 #, python-format
 msgid "Hear the first %(count)s second read aloud. Premium Archive reads whole stories."
 msgid_plural "Hear the first %(count)s seconds read aloud. Premium Archive reads whole stories."
@@ -4851,6 +4896,9 @@ msgstr "高亮设置"
 
 msgid "History"
 msgstr "历史记录"
+
+msgid "History & Biography"
+msgstr "历史与传记"
 
 msgid "Hollow rings"
 msgstr "空心圆环"
@@ -4946,11 +4994,14 @@ msgstr "图像分类器"
 msgid "Image must be smaller than 5MB"
 msgstr "图片必须小于 5MB"
 
-msgid "Image preview"
-msgstr "图片预览"
-
 msgid "Image prompt"
 msgstr "图像提示"
+
+msgid "Image side"
+msgstr "图片位置"
+
+msgid "Image size"
+msgstr "图片尺寸"
 
 msgid "Images"
 msgstr "图片"
@@ -5119,6 +5170,9 @@ msgstr "智能训练"
 
 msgid "Interactions"
 msgstr "互动"
+
+msgid "Internet & Digital Culture"
+msgstr "互联网与数字文化"
 
 #, python-format
 msgid "Into %(folder)s, then removed"
@@ -5324,18 +5378,6 @@ msgstr "语言和时间"
 msgid "Large"
 msgstr "大"
 
-msgid "Large image thumbnail on the left"
-msgstr "左侧显示大尺寸图片缩略图"
-
-msgid "Large image thumbnail on the right"
-msgstr "右侧显示大尺寸图片缩略图"
-
-msgid "Large, left"
-msgstr "大号，左侧"
-
-msgid "Large, right"
-msgstr "大，靠右"
-
 msgid "Larger lede"
 msgstr "更大的导语"
 
@@ -5426,8 +5468,8 @@ msgstr "开始吧 "
 msgid "Let's get some sites to read."
 msgstr "来添加一些网站阅读吧。"
 
-msgid "Life & Mind"
-msgstr "生活与心灵"
+msgid "Life & Relationships"
+msgstr "生活与人际关系"
 
 msgid "Light"
 msgstr "浅色"
@@ -5825,6 +5867,9 @@ msgstr "匹配的文章会被隐藏，除非也匹配喜欢规则"
 msgid "Matching stories show in Focus"
 msgstr "匹配的文章会显示在聚焦中"
 
+msgid "Math & Physics"
+msgstr "数学与物理"
+
 msgid "Maximum shortcuts reached for this action. Remove one first."
 msgstr "此操作的快捷键数量已达上限。请先移除一个快捷键。"
 
@@ -5875,6 +5920,9 @@ msgstr "仪表"
 
 msgid "Microphone blocked - click the lock icon in your browser's address bar to enable"
 msgstr "麦克风已被阻止——点击浏览器地址栏中的锁形图标以启用"
+
+msgid "Middle"
+msgstr "中"
 
 msgid "Misc"
 msgstr "其他"
@@ -7010,6 +7058,9 @@ msgstr "选项 4："
 msgid "Options"
 msgstr "选项"
 
+msgid "Order"
+msgstr "顺序"
+
 msgid "Order: Newest first"
 msgstr "排序：最新优先"
 
@@ -7156,6 +7207,9 @@ msgstr "个人随笔"
 msgid "Personal blogs about restoring old houses"
 msgstr "记录老房修复过程的个人博客"
 
+msgid "Philosophy & Ideas"
+msgstr "哲学与思想"
+
 msgid "Photo left"
 msgstr "照片在左侧"
 
@@ -7272,6 +7326,9 @@ msgstr "使用 --server 或 NEWSBLUR_SERVER 环境变量，将其指向自行托
 
 msgid "Polaroid"
 msgstr "拍立得"
+
+msgid "Politics & Law"
+msgstr "政治与法律"
 
 msgid "Popular"
 msgstr "热门"
@@ -7422,6 +7479,9 @@ msgid "Previewing %(seconds)s second. Premium Archive unlocks full stories"
 msgid_plural "Previewing %(seconds)s seconds. Premium Archive unlocks full stories"
 msgstr[0] "正在预览 %(seconds)s 秒。高级归档版可解锁完整文章"
 
+msgid "Previews & style"
+msgstr "预览与样式"
+
 msgid "Previous folder"
 msgstr "上一个文件夹"
 
@@ -7510,6 +7570,9 @@ msgstr "正在提交提案…"
 
 msgid "Protected:"
 msgstr "受保护："
+
+msgid "Psychology & Mind"
+msgstr "心理与心智"
 
 msgid "Public blurblog sharing"
 msgstr "公开分享 Blurblog"
@@ -7740,6 +7803,9 @@ msgstr "最近更新"
 msgid "Recent interactions"
 msgstr "近期互动"
 
+msgid "Recent searches"
+msgstr "最近搜索"
+
 msgid "Recently added feeds that are gaining subscribers"
 msgstr "近期新增且订阅者不断增加的订阅源"
 
@@ -7846,6 +7912,9 @@ msgstr "文章标题上方的相关网站"
 msgid "Related stories are only available for premium subscribers."
 msgstr "相关文章仅面向高级订阅用户开放。"
 
+msgid "Religion & Spirituality"
+msgstr "宗教与灵性"
+
 msgid "Reload NewsBlur"
 msgstr "重新加载 NewsBlur"
 
@@ -7871,6 +7940,9 @@ msgstr "从接下来播放中移除"
 
 msgid "Remove from history"
 msgstr "从历史记录中移除"
+
+msgid "Remove from recent searches"
+msgstr "从最近搜索中移除"
 
 msgid "Remove quote"
 msgstr "移除引文"
@@ -8106,9 +8178,6 @@ msgstr "圆角胶囊"
 msgid "Row wash"
 msgstr "行背景"
 
-msgid "Rows in the sidebar and the story list"
-msgstr "侧边栏和文章列表中的行"
-
 msgid "Ruled card"
 msgstr "线框卡片"
 
@@ -8272,9 +8341,6 @@ msgstr "定时简报需要高级归档版订阅。你当前的套餐仅在点击
 msgid "Science"
 msgstr "科学"
 
-msgid "Science & Nature"
-msgstr "科学与自然"
-
 msgid "Scientists explaining new research in plain language"
 msgstr "用通俗语言解读最新研究的科学家"
 
@@ -8355,6 +8421,9 @@ msgstr "再次搜索"
 
 msgid "Search archives..."
 msgstr "搜索归档…"
+
+msgid "Search by description"
+msgstr "按描述搜索"
 
 msgid "Search by name, keyword, or paste a URL..."
 msgstr "按名称或关键词搜索，或粘贴网址…"
@@ -8557,9 +8626,6 @@ msgstr "在文章标题列表中选择一篇文章会将其标记为已读。"
 msgid "Self-Hosted"
 msgstr "自托管"
 
-msgid "Semantic"
-msgstr "语义"
-
 msgid "Semantic matching finds stories about the same topic with different headlines"
 msgstr "语义匹配可找到标题不同但主题相同的文章"
 
@@ -8735,9 +8801,6 @@ msgstr "显示"
 
 msgid "Show Folders"
 msgstr "显示文件夹"
-
-msgid "Show a preview of the story"
-msgstr "显示文章预览"
 
 msgid "Show all animations"
 msgstr "显示所有动画"
@@ -8989,18 +9052,6 @@ msgstr "小"
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "订阅者增长最快的小型订阅源"
 
-msgid "Small image thumbnail on the left"
-msgstr "左侧小型图片缩略图"
-
-msgid "Small image thumbnail on the right"
-msgstr "右侧显示小缩略图"
-
-msgid "Small, left"
-msgstr "小，靠左"
-
-msgid "Small, right"
-msgstr "小，靠右"
-
 msgid "Smoked glass"
 msgstr "烟熏玻璃"
 
@@ -9019,8 +9070,8 @@ msgstr "社交关系"
 msgid "Social features"
 msgstr "社交功能"
 
-msgid "Society & History"
-msgstr "社会与历史"
+msgid "Society & Institutions"
+msgstr "社会与机构"
 
 msgid "Soft"
 msgstr "柔和"
@@ -9130,6 +9181,9 @@ msgstr "来源"
 msgid "Source feeds"
 msgstr "来源订阅源"
 
+msgid "Space & Astronomy"
+msgstr "太空与天文学"
+
 msgid "Space bar"
 msgstr "空格键"
 
@@ -9139,8 +9193,8 @@ msgstr "空格键操作"
 msgid "Space bar page down distance as percentage of screen"
 msgstr "空格键翻页距离占屏幕的百分比"
 
-msgid "Spacing"
-msgstr "间距"
+msgid "Spacing & fonts"
+msgstr "间距与字体"
 
 msgid "Spanish"
 msgstr "西班牙语"
@@ -9258,6 +9312,9 @@ msgstr "为当前文章加星标或取消星标"
 
 msgid "Stars"
 msgstr "星标"
+
+msgid "Start"
+msgstr "开始"
 
 msgid "Start Training Site by Site"
 msgstr "逐个网站开始训练"
@@ -9479,9 +9536,6 @@ msgstr "文章卡片在独立页面中打开"
 
 msgid "Story clustering"
 msgstr "文章聚类"
-
-msgid "Story content preview"
-msgstr "文章内容预览"
 
 msgid "Story highlights"
 msgstr "文章重点"
@@ -9872,6 +9926,9 @@ msgstr "文本筛选器在此视图中未找到任何文章。"
 
 msgid "Text only"
 msgstr "仅文本"
+
+msgid "Text previews, image previews, image side, and row styles live in the Style menu"
+msgstr "文本预览、图片预览、图片位置和行样式可在“样式”菜单中设置"
 
 msgid "Text size"
 msgstr "文字大小"
@@ -10354,9 +10411,6 @@ msgstr "标题短语"
 
 msgid "Title Regex"
 msgstr "标题正则表达式"
-
-msgid "Title and preview"
-msgstr "标题和预览"
 
 #, python-format
 msgid "Title filters found no stories in %(context)s."
@@ -11340,6 +11394,9 @@ msgstr "适用于任何网站"
 
 msgid "Works with social media profiles, job boards, product pages, and more"
 msgstr "适用于社交媒体个人资料、招聘网站、产品页面等"
+
+msgid "Writing & Literature"
+msgstr "写作与文学"
 
 msgid "Writing style"
 msgstr "写作风格"

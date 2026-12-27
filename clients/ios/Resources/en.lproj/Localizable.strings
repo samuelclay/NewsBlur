@@ -172,13 +172,14 @@
 "A proposal is already being made." = "A proposal is already being made.";
 "A text classifier on this site uses about %2$@ credits a month." = "A text classifier on this site uses about %2$@ credits a month.";
 "A text classifier on this site uses less than one credit a month." = "A text classifier on this site uses less than one credit a month.";
-"AI" = "AI";
+"AI & Machine Learning" = "AI & Machine Learning";
 "AI finds the stories" = "AI finds the stories";
 "AI is looking through your sites" = "AI is looking through your sites";
 "AI is revising the proposal" = "AI is revising the proposal";
 "ALL" = "ALL";
 "About %@ this month at your pace." = "About %@ this month at your pace.";
 "About NewsBlur" = "About NewsBlur";
+"Above" = "Above";
 "Accent [voice filter]" = "Accent";
 "Accept all" = "Accept all";
 "Account" = "Account";
@@ -300,6 +301,7 @@
 "Are you sure you wish to delete %@?" = "Are you sure you wish to delete %@?";
 "Are you sure you wish to mute %@?" = "Are you sure you wish to mute %@?";
 "Arriving %@" = "Arriving %@";
+"Arts, Film & Music" = "Arts, Film & Music";
 "Ascending" = "Ascending";
 "Ask" = "Ask";
 "Ask AI" = "Ask AI";
@@ -315,6 +317,7 @@
 "Authenticating" = "Authenticating";
 "Author" = "Author";
 "Author avatar" = "Author avatar";
+"Author · Date" = "Author · Date";
 "Auto" = "Auto";
 "Auto follows system appearance" = "Auto follows system appearance";
 "Auto scroll" = "Auto scroll";
@@ -331,9 +334,11 @@
 "Back to review" = "Back to review";
 "Back to story titles" = "Back to story titles";
 "Based on your interests" = "Based on your interests";
+"Below" = "Below";
 "Bento Tile" = "Bento Tile";
 "Bike touring and long-distance cycling trip reports" = "Bike touring and long-distance cycling trip reports";
 "Billed at %1$@¢ each: %2$@." = "Billed at %1$@¢ each: %2$@.";
+"Biology & Nature" = "Biology & Nature";
 "Black" = "Black";
 "Block" = "Block";
 "Blue unread dot" = "Blue unread dot";
@@ -356,7 +361,7 @@
 "Broadsheet" = "Broadsheet";
 "Bullets" = "Bullets";
 "Bundle folder name" = "Bundle folder name";
-"Business & Economics" = "Business & Economics";
+"Business & Startups" = "Business & Startups";
 "Buttons" = "Buttons";
 "By %@" = "By %@";
 "By folder" = "By folder";
@@ -400,6 +405,7 @@
 "Choosing sites for each folder" = "Choosing sites for each folder";
 "Cinema hero" = "Cinema hero";
 "Cinema stack" = "Cinema stack";
+"Cities & Architecture" = "Cities & Architecture";
 "Cities & Transit" = "Cities & Transit";
 "Classic frame" = "Classic frame";
 "Classic gradient" = "Classic gradient";
@@ -414,6 +420,7 @@
 "Clear filters" = "Clear filters";
 "Clear search" = "Clear search";
 "Cleared all stories and images!" = "Cleared all stories and images!";
+"Climate & Energy" = "Climate & Energy";
 "Clock" = "Clock";
 "Close" = "Close";
 "Close Original View" = "Close Original View";
@@ -437,7 +444,7 @@
 "Compact" = "Compact";
 "Compact media" = "Compact media";
 "Compact tiles" = "Compact tiles";
-"Computing & Math" = "Computing & Math";
+"Computing & Software" = "Computing & Software";
 "Configure" = "Configure";
 "Confirm mark read" = "Confirm mark read";
 "Connect AI agents with MCP server and CLI" = "Connect AI agents with MCP server and CLI";
@@ -482,7 +489,6 @@
 "Create account" = "Create account";
 "Create an account" = "Create an account";
 "Crisp edge" = "Crisp edge";
-"Culture & Arts" = "Culture & Arts";
 "Curl" = "Curl";
 "Current plan" = "Current plan";
 "Custom" = "Custom";
@@ -493,8 +499,11 @@
 "Custom feed title" = "Custom feed title";
 "Custom server" = "Custom server";
 "Customize" = "Customize";
+"Customize Header" = "Customize Header";
+"Customize Story" = "Customize Story";
 "Customize actions…" = "Customize actions…";
 "Customize auto-read by site or folder" = "Customize auto-read by site or folder";
+"Customize story titles in Style" = "Customize story titles in Style";
 "Cycling" = "Cycling";
 "Daily" = "Daily";
 "Daily Briefing" = "Daily Briefing";
@@ -513,6 +522,7 @@
 "Dashed log" = "Dashed log";
 "Dashed rail" = "Dashed rail";
 "Date" = "Date";
+"Date · Author" = "Date · Author";
 "Dateline" = "Dateline";
 "Dead sites" = "Dead sites";
 "Dead sites it muted are unmuted." = "Dead sites it muted are unmuted.";
@@ -551,7 +561,7 @@
 "Describe topics, get matching feeds" = "Describe topics, get matching feeds";
 "Describe what you want to read and NewsBlur finds matching feeds" = "Describe what you want to read and NewsBlur finds matching feeds";
 "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description.";
-"Design & Internet" = "Design & Internet";
+"Design & Craft" = "Design & Craft";
 "Digest Stack" = "Digest Stack";
 "Dim" = "Dim";
 "Discover" = "Discover";
@@ -583,6 +593,7 @@
 "Drag to change the feed and story list width. Double-tap to reset." = "Drag to change the feed and story list width. Double-tap to reset.";
 "Duplex" = "Duplex";
 "Each site starts with a suggested choice." = "Each site starts with a suggested choice.";
+"Economics & Finance" = "Economics & Finance";
 "Edge emblem" = "Edge emblem";
 "Edge tap" = "Edge tap";
 "Edit" = "Edit";
@@ -594,13 +605,16 @@
 "Edited Reply" = "Edited Reply";
 "Editorial" = "Editorial";
 "Editorial Index" = "Editorial Index";
+"Education & Learning" = "Education & Learning";
 "Elevated" = "Elevated";
 "Elevated cards" = "Elevated cards";
 "Elevated hero" = "Elevated hero";
 "Email" = "Email";
 "Ember Orange" = "Ember Orange";
 "Enabled" = "Enabled";
+"End" = "End";
 "End of feed" = "End of feed";
+"Engineering & Hardware" = "Engineering & Hardware";
 "Engineers writing about how large systems fail" = "Engineers writing about how large systems fail";
 "Enter URL phrase..." = "Enter URL phrase...";
 "Enter a custom search query..." = "Enter a custom search query...";
@@ -717,6 +731,7 @@
 "Font" = "Font";
 "Font..." = "Font...";
 "Font…" = "Font…";
+"Food & Travel" = "Food & Travel";
 "Footer" = "Footer";
 "For You" = "For You";
 "Forgot Password?" = "Forgot Password?";
@@ -744,6 +759,7 @@
 "Full window" = "Full window";
 "Full-screen" = "Full-screen";
 "Gallery mat" = "Gallery mat";
+"Games & Sports" = "Games & Sports";
 "Gazette" = "Gazette";
 "Gender [voice filter]" = "Gender";
 "General" = "General";
@@ -770,7 +786,9 @@
 "Grid Height" = "Grid Height";
 "Grid styles" = "Grid styles";
 "Hairline rule" = "Hairline rule";
+"Header pad" = "Header pad";
 "Headlines" = "Headlines";
+"Health & Medicine" = "Health & Medicine";
 "Height" = "Height";
 "Hero + pairs" = "Hero + pairs";
 "Hidden" = "Hidden";
@@ -795,6 +813,7 @@
 "Highlight" = "Highlight";
 "Highlight the paragraph being read" = "Highlight the paragraph being read";
 "Highlights" = "Highlights";
+"History & Biography" = "History & Biography";
 "Horizontal" = "Horizontal";
 "How much emotion" = "How much emotion";
 "How much to change" = "How much to change";
@@ -805,6 +824,7 @@
 "Image Classifier" = "Image Classifier";
 "Image actions" = "Image actions";
 "Image classifier" = "Image classifier";
+"Image side" = "Image side";
 "Images" = "Images";
 "Images from %@ days ago" = "Images from %@ days ago";
 "Images from %@ hours ago" = "Images from %@ hours ago";
@@ -844,6 +864,7 @@
 "Insta-fetch stories" = "Insta-fetch stories";
 "Instead of following system dark/light mode, automatically switch themes based on your screen brightness level. Useful for switching themes based on ambient lighting." = "Instead of following system dark/light mode, automatically switch themes based on your screen brightness level. Useful for switching themes based on ambient lighting.";
 "Interactions" = "Interactions";
+"Internet & Digital Culture" = "Internet & Digital Culture";
 "Into %@, then removed" = "Into %@, then removed";
 "Invalid regex" = "Invalid regex";
 "Invalid: %@" = "Invalid: %@";
@@ -878,8 +899,6 @@
 "L" = "L";
 "Language" = "Language";
 "Large" = "Large";
-"Large Left" = "Large Left";
-"Large Right" = "Large Right";
 "Large [text size]" = "Large";
 "Larger lede" = "Larger lede";
 "Last used" = "Last used";
@@ -903,13 +922,14 @@
 "Less like this" = "Less like this";
 "Less than 1" = "Less than 1";
 "Let NewsBlur organize your sites" = "Let NewsBlur organize your sites";
-"Life & Mind" = "Life & Mind";
+"Life & Relationships" = "Life & Relationships";
 "Light" = "Light";
 "Light appearance" = "Light appearance";
 "Light spread" = "Light spread";
 "Light tint" = "Light tint";
 "Like" = "Like";
 "Like beats any number of dislikes:" = "Like beats any number of dislikes:";
+"Line space" = "Line space";
 "Linen" = "Linen";
 "List" = "List";
 "List style" = "List style";
@@ -952,7 +972,6 @@
 "Login as…" = "Login as…";
 "Login: %@" = "Login: %@";
 "Logout" = "Logout";
-"Long" = "Long";
 "Long Reads" = "Long Reads";
 "Long [preview length]" = "Long";
 "Long essays about cities, housing and public transit" = "Long essays about cities, housing and public transit";
@@ -962,6 +981,7 @@
 "Long reads for later" = "Long reads for later";
 "Longer articles worth setting time aside for" = "Longer articles worth setting time aside for";
 "Lookbook" = "Lookbook";
+"Loose" = "Loose";
 "Lower music while voice speaks" = "Lower music while voice speaks";
 "Magazine" = "Magazine";
 "Magazine styles" = "Magazine styles";
@@ -1021,6 +1041,7 @@
 "Match score %@" = "Match score %@";
 "Matched “%@”" = "Matched “%@”";
 "Matches story" = "Matches story";
+"Math & Physics" = "Math & Physics";
 "Meadow Sage" = "Meadow Sage";
 "Medium" = "Medium";
 "Medium [grid height]" = "Medium";
@@ -1030,6 +1051,7 @@
 "Merge" = "Merge";
 "Merge %1$@ into %2$@" = "Merge %1$@ into %2$@";
 "Meter" = "Meter";
+"Middle" = "Middle";
 "Mode" = "Mode";
 "Model" = "Model";
 "Modified" = "Modified";
@@ -1160,7 +1182,6 @@
 "No unread stories" = "No unread stories";
 "No usage billing charges yet." = "No usage billing charges yet.";
 "No voices match these filters" = "No voices match these filters";
-"None" = "None";
 "None [how many new sites to suggest for each folder: none at all]" = "None";
 "None left until %@" = "None left until %@";
 "None of your folders is over %@ now." = "None of your folders is over %@ now.";
@@ -1259,6 +1280,7 @@
 "Permanently delete account" = "Permanently delete account";
 "Personal Essays" = "Personal Essays";
 "Personal blogs about restoring old houses" = "Personal blogs about restoring old houses";
+"Philosophy & Ideas" = "Philosophy & Ideas";
 "Photo + footer" = "Photo + footer";
 "Photo left" = "Photo left";
 "Photo right" = "Photo right";
@@ -1290,6 +1312,7 @@
 "Please log in to NewsBlur" = "Please log in to NewsBlur";
 "Plum Berry" = "Plum Berry";
 "Polaroid" = "Polaroid";
+"Politics & Law" = "Politics & Law";
 "Positive?" = "Positive?";
 "Poster" = "Poster";
 "Poster Block" = "Poster Block";
@@ -1308,7 +1331,6 @@
 "Preset" = "Preset";
 "Preview" = "Preview";
 "Preview ended. Premium Archive unlocks full stories" = "Preview ended. Premium Archive unlocks full stories";
-"Preview images" = "Preview images";
 "Preview this voice" = "Preview this voice";
 "Preview · %@ left" = "Preview · %@ left";
 "Preview — not yet subscribed" = "Preview — not yet subscribed";
@@ -1331,6 +1353,7 @@
 "Proposed [a mark in the list of folders a site can be sent to: the folder the AI proposed for it]" = "Proposed";
 "Proposing again replaces the proposal you are reviewing." = "Proposing again replaces the proposal you are reviewing.";
 "Proposing..." = "Proposing...";
+"Psychology & Mind" = "Psychology & Mind";
 "Pullquote" = "Pullquote";
 "Put %1$@ inside %2$@" = "Put %1$@ inside %2$@";
 "Putting the proposal together" = "Putting the proposal together";
@@ -1372,6 +1395,7 @@
 "Reading saved stories by tag is only available to\npremium subscribers" = "Reading saved stories by tag is only available to\npremium subscribers";
 "Reading saved story highlights is only available to\npremium subscribers" = "Reading saved story highlights is only available to\npremium subscribers";
 "Reads your %@ stories" = "Reads your %@ stories";
+"Recent searches" = "Recent searches";
 "Recommended for %@" = "Recommended for %@";
 "Recording..." = "Recording...";
 "Reduce motion" = "Reduce motion";
@@ -1394,6 +1418,7 @@
 "Release for next story" = "Release for next story";
 "Release for previous story" = "Release for previous story";
 "Release to cancel" = "Release to cancel";
+"Religion & Spirituality" = "Religion & Spirituality";
 "Reload Sites" = "Reload Sites";
 "Reloading..." = "Reloading...";
 "Remove" = "Remove";
@@ -1444,6 +1469,7 @@
 "Revised as you asked: “%@”" = "Revised as you asked: “%@”";
 "Revising..." = "Revising...";
 "Rich" = "Rich";
+"Right" = "Right";
 "Right Footer" = "Right Footer";
 "Right footer hidden. Tap to show reading progress." = "Right footer hidden. Tap to show reading progress.";
 "River of News (reading by folder)" = "River of News (reading by folder)";
@@ -1488,7 +1514,6 @@
 "Schedule" = "Schedule";
 "Sci-Fi & Books" = "Sci-Fi & Books";
 "Science" = "Science";
-"Science & Nature" = "Science & Nature";
 "Scientists explaining new research in plain language" = "Scientists explaining new research in plain language";
 "Scroll" = "Scroll";
 "Scroll horizontally" = "Scroll horizontally";
@@ -1498,6 +1523,7 @@
 "Search" = "Search";
 "Search YouTube channels..." = "Search YouTube channels...";
 "Search again" = "Search again";
+"Search by description" = "Search by description";
 "Search by email or username" = "Search by email or username";
 "Search essays by theme, idea..." = "Search essays by theme, idea...";
 "Search feeds" = "Search feeds";
@@ -1526,7 +1552,6 @@
 "Select text in the story above to quote" = "Select text in the story above to quote";
 "Selected" = "Selected";
 "Selected voice" = "Selected voice";
-"Semantic" = "Semantic";
 "Send" = "Send";
 "Send This Story To..." = "Send This Story To...";
 "Send To…" = "Send To…";
@@ -1559,7 +1584,6 @@
 "Sharing" = "Sharing";
 "Sharp corners" = "Sharp corners";
 "Shelf" = "Shelf";
-"Short" = "Short";
 "Short Reads" = "Short Reads";
 "Short [grid height]" = "Short";
 "Short [preview length]" = "Short";
@@ -1645,11 +1669,10 @@
 "Slim stripe" = "Slim stripe";
 "Slower" = "Slower";
 "Small" = "Small";
-"Small Left" = "Small Left";
-"Small Right" = "Small Right";
 "Small [text size]" = "Small";
 "Smoked glass" = "Smoked glass";
-"Society & History" = "Society & History";
+"Snug" = "Snug";
+"Society & Institutions" = "Society & Institutions";
 "Soft" = "Soft";
 "Soft tiles" = "Soft tiles";
 "Soft tint" = "Soft tint";
@@ -1669,6 +1692,7 @@
 "Sorting sites into folders" = "Sorting sites into folders";
 "Source" = "Source";
 "Sources" = "Sources";
+"Space & Astronomy" = "Space & Astronomy";
 "Space and Shift-Space scroll by this percentage of the visible story. At the bottom, Space opens the next unread story. At the top, Shift-Space opens the previous story." = "Space and Shift-Space scroll by this percentage of the visible story. At the bottom, Space opens the next unread story. At the top, Shift-Space opens the previous story.";
 "Space scroll amount" = "Space scroll amount";
 "Speaker boost" = "Speaker boost";
@@ -1690,6 +1714,7 @@
 "Stale %@" = "Stale %@";
 "Stale — last story %@" = "Stale — last story %@";
 "Standard" = "Standard";
+"Start" = "Start";
 "Start fresh" = "Start fresh";
 "Start music in the Music app or Spotify and Listen reads over it. That app's controls take over the lock screen." = "Start music in the Music app or Spotify and Listen reads over it. That app's controls take over the lock screen.";
 "Start reading" = "Start reading";
@@ -1750,7 +1775,6 @@
 "Story settings" = "Story settings";
 "Story styles" = "Story styles";
 "Story title" = "Story title";
-"Story title preview" = "Story title preview";
 "Story titles" = "Story titles";
 "Story titles layout" = "Story titles layout";
 "Story view" = "Story view";
@@ -1824,6 +1848,8 @@
 "Text from last hour" = "Text from last hour";
 "Text from yesterday" = "Text from yesterday";
 "Text only" = "Text only";
+"Text previews, image previews, image side, density, and row styles" = "Text previews, image previews, image side, density, and row styles";
+"Text size" = "Text size";
 "Text view" = "Text view";
 "Text view conveniently extracts the story" = "Text view conveniently extracts the story";
 "Texture" = "Texture";
@@ -2097,6 +2123,7 @@
 "Working…" = "Working…";
 "Works on any website" = "Works on any website";
 "Write a reply…" = "Write a reply…";
+"Writing & Literature" = "Writing & Literature";
 "Writing style" = "Writing style";
 "X feeds" = "X feeds";
 "X feeds need usage billing on any plan. Checking an account that has nothing new is free, and replies and retweets are left out." = "X feeds need usage billing on any plan. Checking an account that has nothing new is free, and replies and retweets are left out.";

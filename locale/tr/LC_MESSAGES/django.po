@@ -10482,6 +10482,9 @@ msgstr "PDF ve EPUB"
 msgid "POST required"
 msgstr "POST gerekli"
 
+msgid "POST required."
+msgstr "POST isteği gerekli."
+
 msgid "Page down or up through a story, and move on to the next or previous unread story at the end"
 msgstr "Haberde aşağı veya yukarı ilerleyin; sonuna geldiğinizde sonraki ya da önceki okunmamış habere geçin"
 
@@ -11356,6 +11359,9 @@ msgstr "E-postanızı<br>kutucuğa yazın"
 
 msgid "Query is required"
 msgstr "Sorgu gerekli"
+
+msgid "Query or clear_all is required."
+msgstr "Query veya clear_all gerekli."
 
 msgid "Questions"
 msgstr "Sorular"

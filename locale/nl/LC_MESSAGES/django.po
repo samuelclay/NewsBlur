@@ -10541,6 +10541,9 @@ msgstr "PDF en EPUB"
 msgid "POST required"
 msgstr "POST vereist"
 
+msgid "POST required."
+msgstr "POST vereist."
+
 msgid "Page down or up through a story, and move on to the next or previous unread story at the end"
 msgstr ""
 "Blader omhoog of omlaag door een artikel en ga aan het einde door naar het volgende of vorige ongelezen "
@@ -11419,6 +11422,9 @@ msgstr "Zet je e-mailadres<br>in het vak"
 
 msgid "Query is required"
 msgstr "Zoekopdracht is vereist"
+
+msgid "Query or clear_all is required."
+msgstr "Query of clear_all is vereist."
 
 msgid "Questions"
 msgstr "Vragen"

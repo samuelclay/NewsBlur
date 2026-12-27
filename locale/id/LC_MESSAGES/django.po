@@ -10533,6 +10533,9 @@ msgstr "PDF dan EPUB"
 msgid "POST required"
 msgstr "POST diperlukan"
 
+msgid "POST required."
+msgstr "POST diperlukan."
+
 msgid "Page down or up through a story, and move on to the next or previous unread story at the end"
 msgstr ""
 "Gulir ke bawah atau ke atas pada artikel, lalu lanjutkan ke artikel belum dibaca berikutnya atau sebelumnya"
@@ -11414,6 +11417,9 @@ msgstr "Masukkan Email<br>ke dalam kotak"
 
 msgid "Query is required"
 msgstr "Kueri wajib diisi"
+
+msgid "Query or clear_all is required."
+msgstr "Query atau clear_all wajib diisi."
 
 msgid "Questions"
 msgstr "Pertanyaan"

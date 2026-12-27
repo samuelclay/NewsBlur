@@ -172,13 +172,14 @@
 "A proposal is already being made." = "Es wird bereits ein Vorschlag erstellt.";
 "A text classifier on this site uses about %2$@ credits a month." = "Ein Textklassifikator auf dieser Website verbraucht etwa %2$@ Credits pro Monat.";
 "A text classifier on this site uses less than one credit a month." = "Ein Textklassifikator auf dieser Website verbraucht weniger als einen Credit pro Monat.";
-"AI" = "KI";
+"AI & Machine Learning" = "KI & maschinelles Lernen";
 "AI finds the stories" = "Die KI findet die Artikel";
 "AI is looking through your sites" = "Die KI durchsucht deine Websites";
 "AI is revising the proposal" = "Die KI überarbeitet den Vorschlag";
 "ALL" = "ALLE";
 "About %@ this month at your pace." = "Bei diesem Tempo etwa %@ diesen Monat.";
 "About NewsBlur" = "Über NewsBlur";
+"Above" = "Oberhalb";
 "Accent [voice filter]" = "Akzent";
 "Accept all" = "Alle annehmen";
 "Account" = "Konto";
@@ -300,6 +301,7 @@
 "Are you sure you wish to delete %@?" = "Möchtest du %@ wirklich löschen?";
 "Are you sure you wish to mute %@?" = "Möchtest du %@ wirklich stummschalten?";
 "Arriving %@" = "Wird geladen: %@";
+"Arts, Film & Music" = "Kunst, Film & Musik";
 "Ascending" = "Aufsteigend";
 "Ask" = "Fragen";
 "Ask AI" = "KI fragen";
@@ -315,6 +317,7 @@
 "Authenticating" = "Authentifizierung läuft";
 "Author" = "Autor";
 "Author avatar" = "Autorenavatar";
+"Author · Date" = "Autor · Datum";
 "Auto" = "Automatisch";
 "Auto follows system appearance" = "Automatisch dem Systemdesign folgen";
 "Auto scroll" = "Automatisch scrollen";
@@ -331,9 +334,11 @@
 "Back to review" = "Zurück zur Überprüfung";
 "Back to story titles" = "Zurück zu den Artikeltiteln";
 "Based on your interests" = "Basierend auf deinen Interessen";
+"Below" = "Unterhalb";
 "Bento Tile" = "Bento-Kachel";
 "Bike touring and long-distance cycling trip reports" = "Berichte über Radtouren und mehrtägige Fernradreisen";
 "Billed at %1$@¢ each: %2$@." = "Abgerechnet mit %1$@¢ pro Stück: %2$@.";
+"Biology & Nature" = "Biologie & Natur";
 "Black" = "Schwarz";
 "Block" = "Block";
 "Blue unread dot" = "Blauer Punkt für ungelesene Artikel";
@@ -356,7 +361,7 @@
 "Broadsheet" = "Zeitungsseite";
 "Bullets" = "Stichpunkte";
 "Bundle folder name" = "Name des Bündelordners";
-"Business & Economics" = "Wirtschaft & Finanzen";
+"Business & Startups" = "Wirtschaft & Start-ups";
 "Buttons" = "Schaltflächen";
 "By %@" = "Von %@";
 "By folder" = "Nach Ordner";
@@ -400,6 +405,7 @@
 "Choosing sites for each folder" = "Websites für jeden Ordner auswählen";
 "Cinema hero" = "Film-Headerbild";
 "Cinema stack" = "Cinema-Stack";
+"Cities & Architecture" = "Städte & Architektur";
 "Cities & Transit" = "Städte & Verkehr";
 "Classic frame" = "Klassischer Rahmen";
 "Classic gradient" = "Klassischer Farbverlauf";
@@ -414,6 +420,7 @@
 "Clear filters" = "Filter zurücksetzen";
 "Clear search" = "Suche löschen";
 "Cleared all stories and images!" = "Alle Artikel und Bilder wurden gelöscht!";
+"Climate & Energy" = "Klima & Energie";
 "Clock" = "Uhr";
 "Close" = "Schließen";
 "Close Original View" = "Originalansicht schließen";
@@ -437,7 +444,7 @@
 "Compact" = "Kompakt";
 "Compact media" = "Kompakte Medien";
 "Compact tiles" = "Kompakte Kacheln";
-"Computing & Math" = "Informatik & Mathematik";
+"Computing & Software" = "Computer & Software";
 "Configure" = "Konfigurieren";
 "Confirm mark read" = "Als gelesen markieren bestätigen";
 "Connect AI agents with MCP server and CLI" = "Verbinde KI-Agenten mit MCP-Server und CLI";
@@ -482,7 +489,6 @@
 "Create account" = "Konto erstellen";
 "Create an account" = "Konto erstellen";
 "Crisp edge" = "Scharfe Kante";
-"Culture & Arts" = "Kultur & Kunst";
 "Curl" = "Curl";
 "Current plan" = "Aktueller Tarif";
 "Custom" = "Benutzerdefiniert";
@@ -493,8 +499,11 @@
 "Custom feed title" = "Titel des benutzerdefinierten Feeds";
 "Custom server" = "Benutzerdefinierter Server";
 "Customize" = "Anpassen";
+"Customize Header" = "Kopfzeile anpassen";
+"Customize Story" = "Artikel anpassen";
 "Customize actions…" = "Aktionen anpassen…";
 "Customize auto-read by site or folder" = "Automatisches Markieren als gelesen pro Website oder Ordner anpassen";
+"Customize story titles in Style" = "Artikeltitel unter „Stil“ anpassen";
 "Cycling" = "Radfahren";
 "Daily" = "Täglich";
 "Daily Briefing" = "Tagesbriefing";
@@ -513,6 +522,7 @@
 "Dashed log" = "Gestricheltes Protokoll";
 "Dashed rail" = "Gestrichelte Leiste";
 "Date" = "Datum";
+"Date · Author" = "Datum · Autor";
 "Dateline" = "Datumszeile";
 "Dead sites" = "Nicht mehr erreichbare Websites";
 "Dead sites it muted are unmuted." = "Nicht mehr aktive Websites, die stummgeschaltet waren, sind jetzt nicht mehr stummgeschaltet.";
@@ -551,7 +561,7 @@
 "Describe topics, get matching feeds" = "Themen beschreiben, passende Feeds erhalten";
 "Describe what you want to read and NewsBlur finds matching feeds" = "Beschreibe, was du lesen möchtest, und NewsBlur findet passende Feeds";
 "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description." = "Feeds zu beschreiben ist eine Premium-Funktion von Premium Archive. Upgrade, um nach Beschreibungen zu suchen.";
-"Design & Internet" = "Design & Internet";
+"Design & Craft" = "Design & Handwerk";
 "Digest Stack" = "Digest-Stapel";
 "Dim" = "Abgedunkelt";
 "Discover" = "Entdecken";
@@ -583,6 +593,7 @@
 "Drag to change the feed and story list width. Double-tap to reset." = "Ziehe, um die Breite der Feed- und Artikelliste zu ändern. Tippe zweimal, um sie zurückzusetzen.";
 "Duplex" = "Duplex";
 "Each site starts with a suggested choice." = "Für jede Website ist zunächst eine Auswahl vorgeschlagen.";
+"Economics & Finance" = "Wirtschaft & Finanzen";
 "Edge emblem" = "Edge-Emblem";
 "Edge tap" = "Tippen am Rand";
 "Edit" = "Bearbeiten";
@@ -594,13 +605,16 @@
 "Edited Reply" = "Antwort bearbeitet";
 "Editorial" = "Redaktionell";
 "Editorial Index" = "Redaktioneller Index";
+"Education & Learning" = "Bildung & Lernen";
 "Elevated" = "Erhaben";
 "Elevated cards" = "Erhöhte Karten";
 "Elevated hero" = "Hervorgehobenes Titelbild";
 "Email" = "E-Mail";
 "Ember Orange" = "Glutorange";
 "Enabled" = "Aktiviert";
+"End" = "Ende";
 "End of feed" = "Ende des Feeds";
+"Engineering & Hardware" = "Ingenieurwesen & Hardware";
 "Engineers writing about how large systems fail" = "Ingenieure schreiben darüber, wie große Systeme versagen";
 "Enter URL phrase..." = "URL-Ausdruck eingeben...";
 "Enter a custom search query..." = "Benutzerdefinierte Suchanfrage eingeben …";
@@ -717,6 +731,7 @@
 "Font" = "Schriftart";
 "Font..." = "Schriftart …";
 "Font…" = "Schriftart…";
+"Food & Travel" = "Essen & Reisen";
 "Footer" = "Fußzeile";
 "For You" = "Für dich";
 "Forgot Password?" = "Passwort vergessen?";
@@ -744,6 +759,7 @@
 "Full window" = "Vollbild";
 "Full-screen" = "Vollbild";
 "Gallery mat" = "Passepartout";
+"Games & Sports" = "Spiele & Sport";
 "Gazette" = "Zeitung";
 "Gender [voice filter]" = "Geschlecht";
 "General" = "Allgemein";
@@ -770,7 +786,9 @@
 "Grid Height" = "Rasterhöhe";
 "Grid styles" = "Rasterstile";
 "Hairline rule" = "Haarlinie";
+"Header pad" = "Abstand im Kopfbereich";
 "Headlines" = "Schlagzeilen";
+"Health & Medicine" = "Gesundheit & Medizin";
 "Height" = "Höhe";
 "Hero + pairs" = "Hauptartikel + Paare";
 "Hidden" = "Ausgeblendet";
@@ -795,6 +813,7 @@
 "Highlight" = "Hervorheben";
 "Highlight the paragraph being read" = "Den gerade vorgelesenen Absatz hervorheben";
 "Highlights" = "Hervorhebungen";
+"History & Biography" = "Geschichte & Biografien";
 "Horizontal" = "Horizontal";
 "How much emotion" = "Wie viel Emotion";
 "How much to change" = "Umfang der Änderungen";
@@ -805,6 +824,7 @@
 "Image Classifier" = "Bildklassifikator";
 "Image actions" = "Bildaktionen";
 "Image classifier" = "Bildklassifikator";
+"Image side" = "Bildseite";
 "Images" = "Bilder";
 "Images from %@ days ago" = "Bilder der letzten %@ Tage";
 "Images from %@ hours ago" = "Bilder der letzten %@ Stunden";
@@ -844,6 +864,7 @@
 "Insta-fetch stories" = "Artikel sofort abrufen";
 "Instead of following system dark/light mode, automatically switch themes based on your screen brightness level. Useful for switching themes based on ambient lighting." = "Anstatt dem Dunkel-/Hellmodus des Systems zu folgen, werden die Designs automatisch an die Bildschirmhelligkeit angepasst. Nützlich, um das Design an die Umgebungsbeleuchtung anzupassen.";
 "Interactions" = "Interaktionen";
+"Internet & Digital Culture" = "Internet & digitale Kultur";
 "Into %@, then removed" = "Nach %@ verschieben und dann entfernen";
 "Invalid regex" = "Ungültiger regulärer Ausdruck";
 "Invalid: %@" = "Ungültig: %@";
@@ -878,8 +899,6 @@
 "L" = "L";
 "Language" = "Sprache";
 "Large" = "Groß";
-"Large Left" = "Groß links";
-"Large Right" = "Groß rechts";
 "Large [text size]" = "Groß";
 "Larger lede" = "Größerer Vorspann";
 "Last used" = "Zuletzt verwendet";
@@ -903,13 +922,14 @@
 "Less like this" = "Weniger davon";
 "Less than 1" = "Weniger als 1";
 "Let NewsBlur organize your sites" = "Lass NewsBlur deine Websites organisieren";
-"Life & Mind" = "Leben & Geist";
+"Life & Relationships" = "Leben & Beziehungen";
 "Light" = "Hell";
 "Light appearance" = "Helles Erscheinungsbild";
 "Light spread" = "Leichte Streuung";
 "Light tint" = "Helle Tönung";
 "Like" = "Gefällt mir";
 "Like beats any number of dislikes:" = "Ein „Gefällt mir“ schlägt beliebig viele „Gefällt mir nicht“:";
+"Line space" = "Zeilenabstand";
 "Linen" = "Leinen";
 "List" = "Liste";
 "List style" = "Listenstil";
@@ -952,7 +972,6 @@
 "Login as…" = "Anmelden als…";
 "Login: %@" = "Anmeldung: %@";
 "Logout" = "Abmelden";
-"Long" = "Lang";
 "Long Reads" = "Lange Artikel";
 "Long [preview length]" = "Lang";
 "Long essays about cities, housing and public transit" = "Lange Essays über Städte, Wohnraum und öffentlichen Nahverkehr";
@@ -962,6 +981,7 @@
 "Long reads for later" = "Lange Artikel für später";
 "Longer articles worth setting time aside for" = "Längere Artikel, für die es sich lohnt, Zeit einzuplanen";
 "Lookbook" = "Lookbook";
+"Loose" = "Locker";
 "Lower music while voice speaks" = "Musik leiser stellen, während die Stimme spricht";
 "Magazine" = "Magazin";
 "Magazine styles" = "Magazin-Designs";
@@ -1021,6 +1041,7 @@
 "Match score %@" = "Übereinstimmungswert %@";
 "Matched “%@”" = "„%@“ gefunden";
 "Matches story" = "Passt zum Artikel";
+"Math & Physics" = "Mathematik & Physik";
 "Meadow Sage" = "Wiesensalbei";
 "Medium" = "Mittel";
 "Medium [grid height]" = "Mittel";
@@ -1030,6 +1051,7 @@
 "Merge" = "Zusammenführen";
 "Merge %1$@ into %2$@" = "%1$@ mit %2$@ zusammenführen";
 "Meter" = "Messgerät";
+"Middle" = "Mitte";
 "Mode" = "Modus";
 "Model" = "Modell";
 "Modified" = "Geändert";
@@ -1160,7 +1182,6 @@
 "No unread stories" = "Keine ungelesenen Artikel";
 "No usage billing charges yet." = "Bisher keine Gebühren für die nutzungsbasierte Abrechnung.";
 "No voices match these filters" = "Keine Stimme entspricht diesen Filtern";
-"None" = "Keine";
 "None [how many new sites to suggest for each folder: none at all]" = "Keine";
 "None left until %@" = "Keine mehr bis %@";
 "None of your folders is over %@ now." = "Keiner deiner Ordner liegt jetzt über %@.";
@@ -1259,6 +1280,7 @@
 "Permanently delete account" = "Konto dauerhaft löschen";
 "Personal Essays" = "Persönliche Essays";
 "Personal blogs about restoring old houses" = "Persönliche Blogs über die Restaurierung alter Häuser";
+"Philosophy & Ideas" = "Philosophie & Ideen";
 "Photo + footer" = "Foto + Fußzeile";
 "Photo left" = "Foto links";
 "Photo right" = "Foto rechts";
@@ -1290,6 +1312,7 @@
 "Please log in to NewsBlur" = "Bitte melde dich bei NewsBlur an";
 "Plum Berry" = "Pflaumenbeere";
 "Polaroid" = "Polaroid";
+"Politics & Law" = "Politik & Recht";
 "Positive?" = "Bist du sicher?";
 "Poster" = "Plakat";
 "Poster Block" = "Poster-Block";
@@ -1308,7 +1331,6 @@
 "Preset" = "Voreinstellung";
 "Preview" = "Vorschau";
 "Preview ended. Premium Archive unlocks full stories" = "Die Vorschau ist beendet. Premium Archive schaltet vollständige Artikel frei";
-"Preview images" = "Vorschaubilder";
 "Preview this voice" = "Diese Stimme probehören";
 "Preview · %@ left" = "Vorschau · noch %@";
 "Preview — not yet subscribed" = "Vorschau — noch nicht abonniert";
@@ -1331,6 +1353,7 @@
 "Proposed [a mark in the list of folders a site can be sent to: the folder the AI proposed for it]" = "Vorgeschlagen";
 "Proposing again replaces the proposal you are reviewing." = "Wenn du erneut einen Vorschlag erstellst, wird der Vorschlag ersetzt, den du gerade überprüfst.";
 "Proposing..." = "Wird vorgeschlagen …";
+"Psychology & Mind" = "Psychologie & Geist";
 "Pullquote" = "Hervorgehobenes Zitat";
 "Put %1$@ inside %2$@" = "%1$@ in %2$@ verschieben";
 "Putting the proposal together" = "Vorschlag wird erstellt";
@@ -1372,6 +1395,7 @@
 "Reading saved stories by tag is only available to\npremium subscribers" = "Das Lesen gespeicherter Artikel nach Tag ist nur für\nPremium-Abonnenten verfügbar";
 "Reading saved story highlights is only available to\npremium subscribers" = "Das Lesen gespeicherter Artikel-Highlights ist nur für\nPremium-Abonnenten verfügbar";
 "Reads your %@ stories" = "Liest deine Artikel von %@ vor";
+"Recent searches" = "Letzte Suchanfragen";
 "Recommended for %@" = "Empfohlen für %@";
 "Recording..." = "Aufnahme läuft…";
 "Reduce motion" = "Bewegung reduzieren";
@@ -1394,6 +1418,7 @@
 "Release for next story" = "Loslassen für den nächsten Artikel";
 "Release for previous story" = "Loslassen für den vorherigen Artikel";
 "Release to cancel" = "Loslassen, um abzubrechen";
+"Religion & Spirituality" = "Religion & Spiritualität";
 "Reload Sites" = "Websites neu laden";
 "Reloading..." = "Wird neu geladen …";
 "Remove" = "Entfernen";
@@ -1444,6 +1469,7 @@
 "Revised as you asked: “%@”" = "Wie gewünscht überarbeitet: „%@“";
 "Revising..." = "Wird überarbeitet…";
 "Rich" = "Reichhaltig";
+"Right" = "Rechts";
 "Right Footer" = "Rechte Fußzeile";
 "Right footer hidden. Tap to show reading progress." = "Rechte Fußzeile ausgeblendet. Tippe, um den Lesefortschritt anzuzeigen.";
 "River of News (reading by folder)" = "Nachrichtenstrom (Lesen nach Ordnern)";
@@ -1488,7 +1514,6 @@
 "Schedule" = "Zeitplan";
 "Sci-Fi & Books" = "Science-Fiction & Bücher";
 "Science" = "Wissenschaft";
-"Science & Nature" = "Wissenschaft & Natur";
 "Scientists explaining new research in plain language" = "Wissenschaftler erklären neue Forschung in verständlicher Sprache";
 "Scroll" = "Scrollen";
 "Scroll horizontally" = "Horizontal scrollen";
@@ -1498,6 +1523,7 @@
 "Search" = "Suchen";
 "Search YouTube channels..." = "YouTube-Kanäle durchsuchen …";
 "Search again" = "Erneut suchen";
+"Search by description" = "Nach Beschreibung suchen";
 "Search by email or username" = "Mit E-Mail-Adresse oder Nutzername suchen";
 "Search essays by theme, idea..." = "Essays nach Thema, Idee … durchsuchen";
 "Search feeds" = "Feeds suchen";
@@ -1526,7 +1552,6 @@
 "Select text in the story above to quote" = "Wähle oben im Artikel Text aus, um ihn zu zitieren";
 "Selected" = "Ausgewählt";
 "Selected voice" = "Ausgewählte Stimme";
-"Semantic" = "Semantisch";
 "Send" = "Senden";
 "Send This Story To..." = "Diesen Artikel senden an...";
 "Send To…" = "Senden an…";
@@ -1559,7 +1584,6 @@
 "Sharing" = "Wird geteilt";
 "Sharp corners" = "Scharfe Ecken";
 "Shelf" = "Ablage";
-"Short" = "Kurz";
 "Short Reads" = "Kurzlektüre";
 "Short [grid height]" = "Niedrig";
 "Short [preview length]" = "Kurz";
@@ -1645,11 +1669,10 @@
 "Slim stripe" = "Schmaler Streifen";
 "Slower" = "Langsamer";
 "Small" = "Klein";
-"Small Left" = "Klein links";
-"Small Right" = "Klein rechts";
 "Small [text size]" = "Klein";
 "Smoked glass" = "Rauchglas";
-"Society & History" = "Gesellschaft & Geschichte";
+"Snug" = "Eng";
+"Society & Institutions" = "Gesellschaft & Institutionen";
 "Soft" = "Sanft";
 "Soft tiles" = "Weiche Kacheln";
 "Soft tint" = "Sanfte Tönung";
@@ -1669,6 +1692,7 @@
 "Sorting sites into folders" = "Websites in Ordner sortieren";
 "Source" = "Quelle";
 "Sources" = "Quellen";
+"Space & Astronomy" = "Weltraum & Astronomie";
 "Space and Shift-Space scroll by this percentage of the visible story. At the bottom, Space opens the next unread story. At the top, Shift-Space opens the previous story." = "Leertaste und Umschalt+Leertaste scrollen um diesen Prozentsatz des sichtbaren Artikels. Am unteren Rand öffnet die Leertaste den nächsten ungelesenen Artikel. Am oberen Rand öffnet Umschalt+Leertaste den vorherigen Artikel.";
 "Space scroll amount" = "Scrollweite der Leertaste";
 "Speaker boost" = "Stimmverstärkung";
@@ -1690,6 +1714,7 @@
 "Stale %@" = "Veraltete %@";
 "Stale — last story %@" = "Veraltet — letzter Artikel %@";
 "Standard" = "Standard";
+"Start" = "Start";
 "Start fresh" = "Von vorn beginnen";
 "Start music in the Music app or Spotify and Listen reads over it. That app's controls take over the lock screen." = "Starte Musik in der Musik-App oder Spotify. Listen liest darüber. Die Steuerung dieser App wird auf dem Sperrbildschirm angezeigt.";
 "Start reading" = "Mit dem Lesen beginnen";
@@ -1750,7 +1775,6 @@
 "Story settings" = "Artikeleinstellungen";
 "Story styles" = "Artikelstile";
 "Story title" = "Artikeltitel";
-"Story title preview" = "Vorschau des Artikeltitels";
 "Story titles" = "Artikeltitel";
 "Story titles layout" = "Layout der Artikeltitel";
 "Story view" = "Artikelansicht";
@@ -1824,6 +1848,8 @@
 "Text from last hour" = "Text der letzten Stunde";
 "Text from yesterday" = "Text von gestern";
 "Text only" = "Nur Text";
+"Text previews, image previews, image side, density, and row styles" = "Textvorschauen, Bildvorschauen, Bildseite, Dichte und Zeilenstile";
+"Text size" = "Textgröße";
 "Text view" = "Textansicht";
 "Text view conveniently extracts the story" = "Die Textansicht extrahiert den Artikel bequem";
 "Texture" = "Textur";
@@ -2097,6 +2123,7 @@
 "Working…" = "Wird bearbeitet …";
 "Works on any website" = "Funktioniert auf jeder Website";
 "Write a reply…" = "Schreib eine Antwort…";
+"Writing & Literature" = "Schreiben & Literatur";
 "Writing style" = "Schreibstil";
 "X feeds" = "X-Feeds";
 "X feeds need usage billing on any plan. Checking an account that has nothing new is free, and replies and retweets are left out." = "X-Feeds erfordern bei jedem Tarif eine nutzungsabhängige Abrechnung. Das Prüfen eines Kontos, bei dem es nichts Neues gibt, ist kostenlos. Antworten und Retweets werden nicht mitgezählt.";

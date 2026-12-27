@@ -10434,6 +10434,9 @@ msgstr "PDF và EPUB"
 msgid "POST required"
 msgstr "Yêu cầu phương thức POST"
 
+msgid "POST required."
+msgstr "Yêu cầu POST."
+
 msgid "Page down or up through a story, and move on to the next or previous unread story at the end"
 msgstr "Cuộn lên hoặc xuống trong bài viết, rồi chuyển sang bài viết chưa đọc tiếp theo hoặc trước đó khi đến cuối"
 
@@ -11301,6 +11304,9 @@ msgstr "Nhập Email<br>của bạn vào ô"
 
 msgid "Query is required"
 msgstr "Bắt buộc nhập truy vấn"
+
+msgid "Query or clear_all is required."
+msgstr "Cần có query hoặc clear_all."
 
 msgid "Questions"
 msgstr "Câu hỏi"

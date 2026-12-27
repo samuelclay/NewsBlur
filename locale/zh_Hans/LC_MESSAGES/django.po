@@ -9411,6 +9411,9 @@ msgstr "PDF 和 EPUB"
 msgid "POST required"
 msgstr "需要 POST 请求"
 
+msgid "POST required."
+msgstr "需要使用 POST 请求。"
+
 msgid "Page down or up through a story, and move on to the next or previous unread story at the end"
 msgstr "在文章中向下或向上翻页，读完后转到下一篇或上一篇未读文章"
 
@@ -10195,6 +10198,9 @@ msgstr "将你的电子邮件<br>填入框中"
 
 msgid "Query is required"
 msgstr "必须填写查询内容"
+
+msgid "Query or clear_all is required."
+msgstr "必须提供 Query 或 clear_all。"
 
 msgid "Questions"
 msgstr "问题"

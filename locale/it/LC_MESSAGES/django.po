@@ -10557,6 +10557,9 @@ msgstr "PDF ed EPUB"
 msgid "POST required"
 msgstr "È richiesto POST"
 
+msgid "POST required."
+msgstr "È richiesta una richiesta POST."
+
 msgid "Page down or up through a story, and move on to the next or previous unread story at the end"
 msgstr ""
 "Scorri un articolo verso il basso o verso l'alto e, al termine, passa all'articolo non letto successivo o "
@@ -10688,6 +10691,9 @@ msgid ""
 "bottom of the sidebar. It works on every plan, including Free, as do user profiles, multireddits, comment "
 "threads and Reddit searches."
 msgstr ""
+"Incolla l’indirizzo del subreddit, come https://www.reddit.com/r/programming, in Aggiungi sito, il + in "
+"fondo alla barra laterale. Funziona con tutti i piani, incluso quello gratuito, così come i profili utente,"
+" i multireddit, le discussioni nei commenti e le ricerche su Reddit."
 
 #, python-format
 msgid ""
@@ -11435,6 +11441,9 @@ msgstr "Inserisci la tua Email<br>nella casella"
 
 msgid "Query is required"
 msgstr "La query è obbligatoria"
+
+msgid "Query or clear_all is required."
+msgstr "È richiesto query o clear_all."
 
 msgid "Questions"
 msgstr "Domande"

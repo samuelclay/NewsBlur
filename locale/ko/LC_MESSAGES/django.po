@@ -9701,6 +9701,9 @@ msgstr "PDF 및 EPUB"
 msgid "POST required"
 msgstr "POST 요청이 필요합니다"
 
+msgid "POST required."
+msgstr "POST 요청이 필요합니다."
+
 msgid "Page down or up through a story, and move on to the next or previous unread story at the end"
 msgstr "스토리에서 페이지를 위아래로 이동하고, 끝에 도달하면 다음 또는 이전의 읽지 않은 스토리로 이동하세요"
 
@@ -10503,6 +10506,9 @@ msgstr "상자에 이메일을<br>입력하세요"
 
 msgid "Query is required"
 msgstr "쿼리를 입력해야 합니다"
+
+msgid "Query or clear_all is required."
+msgstr "query 또는 clear_all이 필요합니다."
 
 msgid "Questions"
 msgstr "질문"

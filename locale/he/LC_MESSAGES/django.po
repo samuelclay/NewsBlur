@@ -10159,6 +10159,9 @@ msgstr "PDF ו־EPUB"
 msgid "POST required"
 msgstr "נדרשת בקשת POST"
 
+msgid "POST required."
+msgstr "נדרשת בקשת POST."
+
 msgid "Page down or up through a story, and move on to the next or previous unread story at the end"
 msgstr "דפדפו למעלה או למטה בכתבה, ובסופה עברו לכתבה הבאה או הקודמת שלא נקראו"
 
@@ -11013,6 +11016,9 @@ msgstr "הזן את כתובת האימייל<br>בתיבה"
 
 msgid "Query is required"
 msgstr "נדרשת שאילתה"
+
+msgid "Query or clear_all is required."
+msgstr "נדרש Query או clear_all."
 
 msgid "Questions"
 msgstr "שאלות"

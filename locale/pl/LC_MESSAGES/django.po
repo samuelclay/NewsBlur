@@ -10646,6 +10646,9 @@ msgstr "PDF i EPUB"
 msgid "POST required"
 msgstr "Wymagana metoda POST"
 
+msgid "POST required."
+msgstr "Wymagana metoda POST."
+
 msgid "Page down or up through a story, and move on to the next or previous unread story at the end"
 msgstr ""
 "Przewijaj artykuł stronami w dół lub w górę, a po jego zakończeniu przejdź do następnego lub poprzedniego "
@@ -11537,6 +11540,9 @@ msgstr "Wpisz swój adres e-mail<br>w polu"
 
 msgid "Query is required"
 msgstr "Zapytanie jest wymagane"
+
+msgid "Query or clear_all is required."
+msgstr "Wymagane jest pole query lub clear_all."
 
 msgid "Questions"
 msgstr "Pytania"

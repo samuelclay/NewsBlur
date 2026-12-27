@@ -1394,8 +1394,8 @@ msgstr "このサイトのテキスト分類器は、月に1クレジット未�
 msgid "A to Z"
 msgstr "AからZ"
 
-msgid "AI"
-msgstr "AI"
+msgid "AI & Machine Learning"
+msgstr "AI・機械学習"
 
 msgid "AI Model"
 msgstr "AIモデル"
@@ -1425,6 +1425,9 @@ msgstr "API リクエスト数"
 #, python-format
 msgid "About %(cost)s this month at your pace."
 msgstr "現在のペースでは、今月は約%(cost)sです。"
+
+msgid "Above"
+msgstr "上"
 
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "もちろんです。トレーナーを開いて、付けた高評価や低評価を外せばリセットできます。"
@@ -1936,6 +1939,9 @@ msgstr "矢印キーでスクロールする距離（ピクセル）"
 msgid "Arrows"
 msgstr "矢印"
 
+msgid "Arts, Film & Music"
+msgstr "芸術・映画・音楽"
+
 msgid "As a reminder, use the intelligence slider to select a filter:"
 msgstr "念のため、インテリジェンススライダーでフィルターを選択してください："
 
@@ -2040,6 +2046,9 @@ msgstr "著者フィルターにより、この表示に記事が見つかりま
 msgid "Author name"
 msgstr "著者名"
 
+msgid "Author · Date"
+msgstr "著者・日付"
+
 msgid "Author: "
 msgstr "著者："
 
@@ -2138,6 +2147,9 @@ msgstr "学習を開始"
 msgid "Behavior"
 msgstr "動作"
 
+msgid "Below"
+msgstr "下"
+
 msgid "Below the story"
 msgstr "記事の下"
 
@@ -2159,6 +2171,9 @@ msgstr "Escを割り当て"
 
 msgid "Bio"
 msgstr "自己紹介"
+
+msgid "Biology & Nature"
+msgstr "生物学・自然"
 
 msgid "Black ink badge"
 msgstr "黒インクのバッジ"
@@ -2323,8 +2338,8 @@ msgstr "箇条書き"
 msgid "Bullets"
 msgstr "箇条書き"
 
-msgid "Business & Economics"
-msgstr "ビジネスと経済"
+msgid "Business & Startups"
+msgstr "ビジネス・スタートアップ"
 
 msgid "Buttons"
 msgstr "ボタン"
@@ -2578,6 +2593,9 @@ msgstr "フォルダーのアイコンを選択"
 msgid "Choosing sites for each folder"
 msgstr "フォルダーごとのサイトを選択"
 
+msgid "Cities & Architecture"
+msgstr "都市・建築"
+
 msgid ""
 "Classic NewsBlur keys plus defaults for views (1–4), folders ([ / ]), text view (w), theme (d), and "
 "preferences (,)."
@@ -2688,6 +2706,9 @@ msgstr "クライアントID"
 msgid "Client secret"
 msgstr "クライアントシークレット"
 
+msgid "Climate & Energy"
+msgstr "気候・エネルギー"
+
 msgid "Clock"
 msgstr "時計"
 
@@ -2760,9 +2781,6 @@ msgstr "列"
 msgid "Comfortable"
 msgstr "ゆったり"
 
-msgid "Comfortable spacing: less dense"
-msgstr "ゆったりした間隔：密度を下げる"
-
 msgid "Commands output JSON you can pipe straight to jq."
 msgstr "コマンドは、jqにそのまま渡せるJSONを出力します。"
 
@@ -2790,14 +2808,11 @@ msgstr "コンパクトな台帳"
 msgid "Compact media"
 msgstr "コンパクトメディア"
 
-msgid "Compact spacing: more dense"
-msgstr "コンパクトな間隔：より高密度"
-
 msgid "Complete data ownership"
 msgstr "データを完全に自分で管理"
 
-msgid "Computing & Math"
-msgstr "コンピューターと数学"
+msgid "Computing & Software"
+msgstr "コンピューター・ソフトウェア"
 
 msgid "Concentric card"
 msgstr "同心円カード"
@@ -3032,9 +3047,6 @@ msgstr "クリエイティブ"
 msgid "Credit"
 msgstr "クレジット"
 
-msgid "Culture & Arts"
-msgstr "文化・芸術"
-
 msgid "Current plan"
 msgstr "現在のプラン"
 
@@ -3081,11 +3093,23 @@ msgstr "カスタムアイコン"
 msgid "Customize"
 msgstr "カスタマイズ"
 
+msgid "Customize Header"
+msgstr "ヘッダーをカスタマイズ"
+
+msgid "Customize Story"
+msgstr "記事をカスタマイズ"
+
 msgid "Customize auto-read by site or folder"
 msgstr "サイトまたはフォルダーごとに自動既読をカスタマイズ"
 
 msgid "Customize briefing sections and delivery schedule"
 msgstr "ブリーフィングのセクションと配信スケジュールをカスタマイズ"
+
+msgid "Customize in Style →"
+msgstr "スタイルでカスタマイズ →"
+
+msgid "Customize story titles in Style →"
+msgstr "スタイル → で記事のタイトルをカスタマイズ"
 
 msgid "Customize with Claude Code"
 msgstr "Claude Codeでカスタマイズ"
@@ -3168,6 +3192,9 @@ msgstr "破線のワイヤー"
 
 msgid "Date"
 msgstr "日付"
+
+msgid "Date · Author"
+msgstr "日付・著者"
 
 #, python-format
 msgid "Date: %(value_1)s → %(value_2)s"
@@ -3280,6 +3307,9 @@ msgstr "話し方"
 msgid "Density"
 msgstr "表示密度"
 
+msgid "Density, fonts, and row styles live in the Style menu"
+msgstr "密度、フォント、行のスタイルは「スタイル」メニューで設定できます"
+
 msgid "Describe"
 msgstr "説明"
 
@@ -3298,8 +3328,8 @@ msgstr "読みたい内容を説明すると、NewsBlurが一致するフィー�
 msgid "Describing the feeds you want is a Premium Archive feature. Upgrade to search by description."
 msgstr "希望するフィードを説明で探す機能は、プレミアムアーカイブの機能です。説明で検索するにはアップグレードしてください。"
 
-msgid "Design & Internet"
-msgstr "デザイン・インターネット"
+msgid "Design & Craft"
+msgstr "デザイン・ものづくり"
 
 msgctxt "summary length"
 msgid "Detailed"
@@ -3413,12 +3443,6 @@ msgstr "ダブルクリック時に何もしない"
 msgid "Don't see your subreddit? Subscribe directly by name."
 msgstr "お探しのサブレディットが見つかりませんか？名前を指定して直接登録できます。"
 
-msgid "Don't show a preview, only show the story title"
-msgstr "プレビューを表示せず、記事のタイトルだけを表示"
-
-msgid "Don't show a thumbnail"
-msgstr "サムネイルを表示しない"
-
 msgid "Don't split folders for their size"
 msgstr "サイズではフォルダーを分割しない"
 
@@ -3522,6 +3546,9 @@ msgid ""
 "what they pick — no cap."
 msgstr "登録して購読した人1人につき、購読期間を無料で獲得できます。付与される期間は相手のプランに応じて増え、上限はありません。"
 
+msgid "Economics & Finance"
+msgstr "経済・金融"
+
 msgid "Edge emblem"
 msgstr "エッジエンブレム"
 
@@ -3542,6 +3569,9 @@ msgstr "編集記事を専用画面で開く"
 
 msgid "Education"
 msgstr "教育"
+
+msgid "Education & Learning"
+msgstr "教育・学習"
 
 msgid "Email"
 msgstr "メール"
@@ -3604,6 +3634,12 @@ msgstr "ソーシャル機能を有効にする"
 
 msgid "Enable the sites you want"
 msgstr "利用したいサイトを有効にする"
+
+msgid "End"
+msgstr "末尾"
+
+msgid "Engineering & Hardware"
+msgstr "エンジニアリングとハードウェア"
 
 msgid "Engineers writing about how large systems fail"
 msgstr "大規模システムの障害について書くエンジニア"
@@ -4324,6 +4360,9 @@ msgstr "フォント"
 msgid "Food"
 msgstr "食べ物"
 
+msgid "Food & Travel"
+msgstr "食・旅行"
+
 msgid "For Chrome & Edge"
 msgstr "ChromeとEdge向け"
 
@@ -4533,6 +4572,9 @@ msgstr "ギャラリー用紙"
 
 msgid "Games"
 msgstr "ゲーム"
+
+msgid "Games & Sports"
+msgstr "ゲーム・スポーツ"
 
 msgid "Gaming"
 msgstr "ゲーム"
@@ -4760,6 +4802,9 @@ msgstr "見出し"
 msgid "Health"
 msgstr "健康"
 
+msgid "Health & Medicine"
+msgstr "健康・医療"
+
 #, python-format
 msgid "Hear the first %(count)s second read aloud. Premium Archive reads whole stories."
 msgid_plural "Hear the first %(count)s seconds read aloud. Premium Archive reads whole stories."
@@ -4851,6 +4896,9 @@ msgstr "ハイライトの設定"
 
 msgid "History"
 msgstr "履歴"
+
+msgid "History & Biography"
+msgstr "歴史・伝記"
 
 msgid "Hollow rings"
 msgstr "中空リング"
@@ -4946,11 +4994,14 @@ msgstr "画像分類器"
 msgid "Image must be smaller than 5MB"
 msgstr "画像は5MB未満である必要があります"
 
-msgid "Image preview"
-msgstr "画像プレビュー"
-
 msgid "Image prompt"
 msgstr "画像プロンプト"
+
+msgid "Image side"
+msgstr "画像の配置"
+
+msgid "Image size"
+msgstr "画像サイズ"
 
 msgid "Images"
 msgstr "画像"
@@ -5119,6 +5170,9 @@ msgstr "インテリジェンス学習"
 
 msgid "Interactions"
 msgstr "やり取り"
+
+msgid "Internet & Digital Culture"
+msgstr "インターネット・デジタル文化"
 
 #, python-format
 msgid "Into %(folder)s, then removed"
@@ -5324,18 +5378,6 @@ msgstr "言語と時刻"
 msgid "Large"
 msgstr "大"
 
-msgid "Large image thumbnail on the left"
-msgstr "左側に大きな画像サムネイル"
-
-msgid "Large image thumbnail on the right"
-msgstr "右側に大きな画像サムネイル"
-
-msgid "Large, left"
-msgstr "大きく、左側"
-
-msgid "Large, right"
-msgstr "大きく、右"
-
 msgid "Larger lede"
 msgstr "リード文を大きく"
 
@@ -5426,8 +5468,8 @@ msgstr "さっそく始めましょう"
 msgid "Let's get some sites to read."
 msgstr "読めるサイトを追加しましょう。"
 
-msgid "Life & Mind"
-msgstr "ライフ＆マインド"
+msgid "Life & Relationships"
+msgstr "暮らし・人間関係"
 
 msgid "Light"
 msgstr "ライト"
@@ -5825,6 +5867,9 @@ msgstr "いいねにも一致しない限り、一致する記事は非表示に
 msgid "Matching stories show in Focus"
 msgstr "一致する記事はフォーカスに表示されます"
 
+msgid "Math & Physics"
+msgstr "数学・物理学"
+
 msgid "Maximum shortcuts reached for this action. Remove one first."
 msgstr "この操作に割り当てられるショートカットの上限に達しました。先に1つ削除してください。"
 
@@ -5875,6 +5920,9 @@ msgstr "メーター"
 
 msgid "Microphone blocked - click the lock icon in your browser's address bar to enable"
 msgstr "マイクがブロックされています。有効にするには、ブラウザーのアドレスバーにある鍵アイコンをクリックしてください"
+
+msgid "Middle"
+msgstr "中央"
 
 msgid "Misc"
 msgstr "その他"
@@ -7010,6 +7058,9 @@ msgstr "オプション4："
 msgid "Options"
 msgstr "オプション"
 
+msgid "Order"
+msgstr "順序"
+
 msgid "Order: Newest first"
 msgstr "並び順：新しい順"
 
@@ -7156,6 +7207,9 @@ msgstr "個人エッセイ"
 msgid "Personal blogs about restoring old houses"
 msgstr "古い家の修復について書く個人ブログ"
 
+msgid "Philosophy & Ideas"
+msgstr "哲学・思想"
+
 msgid "Photo left"
 msgstr "写真を左に"
 
@@ -7272,6 +7326,9 @@ msgstr "--serverまたはNEWSBLUR_SERVER環境変数を指定して、自分で�
 
 msgid "Polaroid"
 msgstr "ポラロイド"
+
+msgid "Politics & Law"
+msgstr "政治・法律"
 
 msgid "Popular"
 msgstr "人気"
@@ -7422,6 +7479,9 @@ msgid "Previewing %(seconds)s second. Premium Archive unlocks full stories"
 msgid_plural "Previewing %(seconds)s seconds. Premium Archive unlocks full stories"
 msgstr[0] "%(seconds)s秒のプレビュー中です。プレミアムアーカイブでは記事全文を利用できます"
 
+msgid "Previews & style"
+msgstr "プレビュー・スタイル"
+
 msgid "Previous folder"
 msgstr "前のフォルダー"
 
@@ -7510,6 +7570,9 @@ msgstr "提案を作成しています…"
 
 msgid "Protected:"
 msgstr "保護済み："
+
+msgid "Psychology & Mind"
+msgstr "心理学・心"
 
 msgid "Public blurblog sharing"
 msgstr "公開Blurblog共有"
@@ -7740,6 +7803,9 @@ msgstr "新しさ"
 msgid "Recent interactions"
 msgstr "最近のアクティビティ"
 
+msgid "Recent searches"
+msgstr "最近の検索"
+
 msgid "Recently added feeds that are gaining subscribers"
 msgstr "最近追加され、購読者が増えているフィード"
 
@@ -7846,6 +7912,9 @@ msgstr "記事タイトルの上に関連サイトを表示"
 msgid "Related stories are only available for premium subscribers."
 msgstr "関連記事はプレミアム会員のみご利用いただけます。"
 
+msgid "Religion & Spirituality"
+msgstr "宗教・スピリチュアリティ"
+
 msgid "Reload NewsBlur"
 msgstr "NewsBlurを再読み込み"
 
@@ -7871,6 +7940,9 @@ msgstr "次に再生から削除"
 
 msgid "Remove from history"
 msgstr "履歴から削除"
+
+msgid "Remove from recent searches"
+msgstr "最近の検索から削除"
 
 msgid "Remove quote"
 msgstr "引用を削除"
@@ -8106,9 +8178,6 @@ msgstr "丸いピル型"
 msgid "Row wash"
 msgstr "行の背景"
 
-msgid "Rows in the sidebar and the story list"
-msgstr "サイドバーと記事一覧の行"
-
 msgid "Ruled card"
 msgstr "罫線付きカード"
 
@@ -8272,9 +8341,6 @@ msgstr "定期ブリーフィングにはプレミアムアーカイブの購読
 msgid "Science"
 msgstr "科学"
 
-msgid "Science & Nature"
-msgstr "科学・自然"
-
 msgid "Scientists explaining new research in plain language"
 msgstr "新しい研究をわかりやすく解説する科学者"
 
@@ -8355,6 +8421,9 @@ msgstr "もう一度検索"
 
 msgid "Search archives..."
 msgstr "アーカイブを検索…"
+
+msgid "Search by description"
+msgstr "説明で検索"
 
 msgid "Search by name, keyword, or paste a URL..."
 msgstr "名前、キーワードで検索、またはURLを貼り付け…"
@@ -8557,9 +8626,6 @@ msgstr "記事タイトル一覧で記事を選択すると、既読になりま
 msgid "Self-Hosted"
 msgstr "セルフホスト版"
 
-msgid "Semantic"
-msgstr "セマンティック"
-
 msgid "Semantic matching finds stories about the same topic with different headlines"
 msgstr "意味的なマッチングで、見出しが異なる同じ話題の記事を見つけます"
 
@@ -8735,9 +8801,6 @@ msgstr "表示"
 
 msgid "Show Folders"
 msgstr "フォルダーを表示"
-
-msgid "Show a preview of the story"
-msgstr "記事のプレビューを表示"
 
 msgid "Show all animations"
 msgstr "すべてのアニメーションを表示"
@@ -8989,18 +9052,6 @@ msgstr "小"
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "購読者数が最も急速に増えている小規模フィード"
 
-msgid "Small image thumbnail on the left"
-msgstr "左側に小さなサムネイルを表示"
-
-msgid "Small image thumbnail on the right"
-msgstr "右側に小さなサムネイル画像"
-
-msgid "Small, left"
-msgstr "小さく、左"
-
-msgid "Small, right"
-msgstr "小、右"
-
 msgid "Smoked glass"
 msgstr "スモークガラス"
 
@@ -9019,8 +9070,8 @@ msgstr "ソーシャル接続"
 msgid "Social features"
 msgstr "ソーシャル機能"
 
-msgid "Society & History"
-msgstr "社会・歴史"
+msgid "Society & Institutions"
+msgstr "社会・制度"
 
 msgid "Soft"
 msgstr "ソフト"
@@ -9130,6 +9181,9 @@ msgstr "ソース"
 msgid "Source feeds"
 msgstr "ソースフィード"
 
+msgid "Space & Astronomy"
+msgstr "宇宙・天文学"
+
 msgid "Space bar"
 msgstr "スペースキー"
 
@@ -9139,8 +9193,8 @@ msgstr "スペースキーの動作"
 msgid "Space bar page down distance as percentage of screen"
 msgstr "スペースバーでページを下にスクロールする距離（画面に対する割合）"
 
-msgid "Spacing"
-msgstr "間隔"
+msgid "Spacing & fonts"
+msgstr "間隔・フォント"
 
 msgid "Spanish"
 msgstr "スペイン語"
@@ -9258,6 +9312,9 @@ msgstr "現在の記事にスターを付ける／外す"
 
 msgid "Stars"
 msgstr "スター"
+
+msgid "Start"
+msgstr "開始"
 
 msgid "Start Training Site by Site"
 msgstr "サイトごとに学習を開始"
@@ -9479,9 +9536,6 @@ msgstr "記事カードを個別の画面で開く"
 
 msgid "Story clustering"
 msgstr "記事のグループ化"
-
-msgid "Story content preview"
-msgstr "記事本文のプレビュー"
 
 msgid "Story highlights"
 msgstr "記事のハイライト"
@@ -9872,6 +9926,9 @@ msgstr "このビューではテキストフィルターに一致する記事が
 
 msgid "Text only"
 msgstr "テキストのみ"
+
+msgid "Text previews, image previews, image side, and row styles live in the Style menu"
+msgstr "テキストプレビュー、画像プレビュー、画像の配置、行のスタイルは「スタイル」メニューにあります"
 
 msgid "Text size"
 msgstr "文字サイズ"
@@ -10356,9 +10413,6 @@ msgstr "タイトルのフレーズ"
 
 msgid "Title Regex"
 msgstr "タイトルの正規表現"
-
-msgid "Title and preview"
-msgstr "タイトルとプレビュー"
 
 #, python-format
 msgid "Title filters found no stories in %(context)s."
@@ -11344,6 +11398,9 @@ msgstr "あらゆるウェブサイトで動作"
 
 msgid "Works with social media profiles, job boards, product pages, and more"
 msgstr "SNSプロフィール、求人掲示板、製品ページなどに対応"
+
+msgid "Writing & Literature"
+msgstr "執筆・文学"
 
 msgid "Writing style"
 msgstr "文体"

@@ -1406,8 +1406,8 @@ msgstr "Bu sitedeki bir metin sınıflandırıcısı ayda bir krediden az kullan
 msgid "A to Z"
 msgstr "A'dan Z'ye"
 
-msgid "AI"
-msgstr "Yapay zekâ"
+msgid "AI & Machine Learning"
+msgstr "Yapay Zekâ ve Makine Öğrenimi"
 
 msgid "AI Model"
 msgstr "Yapay zekâ modeli"
@@ -1437,6 +1437,9 @@ msgstr "API istekleri"
 #, python-format
 msgid "About %(cost)s this month at your pace."
 msgstr "Bu ay, mevcut hızınızla yaklaşık %(cost)s."
+
+msgid "Above"
+msgstr "Üstte"
 
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "Elbette. Eğiticiyi açın ve sıfırlamak için beğeni ya da beğenmeme işaretlerini kaldırın."
@@ -1962,6 +1965,9 @@ msgstr "Ok tuşlarıyla kaydırma mesafesi (piksel)"
 msgid "Arrows"
 msgstr "Oklar"
 
+msgid "Arts, Film & Music"
+msgstr "Sanat, Film ve Müzik"
+
 msgid "As a reminder, use the intelligence slider to select a filter:"
 msgstr "Hatırlatma: Bir filtre seçmek için zeka kaydırıcısını kullanın:"
 
@@ -2068,6 +2074,9 @@ msgstr "Yazar filtreleri bu görünümde hiç haber bulamadı."
 msgid "Author name"
 msgstr "Yazar adı"
 
+msgid "Author · Date"
+msgstr "Yazar · Tarih"
+
 msgid "Author: "
 msgstr "Yazar: "
 
@@ -2166,6 +2175,9 @@ msgstr "Eğitimi başlat"
 msgid "Behavior"
 msgstr "Davranış"
 
+msgid "Below"
+msgstr "Aşağıda"
+
 msgid "Below the story"
 msgstr "Haberin altında"
 
@@ -2187,6 +2199,9 @@ msgstr "Esc tuşunu ata"
 
 msgid "Bio"
 msgstr "Hakkında"
+
+msgid "Biology & Nature"
+msgstr "Biyoloji ve Doğa"
 
 msgid "Black ink badge"
 msgstr "Siyah mürekkep rozeti"
@@ -2355,8 +2370,8 @@ msgstr "Madde işaretleri"
 msgid "Bullets"
 msgstr "Madde işaretleri"
 
-msgid "Business & Economics"
-msgstr "İşletme ve Ekonomi"
+msgid "Business & Startups"
+msgstr "İş Dünyası ve Girişimler"
 
 msgid "Buttons"
 msgstr "Düğmeler"
@@ -2610,6 +2625,9 @@ msgstr "Klasör simgelerini seçme"
 msgid "Choosing sites for each folder"
 msgstr "Her klasör için site seçme"
 
+msgid "Cities & Architecture"
+msgstr "Şehirler ve Mimari"
+
 msgid ""
 "Classic NewsBlur keys plus defaults for views (1–4), folders ([ / ]), text view (w), theme (d), and "
 "preferences (,)."
@@ -2730,6 +2748,9 @@ msgstr "İstemci Kimliği"
 msgid "Client secret"
 msgstr "İstemci gizli anahtarı"
 
+msgid "Climate & Energy"
+msgstr "İklim ve Enerji"
+
 msgid "Clock"
 msgstr "Saat"
 
@@ -2802,9 +2823,6 @@ msgstr "Sütunlar"
 msgid "Comfortable"
 msgstr "Rahat"
 
-msgid "Comfortable spacing: less dense"
-msgstr "Rahat aralık: daha seyrek"
-
 msgid "Commands output JSON you can pipe straight to jq."
 msgstr "Komutlar, doğrudan jq'ya aktarabileceğiniz JSON çıktısı verir."
 
@@ -2834,14 +2852,11 @@ msgstr "Kompakt kayıt defteri"
 msgid "Compact media"
 msgstr "Kompakt medya"
 
-msgid "Compact spacing: more dense"
-msgstr "Kompakt aralık: daha sıkışık"
-
 msgid "Complete data ownership"
 msgstr "Veriler üzerinde tam sahiplik"
 
-msgid "Computing & Math"
-msgstr "Bilgisayar ve Matematik"
+msgid "Computing & Software"
+msgstr "Bilişim ve Yazılım"
 
 msgid "Concentric card"
 msgstr "Eş merkezli kart"
@@ -3090,9 +3105,6 @@ msgstr "Yaratıcı"
 msgid "Credit"
 msgstr "Kredi"
 
-msgid "Culture & Arts"
-msgstr "Kültür ve Sanat"
-
 msgid "Current plan"
 msgstr "Geçerli plan"
 
@@ -3139,11 +3151,23 @@ msgstr "Özel simge"
 msgid "Customize"
 msgstr "Özelleştir"
 
+msgid "Customize Header"
+msgstr "Başlığı Özelleştir"
+
+msgid "Customize Story"
+msgstr "Haberi Özelleştir"
+
 msgid "Customize auto-read by site or folder"
 msgstr "Otomatik okumayı siteye veya klasöre göre özelleştirin"
 
 msgid "Customize briefing sections and delivery schedule"
 msgstr "Özet bölümlerini ve gönderim zamanlamasını özelleştirin"
+
+msgid "Customize in Style →"
+msgstr "Stil'de özelleştirin →"
+
+msgid "Customize story titles in Style →"
+msgstr "Haber başlıklarını Stil → bölümünden özelleştirin"
 
 msgid "Customize with Claude Code"
 msgstr "Claude Code ile özelleştirin"
@@ -3230,6 +3254,9 @@ msgstr "Kesik çizgili tel"
 
 msgid "Date"
 msgstr "Tarih"
+
+msgid "Date · Author"
+msgstr "Tarih · Yazar"
 
 #, python-format
 msgid "Date: %(value_1)s → %(value_2)s"
@@ -3342,6 +3369,9 @@ msgstr "Sunum"
 msgid "Density"
 msgstr "Yoğunluk"
 
+msgid "Density, fonts, and row styles live in the Style menu"
+msgstr "Yoğunluk, yazı tipleri ve satır stillerini Stil menüsünde bulabilirsiniz"
+
 msgid "Describe"
 msgstr "Tarif edin"
 
@@ -3362,8 +3392,8 @@ msgstr ""
 "İstediğiniz akışları açıklama özelliği Premium Archive'a özeldir. Açıklamaya göre arama yapmak için Premium"
 " Archive'a yükseltin."
 
-msgid "Design & Internet"
-msgstr "Tasarım ve İnternet"
+msgid "Design & Craft"
+msgstr "Tasarım ve El Sanatları"
 
 msgctxt "summary length"
 msgid "Detailed"
@@ -3477,12 +3507,6 @@ msgstr "Çift tıklamada işlem yapma"
 msgid "Don't see your subreddit? Subscribe directly by name."
 msgstr "Subreddit'inizi göremiyor musunuz? Adını yazarak doğrudan abone olun."
 
-msgid "Don't show a preview, only show the story title"
-msgstr "Önizlemeyi gösterme, yalnızca haber başlığını göster"
-
-msgid "Don't show a thumbnail"
-msgstr "Küçük resim gösterme"
-
 msgid "Don't split folders for their size"
 msgstr "Klasörleri boyutlarına göre bölme"
 
@@ -3592,6 +3616,9 @@ msgstr ""
 "Kaydolup abonelik başlatan her kişi için aboneliğinize ücretsiz süre kazanın. Kazandığınız süre, seçtikleri"
 " pakete göre artar; üst sınır yoktur."
 
+msgid "Economics & Finance"
+msgstr "Ekonomi ve Finans"
+
 msgid "Edge emblem"
 msgstr "Kenar amblemi"
 
@@ -3612,6 +3639,9 @@ msgstr "Editoryal haberler kendi ekranlarında açılır"
 
 msgid "Education"
 msgstr "Eğitim"
+
+msgid "Education & Learning"
+msgstr "Eğitim ve Öğrenme"
 
 msgid "Email"
 msgstr "E-posta"
@@ -3676,6 +3706,12 @@ msgstr "Sosyal özellikleri etkinleştir"
 
 msgid "Enable the sites you want"
 msgstr "İstediğiniz siteleri etkinleştirin"
+
+msgid "End"
+msgstr "Son"
+
+msgid "Engineering & Hardware"
+msgstr "Mühendislik ve Donanım"
 
 msgid "Engineers writing about how large systems fail"
 msgstr "Büyük sistemlerin nasıl arızalandığını anlatan mühendisler"
@@ -4414,6 +4450,9 @@ msgstr "Yazı tipi"
 msgid "Food"
 msgstr "Yemek"
 
+msgid "Food & Travel"
+msgstr "Yemek ve Seyahat"
+
 msgid "For Chrome & Edge"
 msgstr "Chrome ve Edge için"
 
@@ -4623,6 +4662,9 @@ msgstr "Galeri kâğıdı"
 
 msgid "Games"
 msgstr "Oyunlar"
+
+msgid "Games & Sports"
+msgstr "Oyunlar ve Spor"
 
 msgid "Gaming"
 msgstr "Oyun"
@@ -4856,6 +4898,9 @@ msgstr "Başlıklar"
 msgid "Health"
 msgstr "Sağlık"
 
+msgid "Health & Medicine"
+msgstr "Sağlık ve Tıp"
+
 #, python-format
 msgid "Hear the first %(count)s second read aloud. Premium Archive reads whole stories."
 msgid_plural "Hear the first %(count)s seconds read aloud. Premium Archive reads whole stories."
@@ -4947,6 +4992,9 @@ msgstr "Öne Çıkanlar Ayarları"
 
 msgid "History"
 msgstr "Geçmiş"
+
+msgid "History & Biography"
+msgstr "Tarih ve Biyografi"
 
 msgid "Hollow rings"
 msgstr "İçi boş halkalar"
@@ -5044,11 +5092,14 @@ msgstr "Görsel sınıflandırıcı"
 msgid "Image must be smaller than 5MB"
 msgstr "Görsel 5 MB'tan küçük olmalıdır"
 
-msgid "Image preview"
-msgstr "Görsel önizlemesi"
-
 msgid "Image prompt"
 msgstr "Görsel istemi"
+
+msgid "Image side"
+msgstr "Görselin bulunduğu taraf"
+
+msgid "Image size"
+msgstr "Görsel boyutu"
 
 msgid "Images"
 msgstr "Görseller"
@@ -5227,6 +5278,9 @@ msgstr "Zekâ Eğitimi"
 
 msgid "Interactions"
 msgstr "Etkileşimler"
+
+msgid "Internet & Digital Culture"
+msgstr "İnternet ve Dijital Kültür"
 
 #, python-format
 msgid "Into %(folder)s, then removed"
@@ -5432,18 +5486,6 @@ msgstr "Dil ve saat"
 msgid "Large"
 msgstr "Büyük"
 
-msgid "Large image thumbnail on the left"
-msgstr "Solda büyük görsel"
-
-msgid "Large image thumbnail on the right"
-msgstr "Sağda büyük görsel"
-
-msgid "Large, left"
-msgstr "Büyük, sol"
-
-msgid "Large, right"
-msgstr "Büyük, sağda"
-
 msgid "Larger lede"
 msgstr "Daha büyük giriş metni"
 
@@ -5534,8 +5576,8 @@ msgstr "Hadi başlayalım "
 msgid "Let's get some sites to read."
 msgstr "Okumak için birkaç site bulalım."
 
-msgid "Life & Mind"
-msgstr "Yaşam ve Zihin"
+msgid "Life & Relationships"
+msgstr "Yaşam ve İlişkiler"
 
 msgid "Light"
 msgstr "Açık"
@@ -5941,6 +5983,9 @@ msgstr "Beğeni de eşleşmediği sürece eşleşen haberler gizlenir"
 msgid "Matching stories show in Focus"
 msgstr "Eşleşen haberler Odak'ta gösterilir"
 
+msgid "Math & Physics"
+msgstr "Matematik ve Fizik"
+
 msgid "Maximum shortcuts reached for this action. Remove one first."
 msgstr "Bu işlem için en fazla kısayol sayısına ulaşıldı. Önce birini kaldırın."
 
@@ -5991,6 +6036,9 @@ msgstr "Ölçer"
 
 msgid "Microphone blocked - click the lock icon in your browser's address bar to enable"
 msgstr "Mikrofon engellendi - etkinleştirmek için tarayıcınızın adres çubuğundaki kilit simgesine tıklayın"
+
+msgid "Middle"
+msgstr "Orta"
 
 msgid "Misc"
 msgstr "Diğer"
@@ -7146,6 +7194,9 @@ msgstr "Seçenek 4:"
 msgid "Options"
 msgstr "Seçenekler"
 
+msgid "Order"
+msgstr "Sıralama"
+
 msgid "Order: Newest first"
 msgstr "Sıralama: En yeniden eskiye"
 
@@ -7300,6 +7351,9 @@ msgstr "Kişisel Denemeler"
 msgid "Personal blogs about restoring old houses"
 msgstr "Eski evleri yenileme üzerine kişisel bloglar"
 
+msgid "Philosophy & Ideas"
+msgstr "Felsefe ve Fikirler"
+
 msgid "Photo left"
 msgstr "Fotoğraf solda"
 
@@ -7420,6 +7474,9 @@ msgstr "--server veya NEWSBLUR_SERVER ortam değişkenini kullanarak kendi barı
 
 msgid "Polaroid"
 msgstr "Polaroid"
+
+msgid "Politics & Law"
+msgstr "Siyaset ve Hukuk"
 
 msgid "Popular"
 msgstr "Popüler"
@@ -7572,6 +7629,9 @@ msgid "Previewing %(seconds)s second. Premium Archive unlocks full stories"
 msgid_plural "Previewing %(seconds)s seconds. Premium Archive unlocks full stories"
 msgstr[0] "%(seconds)s saniyelik önizleme. Premium Archive haberlerin tamamının sesli okunmasını sağlar"
 
+msgid "Previews & style"
+msgstr "Önizlemeler ve stil"
+
 msgid "Previous folder"
 msgstr "Önceki klasör"
 
@@ -7660,6 +7720,9 @@ msgstr "Öneri hazırlanıyor..."
 
 msgid "Protected:"
 msgstr "Korunan:"
+
+msgid "Psychology & Mind"
+msgstr "Psikoloji ve Zihin"
 
 msgid "Public blurblog sharing"
 msgstr "Herkese açık blurblog paylaşımı"
@@ -7896,6 +7959,9 @@ msgstr "Güncellik"
 msgid "Recent interactions"
 msgstr "Son etkileşimler"
 
+msgid "Recent searches"
+msgstr "Son aramalar"
+
 msgid "Recently added feeds that are gaining subscribers"
 msgstr "Abone sayısı artan, yakın zamanda eklenmiş akışlar"
 
@@ -8002,6 +8068,9 @@ msgstr "Haber başlıklarının üzerindeki ilgili siteler"
 msgid "Related stories are only available for premium subscribers."
 msgstr "İlgili haberler yalnızca premium abonelere açıktır."
 
+msgid "Religion & Spirituality"
+msgstr "Din ve Maneviyat"
+
 msgid "Reload NewsBlur"
 msgstr "NewsBlur'u yeniden yükle"
 
@@ -8027,6 +8096,9 @@ msgstr "Sıradan çıkar"
 
 msgid "Remove from history"
 msgstr "Geçmişten kaldır"
+
+msgid "Remove from recent searches"
+msgstr "Son aramalardan kaldır"
 
 msgid "Remove quote"
 msgstr "Alıntıyı kaldır"
@@ -8264,9 +8336,6 @@ msgstr "Yuvarlak haplar"
 msgid "Row wash"
 msgstr "Satır gölgelendirmesi"
 
-msgid "Rows in the sidebar and the story list"
-msgstr "Kenar çubuğundaki ve haber listesindeki satırlar"
-
 msgid "Ruled card"
 msgstr "Çizgili kart"
 
@@ -8438,9 +8507,6 @@ msgstr ""
 msgid "Science"
 msgstr "Bilim"
 
-msgid "Science & Nature"
-msgstr "Bilim ve Doğa"
-
 msgid "Scientists explaining new research in plain language"
 msgstr "Yeni araştırmaları sade bir dille açıklayan bilim insanları"
 
@@ -8521,6 +8587,9 @@ msgstr "Yeniden ara"
 
 msgid "Search archives..."
 msgstr "Arşivlerde ara..."
+
+msgid "Search by description"
+msgstr "Açıklamaya göre ara"
 
 msgid "Search by name, keyword, or paste a URL..."
 msgstr "Ada, anahtar kelimeyle arayın veya bir URL yapıştırın..."
@@ -8734,9 +8803,6 @@ msgstr "Haber başlıkları listesinden bir haber seçmek, onu okunmuş olarak i
 msgid "Self-Hosted"
 msgstr "Kendi Sunucunuzda Barındırılan"
 
-msgid "Semantic"
-msgstr "Anlamsal"
-
 msgid "Semantic matching finds stories about the same topic with different headlines"
 msgstr "Anlamsal eşleştirme, farklı başlıklarla aynı konudaki haberleri bulur"
 
@@ -8918,9 +8984,6 @@ msgstr "Göster"
 
 msgid "Show Folders"
 msgstr "Klasörleri Göster"
-
-msgid "Show a preview of the story"
-msgstr "Haberin önizlemesini göster"
 
 msgid "Show all animations"
 msgstr "Tüm animasyonları göster"
@@ -9176,18 +9239,6 @@ msgstr "Küçük"
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "Abone sayısı en hızlı artan küçük yayın akışları"
 
-msgid "Small image thumbnail on the left"
-msgstr "Solda küçük görsel"
-
-msgid "Small image thumbnail on the right"
-msgstr "Sağda küçük görsel"
-
-msgid "Small, left"
-msgstr "Küçük, solda"
-
-msgid "Small, right"
-msgstr "Küçük, sağda"
-
 msgid "Smoked glass"
 msgstr "Füme cam"
 
@@ -9206,8 +9257,8 @@ msgstr "Sosyal Bağlantılar"
 msgid "Social features"
 msgstr "Sosyal özellikler"
 
-msgid "Society & History"
-msgstr "Toplum ve Tarih"
+msgid "Society & Institutions"
+msgstr "Toplum ve Kurumlar"
 
 msgid "Soft"
 msgstr "Yumuşak"
@@ -9317,6 +9368,9 @@ msgstr "Kaynak"
 msgid "Source feeds"
 msgstr "Kaynak akışlar"
 
+msgid "Space & Astronomy"
+msgstr "Uzay ve Astronomi"
+
 msgid "Space bar"
 msgstr "Boşluk tuşu"
 
@@ -9326,8 +9380,8 @@ msgstr "Boşluk tuşu eylemi"
 msgid "Space bar page down distance as percentage of screen"
 msgstr "Boşluk çubuğuyla sayfa aşağı kaydırma mesafesi (ekran yüzdesi)"
 
-msgid "Spacing"
-msgstr "Aralık"
+msgid "Spacing & fonts"
+msgstr "Boşluklar ve yazı tipleri"
 
 msgid "Spanish"
 msgstr "İspanyolca"
@@ -9447,6 +9501,9 @@ msgstr "Geçerli haberi yıldızla veya yıldızını kaldır"
 
 msgid "Stars"
 msgstr "Yıldızlar"
+
+msgid "Start"
+msgstr "Başlangıç"
 
 msgid "Start Training Site by Site"
 msgstr "Site Site Eğitmeye Başla"
@@ -9668,9 +9725,6 @@ msgstr "Haber kartları kendi ekranında açılır"
 
 msgid "Story clustering"
 msgstr "Haber kümeleme"
-
-msgid "Story content preview"
-msgstr "Haber içeriği önizlemesi"
 
 msgid "Story highlights"
 msgstr "Haber öne çıkanları"
@@ -10063,6 +10117,9 @@ msgstr "Metin filtreleri bu görünümde haber bulamadı."
 
 msgid "Text only"
 msgstr "Yalnızca metin"
+
+msgid "Text previews, image previews, image side, and row styles live in the Style menu"
+msgstr "Metin ve görsel önizlemeleri, görselin konumu ve satır stilleri Stil menüsünde bulunur"
 
 msgid "Text size"
 msgstr "Metin boyutu"
@@ -10581,9 +10638,6 @@ msgstr "Başlık İfadeleri"
 
 msgid "Title Regex"
 msgstr "Başlık Düzenli İfadesi"
-
-msgid "Title and preview"
-msgstr "Başlık ve önizleme"
 
 #, python-format
 msgid "Title filters found no stories in %(context)s."
@@ -11597,6 +11651,9 @@ msgstr "Her web sitesinde çalışır"
 
 msgid "Works with social media profiles, job boards, product pages, and more"
 msgstr "Sosyal medya profilleri, iş ilanı siteleri, ürün sayfaları ve daha fazlasıyla çalışır"
+
+msgid "Writing & Literature"
+msgstr "Yazarlık ve Edebiyat"
 
 msgid "Writing style"
 msgstr "Yazım tarzı"

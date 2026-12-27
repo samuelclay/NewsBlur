@@ -1528,8 +1528,8 @@ msgstr "Pengklasifikasi teks di situs ini menggunakan kurang dari satu kredit pe
 msgid "A to Z"
 msgstr "A sampai Z"
 
-msgid "AI"
-msgstr "AI"
+msgid "AI & Machine Learning"
+msgstr "AI & Pembelajaran Mesin"
 
 msgid "AI Model"
 msgstr "Model AI"
@@ -1559,6 +1559,9 @@ msgstr "Permintaan API"
 #, python-format
 msgid "About %(cost)s this month at your pace."
 msgstr "Dengan laju penggunaan Anda, perkiraan bulan ini sekitar %(cost)s."
+
+msgid "Above"
+msgstr "Di Atas"
 
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "Tentu. Buka pelatih, lalu hapus tanda suka atau tidak suka untuk mengatur ulang."
@@ -2098,6 +2101,9 @@ msgstr "Jarak gulir panah dalam piksel"
 msgid "Arrows"
 msgstr "Panah"
 
+msgid "Arts, Film & Music"
+msgstr "Seni, Film & Musik"
+
 msgid "As a reminder, use the intelligence slider to select a filter:"
 msgstr "Sebagai pengingat, gunakan penggeser kecerdasan untuk memilih filter:"
 
@@ -2205,6 +2211,9 @@ msgstr "Filter penulis tidak menemukan artikel dalam tampilan ini."
 msgid "Author name"
 msgstr "Nama penulis"
 
+msgid "Author · Date"
+msgstr "Penulis · Tanggal"
+
 msgid "Author: "
 msgstr "Penulis: "
 
@@ -2304,6 +2313,9 @@ msgstr "Mulai Pelatihan"
 msgid "Behavior"
 msgstr "Perilaku"
 
+msgid "Below"
+msgstr "Di bawah"
+
 msgid "Below the story"
 msgstr "Di bawah artikel"
 
@@ -2325,6 +2337,9 @@ msgstr "Tetapkan Esc"
 
 msgid "Bio"
 msgstr "Bio"
+
+msgid "Biology & Nature"
+msgstr "Biologi & Alam"
 
 msgid "Black ink badge"
 msgstr "Lencana tinta hitam"
@@ -2493,8 +2508,8 @@ msgstr "Poin-poin"
 msgid "Bullets"
 msgstr "Poin-poin"
 
-msgid "Business & Economics"
-msgstr "Bisnis & Ekonomi"
+msgid "Business & Startups"
+msgstr "Bisnis & Perusahaan Rintisan"
 
 msgid "Buttons"
 msgstr "Tombol"
@@ -2751,6 +2766,9 @@ msgstr "Memilih ikon folder"
 msgid "Choosing sites for each folder"
 msgstr "Memilih situs untuk setiap folder"
 
+msgid "Cities & Architecture"
+msgstr "Kota & Arsitektur"
+
 msgid ""
 "Classic NewsBlur keys plus defaults for views (1–4), folders ([ / ]), text view (w), theme (d), and "
 "preferences (,)."
@@ -2870,6 +2888,9 @@ msgstr "ID Klien"
 msgid "Client secret"
 msgstr "Rahasia klien"
 
+msgid "Climate & Energy"
+msgstr "Iklim & Energi"
+
 msgid "Clock"
 msgstr "Jam"
 
@@ -2942,9 +2963,6 @@ msgstr "Kolom"
 msgid "Comfortable"
 msgstr "Nyaman"
 
-msgid "Comfortable spacing: less dense"
-msgstr "Jarak nyaman: lebih renggang"
-
 msgid "Commands output JSON you can pipe straight to jq."
 msgstr "Perintah menghasilkan JSON yang bisa langsung Anda teruskan ke jq."
 
@@ -2974,14 +2992,11 @@ msgstr "Buku besar ringkas"
 msgid "Compact media"
 msgstr "Media ringkas"
 
-msgid "Compact spacing: more dense"
-msgstr "Jarak rapat: lebih padat"
-
 msgid "Complete data ownership"
 msgstr "Kepemilikan data sepenuhnya"
 
-msgid "Computing & Math"
-msgstr "Komputasi & Matematika"
+msgid "Computing & Software"
+msgstr "Komputasi & Perangkat Lunak"
 
 msgid "Concentric card"
 msgstr "Kartu konsentris"
@@ -3226,9 +3241,6 @@ msgstr "Kreatif"
 msgid "Credit"
 msgstr "Kredit"
 
-msgid "Culture & Arts"
-msgstr "Budaya & Seni"
-
 msgid "Current plan"
 msgstr "Paket saat ini"
 
@@ -3275,11 +3287,23 @@ msgstr "Ikon khusus"
 msgid "Customize"
 msgstr "Sesuaikan"
 
+msgid "Customize Header"
+msgstr "Sesuaikan Header"
+
+msgid "Customize Story"
+msgstr "Sesuaikan Artikel"
+
 msgid "Customize auto-read by site or folder"
 msgstr "Sesuaikan baca otomatis berdasarkan situs atau folder"
 
 msgid "Customize briefing sections and delivery schedule"
 msgstr "Sesuaikan bagian ringkasan dan jadwal pengiriman"
+
+msgid "Customize in Style →"
+msgstr "Sesuaikan di Gaya →"
+
+msgid "Customize story titles in Style →"
+msgstr "Sesuaikan judul artikel di Gaya →"
 
 msgid "Customize with Claude Code"
 msgstr "Sesuaikan dengan Claude Code"
@@ -3367,6 +3391,9 @@ msgstr "Kabel putus-putus"
 
 msgid "Date"
 msgstr "Tanggal"
+
+msgid "Date · Author"
+msgstr "Tanggal · Penulis"
 
 #, python-format
 msgid "Date: %(value_1)s → %(value_2)s"
@@ -3480,6 +3507,9 @@ msgstr "Penyampaian"
 msgid "Density"
 msgstr "Kepadatan"
 
+msgid "Density, fonts, and row styles live in the Style menu"
+msgstr "Kepadatan, font, dan gaya baris tersedia di menu Gaya"
+
 msgid "Describe"
 msgstr "Jelaskan"
 
@@ -3500,8 +3530,8 @@ msgstr ""
 "Mendeskripsikan feed yang Anda inginkan adalah fitur Premium Archive. Tingkatkan ke Premium Archive untuk "
 "mencari berdasarkan deskripsi."
 
-msgid "Design & Internet"
-msgstr "Desain & Internet"
+msgid "Design & Craft"
+msgstr "Desain & Kerajinan"
 
 msgctxt "summary length"
 msgid "Detailed"
@@ -3615,12 +3645,6 @@ msgstr "Jangan lakukan apa pun saat klik ganda"
 msgid "Don't see your subreddit? Subscribe directly by name."
 msgstr "Tidak menemukan subreddit Anda? Berlangganan langsung dengan memasukkan namanya."
 
-msgid "Don't show a preview, only show the story title"
-msgstr "Jangan tampilkan pratinjau, hanya tampilkan judul artikel"
-
-msgid "Don't show a thumbnail"
-msgstr "Jangan tampilkan gambar mini"
-
 msgid "Don't split folders for their size"
 msgstr "Jangan pisahkan folder berdasarkan ukurannya"
 
@@ -3732,6 +3756,9 @@ msgstr ""
 "Dapatkan waktu langganan gratis untuk setiap orang yang mendaftar dan berlangganan. Kredit bertambah sesuai"
 " paket yang mereka pilih — tanpa batas."
 
+msgid "Economics & Finance"
+msgstr "Ekonomi & Keuangan"
+
 msgid "Edge emblem"
 msgstr "Emblem tepi"
 
@@ -3752,6 +3779,9 @@ msgstr "Artikel editorial terbuka di layarnya sendiri"
 
 msgid "Education"
 msgstr "Pendidikan"
+
+msgid "Education & Learning"
+msgstr "Pendidikan & Pembelajaran"
 
 msgid "Email"
 msgstr "Email"
@@ -3817,6 +3847,12 @@ msgstr "Aktifkan fitur sosial"
 
 msgid "Enable the sites you want"
 msgstr "Aktifkan situs yang Anda inginkan"
+
+msgid "End"
+msgstr "Akhir"
+
+msgid "Engineering & Hardware"
+msgstr "Teknik & Perangkat Keras"
 
 msgid "Engineers writing about how large systems fail"
 msgstr "Insinyur yang menulis tentang cara sistem besar mengalami kegagalan"
@@ -4554,6 +4590,9 @@ msgstr "Font"
 msgid "Food"
 msgstr "Makanan"
 
+msgid "Food & Travel"
+msgstr "Makanan & Perjalanan"
+
 msgid "For Chrome & Edge"
 msgstr "Untuk Chrome & Edge"
 
@@ -4766,6 +4805,9 @@ msgstr "Kertas galeri"
 
 msgid "Games"
 msgstr "Permainan"
+
+msgid "Games & Sports"
+msgstr "Permainan & Olahraga"
 
 msgid "Gaming"
 msgstr "Game"
@@ -5000,6 +5042,9 @@ msgstr "Judul berita"
 msgid "Health"
 msgstr "Kesehatan"
 
+msgid "Health & Medicine"
+msgstr "Kesehatan & Kedokteran"
+
 #, python-format
 msgid "Hear the first %(count)s second read aloud. Premium Archive reads whole stories."
 msgid_plural "Hear the first %(count)s seconds read aloud. Premium Archive reads whole stories."
@@ -5092,6 +5137,9 @@ msgstr "Pengaturan sorotan"
 
 msgid "History"
 msgstr "Riwayat"
+
+msgid "History & Biography"
+msgstr "Sejarah & Biografi"
 
 msgid "Hollow rings"
 msgstr "Lingkaran kosong"
@@ -5191,11 +5239,14 @@ msgstr "Pengklasifikasi gambar"
 msgid "Image must be smaller than 5MB"
 msgstr "Ukuran gambar harus kurang dari 5 MB"
 
-msgid "Image preview"
-msgstr "Pratinjau gambar"
-
 msgid "Image prompt"
 msgstr "Prompt gambar"
+
+msgid "Image side"
+msgstr "Posisi gambar"
+
+msgid "Image size"
+msgstr "Ukuran gambar"
 
 msgid "Images"
 msgstr "Gambar"
@@ -5373,6 +5424,9 @@ msgstr "Pelatihan Kecerdasan"
 
 msgid "Interactions"
 msgstr "Interaksi"
+
+msgid "Internet & Digital Culture"
+msgstr "Internet & Budaya Digital"
 
 #, python-format
 msgid "Into %(folder)s, then removed"
@@ -5579,18 +5633,6 @@ msgstr "Bahasa dan waktu"
 msgid "Large"
 msgstr "Besar"
 
-msgid "Large image thumbnail on the left"
-msgstr "Gambar mini besar di sebelah kiri"
-
-msgid "Large image thumbnail on the right"
-msgstr "Gambar mini besar di sebelah kanan"
-
-msgid "Large, left"
-msgstr "Besar, kiri"
-
-msgid "Large, right"
-msgstr "Besar, kanan"
-
 msgid "Larger lede"
 msgstr "Teras lebih besar"
 
@@ -5682,8 +5724,8 @@ msgstr "Mari Mulai "
 msgid "Let's get some sites to read."
 msgstr "Mari cari beberapa situs untuk dibaca."
 
-msgid "Life & Mind"
-msgstr "Kehidupan & Pikiran"
+msgid "Life & Relationships"
+msgstr "Kehidupan & Hubungan"
 
 msgid "Light"
 msgstr "Terang"
@@ -6093,6 +6135,9 @@ msgstr "Artikel yang cocok disembunyikan kecuali ada Suka yang juga cocok"
 msgid "Matching stories show in Focus"
 msgstr "Artikel yang cocok muncul di Fokus"
 
+msgid "Math & Physics"
+msgstr "Matematika & Fisika"
+
 msgid "Maximum shortcuts reached for this action. Remove one first."
 msgstr "Jumlah maksimum pintasan untuk tindakan ini telah tercapai. Hapus satu pintasan terlebih dahulu."
 
@@ -6145,6 +6190,9 @@ msgstr "Meter"
 
 msgid "Microphone blocked - click the lock icon in your browser's address bar to enable"
 msgstr "Mikrofon diblokir - klik ikon gembok di bilah alamat browser untuk mengaktifkannya"
+
+msgid "Middle"
+msgstr "Sedang"
 
 msgid "Misc"
 msgstr "Lain-lain"
@@ -7318,6 +7366,9 @@ msgstr "Opsi 4:"
 msgid "Options"
 msgstr "Opsi"
 
+msgid "Order"
+msgstr "Urutan"
+
 msgid "Order: Newest first"
 msgstr "Urutan: Terbaru dahulu"
 
@@ -7466,6 +7517,9 @@ msgstr "Esai Pribadi"
 msgid "Personal blogs about restoring old houses"
 msgstr "Blog pribadi tentang merestorasi rumah-rumah tua"
 
+msgid "Philosophy & Ideas"
+msgstr "Filsafat & Gagasan"
+
 msgid "Photo left"
 msgstr "Foto di kiri"
 
@@ -7583,6 +7637,9 @@ msgstr "Arahkan ke instans yang dihosting sendiri dengan --server atau variabel 
 
 msgid "Polaroid"
 msgstr "Polaroid"
+
+msgid "Politics & Law"
+msgstr "Politik & Hukum"
 
 msgid "Popular"
 msgstr "Populer"
@@ -7737,6 +7794,9 @@ msgid_plural "Previewing %(seconds)s seconds. Premium Archive unlocks full stori
 msgstr[0] "Mempratinjau selama %(seconds)s detik. Premium Archive membuka akses ke artikel lengkap"
 msgstr[1] "Mempratinjau selama %(seconds)s detik. Premium Archive membuka akses ke artikel lengkap"
 
+msgid "Previews & style"
+msgstr "Pratinjau & gaya"
+
 msgid "Previous folder"
 msgstr "Folder sebelumnya"
 
@@ -7825,6 +7885,9 @@ msgstr "Mengajukan usulan..."
 
 msgid "Protected:"
 msgstr "Dilindungi:"
+
+msgid "Psychology & Mind"
+msgstr "Psikologi & Pikiran"
 
 msgid "Public blurblog sharing"
 msgstr "Berbagi blurblog publik"
@@ -8066,6 +8129,9 @@ msgstr "Kebaruan"
 msgid "Recent interactions"
 msgstr "Interaksi terbaru"
 
+msgid "Recent searches"
+msgstr "Penelusuran terbaru"
+
 msgid "Recently added feeds that are gaining subscribers"
 msgstr "Feed yang baru ditambahkan dan sedang mendapatkan pelanggan"
 
@@ -8172,6 +8238,9 @@ msgstr "Situs terkait di atas judul artikel"
 msgid "Related stories are only available for premium subscribers."
 msgstr "Artikel terkait hanya tersedia bagi pelanggan premium."
 
+msgid "Religion & Spirituality"
+msgstr "Agama & Spiritualitas"
+
 msgid "Reload NewsBlur"
 msgstr "Muat Ulang NewsBlur"
 
@@ -8197,6 +8266,9 @@ msgstr "Hapus dari Berikutnya"
 
 msgid "Remove from history"
 msgstr "Hapus dari riwayat"
+
+msgid "Remove from recent searches"
+msgstr "Hapus dari pencarian terbaru"
 
 msgid "Remove quote"
 msgstr "Hapus kutipan"
@@ -8435,9 +8507,6 @@ msgstr "Pil bulat"
 msgid "Row wash"
 msgstr "Warna baris"
 
-msgid "Rows in the sidebar and the story list"
-msgstr "Baris di bilah sisi dan daftar artikel"
-
 msgid "Ruled card"
 msgstr "Kartu bergaris"
 
@@ -8609,9 +8678,6 @@ msgstr ""
 msgid "Science"
 msgstr "Sains"
 
-msgid "Science & Nature"
-msgstr "Sains & Alam"
-
 msgid "Scientists explaining new research in plain language"
 msgstr "Ilmuwan yang menjelaskan penelitian baru dengan bahasa sederhana"
 
@@ -8692,6 +8758,9 @@ msgstr "Cari lagi"
 
 msgid "Search archives..."
 msgstr "Cari arsip..."
+
+msgid "Search by description"
+msgstr "Cari berdasarkan deskripsi"
 
 msgid "Search by name, keyword, or paste a URL..."
 msgstr "Cari berdasarkan nama, kata kunci, atau tempel URL..."
@@ -8904,9 +8973,6 @@ msgstr "Memilih artikel di daftar judul akan menandainya sebagai telah dibaca."
 msgid "Self-Hosted"
 msgstr "Di-host sendiri"
 
-msgid "Semantic"
-msgstr "Semantik"
-
 msgid "Semantic matching finds stories about the same topic with different headlines"
 msgstr "Pencocokan semantik menemukan artikel tentang topik yang sama dengan judul berbeda"
 
@@ -9094,9 +9160,6 @@ msgstr "Tampilkan"
 
 msgid "Show Folders"
 msgstr "Tampilkan Folder"
-
-msgid "Show a preview of the story"
-msgstr "Tampilkan pratinjau artikel"
 
 msgid "Show all animations"
 msgstr "Tampilkan semua animasi"
@@ -9353,18 +9416,6 @@ msgstr "Kecil"
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "Feed kecil dengan basis pelanggan yang tumbuh paling cepat"
 
-msgid "Small image thumbnail on the left"
-msgstr "Gambar mini kecil di sebelah kiri"
-
-msgid "Small image thumbnail on the right"
-msgstr "Gambar mini kecil di sebelah kanan"
-
-msgid "Small, left"
-msgstr "Kecil, kiri"
-
-msgid "Small, right"
-msgstr "Kecil, kanan"
-
 msgid "Smoked glass"
 msgstr "Kaca berasap"
 
@@ -9383,8 +9434,8 @@ msgstr "Koneksi Sosial"
 msgid "Social features"
 msgstr "Fitur sosial"
 
-msgid "Society & History"
-msgstr "Masyarakat & Sejarah"
+msgid "Society & Institutions"
+msgstr "Masyarakat & Institusi"
 
 msgid "Soft"
 msgstr "Lembut"
@@ -9494,6 +9545,9 @@ msgstr "Sumber"
 msgid "Source feeds"
 msgstr "Feed sumber"
 
+msgid "Space & Astronomy"
+msgstr "Antariksa & Astronomi"
+
 msgid "Space bar"
 msgstr "Tombol spasi"
 
@@ -9503,8 +9557,8 @@ msgstr "Aksi tombol spasi"
 msgid "Space bar page down distance as percentage of screen"
 msgstr "Jarak gulir ke bawah halaman dengan tombol spasi, sebagai persentase layar"
 
-msgid "Spacing"
-msgstr "Jarak"
+msgid "Spacing & fonts"
+msgstr "Jarak & font"
 
 msgid "Spanish"
 msgstr "Bahasa Spanyol"
@@ -9626,6 +9680,9 @@ msgstr "Beri atau hapus bintang pada artikel saat ini"
 
 msgid "Stars"
 msgstr "Bintang"
+
+msgid "Start"
+msgstr "Mulai"
 
 msgid "Start Training Site by Site"
 msgstr "Mulai Latih per Situs"
@@ -9849,9 +9906,6 @@ msgstr "Kartu artikel terbuka di layar tersendiri"
 
 msgid "Story clustering"
 msgstr "Pengelompokan artikel"
-
-msgid "Story content preview"
-msgstr "Pratinjau konten artikel"
 
 msgid "Story highlights"
 msgstr "Sorotan artikel"
@@ -10251,6 +10305,9 @@ msgstr "Filter teks tidak menemukan artikel dalam tampilan ini."
 
 msgid "Text only"
 msgstr "Teks saja"
+
+msgid "Text previews, image previews, image side, and row styles live in the Style menu"
+msgstr "Pratinjau teks, pratinjau gambar, posisi gambar, dan gaya baris tersedia di menu Gaya"
 
 msgid "Text size"
 msgstr "Ukuran teks"
@@ -10776,9 +10833,6 @@ msgstr "Frasa Judul"
 
 msgid "Title Regex"
 msgstr "Regex Judul"
-
-msgid "Title and preview"
-msgstr "Judul dan pratinjau"
 
 #, python-format
 msgid "Title filters found no stories in %(context)s."
@@ -11809,6 +11863,9 @@ msgstr "Berfungsi di situs web mana pun"
 
 msgid "Works with social media profiles, job boards, product pages, and more"
 msgstr "Berfungsi dengan profil media sosial, situs lowongan kerja, halaman produk, dan lainnya"
+
+msgid "Writing & Literature"
+msgstr "Penulisan & Sastra"
 
 msgid "Writing style"
 msgstr "Gaya penulisan"

@@ -10649,6 +10649,9 @@ msgstr "PDF и EPUB"
 msgid "POST required"
 msgstr "Требуется POST-запрос"
 
+msgid "POST required."
+msgstr "Требуется POST-запрос."
+
 msgid "Page down or up through a story, and move on to the next or previous unread story at the end"
 msgstr "Прокручивайте статью вверх или вниз; в конце переходите к следующей или предыдущей непрочитанной статье"
 
@@ -11525,6 +11528,9 @@ msgstr "Введите адрес электронной почты<br>в пол
 
 msgid "Query is required"
 msgstr "Необходимо указать запрос"
+
+msgid "Query or clear_all is required."
+msgstr "Требуется указать query или clear_all."
 
 msgid "Questions"
 msgstr "Вопросы"

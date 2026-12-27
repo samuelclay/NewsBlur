@@ -9440,6 +9440,9 @@ msgstr "PDFとEPUB"
 msgid "POST required"
 msgstr "POSTが必要です"
 
+msgid "POST required."
+msgstr "POST が必要です。"
+
 msgid "Page down or up through a story, and move on to the next or previous unread story at the end"
 msgstr "記事内を上下にページ移動し、最後まで読んだら次または前の未読記事へ移動"
 
@@ -10222,6 +10225,9 @@ msgstr "ボックスに<br>メールアドレスを入力"
 
 msgid "Query is required"
 msgstr "クエリは必須です"
+
+msgid "Query or clear_all is required."
+msgstr "Query または clear_all が必要です。"
 
 msgid "Questions"
 msgstr "質問"

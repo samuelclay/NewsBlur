@@ -10454,6 +10454,9 @@ msgstr "PDF وEPUB"
 msgid "POST required"
 msgstr "طلب POST مطلوب"
 
+msgid "POST required."
+msgstr "يتطلب طلب POST."
+
 msgid "Page down or up through a story, and move on to the next or previous unread story at the end"
 msgstr "تنقّل إلى أسفل القصة أو أعلاها، وانتقل في نهايتها إلى القصة التالية أو السابقة غير المقروءة"
 
@@ -11315,6 +11318,9 @@ msgstr "أدخل بريدك الإلكتروني<br>في المربع"
 
 msgid "Query is required"
 msgstr "الاستعلام مطلوب"
+
+msgid "Query or clear_all is required."
+msgstr "يلزم إدخال Query أو clear_all."
 
 msgid "Questions"
 msgstr "الأسئلة"
