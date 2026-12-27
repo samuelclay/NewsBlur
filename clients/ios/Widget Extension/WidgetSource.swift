@@ -236,19 +236,20 @@ struct WidgetSourceCatalog {
         guard let folder = teamFolder(for: source) else { return nil }
         let modeLabel: String?
         switch folder.readMode {
-        case "receipts": modeLabel = "Read receipts"
-        case "personal": modeLabel = "Personal"
+        case "receipts": modeLabel = String(localized: LocalizedStringResource("Read receipts"))
+        case "personal": modeLabel = String(localized: LocalizedStringResource("Personal"))
         default: modeLabel = nil
         }
+        let defaultTeamLabel = String(localized: LocalizedStringResource("Team"))
         let teamLabel: String
         if folder.isRoot {
             if let teamName = folder.teamName, !teamName.isEmpty, teamName != folder.title {
                 teamLabel = teamName
             } else {
-                teamLabel = "Team"
+                teamLabel = defaultTeamLabel
             }
         } else {
-            teamLabel = (folder.teamName?.isEmpty == false) ? folder.teamName! : "Team"
+            teamLabel = (folder.teamName?.isEmpty == false) ? folder.teamName! : defaultTeamLabel
         }
         if let modeLabel {
             return "\(teamLabel) · \(modeLabel)"
