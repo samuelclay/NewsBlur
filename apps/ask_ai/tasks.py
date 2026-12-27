@@ -14,6 +14,7 @@ from utils import log as logging
 from utils.llm_costs import LLMCostTracker
 from utils.story_functions import html_to_text
 
+from .credits import fallback_answer, report_out_of_credits
 from .models import MAskAIResponse
 from .prompts import get_full_prompt
 from .providers import (
@@ -206,7 +207,8 @@ def AskAIQuestion(
             model_name = DEFAULT_MODEL
             cache_model_key = f"{model_name}:thinking" if thinking else model_name
             provider, model_id, thinking_config = fallback
-            stream_answer(provider, model_id, thinking_config)
+            with fallback_answer(e, "Ask AI", DEFAULT_MODEL):
+                stream_answer(provider, model_id, thinking_config)
 
         full_response_text = "".join(full_response)
 
@@ -271,6 +273,7 @@ def AskAIQuestion(
         }
 
     except LLM_EXCEPTIONS as e:
+        report_out_of_credits(e, "Ask AI")
         error_msg = provider.format_error(e)
         if publish_event:
             publish_event("error", {"error": error_msg})

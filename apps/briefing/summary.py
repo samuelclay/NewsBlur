@@ -406,6 +406,7 @@ def generate_briefing_summary(
     )
 
     try:
+        from apps.ask_ai.credits import fallback_answer, report_out_of_credits
         from apps.ask_ai.providers import (
             DEFAULT_BRIEFING_MODEL,
             LLM_EXCEPTIONS,
@@ -465,9 +466,10 @@ def generate_briefing_summary(
             thinking_config = model_config.get("thinking_config")
             if not provider.is_configured():
                 raise
-            summary_html = _generate_with_retries(
-                provider, messages, model_id, max_tokens, thinking_config, user_id
-            )
+            with fallback_answer(e, "Daily briefing", DEFAULT_BRIEFING_MODEL):
+                summary_html = _generate_with_retries(
+                    provider, messages, model_id, max_tokens, thinking_config, user_id
+                )
 
         summary_html = summary_html.strip()
         if summary_html.startswith("```"):
@@ -501,7 +503,10 @@ def generate_briefing_summary(
         return summary_html, metadata
 
     except LLM_EXCEPTIONS as e:
-        logging.error(" ---> Briefing summary failed for user %s: %s" % (user_id, str(e)))
+        # summary.py: Out of credits is reported once per vendor, so it isn't also logged as an
+        # error, which Sentry would open again for every reader.
+        log = logging.info if report_out_of_credits(e, "Daily briefing") else logging.error
+        log(" ---> Briefing summary failed for user %s: %s" % (user_id, str(e)))
         return None, None
 
 

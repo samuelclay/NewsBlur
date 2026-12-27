@@ -694,6 +694,7 @@ class Test_Summary(TestCase):
         Users who picked Grok got no briefing at all (users 701600, 757195, and 761308 on
         2026-10-11); they get one from the default model instead."""
         import openai
+        from google.genai import errors as genai_errors
 
         from apps.briefing.summary import generate_briefing_summary
 
@@ -715,13 +716,27 @@ class Test_Summary(TestCase):
         scored = [self._scored_from_story(story)]
 
         try:
-            html, metadata = generate_briefing_summary(
-                self.id(), scored, datetime.datetime.utcnow(), model="xai"
-            )
+            with patch("apps.ask_ai.credits.capture_message") as mock_capture:
+                html, metadata = generate_briefing_summary(
+                    self.id(), scored, datetime.datetime.utcnow(), model="xai"
+                )
             self.assertEqual(html, "<div>From the default model</div>")
             self.assertEqual(metadata["model_name"], "haiku")
             # A refusal isn't retried against xAI; it goes straight to the default model.
             self.assertEqual(xai.generate.call_count, 1)
+            self.assertEqual([c.kwargs["level"] for c in mock_capture.call_args_list], ["warning"])
+
+            # With the default model down as well there is no briefing, which is worth an error.
+            default.generate.side_effect = genai_errors.ClientError(
+                404, {"error": {"code": 404, "message": "Model not found", "status": "NOT_FOUND"}}
+            )
+            mock_get_provider.side_effect = [(xai, "grok-4.1"), (default, "haiku-id")]
+            with patch("apps.ask_ai.credits.capture_message") as mock_capture:
+                html, metadata = generate_briefing_summary(
+                    self.id(), scored, datetime.datetime.utcnow(), model="xai"
+                )
+            self.assertIsNone(html)
+            self.assertEqual([c.kwargs["level"] for c in mock_capture.call_args_list], ["error"])
         finally:
             MStory.objects(story_hash=story.story_hash).delete()
             feed.delete()

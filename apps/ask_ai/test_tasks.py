@@ -66,6 +66,7 @@ class AskAITaskTestCase(SimpleTestCase):
         mock_redis = self._patch("apps.ask_ai.tasks.redis.Redis")
         mock_redis.return_value.publish.side_effect = lambda channel, message: self.published.append(message)
         self.record_usage = self._patch("apps.ask_ai.tasks.LLMCostTracker.record_usage")
+        self.capture_message = self._patch("apps.ask_ai.credits.capture_message")
 
     def _patch(self, target, **kwargs):
         patcher = patch(target, **kwargs)
@@ -111,6 +112,22 @@ class Test_AskAIRefusalFallback(AskAITaskTestCase):
         cost = self.record_usage.call_args.kwargs
         self.assertEqual(cost["model"], "claude-sonnet-5-5")
         self.assertEqual(cost["provider"], "anthropic")
+        self.assertEqual([c.kwargs["level"] for c in self.capture_message.call_args_list], ["warning"])
+
+    @patch("apps.ask_ai.tasks.get_provider")
+    def test_the_default_model_out_of_credits_is_an_error(self, mock_get_provider):
+        """Nothing answers for the default model, so the reader gets an error and we get one too."""
+        refused = _xai_error(openai.PermissionDeniedError, 403, "Your team has used all available credits")
+        default = MagicMock()
+        default.is_configured.return_value = True
+        default.stream_response.side_effect = _failing_stream(refused)
+        default.format_error.return_value = "SpaceXSI API access denied."
+        mock_get_provider.side_effect = [(default, "grok-4.7", None)]
+
+        result = AskAIQuestion(user_id=1, story_hash="1:abc123", question_id="sentence", model=DEFAULT_MODEL)
+
+        self.assertEqual(result["code"], -1)
+        self.assertEqual([c.kwargs["level"] for c in self.capture_message.call_args_list], ["error"])
 
     @patch("apps.ask_ai.tasks.get_provider")
     def test_gemini_out_of_credits_answers_with_the_default_model(self, mock_get_provider):
