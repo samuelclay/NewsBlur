@@ -13,25 +13,131 @@ Alerts once per outage (tracked in TeamBrokenFeedAlert) to:
 When a previously alerted feed recovers (no exceptions and healthy/recent activity), its open TeamBrokenFeedAlert
 row is marked resolved_date = now so future outages alert again."""
 
+import calendar
 import datetime
 
+import redis
+from django.conf import settings
 from django.db import transaction
 
-from apps.rss_feeds.models import Feed
+from apps.rss_feeds.models import Feed, MFetchHistory
 from apps.team.folders import TeamFolderTree, sees, team_seats
-from apps.team.models import (
-    Team,
-    TeamActivity,
-    TeamBrokenFeedAlert,
-    TeamChannel,
-    TeamFeed,
-    TeamMember,
-)
+from apps.team.models import Team, TeamActivity, TeamBrokenFeedAlert, TeamChannel, TeamFeed, TeamMember
 
 EXCEPTION_HOURS = 24
+EXCEPTION_SINCE_TTL_SECONDS = 30 * 24 * 60 * 60
+OK_FETCH_CODES = (200, 304)
 MIN_SILENT_DAYS = 7
 SILENT_INTERVAL_MULTIPLIER = 3.0
 MIN_MONTHLY_STORIES_FOR_SILENCE = 4
+
+
+def _redis():
+    return redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
+
+
+def _exception_since_key(feed_id):
+    return "team:broken_feed_exc_since:%s" % feed_id
+
+
+def _dt_unix(dt):
+    if dt.tzinfo is not None:
+        return int(dt.timestamp())
+    return int(calendar.timegm(dt.timetuple()))
+
+
+def _utc_naive(unix_ts):
+    return datetime.datetime.utcfromtimestamp(int(unix_ts))
+
+
+def _mfetch_consecutive_error_start(feed_id, check_feed=True, check_page=True):
+    """Return (oldest_consecutive_error_dt, recovery_cutoff_dt) from MFetchHistory for feed_id.
+    recovery_cutoff_dt is set only when every checked history has a successful (200/304) fetch before the current
+    error streak, indicating any older Redis first-seen marker belongs to a previous outage."""
+    try:
+        doc = MFetchHistory.objects(feed_id=feed_id).first()
+    except Exception:
+        return None, None
+    if doc is None:
+        return None, None
+
+    histories = []
+    if check_feed:
+        histories.append(getattr(doc, "feed_fetch_history", None) or [])
+    if check_page:
+        histories.append(getattr(doc, "page_fetch_history", None) or [])
+    if not histories:
+        return None, None
+
+    oldest_err = None
+    ok_dates = []
+    all_have_ok = True
+    for history in histories:
+        streak_start = None
+        streak_ok = None
+        for entry in history:
+            if not isinstance(entry, (list, tuple)) or len(entry) < 2:
+                continue
+            fetch_dt, status_code = entry[0], entry[1]
+            if not isinstance(fetch_dt, datetime.datetime):
+                continue
+            if status_code in OK_FETCH_CODES:
+                streak_ok = fetch_dt
+                break
+            streak_start = fetch_dt
+        if streak_start is not None:
+            if oldest_err is None or streak_start < oldest_err:
+                oldest_err = streak_start
+        if streak_ok is not None:
+            ok_dates.append(streak_ok)
+        else:
+            all_have_ok = False
+    recovery_cutoff = min(ok_dates) if (all_have_ok and ok_dates) else None
+    return oldest_err, recovery_cutoff
+
+
+def _exception_started_at(feed, now):
+    """Measure when consecutive fetch exceptions started using MFetchHistory plus a Redis first-seen marker
+    (team:broken_feed_exc_since:<feed_id>), never last_story_date."""
+    feed_id = getattr(feed, "pk", None)
+    has_feed_exc = bool(getattr(feed, "has_feed_exception", False))
+    has_page_exc = bool(getattr(feed, "has_page_exception", False))
+    if not feed_id:
+        return now
+
+    mfetch_start, recovery_cutoff = _mfetch_consecutive_error_start(
+        feed_id, check_feed=has_feed_exc, check_page=has_page_exc
+    )
+
+    r = _redis()
+    key = _exception_since_key(feed_id)
+    first_seen = None
+    try:
+        raw = r.get(key)
+        if raw is not None:
+            first_seen = _utc_naive(int(raw))
+    except Exception:
+        first_seen = None
+
+    # broken_feeds.py: discard stale Redis first-seen marker if MFetchHistory shows a 200/304 after it.
+    if first_seen is not None and recovery_cutoff is not None and first_seen < recovery_cutoff:
+        first_seen = None
+
+    candidates = [dt for dt in (mfetch_start, first_seen) if dt is not None]
+    started = min(candidates) if candidates else now
+    if started > now:
+        started = now
+
+    try:
+        started_ts = _dt_unix(started)
+        if first_seen is None or started < first_seen:
+            r.set(key, str(started_ts), ex=EXCEPTION_SINCE_TTL_SECONDS)
+        else:
+            r.expire(key, EXCEPTION_SINCE_TTL_SECONDS)
+    except Exception:
+        pass
+
+    return started
 
 
 def broken_feed_alerts_enabled(team):
@@ -45,12 +151,10 @@ def diagnose_feed(feed, now=None):
     if feed is None:
         return None, None
 
-    # broken_feeds.py: 1. Fetch/parse exceptions lasting >= 24 hours.
+    # broken_feeds.py: 1. Fetch/parse exceptions lasting >= 24 hours since consecutive exceptions began.
     if getattr(feed, "has_feed_exception", False) or getattr(feed, "has_page_exception", False):
-        last_update = getattr(feed, "last_update", None)
-        last_story = getattr(feed, "last_story_date", None)
-        ref_time = last_story or last_update
-        age_hours = (now - ref_time).total_seconds() / 3600.0 if ref_time else EXCEPTION_HOURS
+        started = _exception_started_at(feed, now)
+        age_hours = max(0.0, (now - started).total_seconds() / 3600.0)
         if age_hours >= EXCEPTION_HOURS:
             return (
                 TeamBrokenFeedAlert.REASON_EXCEPTION,
@@ -62,6 +166,14 @@ def diagnose_feed(feed, now=None):
                 },
             )
         return None, None
+
+    # broken_feeds.py: clear any stored exception first-seen marker once the feed recovers.
+    feed_id = getattr(feed, "pk", None)
+    if feed_id:
+        try:
+            _redis().delete(_exception_since_key(feed_id))
+        except Exception:
+            pass
 
     # broken_feeds.py: 2. Unusual silence past 3x normal publishing interval and >= 7 days.
     monthly = getattr(feed, "average_stories_per_month", 0) or getattr(feed, "stories_last_month", 0) or 0

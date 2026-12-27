@@ -16,8 +16,10 @@ Ways Step 25 can fail, each exercised at the highest level (HTTP views):
 
 import datetime
 import json as stdlib_json
+import uuid
 from unittest.mock import MagicMock, patch
 
+import requests
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
@@ -26,16 +28,21 @@ from apps.team import api_keys, connectors
 from apps.team.channel_providers import post_provider_message
 from apps.team.models import (
     TeamAPIKey,
+    TeamAutomationHook,
     TeamChannel,
     TeamConnector,
     TeamConnectorPush,
+    TeamFolderMember,
     TeamMember,
     TeamSchedule,
     TeamShift,
+    TeamTimeOff,
 )
+from apps.team.story_comments import MTeamComment
 from apps.team.story_state import MTeamStory
 from apps.team.test_team_channels import KEY_A
 from apps.team.test_team_notify_send import NotifySendMixin
+from utils.url_safety import UnsafeUrlError
 
 INTEGRATIONS_IDS = (("auth_user", 993000), ("feeds", 994043000), ("team_team", 993000))
 
@@ -53,6 +60,7 @@ class IntegrationsMixin(NotifySendMixin):
         if self._created_story_hashes:
             MStory.objects(story_hash__in=self._created_story_hashes).delete()
         MTeamStory.objects(team_id=self.team.pk).delete()
+        MTeamComment.objects(team_id=self.team.pk).delete()
 
     def _create_story(self, feed, title, content="<p>Body text.</p>", idx=1):
         guid = "step25-%s-%s" % (feed.pk, idx)
@@ -175,6 +183,209 @@ class Test_TeamAPIKeysAndAgentAPI(IntegrationsMixin, TestCase):
         self.assertEqual(blocked["code"], -1)
         self.assertEqual(blocked["reason"], "invalid_api_key")
 
+    def test_audience_visibility_enforced_for_session_unscoped_keys_and_key_creation(self):
+        rosa_client = self._client_for(self.rosa)
+        marta_client = self._client_for(self.marta)
+        anon = Client()
+
+        city_story = self._create_story(self.city, "Public City Update", "<p>Everyone sees this</p>", 10)
+        rival_story = self._create_story(
+            self.rival, "Confidential Competitor Memo", "<p>Secret rival scoop</p>", 11
+        )
+
+        # 1. Teammate outside `competitors` audience (rosa) gets nothing from /stories or /search.
+        rosa_stories = rosa_client.get(reverse("team-api-v1-stories"), {"team_id": self.team.pk}).json()
+        self.assertEqual(rosa_stories["code"], 1, rosa_stories)
+        rosa_hashes = [s["story_hash"] for s in rosa_stories["stories"]]
+        self.assertIn(city_story.story_hash, rosa_hashes)
+        self.assertNotIn(rival_story.story_hash, rosa_hashes)
+
+        rosa_comp = rosa_client.get(
+            reverse("team-api-v1-stories"), {"team_id": self.team.pk, "folder_id": self.competitors.pk}
+        ).json()
+        self.assertEqual(rosa_comp["code"], -1)
+        self.assertEqual(rosa_comp["reason"], "folder_not_in_scope")
+
+        rosa_search = rosa_client.get(
+            reverse("team-api-v1-search"), {"team_id": self.team.pk, "q": "Confidential"}
+        ).json()
+        self.assertEqual(rosa_search["code"], 1)
+        self.assertEqual(rosa_search["results"], [])
+
+        # Direct session-scoped helpers respect `user_id`: rosa cannot see `competitors`, marta can.
+        rosa_rows, err = api_keys.fetch_scoped_stories(self.team, user_id=self.rosa.pk)
+        self.assertIsNone(err)
+        self.assertNotIn(rival_story.story_hash, [r["story_hash"] for r in rosa_rows])
+        marta_rows, err = api_keys.fetch_scoped_stories(self.team, user_id=self.marta.pk)
+        self.assertIsNone(err)
+        self.assertIn(rival_story.story_hash, [r["story_hash"] for r in marta_rows])
+        rosa_hits, _ = api_keys.search_scoped_archive(self.team, None, "Confidential", user_id=self.rosa.pk)
+        self.assertEqual(rosa_hits, [])
+        marta_hits, _ = api_keys.search_scoped_archive(self.team, None, "Confidential", user_id=self.marta.pk)
+        self.assertEqual([h["story_hash"] for h in marta_hits], [rival_story.story_hash])
+
+        # 2. rosa cannot create an API key scoped to `competitors`.
+        bad_key = rosa_client.post(
+            reverse("team-integrations-api-key-create"),
+            {
+                "team_id": self.team.pk,
+                "name": "Sneaky Key",
+                "scopes[]": ["read"],
+                "folder_ids[]": [str(self.competitors.pk)],
+            },
+        ).json()
+        self.assertEqual(bad_key["code"], -1)
+        self.assertEqual(bad_key["reason"], "folder_not_in_scope")
+
+        # 3. Unscoped Team API key (even created by marta, who sees `competitors`) ONLY accesses
+        #    everyone-visible folders and excludes audience-restricted folders.
+        unscoped = marta_client.post(
+            reverse("team-integrations-api-key-create"),
+            {"team_id": self.team.pk, "name": "Unscoped Key", "scopes[]": ["read"]},
+        ).json()
+        self.assertEqual(unscoped["code"], 1, unscoped)
+        unscoped_hdr = {"HTTP_AUTHORIZATION": "Bearer %s" % unscoped["raw_key"]}
+
+        u_folders = anon.get(reverse("team-api-v1-folders"), **unscoped_hdr).json()
+        self.assertEqual(u_folders["code"], 1)
+        u_fids = [f["folder_id"] for f in u_folders["folders"]]
+        self.assertIn(self.city_hall.pk, u_fids)
+        self.assertNotIn(self.competitors.pk, u_fids)
+
+        u_stories = anon.get(reverse("team-api-v1-stories"), **unscoped_hdr).json()
+        self.assertIn(city_story.story_hash, [s["story_hash"] for s in u_stories["stories"]])
+        self.assertNotIn(rival_story.story_hash, [s["story_hash"] for s in u_stories["stories"]])
+
+        u_search = anon.get(reverse("team-api-v1-search"), {"q": "Confidential"}, **unscoped_hdr).json()
+        self.assertEqual(u_search["results"], [])
+
+        # 4. Key explicitly scoped by marta to `competitors` CAN access `competitors`.
+        scoped_comp = marta_client.post(
+            reverse("team-integrations-api-key-create"),
+            {
+                "team_id": self.team.pk,
+                "name": "Competitors Key",
+                "scopes[]": ["read"],
+                "folder_ids[]": [str(self.competitors.pk)],
+            },
+        ).json()
+        self.assertEqual(scoped_comp["code"], 1, scoped_comp)
+        comp_hdr = {"HTTP_AUTHORIZATION": "Bearer %s" % scoped_comp["raw_key"]}
+        c_stories = anon.get(reverse("team-api-v1-stories"), **comp_hdr).json()
+        self.assertEqual([s["story_hash"] for s in c_stories["stories"]], [rival_story.story_hash])
+
+    def test_triage_comment_action_succeeds_for_active_actor_and_refuses_removed_creator(self):
+        marta_client = self._client_for(self.marta)
+        rosa_client = self._client_for(self.rosa)
+        anon = Client()
+        city_story = self._create_story(self.city, "Budget Hearing", "<p>Hearing notes</p>", 20)
+
+        # Valid comment via triage-scoped Team API key whose creator (marta) holds an active seat.
+        r_marta = marta_client.post(
+            reverse("team-integrations-api-key-create"),
+            {"team_id": self.team.pk, "name": "Marta Triage Bot", "scopes[]": ["triage"]},
+        ).json()
+        self.assertEqual(r_marta["code"], 1, r_marta)
+        marta_hdr = {"HTTP_AUTHORIZATION": "Bearer %s" % r_marta["raw_key"]}
+
+        commented = anon.post(
+            reverse("team-api-v1-triage"),
+            {
+                "story_hash": city_story.story_hash,
+                "action": "comment",
+                "comment": "Assigning to transit desk.",
+            },
+            **marta_hdr,
+        ).json()
+        self.assertEqual(commented["code"], 1, commented)
+        self.assertEqual(commented["action"], "comment")
+        self.assertEqual(commented["triage"]["comments_count"], 1)
+        self.assertEqual(commented["comment"]["text"], "Assigning to transit desk.")
+        self.assertEqual(
+            MTeamComment.objects(team_id=self.team.pk, story_hash=city_story.story_hash).count(), 1
+        )
+
+        # Key whose creator (rosa) has been removed from the team is refused `action=comment`.
+        r_rosa = rosa_client.post(
+            reverse("team-integrations-api-key-create"),
+            {"team_id": self.team.pk, "name": "Rosa Triage Bot", "scopes[]": ["triage"]},
+        ).json()
+        self.assertEqual(r_rosa["code"], 1, r_rosa)
+        rosa_hdr = {"HTTP_AUTHORIZATION": "Bearer %s" % r_rosa["raw_key"]}
+        TeamMember.objects.filter(team=self.team, user=self.rosa).update(status=TeamMember.STATUS_REMOVED)
+
+        denied = anon.post(
+            reverse("team-api-v1-triage"),
+            {
+                "story_hash": city_story.story_hash,
+                "action": "comment",
+                "comment": "Should not post after removal",
+            },
+            **rosa_hdr,
+        ).json()
+        self.assertEqual(denied["code"], -1)
+        self.assertEqual(denied["reason"], "not_teammate")
+        self.assertEqual(
+            MTeamComment.objects(team_id=self.team.pk, story_hash=city_story.story_hash).count(), 1
+        )
+
+    def test_coverage_endpoint_returns_on_duty_rotation_teammate_and_respects_time_off(self):
+        marta_client = self._client_for(self.marta)
+        anon = Client()
+
+        # Assign marta and rosa to `city_hall` and set up a 7-day rotation anchored yesterday (marta's turn).
+        TeamFolderMember.objects.get_or_create(
+            team_folder=self.city_hall, user=self.marta, kind=TeamFolderMember.KIND_ASSIGNED
+        )
+        TeamFolderMember.objects.get_or_create(
+            team_folder=self.city_hall, user=self.rosa, kind=TeamFolderMember.KIND_ASSIGNED
+        )
+        TeamSchedule.objects.create(
+            team=self.team,
+            team_folder=self.city_hall,
+            kind=TeamSchedule.KIND_ROTATION,
+            timezone="UTC",
+            turn_days=7,
+            turn_minute=0,
+            turn_anchor=datetime.date.today() - datetime.timedelta(days=1),
+            turn_order=[self.marta.pk, self.rosa.pk],
+            per_turn=1,
+        )
+        self.team.schedules_since = datetime.datetime.utcnow()
+        self.team.save(update_fields=["schedules_since"])
+
+        r_key = marta_client.post(
+            reverse("team-integrations-api-key-create"),
+            {
+                "team_id": self.team.pk,
+                "name": "Coverage Bot",
+                "scopes[]": ["read"],
+                "folder_ids[]": [str(self.city_hall.pk)],
+            },
+        ).json()
+        hdr = {"HTTP_AUTHORIZATION": "Bearer %s" % r_key["raw_key"]}
+
+        cov = anon.get(reverse("team-api-v1-coverage"), **hdr).json()
+        self.assertEqual(cov["code"], 1, cov)
+        city_cov = next(f for f in cov["folders"] if f["folder_id"] == self.city_hall.pk)
+        self.assertTrue(city_cov["has_schedule"])
+        self.assertEqual([u["user_id"] for u in city_cov["on_duty"]], [self.marta.pk])
+
+        # When marta is on active Time off with rosa covering `city_hall`, rosa is returned on duty.
+        TeamTimeOff.objects.create(
+            team=self.team,
+            user=self.marta,
+            starts=datetime.date.today() - datetime.timedelta(days=1),
+            ends=datetime.date.today() + datetime.timedelta(days=2),
+            covers={str(self.city_hall.pk): self.rosa.pk},
+            started_date=datetime.datetime.utcnow(),
+        )
+        cov_off = anon.get(reverse("team-api-v1-coverage"), **hdr).json()
+        self.assertEqual(cov_off["code"], 1, cov_off)
+        city_cov_off = next(f for f in cov_off["folders"] if f["folder_id"] == self.city_hall.pk)
+        self.assertEqual([u["user_id"] for u in city_cov_off["on_duty"]], [self.rosa.pk])
+        self.assertEqual([u["user_id"] for u in city_cov_off["effective_assignees"]], [self.rosa.pk])
+
 
 class Test_StoryPushConnectors(IntegrationsMixin, TestCase):
     @override_settings(TEAM_CHANNEL_KEYS=[KEY_A])
@@ -218,7 +429,7 @@ class Test_StoryPushConnectors(IntegrationsMixin, TestCase):
         self.assertNotIn(raw_linear_key, conn_obj.sealed_credentials)
 
         # Push visible team story -> mocked Linear GraphQL response records external ticket URL.
-        mock_resp = MagicMock(status_code=200)
+        mock_resp = MagicMock(status_code=200, is_redirect=False)
         mock_resp.json.return_value = {
             "data": {
                 "issueCreate": {
@@ -231,7 +442,7 @@ class Test_StoryPushConnectors(IntegrationsMixin, TestCase):
                 }
             }
         }
-        with patch("apps.team.connectors.requests.post", return_value=mock_resp) as mock_post:
+        with patch("apps.team.connectors.safe_requests_request", return_value=mock_resp) as mock_post:
             pushed = rosa_client.post(
                 reverse("team-integrations-connector-push"),
                 {
@@ -244,6 +455,8 @@ class Test_StoryPushConnectors(IntegrationsMixin, TestCase):
         self.assertEqual(pushed["code"], 1, pushed)
         self.assertEqual(pushed["push"]["external_id"], "ENG-42")
         self.assertEqual(pushed["push"]["external_url"], "https://linear.app/eng/issue/ENG-42")
+        self.assertEqual(mock_post.call_args.args[0], "POST")
+        self.assertFalse(mock_post.call_args.kwargs["allow_redirects"])
         self.assertEqual(mock_post.call_args.kwargs["headers"]["Authorization"], raw_linear_key)
 
         # Teammate rosa CANNOT push a story from restricted `competitors` folder!
@@ -291,7 +504,7 @@ class Test_StoryPushConnectors(IntegrationsMixin, TestCase):
             self.assertTrue(body is not None or params is not None, prov)
 
         # Test connection & delete connector cleanly.
-        with patch("apps.team.connectors.requests.post", return_value=mock_resp):
+        with patch("apps.team.connectors.safe_requests_request", return_value=mock_resp):
             tested = rosa_client.post(
                 reverse("team-integrations-connector-test"),
                 {"team_id": self.team.pk, "connector_id": conn_id},
@@ -305,6 +518,96 @@ class Test_StoryPushConnectors(IntegrationsMixin, TestCase):
         ).json()
         self.assertEqual(deleted["code"], 1)
         self.assertEqual(deleted["connectors"], [])
+
+    @override_settings(TEAM_CHANNEL_KEYS=[KEY_A])
+    def test_connector_push_blocks_ssrf_redirects_and_sanitizes_errors(self):
+        rosa_client = self._client_for(self.rosa)
+        city_story = self._create_story(self.city, "SSRF Guard Story", "<p>Body</p>", 30)
+
+        with patch("apps.team.connectors.validate_public_url"):
+            saved = rosa_client.post(
+                reverse("team-integrations-connector-save"),
+                {
+                    "team_id": self.team.pk,
+                    "provider": "jira",
+                    "name": "Custom Jira",
+                    "config_json": stdlib_json.dumps(
+                        {
+                            "site_url": "https://jira.example.org",
+                            "email": "bot@example.org",
+                            "project_key": "OPS",
+                        }
+                    ),
+                    "credentials_json": stdlib_json.dumps({"api_token": "tok_secret_777"}),
+                },
+            ).json()
+        self.assertEqual(saved["code"], 1, saved)
+        conn_id = saved["connector"]["id"]
+
+        # 1. DNS rebinding / private IP at dispatch time is blocked before any HTTP request is made.
+        with patch(
+            "utils.url_safety.validate_public_url",
+            side_effect=UnsafeUrlError("Blocked private 169.254.169.254"),
+        ), patch("utils.url_safety.requests.request") as mock_raw_req:
+            tested = rosa_client.post(
+                reverse("team-integrations-connector-test"),
+                {"team_id": self.team.pk, "connector_id": conn_id},
+            ).json()
+        self.assertEqual(tested["code"], 1, tested)
+        self.assertFalse(tested["ok"])
+        mock_raw_req.assert_not_called()
+        self.assertEqual(tested["error"], "Blocked unsafe destination URL")
+        self.assertNotIn("169.254.169.254", tested["connector"]["last_error"])
+
+        # 2. 302 redirect is blocked (`allow_redirects=False`) and does not reflect internal body.
+        redir_resp = MagicMock(
+            status_code=302,
+            is_redirect=True,
+            text="SECRET_METADATA_CREDS",
+            headers={"Location": "http://169.254.169.254/latest/meta-data/"},
+        )
+        with patch("apps.team.connectors.safe_requests_request", return_value=redir_resp) as mock_req:
+            r_redir = rosa_client.post(
+                reverse("team-integrations-connector-test"),
+                {"team_id": self.team.pk, "connector_id": conn_id},
+            ).json()
+        self.assertFalse(r_redir["ok"])
+        self.assertFalse(mock_req.call_args.kwargs["allow_redirects"])
+        self.assertEqual(r_redir["error"], "Redirect blocked (HTTP 302)")
+        self.assertNotIn("SECRET_METADATA_CREDS", r_redir["connector"]["last_error"])
+
+        # 3. Non-2xx response body is NOT reflected into `last_error` or push history error.
+        err_resp = MagicMock(status_code=500, is_redirect=False, text="INTERNAL CONSUL BODY 10.0.0.8")
+        with patch("apps.team.connectors.safe_requests_request", return_value=err_resp):
+            pushed = rosa_client.post(
+                reverse("team-integrations-connector-push"),
+                {
+                    "team_id": self.team.pk,
+                    "connector_id": conn_id,
+                    "story_hash": city_story.story_hash,
+                },
+            ).json()
+        self.assertEqual(pushed["code"], -1)
+        conn_obj = TeamConnector.objects.get(pk=conn_id)
+        self.assertEqual(conn_obj.last_error, "HTTP 500")
+        self.assertNotIn("CONSUL", conn_obj.last_error)
+        push_obj = TeamConnectorPush.objects.filter(connector_id=conn_id).latest("pk")
+        self.assertEqual(push_obj.error, "HTTP 500")
+        self.assertNotIn("10.0.0.8", push_obj.error)
+
+        # 4. Connection exception details (e.g. URL/query creds/internal IP) are not leaked.
+        with patch(
+            "apps.team.connectors.safe_requests_request",
+            side_effect=requests.ConnectionError("https://10.0.0.2/?token=tok_secret_777 refused"),
+        ):
+            r_exc = rosa_client.post(
+                reverse("team-integrations-connector-test"),
+                {"team_id": self.team.pk, "connector_id": conn_id},
+            ).json()
+        self.assertFalse(r_exc["ok"])
+        self.assertEqual(r_exc["error"], "Connection error (ConnectionError)")
+        self.assertNotIn("tok_secret_777", r_exc["connector"]["last_error"])
+        self.assertNotIn("10.0.0.2", r_exc["connector"]["last_error"])
 
 
 class Test_AutomationHooksMSTeamsAndCalendarFeed(IntegrationsMixin, TestCase):
@@ -348,7 +651,8 @@ class Test_AutomationHooksMSTeamsAndCalendarFeed(IntegrationsMixin, TestCase):
         self.assertEqual(trig["stories"][0]["title"], "Webhook Trigger Headline")
 
         with patch(
-            "apps.team.api_keys.requests.post", return_value=MagicMock(status_code=200)
+            "apps.team.api_keys.safe_requests_request",
+            return_value=MagicMock(status_code=200, is_redirect=False),
         ) as mock_hook_post:
             sent = api_keys.dispatch_automation_hooks(
                 self.team,
@@ -358,6 +662,8 @@ class Test_AutomationHooksMSTeamsAndCalendarFeed(IntegrationsMixin, TestCase):
             )
         self.assertEqual(sent, 1)
         mock_hook_post.assert_called_once()
+        self.assertEqual(mock_hook_post.call_args.args[0], "POST")
+        self.assertFalse(mock_hook_post.call_args.kwargs["allow_redirects"])
 
         unsub = anon.post(reverse("team-integrations-hook-unsubscribe"), {"hook_id": hook_id}, **hdr).json()
         self.assertEqual(unsub["code"], 1)
@@ -452,3 +758,118 @@ class Test_AutomationHooksMSTeamsAndCalendarFeed(IntegrationsMixin, TestCase):
         self.assertNotEqual(old_token, new_token)
         self.assertEqual(anon.get(reverse("team-calendar-ics", kwargs={"token": old_token})).status_code, 404)
         self.assertEqual(anon.get(reverse("team-calendar-ics", kwargs={"token": new_token})).status_code, 200)
+
+    @override_settings(TEAM_CHANNEL_KEYS=[KEY_A])
+    def test_automation_hook_dispatch_blocks_ssrf_redirects_sanitizes_errors_and_dedups(self):
+        rosa_client = self._client_for(self.rosa)
+        anon = Client()
+        r_write = rosa_client.post(
+            reverse("team-integrations-api-key-create"),
+            {"team_id": self.team.pk, "name": "Hook SSRF Key", "scopes[]": ["write"]},
+        ).json()
+        hdr = {"HTTP_AUTHORIZATION": "Bearer %s" % r_write["raw_key"]}
+
+        secret_hook_url = "https://hooks.example.org/zapier/secret-token-999"
+        with patch("apps.team.api_keys.validate_public_url"):
+            sub = anon.post(
+                reverse("team-integrations-hook-subscribe"),
+                {
+                    "platform": "zapier",
+                    "event": "new_story",
+                    "target_url": secret_hook_url,
+                    "folder_id": self.city_hall.pk,
+                },
+                **hdr,
+            ).json()
+        self.assertEqual(sub["code"], 1, sub)
+        hook_id = sub["hook"]["id"]
+
+        # 1. DNS rebinding / private IP at dispatch time is blocked before any HTTP call.
+        with patch(
+            "utils.url_safety.validate_public_url",
+            side_effect=UnsafeUrlError("Blocked 10.0.0.1"),
+        ), patch("utils.url_safety.requests.request") as mock_raw_req:
+            sent_ssrf = api_keys.dispatch_automation_hooks(
+                self.team, "new_story", {"story_title": "Test"}, folder_id=self.city_hall.pk
+            )
+        self.assertEqual(sent_ssrf, 0)
+        mock_raw_req.assert_not_called()
+        hook = TeamAutomationHook.objects.get(pk=hook_id)
+        self.assertEqual(hook.last_error, "Blocked unsafe target URL")
+        self.assertNotIn("10.0.0.1", hook.last_error)
+
+        # 2. 307 redirect is not followed (`allow_redirects=False`).
+        redir = MagicMock(status_code=307, is_redirect=True)
+        with patch("apps.team.api_keys.safe_requests_request", return_value=redir) as mock_req:
+            sent_redir = api_keys.dispatch_automation_hooks(
+                self.team, "new_story", {"story_title": "Test"}, folder_id=self.city_hall.pk
+            )
+        self.assertEqual(sent_redir, 0)
+        self.assertFalse(mock_req.call_args.kwargs["allow_redirects"])
+        hook.refresh_from_db()
+        self.assertEqual(hook.last_error, "Redirect blocked (HTTP 307)")
+
+        # 3. ConnectionError never leaks the sealed webhook URL into `last_error`.
+        with patch(
+            "apps.team.api_keys.safe_requests_request",
+            side_effect=requests.ConnectionError("Failed to POST %s" % secret_hook_url),
+        ):
+            sent_err = api_keys.dispatch_automation_hooks(
+                self.team, "new_story", {"story_title": "Test"}, folder_id=self.city_hall.pk
+            )
+        self.assertEqual(sent_err, 0)
+        hook.refresh_from_db()
+        self.assertEqual(hook.last_error, "Connection error (ConnectionError)")
+        self.assertNotIn("secret-token-999", hook.last_error)
+
+        # 4. Celery-safe invocation by `team_id` int with `dedup_key` is idempotent on retry.
+        ok_resp = MagicMock(status_code=200, is_redirect=False)
+        dedup_token = "celery-test-%s-%s-%s" % (self.team.pk, hook_id, uuid.uuid4().hex[:12])
+        with patch("apps.team.api_keys.safe_requests_request", return_value=ok_resp) as mock_ok:
+            first = api_keys.dispatch_automation_hooks(
+                self.team.pk,
+                "new_story",
+                {"story_title": "Delivered Once", "at": datetime.datetime.utcnow()},
+                folder_id=self.city_hall.pk,
+                dedup_key=dedup_token,
+            )
+            second = api_keys.dispatch_automation_hooks(
+                self.team.pk,
+                "new_story",
+                {"story_title": "Delivered Once", "at": datetime.datetime.utcnow()},
+                folder_id=self.city_hall.pk,
+                dedup_key=dedup_token,
+            )
+        self.assertEqual(first, 1)
+        self.assertEqual(second, 0)
+        mock_ok.assert_called_once()
+
+    @override_settings(TEAM_CHANNEL_KEYS=[KEY_A])
+    def test_story_claim_and_flag_enqueue_automation_hooks_task(self):
+        """Subscribed REST hooks are queued asynchronously via Celery on claim and flag events."""
+        story = self._create_story(self.city, "Hook Trigger Story", idx=201)
+        with patch("apps.team.api_keys.validate_public_url"):
+            _, err1 = api_keys.subscribe_hook(
+                self.team, self.owner, "zapier", "story_claimed", "https://hooks.example.com/claim"
+            )
+            _, err2 = api_keys.subscribe_hook(
+                self.team, self.owner, "zapier", "story_flagged", "https://hooks.example.com/flag"
+            )
+        self.assertIsNone(err1)
+        self.assertIsNone(err2)
+
+        owner_client = self._client_for(self.owner)
+        with patch("apps.team.tasks.DispatchTeamAutomationHooks.delay") as mock_delay:
+            r_claim = owner_client.post(
+                reverse("team-stories-claim"),
+                {"story_hash": story.story_hash},
+            ).json()
+            self.assertEqual(r_claim["code"], 1, r_claim)
+            r_flag = owner_client.post(
+                reverse("team-stories-must-read"),
+                {"story_hash": story.story_hash, "must_read": "1"},
+            ).json()
+            self.assertEqual(r_flag["code"], 1, r_flag)
+
+        events = [call.args[1] for call in mock_delay.call_args_list]
+        self.assertEqual(events, ["story_claimed", "story_flagged"])

@@ -538,6 +538,21 @@ def claim_story(accounts, story, take=False):
     start_story_state(accounts.team)
     team_story = site_team_story(accounts, document)
     announce_story_state(accounts, story.story_hash, team_story)
+    from apps.team.api_keys import queue_automation_hooks
+    from apps.team.models import TeamAutomationHook
+
+    queue_automation_hooks(
+        accounts.team_id,
+        TeamAutomationHook.EVENT_STORY_CLAIMED,
+        {
+            "story_hash": story.story_hash,
+            "feed_id": story.story_feed_id,
+            "story_title": (story.story_title or "")[:300],
+            "claimed_by": accounts.user_id,
+            "claimed_by_username": accounts.user.username,
+        },
+        dedup_key="claimed:%s:%s" % (story.story_hash, accounts.user_id),
+    )
     return team_story, None
 
 
@@ -736,6 +751,21 @@ def set_must_read(accounts, story, on):
         from apps.team.notices import queue_must_read_notices
 
         queue_must_read_notices(accounts, story, flagged_at=_unix(now))
+        from apps.team.api_keys import queue_automation_hooks
+        from apps.team.models import TeamAutomationHook
+
+        queue_automation_hooks(
+            accounts.team_id,
+            TeamAutomationHook.EVENT_STORY_FLAGGED,
+            {
+                "story_hash": story.story_hash,
+                "feed_id": story.story_feed_id,
+                "story_title": (story.story_title or "")[:300],
+                "flagged_by": accounts.user_id,
+                "flagged_by_username": accounts.user.username,
+            },
+            dedup_key="flagged:%s" % story.story_hash,
+        )
         return team_story, True
 
     document = collection.find_one_and_update(
@@ -867,10 +897,7 @@ def format_team_stories(accounts, story_hashes):
     story_hashes, with read_status, starred metadata, team_reads, team_story and former_names."""
     from apps.rss_feeds.models import Feed, MStory
     from apps.team.saves import saved_stories
-    from utils.story_functions import (
-        format_story_link_date__long,
-        format_story_link_date__short,
-    )
+    from utils.story_functions import format_story_link_date__long, format_story_link_date__short
     from vendor.timezones.utilities import localtime_for_timezone
 
     ordered_hashes = list(dict.fromkeys(story_hashes))

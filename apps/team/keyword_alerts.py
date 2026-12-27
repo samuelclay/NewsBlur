@@ -10,10 +10,10 @@ Dedicated team-wide (or folder-scoped) keyword alert rules (TeamKeywordAlert):
 
 import datetime
 import html
-import re
 import time
 
 import redis
+import regex
 from bs4 import BeautifulSoup
 from django.conf import settings
 from django.db import transaction
@@ -29,10 +29,13 @@ from apps.team.models import (
     TeamNotificationRule,
 )
 from apps.team.notify_rules import rules_changed
+from utils import log as logging
 
 MAX_ALERTS_PER_TEAM = 50
 MAX_QUERY_LENGTH = 300
 MAX_NAME_LENGTH = 120
+MAX_HAYSTACK_CHARS = 20000
+REGEX_TIMEOUT_SECONDS = 0.05
 DEFAULT_MATCH_FIELDS = ("title", "text")
 VALID_MATCH_FIELDS = set(TeamKeywordAlert.MATCH_FIELDS)
 
@@ -52,42 +55,48 @@ def _spike_cooldown_key(alert_id):
 def _story_field_text(story, field):
     if isinstance(story, dict):
         if field == "title":
-            return html.unescape(story.get("story_title") or "")
-        if field == "text":
-            raw = story.get("story_content") or ""
-            return BeautifulSoup(raw, "lxml").get_text(" ", strip=True) if "<" in raw else raw
-        if field == "tags":
-            return " ".join(str(t) for t in (story.get("story_tags") or ()))
-        if field == "author":
-            return story.get("story_authors") or story.get("story_author_name") or ""
-        return ""
-    if field == "title":
-        return html.unescape(getattr(story, "story_title", "") or "")
-    if field == "text":
-        raw = getattr(story, "story_content", "") or ""
-        return BeautifulSoup(raw, "lxml").get_text(" ", strip=True) if "<" in raw else raw
-    if field == "tags":
-        return " ".join(str(t) for t in (getattr(story, "story_tags", None) or ()))
-    if field == "author":
-        return getattr(story, "story_author_name", "") or ""
-    return ""
+            text = html.unescape(story.get("story_title") or "")
+        elif field == "text":
+            raw = (story.get("story_content") or "")[: MAX_HAYSTACK_CHARS * 4]
+            text = BeautifulSoup(raw, "lxml").get_text(" ", strip=True) if "<" in raw else raw
+        elif field == "tags":
+            text = " ".join(str(t) for t in (story.get("story_tags") or ()))
+        elif field == "author":
+            text = story.get("story_authors") or story.get("story_author_name") or ""
+        else:
+            text = ""
+    else:
+        if field == "title":
+            text = html.unescape(getattr(story, "story_title", "") or "")
+        elif field == "text":
+            raw = (getattr(story, "story_content", "") or "")[: MAX_HAYSTACK_CHARS * 4]
+            text = BeautifulSoup(raw, "lxml").get_text(" ", strip=True) if "<" in raw else raw
+        elif field == "tags":
+            text = " ".join(str(t) for t in (getattr(story, "story_tags", None) or ()))
+        elif field == "author":
+            text = getattr(story, "story_author_name", "") or ""
+        else:
+            text = ""
+    return text[:MAX_HAYSTACK_CHARS]
 
 
 def compile_query(query, is_regex=False):
-    """Validate and compile a keyword or regex query. Returns (compiled_regex, None) or (None, reason)."""
+    """Validate and compile a keyword or regex query with the timeout-capable regex engine.
+    Returns (compiled_regex, None) or (None, reason)."""
     clean = (query or "").strip()
     if not clean or len(clean) > MAX_QUERY_LENGTH:
         return None, "invalid_keyword_alert"
     if is_regex:
         try:
-            return re.compile(clean, re.IGNORECASE), None
-        except re.error:
+            return regex.compile(clean, regex.IGNORECASE), None
+        except regex.error:
             return None, "invalid_regex"
-    return re.compile(re.escape(clean), re.IGNORECASE), None
+    return regex.compile(regex.escape(clean), regex.IGNORECASE), None
 
 
 def match_story(alert, story, compiled=None):
-    """Return True if story matches alert's query in any of alert.match_fields."""
+    """Return True if story matches alert's query in any of alert.match_fields, capping haystack length and
+    regex execution time so pathological user patterns can never hang a notifications worker."""
     if compiled is None:
         compiled, err = compile_query(alert.query, alert.is_regex)
         if err or compiled is None:
@@ -96,9 +105,19 @@ def match_story(alert, story, compiled=None):
     if not fields:
         fields = list(DEFAULT_MATCH_FIELDS)
     for field in fields:
-        haystack = _story_field_text(story, field)
-        if haystack and compiled.search(haystack):
-            return True
+        haystack = _story_field_text(story, field)[:MAX_HAYSTACK_CHARS]
+        if not haystack:
+            continue
+        try:
+            if compiled.search(haystack, timeout=REGEX_TIMEOUT_SECONDS):
+                return True
+        except TimeoutError:
+            # keyword_alerts.py: abort pathological backtracking so the notifications worker stays responsive.
+            logging.info(
+                " ---> ~FRTeam keyword alert ~SB%s~SN regex timed out on %s"
+                % (getattr(alert, "pk", "?"), field)
+            )
+            return False
     return False
 
 
@@ -176,7 +195,13 @@ def _alert_recipients(team, tree, alert, feed_folders, at_unix):
             sched_fid, plan = nearest_schedule(tree, schedules, fid)
             eff_fid = sched_fid or fid
             duty = evaluate_duty(
-                plan, eff_fid, sorted(tree.assignees(eff_fid)), at=at_unix, time_off_map=tmap, viewers=viewers
+                plan,
+                eff_fid,
+                sorted(tree.assignees(eff_fid)),
+                at=at_unix,
+                time_off_map=tmap,
+                viewers=viewers,
+                include_next=False,
             )
             on_duty.update(duty["on_duty"])
         targets = sorted(uid for uid in on_duty if uid in viewers)

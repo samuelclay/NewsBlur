@@ -8,6 +8,7 @@ import datetime
 import io
 
 import xlsxwriter
+from django.core.cache import cache
 
 from apps.rss_feeds.models import Feed, MStory
 from apps.team import branding
@@ -22,17 +23,42 @@ from apps.team.models import (
     TeamMember,
 )
 
+REPORT_CACHE_TTL_SECONDS = 180
+
+
+def _report_cache_key(team, days):
+    return "team:weekly_report:%s:%s:%s" % (team.pk, int(days), int(team.folders_version or 0))
+
+
+def _branding_payload(brand):
+    return {
+        "white_label": brand["white_label"],
+        "show_newsblur_branding": brand["show_newsblur_branding"],
+        "accent_color": brand["accent_color"],
+        "logo_url": brand["logo_url"],
+    }
+
 
 def build_weekly_report(team, days=7, now=None):
     """Aggregate the past `days` (default 7) of team activity, folder volume, reading coverage, broken feeds, and
-    digest engagement into a structured report dict."""
+    digest engagement into a structured report dict. Counts stories in MongoDB and caches the built report
+    briefly (keyed by team, days, and folders_version) so JSON + exports don't recompute twice."""
+    brand = branding.effective_branding(team)
+    cache_key = _report_cache_key(team, days) if now is None else None
+    if cache_key:
+        cached = cache.get(cache_key)
+        if cached is not None:
+            out = dict(cached)
+            out["team_name"] = team.name
+            out["branding"] = _branding_payload(brand)
+            return out
+
     now = now or datetime.datetime.now()
     since = now - datetime.timedelta(days=days)
     since_date = since.date()
     tree = TeamFolderTree(team)
-    brand = branding.effective_branding(team)
 
-    # Stories received per folder over the past `days`.
+    # Stories received per folder over the past `days`, counted via MongoDB aggregation.
     team_feeds = list(TeamFeed.objects.filter(team_id=team.pk).values_list("feed_id", "team_folder_id"))
     folder_feed_map = {}
     all_feed_ids = set()
@@ -42,10 +68,22 @@ def build_weekly_report(team, days=7, now=None):
 
     feed_story_counts = {}
     if all_feed_ids:
-        for st in MStory.objects(story_feed_id__in=list(all_feed_ids), story_date__gte=since).only(
-            "story_feed_id"
-        ):
-            feed_story_counts[st.story_feed_id] = feed_story_counts.get(st.story_feed_id, 0) + 1
+        pipeline = [
+            {
+                "$match": {
+                    "story_feed_id": {"$in": list(all_feed_ids)},
+                    "story_date": {"$gte": since},
+                }
+            },
+            {
+                "$group": {
+                    "_id": "$story_feed_id",
+                    "count": {"$sum": 1},
+                }
+            },
+        ]
+        for row in MStory._get_collection().aggregate(pipeline):
+            feed_story_counts[row["_id"]] = int(row["count"])
 
     # Folder read/arrived counts from TeamFolderDay where recorded (`own` holds {"in", "read", ...}).
     day_totals = {}
@@ -148,17 +186,12 @@ def build_weekly_report(team, days=7, now=None):
         else 0
     )
 
-    return {
+    report = {
         "team_name": team.name,
         "period_start": since.strftime("%Y-%m-%d"),
         "period_end": now.strftime("%Y-%m-%d"),
         "days": days,
-        "branding": {
-            "white_label": brand["white_label"],
-            "show_newsblur_branding": brand["show_newsblur_branding"],
-            "accent_color": brand["accent_color"],
-            "logo_url": brand["logo_url"],
-        },
+        "branding": _branding_payload(brand),
         "summary": {
             "folders": len(folder_rows),
             "feeds": len(all_feed_ids),
@@ -177,6 +210,9 @@ def build_weekly_report(team, days=7, now=None):
         "top_feeds": top_feeds,
         "teammates": teammate_rows,
     }
+    if cache_key:
+        cache.set(cache_key, report, REPORT_CACHE_TTL_SECONDS)
+    return report
 
 
 def _hex_to_rgb_floats(hex_color):

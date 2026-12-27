@@ -16,6 +16,7 @@ from bs4 import BeautifulSoup
 from django.db import transaction
 
 from apps.rss_feeds.models import Feed, MStory
+from apps.search.models import SearchStory
 from apps.team.folders import TeamFolderTree, sees, visible_team_site_ids
 from apps.team.media_sources import search_team_transcripts
 from apps.team.models import Team, TeamActivity, TeamEntityTracker, TeamFeed, TeamFolder, TeamSavedSearch
@@ -24,6 +25,13 @@ MAX_SAVED_SEARCHES = 100
 MAX_ENTITY_TRACKERS = 100
 MAX_ALIASES_PER_ENTITY = 20
 MAX_SCAN_STORIES = 600
+ES_FEED_BATCH_SIZE = 2000
+
+
+def _folder_visible(tree, folder_id, user_id):
+    if folder_id is None:
+        return True
+    return folder_id in tree.folders and sees(tree.effective_audience(folder_id), user_id)
 
 
 def _plain_snippet(raw_html, terms=(), max_chars=240):
@@ -68,9 +76,87 @@ def _scoped_feed_ids(member, folder_id=None):
     return visible & folder_feeds, None
 
 
+def _format_story_hit(st, feeds, terms):
+    title = html_mod.unescape(st.story_title or "").strip()
+    author = (getattr(st, "story_author_name", "") or "").strip()
+    raw = getattr(st, "story_content_str", "") or getattr(st, "story_content", "") or ""
+    body_plain = BeautifulSoup(raw, "lxml").get_text(" ", strip=True) if "<" in raw else raw
+    feed = feeds.get(st.story_feed_id)
+    return {
+        "story_hash": st.story_hash,
+        "feed_id": st.story_feed_id,
+        "feed_title": (feed.feed_title if feed else "") or "Feed",
+        "title": title or "Untitled story",
+        "permalink": st.story_permalink or "",
+        "author": author,
+        "snippet": _plain_snippet(body_plain, terms=terms),
+        "published_at": int(st.story_date.timestamp()) if st.story_date else None,
+    }
+
+
+def _search_es_story_hashes(feed_ids, query, limit):
+    """Query Elasticsearch (`SearchStory`) filtered to `feed_ids`.
+    Returns matching story_hash strings, or None when Elasticsearch is unavailable."""
+    hashes = []
+    seen = set()
+    try:
+        for start in range(0, len(feed_ids), ES_FEED_BATCH_SIZE):
+            batch = feed_ids[start : start + ES_FEED_BATCH_SIZE]
+            batch_hashes = SearchStory.query(
+                feed_ids=batch,
+                query=query,
+                order="newest",
+                offset=0,
+                limit=limit,
+            )
+            for sh in batch_hashes or ():
+                if sh not in seen:
+                    seen.add(sh)
+                    hashes.append(sh)
+        if not hashes and not SearchStory.ES().ping():
+            return None
+    except Exception:
+        return None
+    return hashes
+
+
+def _scan_recent_mongo_stories(feed_ids, terms, feeds, since=None, limit=40):
+    """Bounded recent Mongo fallback used only for unindexed feeds or when Elasticsearch is unavailable."""
+    qs = MStory.objects(story_feed_id__in=feed_ids)
+    if since is not None:
+        qs = qs.filter(story_date__gte=since)
+    rows = list(qs.order_by("-story_date")[:MAX_SCAN_STORIES])
+    out = []
+    for st in rows:
+        title = html_mod.unescape(st.story_title or "").strip()
+        author = (getattr(st, "story_author_name", "") or "").strip()
+        raw = getattr(st, "story_content_str", "") or getattr(st, "story_content", "") or ""
+        body_plain = BeautifulSoup(raw, "lxml").get_text(" ", strip=True) if "<" in raw else raw
+        hay = ("%s %s %s" % (title, author, body_plain)).lower()
+        if all(t in hay for t in terms):
+            feed = feeds.get(st.story_feed_id)
+            out.append(
+                {
+                    "story_hash": st.story_hash,
+                    "feed_id": st.story_feed_id,
+                    "feed_title": (feed.feed_title if feed else "") or "Feed",
+                    "title": title or "Untitled story",
+                    "permalink": st.story_permalink or "",
+                    "author": author,
+                    "snippet": _plain_snippet(body_plain, terms=terms),
+                    "published_at": int(st.story_date.timestamp()) if st.story_date else None,
+                }
+            )
+            if len(out) >= limit:
+                break
+    return out
+
+
 def search_team_archive(member, query, folder_id=None, days=None, include_transcripts=True, limit=40):
     """Unified search across all stories the team has ever received in folders visible to `member`,
-    plus optional team podcast/video transcripts."""
+    plus optional team podcast/video transcripts. Queries Elasticsearch (`SearchStory`) for indexed
+    team feeds and falls back to a bounded recent Mongo scan only when feeds are unindexed or ES
+    is unavailable."""
     q_clean = " ".join((query or "").split())
     if not q_clean:
         return {
@@ -79,51 +165,75 @@ def search_team_archive(member, query, folder_id=None, days=None, include_transc
             "transcripts": [],
             "total_stories": 0,
             "total_transcripts": 0,
+            "partial_recent_only": False,
+            "search_scope": "archive",
         }, None
 
     feed_ids, err = _scoped_feed_ids(member, folder_id=folder_id)
     if err:
         return None, err
 
+    max_n = max(1, min(100, int(limit or 40)))
+    since = None
+    if days not in (None, ""):
+        try:
+            days_int = max(1, min(3650, int(days)))
+            since = datetime.datetime.utcnow() - datetime.timedelta(days=days_int)
+        except (TypeError, ValueError):
+            since = None
+
     stories_out = []
+    partial_recent_only = False
+    search_scope = "archive"
+
     if feed_ids:
         terms = [t.lower() for t in re.findall(r'"([^"]+)"|(\S+)', q_clean) for t in t if t][:8]
-        qs = MStory.objects(story_feed_id__in=list(feed_ids))
-        if days not in (None, ""):
-            try:
-                days_int = max(1, min(3650, int(days)))
-                qs = qs.filter(story_date__gte=datetime.datetime.utcnow() - datetime.timedelta(days=days_int))
-            except (TypeError, ValueError):
-                pass
-        rows = list(qs.order_by("-story_date")[:MAX_SCAN_STORIES])
-        feeds = {f.pk: f for f in Feed.objects.filter(pk__in={r.story_feed_id for r in rows})}
-        max_n = max(1, min(100, int(limit or 40)))
+        feeds = {
+            f.pk: f
+            for f in Feed.objects.filter(pk__in=list(feed_ids)).only("pk", "feed_title", "search_indexed")
+        }
+        indexed_feed_ids = sorted(fid for fid in feed_ids if feeds.get(fid) and feeds[fid].search_indexed)
+        indexed_set = set(indexed_feed_ids)
+        unindexed_feed_ids = sorted(fid for fid in feed_ids if fid not in indexed_set)
 
-        for st in rows:
-            title = html_mod.unescape(st.story_title or "").strip()
-            author = (getattr(st, "story_author_name", "") or "").strip()
-            raw = getattr(st, "story_content_str", "") or getattr(st, "story_content", "") or ""
-            body_plain = BeautifulSoup(raw, "lxml").get_text(" ", strip=True) if "<" in raw else raw
-            hay = ("%s %s %s" % (title, author, body_plain)).lower()
-            if all(t in hay for t in terms):
-                feed = feeds.get(st.story_feed_id)
-                stories_out.append(
-                    {
-                        "story_hash": st.story_hash,
-                        "feed_id": st.story_feed_id,
-                        "feed_title": (feed.feed_title if feed else "") or "Feed",
-                        "title": title or "Untitled story",
-                        "permalink": st.story_permalink or "",
-                        "author": author,
-                        "snippet": _plain_snippet(body_plain, terms=terms),
-                        "published_at": int(st.story_date.timestamp()) if st.story_date else None,
-                    }
-                )
-                if len(stories_out) >= max_n:
-                    break
+        stories_by_hash = {}
+        mongo_fallback_feeds = list(unindexed_feed_ids)
+
+        if indexed_feed_ids:
+            es_limit = min(max_n * 2, 200)
+            es_hashes = _search_es_story_hashes(indexed_feed_ids, q_clean, limit=es_limit)
+            if es_hashes is None:
+                mongo_fallback_feeds = sorted(feed_ids)
+                partial_recent_only = True
+                search_scope = "recent_only"
+            else:
+                if es_hashes:
+                    es_qs = MStory.objects(story_hash__in=es_hashes, story_feed_id__in=indexed_feed_ids)
+                    if since is not None:
+                        es_qs = es_qs.filter(story_date__gte=since)
+                    for st in es_qs.order_by("-story_date")[:max_n]:
+                        stories_by_hash[st.story_hash] = _format_story_hit(st, feeds, terms)
+                if unindexed_feed_ids:
+                    partial_recent_only = True
+                    search_scope = "recent_only"
+        else:
+            partial_recent_only = True
+            search_scope = "recent_only"
+
+        if mongo_fallback_feeds:
+            for item in _scan_recent_mongo_stories(
+                mongo_fallback_feeds, terms, feeds, since=since, limit=max_n
+            ):
+                stories_by_hash.setdefault(item["story_hash"], item)
+
+        stories_out = sorted(
+            stories_by_hash.values(),
+            key=lambda s: s.get("published_at") or 0,
+            reverse=True,
+        )[:max_n]
 
     transcripts_out = (
-        search_team_transcripts(member, query=q_clean, folder_id=folder_id, limit=min(20, int(limit or 40)))
+        search_team_transcripts(member, query=q_clean, folder_id=folder_id, limit=min(20, max_n))
         if include_transcripts
         else []
     )
@@ -135,6 +245,8 @@ def search_team_archive(member, query, folder_id=None, days=None, include_transc
         "transcripts": transcripts_out,
         "total_stories": len(stories_out),
         "total_transcripts": len(transcripts_out),
+        "partial_recent_only": partial_recent_only,
+        "search_scope": search_scope,
     }, None
 
 
@@ -203,7 +315,7 @@ def save_saved_search(member, payload, search_id=None):
 
         if search_id:
             row = TeamSavedSearch.objects.filter(team_id=team.pk, pk=search_id).first()
-            if not row:
+            if not row or not _folder_visible(tree, row.team_folder_id, member.user_id):
                 return None, "not_found"
             action = "saved_search_changed"
         else:
@@ -231,6 +343,10 @@ def delete_saved_search(member, search_id):
         team = Team.objects.select_for_update().get(pk=member.team_id)
         row = TeamSavedSearch.objects.filter(team_id=team.pk, pk=search_id).first()
         if not row:
+            return "not_found"
+        if row.team_folder_id is not None and not _folder_visible(
+            TeamFolderTree(team), row.team_folder_id, member.user_id
+        ):
             return "not_found"
         name = row.name
         row.delete()
@@ -372,7 +488,7 @@ def save_entity_tracker(member, payload, tracker_id=None):
 
         if tracker_id:
             row = TeamEntityTracker.objects.filter(team_id=team.pk, pk=tracker_id).first()
-            if not row:
+            if not row or not _folder_visible(tree, row.team_folder_id, member.user_id):
                 return None, "not_found"
             action = "entity_tracker_changed"
         else:
@@ -401,6 +517,10 @@ def delete_entity_tracker(member, tracker_id):
         team = Team.objects.select_for_update().get(pk=member.team_id)
         row = TeamEntityTracker.objects.filter(team_id=team.pk, pk=tracker_id).first()
         if not row:
+            return "not_found"
+        if row.team_folder_id is not None and not _folder_visible(
+            TeamFolderTree(team), row.team_folder_id, member.user_id
+        ):
             return "not_found"
         name = row.name
         row.delete()

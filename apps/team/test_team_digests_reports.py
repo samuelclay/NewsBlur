@@ -20,19 +20,23 @@ import datetime
 import io
 import json as stdlib_json
 import re
+import smtplib
+import time
 import xml.etree.ElementTree as ET
 import zipfile
 from unittest.mock import patch
 
+import anthropic
 import pytz
 from django.core import mail
+from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from PIL import Image
 
 from apps.rss_feeds.models import MStory
-from apps.team import branding, digests, team_briefing
+from apps.team import branding, digests, publishing, reports, team_briefing
 from apps.team.models import (
     Team,
     TeamActivity,
@@ -67,13 +71,29 @@ class DigestsReportsMixin(NotifySendMixin):
         self.rosa.email = "rosa@harbor.example.com"
         self.rosa.save(update_fields=["email"])
         self._created_story_hashes = []
+        self._clear_report_caches()
         self.addCleanup(self._clean_mongo_stories)
+        self.addCleanup(self._clear_report_caches)
+
+    def _clear_report_caches(self):
+        for days in (7, 14, 30, 90):
+            for ver in range(0, 6):
+                cache.delete("team:weekly_report:%s:%s:%s" % (self.team.pk, days, ver))
 
     def _clean_mongo_stories(self):
         if self._created_story_hashes:
             MStory.objects(story_hash__in=self._created_story_hashes).delete()
 
-    def _create_story(self, feed, title, content="<p>Public article body.</p>", hours_ago=2, idx=1):
+    def _create_story(
+        self,
+        feed,
+        title,
+        content="<p>Public article body.</p>",
+        hours_ago=2,
+        idx=1,
+        permalink=None,
+        image_urls="default",
+    ):
         guid = "step20-%s-%s" % (feed.pk, idx)
         story_hash = "%s:%s" % (feed.pk, guid[:6])
         when = datetime.datetime.utcnow() - datetime.timedelta(hours=hours_ago)
@@ -82,11 +102,13 @@ class DigestsReportsMixin(NotifySendMixin):
             story_guid=guid,
             story_hash=story_hash,
             story_title=title,
-            story_permalink="https://example.org/articles/%s-%s" % (feed.pk, idx),
+            story_permalink=(
+                permalink if permalink is not None else "https://example.org/articles/%s-%s" % (feed.pk, idx)
+            ),
             story_content=content,
             story_author_name="Staff Reporter",
             story_date=when,
-            image_urls=["https://example.org/img/%s.jpg" % idx],
+            image_urls=["https://example.org/img/%s.jpg" % idx] if image_urls == "default" else image_urls,
         )
         story.save()
         self._created_story_hashes.append(story_hash)
@@ -322,6 +344,148 @@ class Test_TeamDigestsAndTracking(DigestsReportsMixin, TestCase):
             digests.due_digests_sweep(now_utc=datetime.datetime(2026, 6, 10, 9, 30, tzinfo=pytz.UTC)), 0
         )
 
+    @override_settings(
+        EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+        ANTHROPIC_API_KEY="sk-ant-test-key",
+    )
+    def test_executive_digest_skips_llm_in_preview_and_bills_and_caches_on_send(self):
+        st = self._create_story(self.city, "Transit Expansion Vote", idx=11)
+        digest = TeamDigest.objects.create(
+            team=self.team,
+            team_folder=self.city_hall,
+            name="Executive Brief",
+            layout=TeamDigest.LAYOUT_EXECUTIVE,
+            include_ai_summary=True,
+            cadence=TeamDigest.CADENCE_DAILY,
+            send_hour=8,
+            timezone="UTC",
+            enabled=True,
+        )
+        TeamDigestRecipient.objects.create(digest=digest, email="exec@client.example.com")
+        cache_key = digests._executive_summary_cache_key(digest, [{"story_hash": st.story_hash}])
+        cache.delete(cache_key)
+        self.addCleanup(lambda: cache.delete(cache_key))
+
+        def fake_generate(provider_self, messages, model_id, max_tokens=4096, thinking_config=None):
+            provider_self._last_input_tokens = 420
+            provider_self._last_output_tokens = 77
+            return "Transit expansion dominates this week's regional news."
+
+        client = self._client_for(self.rosa)
+        with (
+            patch(
+                "apps.ask_ai.providers.AnthropicProvider.generate", autospec=True, side_effect=fake_generate
+            ) as mock_gen,
+            patch("apps.team.team_briefing.LLMCostTracker.record_usage") as mock_cost,
+        ):
+            # Preview must NOT invoke the LLM or burn credits.
+            prev = client.post(
+                reverse("team-digests-preview"), {"team_id": self.team.pk, "digest_id": digest.pk}
+            )
+            self.assertEqual(prev.json()["code"], 1)
+            mock_gen.assert_not_called()
+            mock_cost.assert_not_called()
+
+            # Real send unpacks get_provider, records real token counts to team owner, and caches summary.
+            mail.outbox.clear()
+            send = digests.send_digest_now(digest)
+            self.assertIsNotNone(send)
+            self.assertEqual(mock_gen.call_count, 1)
+            mock_cost.assert_called_once()
+            self.assertEqual(mock_cost.call_args.kwargs["feature"], "team_digest")
+            self.assertEqual(mock_cost.call_args.kwargs["user_id"], self.team.owner_id)
+            self.assertEqual(mock_cost.call_args.kwargs["input_tokens"], 420)
+            self.assertEqual(mock_cost.call_args.kwargs["output_tokens"], 77)
+            self.assertIn("Transit expansion dominates", mail.outbox[0].alternatives[0][0])
+
+            # Second send with the same story set reuses cached summary without calling LLM again.
+            digest.refresh_from_db()
+            digests.send_digest_now(digest)
+            self.assertEqual(mock_gen.call_count, 1)
+
+            # With cache cleared and AI credits paused, send skips LLM and falls back cleanly.
+            cache.delete(cache_key)
+            digest.refresh_from_db()
+            with patch("apps.team.team_briefing.ai_credits.can_run", return_value=False):
+                send_paused = digests.send_digest_now(digest)
+            self.assertIsNotNone(send_paused)
+            self.assertEqual(mock_gen.call_count, 1)
+            self.assertIn("top stories curated", send_paused.ai_summary)
+
+    @override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend")
+    def test_digest_recipient_error_does_not_abort_later_recipients_or_resend_on_second_sweep(self):
+        self._create_story(self.city, "Bridge Opening Announced", idx=12)
+        digest = TeamDigest.objects.create(
+            team=self.team,
+            team_folder=self.city_hall,
+            name="Resilient Daily",
+            layout=TeamDigest.LAYOUT_COMPACT,
+            cadence=TeamDigest.CADENCE_DAILY,
+            send_hour=10,
+            timezone="UTC",
+            enabled=True,
+        )
+        TeamDigestRecipient.objects.create(digest=digest, email="first@client.example.com")
+        TeamDigestRecipient.objects.create(digest=digest, email="bad@client.example.com")
+        TeamDigestRecipient.objects.create(digest=digest, email="third@client.example.com")
+
+        delivered_to = []
+
+        def flaky_send(msg_self, fail_silently=False):
+            if msg_self.to == ["bad@client.example.com"]:
+                raise smtplib.SMTPException("550 mailbox unavailable")
+            delivered_to.extend(msg_self.to)
+            return 1
+
+        sweep_time = datetime.datetime(2026, 6, 11, 10, 0, tzinfo=pytz.UTC)
+        with patch("django.core.mail.EmailMultiAlternatives.send", autospec=True, side_effect=flaky_send):
+            first_count = digests.due_digests_sweep(now_utc=sweep_time)
+            self.assertEqual(first_count, 1)
+            self.assertEqual(delivered_to, ["first@client.example.com", "third@client.example.com"])
+
+            # A second sweep 15 minutes later sends nothing because last_sent_date was claimed atomically.
+            second_count = digests.due_digests_sweep(now_utc=sweep_time + datetime.timedelta(minutes=15))
+            self.assertEqual(second_count, 0)
+            self.assertEqual(delivered_to, ["first@client.example.com", "third@client.example.com"])
+
+            # Overlapping worker holding a stale digest (last_sent_date=None) is skipped by atomic claim.
+            stale_digest = TeamDigest(
+                pk=digest.pk,
+                team=self.team,
+                team_folder=self.city_hall,
+                name=digest.name,
+                last_sent_date=None,
+            )
+            self.assertIsNone(digests.send_digest_now(stale_digest))
+            self.assertEqual(delivered_to, ["first@client.example.com", "third@client.example.com"])
+
+    def test_digest_unsubscribe_token_works_after_90_days(self):
+        digest = TeamDigest.objects.create(
+            team=self.team,
+            team_folder=self.city_hall,
+            name="Long-Lived Digest",
+            cadence=TeamDigest.CADENCE_WEEKLY,
+            enabled=True,
+        )
+        rcpt = TeamDigestRecipient.objects.create(digest=digest, email="reader@client.example.com")
+        two_hundred_days_ago = time.time() - (200 * 24 * 60 * 60)
+        with patch("django.core.signing.time.time", return_value=two_hundred_days_ago):
+            old_token = digests.unsub_token(rcpt.pk)
+
+        # Lookup validates without modifying the row.
+        name, ok = digests.lookup_unsubscribe_token(old_token)
+        self.assertTrue(ok)
+        self.assertEqual(name, "Long-Lived Digest")
+        rcpt.refresh_from_db()
+        self.assertFalse(rcpt.unsubscribed)
+
+        # Unsubscribe succeeds even though the token is older than 90 days.
+        name, ok = digests.unsubscribe_by_token(old_token)
+        self.assertTrue(ok)
+        self.assertEqual(name, "Long-Lived Digest")
+        rcpt.refresh_from_db()
+        self.assertTrue(rcpt.unsubscribed)
+
 
 class Test_TeamDailyBriefing(DigestsReportsMixin, TestCase):
     @override_settings(
@@ -395,6 +559,86 @@ class Test_TeamDailyBriefing(DigestsReportsMixin, TestCase):
             self.assertEqual(team_briefing.generate_due_team_briefings(now_utc=tomorrow_7am), 1)
         self.assertEqual(TeamBriefing.objects.filter(team=self.team).count(), 2)
 
+    @override_settings(
+        EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend",
+        ANTHROPIC_API_KEY="sk-ant-test-key",
+    )
+    def test_briefing_goes_through_get_provider_records_real_tokens_and_sanitizes_xss(self):
+        self._create_story(self.city, "Port Logistics Report", idx=22)
+        client = self._client_for(self.marta)
+
+        def fake_generate(provider_self, messages, model_id, max_tokens=4096, thinking_config=None):
+            provider_self._last_input_tokens = 612
+            provider_self._last_output_tokens = 148
+            return (
+                "<h3>City Hall</h3>"
+                '<p>Read <a href="https://example.org/report" onclick="evil()">the report</a> and '
+                '<a href="javascript:alert(1)">bad</a>.</p>'
+                "<script>alert('xss')</script>"
+                '<img src=x onerror="alert(2)">'
+                "<ul><li><strong>Key update</strong> shipped.</li></ul>"
+            )
+
+        with (
+            patch(
+                "apps.ask_ai.providers.AnthropicProvider.generate", autospec=True, side_effect=fake_generate
+            ) as mock_gen,
+            patch("apps.team.team_briefing.LLMCostTracker.record_usage") as mock_cost,
+        ):
+            resp = client.post(
+                reverse("team-briefing-generate"), {"team_id": self.team.pk, "send_email": "0"}
+            )
+        data = resp.json()
+        self.assertEqual(data["code"], 1)
+        mock_gen.assert_called_once()
+        mock_cost.assert_called_once()
+        self.assertEqual(mock_cost.call_args.kwargs["input_tokens"], 612)
+        self.assertEqual(mock_cost.call_args.kwargs["output_tokens"], 148)
+        self.assertEqual(mock_cost.call_args.kwargs["user_id"], self.team.owner_id)
+        self.assertNotEqual(data["briefing"]["model"], "fallback")
+
+        html_out = data["briefing"]["summary_html"]
+        self.assertNotIn("<script", html_out)
+        self.assertNotIn("alert(", html_out)
+        self.assertNotIn("<img", html_out)
+        self.assertNotIn("onerror", html_out)
+        self.assertNotIn("onclick", html_out)
+        self.assertNotIn("javascript:", html_out)
+        self.assertIn("https://example.org/report", html_out)
+        self.assertIn("<strong>Key update</strong>", html_out)
+        self.assertIn("<h3>City Hall</h3>", html_out)
+
+        # Provider LLM_EXCEPTIONS fall back gracefully instead of crashing.
+        conn_err = anthropic.APIConnectionError(request=None)
+        with patch("apps.ask_ai.providers.AnthropicProvider.generate", side_effect=conn_err):
+            err_resp = client.post(
+                reverse("team-briefing-generate"), {"team_id": self.team.pk, "send_email": "0"}
+            )
+        self.assertEqual(err_resp.json()["code"], 1)
+        self.assertEqual(err_resp.json()["briefing"]["model"], "fallback")
+
+    @override_settings(ANTHROPIC_API_KEY="", OPENAI_API_KEY="")
+    def test_briefing_filters_javascript_story_permalink(self):
+        self._create_story(
+            self.city,
+            "Malicious Link Story",
+            permalink="javascript:alert(document.cookie)",
+            idx=23,
+        )
+        self._create_story(
+            self.city,
+            "Safe Link Story",
+            permalink="https://example.org/safe-story",
+            idx=24,
+        )
+        briefing, err = team_briefing.generate_team_briefing(self.team, send_email=False)
+        self.assertIsNone(err)
+        self.assertNotIn("javascript:", briefing.summary_html)
+        self.assertIn("https://example.org/safe-story", briefing.summary_html)
+        by_title = {s["title"]: s for s in briefing.sections[0]["stories"]}
+        self.assertEqual(by_title["Malicious Link Story"]["permalink"], "")
+        self.assertEqual(by_title["Safe Link Story"]["permalink"], "https://example.org/safe-story")
+
 
 class Test_TeamWeeklyReportsExport(DigestsReportsMixin, TestCase):
     def test_weekly_report_json_pdf_excel_csv_and_white_label(self):
@@ -463,6 +707,40 @@ class Test_TeamWeeklyReportsExport(DigestsReportsMixin, TestCase):
         self.assertEqual(
             anon.get(reverse("team-reports-weekly-export"), {"team_id": self.team.pk}).status_code, 403
         )
+
+    def test_weekly_report_counts_via_mongo_aggregation_and_caches_between_json_and_export(self):
+        self._create_story(self.city, "Transit Story A", idx=31)
+        self._create_story(self.city, "Transit Story B", idx=32)
+        self._create_story(self.rival, "Competitor Story C", idx=33)
+        self._clear_report_caches()
+
+        real_coll = MStory._get_collection()
+        agg_calls = []
+
+        class CountingCollection:
+            def aggregate(self, pipeline, *args, **kwargs):
+                agg_calls.append(pipeline)
+                return real_coll.aggregate(pipeline, *args, **kwargs)
+
+        client = self._client_for(self.rosa)
+        with patch.object(MStory, "_get_collection", return_value=CountingCollection()):
+            json_resp = client.get(reverse("team-reports-weekly"), {"team_id": self.team.pk, "days": "7"})
+            csv_resp = client.get(
+                reverse("team-reports-weekly-export"),
+                {"team_id": self.team.pk, "days": "7", "format": "csv"},
+            )
+            self.assertEqual(json_resp.status_code, 200)
+            self.assertEqual(csv_resp.status_code, 200)
+            self.assertEqual(json_resp.json()["report"]["summary"]["stories_received"], 3)
+            # JSON + export share one cached report, so Mongo aggregation ran only once.
+            self.assertEqual(len(agg_calls), 1)
+
+            # Bumping folders_version invalidates the cache so the next request recomputes.
+            Team.bump_folders_version(self.team.pk)
+            self.team.refresh_from_db()
+            rebuilt = reports.build_weekly_report(self.team, days=7)
+            self.assertEqual(rebuilt["summary"]["stories_received"], 3)
+            self.assertEqual(len(agg_calls), 2)
 
 
 class Test_TeamFolderPublishingAndPrivacy(DigestsReportsMixin, TestCase):
@@ -615,3 +893,35 @@ class Test_TeamFolderPublishingAndPrivacy(DigestsReportsMixin, TestCase):
         self.assertEqual(anon.get(json_path).status_code, 404)
         self.assertEqual(anon.get(widget_path).status_code, 404)
         self.assertEqual(anon.get(widget_js_path).status_code, 404)
+
+    def test_feedburner_tracking_pixel_not_used_as_thumbnail_in_publishing_or_digests(self):
+        self._create_story(
+            self.city,
+            "Tracked Article",
+            content='<p>Body text.</p><img src="https://feeds.feedburner.com/~r/example/~4/pixel" width="1" height="1" />',
+            idx=41,
+            image_urls=[],
+        )
+        pub = TeamFolderPublish.objects.create(
+            team=self.team,
+            team_folder=self.city_hall,
+            public_page_enabled=True,
+            public_page_token="tok-pixel-page",
+            feed_enabled=True,
+            feed_token="tok-pixel-feed",
+        )
+        feed_json = publishing.render_json_feed(pub)
+        self.assertEqual(len(feed_json["items"]), 1)
+        self.assertNotIn("image", feed_json["items"][0])
+        self.assertNotIn("feedburner.com", publishing.render_public_page_html(pub))
+
+        digest = TeamDigest.objects.create(
+            team=self.team,
+            team_folder=self.city_hall,
+            name="Pixel Check Digest",
+            layout=TeamDigest.LAYOUT_MAGAZINE,
+            cadence=TeamDigest.CADENCE_DAILY,
+        )
+        digest_stories = digests.collect_digest_stories(digest)
+        self.assertEqual(len(digest_stories), 1)
+        self.assertEqual(digest_stories[0]["thumbnail"], "")

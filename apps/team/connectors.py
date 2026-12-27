@@ -21,7 +21,7 @@ from apps.rss_feeds.models import Feed, MStory
 from apps.team import channel_secrets
 from apps.team.folders import visible_team_site_ids
 from apps.team.models import Team, TeamActivity, TeamConnector, TeamConnectorPush
-from utils.url_safety import UnsafeUrlError, validate_public_url
+from utils.url_safety import UnsafeUrlError, safe_requests_request, validate_public_url
 
 MAX_CONNECTORS_PER_TEAM = 40
 TAG_STRIP_RE = re.compile(r"<[^>]+>")
@@ -625,25 +625,41 @@ def _execute_connector_push(conn, story_data, note="", team_name=""):
         conn, creds, story_data, note=note, team_name=team_name
     )
     try:
-        resp = requests.post(url, json=body, params=params, headers=headers, timeout=12)
+        resp = safe_requests_request(
+            "POST",
+            url,
+            json=body,
+            params=params,
+            headers=headers,
+            timeout=12,
+            allow_redirects=False,
+        )
         ok = 200 <= resp.status_code < 300
         ext_id, ext_url = "", ""
         err_msg = ""
-        try:
-            rj = resp.json()
-        except ValueError:
-            rj = {}
         if ok:
-            if conn.provider == TeamConnector.PROVIDER_LINEAR and rj.get("errors"):
+            try:
+                rj = resp.json()
+            except ValueError:
+                rj = {}
+            if conn.provider == TeamConnector.PROVIDER_LINEAR and isinstance(rj, dict) and rj.get("errors"):
                 ok = False
-                err_msg = str(rj["errors"][0].get("message") or "Linear GraphQL error")[:220]
+                err_msg = "Linear GraphQL error"
             else:
                 ext_id, ext_url = _extract_external_ref(conn, rj)
+        elif resp.is_redirect or 300 <= resp.status_code < 400:
+            err_msg = "Redirect blocked (HTTP %s)" % resp.status_code
         else:
-            err_msg = ("HTTP %s: %s" % (resp.status_code, (resp.text or "")[:160])).strip()
+            err_msg = "HTTP %s" % resp.status_code
         return ok, resp.status_code, ext_id, ext_url, err_msg
+    except UnsafeUrlError:
+        return False, None, "", "", "Blocked unsafe destination URL"
+    except requests.Timeout:
+        return False, None, "", "", "Request timed out"
+    except requests.RequestException as exc:
+        return False, None, "", "", "Connection error (%s)" % type(exc).__name__
     except Exception as exc:
-        return False, None, "", "", str(exc)[:220]
+        return False, None, "", "", "Delivery error (%s)" % type(exc).__name__
 
 
 def test_connector(member, connector_id):

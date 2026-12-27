@@ -8,18 +8,24 @@
 
 import datetime
 import html as html_mod
+import io
 import re
 import urllib.parse
 
+import pytz
+import redis
 from django.conf import settings
+from django.contrib.auth.models import User
 from django.db import transaction
 
+from apps.profile.models import Profile
 from apps.rss_feeds.models import Feed, MStory
 from apps.team.folders import TeamFolderTree, visible_team_site_ids
 from apps.team.models import Team, TeamActivity, TeamFeed, TeamFolder, TeamStoryTranscript
 from apps.team.sites import add_team_site
+from utils import log as logging
 from utils.llm_costs import LLMCostTracker
-from utils.url_safety import UnsafeUrlError, validate_public_url
+from utils.url_safety import UnsafeUrlError, safe_requests_get, validate_public_url
 
 REDDIT_SHORT_RE = re.compile(r"^/?r/([A-Za-z0-9_]{2,40})/?$", re.IGNORECASE)
 REDDIT_URL_RE = re.compile(
@@ -44,6 +50,89 @@ APPLE_PODCAST_RE = re.compile(
 )
 
 MAX_TRANSCRIPT_CHARS = 250_000
+MAX_MEDIA_BYTES = 20 * 1024 * 1024
+DAILY_TRANSCRIPTION_LIMIT = 20
+_TRANSCRIPTION_COUNTER_TTL = 48 * 60 * 60
+
+# media_sources.py: atomically check and consume one daily Whisper transcription slot for a team.
+_CONSUME_TRANSCRIPTION_QUOTA = """
+local limit = tonumber(ARGV[1])
+local ttl = tonumber(ARGV[2])
+local current = tonumber(redis.call('GET', KEYS[1]) or '0')
+if current >= limit then
+    return 0
+end
+local updated = redis.call('INCR', KEYS[1])
+if updated == 1 then
+    redis.call('EXPIRE', KEYS[1], ttl)
+end
+return updated
+"""
+
+
+def _redis():
+    return redis.Redis(connection_pool=settings.REDIS_POOL)
+
+
+def _team_timezone(team):
+    tz_name = "UTC"
+    if team and team.owner_id:
+        owner_profile = Profile.objects.filter(user_id=team.owner_id).only("timezone").first()
+        if owner_profile and owner_profile.timezone:
+            tz_name = str(owner_profile.timezone)
+    try:
+        return pytz.timezone(tz_name)
+    except pytz.UnknownTimeZoneError:
+        return pytz.UTC
+
+
+def _daily_transcription_key(team, now=None):
+    tz = _team_timezone(team)
+    now_utc = now or datetime.datetime.now(pytz.UTC)
+    if now_utc.tzinfo is None:
+        now_utc = pytz.UTC.localize(now_utc)
+    local_day = now_utc.astimezone(tz).date().isoformat()
+    return "team:transcribe:daily:%s:%s" % (team.pk, local_day)
+
+
+def daily_transcription_count(team, now=None):
+    """Number of Whisper transcriptions this team has started in the current local day."""
+    return int(_redis().get(_daily_transcription_key(team, now=now)) or 0)
+
+
+def can_transcribe_for_team(team, now=None):
+    """Whether `team` still has daily Whisper transcription quota remaining (mirrors apps/describe/usage.py)."""
+    return daily_transcription_count(team, now=now) < DAILY_TRANSCRIPTION_LIMIT
+
+
+def consume_transcription_quota(team, now=None):
+    """Atomically claim one daily transcription slot for `team`. Returns True when within limit, else False."""
+    key = _daily_transcription_key(team, now=now)
+    return bool(
+        _redis().eval(
+            _CONSUME_TRANSCRIPTION_QUOTA,
+            1,
+            key,
+            DAILY_TRANSCRIPTION_LIMIT,
+            _TRANSCRIPTION_COUNTER_TTL,
+        )
+    )
+
+
+def _read_bounded_bytes(resp, max_bytes):
+    """Read at most `max_bytes` from a streamed `requests.Response` without buffering huge media files."""
+    chunks = []
+    total = 0
+    for chunk in resp.iter_content(chunk_size=65536):
+        if not chunk:
+            continue
+        remaining = max_bytes - total
+        if len(chunk) >= remaining:
+            chunks.append(chunk[:remaining])
+            break
+        chunks.append(chunk)
+        total += len(chunk)
+    return b"".join(chunks)
 
 
 def detect_source_kind(feed_address, feed_title=""):
@@ -234,22 +323,17 @@ def _normalize_segments(raw_segments):
 
 
 def _transcribe_audio_with_provider(team, media_url, actor_id=None):
-    """Best-effort transcription using configured OpenAI Whisper when an audio URL is supplied without manual
-    transcript text. Returns (transcript_text, segments, duration_seconds, model_name)."""
+    """Download up to `MAX_MEDIA_BYTES` via `safe_requests_get` (redirect/IP SSRF-safe) and transcribe
+    with OpenAI Whisper. Returns `(transcript_text, segments, duration_seconds, model_name)`."""
     if not media_url or not getattr(settings, "OPENAI_API_KEY", None):
         return "", [], 0, ""
     try:
-        validate_public_url(media_url)
-    except UnsafeUrlError:
-        return "", [], 0, ""
-    try:
-        import io
+        with safe_requests_get(media_url, timeout=25, stream=True) as resp:
+            resp.raise_for_status()
+            audio_bytes = _read_bounded_bytes(resp, MAX_MEDIA_BYTES)
+        if not audio_bytes:
+            return "", [], 0, ""
 
-        import requests
-
-        resp = requests.get(media_url, timeout=25, stream=True)
-        resp.raise_for_status()
-        audio_bytes = resp.content[: 20 * 1024 * 1024]
         from openai import OpenAI
 
         client = OpenAI(api_key=settings.OPENAI_API_KEY)
@@ -281,7 +365,11 @@ def _transcribe_audio_with_provider(team, media_url, actor_id=None):
             metadata={"team_id": team.pk, "actor_id": actor_id},
         )
         return text, _normalize_segments(segs), duration, "whisper-1"
-    except Exception:
+    except UnsafeUrlError as exc:
+        logging.debug(" ---> Blocked unsafe media_url for team %s transcription: %s" % (team.pk, exc))
+        return "", [], 0, ""
+    except Exception as exc:
+        logging.error(" ---> Team transcription failed for team %s: %s" % (team.pk, exc))
         return "", [], 0, ""
 
 
@@ -325,19 +413,10 @@ def serialize_transcript(tr, query=""):
     }
 
 
-def save_or_transcribe_story(
-    member,
-    story_hash,
-    feed_id=None,
-    story_title="",
-    story_permalink="",
-    media_kind="",
-    media_url="",
-    transcript_text="",
-    segments=None,
-    duration_seconds=0,
+def _resolve_transcript_story(
+    member, story_hash, feed_id=None, story_title="", story_permalink="", media_kind=""
 ):
-    """Save or generate a team-searchable podcast/video transcript for a story in a visible team folder."""
+    """Validate team status, story hash, and folder visibility for a transcript save or queue request."""
     if member.team.status != Team.STATUS_ACTIVE:
         return None, "team_inactive"
     story_hash = (story_hash or "").strip()[:64]
@@ -361,7 +440,6 @@ def save_or_transcribe_story(
 
     clean_title = " ".join((story_title or (story.story_title if story else "") or "").split())[:300]
     clean_link = (story_permalink or (story.story_permalink if story else "") or "").strip()[:764]
-    clean_media_url = (media_url or "").strip()[:764]
     feed = Feed.objects.filter(pk=feed_id).first()
     inferred_kind = detect_source_kind(feed.feed_address if feed else "", feed.feed_title if feed else "")
     kind = (media_kind or "").strip().lower()
@@ -369,50 +447,255 @@ def save_or_transcribe_story(
         kind = (
             TeamStoryTranscript.KIND_VIDEO if inferred_kind == "youtube" else TeamStoryTranscript.KIND_PODCAST
         )
+    return {
+        "story_hash": story_hash,
+        "feed_id": feed_id,
+        "story_title": html_mod.unescape(clean_title),
+        "story_permalink": clean_link,
+        "media_kind": kind,
+    }, None
 
+
+def _persist_transcript(
+    team,
+    actor,
+    story_hash,
+    feed_id,
+    story_title,
+    story_permalink,
+    media_kind,
+    media_url,
+    transcript_text,
+    segments,
+    duration_seconds,
+    model_used,
+):
+    with transaction.atomic():
+        tr, _ = TeamStoryTranscript.objects.update_or_create(
+            team=team,
+            story_hash=story_hash,
+            defaults={
+                "feed_id": feed_id,
+                "story_title": story_title,
+                "story_permalink": story_permalink,
+                "media_kind": media_kind,
+                "media_url": media_url,
+                "transcript_text": transcript_text,
+                "segments": segments,
+                "duration_seconds": duration_seconds,
+                "model": model_used,
+                "created_by": actor,
+                "created_date": datetime.datetime.now(),
+            },
+        )
+        if actor is not None:
+            TeamActivity.log(
+                team,
+                actor,
+                "story_transcribed",
+                story_hash=story_hash,
+                story_title=tr.story_title,
+                media_kind=media_kind,
+            )
+    return tr
+
+
+def run_transcription(
+    team_id,
+    actor_id,
+    story_hash,
+    feed_id,
+    story_title="",
+    story_permalink="",
+    media_kind="",
+    media_url="",
+    duration_seconds=0,
+):
+    """Synchronous worker helper called by the `TranscribeTeamMedia` Celery task: downloads media
+    through `safe_requests_get` (capped at `MAX_MEDIA_BYTES`), runs Whisper, and stores the transcript."""
+    team = Team.objects.filter(pk=team_id, status=Team.STATUS_ACTIVE).first()
+    if not team:
+        return None
+    actor = User.objects.filter(pk=actor_id).first() if actor_id else None
+    text, norm_segments, dur_out, model_used = _transcribe_audio_with_provider(
+        team, media_url, actor_id=actor_id
+    )
+    if not text:
+        return None
+    dur = max(0, int(duration_seconds or 0))
+    if dur_out and not dur:
+        dur = dur_out
+    kind = (
+        media_kind
+        if media_kind in dict(TeamStoryTranscript.KIND_CHOICES)
+        else TeamStoryTranscript.KIND_PODCAST
+    )
+    tr = _persist_transcript(
+        team=team,
+        actor=actor,
+        story_hash=(story_hash or "").strip()[:64],
+        feed_id=int(feed_id),
+        story_title=html_mod.unescape(" ".join((story_title or "").split())[:300]),
+        story_permalink=(story_permalink or "").strip()[:764],
+        media_kind=kind,
+        media_url=(media_url or "").strip()[:764],
+        transcript_text=text[:MAX_TRANSCRIPT_CHARS],
+        segments=norm_segments,
+        duration_seconds=dur,
+        model_used=model_used,
+    )
+    return serialize_transcript(tr)
+
+
+def queue_transcription(
+    member,
+    story_hash,
+    feed_id=None,
+    story_title="",
+    story_permalink="",
+    media_kind="",
+    media_url="",
+    duration_seconds=0,
+):
+    """Validate URL safety and daily per-team transcription quota, then enqueue `TranscribeTeamMedia`
+    so audio download and Whisper transcription run in Celery instead of a web worker."""
+    ctx, err = _resolve_transcript_story(
+        member,
+        story_hash,
+        feed_id=feed_id,
+        story_title=story_title,
+        story_permalink=story_permalink,
+        media_kind=media_kind,
+    )
+    if err:
+        return None, err
+
+    clean_media_url = (media_url or "").strip()[:764]
+    if not clean_media_url:
+        return None, "invalid_transcript"
+    try:
+        validate_public_url(clean_media_url)
+    except UnsafeUrlError:
+        return None, "unsafe_source_url"
+    if not getattr(settings, "OPENAI_API_KEY", None):
+        return None, "invalid_transcript"
+    if not consume_transcription_quota(member.team):
+        return None, "transcription_limit"
+
+    from apps.team.tasks import TranscribeTeamMedia
+
+    dur = max(0, int(duration_seconds or 0))
+    TranscribeTeamMedia.delay(
+        team_id=member.team_id,
+        actor_id=member.user_id,
+        story_hash=ctx["story_hash"],
+        feed_id=ctx["feed_id"],
+        story_title=ctx["story_title"],
+        story_permalink=ctx["story_permalink"],
+        media_kind=ctx["media_kind"],
+        media_url=clean_media_url,
+        duration_seconds=dur,
+    )
+    return {
+        "status": "queued",
+        "queued": True,
+        "feed_id": ctx["feed_id"],
+        "story_hash": ctx["story_hash"],
+        "story_title": ctx["story_title"],
+        "story_permalink": ctx["story_permalink"],
+        "media_kind": ctx["media_kind"],
+        "media_url": clean_media_url,
+    }, None
+
+
+def save_or_transcribe_story(
+    member,
+    story_hash,
+    feed_id=None,
+    story_title="",
+    story_permalink="",
+    media_kind="",
+    media_url="",
+    transcript_text="",
+    segments=None,
+    duration_seconds=0,
+    async_transcribe=True,
+):
+    """Save a manual team-searchable transcript immediately, or queue async Whisper transcription
+    (in Celery via `TranscribeTeamMedia`) when only `media_url` is supplied."""
+    ctx, err = _resolve_transcript_story(
+        member,
+        story_hash,
+        feed_id=feed_id,
+        story_title=story_title,
+        story_permalink=story_permalink,
+        media_kind=media_kind,
+    )
+    if err:
+        return None, err
+
+    clean_media_url = (media_url or "").strip()[:764]
     norm_segments = _normalize_segments(segments)
     text = (transcript_text or "").strip()[:MAX_TRANSCRIPT_CHARS]
     if not text and norm_segments:
         text = " ".join(s["text"] for s in norm_segments)[:MAX_TRANSCRIPT_CHARS]
-    model_used = "manual" if text else ""
     dur = max(0, int(duration_seconds or 0))
 
-    if not text and clean_media_url:
-        text, norm_segments, dur_out, model_used = _transcribe_audio_with_provider(
-            member.team, clean_media_url, actor_id=member.user_id
+    if text:
+        tr = _persist_transcript(
+            team=member.team,
+            actor=member.user,
+            story_hash=ctx["story_hash"],
+            feed_id=ctx["feed_id"],
+            story_title=ctx["story_title"],
+            story_permalink=ctx["story_permalink"],
+            media_kind=ctx["media_kind"],
+            media_url=clean_media_url,
+            transcript_text=text,
+            segments=norm_segments,
+            duration_seconds=dur,
+            model_used="manual",
         )
-        if dur_out and not dur:
-            dur = dur_out
-    if not text:
+        return serialize_transcript(tr), None
+
+    if not clean_media_url:
         return None, "invalid_transcript"
 
-    with transaction.atomic():
-        tr, _ = TeamStoryTranscript.objects.update_or_create(
-            team=member.team,
-            story_hash=story_hash,
-            defaults={
-                "feed_id": feed_id,
-                "story_title": html_mod.unescape(clean_title),
-                "story_permalink": clean_link,
-                "media_kind": kind,
-                "media_url": clean_media_url,
-                "transcript_text": text,
-                "segments": norm_segments,
-                "duration_seconds": dur,
-                "model": model_used,
-                "created_by": member.user,
-                "created_date": datetime.datetime.now(),
-            },
+    if async_transcribe:
+        return queue_transcription(
+            member,
+            ctx["story_hash"],
+            feed_id=ctx["feed_id"],
+            story_title=ctx["story_title"],
+            story_permalink=ctx["story_permalink"],
+            media_kind=ctx["media_kind"],
+            media_url=clean_media_url,
+            duration_seconds=dur,
         )
-        TeamActivity.log(
-            member.team,
-            member.user,
-            "story_transcribed",
-            story_hash=story_hash,
-            story_title=tr.story_title,
-            media_kind=kind,
-        )
-    return serialize_transcript(tr), None
+
+    try:
+        validate_public_url(clean_media_url)
+    except UnsafeUrlError:
+        return None, "unsafe_source_url"
+    if not getattr(settings, "OPENAI_API_KEY", None):
+        return None, "invalid_transcript"
+    if not consume_transcription_quota(member.team):
+        return None, "transcription_limit"
+
+    tr_data = run_transcription(
+        team_id=member.team_id,
+        actor_id=member.user_id,
+        story_hash=ctx["story_hash"],
+        feed_id=ctx["feed_id"],
+        story_title=ctx["story_title"],
+        story_permalink=ctx["story_permalink"],
+        media_kind=ctx["media_kind"],
+        media_url=clean_media_url,
+        duration_seconds=dur,
+    )
+    if not tr_data:
+        return None, "invalid_transcript"
+    return tr_data, None
 
 
 def search_team_transcripts(member, query="", folder_id=None, media_kind="", limit=30):

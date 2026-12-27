@@ -9,7 +9,7 @@ import re
 
 from django.db import transaction
 
-from apps.team.folders import TeamFolderTree
+from apps.team.folders import TeamFolderTree, sees
 from apps.team.models import (
     Team,
     TeamActivity,
@@ -28,7 +28,9 @@ HEX_COLOR_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
 
 
 def _sync_group_folder_access(team, group):
-    """Ensure every member of `group` has access (`TeamFolderMember`) to every folder shared with `group`."""
+    """Ensure every member of `group` has access (`TeamFolderMember`) to every folder shared with `group`.
+    Rows created by a group record `granted_by_group_id=group.pk`; existing rows (such as direct shares
+    with `granted_by_group_id=None`) are left untouched."""
     member_uids = list(TeamGroupMember.objects.filter(group=group).values_list("user_id", flat=True))
     folder_ids = list(TeamGroupFolder.objects.filter(group=group).values_list("team_folder_id", flat=True))
     if not member_uids or not folder_ids:
@@ -41,7 +43,12 @@ def _sync_group_folder_access(team, group):
         ).values_list("team_folder_id", "user_id")
     )
     to_create = [
-        TeamFolderMember(team_folder_id=fid, user_id=uid, kind=TeamFolderMember.KIND_AUDIENCE)
+        TeamFolderMember(
+            team_folder_id=fid,
+            user_id=uid,
+            kind=TeamFolderMember.KIND_AUDIENCE,
+            granted_by_group_id=group.pk,
+        )
         for fid in folder_ids
         for uid in member_uids
         if (fid, uid) not in existing
@@ -51,26 +58,112 @@ def _sync_group_folder_access(team, group):
         Team.bump_folders_version(team.pk)
 
 
+def _revoke_group_folder_access(team, group_ids, user_ids=None, folder_ids=None):
+    """Revoke `TeamFolderMember(kind=KIND_AUDIENCE)` rows previously granted by `group_ids`.
+    Must be called after the corresponding `TeamGroupMember`, `TeamGroupFolder`, or `TeamGroup` deletions.
+    If another remaining `TeamGroup` of `team` still links both the user and the folder, reassign
+    `granted_by_group_id` to that group; otherwise delete the audience row and bump `team.folders_version`."""
+    gids = [int(g) for g in group_ids if g is not None]
+    if not gids:
+        return 0
+    qs = TeamFolderMember.objects.filter(
+        team_folder__team_id=team.pk,
+        kind=TeamFolderMember.KIND_AUDIENCE,
+        granted_by_group_id__in=gids,
+    )
+    if user_ids is not None:
+        qs = qs.filter(user_id__in=user_ids)
+    if folder_ids is not None:
+        qs = qs.filter(team_folder_id__in=folder_ids)
+    candidates = list(qs)
+    if not candidates:
+        return 0
+
+    cand_uids = {row.user_id for row in candidates}
+    cand_fids = {row.team_folder_id for row in candidates}
+
+    user_groups = {}
+    for gid, uid in TeamGroupMember.objects.filter(group__team_id=team.pk, user_id__in=cand_uids).values_list(
+        "group_id", "user_id"
+    ):
+        user_groups.setdefault(uid, set()).add(gid)
+
+    folder_groups = {}
+    for gid, fid in TeamGroupFolder.objects.filter(
+        group__team_id=team.pk, team_folder_id__in=cand_fids
+    ).values_list("group_id", "team_folder_id"):
+        folder_groups.setdefault(fid, set()).add(gid)
+
+    to_delete_pks = []
+    for row in candidates:
+        still_granted = user_groups.get(row.user_id, set()) & folder_groups.get(row.team_folder_id, set())
+        if still_granted:
+            replacement_gid = min(still_granted)
+            if row.granted_by_group_id != replacement_gid:
+                row.granted_by_group_id = replacement_gid
+                row.save(update_fields=["granted_by_group_id"])
+        else:
+            to_delete_pks.append(row.pk)
+
+    if to_delete_pks:
+        TeamFolderMember.objects.filter(pk__in=to_delete_pks).delete()
+        Team.bump_folders_version(team.pk)
+    return len(to_delete_pks)
+
+
 def apply_invite_preselections(team, user, invite):
     """Called inside `TeamInvite.accept` once the joiner gets their seat: joins preselected TeamGroups and
-    grants access to preselected TeamFolders."""
+    grants access to preselected TeamFolders that the inviter can see."""
     tree = TeamFolderTree(team)
-    folder_ids = [int(f) for f in (invite.folder_ids or ()) if str(f).isdigit() and int(f) in tree.folders]
+    inviter_id = getattr(invite, "created_by_id", None)
+
+    def _inviter_can_see(fid):
+        if fid not in tree.folders:
+            return False
+        audience = tree.effective_audience(fid)
+        if inviter_id is not None:
+            return sees(audience, inviter_id)
+        return audience is None
+
+    direct_fids = sorted(
+        {int(f) for f in (invite.folder_ids or ()) if str(f).isdigit() and _inviter_can_see(int(f))}
+    )
     group_ids = [int(g) for g in (invite.group_ids or ()) if str(g).isdigit()]
 
+    changed = False
     for gid in group_ids:
         grp = TeamGroup.objects.filter(team_id=team.pk, pk=gid).first()
         if not grp:
             continue
+        grp_fids = list(TeamGroupFolder.objects.filter(group=grp).values_list("team_folder_id", flat=True))
+        if any(fid in tree.folders and not _inviter_can_see(fid) for fid in grp_fids):
+            continue
         TeamGroupMember.objects.get_or_create(group=grp, user=user, defaults={"added_by": invite.created_by})
-        folder_ids.extend(TeamGroupFolder.objects.filter(group=grp).values_list("team_folder_id", flat=True))
+        for fid in grp_fids:
+            if _inviter_can_see(fid):
+                _, created = TeamFolderMember.objects.get_or_create(
+                    team_folder_id=fid,
+                    user=user,
+                    kind=TeamFolderMember.KIND_AUDIENCE,
+                    defaults={"granted_by_group_id": grp.pk},
+                )
+                if created:
+                    changed = True
 
-    unique_fids = sorted(set(folder_ids))
-    if unique_fids:
-        for fid in unique_fids:
-            TeamFolderMember.objects.get_or_create(
-                team_folder_id=fid, user=user, kind=TeamFolderMember.KIND_AUDIENCE
-            )
+    for fid in direct_fids:
+        row, created = TeamFolderMember.objects.get_or_create(
+            team_folder_id=fid,
+            user=user,
+            kind=TeamFolderMember.KIND_AUDIENCE,
+            defaults={"granted_by_group_id": None},
+        )
+        if created:
+            changed = True
+        elif row.granted_by_group_id is not None:
+            row.granted_by_group_id = None
+            row.save(update_fields=["granted_by_group_id"])
+
+    if changed:
         Team.bump_folders_version(team.pk)
 
 
@@ -147,6 +240,14 @@ def save_group(member, payload, group_id=None):
             group = TeamGroup.objects.filter(team_id=team.pk, pk=group_id).first()
             if not group:
                 return None, "not_found"
+            existing_group_fids = list(
+                TeamGroupFolder.objects.filter(group=group).values_list("team_folder_id", flat=True)
+            )
+            if any(
+                fid in tree.folders and not sees(tree.effective_audience(fid), member.user_id)
+                for fid in existing_group_fids
+            ):
+                return None, "not_found"
             action = "group_changed"
         else:
             if TeamGroup.objects.filter(team_id=team.pk).count() >= MAX_GROUPS_PER_TEAM:
@@ -158,21 +259,38 @@ def save_group(member, payload, group_id=None):
         group.description = description
         group.save()
 
+        removed_uids = set()
         if "member_ids" in payload and payload["member_ids"] is not None:
             want_uids = {int(u) for u in payload["member_ids"] if str(u).isdigit() and int(u) in active_uids}
-            TeamGroupMember.objects.filter(group=group).exclude(user_id__in=want_uids).delete()
             existing_uids = set(TeamGroupMember.objects.filter(group=group).values_list("user_id", flat=True))
+            removed_uids = existing_uids - want_uids
+            if removed_uids:
+                TeamGroupMember.objects.filter(group=group, user_id__in=removed_uids).delete()
             for uid in want_uids - existing_uids:
                 TeamGroupMember.objects.create(group=group, user_id=uid, added_by=member.user)
 
+        removed_fids = set()
         if "folder_ids" in payload and payload["folder_ids"] is not None:
-            want_fids = {int(f) for f in payload["folder_ids"] if str(f).isdigit() and int(f) in tree.folders}
-            TeamGroupFolder.objects.filter(group=group).exclude(team_folder_id__in=want_fids).delete()
+            want_fids = {
+                int(f)
+                for f in payload["folder_ids"]
+                if str(f).isdigit()
+                and int(f) in tree.folders
+                and sees(tree.effective_audience(int(f)), member.user_id)
+            }
             existing_fids = set(
                 TeamGroupFolder.objects.filter(group=group).values_list("team_folder_id", flat=True)
             )
+            removed_fids = existing_fids - want_fids
+            if removed_fids:
+                TeamGroupFolder.objects.filter(group=group, team_folder_id__in=removed_fids).delete()
             for fid in want_fids - existing_fids:
                 TeamGroupFolder.objects.create(group=group, team_folder_id=fid)
+
+        if removed_uids:
+            _revoke_group_folder_access(team, [group.pk], user_ids=removed_uids)
+        if removed_fids:
+            _revoke_group_folder_access(team, [group.pk], folder_ids=removed_fids)
 
         _sync_group_folder_access(team, group)
         TeamActivity.log(team, member.user, action, group_id=group.pk, name=group.name)
@@ -188,8 +306,19 @@ def delete_group(member, group_id):
         group = TeamGroup.objects.filter(team_id=team.pk, pk=group_id).first()
         if not group:
             return "not_found"
+        tree = TeamFolderTree(team)
+        existing_fids = list(
+            TeamGroupFolder.objects.filter(group=group).values_list("team_folder_id", flat=True)
+        )
+        if any(
+            fid in tree.folders and not sees(tree.effective_audience(fid), member.user_id)
+            for fid in existing_fids
+        ):
+            return "not_found"
         name = group.name
+        deleted_gid = group.pk
         group.delete()
+        _revoke_group_folder_access(team, [deleted_gid])
         TeamActivity.log(team, member.user, "group_deleted", group_id=group_id, name=name)
     return None
 
@@ -217,6 +346,7 @@ def sync_idp_groups(member, groups_payload):
 
         seen_ext_ids = set()
         synced_count = 0
+        removed_by_group = []
         for item in groups_payload[:MAX_GROUPS_PER_TEAM]:
             if not isinstance(item, dict):
                 continue
@@ -250,20 +380,29 @@ def sync_idp_groups(member, groups_payload):
                     want_uids.add(by_email[key])
                 elif key in by_username:
                     want_uids.add(by_username[key])
-            TeamGroupMember.objects.filter(group=grp).exclude(user_id__in=want_uids).delete()
             existing = set(TeamGroupMember.objects.filter(group=grp).values_list("user_id", flat=True))
+            removed_uids = existing - want_uids
+            if removed_uids:
+                TeamGroupMember.objects.filter(group=grp, user_id__in=removed_uids).delete()
+                removed_by_group.append((grp.pk, removed_uids))
             for uid in want_uids - existing:
                 TeamGroupMember.objects.create(group=grp, user_id=uid, added_by=member.user)
             _sync_group_folder_access(team, grp)
             synced_count += 1
 
         # Prune previously IdP-synced groups omitted from the full directory sync.
-        _, deleted_map = (
-            TeamGroup.objects.filter(team_id=team.pk, synced_from_idp=True)
-            .exclude(external_id__in=seen_ext_ids)
-            .delete()
+        pruned_qs = TeamGroup.objects.filter(team_id=team.pk, synced_from_idp=True).exclude(
+            external_id__in=seen_ext_ids
         )
+        pruned_gids = list(pruned_qs.values_list("pk", flat=True))
+        _, deleted_map = pruned_qs.delete()
         removed_count = deleted_map.get("team.TeamGroup", 0)
+
+        for gid, removed_uids in removed_by_group:
+            _revoke_group_folder_access(team, [gid], user_ids=removed_uids)
+        if pruned_gids:
+            _revoke_group_folder_access(team, pruned_gids)
+
         TeamActivity.log(
             team,
             member.user,

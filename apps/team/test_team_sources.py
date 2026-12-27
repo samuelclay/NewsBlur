@@ -17,26 +17,33 @@ Ways Step 21 can fail, each exercised at the highest level (HTTP views / inbound
 - Reddit/YouTube/podcast normalization produces wrong feed URLs, or transcript search leaks transcripts from a
   restricted team folder to a teammate who cannot see that folder."""
 
+import datetime
 import xml.etree.ElementTree as ET
+from unittest.mock import MagicMock, patch
 
-from django.test import Client, TestCase
+import redis
+from django.conf import settings
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
 from apps.discover.models import PopularFeed
 from apps.newsletters.models import EmailNewsletter
 from apps.reader.models import UserSubscription
 from apps.rss_feeds.models import Feed, MStory
-from apps.team import page_watchers
+from apps.team import library, media_sources, page_watchers
 from apps.team.models import (
     TeamFeed,
     TeamFolder,
+    TeamMember,
     TeamNewsletterAddress,
     TeamPageWatcher,
     TeamSiteSuggestion,
+    TeamStoryTranscript,
 )
 from apps.team.sites import personal_site_reason
 from apps.team.test_team_notify_send import NotifySendMixin
 from apps.webfeed.models import MWebFeedConfig
+from utils.url_safety import UnsafeUrlError
 
 SOURCES_IDS = (("auth_user", 989000), ("feeds", 994039000), ("team_team", 989000))
 
@@ -160,6 +167,46 @@ class Test_TeamLibraryAndSuggestions(SourcesMixin, TestCase):
             reverse("team-library-remove"), {"team_id": self.team.pk, "entry_id": entry_id}
         ).json()
         self.assertEqual(rem["code"], 1)
+
+    def test_library_add_by_feed_id_refuses_private_single_subscriber_feed(self):
+        # A 1-subscriber feed not in PopularFeed and not followed by rosa must be refused by feed_id.
+        private_feed = Feed.objects.create(
+            feed_address="https://secret-token.example.com/private-abc123.xml",
+            feed_link="https://secret-token.example.com/",
+            feed_title="Private Token Feed",
+            num_subscribers=1,
+            fetched_once=True,
+            known_good=True,
+        )
+        rosa_member = TeamMember.objects.select_related("team", "user").get(team=self.team, user=self.rosa)
+        added, reason = library.add_library_site_to_folder(
+            rosa_member, self.city_hall.pk, feed_id=private_feed.pk
+        )
+        self.assertIsNone(added)
+        self.assertEqual(reason, "not_by_id")
+        self.assertFalse(TeamFeed.objects.filter(team=self.team, feed=private_feed).exists())
+
+        # Once rosa follows the feed personally, adding by feed_id is allowed.
+        UserSubscription.objects.create(user=self.rosa, feed=private_feed, active=True)
+        added_ok, reason_ok = library.add_library_site_to_folder(
+            rosa_member, self.city_hall.pk, feed_id=private_feed.pk
+        )
+        self.assertIsNone(reason_ok)
+        self.assertEqual(added_ok["feed_id"], private_feed.pk)
+
+    def test_library_hides_feeds_in_restricted_folders_from_members_outside_audience(self):
+        # self.competitors holds self.rival (visible to marta, hidden from rosa).
+        marta_client = self._client_for(self.marta)
+        rosa_client = self._client_for(self.rosa)
+
+        marta_lib = marta_client.get(reverse("team-library"), {"team_id": self.team.pk}).json()["library"]
+        rosa_lib = rosa_client.get(reverse("team-library"), {"team_id": self.team.pk}).json()["library"]
+
+        marta_feed_ids = {item["feed_id"] for item in marta_lib["items"]}
+        rosa_feed_ids = {item["feed_id"] for item in rosa_lib["items"]}
+        self.assertIn(self.rival.pk, marta_feed_ids)
+        self.assertNotIn(self.rival.pk, rosa_feed_ids)
+        self.assertIn(self.city.pk, rosa_feed_ids)
 
 
 class Test_TeamNewsletterAddresses(SourcesMixin, TestCase):
@@ -326,6 +373,189 @@ class Test_PageWatchersAndSharedWebFeeds(SourcesMixin, TestCase):
         # Listed by GET /team/webfeeds.
         wfs = client.get(reverse("team-webfeeds"), {"team_id": self.team.pk}).json()["webfeeds"]
         self.assertTrue(any(w["feed_id"] == wf_feed_id for w in wfs))
+
+    def test_share_webfeed_refuses_private_single_subscriber_and_list_respects_folder_visibility(self):
+        # Private Web Feed followed by neither rosa nor the team -> refused by id.
+        private_wf = Feed.objects.create(
+            feed_address="webfeed:https://private.example.org/secret-wf",
+            feed_link="https://private.example.org/secret-wf",
+            feed_title="Secret Web Feed",
+            num_subscribers=1,
+            fetched_once=True,
+            known_good=True,
+        )
+        MWebFeedConfig(
+            feed_id=private_wf.pk,
+            url="https://private.example.org/secret-wf",
+            story_container_xpath="//article",
+            title_xpath=".//h2",
+            link_xpath=".//a/@href",
+        ).save()
+        self._created_webfeed_ids.append(private_wf.pk)
+
+        rosa_member = TeamMember.objects.select_related("team", "user").get(team=self.team, user=self.rosa)
+        shared, reason = page_watchers.share_webfeed_to_team(
+            rosa_member, private_wf.pk, folder_id=self.city_hall.pk
+        )
+        self.assertIsNone(shared)
+        self.assertEqual(reason, "not_by_id")
+        self.assertFalse(TeamFeed.objects.filter(team=self.team, feed=private_wf).exists())
+
+        # Once rosa follows the Web Feed personally, sharing it into City Hall succeeds.
+        UserSubscription.objects.create(user=self.rosa, feed=private_wf, active=True)
+        shared_ok, reason_ok = page_watchers.share_webfeed_to_team(
+            rosa_member, private_wf.pk, folder_id=self.city_hall.pk
+        )
+        self.assertIsNone(reason_ok)
+        self.assertEqual(shared_ok["feed_id"], private_wf.pk)
+
+        # Restricted Web Feed placed only in Competitors (hidden from rosa, visible to marta).
+        restricted_wf = Feed.objects.create(
+            feed_address="webfeed:https://restricted.example.org/comp-wf",
+            feed_link="https://restricted.example.org/comp-wf",
+            feed_title="Competitor Web Feed",
+            num_subscribers=2,
+            fetched_once=True,
+            known_good=True,
+        )
+        MWebFeedConfig(
+            feed_id=restricted_wf.pk,
+            url="https://restricted.example.org/comp-wf",
+            story_container_xpath="//article",
+            title_xpath=".//h2",
+            link_xpath=".//a/@href",
+        ).save()
+        self._created_webfeed_ids.append(restricted_wf.pk)
+        TeamFeed.objects.create(team=self.team, team_folder=self.competitors, feed=restricted_wf)
+
+        marta_wfs = (
+            self._client_for(self.marta)
+            .get(reverse("team-webfeeds"), {"team_id": self.team.pk})
+            .json()["webfeeds"]
+        )
+        rosa_wfs = (
+            self._client_for(self.rosa)
+            .get(reverse("team-webfeeds"), {"team_id": self.team.pk})
+            .json()["webfeeds"]
+        )
+        self.assertIn(restricted_wf.pk, {w["feed_id"] for w in marta_wfs})
+        self.assertNotIn(restricted_wf.pk, {w["feed_id"] for w in rosa_wfs})
+        self.assertIn(private_wf.pk, {w["feed_id"] for w in rosa_wfs})
+
+    def test_page_watcher_uses_safe_requests_get_caps_bytes_skips_fetcher_and_enqueues_per_watcher(self):
+        watcher = TeamPageWatcher.objects.create(
+            team=self.team,
+            team_folder=self.city_hall,
+            name="Release Notes",
+            url="https://example.org/releases",
+            check_interval_minutes=TeamPageWatcher.INTERVAL_HOURLY,
+            enabled=True,
+        )
+        feed = page_watchers._ensure_watcher_feed(watcher)
+
+        # test_team_sources.py: Feed.is_page_watcher skips regular fetcher and Redis scheduling.
+        self.assertTrue(feed.is_page_watcher)
+        self.assertFalse(self.city.is_page_watcher)
+        feed.num_subscribers = 1
+        feed.active_subscribers = 1
+        feed.save(update_fields=["num_subscribers", "active_subscribers"])
+
+        r_update = redis.Redis(connection_pool=settings.REDIS_FEED_UPDATE_POOL)
+        r_update.zrem("scheduled_updates", feed.pk)
+        with patch("utils.feed_fetcher.Dispatcher") as mock_disp:
+            feed.update()
+            mock_disp.assert_not_called()
+        feed.set_next_scheduled_update()
+        feed.schedule_feed_fetch_immediately()
+        self.assertIsNone(r_update.zscore("scheduled_updates", feed.pk))
+
+        # test_team_sources.py: redirect SSRF via safe_requests_get is blocked cleanly.
+        with patch(
+            "apps.team.page_watchers.safe_requests_get",
+            side_effect=UnsafeUrlError("Blocked redirect to 169.254.169.254"),
+        ) as mock_get:
+            blocked = page_watchers.check_page_watcher(watcher)
+        mock_get.assert_called_once()
+        self.assertTrue(mock_get.call_args.kwargs.get("stream"))
+        self.assertFalse(blocked["checked"])
+        self.assertEqual(blocked["error"], "Blocked unsafe URL")
+
+        # test_team_sources.py: huge streamed response stops reading at MAX_PAGE_BYTES without exhausting body.
+        yielded = {"count": 0}
+
+        class OversizedResp:
+            encoding = "utf-8"
+            closed = False
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                self.closed = True
+
+            def raise_for_status(self):
+                return None
+
+            def iter_content(self, chunk_size=65536):
+                for _ in range(100):
+                    yielded["count"] += 1
+                    yield b"<html><body>" + (b"x" * 65536) + b"</body></html>"
+
+        fake_resp = OversizedResp()
+        with patch("apps.team.page_watchers.safe_requests_get", return_value=fake_resp):
+            bounded = page_watchers.check_page_watcher(watcher)
+        self.assertTrue(bounded["checked"])
+        self.assertTrue(fake_resp.closed)
+        # Stopped well before all 100 chunks (~6.4 MB) once MAX_PAGE_BYTES (2 MB) was reached.
+        self.assertLess(yielded["count"], 40)
+
+        # test_team_sources.py: sweep filters due watchers in DB and queues one CheckTeamPageWatcher per due watcher.
+        now = datetime.datetime(2026, 6, 15, 12, 0, 0)
+        due_never = TeamPageWatcher.objects.create(
+            team=self.team,
+            team_folder=self.city_hall,
+            name="Due Never",
+            url="https://example.org/a",
+            check_interval_minutes=TeamPageWatcher.INTERVAL_HOURLY,
+            last_checked_date=None,
+            enabled=True,
+        )
+        due_elapsed = TeamPageWatcher.objects.create(
+            team=self.team,
+            team_folder=self.city_hall,
+            name="Due Elapsed",
+            url="https://example.org/b",
+            check_interval_minutes=TeamPageWatcher.INTERVAL_HOURLY,
+            last_checked_date=now - datetime.timedelta(minutes=90),
+            enabled=True,
+        )
+        TeamPageWatcher.objects.create(
+            team=self.team,
+            team_folder=self.city_hall,
+            name="Not Due Yet",
+            url="https://example.org/c",
+            check_interval_minutes=TeamPageWatcher.INTERVAL_HOURLY,
+            last_checked_date=now - datetime.timedelta(minutes=10),
+            enabled=True,
+        )
+        TeamPageWatcher.objects.create(
+            team=self.team,
+            team_folder=self.city_hall,
+            name="Disabled",
+            url="https://example.org/d",
+            check_interval_minutes=TeamPageWatcher.INTERVAL_HOURLY,
+            last_checked_date=None,
+            enabled=False,
+        )
+        # Mark original watcher as recently checked so only due_never and due_elapsed are due.
+        TeamPageWatcher.objects.filter(pk=watcher.pk).update(
+            last_checked_date=now - datetime.timedelta(minutes=5)
+        )
+        with patch("apps.team.tasks.CheckTeamPageWatcher.delay") as mock_delay:
+            sweep_res = page_watchers.check_due_page_watchers(now=now)
+        self.assertEqual(sweep_res["queued"], 2)
+        queued_ids = {call.args[0] for call in mock_delay.call_args_list}
+        self.assertEqual(queued_ids, {due_never.pk, due_elapsed.pk})
 
 
 class Test_GoogleAlertsAndTeamOPML(SourcesMixin, TestCase):
@@ -512,3 +742,115 @@ class Test_StarterFoldersSuggestionsMediaAndTranscripts(SourcesMixin, TestCase):
         ).json()["results"]
         self.assertEqual(len(rosa_hits), 1)
         self.assertEqual(rosa_hits[0]["story_hash"], "%s:ep01" % self.city.pk)
+
+    @override_settings(OPENAI_API_KEY="sk-test-whisper")
+    def test_media_transcription_queues_celery_enforces_daily_limit_and_caps_stream(self):
+        quota_key = media_sources._daily_transcription_key(self.team)
+        r = media_sources._redis()
+        r.delete(quota_key)
+        self.addCleanup(lambda: r.delete(quota_key))
+
+        marta_member = TeamMember.objects.select_related("team", "user").get(team=self.team, user=self.marta)
+
+        # 1. URL-based transcription queues TranscribeTeamMedia instead of blocking the web request.
+        with (
+            patch("apps.team.media_sources.validate_public_url", return_value="https://example.org/ep99.mp3"),
+            patch("apps.team.tasks.TranscribeTeamMedia.delay") as mock_delay,
+        ):
+            queued, err = media_sources.save_or_transcribe_story(
+                marta_member,
+                "%s:ep99" % self.city.pk,
+                feed_id=self.city.pk,
+                story_title="Async Episode",
+                media_url="https://example.org/ep99.mp3",
+            )
+            self.assertIsNone(err)
+            self.assertTrue(queued["queued"])
+            self.assertEqual(queued["status"], "queued")
+            mock_delay.assert_called_once()
+            self.assertEqual(mock_delay.call_args.kwargs["media_url"], "https://example.org/ep99.mp3")
+
+            # 2. Exceeding DAILY_TRANSCRIPTION_LIMIT refuses further requests with transcription_limit.
+            r.set(quota_key, media_sources.DAILY_TRANSCRIPTION_LIMIT, ex=3600)
+            over, over_err = media_sources.queue_transcription(
+                marta_member,
+                "%s:ep100" % self.city.pk,
+                feed_id=self.city.pk,
+                media_url="https://example.org/ep100.mp3",
+            )
+            self.assertIsNone(over)
+            self.assertEqual(over_err, "transcription_limit")
+            self.assertEqual(mock_delay.call_count, 1)
+
+        # 3. Worker helper run_transcription streams via safe_requests_get capped at MAX_MEDIA_BYTES (20 MB).
+        captured_size = {}
+
+        class FakeAudioResp:
+            closed = False
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                self.closed = True
+
+            def raise_for_status(self):
+                return None
+
+            def iter_content(self, chunk_size=65536):
+                # Yield 25 MB total; reader must stop at MAX_MEDIA_BYTES (20 MB).
+                for _ in range(25):
+                    yield b"\x00" * (1024 * 1024)
+
+        fake_transcription = MagicMock(
+            text="Transcribed harbor update.",
+            duration=120,
+            segments=[{"start": 5.0, "text": "Transcribed harbor update."}],
+        )
+
+        def fake_create(**kwargs):
+            captured_size["bytes"] = len(kwargs["file"].read())
+            return fake_transcription
+
+        fake_client = MagicMock()
+        fake_client.audio.transcriptions.create.side_effect = fake_create
+        fake_resp = FakeAudioResp()
+
+        with (
+            patch("apps.team.media_sources.safe_requests_get", return_value=fake_resp) as mock_get,
+            patch("openai.OpenAI", return_value=fake_client),
+            patch("apps.team.media_sources.LLMCostTracker.record_usage") as mock_cost,
+        ):
+            tr_data = media_sources.run_transcription(
+                team_id=self.team.pk,
+                actor_id=self.marta.pk,
+                story_hash="%s:ep99" % self.city.pk,
+                feed_id=self.city.pk,
+                story_title="Async Episode",
+                media_url="https://example.org/ep99.mp3",
+            )
+        mock_get.assert_called_once()
+        self.assertTrue(mock_get.call_args.kwargs.get("stream"))
+        self.assertTrue(fake_resp.closed)
+        self.assertEqual(captured_size["bytes"], media_sources.MAX_MEDIA_BYTES)
+        self.assertIsNotNone(tr_data)
+        self.assertEqual(tr_data["transcript_text"], "Transcribed harbor update.")
+        self.assertTrue(
+            TeamStoryTranscript.objects.filter(team=self.team, story_hash="%s:ep99" % self.city.pk).exists()
+        )
+        mock_cost.assert_called_once()
+
+        # 4. SSRF redirect blocked inside run_transcription does not invoke OpenAI.
+        with (
+            patch("apps.team.media_sources.safe_requests_get", side_effect=UnsafeUrlError("private ip")),
+            patch("openai.OpenAI") as mock_openai,
+        ):
+            blocked = media_sources.run_transcription(
+                team_id=self.team.pk,
+                actor_id=self.marta.pk,
+                story_hash="%s:ep101" % self.city.pk,
+                feed_id=self.city.pk,
+                media_url="https://example.org/redirect-internal.mp3",
+            )
+        self.assertIsNone(blocked)
+        mock_openai.assert_not_called()

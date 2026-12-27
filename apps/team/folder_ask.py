@@ -14,7 +14,9 @@ import datetime
 import html as html_mod
 import json as stdlib_json
 import re
+import urllib.parse
 
+import bleach
 from bs4 import BeautifulSoup
 
 from apps.rss_feeds.models import Feed, MStory
@@ -54,6 +56,99 @@ SUPPORTED_LANGUAGES = (
     ("id", "Indonesian"),
 )
 SUPPORTED_LANGUAGE_MAP = dict(SUPPORTED_LANGUAGES)
+
+ALLOWED_AI_HTML_TAGS = [
+    "p",
+    "br",
+    "strong",
+    "b",
+    "em",
+    "i",
+    "ul",
+    "ol",
+    "li",
+    "blockquote",
+    "h2",
+    "h3",
+    "h4",
+    "code",
+    "pre",
+    "a",
+    "span",
+]
+ALLOWED_AI_HTML_ATTRS = {"a": ["href", "title"]}
+ALLOWED_AI_HTML_PROTOCOLS = ["http", "https"]
+_STRIP_ELEMENT_TAGS = ("script", "style", "iframe", "object", "embed", "noscript", "svg", "math")
+
+
+def _safe_http_url(url):
+    clean = (url or "").strip()
+    if not clean:
+        return ""
+    try:
+        parsed = urllib.parse.urlsplit(clean)
+    except ValueError:
+        return ""
+    if parsed.scheme.lower() in ("http", "https") and parsed.netloc:
+        return clean
+    return ""
+
+
+def sanitize_ai_html(raw_html):
+    """Allowlist-sanitize LLM-produced HTML before storing or serving (apps/team/folder_ask.py).
+    Drops executable/embedded element subtrees completely and runs bleach.clean with safe tags,
+    safe attributes, and http/https protocols only."""
+    if not raw_html:
+        return ""
+    soup = BeautifulSoup(raw_html, "lxml")
+    for bad in soup.find_all(_STRIP_ELEMENT_TAGS):
+        bad.decompose()
+    body = soup.body
+    cleaned_input = "".join(str(c) for c in body.contents) if body else str(soup)
+    cleaned = bleach.clean(
+        cleaned_input,
+        tags=ALLOWED_AI_HTML_TAGS,
+        attributes=ALLOWED_AI_HTML_ATTRS,
+        protocols=ALLOWED_AI_HTML_PROTOCOLS,
+        strip=True,
+    ).strip()
+    if not cleaned or not BeautifulSoup(cleaned, "lxml").get_text(strip=True):
+        return ""
+    return cleaned
+
+
+def _ask_row_required_feed_ids(row):
+    """Return the set of feed IDs behind a whole-team Ask AI row (`source_feed_ids` plus cited feeds)."""
+    required = set()
+    if row.source_feed_ids is not None:
+        for fid in row.source_feed_ids:
+            try:
+                required.add(int(fid))
+            except (TypeError, ValueError):
+                return None
+    for c in row.citations or ():
+        if not isinstance(c, dict):
+            continue
+        cid = c.get("feed_id")
+        if cid is None:
+            sh = str(c.get("story_hash") or "")
+            if ":" in sh and sh.split(":", 1)[0].isdigit():
+                cid = int(sh.split(":", 1)[0])
+        if cid is not None:
+            try:
+                required.add(int(cid))
+            except (TypeError, ValueError):
+                return None
+    return required
+
+
+def _can_see_ask_row(row, visible_fids, visible_feed_ids):
+    if row.team_folder_id is not None:
+        return row.team_folder_id in visible_fids
+    required_feeds = _ask_row_required_feed_ids(row)
+    if required_feeds is None:
+        return False
+    return required_feeds.issubset(visible_feed_ids)
 
 
 def _plain_text(raw_html, max_chars=400):
@@ -158,9 +253,10 @@ def _deterministic_folder_answer(question, folder_title, days, stories):
         citations.append(
             {
                 "story_hash": st["story_hash"],
+                "feed_id": st["feed_id"],
                 "title": st["title"],
                 "feed_title": st["feed_title"],
-                "permalink": st["permalink"],
+                "permalink": _safe_http_url(st["permalink"]),
                 "published_at": st["published_at"],
             }
         )
@@ -238,9 +334,12 @@ def ask_team_folder(member, question, folder_id=None, days=7):
                 % (folder_title, days_int, q_clean, context_lines),
             },
         ]
-        llm_text, llm_model, used_byok = ai_keys.call_team_llm(
-            member.team, messages, max_tokens=700, feature="team_ask", actor_id=member.user_id
-        )
+        try:
+            llm_text, llm_model, used_byok = ai_keys.call_team_llm(
+                member.team, messages, max_tokens=700, feature="team_ask", actor_id=member.user_id
+            )
+        except ai_keys.TeamAIQuotaExceeded:
+            return None, "ai_quota_exceeded"
         if llm_text:
             answer_text = llm_text
             model_used = llm_model
@@ -250,20 +349,33 @@ def ask_team_folder(member, question, folder_id=None, days=7):
             citations = [
                 {
                     "story_hash": s["story_hash"],
+                    "feed_id": s["feed_id"],
                     "title": s["title"],
                     "feed_title": s["feed_title"],
-                    "permalink": s["permalink"],
+                    "permalink": _safe_http_url(s["permalink"]),
                     "published_at": s["published_at"],
                 }
                 for s in chosen[:8]
             ]
             paras = [p.strip() for p in llm_text.split("\n\n") if p.strip()]
-            answer_html = "".join("<p>%s</p>" % html_mod.escape(p).replace("\n", "<br/>") for p in paras)
+            raw_html_paras = []
+            for p in paras:
+                if re.match(r"^\s*<(?:p|ul|ol|h[2-4]|blockquote|pre)\b", p, re.IGNORECASE):
+                    raw_html_paras.append(p)
+                else:
+                    raw_html_paras.append("<p>%s</p>" % p.replace("\n", "<br/>"))
+            answer_html = sanitize_ai_html("".join(raw_html_paras))
 
     if not answer_html:
         answer_html, answer_text, citations = _deterministic_folder_answer(
             q_clean, folder_title, days_int, stories
         )
+        answer_html = sanitize_ai_html(answer_html)
+
+    source_feed_ids = sorted(
+        {int(s["feed_id"]) for s in stories if s.get("feed_id") is not None}
+        | {int(c["feed_id"]) for c in citations if c.get("feed_id") is not None}
+    )
 
     row = TeamFolderAskHistory.objects.create(
         team=member.team,
@@ -273,6 +385,7 @@ def ask_team_folder(member, question, folder_id=None, days=7):
         answer_html=answer_html,
         answer_text=answer_text,
         citations=citations,
+        source_feed_ids=source_feed_ids,
         story_count=len(stories),
         model=model_used,
         used_byok=used_byok,
@@ -291,9 +404,10 @@ def ask_team_folder(member, question, folder_id=None, days=7):
 
 
 def list_folder_ask_history(member, folder_id=None, limit=25):
-    """List recent shared Q&A entries strictly filtered to team folders visible to `member`."""
+    """List recent shared Q&A entries strictly filtered to team folders and feeds visible to `member`."""
     tree = TeamFolderTree(member.team)
     visible_fids = {fid for fid in tree.folders if sees(tree.effective_audience(fid), member.user_id)}
+    visible_feed_ids = set(visible_team_site_ids(member.user))
     qs = (
         TeamFolderAskHistory.objects.filter(team_id=member.team_id)
         .select_related("asked_by", "team")
@@ -307,12 +421,13 @@ def list_folder_ask_history(member, folder_id=None, limit=25):
         if fid not in visible_fids:
             return []
         qs = qs.filter(team_folder_id=fid)
+    max_rows = max(1, min(100, int(limit or 25)))
     rows = []
-    for r in qs[: max(1, min(100, int(limit or 25))) * 2]:
-        if r.team_folder_id is not None and r.team_folder_id not in visible_fids:
+    for r in qs[: max_rows * 4]:
+        if not _can_see_ask_row(r, visible_fids, visible_feed_ids):
             continue
         rows.append(serialize_ask_history(r, tree=tree))
-        if len(rows) >= max(1, min(100, int(limit or 25))):
+        if len(rows) >= max_rows:
             break
     return rows
 
@@ -322,6 +437,11 @@ def delete_folder_ask_history(member, ask_id):
         return "team_inactive"
     row = TeamFolderAskHistory.objects.filter(team_id=member.team_id, pk=ask_id).first()
     if not row:
+        return "not_found"
+    tree = TeamFolderTree(member.team)
+    visible_fids = {fid for fid in tree.folders if sees(tree.effective_audience(fid), member.user_id)}
+    visible_feed_ids = set(visible_team_site_ids(member.user))
+    if not _can_see_ask_row(row, visible_fids, visible_feed_ids):
         return "not_found"
     row.delete()
     return None
@@ -357,15 +477,27 @@ def translate_team_story(member, story_hash, target_language, feed_id=None, forc
         return None, False, "not_found"
 
     story = MStory.objects(story_hash=sh).first()
-    if feed_id in (None, ""):
-        if story:
-            feed_id = story.story_feed_id
-        elif ":" in sh and sh.split(":", 1)[0].isdigit():
-            feed_id = int(sh.split(":", 1)[0])
-    try:
-        feed_id = int(feed_id)
-    except (TypeError, ValueError):
+    authoritative_feed_id = None
+    if story and story.story_feed_id is not None:
+        try:
+            authoritative_feed_id = int(story.story_feed_id)
+        except (TypeError, ValueError):
+            authoritative_feed_id = None
+    elif ":" in sh and sh.split(":", 1)[0].isdigit():
+        authoritative_feed_id = int(sh.split(":", 1)[0])
+
+    if authoritative_feed_id is None:
         return None, False, "not_found"
+
+    if feed_id not in (None, ""):
+        try:
+            supplied_feed_id = int(feed_id)
+        except (TypeError, ValueError):
+            return None, False, "not_found"
+        if supplied_feed_id != authoritative_feed_id:
+            return None, False, "not_found"
+
+    feed_id = authoritative_feed_id
 
     visible_feeds = set(visible_team_site_ids(member.user))
     if feed_id not in visible_feeds:
@@ -374,7 +506,7 @@ def translate_team_story(member, story_hash, target_language, feed_id=None, forc
     if not force:
         cached = (
             TeamStoryTranslation.objects.select_related("translated_by")
-            .filter(team_id=member.team_id, story_hash=sh, target_language=lang)
+            .filter(team_id=member.team_id, story_hash=sh, feed_id=feed_id, target_language=lang)
             .first()
         )
         if cached:
@@ -399,9 +531,17 @@ def translate_team_story(member, story_hash, target_language, feed_id=None, forc
         },
         {"role": "user", "content": "Title: %s\n\nBody:\n%s" % (orig_title, plain_body)},
     ]
-    llm_text, llm_model, used_byok = ai_keys.call_team_llm(
-        member.team, messages, max_tokens=1600, feature="team_translate", actor_id=member.user_id
-    )
+    try:
+        llm_text, llm_model, used_byok = ai_keys.call_team_llm(
+            member.team,
+            messages,
+            max_tokens=1600,
+            feature="team_translate",
+            actor_id=member.user_id,
+            story_hash=sh,
+        )
+    except ai_keys.TeamAIQuotaExceeded:
+        return None, False, "ai_quota_exceeded"
 
     translated_title = ""
     translated_html = ""
@@ -413,18 +553,37 @@ def translate_team_story(member, story_hash, target_language, feed_id=None, forc
         try:
             parsed = stdlib_json.loads(cleaned)
             if isinstance(parsed, dict):
-                translated_title = str(parsed.get("title") or "").strip()[:500]
-                translated_html = str(parsed.get("body_html") or "").strip()
+                translated_title = str(parsed.get("title") or "").strip()[:500] or orig_title
+                translated_html = sanitize_ai_html(str(parsed.get("body_html") or "").strip())
                 source_lang = str(parsed.get("source_language") or "").strip()[:32]
         except Exception:
             translated_title = orig_title
-            translated_html = "<p>%s</p>" % html_mod.escape(llm_text)
+            translated_html = sanitize_ai_html("<p>%s</p>" % llm_text)
 
-    if not translated_html:
-        translated_title = "[%s] %s" % (lang_name, orig_title)
-        translated_html = "<p>[%s translation unavailable without configured AI key] %s</p>" % (
+    if not llm_text or not translated_html:
+        fallback_title = "[%s] %s" % (lang_name, orig_title)
+        fallback_html = "<p>[%s translation unavailable without configured AI key] %s</p>" % (
             html_mod.escape(lang_name),
             html_mod.escape(plain_body[:1200]),
+        )
+        return (
+            {
+                "id": None,
+                "story_hash": sh,
+                "feed_id": feed_id,
+                "target_language": lang,
+                "target_language_name": lang_name,
+                "source_language": source_lang,
+                "translated_title": fallback_title[:500],
+                "translated_html": fallback_html,
+                "model": "fallback",
+                "used_byok": bool(used_byok),
+                "translated_by": member.user.username if member.user else None,
+                "created_at": int(datetime.datetime.now().timestamp()),
+                "fallback": True,
+            },
+            False,
+            None,
         )
 
     tr, _ = TeamStoryTranslation.objects.update_or_create(

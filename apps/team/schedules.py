@@ -21,22 +21,8 @@ import time
 import pytz
 from django.db import transaction
 
-from apps.team.folders import (
-    FolderReach,
-    TeamFolderTree,
-    reload_on_commit,
-    seat_viewers,
-    sees,
-    team_seats,
-)
-from apps.team.models import (
-    Team,
-    TeamActivity,
-    TeamFolder,
-    TeamSchedule,
-    TeamShift,
-    TeamTimeOff,
-)
+from apps.team.folders import FolderReach, TeamFolderTree, reload_on_commit, seat_viewers, sees, team_seats
+from apps.team.models import Team, TeamActivity, TeamFolder, TeamSchedule, TeamShift, TeamTimeOff
 from apps.team.sites import lock_folder_change
 
 MINUTES_PER_DAY = 24 * 60
@@ -357,8 +343,10 @@ def rotation_turn_info(plan, at, assignees=None):
     return turn_index, regular, boundary_start, boundary_end, order
 
 
-def evaluate_duty(plan, folder_id, assignees, at=None, time_off_map=None, viewers=None):
+def evaluate_duty(plan, folder_id, assignees, at=None, time_off_map=None, viewers=None, include_next=True):
     """Compute who is on duty for folder_id at Unix time `at`, applying active time-off covers and Q3 fallback.
+
+    Pass include_next=False on hot send paths that only need on_duty to skip the up-to-15-day next_change scan.
 
     Returns dict:
     - scheduled: user_ids actively on shift/turn (after time-off covers)
@@ -405,7 +393,7 @@ def evaluate_duty(plan, folder_id, assignees, at=None, time_off_map=None, viewer
 
         scheduled = apply_time_off(raw_now, folder_id, time_off_map, allowed_ids=viewers)
         next_on_duty = []
-        if next_change is not None and order:
+        if include_next and next_change is not None and order:
             _, next_regular, _, _, _ = rotation_turn_info(plan, next_change + 1, assignees_list)
             next_on_duty = apply_time_off(next_regular, folder_id, time_off_map, allowed_ids=viewers)
 
@@ -414,7 +402,7 @@ def evaluate_duty(plan, folder_id, assignees, at=None, time_off_map=None, viewer
             "scheduled": scheduled,
             "on_duty": scheduled if scheduled else effective_assignees,
             "fallback": fallback,
-            "next_change": next_change,
+            "next_change": next_change if include_next else None,
             "next_on_duty": next_on_duty,
             "override": override_active,
             "override_until": override_until if override_active else None,
@@ -423,11 +411,13 @@ def evaluate_duty(plan, folder_id, assignees, at=None, time_off_map=None, viewer
     # schedules.py: timetable
     raw_now = _timetable_raw_on_duty(plan, assignees_set, at)
     scheduled = apply_time_off(raw_now, folder_id, time_off_map, allowed_ids=viewers)
-    next_change = _timetable_next_change(plan, assignees_set, at, raw_now)
+    next_change = None
     next_on_duty = []
-    if next_change is not None:
-        raw_next = _timetable_raw_on_duty(plan, assignees_set, next_change)
-        next_on_duty = apply_time_off(raw_next, folder_id, time_off_map, allowed_ids=viewers)
+    if include_next:
+        next_change = _timetable_next_change(plan, assignees_set, at, raw_now)
+        if next_change is not None:
+            raw_next = _timetable_raw_on_duty(plan, assignees_set, next_change)
+            next_on_duty = apply_time_off(raw_next, folder_id, time_off_map, allowed_ids=viewers)
     fallback = not scheduled
     return {
         "scheduled": scheduled,

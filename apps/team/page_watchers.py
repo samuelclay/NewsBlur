@@ -13,17 +13,18 @@ import hashlib
 import html as html_mod
 import re
 
-import requests
 from bs4 import BeautifulSoup
 from django.db import transaction
+from django.db.models import Q
 
 from apps.reader.models import UserSubscription
+from apps.reader.subscription_batch import BANNED_URLS, team_site_refusals
 from apps.rss_feeds.models import Feed, MStory
-from apps.team.folders import TeamFolderTree
+from apps.team.folders import TeamFolderTree, sees, visible_team_site_ids
 from apps.team.models import Team, TeamActivity, TeamFeed, TeamFolder, TeamPageWatcher
-from apps.team.sites import add_team_site
+from apps.team.sites import add_team_site, personal_site_reason
 from apps.webfeed.models import MWebFeedConfig
-from utils.url_safety import UnsafeUrlError, validate_public_url
+from utils.url_safety import UnsafeUrlError, safe_requests_get, validate_public_url
 
 MAX_WATCHERS_PER_TEAM = 50
 MAX_PAGE_BYTES = 2 * 1024 * 1024
@@ -34,6 +35,22 @@ ALLOWED_INTERVALS = (
     TeamPageWatcher.INTERVAL_DAILY,
     TeamPageWatcher.INTERVAL_WEEKLY,
 )
+
+
+def _read_bounded_bytes(resp, max_bytes):
+    """Read at most `max_bytes` from a streamed `requests.Response` without buffering huge bodies."""
+    chunks = []
+    total = 0
+    for chunk in resp.iter_content(chunk_size=65536):
+        if not chunk:
+            continue
+        remaining = max_bytes - total
+        if len(chunk) >= remaining:
+            chunks.append(chunk[:remaining])
+            break
+        chunks.append(chunk)
+        total += len(chunk)
+    return b"".join(chunks)
 
 
 def extract_page_text(html_body, css_selector=""):
@@ -266,7 +283,15 @@ def check_page_watcher(watcher, html_override=None, now=None, member=None):
     now = now or datetime.datetime.utcnow()
     if html_override is None:
         try:
-            validate_public_url(watcher.url)
+            with safe_requests_get(
+                watcher.url,
+                timeout=15,
+                stream=True,
+                headers={"User-Agent": "NewsBlur Page Watcher/1.0 (+https://newsblur.com)"},
+            ) as resp:
+                resp.raise_for_status()
+                raw_bytes = _read_bounded_bytes(resp, MAX_PAGE_BYTES)
+                html_body = raw_bytes.decode(resp.encoding or "utf-8", errors="replace")
         except UnsafeUrlError:
             watcher.last_checked_date = now
             watcher.last_error = "Blocked unsafe URL"
@@ -278,14 +303,6 @@ def check_page_watcher(watcher, html_override=None, now=None, member=None):
                 "story_hash": None,
                 "error": watcher.last_error,
             }
-        try:
-            resp = requests.get(
-                watcher.url,
-                timeout=15,
-                headers={"User-Agent": "NewsBlur Page Watcher/1.0 (+https://newsblur.com)"},
-            )
-            resp.raise_for_status()
-            html_body = resp.content[:MAX_PAGE_BYTES].decode(resp.encoding or "utf-8", errors="replace")
         except Exception as exc:
             watcher.last_checked_date = now
             watcher.last_error = str(exc)[:300]
@@ -374,31 +391,43 @@ def check_page_watcher(watcher, html_override=None, now=None, member=None):
 
 
 def check_due_page_watchers(now=None):
-    """Celery beat sweep: check all enabled TeamPageWatchers whose interval has elapsed."""
+    """Celery beat sweep: filter due TeamPageWatchers in the DB and enqueue one CheckTeamPageWatcher
+    task per due watcher so slow pages cannot starve other teams inside one cron task."""
+    from apps.team.tasks import CheckTeamPageWatcher
+
     now = now or datetime.datetime.utcnow()
-    checked = 0
-    changed = 0
-    qs = TeamPageWatcher.objects.select_related("team", "team_folder", "feed").filter(
-        enabled=True, team__status=Team.STATUS_ACTIVE, team__owner__isnull=False
+    due_q = Q(last_checked_date__isnull=True)
+    for minutes in ALLOWED_INTERVALS:
+        due_q |= Q(
+            check_interval_minutes=minutes,
+            last_checked_date__lte=now - datetime.timedelta(minutes=minutes),
+        )
+    due_q |= ~Q(check_interval_minutes__in=ALLOWED_INTERVALS) & Q(
+        last_checked_date__lte=now - datetime.timedelta(minutes=TeamPageWatcher.INTERVAL_SIX_HOURS)
     )
-    for w in qs.iterator():
-        if w.last_checked_date:
-            elapsed = (now - w.last_checked_date).total_seconds()
-            if elapsed < int(w.check_interval_minutes or 360) * 60:
-                continue
-        res = check_page_watcher(w, now=now)
-        if res["checked"]:
-            checked += 1
-        if res["changed"]:
-            changed += 1
-    return {"checked": checked, "changed": changed}
+    due_ids = list(
+        TeamPageWatcher.objects.filter(
+            due_q,
+            enabled=True,
+            team__status=Team.STATUS_ACTIVE,
+            team__owner__isnull=False,
+        ).values_list("pk", flat=True)
+    )
+    for watcher_id in due_ids:
+        CheckTeamPageWatcher.delay(watcher_id)
+    return {"queued": len(due_ids)}
 
 
 def list_team_webfeeds(member):
-    """List all Shared Web Feeds (`MWebFeedConfig`) currently placed in this team's folders."""
+    """List all Shared Web Feeds (`MWebFeedConfig`) currently placed in team folders visible to `member`."""
     tree = TeamFolderTree(member.team)
+    visible_folder_ids = {fid for fid in tree.folders if sees(tree.effective_audience(fid), member.user_id)}
+    if not visible_folder_ids:
+        return []
     team_feeds = list(
-        TeamFeed.objects.filter(team_id=member.team_id).values_list("feed_id", "team_folder_id")
+        TeamFeed.objects.filter(team_id=member.team_id, team_folder_id__in=visible_folder_ids).values_list(
+            "feed_id", "team_folder_id"
+        )
     )
     by_feed = {}
     for feed_id, fid in team_feeds:
@@ -439,6 +468,17 @@ def share_webfeed_to_team(member, feed_id, folder_id=None):
     feed = Feed.objects.filter(pk=feed_id).first()
     if not cfg or not feed:
         return None, "not_found"
+
+    # page_watchers.py: enforce the same by-id private-feed check as add_site in apps/team/views.py
+    # so a teammate cannot share another user's private Web Feed by guessing its feed_id.
+    if not personal_site_reason(feed):
+        team_feed_ids = set(
+            TeamFeed.objects.filter(team_id=member.team_id, feed=feed).values_list("feed_id", flat=True)
+        )
+        if not member.is_manager:
+            team_feed_ids &= visible_team_site_ids(member.user)
+        if team_site_refusals(member.user, team_feed_ids, {feed.pk: feed}, BANNED_URLS):
+            return None, "not_by_id"
 
     tree = TeamFolderTree(member.team)
     team_folder = None

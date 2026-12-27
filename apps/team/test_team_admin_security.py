@@ -23,11 +23,15 @@ import time
 import zipfile
 from unittest.mock import MagicMock, patch
 
+import requests
 from django.contrib.auth.models import User
+from django.core.cache import cache
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
+from apps.rss_feeds.models import MStory
 from apps.team import auth_security, compliance
+from apps.team.folders import TeamFolderTree, sees
 from apps.team.models import (
     Team,
     TeamActivity,
@@ -38,6 +42,7 @@ from apps.team.models import (
     TeamFolderDay,
     TeamFolderMember,
     TeamGroup,
+    TeamGroupFolder,
     TeamInvite,
     TeamSIEMStream,
     TeamSignInEvent,
@@ -46,6 +51,7 @@ from apps.team.models import (
 )
 from apps.team.test_team_channels import KEY_A
 from apps.team.test_team_notify_send import NotifySendMixin
+from utils.url_safety import UnsafeUrlError
 
 ADMIN_SEC_IDS = (("auth_user", 991000), ("feeds", 994041000), ("team_team", 991000))
 
@@ -69,10 +75,11 @@ class AdminSecurityMixin(NotifySendMixin):
 
 class Test_GroupsWorkspacesAndInvites(AdminSecurityMixin, TestCase):
     def test_groups_grant_folder_access_and_invite_preselections_apply_on_accept(self):
+        marta_client = self._client_for(self.marta)
         rosa_client = self._client_for(self.rosa)
 
-        # Flat-team member rosa creates a TeamGroup with marta and restricted folder `competitors`.
-        r1 = rosa_client.post(
+        # Member marta (who sees restricted folder `competitors`) creates a TeamGroup with rosa.
+        r1 = marta_client.post(
             reverse("team-groups-save"),
             {
                 "team_id": self.team.pk,
@@ -87,14 +94,22 @@ class Test_GroupsWorkspacesAndInvites(AdminSecurityMixin, TestCase):
         self.assertIn(self.rosa.pk, r1["group"]["member_ids"])
         self.assertIn(self.competitors.pk, r1["group"]["folder_ids"])
 
-        # Sharing `competitors` with the group must grant rosa `KIND_AUDIENCE` access.
-        self.assertTrue(
-            TeamFolderMember.objects.filter(
-                team_folder_id=self.competitors.pk,
-                user_id=self.rosa.pk,
-                kind=TeamFolderMember.KIND_AUDIENCE,
-            ).exists()
-        )
+        # Sharing `competitors` with the group grants rosa `KIND_AUDIENCE` tracked by `granted_by_group_id`,
+        # while marta's existing direct share keeps `granted_by_group_id=None`.
+        rosa_row = TeamFolderMember.objects.filter(
+            team_folder_id=self.competitors.pk,
+            user_id=self.rosa.pk,
+            kind=TeamFolderMember.KIND_AUDIENCE,
+        ).first()
+        self.assertIsNotNone(rosa_row)
+        self.assertEqual(rosa_row.granted_by_group_id, grp_id)
+        marta_row = TeamFolderMember.objects.filter(
+            team_folder_id=self.competitors.pk,
+            user_id=self.marta.pk,
+            kind=TeamFolderMember.KIND_AUDIENCE,
+        ).first()
+        self.assertIsNotNone(marta_row)
+        self.assertIsNone(marta_row.granted_by_group_id)
 
         # Duplicate group name is rejected.
         dup = rosa_client.post(
@@ -105,7 +120,7 @@ class Test_GroupsWorkspacesAndInvites(AdminSecurityMixin, TestCase):
         self.assertEqual(dup["reason"], "duplicate_group_name")
 
         # Invite a brand-new teammate with preselected group + direct folder (`city_hall`).
-        inv_resp = rosa_client.post(
+        inv_resp = marta_client.post(
             reverse("team-invite"),
             {
                 "team_id": self.team.pk,
@@ -127,20 +142,20 @@ class Test_GroupsWorkspacesAndInvites(AdminSecurityMixin, TestCase):
 
         # Accepting the invite joins Market Desk and grants both city_hall and group-shared competitors.
         self.assertTrue(TeamGroup.objects.filter(pk=grp_id, members__user_id=newbie.pk).exists())
-        self.assertTrue(
-            TeamFolderMember.objects.filter(
-                team_folder_id=self.city_hall.pk,
-                user_id=newbie.pk,
-                kind=TeamFolderMember.KIND_AUDIENCE,
-            ).exists()
-        )
-        self.assertTrue(
-            TeamFolderMember.objects.filter(
-                team_folder_id=self.competitors.pk,
-                user_id=newbie.pk,
-                kind=TeamFolderMember.KIND_AUDIENCE,
-            ).exists()
-        )
+        newbie_city = TeamFolderMember.objects.filter(
+            team_folder_id=self.city_hall.pk,
+            user_id=newbie.pk,
+            kind=TeamFolderMember.KIND_AUDIENCE,
+        ).first()
+        self.assertIsNotNone(newbie_city)
+        self.assertIsNone(newbie_city.granted_by_group_id)
+        newbie_comp = TeamFolderMember.objects.filter(
+            team_folder_id=self.competitors.pk,
+            user_id=newbie.pk,
+            kind=TeamFolderMember.KIND_AUDIENCE,
+        ).first()
+        self.assertIsNotNone(newbie_comp)
+        self.assertEqual(newbie_comp.granted_by_group_id, grp_id)
 
         # Regular Team cannot call Enterprise IdP group sync.
         denied = rosa_client.post(
@@ -203,6 +218,259 @@ class Test_GroupsWorkspacesAndInvites(AdminSecurityMixin, TestCase):
         self.assertIn("Market Desk", names)
         self.assertIn("Engineering Core", names)
         self.assertNotIn("Temp Group", names)
+
+    def test_member_outside_folder_audience_cannot_share_it_via_group_or_invite_preselection(self):
+        rosa_client = self._client_for(self.rosa)
+        marta_client = self._client_for(self.marta)
+
+        # rosa is NOT in `competitors`'s chosen audience and tries to share it to her own group.
+        self.assertFalse(
+            sees(TeamFolderTree(self.team).effective_audience(self.competitors.pk), self.rosa.pk)
+        )
+        r_self = rosa_client.post(
+            reverse("team-groups-save"),
+            {
+                "team_id": self.team.pk,
+                "name": "Rosa Attempt",
+                "member_ids[]": [str(self.rosa.pk)],
+                "folder_ids[]": [str(self.competitors.pk)],
+            },
+        ).json()
+        self.assertEqual(r_self["code"], 1, r_self)
+        self.assertNotIn(self.competitors.pk, r_self["group"]["folder_ids"])
+        self.assertFalse(
+            TeamFolderMember.objects.filter(
+                team_folder_id=self.competitors.pk,
+                user_id=self.rosa.pk,
+                kind=TeamFolderMember.KIND_AUDIENCE,
+            ).exists()
+        )
+        self.assertFalse(
+            sees(TeamFolderTree(self.team).effective_audience(self.competitors.pk), self.rosa.pk)
+        )
+
+        # marta creates a group sharing `competitors`; rosa cannot edit it to add herself.
+        r_secret = marta_client.post(
+            reverse("team-groups-save"),
+            {
+                "team_id": self.team.pk,
+                "name": "Secret Desk",
+                "member_ids[]": [str(self.marta.pk)],
+                "folder_ids[]": [str(self.competitors.pk)],
+            },
+        ).json()
+        self.assertEqual(r_secret["code"], 1, r_secret)
+        secret_gid = r_secret["group"]["id"]
+
+        hijack = rosa_client.post(
+            reverse("team-groups-save"),
+            {
+                "team_id": self.team.pk,
+                "group_id": str(secret_gid),
+                "name": "Secret Desk",
+                "member_ids[]": [str(self.marta.pk), str(self.rosa.pk)],
+            },
+        ).json()
+        self.assertEqual(hijack["code"], -1)
+        self.assertEqual(hijack["reason"], "not_found")
+        self.assertFalse(
+            sees(TeamFolderTree(self.team).effective_audience(self.competitors.pk), self.rosa.pk)
+        )
+
+        # Even if an invite row holds `competitors` or `Secret Desk`, `apply_invite_preselections`
+        # enforces the inviter's (`created_by`) visibility and denies hidden folders/groups.
+        inv = TeamInvite.objects.create(
+            team=self.team,
+            kind=TeamInvite.KIND_EMAIL,
+            email="outsider_pre@example.com",
+            token=TeamInvite.new_token(),
+            created_by=self.rosa,
+            folder_ids=[self.competitors.pk, self.city_hall.pk],
+            group_ids=[secret_gid],
+        )
+        joiner = User.objects.create_user("step23_outsider_pre", "outsider_pre@example.com", "pw")
+        self.assertIsNone(inv.accept(joiner))
+        self.assertFalse(sees(TeamFolderTree(self.team).effective_audience(self.competitors.pk), joiner.pk))
+        self.assertFalse(TeamGroup.objects.filter(pk=secret_gid, members__user_id=joiner.pk).exists())
+        self.assertTrue(
+            TeamFolderMember.objects.filter(
+                team_folder_id=self.city_hall.pk,
+                user_id=joiner.pk,
+                kind=TeamFolderMember.KIND_AUDIENCE,
+            ).exists()
+        )
+
+    def test_removing_member_unsharing_folder_deleting_group_and_idp_prune_revoke_group_access(self):
+        marta_client = self._client_for(self.marta)
+
+        # Group A shares `competitors` with marta (direct share) and rosa (group-granted).
+        ga = marta_client.post(
+            reverse("team-groups-save"),
+            {
+                "team_id": self.team.pk,
+                "name": "Group Alpha",
+                "member_ids[]": [str(self.marta.pk), str(self.rosa.pk)],
+                "folder_ids[]": [str(self.competitors.pk)],
+            },
+        ).json()["group"]
+        # Group B also shares `competitors` with rosa.
+        gb = marta_client.post(
+            reverse("team-groups-save"),
+            {
+                "team_id": self.team.pk,
+                "name": "Group Beta",
+                "member_ids[]": [str(self.rosa.pk)],
+                "folder_ids[]": [str(self.competitors.pk)],
+            },
+        ).json()["group"]
+
+        # Remove both marta and rosa from Group Alpha:
+        # - marta keeps her direct share (`granted_by_group_id=None`)
+        # - rosa keeps access because Group Beta still links her to `competitors` (reassigned to gb["id"])
+        marta_client.post(
+            reverse("team-groups-save"),
+            {
+                "team_id": self.team.pk,
+                "group_id": str(ga["id"]),
+                "name": "Group Alpha",
+                "members_present": "1",
+                "folder_ids[]": [str(self.competitors.pk)],
+            },
+        )
+        marta_row = TeamFolderMember.objects.get(
+            team_folder_id=self.competitors.pk, user_id=self.marta.pk, kind=TeamFolderMember.KIND_AUDIENCE
+        )
+        self.assertIsNone(marta_row.granted_by_group_id)
+        rosa_row = TeamFolderMember.objects.get(
+            team_folder_id=self.competitors.pk, user_id=self.rosa.pk, kind=TeamFolderMember.KIND_AUDIENCE
+        )
+        self.assertEqual(rosa_row.granted_by_group_id, gb["id"])
+        self.assertTrue(sees(TeamFolderTree(self.team).effective_audience(self.competitors.pk), self.rosa.pk))
+
+        # Removing rosa from Group Beta (her last group for `competitors`) revokes access and bumps version.
+        self.team.refresh_from_db()
+        v_before = self.team.folders_version
+        marta_client.post(
+            reverse("team-groups-save"),
+            {
+                "team_id": self.team.pk,
+                "group_id": str(gb["id"]),
+                "name": "Group Beta",
+                "members_present": "1",
+                "folder_ids[]": [str(self.competitors.pk)],
+            },
+        )
+        self.team.refresh_from_db()
+        self.assertGreater(self.team.folders_version, v_before)
+        self.assertFalse(
+            sees(TeamFolderTree(self.team).effective_audience(self.competitors.pk), self.rosa.pk)
+        )
+
+        # Re-add rosa to Group Beta, then unshare `competitors` from Group Beta -> revokes access.
+        marta_client.post(
+            reverse("team-groups-save"),
+            {
+                "team_id": self.team.pk,
+                "group_id": str(gb["id"]),
+                "name": "Group Beta",
+                "member_ids[]": [str(self.rosa.pk)],
+                "folder_ids[]": [str(self.competitors.pk)],
+            },
+        )
+        self.assertTrue(sees(TeamFolderTree(self.team).effective_audience(self.competitors.pk), self.rosa.pk))
+        marta_client.post(
+            reverse("team-groups-save"),
+            {
+                "team_id": self.team.pk,
+                "group_id": str(gb["id"]),
+                "name": "Group Beta",
+                "member_ids[]": [str(self.rosa.pk)],
+                "folders_present": "1",
+            },
+        )
+        self.assertFalse(
+            sees(TeamFolderTree(self.team).effective_audience(self.competitors.pk), self.rosa.pk)
+        )
+
+        # Deleting a group revokes access it granted to tomas.
+        gc = marta_client.post(
+            reverse("team-groups-save"),
+            {
+                "team_id": self.team.pk,
+                "name": "Group Gamma",
+                "member_ids[]": [str(self.tomas.pk)],
+                "folder_ids[]": [str(self.competitors.pk)],
+            },
+        ).json()["group"]
+        self.assertTrue(
+            sees(TeamFolderTree(self.team).effective_audience(self.competitors.pk), self.tomas.pk)
+        )
+        del_r = marta_client.post(
+            reverse("team-groups-delete"),
+            {"team_id": self.team.pk, "group_id": str(gc["id"])},
+        ).json()
+        self.assertEqual(del_r["code"], 1)
+        self.assertFalse(
+            sees(TeamFolderTree(self.team).effective_audience(self.competitors.pk), self.tomas.pk)
+        )
+
+        # Enterprise IdP sync removing a member or pruning a synced group revokes folder access.
+        self._make_enterprise()
+        marta_client.post(
+            reverse("team-groups-idp-sync"),
+            {
+                "team_id": self.team.pk,
+                "groups_json": stdlib_json.dumps(
+                    [{"external_id": "okta-comp", "name": "Okta Comp", "members": [self.rosa.username]}]
+                ),
+            },
+        )
+        idp_grp = TeamGroup.objects.get(team=self.team, external_id="okta-comp")
+        TeamGroupFolder.objects.create(group=idp_grp, team_folder=self.competitors)
+        # Re-sync with rosa present so access is granted by the IdP group.
+        marta_client.post(
+            reverse("team-groups-idp-sync"),
+            {
+                "team_id": self.team.pk,
+                "groups_json": stdlib_json.dumps(
+                    [{"external_id": "okta-comp", "name": "Okta Comp", "members": [self.rosa.username]}]
+                ),
+            },
+        )
+        self.assertTrue(sees(TeamFolderTree(self.team).effective_audience(self.competitors.pk), self.rosa.pk))
+
+        # Sync removes rosa from Okta Comp -> access revoked.
+        marta_client.post(
+            reverse("team-groups-idp-sync"),
+            {
+                "team_id": self.team.pk,
+                "groups_json": stdlib_json.dumps(
+                    [{"external_id": "okta-comp", "name": "Okta Comp", "members": []}]
+                ),
+            },
+        )
+        self.assertFalse(
+            sees(TeamFolderTree(self.team).effective_audience(self.competitors.pk), self.rosa.pk)
+        )
+
+        # Sync re-adds rosa, then prunes Okta Comp completely -> access revoked.
+        marta_client.post(
+            reverse("team-groups-idp-sync"),
+            {
+                "team_id": self.team.pk,
+                "groups_json": stdlib_json.dumps(
+                    [{"external_id": "okta-comp", "name": "Okta Comp", "members": [self.rosa.username]}]
+                ),
+            },
+        )
+        self.assertTrue(sees(TeamFolderTree(self.team).effective_audience(self.competitors.pk), self.rosa.pk))
+        marta_client.post(
+            reverse("team-groups-idp-sync"),
+            {"team_id": self.team.pk, "groups_json": stdlib_json.dumps([])},
+        )
+        self.assertFalse(
+            sees(TeamFolderTree(self.team).effective_audience(self.competitors.pk), self.rosa.pk)
+        )
 
     def test_client_workspaces_crud_and_duplicate_guard(self):
         rosa_client = self._client_for(self.rosa)
@@ -351,7 +619,13 @@ class Test_SocialOIDCAndTwoFactor(AdminSecurityMixin, TestCase):
 
 
 class Test_UsageDashboardAndEnterpriseCompliance(AdminSecurityMixin, TestCase):
+    def _clear_usage_cache(self, days=30):
+        self.team.refresh_from_db()
+        cache.delete(compliance.usage_dashboard_cache_key(self.team.pk, self.team.folders_version, days))
+
     def test_usage_dashboard_works_on_regular_team_and_splits_read_vs_unread_sites(self):
+        self._clear_usage_cache(30)
+        self.addCleanup(self._clear_usage_cache, 30)
         rosa_client = self._client_for(self.rosa)
         # Seed activity for rosa + direct feed engagement on `self.city`, leave `self.harbor` unread.
         TeamFolderDay.objects.create(
@@ -375,6 +649,105 @@ class Test_UsageDashboardAndEnterpriseCompliance(AdminSecurityMixin, TestCase):
         unread_ids = [s["feed_id"] for s in dash["unread_sites"]]
         self.assertIn(ch_feed_id, most_read_ids)
         self.assertIn(harbor_feed_id, unread_ids)
+
+    def test_usage_dashboard_uses_mongo_aggregation_and_caches_per_team(self):
+        self._clear_usage_cache(14)
+        self.addCleanup(self._clear_usage_cache, 14)
+        created_hashes = []
+        self.addCleanup(
+            lambda: MStory.objects(story_hash__in=created_hashes).delete() if created_hashes else None
+        )
+
+        now = datetime.datetime.utcnow()
+        for idx in (1, 2):
+            guid = "usage-agg-%s-%s" % (self.city.pk, idx)
+            sh = "%s:%s" % (self.city.pk, guid[:6])
+            MStory(
+                story_feed_id=self.city.pk,
+                story_guid=guid,
+                story_hash=sh,
+                story_title="Usage Story %s" % idx,
+                story_permalink="https://example.org/u/%s" % idx,
+                story_content="<p>Hi</p>",
+                story_date=now - datetime.timedelta(hours=idx),
+            ).save()
+            created_hashes.append(sh)
+
+        rosa_client = self._client_for(self.rosa)
+        with patch.object(
+            MStory, "objects", side_effect=AssertionError("should aggregate in Mongo, not load MStory docs")
+        ):
+            r1 = rosa_client.get(
+                reverse("team-usage-dashboard"), {"team_id": self.team.pk, "days": "14"}
+            ).json()
+        self.assertEqual(r1["code"], 1, r1)
+        all_rows = r1["dashboard"]["most_read_sites"] + r1["dashboard"]["unread_sites"]
+        city_row = next(r for r in all_rows if r["feed_id"] == self.city.pk)
+        self.assertEqual(city_row["stories_received"], 2)
+        self.assertIsNotNone(city_row["last_story_at"])
+
+        # Second call within TTL returns cached payload without hitting Mongo aggregation again.
+        with patch.object(
+            MStory, "_get_collection", side_effect=AssertionError("expected cached usage dashboard")
+        ):
+            r2 = rosa_client.get(
+                reverse("team-usage-dashboard"), {"team_id": self.team.pk, "days": "14"}
+            ).json()
+        self.assertEqual(r2["code"], 1, r2)
+        self.assertEqual(r2["dashboard"], r1["dashboard"])
+
+    @override_settings(TEAM_CHANNEL_KEYS=[KEY_A])
+    def test_siem_dispatch_blocks_ssrf_redirects_and_sanitizes_errors(self):
+        self._make_enterprise()
+        rosa_client = self._client_for(self.rosa)
+        with patch("apps.team.compliance.validate_public_url"):
+            saved = rosa_client.post(
+                reverse("team-compliance-siem-save"),
+                {
+                    "team_id": self.team.pk,
+                    "endpoint_url": "https://siem.example.org/events",
+                    "auth_token": "siem-secret-abc",
+                    "format": "json",
+                    "enabled": "1",
+                },
+            ).json()
+        self.assertEqual(saved["code"], 1, saved)
+
+        # 1. DNS rebinding / private IP at dispatch time is blocked by safe_requests_request before any HTTP call.
+        with patch(
+            "utils.url_safety.validate_public_url",
+            side_effect=UnsafeUrlError("Blocked private IP 169.254.169.254"),
+        ), patch("utils.url_safety.requests.request") as mock_raw_req:
+            res_ssrf = rosa_client.post(
+                reverse("team-compliance-siem-test"), {"team_id": self.team.pk}
+            ).json()
+        self.assertEqual(res_ssrf["code"], 1, res_ssrf)
+        self.assertFalse(res_ssrf["ok"])
+        mock_raw_req.assert_not_called()
+        self.assertEqual(res_ssrf["error"], "Blocked unsafe endpoint URL")
+        self.assertNotIn("169.254.169.254", res_ssrf["stream"]["last_error"])
+
+        # 2. Redirect (307) is never followed and returns a sanitized error.
+        redirect_resp = MagicMock(status_code=307, is_redirect=True, text="http://10.0.0.5/secret")
+        with patch("apps.team.compliance.safe_requests_request", return_value=redirect_resp) as mock_req:
+            res_redir = rosa_client.post(
+                reverse("team-compliance-siem-test"), {"team_id": self.team.pk}
+            ).json()
+        self.assertFalse(res_redir["ok"])
+        self.assertFalse(mock_req.call_args.kwargs["allow_redirects"])
+        self.assertEqual(res_redir["error"], "Redirect blocked (HTTP 307)")
+        self.assertNotIn("10.0.0.5", res_redir["stream"]["last_error"])
+
+        # 3. Internal connection exception text is sanitized and never leaked to the admin.
+        with patch(
+            "apps.team.compliance.safe_requests_request",
+            side_effect=requests.ConnectionError("Connection refused to 10.0.0.9:9200 internal-host"),
+        ):
+            res_err = rosa_client.post(reverse("team-compliance-siem-test"), {"team_id": self.team.pk}).json()
+        self.assertFalse(res_err["ok"])
+        self.assertEqual(res_err["error"], "Connection error (ConnectionError)")
+        self.assertNotIn("10.0.0.9", res_err["stream"]["last_error"])
+        self.assertNotIn("internal-host", res_err["stream"]["last_error"])
 
     @override_settings(TEAM_CHANNEL_KEYS=[KEY_A])
     def test_enterprise_compliance_suite_gating_and_full_lifecycle(self):
@@ -454,13 +827,15 @@ class Test_UsageDashboardAndEnterpriseCompliance(AdminSecurityMixin, TestCase):
         cef_line = compliance.format_siem_payload(stream_obj, {"action": "member_joined", "actor": "rosa"})
         self.assertTrue(cef_line.startswith("CEF:0|NewsBlur|TeamAudit|1.0|member_joined|"))
 
-        mock_resp = MagicMock(status_code=202)
-        with patch("apps.team.compliance.requests.post", return_value=mock_resp) as mock_post:
+        mock_resp = MagicMock(status_code=202, is_redirect=False)
+        with patch("apps.team.compliance.safe_requests_request", return_value=mock_resp) as mock_post:
             tested = rosa_client.post(reverse("team-compliance-siem-test"), {"team_id": self.team.pk}).json()
         self.assertEqual(tested["code"], 1, tested)
         self.assertTrue(tested["ok"])
         self.assertEqual(tested["status_code"], 202)
         self.assertEqual(tested["stream"]["events_sent"], 1)
+        self.assertEqual(mock_post.call_args.args[:2], ("POST", "https://siem.example.org/events"))
+        self.assertFalse(mock_post.call_args.kwargs["allow_redirects"])
         self.assertEqual(mock_post.call_args.kwargs["headers"]["Authorization"], "Bearer %s" % raw_token)
 
         # 3. Sign-in history + per-user filtering

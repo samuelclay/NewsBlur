@@ -92,9 +92,40 @@ SEEN_WITHIN = datetime.timedelta(days=90)
 # notify_send.py: the notification types a teammate's hour counts (budget.py); email has its own daily limit.
 HOURLY_TYPES = ("ios", "android", "web")
 TYPE_FIELDS = {"email": "is_email", "web": "is_web", "ios": "is_ios", "android": "is_android"}
+# notify_send.py: minimum normalized title length and word count for title-only duplicate collapsing, so generic
+# recurring titles like "Weekly Roundup" or "Morning Briefing" never collapse across unrelated feeds.
+MIN_DEDUP_TITLE_CHARS = 28
+MIN_DEDUP_TITLE_WORDS = 5
 # notify_send.py: a team channel's place in a rule's pair, standing where frequency.py takes a person's setting: the
 # channel as the pair's recipient (frequency.py channel_recipient), the site and the rule's "how often".
 ChannelHolder = collections.namedtuple("ChannelHolder", ["user_id", "feed_id", "frequency"])
+
+
+def _dedup_fingerprints(story):
+    """Dedup fingerprints for a rule story: explicit cluster_id, canonical URL, and normalized title only when
+    specific enough (MIN_DEDUP_TITLE_CHARS chars and MIN_DEDUP_TITLE_WORDS words) to avoid collapsing generic
+    titles like 'Weekly Roundup' or 'Morning Briefing' across unrelated feeds."""
+    if isinstance(story, dict):
+        title = story.get("story_title") or ""
+        url = story.get("story_permalink") or ""
+        explicit_cid = story.get("cluster_id") or story.get("story_cluster_id")
+    else:
+        title = getattr(story, "story_title", "") or ""
+        url = getattr(story, "story_permalink", "") or ""
+        explicit_cid = None
+
+    keys = []
+    if explicit_cid:
+        keys.append("c:%s" % explicit_cid)
+    uk = alert_dedup.canonical_url_key(url)
+    if uk:
+        keys.append(uk)
+    clean_title = alert_dedup._NON_ALNUM.sub(" ", html.unescape(title).strip().lower()).strip()
+    if len(clean_title) >= MIN_DEDUP_TITLE_CHARS and len(clean_title.split()) >= MIN_DEDUP_TITLE_WORDS:
+        tk = alert_dedup.normalized_title_key(title)
+        if tk:
+            keys.append(tk)
+    return keys
 
 
 def send_team_rules(feed, stories, markers, force=False):
@@ -122,6 +153,54 @@ def send_team_rules(feed, stories, markers, force=False):
             from apps.team.keyword_alerts import evaluate_keyword_alerts
 
             evaluate_keyword_alerts(team, feed, new)
+        if not force:
+            from apps.team.api_keys import has_active_hook_event, queue_automation_hooks
+            from apps.team.models import TeamAutomationHook, TeamFeed
+
+            if has_active_hook_event(team.pk, TeamAutomationHook.EVENT_NEW_STORY):
+                folder_id = next(
+                    (
+                        entry.place[1]
+                        for entry in (entries or ())
+                        if entry.place and entry.place[0] == "folder"
+                    ),
+                    None,
+                )
+                if folder_id is None:
+                    folder_id = (
+                        TeamFeed.objects.filter(team_id=team.pk, feed_id=feed.pk)
+                        .values_list("team_folder_id", flat=True)
+                        .first()
+                    )
+                for story in new:
+                    story_hash = (
+                        story.get("story_hash")
+                        if isinstance(story, dict)
+                        else getattr(story, "story_hash", "")
+                    )
+                    story_title = (
+                        story.get("story_title")
+                        if isinstance(story, dict)
+                        else getattr(story, "story_title", "")
+                    )
+                    story_url = (
+                        story.get("story_permalink")
+                        if isinstance(story, dict)
+                        else getattr(story, "story_permalink", "")
+                    )
+                    queue_automation_hooks(
+                        team.pk,
+                        TeamAutomationHook.EVENT_NEW_STORY,
+                        {
+                            "story_hash": story_hash,
+                            "feed_id": feed.pk,
+                            "feed_title": feed.feed_title or "",
+                            "story_title": (story_title or "")[:300],
+                            "story_permalink": story_url or "",
+                        },
+                        folder_id=folder_id,
+                        dedup_key="new_story:%s" % story_hash if story_hash else None,
+                    )
         if entries:
             plans.append(TeamNotificationPlan(team, feed, entries, new))
     if not plans:
@@ -192,6 +271,8 @@ class TeamNotificationPlan:
         self.channel_fetched = collections.Counter()
         self.member_quiet = {}
         self.critical_channel_ids = set()
+        self._active_recipients_cache = {}
+        self._duty_at = None
 
     def recipient_ids(self):
         return {user_id for entry in self.entries for user_id in entry.recipient_ids}
@@ -225,9 +306,11 @@ class TeamNotificationPlan:
         posting = [entry for entry in self.channel_entries if meets(entry.trigger, score)]
         if not reaching and not posting:
             return 0
-        # notify_send.py: Step 19 duplicate story clustering (ON by default unless Team.dedup_alerts is False).
+        # notify_send.py: Step 19 duplicate story clustering scoped per recipient and channel so a duplicate seen in
+        # one folder never suppresses alerts for teammates or channels in another folder who were not yet notified.
         if not force and alert_dedup.dedup_enabled(self.team):
-            if not alert_dedup.claim_alert_dedup(self.team.pk, story, scope="rule"):
+            reaching, posting = self._filter_deduped(story, reaching, posting)
+            if not reaching and not posting:
                 return 0
         hour_end = budget.hour_start() + budget.HOUR_SECONDS
         # notify_send.py: {user_id: {notification type: {rule ids sending it now}}}.
@@ -295,14 +378,71 @@ class TeamNotificationPlan:
                     )
         return sent
 
+    def _filter_deduped(self, story, reaching, posting):
+        """Claim duplicate fingerprints per individual recipient and channel in one Redis pipeline round trip so a
+        duplicate seen in folder A never suppresses an alert for folder B's audience or another channel."""
+        story_hash = (
+            (story.get("story_hash") or "")
+            if isinstance(story, dict)
+            else (getattr(story, "story_hash", "") or "")
+        )
+        fps = _dedup_fingerprints(story)
+        if not story_hash and not fps:
+            return reaching, posting
+
+        target_users = sorted({user_id for _, sends in reaching for user_id in sends})
+        target_channels = sorted({channel_id for entry in posting for channel_id in entry.channel_ids})
+        scopes = [("u:%s" % uid) for uid in target_users] + [("ch:%s" % cid) for cid in target_channels]
+        if not scopes:
+            return reaching, posting
+
+        cluster_ptr = ("sCL:%s" % story_hash) if story_hash else ""
+        r = alert_dedup._redis()
+        script = r.register_script(alert_dedup.CLAIM_DEDUP_SCRIPT)
+        pipe = r.pipeline(transaction=False)
+        ttl = int(alert_dedup.DEDUP_WINDOW_SECONDS)
+        for scope in scopes:
+            prefix = alert_dedup._redis_prefix(self.team.pk, scope)
+            keys = [cluster_ptr] + [prefix + fp for fp in fps]
+            script(keys=keys, args=[story_hash or "1", ttl, prefix], client=pipe)
+        results = pipe.execute()
+
+        user_count = len(target_users)
+        allowed_users = {uid for uid, ok in zip(target_users, results[:user_count]) if bool(int(ok))}
+        allowed_channels = {cid for cid, ok in zip(target_channels, results[user_count:]) if bool(int(ok))}
+
+        filtered_reaching = []
+        for entry, sends in reaching:
+            kept = {uid: types for uid, types in sends.items() if uid in allowed_users}
+            if kept:
+                filtered_reaching.append((entry, kept))
+
+        filtered_posting = []
+        for entry in posting:
+            kept_channels = [cid for cid in entry.channel_ids if cid in allowed_channels]
+            if kept_channels:
+                filtered_posting.append(entry._replace(channel_ids=kept_channels))
+
+        return filtered_reaching, filtered_posting
+
     def _active_recipients(self, entry, at=None):
         """The user ids entry actually sends to right now: excludes teammates on active Time off (Q8), and for
-        AUDIENCE_ON_DUTY evaluates the schedule (with Q3 fallback to effective assignees)."""
+        AUDIENCE_ON_DUTY evaluates the schedule once per TeamNotificationPlan (with Q3 fallback to effective
+        assignees)."""
+        cache_key = (id(entry), at)
+        cached = self._active_recipients_cache.get(cache_key)
+        if cached is not None:
+            return cached
         off = set(entry.off_users or ())
         if entry.audience == TeamNotificationRule.AUDIENCE_ON_DUTY and entry.duty:
             from apps.team.schedules import evaluate_duty, now_unix
 
-            ts = now_unix() if at is None else at
+            if at is None:
+                if self._duty_at is None:
+                    self._duty_at = now_unix()
+                ts = self._duty_at
+            else:
+                ts = at
             on_duty_ids = set()
             for spec in entry.duty:
                 tmap = {int(uid): covers for uid, covers in (spec.get("time_off") or {}).items()}
@@ -313,12 +453,16 @@ class TeamNotificationPlan:
                     at=ts,
                     time_off_map=tmap,
                     viewers=set(spec["viewers"]),
+                    include_next=False,
                 )
                 on_duty_ids.update(duty["on_duty"])
-            return [uid for uid in entry.recipient_ids if uid in on_duty_ids and uid not in off]
-        if not off:
-            return entry.recipient_ids
-        return [uid for uid in entry.recipient_ids if uid not in off]
+            result = [uid for uid in entry.recipient_ids if uid in on_duty_ids and uid not in off]
+        elif not off:
+            result = entry.recipient_ids
+        else:
+            result = [uid for uid in entry.recipient_ids if uid not in off]
+        self._active_recipients_cache[cache_key] = result
+        return result
 
     def reaching(self, score, people, fetched):
         """[(entry, {user_id: notification types})] of the rules whose trigger the story meets, each with what it sends

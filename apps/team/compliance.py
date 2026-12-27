@@ -20,6 +20,7 @@ import re
 import zipfile
 
 import requests
+from django.core.cache import cache
 from django.db import transaction
 
 from apps.rss_feeds.models import Feed, MStory
@@ -37,11 +38,16 @@ from apps.team.models import (
     TeamSignInEvent,
     TeamStoryTranscript,
 )
-from utils.url_safety import UnsafeUrlError, validate_public_url
+from utils.url_safety import UnsafeUrlError, safe_requests_request, validate_public_url
 
 MAX_IP_ALLOWLIST_ENTRIES = 100
 MIN_RETENTION_DAYS = 30
 MAX_RETENTION_DAYS = 3650
+USAGE_DASHBOARD_CACHE_SECONDS = 180
+
+
+def usage_dashboard_cache_key(team_id, folders_version, days):
+    return "team:usage_dashboard:%s:%s:%s" % (team_id, folders_version or 0, days)
 
 
 def is_enterprise_active(team):
@@ -57,6 +63,11 @@ def build_usage_dashboard(member, days=30):
     """Aggregate active teammates, most-read sites, and sites nobody reads over the past `days`."""
     team = member.team
     days_int = max(1, min(90, int(days or 30)))
+    cache_key = usage_dashboard_cache_key(team.pk, team.folders_version, days_int)
+    cached = cache.get(cache_key)
+    if cached is not None:
+        return cached
+
     now = datetime.datetime.utcnow()
     since = now - datetime.timedelta(days=days_int)
     since_date = since.date()
@@ -114,14 +125,23 @@ def build_usage_dashboard(member, days=30):
     story_counts = {}
     last_story_at = {}
     if all_feed_ids:
-        for st in MStory.objects(story_feed_id__in=all_feed_ids, story_date__gte=since).only(
-            "story_feed_id", "story_date"
-        ):
-            story_counts[st.story_feed_id] = story_counts.get(st.story_feed_id, 0) + 1
-            if st.story_date and (
-                st.story_feed_id not in last_story_at or st.story_date > last_story_at[st.story_feed_id]
-            ):
-                last_story_at[st.story_feed_id] = st.story_date
+        pipeline = [
+            {"$match": {"story_feed_id": {"$in": all_feed_ids}, "story_date": {"$gte": since}}},
+            {
+                "$group": {
+                    "_id": "$story_feed_id",
+                    "count": {"$sum": 1},
+                    "last_story_date": {"$max": "$story_date"},
+                }
+            },
+        ]
+        for row in MStory._get_collection().aggregate(pipeline):
+            fid_key = row.get("_id")
+            if fid_key is None:
+                continue
+            story_counts[fid_key] = int(row.get("count") or 0)
+            if row.get("last_story_date"):
+                last_story_at[fid_key] = row["last_story_date"]
 
     # Folder read counts from TeamFolderDay (`own.read` and per-feed reads if recorded, else attributed proportionally).
     folder_reads = {}
@@ -197,7 +217,7 @@ def build_usage_dashboard(member, days=30):
         reverse=True,
     )[:25]
 
-    return {
+    result = {
         "days": days_int,
         "summary": {
             "total_teammates": len(seats),
@@ -211,6 +231,8 @@ def build_usage_dashboard(member, days=30):
         "most_read_sites": most_read,
         "unread_sites": nobody_reads,
     }
+    cache.set(cache_key, result, USAGE_DASHBOARD_CACHE_SECONDS)
+    return result
 
 
 # ---------------------------------------------------------------------------
@@ -357,11 +379,28 @@ def _dispatch_siem(stream, event_dict):
             headers["Authorization"] = "Bearer %s" % raw_token
     body = format_siem_payload(stream, event_dict)
     try:
-        resp = requests.post(stream.endpoint_url, data=body.encode("utf-8"), headers=headers, timeout=10)
+        resp = safe_requests_request(
+            "POST",
+            stream.endpoint_url,
+            data=body.encode("utf-8"),
+            headers=headers,
+            timeout=10,
+            allow_redirects=False,
+        )
         ok = 200 <= resp.status_code < 300
-        return ok, resp.status_code, "" if ok else ("HTTP %s" % resp.status_code)
+        if ok:
+            return True, resp.status_code, ""
+        if resp.is_redirect or 300 <= resp.status_code < 400:
+            return False, resp.status_code, "Redirect blocked (HTTP %s)" % resp.status_code
+        return False, resp.status_code, "HTTP %s" % resp.status_code
+    except UnsafeUrlError:
+        return False, None, "Blocked unsafe endpoint URL"
+    except requests.Timeout:
+        return False, None, "Request timed out"
+    except requests.RequestException as exc:
+        return False, None, "Connection error (%s)" % type(exc).__name__
     except Exception as exc:
-        return False, None, str(exc)[:220]
+        return False, None, "Delivery error (%s)" % type(exc).__name__
 
 
 def test_siem_stream(member):

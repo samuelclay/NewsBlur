@@ -7,19 +7,13 @@ import json
 from unittest.mock import patch
 
 import pytz
+import redis
 from django.core import mail
 from django.test import TestCase
 
 from apps.profile.models import Profile
 from apps.reader.models import UserSubscription
-from apps.team import (
-    coverage_report,
-    escalation,
-    folder_days,
-    handoffs,
-    notices,
-    unread_alerts,
-)
+from apps.team import coverage_report, escalation, folder_days, handoffs, notices, unread_alerts
 from apps.team.models import (
     Team,
     TeamActivity,
@@ -33,7 +27,7 @@ from apps.team.models import (
 )
 from apps.team.notify_edits import save_rule
 from apps.team.test_coverage import CoverageMixin
-from apps.team.test_folders import PERSONAL
+from apps.team.test_folders import PERSONAL, RECEIPTS
 
 
 def _unix(year, month, day, hour=0, minute=0, tz_name="UTC"):
@@ -123,6 +117,68 @@ class Test_EscalationHandoffsAlertsAndReports(CoverageMixin, TestCase):
         with patch("apps.team.notices.queue_schedule_notice") as q_dup:
             self.assertEqual(escalation.process_due_escalations(now=t0 + 40 * 60), 0)
         self.assertEqual(q_dup.call_count, 0)
+
+    def test_s7_escalation_concurrent_schedule_interleaving_not_orphaned(self):
+        # test_team_escalation_handoffs_reports.py: if schedule_escalation adds a new story while
+        # _process_rule is popping the last due story, WATCH retries so the newly queued story keeps its timer.
+        owner_seat = TeamMember.objects.get(team=self.team, user=self.owner)
+        rule_id, err = save_rule(
+            owner_seat,
+            self.city_folder.pk,
+            None,
+            {
+                "trigger": TeamNotificationRule.TRIGGER_EVERY,
+                "email": True,
+                "escalate_minutes": 15,
+            },
+        )
+        self.assertIsNone(err)
+
+        s1 = self.story(self.city, "First unread escalation story")
+        s2 = self.story(self.city, "Concurrent unread escalation story")
+        t0 = _unix(2026, 12, 15, 11, 0)
+        qkey = escalation.rule_queue_key(self.team.pk, rule_id)
+        member = "%s:%s" % (self.team.pk, rule_id)
+
+        def cleanup_esc():
+            r = escalation._redis()
+            r.zrem(escalation.DUE_KEY, member)
+            r.delete(
+                qkey,
+                escalation.sent_dedup_key(self.team.pk, rule_id, s1.story_hash),
+                escalation.sent_dedup_key(self.team.pk, rule_id, s2.story_hash),
+                escalation.day_count_key(self.team.pk, datetime.date(2026, 12, 15)),
+            )
+
+        self.addCleanup(cleanup_esc)
+
+        escalation.schedule_escalation(self.team.pk, rule_id, s1.story_hash, 15, now=t0)
+
+        interleaved = []
+        orig_zrange = redis.client.Pipeline.zrange
+
+        def interleaving_zrange(pipe_self, name, start, end, *args, **kwargs):
+            res = orig_zrange(pipe_self, name, start, end, *args, **kwargs)
+            if name == qkey and not interleaved:
+                interleaved.append(True)
+                # Simulate a concurrent fetch queuing s2 right after reading an empty remaining slice.
+                escalation.schedule_escalation(self.team.pk, rule_id, s2.story_hash, 15, now=t0 + 16 * 60)
+            return res
+
+        with patch.object(redis.client.Pipeline, "zrange", interleaving_zrange), patch(
+            "apps.team.notices.queue_schedule_notice"
+        ) as q_first:
+            escalated_1 = escalation.process_due_escalations(now=t0 + 16 * 60)
+        self.assertEqual(interleaved, [True])
+        self.assertEqual(escalated_1, 1)
+        self.assertTrue(any(call[1]["story_hash"] == s1.story_hash for call in q_first.call_args_list))
+
+        # The due timer for s2 must still be present in DUE_KEY and fire 15 minutes later.
+        self.assertEqual(escalation._redis().zscore(escalation.DUE_KEY, member), float(t0 + 31 * 60))
+        with patch("apps.team.notices.queue_schedule_notice") as q_second:
+            escalated_2 = escalation.process_due_escalations(now=t0 + 32 * 60)
+        self.assertEqual(escalated_2, 1)
+        self.assertTrue(any(call[1]["story_hash"] == s2.story_hash for call in q_second.call_args_list))
 
     def test_s8_handoff_notes_add_feed_list_notify_list_delete_and_prune(self):
         TeamFolderMember.objects.get_or_create(
@@ -219,13 +275,15 @@ class Test_EscalationHandoffsAlertsAndReports(CoverageMixin, TestCase):
         )
         self.assertFalse(TeamFolderAlert.objects.filter(team_folder=self.competitors).exists())
 
-        # Recipients for City Hall include every active teammate who sees it.
+        # Recipients for assigned City Hall include only its assignee (rosa) + owner, NOT unassigned viewers.
         alerted_for_city = {
             call[1]["recipient_id"]
             for call in q1.call_args_list
             if any(f["folder_id"] == self.city_folder.pk for f in call[1]["extra"]["folders"])
         }
-        self.assertEqual(alerted_for_city, {self.owner.pk, self.marta.pk, self.rosa.pk, self.tomas.pk})
+        self.assertEqual(alerted_for_city, {self.owner.pk, self.rosa.pk})
+        self.assertNotIn(self.marta.pk, alerted_for_city)
+        self.assertNotIn(self.tomas.pk, alerted_for_city)
         self.assertTrue(TeamActivity.objects.filter(team=self.team, action="folder_unread_alerted").exists())
 
         # Next day at 9 AM: still unread -> same episode, NO duplicate alert!
@@ -245,6 +303,47 @@ class Test_EscalationHandoffsAlertsAndReports(CoverageMixin, TestCase):
         self.assertFalse(
             TeamFolderAlert.objects.filter(team_folder=self.city_folder, user__isnull=True).exists()
         )
+
+    def test_s9_unread_folder_alert_assigned_vs_unassigned_recipients(self):
+        # test_team_escalation_handoffs_reports.py: assigned folders alert assignees + owner only;
+        # unassigned shared folders fall back to all active viewers.
+        TeamFolderMember.objects.get_or_create(
+            team_folder=self.city_folder, user=self.rosa, kind=TeamFolderMember.KIND_ASSIGNED
+        )
+        unassigned_feed = self.site("wire_unassigned")
+        unassigned_folder = self.team_folder("Unassigned Desk", feeds=[unassigned_feed])
+        receipts_feed = self.site("wire_receipts")
+        receipts_folder = self.team_folder(
+            "Receipts Desk", read_mode=RECEIPTS, feeds=[receipts_feed], assigned=[self.rosa]
+        )
+        TeamFolder.objects.filter(pk__in=[unassigned_folder.pk, receipts_folder.pk]).update(
+            created_date=datetime.datetime.now() - datetime.timedelta(days=30)
+        )
+        for feed in (unassigned_feed, receipts_feed):
+            UserSubscription.objects.filter(user=self.owner, feed=feed).update(
+                unread_count_positive=1, unread_count_neutral=2, unread_count_negative=0
+            )
+        Team.bump_folders_version(self.team.pk)
+
+        with patch("apps.team.notices.queue_schedule_notice") as q_alerts:
+            unread_alerts.check_team_unread_alerts(self.team, now=_unix(2026, 12, 15, 9, 15, "UTC"))
+
+        def recipients_for(folder_id):
+            return {
+                call[1]["recipient_id"]
+                for call in q_alerts.call_args_list
+                if any(f["folder_id"] == folder_id for f in call[1]["extra"]["folders"])
+            }
+
+        # Assigned shared folder: owner + rosa ONLY (third/fourth unassigned teammates marta & tomas NOT alerted).
+        self.assertEqual(recipients_for(self.city_folder.pk), {self.owner.pk, self.rosa.pk})
+        # Unassigned shared folder: falls back to all four viewers.
+        self.assertEqual(
+            recipients_for(unassigned_folder.pk),
+            {self.owner.pk, self.marta.pk, self.rosa.pk, self.tomas.pk},
+        )
+        # Read-receipts assigned folder: stale assignee (rosa) + owner ONLY, not unassigned teammates.
+        self.assertEqual(recipients_for(receipts_folder.pk), {self.owner.pk, self.rosa.pk})
 
     def test_s10_weekly_coverage_report_friday_4pm_q11_q12_and_one_click_off(self):
         # Record a counted day so the report has real figures.

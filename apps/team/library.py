@@ -10,26 +10,35 @@ import datetime
 
 from django.db import transaction
 
+from apps.reader.subscription_batch import BANNED_URLS, team_site_refusals
 from apps.rss_feeds.models import Feed
-from apps.team.folders import TeamFolderTree
+from apps.team.folders import TeamFolderTree, sees, visible_team_site_ids
 from apps.team.media_sources import (
     classify_and_normalize_source,
     detect_source_kind,
     get_or_create_feed_for_url,
 )
 from apps.team.models import Team, TeamActivity, TeamFeed, TeamFolder, TeamLibraryEntry, TeamSiteSuggestion
-from apps.team.sites import add_team_site
+from apps.team.sites import add_team_site, personal_site_reason
 
 MAX_LIBRARY_ENTRIES = 500
 MAX_PENDING_SUGGESTIONS = 200
 
 
 def list_team_library(member, query="", category=""):
-    """Build the team's shared library: every feed in team folders + explicitly submitted TeamLibraryEntry rows.
-    Private personal UserSubscriptions are NEVER read or returned here."""
+    """Build the team's shared library: feeds in team folders visible to `member` + explicitly submitted
+    TeamLibraryEntry rows. Private personal UserSubscriptions and restricted team folders the member
+    cannot see are NEVER read or returned here."""
     tree = TeamFolderTree(member.team)
-    folder_links = list(
-        TeamFeed.objects.filter(team_id=member.team_id).values_list("feed_id", "team_folder_id")
+    visible_folder_ids = {fid for fid in tree.folders if sees(tree.effective_audience(fid), member.user_id)}
+    folder_links = (
+        list(
+            TeamFeed.objects.filter(
+                team_id=member.team_id, team_folder_id__in=visible_folder_ids
+            ).values_list("feed_id", "team_folder_id")
+        )
+        if visible_folder_ids
+        else []
     )
     feed_folders = {}
     for feed_id, fid in folder_links:
@@ -226,6 +235,16 @@ def add_library_site_to_folder(member, folder_id, feed_id=None, feed_address="",
         feed = Feed.objects.filter(pk=feed_id).first()
         if not feed:
             return None, "not_found"
+        # library.py: adding by feed_id enforces the same private-feed refusal check as add_site in
+        # apps/team/views.py so a teammate cannot pull another user's private feed by guessing its id.
+        if not personal_site_reason(feed):
+            team_feed_ids = set(
+                TeamFeed.objects.filter(team_id=member.team_id, feed=feed).values_list("feed_id", flat=True)
+            )
+            if not member.is_manager:
+                team_feed_ids &= visible_team_site_ids(member.user)
+            if team_site_refusals(member.user, team_feed_ids, {feed.pk: feed}, BANNED_URLS):
+                return None, "not_by_id"
     elif feed_address:
         norm_url, _, default_title, err = classify_and_normalize_source(feed_address)
         if err:

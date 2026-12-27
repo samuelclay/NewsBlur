@@ -15,13 +15,7 @@ import datetime
 from django.contrib.auth.models import User
 from django.db import transaction
 
-from apps.team.folders import (
-    TeamFolderTree,
-    reload_on_commit,
-    seat_viewers,
-    sees,
-    team_seats,
-)
+from apps.team.folders import TeamFolderTree, reload_on_commit, seat_viewers, sees, team_seats
 from apps.team.models import Team, TeamActivity, TeamMember, TeamSchedule, TeamTimeOff
 from apps.team.schedules import (
     active_time_off_map,
@@ -206,6 +200,8 @@ def save_time_off(member, user_id, starts_raw, ends_raw=None, covers=None, time_
 
         was_active = bool(existing and existing.started_date is not None)
         old_covers = dict(existing.covers or {}) if existing else {}
+        old_starts = existing.starts if existing else starts
+        old_ends = existing.ends if existing else ends
 
         if existing is None:
             row = TeamTimeOff.objects.create(
@@ -223,6 +219,8 @@ def save_time_off(member, user_id, starts_raw, ends_raw=None, covers=None, time_
             existing.covers = cleaned_covers
             if should_be_active and existing.started_date is None:
                 existing.started_date = now_dt
+            elif not should_be_active and existing.started_date is not None:
+                existing.started_date = None
             existing.save(update_fields=["starts", "ends", "covers", "started_date", "updated_date"])
             row = existing
 
@@ -255,7 +253,34 @@ def save_time_off(member, user_id, starts_raw, ends_raw=None, covers=None, time_
                     "cover_started",
                     starts,
                     ends,
-                    "start:%s" % row_id,
+                    "start:%s:%s" % (row_id, at),
+                )
+            )
+        elif was_active and not should_be_active:
+            # time_off.py: moving an already-active Time off out of today ends the active cover immediately.
+            TeamActivity.log(
+                team,
+                seat.user,
+                "time_off_ended",
+                user_id=user_id,
+                username=usernames[user_id],
+                early=True,
+            )
+            reload_on_commit(usernames.values())
+            team_id = team.pk
+            off_username = usernames[user_id]
+            row_id = row.pk
+            transaction.on_commit(
+                lambda: _queue_cover_notices(
+                    team_id,
+                    user_id,
+                    off_username,
+                    old_covers,
+                    tree,
+                    "cover_ended",
+                    old_starts,
+                    old_ends,
+                    "end:%s:%s" % (row_id, at),
                 )
             )
         elif should_be_active and was_active:

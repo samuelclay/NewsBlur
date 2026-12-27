@@ -37,7 +37,8 @@ from django.urls import reverse
 
 from apps.notifications import frequency
 from apps.notifications.models import MUserFeedNotification
-from apps.rss_feeds.models import Feed
+from apps.notifications.tasks import PostToTeamChannel
+from apps.rss_feeds.models import Feed, MFetchHistory
 from apps.team import (
     alert_dedup,
     broken_feeds,
@@ -49,6 +50,7 @@ from apps.team import (
     notify_rules,
     quiet_hours,
     slack_api,
+    slack_posts,
 )
 from apps.team.models import (
     Team,
@@ -105,6 +107,8 @@ class AlertsDeliveryMixin(NotifySendMixin):
             "team:kw_spike_cd:*",
             "team:slack_email:T_ALERTS:*",
             "team_notice_sent:*",
+            "team:broken_feed_exc_since:*",
+            "team_channel_replay:*",
             "sCL:994037*",
             "team_channel_post:*",
             "notify_window:987*",
@@ -368,6 +372,139 @@ class Test_DuplicateClusteringAndKeywordAlerts(AlertsDeliveryMixin, TestCase):
         not_deduped = self.arrive(wire, "Port Authority approves new pier expansion?")
         self.assertIn("marta", not_deduped)
 
+    def test_duplicate_dedup_scoped_per_recipient_and_channel_and_skips_generic_short_titles(self):
+        # test_team_alerts_delivery.py: a duplicate seen in folder A (owner + marta + channel A)
+        # must NOT suppress folder B's distinct audience (rosa) or folder B's channel (channel B), and generic
+        # short titles like "Weekly Roundup" / "Morning Briefing" must not collapse across unrelated feeds.
+        feed_a = self.site("alpha_wire")
+        feed_b = self.site("beta_wire")
+        folder_a = self.team_folder("Alpha Desk", audience=[self.marta], feeds=[feed_a])
+        folder_b = self.team_folder("Beta Desk", audience=[self.rosa], feeds=[feed_b])
+        rule_a = self.rule(folder_a, trigger="every", phone=True)
+        rule_b = self.rule(folder_b, trigger="every", phone=True)
+
+        ch_a = TeamChannel.objects.create(
+            team=self.team,
+            kind=TeamChannel.KIND_WEBHOOK,
+            name="Alpha Hook",
+            address="sealed-a",
+            address_hint="alpha.example",
+            secret="sec-a",
+            created_by=self.owner,
+            updated_by=self.owner,
+        )
+        ch_b = TeamChannel.objects.create(
+            team=self.team,
+            kind=TeamChannel.KIND_WEBHOOK,
+            name="Beta Hook",
+            address="sealed-b",
+            address_hint="beta.example",
+            secret="sec-b",
+            created_by=self.owner,
+            updated_by=self.owner,
+        )
+        TeamNotificationRuleChannel.objects.create(rule=rule_a, channel=ch_a)
+        TeamNotificationRuleChannel.objects.create(rule=rule_b, channel=ch_b)
+        notify_rules.rules_changed(self.team.pk)
+        notify_rules.sync_notification_markers(self.team.pk)
+        self.age_markers()
+
+        queued_channels = []
+        with patch.object(
+            channel_posts, "queue_story_post", side_effect=lambda cid, *a, **kw: queued_channels.append(cid)
+        ):
+            sent_a = self.arrive(feed_a, "Port Authority approves new pier expansion")
+            self.assertEqual(sorted(sent_a), ["marta", "owner"])
+            self.assertEqual(queued_channels, [ch_a.pk])
+
+            queued_channels.clear()
+            sent_b = self.arrive(feed_b, "Port Authority approves new pier expansion!")
+            # owner already got the duplicate from Alpha Desk -> suppressed; rosa & ch_b were never notified -> sent!
+            self.assertEqual(sorted(sent_b), ["rosa"])
+            self.assertEqual(queued_channels, [ch_b.pk])
+
+        # Generic short titles on unrelated feeds in the same folder do NOT collapse without URL/cluster match.
+        shared_wire = self.site("gamma_wire")
+        self.add_sites(self.city_hall, shared_wire)
+        self.rule(self.city_hall, trigger="every", phone=True)
+        self.age_markers()
+
+        r1 = self.arrive(self.harbor, "Weekly Roundup")
+        self.assertIn("marta", r1)
+        r2 = self.arrive(shared_wire, "Weekly Roundup")
+        self.assertIn("marta", r2)
+
+        m1 = self.arrive(self.harbor, "Morning Briefing")
+        self.assertIn("marta", m1)
+        m2 = self.arrive(shared_wire, "Morning Briefing")
+        self.assertIn("marta", m2)
+
+    def test_keyword_alert_catastrophic_regex_times_out_quickly_and_caps_haystack(self):
+        # test_team_alerts_delivery.py: catastrophic backtracking regex patterns must be bounded by
+        # timeout and haystack size so they can never hang a notifications worker.
+        oc = self.client_for(self.owner)
+        for name, pattern in (("Evil1", "(a+)+$"), ("Evil2", "(a|aa)+$")):
+            res = oc.post(
+                reverse("team-keyword-alerts-save"),
+                {
+                    "team_id": self.team.pk,
+                    "name": name,
+                    "query": pattern,
+                    "is_regex": "1",
+                    "match_fields[]": ["title", "text"],
+                    "audience": "everyone",
+                },
+            ).json()
+            self.assertEqual(res["code"], 1, res)
+
+        needle_res = oc.post(
+            reverse("team-keyword-alerts-save"),
+            {
+                "team_id": self.team.pk,
+                "name": "Haystack cap",
+                "query": "deepneedle",
+                "is_regex": "0",
+                "match_fields[]": ["text"],
+                "audience": "everyone",
+            },
+        ).json()
+        self.assertEqual(needle_res["code"], 1, needle_res)
+        self.team.refresh_from_db()
+
+        evil_story = {
+            "story_hash": "%s:redos1" % self.harbor.pk,
+            "story_title": "a" * 35 + "!",
+            "story_content": "a" * 35 + "!",
+            "story_permalink": "https://harbor.example.com/redos1",
+        }
+        started = time.monotonic()
+        with patch("apps.team.notices.queue_schedule_notice") as mock_notice:
+            queued = keyword_alerts.evaluate_keyword_alerts(self.team, self.harbor, [evil_story])
+        elapsed = time.monotonic() - started
+        self.assertLess(elapsed, 0.5)
+        self.assertEqual(queued, 0)
+        self.assertEqual(mock_notice.call_count, 0)
+
+        # Text past MAX_HAYSTACK_CHARS (20,000) is truncated and does not match; text within cap matches.
+        far_story = {
+            "story_hash": "%s:far1" % self.harbor.pk,
+            "story_title": "Long report",
+            "story_content": ("x" * (keyword_alerts.MAX_HAYSTACK_CHARS + 500)) + " deepneedle",
+            "story_permalink": "https://harbor.example.com/far1",
+        }
+        near_story = {
+            "story_hash": "%s:near1" % self.harbor.pk,
+            "story_title": "Short report",
+            "story_content": "intro deepneedle outro",
+            "story_permalink": "https://harbor.example.com/near1",
+        }
+        with patch("apps.team.notices.queue_schedule_notice") as mock_notice:
+            self.assertEqual(keyword_alerts.evaluate_keyword_alerts(self.team, self.harbor, [far_story]), 0)
+            self.assertGreater(
+                keyword_alerts.evaluate_keyword_alerts(self.team, self.harbor, [near_story]), 0
+            )
+            self.assertGreater(mock_notice.call_count, 0)
+
     def test_keyword_alert_matching_markers_and_spike_cooldown(self):
         oc = self.client_for(self.owner)
         # Invalid regex rejected.
@@ -489,20 +626,35 @@ class Test_DuplicateClusteringAndKeywordAlerts(AlertsDeliveryMixin, TestCase):
 class Test_BrokenFeedsChannelsAndSlackInteract(AlertsDeliveryMixin, TestCase):
     def test_broken_feed_exception_silence_once_per_outage_and_recovery(self):
         now = datetime.datetime(2026, 6, 15, 12, 0, 0)
-        # 1. Failing < 24h does NOT alert.
+        self.addCleanup(lambda: MFetchHistory.objects(feed_id=self.harbor.pk).delete())
+        # 1. Failing < 24h (consecutive errors started 10h ago) does NOT alert.
         Feed.objects.filter(pk=self.harbor.pk).update(
             has_feed_exception=True,
             exception_code=500,
             last_story_date=now - datetime.timedelta(hours=10),
+        )
+        MFetchHistory.objects(feed_id=self.harbor.pk).update_one(
+            set__feed_fetch_history=[
+                [now - datetime.timedelta(hours=1), 500, "Server error"],
+                [now - datetime.timedelta(hours=10), 500, "Server error"],
+                [now - datetime.timedelta(hours=12), 200, "OK"],
+            ],
+            upsert=True,
         )
         with patch("apps.team.notices.queue_schedule_notice") as mock_notice:
             res = broken_feeds.check_team_broken_feeds(self.team, now=now)
             self.assertEqual(res, {"alerted": 0, "resolved": 0})
             self.assertEqual(mock_notice.call_count, 0)
 
-        # 2. Failing >= 24h alerts ONCE, shows in GET /team/alerts/settings, and does not double-alert.
-        Feed.objects.filter(pk=self.harbor.pk).update(
-            last_story_date=now - datetime.timedelta(hours=30),
+        # 2. Failing >= 24h (consecutive errors started 30h ago) alerts ONCE and does not double-alert.
+        MFetchHistory.objects(feed_id=self.harbor.pk).update_one(
+            set__feed_fetch_history=[
+                [now - datetime.timedelta(hours=1), 500, "Server error"],
+                [now - datetime.timedelta(hours=15), 500, "Server error"],
+                [now - datetime.timedelta(hours=30), 500, "Server error"],
+                [now - datetime.timedelta(hours=32), 200, "OK"],
+            ],
+            upsert=True,
         )
         with patch("apps.team.notices.queue_schedule_notice") as mock_notice:
             res = broken_feeds.check_team_broken_feeds(self.team, now=now)
@@ -555,6 +707,54 @@ class Test_BrokenFeedsChannelsAndSlackInteract(AlertsDeliveryMixin, TestCase):
                 .reason,
                 TeamBrokenFeedAlert.REASON_SILENT,
             )
+
+    def test_broken_feed_exception_ignores_old_last_story_date_when_error_is_recent(self):
+        # test_team_alerts_delivery.py: a feed whose last story was 48h ago but whose exception
+        # started 1h ago must NOT alert yet (duration is measured from consecutive exceptions, not last_story_date).
+        now = datetime.datetime(2026, 6, 15, 12, 0, 0)
+        self.addCleanup(lambda: MFetchHistory.objects(feed_id=self.harbor.pk).delete())
+        Feed.objects.filter(pk=self.harbor.pk).update(
+            has_feed_exception=True,
+            exception_code=502,
+            last_story_date=now - datetime.timedelta(hours=48),
+        )
+        MFetchHistory.objects(feed_id=self.harbor.pk).update_one(
+            set__feed_fetch_history=[
+                [now - datetime.timedelta(hours=1), 502, "Bad Gateway"],
+                [now - datetime.timedelta(hours=2), 200, "OK"],
+            ],
+            upsert=True,
+        )
+        with patch("apps.team.notices.queue_schedule_notice") as mock_notice:
+            res = broken_feeds.check_team_broken_feeds(self.team, now=now)
+            self.assertEqual(res, {"alerted": 0, "resolved": 0})
+            self.assertEqual(mock_notice.call_count, 0)
+
+        # Even without MFetchHistory, a feed with 48h-old last_story_date stamps first-seen in Redis and waits 24h.
+        fallback_feed = self.site("slow_feed")
+        self.add_sites(self.city_hall, fallback_feed)
+        self.addCleanup(lambda: MFetchHistory.objects(feed_id=fallback_feed.pk).delete())
+        Feed.objects.filter(pk=fallback_feed.pk).update(
+            has_feed_exception=True,
+            exception_code=500,
+            last_story_date=now - datetime.timedelta(hours=48),
+        )
+        with patch("apps.team.notices.queue_schedule_notice") as mock_notice:
+            self.assertEqual(broken_feeds.check_team_broken_feeds(self.team, now=now)["alerted"], 0)
+            self.assertEqual(
+                broken_feeds.check_team_broken_feeds(self.team, now=now + datetime.timedelta(hours=12))[
+                    "alerted"
+                ],
+                0,
+            )
+            self.assertEqual(mock_notice.call_count, 0)
+            self.assertEqual(
+                broken_feeds.check_team_broken_feeds(self.team, now=now + datetime.timedelta(hours=25))[
+                    "alerted"
+                ],
+                2,
+            )
+            self.assertGreater(mock_notice.call_count, 0)
 
     @override_settings(TEAM_CHANNEL_KEYS=[KEY_A])
     def test_new_providers_email_verify_unsub_pagerduty_bypass_and_delivery_log_replay(self):
@@ -610,7 +810,10 @@ class Test_BrokenFeedsChannelsAndSlackInteract(AlertsDeliveryMixin, TestCase):
         self.assertEqual(outcome_before, "unverified")
 
         verify_token = channel_providers.email_verify_token(email_cid)
-        v_resp = oc.get(reverse("team-channels-email-verify", kwargs={"token": verify_token}))
+        v_get = oc.get(reverse("team-channels-email-verify", kwargs={"token": verify_token}))
+        self.assertEqual(v_get.status_code, 200)
+        self.assertIsNone(TeamChannel.objects.get(pk=email_cid).verified_date)
+        v_resp = oc.post(reverse("team-channels-email-verify", kwargs={"token": verify_token}))
         self.assertEqual(v_resp.status_code, 200)
 
         mail.outbox = []
@@ -803,6 +1006,131 @@ class Test_BrokenFeedsChannelsAndSlackInteract(AlertsDeliveryMixin, TestCase):
         update_calls = [c for c in slack_calls if c[0] == "chat.update"]
         self.assertEqual(len(update_calls), 1)
         self.assertIn("Claimed by marta", stdlib_json.dumps(update_calls[0][2]["blocks"]))
+
+    @override_settings(TEAM_CHANNEL_KEYS=[KEY_A])
+    def test_replay_rate_limit_and_refuses_paused_channel(self):
+        # test_team_alerts_delivery.py: Replay enforces a 1-minute per-channel rate limit and refuses
+        # paused channels without consuming the rate-limit slot.
+        oc = self.client_for(self.owner)
+        res = oc.post(
+            reverse("team-channels-provider"),
+            {
+                "team_id": self.team.pk,
+                "kind": "pagerduty",
+                "name": "On-call PD",
+                "routing_key": "p" * 32,
+                "severity": "critical",
+            },
+        ).json()
+        self.assertEqual(res["code"], 1, res)
+        pd_cid = res["channel_id"]
+
+        fake = FakeAddress([202, 202, 202])
+        with patch.object(channel_posts, "_adapter", return_value=fake), patch.object(
+            channel_providers, "public_session", side_effect=lambda adapter=None: _session_with(fake)
+        ):
+            outcome = channel_posts.deliver(
+                channel_id=pd_cid,
+                event=channel_posts.EVENT_KEYWORD,
+                alert_title="Pier alarm",
+                alert_body="Check pier 9",
+                alert_url="https://harbor.example.com/pier9",
+            )
+            self.assertEqual(outcome, channel_posts.ACCEPTED)
+            orig_id = TeamChannelDelivery.objects.filter(channel_id=pd_cid).order_by("-pk").first().pk
+
+            # Paused channel is refused before consuming rate-limit slot.
+            TeamChannel.objects.filter(pk=pd_cid).update(
+                status=TeamChannel.STATUS_PAUSED, paused_reason="failing"
+            )
+            paused_resp = oc.post(
+                reverse("team-channels-deliveries-replay"),
+                {"team_id": self.team.pk, "channel_id": pd_cid, "delivery_id": orig_id},
+            ).json()
+            self.assertEqual(paused_resp["code"], -1)
+            self.assertEqual(paused_resp["reason"], "replay_unsupported")
+            self.assertEqual(len(fake.sent), 1)
+            self.assertFalse(channel_posts._redis().exists("team_channel_replay:%s" % pd_cid))
+
+            # Reactivating lets the first Replay succeed, then a second within 1 minute is rate-limited.
+            TeamChannel.objects.filter(pk=pd_cid).update(status=TeamChannel.STATUS_ACTIVE, paused_reason="")
+            first_replay = oc.post(
+                reverse("team-channels-deliveries-replay"),
+                {"team_id": self.team.pk, "channel_id": pd_cid, "delivery_id": orig_id},
+            ).json()
+            self.assertEqual(first_replay["code"], 1, first_replay)
+            self.assertEqual(len(fake.sent), 2)
+
+            second_replay = oc.post(
+                reverse("team-channels-deliveries-replay"),
+                {"team_id": self.team.pk, "channel_id": pd_cid, "delivery_id": orig_id},
+            ).json()
+            self.assertEqual(second_replay["code"], -1)
+            self.assertEqual(second_replay["reason"], "channel_test_too_soon")
+            self.assertEqual(len(fake.sent), 2)
+
+    @override_settings(TEAM_CHANNEL_KEYS=[KEY_A])
+    def test_slack_alert_busy_retry_preserves_alert_fields(self):
+        # test_team_alerts_delivery.py: when a Slack alert hits BUSY, the queued retry must carry
+        # alert_title, alert_body, alert_url, and alert_extra so the retry does not post an empty alert.
+        workspace = TeamSlackWorkspace.objects.create(
+            team=self.team,
+            slack_team_id="T_BUSY_TEST",
+            slack_team_name="Harbor Slack",
+            bot_user_id="U_BOT",
+            app_id="A_BUSY",
+            scopes="chat:write",
+            token=channel_secrets.seal("xoxb-busy-token"),
+            status=TeamSlackWorkspace.STATUS_WORKING,
+            installed_by=self.owner,
+        )
+        slack_ch = TeamChannel.objects.create(
+            team=self.team,
+            kind=TeamChannel.KIND_SLACK,
+            name="#alerts",
+            workspace=workspace,
+            address="C_ALERTS",
+            address_hint="#alerts",
+            created_by=self.owner,
+            updated_by=self.owner,
+        )
+        posted_messages = []
+
+        def fake_slack_post(channel, message):
+            if not posted_messages:
+                posted_messages.append(("busy", message))
+                return slack_posts.BUSY, None, 2
+            posted_messages.append(("sent", message))
+            return channel_posts.ACCEPTED, "1700000001.000100", None
+
+        with patch.object(slack_posts, "post", side_effect=fake_slack_post), patch.object(
+            PostToTeamChannel, "apply_async"
+        ) as retry_mock:
+            first_out = channel_posts.deliver(
+                channel_id=slack_ch.pk,
+                event=channel_posts.EVENT_SPIKE,
+                story_hash="%s:sp99" % self.harbor.pk,
+                alert_title="Bridge spike: 5 stories in 30 min",
+                alert_body="Pier bridge closed (Harbor News)",
+                alert_url="https://harbor.example.com/bridge",
+                alert_extra={"alert_id": 7, "count": 5},
+            )
+            self.assertEqual(first_out, "not_posted:waiting")
+            self.assertEqual(retry_mock.call_count, 1)
+            retry_kwargs = retry_mock.call_args.kwargs["kwargs"]
+            self.assertEqual(retry_kwargs["alert_title"], "Bridge spike: 5 stories in 30 min")
+            self.assertEqual(retry_kwargs["alert_body"], "Pier bridge closed (Harbor News)")
+            self.assertEqual(retry_kwargs["alert_url"], "https://harbor.example.com/bridge")
+            self.assertEqual(retry_kwargs["alert_extra"], {"alert_id": 7, "count": 5})
+
+            retry_out = channel_posts.deliver(**retry_kwargs)
+            self.assertEqual(retry_out, channel_posts.ACCEPTED)
+
+        self.assertEqual(len(posted_messages), 2)
+        sent_text = posted_messages[1][1]["text"]
+        self.assertIn("Bridge spike: 5 stories in 30 min", sent_text)
+        self.assertIn("Pier bridge closed (Harbor News)", sent_text)
+        self.assertIn("https://harbor.example.com/bridge", sent_text)
 
 
 def _session_with(adapter):

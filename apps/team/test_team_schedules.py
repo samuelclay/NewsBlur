@@ -439,3 +439,70 @@ class Test_TeamSchedules(CoverageMixin, TestCase):
             notify_send.send_team_rules(self.city, formatted2, [marker])
         sent_emails = {msg.to[0] for msg in mail.outbox}
         self.assertEqual(len(sent_emails), 3)
+
+    def test_on_duty_plan_evaluates_duty_once_across_multiple_stories_and_skips_next_change(self):
+        # test_team_schedules.py: TeamNotificationPlan caches on-duty recipients across all stories
+        # in one fetch and passes include_next=False so timetable sending skips the 15-day next_change scan.
+        shifts = [
+            {"user_id": self.owner.pk, "days": 127, "start_minute": 8 * 60, "end_minute": 16 * 60},
+            {"user_id": self.marta.pk, "days": 127, "start_minute": 16 * 60, "end_minute": 22 * 60},
+        ]
+        self.post(
+            self.owner,
+            "schedules/save",
+            team_id=self.team.pk,
+            folder_id=self.city_folder.pk,
+            kind="timetable",
+            timezone="UTC",
+            shifts=json.dumps(shifts),
+        )
+        owner_seat = TeamMember.objects.get(team=self.team, user=self.owner)
+        _, reason = save_rule(
+            owner_seat,
+            self.city_folder.pk,
+            None,
+            {
+                "trigger": TeamNotificationRule.TRIGGER_EVERY,
+                "audience": TeamNotificationRule.AUDIENCE_ON_DUTY,
+                "email": True,
+                "frequency": TeamNotificationRule.FREQUENCY_IMMEDIATELY,
+            },
+        )
+        self.assertIsNone(reason)
+        sync_notification_markers(self.team.pk)
+
+        now_dt = datetime.datetime.now()
+        for u in (self.owner, self.marta, self.rosa):
+            u.email = "%s@example.com" % u.username
+            u.save(update_fields=["email"])
+            Profile.objects.filter(user=u).update(last_seen_on=now_dt)
+
+        marker = MUserFeedNotification.objects(user_id=-self.team.pk, feed_id=self.city.pk).first()
+        stories_batch = []
+        for idx in range(3):
+            st = self.story(self.city, "Batch story %d" % idx)
+            stories_batch.append(
+                {
+                    "story_hash": st.story_hash,
+                    "story_feed_id": self.city.pk,
+                    "story_title": st.story_title,
+                    "story_content": "Body %d" % idx,
+                    "story_permalink": "https://example.com/batch-%d" % idx,
+                    "story_authors": "",
+                    "story_tags": [],
+                    "story_date": now_dt + datetime.timedelta(minutes=idx + 1),
+                }
+            )
+
+        mail.outbox = []
+        with patch.object(schedules, "now_unix", return_value=_unix(2026, 12, 15, 10, 0)), patch.object(
+            schedules, "evaluate_duty", wraps=schedules.evaluate_duty
+        ) as eval_spy, patch.object(
+            schedules, "_timetable_next_change", wraps=schedules._timetable_next_change
+        ) as next_change_spy:
+            notify_send.send_team_rules(self.city, stories_batch, [marker])
+
+        self.assertEqual(eval_spy.call_count, 1)
+        self.assertEqual(next_change_spy.call_count, 0)
+        self.assertEqual(len(mail.outbox), 3)
+        self.assertTrue(all("owner@example.com" in msg.to[0] for msg in mail.outbox))

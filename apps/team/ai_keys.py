@@ -12,11 +12,24 @@ import datetime
 
 import requests
 from django.conf import settings
+from django.contrib.auth.models import User
 from django.db import transaction
 
+from apps.analyzer import ai_credits
+from apps.ask_ai.usage import AskAIUsageTracker
+from apps.profile.models import Profile
 from apps.team import channel_secrets
 from apps.team.models import Team, TeamActivity, TeamAIKey
 from utils.llm_costs import LLMCostTracker
+
+
+class TeamAIQuotaExceeded(Exception):
+    """Raised when a non-BYOK team LLM call exceeds the team's pooled Ask AI quota or AI credits."""
+
+    def __init__(self, message="Team Ask AI quota exceeded.", reason="ai_quota_exceeded"):
+        super().__init__(message)
+        self.reason = reason
+
 
 PROVIDER_META = {
     TeamAIKey.PROVIDER_ANTHROPIC: {
@@ -191,7 +204,11 @@ def _ping_provider_key(provider, raw_key):
                 timeout=10,
             )
         elif provider == TeamAIKey.PROVIDER_GOOGLE:
-            resp = requests.get(meta["test_url"], params={"key": raw_key}, timeout=10)
+            resp = requests.get(
+                meta["test_url"],
+                headers={"x-goog-api-key": raw_key},
+                timeout=10,
+            )
         else:
             resp = requests.get(
                 meta["test_url"],
@@ -201,8 +218,12 @@ def _ping_provider_key(provider, raw_key):
         if resp.status_code == 200:
             return True, ""
         return False, "Provider returned HTTP %s" % resp.status_code
+    except requests.Timeout:
+        return False, "Connection timed out"
+    except requests.RequestException as exc:
+        return False, "Connection failed (%s)" % type(exc).__name__
     except Exception as exc:
-        return False, str(exc)[:180]
+        return False, "Provider check failed (%s)" % type(exc).__name__
 
 
 def test_ai_key(member, provider):
@@ -249,12 +270,62 @@ def resolve_team_llm(team, preferred_provider=None):
     return None, None, None, False
 
 
-def call_team_llm(team, messages, max_tokens=700, feature="team_ask", actor_id=None, preferred_provider=None):
+def _resolve_quota_user(team, actor_id=None):
+    if actor_id:
+        user = User.objects.select_related("profile").filter(pk=actor_id).first()
+        if user:
+            return user
+    if team and team.owner_id:
+        return User.objects.select_related("profile").filter(pk=team.owner_id).first()
+    return None
+
+
+def check_non_byok_quota(team, feature="team_ask", actor_id=None, story_hash=""):
+    """Check the team's pooled Ask AI quota and owner AI credits before spending NewsBlur's LLM key.
+    Returns the AskAIUsageTracker to record usage against on success, or raises TeamAIQuotaExceeded."""
+    actor_user = _resolve_quota_user(team, actor_id=actor_id)
+    if not actor_user:
+        return None
+
+    tracker = AskAIUsageTracker(actor_user)
+    can_use, limit_message = tracker.can_use()
+    if not can_use:
+        tracker.record_denied(question_id=feature, story_hash=story_hash or "")
+        raise TeamAIQuotaExceeded(limit_message or "Team Ask AI quota exceeded.")
+
+    owner_profile = (
+        Profile.objects.filter(user_id=team.owner_id).first()
+        if team and team.owner_id
+        else getattr(actor_user, "profile", None)
+    )
+    credits_profile = owner_profile.credits_profile if owner_profile else None
+    if credits_profile and not ai_credits.can_run(credits_profile):
+        tracker.record_denied(question_id=feature, story_hash=story_hash or "")
+        raise TeamAIQuotaExceeded("Team AI credits are paused for this month.")
+
+    return tracker
+
+
+def call_team_llm(
+    team,
+    messages,
+    max_tokens=700,
+    feature="team_ask",
+    actor_id=None,
+    preferred_provider=None,
+    story_hash="",
+):
     """Invoke the resolved LLM provider (BYOK if configured, else NewsBlur's key).
+    When using NewsBlur's key (used_byok=False), checks and charges the team's pooled Ask AI quota
+    and owner AI credits before calling the provider, raising TeamAIQuotaExceeded when over quota.
     Returns `(text, model_id, used_byok)` or `(None, '', False)` when no provider succeeds."""
     provider, model_id, api_key, used_byok = resolve_team_llm(team, preferred_provider=preferred_provider)
     if not provider or not api_key:
         return None, "", False
+
+    quota_tracker = None
+    if not used_byok:
+        quota_tracker = check_non_byok_quota(team, feature=feature, actor_id=actor_id, story_hash=story_hash)
 
     system_parts = [m["content"] for m in messages if m.get("role") == "system"]
     user_messages = [m for m in messages if m.get("role") != "system"]
@@ -310,7 +381,7 @@ def call_team_llm(team, messages, max_tokens=700, feature="team_ask", actor_id=N
             combined = "\n\n".join(system_parts + [m["content"] for m in user_messages])
             resp = requests.post(
                 endpoint,
-                params={"key": api_key},
+                headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
                 json={
                     "contents": [{"parts": [{"text": combined}]}],
                     "generationConfig": {"maxOutputTokens": max_tokens},
@@ -328,6 +399,8 @@ def call_team_llm(team, messages, max_tokens=700, feature="team_ask", actor_id=N
         return None, "", used_byok
 
     if text:
+        if quota_tracker is not None:
+            quota_tracker.record_usage(question_id=feature, story_hash=story_hash or "", cached=False)
         LLMCostTracker.record_usage(
             provider=provider,
             model=model_id,

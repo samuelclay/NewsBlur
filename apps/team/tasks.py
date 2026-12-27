@@ -831,13 +831,64 @@ def GenerateDueTeamBriefings():
     return generate_due_team_briefings()
 
 
-# tasks.py: every 30 minutes. Checks due page change watchers on active teams and publishes diff stories
-# (apps/team/page_watchers.py).
+# tasks.py: every 30 minutes. Finds due page change watchers on active teams in the DB and enqueues one
+# CheckTeamPageWatcher task per due watcher (apps/team/page_watchers.py).
 @app.task(name="team-page-watchers")
 def CheckTeamPageWatchers():
     from apps.team.page_watchers import check_due_page_watchers
 
     return check_due_page_watchers()
+
+
+# tasks.py: queued per due watcher by CheckTeamPageWatchers (apps/team/page_watchers.py) so a slow page
+# never starves other watchers inside the sweep task.
+@app.task(name="team-page-watcher-check")
+def CheckTeamPageWatcher(watcher_id):
+    from apps.team.models import TeamPageWatcher
+    from apps.team.page_watchers import check_page_watcher
+
+    watcher = (
+        TeamPageWatcher.objects.select_related("team", "team_folder", "feed")
+        .filter(
+            pk=watcher_id,
+            enabled=True,
+            team__status=Team.STATUS_ACTIVE,
+            team__owner__isnull=False,
+        )
+        .first()
+    )
+    if not watcher:
+        return None
+    return check_page_watcher(watcher)
+
+
+# tasks.py: queued by apps/team/media_sources.py queue_transcription so media downloads and Whisper
+# transcription run asynchronously outside web workers.
+@app.task(name="team-transcribe-media")
+def TranscribeTeamMedia(
+    team_id,
+    actor_id,
+    story_hash,
+    feed_id,
+    story_title="",
+    story_permalink="",
+    media_kind="",
+    media_url="",
+    duration_seconds=0,
+):
+    from apps.team.media_sources import run_transcription
+
+    return run_transcription(
+        team_id=team_id,
+        actor_id=actor_id,
+        story_hash=story_hash,
+        feed_id=feed_id,
+        story_title=story_title,
+        story_permalink=story_permalink,
+        media_kind=media_kind,
+        media_url=media_url,
+        duration_seconds=duration_seconds,
+    )
 
 
 # tasks.py: daily. Enforces configured data retention policies on active Premium Team Enterprise teams
@@ -847,3 +898,18 @@ def EnforceTeamDataRetention():
     from apps.team.compliance import enforce_all_teams_retention
 
     return enforce_all_teams_retention()
+
+
+# tasks.py: queued by apps/team/api_keys.py queue_automation_hooks so outbound Zapier/IFTTT/n8n REST hooks
+# run asynchronously off web and feed-fetch workers.
+@app.task(name="team-dispatch-automation-hooks")
+def DispatchTeamAutomationHooks(team_id, event, payload, folder_id=None, dedup_key=None):
+    from apps.team.api_keys import dispatch_automation_hooks
+
+    return dispatch_automation_hooks(
+        team_id,
+        event,
+        payload,
+        folder_id=folder_id,
+        dedup_key=dedup_key,
+    )

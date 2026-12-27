@@ -608,6 +608,7 @@ def list_deliveries(member, channel_id):
 
 def replay_delivery(member, channel_id, delivery_row_id, adapter=None):
     """Re-send a previously logged delivery to channel_id with a fresh delivery_id and timestamp/signature.
+    Refuses paused/inactive channels and applies the same 1-minute per-channel rate limit as send_channel_test.
     Returns (delivery_dict, None) or (None, reason)."""
     if member.team.status != Team.STATUS_ACTIVE:
         return None, "team_inactive"
@@ -618,9 +619,37 @@ def replay_delivery(member, channel_id, delivery_row_id, adapter=None):
     )
     if not channel:
         return None, "channel_not_found"
+    if channel.status != TeamChannel.STATUS_ACTIVE:
+        return None, "replay_unsupported"
+    if channel.kind == TeamChannel.KIND_SLACK:
+        from apps.team.channel_edits import slack_refusal
+
+        slack_err = slack_refusal(channel)
+        if slack_err:
+            return None, slack_err
     original = TeamChannelDelivery.objects.filter(channel_id=channel.pk, pk=delivery_row_id).first()
     if not original or not original.payload_json:
         return None, "not_found"
+
+    if channel.kind not in (TeamChannel.KIND_WEBHOOK, TeamChannel.KIND_SLACK) and (
+        channel.kind not in PROVIDER_KINDS
+    ):
+        return None, "replay_unsupported"
+
+    parsed_payload = None
+    if channel.kind in PROVIDER_KINDS or channel.kind == TeamChannel.KIND_SLACK:
+        try:
+            parsed_payload = json.loads(original.payload_json)
+        except Exception:
+            return None, "not_found"
+
+    from apps.team.channel_posts import TEST_EVERY_SECONDS, _redis
+
+    # channel_providers.py: apply the same per-channel 1-minute rate limit as send_channel_test, taken last so
+    # refused replay attempts do not consume the channel's cooldown.
+    replay_limit_key = "team_channel_replay:%s" % channel.pk
+    if not _redis().set(replay_limit_key, member.user_id, nx=True, ex=TEST_EVERY_SECONDS):
+        return None, "channel_test_too_soon"
 
     new_delivery_id = "msg_" + uuid.uuid4().hex
     started = time.monotonic()
@@ -654,10 +683,7 @@ def replay_delivery(member, channel_id, delivery_row_id, adapter=None):
             payload=original.payload_json,
         )
     elif channel.kind in PROVIDER_KINDS:
-        try:
-            data = json.loads(original.payload_json)
-        except Exception:
-            return None, "not_found"
+        data = parsed_payload
         outcome, http_status, duration_ms, replay_data = post_provider_message(
             channel=channel,
             event="replay",
@@ -685,10 +711,7 @@ def replay_delivery(member, channel_id, delivery_row_id, adapter=None):
     elif channel.kind == TeamChannel.KIND_SLACK:
         from apps.team import slack_posts
 
-        try:
-            message = json.loads(original.payload_json)
-        except Exception:
-            return None, "not_found"
+        message = parsed_payload
         outcome, _, _ = slack_posts.post(channel, message)
         http_status = 200 if outcome == "accepted" else None
         duration_ms = _ms(started)

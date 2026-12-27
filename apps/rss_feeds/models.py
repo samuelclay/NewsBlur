@@ -56,11 +56,7 @@ from apps.rss_feeds.tasks import (
     ScheduleCountTagsForUser,
     UpdateFeeds,
 )
-from apps.rss_feeds.text_importer import (
-    TextImporter,
-    is_google_consent_text,
-    is_google_news_url,
-)
+from apps.rss_feeds.text_importer import TextImporter, is_google_consent_text, is_google_news_url
 from apps.search.models import DiscoverStory, SearchFeed, SearchStory
 from apps.statistics.rstats import RStats
 from utils import feedfinder_forman, feedfinder_pilgrim
@@ -316,6 +312,10 @@ class Feed(models.Model):
     @property
     def is_webfeed(self):
         return self.feed_address.startswith("webfeed:")
+
+    @property
+    def is_page_watcher(self):
+        return bool(self.feed_address) and self.feed_address.startswith("pagewatch://")
 
     @property
     def is_youtube_feed(self):
@@ -783,6 +783,8 @@ class Feed(models.Model):
         day_ago = datetime.datetime.now() - datetime.timedelta(days=1)
         feeds = Feed.objects.filter(pk__in=feed_ids)
         for feed in feeds:
+            if feed.is_page_watcher:
+                continue
             if feed.active_subscribers <= 0:
                 feed.count_subscribers()
             if not feed.active or feed.next_scheduled_update < day_ago:
@@ -2049,6 +2051,16 @@ class Feed(models.Model):
         # at Pro speed added up to ~175,000 fetches/day against a single domain.
         # Forced fetches (user-initiated refresh) still count against the budget but
         # are never deferred. See utils/domain_fetch_limiter.py.
+        if self.is_page_watcher:
+            if not self.fetched_once:
+                self.fetched_once = True
+                self.save(update_fields=["fetched_once"])
+            r.zrem("scheduled_updates", original_feed_id)
+            r.zrem("tasked_feeds", original_feed_id)
+            r.zrem("error_feeds", original_feed_id)
+            r.srem("queued_feeds", original_feed_id)
+            return self
+
         if not self.is_newsletter:
             from utils import domain_fetch_limiter
 
@@ -3962,6 +3974,11 @@ class Feed(models.Model):
 
     def set_next_scheduled_update(self, verbose=False, skip_scheduling=False, delay_fetch_sec=None):
         r = redis.Redis(connection_pool=settings.REDIS_FEED_UPDATE_POOL)
+        if self.is_page_watcher:
+            r.zrem("scheduled_updates", self.pk)
+            r.zrem("tasked_feeds", self.pk)
+            r.srem("queued_feeds", self.pk)
+            return
         if delay_fetch_sec is None:
             # A fetch deferred for the feed's lock must stay deferred through every
             # scheduling call that follows it in the same run (see defer_next_fetch).
@@ -4108,6 +4125,9 @@ class Feed(models.Model):
 
     def schedule_feed_fetch_immediately(self, verbose=True):
         r = redis.Redis(connection_pool=settings.REDIS_FEED_UPDATE_POOL)
+        if self.is_page_watcher:
+            r.zrem("scheduled_updates", self.pk)
+            return self
         if not self.num_subscribers:
             logging.debug(
                 "   ---> [%-30s] Not scheduling feed fetch immediately, no subs." % (self.log_title[:30])

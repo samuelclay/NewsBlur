@@ -150,6 +150,7 @@ def build_usage_breakdown(member, days=30):
             credits_snap = ai_credits.state(owner_profile.credits_profile)
         except Exception:
             credits_snap = None
+    credits_data = credits_snap.get("usage_credits", credits_snap) if isinstance(credits_snap, dict) else {}
 
     active_byok = list(
         TeamAIKey.objects.filter(team_id=team.pk, enabled=True).values_list("provider", flat=True)
@@ -217,7 +218,7 @@ def build_usage_breakdown(member, days=30):
     if owner_profile:
         try:
             tracker = ListenUsageTracker(owner_user)
-            allowance_seconds = tracker.allowance_seconds or PRO_WEEKLY_SECONDS
+            allowance_seconds = tracker.allowance_limit or PRO_WEEKLY_SECONDS
         except Exception:
             pass
     remaining_week_seconds = max(0, allowance_seconds - used_week_seconds)
@@ -234,10 +235,11 @@ def build_usage_breakdown(member, days=30):
             "window_tokens": total_tokens,
             "window_cost_usd": round(total_cost_usd, 4),
             "credits": {
-                "included": credits_snap.get("monthly_credits", 0) if credits_snap else 0,
-                "used": credits_snap.get("used_credits", 0) if credits_snap else 0,
-                "remaining": credits_snap.get("remaining_credits", 0) if credits_snap else 0,
-                "is_paused": bool(credits_snap.get("is_paused")) if credits_snap else False,
+                "included": credits_data.get("included", 0),
+                "used": credits_data.get("used", 0),
+                "remaining": credits_data.get("remaining", 0),
+                "is_paused": bool(credits_data.get("is_paused", False)),
+                "pause_reason": credits_data.get("pause_reason"),
             },
             "by_feature": sorted(
                 [

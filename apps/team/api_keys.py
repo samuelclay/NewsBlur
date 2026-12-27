@@ -5,7 +5,8 @@ Zapier / IFTTT / n8n REST Hook & Polling Trigger endpoints (Section 19).
   are stored on `TeamAPIKey`. Revoking or removing any teammate never breaks a team's API keys.
 - Scopes: `read` (list folders/stories/search/coverage/triggers), `triage` (claim/unclaim/status/must_read/comment),
   and `write` (manage hooks & push to connectors). Higher scopes include lower ones.
-- Optional `folder_ids` restricts a key to specific team folders (empty list = all folders on the team).
+- Optional `folder_ids` restricts a key to specific team folders (empty list = everyone-visible folders only;
+  never audience-restricted folders).
 - Automation hooks (Zapier / IFTTT / n8n / custom) validate target URLs via `validate_public_url` and store
   them Fernet-sealed via `channel_secrets.seal`."""
 
@@ -18,16 +19,25 @@ import urllib.parse
 
 import requests
 from django.contrib.sites.models import Site
+from django.core.cache import cache
 from django.db import transaction
 from django.db.models import F
 from django.urls import reverse
 
 from apps.rss_feeds.models import Feed, MStory
 from apps.team import channel_secrets, schedules
-from apps.team.folders import TeamFolderTree
-from apps.team.models import Team, TeamActivity, TeamAPIKey, TeamAutomationHook, TeamFeed, TeamStoryTranscript
+from apps.team.folders import TeamFolderTree, sees
+from apps.team.models import (
+    Team,
+    TeamActivity,
+    TeamAPIKey,
+    TeamAutomationHook,
+    TeamFeed,
+    TeamMember,
+    TeamStoryTranscript,
+)
 from utils import log as logging
-from utils.url_safety import UnsafeUrlError, validate_public_url
+from utils.url_safety import UnsafeUrlError, safe_requests_request, validate_public_url
 
 MAX_API_KEYS_PER_TEAM = 50
 MAX_HOOKS_PER_TEAM = 50
@@ -128,9 +138,19 @@ def create_api_key(member, name, scopes=None, folder_ids=None):
         if active_count >= MAX_API_KEYS_PER_TEAM:
             return None, None, "too_many_api_keys"
         tree = TeamFolderTree(team)
-        valid_fids = sorted(
-            {int(f) for f in (folder_ids or ()) if str(f).isdigit() and int(f) in tree.folders}
-        )
+        raw_fids = [int(f) for f in (folder_ids or ()) if str(f).isdigit()]
+        if raw_fids:
+            valid_fids = sorted(
+                {
+                    fid
+                    for fid in raw_fids
+                    if fid in tree.folders and sees(tree.effective_audience(fid), member.user_id)
+                }
+            )
+            if len(valid_fids) < len(set(raw_fids)):
+                return None, None, "folder_not_in_scope"
+        else:
+            valid_fids = []
         raw_key = KEY_PREFIX + secrets.token_hex(24)
         key_prefix = raw_key[:16]
         key = TeamAPIKey.objects.create(
@@ -198,18 +218,41 @@ def authenticate_team_api_key(request, required_scope=TeamAPIKey.SCOPE_READ):
     return key, key.team, None
 
 
-def _allowed_folder_ids(team, tree, scoped_fids=None):
+def _allowed_folder_ids(team, tree, scoped_fids=None, user_id=None):
+    """Folder IDs reachable by a session request (`user_id` set) or a Team API key (`user_id` None).
+    - Session requests (`user_id` provided): restricted to folders where `sees(effective_audience, user_id)`.
+    - Unscoped Team API keys (`user_id` None, `scoped_fids` empty/None): ONLY everyone-visible folders
+      (`tree.effective_audience(fid) is None`), never audience-restricted folders.
+    - Folder-scoped Team API keys (`user_id` None, `scoped_fids` non-empty): each explicitly scoped folder
+      (validated against creator visibility at creation time) plus descendants that do not narrow audience."""
     all_fids = list(tree.folders.keys())
+    if user_id is not None:
+        visible = {fid for fid in all_fids if sees(tree.effective_audience(fid), user_id)}
+        if not scoped_fids:
+            return visible
+        allowed = set()
+        for fid in scoped_fids:
+            if fid in visible:
+                allowed.add(fid)
+                for other_fid in visible:
+                    if fid in tree.chain(other_fid):
+                        allowed.add(other_fid)
+        return allowed
+
     if not scoped_fids:
-        return set(all_fids)
+        return {fid for fid in all_fids if tree.effective_audience(fid) is None}
+
     allowed = set()
     for fid in scoped_fids:
         if fid in tree.folders:
             allowed.add(fid)
-            # Include descendants of scoped folder.
+            # Include descendants of scoped folder that do not introduce a narrower audience.
             for other_fid in all_fids:
-                if fid in tree.chain(other_fid):
-                    allowed.add(other_fid)
+                chain = tree.chain(other_fid)
+                if fid in chain:
+                    idx = chain.index(fid)
+                    if all(tree.own_audience(cid) is None for cid in chain[idx + 1 :]):
+                        allowed.add(other_fid)
     return allowed
 
 
@@ -235,9 +278,9 @@ def _scoped_feed_folder_map(team, tree, allowed_fids, requested_folder_id=None):
 # ---------------------------------------------------------------------------
 
 
-def list_scoped_folders(team, scoped_fids=None):
+def list_scoped_folders(team, scoped_fids=None, user_id=None):
     tree = TeamFolderTree(team)
-    allowed = _allowed_folder_ids(team, tree, scoped_fids=scoped_fids)
+    allowed = _allowed_folder_ids(team, tree, scoped_fids=scoped_fids, user_id=user_id)
     feed_counts = {}
     for fid in TeamFeed.objects.filter(team_id=team.pk, team_folder_id__in=allowed).values_list(
         "team_folder_id", flat=True
@@ -262,13 +305,13 @@ def list_scoped_folders(team, scoped_fids=None):
     return out
 
 
-def fetch_scoped_stories(team, scoped_fids=None, folder_id=None, limit=25, since_unix=None):
+def fetch_scoped_stories(team, scoped_fids=None, folder_id=None, limit=25, since_unix=None, user_id=None):
     """Fetch recent stories from team folders within scope, formatted cleanly for AI agents, CLI,
     and Zapier / IFTTT / n8n polling triggers."""
     from apps.team.story_state import MTeamStory
 
     tree = TeamFolderTree(team)
-    allowed = _allowed_folder_ids(team, tree, scoped_fids=scoped_fids)
+    allowed = _allowed_folder_ids(team, tree, scoped_fids=scoped_fids, user_id=user_id)
     feed_map, err = _scoped_feed_folder_map(team, tree, allowed, requested_folder_id=folder_id)
     if err:
         return None, err
@@ -325,11 +368,11 @@ def fetch_scoped_stories(team, scoped_fids=None, folder_id=None, limit=25, since
 
 
 def triage_story_via_key(
-    team, scoped_fids, story_hash, action, status_value=None, comment_body=None, actor=None
+    team, scoped_fids, story_hash, action, status_value=None, comment_body=None, actor=None, user_id=None
 ):
     """Let an AI agent or CLI script triage a scoped team story (`status`, `must_read`, `clear_must_read`,
     `claim`, `release`, `comment`)."""
-    from apps.team.story_comments import add_comment
+    from apps.team.story_comments import add_comment, clean_text
     from apps.team.story_state import ALLOWED_STATUSES, MTeamStory, _upsert_story, start_story_state
 
     sh = (story_hash or "").strip()
@@ -340,7 +383,7 @@ def triage_story_via_key(
         return None, "story_not_found"
 
     tree = TeamFolderTree(team)
-    allowed = _allowed_folder_ids(team, tree, scoped_fids=scoped_fids)
+    allowed = _allowed_folder_ids(team, tree, scoped_fids=scoped_fids, user_id=user_id)
     feed_map, _ = _scoped_feed_folder_map(team, tree, allowed)
     if story.story_feed_id not in (feed_map or {}):
         return None, "folder_not_in_scope"
@@ -348,6 +391,7 @@ def triage_story_via_key(
     act = (action or "").strip().lower()
     actor_user = actor or team.owner
     now = datetime.datetime.utcnow()
+    created_comment = None
 
     if act == "status":
         st_val = (status_value or "").strip().lower()
@@ -410,22 +454,28 @@ def triage_story_via_key(
             {"$unset": {"claimed_by": True, "claimed_date": True}},
         )
     elif act == "comment":
-        body = (comment_body or "").strip()
-        if not body:
+        body, text_err = clean_text(comment_body)
+        if text_err:
             return None, "invalid_triage_action"
-        from apps.team.accounts import site_accounts
+        from apps.team.accounts import forget_site_accounts, site_accounts
 
         if not actor_user:
-            return None, "invalid_triage_action"
+            return None, "not_teammate"
+        has_active_seat = TeamMember.objects.filter(
+            team_id=team.pk, user_id=actor_user.pk, status=TeamMember.STATUS_ACTIVE
+        ).exists()
+        if not has_active_seat:
+            return None, "not_teammate"
+        forget_site_accounts(actor_user)
         accounts = site_accounts(actor_user)
-        _, err = add_comment(accounts, story, body)
-        if err:
-            return None, err
+        if accounts.team_id != team.pk or not accounts.is_team_site(story.story_feed_id):
+            return None, "folder_not_in_scope"
+        created_comment, _team_story = add_comment(accounts, story, body, [])
     else:
         return None, "invalid_triage_action"
 
     doc = MTeamStory.objects(team_id=team.pk, story_hash=sh).first()
-    return {
+    result = {
         "story_hash": sh,
         "action": act,
         "triage": {
@@ -434,16 +484,19 @@ def triage_story_via_key(
             "must_read": bool(getattr(doc, "must_read_date", None)),
             "comments_count": int(getattr(doc, "comment_count", 0) or 0),
         },
-    }, None
+    }
+    if created_comment is not None:
+        result["comment"] = created_comment
+    return result, None
 
 
-def search_scoped_archive(team, scoped_fids, query, folder_id=None, limit=25):
+def search_scoped_archive(team, scoped_fids, query, folder_id=None, limit=25, user_id=None):
     q = (query or "").strip()
     if not q:
         return [], None
     q_lower = q.lower()
     tree = TeamFolderTree(team)
-    allowed = _allowed_folder_ids(team, tree, scoped_fids=scoped_fids)
+    allowed = _allowed_folder_ids(team, tree, scoped_fids=scoped_fids, user_id=user_id)
     feed_map, err = _scoped_feed_folder_map(team, tree, allowed, requested_folder_id=folder_id)
     if err:
         return None, err
@@ -503,38 +556,48 @@ def search_scoped_archive(team, scoped_fids, query, folder_id=None, limit=25):
     return results, None
 
 
-def get_team_coverage_snapshot(team, scoped_fids=None):
+def get_team_coverage_snapshot(team, scoped_fids=None, user_id=None):
     """Return on-duty teammates per scoped folder right now for AI agents & CLI."""
     tree = TeamFolderTree(team)
-    allowed = _allowed_folder_ids(team, tree, scoped_fids=scoped_fids)
+    allowed = _allowed_folder_ids(team, tree, scoped_fids=scoped_fids, user_id=user_id)
     plans = schedules.load_team_schedules(team)
     time_off = schedules.active_time_off_map(schedules.load_active_time_off(team))
     now_ts = schedules.now_unix()
-    from apps.team.models import TeamMember
 
     users_map = dict(
         TeamMember.objects.filter(team_id=team.pk, status=TeamMember.STATUS_ACTIVE).values_list(
             "user_id", "user__username"
         )
     )
+    seat_ids = set(users_map.keys())
     rows = []
     for fid in sorted(allowed):
         path = tree.path(fid)
+        audience = tree.effective_audience(fid)
+        viewers = seat_ids if audience is None else (audience & seat_ids)
+        eff_assignees = sorted(tree.effective_assignees(fid, time_off_map=time_off, seat_ids=seat_ids))
         sched_fid, plan = schedules.nearest_schedule(tree, plans, fid)
-        assignees = list(tree.effective_assignees(fid)) if hasattr(tree, "effective_assignees") else []
         on_duty_ids = []
-        if plan and hasattr(schedules, "on_duty_now"):
-            try:
-                info = schedules.on_duty_now(plan, assignees, time_off, at=now_ts, folder_id=fid)
-                on_duty_ids = list(info.get("on_duty") or info.get("scheduled") or [])
-            except Exception:
-                on_duty_ids = []
+        if plan is not None:
+            sched_assignees = sorted(tree.assignees(sched_fid) & seat_ids)
+            duty = schedules.evaluate_duty(
+                plan,
+                sched_fid,
+                sched_assignees,
+                at=now_ts,
+                time_off_map=time_off,
+                viewers=viewers,
+            )
+            on_duty_ids = list(duty["on_duty"])
         rows.append(
             {
                 "folder_id": fid,
                 "title": path[-1] if path else team.name,
                 "has_schedule": bool(plan),
                 "schedule_folder_id": sched_fid,
+                "effective_assignees": [
+                    {"user_id": uid, "username": users_map.get(uid, str(uid))} for uid in eff_assignees
+                ],
                 "on_duty": [
                     {"user_id": uid, "username": users_map.get(uid, str(uid))} for uid in on_duty_ids
                 ],
@@ -615,6 +678,8 @@ def subscribe_hook(team, actor_user, platform, event, target_url, folder_id=None
             return None, "not_found"
         if fid_int not in tree.folders:
             return None, "not_found"
+        if actor_user and not sees(tree.effective_audience(fid_int), actor_user.pk):
+            return None, "folder_not_in_scope"
         clean_fid = fid_int
 
     with transaction.atomic():
@@ -642,7 +707,43 @@ def subscribe_hook(team, actor_user, platform, event, target_url, folder_id=None
             platform=plat,
             event=evt,
         )
+    cache.delete(_hook_events_cache_key(team.pk))
     return serialize_hook(hook, tree=tree), None
+
+
+def _hook_events_cache_key(team_id):
+    return "team:hook_events:%s" % int(team_id)
+
+
+def has_active_hook_event(team_id, event):
+    """Return True if `team_id` has at least one enabled automation hook subscribed to `event`.
+    Caches active event names per team so teams without hooks pay zero SQL queries on hot paths."""
+    if not team_id or not event:
+        return False
+    ckey = _hook_events_cache_key(team_id)
+    events = cache.get(ckey)
+    if events is None:
+        events = set(
+            TeamAutomationHook.objects.filter(team_id=team_id, enabled=True).values_list("event", flat=True)
+        )
+        cache.set(ckey, events, 300)
+    return event in events
+
+
+def queue_automation_hooks(team_id, event, payload, folder_id=None, dedup_key=None):
+    """Queue outbound Zapier/IFTTT/n8n REST hooks via Celery when `team_id` has an active hook for `event`."""
+    if not has_active_hook_event(team_id, event):
+        return False
+    from apps.team.tasks import DispatchTeamAutomationHooks
+
+    DispatchTeamAutomationHooks.delay(
+        int(team_id),
+        event,
+        payload,
+        folder_id=folder_id,
+        dedup_key=dedup_key,
+    )
+    return True
 
 
 def unsubscribe_hook(team, actor_user, hook_id):
@@ -663,42 +764,91 @@ def unsubscribe_hook(team, actor_user, hook_id):
             platform=plat,
             event=evt,
         )
+    cache.delete(_hook_events_cache_key(team.pk))
     return None
 
 
-def dispatch_automation_hooks(team, event, payload, folder_id=None):
-    """Deliver an event payload to all matching enabled Zapier/IFTTT/n8n REST hooks for `team`."""
+def dispatch_automation_hooks(team, event, payload, folder_id=None, dedup_key=None):
+    """Deliver an event payload to all matching enabled Zapier/IFTTT/n8n REST hooks for `team`.
+    Safe to invoke from a Celery task: accepts a `Team` or team PK, materializes hooks before I/O,
+    blocks SSRF/redirects via `safe_requests_request(..., allow_redirects=False)`, sanitizes stored
+    errors so sealed target URLs are never exposed, and supports optional `dedup_key` idempotency."""
+    if isinstance(team, int):
+        team = Team.objects.filter(pk=team).first()
     if not team or team.status != Team.STATUS_ACTIVE or not channel_secrets.available():
         return 0
-    qs = TeamAutomationHook.objects.filter(team_id=team.pk, event=event, enabled=True)
+    hooks = list(TeamAutomationHook.objects.filter(team_id=team.pk, event=event, enabled=True).order_by("pk"))
+    if not hooks:
+        return 0
+
+    target_folder_id = int(folder_id) if folder_id is not None and str(folder_id).isdigit() else None
+    body_dict = dict(payload) if isinstance(payload, dict) else {}
+    body_dict.update({"event": event, "team_id": team.pk, "team_name": team.name})
+    body = stdlib_json.dumps(body_dict, default=str)
+
     sent = 0
-    body = stdlib_json.dumps({"event": event, "team_id": team.pk, "team_name": team.name, **payload})
-    for hook in qs:
-        if hook.team_folder_id and folder_id and hook.team_folder_id != folder_id:
+    dedup_digest = (
+        hashlib.sha256(str(dedup_key).encode("utf-8")).hexdigest()[:24] if dedup_key is not None else None
+    )
+    for hook in hooks:
+        if hook.team_folder_id and hook.team_folder_id != target_folder_id:
             continue
+        dkey = None
+        if dedup_digest:
+            dkey = "team:hook_dedup:%s:%s:%s" % (team.pk, hook.pk, dedup_digest)
+            if cache.get(dkey):
+                continue
         url = channel_secrets.open_sealed(hook.sealed_target_url)
         if not url:
             continue
         try:
-            resp = requests.post(
+            resp = safe_requests_request(
+                "POST",
                 url,
                 data=body.encode("utf-8"),
                 headers={"Content-Type": "application/json", "User-Agent": "NewsBlur-Team-Hooks/1.0"},
                 timeout=8,
+                allow_redirects=False,
             )
             ok = 200 <= resp.status_code < 300
+            if ok:
+                err_msg = ""
+            elif resp.is_redirect or 300 <= resp.status_code < 400:
+                err_msg = "Redirect blocked (HTTP %s)" % resp.status_code
+            else:
+                err_msg = "HTTP %s" % resp.status_code
             TeamAutomationHook.objects.filter(pk=hook.pk).update(
                 trigger_count=F("trigger_count") + (1 if ok else 0),
                 last_triggered_date=datetime.datetime.now(),
-                last_error="" if ok else ("HTTP %s" % resp.status_code),
+                last_error=err_msg,
             )
             if ok:
                 sent += 1
-        except Exception as exc:
-            logging.debug(" ---> Automation hook %s failed: %s" % (hook.pk, exc))
+                if dkey:
+                    cache.set(dkey, 1, 3600)
+        except UnsafeUrlError:
+            logging.debug(" ---> Automation hook %s blocked by SSRF guard" % hook.pk)
             TeamAutomationHook.objects.filter(pk=hook.pk).update(
                 last_triggered_date=datetime.datetime.now(),
-                last_error=str(exc)[:220],
+                last_error="Blocked unsafe target URL",
+            )
+        except requests.Timeout:
+            logging.debug(" ---> Automation hook %s timed out" % hook.pk)
+            TeamAutomationHook.objects.filter(pk=hook.pk).update(
+                last_triggered_date=datetime.datetime.now(),
+                last_error="Request timed out",
+            )
+        except requests.RequestException as exc:
+            logging.debug(" ---> Automation hook %s failed: %s" % (hook.pk, type(exc).__name__))
+            TeamAutomationHook.objects.filter(pk=hook.pk).update(
+                last_triggered_date=datetime.datetime.now(),
+                last_error="Connection error (%s)" % type(exc).__name__,
+            )
+        except Exception as exc:
+            logging.debug(" ---> Automation hook %s failed: %s" % (hook.pk, type(exc).__name__))
+            TeamAutomationHook.objects.filter(pk=hook.pk).update(
+                last_triggered_date=datetime.datetime.now(),
+                last_error="Delivery error (%s)" % type(exc).__name__,
             )
     return sent
 

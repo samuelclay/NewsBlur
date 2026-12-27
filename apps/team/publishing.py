@@ -28,9 +28,13 @@ from apps.rss_feeds.models import Feed, MStory
 from apps.team import branding
 from apps.team.folders import TeamFolderTree
 from apps.team.models import Team, TeamActivity, TeamFeed, TeamFolderPublish
+from apps.team.team_briefing import safe_http_url
 
 MAX_PUBLIC_STORIES = 50
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,78}[a-z0-9]?$")
+
+# publishing.py: alias kept for callers importing the shared http/https URL guard from this module.
+_safe_http_url = safe_http_url
 
 
 def _domain():
@@ -48,18 +52,8 @@ def _new_token():
     return secrets.token_urlsafe(24)
 
 
-def _safe_http_url(url):
-    text = (url or "").strip()
-    if not text:
-        return ""
-    parts = urllib.parse.urlsplit(text)
-    if parts.scheme not in ("http", "https") or not parts.hostname:
-        return ""
-    return text
-
-
 def _site_domain(url):
-    safe = _safe_http_url(url)
+    safe = safe_http_url(url)
     if not safe:
         return ""
     host = (urllib.parse.urlsplit(safe).hostname or "").lower()
@@ -84,17 +78,13 @@ def _feed_favicon_url(feed):
         return ""
 
 
-def _story_thumbnail(st, raw_html=""):
+def _story_thumbnail(st):
+    """Return the first validated http(s) URL from `st.image_urls` (extracted by MStory.save with
+    feedburner tracking pixels already filtered out)."""
     for u in getattr(st, "image_urls", None) or ():
-        safe = _safe_http_url(u)
+        safe = safe_http_url(u)
         if safe:
             return safe
-    if raw_html and "<img" in raw_html.lower():
-        soup = BeautifulSoup(raw_html, "lxml")
-        for img in soup.find_all("img"):
-            safe = _safe_http_url(img.get("src"))
-            if safe:
-                return safe
     return ""
 
 
@@ -137,8 +127,8 @@ def _folder_stories(pub, limit=30):
         summary = " ".join(summary.split())
         if len(summary) > 280:
             summary = summary[:279].rstrip() + "…"
-        story_url = _safe_http_url(st.story_permalink)
-        feed_link = _safe_http_url(getattr(feed, "feed_link", "") if feed else "")
+        story_url = safe_http_url(st.story_permalink)
+        feed_link = safe_http_url(getattr(feed, "feed_link", "") if feed else "")
         if not feed_link and story_url:
             parts = urllib.parse.urlsplit(story_url)
             feed_link = "%s://%s/" % (parts.scheme, parts.netloc)
@@ -155,7 +145,7 @@ def _folder_stories(pub, limit=30):
                 "favicon_url": _feed_favicon_url(feed),
                 "favicon_color": _safe_hex_color(getattr(feed, "favicon_color", "") if feed else ""),
                 "author": (getattr(st, "story_author_name", "") or "").strip(),
-                "thumbnail": _story_thumbnail(st, raw),
+                "thumbnail": _story_thumbnail(st),
                 "date": st.story_date,
                 "date_iso": st.story_date.strftime("%Y-%m-%dT%H:%M:%SZ") if st.story_date else "",
                 "date_label": _format_date(st.story_date),
@@ -388,7 +378,7 @@ def _favicon_html(favicon_url, feed_title, favicon_color="", size=16):
     return (
         f'<span class="fav-wrap" style="width:{size}px;height:{size}px;">'
         f'<img src="{html_mod.escape(favicon_url)}" alt="" width="{size}" height="{size}" class="fav" '
-        f'loading="lazy" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'inline-block\';" />'
+        f"loading=\"lazy\" onerror=\"this.style.display='none';this.nextElementSibling.style.display='inline-block';\" />"
         f'<span class="fav-fallback" style="display:none;width:{size}px;height:{size}px;background:{bg};'
         f'line-height:{size}px;">{initial}</span>'
         f"</span>"
@@ -439,9 +429,7 @@ def render_public_page_html(pub):
         header_meta_parts.append(f"<span>Updated {html_mod.escape(updated_label)}</span>")
     header_subbar = ""
     if source_chips or stories:
-        sources_html = (
-            f'<div class="src-list">{"".join(source_chips)}</div>' if source_chips else ""
-        )
+        sources_html = f'<div class="src-list">{"".join(source_chips)}</div>' if source_chips else ""
         header_subbar = (
             f'<div class="masthead-bar">{sources_html}'
             f'<div class="masthead-stats">{" · ".join(header_meta_parts)}</div></div>'
@@ -466,7 +454,9 @@ def render_public_page_html(pub):
                 f'rel="noopener noreferrer">{fav_html}<span class="site-name">{feed_title_esc}</span></a>'
             )
         else:
-            site_html = f'<span class="site-link">{fav_html}<span class="site-name">{feed_title_esc}</span></span>'
+            site_html = (
+                f'<span class="site-link">{fav_html}<span class="site-name">{feed_title_esc}</span></span>'
+            )
 
         meta_extras = []
         if st["author"] and st["author"].lower() != st["feed_title"].lower():
@@ -895,9 +885,7 @@ def render_widget_html(pub, theme_override=None, limit_override=None):
         rows.append("<li class='row meta'>No stories yet.</li>")
 
     logo_html = (
-        f'<img src="{html_mod.escape(brand["logo_url"])}" alt="" class="logo" />'
-        if brand["logo_url"]
-        else ""
+        f'<img src="{html_mod.escape(brand["logo_url"])}" alt="" class="logo" />' if brand["logo_url"] else ""
     )
     footer_html = ""
     if brand["show_newsblur_branding"]:

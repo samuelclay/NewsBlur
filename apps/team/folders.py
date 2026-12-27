@@ -106,20 +106,30 @@ class TeamOverlay:
         self.site_receivers = data["site_receivers"]
         self.members = data["members"]
         self.feed_ids = set(tree_feed_ids(self.tree))
-        self.folders = {}
+        self.time_off = data.get("time_off") or []
+        self._overlay_data = data
+        self._folders = None
         self.icons = {}
+        for entry in data["folders"]:
+            if entry["icon"]:
+                flat_path = " - ".join([root_title] + entry["path"])
+                self.icons[flat_path] = entry["icon"]
+
+    @property
+    def folders(self):
+        """Folder metadata map (flat path -> dict), built lazily so callers that only read tree/feed_ids
+        (such as ClassifierContext during notification sends) do not evaluate every team schedule."""
+        if self._folders is not None:
+            return self._folders
+        data = self._overlay_data
+        root_title = self.root_title
+        folders = {}
         schedules = data.get("schedules")
         active_time_off = data.get("time_off")
-        self.time_off = active_time_off or []
         time_off_map = None
         eval_duty = None
         if schedules or active_time_off:
-            from apps.team.schedules import (
-                active_time_off_map,
-                apply_time_off,
-                evaluate_duty,
-                now_unix,
-            )
+            from apps.team.schedules import active_time_off_map, apply_time_off, evaluate_duty, now_unix
 
             time_off_map = active_time_off_map(active_time_off)
             eval_duty = (evaluate_duty, apply_time_off, now_unix())
@@ -170,9 +180,9 @@ class TeamOverlay:
                     role=self.role,
                     members=self.members,
                 )
-            self.folders[flat_path] = info
-            if entry["icon"]:
-                self.icons[flat_path] = entry["icon"]
+            folders[flat_path] = info
+        self._folders = folders
+        return folders
 
     def every_site_mode(self):
         """{feed_id: "shared", "receipts" or "personal"} of every team site this member sees: the most shared mode of
@@ -316,11 +326,7 @@ def overlay_data(team, user_id):
     active_time_off = None
     nearest_fn = None
     if team.schedules_since is not None:
-        from apps.team.schedules import (
-            load_active_time_off,
-            load_team_schedules,
-            nearest_schedule,
-        )
+        from apps.team.schedules import load_active_time_off, load_team_schedules, nearest_schedule
 
         schedules = load_team_schedules(team)
         active_time_off = load_active_time_off(team)

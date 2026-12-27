@@ -27,6 +27,17 @@ QUEUE_TTL_SECONDS = 24 * 60 * 60
 SENT_TTL_SECONDS = 7 * 24 * 60 * 60
 COUNT_TTL_SECONDS = 10 * 24 * 60 * 60
 
+# escalation.py: atomically queue a story hash and advance the rule's due timestamp in DUE_KEY if earlier.
+SCHEDULE_ESCALATION_SCRIPT = """
+redis.call('ZADD', KEYS[1], 'NX', ARGV[1], ARGV[2])
+redis.call('EXPIRE', KEYS[1], ARGV[3])
+local existing = redis.call('ZSCORE', KEYS[2], ARGV[4])
+if not existing or tonumber(ARGV[1]) < tonumber(existing) then
+    redis.call('ZADD', KEYS[2], ARGV[1], ARGV[4])
+end
+return 1
+"""
+
 
 def _redis():
     return redis.Redis(connection_pool=settings.REDIS_STORY_HASH_POOL)
@@ -66,13 +77,10 @@ def schedule_escalation(team_id, rule_id, story_hash, escalate_minutes, now=None
     r = _redis()
     qkey = rule_queue_key(team_id, rule_id)
     member = "%s:%s" % (team_id, rule_id)
-    pipe = r.pipeline(transaction=False)
-    pipe.zadd(qkey, {story_hash: due}, nx=True)
-    pipe.expire(qkey, QUEUE_TTL_SECONDS)
-    pipe.zscore(DUE_KEY, member)
-    _, _, existing_due = pipe.execute()
-    if existing_due is None or due < existing_due:
-        r.zadd(DUE_KEY, {member: due})
+    r.register_script(SCHEDULE_ESCALATION_SCRIPT)(
+        keys=[qkey, DUE_KEY],
+        args=[due, story_hash, QUEUE_TTL_SECONDS, member],
+    )
 
 
 def process_due_escalations(now=None):
@@ -94,16 +102,31 @@ def process_due_escalations(now=None):
     return total
 
 
+def _pop_due_and_reschedule(r, qkey, member, now):
+    """Atomically pop due hashes from qkey and update or remove member in DUE_KEY via WATCH on qkey,
+    so a story queued concurrently by schedule_escalation can never be orphaned with no timer."""
+    while True:
+        with r.pipeline() as pipe:
+            try:
+                pipe.watch(qkey)
+                due_hashes = list(pipe.zrangebyscore(qkey, "-inf", now))
+                remaining = pipe.zrange(qkey, len(due_hashes), len(due_hashes), withscores=True)
+                pipe.multi()
+                if due_hashes:
+                    pipe.zremrangebyscore(qkey, "-inf", now)
+                if remaining:
+                    pipe.zadd(DUE_KEY, {member: remaining[0][1]})
+                else:
+                    pipe.zrem(DUE_KEY, member)
+                pipe.execute()
+                return due_hashes
+            except redis.WatchError:
+                continue
+
+
 def _process_rule(r, member, team_id, rule_id, now):
     qkey = rule_queue_key(team_id, rule_id)
-    due_hashes = list(r.zrangebyscore(qkey, "-inf", now))
-    if due_hashes:
-        r.zrem(qkey, *due_hashes)
-    remaining = r.zrange(qkey, 0, 0, withscores=True)
-    if remaining:
-        r.zadd(DUE_KEY, {member: remaining[0][1]})
-    else:
-        r.zrem(DUE_KEY, member)
+    due_hashes = _pop_due_and_reschedule(r, qkey, member, now)
     if not due_hashes:
         return 0
 

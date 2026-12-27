@@ -5,8 +5,9 @@ unread for Team.coverage_stale_days (default 7).
 Key rules (Q13):
 - Uses team_coverage() so stale criteria match Coverage exactly.
 - Personal folders never alert.
-- Recipients: effective assignees (after active Time off covers) + active owner and managers who see the folder,
-  skipping anyone currently on Time off (Q8).
+- Recipients: effective assignees (after active Time off covers) + active owner when the folder has assignees,
+  falling back to all active teammates who see the folder only when unassigned, skipping anyone currently on
+  Time off (Q8).
 - Alerted at most once per episode (TeamFolderAlert row); cleared once the folder/assignee is no longer stale so a
   future unread episode alerts again.
 - Batched into one KIND_UNREAD_FOLDER notice per recipient."""
@@ -18,20 +19,11 @@ import redis
 from django.conf import settings
 from django.db import IntegrityError
 
-from apps.team.coverage import (
-    READING_EACH,
-    READING_PRIVATE,
-    READING_TEAM,
-    team_coverage,
-)
+from apps.team.coverage import READING_EACH, READING_PRIVATE, READING_TEAM, team_coverage
 from apps.team.folder_days import owner_zone
 from apps.team.folders import TeamFolderTree, team_seats
 from apps.team.models import Team, TeamActivity, TeamFolderAlert, TeamMember
-from apps.team.schedules import (
-    active_time_off_map,
-    apply_time_off,
-    load_active_time_off,
-)
+from apps.team.schedules import active_time_off_map, apply_time_off, load_active_time_off
 
 ALERT_HOUR = 9
 DAY_DEDUP_TTL_SECONDS = 36 * 60 * 60
@@ -82,8 +74,9 @@ def check_team_unread_alerts(team, now=None):
     seats = team_seats(team)
     usernames = {uid: uname for uid, uname, _ in seats}
     seat_ids = set(usernames)
-    # unread_alerts.py: flat-team principle — owner + all active teammates who see the folder when unassigned.
-    manager_ids = {uid for uid, _, _ in seats}
+    # unread_alerts.py: match broken_feeds._recipients_for_feed — assignees + owner when assigned, all viewers
+    # only when unassigned.
+    owner_ids = {uid for uid, _, role in seats if role == TeamMember.ROLE_OWNER}
     time_off_map = active_time_off_map(load_active_time_off(team))
 
     existing = {
@@ -117,7 +110,7 @@ def check_team_unread_alerts(team, now=None):
 
         audience = tree.effective_audience(folder_id)
         viewers = seat_ids if audience is None else (audience & seat_ids)
-        seeing_managers = [uid for uid in sorted(manager_ids) if uid in viewers]
+        seeing_owners = [uid for uid in sorted(owner_ids) if uid in viewers]
 
         if reading == READING_TEAM:
             key = (folder_id, None)
@@ -131,7 +124,10 @@ def check_team_unread_alerts(team, now=None):
                     eff_assignees = apply_time_off(
                         entry["assignees"], folder_id, time_off_map, allowed_ids=viewers
                     )
-                    recipients = sorted(set(eff_assignees) | set(seeing_managers))
+                    if eff_assignees:
+                        recipients = sorted(set(eff_assignees) | set(seeing_owners))
+                    else:
+                        recipients = sorted(viewers)
                     recipients = [uid for uid in recipients if uid not in time_off_map]
                     item = {
                         "folder_id": folder_id,
@@ -186,7 +182,7 @@ def check_team_unread_alerts(team, now=None):
                     "stale_user_id": uid,
                     "stale_username": usernames.get(uid),
                 }
-                for recipient_id in sorted({uid} | set(seeing_managers)):
+                for recipient_id in sorted({uid} | set(seeing_owners)):
                     add_alert(recipient_id, item)
             if newly_alerted:
                 TeamActivity.log(

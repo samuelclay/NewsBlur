@@ -10,15 +10,16 @@ Decisions locked in with Sam:
 
 import base64
 import datetime
+import hashlib
 import html as html_mod
 import re
 import urllib.parse
 
 import pytz
 from bs4 import BeautifulSoup
-from django.conf import settings
 from django.contrib.sites.models import Site
 from django.core import signing
+from django.core.cache import cache
 from django.core.exceptions import ValidationError
 from django.core.mail import EmailMultiAlternatives
 from django.core.validators import validate_email
@@ -38,6 +39,8 @@ from apps.team.models import (
     TeamFeed,
     one_line,
 )
+from apps.team.team_briefing import run_team_summary_llm, safe_http_url
+from utils import log as logging
 
 MAX_DIGESTS_PER_TEAM = 25
 MAX_RECIPIENTS_PER_DIGEST = 200
@@ -48,9 +51,13 @@ UNSUB_SALT = "team-digest-unsub"
 OPEN_SALT = "team-digest-open"
 CLICK_SALT = "team-digest-click"
 TRACK_MAX_AGE = 90 * 24 * 60 * 60
+EXECUTIVE_SUMMARY_CACHE_TTL = 60 * 60
 
 # 1x1 transparent GIF for email open tracking pixel.
 TRANSPARENT_GIF = base64.b64decode("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7")
+
+# digests.py: alias kept for callers importing the shared http/https URL guard from this module.
+_safe_http_url = safe_http_url
 
 
 def _domain():
@@ -77,16 +84,6 @@ def click_token(send_id, recipient_id, story_hash, url):
         {"sid": int(send_id), "rid": int(recipient_id), "sh": str(story_hash or "")[:64], "u": url},
         salt=CLICK_SALT,
     )
-
-
-def _safe_http_url(url):
-    text = (url or "").strip()
-    if not text:
-        return ""
-    parts = urllib.parse.urlsplit(text)
-    if parts.scheme not in ("http", "https") or not parts.hostname:
-        return ""
-    return text
 
 
 def _folder_feed_ids(team, folder_id=None):
@@ -121,7 +118,7 @@ def _plain_excerpt(raw_html, max_chars=240):
 
 
 def _site_domain(url):
-    safe = _safe_http_url(url)
+    safe = safe_http_url(url)
     if not safe:
         return ""
     host = (urllib.parse.urlsplit(safe).hostname or "").lower()
@@ -139,18 +136,13 @@ def _feed_favicon_fqdn(feed):
         return ""
 
 
-def _story_thumbnail(story, raw_html=""):
-    urls = getattr(story, "image_urls", None) or []
-    for u in urls:
-        safe = _safe_http_url(u)
+def _story_thumbnail(story):
+    """Return the first validated http(s) URL from `story.image_urls` (extracted by MStory.save with
+    feedburner tracking pixels already filtered out)."""
+    for u in getattr(story, "image_urls", None) or ():
+        safe = safe_http_url(u)
         if safe:
             return safe
-    if raw_html and "<img" in raw_html.lower():
-        soup = BeautifulSoup(raw_html, "lxml")
-        for img in soup.find_all("img"):
-            safe = _safe_http_url(img.get("src"))
-            if safe:
-                return safe
     return ""
 
 
@@ -170,8 +162,8 @@ def collect_digest_stories(digest, since=None, limit=None):
         feed = feeds.get(story.story_feed_id)
         title = html_mod.unescape(story.story_title or "").strip() or "Untitled story"
         raw_html = getattr(story, "story_content_str", "") or getattr(story, "story_content", "") or ""
-        permalink = _safe_http_url(story.story_permalink)
-        feed_link = _safe_http_url(getattr(feed, "feed_link", "") if feed else "")
+        permalink = safe_http_url(story.story_permalink)
+        feed_link = safe_http_url(getattr(feed, "feed_link", "") if feed else "")
         if not feed_link and permalink:
             parts = urllib.parse.urlsplit(permalink)
             feed_link = "%s://%s/" % (parts.scheme, parts.netloc)
@@ -187,7 +179,7 @@ def collect_digest_stories(digest, since=None, limit=None):
                 "permalink": permalink,
                 "authors": (getattr(story, "story_author_name", "") or "").strip(),
                 "excerpt": _plain_excerpt(raw_html),
-                "thumbnail": _story_thumbnail(story, raw_html),
+                "thumbnail": _story_thumbnail(story),
                 "published_at": int(story.story_date.timestamp()) if story.story_date else None,
                 "published_label": (
                     story.story_date.strftime("%b %d, %Y").replace(" 0", " ") if story.story_date else ""
@@ -197,44 +189,17 @@ def collect_digest_stories(digest, since=None, limit=None):
     return stories
 
 
-def _generate_executive_summary(digest, stories):
-    """Generate a concise executive overview for `executive` layout or `include_ai_summary=True` digests.
-    Falls back cleanly to a deterministic summary when no LLM API key is configured."""
-    if not stories:
-        return ""
-    if digest.layout != TeamDigest.LAYOUT_EXECUTIVE and not digest.include_ai_summary:
-        return ""
-    try:
-        from apps.ask_ai.providers import get_provider
+def _executive_summary_cache_key(digest, stories):
+    if not digest.pk:
+        return None
+    story_sig = hashlib.sha256(
+        ",".join(str(s.get("story_hash") or "") for s in stories[:15]).encode("utf-8")
+    ).hexdigest()[:16]
+    name_sig = hashlib.sha256((digest.name or "").encode("utf-8")).hexdigest()[:8]
+    return "team:digest_exec:%s:%s:%s:%s" % (digest.team_id, digest.pk, name_sig, story_sig)
 
-        # Only call LLM if an Anthropic or OpenAI key is configured in settings.
-        if getattr(settings, "ANTHROPIC_API_KEY", None):
-            provider = get_provider("anthropic")
-            model_id = "claude-haiku-4-5"
-        elif getattr(settings, "OPENAI_API_KEY", None):
-            provider = get_provider("openai")
-            model_id = "gpt-4o-mini"
-        else:
-            provider = None
-            model_id = None
-        if provider:
-            bullets = "\n".join(
-                "- [%s] %s: %s" % (s["feed_title"], s["title"], s["excerpt"][:160]) for s in stories[:15]
-            )
-            messages = [
-                {
-                    "role": "system",
-                    "content": "You write crisp 2-3 sentence executive newsletter intros summarizing the key themes from a list of news stories. Plain text only, no markdown headings.",
-                },
-                {"role": "user", "content": "Digest: %s\n\nStories:\n%s" % (digest.name, bullets)},
-            ]
-            result = provider.generate(messages, model_id, max_tokens=220)
-            text = (result.get("text") if isinstance(result, dict) else str(result or "")).strip()
-            if text:
-                return text
-    except Exception:
-        pass
-    # Deterministic fallback summary using top feeds and story count.
+
+def _deterministic_executive_summary(stories):
     sources = list(dict.fromkeys(s["feed_title"] for s in stories if s["feed_title"]))[:4]
     source_str = ", ".join(sources) if sources else "your team's feeds"
     return "%d top stories curated from %s, leading with %s." % (
@@ -242,6 +207,55 @@ def _generate_executive_summary(digest, stories):
         source_str,
         stories[0]["title"],
     )
+
+
+def _generate_executive_summary(digest, stories, preview=True, actor_id=None):
+    """Generate a concise executive overview for `executive` layout or `include_ai_summary=True` digests.
+    Skips live LLM calls in preview mode (returning any cached summary or the deterministic fallback) so
+    preview clicks never incur unmetered LLM spend. Delivery (`preview=False`) shares the AI credits gate,
+    provider unpacking, and `LLMCostTracker` billing with `team_briefing.run_team_summary_llm` and caches
+    the summary per digest + story set."""
+    if not stories:
+        return ""
+    if digest.layout != TeamDigest.LAYOUT_EXECUTIVE and not digest.include_ai_summary:
+        return ""
+
+    cache_key = _executive_summary_cache_key(digest, stories)
+    if cache_key:
+        cached = cache.get(cache_key)
+        if cached:
+            return cached
+
+    if preview:
+        return _deterministic_executive_summary(stories)
+
+    bullets = "\n".join(
+        "- [%s] %s: %s" % (s["feed_title"], s["title"], s["excerpt"][:160]) for s in stories[:15]
+    )
+    messages = [
+        {
+            "role": "system",
+            "content": (
+                "You write crisp 2-3 sentence executive newsletter intros summarizing the key themes from a "
+                "list of news stories. Plain text only, no markdown headings."
+            ),
+        },
+        {"role": "user", "content": "Digest: %s\n\nStories:\n%s" % (digest.name, bullets)},
+    ]
+    text, _, status = run_team_summary_llm(
+        digest.team,
+        messages,
+        feature="team_digest",
+        max_tokens=220,
+        actor_id=actor_id,
+        metadata={"digest_id": digest.pk, "story_count": len(stories)},
+    )
+    if status == "ok" and text:
+        if cache_key:
+            cache.set(cache_key, text, EXECUTIVE_SUMMARY_CACHE_TTL)
+        return text
+
+    return _deterministic_executive_summary(stories)
 
 
 def render_digest_email(
@@ -276,14 +290,14 @@ def render_digest_email(
     if digest.intro_note:
         intro_blocks.append(
             f'<p style="margin:0 0 18px;font-size:15px;line-height:1.58;color:#3d3d3a;">'
-            f'{html_mod.escape(digest.intro_note)}</p>'
+            f"{html_mod.escape(digest.intro_note)}</p>"
         )
     if ai_summary:
         intro_blocks.append(
             f'<div class="nb-summary" style="margin:0 0 22px;padding:15px 18px;background:#f6f5f0;'
             f'border-radius:6px;font-size:14.5px;line-height:1.58;color:#282826;">'
             f'<div style="font-size:13px;font-weight:700;color:#1c1c1a;margin-bottom:5px;">'
-            f'Executive Summary</div>{html_mod.escape(ai_summary)}</div>'
+            f"Executive Summary</div>{html_mod.escape(ai_summary)}</div>"
         )
 
     story_blocks = []
@@ -439,12 +453,20 @@ def render_digest_email(
 
 
 def send_digest_now(digest, now=None, stories=None):
-    """Render and deliver one issue of `digest` to all subscribed recipients. Returns TeamDigestSend."""
+    """Render and deliver one issue of `digest` to all subscribed recipients. Atomically claims
+    `last_sent_date` before the loop so overlapping sweeps or per-recipient SMTP errors never resend
+    to earlier recipients. Returns `TeamDigestSend`, or `None` if another worker claimed this send."""
     now = now or datetime.datetime.utcnow()
+    old_last_sent = digest.last_sent_date
+    claimed = TeamDigest.objects.filter(pk=digest.pk, last_sent_date=old_last_sent).update(last_sent_date=now)
+    if not claimed:
+        return None
+    digest.last_sent_date = now
+
     if stories is None:
         stories = collect_digest_stories(digest)
     recipients = list(digest.recipients.filter(unsubscribed=False).order_by("pk"))
-    ai_summary = _generate_executive_summary(digest, stories)
+    ai_summary = _generate_executive_summary(digest, stories, preview=False)
     brand = branding.effective_branding(digest.team)
     subject = one_line("%s — %s" % (digest.name, now.strftime("%b %d, %Y")))
 
@@ -458,26 +480,35 @@ def send_digest_now(digest, now=None, stories=None):
         ai_summary=ai_summary,
         story_hashes=[s["story_hash"] for s in stories],
     )
+    delivered = 0
     for recipient in recipients:
-        html_body, plain_body, unsub_url = render_digest_email(
-            digest, stories, ai_summary=ai_summary, recipient=recipient, send=send
-        )
-        headers = {}
-        if unsub_url:
-            headers["List-Unsubscribe"] = "<%s>" % unsub_url
-            headers["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
-        msg = EmailMultiAlternatives(
-            subject=subject,
-            body=plain_body,
-            from_email=brand["from_email"],
-            to=[recipient.email],
-            headers=headers,
-        )
-        msg.attach_alternative(html_body, "text/html")
-        msg.send(fail_silently=False)
+        try:
+            html_body, plain_body, unsub_url = render_digest_email(
+                digest, stories, ai_summary=ai_summary, recipient=recipient, send=send
+            )
+            headers = {}
+            if unsub_url:
+                headers["List-Unsubscribe"] = "<%s>" % unsub_url
+                headers["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
+            msg = EmailMultiAlternatives(
+                subject=subject,
+                body=plain_body,
+                from_email=brand["from_email"],
+                to=[recipient.email],
+                headers=headers,
+            )
+            msg.attach_alternative(html_body, "text/html")
+            msg.send(fail_silently=False)
+            delivered += 1
+        except Exception as exc:
+            logging.error(
+                " ---> Failed sending team digest %s (team %s) to recipient %s: %s"
+                % (digest.pk, digest.team_id, recipient.pk, exc)
+            )
 
-    TeamDigest.objects.filter(pk=digest.pk).update(last_sent_date=now)
-    digest.last_sent_date = now
+    if delivered != send.recipient_count:
+        TeamDigestSend.objects.filter(pk=send.pk).update(recipient_count=delivered)
+        send.recipient_count = delivered
     return send
 
 
@@ -508,17 +539,29 @@ def is_digest_due(digest, now_utc=None):
 
 def due_digests_sweep(now_utc=None):
     """Celery beat sweep: deliver all due TeamDigests on active teams."""
+    if now_utc is None:
+        send_now = datetime.datetime.utcnow()
+    elif now_utc.tzinfo is not None:
+        send_now = now_utc.astimezone(pytz.UTC).replace(tzinfo=None)
+    else:
+        send_now = now_utc
     sent = 0
     qs = TeamDigest.objects.select_related("team", "team_folder").filter(
         enabled=True, team__status=Team.STATUS_ACTIVE, team__owner__isnull=False
     )
     for digest in qs.iterator():
-        if not is_digest_due(digest, now_utc=now_utc):
-            continue
-        if not digest.recipients.filter(unsubscribed=False).exists():
-            continue
-        send_digest_now(digest)
-        sent += 1
+        try:
+            if not is_digest_due(digest, now_utc=now_utc):
+                continue
+            if not digest.recipients.filter(unsubscribed=False).exists():
+                continue
+            send = send_digest_now(digest, now=send_now)
+            if send is not None:
+                sent += 1
+        except Exception as exc:
+            logging.error(
+                " ---> Failed processing due team digest %s (team %s): %s" % (digest.pk, digest.team_id, exc)
+            )
     return sent
 
 
@@ -546,7 +589,7 @@ def record_click_by_token(token):
         data = signing.loads(token, salt=CLICK_SALT, max_age=TRACK_MAX_AGE)
     except signing.BadSignature:
         return None
-    target = _safe_http_url(data.get("u"))
+    target = safe_http_url(data.get("u"))
     if not target:
         return None
     sid = data.get("sid")
@@ -564,10 +607,25 @@ def record_click_by_token(token):
     return target
 
 
-def unsubscribe_by_token(token):
-    """RFC 8058 one-click unsubscribe for one digest recipient. Returns (digest_name, ok)."""
+def lookup_unsubscribe_token(token):
+    """Validate a digest unsubscribe token without modifying the recipient row. Returns (digest_name, ok).
+    Unsubscribe tokens do not expire so links in older digests continue working."""
     try:
-        data = signing.loads(token, salt=UNSUB_SALT, max_age=TRACK_MAX_AGE)
+        data = signing.loads(token, salt=UNSUB_SALT)
+    except signing.BadSignature:
+        return "", False
+    rid = data.get("rid")
+    recipient = TeamDigestRecipient.objects.select_related("digest").filter(pk=rid).first()
+    if not recipient:
+        return "", False
+    return recipient.digest.name, True
+
+
+def unsubscribe_by_token(token):
+    """RFC 8058 one-click unsubscribe for one digest recipient. Returns (digest_name, ok).
+    Tokens never expire so recipients can always unsubscribe from older digest emails."""
+    try:
+        data = signing.loads(token, salt=UNSUB_SALT)
     except signing.BadSignature:
         return "", False
     rid = data.get("rid")

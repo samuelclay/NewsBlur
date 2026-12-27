@@ -299,6 +299,14 @@ def deliver(
         retry.update(feed_id=feed_id, story_hashes=story_hashes, count=count, summary_id=summary_id)
         # channel_posts.py: the window's stories in all, those already posted to the channel left out.
         total = len(stories) + max(0, (count or 0) - len(story_hashes))
+    elif event in EVENT_ALERT_TYPES:
+        # channel_posts.py: preserve alert fields so Slack BUSY retries never post empty alerts.
+        retry.update(
+            alert_title=alert_title,
+            alert_body=alert_body,
+            alert_url=alert_url,
+            alert_extra=alert_extra,
+        )
     ts, wait = None, None
     started_ts = time.time()
     http_status = None

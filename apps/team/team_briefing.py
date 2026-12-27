@@ -8,7 +8,9 @@ Decisions locked in with Sam:
 
 import datetime
 import html as html_mod
+import urllib.parse
 
+import bleach
 import pytz
 from bs4 import BeautifulSoup
 from django.conf import settings
@@ -22,12 +24,111 @@ from apps.rss_feeds.models import Feed, MStory
 from apps.team import branding, quiet_hours
 from apps.team.folders import TeamFolderTree
 from apps.team.models import Team, TeamActivity, TeamBriefing, TeamFeed, TeamMember, one_line
+from utils import log as logging
 from utils.llm_costs import LLMCostTracker
 
 DEFAULT_BRIEFING_HOUR = 7
 MAX_STORIES_PER_FOLDER = 8
 MAX_TOTAL_STORIES = 30
 DEFAULT_BRIEFING_MODEL = "claude-haiku-4-5"
+BRIEFING_ALLOWED_TAGS = ["p", "h3", "ul", "li", "strong", "a"]
+
+
+def safe_http_url(url):
+    """Return `url` only when it is a well-formed http/https URL with a hostname, else empty string.
+    Shared across team_briefing.py, digests.py, and publishing.py so javascript: and other non-http
+    schemes can never reach rendered HTML."""
+    text = (url or "").strip()
+    if not text:
+        return ""
+    parts = urllib.parse.urlsplit(text)
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        return ""
+    return text
+
+
+def _allowed_briefing_link_attr(tag, name, value):
+    return name == "href" and bool(safe_http_url(value))
+
+
+def sanitize_briefing_html(raw_html):
+    """Allowlist-sanitize LLM-produced briefing HTML to p, h3, ul, li, strong, and http(s) a[href]."""
+    if not raw_html:
+        return ""
+    soup = BeautifulSoup(raw_html, "lxml")
+    for tag in soup(["script", "style"]):
+        tag.decompose()
+    return bleach.clean(
+        str(soup),
+        tags=BRIEFING_ALLOWED_TAGS,
+        attributes={"a": _allowed_briefing_link_attr},
+        protocols=["http", "https"],
+        strip=True,
+    ).strip()
+
+
+def run_team_summary_llm(team, messages, feature, max_tokens=700, actor_id=None, metadata=None):
+    """Call NewsBlur's configured LLM provider for a team summary, gated on the owner's shared AI
+    credits (`credits_profile`) and recorded via `LLMCostTracker` with real provider token counts.
+    Shared by team_briefing.py and digests.py. Returns `(text, model_id, status)` where `status` is
+    one of `ok`, `paused`, `unconfigured`, `error`, or `empty`."""
+    owner_profile = Profile.objects.filter(user_id=team.owner_id).first() if team.owner_id else None
+    credits_profile = owner_profile.credits_profile if owner_profile else None
+    if credits_profile and not ai_credits.can_run(credits_profile):
+        return "", "fallback-paused", "paused"
+
+    from apps.ask_ai.providers import LLM_EXCEPTIONS, get_provider
+    from apps.briefing.summary import _generate_with_retries
+
+    if getattr(settings, "ANTHROPIC_API_KEY", None):
+        provider, model_id, _ = get_provider("anthropic")
+        provider_name = "anthropic"
+    elif getattr(settings, "OPENAI_API_KEY", None):
+        provider, model_id, _ = get_provider("openai")
+        provider_name = "openai"
+    else:
+        return "", "fallback", "unconfigured"
+
+    billing_user_id = credits_profile.user_id if credits_profile else team.owner_id
+    try:
+        result = _generate_with_retries(
+            provider,
+            messages,
+            model_id,
+            max_tokens=max_tokens,
+            thinking_config=None,
+            user_id=billing_user_id,
+        )
+    except LLM_EXCEPTIONS as exc:
+        logging.error(
+            " ---> Team LLM summary (%s) failed for team %s (%s): %s" % (feature, team.pk, provider_name, exc)
+        )
+        return "", "fallback", "error"
+
+    if isinstance(result, dict):
+        text = (result.get("text") or "").strip()
+        in_tok = int(result.get("input_tokens") or getattr(provider, "_last_input_tokens", 0) or 0)
+        out_tok = int(result.get("output_tokens") or getattr(provider, "_last_output_tokens", 0) or 0)
+    else:
+        text = str(result or "").strip()
+        in_tok = int(getattr(provider, "_last_input_tokens", 0) or 0)
+        out_tok = int(getattr(provider, "_last_output_tokens", 0) or 0)
+
+    usage_meta = {"team_id": team.pk, "actor_id": actor_id}
+    if metadata:
+        usage_meta.update(metadata)
+    LLMCostTracker.record_usage(
+        provider=provider_name,
+        model=model_id,
+        feature=feature,
+        input_tokens=in_tok,
+        output_tokens=out_tok,
+        user_id=billing_user_id,
+        metadata=usage_meta,
+    )
+    if text:
+        return text, model_id, "ok"
+    return "", "fallback", "empty"
 
 
 def get_briefing_settings(member):
@@ -143,7 +244,7 @@ def _collect_folder_stories(team, folder_ids=None, since=None):
                         "feed_id": st.story_feed_id,
                         "feed_title": (feed.feed_title if feed else "") or "Feed",
                         "title": html_mod.unescape(st.story_title or "").strip() or "Untitled story",
-                        "permalink": st.story_permalink or "",
+                        "permalink": safe_http_url(st.story_permalink),
                         "excerpt": " ".join(excerpt.split())[:220],
                         "published_at": int(st.story_date.timestamp()) if st.story_date else None,
                     }
@@ -167,61 +268,36 @@ def _summarize_with_llm(team, sections, actor_id=None):
     if total_stories == 0:
         return "<p>No new team stories arrived in the past 24 hours.</p>", ""
 
-    owner_profile = Profile.objects.filter(user_id=team.owner_id).first() if team.owner_id else None
-    credits_profile = owner_profile.credits_profile if owner_profile else None
-    if credits_profile and not ai_credits.can_run(credits_profile):
+    prompt_parts = []
+    for sec in sections:
+        lines = "\n".join(
+            "- [%s] %s: %s" % (s["feed_title"], s["title"], s["excerpt"][:150]) for s in sec["stories"]
+        )
+        prompt_parts.append("Folder: %s\n%s" % (sec["folder_title"], lines))
+    messages = [
+        {
+            "role": "system",
+            "content": (
+                "You write a concise daily team news briefing in clean HTML (<p>, <h3>, <ul>, <li>, <strong>). "
+                "Lead with a 2-sentence overview, then highlight key developments per folder. Keep it crisp."
+            ),
+        },
+        {"role": "user", "content": "Team: %s\n\n%s" % (team.name, "\n\n".join(prompt_parts))},
+    ]
+    text, model_id, status = run_team_summary_llm(
+        team,
+        messages,
+        feature="team_briefing",
+        max_tokens=700,
+        actor_id=actor_id,
+        metadata={"story_count": total_stories},
+    )
+    if status == "paused":
         return _deterministic_briefing_html(team, sections), "fallback-paused"
-
-    try:
-        from apps.ask_ai.providers import get_provider
-        from apps.briefing.summary import _generate_with_retries
-
-        if getattr(settings, "ANTHROPIC_API_KEY", None):
-            provider = get_provider("anthropic")
-            model_id = DEFAULT_BRIEFING_MODEL
-            provider_name = "anthropic"
-        elif getattr(settings, "OPENAI_API_KEY", None):
-            provider = get_provider("openai")
-            model_id = "gpt-4o-mini"
-            provider_name = "openai"
-        else:
-            return _deterministic_briefing_html(team, sections), "fallback"
-
-        prompt_parts = []
-        for sec in sections:
-            lines = "\n".join(
-                "- [%s] %s: %s" % (s["feed_title"], s["title"], s["excerpt"][:150]) for s in sec["stories"]
-            )
-            prompt_parts.append("Folder: %s\n%s" % (sec["folder_title"], lines))
-        messages = [
-            {
-                "role": "system",
-                "content": (
-                    "You write a concise daily team news briefing in clean HTML (<p>, <h3>, <ul>, <li>, <strong>). "
-                    "Lead with a 2-sentence overview, then highlight key developments per folder. Keep it crisp."
-                ),
-            },
-            {"role": "user", "content": "Team: %s\n\n%s" % (team.name, "\n\n".join(prompt_parts))},
-        ]
-        result = _generate_with_retries(
-            provider, messages, model_id, max_tokens=700, thinking_config=None, user_id=team.owner_id
-        )
-        text = (result.get("text") if isinstance(result, dict) else str(result or "")).strip()
-        in_tok = int(result.get("input_tokens", 400)) if isinstance(result, dict) else 400
-        out_tok = int(result.get("output_tokens", 200)) if isinstance(result, dict) else 200
-        LLMCostTracker.record_usage(
-            provider=provider_name,
-            model=model_id,
-            feature="team_briefing",
-            input_tokens=in_tok,
-            output_tokens=out_tok,
-            user_id=team.owner_id,
-            metadata={"team_id": team.pk, "actor_id": actor_id, "story_count": total_stories},
-        )
-        if text:
-            return text, model_id
-    except Exception:
-        pass
+    if status == "ok" and text:
+        cleaned = sanitize_briefing_html(text)
+        if cleaned:
+            return cleaned, model_id
 
     return _deterministic_briefing_html(team, sections), "fallback"
 
@@ -237,10 +313,11 @@ def _deterministic_briefing_html(team, sections):
         for s in sec["stories"][:5]:
             title_esc = html_mod.escape(s["title"])
             feed_esc = html_mod.escape(s["feed_title"])
-            if s["permalink"]:
+            permalink = safe_http_url(s.get("permalink"))
+            if permalink:
                 parts.append(
                     '<li><a href="%s" target="_blank" rel="noopener">%s</a> <span>(%s)</span></li>'
-                    % (html_mod.escape(s["permalink"]), title_esc, feed_esc)
+                    % (html_mod.escape(permalink), title_esc, feed_esc)
                 )
             else:
                 parts.append("<li>%s <span>(%s)</span></li>" % (title_esc, feed_esc))

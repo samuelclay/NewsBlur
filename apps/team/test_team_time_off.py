@@ -16,10 +16,12 @@ from apps.profile.models import Profile
 from apps.team import notices, notify_send, schedules, time_off
 from apps.team.models import (
     Team,
+    TeamActivity,
     TeamFolder,
     TeamFolderMember,
     TeamMember,
     TeamNotificationRule,
+    TeamTimeOff,
 )
 from apps.team.notify_checkup import REACHED, TIME_OFF, team_checkup
 from apps.team.notify_edits import save_rule
@@ -171,6 +173,68 @@ class Test_TeamTimeOffAndNoticeChoices(CoverageMixin, TestCase):
         self.assertEqual(ended_q.call_count, 1)
         self.assertEqual(ended_q.call_args[1]["kind"], notices.KIND_COVER_ENDED)
         self.assertEqual(ended_q.call_args[1]["recipient_id"], self.tomas.pk)
+
+    def test_editing_active_time_off_to_future_date_ends_active_state_and_notifies_covers(self):
+        # test_team_time_off.py: moving an already-active Time off to a future start date must clear
+        # started_date, log time_off_ended, queue cover_ended notices, and reload readers' lists.
+        today = datetime.datetime.utcnow().date()
+        future_start = (today + datetime.timedelta(days=7)).isoformat()
+        future_end = (today + datetime.timedelta(days=10)).isoformat()
+
+        with patch("apps.team.notices.queue_schedule_notice") as q_start:
+            created = self.post(
+                self.marta,
+                "time_off/save",
+                team_id=self.team.pk,
+                starts=today.isoformat(),
+                covers=json.dumps({str(self.city_folder.pk): self.tomas.pk}),
+            )
+        self.assertEqual(created["code"], 1, created)
+        self.assertTrue(created["time_off"]["active"])
+        self.assertEqual(q_start.call_count, 1)
+        self.assertTrue(time_off.is_user_on_time_off(self.team.pk, self.marta.pk))
+        tid = created["time_off"]["id"]
+
+        with patch("apps.team.notices.queue_schedule_notice") as q_end, patch(
+            "apps.team.time_off.reload_on_commit"
+        ) as reload_mock:
+            moved = self.post(
+                self.marta,
+                "time_off/save",
+                team_id=self.team.pk,
+                time_off_id=tid,
+                starts=future_start,
+                ends=future_end,
+                covers=json.dumps({str(self.city_folder.pk): self.tomas.pk}),
+            )
+        self.assertEqual(moved["code"], 1, moved)
+        self.assertFalse(moved["time_off"]["active"])
+        self.assertEqual(moved["time_off"]["starts"], future_start)
+        row = TeamTimeOff.objects.get(pk=tid)
+        self.assertIsNone(row.started_date)
+        self.assertIsNone(row.ended_date)
+        self.assertFalse(time_off.is_user_on_time_off(self.team.pk, self.marta.pk))
+        self.assertTrue(TeamActivity.objects.filter(team=self.team, action="time_off_ended").exists())
+        self.assertEqual(reload_mock.call_count, 1)
+        self.assertEqual(q_end.call_count, 1)
+        self.assertEqual(q_end.call_args[1]["kind"], notices.KIND_COVER_ENDED)
+        self.assertEqual(q_end.call_args[1]["recipient_id"], self.tomas.pk)
+
+        # Coverage restores marta as effective assignee and notices are no longer paused.
+        cov = self.coverage(self.owner)
+        city_cov = next(f for f in cov["folders"] if f["id"] == self.city_folder.pk)
+        self.assertIn(self.marta.pk, city_cov["effective_assignees"])
+        self.assertNotIn(self.tomas.pk, city_cov["effective_assignees"])
+        story = self.story(self.city, "Back from rescheduled time off")
+        res = notices.send_team_notice(
+            team_id=self.team.pk,
+            recipient_id=self.marta.pk,
+            actor_id=self.owner.pk,
+            kind=notices.KIND_ASSIGNED,
+            story_hash=story.story_hash,
+            story_feed_id=self.city.pk,
+        )
+        self.assertTrue(res["live"])
 
     def test_q8_time_off_pauses_required_rules_and_all_team_notices(self):
         # Required EVERYONE rule on City Hall.
