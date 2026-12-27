@@ -466,9 +466,10 @@ class Test_TeamFoldersResolver(TeamFoldersMixin, TestCase):
 
 
 class Test_TeamFoldersFeedListCost(TeamFoldersMixin, TestCase):
-    """The feed list is the busiest request there is, and almost no account is on a team. The query counts before
-    team folders existed, measured with this setup on the commit before them: 26 for the feed list and 29 for the flat
-    one, 28 and 31 for a Pro account, which already looks up its team twice for its profile's plan."""
+    """The feed list is the busiest request there is, and almost no account is on a team. Baseline query counts
+    with this setup (updated after load_feeds N+1 query reduction): 19 for the feed list and 15 for the flat
+    one, 21 and 17 for a Pro account, which already looks up its team twice for its profile's plan (plus one
+    membership lookup -> 22 and 18)."""
 
     def setUp(self):
         super().setUp()
@@ -498,7 +499,7 @@ class Test_TeamFoldersFeedListCost(TeamFoldersMixin, TestCase):
         for user in (premium, pro):
             self.own_folders(user, self.folders)
 
-        for flat, premium_count, pro_count in ((False, 26, 29), (True, 29, 32)):
+        for flat, premium_count, pro_count in ((False, 19, 22), (True, 15, 18)):
             with self.subTest(flat=flat):
                 self.assertEqual(len(self.queries(premium, flat)), premium_count)
                 self.assertEqual(len(self.queries(pro, flat)), pro_count)
