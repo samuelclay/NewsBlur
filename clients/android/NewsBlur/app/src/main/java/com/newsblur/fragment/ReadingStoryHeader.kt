@@ -3,6 +3,7 @@ package com.newsblur.fragment
 import android.content.Context
 import android.graphics.Color
 import android.graphics.LinearGradient
+import android.graphics.Rect
 import android.graphics.Shader
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
@@ -82,9 +83,12 @@ class ReadingStoryHeader(
         val loadSiteIcon: (ImageView) -> Unit,
         /** The site bar above the story names the site, which it does in a list of many sites' stories. */
         val isSiteBarNamed: Boolean,
-        /** The site bar's own two colors, top and bottom, and the color of its text. */
+        /** The site bar's own two colors, bottom (site) and top (fade), optional border, and text preference. */
         val barColors: IntArray,
         val barText: Int,
+        val barBorder: Int? = null,
+        val prefersBlackBarText: Boolean = false,
+        val storyTitle: String = "",
         val timestamp: Long,
         val longDate: String,
         val author: String?,
@@ -103,6 +107,10 @@ class ReadingStoryHeader(
     private var applied: Story? = null
     private var appliedWide = false
     private var dossierGrid: LinearLayout? = null
+    private var activeFeedBarSpec: StoryHeaderPalette.FeedBarSpec? = null
+    private var lastScrollY: Int = 0
+    private var isHeaderScrolled: Boolean = false
+    private val curtainClipRect = Rect()
 
     /** Lead images that could not be had, so the story keeps its own copy of them. */
     private val failedLeads = mutableSetOf<String>()
@@ -120,13 +128,6 @@ class ReadingStoryHeader(
     var onLeadLongPressed: ((View, String) -> Unit)? = null
 
     init {
-        binding.rowItemFeedHeader.apply {
-            leading = binding.readingFeedIcon
-            leadingGap = dp(24) - binding.readingFeedIcon.layoutParams.width
-            trailing = binding.readingFeedDate
-            gap = dp(12)
-            lineGap = dp(2)
-        }
         listOf(binding.readingItemLeadBehind, binding.readingItemLeadInside, binding.readingItemLeadBelow).forEach { view ->
             view.onLoaded = { loaded -> onLeadLoaded(view, loaded) }
         }
@@ -134,11 +135,20 @@ class ReadingStoryHeader(
         binding.readingItemHeader.addOnLayoutChangeListener { header, _, _, _, _, _, _, _, _ ->
             if (header.background === coverShade && header.height > 0) updateCoverShade(header.height)
         }
+        // Keep On scroll curtain-reveal locked to real bounds after header or bar layout changes.
+        binding.rowItemFeedHeader.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+            if (applied != null && appearance.feedBarMode == "scroll") {
+                updateFeedBarScroll(lastScrollY)
+            }
+        }
         // A header that becomes wide enough for Margin's column, or too narrow for it, is laid out again.
         binding.readingItemHeaderFrame.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
             val story = applied
             if (story != null && right - left != oldRight - oldLeft && isWide() != appliedWide) {
                 binding.readingItemHeaderFrame.post { if (applied === story) apply(story) }
+            }
+            if (story != null && appearance.feedBarMode == "scroll") {
+                updateFeedBarScroll(lastScrollY)
             }
         }
     }
@@ -228,10 +238,22 @@ class ReadingStoryHeader(
     private fun resetToStandard(story: Story) {
         val b = binding
         b.rowItemFeedHeader.visibility = View.VISIBLE
-        b.rowItemFeedHeader.setPaddingRelative(dp(16), dp(4), 0, dp(4))
+        b.rowItemFeedHeader.clipBounds = null
+        b.rowItemFeedHeader.minimumHeight = dp(6)
+        b.rowItemFeedHeader.gravity = Gravity.CENTER_VERTICAL
+        b.rowItemFeedHeader.setPaddingRelative(dp(16), dp(4), dp(16), dp(4))
         b.rowItemFeedHeader.background = GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, story.barColors)
         b.readingFeedTitle.textSize = 12f
+        b.readingFeedTitle.isAllCaps = false
+        b.readingFeedTitle.letterSpacing = 0f
+        b.readingFeedTitle.background = null
+        b.readingFeedTitle.setPadding(0, 0, 0, 0)
+        b.readingFeedTitle.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
+        b.readingFeedStoryTitle.visibility = View.GONE
         b.readingFeedDate.visibility = View.GONE
+        b.readingFeedDate.background = null
+        b.readingFeedDate.setPadding(0, 0, 0, 0)
+        b.readingFeedDate.isAllCaps = false
 
         b.readingItemHeaderFrame.setPadding(0, 0, 0, 0)
         b.readingItemHeaderFrame.background = null
@@ -348,10 +370,47 @@ class ReadingStoryHeader(
 
     // ---- The site bar ----
 
+    /** True when the Top river bar already names the site above a non-Standard header so the header deduplicates it. */
+    private fun suppressesInlineSiteForTopBar(
+        layout: StoryHeaderLayout,
+        story: Story,
+    ): Boolean =
+        layout.site != StoryHeaderSite.BAR &&
+            appearance.feedBarMode == "top" &&
+            appearance.feedBarShowsSite &&
+            story.isSiteBarNamed
+
+    private fun barShowsDetails(
+        story: Story,
+        barMode: String,
+    ): Boolean {
+        if (barMode == "scroll") {
+            return appearance.feedBarShowsSite || appearance.feedBarShowsIcon || appearance.feedBarShowsTitle || appearance.feedBarShowsDate
+        }
+        if (story.isSiteBarNamed) {
+            return !story.siteTitle.isNullOrEmpty() || appearance.feedBarShowsTitle || appearance.feedBarShowsDate
+        }
+        return isHeaderScrolled && barMode == "top" && (appearance.feedBarShowsTitle || appearance.feedBarShowsDate)
+    }
+
+    private fun formattedBarDate(
+        layout: StoryHeaderLayout,
+        story: Story,
+    ): String {
+        val forms = dates(story)
+        return when (layout) {
+            StoryHeaderLayout.TERMINAL -> forms.sortable
+            StoryHeaderLayout.READER, StoryHeaderLayout.LEDGER, StoryHeaderLayout.GAZETTE,
+            StoryHeaderLayout.MARGIN, StoryHeaderLayout.DATELINE, StoryHeaderLayout.DOSSIER,
+            StoryHeaderLayout.SPLITHERO,
+            -> forms.short
+            else -> story.longDate
+        }
+    }
+
     /**
-     * The bar above the story. Only Standard and Band keep it, since every other layout names the site inside
-     * the header. Band grows it into a flat band of the site's color that also carries the date. When
-     * `sd_sticky` is off, the bar moves inside [binding.readingScrollContent] so it scrolls away with the story.
+     * Unified style-matched Feed bar across all 17 Story Detail presets and all 4 Android themes
+     * (LIGHT, SEPIA, DARK, BLACK). Supports Top, On scroll (1:1 physical curtain-reveal), and Off.
      */
     private fun styleSiteBar(
         layout: StoryHeaderLayout,
@@ -359,42 +418,300 @@ class ReadingStoryHeader(
         site: Int,
     ) {
         val b = binding
-        val usesBar = layout.site == StoryHeaderSite.BAR
-        placeSiteBar(isSticky = !usesBar || appearance.isFeedBarSticky)
-        if (!usesBar) {
+        val barMode = appearance.feedBarMode
+        val isStandard = layout.site == StoryHeaderSite.BAR
+        val showBar = barMode != "off" || isStandard
+        if (!showBar) {
+            activeFeedBarSpec = null
+            placeSiteBar(mode = "off")
             b.rowItemFeedHeader.visibility = View.GONE
             return
         }
-        if (layout != StoryHeaderLayout.BAND) return
-        // The band is the bar's own color laid flat, so the text the bar already uses still reads on it.
-        b.rowItemFeedHeader.background = ColorDrawable(story.barColors.first())
-        if (!story.isSiteBarNamed) return
-        val showDate = appearance.isOn("sd_date")
-        b.rowItemFeedHeader.setPaddingRelative(dp(16), dp(9), if (showDate) dp(16) else 0, dp(9))
-        b.readingFeedTitle.textSize = 14f
-        if (!showDate) return
-        b.readingFeedDate.visibility = View.VISIBLE
-        b.readingFeedDate.text = story.longDate
-        b.readingFeedDate.setTextColor(story.barText)
+
+        val fade = story.barColors.getOrNull(1)
+        val spec =
+            palette.feedBarSpec(
+                layout = layout,
+                variant = variant,
+                colorIntensity = appearance.feedBarColor,
+                barSize = appearance.feedBarSize,
+                site = site,
+                fade = fade,
+                border = story.barBorder,
+                prefersBlackRichText = story.prefersBlackBarText,
+            )
+        activeFeedBarSpec = spec
+        placeSiteBar(mode = barMode)
+        applyFeedBarContent(layout, story, spec, barMode)
+        updateFeedBarScroll(binding.readingScrollview.scrollY)
+    }
+
+    private fun applyFeedBarContent(
+        layout: StoryHeaderLayout,
+        story: Story,
+        spec: StoryHeaderPalette.FeedBarSpec,
+        barMode: String,
+    ) {
+        val b = binding
+        val bar = b.rowItemFeedHeader
+        val details = barShowsDetails(story, barMode)
+
+        if (!details) {
+            bar.minimumHeight = dp(6)
+            bar.setPaddingRelative(0, 0, 0, 0)
+            bar.background = ColorDrawable(spec.slimStripColor)
+            b.readingFeedIcon.visibility = View.GONE
+            b.readingFeedTitle.visibility = View.GONE
+            b.readingFeedStoryTitle.visibility = View.GONE
+            b.readingFeedDate.visibility = View.GONE
+            return
+        }
+
+        val leadingExtraDp =
+            when (spec.leadingAccent) {
+                StoryHeaderPalette.FeedBarLeadingAccent.BAR_3DP -> 6
+                StoryHeaderPalette.FeedBarLeadingAccent.BAR_6DP -> 10
+                StoryHeaderPalette.FeedBarLeadingAccent.INSET_PILL -> 20
+                StoryHeaderPalette.FeedBarLeadingAccent.NONE -> 0
+            }
+        val topPadDp = spec.verticalPadDp + spec.topAccentDp.roundToInt()
+        bar.minimumHeight = dp(spec.minHeightDp)
+        bar.setPaddingRelative(dp(16 + leadingExtraDp), dp(topPadDp), dp(16), dp(spec.verticalPadDp))
+
+        bar.background =
+            ground {
+                val grad = spec.gradientColors
+                if (grad != null && grad.size >= 2) {
+                    fillGradient = grad
+                    isFillVertical = spec.isVerticalGradient
+                } else {
+                    fill = spec.backgroundColor
+                }
+                if (spec.topAccentDp > 0f) {
+                    topWidth = dpf(spec.topAccentDp)
+                    topColor = spec.siteAccentColor
+                }
+                when (spec.leadingAccent) {
+                    StoryHeaderPalette.FeedBarLeadingAccent.BAR_3DP -> {
+                        startWidth = dpf(3f)
+                        startColor = spec.siteAccentColor
+                    }
+                    StoryHeaderPalette.FeedBarLeadingAccent.BAR_6DP -> {
+                        startWidth = dpf(6f)
+                        startColor = spec.siteAccentColor
+                    }
+                    StoryHeaderPalette.FeedBarLeadingAccent.INSET_PILL -> {
+                        startWidth = dpf(5f)
+                        startColor = spec.siteAccentColor
+                        startInsetX = dpf(10f)
+                        startInsetY = dpf(5f)
+                        startCornerRadius = dpf(999f)
+                    }
+                    StoryHeaderPalette.FeedBarLeadingAccent.NONE -> Unit
+                }
+                when (spec.bottomRule) {
+                    StoryHeaderPalette.FeedBarBottomRule.HAIRLINE -> {
+                        bottomWidth = dpf(1f)
+                        bottomColor = spec.ruleColor
+                    }
+                    StoryHeaderPalette.FeedBarBottomRule.THICK -> {
+                        bottomWidth = dpf(1.5f)
+                        bottomColor = spec.ruleColor
+                    }
+                    StoryHeaderPalette.FeedBarBottomRule.DOUBLE -> {
+                        bottomWidth = dpf(3.5f)
+                        bottomColor = androidx.core.graphics.ColorUtils.setAlphaComponent(spec.siteInk, 0x8C)
+                        isBottomDouble = true
+                    }
+                    StoryHeaderPalette.FeedBarBottomRule.DASHED -> {
+                        bottomWidth = dpf(1f)
+                        bottomColor = spec.ruleColor
+                        isBottomDashed = true
+                    }
+                    StoryHeaderPalette.FeedBarBottomRule.NONE -> Unit
+                }
+                isRtl = bar.layoutDirection == View.LAYOUT_DIRECTION_RTL
+            }
+
+        val showIcon = appearance.feedBarShowsIcon && !story.siteTitle.isNullOrEmpty()
+        val showSite = appearance.feedBarShowsSite && !story.siteTitle.isNullOrEmpty() && (story.isSiteBarNamed || barMode == "scroll")
+        val showStoryTitle =
+            appearance.feedBarShowsTitle &&
+                story.storyTitle.isNotBlank() &&
+                (barMode == "scroll" || (barMode == "top" && isHeaderScrolled))
+        val dateText = formattedBarDate(layout, story)
+        val showDate = appearance.feedBarShowsDate && dateText.isNotBlank()
+
+        bar.gravity = if (spec.centered && !showDate && !showStoryTitle) Gravity.CENTER else Gravity.CENTER_VERTICAL
+
+        b.readingFeedIcon.isVisible = showIcon
+        if (showIcon) {
+            story.loadSiteIcon(b.readingFeedIcon)
+            b.readingFeedIcon.updateLayoutParams<LinearLayout.LayoutParams> {
+                width = dp(spec.iconSizeDp)
+                height = dp(spec.iconSizeDp)
+                marginEnd = if (showSite || showStoryTitle) dp(7) else 0
+            }
+            b.readingFeedIcon.shapeAppearanceModel =
+                b.readingFeedIcon.shapeAppearanceModel.withCornerSize(RelativeCornerSize(spec.iconCornerFraction))
+        }
+
+        b.readingFeedTitle.isVisible = showSite
+        if (showSite) {
+            b.readingFeedTitle.text = story.siteTitle
+            b.readingFeedTitle.textSize = spec.siteSizeSp
+            b.readingFeedTitle.isAllCaps = spec.uppercaseSite
+            b.readingFeedTitle.letterSpacing = if (spec.uppercaseSite) 0.06f else 0f
+            b.readingFeedTitle.setTextColor(spec.siteInk)
+            b.readingFeedTitle.typeface =
+                when {
+                    spec.isMonospace -> Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+                    spec.isSerifSite -> Typeface.create(Typeface.SERIF, Typeface.BOLD)
+                    else -> ReaderTextStyle.typeface(context, "bold")
+                }
+            if (spec.textShadowColor != null) {
+                b.readingFeedTitle.setShadowLayer(1f, 0f, 1f, spec.textShadowColor)
+            } else {
+                b.readingFeedTitle.setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
+            }
+            val pillBg = spec.pillSiteBackground
+            if (pillBg != null) {
+                b.readingFeedTitle.background = StoryCardChrome.roundedBox(pillBg, dpf(999f))
+                b.readingFeedTitle.setPadding(dp(8), dp(2), dp(8), dp(2))
+            } else {
+                b.readingFeedTitle.background = null
+                b.readingFeedTitle.setPadding(0, 0, 0, 0)
+            }
+            val containerW = (bar.width.takeIf { it > 0 } ?: context.resources.displayMetrics.widthPixels)
+            b.readingFeedTitle.maxWidth = if (showStoryTitle) (containerW * 0.45f).roundToInt() else Int.MAX_VALUE
+            b.readingFeedTitle.updateLayoutParams<LinearLayout.LayoutParams> {
+                if (showStoryTitle || spec.centered) {
+                    width = ViewGroup.LayoutParams.WRAP_CONTENT
+                    weight = 0f
+                } else {
+                    width = 0
+                    weight = 1f
+                }
+            }
+        }
+
+        b.readingFeedStoryTitle.isVisible = showStoryTitle
+        if (showStoryTitle) {
+            val prefix = if (showSite) "${spec.titleSeparator}  " else ""
+            b.readingFeedStoryTitle.text = prefix + story.storyTitle
+            b.readingFeedStoryTitle.textSize = spec.titleSizeSp
+            b.readingFeedStoryTitle.setTextColor(spec.titleInk)
+            b.readingFeedStoryTitle.typeface =
+                when {
+                    spec.isMonospace -> Typeface.MONOSPACE
+                    spec.isSerifTitle && spec.isItalicTitle -> Typeface.create(Typeface.SERIF, Typeface.ITALIC)
+                    spec.isSerifTitle -> Typeface.SERIF
+                    else -> Typeface.DEFAULT
+                }
+            b.readingFeedStoryTitle.updateLayoutParams<LinearLayout.LayoutParams> {
+                marginStart = if (showSite) dp(8) else 0
+                width = 0
+                weight = 1f
+            }
+        }
+
+        b.readingFeedDate.isVisible = showDate
+        if (showDate) {
+            b.readingFeedDate.text = dateText
+            b.readingFeedDate.textSize = spec.dateSizeSp
+            b.readingFeedDate.isAllCaps = spec.dateStyle == StoryHeaderPalette.FeedBarDateStyle.UPPERCASE
+            b.readingFeedDate.typeface = if (spec.isMonospace) Typeface.MONOSPACE else Typeface.DEFAULT
+            StoryCardChrome.applyTabularNumbers(b.readingFeedDate)
+            when (spec.dateStyle) {
+                StoryHeaderPalette.FeedBarDateStyle.FILLED_PILL -> {
+                    b.readingFeedDate.setTextColor(Color.WHITE)
+                    b.readingFeedDate.background = StoryCardChrome.roundedBox(spec.siteAccentColor, dpf(4f))
+                    b.readingFeedDate.setPadding(dp(7), dp(2), dp(7), dp(2))
+                }
+                StoryHeaderPalette.FeedBarDateStyle.OUTLINED_PILL -> {
+                    b.readingFeedDate.setTextColor(spec.titleInk)
+                    b.readingFeedDate.background = StoryCardChrome.roundedBox(Color.TRANSPARENT, dpf(4f), spec.ruleColor, dp(1))
+                    b.readingFeedDate.setPadding(dp(7), dp(2), dp(7), dp(2))
+                }
+                else -> {
+                    b.readingFeedDate.setTextColor(spec.titleInk)
+                    b.readingFeedDate.background = null
+                    b.readingFeedDate.setPadding(0, 0, 0, 0)
+                }
+            }
+        }
     }
 
     /**
-     * Keeps the feed title bar pinned above [binding.readingScrollview] when [isSticky] is true, or places it
-     * above [binding.readingItemHeaderFrame] inside [binding.readingScrollContent] so it scrolls away cleanly
-     * with the story across all themes.
+     * Syncs the Feed bar to [binding.readingScrollview]'s vertical scroll position:
+     * - `On scroll`: 1:1 physical curtain-reveal via [View.setClipBounds] directly beneath the rising story header.
+     * - `Top`: reveals optional Story title or expands single-feed strip once scrolled past the story header.
      */
-    private fun placeSiteBar(isSticky: Boolean) {
+    fun updateFeedBarScroll(scrollY: Int) {
+        lastScrollY = scrollY
+        val story = applied ?: return
+        val spec = activeFeedBarSpec ?: return
+        val barMode = appearance.feedBarMode
+        val bar = binding.rowItemFeedHeader
+        val headerBottomAtRest = binding.readingItemHeaderFrame.bottom.takeIf { it > 0 } ?: dp(140)
+
+        if (barMode == "scroll") {
+            val barH = bar.height.takeIf { it > 0 } ?: dp(spec.minHeightDp)
+            val headerBottom = headerBottomAtRest - scrollY
+            val coverY = headerBottom.coerceIn(0, barH)
+            when {
+                coverY >= barH -> {
+                    bar.visibility = View.INVISIBLE
+                    bar.clipBounds = null
+                    bar.isClickable = false
+                }
+                coverY <= 0 -> {
+                    bar.visibility = View.VISIBLE
+                    bar.clipBounds = null
+                    bar.isClickable = true
+                }
+                else -> {
+                    bar.visibility = View.VISIBLE
+                    curtainClipRect.set(0, coverY, bar.width.coerceAtLeast(1), barH)
+                    bar.clipBounds = curtainClipRect
+                    bar.isClickable = false
+                }
+            }
+            return
+        }
+
+        bar.clipBounds = null
+        if (barMode == "top") {
+            val nowScrolled = scrollY >= (headerBottomAtRest - dp(2)).coerceAtLeast(1)
+            if (nowScrolled != isHeaderScrolled) {
+                isHeaderScrolled = nowScrolled
+                applyFeedBarContent(layout, story, spec, barMode)
+            }
+        }
+    }
+
+    /**
+     * Places [binding.rowItemFeedHeader] according to [mode]:
+     * - `"top"`: pinned above [binding.readingScrollview] (scroll view sits `BELOW` it).
+     * - `"scroll"`: overlaid at the top of [binding.readingContainer] (`bringToFront()`) while [binding.readingScrollview]
+     *   spans full height so the bar uncovers 1:1 underneath the story header with zero layout jump.
+     * - `"off"`: placed inside [binding.readingScrollContent] above [binding.readingItemHeaderFrame] so Standard scrolls away.
+     */
+    private fun placeSiteBar(mode: String) {
         val b = binding
         val bar = b.rowItemFeedHeader
-        val targetParent: ViewGroup = if (isSticky) b.readingContainer else b.readingScrollContent
+        val inContainer = mode == "top" || mode == "scroll"
+        val targetParent: ViewGroup = if (inContainer) b.readingContainer else b.readingScrollContent
         if (bar.parent !== targetParent) {
             (bar.parent as? ViewGroup)?.removeView(bar)
             val layoutParams =
-                if (isSticky) {
+                if (inContainer) {
                     RelativeLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.WRAP_CONTENT,
-                    )
+                    ).apply {
+                        addRule(RelativeLayout.ALIGN_PARENT_TOP)
+                    }
                 } else {
                     LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
@@ -402,15 +719,17 @@ class ReadingStoryHeader(
                     )
                 }
             val insertIndex =
-                if (isSticky) {
-                    b.readingContainer.indexOfChild(b.readingScrollview).coerceAtLeast(0)
-                } else {
-                    b.readingScrollContent.indexOfChild(b.readingItemHeaderFrame).coerceAtLeast(0)
+                when (mode) {
+                    "scroll" -> b.readingContainer.childCount
+                    "top" -> b.readingContainer.indexOfChild(b.readingScrollview).coerceAtLeast(0)
+                    else -> b.readingScrollContent.indexOfChild(b.readingItemHeaderFrame).coerceAtLeast(0)
                 }
             targetParent.addView(bar, insertIndex, layoutParams)
+        } else if (mode == "scroll") {
+            bar.bringToFront()
         }
         b.readingScrollview.updateLayoutParams<RelativeLayout.LayoutParams> {
-            if (isSticky) {
+            if (mode == "top") {
                 addRule(RelativeLayout.BELOW, R.id.row_item_feed_header)
             } else {
                 removeRule(RelativeLayout.BELOW)
@@ -462,6 +781,23 @@ class ReadingStoryHeader(
             return
         }
         if (layout.site != StoryHeaderSite.ABOVE || !hasSite) return
+        if (suppressesInlineSiteForTopBar(layout, story)) {
+            if (layout == StoryHeaderLayout.GAZETTE) {
+                // Keep Gazette's signature double/single top rule even when Top bar carries the site name.
+                b.readingItemPreface.visibility = View.VISIBLE
+                b.readingItemSite.visibility = View.GONE
+                val singleRule = variant == "single-rule"
+                b.readingItemPreface.background =
+                    ground {
+                        topWidth = dpf(if (singleRule) 2f else 4f)
+                        topColor = ink
+                        isTopDouble = !singleRule
+                    }
+                b.readingItemPreface.updatePadding(top = dp(4))
+                b.readingItemPreface.updateLayoutParams<LinearLayout.LayoutParams> { bottomMargin = dp(8) }
+            }
+            return
+        }
         b.readingItemPreface.visibility = View.VISIBLE
         name.text = story.siteTitle
         b.readingItemSiteIcon.isVisible = layout.showsSiteIcon
@@ -603,9 +939,11 @@ class ReadingStoryHeader(
         val isColumn = layout == StoryHeaderLayout.MARGIN && isWide
         val isAuthorLed = layout == StoryHeaderLayout.BYLINE
 
-        val showDate = appearance.isOn("sd_date") && layout.dateInByline(story.isSiteBarNamed)
+        val showDate = appearance.isOn("sd_date") && layout.dateInByline(story.isSiteBarNamed && appearance.feedBarShowsDate && appearance.feedBarMode != "scroll")
         val showAuthor = appearance.isOn("sd_author") && !story.author.isNullOrEmpty()
-        val showSite = layout.site == StoryHeaderSite.BYLINE && hasSite
+        val dedupSiteInTopBar = suppressesInlineSiteForTopBar(layout, story)
+        val showSite = layout.site == StoryHeaderSite.BYLINE && hasSite && (!dedupSiteInTopBar || (isAuthorLed && !showAuthor))
+        val showBylineIcon = layout.site == StoryHeaderSite.BYLINE && hasSite && layout.showsSiteIcon && (!dedupSiteInTopBar || isAuthorLed)
         val showReadTime = layout.showsReadTime && story.readingMinutes != null
         val authorFirst = showAuthor && (style == "author" || style == "stacked" || !showDate || isAuthorLed)
 
@@ -630,7 +968,7 @@ class ReadingStoryHeader(
         date.isVisible = showDate
         authors.isVisible = showAuthor
         b.readingItemBylineSite.isVisible = showSite
-        b.readingItemBylineIcon.isVisible = showSite && layout.showsSiteIcon
+        b.readingItemBylineIcon.isVisible = showBylineIcon
         b.readingItemReadtime.isVisible = showReadTime
         // Margin's column has room to write the time on a line of its own under the date.
         b.readingItemTime.isVisible = isColumn && showDate
@@ -869,6 +1207,7 @@ class ReadingStoryHeader(
                 groundBelow = null
             }
             StoryHeaderLayout.TINTED -> {
+                val barOwnsTopRule = appearance.feedBarMode == "top"
                 header.background =
                     ground {
                         if (usesDarkGrad) {
@@ -876,8 +1215,10 @@ class ReadingStoryHeader(
                         } else if (usesLightWash) {
                             fill = palette.siteWash(site)
                         }
-                        topWidth = dpf(if (variant == "strong-bar") 6f else 3f)
-                        topColor = palette.siteRule(layout, site, tintMode)
+                        if (!barOwnsTopRule) {
+                            topWidth = dpf(if (variant == "strong-bar") 6f else 3f)
+                            topColor = palette.siteRule(layout, site, tintMode)
+                        }
                     }
                 groundBelow = null
             }
@@ -1138,8 +1479,11 @@ class ReadingStoryHeader(
         isDark: Boolean,
         metrics: HeaderDensityMetrics,
     ) {
+        val dedupSource = suppressesInlineSiteForTopBar(StoryHeaderLayout.DOSSIER, story)
         val cells = buildList {
-            story.siteTitle?.takeIf { it.isNotBlank() }?.let { add("SOURCE" to it) }
+            if (!dedupSource) {
+                story.siteTitle?.takeIf { it.isNotBlank() }?.let { add("SOURCE" to it) }
+            }
             if (appearance.isOn("sd_author")) {
                 story.author?.takeIf { it.isNotBlank() }?.let { add("AUTHOR" to it) }
             }
@@ -1231,18 +1575,51 @@ class ReadingStoryHeader(
                         text = value
                         textSize = 11.5f
                         typeface = ReaderTextStyle.typeface(context, "bold")
-                        setTextColor(ink)
+                        setTextColor(if (label == "SOURCE") siteInk else ink)
                         maxLines = 1
                         ellipsize = android.text.TextUtils.TruncateAt.END
                         includeFontPadding = false
                         StoryCardChrome.applyTabularNumbers(this)
                         layoutParams =
-                            LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
-                                topMargin = dp(2)
+                            if (label == "SOURCE") {
+                                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                            } else {
+                                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                                    topMargin = dp(2)
+                                }
                             }
                     }
                 cell.addView(labelView)
-                cell.addView(valueView)
+                if (label == "SOURCE") {
+                    val sourceRow =
+                        LinearLayout(context).apply {
+                            orientation = LinearLayout.HORIZONTAL
+                            gravity = Gravity.CENTER_VERTICAL
+                            layoutParams =
+                                LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply {
+                                    topMargin = dp(2)
+                                }
+                        }
+                    val iconView =
+                        ShapeableImageView(context).apply {
+                            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                            layoutParams =
+                                LinearLayout.LayoutParams(dp(14), dp(14)).apply {
+                                    marginEnd = dp(5)
+                                }
+                            shapeAppearanceModel = shapeAppearanceModel.withCornerSize(RelativeCornerSize(0.2f))
+                            if (isDark) {
+                                setBackgroundColor(Color.WHITE)
+                                setPadding(dp(1), dp(1), dp(1), dp(1))
+                            }
+                        }
+                    story.loadSiteIcon(iconView)
+                    sourceRow.addView(iconView)
+                    sourceRow.addView(valueView)
+                    cell.addView(sourceRow)
+                } else {
+                    cell.addView(valueView)
+                }
                 rowView.addView(cell)
             }
             grid.addView(rowView)

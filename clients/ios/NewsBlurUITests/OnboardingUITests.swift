@@ -1,6 +1,15 @@
 import XCTest
+import UIKit
 
 final class Test_OnboardingUI: XCTestCase {
+    private let bundleCloseID = "onboarding-bundle-close-button"
+
+    override func setUp() {
+        super.setUp()
+        // OnboardingUITests.swift can follow a reader test that left the simulator in landscape.
+        XCUIDevice.shared.orientation = .portrait
+    }
+
     func test_providerDeletionSheetsAcrossThemes() {
         for theme in ["light", "sepia", "medium", "dark"] {
             for confirmed in [false, true] {
@@ -24,7 +33,7 @@ final class Test_OnboardingUI: XCTestCase {
                     XCTAssertFalse(app.buttons["Verify with Google"].exists, "Apple-linked accounts must verify with Apple so its authorization can be revoked.")
                     screenshot("deletion-providers-" + theme)
                 }
-                app.buttons["Cancel"].tap()
+                app.buttons["account-deletion-close-button"].tap()
                 XCTAssertTrue(app.staticTexts["Delete account"].waitForNonExistence(timeout: 5))
                 app.terminate()
             }
@@ -80,7 +89,7 @@ final class Test_OnboardingUI: XCTestCase {
                 if index == 0 { screenshot("whole-card-excluded-" + theme) }
             }
             screenshot("whole-card-included-" + theme)
-            app.buttons["Done"].tap()
+            app.buttons[bundleCloseID].tap()
             app.terminate()
         }
     }
@@ -91,21 +100,23 @@ final class Test_OnboardingUI: XCTestCase {
         app.launch()
         let card = app.buttons["onboarding.interest.all"]
         XCTAssertTrue(card.waitForExistence(timeout: 15))
-        let first = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '1 sources'"), object: card)
+        let first = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '1 source'"), object: card)
         XCTAssertEqual(XCTWaiter.wait(for: [first], timeout: 5), .completed)
         screenshot("category-first-icon")
         let complete = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '5 sources'"), object: card)
         XCTAssertEqual(XCTWaiter.wait(for: [complete], timeout: 20), .completed)
         screenshot("category-five-icons")
         card.tap()
-        let done = app.buttons["Done"]
-        XCTAssertTrue(done.waitForExistence(timeout: 10))
-        let navigation = app.navigationBars.firstMatch
-        navigation.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).press(forDuration: 0.1,
+        let close = app.buttons[bundleCloseID]
+        XCTAssertTrue(close.waitForExistence(timeout: 10))
+        // OnboardingUITests.swift drags the center of the custom sheet header, away from its close button.
+        let header = close.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .withOffset(CGVector(dx: app.frame.midX - close.frame.midX, dy: 0))
+        header.press(forDuration: 0.1,
             thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85)))
-        XCTAssertTrue(done.isHittable, "Dragging the bundle sheet must leave Done available.")
-        done.tap()
-        XCTAssertTrue(done.waitForNonExistence(timeout: 3))
+        XCTAssertTrue(close.isHittable, "Dragging the bundle sheet must leave Close available.")
+        close.tap()
+        XCTAssertTrue(close.waitForNonExistence(timeout: 3))
         app.terminate()
     }
 
@@ -151,7 +162,7 @@ final class Test_OnboardingUI: XCTestCase {
         screenshot("progressive-bundle-choices")
         XCTAssertTrue(app.staticTexts["Loading more feeds…"].waitForNonExistence(timeout: 30))
         XCTAssertEqual(add.label, "Add 4 feeds to “Parenting” folder", "Later sources must preserve folder edits and deselected feeds.")
-        app.buttons["Done"].tap()
+        app.buttons[bundleCloseID].tap()
         app.terminate()
     }
 
@@ -165,7 +176,7 @@ final class Test_OnboardingUI: XCTestCase {
         let add = app.buttons["onboarding.addBundle"]
         XCTAssertTrue(add.waitForExistence(timeout: 60))
         add.tap()
-        XCTAssertTrue(app.buttons["Done"].waitForNonExistence(timeout: 3))
+        XCTAssertTrue(app.buttons[bundleCloseID].waitForNonExistence(timeout: 3))
         let technology = app.buttons["onboarding.interest.Technology"]
         technology.tap()
         XCTAssertTrue(app.staticTexts["Loading feeds to choose from…"].waitForExistence(timeout: 2))
@@ -174,7 +185,7 @@ final class Test_OnboardingUI: XCTestCase {
         XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Adding ' AND label CONTAINS 'background'")).firstMatch.exists)
         XCTAssertEqual(app.staticTexts.matching(identifier: "Loading feeds to choose from…").count, 1)
         XCTAssertFalse(app.buttons["onboarding.addBundle"].exists)
-        app.buttons["Done"].tap()
+        app.buttons[bundleCloseID].tap()
         app.terminate()
     }
 
@@ -191,7 +202,7 @@ final class Test_OnboardingUI: XCTestCase {
         let close = app.buttons["Close import and discovery"]
         XCTAssertTrue(close.waitForExistence(timeout: 3), "Import must be dismissible before finishing setup.")
         guard close.exists else { app.terminate(); return }
-        if app.frame.width > 600 {
+        if UIDevice.current.userInterfaceIdiom == .pad {
             let presentation = app.otherElements["onboarding-presentation"]
             XCTAssertTrue(presentation.exists)
             XCTAssertLessThan(presentation.frame.width, app.frame.width, "On iPad, import should float over the reader instead of covering the screen.")
@@ -204,7 +215,7 @@ final class Test_OnboardingUI: XCTestCase {
         let add = app.buttons["onboarding.addBundle"]
         XCTAssertTrue(add.waitForExistence(timeout: 10))
         add.tap()
-        XCTAssertTrue(app.buttons["Done"].waitForNonExistence(timeout: 3))
+        XCTAssertTrue(app.buttons[bundleCloseID].waitForNonExistence(timeout: 3))
         close.tap()
         XCTAssertTrue(close.waitForNonExistence(timeout: 5))
         XCTAssertTrue(settings.isHittable)
@@ -297,13 +308,13 @@ final class Test_OnboardingUI: XCTestCase {
         XCTAssertTrue(science.waitForExistence(timeout: 10))
         for _ in 0..<3 where !science.isHittable { app.swipeUp() }
         science.tap()
-        let done = app.buttons["Done"]
-        XCTAssertTrue(done.waitForExistence(timeout: 2))
-        XCTAssertTrue(done.isEnabled, "Done must remain available while bundle previews are loading.")
+        let close = app.buttons[bundleCloseID]
+        XCTAssertTrue(close.waitForExistence(timeout: 2))
+        XCTAssertTrue(close.isEnabled, "Close must remain available while bundle previews are loading.")
         XCTAssertTrue(app.staticTexts["Loading feeds to choose from…"].exists)
         XCTAssertFalse(app.buttons["onboarding.addBundle"].exists, "Loading must not show an Add 0 feeds action.")
         screenshot("bundle-loading")
-        done.tap()
+        close.tap()
         XCTAssertTrue(science.waitForExistence(timeout: 1))
         XCTAssertFalse(app.staticTexts["Choose feeds for your folder"].exists)
         app.terminate()
@@ -328,17 +339,17 @@ final class Test_OnboardingUI: XCTestCase {
         for title in ["Independent Journal", "The Marginalian", "Practical Engineering", "r/science", "Radiolab"] {
             let include = app.buttons["Include " + title]
             XCTAssertTrue(include.exists)
-            include.tap()
+            tapBundleCard(include, in: app)
             if title == "Independent Journal" { XCTAssertEqual(add.label, "Add 4 feeds to “Parenting” folder") }
         }
         XCTAssertEqual(add.label, "Select feeds to add")
         XCTAssertFalse(add.isEnabled)
         screenshot("bundle-empty-selection")
-        app.buttons["Include Radiolab"].tap()
+        tapBundleCard(app.buttons["Include Radiolab"], in: app)
         XCTAssertEqual(add.label, "Add 1 feed to “Parenting” folder")
         XCTAssertTrue(add.isEnabled)
         screenshot("bundle-renamed-folder")
-        app.buttons["Done"].tap()
+        app.buttons[bundleCloseID].tap()
         app.terminate()
     }
 
@@ -400,7 +411,7 @@ final class Test_OnboardingUI: XCTestCase {
             app.textFields["onboarding.bundleFolder"].tap()
             app.textFields["onboarding.bundleFolder"].typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 7) + "Weekend Reading\n")
             add.tap()
-            XCTAssertTrue(app.buttons["Done"].waitForNonExistence(timeout: 3))
+            XCTAssertTrue(app.buttons[bundleCloseID].waitForNonExistence(timeout: 3))
             app.buttons["Continue"].tap()
             XCTAssertTrue(app.staticTexts["You’re all set up."].waitForExistence(timeout: 5))
             XCTAssertTrue(app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Weekend Reading'")).firstMatch.exists)
@@ -444,7 +455,7 @@ final class Test_OnboardingUI: XCTestCase {
             XCTAssertTrue(app.buttons["Include Independent Journal"].exists)
             screenshot("bundle-" + theme)
             app.buttons["onboarding.addBundle"].tap()
-            XCTAssertTrue(app.buttons["Done"].waitForNonExistence(timeout: 3))
+            XCTAssertTrue(app.buttons[bundleCloseID].waitForNonExistence(timeout: 3))
             XCTAssertEqual(science.value as? String, "5 feeds added")
             screenshot("category-added-" + theme)
             app.buttons["Continue"].tap()
@@ -471,7 +482,7 @@ final class Test_OnboardingUI: XCTestCase {
         let add = app.buttons["onboarding.addBundle"]
         XCTAssertTrue(add.waitForExistence(timeout: 10))
         add.tap()
-        XCTAssertTrue(app.buttons["Done"].waitForNonExistence(timeout: 3), "Adding feeds must immediately return to Explore interests.")
+        XCTAssertTrue(app.buttons[bundleCloseID].waitForNonExistence(timeout: 3), "Adding feeds must immediately return to Explore interests.")
         XCTAssertTrue(science.isHittable, "Returning must preserve the category scroll position.")
         XCTAssertEqual(science.value as? String, "5 feeds selected")
         screenshot("returned-to-interests")
@@ -491,6 +502,24 @@ final class Test_OnboardingUI: XCTestCase {
         screenshot("loading-reader-finished")
         XCTAssertFalse(app.staticTexts["You’re all set up."].waitForExistence(timeout: 1))
         app.terminate()
+    }
+
+    private func tapBundleCard(_ card: XCUIElement, in app: XCUIApplication) {
+        // OnboardingUITests.swift avoids XCTest scrolling a tall card's tap point under the fixed Add button.
+        let top = app.buttons[bundleCloseID].frame.maxY + 16
+        let bottom = app.buttons["onboarding.addBundle"].frame.minY - 16
+        for _ in 0..<8 {
+            let frame = card.frame
+            let visibleTop = max(frame.minY, top)
+            let visibleBottom = min(frame.maxY, bottom)
+            if visibleBottom - visibleTop >= 44 {
+                let y = ((visibleTop + visibleBottom) / 2 - frame.minY) / frame.height
+                card.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: y)).tap()
+                return
+            }
+            if frame.midY > bottom { app.swipeUp() } else { app.swipeDown() }
+        }
+        XCTFail("Could not bring \(card.label) between the bundle header and Add button.")
     }
 
     private func assertCompletionLinksAreReachable(_ app: XCUIApplication) {

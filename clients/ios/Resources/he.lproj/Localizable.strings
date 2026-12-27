@@ -353,6 +353,9 @@
 "%dd" = "%dד";
 "%dh" = "%d שעות";
 "%dm" = "%dד׳";
+"%ld min left" = "נותרו %ld דקות";
+"%ld of %ld" = "%ld מתוך %ld";
+"%ld unread" = "%ld שלא נקראו";
 "%ldd ago" = "לפני %ld ימים";
 "%ldh ago" = "לפני %ld שעות";
 "%ldm ago" = "לפני %ld דקות";
@@ -419,6 +422,7 @@
 "7 years (2,555 days)" = "7 שנים (2,555 ימים)";
 "7d" = "7 ימים";
 "90d" = "90 ימים";
+"< 1 min left" = "נותרה פחות מדקה אחת";
 "< 15/month" = "פחות מ־15 לחודש";
 "< 1m" = "פחות מדקה";
 "< 30/month" = "פחות מ־30 לחודש";
@@ -709,6 +713,7 @@
 "Analyzing images..." = "מתבצע ניתוח של התמונות...";
 "Android" = "Android";
 "Animals" = "בעלי חיים";
+"Animation" = "הנפשה";
 "Another folder there already has this name." = "כבר קיימת שם תיקייה אחרת בשם הזה.";
 "Answer" = "תשובה";
 "Answered" = "נענה";
@@ -806,6 +811,7 @@
 "Authenticator secret copied." = "סוד המאמת הועתק.";
 "Author" = "מחבר";
 "Author avatar" = "תמונת אווטאר של המחבר";
+"Author · Date" = "מחבר · תאריך";
 "Auto" = "אוטומטי";
 "Auto follows system appearance" = "אוטומטי: בהתאם למראה המערכת";
 "Auto scroll" = "גלילה אוטומטית";
@@ -863,6 +869,7 @@
 "Bold" = "מודגש";
 "Bold tiles" = "אריחים מודגשים";
 "Bold top bar" = "סרגל עליון מודגש";
+"Book flip" = "דפדוף בספר";
 "Book reviews of new science fiction and fantasy" = "ביקורות ספרים על ספרי מדע בדיוני ופנטזיה חדשים";
 "Bordered" = "עם מסגרת";
 "Borderless" = "ללא גבולות";
@@ -870,6 +877,7 @@
 "Both" = "שניהם";
 "Bottom" = "למטה";
 "Bottom meter" = "מד תחתון";
+"Bottom of story" = "סוף הכתבה";
 "Bracket counts" = "ספירת סוגריים";
 "Branding" = "מיתוג";
 "Branding & white label" = "מיתוג ותווית לבנה";
@@ -940,6 +948,7 @@
 "Cards" = "כרטיסים";
 "Category (optional)" = "קטגוריה (אופציונלי)";
 "Caught up" = "הושלמו";
+"Center gap" = "מרווח מרכזי";
 "Centered serif" = "גופן סריפי ממורכז";
 "Change" = "שינוי";
 "Change Story List" = "שינוי רשימת הכתבות";
@@ -1052,7 +1061,7 @@
 "Claim" = "תביעה";
 "Claimed" = "נתבע";
 "Classic frame" = "מסגרת קלאסית";
-"Classic strip" = "רצועה קלאסית";
+"Classic gradient" = "מדרג קלאסי";
 "Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit." = "המסווגים ופידי X מושהים כשחיוב לפי שימוש מגיע למגבלה. השאירו ריק כדי לא להגדיר מגבלה.";
 "Clean hairline" = "קו שיער נקי";
 "Clean mono" = "מונוכרום נקי";
@@ -1082,6 +1091,7 @@
 "Client workspace deleted." = "סביבת העבודה של הלקוח נמחקה.";
 "Client workspace saved." = "סביבת העבודה של הלקוח נשמרה.";
 "Client workspaces" = "סביבות עבודה ללקוחות";
+"Clock" = "שעון";
 "Close" = "סגירה";
 "Close Original View" = "סגירת התצוגה המקורית";
 "Close image" = "סגירת התמונה";
@@ -1181,6 +1191,7 @@
 "Copyright" = "זכויות יוצרים";
 "Coral Rose" = "ורד אלמוג";
 "Corner thumb" = "תמונה ממוזערת בפינה";
+"Cotton" = "כותנה";
 "Could not completely clear the cache. Please try again." = "לא ניתן היה לנקות את המטמון במלואו. נסה שוב.";
 "Could not reach the server." = "לא ניתן להתחבר לשרת.";
 "Could not save your language. Please try again." = "לא ניתן לשמור את השפה שלך. נסה שוב.";
@@ -1246,6 +1257,7 @@
 "Critical" = "קריטי";
 "Curated starter folders" = "תיקיות התחלה שנבחרו בקפידה";
 "Curated starter folders help your team populate a new topic folder in one click." = "תיקיות פתיחה שנבחרו בקפידה עוזרות לצוות שלך למלא תיקיית נושא חדשה בלחיצה אחת.";
+"Curl" = "Curl";
 "Current plan" = "התוכנית הנוכחית";
 "Currently stored: %@" = "מאוחסן כרגע: %@";
 "Cursors" = "סמנים";
@@ -1260,6 +1272,7 @@
 "Custom server" = "שרת מותאם אישית";
 "Custom title (optional)" = "כותרת מותאמת אישית (אופציונלי)";
 "Customize" = "התאמה אישית";
+"Customize actions…" = "התאמה אישית של פעולות…";
 "Customize auto-read by site or folder" = "התאמה אישית של סימון אוטומטי כנקרא לפי אתר או תיקייה";
 "Cycling" = "רכיבה על אופניים";
 "DNS changes can take a few minutes to show up." = "ייתכן שיחלפו כמה דקות עד ששינויי DNS יופיעו.";
@@ -1289,6 +1302,7 @@
 "Date" = "תאריך";
 "Date overrides" = "חריגות תאריך";
 "Date range" = "טווח תאריכים";
+"Date · Author" = "תאריך · מחבר";
 "Dateline" = "תאריך ומקום";
 "Days" = "ימים";
 "Days (30–3650, blank = forever)" = "ימים (30–3650, ריק = לנצח)";
@@ -1425,6 +1439,7 @@
 "Download text" = "הורדת טקסט";
 "Download timestamped team activity entries (UTC timestamp, action, actor, and JSON details) for compliance reviews." = "הורדת רשומות פעילות צוות עם חותמות זמן (חותמת זמן UTC, פעולה, מבצע ופרטי JSON) לצורך ביקורות תאימות.";
 "Download using" = "הורדה באמצעות";
+"Drag to change the feed and story list width. Double-tap to reset." = "גררו כדי לשנות את רוחב הפיד ורשימת הכתבות. הקישו פעמיים כדי לאפס.";
 "Due" = "מועד לתשלום";
 "Due %@" = "לתשלום עד %@";
 "Duplex" = "דופלקס";
@@ -1441,6 +1456,7 @@
 "Earlier" = "מוקדם יותר";
 "Earlier comments" = "תגובות קודמות";
 "Edge emblem" = "סמל קצה";
+"Edge tap" = "הקשה בקצה";
 "Edit" = "עריכה";
 "Edit NewsBlur share…" = "עריכת שיתוף NewsBlur…";
 "Edit Time off" = "עריכת חופשה";
@@ -1496,6 +1512,7 @@
 "Enabled for story pushes" = "מופעל עבור התראות על כתבות";
 "End" = "סוף";
 "End Time off now" = "סיום החופשה עכשיו";
+"End of feed" = "סוף הפיד";
 "Ended" = "הסתיים";
 "Ended on %@" = "הסתיים ב־%@";
 "Ends" = "מסתיים";
@@ -1679,8 +1696,10 @@
 "Feed List" = "רשימת פידים";
 "Feed Title" = "כותרת הפיד";
 "Feed and story list" = "רשימת הפידים והכתבות";
+"Feed bar" = "סרגל הפידים";
 "Feed list" = "רשימת פידים";
 "Feed list order" = "סדר רשימת הפידים";
+"Feed name" = "שם הפיד";
 "Feed source" = "מקור הפיד";
 "Feeds" = "פידים";
 "Feeds Style" = "סגנון הפידים";
@@ -1725,8 +1744,9 @@
 "Fire a single spike alert when matching stories hit the threshold within the rolling window." = "שלחו התראת זינוק אחת כאשר כתבות תואמות מגיעות לסף בתוך חלון הזמן המתגלגל.";
 "First read on %@" = "נקראה לראשונה ב-%@";
 "First read: %@" = "נקראה לראשונה: %@";
+"First story" = "הכתבה הראשונה";
 "Flat" = "שטוח";
-"Flat Band + date" = "פס שטוח + תאריך";
+"Flat band" = "פס שטוח";
 "Flat outlined" = "מתאר שטוח";
 "Flat-team suggestions queue" = "תור הצעות לצוות שטוח";
 "Flipboard Mosaic" = "פסיפס Flipboard";
@@ -1779,6 +1799,7 @@
 "Font..." = "גופן...";
 "Font…" = "גופן…";
 "Food" = "אוכל";
+"Footer" = "כותרת תחתונה";
 "For %2$@, at a maximum size of %1$@ people" = "עבור %2$@, עד לגודל מרבי של %1$@ אנשים";
 "For %@." = "עבור %@.";
 "For a value that never changes, add the object ID claim too. Then under \"Who is each person\" here, choose \"An attribute\" and type that claim's name." = "כדי להשתמש בערך שלא משתנה לעולם, יש להוסיף גם את טענת מזהה האובייקט. לאחר מכן, תחת ״Who is each person״ כאן, בחרו ״An attribute״ והקלידו את שם הטענה.";
@@ -1920,6 +1941,7 @@
 "Hidden" = "מוסתר";
 "Hide" = "הסתרה";
 "Hide Changes" = "הסתרת שינויים";
+"Hide Reading Footer" = "הסתרת הכותרת התחתונה של הקריאה";
 "Hide Sidebar" = "הסתרת סרגל הצד";
 "Hide Story Titles" = "הסתרת כותרות כתבות";
 "Hide Text" = "הסתרת טקסט";
@@ -1950,6 +1972,7 @@
 "Home" = "דף הבית";
 "Hook name (optional)" = "שם ה-Hook (לא חובה)";
 "Hooks" = "Hooks";
+"Horizontal" = "אופקי";
 "Hourly" = "כל שעה";
 "How" = "איך";
 "How a post looks in Slack" = "איך נראית פוסט ב-Slack";
@@ -2195,8 +2218,6 @@
 "Language" = "שפה";
 "Language:" = "שפה:";
 "Large" = "גדול";
-"Large Left" = "גדול משמאל";
-"Large Right" = "גדול מימין";
 "Large [text size]" = "גדול";
 "Larger lede" = "פתיח גדול יותר";
 "Last active %@" = "פעילות אחרונה: %@";
@@ -2244,7 +2265,9 @@
 "Ledger" = "ספר חשבונות";
 "Ledger line" = "קו בפנקס החשבונות";
 "Left" = "שמאל";
+"Left Footer" = "כותרת תחתונה שמאלית";
 "Left aligned" = "מיושר לשמאל";
+"Left footer hidden. Tap to show reading progress." = "הכותרת התחתונה השמאלית מוסתרת. הקישו כדי להציג את התקדמות הקריאה.";
 "Left out. Nothing in this folder changes." = "הוחרג. שום דבר בתיקייה הזו לא ישתנה.";
 "Left thumb" = "אגודל שמאלי";
 "Legal company / organization name" = "שם החברה / הארגון הרשמי";
@@ -2272,6 +2295,7 @@
 "Liked training here sends the team's notifications: %@ sends Focus stories." = "אימון על אהבתי כאן שולח את התראות הצוות: %@ שולח כתבות במיקוד.";
 "Likely relevant" = "כנראה רלוונטי";
 "Limits" = "מגבלות";
+"Linen" = "פשתן";
 "Link copied" = "הקישור הועתק";
 "Link rotated. Old URLs stopped working immediately." = "הקישור הוחלף. כתובות ה-URL הישנות הפסיקו לפעול מיד.";
 "Linked to Stripe subscription" = "מקושר למינוי ב־Stripe";
@@ -2285,6 +2309,7 @@
 "Listen to 10 hours of stories read aloud a month" = "האזנה לכתבות מוקראות במשך 10 שעות בחודש";
 "Listen to 10 hours of stories read aloud a week" = "האזנה להקראה של כתבות במשך 10 שעות בשבוע";
 "Listen to story" = "האזנה לכתבה";
+"Listening" = "האזנה";
 "Listening isn't available right now." = "האזנה אינה זמינה כרגע.";
 "Listening limit reached" = "הגעתם למגבלת ההאזנה";
 "Literary Review" = "סקירת ספרות";
@@ -2322,7 +2347,6 @@
 "Login: %@" = "התחברות: %@";
 "Logo cleared." = "הלוגו הוסר.";
 "Logout" = "התנתקות";
-"Long" = "ארוך";
 "Long Reads" = "קריאות ארוכות";
 "Long [preview length]" = "ארוך";
 "Long essays about cities, housing and public transit" = "מסות ארוכות על ערים, דיור ותחבורה ציבורית";
@@ -2490,6 +2514,7 @@
 "Minimum changed characters" = "מספר התווים שהשתנו לפחות";
 "Misc" = "שונות";
 "Mixed" = "מעורב";
+"Mode" = "מצב";
 "Model" = "מודל";
 "Modified" = "שונה";
 "Mon" = "ב׳";
@@ -2929,6 +2954,7 @@
 "On for everyone it reaches" = "פעיל לכל מי שהוא מגיע אליו";
 "On its way..." = "בדרך...";
 "On phones and browsers." = "בטלפונים ובדפדפנים.";
+"On scroll" = "בגלילה";
 "On scroll or selection" = "בעת גלילה או בחירה";
 "On since %1$@, turned on by %2$@." = "פעיל מאז %1$@, הופעל על ידי %2$@.";
 "On since %@." = "פעיל מאז %@.";
@@ -3054,6 +3080,9 @@
 "PDF" = "PDF";
 "PO-2026-001" = "PO-2026-001";
 "PO: %@" = "PO: %@";
+"Page" = "עמוד";
+"Page %ld" = "עמוד %ld";
+"Page %ld of %ld" = "עמוד %ld מתוך %ld";
 "Page Down" = "עמוד למטה";
 "Page URL" = "כתובת URL של הדף";
 "Page Up" = "עמוד למעלה";
@@ -3062,17 +3091,23 @@
 "Page change watchers" = "מעקב אחר שינויים בדף";
 "Page details" = "פרטי הדף";
 "Page down; next unread story at the bottom" = "עמוד למטה; הכתבה הבאה שלא נקראה בתחתית";
+"Page in story" = "עמוד בכתבה";
 "Page title (optional)" = "כותרת הדף (אופציונלי)";
 "Page up; previous story at the top" = "עמוד למעלה; הכתבה הקודמת בראש";
 "Page watcher deleted." = "מעקב הדף נמחק.";
 "Page watcher saved." = "מעקב הדף נשמר.";
 "Page watchers & web feeds" = "מעקב אחר דפים ופידי אינטרנט";
+"Page width" = "רוחב העמוד";
+"Paged" = "עם דפדוף";
+"Paged Reading" = "קריאה בעמודים";
 "PagerDuty" = "PagerDuty";
 "Paid" = "בתשלום";
 "Paid on %@" = "התשלום בוצע ב־%@";
 "Paid through" = "שולם עד";
 "Paid through %@" = "שולם עד %@";
+"Paper" = "נייר";
 "Paper band" = "פס נייר";
+"Paper texture" = "מרקם נייר";
 "Password" = "סיסמה";
 "Password + 2FA" = "סיסמה + אימות דו־שלבי";
 "Past %dd" = "ב־%d הימים האחרונים";
@@ -3216,7 +3251,6 @@
 "Preview" = "תצוגה מקדימה";
 "Preview email" = "תצוגה מקדימה של האימייל";
 "Preview ended. Premium Archive unlocks full stories" = "התצוגה המקדימה הסתיימה. Premium Archive פותח גישה לכתבות המלאות";
-"Preview images" = "תמונות תצוגה מקדימה";
 "Preview sites" = "תצוגה מקדימה של אתרים";
 "Preview this voice" = "תצוגה מקדימה של הקול הזה";
 "Preview · %@ left" = "תצוגה מקדימה · נותר %@";
@@ -3241,6 +3275,7 @@
 "Private" = "פרטי";
 "Private channels show here once someone invites @NewsBlur to them in Slack: open the channel and type /invite @NewsBlur. Then press Refresh the list." = "ערוצים פרטיים יופיעו כאן כשמישהו יזמין את @NewsBlur אליהם ב־Slack: פתחו את הערוץ והקלידו /invite @NewsBlur. לאחר מכן לחצו על ״רענון הרשימה״.";
 "Profiling..." = "יוצר פרופיל...";
+"Progress" = "התקדמות";
 "Projects timetable shifts, rotation turns, and time-off cover into a live RFC 5545 .ics calendar feed refreshed automatically." = "הופכים משמרות בלוח הזמנים של הפרויקטים, תורנויות וכיסוי חופשות לפיד יומן .ics חי לפי RFC 5545 שמתעדכן אוטומטית.";
 "Prompts" = "הנחיות";
 "Propose a new set of folders. Locked folders still stay." = "הצעת קבוצה חדשה של תיקיות. תיקיות נעולות יישארו ללא שינוי.";
@@ -3289,6 +3324,7 @@
 "Quote a highlight" = "ציטוט של קטע מודגש";
 "Quote in Share" = "ציטוט בשיתוף";
 "Quoted post" = "פוסט מצוטט";
+"R" = "R";
 "RECOMMENDED PEOPLE TO FOLLOW" = "אנשים מומלצים למעקב";
 "RELATED SITES" = "אתרים קשורים";
 "RELEVANCE" = "רלוונטיות";
@@ -3346,6 +3382,7 @@
 "Reader" = "קורא";
 "Reading" = "קריאה";
 "Reading %@ sites" = "קוראים %@ אתרים";
+"Reading Footer" = "כותרת תחתונה לקריאה";
 "Reading Stories" = "קריאת כתבות";
 "Reading a story" = "קריאת כתבה";
 "Reading by folder is only available to" = "קריאה לפי תיקייה זמינה רק עבור";
@@ -3408,6 +3445,9 @@
 "Related" = "קשורים";
 "Related Sites" = "אתרים קשורים";
 "Related sites" = "אתרים קשורים";
+"Release for next story" = "שחררו כדי לעבור לכתבה הבאה";
+"Release for previous story" = "שחררו כדי לעבור לכתבה הקודמת";
+"Release to cancel" = "שחררו כדי לבטל";
 "Relevance" = "רלוונטיות";
 "Relevance comes with Premium Archive." = "תכונת הרלוונטיות כלולה ב-Premium Archive.";
 "Relevance hasn't learned enough from the team's reading to compare stories, and this site has no reading habits yet." = "למידת הרלוונטיות עדיין לא צברה מספיק מידע מקריאת הצוות כדי להשוות בין כתבות, ולאתר הזה עדיין אין הרגלי קריאה.";
@@ -3548,6 +3588,9 @@
 "Revoke" = "ביטול ההרשאה";
 "Revoke API key “%@”?" = "לבטל את מפתח ה־API ״%@״?";
 "Revoking..." = "ההרשאה נשללת...";
+"Rich" = "עשיר";
+"Right Footer" = "כותרת תחתונה ימנית";
+"Right footer hidden. Tap to show reading progress." = "הכותרת התחתונה הימנית מוסתרת. הקישו כדי להציג את התקדמות הקריאה.";
 "River of News (reading by folder)" = "זרם החדשות (קריאה לפי תיקייה)";
 "Roll the secret" = "החלפת הסוד";
 "Roomy" = "מרווח";
@@ -3673,6 +3716,7 @@
 "Scientists explaining new research in plain language" = "מדענים מסבירים מחקרים חדשים בשפה פשוטה";
 "Scope tracking to part of the page, such as #pricing or main .changelog." = "הגבילו את מעקב הפעילות לחלק מהעמוד, למשל #pricing או main .changelog.";
 "Script embed snippet" = "קטע הטמעת סקריפט";
+"Scroll" = "גלילה";
 "Scroll horizontally" = "גלילה אופקית";
 "Scroll to Comments" = "גלילה לתגובות";
 "Scroll to comments" = "גלול לתגובות";
@@ -3824,6 +3868,7 @@
 "Settings checked today." = "ההגדרות נבדקו היום.";
 "Shape" = "צורה";
 "Share" = "שיתוף";
+"Share & Send" = "שיתוף ושליחה";
 "Share This Story" = "שיתוף הכתבה";
 "Share This Story…" = "שיתוף הכתבה הזו…";
 "Share an unguessable public webpage of recent stories from this folder." = "שתפו עמוד אינטרנט ציבורי שקשה לנחש את כתובתו, ובו כתבות אחרונות מהתיקייה הזו.";
@@ -3861,7 +3906,6 @@
 "Shelf" = "מדף";
 "Shift ends %@" = "המשמרת מסתיימת %@";
 "Shopping" = "קניות";
-"Short" = "קצר";
 "Short [grid height]" = "נמוך";
 "Short [preview length]" = "קצר";
 "Short description shown under the page title" = "תיאור קצר שמופיע מתחת לכותרת הדף";
@@ -3877,6 +3921,7 @@
 "Show Listen" = "הצגת ההאזנה";
 "Show Long Reads" = "הצג כתבות ארוכות";
 "Show Original Story" = "הצגת הכתבה המקורית";
+"Show Reading Footer" = "הצגת הכותרת התחתונה של הקריאה";
 "Show Save" = "הצגת שמירה";
 "Show Share" = "הצגת שיתוף";
 "Show Sidebar" = "הצגת סרגל הצד";
@@ -3949,6 +3994,7 @@
 "Single" = "יחיד";
 "Single Column" = "עמודה אחת";
 "Single column" = "עמודה אחת";
+"Single page" = "עמוד יחיד";
 "Single sign-on in the iOS and Android apps" = "כניסה יחידה באפליקציות ל־iOS ול־Android";
 "Single sign-on is part of Premium Team Enterprise" = "כניסה יחידה (SSO) כלולה ב־Premium Team Enterprise";
 "Single sign-on with SAML or OIDC" = "כניסה יחידה (SSO) באמצעות SAML או OIDC";
@@ -4005,16 +4051,16 @@
 "Slack wasn't connected." = "Slack לא היה מחובר.";
 "Slack wasn't connected. You pressed Cancel in Slack." = "Slack לא התחבר. לחצתם על ביטול ב-Slack.";
 "Slate Gray" = "אפור צפחה";
+"Slim" = "מצומצם";
 "Slim stripe" = "פס דק";
 "Slower" = "איטי יותר";
 "Small" = "קטן";
-"Small Left" = "קטן משמאל";
-"Small Right" = "קטן מימין";
 "Small [text size]" = "קטן";
 "Smoked glass" = "זכוכית מעושנת";
 "So far" = "עד כה";
 "Social" = "חברתי";
 "Social OIDC sign-in updated." = "הכניסה באמצעות OIDC חברתי עודכנה.";
+"Soft" = "רך";
 "Soft tiles" = "אריחים רכים";
 "Soft tint" = "גוון עדין";
 "Soft wash" = "שטיפה רכה";
@@ -4112,7 +4158,7 @@
 "Steady" = "יציב";
 "Steady [listen delivery]" = "יציב";
 "Step %@ of %@" = "שלב %@ מתוך %@";
-"Sticky bar" = "סרגל צף";
+"Sticky" = "דביק";
 "Still to read" = "עדיין לא נקראו";
 "Still waiting on" = "עדיין ממתין ל־";
 "Stop autoscroll" = "עצירת גלילה אוטומטית";
@@ -4145,6 +4191,9 @@
 "Storing past hour" = "שמירת השעה האחרונה";
 "Storing yesterday" = "שמירה מאתמול";
 "Story" = "כתבה";
+"Story #" = "מספר כתבה";
+"Story %ld" = "כתבה %ld";
+"Story %ld of %ld" = "כתבה %ld מתוך %ld";
 "Story & media" = "כתבה ומדיה";
 "Story Buttons" = "לחצני כתבה";
 "Story Layout" = "פריסת כתבות";
@@ -4153,6 +4202,7 @@
 "Story Settings" = "הגדרות כתבה";
 "Story Style" = "סגנון כתבות";
 "Story Titles Style" = "סגנון כותרות הכתבות";
+"Story actions" = "פעולות כתבה";
 "Story cards with thumbnails and excerpts." = "כרטיסי כתבות עם תמונות ממוזערות וקטעים.";
 "Story count" = "מספר הכתבות";
 "Story detail" = "פרטי הכתבה";
@@ -4164,14 +4214,16 @@
 "Story language" = "שפת הכתבה";
 "Story list toolbar position" = "מיקום סרגל הכלים של רשימת הכתבות";
 "Story loaded in Translate. Pick a language to translate." = "הכתבה נטענה ב-Translate. בחרו שפה לתרגום.";
+"Story number" = "מספר הכתבה";
 "Story options" = "אפשרויות הכתבה";
 "Story order" = "סדר הכתבות";
+"Story progress %" = "התקדמות בקריאת הכתבה %";
 "Story settings" = "הגדרות כתבה";
 "Story status" = "סטטוס הכתבה";
 "Story styles" = "עיצובי כתבות";
 "Story summary" = "תקציר הכתבה";
+"Story title" = "כותרת הכתבה";
 "Story title (optional)" = "כותרת הכתבה (אופציונלי)";
-"Story title preview" = "תצוגה מקדימה של כותרת הכתבה";
 "Story titles" = "כותרות כתבות";
 "Story titles layout" = "פריסת כותרות הכתבות";
 "Story translation" = "תרגום כתבה";
@@ -4221,6 +4273,7 @@
 "Sunrise Gold" = "זהב זריחה";
 "Support Forum" = "פורום תמיכה";
 "Suppress duplicate alerts when the same story URL or title appears across multiple team feeds." = "השתקת התראות כפולות כאשר כתובת URL או כותרת של אותה כתבה מופיעה בכמה פידי צוות.";
+"Swipe" = "החלקה";
 "Swipe from left edge" = "החלקה מהקצה השמאלי";
 "Swipe from the left edge while reading" = "החליקו מהקצה השמאלי בזמן הקריאה";
 "Swipe left" = "החלקה שמאלה";
@@ -4262,8 +4315,10 @@
 "Tags" = "תגיות";
 "Take over" = "לקחת שליטה";
 "Take over this story?" = "להשתלט על הכתבה הזו?";
+"Tall" = "גבוה";
 "Tall [grid height]" = "גבוה";
 "Tall showcase" = "תצוגת Showcase גבוהה";
+"Tap either bottom footer while reading to cycle through options." = "הקישו על אחת הכותרות התחתונות בזמן הקריאה כדי לעבור בין האפשרויות.";
 "Target folder" = "תיקיית יעד";
 "Target language" = "שפת היעד";
 "Tax ID added" = "נוסף מספר זיהוי מס";
@@ -4385,6 +4440,7 @@
 "Text only" = "טקסט בלבד";
 "Text view" = "תצוגת טקסט";
 "Text view conveniently extracts the story" = "תצוגת הטקסט מחלצת את הכתבה בנוחות";
+"Texture" = "מרקם";
 "That 6-digit authenticator code or recovery code isn't valid." = "קוד המאמת בן 6 הספרות או קוד השחזור שגוי.";
 "That Slack workspace wasn't found." = "סביבת העבודה הזו ב-Slack לא נמצאה.";
 "That change could not be saved" = "לא ניתן היה לשמור את השינוי הזה";
@@ -4662,6 +4718,8 @@
 "Tight" = "צפוף";
 "Tile cards" = "כרטיסי אריחים";
 "Time" = "שעה";
+"Time left" = "הזמן שנותר";
+"Time left in story" = "זמן שנותר בכתבה";
 "Time off" = "חופשה";
 "Time off %1$@ – %2$@" = "חופשה: %1$@ – %2$@";
 "Time off from %@" = "חופשה מ־%@";
@@ -4806,6 +4864,7 @@
 "Two Rows" = "שתי שורות";
 "Two columns" = "שתי עמודות";
 "Two finger double tap" = "הקשה כפולה בשתי אצבעות";
+"Two page" = "שני עמודים";
 "Two rows" = "שתי שורות";
 "Two-factor authentication disabled." = "אימות דו־שלבי הושבת.";
 "Two-factor authentication is now required." = "כעת נדרשת אימות דו־שלבי.";
@@ -4870,6 +4929,7 @@
 "Unread" = "לא נקרא";
 "Unread + Focus" = "לא נקראו + מיקוד";
 "Unread Stories" = "כתבות שלא נקראו";
+"Unread count" = "מספר הכתבות שלא נקראו";
 "Unread dot" = "נקודה לכתבות שלא נקראו";
 "Unread in %@" = "לא נקראו ב־%@";
 "Unread in the folders they're assigned to" = "לא נקראו בתיקיות שאליהן הם משויכים";
@@ -4963,6 +5023,7 @@
 "Verify your identity first" = "יש לאמת תחילה את הזהות שלך";
 "Verifying..." = "האימות מתבצע...";
 "Version" = "גרסה";
+"Vertical" = "אנכי";
 "Video" = "וידאו";
 "View" = "תצוגה";
 "View Invoice" = "הצגת חשבונית";
@@ -4994,6 +5055,7 @@
 "Watcher active" = "המעקב פעיל";
 "Watcher names can be up to 160 characters." = "שמות של מעקבים יכולים להכיל עד 160 תווים.";
 "Watchers" = "עוקבים";
+"Watercolor" = "צבעי מים";
 "Weather" = "מזג אוויר";
 "Web" = "אינטרנט";
 "Web Feed" = "פיד אינטרנט";
@@ -5068,6 +5130,7 @@
 "Wide thumb" = "תמונה ממוזערת רחבה";
 "Widely Read Stories" = "כתבות שנקראו רבות";
 "Widely covered" = "סיקור נרחב";
+"Widest" = "הרחב ביותר";
 "Widget Site Stories" = "כתבות מאתרי הווידג׳ט";
 "Widget Stories" = "כתבות בווידג'ט";
 "Widget URL" = "כתובת URL של הווידג׳ט";

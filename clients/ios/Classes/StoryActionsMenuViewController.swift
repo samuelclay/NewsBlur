@@ -221,6 +221,7 @@ struct StoryActionsMenuModel: Equatable {
 
     private let story: () -> [AnyHashable: Any]?
     private var barItems: [UIBarButtonItem] = []
+    private var appliedItemSymbols: [ObjectIdentifier: String] = [:]
     private var buttons: [UIButton] = []
     private var observers: [NSObjectProtocol] = []
 
@@ -302,13 +303,19 @@ struct StoryActionsMenuModel: Equatable {
         let state = currentState
         let image = UIImage(systemName: state.symbol, withConfiguration: Self.buttonSymbolConfiguration)
         let tint = state.isListeningActive ? Self.activeTint : Self.idleTint
+        // StoryActionsMenuViewController.swift guards unchanged bar item properties so repeated layout/tint
+        // passes do not dirty UIKit's vertical sidebar container during navigation transitions.
         for item in barItems {
-            item.image = image
-            item.title = state.title
-            item.accessibilityLabel = state.title
-            item.accessibilityValue = state.accessibilityValue
-            item.tintColor = tint
-            item.isHidden = false
+            let key = ObjectIdentifier(item)
+            if appliedItemSymbols[key] != state.symbol || item.image == nil {
+                appliedItemSymbols[key] = state.symbol
+                item.image = image
+            }
+            if item.title != state.title { item.title = state.title }
+            if item.accessibilityLabel != state.title { item.accessibilityLabel = state.title }
+            if item.accessibilityValue != state.accessibilityValue { item.accessibilityValue = state.accessibilityValue }
+            if !(item.tintColor == tint || item.tintColor?.isEqual(tint) == true) { item.tintColor = tint }
+            if item.isHidden { item.isHidden = false }
         }
         for button in buttons {
             button.setImage(image, for: .normal)

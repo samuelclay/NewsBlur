@@ -40,6 +40,7 @@
 @property (nonatomic) IBOutlet UIBarButtonItem * feedMarkReadButton;
 @property (nonatomic) IBOutlet UIBarButtonItem * feedsBarButton;
 @property (nonatomic) IBOutlet UIBarButtonItem * settingsBarButton;
+@property (nonatomic, strong, readonly) UIBarButtonItem *sidebarBarButton;
 @property (nonatomic) IBOutlet UIBarButtonItem * titleImageBarButton;
 @property (nonatomic, retain) StoriesCollection *storiesCollection;
 #if !TARGET_OS_MACCATALYST
@@ -193,5 +194,6 @@
 - (IBAction)doDeactivateSearch:(id)sender;
 - (void)deactivateSearch;
 - (void)updateStoryTitlesHeaderPillState;
+- (void)configureAdaptiveStoryToolbar;
 
 @end

@@ -1444,12 +1444,6 @@ msgstr[0] "%(count)s קרדיט בחודש למסווגי שפה טבעית"
 msgstr[1] "%(count)s קרדיטים בחודש למסווגי שפה טבעית"
 
 #, python-format
-msgid "%(count)s curated story"
-msgid_plural "%(count)s curated stories"
-msgstr[0] "%(count)s כתבה שנבחרה"
-msgstr[1] "%(count)s כתבות שנבחרו בקפידה"
-
-#, python-format
 msgid "%(count)s customized"
 msgid_plural "%(count)s customized"
 msgstr[0] "%(count)s מותאמים אישית"
@@ -4336,6 +4330,9 @@ msgstr "על התיקייה הזו"
 msgid "About this team folder"
 msgstr "על תיקיית הצוות הזו"
 
+msgid "Above"
+msgstr ""
+
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "בהחלט. פתחו את כלי האימון והסירו כל סימון של אגודל למעלה או למטה כדי לאפס אותו."
 
@@ -5560,6 +5557,9 @@ msgstr "מסנני מחברים לא מצאו כתבות בתצוגה הזו."
 msgid "Author name"
 msgstr "שם המחבר"
 
+msgid "Author · Date"
+msgstr "מחבר · תאריך"
+
 msgid "Author: "
 msgstr "מחבר: "
 
@@ -5728,6 +5728,9 @@ msgstr "התחלת אימון"
 msgid "Behavior"
 msgstr "התנהגות"
 
+msgid "Below"
+msgstr ""
+
 msgid "Below the story"
 msgstr "מתחת לכתבה"
 
@@ -5881,9 +5884,6 @@ msgstr "תמציתי"
 
 msgid "Briefing"
 msgstr "תדריך"
-
-msgid "Briefing Admin"
-msgstr "ניהול התדריך"
 
 msgid "Briefing Preferences"
 msgstr "העדפות התדריך"
@@ -6617,8 +6617,8 @@ msgstr ""
 "מקשי NewsBlur הקלאסיים, בתוספת ברירות מחדל לתצוגות (1–4), לתיקיות ([ / ]), לתצוגת טקסט (w), לערכת נושא (d) "
 "ולהעדפות (,)."
 
-msgid "Classic strip"
-msgstr "רצועה קלאסית"
+msgid "Classic gradient"
+msgstr "מעבר צבע קלאסי"
 
 msgid "Classic upright"
 msgstr "זקוף קלאסי"
@@ -6867,9 +6867,6 @@ msgstr "עמודות"
 msgid "Comfortable"
 msgstr "מרווח"
 
-msgid "Comfortable spacing: less dense"
-msgstr "מרווח נוח: פחות צפוף"
-
 msgid "Coming up"
 msgstr "בקרוב"
 
@@ -6912,9 +6909,6 @@ msgstr "יומן קומפקטי"
 
 msgid "Compact media"
 msgstr "מדיה קומפקטית"
-
-msgid "Compact spacing: more dense"
-msgstr "מרווחים צפופים: קומפקטי יותר"
 
 msgid "Company"
 msgstr "חברה"
@@ -7486,11 +7480,23 @@ msgstr "שם שולח מותאם אישית"
 msgid "Customize"
 msgstr "התאמה אישית"
 
+msgid "Customize Header"
+msgstr ""
+
+msgid "Customize Story"
+msgstr ""
+
 msgid "Customize auto-read by site or folder"
 msgstr "התאימו אישית קריאה אוטומטית לפי אתר או תיקייה"
 
 msgid "Customize briefing sections and delivery schedule"
 msgstr "התאימו אישית את מקטעי התדריך ואת לוח הזמנים לשליחה"
+
+msgid "Customize in Style →"
+msgstr ""
+
+msgid "Customize story titles in Style →"
+msgstr ""
 
 msgid "Customize with Claude Code"
 msgstr "התאמה אישית באמצעות Claude Code"
@@ -7615,6 +7621,9 @@ msgstr "תאריך"
 
 msgid "Date overrides"
 msgstr "חריגות תאריך"
+
+msgid "Date · Author"
+msgstr "תאריך · מחבר"
 
 #, python-format
 msgid "Date: %(value_1)s → %(value_2)s"
@@ -7801,6 +7810,9 @@ msgstr "יומן מסירה עבור %(name)s"
 
 msgid "Density"
 msgstr "צפיפות"
+
+msgid "Density, fonts, and row styles live in the Style menu"
+msgstr ""
 
 msgid "Department, vendor number, or special invoice instructions"
 msgstr "מחלקה, מספר ספק או הוראות מיוחדות לחשבונית"
@@ -8043,12 +8055,6 @@ msgstr "אל תבצעו פעולה בלחיצה כפולה"
 
 msgid "Don't see your subreddit? Subscribe directly by name."
 msgstr "לא מצאת את ה-subreddit שלך? הירשם אליו ישירות לפי שם."
-
-msgid "Don't show a preview, only show the story title"
-msgstr "אל תציג תצוגה מקדימה, הצג רק את כותרת הכתבה"
-
-msgid "Don't show a thumbnail"
-msgstr "אל תציג תמונה ממוזערת"
 
 msgid "Don't split folders for their size"
 msgstr "לא לפצל תיקיות לפי הגודל שלהן"
@@ -8484,6 +8490,9 @@ msgstr "מופעל (שליחה אוטומטית לפי לוח הזמנים)"
 
 msgid "Enabled (teammates can push stories to this connector)"
 msgstr "מופעל (חברי הצוות יכולים לשלוח כתבות למחבר הזה)"
+
+msgid "End"
+msgstr ""
 
 msgid "End Time off"
 msgstr "סיום החופשה"
@@ -9265,6 +9274,9 @@ msgstr "סמל הפיד"
 msgid "Feed Push"
 msgstr "דחיפת פיד"
 
+msgid "Feed bar"
+msgstr "סרגל הפידים"
+
 msgid "Feed opens:"
 msgstr "פתיחות פיד:"
 
@@ -9533,8 +9545,8 @@ msgstr "סומן על ידי %(name)s"
 msgid "Flat"
 msgstr "שטוח"
 
-msgid "Flat Band + date"
-msgstr "רצועה שטוחה + תאריך"
+msgid "Flat band"
+msgstr "רצועה שטוחה"
 
 msgid "Flat cards"
 msgstr "כרטיסים שטוחים"
@@ -10458,6 +10470,9 @@ msgstr[1] "האזינו לכתבה מוקראת במשך %(count)s השניות 
 msgid "Hearts"
 msgstr "לבבות"
 
+msgid "Height"
+msgstr "גובה"
+
 msgid ""
 "Held stories flush as a summary when quiet hours end. Only unread escalations and PagerDuty/Opsgenie bypass"
 " quiet hours."
@@ -10769,11 +10784,14 @@ msgstr "מסווג תמונות"
 msgid "Image must be smaller than 5MB"
 msgstr "התמונה חייבת להיות קטנה מ-5MB"
 
-msgid "Image preview"
-msgstr "תצוגה מקדימה של תמונה"
-
 msgid "Image prompt"
 msgstr "הנחיה לתמונה"
+
+msgid "Image side"
+msgstr ""
+
+msgid "Image size"
+msgstr ""
 
 msgid "Images"
 msgstr "תמונות"
@@ -11664,18 +11682,6 @@ msgstr "שפה ושעה"
 
 msgid "Large"
 msgstr "גדול"
-
-msgid "Large image thumbnail on the left"
-msgstr "תמונה ממוזערת גדולה משמאל"
-
-msgid "Large image thumbnail on the right"
-msgstr "תמונה ממוזערת גדולה מימין"
-
-msgid "Large, left"
-msgstr "גדול, משמאל"
-
-msgid "Large, right"
-msgstr "גדול, מימין"
 
 msgid "Larger lede"
 msgstr "פתיח גדול יותר"
@@ -12772,6 +12778,9 @@ msgstr "מניפסט האפליקציה של Microsoft Teams v1.17"
 
 msgid "Microsoft Teams app"
 msgstr "אפליקציית Microsoft Teams"
+
+msgid "Middle"
+msgstr ""
 
 msgid "Minimum change size must be between 0 and 5,000 characters."
 msgstr "גודל השינוי המינימלי חייב להיות בין 0 ל־5,000 תווים."
@@ -14805,6 +14814,9 @@ msgstr "בטלפונים ובדפדפנים."
 msgid "On reload"
 msgstr "בעת טעינה מחדש"
 
+msgid "On scroll"
+msgstr "בעת גלילה"
+
 #, python-format
 msgid "On since %(date)s, turned on by %(username)s."
 msgstr "פעיל מאז %(date)s, הופעל על ידי %(username)s."
@@ -15398,6 +15410,9 @@ msgstr "או להדביק אימוג׳י כלשהו…"
 
 msgid "Or paste the metadata XML"
 msgstr "או הדבקת XML של המטא־נתונים"
+
+msgid "Order"
+msgstr "סדר"
 
 msgid "Order: Newest first"
 msgstr "סדר: מהחדש לישן"
@@ -16264,6 +16279,9 @@ msgid "Previewing %(seconds)s second. Premium Archive unlocks full stories"
 msgid_plural "Previewing %(seconds)s seconds. Premium Archive unlocks full stories"
 msgstr[0] "תצוגה מקדימה של %(seconds)s שנייה. Premium Archive פותח גישה לכתבות המלאות"
 msgstr[1] "תצוגה מקדימה של %(seconds)s שניות. Premium Archive פותח גישה לכתבות המלאות"
+
+msgid "Previews & style"
+msgstr ""
 
 msgid "Previous folder"
 msgstr "התיקייה הקודמת"
@@ -17695,6 +17713,9 @@ msgstr "מפתח ה-API של הצוות בוטל."
 msgid "Rewinding..."
 msgstr "חוזר אחורה..."
 
+msgid "Rich"
+msgstr "עשיר"
+
 msgid "Rich cards for alternative sources"
 msgstr "כרטיסים עשירים למקורות חלופיים"
 
@@ -17792,9 +17813,6 @@ msgstr "גלולות עגולות"
 
 msgid "Row wash"
 msgstr "הצללת שורה"
-
-msgid "Rows in the sidebar and the story list"
-msgstr "שורות בסרגל הצד וברשימת הכתבות"
 
 msgid "Ruled card"
 msgstr "כרטיס עם קווים"
@@ -19170,9 +19188,6 @@ msgstr "הצג תיקיות"
 msgid "Show a catch-up card on your dashboard when you return after being away at least this long."
 msgstr "הצגת כרטיס השלמת פערים בלוח הבקרה כשחוזרים לאחר היעדרות של לפחות פרק זמן זה."
 
-msgid "Show a preview of the story"
-msgstr "הצגת תצוגה מקדימה של הכתבה"
-
 msgid "Show all animations"
 msgstr "הצגת כל ההנפשות"
 
@@ -19719,6 +19734,9 @@ msgstr "Slack לקח את זה."
 msgid "Slack wasn't connected. You pressed Cancel in Slack."
 msgstr "Slack לא התחבר. לחצת על ״ביטול״ ב־Slack."
 
+msgid "Slim"
+msgstr "דק"
+
 msgid "Slim stripe"
 msgstr "פס דק"
 
@@ -19727,18 +19745,6 @@ msgstr "קטן"
 
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "פידים קטנים עם בסיס המנויים שצומח הכי מהר"
-
-msgid "Small image thumbnail on the left"
-msgstr "תמונה ממוזערת קטנה משמאל"
-
-msgid "Small image thumbnail on the right"
-msgstr "תמונה ממוזערת קטנה מימין"
-
-msgid "Small, left"
-msgstr "קטן, משמאל"
-
-msgid "Small, right"
-msgstr "קטן, מימין"
 
 msgid "Smoked glass"
 msgstr "זכוכית מעושנת"
@@ -19760,6 +19766,9 @@ msgstr "חיבורים חברתיים"
 
 msgid "Social features"
 msgstr "תכונות חברתיות"
+
+msgid "Soft"
+msgstr "רך"
 
 msgid "Soft tinted"
 msgstr "בגוון עדין"
@@ -19948,8 +19957,8 @@ msgstr "פעולת מקש הרווח"
 msgid "Space bar page down distance as percentage of screen"
 msgstr "מרחק הגלילה מטה של העמוד באמצעות מקש הרווח, באחוזים מגובה המסך"
 
-msgid "Spacing"
-msgstr "מרווחים"
+msgid "Spacing & fonts"
+msgstr ""
 
 msgid "Spanish"
 msgstr "ספרדית"
@@ -20117,6 +20126,9 @@ msgstr "הוספה או הסרה של כוכב מהכתבה הנוכחית"
 msgid "Stars"
 msgstr "כוכבים"
 
+msgid "Start"
+msgstr ""
+
 msgid "Start Training Site by Site"
 msgstr "התחל אימון אתר אחר אתר"
 
@@ -20251,8 +20263,8 @@ msgstr "מעבר שמאלה בין תצוגת האתר המקורי, תצוגת 
 msgid "Step right across Original, Feed, Text, and Story views"
 msgstr "מעבר ימינה בין תצוגות מקור, פיד, טקסט וכתבה"
 
-msgid "Sticky bar"
-msgstr "סרגל דביק"
+msgid "Sticky"
+msgstr "דביק"
 
 msgid "Still to read"
 msgstr "עדיין לקריאה"
@@ -20443,9 +20455,6 @@ msgstr "הכתבה נלקחה"
 msgid "Story clustering"
 msgstr "קיבוץ כתבות"
 
-msgid "Story content preview"
-msgstr "תצוגה מקדימה של תוכן הכתבה"
-
 msgid "Story flagged"
 msgstr "הכתבה סומנה"
 
@@ -20481,6 +20490,9 @@ msgstr "הכתבה נשמרה"
 
 msgid "Story shows in Focus view"
 msgstr "הכתבה מוצגת בתצוגת המיקוד"
+
+msgid "Story title"
+msgstr "כותרת הכתבה"
 
 msgid "Story titles"
 msgstr "כותרות הכתבות"
@@ -21045,6 +21057,9 @@ msgstr "העברת הבעלות על צוות שומרת על הגודל המר�
 msgid "Taking you to the team's folders..."
 msgstr "העברה לתיקיות של הצוות..."
 
+msgid "Tall"
+msgstr "גבוה"
+
 msgid "Tall cinema"
 msgstr "קולנוע אנכי"
 
@@ -21461,6 +21476,9 @@ msgstr "מסנני הטקסט לא מצאו כתבות בתצוגה זו."
 
 msgid "Text only"
 msgstr "טקסט בלבד"
+
+msgid "Text previews, image previews, image side, and row styles live in the Style menu"
+msgstr ""
 
 msgid "Text size"
 msgstr "גודל הטקסט"
@@ -22806,9 +22824,6 @@ msgstr "מאפיין כותרת"
 
 msgid "Title Regex"
 msgstr "ביטוי רגולרי לכותרת"
-
-msgid "Title and preview"
-msgstr "כותרת ותצוגה מקדימה"
 
 #, python-format
 msgid "Title filters found no stories in %(context)s."

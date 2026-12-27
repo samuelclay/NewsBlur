@@ -34,6 +34,8 @@ groups:
   blog: inventory_hostname.startswith('hblog')
   blogs: inventory_hostname.startswith('hblog')
   forum: inventory_hostname.startswith('hforum') and not (forum_preview | default(false) | bool)
+  # hforum2 runs Discourse directly with its own TLS and no Consul agent.
+  standalone_forums: inventory_hostname == 'hforum2' and not (forum_preview | default(false) | bool)
 
   node: inventory_hostname.startswith('hnode')
   hnode: inventory_hostname.startswith('hnode')

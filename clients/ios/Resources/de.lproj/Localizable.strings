@@ -353,6 +353,9 @@
 "%dd" = "%dd";
 "%dh" = "%d Std.";
 "%dm" = "%d Min.";
+"%ld min left" = "%ld Min. verbleibend";
+"%ld of %ld" = "%ld von %ld";
+"%ld unread" = "%ld ungelesen";
 "%ldd ago" = "vor %ld Tg.";
 "%ldh ago" = "vor %ld Std.";
 "%ldm ago" = "vor %ld Min.";
@@ -419,6 +422,7 @@
 "7 years (2,555 days)" = "7 Jahre (2.555 Tage)";
 "7d" = "7 T";
 "90d" = "90 T";
+"< 1 min left" = "< 1 Min. verbleibend";
 "< 15/month" = "< 15/Monat";
 "< 1m" = "< 1 Min.";
 "< 30/month" = "< 30/Monat";
@@ -709,6 +713,7 @@
 "Analyzing images..." = "Bilder werden analysiert…";
 "Android" = "Android";
 "Animals" = "Tiere";
+"Animation" = "Animation";
 "Another folder there already has this name." = "Dort gibt es bereits einen anderen Ordner mit diesem Namen.";
 "Answer" = "Antwort";
 "Answered" = "Beantwortet";
@@ -806,6 +811,7 @@
 "Authenticator secret copied." = "Geheimschlüssel des Authentifikators kopiert.";
 "Author" = "Autor";
 "Author avatar" = "Autorenavatar";
+"Author · Date" = "Autor · Datum";
 "Auto" = "Automatisch";
 "Auto follows system appearance" = "Automatisch dem Systemdesign folgen";
 "Auto scroll" = "Automatisch scrollen";
@@ -863,6 +869,7 @@
 "Bold" = "Fett";
 "Bold tiles" = "Fette Kacheln";
 "Bold top bar" = "Fette obere Leiste";
+"Book flip" = "Seiten umblättern";
 "Book reviews of new science fiction and fantasy" = "Buchrezensionen zu neuer Science-Fiction und Fantasy";
 "Bordered" = "Mit Rahmen";
 "Borderless" = "Ohne Rahmen";
@@ -870,6 +877,7 @@
 "Both" = "Beides";
 "Bottom" = "Unten";
 "Bottom meter" = "Anzeige unten";
+"Bottom of story" = "Ende des Artikels";
 "Bracket counts" = "Anzahlen in Klammern";
 "Branding" = "Markenauftritt";
 "Branding & white label" = "Branding und White-Label";
@@ -940,6 +948,7 @@
 "Cards" = "Karten";
 "Category (optional)" = "Kategorie (optional)";
 "Caught up" = "Auf dem neuesten Stand";
+"Center gap" = "Abstand in der Mitte";
 "Centered serif" = "Zentrierte Serifenschrift";
 "Change" = "Ändern";
 "Change Story List" = "Artikelliste ändern";
@@ -1052,7 +1061,7 @@
 "Claim" = "Beanspruchen";
 "Claimed" = "Beansprucht";
 "Classic frame" = "Klassischer Rahmen";
-"Classic strip" = "Klassischer Streifen";
+"Classic gradient" = "Klassischer Farbverlauf";
 "Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit." = "Klassifikatoren und X-Feeds werden pausiert, sobald die nutzungsbasierte Abrechnung diesen Wert erreicht. Lass das Feld leer, wenn kein Limit gelten soll.";
 "Clean hairline" = "Feine Linie";
 "Clean mono" = "Klares Monoschema";
@@ -1082,6 +1091,7 @@
 "Client workspace deleted." = "Der Arbeitsbereich des Clients wurde gelöscht.";
 "Client workspace saved." = "Client-Arbeitsbereich gespeichert.";
 "Client workspaces" = "Client-Arbeitsbereiche";
+"Clock" = "Uhr";
 "Close" = "Schließen";
 "Close Original View" = "Originalansicht schließen";
 "Close image" = "Bild schließen";
@@ -1181,6 +1191,7 @@
 "Copyright" = "Copyright";
 "Coral Rose" = "Korallenrosa";
 "Corner thumb" = "Eckvorschaubild";
+"Cotton" = "Baumwolle";
 "Could not completely clear the cache. Please try again." = "Der Cache konnte nicht vollständig geleert werden. Bitte versuche es erneut.";
 "Could not reach the server." = "Der Server ist nicht erreichbar.";
 "Could not save your language. Please try again." = "Deine Sprache konnte nicht gespeichert werden. Bitte versuche es erneut.";
@@ -1246,6 +1257,7 @@
 "Critical" = "Kritisch";
 "Curated starter folders" = "Kuratierte Startordner";
 "Curated starter folders help your team populate a new topic folder in one click." = "Sorgfältig zusammengestellte Startordner helfen deinem Team, einen neuen Themenordner mit einem Klick zu füllen.";
+"Curl" = "Curl";
 "Current plan" = "Aktueller Tarif";
 "Currently stored: %@" = "Derzeit gespeichert: %@";
 "Cursors" = "Cursor";
@@ -1260,6 +1272,7 @@
 "Custom server" = "Benutzerdefinierter Server";
 "Custom title (optional)" = "Benutzerdefinierter Titel (optional)";
 "Customize" = "Anpassen";
+"Customize actions…" = "Aktionen anpassen…";
 "Customize auto-read by site or folder" = "Automatisches Markieren als gelesen pro Website oder Ordner anpassen";
 "Cycling" = "Radfahren";
 "DNS changes can take a few minutes to show up." = "DNS-Änderungen können einige Minuten dauern, bis sie angezeigt werden.";
@@ -1289,6 +1302,7 @@
 "Date" = "Datum";
 "Date overrides" = "Datumsüberschreibungen";
 "Date range" = "Datumsbereich";
+"Date · Author" = "Datum · Autor";
 "Dateline" = "Datumszeile";
 "Days" = "Tage";
 "Days (30–3650, blank = forever)" = "Tage (30–3650, leer = unbegrenzt)";
@@ -1425,6 +1439,7 @@
 "Download text" = "Text herunterladen";
 "Download timestamped team activity entries (UTC timestamp, action, actor, and JSON details) for compliance reviews." = "Lade zeitgestempelte Teamaktivitäten (UTC-Zeitstempel, Aktion, ausführende Person und JSON-Details) für Compliance-Prüfungen herunter.";
 "Download using" = "Herunterladen mit";
+"Drag to change the feed and story list width. Double-tap to reset." = "Ziehe, um die Breite der Feed- und Artikelliste zu ändern. Tippe zweimal, um sie zurückzusetzen.";
 "Due" = "Fällig";
 "Due %@" = "Fällig %@";
 "Duplex" = "Duplex";
@@ -1441,6 +1456,7 @@
 "Earlier" = "Früher";
 "Earlier comments" = "Frühere Kommentare";
 "Edge emblem" = "Edge-Emblem";
+"Edge tap" = "Tippen am Rand";
 "Edit" = "Bearbeiten";
 "Edit NewsBlur share…" = "NewsBlur-Freigabe bearbeiten …";
 "Edit Time off" = "Abwesenheit bearbeiten";
@@ -1496,6 +1512,7 @@
 "Enabled for story pushes" = "Für Artikel-Push-Benachrichtigungen aktiviert";
 "End" = "Ende";
 "End Time off now" = "Auszeit jetzt beenden";
+"End of feed" = "Ende des Feeds";
 "Ended" = "Beendet";
 "Ended on %@" = "Endete am %@";
 "Ends" = "Endet";
@@ -1679,8 +1696,10 @@
 "Feed List" = "Feedliste";
 "Feed Title" = "Feed-Titel";
 "Feed and story list" = "Feed- und Artikelliste";
+"Feed bar" = "Feed-Leiste";
 "Feed list" = "Feedliste";
 "Feed list order" = "Reihenfolge der Feedliste";
+"Feed name" = "Feed-Name";
 "Feed source" = "Feed-Quelle";
 "Feeds" = "Feeds";
 "Feeds Style" = "Feed-Stil";
@@ -1725,8 +1744,9 @@
 "Fire a single spike alert when matching stories hit the threshold within the rolling window." = "Löse eine einzelne Spitzenwarnung aus, wenn passende Artikel innerhalb des rollierenden Zeitfensters den Schwellenwert erreichen.";
 "First read on %@" = "Erstmals gelesen am %@";
 "First read: %@" = "Zuerst gelesen: %@";
+"First story" = "Erster Artikel";
 "Flat" = "Flach";
-"Flat Band + date" = "Flaches Band + Datum";
+"Flat band" = "Flaches Band";
 "Flat outlined" = "Flach, mit Kontur";
 "Flat-team suggestions queue" = "Vorschlagswarteschlange für das Team ohne Hierarchie";
 "Flipboard Mosaic" = "Flipboard-Mosaik";
@@ -1779,6 +1799,7 @@
 "Font..." = "Schriftart …";
 "Font…" = "Schriftart…";
 "Food" = "Essen";
+"Footer" = "Fußzeile";
 "For %2$@, at a maximum size of %1$@ people" = "Für %2$@, maximal %1$@ Personen";
 "For %@." = "Für %@.";
 "For a value that never changes, add the object ID claim too. Then under \"Who is each person\" here, choose \"An attribute\" and type that claim's name." = "Füge für einen Wert, der sich nie ändert, auch den Anspruch mit der Objekt-ID hinzu. Wähle dann hier unter „Wer ist die jeweilige Person?“ die Option „Ein Attribut“ und gib den Namen dieses Anspruchs ein.";
@@ -1920,6 +1941,7 @@
 "Hidden" = "Ausgeblendet";
 "Hide" = "Ausblenden";
 "Hide Changes" = "Änderungen ausblenden";
+"Hide Reading Footer" = "Lesefortschritts-Fußzeile ausblenden";
 "Hide Sidebar" = "Seitenleiste ausblenden";
 "Hide Story Titles" = "Artikeltitel ausblenden";
 "Hide Text" = "Text ausblenden";
@@ -1950,6 +1972,7 @@
 "Home" = "Startseite";
 "Hook name (optional)" = "Hook-Name (optional)";
 "Hooks" = "Hooks";
+"Horizontal" = "Horizontal";
 "Hourly" = "Stündlich";
 "How" = "Wie";
 "How a post looks in Slack" = "So sieht ein Beitrag in Slack aus";
@@ -2195,8 +2218,6 @@
 "Language" = "Sprache";
 "Language:" = "Sprache:";
 "Large" = "Groß";
-"Large Left" = "Groß links";
-"Large Right" = "Groß rechts";
 "Large [text size]" = "Groß";
 "Larger lede" = "Größerer Vorspann";
 "Last active %@" = "Zuletzt aktiv %@";
@@ -2244,7 +2265,9 @@
 "Ledger" = "Kontobuch";
 "Ledger line" = "Buchungszeile";
 "Left" = "Links";
+"Left Footer" = "Linke Fußzeile";
 "Left aligned" = "Linksbündig";
+"Left footer hidden. Tap to show reading progress." = "Linke Fußzeile ausgeblendet. Tippe, um den Lesefortschritt anzuzeigen.";
 "Left out. Nothing in this folder changes." = "Ausgelassen. In diesem Ordner ändert sich nichts.";
 "Left thumb" = "Linker Daumen";
 "Legal company / organization name" = "Offizieller Firmen- oder Organisationsname";
@@ -2272,6 +2295,7 @@
 "Liked training here sends the team's notifications: %@ sends Focus stories." = "Training mit „Gefällt mir“ sendet hier die Benachrichtigungen des Teams: %@ sendet Fokus-Artikel.";
 "Likely relevant" = "Wahrscheinlich relevant";
 "Limits" = "Limits";
+"Linen" = "Leinen";
 "Link copied" = "Link kopiert";
 "Link rotated. Old URLs stopped working immediately." = "Der Link wurde erneuert. Die alten URLs funktionieren nicht mehr.";
 "Linked to Stripe subscription" = "Mit Stripe-Abonnement verknüpft";
@@ -2285,6 +2309,7 @@
 "Listen to 10 hours of stories read aloud a month" = "Höre pro Monat 10 Stunden lang Artikel vorlesen";
 "Listen to 10 hours of stories read aloud a week" = "Pro Woche 10 Stunden lang Artikel vorlesen lassen";
 "Listen to story" = "Artikel anhören";
+"Listening" = "Wiedergabe";
 "Listening isn't available right now." = "Anhören ist momentan nicht verfügbar.";
 "Listening limit reached" = "Hörlimit erreicht";
 "Literary Review" = "Literary Review";
@@ -2322,7 +2347,6 @@
 "Login: %@" = "Anmeldung: %@";
 "Logo cleared." = "Logo entfernt.";
 "Logout" = "Abmelden";
-"Long" = "Lang";
 "Long Reads" = "Lange Artikel";
 "Long [preview length]" = "Lang";
 "Long essays about cities, housing and public transit" = "Lange Essays über Städte, Wohnraum und öffentlichen Nahverkehr";
@@ -2490,6 +2514,7 @@
 "Minimum changed characters" = "Mindestanzahl geänderter Zeichen";
 "Misc" = "Sonstiges";
 "Mixed" = "Gemischt";
+"Mode" = "Modus";
 "Model" = "Modell";
 "Modified" = "Geändert";
 "Mon" = "Mo";
@@ -2929,6 +2954,7 @@
 "On for everyone it reaches" = "Für alle aktiviert, die darauf zugreifen";
 "On its way..." = "Wird geladen …";
 "On phones and browsers." = "Auf Smartphones und in Browsern.";
+"On scroll" = "Beim Scrollen";
 "On scroll or selection" = "Beim Scrollen oder Auswählen";
 "On since %1$@, turned on by %2$@." = "Aktiv seit %1$@, aktiviert von %2$@.";
 "On since %@." = "Aktiv seit %@.";
@@ -3054,6 +3080,9 @@
 "PDF" = "PDF";
 "PO-2026-001" = "PO-2026-001";
 "PO: %@" = "Bestellnummer: %@";
+"Page" = "Seite";
+"Page %ld" = "Seite %ld";
+"Page %ld of %ld" = "Seite %ld von %ld";
 "Page Down" = "Bild ab";
 "Page URL" = "Seiten-URL";
 "Page Up" = "Bild auf";
@@ -3062,17 +3091,23 @@
 "Page change watchers" = "Änderungsüberwachung für Seiten";
 "Page details" = "Seitendetails";
 "Page down; next unread story at the bottom" = "Bild-ab; am unteren Rand nächster ungelesener Artikel";
+"Page in story" = "Seite im Artikel";
 "Page title (optional)" = "Seitentitel (optional)";
 "Page up; previous story at the top" = "Bild-auf; am oberen Rand vorheriger Artikel";
 "Page watcher deleted." = "Seitenbeobachter gelöscht.";
 "Page watcher saved." = "Seitenüberwachung gespeichert.";
 "Page watchers & web feeds" = "Seitenüberwachung und Web-Feeds";
+"Page width" = "Seitenbreite";
+"Paged" = "Seitennummeriert";
+"Paged Reading" = "Seitenweises Lesen";
 "PagerDuty" = "PagerDuty";
 "Paid" = "Bezahlt";
 "Paid on %@" = "Bezahlt am %@";
 "Paid through" = "Bezahlt bis";
 "Paid through %@" = "Bezahlt bis %@";
+"Paper" = "Papier";
 "Paper band" = "Papierband";
+"Paper texture" = "Papierstruktur";
 "Password" = "Passwort";
 "Password + 2FA" = "Passwort + 2FA";
 "Past %dd" = "Vor %d Tagen";
@@ -3216,7 +3251,6 @@
 "Preview" = "Vorschau";
 "Preview email" = "E-Mail-Vorschau";
 "Preview ended. Premium Archive unlocks full stories" = "Die Vorschau ist beendet. Premium Archive schaltet vollständige Artikel frei";
-"Preview images" = "Vorschaubilder";
 "Preview sites" = "Websites in der Vorschau anzeigen";
 "Preview this voice" = "Diese Stimme probehören";
 "Preview · %@ left" = "Vorschau · noch %@";
@@ -3241,6 +3275,7 @@
 "Private" = "Privat";
 "Private channels show here once someone invites @NewsBlur to them in Slack: open the channel and type /invite @NewsBlur. Then press Refresh the list." = "Private Kanäle werden hier angezeigt, sobald dich jemand in Slack mit @NewsBlur dazu einlädt: Öffne den Kanal und gib /invite @NewsBlur ein. Klicke anschließend auf „Liste aktualisieren“.";
 "Profiling..." = "Profil wird geladen …";
+"Progress" = "Fortschritt";
 "Projects timetable shifts, rotation turns, and time-off cover into a live RFC 5545 .ics calendar feed refreshed automatically." = "Macht Schichtwechsel im Dienstplan, Rotationen und Vertretungen bei Abwesenheit zu einem Live-RFC-5545-.ics-Kalender-Feed, der automatisch aktualisiert wird.";
 "Prompts" = "Eingabeaufforderungen";
 "Propose a new set of folders. Locked folders still stay." = "Schlage eine neue Ordnerstruktur vor. Gesperrte Ordner bleiben bestehen.";
@@ -3289,6 +3324,7 @@
 "Quote a highlight" = "Ein Zitat aus einer Hervorhebung";
 "Quote in Share" = "Zitat beim Teilen";
 "Quoted post" = "Zitierter Beitrag";
+"R" = "R";
 "RECOMMENDED PEOPLE TO FOLLOW" = "EMPFOHLENE PERSONEN ZUM FOLGEN";
 "RELATED SITES" = "ÄHNLICHE WEBSITES";
 "RELEVANCE" = "RELEVANZ";
@@ -3346,6 +3382,7 @@
 "Reader" = "Reader";
 "Reading" = "Wird gelesen";
 "Reading %@ sites" = "%@ Websites werden gelesen";
+"Reading Footer" = "Fußzeile beim Lesen";
 "Reading Stories" = "Artikel lesen";
 "Reading a story" = "Einen Artikel lesen";
 "Reading by folder is only available to" = "Das Lesen nach Ordnern ist nur verfügbar für";
@@ -3408,6 +3445,9 @@
 "Related" = "Ähnliches";
 "Related Sites" = "Ähnliche Websites";
 "Related sites" = "Ähnliche Websites";
+"Release for next story" = "Loslassen für den nächsten Artikel";
+"Release for previous story" = "Loslassen für den vorherigen Artikel";
+"Release to cancel" = "Loslassen, um abzubrechen";
 "Relevance" = "Relevanz";
 "Relevance comes with Premium Archive." = "Relevanz ist im Premium Archive enthalten.";
 "Relevance hasn't learned enough from the team's reading to compare stories, and this site has no reading habits yet." = "Relevance hat noch nicht genug aus dem Leseverhalten des Teams gelernt, um Artikel vergleichen zu können, und für diese Website gibt es noch keine Lesegewohnheiten.";
@@ -3548,6 +3588,9 @@
 "Revoke" = "Widerrufen";
 "Revoke API key “%@”?" = "API-Schlüssel „%@“ widerrufen?";
 "Revoking..." = "Wird widerrufen…";
+"Rich" = "Reichhaltig";
+"Right Footer" = "Rechte Fußzeile";
+"Right footer hidden. Tap to show reading progress." = "Rechte Fußzeile ausgeblendet. Tippe, um den Lesefortschritt anzuzeigen.";
 "River of News (reading by folder)" = "Nachrichtenstrom (Lesen nach Ordnern)";
 "Roll the secret" = "Geheimnis erneuern";
 "Roomy" = "Geräumig";
@@ -3673,6 +3716,7 @@
 "Scientists explaining new research in plain language" = "Wissenschaftler erklären neue Forschung in verständlicher Sprache";
 "Scope tracking to part of the page, such as #pricing or main .changelog." = "Beschränke die Nachverfolgung auf einen Teil der Seite, zum Beispiel #pricing oder main .changelog.";
 "Script embed snippet" = "Einbettungscode für Skript";
+"Scroll" = "Scrollen";
 "Scroll horizontally" = "Horizontal scrollen";
 "Scroll to Comments" = "Zu den Kommentaren scrollen";
 "Scroll to comments" = "Zu den Kommentaren scrollen";
@@ -3824,6 +3868,7 @@
 "Settings checked today." = "Einstellungen heute geprüft.";
 "Shape" = "Form";
 "Share" = "Teilen";
+"Share & Send" = "Teilen & senden";
 "Share This Story" = "Diesen Artikel teilen";
 "Share This Story…" = "Diesen Artikel teilen …";
 "Share an unguessable public webpage of recent stories from this folder." = "Teile eine nicht erratbare öffentliche Webseite mit aktuellen Artikeln aus diesem Ordner.";
@@ -3861,7 +3906,6 @@
 "Shelf" = "Ablage";
 "Shift ends %@" = "Schicht endet %@";
 "Shopping" = "Einkaufen";
-"Short" = "Kurz";
 "Short [grid height]" = "Niedrig";
 "Short [preview length]" = "Kurz";
 "Short description shown under the page title" = "Kurze Beschreibung unter dem Seitentitel";
@@ -3877,6 +3921,7 @@
 "Show Listen" = "Vorlesen anzeigen";
 "Show Long Reads" = "Lange Artikel anzeigen";
 "Show Original Story" = "Originalartikel anzeigen";
+"Show Reading Footer" = "Lesefußzeile anzeigen";
 "Show Save" = "Speichern anzeigen";
 "Show Share" = "Teilen anzeigen";
 "Show Sidebar" = "Seitenleiste anzeigen";
@@ -3949,6 +3994,7 @@
 "Single" = "Einzeln";
 "Single Column" = "Einspaltig";
 "Single column" = "Eine Spalte";
+"Single page" = "Einzelseite";
 "Single sign-on in the iOS and Android apps" = "Einmaliges Anmelden in den iOS- und Android-Apps";
 "Single sign-on is part of Premium Team Enterprise" = "Single Sign-on ist Teil von Premium Team Enterprise";
 "Single sign-on with SAML or OIDC" = "Single Sign-on mit SAML oder OIDC";
@@ -4005,16 +4051,16 @@
 "Slack wasn't connected." = "Slack war nicht verbunden.";
 "Slack wasn't connected. You pressed Cancel in Slack." = "Slack wurde nicht verbunden. Du hast in Slack auf „Abbrechen“ geklickt.";
 "Slate Gray" = "Schiefergrau";
+"Slim" = "Schlank";
 "Slim stripe" = "Schmaler Streifen";
 "Slower" = "Langsamer";
 "Small" = "Klein";
-"Small Left" = "Klein links";
-"Small Right" = "Klein rechts";
 "Small [text size]" = "Klein";
 "Smoked glass" = "Rauchglas";
 "So far" = "Bisher";
 "Social" = "Soziales";
 "Social OIDC sign-in updated." = "Die Anmeldung über Social OIDC wurde aktualisiert.";
+"Soft" = "Sanft";
 "Soft tiles" = "Weiche Kacheln";
 "Soft tint" = "Sanfte Tönung";
 "Soft wash" = "Sanfter Farbverlauf";
@@ -4112,7 +4158,7 @@
 "Steady" = "Gleichmäßig";
 "Steady [listen delivery]" = "Gleichmäßig";
 "Step %@ of %@" = "Schritt %@ von %@";
-"Sticky bar" = "Fixierte Leiste";
+"Sticky" = "Fixiert";
 "Still to read" = "Noch zu lesen";
 "Still waiting on" = "Wartet noch auf";
 "Stop autoscroll" = "Automatisches Scrollen beenden";
@@ -4145,6 +4191,9 @@
 "Storing past hour" = "Letzte Stunde wird gespeichert";
 "Storing yesterday" = "Artikel von gestern werden gespeichert";
 "Story" = "Artikel";
+"Story #" = "Artikel Nr.";
+"Story %ld" = "Artikel %ld";
+"Story %ld of %ld" = "Artikel %ld von %ld";
 "Story & media" = "Artikel und Medien";
 "Story Buttons" = "Artikel-Schaltflächen";
 "Story Layout" = "Artikellayout";
@@ -4153,6 +4202,7 @@
 "Story Settings" = "Artikeleinstellungen";
 "Story Style" = "Artikelstil";
 "Story Titles Style" = "Stil der Artikeltitel";
+"Story actions" = "Artikelaktionen";
 "Story cards with thumbnails and excerpts." = "Artikelkarten mit Vorschaubildern und Auszügen.";
 "Story count" = "Artikelanzahl";
 "Story detail" = "Artikeldetails";
@@ -4164,14 +4214,16 @@
 "Story language" = "Artikelsprache";
 "Story list toolbar position" = "Position der Artikellisten-Symbolleiste";
 "Story loaded in Translate. Pick a language to translate." = "Artikel in „Übersetzen“ geladen. Wähle eine Sprache für die Übersetzung aus.";
+"Story number" = "Artikelnummer";
 "Story options" = "Artikeloptionen";
 "Story order" = "Reihenfolge der Artikel";
+"Story progress %" = "Artikel-Fortschritt %";
 "Story settings" = "Artikeleinstellungen";
 "Story status" = "Artikelstatus";
 "Story styles" = "Artikelstile";
 "Story summary" = "Artikelzusammenfassung";
+"Story title" = "Artikeltitel";
 "Story title (optional)" = "Artikeltitel (optional)";
-"Story title preview" = "Vorschau des Artikeltitels";
 "Story titles" = "Artikeltitel";
 "Story titles layout" = "Layout der Artikeltitel";
 "Story translation" = "Artikelübersetzung";
@@ -4221,6 +4273,7 @@
 "Sunrise Gold" = "Sonnengold";
 "Support Forum" = "Support-Forum";
 "Suppress duplicate alerts when the same story URL or title appears across multiple team feeds." = "Unterdrücke doppelte Benachrichtigungen, wenn dieselbe Artikel-URL oder derselbe Artikeltitel in mehreren Team-Feeds vorkommt.";
+"Swipe" = "Wischen";
 "Swipe from left edge" = "Vom linken Rand wischen";
 "Swipe from the left edge while reading" = "Beim Lesen vom linken Bildschirmrand wischen";
 "Swipe left" = "Nach links wischen";
@@ -4262,8 +4315,10 @@
 "Tags" = "Tags";
 "Take over" = "Übernehmen";
 "Take over this story?" = "Diesen Artikel übernehmen?";
+"Tall" = "Hoch";
 "Tall [grid height]" = "Hoch";
 "Tall showcase" = "Hohes Showcase";
+"Tap either bottom footer while reading to cycle through options." = "Tippe beim Lesen auf eine der beiden Fußzeilen am unteren Rand, um die Optionen durchzugehen.";
 "Target folder" = "Zielordner";
 "Target language" = "Zielsprache";
 "Tax ID added" = "Steuer-ID hinzugefügt";
@@ -4385,6 +4440,7 @@
 "Text only" = "Nur Text";
 "Text view" = "Textansicht";
 "Text view conveniently extracts the story" = "Die Textansicht extrahiert den Artikel bequem";
+"Texture" = "Textur";
 "That 6-digit authenticator code or recovery code isn't valid." = "Dieser 6-stellige Authentifizierungscode oder Wiederherstellungscode ist ungültig.";
 "That Slack workspace wasn't found." = "Dieser Slack-Arbeitsbereich wurde nicht gefunden.";
 "That change could not be saved" = "Diese Änderung konnte nicht gespeichert werden";
@@ -4662,6 +4718,8 @@
 "Tight" = "Kompakt";
 "Tile cards" = "Kachelkarten";
 "Time" = "Uhrzeit";
+"Time left" = "Verbleibende Zeit";
+"Time left in story" = "Verbleibende Zeit im Artikel";
 "Time off" = "Abwesenheit";
 "Time off %1$@ – %2$@" = "Abwesenheit %1$@ – %2$@";
 "Time off from %@" = "Auszeit von %@";
@@ -4806,6 +4864,7 @@
 "Two Rows" = "Zwei Zeilen";
 "Two columns" = "Zwei Spalten";
 "Two finger double tap" = "Doppeltippen mit zwei Fingern";
+"Two page" = "Zwei Seiten";
 "Two rows" = "Zwei Zeilen";
 "Two-factor authentication disabled." = "Zwei-Faktor-Authentifizierung deaktiviert.";
 "Two-factor authentication is now required." = "Die Zwei-Faktor-Authentifizierung ist jetzt erforderlich.";
@@ -4870,6 +4929,7 @@
 "Unread" = "Ungelesen";
 "Unread + Focus" = "Ungelesen + Fokus";
 "Unread Stories" = "Ungelesene Artikel";
+"Unread count" = "Anzahl ungelesener Artikel";
 "Unread dot" = "Punkt für ungelesene Artikel";
 "Unread in %@" = "Ungelesen in %@";
 "Unread in the folders they're assigned to" = "Ungelesen in den zugewiesenen Ordnern";
@@ -4963,6 +5023,7 @@
 "Verify your identity first" = "Identität zuerst verifizieren";
 "Verifying..." = "Wird überprüft…";
 "Version" = "Version";
+"Vertical" = "Vertikal";
 "Video" = "Video";
 "View" = "Ansicht";
 "View Invoice" = "Rechnung ansehen";
@@ -4994,6 +5055,7 @@
 "Watcher active" = "Beobachter aktiv";
 "Watcher names can be up to 160 characters." = "Watcher-Namen dürfen bis zu 160 Zeichen lang sein.";
 "Watchers" = "Beobachter";
+"Watercolor" = "Aquarell";
 "Weather" = "Wetter";
 "Web" = "Web";
 "Web Feed" = "Web-Feed";
@@ -5068,6 +5130,7 @@
 "Wide thumb" = "Breites Vorschaubild";
 "Widely Read Stories" = "Viel gelesene Artikel";
 "Widely covered" = "Weit verbreitet";
+"Widest" = "Am breitesten";
 "Widget Site Stories" = "Artikel der Widget-Websites";
 "Widget Stories" = "Widget-Artikel";
 "Widget URL" = "Widget-URL";

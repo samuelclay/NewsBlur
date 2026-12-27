@@ -353,6 +353,9 @@
 "%dd" = "%d दिन";
 "%dh" = "%dघंटे";
 "%dm" = "%dमि.";
+"%ld min left" = "%ld मिनट शेष";
+"%ld of %ld" = "%ld / %ld";
+"%ld unread" = "%ld अपठित";
 "%ldd ago" = "%ld दिन पहले";
 "%ldh ago" = "%ld घंटे पहले";
 "%ldm ago" = "%ld मिनट पहले";
@@ -419,6 +422,7 @@
 "7 years (2,555 days)" = "7 साल (2,555 दिन)";
 "7d" = "7 दिन";
 "90d" = "90 दिन";
+"< 1 min left" = "1 मिनट से कम शेष";
 "< 15/month" = "< 15/माह";
 "< 1m" = "< 1 मिनट";
 "< 30/month" = "< 30/माह";
@@ -709,6 +713,7 @@
 "Analyzing images..." = "छवियों का विश्लेषण हो रहा है…";
 "Android" = "Android";
 "Animals" = "जानवर";
+"Animation" = "एनिमेशन";
 "Another folder there already has this name." = "वहाँ पहले से ही इस नाम का एक और फ़ोल्डर है।";
 "Answer" = "उत्तर";
 "Answered" = "जवाब दिया गया";
@@ -806,6 +811,7 @@
 "Authenticator secret copied." = "ऑथेंटिकेटर का गुप्त कोड कॉपी किया गया।";
 "Author" = "लेखक";
 "Author avatar" = "लेखक का अवतार";
+"Author · Date" = "लेखक · तारीख";
 "Auto" = "स्वचालित";
 "Auto follows system appearance" = "सिस्टम की दिखावट का अपने-आप अनुसरण करता है";
 "Auto scroll" = "ऑटो स्क्रॉल";
@@ -863,6 +869,7 @@
 "Bold" = "मोटा";
 "Bold tiles" = "मोटे टाइल";
 "Bold top bar" = "मोटा शीर्ष बार";
+"Book flip" = "पन्ने पलटना";
 "Book reviews of new science fiction and fantasy" = "नई साइंस फ़िक्शन और फ़ैंटेसी पुस्तकों की समीक्षाएँ";
 "Bordered" = "किनारे वाला";
 "Borderless" = "बिना बॉर्डर";
@@ -870,6 +877,7 @@
 "Both" = "दोनों";
 "Bottom" = "नीचे";
 "Bottom meter" = "निचला मीटर";
+"Bottom of story" = "लेख का निचला भाग";
 "Bracket counts" = "कोष्ठक में गिनती";
 "Branding" = "ब्रांडिंग";
 "Branding & white label" = "ब्रांडिंग और व्हाइट लेबल";
@@ -940,6 +948,7 @@
 "Cards" = "कार्ड";
 "Category (optional)" = "श्रेणी (वैकल्पिक)";
 "Caught up" = "सब पढ़ लिया";
+"Center gap" = "केंद्र का अंतर";
 "Centered serif" = "बीच में संरेखित सेरिफ़";
 "Change" = "बदलें";
 "Change Story List" = "लेख सूची बदलें";
@@ -1052,7 +1061,7 @@
 "Claim" = "दावा करें";
 "Claimed" = "दावा किया गया";
 "Classic frame" = "क्लासिक फ़्रेम";
-"Classic strip" = "क्लासिक पट्टी";
+"Classic gradient" = "क्लासिक ग्रेडिएंट";
 "Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit." = "उपयोग बिलिंग की सीमा पूरी होने पर क्लासिफ़ायर और X फ़ीड रुक जाते हैं। कोई सीमा न रखने के लिए खाली छोड़ें।";
 "Clean hairline" = "साफ़, पतली रेखा";
 "Clean mono" = "साफ़ मोनो";
@@ -1082,6 +1091,7 @@
 "Client workspace deleted." = "क्लाइंट कार्यस्थल हटा दिया गया।";
 "Client workspace saved." = "क्लाइंट कार्यक्षेत्र सहेजा गया।";
 "Client workspaces" = "क्लाइंट कार्यस्थल";
+"Clock" = "घड़ी";
 "Close" = "बंद करें";
 "Close Original View" = "मूल दृश्य बंद करें";
 "Close image" = "छवि बंद करें";
@@ -1181,6 +1191,7 @@
 "Copyright" = "कॉपीराइट";
 "Coral Rose" = "कोरल रोज़";
 "Corner thumb" = "कोने का थंबनेल";
+"Cotton" = "सूती कपड़ा";
 "Could not completely clear the cache. Please try again." = "कैश पूरी तरह साफ़ नहीं किया जा सका। कृपया फिर से कोशिश करें।";
 "Could not reach the server." = "सर्वर से संपर्क नहीं हो सका।";
 "Could not save your language. Please try again." = "आपकी भाषा सहेजी नहीं जा सकी। कृपया फिर कोशिश करें।";
@@ -1246,6 +1257,7 @@
 "Critical" = "गंभीर";
 "Curated starter folders" = "चुने हुए शुरुआती फ़ोल्डर";
 "Curated starter folders help your team populate a new topic folder in one click." = "सुझाए गए शुरुआती फ़ोल्डर आपकी टीम को एक क्लिक में नया विषय फ़ोल्डर भरने में मदद करते हैं।";
+"Curl" = "कर्ल";
 "Current plan" = "मौजूदा प्लान";
 "Currently stored: %@" = "अभी संग्रहीत: %@";
 "Cursors" = "कर्सर";
@@ -1260,6 +1272,7 @@
 "Custom server" = "कस्टम सर्वर";
 "Custom title (optional)" = "मनचाहा शीर्षक (वैकल्पिक)";
 "Customize" = "अनुकूलित करें";
+"Customize actions…" = "कार्रवाइयाँ अनुकूलित करें…";
 "Customize auto-read by site or folder" = "साइट या फ़ोल्डर के अनुसार स्वतः-पढ़ने की सुविधा अनुकूलित करें";
 "Cycling" = "साइकिल चलाना";
 "DNS changes can take a few minutes to show up." = "DNS में किए गए बदलाव दिखने में कुछ मिनट लग सकते हैं।";
@@ -1289,6 +1302,7 @@
 "Date" = "तारीख";
 "Date overrides" = "तारीख के अपवाद";
 "Date range" = "तिथि सीमा";
+"Date · Author" = "तारीख · लेखक";
 "Dateline" = "तिथि-पंक्ति";
 "Days" = "दिन";
 "Days (30–3650, blank = forever)" = "दिन (30–3650, खाली छोड़ने पर हमेशा के लिए)";
@@ -1425,6 +1439,7 @@
 "Download text" = "पाठ डाउनलोड करें";
 "Download timestamped team activity entries (UTC timestamp, action, actor, and JSON details) for compliance reviews." = "अनुपालन समीक्षाओं के लिए समय-मुद्रित टीम गतिविधि प्रविष्टियाँ (UTC समय-मुद्रा, कार्रवाई, कर्ता और JSON विवरण) डाउनलोड करें।";
 "Download using" = "इससे डाउनलोड करें";
+"Drag to change the feed and story list width. Double-tap to reset." = "फ़ीड और लेख सूची की चौड़ाई बदलने के लिए खींचें। रीसेट करने के लिए दो बार टैप करें।";
 "Due" = "देय";
 "Due %@" = "%@ तक देय";
 "Duplex" = "डुप्लेक्स";
@@ -1441,6 +1456,7 @@
 "Earlier" = "पहले";
 "Earlier comments" = "पहले की टिप्पणियाँ";
 "Edge emblem" = "Edge का प्रतीक";
+"Edge tap" = "किनारे पर टैप";
 "Edit" = "संपादित करें";
 "Edit NewsBlur share…" = "NewsBlur शेयर संपादित करें…";
 "Edit Time off" = "छुट्टी का समय संपादित करें";
@@ -1496,6 +1512,7 @@
 "Enabled for story pushes" = "लेख पुश सूचनाओं के लिए सक्षम";
 "End" = "समाप्त";
 "End Time off now" = "अभी समय-अवकाश समाप्त करें";
+"End of feed" = "फ़ीड का अंत";
 "Ended" = "समाप्त";
 "Ended on %@" = "%@ को समाप्त हुआ";
 "Ends" = "समाप्ति";
@@ -1679,8 +1696,10 @@
 "Feed List" = "फ़ीड सूची";
 "Feed Title" = "फ़ीड का शीर्षक";
 "Feed and story list" = "फ़ीड और लेख सूची";
+"Feed bar" = "फ़ीड बार";
 "Feed list" = "फ़ीड सूची";
 "Feed list order" = "फ़ीड सूची का क्रम";
+"Feed name" = "फ़ीड का नाम";
 "Feed source" = "फ़ीड स्रोत";
 "Feeds" = "फ़ीड";
 "Feeds Style" = "फ़ीड शैली";
@@ -1725,8 +1744,9 @@
 "Fire a single spike alert when matching stories hit the threshold within the rolling window." = "चलती समयावधि में मेल खाते लेख सीमा तक पहुँचें, तो केवल एक तेज़ बढ़ोतरी वाला अलर्ट भेजें।";
 "First read on %@" = "पहली बार %@ को पढ़ा गया";
 "First read: %@" = "पहली बार पढ़ा: %@";
+"First story" = "पहला लेख";
 "Flat" = "समतल";
-"Flat Band + date" = "सादा बैंड + तारीख";
+"Flat band" = "सपाट बैंड";
 "Flat outlined" = "सादा, आउटलाइन वाला";
 "Flat-team suggestions queue" = "फ़्लैट-टीम सुझाव कतार";
 "Flipboard Mosaic" = "Flipboard Mosaic";
@@ -1779,6 +1799,7 @@
 "Font..." = "फ़ॉन्ट...";
 "Font…" = "फ़ॉन्ट…";
 "Food" = "खाना";
+"Footer" = "फ़ुटर";
 "For %2$@, at a maximum size of %1$@ people" = "%2$@ के लिए, अधिकतम %1$@ लोग";
 "For %@." = "%@ के लिए।";
 "For a value that never changes, add the object ID claim too. Then under \"Who is each person\" here, choose \"An attribute\" and type that claim's name." = "ऐसी वैल्यू के लिए जो कभी नहीं बदलती, ऑब्जेक्ट ID क्लेम भी जोड़ें। फिर यहाँ “हर व्यक्ति कौन है” के अंतर्गत “एक एट्रिब्यूट” चुनें और उस क्लेम का नाम लिखें।";
@@ -1920,6 +1941,7 @@
 "Hidden" = "छिपा हुआ";
 "Hide" = "छिपाएँ";
 "Hide Changes" = "बदलाव छिपाएँ";
+"Hide Reading Footer" = "पढ़ने का फ़ुटर छिपाएँ";
 "Hide Sidebar" = "साइडबार छिपाएँ";
 "Hide Story Titles" = "लेख के शीर्षक छिपाएँ";
 "Hide Text" = "टेक्स्ट छिपाएँ";
@@ -1950,6 +1972,7 @@
 "Home" = "होम";
 "Hook name (optional)" = "हुक का नाम (वैकल्पिक)";
 "Hooks" = "हुक";
+"Horizontal" = "क्षैतिज";
 "Hourly" = "हर घंटे";
 "How" = "कैसे";
 "How a post looks in Slack" = "Slack में पोस्ट कैसी दिखती है";
@@ -2195,8 +2218,6 @@
 "Language" = "भाषा";
 "Language:" = "भाषा:";
 "Large" = "बड़ा";
-"Large Left" = "बड़ा बायाँ";
-"Large Right" = "बड़ा दायाँ";
 "Large [text size]" = "बड़ा";
 "Larger lede" = "बड़ा शुरुआती अंश";
 "Last active %@" = "आख़िरी बार सक्रिय: %@";
@@ -2244,7 +2265,9 @@
 "Ledger" = "लेजर";
 "Ledger line" = "लेजर की रेखा";
 "Left" = "बाएँ";
+"Left Footer" = "बायाँ फ़ुटर";
 "Left aligned" = "बाईं ओर संरेखित";
+"Left footer hidden. Tap to show reading progress." = "बायाँ फ़ुटर छिपा हुआ है। पढ़ने की प्रगति दिखाने के लिए टैप करें।";
 "Left out. Nothing in this folder changes." = "छोड़ दिया गया। इस फ़ोल्डर में कुछ भी नहीं बदलेगा।";
 "Left thumb" = "बायाँ थंब";
 "Legal company / organization name" = "कानूनी कंपनी / संगठन का नाम";
@@ -2272,6 +2295,7 @@
 "Liked training here sends the team's notifications: %@ sends Focus stories." = "यहाँ पसंद प्रशिक्षण टीम की सूचनाएँ भेजता है: %@ फ़ोकस लेख भेजता है।";
 "Likely relevant" = "संभावित रूप से प्रासंगिक";
 "Limits" = "सीमाएँ";
+"Linen" = "लिनन";
 "Link copied" = "लिंक कॉपी किया गया";
 "Link rotated. Old URLs stopped working immediately." = "लिंक बदल दिया गया। पुराने URL ने तुरंत काम करना बंद कर दिया।";
 "Linked to Stripe subscription" = "Stripe सदस्यता से लिंक किया गया";
@@ -2285,6 +2309,7 @@
 "Listen to 10 hours of stories read aloud a month" = "हर महीने 10 घंटे तक लेखों को पढ़कर सुनें";
 "Listen to 10 hours of stories read aloud a week" = "हर सप्ताह लेखों को पढ़कर सुनाने के लिए 10 घंटे सुनें";
 "Listen to story" = "लेख सुनें";
+"Listening" = "सुन रहा है";
 "Listening isn't available right now." = "अभी सुनने की सुविधा उपलब्ध नहीं है।";
 "Listening limit reached" = "सुनने की सीमा पूरी हो गई";
 "Literary Review" = "साहित्यिक समीक्षा";
@@ -2322,7 +2347,6 @@
 "Login: %@" = "लॉगिन: %@";
 "Logo cleared." = "लोगो हटा दिया गया।";
 "Logout" = "लॉग आउट";
-"Long" = "लंबा";
 "Long Reads" = "लंबे लेख";
 "Long [preview length]" = "लंबा";
 "Long essays about cities, housing and public transit" = "शहरों, आवास और सार्वजनिक परिवहन पर लंबे निबंध";
@@ -2490,6 +2514,7 @@
 "Minimum changed characters" = "बदले गए अक्षरों की न्यूनतम संख्या";
 "Misc" = "विविध";
 "Mixed" = "मिश्रित";
+"Mode" = "मोड";
 "Model" = "मॉडल";
 "Modified" = "संशोधित";
 "Mon" = "सोम";
@@ -2929,6 +2954,7 @@
 "On for everyone it reaches" = "जिन सभी तक यह पहुँचता है, उनके लिए चालू";
 "On its way..." = "आ रहा है...";
 "On phones and browsers." = "फ़ोन और ब्राउज़र पर।";
+"On scroll" = "स्क्रॉल करने पर";
 "On scroll or selection" = "स्क्रॉल करने या चुनने पर";
 "On since %1$@, turned on by %2$@." = "%1$@ से चालू है, %2$@ ने चालू किया।";
 "On since %@." = "%@ से चालू।";
@@ -3054,6 +3080,9 @@
 "PDF" = "PDF";
 "PO-2026-001" = "PO-2026-001";
 "PO: %@" = "PO: %@";
+"Page" = "पृष्ठ";
+"Page %ld" = "पृष्ठ %ld";
+"Page %ld of %ld" = "पृष्ठ %ld / %ld";
 "Page Down" = "पेज नीचे";
 "Page URL" = "पेज URL";
 "Page Up" = "पेज ऊपर";
@@ -3062,17 +3091,23 @@
 "Page change watchers" = "पृष्ठ में बदलाव देखने वाले";
 "Page details" = "पृष्ठ का विवरण";
 "Page down; next unread story at the bottom" = "Page down; नीचे पहुँचने पर अगला अपठित लेख";
+"Page in story" = "लेख में पृष्ठ";
 "Page title (optional)" = "पृष्ठ का शीर्षक (वैकल्पिक)";
 "Page up; previous story at the top" = "Page up; ऊपर पहुँचने पर पिछला लेख";
 "Page watcher deleted." = "पृष्ठ वॉचर हटाया गया।";
 "Page watcher saved." = "पेज वॉचर सहेजा गया।";
 "Page watchers & web feeds" = "पेज वॉचर और वेब फ़ीड";
+"Page width" = "पृष्ठ की चौड़ाई";
+"Paged" = "पृष्ठांकित";
+"Paged Reading" = "पृष्ठों में पढ़ना";
 "PagerDuty" = "PagerDuty";
 "Paid" = "सशुल्क";
 "Paid on %@" = "%@ को भुगतान किया गया";
 "Paid through" = "भुगतान की अवधि";
 "Paid through %@" = "भुगतान की अवधि समाप्त: %@";
+"Paper" = "काग़ज़";
 "Paper band" = "काग़ज़ी पट्टी";
+"Paper texture" = "काग़ज़ की बनावट";
 "Password" = "पासवर्ड";
 "Password + 2FA" = "पासवर्ड + 2FA";
 "Past %dd" = "%d दिन पहले";
@@ -3098,7 +3133,7 @@
 "Paste your SCIM token into %@, then save." = "अपना SCIM टोकन %@ में पेस्ट करें, फिर सहेजें।";
 "Pause" = "रोकें";
 "Pause Listening" = "सुनना रोकें";
-"Paused" = "रोका गया";
+"Paused" = "रुका हुआ";
 "Paused on %@." = "%@ को रोका गया।";
 "Paused today at %@." = "आज %@ पर विराम दिया गया।";
 "Paused, so it doesn't count until it's resumed." = "रुका हुआ है, इसलिए दोबारा शुरू होने तक इसकी गिनती नहीं होगी।";
@@ -3216,7 +3251,6 @@
 "Preview" = "पूर्वावलोकन";
 "Preview email" = "ईमेल का पूर्वावलोकन करें";
 "Preview ended. Premium Archive unlocks full stories" = "पूर्वावलोकन समाप्त हुआ। Premium Archive से पूरा लेख अनलॉक होता है";
-"Preview images" = "पूर्वावलोकन छवियाँ";
 "Preview sites" = "साइटों का पूर्वावलोकन";
 "Preview this voice" = "इस आवाज़ का पूर्वावलोकन करें";
 "Preview · %@ left" = "पूर्वावलोकन · %@ शेष";
@@ -3241,6 +3275,7 @@
 "Private" = "निजी";
 "Private channels show here once someone invites @NewsBlur to them in Slack: open the channel and type /invite @NewsBlur. Then press Refresh the list." = "Slack में कोई व्यक्ति @NewsBlur को आमंत्रित करने के बाद निजी चैनल यहाँ दिखेंगे: चैनल खोलें और /invite @NewsBlur लिखें। फिर सूची रीफ़्रेश करें।";
 "Profiling..." = "प्रोफ़ाइलिंग...";
+"Progress" = "प्रगति";
 "Projects timetable shifts, rotation turns, and time-off cover into a live RFC 5545 .ics calendar feed refreshed automatically." = "समय-सारणी में बदलाव, बारी-बारी की ड्यूटी और छुट्टी के दौरान काम की व्यवस्था को एक लाइव RFC 5545 .ics कैलेंडर फ़ीड में बदलें, जो अपने-आप रीफ़्रेश होती रहती है।";
 "Prompts" = "प्रॉम्प्ट";
 "Propose a new set of folders. Locked folders still stay." = "फ़ोल्डरों का नया सेट प्रस्तावित करें। लॉक किए गए फ़ोल्डर वैसे ही रहेंगे।";
@@ -3289,6 +3324,7 @@
 "Quote a highlight" = "हाइलाइट का उद्धरण दें";
 "Quote in Share" = "साझा करते समय उद्धरण";
 "Quoted post" = "उद्धृत पोस्ट";
+"R" = "R";
 "RECOMMENDED PEOPLE TO FOLLOW" = "फ़ॉलो करने के लिए सुझाए गए लोग";
 "RELATED SITES" = "संबंधित साइटें";
 "RELEVANCE" = "प्रासंगिकता";
@@ -3346,6 +3382,7 @@
 "Reader" = "रीडर";
 "Reading" = "पढ़ रहा है";
 "Reading %@ sites" = "%@ साइटें पढ़ी जा रही हैं";
+"Reading Footer" = "पठन फ़ुटर";
 "Reading Stories" = "लेख पढ़ना";
 "Reading a story" = "लेख पढ़ते समय";
 "Reading by folder is only available to" = "फ़ोल्डर के अनुसार पढ़ना केवल इनके लिए उपलब्ध है";
@@ -3408,6 +3445,9 @@
 "Related" = "संबंधित";
 "Related Sites" = "संबंधित साइटें";
 "Related sites" = "संबंधित साइटें";
+"Release for next story" = "अगले लेख के लिए छोड़ें";
+"Release for previous story" = "पिछले लेख पर जाने के लिए छोड़ें";
+"Release to cancel" = "रद्द करने के लिए छोड़ें";
 "Relevance" = "प्रासंगिकता";
 "Relevance comes with Premium Archive." = "प्रासंगिकता Premium Archive के साथ उपलब्ध है।";
 "Relevance hasn't learned enough from the team's reading to compare stories, and this site has no reading habits yet." = "लेखों की तुलना करने के लिए प्रासंगिकता ने टीम के पढ़ने के व्यवहार से अभी पर्याप्त जानकारी नहीं सीखी है, और इस साइट पर अभी पढ़ने की कोई आदत नहीं बनी है।";
@@ -3548,6 +3588,9 @@
 "Revoke" = "रद्द करें";
 "Revoke API key “%@”?" = "क्या API कुंजी “%@” रद्द करें?";
 "Revoking..." = "निरस्त किया जा रहा है…";
+"Rich" = "समृद्ध";
+"Right Footer" = "दायाँ फ़ुटर";
+"Right footer hidden. Tap to show reading progress." = "दायाँ फ़ुटर छिपा हुआ है। पढ़ने की प्रगति दिखाने के लिए टैप करें।";
 "River of News (reading by folder)" = "समाचार धारा (फ़ोल्डर के अनुसार पढ़ना)";
 "Roll the secret" = "सीक्रेट बदलें";
 "Roomy" = "खुला-खुला";
@@ -3673,6 +3716,7 @@
 "Scientists explaining new research in plain language" = "वैज्ञानिक नए शोध को सरल भाषा में समझाते हुए";
 "Scope tracking to part of the page, such as #pricing or main .changelog." = "ट्रैकिंग को पेज के किसी हिस्से तक सीमित करें, जैसे #pricing या main .changelog।";
 "Script embed snippet" = "स्क्रिप्ट एम्बेड स्निपेट";
+"Scroll" = "स्क्रॉल करें";
 "Scroll horizontally" = "क्षैतिज रूप से स्क्रॉल करें";
 "Scroll to Comments" = "टिप्पणियों तक स्क्रॉल करें";
 "Scroll to comments" = "टिप्पणियों तक स्क्रॉल करें";
@@ -3824,6 +3868,7 @@
 "Settings checked today." = "आज सेटिंग्स जाँची गईं।";
 "Shape" = "आकार";
 "Share" = "साझा करें";
+"Share & Send" = "साझा करें और भेजें";
 "Share This Story" = "यह लेख साझा करें";
 "Share This Story…" = "यह लेख साझा करें…";
 "Share an unguessable public webpage of recent stories from this folder." = "इस फ़ोल्डर के हाल के लेखों का एक ऐसा सार्वजनिक वेबपेज साझा करें जिसका URL अनुमान लगाना आसान न हो।";
@@ -3861,7 +3906,6 @@
 "Shelf" = "शेल्फ़";
 "Shift ends %@" = "शिफ़्ट %@ पर समाप्त होगी";
 "Shopping" = "खरीदारी";
-"Short" = "छोटा";
 "Short [grid height]" = "छोटा";
 "Short [preview length]" = "छोटा";
 "Short description shown under the page title" = "पृष्ठ शीर्षक के नीचे दिखाई जाने वाली संक्षिप्त जानकारी";
@@ -3877,6 +3921,7 @@
 "Show Listen" = "Listen दिखाएँ";
 "Show Long Reads" = "लंबे लेख दिखाएँ";
 "Show Original Story" = "मूल लेख दिखाएँ";
+"Show Reading Footer" = "पढ़ने का फ़ुटर दिखाएँ";
 "Show Save" = "सहेजें दिखाएँ";
 "Show Share" = "शेयर दिखाएँ";
 "Show Sidebar" = "साइडबार दिखाएँ";
@@ -3949,6 +3994,7 @@
 "Single" = "एकल";
 "Single Column" = "एकल कॉलम";
 "Single column" = "एक स्तंभ";
+"Single page" = "एकल पृष्ठ";
 "Single sign-on in the iOS and Android apps" = "iOS और Android ऐप्स में एकल साइन-ऑन";
 "Single sign-on is part of Premium Team Enterprise" = "सिंगल साइन-ऑन, Premium Team Enterprise का हिस्सा है";
 "Single sign-on with SAML or OIDC" = "SAML या OIDC के साथ सिंगल साइन-ऑन";
@@ -4005,16 +4051,16 @@
 "Slack wasn't connected." = "Slack कनेक्ट नहीं था।";
 "Slack wasn't connected. You pressed Cancel in Slack." = "Slack कनेक्ट नहीं हुआ। आपने Slack में रद्द करें दबाया।";
 "Slate Gray" = "स्लेट ग्रे";
+"Slim" = "स्लिम";
 "Slim stripe" = "पतली पट्टी";
 "Slower" = "धीमा";
 "Small" = "छोटा";
-"Small Left" = "छोटा बायाँ";
-"Small Right" = "छोटा दायाँ";
 "Small [text size]" = "छोटा";
 "Smoked glass" = "धुएँ जैसा काँच";
 "So far" = "अब तक";
 "Social" = "सोशल";
 "Social OIDC sign-in updated." = "सोशल OIDC साइन-इन अपडेट किया गया।";
+"Soft" = "नरम";
 "Soft tiles" = "नरम टाइलें";
 "Soft tint" = "हल्का रंग";
 "Soft wash" = "हल्का रंग-लेप";
@@ -4112,7 +4158,7 @@
 "Steady" = "स्थिर";
 "Steady [listen delivery]" = "स्थिर";
 "Step %@ of %@" = "चरण %@ में से %@";
-"Sticky bar" = "स्टिकी बार";
+"Sticky" = "चिपचिपा";
 "Still to read" = "अभी पढ़ना बाकी";
 "Still waiting on" = "अब भी प्रतीक्षा है";
 "Stop autoscroll" = "ऑटोस्क्रॉल रोकें";
@@ -4145,6 +4191,9 @@
 "Storing past hour" = "पिछले घंटे का डेटा सहेजा जा रहा है";
 "Storing yesterday" = "कल तक का डेटा संग्रहीत किया जा रहा है";
 "Story" = "लेख";
+"Story #" = "लेख #";
+"Story %ld" = "लेख %ld";
+"Story %ld of %ld" = "लेख %ld / %ld";
 "Story & media" = "लेख और मीडिया";
 "Story Buttons" = "लेख बटन";
 "Story Layout" = "लेख लेआउट";
@@ -4153,6 +4202,7 @@
 "Story Settings" = "लेख सेटिंग";
 "Story Style" = "लेख शैली";
 "Story Titles Style" = "लेख शीर्षक शैली";
+"Story actions" = "लेख की कार्रवाइयाँ";
 "Story cards with thumbnails and excerpts." = "थंबनेल और अंश वाले लेख कार्ड।";
 "Story count" = "लेखों की संख्या";
 "Story detail" = "लेख का विवरण";
@@ -4164,14 +4214,16 @@
 "Story language" = "लेख की भाषा";
 "Story list toolbar position" = "लेख सूची टूलबार की स्थिति";
 "Story loaded in Translate. Pick a language to translate." = "लेख Translate में लोड हो गया है। अनुवाद के लिए कोई भाषा चुनें।";
+"Story number" = "लेख संख्या";
 "Story options" = "लेख के विकल्प";
 "Story order" = "लेखों का क्रम";
+"Story progress %" = "लेख की प्रगति %";
 "Story settings" = "लेख की सेटिंग";
 "Story status" = "लेख की स्थिति";
 "Story styles" = "लेख की शैलियाँ";
 "Story summary" = "लेख का सारांश";
+"Story title" = "लेख का शीर्षक";
 "Story title (optional)" = "लेख का शीर्षक (वैकल्पिक)";
-"Story title preview" = "लेख के शीर्षक का पूर्वावलोकन";
 "Story titles" = "लेख के शीर्षक";
 "Story titles layout" = "लेख शीर्षक लेआउट";
 "Story translation" = "लेख का अनुवाद";
@@ -4221,6 +4273,7 @@
 "Sunrise Gold" = "सनराइज़ गोल्ड";
 "Support Forum" = "सहायता फ़ोरम";
 "Suppress duplicate alerts when the same story URL or title appears across multiple team feeds." = "जब एक ही लेख का URL या शीर्षक कई टीम फ़ीड में दिखाई दे, तो डुप्लिकेट अलर्ट रोकें।";
+"Swipe" = "स्वाइप करें";
 "Swipe from left edge" = "बाएँ किनारे से स्वाइप करें";
 "Swipe from the left edge while reading" = "पढ़ते समय बाएँ किनारे से स्वाइप करें";
 "Swipe left" = "बाईं ओर स्वाइप करें";
@@ -4262,8 +4315,10 @@
 "Tags" = "टैग";
 "Take over" = "नियंत्रण अपने हाथ में लें";
 "Take over this story?" = "क्या आप इस लेख का नियंत्रण अपने हाथ में लेना चाहते हैं?";
+"Tall" = "लंबा";
 "Tall [grid height]" = "लंबा";
 "Tall showcase" = "लंबा शोकेस";
+"Tap either bottom footer while reading to cycle through options." = "पढ़ते समय विकल्प बदलने के लिए नीचे दिए गए किसी भी फ़ुटर पर टैप करें।";
 "Target folder" = "लक्ष्य फ़ोल्डर";
 "Target language" = "लक्ष्य भाषा";
 "Tax ID added" = "कर पहचान संख्या जोड़ी गई";
@@ -4385,6 +4440,7 @@
 "Text only" = "केवल टेक्स्ट";
 "Text view" = "पाठ दृश्य";
 "Text view conveniently extracts the story" = "टेक्स्ट दृश्य लेख को सुविधाजनक रूप से निकालता है";
+"Texture" = "बनावट";
 "That 6-digit authenticator code or recovery code isn't valid." = "यह 6-अंकीय ऑथेंटिकेटर कोड या रिकवरी कोड मान्य नहीं है।";
 "That Slack workspace wasn't found." = "वह Slack वर्कस्पेस नहीं मिला।";
 "That change could not be saved" = "वह बदलाव सहेजा नहीं जा सका।";
@@ -4662,6 +4718,8 @@
 "Tight" = "संक्षिप्त";
 "Tile cards" = "टाइल कार्ड";
 "Time" = "समय";
+"Time left" = "शेष समय";
+"Time left in story" = "लेख में बचा हुआ समय";
 "Time off" = "छुट्टी";
 "Time off %1$@ – %2$@" = "छुट्टी %1$@ – %2$@";
 "Time off from %@" = "%@ से समय निकालें";
@@ -4806,6 +4864,7 @@
 "Two Rows" = "दो पंक्तियाँ";
 "Two columns" = "दो स्तंभ";
 "Two finger double tap" = "दो उँगलियों से डबल टैप";
+"Two page" = "दो पृष्ठ";
 "Two rows" = "दो पंक्तियाँ";
 "Two-factor authentication disabled." = "दो-कारक प्रमाणीकरण अक्षम है।";
 "Two-factor authentication is now required." = "अब दो-कारक प्रमाणीकरण आवश्यक है।";
@@ -4870,6 +4929,7 @@
 "Unread" = "अपठित";
 "Unread + Focus" = "अपठित + फ़ोकस";
 "Unread Stories" = "अपठित लेख";
+"Unread count" = "अपठित लेखों की संख्या";
 "Unread dot" = "अपठित संकेतक बिंदु";
 "Unread in %@" = "%@ में अपठित";
 "Unread in the folders they're assigned to" = "उन फ़ोल्डरों में अपठित, जिन्हें उन्हें सौंपा गया है";
@@ -4963,6 +5023,7 @@
 "Verify your identity first" = "पहले अपनी पहचान सत्यापित करें";
 "Verifying..." = "सत्यापन हो रहा है…";
 "Version" = "संस्करण";
+"Vertical" = "लंबवत";
 "Video" = "वीडियो";
 "View" = "दृश्य";
 "View Invoice" = "इनवॉइस देखें";
@@ -4994,6 +5055,7 @@
 "Watcher active" = "वॉचर सक्रिय";
 "Watcher names can be up to 160 characters." = "Watcher के नाम अधिकतम 160 अक्षरों के हो सकते हैं।";
 "Watchers" = "वॉचर";
+"Watercolor" = "जलरंग";
 "Weather" = "मौसम";
 "Web" = "वेब";
 "Web Feed" = "वेब फ़ीड";
@@ -5068,6 +5130,7 @@
 "Wide thumb" = "चौड़ा थंबनेल";
 "Widely Read Stories" = "व्यापक रूप से पढ़े गए लेख";
 "Widely covered" = "व्यापक रूप से कवर किया गया";
+"Widest" = "सबसे चौड़ा";
 "Widget Site Stories" = "विजेट साइटों के लेख";
 "Widget Stories" = "विजेट लेख";
 "Widget URL" = "विजेट URL";

@@ -501,11 +501,32 @@ final class DiscoverSitesUITests: XCTestCase {
         return components
     }
 
-    private func launch(theme: String = "light", arguments: [String] = []) {
+    private func launch(orientation: UIDeviceOrientation? = nil, theme: String = "light", arguments: [String] = []) {
+        if let orientation, XCUIDevice.shared.orientation != orientation {
+            // AddSiteUITests.swift must not terminate the previous fixture midway through rotation.
+            app.terminate()
+            XCUIDevice.shared.orientation = orientation
+        }
         app.launchArguments = ["-newsblur-ui-testing", "-newsblur-ui-test-screen", "discover-sites",
                                "-newsblur-ui-test-theme", theme, "-ApplePersistenceIgnoreState", "YES"] + arguments
         app.launch()
-        XCTAssertTrue(app.buttons["discover-tab-search"].waitForExistence(timeout: 15))
+        // DiscoverTabBarView.swift exposes its buttons while the sheet is still sliding into place.
+        // Wait for the initial tab to settle before using its height to aim a horizontal drag.
+        let search = app.buttons["discover-tab-search"]
+        var previous: CGRect?
+        let settled = NSPredicate { _, _ in
+            let bounds = self.app.frame
+            let oriented = orientation.map { $0.isLandscape == (bounds.width > bounds.height) } ?? true
+            guard oriented, self.isOnscreen(search) else {
+                previous = nil
+                return false
+            }
+            let frame = search.frame
+            defer { previous = frame }
+            return previous == frame && search.isHittable
+        }
+        let ready = XCTNSPredicateExpectation(predicate: settled, object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 30), .completed, "Discover tabs did not settle")
     }
 
     private func selectTab(_ name: String) {
@@ -516,8 +537,11 @@ final class DiscoverSitesUITests: XCTestCase {
                 .allElementsBoundByIndex.first { isOnscreen($0) }
             guard let visible else { XCTFail("No visible Discover tabs"); return }
             let y = visible.frame.midY / app.frame.height
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: y))
-                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: y)))
+            // AddSiteUITests.swift can overshoot a partially visible tab in a landscape sheet.
+            let scrollBack = tab.exists && tab.frame.midX < app.frame.midX
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: scrollBack ? 0.25 : 0.75, dy: y))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: scrollBack ? 0.75 : 0.25, dy: y))
+            start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.15)
         }
         guard isOnscreen(tab) else {
             XCTFail("\(name) must be reachable without leaving Discover")
@@ -642,9 +666,8 @@ final class DiscoverSitesUITests: XCTestCase {
     }
 
     func test_searchAndViewModeRemainUsableAtLargestAccessibilityTextSize() {
-        XCUIDevice.shared.orientation = .portrait
-        launch(arguments: ["-UIPreferredContentSizeCategoryName",
-                           UIContentSizeCategory.accessibilityExtraExtraExtraLarge.rawValue])
+        launch(orientation: .portrait, arguments: ["-UIPreferredContentSizeCategoryName",
+                                                  UIContentSizeCategory.accessibilityExtraExtraExtraLarge.rawValue])
         let search = app.textFields["discover-search-field"]
         XCTAssertTrue(search.waitForExistence(timeout: 10))
         XCTAssertGreaterThan(search.frame.height, 40, "The fixture must apply the largest accessibility text size")
@@ -677,8 +700,7 @@ final class DiscoverSitesUITests: XCTestCase {
     }
 
     func test_webFeedSelectsAndSubscribesToSecondVariant() {
-        XCUIDevice.shared.orientation = .landscapeLeft
-        launch()
+        launch(orientation: .landscapeLeft)
         selectTab("webFeed")
         enter("https://ui-test.newsblur.example/articles", in: app.textFields["Enter a web page URL..."])
         app.buttons["Analyze"].tap()
@@ -715,8 +737,7 @@ final class DiscoverSitesUITests: XCTestCase {
     }
 
     func test_googleNewsTopicSubscription() {
-        XCUIDevice.shared.orientation = .landscapeLeft
-        launch()
+        launch(orientation: .landscapeLeft)
         XCTAssertGreaterThan(app.frame.width, app.frame.height, "The Google News subscription controls must be reachable in landscape")
         selectTab("googleNews")
         let technology = app.buttons["Technology"].firstMatch
@@ -766,15 +787,16 @@ final class DiscoverSitesUITests: XCTestCase {
     }
 
     func test_previewResolvesUnlinkedFeedAndOpensReader() {
-        XCUIDevice.shared.orientation = .landscapeLeft
-        launch()
+        launch(orientation: .landscapeLeft)
         XCTAssertGreaterThan(app.frame.width, app.frame.height, "The Popular Try action must be reachable in landscape")
         selectTab("popular")
         let preview = app.buttons["Try The Daily Perspective"]
         XCTAssertTrue(preview.waitForExistence(timeout: 10))
         scrollTo(preview)
         preview.tap()
-        let firstStory = app.tables["story-titles-list"].cells["story-row-ui-story-swift-1"]
+        let titles = app.tables["story-titles-list"]
+        XCTAssertTrue(titles.waitForExistence(timeout: 15), "Try must open the resolved feed's reader")
+        let firstStory = titles.cells["story-row-ui-story-swift-1"]
         XCTAssertTrue(firstStory.waitForExistence(timeout: 15))
         XCTAssertTrue(firstStory.label.contains("Swift Fixture Story One"))
         XCTAssertTrue(isOnscreen(firstStory) && firstStory.isHittable)
@@ -784,8 +806,7 @@ final class DiscoverSitesUITests: XCTestCase {
     }
 
     func test_emptyPreviewAutomaticallyFetchesStoriesWithVisibleProgress() {
-        XCUIDevice.shared.orientation = .landscapeLeft
-        launch(arguments: ["-newsblur-ui-test-empty-try-feed"])
+        launch(orientation: .landscapeLeft, arguments: ["-newsblur-ui-test-empty-try-feed"])
         selectTab("popular")
         let preview = app.buttons["Try The Daily Perspective"]
         XCTAssertTrue(preview.waitForExistence(timeout: 10))
@@ -800,8 +821,7 @@ final class DiscoverSitesUITests: XCTestCase {
     }
 
     func test_discoveryListPreviewsIncludeStoryExcerpts() {
-        XCUIDevice.shared.orientation = .landscapeLeft
-        launch()
+        launch(orientation: .landscapeLeft)
         selectTab("popular")
         app.buttons["discover-view-mode-list"].tap()
         let preview = discoveryStoryPreview("ui-story-swift-2")
@@ -813,8 +833,7 @@ final class DiscoverSitesUITests: XCTestCase {
     }
 
     func test_discoveryStoryPreviewOpensAndHighlightsExactStory() {
-        XCUIDevice.shared.orientation = .landscapeLeft
-        launch()
+        launch(orientation: .landscapeLeft)
         selectTab("popular")
         app.buttons["discover-view-mode-list"].tap()
         let previewTitle = discoveryStoryPreview("ui-story-swift-2")
@@ -833,8 +852,7 @@ final class DiscoverSitesUITests: XCTestCase {
     }
 
     func test_discoveryStoryPreviewOpensExactStoryWhenInitialFeedIsEmpty() {
-        XCUIDevice.shared.orientation = .landscapeLeft
-        launch(arguments: ["-newsblur-ui-test-empty-try-feed"])
+        launch(orientation: .landscapeLeft, arguments: ["-newsblur-ui-test-empty-try-feed"])
         selectTab("popular")
         app.buttons["discover-view-mode-list"].tap()
         let preview = discoveryStoryPreview("ui-story-swift-2")
@@ -980,7 +998,7 @@ final class DiscoverSitesUITests: XCTestCase {
         let related = app.buttons["Related Sites"].firstMatch
         XCTAssertTrue(related.waitForExistence(timeout: 20))
         related.tap()
-        let close = app.buttons["Close Related Sites"].firstMatch
+        let close = app.buttons["related-sites-close-button"].firstMatch
         XCTAssertTrue(close.waitForExistence(timeout: 10))
         let loaded = XCTNSPredicateExpectation(predicate: NSPredicate { [self] _, _ in
             !app.staticTexts["Finding related sites..."].exists
@@ -1015,8 +1033,7 @@ final class DiscoverSitesUITests: XCTestCase {
     }
 
     func test_inlineFolderPickersShareSelectionAcrossSources() {
-        XCUIDevice.shared.orientation = .landscapeLeft
-        launch()
+        launch(orientation: .landscapeLeft)
         XCTAssertFalse(app.buttons["discover-folder-picker"].exists)
         let pickers = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "discover-folder-picker-"))
         let picker = pickers.firstMatch
@@ -1044,7 +1061,7 @@ final class DiscoverSitesUITests: XCTestCase {
         let related = app.buttons["Related Sites"].firstMatch
         XCTAssertTrue(related.waitForExistence(timeout: 15))
         related.tap()
-        XCTAssertTrue(app.buttons["Close Related Sites"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["related-sites-close-button"].waitForExistence(timeout: 10))
         app.buttons["discover-view-mode-list"].tap()
         XCTAssertTrue(app.staticTexts["Related Journal"].waitForExistence(timeout: 10))
     }
@@ -1062,14 +1079,14 @@ final class DiscoverSitesUITests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "label ENDSWITH %@", "Swift")).firstMatch.tap()
         app.buttons["discover-add-feed-fixture-related"].tap()
         XCTAssertTrue(app.staticTexts["Site added"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["Close Related Sites"].exists)
+        XCTAssertTrue(app.buttons["related-sites-close-button"].exists)
         XCTAssertTrue(app.staticTexts["Subscribed"].exists)
     }
 
     func test_relatedStoryPreviewOpensExactStoryAndClosesPicker() {
         openFixtureRelatedSites()
         app.buttons["discover-story-ui-story-swift-2"].tap()
-        XCTAssertTrue(app.buttons["Close Related Sites"].waitForNonExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["related-sites-close-button"].waitForNonExistence(timeout: 10))
         assertExactPreviewStoryIsVisible(title: "Swift Fixture Story Two", hash: "ui-story-swift-2")
         capture("related-sites-exact-story-in-reader")
     }

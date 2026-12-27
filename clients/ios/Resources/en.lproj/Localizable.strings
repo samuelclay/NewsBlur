@@ -517,6 +517,7 @@
 "About NewsBlur" = "About NewsBlur";
 "About this folder" = "About this folder";
 "About this team folder" = "About this team folder";
+"Above" = "Above";
 "Accent [voice filter]" = "Accent";
 "Accent color" = "Accent color";
 "Accept" = "Accept";
@@ -811,6 +812,7 @@
 "Authenticator secret copied." = "Authenticator secret copied.";
 "Author" = "Author";
 "Author avatar" = "Author avatar";
+"Author · Date" = "Author · Date";
 "Auto" = "Auto";
 "Auto follows system appearance" = "Auto follows system appearance";
 "Auto scroll" = "Auto scroll";
@@ -845,6 +847,7 @@
 "Baseline captured." = "Baseline captured.";
 "Baseline snapshot captured." = "Baseline snapshot captured.";
 "Bearer auth token (write-only, optional)" = "Bearer auth token (write-only, optional)";
+"Below" = "Below";
 "Bento Tile" = "Bento Tile";
 "Between team folders" = "Between team folders";
 "Bike touring and long-distance cycling trip reports" = "Bike touring and long-distance cycling trip reports";
@@ -1060,7 +1063,7 @@
 "Claim" = "Claim";
 "Claimed" = "Claimed";
 "Classic frame" = "Classic frame";
-"Classic strip" = "Classic strip";
+"Classic gradient" = "Classic gradient";
 "Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit." = "Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit.";
 "Clean hairline" = "Clean hairline";
 "Clean mono" = "Clean mono";
@@ -1271,8 +1274,11 @@
 "Custom server" = "Custom server";
 "Custom title (optional)" = "Custom title (optional)";
 "Customize" = "Customize";
+"Customize Header" = "Customize Header";
+"Customize Story" = "Customize Story";
 "Customize actions…" = "Customize actions…";
 "Customize auto-read by site or folder" = "Customize auto-read by site or folder";
+"Customize story titles in Style" = "Customize story titles in Style";
 "Cycling" = "Cycling";
 "DNS changes can take a few minutes to show up." = "DNS changes can take a few minutes to show up.";
 "Daily" = "Daily";
@@ -1301,6 +1307,7 @@
 "Date" = "Date";
 "Date overrides" = "Date overrides";
 "Date range" = "Date range";
+"Date · Author" = "Date · Author";
 "Dateline" = "Dateline";
 "Days" = "Days";
 "Days (30–3650, blank = forever)" = "Days (30–3650, blank = forever)";
@@ -1694,6 +1701,7 @@
 "Feed List" = "Feed List";
 "Feed Title" = "Feed Title";
 "Feed and story list" = "Feed and story list";
+"Feed bar" = "Feed bar";
 "Feed list" = "Feed list";
 "Feed list order" = "Feed list order";
 "Feed name" = "Feed name";
@@ -1743,7 +1751,7 @@
 "First read: %@" = "First read: %@";
 "First story" = "First story";
 "Flat" = "Flat";
-"Flat Band + date" = "Flat Band + date";
+"Flat band" = "Flat band";
 "Flat outlined" = "Flat outlined";
 "Flat-team suggestions queue" = "Flat-team suggestions queue";
 "Flipboard Mosaic" = "Flipboard Mosaic";
@@ -1929,6 +1937,7 @@
 "Handoff — %@" = "Handoff — %@";
 "Hands" = "Hands";
 "Have an invite link?" = "Have an invite link?";
+"Header pad" = "Header pad";
 "Headlines" = "Headlines";
 "Health" = "Health";
 "Hearts" = "Hearts";
@@ -2006,6 +2015,7 @@
 "Image Classifier" = "Image Classifier";
 "Image actions" = "Image actions";
 "Image classifier" = "Image classifier";
+"Image side" = "Image side";
 "Images" = "Images";
 "Images from %@ days ago" = "Images from %@ days ago";
 "Images from %@ hours ago" = "Images from %@ hours ago";
@@ -2215,8 +2225,6 @@
 "Language" = "Language";
 "Language:" = "Language:";
 "Large" = "Large";
-"Large Left" = "Large Left";
-"Large Right" = "Large Right";
 "Large [text size]" = "Large";
 "Larger lede" = "Larger lede";
 "Last active %@" = "Last active %@";
@@ -2294,6 +2302,7 @@
 "Liked training here sends the team's notifications: %@ sends Focus stories." = "Liked training here sends the team's notifications: %@ sends Focus stories.";
 "Likely relevant" = "Likely relevant";
 "Limits" = "Limits";
+"Line space" = "Line space";
 "Linen" = "Linen";
 "Link copied" = "Link copied";
 "Link rotated. Old URLs stopped working immediately." = "Link rotated. Old URLs stopped working immediately.";
@@ -2346,7 +2355,6 @@
 "Login: %@" = "Login: %@";
 "Logo cleared." = "Logo cleared.";
 "Logout" = "Logout";
-"Long" = "Long";
 "Long Reads" = "Long Reads";
 "Long [preview length]" = "Long";
 "Long essays about cities, housing and public transit" = "Long essays about cities, housing and public transit";
@@ -2356,6 +2364,7 @@
 "Long reads for later" = "Long reads for later";
 "Longer articles worth setting time aside for" = "Longer articles worth setting time aside for";
 "Lookbook" = "Lookbook";
+"Loose" = "Loose";
 "Lower music while voice speaks" = "Lower music while voice speaks";
 "M" = "M";
 "MCP JSON snippet copied." = "MCP JSON snippet copied.";
@@ -2510,6 +2519,7 @@
 "Microsoft Teams channel connected." = "Microsoft Teams channel connected.";
 "Microsoft Teams channel removed" = "Microsoft Teams channel removed";
 "Microsoft Teams channel removed." = "Microsoft Teams channel removed.";
+"Middle" = "Middle";
 "Minimum change characters must be between 0 and 5,000." = "Minimum change characters must be between 0 and 5,000.";
 "Minimum changed characters" = "Minimum changed characters";
 "Misc" = "Misc";
@@ -2954,6 +2964,7 @@
 "On for everyone it reaches" = "On for everyone it reaches";
 "On its way..." = "On its way...";
 "On phones and browsers." = "On phones and browsers.";
+"On scroll" = "On scroll";
 "On scroll or selection" = "On scroll or selection";
 "On since %1$@, turned on by %2$@." = "On since %1$@, turned on by %2$@.";
 "On since %@." = "On since %@.";
@@ -3250,7 +3261,6 @@
 "Preview" = "Preview";
 "Preview email" = "Preview email";
 "Preview ended. Premium Archive unlocks full stories" = "Preview ended. Premium Archive unlocks full stories";
-"Preview images" = "Preview images";
 "Preview sites" = "Preview sites";
 "Preview this voice" = "Preview this voice";
 "Preview · %@ left" = "Preview · %@ left";
@@ -3588,6 +3598,8 @@
 "Revoke" = "Revoke";
 "Revoke API key “%@”?" = "Revoke API key “%@”?";
 "Revoking..." = "Revoking...";
+"Rich" = "Rich";
+"Right" = "Right";
 "Right Footer" = "Right Footer";
 "Right footer hidden. Tap to show reading progress." = "Right footer hidden. Tap to show reading progress.";
 "River of News (reading by folder)" = "River of News (reading by folder)";
@@ -3905,7 +3917,6 @@
 "Shelf" = "Shelf";
 "Shift ends %@" = "Shift ends %@";
 "Shopping" = "Shopping";
-"Short" = "Short";
 "Short [grid height]" = "Short";
 "Short [preview length]" = "Short";
 "Short description shown under the page title" = "Short description shown under the page title";
@@ -4051,16 +4062,17 @@
 "Slack wasn't connected." = "Slack wasn't connected.";
 "Slack wasn't connected. You pressed Cancel in Slack." = "Slack wasn't connected. You pressed Cancel in Slack.";
 "Slate Gray" = "Slate Gray";
+"Slim" = "Slim";
 "Slim stripe" = "Slim stripe";
 "Slower" = "Slower";
 "Small" = "Small";
-"Small Left" = "Small Left";
-"Small Right" = "Small Right";
 "Small [text size]" = "Small";
 "Smoked glass" = "Smoked glass";
+"Snug" = "Snug";
 "So far" = "So far";
 "Social" = "Social";
 "Social OIDC sign-in updated." = "Social OIDC sign-in updated.";
+"Soft" = "Soft";
 "Soft tiles" = "Soft tiles";
 "Soft tint" = "Soft tint";
 "Soft wash" = "Soft wash";
@@ -4158,7 +4170,7 @@
 "Steady" = "Steady";
 "Steady [listen delivery]" = "Steady";
 "Step %@ of %@" = "Step %@ of %@";
-"Sticky bar" = "Sticky bar";
+"Sticky" = "Sticky";
 "Still to read" = "Still to read";
 "Still waiting on" = "Still waiting on";
 "Stop autoscroll" = "Stop autoscroll";
@@ -4224,7 +4236,6 @@
 "Story summary" = "Story summary";
 "Story title" = "Story title";
 "Story title (optional)" = "Story title (optional)";
-"Story title preview" = "Story title preview";
 "Story titles" = "Story titles";
 "Story titles layout" = "Story titles layout";
 "Story translation" = "Story translation";
@@ -4316,6 +4327,7 @@
 "Tags" = "Tags";
 "Take over" = "Take over";
 "Take over this story?" = "Take over this story?";
+"Tall" = "Tall";
 "Tall [grid height]" = "Tall";
 "Tall showcase" = "Tall showcase";
 "Tap either bottom footer while reading to cycle through options." = "Tap either bottom footer while reading to cycle through options.";
@@ -4438,6 +4450,8 @@
 "Text from last hour" = "Text from last hour";
 "Text from yesterday" = "Text from yesterday";
 "Text only" = "Text only";
+"Text previews, image previews, image side, density, and row styles" = "Text previews, image previews, image side, density, and row styles";
+"Text size" = "Text size";
 "Text view" = "Text view";
 "Text view conveniently extracts the story" = "Text view conveniently extracts the story";
 "Texture" = "Texture";

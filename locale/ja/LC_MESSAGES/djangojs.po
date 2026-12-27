@@ -1390,11 +1390,6 @@ msgid_plural "%(count)s credits a month for natural language classifiers"
 msgstr[0] "自然言語分類器用の月間%(count)sクレジット"
 
 #, python-format
-msgid "%(count)s curated story"
-msgid_plural "%(count)s curated stories"
-msgstr[0] "厳選記事%(count)s件"
-
-#, python-format
 msgid "%(count)s customized"
 msgid_plural "%(count)s customized"
 msgstr[0] "%(count)s件をカスタマイズ"
@@ -4029,6 +4024,9 @@ msgstr "このフォルダーについて"
 msgid "About this team folder"
 msgstr "このチームフォルダーについて"
 
+msgid "Above"
+msgstr ""
+
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "もちろんです。トレーナーを開いて、付けた高評価や低評価を外せばリセットできます。"
 
@@ -5210,6 +5208,9 @@ msgstr "著者フィルターにより、この表示に記事が見つかりま
 msgid "Author name"
 msgstr "著者名"
 
+msgid "Author · Date"
+msgstr "著者・日付"
+
 msgid "Author: "
 msgstr "著者："
 
@@ -5373,6 +5374,9 @@ msgstr "学習を開始"
 msgid "Behavior"
 msgstr "動作"
 
+msgid "Below"
+msgstr ""
+
 msgid "Below the story"
 msgstr "記事の下"
 
@@ -5526,9 +5530,6 @@ msgstr "簡潔"
 
 msgid "Briefing"
 msgstr "ブリーフィング"
-
-msgid "Briefing Admin"
-msgstr "ブリーフィング管理"
 
 msgid "Briefing Preferences"
 msgstr "ブリーフィング設定"
@@ -6252,8 +6253,8 @@ msgid ""
 "preferences (,)."
 msgstr "クラシックなNewsBlurキーに、表示切り替え（1～4）、フォルダー（[ / ]）、テキスト表示（w）、テーマ（d）、設定（,）のデフォルトキーを追加。"
 
-msgid "Classic strip"
-msgstr "クラシックストリップ"
+msgid "Classic gradient"
+msgstr "クラシックなグラデーション"
 
 msgid "Classic upright"
 msgstr "クラシック縦型"
@@ -6500,9 +6501,6 @@ msgstr "列"
 msgid "Comfortable"
 msgstr "ゆったり"
 
-msgid "Comfortable spacing: less dense"
-msgstr "ゆったりした間隔：密度を下げる"
-
 msgid "Coming up"
 msgstr "近日公開"
 
@@ -6545,9 +6543,6 @@ msgstr "コンパクトな台帳"
 
 msgid "Compact media"
 msgstr "コンパクトメディア"
-
-msgid "Compact spacing: more dense"
-msgstr "コンパクトな間隔：より高密度"
 
 msgid "Company"
 msgstr "会社"
@@ -7104,11 +7099,23 @@ msgstr "カスタム送信者名"
 msgid "Customize"
 msgstr "カスタマイズ"
 
+msgid "Customize Header"
+msgstr ""
+
+msgid "Customize Story"
+msgstr ""
+
 msgid "Customize auto-read by site or folder"
 msgstr "サイトまたはフォルダーごとに自動既読をカスタマイズ"
 
 msgid "Customize briefing sections and delivery schedule"
 msgstr "ブリーフィングのセクションと配信スケジュールをカスタマイズ"
+
+msgid "Customize in Style →"
+msgstr ""
+
+msgid "Customize story titles in Style →"
+msgstr ""
 
 msgid "Customize with Claude Code"
 msgstr "Claude Codeでカスタマイズ"
@@ -7229,6 +7236,9 @@ msgstr "日付"
 
 msgid "Date overrides"
 msgstr "日付の上書き"
+
+msgid "Date · Author"
+msgstr "日付・著者"
 
 #, python-format
 msgid "Date: %(value_1)s → %(value_2)s"
@@ -7414,6 +7424,9 @@ msgstr "%(name)sの配信ログ"
 
 msgid "Density"
 msgstr "表示密度"
+
+msgid "Density, fonts, and row styles live in the Style menu"
+msgstr ""
 
 msgid "Department, vendor number, or special invoice instructions"
 msgstr "部署、取引先番号、または請求書に関する特別な指示"
@@ -7656,12 +7669,6 @@ msgstr "ダブルクリック時に何もしない"
 
 msgid "Don't see your subreddit? Subscribe directly by name."
 msgstr "お探しのサブレディットが見つかりませんか？名前を指定して直接登録できます。"
-
-msgid "Don't show a preview, only show the story title"
-msgstr "プレビューを表示せず、記事のタイトルだけを表示"
-
-msgid "Don't show a thumbnail"
-msgstr "サムネイルを表示しない"
 
 msgid "Don't split folders for their size"
 msgstr "サイズではフォルダーを分割しない"
@@ -8084,6 +8091,9 @@ msgstr "有効（スケジュールに従って自動送信）"
 
 msgid "Enabled (teammates can push stories to this connector)"
 msgstr "有効（チームメンバーはこのコネクターに記事を送信できます）"
+
+msgid "End"
+msgstr ""
 
 msgid "End Time off"
 msgstr "休暇を終了"
@@ -8852,6 +8862,9 @@ msgstr "フィードアイコン"
 msgid "Feed Push"
 msgstr "フィードプッシュ"
 
+msgid "Feed bar"
+msgstr "フィードバー"
+
 msgid "Feed opens:"
 msgstr "フィードを開いた回数："
 
@@ -9116,8 +9129,8 @@ msgstr "%(name)sがフラグを付けました"
 msgid "Flat"
 msgstr "フラット"
 
-msgid "Flat Band + date"
-msgstr "フラットバンド＋日付"
+msgid "Flat band"
+msgstr "フラットバンド"
 
 msgid "Flat cards"
 msgstr "フラットカード"
@@ -10021,6 +10034,9 @@ msgstr[0] "最初の %(count)s 秒を読み上げます。プレミアムアー�
 msgid "Hearts"
 msgstr "ハート"
 
+msgid "Height"
+msgstr "高さ"
+
 msgid ""
 "Held stories flush as a summary when quiet hours end. Only unread escalations and PagerDuty/Opsgenie bypass"
 " quiet hours."
@@ -10327,11 +10343,14 @@ msgstr "画像分類器"
 msgid "Image must be smaller than 5MB"
 msgstr "画像は5MB未満である必要があります"
 
-msgid "Image preview"
-msgstr "画像プレビュー"
-
 msgid "Image prompt"
 msgstr "画像プロンプト"
+
+msgid "Image side"
+msgstr ""
+
+msgid "Image size"
+msgstr ""
 
 msgid "Images"
 msgstr "画像"
@@ -11187,18 +11206,6 @@ msgstr "言語と時刻"
 
 msgid "Large"
 msgstr "大"
-
-msgid "Large image thumbnail on the left"
-msgstr "左側に大きな画像サムネイル"
-
-msgid "Large image thumbnail on the right"
-msgstr "右側に大きな画像サムネイル"
-
-msgid "Large, left"
-msgstr "大きく、左側"
-
-msgid "Large, right"
-msgstr "大きく、右"
 
 msgid "Larger lede"
 msgstr "リード文を大きく"
@@ -12244,6 +12251,9 @@ msgstr "Microsoft Teamsアプリマニフェスト v1.17"
 
 msgid "Microsoft Teams app"
 msgstr "Microsoft Teams アプリ"
+
+msgid "Middle"
+msgstr ""
 
 msgid "Minimum change size must be between 0 and 5,000 characters."
 msgstr "変更の最小サイズは0〜5,000文字にしてください。"
@@ -14190,6 +14200,9 @@ msgstr "スマートフォンとブラウザーで。"
 msgid "On reload"
 msgstr "再読み込み時"
 
+msgid "On scroll"
+msgstr "スクロール時"
+
 #, python-format
 msgid "On since %(date)s, turned on by %(username)s."
 msgstr "%(date)sから有効です。%(username)sが有効にしました。"
@@ -14766,6 +14779,9 @@ msgstr "または絵文字を貼り付け…"
 
 msgid "Or paste the metadata XML"
 msgstr "またはメタデータ XML を貼り付け"
+
+msgid "Order"
+msgstr "順序"
 
 msgid "Order: Newest first"
 msgstr "並び順：新しい順"
@@ -15612,6 +15628,9 @@ msgstr "この音声を試聴"
 msgid "Previewing %(seconds)s second. Premium Archive unlocks full stories"
 msgid_plural "Previewing %(seconds)s seconds. Premium Archive unlocks full stories"
 msgstr[0] "%(seconds)s秒のプレビュー中です。プレミアムアーカイブでは記事全文を利用できます"
+
+msgid "Previews & style"
+msgstr ""
 
 msgid "Previous folder"
 msgstr "前のフォルダー"
@@ -16984,6 +17003,9 @@ msgstr "チームAPIキーを無効化しました。"
 msgid "Rewinding..."
 msgstr "巻き戻しています…"
 
+msgid "Rich"
+msgstr "リッチ"
+
 msgid "Rich cards for alternative sources"
 msgstr "代替ソースのリッチカード"
 
@@ -17081,9 +17103,6 @@ msgstr "丸いピル型"
 
 msgid "Row wash"
 msgstr "行の背景"
-
-msgid "Rows in the sidebar and the story list"
-msgstr "サイドバーと記事一覧の行"
 
 msgid "Ruled card"
 msgstr "罫線付きカード"
@@ -18428,9 +18447,6 @@ msgstr "フォルダーを表示"
 msgid "Show a catch-up card on your dashboard when you return after being away at least this long."
 msgstr "設定した期間以上不在にした後で戻ったとき、ダッシュボードにキャッチアップカードを表示します。"
 
-msgid "Show a preview of the story"
-msgstr "記事のプレビューを表示"
-
 msgid "Show all animations"
 msgstr "すべてのアニメーションを表示"
 
@@ -18955,6 +18971,9 @@ msgstr "Slackが取得しました。"
 msgid "Slack wasn't connected. You pressed Cancel in Slack."
 msgstr "Slackに接続できませんでした。Slackで「キャンセル」を押しました。"
 
+msgid "Slim"
+msgstr "スリム"
+
 msgid "Slim stripe"
 msgstr "細いストライプ"
 
@@ -18963,18 +18982,6 @@ msgstr "小"
 
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "購読者数が最も急速に増えている小規模フィード"
-
-msgid "Small image thumbnail on the left"
-msgstr "左側に小さなサムネイルを表示"
-
-msgid "Small image thumbnail on the right"
-msgstr "右側に小さなサムネイル画像"
-
-msgid "Small, left"
-msgstr "小さく、左"
-
-msgid "Small, right"
-msgstr "小、右"
 
 msgid "Smoked glass"
 msgstr "スモークガラス"
@@ -18996,6 +19003,9 @@ msgstr "ソーシャル接続"
 
 msgid "Social features"
 msgstr "ソーシャル機能"
+
+msgid "Soft"
+msgstr "ソフト"
 
 msgid "Soft tinted"
 msgstr "淡い色合い"
@@ -19180,8 +19190,8 @@ msgstr "スペースキーの動作"
 msgid "Space bar page down distance as percentage of screen"
 msgstr "スペースバーでページを下にスクロールする距離（画面に対する割合）"
 
-msgid "Spacing"
-msgstr "間隔"
+msgid "Spacing & fonts"
+msgstr ""
 
 msgid "Spanish"
 msgstr "スペイン語"
@@ -19344,6 +19354,9 @@ msgstr "現在の記事にスターを付ける／外す"
 msgid "Stars"
 msgstr "スター"
 
+msgid "Start"
+msgstr ""
+
 msgid "Start Training Site by Site"
 msgstr "サイトごとに学習を開始"
 
@@ -19477,8 +19490,8 @@ msgstr "オリジナル表示、フィード表示、テキスト表示、記事
 msgid "Step right across Original, Feed, Text, and Story views"
 msgstr "元のサイト、フィード、テキスト、記事の各表示を順に切り替える"
 
-msgid "Sticky bar"
-msgstr "固定バー"
+msgid "Sticky"
+msgstr "固定"
 
 msgid "Still to read"
 msgstr "未読"
@@ -19668,9 +19681,6 @@ msgstr "記事を取得しました"
 msgid "Story clustering"
 msgstr "記事のグループ化"
 
-msgid "Story content preview"
-msgstr "記事本文のプレビュー"
-
 msgid "Story flagged"
 msgstr "記事にフラグを付けました"
 
@@ -19706,6 +19716,9 @@ msgstr "記事を保存しました"
 
 msgid "Story shows in Focus view"
 msgstr "記事がフォーカスビューに表示されます"
+
+msgid "Story title"
+msgstr "記事のタイトル"
 
 msgid "Story titles"
 msgstr "記事のタイトル"
@@ -20231,6 +20244,9 @@ msgstr "チームを引き継ぐと、最大人数はそのまま維持されま
 msgid "Taking you to the team's folders..."
 msgstr "チームのフォルダーに移動しています…"
 
+msgid "Tall"
+msgstr "高い"
+
 msgid "Tall cinema"
 msgstr "縦長シネマ"
 
@@ -20637,6 +20653,9 @@ msgstr "このビューではテキストフィルターに一致する記事が
 
 msgid "Text only"
 msgstr "テキストのみ"
+
+msgid "Text previews, image previews, image side, and row styles live in the Style menu"
+msgstr ""
 
 msgid "Text size"
 msgstr "文字サイズ"
@@ -21917,9 +21936,6 @@ msgstr "タイトルのプロパティ"
 
 msgid "Title Regex"
 msgstr "タイトルの正規表現"
-
-msgid "Title and preview"
-msgstr "タイトルとプレビュー"
 
 #, python-format
 msgid "Title filters found no stories in %(context)s."

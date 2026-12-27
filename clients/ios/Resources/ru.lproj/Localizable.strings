@@ -353,6 +353,9 @@
 "%dd" = "%dд";
 "%dh" = "%d ч";
 "%dm" = "%dм";
+"%ld min left" = "Осталось %ld мин";
+"%ld of %ld" = "%ld из %ld";
+"%ld unread" = "Непрочитанных: %ld";
 "%ldd ago" = "%ld дн. назад";
 "%ldh ago" = "%ld ч. назад";
 "%ldm ago" = "%ld мин. назад";
@@ -419,6 +422,7 @@
 "7 years (2,555 days)" = "7 лет (2 555 дней)";
 "7d" = "7 д";
 "90d" = "90 дн.";
+"< 1 min left" = "Осталось < 1 мин";
 "< 15/month" = "< 15 в месяц";
 "< 1m" = "< 1 мин";
 "< 30/month" = "< 30 в месяц";
@@ -709,6 +713,7 @@
 "Analyzing images..." = "Анализ изображений...";
 "Android" = "Android";
 "Animals" = "Животные";
+"Animation" = "Анимация";
 "Another folder there already has this name." = "В этой папке уже есть папка с таким названием.";
 "Answer" = "Ответ";
 "Answered" = "Получен ответ";
@@ -806,6 +811,7 @@
 "Authenticator secret copied." = "Секрет аутентификатора скопирован.";
 "Author" = "Автор";
 "Author avatar" = "Аватар автора";
+"Author · Date" = "Автор · дата";
 "Auto" = "Авто";
 "Auto follows system appearance" = "Автоматически подстраиваться под тему системы";
 "Auto scroll" = "Автопрокрутка";
@@ -863,6 +869,7 @@
 "Bold" = "Полужирный";
 "Bold tiles" = "Жирные плитки";
 "Bold top bar" = "Жирная верхняя панель";
+"Book flip" = "Перелистывание страниц";
 "Book reviews of new science fiction and fantasy" = "Рецензии на новые книги в жанрах научной фантастики и фэнтези";
 "Bordered" = "С рамкой";
 "Borderless" = "Без рамок";
@@ -870,6 +877,7 @@
 "Both" = "Оба";
 "Bottom" = "Внизу";
 "Bottom meter" = "Индикатор внизу";
+"Bottom of story" = "Конец статьи";
 "Bracket counts" = "Количество в скобках";
 "Branding" = "Фирменный стиль";
 "Branding & white label" = "Фирменный стиль и белая маркировка";
@@ -940,6 +948,7 @@
 "Cards" = "Карточки";
 "Category (optional)" = "Категория (необязательно)";
 "Caught up" = "Всё прочитано";
+"Center gap" = "Промежуток по центру";
 "Centered serif" = "Засечённый шрифт по центру";
 "Change" = "Изменить";
 "Change Story List" = "Изменить список статей";
@@ -1052,7 +1061,7 @@
 "Claim" = "Заявить права";
 "Claimed" = "Права заявлены";
 "Classic frame" = "Классическая рамка";
-"Classic strip" = "Классическая лента";
+"Classic gradient" = "Классический градиент";
 "Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit." = "Классификаторы и ленты X приостанавливаются при достижении лимита оплаты по факту использования. Оставьте поле пустым, чтобы не устанавливать лимит.";
 "Clean hairline" = "Тонкая линия";
 "Clean mono" = "Чистый монохром";
@@ -1082,6 +1091,7 @@
 "Client workspace deleted." = "Рабочее пространство клиента удалено.";
 "Client workspace saved." = "Рабочее пространство клиента сохранено.";
 "Client workspaces" = "Рабочие пространства клиентов";
+"Clock" = "Часы";
 "Close" = "Закрыть";
 "Close Original View" = "Закрыть исходный вид";
 "Close image" = "Закрыть изображение";
@@ -1181,6 +1191,7 @@
 "Copyright" = "Авторские права";
 "Coral Rose" = "Коралловая роза";
 "Corner thumb" = "Миниатюра в углу";
+"Cotton" = "Хлопок";
 "Could not completely clear the cache. Please try again." = "Не удалось полностью очистить кэш. Повторите попытку.";
 "Could not reach the server." = "Не удалось связаться с сервером.";
 "Could not save your language. Please try again." = "Не удалось сохранить язык. Попробуйте ещё раз.";
@@ -1246,6 +1257,7 @@
 "Critical" = "Критический";
 "Curated starter folders" = "Подборки папок для начала работы";
 "Curated starter folders help your team populate a new topic folder in one click." = "Подготовленные папки помогут вашей команде одним нажатием наполнить новую тематическую папку.";
+"Curl" = "Curl";
 "Current plan" = "Текущий план";
 "Currently stored: %@" = "Сейчас сохранено: %@";
 "Cursors" = "Курсоры";
@@ -1260,6 +1272,7 @@
 "Custom server" = "Пользовательский сервер";
 "Custom title (optional)" = "Пользовательский заголовок (необязательно)";
 "Customize" = "Настроить";
+"Customize actions…" = "Настроить действия…";
 "Customize auto-read by site or folder" = "Настроить автоматическую отметку прочитанного для сайта или папки";
 "Cycling" = "Велоспорт";
 "DNS changes can take a few minutes to show up." = "Изменения DNS могут появиться через несколько минут.";
@@ -1289,6 +1302,7 @@
 "Date" = "Дата";
 "Date overrides" = "Переопределения дат";
 "Date range" = "Диапазон дат";
+"Date · Author" = "Дата · автор";
 "Dateline" = "Дата";
 "Days" = "Дни";
 "Days (30–3650, blank = forever)" = "Дней (30–3650, пусто — бессрочно)";
@@ -1425,6 +1439,7 @@
 "Download text" = "Скачать текст";
 "Download timestamped team activity entries (UTC timestamp, action, actor, and JSON details) for compliance reviews." = "Скачайте журнал действий команды с временными метками (время UTC, действие, исполнитель и сведения в формате JSON) для проверок на соответствие требованиям.";
 "Download using" = "Загружать через";
+"Drag to change the feed and story list width. Double-tap to reset." = "Перетащите, чтобы изменить ширину списка лент и статей. Дважды коснитесь, чтобы сбросить настройки.";
 "Due" = "Срок";
 "Due %@" = "Срок: %@";
 "Duplex" = "Дуплекс";
@@ -1441,6 +1456,7 @@
 "Earlier" = "Ранее";
 "Earlier comments" = "Предыдущие комментарии";
 "Edge emblem" = "Эмблема Edge";
+"Edge tap" = "Касание края";
 "Edit" = "Изменить";
 "Edit NewsBlur share…" = "Изменить публикацию в NewsBlur…";
 "Edit Time off" = "Изменить время отсутствия";
@@ -1496,6 +1512,7 @@
 "Enabled for story pushes" = "Включено для push-уведомлений о статьях";
 "End" = "Конец";
 "End Time off now" = "Завершить отсутствие сейчас";
+"End of feed" = "Конец ленты";
 "Ended" = "Завершено";
 "Ended on %@" = "Завершилось %@";
 "Ends" = "Заканчивается";
@@ -1679,8 +1696,10 @@
 "Feed List" = "Список лент";
 "Feed Title" = "Название ленты";
 "Feed and story list" = "Список лент и статей";
+"Feed bar" = "Панель лент";
 "Feed list" = "Список лент";
 "Feed list order" = "Порядок лент";
+"Feed name" = "Название ленты";
 "Feed source" = "Источник ленты";
 "Feeds" = "Ленты";
 "Feeds Style" = "Стиль лент";
@@ -1725,8 +1744,9 @@
 "Fire a single spike alert when matching stories hit the threshold within the rolling window." = "Отправлять одно оповещение о всплеске, когда число подходящих статей достигает порога за скользящий период.";
 "First read on %@" = "Впервые прочитано %@";
 "First read: %@" = "Впервые прочитано: %@";
+"First story" = "Первая статья";
 "Flat" = "Плоский";
-"Flat Band + date" = "Плоская лента + дата";
+"Flat band" = "Ровная полоса";
 "Flat outlined" = "Плоский контур";
 "Flat-team suggestions queue" = "Очередь предложений для команды Flat";
 "Flipboard Mosaic" = "Мозаика Flipboard";
@@ -1779,6 +1799,7 @@
 "Font..." = "Шрифт...";
 "Font…" = "Шрифт…";
 "Food" = "Еда";
+"Footer" = "Нижний колонтитул";
 "For %2$@, at a maximum size of %1$@ people" = "Для %2$@, максимум %1$@ человек";
 "For %@." = "Для %@.";
 "For a value that never changes, add the object ID claim too. Then under \"Who is each person\" here, choose \"An attribute\" and type that claim's name." = "Чтобы значение никогда не менялось, добавьте также утверждение с идентификатором объекта. Затем в разделе «Кто здесь является каждым пользователем» выберите «Атрибут» и введите название этого утверждения.";
@@ -1920,6 +1941,7 @@
 "Hidden" = "Скрытые";
 "Hide" = "Скрыть";
 "Hide Changes" = "Скрыть изменения";
+"Hide Reading Footer" = "Скрыть нижнюю панель чтения";
 "Hide Sidebar" = "Скрыть боковую панель";
 "Hide Story Titles" = "Скрыть заголовки статей";
 "Hide Text" = "Скрыть текст";
@@ -1950,6 +1972,7 @@
 "Home" = "Главная";
 "Hook name (optional)" = "Название веб-перехватчика (необязательно)";
 "Hooks" = "Хуки";
+"Horizontal" = "Горизонтально";
 "Hourly" = "Каждый час";
 "How" = "Как";
 "How a post looks in Slack" = "Как выглядит сообщение в Slack";
@@ -2195,8 +2218,6 @@
 "Language" = "Язык";
 "Language:" = "Язык:";
 "Large" = "Крупный";
-"Large Left" = "Большой слева";
-"Large Right" = "Большой справа";
 "Large [text size]" = "Крупный";
 "Larger lede" = "Более крупный анонс";
 "Last active %@" = "Последняя активность: %@";
@@ -2244,7 +2265,9 @@
 "Ledger" = "Бухгалтерская книга";
 "Ledger line" = "Линия в бухгалтерской книге";
 "Left" = "Слева";
+"Left Footer" = "Левый нижний колонтитул";
 "Left aligned" = "По левому краю";
+"Left footer hidden. Tap to show reading progress." = "Левый нижний колонтитул скрыт. Нажмите, чтобы показать ход чтения.";
 "Left out. Nothing in this folder changes." = "Не включено. В этой папке ничего не изменится.";
 "Left thumb" = "Левый большой палец";
 "Legal company / organization name" = "Юридическое название компании или организации";
@@ -2272,6 +2295,7 @@
 "Liked training here sends the team's notifications: %@ sends Focus stories." = "Обучение по отметке «Нравится» здесь отправляет командные уведомления: %@ отправляет статьи в режиме «Фокус».";
 "Likely relevant" = "Вероятно, подходит";
 "Limits" = "Ограничения";
+"Linen" = "Лён";
 "Link copied" = "Ссылка скопирована";
 "Link rotated. Old URLs stopped working immediately." = "Ссылка обновлена. Старые URL сразу перестали работать.";
 "Linked to Stripe subscription" = "Связано с подпиской Stripe";
@@ -2285,6 +2309,7 @@
 "Listen to 10 hours of stories read aloud a month" = "Слушайте озвучивание статей по 10 часов в месяц";
 "Listen to 10 hours of stories read aloud a week" = "Слушайте озвученные статьи до 10 часов в неделю";
 "Listen to story" = "Прослушать статью";
+"Listening" = "Прослушивание";
 "Listening isn't available right now." = "Прослушивание сейчас недоступно.";
 "Listening limit reached" = "Достигнут лимит прослушивания";
 "Literary Review" = "Литературное обозрение";
@@ -2322,7 +2347,6 @@
 "Login: %@" = "Вход: %@";
 "Logo cleared." = "Логотип удалён.";
 "Logout" = "Выйти";
-"Long" = "Длинный";
 "Long Reads" = "Длинные статьи";
 "Long [preview length]" = "Длинный";
 "Long essays about cities, housing and public transit" = "Большие эссе о городах, жилье и общественном транспорте";
@@ -2490,6 +2514,7 @@
 "Minimum changed characters" = "Минимум изменённых символов";
 "Misc" = "Разное";
 "Mixed" = "Смешанный";
+"Mode" = "Режим";
 "Model" = "Модель";
 "Modified" = "Изменено";
 "Mon" = "пн";
@@ -2929,6 +2954,7 @@
 "On for everyone it reaches" = "Включено для всех, кого это касается";
 "On its way..." = "Уже в пути…";
 "On phones and browsers." = "На телефонах и в браузерах.";
+"On scroll" = "При прокрутке";
 "On scroll or selection" = "При прокрутке или выборе";
 "On since %1$@, turned on by %2$@." = "Включено с %1$@, включил(а) %2$@.";
 "On since %@." = "Включено с %@.";
@@ -3054,6 +3080,9 @@
 "PDF" = "PDF";
 "PO-2026-001" = "PO-2026-001";
 "PO: %@" = "Заказ на покупку: %@";
+"Page" = "Страница";
+"Page %ld" = "Страница %ld";
+"Page %ld of %ld" = "Страница %ld из %ld";
 "Page Down" = "Страница вниз";
 "Page URL" = "URL страницы";
 "Page Up" = "Страница вверх";
@@ -3062,17 +3091,23 @@
 "Page change watchers" = "Отслеживание изменений страниц";
 "Page details" = "Сведения о странице";
 "Page down; next unread story at the bottom" = "Прокрутка вниз; внизу — следующая непрочитанная статья";
+"Page in story" = "Страница статьи";
 "Page title (optional)" = "Заголовок страницы (необязательно)";
 "Page up; previous story at the top" = "Прокрутка вверх; вверху — предыдущая статья";
 "Page watcher deleted." = "Наблюдатель за страницей удалён.";
 "Page watcher saved." = "Наблюдатель за страницей сохранён.";
 "Page watchers & web feeds" = "Отслеживание страниц и веб-ленты";
+"Page width" = "Ширина страницы";
+"Paged" = "Постранично";
+"Paged Reading" = "Постраничное чтение";
 "PagerDuty" = "PagerDuty";
 "Paid" = "Оплачено";
 "Paid on %@" = "Оплачено %@";
 "Paid through" = "Оплачено до";
 "Paid through %@" = "Оплачено до %@";
+"Paper" = "Бумага";
 "Paper band" = "Бумажная полоса";
+"Paper texture" = "Текстура бумаги";
 "Password" = "Пароль";
 "Password + 2FA" = "Пароль и двухфакторная аутентификация";
 "Past %dd" = "За прошедшие %d д";
@@ -3216,7 +3251,6 @@
 "Preview" = "Предпросмотр";
 "Preview email" = "Предпросмотр письма";
 "Preview ended. Premium Archive unlocks full stories" = "Предварительный просмотр завершён. Premium Archive открывает полный текст статей";
-"Preview images" = "Миниатюры изображений";
 "Preview sites" = "Просмотреть сайты";
 "Preview this voice" = "Прослушать образец этого голоса";
 "Preview · %@ left" = "Прослушать · осталось %@";
@@ -3241,6 +3275,7 @@
 "Private" = "Личная";
 "Private channels show here once someone invites @NewsBlur to them in Slack: open the channel and type /invite @NewsBlur. Then press Refresh the list." = "Здесь появятся приватные каналы, когда кто-нибудь пригласит @NewsBlur в них в Slack: откройте канал и введите /invite @NewsBlur. Затем нажмите «Обновить список».";
 "Profiling..." = "Загрузка профиля...";
+"Progress" = "Ход выполнения";
 "Projects timetable shifts, rotation turns, and time-off cover into a live RFC 5545 .ics calendar feed refreshed automatically." = "Преобразует графики смен, ротации и замещения на время отпуска в постоянно обновляемую календарную веб-ленту RFC 5545 .ics.";
 "Prompts" = "Подсказки";
 "Propose a new set of folders. Locked folders still stay." = "Предложить новый набор папок. Заблокированные папки останутся без изменений.";
@@ -3289,6 +3324,7 @@
 "Quote a highlight" = "Цитировать выделенный фрагмент";
 "Quote in Share" = "Цитата при публикации";
 "Quoted post" = "Цитируемая публикация";
+"R" = "R";
 "RECOMMENDED PEOPLE TO FOLLOW" = "НА КОГО ПОДПИСАТЬСЯ";
 "RELATED SITES" = "ПОХОЖИЕ САЙТЫ";
 "RELEVANCE" = "РЕЛЕВАНТНОСТЬ";
@@ -3346,6 +3382,7 @@
 "Reader" = "Читатель";
 "Reading" = "Чтение";
 "Reading %@ sites" = "Читать статьи с %@ сайтов";
+"Reading Footer" = "Нижний колонтитул чтения";
 "Reading Stories" = "Чтение статей";
 "Reading a story" = "Чтение статьи";
 "Reading by folder is only available to" = "Чтение по папкам доступно только для";
@@ -3408,6 +3445,9 @@
 "Related" = "Похожие";
 "Related Sites" = "Похожие сайты";
 "Related sites" = "Похожие сайты";
+"Release for next story" = "Отпустите, чтобы перейти к следующей статье";
+"Release for previous story" = "Отпустите, чтобы перейти к предыдущей статье";
+"Release to cancel" = "Отпустите, чтобы отменить";
 "Relevance" = "Релевантность";
 "Relevance comes with Premium Archive." = "Релевантность доступна в Premium Archive.";
 "Relevance hasn't learned enough from the team's reading to compare stories, and this site has no reading habits yet." = "Релевантности пока недостаточно данных о чтении команды, чтобы сравнивать статьи, а на этом сайте ещё нет истории чтения.";
@@ -3548,6 +3588,9 @@
 "Revoke" = "Отозвать";
 "Revoke API key “%@”?" = "Отозвать API-ключ «%@»?";
 "Revoking..." = "Отзыв доступа…";
+"Rich" = "Насыщенный";
+"Right Footer" = "Правый нижний колонтитул";
+"Right footer hidden. Tap to show reading progress." = "Нижняя панель справа скрыта. Нажмите, чтобы показать ход чтения.";
 "River of News (reading by folder)" = "Поток новостей (чтение по папкам)";
 "Roll the secret" = "Сменить секретный ключ";
 "Roomy" = "Просторный";
@@ -3673,6 +3716,7 @@
 "Scientists explaining new research in plain language" = "Учёные простым языком рассказывают о новых исследованиях";
 "Scope tracking to part of the page, such as #pricing or main .changelog." = "Отслеживайте часть страницы, например #pricing или main .changelog.";
 "Script embed snippet" = "Фрагмент для встраивания скрипта";
+"Scroll" = "Прокрутка";
 "Scroll horizontally" = "Прокручивать по горизонтали";
 "Scroll to Comments" = "Прокрутить до комментариев";
 "Scroll to comments" = "Прокрутить до комментариев";
@@ -3824,6 +3868,7 @@
 "Settings checked today." = "Настройки проверены сегодня.";
 "Shape" = "Форма";
 "Share" = "Поделиться";
+"Share & Send" = "Поделиться и отправить";
 "Share This Story" = "Поделиться этой статьёй";
 "Share This Story…" = "Поделиться этой статьёй…";
 "Share an unguessable public webpage of recent stories from this folder." = "Поделитесь общедоступной веб-страницей с недавними статьями из этой папки, URL которой невозможно угадать.";
@@ -3861,7 +3906,6 @@
 "Shelf" = "Полка";
 "Shift ends %@" = "Смена заканчивается %@";
 "Shopping" = "Покупки";
-"Short" = "Короткий";
 "Short [grid height]" = "Низкая";
 "Short [preview length]" = "Короткий";
 "Short description shown under the page title" = "Краткое описание под заголовком страницы";
@@ -3877,6 +3921,7 @@
 "Show Listen" = "Показать «Чтение вслух»";
 "Show Long Reads" = "Показывать длинные статьи";
 "Show Original Story" = "Показать исходную статью";
+"Show Reading Footer" = "Показать нижнюю панель чтения";
 "Show Save" = "Показать «Сохранить»";
 "Show Share" = "Показывать «Поделиться»";
 "Show Sidebar" = "Показать боковую панель";
@@ -3949,6 +3994,7 @@
 "Single" = "Один";
 "Single Column" = "Одна колонка";
 "Single column" = "Одна колонка";
+"Single page" = "Одна страница";
 "Single sign-on in the iOS and Android apps" = "Единый вход в приложениях для iOS и Android";
 "Single sign-on is part of Premium Team Enterprise" = "Единый вход входит в Premium Team Enterprise";
 "Single sign-on with SAML or OIDC" = "Единый вход через SAML или OIDC";
@@ -4005,16 +4051,16 @@
 "Slack wasn't connected." = "Slack не подключён.";
 "Slack wasn't connected. You pressed Cancel in Slack." = "Slack не удалось подключить. Вы нажали «Отмена» в Slack.";
 "Slate Gray" = "Сланцево-серый";
+"Slim" = "Компактный";
 "Slim stripe" = "Узкая полоса";
 "Slower" = "Медленнее";
 "Small" = "Маленький";
-"Small Left" = "Маленький слева";
-"Small Right" = "Маленький справа";
 "Small [text size]" = "Мелкий";
 "Smoked glass" = "Дымчатое стекло";
 "So far" = "На данный момент";
 "Social" = "Социальные функции";
 "Social OIDC sign-in updated." = "Вход через социальный OIDC обновлён.";
+"Soft" = "Мягкий";
 "Soft tiles" = "Мягкие плитки";
 "Soft tint" = "Мягкий оттенок";
 "Soft wash" = "Мягкая заливка";
@@ -4112,7 +4158,7 @@
 "Steady" = "Ровный";
 "Steady [listen delivery]" = "Ровный";
 "Step %@ of %@" = "Шаг %@ из %@";
-"Sticky bar" = "Закреплённая панель";
+"Sticky" = "Закреплённый";
 "Still to read" = "Ещё не прочитано";
 "Still waiting on" = "Всё ещё ожидается";
 "Stop autoscroll" = "Остановить автопрокрутку";
@@ -4145,6 +4191,9 @@
 "Storing past hour" = "Хранение данных за последний час";
 "Storing yesterday" = "Хранение данных за вчерашний день";
 "Story" = "Статья";
+"Story #" = "Статья №";
+"Story %ld" = "Статья %ld";
+"Story %ld of %ld" = "Статья %ld из %ld";
 "Story & media" = "Статьи и медиа";
 "Story Buttons" = "Кнопки статьи";
 "Story Layout" = "Макет статьи";
@@ -4153,6 +4202,7 @@
 "Story Settings" = "Настройки статьи";
 "Story Style" = "Стиль статьи";
 "Story Titles Style" = "Стиль заголовков статей";
+"Story actions" = "Действия со статьёй";
 "Story cards with thumbnails and excerpts." = "Карточки статей с миниатюрами и фрагментами текста.";
 "Story count" = "Количество статей";
 "Story detail" = "Подробности статьи";
@@ -4164,14 +4214,16 @@
 "Story language" = "Язык статьи";
 "Story list toolbar position" = "Расположение панели инструментов списка статей";
 "Story loaded in Translate. Pick a language to translate." = "Статья загружена в переводчик. Выберите язык для перевода.";
+"Story number" = "Номер статьи";
 "Story options" = "Параметры статьи";
 "Story order" = "Порядок статей";
+"Story progress %" = "Ход чтения статьи %";
 "Story settings" = "Настройки статьи";
 "Story status" = "Статус статьи";
 "Story styles" = "Стили статей";
 "Story summary" = "Краткое описание статьи";
+"Story title" = "Заголовок статьи";
 "Story title (optional)" = "Название статьи (необязательно)";
-"Story title preview" = "Предпросмотр заголовка статьи";
 "Story titles" = "Заголовки статей";
 "Story titles layout" = "Отображение заголовков статей";
 "Story translation" = "Перевод статьи";
@@ -4221,6 +4273,7 @@
 "Sunrise Gold" = "Золото рассвета";
 "Support Forum" = "Форум поддержки";
 "Suppress duplicate alerts when the same story URL or title appears across multiple team feeds." = "Не показывать повторные оповещения, если URL или заголовок одной и той же статьи встречается в нескольких лентах команды.";
+"Swipe" = "Провести пальцем";
 "Swipe from left edge" = "Проведите пальцем от левого края";
 "Swipe from the left edge while reading" = "Во время чтения проведите пальцем от левого края экрана";
 "Swipe left" = "Смахнуть влево";
@@ -4262,8 +4315,10 @@
 "Tags" = "Теги";
 "Take over" = "Взять на себя";
 "Take over this story?" = "Перехватить эту статью?";
+"Tall" = "Высокий";
 "Tall [grid height]" = "Высокая";
 "Tall showcase" = "Высокая витрина";
+"Tap either bottom footer while reading to cycle through options." = "Во время чтения нажимайте на любой нижний колонтитул, чтобы переключать параметры.";
 "Target folder" = "Целевая папка";
 "Target language" = "Целевой язык";
 "Tax ID added" = "Налоговый идентификатор добавлен";
@@ -4385,6 +4440,7 @@
 "Text only" = "Только текст";
 "Text view" = "Текстовый вид";
 "Text view conveniently extracts the story" = "Вид «Текст» удобно извлекает текст статьи";
+"Texture" = "Текстура";
 "That 6-digit authenticator code or recovery code isn't valid." = "Неверный 6-значный код аутентификатора или код восстановления.";
 "That Slack workspace wasn't found." = "Рабочее пространство Slack не найдено.";
 "That change could not be saved" = "Не удалось сохранить это изменение";
@@ -4662,6 +4718,8 @@
 "Tight" = "Компактный";
 "Tile cards" = "Карточки-плитки";
 "Time" = "Время";
+"Time left" = "Осталось времени";
+"Time left in story" = "Время до конца статьи";
 "Time off" = "Отпуск";
 "Time off %1$@ – %2$@" = "Отсутствие: %1$@ – %2$@";
 "Time off from %@" = "Перерыв от %@";
@@ -4806,6 +4864,7 @@
 "Two Rows" = "Два ряда";
 "Two columns" = "Две колонки";
 "Two finger double tap" = "Двойное касание двумя пальцами";
+"Two page" = "Две страницы";
 "Two rows" = "Два ряда";
 "Two-factor authentication disabled." = "Двухфакторная аутентификация отключена.";
 "Two-factor authentication is now required." = "Теперь требуется двухфакторная аутентификация.";
@@ -4870,6 +4929,7 @@
 "Unread" = "Непрочитанные";
 "Unread + Focus" = "Непрочитанные + Фокус";
 "Unread Stories" = "Непрочитанные статьи";
+"Unread count" = "Количество непрочитанных";
 "Unread dot" = "Точка непрочитанного";
 "Unread in %@" = "Непрочитанные в %@";
 "Unread in the folders they're assigned to" = "Непрочитанные статьи в назначенных им папках";
@@ -4963,6 +5023,7 @@
 "Verify your identity first" = "Сначала подтвердите свою личность";
 "Verifying..." = "Проверка…";
 "Version" = "Версия";
+"Vertical" = "Вертикально";
 "Video" = "Видео";
 "View" = "Вид";
 "View Invoice" = "Посмотреть счёт";
@@ -4994,6 +5055,7 @@
 "Watcher active" = "Наблюдатель активен";
 "Watcher names can be up to 160 characters." = "Названия отслеживаемых объектов могут содержать не более 160 символов.";
 "Watchers" = "Наблюдатели";
+"Watercolor" = "Акварель";
 "Weather" = "Погода";
 "Web" = "Веб";
 "Web Feed" = "Веб-лента";
@@ -5068,6 +5130,7 @@
 "Wide thumb" = "Широкая миниатюра";
 "Widely Read Stories" = "Популярные статьи";
 "Widely covered" = "Широко освещается";
+"Widest" = "Самый широкий";
 "Widget Site Stories" = "Статьи сайтов из виджета";
 "Widget Stories" = "Статьи виджета";
 "Widget URL" = "URL виджета";

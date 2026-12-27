@@ -4,13 +4,17 @@ import time
 from urllib.parse import urljoin
 
 import requests
-from django.conf import settings
 from lxml import html as lxml_html
 
 from apps.rss_feeds.models import Feed
+from apps.rss_feeds.text_importer import is_blocked_response
 from apps.statistics.rscrapingbee import RScrapingBee
 from apps.webfeed.models import MWebFeedConfig
-from apps.webfeed.tasks import decode_response_text, extract_image_url
+from apps.webfeed.tasks import (
+    decode_response_text,
+    extract_image_url,
+    fetch_proxied_html,
+)
 from utils import log as logging
 from utils.url_safety import UnsafeUrlError, safe_requests_get, validate_public_url
 
@@ -138,11 +142,12 @@ class WebFeedFetcher:
         except UnsafeUrlError:
             return None
 
-        # Try direct fetch first
+        direct_status = None
         try:
             response = safe_requests_get(self.url, headers=headers, timeout=15, allow_redirects=True)
+            direct_status = response.status_code
             text = decode_response_text(response)
-            if response.status_code == 200 and text:
+            if direct_status == 200 and text and not is_blocked_response(response):
                 # Persisted by record_success / record_failure in fetch()
                 self.config.last_direct_fetch = datetime.datetime.utcnow()
                 return text
@@ -160,51 +165,7 @@ class WebFeedFetcher:
             self.skip_reason = "host is over its daily proxy credit cap"
             return None
 
-        # Fallback to ScrapingBee
-        if getattr(settings, "SCRAPINGBEE_API_KEY", None):
-            try:
-                response = requests.get(
-                    "https://app.scrapingbee.com/api/v1",
-                    params={
-                        "api_key": settings.SCRAPINGBEE_API_KEY,
-                        "url": self.url,
-                        "render_js": "false",
-                        "return_page_source": "true",
-                    },
-                    timeout=15,
-                )
-                RScrapingBee.record_response("webfeed", response, url=self.url)
-                text = decode_response_text(response)
-                if response.status_code == 200 and text:
-                    return text
-            except requests.RequestException:
-                RScrapingBee.record("webfeed", None, url=self.url)
-
-        # Fallback to ScrapeNinja
-        if getattr(settings, "SCRAPENINJA_API_KEY", None):
-            try:
-                response = requests.post(
-                    "https://scrapeninja.p.rapidapi.com/scrape",
-                    headers={
-                        "X-RapidAPI-Key": settings.SCRAPENINJA_API_KEY,
-                        "X-RapidAPI-Host": "scrapeninja.p.rapidapi.com",
-                        "Content-Type": "application/json",
-                    },
-                    json={"url": self.url},
-                    timeout=15,
-                )
-                if response.status_code == 200:
-                    data = response.json()
-                    if data.get("body"):
-                        return data["body"]
-            except requests.RequestException:
-                pass
-
-        logging.debug(
-            "   ***> [%-30s] ~FRWeb Feed: All fetch methods failed for ~SB%s~SN"
-            % (self.feed.log_title[:30], self.url)
-        )
-        return None
+        return fetch_proxied_html(self.url, headers, "webfeed", direct_status, feed=self.feed)
 
     def _recently_fetched_directly(self):
         """True when the site served this feed to a task server without a proxy recently."""

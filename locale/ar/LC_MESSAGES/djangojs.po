@@ -1647,16 +1647,6 @@ msgstr[4] "%(count)s رصيدًا شهريًا للمصنّفات باللغة �
 msgstr[5] "%(count)s رصيد شهريًا للمصنّفات باللغة الطبيعية"
 
 #, python-format
-msgid "%(count)s curated story"
-msgid_plural "%(count)s curated stories"
-msgstr[0] "%(count)s قصة منتقاة"
-msgstr[1] "%(count)s قصة منتقاة"
-msgstr[2] "%(count)s قصتان منتقاتان"
-msgstr[3] "%(count)s قصص منتقاة"
-msgstr[4] "%(count)s قصة منتقاة"
-msgstr[5] "%(count)s قصة منتقاة"
-
-#, python-format
 msgid "%(count)s customized"
 msgid_plural "%(count)s customized"
 msgstr[0] "تم تخصيص %(count)s"
@@ -5465,6 +5455,9 @@ msgstr "نبذة عن هذا المجلد"
 msgid "About this team folder"
 msgstr "نبذة عن مجلد الفريق"
 
+msgid "Above"
+msgstr ""
+
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "بالتأكيد. افتح أداة التدريب وأزل أي إشارة إعجاب أو عدم إعجاب لإعادة ضبطها."
 
@@ -6813,6 +6806,9 @@ msgstr "لم تعثر فلاتر المؤلفين على قصص في هذا ال
 msgid "Author name"
 msgstr "اسم الكاتب"
 
+msgid "Author · Date"
+msgstr "الكاتب · التاريخ"
+
 msgid "Author: "
 msgstr "المؤلف: "
 
@@ -6985,6 +6981,9 @@ msgstr "بدء التدريب"
 msgid "Behavior"
 msgstr "السلوك"
 
+msgid "Below"
+msgstr ""
+
 msgid "Below the story"
 msgstr "أسفل القصة"
 
@@ -7138,9 +7137,6 @@ msgstr "مختصر"
 
 msgid "Briefing"
 msgstr "موجز"
-
-msgid "Briefing Admin"
-msgstr "إدارة الموجز اليومي"
 
 msgid "Briefing Preferences"
 msgstr "تفضيلات الموجز"
@@ -7895,8 +7891,8 @@ msgstr ""
 "مفاتيح NewsBlur الكلاسيكية، بالإضافة إلى الإعدادات الافتراضية للعروض (1–4)، والمجلدات ([ / ])، وعرض النص "
 "(w)، والمظهر (d)، والتفضيلات (,)."
 
-msgid "Classic strip"
-msgstr "شريط كلاسيكي"
+msgid "Classic gradient"
+msgstr "تدرّج كلاسيكي"
 
 msgid "Classic upright"
 msgstr "كلاسيكي عمودي"
@@ -8153,9 +8149,6 @@ msgstr "الأعمدة"
 msgid "Comfortable"
 msgstr "مريح"
 
-msgid "Comfortable spacing: less dense"
-msgstr "تباعد مريح: أقل كثافة"
-
 msgid "Coming up"
 msgstr "التالي"
 
@@ -8198,9 +8191,6 @@ msgstr "دفتر حسابات مضغوط"
 
 msgid "Compact media"
 msgstr "وسائط مضغوطة"
-
-msgid "Compact spacing: more dense"
-msgstr "تباعد مضغوط: أكثر كثافة"
 
 msgid "Company"
 msgstr "الشركة"
@@ -8780,11 +8770,23 @@ msgstr "اسم المرسل المخصص"
 msgid "Customize"
 msgstr "تخصيص"
 
+msgid "Customize Header"
+msgstr ""
+
+msgid "Customize Story"
+msgstr ""
+
 msgid "Customize auto-read by site or folder"
 msgstr "تخصيص القراءة التلقائية حسب الموقع أو المجلد"
 
 msgid "Customize briefing sections and delivery schedule"
 msgstr "خصّص أقسام الموجز وجدول التسليم"
+
+msgid "Customize in Style →"
+msgstr ""
+
+msgid "Customize story titles in Style →"
+msgstr ""
 
 msgid "Customize with Claude Code"
 msgstr "خصّص باستخدام Claude Code"
@@ -8909,6 +8911,9 @@ msgstr "التاريخ"
 
 msgid "Date overrides"
 msgstr "تجاوزات التاريخ"
+
+msgid "Date · Author"
+msgstr "التاريخ · الكاتب"
 
 #, python-format
 msgid "Date: %(value_1)s → %(value_2)s"
@@ -9099,6 +9104,9 @@ msgstr "سجل التسليم لـ %(name)s"
 
 msgid "Density"
 msgstr "الكثافة"
+
+msgid "Density, fonts, and row styles live in the Style menu"
+msgstr ""
 
 msgid "Department, vendor number, or special invoice instructions"
 msgstr "القسم أو رقم المورّد أو تعليمات خاصة بالفاتورة"
@@ -9341,12 +9349,6 @@ msgstr "عدم تنفيذ أي إجراء عند النقر المزدوج"
 
 msgid "Don't see your subreddit? Subscribe directly by name."
 msgstr "ألا ترى مجتمعك على Reddit؟ اشترك مباشرةً باستخدام اسمه."
-
-msgid "Don't show a preview, only show the story title"
-msgstr "لا تعرض معاينة، واعرض عنوان القصة فقط"
-
-msgid "Don't show a thumbnail"
-msgstr "لا تعرض صورة مصغّرة"
 
 msgid "Don't split folders for their size"
 msgstr "عدم تقسيم المجلدات حسب حجمها"
@@ -9795,6 +9797,9 @@ msgstr "مفعّل (إرسال تلقائيًا وفق الجدول)"
 
 msgid "Enabled (teammates can push stories to this connector)"
 msgstr "مفعّل (يمكن لزملاء الفريق إرسال القصص إلى هذا الموصل)"
+
+msgid "End"
+msgstr ""
 
 msgid "End Time off"
 msgstr "إنهاء الإجازة"
@@ -10613,6 +10618,9 @@ msgstr "أيقونة الخلاصة"
 msgid "Feed Push"
 msgstr "دفع الخلاصات"
 
+msgid "Feed bar"
+msgstr "شريط الخلاصات"
+
 msgid "Feed opens:"
 msgstr "مرات فتح الخلاصة:"
 
@@ -10879,8 +10887,8 @@ msgstr "وضع علامة عليه بواسطة %(name)s"
 msgid "Flat"
 msgstr "مسطّح"
 
-msgid "Flat Band + date"
-msgstr "شريط مسطح + التاريخ"
+msgid "Flat band"
+msgstr "شريط مسطح"
 
 msgid "Flat cards"
 msgstr "بطاقات مسطحة"
@@ -11840,6 +11848,9 @@ msgstr[5] "استمع إلى أول %(count)s ثانية بصوت مسموع. ي
 msgid "Hearts"
 msgstr "القلوب"
 
+msgid "Height"
+msgstr "الارتفاع"
+
 msgid ""
 "Held stories flush as a summary when quiet hours end. Only unread escalations and PagerDuty/Opsgenie bypass"
 " quiet hours."
@@ -12157,11 +12168,14 @@ msgstr "مصنّف الصور"
 msgid "Image must be smaller than 5MB"
 msgstr "يجب أن يكون حجم الصورة أقل من 5 ميغابايت"
 
-msgid "Image preview"
-msgstr "معاينة الصورة"
-
 msgid "Image prompt"
 msgstr "موجّه الصورة"
+
+msgid "Image side"
+msgstr ""
+
+msgid "Image size"
+msgstr ""
 
 msgid "Images"
 msgstr "الصور"
@@ -13090,18 +13104,6 @@ msgstr "اللغة والوقت"
 
 msgid "Large"
 msgstr "كبير"
-
-msgid "Large image thumbnail on the left"
-msgstr "صورة مصغّرة كبيرة على اليسار"
-
-msgid "Large image thumbnail on the right"
-msgstr "صورة مصغّرة كبيرة على اليمين"
-
-msgid "Large, left"
-msgstr "كبير، يسار"
-
-msgid "Large, right"
-msgstr "كبير، إلى اليمين"
 
 msgid "Larger lede"
 msgstr "مقدمة أكبر"
@@ -14328,6 +14330,9 @@ msgstr "بيان تطبيق Microsoft Teams الإصدار 1.17"
 
 msgid "Microsoft Teams app"
 msgstr "تطبيق Microsoft Teams"
+
+msgid "Middle"
+msgstr ""
 
 msgid "Minimum change size must be between 0 and 5,000 characters."
 msgstr "يجب أن يكون الحد الأدنى لحجم التغيير بين 0 و5,000 حرف."
@@ -16483,6 +16488,9 @@ msgstr "على الهواتف والمتصفحات."
 msgid "On reload"
 msgstr "عند إعادة التحميل"
 
+msgid "On scroll"
+msgstr "عند التمرير"
+
 #, python-format
 msgid "On since %(date)s, turned on by %(username)s."
 msgstr "مفعّل منذ %(date)s، وشغّله %(username)s."
@@ -17115,6 +17123,9 @@ msgstr "أو الصق أي رمز تعبيري…"
 
 msgid "Or paste the metadata XML"
 msgstr "أو الصق ملف XML للبيانات الوصفية"
+
+msgid "Order"
+msgstr "الترتيب"
 
 msgid "Order: Newest first"
 msgstr "الترتيب: الأحدث أولًا"
@@ -18015,6 +18026,9 @@ msgstr[2] "جارٍ معاينة %(seconds)s ثانيتين. تتيح لك خط�
 msgstr[3] "جارٍ معاينة %(seconds)s ثوانٍ. تتيح لك خطة Premium Archive فتح القصص كاملة"
 msgstr[4] "جارٍ معاينة %(seconds)s ثانية. تتيح لك خطة Premium Archive فتح القصص كاملة"
 msgstr[5] "جارٍ معاينة %(seconds)s ثانية. تتيح لك خطة Premium Archive فتح القصص كاملة"
+
+msgid "Previews & style"
+msgstr ""
 
 msgid "Previous folder"
 msgstr "المجلد السابق"
@@ -19516,6 +19530,9 @@ msgstr "أُبطلت صلاحية مفتاح API للفريق."
 msgid "Rewinding..."
 msgstr "جارٍ الرجوع..."
 
+msgid "Rich"
+msgstr "غني"
+
 msgid "Rich cards for alternative sources"
 msgstr "بطاقات غنية للمصادر البديلة"
 
@@ -19615,9 +19632,6 @@ msgstr "كبسولات مستديرة"
 
 msgid "Row wash"
 msgstr "تظليل الصف"
-
-msgid "Rows in the sidebar and the story list"
-msgstr "الصفوف في الشريط الجانبي وقائمة القصص"
 
 msgid "Ruled card"
 msgstr "بطاقة ذات خطوط"
@@ -21057,9 +21071,6 @@ msgstr "إظهار المجلدات"
 msgid "Show a catch-up card on your dashboard when you return after being away at least this long."
 msgstr "أظهر بطاقة استدراك على لوحة التحكم عند عودتك بعد غياب هذه المدة على الأقل."
 
-msgid "Show a preview of the story"
-msgstr "عرض معاينة للقصة"
-
 msgid "Show all animations"
 msgstr "إظهار كل الرسوم المتحركة"
 
@@ -21676,6 +21687,9 @@ msgstr "استحوذ Slack عليه."
 msgid "Slack wasn't connected. You pressed Cancel in Slack."
 msgstr "لم يتم ربط Slack. ضغطت على «إلغاء» في Slack."
 
+msgid "Slim"
+msgstr "نحيف"
+
 msgid "Slim stripe"
 msgstr "شريط نحيف"
 
@@ -21684,18 +21698,6 @@ msgstr "صغير"
 
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "خلاصات صغيرة ذات أسرع قاعدة مشتركين نموًا"
-
-msgid "Small image thumbnail on the left"
-msgstr "صورة مصغّرة صغيرة على اليسار"
-
-msgid "Small image thumbnail on the right"
-msgstr "صورة مصغّرة صغيرة على اليمين"
-
-msgid "Small, left"
-msgstr "صغير، إلى اليسار"
-
-msgid "Small, right"
-msgstr "صغير، إلى اليمين"
 
 msgid "Smoked glass"
 msgstr "زجاج مدخّن"
@@ -21717,6 +21719,9 @@ msgstr "الاتصالات الاجتماعية"
 
 msgid "Social features"
 msgstr "الميزات الاجتماعية"
+
+msgid "Soft"
+msgstr "ناعم"
 
 msgid "Soft tinted"
 msgstr "بلون خفيف"
@@ -21907,8 +21912,8 @@ msgstr "إجراء مفتاح المسافة"
 msgid "Space bar page down distance as percentage of screen"
 msgstr "مسافة التمرير لأسفل بمفتاح المسافة كنسبة مئوية من الشاشة"
 
-msgid "Spacing"
-msgstr "التباعد"
+msgid "Spacing & fonts"
+msgstr ""
 
 msgid "Spanish"
 msgstr "الإسبانية"
@@ -22096,6 +22101,9 @@ msgstr "إضافة نجمة إلى القصة الحالية أو إزالتها
 msgid "Stars"
 msgstr "النجوم"
 
+msgid "Start"
+msgstr ""
+
 msgid "Start Training Site by Site"
 msgstr "ابدأ التدريب موقعًا تلو الآخر"
 
@@ -22234,8 +22242,8 @@ msgstr "التنقل يسارًا بين عروض الموقع الأصلي وا
 msgid "Step right across Original, Feed, Text, and Story views"
 msgstr "انتقل إلى اليمين بين العرض الأصلي وعرض الخلاصة وعرض النص وعرض القصة"
 
-msgid "Sticky bar"
-msgstr "شريط ثابت"
+msgid "Sticky"
+msgstr "مثبّت"
 
 msgid "Still to read"
 msgstr "لا يزال غير مقروء"
@@ -22430,9 +22438,6 @@ msgstr "تمت المطالبة بالقصة"
 msgid "Story clustering"
 msgstr "تجميع القصص"
 
-msgid "Story content preview"
-msgstr "معاينة محتوى القصة"
-
 msgid "Story flagged"
 msgstr "تم وضع علامة على القصة"
 
@@ -22468,6 +22473,9 @@ msgstr "تم حفظ القصة"
 
 msgid "Story shows in Focus view"
 msgstr "تظهر القصة في عرض التركيز"
+
+msgid "Story title"
+msgstr "عنوان القصة"
 
 msgid "Story titles"
 msgstr "عناوين القصص"
@@ -23120,6 +23128,9 @@ msgstr "عند توليك فريقًا، يحتفظ بحجمه الأقصى. ب�
 msgid "Taking you to the team's folders..."
 msgstr "جارٍ نقلك إلى مجلدات الفريق..."
 
+msgid "Tall"
+msgstr "طويل"
+
 msgid "Tall cinema"
 msgstr "سينما عمودية"
 
@@ -23554,6 +23565,9 @@ msgstr "لم تعثر فلاتر النص على أي قصص في هذا الع�
 
 msgid "Text only"
 msgstr "النص فقط"
+
+msgid "Text previews, image previews, image side, and row styles live in the Style menu"
+msgstr ""
 
 msgid "Text size"
 msgstr "حجم النص"
@@ -24991,9 +25005,6 @@ msgstr "خاصية العنوان"
 
 msgid "Title Regex"
 msgstr "تعبير نمطي للعنوان"
-
-msgid "Title and preview"
-msgstr "العنوان والمعاينة"
 
 #, python-format
 msgid "Title filters found no stories in %(context)s."

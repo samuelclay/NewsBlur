@@ -89,7 +89,7 @@ class ApplicationMetrics:
         )
 
 
-def usage_metrics(request):
+def metrics_authorized(request):
     token = getattr(settings, "OAUTH_METRICS_TOKEN", "")
     if not token:
         try:
@@ -98,7 +98,11 @@ def usage_metrics(request):
             if settings.DEBUG and settings.DOCKERBUILD:
                 token = "local-oauth-metrics"
     supplied = request.headers.get("Authorization", "").encode()
-    if not token or not hmac.compare_digest(supplied, f"OAuthMetrics {token}".encode()):
+    return bool(token) and hmac.compare_digest(supplied, f"OAuthMetrics {token}".encode())
+
+
+def usage_metrics(request):
+    if not metrics_authorized(request):
         return HttpResponse(status=403)
     registry = CollectorRegistry()
     registry.register(ApplicationMetrics())

@@ -40,10 +40,12 @@ from apps.monitor.views import (
     WebFeedUsage,
     XApiUsage,
 )
+from apps.monitor.views.newsblur_kasaro import kasaro_usage
 from apps.oauth.usage import usage_metrics
 
 urlpatterns = [
     path("oauth-usage", usage_metrics, name="oauth_usage"),
+    path("kasaro-usage", kasaro_usage, name="kasaro_usage"),
     url(r"^app-servers?$", AppServers.as_view(), name="app_servers"),
     url(r"^app-times?$", AppTimes.as_view(), name="app_times"),
     url(r"^ask-ai?$", AskAI.as_view(), name="ask_ai"),

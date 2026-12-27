@@ -353,6 +353,9 @@
 "%dd" = "%d日";
 "%dh" = "%d時間";
 "%dm" = "%d分";
+"%ld min left" = "残り%ld分";
+"%ld of %ld" = "%ld／%ld";
+"%ld unread" = "%ld 件の未読";
 "%ldd ago" = "%ld日前";
 "%ldh ago" = "%ld時間前";
 "%ldm ago" = "%ld分前";
@@ -419,6 +422,7 @@
 "7 years (2,555 days)" = "7年（2,555日）";
 "7d" = "7日";
 "90d" = "90日";
+"< 1 min left" = "残り1分未満";
 "< 15/month" = "月15件未満";
 "< 1m" = "1分未満";
 "< 30/month" = "月30件未満";
@@ -709,6 +713,7 @@
 "Analyzing images..." = "画像を分析中...";
 "Android" = "Android";
 "Animals" = "動物";
+"Animation" = "アニメーション";
 "Another folder there already has this name." = "そこにはすでに同じ名前のフォルダーがあります。";
 "Answer" = "回答";
 "Answered" = "回答済み";
@@ -806,6 +811,7 @@
 "Authenticator secret copied." = "認証シークレットをコピーしました。";
 "Author" = "著者";
 "Author avatar" = "著者のアバター";
+"Author · Date" = "著者・日付";
 "Auto" = "自動";
 "Auto follows system appearance" = "システムの外観設定に自動で合わせる";
 "Auto scroll" = "自動スクロール";
@@ -863,6 +869,7 @@
 "Bold" = "太字";
 "Bold tiles" = "太字のタイル";
 "Bold top bar" = "太字のトップバー";
+"Book flip" = "ページめくり";
 "Book reviews of new science fiction and fantasy" = "新作のSF・ファンタジー小説の書評";
 "Bordered" = "枠線付き";
 "Borderless" = "枠線なし";
@@ -870,6 +877,7 @@
 "Both" = "両方";
 "Bottom" = "下";
 "Bottom meter" = "下部メーター";
+"Bottom of story" = "記事の末尾";
 "Bracket counts" = "括弧付きの件数";
 "Branding" = "ブランディング";
 "Branding & white label" = "ブランディングとホワイトラベル";
@@ -940,6 +948,7 @@
 "Cards" = "カード";
 "Category (optional)" = "カテゴリー（任意）";
 "Caught up" = "すべて確認しました";
+"Center gap" = "中央の間隔";
 "Centered serif" = "中央寄せのセリフ体";
 "Change" = "変更";
 "Change Story List" = "記事一覧を変更";
@@ -1052,7 +1061,7 @@
 "Claim" = "請求";
 "Claimed" = "取得済み";
 "Classic frame" = "クラシックフレーム";
-"Classic strip" = "クラシックストリップ";
+"Classic gradient" = "クラシックグラデーション";
 "Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit." = "使用量課金が上限に達すると、分類器とXフィードは一時停止します。上限を設けない場合は空欄にしてください。";
 "Clean hairline" = "細い毛線";
 "Clean mono" = "クリーンなモノクロ";
@@ -1082,6 +1091,7 @@
 "Client workspace deleted." = "クライアントのワークスペースを削除しました。";
 "Client workspace saved." = "クライアントのワークスペースを保存しました。";
 "Client workspaces" = "クライアントのワークスペース";
+"Clock" = "時計";
 "Close" = "閉じる";
 "Close Original View" = "オリジナル表示を閉じる";
 "Close image" = "画像を閉じる";
@@ -1181,6 +1191,7 @@
 "Copyright" = "著作権";
 "Coral Rose" = "コーラルローズ";
 "Corner thumb" = "角のサムネイル";
+"Cotton" = "コットン";
 "Could not completely clear the cache. Please try again." = "キャッシュを完全に消去できませんでした。もう一度お試しください。";
 "Could not reach the server." = "サーバーに接続できませんでした。";
 "Could not save your language. Please try again." = "言語を保存できませんでした。もう一度お試しください。";
@@ -1246,6 +1257,7 @@
 "Critical" = "重大";
 "Curated starter folders" = "厳選されたスターターフォルダー";
 "Curated starter folders help your team populate a new topic folder in one click." = "厳選された初期設定用フォルダーを使えば、ワンクリックでチームの新しいトピックフォルダーに記事を追加できます。";
+"Curl" = "カール";
 "Current plan" = "現在のプラン";
 "Currently stored: %@" = "現在の保存容量：%@";
 "Cursors" = "カーソル";
@@ -1260,6 +1272,7 @@
 "Custom server" = "カスタムサーバー";
 "Custom title (optional)" = "カスタムタイトル（任意）";
 "Customize" = "カスタマイズ";
+"Customize actions…" = "操作をカスタマイズ…";
 "Customize auto-read by site or folder" = "サイトまたはフォルダーごとに自動既読をカスタマイズ";
 "Cycling" = "サイクリング";
 "DNS changes can take a few minutes to show up." = "DNSの変更が反映されるまで数分かかることがあります。";
@@ -1289,6 +1302,7 @@
 "Date" = "日付";
 "Date overrides" = "日付の上書き";
 "Date range" = "期間";
+"Date · Author" = "日付・著者";
 "Dateline" = "日付";
 "Days" = "日数";
 "Days (30–3650, blank = forever)" = "日数（30～3650、空欄は無期限）";
@@ -1425,6 +1439,7 @@
 "Download text" = "テキストをダウンロード";
 "Download timestamped team activity entries (UTC timestamp, action, actor, and JSON details) for compliance reviews." = "コンプライアンス審査用に、タイムスタンプ付きのチームアクティビティ記録（UTCタイムスタンプ、操作、実行者、JSONの詳細）をダウンロードします。";
 "Download using" = "ダウンロード方法";
+"Drag to change the feed and story list width. Double-tap to reset." = "ドラッグしてフィードと記事一覧の幅を変更します。ダブルタップでリセットします。";
 "Due" = "期限";
 "Due %@" = "%@が期限";
 "Duplex" = "デュプレックス";
@@ -1441,6 +1456,7 @@
 "Earlier" = "前";
 "Earlier comments" = "以前のコメント";
 "Edge emblem" = "エッジのエンブレム";
+"Edge tap" = "端をタップ";
 "Edit" = "編集";
 "Edit NewsBlur share…" = "NewsBlurの共有を編集…";
 "Edit Time off" = "休暇を編集";
@@ -1496,6 +1512,7 @@
 "Enabled for story pushes" = "記事のプッシュ通知で有効";
 "End" = "終了";
 "End Time off now" = "休暇を今すぐ終了";
+"End of feed" = "フィードの終わり";
 "Ended" = "終了";
 "Ended on %@" = "%@に終了";
 "Ends" = "終了";
@@ -1679,8 +1696,10 @@
 "Feed List" = "フィード一覧";
 "Feed Title" = "フィードのタイトル";
 "Feed and story list" = "フィードと記事一覧";
+"Feed bar" = "フィードバー";
 "Feed list" = "フィード一覧";
 "Feed list order" = "フィード一覧の順序";
+"Feed name" = "フィード名";
 "Feed source" = "フィードのソース";
 "Feeds" = "フィード";
 "Feeds Style" = "フィードのスタイル";
@@ -1725,8 +1744,9 @@
 "Fire a single spike alert when matching stories hit the threshold within the rolling window." = "一定期間内に条件に一致する記事がしきい値に達した場合、急増アラートを1回だけ送信します。";
 "First read on %@" = "%@に初めて読まれた";
 "First read: %@" = "最初に読んだ人：%@";
+"First story" = "最初の記事";
 "Flat" = "フラット";
-"Flat Band + date" = "フラットバンド＋日付";
+"Flat band" = "フラットバンド";
 "Flat outlined" = "フラット・アウトライン";
 "Flat-team suggestions queue" = "フラットチーム向け提案キュー";
 "Flipboard Mosaic" = "Flipboard モザイク";
@@ -1779,6 +1799,7 @@
 "Font..." = "フォント...";
 "Font…" = "フォント…";
 "Food" = "食べ物";
+"Footer" = "フッター";
 "For %2$@, at a maximum size of %1$@ people" = "%2$@の場合、最大%1$@人";
 "For %@." = "%@向け。";
 "For a value that never changes, add the object ID claim too. Then under \"Who is each person\" here, choose \"An attribute\" and type that claim's name." = "変更されない値には、オブジェクト ID のクレームも追加してください。次に、ここで「各ユーザーを識別する方法」の下にある「属性」を選び、そのクレーム名を入力してください。";
@@ -1920,6 +1941,7 @@
 "Hidden" = "非表示";
 "Hide" = "非表示";
 "Hide Changes" = "変更を非表示";
+"Hide Reading Footer" = "読書フッターを非表示";
 "Hide Sidebar" = "サイドバーを隠す";
 "Hide Story Titles" = "記事タイトルを非表示";
 "Hide Text" = "テキストを非表示";
@@ -1950,6 +1972,7 @@
 "Home" = "ホーム";
 "Hook name (optional)" = "フック名（任意）";
 "Hooks" = "フック";
+"Horizontal" = "横向き";
 "Hourly" = "毎時";
 "How" = "方法";
 "How a post looks in Slack" = "Slackでの投稿の表示例";
@@ -2195,8 +2218,6 @@
 "Language" = "言語";
 "Language:" = "言語：";
 "Large" = "大";
-"Large Left" = "左・大";
-"Large Right" = "右・大";
 "Large [text size]" = "大";
 "Larger lede" = "リード文を大きくする";
 "Last active %@" = "最終アクティブ日時：%@";
@@ -2244,7 +2265,9 @@
 "Ledger" = "台帳";
 "Ledger line" = "罫線";
 "Left" = "左";
+"Left Footer" = "左フッター";
 "Left aligned" = "左揃え";
+"Left footer hidden. Tap to show reading progress." = "左側のフッターは非表示です。タップして読書の進捗を表示します。";
 "Left out. Nothing in this folder changes." = "対象外です。このフォルダー内は変更されません。";
 "Left thumb" = "左の親指";
 "Legal company / organization name" = "法人／組織の正式名称";
@@ -2272,6 +2295,7 @@
 "Liked training here sends the team's notifications: %@ sends Focus stories." = "ここでいいねの学習をするとチームの通知に反映されます。%@ はフォーカス記事を配信します。";
 "Likely relevant" = "関連性が高い可能性あり";
 "Limits" = "上限";
+"Linen" = "リネン";
 "Link copied" = "リンクをコピーしました";
 "Link rotated. Old URLs stopped working immediately." = "リンクを更新しました。以前のURLはすぐに使えなくなりました。";
 "Linked to Stripe subscription" = "Stripeのサブスクリプションにリンク済み";
@@ -2285,6 +2309,7 @@
 "Listen to 10 hours of stories read aloud a month" = "記事の読み上げを月10時間利用";
 "Listen to 10 hours of stories read aloud a week" = "読み上げ記事を週10時間聴取";
 "Listen to story" = "記事を聴く";
+"Listening" = "再生中";
 "Listening isn't available right now." = "現在、読み上げは利用できません。";
 "Listening limit reached" = "再生時間の上限に達しました";
 "Literary Review" = "文学評論";
@@ -2322,7 +2347,6 @@
 "Login: %@" = "ログイン: %@";
 "Logo cleared." = "ロゴをクリアしました。";
 "Logout" = "ログアウト";
-"Long" = "長い";
 "Long Reads" = "長文記事";
 "Long [preview length]" = "長";
 "Long essays about cities, housing and public transit" = "都市、住宅、公共交通についての長文エッセイ";
@@ -2490,6 +2514,7 @@
 "Minimum changed characters" = "変更文字数の最小値";
 "Misc" = "その他";
 "Mixed" = "混合";
+"Mode" = "モード";
 "Model" = "モデル";
 "Modified" = "変更済み";
 "Mon" = "月";
@@ -2929,6 +2954,7 @@
 "On for everyone it reaches" = "対象者全員にオン";
 "On its way..." = "まもなく…";
 "On phones and browsers." = "スマートフォンとブラウザーで。";
+"On scroll" = "スクロール時";
 "On scroll or selection" = "スクロール時または選択時";
 "On since %1$@, turned on by %2$@." = "%1$@から有効、%2$@が有効にしました。";
 "On since %@." = "%@から有効です。";
@@ -3054,6 +3080,9 @@
 "PDF" = "PDF";
 "PO-2026-001" = "PO-2026-001";
 "PO: %@" = "発注書：%@";
+"Page" = "ページ";
+"Page %ld" = "ページ %ld";
+"Page %ld of %ld" = "ページ %ld／%ld";
 "Page Down" = "ページダウン";
 "Page URL" = "ページURL";
 "Page Up" = "ページアップ";
@@ -3062,17 +3091,23 @@
 "Page change watchers" = "ページ変更の監視者";
 "Page details" = "ページの詳細";
 "Page down; next unread story at the bottom" = "Page Downキーでスクロール。下端では次の未読記事を表示";
+"Page in story" = "記事内のページ";
 "Page title (optional)" = "ページタイトル（任意）";
 "Page up; previous story at the top" = "Page Upキーでスクロール。上端では前の記事を表示";
 "Page watcher deleted." = "ページウォッチャーを削除しました。";
 "Page watcher saved." = "ページウォッチャーを保存しました。";
 "Page watchers & web feeds" = "ページ監視とウェブフィード";
+"Page width" = "ページ幅";
+"Paged" = "ページ送り";
+"Paged Reading" = "ページ送りで読む";
 "PagerDuty" = "PagerDuty";
 "Paid" = "有料";
 "Paid on %@" = "支払日：%@";
 "Paid through" = "支払い期限";
 "Paid through %@" = "%@まで支払い済み";
+"Paper" = "紙";
 "Paper band" = "紙の帯";
+"Paper texture" = "紙の質感";
 "Password" = "パスワード";
 "Password + 2FA" = "パスワード＋二要素認証";
 "Past %dd" = "過去%d日間";
@@ -3216,7 +3251,6 @@
 "Preview" = "プレビュー";
 "Preview email" = "メールをプレビュー";
 "Preview ended. Premium Archive unlocks full stories" = "プレビューが終了しました。プレミアムアーカイブで記事全文をお読みいただけます";
-"Preview images" = "プレビュー画像";
 "Preview sites" = "サイトをプレビュー";
 "Preview this voice" = "この音声を試聴";
 "Preview · %@ left" = "プレビュー・残り %@";
@@ -3241,6 +3275,7 @@
 "Private" = "非公開";
 "Private channels show here once someone invites @NewsBlur to them in Slack: open the channel and type /invite @NewsBlur. Then press Refresh the list." = "Slackで誰かが@NewsBlurを招待すると、ここにプライベートチャンネルが表示されます。チャンネルを開いて「/invite @NewsBlur」と入力し、一覧を更新を押してください。";
 "Profiling..." = "プロファイル中...";
+"Progress" = "進捗";
 "Projects timetable shifts, rotation turns, and time-off cover into a live RFC 5545 .ics calendar feed refreshed automatically." = "プロジェクトの勤務シフト、交代勤務、休暇時のカバーを、RFC 5545準拠の.icsカレンダーフィードに変換し、自動更新します。";
 "Prompts" = "プロンプト";
 "Propose a new set of folders. Locked folders still stay." = "新しいフォルダー構成を提案します。ロック中のフォルダーはそのまま残ります。";
@@ -3289,6 +3324,7 @@
 "Quote a highlight" = "ハイライトを引用";
 "Quote in Share" = "共有時に引用";
 "Quoted post" = "引用投稿";
+"R" = "R";
 "RECOMMENDED PEOPLE TO FOLLOW" = "おすすめのフォロー相手";
 "RELATED SITES" = "関連サイト";
 "RELEVANCE" = "関連性";
@@ -3346,6 +3382,7 @@
 "Reader" = "リーダー";
 "Reading" = "読み込み中";
 "Reading %@ sites" = "%@件のサイトを読み込み中";
+"Reading Footer" = "記事下部";
 "Reading Stories" = "記事を読む";
 "Reading a story" = "記事を読んでいるとき";
 "Reading by folder is only available to" = "フォルダー別の閲覧は、次のプランでのみ利用できます";
@@ -3408,6 +3445,9 @@
 "Related" = "関連";
 "Related Sites" = "関連サイト";
 "Related sites" = "関連サイト";
+"Release for next story" = "次の記事へ進むには指を離す";
+"Release for previous story" = "離して前の記事へ";
+"Release to cancel" = "離してキャンセル";
 "Relevance" = "関連度";
 "Relevance comes with Premium Archive." = "関連度順はプレミアムアーカイブに含まれます。";
 "Relevance hasn't learned enough from the team's reading to compare stories, and this site has no reading habits yet." = "関連度の判定には、チームの読書傾向について十分な学習データがありません。また、このサイトにはまだ読書傾向がありません。";
@@ -3548,6 +3588,9 @@
 "Revoke" = "取り消す";
 "Revoke API key “%@”?" = "APIキー「%@」を取り消しますか？";
 "Revoking..." = "取り消しています…";
+"Rich" = "リッチ";
+"Right Footer" = "右フッター";
+"Right footer hidden. Tap to show reading progress." = "右側のフッターは非表示です。タップして読書の進捗を表示します。";
 "River of News (reading by folder)" = "ニュースの流れ（フォルダー別に読む）";
 "Roll the secret" = "シークレットをローテーション";
 "Roomy" = "ゆったり";
@@ -3673,6 +3716,7 @@
 "Scientists explaining new research in plain language" = "新しい研究をわかりやすく解説する科学者";
 "Scope tracking to part of the page, such as #pricing or main .changelog." = "追跡範囲をページの一部に限定します（例：#pricing や main .changelog）。";
 "Script embed snippet" = "スクリプト埋め込みコード";
+"Scroll" = "スクロール";
 "Scroll horizontally" = "横スクロール";
 "Scroll to Comments" = "コメントまでスクロール";
 "Scroll to comments" = "コメントまでスクロール";
@@ -3824,6 +3868,7 @@
 "Settings checked today." = "本日の設定を確認しました。";
 "Shape" = "形状";
 "Share" = "共有";
+"Share & Send" = "共有して送信";
 "Share This Story" = "この記事を共有";
 "Share This Story…" = "この記事を共有…";
 "Share an unguessable public webpage of recent stories from this folder." = "このフォルダーの最近の記事を掲載した、推測されにくい公開ウェブページを共有します。";
@@ -3861,7 +3906,6 @@
 "Shelf" = "棚";
 "Shift ends %@" = "シフト終了：%@";
 "Shopping" = "ショッピング";
-"Short" = "短い";
 "Short [grid height]" = "低";
 "Short [preview length]" = "短";
 "Short description shown under the page title" = "ページタイトルの下に表示される短い説明";
@@ -3877,6 +3921,7 @@
 "Show Listen" = "Listenを表示";
 "Show Long Reads" = "長文記事を表示";
 "Show Original Story" = "元の記事を表示";
+"Show Reading Footer" = "読書フッターを表示";
 "Show Save" = "「保存」を表示";
 "Show Share" = "共有を表示";
 "Show Sidebar" = "サイドバーを表示";
@@ -3949,6 +3994,7 @@
 "Single" = "シングル";
 "Single Column" = "1列表示";
 "Single column" = "1列";
+"Single page" = "単ページ";
 "Single sign-on in the iOS and Android apps" = "iOS・Androidアプリでのシングルサインオン";
 "Single sign-on is part of Premium Team Enterprise" = "シングルサインオンはプレミアム Team Enterprise の一部です";
 "Single sign-on with SAML or OIDC" = "SAMLまたはOIDCによるシングルサインオン";
@@ -4005,16 +4051,16 @@
 "Slack wasn't connected." = "Slackに接続されませんでした。";
 "Slack wasn't connected. You pressed Cancel in Slack." = "Slackに接続できませんでした。Slackで「キャンセル」を選択しました。";
 "Slate Gray" = "スレートグレー";
+"Slim" = "スリム";
 "Slim stripe" = "細いストライプ";
 "Slower" = "遅く";
 "Small" = "小";
-"Small Left" = "左・小";
-"Small Right" = "右・小";
 "Small [text size]" = "小";
 "Smoked glass" = "スモークガラス";
 "So far" = "これまで";
 "Social" = "ソーシャル";
 "Social OIDC sign-in updated." = "ソーシャル OIDC のサインイン設定を更新しました。";
+"Soft" = "ソフト";
 "Soft tiles" = "ソフトタイル";
 "Soft tint" = "淡い色合い";
 "Soft wash" = "ソフトウォッシュ";
@@ -4112,7 +4158,7 @@
 "Steady" = "安定";
 "Steady [listen delivery]" = "安定した";
 "Step %@ of %@" = "%@／%@のステップ";
-"Sticky bar" = "固定バー";
+"Sticky" = "固定";
 "Still to read" = "未読";
 "Still waiting on" = "まだ待機中：";
 "Stop autoscroll" = "自動スクロールを停止";
@@ -4145,6 +4191,9 @@
 "Storing past hour" = "過去1時間分を保存中";
 "Storing yesterday" = "昨日分を保存中";
 "Story" = "記事";
+"Story #" = "記事番号";
+"Story %ld" = "記事 %ld";
+"Story %ld of %ld" = "記事 %ld／%ld";
 "Story & media" = "記事とメディア";
 "Story Buttons" = "記事のボタン";
 "Story Layout" = "記事のレイアウト";
@@ -4153,6 +4202,7 @@
 "Story Settings" = "記事の設定";
 "Story Style" = "記事のスタイル";
 "Story Titles Style" = "記事タイトルのスタイル";
+"Story actions" = "記事の操作";
 "Story cards with thumbnails and excerpts." = "サムネイルと抜粋付きの記事カード。";
 "Story count" = "記事数";
 "Story detail" = "記事の詳細";
@@ -4164,14 +4214,16 @@
 "Story language" = "記事の言語";
 "Story list toolbar position" = "記事リストのツールバー位置";
 "Story loaded in Translate. Pick a language to translate." = "記事を翻訳ツールに読み込みました。翻訳する言語を選択してください。";
+"Story number" = "記事番号";
 "Story options" = "記事のオプション";
 "Story order" = "記事の順序";
+"Story progress %" = "記事の進捗率";
 "Story settings" = "記事の設定";
 "Story status" = "記事の状態";
 "Story styles" = "記事のスタイル";
 "Story summary" = "記事の要約";
+"Story title" = "記事タイトル";
 "Story title (optional)" = "記事のタイトル（任意）";
-"Story title preview" = "記事タイトルのプレビュー";
 "Story titles" = "記事のタイトル";
 "Story titles layout" = "記事タイトルのレイアウト";
 "Story translation" = "記事の翻訳";
@@ -4221,6 +4273,7 @@
 "Sunrise Gold" = "サンライズゴールド";
 "Support Forum" = "サポートフォーラム";
 "Suppress duplicate alerts when the same story URL or title appears across multiple team feeds." = "同じ記事の URL またはタイトルが複数のチームフィードにある場合、重複するアラートを抑制します。";
+"Swipe" = "スワイプ";
 "Swipe from left edge" = "画面左端からスワイプ";
 "Swipe from the left edge while reading" = "記事を読んでいるときに左端からスワイプ";
 "Swipe left" = "左にスワイプ";
@@ -4262,8 +4315,10 @@
 "Tags" = "タグ";
 "Take over" = "引き継ぐ";
 "Take over this story?" = "この記事を引き継ぎますか？";
+"Tall" = "縦長";
 "Tall [grid height]" = "高";
 "Tall showcase" = "縦長ショーケース";
+"Tap either bottom footer while reading to cycle through options." = "記事を読んでいるときに、下部のフッターをどちらかタップするとオプションを切り替えられます。";
 "Target folder" = "移動先フォルダー";
 "Target language" = "対象言語";
 "Tax ID added" = "税務識別番号を追加しました";
@@ -4385,6 +4440,7 @@
 "Text only" = "テキストのみ";
 "Text view" = "テキスト表示";
 "Text view conveniently extracts the story" = "テキスト表示では記事の本文を手軽に抽出できます";
+"Texture" = "テクスチャ";
 "That 6-digit authenticator code or recovery code isn't valid." = "6桁の認証コードまたはリカバリーコードが無効です。";
 "That Slack workspace wasn't found." = "そのSlackワークスペースが見つかりませんでした。";
 "That change could not be saved" = "変更を保存できませんでした";
@@ -4662,6 +4718,8 @@
 "Tight" = "詰める";
 "Tile cards" = "タイルカード";
 "Time" = "時刻";
+"Time left" = "残り時間";
+"Time left in story" = "記事の残り時間";
 "Time off" = "休暇";
 "Time off %1$@ – %2$@" = "%1$@～%2$@の休暇";
 "Time off from %@" = "%@からの休暇";
@@ -4806,6 +4864,7 @@
 "Two Rows" = "2行";
 "Two columns" = "2列";
 "Two finger double tap" = "2本指でダブルタップ";
+"Two page" = "見開きページ";
 "Two rows" = "2行";
 "Two-factor authentication disabled." = "2要素認証は無効です。";
 "Two-factor authentication is now required." = "2要素認証が必須になりました。";
@@ -4870,6 +4929,7 @@
 "Unread" = "未読";
 "Unread + Focus" = "未読＋フォーカス";
 "Unread Stories" = "未読の記事";
+"Unread count" = "未読数";
 "Unread dot" = "未読ドット";
 "Unread in %@" = "%@ の未読記事";
 "Unread in the folders they're assigned to" = "割り当てられたフォルダー内の未読記事";
@@ -4963,6 +5023,7 @@
 "Verify your identity first" = "先に本人確認をしてください";
 "Verifying..." = "確認中…";
 "Version" = "バージョン";
+"Vertical" = "縦方向";
 "Video" = "動画";
 "View" = "表示";
 "View Invoice" = "請求書を表示";
@@ -4994,6 +5055,7 @@
 "Watcher active" = "監視機能が有効";
 "Watcher names can be up to 160 characters." = "ウォッチャー名は160文字以内で入力してください。";
 "Watchers" = "ウォッチャー";
+"Watercolor" = "水彩";
 "Weather" = "天気";
 "Web" = "ウェブ";
 "Web Feed" = "ウェブフィード";
@@ -5068,6 +5130,7 @@
 "Wide thumb" = "幅広のサムネイル";
 "Widely Read Stories" = "よく読まれている記事";
 "Widely covered" = "広く取り上げられている";
+"Widest" = "最大幅";
 "Widget Site Stories" = "ウィジェットのサイト記事";
 "Widget Stories" = "ウィジェットの記事";
 "Widget URL" = "ウィジェット URL";

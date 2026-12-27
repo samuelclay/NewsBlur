@@ -272,6 +272,14 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
         display: none;
     }
 
+    body.NB-image-preview-none & .NB-storytitles-story-image-container {
+        display: none !important;
+    }
+
+    body.NB-content-preview-title & .NB-storytitles-content-preview {
+        display: none !important;
+    }
+
     /* Match the row selector in story_titles.css so the shape wins over stretch and
      * the minimum height, while the selected side and thumbnail size still set the width. */
     body:is(.NB-st-image-square, .NB-st-image-wide):where(:not(.NB-st-row-timeline, .NB-st-row-front, .NB-st-row-gazette.NB-st-variant-front-page, .NB-st-row-cover, .NB-st-row-banner, .NB-st-row-card.NB-st-variant-banner, .NB-st-row-duplex)) &:is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
@@ -294,9 +302,10 @@ body :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cl
 /* ---- Where the byline sits ----
  * The byline changes rows as a unit. Rows are title, preview, byline as
  * built. Grid (story_titles_grid.css) and Magazine (story_titles_magazine.css) manage their own
- * independent presets. The one-line List style has a single row, so it is left alone. */
+ * independent presets. Wire (story_titles_rows.css) handles NB-st-place-above horizontally,
+ * fixed-geometry layouts own their own grid areas, and one-line List has a single row. */
 
-body:is(.NB-st-place-above, .NB-st-place-between) :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
+body:is(.NB-st-place-above, .NB-st-place-between):where(:not(.NB-st-row-wire, .NB-st-row-timeline, .NB-st-row-front, .NB-st-row-gazette.NB-st-variant-front-page, .NB-st-row-dateline, .NB-st-row-block, .NB-st-row-cover, .NB-st-row-banner, .NB-st-row-card.NB-st-variant-banner, .NB-st-row-duplex)) :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
     --st-first: 1;
     --st-rows: auto auto 1fr;
 
@@ -313,7 +322,7 @@ body:is(.NB-st-place-above, .NB-st-place-between) :is(#story_titles, .NB-story-t
     }
 }
 
-body.NB-st-place-between :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
+body.NB-st-place-between:where(:not(.NB-st-row-wire, .NB-st-row-timeline, .NB-st-row-front, .NB-st-row-gazette.NB-st-variant-front-page, .NB-st-row-dateline, .NB-st-row-block, .NB-st-row-cover, .NB-st-row-banner, .NB-st-row-card.NB-st-variant-banner, .NB-st-row-duplex)) :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
     --st-title-row: var(--st-first);
     --st-meta-row: calc(var(--st-first) + 1);
 
@@ -330,7 +339,7 @@ body.NB-st-place-between :is(#story_titles, .NB-story-titles) .NB-story-title:no
     }
 }
 
-body.NB-st-place-above :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
+body.NB-st-place-above:where(:not(.NB-st-row-wire, .NB-st-row-timeline, .NB-st-row-front, .NB-st-row-gazette.NB-st-variant-front-page, .NB-st-row-dateline, .NB-st-row-block, .NB-st-row-cover, .NB-st-row-banner, .NB-st-row-card.NB-st-variant-banner, .NB-st-row-duplex)) :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
     --st-meta-row: var(--st-first);
     --st-title-row: calc(var(--st-first) + 1);
 
@@ -351,6 +360,65 @@ body.NB-st-place-above :is(#story_titles, .NB-story-titles) .NB-story-title:not(
     & .NB-storytitles-sentiment,
     & .NB-story-manage-icon {
         grid-row: var(--st-title-row);
+    }
+}
+
+/* Split byline: in river/folder views with Site name visible, lift Site above the title while
+ * Author, Date, and Flags stay on the bottom row. Single-feed views and site-off stay on the
+ * clean combined bottom row with no empty header above the title. */
+body.NB-st-place-split:not(.NB-st-site-off):where(:not(.NB-st-row-wire, .NB-st-row-timeline, .NB-st-row-front, .NB-st-row-gazette.NB-st-variant-front-page, .NB-st-row-dateline, .NB-st-row-block, .NB-st-row-cover, .NB-st-row-banner, .NB-st-row-card.NB-st-variant-banner, .NB-st-row-duplex)) :is(#story_titles, .NB-story-titles) .NB-story-title.NB-is-river:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
+    --st-title-row: 2;
+    --st-rows: auto auto 1fr auto;
+    --st-areas:
+        "dot feed image"
+        "dot title image"
+        "dot preview image"
+        "dot byline image";
+
+    body:is(.NB-image-preview-small-left, .NB-image-preview-large-left) & {
+        --st-areas:
+            "image dot feed"
+            "image dot title"
+            "image dot preview"
+            "image dot byline";
+    }
+
+    & .NB-storytitles-byline {
+        display: contents;
+        container-type: normal;
+    }
+
+    & .NB-story-feed {
+        grid-area: feed;
+        margin-top: 0 !important;
+        margin-bottom: 4px !important;
+    }
+
+    & .NB-storytitles-title {
+        margin-top: 0 !important;
+    }
+
+    /* The unread mark stays beside the title, under the site name. */
+    & .NB-storytitles-sentiment,
+    & .NB-story-manage-icon {
+        grid-row: 2;
+    }
+
+    & .NB-storytitles-meta {
+        grid-area: byline;
+        display: grid;
+        grid-template-areas: "author date flags";
+        grid-template-columns: auto var(--st-date-track) var(--st-flags-track);
+        container: story-meta / inline-size;
+        min-width: 0;
+        align-items: start;
+    }
+
+    /* Bottom row starts with Author (or Date when Author is off/empty): no leading middot. */
+    & .NB-storytitles-author::before,
+    &:not(:has(.NB-storytitles-author:not(:empty))) .story_date::before,
+    body.NB-st-author-off & .story_date::before {
+        content: none;
     }
 }
 
@@ -419,6 +487,47 @@ body.NB-st-dot-off :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-
     & .NB-story-manage-icon {
         width: 14px !important;
         justify-self: end;
+    }
+}
+
+/* ---- Customizable Author/Date order (Split and List) ----
+ * story_titles_options.css: swaps Date before Author across combined bylines, Split bylines,
+ * and fixed layouts (Front Page and Wire handle their own grids in story_titles_rows.css).
+ * Ignored on Dateline (date lives in the clock rail) and st_meta=time (date pins right). */
+
+body.NB-st-order-date-author:not(.NB-st-meta-time):not(.NB-st-row-dateline):not(.NB-st-row-wire) :is(#story_titles, .NB-story-titles) .NB-story-title:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
+    & .NB-storytitles-byline {
+        grid-template-areas: "feed date author flags";
+        grid-template-columns: fit-content(52%) var(--st-date-track) auto var(--st-flags-track);
+    }
+
+    /* In single-feed or site-off combined bylines, Date leads with no middot and Author takes
+     * the separator whenever Date is visible. */
+    &.NB-is-single-feed .story_date::before,
+    &:not(:has(.NB-story-feed)) .story_date::before,
+    body.NB-st-site-off & .story_date::before {
+        content: none;
+    }
+
+    body:not(.NB-st-time-off) &.NB-is-single-feed .NB-storytitles-author:not(:empty)::before,
+    body:not(.NB-st-time-off) &:not(:has(.NB-story-feed)) .NB-storytitles-author:not(:empty)::before,
+    body.NB-st-site-off:not(.NB-st-time-off) & .NB-storytitles-author:not(:empty)::before {
+        content: var(--st-sep, "\00B7");
+    }
+}
+
+body.NB-st-place-split.NB-st-order-date-author:not(.NB-st-site-off):not(.NB-st-meta-time):where(:not(.NB-st-row-wire, .NB-st-row-timeline, .NB-st-row-front, .NB-st-row-gazette.NB-st-variant-front-page, .NB-st-row-dateline, .NB-st-row-block, .NB-st-row-cover, .NB-st-row-banner, .NB-st-row-card.NB-st-variant-banner, .NB-st-row-duplex)) :is(#story_titles, .NB-story-titles) .NB-story-title.NB-is-river:not(.NB-story-title-cluster):not(.NB-story-cluster-detail-item):is(.NB-story-title-split, body:not(.NB-list-style-single) .NB-story-title-list) {
+    & .NB-storytitles-meta {
+        grid-template-areas: "date author flags";
+        grid-template-columns: var(--st-date-track) auto var(--st-flags-track);
+    }
+
+    & .story_date::before {
+        content: none;
+    }
+
+    body:not(.NB-st-time-off) & .NB-storytitles-author:not(:empty)::before {
+        content: var(--st-sep, "\00B7");
     }
 }
 

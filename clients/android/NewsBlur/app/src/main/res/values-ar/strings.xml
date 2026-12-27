@@ -65,7 +65,14 @@
     <string name="reader_style_group_story_text">نص القصة</string>
     <string name="reader_style_group_story_header">ترويسة القصة</string>
     <string name="reader_style_group_tags">الوسوم</string>
+    <string name="reader_style_group_feed_bar">شريط الخلاصات</string>
     <string name="reader_style_group_actions">الإجراءات</string>
+    <string name="reader_style_sticky">مثبّت</string>
+    <string name="reader_style_off">إيقاف</string>
+    <string name="reader_style_on_scroll">عند التمرير</string>
+    <string name="reader_style_rich">غني</string>
+    <string name="reader_style_slim">نحيف</string>
+    <string name="reader_style_story_title">عنوان القصة</string>
     <string name="reader_style_unread_counts">أعداد القصص غير المقروءة</string>
     <string name="reader_style_square">مربع</string>
     <string name="reader_style_round">مستدير</string>

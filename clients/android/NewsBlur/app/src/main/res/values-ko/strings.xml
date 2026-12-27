@@ -65,7 +65,14 @@
     <string name="reader_style_group_story_text">스토리 텍스트</string>
     <string name="reader_style_group_story_header">스토리 헤더</string>
     <string name="reader_style_group_tags">태그</string>
+    <string name="reader_style_group_feed_bar">피드 바</string>
     <string name="reader_style_group_actions">작업</string>
+    <string name="reader_style_sticky">고정</string>
+    <string name="reader_style_off">끄기</string>
+    <string name="reader_style_on_scroll">스크롤할 때</string>
+    <string name="reader_style_rich">리치</string>
+    <string name="reader_style_slim">슬림</string>
+    <string name="reader_style_story_title">스토리 제목</string>
     <string name="reader_style_unread_counts">읽지 않은 스토리 수</string>
     <string name="reader_style_square">정사각형</string>
     <string name="reader_style_round">둥근</string>

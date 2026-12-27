@@ -14,11 +14,18 @@ class JSONFetcher:
         self.feed = feed
         self.options = options or {}
 
-    def fetch(self, address, raw_feed):
+    def fetch(self, address, raw_feed, *, require_feed=False):
         if not address:
             address = self.feed.feed_address
 
         json_feed = decode(raw_feed.content)
+        # A proxy can serve a JSON error with status 200. utils/feed_fetcher.py
+        if (
+            require_feed
+            and not self.is_wp_json(json_feed)
+            and not (isinstance(json_feed, dict) and isinstance(json_feed.get("items"), list))
+        ):
+            return
         if not json_feed:
             logging.debug("   ***> [%-30s] ~FRJSON fetch failed: %s" % (self.feed.log_title[:30], address))
             return

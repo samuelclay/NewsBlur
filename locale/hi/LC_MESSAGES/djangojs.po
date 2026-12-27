@@ -1476,12 +1476,6 @@ msgstr[0] "प्राकृतिक भाषा के क्लासिफ
 msgstr[1] "प्राकृतिक भाषा के क्लासिफ़ायर के लिए हर महीने %(count)s क्रेडिट"
 
 #, python-format
-msgid "%(count)s curated story"
-msgid_plural "%(count)s curated stories"
-msgstr[0] "%(count)s चुना हुआ लेख"
-msgstr[1] "%(count)s चुने हुए लेख"
-
-#, python-format
 msgid "%(count)s customized"
 msgid_plural "%(count)s customized"
 msgstr[0] "%(count)s कस्टमाइज़ किया गया"
@@ -4401,6 +4395,9 @@ msgstr "इस फ़ोल्डर के बारे में"
 msgid "About this team folder"
 msgstr "इस टीम फ़ोल्डर के बारे में"
 
+msgid "Above"
+msgstr ""
+
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "बिल्कुल। ट्रेनर खोलें और उसे रीसेट करने के लिए कोई भी थम्स अप या थम्स डाउन हटा दें।"
 
@@ -5645,6 +5642,9 @@ msgstr "लेखक फ़िल्टर को इस दृश्य मे�
 msgid "Author name"
 msgstr "लेखक का नाम"
 
+msgid "Author · Date"
+msgstr "लेखक · तारीख"
+
 msgid "Author: "
 msgstr "लेखक: "
 
@@ -5813,6 +5813,9 @@ msgstr "प्रशिक्षण शुरू करें"
 msgid "Behavior"
 msgstr "व्यवहार"
 
+msgid "Below"
+msgstr ""
+
 msgid "Below the story"
 msgstr "लेख के नीचे"
 
@@ -5966,9 +5969,6 @@ msgstr "संक्षिप्त"
 
 msgid "Briefing"
 msgstr "ब्रीफ़िंग"
-
-msgid "Briefing Admin"
-msgstr "ब्रीफ़िंग व्यवस्थापक"
 
 msgid "Briefing Preferences"
 msgstr "ब्रीफ़िंग प्राथमिकताएँ"
@@ -6711,8 +6711,8 @@ msgstr ""
 "क्लासिक NewsBlur कुंजियों के साथ दृश्यों (1–4), फ़ोल्डरों ([ / ]), टेक्स्ट दृश्य (w), थीम (d) और "
 "प्राथमिकताओं (,) के डिफ़ॉल्ट शॉर्टकट।"
 
-msgid "Classic strip"
-msgstr "क्लासिक पट्टी"
+msgid "Classic gradient"
+msgstr "क्लासिक ग्रेडिएंट"
 
 msgid "Classic upright"
 msgstr "क्लासिक सीधा"
@@ -6963,9 +6963,6 @@ msgstr "स्तंभ"
 msgid "Comfortable"
 msgstr "आरामदायक"
 
-msgid "Comfortable spacing: less dense"
-msgstr "आरामदायक अंतर: कम सघन"
-
 msgid "Coming up"
 msgstr "आगे आने वाले"
 
@@ -7008,9 +7005,6 @@ msgstr "कॉम्पैक्ट लेज़र"
 
 msgid "Compact media"
 msgstr "कॉम्पैक्ट मीडिया"
-
-msgid "Compact spacing: more dense"
-msgstr "सघन अंतराल: अधिक सघन"
 
 msgid "Company"
 msgstr "कंपनी"
@@ -7586,11 +7580,23 @@ msgstr "कस्टम प्रेषक नाम"
 msgid "Customize"
 msgstr "अनुकूलित करें"
 
+msgid "Customize Header"
+msgstr ""
+
+msgid "Customize Story"
+msgstr ""
+
 msgid "Customize auto-read by site or folder"
 msgstr "साइट या फ़ोल्डर के अनुसार ऑटो-रीड कस्टमाइज़ करें"
 
 msgid "Customize briefing sections and delivery schedule"
 msgstr "ब्रीफ़िंग के अनुभाग और डिलीवरी शेड्यूल अनुकूलित करें"
+
+msgid "Customize in Style →"
+msgstr ""
+
+msgid "Customize story titles in Style →"
+msgstr ""
 
 msgid "Customize with Claude Code"
 msgstr "Claude Code से अनुकूलित करें"
@@ -7715,6 +7721,9 @@ msgstr "तारीख"
 
 msgid "Date overrides"
 msgstr "तारीख़ के अपवाद"
+
+msgid "Date · Author"
+msgstr "तारीख · लेखक"
 
 #, python-format
 msgid "Date: %(value_1)s → %(value_2)s"
@@ -7901,6 +7910,9 @@ msgstr "%(name)s के लिए डिलीवरी लॉग"
 
 msgid "Density"
 msgstr "घनत्व"
+
+msgid "Density, fonts, and row styles live in the Style menu"
+msgstr ""
 
 msgid "Department, vendor number, or special invoice instructions"
 msgstr "विभाग, विक्रेता संख्या या इनवॉइस के लिए विशेष निर्देश"
@@ -8145,12 +8157,6 @@ msgstr "डबल-क्लिक पर कुछ न करें"
 
 msgid "Don't see your subreddit? Subscribe directly by name."
 msgstr "अपना सबरेडिट नहीं दिख रहा? नाम से सीधे सदस्यता लें।"
-
-msgid "Don't show a preview, only show the story title"
-msgstr "पूर्वावलोकन न दिखाएँ, सिर्फ़ लेख का शीर्षक दिखाएँ"
-
-msgid "Don't show a thumbnail"
-msgstr "थंबनेल न दिखाएँ"
 
 msgid "Don't split folders for their size"
 msgstr "फ़ोल्डरों को उनके आकार के आधार पर न बाँटें"
@@ -8597,6 +8603,9 @@ msgstr "चालू (निर्धारित समय पर अपने 
 
 msgid "Enabled (teammates can push stories to this connector)"
 msgstr "सक्षम (टीम के साथी इस कनेक्टर पर लेख भेज सकते हैं)"
+
+msgid "End"
+msgstr ""
 
 msgid "End Time off"
 msgstr "समय-अवकाश समाप्त करें"
@@ -9394,6 +9403,9 @@ msgstr "फ़ीड आइकन"
 msgid "Feed Push"
 msgstr "फ़ीड पुश"
 
+msgid "Feed bar"
+msgstr "फ़ीड बार"
+
 msgid "Feed opens:"
 msgstr "फ़ीड खुलती हैं:"
 
@@ -9662,8 +9674,8 @@ msgstr "%(name)s ने फ़्लैग किया"
 msgid "Flat"
 msgstr "समतल"
 
-msgid "Flat Band + date"
-msgstr "सादा बैंड + तारीख"
+msgid "Flat band"
+msgstr "फ़्लैट बैंड"
 
 msgid "Flat cards"
 msgstr "समतल कार्ड"
@@ -10593,6 +10605,9 @@ msgstr[1] "पहले %(count)s सेकंड सुनें। Premium Arc
 msgid "Hearts"
 msgstr "दिल"
 
+msgid "Height"
+msgstr "ऊँचाई"
+
 msgid ""
 "Held stories flush as a summary when quiet hours end. Only unread escalations and PagerDuty/Opsgenie bypass"
 " quiet hours."
@@ -10908,11 +10923,14 @@ msgstr "छवि क्लासिफ़ायर"
 msgid "Image must be smaller than 5MB"
 msgstr "तस्वीर 5MB से छोटी होनी चाहिए"
 
-msgid "Image preview"
-msgstr "छवि पूर्वावलोकन"
-
 msgid "Image prompt"
 msgstr "छवि प्रॉम्प्ट"
+
+msgid "Image side"
+msgstr ""
+
+msgid "Image size"
+msgstr ""
 
 msgid "Images"
 msgstr "छवियाँ"
@@ -11812,18 +11830,6 @@ msgstr "भाषा और समय"
 
 msgid "Large"
 msgstr "बड़ा"
-
-msgid "Large image thumbnail on the left"
-msgstr "बाईं ओर बड़ा छवि थंबनेल"
-
-msgid "Large image thumbnail on the right"
-msgstr "दाईं ओर बड़ा थंबनेल"
-
-msgid "Large, left"
-msgstr "बड़ा, बाईं ओर"
-
-msgid "Large, right"
-msgstr "बड़ा, दाईं ओर"
 
 msgid "Larger lede"
 msgstr "बड़ा परिचयात्मक पाठ"
@@ -12928,6 +12934,9 @@ msgstr "Microsoft Teams App Manifest v1.17"
 
 msgid "Microsoft Teams app"
 msgstr "Microsoft Teams ऐप"
+
+msgid "Middle"
+msgstr ""
 
 msgid "Minimum change size must be between 0 and 5,000 characters."
 msgstr "न्यूनतम बदलाव का आकार 0 से 5,000 वर्णों के बीच होना चाहिए।"
@@ -15001,6 +15010,9 @@ msgstr "फ़ोन और ब्राउज़र पर।"
 msgid "On reload"
 msgstr "पुनः लोड करने पर"
 
+msgid "On scroll"
+msgstr "स्क्रॉल करने पर"
+
 #, python-format
 msgid "On since %(date)s, turned on by %(username)s."
 msgstr "%(date)s से चालू है, %(username)s ने चालू किया।"
@@ -15611,6 +15623,9 @@ msgstr "या कोई भी इमोजी पेस्ट करें…"
 
 msgid "Or paste the metadata XML"
 msgstr "या मेटाडेटा XML चिपकाएँ"
+
+msgid "Order"
+msgstr "क्रम"
 
 msgid "Order: Newest first"
 msgstr "क्रम: नवीनतम पहले"
@@ -16480,6 +16495,9 @@ msgid "Previewing %(seconds)s second. Premium Archive unlocks full stories"
 msgid_plural "Previewing %(seconds)s seconds. Premium Archive unlocks full stories"
 msgstr[0] "%(seconds)s सेकंड का प्रीव्यू चल रहा है। Premium Archive से पूरे लेख सुनने की सुविधा मिलती है"
 msgstr[1] "%(seconds)s सेकंड का प्रीव्यू चल रहा है। Premium Archive से पूरे लेख सुनने की सुविधा मिलती है"
+
+msgid "Previews & style"
+msgstr ""
 
 msgid "Previous folder"
 msgstr "पिछला फ़ोल्डर"
@@ -17932,6 +17950,9 @@ msgstr "टीम API कुंजी रद्द की गई।"
 msgid "Rewinding..."
 msgstr "पीछे जा रहे हैं..."
 
+msgid "Rich"
+msgstr "रिच"
+
 msgid "Rich cards for alternative sources"
 msgstr "वैकल्पिक स्रोतों के लिए समृद्ध कार्ड"
 
@@ -18029,9 +18050,6 @@ msgstr "गोल किनारे वाले पिल"
 
 msgid "Row wash"
 msgstr "पंक्ति का हल्का रंग"
-
-msgid "Rows in the sidebar and the story list"
-msgstr "साइडबार और लेख सूची की पंक्तियाँ"
 
 msgid "Ruled card"
 msgstr "रेखांकित कार्ड"
@@ -19420,9 +19438,6 @@ msgstr ""
 "इतनी देर या उससे ज़्यादा समय तक अनुपस्थित रहने के बाद लौटने पर अपने डैशबोर्ड पर स्थिति से अवगत कराने वाला "
 "कार्ड दिखाएँ।"
 
-msgid "Show a preview of the story"
-msgstr "लेख का पूर्वावलोकन दिखाएँ"
-
 msgid "Show all animations"
 msgstr "सभी एनिमेशन दिखाएँ"
 
@@ -19983,6 +19998,9 @@ msgstr "Slack ने वह ले लिया।"
 msgid "Slack wasn't connected. You pressed Cancel in Slack."
 msgstr "Slack कनेक्ट नहीं हुआ। आपने Slack में रद्द करें दबाया।"
 
+msgid "Slim"
+msgstr "संक्षिप्त"
+
 msgid "Slim stripe"
 msgstr "पतली पट्टी"
 
@@ -19991,18 +20009,6 @@ msgstr "छोटा"
 
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "सबसे तेज़ी से बढ़ते सब्सक्राइबर वाली छोटी फ़ीड"
-
-msgid "Small image thumbnail on the left"
-msgstr "बाईं ओर छोटा छवि थंबनेल"
-
-msgid "Small image thumbnail on the right"
-msgstr "दाईं ओर छोटा छवि थंबनेल"
-
-msgid "Small, left"
-msgstr "छोटा, बाईं ओर"
-
-msgid "Small, right"
-msgstr "छोटा, दाईं ओर"
 
 msgid "Smoked glass"
 msgstr "धुँधला काँच"
@@ -20024,6 +20030,9 @@ msgstr "सोशल कनेक्शन"
 
 msgid "Social features"
 msgstr "सोशल सुविधाएँ"
+
+msgid "Soft"
+msgstr "नरम"
 
 msgid "Soft tinted"
 msgstr "हल्के रंग वाला"
@@ -20222,8 +20231,8 @@ msgstr "स्पेस बार की क्रिया"
 msgid "Space bar page down distance as percentage of screen"
 msgstr "स्पेसबार से पेज नीचे करने की दूरी, स्क्रीन के प्रतिशत के रूप में"
 
-msgid "Spacing"
-msgstr "अंतराल"
+msgid "Spacing & fonts"
+msgstr ""
 
 msgid "Spanish"
 msgstr "स्पैनिश"
@@ -20393,6 +20402,9 @@ msgstr "मौजूदा लेख को तारांकित करे�
 msgid "Stars"
 msgstr "स्टार"
 
+msgid "Start"
+msgstr ""
+
 msgid "Start Training Site by Site"
 msgstr "हर साइट के लिए अलग-अलग प्रशिक्षण शुरू करें"
 
@@ -20527,8 +20539,8 @@ msgstr "मूल दृश्य, फ़ीड दृश्य, टेक्स
 msgid "Step right across Original, Feed, Text, and Story views"
 msgstr "मूल, फ़ीड, टेक्स्ट और लेख दृश्यों के बीच दाईं ओर जाएँ"
 
-msgid "Sticky bar"
-msgstr "स्टिकी बार"
+msgid "Sticky"
+msgstr "चिपकने वाला"
 
 msgid "Still to read"
 msgstr "अभी पढ़ना बाकी है"
@@ -20723,9 +20735,6 @@ msgstr "लेख का दावा किया गया"
 msgid "Story clustering"
 msgstr "लेख क्लस्टरिंग"
 
-msgid "Story content preview"
-msgstr "लेख सामग्री का पूर्वावलोकन"
-
 msgid "Story flagged"
 msgstr "लेख फ़्लैग किया गया"
 
@@ -20761,6 +20770,9 @@ msgstr "लेख सहेजा गया"
 
 msgid "Story shows in Focus view"
 msgstr "लेख फ़ोकस दृश्य में दिखाई देता है"
+
+msgid "Story title"
+msgstr "लेख का शीर्षक"
 
 msgid "Story titles"
 msgstr "लेख के शीर्षक"
@@ -21334,6 +21346,9 @@ msgstr ""
 msgid "Taking you to the team's folders..."
 msgstr "आपको टीम के फ़ोल्डरों पर ले जाया जा रहा है..."
 
+msgid "Tall"
+msgstr "लंबा"
+
 msgid "Tall cinema"
 msgstr "लंबवत सिनेमा"
 
@@ -21755,6 +21770,9 @@ msgstr "इस दृश्य में टेक्स्ट फ़िल्�
 
 msgid "Text only"
 msgstr "केवल टेक्स्ट"
+
+msgid "Text previews, image previews, image side, and row styles live in the Style menu"
+msgstr ""
 
 msgid "Text size"
 msgstr "पाठ का आकार"
@@ -23155,9 +23173,6 @@ msgstr "शीर्षक गुण"
 
 msgid "Title Regex"
 msgstr "शीर्षक रेगेक्स"
-
-msgid "Title and preview"
-msgstr "शीर्षक और पूर्वावलोकन"
 
 #, python-format
 msgid "Title filters found no stories in %(context)s."

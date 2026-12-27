@@ -353,6 +353,9 @@
 "%dd" = "%d天";
 "%dh" = "%d 小时";
 "%dm" = "%d 分钟";
+"%ld min left" = "剩余 %ld 分钟";
+"%ld of %ld" = "%ld／%ld";
+"%ld unread" = "%ld 篇未读";
 "%ldd ago" = "%ld 天前";
 "%ldh ago" = "%ld 小时前";
 "%ldm ago" = "%ld 分钟前";
@@ -419,6 +422,7 @@
 "7 years (2,555 days)" = "7 年（2,555 天）";
 "7d" = "7 天";
 "90d" = "90 天";
+"< 1 min left" = "剩余不到 1 分钟";
 "< 15/month" = "每月少于 15 篇";
 "< 1m" = "< 1 分钟";
 "< 30/month" = "每月少于 30 篇";
@@ -709,6 +713,7 @@
 "Analyzing images..." = "正在分析图片…";
 "Android" = "Android";
 "Animals" = "动物";
+"Animation" = "动画";
 "Another folder there already has this name." = "那里已有另一个同名文件夹。";
 "Answer" = "回答";
 "Answered" = "已回答";
@@ -806,6 +811,7 @@
 "Authenticator secret copied." = "身份验证器密钥已复制。";
 "Author" = "作者";
 "Author avatar" = "作者头像";
+"Author · Date" = "作者 · 日期";
 "Auto" = "自动";
 "Auto follows system appearance" = "自动跟随系统外观设置";
 "Auto scroll" = "自动滚动";
@@ -863,6 +869,7 @@
 "Bold" = "粗体";
 "Bold tiles" = "粗体磁贴";
 "Bold top bar" = "加粗的顶部栏";
+"Book flip" = "翻页";
 "Book reviews of new science fiction and fantasy" = "新科幻与奇幻作品书评";
 "Bordered" = "带边框";
 "Borderless" = "无边框";
@@ -870,6 +877,7 @@
 "Both" = "两者";
 "Bottom" = "底部";
 "Bottom meter" = "底部刻度条";
+"Bottom of story" = "文章底部";
 "Bracket counts" = "方括号计数";
 "Branding" = "品牌";
 "Branding & white label" = "品牌与白标";
@@ -940,6 +948,7 @@
 "Cards" = "卡片";
 "Category (optional)" = "类别（可选）";
 "Caught up" = "已追上最新内容";
+"Center gap" = "中间间距";
 "Centered serif" = "居中衬线体";
 "Change" = "更改";
 "Change Story List" = "更改文章列表";
@@ -1052,7 +1061,7 @@
 "Claim" = "认领";
 "Claimed" = "已认领";
 "Classic frame" = "经典相框";
-"Classic strip" = "经典条带";
+"Classic gradient" = "经典渐变";
 "Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit." = "使用费用达到上限后，分类器和 X 订阅源会暂停。留空表示不设上限。";
 "Clean hairline" = "细线条";
 "Clean mono" = "简洁单色";
@@ -1082,6 +1091,7 @@
 "Client workspace deleted." = "客户端工作区已删除。";
 "Client workspace saved." = "客户端工作区已保存。";
 "Client workspaces" = "客户工作区";
+"Clock" = "时钟";
 "Close" = "关闭";
 "Close Original View" = "关闭原始视图";
 "Close image" = "关闭图片";
@@ -1181,6 +1191,7 @@
 "Copyright" = "版权";
 "Coral Rose" = "珊瑚玫瑰";
 "Corner thumb" = "角落缩略图";
+"Cotton" = "棉布";
 "Could not completely clear the cache. Please try again." = "无法完全清除缓存。请重试。";
 "Could not reach the server." = "无法连接到服务器。";
 "Could not save your language. Please try again." = "无法保存你的语言设置，请重试。";
@@ -1246,6 +1257,7 @@
 "Critical" = "严重";
 "Curated starter folders" = "精选入门文件夹";
 "Curated starter folders help your team populate a new topic folder in one click." = "精选的入门文件夹可帮助团队一键为新主题文件夹添加内容。";
+"Curl" = "卷曲";
 "Current plan" = "当前套餐";
 "Currently stored: %@" = "当前已存储：%@";
 "Cursors" = "光标";
@@ -1260,6 +1272,7 @@
 "Custom server" = "自定义服务器";
 "Custom title (optional)" = "自定义标题（可选）";
 "Customize" = "自定义";
+"Customize actions…" = "自定义操作…";
 "Customize auto-read by site or folder" = "按网站或文件夹自定义自动标记为已读";
 "Cycling" = "骑行";
 "DNS changes can take a few minutes to show up." = "DNS 更改可能需要几分钟才会生效。";
@@ -1289,6 +1302,7 @@
 "Date" = "日期";
 "Date overrides" = "日期覆盖项";
 "Date range" = "日期范围";
+"Date · Author" = "日期 · 作者";
 "Dateline" = "日期行";
 "Days" = "天";
 "Days (30–3650, blank = forever)" = "天数（30–3650，留空表示永久）";
@@ -1425,6 +1439,7 @@
 "Download text" = "下载文本";
 "Download timestamped team activity entries (UTC timestamp, action, actor, and JSON details) for compliance reviews." = "下载带时间戳的团队活动记录（UTC 时间戳、操作、操作者和 JSON 详情），用于合规审查。";
 "Download using" = "使用以下方式下载";
+"Drag to change the feed and story list width. Double-tap to reset." = "拖动以调整订阅源和文章列表的宽度。轻点两次可重置。";
 "Due" = "到期";
 "Due %@" = "到期日：%@";
 "Duplex" = "双面";
@@ -1441,6 +1456,7 @@
 "Earlier" = "更早";
 "Earlier comments" = "较早的评论";
 "Edge emblem" = "Edge 标志";
+"Edge tap" = "边缘轻点";
 "Edit" = "编辑";
 "Edit NewsBlur share…" = "编辑 NewsBlur 分享…";
 "Edit Time off" = "编辑休假时间";
@@ -1496,6 +1512,7 @@
 "Enabled for story pushes" = "已启用文章推送";
 "End" = "结束";
 "End Time off now" = "立即结束暂离";
+"End of feed" = "订阅源末尾";
 "Ended" = "已结束";
 "Ended on %@" = "结束于 %@";
 "Ends" = "结束";
@@ -1679,8 +1696,10 @@
 "Feed List" = "订阅源列表";
 "Feed Title" = "订阅源标题";
 "Feed and story list" = "订阅源和文章列表";
+"Feed bar" = "订阅源栏";
 "Feed list" = "订阅源列表";
 "Feed list order" = "订阅源列表顺序";
+"Feed name" = "订阅源名称";
 "Feed source" = "订阅源";
 "Feeds" = "订阅源";
 "Feeds Style" = "订阅源样式";
@@ -1725,8 +1744,9 @@
 "Fire a single spike alert when matching stories hit the threshold within the rolling window." = "在滚动时间窗口内，符合条件的文章达到阈值时，仅触发一次激增提醒。";
 "First read on %@" = "首次阅读时间：%@";
 "First read: %@" = "首次阅读：%@";
+"First story" = "第一篇文章";
 "Flat" = "平铺";
-"Flat Band + date" = "扁平色带 + 日期";
+"Flat band" = "扁平频段";
 "Flat outlined" = "扁平描边";
 "Flat-team suggestions queue" = "扁平团队建议队列";
 "Flipboard Mosaic" = "Flipboard 马赛克";
@@ -1779,6 +1799,7 @@
 "Font..." = "字体…";
 "Font…" = "字体…";
 "Food" = "美食";
+"Footer" = "页脚";
 "For %2$@, at a maximum size of %1$@ people" = "适用于 %2$@，人数上限为 %1$@ 人";
 "For %@." = "关于 %@。";
 "For a value that never changes, add the object ID claim too. Then under \"Who is each person\" here, choose \"An attribute\" and type that claim's name." = "如果某个值永远不会变化，也请添加对象 ID 声明。然后在此处的“每个人对应什么”下，选择“某个属性”，并输入该声明的名称。";
@@ -1920,6 +1941,7 @@
 "Hidden" = "隐藏";
 "Hide" = "隐藏";
 "Hide Changes" = "隐藏更改";
+"Hide Reading Footer" = "隐藏阅读页脚";
 "Hide Sidebar" = "隐藏侧边栏";
 "Hide Story Titles" = "隐藏文章标题";
 "Hide Text" = "隐藏文本";
@@ -1950,6 +1972,7 @@
 "Home" = "主页";
 "Hook name (optional)" = "钩子名称（可选）";
 "Hooks" = "钩子";
+"Horizontal" = "横向";
 "Hourly" = "每小时";
 "How" = "方式";
 "How a post looks in Slack" = "Slack 中帖子的显示效果";
@@ -2195,8 +2218,6 @@
 "Language" = "语言";
 "Language:" = "语言：";
 "Large" = "大";
-"Large Left" = "左侧大图";
-"Large Right" = "右侧大图";
 "Large [text size]" = "大";
 "Larger lede" = "更大的导语";
 "Last active %@" = "上次活跃时间：%@";
@@ -2244,7 +2265,9 @@
 "Ledger" = "账簿";
 "Ledger line" = "账本线条";
 "Left" = "左侧";
+"Left Footer" = "左侧页脚";
 "Left aligned" = "左对齐";
+"Left footer hidden. Tap to show reading progress." = "左侧页脚已隐藏。轻点以显示阅读进度。";
 "Left out. Nothing in this folder changes." = "已排除。此文件夹中的内容不会更改。";
 "Left thumb" = "左侧拇指";
 "Legal company / organization name" = "公司／组织法定名称";
@@ -2272,6 +2295,7 @@
 "Liked training here sends the team's notifications: %@ sends Focus stories." = "在此处进行的喜欢训练会发送团队通知：%@ 会发送聚焦文章。";
 "Likely relevant" = "可能相关";
 "Limits" = "限制";
+"Linen" = "亚麻布";
 "Link copied" = "链接已复制";
 "Link rotated. Old URLs stopped working immediately." = "链接已更换，旧链接已立即失效。";
 "Linked to Stripe subscription" = "已关联 Stripe 订阅";
@@ -2285,6 +2309,7 @@
 "Listen to 10 hours of stories read aloud a month" = "每月聆听 10 小时的文章朗读";
 "Listen to 10 hours of stories read aloud a week" = "每周可收听 10 小时文章朗读";
 "Listen to story" = "收听文章";
+"Listening" = "正在聆听";
 "Listening isn't available right now." = "目前无法收听。";
 "Listening limit reached" = "已达到收听时长上限";
 "Literary Review" = "文学评论";
@@ -2322,7 +2347,6 @@
 "Login: %@" = "登录：%@";
 "Logo cleared." = "徽标已清除。";
 "Logout" = "退出登录";
-"Long" = "长";
 "Long Reads" = "长篇阅读";
 "Long [preview length]" = "长";
 "Long essays about cities, housing and public transit" = "关于城市、住房和公共交通的长篇文章";
@@ -2490,6 +2514,7 @@
 "Minimum changed characters" = "最少变更字符数";
 "Misc" = "杂项";
 "Mixed" = "混合";
+"Mode" = "模式";
 "Model" = "模型";
 "Modified" = "已修改";
 "Mon" = "周一";
@@ -2929,6 +2954,7 @@
 "On for everyone it reaches" = "对所有可触达的人开启";
 "On its way..." = "马上就好…";
 "On phones and browsers." = "适用于手机和浏览器。";
+"On scroll" = "滚动时";
 "On scroll or selection" = "滚动或选择时";
 "On since %1$@, turned on by %2$@." = "自 %1$@ 起启用，由 %2$@ 开启。";
 "On since %@." = "自 %@ 起启用。";
@@ -3054,6 +3080,9 @@
 "PDF" = "PDF";
 "PO-2026-001" = "PO-2026-001";
 "PO: %@" = "PO：%@";
+"Page" = "页面";
+"Page %ld" = "第 %ld 页";
+"Page %ld of %ld" = "第 %ld 页，共 %ld 页";
 "Page Down" = "向下翻页";
 "Page URL" = "页面 URL";
 "Page Up" = "向上翻页";
@@ -3062,17 +3091,23 @@
 "Page change watchers" = "网页变更监控";
 "Page details" = "页面详情";
 "Page down; next unread story at the bottom" = "向下翻页；到底部时打开下一篇未读文章";
+"Page in story" = "文章中的页面";
 "Page title (optional)" = "页面标题（可选）";
 "Page up; previous story at the top" = "向上翻页；到顶部时打开上一篇文章";
 "Page watcher deleted." = "页面监视器已删除。";
 "Page watcher saved." = "页面监视器已保存。";
 "Page watchers & web feeds" = "页面监视器和网页订阅源";
+"Page width" = "页面宽度";
+"Paged" = "分页";
+"Paged Reading" = "分页阅读";
 "PagerDuty" = "PagerDuty";
 "Paid" = "已付费";
 "Paid on %@" = "付款日期：%@";
 "Paid through" = "付款有效期至";
 "Paid through %@" = "已付费至 %@";
+"Paper" = "纸张";
 "Paper band" = "纸带";
+"Paper texture" = "纸张纹理";
 "Password" = "密码";
 "Password + 2FA" = "密码 + 双重身份验证";
 "Past %dd" = "过去 %d 天";
@@ -3216,7 +3251,6 @@
 "Preview" = "预览";
 "Preview email" = "预览电子邮件";
 "Preview ended. Premium Archive unlocks full stories" = "试听已结束。高级归档版可解锁完整文章";
-"Preview images" = "预览图片";
 "Preview sites" = "预览网站";
 "Preview this voice" = "试听此声音";
 "Preview · %@ left" = "预览 · 剩余 %@";
@@ -3241,6 +3275,7 @@
 "Private" = "私密";
 "Private channels show here once someone invites @NewsBlur to them in Slack: open the channel and type /invite @NewsBlur. Then press Refresh the list." = "有人在 Slack 中将 @NewsBlur 邀请到私密频道后，该频道就会显示在这里：打开频道并输入 /invite @NewsBlur，然后点击“刷新列表”。";
 "Profiling..." = "正在分析…";
+"Progress" = "进度";
 "Projects timetable shifts, rotation turns, and time-off cover into a live RFC 5545 .ics calendar feed refreshed automatically." = "将排班、轮班和请假代班安排转换为实时 RFC 5545 .ics 日历订阅源，并自动刷新。";
 "Prompts" = "提示";
 "Propose a new set of folders. Locked folders still stay." = "提议一组新的文件夹。已锁定的文件夹会保持不变。";
@@ -3289,6 +3324,7 @@
 "Quote a highlight" = "引用高亮内容";
 "Quote in Share" = "分享时引用";
 "Quoted post" = "引用的帖子";
+"R" = "R";
 "RECOMMENDED PEOPLE TO FOLLOW" = "推荐关注的人";
 "RELATED SITES" = "相关网站";
 "RELEVANCE" = "相关性";
@@ -3346,6 +3382,7 @@
 "Reader" = "阅读器";
 "Reading" = "正在阅读";
 "Reading %@ sites" = "正在读取 %@ 个网站";
+"Reading Footer" = "阅读页脚";
 "Reading Stories" = "阅读文章";
 "Reading a story" = "阅读文章";
 "Reading by folder is only available to" = "按文件夹阅读仅适用于";
@@ -3408,6 +3445,9 @@
 "Related" = "相关内容";
 "Related Sites" = "相关网站";
 "Related sites" = "相关网站";
+"Release for next story" = "松开以查看下一篇文章";
+"Release for previous story" = "松开以查看上一篇文章";
+"Release to cancel" = "松开以取消";
 "Relevance" = "相关性";
 "Relevance comes with Premium Archive." = "相关性功能包含在高级归档版中。";
 "Relevance hasn't learned enough from the team's reading to compare stories, and this site has no reading habits yet." = "相关性尚未从团队的阅读行为中学到足够信息，无法比较文章，而且此网站还没有阅读习惯数据。";
@@ -3548,6 +3588,9 @@
 "Revoke" = "撤销";
 "Revoke API key “%@”?" = "要撤销 API 密钥“%@”吗？";
 "Revoking..." = "正在撤销…";
+"Rich" = "丰富";
+"Right Footer" = "右侧页脚";
+"Right footer hidden. Tap to show reading progress." = "右侧页脚已隐藏。轻点以显示阅读进度。";
 "River of News (reading by folder)" = "新闻流（按文件夹阅读）";
 "Roll the secret" = "轮换密钥";
 "Roomy" = "宽松";
@@ -3673,6 +3716,7 @@
 "Scientists explaining new research in plain language" = "科学家用通俗易懂的语言解读最新研究";
 "Scope tracking to part of the page, such as #pricing or main .changelog." = "将跟踪范围限定在页面的一部分，例如 #pricing 或 main .changelog。";
 "Script embed snippet" = "脚本嵌入代码片段";
+"Scroll" = "滚动";
 "Scroll horizontally" = "横向滚动";
 "Scroll to Comments" = "滚动到评论";
 "Scroll to comments" = "滚动到评论";
@@ -3824,6 +3868,7 @@
 "Settings checked today." = "今天已检查设置。";
 "Shape" = "形状";
 "Share" = "分享";
+"Share & Send" = "分享与发送";
 "Share This Story" = "分享此文章";
 "Share This Story…" = "分享此文章…";
 "Share an unguessable public webpage of recent stories from this folder." = "分享此文件夹中近期文章的公开网页，链接无法轻易猜出。";
@@ -3861,7 +3906,6 @@
 "Shelf" = "书架";
 "Shift ends %@" = "轮班于 %@ 结束";
 "Shopping" = "购物";
-"Short" = "短";
 "Short [grid height]" = "矮";
 "Short [preview length]" = "短";
 "Short description shown under the page title" = "显示在页面标题下方的简短说明";
@@ -3877,6 +3921,7 @@
 "Show Listen" = "显示收听";
 "Show Long Reads" = "显示长篇阅读";
 "Show Original Story" = "显示原始文章";
+"Show Reading Footer" = "显示阅读页脚";
 "Show Save" = "显示保存按钮";
 "Show Share" = "显示分享";
 "Show Sidebar" = "显示侧边栏";
@@ -3949,6 +3994,7 @@
 "Single" = "单栏";
 "Single Column" = "单列";
 "Single column" = "单列";
+"Single page" = "单页";
 "Single sign-on in the iOS and Android apps" = "iOS 和 Android 应用中的单点登录";
 "Single sign-on is part of Premium Team Enterprise" = "单点登录是高级版团队企业套餐的一部分";
 "Single sign-on with SAML or OIDC" = "使用 SAML 或 OIDC 单点登录";
@@ -4005,16 +4051,16 @@
 "Slack wasn't connected." = "未能连接 Slack。";
 "Slack wasn't connected. You pressed Cancel in Slack." = "未能连接 Slack。你在 Slack 中点了“取消”。";
 "Slate Gray" = "石板灰";
+"Slim" = "精简";
 "Slim stripe" = "窄条";
 "Slower" = "更慢";
 "Small" = "小";
-"Small Left" = "左侧小图";
-"Small Right" = "右侧小图";
 "Small [text size]" = "小";
 "Smoked glass" = "烟熏玻璃";
 "So far" = "截至目前";
 "Social" = "社交";
 "Social OIDC sign-in updated." = "社交 OIDC 登录方式已更新。";
+"Soft" = "柔和";
 "Soft tiles" = "柔和瓷砖";
 "Soft tint" = "柔和色调";
 "Soft wash" = "柔和晕染";
@@ -4112,7 +4158,7 @@
 "Steady" = "平稳";
 "Steady [listen delivery]" = "平稳";
 "Step %@ of %@" = "第 %@ 步，共 %@ 步";
-"Sticky bar" = "固定栏";
+"Sticky" = "固定";
 "Still to read" = "尚未阅读";
 "Still waiting on" = "仍在等待";
 "Stop autoscroll" = "停止自动滚动";
@@ -4145,6 +4191,9 @@
 "Storing past hour" = "存储过去 1 小时的内容";
 "Storing yesterday" = "存储昨天的内容";
 "Story" = "文章";
+"Story #" = "文章编号";
+"Story %ld" = "第 %ld 篇文章";
+"Story %ld of %ld" = "第 %ld 篇文章，共 %ld 篇";
 "Story & media" = "文章和媒体";
 "Story Buttons" = "文章按钮";
 "Story Layout" = "文章布局";
@@ -4153,6 +4202,7 @@
 "Story Settings" = "文章设置";
 "Story Style" = "文章样式";
 "Story Titles Style" = "文章标题样式";
+"Story actions" = "文章操作";
 "Story cards with thumbnails and excerpts." = "带缩略图和摘要的文章卡片。";
 "Story count" = "文章数量";
 "Story detail" = "文章详情";
@@ -4164,14 +4214,16 @@
 "Story language" = "文章语言";
 "Story list toolbar position" = "文章列表工具栏位置";
 "Story loaded in Translate. Pick a language to translate." = "文章已在“翻译”中加载。选择一种语言进行翻译。";
+"Story number" = "文章编号";
 "Story options" = "文章选项";
 "Story order" = "文章排序";
+"Story progress %" = "文章进度 %";
 "Story settings" = "文章设置";
 "Story status" = "文章状态";
 "Story styles" = "文章样式";
 "Story summary" = "文章摘要";
+"Story title" = "文章标题";
 "Story title (optional)" = "文章标题（可选）";
-"Story title preview" = "文章标题预览";
 "Story titles" = "文章标题";
 "Story titles layout" = "文章标题布局";
 "Story translation" = "文章翻译";
@@ -4221,6 +4273,7 @@
 "Sunrise Gold" = "旭日金";
 "Support Forum" = "支持论坛";
 "Suppress duplicate alerts when the same story URL or title appears across multiple team feeds." = "当同一篇文章的 URL 或标题出现在多个团队订阅源中时，抑制重复提醒。";
+"Swipe" = "滑动";
 "Swipe from left edge" = "从左侧边缘滑动";
 "Swipe from the left edge while reading" = "阅读时从屏幕左侧边缘滑动";
 "Swipe left" = "向左滑动";
@@ -4262,8 +4315,10 @@
 "Tags" = "标签";
 "Take over" = "接管";
 "Take over this story?" = "要接管这篇文章吗？";
+"Tall" = "高";
 "Tall [grid height]" = "高";
 "Tall showcase" = "高挑展示";
+"Tap either bottom footer while reading to cycle through options." = "阅读时，轻点任一底部页脚即可循环切换选项。";
 "Target folder" = "目标文件夹";
 "Target language" = "目标语言";
 "Tax ID added" = "已添加税号";
@@ -4385,6 +4440,7 @@
 "Text only" = "纯文本";
 "Text view" = "文本视图";
 "Text view conveniently extracts the story" = "文本视图可便捷地提取文章内容";
+"Texture" = "纹理";
 "That 6-digit authenticator code or recovery code isn't valid." = "6 位身份验证器代码或恢复代码无效。";
 "That Slack workspace wasn't found." = "未找到该 Slack 工作区。";
 "That change could not be saved" = "无法保存此更改";
@@ -4662,6 +4718,8 @@
 "Tight" = "紧凑";
 "Tile cards" = "瓷砖卡片";
 "Time" = "时间";
+"Time left" = "剩余时间";
+"Time left in story" = "文章剩余阅读时间";
 "Time off" = "休假";
 "Time off %1$@ – %2$@" = "休假时间：%1$@ – %2$@";
 "Time off from %@" = "来自 %@ 的休假";
@@ -4806,6 +4864,7 @@
 "Two Rows" = "两行";
 "Two columns" = "两列";
 "Two finger double tap" = "双指双击";
+"Two page" = "双页";
 "Two rows" = "两行";
 "Two-factor authentication disabled." = "双重身份验证已停用。";
 "Two-factor authentication is now required." = "现在必须启用双重身份验证。";
@@ -4870,6 +4929,7 @@
 "Unread" = "未读";
 "Unread + Focus" = "未读 + 聚焦";
 "Unread Stories" = "未读文章";
+"Unread count" = "未读数量";
 "Unread dot" = "未读圆点";
 "Unread in %@" = "%@ 中的未读文章";
 "Unread in the folders they're assigned to" = "其分配文件夹中的未读文章";
@@ -4963,6 +5023,7 @@
 "Verify your identity first" = "请先验证你的身份";
 "Verifying..." = "正在验证…";
 "Version" = "版本";
+"Vertical" = "垂直";
 "Video" = "视频";
 "View" = "视图";
 "View Invoice" = "查看发票";
@@ -4994,6 +5055,7 @@
 "Watcher active" = "监控器已启用";
 "Watcher names can be up to 160 characters." = "监控项名称最多可包含 160 个字符。";
 "Watchers" = "关注者";
+"Watercolor" = "水彩";
 "Weather" = "天气";
 "Web" = "网页";
 "Web Feed" = "网页订阅源";
@@ -5068,6 +5130,7 @@
 "Wide thumb" = "宽缩略图";
 "Widely Read Stories" = "广受阅读的文章";
 "Widely covered" = "广泛报道";
+"Widest" = "最宽";
 "Widget Site Stories" = "小组件网站文章";
 "Widget Stories" = "小组件文章";
 "Widget URL" = "小组件 URL";

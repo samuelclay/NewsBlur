@@ -7,6 +7,40 @@ import XCTest
 @testable import NewsBlur
 
 @MainActor final class Test_StoryFirstPageLoading: XCTestCase {
+    func test_slowReadSyncStillFetchesFirstPageForSwiftUITitles() async throws {
+        let fixture = makeFixture(legacyTable: false)
+        fixture.open()
+        // NewsBlurAppDelegate.m flushes reads before requesting stories. Hold that sync
+        // longer than the one-second fallback in FeedDetailObjCViewController.m.
+        try await Task.sleep(for: .milliseconds(1200))
+        fixture.app.releaseReadFlush()
+        fixture.app.releaseSavedFlush()
+        await settle(waitForRendering: false)
+        XCTAssertEqual(fixture.app.requests.count, 1)
+        guard !fixture.app.requests.isEmpty else { return }
+        fixture.app.reply(to: 0, with: response(stories: makeStories(0..<1)))
+        await settle()
+        XCTAssertEqual(fixture.hashes, ["first-page-0"])
+    }
+
+    func test_slowFirstPageFallsBackToOfflineStoriesThenAcceptsLiveResponse() async {
+        for river in [false, true] {
+            let fixture = makeFixture(legacyTable: false)
+            fixture.app.riverFeeds = [1]
+            let fallback = expectation(description: "Look up offline stories while the first request is in flight")
+            fixture.controller.offlineLookup = { fallback.fulfill() }
+            if river { fixture.openRiver() } else { fixture.open() }
+            fixture.app.releaseReadFlush()
+            fixture.app.releaseSavedFlush()
+            await fulfillment(of: [fallback], timeout: 5)
+            XCTAssertEqual(fixture.app.requests.count, 1)
+            fixture.app.reply(to: 0, with: response(stories: makeStories(0..<2)))
+            await settle()
+            XCTAssertTrue(fixture.controller.isOnline)
+            XCTAssertEqual(fixture.hashes, ["first-page-0", "first-page-1"])
+        }
+    }
+
 #if targetEnvironment(macCatalyst)
     func test_notificationAfterClosingMacWindowPopulatesOnlyTheReplacementReader() async throws {
         let closed = makeFixture()
@@ -2552,7 +2586,7 @@ import XCTest
         await settle()
     }
 
-    private func makeFixture() -> FirstPageFixture {
+    private func makeFixture(legacyTable: Bool = true) -> FirstPageFixture {
         let app = FirstPageLoadingAppDelegate()
         app.activeUsername = "first-page-test-" + UUID().uuidString
         app.testURL = "https://example.test"
@@ -2572,11 +2606,12 @@ import XCTest
         stories.feedPage = 1
         stories.activeFeed = app.dictFeeds["1"] as? [AnyHashable: Any]
         app.storiesCollection = stories
-        return makeReader(app: app, stories: stories)
+        return makeReader(app: app, stories: stories, legacyTable: legacyTable)
     }
 
-    private func makeReader(app: FirstPageLoadingAppDelegate, stories: FirstPageLoadingStories) -> FirstPageFixture {
-        let controller = FirstPageLoadingController()
+    private func makeReader(app: FirstPageLoadingAppDelegate, stories: FirstPageLoadingStories,
+                            legacyTable: Bool = true) -> FirstPageFixture {
+        let controller = legacyTable ? LegacyFirstPageLoadingController() : FirstPageLoadingController()
         controller.appDelegate = app
         controller.storiesCollection = stories
         controller.dashboardIndex = -1
@@ -2712,7 +2747,18 @@ private final class FeedListResponseTask: URLSessionDataTask, @unchecked Sendabl
     override func clearDashboard() {}
 }
 
-@MainActor private final class FirstPageLoadingController: FeedDetailViewController {
+@MainActor private final class LegacyFirstPageLoadingController: FirstPageLoadingController {
+    override var isLegacyTable: Bool { true }
+    @objc(beginOfflineTimer) func suppressUnownedSQLiteFallback() {}
+}
+
+@MainActor private class FirstPageLoadingController: FeedDetailViewController {
+    var offlineLookup: (() -> Void)?
+    override func loadOfflineStories() {
+        if let offlineLookup { offlineLookup() }
+        else { super.loadOfflineStories() }
+    }
+
     var usesProductionDeferredReload = false
     var fetchingTitle: String?
     var testRefreshPollInterval: TimeInterval = 2
@@ -2741,7 +2787,7 @@ private final class FeedListResponseTask: URLSessionDataTask, @unchecked Sendabl
             else { apply() }
         }
     }
-    override var isLegacyTable: Bool { true }
+    override var isLegacyTable: Bool { false }
     override var isMarkReadOnScroll: Bool { true }
     override func viewDidLoad() {}
     // StoryFirstPageLoadingTests.swift supplies its own outlets and delegate; appearance must
@@ -2765,7 +2811,6 @@ private final class FeedListResponseTask: URLSessionDataTask, @unchecked Sendabl
         return false
     }
     override func tableView(_ tableView: UITableView, heightForRowAt indexPath: IndexPath) -> CGFloat { testRowHeight }
-    @objc(beginOfflineTimer) func suppressUnownedSQLiteFallback() {}
     override func cacheImages(forStories stories: [Any]!) {}
     @objc(warmStoryPreviewCacheAroundLocation:) func suppressWarmup(_ location: Int) {}
     @objc(updateBottomNextFeedControlForScroll:) func suppressNavigationControls(_ scroll: UIScrollView) {}

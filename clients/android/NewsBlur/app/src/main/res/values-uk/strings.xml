@@ -65,7 +65,14 @@
     <string name="reader_style_group_story_text">Текст статті</string>
     <string name="reader_style_group_story_header">Заголовок статті</string>
     <string name="reader_style_group_tags">Теги</string>
+    <string name="reader_style_group_feed_bar">Панель стрічок</string>
     <string name="reader_style_group_actions">Дії</string>
+    <string name="reader_style_sticky">Закріплений</string>
+    <string name="reader_style_off">Вимкнено</string>
+    <string name="reader_style_on_scroll">Під час прокручування</string>
+    <string name="reader_style_rich">Насичений</string>
+    <string name="reader_style_slim">Компактний</string>
+    <string name="reader_style_story_title">Заголовок статті</string>
     <string name="reader_style_unread_counts">Кількість непрочитаних</string>
     <string name="reader_style_square">Квадратний</string>
     <string name="reader_style_round">Заокруглений</string>

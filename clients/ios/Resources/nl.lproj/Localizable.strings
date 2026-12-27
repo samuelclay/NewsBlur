@@ -353,6 +353,9 @@
 "%dd" = "%dd";
 "%dh" = "%du";
 "%dm" = "%dm";
+"%ld min left" = "%ld min over";
+"%ld of %ld" = "%ld van %ld";
+"%ld unread" = "%ld ongelezen";
 "%ldd ago" = "%ld d geleden";
 "%ldh ago" = "%ld uur geleden";
 "%ldm ago" = "%ld min geleden";
@@ -419,6 +422,7 @@
 "7 years (2,555 days)" = "7 jaar (2.555 dagen)";
 "7d" = "7 d";
 "90d" = "90 d";
+"< 1 min left" = "< 1 min over";
 "< 15/month" = "< 15/maand";
 "< 1m" = "< 1m";
 "< 30/month" = "< 30/maand";
@@ -709,6 +713,7 @@
 "Analyzing images..." = "Afbeeldingen analyseren...";
 "Android" = "Android";
 "Animals" = "Dieren";
+"Animation" = "Animatie";
 "Another folder there already has this name." = "Een andere map daar heeft deze naam al.";
 "Answer" = "Antwoord";
 "Answered" = "Beantwoord";
@@ -806,6 +811,7 @@
 "Authenticator secret copied." = "Geheim van de authenticator gekopieerd.";
 "Author" = "Auteur";
 "Author avatar" = "Avatar van de auteur";
+"Author · Date" = "Auteur · datum";
 "Auto" = "Automatisch";
 "Auto follows system appearance" = "Volgt automatisch de systeemweergave";
 "Auto scroll" = "Automatisch scrollen";
@@ -863,6 +869,7 @@
 "Bold" = "Vet";
 "Bold tiles" = "Vette tegels";
 "Bold top bar" = "Vette bovenbalk";
+"Book flip" = "Boekomslag omslaan";
 "Book reviews of new science fiction and fantasy" = "Boekbesprekingen van nieuwe sciencefiction en fantasy";
 "Bordered" = "Met rand";
 "Borderless" = "Randloos";
@@ -870,6 +877,7 @@
 "Both" = "Beide";
 "Bottom" = "Onderaan";
 "Bottom meter" = "Meter onderaan";
+"Bottom of story" = "Onderaan het artikel";
 "Bracket counts" = "Aantallen tussen haakjes";
 "Branding" = "Huisstijl";
 "Branding & white label" = "Huisstijl en white label";
@@ -940,6 +948,7 @@
 "Cards" = "Kaarten";
 "Category (optional)" = "Categorie (optioneel)";
 "Caught up" = "Bijgelezen";
+"Center gap" = "Ruimte tussen";
 "Centered serif" = "Gecentreerd schreeflettertype";
 "Change" = "Wijzigen";
 "Change Story List" = "Artikellijst wijzigen";
@@ -1052,7 +1061,7 @@
 "Claim" = "Claimen";
 "Claimed" = "Geclaimd";
 "Classic frame" = "Klassiek kader";
-"Classic strip" = "Klassieke strook";
+"Classic gradient" = "Klassiek kleurverloop";
 "Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit." = "Classifiers en X-feeds worden gepauzeerd zodra de gebruiksbetaling deze limiet bereikt. Laat leeg voor geen limiet.";
 "Clean hairline" = "Strakke haarlijn";
 "Clean mono" = "Strak monochroom";
@@ -1082,6 +1091,7 @@
 "Client workspace deleted." = "De clientwerkruimte is verwijderd.";
 "Client workspace saved." = "Clientwerkruimte opgeslagen.";
 "Client workspaces" = "Clientwerkruimten";
+"Clock" = "Klok";
 "Close" = "Sluiten";
 "Close Original View" = "Oorspronkelijke weergave sluiten";
 "Close image" = "Afbeelding sluiten";
@@ -1181,6 +1191,7 @@
 "Copyright" = "Auteursrecht";
 "Coral Rose" = "Koraalroze";
 "Corner thumb" = "Hoekminiatuur";
+"Cotton" = "Katoen";
 "Could not completely clear the cache. Please try again." = "De cache kon niet volledig worden gewist. Probeer het opnieuw.";
 "Could not reach the server." = "De server is niet bereikbaar.";
 "Could not save your language. Please try again." = "Je taal kon niet worden opgeslagen. Probeer het opnieuw.";
@@ -1246,6 +1257,7 @@
 "Critical" = "Kritiek";
 "Curated starter folders" = "Samengestelde startmappen";
 "Curated starter folders help your team populate a new topic folder in one click." = "Met zorgvuldig samengestelde startmappen kan je team met één klik een nieuwe onderwerpmap vullen.";
+"Curl" = "Krul";
 "Current plan" = "Huidig abonnement";
 "Currently stored: %@" = "Momenteel opgeslagen: %@";
 "Cursors" = "Cursors";
@@ -1260,6 +1272,7 @@
 "Custom server" = "Aangepaste server";
 "Custom title (optional)" = "Aangepaste titel (optioneel)";
 "Customize" = "Aanpassen";
+"Customize actions…" = "Acties aanpassen…";
 "Customize auto-read by site or folder" = "Automatisch als gelezen markeren per site of map aanpassen";
 "Cycling" = "Fietsen";
 "DNS changes can take a few minutes to show up." = "Het kan een paar minuten duren voordat DNS-wijzigingen zichtbaar zijn.";
@@ -1289,6 +1302,7 @@
 "Date" = "Datum";
 "Date overrides" = "Datums overschrijven";
 "Date range" = "Datumbereik";
+"Date · Author" = "Datum · auteur";
 "Dateline" = "Datumregel";
 "Days" = "Dagen";
 "Days (30–3650, blank = forever)" = "Dagen (30–3650, leeg = voor altijd)";
@@ -1425,6 +1439,7 @@
 "Download text" = "Tekst downloaden";
 "Download timestamped team activity entries (UTC timestamp, action, actor, and JSON details) for compliance reviews." = "Download tijdgestempelde teamactiviteitsregels (UTC-tijdstempel, actie, uitvoerder en JSON-details) voor compliancecontroles.";
 "Download using" = "Downloaden met";
+"Drag to change the feed and story list width. Double-tap to reset." = "Sleep om de breedte van de feed- en artikellijst aan te passen. Dubbeltik om te resetten.";
 "Due" = "Vervaldatum";
 "Due %@" = "Vervaldatum %@";
 "Duplex" = "Duplex";
@@ -1441,6 +1456,7 @@
 "Earlier" = "Eerder";
 "Earlier comments" = "Eerdere reacties";
 "Edge emblem" = "Randembleem";
+"Edge tap" = "Tik op de rand";
 "Edit" = "Bewerken";
 "Edit NewsBlur share…" = "NewsBlur delen bewerken…";
 "Edit Time off" = "Vrije tijd bewerken";
@@ -1496,6 +1512,7 @@
 "Enabled for story pushes" = "Ingeschakeld voor artikelmeldingen";
 "End" = "Einde";
 "End Time off now" = "Tijdelijk uit nu beëindigen";
+"End of feed" = "Einde van de feed";
 "Ended" = "Beëindigd";
 "Ended on %@" = "Geëindigd op %@";
 "Ends" = "Eindigt";
@@ -1679,8 +1696,10 @@
 "Feed List" = "Feedlijst";
 "Feed Title" = "Feedtitel";
 "Feed and story list" = "Feed- en artikellijst";
+"Feed bar" = "Feedbalk";
 "Feed list" = "Feedlijst";
 "Feed list order" = "Volgorde van de feedlijst";
+"Feed name" = "Feednaam";
 "Feed source" = "Feedbron";
 "Feeds" = "Feeds";
 "Feeds Style" = "Feedstijl";
@@ -1725,8 +1744,9 @@
 "Fire a single spike alert when matching stories hit the threshold within the rolling window." = "Stuur één piekmelding wanneer overeenkomende artikelen binnen het voortschrijdende tijdvenster de drempel bereiken.";
 "First read on %@" = "Eerst gelezen op %@";
 "First read: %@" = "Eerst gelezen: %@";
+"First story" = "Eerste artikel";
 "Flat" = "Vlak";
-"Flat Band + date" = "Vlakke band + datum";
+"Flat band" = "Platte band";
 "Flat outlined" = "Vlakke omlijning";
 "Flat-team suggestions queue" = "Suggestieswachtrij voor het hele team";
 "Flipboard Mosaic" = "Flipboard-mozaïek";
@@ -1779,6 +1799,7 @@
 "Font..." = "Lettertype...";
 "Font…" = "Lettertype…";
 "Food" = "Eten";
+"Footer" = "Voettekst";
 "For %2$@, at a maximum size of %1$@ people" = "Voor %2$@, met maximaal %1$@ personen";
 "For %@." = "Voor %@.";
 "For a value that never changes, add the object ID claim too. Then under \"Who is each person\" here, choose \"An attribute\" and type that claim's name." = "Voeg voor een waarde die nooit verandert ook de claim met de object-ID toe. Kies vervolgens onder ‘Wie is elke persoon’ hier ‘Een kenmerk’ en typ de naam van die claim.";
@@ -1920,6 +1941,7 @@
 "Hidden" = "Verborgen";
 "Hide" = "Verbergen";
 "Hide Changes" = "Wijzigingen verbergen";
+"Hide Reading Footer" = "Leesvoettekst verbergen";
 "Hide Sidebar" = "Zijbalk verbergen";
 "Hide Story Titles" = "Artikeltitels verbergen";
 "Hide Text" = "Tekst verbergen";
@@ -1950,6 +1972,7 @@
 "Home" = "Startpagina";
 "Hook name (optional)" = "Hooknaam (optioneel)";
 "Hooks" = "Koppelingen";
+"Horizontal" = "Horizontaal";
 "Hourly" = "Elk uur";
 "How" = "Hoe";
 "How a post looks in Slack" = "Zo ziet een bericht eruit in Slack";
@@ -2195,8 +2218,6 @@
 "Language" = "Taal";
 "Language:" = "Taal:";
 "Large" = "Groot";
-"Large Left" = "Groot links";
-"Large Right" = "Groot rechts";
 "Large [text size]" = "Groot";
 "Larger lede" = "Grotere intro";
 "Last active %@" = "Laatst actief %@";
@@ -2244,7 +2265,9 @@
 "Ledger" = "Grootboek";
 "Ledger line" = "Grootboekregel";
 "Left" = "Links";
+"Left Footer" = "Linkervoettekst";
 "Left aligned" = "Links uitgelijnd";
+"Left footer hidden. Tap to show reading progress." = "Linkervoettekst verborgen. Tik om de leesvoortgang te tonen.";
 "Left out. Nothing in this folder changes." = "Buiten beschouwing gelaten. Er verandert niets in deze map.";
 "Left thumb" = "Linkerduim";
 "Legal company / organization name" = "Officiële bedrijfs- / organisatienaam";
@@ -2272,6 +2295,7 @@
 "Liked training here sends the team's notifications: %@ sends Focus stories." = "Training met Vind ik leuk verstuurt hier de meldingen van het team: %@ verstuurt Focusartikelen.";
 "Likely relevant" = "Waarschijnlijk relevant";
 "Limits" = "Limieten";
+"Linen" = "Linnen";
 "Link copied" = "Link gekopieerd";
 "Link rotated. Old URLs stopped working immediately." = "De link is vernieuwd. Oude URL's werken onmiddellijk niet meer.";
 "Linked to Stripe subscription" = "Gekoppeld aan Stripe-abonnement";
@@ -2285,6 +2309,7 @@
 "Listen to 10 hours of stories read aloud a month" = "Luister elke maand 10 uur naar artikelen die worden voorgelezen";
 "Listen to 10 hours of stories read aloud a week" = "Luister elke week 10 uur naar artikelen die worden voorgelezen";
 "Listen to story" = "Artikel beluisteren";
+"Listening" = "Aan het luisteren";
 "Listening isn't available right now." = "Luisteren is nu niet beschikbaar.";
 "Listening limit reached" = "Luisterlimiet bereikt";
 "Literary Review" = "Literary Review";
@@ -2322,7 +2347,6 @@
 "Login: %@" = "Inloggen: %@";
 "Logo cleared." = "Logo gewist.";
 "Logout" = "Uitloggen";
-"Long" = "Lang";
 "Long Reads" = "Lange artikelen";
 "Long [preview length]" = "Lang";
 "Long essays about cities, housing and public transit" = "Lange essays over steden, huisvesting en openbaar vervoer";
@@ -2490,6 +2514,7 @@
 "Minimum changed characters" = "Minimaal aantal gewijzigde tekens";
 "Misc" = "Overig";
 "Mixed" = "Gemengd";
+"Mode" = "Modus";
 "Model" = "Model";
 "Modified" = "Gewijzigd";
 "Mon" = "ma";
@@ -2929,6 +2954,7 @@
 "On for everyone it reaches" = "Ingeschakeld voor iedereen die het bereikt";
 "On its way..." = "Onderweg...";
 "On phones and browsers." = "Op telefoons en in browsers.";
+"On scroll" = "Bij scrollen";
 "On scroll or selection" = "Bij scrollen of selecteren";
 "On since %1$@, turned on by %2$@." = "Ingeschakeld sinds %1$@, aangezet door %2$@.";
 "On since %@." = "Actief sinds %@.";
@@ -3054,6 +3080,9 @@
 "PDF" = "PDF";
 "PO-2026-001" = "PO-2026-001";
 "PO: %@" = "PO: %@";
+"Page" = "Pagina";
+"Page %ld" = "Pagina %ld";
+"Page %ld of %ld" = "Pagina %ld van %ld";
 "Page Down" = "Pagina omlaag";
 "Page URL" = "URL van de pagina";
 "Page Up" = "Pagina omhoog";
@@ -3062,17 +3091,23 @@
 "Page change watchers" = "Meldingen bij paginawijzigingen";
 "Page details" = "Paginadetails";
 "Page down; next unread story at the bottom" = "Pagina omlaag; onderaan het volgende ongelezen artikel";
+"Page in story" = "Pagina in artikel";
 "Page title (optional)" = "Paginatitel (optioneel)";
 "Page up; previous story at the top" = "Pagina omhoog; bovenaan het vorige artikel";
 "Page watcher deleted." = "Paginamonitor verwijderd.";
 "Page watcher saved." = "Paginawatcher opgeslagen.";
 "Page watchers & web feeds" = "Paginascanners en webfeeds";
+"Page width" = "Paginabreedte";
+"Paged" = "Gepagineerd";
+"Paged Reading" = "Lezen met pagina’s";
 "PagerDuty" = "PagerDuty";
 "Paid" = "Betaald";
 "Paid on %@" = "Betaald op %@";
 "Paid through" = "Betaald tot en met";
 "Paid through %@" = "Betaald tot en met %@";
+"Paper" = "Papier";
 "Paper band" = "Papieren band";
+"Paper texture" = "Papierstructuur";
 "Password" = "Wachtwoord";
 "Password + 2FA" = "Wachtwoord + 2FA";
 "Past %dd" = "Afgelopen %d d";
@@ -3216,7 +3251,6 @@
 "Preview" = "Voorbeeld";
 "Preview email" = "E-mailvoorbeeld";
 "Preview ended. Premium Archive unlocks full stories" = "De voorvertoning is afgelopen. Premium Archive geeft toegang tot volledige artikelen";
-"Preview images" = "Voorbeeldafbeeldingen";
 "Preview sites" = "Sites bekijken";
 "Preview this voice" = "Deze stem beluisteren";
 "Preview · %@ left" = "Voorbeeld · %@ resterend";
@@ -3241,6 +3275,7 @@
 "Private" = "Privé";
 "Private channels show here once someone invites @NewsBlur to them in Slack: open the channel and type /invite @NewsBlur. Then press Refresh the list." = "Privékanalen verschijnen hier zodra iemand @NewsBlur ervoor uitnodigt in Slack: open het kanaal en typ /invite @NewsBlur. Klik daarna op Lijst vernieuwen.";
 "Profiling..." = "Profileren...";
+"Progress" = "Voortgang";
 "Projects timetable shifts, rotation turns, and time-off cover into a live RFC 5545 .ics calendar feed refreshed automatically." = "Zet roosterwissels, roulatiediensten en vervanging tijdens verlof om in een live RFC 5545 .ics-kalenderfeed die automatisch wordt vernieuwd.";
 "Prompts" = "Instructies";
 "Propose a new set of folders. Locked folders still stay." = "Stel een nieuwe set mappen voor. Vergrendelde mappen blijven staan.";
@@ -3289,6 +3324,7 @@
 "Quote a highlight" = "Een markering citeren";
 "Quote in Share" = "Citaat bij delen";
 "Quoted post" = "Geciteerd bericht";
+"R" = "R";
 "RECOMMENDED PEOPLE TO FOLLOW" = "AANBEVOLEN MENSEN OM TE VOLGEN";
 "RELATED SITES" = "GERELATEERDE SITES";
 "RELEVANCE" = "RELEVANTIE";
@@ -3346,6 +3382,7 @@
 "Reader" = "Lezer";
 "Reading" = "Lezen";
 "Reading %@ sites" = "%@ sites lezen";
+"Reading Footer" = "Leesvoettekst";
 "Reading Stories" = "Artikelen lezen";
 "Reading a story" = "Een artikel lezen";
 "Reading by folder is only available to" = "Lezen per map is alleen beschikbaar voor";
@@ -3408,6 +3445,9 @@
 "Related" = "Gerelateerd";
 "Related Sites" = "Gerelateerde sites";
 "Related sites" = "Gerelateerde sites";
+"Release for next story" = "Loslaten voor het volgende artikel";
+"Release for previous story" = "Laat los voor het vorige artikel";
+"Release to cancel" = "Laat los om te annuleren";
 "Relevance" = "Relevantie";
 "Relevance comes with Premium Archive." = "Relevantie is inbegrepen bij Premium Archive.";
 "Relevance hasn't learned enough from the team's reading to compare stories, and this site has no reading habits yet." = "Relevantie heeft nog niet genoeg geleerd van wat het team leest om artikelen te vergelijken, en deze site heeft nog geen leesgeschiedenis.";
@@ -3548,6 +3588,9 @@
 "Revoke" = "Intrekken";
 "Revoke API key “%@”?" = "API-sleutel “%@” intrekken?";
 "Revoking..." = "Intrekken…";
+"Rich" = "Rijk";
+"Right Footer" = "Rechtervoettekst";
+"Right footer hidden. Tap to show reading progress." = "Rechtervoettekst verborgen. Tik om de leesvoortgang te tonen.";
 "River of News (reading by folder)" = "Nieuwsstroom (lezen per map)";
 "Roll the secret" = "Geheim vernieuwen";
 "Roomy" = "Ruim";
@@ -3673,6 +3716,7 @@
 "Scientists explaining new research in plain language" = "Wetenschappers die nieuw onderzoek in begrijpelijke taal uitleggen";
 "Scope tracking to part of the page, such as #pricing or main .changelog." = "Beperk het volgen tot een deel van de pagina, zoals #pricing of main .changelog.";
 "Script embed snippet" = "Insluitcode voor script";
+"Scroll" = "Scrollen";
 "Scroll horizontally" = "Horizontaal scrollen";
 "Scroll to Comments" = "Scroll naar reacties";
 "Scroll to comments" = "Naar de reacties scrollen";
@@ -3824,6 +3868,7 @@
 "Settings checked today." = "Instellingen zijn vandaag gecontroleerd.";
 "Shape" = "Vorm";
 "Share" = "Delen";
+"Share & Send" = "Delen en versturen";
 "Share This Story" = "Dit artikel delen";
 "Share This Story…" = "Dit artikel delen…";
 "Share an unguessable public webpage of recent stories from this folder." = "Deel een niet te raden openbare webpagina met recente artikelen uit deze map.";
@@ -3861,7 +3906,6 @@
 "Shelf" = "Plank";
 "Shift ends %@" = "Dienst eindigt %@";
 "Shopping" = "Winkelen";
-"Short" = "Kort";
 "Short [grid height]" = "Laag";
 "Short [preview length]" = "Kort";
 "Short description shown under the page title" = "Korte beschrijving onder de paginatitel";
@@ -3877,6 +3921,7 @@
 "Show Listen" = "Luisteren weergeven";
 "Show Long Reads" = "Lange artikelen tonen";
 "Show Original Story" = "Origineel artikel weergeven";
+"Show Reading Footer" = "Leesvoettekst tonen";
 "Show Save" = "Opslaan tonen";
 "Show Share" = "Delen tonen";
 "Show Sidebar" = "Zijbalk weergeven";
@@ -3949,6 +3994,7 @@
 "Single" = "Enkel";
 "Single Column" = "Enkele kolom";
 "Single column" = "Eén kolom";
+"Single page" = "Enkele pagina";
 "Single sign-on in the iOS and Android apps" = "Eenmalige aanmelding in de iOS- en Android-apps";
 "Single sign-on is part of Premium Team Enterprise" = "Eenmalige aanmelding is onderdeel van Premium Team Enterprise";
 "Single sign-on with SAML or OIDC" = "Eenmalige aanmelding met SAML of OIDC";
@@ -4005,16 +4051,16 @@
 "Slack wasn't connected." = "Slack was niet gekoppeld.";
 "Slack wasn't connected. You pressed Cancel in Slack." = "Slack is niet gekoppeld. Je hebt in Slack op Annuleren gedrukt.";
 "Slate Gray" = "Leigrijs";
+"Slim" = "Smalle weergave";
 "Slim stripe" = "Smalle streep";
 "Slower" = "Langzamer";
 "Small" = "Klein";
-"Small Left" = "Klein links";
-"Small Right" = "Klein rechts";
 "Small [text size]" = "Klein";
 "Smoked glass" = "Rookglas";
 "So far" = "Tot nu toe";
 "Social" = "Sociaal";
 "Social OIDC sign-in updated." = "Sociale OIDC-aanmelding bijgewerkt.";
+"Soft" = "Zacht";
 "Soft tiles" = "Zachte tegels";
 "Soft tint" = "Zachte tint";
 "Soft wash" = "Zachte kleurwassing";
@@ -4112,7 +4158,7 @@
 "Steady" = "Gelijkmatig";
 "Steady [listen delivery]" = "Gelijkmatig";
 "Step %@ of %@" = "Stap %@ van %@";
-"Sticky bar" = "Vastgezette balk";
+"Sticky" = "Plakkerig";
 "Still to read" = "Nog te lezen";
 "Still waiting on" = "Wacht nog op";
 "Stop autoscroll" = "Automatisch scrollen stoppen";
@@ -4145,6 +4191,9 @@
 "Storing past hour" = "Afgelopen uur opslaan";
 "Storing yesterday" = "Gisteren opslaan";
 "Story" = "Artikel";
+"Story #" = "Artikelnummer";
+"Story %ld" = "Artikel %ld";
+"Story %ld of %ld" = "Artikel %ld van %ld";
 "Story & media" = "Artikel en media";
 "Story Buttons" = "Artikelknoppen";
 "Story Layout" = "Artikelindeling";
@@ -4153,6 +4202,7 @@
 "Story Settings" = "Artikelinstellingen";
 "Story Style" = "Artikelstijl";
 "Story Titles Style" = "Stijl van artikeltitels";
+"Story actions" = "Artikelacties";
 "Story cards with thumbnails and excerpts." = "Artikelkaarten met miniaturen en fragmenten.";
 "Story count" = "Aantal artikelen";
 "Story detail" = "Artikeldetails";
@@ -4164,14 +4214,16 @@
 "Story language" = "Taal van het artikel";
 "Story list toolbar position" = "Positie van de werkbalk in de artikellijst";
 "Story loaded in Translate. Pick a language to translate." = "Artikel geladen in Vertalen. Kies een taal om het te vertalen.";
+"Story number" = "Artikelnummer";
 "Story options" = "Artikelopties";
 "Story order" = "Artikelvolgorde";
+"Story progress %" = "Artikelvoortgang %";
 "Story settings" = "Artikelinstellingen";
 "Story status" = "Artikelstatus";
 "Story styles" = "Artikelstijlen";
 "Story summary" = "Artikelsamenvatting";
+"Story title" = "Artikeltitel";
 "Story title (optional)" = "Artikeltitel (optioneel)";
-"Story title preview" = "Voorbeeld van artikeltitel";
 "Story titles" = "Artikeltitels";
 "Story titles layout" = "Indeling van artikeltitels";
 "Story translation" = "Artikel vertalen";
@@ -4221,6 +4273,7 @@
 "Sunrise Gold" = "Zonsopganggoud";
 "Support Forum" = "Supportforum";
 "Suppress duplicate alerts when the same story URL or title appears across multiple team feeds." = "Onderdruk dubbele meldingen wanneer dezelfde artikel-URL of -titel in meerdere teamfeeds voorkomt.";
+"Swipe" = "Vegen";
 "Swipe from left edge" = "Veeg vanaf de linkerrand";
 "Swipe from the left edge while reading" = "Veeg tijdens het lezen vanaf de linkerrand";
 "Swipe left" = "Veeg naar links";
@@ -4262,8 +4315,10 @@
 "Tags" = "Tags";
 "Take over" = "Overnemen";
 "Take over this story?" = "Dit artikel overnemen?";
+"Tall" = "Hoog";
 "Tall [grid height]" = "Hoog";
 "Tall showcase" = "Hoge showcase";
+"Tap either bottom footer while reading to cycle through options." = "Tik tijdens het lezen op een van de voetteksten onderaan om door de opties te bladeren.";
 "Target folder" = "Doelmap";
 "Target language" = "Doeltaal";
 "Tax ID added" = "Belastingnummer toegevoegd";
@@ -4385,6 +4440,7 @@
 "Text only" = "Alleen tekst";
 "Text view" = "Tekstweergave";
 "Text view conveniently extracts the story" = "De tekstweergave haalt het artikel handig op";
+"Texture" = "Textuur";
 "That 6-digit authenticator code or recovery code isn't valid." = "Die authenticatiecode van 6 cijfers of herstelcode is ongeldig.";
 "That Slack workspace wasn't found." = "Deze Slack-werkruimte is niet gevonden.";
 "That change could not be saved" = "Die wijziging kon niet worden opgeslagen";
@@ -4662,6 +4718,8 @@
 "Tight" = "Compact";
 "Tile cards" = "Tegelkaarten";
 "Time" = "Tijd";
+"Time left" = "Resterende tijd";
+"Time left in story" = "Resterende tijd in artikel";
 "Time off" = "Vrije tijd";
 "Time off %1$@ – %2$@" = "Vrije tijd %1$@ – %2$@";
 "Time off from %@" = "Vrije tijd vanaf %@";
@@ -4806,6 +4864,7 @@
 "Two Rows" = "Twee rijen";
 "Two columns" = "Twee kolommen";
 "Two finger double tap" = "Dubbeltikken met twee vingers";
+"Two page" = "Twee pagina’s";
 "Two rows" = "Twee rijen";
 "Two-factor authentication disabled." = "Twee-factor-authenticatie uitgeschakeld.";
 "Two-factor authentication is now required." = "Twee-factor-authenticatie is nu verplicht.";
@@ -4870,6 +4929,7 @@
 "Unread" = "Ongelezen";
 "Unread + Focus" = "Ongelezen + focus";
 "Unread Stories" = "Ongelezen artikelen";
+"Unread count" = "Aantal ongelezen artikelen";
 "Unread dot" = "Ongelezen stip";
 "Unread in %@" = "Ongelezen in %@";
 "Unread in the folders they're assigned to" = "Ongelezen in de mappen waaraan ze zijn toegewezen";
@@ -4963,6 +5023,7 @@
 "Verify your identity first" = "Verifieer eerst je identiteit";
 "Verifying..." = "Bezig met verifiëren...";
 "Version" = "Versie";
+"Vertical" = "Verticaal";
 "Video" = "Video";
 "View" = "Weergave";
 "View Invoice" = "Factuur bekijken";
@@ -4994,6 +5055,7 @@
 "Watcher active" = "Watcher actief";
 "Watcher names can be up to 160 characters." = "Watcher-namen mogen maximaal 160 tekens bevatten.";
 "Watchers" = "Volgers";
+"Watercolor" = "Waterverf";
 "Weather" = "Weer";
 "Web" = "Web";
 "Web Feed" = "Webfeeds";
@@ -5068,6 +5130,7 @@
 "Wide thumb" = "Brede miniatuur";
 "Widely Read Stories" = "Veelgelezen artikelen";
 "Widely covered" = "Veelbesproken";
+"Widest" = "Breedst";
 "Widget Site Stories" = "Artikelen van widgetsites";
 "Widget Stories" = "Widgetartikelen";
 "Widget URL" = "Widget-URL";

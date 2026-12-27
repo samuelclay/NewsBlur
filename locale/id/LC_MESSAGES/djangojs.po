@@ -1472,12 +1472,6 @@ msgstr[0] "%(count)s kredit per bulan untuk pengklasifikasi bahasa alami"
 msgstr[1] "%(count)s kredit per bulan untuk pengklasifikasi bahasa alami"
 
 #, python-format
-msgid "%(count)s curated story"
-msgid_plural "%(count)s curated stories"
-msgstr[0] "%(count)s artikel pilihan"
-msgstr[1] "%(count)s artikel pilihan"
-
-#, python-format
 msgid "%(count)s customized"
 msgid_plural "%(count)s customized"
 msgstr[0] "%(count)s disesuaikan"
@@ -4432,6 +4426,9 @@ msgstr "Tentang folder ini"
 msgid "About this team folder"
 msgstr "Tentang folder tim ini"
 
+msgid "Above"
+msgstr ""
+
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "Tentu. Buka pelatih, lalu hapus tanda suka atau tidak suka untuk mengatur ulang."
 
@@ -5682,6 +5679,9 @@ msgstr "Filter penulis tidak menemukan artikel dalam tampilan ini."
 msgid "Author name"
 msgstr "Nama penulis"
 
+msgid "Author · Date"
+msgstr "Penulis · Tanggal"
+
 msgid "Author: "
 msgstr "Penulis: "
 
@@ -5852,6 +5852,9 @@ msgstr "Mulai Pelatihan"
 msgid "Behavior"
 msgstr "Perilaku"
 
+msgid "Below"
+msgstr ""
+
 msgid "Below the story"
 msgstr "Di bawah artikel"
 
@@ -6005,9 +6008,6 @@ msgstr "Ringkas"
 
 msgid "Briefing"
 msgstr "Ringkasan"
-
-msgid "Briefing Admin"
-msgstr "Admin Ringkasan"
 
 msgid "Briefing Preferences"
 msgstr "Preferensi Ringkasan"
@@ -6751,8 +6751,8 @@ msgstr ""
 "Tombol NewsBlur klasik beserta setelan bawaan untuk tampilan (1–4), folder ([ / ]), tampilan teks (w), tema"
 " (d), dan preferensi (,)."
 
-msgid "Classic strip"
-msgstr "Strip klasik"
+msgid "Classic gradient"
+msgstr "Gradien klasik"
 
 msgid "Classic upright"
 msgstr "Tegak klasik"
@@ -7007,9 +7007,6 @@ msgstr "Kolom"
 msgid "Comfortable"
 msgstr "Nyaman"
 
-msgid "Comfortable spacing: less dense"
-msgstr "Jarak nyaman: lebih renggang"
-
 msgid "Coming up"
 msgstr "Segera hadir"
 
@@ -7054,9 +7051,6 @@ msgstr "Buku besar ringkas"
 
 msgid "Compact media"
 msgstr "Media ringkas"
-
-msgid "Compact spacing: more dense"
-msgstr "Jarak rapat: lebih padat"
 
 msgid "Company"
 msgstr "Perusahaan"
@@ -7634,11 +7628,23 @@ msgstr "Nama pengirim khusus"
 msgid "Customize"
 msgstr "Sesuaikan"
 
+msgid "Customize Header"
+msgstr ""
+
+msgid "Customize Story"
+msgstr ""
+
 msgid "Customize auto-read by site or folder"
 msgstr "Sesuaikan baca otomatis berdasarkan situs atau folder"
 
 msgid "Customize briefing sections and delivery schedule"
 msgstr "Sesuaikan bagian ringkasan dan jadwal pengiriman"
+
+msgid "Customize in Style →"
+msgstr ""
+
+msgid "Customize story titles in Style →"
+msgstr ""
 
 msgid "Customize with Claude Code"
 msgstr "Sesuaikan dengan Claude Code"
@@ -7764,6 +7770,9 @@ msgstr "Tanggal"
 
 msgid "Date overrides"
 msgstr "Pengecualian tanggal"
+
+msgid "Date · Author"
+msgstr "Tanggal · Penulis"
 
 #, python-format
 msgid "Date: %(value_1)s → %(value_2)s"
@@ -7950,6 +7959,9 @@ msgstr "Log pengiriman untuk %(name)s"
 
 msgid "Density"
 msgstr "Kepadatan"
+
+msgid "Density, fonts, and row styles live in the Style menu"
+msgstr ""
 
 msgid "Department, vendor number, or special invoice instructions"
 msgstr "Departemen, nomor vendor, atau petunjuk khusus faktur"
@@ -8194,12 +8206,6 @@ msgstr "Jangan lakukan apa pun saat klik ganda"
 
 msgid "Don't see your subreddit? Subscribe directly by name."
 msgstr "Tidak menemukan subreddit Anda? Berlangganan langsung dengan memasukkan namanya."
-
-msgid "Don't show a preview, only show the story title"
-msgstr "Jangan tampilkan pratinjau, hanya tampilkan judul artikel"
-
-msgid "Don't show a thumbnail"
-msgstr "Jangan tampilkan gambar mini"
 
 msgid "Don't split folders for their size"
 msgstr "Jangan pisahkan folder berdasarkan ukurannya"
@@ -8650,6 +8656,9 @@ msgstr "Diaktifkan (kirim otomatis sesuai jadwal)"
 
 msgid "Enabled (teammates can push stories to this connector)"
 msgstr "Diaktifkan (rekan tim dapat mengirim artikel ke konektor ini)"
+
+msgid "End"
+msgstr ""
 
 msgid "End Time off"
 msgstr "Akhiri waktu cuti"
@@ -9458,6 +9467,9 @@ msgstr "Ikon Feed"
 msgid "Feed Push"
 msgstr "Feed Push"
 
+msgid "Feed bar"
+msgstr "Bilah feed"
+
 msgid "Feed opens:"
 msgstr "Feed dibuka:"
 
@@ -9728,8 +9740,8 @@ msgstr "Ditandai oleh %(name)s"
 msgid "Flat"
 msgstr "Rata"
 
-msgid "Flat Band + date"
-msgstr "Pita Rata + tanggal"
+msgid "Flat band"
+msgstr "Pita datar"
 
 msgid "Flat cards"
 msgstr "Kartu datar"
@@ -10665,6 +10677,9 @@ msgstr[1] "Dengarkan bagian pertama selama %(count)s detik dibacakan. Premium Ar
 msgid "Hearts"
 msgstr "Hati"
 
+msgid "Height"
+msgstr "Tinggi"
+
 msgid ""
 "Held stories flush as a summary when quiet hours end. Only unread escalations and PagerDuty/Opsgenie bypass"
 " quiet hours."
@@ -10982,11 +10997,14 @@ msgstr "Pengklasifikasi gambar"
 msgid "Image must be smaller than 5MB"
 msgstr "Ukuran gambar harus kurang dari 5 MB"
 
-msgid "Image preview"
-msgstr "Pratinjau gambar"
-
 msgid "Image prompt"
 msgstr "Prompt gambar"
+
+msgid "Image side"
+msgstr ""
+
+msgid "Image size"
+msgstr ""
 
 msgid "Images"
 msgstr "Gambar"
@@ -11909,18 +11927,6 @@ msgstr "Bahasa dan waktu"
 
 msgid "Large"
 msgstr "Besar"
-
-msgid "Large image thumbnail on the left"
-msgstr "Gambar mini besar di sebelah kiri"
-
-msgid "Large image thumbnail on the right"
-msgstr "Gambar mini besar di sebelah kanan"
-
-msgid "Large, left"
-msgstr "Besar, kiri"
-
-msgid "Large, right"
-msgstr "Besar, kanan"
 
 msgid "Larger lede"
 msgstr "Teras lebih besar"
@@ -13028,6 +13034,9 @@ msgstr "Manifest Aplikasi Microsoft Teams v1.17"
 
 msgid "Microsoft Teams app"
 msgstr "Aplikasi Microsoft Teams"
+
+msgid "Middle"
+msgstr ""
 
 msgid "Minimum change size must be between 0 and 5,000 characters."
 msgstr "Ukuran perubahan minimum harus antara 0 dan 5.000 karakter."
@@ -15109,6 +15118,9 @@ msgstr "Di ponsel dan browser."
 msgid "On reload"
 msgstr "Saat dimuat ulang"
 
+msgid "On scroll"
+msgstr "Saat menggulir"
+
 #, python-format
 msgid "On since %(date)s, turned on by %(username)s."
 msgstr "Aktif sejak %(date)s, diaktifkan oleh %(username)s."
@@ -15722,6 +15734,9 @@ msgstr "Atau tempel emoji apa pun…"
 
 msgid "Or paste the metadata XML"
 msgstr "Atau tempel XML metadata"
+
+msgid "Order"
+msgstr "Urutan"
 
 msgid "Order: Newest first"
 msgstr "Urutan: Terbaru dahulu"
@@ -16595,6 +16610,9 @@ msgid "Previewing %(seconds)s second. Premium Archive unlocks full stories"
 msgid_plural "Previewing %(seconds)s seconds. Premium Archive unlocks full stories"
 msgstr[0] "Mempratinjau selama %(seconds)s detik. Premium Archive membuka akses ke artikel lengkap"
 msgstr[1] "Mempratinjau selama %(seconds)s detik. Premium Archive membuka akses ke artikel lengkap"
+
+msgid "Previews & style"
+msgstr ""
 
 msgid "Previous folder"
 msgstr "Folder sebelumnya"
@@ -18051,6 +18069,9 @@ msgstr "Kunci API Tim dicabut."
 msgid "Rewinding..."
 msgstr "Memutar kembali..."
 
+msgid "Rich"
+msgstr "Kaya"
+
 msgid "Rich cards for alternative sources"
 msgstr "Kartu lengkap untuk sumber alternatif"
 
@@ -18150,9 +18171,6 @@ msgstr "Pil bulat"
 
 msgid "Row wash"
 msgstr "Warna baris"
-
-msgid "Rows in the sidebar and the story list"
-msgstr "Baris di bilah sisi dan daftar artikel"
 
 msgid "Ruled card"
 msgstr "Kartu bergaris"
@@ -19550,9 +19568,6 @@ msgstr "Tampilkan Folder"
 msgid "Show a catch-up card on your dashboard when you return after being away at least this long."
 msgstr "Tampilkan kartu ringkasan di Dasbor saat Anda kembali setelah tidak aktif selama waktu ini atau lebih."
 
-msgid "Show a preview of the story"
-msgstr "Tampilkan pratinjau artikel"
-
 msgid "Show all animations"
 msgstr "Tampilkan semua animasi"
 
@@ -20113,6 +20128,9 @@ msgstr "Slack mengambilnya."
 msgid "Slack wasn't connected. You pressed Cancel in Slack."
 msgstr "Slack tidak terhubung. Anda menekan Batal di Slack."
 
+msgid "Slim"
+msgstr "Ramping"
+
 msgid "Slim stripe"
 msgstr "Garis tipis"
 
@@ -20121,18 +20139,6 @@ msgstr "Kecil"
 
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "Feed kecil dengan basis pelanggan yang tumbuh paling cepat"
-
-msgid "Small image thumbnail on the left"
-msgstr "Gambar mini kecil di sebelah kiri"
-
-msgid "Small image thumbnail on the right"
-msgstr "Gambar mini kecil di sebelah kanan"
-
-msgid "Small, left"
-msgstr "Kecil, kiri"
-
-msgid "Small, right"
-msgstr "Kecil, kanan"
 
 msgid "Smoked glass"
 msgstr "Kaca berasap"
@@ -20154,6 +20160,9 @@ msgstr "Koneksi Sosial"
 
 msgid "Social features"
 msgstr "Fitur sosial"
+
+msgid "Soft"
+msgstr "Lembut"
 
 msgid "Soft tinted"
 msgstr "Warna lembut"
@@ -20350,8 +20359,8 @@ msgstr "Aksi tombol spasi"
 msgid "Space bar page down distance as percentage of screen"
 msgstr "Jarak gulir ke bawah halaman dengan tombol spasi, sebagai persentase layar"
 
-msgid "Spacing"
-msgstr "Jarak"
+msgid "Spacing & fonts"
+msgstr ""
 
 msgid "Spanish"
 msgstr "Bahasa Spanyol"
@@ -20521,6 +20530,9 @@ msgstr "Beri atau hapus bintang pada artikel saat ini"
 msgid "Stars"
 msgstr "Bintang"
 
+msgid "Start"
+msgstr ""
+
 msgid "Start Training Site by Site"
 msgstr "Mulai Latih per Situs"
 
@@ -20657,8 +20669,8 @@ msgstr "Beralih ke kiri antara Tampilan Asli, Feed, Teks, dan Artikel"
 msgid "Step right across Original, Feed, Text, and Story views"
 msgstr "Pindah ke kanan di antara Tampilan Asli, Feed, Teks, dan Artikel"
 
-msgid "Sticky bar"
-msgstr "Bilah melekat"
+msgid "Sticky"
+msgstr "Lengket"
 
 msgid "Still to read"
 msgstr "Belum dibaca"
@@ -20853,9 +20865,6 @@ msgstr "Artikel diklaim"
 msgid "Story clustering"
 msgstr "Pengelompokan artikel"
 
-msgid "Story content preview"
-msgstr "Pratinjau konten artikel"
-
 msgid "Story flagged"
 msgstr "Artikel ditandai"
 
@@ -20891,6 +20900,9 @@ msgstr "Artikel disimpan"
 
 msgid "Story shows in Focus view"
 msgstr "Artikel ditampilkan dalam tampilan Fokus"
+
+msgid "Story title"
+msgstr "Judul artikel"
 
 msgid "Story titles"
 msgstr "Judul artikel"
@@ -21473,6 +21485,9 @@ msgstr ""
 msgid "Taking you to the team's folders..."
 msgstr "Membuka folder tim..."
 
+msgid "Tall"
+msgstr "Tinggi"
+
 msgid "Tall cinema"
 msgstr "Bioskop tinggi"
 
@@ -21894,6 +21909,9 @@ msgstr "Filter teks tidak menemukan artikel dalam tampilan ini."
 
 msgid "Text only"
 msgstr "Teks saja"
+
+msgid "Text previews, image previews, image side, and row styles live in the Style menu"
+msgstr ""
 
 msgid "Text size"
 msgstr "Ukuran teks"
@@ -23300,9 +23318,6 @@ msgstr "Properti Judul"
 
 msgid "Title Regex"
 msgstr "Regex Judul"
-
-msgid "Title and preview"
-msgstr "Judul dan pratinjau"
 
 #, python-format
 msgid "Title filters found no stories in %(context)s."

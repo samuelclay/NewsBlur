@@ -31,6 +31,10 @@ typedef NS_ENUM(NSInteger, NBDuoHingeStatus) {
                                frame:(CGRect *)outFrame
                             isActive:(BOOL *)outIsActive
     NS_SWIFT_NAME(divisionReservedRegion(in:frame:isActive:));
++ (NSArray<NSValue *> *)occlusionReservedRegionsInView:(UIView *)view
+    NS_SWIFT_NAME(occlusionReservedRegions(in:));
++ (void)configureCompactHorizontalBarItem:(UIBarButtonItem *)item compact:(BOOL)compact
+    NS_SWIFT_NAME(configureCompactHorizontalBarItem(_:compact:));
 + (nullable id<UIInteraction>)installHingeInteractionOnView:(UIView *)view
                                                     handler:(void (^)(NBDuoHingeStatus status, CGFloat angleRadians, BOOL available))handler
     NS_SWIFT_NAME(installHingeInteraction(on:handler:));

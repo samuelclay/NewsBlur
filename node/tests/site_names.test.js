@@ -172,8 +172,8 @@ test('the story list and the story header draw a site\'s name the same way, and 
     const header = page.views.StoryDetailView.story_header_template(Object.assign({}, params, {
         title: 'Dredging resumes', authors_score: null, tags_score: null, url_match: null, prompt_classifiers: [],
         score_icon_html: () => '', classifier_filter_button_html: () => '',
-        site_feed: feed, site_color: '', site_domain: '', lead_image: null, tag: '',
-        header_dates: { relative: 'Today', month: 'Dec', day: '25', weekday: 'Fri', short_date: 'Dec 25' },
+        site_feed: feed, site_color: '', site_fade: '', site_border: '', site_domain: '', lead_image: null, tag: '',
+        header_dates: { relative: 'Today', month: 'Dec', day: '25', weekday: 'Fri', short_date: 'Dec 25', sortable: '2026-12-25' },
         reading_minutes: 3,
     }));
     assert.equal(shown(header.match(/<span class="NB-feed-story-header-title" dir="auto">([\s\S]*?)<\/span>/)[1]), 'Tom &amp; <i>Jerry</i>');

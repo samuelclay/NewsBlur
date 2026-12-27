@@ -1410,11 +1410,6 @@ msgid_plural "%(count)s credits a month for natural language classifiers"
 msgstr[0] "%(count)s tín dụng mỗi tháng cho bộ phân loại ngôn ngữ tự nhiên"
 
 #, python-format
-msgid "%(count)s curated story"
-msgid_plural "%(count)s curated stories"
-msgstr[0] "%(count)s bài viết được tuyển chọn"
-
-#, python-format
 msgid "%(count)s customized"
 msgid_plural "%(count)s customized"
 msgstr[0] "%(count)s mục đã tùy chỉnh"
@@ -4125,6 +4120,9 @@ msgstr "Giới thiệu về thư mục này"
 msgid "About this team folder"
 msgstr "Giới thiệu về thư mục nhóm này"
 
+msgid "Above"
+msgstr ""
+
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "Chắc chắn rồi. Mở công cụ huấn luyện và gỡ mọi đánh giá thích hoặc không thích để đặt lại."
 
@@ -5344,6 +5342,9 @@ msgstr "Bộ lọc tác giả không tìm thấy bài viết nào trong chế đ
 msgid "Author name"
 msgstr "Tên tác giả"
 
+msgid "Author · Date"
+msgstr "Tác giả · Ngày"
+
 msgid "Author: "
 msgstr "Tác giả: "
 
@@ -5513,6 +5514,9 @@ msgstr "Bắt đầu huấn luyện"
 msgid "Behavior"
 msgstr "Hành vi"
 
+msgid "Below"
+msgstr ""
+
 msgid "Below the story"
 msgstr "Bên dưới bài viết"
 
@@ -5666,9 +5670,6 @@ msgstr "Sơ lược"
 
 msgid "Briefing"
 msgstr "Bản tin tóm lược"
-
-msgid "Briefing Admin"
-msgstr "Quản trị viên Bản tin"
 
 msgid "Briefing Preferences"
 msgstr "Tùy chọn bản tin tóm tắt"
@@ -6405,8 +6406,8 @@ msgstr ""
 "Các phím NewsBlur cổ điển cùng cấu hình mặc định cho chế độ xem (1–4), thư mục ([ / ]), chế độ xem văn bản "
 "(w), giao diện (d) và tùy chọn (,)."
 
-msgid "Classic strip"
-msgstr "Dải cổ điển"
+msgid "Classic gradient"
+msgstr "Dải màu chuyển cổ điển"
 
 msgid "Classic upright"
 msgstr "Cổ điển, dọc"
@@ -6659,9 +6660,6 @@ msgstr "Cột"
 msgid "Comfortable"
 msgstr "Thoải mái"
 
-msgid "Comfortable spacing: less dense"
-msgstr "Khoảng cách thoải mái: ít dày đặc hơn"
-
 msgid "Coming up"
 msgstr "Sắp tới"
 
@@ -6704,9 +6702,6 @@ msgstr "Sổ cái gọn"
 
 msgid "Compact media"
 msgstr "Phương tiện thu gọn"
-
-msgid "Compact spacing: more dense"
-msgstr "Khoảng cách gọn: dày đặc hơn"
 
 msgid "Company"
 msgstr "Công ty"
@@ -7283,11 +7278,23 @@ msgstr "Tên người gửi tùy chỉnh"
 msgid "Customize"
 msgstr "Tùy chỉnh"
 
+msgid "Customize Header"
+msgstr ""
+
+msgid "Customize Story"
+msgstr ""
+
 msgid "Customize auto-read by site or folder"
 msgstr "Tùy chỉnh việc tự động đánh dấu đã đọc theo trang web hoặc thư mục"
 
 msgid "Customize briefing sections and delivery schedule"
 msgstr "Tùy chỉnh các mục trong bản tin tóm lược và lịch gửi"
+
+msgid "Customize in Style →"
+msgstr ""
+
+msgid "Customize story titles in Style →"
+msgstr ""
 
 msgid "Customize with Claude Code"
 msgstr "Tùy chỉnh bằng Claude Code"
@@ -7413,6 +7420,9 @@ msgstr "Ngày"
 
 msgid "Date overrides"
 msgstr "Ghi đè ngày"
+
+msgid "Date · Author"
+msgstr "Ngày · Tác giả"
 
 #, python-format
 msgid "Date: %(value_1)s → %(value_2)s"
@@ -7598,6 +7608,9 @@ msgstr "Nhật ký gửi cho %(name)s"
 
 msgid "Density"
 msgstr "Mật độ"
+
+msgid "Density, fonts, and row styles live in the Style menu"
+msgstr ""
 
 msgid "Department, vendor number, or special invoice instructions"
 msgstr "Phòng ban, mã số nhà cung cấp hoặc hướng dẫn đặc biệt về hóa đơn"
@@ -7840,12 +7853,6 @@ msgstr "Không làm gì khi nhấp đúp"
 
 msgid "Don't see your subreddit? Subscribe directly by name."
 msgstr "Không tìm thấy subreddit của bạn? Hãy đăng ký trực tiếp bằng tên."
-
-msgid "Don't show a preview, only show the story title"
-msgstr "Không hiển thị bản xem trước, chỉ hiển thị tiêu đề bài viết"
-
-msgid "Don't show a thumbnail"
-msgstr "Không hiển thị ảnh thu nhỏ"
 
 msgid "Don't split folders for their size"
 msgstr "Không tách thư mục theo số lượng trang web"
@@ -8293,6 +8300,9 @@ msgstr "Đã bật (tự động gửi theo lịch)"
 
 msgid "Enabled (teammates can push stories to this connector)"
 msgstr "Đã bật (đồng đội có thể gửi bài viết đến bộ kết nối này)"
+
+msgid "End"
+msgstr ""
 
 msgid "End Time off"
 msgstr "Kết thúc thời gian nghỉ"
@@ -9085,6 +9095,9 @@ msgstr "Biểu tượng nguồn cấp"
 msgid "Feed Push"
 msgstr "Đẩy nguồn cấp"
 
+msgid "Feed bar"
+msgstr "Thanh nguồn cấp"
+
 msgid "Feed opens:"
 msgstr "Mở nguồn cấp dữ liệu:"
 
@@ -9355,8 +9368,8 @@ msgstr "Được %(name)s gắn cờ"
 msgid "Flat"
 msgstr "Phẳng"
 
-msgid "Flat Band + date"
-msgstr "Dải phẳng + ngày"
+msgid "Flat band"
+msgstr "Dải phẳng"
 
 msgid "Flat cards"
 msgstr "Thẻ phẳng"
@@ -10282,6 +10295,9 @@ msgstr[0] "Nghe đọc thành tiếng %(count)s giây đầu tiên. Premium Arch
 msgid "Hearts"
 msgstr "Tim"
 
+msgid "Height"
+msgstr "Chiều cao"
+
 msgid ""
 "Held stories flush as a summary when quiet hours end. Only unread escalations and PagerDuty/Opsgenie bypass"
 " quiet hours."
@@ -10598,11 +10614,14 @@ msgstr "Bộ phân loại hình ảnh"
 msgid "Image must be smaller than 5MB"
 msgstr "Ảnh phải nhỏ hơn 5 MB"
 
-msgid "Image preview"
-msgstr "Xem trước hình ảnh"
-
 msgid "Image prompt"
 msgstr "Lời nhắc về hình ảnh"
+
+msgid "Image side"
+msgstr ""
+
+msgid "Image size"
+msgstr ""
 
 msgid "Images"
 msgstr "Hình ảnh"
@@ -11500,18 +11519,6 @@ msgstr "Ngôn ngữ và thời gian"
 
 msgid "Large"
 msgstr "Lớn"
-
-msgid "Large image thumbnail on the left"
-msgstr "Hình thu nhỏ lớn ở bên trái"
-
-msgid "Large image thumbnail on the right"
-msgstr "Hình thu nhỏ lớn ở bên phải"
-
-msgid "Large, left"
-msgstr "Lớn, bên trái"
-
-msgid "Large, right"
-msgstr "Lớn, bên phải"
 
 msgid "Larger lede"
 msgstr "Đoạn dẫn lớn hơn"
@@ -12585,6 +12592,9 @@ msgstr "Tệp kê khai ứng dụng Microsoft Teams v1.17"
 
 msgid "Microsoft Teams app"
 msgstr "Ứng dụng Microsoft Teams"
+
+msgid "Middle"
+msgstr ""
 
 msgid "Minimum change size must be between 0 and 5,000 characters."
 msgstr "Kích thước thay đổi tối thiểu phải nằm trong khoảng từ 0 đến 5.000 ký tự."
@@ -14633,6 +14643,9 @@ msgstr "Trên điện thoại và trình duyệt."
 msgid "On reload"
 msgstr "Khi tải lại"
 
+msgid "On scroll"
+msgstr "Khi cuộn"
+
 #, python-format
 msgid "On since %(date)s, turned on by %(username)s."
 msgstr "Được bật từ %(date)s, do %(username)s bật."
@@ -15232,6 +15245,9 @@ msgstr "Hoặc dán bất kỳ biểu tượng cảm xúc nào…"
 
 msgid "Or paste the metadata XML"
 msgstr "Hoặc dán XML siêu dữ liệu"
+
+msgid "Order"
+msgstr "Thứ tự"
 
 msgid "Order: Newest first"
 msgstr "Thứ tự: Mới nhất trước"
@@ -16093,6 +16109,9 @@ msgstr "Nghe thử giọng này"
 msgid "Previewing %(seconds)s second. Premium Archive unlocks full stories"
 msgid_plural "Previewing %(seconds)s seconds. Premium Archive unlocks full stories"
 msgstr[0] "Đang nghe thử %(seconds)s giây. Premium Archive mở khóa toàn bộ bài viết"
+
+msgid "Previews & style"
+msgstr ""
 
 msgid "Previous folder"
 msgstr "Thư mục trước"
@@ -17529,6 +17548,9 @@ msgstr "Đã thu hồi khóa API của nhóm."
 msgid "Rewinding..."
 msgstr "Đang tua lại..."
 
+msgid "Rich"
+msgstr "Phong phú"
+
 msgid "Rich cards for alternative sources"
 msgstr "Thẻ chi tiết cho các nguồn khác"
 
@@ -17626,9 +17648,6 @@ msgstr "Dạng viên thuốc bo tròn"
 
 msgid "Row wash"
 msgstr "Tô nền hàng"
-
-msgid "Rows in the sidebar and the story list"
-msgstr "Các hàng trong thanh bên và danh sách bài viết"
 
 msgid "Ruled card"
 msgstr "Thẻ có đường kẻ"
@@ -19008,9 +19027,6 @@ msgstr "Hiện thư mục"
 msgid "Show a catch-up card on your dashboard when you return after being away at least this long."
 msgstr "Hiển thị thẻ cập nhật trên Bảng điều khiển khi bạn quay lại sau khi vắng mặt ít nhất khoảng thời gian này."
 
-msgid "Show a preview of the story"
-msgstr "Hiển thị bản xem trước bài viết"
-
 msgid "Show all animations"
 msgstr "Hiện tất cả hiệu ứng động"
 
@@ -19549,6 +19565,9 @@ msgstr "Slack đã nhận."
 msgid "Slack wasn't connected. You pressed Cancel in Slack."
 msgstr "Chưa kết nối Slack. Bạn đã nhấn Hủy trong Slack."
 
+msgid "Slim"
+msgstr "Gọn"
+
 msgid "Slim stripe"
 msgstr "Sọc mảnh"
 
@@ -19557,18 +19576,6 @@ msgstr "Nhỏ"
 
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "Các nguồn cấp nhỏ có lượng người đăng ký tăng nhanh nhất"
-
-msgid "Small image thumbnail on the left"
-msgstr "Hình thu nhỏ cỡ nhỏ ở bên trái"
-
-msgid "Small image thumbnail on the right"
-msgstr "Hình thu nhỏ cỡ nhỏ ở bên phải"
-
-msgid "Small, left"
-msgstr "Nhỏ, bên trái"
-
-msgid "Small, right"
-msgstr "Nhỏ, bên phải"
 
 msgid "Smoked glass"
 msgstr "Kính khói"
@@ -19590,6 +19597,9 @@ msgstr "Kết nối mạng xã hội"
 
 msgid "Social features"
 msgstr "Tính năng mạng xã hội"
+
+msgid "Soft"
+msgstr "Mềm"
 
 msgid "Soft tinted"
 msgstr "Có tông màu nhạt"
@@ -19782,8 +19792,8 @@ msgstr "Thao tác phím cách"
 msgid "Space bar page down distance as percentage of screen"
 msgstr "Khoảng cách cuộn xuống trang bằng phím cách, tính theo phần trăm màn hình"
 
-msgid "Spacing"
-msgstr "Khoảng cách"
+msgid "Spacing & fonts"
+msgstr ""
 
 msgid "Spanish"
 msgstr "Tiếng Tây Ban Nha"
@@ -19948,6 +19958,9 @@ msgstr "Đánh dấu sao hoặc bỏ đánh dấu sao cho bài viết hiện t�
 msgid "Stars"
 msgstr "Sao"
 
+msgid "Start"
+msgstr ""
+
 msgid "Start Training Site by Site"
 msgstr "Bắt đầu huấn luyện từng trang một"
 
@@ -20081,8 +20094,8 @@ msgstr "Chuyển sang trái giữa các chế độ xem gốc, nguồn cấp, v�
 msgid "Step right across Original, Feed, Text, and Story views"
 msgstr "Chuyển sang phải giữa các chế độ xem Gốc, Nguồn cấp, Văn bản và Bài viết"
 
-msgid "Sticky bar"
-msgstr "Thanh cố định"
+msgid "Sticky"
+msgstr "Dính"
 
 msgid "Still to read"
 msgstr "Còn chưa đọc"
@@ -20280,9 +20293,6 @@ msgstr "Đã nhận bài viết"
 msgid "Story clustering"
 msgstr "Nhóm bài viết"
 
-msgid "Story content preview"
-msgstr "Xem trước nội dung bài viết"
-
 msgid "Story flagged"
 msgstr "Đã gắn cờ bài viết"
 
@@ -20318,6 +20328,9 @@ msgstr "Đã lưu bài viết"
 
 msgid "Story shows in Focus view"
 msgstr "Bài viết xuất hiện trong chế độ xem Tập trung"
+
+msgid "Story title"
+msgstr "Tiêu đề bài viết"
 
 msgid "Story titles"
 msgstr "Tiêu đề bài viết"
@@ -20871,6 +20884,9 @@ msgstr ""
 msgid "Taking you to the team's folders..."
 msgstr "Đang chuyển bạn đến các thư mục của nhóm..."
 
+msgid "Tall"
+msgstr "Cao"
+
 msgid "Tall cinema"
 msgstr "Rạp chiếu dọc"
 
@@ -21287,6 +21303,9 @@ msgstr "Bộ lọc văn bản không tìm thấy bài viết nào trong chế đ
 
 msgid "Text only"
 msgstr "Chỉ văn bản"
+
+msgid "Text previews, image previews, image side, and row styles live in the Style menu"
+msgstr ""
 
 msgid "Text size"
 msgstr "Cỡ chữ"
@@ -22661,9 +22680,6 @@ msgstr "Thuộc tính tiêu đề"
 
 msgid "Title Regex"
 msgstr "Biểu thức chính quy tiêu đề"
-
-msgid "Title and preview"
-msgstr "Tiêu đề và bản xem trước"
 
 #, python-format
 msgid "Title filters found no stories in %(context)s."

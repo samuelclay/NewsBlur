@@ -278,6 +278,362 @@ enum InlineStoryScrollPlan {
     }
 }
 
+/// Scroll metrics of the open inline `StoryPagesView` inside `FeedDetailGridView`'s ScrollView,
+/// driving 1:1 physical curtain-reveal and Top-bar story title transitions in `InlineStoryFeedBarView`.
+struct InlineStoryFeedBarScrollMetrics: Equatable {
+    let minY: CGFloat
+    let maxY: CGFloat
+    let storyHash: String
+
+    static let zero = InlineStoryFeedBarScrollMetrics(minY: 0, maxY: 0, storyHash: "")
+}
+
+struct InlineStoryFeedBarScrollKey: PreferenceKey {
+    nonisolated(unsafe) static var defaultValue: InlineStoryFeedBarScrollMetrics = .zero
+
+    static func reduce(value: inout InlineStoryFeedBarScrollMetrics, nextValue: () -> InlineStoryFeedBarScrollMetrics) {
+        let next = nextValue()
+        if !next.storyHash.isEmpty {
+            value = next
+        }
+    }
+}
+
+/// SwiftUI Feed bar pinned as a `Section(header:)` over inline iPad & Mac Catalyst stories in Grid,
+/// Magazine, and List layouts (`FeedDetailGridView.swift`, `FeedDetailMagazineView.swift`).
+/// Shares `StoryFeedBarSpec` (`StoryHeaderLayout.swift`) with the UIKit scroll bar so every preset,
+/// color intensity, height, accent rule, and contrast check matches across platforms.
+struct InlineStoryFeedBarView: View {
+    @ObservedObject var cache: StoryCache
+    let story: Story
+    let scrollMetrics: InlineStoryFeedBarScrollMetrics
+    let isPinnedHeader: Bool
+
+    @State private var appearanceRevision = 0
+
+    private var isInlinePagedEnabled: Bool {
+        #if targetEnvironment(macCatalyst)
+        return false
+        #else
+        return DuoPagedReaderPreferences.isSinglePagePagedEnabled()
+        #endif
+    }
+
+    private var isRiver: Bool {
+        let stories = cache.appDelegate.storiesCollection
+        return stories?.isRiverView == true
+            || stories?.isSocialView == true
+            || stories?.isSavedView == true
+            || stories?.isWidgetView == true
+            || stories?.isReadView == true
+            || stories?.isTrending == true
+    }
+
+    private var feedMetadata: [AnyHashable: Any]? {
+        cache.appDelegate.feedMetadata(forStory: story.dictionary, preferActiveFeeds: false)
+    }
+
+    private var faviconImage: UIImage? {
+        let rawFeedId = feedMetadata?["id"] ?? story.dictionary["story_feed_id"]
+        guard let rawFeedId else { return nil }
+        return cache.appDelegate.getFavicon("\(rawFeedId)")
+    }
+
+    private var measuredHeaderHeight: CGFloat {
+        let h = cache.appDelegate.storyPagesViewController?.currentPage?.measuredHeaderHeight ?? 0
+        return h > 0 ? h : 140
+    }
+
+    private func openStoryFeed() {
+        let rawFeedId = feedMetadata?["id"] ?? story.dictionary["story_feed_id"]
+        guard let rawFeedId else { return }
+        let stories = cache.appDelegate.storiesCollection
+        stories?.isRiverView = false
+        stories?.isSocialView = false
+        stories?.isSavedView = false
+        stories?.isReadView = false
+        stories?.isWidgetView = false
+        cache.appDelegate.loadFolder(nil, feedID: "\(rawFeedId)")
+    }
+
+    var body: some View {
+        let _ = appearanceRevision
+        let barMode = ReaderAppearance.storyHeaderFeedBarMode
+        let isStandard = !ReaderAppearance.storyHeaderDrawsSite
+        let phaseVisible = cache.inlineStoryPhase == .expanded || cache.inlineStoryPhase == .expanding
+        let shouldRender: Bool = {
+            if isInlinePagedEnabled || !phaseVisible { return false }
+            if isPinnedHeader {
+                return barMode == "top" || barMode == "scroll"
+            } else {
+                return barMode == "off" && isStandard
+            }
+        }()
+
+        Group {
+            if shouldRender {
+                let headerStyle = ReaderAppearance.value("sd_header")
+                let headerVariant = ReaderAppearance.value("sd_variant")
+                let colorIntensity = ReaderAppearance.storyHeaderFeedBarColor
+                let barSize = ReaderAppearance.storyHeaderFeedBarSize
+                let showsIcon = ReaderAppearance.storyHeaderFeedBarShowsIcon
+                let showsSite = ReaderAppearance.storyHeaderFeedBarShowsSite
+                let showsTitleOption = ReaderAppearance.storyHeaderFeedBarShowsTitle
+                let showsDateOption = ReaderAppearance.storyHeaderFeedBarShowsDate
+                let spec = StoryFeedBarSpec.resolve(
+                    feed: feedMetadata,
+                    headerStyle: headerStyle,
+                    headerVariant: headerVariant,
+                    colorIntensity: colorIntensity,
+                    barSize: barSize
+                )
+                let siteTitle = (feedMetadata?["feed_title"] as? String) ?? story.feed?.name ?? ""
+                let storyTitle = StoryFeedBarSpec.plainStoryTitle(from: story.title)
+                let dateText = StoryFeedBarSpec.formattedDate(forTimestamp: TimeInterval(story.timestamp), headerStyle: headerStyle)
+
+                let activeMetrics = scrollMetrics.storyHash == story.hash ? scrollMetrics : .zero
+                let scrolledAmount = max(0, -activeMetrics.minY)
+                let effectiveHeader = max(measuredHeaderHeight, spec.barHeight + 24)
+                let headerScrolled = scrolledAmount >= max(effectiveHeader - 2, 1)
+
+                let showsDetails: Bool = {
+                    if barMode == "scroll" {
+                        return showsSite || showsIcon || showsTitleOption || showsDateOption
+                    }
+                    if isRiver {
+                        return !siteTitle.isEmpty || showsTitleOption || showsDateOption
+                    }
+                    return headerScrolled && barMode == "top" && (showsTitleOption || showsDateOption)
+                }()
+
+                let barHeight = showsDetails ? spec.barHeight : spec.slimStripHeight
+
+                if barMode == "scroll" && isPinnedHeader {
+                    let coverY = min(max(effectiveHeader + activeMetrics.minY, 0), barHeight)
+                    let bottomOffset = activeMetrics.storyHash == story.hash ? min(0, activeMetrics.maxY - barHeight) : 0
+                    let isRevealed = coverY < barHeight - 0.5 && (activeMetrics.storyHash != story.hash || activeMetrics.maxY > 0.5)
+                    let isFullyRevealed = coverY <= 0.5 && bottomOffset >= -0.5
+
+                    Color.clear
+                        .frame(height: 0)
+                        .overlay(alignment: .top) {
+                            if isRevealed {
+                                barContent(
+                                    spec: spec,
+                                    barHeight: barHeight,
+                                    barMode: barMode,
+                                    showsDetails: showsDetails,
+                                    showsIcon: showsIcon,
+                                    showsSite: showsSite,
+                                    showsTitle: showsTitleOption && !storyTitle.isEmpty,
+                                    showsDate: showsDateOption && !dateText.isEmpty,
+                                    siteTitle: siteTitle,
+                                    storyTitle: storyTitle,
+                                    dateText: dateText
+                                )
+                                .mask(alignment: .top) {
+                                    VStack(spacing: 0) {
+                                        Color.clear.frame(height: coverY)
+                                        Color.black
+                                    }
+                                }
+                                .offset(y: bottomOffset)
+                                .allowsHitTesting(isFullyRevealed)
+                            }
+                        }
+                        .zIndex(20)
+                } else {
+                    barContent(
+                        spec: spec,
+                        barHeight: barHeight,
+                        barMode: barMode,
+                        showsDetails: showsDetails,
+                        showsIcon: showsIcon,
+                        showsSite: showsSite,
+                        showsTitle: showsTitleOption && barMode == "top" && headerScrolled && !storyTitle.isEmpty,
+                        showsDate: showsDateOption && !dateText.isEmpty,
+                        siteTitle: siteTitle,
+                        storyTitle: storyTitle,
+                        dateText: dateText
+                    )
+                    .zIndex(20)
+                }
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: ReaderAppearance.didChangeNotification)) { _ in
+            appearanceRevision &+= 1
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name(rawValue: "ThemeManagerDidChangeTheme"))) { _ in
+            appearanceRevision &+= 1
+        }
+    }
+
+    @ViewBuilder
+    private func barContent(
+        spec: StoryFeedBarSpec,
+        barHeight: CGFloat,
+        barMode: String,
+        showsDetails: Bool,
+        showsIcon: Bool,
+        showsSite: Bool,
+        showsTitle: Bool,
+        showsDate: Bool,
+        siteTitle: String,
+        storyTitle: String,
+        dateText: String
+    ) -> some View {
+        let showSiteText = showsDetails && showsSite && !siteTitle.isEmpty && (isRiver || barMode == "scroll")
+        let showIconNow = showsDetails && showsIcon && faviconImage != nil
+        let showStoryNow = showsDetails && showsTitle
+        let showDateNow = showsDetails && showsDate
+        let leadingExtra: CGFloat = {
+            switch spec.leadingAccent {
+            case .bar(let w): return w
+            case .insetPill(let w): return 12 + w + 4
+            case .none: return 0
+            }
+        }()
+
+        ZStack(alignment: .leading) {
+            if showsDetails, let colors = spec.gradientColors, colors.count >= 2 {
+                LinearGradient(
+                    colors: colors.map { Color(uiColor: $0) },
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            } else {
+                Color(uiColor: showsDetails ? spec.backgroundColor : spec.slimStripColor)
+            }
+
+            if showsDetails {
+                HStack(spacing: 7) {
+                    if spec.centered { Spacer(minLength: 0) }
+
+                    HStack(spacing: 6) {
+                        if showIconNow, let faviconImage {
+                            Image(uiImage: faviconImage)
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: spec.iconSize, height: spec.iconSize)
+                                .clipShape(RoundedRectangle(cornerRadius: spec.iconCornerRadius))
+                        }
+                        if showSiteText {
+                            Text(spec.uppercaseSite ? siteTitle.uppercased() : siteTitle)
+                                .font(Font(spec.siteFont))
+                                .foregroundColor(Color(uiColor: spec.siteInk))
+                                .shadow(
+                                    color: spec.textShadowColor.map { Color(uiColor: $0) } ?? .clear,
+                                    radius: 0,
+                                    x: 0,
+                                    y: spec.textShadowColor != nil ? 1 : 0
+                                )
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                        }
+                    }
+                    .padding(.horizontal, spec.pillSiteBackground != nil && showSiteText ? 8 : 0)
+                    .padding(.vertical, spec.pillSiteBackground != nil && showSiteText ? 2 : 0)
+                    .background(
+                        Group {
+                            if let pillBg = spec.pillSiteBackground, showSiteText {
+                                Capsule().fill(Color(uiColor: pillBg))
+                            }
+                        }
+                    )
+                    .layoutPriority(1)
+
+                    if showStoryNow {
+                        Text((showSiteText ? "\(spec.titleSeparator)  " : "") + storyTitle)
+                            .font(Font(spec.titleFont))
+                            .foregroundColor(Color(uiColor: spec.titleInk))
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                            .frame(maxWidth: spec.centered ? nil : .infinity, alignment: .leading)
+                    } else if !spec.centered {
+                        Spacer(minLength: 6)
+                    }
+
+                    if spec.centered { Spacer(minLength: 0) }
+
+                    if showDateNow {
+                        let renderedDate = spec.dateStyle == .uppercase ? dateText.uppercased() : dateText
+                        Text(renderedDate)
+                            .font(Font(spec.dateFont))
+                            .foregroundColor(spec.dateStyle == .filledPill ? .white : Color(uiColor: spec.titleInk))
+                            .lineLimit(1)
+                            .padding(.horizontal, (spec.dateStyle == .filledPill || spec.dateStyle == .outlinedPill) ? 7 : 0)
+                            .padding(.vertical, (spec.dateStyle == .filledPill || spec.dateStyle == .outlinedPill) ? 2 : 0)
+                            .background(
+                                Group {
+                                    if spec.dateStyle == .filledPill {
+                                        RoundedRectangle(cornerRadius: 4).fill(Color(uiColor: spec.siteAccentColor))
+                                    } else if spec.dateStyle == .outlinedPill {
+                                        RoundedRectangle(cornerRadius: 4).stroke(Color(uiColor: spec.ruleColor), lineWidth: 1)
+                                    }
+                                }
+                            )
+                    }
+                }
+                .padding(.leading, max(24, leadingExtra + 8))
+                .padding(.trailing, 24)
+                .padding(.top, spec.topAccentHeight * 0.5)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: barHeight)
+        .overlay(alignment: .top) {
+            if showsDetails && spec.topAccentHeight > 0 {
+                Color(uiColor: spec.siteAccentColor).frame(height: spec.topAccentHeight)
+            }
+        }
+        .overlay(alignment: .leading) {
+            if showsDetails {
+                switch spec.leadingAccent {
+                case .bar(let w):
+                    Color(uiColor: spec.siteAccentColor).frame(width: w)
+                case .insetPill(let w):
+                    Capsule()
+                        .fill(Color(uiColor: spec.siteAccentColor))
+                        .frame(width: w)
+                        .padding(.vertical, 6)
+                        .padding(.leading, 12)
+                case .none:
+                    EmptyView()
+                }
+            }
+        }
+        .overlay(alignment: .bottom) {
+            if showsDetails {
+                switch spec.bottomRule {
+                case .hairline:
+                    Color(uiColor: spec.ruleColor).frame(height: 1)
+                case .thick:
+                    Color(uiColor: spec.ruleColor).frame(height: 1.5)
+                case .doubleRule:
+                    VStack(spacing: 1.5) {
+                        Color(uiColor: spec.siteInk.withAlphaComponent(0.55)).frame(height: 1)
+                        Color(uiColor: spec.siteInk.withAlphaComponent(0.55)).frame(height: 1)
+                    }
+                case .dashed:
+                    Rectangle()
+                        .stroke(style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                        .foregroundColor(Color(uiColor: spec.ruleColor))
+                        .frame(height: 1)
+                case .none:
+                    EmptyView()
+                }
+            }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture {
+            if isRiver || barMode == "scroll" {
+                openStoryFeed()
+            }
+        }
+        .accessibilityIdentifier("inline-story-feed-bar")
+    }
+}
+
 /// Story view within the feed detail, only used in grid, list, and magazine layouts.
 struct StoryView: View {
     @ObservedObject var cache: StoryCache
@@ -358,6 +714,12 @@ struct StoryView: View {
                 StoryHeaderView(cache: cache, story: story, interaction: interaction)
                     .allowsHitTesting(cache.inlineStoryPhase != .collapsing && cache.inlineStoryPhase != .collapsed)
             }
+            InlineStoryFeedBarView(
+                cache: cache,
+                story: story,
+                scrollMetrics: .zero,
+                isPinnedHeader: false
+            )
             StoryPagesView(
                 appDelegate: cache.appDelegate,
                 story: story,
@@ -368,6 +730,19 @@ struct StoryView: View {
                 effectiveContentHeight: effectiveContentHeight
             )
             .frame(height: effectiveContentHeight)
+            .background(
+                GeometryReader { geo in
+                    let frame = geo.frame(in: .named("feedDetailScroll"))
+                    Color.clear.preference(
+                        key: InlineStoryFeedBarScrollKey.self,
+                        value: InlineStoryFeedBarScrollMetrics(
+                            minY: frame.minY,
+                            maxY: frame.maxY,
+                            storyHash: story.hash
+                        )
+                    )
+                }
+            )
             .animation(cache.inlineStoryPhase == .expanded ? .easeInOut(duration: 0.22) : nil, value: effectiveContentHeight)
         }
         .frame(height: presentedContainerHeight, alignment: .top)

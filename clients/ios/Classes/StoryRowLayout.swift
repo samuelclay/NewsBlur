@@ -194,7 +194,8 @@ final class StoryRowLayout: NSObject {
             if site || siteIcon || author {
                 // FeedDetailTableCell.m reserves an inset or a saved-story icon, then the favicon and names.
                 let font = ReaderAppearance.bylineFont(strong: false)
-                let padding: CGFloat = ReaderAppearance.storyMetaPlace(river: river) == "below" ? 12 : 22
+                let hasTopByline = ReaderAppearance.storyRowHasTopByline(river: river, layoutActive: true)
+                let padding: CGFloat = (!hasTopByline && ReaderAppearance.storyMetaPlace(river: river) != "between") ? 12 : 22
                 let icon: CGFloat = siteIcon ? 20 : 0
                 let names: CGFloat = (site && author) ? 2 : ((site || author) ? 1 : 0)
                 if Self.usesMonoByline && clock && timestamp > 0 {

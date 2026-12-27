@@ -1474,12 +1474,6 @@ msgstr[0] "%(count)s credit per maand voor classifiers voor natuurlijke taal"
 msgstr[1] "%(count)s credits per maand voor classifiers voor natuurlijke taal"
 
 #, python-format
-msgid "%(count)s curated story"
-msgid_plural "%(count)s curated stories"
-msgstr[0] "%(count)s samengesteld artikel"
-msgstr[1] "%(count)s samengestelde artikelen"
-
-#, python-format
 msgid "%(count)s customized"
 msgid_plural "%(count)s customized"
 msgstr[0] "%(count)s aangepast"
@@ -4434,6 +4428,9 @@ msgstr "Over deze map"
 msgid "About this team folder"
 msgstr "Over deze teammap"
 
+msgid "Above"
+msgstr ""
+
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "Zeker. Open de trainer en verwijder eventuele duimpjes omhoog of omlaag om deze opnieuw in te stellen."
 
@@ -5682,6 +5679,9 @@ msgstr "Auteursfilters hebben in deze weergave geen artikelen gevonden."
 msgid "Author name"
 msgstr "Naam van de auteur"
 
+msgid "Author · Date"
+msgstr "Auteur · datum"
+
 msgid "Author: "
 msgstr "Auteur: "
 
@@ -5852,6 +5852,9 @@ msgstr "Training starten"
 msgid "Behavior"
 msgstr "Gedrag"
 
+msgid "Below"
+msgstr ""
+
 msgid "Below the story"
 msgstr "Onder het artikel"
 
@@ -6005,9 +6008,6 @@ msgstr "Kort"
 
 msgid "Briefing"
 msgstr "Briefing"
-
-msgid "Briefing Admin"
-msgstr "Briefingbeheer"
 
 msgid "Briefing Preferences"
 msgstr "Briefingvoorkeuren"
@@ -6750,8 +6750,8 @@ msgstr ""
 "Klassieke NewsBlur-toetsen plus standaardinstellingen voor weergaven (1–4), mappen ([ / ]), tekstweergave "
 "(w), thema (d) en voorkeuren (,)."
 
-msgid "Classic strip"
-msgstr "Klassieke strook"
+msgid "Classic gradient"
+msgstr "Klassiek kleurverloop"
 
 msgid "Classic upright"
 msgstr "Klassiek staand"
@@ -7004,9 +7004,6 @@ msgstr "Kolommen"
 msgid "Comfortable"
 msgstr "Comfortabel"
 
-msgid "Comfortable spacing: less dense"
-msgstr "Comfortabele afstand: minder dicht op elkaar"
-
 msgid "Coming up"
 msgstr "Binnenkort"
 
@@ -7051,9 +7048,6 @@ msgstr "Compact grootboek"
 
 msgid "Compact media"
 msgstr "Compacte media"
-
-msgid "Compact spacing: more dense"
-msgstr "Compacte afstand: dichter op elkaar"
 
 msgid "Company"
 msgstr "Bedrijf"
@@ -7633,11 +7627,23 @@ msgstr "Aangepaste afzendernaam"
 msgid "Customize"
 msgstr "Aanpassen"
 
+msgid "Customize Header"
+msgstr ""
+
+msgid "Customize Story"
+msgstr ""
+
 msgid "Customize auto-read by site or folder"
 msgstr "Automatisch als gelezen markeren per site of map aanpassen"
 
 msgid "Customize briefing sections and delivery schedule"
 msgstr "Briefingsecties en bezorgschema aanpassen"
+
+msgid "Customize in Style →"
+msgstr ""
+
+msgid "Customize story titles in Style →"
+msgstr ""
 
 msgid "Customize with Claude Code"
 msgstr "Aanpassen met Claude Code"
@@ -7765,6 +7771,9 @@ msgstr "Datum"
 
 msgid "Date overrides"
 msgstr "Datumuitzonderingen"
+
+msgid "Date · Author"
+msgstr "Datum · auteur"
 
 #, python-format
 msgid "Date: %(value_1)s → %(value_2)s"
@@ -7951,6 +7960,9 @@ msgstr "Bezorglog voor %(name)s"
 
 msgid "Density"
 msgstr "Dichtheid"
+
+msgid "Density, fonts, and row styles live in the Style menu"
+msgstr ""
 
 msgid "Department, vendor number, or special invoice instructions"
 msgstr "Afdeling, leveranciersnummer of speciale factuurinstructies"
@@ -8193,12 +8205,6 @@ msgstr "Doe niets bij dubbelklikken"
 
 msgid "Don't see your subreddit? Subscribe directly by name."
 msgstr "Staat je subreddit er niet bij? Abonneer je direct op naam."
-
-msgid "Don't show a preview, only show the story title"
-msgstr "Geen voorbeeld weergeven, alleen de titel van het artikel"
-
-msgid "Don't show a thumbnail"
-msgstr "Geen miniatuur tonen"
 
 msgid "Don't split folders for their size"
 msgstr "Mappen niet splitsen op basis van hun grootte"
@@ -8643,6 +8649,9 @@ msgstr "Ingeschakeld (automatisch volgens schema verzenden)"
 
 msgid "Enabled (teammates can push stories to this connector)"
 msgstr "Ingeschakeld (teamleden kunnen artikelen naar deze connector pushen)"
+
+msgid "End"
+msgstr ""
 
 msgid "End Time off"
 msgstr "Vrije tijd beëindigen"
@@ -9440,6 +9449,9 @@ msgstr "Feedpictogram"
 msgid "Feed Push"
 msgstr "Feed Push"
 
+msgid "Feed bar"
+msgstr "Feedbalk"
+
 msgid "Feed opens:"
 msgstr "Keer geopend:"
 
@@ -9708,8 +9720,8 @@ msgstr "Gemarkeerd door %(name)s"
 msgid "Flat"
 msgstr "Vlak"
 
-msgid "Flat Band + date"
-msgstr "Effen band + datum"
+msgid "Flat band"
+msgstr "Vlakke band"
 
 msgid "Flat cards"
 msgstr "Platte kaarten"
@@ -10645,6 +10657,9 @@ msgstr[1] ""
 msgid "Hearts"
 msgstr "Hartjes"
 
+msgid "Height"
+msgstr "Hoogte"
+
 msgid ""
 "Held stories flush as a summary when quiet hours end. Only unread escalations and PagerDuty/Opsgenie bypass"
 " quiet hours."
@@ -10962,11 +10977,14 @@ msgstr "Afbeeldingsclassifier"
 msgid "Image must be smaller than 5MB"
 msgstr "De afbeelding moet kleiner zijn dan 5 MB"
 
-msgid "Image preview"
-msgstr "Afbeeldingsvoorbeeld"
-
 msgid "Image prompt"
 msgstr "Afbeeldingsprompt"
+
+msgid "Image side"
+msgstr ""
+
+msgid "Image size"
+msgstr ""
 
 msgid "Images"
 msgstr "Afbeeldingen"
@@ -11879,18 +11897,6 @@ msgstr "Taal en tijd"
 
 msgid "Large"
 msgstr "Groot"
-
-msgid "Large image thumbnail on the left"
-msgstr "Grote miniatuurafbeelding links"
-
-msgid "Large image thumbnail on the right"
-msgstr "Grote miniatuurafbeelding rechts"
-
-msgid "Large, left"
-msgstr "Groot, links"
-
-msgid "Large, right"
-msgstr "Groot, rechts"
 
 msgid "Larger lede"
 msgstr "Grotere intro"
@@ -12994,6 +13000,9 @@ msgstr "Microsoft Teams-appmanifest v1.17"
 
 msgid "Microsoft Teams app"
 msgstr "Microsoft Teams-app"
+
+msgid "Middle"
+msgstr ""
 
 msgid "Minimum change size must be between 0 and 5,000 characters."
 msgstr "De minimale wijzigingsgrootte moet tussen 0 en 5.000 tekens liggen."
@@ -15091,6 +15100,9 @@ msgstr "Op telefoons en in browsers."
 msgid "On reload"
 msgstr "Bij opnieuw laden"
 
+msgid "On scroll"
+msgstr "Bij scrollen"
+
 #, python-format
 msgid "On since %(date)s, turned on by %(username)s."
 msgstr "Actief sinds %(date)s, ingeschakeld door %(username)s."
@@ -15701,6 +15713,9 @@ msgstr "Of plak een emoji…"
 
 msgid "Or paste the metadata XML"
 msgstr "Of plak de metadata-XML"
+
+msgid "Order"
+msgstr "Volgorde"
 
 msgid "Order: Newest first"
 msgstr "Volgorde: nieuwste eerst"
@@ -16574,6 +16589,9 @@ msgid "Previewing %(seconds)s second. Premium Archive unlocks full stories"
 msgid_plural "Previewing %(seconds)s seconds. Premium Archive unlocks full stories"
 msgstr[0] "Preview van %(seconds)s seconde. Met Premium Archive kun je volledige artikelen ontgrendelen"
 msgstr[1] "Preview van %(seconds)s seconden. Met Premium Archive kun je volledige artikelen ontgrendelen"
+
+msgid "Previews & style"
+msgstr ""
 
 msgid "Previous folder"
 msgstr "Vorige map"
@@ -18033,6 +18051,9 @@ msgstr "Team-API-sleutel ingetrokken."
 msgid "Rewinding..."
 msgstr "Terugspoelen..."
 
+msgid "Rich"
+msgstr "Rijk"
+
 msgid "Rich cards for alternative sources"
 msgstr "Uitgebreide kaarten voor alternatieve bronnen"
 
@@ -18132,9 +18153,6 @@ msgstr "Ronde pillen"
 
 msgid "Row wash"
 msgstr "Rijaccent"
-
-msgid "Rows in the sidebar and the story list"
-msgstr "Rijen in de zijbalk en de artikellijst"
 
 msgid "Ruled card"
 msgstr "Kaart met lijnen"
@@ -19534,9 +19552,6 @@ msgstr "Mappen tonen"
 msgid "Show a catch-up card on your dashboard when you return after being away at least this long."
 msgstr "Toon een inhaalkaart op je dashboard wanneer je terugkomt nadat je minstens zo lang weg bent geweest."
 
-msgid "Show a preview of the story"
-msgstr "Een voorbeeld van het artikel weergeven"
-
 msgid "Show all animations"
 msgstr "Alle animaties weergeven"
 
@@ -20101,6 +20116,9 @@ msgstr "Slack heeft het overgenomen."
 msgid "Slack wasn't connected. You pressed Cancel in Slack."
 msgstr "Slack is niet gekoppeld. Je hebt in Slack op Annuleren gedrukt."
 
+msgid "Slim"
+msgstr "Smal"
+
 msgid "Slim stripe"
 msgstr "Smalle streep"
 
@@ -20109,18 +20127,6 @@ msgstr "Klein"
 
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "Kleine feeds met het snelst groeiende aantal abonnees"
-
-msgid "Small image thumbnail on the left"
-msgstr "Kleine miniatuurafbeelding links"
-
-msgid "Small image thumbnail on the right"
-msgstr "Kleine miniatuurafbeelding rechts"
-
-msgid "Small, left"
-msgstr "Klein, links"
-
-msgid "Small, right"
-msgstr "Klein, rechts"
 
 msgid "Smoked glass"
 msgstr "Rookglas"
@@ -20142,6 +20148,9 @@ msgstr "Sociale connecties"
 
 msgid "Social features"
 msgstr "Sociale functies"
+
+msgid "Soft"
+msgstr "Zacht"
 
 msgid "Soft tinted"
 msgstr "Zacht getint"
@@ -20339,8 +20348,8 @@ msgstr "Actie voor de spatiebalk"
 msgid "Space bar page down distance as percentage of screen"
 msgstr "Afstand voor omlaag bladeren met de spatiebalk, als percentage van het scherm"
 
-msgid "Spacing"
-msgstr "Tussenruimte"
+msgid "Spacing & fonts"
+msgstr ""
 
 msgid "Spanish"
 msgstr "Spaans"
@@ -20512,6 +20521,9 @@ msgstr "Geef het huidige artikel een ster of verwijder de ster"
 msgid "Stars"
 msgstr "Sterren"
 
+msgid "Start"
+msgstr ""
+
 msgid "Start Training Site by Site"
 msgstr "Training starten, site voor site"
 
@@ -20648,8 +20660,8 @@ msgstr "Ga naar links tussen de oorspronkelijke weergave, feedweergave, tekstwee
 msgid "Step right across Original, Feed, Text, and Story views"
 msgstr "Rechts door de oorspronkelijke weergave, feedweergave, tekstweergave en artikelweergave bladeren"
 
-msgid "Sticky bar"
-msgstr "Vastgezette balk"
+msgid "Sticky"
+msgstr "Plakkerig"
 
 msgid "Still to read"
 msgstr "Nog te lezen"
@@ -20848,9 +20860,6 @@ msgstr "Artikel geclaimd"
 msgid "Story clustering"
 msgstr "Artikelen groeperen"
 
-msgid "Story content preview"
-msgstr "Voorbeeld van artikelinhoud"
-
 msgid "Story flagged"
 msgstr "Artikel gemarkeerd"
 
@@ -20886,6 +20895,9 @@ msgstr "Artikel opgeslagen"
 
 msgid "Story shows in Focus view"
 msgstr "Artikel wordt weergegeven in de focusweergave"
+
+msgid "Story title"
+msgstr "Artikeltitel"
 
 msgid "Story titles"
 msgstr "Artikeltitels"
@@ -21464,6 +21476,9 @@ msgstr ""
 msgid "Taking you to the team's folders..."
 msgstr "Je wordt naar de teammappen gebracht..."
 
+msgid "Tall"
+msgstr "Hoog"
+
 msgid "Tall cinema"
 msgstr "Hoge bioscoopmodus"
 
@@ -21885,6 +21900,9 @@ msgstr "Tekstfilters hebben geen artikelen in deze weergave gevonden."
 
 msgid "Text only"
 msgstr "Alleen tekst"
+
+msgid "Text previews, image previews, image side, and row styles live in the Style menu"
+msgstr ""
 
 msgid "Text size"
 msgstr "Tekstgrootte"
@@ -23307,9 +23325,6 @@ msgstr "Titelkenmerk"
 
 msgid "Title Regex"
 msgstr "Titelregex"
-
-msgid "Title and preview"
-msgstr "Titel en voorproefje"
 
 #, python-format
 msgid "Title filters found no stories in %(context)s."

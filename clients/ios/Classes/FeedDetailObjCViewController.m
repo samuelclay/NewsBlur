@@ -105,7 +105,7 @@ static const NSInteger NBTryFeedTitleFallbackPageCount = 5;
 @property (nonatomic) BOOL feedListRevealActive;
 @property (nonatomic) BOOL feedListRevealBouncing;
 @property (nonatomic, strong) UIView *feedListRevealContainer;
-@property (nonatomic, strong) UIBarButtonItem *sidebarBarButton;
+@property (nonatomic, strong, readwrite) UIBarButtonItem *sidebarBarButton;
 @property (nonatomic, strong) UIBarButtonItem *storiesSidebarBarButton;
 @property (nonatomic, strong) UIBarButtonItem *duoFullscreenFeedsButton;
 @property (nonatomic, strong) NSArray<UIBarButtonItem *> *duoPreviousLeftItems;
@@ -173,6 +173,7 @@ static const NSInteger NBTryFeedTitleFallbackPageCount = 5;
 @property (nonatomic, strong) UIBarButtonItem *verticalSearchItem;
 @property (nonatomic, strong) UIBarButtonItem *verticalMarkReadItem;
 @property (nonatomic, strong) UIBarButtonItem *verticalMarkReadOptionsItem;
+@property (nonatomic, strong) UIMenu *appliedVerticalMarkReadMenu;
 
 - (BOOL)isClusterMarkReadEnabled;
 - (BOOL)isClusterStoryRead:(NSDictionary *)clusterStory parentStory:(NSDictionary *)parentStory;
@@ -429,6 +430,9 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     [self addKeyCommandWithInput:UIKeyInputUpArrow modifierFlags:UIKeyModifierAlternate action:@selector(previousSite:) discoverabilityTitle:@"Previous Site" wantPriority:YES];
     [self addKeyCommandWithInput:UIKeyInputLeftArrow modifierFlags:0 action:@selector(hideStoryTitlesSidebar:) discoverabilityTitle:@"Hide Story Titles" wantPriority:YES];
     [self addKeyCommandWithInput:UIKeyInputRightArrow modifierFlags:0 action:@selector(showStoryTitlesSidebar:) discoverabilityTitle:@"Show Story Titles" wantPriority:YES];
+
+    // FeedDetailObjCViewController.m prepares vertical toolbar items early so UIKit has them before the first push.
+    [self configureAdaptiveStoryToolbar];
 }
 
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)gestureRecognizer shouldReceiveTouch:(UITouch *)touch {
@@ -450,6 +454,16 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     return YES;
 }
 
+- (BOOL)isHostedStoryTitleGesture:(UIGestureRecognizer *)gesture {
+    for (UIViewController *child in self.childViewControllers) {
+        UIView *contentView = child.viewIfLoaded;
+        if (contentView && !contentView.hidden && [gesture.view isDescendantOfView:contentView]) {
+            return YES;
+        }
+    }
+    return NO;
+}
+
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)gestureRecognizer shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)otherGestureRecognizer {
     //    NSLog(@"Gesture should multiple? %ld (%ld) - %d", gestureRecognizer.state, UIGestureRecognizerStateEnded, inDoubleTap);
     if (self.feedListSwipeGesture &&
@@ -468,12 +482,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         if (!self.storyTitlesTable.hidden && [otherView isDescendantOfView:self.storyTitlesTable]) {
             return YES;
         }
-        for (UIViewController *child in self.childViewControllers) {
-            UIView *contentView = child.viewIfLoaded;
-            if (contentView && !contentView.hidden && [otherView isDescendantOfView:contentView]) {
-                return YES;
-            }
-        }
+        return [self isHostedStoryTitleGesture:otherGestureRecognizer];
     }
 
     if (gestureRecognizer == self.feedListSwipeGesture ||
@@ -617,8 +626,13 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         // FeedDetailObjCViewController.m gives the screen edge priority over competing split, UIKit, and SwiftUI gestures.
         return YES;
     }
-    if (otherGestureRecognizer == self.feedListSwipeGesture) {
-        return NO;
+    if (gestureRecognizer == self.fullScreenPopGesture && StoryTitleSwipePreference.usesFullScreenBack &&
+        StoryTitleSwipePreference.leftAction == StoryTitleSwipeActionMenu &&
+        ![otherGestureRecognizer isKindOfClass:[UIPanGestureRecognizer class]] &&
+        ![otherGestureRecognizer isKindOfClass:[UILongPressGestureRecognizer class]]) {
+        // FeedDetailCardView.swift's menu DragGesture claims both directions before checking the translation.
+        // Give Back first refusal. Its direction check releases left swipes and vertical scrolls to the row.
+        return [self isHostedStoryTitleGesture:otherGestureRecognizer];
     }
     return NO;
 }
@@ -1277,12 +1291,31 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         [self setUserAvatarLayout:orientation];
     } completion:^(id<UIViewControllerTransitionCoordinatorContext>  _Nonnull context) {
         [self checkScroll];
+        if (!self.isPhoneOrCompact && self.appDelegate.splitViewController) {
+            [self updateSidebarButtonForDisplayMode:self.appDelegate.splitViewController.displayMode];
+        }
         NSLog(@"Feed detail did re-orient.");
     }];
 }
 
 - (void)updateSidebarButtonForDisplayMode:(UISplitViewControllerDisplayMode)displayMode {
     self.appDelegate = (NewsBlurAppDelegate *)[[UIApplication sharedApplication] delegate];
+
+    UINavigationController *detailNavigation = appDelegate.detailViewController.navigationController;
+    UITraitCollection *navTraits = detailNavigation ? detailNavigation.traitCollection : self.traitCollection;
+    BOOL isExpandedDuoHorizontal =
+        appDelegate.detailViewController.isPhone &&
+        !self.isPhoneOrCompact &&
+        !self.isMac &&
+        ![Utilities usesSystemVerticalBar:navTraits];
+    // FeedDetailObjCViewController.m omits the redundant Sidebar icon when DetailNavigationController
+    // already renders the leading "< Feeds" heading in Duo's horizontal navigation bar (Open Portrait).
+    BOOL usesHorizontalExpandedFeedsHeading =
+        isExpandedDuoHorizontal &&
+        [detailNavigation isKindOfClass:DetailNavigationController.class] &&
+        !appDelegate.detailViewController.isDuoFullscreenReader &&
+        !appDelegate.detailViewController.areStoryTitlesCollapsed &&
+        !appDelegate.detailViewController.isDiscoverSitesVisible;
 
     UIBarButtonItem *sidebarButton = nil;
     UIBarButtonItem *storiesSidebarButton = nil;
@@ -1335,6 +1368,31 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         storiesSidebarButton = self.storiesSidebarBarButton;
     }
 
+    if (self.sidebarBarButton) {
+        if (!self.sidebarBarButton.title.length) {
+            self.sidebarBarButton.title = [NBLocalization text:@"Sidebar"];
+        }
+        [Utilities configureCompactHorizontalBarItem:self.sidebarBarButton compact:isExpandedDuoHorizontal];
+    }
+    if (self.storiesSidebarBarButton) {
+        if (!self.storiesSidebarBarButton.title.length) {
+            self.storiesSidebarBarButton.title = [NBLocalization text:@"Sidebar"];
+        }
+        [Utilities configureCompactHorizontalBarItem:self.storiesSidebarBarButton compact:isExpandedDuoHorizontal];
+    }
+    if (self.styleBarButton) {
+        if (!self.styleBarButton.title.length) {
+            self.styleBarButton.title = [NBLocalization text:@"Style"];
+        }
+        [Utilities configureCompactHorizontalBarItem:self.styleBarButton compact:isExpandedDuoHorizontal];
+    }
+    if (settingsBarButton) {
+        if (!settingsBarButton.title.length) {
+            settingsBarButton.title = [NBLocalization text:@"Settings"];
+        }
+        [Utilities configureCompactHorizontalBarItem:settingsBarButton compact:isExpandedDuoHorizontal];
+    }
+
     // FeedDetailObjCViewController.m: the bar lays right items out from the right edge and left items from the left,
     // so each order keeps Style on the left of the gear. Skip nil items when called before viewDidLoad builds them.
     NSMutableArray *rightItems = [NSMutableArray arrayWithCapacity:3];
@@ -1343,7 +1401,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     if (self.styleBarButton) [rightItems addObject:self.styleBarButton];
 
     NSMutableArray *items = [NSMutableArray arrayWithCapacity:3];
-    if (sidebarButton) [items addObject:sidebarButton];
+    if (sidebarButton && !usesHorizontalExpandedFeedsHeading) [items addObject:sidebarButton];
     if (self.styleBarButton) [items addObject:self.styleBarButton];
     if (settingsBarButton) [items addObject:settingsBarButton];
     NSArray *storiesItems = storiesSidebarButton ? @[storiesSidebarButton] : nil;
@@ -1411,7 +1469,6 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     }
     [appDelegate.detailViewController addDiscoverPreviewBackButton];
     // FeedDetailObjCViewController.m reconciles the independently owned Duo heading after updating the shared navigation item.
-    UINavigationController *detailNavigation = appDelegate.detailViewController.navigationController;
     if ([detailNavigation isKindOfClass:DetailNavigationController.class]) {
         [(DetailNavigationController *)detailNavigation updateFeedsTitleAfterSidebarUpdate];
     }
@@ -1511,6 +1568,9 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         [self.searchField setText:@""];
         [self.storyTitlesHeaderBar setSearchActive:NO];
     }
+
+    // FeedDetailObjCViewController.m synchronizes vertical toolbar items and horizontal pill visibility before push/pop starts.
+    [self configureAdaptiveStoryToolbar];
     
 #if !TARGET_OS_MACCATALYST
     if (self.canPullToRefresh) {
@@ -1597,18 +1657,56 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     }
 }
 
+- (void)willMoveToParentViewController:(UIViewController *)parent {
+    [super willMoveToParentViewController:parent];
+#if !TARGET_OS_MACCATALYST && __IPHONE_OS_VERSION_MAX_ALLOWED >= 270100
+    if (@available(iOS 27.1, *)) {
+        if ([parent isKindOfClass:UINavigationController.class] &&
+            [Utilities usesSystemVerticalBar:parent.traitCollection] &&
+            self.isPhoneOrCompact &&
+            !appDelegate.detailViewController.isDuoFullscreenReader) {
+            // FeedDetailObjCViewController.m prepares vertical toolbar items synchronously on navigation attachment.
+            [self loadViewIfNeeded];
+            [self configureAdaptiveStoryToolbar];
+        }
+    }
+#endif
+}
+
+- (void)traitCollectionDidChange:(UITraitCollection *)previousTraitCollection {
+    [super traitCollectionDidChange:previousTraitCollection];
+    if (self.isViewLoaded) {
+        [self configureAdaptiveStoryToolbar];
+        if (!self.isPhoneOrCompact && self.appDelegate.splitViewController) {
+            [self updateSidebarButtonForDisplayMode:self.appDelegate.splitViewController.displayMode];
+        }
+    }
+}
+
 - (BOOL)usesVerticalStoryToolbar {
 #if !TARGET_OS_MACCATALYST && __IPHONE_OS_VERSION_MAX_ALLOWED >= 270100
     if (@available(iOS 27.1, *)) {
-        // FeedDetailObjCViewController.m keeps embedded story-list actions in their column; UIKit collects only the navigation stack's top controller items.
-        return self.navigationController.topViewController == self &&
-            self.traitCollection.verticalBarEdge != UIVerticalBarEdgeUnspecified;
+        // FeedDetailObjCViewController.m keeps embedded story-list actions (expanded Duo/iPad split)
+        // and the expanded Duo fullscreen sidebar overlay in their own column rather than the system rail,
+        // while compact Duo Story Titles retain vertical toolbar ownership across push, cover, pop, and idle.
+        if (!self.isPhoneOrCompact || appDelegate.detailViewController.isDuoFullscreenReader) {
+            return NO;
+        }
+        if (self.parentViewController && ![self.parentViewController isKindOfClass:UINavigationController.class]) {
+            return NO;
+        }
+        UINavigationController *navigation = self.navigationController ?: appDelegate.feedsNavigationController;
+        if (!navigation) {
+            return NO;
+        }
+        return navigation.traitCollection.verticalBarEdge != UIVerticalBarEdgeUnspecified;
     }
 #endif
     return NO;
 }
 
 - (void)configureAdaptiveStoryToolbar {
+    if (!self.storyTitlesHeaderBar) return;
     // FeedDetailObjCViewController.m leaves the expanded Duo placeholder free of actions until a source is selected.
     BOOL unselectedSource = self.isPhone && !self.isMac && !self.isPhoneOrCompact &&
         storiesCollection.activeFeed == nil && storiesCollection.activeFolder == nil;
@@ -1639,6 +1737,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
                 item.title = title;
                 item.accessibilityLabel = title;
                 item.accessibilityIdentifier = identifier;
+                item.identifier = identifier;
                 // FeedDetailObjCViewController.m lets UIKit position and overflow each story action independently.
                 item.axisBehavior = UIBarButtonItemAxisBehaviorVerticalPreferred;
                 item.sharesBackground = NO;
@@ -1649,6 +1748,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
             self.verticalSettingsItem = makeItem([NBLocalization text:@"Site Settings"], @"gearshape", @"story-list-settings", @selector(doOpenSettingsMenu:));
             self.verticalStyleItem = [ReaderStyleButton barButtonItemForArea:ReaderAppearanceAreaTitles
                                                                       target:self action:@selector(doOpenStyle:)];
+            self.verticalStyleItem.identifier = self.verticalStyleItem.accessibilityIdentifier ?: @"story-list-style";
             self.verticalStyleItem.axisBehavior = UIBarButtonItemAxisBehaviorVerticalPreferred;
             self.verticalStyleItem.sharesBackground = NO;
             self.verticalSearchItem = makeItem([NBLocalization text:@"Search stories"], @"magnifyingglass", @"story-list-search", @selector(doActivateSearch:));
@@ -1659,6 +1759,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
                 self.verticalSearchItem,
                 self.verticalMarkReadOptionsItem, self.verticalMarkReadItem
             ];
+            self.appliedVerticalMarkReadMenu = nil;
         }
         if (self.toolbarItems != self.verticalStoryToolbarItems) {
             self.toolbarItems = self.verticalStoryToolbarItems;
@@ -1674,6 +1775,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
 - (void)updateVerticalStoryToolbarState {
 #if !TARGET_OS_MACCATALYST && __IPHONE_OS_VERSION_MAX_ALLOWED >= 270100
     if (@available(iOS 27.1, *)) {
+        if (!self.verticalStoryToolbarItems) return;
         if (self.verticalDiscoverItem.hidden != self.storyTitlesHeaderBar.discoverPill.hidden) {
             self.verticalDiscoverItem.hidden = self.storyTitlesHeaderBar.discoverPill.hidden;
         }
@@ -1683,8 +1785,11 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
             self.verticalDiscoverItem.accessibilityLabel = discoverTitle;
             self.verticalDiscoverItem.image = [UIImage systemImageNamed:storiesCollection.isDailyBriefing ? @"slider.horizontal.3" : @"sparkle.magnifyingglass"];
         }
-        if (![self.verticalOptionsItem.accessibilityLabel isEqualToString:self.storyTitlesHeaderBar.optionsPill.accessibilityLabel]) {
-            self.verticalOptionsItem.accessibilityLabel = self.storyTitlesHeaderBar.optionsPill.accessibilityLabel;
+        NSString *optionsLabel = self.storyTitlesHeaderBar.optionsPill.accessibilityLabel;
+        BOOL sameOptionsLabel = (self.verticalOptionsItem.accessibilityLabel == optionsLabel) ||
+            [self.verticalOptionsItem.accessibilityLabel isEqualToString:optionsLabel];
+        if (!sameOptionsLabel) {
+            self.verticalOptionsItem.accessibilityLabel = optionsLabel;
         }
         if (self.verticalSearchItem.selected != self.storyTitlesHeaderBar.isSearchActive) {
             self.verticalSearchItem.selected = self.storyTitlesHeaderBar.isSearchActive;
@@ -1695,14 +1800,18 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         BOOL markReadEnabled = self.storyTitlesHeaderBar.markReadPill.enabled;
         if (self.verticalMarkReadItem.enabled != markReadEnabled) self.verticalMarkReadItem.enabled = markReadEnabled;
         if (self.verticalMarkReadOptionsItem.enabled != markReadEnabled) self.verticalMarkReadOptionsItem.enabled = markReadEnabled;
+        // FeedDetailObjCViewController.m tracks the source menu pointer because UIBarButtonItem.menu copies on assign.
         UIMenu *menu = self.storyTitlesHeaderBar.nativeMarkReadMenu;
-        if (self.verticalMarkReadItem.menu != menu) {
+        if (self.appliedVerticalMarkReadMenu != menu) {
+            self.appliedVerticalMarkReadMenu = menu;
             self.verticalMarkReadItem.menu = menu;
             self.verticalMarkReadOptionsItem.menu = menu;
         }
+        UIColor *targetTint = self.settingsBarButton.tintColor;
         for (UIBarButtonItem *item in self.verticalStoryToolbarItems) {
-            if (![item.tintColor isEqual:self.settingsBarButton.tintColor]) {
-                item.tintColor = self.settingsBarButton.tintColor;
+            BOOL sameTint = (item.tintColor == targetTint) || [item.tintColor isEqual:targetTint];
+            if (!sameTint) {
+                item.tintColor = targetTint;
             }
         }
     }
@@ -2357,7 +2466,6 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         [self.searchField setText:@""];
     }
     [self hideFetchingBanner];
-    [self beginOfflineTimer];
     [appDelegate.cacheImagesOperationQueue cancelAllOperations];
     [self resetStoryImageRequests];
 //    [self reload];
@@ -2654,10 +2762,14 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     if (self.storiesCollection.isInfrequent) {
         return;
     }
-    
+
+    // NewsBlurAppDelegate.m flushes queued reads and saves before page one. Time only the
+    // request itself so a slow sync cannot switch the reader offline before its first GET.
     NSUInteger requestId = self.fetchRequestId;
+    NSURLSessionDataTask *task = self.currentFetchTask;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, 1 * NSEC_PER_SEC), dispatch_get_main_queue(), ^{
-        if (requestId != self.fetchRequestId || self.firstPageLoad.pending) return;
+        if (requestId != self.fetchRequestId || task != self.currentFetchTask ||
+            !self.pageFetching || self.firstPageLoad.pending) return;
         if ([self respondsToSelector:@selector(isAutomaticallyRefreshingTryFeed)] &&
             [(FeedDetailViewController *)self isAutomaticallyRefreshingTryFeed]) return;
         if (!self.storiesCollection.storyLocationsCount && !self.pageFinished &&
@@ -3616,7 +3728,10 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
 
         [self reload];
     }];
-    if (page == 1) [self beginNotificationStoryLookupIfNeeded];
+    if (page == 1) {
+        [self beginOfflineTimer];
+        [self beginNotificationStoryLookupIfNeeded];
+    }
 }
 
 - (void)loadOfflineStories {
@@ -3808,6 +3923,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
             [self informError:@"The server barfed."];
         }
     }];
+    if (page == 1) [self beginOfflineTimer];
 }
 
 #pragma mark -
@@ -7816,11 +7932,16 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
 
         NSString *previousPosition = [userPreferences stringForKey:preferenceKey];
         BOOL compactPhoneLayout = appDelegate.detailViewController.isPhone && appDelegate.detailViewController.isPhoneOrCompact;
-        [viewController addSegmentedControlWithTitles:titles values:values defaultValue:@"titles_on_left" selectValue:self.appDelegate.storiesCollection.activeStoryTitlesPosition preferenceKey:preferenceKey selectionShouldDismiss:YES handler:^(NSUInteger selectedIndex) {
+        NSString *selectedPosition = appDelegate.detailViewController.isDuoFullscreenReader
+            ? @"titles_on_left"
+            : self.appDelegate.storiesCollection.activeStoryTitlesPosition;
+        [viewController addSegmentedControlWithTitles:titles values:values defaultValue:@"titles_on_left" selectValue:selectedPosition preferenceKey:preferenceKey selectionShouldDismiss:YES handler:^(NSUInteger selectedIndex) {
             if (selectedIndex < values.count) {
                 [ReaderAppearance syncLayoutOverrideForActiveFeedPosition:values[selectedIndex]
                                                              compactPhone:compactPhoneLayout
                                                          previousPosition:previousPosition];
+                // FeedDetailObjCViewController.m exits Duo Fullscreen when the reader explicitly chooses a non-split layout.
+                [self.appDelegate.detailViewController exitDuoFullscreenIfNeededForExplicitPosition:values[selectedIndex]];
             }
             [self.appDelegate.detailViewController updateLayoutWithReload:YES fetchFeeds:NO];
         }];

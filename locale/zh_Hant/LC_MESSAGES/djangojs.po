@@ -1390,11 +1390,6 @@ msgid_plural "%(count)s credits a month for natural language classifiers"
 msgstr[0] "自然語言分類器每月 %(count)s 點數"
 
 #, python-format
-msgid "%(count)s curated story"
-msgid_plural "%(count)s curated stories"
-msgstr[0] "%(count)s 篇精選文章"
-
-#, python-format
 msgid "%(count)s customized"
 msgid_plural "%(count)s customized"
 msgstr[0] "已自訂 %(count)s 項"
@@ -4029,6 +4024,9 @@ msgstr "關於此資料夾"
 msgid "About this team folder"
 msgstr "關於這個團隊資料夾"
 
+msgid "Above"
+msgstr ""
+
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "當然可以。開啟訓練器，移除任何讚或倒讚即可重設。"
 
@@ -5210,6 +5208,9 @@ msgstr "作者篩選器在此檢視中找不到文章。"
 msgid "Author name"
 msgstr "作者名稱"
 
+msgid "Author · Date"
+msgstr "作者 · 日期"
+
 msgid "Author: "
 msgstr "作者："
 
@@ -5373,6 +5374,9 @@ msgstr "開始訓練"
 msgid "Behavior"
 msgstr "行為"
 
+msgid "Below"
+msgstr ""
+
 msgid "Below the story"
 msgstr "文章下方"
 
@@ -5526,9 +5530,6 @@ msgstr "簡短"
 
 msgid "Briefing"
 msgstr "簡報"
-
-msgid "Briefing Admin"
-msgstr "簡報管理員"
 
 msgid "Briefing Preferences"
 msgstr "簡報偏好設定"
@@ -6252,8 +6253,8 @@ msgid ""
 "preferences (,)."
 msgstr "經典 NewsBlur 快速鍵，另含檢視（1–4）、資料夾（[ / ]）、文字檢視（w）、佈景主題（d）和偏好設定（,）的預設快速鍵。"
 
-msgid "Classic strip"
-msgstr "經典橫條"
+msgid "Classic gradient"
+msgstr "經典漸層"
 
 msgid "Classic upright"
 msgstr "經典直立"
@@ -6500,9 +6501,6 @@ msgstr "欄"
 msgid "Comfortable"
 msgstr "舒適"
 
-msgid "Comfortable spacing: less dense"
-msgstr "舒適間距：較不密集"
-
 msgid "Coming up"
 msgstr "即將推出"
 
@@ -6545,9 +6543,6 @@ msgstr "精簡帳本"
 
 msgid "Compact media"
 msgstr "精簡媒體"
-
-msgid "Compact spacing: more dense"
-msgstr "緊湊間距：更密集"
 
 msgid "Company"
 msgstr "公司"
@@ -7104,11 +7099,23 @@ msgstr "自訂寄件者名稱"
 msgid "Customize"
 msgstr "自訂"
 
+msgid "Customize Header"
+msgstr ""
+
+msgid "Customize Story"
+msgstr ""
+
 msgid "Customize auto-read by site or folder"
 msgstr "依網站或資料夾自訂自動標記為已讀"
 
 msgid "Customize briefing sections and delivery schedule"
 msgstr "自訂簡報區段和寄送時間"
+
+msgid "Customize in Style →"
+msgstr ""
+
+msgid "Customize story titles in Style →"
+msgstr ""
 
 msgid "Customize with Claude Code"
 msgstr "使用 Claude Code 自訂"
@@ -7229,6 +7236,9 @@ msgstr "日期"
 
 msgid "Date overrides"
 msgstr "日期覆寫"
+
+msgid "Date · Author"
+msgstr "日期 · 作者"
 
 #, python-format
 msgid "Date: %(value_1)s → %(value_2)s"
@@ -7414,6 +7424,9 @@ msgstr "%(name)s 的傳送記錄"
 
 msgid "Density"
 msgstr "密度"
+
+msgid "Density, fonts, and row styles live in the Style menu"
+msgstr ""
 
 msgid "Department, vendor number, or special invoice instructions"
 msgstr "部門、廠商編號或發票特別說明"
@@ -7656,12 +7669,6 @@ msgstr "按兩下時不執行任何動作"
 
 msgid "Don't see your subreddit? Subscribe directly by name."
 msgstr "找不到你的 subreddit？直接輸入名稱訂閱。"
-
-msgid "Don't show a preview, only show the story title"
-msgstr "不要顯示預覽，只顯示文章標題"
-
-msgid "Don't show a thumbnail"
-msgstr "不要顯示縮圖"
 
 msgid "Don't split folders for their size"
 msgstr "不要依資料夾大小拆分"
@@ -8084,6 +8091,9 @@ msgstr "已啟用（依排程自動傳送）"
 
 msgid "Enabled (teammates can push stories to this connector)"
 msgstr "已啟用（隊友可以將文章推送至此連接器）"
+
+msgid "End"
+msgstr ""
 
 msgid "End Time off"
 msgstr "結束休假"
@@ -8848,6 +8858,9 @@ msgstr "訂閱來源圖示"
 msgid "Feed Push"
 msgstr "訂閱來源推送"
 
+msgid "Feed bar"
+msgstr "訂閱來源列"
+
 msgid "Feed opens:"
 msgstr "訂閱來源開啟次數："
 
@@ -9112,8 +9125,8 @@ msgstr "由 %(name)s 標記"
 msgid "Flat"
 msgstr "扁平"
 
-msgid "Flat Band + date"
-msgstr "純色橫幅＋日期"
+msgid "Flat band"
+msgstr "平面色帶"
 
 msgid "Flat cards"
 msgstr "平面卡片"
@@ -10017,6 +10030,9 @@ msgstr[0] "每月可聆聽前 %(count)s 秒的朗讀內容。Premium Archive 可
 msgid "Hearts"
 msgstr "愛心"
 
+msgid "Height"
+msgstr "高度"
+
 msgid ""
 "Held stories flush as a summary when quiet hours end. Only unread escalations and PagerDuty/Opsgenie bypass"
 " quiet hours."
@@ -10323,11 +10339,14 @@ msgstr "圖片分類器"
 msgid "Image must be smaller than 5MB"
 msgstr "圖片必須小於 5MB"
 
-msgid "Image preview"
-msgstr "圖片預覽"
-
 msgid "Image prompt"
 msgstr "圖片提示"
+
+msgid "Image side"
+msgstr ""
+
+msgid "Image size"
+msgstr ""
 
 msgid "Images"
 msgstr "圖片"
@@ -11183,18 +11202,6 @@ msgstr "語言與時間"
 
 msgid "Large"
 msgstr "大"
-
-msgid "Large image thumbnail on the left"
-msgstr "左側顯示大型圖片縮圖"
-
-msgid "Large image thumbnail on the right"
-msgstr "右側顯示大型圖片縮圖"
-
-msgid "Large, left"
-msgstr "大型，靠左"
-
-msgid "Large, right"
-msgstr "大，靠右"
 
 msgid "Larger lede"
 msgstr "較大的導讀文字"
@@ -12240,6 +12247,9 @@ msgstr "Microsoft Teams App Manifest v1.17"
 
 msgid "Microsoft Teams app"
 msgstr "Microsoft Teams 應用程式"
+
+msgid "Middle"
+msgstr ""
 
 msgid "Minimum change size must be between 0 and 5,000 characters."
 msgstr "最小變更大小必須介於 0 到 5,000 個字元之間。"
@@ -14184,6 +14194,9 @@ msgstr "在手機和瀏覽器上。"
 msgid "On reload"
 msgstr "重新載入時"
 
+msgid "On scroll"
+msgstr "捲動時"
+
 #, python-format
 msgid "On since %(date)s, turned on by %(username)s."
 msgstr "自 %(date)s 起啟用，由 %(username)s 開啟。"
@@ -14760,6 +14773,9 @@ msgstr "或貼上任何表情符號…"
 
 msgid "Or paste the metadata XML"
 msgstr "或貼上中繼資料 XML"
+
+msgid "Order"
+msgstr "順序"
 
 msgid "Order: Newest first"
 msgstr "排序：最新優先"
@@ -15604,6 +15620,9 @@ msgstr "預覽此語音"
 msgid "Previewing %(seconds)s second. Premium Archive unlocks full stories"
 msgid_plural "Previewing %(seconds)s seconds. Premium Archive unlocks full stories"
 msgstr[0] "正在預覽 %(seconds)s 秒。Premium Archive 可解鎖完整文章"
+
+msgid "Previews & style"
+msgstr ""
 
 msgid "Previous folder"
 msgstr "上一個資料夾"
@@ -16976,6 +16995,9 @@ msgstr "已撤銷團隊 API 金鑰。"
 msgid "Rewinding..."
 msgstr "正在倒帶……"
 
+msgid "Rich"
+msgstr "豐富"
+
 msgid "Rich cards for alternative sources"
 msgstr "替代來源的豐富卡片"
 
@@ -17073,9 +17095,6 @@ msgstr "圓角膠囊"
 
 msgid "Row wash"
 msgstr "列底色"
-
-msgid "Rows in the sidebar and the story list"
-msgstr "側邊欄和文章列表中的列"
 
 msgid "Ruled card"
 msgstr "線框卡片"
@@ -18420,9 +18439,6 @@ msgstr "顯示資料夾"
 msgid "Show a catch-up card on your dashboard when you return after being away at least this long."
 msgstr "當你離開至少這麼久後回來時，在儀表板上顯示追趕進度卡片。"
 
-msgid "Show a preview of the story"
-msgstr "顯示文章預覽"
-
 msgid "Show all animations"
 msgstr "顯示所有動畫"
 
@@ -18945,6 +18961,9 @@ msgstr "Slack 已取得。"
 msgid "Slack wasn't connected. You pressed Cancel in Slack."
 msgstr "未連結 Slack。你在 Slack 中按了「取消」。"
 
+msgid "Slim"
+msgstr "精簡"
+
 msgid "Slim stripe"
 msgstr "窄條"
 
@@ -18953,18 +18972,6 @@ msgstr "小"
 
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "訂閱者人數成長最快的小型訂閱來源"
-
-msgid "Small image thumbnail on the left"
-msgstr "左側顯示小型圖片縮圖"
-
-msgid "Small image thumbnail on the right"
-msgstr "右側顯示小型圖片縮圖"
-
-msgid "Small, left"
-msgstr "小，靠左"
-
-msgid "Small, right"
-msgstr "小型，右側"
 
 msgid "Smoked glass"
 msgstr "煙燻玻璃"
@@ -18986,6 +18993,9 @@ msgstr "社群連結"
 
 msgid "Social features"
 msgstr "社交功能"
+
+msgid "Soft"
+msgstr "柔和"
 
 msgid "Soft tinted"
 msgstr "柔和色調"
@@ -19170,8 +19180,8 @@ msgstr "空白鍵動作"
 msgid "Space bar page down distance as percentage of screen"
 msgstr "空白鍵向下翻頁的距離，占螢幕的百分比"
 
-msgid "Spacing"
-msgstr "間距"
+msgid "Spacing & fonts"
+msgstr ""
 
 msgid "Spanish"
 msgstr "西班牙文"
@@ -19334,6 +19344,9 @@ msgstr "為目前文章加上或移除星號"
 msgid "Stars"
 msgstr "星星"
 
+msgid "Start"
+msgstr ""
+
 msgid "Start Training Site by Site"
 msgstr "逐一訓練網站"
 
@@ -19467,8 +19480,8 @@ msgstr "在原始網站、訂閱來源、文字和文章檢視之間向左切換
 msgid "Step right across Original, Feed, Text, and Story views"
 msgstr "向右依序切換原始網站、訂閱來源、文字和文章檢視"
 
-msgid "Sticky bar"
-msgstr "固定工具列"
+msgid "Sticky"
+msgstr "置頂"
 
 msgid "Still to read"
 msgstr "尚未閱讀"
@@ -19658,9 +19671,6 @@ msgstr "已認領文章"
 msgid "Story clustering"
 msgstr "文章分群"
 
-msgid "Story content preview"
-msgstr "文章內容預覽"
-
 msgid "Story flagged"
 msgstr "已標記文章"
 
@@ -19696,6 +19706,9 @@ msgstr "文章已儲存"
 
 msgid "Story shows in Focus view"
 msgstr "文章會顯示在焦點檢視中"
+
+msgid "Story title"
+msgstr "文章標題"
 
 msgid "Story titles"
 msgstr "文章標題"
@@ -20221,6 +20234,9 @@ msgstr "接管團隊後會保留人數上限。團隊歸你所有後，可以在
 msgid "Taking you to the team's folders..."
 msgstr "正在帶你前往團隊資料夾…"
 
+msgid "Tall"
+msgstr "高"
+
 msgid "Tall cinema"
 msgstr "直向電影"
 
@@ -20627,6 +20643,9 @@ msgstr "文字篩選器在此檢視中找不到任何文章。"
 
 msgid "Text only"
 msgstr "僅文字"
+
+msgid "Text previews, image previews, image side, and row styles live in the Style menu"
+msgstr ""
 
 msgid "Text size"
 msgstr "文字大小"
@@ -21905,9 +21924,6 @@ msgstr "標題屬性"
 
 msgid "Title Regex"
 msgstr "標題正規表示式"
-
-msgid "Title and preview"
-msgstr "標題與預覽"
 
 #, python-format
 msgid "Title filters found no stories in %(context)s."

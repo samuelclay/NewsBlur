@@ -5,7 +5,29 @@ Disallow: /classifier
 Disallow: /analyzer
 Disallow: /profile
 Disallow: /import
+Disallow: /folder_rss
 Disallow: /media
 Allow: /media/img/
+
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Applebot
+User-agent: Google-Extended
+Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
+Allow: /media/img/
+Disallow: /reader
+Disallow: /rss_feeds
+Disallow: /classifier
+Disallow: /analyzer
+Disallow: /profile
+Disallow: /import
+Disallow: /folder_rss
+Disallow: /media
 
 Sitemap: https://www.newsblur.com/sitemap.xml

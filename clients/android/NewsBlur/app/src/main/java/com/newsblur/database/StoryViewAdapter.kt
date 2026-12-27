@@ -194,6 +194,7 @@ class StoryViewAdapter(
     private var attachedList: RecyclerView? = null
     private val storyBookTypeface by lazy { ResourcesCompat.getFont(context, R.font.whitney_ssm_book_bas) }
     private var thumbnailStyle: ThumbnailStyle
+    private var previewStyle: StoryContentPreviewStyle
     private var spacingStyle: SpacingStyle
     private var storyOrder: StoryOrder = StoryOrder.NEWEST
     private val prefsRepo: PrefsRepo
@@ -226,10 +227,11 @@ class StoryViewAdapter(
 
         applyFeedSetFlags(fs)
 
-        // StoryViewAdapter.kt: story titles have their own size and spacing (ReaderAppearance.kt), apart from the feed list's.
+        // StoryViewAdapter.kt: story titles read size, spacing, thumbnail, and preview from ReaderAppearance.kt.
         textSize = appearance.titleTextSize
         userId = prefsRepo.getUserDetails().id
-        thumbnailStyle = prefsRepo.getThumbnailStyle()
+        thumbnailStyle = appearance.titleThumbnailStyle
+        previewStyle = appearance.titlePreviewStyle
         spacingStyle = appearance.titleSpacingStyle
 
         setHasStableIds(true)
@@ -366,6 +368,24 @@ class StoryViewAdapter(
 
     fun setSpacingStyle(spacingStyle: SpacingStyle) {
         this.spacingStyle = spacingStyle
+    }
+
+    /** Refreshes cached ReaderAppearance fields after returning from SettingsActivity; returns true if anything changed. */
+    fun syncAppearance(): Boolean {
+        val nextTextSize = appearance.titleTextSize
+        val nextSpacing = appearance.titleSpacingStyle
+        val nextThumb = appearance.titleThumbnailStyle
+        val nextPreview = appearance.titlePreviewStyle
+        val changed =
+            textSize != nextTextSize ||
+                spacingStyle != nextSpacing ||
+                thumbnailStyle != nextThumb ||
+                previewStyle != nextPreview
+        textSize = nextTextSize
+        spacingStyle = nextSpacing
+        thumbnailStyle = nextThumb
+        previewStyle = nextPreview
+        return changed
     }
 
     fun addFooterView(v: View) {
@@ -2040,7 +2060,8 @@ class StoryViewAdapter(
         story: Story,
         storyIndex: Int,
     ) {
-        val storyContentPreviewStyle = prefsRepo.getStoryContentPreviewStyle()
+        val storyContentPreviewStyle = appearance.titlePreviewStyle
+        previewStyle = storyContentPreviewStyle
         // StoryViewAdapter.kt: a row layout may draw the image wide instead of at the side, where no side image
         // is shown, and Dateline and Block keep their leading edge for themselves, so their image stands at the end.
         val rowLayout = rowLayoutFor(story)

@@ -29,7 +29,14 @@
     <string name="reader_style_group_story_text">Story text</string>
     <string name="reader_style_group_story_header">Story header</string>
     <string name="reader_style_group_tags">Tags</string>
+    <string name="reader_style_group_feed_bar">Feed bar</string>
     <string name="reader_style_group_actions">Actions</string>
+    <string name="reader_style_sticky">Sticky</string>
+    <string name="reader_style_off">Off</string>
+    <string name="reader_style_on_scroll">On scroll</string>
+    <string name="reader_style_rich">Rich</string>
+    <string name="reader_style_slim">Slim</string>
+    <string name="reader_style_story_title">Story title</string>
     <string name="reader_style_unread_counts">Unread counts</string>
     <string name="reader_style_square">Square</string>
     <string name="reader_style_round">Round</string>
@@ -46,6 +53,10 @@
     <string name="reader_style_weight">Weight</string>
     <string name="reader_style_unread_weight">Unread weight</string>
     <string name="reader_style_position">Position</string>
+    <string name="reader_style_above">Above</string>
+    <string name="reader_style_middle">Middle</string>
+    <string name="reader_style_below">Below</string>
+    <string name="reader_style_split">Split</string>
     <string name="reader_style_below_preview">Below preview</string>
     <string name="reader_style_under_title">Under title</string>
     <string name="reader_style_above_title">Above title</string>
@@ -66,6 +77,7 @@
     <string name="reader_style_darker">Darker</string>
     <string name="reader_style_smaller">Smaller</string>
     <string name="reader_style_placement">Placement</string>
+    <string name="reader_style_image_side">Image side</string>
     <string name="reader_style_small_left">Small left</string>
     <string name="reader_style_large_left">Large left</string>
     <string name="reader_style_large_right">Large right</string>
@@ -132,6 +144,13 @@
     <string name="reader_style_two_line_names">Two-line names</string>
     <string name="reader_style_unread_dot">Unread dot</string>
     <string name="reader_style_larger_lede">Larger lede</string>
+    <string name="reader_style_customize_header">Customize Header</string>
+    <string name="reader_style_customize_story">Customize Story</string>
+    <string name="reader_style_header_pad">Header pad</string>
+    <string name="reader_style_line_space">Line space</string>
+    <string name="reader_style_snug">Snug</string>
+    <string name="reader_style_normal">Normal</string>
+    <string name="reader_style_loose">Loose</string>
     <string name="reader_style_sticky_bar">Sticky bar</string>
     <string name="reader_style_caps">Caps</string>
     <string name="reader_style_width">Width</string>

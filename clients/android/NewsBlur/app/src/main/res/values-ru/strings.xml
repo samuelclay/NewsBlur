@@ -65,7 +65,14 @@
     <string name="reader_style_group_story_text">Текст статьи</string>
     <string name="reader_style_group_story_header">Заголовок статьи</string>
     <string name="reader_style_group_tags">Теги</string>
+    <string name="reader_style_group_feed_bar">Панель лент</string>
     <string name="reader_style_group_actions">Действия</string>
+    <string name="reader_style_sticky">Закреплённый</string>
+    <string name="reader_style_off">Выкл.</string>
+    <string name="reader_style_on_scroll">При прокрутке</string>
+    <string name="reader_style_rich">Насыщенный</string>
+    <string name="reader_style_slim">Компактный</string>
+    <string name="reader_style_story_title">Заголовок статьи</string>
     <string name="reader_style_unread_counts">Количество непрочитанных</string>
     <string name="reader_style_square">Квадратный</string>
     <string name="reader_style_round">Закруглённый</string>

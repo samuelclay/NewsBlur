@@ -18,6 +18,7 @@ open class StoryBylineView(
     private var dateStart = -1
     private var authorSeparator: IntRange? = null
     private var hasSiteLabel = false
+    private var dateBeforeAuthor = false
     private var fields = emptyList<String>()
     private var inlineQuiet: List<String>? = null
     private var lastWidthSpec = -1
@@ -38,6 +39,7 @@ open class StoryBylineView(
         hasSiteLabel: Boolean,
         caps: Boolean,
         authorSeparator: IntRange? = null,
+        dateBeforeAuthor: Boolean = false,
     ) {
         fields = emptyList()
         inlineQuiet = null
@@ -45,6 +47,7 @@ open class StoryBylineView(
         this.dateStart = dateStart
         this.authorSeparator = authorSeparator
         this.hasSiteLabel = hasSiteLabel
+        this.dateBeforeAuthor = dateBeforeAuthor
         text = byline
     }
 
@@ -192,6 +195,28 @@ open class StoryBylineView(
     private fun shorten(space: Int): CharSequence {
         fun styled(part: CharSequence): CharSequence = transformationMethod?.getTransformation(part, this) ?: part
 
+        if (dateBeforeAuthor) {
+            authorSeparator?.let { gap ->
+                val prefix = if (dateStart in 0..gap.first) styled(text.subSequence(0, dateStart)) else ""
+                val rawDate = styled(text.subSequence(dateStart.coerceIn(0, gap.first), gap.first))
+                val separator = text.subSequence(gap.first, gap.last + 1)
+                val author = styled(text.subSequence(gap.last + 1, text.length))
+                return shortenDateBeforeAuthorText(
+                    prefix = prefix,
+                    rawDate = rawDate,
+                    separator = separator,
+                    author = author,
+                    hasSiteLabel = hasSiteLabel,
+                    space = space.toFloat(),
+                    textSize = paint.textSize,
+                    gapWidth = paint.measureText(" "),
+                    measure = { Layout.getDesiredWidth(it, paint) },
+                    truncate = { value, room -> ellipsize(value, room) },
+                    concat = { parts -> TextUtils.concat(*parts) },
+                )
+            }
+        }
+
         val suffix = styled(text.subSequence(dateStart, text.length))
         val body = styled(text.subSequence(0, dateStart))
         val gapWidth = paint.measureText(" ")
@@ -244,5 +269,84 @@ open class StoryBylineView(
         super.onInitializeAccessibilityNodeInfo(info)
         val shortened = transformationMethod as? Shortened ?: return
         info.text = shortened.original?.getTransformation(text, this) ?: text
+    }
+
+    companion object {
+        /**
+         * Shortens a `st_order == "date-author"` byline (`Site · Date · Author`, ` · Date · Author`, or
+         * `Date · Author`) in StoryBylineView.kt so the date is never truncated away and the author
+         * (and site when present) ellipsizes cleanly without leaving a dangling separator.
+         */
+        internal fun shortenDateBeforeAuthorText(
+            prefix: CharSequence,
+            rawDate: CharSequence,
+            separator: CharSequence,
+            author: CharSequence,
+            hasSiteLabel: Boolean,
+            space: Float,
+            textSize: Float,
+            gapWidth: Float,
+            measure: (CharSequence) -> Float,
+            truncate: (CharSequence, Float) -> CharSequence,
+            concat: (Array<CharSequence>) -> CharSequence,
+        ): CharSequence {
+            val tight = space - measure(rawDate) < 8 * textSize
+
+            fun compact(value: CharSequence): CharSequence {
+                if (!tight || value.isEmpty()) return value
+                val joiner = if (value.trimStart().startsWith('·')) "·" else " "
+                return concat(arrayOf(joiner, value.trimStart(' ', '·')))
+            }
+
+            fun dateOnly(date: CharSequence): CharSequence {
+                val trimmed = date.trimStart(' ', '·')
+                return if (hasSiteLabel && date.trimStart().startsWith('·')) concat(arrayOf("·", trimmed)) else trimmed
+            }
+
+            fun isVisible(value: CharSequence): Boolean = value.isNotBlank() && value.toString() != "…"
+
+            val date = if (prefix.isNotEmpty() || hasSiteLabel) compact(rawDate) else rawDate
+            val joiner = if (tight) separator.trim().ifEmpty { " " } else separator
+            val room = space - measure(date) - gapWidth
+            if (room <= 0f) return dateOnly(date)
+
+            val joinerWidth = measure(joiner)
+            if (prefix.isNotEmpty()) {
+                val pairRoom = (room - joinerWidth).coerceAtLeast(0f)
+                val siteWidth = measure(prefix)
+                val authorWidth = measure(author)
+                val available = maxOf(pairRoom / 2, pairRoom - 2.5f * textSize)
+                val siteShare =
+                    when {
+                        siteWidth + authorWidth <= pairRoom -> siteWidth
+                        siteWidth < authorWidth && siteWidth <= available -> siteWidth
+                        authorWidth < siteWidth && authorWidth <= available -> pairRoom - authorWidth
+                        else -> pairRoom / 2
+                    }
+                val shortSite = truncate(prefix, siteShare)
+                val remainingForAuthor = (pairRoom - measure(shortSite)).coerceAtLeast(0f)
+                val shortAuthor = truncate(author, remainingForAuthor)
+                val hasSite = isVisible(shortSite)
+                val hasAuthor = isVisible(shortAuthor)
+                if (hasSite && hasAuthor) return concat(arrayOf(shortSite, date, joiner, shortAuthor))
+                if (hasSite) {
+                    val expandedSite = truncate(prefix, room)
+                    if (isVisible(expandedSite)) return concat(arrayOf(expandedSite, date))
+                }
+                if (hasAuthor) {
+                    val cleanDate = dateOnly(date)
+                    val authorRoom = (space - measure(cleanDate) - joinerWidth - gapWidth).coerceAtLeast(0f)
+                    val expandedAuthor = truncate(author, authorRoom)
+                    if (isVisible(expandedAuthor)) return concat(arrayOf(cleanDate, joiner, expandedAuthor))
+                }
+                return dateOnly(date)
+            }
+
+            val authorRoom = room - joinerWidth
+            if (authorRoom <= 0f) return dateOnly(date)
+            val shortAuthor = truncate(author, authorRoom)
+            if (!isVisible(shortAuthor)) return dateOnly(date)
+            return concat(arrayOf(date, joiner, shortAuthor))
+        }
     }
 }

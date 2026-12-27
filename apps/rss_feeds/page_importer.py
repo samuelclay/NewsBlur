@@ -24,6 +24,7 @@ from apps.rss_feeds.text_importer import is_blocked_response, redact_proxy_error
 from apps.statistics.rscrapingbee import RScrapingBee
 from utils import log as logging
 from utils.feed_functions import TimeoutError, timelimit
+from utils.kasaro import KASARO_SKIP_STATUSES, fetch_kasaro, scrapingbee_origin_status
 from utils.twitter_fetcher import is_x_host
 from utils.url_safety import UnsafeUrlError, safe_requests_get, validate_public_url
 
@@ -282,7 +283,7 @@ class PageImporter(object):
                 "~SN~FYOriginal story ~FRblocked~FY (%s), retrying with ScrapingBee: %s"
                 % (response.status_code, story_permalink),
             )
-            data = self._fetch_story_with_scrapingbee(story_permalink)
+            data = self._fetch_blocked_story(story_permalink, response.status_code)
         else:
             data = self._decode_response(response)
 
@@ -324,8 +325,8 @@ class PageImporter(object):
         Story view and Text view agree on what a block looks like."""
         return is_blocked_response(response)
 
-    def _fetch_story_with_scrapingbee(self, url):
-        """Fetch a story page using ScrapingBee residential proxy."""
+    def _fetch_blocked_story(self, url, direct_status):
+        """Use the same backup as the feed when the primary proxy is also blocked."""
         api_key = getattr(settings, "SCRAPINGBEE_API_KEY", None)
         if not api_key:
             logging.user(self.request, "~SN~FRScrapingBee API key not configured")
@@ -346,12 +347,14 @@ class PageImporter(object):
         try:
             response = requests.get("https://app.scrapingbee.com/api/v1", params=params, timeout=15)
             RScrapingBee.record_response("original_story", response, url=url)
-            if response.status_code == 200 and response.content:
+            if response.status_code == 200 and response.content and not is_blocked_response(response):
                 logging.user(
                     self.request,
                     "~SN~FGScrapingBee original story fetch succeeded: ~SB%s bytes" % len(response.content),
                 )
                 return smart_str(response.content)
+            if scrapingbee_origin_status(response) in KASARO_SKIP_STATUSES:
+                return None
             logging.user(
                 self.request,
                 "~SN~FRScrapingBee original story fetch failed: status %s" % response.status_code,
@@ -364,7 +367,10 @@ class PageImporter(object):
                 self.request,
                 "~SN~FRScrapingBee original story fetch error: %s" % redact_proxy_error(e, api_key),
             )
-        return None
+        if direct_status in KASARO_SKIP_STATUSES:
+            return None
+        backup = fetch_kasaro(url, source="original_story", feed=self.feed)
+        return self._decode_response(backup) if backup is not None else None
 
     def save_story(self, html):
         self.story.original_page_z = zlib.compress(smart_bytes(html))

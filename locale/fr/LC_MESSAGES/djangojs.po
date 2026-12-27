@@ -1480,12 +1480,6 @@ msgstr[0] "%(count)s crédit par mois pour les classificateurs en langage nature
 msgstr[1] "%(count)s crédits par mois pour les classificateurs en langage naturel"
 
 #, python-format
-msgid "%(count)s curated story"
-msgid_plural "%(count)s curated stories"
-msgstr[0] "%(count)s article sélectionné"
-msgstr[1] "%(count)s articles sélectionnés"
-
-#, python-format
 msgid "%(count)s customized"
 msgid_plural "%(count)s customized"
 msgstr[0] "%(count)s personnalisé"
@@ -4456,6 +4450,9 @@ msgstr "À propos de ce dossier"
 msgid "About this team folder"
 msgstr "À propos de ce dossier d’équipe"
 
+msgid "Above"
+msgstr ""
+
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr ""
 "Absolument. Ouvrez l’outil d’entraînement et supprimez les pouces vers le haut ou vers le bas pour le "
@@ -5720,6 +5717,9 @@ msgstr "Les filtres d’auteur n’ont trouvé aucun article dans cette vue."
 msgid "Author name"
 msgstr "Nom de l’auteur"
 
+msgid "Author · Date"
+msgstr "Auteur · Date"
+
 msgid "Author: "
 msgstr "Auteur : "
 
@@ -5890,6 +5890,9 @@ msgstr "Commencer l’entraînement"
 msgid "Behavior"
 msgstr "Comportement"
 
+msgid "Below"
+msgstr ""
+
 msgid "Below the story"
 msgstr "Sous l’article"
 
@@ -6043,9 +6046,6 @@ msgstr "Bref"
 
 msgid "Briefing"
 msgstr "Briefing"
-
-msgid "Briefing Admin"
-msgstr "Administration du Briefing"
 
 msgid "Briefing Preferences"
 msgstr "Préférences du briefing"
@@ -6789,8 +6789,8 @@ msgstr ""
 "Touches classiques de NewsBlur et raccourcis par défaut pour les vues (1–4), les dossiers ([ / ]), la vue "
 "Texte (w), le thème (d) et les préférences (,)."
 
-msgid "Classic strip"
-msgstr "Bandeau classique"
+msgid "Classic gradient"
+msgstr "Dégradé classique"
 
 msgid "Classic upright"
 msgstr "Classique vertical"
@@ -7045,9 +7045,6 @@ msgstr "Colonnes"
 msgid "Comfortable"
 msgstr "Confortable"
 
-msgid "Comfortable spacing: less dense"
-msgstr "Espacement confortable : moins dense"
-
 msgid "Coming up"
 msgstr "À venir"
 
@@ -7092,9 +7089,6 @@ msgstr "Registre compact"
 
 msgid "Compact media"
 msgstr "Médias compacts"
-
-msgid "Compact spacing: more dense"
-msgstr "Espacement compact : plus dense"
 
 msgid "Company"
 msgstr "Entreprise"
@@ -7679,11 +7673,23 @@ msgstr "Nom d’expéditeur personnalisé"
 msgid "Customize"
 msgstr "Personnaliser"
 
+msgid "Customize Header"
+msgstr ""
+
+msgid "Customize Story"
+msgstr ""
+
 msgid "Customize auto-read by site or folder"
 msgstr "Personnaliser la lecture automatique par site ou dossier"
 
 msgid "Customize briefing sections and delivery schedule"
 msgstr "Personnalisez les sections du briefing et son calendrier d’envoi"
+
+msgid "Customize in Style →"
+msgstr ""
+
+msgid "Customize story titles in Style →"
+msgstr ""
 
 msgid "Customize with Claude Code"
 msgstr "Personnaliser avec Claude Code"
@@ -7811,6 +7817,9 @@ msgstr "Date"
 
 msgid "Date overrides"
 msgstr "Exceptions de dates"
+
+msgid "Date · Author"
+msgstr "Date · Auteur"
 
 #, python-format
 msgid "Date: %(value_1)s → %(value_2)s"
@@ -7999,6 +8008,9 @@ msgstr "Journal de distribution pour %(name)s"
 
 msgid "Density"
 msgstr "Densité"
+
+msgid "Density, fonts, and row styles live in the Style menu"
+msgstr ""
 
 msgid "Department, vendor number, or special invoice instructions"
 msgstr "Département, numéro de fournisseur ou instructions particulières pour la facture"
@@ -8243,12 +8255,6 @@ msgstr "Ne rien faire lors d’un double-clic"
 
 msgid "Don't see your subreddit? Subscribe directly by name."
 msgstr "Vous ne trouvez pas votre subreddit ? Abonnez-vous directement par son nom."
-
-msgid "Don't show a preview, only show the story title"
-msgstr "Ne pas afficher d’aperçu, afficher uniquement le titre de l’article"
-
-msgid "Don't show a thumbnail"
-msgstr "Ne pas afficher de vignette"
 
 msgid "Don't split folders for their size"
 msgstr "Ne pas scinder les dossiers selon leur taille"
@@ -8702,6 +8708,9 @@ msgstr "Activé (envoi automatique selon le calendrier)"
 
 msgid "Enabled (teammates can push stories to this connector)"
 msgstr "Activé (les coéquipiers peuvent envoyer des articles à ce connecteur)"
+
+msgid "End"
+msgstr ""
 
 msgid "End Time off"
 msgstr "Terminer l’absence"
@@ -9518,6 +9527,9 @@ msgstr "Icône du flux"
 msgid "Feed Push"
 msgstr "Push des flux"
 
+msgid "Feed bar"
+msgstr "Barre des flux"
+
 msgid "Feed opens:"
 msgstr "Ouverture des flux :"
 
@@ -9788,8 +9800,8 @@ msgstr "Signalé par %(name)s"
 msgid "Flat"
 msgstr "Plat"
 
-msgid "Flat Band + date"
-msgstr "Bande plate + date"
+msgid "Flat band"
+msgstr "Bande plate"
 
 msgid "Flat cards"
 msgstr "Cartes plates"
@@ -10733,6 +10745,9 @@ msgstr[1] "Écoutez les %(count)s premières secondes lues à voix haute. Premiu
 msgid "Hearts"
 msgstr "Cœurs"
 
+msgid "Height"
+msgstr "Hauteur"
+
 msgid ""
 "Held stories flush as a summary when quiet hours end. Only unread escalations and PagerDuty/Opsgenie bypass"
 " quiet hours."
@@ -11054,11 +11069,14 @@ msgstr "Classificateur d’images"
 msgid "Image must be smaller than 5MB"
 msgstr "L’image doit faire moins de 5 Mo"
 
-msgid "Image preview"
-msgstr "Aperçu de l’image"
-
 msgid "Image prompt"
 msgstr "Consigne d’image"
+
+msgid "Image side"
+msgstr ""
+
+msgid "Image size"
+msgstr ""
 
 msgid "Images"
 msgstr "Images"
@@ -11983,18 +12001,6 @@ msgstr "Langue et heure"
 
 msgid "Large"
 msgstr "Grand"
-
-msgid "Large image thumbnail on the left"
-msgstr "Grande vignette à gauche"
-
-msgid "Large image thumbnail on the right"
-msgstr "Grande vignette à droite"
-
-msgid "Large, left"
-msgstr "Grand, à gauche"
-
-msgid "Large, right"
-msgstr "Grand, à droite"
 
 msgid "Larger lede"
 msgstr "Chapeau plus grand"
@@ -13110,6 +13116,9 @@ msgstr "Manifeste de l’application Microsoft Teams v1.17"
 
 msgid "Microsoft Teams app"
 msgstr "Application Microsoft Teams"
+
+msgid "Middle"
+msgstr ""
 
 msgid "Minimum change size must be between 0 and 5,000 characters."
 msgstr "La taille minimale de modification doit être comprise entre 0 et 5 000 caractères."
@@ -15211,6 +15220,9 @@ msgstr "Sur les téléphones et dans les navigateurs."
 msgid "On reload"
 msgstr "Au rechargement"
 
+msgid "On scroll"
+msgstr "Au défilement"
+
 #, python-format
 msgid "On since %(date)s, turned on by %(username)s."
 msgstr "Activé depuis %(date)s, par %(username)s."
@@ -15831,6 +15843,9 @@ msgstr "Ou collez un emoji…"
 
 msgid "Or paste the metadata XML"
 msgstr "Ou collez le fichier XML de métadonnées"
+
+msgid "Order"
+msgstr "Ordre"
 
 msgid "Order: Newest first"
 msgstr "Ordre : du plus récent au plus ancien"
@@ -16712,6 +16727,9 @@ msgid "Previewing %(seconds)s second. Premium Archive unlocks full stories"
 msgid_plural "Previewing %(seconds)s seconds. Premium Archive unlocks full stories"
 msgstr[0] "Aperçu de %(seconds)s seconde. Premium Archive permet d’écouter l’intégralité des articles"
 msgstr[1] "Aperçu de %(seconds)s secondes. Premium Archive permet d’écouter l’intégralité des articles"
+
+msgid "Previews & style"
+msgstr ""
 
 msgid "Previous folder"
 msgstr "Dossier précédent"
@@ -18178,6 +18196,9 @@ msgstr "Clé API de l’équipe révoquée."
 msgid "Rewinding..."
 msgstr "Retour en arrière…"
 
+msgid "Rich"
+msgstr "Riche"
+
 msgid "Rich cards for alternative sources"
 msgstr "Des cartes enrichies pour les sources alternatives"
 
@@ -18277,9 +18298,6 @@ msgstr "Pastilles arrondies"
 
 msgid "Row wash"
 msgstr "Fond de ligne"
-
-msgid "Rows in the sidebar and the story list"
-msgstr "Lignes dans la barre latérale et la liste d’articles"
 
 msgid "Ruled card"
 msgstr "Carte à lignes"
@@ -19692,9 +19710,6 @@ msgstr ""
 "Afficher une carte de rattrapage sur votre tableau de bord lorsque vous revenez après une absence d’au "
 "moins cette durée."
 
-msgid "Show a preview of the story"
-msgstr "Afficher un aperçu de l’article"
-
 msgid "Show all animations"
 msgstr "Afficher toutes les animations"
 
@@ -20255,6 +20270,9 @@ msgstr "Slack l’a pris en charge."
 msgid "Slack wasn't connected. You pressed Cancel in Slack."
 msgstr "Slack n’a pas été connecté. Vous avez cliqué sur Annuler dans Slack."
 
+msgid "Slim"
+msgstr "Compact"
+
 msgid "Slim stripe"
 msgstr "Bande étroite"
 
@@ -20263,18 +20281,6 @@ msgstr "Petit"
 
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "Petits flux dont le nombre d’abonnés augmente le plus rapidement"
-
-msgid "Small image thumbnail on the left"
-msgstr "Petite vignette à gauche"
-
-msgid "Small image thumbnail on the right"
-msgstr "Petite vignette à droite"
-
-msgid "Small, left"
-msgstr "Petit, à gauche"
-
-msgid "Small, right"
-msgstr "Petit, à droite"
 
 msgid "Smoked glass"
 msgstr "Verre fumé"
@@ -20296,6 +20302,9 @@ msgstr "Connexions sociales"
 
 msgid "Social features"
 msgstr "Fonctionnalités sociales"
+
+msgid "Soft"
+msgstr "Doux"
 
 msgid "Soft tinted"
 msgstr "Teinté doucement"
@@ -20494,8 +20503,8 @@ msgstr "Action de la barre d’espace"
 msgid "Space bar page down distance as percentage of screen"
 msgstr "Distance de défilement vers le bas avec la barre d’espace, en pourcentage de l’écran"
 
-msgid "Spacing"
-msgstr "Espacement"
+msgid "Spacing & fonts"
+msgstr ""
 
 msgid "Spanish"
 msgstr "Espagnol"
@@ -20667,6 +20676,9 @@ msgstr "Ajouter ou retirer l’étoile de l’article en cours"
 msgid "Stars"
 msgstr "Étoiles"
 
+msgid "Start"
+msgstr ""
+
 msgid "Start Training Site by Site"
 msgstr "Commencer l’entraînement site par site"
 
@@ -20805,8 +20817,8 @@ msgstr "Passer à gauche entre les vues Originale, Flux, Texte et Article"
 msgid "Step right across Original, Feed, Text, and Story views"
 msgstr "Passer à droite entre les vues Originale, Flux, Texte et Article"
 
-msgid "Sticky bar"
-msgstr "Barre fixe"
+msgid "Sticky"
+msgstr "Épinglé"
 
 msgid "Still to read"
 msgstr "Encore à lire"
@@ -21011,9 +21023,6 @@ msgstr "Article revendiqué"
 msgid "Story clustering"
 msgstr "Regroupement des articles"
 
-msgid "Story content preview"
-msgstr "Aperçu du contenu de l’article"
-
 msgid "Story flagged"
 msgstr "Article signalé"
 
@@ -21049,6 +21058,9 @@ msgstr "Article enregistré"
 
 msgid "Story shows in Focus view"
 msgstr "L’article apparaît parmi les articles prioritaires"
+
+msgid "Story title"
+msgstr "Titre de l’article"
 
 msgid "Story titles"
 msgstr "Titres des articles"
@@ -21629,6 +21641,9 @@ msgstr ""
 msgid "Taking you to the team's folders..."
 msgstr "Redirection vers les dossiers de l’équipe…"
 
+msgid "Tall"
+msgstr "Grand"
+
 msgid "Tall cinema"
 msgstr "Cinéma vertical"
 
@@ -22054,6 +22069,9 @@ msgstr "Les filtres de texte n’ont trouvé aucun article dans cette vue."
 
 msgid "Text only"
 msgstr "Texte uniquement"
+
+msgid "Text previews, image previews, image side, and row styles live in the Style menu"
+msgstr ""
 
 msgid "Text size"
 msgstr "Taille du texte"
@@ -23502,9 +23520,6 @@ msgstr "Propriété « titre »"
 
 msgid "Title Regex"
 msgstr "Expression régulière du titre"
-
-msgid "Title and preview"
-msgstr "Titre et aperçu"
 
 #, python-format
 msgid "Title filters found no stories in %(context)s."

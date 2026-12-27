@@ -60,6 +60,7 @@ import com.newsblur.databinding.FragmentReadingitemBinding
 import com.newsblur.databinding.ReadingItemActionsBinding
 import com.newsblur.delegate.ReadingStoryMenuPopup
 import com.newsblur.design.ListenPalette
+import com.newsblur.design.StoryHeaderPalette
 import com.newsblur.di.IconLoader
 import com.newsblur.di.StoryImageCache
 import com.newsblur.domain.Classifier
@@ -449,6 +450,14 @@ class ReadingItemFragment :
                 reloadStoryContent()
                 return@Listener
             }
+            if (key == ReaderAppearance.READING_TEXT_SIZE) {
+                ensureReadingWebview().setTextSize(prefsRepo.getReadingTextSize())
+                return@Listener
+            }
+            if (key == ReaderAppearance.STORY_LINE_SPACING) {
+                applyStoryBodyClasses()
+                return@Listener
+            }
             // The story's buttons and sharing services are account preferences the Style screen also changes.
             val isStoryChoice = key != null && (key.startsWith("sd_") || key.startsWith("show_sideoption_") || key.startsWith("story_share_"))
             if (key == null || isStoryChoice) applyStoryStyle()
@@ -546,6 +555,13 @@ class ReadingItemFragment :
             } catch (_: IllegalArgumentException) {
                 intArrayOf(Color.parseColor("#303030"), Color.parseColor("#505050"))
             }
+        val barBorderColor =
+            try {
+                feedBorder?.takeIf { it.isNotBlank() && it != "null" }?.let { Color.parseColor("#$it") }
+            } catch (_: IllegalArgumentException) {
+                null
+            }
+        val plainStoryTitle = UIUtils.fromHtml(story.title.orEmpty()).toString().trim()
         header.apply(
             ReadingStoryHeader.Story(
                 siteTitle = feedTitle,
@@ -555,6 +571,9 @@ class ReadingItemFragment :
                 isSiteBarNamed = displayFeedDetails,
                 barColors = barColors,
                 barText = binding.readingFeedTitle.currentTextColor,
+                barBorder = barBorderColor,
+                prefersBlackBarText = faviconText == "black",
+                storyTitle = plainStoryTitle,
                 timestamp = story.timestamp,
                 longDate = StoryUtils.formatLongDate(requireContext(), story.timestamp),
                 author = story.authors?.takeIf { it.isNotEmpty() },
@@ -797,6 +816,7 @@ class ReadingItemFragment :
         currentWidth: Int,
         currentHeight: Int,
     ) {
+        storyHeader?.updateFeedBarScroll(vPos)
         if (pendingConfigurationChangeRestore == null) {
             scheduleReaderAnchorCapture()
         }
@@ -1703,13 +1723,11 @@ class ReadingItemFragment :
         val gradient = GradientDrawable(GradientDrawable.Orientation.BOTTOM_TOP, colors)
         UIUtils.setViewBackground(binding.rowItemFeedHeader, gradient)
 
-        if (faviconText == "black") {
-            binding.readingFeedTitle.setTextColor(
-                UIUtils.getThemedColor(requireContext(), R.attr.defaultText, android.R.attr.textColor),
-            )
+        val barInk = StoryHeaderPalette.legibleBarInk(colors[0], faviconText == "black")
+        binding.readingFeedTitle.setTextColor(barInk)
+        if (barInk != Color.WHITE) {
             binding.readingFeedTitle.setShadowLayer(1f, 0f, 1f, ContextCompat.getColor(requireContext(), R.color.half_white))
         } else {
-            binding.readingFeedTitle.setTextColor(ContextCompat.getColor(requireContext(), R.color.white))
             binding.readingFeedTitle.setShadowLayer(1f, 0f, 1f, ContextCompat.getColor(requireContext(), R.color.half_black))
         }
         if (!displayFeedDetails) {
@@ -1754,13 +1772,14 @@ class ReadingItemFragment :
                 intelFrag.show(parentFragmentManager, StoryIntelTrainerFragment::class.java.name)
             },
         )
-        binding.readingFeedTitle.setOnClickListener(
+        val openFeedTrainerListener =
             View.OnClickListener {
                 if (story!!.feedId == "0") return@OnClickListener // cannot train on feedless stories
                 val intelFrag = StoryIntelTrainerFragment.newInstance(story, fs)
                 intelFrag.show(parentFragmentManager, StoryIntelTrainerFragment::class.java.name)
-            },
-        )
+            }
+        binding.readingFeedTitle.setOnClickListener(openFeedTrainerListener)
+        binding.rowItemFeedHeader.setOnClickListener(openFeedTrainerListener)
         binding.readingItemTitle.setOnClickListener { openBrowser() }
 
         setupTagsAndIntel()
@@ -3064,6 +3083,7 @@ class ReadingItemFragment :
         val textSize = readingTextSize.size
         prefsRepo.setReadingTextSize(textSize)
         ensureReadingWebview().setTextSize(textSize)
+        ReaderAppearance.notifyStoryChoiceChanged(ReaderAppearance.READING_TEXT_SIZE)
     }
 
     private fun setReadingFont(font: String) {

@@ -353,6 +353,9 @@
 "%dd" = "%d ngày";
 "%dh" = "%d giờ";
 "%dm" = "%d phút";
+"%ld min left" = "Còn %ld phút";
+"%ld of %ld" = "%ld trên %ld";
+"%ld unread" = "%ld chưa đọc";
 "%ldd ago" = "%ld ngày trước";
 "%ldh ago" = "%ld giờ trước";
 "%ldm ago" = "%ld phút trước";
@@ -419,6 +422,7 @@
 "7 years (2,555 days)" = "7 năm (2.555 ngày)";
 "7d" = "7 ngày";
 "90d" = "90 ngày";
+"< 1 min left" = "Còn dưới 1 phút";
 "< 15/month" = "< 15/tháng";
 "< 1m" = "< 1 phút";
 "< 30/month" = "< 30/tháng";
@@ -709,6 +713,7 @@
 "Analyzing images..." = "Đang phân tích hình ảnh...";
 "Android" = "Android";
 "Animals" = "Động vật";
+"Animation" = "Hoạt ảnh";
 "Another folder there already has this name." = "Đã có thư mục khác ở đó mang tên này.";
 "Answer" = "Trả lời";
 "Answered" = "Đã trả lời";
@@ -806,6 +811,7 @@
 "Authenticator secret copied." = "Đã sao chép mã bí mật của ứng dụng xác thực.";
 "Author" = "Tác giả";
 "Author avatar" = "Ảnh đại diện tác giả";
+"Author · Date" = "Tác giả · Ngày";
 "Auto" = "Tự động";
 "Auto follows system appearance" = "Tự động theo giao diện hệ thống";
 "Auto scroll" = "Tự động cuộn";
@@ -863,6 +869,7 @@
 "Bold" = "Đậm";
 "Bold tiles" = "Ô đậm";
 "Bold top bar" = "Thanh trên cùng đậm";
+"Book flip" = "Lật sách";
 "Book reviews of new science fiction and fantasy" = "Đánh giá sách khoa học viễn tưởng và kỳ ảo mới";
 "Bordered" = "Có viền";
 "Borderless" = "Không viền";
@@ -870,6 +877,7 @@
 "Both" = "Cả hai";
 "Bottom" = "Dưới cùng";
 "Bottom meter" = "Thước đo phía dưới";
+"Bottom of story" = "Cuối bài viết";
 "Bracket counts" = "Số lượng trong ngoặc";
 "Branding" = "Thương hiệu";
 "Branding & white label" = "Thương hiệu và nhãn trắng";
@@ -940,6 +948,7 @@
 "Cards" = "Thẻ";
 "Category (optional)" = "Danh mục (không bắt buộc)";
 "Caught up" = "Đã cập nhật";
+"Center gap" = "Khoảng cách giữa";
 "Centered serif" = "Chữ chân có chân căn giữa";
 "Change" = "Thay đổi";
 "Change Story List" = "Thay đổi danh sách bài viết";
@@ -1052,7 +1061,7 @@
 "Claim" = "Nhận";
 "Claimed" = "Đã nhận quyền";
 "Classic frame" = "Khung cổ điển";
-"Classic strip" = "Dải cổ điển";
+"Classic gradient" = "Dải chuyển sắc cổ điển";
 "Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit." = "Bộ phân loại và nguồn cấp X sẽ tạm dừng khi mức sử dụng chạm giới hạn này. Để trống nếu không muốn đặt giới hạn.";
 "Clean hairline" = "Tóc mảnh gọn gàng";
 "Clean mono" = "Đơn sắc tối giản";
@@ -1082,6 +1091,7 @@
 "Client workspace deleted." = "Đã xóa không gian làm việc của khách hàng.";
 "Client workspace saved." = "Đã lưu không gian làm việc của khách hàng.";
 "Client workspaces" = "Không gian làm việc của khách hàng";
+"Clock" = "Đồng hồ";
 "Close" = "Đóng";
 "Close Original View" = "Đóng chế độ xem bản gốc";
 "Close image" = "Đóng ảnh";
@@ -1181,6 +1191,7 @@
 "Copyright" = "Bản quyền";
 "Coral Rose" = "Hồng san hô";
 "Corner thumb" = "Hình thu nhỏ ở góc";
+"Cotton" = "Vải cotton";
 "Could not completely clear the cache. Please try again." = "Không thể xóa hoàn toàn bộ nhớ đệm. Vui lòng thử lại.";
 "Could not reach the server." = "Không thể kết nối với máy chủ.";
 "Could not save your language. Please try again." = "Không thể lưu ngôn ngữ của bạn. Vui lòng thử lại.";
@@ -1246,6 +1257,7 @@
 "Critical" = "Nghiêm trọng";
 "Curated starter folders" = "Thư mục khởi đầu được tuyển chọn";
 "Curated starter folders help your team populate a new topic folder in one click." = "Các thư mục gợi ý được tuyển chọn giúp nhóm thêm nội dung vào thư mục chủ đề mới chỉ bằng một lần nhấp.";
+"Curl" = "Cuộn";
 "Current plan" = "Gói hiện tại";
 "Currently stored: %@" = "Hiện đang lưu: %@";
 "Cursors" = "Con trỏ";
@@ -1260,6 +1272,7 @@
 "Custom server" = "Máy chủ tùy chỉnh";
 "Custom title (optional)" = "Tiêu đề tùy chỉnh (không bắt buộc)";
 "Customize" = "Tùy chỉnh";
+"Customize actions…" = "Tùy chỉnh thao tác…";
 "Customize auto-read by site or folder" = "Tùy chỉnh chế độ tự động đánh dấu đã đọc theo trang hoặc thư mục";
 "Cycling" = "Đạp xe";
 "DNS changes can take a few minutes to show up." = "Các thay đổi DNS có thể mất vài phút mới hiển thị.";
@@ -1289,6 +1302,7 @@
 "Date" = "Ngày";
 "Date overrides" = "Ghi đè ngày";
 "Date range" = "Khoảng thời gian";
+"Date · Author" = "Ngày · Tác giả";
 "Dateline" = "Ngày tháng";
 "Days" = "Ngày";
 "Days (30–3650, blank = forever)" = "Số ngày (30–3650, để trống = mãi mãi)";
@@ -1425,6 +1439,7 @@
 "Download text" = "Tải văn bản xuống";
 "Download timestamped team activity entries (UTC timestamp, action, actor, and JSON details) for compliance reviews." = "Tải xuống nhật ký hoạt động của nhóm có dấu thời gian (dấu thời gian UTC, hành động, người thực hiện và chi tiết JSON) để phục vụ việc rà soát tuân thủ.";
 "Download using" = "Tải xuống bằng";
+"Drag to change the feed and story list width. Double-tap to reset." = "Kéo để thay đổi độ rộng của nguồn cấp và danh sách bài viết. Nhấn đúp để đặt lại.";
 "Due" = "Đến hạn";
 "Due %@" = "Đến hạn %@";
 "Duplex" = "Hai mặt";
@@ -1441,6 +1456,7 @@
 "Earlier" = "Trước đó";
 "Earlier comments" = "Các bình luận trước đó";
 "Edge emblem" = "Biểu tượng Edge";
+"Edge tap" = "Chạm cạnh";
 "Edit" = "Chỉnh sửa";
 "Edit NewsBlur share…" = "Chỉnh sửa chia sẻ NewsBlur…";
 "Edit Time off" = "Chỉnh sửa thời gian nghỉ";
@@ -1496,6 +1512,7 @@
 "Enabled for story pushes" = "Đã bật thông báo đẩy bài viết";
 "End" = "Kết thúc";
 "End Time off now" = "Kết thúc kỳ nghỉ ngay";
+"End of feed" = "Cuối nguồn cấp";
 "Ended" = "Đã kết thúc";
 "Ended on %@" = "Kết thúc vào %@";
 "Ends" = "Kết thúc";
@@ -1679,8 +1696,10 @@
 "Feed List" = "Danh sách nguồn cấp";
 "Feed Title" = "Tiêu đề nguồn cấp dữ liệu";
 "Feed and story list" = "Nguồn cấp và danh sách bài viết";
+"Feed bar" = "Thanh nguồn cấp";
 "Feed list" = "Danh sách nguồn cấp";
 "Feed list order" = "Thứ tự danh sách nguồn cấp";
+"Feed name" = "Tên nguồn cấp";
 "Feed source" = "Nguồn cấp dữ liệu";
 "Feeds" = "Nguồn cấp";
 "Feeds Style" = "Kiểu nguồn cấp";
@@ -1725,8 +1744,9 @@
 "Fire a single spike alert when matching stories hit the threshold within the rolling window." = "Gửi một cảnh báo tăng đột biến duy nhất khi các bài viết khớp đạt ngưỡng trong khoảng thời gian trượt.";
 "First read on %@" = "Đọc lần đầu vào %@";
 "First read: %@" = "Đọc lần đầu: %@";
+"First story" = "Bài viết đầu tiên";
 "Flat" = "Phẳng";
-"Flat Band + date" = "Dải phẳng + ngày";
+"Flat band" = "Dải phẳng";
 "Flat outlined" = "Viền phẳng";
 "Flat-team suggestions queue" = "Hàng đợi đề xuất cho nhóm không phân cấp";
 "Flipboard Mosaic" = "Flipboard Mosaic";
@@ -1779,6 +1799,7 @@
 "Font..." = "Phông chữ...";
 "Font…" = "Phông chữ…";
 "Food" = "Ẩm thực";
+"Footer" = "Chân trang";
 "For %2$@, at a maximum size of %1$@ people" = "Dành cho %2$@, tối đa %1$@ người";
 "For %@." = "Dành cho %@.";
 "For a value that never changes, add the object ID claim too. Then under \"Who is each person\" here, choose \"An attribute\" and type that claim's name." = "Để dùng một giá trị không bao giờ thay đổi, hãy thêm cả xác nhận quyền sở hữu ID đối tượng. Sau đó, trong mục “Mỗi người là ai” tại đây, chọn “Một thuộc tính” và nhập tên của xác nhận quyền sở hữu đó.";
@@ -1920,6 +1941,7 @@
 "Hidden" = "Đã ẩn";
 "Hide" = "Ẩn";
 "Hide Changes" = "Ẩn thay đổi";
+"Hide Reading Footer" = "Ẩn chân trang đọc";
 "Hide Sidebar" = "Ẩn thanh bên";
 "Hide Story Titles" = "Ẩn tiêu đề bài viết";
 "Hide Text" = "Ẩn văn bản";
@@ -1950,6 +1972,7 @@
 "Home" = "Trang chủ";
 "Hook name (optional)" = "Tên hook (không bắt buộc)";
 "Hooks" = "Webhook";
+"Horizontal" = "Ngang";
 "Hourly" = "Hàng giờ";
 "How" = "Cách";
 "How a post looks in Slack" = "Bài đăng hiển thị như thế nào trong Slack";
@@ -2195,8 +2218,6 @@
 "Language" = "Ngôn ngữ";
 "Language:" = "Ngôn ngữ:";
 "Large" = "Lớn";
-"Large Left" = "Lớn bên trái";
-"Large Right" = "Lớn bên phải";
 "Large [text size]" = "Lớn";
 "Larger lede" = "Đoạn mở đầu dài hơn";
 "Last active %@" = "Hoạt động lần cuối %@";
@@ -2244,7 +2265,9 @@
 "Ledger" = "Sổ cái";
 "Ledger line" = "Đường kẻ sổ cái";
 "Left" = "Trái";
+"Left Footer" = "Chân trang bên trái";
 "Left aligned" = "Căn trái";
+"Left footer hidden. Tap to show reading progress." = "Chân trang bên trái đang ẩn. Nhấn để hiển thị tiến độ đọc.";
 "Left out. Nothing in this folder changes." = "Đã bỏ qua. Không có gì trong thư mục này thay đổi.";
 "Left thumb" = "Ngón cái bên trái";
 "Legal company / organization name" = "Tên công ty / tổ chức pháp lý";
@@ -2272,6 +2295,7 @@
 "Liked training here sends the team's notifications: %@ sends Focus stories." = "Việc huấn luyện dựa trên lượt thích ở đây sẽ gửi thông báo của nhóm: %@ gửi bài viết Tập trung.";
 "Likely relevant" = "Có thể liên quan";
 "Limits" = "Giới hạn";
+"Linen" = "Vải lanh";
 "Link copied" = "Đã sao chép liên kết";
 "Link rotated. Old URLs stopped working immediately." = "Liên kết đã được thay mới. Các URL cũ ngừng hoạt động ngay lập tức.";
 "Linked to Stripe subscription" = "Đã liên kết với gói đăng ký Stripe";
@@ -2285,6 +2309,7 @@
 "Listen to 10 hours of stories read aloud a month" = "Nghe 10 giờ bài viết được đọc thành tiếng mỗi tháng";
 "Listen to 10 hours of stories read aloud a week" = "Nghe bài viết được đọc thành tiếng 10 giờ mỗi tuần";
 "Listen to story" = "Nghe bài viết";
+"Listening" = "Đang nghe";
 "Listening isn't available right now." = "Hiện không thể nghe.";
 "Listening limit reached" = "Đã đạt giới hạn nghe";
 "Literary Review" = "Đánh giá văn học";
@@ -2322,7 +2347,6 @@
 "Login: %@" = "Đăng nhập: %@";
 "Logo cleared." = "Đã xóa logo.";
 "Logout" = "Đăng xuất";
-"Long" = "Dài";
 "Long Reads" = "Bài đọc dài";
 "Long [preview length]" = "Dài";
 "Long essays about cities, housing and public transit" = "Những bài luận dài về thành phố, nhà ở và giao thông công cộng";
@@ -2490,6 +2514,7 @@
 "Minimum changed characters" = "Số ký tự thay đổi tối thiểu";
 "Misc" = "Khác";
 "Mixed" = "Kết hợp";
+"Mode" = "Chế độ";
 "Model" = "Mô hình";
 "Modified" = "Đã sửa đổi";
 "Mon" = "Thứ 2";
@@ -2929,6 +2954,7 @@
 "On for everyone it reaches" = "Bật cho tất cả những người nhận được";
 "On its way..." = "Đang tải...";
 "On phones and browsers." = "Trên điện thoại và trình duyệt.";
+"On scroll" = "Khi cuộn";
 "On scroll or selection" = "Khi cuộn hoặc chọn";
 "On since %1$@, turned on by %2$@." = "Đã bật từ %1$@, do %2$@ bật.";
 "On since %@." = "Đã bật từ %@.";
@@ -3054,6 +3080,9 @@
 "PDF" = "PDF";
 "PO-2026-001" = "PO-2026-001";
 "PO: %@" = "PO: %@";
+"Page" = "Trang";
+"Page %ld" = "Trang %ld";
+"Page %ld of %ld" = "Trang %ld trên %ld";
 "Page Down" = "Cuộn xuống một trang";
 "Page URL" = "URL trang";
 "Page Up" = "Cuộn lên một trang";
@@ -3062,17 +3091,23 @@
 "Page change watchers" = "Theo dõi thay đổi trang";
 "Page details" = "Chi tiết trang";
 "Page down; next unread story at the bottom" = "Page down; bài viết chưa đọc tiếp theo ở cuối bài";
+"Page in story" = "Trang trong bài viết";
 "Page title (optional)" = "Tiêu đề trang (không bắt buộc)";
 "Page up; previous story at the top" = "Page up; bài viết trước đó ở đầu bài";
 "Page watcher deleted." = "Đã xóa trình theo dõi trang.";
 "Page watcher saved." = "Đã lưu trình theo dõi trang.";
 "Page watchers & web feeds" = "Trình theo dõi trang và nguồn cấp web";
+"Page width" = "Chiều rộng trang";
+"Paged" = "Theo trang";
+"Paged Reading" = "Đọc theo trang";
 "PagerDuty" = "PagerDuty";
 "Paid" = "Đã trả phí";
 "Paid on %@" = "Đã thanh toán vào %@";
 "Paid through" = "Đã thanh toán đến";
 "Paid through %@" = "Đã thanh toán đến %@";
+"Paper" = "Giấy";
 "Paper band" = "Dải giấy";
+"Paper texture" = "Vân giấy";
 "Password" = "Mật khẩu";
 "Password + 2FA" = "Mật khẩu + xác thực hai yếu tố";
 "Past %dd" = "Trong %d ngày qua";
@@ -3216,7 +3251,6 @@
 "Preview" = "Bản xem trước";
 "Preview email" = "Xem trước email";
 "Preview ended. Premium Archive unlocks full stories" = "Đã hết phần nghe thử. Premium Archive mở khóa toàn bộ bài viết";
-"Preview images" = "Ảnh xem trước";
 "Preview sites" = "Xem trước trang web";
 "Preview this voice" = "Nghe thử giọng này";
 "Preview · %@ left" = "Nghe thử · còn %@";
@@ -3241,6 +3275,7 @@
 "Private" = "Riêng tư";
 "Private channels show here once someone invites @NewsBlur to them in Slack: open the channel and type /invite @NewsBlur. Then press Refresh the list." = "Các kênh riêng tư sẽ hiển thị ở đây sau khi có người mời @NewsBlur vào kênh trong Slack: mở kênh và nhập /invite @NewsBlur. Sau đó, nhấn Làm mới danh sách.";
 "Profiling..." = "Đang tải hồ sơ...";
+"Progress" = "Tiến độ";
 "Projects timetable shifts, rotation turns, and time-off cover into a live RFC 5545 .ics calendar feed refreshed automatically." = "Chuyển lịch trực dự án, các lượt luân phiên và việc thay ca nghỉ thành nguồn cấp lịch .ics RFC 5545 trực tiếp, được tự động làm mới.";
 "Prompts" = "Lời nhắc";
 "Propose a new set of folders. Locked folders still stay." = "Đề xuất một bộ thư mục mới. Các thư mục đã khóa vẫn được giữ nguyên.";
@@ -3289,6 +3324,7 @@
 "Quote a highlight" = "Trích dẫn nội dung đã đánh dấu";
 "Quote in Share" = "Trích dẫn khi chia sẻ";
 "Quoted post" = "Bài đăng được trích dẫn";
+"R" = "R";
 "RECOMMENDED PEOPLE TO FOLLOW" = "NHỮNG NGƯỜI ĐƯỢC ĐỀ XUẤT THEO DÕI";
 "RELATED SITES" = "CÁC TRANG WEB LIÊN QUAN";
 "RELEVANCE" = "MỨC ĐỘ LIÊN QUAN";
@@ -3346,6 +3382,7 @@
 "Reader" = "Trình đọc";
 "Reading" = "Đang đọc";
 "Reading %@ sites" = "Đang đọc %@ trang web";
+"Reading Footer" = "Chân trang khi đọc";
 "Reading Stories" = "Đọc bài viết";
 "Reading a story" = "Đang đọc bài viết";
 "Reading by folder is only available to" = "Tính năng đọc theo thư mục chỉ dành cho";
@@ -3408,6 +3445,9 @@
 "Related" = "Liên quan";
 "Related Sites" = "Trang web liên quan";
 "Related sites" = "Các trang web liên quan";
+"Release for next story" = "Thả để chuyển sang bài viết tiếp theo";
+"Release for previous story" = "Thả để xem bài viết trước";
+"Release to cancel" = "Thả tay để hủy";
 "Relevance" = "Mức độ liên quan";
 "Relevance comes with Premium Archive." = "Tính năng mức độ liên quan có trong gói Premium Archive.";
 "Relevance hasn't learned enough from the team's reading to compare stories, and this site has no reading habits yet." = "Mức độ liên quan chưa học đủ từ hoạt động đọc của nhóm để so sánh các bài viết, và trang web này chưa có thói quen đọc nào.";
@@ -3548,6 +3588,9 @@
 "Revoke" = "Thu hồi";
 "Revoke API key “%@”?" = "Thu hồi khóa API “%@”?";
 "Revoking..." = "Đang thu hồi...";
+"Rich" = "Phong phú";
+"Right Footer" = "Chân trang bên phải";
+"Right footer hidden. Tap to show reading progress." = "Chân trang bên phải đang ẩn. Nhấn để hiển thị tiến độ đọc.";
 "River of News (reading by folder)" = "Dòng tin (đọc theo thư mục)";
 "Roll the secret" = "Luân chuyển bí mật";
 "Roomy" = "Rộng rãi";
@@ -3673,6 +3716,7 @@
 "Scientists explaining new research in plain language" = "Các nhà khoa học giải thích nghiên cứu mới bằng ngôn ngữ dễ hiểu";
 "Scope tracking to part of the page, such as #pricing or main .changelog." = "Giới hạn theo dõi vào một phần của trang, chẳng hạn như #pricing hoặc main .changelog.";
 "Script embed snippet" = "Đoạn mã nhúng script";
+"Scroll" = "Cuộn";
 "Scroll horizontally" = "Cuộn ngang";
 "Scroll to Comments" = "Cuộn đến phần bình luận";
 "Scroll to comments" = "Cuộn đến phần bình luận";
@@ -3824,6 +3868,7 @@
 "Settings checked today." = "Đã kiểm tra cài đặt hôm nay.";
 "Shape" = "Hình dạng";
 "Share" = "Chia sẻ";
+"Share & Send" = "Chia sẻ & gửi";
 "Share This Story" = "Chia sẻ bài viết này";
 "Share This Story…" = "Chia sẻ bài viết này…";
 "Share an unguessable public webpage of recent stories from this folder." = "Chia sẻ trang web công khai khó đoán URL, hiển thị các bài viết gần đây từ thư mục này.";
@@ -3861,7 +3906,6 @@
 "Shelf" = "Kệ";
 "Shift ends %@" = "Ca làm kết thúc lúc %@";
 "Shopping" = "Mua sắm";
-"Short" = "Ngắn";
 "Short [grid height]" = "Thấp";
 "Short [preview length]" = "Ngắn";
 "Short description shown under the page title" = "Mô tả ngắn hiển thị bên dưới tiêu đề trang";
@@ -3877,6 +3921,7 @@
 "Show Listen" = "Hiện Nghe";
 "Show Long Reads" = "Hiển thị bài đọc dài";
 "Show Original Story" = "Hiển thị bài viết gốc";
+"Show Reading Footer" = "Hiện chân trang đọc";
 "Show Save" = "Hiện nút Lưu";
 "Show Share" = "Hiển thị Chia sẻ";
 "Show Sidebar" = "Hiển thị thanh bên";
@@ -3949,6 +3994,7 @@
 "Single" = "Đơn";
 "Single Column" = "Một cột";
 "Single column" = "Một cột";
+"Single page" = "Một trang";
 "Single sign-on in the iOS and Android apps" = "Đăng nhập một lần trong ứng dụng iOS và Android";
 "Single sign-on is part of Premium Team Enterprise" = "Đăng nhập một lần là một phần của Premium Team Enterprise";
 "Single sign-on with SAML or OIDC" = "Đăng nhập một lần bằng SAML hoặc OIDC";
@@ -4005,16 +4051,16 @@
 "Slack wasn't connected." = "Chưa kết nối với Slack.";
 "Slack wasn't connected. You pressed Cancel in Slack." = "Slack chưa được kết nối. Bạn đã nhấn Hủy trong Slack.";
 "Slate Gray" = "Xám đá phiến";
+"Slim" = "Gọn";
 "Slim stripe" = "Sọc mảnh";
 "Slower" = "Chậm hơn";
 "Small" = "Nhỏ";
-"Small Left" = "Nhỏ bên trái";
-"Small Right" = "Nhỏ bên phải";
 "Small [text size]" = "Nhỏ";
 "Smoked glass" = "Kính khói";
 "So far" = "Tính đến hiện tại";
 "Social" = "Mạng xã hội";
 "Social OIDC sign-in updated." = "Đã cập nhật đăng nhập Social OIDC.";
+"Soft" = "Mềm";
 "Soft tiles" = "Ô vuông mềm mại";
 "Soft tint" = "Tông màu nhạt";
 "Soft wash" = "Phủ màu nhẹ";
@@ -4112,7 +4158,7 @@
 "Steady" = "Đều đặn";
 "Steady [listen delivery]" = "Đều đặn";
 "Step %@ of %@" = "Bước %@ trên %@";
-"Sticky bar" = "Thanh cố định";
+"Sticky" = "Ghim";
 "Still to read" = "Còn phải đọc";
 "Still waiting on" = "Vẫn đang chờ";
 "Stop autoscroll" = "Dừng cuộn tự động";
@@ -4145,6 +4191,9 @@
 "Storing past hour" = "Lưu trữ dữ liệu của giờ qua";
 "Storing yesterday" = "Đang lưu trữ dữ liệu của hôm qua";
 "Story" = "Bài viết";
+"Story #" = "Bài viết số";
+"Story %ld" = "Bài viết %ld";
+"Story %ld of %ld" = "Bài viết %ld trên %ld";
 "Story & media" = "Bài viết và nội dung đa phương tiện";
 "Story Buttons" = "Nút bài viết";
 "Story Layout" = "Bố cục bài viết";
@@ -4153,6 +4202,7 @@
 "Story Settings" = "Cài đặt bài viết";
 "Story Style" = "Kiểu bài viết";
 "Story Titles Style" = "Kiểu tiêu đề bài viết";
+"Story actions" = "Thao tác với bài viết";
 "Story cards with thumbnails and excerpts." = "Thẻ bài viết có hình thu nhỏ và đoạn trích.";
 "Story count" = "Số lượng bài viết";
 "Story detail" = "Chi tiết bài viết";
@@ -4164,14 +4214,16 @@
 "Story language" = "Ngôn ngữ bài viết";
 "Story list toolbar position" = "Vị trí thanh công cụ danh sách bài viết";
 "Story loaded in Translate. Pick a language to translate." = "Bài viết đã được tải trong công cụ Dịch. Hãy chọn ngôn ngữ để dịch.";
+"Story number" = "Số bài viết";
 "Story options" = "Tùy chọn bài viết";
 "Story order" = "Thứ tự bài viết";
+"Story progress %" = "Tiến độ bài viết %";
 "Story settings" = "Cài đặt bài viết";
 "Story status" = "Trạng thái bài viết";
 "Story styles" = "Kiểu bài viết";
 "Story summary" = "Tóm tắt bài viết";
+"Story title" = "Tiêu đề bài viết";
 "Story title (optional)" = "Tiêu đề bài viết (không bắt buộc)";
-"Story title preview" = "Xem trước tiêu đề bài viết";
 "Story titles" = "Tiêu đề bài viết";
 "Story titles layout" = "Bố cục tiêu đề bài viết";
 "Story translation" = "Bản dịch bài viết";
@@ -4221,6 +4273,7 @@
 "Sunrise Gold" = "Vàng bình minh";
 "Support Forum" = "Diễn đàn hỗ trợ";
 "Suppress duplicate alerts when the same story URL or title appears across multiple team feeds." = "Ẩn thông báo trùng lặp khi URL hoặc tiêu đề của cùng một bài viết xuất hiện trong nhiều nguồn cấp của nhóm.";
+"Swipe" = "Vuốt";
 "Swipe from left edge" = "Vuốt từ cạnh trái";
 "Swipe from the left edge while reading" = "Vuốt từ mép trái khi đang đọc";
 "Swipe left" = "Vuốt sang trái";
@@ -4262,8 +4315,10 @@
 "Tags" = "Thẻ";
 "Take over" = "Tiếp quản";
 "Take over this story?" = "Tiếp quản bài viết này?";
+"Tall" = "Cao";
 "Tall [grid height]" = "Cao";
 "Tall showcase" = "Giao diện trưng bày dọc";
+"Tap either bottom footer while reading to cycle through options." = "Khi đọc, nhấn vào một trong hai chân trang bên dưới để chuyển đổi tùy chọn.";
 "Target folder" = "Thư mục đích";
 "Target language" = "Ngôn ngữ đích";
 "Tax ID added" = "Đã thêm mã số thuế";
@@ -4385,6 +4440,7 @@
 "Text only" = "Chỉ văn bản";
 "Text view" = "Chế độ xem văn bản";
 "Text view conveniently extracts the story" = "Chế độ xem Văn bản trích xuất nội dung bài viết một cách tiện lợi";
+"Texture" = "Kết cấu";
 "That 6-digit authenticator code or recovery code isn't valid." = "Mã xác thực 6 chữ số hoặc mã khôi phục không hợp lệ.";
 "That Slack workspace wasn't found." = "Không tìm thấy không gian làm việc Slack đó.";
 "That change could not be saved" = "Không thể lưu thay đổi đó";
@@ -4662,6 +4718,8 @@
 "Tight" = "Gọn";
 "Tile cards" = "Thẻ ô";
 "Time" = "Thời gian";
+"Time left" = "Thời gian còn lại";
+"Time left in story" = "Thời gian còn lại trong bài viết";
 "Time off" = "Thời gian nghỉ";
 "Time off %1$@ – %2$@" = "Nghỉ phép %1$@ – %2$@";
 "Time off from %@" = "Thời gian nghỉ của %@";
@@ -4806,6 +4864,7 @@
 "Two Rows" = "Hai hàng";
 "Two columns" = "Hai cột";
 "Two finger double tap" = "Chạm đúp bằng hai ngón tay";
+"Two page" = "Hai trang";
 "Two rows" = "Hai hàng";
 "Two-factor authentication disabled." = "Đã tắt xác thực hai yếu tố.";
 "Two-factor authentication is now required." = "Hiện đã bắt buộc xác thực hai yếu tố.";
@@ -4870,6 +4929,7 @@
 "Unread" = "Chưa đọc";
 "Unread + Focus" = "Chưa đọc + Tập trung";
 "Unread Stories" = "Bài viết chưa đọc";
+"Unread count" = "Số bài chưa đọc";
 "Unread dot" = "Chấm chưa đọc";
 "Unread in %@" = "Chưa đọc trong %@";
 "Unread in the folders they're assigned to" = "Bài chưa đọc trong các thư mục được chỉ định";
@@ -4963,6 +5023,7 @@
 "Verify your identity first" = "Trước tiên, hãy xác minh danh tính của bạn";
 "Verifying..." = "Đang xác minh...";
 "Version" = "Phiên bản";
+"Vertical" = "Dọc";
 "Video" = "Video";
 "View" = "Chế độ xem";
 "View Invoice" = "Xem hóa đơn";
@@ -4994,6 +5055,7 @@
 "Watcher active" = "Trình theo dõi đang hoạt động";
 "Watcher names can be up to 160 characters." = "Tên người theo dõi có thể dài tối đa 160 ký tự.";
 "Watchers" = "Người theo dõi";
+"Watercolor" = "Màu nước";
 "Weather" = "Thời tiết";
 "Web" = "Web";
 "Web Feed" = "Nguồn cấp web";
@@ -5068,6 +5130,7 @@
 "Wide thumb" = "Ảnh thu nhỏ rộng";
 "Widely Read Stories" = "Bài viết được đọc nhiều";
 "Widely covered" = "Được đưa tin rộng rãi";
+"Widest" = "Rộng nhất";
 "Widget Site Stories" = "Bài viết từ trang web trong tiện ích";
 "Widget Stories" = "Bài viết trong tiện ích";
 "Widget URL" = "URL tiện ích";

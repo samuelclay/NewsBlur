@@ -1527,13 +1527,6 @@ msgstr[1] "%(count)s кредити на місяць для класифіка�
 msgstr[2] "%(count)s кредитів на місяць для класифікаторів природної мови"
 
 #, python-format
-msgid "%(count)s curated story"
-msgid_plural "%(count)s curated stories"
-msgstr[0] "%(count)s відібрана стаття"
-msgstr[1] "%(count)s підібрані статті"
-msgstr[2] "%(count)s підібраних статей"
-
-#, python-format
 msgid "%(count)s customized"
 msgid_plural "%(count)s customized"
 msgstr[0] "%(count)s власне налаштування"
@@ -4718,6 +4711,9 @@ msgstr "Про цю папку"
 msgid "About this team folder"
 msgstr "Про цю командну папку"
 
+msgid "Above"
+msgstr ""
+
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "Авжеж. Відкрийте тренер і видаліть будь-які позитивні чи негативні оцінки, щоб скинути його."
 
@@ -5999,6 +5995,9 @@ msgstr "Фільтри авторів не знайшли статей у цьо
 msgid "Author name"
 msgstr "Ім’я автора"
 
+msgid "Author · Date"
+msgstr "Автор · дата"
+
 msgid "Author: "
 msgstr "Автор: "
 
@@ -6170,6 +6169,9 @@ msgstr "Почати навчання"
 msgid "Behavior"
 msgstr "Поведінка"
 
+msgid "Below"
+msgstr ""
+
 msgid "Below the story"
 msgstr "Під статтею"
 
@@ -6325,9 +6327,6 @@ msgstr "Стислий"
 
 msgid "Briefing"
 msgstr "Огляд"
-
-msgid "Briefing Admin"
-msgstr "Адміністрування огляду"
 
 msgid "Briefing Preferences"
 msgstr "Налаштування огляду"
@@ -7074,8 +7073,8 @@ msgstr ""
 "Класичні клавіші NewsBlur і типові клавіші для режимів (1–4), папок ([ / ]), текстового режиму (w), теми "
 "(d) і налаштувань (,)."
 
-msgid "Classic strip"
-msgstr "Класична смужка"
+msgid "Classic gradient"
+msgstr "Класичний градієнт"
 
 msgid "Classic upright"
 msgstr "Класичний вертикальний"
@@ -7328,9 +7327,6 @@ msgstr "Колонки"
 msgid "Comfortable"
 msgstr "Комфортний"
 
-msgid "Comfortable spacing: less dense"
-msgstr "Зручний інтервал: менш щільно"
-
 msgid "Coming up"
 msgstr "Далі"
 
@@ -7375,9 +7371,6 @@ msgstr "Компактний журнал"
 
 msgid "Compact media"
 msgstr "Компактні медіа"
-
-msgid "Compact spacing: more dense"
-msgstr "Компактні інтервали: щільніше"
 
 msgid "Company"
 msgstr "Компанія"
@@ -7954,11 +7947,23 @@ msgstr "Власне ім’я відправника"
 msgid "Customize"
 msgstr "Налаштувати"
 
+msgid "Customize Header"
+msgstr ""
+
+msgid "Customize Story"
+msgstr ""
+
 msgid "Customize auto-read by site or folder"
 msgstr "Налаштування автоматичного позначення прочитаним для сайтів або папок"
 
 msgid "Customize briefing sections and delivery schedule"
 msgstr "Налаштуйте розділи огляду та графік надсилання"
+
+msgid "Customize in Style →"
+msgstr ""
+
+msgid "Customize story titles in Style →"
+msgstr ""
 
 msgid "Customize with Claude Code"
 msgstr "Налаштуйте за допомогою Claude Code"
@@ -8086,6 +8091,9 @@ msgstr "Дата"
 
 msgid "Date overrides"
 msgstr "Перевизначення дат"
+
+msgid "Date · Author"
+msgstr "Дата · автор"
 
 #, python-format
 msgid "Date: %(value_1)s → %(value_2)s"
@@ -8273,6 +8281,9 @@ msgstr "Журнал доставки для %(name)s"
 
 msgid "Density"
 msgstr "Щільність"
+
+msgid "Density, fonts, and row styles live in the Style menu"
+msgstr ""
 
 msgid "Department, vendor number, or special invoice instructions"
 msgstr "Відділ, номер постачальника або особливі інструкції щодо рахунку"
@@ -8517,12 +8528,6 @@ msgstr "Нічого не робити під час подвійного кла
 
 msgid "Don't see your subreddit? Subscribe directly by name."
 msgstr "Не бачите потрібний сабреддіт? Підпишіться безпосередньо за назвою."
-
-msgid "Don't show a preview, only show the story title"
-msgstr "Не показувати попередній перегляд, відображати лише заголовок статті"
-
-msgid "Don't show a thumbnail"
-msgstr "Не показувати мініатюру"
 
 msgid "Don't split folders for their size"
 msgstr "Не розділяти папки за розміром"
@@ -8974,6 +8979,9 @@ msgstr "Увімкнено (надсилати автоматично за ро�
 
 msgid "Enabled (teammates can push stories to this connector)"
 msgstr "Увімкнено (учасники команди можуть надсилати статті в цей конектор)"
+
+msgid "End"
+msgstr ""
 
 msgid "End Time off"
 msgstr "Завершити відпустку"
@@ -9776,6 +9784,9 @@ msgstr "Значок стрічки"
 msgid "Feed Push"
 msgstr "Push-оновлення стрічки"
 
+msgid "Feed bar"
+msgstr "Панель стрічок"
+
 msgid "Feed opens:"
 msgstr "Відкриттів стрічок:"
 
@@ -10044,8 +10055,8 @@ msgstr "Позначив(-ла): %(name)s"
 msgid "Flat"
 msgstr "Одним списком"
 
-msgid "Flat Band + date"
-msgstr "Суцільна смуга + дата"
+msgid "Flat band"
+msgstr "Плоска смуга"
 
 msgid "Flat cards"
 msgstr "Плоскі картки"
@@ -10987,6 +10998,9 @@ msgstr[2] "Прослухати перші %(count)s секунд вголос. 
 msgid "Hearts"
 msgstr "Серця"
 
+msgid "Height"
+msgstr "Висота"
+
 msgid ""
 "Held stories flush as a summary when quiet hours end. Only unread escalations and PagerDuty/Opsgenie bypass"
 " quiet hours."
@@ -11305,11 +11319,14 @@ msgstr "Класифікатор зображень"
 msgid "Image must be smaller than 5MB"
 msgstr "Розмір зображення має бути меншим за 5 МБ"
 
-msgid "Image preview"
-msgstr "Попередній перегляд зображення"
-
 msgid "Image prompt"
 msgstr "Запит для зображення"
+
+msgid "Image side"
+msgstr ""
+
+msgid "Image size"
+msgstr ""
 
 msgid "Images"
 msgstr "Зображення"
@@ -12230,18 +12247,6 @@ msgstr "Мова й час"
 
 msgid "Large"
 msgstr "Великий"
-
-msgid "Large image thumbnail on the left"
-msgstr "Велика мініатюра ліворуч"
-
-msgid "Large image thumbnail on the right"
-msgstr "Велика мініатюра зображення праворуч"
-
-msgid "Large, left"
-msgstr "Великий, ліворуч"
-
-msgid "Large, right"
-msgstr "Великий, праворуч"
 
 msgid "Larger lede"
 msgstr "Більший лід"
@@ -13380,6 +13385,9 @@ msgstr "Маніфест програми Microsoft Teams v1.17"
 
 msgid "Microsoft Teams app"
 msgstr "Застосунок Microsoft Teams"
+
+msgid "Middle"
+msgstr ""
 
 msgid "Minimum change size must be between 0 and 5,000 characters."
 msgstr "Мінімальна довжина зміни має бути від 0 до 5 000 символів."
@@ -15486,6 +15494,9 @@ msgstr "На телефонах і в браузерах."
 msgid "On reload"
 msgstr "Після перезавантаження"
 
+msgid "On scroll"
+msgstr "Під час прокручування"
+
 #, python-format
 msgid "On since %(date)s, turned on by %(username)s."
 msgstr "Увімкнено з %(date)s, увімкнув(ла) %(username)s."
@@ -16109,6 +16120,9 @@ msgstr "Або вставте будь-який емодзі…"
 
 msgid "Or paste the metadata XML"
 msgstr "Або вставте XML метаданих"
+
+msgid "Order"
+msgstr "Порядок"
 
 msgid "Order: Newest first"
 msgstr "Порядок: спочатку найновіші"
@@ -16991,6 +17005,9 @@ msgid_plural "Previewing %(seconds)s seconds. Premium Archive unlocks full stori
 msgstr[0] "Попереднє прослуховування — %(seconds)s секунду. Premium Archive дає змогу слухати повні версії статей"
 msgstr[1] "Попереднє прослуховування — %(seconds)s секунди. Premium Archive дає змогу слухати повні версії статей"
 msgstr[2] "Попереднє прослуховування — %(seconds)s секунд. Premium Archive дає змогу слухати повні версії статей"
+
+msgid "Previews & style"
+msgstr ""
 
 msgid "Previous folder"
 msgstr "Попередня папка"
@@ -18464,6 +18481,9 @@ msgstr "Ключ API команди відкликано."
 msgid "Rewinding..."
 msgstr "Повернення назад..."
 
+msgid "Rich"
+msgstr "Розширений"
+
 msgid "Rich cards for alternative sources"
 msgstr "Інформативні картки для альтернативних джерел"
 
@@ -18563,9 +18583,6 @@ msgstr "Круглі пігулки"
 
 msgid "Row wash"
 msgstr "Заливка рядка"
-
-msgid "Rows in the sidebar and the story list"
-msgstr "Рядки на бічній панелі та у списку статей"
 
 msgid "Ruled card"
 msgstr "Картка в лінійку"
@@ -19986,9 +20003,6 @@ msgstr ""
 "Показувати на панелі керування картку для надолуження прочитаного, якщо ви повернулися після відсутності "
 "тривалістю щонайменше"
 
-msgid "Show a preview of the story"
-msgstr "Показувати попередній перегляд статті"
-
 msgid "Show all animations"
 msgstr "Показувати всі анімації"
 
@@ -20565,6 +20579,9 @@ msgstr "Slack забрав це."
 msgid "Slack wasn't connected. You pressed Cancel in Slack."
 msgstr "Slack не вдалося підключити. Ви натиснули «Скасувати» у Slack."
 
+msgid "Slim"
+msgstr "Компактний"
+
 msgid "Slim stripe"
 msgstr "Вузька смуга"
 
@@ -20573,18 +20590,6 @@ msgstr "Малий"
 
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "Невеликі стрічки з найшвидшим зростанням кількості підписників"
-
-msgid "Small image thumbnail on the left"
-msgstr "Мала мініатюра ліворуч"
-
-msgid "Small image thumbnail on the right"
-msgstr "Мала мініатюра праворуч"
-
-msgid "Small, left"
-msgstr "Малий, ліворуч"
-
-msgid "Small, right"
-msgstr "Малий, праворуч"
 
 msgid "Smoked glass"
 msgstr "Димчасте скло"
@@ -20606,6 +20611,9 @@ msgstr "Соціальні зв’язки"
 
 msgid "Social features"
 msgstr "Соціальні функції"
+
+msgid "Soft"
+msgstr "М’який"
 
 msgid "Soft tinted"
 msgstr "З м’яким відтінком"
@@ -20800,8 +20808,8 @@ msgstr "Дія клавіші пробілу"
 msgid "Space bar page down distance as percentage of screen"
 msgstr "Відстань прокручування сторінки пробілом у відсотках від екрана"
 
-msgid "Spacing"
-msgstr "Інтервал"
+msgid "Spacing & fonts"
+msgstr ""
 
 msgid "Spanish"
 msgstr "Іспанська"
@@ -20974,6 +20982,9 @@ msgstr "Позначити поточну статтю зірочкою або �
 msgid "Stars"
 msgstr "Зірочки"
 
+msgid "Start"
+msgstr ""
+
 msgid "Start Training Site by Site"
 msgstr "Навчати окремо для кожного сайту"
 
@@ -21109,8 +21120,8 @@ msgstr "Перейти ліворуч між режимами «Оригінал
 msgid "Step right across Original, Feed, Text, and Story views"
 msgstr "Швидко перемикайтеся між оригінальним сайтом, переглядом стрічки, текстовим режимом і переглядом статті"
 
-msgid "Sticky bar"
-msgstr "Закріплена панель"
+msgid "Sticky"
+msgstr "Закріплена"
 
 msgid "Still to read"
 msgstr "Ще не прочитано"
@@ -21308,9 +21319,6 @@ msgstr "Статтю призначено"
 msgid "Story clustering"
 msgstr "Групування статей"
 
-msgid "Story content preview"
-msgstr "Попередній перегляд вмісту статті"
-
 msgid "Story flagged"
 msgstr "Статтю позначено"
 
@@ -21346,6 +21354,9 @@ msgstr "Статтю збережено"
 
 msgid "Story shows in Focus view"
 msgstr "Стаття відображається в режимі «Фокус»"
+
+msgid "Story title"
+msgstr "Заголовок статті"
 
 msgid "Story titles"
 msgstr "Заголовки статей"
@@ -21951,6 +21962,9 @@ msgstr ""
 msgid "Taking you to the team's folders..."
 msgstr "Перехід до папок команди..."
 
+msgid "Tall"
+msgstr "Високий"
+
 msgid "Tall cinema"
 msgstr "Вертикальне кіно"
 
@@ -22374,6 +22388,9 @@ msgstr "Текстові фільтри не знайшли статей у ць
 
 msgid "Text only"
 msgstr "Лише текст"
+
+msgid "Text previews, image previews, image side, and row styles live in the Style menu"
+msgstr ""
 
 msgid "Text size"
 msgstr "Розмір тексту"
@@ -23799,9 +23816,6 @@ msgstr "Властивість заголовка"
 
 msgid "Title Regex"
 msgstr "Регулярний вираз для заголовка"
-
-msgid "Title and preview"
-msgstr "Заголовок і попередній перегляд"
 
 #, python-format
 msgid "Title filters found no stories in %(context)s."

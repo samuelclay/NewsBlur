@@ -65,7 +65,14 @@
     <string name="reader_style_group_story_text">Haber metni</string>
     <string name="reader_style_group_story_header">Haber başlığı</string>
     <string name="reader_style_group_tags">Etiketler</string>
+    <string name="reader_style_group_feed_bar">Akış çubuğu</string>
     <string name="reader_style_group_actions">Eylemler</string>
+    <string name="reader_style_sticky">Sabit</string>
+    <string name="reader_style_off">Kapalı</string>
+    <string name="reader_style_on_scroll">Kaydırırken</string>
+    <string name="reader_style_rich">Zengin</string>
+    <string name="reader_style_slim">Dar</string>
+    <string name="reader_style_story_title">Haber başlığı</string>
     <string name="reader_style_unread_counts">Okunmamış sayıları</string>
     <string name="reader_style_square">Kare</string>
     <string name="reader_style_round">Yuvarlak</string>

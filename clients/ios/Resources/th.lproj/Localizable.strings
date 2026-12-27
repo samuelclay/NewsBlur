@@ -353,6 +353,9 @@
 "%dd" = "%dวัน";
 "%dh" = "%dชม.";
 "%dm" = "%d นาที";
+"%ld min left" = "เหลือ %ld นาที";
+"%ld of %ld" = "%ld จาก %ld";
+"%ld unread" = "ยังไม่อ่าน %ld รายการ";
 "%ldd ago" = "%ld วันที่แล้ว";
 "%ldh ago" = "%ld ชั่วโมงที่แล้ว";
 "%ldm ago" = "%ld นาทีที่แล้ว";
@@ -419,6 +422,7 @@
 "7 years (2,555 days)" = "7 ปี (2,555 วัน)";
 "7d" = "7 วัน";
 "90d" = "90 วัน";
+"< 1 min left" = "เหลือน้อยกว่า 1 นาที";
 "< 15/month" = "< 15/เดือน";
 "< 1m" = "< 1 นาที";
 "< 30/month" = "< 30/เดือน";
@@ -709,6 +713,7 @@
 "Analyzing images..." = "กำลังวิเคราะห์รูปภาพ...";
 "Android" = "Android";
 "Animals" = "สัตว์";
+"Animation" = "ภาพเคลื่อนไหว";
 "Another folder there already has this name." = "มีโฟลเดอร์อื่นชื่อนี้อยู่แล้ว";
 "Answer" = "คำตอบ";
 "Answered" = "ตอบแล้ว";
@@ -806,6 +811,7 @@
 "Authenticator secret copied." = "คัดลอกรหัสลับสำหรับแอปยืนยันตัวตนแล้ว";
 "Author" = "ผู้เขียน";
 "Author avatar" = "รูปประจำตัวผู้เขียน";
+"Author · Date" = "ผู้เขียน · วันที่";
 "Auto" = "อัตโนมัติ";
 "Auto follows system appearance" = "ปรับตามรูปลักษณ์ของระบบโดยอัตโนมัติ";
 "Auto scroll" = "เลื่อนอัตโนมัติ";
@@ -863,6 +869,7 @@
 "Bold" = "ตัวหนา";
 "Bold tiles" = "ไทล์ตัวหนา";
 "Bold top bar" = "แถบด้านบนตัวหนา";
+"Book flip" = "พลิกหน้า";
 "Book reviews of new science fiction and fantasy" = "รีวิวหนังสือแนววิทยาศาสตร์และแฟนตาซีออกใหม่";
 "Bordered" = "มีเส้นขอบ";
 "Borderless" = "ไม่มีขอบ";
@@ -870,6 +877,7 @@
 "Both" = "ทั้งคู่";
 "Bottom" = "ด้านล่าง";
 "Bottom meter" = "แถบวัดด้านล่าง";
+"Bottom of story" = "ท้ายบทความ";
 "Bracket counts" = "จำนวนในวงเล็บ";
 "Branding" = "การสร้างแบรนด์";
 "Branding & white label" = "การสร้างแบรนด์และไวท์เลเบล";
@@ -940,6 +948,7 @@
 "Cards" = "การ์ด";
 "Category (optional)" = "หมวดหมู่ (ไม่บังคับ)";
 "Caught up" = "อ่านทันแล้ว";
+"Center gap" = "ช่องว่างตรงกลาง";
 "Centered serif" = "ตัวอักษรมีเชิง จัดกึ่งกลาง";
 "Change" = "เปลี่ยน";
 "Change Story List" = "เปลี่ยนรายการบทความ";
@@ -1052,7 +1061,7 @@
 "Claim" = "อ้างสิทธิ์";
 "Claimed" = "รับสิทธิ์แล้ว";
 "Classic frame" = "กรอบคลาสสิก";
-"Classic strip" = "แถบแบบคลาสสิก";
+"Classic gradient" = "ไล่ระดับสีแบบคลาสสิก";
 "Classifiers and X feeds pause when usage billing reaches it. Leave empty for no limit." = "ระบบจำแนกและฟีด X จะหยุดชั่วคราวเมื่อการเรียกเก็บเงินตามการใช้งานถึงขีดจำกัดนี้ เว้นว่างไว้หากไม่ต้องการจำกัด";
 "Clean hairline" = "เส้นผมเรียบเนียน";
 "Clean mono" = "โมโนเรียบสะอาด";
@@ -1082,6 +1091,7 @@
 "Client workspace deleted." = "ลบเวิร์กสเปซของไคลเอ็นต์แล้ว";
 "Client workspace saved." = "บันทึกพื้นที่ทำงานของลูกค้าแล้ว";
 "Client workspaces" = "พื้นที่ทำงานของลูกค้า";
+"Clock" = "นาฬิกา";
 "Close" = "ปิด";
 "Close Original View" = "ปิดมุมมองต้นฉบับ";
 "Close image" = "ปิดรูปภาพ";
@@ -1181,6 +1191,7 @@
 "Copyright" = "ลิขสิทธิ์";
 "Coral Rose" = "ชมพูกุหลาบปะการัง";
 "Corner thumb" = "ภาพขนาดย่อมุมภาพ";
+"Cotton" = "ผ้าฝ้าย";
 "Could not completely clear the cache. Please try again." = "ล้างแคชได้ไม่หมด โปรดลองอีกครั้ง";
 "Could not reach the server." = "เชื่อมต่อกับเซิร์ฟเวอร์ไม่ได้";
 "Could not save your language. Please try again." = "บันทึกภาษาของคุณไม่ได้ โปรดลองอีกครั้ง";
@@ -1246,6 +1257,7 @@
 "Critical" = "สำคัญมาก";
 "Curated starter folders" = "โฟลเดอร์เริ่มต้นที่คัดสรรแล้ว";
 "Curated starter folders help your team populate a new topic folder in one click." = "โฟลเดอร์ตั้งต้นที่คัดสรรไว้ช่วยให้ทีมเพิ่มเนื้อหาลงในโฟลเดอร์หัวข้อใหม่ได้ด้วยคลิกเดียว";
+"Curl" = "ม้วนงอ";
 "Current plan" = "แพ็กเกจปัจจุบัน";
 "Currently stored: %@" = "จัดเก็บอยู่ในขณะนี้: %@";
 "Cursors" = "เคอร์เซอร์";
@@ -1260,6 +1272,7 @@
 "Custom server" = "เซิร์ฟเวอร์กำหนดเอง";
 "Custom title (optional)" = "ชื่อที่กำหนดเอง (ไม่บังคับ)";
 "Customize" = "ปรับแต่ง";
+"Customize actions…" = "ปรับแต่งการดำเนินการ…";
 "Customize auto-read by site or folder" = "ปรับแต่งการทำเครื่องหมายว่าอ่านอัตโนมัติตามเว็บไซต์หรือโฟลเดอร์";
 "Cycling" = "การปั่นจักรยาน";
 "DNS changes can take a few minutes to show up." = "การเปลี่ยนแปลง DNS อาจใช้เวลาสักครู่จึงจะแสดง";
@@ -1289,6 +1302,7 @@
 "Date" = "วันที่";
 "Date overrides" = "การกำหนดวันที่เอง";
 "Date range" = "ช่วงวันที่";
+"Date · Author" = "วันที่ · ผู้เขียน";
 "Dateline" = "วันที่และสถานที่";
 "Days" = "วัน";
 "Days (30–3650, blank = forever)" = "วัน (30–3650 เว้นว่างไว้ = ตลอดไป)";
@@ -1425,6 +1439,7 @@
 "Download text" = "ดาวน์โหลดข้อความ";
 "Download timestamped team activity entries (UTC timestamp, action, actor, and JSON details) for compliance reviews." = "ดาวน์โหลดรายการกิจกรรมของทีมที่ระบุเวลา (เวลา UTC, การดำเนินการ, ผู้ดำเนินการ และรายละเอียด JSON) สำหรับการตรวจสอบการปฏิบัติตามข้อกำหนด";
 "Download using" = "ดาวน์โหลดโดยใช้";
+"Drag to change the feed and story list width. Double-tap to reset." = "ลากเพื่อปรับความกว้างของฟีดและรายการบทความ แตะสองครั้งเพื่อรีเซ็ต";
 "Due" = "ครบกำหนด";
 "Due %@" = "ครบกำหนด %@";
 "Duplex" = "Duplex";
@@ -1441,6 +1456,7 @@
 "Earlier" = "ก่อนหน้านี้";
 "Earlier comments" = "ความคิดเห็นก่อนหน้า";
 "Edge emblem" = "ตราสัญลักษณ์ Edge";
+"Edge tap" = "แตะขอบ";
 "Edit" = "แก้ไข";
 "Edit NewsBlur share…" = "แก้ไขการแชร์ NewsBlur…";
 "Edit Time off" = "แก้ไขวันลา";
@@ -1496,6 +1512,7 @@
 "Enabled for story pushes" = "เปิดใช้สำหรับการแจ้งเตือนบทความ";
 "End" = "สิ้นสุด";
 "End Time off now" = "สิ้นสุดช่วงหยุดพักทันที";
+"End of feed" = "ท้ายฟีด";
 "Ended" = "สิ้นสุดแล้ว";
 "Ended on %@" = "สิ้นสุดเมื่อ %@";
 "Ends" = "สิ้นสุด";
@@ -1679,8 +1696,10 @@
 "Feed List" = "รายการฟีด";
 "Feed Title" = "ชื่อฟีด";
 "Feed and story list" = "ฟีดและรายการบทความ";
+"Feed bar" = "แถบฟีด";
 "Feed list" = "รายการฟีด";
 "Feed list order" = "ลำดับรายการฟีด";
+"Feed name" = "ชื่อฟีด";
 "Feed source" = "แหล่งฟีด";
 "Feeds" = "ฟีด";
 "Feeds Style" = "รูปแบบฟีด";
@@ -1725,8 +1744,9 @@
 "Fire a single spike alert when matching stories hit the threshold within the rolling window." = "ส่งการแจ้งเตือนพุ่งสูงขึ้นเพียงครั้งเดียว เมื่อบทความที่ตรงเงื่อนไขมีจำนวนถึงเกณฑ์ภายในช่วงเวลาที่กำหนด";
 "First read on %@" = "อ่านครั้งแรกเมื่อ %@";
 "First read: %@" = "อ่านครั้งแรก: %@";
+"First story" = "บทความแรก";
 "Flat" = "แบบแบน";
-"Flat Band + date" = "แถบสีเรียบ + วันที่";
+"Flat band" = "สายแบน";
 "Flat outlined" = "เส้นขอบเรียบ";
 "Flat-team suggestions queue" = "คิวคำแนะนำสำหรับทีมแบบแบน";
 "Flipboard Mosaic" = "โมเสก Flipboard";
@@ -1779,6 +1799,7 @@
 "Font..." = "แบบอักษร...";
 "Font…" = "แบบอักษร…";
 "Food" = "อาหาร";
+"Footer" = "ส่วนท้าย";
 "For %2$@, at a maximum size of %1$@ people" = "สำหรับ %2$@ โดยมีจำนวนคนได้สูงสุด %1$@ คน";
 "For %@." = "สำหรับ %@";
 "For a value that never changes, add the object ID claim too. Then under \"Who is each person\" here, choose \"An attribute\" and type that claim's name." = "สำหรับค่าที่ไม่มีการเปลี่ยนแปลง ให้เพิ่มการอ้างสิทธิ์ ID ของออบเจ็กต์ด้วย จากนั้นเลือก \"แอตทริบิวต์\" ในส่วน \"แต่ละคนคือใคร\" ที่นี่ แล้วพิมพ์ชื่อการอ้างสิทธิ์นั้น";
@@ -1920,6 +1941,7 @@
 "Hidden" = "ซ่อนอยู่";
 "Hide" = "ซ่อน";
 "Hide Changes" = "ซ่อนการเปลี่ยนแปลง";
+"Hide Reading Footer" = "ซ่อนแถบการอ่าน";
 "Hide Sidebar" = "ซ่อนแถบด้านข้าง";
 "Hide Story Titles" = "ซ่อนชื่อเรื่อง";
 "Hide Text" = "ซ่อนข้อความ";
@@ -1950,6 +1972,7 @@
 "Home" = "หน้าแรก";
 "Hook name (optional)" = "ชื่อฮุก (ไม่บังคับ)";
 "Hooks" = "ฮุก";
+"Horizontal" = "แนวนอน";
 "Hourly" = "ทุกชั่วโมง";
 "How" = "วิธี";
 "How a post looks in Slack" = "ลักษณะโพสต์ใน Slack";
@@ -2195,8 +2218,6 @@
 "Language" = "ภาษา";
 "Language:" = "ภาษา:";
 "Large" = "ใหญ่";
-"Large Left" = "ขนาดใหญ่ด้านซ้าย";
-"Large Right" = "ขนาดใหญ่ด้านขวา";
 "Large [text size]" = "ใหญ่";
 "Larger lede" = "ข้อความเกริ่นนำขนาดใหญ่ขึ้น";
 "Last active %@" = "ใช้งานล่าสุด %@";
@@ -2244,7 +2265,9 @@
 "Ledger" = "บัญชีแยกประเภท";
 "Ledger line" = "เส้นบรรทัดบัญชีแยกประเภท";
 "Left" = "ซ้าย";
+"Left Footer" = "ส่วนท้ายด้านซ้าย";
 "Left aligned" = "จัดชิดซ้าย";
+"Left footer hidden. Tap to show reading progress." = "ซ่อนส่วนท้ายด้านซ้ายแล้ว แตะเพื่อแสดงความคืบหน้าในการอ่าน";
 "Left out. Nothing in this folder changes." = "ไม่นำมารวม ไม่มีการเปลี่ยนแปลงใดๆ ในโฟลเดอร์นี้";
 "Left thumb" = "นิ้วหัวแม่มือซ้าย";
 "Legal company / organization name" = "ชื่อบริษัท / องค์กรตามกฎหมาย";
@@ -2272,6 +2295,7 @@
 "Liked training here sends the team's notifications: %@ sends Focus stories." = "การฝึกให้ชอบที่นี่จะส่งการแจ้งเตือนของทีม: %@ จะส่งบทความโฟกัส";
 "Likely relevant" = "น่าจะเกี่ยวข้อง";
 "Limits" = "ขีดจำกัด";
+"Linen" = "ผ้าลินิน";
 "Link copied" = "คัดลอกลิงก์แล้ว";
 "Link rotated. Old URLs stopped working immediately." = "ลิงก์ถูกเปลี่ยนแล้ว URL เก่าหยุดใช้งานทันที";
 "Linked to Stripe subscription" = "เชื่อมโยงกับการสมัครสมาชิก Stripe";
@@ -2285,6 +2309,7 @@
 "Listen to 10 hours of stories read aloud a month" = "ฟังบทความที่อ่านออกเสียงได้ 10 ชั่วโมงต่อเดือน";
 "Listen to 10 hours of stories read aloud a week" = "ฟังบทความที่อ่านออกเสียงได้ 10 ชั่วโมงต่อสัปดาห์";
 "Listen to story" = "ฟังบทความ";
+"Listening" = "กำลังฟัง";
 "Listening isn't available right now." = "ยังไม่สามารถฟังได้ในขณะนี้";
 "Listening limit reached" = "ครบเวลาฟังแล้ว";
 "Literary Review" = "รีวิววรรณกรรม";
@@ -2322,7 +2347,6 @@
 "Login: %@" = "เข้าสู่ระบบ: %@";
 "Logo cleared." = "ล้างโลโก้แล้ว";
 "Logout" = "ออกจากระบบ";
-"Long" = "ยาว";
 "Long Reads" = "บทความอ่านยาว";
 "Long [preview length]" = "ยาว";
 "Long essays about cities, housing and public transit" = "บทความยาวเกี่ยวกับเมือง ที่อยู่อาศัย และระบบขนส่งสาธารณะ";
@@ -2490,6 +2514,7 @@
 "Minimum changed characters" = "จำนวนอักขระที่เปลี่ยนแปลงขั้นต่ำ";
 "Misc" = "เบ็ดเตล็ด";
 "Mixed" = "ผสม";
+"Mode" = "โหมด";
 "Model" = "โมเดล";
 "Modified" = "แก้ไขแล้ว";
 "Mon" = "จ.";
@@ -2929,6 +2954,7 @@
 "On for everyone it reaches" = "เปิดสำหรับทุกคนที่เข้าถึงได้";
 "On its way..." = "กำลังโหลด...";
 "On phones and browsers." = "บนโทรศัพท์และเบราว์เซอร์";
+"On scroll" = "เมื่อเลื่อน";
 "On scroll or selection" = "เมื่อเลื่อนหรือเลือก";
 "On since %1$@, turned on by %2$@." = "เปิดใช้งานตั้งแต่ %1$@ โดย %2$@";
 "On since %@." = "เปิดใช้งานตั้งแต่ %@";
@@ -3054,6 +3080,9 @@
 "PDF" = "PDF";
 "PO-2026-001" = "PO-2026-001";
 "PO: %@" = "PO: %@";
+"Page" = "หน้า";
+"Page %ld" = "หน้า %ld";
+"Page %ld of %ld" = "หน้า %ld จาก %ld";
 "Page Down" = "เลื่อนหน้าลง";
 "Page URL" = "URL ของหน้าเว็บ";
 "Page Up" = "เลื่อนหน้าขึ้น";
@@ -3062,17 +3091,23 @@
 "Page change watchers" = "ตัวตรวจจับการเปลี่ยนแปลงหน้าเว็บ";
 "Page details" = "รายละเอียดหน้า";
 "Page down; next unread story at the bottom" = "เลื่อนหน้าลง; เปิดบทความถัดไปที่ยังไม่อ่านเมื่อถึงด้านล่าง";
+"Page in story" = "หน้าในบทความ";
 "Page title (optional)" = "ชื่อหน้า (ไม่บังคับ)";
 "Page up; previous story at the top" = "เลื่อนหน้าขึ้น; เปิดบทความก่อนหน้าเมื่อถึงด้านบน";
 "Page watcher deleted." = "ลบตัวติดตามหน้าเว็บแล้ว";
 "Page watcher saved." = "บันทึกตัวติดตามหน้าเว็บแล้ว";
 "Page watchers & web feeds" = "ตัวติดตามหน้าเว็บและฟีดเว็บ";
+"Page width" = "ความกว้างหน้า";
+"Paged" = "แบ่งหน้า";
+"Paged Reading" = "การอ่านแบบแบ่งหน้า";
 "PagerDuty" = "PagerDuty";
 "Paid" = "ชำระเงินแล้ว";
 "Paid on %@" = "ชำระเงินเมื่อ %@";
 "Paid through" = "ชำระเงินถึง";
 "Paid through %@" = "ชำระเงินถึง %@";
+"Paper" = "กระดาษ";
 "Paper band" = "แถบกระดาษ";
+"Paper texture" = "พื้นผิวกระดาษ";
 "Password" = "รหัสผ่าน";
 "Password + 2FA" = "รหัสผ่าน + 2FA";
 "Past %dd" = "ย้อนหลัง %d วัน";
@@ -3216,7 +3251,6 @@
 "Preview" = "ตัวอย่าง";
 "Preview email" = "ดูตัวอย่างอีเมล";
 "Preview ended. Premium Archive unlocks full stories" = "ตัวอย่างสิ้นสุดแล้ว Premium Archive ปลดล็อกบทความฉบับเต็ม";
-"Preview images" = "ภาพตัวอย่าง";
 "Preview sites" = "ดูตัวอย่างเว็บไซต์";
 "Preview this voice" = "ลองฟังเสียงนี้";
 "Preview · %@ left" = "ตัวอย่าง · เหลือ %@";
@@ -3241,6 +3275,7 @@
 "Private" = "ส่วนตัว";
 "Private channels show here once someone invites @NewsBlur to them in Slack: open the channel and type /invite @NewsBlur. Then press Refresh the list." = "ช่องส่วนตัวจะแสดงที่นี่เมื่อมีคนเชิญ @NewsBlur เข้าร่วมใน Slack: เปิดช่องแล้วพิมพ์ /invite @NewsBlur จากนั้นกดรีเฟรชรายการ";
 "Profiling..." = "กำลังวิเคราะห์โปรไฟล์...";
+"Progress" = "ความคืบหน้า";
 "Projects timetable shifts, rotation turns, and time-off cover into a live RFC 5545 .ics calendar feed refreshed automatically." = "Projects เปลี่ยนตารางเวร การหมุนเวียนเวร และการจัดเวรแทนในช่วงลาให้เป็นฟีดปฏิทิน .ics แบบเรียลไทม์ตาม RFC 5545 ซึ่งรีเฟรชโดยอัตโนมัติ";
 "Prompts" = "ข้อความแจ้ง";
 "Propose a new set of folders. Locked folders still stay." = "เสนอชุดโฟลเดอร์ใหม่ โฟลเดอร์ที่ล็อกไว้จะยังคงอยู่";
@@ -3289,6 +3324,7 @@
 "Quote a highlight" = "อ้างอิงไฮไลต์";
 "Quote in Share" = "ใส่คำพูดอ้างอิงเมื่อแชร์";
 "Quoted post" = "โพสต์ที่อ้างอิง";
+"R" = "R";
 "RECOMMENDED PEOPLE TO FOLLOW" = "บุคคลที่แนะนำให้ติดตาม";
 "RELATED SITES" = "เว็บไซต์ที่เกี่ยวข้อง";
 "RELEVANCE" = "ความเกี่ยวข้อง";
@@ -3346,6 +3382,7 @@
 "Reader" = "ตัวอ่าน";
 "Reading" = "กำลังอ่าน";
 "Reading %@ sites" = "กำลังอ่านเว็บไซต์ %@ แห่ง";
+"Reading Footer" = "ส่วนท้ายขณะอ่าน";
 "Reading Stories" = "การอ่านบทความ";
 "Reading a story" = "ขณะอ่านบทความ";
 "Reading by folder is only available to" = "การอ่านตามโฟลเดอร์ใช้ได้เฉพาะกับ";
@@ -3408,6 +3445,9 @@
 "Related" = "เกี่ยวข้อง";
 "Related Sites" = "เว็บไซต์ที่เกี่ยวข้อง";
 "Related sites" = "เว็บไซต์ที่เกี่ยวข้อง";
+"Release for next story" = "ปล่อยเพื่อไปบทความถัดไป";
+"Release for previous story" = "ปล่อยเพื่อไปยังบทความก่อนหน้า";
+"Release to cancel" = "ปล่อยเพื่อยกเลิก";
 "Relevance" = "ความเกี่ยวข้อง";
 "Relevance comes with Premium Archive." = "ฟีเจอร์ความเกี่ยวข้องมาพร้อมกับ Premium Archive";
 "Relevance hasn't learned enough from the team's reading to compare stories, and this site has no reading habits yet." = "ระบบยังเรียนรู้จากการอ่านของทีมไม่มากพอที่จะเปรียบเทียบบทความ และเว็บไซต์นี้ยังไม่มีรูปแบบการอ่าน";
@@ -3548,6 +3588,9 @@
 "Revoke" = "เพิกถอน";
 "Revoke API key “%@”?" = "เพิกถอนคีย์ API “%@” หรือไม่";
 "Revoking..." = "กำลังเพิกถอน…";
+"Rich" = "แบบเต็ม";
+"Right Footer" = "ส่วนท้ายด้านขวา";
+"Right footer hidden. Tap to show reading progress." = "ซ่อนแถบด้านล่างฝั่งขวา แตะเพื่อแสดงความคืบหน้าในการอ่าน";
 "River of News (reading by folder)" = "ฟีดข่าวรวม (อ่านตามโฟลเดอร์)";
 "Roll the secret" = "เปลี่ยนรหัสลับ";
 "Roomy" = "กว้างขวาง";
@@ -3673,6 +3716,7 @@
 "Scientists explaining new research in plain language" = "นักวิทยาศาสตร์อธิบายงานวิจัยใหม่ด้วยภาษาที่เข้าใจง่าย";
 "Scope tracking to part of the page, such as #pricing or main .changelog." = "จำกัดการติดตามไว้เฉพาะส่วนหนึ่งของหน้า เช่น #pricing หรือ main .changelog";
 "Script embed snippet" = "โค้ดฝังสคริปต์";
+"Scroll" = "เลื่อน";
 "Scroll horizontally" = "เลื่อนแนวนอน";
 "Scroll to Comments" = "เลื่อนไปยังความคิดเห็น";
 "Scroll to comments" = "เลื่อนไปยังความคิดเห็น";
@@ -3824,6 +3868,7 @@
 "Settings checked today." = "ตรวจสอบการตั้งค่าแล้ววันนี้";
 "Shape" = "รูปร่าง";
 "Share" = "แชร์";
+"Share & Send" = "แชร์และส่ง";
 "Share This Story" = "แชร์บทความนี้";
 "Share This Story…" = "แชร์บทความนี้…";
 "Share an unguessable public webpage of recent stories from this folder." = "แชร์หน้าเว็บสาธารณะที่คาดเดา URL ได้ยาก ซึ่งแสดงบทความล่าสุดจากโฟลเดอร์นี้";
@@ -3861,7 +3906,6 @@
 "Shelf" = "ชั้นวาง";
 "Shift ends %@" = "กะสิ้นสุด %@";
 "Shopping" = "ช้อปปิ้ง";
-"Short" = "สั้น";
 "Short [grid height]" = "สั้น";
 "Short [preview length]" = "สั้น";
 "Short description shown under the page title" = "คำอธิบายสั้นๆ ที่แสดงใต้ชื่อหน้า";
@@ -3877,6 +3921,7 @@
 "Show Listen" = "แสดงฟัง";
 "Show Long Reads" = "แสดงบทความอ่านยาว";
 "Show Original Story" = "แสดงบทความต้นฉบับ";
+"Show Reading Footer" = "แสดงแถบการอ่าน";
 "Show Save" = "แสดงปุ่มบันทึก";
 "Show Share" = "แสดงปุ่มแชร์";
 "Show Sidebar" = "แสดงแถบด้านข้าง";
@@ -3949,6 +3994,7 @@
 "Single" = "เดี่ยว";
 "Single Column" = "คอลัมน์เดียว";
 "Single column" = "คอลัมน์เดียว";
+"Single page" = "หน้าเดียว";
 "Single sign-on in the iOS and Android apps" = "การลงชื่อเข้าใช้ครั้งเดียวในแอป iOS และ Android";
 "Single sign-on is part of Premium Team Enterprise" = "การลงชื่อเข้าใช้ครั้งเดียวเป็นส่วนหนึ่งของ Premium Team Enterprise";
 "Single sign-on with SAML or OIDC" = "ลงชื่อเข้าใช้ครั้งเดียวด้วย SAML หรือ OIDC";
@@ -4005,16 +4051,16 @@
 "Slack wasn't connected." = "ไม่ได้เชื่อมต่อ Slack";
 "Slack wasn't connected. You pressed Cancel in Slack." = "ไม่ได้เชื่อมต่อ Slack เนื่องจากคุณกดยกเลิกใน Slack";
 "Slate Gray" = "เทาอมฟ้า";
+"Slim" = "แบบบาง";
 "Slim stripe" = "แถบบาง";
 "Slower" = "ช้าลง";
 "Small" = "เล็ก";
-"Small Left" = "ขนาดเล็กด้านซ้าย";
-"Small Right" = "ขนาดเล็กด้านขวา";
 "Small [text size]" = "เล็ก";
 "Smoked glass" = "กระจกสีชา";
 "So far" = "จนถึงตอนนี้";
 "Social" = "โซเชียล";
 "Social OIDC sign-in updated." = "อัปเดตการลงชื่อเข้าใช้ผ่าน Social OIDC แล้ว";
+"Soft" = "นุ่มนวล";
 "Soft tiles" = "ไทล์นุ่ม";
 "Soft tint" = "โทนอ่อน";
 "Soft wash" = "ไล่สีแบบนุ่มนวล";
@@ -4112,7 +4158,7 @@
 "Steady" = "สม่ำเสมอ";
 "Steady [listen delivery]" = "สม่ำเสมอ";
 "Step %@ of %@" = "ขั้นตอน %@ จาก %@";
-"Sticky bar" = "แถบติดค้าง";
+"Sticky" = "ปักหมุด";
 "Still to read" = "ยังไม่ได้อ่าน";
 "Still waiting on" = "ยังรอ";
 "Stop autoscroll" = "หยุดเลื่อนอัตโนมัติ";
@@ -4145,6 +4191,9 @@
 "Storing past hour" = "กำลังจัดเก็บข้อมูลย้อนหลัง 1 ชั่วโมง";
 "Storing yesterday" = "เก็บข้อมูลย้อนหลังถึงเมื่อวาน";
 "Story" = "บทความ";
+"Story #" = "บทความ #";
+"Story %ld" = "บทความ %ld";
+"Story %ld of %ld" = "บทความ %ld จาก %ld";
 "Story & media" = "บทความและสื่อ";
 "Story Buttons" = "ปุ่มบทความ";
 "Story Layout" = "เลย์เอาต์บทความ";
@@ -4153,6 +4202,7 @@
 "Story Settings" = "การตั้งค่าบทความ";
 "Story Style" = "รูปแบบบทความ";
 "Story Titles Style" = "รูปแบบชื่อบทความ";
+"Story actions" = "การดำเนินการกับบทความ";
 "Story cards with thumbnails and excerpts." = "การ์ดบทความพร้อมภาพขนาดย่อและข้อความคัดตอน";
 "Story count" = "จำนวนบทความ";
 "Story detail" = "รายละเอียดบทความ";
@@ -4164,14 +4214,16 @@
 "Story language" = "ภาษาของบทความ";
 "Story list toolbar position" = "ตำแหน่งแถบเครื่องมือรายการบทความ";
 "Story loaded in Translate. Pick a language to translate." = "โหลดบทความใน Translate แล้ว เลือกภาษาเพื่อแปล";
+"Story number" = "หมายเลขบทความ";
 "Story options" = "ตัวเลือกบทความ";
 "Story order" = "ลำดับบทความ";
+"Story progress %" = "ความคืบหน้าของบทความ %";
 "Story settings" = "การตั้งค่าบทความ";
 "Story status" = "สถานะบทความ";
 "Story styles" = "รูปแบบบทความ";
 "Story summary" = "สรุปบทความ";
+"Story title" = "ชื่อบทความ";
 "Story title (optional)" = "ชื่อบทความ (ไม่บังคับ)";
-"Story title preview" = "ตัวอย่างชื่อเรื่อง";
 "Story titles" = "ชื่อเรื่อง";
 "Story titles layout" = "รูปแบบชื่อบทความ";
 "Story translation" = "การแปลบทความ";
@@ -4221,6 +4273,7 @@
 "Sunrise Gold" = "ทองอรุณรุ่ง";
 "Support Forum" = "ฟอรัมช่วยเหลือ";
 "Suppress duplicate alerts when the same story URL or title appears across multiple team feeds." = "ระงับการแจ้งเตือนซ้ำเมื่อ URL หรือชื่อบทความเดียวกันปรากฏในฟีดทีมหลายรายการ";
+"Swipe" = "ปัด";
 "Swipe from left edge" = "ปัดจากขอบซ้าย";
 "Swipe from the left edge while reading" = "ปัดจากขอบซ้ายขณะอ่าน";
 "Swipe left" = "ปัดไปทางซ้าย";
@@ -4262,8 +4315,10 @@
 "Tags" = "แท็ก";
 "Take over" = "เข้าควบคุม";
 "Take over this story?" = "รับช่วงบทความนี้ไหม";
+"Tall" = "สูง";
 "Tall [grid height]" = "สูง";
 "Tall showcase" = "แสดงตัวอย่างแบบสูง";
+"Tap either bottom footer while reading to cycle through options." = "แตะส่วนท้ายด้านล่างด้านใดด้านหนึ่งขณะอ่าน เพื่อสลับตัวเลือก";
 "Target folder" = "โฟลเดอร์ปลายทาง";
 "Target language" = "ภาษาเป้าหมาย";
 "Tax ID added" = "เพิ่มเลขประจำตัวผู้เสียภาษีแล้ว";
@@ -4385,6 +4440,7 @@
 "Text only" = "ข้อความเท่านั้น";
 "Text view" = "มุมมองข้อความ";
 "Text view conveniently extracts the story" = "มุมมองข้อความช่วยดึงเนื้อหาบทความออกมา";
+"Texture" = "พื้นผิว";
 "That 6-digit authenticator code or recovery code isn't valid." = "รหัสยืนยัน 6 หลักหรือรหัสกู้คืนไม่ถูกต้อง";
 "That Slack workspace wasn't found." = "ไม่พบเวิร์กสเปซ Slack นั้น";
 "That change could not be saved" = "บันทึกการเปลี่ยนแปลงนั้นไม่ได้";
@@ -4662,6 +4718,8 @@
 "Tight" = "กระชับ";
 "Tile cards" = "การ์ดไทล์";
 "Time" = "เวลา";
+"Time left" = "เวลาที่เหลือ";
+"Time left in story" = "เวลาที่เหลือในบทความ";
 "Time off" = "วันลา";
 "Time off %1$@ – %2$@" = "ลาหยุด %1$@ – %2$@";
 "Time off from %@" = "วันหยุดจาก %@";
@@ -4806,6 +4864,7 @@
 "Two Rows" = "สองแถว";
 "Two columns" = "สองคอลัมน์";
 "Two finger double tap" = "แตะสองครั้งด้วยสองนิ้ว";
+"Two page" = "สองหน้า";
 "Two rows" = "สองแถว";
 "Two-factor authentication disabled." = "ปิดการยืนยันตัวตนแบบสองขั้นตอนแล้ว";
 "Two-factor authentication is now required." = "จำเป็นต้องเปิดใช้การยืนยันตัวตนแบบสองปัจจัยแล้ว";
@@ -4870,6 +4929,7 @@
 "Unread" = "ยังไม่อ่าน";
 "Unread + Focus" = "ยังไม่อ่าน + โฟกัส";
 "Unread Stories" = "บทความที่ยังไม่อ่าน";
+"Unread count" = "จำนวนที่ยังไม่อ่าน";
 "Unread dot" = "จุดแสดงสถานะยังไม่อ่าน";
 "Unread in %@" = "ยังไม่อ่านใน %@";
 "Unread in the folders they're assigned to" = "บทความที่ยังไม่อ่านในโฟลเดอร์ที่กำหนดไว้";
@@ -4963,6 +5023,7 @@
 "Verify your identity first" = "ยืนยันตัวตนก่อน";
 "Verifying..." = "กำลังตรวจสอบ...";
 "Version" = "เวอร์ชัน";
+"Vertical" = "แนวตั้ง";
 "Video" = "วิดีโอ";
 "View" = "ดู";
 "View Invoice" = "ดูใบแจ้งหนี้";
@@ -4994,6 +5055,7 @@
 "Watcher active" = "ตัวเฝ้าดูทำงานอยู่";
 "Watcher names can be up to 160 characters." = "ชื่อผู้เฝ้าติดตามมีความยาวได้ไม่เกิน 160 อักขระ";
 "Watchers" = "ผู้ติดตาม";
+"Watercolor" = "สีน้ำ";
 "Weather" = "สภาพอากาศ";
 "Web" = "เว็บ";
 "Web Feed" = "ฟีดเว็บ";
@@ -5068,6 +5130,7 @@
 "Wide thumb" = "ภาพขนาดย่อแนวกว้าง";
 "Widely Read Stories" = "บทความที่มีผู้อ่านมาก";
 "Widely covered" = "มีการกล่าวถึงอย่างกว้างขวาง";
+"Widest" = "กว้างที่สุด";
 "Widget Site Stories" = "บทความจากเว็บไซต์ในวิดเจ็ต";
 "Widget Stories" = "บทความในวิดเจ็ต";
 "Widget URL" = "URL วิดเจ็ต";

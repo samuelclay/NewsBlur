@@ -8,14 +8,35 @@
           "uid": "-- Grafana --"
         },
         "enable": true,
-        "hide": true,
+        "hide": false,
         "iconColor": "rgba(0, 211, 255, 1)",
         "name": "Annotations & Alerts",
+        "target": {
+          "limit": 100,
+          "matchAny": false,
+          "tags": [],
+          "type": "dashboard"
+        },
         "type": "dashboard"
+      },
+      {
+        "datasource": {
+          "type": "prometheus",
+          "uid": "U1-fPO3Mk"
+        },
+        "enable": true,
+        "expr": "label_replace(vector(1) and on() (vector(time()) >= 1797049128 and vector(time()) < 1797052728), \"milestone\", \"SEO & Search Console Launch (PR #2326)\", \"__name__\", \".*\") or label_replace(vector(1) and on() (vector(time()) >= 1798211472 and vector(time()) < 1798215072), \"milestone\", \"Reader Redesign & Manual SEO Launch (PR #2256)\", \"__name__\", \".*\") or label_replace(vector(1) and on() (vector(time()) >= 1798261200 and vector(time()) < 1798264800), \"milestone\", \"SEO/AEO Upgrade (llms.txt, Guides & Clean Funnel)\", \"__name__\", \".*\")",
+        "hide": false,
+        "iconColor": "rgba(255, 152, 48, 1)",
+        "name": "SEO & Launch Milestones",
+        "step": "1h",
+        "tagKeys": "milestone",
+        "textFormat": "{{milestone}}",
+        "titleFormat": "Launch"
       }
     ]
   },
-  "description": "Google Search Console trends, public landing-page traffic, and 4-stage conversion funnel (Visit -> Signup -> Activated -> Paid).",
+  "description": "Google Search Console trends (host, branded vs. non-branded, pages), AEO / AI crawler & llms.txt visibility, public landing-page traffic, and 4-stage conversion funnel (Visit -> Signup -> Activated -> Paid).",
   "editable": true,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 1,
@@ -79,7 +100,7 @@
       },
       "gridPos": {
         "h": 5,
-        "w": 5,
+        "w": 4,
         "x": 0,
         "y": 1
       },
@@ -135,6 +156,97 @@
         "type": "prometheus",
         "uid": "U1-fPO3Mk"
       },
+      "description": "Rolling 28-day non-branded Google Search clicks (all hosts and www) and impressions.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 4,
+        "y": 1
+      },
+      "id": 36,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value_and_name"
+      },
+      "pluginVersion": "9.0.2",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "U1-fPO3Mk"
+          },
+          "exemplar": true,
+          "expr": "seo_gsc_brand{segment=\"non_branded\",metric=\"clicks\"}",
+          "instant": false,
+          "interval": "",
+          "legendFormat": "All Non-Brand Clicks",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "U1-fPO3Mk"
+          },
+          "exemplar": true,
+          "expr": "seo_gsc_brand{segment=\"www_non_branded\",metric=\"clicks\"}",
+          "instant": false,
+          "interval": "",
+          "legendFormat": "www Non-Brand Clicks",
+          "range": true,
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "U1-fPO3Mk"
+          },
+          "exemplar": true,
+          "expr": "seo_gsc_brand{segment=\"non_branded\",metric=\"impressions\"}",
+          "instant": false,
+          "interval": "",
+          "legendFormat": "Non-Brand Impr",
+          "range": true,
+          "refId": "C"
+        }
+      ],
+      "title": "Non-Branded GSC (28d)",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "U1-fPO3Mk"
+      },
       "description": "Impression-weighted click-through rate and average Google ranking position across sc-domain:newsblur.com.",
       "fieldConfig": {
         "defaults": {
@@ -175,8 +287,8 @@
       },
       "gridPos": {
         "h": 5,
-        "w": 4,
-        "x": 5,
+        "w": 3,
+        "x": 8,
         "y": 1
       },
       "id": 3,
@@ -261,8 +373,8 @@
       },
       "gridPos": {
         "h": 5,
-        "w": 3,
-        "x": 9,
+        "w": 2,
+        "x": 11,
         "y": 1
       },
       "id": 4,
@@ -304,6 +416,97 @@
         "type": "prometheus",
         "uid": "U1-fPO3Mk"
       },
+      "description": "Rolling 28-day AI-assistant signups, AI crawler fetches, and /llms.txt requests.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "purple",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 4,
+        "x": 13,
+        "y": 1
+      },
+      "id": 37,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "value_and_name"
+      },
+      "pluginVersion": "9.0.2",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "U1-fPO3Mk"
+          },
+          "exemplar": true,
+          "expr": "seo_funnel_by_channel{window=\"28d\",channel=\"ai_search\",stage=\"signup\"}",
+          "instant": false,
+          "interval": "",
+          "legendFormat": "AI Signups",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "U1-fPO3Mk"
+          },
+          "exemplar": true,
+          "expr": "sum(seo_ai_crawler_hits_window{window=\"28d\"})",
+          "instant": false,
+          "interval": "",
+          "legendFormat": "AI Crawls",
+          "range": true,
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "U1-fPO3Mk"
+          },
+          "exemplar": true,
+          "expr": "sum(seo_llms_txt_requests_window{window=\"28d\"})",
+          "instant": false,
+          "interval": "",
+          "legendFormat": "llms.txt",
+          "range": true,
+          "refId": "C"
+        }
+      ],
+      "title": "AEO & AI Search (28d)",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "U1-fPO3Mk"
+      },
       "description": "Rolling 28-day human public-page visits, attributed signups, activated readers (added feed / OPML), and paid conversions.",
       "fieldConfig": {
         "defaults": {
@@ -326,8 +529,8 @@
       },
       "gridPos": {
         "h": 5,
-        "w": 7,
-        "x": 12,
+        "w": 4,
+        "x": 17,
         "y": 1
       },
       "id": 5,
@@ -431,8 +634,8 @@
       },
       "gridPos": {
         "h": 5,
-        "w": 5,
-        "x": 19,
+        "w": 3,
+        "x": 21,
         "y": 1
       },
       "id": 6,
@@ -496,7 +699,7 @@
       },
       "id": 7,
       "panels": [],
-      "title": "Google Search Console — Site & Question Health",
+      "title": "Google Search Console — Site, Brand Split & Question Health",
       "type": "row"
     },
     {
@@ -686,6 +889,188 @@
         "type": "prometheus",
         "uid": "U1-fPO3Mk"
       },
+      "description": "Non-branded discovery clicks (all hosts and www only) compared against branded NewsBlur searches.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "pointSize": 4,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "spanNulls": true,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 15
+      },
+      "id": 38,
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "U1-fPO3Mk"
+          },
+          "exemplar": true,
+          "expr": "seo_gsc_brand{metric=\"clicks\"}",
+          "instant": false,
+          "interval": "",
+          "legendFormat": "{{segment}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "GSC Branded vs. Non-Branded Clicks (28d rolling)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "U1-fPO3Mk"
+      },
+      "description": "Rolling 28-day search impressions split into branded, non-branded (all hosts), and www non-branded.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "pointSize": 4,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "spanNulls": true,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 15
+      },
+      "id": 39,
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "U1-fPO3Mk"
+          },
+          "exemplar": true,
+          "expr": "seo_gsc_brand{metric=\"impressions\"}",
+          "instant": false,
+          "interval": "",
+          "legendFormat": "{{segment}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "GSC Branded vs. Non-Branded Impressions (28d rolling)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "U1-fPO3Mk"
+      },
       "description": "Click-through rate by host across the rolling 28-day GSC window.",
       "fieldConfig": {
         "defaults": {
@@ -739,7 +1124,7 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 15
+        "y": 23
       },
       "id": 10,
       "options": {
@@ -830,7 +1215,7 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 15
+        "y": 23
       },
       "id": 11,
       "options": {
@@ -947,7 +1332,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 15
+        "y": 23
       },
       "id": 12,
       "options": {
@@ -1017,7 +1402,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 23
+        "y": 31
       },
       "id": 13,
       "panels": [],
@@ -1081,7 +1466,7 @@
         "h": 9,
         "w": 12,
         "x": 0,
-        "y": 24
+        "y": 32
       },
       "id": 14,
       "options": {
@@ -1104,7 +1489,7 @@
             "uid": "U1-fPO3Mk"
           },
           "exemplar": true,
-          "expr": "topk(15, seo_gsc_page{page=~\"faq|what_is_rss|integrations|mac|ios|android|api|about|press|feature_.*\",metric=\"clicks\"} > 0)",
+          "expr": "topk(15, seo_gsc_page{page=~\"faq|what_is_rss|best_rss_reader|integrations|mac|ios|android|web_windows_linux|api|about|press|feature_.*\",metric=\"clicks\"} > 0)",
           "interval": "",
           "legendFormat": "{{page}}",
           "refId": "A",
@@ -1172,7 +1557,7 @@
         "h": 9,
         "w": 12,
         "x": 12,
-        "y": 24
+        "y": 32
       },
       "id": 15,
       "options": {
@@ -1195,7 +1580,7 @@
             "uid": "U1-fPO3Mk"
           },
           "exemplar": true,
-          "expr": "topk(15, seo_gsc_page{page=~\"faq|what_is_rss|integrations|mac|ios|android|api|about|press|feature_.*\",metric=\"impressions\"} > 0)",
+          "expr": "topk(15, seo_gsc_page{page=~\"faq|what_is_rss|best_rss_reader|integrations|mac|ios|android|web_windows_linux|api|about|press|feature_.*\",metric=\"impressions\"} > 0)",
           "interval": "",
           "legendFormat": "{{page}}",
           "refId": "A",
@@ -1211,7 +1596,7 @@
         "type": "prometheus",
         "uid": "U1-fPO3Mk"
       },
-      "description": "Rolling 28-day Google Search clicks on pricing, compare, and alternative pages.",
+      "description": "Rolling 28-day GSC clicks on pricing, comparison, alternative, and buyer-guide pages (excluding homepage so lines remain readable).",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -1263,7 +1648,7 @@
         "h": 9,
         "w": 12,
         "x": 0,
-        "y": 33
+        "y": 41
       },
       "id": 16,
       "options": {
@@ -1286,7 +1671,7 @@
             "uid": "U1-fPO3Mk"
           },
           "exemplar": true,
-          "expr": "seo_gsc_page{page=~\"pricing.*|compare_.*|alt_.*|features|home\",metric=\"clicks\"}",
+          "expr": "seo_gsc_page{page=~\"pricing.*|compare_.*|alt_.*|best_rss_reader|features\",metric=\"clicks\"}",
           "interval": "",
           "legendFormat": "{{page}}",
           "refId": "A",
@@ -1355,7 +1740,7 @@
         "h": 9,
         "w": 12,
         "x": 12,
-        "y": 33
+        "y": 41
       },
       "id": 17,
       "options": {
@@ -1378,7 +1763,7 @@
             "uid": "U1-fPO3Mk"
           },
           "exemplar": true,
-          "expr": "seo_gsc_page{page=~\"pricing.*|compare_.*|alt_.*|features|home\",metric=\"ctr\"}",
+          "expr": "seo_gsc_page{page=~\"pricing.*|compare_.*|alt_.*|best_rss_reader|features|home\",metric=\"ctr\"}",
           "interval": "",
           "legendFormat": "{{page}}",
           "refId": "A",
@@ -1399,7 +1784,531 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 42
+        "y": 50
+      },
+      "id": 45,
+      "panels": [],
+      "title": "AEO — AI Agents, AI Crawlers & /llms.txt",
+      "type": "row"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "U1-fPO3Mk"
+      },
+      "description": "Daily fetches of public pages and llms.txt by OpenAI, Anthropic, Perplexity, Google, Apple, and Meta AI crawlers.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "pointSize": 4,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "spanNulls": true,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 51
+      },
+      "id": 40,
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "U1-fPO3Mk"
+          },
+          "exemplar": true,
+          "expr": "seo_ai_crawler_hits_window{window=\"24h\"} > 0",
+          "instant": false,
+          "interval": "",
+          "legendFormat": "{{bot}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "AI Crawler Hits by Bot (24h rolling)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "U1-fPO3Mk"
+      },
+      "description": "Rolling 28-day fetches of NewsBlur public pages and llms.txt by AI search and training crawlers.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "pointSize": 4,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "spanNulls": true,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 51
+      },
+      "id": 41,
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "U1-fPO3Mk"
+          },
+          "exemplar": true,
+          "expr": "seo_ai_crawler_hits_window{window=\"28d\"} > 0",
+          "instant": false,
+          "interval": "",
+          "legendFormat": "{{bot}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "AI Crawler Hits by Bot (28d rolling)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "U1-fPO3Mk"
+      },
+      "description": "Rolling 24h and 28d requests to /llms.txt and /llms-full.txt by AI agents and crawlers.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "pointSize": 4,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "spanNulls": true,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 0,
+        "y": 59
+      },
+      "id": 42,
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "U1-fPO3Mk"
+          },
+          "exemplar": true,
+          "expr": "seo_llms_txt_requests_window{window=\"24h\"}",
+          "instant": false,
+          "interval": "",
+          "legendFormat": "{{file}} (24h)",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "U1-fPO3Mk"
+          },
+          "exemplar": true,
+          "expr": "seo_llms_txt_requests_window{window=\"28d\"}",
+          "instant": false,
+          "interval": "",
+          "legendFormat": "{{file}} (28d)",
+          "range": true,
+          "refId": "B"
+        }
+      ],
+      "title": "/llms.txt & /llms-full.txt Fetches",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "U1-fPO3Mk"
+      },
+      "description": "Which public pages and llms.txt endpoints AI bots fetch most often over the last 28 days.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "pointSize": 4,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "spanNulls": true,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 8,
+        "y": 59
+      },
+      "id": 43,
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "U1-fPO3Mk"
+          },
+          "exemplar": true,
+          "expr": "topk(15, seo_ai_crawler_pages_window{window=\"28d\"} > 0)",
+          "instant": false,
+          "interval": "",
+          "legendFormat": "{{page}}",
+          "range": true,
+          "refId": "A"
+        }
+      ],
+      "title": "Top Public Pages Crawled by AI Bots (28d)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "U1-fPO3Mk"
+      },
+      "description": "Human visits, signups, activations, and paid conversions referred by ChatGPT, Perplexity, Claude, Gemini, Meta AI, Grok, and Kagi.",
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "palette-classic"
+          },
+          "custom": {
+            "axisLabel": "",
+            "axisPlacement": "auto",
+            "barAlignment": 0,
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "gradientMode": "none",
+            "hideFrom": {
+              "legend": false,
+              "tooltip": false,
+              "viz": false
+            },
+            "lineInterpolation": "smooth",
+            "lineWidth": 2,
+            "pointSize": 4,
+            "scaleDistribution": {
+              "type": "linear"
+            },
+            "showPoints": "auto",
+            "spanNulls": true,
+            "stacking": {
+              "group": "A",
+              "mode": "none"
+            },
+            "thresholdsStyle": {
+              "mode": "off"
+            }
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "unit": "short"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 8,
+        "x": 16,
+        "y": 59
+      },
+      "id": 44,
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "displayMode": "table",
+          "placement": "bottom"
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "U1-fPO3Mk"
+          },
+          "exemplar": true,
+          "expr": "seo_funnel_visits_window{window=\"28d\",channel=\"ai_search\"}",
+          "instant": false,
+          "interval": "",
+          "legendFormat": "Visits",
+          "range": true,
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "U1-fPO3Mk"
+          },
+          "exemplar": true,
+          "expr": "seo_funnel_by_channel{window=\"28d\",channel=\"ai_search\",stage=\"signup\"}",
+          "instant": false,
+          "interval": "",
+          "legendFormat": "Signups",
+          "range": true,
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "U1-fPO3Mk"
+          },
+          "exemplar": true,
+          "expr": "seo_funnel_by_channel{window=\"28d\",channel=\"ai_search\",stage=\"activated\"}",
+          "instant": false,
+          "interval": "",
+          "legendFormat": "Activated",
+          "range": true,
+          "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "U1-fPO3Mk"
+          },
+          "exemplar": true,
+          "expr": "seo_funnel_by_channel{window=\"28d\",channel=\"ai_search\",stage=\"paid\"}",
+          "instant": false,
+          "interval": "",
+          "legendFormat": "Paid",
+          "range": true,
+          "refId": "D"
+        }
+      ],
+      "title": "AI Search Funnel (ai_search 28d Cohort)",
+      "type": "timeseries"
+    },
+    {
+      "collapsed": false,
+      "datasource": {
+        "type": "datasource",
+        "uid": "grafana"
+      },
+      "gridPos": {
+        "h": 1,
+        "w": 24,
+        "x": 0,
+        "y": 67
       },
       "id": 18,
       "panels": [],
@@ -1463,7 +2372,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 43
+        "y": 68
       },
       "id": 19,
       "options": {
@@ -1554,7 +2463,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 43
+        "y": 68
       },
       "id": 20,
       "options": {
@@ -1645,7 +2554,7 @@
         "h": 9,
         "w": 12,
         "x": 0,
-        "y": 51
+        "y": 76
       },
       "id": 21,
       "options": {
@@ -1736,7 +2645,7 @@
         "h": 9,
         "w": 12,
         "x": 12,
-        "y": 51
+        "y": 76
       },
       "id": 22,
       "options": {
@@ -1780,7 +2689,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 60
+        "y": 85
       },
       "id": 23,
       "panels": [],
@@ -1844,7 +2753,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 61
+        "y": 86
       },
       "id": 24,
       "options": {
@@ -1909,7 +2818,7 @@
         "type": "prometheus",
         "uid": "U1-fPO3Mk"
       },
-      "description": "Conversion percentages between stages for the rolling 28-day cohort.",
+      "description": "Web Visit -> Web Signup rate (excluding in-app API signups), plus Signup -> Activated and Paid conversion rates.",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -1962,7 +2871,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 61
+        "y": 86
       },
       "id": 25,
       "options": {
@@ -1985,9 +2894,9 @@
             "uid": "U1-fPO3Mk"
           },
           "exemplar": true,
-          "expr": "seo_funnel_users{window=\"28d\",stage=\"signup\"} / (sum(seo_funnel_visits_window{window=\"28d\"}) > 0)",
+          "expr": "sum(seo_funnel_by_channel{window=\"28d\",channel!=\"app\",stage=\"signup\"}) / (sum(seo_funnel_visits_window{window=\"28d\"}) > 0)",
           "interval": "",
-          "legendFormat": "Visit → Signup",
+          "legendFormat": "Web Visit → Web Signup",
           "refId": "A",
           "range": true,
           "instant": false
@@ -2092,7 +3001,7 @@
         "h": 8,
         "w": 8,
         "x": 0,
-        "y": 69
+        "y": 94
       },
       "id": 26,
       "options": {
@@ -2183,7 +3092,7 @@
         "h": 8,
         "w": 8,
         "x": 8,
-        "y": 69
+        "y": 94
       },
       "id": 27,
       "options": {
@@ -2274,7 +3183,7 @@
         "h": 8,
         "w": 8,
         "x": 16,
-        "y": 69
+        "y": 94
       },
       "id": 28,
       "options": {
@@ -2313,7 +3222,7 @@
         "type": "prometheus",
         "uid": "U1-fPO3Mk"
       },
-      "description": "Which public landing pages drove the most signups in the trailing 28 days.",
+      "description": "First-touch web landing pages driving signups (excludes in-app API signups).",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -2365,7 +3274,7 @@
         "h": 9,
         "w": 12,
         "x": 0,
-        "y": 77
+        "y": 102
       },
       "id": 29,
       "options": {
@@ -2388,7 +3297,7 @@
             "uid": "U1-fPO3Mk"
           },
           "exemplar": true,
-          "expr": "topk(15, seo_funnel_by_page{window=\"28d\",stage=\"signup\"} > 0)",
+          "expr": "topk(15, seo_funnel_by_page{window=\"28d\",page!~\"app|other\",stage=\"signup\"} > 0)",
           "interval": "",
           "legendFormat": "{{page}}",
           "refId": "A",
@@ -2396,7 +3305,7 @@
           "instant": false
         }
       ],
-      "title": "Top First-Touch Landing Pages — Signups (28d)",
+      "title": "Top Web First-Touch Landing Pages — Signups (28d)",
       "type": "timeseries"
     },
     {
@@ -2404,7 +3313,7 @@
         "type": "prometheus",
         "uid": "U1-fPO3Mk"
       },
-      "description": "Which public landing pages drove the most paid upgrades since attribution started.",
+      "description": "First-touch web landing pages driving paid conversions (excludes in-app API signups).",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -2456,7 +3365,7 @@
         "h": 9,
         "w": 12,
         "x": 12,
-        "y": 77
+        "y": 102
       },
       "id": 30,
       "options": {
@@ -2479,7 +3388,7 @@
             "uid": "U1-fPO3Mk"
           },
           "exemplar": true,
-          "expr": "topk(15, seo_funnel_by_page{window=\"all\",stage=\"paid\"} > 0)",
+          "expr": "topk(15, seo_funnel_by_page{window=\"all\",page!~\"app|other\",stage=\"paid\"} > 0)",
           "interval": "",
           "legendFormat": "{{page}}",
           "refId": "A",
@@ -2487,7 +3396,7 @@
           "instant": false
         }
       ],
-      "title": "Top First-Touch Landing Pages — Paid Conversions (All-Time)",
+      "title": "Top Web First-Touch Landing Pages — Paid Conversions (All-Time)",
       "type": "timeseries"
     },
     {
@@ -2500,7 +3409,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 86
+        "y": 111
       },
       "id": 31,
       "panels": [],
@@ -2564,7 +3473,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 87
+        "y": 112
       },
       "id": 32,
       "options": {
@@ -2656,7 +3565,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 87
+        "y": 112
       },
       "id": 33,
       "options": {
@@ -2748,7 +3657,7 @@
         "h": 8,
         "w": 12,
         "x": 0,
-        "y": 95
+        "y": 120
       },
       "id": 34,
       "options": {
@@ -2787,7 +3696,7 @@
         "type": "prometheus",
         "uid": "U1-fPO3Mk"
       },
-      "description": "Top 15 first-touch landing pages by cumulative signed PaymentHistory net dollars.",
+      "description": "Signed PaymentHistory net revenue by first-touch web landing page (excludes in-app API signups).",
       "fieldConfig": {
         "defaults": {
           "color": {
@@ -2840,7 +3749,7 @@
         "h": 8,
         "w": 12,
         "x": 12,
-        "y": 95
+        "y": 120
       },
       "id": 35,
       "options": {
@@ -2863,7 +3772,7 @@
             "uid": "U1-fPO3Mk"
           },
           "exemplar": true,
-          "expr": "topk(15, seo_funnel_revenue_by_page_dollars{window=\"all\"} > 0)",
+          "expr": "topk(15, seo_funnel_revenue_by_page_dollars{window=\"all\",page!~\"app|other\"} > 0)",
           "interval": "",
           "legendFormat": "{{page}}",
           "refId": "A",
@@ -2871,7 +3780,7 @@
           "instant": false
         }
       ],
-      "title": "Net Attributed Revenue by Landing Page (All-Time)",
+      "title": "Net Attributed Revenue by Web Landing Page (All-Time)",
       "type": "timeseries"
     }
   ],

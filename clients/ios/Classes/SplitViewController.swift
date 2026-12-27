@@ -456,7 +456,18 @@ class SplitViewController: UISplitViewController {
             duoPrimaryWidthLimits = (minimumPrimaryColumnWidth, maximumPrimaryColumnWidth)
         }
         guard let limits = duoPrimaryWidthLimits else { return }
-        let maximumWidth = min(limits.maximum, view.bounds.width - 200)
+        var minimumSecondaryWidth: CGFloat = 200
+        if !Utilities.usesSystemVerticalBar(traitCollection) {
+            // SplitViewController.swift reserves room for Duo Open Portrait's top-right status cutout
+            // so a wide landscape sidebar width never crushes tiled Story Titles' horizontal bar or bottom pills.
+            let trailingOcclusion = Utilities.occlusionReservedRegions(in: view)
+                .map(\.cgRectValue)
+                .filter { !$0.isEmpty && $0.minY < 100 && $0.midX >= view.bounds.midX }
+                .map { max(0, view.bounds.maxX - $0.minX) }
+                .max() ?? 0
+            minimumSecondaryWidth += trailingOcclusion
+        }
+        let maximumWidth = max(limits.minimum, min(limits.maximum, view.bounds.width - minimumSecondaryWidth))
         guard maximumWidth > 0 else { return }
         let width = DuoFoldLayout.feedsSidebarWidth(
             containerWidth: view.bounds.width,

@@ -2,37 +2,23 @@
 {% load i18n %}
 {% load utils_tags site_nav_tags %}
 
-{% block title %}{% trans "NewsBlur: Personal News Reader with Intelligence Training" %}{% endblock %}
+{% block title %}{% trans "NewsBlur: Personal RSS & News Reader with Intelligence Training" %}{% endblock %}
 
 {% block head %}
-    <meta name="description" content="NewsBlur is a personal news reader that brings people together to talk about the world. Follow RSS feeds, train stories with intelligence filters, and read smarter with AI.">
-    <meta property="og:title" content="NewsBlur - A Personal News Reader">
-    <meta property="og:description" content="Follow RSS feeds, train stories with intelligence filters, and read smarter. Free on web, iOS, Mac, and Android. Open source.">
+    <meta name="description" content="NewsBlur is an independent, open-source RSS and personal news reader. Follow blogs, newsletters, YouTube, Reddit, and any website with intelligence training, AI briefings, and native apps.">
+    <meta property="og:title" content="NewsBlur - Personal RSS &amp; News Reader">
+    <meta property="og:description" content="Follow RSS feeds, newsletters, YouTube, and websites without RSS. Train stories with intelligence filters and read cleanly on web, iOS, Mac, and Android. Open source.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://www.newsblur.com{{ request.path }}">
     <meta property="og:image" content="https://www.newsblur.com/media/img/welcome/welcome-mac.png">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:site" content="@newsblur">
-    <meta name="twitter:title" content="NewsBlur - A Personal News Reader">
-    <meta name="twitter:description" content="Follow RSS feeds, train stories with intelligence filters, and read smarter. Free on web, iOS, Mac, and Android. Open source.">
+    <meta name="twitter:title" content="NewsBlur - Personal RSS &amp; News Reader">
+    <meta name="twitter:description" content="Follow RSS feeds, newsletters, YouTube, and websites without RSS. Train stories with intelligence filters and read cleanly on web, iOS, Mac, and Android. Open source.">
     <meta name="twitter:image" content="https://www.newsblur.com/media/img/welcome/welcome-mac.png">
-    <script type="application/ld+json">
-    {
-        "@context": "https://schema.org",
-        "@type": "SoftwareApplication",
-        "name": "NewsBlur",
-        "applicationCategory": "NewsApplication",
-        "operatingSystem": "Web, iOS, iPadOS, macOS, Android",
-        "offers": [
-            {"@type": "Offer", "price": "0", "priceCurrency": "USD", "name": "Free"},
-            {"@type": "Offer", "price": "36", "priceCurrency": "USD", "name": "Premium"},
-            {"@type": "Offer", "price": "99", "priceCurrency": "USD", "name": "Premium Archive"},
-            {"@type": "Offer", "price": "29", "priceCurrency": "USD", "name": "Premium Pro (Monthly)"}
-        ],
-        "description": "Personal news reader with intelligence training, AI summaries, and social sharing. Open source.",
-        "url": "https://www.newsblur.com"
-    }
-    </script>
+    {% for block in welcome_json_ld %}
+    <script type="application/ld+json">{{ block|safe }}</script>
+    {% endfor %}
 {% endblock %}
 
 {% block extra_head_js %}

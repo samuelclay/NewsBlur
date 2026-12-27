@@ -1466,12 +1466,6 @@ msgstr[0] "%(count)s crédito al mes para los clasificadores de lenguaje natural
 msgstr[1] "%(count)s créditos al mes para los clasificadores de lenguaje natural"
 
 #, python-format
-msgid "%(count)s curated story"
-msgid_plural "%(count)s curated stories"
-msgstr[0] "%(count)s artículo seleccionado"
-msgstr[1] "%(count)s artículos seleccionados"
-
-#, python-format
 msgid "%(count)s customized"
 msgid_plural "%(count)s customized"
 msgstr[0] "%(count)s personalizado"
@@ -4424,6 +4418,9 @@ msgstr "Acerca de esta carpeta"
 msgid "About this team folder"
 msgstr "Acerca de esta carpeta del equipo"
 
+msgid "Above"
+msgstr ""
+
 msgid "Absolutely. Open the trainer and remove any thumbs up or down to reset it."
 msgstr "Por supuesto. Abre el entrenador y quita cualquier pulgar arriba o abajo para restablecerlo."
 
@@ -5680,6 +5677,9 @@ msgstr "Los filtros de autor no encontraron artículos en esta vista."
 msgid "Author name"
 msgstr "Nombre del autor"
 
+msgid "Author · Date"
+msgstr "Autor · fecha"
+
 msgid "Author: "
 msgstr "Autor: "
 
@@ -5850,6 +5850,9 @@ msgstr "Comenzar entrenamiento"
 msgid "Behavior"
 msgstr "Comportamiento"
 
+msgid "Below"
+msgstr ""
+
 msgid "Below the story"
 msgstr "Debajo del artículo"
 
@@ -6003,9 +6006,6 @@ msgstr "Breve"
 
 msgid "Briefing"
 msgstr "Resumen"
-
-msgid "Briefing Admin"
-msgstr "Administración del resumen"
 
 msgid "Briefing Preferences"
 msgstr "Preferencias del resumen"
@@ -6749,8 +6749,8 @@ msgstr ""
 "Teclas clásicas de NewsBlur más valores predefinidos para las vistas (1–4), las carpetas ([ / ]), la vista "
 "de texto (w), el tema (d) y las preferencias (,)."
 
-msgid "Classic strip"
-msgstr "Tira clásica"
+msgid "Classic gradient"
+msgstr "Degradado clásico"
 
 msgid "Classic upright"
 msgstr "Clásico vertical"
@@ -7003,9 +7003,6 @@ msgstr "Columnas"
 msgid "Comfortable"
 msgstr "Cómodo"
 
-msgid "Comfortable spacing: less dense"
-msgstr "Espaciado cómodo: menos denso"
-
 msgid "Coming up"
 msgstr "Próximamente"
 
@@ -7048,9 +7045,6 @@ msgstr "Registro compacto"
 
 msgid "Compact media"
 msgstr "Multimedia compacta"
-
-msgid "Compact spacing: more dense"
-msgstr "Espaciado compacto: más denso"
 
 msgid "Company"
 msgstr "Empresa"
@@ -7636,11 +7630,23 @@ msgstr "Nombre personalizado del remitente"
 msgid "Customize"
 msgstr "Personalizar"
 
+msgid "Customize Header"
+msgstr ""
+
+msgid "Customize Story"
+msgstr ""
+
 msgid "Customize auto-read by site or folder"
 msgstr "Personalizar lectura automática por sitio o carpeta"
 
 msgid "Customize briefing sections and delivery schedule"
 msgstr "Personaliza las secciones del resumen y el horario de envío"
+
+msgid "Customize in Style →"
+msgstr ""
+
+msgid "Customize story titles in Style →"
+msgstr ""
 
 msgid "Customize with Claude Code"
 msgstr "Personalizar con Claude Code"
@@ -7768,6 +7774,9 @@ msgstr "Fecha"
 
 msgid "Date overrides"
 msgstr "Excepciones de fecha"
+
+msgid "Date · Author"
+msgstr "Fecha · Autor"
 
 #, python-format
 msgid "Date: %(value_1)s → %(value_2)s"
@@ -7956,6 +7965,9 @@ msgstr "Registro de entrega de %(name)s"
 
 msgid "Density"
 msgstr "Densidad"
+
+msgid "Density, fonts, and row styles live in the Style menu"
+msgstr ""
 
 msgid "Department, vendor number, or special invoice instructions"
 msgstr "Departamento, número de proveedor o instrucciones especiales para la factura"
@@ -8202,12 +8214,6 @@ msgstr "No hacer nada al hacer doble clic"
 
 msgid "Don't see your subreddit? Subscribe directly by name."
 msgstr "¿No encuentras tu subreddit? Suscríbete directamente por nombre."
-
-msgid "Don't show a preview, only show the story title"
-msgstr "No mostrar vista previa, solo mostrar el título del artículo"
-
-msgid "Don't show a thumbnail"
-msgstr "No mostrar una miniatura"
 
 msgid "Don't split folders for their size"
 msgstr "No dividir carpetas por su tamaño"
@@ -8658,6 +8664,9 @@ msgstr "Activado (envío automático según el horario)"
 
 msgid "Enabled (teammates can push stories to this connector)"
 msgstr "Activado (los compañeros de equipo pueden enviar artículos a este conector)"
+
+msgid "End"
+msgstr ""
 
 msgid "End Time off"
 msgstr "Finalizar ausencia"
@@ -9468,6 +9477,9 @@ msgstr "Icono de feed"
 msgid "Feed Push"
 msgstr "Push del feed"
 
+msgid "Feed bar"
+msgstr "Barra de feeds"
+
 msgid "Feed opens:"
 msgstr "Aperturas del feed:"
 
@@ -9740,8 +9752,8 @@ msgstr "Marcado por %(name)s"
 msgid "Flat"
 msgstr "Plano"
 
-msgid "Flat Band + date"
-msgstr "Banda plana + fecha"
+msgid "Flat band"
+msgstr "Banda plana"
 
 msgid "Flat cards"
 msgstr "Tarjetas planas"
@@ -10679,6 +10691,9 @@ msgstr[1] "Escucha los primeros %(count)s segundos leídos en voz alta. Premium 
 msgid "Hearts"
 msgstr "Corazones"
 
+msgid "Height"
+msgstr "Altura"
+
 msgid ""
 "Held stories flush as a summary when quiet hours end. Only unread escalations and PagerDuty/Opsgenie bypass"
 " quiet hours."
@@ -11000,11 +11015,14 @@ msgstr "Clasificador de imágenes"
 msgid "Image must be smaller than 5MB"
 msgstr "La imagen debe ser menor a 5MB"
 
-msgid "Image preview"
-msgstr "Vista previa de imagen"
-
 msgid "Image prompt"
 msgstr "Instrucción para la imagen"
+
+msgid "Image side"
+msgstr ""
+
+msgid "Image size"
+msgstr ""
 
 msgid "Images"
 msgstr "Imágenes"
@@ -11917,18 +11935,6 @@ msgstr "Idioma y hora"
 
 msgid "Large"
 msgstr "Grande"
-
-msgid "Large image thumbnail on the left"
-msgstr "Miniatura de imagen grande a la izquierda"
-
-msgid "Large image thumbnail on the right"
-msgstr "Miniatura de imagen grande a la derecha"
-
-msgid "Large, left"
-msgstr "Grande, a la izquierda"
-
-msgid "Large, right"
-msgstr "Grande, a la derecha"
 
 msgid "Larger lede"
 msgstr "Entradilla más grande"
@@ -13041,6 +13047,9 @@ msgstr "Manifiesto de la aplicación Microsoft Teams v1.17"
 
 msgid "Microsoft Teams app"
 msgstr "Aplicación de Microsoft Teams"
+
+msgid "Middle"
+msgstr ""
 
 msgid "Minimum change size must be between 0 and 5,000 characters."
 msgstr "El tamaño mínimo del cambio debe estar entre 0 y 5.000 caracteres."
@@ -15142,6 +15151,9 @@ msgstr "En teléfonos y navegadores."
 msgid "On reload"
 msgstr "Al volver a cargar"
 
+msgid "On scroll"
+msgstr "Al desplazarse"
+
 #, python-format
 msgid "On since %(date)s, turned on by %(username)s."
 msgstr "Activo desde %(date)s, activado por %(username)s."
@@ -15754,6 +15766,9 @@ msgstr "O pega cualquier emoji…"
 
 msgid "Or paste the metadata XML"
 msgstr "O pega el XML de metadatos"
+
+msgid "Order"
+msgstr "Orden"
 
 msgid "Order: Newest first"
 msgstr "Orden: más recientes primero"
@@ -16626,6 +16641,9 @@ msgid "Previewing %(seconds)s second. Premium Archive unlocks full stories"
 msgid_plural "Previewing %(seconds)s seconds. Premium Archive unlocks full stories"
 msgstr[0] "Vista previa de %(seconds)s segundo. Premium Archive permite escuchar artículos completos"
 msgstr[1] "Vista previa de %(seconds)s segundos. Premium Archive permite escuchar artículos completos"
+
+msgid "Previews & style"
+msgstr ""
 
 msgid "Previous folder"
 msgstr "Carpeta anterior"
@@ -18090,6 +18108,9 @@ msgstr "Se revocó la clave de API del equipo."
 msgid "Rewinding..."
 msgstr "Rebobinando..."
 
+msgid "Rich"
+msgstr "Intenso"
+
 msgid "Rich cards for alternative sources"
 msgstr "Tarjetas enriquecidas para fuentes alternativas"
 
@@ -18189,9 +18210,6 @@ msgstr "Píldoras redondeadas"
 
 msgid "Row wash"
 msgstr "Resaltado de fila"
-
-msgid "Rows in the sidebar and the story list"
-msgstr "Filas en la barra lateral y en la lista de artículos"
 
 msgid "Ruled card"
 msgstr "Tarjeta con líneas"
@@ -19598,9 +19616,6 @@ msgstr ""
 "Muestra una tarjeta para ponerte al día en tu Panel cuando vuelvas después de estar ausente al menos este "
 "tiempo."
 
-msgid "Show a preview of the story"
-msgstr "Mostrar una vista previa del artículo"
-
 msgid "Show all animations"
 msgstr "Mostrar todas las animaciones"
 
@@ -20163,6 +20178,9 @@ msgstr "Slack se lo quedó."
 msgid "Slack wasn't connected. You pressed Cancel in Slack."
 msgstr "Slack no se conectó. Pulsaste «Cancelar» en Slack."
 
+msgid "Slim"
+msgstr "Compacto"
+
 msgid "Slim stripe"
 msgstr "Franja fina"
 
@@ -20171,18 +20189,6 @@ msgstr "Pequeño"
 
 msgid "Small feeds with the fastest-growing subscriber base"
 msgstr "Feeds pequeños con la base de suscriptores de más rápido crecimiento"
-
-msgid "Small image thumbnail on the left"
-msgstr "Miniatura de imagen pequeña a la izquierda"
-
-msgid "Small image thumbnail on the right"
-msgstr "Miniatura pequeña a la derecha"
-
-msgid "Small, left"
-msgstr "Pequeño, a la izquierda"
-
-msgid "Small, right"
-msgstr "Pequeño, a la derecha"
 
 msgid "Smoked glass"
 msgstr "Vidrio ahumado"
@@ -20204,6 +20210,9 @@ msgstr "Conexiones sociales"
 
 msgid "Social features"
 msgstr "Funciones sociales"
+
+msgid "Soft"
+msgstr "Suave"
 
 msgid "Soft tinted"
 msgstr "Con tinte suave"
@@ -20396,8 +20405,8 @@ msgstr "Acción de la barra espaciadora"
 msgid "Space bar page down distance as percentage of screen"
 msgstr "Distancia de desplazamiento hacia abajo con la barra espaciadora, como porcentaje de la pantalla"
 
-msgid "Spacing"
-msgstr "Espaciado"
+msgid "Spacing & fonts"
+msgstr ""
 
 msgid "Spanish"
 msgstr "Español"
@@ -20565,6 +20574,9 @@ msgstr "Añadir o quitar la estrella del artículo actual"
 msgid "Stars"
 msgstr "Estrellas"
 
+msgid "Start"
+msgstr ""
+
 msgid "Start Training Site by Site"
 msgstr "Empezar a entrenar sitio por sitio"
 
@@ -20699,8 +20711,8 @@ msgstr "Moverse a la izquierda entre las vistas original, de feed, de texto y de
 msgid "Step right across Original, Feed, Text, and Story views"
 msgstr "Avanzar por las vistas Original, Feed, Texto y Artículo"
 
-msgid "Sticky bar"
-msgstr "Barra fija"
+msgid "Sticky"
+msgstr "Fijo"
 
 msgid "Still to read"
 msgstr "Pendiente de lectura"
@@ -20903,9 +20915,6 @@ msgstr "Artículo reclamado"
 msgid "Story clustering"
 msgstr "Agrupación de artículos"
 
-msgid "Story content preview"
-msgstr "Vista previa del contenido del artículo"
-
 msgid "Story flagged"
 msgstr "Artículo marcado"
 
@@ -20941,6 +20950,9 @@ msgstr "Artículo guardado"
 
 msgid "Story shows in Focus view"
 msgstr "El artículo se muestra en la vista Enfoque"
+
+msgid "Story title"
+msgstr "Título del artículo"
 
 msgid "Story titles"
 msgstr "Títulos de artículos"
@@ -21525,6 +21537,9 @@ msgstr ""
 msgid "Taking you to the team's folders..."
 msgstr "Te estamos llevando a las carpetas del equipo..."
 
+msgid "Tall"
+msgstr "Alto"
+
 msgid "Tall cinema"
 msgstr "Cine vertical"
 
@@ -21947,6 +21962,9 @@ msgstr "Los filtros de texto no encontraron artículos en esta vista."
 
 msgid "Text only"
 msgstr "Solo texto"
+
+msgid "Text previews, image previews, image side, and row styles live in the Style menu"
+msgstr ""
 
 msgid "Text size"
 msgstr "Tamaño del texto"
@@ -23369,9 +23387,6 @@ msgstr "Propiedad del título"
 
 msgid "Title Regex"
 msgstr "Regex de título"
-
-msgid "Title and preview"
-msgstr "Título y adelanto"
 
 #, python-format
 msgid "Title filters found no stories in %(context)s."

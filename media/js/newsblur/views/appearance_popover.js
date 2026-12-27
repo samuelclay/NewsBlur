@@ -34,6 +34,8 @@ NEWSBLUR.Appearance = {
         var icons = {
             preset: this.svg('<path d="M8 1.8l1.7 3.8 4.1.4-3.1 2.8.9 4.1L8 10.8l-3.6 2.1.9-4.1L2.2 6l4.1-.4z"/>'),
             title: this.shapes([[2, 3, 12, 3.2, 1], [2, 8.5, 9, 1.6, .8, .45], [2, 11.5, 6, 1.6, .8, .45]]),
+            place: this.shapes([[2, 3, 12, 2, 1, .4], [2, 7, 12, 2, 1, .4], [2, 11, 7, 2, 1]]),
+            order: this.svg('<path d="M2.5 5.5h11M10.5 3l3 2.5-3 2.5M13.5 10.5h-11M5.5 8l-3 2.5 3 2.5" ' + line + '/>'),
             show: this.svg('<path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8s-2.4 4.5-6.5 4.5S1.5 8 1.5 8z" ' + line + '/><circle cx="8" cy="8" r="2"/>'),
             preview: this.shapes([[2, 3, 12, 1.6, .8], [2, 6, 12, 1.6, .8, .5], [2, 9, 12, 1.6, .8, .5], [2, 12, 8, 1.6, .8, .5]]),
             image: this.svg('<rect x="2" y="3" width="12" height="10" rx="2" ' + line + '/><path d="M4.2 11l2.8-3.4 2 2.1 1.4-1.4 1.6 2.7z"/>'),
@@ -118,6 +120,16 @@ NEWSBLUR.Appearance = {
             ['small', gettext('Short')],
             ['medium', gettext('Medium')],
             ['large', gettext('Long')]
+        ];
+        var byline_places = [
+            ['above', gettext('Above')],
+            ['between', gettext('Middle')],
+            ['below', gettext('Below')],
+            ['split', gettext('Split')]
+        ];
+        var byline_orders = [
+            ['author-date', gettext('Author · Date')],
+            ['date-author', gettext('Date · Author')]
         ];
         var feed_font = {
             pref: 'feed_font',
@@ -688,18 +700,18 @@ NEWSBLUR.Appearance = {
             {
                 name: 'standard', label: gettext('Standard'), group: 'newsblur',
                 variants: [
-                    { id: 'default', label: gettext('Classic strip'), set: { sd_tsize: 'm', sd_meta: 'inline' } },
-                    { id: 'band', label: gettext('Flat Band + date'), set: { sd_tsize: 'l', sd_meta: 'author' } }
+                    { id: 'default', label: gettext('Classic gradient'), set: { sd_tsize: 'm', sd_meta: 'inline', sd_bar_size: 'slim', sd_bar_date: 'off' } },
+                    { id: 'band', label: gettext('Flat band'), set: { sd_tsize: 'l', sd_meta: 'author', sd_bar_size: 'tall', sd_bar_date: 'on' } }
                 ],
-                set: { sd_header: 'standard', sd_tweight: 'bold', sd_tags: 'pill', sd_tint: 'none' }
+                set: { sd_header: 'standard', sd_tweight: 'bold', sd_tags: 'pill', sd_tint: 'none', sd_bar: 'top', sd_bar_color: 'rich', sd_bar_size: 'slim', sd_bar_icon: 'on', sd_bar_site: 'on', sd_bar_title: 'off', sd_bar_date: 'off' }
             },
             {
                 name: 'reader', label: gettext('Reader'), group: 'plain',
                 variants: [
-                    { id: 'default', label: gettext('Clean hairline'), set: { sd_tsize: 'xl', sd_tweight: 'bold', sd_msize: 'm', sd_tagsat: 'line' } },
-                    { id: 'ledger', label: gettext('Compact ledger'), set: { sd_tsize: 's', sd_tweight: 'bold', sd_msize: 's', sd_tagsat: 'inline' } }
+                    { id: 'default', label: gettext('Clean hairline'), set: { sd_tsize: 'xl', sd_tweight: 'bold', sd_msize: 'm', sd_tagsat: 'line', sd_bar: 'scroll', sd_bar_size: 'regular', sd_bar_title: 'on', sd_bar_date: 'off' } },
+                    { id: 'ledger', label: gettext('Compact ledger'), set: { sd_tsize: 's', sd_tweight: 'bold', sd_msize: 's', sd_tagsat: 'inline', sd_bar: 'top', sd_bar_size: 'slim', sd_bar_title: 'off', sd_bar_date: 'on' } }
                 ],
-                set: { sd_header: 'reader', sd_tsize: 'xl', sd_tweight: 'bold', sd_meta: 'author', sd_tags: 'hash', sd_tint: 'none' }
+                set: { sd_header: 'reader', sd_tsize: 'xl', sd_tweight: 'bold', sd_meta: 'author', sd_tags: 'hash', sd_tint: 'none', sd_bar: 'scroll', sd_bar_color: 'soft', sd_bar_size: 'regular', sd_bar_icon: 'on', sd_bar_site: 'on', sd_bar_title: 'on', sd_bar_date: 'off' }
             },
             {
                 name: 'byline', label: gettext('Byline'), group: 'plain',
@@ -707,7 +719,7 @@ NEWSBLUR.Appearance = {
                     { id: 'default', label: gettext('Round avatar') },
                     { id: 'emblem', label: gettext('Squircle emblem') }
                 ],
-                set: { sd_header: 'byline', sd_tsize: 'l', sd_tweight: 'bold', sd_tags: 'outline', sd_tint: 'none' }
+                set: { sd_header: 'byline', sd_tsize: 'l', sd_tweight: 'bold', sd_tags: 'outline', sd_tint: 'none', sd_bar: 'scroll', sd_bar_color: 'medium', sd_bar_size: 'regular', sd_bar_icon: 'on', sd_bar_site: 'on', sd_bar_title: 'on', sd_bar_date: 'off' }
             },
             {
                 name: 'quiet', label: gettext('Quiet'), group: 'plain',
@@ -715,7 +727,7 @@ NEWSBLUR.Appearance = {
                     { id: 'default', label: gettext('Centered essay') },
                     { id: 'left-aligned', label: gettext('Left-aligned') }
                 ],
-                set: { sd_header: 'quiet', sd_tsize: 'xl', sd_tweight: 'regular', sd_tcolor: 'dark', sd_msize: 's', sd_mcolor: 'lighter', sd_showtags: 'off', sd_tags: 'hash', sd_tint: 'none' }
+                set: { sd_header: 'quiet', sd_tsize: 'xl', sd_tweight: 'regular', sd_tcolor: 'dark', sd_msize: 's', sd_mcolor: 'lighter', sd_showtags: 'off', sd_tags: 'hash', sd_tint: 'none', sd_bar: 'scroll', sd_bar_color: 'soft', sd_bar_size: 'regular', sd_bar_icon: 'on', sd_bar_site: 'on', sd_bar_title: 'on', sd_bar_date: 'off' }
             },
             {
                 name: 'terminal', label: gettext('Terminal'), group: 'plain',
@@ -723,7 +735,7 @@ NEWSBLUR.Appearance = {
                     { id: 'default', label: gettext('Dashed rule') },
                     { id: 'boxed', label: gettext('Inset spec box') }
                 ],
-                set: { sd_header: 'terminal', sd_tweight: 'medium', sd_msize: 's', sd_tags: 'hash', sd_tint: 'dark' }
+                set: { sd_header: 'terminal', sd_tweight: 'medium', sd_msize: 's', sd_tags: 'hash', sd_tint: 'dark', sd_bar: 'top', sd_bar_color: 'dark', sd_bar_size: 'slim', sd_bar_icon: 'on', sd_bar_site: 'on', sd_bar_title: 'on', sd_bar_date: 'on' }
             },
             {
                 name: 'gazette', label: gettext('Gazette'), group: 'print',
@@ -731,7 +743,7 @@ NEWSBLUR.Appearance = {
                     { id: 'default', label: gettext('Double rule') },
                     { id: 'single-rule', label: gettext('Hairline rule') }
                 ],
-                set: { sd_header: 'gazette', sd_tsize: 'xl', sd_tweight: 'bold', sd_meta: 'caps', sd_tags: 'caps', sd_gweight: 'bold', sd_tint: 'none' }
+                set: { sd_header: 'gazette', sd_tsize: 'xl', sd_tweight: 'bold', sd_meta: 'caps', sd_tags: 'caps', sd_gweight: 'bold', sd_tint: 'none', sd_bar: 'scroll', sd_bar_color: 'soft', sd_bar_size: 'regular', sd_bar_icon: 'on', sd_bar_site: 'on', sd_bar_title: 'on', sd_bar_date: 'on' }
             },
             {
                 name: 'section', label: gettext('Section'), group: 'print',
@@ -739,7 +751,7 @@ NEWSBLUR.Appearance = {
                     { id: 'default', label: gettext('Tag square') },
                     { id: 'pill', label: gettext('Pill kicker') }
                 ],
-                set: { sd_header: 'section', sd_tsize: 'l', sd_tweight: 'bold', sd_tags: 'caps', sd_tint: 'none' }
+                set: { sd_header: 'section', sd_tsize: 'l', sd_tweight: 'bold', sd_tags: 'caps', sd_tint: 'none', sd_bar: 'top', sd_bar_color: 'medium', sd_bar_size: 'regular', sd_bar_icon: 'on', sd_bar_site: 'on', sd_bar_title: 'on', sd_bar_date: 'off' }
             },
             {
                 name: 'margin', label: gettext('Margin'), group: 'print',
@@ -747,7 +759,7 @@ NEWSBLUR.Appearance = {
                     { id: 'default', label: gettext('Vertical divider') },
                     { id: 'no-rule', label: gettext('Open margin') }
                 ],
-                set: { sd_header: 'margin', sd_tsize: 'l', sd_tweight: 'bold', sd_msize: 's', sd_tags: 'caps', sd_gweight: 'bold', sd_tint: 'none' }
+                set: { sd_header: 'margin', sd_tsize: 'l', sd_tweight: 'bold', sd_msize: 's', sd_tags: 'caps', sd_gweight: 'bold', sd_tint: 'none', sd_bar: 'scroll', sd_bar_color: 'soft', sd_bar_size: 'regular', sd_bar_icon: 'on', sd_bar_site: 'on', sd_bar_title: 'on', sd_bar_date: 'on' }
             },
             {
                 name: 'dateline', label: gettext('Dateline'), group: 'print',
@@ -755,7 +767,7 @@ NEWSBLUR.Appearance = {
                     { id: 'default', label: gettext('Outlined leaf') },
                     { id: 'filled-leaf', label: gettext('Filled leaf') }
                 ],
-                set: { sd_header: 'dateline', sd_tsize: 'l', sd_tweight: 'bold', sd_tags: 'hash', sd_tint: 'none' }
+                set: { sd_header: 'dateline', sd_tsize: 'l', sd_tweight: 'bold', sd_tags: 'hash', sd_tint: 'none', sd_bar: 'top', sd_bar_color: 'soft', sd_bar_size: 'regular', sd_bar_icon: 'on', sd_bar_site: 'on', sd_bar_title: 'off', sd_bar_date: 'on' }
             },
             {
                 name: 'dossier', label: gettext('Dossier'), group: 'print',
@@ -763,7 +775,7 @@ NEWSBLUR.Appearance = {
                     { id: 'default', label: gettext('4-cell spec bar') },
                     { id: 'grid-2x2', label: gettext('2×2 grid') }
                 ],
-                set: { sd_header: 'dossier', sd_tsize: 'xl', sd_tweight: 'bold', sd_tags: 'caps', sd_gweight: 'bold', sd_tint: 'none' }
+                set: { sd_header: 'dossier', sd_tsize: 'xl', sd_tweight: 'bold', sd_tags: 'caps', sd_gweight: 'bold', sd_tint: 'none', sd_bar: 'scroll', sd_bar_color: 'soft', sd_bar_size: 'slim', sd_bar_icon: 'on', sd_bar_site: 'on', sd_bar_title: 'on', sd_bar_date: 'on' }
             },
             {
                 name: 'tinted', label: gettext('Tinted'), group: 'color',
@@ -771,7 +783,7 @@ NEWSBLUR.Appearance = {
                     { id: 'default', label: gettext('Thin top bar') },
                     { id: 'strong-bar', label: gettext('Bold top bar') }
                 ],
-                set: { sd_header: 'tinted', sd_tsize: 'l', sd_tweight: 'bold', sd_tags: 'outline', sd_tint: 'light' }
+                set: { sd_header: 'tinted', sd_tsize: 'l', sd_tweight: 'bold', sd_tags: 'outline', sd_tint: 'light', sd_bar: 'top', sd_bar_color: 'soft', sd_bar_size: 'regular', sd_bar_icon: 'on', sd_bar_site: 'on', sd_bar_title: 'on', sd_bar_date: 'off' }
             },
             {
                 name: 'poster', label: gettext('Poster'), group: 'color',
@@ -779,7 +791,7 @@ NEWSBLUR.Appearance = {
                     { id: 'default', label: gettext('Site gradient'), set: { sd_tags: 'pill' } },
                     { id: 'night', label: gettext('Night'), set: { sd_tags: 'outline' } }
                 ],
-                set: { sd_header: 'poster', sd_tsize: 'l', sd_tweight: 'bold', sd_meta: 'author', sd_tags: 'pill', sd_tint: 'dark' }
+                set: { sd_header: 'poster', sd_tsize: 'l', sd_tweight: 'bold', sd_meta: 'author', sd_tags: 'pill', sd_tint: 'dark', sd_bar: 'scroll', sd_bar_color: 'dark', sd_bar_size: 'tall', sd_bar_icon: 'on', sd_bar_site: 'on', sd_bar_title: 'on', sd_bar_date: 'off' }
             },
             {
                 name: 'spine', label: gettext('Spine'), group: 'color',
@@ -787,7 +799,7 @@ NEWSBLUR.Appearance = {
                     { id: 'default', label: gettext('Full edge bar') },
                     { id: 'inset', label: gettext('Inset bar') }
                 ],
-                set: { sd_header: 'spine', sd_tsize: 'l', sd_tweight: 'bold', sd_tags: 'outline', sd_tint: 'light' }
+                set: { sd_header: 'spine', sd_tsize: 'l', sd_tweight: 'bold', sd_tags: 'outline', sd_tint: 'light', sd_bar: 'top', sd_bar_color: 'soft', sd_bar_size: 'regular', sd_bar_icon: 'on', sd_bar_site: 'on', sd_bar_title: 'on', sd_bar_date: 'off' }
             },
             {
                 name: 'cover', label: gettext('Cover'), group: 'picture',
@@ -795,7 +807,7 @@ NEWSBLUR.Appearance = {
                     { id: 'default', label: gettext('Full-bleed photo') },
                     { id: 'tall', label: gettext('Tall cinema') }
                 ],
-                set: { sd_header: 'cover', sd_tsize: 'l', sd_tweight: 'bold', sd_meta: 'author', sd_tags: 'pill', sd_tint: 'none' }
+                set: { sd_header: 'cover', sd_tsize: 'l', sd_tweight: 'bold', sd_meta: 'author', sd_tags: 'pill', sd_tint: 'none', sd_bar: 'scroll', sd_bar_color: 'dark', sd_bar_size: 'tall', sd_bar_icon: 'on', sd_bar_site: 'on', sd_bar_title: 'on', sd_bar_date: 'off' }
             },
             {
                 name: 'card', label: gettext('Card'), group: 'picture',
@@ -803,7 +815,7 @@ NEWSBLUR.Appearance = {
                     { id: 'default', label: gettext('Square thumb') },
                     { id: 'wide-thumb', label: gettext('Landscape thumb') }
                 ],
-                set: { sd_header: 'card', sd_tweight: 'bold', sd_tags: 'pill', sd_tint: 'none' }
+                set: { sd_header: 'card', sd_tweight: 'bold', sd_tags: 'pill', sd_tint: 'none', sd_bar: 'top', sd_bar_color: 'medium', sd_bar_size: 'regular', sd_bar_icon: 'on', sd_bar_site: 'on', sd_bar_title: 'on', sd_bar_date: 'off' }
             },
             {
                 name: 'splithero', label: gettext('Split Hero'), group: 'picture',
@@ -811,7 +823,7 @@ NEWSBLUR.Appearance = {
                     { id: 'default', label: gettext('Photo right') },
                     { id: 'photo-left', label: gettext('Photo left') }
                 ],
-                set: { sd_header: 'splithero', sd_tsize: 'xl', sd_tweight: 'bold', sd_meta: 'author', sd_tags: 'caps', sd_tint: 'none' }
+                set: { sd_header: 'splithero', sd_tsize: 'xl', sd_tweight: 'bold', sd_meta: 'author', sd_tags: 'caps', sd_tint: 'none', sd_bar: 'scroll', sd_bar_color: 'medium', sd_bar_size: 'regular', sd_bar_icon: 'on', sd_bar_site: 'on', sd_bar_title: 'on', sd_bar_date: 'on' }
             },
             {
                 name: 'overlap', label: gettext('Overlap'), group: 'picture',
@@ -819,7 +831,7 @@ NEWSBLUR.Appearance = {
                     { id: 'default', label: gettext('With seam pill'), set: { sd_showtags: 'on' } },
                     { id: 'no-pill', label: gettext('Clean sheet') }
                 ],
-                set: { sd_header: 'overlap', sd_tsize: 'xl', sd_tweight: 'bold', sd_meta: 'author', sd_tags: 'outline', sd_tint: 'none' }
+                set: { sd_header: 'overlap', sd_tsize: 'xl', sd_tweight: 'bold', sd_meta: 'author', sd_tags: 'outline', sd_tint: 'none', sd_bar: 'scroll', sd_bar_color: 'rich', sd_bar_size: 'regular', sd_bar_icon: 'on', sd_bar_site: 'on', sd_bar_title: 'on', sd_bar_date: 'off' }
             }
         ];
 
@@ -941,7 +953,6 @@ NEWSBLUR.Appearance = {
                     { key: 'variant', def: 'default', values: all_variants(split_styles) },
                     { key: 'size', def: 'm', values: _.pluck(sizes, 0) },
                     { key: 'color', def: 'black', values: tones },
-                    { key: 'place', def: 'below', values: ['below', 'between', 'above'] },
                     { key: 'meta', def: 'site', values: ['site', 'quiet', 'time', 'caps'] },
                     { key: 'msize', def: 'm', values: _.pluck(sizes, 0) },
                     { key: 'mcolor', def: 'light', values: tones },
@@ -951,8 +962,8 @@ NEWSBLUR.Appearance = {
                     { key: 'pweight', def: 'regular', values: _.pluck(weights, 0) },
                     { key: 'image', def: 'tall', values: ['tall', 'square', 'wide'] },
                     { key: 'bar', def: 'inset', values: ['inset', 'bar', 'two-tone', 'hair', 'none'] },
-                    { pref: 'ss_image_preview', def: 'small-right', reset: true, values: ['none', 'small-left', 'large-left', 'large-right', 'small-right'] },
-                    { pref: 'ss_list_style', def: 'stacked', values: ['stacked', 'single'] }
+                    { pref: 'ss_image_preview', def: 'small-right', inherit: 'image_preview', reset: true, values: ['none', 'small-left', 'large-left', 'large-right', 'small-right'] },
+                    { pref: 'ss_list_style', def: 'stacked', inherit: 'list_style', values: ['stacked', 'single'] }
                 ],
                 groups: [
                     { title: gettext('Customize'), controls: [
@@ -963,12 +974,18 @@ NEWSBLUR.Appearance = {
                             { key: 'time', def: 'on', label: gettext('Date'), icon: 'clock' },
                             { key: 'dot', def: 'on', label: gettext('Unread dot'), icon: 'dot' }
                         ] },
-                        { pref: 'ss_content_preview', def: 'medium', reset: true, spectrum: true, label: gettext('Preview'), icon: 'preview', options: preview_lengths },
+                        { key: 'place', def: 'below', spectrum: true, label: gettext('Byline'), icon: 'place', options: byline_places },
+                        { key: 'order', def: 'author-date', spectrum: true, label: gettext('Order'), icon: 'order', options: byline_orders },
+                        { pref: 'ss_content_preview', def: 'medium', inherit: 'show_content_preview', reset: true, spectrum: true, label: gettext('Preview'), icon: 'preview', options: preview_lengths },
                         { virtual: 'ss_image_tier', spectrum: true, label: gettext('Image'), icon: 'image', options: [
                             ['none', gettext('Hide'), null, false, null, true],
                             ['small', gettext('Small')],
                             ['medium', gettext('Medium')],
                             ['large', gettext('Large')]
+                        ] },
+                        { virtual: 'ss_image_side', spectrum: true, label: gettext('Image side'), icon: 'position', options: [
+                            ['left', start_label],
+                            ['right', end_label]
                         ] },
                         { key: 'title', def: 'bold', spectrum: true, label: gettext('Title'), icon: 'weight', options: weights },
                         { key: 'read', def: 'dim', spectrum: true, label: gettext('Read stories'), icon: 'read', options: read_styles },
@@ -1001,7 +1018,6 @@ NEWSBLUR.Appearance = {
                     { key: 'variant', def: 'default', values: all_variants(title_styles) },
                     { key: 'size', def: 'm', values: _.pluck(sizes, 0) },
                     { key: 'color', def: 'black', values: tones },
-                    { key: 'place', def: 'below', values: ['below', 'between', 'above'] },
                     { key: 'meta', def: 'site', values: ['site', 'quiet', 'time', 'caps'] },
                     { key: 'msize', def: 'm', values: _.pluck(sizes, 0) },
                     { key: 'mcolor', def: 'light', values: tones },
@@ -1023,12 +1039,18 @@ NEWSBLUR.Appearance = {
                             { key: 'time', def: 'on', label: gettext('Date'), icon: 'clock' },
                             { key: 'dot', def: 'on', label: gettext('Unread dot'), icon: 'dot' }
                         ] },
+                        { key: 'place', def: 'below', spectrum: true, label: gettext('Byline'), icon: 'place', options: byline_places },
+                        { key: 'order', def: 'author-date', spectrum: true, label: gettext('Order'), icon: 'order', options: byline_orders },
                         { pref: 'show_content_preview', def: 'medium', reset: true, spectrum: true, label: gettext('Preview'), icon: 'preview', options: preview_lengths },
                         { virtual: 'st_image_tier', spectrum: true, label: gettext('Image'), icon: 'image', options: [
                             ['none', gettext('Hide'), null, false, null, true],
                             ['small', gettext('Small')],
                             ['medium', gettext('Medium')],
                             ['large', gettext('Large')]
+                        ] },
+                        { virtual: 'st_image_side', spectrum: true, label: gettext('Image side'), icon: 'position', options: [
+                            ['left', start_label],
+                            ['right', end_label]
                         ] },
                         { key: 'title', def: 'bold', spectrum: true, label: gettext('Title'), icon: 'weight', options: weights },
                         { key: 'read', def: 'dim', spectrum: true, label: gettext('Read stories'), icon: 'read', options: read_styles },
@@ -1083,7 +1105,7 @@ NEWSBLUR.Appearance = {
                         ] },
                         { key: 'title', def: 'bold', spectrum: true, label: gettext('Title'), icon: 'weight', options: weights },
                         { key: 'read', def: 'dim', spectrum: true, label: gettext('Read stories'), icon: 'read', options: read_styles },
-                        { key: 'spacing', def: 'comfortable', spectrum: true, label: gettext('Density'), icon: 'density', options: densities },
+                        { key: 'spacing', def: 'comfortable', inherit: 'density', spectrum: true, label: gettext('Density'), icon: 'density', options: densities },
                         { key: 'column', def: 'center', keep_on_preset: true, spectrum: true, label: gettext('Column'), icon: 'position', options: [
                             ['left', start_label], ['center', gettext('Center')], ['right', end_label], ['wide', gettext('Wide')]
                         ] },
@@ -1138,7 +1160,7 @@ NEWSBLUR.Appearance = {
                         ] },
                         { key: 'title', def: 'bold', spectrum: true, label: gettext('Title'), icon: 'weight', options: weights },
                         { key: 'read', def: 'dim', spectrum: true, label: gettext('Read stories'), icon: 'read', options: read_styles },
-                        { key: 'spacing', def: 'comfortable', spectrum: true, label: gettext('Density'), icon: 'density', options: densities },
+                        { key: 'spacing', def: 'comfortable', inherit: 'density', spectrum: true, label: gettext('Density'), icon: 'density', options: densities },
                         { key: 'cols', def: 'auto', keep_on_preset: true, spectrum: true, label: gettext('Columns'), icon: 'grid', options: [
                             ['auto', gettext('Auto')], ['1', '1'], ['2', '2'], ['3', '3'], ['4', '4']
                         ] },
@@ -1191,12 +1213,10 @@ NEWSBLUR.Appearance = {
                     { key: 'labels', def: 'on', values: ['on', 'off'] }
                 ],
                 groups: [
-                    { title: gettext('Customize'), controls: [
+                    { title: gettext('Customize Header'), controls: [
                         { label: gettext('Show'), icon: 'show', toggles: [
                             { key: 'date', def: 'on', label: gettext('Date'), icon: 'clock' },
-                            { key: 'author', def: 'on', label: gettext('Author'), icon: 'author' },
-                            { key: 'lede', def: 'off', label: gettext('Larger lede'), icon: 'lede' },
-                            { key: 'sticky', def: 'on', keep_on_preset: true, label: gettext('Sticky bar'), icon: 'sticky' }
+                            { key: 'author', def: 'on', label: gettext('Author'), icon: 'author' }
                         ] },
                         { virtual: 'sd_tags_tier', spectrum: true, label: gettext('Tags'), icon: 'tags', options: [
                             ['off', gettext('Hide'), null, false, null, true],
@@ -1206,22 +1226,54 @@ NEWSBLUR.Appearance = {
                             ['pill', gettext('Filled')]
                         ] },
                         { key: 'tweight', def: 'bold', spectrum: true, label: gettext('Title'), icon: 'weight', options: weights },
-                        { pref: 'story_size', def: 'm', update: 'update_story_font_size', spectrum: true, label: gettext('Text size'), icon: 'size', options: sizes },
-                        { pref: 'story_line_spacing', def: 'm', update: 'update_line_spacing', spectrum: true, label: gettext('Line space'), icon: 'leading', options: [
-                            ['xs', gettext('Tight')], ['s', gettext('Snug')], ['m', gettext('Normal')], ['l', gettext('Loose')], ['xl', gettext('Airy')]
-                        ] },
                         { key: 'spacing', def: 'comfortable', spectrum: true, label: gettext('Header pad'), icon: 'density', options: densities },
                         { key: 'tint', def: 'none', spectrum: true, label: gettext('Tint'), icon: 'tint', options: [
                             ['none', gettext('No tint'), null, false, null, true],
                             ['light', gettext('Light tint')],
                             ['dark', gettext('Dark tint')]
+                        ] }
+                    ] },
+                    { title: gettext('Customize Story'), controls: [
+                        { pref: 'story_size', def: 'm', update: 'update_story_font_size', spectrum: true, label: gettext('Text size'), icon: 'size', options: sizes },
+                        { pref: 'story_line_spacing', def: 'm', update: 'update_line_spacing', spectrum: true, label: gettext('Line space'), icon: 'leading', options: [
+                            ['xs', gettext('Tight')], ['s', gettext('Snug')], ['m', gettext('Normal')], ['l', gettext('Loose')], ['xl', gettext('Airy')]
+                        ] },
+                        { key: 'image_scale', def: '100', keep_on_preset: true, spectrum: true, label: gettext('Image size'), icon: 'image', options: [
+                            ['25', '25%'], ['50', '50%'], ['75', '75%'], ['100', '100%']
                         ] },
                         { pref: 'story_styling', keep_on_preset: true, update: 'update_font_family', label: gettext('Font'), icon: 'font', wraps: true, options: [
                             ['sans-serif', 'Helvetica'], ['serif', 'Palatino'], ['gotham', 'Gotham Narrow', null, true],
                             ['sentinel', 'Sentinel', null, true], ['whitney', 'Whitney', null, true], ['chronicle', 'Chronicle', null, true]
                         ] },
+                        { label: gettext('Show'), icon: 'show', toggles: [
+                            { key: 'lede', def: 'off', label: gettext('Larger lede'), icon: 'lede' }
+                        ] },
                         { pref: 'story_position', keep_on_preset: true, update: 'update_story_position', spectrum: true, label: gettext('Position'), icon: 'position', options: [
                             ['stretch', gettext('Full')], ['left', start_label], ['center', gettext('Center')], ['right', end_label]
+                        ] }
+                    ] },
+                    { title: gettext('Feed bar'), key: 'feedbar', controls: [
+                        { key: 'bar', def: 'top', spectrum: true, label: gettext('Sticky'), icon: 'sticky', options: [
+                            ['off', gettext('Off'), null, false, null, true],
+                            ['scroll', gettext('On scroll')],
+                            ['top', gettext('Top')]
+                        ] },
+                        { key: 'bar_color', def: 'rich', spectrum: true, label: gettext('Color'), icon: 'tint', options: [
+                            ['soft', gettext('Soft')],
+                            ['medium', gettext('Medium')],
+                            ['rich', gettext('Rich')],
+                            ['dark', gettext('Dark')]
+                        ] },
+                        { key: 'bar_size', def: 'slim', spectrum: true, label: gettext('Height'), icon: 'density', options: [
+                            ['slim', gettext('Slim')],
+                            ['regular', gettext('Regular')],
+                            ['tall', gettext('Tall')]
+                        ] },
+                        { control_key: 'sd_bar_show', label: gettext('Show'), icon: 'show', toggles: [
+                            { key: 'bar_icon', def: 'on', label: gettext('Site icon'), icon: 'favicon' },
+                            { key: 'bar_site', def: 'on', label: gettext('Site name'), icon: 'site' },
+                            { key: 'bar_title', def: 'off', label: gettext('Story title'), icon: 'title' },
+                            { key: 'bar_date', def: 'off', label: gettext('Date'), icon: 'clock' }
                         ] }
                     ] },
                     { title: gettext('Actions'), controls: [
@@ -1274,6 +1326,7 @@ NEWSBLUR.Appearance = {
                     pref: item.pref,
                     def: item.def,
                     values: item.values,
+                    inherit: item.inherit,
                     reset: !!item.reset,
                     keep_on_preset: !!item.keep_on_preset
                 });
@@ -1320,6 +1373,7 @@ NEWSBLUR.Appearance = {
                         values: _.pluck(control.options, 0),
                         own: true,
                         prefix: area.prefix,
+                        inherit: control.inherit,
                         keep_on_preset: !!control.keep_on_preset
                     });
                 } else if (control.pref) {
@@ -1432,14 +1486,18 @@ NEWSBLUR.Appearance = {
         return { style: style, variant: variant };
     },
 
-    // appearance_popover.js: style-internal settings that are not user Customize controls, so
-    // per-feed/folder style overrides always render with their authentic layout and typography.
+    FEED_BAR_PREFS: ['sd_bar', 'sd_bar_color', 'sd_bar_size', 'sd_bar_icon', 'sd_bar_site', 'sd_bar_title', 'sd_bar_date'],
+
+    // appearance_popover.js: style-internal settings that are not user Customize controls, plus
+    // preset-owned Feed bar options so per-feed/folder style overrides always render with their
+    // authentic layout, typography, and curated Feed bar defaults unless explicitly customized.
     STRUCTURAL_PREFS: {
-        split: ['ss_bar', 'ss_place', 'ss_meta', 'ss_size', 'ss_color', 'ss_mcolor', 'ss_msize', 'ss_mweight', 'ss_psize', 'ss_pcolor', 'ss_pweight'],
-        titles: ['st_bar', 'st_place', 'st_meta', 'st_size', 'st_color', 'st_mcolor', 'st_msize', 'st_mweight', 'st_psize', 'st_pcolor', 'st_pweight'],
+        split: ['ss_bar', 'ss_meta', 'ss_size', 'ss_color', 'ss_mcolor', 'ss_msize', 'ss_mweight', 'ss_psize', 'ss_pcolor', 'ss_pweight'],
+        titles: ['st_bar', 'st_meta', 'st_size', 'st_color', 'st_mcolor', 'st_msize', 'st_mweight', 'st_psize', 'st_pcolor', 'st_pweight'],
         magazine: ['sm_bar', 'sm_size', 'sm_color', 'sm_mcolor', 'sm_msize', 'sm_pcolor', 'sm_psize'],
         grid: ['sg_bar', 'sg_size', 'sg_color', 'sg_mcolor', 'sg_msize', 'sg_pcolor', 'sg_psize'],
-        detail: ['sd_meta', 'sd_tsize', 'sd_tcolor', 'sd_msize', 'sd_mcolor', 'sd_mweight', 'sd_gsize', 'sd_gcolor', 'sd_gweight', 'sd_tagsat']
+        detail: ['sd_meta', 'sd_tsize', 'sd_tcolor', 'sd_msize', 'sd_mcolor', 'sd_mweight', 'sd_gsize', 'sd_gcolor', 'sd_gweight', 'sd_tagsat',
+            'sd_bar', 'sd_bar_color', 'sd_bar_size', 'sd_bar_icon', 'sd_bar_site', 'sd_bar_title', 'sd_bar_date']
     },
 
     PINNED_CUSTOMIZE_STORAGE_KEY: 'nb_pinned_customize_keys',
@@ -1484,6 +1542,18 @@ NEWSBLUR.Appearance = {
         }
     },
 
+    unpin_customize_keys: function (area_name, prefs) {
+        if (!area_name || !_.isArray(prefs) || !prefs.length) return;
+        var map = this.load_pinned_customize_keys();
+        if (!_.isArray(map[area_name])) return;
+        var next = _.difference(map[area_name], prefs);
+        if (next.length != map[area_name].length) {
+            if (next.length) map[area_name] = next;
+            else delete map[area_name];
+            this.save_pinned_customize_keys();
+        }
+    },
+
     clear_pinned_customize_keys: function (area_name) {
         var map = this.load_pinned_customize_keys();
         if (area_name) {
@@ -1521,7 +1591,7 @@ NEWSBLUR.Appearance = {
         var raw_feed = NEWSBLUR.reader && NEWSBLUR.reader.active_feed;
         if (raw_feed === null || raw_feed === undefined || raw_feed === '') return null;
         var feed_id = String(raw_feed);
-        if (feed_id == 'add-site' || feed_id == 'archive' || feed_id == 'river:briefing-admin') return null;
+        if (feed_id == 'add-site' || feed_id == 'archive') return null;
 
         if (/^\d+$/.test(feed_id)) {
             var feed = NEWSBLUR.assets && NEWSBLUR.assets.get_feed &&
@@ -1715,7 +1785,24 @@ NEWSBLUR.Appearance = {
     global_value: function (setting) {
         var value = NEWSBLUR.Preferences[setting.pref];
         if (setting.switched) return (setting.pref == 'show_sideoption_listen' ? value !== false : !!value) ? 'on' : 'off';
-        if (setting.inherit && !value) value = NEWSBLUR.Preferences[setting.inherit];
+        if (setting.inherit && (value === undefined || value === null || value === '')) {
+            value = NEWSBLUR.Preferences[setting.inherit];
+        }
+        // appearance_popover.js: preserve legacy Preferences -> Feeds hide-preview / hide-image
+        // choices in Magazine and Grid until the reader explicitly customizes those views.
+        if ((setting.pref == 'sm_preview' || setting.pref == 'sg_preview') && (value === undefined || value === null || value === '')) {
+            var legacy_preview = NEWSBLUR.Preferences.show_content_preview;
+            if (legacy_preview === 'title' || legacy_preview === 0 || legacy_preview === '0' ||
+                legacy_preview === false || legacy_preview === 'false') {
+                return 'title';
+            }
+        }
+        if ((setting.pref == 'sm_image' || setting.pref == 'sg_aspect') && (value === undefined || value === null || value === '')) {
+            var legacy_image = NEWSBLUR.Preferences.image_preview;
+            if (legacy_image === 'none' || legacy_image === false || legacy_image === 'false') {
+                return 'none';
+            }
+        }
         if (setting.pref == 'sg_cols') {
             if (value === undefined || value === null || value === '') {
                 var legacy_cols = NEWSBLUR.Preferences.grid_columns;
@@ -1770,7 +1857,18 @@ NEWSBLUR.Appearance = {
             var detail_variant = this.global_variant('detail');
             return this.style_baseline('detail', detail_style, detail_variant).sd_tint || setting.def;
         }
+        // appearance_popover.js: preset-owned Feed bar prefs fall back to the active Story preset's
+        // baseline when unset, while honoring legacy sd_sticky=off for users who previously turned it off.
+        if (!value && _.contains(['sd_bar', 'sd_bar_color', 'sd_bar_size', 'sd_bar_icon', 'sd_bar_site', 'sd_bar_title', 'sd_bar_date'], setting.pref)) {
+            if (setting.pref == 'sd_bar' && NEWSBLUR.Preferences.sd_sticky == 'off') return 'off';
+            var bar_style = this.global_style('detail');
+            var bar_variant = this.global_variant('detail');
+            var bar_baseline = this.style_baseline('detail', bar_style, bar_variant);
+            if (setting.pref in bar_baseline) return bar_baseline[setting.pref];
+            return setting.def;
+        }
         if (value == 'semibold' && setting.values && _.contains(setting.values, 'bold') && !_.contains(setting.values, 'semibold')) return 'bold';
+        if (setting.own && typeof value === 'number') value = String(value);
         if (setting.own && !_.contains(setting.values, value)) return setting.def;
         if (setting.pref == 'show_content_preview') {
             if (value === true || value === 1 || value === '1' || value === 'true') return 'medium';
@@ -1795,34 +1893,43 @@ NEWSBLUR.Appearance = {
         var area_name = setting.area;
         if (!area_name || setting.keep_on_preset || setting.switched) return global_val;
         var override = this.active_style_override(area_name);
-        if (!override) return global_val;
+        var resolved_val = global_val;
+        if (override) {
+            var area = this.areas()[area_name];
+            if (setting.pref == area.style_pref) return override.style.name;
+            if (setting.pref == area.variant_pref) return override.variant.id;
 
-        var area = this.areas()[area_name];
-        if (setting.pref == area.style_pref) return override.style.name;
-        if (setting.pref == area.variant_pref) return override.variant.id;
+            var override_baseline = this.style_baseline(area_name, override.style, override.variant);
+            var pinned = this.is_customize_key_pinned(area_name, setting.pref);
 
-        var override_baseline = this.style_baseline(area_name, override.style, override.variant);
-        var pinned = this.is_customize_key_pinned(area_name, setting.pref);
+            if (setting.pref == 'sm_image') {
+                if (global_val == 'none') return 'none';
+                if (pinned && override_baseline.sm_image == 'none') return global_val;
+                return 'sm_image' in override_baseline ? override_baseline.sm_image : setting.def;
+            }
 
-        if (setting.pref == 'sm_image') {
-            if (global_val == 'none') return 'none';
-            if (pinned && override_baseline.sm_image == 'none') return global_val;
-            return 'sm_image' in override_baseline ? override_baseline.sm_image : setting.def;
+            var structural = this.STRUCTURAL_PREFS[area_name] || [];
+            if (_.contains(structural, setting.pref) && !pinned) {
+                resolved_val = setting.pref in override_baseline ? override_baseline[setting.pref] : setting.def;
+            } else {
+                var g_style = this.global_style(area_name);
+                var g_variant = this.global_variant(area_name);
+                var global_baseline = this.style_baseline(area_name, g_style, g_variant);
+                var expected_global = setting.pref in global_baseline ? global_baseline[setting.pref] : setting.def;
+                if (expected_global !== undefined && String(global_val) == String(expected_global) && !pinned) {
+                    resolved_val = setting.pref in override_baseline ? override_baseline[setting.pref] : setting.def;
+                }
+            }
         }
-
-        var structural = this.STRUCTURAL_PREFS[area_name] || [];
-        if (_.contains(structural, setting.pref) && !pinned) {
-            return setting.pref in override_baseline ? override_baseline[setting.pref] : setting.def;
+        // appearance_popover.js: Standard does not draw the site title/favicon inside the story
+        // header, so On scroll (underneath the header) is never valid for Standard; keep it at Top.
+        if (setting.pref == 'sd_bar' && resolved_val == 'scroll') {
+            var active_detail = override ? override.style : this.global_style('detail');
+            if (active_detail && active_detail.name == 'standard') {
+                return 'top';
+            }
         }
-
-        var g_style = this.global_style(area_name);
-        var g_variant = this.global_variant(area_name);
-        var global_baseline = this.style_baseline(area_name, g_style, g_variant);
-        var expected_global = setting.pref in global_baseline ? global_baseline[setting.pref] : setting.def;
-        if (expected_global !== undefined && String(global_val) == String(expected_global) && !pinned) {
-            return setting.pref in override_baseline ? override_baseline[setting.pref] : setting.def;
-        }
-        return global_val;
+        return resolved_val;
     },
 
     // appearance_popover.js: reads the effective value for a named pref (respecting active overrides).
@@ -1881,6 +1988,16 @@ NEWSBLUR.Appearance = {
         _.each(['whitney', 'lucida', 'gotham'], function (font) {
             $body.toggleClass('NB-st-font-' + font, font == title_font);
         });
+        var sd_bar = this.effective_pref('sd_bar', 'detail');
+        $body.toggleClass('NB-sd-sticky-on', sd_bar != 'off');
+        $body.toggleClass('NB-sd-sticky-off', sd_bar == 'off');
+        if (typeof document !== 'undefined' && document.querySelectorAll) {
+            var stories = document.querySelectorAll('.NB-feed-story');
+            for (var s = 0; s < stories.length; s++) {
+                var sv = stories[s].nb_story_detail_view;
+                if (sv && sv.update_feed_bar_height) sv.update_feed_bar_height();
+            }
+        }
         this.label_triggers();
     },
 
@@ -1897,6 +2014,17 @@ NEWSBLUR.Appearance = {
         if (!setting.keep_on_preset) {
             this.pin_customize_key(area_name, pref);
         }
+        // appearance_popover.js: when Preview is hidden on a stacked style whose baseline puts
+        // the byline in the middle (e.g. Index), Middle is hidden so clicking Below restores baseline.
+        if ((pref == 'st_place' || pref == 'ss_place') && value == 'below') {
+            var preview_pref = pref == 'ss_place' ? 'ss_content_preview' : 'show_content_preview';
+            var active_style = this.current_style(area_name);
+            var active_variant = this.current_variant(area_name);
+            var active_baseline = this.style_baseline(area_name, active_style, active_variant);
+            if (active_style.name != 'wire' && this.effective_pref(preview_pref, area_name) == 'title' && active_baseline[pref] == 'between') {
+                value = 'between';
+            }
+        }
         if (!setting.own && (/^\d+$/).test(value)) value = parseInt(value, 10);
         if (setting.update) {
             NEWSBLUR.StoryOptionsPopover.prototype[setting.update](value);
@@ -1906,6 +2034,8 @@ NEWSBLUR.Appearance = {
         this.pin_carried_over(pref);
         if (pref == 'fl_list') {
             this.choose_feed_layout(value);
+        } else if (pref == 'sd_bar') {
+            this.save_changes({ sd_bar: value, sd_sticky: value == 'off' ? 'off' : 'on' });
         } else {
             NEWSBLUR.assets.preference(pref, value);
         }
@@ -1965,6 +2095,14 @@ NEWSBLUR.Appearance = {
             if ('density' in changed) this.pin_inherited('density');
             if ('feed_size' in changed) this.pin_inherited('feed_size');
         }
+        if (area_name == 'titles') {
+            _.each(['show_content_preview', 'image_preview', 'list_style'], function (pref) {
+                if (pref in changed) self.pin_inherited(pref);
+            });
+        }
+        if (area_name == 'detail' && 'sd_bar' in changed) {
+            changed.sd_sticky = changed.sd_bar == 'off' ? 'off' : 'on';
+        }
         this.save_changes(changed);
         NEWSBLUR.reader.apply_story_styling(reset);
     },
@@ -1989,9 +2127,25 @@ NEWSBLUR.Appearance = {
             var g_style = this.global_style(area_name);
             var g_variant = this.global_variant(area_name);
             var before = this.reset_setting_snapshot(area_name);
+            if (area_name == 'detail') {
+                this.unpin_customize_keys('detail', this.FEED_BAR_PREFS);
+            }
             if (resolved.style.name == g_style.name && resolved.variant.id == g_variant.id) {
                 if (this.active_style_override(area_name)) {
                     NEWSBLUR.assets.clear_style_override(scope.feed_id, area_name);
+                }
+                if (area_name == 'detail') {
+                    var g_base = this.style_baseline('detail', g_style, g_variant);
+                    var restored = {};
+                    _.each(this.FEED_BAR_PREFS, function (pref) {
+                        if (pref in g_base && NEWSBLUR.Preferences[pref] != g_base[pref]) {
+                            restored[pref] = g_base[pref];
+                        }
+                    });
+                    if ('sd_bar' in restored) {
+                        restored.sd_sticky = restored.sd_bar == 'off' ? 'off' : 'on';
+                    }
+                    if (!_.isEmpty(restored)) this.save_changes(restored);
                 }
             } else {
                 NEWSBLUR.assets.set_style_override(scope.feed_id, area_name, resolved.style.name, resolved.variant.id);
@@ -2023,9 +2177,25 @@ NEWSBLUR.Appearance = {
             var g_style = this.global_style(area_name);
             var g_variant = this.global_variant(area_name);
             var before = this.reset_setting_snapshot(area_name);
+            if (area_name == 'detail') {
+                this.unpin_customize_keys('detail', this.FEED_BAR_PREFS);
+            }
             if (style.name == g_style.name && new_variant.id == g_variant.id) {
                 if (this.active_style_override(area_name)) {
                     NEWSBLUR.assets.clear_style_override(scope.feed_id, area_name);
+                }
+                if (area_name == 'detail') {
+                    var gv_base = this.style_baseline('detail', g_style, g_variant);
+                    var restored_v = {};
+                    _.each(this.FEED_BAR_PREFS, function (pref) {
+                        if (pref in gv_base && NEWSBLUR.Preferences[pref] != gv_base[pref]) {
+                            restored_v[pref] = gv_base[pref];
+                        }
+                    });
+                    if ('sd_bar' in restored_v) {
+                        restored_v.sd_sticky = restored_v.sd_bar == 'off' ? 'off' : 'on';
+                    }
+                    if (!_.isEmpty(restored_v)) this.save_changes(restored_v);
                 }
             } else {
                 NEWSBLUR.assets.set_style_override(scope.feed_id, area_name, style.name, new_variant.id);
@@ -2058,6 +2228,14 @@ NEWSBLUR.Appearance = {
                 }
             }
         });
+        if (area_name == 'titles') {
+            _.each(['show_content_preview', 'image_preview', 'list_style'], function (pref) {
+                if (pref in changed) self.pin_inherited(pref);
+            });
+        }
+        if (area_name == 'detail' && 'sd_bar' in changed) {
+            changed.sd_sticky = changed.sd_bar == 'off' ? 'off' : 'on';
+        }
         this.save_changes(changed);
         NEWSBLUR.reader.apply_story_styling(reset);
     },
@@ -2097,6 +2275,14 @@ NEWSBLUR.Appearance = {
                     changed[setting.pref] = target;
                 }
             });
+            if (area_name == 'titles') {
+                _.each(['show_content_preview', 'image_preview', 'list_style'], function (pref) {
+                    if (pref in changed) self.pin_inherited(pref);
+                });
+            }
+            if (area_name == 'detail' && 'sd_bar' in changed) {
+                changed.sd_sticky = changed.sd_bar == 'off' ? 'off' : 'on';
+            }
             this.save_changes(changed);
             NEWSBLUR.reader.apply_story_styling(true);
             return;
@@ -2113,6 +2299,11 @@ NEWSBLUR.Appearance = {
             if (ip.indexOf('large-') === 0) return 'large';
             if (values[is_split ? 'ss_image' : 'st_image'] == 'square') return 'small';
             return 'medium';
+        }
+        if (virtual_key == 'st_image_side' || virtual_key == 'ss_image_side') {
+            var side_is_split = virtual_key == 'ss_image_side';
+            var side_ip = String(values[side_is_split ? 'ss_image_preview' : 'image_preview'] || 'small-right');
+            return side_ip.indexOf('-left') !== -1 ? 'left' : 'right';
         }
         if (virtual_key == 'sm_image_toggle') {
             return values.sm_image == 'none' ? 'none' : 'show';
@@ -2132,6 +2323,11 @@ NEWSBLUR.Appearance = {
             if (ip.indexOf('large-') === 0) return 'large';
             if (baseline[is_split ? 'ss_image' : 'st_image'] == 'square') return 'small';
             return 'medium';
+        }
+        if (virtual_key == 'st_image_side' || virtual_key == 'ss_image_side') {
+            var side_is_split = virtual_key == 'ss_image_side';
+            var side_ip = String(baseline[side_is_split ? 'ss_image_preview' : 'image_preview'] || 'small-right');
+            return side_ip.indexOf('-left') !== -1 ? 'left' : 'right';
         }
         if (virtual_key == 'sm_image_toggle') {
             return baseline.sm_image == 'none' ? 'none' : 'show';
@@ -2171,6 +2367,16 @@ NEWSBLUR.Appearance = {
                 changed[shape_pref] = 'tall';
             }
             reset = true;
+        } else if (virtual_key == 'st_image_side' || virtual_key == 'ss_image_side') {
+            var side_is_split = virtual_key == 'ss_image_side';
+            var side_area = side_is_split ? 'split' : 'titles';
+            var side_ip_pref = side_is_split ? 'ss_image_preview' : 'image_preview';
+            var existing_ip = String(this.effective_pref(side_ip_pref, side_area) || 'small-right');
+            if (existing_ip != 'none') {
+                var size = existing_ip.indexOf('large-') === 0 ? 'large' : 'small';
+                changed[side_ip_pref] = size + '-' + (value == 'left' ? 'left' : 'right');
+                reset = true;
+            }
         } else if (virtual_key == 'sm_image_toggle') {
             if (value == 'none') {
                 changed.sm_image = 'none';
@@ -2190,6 +2396,7 @@ NEWSBLUR.Appearance = {
         }
         var self = this;
         _.each(_.keys(changed), function (pref) {
+            self.pin_inherited(pref);
             self.pin_customize_key(area_name, pref);
         });
         this.save_changes(changed);
@@ -2617,9 +2824,12 @@ NEWSBLUR.Appearance = {
                 var $row = row(control.label, control.icon, $options);
                 if (control.virtual) {
                     $row.addClass('NB-appearance-control-' + control.virtual);
+                } else if (control.control_key) {
+                    $row.addClass('NB-appearance-control-' + control.control_key);
                 } else if (control.pref || control.key) {
                     $row.addClass('NB-appearance-control-' + (control.pref || area.prefix + '_' + control.key));
-                } else if (control.toggles) {
+                }
+                if (control.toggles) {
                     $row.addClass('NB-appearance-control-show');
                 }
                 if (control.switches || control.wraps) $row.addClass('NB-appearance-control-wraps');
@@ -2796,11 +3006,34 @@ NEWSBLUR.Appearance = {
                 $option.attr({ 'aria-label': label, title: label });
                 $option.find('span').each(function () { this.textContent = label; });
             }
+            if (pref == 'ss_place' || pref == 'st_place') {
+                var is_wire_place = style.name == 'wire';
+                var place_preview_pref = pref == 'ss_place' ? 'ss_content_preview' : 'show_content_preview';
+                var hide_middle = is_wire_place || values[place_preview_pref] == 'title';
+                var hide_split = is_wire_place;
+                var place_label = is_wire_place ?
+                    (choice == 'above' ? gettext('Start') : choice == 'below' ? gettext('End') : choice == 'split' ? gettext('Split') : gettext('Middle')) :
+                    (choice == 'above' ? gettext('Above') : choice == 'between' ? gettext('Middle') : choice == 'split' ? gettext('Split') : gettext('Below'));
+                $option.attr({ 'aria-label': place_label, title: place_label });
+                $option.find('span').each(function () { this.textContent = place_label; });
+                var place_visible = (!hide_middle || choice != 'between') && (!hide_split || choice != 'split');
+                $option.toggle(place_visible);
+                if (!place_visible) active = false;
+                if (choice == 'below') {
+                    if (hide_middle && String(value) == 'between') active = true;
+                    if (hide_middle && String(expected) == 'between') is_def = true;
+                    if (hide_split && String(value) == 'split') active = true;
+                    if (hide_split && String(expected) == 'split') is_def = true;
+                }
+            }
             if (pref == 'ss_site' || pref == 'st_site' || pref == 'sg_site' || pref == 'sm_site') {
                 $option.toggle(!!site_name);
             }
-            if (pref == 'sd_sticky') {
-                $option.toggle(style.name == 'standard');
+            if (pref == 'sd_bar' && choice == 'scroll') {
+                $option.toggle(style.name != 'standard');
+            }
+            if (pref == 'sd_bar_title') {
+                $option.toggle(values.sd_bar != 'off');
             }
             if (pref == 'sg_aspect' && fixed_grid_aspect) {
                 var keep_choice = choice == 'none' || choice == String(value) || (value == 'none' && choice == '16x10');
@@ -2839,11 +3072,28 @@ NEWSBLUR.Appearance = {
                 .attr('aria-pressed', visible && active ? 'true' : 'false');
         });
 
+        var fixed_titles_place = this.is_linear_area(area_name) && (
+            _.contains(['timeline', 'dateline', 'block', 'cover', 'duplex'], style.name) ||
+            (style.name == 'gazette' && variant.id == 'front-page') ||
+            (style.name == 'card' && variant.id == 'banner')
+        );
         // Contextual control visibility per area.
         if (area_name == 'feeds') {
             $root.find('.NB-appearance-control-feed_font').toggle(style.name != 'terminal');
         } else if (area_name == 'split') {
+            var split_single = values.ss_list_style == 'single' && !$('body').hasClass('NB-mobile');
+            var split_has_site = values.ss_siteicon == 'on' || (site_name && values.ss_site == 'on');
+            var split_has_byline = style.name == 'wire' ?
+                split_has_site :
+                (split_has_site || values.ss_author == 'on' || values.ss_time == 'on');
+            $root.find('.NB-appearance-control-ss_place').toggle(!fixed_titles_place && !split_single && split_has_byline);
+            var split_order_visible = values.ss_author == 'on' && values.ss_time == 'on' &&
+                style.name != 'dateline' && values.ss_meta != 'time' && !split_single;
+            $root.find('.NB-appearance-control-ss_order').toggle(split_order_visible);
             $root.find('.NB-appearance-control-ss_image_tier').toggle(style.name != 'wire');
+            $root.find('.NB-appearance-control-ss_image_side').toggle(
+                style.name != 'wire' && !fixed_titles_image && values.ss_image_preview != 'none'
+            );
             $root.find('.NB-appearance-control-ss_content_preview').toggle(style.name != 'cover');
             $root.find('.NB-appearance-control-ss_font').toggle(style.name != 'terminal');
             $root.find('.NB-appearance-control-story_pane_anchor').toggle(!$('body').hasClass('NB-mobile'));
@@ -2858,7 +3108,19 @@ NEWSBLUR.Appearance = {
             }
             $root.find('.NB-appearance-control-ss_column').toggle(split_column_visible);
         } else if (area_name == 'titles') {
+            var titles_single = values.list_style == 'single' && !$('body').hasClass('NB-mobile');
+            var titles_has_site = values.st_siteicon == 'on' || (site_name && values.st_site == 'on');
+            var titles_has_byline = style.name == 'wire' ?
+                titles_has_site :
+                (titles_has_site || values.st_author == 'on' || values.st_time == 'on');
+            $root.find('.NB-appearance-control-st_place').toggle(!fixed_titles_place && !titles_single && titles_has_byline);
+            var titles_order_visible = values.st_author == 'on' && values.st_time == 'on' &&
+                style.name != 'dateline' && values.st_meta != 'time' && !titles_single;
+            $root.find('.NB-appearance-control-st_order').toggle(titles_order_visible);
             $root.find('.NB-appearance-control-st_image_tier').toggle(style.name != 'wire');
+            $root.find('.NB-appearance-control-st_image_side').toggle(
+                style.name != 'wire' && !fixed_titles_image && values.image_preview != 'none'
+            );
             $root.find('.NB-appearance-control-show_content_preview').toggle(style.name != 'cover');
             $root.find('.NB-appearance-control-feed_font').toggle(style.name != 'terminal');
             var titles_column_visible = !$('body').hasClass('NB-mobile');
@@ -2887,6 +3149,10 @@ NEWSBLUR.Appearance = {
                 return setting.switched && values[setting.pref] == 'on';
             });
             $root.find('.NB-appearance-control-sd_actionrest').toggle(has_actions);
+            var bar_shown = values.sd_bar != 'off' || style.name == 'standard';
+            $root.find('.NB-appearance-control-sd_bar_color').toggle(bar_shown);
+            $root.find('.NB-appearance-control-sd_bar_size').toggle(bar_shown);
+            $root.find('.NB-appearance-control-sd_bar_show').toggle(bar_shown);
             this.mark_story_positions($root);
             $root.find('.NB-appearance-group-layout-split').toggle(layout == 'split');
         }
@@ -3118,12 +3384,26 @@ NEWSBLUR.Appearance = {
 
     pin_inherited: function (pref) {
         var self = this;
-        _.each(['titles', 'split'], function (area_name) {
+        _.each(['titles', 'split', 'magazine', 'grid'], function (area_name) {
             _.each(self.settings(area_name), function (setting) {
-                if (setting.inherit == pref && !NEWSBLUR.Preferences[setting.pref]) {
-                    var inherited = NEWSBLUR.Preferences[pref] !== undefined ? NEWSBLUR.Preferences[pref] : setting.def;
+                var current = NEWSBLUR.Preferences[setting.pref];
+                var is_unset = current === undefined || current === null || current === '';
+                if (!is_unset) return;
+                if (setting.inherit == pref) {
+                    var inherited = self.global_value(setting);
                     if (inherited !== undefined) {
                         NEWSBLUR.assets.preference(setting.pref, inherited);
+                    }
+                } else if (pref == 'show_content_preview' && (setting.pref == 'sm_preview' || setting.pref == 'sg_preview')) {
+                    var legacy_preview = NEWSBLUR.Preferences.show_content_preview;
+                    if (legacy_preview === 'title' || legacy_preview === 0 || legacy_preview === '0' ||
+                        legacy_preview === false || legacy_preview === 'false') {
+                        NEWSBLUR.assets.preference(setting.pref, 'title');
+                    }
+                } else if (pref == 'image_preview' && (setting.pref == 'sm_image' || setting.pref == 'sg_aspect')) {
+                    var legacy_image = NEWSBLUR.Preferences.image_preview;
+                    if (legacy_image === 'none' || legacy_image === false || legacy_image === 'false') {
+                        NEWSBLUR.assets.preference(setting.pref, 'none');
                     }
                 }
             });
