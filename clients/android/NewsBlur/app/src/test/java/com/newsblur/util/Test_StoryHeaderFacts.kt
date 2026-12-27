@@ -2,7 +2,9 @@ package com.newsblur.util
 
 import com.newsblur.domain.Story
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -64,5 +66,37 @@ class Test_StoryHeaderFacts {
 
         assertNull(StoryHeaderFacts.leadImage(Story.guessStoryThumbnailURL(video)))
         assertEquals("https://example.com/lead.jpg", StoryHeaderFacts.leadImage(Story.guessStoryThumbnailURL(photo)))
+    }
+
+    @Test
+    fun test_hero_image_minimum_size_enforces_250x120_threshold() {
+        assertTrue(StoryHeaderFacts.isQualifyingLeadSize(250, 120))
+        assertTrue(StoryHeaderFacts.isQualifyingLeadSize(1200, 800))
+        assertFalse(StoryHeaderFacts.isQualifyingLeadSize(249, 120))
+        assertFalse(StoryHeaderFacts.isQualifyingLeadSize(250, 119))
+        assertFalse(StoryHeaderFacts.isQualifyingLeadSize(140, 105))
+        assertFalse(StoryHeaderFacts.isQualifyingLeadSize(0, 0))
+    }
+
+    @Test
+    fun test_lead_image_candidates_preserve_order_skip_youtube_and_deduplicate_secure_primary() {
+        val candidates =
+            StoryHeaderFacts.leadImages(
+                thumbnailUrl = "https://secure.example/tiny",
+                imageUrls =
+                    listOf(
+                        "http://example.com/tiny.jpg",
+                        "https://img.youtube.com/vi/abc123/0.jpg",
+                        "https://example.com/hero.jpg",
+                        "https://example.com/hero.jpg",
+                    ),
+            )
+        assertEquals(listOf("https://secure.example/tiny", "https://example.com/hero.jpg"), candidates)
+
+        // When no thumbnailUrl was stored, imageUrls[0] is still included as the first candidate.
+        assertEquals(
+            listOf("https://example.com/first.jpg", "https://example.com/second.jpg"),
+            StoryHeaderFacts.leadImages(null, listOf("https://example.com/first.jpg", "https://example.com/second.jpg")),
+        )
     }
 }

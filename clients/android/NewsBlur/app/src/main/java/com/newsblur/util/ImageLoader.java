@@ -2,6 +2,7 @@ package com.newsblur.util;
 
 import java.io.File;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.concurrent.ExecutorService;
@@ -18,6 +19,7 @@ import android.widget.RemoteViews;
 
 import com.newsblur.R;
 import com.newsblur.network.APIConstants;
+import com.newsblur.view.StoryLeadImageView;
 import com.newsblur.view.StoryThumbnailView;
 
 import dagger.hilt.android.internal.managers.FragmentComponentManager;
@@ -34,6 +36,17 @@ public class ImageLoader {
     // some image loads can happen after the imageview in question is already reused for some other image. keep
     // track of what image each view wants so that when it comes time to load them, they aren't stale
 	private final Map<ImageView, String> imageViewMappings = Collections.synchronizedMap(new WeakHashMap<ImageView, String>());
+
+    // ImageLoader.java caches original source pixel dimensions (before power-of-two downsampling) so
+    // StoryLeadImageView.kt / ReadingStoryHeader.kt can enforce the 250x120 minimum hero image rule accurately.
+    private final Map<String, int[]> sourceDimensions = Collections.synchronizedMap(
+            new LinkedHashMap<String, int[]>(64, 0.75f, true) {
+                @Override
+                protected boolean removeEldestEntry(Map.Entry<String, int[]> eldest) {
+                    return size() > 256;
+                }
+            }
+    );
 
 	private ImageLoader(FileCache fileCache, int emptyRID, int minImgHeight, boolean hideMissing, long memoryCacheSize) {
         this.memoryCache = new MemoryCache(memoryCacheSize);
@@ -54,6 +67,16 @@ public class ImageLoader {
     public static ImageLoader asThumbnailLoader(Context context, FileCache chainedCache) {
         return new ImageLoader(chainedCache, android.R.color.transparent, UIUtils.dp2px(context, 32), false, (Runtime.getRuntime().maxMemory()/8));
     }
+
+    /**
+     * ImageLoader.java dedicated to Story Detail hero images (ReadingStoryHeader.kt): uses an isolated memory
+     * cache so small story-list/cluster thumbnails don't alias hero images, and passes every decoded image
+     * through to StoryLeadImageView.kt so ReadingStoryHeader.kt enforces the 250x120 pixel threshold uniformly
+     * across screen densities.
+     */
+    public static ImageLoader asLeadImageLoader(Context context, FileCache chainedCache) {
+        return new ImageLoader(chainedCache, android.R.color.transparent, 1, false, (Runtime.getRuntime().maxMemory()/8));
+    }
 	
     public PhotoToLoad displayImage(String url, ImageView imageView) {
         // ImageLoader.java shows an icon already in memory at once. A list that rebinds its rows,
@@ -65,7 +88,7 @@ public class ImageLoader {
             if (cached != null && cached.getHeight() >= minImgHeight) {
                 imageViewMappings.put(imageView, fullUrl);
                 imageView.setVisibility(View.VISIBLE);
-                imageView.setImageBitmap(cached);
+                deliverBitmap(imageView, fullUrl, cached);
                 PhotoToLoad shown = new PhotoToLoad(fullUrl, imageView, imageView.getHeight(), false);
                 shown.cancel = true;
                 return shown;
@@ -249,10 +272,21 @@ public class ImageLoader {
                 }
             } else {
                 photoToLoad.imageView.setVisibility(View.VISIBLE);
-                photoToLoad.imageView.setImageBitmap(bitmap);
+                deliverBitmap(photoToLoad.imageView, photoToLoad.url, bitmap);
 			}
 		}
 	}
+
+    private void deliverBitmap(ImageView view, String url, Bitmap bitmap) {
+        if (view instanceof StoryLeadImageView) {
+            int[] dims = sourceDimensions.get(url);
+            int sourceWidth = (dims != null && dims.length == 2) ? dims[0] : bitmap.getWidth();
+            int sourceHeight = (dims != null && dims.length == 2) ? dims[1] : bitmap.getHeight();
+            ((StoryLeadImageView) view).setImageBitmap(bitmap, sourceWidth, sourceHeight);
+        } else {
+            view.setImageBitmap(bitmap);
+        }
+    }
 
     /**
      * Directly access a previously cached image's bitmap.  This method is *not* for use
@@ -289,12 +323,21 @@ public class ImageLoader {
         // the only reliable way to check a cached file is to try decoding it. the util method will
         // return null if it fails
         File f = fileCache.getCachedFile(url);
+        recordSourceDimensions(url, f);
         return UIUtils.decodeImage(f, maxDimPX);
     }
 
     private Bitmap getImageFromNetwork(String url, int maxDimPX) {
         fileCache.cacheFile(url);
         File f = fileCache.getCachedFile(url);
+        recordSourceDimensions(url, f);
         return UIUtils.decodeImage(f, maxDimPX);
+    }
+
+    private void recordSourceDimensions(String url, File f) {
+        int[] dims = UIUtils.decodeImageBounds(f);
+        if (dims != null) {
+            sourceDimensions.put(url, dims);
+        }
     }
 }

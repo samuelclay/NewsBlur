@@ -96,8 +96,10 @@ class ReadingStoryHeader(
         val firstTag: String?,
         /** Minutes to read, or null until the story's text has arrived. */
         val readingMinutes: Int?,
-        val leadImage: String?,
-    )
+        val leadImages: List<String> = emptyList(),
+    ) {
+        val leadImage: String? get() = leadImages.firstOrNull()
+    }
 
     private val context: Context = binding.root.context
     private val palette = StoryHeaderPalette.colors(context, theme)
@@ -129,7 +131,7 @@ class ReadingStoryHeader(
 
     init {
         listOf(binding.readingItemLeadBehind, binding.readingItemLeadInside, binding.readingItemLeadBelow).forEach { view ->
-            view.onLoaded = { loaded -> onLeadLoaded(view, loaded) }
+            view.onLoaded = { loaded, sourceWidth, sourceHeight -> onLeadLoaded(view, loaded, sourceWidth, sourceHeight) }
         }
         // In fragment_readingitem.xml a longer title or failed image can leave the header's bounds unchanged.
         binding.readingItemHeader.addOnLayoutChangeListener { header, _, _, _, _, _, _, _, _ ->
@@ -161,6 +163,13 @@ class ReadingStoryHeader(
     val tint: String get() = appearance.value("sd_tint")
 
     private fun isOnDarkHeader(layout: StoryHeaderLayout): Boolean = palette.isDarkGround(layout, tint)
+
+    /** The active hero candidate URL from [leadImages], skipping any that failed or were below 250x120. */
+    fun activeLeadImage(leadImages: List<String>): String? =
+        if (layout.lead == StoryHeaderLead.NONE) null else leadImages.firstOrNull { it !in failedLeads }
+
+    /** Whether the header draws a lead image from [leadImages] itself, so the story should not show it a second time. */
+    fun drawsLead(leadImages: List<String>): Boolean = activeLeadImage(leadImages) != null
 
     /** Whether the header draws [leadImage] itself, so the story should not show it a second time. */
     fun drawsLead(leadImage: String?): Boolean = layout.lead != StoryHeaderLead.NONE && leadImage != null && leadImage !in failedLeads
@@ -203,7 +212,7 @@ class ReadingStoryHeader(
         val siteInk = palette.siteInk(site, ground)
         val hasSite = !story.siteTitle.isNullOrEmpty()
         val spacing = SpacingStyle.fromStored(appearance.value("sd_spacing"))
-        val hasLead = drawsLead(story.leadImage)
+        val hasLead = drawsLead(story.leadImages)
         val isNarrowCard = binding.readingItemHeaderFrame.width in 1 until dp(NARROW_CARD_DP)
         val metrics = densityMetrics(layout, variant, spacing, isWide, hasLead, isNarrowCard)
 
@@ -1193,7 +1202,7 @@ class ReadingStoryHeader(
             }
             StoryHeaderLayout.FRONT -> groundBelow = null
             StoryHeaderLayout.COVER -> {
-                if (drawsLead(story.leadImage)) {
+                if (drawsLead(story.leadImages)) {
                     header.minimumHeight = dp(metrics.coverMinHeightDp)
                 }
                 header.gravity = Gravity.BOTTOM
@@ -1409,7 +1418,7 @@ class ReadingStoryHeader(
                     }
             }
             StoryHeaderLayout.OVERLAP -> {
-                val hasLead = drawsLead(story.leadImage)
+                val hasLead = drawsLead(story.leadImages)
                 val r = dpf(14f)
                 b.readingItemHeaderFrame.setPadding(dp(14), dp(metrics.frameTopPadDp), dp(14), dp(metrics.frameBottomPadDp))
                 if (hasLead) {
@@ -1706,7 +1715,7 @@ class ReadingStoryHeader(
                 StoryHeaderLead.INSIDE to b.readingItemLeadInside,
                 StoryHeaderLead.BELOW to b.readingItemLeadBelow,
             )
-        val url = story.leadImage?.takeIf { drawsLead(it) }
+        val url = activeLeadImage(story.leadImages)
         val activeLeadPlace =
             if (layout == StoryHeaderLayout.SPLITHERO && isWide) StoryHeaderLead.INSIDE else layout.lead
         views.forEach { (place, view) ->
@@ -1866,24 +1875,18 @@ class ReadingStoryHeader(
     private fun onLeadLoaded(
         view: StoryLeadImageView,
         loaded: Boolean,
+        sourceWidth: Int,
+        sourceHeight: Int,
     ) {
         val url = view.getTag(R.id.story_header_lead_url) as? String ?: return
         leadRequests.remove(view)
-        if (loaded) return
-        // The story keeps its own copy of an image the header could not draw.
+        if (loaded && StoryHeaderFacts.isQualifyingLeadSize(sourceWidth, sourceHeight)) return
+        // The story keeps its own copy of an image the header could not draw or that is below 250x120.
         if (failedLeads.add(url)) {
             hideLeadView(view)
-            if (view === binding.readingItemLeadBehind && layout == StoryHeaderLayout.COVER) {
-                val fallbackMetrics =
-                    densityMetrics(
-                        layout = layout,
-                        variant = variant,
-                        spacing = SpacingStyle.fromStored(appearance.value("sd_spacing")),
-                        isWide = isWide(),
-                        hasLead = false,
-                    )
-                binding.readingItemHeader.minimumHeight = dp(fallbackMetrics.coverMinHeightDp)
-                binding.readingItemHeader.updatePadding(top = dp(fallbackMetrics.topDp))
+            val story = applied
+            if (story != null) {
+                apply(story)
             }
             onLeadChanged?.invoke()
         }

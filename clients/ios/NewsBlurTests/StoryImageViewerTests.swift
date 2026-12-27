@@ -259,9 +259,11 @@ final class Test_StoryImageViewer: XCTestCase {
             + String(script[markStart.lowerBound..<markEnd.lowerBound])
         let headerCSSStart = try XCTUnwrap(css.range(of: "/* = Header layouts = */"))
         let headerCSS = String(css[headerCSSStart.lowerBound...])
-        let png = UIGraphicsImageRenderer(size: CGSize(width: 24, height: 16)).image { ctx in
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let png = UIGraphicsImageRenderer(size: CGSize(width: 300, height: 180), format: format).image { ctx in
             UIColor.systemTeal.setFill()
-            ctx.fill(CGRect(x: 0, y: 0, width: 24, height: 16))
+            ctx.fill(CGRect(x: 0, y: 0, width: 300, height: 180))
         }
         let dataURL = "data:image/png;base64," + (try XCTUnwrap(png.pngData())).base64EncodedString()
         web.loadHTMLString("""
@@ -436,6 +438,177 @@ final class Test_StoryImageViewer: XCTestCase {
             window.linkClicks;
         """) as? Int
         XCTAssertEqual(linkFallbackClicks, 1)
+    }
+
+    // StoryImageViewerTests.swift verifies the 250x120 minimum natural-pixel gate for hero lead images:
+    // small images stay visible inline in #NB-story, the header promotes the next qualifying candidate
+    // from data-lead-candidates, and falls back to the no-image header when no candidate qualifies.
+    @MainActor func test_headerLeadImageRejectsSmallImagesAndFallsBackToNextCandidate() async throws {
+        func makeDataURL(width: Int, height: Int, color: UIColor) throws -> String {
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 1
+            let image = UIGraphicsImageRenderer(size: CGSize(width: width, height: height), format: format).image { ctx in
+                color.setFill()
+                ctx.fill(CGRect(x: 0, y: 0, width: width, height: height))
+            }
+            return "data:image/png;base64," + (try XCTUnwrap(image.pngData())).base64EncodedString()
+        }
+
+        let tinyURL = try makeDataURL(width: 140, height: 105, color: .systemRed)
+        let exactMinURL = try makeDataURL(width: 250, height: 120, color: .systemGreen)
+        let narrowFailURL = try makeDataURL(width: 249, height: 120, color: .systemOrange)
+        let shortFailURL = try makeDataURL(width: 250, height: 119, color: .systemPurple)
+        let heroURL = try makeDataURL(width: 320, height: 180, color: .systemBlue)
+
+        let web = WKWebView(frame: CGRect(x: 0, y: 0, width: 390, height: 844), configuration: WKWebViewConfiguration())
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previousWindow = scene.windows.first { $0.isKeyWindow }
+        let window = UIWindow(windowScene: scene)
+        let root = UIViewController()
+        window.rootViewController = root
+        window.makeKeyAndVisible()
+        root.view.addSubview(web)
+        defer {
+            web.stopLoading()
+            window.isHidden = true
+            previousWindow?.makeKey()
+        }
+
+        let scriptURL = try XCTUnwrap(Bundle.main.url(forResource: "storyDetailView", withExtension: "js"))
+        let script = try String(contentsOf: scriptURL, encoding: .utf8)
+        let cssURL = try XCTUnwrap(Bundle.main.url(forResource: "storyDetailView", withExtension: "css"))
+        let css = try String(contentsOf: cssURL, encoding: .utf8)
+        let imageStart = try XCTUnwrap(script.range(of: "var newsblur_image_sequence"))
+        let imageEnd = try XCTUnwrap(script.range(of: "$('a.NB-show-profile')", range: imageStart.lowerBound..<script.endIndex))
+        let markStart = try XCTUnwrap(script.range(of: "// storyDetailView.js: expose the visible header lead area"))
+        let markEnd = try XCTUnwrap(script.range(of: "function setImage(img)", range: markStart.lowerBound..<script.endIndex))
+        let leadScript = String(script[imageStart.lowerBound..<imageEnd.lowerBound]) + "\n"
+            + String(script[markStart.lowerBound..<markEnd.lowerBound])
+        let headerCSSStart = try XCTUnwrap(css.range(of: "/* = Header layouts = */"))
+        let headerCSS = String(css[headerCSSStart.lowerBound...])
+
+        let candidatesJSON = StoryHeaderLayout.escape(StoryHeaderLayout.leadImageCandidatesJSON([
+            (named: tinyURL, drawn: tinyURL),
+            (named: heroURL, drawn: heroURL),
+        ]))
+        web.loadHTMLString("""
+        <html><head><meta name="viewport" content="width=device-width,initial-scale=1">
+        <meta name="newsblur-story-load" content="load-size">
+        <style>body{margin:0;}\(headerCSS)</style></head>
+        <body class="NB-iphone NB-sd-header-overlap">
+        <div id="NB-header-container">
+          <div class="NB-header NB-has-lead" data-lead="\(tinyURL)" data-lead-source="\(tinyURL)" data-lead-candidates="\(candidatesJSON)" data-lead-label="Open lead image" style="--sd-lead: url(&quot;\(tinyURL)&quot;);">
+            <div class="NB-header-inner">
+              <div class="NB-story-title"><a href="https://example.com/post" class="NB-story-permalink">Desk Build</a></div>
+              <div class="NB-feed-story-lead NB-feed-story-lead-inside" aria-hidden="true"></div>
+            </div>
+            <div class="NB-feed-story-lead NB-feed-story-lead-below" aria-hidden="true"></div>
+          </div>
+        </div>
+        <div id="NB-story" class="NB-story">
+          <p><img id="tiny-img" src="\(tinyURL)" alt="Tiny thumb"></p>
+          <p><img id="hero-img" src="\(heroURL)" alt="Real bench photo"></p>
+        </div>
+        <script>
+        window.postedImages = [];
+        window.webkit = { messageHandlers: { newsblurStoryImage: { postMessage: function(msg) { window.postedImages.push(msg); } } } };
+        \(leadScript)
+        newsblurMarkLeadImage();
+        </script></body></html>
+        """, baseURL: nil)
+
+        let deadline = CACurrentMediaTime() + SimulatorTestTiming.realWorkTimeout
+        var promoted = false
+        while CACurrentMediaTime() < deadline {
+            if (try? await web.evaluateJavaScript("""
+                document.readyState === 'complete' &&
+                document.getElementById('tiny-img').complete &&
+                document.getElementById('hero-img').complete &&
+                document.querySelector('.NB-header').getAttribute('data-lead') === '\(heroURL)'
+            """)) as? Bool == true {
+                promoted = true
+                break
+            }
+            try await Task.sleep(nanoseconds: 25_000_000)
+        }
+        XCTAssertTrue(promoted, "Header should skip 140x105 candidate #0 and promote 320x180 candidate #1")
+
+        let fallbackRaw = try await web.evaluateJavaScript("""
+            ({
+                hasLead: document.querySelector('.NB-header').classList.contains('NB-has-lead'),
+                tinyMarked: document.getElementById('tiny-img').hasAttribute('data-nb-lead-copy'),
+                heroMarked: document.getElementById('hero-img').hasAttribute('data-nb-lead-copy'),
+                belowLabel: document.querySelector('.NB-feed-story-lead-below').getAttribute('aria-label')
+            })
+        """)
+        let fallbackState = try XCTUnwrap(fallbackRaw as? [String: Any])
+        XCTAssertEqual(fallbackState["hasLead"] as? Bool, true)
+        XCTAssertEqual(fallbackState["tinyMarked"] as? Bool, false, "Rejected small image stays visible inline")
+        XCTAssertEqual(fallbackState["heroMarked"] as? Bool, true, "Promoted candidate #1 is hidden from story body")
+        XCTAssertEqual(fallbackState["belowLabel"] as? String, "Real bench photo")
+
+        // When every candidate is below 250x120 (including 249x120 and 250x119), header falls back to no-image.
+        let smallOnlyJSON = StoryHeaderLayout.leadImageCandidatesJSON([
+            (named: narrowFailURL, drawn: narrowFailURL),
+            (named: shortFailURL, drawn: shortFailURL),
+        ])
+        _ = try await web.evaluateJavaScript("""
+            var header = document.querySelector('.NB-header');
+            header.setAttribute('data-lead', '\(narrowFailURL)');
+            header.setAttribute('data-lead-source', '\(narrowFailURL)');
+            header.setAttribute('data-lead-candidates', \(String(data: try JSONEncoder().encode(smallOnlyJSON), encoding: .utf8)!));
+            header.classList.add('NB-has-lead');
+            var story = document.getElementById('NB-story');
+            story.innerHTML = '<img id="narrow" src="\(narrowFailURL)"><img id="short" src="\(shortFailURL)">';
+            newsblurMarkLeadImage();
+        """)
+        var cleared = false
+        while CACurrentMediaTime() < deadline {
+            if (try? await web.evaluateJavaScript("""
+                document.getElementById('narrow').complete &&
+                document.getElementById('short').complete &&
+                !document.querySelector('.NB-header').classList.contains('NB-has-lead')
+            """)) as? Bool == true {
+                cleared = true
+                break
+            }
+            try await Task.sleep(nanoseconds: 25_000_000)
+        }
+        XCTAssertTrue(cleared, "249x120 and 250x119 must both be rejected and drop NB-has-lead")
+        let noImageRaw = try await web.evaluateJavaScript("""
+            ({
+                narrowMarked: document.getElementById('narrow').hasAttribute('data-nb-lead-copy'),
+                shortMarked: document.getElementById('short').hasAttribute('data-nb-lead-copy'),
+                sdLead: document.querySelector('.NB-header').style.getPropertyValue('--sd-lead')
+            })
+        """)
+        let noImageCheck = try XCTUnwrap(noImageRaw as? [String: Any])
+        XCTAssertEqual(noImageCheck["narrowMarked"] as? Bool, false)
+        XCTAssertEqual(noImageCheck["shortMarked"] as? Bool, false)
+        XCTAssertEqual(noImageCheck["sdLead"] as? String, "")
+
+        // Exact 250x120 boundary qualifies as a hero image.
+        let exactJSON = StoryHeaderLayout.leadImageCandidatesJSON([(named: exactMinURL, drawn: exactMinURL)])
+        _ = try await web.evaluateJavaScript("""
+            var header = document.querySelector('.NB-header');
+            header.setAttribute('data-lead', '\(exactMinURL)');
+            header.setAttribute('data-lead-source', '\(exactMinURL)');
+            header.setAttribute('data-lead-candidates', \(String(data: try JSONEncoder().encode(exactJSON), encoding: .utf8)!));
+            var story = document.getElementById('NB-story');
+            story.innerHTML = '<img id="exact" src="\(exactMinURL)" alt="Boundary">';
+            newsblurMarkLeadImage();
+        """)
+        var exactLoaded = false
+        while CACurrentMediaTime() < deadline {
+            if (try? await web.evaluateJavaScript("document.getElementById('exact').complete && document.getElementById('exact').naturalWidth === 250")) as? Bool == true {
+                exactLoaded = true
+                break
+            }
+            try await Task.sleep(nanoseconds: 25_000_000)
+        }
+        XCTAssertTrue(exactLoaded)
+        let exactHasLead = try await web.evaluateJavaScript("document.querySelector('.NB-header').classList.contains('NB-has-lead') && document.getElementById('exact').hasAttribute('data-nb-lead-copy')") as? Bool
+        XCTAssertEqual(exactHasLead, true, "250x120 must qualify as a hero image")
     }
 
     @MainActor func test_tallImageFitsBelowStatusBarWhenSafeAreaChanges() throws {

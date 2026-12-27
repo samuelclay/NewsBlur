@@ -337,9 +337,12 @@ function NB_canonical_image_url(raw_url) {
 }
 
 function NB_mark_lead_image() {
+    var imgs = document.querySelectorAll('.NB-story img');
+    for (var j = 0, total = imgs.length; j < total; j++) {
+        imgs[j].classList.remove('NB-feed-story-lead-copy');
+    }
     var lead = document.body && document.body.getAttribute('data-nb-lead');
     if (!lead) return;
-    var imgs = document.querySelectorAll('.NB-story img');
     var lead_canonical = NB_canonical_image_url(lead);
     var resized_match = null;
     for (var i = 0, len = imgs.length; i < len; i++) {

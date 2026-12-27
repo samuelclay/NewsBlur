@@ -246,6 +246,10 @@ class ReadingItemFragment :
     private val clusterThumbnailLoader by lazy(
         LazyThreadSafetyMode.NONE,
     ) { ImageLoader.asThumbnailLoader(requireContext(), storyImageCache) }
+    private val leadImageLoader by lazy(
+        LazyThreadSafetyMode.NONE,
+    ) { ImageLoader.asLeadImageLoader(requireContext(), storyImageCache) }
+    private var storyImageUrls: List<String> = emptyList()
 
     // these three flags are progressively set by async callbacks and unioned
     // to set isLoadFinished, when we trigger any final UI tricks.
@@ -334,6 +338,18 @@ class ReadingItemFragment :
         hasSavedScrollPosition = savedScrollPosRel > 0f || savedScrollPosPx > 0
 
         story?.let { storyHighlights.addAll(it.highlights) }
+        story?.let { currentStory ->
+            lifecycleScope.launch {
+                val urls = withContext(Dispatchers.IO) { dbHelper.getStoryImageUrls(currentStory.storyHash) }
+                if (story === currentStory && urls != storyImageUrls) {
+                    storyImageUrls = urls
+                    if (view != null) {
+                        refreshStoryHeader()
+                        applyStoryBodyClasses()
+                    }
+                }
+            }
+        }
         if (restoredFromBundle) {
             story?.let { bundledStory ->
                 lifecycleScope.launch {
@@ -479,16 +495,29 @@ class ReadingItemFragment :
     private var pendingLeadImageRequest = false
 
     private fun storyHeader(): ReadingStoryHeader =
-        storyHeader ?: ReadingStoryHeader(binding, readerAppearance, prefsRepo.getResolvedTheme(requireContext()), clusterThumbnailLoader).also {
-            // The story's page shows its own copy of the lead image again if the header could not draw it.
+        storyHeader ?: ReadingStoryHeader(binding, readerAppearance, prefsRepo.getResolvedTheme(requireContext()), leadImageLoader).also {
+            // The story's page shows its own copy of a rejected/failed lead image and hides any promoted fallback.
             it.onLeadChanged = ::applyStoryBodyClasses
             it.onLeadTapped = { leadView, url -> openLeadImage(leadView, url, showActions = false) }
             it.onLeadLongPressed = { leadView, url -> openLeadImage(leadView, url, showActions = true) }
             storyHeader = it
         }
 
-    /** The story's lead image: its first image, which a header layout may draw itself (util/StoryHeaderLayout.kt). */
-    private fun leadImage(): String? = StoryHeaderFacts.leadImage(story?.thumbnailUrl)
+    /** Ordered hero image candidates for this story (util/StoryHeaderLayout.kt). */
+    private fun leadImages(): List<String> =
+        StoryHeaderFacts.leadImages(
+            thumbnailUrl = story?.thumbnailUrl,
+            imageUrls = storyImageUrls.ifEmpty { story?.imageUrls?.toList() },
+        )
+
+    /** The candidate URL the header is currently drawing, or null if none qualifies. */
+    private fun activeLeadImage(): String? {
+        val candidates = leadImages()
+        val header = storyHeader
+        if (header != null) return header.activeLeadImage(candidates)
+        val effectiveLayout = StoryHeaderLayout.effective(readerAppearance.value("sd_header"), readerAppearance.value("sd_variant"))
+        return if (effectiveLayout.lead != StoryHeaderLead.NONE) candidates.firstOrNull() else null
+    }
 
     /**
      * The classes on the story page's body: one for each Style choice, and one more while the header draws the
@@ -496,14 +525,23 @@ class ReadingItemFragment :
      */
     private fun storyBodyClasses(): String {
         val choices = readerAppearance.storyBodyClasses()
-        val effectiveLayout = StoryHeaderLayout.effective(readerAppearance.value("sd_header"), readerAppearance.value("sd_variant"))
-        val drawsLead = storyHeader?.drawsLead(leadImage()) ?: (effectiveLayout.lead != StoryHeaderLead.NONE && leadImage() != null)
+        val drawsLead = activeLeadImage() != null
         return if (drawsLead) "$choices ${StoryHeaderLayout.LEAD_DRAWN_CLASS}" else choices
     }
 
     private fun applyStoryBodyClasses() {
         val classes = org.json.JSONObject.quote(storyBodyClasses())
-        readingWebview?.evaluateJavascript("document.body.className = $classes;", null)
+        val activeLead = activeLeadImage()
+        val leadScript =
+            if (!activeLead.isNullOrEmpty()) {
+                "document.body.setAttribute('data-nb-lead', ${org.json.JSONObject.quote(activeLead)});"
+            } else {
+                "document.body.removeAttribute('data-nb-lead');"
+            }
+        readingWebview?.evaluateJavascript(
+            "if (document.body) { document.body.className = $classes; $leadScript } if (typeof NB_mark_lead_image === 'function') { NB_mark_lead_image(); }",
+            null,
+        )
     }
 
     /** Lays the header out again once something only it shows has arrived: the story's text or its site's address. */
@@ -574,7 +612,7 @@ class ReadingItemFragment :
                     classifier?.authors?.get(story.authors) in listOf(Classifier.LIKE, Classifier.DISLIKE, Classifier.SUPER_DISLIKE),
                 firstTag = story.tags?.firstOrNull(),
                 readingMinutes = readingMinutesForHeader(header.layout),
-                leadImage = leadImage(),
+                leadImages = leadImages(),
             ),
         )
     }
@@ -2550,7 +2588,7 @@ class ReadingItemFragment :
             )
         // ReadingItemFragment.kt reads the header's state here, on the main thread, for the page built off it.
         val bodyClasses = storyBodyClasses()
-        val leadImage = leadImage()
+        val leadImage = activeLeadImage()
         documentRenderer.submit(
             scope = viewLifecycleOwner.lifecycleScope,
             request = request,
