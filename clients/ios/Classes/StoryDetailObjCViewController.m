@@ -572,6 +572,21 @@
     // StoryDetailObjCViewController.m can receive a departing split column's disappearance after its reader has moved,
     // or a SwiftUI inline List/Magazine/Grid host updating around a tall active story.
     if (isOwnedActiveArticle && (isVisibleCompactReader || isOwnedExpandedReader || isOwnedInlineReader)) return;
+
+    UINavigationController *feedsNav = appDelegate.feedsNavigationController;
+    BOOL isRetainedInCurrentFeedList = self.parentViewController == pages &&
+        self.isPhoneOrCompact &&
+        self.hasStory &&
+        !self.webView.hidden &&
+        self.readyStoryLoadGeneration == self.storyLoadGeneration &&
+        self.activeStoryId.length > 0 &&
+        feedsNav != nil &&
+        feedsNav.topViewController == appDelegate.feedDetailViewController &&
+        appDelegate.feedDetailViewController != nil &&
+        [appDelegate.storiesCollection locationOfStoryId:self.activeStoryId] >= 0;
+    // StoryDetailObjCViewController.m retains painted pages when popping back to Story Titles in the same feed
+    // so re-opening the story or a preloaded neighbor slides in immediately; popping to Feeds or switching feeds still clears.
+    if (isRetainedInCurrentFeedList) return;
     
     if (!appDelegate.showingSafariViewController &&
         appDelegate.feedsNavigationController.visibleViewController != (UIViewController *)appDelegate.shareViewController &&
@@ -4062,6 +4077,18 @@
     }
 }
 
+- (BOOL)isPaintedForPresentationAtViewportSize:(CGSize)viewport {
+    // StoryDetailObjCViewController.m checks that the article is already revealed at the exact target viewport without pending fade or scroll restoration.
+    return self.hasStory &&
+        !self.webView.hidden &&
+        self.webView.alpha > 0.99 &&
+        !self.fadesPreparedStory &&
+        !self.awaitingStoryScrollRestoration &&
+        self.readyStoryLoadGeneration == self.storyLoadGeneration &&
+        fabs(self.webView.bounds.size.width - viewport.width) < 0.5 &&
+        fabs(self.webView.bounds.size.height - viewport.height) < 0.5;
+}
+
 - (void)prepareCurrentStoryForPresentation {
     if (ReaderPerformance.recordsUITestPresentation) NSLog(@"[ReaderPresentation] current page=%p hash=%@ gen=%lu ready=%lu has=%d hidden=%d current=%d", self, self.activeStoryId, (unsigned long)self.storyLoadGeneration, (unsigned long)self.readyStoryLoadGeneration, self.hasStory, self.webView.hidden, [self isCurrentStoryLoad:self.storyLoadGeneration]);
     self.preparingStoryPresentation = YES;
@@ -4105,11 +4132,20 @@
     self.webView.accessibilityElementsHidden = NO;
     if (ReaderPerformance.recordsUITestPresentation) NSLog(@"[ReaderPresentation] fadePreparedStory hash=%@ page=%p gen=%lu", self.activeStoryId, self, (unsigned long)self.storyLoadGeneration);
     // StoryDetailObjCViewController.m reveals only the finished document; native reader controls are already usable.
+    WKWebView *revealingWebView = self.webView;
+    if (!revealingWebView) return;
+    NSUInteger generation = self.storyLoadGeneration;
     NSString *entrance = [NSString stringWithFormat:@"newsblurAnimateStoryEntrance(%@)", ReaderMotion.reduceMotion ? @"true" : @"false"];
-    [self.webView evaluateJavaScript:entrance completionHandler:nil];
-    [UIView animateWithDuration:.14
-                          delay:0 options:UIViewAnimationOptionBeginFromCurrentState | UIViewAnimationOptionAllowUserInteraction
-                     animations:^{ self.webView.alpha = 1; } completion:nil];
+    __weak typeof(self) weakSelf = self;
+    [revealingWebView evaluateJavaScript:entrance completionHandler:^(id _Nullable result, NSError * _Nullable error) {
+        __strong typeof(weakSelf) strongSelf = weakSelf;
+        if (!strongSelf || strongSelf.webView != revealingWebView || ![strongSelf isCurrentStoryLoad:generation]) return;
+        // StoryDetailObjCViewController.m starts the native alpha fade after WebKit schedules its entrance keyframes
+        // so the article smoothly fades in once without blinking back to opacity 0 mid-fade.
+        [UIView animateWithDuration:.18
+                              delay:0 options:UIViewAnimationOptionBeginFromCurrentState | UIViewAnimationOptionAllowUserInteraction
+                         animations:^{ strongSelf.webView.alpha = 1; } completion:nil];
+    }];
 }
 
 - (void)updateReaderMotionPreference {

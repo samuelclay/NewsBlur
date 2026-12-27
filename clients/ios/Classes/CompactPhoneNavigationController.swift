@@ -70,7 +70,13 @@ import UIKit
             }
         }
         // CompactPhoneNavigationController.swift bounds compensation to the measured gap so repeated safe-area callbacks cannot accumulate it.
-        let correctedTop = min(originalTopInset,
+        // During a navigation transition from a collapsed/transparent bar (e.g. StoryPages popping back to FeedDetail),
+        // UIKit may temporarily omit the navigation bar height from native safeAreaInsets until transition completion;
+        // allow bounded upward compensation up to bar.bounds.height so visible rows stay pinned to titleBottom.
+        let maxTopInset = (navigation.transitionCoordinator != nil && !titleIsMinimized)
+            ? originalTopInset + bar.bounds.height
+            : originalTopInset
+        let correctedTop = min(maxTopInset,
                                max(originalTopInset - titleOffset,
                                    inset.top + requiredSafeTop - controller.view.safeAreaInsets.top))
         if abs(inset.top - correctedTop) > 0.5 {

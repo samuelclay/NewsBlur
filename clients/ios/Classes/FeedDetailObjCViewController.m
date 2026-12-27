@@ -1515,7 +1515,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
 
     if (storiesCollection.inSearch && storiesCollection.searchQuery) {
         [self.searchField setText:storiesCollection.searchQuery];
-        [self.storyTitlesTable setContentOffset:CGPointMake(0, 0)];
+        [self.storyTitlesTable setContentOffset:CGPointMake(0, -self.storyTitlesTable.adjustedContentInset.top)];
         [self.storyTitlesHeaderBar setSearchActive:YES];
         if (storiesCollection.savedSearchQuery == nil) {
             [self.searchField becomeFirstResponder];
@@ -1669,6 +1669,16 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     [self.storyTitlesHeaderBar setSourceControlsHidden:unselectedSource];
     BOOL vertical = !unselectedSource && [self usesVerticalStoryToolbar];
     [self.storyTitlesHeaderBar setUsesSystemVerticalBar:vertical];
+    // FeedDetailObjCViewController.m extends under the native vertical-bar title on closed Duo so view.frame.minY
+    // remains 0 before push, during pop, and after pop instead of snapping 0 -> 58 at transition completion,
+    // while keeping non-Duo top-toolbar layouts anchored below the navigation bar via UIRectEdgeBottom.
+    UIRectEdge targetEdges = vertical ? UIRectEdgeAll : UIRectEdgeBottom;
+    if (self.edgesForExtendedLayout != targetEdges) {
+        self.edgesForExtendedLayout = targetEdges;
+    }
+    if (self.extendedLayoutIncludesOpaqueBars != vertical) {
+        self.extendedLayoutIncludesOpaqueBars = vertical;
+    }
 #if !TARGET_OS_MACCATALYST && __IPHONE_OS_VERSION_MAX_ALLOWED >= 270100
     if (@available(iOS 27.1, *)) {
         if (self.settingsBarButton.hidden != vertical) self.settingsBarButton.hidden = vertical;
@@ -4539,7 +4549,9 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         [bottomBorder.bottomAnchor constraintEqualToAnchor:banner.bottomAnchor],
         [bottomBorder.heightAnchor constraintEqualToConstant:1],
 
-        [banner.topAnchor constraintEqualToAnchor:self.storyTitlesHeaderBar.contentTopAnchor],
+        [banner.topAnchor constraintEqualToAnchor:self.storyTitlesHeaderBar.usesSystemVerticalBar
+            ? self.view.safeAreaLayoutGuide.topAnchor
+            : self.storyTitlesHeaderBar.contentTopAnchor],
         [banner.leadingAnchor constraintEqualToAnchor:self.view.leadingAnchor],
         [banner.trailingAnchor constraintEqualToAnchor:self.view.trailingAnchor],
     ]];
@@ -4583,7 +4595,9 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
         }
         [NSLayoutConstraint deactivateConstraints:toRemove];
         [NSLayoutConstraint activateConstraints:@[
-            [self.fetchingBannerView.topAnchor constraintEqualToAnchor:self.storyTitlesHeaderBar.contentTopAnchor]
+            [self.fetchingBannerView.topAnchor constraintEqualToAnchor:self.storyTitlesHeaderBar.usesSystemVerticalBar
+                ? self.view.safeAreaLayoutGuide.topAnchor
+                : self.storyTitlesHeaderBar.contentTopAnchor]
         ]];
     }
 
@@ -4686,10 +4700,12 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
     banner.tag = styleTag;
     self.fetchingBannerView = banner;
 
-    // Position below try-feed banner if it exists, otherwise below the header pill bar
+    // Position below try-feed banner if it exists, otherwise below the header pill bar (or safe area on vertical-bar Duo)
     NSLayoutAnchor *topAnchor = self.tryFeedBannerView
         ? self.tryFeedBannerView.bottomAnchor
-        : self.storyTitlesHeaderBar.contentTopAnchor;
+        : (self.storyTitlesHeaderBar.usesSystemVerticalBar
+            ? self.view.safeAreaLayoutGuide.topAnchor
+            : self.storyTitlesHeaderBar.contentTopAnchor);
 
     NSMutableArray<NSLayoutConstraint *> *constraints = [NSMutableArray arrayWithArray:@[
         [mainStack.topAnchor constraintEqualToAnchor:banner.topAnchor constant:8],
@@ -4776,7 +4792,7 @@ static const CGFloat NBBottomNextFeedHeight = 56.0f;
 
     // Only force scroll position when a banner first appears (inset going from 0 to non-zero)
     if (totalHeight > 0 && previousTop == 0) {
-        [self.storyTitlesTable setContentOffset:CGPointMake(0, -totalHeight) animated:NO];
+        [self.storyTitlesTable setContentOffset:CGPointMake(0, -self.storyTitlesTable.adjustedContentInset.top) animated:NO];
     }
 }
 
@@ -8517,6 +8533,15 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
         appearance.buttonAppearance = buttonAppearance;
         appearance.backButtonAppearance = buttonAppearance;
         appearance.doneButtonAppearance = buttonAppearance;
+        if (self.isPhoneOrCompact) {
+            // FeedDetailObjCViewController.m sets per-item appearances so UIKit cross-fades cleanly with StoryPages on interactive swipe-back.
+            self.navigationItem.standardAppearance = appearance;
+            self.navigationItem.scrollEdgeAppearance = appearance;
+            self.navigationItem.compactAppearance = appearance;
+            if (@available(iOS 15.0, *)) {
+                self.navigationItem.compactScrollEdgeAppearance = appearance;
+            }
+        }
     }
     
     UINavigationBar *bar = self.navigationController.navigationBar;
@@ -8524,16 +8549,39 @@ didEndSwipingSwipingWithState:(MCSwipeTableViewCellState)state
     BOOL sameBackground = current.backgroundColor == appearance.backgroundColor || [current.backgroundColor isEqual:appearance.backgroundColor];
     BOOL sameTitle = current.titleTextAttributes == appearance.titleTextAttributes || [current.titleTextAttributes isEqualToDictionary:appearance.titleTextAttributes];
     BOOL sameButtons = [current.backButtonAppearance.normal.titleTextAttributes isEqualToDictionary:appearance.backButtonAppearance.normal.titleTextAttributes];
+    id<UIViewControllerTransitionCoordinator> transition = self.transitionCoordinator ?: self.navigationController.transitionCoordinator;
+    UIViewController *fromVC = [transition viewControllerForKey:UITransitionContextFromViewControllerKey];
+    BOOL deferSharedBarUpdate = transition != nil && self.isPhoneOrCompact &&
+        (fromVC == appDelegate.storyPagesViewController || transition.initiallyInteractive);
     if (navigationThemeChanged || !sameBackground || !sameTitle || !sameButtons) {
-        // FeedDetailObjCViewController.m keeps repeated theme/layout updates from restarting UIKit's back-button fade.
-        [UIView performWithoutAnimation:^{
-            bar.scrollEdgeAppearance = appearance;
-            bar.standardAppearance = appearance;
-            bar.compactAppearance = appearance;
-            bar.tintColor = toolbarButtonTint;
-            bar.barTintColor = [UINavigationBar appearance].barTintColor;
-            bar.barStyle = ThemeManager.shared.isDarkTheme ? UIBarStyleBlack : UIBarStyleDefault;
-        }];
+        void (^applySharedBar)(UINavigationBar *) = ^(UINavigationBar *targetBar) {
+            // FeedDetailObjCViewController.m keeps repeated theme/layout updates from restarting UIKit's back-button fade.
+            [UIView performWithoutAnimation:^{
+                targetBar.scrollEdgeAppearance = appearance;
+                targetBar.standardAppearance = appearance;
+                targetBar.compactAppearance = appearance;
+                if (@available(iOS 15.0, *)) {
+                    targetBar.compactScrollEdgeAppearance = appearance;
+                }
+                targetBar.tintColor = toolbarButtonTint;
+                targetBar.barTintColor = [UINavigationBar appearance].barTintColor;
+                targetBar.barStyle = ThemeManager.shared.isDarkTheme ? UIBarStyleBlack : UIBarStyleDefault;
+            }];
+        };
+        if (deferSharedBarUpdate) {
+            // FeedDetailObjCViewController.m defers overwriting the shared navigationBar while popping from StoryPages
+            // so an opaque slab never snaps over StoryPages's header at frame 1 of interactive swipe-back.
+            __weak typeof(self) weakSelf = self;
+            [transition animateAlongsideTransition:nil completion:^(id<UIViewControllerTransitionCoordinatorContext> context) {
+                __strong typeof(weakSelf) strongSelf = weakSelf;
+                if (!strongSelf || context.isCancelled || strongSelf.navigationController.topViewController != strongSelf) {
+                    return;
+                }
+                applySharedBar(strongSelf.navigationController.navigationBar);
+            }];
+        } else {
+            applySharedBar(bar);
+        }
     }
     self.navigationController.toolbar.barTintColor = [UINavigationBar appearance].barTintColor;
     
