@@ -1358,15 +1358,33 @@ enum TeamAdminSecurityRules {
         self.requests = requests
     }
 
-    func load(teamId: Int) {
+    private func prepareTeam(_ teamId: Int) {
         if self.teamId != teamId {
             reset(teamId: teamId)
         }
+    }
+
+    func loadGroupsAndWorkspaces(teamId: Int) {
+        prepareTeam(teamId)
         loadGroups(teamId: teamId)
         loadWorkspaces(teamId: teamId)
+    }
+
+    func loadUsage(teamId: Int) {
+        prepareTeam(teamId)
         loadUsageDashboard(teamId: teamId, days: usageDays)
+    }
+
+    func loadSecurity(teamId: Int) {
+        prepareTeam(teamId)
         loadAuthSecurity(teamId: teamId)
         loadCompliance(teamId: teamId)
+    }
+
+    func load(teamId: Int) {
+        loadGroupsAndWorkspaces(teamId: teamId)
+        loadUsage(teamId: teamId)
+        loadSecurity(teamId: teamId)
     }
 
     private func reset(teamId: Int) {

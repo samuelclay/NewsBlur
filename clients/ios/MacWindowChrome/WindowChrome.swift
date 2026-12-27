@@ -120,13 +120,15 @@ final class WindowChrome: NSObject {
         let statusItem = teamStatusItem ?? NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         teamStatusItem = statusItem
 
+        let toolTip = (payload["toolTip"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+            ?? (totalUnread > 0 ? "\(teamName), \(totalUnread) unread" : teamName)
         if let button = statusItem.button {
             let symbol = NSImage(systemSymbolName: "person.2.fill", accessibilityDescription: teamName)
             symbol?.isTemplate = true
             button.image = symbol
             button.imagePosition = .imageLeading
             button.title = totalUnread > 0 ? " \(totalUnread)" : ""
-            button.toolTip = totalUnread > 0 ? "\(teamName) — \(totalUnread) unread" : teamName
+            button.toolTip = toolTip
         }
 
         let menu = NSMenu()
@@ -156,15 +158,19 @@ final class WindowChrome: NSObject {
 
         menu.addItem(.separator())
 
-        let settingsItem = NSMenuItem(title: "Open Team Settings…", action: #selector(openTeamSettingsFromStatusBar(_:)), keyEquivalent: "")
+        let openTeamSettingsTitle = (payload["openTeamSettingsTitle"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+            ?? "Open Team Settings…"
+        let settingsItem = NSMenuItem(title: openTeamSettingsTitle, action: #selector(openTeamSettingsFromStatusBar(_:)), keyEquivalent: "")
         settingsItem.target = self
-        if let gear = NSImage(systemSymbolName: "gearshape", accessibilityDescription: "Open Team Settings") {
+        if let gear = NSImage(systemSymbolName: "gearshape", accessibilityDescription: openTeamSettingsTitle) {
             gear.isTemplate = true
             settingsItem.image = gear
         }
         menu.addItem(settingsItem)
 
-        let openAppItem = NSMenuItem(title: "Open NewsBlur", action: #selector(openNewsBlurFromStatusBar(_:)), keyEquivalent: "")
+        let openNewsBlurTitle = (payload["openNewsBlurTitle"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+            ?? "Open NewsBlur"
+        let openAppItem = NSMenuItem(title: openNewsBlurTitle, action: #selector(openNewsBlurFromStatusBar(_:)), keyEquivalent: "")
         openAppItem.target = self
         menu.addItem(openAppItem)
 

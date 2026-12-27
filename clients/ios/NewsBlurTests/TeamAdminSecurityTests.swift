@@ -650,4 +650,35 @@ import XCTest
             XCTAssertEqual(sentence, expected, action)
         }
     }
+
+    func test_splitLoadersRequestOnlyTheirOwnEndpointsAndResetOnTeamSwitch() throws {
+        let requests = Requests()
+        let model = TeamAdminSecurityModel(requests: requests)
+
+        model.loadGroupsAndWorkspaces(teamId: 10)
+        XCTAssertEqual(requests.sent.map(\.path), ["/team/groups", "/team/workspaces"])
+
+        let beforeUsage = requests.sent.count
+        model.loadUsage(teamId: 10)
+        XCTAssertEqual(Array(requests.sent.dropFirst(beforeUsage).map(\.path)), ["/team/usage_dashboard"])
+
+        let beforeSecurity = requests.sent.count
+        model.loadSecurity(teamId: 10)
+        XCTAssertEqual(Array(requests.sent.dropFirst(beforeSecurity).map(\.path)), ["/team/security/auth", "/team/compliance"])
+
+        // Populate groups for team 10, then switch to team 11 via loadUsage -> stale team 10 state resets.
+        try XCTUnwrap(requests.last("/team/groups")).done([
+            "code": 1,
+            "groups": [["id": 1, "name": "Desk"]],
+            "idp_sync_eligible": false,
+            "can_edit": true,
+        ])
+        XCTAssertEqual(model.groups.count, 1)
+
+        model.loadUsage(teamId: 11)
+        XCTAssertEqual(model.teamId, 11)
+        XCTAssertTrue(model.groups.isEmpty)
+        XCTAssertEqual(requests.sent.last?.path, "/team/usage_dashboard")
+        XCTAssertEqual(requests.sent.last?.parameters["team_id"], "11")
+    }
 }

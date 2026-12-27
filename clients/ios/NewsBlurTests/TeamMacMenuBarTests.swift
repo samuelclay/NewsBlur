@@ -163,6 +163,19 @@ import XCTest
         XCTAssertEqual(enabledPayload["enabled"] as? Bool, true)
         XCTAssertEqual(enabledPayload["teamName"] as? String, "Harbor Dispatch")
         XCTAssertEqual(enabledPayload["totalUnread"] as? Int, 4)
+        let toolTip = try XCTUnwrap(enabledPayload["toolTip"] as? String)
+        XCTAssertEqual(toolTip, "Harbor Dispatch, 4 unread")
+        XCTAssertFalse(toolTip.contains("—"), "Status bar tooltip must not use an em dash")
+        XCTAssertEqual(enabledPayload["openTeamSettingsTitle"] as? String, "Open Team Settings…")
+        XCTAssertEqual(enabledPayload["openNewsBlurTitle"] as? String, "Open NewsBlur")
+
+        let quietSnapshot = TeamMacMenuSnapshot.build(
+            entries: entries,
+            folderFeeds: feeds,
+            feedUnreadCounts: [:],
+            showInStatusBar: true
+        )
+        XCTAssertEqual(quietSnapshot.statusBarPayload()["toolTip"] as? String, "Harbor Dispatch")
 
         let folderPayloads = try XCTUnwrap(enabledPayload["folders"] as? [[String: Any]])
         XCTAssertEqual(folderPayloads.count, 2)
@@ -183,6 +196,7 @@ import XCTest
         XCTAssertEqual(disabledPayload["enabled"] as? Bool, false)
         XCTAssertEqual(disabledPayload["teamName"] as? String, "")
         XCTAssertEqual(disabledPayload["totalUnread"] as? Int, 0)
+        XCTAssertEqual(disabledPayload["toolTip"] as? String, "")
         XCTAssertEqual((disabledPayload["folders"] as? [[String: Any]])?.count, 0)
     }
 

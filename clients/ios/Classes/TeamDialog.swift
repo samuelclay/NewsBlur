@@ -599,9 +599,7 @@ enum TeamDialogText {
         let count = team.members.count
         var parts: [String] = []
         if count > 0 {
-            parts.append(count == 1
-                ? NBLocalization.text("1 teammate")
-                : String(format: NBLocalization.text("%d teammates"), count))
+            parts.append(NBLocalization.plural("%@ teammates", count: NSNumber(value: count)))
         }
         if team.plan == "team_enterprise" {
             parts.append(NBLocalization.text("Enterprise"))

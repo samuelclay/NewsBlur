@@ -44,7 +44,7 @@ struct TeamStoryComment: Equatable, Identifiable {
         self.mentions = (dict["mentions"] as? [Any] ?? []).compactMap(TeamReadStatus.intValue)
         let hl = dict["highlight"] as? String
         self.highlight = (hl?.isEmpty == false) ? hl : nil
-        self.createdAt = TeamReadStatus.intValue(dict["created_at"]) ?? 0
+        self.createdAt = TeamReadStatus.intValue(dict["created_at"]) ?? TeamReadStatus.intValue(dict["at"]) ?? 0
         self.editedAt = TeamReadStatus.intValue(dict["edited_at"])
         self.removed = (dict["removed"] as? NSNumber)?.boolValue == true
         self.removedBy = TeamReadStatus.intValue(dict["removed_by"])
@@ -663,6 +663,79 @@ enum TeamStoryRules {
             return a.id < b.id
         }
         return list
+    }
+
+    /// Merges an incoming team_story dict (from an action response or realtime `team:story` message, which never
+    /// carries `comment_thread`) into the story's existing team_story while preserving any loaded `comment_thread`
+    /// and `comment_thread_more` (matching web's team_story_view.js `apply_team_story`).
+    static func mergedTeamStory(_ incoming: [String: Any]?, into current: [String: Any]?) -> [String: Any]? {
+        var merged = incoming ?? [:]
+        if merged["comment_thread"] == nil, let thread = current?["comment_thread"] {
+            merged["comment_thread"] = thread
+            if (current?["comment_thread_more"] as? NSNumber)?.boolValue == true {
+                merged["comment_thread_more"] = true
+            }
+        }
+        return merged.isEmpty ? nil : merged
+    }
+
+    /// Applies the response of `/team/stories/comment`, `/comment/edit`, or `/comment/delete`, which returns both
+    /// `team_story` (without `comment_thread`) and `comment`: preserves the existing thread, updates `team_story`,
+    /// and merges the returned comment into `comment_thread` so posted, edited, and deleted comments show right away.
+    static func applyingCommentResponse(_ response: [String: Any]?, to current: [String: Any]?) -> [String: Any]? {
+        let incomingTeamStory = response?["team_story"] as? [String: Any]
+        var ts: [String: Any]
+        if let incomingTeamStory {
+            ts = mergedTeamStory(incomingTeamStory, into: current) ?? [:]
+        } else {
+            ts = current ?? [:]
+        }
+        if let comment = TeamStoryComment(json: response?["comment"]) {
+            let existingThread = (ts["comment_thread"] as? [Any] ?? []).compactMap { TeamStoryComment(json: $0) }
+            let hadIt = existingThread.contains { $0.id == comment.id }
+            let merged = mergeComment(comment, into: existingThread)
+            ts["comment_thread"] = merged.map(\.dictionary)
+            if let incomingTeamStory {
+                ts["comments"] = TeamReadStatus.intValue(incomingTeamStory["comments"]) ?? 0
+            } else if let totalCount = TeamReadStatus.intValue(response?["comments"]) {
+                ts["comments"] = totalCount
+            } else if !hadIt && !comment.removed {
+                let prev = TeamReadStatus.intValue(ts["comments"]) ?? existingThread.filter { !$0.removed }.count
+                ts["comments"] = prev + 1
+            } else if comment.removed {
+                let prev = TeamReadStatus.intValue(ts["comments"]) ?? merged.filter { !$0.removed }.count
+                ts["comments"] = max(0, hadIt ? prev - 1 : prev)
+            }
+        }
+        return ts.isEmpty ? nil : ts
+    }
+
+    /// Oldest loaded comment id in a story's `team_story.comment_thread` (stored oldest-first), used as the
+    /// `before` cursor for `/team/stories/comments`.
+    static func oldestCommentId(in teamStory: [String: Any]?) -> String? {
+        let thread = (teamStory?["comment_thread"] as? [Any] ?? []).compactMap { TeamStoryComment(json: $0) }
+        return thread.first?.id
+    }
+
+    /// Prepends an older page returned by `/team/stories/comments?before=...` ahead of the already-loaded thread,
+    /// deduplicating by id while keeping existing live entries intact.
+    static func prependCommentPage(_ olderPage: [TeamStoryComment], to existing: [TeamStoryComment]) -> [TeamStoryComment] {
+        let existingIds = Set(existing.map(\.id))
+        var seen = Set<String>()
+        let uniqueOlder = olderPage.filter { comment in
+            !existingIds.contains(comment.id) && seen.insert(comment.id).inserted
+        }
+        return uniqueOlder + existing
+    }
+
+    /// Merges a page of earlier comments into `team_story` without overwriting the story's total `comments` count.
+    static func applyingEarlierComments(_ olderPage: [TeamStoryComment], hasMore: Bool, to current: [String: Any]?) -> [String: Any] {
+        var ts = current ?? [:]
+        let existing = (ts["comment_thread"] as? [Any] ?? []).compactMap { TeamStoryComment(json: $0) }
+        let combined = prependCommentPage(olderPage, to: existing)
+        ts["comment_thread"] = combined.map(\.dictionary)
+        ts["comment_thread_more"] = hasMore
+        return ts
     }
 
     // MARK: - Presence & While away

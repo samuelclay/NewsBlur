@@ -325,28 +325,49 @@ import XCTest
         XCTAssertEqual(TeamDialogRules.shownTab(.groups, team: memberTeam), .groups)
     }
 
+    /// Rule: sidebarMeta formats teammate count using the native Localizable.stringsdict plural ("%@ teammates")
+    /// and appends Enterprise when on an Enterprise plan.
+    func test_sidebarMetaUsesNativePluralForTeammateCount() throws {
+        var soloJSON = teamJSON("owner")
+        soloJSON["members"] = [member(23, "maya", "owner")]
+        let solo = try XCTUnwrap(TeamDialogTeam(json: soloJSON))
+        XCTAssertEqual(TeamDialogText.sidebarMeta(solo), "1 teammate")
+
+        let standard = team("owner")
+        XCTAssertEqual(TeamDialogText.sidebarMeta(standard), "4 teammates")
+
+        var enterpriseJSON = teamJSON("owner")
+        enterpriseJSON["plan"] = "team_enterprise"
+        let enterprise = try XCTUnwrap(TeamDialogTeam(json: enterpriseJSON))
+        XCTAssertEqual(TeamDialogText.sidebarMeta(enterprise), "4 teammates · Enterprise")
+    }
+
     /// Rule: selecting any promoted first-class screen — or opening the dialog directly on it before GET /team/
     /// returns — loads its backing model endpoints, and leaving Integrations clears transient raw API key secrets.
     func test_selectingAndOpeningPromotedTabsLoadsTheirModelsAndClearsTransientSecrets() throws {
         let requests = Requests()
         let model = loadedModel("member", viewerId: 25, requests: requests)
 
-        let promotedExpectations: [(tab: TeamDialogTab, expectedPaths: [String])] = [
-            (.groups, ["/team/groups", "/team/workspaces"]),
-            (.sources, ["/team/library"]),
-            (.searchAI, ["/team/ai/prompts"]),
-            (.digests, ["/team/digests"]),
-            (.usage, ["/team/usage_dashboard"]),
-            (.integrations, ["/team/integrations"]),
-            (.security, ["/team/sso", "/team/security/auth", "/team/compliance"]),
+        let promotedExpectations: [(tab: TeamDialogTab, expectedPaths: [String], forbiddenPaths: [String])] = [
+            (.groups, ["/team/groups", "/team/workspaces"], ["/team/usage_dashboard", "/team/security/auth", "/team/compliance"]),
+            (.sources, ["/team/library"], []),
+            (.searchAI, ["/team/ai/prompts"], []),
+            (.digests, ["/team/digests"], []),
+            (.usage, ["/team/usage_dashboard"], ["/team/groups", "/team/workspaces", "/team/security/auth", "/team/compliance"]),
+            (.integrations, ["/team/integrations"], []),
+            (.security, ["/team/sso", "/team/security/auth", "/team/compliance"], ["/team/groups", "/team/workspaces", "/team/usage_dashboard"]),
         ]
-        for (tab, expectedPaths) in promotedExpectations {
+        for (tab, expectedPaths, forbiddenPaths) in promotedExpectations {
             let before = requests.sent.count
             model.select(tab)
             let addedPaths = requests.sent.dropFirst(before).map(\.path)
             for expectedPath in expectedPaths {
                 XCTAssertTrue(addedPaths.contains(expectedPath),
                               "Selecting .\(tab.rawValue) should request \(expectedPath), got \(addedPaths)")
+            }
+            for forbiddenPath in forbiddenPaths {
+                XCTAssertFalse(addedPaths.contains(forbiddenPath),
+                               "Selecting .\(tab.rawValue) should not request \(forbiddenPath), got \(addedPaths)")
             }
         }
 

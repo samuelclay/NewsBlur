@@ -329,4 +329,123 @@ final class TeamStoryStateTests: XCTestCase {
         // Personal mode omits Read by from the action line.
         XCTAssertFalse(ackedHTML.contains("NB-team-bar-readby"))
     }
+
+    // MARK: - Comment thread preservation, comment mutations, and earlier-comments paging
+
+    func test_mergedTeamStoryPreservesExistingCommentThreadAndMoreFlag() throws {
+        let existing: [String: Any] = [
+            "comments": 25,
+            "comment_thread": [
+                ["id": "c1", "user_id": 1, "text": "First", "created_at": 100],
+                ["id": "c2", "user_id": 2, "text": "Second", "created_at": 200],
+            ],
+            "comment_thread_more": true,
+        ]
+        // Incoming team_story from claim/status/reaction or realtime `team:story` lacks comment_thread.
+        let incoming: [String: Any] = [
+            "claimed_by": 2,
+            "comments": 25,
+        ]
+        let merged = try XCTUnwrap(TeamStoryRules.mergedTeamStory(incoming, into: existing))
+        let state = try XCTUnwrap(TeamStoryState(json: merged))
+        XCTAssertEqual(state.claimedBy, 2)
+        XCTAssertEqual(state.comments, 25)
+        XCTAssertEqual(state.commentThread.map(\.id), ["c1", "c2"])
+        XCTAssertTrue(state.commentThreadMore)
+
+        // An empty incoming team_story still preserves an existing thread, while empty with no thread clears.
+        let clearedWithThread = try XCTUnwrap(TeamStoryRules.mergedTeamStory([:], into: existing))
+        XCTAssertEqual(TeamStoryState(json: clearedWithThread)?.commentThread.map(\.id), ["c1", "c2"])
+        XCTAssertNil(TeamStoryRules.mergedTeamStory([:], into: nil))
+    }
+
+    func test_applyingCommentResponseUpdatesStateAndShowsAddedEditedAndDeletedComments() throws {
+        let initial: [String: Any] = [
+            "claimed_by": 2,
+            "comments": 1,
+            "comment_thread": [
+                ["id": "c1", "user_id": 1, "text": "First", "created_at": 100],
+            ],
+            "comment_thread_more": true,
+        ]
+
+        // 1. Add comment: server returns team_story (without comment_thread) AND the new comment (with `at`).
+        let addResp: [String: Any] = [
+            "code": 1,
+            "team_story": ["claimed_by": 2, "comments": 2],
+            "comment": ["id": "c2", "user_id": 2, "text": "Second", "at": 200],
+        ]
+        let afterAdd = try XCTUnwrap(TeamStoryRules.applyingCommentResponse(addResp, to: initial))
+        let addedState = try XCTUnwrap(TeamStoryState(json: afterAdd))
+        XCTAssertEqual(addedState.comments, 2)
+        XCTAssertEqual(addedState.commentThread.map(\.id), ["c1", "c2"])
+        XCTAssertEqual(addedState.commentThread[1].text, "Second")
+        XCTAssertEqual(addedState.commentThread[1].createdAt, 200)
+        XCTAssertTrue(addedState.commentThreadMore)
+
+        // 2. Edit comment: keeps thread & comment_thread_more and updates the edited comment in place.
+        let editResp: [String: Any] = [
+            "code": 1,
+            "team_story": ["claimed_by": 2, "comments": 2],
+            "comment": ["id": "c2", "user_id": 2, "text": "Second edited", "at": 200, "edited_at": 250],
+        ]
+        let afterEdit = try XCTUnwrap(TeamStoryRules.applyingCommentResponse(editResp, to: afterAdd))
+        let editedState = try XCTUnwrap(TeamStoryState(json: afterEdit))
+        XCTAssertEqual(editedState.commentThread.map(\.text), ["First", "Second edited"])
+        XCTAssertEqual(editedState.commentThread[1].editedAt, 250)
+        XCTAssertTrue(editedState.commentThreadMore)
+
+        // 3. Delete comment: keeps thread, marks comment removed in place, and updates count.
+        let deleteResp: [String: Any] = [
+            "code": 1,
+            "team_story": ["claimed_by": 2, "comments": 1],
+            "comment": ["id": "c2", "user_id": 2, "at": 200, "removed": true],
+        ]
+        let afterDelete = try XCTUnwrap(TeamStoryRules.applyingCommentResponse(deleteResp, to: afterEdit))
+        let deletedState = try XCTUnwrap(TeamStoryState(json: afterDelete))
+        XCTAssertEqual(deletedState.comments, 1)
+        XCTAssertEqual(deletedState.commentThread.map(\.id), ["c1", "c2"])
+        XCTAssertTrue(deletedState.commentThread[1].removed)
+
+        // 4. Delete sole remaining comment when server returns an empty team_story `{}`.
+        let soleInitial: [String: Any] = [
+            "comments": 1,
+            "comment_thread": [["id": "c1", "user_id": 1, "text": "Only", "created_at": 100]],
+        ]
+        let soleDeleteResp: [String: Any] = [
+            "code": 1,
+            "team_story": [String: Any](),
+            "comment": ["id": "c1", "user_id": 1, "at": 100, "removed": true],
+        ]
+        let afterSoleDelete = try XCTUnwrap(TeamStoryRules.applyingCommentResponse(soleDeleteResp, to: soleInitial))
+        let soleDeletedState = try XCTUnwrap(TeamStoryState(json: afterSoleDelete))
+        XCTAssertEqual(soleDeletedState.comments, 0)
+        XCTAssertEqual(soleDeletedState.commentThread.count, 1)
+        XCTAssertTrue(soleDeletedState.commentThread[0].removed)
+    }
+
+    func test_earlierCommentsUsesOldestIdPrependsPageAndKeepsCommentCount() throws {
+        let current: [String: Any] = [
+            "comments": 30,
+            "comment_thread": [
+                ["id": "c21", "user_id": 1, "text": "Page 2 first", "created_at": 210],
+                ["id": "c22", "user_id": 2, "text": "Page 2 second (edited)", "created_at": 220],
+            ],
+            "comment_thread_more": true,
+        ]
+        XCTAssertEqual(TeamStoryRules.oldestCommentId(in: current), "c21")
+
+        // Server returns older page including a duplicate id ("c21") that must not duplicate or overwrite existing.
+        let olderPage = [
+            TeamStoryComment(id: "c19", userId: 1, text: "Older 19", createdAt: 190),
+            TeamStoryComment(id: "c20", userId: 2, text: "Older 20", createdAt: 200),
+            TeamStoryComment(id: "c21", userId: 1, text: "Stale copy", createdAt: 210),
+        ]
+        let updated = TeamStoryRules.applyingEarlierComments(olderPage, hasMore: false, to: current)
+        let state = try XCTUnwrap(TeamStoryState(json: updated))
+        XCTAssertEqual(state.commentThread.map(\.id), ["c19", "c20", "c21", "c22"])
+        XCTAssertEqual(state.commentThread[2].text, "Page 2 first")
+        XCTAssertFalse(state.commentThreadMore)
+        XCTAssertEqual(state.comments, 30, "Loading an earlier page must not shrink total comments to loaded count")
+    }
 }

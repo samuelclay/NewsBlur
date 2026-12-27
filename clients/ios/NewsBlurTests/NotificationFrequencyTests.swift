@@ -139,6 +139,23 @@ import XCTest
         try choose(1, on: makeCell(feedId: "43"))
         XCTAssertEqual(app.posts.count, 2, "No channel on, nothing to save")
     }
+
+    /// Rule: personal site notification menus offer only the five personal frequencies (no `.min15`), while
+    /// `NotificationFrequency.allCases` keeps `.min15` available for team rules (`TeamRuleEditorView.swift`).
+    func test_personalFrequencyMenuExcludesMin15WhileTeamAllCasesKeepsIt() throws {
+        XCTAssertFalse(NotificationFrequency.personalCases.contains(.min15))
+        XCTAssertTrue(NotificationFrequency.allCases.contains(.min15))
+
+        let frequency = try control(cell)
+        let menuButton = try XCTUnwrap(frequency.subviews.compactMap { $0 as? UIButton }.first)
+        let titles = (menuButton.menu?.children ?? []).map(\.title)
+        XCTAssertEqual(titles, NotificationFrequency.personalCases.map(\.title))
+        XCTAssertFalse(titles.contains(NotificationFrequency.min15.title))
+
+        frequency.choose(NotificationFrequency.min15.rawValue)
+        XCTAssertEqual(frequency.frequency, "hour_6")
+        XCTAssertTrue(app.posts.isEmpty, "Personal site control must ignore team-only min_15")
+    }
 }
 
 /// The app with its save requests caught before they leave.

@@ -2729,6 +2729,39 @@ private final class RefreshingClassifierSaveAppDelegate: NewsBlurAppDelegate {
         }
     }
 
+    /// Rule: on a flat team where `is_managed_by_team_owner` stays true for wording and `can_manage_usage_billing` is
+    /// true, a teammate keeps team wording ("your team's plan", "Your team pays once") while gaining billing controls.
+    func test_flatTeamTeammateWithCanManageUsageBillingKeepsTeamWordingAndUnlocksControls() {
+        withEnglishInterface {
+            asTeamOwner(false) {
+                let flatTeam: [String: Any] = [
+                    "is_managed_by_team_owner": true,
+                    "can_manage_usage_billing": true,
+                ]
+                let flatCredits = credits(billingCredits.merging(flatTeam) { $1 })
+                XCTAssertTrue(flatCredits.isManagedByTeamOwner)
+                XCTAssertTrue(flatCredits.canManageUsageBilling)
+                XCTAssertEqual(flatCredits.planName, "your team's plan")
+                XCTAssertEqual(flatCredits.figureExplainText,
+                               "100 came with your team's plan. The other 37 are billed to your team's owner at 1¢ each: $0.37.")
+
+                let transport = RecordingAITransport()
+                let model = makeModel(transport: transport, credits: flatCredits)
+                XCTAssertEqual(model.stripeAction, .manage)
+                XCTAssertTrue(model.canEditLimit)
+                XCTAssertTrue(model.canTurnOffBilling)
+                model.load()
+                XCTAssertFalse(transport.requests(to: "/profile/usage_billing_history").isEmpty)
+
+                for state in [warningCredits, pausedCredits, limitCredits] {
+                    let notice = AICreditsNotice.make(credits(state.merging(flatTeam) { $1 }), offersBilling: true)
+                    XCTAssertNotNil(notice?.button)
+                    XCTAssertFalse(notice?.messages.contains(AICredits.teamOwnerText) == true)
+                }
+            }
+        }
+    }
+
     /// Rule: any plan (including Free, for X feeds) can set up usage billing when available, while a server
     /// that counts no credits or doesn't offer billing opens no Stripe session.
     func test_freePlanCanSetUpUsageBillingWhileUnlimitedOrUnavailableCannot() {

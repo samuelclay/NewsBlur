@@ -1679,7 +1679,7 @@ struct TeamReadingSettingsGroup: View {
                     text: NBLocalization.text("Show a catch-up card after you've been away this long.")) {
                 HStack(spacing: 6) {
                     ForEach(hourOptions, id: \.self) { hours in
-                        Button("\(hours)h") {
+                        Button(String(format: NBLocalization.text("%dh"), hours)) {
                             awayHours = hours
                             TeamFeedList.shared.setAwayHours(hours)
                             TeamStoryActions.request(path: "/team/while_away/settings",

@@ -214,7 +214,7 @@ struct TeamDialogQuestion: Identifiable, Equatable {
         case .members:
             break
         case .groups:
-            adminSecurity.load(teamId: team.id)
+            adminSecurity.loadGroupsAndWorkspaces(teamId: team.id)
             if folders.listing == nil { folders.loadListing() }
             if notifications.channels == nil { notifications.load(teamId: team.id) }
         case .activity:
@@ -234,7 +234,7 @@ struct TeamDialogQuestion: Identifiable, Equatable {
             notifications.load(teamId: team.id)
             alerts.load(teamId: team.id)
         case .usage:
-            adminSecurity.load(teamId: team.id)
+            adminSecurity.loadUsage(teamId: team.id)
         case .integrations:
             integrations.load(teamId: team.id)
             if folders.listing == nil { folders.loadListing() }
@@ -244,7 +244,7 @@ struct TeamDialogQuestion: Identifiable, Equatable {
             } else {
                 security.tabLeft()
             }
-            adminSecurity.load(teamId: team.id)
+            adminSecurity.loadSecurity(teamId: team.id)
         case .billing:
             if billingInvoices.teamId != team.id || (!billingInvoices.loaded && !billingInvoices.loading) {
                 billingInvoices.load(teamId: team.id)
@@ -680,10 +680,6 @@ private enum TeamDialogSidebarLook {
     static var activeRowShadow: Color {
         ThemeManager.shared.isDarkTheme ? Color.black.opacity(0.28) : Color.black.opacity(0.06)
     }
-
-    static var enterpriseBadge: Color {
-        Color(ThemeManager.shared.color(fromLightRGB: 0x7A4E9F, sepiaRGB: 0x6E428E, mediumRGB: 0xC6A2EE, darkRGB: 0xCEAEF4))
-    }
 }
 
 extension TeamDialogTabAccent {
@@ -832,25 +828,12 @@ struct TeamDialogView: View {
                         .font(TeamSheetLook.font("WhitneySSm-Semibold", 14, .headline))
                         .foregroundColor(TeamSheetLook.text)
                         .lineLimit(1)
-                    HStack(spacing: 5) {
-                        let count = team.members.count
-                        if count > 0 {
-                            Text(verbatim: count == 1
-                                 ? NBLocalization.text("1 teammate")
-                                 : String(format: NBLocalization.text("%d teammates"), count))
-                                .font(TeamSheetLook.font("WhitneySSm-Book", 11.5, .caption2))
-                                .foregroundColor(TeamSheetLook.detail)
-                                .lineLimit(1)
-                        }
-                        if team.plan == "team_enterprise" {
-                            Text(NBLocalization.text("Enterprise"))
-                                .font(TeamSheetLook.font("WhitneySSm-Semibold", 9.5, .caption2))
-                                .foregroundColor(TeamDialogSidebarLook.enterpriseBadge)
-                                .padding(.horizontal, 5)
-                                .padding(.vertical, 1.5)
-                                .background(Capsule().fill(TeamDialogSidebarLook.enterpriseBadge.opacity(0.14)))
-                                .lineLimit(1)
-                        }
+                    let meta = TeamDialogText.sidebarMeta(team)
+                    if !meta.isEmpty {
+                        Text(verbatim: meta)
+                            .font(TeamSheetLook.font("WhitneySSm-Book", 11.5, .caption2))
+                            .foregroundColor(TeamSheetLook.detail)
+                            .lineLimit(1)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -1307,13 +1290,13 @@ private struct TeamNotifyRefresh: ViewModifier {
                 }
             case .groups:
                 content.refreshable {
-                    model.adminSecurity.load(teamId: team.id)
+                    model.adminSecurity.loadGroupsAndWorkspaces(teamId: team.id)
                     model.folders.loadListing()
                     model.notifications.load(teamId: team.id)
                 }
             case .usage:
                 content.refreshable {
-                    model.adminSecurity.load(teamId: team.id)
+                    model.adminSecurity.loadUsage(teamId: team.id)
                 }
             case .sources:
                 content.refreshable {
@@ -1338,7 +1321,7 @@ private struct TeamNotifyRefresh: ViewModifier {
             case .security:
                 content.refreshable {
                     model.security.show(teamId: team.id, role: team.role)
-                    model.adminSecurity.load(teamId: team.id)
+                    model.adminSecurity.loadSecurity(teamId: team.id)
                 }
             default:
                 content
@@ -1399,7 +1382,7 @@ struct TeamMembersTab: View {
                 team: team,
                 member: target,
                 existing: existing,
-                folders: model.folders.listing?.folders ?? [],
+                folders: model.folders,
                 onSaved: {
                     model.reload()
                     model.folders.loadListing()
@@ -2433,13 +2416,18 @@ struct TeamSeatsMeter: View {
     static func menuBarActions() -> [UIMenuElement] {
         guard readerIsShowing else { return [] }
         if TeamFeedList.shared.isOnTeam {
-            return [
+            var actions: [UIMenuElement] = [
                 UIAction(title: NBLocalization.text("Team…"), image: UIImage(systemName: "person.3")) { _ in present() },
                 UIAction(title: NBLocalization.text("For you"), image: UIImage(systemName: "tray")) { _ in TeamPlacesPresenter.presentForYou() },
                 UIAction(title: NBLocalization.text("Saved by the team"), image: UIImage(systemName: "rectangle.split.3x1")) { _ in TeamPlacesPresenter.presentBoard() },
                 UIAction(title: NBLocalization.text("Shared by the team"), image: UIImage(systemName: "bubble.left.and.bubble.right")) { _ in TeamPlacesPresenter.presentShares() },
-                UIAction(title: NBLocalization.text("While you were out"), image: UIImage(systemName: "clock.arrow.circlepath")) { _ in TeamPlacesPresenter.presentWhileAway() },
             ]
+            if TeamFeedList.shared.teamAwaySince != nil {
+                actions.append(
+                    UIAction(title: NBLocalization.text("While you were out"), image: UIImage(systemName: "clock.arrow.circlepath")) { _ in TeamPlacesPresenter.presentWhileAway() }
+                )
+            }
+            return actions
         }
         return [UIAction(title: NBLocalization.text("Have an invite link?"), image: UIImage(systemName: "person.3")) { _ in
             TeamJoinScreen.presentPasteEntry()

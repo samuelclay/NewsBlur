@@ -33,6 +33,9 @@ enum NotificationFrequency: String, CaseIterable {
         }
     }
 
+    /// Personal site notifications offer five frequencies; `.min15` is reserved for team rules (TeamRuleEditorView.swift).
+    static let personalCases: [NotificationFrequency] = [.immediately, .hour1, .hour6, .hour12, .hour24]
+
     /// The site's frequency as the feed list gave it: Immediately when it gave none, or one this app doesn't know.
     static func of(_ feed: [AnyHashable: Any]?) -> NotificationFrequency {
         (feed?["notification_frequency"] as? String).flatMap(NotificationFrequency.init(rawValue:)) ?? .immediately
@@ -91,7 +94,9 @@ enum NotificationFrequency: String, CaseIterable {
 
     /// The reader picked a frequency from the menu: a new one shows and goes to the cell, the same one does nothing.
     @objc func choose(_ value: String) {
-        guard let picked = NotificationFrequency(rawValue: value), picked.rawValue != frequency else { return }
+        guard let picked = NotificationFrequency(rawValue: value),
+              NotificationFrequency.personalCases.contains(picked),
+              picked.rawValue != frequency else { return }
         frequency = picked.rawValue
         refresh()
         chosen?(picked.rawValue)
@@ -169,7 +174,7 @@ enum NotificationFrequency: String, CaseIterable {
         configuration.background.strokeWidth = 1.5
         configuration.background.cornerRadius = 8
         menuButton.configuration = configuration
-        menuButton.menu = UIMenu(title: NBLocalization.text("How often"), children: NotificationFrequency.allCases.map { option in
+        menuButton.menu = UIMenu(title: NBLocalization.text("How often"), children: NotificationFrequency.personalCases.map { option in
             UIAction(title: option.title, state: option == chosen ? .on : .off) { [weak self] _ in
                 self?.choose(option.rawValue)
             }

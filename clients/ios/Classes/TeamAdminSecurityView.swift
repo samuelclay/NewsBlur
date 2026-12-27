@@ -275,12 +275,27 @@ struct TeamAdminSecurityEmbeddedTab: View {
                 TeamSecurityTab(dialog: dialog, model: security, team: team)
             }
         }
-        .task(id: team.id) {
-            adminSecurity.load(teamId: team.id)
-            if folders.listing == nil { folders.loadListing() }
-            if dialog.notifications.channels == nil { dialog.notifications.load(teamId: team.id) }
+        .task(id: "\(team.id)-\(segment.rawValue)") {
+            loadActiveSegment()
         }
         .accessibilityIdentifier("team-admin-security-embedded-tab")
+    }
+
+    private func loadActiveSegment() {
+        switch segment {
+        case .groups:
+            adminSecurity.loadGroupsAndWorkspaces(teamId: team.id)
+            if folders.listing == nil { folders.loadListing() }
+            if dialog.notifications.channels == nil { dialog.notifications.load(teamId: team.id) }
+        case .usage:
+            adminSecurity.loadUsage(teamId: team.id)
+        case .auth, .compliance:
+            adminSecurity.loadSecurity(teamId: team.id)
+        case .sso:
+            if TeamSecurityRules.visible(team) {
+                security.show(teamId: team.id, role: team.role)
+            }
+        }
     }
 
     private var segmentBar: some View {
@@ -451,9 +466,7 @@ struct TeamAdminSecuritySheetView: View {
                 }
                 .scrollDismissesKeyboard(.immediately)
                 .refreshable {
-                    adminSecurity.load(teamId: team.id)
-                    folders.loadListing()
-                    notifications.load(teamId: team.id)
+                    loadActiveSection(forceSupporting: true)
                 }
             }
             .background(TeamSheetLook.background.ignoresSafeArea())
@@ -466,9 +479,7 @@ struct TeamAdminSecuritySheetView: View {
                 }
                 ToolbarItem(placement: .primaryAction) {
                     Button {
-                        adminSecurity.load(teamId: team.id)
-                        folders.loadListing()
-                        notifications.load(teamId: team.id)
+                        loadActiveSection(forceSupporting: true)
                     } label: {
                         Image(systemName: "arrow.clockwise")
                     }
@@ -477,10 +488,21 @@ struct TeamAdminSecuritySheetView: View {
                 }
             }
         }
-        .task {
-            adminSecurity.load(teamId: team.id)
-            if folders.listing == nil { folders.loadListing() }
-            if notifications.channels == nil { notifications.load(teamId: team.id) }
+        .task(id: "\(team.id)-\(section.rawValue)") {
+            loadActiveSection(forceSupporting: false)
+        }
+    }
+
+    private func loadActiveSection(forceSupporting: Bool) {
+        switch section {
+        case .groups:
+            adminSecurity.loadGroupsAndWorkspaces(teamId: team.id)
+            if forceSupporting || folders.listing == nil { folders.loadListing() }
+            if forceSupporting || notifications.channels == nil { notifications.load(teamId: team.id) }
+        case .usage:
+            adminSecurity.loadUsage(teamId: team.id)
+        case .auth, .compliance:
+            adminSecurity.loadSecurity(teamId: team.id)
         }
     }
 

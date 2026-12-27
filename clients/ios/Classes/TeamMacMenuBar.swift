@@ -158,11 +158,23 @@ struct TeamMacMenuSnapshot: Equatable {
     func statusBarPayload() -> NSDictionary {
         let enabled = showInStatusBar && !isEmpty
         let folderPayloads: [[String: Any]] = enabled ? folders.map(\.payloadDictionary) : []
+        let toolTip: String
+        if !enabled {
+            toolTip = ""
+        } else if totalUnread > 0 {
+            toolTip = String(format: NBLocalization.text("%1$@, %2$@ unread"),
+                             teamName, NBLocalization.formattedCount(totalUnread))
+        } else {
+            toolTip = teamName
+        }
         return [
             "enabled": enabled,
             "teamName": enabled ? teamName : "",
             "totalUnread": enabled ? totalUnread : 0,
             "folders": folderPayloads,
+            "toolTip": toolTip,
+            "openTeamSettingsTitle": NBLocalization.text("Open Team Settings…"),
+            "openNewsBlurTitle": NBLocalization.text("Open NewsBlur"),
         ] as NSDictionary
     }
 
@@ -335,6 +347,13 @@ struct TeamMacMenuSnapshot: Equatable {
             center.addObserver(forName: openAppNotification, object: nil, queue: .main) { _ in
                 MainActor.assumeIsolated {
                     activateReaderWindowIfNeeded()
+                }
+            }
+        )
+        observerTokens.append(
+            center.addObserver(forName: NBLocalization.changed, object: nil, queue: .main) { _ in
+                MainActor.assumeIsolated {
+                    syncStatusBar(defaults: .standard, force: true)
                 }
             }
         )

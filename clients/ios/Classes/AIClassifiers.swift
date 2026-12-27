@@ -410,9 +410,13 @@ struct AICredits: Equatable {
     var upgradeCredits: Double?
     var prices: Prices?
     var planCredits: PlanCredits?
-    /// On a team the credits are the owner's, and only the owner manages usage billing (apps/profile/models.py
-    /// Profile.credits_profile), so a teammate reads who does in place of every billing control.
+    /// On a team the credits belong to the owner's credits profile (apps/profile/models.py Profile.credits_profile),
+    /// so team wording ("your team's plan", "billed to your team's owner", "Your team pays once") follows this flag.
     var isManagedByTeamOwner: Bool
+    /// Whether this user can manage usage billing controls (set up, change limit, turn off, view history). Defaults
+    /// to `!isManagedByTeamOwner` when absent from older servers; flat teams send `can_manage_usage_billing = true`
+    /// while keeping `is_managed_by_team_owner = true` for wording.
+    var canManageUsageBilling: Bool
     var xFeeds: XFeedsUsage
 
     /// The keys a response or the profile carries the month in: usage_credits, and ai_credits for older app builds.
@@ -502,6 +506,11 @@ struct AICredits: Equatable {
         }
         upgradeCredits = Self.amount(json["upgrade_credits"], scale: scale).flatMap { $0 > 0 ? $0 : nil }
         isManagedByTeamOwner = AIClassifierValue.bool(json["is_managed_by_team_owner"])
+        if let canManage = json["can_manage_usage_billing"], !(canManage is NSNull) {
+            canManageUsageBilling = AIClassifierValue.bool(canManage)
+        } else {
+            canManageUsageBilling = !isManagedByTeamOwner
+        }
         xFeeds = XFeedsUsage(json: json["x_feeds"] as? [AnyHashable: Any], scale: scale, fallbackUsed: xUsed)
         prices = nil
         planCredits = nil
@@ -1136,9 +1145,9 @@ struct AICreditsNotice: Equatable {
                                     action: action == .setUpBilling ? .setUpBilling : .changeLimit)
             }
             var messages = description.lines
-            // AIClassifiers.swift: on a team only the owner turns usage billing on or changes its limit, so a teammate's
-            // billing button gives way to who does (apps/profile/views.py _team_billing_refusal).
-            if credits.isManagedByTeamOwner, let action = button?.action, action == .setUpBilling || action == .changeLimit {
+            // AIClassifiers.swift: when the viewer can't manage team usage billing, replace billing action buttons
+            // with who manages it (apps/profile/views.py _team_billing_refusal).
+            if !credits.canManageUsageBilling, let action = button?.action, action == .setUpBilling || action == .changeLimit {
                 button = nil
                 messages.append(AICredits.teamOwnerText)
             }

@@ -152,8 +152,8 @@ import SwiftUI
     }
 
     func fetchHistory() {
-        // AICreditsView.swift: a teammate's credits are the team owner's, whose invoices are the owner's own.
-        guard credits?.isUsageBilling == true, credits?.isManagedByTeamOwner != true else {
+        // AICreditsView.swift: load usage billing history only when the viewer can manage usage billing.
+        guard credits?.isUsageBilling == true, credits?.canManageUsageBilling == true else {
             historyState = .notSetUp
             return
         }
@@ -205,7 +205,7 @@ import SwiftUI
     /// The limit is edited here while UsageBillingFeature.swift lets the app manage usage billing, with it on or
     /// before setting it up, so the very first month can be capped. Otherwise AICreditsView.swift shows it as text.
     var canEditLimit: Bool {
-        guard UsageBillingFeature.isEnabled, let credits, !credits.isUnlimited, !credits.isManagedByTeamOwner else { return false }
+        guard UsageBillingFeature.isEnabled, let credits, !credits.isUnlimited, credits.canManageUsageBilling else { return false }
         return credits.isUsageBilling || stripeAction == .setup
     }
 
@@ -317,7 +317,7 @@ import SwiftUI
     /// set it up. Nothing opens Stripe while UsageBillingFeature.swift holds billing out of the release, or on a
     /// server that counts no credits.
     var stripeAction: UsageBillingStripeAction? {
-        guard UsageBillingFeature.isEnabled, let credits, !credits.isUnlimited, !credits.isManagedByTeamOwner else { return nil }
+        guard UsageBillingFeature.isEnabled, let credits, !credits.isUnlimited, credits.canManageUsageBilling else { return nil }
         if credits.isUsageBilling { return .manage }
         guard credits.isBillingAvailable else { return nil }
         return .setup
@@ -392,7 +392,7 @@ import SwiftUI
 
     /// Turning usage billing off is a Stripe action like the others, so it waits on UsageBillingFeature.swift too.
     var canTurnOffBilling: Bool {
-        UsageBillingFeature.isEnabled && credits?.isUsageBilling == true && credits?.isManagedByTeamOwner != true
+        UsageBillingFeature.isEnabled && credits?.isUsageBilling == true && credits?.canManageUsageBilling == true
     }
 
     func turnOffUsageBilling() {
@@ -620,9 +620,8 @@ struct AICreditsView: View {
             if let meter = AICreditsMeterLayout(credits: credits) {
                 AICreditsMeterView(layout: meter, typography: .screen, isCompact: false)
             }
-            // AICreditsView.swift: a teammate's month offers no billing action; the Usage billing section below says
-            // the team's owner manages it (AICredits.teamOwnerText).
-            let description = credits.description(offersBilling: UsageBillingFeature.isEnabled && !credits.isManagedByTeamOwner,
+            // AICreditsView.swift: offer billing actions only when usage billing is enabled and the viewer can manage it.
+            let description = credits.description(offersBilling: UsageBillingFeature.isEnabled && credits.canManageUsageBilling,
                                                   inScreen: true)
             if !description.isEmpty {
                 AICreditsDescriptionView(description: description, tone: AICreditsMeterLayout.tone(of: credits),
@@ -792,14 +791,14 @@ struct AICreditsView: View {
     /// so with UsageBillingFeature.swift off nothing here points anywhere to pay.
     var showsBillingSection: Bool {
         guard let credits = model.credits, !credits.isUnlimited else { return false }
-        return credits.isManagedByTeamOwner || credits.isUsageBilling || model.stripeAction == .setup
+        return !credits.canManageUsageBilling || credits.isUsageBilling || model.stripeAction == .setup
     }
 
     func billingSection(_ credits: AICredits) -> some View {
         section(title: NBLocalization.text("Usage billing"),
                 status: credits.isUsageBilling ? NBLocalization.text("On") : NBLocalization.text("Off")) {
             VStack(alignment: .leading, spacing: 14) {
-                if credits.isManagedByTeamOwner {
+                if !credits.canManageUsageBilling {
                     // AICreditsView.swift: one line in place of every billing control, as the web's credits tab has.
                     bodyText(AICredits.teamOwnerText)
                         .accessibilityIdentifier("usage-billing-team-owner")

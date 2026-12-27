@@ -56,26 +56,51 @@ import UIKit
 
     static func applyTeamStory(_ teamStoryDict: [String: Any]?, toStoryHash hash: String) {
         guard let app = appDelegate, let collection = app.storiesCollection else { return }
-        if let existing = collection.activeFeedStory(withHash: hash) as NSDictionary? {
-            let updated = existing.mutableCopy() as! NSMutableDictionary
-            if let teamStoryDict, !teamStoryDict.isEmpty {
-                updated["team_story"] = teamStoryDict
+        func applyTo(_ story: [AnyHashable: Any]) -> NSMutableDictionary {
+            let updated = (story as NSDictionary).mutableCopy() as! NSMutableDictionary
+            let current = story["team_story"] as? [String: Any]
+            if let merged = TeamStoryRules.mergedTeamStory(teamStoryDict, into: current) {
+                updated["team_story"] = merged
             } else {
                 updated.removeObject(forKey: "team_story")
             }
-            collection.replaceStory(updated as? [AnyHashable: Any], withId: hash)
+            return updated
+        }
+        if let existing = collection.activeFeedStory(withHash: hash) {
+            collection.replaceStory(applyTo(existing) as? [AnyHashable: Any], withId: hash)
         }
         if let active = app.activeStory, active["story_hash"] as? String == hash {
-            let activeUpdated = (active as NSDictionary).mutableCopy() as! NSMutableDictionary
-            if let teamStoryDict, !teamStoryDict.isEmpty {
-                activeUpdated["team_story"] = teamStoryDict
-            } else {
-                activeUpdated.removeObject(forKey: "team_story")
-            }
-            app.activeStory = activeUpdated as? [AnyHashable: Any]
+            app.activeStory = applyTo(active) as? [AnyHashable: Any]
         }
         app.feedDetailViewController?.reload()
         app.storyPagesViewController?.refreshHeaders()
+    }
+
+    static func applyCommentResponse(_ response: [String: Any]?, toStoryHash hash: String) {
+        guard let app = appDelegate, let collection = app.storiesCollection else { return }
+        func applyTo(_ story: [AnyHashable: Any]) -> NSMutableDictionary {
+            let updated = (story as NSDictionary).mutableCopy() as! NSMutableDictionary
+            let current = story["team_story"] as? [String: Any]
+            if let merged = TeamStoryRules.applyingCommentResponse(response, to: current) {
+                updated["team_story"] = merged
+            } else {
+                updated.removeObject(forKey: "team_story")
+            }
+            return updated
+        }
+        var changed = false
+        if let existing = collection.activeFeedStory(withHash: hash) {
+            collection.replaceStory(applyTo(existing) as? [AnyHashable: Any], withId: hash)
+            changed = true
+        }
+        if let active = app.activeStory, active["story_hash"] as? String == hash {
+            app.activeStory = applyTo(active) as? [AnyHashable: Any]
+            changed = true
+        }
+        if changed {
+            app.feedDetailViewController?.reload()
+            app.storyPagesViewController?.refreshHeaders()
+        }
     }
 
     static func applyComment(_ comment: TeamStoryComment, toStoryHash hash: String, totalCount: Int? = nil) {
@@ -114,15 +139,12 @@ import UIKit
         }
     }
 
-    static func replaceCommentThread(_ comments: [TeamStoryComment], hasMore: Bool, total: Int?, forStoryHash hash: String) {
+    static func prependCommentThread(_ comments: [TeamStoryComment], hasMore: Bool, forStoryHash hash: String) {
         guard let app = appDelegate, let collection = app.storiesCollection else { return }
         func applyTo(_ story: [AnyHashable: Any]) -> NSMutableDictionary {
             let updated = (story as NSDictionary).mutableCopy() as! NSMutableDictionary
-            var ts = (story["team_story"] as? [String: Any]) ?? [:]
-            ts["comment_thread"] = comments.map(\.dictionary)
-            ts["comment_thread_more"] = hasMore
-            if let total { ts["comments"] = total }
-            updated["team_story"] = ts
+            let current = story["team_story"] as? [String: Any]
+            updated["team_story"] = TeamStoryRules.applyingEarlierComments(comments, hasMore: hasMore, to: current)
             return updated
         }
         if let existing = collection.activeFeedStory(withHash: hash) {
@@ -742,10 +764,8 @@ import UIKit
         if let highlight, !highlight.isEmpty { params["highlight"] = highlight }
         if !mentions.isEmpty { params["mentions[]"] = mentions.map(String.init) }
         request(path: "/team/stories/comment", parameters: params, post: true) { resp, err in
-            if let ts = resp?["team_story"] as? [String: Any] {
-                applyTeamStory(ts, toStoryHash: storyHash)
-            } else if let comment = TeamStoryComment(json: resp?["comment"]) {
-                applyComment(comment, toStoryHash: storyHash, totalCount: TeamReadStatus.intValue(resp?["comments"]))
+            if err == nil {
+                applyCommentResponse(resp, toStoryHash: storyHash)
             }
             completion?(err)
         }
@@ -756,10 +776,8 @@ import UIKit
         var params: [String: Any] = ["story_hash": storyHash, "comment_id": commentId, "text": text]
         if !mentions.isEmpty { params["mentions[]"] = mentions.map(String.init) }
         request(path: "/team/stories/comment/edit", parameters: params, post: true) { resp, err in
-            if let ts = resp?["team_story"] as? [String: Any] {
-                applyTeamStory(ts, toStoryHash: storyHash)
-            } else if let comment = TeamStoryComment(json: resp?["comment"]) {
-                applyComment(comment, toStoryHash: storyHash)
+            if err == nil {
+                applyCommentResponse(resp, toStoryHash: storyHash)
             }
             completion?(err)
         }
@@ -775,11 +793,9 @@ import UIKit
         alert.addAction(UIAlertAction(title: NBLocalization.text("Delete"), style: .destructive) { _ in
             request(path: "/team/stories/comment/delete",
                     parameters: ["story_hash": storyHash, "comment_id": commentId],
-                    post: true) { resp, _ in
-                if let ts = resp?["team_story"] as? [String: Any] {
-                    applyTeamStory(ts, toStoryHash: storyHash)
-                } else if let comment = TeamStoryComment(json: resp?["comment"]) {
-                    applyComment(comment, toStoryHash: storyHash, totalCount: TeamReadStatus.intValue(resp?["comments"]))
+                    post: true) { resp, err in
+                if err == nil {
+                    applyCommentResponse(resp, toStoryHash: storyHash)
                 }
             }
         })
@@ -787,11 +803,21 @@ import UIKit
     }
 
     static func loadAllComments(storyHash: String) {
-        request(path: "/team/stories/comments", parameters: ["story_hash": storyHash], post: false) { resp, _ in
-            let raw = (resp?["comment_thread"] as? [Any]) ?? (resp?["comments"] as? [Any]) ?? []
+        let activeMatch = (appDelegate?.activeStory?["story_hash"] as? String == storyHash) ? appDelegate?.activeStory : nil
+        let listMatch = appDelegate?.storiesCollection?.activeFeedStory(withHash: storyHash)
+        let oldestId = TeamStoryRules.oldestCommentId(in: activeMatch?["team_story"] as? [String: Any])
+            ?? TeamStoryRules.oldestCommentId(in: listMatch?["team_story"] as? [String: Any])
+        var params: [String: Any] = ["story_hash": storyHash]
+        if let oldestId, !oldestId.isEmpty {
+            params["before"] = oldestId
+        }
+        request(path: "/team/stories/comments", parameters: params, post: false) { resp, err in
+            guard err == nil, let resp else { return }
+            TeamFeedList.shared.takeFormerReaders(resp)
+            let raw = (resp["comment_thread"] as? [Any]) ?? (resp["comments"] as? [Any]) ?? []
             let list = raw.compactMap { TeamStoryComment(json: $0) }
-            let hasMore = (resp?["comment_thread_more"] as? NSNumber)?.boolValue == true
-            replaceCommentThread(list, hasMore: hasMore, total: list.filter { !$0.removed }.count, forStoryHash: storyHash)
+            let hasMore = (resp["comment_thread_more"] as? NSNumber)?.boolValue == true
+            prependCommentThread(list, hasMore: hasMore, forStoryHash: storyHash)
         }
     }
 

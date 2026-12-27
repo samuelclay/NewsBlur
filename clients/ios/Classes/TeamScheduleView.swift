@@ -618,7 +618,7 @@ struct TeamTimeOffSheetView: View {
     let team: TeamDialogTeam
     let member: TeamDialogMember
     let existing: TeamTimeOff?
-    let folders: [TeamListedFolder]
+    @ObservedObject var folders: TeamFoldersModel
     let onSaved: () -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -630,7 +630,7 @@ struct TeamTimeOffSheetView: View {
     @State private var error: String?
 
     private var relevantFolders: [TeamListedFolder] {
-        folders.filter { f in
+        (folders.listing?.folders ?? []).filter { f in
             guard f.folderId != nil else { return false }
             if f.assignees.contains(member.userId) { return true }
             if let sched = f.schedule {
@@ -659,7 +659,22 @@ struct TeamTimeOffSheetView: View {
                     }
                 }
 
-                if !relevantFolders.isEmpty {
+                if folders.listing == nil {
+                    Section(header: Text(verbatim: NBLocalization.text("Who covers each folder?"))) {
+                        if let listingError = folders.listingError {
+                            TeamErrorText(text: listingError)
+                            TeamButton(title: NBLocalization.text("Try again"), style: .secondary) {
+                                folders.loadListing()
+                            }
+                        } else {
+                            HStack {
+                                Spacer()
+                                ProgressView()
+                                Spacer()
+                            }
+                        }
+                    }
+                } else if !relevantFolders.isEmpty {
                     Section(header: Text(verbatim: NBLocalization.text("Who covers each folder?"))) {
                         ForEach(relevantFolders) { f in
                             if let fid = f.folderId {
@@ -714,6 +729,9 @@ struct TeamTimeOffSheetView: View {
             }
         }
         .onAppear {
+            if folders.listing == nil {
+                folders.loadListing()
+            }
             if let existing {
                 startDate = TeamScheduleRules.dateFromISO(existing.starts) ?? Date()
                 if let ends = existing.ends, let d = TeamScheduleRules.dateFromISO(ends) {
